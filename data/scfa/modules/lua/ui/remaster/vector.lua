@@ -330,6 +330,11 @@ local Kinds = {
         return '<path d="' .. Box(X, Y, W, H, 5) .. '" fill="#' .. T.glow .. '" fill-opacity=".2" stroke="#' .. T.glow ..
             '" stroke-opacity=".9"/>'
     end },
+    -- a map marker's name plate (social.js pings())
+    marker = { pad = 2, draw = function(T, X, Y, W, H)
+        return '<path d="' .. Box(X, Y, W, H, 7.5) .. '" fill="#05090b" fill-opacity=".82" stroke="#' .. T.glow ..
+            '" stroke-width="1.7"/>'
+    end },
     groove = { pad = 1, draw = function(T, X, Y, W, H)
         return '<rect x="' .. N(X) .. '" y="' .. N(Y) .. '" width="' .. N(W) .. '" height="' .. N(H) ..
             '" fill="url(#ky)" stroke="#020303"/><rect x="' .. N(X + 6) .. '" y="' .. N(Y + H / 2 - 1.8) .. '" width="' ..
@@ -629,6 +634,11 @@ local ShapeKinds = {
     btn_on = function(T, S) return { S.Plain(5, T.glow, 0.3, T.core, 0.9) } end,
     chip_off = function(T, S) return { S.Plain(5, '04080a', 0.5, T.dim, 0.5) } end,
     chip_on = function(T, S) return { S.Plain(5, T.glow, 0.2, T.glow, 0.9) } end,
+    marker = function(T, S)
+        local plate = S.Plain(7.5, '05090b', 0.82, T.glow, 1)
+        plate.line = 1.7
+        return { plate }
+    end,
     c_economy = function(T, S, W, H)
         return { S.Panel(S.In(2, 6, 8, 13), 10, { tube = 1.5 }), S.Hair(4, 8, 45, 0.85), S.VLine(276, 13, 73, 0.35),
             S.Bracket(true, -14, 5, 6, 1, 9) }

@@ -5,7 +5,8 @@
 // (backends/common/LockShadow.h), the recent-pipeline table (backends/common/PipelineMemo.h), the
 // driver version text (backends/common/RuntimeInfo.h), the float16 conversion (HalfFloat.h, IEEE
 // 754 binary16 with the D3DX rounding its header states), the gal string helpers (StringUtils.h),
-// the D3D9 state cache (StateCache.h) and the vertex layout of four particles (backends/d3d11/D3D11VertexLayouts.h).
+// the D3D9 state cache (StateCache.h) and the vertex layout of particles as plain vertices
+// (backends/d3d11/D3D11VertexLayouts.h).
 
 #include <gtest/gtest.h>
 #include "platform/EnvNames.h"
@@ -402,23 +403,32 @@ TEST(
 
 TEST(
   GalVertexLayouts,
-  FourParticlesAreFourRecordsInARow
+  AVertexReadsItsWholeParticleFromAnyCorner
 )
 {
-  constexpr std::uint32_t kRecord = sizeof(moho::ParticleBuffer::Instanced);
-  constexpr std::uint32_t kParts[6] = {0U, 16U, 32U, 48U, 64U, kRecord - 16U}; // as WorldVSFour takes them apart
-  const std::span<const D3D11_INPUT_ELEMENT_DESC> four =
-    scfa::gal::d3d11::VertexLayoutElements(moho::kFourParticlesVertexFormat);
-  ASSERT_EQ(four.size(), 25U);
-  EXPECT_EQ(four[0].InputSlot, 0U);
-  EXPECT_EQ(four[0].Format, DXGI_FORMAT_R32G32B32_FLOAT);
-  for (std::uint32_t input = 0U; input < 24U; ++input) {
-    const D3D11_INPUT_ELEMENT_DESC& element = four[input + 1U];
+  using moho::ParticleVertices;
+  const std::span<const D3D11_INPUT_ELEMENT_DESC> elements =
+    scfa::gal::d3d11::VertexLayoutElements(moho::kParticleVerticesFormat);
+  ASSERT_EQ(elements.size(), 11U); // of the 16 that every Vulkan device reads
+  // One stretch of bytes without a gap.
+  std::uint32_t reach = 0U;
+  for (std::uint32_t input = 0U; input < elements.size(); ++input) {
+    const D3D11_INPUT_ELEMENT_DESC& element = elements[input];
     EXPECT_STREQ(element.SemanticName, "TEXCOORD");
     EXPECT_EQ(element.SemanticIndex, input);
-    EXPECT_EQ(element.Format, DXGI_FORMAT_R32G32B32A32_FLOAT);
-    EXPECT_EQ(element.InputSlot, 1U);
-    EXPECT_EQ(element.InputSlotClass, D3D11_INPUT_PER_INSTANCE_DATA);
-    EXPECT_EQ(element.AlignedByteOffset, input / 6U * kRecord + kParts[input % 6U]);
+    EXPECT_EQ(element.InputSlot, 0U);
+    EXPECT_EQ(element.InputSlotClass, D3D11_INPUT_PER_VERTEX_DATA);
+    EXPECT_EQ(element.AlignedByteOffset, reach);
+    reach += element.Format == DXGI_FORMAT_R32G32B32A32_FLOAT ? 16U : 8U;
+  }
+  EXPECT_EQ(reach, ParticleVertices::kReach);
+  EXPECT_LE(sizeof(moho::ParticleBuffer::Instanced), ParticleVertices::kRecord);
+  constexpr std::uint32_t kParticles = 5U;
+  for (std::uint32_t vertex = 0U; vertex < 4U * kParticles; ++vertex) {
+    const std::uint32_t from = vertex * ParticleVertices::kStride;
+    const std::uint32_t record = ParticleVertices::kLead + vertex / 4U * ParticleVertices::kRecord;
+    EXPECT_LE(from, record) << vertex;
+    EXPECT_GE(from + reach, record + ParticleVertices::kRecord) << vertex;
+    EXPECT_LE(from + reach, ParticleVertices::VertexCount(kParticles) * ParticleVertices::kStride) << vertex;
   }
 }

@@ -89,6 +89,7 @@ add_executable(scfa_lua_tests EXCLUDE_FROM_ALL
   LuaLobbyInstantAssistTests.cpp
   LuaLobbyCarriedPlayersTests.cpp
   LuaLobbyServerModsTests.cpp
+  LuaMarkerPlateTests.cpp
   LuaLobbyMapTests.cpp
   LuaLauncherJoinModsTests.cpp
   LuaEscQuitTests.cpp
@@ -102,6 +103,7 @@ add_executable(scfa_lua_tests EXCLUDE_FROM_ALL
   ScrImportTests.cpp
   ScrMauiMovieTests.cpp
   ScrFromLuaTests.cpp
+  ScrTextureDimensionsTests.cpp
   ScrSelectUnitsTests.cpp
 )
 target_link_libraries(scfa_lua_tests PRIVATE scfa_engine gtest_main)

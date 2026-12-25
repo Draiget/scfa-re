@@ -131,6 +131,8 @@ namespace scfa::server
     }
     SetViewArmies(mViewMask);
     mPlayerViews = mViewMask;
+    // A sleeping army's too (`SleepArmy`): its player's view, once it is built, shows a building as they saw it last.
+    SetSightArmies(mPlayerViews);
     EnableHeldFrames(false);
     SetParallel(true);
     EnablePipeline(threads);

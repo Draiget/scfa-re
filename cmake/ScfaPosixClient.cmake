@@ -46,6 +46,8 @@ set(_scfa_client_shared_backend_files
 list(APPEND _scfa_client_windows_only
   # The Direct3D 9 state manager's caches.
   "^scfa/gal/StateCache\\.cpp$"
+  # The loads through d3dx11_43.dll, which only Windows has.
+  "^scfa/gal/backends/common/D3dx11Texture\\.cpp$"
   # Built in scfa_client_imaging below, with DirectX-Headers' Win32 adapter.
   "^scfa/gal/backends/common/ImageCodecDirectXTex\\.cpp$")
 

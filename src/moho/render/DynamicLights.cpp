@@ -722,6 +722,22 @@ namespace moho
     }
   }
 
+  bool DynamicLights::InView(
+    const GeomCamera3& camera,
+    const int width,
+    const int height
+  )
+  {
+    if (!IsOn() || width < 8 || height < 8 || (mLights.empty() && ren_DynamicLightTest <= 0.0f)) {
+      return false;
+    }
+    std::vector<LitLight> lit;
+    Collect(camera, static_cast<std::size_t>(kDynamicLightSlots), lit);
+    LightConstants constants{};
+    return (!lit.empty() || ren_DynamicLightTest > 0.0f) &&
+      FillLights(constants, camera, lit, 0, 0, width, height, true);
+  }
+
   bool DynamicLights::RenderInLayer(
     const GeomCamera3& camera,
     const int x,

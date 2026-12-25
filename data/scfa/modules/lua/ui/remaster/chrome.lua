@@ -515,13 +515,17 @@ end
 -- A ping's picture (pingart.lua) at the pixels its texture covers, laid out at the texture's size; nil for others.
 local pings = {}
 local function PingPicture(texture)
+    local Art = import('/scfa/modules/lua/ui/remaster/pingart.lua')
+    if not Remaster.MapPings() and Art.IsPing(texture) then
+        return nil
+    end
     local skin = import('/lua/ui/uiutil.lua').GetCurrentSkinName() or 'uef'
     local scale = import('/lua/maui/layouthelpers.lua').GetPixelScaleFactor()
     local key = texture .. '|' .. skin .. '|' .. scale
     if pings[key] ~= nil then
         return pings[key] or nil
     end
-    local body = import('/scfa/modules/lua/ui/remaster/pingart.lua').Drawing(texture, Vector.Palette(skin))
+    local body = Art.Drawing(texture, Vector.Palette(skin))
     local w, h = GetTextureDimensions(texture)
     if not body or not w or not h or w < 1 or h < 1 then
         pings[key] = false

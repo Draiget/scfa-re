@@ -181,7 +181,7 @@ endforeach()
 
 # On ARM64 one instruction joins a product and a minus, and turns the sign of a NaN that a PC leaves alone. No program has
 # one in the simulation: cmake/ScfaCheckNanSign.cmake looks at the linked machine code, in seconds. With SHARED_WITH_DRAWING
-# only at the functions that the simulation's own objects define. Only an optimized build says it.
+# only at the functions that the objects of the simulation and of its software x87 define. Only an optimized build says it.
 function(scfa_check_nan_sign _target)
   if(NOT SCFA_ARCH_ARM64)
     return()
@@ -197,7 +197,8 @@ function(scfa_check_nan_sign _target)
   set(_options "-DOBJDUMP=${CMAKE_OBJDUMP}" "-DGREP=${SCFA_GREP}" "-DPROGRAM=$<TARGET_FILE:${_target}>")
   if("${ARGN}" STREQUAL "SHARED_WITH_DRAWING")
     set(_objects "${CMAKE_CURRENT_BINARY_DIR}/nan-sign-objects-$<CONFIG>.txt")
-    file(GENERATE OUTPUT "${_objects}" CONTENT "\"$<JOIN:$<FILTER:$<TARGET_OBJECTS:scfa_sim>,EXCLUDE,[.]pch$>,\"\n\">\"\n")
+    set(_simulation "$<TARGET_OBJECTS:scfa_sim>;$<TARGET_OBJECTS:scfa_x87_soft>")
+    file(GENERATE OUTPUT "${_objects}" CONTENT "\"$<JOIN:$<FILTER:${_simulation},EXCLUDE,[.]pch$>,\"\n\">\"\n")
     list(APPEND _options "-DNM=${CMAKE_NM}" "-DSIMULATION=${_objects}")
   endif()
   add_custom_command(TARGET ${_target} POST_BUILD
@@ -565,6 +566,8 @@ add_executable(scfa_remote_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/r
   "${PROJECT_SOURCE_DIR}/tests/remote/PathLaneTests.cpp"
   # The client's walk lead: a looping track moved on a pose's bones.
   "${PROJECT_SOURCE_DIR}/tests/remote/AnimationTracksTests.cpp"
+  # What a view gets of another army's unit's pose, and who sees the unit.
+  "${PROJECT_SOURCE_DIR}/tests/remote/PoseTrackerTests.cpp"
   # Own shots made while their unit is shown ahead.
   "${PROJECT_SOURCE_DIR}/tests/remote/ShotLeadTests.cpp"
   # The state digest's Lua Sync part: equal in two processes though tostring's addresses differ (issue #637).
@@ -726,6 +729,10 @@ if(NOT CMAKE_NM OR NOT CMAKE_OBJDUMP)
   message(FATAL_ERROR "The libm gate needs nm and objdump of the compiler's release (CMAKE_NM '${CMAKE_NM}', "
                       "CMAKE_OBJDUMP '${CMAKE_OBJDUMP}').")
 endif()
+# What the gate has to refuse, compiled as the simulation is and linked into nothing.
+add_library(scfa_libm_gate_planted OBJECT EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/linux/LibmGatePlanted.cpp")
+target_link_libraries(scfa_libm_gate_planted PRIVATE scfa_sim_settings)
+list(APPEND _scfa_libm_gate_targets scfa_libm_gate_planted)
 set(_scfa_libm_gate_python python3)
 if(SCFA_PLATFORM_ANDROID)
   if(NOT SCFA_PYTHON3)
@@ -740,7 +747,8 @@ add_custom_target(scfa_sim_libm_gate
   COMMAND "${CMAKE_COMMAND}" -E env "SCFA_NM=${CMAKE_NM}" "SCFA_OBJDUMP=${CMAKE_OBJDUMP}"
           "SCFA_CXX=${CMAKE_CXX_COMPILER}" "SCFA_CXX_TARGET=${CMAKE_CXX_COMPILER_TARGET}"
           "${_scfa_libm_gate_python}" "${PROJECT_SOURCE_DIR}/tests/linux/LibmGate.py"
-          "${PROJECT_SOURCE_DIR}/tests/linux/libm_allowlist.txt" "@${_scfa_libm_gate_list}"
+          "${PROJECT_SOURCE_DIR}/tests/linux/libm_allowlist.txt"
+          "$<TARGET_OBJECTS:scfa_libm_gate_planted>" "@${_scfa_libm_gate_list}"
   DEPENDS ${_scfa_libm_gate_targets}
   COMMAND_EXPAND_LISTS
   COMMENT "Checking scfa_sim's libm transcendental calls against tests/linux/libm_allowlist.txt"
@@ -888,8 +896,19 @@ set_target_properties(scfa_cluster_build_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME cluster_build COMMAND scfa_cluster_build_tests)
 set_tests_properties(cluster_build PROPERTIES TIMEOUT 30 LABELS "Sim")
 
-# Same-walk retries for attached entities: a parked parent ends the child's retries at once (issue #672).
-add_executable(scfa_task_stage_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/TaskStageTests.cpp")
+# A path search without the cluster edges that can't change it (sim_PathSkipReached).
+add_executable(scfa_path_reached_nodes_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/PathReachedNodesTests.cpp")
+target_link_libraries(scfa_path_reached_nodes_tests PRIVATE scfa_sim gtest_main)
+set_target_properties(scfa_path_reached_nodes_tests PROPERTIES FOLDER "Tests/Sim")
+add_test(NAME path_reached_nodes COMMAND scfa_path_reached_nodes_tests)
+set_tests_properties(path_reached_nodes PROPERTIES TIMEOUT 60 LABELS "Sim")
+
+# Same-walk retries for attached entities: a parked parent ends the child's retries at once (issue #672). Sleeping
+# tasks, and what wakes an idle steering (sim_SteeringSleep).
+add_executable(scfa_task_stage_tests EXCLUDE_FROM_ALL
+  "${PROJECT_SOURCE_DIR}/tests/sim/SteeringSleepTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/sim/TaskStageTests.cpp"
+)
 target_link_libraries(scfa_task_stage_tests PRIVATE scfa_sim gtest_main)
 set_target_properties(scfa_task_stage_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME task_stage COMMAND scfa_task_stage_tests)
@@ -941,6 +960,8 @@ _scfa_linux_portable_test(scfa_terrain_strata_tests terrain_strata_patch
   src/moho/terrain/water/WaterEffectPatch.cpp)
 # Which call of a view draws the light layer (ren_LightLayer); its shaders run on Windows.
 _scfa_linux_portable_test(scfa_light_layer_tests light_layer tests/render/LightLayerPlanTests.cpp)
+# Which rows of a view the computed sky shows in (ren_SkySimRows); the passes' shaders run on Windows.
+_scfa_linux_portable_test(scfa_frame_chain_tests frame_chain tests/render/SkyRowsTests.cpp)
 # The circles of vision the fog of war leaves out (ren_FogCover).
 _scfa_linux_portable_test(scfa_vision_cover_tests vision_cover tests/render/VisionCoverTests.cpp)
 # The /NUMA node search with the CPU counts large Linux hosts report (issue #639).
@@ -951,6 +972,10 @@ _scfa_linux_portable_test(scfa_visual_preset_tests visual_preset
   tests/render/VisualPresetTests.cpp src/moho/render/VisualPreset.cpp)
 _scfa_linux_portable_test(scfa_device_class_tests device_class
   tests/render/DeviceClassTests.cpp src/moho/render/DeviceClass.cpp src/moho/render/VisualPreset.cpp)
+# The sizes nobody chose, the 3D picture's share of the window, and who may give the display another mode.
+_scfa_linux_portable_test(scfa_display_tests display
+  tests/shell/DefaultSizeTests.cpp tests/platform/DisplayModeRuleTests.cpp tests/platform/DisplayModesTests.cpp)
+target_compile_definitions(scfa_display_tests PRIVATE SCFA_TEST_SRC_DIR="${PROJECT_SOURCE_DIR}/src")
 _scfa_linux_portable_test(scfa_scripted_decal_tests scripted_decal_placement tests/scripted_decal/PlacementTests.cpp)
 _scfa_linux_portable_test(scfa_effect_scan_tests effect_scan tests/effect_scan/EffectScanTests.cpp)
 # The Moho Log's text selection, wrapping and severity blocks (src/moho/app/LogViewModel.h).

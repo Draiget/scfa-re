@@ -1597,28 +1597,28 @@ technique EditorMeshFill
           scfa::Warnf("ParticleLowRes: %s not patched: %s", effectBaseName.c_str(), patch.error.c_str());
         }
       }
-      // Added in our engine implementation (`ren_ParticleFours`): on top of either text the techniques that draw four
-      // particles to an instance. An effect that does not build with them is built again without.
-      const scfa::MemBuffer<char> bufferWithoutFours = mergedBuffer;
-      int particleFours = 0;
+      // Added in our engine implementation (`ren_ParticleVertices`): on top of either text the techniques that draw
+      // particles as plain vertices. An effect that does not build with them is built again without.
+      const scfa::MemBuffer<char> bufferWithoutVertices = mergedBuffer;
+      int particleVertices = 0;
       if (std::strcmp(effectBaseName.c_str(), "particle") == 0) {
         SetParticleEffectPatched(patchedParticles);
         if (
           deviceContext != nullptr && scfa::gal::UsesD3D10EffectDialect(deviceContext->mDeviceType) &&
-          effectByteCount > 0U && particlelowres::FoursWanted()
+          effectByteCount > 0U && particlelowres::VerticesWanted()
         ) {
           std::string text(mergedBuffer.GetPtr(compatByteCount, 0U), mergedBuffer.Size() - compatByteCount);
-          particleFours = AddParticleFours(text);
-          if (particleFours != 0) {
+          particleVertices = AddParticleVertices(text);
+          if (particleVertices != 0) {
             mergedBuffer = scfa::AllocMemBuffer(compatByteCount + text.size());
             if (compatByteCount > 0U) {
               std::copy_n(compatStateBuffer.GetPtr(0U, 0U), compatByteCount, mergedBuffer.GetPtr(0U, 0U));
             }
             std::copy_n(text.data(), text.size(), mergedBuffer.GetPtr(compatByteCount, 0U));
           }
-          scfa::Logf("ParticleFours: %s built with %d techniques", effectBaseName.c_str(), particleFours);
+          scfa::Logf("ParticleVertices: %s built with %d techniques", effectBaseName.c_str(), particleVertices);
         }
-        SetParticleFoursReady(particleFours != 0);
+        SetParticleVerticesReady(particleVertices != 0);
       }
 
       // Builds the effect, from its compiled copy in the cache when that is at
@@ -1748,8 +1748,8 @@ technique EditorMeshFill
         const auto buildFrom = [&](const scfa::MemBuffer<char>& text, const char* const extraVariant) {
           const fa::string cachePath = cacheDirectory + "/" + mName + terrainLevelVariant.c_str() +
             shadowVariant.c_str() + lightVariant.c_str() + (patchedParticles ? ".lowres" : "") +
-            (particleFours != 0 ? ".fours" : "") + waterVariant.c_str() + weatherVariant + snowVariant + extraVariant +
-            variant + engineVersion;
+            (particleVertices != 0 ? ".vertices" : "") + waterVariant.c_str() + weatherVariant + snowVariant +
+            extraVariant + variant + engineVersion;
           SDiskFileInfo cacheInfo{};
           bool useCachePayload = false;
           if (waitHandleSet->GetFileInfo(cachePath.c_str(), &cacheInfo, false)) {
@@ -2349,15 +2349,15 @@ technique EditorMeshFill
           }
         }
       }
-      if (!mEffect && particleFours != 0) {
+      if (!mEffect && particleVertices != 0) {
         try {
           createEffect(false);
         } catch (const std::exception& exception) {
-          scfa::Warnf("%s: %s; building it without four particles to an instance", effectFilePath, exception.what());
+          scfa::Warnf("%s: %s; building it without particles as plain vertices", effectFilePath, exception.what());
           mEffect.reset();
-          particleFours = 0;
-          SetParticleFoursReady(false);
-          mergedBuffer = bufferWithoutFours;
+          particleVertices = 0;
+          SetParticleVerticesReady(false);
+          mergedBuffer = bufferWithoutVertices;
         }
       }
       if (!mEffect) {

@@ -200,6 +200,60 @@ namespace
      "scfa_run(\"\" nice cmake)"},
   };
 
+  // The words of a script stand in one line here, so each program is asked for right before its options.
+  const std::vector<Never> kGivesUp{
+    {R"(.*\.(sh|ya?ml|psm?1))",
+     "sh",
+     // A call with an option, an address, a variable or a line's end after it; else `curl` is the name of a package.
+     // One of this computer's own servers has nothing to do with a network.
+     R"((^| |/)curl(\.exe)? (?!--retry [1-9][0-9]* --retry-all-errors )(?!.{0,80}//127\.0\.0\.1)(-|\\|"?(https?:|\$))\S*)",
+     "",
+     "one answer of an overloaded server, as GitHub's 504, stops a build that has nothing wrong",
+     "Write `curl --retry 5 --retry-all-errors` and the other options after it. There is no limit on the time",
+     "curl -fsSL -o x https://a.b/c"},
+    {R"(.*\.(ya?ml|psm?1))",
+     "sh",
+     R"((^| )([Ii]nvoke-([Ww]eb[Rr]equest|[Rr]est[Mm]ethod)|iwr|irm) \S+)",
+     "",
+     "it does not ask again when the connection breaks, and one break stops a build that has nothing wrong",
+     "Write `curl.exe --retry 5 --retry-all-errors -fsSL -o <file> <url>` and look at $LASTEXITCODE",
+     "Invoke-WebRequest https://a.b/c -OutFile x"},
+  };
+
+  TEST(
+    ScriptRules,
+    ARefusedDownloadIsAskedForAgain
+  )
+  {
+    ExpectKept([](const Texts& texts) {
+      return Found(texts, kGivesUp);
+    });
+  }
+
+  TEST(
+    ScriptRules,
+    ARefusedDownloadIsAskedForAgain_FindsEachThatGivesUp
+  )
+  {
+    ExpectEachIsFound(kGivesUp, ".github/workflows/parity-prewarm.yml");
+    ExpectFound(
+      [](const Texts& texts) {
+      return Found(texts, kGivesUp);
+    },
+      Planted(Checkout(), "tools/linux/toolchain.sh", " --retry 5 --retry-all-errors", ""),
+      "tools/linux/toolchain.sh",
+      "curl"
+    );
+    ExpectFound(
+      [](const Texts& texts) {
+      return Found(texts, kGivesUp);
+    },
+      Planted(Checkout(), ".github/actions/windows-build/get-llvm.ps1", " --retry 5 --retry-all-errors", ""),
+      ".github/actions/windows-build/get-llvm.ps1",
+      "curl"
+    );
+  }
+
   TEST(
     ScriptRules,
     NoTimeLimitAndNoFixedNumberOfJobs

@@ -48,6 +48,7 @@
 #include "scfa/gal/TextureContext.h"
 #include "scfa/gal/VertexBufferContext.hpp"
 #include "scfa/gal/backends/common/CopyRegion.h"
+#include "scfa/gal/backends/common/D3dx11Texture.h"
 #include "scfa/gal/backends/common/ImageCodec.h"
 #include "scfa/gal/backends/common/TextureQuality.h"
 
@@ -69,7 +70,7 @@ namespace scfa::gal
       if (mModule == nullptr) {
         ThrowError("DeviceD3D11.cpp", __LINE__, "unable to explicitly link to d3dx11_43.dll");
       }
-      createTextureFromMemory = reinterpret_cast<decltype(&::D3DX11CreateTextureFromMemory)>(
+      mCreateTexture = reinterpret_cast<decltype(&::D3DX11CreateTextureFromMemory)>(
         ::GetProcAddress(mModule, "D3DX11CreateTextureFromMemory")
       );
       saveTextureToFile =
@@ -77,7 +78,7 @@ namespace scfa::gal
       saveTextureToMemory = reinterpret_cast<decltype(&::D3DX11SaveTextureToMemory)>(
         ::GetProcAddress(mModule, "D3DX11SaveTextureToMemory")
       );
-      if (createTextureFromMemory == nullptr || saveTextureToFile == nullptr || saveTextureToMemory == nullptr) {
+      if (mCreateTexture == nullptr || saveTextureToFile == nullptr || saveTextureToMemory == nullptr) {
         ThrowError("DeviceD3D11.cpp", __LINE__, "d3dx11_43.dll lacks the texture exports");
       }
     }
@@ -92,12 +93,24 @@ namespace scfa::gal
       }
     }
 
-    decltype(&::D3DX11CreateTextureFromMemory) createTextureFromMemory = nullptr;
+    /** D3DX11CreateTextureFromMemory; the pictures it faults on go through DirectXTex (D3dx11Texture.h). */
+    HRESULT CreateTexture(
+      ID3D11Device* const device,
+      const void* const data,
+      const std::size_t bytes,
+      D3DX11_IMAGE_LOAD_INFO* const loadInfo,
+      ID3D11Resource** const outTexture
+    ) const
+    {
+      return imaging::CreateTextureFromMemory(mCreateTexture, device, data, bytes, loadInfo, outTexture);
+    }
+
     decltype(&::D3DX11SaveTextureToFileA) saveTextureToFile = nullptr;
     decltype(&::D3DX11SaveTextureToMemory) saveTextureToMemory = nullptr;
 
   private:
     HMODULE mModule = nullptr;
+    decltype(&::D3DX11CreateTextureFromMemory) mCreateTexture = nullptr;
   };
 
   namespace
@@ -361,7 +374,11 @@ namespace scfa::gal
   // ---------------------------------------------------------------------------
   // Construction and setup
 
-  DeviceD3D11::DeviceD3D11() = default;
+  DeviceD3D11::DeviceD3D11()
+    : mCursor([](Texture& texture) {
+      return static_cast<TextureD3D11&>(texture).GetFormat() == DXGI_FORMAT_R8G8B8A8_UNORM;
+    })
+  {}
 
   DeviceD3D11::~DeviceD3D11()
   {
@@ -1084,8 +1101,7 @@ namespace scfa::gal
         bytes = tgaAsDds.size();
       }
 
-      const HRESULT result =
-        mD3DX11->createTextureFromMemory(mDevice.Get(), data, bytes, nullptr, nullptr, &resource, nullptr);
+      const HRESULT result = mD3DX11->CreateTexture(mDevice.Get(), data, bytes, nullptr, &resource);
       if (FAILED(result)) {
         char message[640]{};
         std::snprintf(
@@ -1699,8 +1715,8 @@ namespace scfa::gal
     CheckHresult(
       "DeviceD3D11.cpp",
       __LINE__,
-      mD3DX11->createTextureFromMemory(
-        mDevice.Get(), encoded->GetBufferPointer(), encoded->GetBufferSize(), &loadInfo, nullptr, &recreated, nullptr
+      mD3DX11->CreateTexture(
+        mDevice.Get(), encoded->GetBufferPointer(), encoded->GetBufferSize(), &loadInfo, &recreated
       )
     );
     mImmediate->CopyResource(destinationTexture->GetTexture2D(), recreated.Get());
@@ -1830,14 +1846,12 @@ namespace scfa::gal
     CheckHresult(
       "DeviceD3D11.cpp",
       __LINE__,
-      mD3DX11->createTextureFromMemory(
+      mD3DX11->CreateTexture(
         mDecodeDevice.Get(),
         tga ? tgaAsDds.data() : sourceData,
         tga ? tgaAsDds.size() : sourceBytes,
         &loadInfo,
-        nullptr,
-        &decoded,
-        nullptr
+        &decoded
       )
     );
     ComPtr<ID3D11Texture2D> staging;

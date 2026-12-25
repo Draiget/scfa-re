@@ -103,6 +103,12 @@ do
         for _, item in video.items do
             if item.key == 'primary_adapter' then
                 item.default = 'borderless'
+                -- What FAF saves in place of 'overridden', the default while the command line sets the mode: 1024x768.
+                item.ignore = function(value)
+                    if value == 'overridden' then
+                        return 'borderless'
+                    end
+                end
                 local states = item.custom and item.custom.states
                 local listed = false
                 for _, state in states or {} do
@@ -312,7 +318,7 @@ do
 end
 
 -- Queue over reclaim and over dying structures (ui_QueueOverReclaim, ui_QueueOverDying): client-only placement checks,
--- off unless the player turns them on.
+-- and assist orders from factories to the units they make (ui_ShareFactoryAssist): off unless the player turns them on.
 do
     local function Supported(command)
         local kind = type(ConTextMatches)
@@ -368,6 +374,19 @@ do
                 "Allow placing a building over a destroyed structure while it is still collapsing. "
                 .. "The engineer goes there and builds as soon as the structure is gone."
                 .. " Only in games where every player runs this engine."))
+        end
+        if Supported('ui_ShareFactoryAssist') and not HasOptionKey(gameplay.items, 'share_factory_assist') then
+            table.insert(entries, Toggle('ui_ShareFactoryAssist', 'share_factory_assist',
+                "Factory Assist Orders",
+                "Allow factories to issue assist orders for produced units (target assistance or ground rally point). " ..
+                "Assisting another factory as the first command copies its build queue; queuing with Shift makes " ..
+                "produced units assist it."))
+        end
+        if Supported('ui_ShareFactoryAssistDisableQueueCopy') and not HasOptionKey(gameplay.items, 'share_factory_assist_disable_queue_copy') then
+            table.insert(entries, Toggle('ui_ShareFactoryAssistDisableQueueCopy', 'share_factory_assist_disable_queue_copy',
+                "Factory Assist: Skip Build Queue Copy",
+                "With Factory Assist Orders enabled, assisting another factory as the first command makes produced " ..
+                "units assist it instead of copying its build queue."))
         end
 
         local position = table.getn(gameplay.items) + 1
@@ -1324,6 +1343,46 @@ do
     end
 end
 
+-- Updated map pings (/scfa/modules/lua/ui/remaster/remaster.lua MapPings): the pings, their arrows and the named markers
+-- in the updated look, or the game's own. Under the look it belongs to, which has to be on.
+do
+    for _, tab in options do
+        local items = type(tab) == 'table' and tab.items
+        if items and not HasOptionKey(items, 'scfa_ui_map_pings') then
+            local at = nil
+            for index, item in items do
+                if item.key == 'scfa_ui_remaster' then
+                    at = index
+                end
+            end
+            if at then
+                table.insert(items, at + 1, {
+                    title = "Updated map pings",
+                    key = 'scfa_ui_map_pings',
+                    type = 'toggle',
+                    default = true,
+                    set = function(key, value, startup)
+                        import('/scfa/modules/lua/ui/remaster/remaster.lua').OnPingsChosen(value, startup)
+                    end,
+                    locked = function(pending)
+                        if pending and pending.scfa_ui_remaster == false then
+                            return "Without Remastered UI look the game's own pings are shown (Options > Interface).", false
+                        end
+                        return nil
+                    end,
+                    custom = {
+                        states = {
+                            { text = "<LOC _Off>", key = false },
+                            { text = "<LOC _On>", key = true },
+                        },
+                    },
+                })
+                break
+            end
+        end
+    end
+end
+
 -- Replay results (/scfa/modules/lua/ui/launcher/replays.lua): who won, the rating changes and the game's length stay
 -- hidden in the launcher's replay lists until asked for, so a replay can be watched (or streamed) without knowing
 -- the end. After the replay bar's time.
@@ -1794,7 +1853,8 @@ end
 do
     local ok, why = pcall(function()
         local Prefs = import('/lua/user/prefs.lua')
-        local saved = Prefs.GetFromCurrentProfile('options')
+        -- without a profile nothing is saved, and FAF's Prefs would answer with the defaults of the options loading here
+        local saved = GetPreference('profile.current') and Prefs.GetFromCurrentProfile('options')
         if import('/scfa/modules/lua/ui/fafstart.lua').MigrateSavedDefaults(saved) then
             Prefs.SetToCurrentProfile('options', saved)
             SavePreferences()

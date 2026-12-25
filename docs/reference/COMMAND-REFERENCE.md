@@ -739,17 +739,18 @@ Exit:      0 when all of it is gone, 1 when something stays, 2 for an argument
 Systems: Linux, macOS, Windows
 
 ```text
-clean all: deletes what `clean` and `clean cache` delete
+clean all: deletes what `clean` and `clean unused` delete
 
 Group:     Free space
-For:       A start as on a new computer, or all the disk space.
+For:       All the disk space that no checkout needs.
 Runs:      First it shows what goes and how much space that frees, then it
            deletes the builds, logs and temporary files of this checkout, and
-           what all checkouts on this computer share. What stays is the same as
-           with `clean` and `clean cache`: their texts name it.
+           the cached versions that no checkout on this computer uses any
+           more. What the next build takes from the shared cache stays; to
+           empty that: scfa help clean cache
 Arguments: None. --dry-run shows all this and deletes nothing.
 Example:   scfa clean all --dry-run
-Time:      Seconds. The next build takes as long as the first one.
+Time:      Seconds. The next build takes what it can from the shared cache.
 Results:   The list with the sizes, what stays and why, and the free space.
 Exit:      0 when all of it is gone, 1 when something stays.
 ```
@@ -759,23 +760,36 @@ Exit:      0 when all of it is gone, 1 when something stays.
 Systems: Linux, macOS, Windows
 
 ```text
-clean cache: empties the cache that all your checkouts share
+clean cache: empties the cache that all your checkouts share, or a part of it
 
 Group:     Free space
-For:       Disk space, or a cache whose content is in doubt.
-Runs:      First it shows what goes and how much space that frees, then it
-           deletes the downloads, the libraries and textures built from them,
-           and this project's compiled code in ccache. Every checkout stays as
+For:       Disk space, or a cache whose content is in doubt. For room alone
+           `clean unused` is enough: it slows down no build.
+Runs:      It shows what would go, how much space that frees and what it costs
+           to fill it again, and deletes nothing yet. The line that deletes it
+           stands below the list: it repeats the size, so that nobody empties
+           the cache of all checkouts by habit, and no script does. After a
+           double click it waits for Return instead. Every checkout stays as
            it is, and so does what ccache keeps for other projects. An entry
            that a build uses right now stays too.
-Arguments: None. --dry-run shows all this and deletes nothing.
-Example:   scfa clean cache --dry-run
+Arguments: part...   only these: objects, this project's compiled code in
+                     ccache; linker, what the linker keeps; libraries, with
+                     textures and answers of the compiler; downloads; points,
+                     from which recorded games go on; profiles, recorded on
+                     this computer. Without a part all of them but the
+                     profiles, which take hours to record again.
+           --delete <size>, as the last list showed it, deletes. When the
+                     size is another one by now, it shows the new list.
+           --dry-run shows all this and names no line that deletes.
+Example:   scfa clean cache linker
 Time:      Seconds. The next build in a new folder downloads and builds
-           everything again.
+           again what is gone.
 Results:   The list with the sizes, what stays and why, and the free space. A
            download that a checkout has too takes its space until that is gone.
            Where the cache is: scfa health
-Exit:      0 when all of it is gone, 1 when something stays.
+Exit:      0 when all of it is gone, when nothing was there and with
+           --dry-run, 1 when something stays, 2 when it only showed the list
+           or an argument is wrong.
 ```
 
 ### clean unused

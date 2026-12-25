@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-25",
   "previous": "2026.12.004",
-  "commit": "07b08212c0cd46521b0961a8f45f2b52c333d2da",
+  "commit": "3e4bc1c42bd1456bd56f7db68a2ed1672f7cb3ea",
   "areas": [
     {
       "name": "Speed",
@@ -611,6 +611,92 @@
           "commits": [
             "07b08212c"
           ]
+        },
+        {
+          "type": "faster",
+          "text": "At 4K, ray-traced bounce light takes a little less of the graphics card's time.",
+          "commits": [
+            "c3c314f4f"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "At 4K, the light of explosions and weapons costs nothing on the graphics card while none is in view.",
+          "commits": [
+            "ff37df672"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "The computed sky and clouds take less of the graphics card's time when the camera looks down at the map.",
+          "commits": [
+            "1c133a767"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "HDR lighting takes less of the graphics card's time, most of all while nothing is selected.",
+          "commits": [
+            "2f486a1f7"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Temporal anti-aliasing, HDR lighting and sharpening together take less of the graphics card's time.",
+          "commits": [
+            "e815ee5e0"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Temporal anti-aliasing takes less of the graphics card's time.",
+          "commits": [
+            "68aa4aa57"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Games with many units moving at once run a little faster.",
+          "commits": [
+            "9dea157b8"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "On phones and tablets the dust and smoke of a large army cost less once more.",
+          "commits": [
+            "f23068caf"
+          ],
+          "pulls": [
+            1083
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Large armies standing still take less of the processor's time.",
+          "commits": [
+            "e89e2f528"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Scrolling the player list in launcher Chat is now smooth without stutters.",
+          "commits": [
+            "d1fd15ec8"
+          ],
+          "pulls": [
+            1091
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "On Macs with Apple silicon the simulation of a large game takes about a tenth less time per step.",
+          "commits": [
+            "7f1b07203"
+          ],
+          "pulls": [
+            1093
+          ]
         }
       ]
     },
@@ -716,6 +802,23 @@
           ],
           "pulls": [
             1050
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "The game no longer crashes when a unit explodes as soon as it is finished and kills the unit that was building it.",
+          "commits": [
+            "43d206fda"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "A paused missile launcher now loads the missile that engineers finish for it, in games where every player uses this engine. It starts no other missile until you unpause it.",
+          "commits": [
+            "c4981e7c3"
+          ],
+          "pulls": [
+            1142
           ]
         }
       ]
@@ -1743,6 +1846,43 @@
           "pulls": [
             1072
           ]
+        },
+        {
+          "type": "fixed",
+          "text": "The key that opens the log window (F9 or Ctrl+F9) closes it again, and so does Escape; the game then has the keyboard at once.",
+          "commits": [
+            "509aa9dc9"
+          ],
+          "pulls": [
+            1078
+          ]
+        },
+        {
+          "type": "new",
+          "text": "New options let a factory pass an assist order on to the units it builds.",
+          "commits": [
+            "e216c0a13"
+          ],
+          "pulls": [
+            1073
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "The mouse pointer in the game now has the size set in Windows (Settings > Accessibility > Mouse pointer); before, it stayed small.",
+          "commits": [
+            "e1eaadc45"
+          ],
+          "pulls": [
+            1106
+          ]
+        },
+        {
+          "type": "new",
+          "text": "Map pings can go back to the original look in Options > Interface; marker name plates are now straight.",
+          "commits": [
+            "3e4bc1c42"
+          ]
         }
       ]
     },
@@ -2211,6 +2351,36 @@
           "text": "The launcher's Campaign page now holds all solo and co-op missions in one searchable list, and mission briefings have a new screen with the film, its text, the difficulty and your faction.",
           "commits": [
             "c833e0590"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "After a co-op game or a tutorial, Skirmish opens with the map's start positions and players again; the game starts again for it. The campaign, tutorials and co-op missions alone go on after such a start without a sign-in to FAF too.",
+          "commits": [
+            "1af5782f5"
+          ],
+          "pulls": [
+            1098
+          ]
+        },
+        {
+          "type": "new",
+          "text": "Click the lobby rating heading to sort high first, low first or return to seat order.",
+          "commits": [
+            "fe3b3d61e"
+          ],
+          "pulls": [
+            1118
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "On the launcher's Options page a long help text no longer covers the bottom bar; all of it shows at its option.",
+          "commits": [
+            "8d4495b60"
+          ],
+          "pulls": [
+            1074
           ]
         }
       ]
@@ -2869,6 +3039,26 @@
           "pulls": [
             1045
           ]
+        },
+        {
+          "type": "fixed",
+          "text": "The game no longer crashes while it loads one of the rare textures that Microsoft's old texture library fails on, as on the map Liberiam Battles with the original game's textures.",
+          "commits": [
+            "60eb3bef1"
+          ],
+          "pulls": [
+            1116
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "With Direct3D 11 too, the game no longer crashes while it loads one of the rare textures that Microsoft's old texture library fails on.",
+          "commits": [
+            "e369f39a1"
+          ],
+          "pulls": [
+            1138
+          ]
         }
       ]
     },
@@ -3130,6 +3320,16 @@
           "pulls": [
             1052
           ]
+        },
+        {
+          "type": "fixed",
+          "text": "In a game on a server, the other players' units are animated and show only the upgrades they have. Their commanders no longer slide around stiff with every upgrade on.",
+          "commits": [
+            "ed9e2fd3e"
+          ],
+          "pulls": [
+            1097
+          ]
         }
       ]
     },
@@ -3361,6 +3561,51 @@
           "commits": [
             "07b08212c"
           ]
+        },
+        {
+          "type": "faster",
+          "text": "New console variable `ren_SkySimRows` lets the computed sky and its clouds draw only in the rows of the view that can see them.",
+          "commits": [
+            "1c133a767"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "New console variable `ren_HdrUiCut` marks the interface in an HDR frame without copying the frame.",
+          "commits": [
+            "2f486a1f7"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "New console variable `ren_AtmospherePack` keeps the height fog's samples in a third of the memory.",
+          "commits": [
+            "4af5ecb00"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "New console variable `ren_OutputDirect` hands the finished picture from pass to pass without copying the window.",
+          "commits": [
+            "e815ee5e0"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "New console variable `ren_TaaTiles` lets temporal anti-aliasing read each pixel's neighbours once for a group of pixels.",
+          "commits": [
+            "68aa4aa57"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "Added console variables ui_ShareFactoryAssist and ui_ShareFactoryAssistDisableQueueCopy (default 0).",
+          "commits": [
+            "e216c0a13"
+          ],
+          "pulls": [
+            1073
+          ]
         }
       ]
     },
@@ -3574,6 +3819,26 @@
           ],
           "pulls": [
             1048
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "A new install reaches the menu with FAF's coming version too; without this it would have ended at the start.",
+          "commits": [
+            "e79cefd0d"
+          ],
+          "pulls": [
+            1077
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "On a Mac, full screen no longer switches your display to another resolution. Where you never chose a size, the game takes your display's own in full screen and 1920x1080 in a window, on every system.",
+          "commits": [
+            "ac5691a5f"
+          ],
+          "pulls": [
+            947
           ]
         }
       ]

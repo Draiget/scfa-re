@@ -23,6 +23,10 @@
 //
 // `ren_TaaPack` (the source after a `#define TAA_PACKED 1` line): the history holds 16 bits a channel in two words a
 // pixel, half of what four floats read and write; colour and glow are 0 to 1 here, after the tone curve.
+//
+// `ren_TaaTiles` (after a `#define TAA_TILES 1` line): a group of 8x8 pixels first reads the 10x10 pixels of the frame
+// and the depth its neighbourhoods cover into group memory, about 1.6 a pixel where every pixel reading its own nine
+// is 9. Only where the world is drawn at the view's size, so a pixel's sample is its own.
 
 namespace moho
 {
@@ -99,13 +103,45 @@ float OutsideRange(int2 cell, float nearest, float farthest)
     return max(max(nearest - stored, stored - farthest), 0.0) / max(stored, 1.0e-3);
 }
 
+// One drawn pixel as the neighbourhoods use it: its colour in YCoCg with the glow amount, and the distance along the last
+// frame's view of the point it shows.
+float4 ReadSample(int2 cell, out float before)
+{
+    const int2 origin = int2(LowRect.xy);
+    const float4 sampled = Frame.Load(int3(origin + cell, 0));
+    const float2 at = (float2(cell) + 0.5) / LowRect.zw;
+    const float4 around = mul(float4(at.x * 2.0 - 1.0, 1.0 - at.y * 2.0, saturate(SceneDepth.Load(int3(origin + cell, 0))), 1.0), InverseViewProjection);
+    before = mul(float4(around.xyz / around.w + Eye.xyz, 1.0), PrevViewProjection).w;
+    return float4(ToYCoCg(sampled.rgb), sampled.a);
+}
+
+#ifdef TAA_TILES
+static const int kTile = 10; // a group's pixels and one more all round
+groupshared float4 TileColour[kTile * kTile];
+groupshared float TileBefore[kTile * kTile];
+#endif
+
 // Each output pixel takes the drawn sample nearest to it (the drawn area can be smaller than the view: temporal
 // upscaling), weighted by how far that sample's unshifted position lies from the pixel's centre, and the history
 // reprojected from the last frame, clipped to the colour range of the sample's 3x3 neighbourhood this frame.
 [numthreads(8, 8, 1)]
-void TaaCS(uint3 id : SV_DispatchThreadID)
+void TaaCS(uint3 id : SV_DispatchThreadID, uint3 inGroup : SV_GroupThreadID, uint thread : SV_GroupIndex)
 {
     const int2 size = int2(ViewRect.zw);
+#ifdef TAA_TILES
+    const int2 corner = int2(id.xy) - int2(inGroup.xy) - 1;
+    [loop]
+    for (uint part = 0; part < 2; ++part) {
+        const uint slot = thread + part * 64;
+        if (slot < (uint)(kTile * kTile)) {
+            float before;
+            const float4 sampled = ReadSample(clamp(corner + int2(slot % kTile, slot / kTile), int2(0, 0), int2(LowRect.zw) - 1), before);
+            TileColour[slot] = sampled;
+            TileBefore[slot] = before;
+        }
+    }
+    GroupMemoryBarrierWithGroupSync();
+#endif
     if (id.x >= (uint)size.x || id.y >= (uint)size.y) {
         return;
     }
@@ -132,15 +168,18 @@ void TaaCS(uint3 id : SV_DispatchThreadID)
     for (int y = -1; y <= 1; ++y) {
         [unroll]
         for (int x = -1; x <= 1; ++x) {
-            const int2 neighbour = clamp(nearest + int2(x, y), int2(0, 0), lowSize - 1);
-            const float4 sampled = Frame.Load(int3(lowOrigin + neighbour, 0));
-            const float3 s = ToYCoCg(sampled.rgb);
+#ifdef TAA_TILES
+            const int slot = ((int)inGroup.y + 1 + y) * kTile + (int)inGroup.x + 1 + x;
+            const float4 sampled = TileColour[slot];
+            const float before = TileBefore[slot];
+#else
+            float before;
+            const float4 sampled = ReadSample(clamp(nearest + int2(x, y), int2(0, 0), lowSize - 1), before);
+#endif
+            const float3 s = sampled.rgb;
             glowRange = float2(min(glowRange.x, sampled.a), max(glowRange.y, sampled.a));
             m1 += s;
             m2 += s * s;
-            const float2 at = (float2(neighbour) + 0.5) / LowRect.zw;
-            const float4 around = mul(float4(at.x * 2.0 - 1.0, 1.0 - at.y * 2.0, saturate(SceneDepth.Load(int3(lowOrigin + neighbour, 0))), 1.0), InverseViewProjection);
-            const float before = mul(float4(around.xyz / around.w + Eye.xyz, 1.0), PrevViewProjection).w;
             nearestBefore = min(nearestBefore, before);
             farthestBefore = max(farthestBefore, before);
         }

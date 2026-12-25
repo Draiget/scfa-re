@@ -63,6 +63,20 @@ set_target_properties(scfa_launch_tests PROPERTIES FOLDER "Tests/Toolchain")
 set(_scfa_native
   CompileProgram.KeepsWhatTheScriptKeeps
   CompileProgram.TakesAnObjectFromTheCache
+  CompileProgram.KnowsTheListOfEachCMake
+  CompileProgram.KeepsNothingWithoutOneCertainList
+  CompileProgram.KeepsASourceThatAsksForAFile
+  CompileProgram.KeepsNothingWhenAnAnswerChangedForAMoment
+  CompileProgram.KeepsNothingWhenAFolderWasSwapped
+  CompileProgram.KeepsNothingWhenAFolderCannotBeLookedAt
+  CompileProgram.KeepsNothingWhenTheLookAtTheCheckoutFailedOnce
+  CompileProgram.KeepsASourceWhenAFolderOfNoHeaderOfItsChanged
+  CompileProgram.KeepsNothingWhenAFileOfTheTextAloneWasChanged
+  CompileProgram.KeepsASourceOfTheBuildFolder
+  CompileProgram.TakesNothingWithAListThatWasCut
+  CompileProgram.LooksAtEachFileOnceBeforeAndOnceAfterTheCompile
+  CompileProgram.KeepsNothingOfAFileWithoutAState
+  CompileProgram.KeepsNothingOfAFileThatOnlyTheCompilerOpens
   CompileProgram.EveryWordAndEveryByteCounts
   CompileProgram.AnOptionThatOnlyTheCompilerGetsCounts
   CompileProgram.KeepsNothingWhenAFileChangedForAMoment
@@ -86,13 +100,29 @@ if(SCFA_ASAN)
   list(JOIN _scfa_native ":" _scfa_only)
   set(_scfa_only "--gtest_filter=${_scfa_only}")
 endif()
-add_test(NAME launch COMMAND scfa_launch_tests ${_scfa_only})
-set_tests_properties(launch PROPERTIES LABELS "Launch")
+# In parts, so that ctest shares the cases between the processors: GoogleTest gives each case to exactly one of them.
+# There are more parts than processors on GitHub's runners, because the cases are not equally long. COST starts the parts
+# before the short tests, else the longest ones begin last and everything waits for them.
+set(_scfa_parts 8)
+foreach(_scfa_part RANGE 1 ${_scfa_parts})
+  math(EXPR _scfa_index "${_scfa_part} - 1")
+  add_test(NAME launch_${_scfa_part} COMMAND scfa_launch_tests ${_scfa_only})
+  set_tests_properties(launch_${_scfa_part} PROPERTIES LABELS "Launch" COST 100
+    ENVIRONMENT "GTEST_TOTAL_SHARDS=${_scfa_parts};GTEST_SHARD_INDEX=${_scfa_index}")
+endforeach()
+# That the parts have every case. Not in a part alone, where it would go with the part that is gone.
+add_test(NAME launch_parts COMMAND scfa_launch_tests --gtest_filter=CheckRules.ThePartsOfLaunchHaveEachCase*)
+set_tests_properties(launch_parts PROPERTIES LABELS "Launch")
 
 # `scfa ... with <pull requests>` with the real git on small repositories. It writes about 2 MB, into its own folder.
 add_test(NAME with_pull_requests COMMAND "${CMAKE_COMMAND}" "-DWORK=${CMAKE_BINARY_DIR}/with-test"
   -P "${CMAKE_CURRENT_LIST_DIR}/with.cmake")
 set_tests_properties(with_pull_requests PROPERTIES LABELS "Launch" SKIP_REGULAR_EXPRESSION "skipped: ")
+
+# `scfa clean` on a small shared cache of its own. It writes about 30 MB, into its own folder.
+add_test(NAME clean_cache COMMAND "${CMAKE_COMMAND}" "-DWORK=${CMAKE_BINARY_DIR}/clean-cache-test"
+  -P "${CMAKE_CURRENT_LIST_DIR}/clean-cache.cmake")
+set_tests_properties(clean_cache PROPERTIES LABELS "Launch")
 
 # A library that the build makes once, with the real Ninja, after a header of it is gone. It writes a few kB.
 add_test(NAME lost_files COMMAND "${CMAKE_COMMAND}" "-DBUILD=${CMAKE_BINARY_DIR}"

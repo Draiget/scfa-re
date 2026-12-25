@@ -23,9 +23,8 @@
 #if SCFA_PLATFORM_WINDOWS
 #include <d3d11.h>
 #include <wrl/client.h>
-// D3DX11 (DirectX SDK, June 2010): only the declarations come from the
-// header; the exports are linked at run time from d3dx11_43.dll.
-#include <d3dx11tex.h>
+
+#include "D3dx11Texture.h"
 #endif
 // The Linux client (issue #255) has no D3DX11: DirectXTex decodes and encodes, as on a Windows
 // machine without d3dx11_43.dll.
@@ -1111,7 +1110,7 @@ namespace scfa::gal::imaging
       loadInfo.BindFlags = 0U;
       loadInfo.CpuAccessFlags = D3D11_CPU_ACCESS_READ;
       loadInfo.MiscFlags = 0U; // a staging resource carries no cube flag; the faces come as six slices
-      return state.createTexture(state.device.Get(), data, bytes, &loadInfo, nullptr, &resource, nullptr);
+      return CreateTextureFromMemory(state.createTexture, state.device.Get(), data, bytes, &loadInfo, &resource);
     };
 
     // The quality skip is not D3DX11's FirstMipLevel: that scales the skipped-to level back up to

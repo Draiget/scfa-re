@@ -43,6 +43,7 @@
 #include <memory>
 #include "lua/LuaCallGate.h"
 #include "moho/path/PathAhead.h"
+#include "moho/path/PathReachedNodes.h"
 #include "moho/sim/CArmyImpl.h"
 #include "moho/sim/Sim.h"
 #include "moho/sim/SimConVarAccess.h"
@@ -125,6 +126,9 @@ namespace
      * functions, so the same answers. The traveler can't change within a pass, as above.
      */
     const moho::CAiPathFinder* mFinder = nullptr;
+
+    /// Added in our engine implementation (`sim_PathSkipReached`): the cluster nodes the pass has reached.
+    moho::PathReachedNodes reached;
   };
 
   // Path queues run on the sim thread; thread_local keeps any other caller apart.
@@ -140,6 +144,7 @@ namespace
       : mOuterFinder(tTraverseCache.mFinder)
     {
       tTraverseCache.answers.Clear();
+      tTraverseCache.reached.Clear();
       ++tTraverseCache.mPassDepth;
       tTraverseCache.mFinder = scfa::gAStarFastSearch ? dynamic_cast<const moho::CAiPathFinder*>(traveler) : nullptr;
     }
@@ -149,6 +154,7 @@ namespace
       tTraverseCache.mFinder = mOuterFinder;
       --tTraverseCache.mPassDepth;
       tTraverseCache.answers.Clear();
+      tTraverseCache.reached.Clear();
     }
 
     TraversePassScope(const TraversePassScope&) = delete;
@@ -230,6 +236,22 @@ namespace moho
     "Remember a cell's traversability for the rest of one pathfinding pass instead of asking the unit again (same "
     "paths).",
     &sim_PathTraverseCache
+  );
+
+  bool sim_PathSkipReached = true;
+  TConVar<bool> gTConVar_sim_PathSkipReached(
+    "sim_PathSkipReached",
+    "A path search leaves out the cluster edges that cannot change it: to nodes it has closed, or already reached at "
+    "no higher cost (same paths). Does nothing while sim_PathFastSearch is 0.",
+    &sim_PathSkipReached
+  );
+
+  bool sim_PathSkipReachedCheck = false;
+  TConVar<bool> gTConVar_sim_PathSkipReachedCheck(
+    "sim_PathSkipReachedCheck",
+    "Check mode for sim_PathSkipReached: every edge left out is looked up in the search and logged as PATHSKIP "
+    "mismatch when the search would have used it.",
+    &sim_PathSkipReachedCheck
   );
 
   /**
@@ -324,6 +346,30 @@ namespace moho
     [[nodiscard]] bool AddNeighbours(const SOCellPos& cell, int level, neighbour_list& outNeighbours);
     [[nodiscard]] bool AddAdjacentCells(const SOCellPos& cell, neighbour_list& outNeighbours);
     [[nodiscard]] bool AddClusterEdges(const SOCellPos& cell, int level, neighbour_list& outNeighbours);
+
+    /// Added in our engine implementation (`sim_PathSkipReached`): the edges of one cluster as `AddClusterEdges` offers
+    /// them to a `CAiPathFinder`, without those `PathReachedNodes` shows the search would ignore.
+    void AddUnreachedClusterEdges(
+      const CAiPathFinder& finder,
+      const CAiPathFinder::SSearchBounds& bounds,
+      const scfa::HaStar::Cluster::Data& data,
+      std::uint32_t fromIndex,
+      int level,
+      int clusterX,
+      int clusterZ,
+      neighbour_list& outNeighbours
+    );
+
+    /// Added in our engine implementation (`sim_PathSkipReachedCheck`): the edges of the walk above that are not in
+    /// `outNeighbours` from `firstOffer` on must be ones the search ignores.
+    void CheckEdgesLeftOut(
+      const scfa::HaStar::Cluster::Data& data,
+      std::uint32_t fromIndex,
+      SOCellPos origin,
+      const std::vector<bool>& wanted,
+      const neighbour_list& outNeighbours,
+      std::size_t firstOffer
+    );
   };
 
   /**
@@ -546,6 +592,11 @@ namespace moho
             break;
           }
         }
+        // Added in our engine implementation (sim_PathSkipReached)
+        if (sim_PathSkipReached && finder != nullptr && fromIndex < nodeCount) {
+          AddUnreachedClusterEdges(*finder, bounds, *data, fromIndex, level, clusterX, clusterZ, outNeighbours);
+          continue;
+        }
         if (fromIndex < nodeCount) {
           for (std::uint32_t toIndex = 0u; toIndex < nodeCount; ++toIndex) {
             if (toIndex == fromIndex) {
@@ -598,6 +649,126 @@ namespace moho
       }
     }
     return true;
+  }
+
+  void PathQueue::ImplBase::AddUnreachedClusterEdges(
+    const CAiPathFinder& finder,
+    const CAiPathFinder::SSearchBounds& bounds,
+    const scfa::HaStar::Cluster::Data& data,
+    const std::uint32_t fromIndex,
+    const int level,
+    const int clusterX,
+    const int clusterZ,
+    neighbour_list& outNeighbours
+  )
+  {
+    const scfa::HaStar::ClusterMap& clusterMap = *mClusterMap;
+    const int originShift = scfa::HaStar::sClusterSizeLog2[level];
+    const int originX = clusterX << originShift;
+    const int originZ = clusterZ << originShift;
+    const bool topLevel = static_cast<std::uint32_t>(level) == clusterMap.mNumLevels;
+
+    const auto cellOf = [&](const std::uint32_t node) {
+      return MakeCell(originX + data.mNodes[node].x, originZ + data.mNodes[node].z);
+    };
+    const auto wanted = [&](const std::uint32_t node) {
+      const SOCellPos candidate = cellOf(node);
+      return (topLevel ||
+              finder.SearchWantsRect(
+                clusterMap.ClusterRect(candidate.x, candidate.z, static_cast<std::uint8_t>(level + 1))
+              )) &&
+        bounds.Admits(candidate);
+    };
+
+    const std::size_t firstOffer = outNeighbours.size();
+    const std::uint32_t key = (static_cast<std::uint32_t>(level) << 24) |
+      static_cast<std::uint32_t>(clusterX + clusterZ * clusterMap.mLevels[level].mWidth);
+    // The cell being expanded is the open list's first until its expansion ends.
+    const float cost = mOpen.top()->mCost;
+    PathReachedNodes::WalkEdges(
+      data,
+      tTraverseCache.reached.NodesOf(key, data),
+      fromIndex,
+      cost,
+      wanted,
+      [&](const std::uint32_t node, const float edgeCost) {
+      outNeighbours.emplace_back(cellOf(node), edgeCost);
+    }
+    );
+
+    if (sim_PathSkipReachedCheck) [[unlikely]] {
+      std::vector<bool> wantedNodes(data.mNodeCount);
+      for (std::uint32_t node = 0; node < data.mNodeCount; ++node) {
+        wantedNodes[node] = wanted(node);
+      }
+      CheckEdgesLeftOut(data, fromIndex, MakeCell(originX, originZ), wantedNodes, outNeighbours, firstOffer);
+    }
+  }
+
+  void PathQueue::ImplBase::CheckEdgesLeftOut(
+    const scfa::HaStar::Cluster::Data& data,
+    const std::uint32_t fromIndex,
+    const SOCellPos origin,
+    const std::vector<bool>& wanted,
+    const neighbour_list& outNeighbours,
+    const std::size_t firstOffer
+  )
+  {
+    using scfa::HaStar::Cluster;
+    thread_local std::uint64_t tEdges = 0;
+    thread_local std::uint64_t tLeftOut = 0;
+    thread_local std::uint64_t tMismatches = 0;
+    thread_local std::uint64_t tNextReport = 1;
+
+    const float cost = mOpen.top()->mCost;
+    std::size_t offer = firstOffer;
+    for (std::uint32_t node = 0; node < data.mNodeCount; ++node) {
+      if (node == fromIndex) {
+        continue;
+      }
+      const int bucket = data.Edges()[Cluster::EdgeIndex(fromIndex, node)].cost;
+      if (bucket < 0 || !wanted[node]) {
+        continue;
+      }
+      ++tEdges;
+      const SOCellPos cell = MakeCell(
+        static_cast<std::uint16_t>(origin.x) + data.mNodes[node].x,
+        static_cast<std::uint16_t>(origin.z) + data.mNodes[node].z
+      );
+      const float edgeCost = Cluster::DequantizeEdgeCost(bucket, Cluster::NodeOctileDistance(data, fromIndex, node));
+      if (offer < outNeighbours.size() && PackCellKey(outNeighbours[offer].mCell) == PackCellKey(cell)) {
+        // Offered, in the order the plain walk offers it and at its cost.
+        if (std::bit_cast<std::uint32_t>(outNeighbours[offer].mCost) != std::bit_cast<std::uint32_t>(edgeCost)) {
+          ++tMismatches;
+          scfa::Logf("PATHSKIP mismatch: cell (%d,%d) offered at another cost", cell.x, cell.z);
+        }
+        ++offer;
+        continue;
+      }
+      ++tLeftOut;
+      const node_type* const known = mNodes.Find(cell);
+      if (
+        known == nullptr || known->mState == scfa::AStarNodeState::Unvisited ||
+        (known->mState == scfa::AStarNodeState::Open && known->mCost > cost + edgeCost)
+      ) {
+        ++tMismatches;
+        scfa::Logf("PATHSKIP mismatch: the search would have used the edge to cell (%d,%d)", cell.x, cell.z);
+      }
+    }
+    if (offer != outNeighbours.size()) {
+      ++tMismatches;
+      scfa::Logf("PATHSKIP mismatch: an edge was offered that the plain walk doesn't have");
+    }
+    if (tEdges >= tNextReport) {
+      tNextReport = tEdges * 2;
+      scfa::Logf(
+        "PATHSKIP edges %llu left out %llu mismatches %llu values %llu",
+        static_cast<unsigned long long>(tEdges),
+        static_cast<unsigned long long>(tLeftOut),
+        static_cast<unsigned long long>(tMismatches),
+        static_cast<unsigned long long>(tTraverseCache.reached.RoomForValues())
+      );
+    }
   }
 
   /**
