@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-25",
   "previous": "2026.12.005",
-  "commit": "964b4ab554ebf95db3c06b474950bc098fe13da2",
+  "commit": "99b189b62e84cc94148229af5f4c5e7eca0abeda",
   "areas": [
     {
       "name": "Speed",
@@ -53,6 +53,18 @@
           "text": "The launcher has a \"Report a bug\" button that sends your description with the logs and the last crash, no account needed; after a crash it offers to send the report.",
           "commits": [
             "fc0f51dcf"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Graphics",
+      "entries": [
+        {
+          "type": "fixed",
+          "text": "Far hills no longer show dark triangles when Ground depth is on.",
+          "commits": [
+            "99b189b62"
           ]
         }
       ]

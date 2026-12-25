@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2026-12-25 · up to [`964b4ab`](https://github.com/Draiget/scfa-re/commit/964b4ab554ebf95db3c06b474950bc098fe13da2) · changes since [2026.12.005](2026.12.005.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.005...master)
+On master, in no release yet. Last change 2026-12-25 · up to [`99b189b`](https://github.com/Draiget/scfa-re/commit/99b189b62e84cc94148229af5f4c5e7eca0abeda) · changes since [2026.12.005](2026.12.005.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.005...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 4 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 2 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 3
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 4 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 2 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 4
 
 ## Speed
 
@@ -19,6 +19,10 @@ On master, in no release yet. Last change 2026-12-25 · up to [`964b4ab`](https:
 ## Launcher
 
 - <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> The launcher has a "Report a bug" button that sends your description with the logs and the last crash, no account needed; after a crash it offers to send the report. <a href="https://github.com/Draiget/scfa-re/commit/fc0f51dcf" title="Commit fc0f51d"><img src="badges/commit.svg" alt="commit fc0f51d" height="14" align="absmiddle"></a>
+
+## Graphics
+
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Far hills no longer show dark triangles when Ground depth is on. <a href="https://github.com/Draiget/scfa-re/commit/99b189b62" title="Commit 99b189b"><img src="badges/commit.svg" alt="commit 99b189b" height="14" align="absmiddle"></a>
 
 ## Crash and desync reports
 
