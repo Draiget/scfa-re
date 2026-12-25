@@ -1408,8 +1408,9 @@ if(SCFA_PLATFORM_WINDOWS)
     "SCFA_FAKE_STEAMCLIENT=\"$<TARGET_FILE:scfa_fake_steamclient>\""
     "SCFA_FAKE_STEAMOVERLAY=\"$<TARGET_FILE:scfa_fake_steamoverlay>\"")
   set_target_properties(scfa_online_tests PROPERTIES FOLDER "Tests/Online")
-  add_test(NAME online COMMAND scfa_online_tests)
-  set_tests_properties(online PROPERTIES LABELS "Online")
+  include("${CMAKE_SOURCE_DIR}/cmake/ScfaTestParts.cmake")
+  scfa_add_test_in_parts(online 4 scfa_online_tests) # most of its time is waiting
+  set_tests_properties(online_1 online_2 online_3 online_4 PROPERTIES LABELS "Online")
   # scfa-re-setup and scfa_update (issue #648).
   add_subdirectory(setup)
 endif()

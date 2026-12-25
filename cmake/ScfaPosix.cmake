@@ -342,7 +342,8 @@ if(TARGET scfa_mbedtls OR EXISTS "${SCFA_DEPENDENCIES_DIR}/mbedtls/library/ssl_t
   set_property(SOURCE "${PROJECT_SOURCE_DIR}/tests/online/SteamLinkTests.cpp" APPEND PROPERTY COMPILE_DEFINITIONS
     "SCFA_FAKE_STEAMCLIENT=\"$<TARGET_FILE:scfa_fake_steamclient>\""
     "SCFA_FAKE_STEAMOVERLAY=\"$<TARGET_FILE:scfa_fake_steamoverlay>\"")
-  add_test(NAME online COMMAND scfa_online_tests)
+  include("${PROJECT_SOURCE_DIR}/cmake/ScfaTestParts.cmake")
+  scfa_add_test_in_parts(online 4 scfa_online_tests) # most of its time is waiting
   # scfa-re-setup and scfa_update (issue #648).
   add_subdirectory("${PROJECT_SOURCE_DIR}/tests/setup" "${CMAKE_BINARY_DIR}/setup-tests")
 else()

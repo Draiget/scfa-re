@@ -48,6 +48,7 @@ namespace
     const char* out = nullptr;
     const char* check = nullptr;
     const char* values = nullptr;
+    const char* log = nullptr;
     bool lines = false;
     unsigned long long from = 0;
     bool strictNan = false;
@@ -198,6 +199,8 @@ namespace
       "input-hash output-hash\" per {} iterations\n  --check  writes the same lines and compares them with GOLDEN "
       "(exit 1 on a difference)\n  --values runs our function on every \"target iteration inputs -> outputs\" line of "
       "VALUES\n           (retail's, from difffuzz --values) and compares the outputs (exit 1 on a difference)\n  "
+      "--log    "
+      "writes what the program prints to a file\n  "
       "--lines  writes every \"target iteration inputs -> outputs\" from iteration N on instead\n  --strict-nan  keeps "
       "NaN payloads in the outputs (not with --values: its NaNs are canonical)",
       difffuzz::kDumpBlock
@@ -578,6 +581,8 @@ int main(
       opt.check = next();
     } else if (a == "--values") {
       opt.values = next();
+    } else if (a == "--log") {
+      opt.log = next();
     } else if (a == "--lines") {
       opt.lines = true;
     } else if (a == "--from") {
@@ -596,6 +601,11 @@ int main(
   ) {
     Usage();
     return 2;
+  }
+
+  if (opt.log != nullptr && std::freopen(opt.log, "w", stdout) == nullptr) {
+    std::println(stderr, "scfa_math_dump: cannot write {}", opt.log);
+    return 3;
   }
 
   if (!ReadPart(opt)) {
@@ -626,11 +636,14 @@ int main(
   }
 
   int ran = 0;
+  int targetCount = 0;
+  (void)difffuzz::AllTargets(targetCount);
   Run(opt, out, ran);
   std::println(
-    "scfa_math_dump ({}): {} targets, {} iterations each, seed 0x{:X}{}",
+    "scfa_math_dump ({}): {} of {} targets, {} iterations each, seed 0x{:X}{}",
     PlatformName(),
     ran,
+    targetCount,
     opt.iters,
     opt.seed,
     opt.strictNan ? ", strict NaN" : ""

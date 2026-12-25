@@ -26,19 +26,12 @@ target_link_libraries(scfa_math_dump PRIVATE ${SCFA_MATH_DUMP_ENGINE})
 
 get_filename_component(_scfa_math_dump_golden "${CMAKE_CURRENT_LIST_DIR}/../../tests/math_dump/golden.txt" ABSOLUTE)
 get_filename_component(_scfa_math_dump_values "${CMAKE_CURRENT_LIST_DIR}/../../tests/math_dump/retail_values.txt" ABSOLUTE)
-# All targets, also in a shell where the variables of a part (below) are set.
 add_custom_command(TARGET scfa_math_dump POST_BUILD
-  COMMAND "${CMAKE_COMMAND}" -E env --unset=GTEST_TOTAL_SHARDS --unset=GTEST_SHARD_INDEX
-    "$<TARGET_FILE:scfa_math_dump>" --check "${_scfa_math_dump_golden}" --values "${_scfa_math_dump_values}" --iters 131072
+  COMMAND "${CMAKE_COMMAND}" "-DPROGRAM=$<TARGET_FILE:scfa_math_dump>" "-DGOLDEN=${_scfa_math_dump_golden}"
+    "-DVALUES=${_scfa_math_dump_values}" "-DLOGS=${CMAKE_BINARY_DIR}/math-dump-check"
+    -P "${CMAKE_CURRENT_LIST_DIR}/check_after_build.cmake"
   COMMENT "Checking the engine's math against retail (tests/math_dump/golden.txt, retail_values.txt)"
   VERBATIM)
-# In parts, as the rules of scfa (tests/launch/CMakeLists.txt): ctest shares the targets between the processors, and COST
-# starts the parts before the short tests. src/dump_main.cpp takes its share by the two variables of GoogleTest.
-set(_scfa_math_dump_parts 4)
-foreach(_scfa_part RANGE 1 ${_scfa_math_dump_parts})
-  math(EXPR _scfa_index "${_scfa_part} - 1")
-  add_test(NAME math_dump_${_scfa_part} COMMAND "$<TARGET_FILE:scfa_math_dump>" --check "${_scfa_math_dump_golden}"
-    --values "${_scfa_math_dump_values}")
-  set_tests_properties(math_dump_${_scfa_part} PROPERTIES COST 100
-    ENVIRONMENT "GTEST_TOTAL_SHARDS=${_scfa_math_dump_parts};GTEST_SHARD_INDEX=${_scfa_index}")
-endforeach()
+include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/ScfaTestParts.cmake")
+scfa_add_test_in_parts(math_dump 8 "$<TARGET_FILE:scfa_math_dump>" --check "${_scfa_math_dump_golden}"
+  --values "${_scfa_math_dump_values}")
