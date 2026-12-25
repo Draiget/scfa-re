@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <optional>
 #include <utility>
 
 #include "scfa/core/utils/Logging.h"
@@ -719,10 +720,12 @@ namespace moho
     }
   }
 
-  void HdrRenderer::EndView()
+  bool HdrRenderer::EndView(
+    const bool intoFrameCopy
+  )
   {
     if (!mInView) {
-      return;
+      return false;
     }
     mInView = false;
     mInterfaceBegun = false;
@@ -732,6 +735,7 @@ namespace moho
     CD3DDevice* const device = D3D_GetDevice();
     std::swap(device->mRenderTargetLocks[mHead], mScene);
     std::swap(*mCopySlot, mCopy);
+    const std::shared_ptr<CD3DRenderTarget> frameCopy = *mCopySlot;
     mCopySlot = nullptr;
 
     moho::math::Vector2i viewPos{};
@@ -739,13 +743,28 @@ namespace moho
     float viewMinZ = 0.0f;
     float viewMaxZ = 1.0f;
     device->GetView(&viewPos, &viewSize, &viewMinZ, &viewMaxZ);
+    // ren_OutputDirect: the frame copy stands in for the head while the picture is drawn; the head's own target comes
+    // back also when a draw throws.
+    const bool direct = intoFrameCopy && frameCopy != nullptr;
+    std::optional<HeadTargetSwap> copyInHead;
+    if (direct) {
+      copyInHead.emplace(device->mRenderTargetLocks[mHead], frameCopy);
+    }
+    const auto headBack = [&] {
+      if (direct) {
+        copyInHead.reset();
+        device->SetRenderTarget2(mHead, false, 0, 1.0f, 0);
+        device->SetViewport(&viewPos, &viewSize, viewMinZ, viewMaxZ);
+      }
+    };
     device->SetRenderTarget2(mHead, false, 0, 1.0f, 0);
     device->SetViewport(&viewPos, &viewSize, viewMinZ, viewMaxZ);
 
     ID3DRenderTarget::SurfaceHandle scene{};
     (void)mScene->GetSurface(scene);
     if (!scene) {
-      return;
+      headBack();
+      return false;
     }
     ID3DRenderTarget::SurfaceHandle mask{};
     if (maskReady && mMask) {
@@ -795,5 +814,7 @@ namespace moho
     draw.vertexCountPerInstance = 3U;
     draw.instanceCount = 1U;
     mDevice->DrawGpuProgram(draw);
+    headBack();
+    return direct;
   }
 } // namespace moho

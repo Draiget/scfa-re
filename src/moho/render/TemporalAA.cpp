@@ -283,7 +283,8 @@ namespace moho
     const int x,
     const int y,
     const int width,
-    const int height
+    const int height,
+    const bool composite
   )
   {
     if (!mPending) {
@@ -351,20 +352,35 @@ namespace moho
       mDevice->DispatchGpuProgram(dispatch);
     }
 
-    const scfa::gal::RenderProfileScope profile("TaaCopy");
+    mCurrent = write;
+    mHistoryValid = true;
+    mPrevViewProjection = mViewProjection;
+    if (composite) {
+      DrawResult(x, y, width, height);
+    }
+    return true;
+  }
 
+  void TemporalAA::DrawResult(
+    const int x,
+    const int y,
+    const int width,
+    const int height
+  )
+  {
+    const scfa::gal::RenderProfileScope profile("TaaCopy");
+    TaaConstants constants{};
+    constants.viewRect[0] = static_cast<float>(x);
+    constants.viewRect[1] = static_cast<float>(y);
+    constants.viewRect[2] = static_cast<float>(width);
+    constants.viewRect[3] = static_cast<float>(height);
     scfa::gal::GpuDrawCall draw{};
     draw.program = mComposite.get();
     draw.bindings.constants = &constants;
     draw.bindings.constantBytes = sizeof(constants);
-    draw.bindings.readBuffers[0] = mHistory[write].get();
+    draw.bindings.readBuffers[0] = mHistory[mCurrent].get();
     draw.vertexCountPerInstance = 3U;
     draw.instanceCount = 1U;
     mDevice->DrawGpuProgram(draw);
-
-    mCurrent = write;
-    mHistoryValid = true;
-    mPrevViewProjection = mViewProjection;
-    return true;
   }
 } // namespace moho

@@ -3858,6 +3858,19 @@
   },
   {
    "names": [
+    "ren_OutputDirect"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "With `ren_Taa`: 1 the tone curve of `ren_Hdr` writes into the frame copy the anti-aliasing reads, and with `ren_Sharpen` or `ren_Grade` on the anti-aliasing's result goes back into that copy, where they read it, so the window's picture is never copied and is written once; 0 copies the window's picture before each pass. The picture is the same, but for the row or column of pixels at the edge of a view that does not fill the window, whose sharpening no longer reads the pixels beside the view",
+   "group": "Renderer and graphics card"
+  },
+  {
+   "names": [
     "ren_RenderScale"
    ],
    "kind": "console variable",
