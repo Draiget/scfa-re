@@ -4,19 +4,6 @@
 
 // Added in our engine implementation: see SimulateStart.h.
 
-namespace
-{
-  // The game's entry sets it before main (headless/GameEntry.cpp), so it is constant-initialised.
-  constinit bool sOwnExeSimulates = false;
-} // namespace
-
-void moho::SIMULATE_SetOwnExeSimulates(
-  const bool simulates
-) noexcept
-{
-  sOwnExeSimulates = simulates;
-}
-
 #if SCFA_SERVER_MODE
 
 #include <algorithm>
@@ -60,6 +47,19 @@ namespace scfa
 {
   void Logf(const char* fmt, ...);
 } // namespace scfa
+
+namespace
+{
+  // The game's entry sets it before main (headless/GameEntry.cpp), so it is constant-initialised.
+  constinit bool sOwnExeSimulates = false;
+} // namespace
+
+void moho::SIMULATE_SetOwnExeSimulates(
+  const bool simulates
+) noexcept
+{
+  sOwnExeSimulates = simulates;
+}
 
 namespace
 {
@@ -765,6 +765,11 @@ void moho::SIMULATE_Stop()
 }
 
 #else // !SCFA_SERVER_MODE
+
+void moho::SIMULATE_SetOwnExeSimulates(
+  const bool
+) noexcept
+{}
 
 std::string moho::SIMULATE_ProgramPath()
 {
