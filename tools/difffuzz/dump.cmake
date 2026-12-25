@@ -6,8 +6,8 @@
 #
 # Built with every build and checked right after it against
 # tests/math_dump/golden.txt, retail's outputs (difffuzz --dump): the first two
-# blocks per target (131,072 inputs, about a minute: 58 s for 169 targets on an
-# i7-8750H), and against
+# blocks per target (131,072 inputs, in parts side by side:
+# check_after_build.cmake), and against
 # tests/math_dump/retail_values.txt, retail's values for up to 64 inputs per
 # target (difffuzz --values, plan WPL.26). The `math_dump_<n>` tests check all
 # 1,000,000 inputs and the values.

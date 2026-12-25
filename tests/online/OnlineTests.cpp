@@ -1559,14 +1559,14 @@ TEST(
     EXPECT_NE(argument, *self); // the program itself isn't among its arguments
   }
 
-  const std::filesystem::path marker =
-    std::filesystem::temp_directory_path() / ("faf-online-start-" + std::to_string(std::rand()) + ".txt");
+  // Its name alone, so in the folder that both programs run in: the path of a folder can have a space.
+  const std::filesystem::path marker = "scfa-online-start-" + std::to_string(std::random_device{}()) + ".txt";
   std::error_code ignored;
   std::filesystem::remove(marker, ignored);
 #if SCFA_PLATFORM_WINDOWS
   const char* const comspec = std::getenv("ComSpec");
   const std::string shell = comspec != nullptr ? comspec : "C:\\Windows\\System32\\cmd.exe";
-  // cmd takes the rest of its line as it is: no quotes around the path (the temp folder has no spaces on the runners).
+  // cmd takes the rest of its line as it is: no quotes around the name.
   const std::vector<std::string> write{"/c", "ping -n 2 127.0.0.1 >nul & echo started>" + marker.string()};
   const std::string missing = "C:\\no\\such\\program.exe";
 #else
