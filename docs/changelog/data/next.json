@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-26",
   "previous": "2026.12.005",
-  "commit": "650bb4938757949a2bf3dfc147d1c0f21a8838c6",
+  "commit": "8767d31c316d0047bd85b0d15e4051bf88194e88",
   "areas": [
     {
       "name": "Speed",
@@ -22,6 +22,13 @@
           ],
           "pulls": [
             1152
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "On Windows the interface now rarely freezes for a few milliseconds while it checks which keys are held down.",
+          "commits": [
+            "8767d31c3"
           ]
         }
       ]
