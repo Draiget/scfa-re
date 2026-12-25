@@ -410,7 +410,7 @@ namespace moho
       std::vector<std::filesystem::path> files;
       std::error_code error;
       for (std::filesystem::directory_iterator it(folder, error), end; !error && it != end; it.increment(error)) {
-        const std::string name = it->path().filename().string();
+        const std::string name = DISK_PathText(it->path().filename()); // path::string() throws on a foreign name
         if (
           name.compare(0, sizeof(kOutboxPrefix) - 1u, kOutboxPrefix) == 0 ||
           name.compare(0, sizeof(kOldOutboxPrefix) - 1u, kOldOutboxPrefix) == 0
@@ -428,7 +428,7 @@ namespace moho
       const unsigned long self
     )
     {
-      const std::string name = file.filename().string();
+      const std::string name = DISK_PathText(file.filename());
       const std::size_t prefix = name.compare(0, sizeof(kOldOutboxPrefix) - 1u, kOldOutboxPrefix) == 0
         ? sizeof(kOldOutboxPrefix) - 1u
         : sizeof(kOutboxPrefix) - 1u;
