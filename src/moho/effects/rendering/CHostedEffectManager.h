@@ -96,6 +96,8 @@ namespace moho
     /**
      * One serial tick, calling `before(startTarget, endTarget)` and `after(startTarget, endTarget)` around each active
      * effect's `OnTick()`, so the server-mode client can record which unit emitted each slice of `SParticleBuffer`.
+     * It does without the base walk's look-ahead load (`sim_WalkMemo`), which only saves time and whose memo follows
+     * the sim's list.
      */
     void TickTracked(
       const std::function<void(const IEffectFollowTarget*, const IEffectFollowTarget*)>& before,
