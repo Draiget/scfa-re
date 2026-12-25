@@ -5710,7 +5710,7 @@
    "default": "0",
    "startup": "`/con`, and Options > Video > Craters and burnt ground (on in the Ultra preset)",
    "applies": "live",
-   "text": "On Direct3D 12 and Vulkan: each scorch splat of a weapon hit or a destroyed unit that the player's army sees leaves a crater with a raised rim and soot on the ground, kept long after the game's splat would have faded. The bowl is the ground that was there, burnt brown: its colour is taken from the frame, so grass, sand and snow each burn their own way and keep their texture. A hit inside a crater widens and burns it instead of adding one, and craters that overlap join into one hollow: every point of the ground is drawn by the one crater it lies deepest in, so two bowls meet in a ridge, no rim runs through a bowl, and a shelled spot is burnt once, not once per hit. At most 3000 are kept, the longest untouched go first; under water none are drawn, and falling snow covers them. Drawn only, nothing in the sim",
+   "text": "On Direct3D 12 and Vulkan: each scorch splat of a weapon hit or a destroyed unit that the player's army sees leaves a crater with a raised rim and soot on the ground, kept long after the game's splat would have faded. The bowl is the ground that was there, burnt brown: its colour is taken from the frame, so grass, sand and snow each burn their own way and keep their texture. A hit inside a crater widens and burns it instead of adding one, and craters that overlap join into one hollow: every point of the ground is drawn by the one crater it lies deepest in, so two bowls meet in a ridge, no rim runs through a bowl, and a shelled spot is burnt once, not once per hit. At most 3000 are kept, the longest untouched go first; under water none are drawn. Falling snow covers a mark on the ground at the same pace as the ground round it; a hit on lying snow leaves its mark on the snow, and the snow that falls after it buries it. Drawn only, nothing in the sim",
    "group": "Particles and effects"
   },
   {
@@ -5749,7 +5749,7 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "live",
-   "text": "`ren_HitMarks`: the marks draw with the ground's decals, so the grass, plants and meadow carpet keep off burnt ground and craters until the mark fades (`ren_HitMarksSeconds`), and grow back as it does. While snow lies the marks draw after it as before. 0 always after: grass stands on the marks",
+   "text": "`ren_HitMarks`: the marks draw with the ground's decals, so the grass, plants and meadow carpet keep off burnt ground and craters until the mark fades (`ren_HitMarksSeconds`), and grow back as it does. 0: grass stands on the marks",
    "group": "Particles and effects"
   },
   {

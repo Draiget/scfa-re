@@ -24,6 +24,7 @@
 #include "moho/render/Shadow.h"
 #include "moho/render/SkyDome.h"
 #include "moho/render/WeatherShader.h"
+#include "moho/render/WeatherSnowTone.h"
 #include "moho/render/environment/Environment.h"
 #include "moho/render/camera/EyeRelative.h"
 #include "moho/render/camera/GeomCamera3.h"
@@ -320,6 +321,27 @@ namespace moho
   {
     static Weather sWeather;
     return sWeather;
+  }
+
+  std::array<float, 3> Weather::SnowInShadow(
+    const IWldTerrainRes& terrain
+  )
+  {
+    moho::math::Vector3f sun = terrain.GetSunDirection();
+    sun.Normalize();
+    const auto rgb = [](const moho::math::Vector3f& colour) {
+      return std::array<float, 3>{colour.X(), colour.Y(), colour.Z()};
+    };
+    const float* const day = Environment::Get().DisplayTint();
+    SnowLight light{};
+    light.sunUp = std::max(sun.Y(), 0.0f);
+    light.multiplier = std::max(terrain.GetLightingMultiplier(), 0.0f);
+    light.sun = rgb(terrain.GetSunColor());
+    light.ambience = rgb(terrain.GetSunAmbience());
+    light.fill = rgb(terrain.GetShadowFillColor());
+    light.tint = {day[0], day[1], day[2]};
+    light.packedCurve = PackedHdrCurve();
+    return SnowShadowFactor(light);
   }
 
   bool Weather::IsSupported()

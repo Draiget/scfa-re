@@ -498,6 +498,54 @@ TEST(
   }
 }
 
+// A stone's shadow on lying snow is as dark as any other shadow there: the factor takes open snow to what the snow pass
+// lights shaded snow with, also through the curves the HDR pass puts after it. The light is a warm low sun's.
+TEST(
+  WeatherSnowFits,
+  ShadowOnSnowIsTheSnowsOwn
+)
+{
+  moho::SnowLight light{};
+  light.sunUp = 0.64f;
+  light.multiplier = 1.35f;
+  light.sun = {1.0f, 0.8f, 0.45f};
+  light.ambience = {0.05f, 0.07f, 0.1f};
+  light.fill = {0.082f, 0.0f, 0.0f};
+  const std::array<float, 3> plain = moho::SnowShadowFactor(light);
+  EXPECT_NEAR(plain[0], 0.131f, 2.0e-3f);
+  EXPECT_NEAR(plain[1], 0.103f, 2.0e-3f);
+  EXPECT_NEAR(plain[2], 0.250f, 2.0e-3f);
+  const std::array<float, 3> snow{0.9f, 0.92f, 0.95f};
+  for (const float curve : {2100.6f, 2100.2f, 1100.6f}) {
+    light.packedCurve = curve;
+    const std::array<float, 3> factor = moho::SnowShadowFactor(light);
+    const std::array<float, 3> open = moho::WeatherSnowDisplay(snow, curve);
+    const std::array<float, 3> shaded =
+      moho::WeatherSnowDisplay({snow[0] * plain[0], snow[1] * plain[1], snow[2] * plain[2]}, curve);
+    for (std::size_t i = 0U; i < 3U; ++i) {
+      EXPECT_NEAR(open[i] * factor[i], shaded[i], 2.0e-3f) << "curve " << curve << " channel " << i;
+      EXPECT_LT(factor[i], 0.35f) << "curve " << curve << " channel " << i;
+    }
+  }
+  // no sun at all: nothing for a shadow to take away
+  light.packedCurve = 0.0f;
+  light.sun = {0.0f, 0.0f, 0.0f};
+  for (const float share : moho::SnowShadowFactor(light)) {
+    EXPECT_FLOAT_EQ(share, 1.0f);
+  }
+}
+
+// Snow lies by the land's slope: a decal's relief on level ground leaves no bare ring in it.
+TEST(
+  WeatherSnowFits,
+  DecalReliefKeepsNoSnowOff
+)
+{
+  const std::string_view snow(moho::kWeatherSnowSource);
+  EXPECT_NE(snow.find("float relief = max(facet.y - ground.y, 0.0);"), std::string_view::npos);
+  EXPECT_NE(snow.find("WeatherSnowCover(p, laid, "), std::string_view::npos);
+}
+
 // The snow's tessellated twin reads every name on its list, and the list holds every outside name the twin reads, so
 // a terrain.fx or terrain_tess.fx without one keeps the flat snow pass instead of failing the whole build.
 TEST(

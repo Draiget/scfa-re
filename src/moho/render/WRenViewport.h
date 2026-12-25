@@ -244,6 +244,8 @@ namespace moho
 
     void RenderCompositeTerrain(TerrainCommon* terrain);
 
+    void RenderHitMarks(bool onSnow);
+
     /**
      * Binds the sky target for the head and draws the terrain's sky dome. The symbol names SkyDome::Render, but `this`
      * is the viewport: it reads mHead, mScreenPos, mScreenSize and mCam.

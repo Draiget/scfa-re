@@ -11,6 +11,7 @@
 // compute, or depth-tested geometry on Direct3D 9. Off by default. `ren_Weather` 4 and 5 take the kind from the map
 // environment (Environment.h): the map's or its scripts' weather, or weather that changes by itself.
 
+#include <array>
 #include <cstdint>
 #include <memory>
 #include <random>
@@ -26,6 +27,7 @@ namespace scfa::gal
 namespace moho
 {
   struct GeomCamera3;
+  class IWldTerrainRes;
   class Shadow;
   class TerrainCommon;
   class CD3DPrimBatcher;
@@ -55,6 +57,12 @@ namespace moho
     {
       return mFalling;
     }
+
+    /**
+     * The factor the sun's shadow puts on the frame's colour of lying snow, per colour. The snow has its own light, so
+     * it is not the ground's (GroundLightInShadow).
+     */
+    [[nodiscard]] static std::array<float, 3> SnowInShadow(const IWldTerrainRes& terrain);
 
     // How far lying snow stands over the ground at most, in world units (WeatherSnowDepthAt in WeatherSnow.h).
     [[nodiscard]] float SnowHeight() const noexcept
