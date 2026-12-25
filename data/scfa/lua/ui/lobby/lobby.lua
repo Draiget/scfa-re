@@ -1296,6 +1296,20 @@ do
     end
 end
 
+--- FAF's Exit closes the lobby (ReturnToMenu) and then leaves the program, which in a match of the in-game launcher is
+--- the way back to it: the engine (ONLINE_ReturnToLauncherInsteadOfQuitting) closes a lobby that is still open, with the
+--- same function. After FAF's Exit nothing is left to close, and FAF's function fails without its screen.
+do
+    local returnToMenu = ReturnToMenu
+    if type(returnToMenu) == 'function' then
+        ReturnToMenu = function(reconnect)
+            if GUI or lobbyComm then
+                returnToMenu(reconnect)
+            end
+        end
+    end
+end
+
 --- A game the in-game launcher joined on a game server: FAF's "Trying to connect" dialog (CreateLobby) becomes the
 --- launcher's waiting window, same size and place as the one since Create game (launcher.lua's ShowServerJoinScreen),
 --- so the whole join reads as one window. FAF's lobby closes it as it closes its own (`GUI.connectdialog:Close()`, when
