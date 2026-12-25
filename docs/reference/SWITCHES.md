@@ -993,7 +993,7 @@ The `windows-x64-test` preset, which `scfa test release` builds, turns it off: t
 
 Counted by the CPU on one thread against the plain preset, both builds running at once, with the stored profile (recorded from 26885749, 26935800, 26902315 and 26901494): instructions -25.0 %, cycles -10.2 %, time -8.7 % on 26885749, a game it was recorded from; instructions -19.2 %, cycles -15.1 %, time -16.4 % on 26943656, a game it was not. The same bytes on every beat of both, and no mismatch on 9 further replays.
 
-That profile was then replaced by one recorded on 2026-12-23 from the same four games, each played twice (once with the view work a server does, once keeping what a player's game reads). The new one against the old, same source, both builds running at once and again with the cores swapped: instructions -3.27 %, -2.26 % and -2.51 % and cycles -0.83 %, -1.07 % and -1.36 % on 26943656, 26953273 and 26928211, games it was not recorded from, and instructions -2.28 %, cycles -0.66 % on 26885749; no mismatch.
+That profile was then replaced by one recorded on 2026-12-23 from the same four games, each played twice (once with the view work a server does, once keeping what a player's game reads). The new one against the old, same source, both builds running at once and again with the cores swapped: instructions -3.27 %, -2.26 % and -2.51 % and cycles -0.83 %, -1.07 % and -1.36 % on 26943656, 26953273 and 26928211, games it was not recorded from, and instructions -2.28 %, cycles -0.66 % on 26885749; no mismatch. The one stored now is recorded from the games of `scfa profile`, which the `.matches` beside it names, each played in the same two ways; these numbers were not measured again with it.
 
 Changed code keeps working with an older profile: a function that changed is compiled as if unprofiled, so the gain fades slowly and nothing breaks. Code that no recorded game ran is compiled as it would be without a profile, so a new hot path gains nothing until the profile is recorded again. To record: `scfa profile` (on Linux with `libclang-rt-18-dev` as well), which plays each game as a server and as a client, then `scfa profile --store`, and compare with the plain preset, both builds running at once.
 
@@ -1023,7 +1023,7 @@ Changed code keeps working with an older profile: a function that changed is com
 | the slowest 1 % | 53.3 to 50.0 ms (-6 %) | 44.6 to 38.7 ms (-13 %) |
 | the longest | 508 to 410 ms (-19 %) | 500 to 416 ms (-17 %) |
 
-Each value is the median of the rounds. One program differed from round to round by up to 7 % in the mean and 10 % in the longest step. Every checksum was equal. On a phone nobody has measured it.
+Each value is the median of the rounds. One program differed from round to round by up to 7 % in the mean and 10 % in the longest step. Every checksum was equal. On a phone nobody has measured it. The profile was recorded again since then, from the games that the `.matches` names; these numbers are of the one before.
 
 **Profile-guided Windows build.** The `clang-x64-release` preset, which `build.ps1` uses for x64, compiles with `cmake/pgo/headless-windows-x64.profdata`; `clang-x64-release-plain` builds without it. The Tracy profile, debug and server presets don't use it, and x86 can't.
 

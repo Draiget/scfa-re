@@ -328,6 +328,10 @@ if(CMAKE_SCRIPT_MODE_FILE STREQUAL CMAKE_CURRENT_LIST_FILE AND STORE)
     message(FATAL_ERROR "This profile does not fit ${root}: ${why}")
   endif()
   file(WRITE "${text_file}" "${text}")
-  _scfa_pgo_run("${PROFDATA}" merge -o "${STORE}" "${text_file}")
+  # In the format of the release before. The compiler of the NDK takes the profile of macOS and is older than ours, and it
+  # refuses a newer format ("unsupported instrumentation profile format version"). The counts are the same in both.
+  # Guard: the job `android` of the workflow build-settings configures Android with the stored profile.
+  # https://github.com/llvm/llvm-project/blob/main/llvm/tools/llvm-profdata/llvm-profdata.cpp, DoWritePrevVersion
+  _scfa_pgo_run("${PROFDATA}" merge --write-prev-version -o "${STORE}" "${text_file}")
   file(REMOVE "${text_file}")
 endif()
