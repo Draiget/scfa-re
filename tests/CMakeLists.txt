@@ -409,7 +409,7 @@ set_tests_properties(effect_op_encoder PROPERTIES LABELS "Headless")
 # Added in our engine implementation (dedicated-server plan WP10.9, WPR.14): the server-mode client's
 # interpolation buffer, its beat synthesis and the display model they run under, on scripted view arrivals; no
 # engine needed.
-add_executable(scfa_interp_buffer_tests EXCLUDE_FROM_ALL remote/InterpBufferTests.cpp
+add_executable(scfa_interp_buffer_tests EXCLUDE_FROM_ALL remote/InterpBufferTests.cpp remote/OrderKeeperTests.cpp
   ${CMAKE_SOURCE_DIR}/src/remote/client/InterpBuffer.cpp ${CMAKE_SOURCE_DIR}/src/remote/client/BeatSynthesis.cpp
   ${CMAKE_SOURCE_DIR}/src/remote/client/DisplayModel.cpp ${CMAKE_SOURCE_DIR}/src/remote/client/BeatClock.cpp)
 target_include_directories(scfa_interp_buffer_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)

@@ -289,6 +289,7 @@ namespace scfa::server
       }
       SendLobby();
       SendViews();
+      SendForSessions();
       Tick(mNowUs);
       mLinks.Wait(kWaitMilliseconds);
     }
@@ -333,6 +334,33 @@ namespace scfa::server
       mTableLogs[uid].push_back(message);
     }
     mViewQueue[uid].push_back(SQueuedMessage{std::move(message), fresh});
+  }
+
+  void CServerNet::QueueForSession(
+    const std::int32_t uid,
+    const std::uint32_t session,
+    std::vector<std::uint8_t> message
+  )
+  {
+    const std::scoped_lock lock(mViewLock);
+    mForSessions.push_back(SForSession{uid, session, std::move(message)});
+  }
+
+  void CServerNet::SendForSessions()
+  {
+    std::vector<SForSession> sending;
+    {
+      const std::scoped_lock lock(mViewLock);
+      sending.swap(mForSessions);
+    }
+    for (const SForSession& queued : sending) {
+      const auto found = mSeats.find(queued.uid);
+      if (
+        found != mSeats.end() && found->second.sessions == queued.session && !found->second.lost && !found->second.gone
+      ) {
+        (void)mLinks.SendReliable(queued.uid, queued.message.data(), queued.message.size());
+      }
+    }
   }
 
   void CServerNet::SendViews()
@@ -862,6 +890,7 @@ namespace scfa::server
       state.lost = seat.lost;
       state.gone = seat.gone;
       state.playsHere = seat.joinedEver && !seat.lost && !seat.gone && !seat.checksOnly && !seat.resumeWait;
+      state.sessions = seat.sessions;
       state.saysLoaded = seat.saysLoaded;
       state.checksOnly = seat.checksOnly && !seat.lost;
       state.away = seat.lobbyAway;
@@ -1454,6 +1483,7 @@ namespace scfa::server
     // Plan WP15.4: a substitute's first join is the seat's return (the links see a new player: its record is new).
     const bool returning = linkReturning || std::exchange(seat.substituted, false);
     mAnyoneJoined = true;
+    ++seat.sessions;
     if (!std::exchange(seat.joinedEver, true) && mLobby.Open()) {
       mLobby.AddParticipant(uid); // again, after `Reopen`
       const std::scoped_lock lock(mNewsLock);
@@ -1587,6 +1617,9 @@ namespace scfa::server
         seat.resumeWait = false;
         Say(seat.name + " plays from another host's views and takes this host's checks");
       }
+      return;
+    case remote::net::ESeatMessage::OrdersIn: // a host says it, no player
+      ++mBadMessages;
       return;
     case remote::net::ESeatMessage::ResumeViews: {
       if (mConfig.resumeBeats == 0u || !seat.viewBroken || !(seat.resumeWait || seat.checksOnly)) {

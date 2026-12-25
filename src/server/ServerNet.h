@@ -177,6 +177,11 @@ namespace scfa::server
      * whose lanes are whole (`CViewLanes::RequestFresh`), which a returning player starts from.
      */
     void QueueView(std::int32_t uid, std::vector<std::uint8_t> message, bool fresh = false);
+    /**
+     * Issue #721: a reliable message for a player's connection `session` (`SSeatState::sessions`) alone, whatever its
+     * views wait for. From any thread.
+     */
+    void QueueForSession(std::int32_t uid, std::uint32_t session, std::vector<std::uint8_t> message);
     /** Bytes sent to all players so far. */
     [[nodiscard]] std::uint64_t BytesSent() const noexcept
     {
@@ -261,6 +266,7 @@ namespace scfa::server
       // Issue #720, on a host of carried players: it has a link here and plays from this host's views (not only
       // taking its checks, issue #721).
       bool playsHere = false;
+      std::uint32_t sessions = 0; // issue #721: how many times it has connected here
       bool saysLoaded = false; // issue #720: its game said here that it has loaded (`loaded` also counts a recovery's)
       bool checksOnly = false; // issue #721: it plays from another host's views and takes only this host's checks
       bool away = false;       // quiet in the lobby
@@ -420,6 +426,7 @@ namespace scfa::server
       std::uint32_t lastViewBeat = 0;
       remote::ISeat* seat = nullptr;
       bool joinedEver = false;
+      std::uint32_t sessions = 0;
       bool loaded = false;
       bool saysLoaded = false; // as SSeatState's, on its link now
       bool lost = false;
@@ -495,6 +502,7 @@ namespace scfa::server
     void LogLinkStats(std::uint64_t nowUs);
     void Say(std::string line);
     void SendViews();
+    void SendForSessions();
     void SendLobby();
     /** Plan WP11.4: the roster to every player whose launch has gone, when it changed (ping and quiet time once a
      * second). */
@@ -559,6 +567,13 @@ namespace scfa::server
     // have missed some, gets a reset and all of them again before its whole view (plan WP11 step 4).
     std::map<std::int32_t, std::vector<std::vector<std::uint8_t>>> mTableLogs;
     std::vector<SQueuedMessage> mViewSending;
+    struct SForSession
+    {
+      std::int32_t uid = 0;
+      std::uint32_t session = 0;
+      std::vector<std::uint8_t> message;
+    };
+    std::vector<SForSession> mForSessions; // issue #721 (`QueueForSession`), under mViewLock
 
     std::mutex mNewsLock;
     struct SFocusRule

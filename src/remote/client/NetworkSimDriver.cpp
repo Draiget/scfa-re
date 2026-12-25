@@ -430,6 +430,7 @@ namespace scfa::remote::client
     , mEmptySyncLua(new LuaPlus::LuaState(LuaPlus::LuaState::LIB_BASE))
     , mCarried(std::make_unique<SCarried>())
   {
+    mOrders.StartIn(ServerSessionReconnects());
     ConfigureBuffer();
     SetSessionDisplayPace(1.0); // until this game's server has been measured
     SetSessionCatchUpBeats(0);
@@ -1884,6 +1885,7 @@ namespace scfa::remote::client
       pending.message = message;
       pending.beat = view.beat;
       pending.readGap = arrival.readGap;
+      TakeOrderChange(mOrders.OnView(view.beat, arrival.seconds));
       if (const auto early = mEarlyLua.find(view.beat); early != mEarlyLua.end()) {
         pending.lua = std::move(early->second);
         pending.haveLua = true;
@@ -1943,7 +1945,11 @@ namespace scfa::remote::client
       if (!reader.Ok() || answer > 2u) {
         return;
       }
+      if (arrival.session != mOrders.Session()) {
+        return;
+      }
       ++mAnswers[answer];
+      mOrders.OnAnswered(static_cast<std::uint64_t>(std::max(beat, 0)));
       if (mSentAtShown.empty()) {
         return;
       }
@@ -1951,9 +1957,6 @@ namespace scfa::remote::client
       mSentAtShown.pop_front();
       mPredict.OnCommandAnswered(answer == 0u ? std::optional<std::int32_t>(beat) : std::nullopt);
       mCookies.Answered(answer == 0u ? std::optional<std::int32_t>(beat) : std::nullopt);
-      if (!mSentAtSend.empty()) {
-        mSentAtSend.pop_front();
-      }
       if (answer != 0u) {
         return; // refused or dropped: no beat
       }
@@ -1963,6 +1966,32 @@ namespace scfa::remote::client
       mRecentLeads.push_back(lead);
       if (mRecentLeads.size() > kLeadWindow) {
         mRecentLeads.pop_front();
+      }
+      return;
+    }
+    case net::ESeatMessage::OrdersIn: {
+      // Issue #721: a host of carried players says which of this player's orders are in the game.
+      net::ByteReader reader(message.data() + 1, message.size() - 1u);
+      const std::uint64_t count = reader.Varint();
+      if (!reader.Ok() || arrival.session != mOrders.Session()) {
+        return;
+      }
+      const std::uint64_t given = mOrders.Next();
+      const std::uint64_t resent = mOrders.Stats().resent;
+      const std::size_t kept = mOrders.Kept();
+      const bool waited = mOrders.Waiting();
+      TakeOrderChange(mOrders.OnOrdersIn(count));
+      SendOrders();
+      if (waited) {
+        scfa::Logf(
+          "Server session: %llu of this player's %llu orders are in the game; of the %zu kept, %llu go to this host "
+          "again and %zu for the first time",
+          static_cast<unsigned long long>(count),
+          static_cast<unsigned long long>(given),
+          kept,
+          static_cast<unsigned long long>(mOrders.Stats().resent - resent),
+          mOrders.Unanswered() - static_cast<std::size_t>(mOrders.Stats().resent - resent)
+        );
       }
       return;
     }
@@ -2296,14 +2325,65 @@ namespace scfa::remote::client
     frame.push_back(static_cast<std::uint8_t>(net::ESeatMessage::Command));
     const auto* const bytes = reinterpret_cast<const std::uint8_t*>(message.mBuff.start_);
     frame.insert(frame.end(), bytes, bytes + message.mBuff.Size());
-    if (SendServerGameMessage(frame)) {
+    if (ServerSessionUid() != 0) {
       ++mCommandsSent;
       mCookies.Sent();
       mSentAtShown.push_back(mLastBeat < 0 ? 0 : mLastBeat); // answered in this order (CommandAnswer)
       // Every command goes to the predictor in the same order, so its answers pair up; a move carries its order.
       mPredict.OnCommandSent(std::exchange(mNextCommand, std::nullopt).value_or(COwnUnitPredictor::SSentCommand{}));
-      mSentAtSend.push_back(ServerSessionReliableSends());
+      mOrders.Add(std::move(frame));
+      SendOrders();
     }
+  }
+
+  void CNetworkSimDriver::SendOrders()
+  {
+    // Issue #721: one the link doesn't take (a new session is under way) goes with the next frame.
+    while (const COrderKeeper::Frame* const frame = mOrders.NextToSend()) {
+      const std::size_t before = mOrders.Unanswered();
+      if (!SendServerOrder(*frame, mOrders.Session())) {
+        return;
+      }
+      mOrders.OnSent();
+      if (before < mSentAtShown.size()) {
+        mSentAtShown[before] = mLastBeat < 0 ? 0 : mLastBeat;
+      }
+    }
+  }
+
+  void CNetworkSimDriver::NoteOrderSession(
+    const std::uint32_t session
+  )
+  {
+    if (session > mOrders.Session()) {
+      const std::size_t kept = mOrders.Kept();
+      TakeOrderChange(mOrders.OnSession(session));
+      if (mOrders.Waiting()) {
+        scfa::Logf(
+          "Server session: %zu orders kept until the host says how many of this player's %llu are in the game",
+          kept,
+          static_cast<unsigned long long>(mOrders.Next())
+        );
+      }
+    }
+  }
+
+  void CNetworkSimDriver::TakeOrderChange(
+    const COrderKeeper::SChange& change
+  )
+  {
+    const std::size_t done = std::min(change.in + change.lost, mSentAtShown.size());
+    for (std::size_t index = 0; index < done; ++index) {
+      const std::optional<std::int32_t> in = index < change.in ? std::optional<std::int32_t>(mLastBeat) : std::nullopt;
+      mSentAtShown.pop_front();
+      mPredict.OnCommandAnswered(in);
+      mCookies.Answered(in);
+    }
+    for (std::size_t index = 0; index < change.again; ++index) {
+      mSentAtShown.push_front(mLastBeat < 0 ? 0 : mLastBeat);
+    }
+    mPredict.OnCommandsSentAgain(change.again);
+    mCookies.SentAgain(change.again);
   }
 
   moho::CmdId CNetworkSimDriver::TakenCookie(
@@ -2344,20 +2424,14 @@ namespace scfa::remote::client
   void CNetworkSimDriver::Dispatch()
   {
     std::vector<std::uint8_t> message;
-    // Issue #529: commands sent on a lost channel and not answered yet get no answer: they leave the pairing.
-    if (const std::uint32_t reconnects = ServerSessionReconnects(); reconnects != mReconnectsSeen) {
-      mReconnectsSeen = reconnects;
-      const std::uint64_t atLoss = ServerSessionReliableSendsAtLoss();
-      while (!mSentAtSend.empty() && mSentAtSend.front() <= atLoss) {
-        mSentAtSend.pop_front();
-        mSentAtShown.pop_front();
-        mCookies.Answered(std::nullopt);
-      }
-    }
     SMessageArrival arrival;
     while (TakeServerGameMessage(message, &arrival)) {
+      NoteOrderSession(arrival.session);
       Take(message, arrival);
     }
+    // Issues #529 and #721: orders on their way when the link broke get no answer over the new one.
+    NoteOrderSession(ServerSessionReconnects());
+    SendOrders();
     NoteServerQuiet();
     NoteHostsDiffer();
   }

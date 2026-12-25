@@ -29,6 +29,7 @@
 #include <fstream>
 #include <map>
 #include <mutex>
+#include <optional>
 #include <set>
 #include <span>
 #include <sstream>
@@ -70,6 +71,8 @@
 #include "remote/ContentCheck.h"
 #include "remote/FrameBuilder.h"
 #include "remote/net/CarryTunnel.h"
+#include "remote/net/Datagram.h"
+#include "remote/net/GameLinks.h"
 #include "remote/net/UdpSocket.h"
 #include "server/ServerNet.h"
 #include "server/ServerViews.h"
@@ -217,7 +220,13 @@ namespace scfa::headless
       double movedCarriedHere = 0.0;   // world units its units moved while this process carried it
       bool left = false;               // this process ended its source (--live-carried-leave)
       double lastLinkAt = 0.0;         // seconds of play when this process, serving it, last had a link to it
-      bool playedHere = false;         // it played from this process's views when last looked at
+      // Issue #721, connections to this process (`SSeatState::sessions`): the last it played over from this process's
+      // views; the one its count of orders is awaited for; the last it was told the count over.
+      std::uint32_t playedSession = 0;
+      std::uint32_t settlingSession = 0;
+      std::uint32_t toldSession = 0;
+      std::optional<moho::CClientManagerImpl::SOrdersSettling> settling;
+      double elsewhereAt = -1.0; // issue #721: since when the game's stream has it elsewhere while it plays here
     };
 
     // Issue #723 (`--live-keep-ejected`): a simulating player other than this one. When it is ejected it keeps its
@@ -1619,6 +1628,54 @@ namespace scfa::headless
       }
     }
 
+    // Issue #721: tells a player that came over connection `session` how many of its orders are in the game, once no
+    // other can come in from here or from another host, so it gives the rest again.
+    void TellOrdersIn(
+      SLive& live,
+      SCarried& carried,
+      const std::uint32_t session
+    )
+    {
+      const auto source = static_cast<moho::CommandSourceId>(carried.source);
+      if (carried.settlingSession != session) {
+        carried.settlingSession = session;
+        carried.settling.reset();
+      }
+      if (!carried.settling) {
+        // What it sent over an earlier connection to this process goes in first.
+        if (!live.hosting->net->Intake().AllTaken(carried.uid)) {
+          return;
+        }
+        carried.settling = live.manager->BeginOrdersSettling();
+      }
+      const std::optional<std::int64_t> orders = live.manager->CarriedOrdersSettled(source, *carried.settling);
+      if (!orders) {
+        return;
+      }
+      carried.toldSession = session;
+      carried.settling.reset();
+      if (*orders < 0) {
+        Say(
+          "LIVE: carried player {} came at beat {}, and this player doesn't know how many of its orders are in the "
+          "game",
+          carried.uid,
+          live.shownBeat
+        );
+        return;
+      }
+      std::vector<std::uint8_t> message;
+      remote::net::ByteWriter writer(message);
+      writer.Byte(static_cast<std::uint8_t>(remote::net::ESeatMessage::OrdersIn));
+      writer.Varint(static_cast<std::uint64_t>(*orders));
+      live.hosting->net->QueueForSession(carried.uid, session, std::move(message));
+      Say(
+        "LIVE: carried player {} is told at beat {} that {} of its orders are in the game",
+        carried.uid,
+        live.shownBeat,
+        *orders
+      );
+    }
+
     // Issue #720: the simulating player that last spoke for a carried player serves it. A player that takes one in says
     // so in the stream at once, and the one that serves a player it has had no link to for
     // `--live-carried-gone-seconds` ends its command source, as a lockstep player that stays away is ejected.
@@ -1656,27 +1713,53 @@ namespace scfa::headless
         bool playsHere = false;
         bool linked = false;
         bool absenceCounts = true;
+        std::uint32_t session = 0;
+        double silentSeconds = 0.0;
         for (const server::CServerNet::SSeatState& seat : seats) {
           if (seat.uid == carried.uid) {
             playsHere = seat.playsHere;
+            session = seat.sessions;
+            silentSeconds = seat.silentSeconds;
             linked = seat.joined && !seat.lost && !seat.gone;
             absenceCounts = AbsenceCounts(seat, live.shownBeat, waitOver);
           }
         }
         // Only on arriving: a link that went quiet still counts as playing here until it times out, and by then the
         // player may be served elsewhere.
-        const bool cameHere = playsHere && !carried.playedHere;
-        carried.playedHere = playsHere;
-        if (cameHere && carried.hostClient != live.clientIndex) {
+        const bool newSession = playsHere && carried.playedSession != session;
+        carried.playedSession = playsHere ? session : carried.playedSession;
+        // Issue #721: two hosts' words in one beat can leave the game with the other one, though the player is here.
+        const bool elsewhere =
+          live.manager->CarriedElsewhere(static_cast<moho::CommandSourceId>(carried.source)) && !newSession;
+        if (!elsewhere || !playsHere) {
+          carried.elsewhereAt = -1.0;
+        } else if (carried.elsewhereAt < 0.0) {
+          carried.elsewhereAt = now;
+        }
+        constexpr double kElsewhereSeconds = 1.0;
+        constexpr double kStillHeardSeconds = 0.6; // its game says something every quarter second
+        const bool stillHere = carried.elsewhereAt >= 0.0 && now - carried.elsewhereAt >= kElsewhereSeconds &&
+          silentSeconds < kStillHeardSeconds;
+        if (elsewhere && !playsHere) {
+          // What it sent here last goes to the host it is at now, from its own game.
+          live.hosting->net->Intake().Forget(carried.uid);
+        }
+        if (stillHere || (newSession && carried.hostClient != live.clientIndex)) {
+          carried.elsewhereAt = -1.0;
           // It came to this player: an empty turn under its source says so to every simulating player.
           const moho::CClientManagerImpl::CarriedOrders scope(
-            *live.manager, static_cast<moho::CommandSourceId>(carried.source)
+            *live.manager,
+            static_cast<moho::CommandSourceId>(carried.source),
+            moho::CClientManagerImpl::CarriedOrders::EPurpose::Arrival
           );
           Say(
             "LIVE: carried player {} plays from this player's views at beat {}: this player speaks for it",
             carried.uid,
             live.shownBeat
           );
+        }
+        if (playsHere && carried.toldSession != session) {
+          TellOrdersIn(live, carried, session);
         }
         if (carried.hostClient != live.clientIndex) {
           continue;
@@ -2134,15 +2217,28 @@ namespace scfa::headless
     for (const SCarried& carried : live.carried) {
       Say(
         "LIVE: carried player {}: {} orders given by this player, {} due with no unit, {} unit(s) at the end, "
-        "carried by client {} at the end, taken over at beat {}, its units moved {:.1f} while this player carried it",
+        "carried by client {} at the end, taken over at beat {}, its units moved {:.1f} while this player carried it, "
+        "{} orders of its own in the game",
         carried.uid,
         carried.ordersGiven,
         carried.ordersSkipped,
         carried.units.size(),
         carried.hostClient,
         carried.takenOverAtBeat,
-        carried.movedCarriedHere
+        carried.movedCarriedHere,
+        live.manager->mCarriedOrdersIn[carried.source & 0xFFu].load(std::memory_order_relaxed)
       );
+    }
+    if (live.takesSeat) { // it hosts no carried player, but the save told it how many of their orders are in
+      for (unsigned int source = 0; source < 255u; ++source) {
+        if (live.manager->mCarriedSources.Contains(source)) {
+          Say(
+            "LIVE: carried player of command source {}: {} orders of its own in the game",
+            source,
+            live.manager->mCarriedOrdersIn[source].load(std::memory_order_relaxed)
+          );
+        }
+      }
     }
     if (live.beatLog != nullptr) {
       std::fclose(live.beatLog);

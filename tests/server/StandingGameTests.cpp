@@ -377,6 +377,32 @@ namespace
     EXPECT_EQ(mOrders.SourcesOf(ECmdStreamOp::CMDST_Resume), std::vector<int>{static_cast<int>(kOwnSource)});
   }
 
+  // A carried player who came here gives its orders once it is told how many are in the game, which takes beats: its
+  // order to go on would wait for ever in a game that stands.
+  TEST_F(
+    StandingGame,
+    TheCountForAPlayerWhoCameHereBringsItsBeats
+  )
+  {
+    scfa::remote::CCarriedSeat seat(*mManager, kCarriedSource);
+    ASSERT_TRUE(Order(seat, ECmdStreamOp::CMDST_IssueCommand));
+    ASSERT_EQ(IssuedWithin3s(1), 1);
+    PlayIssued();
+    auto settling = mManager->BeginOrdersSettling();
+    std::optional<std::int64_t> count;
+    const auto giveUp = std::chrono::steady_clock::now() + 3s;
+    while (!(count = mManager->CarriedOrdersSettled(kCarriedSource, settling)) &&
+           std::chrono::steady_clock::now() < giveUp) {
+      std::this_thread::sleep_for(5ms);
+      PlayIssued();
+    }
+    EXPECT_EQ(count, std::optional<std::int64_t>{1});
+    const int issued = Issued();
+    EXPECT_GE(issued, 2);
+    std::this_thread::sleep_for(kQuiet);
+    EXPECT_LE(Issued(), issued + 1) << "then the game stands again";
+  }
+
   // The player who paused leaves: the sim ends the pause with the player's source, and needs a beat to hear of it.
   TEST_F(
     StandingGame,

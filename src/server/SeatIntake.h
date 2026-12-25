@@ -93,6 +93,9 @@ namespace scfa::server
     /** From any thread: one command as the sim's stream has it (type, size, payload). False: too many waiting. */
     [[nodiscard]] bool Push(std::int32_t uid, const std::uint8_t* command, std::size_t size);
 
+    /** Issue #721: every command of this player's that came is in its seat's stream, or never will be. */
+    [[nodiscard]] bool AllTaken(std::int32_t uid);
+
     /** The player's out of the game: what they left waiting goes with them. */
     void Forget(std::int32_t uid);
 
@@ -122,6 +125,7 @@ namespace scfa::server
       remote::ISeat* seat = nullptr;
       std::int32_t army = -1;
       std::deque<std::vector<std::uint8_t>> waiting;
+      std::size_t taking = 0; // of the ones `Drain` took, those it hasn't given to the seat yet
     };
     struct STaken
     {

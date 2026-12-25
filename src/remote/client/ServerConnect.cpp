@@ -373,6 +373,16 @@ namespace scfa::remote
         (void)mLink.SendReliable(message.data(), message.size());
       }
 
+      /** Issue #721: an order, only over session `session` of the link. */
+      [[nodiscard]] bool SendOrder(
+        const std::span<const std::uint8_t> message,
+        const std::uint32_t session
+      )
+      {
+        const std::scoped_lock lock(mLock);
+        return mLink.SendReliableIn(session, message.data(), message.size());
+      }
+
       /** Issue #190: how long nothing has come from the server, keepalives included. */
       [[nodiscard]] std::uint64_t QuietUs() const
       {
@@ -442,18 +452,6 @@ namespace scfa::remote
         view.queueing = mQueueing;
         view.queueMs = view.rttMs > view.rttMinMs ? view.rttMs - view.rttMinMs : 0.0;
         return view;
-      }
-
-      [[nodiscard]] std::uint64_t ReliableSends() const
-      {
-        const std::scoped_lock lock(mLock);
-        return mLink.ReliableSends();
-      }
-
-      [[nodiscard]] std::uint64_t ReliableSendsAtLoss() const
-      {
-        const std::scoped_lock lock(mLock);
-        return mLink.ReliableSendsAtLoss();
       }
 
       static constexpr int kStallCheckMs = 100;
@@ -763,7 +761,9 @@ namespace scfa::remote
             NoteHeld(mMessage);
             // The game's session takes these (plan WP11).
             const SMessageArrival arrival{
-              static_cast<double>(mLink.ReadyAtUs()) / 1e6, static_cast<double>(mLink.ReadyGapUs()) / 1e6
+              static_cast<double>(mLink.ReadyAtUs()) / 1e6,
+              static_cast<double>(mLink.ReadyGapUs()) / 1e6,
+              mLink.ReadySession()
             };
             mForGame.push_back(SForGame{std::move(mMessage), arrival});
           }
@@ -1153,6 +1153,14 @@ namespace scfa::remote
     return true;
   }
 
+  bool SendServerOrder(
+    const std::span<const std::uint8_t> message,
+    const std::uint32_t session
+  )
+  {
+    return sSession != nullptr && sSession->channel.SendOrder(message, session);
+  }
+
   std::int32_t ServerSessionUid()
   {
     return sSession != nullptr ? sSession->uid : 0;
@@ -1181,16 +1189,6 @@ namespace scfa::remote
   std::optional<SServerLinkView> ServerSessionLinkView()
   {
     return sSession != nullptr ? sSession->channel.LinkView() : std::nullopt;
-  }
-
-  std::uint64_t ServerSessionReliableSends()
-  {
-    return sSession != nullptr ? sSession->channel.ReliableSends() : 0u;
-  }
-
-  std::uint64_t ServerSessionReliableSendsAtLoss()
-  {
-    return sSession != nullptr ? sSession->channel.ReliableSendsAtLoss() : 0u;
   }
 
   void NoteServerViewHeld(

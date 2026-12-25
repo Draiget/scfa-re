@@ -30,6 +30,7 @@
 #include "remote/client/InterpBuffer.h"
 #include "remote/client/GuessRoute.h"
 #include "remote/client/HostChecks.h"
+#include "remote/client/OrderKeeper.h"
 #include "remote/client/OwnUnitPredictor.h"
 #include "remote/client/RemoteClientManager.h"
 #include "remote/client/ServerConnect.h"
@@ -192,6 +193,12 @@ namespace scfa::remote::client
      * units that hold it off what was predicted for them, so none is driven on to a place it isn't sent to any more.
      */
     void TakeOffPrediction(moho::CmdId id, std::optional<std::uint32_t> only = std::nullopt);
+    /** Issue #721: the orders `mOrders` has to go, as far as the link takes them. */
+    void SendOrders();
+    /** Issue #721: the link has this session now (a message came over it). */
+    void NoteOrderSession(std::uint32_t session);
+    /** Issue #721: the orders that get no answer, or a second one, leave or join the pairing. */
+    void TakeOrderChange(const COrderKeeper::SChange& change);
     /** Plan WP10.9: the view buffer's switches (`net_ClientInterp*`, `net_ClientExtrapolateBeats`), read live. */
     void ConfigureBuffer();
     /** Tells the session how many waiting beats to take at once: none unless the display fell far behind them. */
@@ -394,8 +401,7 @@ namespace scfa::remote::client
     // gives how far ahead of it the command went in (the predictor's lead, `PredictLead`).
     CCommandCookies mCookies;
     std::deque<std::int32_t> mSentAtShown; // per command sent, unanswered: the beat shown when it went
-    std::uint32_t mReconnectsSeen = 0;     // issue #529: the server link's reconnects when last looked
-    std::deque<std::uint64_t> mSentAtSend; // issue #529: per entry of mSentAtShown, the link's send count after it
+    COrderKeeper mOrders;                  // issue #721: the orders not surely in the game yet
     std::deque<std::int32_t> mRecentLeads; // the last answers' beat minus beat shown at sending
     std::int32_t mLargestLead = 0;
     static constexpr std::size_t kLeadWindow = 32;

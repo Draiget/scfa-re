@@ -2,6 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
 #include <deque>
 #include <limits>
@@ -34,6 +35,17 @@ namespace scfa::remote::client
     }
 
     /**
+     * The `count` oldest answered commands go to a new host, which answers them again before all others: their cookies
+     * stand as the first answer left them.
+     */
+    void SentAgain(
+      const std::size_t count
+    ) noexcept
+    {
+      mAgain += count;
+    }
+
+    /**
      * The oldest unanswered command went in at `beat`; none: refused, dropped or lost with the link, so no data will
      * ever hold it and it counts as taken at once, after those sent before it.
      */
@@ -41,6 +53,10 @@ namespace scfa::remote::client
       const std::optional<std::int32_t> beat
     )
     {
+      if (mAgain > 0u) {
+        --mAgain;
+        return;
+      }
       if (mTaken + static_cast<std::int32_t>(mDue.size()) < mSent) {
         mDue.push_back(beat ? *beat + kBeatsAfterAnswer : std::numeric_limits<std::int32_t>::min());
       }
@@ -61,6 +77,7 @@ namespace scfa::remote::client
   private:
     std::int32_t mSent = 0;
     std::int32_t mTaken = 0;
+    std::size_t mAgain = 0;        // second answers to come, before any first one
     std::deque<std::int32_t> mDue; // per command answered and not taken: the first beat whose data holds it
   };
 } // namespace scfa::remote::client

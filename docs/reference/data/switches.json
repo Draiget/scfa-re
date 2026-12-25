@@ -10576,7 +10576,7 @@
    "default": "—",
    "startup": "command line",
    "applies": "startup only",
-   "text": "With `/connectserver`, for a game carried by a simulating player (#721): the second simulating player that serves this one, as `a.b.c.d:port` or `[ipv6]:port` (an address only: no host name is looked up). The game goes on with it when its host has been silent for `net_ServerFallbackSeconds`, with the same token and uid, from the last view it holds; it gets a whole view when the new host no longer has the next one or the two hosts differ (`net_CarryWatchOtherHost`). When neither answers within `net_ServerReconnect` seconds of the first loss, the link is lost as with one server. Orders given between a host's last message and the change are not sent again"
+   "text": "With `/connectserver`, for a game carried by a simulating player (#721): the second simulating player that serves this one, as `a.b.c.d:port` or `[ipv6]:port` (an address only: no host name is looked up). The game goes on with it when its host has been silent for `net_ServerFallbackSeconds`, with the same token and uid, from the last view it holds; it gets a whole view when the new host no longer has the next one or the two hosts differ (`net_CarryWatchOtherHost`). When neither answers within `net_ServerReconnect` seconds of the first loss, the link is lost as with one server. Orders the old host didn't put into the game go to the new one, each once"
   },
   {
    "names": [

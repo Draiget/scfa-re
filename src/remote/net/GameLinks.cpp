@@ -973,7 +973,7 @@ namespace scfa::remote::net
         mCompression.decompressorBytes = mDecompressor->MemoryBytes();
         out.swap(mPacked);
       }
-      mReady.push_back(SReady{std::move(out), nowUs, mPumpGapUs});
+      mReady.push_back(SReady{std::move(out), nowUs, mPumpGapUs, mReconnects});
       out = {};
     }
   }
@@ -984,6 +984,24 @@ namespace scfa::remote::net
   )
   {
     const std::scoped_lock lock(mLock);
+    return SendReliableLocked(data, size);
+  }
+
+  bool CClientLink::SendReliableIn(
+    const std::uint32_t session,
+    const void* const data,
+    const std::size_t size
+  )
+  {
+    const std::scoped_lock lock(mLock);
+    return mChannel && session == mReconnects && SendReliableLocked(data, size);
+  }
+
+  bool CClientLink::SendReliableLocked(
+    const void* const data,
+    const std::size_t size
+  )
+  {
     if (mChannel) {
       const bool sent = mChannel->SendReliable(data, size);
       mReliableSends += sent ? 1u : 0u;
@@ -1019,6 +1037,7 @@ namespace scfa::remote::net
     out = std::move(mReady.front().message);
     mLastReadyUs = mReady.front().atUs;
     mLastReadyGapUs = mReady.front().gapUs;
+    mLastReadySession = mReady.front().session;
     mReady.pop_front();
     return true;
   }

@@ -727,6 +727,7 @@ namespace
     SCarryGame game;
     game.manager->mEjectedStayCarried = true;
     Check(game.manager->mBecameCarriedAtBeat[kSeatOneSource].load() == 0, "a simulating player is nobody's to carry");
+    game.manager->mCarriedOrdersIn[kSeatOneSource].store(9); // from a time it was carried before
     game.one->Eject();
     game.Beat();
     game.Beat();
@@ -735,6 +736,7 @@ namespace
       "an ejected simulating player's source doesn't end when ejected players keep their armies"
     );
     Check(game.manager->mBecameCarriedAtBeat[kSeatOneSource].load() > 0, "it is a carried player from a known beat on");
+    Check(game.manager->mCarriedOrdersIn[kSeatOneSource].load() == 0, "whose orders count from there (issue #721)");
     Check(game.manager->mCarriedSpeaker[kSeatOneSource].load() == -1, "that nobody serves yet");
 
     SCarryGame::Claim(*game.two, kSeatOneSource);
@@ -912,11 +914,122 @@ namespace
     );
   }
 
+  /**
+   * The roster of a build before issue #721, as that build writes and reads it. Its reader takes what it knows and does
+   * not look at what follows. A frozen copy: change it only if such a build could have been changed too.
+   */
+  struct SRosterBefore721
+  {
+    std::int32_t beat = 0;
+    std::uint8_t seat = 0;
+    std::uint8_t source = 0;
+    std::uint8_t seats = 0;
+    std::vector<std::uint8_t> carried;
+
+    template <class T>
+    static void Put(
+      std::vector<char>& out,
+      const T value
+    )
+    {
+      const char* const bytes = reinterpret_cast<const char*>(&value);
+      out.insert(out.end(), bytes, bytes + sizeof(T));
+    }
+
+    [[nodiscard]] static std::vector<char> Write(
+      const moho::CClientManagerImpl& manager
+    )
+    {
+      std::vector<char> out;
+      Put(out, manager.mAdmission.beat);
+      Put(out, static_cast<std::uint8_t>(manager.mAdmission.seat));
+      Put(out, static_cast<std::uint8_t>(manager.mAdmission.source));
+      Put(out, static_cast<std::uint8_t>(manager.mLastEmittedCommandSource));
+      Put(out, static_cast<std::int32_t>(manager.mGameSpeed));
+      Put(out, static_cast<std::int32_t>(manager.mGameSpeedClock));
+      Put(out, static_cast<std::int32_t>(manager.mGameSpeedRequester));
+      Put(out, static_cast<std::uint8_t>(manager.mClients.size()));
+      for (const moho::CClientBase* const client : manager.mClients) {
+        Put(out, static_cast<std::uint8_t>((client->mEjected ? 1u : 0u) | (client->mEjectPending ? 2u : 0u)));
+        Put(out, static_cast<std::uint8_t>(client->mCommandSourceId));
+        Put(out, static_cast<std::int32_t>(client->mSimRate));
+        Put(out, static_cast<std::uint8_t>(client->mEjectRequests.size()));
+        for (const auto& request : client->mEjectRequests) {
+          Put(out, static_cast<std::uint8_t>(request.mRequester->GetIndex()));
+          Put(out, static_cast<std::int32_t>(request.mAfterBeat));
+        }
+      }
+      std::vector<std::uint8_t> sources;
+      for (unsigned int source = 0; source < 255u; ++source) {
+        if (manager.mCarriedSources.Contains(source)) {
+          sources.push_back(static_cast<std::uint8_t>(source));
+        }
+      }
+      Put(out, static_cast<std::uint8_t>(sources.size()));
+      for (const std::uint8_t source : sources) {
+        Put(out, source);
+        Put(out, manager.mCarriedSpeaker[source].load());
+        Put(out, manager.mBecameCarriedAtBeat[source].load());
+      }
+      return out;
+    }
+
+    [[nodiscard]] bool Read(
+      const std::vector<char>& bytes
+    )
+    {
+      std::size_t at = 0;
+      const auto take = [&](auto& value) {
+        if (bytes.size() - at < sizeof(value)) {
+          return false;
+        }
+        std::memcpy(&value, bytes.data() + at, sizeof(value));
+        at += sizeof(value);
+        return true;
+      };
+      std::uint8_t byte = 0;
+      std::int32_t number = 0;
+      if (
+        !take(beat) || !take(seat) || !take(source) || !take(byte) || !take(number) || !take(number) || !take(number) ||
+        !take(seats)
+      ) {
+        return false;
+      }
+      for (std::uint8_t client = 0; client < seats; ++client) {
+        std::uint8_t requests = 0;
+        if (!take(byte) || !take(byte) || !take(number) || !take(requests)) {
+          return false;
+        }
+        for (std::uint8_t request = 0; request < requests; ++request) {
+          if (!take(byte) || !take(number)) {
+            return false;
+          }
+        }
+      }
+      std::uint8_t count = 0;
+      if (!take(count)) {
+        return false;
+      }
+      for (std::uint8_t index = 0; index < count; ++index) {
+        std::int8_t speaker = -1;
+        if (!take(byte) || !take(speaker) || !take(number)) {
+          return false;
+        }
+        carried.push_back(byte);
+      }
+      return true;
+    }
+  };
+
   void TheTakenSeatsPlayerLearnsWhoPlays()
   {
     STakeoverGame game;
     game.Beat();
     game.one->Eject();
+    SCarryGame::Claim(*game.two, kCarriedTwoSource);
+    SCarryGame::Send(*game.two, ECmdStreamOp::CMDST_RequestPause);
+    SCarryGame::Send(*game.two, ECmdStreamOp::CMDST_Resume);
+    SCarryGame::Claim(*game.two, kSeatTwoSource);
     game.Beat();
     game.Beat();
     const std::int32_t from = game.NextLocalBeat();
@@ -956,9 +1069,197 @@ namespace
     Check(!taker->mClients[2]->mEjected, "a player still in the game is in it");
     Check(taker->mClients[2]->mCommandSourceId == kSeatTwoSource, "under its source");
 
+    Check(taker->mCarriedOrdersIn[kCarriedTwoSource].load() == 2, "it knows how many of its orders are in the game");
+
     Check(!taker->ApplyTakeoverRoster(roster.data(), roster.size() - 3u), "a roster cut short is refused");
+
+    // Builds before and after issue #721 take each other's rosters: the numbers come after all the older one reads.
+    const std::vector<char> olderRoster = SRosterBefore721::Write(*game.manager);
+    const std::unique_ptr<moho::CClientManagerImpl> older = joiner(kKeptSeat);
+    Check(
+      older->ApplyTakeoverRoster(olderRoster.data(), olderRoster.size()), "one from a build before issue #721 fits"
+    );
+    Check(older->mCarriedSources.Contains(kCarriedTwoSource), "with who is carried");
+    Check(older->mCarriedOrdersIn[kCarriedTwoSource].load() == -1, "and leaves the number of orders unknown");
+    SRosterBefore721 read;
+    Check(read.Read(roster), "a build before issue #721 reads one of today");
+    Check(read.beat == from && read.seat == kKeptSeat && read.source == kCarriedOneSource, "with its seat and beat");
+    Check(
+      read.seats == 4u && read.carried == std::vector<std::uint8_t>{kCarriedOneSource, kCarriedTwoSource},
+      "and who is carried"
+    );
     const std::unique_ptr<moho::CClientManagerImpl> other = joiner(2);
     Check(!other->ApplyTakeoverRoster(roster.data(), roster.size()), "and so is one for another seat");
+  }
+
+  // Issue #721: how many of a carried player's orders are in the game is the same on every simulating player, whoever
+  // put them in, and those refused or dropped have their number too.
+  void EverySimulatingPlayerCountsACarriedPlayersOrders()
+  {
+    SCarryGame game;
+    const auto ordersIn = [&game](const std::uint32_t source) {
+      return game.manager->mCarriedOrdersIn[source].load();
+    };
+    scfa::remote::CCarriedSeat seat(*game.manager, kCarriedOneSource);
+    scfa::server::CSeatIntake intake;
+    constexpr std::int32_t kUid = 7;
+    intake.AddSeat(kUid, seat);
+    intake.SetArmy(kUid, 0);
+    const scfa::remote::CViewIdMap map(0);
+    const auto push = [&intake](const std::vector<std::uint8_t>& command) {
+      Check(intake.Push(kUid, command.data(), command.size()), "a command waits its turn");
+    };
+    Check(intake.AllTaken(kUid), "nothing waits at the start");
+    push(Command(ECmdStreamOp::CMDST_RequestPause));
+    push(Command(ECmdStreamOp::CMDST_CreateUnit));
+    push(AttackOrder(0x00000001u, 0x03000001u, 0x3FFFFFFFu)); // names what its view never had
+    push(Command(ECmdStreamOp::CMDST_Resume));
+    Check(!intake.AllTaken(kUid), "four commands wait");
+    intake.Drain(nullptr, [&map](std::int32_t) -> const scfa::remote::CViewIdMap* {
+      return &map;
+    }, [](std::int32_t, std::uint32_t) {
+      return false;
+    }, [](std::int32_t, std::vector<std::uint8_t>) {});
+    Check(intake.AllTaken(kUid), "and all are taken");
+    Check(intake.Refused() == 1u && intake.Dropped() == 1u, "one refused, one dropped");
+    Check(ordersIn(kCarriedOneSource) == 0, "none is in the game before its beat is played");
+    game.Beat();
+    Check(ordersIn(kCarriedOneSource) == 4, "then all four count, the two that did nothing too");
+    Check(ordersIn(kCarriedTwoSource) == 0, "for that carried player alone");
+    Check(
+      game.merged.Count(ECmdStreamOp::CMDST_RequestPause) == 1 && game.merged.Count(ECmdStreamOp::CMDST_Resume) == 1 &&
+        game.merged.Count(ECmdStreamOp::CMDST_CreateUnit) == 0,
+      "and the sim gets the two that went in"
+    );
+
+    // As another simulating player's stream has it: an order, one that didn't go in, an order.
+    SCarryGame::Claim(*game.one, kCarriedTwoSource);
+    SCarryGame::Send(*game.one, ECmdStreamOp::CMDST_RequestPause);
+    SCarryGame::Claim(*game.one, kSeatOneSource);
+    SCarryGame::Claim(*game.one, kCarriedTwoSource);
+    SCarryGame::Claim(*game.one, kCarriedTwoSource);
+    SCarryGame::Claim(*game.one, kSeatOneSource);
+    SCarryGame::Claim(*game.one, kCarriedTwoSource);
+    SCarryGame::Send(*game.one, ECmdStreamOp::CMDST_Resume);
+    SCarryGame::Claim(*game.one, kSeatOneSource);
+    SCarryGame::Send(*game.one, ECmdStreamOp::CMDST_RequestPause);
+    game.Beat();
+    Check(ordersIn(kCarriedTwoSource) == 3, "another host's count the same, its own orders don't");
+
+    // An empty turn says the player came to that host; it is no order.
+    SCarryGame::Claim(*game.one, kCarriedTwoSource);
+    SCarryGame::Claim(*game.one, kSeatOneSource);
+    game.Beat();
+    Check(ordersIn(kCarriedTwoSource) == 3, "a player that comes to a host gives no order with it");
+  }
+
+  void TheNewHostSaysACountWhenNoOtherOrderCanComeIn()
+  {
+    using EPurpose = moho::CClientManagerImpl::CarriedOrders::EPurpose;
+    const auto arrive = [](SCarryGame& game) {
+      const moho::CClientManagerImpl::CarriedOrders scope(*game.manager, kCarriedOneSource, EPurpose::Arrival);
+    };
+    const auto order = [](SCarryGame& game) {
+      SCarryGame::Claim(*game.one, kCarriedOneSource);
+      SCarryGame::Send(*game.one, ECmdStreamOp::CMDST_RequestPause);
+      SCarryGame::Claim(*game.one, kSeatOneSource);
+    };
+    {
+      // The old host died with one order in a beat it had sent.
+      SCarryGame game;
+      game.Beat();
+      order(game);
+      arrive(game);
+      moho::CClientManagerImpl::SOrdersSettling settling = game.manager->BeginOrdersSettling();
+      game.two->mLatestBeatDispatchedRemote = settling.ownBeat;
+      Check(!game.manager->CarriedOrdersSettled(kCarriedOneSource, settling), "not before this player's own beat");
+      game.Beat();
+      Check(
+        !game.manager->CarriedOrdersSettled(kCarriedOneSource, settling), "nor while the old host may still be there"
+      );
+      game.one->Eject();
+      game.Beat();
+      game.Beat();
+      const std::optional<std::int64_t> orders = game.manager->CarriedOrdersSettled(kCarriedOneSource, settling);
+      Check(orders == std::optional<std::int64_t>(1), "once it is out of the game, its last order counts");
+    }
+    {
+      // The old host lives on: it puts orders in until it has played the new one's word, and then none.
+      SCarryGame game;
+      game.Beat();
+      arrive(game);
+      moho::CClientManagerImpl::SOrdersSettling settling = game.manager->BeginOrdersSettling();
+      game.two->mLatestBeatDispatchedRemote = settling.ownBeat;
+      game.Beat();
+      order(game);
+      game.one->mLatestBeatDispatchedRemote = settling.ownBeat;
+      Check(!game.manager->CarriedOrdersSettled(kCarriedOneSource, settling), "its order on the way is waited for");
+      game.Beat();
+      Check(
+        game.manager->CarriedOrdersSettled(kCarriedOneSource, settling) == std::optional<std::int64_t>(1),
+        "and counts once its beat is played"
+      );
+    }
+  }
+
+  void AHostGivesNoMoreOrdersOfAPlayerThatWentToAnother()
+  {
+    using EPurpose = moho::CClientManagerImpl::CarriedOrders::EPurpose;
+    SCarryGame game;
+    const auto active = [&game] {
+      return moho::CClientManagerImpl::CarriedOrders(*game.manager, kCarriedOneSource).Active();
+    };
+    Check(active(), "its host gives its orders");
+    game.Beat();
+    SCarryGame::Claim(*game.one, kCarriedOneSource);
+    SCarryGame::Claim(*game.one, kSeatOneSource);
+    game.Beat();
+    Check(!active(), "until another simulating player says it came there");
+    scfa::remote::CCarriedSeat seat(*game.manager, kCarriedOneSource);
+    moho::CMessage late(ECmdStreamOp::CMDST_RequestPause);
+    Check(!seat.ReceiveCommand(late), "a late order from the link it left is refused");
+    seat.SkipCommand();
+    scfa::server::CSeatIntake intake;
+    intake.AddSeat(7, seat);
+    const std::vector<std::uint8_t> pause = Command(ECmdStreamOp::CMDST_RequestPause);
+    Check(intake.Push(7, pause.data(), pause.size()), "one more comes");
+    const auto drain = [&intake] {
+      intake.Drain(nullptr, [](std::int32_t) -> const scfa::remote::CViewIdMap* {
+        return nullptr;
+      }, [](std::int32_t, std::uint32_t) {
+        return false;
+      }, [](std::int32_t, std::vector<std::uint8_t>) {});
+    };
+    drain();
+    Check(!intake.AllTaken(7), "and waits, should the player be here after all");
+    game.Beat();
+    Check(
+      game.manager->mCarriedOrdersIn[kCarriedOneSource].load() == 0,
+      "and doesn't count: the player gives it again there"
+    );
+
+    // It comes back while the other's word for its first move is still on the way.
+    SCarryGame::Claim(*game.one, kCarriedOneSource);
+    SCarryGame::Claim(*game.one, kSeatOneSource);
+    game.IssueBeats(1);
+    {
+      const moho::CClientManagerImpl::CarriedOrders scope(*game.manager, kCarriedOneSource, EPurpose::Arrival);
+    }
+    Check(active(), "back at this host, its orders go in again");
+    game.IssueBeats(1);
+    const int beat = game.Available();
+    game.manager->UpdateStates(beat - 1);
+    Check(active(), "and an earlier word of the other host doesn't end that");
+    game.manager->UpdateStates(beat);
+    Check(active(), "once its own is played neither");
+    drain();
+    Check(intake.AllTaken(7), "what waited goes in now");
+    game.Beat();
+    Check(game.manager->mCarriedOrdersIn[kCarriedOneSource].load() == 1, "and counts");
+    SCarryGame::Claim(*game.one, kCarriedOneSource);
+    SCarryGame::Claim(*game.one, kSeatOneSource);
+    game.Beat();
+    Check(!active(), "while a later one does");
   }
 
   void ACarriedPlayerThatLeavesEndsItsOwnSource()
@@ -1217,6 +1518,27 @@ TEST(
 )
 {
   AnEjectedSimulatingPlayerStaysAsACarriedPlayer();
+}
+TEST(
+  Carried_Players,
+  EverySimulatingPlayerCountsACarriedPlayersOrders
+)
+{
+  EverySimulatingPlayerCountsACarriedPlayersOrders();
+}
+TEST(
+  Carried_Players,
+  TheNewHostSaysACountWhenNoOtherOrderCanComeIn
+)
+{
+  TheNewHostSaysACountWhenNoOtherOrderCanComeIn();
+}
+TEST(
+  Carried_Players,
+  AHostGivesNoMoreOrdersOfAPlayerThatWentToAnother
+)
+{
+  AHostGivesNoMoreOrdersOfAPlayerThatWentToAnother();
 }
 TEST(
   Carried_Players,

@@ -195,6 +195,13 @@ namespace scfa::remote::net
      * of. The host goes on from them when it still has those beats' messages; otherwise the next view comes whole.
      */
     ResumeViews = 28,
+    /**
+     * Added in our engine implementation (issue #721). Host of carried players to player, reliable, once per
+     * connection the player plays over: how many of the player's `Command`s are in the game, a varint. They count from
+     * the game's start in the order given, refused and dropped ones too, and none that isn't counted can go in any more
+     * from another host. The player sends the ones after them again. A game that doesn't know it ignores it.
+     */
+    OrdersIn = 29,
   };
 
   /** What became of a player's command. */
@@ -549,6 +556,8 @@ namespace scfa::remote::net
     }
 
     bool SendReliable(const void* data, std::size_t size);
+    /** Issue #721: as `SendReliable`, only while the link is up with session `session` (`Reconnects`). */
+    bool SendReliableIn(std::uint32_t session, const void* data, std::size_t size);
     /** Bytes `SendReliable` took that the server hasn't acknowledged. */
     [[nodiscard]] std::uint64_t ReliableUnacked() const
     {
@@ -575,6 +584,12 @@ namespace scfa::remote::net
     {
       const std::scoped_lock lock(mLock);
       return mLastReadyGapUs;
+    }
+    /** Issue #721: the session (`Reconnects` then) the message `TakeReliable` gave last came over. */
+    [[nodiscard]] std::uint32_t ReadySession() const
+    {
+      const std::scoped_lock lock(mLock);
+      return mLastReadySession;
     }
 
     /**
@@ -677,6 +692,7 @@ namespace scfa::remote::net
 
   private:
     void ReconnectLocked();
+    bool SendReliableLocked(const void* data, std::size_t size);
     void PumpLocked(std::uint64_t nowUs);
     void DrainLocked(std::uint64_t nowUs);
     void LoseChannel(std::uint64_t nowUs, bool forAddress);
@@ -731,8 +747,10 @@ namespace scfa::remote::net
       std::vector<std::uint8_t> message;
       std::uint64_t atUs = 0;
       std::uint64_t gapUs = 0;
+      std::uint32_t session = 0;
     };
     std::deque<SReady> mReady;
+    std::uint32_t mLastReadySession = 0;
     std::uint64_t mLastReadyUs = 0;
     std::uint64_t mLastReadyGapUs = 0;
     std::uint64_t mLastHeardUs = 0; // the last datagram a channel took from the server, 0: none yet

@@ -33,6 +33,12 @@ namespace scfa::remote
     /** What a server game's player may send (`SeatMaySend`), and only while the source is still carried. */
     [[nodiscard]] bool ReceiveCommand(moho::CMessage& message, std::int32_t* beat = nullptr) override;
 
+    /** Not while the game's stream has the player at another simulating player. */
+    [[nodiscard]] bool TakesCommands() override;
+
+    /** Every simulating player counts the command as this one's, and runs nothing. */
+    void SkipCommand() override;
+
     /** Nothing: the lockstep doesn't wait for a carried player. */
     void MarkLoaded() override {}
 

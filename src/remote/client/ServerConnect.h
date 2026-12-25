@@ -149,6 +149,7 @@ namespace scfa::remote
   {
     double seconds = 0.0;
     double readGap = 0.0;
+    std::uint32_t session = 0; // issue #721: `ServerSessionReconnects` when it came
   };
 
   /**
@@ -163,6 +164,11 @@ namespace scfa::remote
   void KeepServerSessionAlive();
   /** Plan WP11: one message from the game's session to the server (a `Command`, `Loaded`, `Leaving`...), reliably. */
   bool SendServerGameMessage(std::span<const std::uint8_t> message);
+  /**
+   * Issue #721: a player's order, reliably, only while the link is up with its session `session`
+   * (`ServerSessionReconnects`). False: not taken, and it may go again.
+   */
+  [[nodiscard]] bool SendServerOrder(std::span<const std::uint8_t> message, std::uint32_t session);
   /** This player's uid in the server session, or 0 outside one. */
   [[nodiscard]] std::int32_t ServerSessionUid();
   /** The session's `SServerConnectRequest::playerName`: empty when the launcher gave none. */
@@ -176,11 +182,6 @@ namespace scfa::remote
   [[nodiscard]] std::uint64_t ServerSessionQuietUs();
   /** Issue #529: the new sessions with the server started on their own (after a lost link or a changed address). */
   [[nodiscard]] std::uint32_t ServerSessionReconnects();
-  /**
-   * Issue #529: the reliable messages the link took so far, and how many of them before its last lost channel (no
-   * answer is coming for those that weren't answered yet).
-   */
-  [[nodiscard]] std::uint64_t ServerSessionReliableSends();
 
   /** Issue #529: the link to the server as the network panel shows it. */
   struct SServerLinkView
@@ -198,7 +199,6 @@ namespace scfa::remote
   };
   /** The link's view, or none outside a connected server session. */
   [[nodiscard]] std::optional<SServerLinkView> ServerSessionLinkView();
-  [[nodiscard]] std::uint64_t ServerSessionReliableSendsAtLoss();
 
   /**
    * Added in our engine implementation (issue #721): what this player holds after a checked beat's view, for the

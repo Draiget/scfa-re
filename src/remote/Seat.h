@@ -36,6 +36,15 @@ namespace scfa::remote
      */
     [[nodiscard]] virtual bool ReceiveCommand(moho::CMessage& message, std::int32_t* beat = nullptr) = 0;
 
+    /** Issue #721: false while the player's commands are to wait, as nothing here can put them in. */
+    [[nodiscard]] virtual bool TakesCommands()
+    {
+      return true;
+    }
+
+    /** Issue #721: a command of this seat's player that didn't go in, refused or dropped: one that has its number. */
+    virtual void SkipCommand() {}
+
     /** The player has loaded the game. */
     virtual void MarkLoaded() = 0;
 

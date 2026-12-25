@@ -1312,6 +1312,43 @@ namespace
     return false;
   }
 
+  // A game that doesn't know a kind of message gets it from its link as any other and passes over it (the default of
+  // `CNetworkSimDriver::Take`), so a newer server or host can say more.
+  void AnUnknownKindLeavesTheLinkUp()
+  {
+    CServerLinks server;
+    Check(server.Open(kLoopbackAnyPort).has_value(), "the server binds");
+    server.AddPlayer(1, MakeToken("one"));
+    CEvents events;
+    std::uint64_t nowUs = 1000u;
+    CClientLink one(1, MakeToken("one"), server.Local());
+    Check(one.Open().has_value(), "a client opens");
+    std::vector<std::vector<std::uint8_t>> taken;
+    const auto pump = [&](const std::size_t messages) {
+      return RunUntil(server, events, {&one}, nowUs, 2'000'000u, [&] {
+        std::vector<std::uint8_t> message;
+        while (one.TakeReliable(message)) {
+          taken.push_back(std::move(message));
+          Check(one.ReadySession() == 0u, "over the first session");
+        }
+        return one.State() == CClientLink::EState::Connected && taken.size() >= messages;
+      });
+    };
+    Check(pump(0u), "joins");
+    constexpr std::uint8_t kUnknown = 0xF0u;
+    const std::vector<std::vector<std::uint8_t>> sent = {
+      {static_cast<std::uint8_t>(ESeatMessage::Beat), 1u},
+      {kUnknown, 1u, 2u, 3u},
+      {static_cast<std::uint8_t>(ESeatMessage::OrdersIn), 5u},
+      {static_cast<std::uint8_t>(ESeatMessage::Beat), 2u},
+    };
+    for (const std::vector<std::uint8_t>& message : sent) {
+      Check(server.SendReliable(1, message.data(), message.size()), "the server says it");
+    }
+    Check(pump(sent.size()) && taken == sent, "what comes after an unknown kind still comes, in order");
+    Check(one.State() == CClientLink::EState::Connected && one.Reconnects() == 0u, "over the same link");
+  }
+
   void ReconnectsAfterALoss()
   {
     ChannelConfig quick;
@@ -1339,7 +1376,8 @@ namespace
       "joins"
     );
     const std::uint8_t before[] = {0x41u};
-    Check(one.SendReliable(before, sizeof(before)), "a message on the first channel");
+    Check(!one.SendReliableIn(1u, before, sizeof(before)), "nothing goes to a session that isn't there yet");
+    Check(one.SendReliableIn(0u, before, sizeof(before)), "a message on the first channel");
     // The server stops (a cut, from the client's side): the client's channel times out and it starts again at once.
     for (int step = 0; step < 200 && one.Reconnects() == 0u; ++step) {
       one.Pump(nowUs);
@@ -1353,6 +1391,8 @@ namespace
       one.SinceLastReceivedUs(nowUs) >= 200'000u, "the server stays quiet meanwhile (issue #190 counts across channels)"
     );
     const std::uint8_t held[] = {0x42u, 7u};
+    Check(!one.SendReliableIn(0u, held, sizeof(held)), "a message for the old session isn't taken (issue #721)");
+    Check(!one.SendReliableIn(1u, held, sizeof(held)), "nor one for the new session, before it is up");
     Check(one.SendReliable(held, sizeof(held)), "what is sent meanwhile is taken");
     Check(one.ReliableSendsAtLoss() == 1u && one.ReliableSends() == 2u, "the sends are counted: one before the loss");
     Check(
@@ -1585,6 +1625,13 @@ namespace
   }
 } // namespace
 
+TEST(
+  GameLinkReconnect,
+  AnUnknownKindLeavesTheLinkUp
+)
+{
+  AnUnknownKindLeavesTheLinkUp();
+}
 TEST(
   GameLinkReconnect,
   ReconnectsAfterALoss
