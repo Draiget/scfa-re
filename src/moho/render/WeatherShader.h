@@ -362,22 +362,26 @@ float3 RainyWaterNormal(float2 xz, float near, out float roughness)
     return normalize(float3(tilt.x, 1.0, tilt.y));
 }
 
-// Light the water reflects towards the camera: the sky (brighter towards the horizon) by Fresnel, and the sun's
-// highlight (GGX), through the normal `n`.
-float3 WaterReflection(float3 n, float3 view, float roughness)
+// Light the water reflects towards the camera under rain, through the normal `n`: the sky (brighter towards the
+// horizon) by Fresnel, and the sun (GGX) as a soft patch that levels off well below white. Rain tilts the surface by
+// more than a narrow highlight is wide, so that would break up into hard white shapes.
+float3 WaterReflection(float3 n, float3 view)
 {
     const float nv = max(dot(n, view), 1.0e-3);
     const float fresnel = 0.02 + 0.98 * pow(1.0 - nv, 5.0);
     const float3 reflected = reflect(-view, n);
     // An overcast sky (the map's horizon colour, greyed), darker towards the zenith.
     const float3 sky = lerp(SkyTint.rgb, dot(SkyTint.rgb, float3(0.3, 0.59, 0.11)), 0.6) * lerp(0.9, 0.5, saturate(reflected.y));
-    const float a2 = roughness * roughness * roughness * roughness;
+    const float a2 = 0.3 * 0.3 * 0.3 * 0.3;
     const float3 h = normalize(Sun.xyz + view);
     const float nl = saturate(dot(n, Sun.xyz));
     const float nh = saturate(dot(n, h));
     const float d = a2 / (kPi * pow(nh * nh * (a2 - 1.0) + 1.0, 2.0));
     const float sunF = 0.02 + 0.98 * pow(1.0 - saturate(dot(view, h)), 5.0);
-    return sky * fresnel + SunColor.rgb * 2.5 * min(d * sunF * nl / max(4.0 * nv, 1.0e-3), 4.0);
+    const float bright = d * sunF * nl / max(4.0 * nv, 1.0e-3);
+    // the clouds take most of the sun, as they do on wet ground
+    const float3 sun = SunColor.rgb * 2.5 * (1.0 - 0.6 * saturate(MapAmbience.w * 1.4));
+    return sky * fresnel + sun * (bright / (1.0 + 6.0 * bright));
 }
 
 // The brightness of the overcast sky that wet surfaces mirror: the map's sky at its hour of the day.
@@ -810,9 +814,9 @@ void WaterRainCS(uint3 id : SV_DispatchThreadID)
             const float distance = tWater;
             float roughness;
             const float3 n = RainyWaterNormal(p.xz, saturate((40.0 - distance) / 15.0), roughness);
-            const float3 flat = WaterReflection(float3(0.0, 1.0, 0.0), -dir, roughness);
+            const float3 flat = WaterReflection(float3(0.0, 1.0, 0.0), -dir);
             // Only what the rain adds over the calm surface the water shader drew (its own reflection stays).
-            light = max(WaterReflection(n, -dir, roughness) - flat, 0.0) * SunColor.w * saturate((900.0 - distance) / 400.0);
+            light = max(WaterReflection(n, -dir) - flat, 0.0) * SunColor.w * saturate((900.0 - distance) / 400.0);
         }
     }
     const uint index = id.y * (uint)ViewRect.z + id.x;
