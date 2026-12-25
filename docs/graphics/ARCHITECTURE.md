@@ -169,7 +169,7 @@ public:
 
 **Windows, with cards of three makers:** the own upscalers run on all of them and stay the start. A maker's upscaler is offered where its adapter says that the card can do it. The choice is `ChooseUpscaler`, a pure function, tested over cards that do not have to be there.
 
-**Terms come before code.** This project is under the [AGPL-3.0](https://github.com/Draiget/scfa-re/blob/master/LICENSE). NVIDIA's terms forbid any use that would make its SDK "subject to an open source software license" (section 4e); AMD's FSR 4 and Intel's XeSS come as binaries with conditions of their own. Whether and how such a file may go with the game is the maintainers' decision. Until then nothing of them enters the repository. FSR 3.1 from source and MetalFX do not have this question.
+**Terms come before code.** This project is under the [AGPL-3.0](https://github.com/Draiget/scfa-re/blob/master/LICENSE). NVIDIA's terms forbid any use that would make its SDK "subject to an open source software license" (section 4e); AMD's FSR 4 and Intel's XeSS come as binaries with conditions of their own. So nothing of them enters the repository while that is so. Their place is kept: a folder below their interface, and nothing else would change. FSR 3.1 from source and MetalFX do not have this question.
 
 ## Metal on the Mac
 
@@ -224,7 +224,7 @@ Each part leaves the game drawing as before, and can go out alone.
 5. **FSR 3.1 from source,** as the first upscaler from outside, compared with the own one in picture and time.
 6. **`Device` without Direct3D types.**
 7. **Metal,** then MetalFX.
-8. **FSR 4, DLSS, XeSS:** after the decision on their terms.
+8. **FSR 4, DLSS, XeSS:** once their terms fit.
 
 ## What keeps it so
 
