@@ -121,33 +121,6 @@ index bd863fa..39a25bb 100644
  	}
  }
  
-diff --git b/src/FACT_internal.c.rej b/src/FACT_internal.c.rej
-new file mode 100644
-index 0000000..bdd2e5a
---- /dev/null
-+++ b/src/FACT_internal.c.rej
-@@ -0,0 +1,21 @@
-+@@ -900,18 +932,13 @@
-+ 	}
-+ 	sound->parentCue->parentBank->parentEngine->pFree(sound->tracks);
-+ 
-+-	if (sound->sound->category != FACTCATEGORY_INVALID)
-+-	{
-+-		sound->parentCue->parentBank->parentEngine->categories[
-+-			sound->sound->category
-+-		].instanceCount -= 1;
-+-	}
-++	FACT_INTERNAL_ReleaseCueCategory(sound->parentCue);
-+ 
-+ 	/* TODO: if (sound->parentCue->playingSounds == NULL) */
-+ 	{
-+ 		sound->parentCue->state |= FACT_STATE_STOPPED;
-+ 		sound->parentCue->state &= ~(FACT_STATE_PLAYING | FACT_STATE_PAUSED | FACT_STATE_STOPPING);
-+-		sound->parentCue->data->instanceCount -= 1;
-++		FACT_INTERNAL_ReleaseCueInstance(sound->parentCue);
-+ 
-+ 		FACT_INTERNAL_SendCueNotification(sound->parentCue, FACTNOTIFICATIONTYPE_CUESTOP);
-+ 	}
 diff --git a/src/FACT_internal.h b/src/FACT_internal.h
 index 864d369..e2f3fe1 100644
 --- a/src/FACT_internal.h

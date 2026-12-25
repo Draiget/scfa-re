@@ -684,7 +684,7 @@ endfunction()
 # fails instead of waiting when another process writes it.
 function(_scfa_init_submodules)
   set(names ${ARGN})
-  list(FILTER names INCLUDE REGEX "^(zlib-1\\.2\\.3|FX11|vulkan)$")
+  list(FILTER names INCLUDE REGEX "^(zlib|FX11|vulkan)$")
   _scfa_git("${_scfa_root}" failed rev-parse --git-common-dir)
   if(names AND NOT failed)
     _scfa_git_path(common "${_scfa_root}" "${_scfa_git_output}")
