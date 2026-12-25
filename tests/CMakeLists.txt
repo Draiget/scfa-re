@@ -9,6 +9,9 @@
 
 add_executable(scfa_net_tests EXCLUDE_FROM_ALL net/NetRobustnessTests.cpp)
 target_link_libraries(scfa_net_tests PRIVATE scfa_engine gtest_main)
+if(SCFA_SERVER_MODE)
+  target_compile_definitions(scfa_net_tests PRIVATE SCFA_SERVER_MODE=1) # the lobby's host on a game server
+endif()
 set_target_properties(scfa_net_tests PROPERTIES FOLDER "Tests/Existing")
 add_test(NAME net_robustness COMMAND scfa_net_tests)
 set_tests_properties(net_robustness PROPERTIES LABELS "Existing")
@@ -29,6 +32,16 @@ target_link_libraries(scfa_command_line_quote_tests PRIVATE gtest_main shell32)
 set_target_properties(scfa_command_line_quote_tests PROPERTIES FOLDER "Tests/Platform")
 add_test(NAME command_line_quote COMMAND scfa_command_line_quote_tests)
 set_tests_properties(command_line_quote PROPERTIES LABELS "Platform")
+
+# The bits of a NaN are a PC's on every machine (src/platform/NanSign.h, issue #978), and nothing in the engine goes
+# round that; Linux, macOS and Android run the same file (cmake/ScfaPosix.cmake).
+add_executable(scfa_nan_sign_tests EXCLUDE_FROM_ALL platform/NanSignTests.cpp)
+target_include_directories(scfa_nan_sign_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(scfa_nan_sign_tests PRIVATE gtest_main)
+target_compile_definitions(scfa_nan_sign_tests PRIVATE "SCFA_NAN_SIGN_SOURCE_DIR=\"${PROJECT_SOURCE_DIR}\"")
+set_target_properties(scfa_nan_sign_tests PROPERTIES FOLDER "Tests/Platform")
+add_test(NAME nan_sign COMMAND scfa_nan_sign_tests)
+set_tests_properties(nan_sign PROPERTIES LABELS "Platform")
 
 # platform::net (issue #259): loopback sockets and the socket events the lockstep transport
 # waits on; Linux runs the same file on NetPosix.cpp (cmake/ScfaPosix.cmake).
@@ -228,6 +241,49 @@ target_link_libraries(scfa_hidden_units_tests PRIVATE gtest_main d3d11 d3dcompil
 set_target_properties(scfa_hidden_units_tests PROPERTIES FOLDER "Tests/Render")
 add_test(NAME hidden_units COMMAND scfa_hidden_units_tests)
 set_tests_properties(hidden_units PROPERTIES LABELS "Render")
+
+# Added in our engine implementation (ren_RayPoints): how many points the ray-traced passes trace over a view, and the
+# real HLSL that brings them to its pixels, on a software Direct3D 11 device (WARP) over boxes and hills placed by hand
+# (src/moho/render/RayPoints.h, RayPointsShader.h).
+add_executable(scfa_ray_points_tests EXCLUDE_FROM_ALL render/RayPointsGridTests.cpp render/RayPointsTests.cpp)
+target_include_directories(scfa_ray_points_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_compile_features(scfa_ray_points_tests PRIVATE cxx_std_20)
+target_link_libraries(scfa_ray_points_tests PRIVATE gtest_main d3d11 d3dcompiler)
+set_target_properties(scfa_ray_points_tests PROPERTIES FOLDER "Tests/Render")
+add_test(NAME ray_points COMMAND scfa_ray_points_tests)
+set_tests_properties(ray_points PROPERTIES LABELS "Render")
+
+# Added in our engine implementation (ren_LightLayer): which call of a view draws the light layer, and the real HLSL that
+# packs its points and puts them on the frame, on a software Direct3D 11 device (WARP) against the separate passes
+# (src/moho/render/LightLayerPlan.h, LightLayerShader.h).
+add_executable(scfa_light_layer_tests EXCLUDE_FROM_ALL render/LightLayerPlanTests.cpp render/LightLayerTests.cpp)
+target_include_directories(scfa_light_layer_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_compile_features(scfa_light_layer_tests PRIVATE cxx_std_20)
+target_link_libraries(scfa_light_layer_tests PRIVATE gtest_main d3d11 d3dcompiler)
+set_target_properties(scfa_light_layer_tests PROPERTIES FOLDER "Tests/Render")
+add_test(NAME light_layer COMMAND scfa_light_layer_tests)
+set_tests_properties(light_layer PROPERTIES LABELS "Render")
+
+# Added in our engine implementation: the cheaper forms of the full-view passes. Which rows of a view the computed sky
+# shows in (ren_SkySimRows, src/moho/render/SkyRows.h), and the real HLSL of the sky, the height fog, the interface's
+# mark in an HDR frame, the anti-aliasing and the sharpening on a software Direct3D 11 device (WARP), each drawn the old
+# way and the new one (ren_SkySimRows, ren_AtmospherePack, ren_HdrUiCut, ren_TaaTiles, ren_OutputDirect).
+add_executable(scfa_frame_chain_tests EXCLUDE_FROM_ALL render/SkyRowsTests.cpp render/FrameChainShaderTests.cpp)
+target_include_directories(scfa_frame_chain_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_compile_features(scfa_frame_chain_tests PRIVATE cxx_std_20)
+target_link_libraries(scfa_frame_chain_tests PRIVATE gtest_main d3d11 d3dcompiler)
+set_target_properties(scfa_frame_chain_tests PROPERTIES FOLDER "Tests/Render")
+add_test(NAME frame_chain COMMAND scfa_frame_chain_tests)
+set_tests_properties(frame_chain PROPERTIES LABELS "Render")
+
+# Added in our engine implementation: the circles of vision the fog of war leaves out (ren_FogCover). Header only.
+add_executable(scfa_vision_cover_tests EXCLUDE_FROM_ALL render/VisionCoverTests.cpp)
+target_include_directories(scfa_vision_cover_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_compile_features(scfa_vision_cover_tests PRIVATE cxx_std_20)
+target_link_libraries(scfa_vision_cover_tests PRIVATE gtest_main)
+set_target_properties(scfa_vision_cover_tests PROPERTIES FOLDER "Tests/Render")
+add_test(NAME vision_cover COMMAND scfa_vision_cover_tests)
+set_tests_properties(vision_cover PROPERTIES LABELS "Render")
 
 # Added in our engine implementation: the interface's bulk copy of retained quads (ui_BulkReplay) flushes where one
 # at a time would. Header only.
@@ -472,12 +528,14 @@ set_tests_properties(replay_playback PROPERTIES LABELS "Replay" TIMEOUT 7200)
 if(SCFA_SERVER_MODE)
   add_executable(scfa_seat_tests EXCLUDE_FROM_ALL server/SeatTests.cpp server/ControlChannelTests.cpp
     server/ReplayLogTests.cpp server/ArmyBoardTests.cpp server/ListenerLimitTests.cpp server/SaveVoteTests.cpp server/RecoveryTests.cpp
+    server/HostedLaunchTests.cpp
     ${CMAKE_SOURCE_DIR}/src/server/SeatIntake.cpp ${CMAKE_SOURCE_DIR}/src/server/ArmyBoard.cpp
     ${CMAKE_SOURCE_DIR}/src/server/ObserverListener.cpp ${CMAKE_SOURCE_DIR}/src/server/ControlChannel.cpp
     ${CMAKE_SOURCE_DIR}/src/server/ControlListener.cpp ${CMAKE_SOURCE_DIR}/src/server/RestListener.cpp
     ${CMAKE_SOURCE_DIR}/src/server/ReplayLog.cpp ${CMAKE_SOURCE_DIR}/src/server/LiveReplaySender.cpp
     ${CMAKE_SOURCE_DIR}/src/server/RoomRelay.cpp ${CMAKE_SOURCE_DIR}/src/server/RoomScriptData.cpp
     ${CMAKE_SOURCE_DIR}/src/server/RoomSignaller.cpp ${CMAKE_SOURCE_DIR}/src/server/RecoveryFeed.cpp
+    ${CMAKE_SOURCE_DIR}/src/server/HostedLaunch.cpp ${CMAKE_SOURCE_DIR}/src/update/Utf8Path.cpp
     # The lobby relay's client side (on Windows the game's own source, not scfa_sim's).
     ${CMAKE_SOURCE_DIR}/src/remote/client/ServerRelayConnector.cpp)
   target_include_directories(scfa_seat_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
@@ -569,6 +627,20 @@ set_target_properties(scfa_recon_scroll_packet_tests PROPERTIES FOLDER "Tests/Ex
 add_test(NAME recon_scroll_packet COMMAND scfa_recon_scroll_packet_tests)
 set_tests_properties(recon_scroll_packet PROPERTIES TIMEOUT 120 LABELS "Existing")
 
+# Allied range-ring sync overrides (Sim -> SSyncData).
+add_executable(scfa_allied_range_rings_tests EXCLUDE_FROM_ALL sim/AlliedRangeRingsTests.cpp)
+target_link_libraries(scfa_allied_range_rings_tests PRIVATE scfa_engine gtest_main)
+set_target_properties(scfa_allied_range_rings_tests PROPERTIES FOLDER "Tests/Sim")
+add_test(NAME allied_range_rings COMMAND scfa_allied_range_rings_tests)
+set_tests_properties(allied_range_rings PROPERTIES TIMEOUT 120 LABELS "Sim")
+
+# Allied intel range-ring profile classification and unit-mode filtering.
+add_executable(scfa_allied_range_filter_tests EXCLUDE_FROM_ALL render/AlliedRangeFilterTests.cpp)
+target_link_libraries(scfa_allied_range_filter_tests PRIVATE scfa_engine gtest_main)
+set_target_properties(scfa_allied_range_filter_tests PROPERTIES FOLDER "Tests/Render")
+add_test(NAME allied_range_filter COMMAND scfa_allied_range_filter_tests)
+set_tests_properties(allied_range_filter PROPERTIES TIMEOUT 120 LABELS "Render")
+
 # The /NUMA node search with the processor counts the POSIX shim reports on large hosts (issue #639).
 add_executable(scfa_numa_node_search_tests EXCLUDE_FROM_ALL sim/NumaNodeSearchTests.cpp)
 target_include_directories(scfa_numa_node_search_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
@@ -637,6 +709,13 @@ target_link_libraries(scfa_sim_probe_curve_tests PRIVATE scfa_engine gtest_main)
 set_target_properties(scfa_sim_probe_curve_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME sim_probe_curve COMMAND scfa_sim_probe_curve_tests)
 set_tests_properties(sim_probe_curve PROPERTIES LABELS "Sim")
+
+# Added in our engine implementation: headless plays a replay only with the mod versions it was recorded with.
+add_executable(scfa_replay_mod_check_tests EXCLUDE_FROM_ALL sim/ReplayModCheckTests.cpp ${CMAKE_SOURCE_DIR}/src/headless/ReplayModCheck.cpp)
+target_link_libraries(scfa_replay_mod_check_tests PRIVATE scfa_engine gtest_main)
+set_target_properties(scfa_replay_mod_check_tests PROPERTIES FOLDER "Tests/Sim")
+add_test(NAME replay_mod_check COMMAND scfa_replay_mod_check_tests)
+set_tests_properties(replay_mod_check PROPERTIES LABELS "Sim")
 
 # Added in our engine implementation: a packed keyframe is there only when it is whole and within its limits.
 add_executable(scfa_keyframe_file_tests EXCLUDE_FROM_ALL sim/KeyframeFileTests.cpp
@@ -707,6 +786,14 @@ set_target_properties(scfa_cluster_build_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME cluster_build COMMAND scfa_cluster_build_tests)
 set_tests_properties(cluster_build PROPERTIES TIMEOUT 30 LABELS "Sim")
 
+# Added in our engine implementation: a path search without the cluster edges that can't change it
+# (sim_PathSkipReached).
+add_executable(scfa_path_reached_nodes_tests EXCLUDE_FROM_ALL sim/PathReachedNodesTests.cpp)
+target_link_libraries(scfa_path_reached_nodes_tests PRIVATE scfa_engine gtest_main)
+set_target_properties(scfa_path_reached_nodes_tests PROPERTIES FOLDER "Tests/Sim")
+add_test(NAME path_reached_nodes COMMAND scfa_path_reached_nodes_tests)
+set_tests_properties(path_reached_nodes PROPERTIES TIMEOUT 60 LABELS "Sim")
+
 # Added in our engine implementation: intel grid writes held on worker threads and made later, grouped by grid.
 add_executable(scfa_intel_grid_deferred_tests EXCLUDE_FROM_ALL sim/IntelGridDeferredTests.cpp)
 target_link_libraries(scfa_intel_grid_deferred_tests PRIVATE scfa_engine gtest_main)
@@ -714,8 +801,8 @@ set_target_properties(scfa_intel_grid_deferred_tests PROPERTIES FOLDER "Tests/Si
 add_test(NAME intel_grid_deferred COMMAND scfa_intel_grid_deferred_tests)
 set_tests_properties(intel_grid_deferred PROPERTIES TIMEOUT 60 LABELS "Sim")
 
-# Same-walk retries for attached entities.
-add_executable(scfa_task_stage_tests EXCLUDE_FROM_ALL sim/TaskStageTests.cpp)
+# Same-walk retries for attached entities, sleeping tasks, and what wakes an idle steering (sim_SteeringSleep).
+add_executable(scfa_task_stage_tests EXCLUDE_FROM_ALL sim/SteeringSleepTests.cpp sim/TaskStageTests.cpp)
 target_link_libraries(scfa_task_stage_tests PRIVATE scfa_engine gtest_main)
 set_target_properties(scfa_task_stage_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME task_stage COMMAND scfa_task_stage_tests)
@@ -913,6 +1000,19 @@ target_link_libraries(scfa_modern_lighting_tests PRIVATE gtest_main)
 
 add_test(NAME modern_lighting_patch COMMAND scfa_modern_lighting_tests)
 
+# The map environment's arithmetic (src/moho/render/environment/EnvironmentModel, docs/modding/MAP_ENVIRONMENT.md):
+# the hour from game time, the light at an hour, weather programmes, fog at dawn, exposure at night. Pure C++.
+#
+#   cmake --build --preset clang-x64-release --target scfa_environment_tests
+add_executable(scfa_environment_tests EXCLUDE_FROM_ALL environment/EnvironmentModelTests.cpp
+               ${CMAKE_SOURCE_DIR}/src/moho/render/environment/EnvironmentModel.cpp
+               ${CMAKE_SOURCE_DIR}/src/moho/render/environment/EnvironmentSpec.cpp)
+target_include_directories(scfa_environment_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_compile_features(scfa_environment_tests PRIVATE cxx_std_20)
+target_link_libraries(scfa_environment_tests PRIVATE gtest_main)
+
+add_test(NAME environment_model COMMAND scfa_environment_tests)
+
 # Native layout of the declarative interface layer (src/moho/ui/UiLayoutSolver, ui_NativeLayout): pure C++.
 #
 #   cmake --build --preset clang-x64-release --target scfa_ui_layout_tests
@@ -941,6 +1041,26 @@ target_compile_features(scfa_terrain_decal_tests PRIVATE cxx_std_20)
 target_link_libraries(scfa_terrain_decal_tests PRIVATE gtest_main)
 
 add_test(NAME terrain_decal_patch COMMAND scfa_terrain_decal_tests)
+
+# Patch of terrain.fx that reads only the ground's layers that show (src/moho/terrain/TerrainStrataPatch,
+# ren_TerrainStrataSkip): pure text in, text out. With SCFA_STOCK_FX_DIR set it patches FAF's stock terrain.fx and checks
+# that the patches after it in the chain still apply.
+#
+#   cmake --build --preset clang-x64-release --target scfa_terrain_strata_tests
+add_executable(scfa_terrain_strata_tests EXCLUDE_FROM_ALL terrain/TerrainStrataPatchTests.cpp
+               ${CMAKE_SOURCE_DIR}/src/moho/terrain/TerrainStrataPatch.cpp
+               ${CMAKE_SOURCE_DIR}/src/moho/terrain/TerrainDecalPatch.cpp
+               ${CMAKE_SOURCE_DIR}/src/moho/render/lighting/ModernLightingPatch.cpp
+               ${CMAKE_SOURCE_DIR}/src/moho/render/lights/LightTexture.cpp
+               ${CMAKE_SOURCE_DIR}/src/moho/render/shadow/ShadowEffectPatch.cpp
+               ${CMAKE_SOURCE_DIR}/src/moho/render/lights/LightEffectPatch.cpp
+               ${CMAKE_SOURCE_DIR}/src/moho/terrain/water/TerrainWaterLevelPatch.cpp
+               ${CMAKE_SOURCE_DIR}/src/moho/terrain/water/WaterEffectPatch.cpp)
+target_include_directories(scfa_terrain_strata_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_compile_features(scfa_terrain_strata_tests PRIVATE cxx_std_20)
+target_link_libraries(scfa_terrain_strata_tests PRIVATE gtest_main)
+
+add_test(NAME terrain_strata_patch COMMAND scfa_terrain_strata_tests)
 
 # Ambient occlusion (src/scfa/gal/backends/common/AmbientOcclusion.h): the arithmetic, and the shaders run on a software Direct3D 11 device (WARP).
 #
@@ -1209,6 +1329,25 @@ set_target_properties(scfa_shell_mouse_tests PROPERTIES FOLDER "Tests/Shell")
 add_test(NAME shell_mouse COMMAND scfa_shell_mouse_tests)
 set_tests_properties(shell_mouse PROPERTIES LABELS "Shell")
 
+# Which window sizes a profile may hold (src/moho/app/WindowSize.h). Header-only.
+add_executable(scfa_display_rule_tests EXCLUDE_FROM_ALL app/WindowSizeTests.cpp)
+target_include_directories(scfa_display_rule_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_link_libraries(scfa_display_rule_tests PRIVATE gtest_main)
+set_target_properties(scfa_display_rule_tests PROPERTIES FOLDER "Tests/Shell")
+add_test(NAME display_rules COMMAND scfa_display_rule_tests)
+set_tests_properties(display_rules PROPERTIES LABELS "Shell")
+
+# Full screen in a display mode of its own, with the game's real windows on a desktop of their own that is never shown
+# and with a stand-in for the display: no test changes the monitor's mode. Windows only: the desktop and the calls it
+# replaces are Windows'.
+if(SCFA_PLATFORM_WINDOWS)
+  add_executable(scfa_fullscreen_window_tests EXCLUDE_FROM_ALL shell/FullscreenWindowTests.cpp)
+  target_link_libraries(scfa_fullscreen_window_tests PRIVATE scfa_engine gtest_main)
+  set_target_properties(scfa_fullscreen_window_tests PROPERTIES FOLDER "Tests/Shell")
+  add_test(NAME fullscreen_window COMMAND scfa_fullscreen_window_tests)
+  set_tests_properties(fullscreen_window PROPERTIES LABELS "Shell")
+endif()
+
 # The mouse buttons each queued SDL event carries (src/platform/sdl/MouseButtonState.h): header-only, no window.
 add_executable(scfa_mouse_button_state_tests EXCLUDE_FROM_ALL shell/MouseButtonStateTests.cpp)
 target_include_directories(scfa_mouse_button_state_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
@@ -1216,6 +1355,17 @@ target_link_libraries(scfa_mouse_button_state_tests PRIVATE SDL3::Headers gtest_
 set_target_properties(scfa_mouse_button_state_tests PROPERTIES FOLDER "Tests/Shell")
 add_test(NAME mouse_button_state COMMAND scfa_mouse_button_state_tests)
 set_tests_properties(mouse_button_state PROPERTIES LABELS "Shell")
+
+# The sizes nobody chose, the 3D picture's share of the window, and who may give the display another mode: header-only
+# code, and the sources themselves. No window.
+add_executable(scfa_display_tests EXCLUDE_FROM_ALL shell/DefaultSizeTests.cpp platform/DisplayModeRuleTests.cpp
+  platform/DisplayModesTests.cpp)
+target_include_directories(scfa_display_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_compile_definitions(scfa_display_tests PRIVATE SCFA_TEST_SRC_DIR="${PROJECT_SOURCE_DIR}/src")
+target_link_libraries(scfa_display_tests PRIVATE gtest_main)
+set_target_properties(scfa_display_tests PROPERTIES FOLDER "Tests/Shell")
+add_test(NAME display COMMAND scfa_display_tests)
+set_tests_properties(display PROPERTIES LABELS "Shell")
 
 add_executable(scfa_slab_tests EXCLUDE_FROM_ALL entity/FixedSlabPoolTests.cpp)
 target_link_libraries(scfa_slab_tests PRIVATE scfa_engine gtest_main)
@@ -1272,6 +1422,8 @@ if(SCFA_PLATFORM_WINDOWS)
 endif()
 # The rules of the launch commands and of the caches.
 add_subdirectory(launch)
+# The planner of `scfa check --plan`.
+add_subdirectory(plan)
 
 # The UI's own pictures (moho/ui/UiArt.cpp, the in-game launcher): icons from SVG elements, rounded boxes, the PNG
 # bytes and the table the texture loader reads them from.

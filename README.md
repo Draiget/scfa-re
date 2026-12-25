@@ -6,7 +6,7 @@
 
 **A modern C++23 engine for *Supreme Commander: Forged Alliance***
 
-[![Replay parity](https://img.shields.io/badge/replay%20parity-0%20desyncs%20on%203840-brightgreen)](#same-game-as-retail)
+[![Replay parity](https://img.shields.io/badge/replay%20parity-99.9%25%20pass%20on%203841-brightgreen)](#same-game-as-retail)
 [![x64 vs retail](https://img.shields.io/badge/x64%20vs%20retail-1.77%C3%97%20one%20thread%2C%202.01%C3%97%204%20threads-blue)](#performance)
 [![Windows](https://img.shields.io/badge/Windows-x64%20%7C%20x86-0078D6?logo=windows&logoColor=white)](#build)
 [![Linux](https://img.shields.io/badge/Linux-x64-FCC624?logo=linux&logoColor=black)](#linux)
@@ -80,17 +80,19 @@ How it works: [docs/network/LAUNCHER_NATIVE_NETWORK.md](docs/network/LAUNCHER_NA
 
 Real games from the FAF replay vault (stock and community maps, 1–12 human players, games against the built-in AI and M28AI) play back on this engine with the same checksum as retail at every recorded beat. A replay that passes is the same game, bit for bit; a checksum mismatch is a desync. Live games mix too: retail, the rebuilt x86 and the rebuilt x64 played 21 minutes of AI-driven fighting in one game without a desync.
 
-**On game version 3840, no replay has desynced.**
+**On game version 3841, the one FAF plays now, 2,354 of 2,355 replays pass and none has desynced.** The one crash is fixed.
 
-| Run | Build | Replays with a verdict | Pass | Desyncs | Crashes |
-|---|---|---|---|---|---|
-| 24/11/2026, random sample | release 2026.11.015 | 703 | **702 (99.86 %)** | **0** | 1 |
-| 17/11/2026, nightly | master `816c37942` | 2,575 | **2,572 (99.88 %)** | **0** | 2 |
+| Run | Game version | Build | Replays with a verdict | Pass | Desyncs | Crashes |
+|---|---|---|---|---|---|---|
+| 25/12/2026, nightly set | 3841 | master `7d67a364b` | 2,355 | **2,354 (99.96 %)** | **0** | 1 |
+| 24/11/2026, random sample | 3840 | release 2026.11.015 | 703 | **702 (99.86 %)** | **0** | 1 |
+| 17/11/2026, nightly set | 3840 | master `816c37942` | 2,575 | **2,572 (99.88 %)** | **0** | 2 |
 
-- **Live game splits count as passes.** In 6 sample and 18 nightly games the live players themselves recorded different checksums at one beat. The engine matches one side; no build can match both.
-- **One more nightly replay, 28002823, is not counted as a desync.** The live players recorded another checksum, and the original `ForgedAlliance.exe` gives ours.
-- **Open:** the crashes in 27990940 (both runs) and 28044601 (nightly).
-- **Left out:** replays with sim mods or for another game version (287 in the sample, 1,368 in the nightly), and replays whose job ran out of time (10 and 1,057).
+- **Live game splits count as passes.** In 22 games of the 3841 run, and 6 sample and 18 nightly games on 3840, the live players themselves recorded different checksums at one beat. The engine matches one side; no build can match both.
+- **Five more replays are not counted.** The live players recorded another checksum, and the original `ForgedAlliance.exe` of that game version gives ours: 28139736, 28223942, 28227690 and 28234273 on 3841, 28002823 on 3840. In 28139736 the original gives either one, depending on how long the path of the maps folder is.
+- **Fixed since the 3841 run:** the crash in 28221238 (`43d206fda`).
+- **Open on 3840:** the crashes in 27990940 (both runs) and 28044601 (nightly).
+- **Left out:** replays with sim mods or for another game version (1,138 on 3841; 287 in the sample and 1,368 in the nightly on 3840), and replays the run had no time for (1,503; 10 and 1,057).
 
 Method, per-replay results, earlier runs and the causes of past divergences: [docs/development/RETAIL_REPLAY_PARITY.md](docs/development/RETAIL_REPLAY_PARITY.md).
 
@@ -256,7 +258,8 @@ Run the command in a terminal, from the checkout; on Windows write `scfa`. Or do
 | `scfa build dev`, `scfa build release`, `scfa build debug` | builds the game and the server, and starts nothing. Behind it stand the parts: `scfa build dev headless`, or `all` | dev: [macOS](launch/macos/build-dev.command), [Linux](launch/linux/build-dev.sh), [Windows](launch/windows/build-dev.cmd); release: [macOS](launch/macos/build-release.command), [Linux](launch/linux/build-release.sh), [Windows](launch/windows/build-release.cmd); debug: [macOS](launch/macos/build-debug.command), [Linux](launch/linux/build-debug.sh), [Windows](launch/windows/build-debug.cmd) |
 | `scfa test dev`, `scfa test release`, `scfa test debug` | runs every test in C++, the checks of the scripts and the recorded games. Behind it stand the parts: `scfa test dev server`; `changed` for what your change reaches; `-R <regex>` for the C++ tests whose name matches | dev: [macOS](launch/macos/test-dev.command), [Linux](launch/linux/test-dev.sh), [Windows](launch/windows/test-dev.cmd); release: [macOS](launch/macos/test-release.command), [Linux](launch/linux/test-release.sh), [Windows](launch/windows/test-release.cmd); debug: [macOS](launch/macos/test-debug.command), [Linux](launch/linux/test-debug.sh), [Windows](launch/windows/test-debug.cmd) |
 | `scfa format` | formats the C++ lines, scripts and Python you changed, as the pull request check wants; `format --check` only looks | [macOS](launch/macos/format.command), [Linux](launch/linux/format.sh), [Windows](launch/windows/format.cmd) |
-| `scfa check` | runs what a pull request must pass, as far as this computer can, and says how to repeat only what failed | [macOS](launch/macos/check.command), [Linux](launch/linux/check.sh), [Windows](launch/windows/check.cmd) |
+| `scfa check` | runs what a pull request must pass, as far as this computer can, and says how to repeat only what failed. `check --plan` runs nothing and prints which programs and tests your change reaches; `check --quick` runs the short checks and those tests while you work | [macOS](launch/macos/check.command), [Linux](launch/linux/check.sh), [Windows](launch/windows/check.cmd) |
+| `scfa hooks` | says whether git checks a change before it pushes; `hooks install` has it run `check --quick` then, `hooks uninstall` takes that back. Local help, no proof for a merge | [macOS](launch/macos/hooks.command), [Linux](launch/linux/hooks.sh), [Windows](launch/windows/hooks.cmd) |
 | **Look for faults** | | |
 | `scfa debug debug`, `scfa debug release` | starts the game in the debugger | debug: [macOS](launch/macos/debug-debug.command), [Linux](launch/linux/debug-debug.sh), [Windows](launch/windows/debug-debug.cmd); release: [macOS](launch/macos/debug-release.command), [Linux](launch/linux/debug-release.sh), [Windows](launch/windows/debug-release.cmd) |
 | `scfa test memory` | finds memory errors in what the tests run | [macOS](launch/macos/test-memory.command), [Linux](launch/linux/test-memory.sh), [Windows](launch/windows/test-memory.cmd) |
@@ -435,7 +438,7 @@ scfa play release
 - **The game's files:** `play` looks for them as the [Linux release](#linux) does. It needs the folder of *Forged Alliance* ([how to get it](docs/playing/MACOS.md#getting-the-game-files)) and FAF's data folder, which the Mac app fills after a sign-in, and FAF's client when it starts a game or a replay. For folders in other places, set `SCFA_FA_PATH`, `SCFA_DATA_DIR` and `SCFA_VAULT_PATH` (maps and mods).
 - **Window sizes** are in pixels, as on Windows: on a Retina display, 2048×1280 is a window of 1024×640.
 
-Apple silicon has no x87 unit, so the simulation's x87 routines run in software there (`src/legacy/math/X87Soft.cpp`), checked against the x87 unit on x86-64 by `tools/x87-oracle`. A NaN made by an invalid operation has a positive sign on ARM and a negative one on x86; `tests/sim_math/known_macos-arm64.txt` lists the golden cases where that is the only difference.
+Apple silicon has no x87 unit, so the simulation's x87 routines run in software there (`src/legacy/math/x87`), checked against an Intel x87 unit by `tools/x87-oracle` ([docs/development/X87_MATH.md](docs/development/X87_MATH.md)). A NaN made by an invalid operation has a positive sign on ARM and a negative one on x86. The engine turns it where a number leaves it, so the checksums agree ([`NanSign.h`](src/platform/NanSign.h)). The build sets and checks that math's [compiler settings](docs/development/X87_MATH.md#compiler-settings); there is nothing to pass.
 
 ### Android
 
@@ -493,7 +496,7 @@ CMake configure fetches all of them at the exact version below and applies the p
 
 | Library | Version | Source | FAF patch |
 |---|---|---|---|
-| SDL | 3.4.18 (zlib) | [release archive](https://github.com/libsdl-org/SDL/releases/download/release-3.4.18/SDL3-3.4.18.tar.gz) | `sdl3_3_4_18_scfa_clipboard_window`, `sdl3_3_4_18_scfa_android_background`; built static by `cmake/deps/sdl3` (Windows) and `cmake/ScfaPosixClient.cmake`: the client's windows, input, clipboard, message boxes, pickers and the developer windows' renderer |
+| SDL | 3.4.18 (zlib) | [release archive](https://github.com/libsdl-org/SDL/releases/download/release-3.4.18/SDL3-3.4.18.tar.gz) | `sdl3_3_4_18_scfa_clipboard_window`, `sdl3_3_4_18_scfa_android_background`, `sdl3_3_4_18_scfa_leave_own_mode`; built static by `cmake/deps/sdl3` (Windows) and `cmake/ScfaPosixClient.cmake`: the client's windows, input, clipboard, message boxes, pickers and the developer windows' renderer |
 | Dear ImGui | 1.92.4, docking branch (MIT) | [v1.92.4-docking source archive](https://github.com/ocornut/imgui/archive/refs/tags/v1.92.4-docking.tar.gz) | none; the map editor's panels and the developer windows (log window, Lua debugger, emitter and reference editors) |
 | zlib | 1.2.3 (zlib) | [madler/zlib](https://github.com/madler/zlib/tree/v1.2.3) (submodule) | `zlib_1_2_3_scfa_required` |
 | FFmpeg | 7.1.3 (LGPL) | [Draiget/ffmpeg-mirror](https://github.com/Draiget/ffmpeg-mirror) (submodule) | none; linked statically, for SFD movies in place of CRI Sofdec/ADX. Configuration and licence: [SFD compatibility](docs/graphics/SCFA_SFD_COMPATIBILITY.md#ffmpeg-dependency-and-build) |
@@ -520,7 +523,7 @@ CMake configure fetches all of them at the exact version below and applies the p
 | DirectX Shader Compiler | 1.9.2609 (University of Illinois/NCSA and MIT; Microsoft's license for its own parts) | [DXC release](https://github.com/microsoft/DirectXShaderCompiler/releases/tag/v1.9.2609) | none |
 | DirectX SDK | June 2010 (Microsoft's license) | an installed SDK, else extracted from [Microsoft's installer](https://download.microsoft.com/download/A/E/7/AE743F1F-632B-4809-87A9-AA1BB3458E31/DXSDK_Jun10.exe) | none; D3DX9, XACT3 and X3DAudio, linked under the additional permission in [LEGAL.md](LEGAL.md#additional-permission-for-microsoft-components) |
 
-Lua is part of the engine source: it carries the Lua 5.0 C API headers of LuaPlus build 1081 (`src/lua/luaplus/`, MIT; notices in `src/lua/luaplus/LICENSE`), not the LuaPlus library. The UI's incremental collector (`src/lua/LuaGcIncremental.inl`) is ported from Lua 5.1.5 (MIT; notice at the top of that file). The original's BugSplat crash reporter is not used. Graphics: Direct3D 9 and 10 as shipped, plus Direct3D 11, Direct3D 12 and Vulkan added here.
+Lua is part of the engine source: it carries the Lua 5.0 C API headers of LuaPlus build 1081 (`src/lua/luaplus/`, MIT; notices in `src/lua/luaplus/LICENSE`), not the LuaPlus library. The UI's incremental collector (`src/lua/LuaGcIncremental.inl`) is ported from Lua 5.1.5 (MIT; notice at the top of that file). The software x87 follows the instruction procedures of softfpu (MIT; notice in [x87 math](docs/development/X87_MATH.md#sources)). The original's BugSplat crash reporter is not used. Graphics: Direct3D 9 and 10 as shipped, plus Direct3D 11, Direct3D 12 and Vulkan added here.
 
 ## SFD movie playback
 

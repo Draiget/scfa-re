@@ -14,6 +14,40 @@
 #            --body <file>  the text of the pull request, which one part reads
 #            --kinds        runs nothing and prints the kinds of files that the
 #                           change has and script-lint looks at, for GitHub
+#            --plan         runs nothing and prints what the change can reach:
+#                           the programs and tests in each configuration with
+#                           the files that lead to them, the recorded games it
+#                           asks for, and the parts above that it starts. It
+#                           reads the build folders of this checkout as they are
+#                           and says "everything" where they do not bound the
+#                           change, with the reason. With it:
+#                           --json           the plan as JSON, and nothing else
+#                           --base <commit>  the change starts where it left
+#                                            that commit's line, not upstream's
+#                                            master
+#                           --head <commit>  and ends there, not at the files as
+#                                            they are now
+#                           --graph <configuration>=<build folder>
+#                                            plans nothing and writes what that
+#                                            folder knows into build/plan/graphs,
+#                                            for the commit that the checkout
+#                                            holds: a workflow keeps it for the
+#                                            plans of later changes
+#                           --same <build folder>=<build folder>
+#                                            plans nothing and compares what the
+#                                            programs that play recorded games
+#                                            are made of in two build folders of
+#                                            one commit: the objects they link
+#                                            and their order, each command, what
+#                                            the simulation registers, what the
+#                                            program without a window imports.
+#                                            For a build option that must change
+#                                            none of it (SCFA_SIM_ALONE)
+#            --quick        while you work: the short parts, and the tests that
+#                           the plan names, in the dev build, without those that
+#                           took more than a minute a run here. No proof for a
+#                           merge: its last lines name what it left out
+#            --full         every part, whatever changed
 # Example:   scfa check
 # Time:      The first parts take seconds; then as long as `test`, the builds
 #            for the other systems that this one can make, and the recorded
@@ -27,6 +61,7 @@
 include("${SCFA_ROOT}/cmake/toolchains/ndk.cmake")
 include("${SCFA_ROOT}/cmake/launch/change.cmake")
 include("${SCFA_ROOT}/cmake/launch/lint.cmake")
+include("${SCFA_ROOT}/cmake/launch/plan.cmake")
 
 set(SCFA_NEEDS python3 node)
 set(SCFA_CHECKS "${SCFA_ROOT}/cmake/launch/checks")
@@ -85,6 +120,12 @@ function(scfa_check_needs)
     if(NOT found)
       scfa_install_command("${program}" install)
       string(APPEND why "\nneeds ${program}. To install it: ${install}")
+    elseif(program STREQUAL "python3")
+      scfa_install_command(python install)
+      scfa_python_lacks(lacks "${found}" "${install}")
+      if(lacks)
+        string(APPEND why "\nneeds ${lacks}")
+      endif()
     endif()
     unset(found)
   endforeach()
@@ -131,6 +172,15 @@ function(scfa_check_run program)
       set(SCFA_CHECK_LACKS ON PARENT_SCOPE)
       return()
     endif()
+    if(program STREQUAL "python3")
+      scfa_install_command(python install)
+      scfa_python_lacks(lacks "${found}" "${install}")
+      if(lacks)
+        scfa_check_failed("did not run, as it needs ${lacks}")
+        set(SCFA_CHECK_LACKS ON PARENT_SCOPE)
+        return()
+      endif()
+    endif()
   endif()
   get_property(number GLOBAL PROPERTY SCFA_CHECK_RUNS)
   math(EXPR number "0${number} + 1")
@@ -154,9 +204,14 @@ function(scfa_check_step)
 endfunction()
 
 # Configures the preset <preset> with the other arguments, as `cmake --preset` does, but in a build folder of the part:
-# SCFA_CHECK_BUILD. In the preset's own folder the settings of another part, or yours, would count too.
+# SCFA_CHECK_BUILD. In the preset's own folder the settings of another part, or yours, would count too. A second preset of
+# the part gets a folder of its own beside it, named after the preset: a folder keeps the system that it was made for.
 macro(scfa_check_configure preset)
-  set(SCFA_CHECK_BUILD "build/check-${SCFA_CHECK_PART}")
+  if(SCFA_CHECK_BUILD)
+    set(SCFA_CHECK_BUILD "build/check-${SCFA_CHECK_PART}-${preset}")
+  else()
+    set(SCFA_CHECK_BUILD "build/check-${SCFA_CHECK_PART}")
+  endif()
   scfa_lock("${SCFA_CHECK_BUILD}")
   scfa_check_step(cmake --preset "${preset}" -B "${SCFA_CHECK_BUILD}" ${ARGN})
 endmacro()
@@ -196,6 +251,9 @@ endfunction()
 # Runs another command of scfa-re as the part, in a process of its own: it may end its script. FOR <words> are
 # those of the workflow's step that it takes the place of.
 function(scfa_check_command)
+  if(SCFA_CHECK_LACKS) # what the part needed before it did not run here: the graph of a build that was not made
+    return()
+  endif()
   cmake_parse_arguments(PARSE_ARGV 0 of "" FOR "")
   set(ARGV ${of_UNPARSED_ARGUMENTS})
   scfa_try(status cmake -P cmake/launch/scfa.cmake -- ${ARGV})
@@ -243,8 +301,11 @@ endfunction()
 function(scfa_check_part part)
   set(SCFA_CHECK_PART "${part}")
   set(SCFA_CHECK_LACKS OFF)
+  set(SCFA_CHECK_BUILD "")
   set_property(GLOBAL PROPERTY SCFA_CHECK_RUNS 0) # names the logs of the part, the same ones each time
-  if(part STREQUAL "test")
+  if(part STREQUAL "test" AND SCFA_CHECK_QUICK)
+    scfa_check_command(test dev changed --plan)
+  elseif(part STREQUAL "test")
     scfa_check_command(test release changed)
   else()
     include("${SCFA_CHECKS}/${part}.cmake")
@@ -279,6 +340,13 @@ function(scfa_check)
 
   set(asked "")
   set(SCFA_CHECK_TEXT "")
+  set(plan OFF)
+  set(json OFF)
+  set(quick OFF)
+  set(full OFF)
+  set(of_change "")
+  set(graph "")
+  set(same "")
   set(arguments ${ARGV})
   while(NOT "${arguments}" STREQUAL "") # `while(arguments)` ends at a word like OFF
     list(POP_FRONT arguments word)
@@ -294,6 +362,15 @@ or is complete.")
       scfa_lint_kinds(kinds)
       scfa_print("${kinds}")
       return()
+    elseif(word MATCHES "^--(plan|json|quick|full)$")
+      set(${CMAKE_MATCH_1} ON)
+    elseif(word MATCHES "^--(base|head)$")
+      string(TOUPPER "${CMAKE_MATCH_1}" name)
+      list(POP_FRONT arguments commit)
+      scfa_unpack(SCFA_PLAN_${name} "${commit}") # scfa_plan_make reads them; a commit may be named HEAD
+      set(of_change ON)
+    elseif(word MATCHES "^--(graph|same)$")
+      list(POP_FRONT arguments ${CMAKE_MATCH_1})
     elseif(word IN_LIST all)
       list(APPEND asked "${word}")
     else()
@@ -301,6 +378,29 @@ or is complete.")
       scfa_refuse(check "check has no part ${word}. Its parts: ${all}.")
     endif()
   endwhile()
+  if(plan)
+    if(asked OR quick OR full)
+      scfa_refuse(check "--plan prints what the change asks for and runs nothing, so it takes no part, --quick or --full.")
+    endif()
+    if(graph OR same)
+      if(json OR of_change OR (graph AND same))
+        scfa_refuse(check "--graph writes a snapshot and --same compares two build folders. Neither plans, so each \
+stands alone behind --plan.")
+      endif()
+      if(graph)
+        scfa_plan_keep("${graph}")
+      else()
+        scfa_plan_same("${same}")
+      endif()
+      return()
+    endif()
+    scfa_plan_show("${json}")
+    return()
+  elseif(json OR of_change OR graph OR same)
+    scfa_refuse(check "--json, --base, --head, --graph and --same belong to --plan.")
+  elseif(quick AND (full OR asked))
+    scfa_refuse(check "--quick chooses by itself, so it takes no part and no --full.")
+  endif()
   scfa_change_base(SCFA_CHANGE_BASE)
   scfa_jobs(build SCFA_CHECK_JOBS)
   set(ENV{CMAKE_BUILD_PARALLEL_LEVEL} "${SCFA_CHECK_JOBS}")
@@ -313,14 +413,23 @@ or is complete.")
       set(ENV{SCFA_PARTS_FOLLOW} scripts) # `test` leaves this part to it
     endif()
   endforeach()
+  set(SCFA_CHECK_QUICK "${quick}")
+  set(not_quick "")
+  if(quick)
+    set(ENV{SCFA_TEST_QUICK} 1) # `test` leaves the runs for memory errors and races to the whole check
+  endif()
   foreach(part IN LISTS all)
     set(asks ON)
-    if(asked OR part STREQUAL "test")
+    if(quick AND (part IN_LIST long OR part IN_LIST games))
+      list(APPEND not_quick "${part}")
+      continue()
+    elseif(asked OR part STREQUAL "test")
       scfa_print("${part}:")
-    elseif(part IN_LIST games)
-      scfa_asks_for("${part}" asks scfa_changed_for_replays)
+    elseif(full)
+      scfa_print("${part}: runs, because --full runs every part")
     else()
-      scfa_asks_for("${part}" asks scfa_changed_for_workflow "${part}")
+      scfa_check_finder(finder "${part}")
+      scfa_asks_for("${part}" asks ${finder})
     endif()
     if(asks)
       scfa_check_part("${part}")
@@ -342,7 +451,11 @@ or is complete.")
     message("\nFailed:${failed}\nOnly these again: ${SCFA_COMMAND} check ${again}")
     scfa_exit(1)
   endif()
-  if(left_out AND NOT SCFA_DRY_RUN)
+  if(quick AND NOT SCFA_DRY_RUN)
+    list(JOIN not_quick ", " not_quick)
+    scfa_print("\nWhat ran passed. --quick ran the tests that the plan names, in the dev build, and left out: \
+${not_quick}, the tests for memory errors and races, and the recorded games. Before a push: ${SCFA_COMMAND} check")
+  elseif(left_out AND NOT SCFA_DRY_RUN)
     scfa_print("\nWhat ran passed. The parts above did not run.")
   elseif(NOT SCFA_DRY_RUN)
     scfa_print("\nPassed. GitHub also builds for the other systems and plays the recorded games on them.")

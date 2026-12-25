@@ -95,6 +95,47 @@ namespace moho
     return REN_BackdropFrameLimitFor(REN_BackdropActive(), limit, ren_BackdropFps, ren_BackdropMotion != 0);
   }
 
+  namespace
+  {
+    int gPictureWidth = 0;
+    int gPictureHeight = 0;
+  } // namespace
+
+  void REN_SetPictureSize(
+    const int width,
+    const int height
+  )
+  {
+    const bool known = width > 0 && height > 0; // half a size is none
+    const int newWidth = known ? width : 0;
+    const int newHeight = known ? height : 0;
+    if (newWidth == gPictureWidth && newHeight == gPictureHeight) {
+      return;
+    }
+    gPictureWidth = newWidth;
+    gPictureHeight = newHeight;
+    if (known) {
+      scfa::Logf("display: the 3D picture has about the pixels of %dx%d; the display keeps its mode", width, height);
+    }
+  }
+
+  void REN_GetPictureSize(
+    int* const width,
+    int* const height
+  )
+  {
+    *width = gPictureWidth;
+    *height = gPictureHeight;
+  }
+
+  scfa::gal::PictureSizeShare REN_PictureShare(
+    const int windowWidth,
+    const int windowHeight
+  )
+  {
+    return scfa::gal::PictureShare(gPictureWidth, gPictureHeight, windowWidth, windowHeight);
+  }
+
   float REN_RequestedRenderScale(
     const float viewWidth,
     const float viewHeight,
@@ -103,7 +144,7 @@ namespace moho
   )
   {
     const float own = scfa::gal::RequestedRenderScale(
-      ren_RenderScale, scfa::gal::DefaultRenderShare(windowWidth, windowHeight), viewWidth, viewHeight
+      ren_RenderScale, REN_PictureShare(windowWidth, windowHeight), windowWidth, windowHeight, viewWidth, viewHeight
     );
     return REN_BackdropScaleFor(REN_BackdropActive(), own, ren_BackdropScale);
   }

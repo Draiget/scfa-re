@@ -24,6 +24,7 @@
 #include "moho/sim/STIMap.h"
 #include "moho/unit/core/Unit.h"
 #include "remote/VisibilityOracle.h"
+#include "remote/wire/WireFloat.h"
 
 // Added in our engine implementation, server mode: see ViewFrames.h.
 
@@ -742,31 +743,62 @@ namespace scfa::remote
     });
   }
 
-  void CViewFrames::HeldUnitIds(
+  void CViewFrames::HeldPoses(
     const std::size_t army,
-    std::vector<std::uint32_t>& out
+    std::vector<CPoseTracker::SHeldPose>& out
   ) const
   {
     out.clear();
     if (army >= mBuilders.size()) {
       return;
     }
-    mBuilders[army]->AppendUnitIds(out);
+    thread_local std::vector<std::uint32_t> units;
+    units.clear();
+    mBuilders[army]->AppendUnitIds(units);
+    std::size_t blipView = army;
     if (
       const std::size_t teamSlot = TeamSlotOf(army);
       TeamsOn() && teamSlot != army && !CutFromTeam(army) && teamSlot < mBuilders.size()
     ) {
       // Own units and the team's: both ascending, merged.
-      const std::size_t own = out.size();
-      mBuilders[teamSlot]->AppendUnitIds(out);
-      std::inplace_merge(out.begin(), out.begin() + static_cast<std::ptrdiff_t>(own), out.end());
-      out.erase(std::unique(out.begin(), out.end()), out.end());
+      const std::size_t own = units.size();
+      mBuilders[teamSlot]->AppendUnitIds(units);
+      std::inplace_merge(units.begin(), units.begin() + static_cast<std::ptrdiff_t>(own), units.end());
+      units.erase(std::unique(units.begin(), units.end()), units.end());
+      blipView = teamSlot;
     }
+    for (const std::uint32_t id : units) {
+      out.push_back({.id = id, .simId = id});
+    }
+
+    // The blips, less the team's of the player's own units, which their client leaves out.
+    const SHeldView& held = mHeld[blipView];
+    const std::span<const CPoseTracker::SBlip> blips = mPoses.Blips();
+    std::size_t at = 0;
+    mBuilders[blipView]->ForEachBlip([&](const std::uint32_t id, const std::uint32_t slot) {
+      while (at < blips.size() && blips[at].id < id) {
+        ++at;
+      }
+      if (
+        at == blips.size() || blips[at].id != id || ((id >> 20u) & 0xFFu) == army || slot >= held.sent.size() ||
+        held.sent[slot] == 0u
+      ) {
+        return;
+      }
+      const bool seen = ((blips[at].seeing >> blipView) & 1u) != 0u;
+      if (seen || blips[at].LastSeenBy(blipView) != nullptr) {
+        const std::uint32_t own = held.ownSlot[slot];
+        out.push_back({.id = own != kNoOwn ? held.own[own].id : id, .simId = id, .slot = slot, .seen = seen});
+      }
+    });
+    std::ranges::sort(out.begin() + static_cast<std::ptrdiff_t>(units.size()), out.end(), {}, [](const auto& pose) {
+      return pose.id;
+    });
   }
 
-  void CViewFrames::HeldUnitKeys(
+  void CViewFrames::HeldPoseKeys(
     const std::size_t army,
-    const std::span<const std::uint32_t> ids,
+    const std::span<const CPoseTracker::SHeldPose> poses,
     const std::span<const SCameraReport> cameras,
     std::vector<float>& out
   ) const
@@ -775,7 +807,7 @@ namespace scfa::remote
     // depth there (w); one outside by its distance past the screen's edge, after every unit inside. Without: the
     // view's own army's units, then the rest, in id order (the sort is stable).
     constexpr float kOutside = 1.0e6f;
-    out.assign(ids.size(), kOutside * 2.0f);
+    out.assign(poses.size(), kOutside * 2.0f);
     if (army >= mBuilders.size()) {
       return;
     }
@@ -786,12 +818,15 @@ namespace scfa::remote
                                                                                          : nullptr;
     std::size_t ownCursor = 0;
     std::size_t teamCursor = 0;
-    for (std::size_t i = 0; i < ids.size(); ++i) {
+    for (std::size_t i = 0; i < poses.size(); ++i) {
+      const std::uint32_t id = poses[i].simId;
       std::uint32_t slot = 0;
       const wire::SEntityRecord* record = nullptr;
-      if (own->FindSlotFrom(ownCursor, ids[i], slot)) {
+      if (id >= moho::ToRaw(moho::EEntityIdSentinel::FirstNonUnitFamily)) {
+        record = &(team != nullptr ? team : own)->RecordAt(poses[i].slot);
+      } else if (own->FindSlotFrom(ownCursor, id, slot)) {
         record = &own->RecordAt(slot);
-      } else if (team != nullptr && team->FindSlotFrom(teamCursor, ids[i], slot)) {
+      } else if (team != nullptr && team->FindSlotFrom(teamCursor, id, slot)) {
         record = &team->RecordAt(slot);
       }
       if (record == nullptr) {
@@ -923,9 +958,9 @@ namespace scfa::remote
               record.appearance.intel[0],
               record.appearance.intel[2],
               record.flags,
-              std::bit_cast<std::uint32_t>(record.health),
-              std::bit_cast<std::uint32_t>(record.maxHealth),
-              std::bit_cast<std::uint32_t>(record.fractionComplete),
+              wire::FloatToWire(record.health),
+              wire::FloatToWire(record.maxHealth),
+              wire::FloatToWire(record.fractionComplete),
               record.position[0],
               record.position[2]
             );
@@ -1216,7 +1251,7 @@ namespace scfa::remote
     }
     if (mPosesOn) {
       // Plan WP8.1: every unit's bones against what its clients hold, once for every view.
-      mPoses.Refresh(mUnitIds, std::span<moho::Entity* const>(mEntityPointers.data(), units), Parallel());
+      mPoses.Refresh(mUnitIds, std::span<moho::Entity* const>(mEntityPointers.data(), units), BlipSights(), Parallel());
       MarkPhase(EViewPhase::Poses);
     }
     if (mSession != nullptr) {

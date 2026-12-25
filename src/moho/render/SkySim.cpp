@@ -15,6 +15,7 @@
 #include "scfa/gal/RenderProfiler.h"
 #include "scfa/gal/effects/ShadowCascades.h"
 #include "moho/console/CConCommand.h"
+#include "moho/math/IVector2.h"
 #include "moho/math/VMatrix4.h"
 #include "moho/render/GroundLight.h"
 #include "moho/render/HdrRenderer.h"
@@ -24,7 +25,9 @@
 #include "moho/render/SkySimShader.h"
 #include "moho/render/camera/EyeRelative.h"
 #include "moho/render/camera/GeomCamera3.h"
+#include "moho/render/d3d/CD3DDevice.h"
 #include "moho/render/d3d/CD3DRenderTarget.h"
+#include "moho/render/environment/Environment.h"
 #include "moho/sim/CWldMap.h"
 #include "moho/sim/STIMap.h"
 
@@ -40,6 +43,7 @@ namespace moho
   int ren_Clouds = 0;
   int ren_SkySimDecals = 1;
   int ren_SkySimHidden = 0;
+  int ren_SkySimRows = 1;
   float ren_CloudsCoverage = 0.45f;
   float ren_CloudsDensity = 12.0f;
   int ren_CloudsSteps = 48;
@@ -88,6 +92,12 @@ namespace moho
       "ren_SkySimHidden",
       "ren_SkySim: 0 (the default) leaves out the sky and its clouds in a view the ground fills, 1 draws them anyway.",
       &ren_SkySimHidden
+    );
+    TConVar<int> gTConVar_ren_SkySimRows(
+      "ren_SkySimRows",
+      "ren_SkySim: 1 (the default) computes the sky and its clouds only in the rows of the view that can look at or "
+      "over the horizon and leaves the rows below black, as the sky's shader makes them; 0 computes every pixel.",
+      &ren_SkySimRows
     );
     TConVar<int> gTConVar_ren_CloudsHalf(
       "ren_CloudsHalf",
@@ -316,6 +326,9 @@ namespace moho
         draw.depthWrite = false;
         draw.cullBackFaces = false;
         mSkyProgram = device->CreateGpuProgram(draw);
+        draw.name = "SkySimDark";
+        draw.pixelEntry = "SkyDarkPS";
+        mSkyDarkProgram = device->CreateGpuProgram(draw);
         draw.name = "SkySimClouds";
         draw.pixelEntry = "CloudsPS";
         draw.blend = scfa::gal::GpuBlend::AlphaBlend;
@@ -443,7 +456,11 @@ namespace moho
     constants.horizonColor[0] = dome.mHorizonColor.X();
     constants.horizonColor[1] = dome.mHorizonColor.Y();
     constants.horizonColor[2] = dome.mHorizonColor.Z();
-    constants.horizonColor[3] = std::clamp(ren_SkySimBrightness, 0.1f, 4.0f);
+    // Added in our engine implementation (docs/modding/MAP_ENVIRONMENT.md): the sky dims with the hour's light as
+    // the ground under it does; without it the moon would light a day's sky.
+    const float* const hour = Environment::Get().LightTint();
+    const float hourLight = 0.2126f * hour[0] + 0.7152f * hour[1] + 0.0722f * hour[2];
+    constants.horizonColor[3] = std::clamp(ren_SkySimBrightness, 0.1f, 4.0f) * hourLight;
     constants.output[0] = HdrRenderer::Get().InView() ? 1.0f : 0.0f;
     constants.output[1] = ren_Clouds != 0 ? 1.0f : 0.0f;
     constants.output[2] = std::fmod(std::max(seconds, 0.0f), 100000.0f);
@@ -548,6 +565,13 @@ namespace moho
     if (mHidden) {
       return true;
     }
+    mView[0] = x;
+    mView[1] = y;
+    mView[2] = width;
+    mView[3] = height;
+    mRows = ren_SkySimRows != 0 && mSkyDarkProgram != nullptr
+      ? SkyRows::Of(&constants.inverseViewProjection.r[0].x, height)
+      : SkyRows::All(height);
     scfa::gal::GpuDrawCall draw{};
     draw.program = mSkyProgram.get();
     draw.bindings.constants = &constants;
@@ -557,8 +581,41 @@ namespace moho
     draw.bindings.readBuffers[3] = mNoise.get();
     draw.vertexCountPerInstance = 3U;
     draw.instanceCount = 1U;
-    mDevice->DrawGpuProgram(draw);
+    DrawRows(draw, 0, mRows.sky);
+    if (mRows.sky < height) {
+      scfa::gal::GpuDrawCall dark{};
+      dark.program = mSkyDarkProgram.get();
+      dark.bindings.constants = &constants;
+      dark.bindings.constantBytes = sizeof(constants);
+      dark.vertexCountPerInstance = 3U;
+      dark.instanceCount = 1U;
+      DrawRows(dark, mRows.sky, height);
+    }
     return true;
+  }
+
+  void SkySim::DrawRows(
+    const scfa::gal::GpuDrawCall& call,
+    const int first,
+    const int end
+  )
+  {
+    if (first >= end) {
+      return;
+    }
+    if (first == 0 && end == mView[3]) {
+      mDevice->DrawGpuProgram(call);
+      return;
+    }
+    // The shaders place a pixel by its position in the target, so a smaller viewport only cuts what is drawn.
+    CD3DDevice* const device = D3D_GetDevice();
+    moho::math::Vector2i position{mView[0], mView[1] + first};
+    moho::math::Vector2i size{mView[2], end - first};
+    device->SetViewport(&position, &size, 0.0f, 1.0f);
+    mDevice->DrawGpuProgram(call);
+    position = moho::math::Vector2i{mView[0], mView[1]};
+    size = moho::math::Vector2i{mView[2], mView[3]};
+    device->SetViewport(&position, &size, 0.0f, 1.0f);
   }
 
   scfa::gal::GpuBuffer* SkySim::TakeHorizonLight() noexcept
@@ -703,6 +760,9 @@ namespace moho
     if (ren_Clouds == 0 || !mSupported || mLastConstants.size() != sizeof(SkySimConstants)) {
       return false;
     }
+    if (mRows.clouds == 0) {
+      return true; // no direction of the view rises: the march gives nothing anywhere
+    }
     const scfa::gal::RenderProfileScope profile("SkySimClouds"); // FAF instrumentation (scfa/gal/RenderProfiler.h)
     SkySimConstants constants{};
     std::memcpy(static_cast<void*>(&constants), mLastConstants.data(), sizeof(constants));
@@ -732,7 +792,7 @@ namespace moho
         march.bindings.readBuffers[3] = mNoise.get();
         march.bindings.writeBuffers[0] = mCloudTerms.get();
         march.groupsX = (halfWidth + 7U) / 8U;
-        march.groupsY = (halfHeight + 7U) / 8U;
+        march.groupsY = (std::min(halfHeight, static_cast<std::uint32_t>(mRows.cloudSamples)) + 7U) / 8U;
         mDevice->DispatchGpuProgram(march);
 
         scfa::gal::GpuDrawCall up{};
@@ -744,7 +804,7 @@ namespace moho
         up.bindings.readBuffers[2] = mSkyView.get();
         up.vertexCountPerInstance = 3U;
         up.instanceCount = 1U;
-        mDevice->DrawGpuProgram(up);
+        DrawRows(up, 0, mRows.clouds);
         return true;
       }
     }
@@ -757,7 +817,7 @@ namespace moho
     draw.bindings.readBuffers[3] = mNoise.get();
     draw.vertexCountPerInstance = 3U;
     draw.instanceCount = 1U;
-    mDevice->DrawGpuProgram(draw);
+    DrawRows(draw, 0, mRows.clouds);
     return true;
   }
 } // namespace moho

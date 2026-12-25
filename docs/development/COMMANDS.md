@@ -59,7 +59,8 @@ A recorded game that is equal in one kind and differs in the other shows a fault
 | `scfa build release` | builds, and starts nothing | only to know whether it compiles: `scfa build dev`; `play` builds by itself | the same folder as `play` | `scfa build release` | `test` |
 | `scfa test release` | builds the tests and runs them | after each change, with `dev`; before a push `check` runs `release` | `build/<system>-test`, or `-dev`, with the log of the tests | `scfa test release -R sim_math` | `format` |
 | `scfa format` | formats what you changed, as GitHub wants | before each commit | your changed files, laid out; no commit | `scfa format` | `git commit`, then `check` |
-| `scfa check` | runs GitHub's checks here, before you push | before each push | `build/check-<part>` and logs in `tmp/logs` | `scfa check` | `git push` |
+| `scfa check` | runs GitHub's checks here, before you push | before each push; `check --plan` to see what a change reaches, `check --quick` while you work | `build/check-<part>` and logs in `tmp/logs`; the plan in `build/plan` | `scfa check` | `git push` |
+| `scfa hooks` | has git check a change before it pushes, when you ask for that | you want `check --quick` to run at each `git push` | with `install` one file, pre-push, where git reads hooks; `uninstall` deletes it | `scfa hooks install` | `git push` |
 | **Look for faults** | | | | | |
 | `scfa debug debug` | starts the game in a debugger | a crash, or a wrong value | `build/<system>-debug` | `scfa debug debug /windowed 1920 1080` | a test that shows the fault |
 | `scfa test memory` | finds memory errors in what the tests run | the code allocates, indexes or keeps pointers. `test dev changed` runs it after a change to code | `build/<system>-memory` | `scfa test memory -R lua` | `check` |
@@ -122,7 +123,7 @@ That takes the newest `master`, puts the pull requests on top in this order, bui
 | the tests that these pull requests reach | `scfa test dev changed with 947 949` |
 | one part of the tests | `scfa test dev server with 947 949` |
 | recorded games, by their checksums | `scfa test release replays with 947 949` |
-| one recorded game | `scfa test release replays 28016454 with 947` |
+| one recorded game | `scfa test release replays 28134984 with 947` |
 | a crash of one, in the debugger | `scfa debug debug with 947` |
 | to see first who wrote what, and whether it merges | `scfa play release with 947 949 --dry-run` |
 
@@ -171,7 +172,7 @@ Each command and each cache, for each system and processor that the engine is bu
 
 | | Windows x64 | Linux x64 | macOS ARM64 | Windows x86 (legacy) | Android ARM64 | Android x64 |
 |---|---|---|---|---|---|---|
-| `build`, `check`, `clean`, `clean all`, `clean cache`, `clean unused`, `test coverage`, `debug`, `format`, `health`, `path`, `perf`, `play`, `profile`, `test`, `test replays`, `test scripts`, `update` | yes | yes | yes | - | - | - |
+| `build`, `check`, `clean`, `clean all`, `clean cache`, `clean unused`, `test coverage`, `debug`, `format`, `health`, `hooks`, `path`, `perf`, `play`, `profile`, `test`, `test replays`, `test scripts`, `update` | yes | yes | yes | - | - | - |
 | `package` | yes | yes | yes | yes | yes | - |
 | `test memory` | yes | yes | yes | - | - | - |
 | `test races` | yes | yes | yes | - | - | - |
@@ -231,13 +232,13 @@ clang for Windows has no ThreadSanitizer: LLVM builds its runtime [for other sys
 
 | Form | Plays | Example |
 |---|---|---|
-| `--from <point> --to <point>` | from the first point to the second | `scfa test release replays 28013263 --from 1325 --to 1345` |
-| `--from <point> --for <length>` | from the point, so much further | `scfa test release replays 28013263 --from 2:12.5 --for 2s` |
-| `--to <point> --for <length>` | so much before the point, to the point | `scfa test release replays 28013263 --to 1345 --for 200` |
-| `--from <point>` | from the point to the end of the game | `scfa test release replays 28013263 --from 1325` |
-| `--to <point>` | from the start of the game to the point | `scfa test release replays 28013263 --to 1345` |
-| `--around <point>` | 100 beats before the point to 100 after it | `scfa test release replays 28013263 --around 1336` |
-| `--around <point> --for <length>` | half of the length on each side of the point | `scfa test release replays 28013263 --around 1336 --for 400` |
+| `--from <point> --to <point>` | from the first point to the second | `scfa test release replays 28257003 --from 1325 --to 1345` |
+| `--from <point> --for <length>` | from the point, so much further | `scfa test release replays 28257003 --from 2:12.5 --for 2s` |
+| `--to <point> --for <length>` | so much before the point, to the point | `scfa test release replays 28257003 --to 1345 --for 200` |
+| `--from <point>` | from the point to the end of the game | `scfa test release replays 28257003 --from 1325` |
+| `--to <point>` | from the start of the game to the point | `scfa test release replays 28257003 --to 1345` |
+| `--around <point>` | 100 beats before the point to 100 after it | `scfa test release replays 28257003 --around 1336` |
+| `--around <point> --for <length>` | half of the length on each side of the point | `scfa test release replays 28257003 --around 1336 --for 400` |
 
 **Why `--around` takes 100 beats on each side:** a recording has a checksum of the players every 50 beats as a rule, so this shows the last one that is right and the first one that is wrong. Where they are is read from the recording, not counted. A stretch that ends between two of them is played on to the next one, and the line of each game names the checksums that were compared.
 
@@ -294,7 +295,7 @@ In each of the three stretches the checksums of the simulation for 500 beats fro
 | **Compiled code through `ccache`, with its direct mode off** | the direct mode returns the old object when a new header hides an older one, which in the simulation is a desync | read [Compiler cache](../reference/SWITCHES.md#compiler-cache) first; the comment marked GUARDED in [`ScfaCompilerCache.cmake`](../../cmake/ScfaCompilerCache.cmake) says what to measure |
 | **The compiler gets the text whose digest names the object,** and can open no other file | a file that is saved, or changed and changed back, between two readings would leave an object of other code under that name, for every checkout: in the simulation a desync | [A file that is saved during a compile](../reference/SWITCHES.md#a-file-that-is-saved-during-a-compile) has the proofs to repeat; `CompilerCacheRules.TheCompilerGetsTheTextThatNamesTheObject` fails when the files are compiled again |
 | **No precompiled header, and nothing for coverage, with the cache on** | the compiler takes one whole text, and coverage counts the lines of that text | [Compiler cache](../reference/SWITCHES.md#compiler-cache) |
-| **Only a folder of this user is a cache** | the build runs what is in it | `Programs.ACacheIsOurFolderAndNobodyElseWritesToIt` |
+| **Only a folder that no other account can change is a cache,** also not through a group or a folder above it | the build runs what is in it, and on macOS all accounts are in the group `staff` | `Programs.ACacheIsOurFolderAndNobodyElseWritesToIt`, `ACacheThatAnotherAccountCanChangeIsNotUsed` with real folders |
 | **An object is kept only of files that did not change while it was compiled** | ccache names it by one reading and the compiler reads again: in the simulation an object of other code is a desync | `CompileProgram.*` for Windows and `CompilerCacheRules.TheCompilerGetsTheTextThatNamesTheObject` for macOS and Linux, with the same [cases](../../tests/launch/compile-cases.txt) |
 | **The text of a source goes to `ccache` through a pipe** | it is compared once and never read again, so no drive has to take it | [`ScfaPreprocess.sh`](../../cmake/ScfaPreprocess.sh) |
 | **Off in every preset that is not a command's** | a build for other people is made from its sources | `CompilerCacheRules.IsOffByDefault`, `NoReleaseOrWorkflowUsesIt` |
@@ -307,7 +308,9 @@ It has 10 GB for the whole repository, and what was not read for longest goes fi
 | Decision | Reason | To change it |
 |---|---|---|
 | **One action saves,** [`save-cache`](../../.github/actions/save-cache/action.yml), for the default branch alone | an entry of another branch is read by that branch only, and takes the place of one that all read | `ActionsCacheRules.OneActionSavesAndOneKeyIsForOneContent` |
+| **A job may write only when it saves.** Each workflow says `cache-mode: read`, or `none` when it uses no cache, and the saving job alone `write`. In a pull request it would reach only that pull request's own entries, and `save-cache` does not save there | a new step could fill the cache, or save under a name that all read | `ActionsCacheRules.CacheModeOfEachWorkflow`. What each mode allows: [GitHub's page](https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching) |
 | **One content has one key** | it is saved twice, and each job finds only one of them | the same rule compares the formulas |
+| **An entry goes when a newer one of its kind is there,** in the last job of `cache-downloads.yml` | three replaced ones of LLVM's installer took 3.4 GB, and the maps of the replay checks were gone | the same rule compares the keys that the job keeps with those that are saved, and asks for the same line ends on Linux and Windows |
 | **No program that a build made is stored** | the replay check played with the `headless` of before a change, as its key left out a file that the sources are made from | the same rule; a check builds what it tests |
 | **What a build reads is in its path filter,** also outside the folders of the sources | a change is checked by nobody | `ActionsCacheRules.WhatABuildReadsIsInItsFilter` reads the files' names from `cmake/` |
 
@@ -427,6 +430,7 @@ What stays as it is: PowerShell hands the arguments of a `.cmd` file to `cmd`, w
 | **A run without a single test is a failure** (`--no-tests=error`) | a wrong filter passed | `ScriptRules.NoTestIsNoSuccess` |
 | **No line hides the status of a check** (`\|\| true`) | the workflow is green and nothing was checked | `CheckRules.NothingGoesPastTheCheckOfTheWorkflows` |
 | **ctest itself reads each test command of the workflows,** and each test that one selects by its name is registered | a lost space started no test, and showed only when the job ran | `CheckRules.EachTestCommandOfAWorkflowStarts` |
+| **The rules run in parts, side by side,** and ctest itself is asked whether the parts together have every rule | one after the other they were most of the time of the Linux tests; a part that is gone would leave the others green | `CheckRules.ThePartsOfLaunchHaveEachCase`, a test of its own too: `launch_parts` |
 | **The rules run for each pull request,** without a list of paths | a change of a workflow, a guide or the mode of a script alone started none of the rules that read it | `CheckRules.NothingGoesPastTheCheckOfTheWorkflows`, and `check-files.cmake` the other way round |
 | **A silent server ends a download, a slow one does not** | a connection that was dead held a build for ever | `ScriptRules.NoCallWaitsForASilentServer`, `Programs.EndACallToASilentServer` |
 | **Each script keeps its line ends in every checkout** ([`.gitattributes`](../../.gitattributes)) | a shell cannot run a script with Windows line ends, and `cmd` loses its labels with the others | `ScriptRules.EachProgramHasItsLineEndsInEveryCheckout` |
@@ -471,8 +475,13 @@ Each rule prints what breaks without it. `ScriptRules.TheGuidesNameEachRule` fai
 | `SharedCacheRules.GitLeavesOutEveryDownload` | `git status` shows your changes and nothing that the configure downloaded; a new download needs its line in [`.gitignore`](../../.gitignore) |
 | `CompilerCacheRules.NothingThatDecidesAnObjectIsLeftOut`, `EveryScriptOfACompileCounts`, `TheCompilerGetsTheTextThatNamesTheObject`, `TheObjectOfTheTextIsTheOneOfTheFiles` | the [compiler cache](../reference/SWITCHES.md#compiler-cache) never gives an object of other sources |
 | `CompileProgram.KeepsWhatTheScriptKeeps`, `EveryWordAndEveryByteCounts`, `AnOptionThatOnlyTheCompilerGetsCounts`, `KeepsNothingWhenAFileChangedForAMoment`, `KeepsNothingThatDependsOnAFileThatNobodyReads` | the same on Windows, where the program [`ScfaCompile.h`](../../cmake/ScfaCompile.h) stands before ccache: it never gives an object of other sources or options |
+| `CompileProgram.KeepsNothingWhenAnAnswerChangedForAMoment`, `KeepsNothingOfAFileThatOnlyTheCompilerOpens`, `KeepsNothingWithoutOneCertainList` | the compiler finds the files that the reading of the text found, no other one and none less, also those that only `__has_include` asks for, which stand in no text. clang's own list says so, so it has to be one certain list, written by this very compile. A new input that clang lists for the compile alone needs its own check first |
+| `CompileProgram.KeepsNothingWhenAFolderWasSwapped`, `KeepsNothingWhenAFolderCannotBeLookedAt`, `KeepsNothingWhenTheLookAtTheCheckoutFailedOnce`, `KeepsNothingOfAFileWithoutAState`, `KeepsNothingWhenAFileOfTheTextAloneWasChanged` | an object is kept only when the state of each file, and of each folder on the way to it from the checkout or the build folder on, can be told and is the same after the compile: a folder that was swapped for another one and put back shows it by its own times alone. A name leads there also by its whole path, so the two are known by their number |
+| `CompileProgram.KeepsASourceWhenAFolderOfNoHeaderOfItsChanged`, `LooksAtEachFileOnceBeforeAndOnceAfterTheCompile` | that check costs no hit and little time: folders of the system, and those of the build that hold no header of the source, may change, and each file is looked at once before and once after the compile |
+| `CompileProgram.TakesNothingWithAListThatWasCut`, `KeepsASourceOfTheBuildFolder` | Ninja gets the list of the files only when it is whole: it names the source, ends its last line and has no sign that more follows |
+| `CompileProgram.KnowsTheListOfEachCMake`, `KeepsASourceThatAsksForAFile` | the cache takes and gives objects with each form in which CMake asks clang-cl for that list: `/showIncludes` up to 4.2, `-clang:-MF` since 4.3. A form that is not known sends every source past the cache, and nothing says so; a newer CMake with another one needs it in `ListOf` of [`ScfaCompile.h`](../../cmake/ScfaCompile.h) |
 | `CompileProgram.TakesAnObjectFromTheCache`, `AnotherCheckoutFindsTheObject`, `TakesALongCommandFromAFile`, `CompilesWithoutTheCacheInTheSameWay`, `AMistakeIsTheCompilersToTell` | the program finds what was compiled, also for another checkout, and without the cache it compiles the same |
-| `compiler_cache` ([`compiler-cache.cmake`](../../tests/launch/compiler-cache.cmake)), on each system | the real ccache and the real compiler, on one small source: a second checkout finds the object, equal byte for byte, and another header, macro or option is compiled |
+| `compiler_cache` ([`compiler-cache.cmake`](../../tests/launch/compiler-cache.cmake)), on each system | the real ccache and the real compiler, on one small source: a second checkout finds the object, equal byte for byte, another header, macro or option is compiled, and after a hit Ninja still knows the header |
 | `with_pull_requests` ([`with.cmake`](../../tests/launch/with.cmake)), on each system | the real git, on small repositories that it makes: each example of [the guide](#pull-requests-that-are-not-merged-yet), conflicts, foreign code, and that nothing of a person goes |
 | `CompilerCacheRules.NoSettingUndoesAnother`, `NothingGoesAroundTheGuard`, `IsOnBeforeTheFirstTarget`, `IsOnInThePresetsOfTheLaunchCommandsOnly` | its settings hold for each object of the builds that ask for it, and for no other build |
 | `LinkerCacheRules.IsBoundedAndKnownToTheCommands`, `Programs.LinkAlsoWhenTheCacheIsDamaged` | the [linker cache](../reference/SWITCHES.md#linker-cache) stays small, `clean` finds it, and a damaged one costs time and never the link |

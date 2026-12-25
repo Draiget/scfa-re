@@ -49,6 +49,9 @@ namespace scfa::online
     int lobbyMinutes = 30; ///< how long the server's lobby waits for the game to start
     /// Issue #577: where the host's multiplayer saves are; the host's lobby may restore one (`--restore-folder`).
     std::string saveFolder;
+    /// Where the host's maps are; the host may change the map in the lobby (`--host-maps`), also to one that comes
+    /// there while the server runs. Empty: the game stays on `scenarioFile`.
+    std::string mapsFolder;
     /// Issue #802: ask the router to forward `port` (UPnP-IGD, NAT-PMP, PCP) while the game is hosted. Off unless the
     /// launcher asks: tests and tools leave the router alone.
     bool portMapping = false;
@@ -118,6 +121,8 @@ namespace scfa::online
     {
       mPlaying.store(playing);
     }
+    /** The game is on another map now (its folder's name): the listing shows it from the next renewal on. */
+    void SetMap(std::string mapId);
     /** Takes the listing off and ends the server. */
     void Stop();
 
@@ -140,6 +145,7 @@ namespace scfa::online
     mutable std::mutex mLock;
     std::vector<std::string> mOpenLines; // the open seats' join lines at the public address
     std::string mListedAddress;          // host:port, or :port for the master to fill in
+    std::string mListedMap;
     SHostReach mReach;
     std::optional<std::chrono::steady_clock::time_point> mReachDecidedAt;
     std::string mListingId;

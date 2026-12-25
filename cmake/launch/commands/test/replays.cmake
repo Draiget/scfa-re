@@ -48,7 +48,7 @@
 #            took, or why it saved none. `clean unused` and `clean cache`
 #            delete points.
 # Example:   scfa test release replays core
-#            scfa test debug replays 28013263 --around 2:12
+#            scfa test debug replays 28257003 --around 2:12
 # Time:      The build, then at least as long as the longest game. A line every
 #            half a minute shows how far each game is. The first run also downloads.
 # Results:   In tmp/replays/dev, release or debug: report/report.md, results/results.jsonl, and the log

@@ -237,6 +237,11 @@ namespace moho
    */
   extern float ui_SelectTolerance;
   /**
+   * Camera zoom threshold below which props (trees, rocks, wrecks) can be
+   * picked for reclaim. Default is 150.0.
+   */
+  extern float ui_ReclaimPropZoom;
+  /**
    * World-view extractor snap tolerance (world units); seeded to 20.0,
    * overridden from WorldViewParams by CUIWorldView's ctor.
    */
@@ -742,6 +747,12 @@ namespace moho
    * the `Ctrl-` / `Alt-` / `Shift-` prefixes in that order, then the key name.
    */
   [[nodiscard]] fa::scoped_string IN_DescribeKeyBinding(std::uint32_t keyMask);
+
+  /**
+   * Whether the player has a key, by its Windows virtual-key code and the modifiers held
+   * (platform::window::kModifierShift and the rest), for a console command.
+   */
+  [[nodiscard]] bool IN_KeyRunsCommand(int virtualKey, std::uint32_t modifiers, const char* command);
 
   /**
    * The `IN_DumpKeyBindings` console command ("Shows all the key bindings"): prints every entry of `gUiKeyActionMap` as

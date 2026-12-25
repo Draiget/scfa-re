@@ -29,6 +29,17 @@ do
             title = "Windowed Menu & Lobby",
             description = "Automatically switches to windowed mode in the menu and lobby, restoring your Primary Adapter display mode when a match starts.",
         },
+        options_share_factory_assist = {
+            title = "Factory Assist Orders",
+            description = "Allow factories to issue assist orders for produced units (target assistance or ground rally point). "
+                .. "Assisting another factory as the first command copies its build queue; queuing with Shift makes "
+                .. "produced units assist it.",
+        },
+        options_share_factory_assist_disable_queue_copy = {
+            title = "Factory Assist: Skip Build Queue Copy",
+            description = "With Factory Assist Orders enabled, assisting another factory as the first command makes produced "
+                .. "units assist it instead of copying its build queue.",
+        },
         options_splat_budget_tier = {
             title = 'Ground splat limit',
             description = 'Maximum ground splats drawn in each view, including tread marks. '
@@ -37,6 +48,19 @@ do
                 .. 'Applies after pressing Apply or OK, without restarting. '
                 .. 'Higher limits use more memory and rendering time. Marks can still disappear when the selected limit '
                 .. 'or available memory is exceeded. This does not change splat lifetime or every type of decal.',
+        },
+        options_assist_construction_orders = {
+            title = "Assist Construction Orders",
+            description = "Allow engineers to assist queued or unbuilt building blueprints by right-clicking them directly, "
+                .. "or by issuing an explicit Repair order on the blueprint.",
+        },
+        options_allied_intel_ranges = {
+            title = "Allied Intel Range Rings",
+            description = "Controls whether allied Radar, Sonar, Omni, and Counter-Intel rings are merged into range overlays (Off, Buildings only, or All units).",
+        },
+        options_reclaim_prop_zoom = {
+            title = "Reclaim Prop Selection Zoom",
+            description = "Camera zoom threshold below which props (trees, rocks, wrecks) can be picked for reclaim. Default: 150.",
         },
     }
     -- Added in our engine implementation: an entry added here shows the option's title and help from

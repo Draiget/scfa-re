@@ -20,6 +20,7 @@
 #include "moho/render/ID3DDepthStencil.h"
 #include "moho/render/ID3DRenderTarget.h"
 #include "moho/render/TemporalAA.h"
+#include "moho/render/UiBackdrop.h"
 #include "moho/render/d3d/CD3DDepthStencil.h"
 #include "moho/render/d3d/CD3DDevice.h"
 #include "moho/render/d3d/CD3DDeviceResources.h"
@@ -133,7 +134,9 @@ namespace moho
       return 1.0f;
     }
     if (ren_RenderScale < 0.0f && HdrKeepsDefaultFullSize()) {
-      return scfa::gal::RenderScaleFactorFor(REN_BackdropScaleFor(REN_BackdropActive(), 1.0f, ren_BackdropScale));
+      // The size chosen for full screen stays: HDR lighting is then off, as in every picture smaller than the window.
+      const float picture = REN_PictureShare(windowWidth, windowHeight).ofWindow;
+      return scfa::gal::RenderScaleFactorFor(REN_BackdropScaleFor(REN_BackdropActive(), picture, ren_BackdropScale));
     }
     return scfa::gal::RenderScaleFactorFor(REN_RequestedRenderScale(
       static_cast<float>(windowWidth), static_cast<float>(windowHeight), windowWidth, windowHeight
@@ -151,8 +154,13 @@ namespace moho
     if (width <= 0 || height <= 0) {
       return std::string();
     }
-    const float share =
-      scfa::gal::RenderScaleFactorFor(HdrKeepsDefaultFullSize() ? 1.0f : scfa::gal::DefaultRenderShare(width, height));
+    const scfa::gal::PictureSizeShare picture = REN_PictureShare(width, height);
+    const float share = scfa::gal::RenderScaleFactorFor(
+      HdrKeepsDefaultFullSize() ? picture.ofWindow
+                                : scfa::gal::RequestedRenderScale(
+                                    -1.0f, picture, width, height, static_cast<float>(width), static_cast<float>(height)
+                                  )
+    );
     const auto side = [share](const int pixels) {
       return std::to_string(scfa::gal::RenderScaleExtent(static_cast<std::uint32_t>(pixels), share));
     };
@@ -361,6 +369,20 @@ namespace moho
   {
     if (!frame.active) {
       return;
+    }
+    // The blur behind the interface's glass, while the world's own picture is all that is needed for it: once the
+    // screen is begun, it is drawn to its end. Only where nothing else works on the whole screen in between (Fast
+    // scaling), and for one view over all of it.
+    if (frame.fast && frame.views.size() == 1U) {
+      const ScaledWorldFrame::View& view = frame.views.front();
+      const HeadState& state = gHeads[frame.head];
+      const bool wholeHead = view.dest.x == 0 && view.dest.y == 0 && view.dest.width == frame.windowWidth &&
+        view.dest.height == frame.windowHeight;
+      if (wholeHead && view.source.x == 0 && view.source.y == 0 && state.colorLock) {
+        REN_BlurUiBackdropAhead(
+          frame.head, *state.colorLock, view.source.width, view.source.height, frame.width, frame.height
+        );
+      }
     }
     scfa::gal::RenderScalePass& pass = scfa::gal::RenderScalePass::Instance();
     for (const ScaledWorldFrame::View& view : frame.views) {

@@ -59,6 +59,8 @@ float4 WeatherGround;
 // direction over the ground (x, z), and when the HDR pass's curve follows its number x 1000 plus the exposure x 100 plus
 // the roll-off's knee (else 0).
 float4 WeatherSnowParams;
+// The hour's light against the map's own, a colour: the snow is a display colour and takes the day from it.
+float4 WeatherSnowTint = float4(1, 1, 1, 0);
 
 // A hash of a lattice point, 0..1.
 float WeatherHash(float2 c)
@@ -274,6 +276,7 @@ float4 WeatherSnowPS(VS_OUTPUT input) : COLOR
     // Bright blue-white snow; in the hollows a touch darker and bluer, as light lost inside the snow.
     float cavity = lerp(0.9, 1.0, saturate(lumps * 1.6 - 0.1));
     float3 c = float3(0.9, 0.92, 0.95) * cavity * lerp(float3(0.95, 0.98, 1.04), 1.0, cavity) * relative;
+    c *= WeatherSnowTint.rgb;
     // Written as what the HDR pass's curve turns into this colour, when one follows (w).
     c = WeatherSnowDisplay(c, WeatherSnowParams.w);
 #ifdef SCFA_DYN_LIGHTS_TERRAIN

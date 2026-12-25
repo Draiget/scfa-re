@@ -283,7 +283,7 @@ namespace
           if (stop || std::chrono::steady_clock::now() > deadline) {
             env->CallObjectMethod(process, kill);
             env->CallIntMethod(process, wait);
-            result = std::unexpected(stop ? "the game is closing" : "FAF's map generator took longer than 3 minutes");
+            result = std::unexpected(stop ? "stopped" : "FAF's map generator took longer than 3 minutes");
             env->PopLocalFrame(nullptr);
             return;
           }
@@ -569,6 +569,11 @@ namespace platform::window::sdl
   )
   {
     platform::posix::SetCursorScreenPos(screenX, screenY);
+  }
+
+  std::uint16_t HeldModifiers()
+  {
+    return SDL_KMOD_NONE;
   }
 
   void* NativeHandleOf(

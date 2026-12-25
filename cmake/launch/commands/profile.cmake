@@ -25,9 +25,9 @@ set(SCFA_NEEDS python3)
 
 include("${SCFA_ROOT}/cmake/launch/replays.cmake")
 
-# Different maps, two to twelve players, from the corpus of `test replays`: 28058778 has the most players, 28072023 is
-# the longest, 28013263 has a huge map, and the last three are short ones with eight, six and two players.
-set(SCFA_PROFILE_GAMES 28058778 28072023 28013263 28004977 28038031 28052742)
+# Different maps, two to twelve players, from the corpus of `test replays`: 28221755 has the most players, 28161683 is
+# the longest, 28257003 has the built-in AI, and the last three are short ones with eight, six and two players.
+set(SCFA_PROFILE_GAMES 28221755 28161683 28257003 28226258 28234073 28134984)
 
 # So many bytes may the games write for the counts, all together.
 set(SCFA_PROFILE_BYTES 200000000)

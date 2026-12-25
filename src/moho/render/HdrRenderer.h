@@ -3,7 +3,9 @@
 #pragma once
 
 #include <chrono>
+#include <cstdint>
 #include <memory>
+#include <utility>
 
 namespace scfa::gal
 {
@@ -28,7 +30,38 @@ namespace moho
   extern float ren_HdrAutoKey;
   extern float ren_HdrAutoMin;
   extern float ren_HdrAutoMax;
+  extern float ren_HdrAutoSkipDark;
+  extern float ren_HdrAutoSkipBright;
+  extern float ren_HdrContrast;
+  extern float ren_HdrSaturation;
   extern float ren_HdrBloom;
+
+  /**
+   * Added in our engine implementation (`ren_OutputDirect`): `target` takes the place of the head's colour target in
+   * the device's `lock` while this lives. The next `CD3DDevice::SetRenderTarget2` binds it, and the one after binds the
+   * head.
+   */
+  class HeadTargetSwap
+  {
+  public:
+    HeadTargetSwap(
+      std::shared_ptr<ID3DRenderTarget>& lock,
+      std::shared_ptr<ID3DRenderTarget> target
+    )
+      : mLock(lock)
+      , mHead(std::exchange(lock, std::move(target)))
+    {}
+    ~HeadTargetSwap()
+    {
+      mLock = std::move(mHead);
+    }
+    HeadTargetSwap(const HeadTargetSwap&) = delete;
+    HeadTargetSwap& operator=(const HeadTargetSwap&) = delete;
+
+  private:
+    std::shared_ptr<ID3DRenderTarget>& mLock;
+    std::shared_ptr<ID3DRenderTarget> mHead;
+  };
 
   /**
    * Added in our engine implementation (`ren_Hdr`, issue #511): the first world view draws into a floating-point frame
@@ -52,8 +85,12 @@ namespace moho
      */
     bool BeginView(int head, std::shared_ptr<CD3DRenderTarget>& frameCopy);
 
-    /** Maps the float frame into the head and restores the head and the frame copy. Does nothing if not begun. */
-    void EndView();
+    /**
+     * Maps the float frame into the head and restores the head and the frame copy. Does nothing if not begun. With
+     * `intoFrameCopy` the picture goes into the view's own frame copy, for a pass that reads it there and writes the
+     * head; whether it did.
+     */
+    bool EndView(bool intoFrameCopy = false);
 
     /**
      * Brackets an interface pass drawn in the world (range rings; playable boundary and `RenUI`): `BeginInterface`
@@ -112,6 +149,8 @@ namespace moho
     std::shared_ptr<scfa::gal::GpuProgram> mMaskProgram;
     std::shared_ptr<scfa::gal::GpuProgram> mClampProgram;
     std::shared_ptr<scfa::gal::GpuProgram> mRecutProgram;
+    std::shared_ptr<scfa::gal::GpuProgram> mClampDarkenProgram; // ren_HdrUiCut: the two above without a copy
+    std::shared_ptr<scfa::gal::GpuProgram> mRecutDarkenProgram;
     std::shared_ptr<scfa::gal::GpuProgram> mMaskAddProgram;  // a later pass: strength added to red
     std::shared_ptr<scfa::gal::GpuProgram> mMaskCutProgram;  // a later pass: cut factors, red kept
     std::shared_ptr<scfa::gal::GpuProgram> mExposureProgram; // compute: the automatic exposure's meter
@@ -144,7 +183,8 @@ namespace moho
     std::shared_ptr<CD3DRenderTarget>* mCopySlot = nullptr;
     std::shared_ptr<ID3DRenderTarget> mMask; // 8-bit, head-sized: the interface mask (red)
     bool mInterfaceBegun = false;
-    bool mMaskReady = false; // this view's mask is written
+    std::uint32_t mInterfaceDraws = 0U; // the frame's draws when the interface pass began
+    bool mMaskReady = false;            // this view's mask is written
     int mHead = -1;
     bool mInView = false;
   };

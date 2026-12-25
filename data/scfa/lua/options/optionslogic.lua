@@ -9,6 +9,10 @@
 --
 -- The Lua blocks of options.lua (and FAF's own file) keep working next to the registry: a feature whose key is already an option of the tab
 -- (a block of options.lua, or FAF's file) is left out here, so every option shows once and a profile that stores the key keeps working.
+
+-- FAF's own list: the answer to a question while the list below is being made (the end of this file).
+local fafGetOptionsData = GetOptionsData
+
 -- Visual preset glue (issue #553). The engine decides the presets, their keys for each entry and every default
 -- (src/moho/render/VisualPreset.cpp); the screen only has to show them: picking a preset puts its keys on the entries
 -- (they wait for Apply like any change), and changing one of those entries by hand to a key the chosen preset doesn't
@@ -93,8 +97,8 @@ end
 local scfaVideoGroups = {
     { name = 'detail', keys = { 'fidelity', 'texture_level', 'texture_anisotropy', 'ground_relief', 'level_of_detail',
         'splat_budget_tier' } },
-    { name = 'lighting', keys = { 'modern_lighting', 'hdr', 'hdr_auto_exposure', 'hdr_exposure_level', 'ambient_occlusion',
-        'ray_traced_ao_optin', 'ray_bounce_optin', 'atmosphere' } },
+    { name = 'lighting', keys = { 'modern_lighting', 'hdr', 'hdr_auto_exposure', 'hdr_exposure_level', 'hdr_contrast',
+        'ambient_occlusion', 'ray_traced_ao_optin', 'ray_bounce_optin', 'atmosphere' } },
     { name = 'glow', keys = { 'hdr_bloom', 'bloom_render', 'bloom_intensity', 'bloom_wide_level', 'grade_on' } },
     { name = 'effects', keys = { 'dynamic_lights_optin', 'dynlights_quality', 'particle_quality', 'soft_particles',
         'splat_stack', 'wreck_glow', 'hit_marks', 'shield_ripples', 'hidden_units' } },
@@ -102,7 +106,8 @@ local scfaVideoGroups = {
         'shadow_cascades', 'hill_shadows', 'cloud_shadows' } },
     { name = 'water', keys = { 'water_quality', 'water_reflections', 'ray_water_optin', 'water_detail',
         'water_caustics', 'water_sim', 'water_sim_foam', 'water_sim_wakes' } },
-    { name = 'world', keys = { 'render_skydome', 'sky_sim', 'world_border', 'grass_tufts', 'weather' } },
+    { name = 'world', keys = { 'render_skydome', 'sky_sim', 'world_border', 'grass_tufts', 'weather',
+        'day_night' } },
     { name = 'image', keys = { 'antialiasing', 'fxaa_on', 'taa', 'sharpen_level', 'render_scale_fast' } },
 }
 local scfaGroupTitles = {
@@ -280,8 +285,9 @@ do
     function GetOptionsData()
         local data = baseGetOptionsData()
         if GetRenderFeatures then
-            -- The profile's options as stored (raw): the engine sets the Visual preset entry's default from them.
-            local info = GetRenderFeatures(Prefs.GetFromCurrentProfile('options'))
+            -- The profile's options as stored (raw): the engine sets the Visual preset entry's default from them. Without a
+            -- profile there are none, and FAF's Prefs would answer with the options' defaults, which it asks this function for.
+            local info = GetRenderFeatures(GetPreference('profile.current') and Prefs.GetFromCurrentProfile('options'))
             local video = data and data.video
             if info.api ~= '' and video and video.items then
                 ScfaMsaaEntry(video)
@@ -585,7 +591,11 @@ function ScfaToggleFullscreen(fullscreen, save)
         end
         target = 'windowed'
     else
-        target = GetPreference('scfa_fullscreen_mode') or 'borderless'
+        -- The profile can hold a full-screen mode while the menus are in a window (windowedmenu.lua): that is the one.
+        -- Not when the command line set the window (no `save`): the profile's mode was not asked for in this session.
+        local mode = current.primary_adapter
+        local held = save and type(mode) == 'string' and mode ~= 'windowed' and mode ~= 'overridden'
+        target = held and mode or GetPreference('scfa_fullscreen_mode') or 'borderless'
     end
     ConExecute('SC_PrimaryAdapter ' .. target)
     ConExecute('SC_SecondaryAdapter ' .. tostring(target == 'windowed'))
@@ -753,6 +763,27 @@ do
     function GetOptionsData()
         local data = baseGetOptionsData()
         ScfaTranslateRows(data)
+        return data
+    end
+end
+
+-- FAF's Prefs answers with the options' defaults while there is no profile (FAForever/fa#7454), so whatever the blocks
+-- above load or ask for can want the options again while they are being listed: FAF's menus read the UI scale as they
+-- load. It then gets them as FAF has them, instead of listing them without end.
+do
+    local baseGetOptionsData = GetOptionsData
+    local listing = false
+
+    function GetOptionsData()
+        if listing then
+            return fafGetOptionsData()
+        end
+        listing = true
+        local ok, data = pcall(baseGetOptionsData)
+        listing = false
+        if not ok then
+            error(data, 0)
+        end
         return data
     end
 end

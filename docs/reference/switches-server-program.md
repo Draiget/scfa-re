@@ -2,7 +2,7 @@
 
 # Switches: server program
 
-49 switches, each with the first sentence of its row. The whole row, with its measurements and the reason for its default, is in [SWITCHES.md](SWITCHES.md) (search for the name) and in [data/switches.json](data/switches.json). [All areas](switches-by-area.md).
+Each switch with the first sentence of its row. The whole row, with its measurements and the reason for its default, is in [SWITCHES.md](SWITCHES.md) (search for the name) and in [data/switches.json](data/switches.json). [All areas](switches-by-area.md).
 
 | Switch | What it does |
 |---|---|
@@ -19,6 +19,7 @@
 | `--digests <file>`<br>`--state-digests <file>` | Per-beat digests beside the replay, in headless's formats (`beat md5` of the sim's checksum on each checksummed beat; `beat digest` of what the sim published, `src/headless/StateDigest.h`)<br><sub>Default: off</sub> |
 | `--effect-ops-all` | With `--listen` and the effects lane: every player's view gets every effect op, as before routing, to compare<br><sub>Default: off (routed)</sub> |
 | `--full-effects` | Without it the server's effects only run out their lifetime, as headless's (`EFFECT_SetLifetimeOnly`): no particles, no emitter curves<br><sub>Default: off</sub> |
+| `--host-maps <dir>` | With `--lobby-seconds`, in a player-hosted lobby (`MatchLobbyControl = "player"`): the lobby's host may change the map, and the game starts on the one it launches with<br><sub>Default: off</sub> |
 | `--join-seconds <n>` | With `--listen`: how long to wait for players<br><sub>Default: 120, or `--lobby-seconds` when longer</sub> |
 | `--lead-ms <n>` | How far ahead of its schedule the sim works, which a player's command waits for<br><sub>Default: 150</sub> |
 | `--listen <ip:port>` | Take players over UDP<br><sub>Default: off</sub> |

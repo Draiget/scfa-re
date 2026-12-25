@@ -4,6 +4,19 @@
 
 // Added in our engine implementation: see SimulateStart.h.
 
+namespace
+{
+  // The game's entry sets it before main (headless/GameEntry.cpp), so it is constant-initialised.
+  constinit bool sOwnExeSimulates = false;
+} // namespace
+
+void moho::SIMULATE_SetOwnExeSimulates(
+  const bool simulates
+) noexcept
+{
+  sOwnExeSimulates = simulates;
+}
+
 #if SCFA_SERVER_MODE
 
 #include <algorithm>
@@ -371,6 +384,7 @@ namespace
     }
   };
 
+  // Stopped before the end by `SIMULATE_Stop`.
   std::unique_ptr<SState> sState;
 
   [[nodiscard]] double SecondsSince(
@@ -489,7 +503,12 @@ std::string moho::SIMULATE_ProgramPath()
   if (!own) {
     return {};
   }
-  // A build kept under another name has its program beside it as <name>_headless_live; otherwise the one name.
+  // A game that has the live lockstep player inside starts its own exe again, without a window.
+  if (sOwnExeSimulates) {
+    return *own;
+  }
+  // Elsewhere the player is a program beside the game: <name>_headless_live for a build kept under another name,
+  // otherwise the one name.
   const std::filesystem::path game = moho::PathFromUtf8(*own);
   std::filesystem::path named = game.parent_path() / (game.stem().string() + "_headless_live");
   named += game.extension();
@@ -544,7 +563,10 @@ moho::ESimulateStart moho::SIMULATE_StartFromCommandLine()
   scfa::online::SimulatingProgramSpec spec;
   spec.program = SIMULATE_ProgramPath();
   if (spec.program.empty()) {
-    return refuse(std::string("/simulate: there is no simulating program (") + kProgramFile + ") beside the game.");
+    return refuse(
+      std::string("/simulate: this game can't simulate by itself, and there is no simulating program (") +
+      kProgramFile + ") beside it."
+    );
   }
   spec.matchFile = match;
   spec.uid = std::atoi(uidText.c_str());

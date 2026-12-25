@@ -64,6 +64,10 @@ include(cmake/ScfaPlatform.cmake)
 if(NOT CMAKE_CXX_COMPILER_ID STREQUAL "Clang" OR NOT CMAKE_CXX_COMPILER_FRONTEND_VARIANT STREQUAL "MSVC")
   message(FATAL_ERROR "This build expects clang-cl: use a preset from CMakePresets.json.")
 endif()
+# The Windows build has the x87 unit's routines only (src/legacy/math/X87Math64.asm, X87Math.cpp).
+if(NOT SCFA_ARCH_X87 OR SCFA_SOFT_X87)
+  message(FATAL_ERROR "The Windows build runs the x87 math on the x87 unit: it targets x86 and x64, without SCFA_SOFT_X87.")
+endif()
 
 # SCFA_TARGET_ARCH (x86 or x64) comes from cmake/ScfaPlatform.cmake.
 if(SCFA_TARGET_ARCH STREQUAL "x64")
@@ -128,6 +132,12 @@ include(ScfaCodegen)
 # on our servers (the launcher's, `/connectserver`). On by default: it runs only in such a game,
 # and every other game is the same lockstep game. Off, the build contains none of it.
 option(SCFA_SERVER_MODE "Build the client side of server-authoritative sessions (games on our servers)" ON)
+
+# headless and the server link the simulation's objects out of scfa_engine (src/CMakeLists.txt, scfa_sim). Off, a build
+# of them compiles all of scfa_engine first, the client's sources too. On, it compiles only the objects they link: the
+# same objects, in the same order, by the same commands; such a build folder does not build the game. `scfa check
+# --plan --same <off>=<on>` compares two build folders in exactly that, and nothing turns this on by itself.
+option(SCFA_SIM_ALONE "A build folder for headless and the server alone: they wait for the objects they link only" OFF)
 
 # The game starts only from inside itself: `/gpgnet` on the real command line is refused, so no outside program can
 # start it and drive its lobby (moho/misc/StartupHelpers.cpp). Test builds for the multiplayer test rigs turn it on

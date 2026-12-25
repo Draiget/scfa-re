@@ -7,7 +7,7 @@ on:
     branches: [master]
     paths: &paths
       - ".github/actions/**"
-      - "cmake/ScfaTools.cmake"
+      - "cmake/ScfaTools.cmake" # the Python of our action comes from it, through cmake/settings/tools.cmake
       - "cmake/settings/tools.cmake"
       - "src/**"
       - ".github/workflows/shared-fields.yml"
@@ -24,6 +24,7 @@ concurrency:
   group: shared-fields-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
+cache-mode: none
 jobs:
   # Fields the sim thread writes while path searches running ahead on the sim workers read them (unit state bits,
   # alt-footprint flags) are written through SIM_SharedWrite only (src/moho/sim/SimSharedField.h). Reads the files,

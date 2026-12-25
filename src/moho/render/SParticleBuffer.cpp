@@ -5,7 +5,9 @@
 #include <array>
 #include <cstdint>
 #include <cstring>
+#include <utility>
 
+#include "scfa/core/utils/Logging.h"
 #include "scfa/gal/Device.hpp"
 #include "scfa/gal/DrawIndexedContext.hpp"
 #include "scfa/gal/IndexBufferContext.hpp"
@@ -32,6 +34,30 @@ namespace moho
 
     constexpr std::uint32_t kParticleQuadVertexCount = 4U;
     constexpr std::uint32_t kParticleQuadIndexCount = 6U;
+    constexpr std::uint32_t kMostQuadsToADraw = 0x4000U; // what 16-bit indices reach
+
+    /**
+     * Draws the bound quads once per instance, in every pass of the current technique.
+     */
+    void DrawBoundQuads(
+      const std::uint32_t quads
+    )
+    {
+      auto* const device = scfa::gal::Device::GetInstance();
+      scfa::gal::DrawIndexedContext drawContext;
+      drawContext.topology_ = scfa::gal::DrawContext::TOPOLOGY_TRIANGLELIST;
+      drawContext.vertexCount_ = kParticleQuadVertexCount * quads;
+      drawContext.indexCount_ = kParticleQuadIndexCount * quads;
+
+      scfa::gal::EffectTechnique* const technique = D3D_GetDevice()->GetCurEffect()->mCurrentTechnique.get();
+      const unsigned int passCount = static_cast<unsigned int>(technique->BeginTechnique());
+      for (unsigned int passIndex = 0; passIndex < passCount; ++passIndex) {
+        technique->BeginPass(static_cast<int>(passIndex));
+        device->DrawIndexedPrimitive(&drawContext);
+        technique->EndPass();
+      }
+      technique->EndTechnique();
+    }
   } // namespace
 
   /**
@@ -186,10 +212,6 @@ namespace moho
       return;
     }
 
-    CD3DDevice* const d3dDevice = D3D_GetDevice();
-    auto* const device = scfa::gal::Device::GetInstance();
-    CD3DEffect* const effect = d3dDevice->GetCurEffect();
-
     int renderCount = mMaxParticles - startIndex;
     if (count < renderCount) {
       renderCount = count;
@@ -198,24 +220,12 @@ namespace moho
       return;
     }
 
+    auto* const device = scfa::gal::Device::GetInstance();
     device->SetVertexDeclaration(mVertexFormat);
     device->SetVertexBuffer(0U, mQuadVertexBuffer, renderCount, 0);
     device->SetVertexBuffer(1U, mInstanceVertexBuffer, 1, startIndex);
     device->SetBufferIndices(mQuadIndexBuffer);
-
-    scfa::gal::DrawIndexedContext drawContext;
-    drawContext.topology_ = scfa::gal::DrawContext::TOPOLOGY_TRIANGLELIST;
-    drawContext.vertexCount_ = kParticleQuadVertexCount;
-    drawContext.indexCount_ = kParticleQuadIndexCount;
-
-    scfa::gal::EffectTechnique* const technique = effect->mCurrentTechnique.get();
-    const unsigned int passCount = static_cast<unsigned int>(technique->BeginTechnique());
-    for (unsigned int passIndex = 0; passIndex < passCount; ++passIndex) {
-      technique->BeginPass(static_cast<int>(passIndex));
-      device->DrawIndexedPrimitive(&drawContext);
-      technique->EndPass();
-    }
-    technique->EndTechnique();
+    DrawBoundQuads(1U);
   }
 
   void ParticleBuffer::RenderInstances(
@@ -228,28 +238,65 @@ namespace moho
       return;
     }
 
-    CD3DDevice* const d3dDevice = D3D_GetDevice();
     auto* const device = scfa::gal::Device::GetInstance();
-    CD3DEffect* const effect = d3dDevice->GetCurEffect();
-
     device->SetVertexDeclaration(mVertexFormat);
     device->SetVertexBuffer(0U, mQuadVertexBuffer, count, 0);
     device->SetVertexBuffer(1U, instances, 1, startIndex);
     device->SetBufferIndices(mQuadIndexBuffer);
+    DrawBoundQuads(1U);
+  }
 
-    scfa::gal::DrawIndexedContext drawContext;
-    drawContext.topology_ = scfa::gal::DrawContext::TOPOLOGY_TRIANGLELIST;
-    drawContext.vertexCount_ = kParticleQuadVertexCount;
-    drawContext.indexCount_ = kParticleQuadIndexCount;
-
-    scfa::gal::EffectTechnique* const technique = effect->mCurrentTechnique.get();
-    const unsigned int passCount = static_cast<unsigned int>(technique->BeginTechnique());
-    for (unsigned int passIndex = 0; passIndex < passCount; ++passIndex) {
-      technique->BeginPass(static_cast<int>(passIndex));
-      device->DrawIndexedPrimitive(&drawContext);
-      technique->EndPass();
+  bool ParticleVertices::Initialize()
+  {
+    if (mIndices != nullptr) {
+      return true;
     }
-    technique->EndTechnique();
+    scfa::gal::Device* const device = scfa::gal::Device::GetInstance();
+    if (device == nullptr) {
+      return false;
+    }
+    mVertexFormat = device->CreateVertexFormat(kParticleVerticesFormat);
+
+    scfa::gal::IndexBufferContext indexContext{};
+    indexContext.type_ = 1U;
+    indexContext.format_ = 1U;
+    indexContext.size_ = kParticleQuadIndexCount * kMostQuadsToADraw;
+    std::shared_ptr<scfa::gal::IndexBuffer> indices = device->CreateIndexBuffer(&indexContext);
+    if (mVertexFormat == nullptr || indices == nullptr) {
+      return false;
+    }
+    auto* index = reinterpret_cast<std::uint16_t*>(indices->Lock(0U, 0U, scfa::gal::MohoD3DLockFlags::None));
+    if (index == nullptr) {
+      return false;
+    }
+    for (std::uint32_t quad = 0U; quad < kMostQuadsToADraw; ++quad) {
+      for (const std::uint32_t vertex : {0U, 1U, 2U, 0U, 2U, 3U}) {
+        *index++ = static_cast<std::uint16_t>(quad * kParticleQuadVertexCount + vertex);
+      }
+    }
+    (void)indices->Unlock();
+    mIndices = std::move(indices);
+    scfa::Logf("particle batch: drawn as plain vertices (ren_ParticleVertices)");
+    return true;
+  }
+
+  bool ParticleVertices::Render(
+    const std::shared_ptr<scfa::gal::VertexBuffer>& particles,
+    const std::uint32_t first,
+    const std::uint32_t count
+  )
+  {
+    if (!Initialize()) {
+      return false;
+    }
+    auto* const device = scfa::gal::Device::GetInstance();
+    device->SetVertexDeclaration(mVertexFormat);
+    device->SetBufferIndices(mIndices);
+    for (std::uint32_t drawn = 0U; drawn < count; drawn += kMostQuadsToADraw) {
+      device->SetVertexBuffer(0U, particles, 1, static_cast<int>((first + drawn) * kParticleQuadVertexCount));
+      DrawBoundQuads(std::min(count - drawn, kMostQuadsToADraw));
+    }
+    return true;
   }
 
   /**

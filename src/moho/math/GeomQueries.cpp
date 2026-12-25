@@ -5,6 +5,7 @@
 #include <cmath>
 
 #include "legacy/math/X87Float.h"
+#include "platform/NanSign.h"
 
 namespace
 {
@@ -44,7 +45,11 @@ namespace
     const Vector3f& rhs
   ) noexcept
   {
-    return {Store(X87Float(lhs.x) - rhs.x), Store(X87Float(lhs.y) - rhs.y), Store(X87Float(lhs.z) - rhs.z)};
+    return {
+      fa::SubtractStored(lhs.x, rhs.x),
+      fa::SubtractStored(lhs.y, rhs.y),
+      fa::SubtractStored(lhs.z, rhs.z),
+    };
   }
 
   [[nodiscard]] Vector3f Add(
@@ -52,7 +57,7 @@ namespace
     const Vector3f& rhs
   ) noexcept
   {
-    return {Store(X87Float(lhs.x) + rhs.x), Store(X87Float(lhs.y) + rhs.y), Store(X87Float(lhs.z) + rhs.z)};
+    return {fa::AddStored(lhs.x, rhs.x), fa::AddStored(lhs.y, rhs.y), fa::AddStored(lhs.z, rhs.z)};
   }
 
   [[nodiscard]] Vector3f Scale(
@@ -80,7 +85,7 @@ namespace
     const Vector2f& rhs
   ) noexcept
   {
-    return {Store(X87Float(lhs.x) - rhs.x), Store(X87Float(lhs.y) - rhs.y)};
+    return {lhs.x - rhs.x, lhs.y - rhs.y};
   }
 
   /// Math<float>::FAbs inlined: `fabs` of the stored argument, stored.
@@ -88,7 +93,7 @@ namespace
     const float value
   ) noexcept
   {
-    return std::fabs(value);
+    return platform::Abs(value);
   }
 
   /// Math<float>::Sqrt: `_CIsqrt` runs `fsqrt` under 24-bit precision control,

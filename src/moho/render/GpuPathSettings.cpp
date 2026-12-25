@@ -156,6 +156,15 @@ namespace moho
       &scfa::gal::gVulkanDynamicConstants
     );
 
+    /** Added in our engine implementation. */
+    TConVar<bool> gTConVar_ren_VulkanWorkAhead(
+      "ren_VulkanWorkAhead",
+      "Vulkan: copies into buffers and compute work on them run before the frame's first draw, as long as nothing in "
+      "the frame has touched those buffers. Either ends the render pass it comes in, and a phone's GPU then writes out "
+      "and reads back the whole picture. 0 runs them where they come.",
+      &scfa::gal::gVulkanWorkAhead
+    );
+
     /** Added in our engine implementation: `ren_LockedRangeOnly` (see scfa/gal/PlacedResources.h). */
     TConVar<bool> gTConVar_ren_LockedRangeOnly(
       "ren_LockedRangeOnly",
@@ -304,6 +313,7 @@ namespace moho
   extern int ren_GpuFog;
   extern int ren_GpuSelectBrackets;
   extern int ren_ParticleBatch;
+  extern int ren_ParticleVertices;
   extern int ren_GpuProjectileIcons;
   extern int ren_GpuShapes;
   extern int ren_GpuRanges;
@@ -332,6 +342,7 @@ namespace moho
        scfa::gal::kGpuPathSelectBrackets,
        scfa::gal::kGpuFeatureVertexPulling},
       {"ren_ParticleBatch", &ren_ParticleBatch, scfa::gal::kGpuPathParticleBatch, 0U},
+      {"ren_ParticleVertices", &ren_ParticleVertices, scfa::gal::kGpuPathParticleVertices, 0U},
       {"ren_GpuProjectileIcons",
        &ren_GpuProjectileIcons,
        scfa::gal::kGpuPathProjectileIcons,

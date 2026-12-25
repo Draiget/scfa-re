@@ -12,6 +12,7 @@
 namespace
 {
   using scfa::gal::DefaultRenderShare;
+  using scfa::gal::PictureSizeShare;
   using scfa::gal::RenderScaleExtent;
   using scfa::gal::RequestedRenderScale;
 
@@ -55,12 +56,18 @@ namespace
     WhatThePlayerChoseWins
   )
   {
-    const float share = DefaultRenderShare(3840, 2160);
-    EXPECT_FLOAT_EQ(RequestedRenderScale(-1.0f, share, 3840.0f, 2160.0f), 0.75f);
-    EXPECT_FLOAT_EQ(RequestedRenderScale(1.0f, share, 3840.0f, 2160.0f), 1.0f);
-    EXPECT_FLOAT_EQ(RequestedRenderScale(0.5f, share, 3840.0f, 2160.0f), 0.5f);
-    EXPECT_FLOAT_EQ(
-      RequestedRenderScale(0.0f, share, 3840.0f, 2160.0f), scfa::gal::AutomaticRenderScale(3840.0f, 2160.0f)
-    );
+    const auto asked = [](const float setting, const float picture) {
+      return RequestedRenderScale(setting, PictureSizeShare{picture}, 3840, 2160, 3840.0f, 2160.0f);
+    };
+    const float automatic = scfa::gal::AutomaticRenderScale(3840.0f, 2160.0f);
+    EXPECT_FLOAT_EQ(asked(-1.0f, 1.0f), 0.75f);
+    EXPECT_FLOAT_EQ(asked(1.0f, 1.0f), 1.0f);
+    EXPECT_FLOAT_EQ(asked(0.5f, 1.0f), 0.5f);
+    EXPECT_FLOAT_EQ(asked(0.0f, 1.0f), automatic);
+    // With a size chosen for full screen each share is one of that picture.
+    EXPECT_FLOAT_EQ(asked(-1.0f, 2.0f / 3.0f), 0.5f); // 2560x1440 chosen, 1920x1080 drawn
+    EXPECT_FLOAT_EQ(asked(-1.0f, 0.5f), 0.5f);        // 1920x1080 chosen: Default takes nothing off
+    EXPECT_FLOAT_EQ(asked(0.75f, 0.8f), 0.6f);
+    EXPECT_FLOAT_EQ(asked(0.0f, 0.3f), 0.3f); // the smaller of the two
   }
 } // namespace

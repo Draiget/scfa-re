@@ -45,6 +45,7 @@ concurrency:
   group: nightly-release
   cancel-in-progress: false
 
+cache-mode: read
 jobs:
   plan:
     # Only a scheduled parity run that finished: a run by hand may have played any commit or set.
@@ -382,15 +383,18 @@ jobs:
           path: dependencies/.downloads
           key: deps-${{ hashFiles('cmake/ScfaDependencies.cmake') }}
           restore-keys: deps-
-      # Gradle's downloads, as Android client saves them.
+      # Gradle and its downloads, as Android client saves them.
       - if: *signed
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-          key: gradle-${{ hashFiles('android/**/*.gradle.kts', 'android/gradle/wrapper/gradle-wrapper.properties', 'android/gradle.properties') }}
-          restore-keys: gradle-
+          path: ~/.gradle/wrapper/dists
+          key: android-gradle-${{ hashFiles('android/gradle/wrapper/gradle-wrapper.properties') }}
+      - if: *signed
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.gradle/caches
+          key: gradle-caches-${{ hashFiles('android/**/*.gradle.kts', 'android/gradle/wrapper/gradle-wrapper.properties', 'android/gradle.properties') }}
+          restore-keys: gradle-caches-
       # The tag exists only here until the release creates it: the engine reports it as its version.
       # A download that is refused (429) is tried again once after a minute.
       - if: *signed

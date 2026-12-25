@@ -45,6 +45,7 @@ namespace scfa::remote
       std::uint32_t dead;
       std::uint32_t vision;
       bool hasVision;
+      bool isAllied;
 
       [[nodiscard]] bool operator==(const SBlipKey&) const = default;
     };
@@ -146,6 +147,8 @@ namespace scfa::remote
 
     // Last beat's records go on the sim thread: they hold references to sim objects (poses,
     // stats trees), whose last one a sim worker must not drop (.plans/sim-threading/PLAN.md §2).
+    mBlipViewers.clear();
+    const std::uint32_t sightArmies = mViewArmies | mSightArmies;
     for (std::size_t army = 0; army < slots; ++army) {
       moho::SSyncData& out = *mPackets[army];
       out.mNewEntities.clear();
@@ -163,13 +166,21 @@ namespace scfa::remote
         // A team's view, while any of its players has one.
         const STeam& team = mTeams[army - armyCount];
         mHasView[army] = (team.observer ? mWatching != 0u : (team.mask & mViewArmies) != 0u) ? 1u : 0u;
+        if (!team.observer && (team.mask & sightArmies) != 0u) {
+          mBlipViewers.push_back({.slot = static_cast<std::uint32_t>(army), .armies = team.mask});
+        }
         continue;
       }
       const moho::CArmyImpl* const owner = sim.mArmiesList[army];
-      mHasView[army] = army >= kMaxViews || (mSkipCivilians && owner != nullptr && owner->IsCivilian()) ||
-          (mViewArmies & (std::uint32_t{1} << army)) == 0u
-        ? 0u
-        : 1u;
+      if (army >= kMaxViews || (mSkipCivilians && owner != nullptr && owner->IsCivilian())) {
+        mHasView[army] = 0u;
+        continue;
+      }
+      const std::uint32_t bit = std::uint32_t{1} << army;
+      mHasView[army] = (mViewArmies & bit) != 0u ? 1u : 0u;
+      if (!mTeamsOn && (sightArmies & bit) != 0u) {
+        mBlipViewers.push_back({.slot = static_cast<std::uint32_t>(army), .armies = bit});
+      }
     }
 
     if (mSharedRecords != nullptr) {
@@ -368,6 +379,7 @@ namespace scfa::remote
         }
         team.mask &= ~(std::uint32_t{1} << leaving);
         mCutArmies |= std::uint32_t{1} << leaving;
+        RequestEveryEntity(); // what only its intel showed leaves the team's view, also where nothing changes
         scfa::Warnf(
           "views: army index %d is no longer allied with the rest of its team; from now on its player gets only a view "
           "of their own units",
@@ -432,8 +444,8 @@ namespace scfa::remote
       return view;
     }
     const STeam& team = mTeams[static_cast<std::size_t>(view - mArmySlots)];
-    const std::uint32_t holders = team.mask & static_cast<std::uint32_t>(facts.blipNeedsFlush);
-    return holders != 0u ? std::countr_zero(holders) : TeamLead(team);
+    const std::int32_t army = BlipRecordArmy(facts, team.mask);
+    return army >= 0 ? army : TeamLead(team);
   }
 
   SViewVisibility CViewPackets::VisibilityFor(
@@ -548,11 +560,12 @@ namespace scfa::remote
       if (!visibility.published) {
         continue;
       }
-      const moho::SPerArmyReconInfo& recon =
-        changed.target.blip
-          ->mReconDat[static_cast<std::size_t>(ReconArmyFor(static_cast<std::int32_t>(army), changed.facts))];
+      const std::int32_t reconArmy = ReconArmyFor(static_cast<std::int32_t>(army), changed.facts);
+      const moho::SPerArmyReconInfo& recon = changed.target.blip->mReconDat[static_cast<std::size_t>(reconArmy)];
       std::uint32_t vision = 0;
       const bool hasVision = ViewVision(changed, army, vision);
+      const bool isAllied =
+        moho::IsAlliedBlip(*changed.target.blip, changed.target.blip->mCreator.GetObjectPtr(), reconArmy);
       const SBlipKey key{
         static_cast<std::int32_t>(visibility.mode),
         static_cast<std::uint32_t>(recon.mReconFlags),
@@ -562,7 +575,8 @@ namespace scfa::remote
         std::bit_cast<std::uint32_t>(recon.mFractionComplete),
         static_cast<std::uint32_t>(recon.mMaybeDead),
         vision,
-        hasVision
+        hasVision,
+        isAllied
       };
       int match = 0;
       while (match < count && !(keys[match] == key)) {
@@ -605,6 +619,7 @@ namespace scfa::remote
         changed.created.store(changed.before.created, std::memory_order_relaxed);
         changed.hasVision.store(changed.before.hasVision, std::memory_order_relaxed);
         changed.hasCreator = false;
+        changed.seeing = 0u;
         // Plan WPR.35: the creation goes with the update, as the record both make is shared.
         if (
           mSharedRecords != nullptr && target.unit == nullptr && target.blip == nullptr &&
@@ -634,6 +649,11 @@ namespace scfa::remote
             changed.creatorVision =
               static_cast<moho::Entity*>(creator)->mVarDat.mIntelAttributes.GetRange(moho::ENTATTR_Vision);
             changed.hasCreator = true;
+            if (mTrackSights) {
+              const auto& records = target.blip->mReconDat;
+              changed.seeing =
+                ViewsSeeingUnit(changed.facts, target.blip->IsFake(), {records.begin(), records.size()}, mBlipViewers);
+            }
           }
           changed.blipRecordCount = 0;
           if (mDirectUpdates && mSharedRecords != nullptr && CSharedEntityRecords::Shareable(entity)) {
@@ -716,15 +736,19 @@ namespace scfa::remote
             const std::size_t view = changed.blipRecordView[k];
             std::uint32_t vision = 0;
             const bool hasVision = ViewVision(changed, view, vision);
+            const std::int32_t reconArmy = ReconArmyFor(static_cast<std::int32_t>(view), changed.facts);
+            const std::optional<moho::SAlliedBlipOverrides> allied =
+              moho::AlliedBlipOverrides(*changed.target.blip, changed.target.blip->mCreator.GetObjectPtr(), reconArmy);
             mSharedRecords->FillBlipRecord(
               mSharedRecords->BlipRecord(changed.firstBlipRecord + k),
               block,
               *changed.target.blip,
               changed.target.requestRefreshUI,
-              static_cast<std::size_t>(ReconArmyFor(static_cast<std::int32_t>(view), changed.facts)),
+              static_cast<std::size_t>(reconArmy),
               VisibilityFor(sim, static_cast<std::int32_t>(view), changed.facts).mode,
               vision,
-              hasVision
+              hasVision,
+              allied
             );
           }
         }
@@ -739,9 +763,23 @@ namespace scfa::remote
 
   void CViewPackets::WriteChangedEntities()
   {
+    mBlipSights.clear();
     for (std::size_t i = 0; i < Entities().size(); ++i) {
       const SChangedView& changed = mChanged[i];
       const auto id = static_cast<std::uint32_t>(changed.target.entity->id_);
+      if (
+        mTrackSights && changed.target.blip != nullptr &&
+        (changed.facts.destroyed || changed.seeing != changed.before.seeing)
+      ) {
+        const moho::Unit* const creator = changed.target.blip->mCreator.GetObjectPtr();
+        mBlipSights.push_back(
+          {.blip = id,
+           .unit = creator != nullptr ? static_cast<std::uint32_t>(creator->id_) : 0u,
+           .views = changed.seeing,
+           .mobile = changed.target.blip->mDeleteWhenStale != 0u,
+           .gone = changed.facts.destroyed}
+        );
+      }
       // Every view unpublishes an entity in its destroy pass: a later entity with this id is a new one.
       if (changed.facts.destroyed) {
         if (changed.before.visions != kNoVisions) {
@@ -755,13 +793,17 @@ namespace scfa::remote
       }
       const std::uint32_t created = changed.created.load(std::memory_order_relaxed);
       const std::uint32_t hasVision = changed.hasVision.load(std::memory_order_relaxed);
-      if (created == changed.before.created && hasVision == changed.before.hasVision) {
+      if (
+        created == changed.before.created && hasVision == changed.before.hasVision &&
+        changed.seeing == changed.before.seeing
+      ) {
         continue;
       }
       SEntityViews* const found = mEntityViews.Find(id);
       SEntityViews& views = found != nullptr ? *found : mEntityViews.Insert(id, changed.before);
       views.created = created;
       views.hasVision = hasVision;
+      views.seeing = changed.seeing;
     }
   }
 
@@ -861,9 +903,10 @@ namespace scfa::remote
         changed.target.shared->UseMode(visibility.mode);
         direct.created = !wasCreated;
       }
+      const std::int32_t reconArmy = ReconArmyFor(army, changed.facts);
       direct.target = &changed.target;
       direct.blipRecord = blipRecord;
-      direct.army = static_cast<std::uint8_t>(ReconArmyFor(army, changed.facts));
+      direct.army = static_cast<std::uint8_t>(reconArmy);
       direct.mode = static_cast<std::uint8_t>(visibility.mode);
       direct.vision = vision;
       direct.hasVision = hasVision;
@@ -880,9 +923,11 @@ namespace scfa::remote
     } else if (blip != nullptr) {
       const moho::SPerArmyReconInfo& recon = blip->mReconDat[static_cast<std::size_t>(army)];
       moho::Unit* const creator = blip->mCreator.GetObjectPtr();
+      const std::optional<moho::SAlliedBlipOverrides> allied = moho::AlliedBlipOverrides(*blip, creator, army);
       if (hasVision) {
         block.mIntelAttributes.SetIntelRadius(moho::ENTATTR_Vision, static_cast<int>(vision));
       }
+      ApplyAlliedBlipEntityOverrides(block, allied);
 
       moho::SUnitVariableUpdateEntry& update = out.mUnitUpdates.emplace_back();
       update.mEntityId = entity.id_;
@@ -892,6 +937,7 @@ namespace scfa::remote
       if (creator != nullptr) {
         update.mVariableData.mStunTicks = creator->mUnitVarDat.mStunTicks != 0 ? 1 : 0;
       }
+      moho::ApplyAlliedBlipUnitOverrides(update.mVariableData, allied);
       update.mReconFlags = static_cast<std::int32_t>(recon.mReconFlags);
 
       // The entity block from the recon record.

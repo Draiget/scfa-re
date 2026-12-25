@@ -33,6 +33,7 @@
 #include "scfa/core/utils/Global.h"
 #include "legacy/containers/HashMap.h"
 #include "legacy/containers/Vector.h"
+#include "platform/NanSign.h"
 
 namespace
 {
@@ -718,8 +719,8 @@ namespace scfa::HaStar
     const float cost
   )
   {
-    const float dx = std::fabs(static_cast<float>(static_cast<int>(from.x) - static_cast<int>(to.x)));
-    const float dz = std::fabs(static_cast<float>(static_cast<int>(from.z) - static_cast<int>(to.z)));
+    const float dx = platform::Abs(static_cast<float>(static_cast<int>(from.x) - static_cast<int>(to.x)));
+    const float dz = platform::Abs(static_cast<float>(static_cast<int>(from.z) - static_cast<int>(to.z)));
     const float distance = (dz <= dx) ? (dz * 0.41421354f + dx) : (dx * 0.41421354f + dz);
     return static_cast<std::int8_t>(static_cast<int>(QuantizeEdgeCost(cost, distance)));
   }

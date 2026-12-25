@@ -55,6 +55,8 @@
 #include "moho/terrain/TerrainDecalEarlyOut.h"
 #include "moho/terrain/TerrainTessellation.h"
 #include "moho/terrain/TerrainDecalPatch.h"
+#include "moho/terrain/TerrainStrataPatch.h"
+#include "moho/terrain/TerrainStrataSkip.h"
 #include "moho/terrain/water/TerrainWaterLevelPatch.h"
 #include "moho/terrain/water/TerrainWaterLevels.h"
 #include "moho/terrain/water/WaterEffectPatch.h"
@@ -1343,18 +1345,56 @@ technique EditorMeshFill
       // Added in our engine implementation (ren_DecalEarlyOut, TerrainDecalPatch.h): the albedo decal shaders stop
       // before their lighting in the 2 x 2 blocks they leave as they are. First in the terrain chain, on the shipped
       // text; the patches after it find their anchors as before. Direct3D 12 and Vulkan (shader model 6 derivatives).
+      // With it, on the same two (ren_TerrainStrataSkip, TerrainStrataPatch.h): the ground's shaders read only the
+      // layers that show.
       if (std::strcmp(effectBaseName.c_str(), "terrain") == 0) {
-        terrain::SetDecalEarlyOutBuilt(terrain::DecalEarlyOutWanted());
+        const bool decalsWanted = terrain::DecalEarlyOutWanted();
+        const int strataWanted = terrain::StrataSkipWanted();
+        terrain::SetDecalEarlyOutBuilt(decalsWanted);
+        terrain::SetStrataSkipBuilt(strataWanted);
         TERRAIN_SetTessellationBuilt(ren_TerrainTessellation);
         if (
           deviceContext != nullptr &&
           (deviceContext->mDeviceType == scfa::gal::DeviceApi::Direct3D12 ||
            deviceContext->mDeviceType == scfa::gal::DeviceApi::Vulkan) &&
-          effectByteCount > 0U && !water::TerrainWaterLevelsAdditionsDisabled() && terrain::DecalEarlyOutWanted()
+          effectByteCount > 0U && !water::TerrainWaterLevelsAdditionsDisabled() && (decalsWanted || strataWanted != 0)
         ) {
           std::string text(effectSourceBuffer.GetPtr(0U, 0U), effectByteCount);
-          const terrain::TerrainDecalPatchResult patch = terrain::PatchTerrainDecalEarlyOut(text);
-          if (patch.patched) {
+          bool changed = false;
+          if (decalsWanted) {
+            const terrain::TerrainDecalPatchResult patch = terrain::PatchTerrainDecalEarlyOut(text);
+            if (patch.patched) {
+              changed = true;
+              terrainLevelVariant += ".decalq1";
+              scfa::Logf(
+                "Decals: %s patched, %d albedo decal shaders skip the blocks they leave as they are%s%s",
+                effectBaseName.c_str(),
+                patch.sites,
+                patch.error.empty() ? "" : "; skipped: ",
+                patch.error.c_str()
+              );
+            } else {
+              scfa::Warnf("Decals: %s not patched with the early-out: %s", effectBaseName.c_str(), patch.error.c_str());
+            }
+          }
+          if (strataWanted != 0) {
+            const bool check = strataWanted == 2;
+            const terrain::TerrainStrataPatchResult patch = terrain::PatchTerrainStrataSkip(text, check);
+            if (patch.patched) {
+              changed = true;
+              terrainLevelVariant += check ? ".strata1c" : ".strata1";
+              scfa::Logf(
+                "Terrain layers: %s patched, %d shaders read %d layer values only where their masks show them%s",
+                effectBaseName.c_str(),
+                patch.shaders,
+                patch.reads,
+                check ? " (check: a skipped layer glares)" : ""
+              );
+            } else {
+              scfa::Warnf("Terrain layers: %s not patched: %s", effectBaseName.c_str(), patch.error.c_str());
+            }
+          }
+          if (changed) {
             effectSourceBuffer = scfa::CopyMemBuffer(text.data(), text.size());
             effectByteCount = text.size();
             mergedBuffer = scfa::AllocMemBuffer(compatByteCount + effectByteCount);
@@ -1362,16 +1402,6 @@ technique EditorMeshFill
               std::copy_n(compatStateBuffer.GetPtr(0U, 0U), compatByteCount, mergedBuffer.GetPtr(0U, 0U));
             }
             std::copy_n(text.data(), text.size(), mergedBuffer.GetPtr(compatByteCount, 0U));
-            terrainLevelVariant += ".decalq1";
-            scfa::Logf(
-              "Decals: %s patched, %d albedo decal shaders skip the blocks they leave as they are%s%s",
-              effectBaseName.c_str(),
-              patch.sites,
-              patch.error.empty() ? "" : "; skipped: ",
-              patch.error.c_str()
-            );
-          } else {
-            scfa::Warnf("Decals: %s not patched with the early-out: %s", effectBaseName.c_str(), patch.error.c_str());
           }
         }
       }
@@ -1567,8 +1597,28 @@ technique EditorMeshFill
           scfa::Warnf("ParticleLowRes: %s not patched: %s", effectBaseName.c_str(), patch.error.c_str());
         }
       }
+      // Added in our engine implementation (`ren_ParticleVertices`): on top of either text the techniques that draw
+      // particles as plain vertices. An effect that does not build with them is built again without.
+      const scfa::MemBuffer<char> bufferWithoutVertices = mergedBuffer;
+      int particleVertices = 0;
       if (std::strcmp(effectBaseName.c_str(), "particle") == 0) {
         SetParticleEffectPatched(patchedParticles);
+        if (
+          deviceContext != nullptr && scfa::gal::UsesD3D10EffectDialect(deviceContext->mDeviceType) &&
+          effectByteCount > 0U && particlelowres::VerticesWanted()
+        ) {
+          std::string text(mergedBuffer.GetPtr(compatByteCount, 0U), mergedBuffer.Size() - compatByteCount);
+          particleVertices = AddParticleVertices(text);
+          if (particleVertices != 0) {
+            mergedBuffer = scfa::AllocMemBuffer(compatByteCount + text.size());
+            if (compatByteCount > 0U) {
+              std::copy_n(compatStateBuffer.GetPtr(0U, 0U), compatByteCount, mergedBuffer.GetPtr(0U, 0U));
+            }
+            std::copy_n(text.data(), text.size(), mergedBuffer.GetPtr(compatByteCount, 0U));
+          }
+          scfa::Logf("ParticleVertices: %s built with %d techniques", effectBaseName.c_str(), particleVertices);
+        }
+        SetParticleVerticesReady(particleVertices != 0);
       }
 
       // Builds the effect, from its compiled copy in the cache when that is at
@@ -1697,8 +1747,9 @@ technique EditorMeshFill
         // `extraVariant` goes into the cache's name.
         const auto buildFrom = [&](const scfa::MemBuffer<char>& text, const char* const extraVariant) {
           const fa::string cachePath = cacheDirectory + "/" + mName + terrainLevelVariant.c_str() +
-            shadowVariant.c_str() + lightVariant.c_str() + (patchedParticles ? ".lowres" : "") + waterVariant.c_str() +
-            weatherVariant + snowVariant + extraVariant + variant + engineVersion;
+            shadowVariant.c_str() + lightVariant.c_str() + (patchedParticles ? ".lowres" : "") +
+            (particleVertices != 0 ? ".vertices" : "") + waterVariant.c_str() + weatherVariant + snowVariant +
+            extraVariant + variant + engineVersion;
           SDiskFileInfo cacheInfo{};
           bool useCachePayload = false;
           if (waitHandleSet->GetFileInfo(cachePath.c_str(), &cacheInfo, false)) {
@@ -2298,6 +2349,17 @@ technique EditorMeshFill
           }
         }
       }
+      if (!mEffect && particleVertices != 0) {
+        try {
+          createEffect(false);
+        } catch (const std::exception& exception) {
+          scfa::Warnf("%s: %s; building it without particles as plain vertices", effectFilePath, exception.what());
+          mEffect.reset();
+          particleVertices = 0;
+          SetParticleVerticesReady(false);
+          mergedBuffer = bufferWithoutVertices;
+        }
+      }
       if (!mEffect) {
         if (patchedParticles) {
           try {
@@ -2402,6 +2464,14 @@ technique EditorMeshFill
   )
   {
     return mTechniques.find(technique);
+  }
+
+  bool CD3DEffect::HasTechnique(
+    const char* const techniqueName
+  )
+  {
+    const fa::string name(techniqueName, std::char_traits<char>::length(techniqueName));
+    return GetFidelityDefinitions(Technique(name)) != mTechniques.end();
   }
 
   /**

@@ -35,6 +35,7 @@ namespace moho
   int ren_TaaReject = 1;
   // Added in our engine implementation: the size of the history. See TemporalAAShader.h.
   int ren_TaaPack = 1;
+  int ren_TaaTiles = 1;
 
   namespace
   {
@@ -43,6 +44,13 @@ namespace moho
       "ren_Taa: 1 (the default) the last frames are kept at 16 bits a channel, half the graphics memory and half of "
       "what the resolve reads and writes a pixel; 0 four floats a pixel, as before.",
       &ren_TaaPack
+    );
+
+    TConVar<int> gTConVar_ren_TaaTiles(
+      "ren_TaaTiles",
+      "ren_Taa: 1 (the default) the resolve reads the pixels round a group of 8x8 once for the group; 0 every pixel "
+      "reads its own neighbours. The same picture; not while the world is drawn smaller than the view.",
+      &ren_TaaTiles
     );
 
     TConVar<int> gTConVar_ren_Taa(
@@ -131,6 +139,7 @@ namespace moho
       mPacked = packed;
       mSupported = false;
       mCompute.reset();
+      mTilesCompute.reset();
       mComposite.reset();
       mHistory[0].reset();
       mHistory[1].reset();
@@ -147,6 +156,11 @@ namespace moho
         compute.sourceBytes = source.size();
         compute.computeEntry = "TaaCS";
         mCompute = device->CreateGpuProgram(compute);
+        const std::string tiles = "#define TAA_TILES 1\n" + source;
+        compute.name = packed ? "TemporalAATilesPacked" : "TemporalAATiles";
+        compute.source = tiles.c_str();
+        compute.sourceBytes = tiles.size();
+        mTilesCompute = device->CreateGpuProgram(compute);
 
         scfa::gal::GpuProgramDesc composite{};
         composite.name = packed ? "TemporalAACompositePacked" : "TemporalAAComposite";
@@ -295,7 +309,8 @@ namespace moho
     const int x,
     const int y,
     const int width,
-    const int height
+    const int height,
+    const bool composite
   )
   {
     if (!mPending) {
@@ -347,7 +362,7 @@ namespace moho
     const int read = mCurrent;
     const int write = 1 - mCurrent;
     scfa::gal::GpuDispatch dispatch{};
-    dispatch.program = mCompute.get();
+    dispatch.program = (ren_TaaTiles != 0 && !upscaled && mTilesCompute != nullptr ? mTilesCompute : mCompute).get();
     dispatch.bindings.constants = &constants;
     dispatch.bindings.constantBytes = sizeof(constants);
     dispatch.bindings.readBuffers[0] = mHistory[read].get();
@@ -363,20 +378,35 @@ namespace moho
       mDevice->DispatchGpuProgram(dispatch);
     }
 
-    const scfa::gal::RenderProfileScope profile("TaaCopy");
+    mCurrent = write;
+    mHistoryValid = true;
+    mPrevViewProjection = mViewProjection;
+    if (composite) {
+      DrawResult(x, y, width, height);
+    }
+    return true;
+  }
 
+  void TemporalAA::DrawResult(
+    const int x,
+    const int y,
+    const int width,
+    const int height
+  )
+  {
+    const scfa::gal::RenderProfileScope profile("TaaCopy");
+    TaaConstants constants{};
+    constants.viewRect[0] = static_cast<float>(x);
+    constants.viewRect[1] = static_cast<float>(y);
+    constants.viewRect[2] = static_cast<float>(width);
+    constants.viewRect[3] = static_cast<float>(height);
     scfa::gal::GpuDrawCall draw{};
     draw.program = mComposite.get();
     draw.bindings.constants = &constants;
     draw.bindings.constantBytes = sizeof(constants);
-    draw.bindings.readBuffers[0] = mHistory[write].get();
+    draw.bindings.readBuffers[0] = mHistory[mCurrent].get();
     draw.vertexCountPerInstance = 3U;
     draw.instanceCount = 1U;
     mDevice->DrawGpuProgram(draw);
-
-    mCurrent = write;
-    mHistoryValid = true;
-    mPrevViewProjection = mViewProjection;
-    return true;
   }
 } // namespace moho

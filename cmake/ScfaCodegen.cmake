@@ -10,9 +10,9 @@
 #
 #  - Math library calls stay calls. With the functions recognised as builtins, LLVM folds them on constant arguments with
 #    the compiler's own libm, rewrites pow(x, 2.0) to x*x and pow(2.0, x) to exp2, and - because it then treats them as not
-#    reading memory - may move them across the _controlfp/_set_SSE2_enable calls that pick the CRT's x87 bodies at PC24.
-#    The game's results come from those bodies (pow(21.4163856f, 2) is not x*x there), so the transcendental functions are
-#    not builtins. Exact functions (fabs, floor, ceil, trunc, fmod, ldexp, ...) are unaffected and keep their builtins.
+#    reading memory - may move them across the _controlfp calls that set the precision. The game's results come from the
+#    x87 bodies of the original's CRT at 24 bits (pow(21.4163856f, 2) is not x*x there), so the transcendental functions
+#    are not builtins. Exact functions (fabs, floor, ceil, trunc, fmod, ldexp, ...) are unaffected and keep their builtins.
 #
 #  - x86: sqrt is a CRT call as well, the clang counterpart of platform/X87SqrtCall.h's `#pragma function(sqrt)`. These
 #    options are what hold it: with them, clang reports that pragma as ignored (-Wignored-pragma-intrinsic). Under the
@@ -79,5 +79,23 @@ add_library(scfa::codegen ALIAS scfa_codegen)
 
 scfa_options_for(_scfa_options compile engine)
 target_compile_options(scfa_codegen INTERFACE ${_scfa_options})
+
+if(SCFA_PLATFORM_POSIX)
+  # What a C++ command gets from the toolchain, the directory's own options and this file, in order, one option a line:
+  # codegen-CXX.txt.
+  # - Read by: cmake/ScfaCheckX87Commands.cmake, which allows the software x87 these and the options of
+  #   cmake/ScfaX87Codegen.cmake only.
+  # - Not for a multi-configuration generator: the file would differ between its configurations.
+  get_property(_multi_config GLOBAL PROPERTY GENERATOR_IS_MULTI_CONFIG)
+  if(NOT _multi_config)
+    get_directory_property(_everywhere COMPILE_OPTIONS)
+    get_target_property(_options scfa_codegen INTERFACE_COMPILE_OPTIONS)
+    string(TOUPPER "${CMAKE_BUILD_TYPE}" _config)
+    separate_arguments(_flags NATIVE_COMMAND "${CMAKE_CXX_FLAGS} ${CMAKE_CXX_FLAGS_${_config}}")
+    file(GENERATE OUTPUT "${CMAKE_BINARY_DIR}/codegen-$<COMPILE_LANGUAGE>.txt"
+         CONTENT "$<$<COMPILE_LANGUAGE:CXX>:$<JOIN:${_flags};${_everywhere};${_options},\n>>\n")
+  endif()
+endif()
+
 scfa_options_for(_scfa_options link programs)
 target_link_options(scfa_codegen INTERFACE ${_scfa_options})

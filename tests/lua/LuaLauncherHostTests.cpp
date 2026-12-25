@@ -74,7 +74,8 @@ namespace
           if path == '/scfa/modules/lua/ui/launcher/battle.lua' then return battle end
           if path == '/scfa/modules/lua/ui/launcher/theme.lua' then return theme end
           if path == '/scfa/modules/lua/ui/launcher/widgets.lua' then return widgets end
-          if path == '/scfa/modules/lua/ui/launcher/gamecards.lua' then return { FeaturedMods = {} } end
+          if path == '/scfa/modules/lua/ui/launcher/gamecards.lua' then
+            return { FeaturedMods = {}, ModName = function(mod) return mod end } end
           -- The dialog's fixed parts are built from layout specs: fields through the theme's stand-in, so the join
           -- code still gets its text, and everything else as a plain control.
           if path == '/scfa/modules/lua/ui/core/ui.lua' then return { Build = function(parent, specs)
@@ -145,6 +146,54 @@ namespace
     Run("for _, run in threads do run() end");
     EXPECT_TRUE(Bool("return root.gone == true"));
     EXPECT_EQ(Num("return quits"), 1.0);
+  }
+
+  // On co-op's files a skirmish map has no start positions: after a co-op game was joined, the lobby had two closed
+  // slots.
+  TEST_F(
+    LuaLauncherHost,
+    ASkirmishLeavesTheFilesOfCoopFirst
+  )
+  {
+    Run(R"(
+      ForkThread = noop
+      function FafOnline_Status() return { loadedMod = loaded } end
+      function FafOnline_RestartOn(mod, action)
+        if refusal then return false, refusal end
+        restarts, asked = restarts + 1, action
+        return mod == 'faf'
+      end
+      function On(mod)
+        loaded, restarts, opened, page = mod, 0, 0, nil
+        launcher = NewLauncher({ page = 'online', StopSounds = noop,
+          TutorialPrompt = function(self, go) go() end,
+          OpenScreen = function(self, name) assert(name == 'Skirmish') opened = opened + 1 end,
+          ShowPage = function(self, name) page = name end })
+        return launcher
+      end)");
+    for (const char* const mod : {"coop", "tutorials"}) {
+      Run("On('" + std::string(mod) + "'):Skirmish()");
+      EXPECT_EQ(Num("return restarts"), 1.0) << mod;
+      EXPECT_EQ(Num("return opened"), 0.0) << mod;
+    }
+    // The new start goes on with it, on the page it was asked for on, without a sign-in to FAF. A join waits for one.
+    Run(R"(
+      function GetSystemTimeSeconds() return 10 end
+      On('faf')
+      launcher.resume, launcher.resumeSince = asked, 0
+      launcher:ResumeWithoutLobby())");
+    EXPECT_EQ(Num("return opened"), 1.0);
+    EXPECT_EQ(Num("return restarts"), 0.0);
+    EXPECT_EQ(Str("return page"), "online");
+    Run(R"(
+      launcher.resume = { kind = 'join' }
+      launcher:ResumeWithoutLobby())");
+    EXPECT_EQ(Str("return launcher.resume.kind"), "join");
+    // Any other featured mod keeps its skirmish, and so does co-op when the game can't start again.
+    Run("On('nomads'):Skirmish()");
+    EXPECT_EQ(Num("return opened + restarts * 10"), 1.0);
+    Run("refusal = 'a match is running' On('coop'):Skirmish()");
+    EXPECT_EQ(Num("return opened + restarts * 10"), 1.0);
   }
 
   TEST_F(

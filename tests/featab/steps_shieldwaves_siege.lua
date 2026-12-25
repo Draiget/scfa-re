@@ -9,7 +9,7 @@ AB_PRESETS = {
     over = { 80, 1.2, 0.4, 0, 2 },
 }
 AB_STEPS = {
-    { 'warm', { 'ren_Weather 0', 'ren_ShieldRipples 1', 'ren_Ui 0',
+    { 'warm', { 'ren_Weather 0', 'ren_ShieldRipples 1', 'ren_ShieldRipplesDebug 1', 'ren_Ui 0',
         "UI_Lua import('/lua/ui/game/gamemain.lua').HideGameUI('on')" }, 'wide' },
     { 'wide', {}, 'wide' }, { 'south', {}, 'south' }, { 'east', {}, 'east' }, { 'north', {}, 'north' },
     { 'west', {}, 'west' }, { 'over', {}, 'over' },

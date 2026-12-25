@@ -49,6 +49,17 @@ namespace moho
 
   ParticleEffectPatchResult PatchParticleEffect(std::string& source);
 
+  // Particles as plain vertices (`ren_ParticleVertices`): for every technique with WorldVS or WorldVSAlign, a
+  // `<name>_XV` twin whose vertex shader finds its particle and its corner by the vertex's number (vertex format 25).
+  // The low-resolution twins get none: their passes draw buffer by buffer. Goes on top of the patch above or on the
+  // original text; returns the number of twins, 0 with the text untouched when it lacks either shader or they take
+  // other parameters than FAF's. A technique with several passes or another vertex shader gets none.
+  int AddParticleVertices(std::string& source);
+
+  // Whether the effect that is loaded now has those twins (as ParticleEffectPatched below).
+  void SetParticleVerticesReady(bool ready) noexcept;
+  [[nodiscard]] bool ParticleVerticesReady() noexcept;
+
   // True when the environment variable SCFA_NO_RENDER_ADDITIONS is 1: the same kill switch as RenderAdditionsDisabled()
   // in WRenViewport.cpp (which is private to that file).
   [[nodiscard]] bool ParticleAdditionsDisabled() noexcept;

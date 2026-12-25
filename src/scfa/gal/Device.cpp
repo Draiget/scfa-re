@@ -444,6 +444,10 @@ namespace scfa::gal
     VertexBuffer&
   )
   {}
+  void Device::PrepareToRead(
+    RenderTarget&
+  )
+  {}
   bool Device::CopyVertexBufferRegion(
     VertexBuffer&,
     std::uint32_t,

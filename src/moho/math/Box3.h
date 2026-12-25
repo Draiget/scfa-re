@@ -10,6 +10,7 @@
 
 #include "moho/math/Simd.h"
 #include "moho/math/Vector3.h"
+#include "platform/NanSign.h"
 
 namespace scfa
 {
@@ -128,8 +129,8 @@ namespace moho::math
       } else {
         Vector3<Real> r;
         for (int i = 0; i < 3; ++i) {
-          r[i] =
-            std::fabs(Axis[0][i]) * Extent[0] + std::fabs(Axis[1][i]) * Extent[1] + std::fabs(Axis[2][i]) * Extent[2];
+          r[i] = platform::Abs(Axis[0][i]) * Extent[0] + platform::Abs(Axis[1][i]) * Extent[1] +
+            platform::Abs(Axis[2][i]) * Extent[2];
         }
         outMin = Vector3<Real>(Center.x - r.x, Center.y - r.y, Center.z - r.z);
         outMax = Vector3<Real>(Center.x + r.x, Center.y + r.y, Center.z + r.z);

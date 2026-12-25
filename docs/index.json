@@ -53,7 +53,8 @@
     {"file": "modding/MOD_FONTS.md", "title": "Fonts and text scale for mods", "kind": "guide", "about": "Loading a mod's own font and following the interface's text scale."},
     {"file": "modding/WATER_BODIES.md", "title": "Water bodies: lakes at their own levels", "kind": "guide", "about": "Lakes, pools and rivers at their own water levels, set in a map's scenario file."},
     {"file": "modding/PEER_FEATURES.md", "title": "Peer features", "kind": "design", "about": "Features that need every player on this engine: which they are, how players learn what the others have, how to add one."},
-    {"file": "modding/RIVERS.md", "title": "Rivers: sloped water, flow and falls", "kind": "design", "about": "A map's water body as a river: a surface that follows a centreline downhill, a flow direction, and falls."}
+    {"file": "modding/RIVERS.md", "title": "Rivers: sloped water, flow and falls", "kind": "design", "about": "A map's water body as a river: a surface that follows a centreline downhill, a flow direction, and falls."},
+    {"file": "modding/MAP_ENVIRONMENT.md", "title": "Map environment: time of day, weather, fog and exposure", "kind": "guide", "about": "The hour of the day, the weather, the fog and the exposure a map's environment file or its scripts set, and what the player's options allow of it."}
    ]
   },
   {
@@ -113,7 +114,8 @@
     {"file": "development/COMMANDS.md", "title": "The launch commands: decisions and reasons", "kind": "design", "about": "The launch commands: what was decided about each, why, and what a change needs."},
     {"file": "development/TOOLCHAINS.md", "title": "Toolchains", "kind": "reference", "about": "Where every tool's version is set, for each system."},
     {"file": "development/PR_REPLAY_CHECK.md", "title": "PR replay check", "kind": "guide", "about": "The replays to play before a pull request that can change the simulation, and how to read the result."},
-    {"file": "development/RETAIL_REPLAY_PARITY.md", "title": "Retail replay parity", "kind": "report", "about": "How replays are checked bit for bit against the original game, and the latest results."}
+    {"file": "development/RETAIL_REPLAY_PARITY.md", "title": "Retail replay parity", "kind": "report", "about": "How replays are checked bit for bit against the original game, and the latest results."},
+    {"file": "development/X87_MATH.md", "title": "x87 math", "kind": "design", "about": "How the simulation gets an Intel x87 unit's exact results on every processor, and how that is proved."}
    ]
   },
   {

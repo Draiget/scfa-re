@@ -103,6 +103,12 @@ do
         for _, item in video.items do
             if item.key == 'primary_adapter' then
                 item.default = 'borderless'
+                -- What FAF saves in place of 'overridden', the default while the command line sets the mode: 1024x768.
+                item.ignore = function(value)
+                    if value == 'overridden' then
+                        return 'borderless'
+                    end
+                end
                 local states = item.custom and item.custom.states
                 local listed = false
                 for _, state in states or {} do
@@ -312,7 +318,7 @@ do
 end
 
 -- Queue over reclaim and over dying structures (ui_QueueOverReclaim, ui_QueueOverDying): client-only placement checks,
--- off unless the player turns them on.
+-- and assist orders from factories to the units they make (ui_ShareFactoryAssist): off unless the player turns them on.
 do
     local function Supported(command)
         local kind = type(ConTextMatches)
@@ -369,6 +375,19 @@ do
                 .. "The engineer goes there and builds as soon as the structure is gone."
                 .. " Only in games where every player runs this engine."))
         end
+        if Supported('ui_ShareFactoryAssist') and not HasOptionKey(gameplay.items, 'share_factory_assist') then
+            table.insert(entries, Toggle('ui_ShareFactoryAssist', 'share_factory_assist',
+                "Factory Assist Orders",
+                "Allow factories to issue assist orders for produced units (target assistance or ground rally point). " ..
+                "Assisting another factory as the first command copies its build queue; queuing with Shift makes " ..
+                "produced units assist it."))
+        end
+        if Supported('ui_ShareFactoryAssistDisableQueueCopy') and not HasOptionKey(gameplay.items, 'share_factory_assist_disable_queue_copy') then
+            table.insert(entries, Toggle('ui_ShareFactoryAssistDisableQueueCopy', 'share_factory_assist_disable_queue_copy',
+                "Factory Assist: Skip Build Queue Copy",
+                "With Factory Assist Orders enabled, assisting another factory as the first command makes produced " ..
+                "units assist it instead of copying its build queue."))
+        end
 
         local position = table.getn(gameplay.items) + 1
         for index, item in ipairs(gameplay.items) do
@@ -383,6 +402,60 @@ do
         for offset, entry in ipairs(entries) do
             table.insert(gameplay.items, position + offset - 1, entry)
         end
+    end
+end
+
+-- Allied intel range rings (range_RenderAlliedIntel): merge allied Radar, Sonar, Omni, and CounterIntel into overlays.
+do
+    local command = 'range_RenderAlliedIntel'
+    local function Supported()
+        local kind = type(ConTextMatches)
+        if kind ~= 'function' and kind ~= 'cfunction' then
+            return false
+        end
+        local ok, matches = pcall(ConTextMatches, command)
+        if not ok or type(matches) ~= 'table' then
+            return false
+        end
+        for _, name in ipairs(matches) do
+            if name == command then
+                return true
+            end
+        end
+        return false
+    end
+
+    local gameplay = options and options.gameplay
+    if Supported() and gameplay and gameplay.items and not HasOptionKey(gameplay.items, 'allied_intel_ranges') then
+        local entry = {
+            title = "Allied Intel Range Rings",
+            key = 'allied_intel_ranges',
+            type = 'toggle',
+            default = 1,
+            tip = "Include allied Radar, Sonar, Omni, and Counter-Intel rings in range overlays (buildings only or all units).",
+            set = function(key, value, startup)
+                if value ~= 0 and value ~= 1 and value ~= 2 then
+                    value = 1
+                end
+                ConExecute("range_RenderAlliedIntel " .. tostring(value))
+            end,
+            custom = {
+                states = {
+                    { text = "<LOC _Off>", key = 0 },
+                    { text = "Buildings only", key = 1 },
+                    { text = "All units", key = 2 },
+                },
+            },
+        }
+
+        local position = table.getn(gameplay.items) + 1
+        for index, item in ipairs(gameplay.items) do
+            if item.key == 'queue_over_reclaim' then
+                position = index + 1
+                break
+            end
+        end
+        table.insert(gameplay.items, position, entry)
     end
 end
 
@@ -433,6 +506,12 @@ do
     local gameplay = options and options.gameplay
     if gameplay and gameplay.items then
         local entries = {}
+        if Supported('ui_AssistConstructionOrders') and not HasOptionKey(gameplay.items, 'assist_construction_orders') then
+            table.insert(entries, Toggle('ui_AssistConstructionOrders', 'assist_construction_orders',
+                "Assist Construction Orders",
+                "Allow engineers to assist queued or unbuilt building blueprints by right-clicking them directly, " ..
+                "or by issuing an explicit Repair order on the blueprint.", 0))
+        end
         if Supported('ui_QueueReorder') and not HasOptionKey(gameplay.items, 'queue_reorder') then
             table.insert(entries, Toggle('ui_QueueReorder', 'queue_reorder', "Queue Editing",
                 "Hold Shift and Alt and right-click a queued order to make the selected units do it first. " ..
@@ -444,6 +523,27 @@ do
                 "Queue Editing: Keep Earlier Orders",
                 "On: an order done first goes to the front and the units keep the orders that were before it. " ..
                 "Off: those units drop the orders that were before it.", 1))
+        end
+        if Supported('ui_ReclaimPropZoom') and not HasOptionKey(gameplay.items, 'reclaim_prop_zoom') then
+            table.insert(entries, {
+                title = "Reclaim Prop Selection Zoom",
+                key = 'reclaim_prop_zoom',
+                type = 'slider',
+                default = 150,
+                tip = "Camera zoom threshold below which props (trees, rocks, wrecks) can be picked for reclaim. Default: 150.",
+                set = function(key, value, startup)
+                    value = tonumber(value) or 150
+                    if value < 10 or value > 1000 then
+                        value = 150
+                    end
+                    ConExecute("ui_ReclaimPropZoom " .. tostring(value))
+                end,
+                custom = {
+                    min = 10,
+                    max = 1000,
+                    inc = 10,
+                },
+            })
         end
 
         local position = table.getn(gameplay.items) + 1
@@ -835,7 +935,9 @@ do
                 type = 'toggle',
                 default = 0,
                 tip = 'Direct3D 9, 12 and Vulkan: rain, snow or a storm on any map, seen only by you. Wet ground and '
-                    .. 'snow build up over a minute. Fades out when zoomed far out so units stay easy to see.',
+                    .. 'snow build up over a minute. Fades out when zoomed far out so units stay easy to see. '
+                    .. '"From the map" shows the weather set by the author of the map; "Changing" lets rain come '
+                    .. 'and go by itself.',
                 set = function(key, value, startup)
                     ConExecute('ren_Weather ' .. tostring(tonumber(value) or 0))
                 end,
@@ -844,6 +946,8 @@ do
                         { text = 'Rain', key = 1 },
                         { text = 'Snow', key = 2 },
                         { text = 'Storm', key = 3 },
+                        { text = 'From the map', key = 4 },
+                        { text = 'Changing', key = 5 },
                         { text = '<LOC _Off>', key = 0 },
                     },
                 },
@@ -1709,7 +1813,8 @@ end
 do
     local ok, why = pcall(function()
         local Prefs = import('/lua/user/prefs.lua')
-        local saved = Prefs.GetFromCurrentProfile('options')
+        -- without a profile nothing is saved, and FAF's Prefs would answer with the defaults of the options loading here
+        local saved = GetPreference('profile.current') and Prefs.GetFromCurrentProfile('options')
         if import('/scfa/modules/lua/ui/fafstart.lua').MigrateSavedDefaults(saved) then
             Prefs.SetToCurrentProfile('options', saved)
             SavePreferences()

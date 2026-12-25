@@ -493,11 +493,24 @@ scfa_wrong_settings(wrong_c compile "${compile_c}" "${compile_options_c}" "${com
 
 # Third-party code and the engine's small libraries. All of it takes the rows FOR everything, and none of it what must never
 # be there. What the simulation computes with takes the rows FOR engine as well: that is each library but those that are
-# named here, which draw, play sound or test.
+# named here, which draw, play sound, test or work on the build's own files.
 set(NO_NUMBERS_OF_THE_SIMULATION
-  "SDL3-static|FAudio-static|gtest(_main)?|scfa_(directxtex|imgui|client_(imaging|dxc)|server_control|pack_zip|x87_registers|fake_steam|fontfuzz)[a-z_]*|[a-z0-9_]+_tests?")
+  "SDL3-static|FAudio-static|gtest(_main)?|scfa_(directxtex|imgui|client_(imaging|dxc)|server_control|pack_zip|call_hash_hooks|plan|x87_registers|fake_steam|fontfuzz)[a-z_]*|[a-z0-9_]+_tests?")
 file(STRINGS "${BUILD}/compile_commands.json" others REGEX "\"command\": .*\\.(c|cc|cpp|cxx)${END}")
 list(FILTER others EXCLUDE REGEX "[/\\]scfa_(sim|engine|client_objs)\\.dir[/\\]")
+# The software x87's own options stand last, and cmake/ScfaCheckX87Commands.cmake judges them: that each is there, in its
+# order, and no other. Only that whole list is left out here, and only for the files that cmake/ScfaX87Codegen.cmake gives
+# it to; what stands before it is judged as everybody's.
+if(EXISTS "${BUILD}/codegen-x87.txt")
+  file(STRINGS "${BUILD}/codegen-x87.txt" x87_options REGEX ".")
+  list(JOIN x87_options " " x87_options)
+  set(x87_files "[/\\](math[/\\]x87[/\\]X87Soft[A-Za-z]*|x87_soft[/\\]X87SoftTesting)\\.cpp${END}")
+  set(x87_commands "${others}")
+  list(FILTER x87_commands INCLUDE REGEX "${x87_files}")
+  list(FILTER others EXCLUDE REGEX "${x87_files}")
+  string(REPLACE " ${x87_options} -o " " -o " x87_commands "${x87_commands}")
+  list(APPEND others ${x87_commands})
+endif()
 list(LENGTH others count)
 math(EXPR sources "${sources} + ${count}")
 # The sources of this repository, whatever program they are compiled into. A test may go without.

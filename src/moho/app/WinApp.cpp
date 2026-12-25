@@ -908,6 +908,8 @@ void moho::WIN_AppExecute(
       continue;
     }
 
+    // Added in our engine implementation: another display, size or rate reaches the options' lists.
+    moho::APP_FollowDisplays();
 #if SCFA_PLATFORM_POSIX
     // Added in our engine implementation: a window size that has settled reaches the
     // device between frames.

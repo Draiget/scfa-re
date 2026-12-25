@@ -2,10 +2,11 @@
 
 # Switches: headless program
 
-70 switches, each with the first sentence of its row. The whole row, with its measurements and the reason for its default, is in [SWITCHES.md](SWITCHES.md) (search for the name) and in [data/switches.json](data/switches.json). [All areas](switches-by-area.md).
+Each switch with the first sentence of its row. The whole row, with its measurements and the reason for its default, is in [SWITCHES.md](SWITCHES.md) (search for the name) and in [data/switches.json](data/switches.json). [All areas](switches-by-area.md).
 
 | Switch | What it does |
 |---|---|
+| `--any-mod-version` | A replay's header names each sim mod by uid and by folder, and the game loads whatever that folder holds<br><sub>Default: off</sub> |
 | `--blueprint-order file` | Writes `ordinal blueprint-id` for every blueprint in the order the game rules loaded them, to compare the load order between platforms |
 | `--bone-stats file` | For every unit the sim publishes a pose for, counts the bones whose local transform changed since the unit's previous beat (exactly, and beyond 0.001 units / 0.0001 in a quaternion component) |
 | `--bot-obs file`<br>`--bot-obs-every n` | With `--focus <army>`: training data for a bot that plays as that army's player (`src/headless/BotObservation.h`)<br><sub>Default: —, 10</sub> |
@@ -46,7 +47,7 @@
 | `--pose-budget-kbps <n>` | With `--seats-listen` or `--view-bench`: as the server's `--pose-budget-kbps`<br><sub>Default: 0 (none)</sub> |
 | `--pose-camera <x,z,half>` | With `--view-bench --focus <army>`: that army's client reports a top-down camera over the square (as `scfa_server_probe --camera-at`), which orders its pose lane under `--pose-budget-kbps`<br><sub>Default: none</sub> |
 | `--pose-check` | With `--seats-listen`: each view's pose lane is applied to a copy of what its client holds (a whole unit replaces its bones, a change adds to them), and every held unit the view doesn't owe a pose is compared with the ...<br><sub>Default: off</sub> |
-| `--pose-dump <prefix>` | With `--view-bench --view-poses --keep-client-data --focus <army>` (serial views, no `--view-pipeline`): one replay, two runtimes of what that army's player sees of its units' bodies (`src/headless/ReplayPoseDump.h`) |
+| `--pose-dump <prefix>` | With `--view-bench --view-poses --keep-client-data --focus <army>` (no `--parallel-views`; with `--view-pipeline` and `--view-teams` from its team's view): one replay, two runtimes of what that army's player sees of its ... |
 | `--pose-tracks <0\|1>` | With `--seats-listen` or `--view-bench`: as the server's `--pose-tracks` (`srv_PoseTracks`)<br><sub>Default: 1</sub> |
 | `--replay file` | The `.scfareplay` to play (required) |
 | `--seats` | Server-mode build. The replay's commands go through the game server's seats, one per command source, as a player's would: the seat's filter takes or refuses each, a source that ended is ejected there, and the server's ...<br><sub>Default: off</sub> |
@@ -74,5 +75,5 @@
 | `--view-pipeline <n>` | With `--view-bench`, a server's view work: n threads of their own do what's left of each view's beat once its records are applied (which entities it holds, its ids, its bytes) while the sim goes on to its next beat, and ...<br><sub>Default: 0</sub> |
 | `--view-poses` | With `--view-bench`: each view's pose lane (the bones a unit's animation moved, `src/remote/wire/PoseLane.h`) is built each beat<br><sub>Default: off</sub> |
 | `--view-tables` | With `--view-bench`: the session tables (sounds, names, deposits, terrain edits and unit stats; `src/remote/wire/SessionTables.h`) are built each beat as a server sends them, and their time is a step of its own<br><sub>Default: off</sub> |
-| `--view-teams` | With `--view-bench`: allies share one team view, as a server with `--team-views`<br><sub>Default: off</sub> |
+| `--view-teams` | With `--view-bench` and `--view-pipeline <n>` (an error without it): allies share one team view, as a server with `--team-views`<br><sub>Default: off</sub> |
 | `--wire-stats file` | Server-mode build. Runs the wire format's entities lane on every beat: the entities the sim published to this run's focus become a view frame, encoded against the previous beat's, decoded and compared |

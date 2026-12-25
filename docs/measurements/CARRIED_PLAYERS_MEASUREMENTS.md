@@ -51,7 +51,7 @@ So a carried player on a real connection should see its orders after roughly 0.2
 
 ## A player's Windows PC as a simulating one
 
-The lab player is also a Windows program: the build target `headless_live` makes `headless_live_x64.exe` (`headless_live.exe` on x86), which is headless with the players' network and `--live-match`. It is built when asked for by name; `headless` itself stays without the game's links, as its import check wants. A PC that simulates runs this program beside the game, as "On my PC" runs the server program ([CLIENT_SERVER.md](../servers/CLIENT_SERVER.md)), and every game window, that PC's own too, plays through views. With `--live-own-seat` the program serves its own player as well: the player's game window joins it with the player's own id and token, and its orders go into the program's stream as the program's own.
+The lab player is also a Windows program: the build target `headless_live` makes `headless_live_x64.exe` (`headless_live.exe` on x86), which is headless with the players' network and `--live-match`. It is built when asked for by name; `headless` itself stays without the game's links, as its import check wants. The game exe has the same player inside: a PC that simulates starts its own game exe a second time without a window (the measurements on this page were taken with the lab program), and every game window, that PC's own too, plays through views. With `--live-own-seat` the program serves its own player as well: the player's game window joins it with the player's own id and token, and its orders go into the program's stream as the program's own.
 
 Checked on one Windows PC, x64, with both simulating programs bound to its LAN address:
 

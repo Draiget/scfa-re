@@ -212,7 +212,7 @@ namespace moho
     md5.Update(twister.state, sizeof(twister.state));
     md5.Update(&hasMarsagliaPair, sizeof(hasMarsagliaPair));
     if (hasMarsagliaPair) {
-      md5.Update(&marsagliaPair, sizeof(marsagliaPair));
+      md5.UpdateFloats(marsagliaPair);
     }
   }
 

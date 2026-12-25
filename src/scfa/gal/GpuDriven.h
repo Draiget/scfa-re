@@ -87,6 +87,7 @@ namespace scfa::gal
     kGpuPathRanges = 1U << 7U,          ///< `ren_GpuRanges`
     kGpuPathMsdfText = 1U << 8U,        ///< `ren_GpuText`
     kGpuPathMsdfCook = 1U << 9U,        ///< `ren_GpuFontCook`; checked on NVIDIA only, so listed for its adapters alone
+    kGpuPathParticleVertices = 1U << 10U, ///< `ren_ParticleVertices`; for tile GPUs, so listed on Android alone
   };
 
   enum class GpuBufferKind : std::uint8_t
@@ -139,6 +140,7 @@ namespace scfa::gal
     AlphaBlend, ///< src * srcAlpha + dst * (1 - srcAlpha)
     Additive,   ///< src * srcAlpha + dst
     Multiply,   ///< src * dst in colour; mask alpha off, it takes src
+    Darken,     ///< the lower of src and dst in colour; mask alpha off, it takes src
     Brighten,   ///< src * dst + dst in colour: the colour times (1 + src), past the target's 0..1 output clamp
     /// Added in our engine implementation: src + dst * (1 - srcAlpha) in colour and alpha, for a premultiplied
     /// colour drawn over a premultiplied target (the layers of one raster cache piece).

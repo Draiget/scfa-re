@@ -2,7 +2,7 @@
 
 # Switches: simulation
 
-196 switches, each with the first sentence of its row. The whole row, with its measurements and the reason for its default, is in [SWITCHES.md](SWITCHES.md) (search for the name) and in [data/switches.json](data/switches.json). [All areas](switches-by-area.md).
+Each switch with the first sentence of its row. The whole row, with its measurements and the reason for its default, is in [SWITCHES.md](SWITCHES.md) (search for the name) and in [data/switches.json](data/switches.json). [All areas](switches-by-area.md).
 
 | Switch | What it does |
 |---|---|
@@ -14,6 +14,7 @@
 | `path_LogLongSearches` | For measuring: log every search that takes more expansions than this (`LONGPATH`: unit, goal, expansions, whether it reached the goal)<br><sub>Default: 0 · At start: `/con` · Applies: live</sub> |
 | `path_ShadowAStar` | [FlowField.cpp](https://github.com/Draiget/scfa-re/blob/a8f1233139e8218eb55f6308c875a6295675b193/src/moho/path/FlowField.cpp#L76) |
 | `path_ShadowAStar` | For measuring only: every finished request is answered again by the original search in a scratch search nobody reads, half of them before the queue's own search and half after, timed apart<br><sub>Default: 0 · At start: `/con` · Applies: live</sub> |
+| `range_RenderAlliedIntel` | Merge allied Radar, Sonar, Omni and Counter-Intel rings into active range overlays: 0 off, 1 allied buildings only (default), 2 all allied units<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `range_StencilFlush` | Range rings drawn 127 at a time with a stencil flush after each batch, so 128 or more overlapping rings (a big engineer cluster with the build-range overlay) merge into one shape (FAF FA-Binary-Patches #149), and their ...<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `range_ViewCull` | While no ring's line crosses the ground in view, the passes around the rings (frame copies, marking of units, interface mask) are left out<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `rule_ReleaseScriptBlueprints` | Frees the game rules' Lua copy of the blueprints once the session and the sim have their own<br><sub>Default: 1 on x64, 0 on x86 · At start: `/con` · Applies: next sim</sub> |
@@ -129,6 +130,8 @@
 | `sim_PathReplay` | 64-bit: an army's path search that repeats a recorded one hands over the recorded path instead of searching again (a search is recorded when a search with the same inputs ran before it)<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `sim_PathReplayCheck` | With `sim_PathReplay`: a search that would be handed over runs anyway and is compared with the record (`PATHREPLAY mismatch` lines)<br><sub>Default: 0 · At start: `/con` · Applies: live</sub> |
 | `sim_PathReplayStats` | With `sim_PathReplay`: a `PATHREPLAY` line with the counts (searches, records, lookups, hand-overs and why the others were refused) every 1024 finished searches<br><sub>Default: 0 · At start: `/con` · Applies: live</sub> |
+| `sim_PathSkipReached` | A unit's path search leaves out, before it looks the target up, a cluster edge that cannot change it: to a node the search has closed, or offered before at no higher cost<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
+| `sim_PathSkipReachedCheck` | Check mode for `sim_PathSkipReached`: every edge left out is looked up in the search, and one the search would have used is logged as `PATHSKIP mismatch`<br><sub>Default: 0 · At start: `/con` · Applies: live</sub> |
 | `sim_PathTraverseCache` | Unit pathfinding remembers each cell's traversability (`CanTraverseCell`, an occupation-grid gather per cell) for the rest of one A* pass instead of asking the unit again for every neighbouring cell it is expanded from<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `sim_PatrolBlockRefresh` | With `sim_PatrolCandidates`: when props changed in some of the 8 x 8-cell blocks a kept box walks, the kept list drops only the props first met in those blocks and gathers those blocks again (same tests, each prop at ...<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `sim_PatrolCandidates` | 64-bit: a patrolling unit's reclaim/attack search keeps, for its leg's box, the props that hit the box in gather order, and while no prop entered, left or changed in any 8 x 8-cell block the box's query walks (the grid ...<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
@@ -170,6 +173,7 @@
 | `sim_ReplayLead` | Beats a replay may compute ahead of the screen<br><sub>Default: 10 · At start: `/con` · Applies: live</sub> |
 | `sim_SquadUnitSearch` | Squad membership test by binary search of the id-sorted unit set<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `sim_SseIntRounding` | x86/x64: the float-to-int conversions the sim takes from the x87 (`RoundToInt`, `FloorToIntX87`, `CeilToIntX87`: map cells, grid positions, tick counts) use SSE's `cvtss2si` instead of an x87 routine with its ...<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
+| `sim_SteeringSleep` | 64-bit, with `sim_TaskSleep`: the steering task of a unit with nowhere to go (no path, waypoint, push, collision, stun or immobile state) leaves its stage's walk as well, until one of these changes<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `sim_SubsetTimedWaits` | 64-bit, with `sim_EntitySubsets`: a task thread waiting more than one frame (a Lua `WaitTicks`/`WaitSeconds`, a weapon's target-check interval) leaves its stage's walk instead of being visited each frame to count down, ...<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `sim_SubsetUnitCap` | 64-bit, with `sim_EntitySubsets`: an army's unit-cap total (asked by every army every tick and before every unit is made) is summed from a kept list of its units' cap costs in id order, each unit read once after it is ...<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `sim_SweptProbeEarlyOut` | A path navigator's swept probe tests each unit before the box overlap and stops at the first blocker<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
@@ -197,7 +201,7 @@
 | `sim_WaterRatioMemo` | `CAiBrain:GetMapWaterRatio` (which samples the whole map) keeps its last answer while the map, its height field, the height-field revision (every height writer moves it) and the water level are the same<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `sim_WaterRatioMemoCheck` | With `sim_WaterRatioMemo`: every kept answer is worked out again and compared (`WATERRATIO mismatch` lines)<br><sub>Default: 0 · At start: `/con` · Applies: live</sub> |
 | `sim_WorkerJobDelayUs` | Debug only: microseconds each sim worker waits before every chunk it takes<br><sub>Default: 0 · At start: `/con` · Applies: live (next dispatch)</sub> |
-| `sim_Workers` | Sim worker threads; 0 runs every phase serially<br><sub>Default: the game: 4 and the server: 2, or CPUs − 2 when that is fewer; headless: 0 · At start: `/simworkers N` or `/con sim_Workers=N` · Applies: live (next dispatch)</sub> |
+| `sim_Workers` | Sim worker threads; 0 runs every phase serially<br><sub>Default: the game: 4, its hidden keyframe process and the server: 2, or CPUs − 2 when that is fewer; headless: 0 · At start: `/simworkers N` or `/con sim_Workers=N` · Applies: live (next dispatch)</sub> |
 | `sim_WorkerSpinBackoff` | An idle sim stream worker waits up to this many pause instructions between two looks at the job counters, doubling from one while it finds nothing (1 = a look after every pause, as before)<br><sub>Default: 32 · At start: `/con` · Applies: live (next stream open)</sub> |
 | `task_WalkAhead` | 64-bit: a task stage's walk loads the threads and tasks a few places ahead, noted in the last walk (same order)<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `task_WalkAheadWide` | 64-bit, with `task_WalkAhead`: the walk also loads the three lines after each task's first one<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |

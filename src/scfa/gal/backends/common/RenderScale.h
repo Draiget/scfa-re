@@ -88,22 +88,61 @@ namespace scfa::gal
     return std::min(1.0f, std::max(kDefaultRenderShare, fullHd));
   }
 
+  /** @brief The size chosen for the 3D picture as a share of the window's, for each side: 1 without such a size. */
+  struct PictureSizeShare
+  {
+    float ofWindow = 1.0f;
+  };
+
+  /**
+   * @brief The share of each side of a window that draws as many pixels as a picture of the size asked for.
+   *
+   * One share for both sides, so the picture has the window's shape whatever shape was asked for.
+   * @param pictureWidth,pictureHeight The size asked for, in pixels; `0` when none is.
+   * @param windowWidth,windowHeight The window's size in pixels.
+   * @return Above 0, and 1 at most: never more than the window has.
+   */
+  [[nodiscard]] inline PictureSizeShare PictureShare(
+    const int pictureWidth,
+    const int pictureHeight,
+    const int windowWidth,
+    const int windowHeight
+  ) noexcept
+  {
+    const float picture = static_cast<float>(pictureWidth) * static_cast<float>(pictureHeight);
+    const float window = static_cast<float>(windowWidth) * static_cast<float>(windowHeight);
+    return {pictureWidth > 0 && pictureHeight > 0 && picture < window ? std::sqrt(picture / window) : 1.0f};
+  }
+
   /**
    * @brief The render scale a view asks for, before RenderScaleFactorFor's limits.
-   * @param setting `ren_RenderScale`: a share of the view, 0 (Automatic) or below 0 (Default).
-   * @param defaultShare DefaultRenderShare of the window the view is in.
+   *
+   * The size chosen for full screen comes first, as if the display had been switched to it. The setting is a share of
+   * that picture.
+   * @param setting `ren_RenderScale`: a share, 0 (Automatic) or below 0 (Default).
+   * @param picture PictureShare of the window. Automatic takes the smaller of its own picture and this one.
+   * @param windowWidth,windowHeight The window's size in pixels, from which Default works out its share.
+   * @param viewWidth,viewHeight The view's size in pixels, which Automatic goes by.
    */
   [[nodiscard]] inline float RequestedRenderScale(
     const float setting,
-    const float defaultShare,
+    const PictureSizeShare picture,
+    const int windowWidth,
+    const int windowHeight,
     const float viewWidth,
     const float viewHeight
   ) noexcept
   {
-    if (setting < 0.0f) {
-      return defaultShare;
+    if (setting == 0.0f) {
+      return std::min(AutomaticRenderScale(viewWidth, viewHeight), picture.ofWindow);
     }
-    return setting == 0.0f ? AutomaticRenderScale(viewWidth, viewHeight) : setting;
+    if (setting > 0.0f) {
+      return setting * picture.ofWindow;
+    }
+    const auto side = [picture](const int pixels) {
+      return static_cast<int>(std::lround(static_cast<float>(pixels) * picture.ofWindow));
+    };
+    return picture.ofWindow * DefaultRenderShare(side(windowWidth), side(windowHeight));
   }
 
   /**

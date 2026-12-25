@@ -35,6 +35,7 @@ namespace
           GetFromCurrentProfile = function(field) return profile and Copy(profile[field]) end,
           SetToCurrentProfile = function(field, data) if profile then profile[field] = Copy(data) end end,
         }
+        function GetPreference(path) return path == 'profile.current' and profile and 1 or nil end
         -- What applies the options, the start arguments, and what one Lua state leaves the next.
         function SetCurrent(wanted) Prefs.SetToCurrentProfile('options', wanted) end
         applied = 0
@@ -169,6 +170,41 @@ namespace
     EXPECT_EQ(Str("return optionItemMap.render_scale.custom.states[1].text"), "Default (2880x1620)");
     Run("picture = ' (1920x1080)' GetOptionsData()");
     EXPECT_EQ(Str("return optionItemMap.render_scale.custom.states[1].text"), "Default (1920x1080)");
+  }
+
+  // Without a profile FAF's Prefs answers with the options' defaults (FAForever/fa#7454), which it takes from the list:
+  // what the hook asks for while it makes the list must not make it again.
+  TEST_F(
+    LuaOptionsDeviceClass,
+    WithoutAProfileTheOptionsAreListedOnce
+  )
+  {
+    Run(R"(
+      profile = nil
+      function Prefs.GetFromCurrentProfile(field)
+        local defaults = {}
+        for _, section in GetOptionsData() do
+          for _, item in section.items do defaults[item.key] = item.default end
+        end
+        return field == 'options' and defaults or nil
+      end
+      local features = GetRenderFeatures
+      made, stored, broken = 0, 'not asked', false
+      function GetRenderFeatures(options)
+        made, stored = made + 1, tostring(options)
+        if broken then error('no device') end
+        movie = Prefs.GetFromCurrentProfile('options').mainmenu_bgmovie -- as FAF's menus do when the hook loads them
+        return features()
+      end
+      GetOptionsData())");
+    EXPECT_EQ(Num("return made"), 1.0);
+    EXPECT_EQ(Str("return stored"), "nil");
+    EXPECT_TRUE(Bool("return movie"));
+    EXPECT_EQ(Str("return tostring(optionItemMap.fps_limit.default)"), "fps60");
+    // A list that failed is made anew the next time.
+    EXPECT_FALSE(Bool("broken = true return (pcall(GetOptionsData))"));
+    EXPECT_TRUE(Bool("broken = false return (pcall(GetOptionsData))"));
+    EXPECT_EQ(Num("return made"), 3.0);
   }
 
   // A phone or tablet without ray tracing hardware was in the Low class before there was a lowest one: the game's own
@@ -318,5 +354,34 @@ namespace
     EXPECT_EQ(Str("return Held()"), "0 fps60 false true 1");
     EXPECT_EQ(Str("return GetCurrent().primary_adapter"), "windowed");
     EXPECT_EQ(Num("return applied"), 4.0);
+  }
+
+  // The menus can be in a window while the profile holds a full-screen mode (windowedmenu.lua). Alt+Enter, or the green
+  // button on macOS, goes to that mode and leaves it in the profile.
+  TEST_F(
+    LuaOptionsDeviceClass,
+    FullScreenFromAWindowedMenuTakesTheProfilesMode
+  )
+  {
+    Run(R"(
+      executed = {}
+      function ConExecute(command) table.insert(executed, command) end
+      function GetPreference() return 'borderless' end
+      function SetPreference() end
+      local baseImport = import
+      function import(path)
+        if string.find(path, 'windowedmenu') then return { OnPrimaryAdapterChanged = function() end } end
+        return baseImport(path)
+      end
+      profile = { options = { primary_adapter = '2560,1440,60' } }
+      ScfaToggleFullscreen(false, true))");
+    EXPECT_EQ(Str("return executed[1]"), "SC_PrimaryAdapter 2560,1440,60");
+    EXPECT_EQ(Str("return profile.options.primary_adapter"), "2560,1440,60");
+    Run("profile.options.primary_adapter = 'windowed' executed = {} ScfaToggleFullscreen(false, true)");
+    EXPECT_EQ(Str("return executed[1]"), "SC_PrimaryAdapter borderless");
+    // The command line set the window (/windowed): the profile's mode was not asked for, and stays as it is.
+    Run("profile.options.primary_adapter = '1024,768,60' executed = {} ScfaToggleFullscreen(false, false)");
+    EXPECT_EQ(Str("return executed[1]"), "SC_PrimaryAdapter borderless");
+    EXPECT_EQ(Str("return profile.options.primary_adapter"), "1024,768,60");
   }
 } // namespace

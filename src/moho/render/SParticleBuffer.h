@@ -108,4 +108,41 @@ namespace moho
      */
     [[nodiscard]] bool Initialize();
   };
+
+  /** Added in our engine implementation: the gal vertex format of `ParticleVertices`. */
+  inline constexpr std::uint32_t kParticleVerticesFormat = 25U;
+
+  /**
+   * Added in our engine implementation (`ren_ParticleVertices`): draws a run of particles as plain triangles, for GPUs
+   * that take their time over each instance. The buffer holds the particles' `ParticleBuffer::Instanced`, each filled
+   * up to `kRecord` bytes, and the vertex format steps a quarter of that per vertex: the four vertices of a quad find
+   * the same record around them, at a place that depends on which of the four they are. The current technique must be a
+   * `_XV` one (ParticleEffectPatch.h), which sorts that out.
+   */
+  class ParticleVertices
+  {
+  public:
+    static constexpr std::uint32_t kRecord = 96U; // bytes from one particle to the next
+    static constexpr std::uint32_t kStride = kRecord / 4U;
+    static constexpr std::uint32_t kReach = 168U;            // bytes that a vertex reads from its own place on
+    static constexpr std::uint32_t kLead = kReach - kRecord; // bytes before the first record: the first vertex's reach
+
+    /** The vertices, in strides, of a buffer for `particles`: the last one reads past the last record. */
+    [[nodiscard]] static constexpr std::uint32_t VertexCount(
+      const std::uint32_t particles
+    ) noexcept
+    {
+      return particles * 4U + (kReach - kStride) / kStride;
+    }
+
+    /** Draws `count` particles from `first` on. False without the quads. */
+    [[nodiscard]] bool
+    Render(const std::shared_ptr<scfa::gal::VertexBuffer>& particles, std::uint32_t first, std::uint32_t count);
+
+  private:
+    [[nodiscard]] bool Initialize();
+
+    std::shared_ptr<scfa::gal::VertexFormat> mVertexFormat;
+    std::shared_ptr<scfa::gal::IndexBuffer> mIndices; // last to be made: there when both are
+  };
 } // namespace moho

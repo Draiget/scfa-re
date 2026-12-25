@@ -2,7 +2,7 @@
 
 Direct3D 12 and Vulkan on GPUs with inline ray queries (DXR 1.1 / `VK_KHR_ray_query`). Direct3D 11 cannot trace and the rows are not listed there. Every ray-traced option is off until the player turns it on.
 A phone or tablet (the Lowest and the Low class, `ren_DeviceClass`) doesn't set ray tracing up (`ren_RayTracing -1`), even where its graphics card can trace, and doesn't list the rows.
-Switches: [SWITCHES.md](../reference/SWITCHES.md) (`ren_RayTracing`, `ren_RayAlphaMeshes`, `ren_RayTerrainStep`, `ren_RayBuildBudget`, `ren_RayAo*`, `ren_RayBounce*`, `ren_RayWaterReflections`).
+Switches: [SWITCHES.md](../reference/SWITCHES.md) (`ren_RayTracing`, `ren_RayAlphaMeshes`, `ren_RayTerrainStep`, `ren_RayBuildBudget`, `ren_RayAo*`, `ren_RayBounce*`, `ren_RayPoints`, `ren_RayPointsMax`, `ren_RayWaterReflections`).
 AO background: [AMBIENT_OCCLUSION.md](AMBIENT_OCCLUSION.md).
 
 **Sun shadows always come from the shadow map.** Ray-traced sun shadows (`ren_RayTracedShadows`, the soft variant `ren_RaySunAngle`) were removed on 2026-12-21. They traced from every lit pixel of ground and units, cost 1 to 5 ms a frame hard and 5 to 21 ms soft on a Radeon RX 7900 XTX (the measurements below), and were not clearly better than the cascaded shadow map. The rays' coarse scene (the traced ground is sampled more sparsely than the drawn one far away) also made dark patches the shadow map doesn't have. The sections below are kept as the record of why.
@@ -10,6 +10,22 @@ AO background: [AMBIENT_OCCLUSION.md](AMBIENT_OCCLUSION.md).
 ## How it works
 
 While one of the features that trace is on (`RayScene::Active`), `RayScene::Submit` (`src/moho/render/RayScene.cpp`, called from the shadow pass) builds one top-level structure each frame. It holds the ground as height-field tiles of 64 x 64 cells (mask 1, rehashed 64 a frame after the heights change), and one bottom-level piece per skin bone of every mesh in the shadow pass's whole-view batch (mask 2; trees by alpha texture, at most 64 textures). The backends build the pieces (`backends/d3d12/RayTracingD3D12.cpp`, `backends/vulkan/RayTracingVulkan.cpp`). Ray AO (`AmbientOcclusionShader.h`), bounce light (`BounceLightShader.h`) and water reflections (`kRayWaterHelpers` in `src/scfa/gal/effects/ModernHlsl.cpp`) trace it. The shadow map draws the ground and every mesh, whatever traces.
+
+## How many points are traced (`ren_RayPoints`)
+
+Ray AO and bounce light trace one point every second pixel each way, so a 3840x2160 view has four times the points of a 1920x1080 one. With `ren_RayPoints 1` (`src/moho/render/RayPoints.h`) a view larger than 1920x1080 takes a coarser grid of about as many points as that one has: every 3rd pixel at 2560x1440, every 4th at 3840x2160. `ren_RayPointsMax` raises the number. A view up to 1920x1080, and `ren_RayPoints 0`, run the programs of every second pixel.
+
+On the coarser grid a point also keeps the surface it lies on (its facing, its plane and how rough the depth is around it), and the depths of the pixels in its block (`RayPointsShader.h`). The composite rebuilds each pixel's place from its own depth and takes the points in whose plane that place lies, give or take 0.4 of the points' spacing. Where none does, and on cut-out foliage, the camera distance decides, as on the finer grid. `tests/render/RayPointsTests.cpp` runs this filter on a software device over boxes and hills.
+
+`ren_RayPoints 2` also moves the points through four places of their blocks, one a frame, while temporal anti-aliasing (`ren_Taa`) blends the frames. At every 4th pixel those are the points of every second pixel. The blending clips old frames to the colours around a pixel, so on plain ground the four places can show as a shimmer.
+
+## One pass for several lights (`ren_LightLayer`)
+
+Ray AO, the lamps (`ren_DynamicLights`) and bounce light are three calls of a view with nothing drawn between them. With `ren_LightLayer 1` (`src/moho/render/LightLayer.h`) and at least two of them on, they write into one buffer of points, and the last call puts all of their light on the frame in one full-size pass. A point is 16 bytes: its surface and ambient light, its distance and plane, bounce light, the lamps' light (`LightLayerShader.h`). The grid is the one of `ren_RayPoints`, so the lamps are computed at those points too, and their light keeps to a pixel's own surface.
+
+The pass does what the separate ones do, in the same order: ambient light, the lamps within the room left up to white, bounce light on both. With lamps in view it reads a copy of the frame, which the rays of bounce light read too; without lamps it is a blend, the rays read the frame itself and no copy is made (`ren_LightCopySkip`). The rays now read the frame before ambient light and lamps are on it, so the kernel adds those of the point nearest to where a ray hits.
+
+An effect that is on alone, and ambient light from the screen's depth (Standard, GTAO), draw as with `ren_LightLayer 0`. `tests/render/LightLayerTests.cpp` compares the pass with the separate ones on a software device, `LightLayerPlanTests.cpp` checks which call draws for every set of effects.
 
 ## What was measured here (2026-11-12, the removed ray-traced shadows)
 

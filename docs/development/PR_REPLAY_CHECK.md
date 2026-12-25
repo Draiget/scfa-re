@@ -2,12 +2,12 @@
 
 Replays to play back before opening a pull request that can change what the sim does, and how to read the result. The pull request template asks for the replay IDs you played and what each one did; using the replays below means every PR is checked against the same games and results can be compared across PRs.
 
-Every replay here plays back on master with every recorded checksum matching, so a mismatch on your branch comes from your change. The sets are FAF game version 3840's, the version FAF plays now, picked from [Replay parity](../../.github/workflows/replay-parity.yml) run 42771586614 (every one played to game over, on a map the CI caches hold). Game version 3835's sets are kept below: [tests/replay_sets](../../tests/replay_sets/README.md) holds the original game's call hashes recorded on its core replays, and the replay check still plays those for it.
+Every replay here plays back on master with every recorded checksum matching, so a mismatch on your branch comes from your change. The sets are FAF game version 3841's, the version FAF plays now, picked from [Replay parity](../../.github/workflows/replay-parity.yml) run 50271385194 (every one played to game over, on a map the CI caches hold). Game version 3835's sets are kept below: [tests/replay_sets](../../tests/replay_sets/README.md) holds the original game's call hashes recorded on its core replays, and the replay check still plays those for it.
 
 ## Which replays
 
-- **Every PR that changes more than documentation and CI:** at least 3 different core-set replays on x64 and 3 on x86, one row per replay and architecture in the PR's Testing table. The `PR sim impact` check counts them ([What every pull request needs](../../CONTRIBUTING.md#what-every-pull-request-needs)).
-- **Core set:** required in full, on x64 and on x86, for any PR that touches sim code, replay playback or the network layer. Eight games, 2 to 12 players, the built-in AI and two M28AI versions.
+- **A PR that doesn't touch sim code:** none. UI and its Lua, rendering, audio, movies, lobby and network, replay controls, tools, build files and documentation are shown to work by the PR's Evidence section ([What every pull request needs](../../CONTRIBUTING.md#what-every-pull-request-needs)).
+- **Core set:** required in full, on x64 and on x86, for any PR that touches sim code, shared containers included, one row per replay and architecture in the PR's Testing table. The `PR sim impact` check fails with fewer than 3 different replays on x64 or on x86. Eight games, 2 to 12 players, the built-in AI and two M28AI versions.
 - **Extended set:** the core set plus ten longer or larger games. Run it as well for changes to pathfinding, formations, x87 math helpers, engine functions the AI scripts call, and sim worker threading, where past divergences only showed up late in long games ([Where divergences came from](RETAIL_REPLAY_PARITY.md#where-divergences-came-from)).
 - **Performance switches:** play the core set with the switch on and with it off. Both runs must match ([Switches](../reference/SWITCHES.md)).
 - **Server mode:** for a server-mode build, also run the [focus gate](../servers/FOCUS_GATE.md) on the core set: the sim must give the same game whichever army it builds its view for.
@@ -17,29 +17,29 @@ Every replay here plays back on master with every recorded checksum matching, so
 
 | Replay | Map | Players | Length | M28AI |
 |---|---|---|---|---|
-| 28016454 | Rotun | 2 | 13 min | |
-| 28063699 | The Dark Heart | 2 | 14 min | |
-| 28070914 | Astro Crater Battles 4x4 Rich XL | 8 | 20 min | |
-| 28059028 | Adaptive Hilly Plateau | 4 | 21 min | |
-| 28058778 | Dual Gap Adaptive | 12 | 25 min | |
-| 28038031 | Astro Crater Battles | 6 | 28 min | |
-| 28013263 | Astro Crater Battles 4x4 Rich Huge | 2, with the built-in AI | 32 min | |
-| 28041625 | Serenity Reef 5v5 | 3 + M28AI | 35 min | v328 |
+| 28143496 | Open Palms | 2 | 14 min | |
+| 28134984 | The Dark Heart | 2 | 15 min | |
+| 28172409 | Debris | 4 | 20 min | |
+| 28226258 | Astro Crater Battles 4x4 Rich XL | 8 | 21 min | |
+| 28223242 | Astro Crater Battles | 3 + M28AI | 23 min | v329 |
+| 28221755 | Dual Gap Adaptive | 12 | 25 min | |
+| 28234073 | Astro Crater Battles | 6 | 25 min | |
+| 28257003 | Astro Crater Battles 4x4 Rich Huge | 2, with the built-in AI | 37 min | |
 
 ### Extended set (in addition to the core set)
 
 | Replay | Map | Players | Length | M28AI |
 |---|---|---|---|---|
-| 28035761 | Astro Crater Battles 4x4 Rich Huge | 8 | 28 min | |
-| 28004977 | Seton's Clutch | 8 | 29 min | |
-| 28012666 | Seton's Clutch | 6 | 31 min | |
-| 28094872 | Dual Gap Adaptive | 12 | 35 min | |
-| 28011154 | Dual Gap Adaptive | 12 | 35 min | |
-| 28005584 | SCMP_021 | 2, with the built-in AI | 47 min | |
-| 28052742 | SCMP_026 | 2 | 48 min | |
-| 28072694 | Azalea Gardens | 2 | 48 min | |
-| 28010105 | SCMP_022 | 2 + M28AI | 44 min | v327 |
-| 28072023 | Seton's Clutch | 4, with the built-in AI | 70 min | |
+| 28196140 | Astro Crater Battles 5x5 Rich Huge | 10 | 16 min | |
+| 28155401 | Seton's Clutch | 8 | 26 min | |
+| 28197354 | Project Tabula | 8 | 27 min | |
+| 28273167 | Dual Gap Adaptive | 12 | 33 min | |
+| 28271807 | Dual Gap Adaptive | 12 | 35 min | |
+| 28166635 | Ophius | 8 | 47 min | |
+| 28160911 | High Noon | 2, with the built-in AI | 48 min | |
+| 28215552 | Emerald Crater | 2 + M28AI | 51 min | v327 |
+| 28248707 | Falcon Stone River | 4, with the built-in AI | 59 min | |
+| 28161683 | Betrayal Ocean | 2, with the built-in AI | 61 min | |
 
 ### Game version 3835's core set (tests/replay_sets)
 
@@ -83,7 +83,7 @@ Every replay here plays back on master with every recorded checksum matching, so
    python scripts/perf/convert_replay.py 26902315.fafreplay 26902315.scfareplay
    ```
 
-3. **Game data.** The installed game data must be the game version the replay was recorded on (`lua/version.lua` in `gamedata/lua.nx2`): 3840 for the sets above, 3835 for the 3835 sets; the engine refuses a replay recorded on another version. Custom maps must be in your vault's `maps` folder, and an M28AI replay needs exactly the M28AI version in the table in `mods/M28AI`: any other version desyncs within minutes and looks like an engine bug.
+3. **Game data.** The installed game data must be the game version the replay was recorded on (`lua/version.lua` in `gamedata/lua.nx2`): 3841 for the sets above, 3835 for the 3835 sets; the engine refuses a replay recorded on another version. Custom maps must be in your vault's `maps` folder, and an M28AI replay needs exactly the M28AI version in the table in `mods/M28AI`: any other version desyncs within minutes in the game window and looks like an engine bug. Headless refuses such a replay before it loads the game: an `ERROR` line names the mod, the recorded version and what the folder holds, and the exit code is 4 (`--any-mod-version` plays it anyway).
 4. **Run** it from the build's own folder:
 
    ```

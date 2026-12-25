@@ -8,6 +8,7 @@
 #include "moho/math/GeomQueries.h"
 
 #include "scfa/core/utils/Global.h"
+#include "platform/NanSign.h"
 
 // Engine helpers around moho::math::AxisAlignedBox3f.
 namespace moho
@@ -58,7 +59,7 @@ namespace moho
     ) noexcept
     {
       // unordered (NaN) direction skips the axis as well.
-      if (!(std::fabs(direction) >= kRaySlabMinDirMagnitude)) {
+      if (!(platform::Abs(direction) >= kRaySlabMinDirMagnitude)) {
         return;
       }
 

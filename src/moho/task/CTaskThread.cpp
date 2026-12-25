@@ -381,6 +381,11 @@ namespace
         return 0;
 
       case -1: {
+        // Added in our engine implementation: a task that its own step deleted or interrupted has left the stack.
+        if (wasDestroyed || task->mOwnerThread != thread) {
+          continue;
+        }
+
         CTask** slot = &thread->mTaskTop;
         while (*slot != task) {
           slot = &(*slot)->mSubtask;
