@@ -340,6 +340,7 @@ namespace
       end
       function FafOnline_Status() return { signIn = 'signedin', matchmaking = 'searching' } end
       function FafLibrary_PrepareReplay(path) return true, path end
+      function GetSystemTimeSeconds() return 10 end
       function FafGameFiles_Prepare() return true end
       function FafGameFiles_State() return { state = 'ready', result = 'init' } end
       function FafOnline_PlayReplayOn() played = played + 1 return false, 'no' end
