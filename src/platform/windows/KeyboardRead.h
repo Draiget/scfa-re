@@ -28,6 +28,8 @@ namespace platform::window
     {
       if (taken != mTaken) {
         mTaken = taken;
+        // Without a question for one key first, a key let go of in another program's window is still down in the read.
+        (void)::GetKeyState(VK_SHIFT);
         mRead = ::GetKeyboardState(mKeys.data()) != FALSE;
       }
       return mRead;
