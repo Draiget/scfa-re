@@ -379,6 +379,7 @@ namespace scfa::remote
         }
         team.mask &= ~(std::uint32_t{1} << leaving);
         mCutArmies |= std::uint32_t{1} << leaving;
+        RequestEveryEntity(); // what only its intel showed leaves the team's view, also where nothing changes
         scfa::Warnf(
           "views: army index %d is no longer allied with the rest of its team; from now on its player gets only a view "
           "of their own units",
