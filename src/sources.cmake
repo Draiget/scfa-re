@@ -97,6 +97,7 @@ set(SCFA_ENGINE_SOURCES
   scfa/gal/backends/d3d12/D3D12Core.cpp
   scfa/gal/backends/d3d12/ResourcesD3D12.cpp
   scfa/gal/backends/d3d12/DeviceD3D12.cpp
+  scfa/gal/backends/d3d12/FramePacingLogD3D12.cpp
   scfa/gal/backends/d3d12/GpuDrivenD3D12.cpp
   scfa/gal/backends/d3d12/RayTracingD3D12.cpp
   scfa/gal/backends/d3d12/PipelineCacheD3D12.cpp
@@ -1262,6 +1263,7 @@ set(SCFA_ENGINE_SOURCES
   moho/app/IWinApp.cpp
   moho/app/WEmitterEditor.cpp
   moho/app/FrameDumpCommands.cpp
+  moho/app/FramePacingSettings.cpp
   moho/app/ResolutionCommands.cpp
   moho/app/WinMain.cpp
   moho/unit/core/UserUnitTypeInfo.cpp

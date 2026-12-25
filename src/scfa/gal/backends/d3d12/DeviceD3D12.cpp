@@ -46,6 +46,7 @@
 #include "scfa/gal/effects/ShadowCascades.h"
 #include "scfa/gal/effects/TextureFiltering.h"
 #include "scfa/gal/Error.hpp"
+#include "scfa/gal/FramePacing.h"
 #include "scfa/gal/Head.hpp"
 #include "scfa/gal/IndexBufferContext.hpp"
 #include "scfa/gal/PipelineDefer.h"
@@ -3275,6 +3276,9 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
       );
     }
     FlushBarriers();
+    if (mFramePacingLog.Enabled()) {
+      mFramePacingLog.EndCard(*mList);
+    }
     CheckDeviceHresult(__LINE__, mList->Close(), "command list close");
     mList->Execute();
     // The frame is shown from this thread, after everything recorded for it has reached the queue.
@@ -3286,7 +3290,10 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
 
     {
       const CpuProfileScope profilePresent("PresentCall"); // render profile: inside the swap chain's Present
+      mFramePacingLog.NoteSubmitted();
+      mFramePacingLog.NotePresentBegin();
       PresentSwapChains();
+      mFramePacingLog.NotePresentEnd(mSwapChains.empty() ? nullptr : mSwapChains.front().get(), mDeviceContext.mVSync);
     }
     const std::uint64_t serial = ++mSubmittedSerial;
     CheckDeviceHresult(__LINE__, mList->Signal(serial), "queue signal");
@@ -3343,13 +3350,18 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
       // The time the frame thread stands still for the card (ren_RenderScaleFps reads it); a wait for the display in
       // Present is not part of it.
       const std::chrono::steady_clock::time_point waitStart = std::chrono::steady_clock::now();
+      mFramePacingLog.NoteWaitBegin(serial, mFrames[mFrameIndex].serial, mFence->GetCompletedValue());
       WaitForSerial(mFrames[mFrameIndex].serial);
       NoteFramePresented(waitStart);
+      mFramePacingLog.NoteWaitEnd(mFence->GetCompletedValue());
     }
     CollectCompleted();
     CheckHresult("DeviceD3D12.cpp", __LINE__, mFrames[mFrameIndex].allocator->Reset());
     mFrames[mFrameIndex].views.Reset();
     BeginRecording();
+    if (mFramePacingLog.Enable(mDevice.Get(), mQueue.Get(), static_cast<float>(gD3D12SlowFrameLog))) {
+      mFramePacingLog.BeginCard(*mList);
+    }
     EndPipelineSettleFrame();
     BuildListedPipelines();
     gPipelineListBuilding = gPipelineList && (mPipelineList.Next() != nullptr || !mListedPipelines.empty());

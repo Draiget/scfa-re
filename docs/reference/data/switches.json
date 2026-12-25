@@ -7719,6 +7719,19 @@
   },
   {
    "names": [
+    "d3d_SlowFrameLog"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "0",
+   "startup": "`/con`",
+   "applies": "between frames",
+   "text": "Direct3D 12: a frame that takes longer than this many milliseconds (30 is a good value) gets one line in the log that says where its time went: the frame thread's own work, Present, the wait for the card and which frame it waited for, how long the card stood still before that frame with its commands queued and without, when the card ran each frame in flight, and what the display counted. The swap chain's facts (buffers, latency, tearing, the monitors the window lies on) are written once and again when the window moves. 0 measures nothing",
+   "group": "Renderer and graphics card"
+  },
+  {
+   "names": [
     "ren_DdsDirectLoad"
    ],
    "kind": "console variable",

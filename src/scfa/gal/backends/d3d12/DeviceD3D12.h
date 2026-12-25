@@ -37,6 +37,7 @@
 
 #include "CommandRecorderD3D12.h"
 #include "D3D12Core.h"
+#include "FramePacingLogD3D12.h"
 #include "GpuDrivenD3D12.h"
 #include "PipelineCacheD3D12.h"
 #include "ResourcesD3D12.h"
@@ -426,6 +427,7 @@ namespace scfa::gal
     Frame mFrames[d3d12::kFramesInFlight];
     std::uint32_t mFrameIndex = 0;
     std::uint64_t mFrameCount = 0;
+    d3d12::FramePacingLog mFramePacingLog; // d3d_SlowFrameLog
 
     struct Garbage
     {
