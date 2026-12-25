@@ -59,7 +59,7 @@ function ModName(id)
 end
 
 -- Whether the game can play on a featured mod: the one loaded, or one whose game files are on this computer (the game
--- starts again on them). Kept 10 s per mod, as the list asks for every game on each refresh.
+-- goes to them first). Kept 10 s per mod, as the list asks for every game on each refresh.
 local modFilesCache = {}
 function ModFiles(id, status)
     if id == '' or id == status.loadedMod then

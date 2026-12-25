@@ -489,8 +489,8 @@ function Build(launcher, page)
             self.pendingSearch = queue.name
             local name = queue.name
             FetchPool(name, function()
-                if view.pendingSearch ~= name then
-                    return -- cancelled, or another queue was picked meanwhile
+                if launcher.left or view.pendingSearch ~= name then
+                    return -- cancelled, another queue was picked, or the game went to another mod's files meanwhile
                 end
                 view.pendingSearch = nil
                 for _, now in (FafOnline_Queues().queues or {}) do
