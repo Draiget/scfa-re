@@ -41,7 +41,7 @@ One file in [`docs/rules`](docs/rules) for each, and **its name is the rule**, s
 - [Every possible optimization is on by default](docs/rules/every-possible-optimization-is-on-by-default.md)
 - [Every program fails early, loudly and never stalls](docs/rules/every-program-fails-early-loudly-and-never-stalls.md)
 - [Every script passes its linter](docs/rules/every-script-passes-its-linter.md)
-- [Every tool version stands in one file](docs/rules/every-tool-version-stands-in-one-file.md)
+- **[Every version stands in one file](docs/rules/every-version-stands-in-one-file.md)**: `cmake/settings/tools.cmake`, for tools, libraries, images and SDKs.
 - [No compiler option may change simulation results](docs/rules/no-compiler-option-may-change-simulation-results.md)
 - **[One command does each task](docs/rules/one-command-does-each-task.md)**: where a new command goes, and what refuses a second way.
 - [Released games are built by the package command](docs/rules/released-games-are-built-by-the-package-command.md)
@@ -218,7 +218,7 @@ feat(lua): GetDepositsAroundPoint in the UI state
 docs(switches): sim_Workers takes effect on the next dispatch
 ```
 
-The body says why, and for a fix to match the original game, what shows the difference: a replay and the beat, a log, a side-by-side comparison. Check your titles before pushing (Node 18 or later):
+The body says why, and for a fix to match the original game, what shows the difference: a replay and the beat, a log, a side-by-side comparison. Check your titles before pushing (with Node.js):
 
 ```powershell
 node .github/scripts/commit-lint.js --range origin/master..HEAD

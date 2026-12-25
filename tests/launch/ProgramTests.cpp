@@ -153,7 +153,7 @@ TEST(
   ACacheThatAnotherAccountCanChangeIsNotUsed
 )
 {
-  const std::string work = (std::filesystem::path(testing::TempDir()) / "scfa-cache-rights").generic_string();
+  const std::string work = rules::WorkFolder("cache-rights").generic_string();
   const std::string group =
     "  it can be written by each user of its group, which `chmod -R go-w <work>/above/cache` ends\n";
   const std::string above =
@@ -431,7 +431,7 @@ TEST(
   FormattingAPartKeepsTheRest
 )
 {
-  const std::filesystem::path work = std::filesystem::path(testing::TempDir()) / "scfa-format";
+  const std::filesystem::path work = rules::WorkFolder("format");
   std::filesystem::create_directories(work);
   const auto write = [&](const char* name, const std::string& text) {
     std::ofstream(work / name, std::ios::binary) << text;
@@ -1398,7 +1398,7 @@ TEST(
   AWorkflowTellsAStepThatStandsFromOneThatWorks
 )
 {
-  const std::string work = (std::filesystem::path(testing::TempDir()) / "scfa-progress").generic_string();
+  const std::string work = rules::WorkFolder("progress").generic_string();
   const auto log = [&](const std::string& works) {
     return rules::Prints(
       "\"-DWORK=" + work + "\" -DWORKS=" + works + " -P \"" +

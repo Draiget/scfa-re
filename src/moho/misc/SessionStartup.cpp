@@ -806,7 +806,8 @@ namespace moho
 
   /**
    * Enumerates every client in the active session and returns a Lua table of per-client records (name, uid, connected,
-   * ping, quiet, local, maxSP, authorizedCommandSources, ejectedBy). Returns nil when no simulation driver is active.
+   * ping, quiet, local, ready, maxSP, authorizedCommandSources, ejectedBy). Returns nil when no simulation driver is
+   * active.
    */
   int cfunc_GetSessionClientsL(
     LuaPlus::LuaState* const state
@@ -845,6 +846,8 @@ namespace moho
       clientEntry.SetNumber("ping", client->GetStatusMetricA());
       clientEntry.SetNumber("quiet", client->GetStatusMetricB());
       clientEntry.SetBoolean("local", static_cast<IClient*>(client) == localClient);
+      // Added in our engine implementation: whether this player's game has loaded, for the wait before the start.
+      clientEntry.SetBoolean("ready", client->IsReady());
 
       // Added in our engine implementation (issue #275): only while this client
       // takes its seat back. Once it is on its way back it isn't reported as quiet,

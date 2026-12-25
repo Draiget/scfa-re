@@ -3453,6 +3453,18 @@
   },
   {
    "names": [
+    "ui_SnapBlockedBuildings"
+   ],
+   "kind": "console variable",
+   "area": "Interface",
+   "section": "Switches",
+   "default": "0",
+   "startup": "`/con`, game options (Snap Blocked Buildings)",
+   "applies": "live",
+   "text": "1: a building whose place under the cursor another structure or a queued building takes goes beside it instead of showing red: to the nearest place without a gap, first one where the two gain adjacency from each other, on the side the cursor is on. Along the common edge the smaller building stands a multiple of its own size from a corner, so four storages fit on each side of a tech 3 generator; beside naval factories, walls and small defences, whose ground is half a cell off the others', half a cell stays free, which the game counts as touching. As long as the structure under the cursor has such a place left, the building goes there, on its other side too. A second neighbour that gains is worth one cell of distance. 0 (default) keeps the building under the cursor, as retail. A place that can be built on is never changed, and where only the ground is in the way, or no place beside a neighbour is free, the building stays red under the cursor. The preview, the click and a line drawn from there use the same place. Build templates, extractors and hydrocarbon plants keep their own rules, and it does nothing where the game takes a touch screen's fingers. Client-only: the orders are ordinary ones, so it needs nothing of the other players"
+  },
+  {
+   "names": [
     "wld_ParallelSync"
    ],
    "kind": "console variable",
@@ -6938,8 +6950,20 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "at each cursor change",
-   "text": "Direct3D 12 and Vulkan build each mouse cursor's image once and keep it; 0 reads the cursor texture back from the GPU at every cursor change, which waits for the GPU's queued frames (frames of 50-150 ms while a selected engineer, ACU or SACU's cursor changes over units)",
+   "text": "Direct3D 11, 12 and Vulkan build each mouse cursor's image once and keep it; 0 reads the cursor texture back from the GPU at every cursor change, which waits for the GPU's queued frames (frames of 50-150 ms while a selected engineer, ACU or SACU's cursor changes over units)",
    "group": "Interface drawing"
+  },
+  {
+   "names": [
+    "ui_CursorSize"
+   ],
+   "kind": "console variable",
+   "area": "Interface",
+   "section": "Switches",
+   "default": "0",
+   "startup": "`/con`",
+   "applies": "at each cursor change",
+   "text": "Windows: the mouse pointer's size in pixels, 32 to 256. 0 follows the pointer size of the Windows settings, read again once a second: 32 at the usual size, and a raised size times the display's scale, as Windows draws its own; 32 is the original game's size whatever Windows says. The game's 32x32 picture and its click point are enlarged together. Direct3D 9 always shows 32 (issue #1106)"
   },
   {
    "names": [
@@ -8272,6 +8296,18 @@
   },
   {
    "names": [
+    "sim_FixSiloLoadsWhilePaused"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "FAF game version",
+   "default": "−1",
+   "startup": "`/con`",
+   "applies": "next game",
+   "text": "A paused missile launcher loads the missile that units assisting it have finished: −1 on in every game that records its sim fixes (`Options.ScfaSimFixes`: every player on this engine), 0 off, 1 on. In the original game the missile stays at 100 % until the launcher goes on, and the assisting units go on paying for it. The launcher begins no other missile while it is paused. Every player of a game needs the same setting; a replay plays with it when its game recorded it"
+  },
+  {
+   "names": [
     "path_FlowField"
    ],
    "kind": "console variable",
@@ -8797,7 +8833,7 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "next link",
-   "text": "In native mode, 1 lets the peer's own authenticated ICE consent checks keep a link alive as answers to ours do, each check once (the libjuice patch `libjuice_1_7_6_scfa_consent_requests`), so a lossy but working link is not dropped after 30 s without an answer; 0 counts only answers, as libjuice is released. At 16 % loss and 5 ms jitter on every home connection (3 lab games each) the frozen time fell from 9.8 to 0.02 s a minute: 21 dropped links, about 6 s frozen each, against none"
+   "text": "In native mode, 1 lets the peer's own authenticated ICE consent checks keep a link alive as answers to ours do, each check once (the libjuice patch `libjuice_scfa_consent_requests`), so a lossy but working link is not dropped after 30 s without an answer; 0 counts only answers, as libjuice is released. At 16 % loss and 5 ms jitter on every home connection (3 lab games each) the frozen time fell from 9.8 to 0.02 s a minute: 21 dropped links, about 6 s frozen each, against none"
   },
   {
    "names": [

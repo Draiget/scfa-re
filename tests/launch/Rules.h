@@ -20,6 +20,7 @@
 #include <functional>
 #include <future>
 #include <map>
+#include <random>
 #include <regex>
 #include <set>
 #include <sstream>
@@ -58,6 +59,39 @@ namespace rules
   using Rule = std::function<Breaches(const Texts&)>;
 
   inline const std::filesystem::path kSource = SCFA_SOURCE_DIR;
+
+  /**
+   * A folder for the files of a program that a test starts, outside the checkout. It belongs to this process alone, as
+   * the tests of two checkouts may run at the same moment, and goes when the process ends.
+   */
+  inline std::filesystem::path WorkFolder(
+    const std::string& name
+  )
+  {
+    struct Folder
+    {
+      std::filesystem::path path;
+
+      Folder()
+      {
+        std::random_device random;
+        do {
+          path = std::filesystem::path(testing::TempDir()) / ("scfa-launch-tests-" + std::to_string(random()));
+        } while (!std::filesystem::create_directory(path));
+      }
+
+      ~Folder()
+      {
+        std::error_code ignored;
+        std::filesystem::remove_all(path, ignored);
+      }
+
+      Folder(const Folder&) = delete;
+      Folder& operator=(const Folder&) = delete;
+    };
+    static const Folder folder;
+    return folder.path / name;
+  }
 
   /** Adds the files of `part`, a file or a folder, whose path from the root matches `which`. */
   inline void Read(

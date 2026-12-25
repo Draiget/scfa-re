@@ -22291,7 +22291,7 @@
    "state": "user",
    "class": null,
    "name": "ScfaUi_Backdrop",
-   "help": "ScfaUi_Backdrop(areas) - the glass panels whose world is drawn blurred, each { left, top, right, bottom, cutTopLeft, cutTopRight, cutBottomRight, cutBottomLeft } in screen pixels; returns whether the last frame drew a world behind the interface.",
+   "help": "ScfaUi_Backdrop(areas[, controls]) - the glass panels whose world is drawn blurred, each { left, top, right, bottom, cutTopLeft, cutTopRight, cutBottomRight, cutBottomLeft } in screen pixels, and the control of each, whose transitions the blur follows; returns whether the last frame drew a world behind the interface.",
    "origin": "scfa-re",
    "since": "next release",
    "arguments": [
@@ -22576,6 +22576,22 @@
    "signature": "notes",
    "example": "local check = '<path d=\"M5 12l5 5L20 7\"/>'\nicon:SetTexture(ScfaUi_Icon(check, 24, 'ff8fd3ff', 1.8))",
    "file": "src/moho/ui/UiArtLua.cpp"
+  },
+  {
+   "state": "user",
+   "class": null,
+   "name": "ScfaUi_LoadingInfo",
+   "help": "table ScfaUi_LoadingInfo() - the game that is loading: { replay, multiplayer, saved, player = this player's name, scenario = its scenario table, armies = { each army's setup, in order } }; nil when no game loads.",
+   "origin": "scfa-re",
+   "since": "next release",
+   "arguments": [],
+   "returns": [
+    {
+     "type": "table"
+    }
+   ],
+   "signature": "help",
+   "file": "src/moho/ui/LoadingInfoLua.cpp"
   },
   {
    "state": "user",
@@ -25370,7 +25386,7 @@
    "state": "user",
    "class": "CMauiControl",
    "name": "Transition",
-   "help": "Control:Transition(spec) - fades, slides or scales the control and its children as drawn, in the engine: { alpha, x, y, scale (each a target, or { from, to }), seconds = 0.2, delay = 0, ease = 'out' ('linear', 'in', 'inout', 'back'), notify = false (calls OnTransitionDone(self, leaving) at the end) }. Layout and hit test stay.",
+   "help": "Control:Transition(spec) - fades, slides or scales the control and its children as drawn, in the engine: { alpha, x, y, scale, scalex, scaley (one side alone; each a target, or { from, to }), seconds = 0.2, delay = 0, ease = 'out' ('linear', 'in', 'inout', 'back'), notify = false (calls OnTransitionDone(self, leaving) at the end) }. Layout and hit test stay.",
    "origin": "scfa-re",
    "since": "next release",
    "arguments": [

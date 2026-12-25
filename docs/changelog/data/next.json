@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-25",
   "previous": "2026.12.004",
-  "commit": "e89e2f52885a9a16a000cf28c42f4fd29d290d71",
+  "commit": "47cd5e63773c4911669d3956258e4b91eb7987c7",
   "areas": [
     {
       "name": "Speed",
@@ -677,6 +677,26 @@
           "commits": [
             "e89e2f528"
           ]
+        },
+        {
+          "type": "faster",
+          "text": "Scrolling the player list in launcher Chat is now smooth without stutters.",
+          "commits": [
+            "d1fd15ec8"
+          ],
+          "pulls": [
+            1091
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "On Macs with Apple silicon the simulation of a large game takes about a tenth less time per step.",
+          "commits": [
+            "7f1b07203"
+          ],
+          "pulls": [
+            1093
+          ]
         }
       ]
     },
@@ -789,6 +809,16 @@
           "text": "The game no longer crashes when a unit explodes as soon as it is finished and kills the unit that was building it.",
           "commits": [
             "43d206fda"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "A paused missile launcher now loads the missile that engineers finish for it, in games where every player uses this engine. It starts no other missile until you unpause it.",
+          "commits": [
+            "c4981e7c3"
+          ],
+          "pulls": [
+            1142
           ]
         }
       ]
@@ -1836,6 +1866,82 @@
           "pulls": [
             1073
           ]
+        },
+        {
+          "type": "fixed",
+          "text": "The mouse pointer in the game now has the size set in Windows (Settings > Accessibility > Mouse pointer); before, it stayed small.",
+          "commits": [
+            "e1eaadc45"
+          ],
+          "pulls": [
+            1106
+          ]
+        },
+        {
+          "type": "new",
+          "text": "Map pings can go back to the original look in Options > Interface; marker name plates are now straight.",
+          "commits": [
+            "3e4bc1c42"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "Options > Gameplay > Snap Blocked Buildings: a building that can't be placed because another one is in the way moves beside it, to the nearest place without a gap and first where it gives an adjacency bonus.",
+          "commits": [
+            "72c43d1ba"
+          ],
+          "pulls": [
+            1143
+          ]
+        },
+        {
+          "type": "new",
+          "text": "With the updated interface on, a new loading screen shows the map and players, and windows open and close smoothly.",
+          "commits": [
+            "e0f421ebb"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "New hotbuild sets in Key bindings: one key builds several units or templates in turn, for each faction.",
+          "commits": [
+            "b4890737b"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "With Remastered UI look on, the battle panels slide back in after a cinematic.",
+          "commits": [
+            "8e9c680d7"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Hotbuild sets keep their keys when you choose another key preset.",
+          "commits": [
+            "e410b43b2"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "With the new look on, the questions a mission asks you use its glass windows and buttons.",
+          "commits": [
+            "aae3b8ff5"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "Options > Interface > Glass sets how see-through windows, menus and each battle panel are.",
+          "commits": [
+            "9875d6852"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "Faction and objective signs stay sharp at every interface size, and the reconnect screen has the updated look.",
+          "commits": [
+            "47cd5e637"
+          ]
         }
       ]
     },
@@ -2314,6 +2420,26 @@
           ],
           "pulls": [
             1098
+          ]
+        },
+        {
+          "type": "new",
+          "text": "Click the lobby rating heading to sort high first, low first or return to seat order.",
+          "commits": [
+            "fe3b3d61e"
+          ],
+          "pulls": [
+            1118
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "On the launcher's Options page a long help text no longer covers the bottom bar; all of it shows at its option.",
+          "commits": [
+            "8d4495b60"
+          ],
+          "pulls": [
+            1074
           ]
         }
       ]
@@ -2982,6 +3108,16 @@
           "pulls": [
             1116
           ]
+        },
+        {
+          "type": "fixed",
+          "text": "With Direct3D 11 too, the game no longer crashes while it loads one of the rare textures that Microsoft's old texture library fails on.",
+          "commits": [
+            "e369f39a1"
+          ],
+          "pulls": [
+            1138
+          ]
         }
       ]
     },
@@ -3421,7 +3557,7 @@
       "entries": [
         {
           "type": "new",
-          "text": "**60 new Lua functions** for mods and interface scripts: `CLobby:GetCarryPlan`, `CLobby:SetCarriedPlayers`, `CMauiBitmap:SetBars`, `CMauiBitmap:SetPicture`, `CMauiBitmap:SetPlot`, `CMauiBitmap:SetShapes`, `CMauiControl:GetClip`, `CMauiControl:IsTransitioning` and 52 more. [What each one does](https://github.com/Draiget/scfa-re/blob/master/docs/reference/lua-added.md).",
+          "text": "**61 new Lua functions** for mods and interface scripts: `CLobby:GetCarryPlan`, `CLobby:SetCarriedPlayers`, `CMauiBitmap:SetBars`, `CMauiBitmap:SetPicture`, `CMauiBitmap:SetPlot`, `CMauiBitmap:SetShapes`, `CMauiControl:GetClip`, `CMauiControl:IsTransitioning` and 53 more. [What each one does](https://github.com/Draiget/scfa-re/blob/master/docs/reference/lua-added.md).",
           "made": "lua"
         },
         {
@@ -3752,6 +3888,26 @@
           ],
           "pulls": [
             1077
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "On a Mac, full screen no longer switches your display to another resolution. Where you never chose a size, the game takes your display's own in full screen and 1920x1080 in a window, on every system.",
+          "commits": [
+            "ac5691a5f"
+          ],
+          "pulls": [
+            947
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "In games on a server, the glow and engine effects of your own moving units stay on the unit instead of trailing behind it.",
+          "commits": [
+            "822eefa13"
+          ],
+          "pulls": [
+            1089
           ]
         }
       ]

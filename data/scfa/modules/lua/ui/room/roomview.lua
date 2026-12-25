@@ -133,13 +133,18 @@ local function PlayerColor(index)
     return colors[index] or C.subtle
 end
 
---- A faction's picture, sharp at the rows' 24 units on a big screen: FAF's 64 px ones (its autolobby's
---- faction_icon-lg/<key>_med.dds), else the 60 px LargeIcon; FAF's small ones are 18 px and blur when stretched.
+--- A faction's sign (signs.lua). A mod's faction has only pictures, sharp at the rows' 24 units: FAF's 64 px ones (its
+--- autolobby's faction_icon-lg/<key>_med.dds), else the 60 px LargeIcon; FAF's small ones are 18 px and blur when
+--- stretched.
 --- Random is drawn (a question mark), as no large picture of it exists.
 local function FactionIcon(key)
     local fallback = UIUtil.UIFile('/faction_icon-sm/random_ico.dds')
     if key == 'random' then
         return Theme.IconTexture('circleHelp', 24, C.muted, 2) or fallback
+    end
+    local drawn = import('/scfa/modules/lua/ui/remaster/signs.lua').Badge(key, Scale(24))
+    if drawn then
+        return drawn
     end
     for _, faction in import('/lua/factions.lua').Factions do
         if faction.Key == key then

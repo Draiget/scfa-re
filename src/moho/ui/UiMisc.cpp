@@ -187,6 +187,7 @@ float moho::ui_ReclaimPropZoom = 150.0f;
 float moho::ui_ExtractSnapTolerance = 20.0f;
 float moho::ui_MinExtractSnapPixels = 20.0f;
 float moho::ui_MaxExtractSnapPixels = 90.0f;
+bool moho::ui_SnapBlockedBuildings = false;
 float moho::ui_FootprintMinThickness = 2.0f;
 float moho::cam_DefaultMiniLOD = 1.8f;
 bool moho::ui_WindowedAlwaysShowsCursor = false;

@@ -26,6 +26,13 @@ Where the game window goes, how it fills the screen, and which graphics card dra
   To keep the integrated card, choose it by name. A card chosen by name holds for every renderer; when that card is missing, the renderer chooses as for Automatic. The game's log names the card in use (`Vulkan: device created on '...'`).
 - **Linux laptops with two GPUs:** on Vulkan the log lists every card the system offers (`Vulkan: graphics card <n>: ...`), and whether each can draw to the game's window. When the dedicated card is not in that list, the game can't pick it: its Vulkan driver isn't installed, or isn't offered to the game. `vulkaninfo --summary` shows the same list outside the game. Starting the game (or the client that starts it) with `__NV_PRIME_RENDER_OFFLOAD=1 __VK_LAYER_NV_optimus=NVIDIA_only` (NVIDIA's own driver) or `DRI_PRIME=1` (Mesa drivers) makes the system offer the dedicated card first. Both also work with earlier builds, which took the first card listed.
 
+## Mouse pointer size
+
+On Windows the game's pointer has the size set in Windows, under Settings > Accessibility > Mouse pointer > Size ([#1106](https://github.com/Draiget/scfa-re/issues/1106)). A new size shows in a running game when the pointer next changes its picture. The console variable `ui_CursorSize` gives it a size of its own, 32 to 256 pixels; 32 is the original game's, 0 follows Windows again.
+
+- A raised size also grows with the display's scale, as on the desktop: size 2 (48) on a display at 150 % gives 72 pixels. At size 1, the usual one, the pointer stays at the original game's 32 pixels whatever the scale, so it is smaller there than on the desktop.
+- Direct3D 9 keeps the 32-pixel pointer, and the map editor its own brush pointers.
+
 ## macOS: the display keeps its mode
 
 The game sets no resolution and no refresh rate on macOS. A mode there belongs to the player and to every program on the display, and SDL gives a window with a mode of its own no full-screen space, so the desktop can't be reached beside it ([#876](https://github.com/Draiget/scfa-re/issues/876)). Apple's guidelines ask games [not to change it](https://developer.apple.com/design/human-interface-guidelines/going-full-screen).
@@ -64,7 +71,7 @@ The options are in `Game.prefs`: on Windows `%LOCALAPPDATA%\Gas Powered Games\Su
 
 - Displays and their modes come from SDL3 (`platform::window::ListDisplays`, `ListDisplayModes`, `src/platform/sdl/WindowSdl.cpp`).
 - Full screen without a mode of its own (Borderless window, or a resolution equal to the display's) is the window system's borderless full screen (`SDL_SetWindowFullscreen` with no mode). It covers the display on Wayland as well, where a program can't place its windows. Direct3D 9 keeps its exclusive full screen, and two heads (Secondary Adapter) keep their borderless frames placed on each display.
-- Where the display's mode is switched, SDL has to remember the desktop's: `dependencies/patches/sdl3_3_4_18_scfa_leave_own_mode.md`.
+- Where the display's mode is switched, SDL has to remember the desktop's: `dependencies/patches/sdl3_scfa_leave_own_mode.md`.
 - A window size in the profile without an area is not taken, and the window opens as on a first start. On macOS a size larger than the display is cut to it, elsewhere one larger than all displays together counts as none (`moho::APP_SavedWindowSize`).
 - A full-screen head does not follow the frame's size by itself, so after the window system sizes the frame the head and the viewport are given its client size (`moho::APP_FitFullscreenHeadToFrame`). On macOS the same call follows the display afterwards (`WSupComFrame::ApplyPendingResize`).
 - `scfa::gal::AdapterChoice` tells the renderers whether `/adapter` chose the card (`DeviceContext::mAdapter` is 0 when it did not) or which card the option names.

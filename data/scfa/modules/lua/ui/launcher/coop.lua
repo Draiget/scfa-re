@@ -908,8 +908,9 @@ function Build(launcher, page)
                 view:PaintPlay()
             end)
         button.faction = faction
-        local icon = UIUtil.UIFile('/faction_icon-sm/' .. faction.key .. '_ico.dds')
-        if icon and DiskGetFileInfo(icon) then
+        local drawn = import('/scfa/modules/lua/ui/remaster/signs.lua').Badge(faction.key, Scale(20))
+        local icon = drawn or UIUtil.UIFile('/faction_icon-sm/' .. faction.key .. '_ico.dds')
+        if icon and (drawn or DiskGetFileInfo(icon)) then
             button.icon = Bitmap(button, icon)
             button.icon:DisableHitTest()
             LayoutHelpers.SetDimensions(button.icon, 20, 20)

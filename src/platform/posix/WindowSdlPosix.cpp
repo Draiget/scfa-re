@@ -719,7 +719,7 @@ void platform::background::Set(
     scfa::Logf("The player is away: %s", GoesOnText());
   }
   // SDL holds the game's thread once the player has left the app, unless the hint says no; it reads it at every pump
-  // (dependencies/patches/sdl3_3_4_18_scfa_android_background.md).
+  // (dependencies/patches/sdl3_scfa_android_background.md).
   const bool held = need == Need::Nothing || need == Need::Kept;
   (void)SDL_SetHint(SDL_HINT_ANDROID_BLOCK_ON_PAUSE, held ? "1" : "0");
   // And the app sees to it that Android leaves the game its process and its network (KeepRunning.java).
