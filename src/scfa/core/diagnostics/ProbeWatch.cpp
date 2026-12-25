@@ -110,7 +110,7 @@ namespace scfa::diag
 
     ProbeWatchState& PwState()
     {
-      static ProbeWatchState state;
+      constinit static ProbeWatchState state;
       return state;
     }
 

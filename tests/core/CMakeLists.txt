@@ -44,4 +44,7 @@ add_test(NAME core_first_log_name COMMAND scfa_core_tests
   --gtest_filter=FirstUseSettings.EveryThreadGetsTheWholeDiagnosticsLogName --gtest_fail_if_no_test_selected)
 add_test(NAME core_first_wait_handles COMMAND scfa_core_tests
   --gtest_filter=FirstUseSettings.EveryThreadGetsTheSameWaitHandleSet --gtest_fail_if_no_test_selected)
-set_tests_properties(core core_first_log_name core_first_wait_handles PROPERTIES LABELS "Core")
+add_test(NAME core_first_report_name COMMAND scfa_core_tests
+  --gtest_filter=FirstUseSettings.EveryThreadGetsTheWholeNewestReportName --gtest_fail_if_no_test_selected)
+set_tests_properties(core core_first_log_name core_first_wait_handles core_first_report_name
+  PROPERTIES LABELS "Core")

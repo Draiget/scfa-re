@@ -27,7 +27,9 @@
 #include <thread>
 #include <gtest/gtest.h>
 
+#include "lua/LuaObject.h"
 #include "scfa/core/diagnostics/CrashReport.h"
+#include "scfa/core/utils/BackgroundLogFile.h"
 #include "scfa/core/utils/Global.h"
 
 #if SCFA_PLATFORM_WINDOWS
@@ -35,10 +37,66 @@
 #else
 #include <csignal>
 #include <cstdlib>
+#include <sys/resource.h>
 #include <unistd.h>
 
 #include "platform/posix/SystemPosix.h"
 #include "scfa/core/diagnostics/CrashHooks.h"
+#endif
+
+// Counts what a thread takes from glibc's heap: the program's own malloc is the one the C library calls too. The
+// sanitizers bring a malloc of theirs, and ThreadSanitizer reports by itself what a signal handler may not call.
+#if SCFA_PLATFORM_LINUX && defined(__GLIBC__) && !__has_feature(address_sanitizer) && !__has_feature(thread_sanitizer)
+#define CORE_TESTS_COUNT_HEAP 1
+
+namespace
+{
+  constinit thread_local bool tCountHeap = false;
+  constinit thread_local int tHeapCalls = 0;
+} // namespace
+
+extern "C" {
+void* __libc_malloc(std::size_t size) noexcept;
+void* __libc_calloc(std::size_t count, std::size_t size) noexcept;
+void* __libc_realloc(void* block, std::size_t size) noexcept;
+void __libc_free(void* block) noexcept;
+
+void* malloc(
+  const std::size_t size
+) noexcept
+{
+  tHeapCalls += tCountHeap ? 1 : 0;
+  return __libc_malloc(size);
+}
+
+void* calloc(
+  const std::size_t count,
+  const std::size_t size
+) noexcept
+{
+  tHeapCalls += tCountHeap ? 1 : 0;
+  return __libc_calloc(count, size);
+}
+
+void* realloc(
+  void* const block,
+  const std::size_t size
+) noexcept
+{
+  tHeapCalls += tCountHeap ? 1 : 0;
+  return __libc_realloc(block, size);
+}
+
+void free(
+  void* const block
+) noexcept
+{
+  tHeapCalls += tCountHeap && block != nullptr ? 1 : 0;
+  __libc_free(block);
+}
+}
+#else
+#define CORE_TESTS_COUNT_HEAP 0
 #endif
 
 namespace
@@ -441,6 +499,16 @@ namespace
     scfa::diag::InstallCrtDiagnosticHooks();
   }
 
+  void InstallWithNoFileToOpen()
+  {
+    rlimit files{};
+    (void)::getrlimit(RLIMIT_NOFILE, &files);
+    const rlimit none{0, files.rlim_max};
+    (void)::setrlimit(RLIMIT_NOFILE, &none);
+    InstallOverASystemHandler();
+    (void)::setrlimit(RLIMIT_NOFILE, &files);
+  }
+
   void FailingSection(
     std::FILE*,
     const scfa::diag::CrashSectionInfo&
@@ -449,18 +517,44 @@ namespace
     std::abort();
   }
 
+  std::atomic<bool> gCrashNow{false};
+
+  /// A thread that crashes once CrashingThreadSection says so. Started before the first crash: a crash handler may not
+  /// start one.
+  void StartTheOtherThread()
+  {
+    std::thread([] {
+      while (!gCrashNow.load()) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+      }
+      WriteTo(NoAccess());
+    }).detach();
+  }
+
   /// Another thread crashes while the report is being written, which then goes on for a while.
   void CrashingThreadSection(
     std::FILE* const sink,
     const scfa::diag::CrashSectionInfo&
   )
   {
-    std::thread([] {
-      WriteTo(NoAccess());
-    }).detach();
+    gCrashNow.store(true);
     std::this_thread::sleep_for(std::chrono::milliseconds(300));
-    std::println(sink, "written after the other thread's crash");
+    std::fprintf(sink, "written after the other thread's crash\n");
   }
+
+#if CORE_TESTS_COUNT_HEAP
+  /// Where the crash goes after the engine: ends the process with 0 when the engine's handler left the heap alone.
+  void EndWithTheHeapCalls(
+    int,
+    siginfo_t*,
+    void*
+  )
+  {
+    tCountHeap = false;
+    std::fprintf(stderr, "heap calls: %d\n", tHeapCalls);
+    ::_exit(tHeapCalls == 0 ? 0 : 1);
+  }
+#endif
 } // namespace
 
 TEST_F(
@@ -518,6 +612,7 @@ TEST_F(
     {
       scfa::diag::InstallCrtDiagnosticHooks();
       scfa::diag::AddCrashSection("Test crashing thread", &CrashingThreadSection, 20);
+      StartTheOtherThread();
       std::abort();
     },
     ::testing::KilledBySignal(SIGABRT),
@@ -526,6 +621,74 @@ TEST_F(
   EXPECT_NE(Report().find("written after the other thread's crash"), std::string::npos) << Report();
   EXPECT_NE(Report().find("== Stack =="), std::string::npos) << Report();
 }
+
+// Whatever keeps the engine from opening the report's stream at the start.
+TEST_F(
+  CrashReportDeathTest,
+  AReportIsWrittenWithoutAStreamFromTheStart
+)
+{
+  EXPECT_EXIT(
+    {
+      InstallWithNoFileToOpen();
+      gFaultsAt = NoAccess();
+      WriteTo(gFaultsAt);
+    },
+    ::testing::ExitedWithCode(3),
+    "FAF crashed; report: "
+  );
+  EXPECT_NE(Report().find("reason: SIGSEGV"), std::string::npos) << Report();
+  EXPECT_NE(Report().find("== Stack ==\n  #00 0x"), std::string::npos) << Report();
+}
+
+#if CORE_TESTS_COUNT_HEAP
+// The crash may have broken the heap, or have stopped a thread that holds its lock: then a report that takes memory
+// hangs or ends early.
+TEST_F(
+  CrashReportDeathTest,
+  TheReportLeavesTheHeapAlone
+)
+{
+  const std::string log = ::testing::TempDir() + "crash_report_test.log";
+  EXPECT_EXIT(
+    {
+      struct sigaction action{};
+      action.sa_sigaction = &EndWithTheHeapCalls;
+      action.sa_flags = SA_SIGINFO;
+      (void)::sigaction(SIGSEGV, &action, nullptr);
+      scfa::diag::InstallCrtDiagnosticHooks();
+      std::ostream* const logged = scfa::OpenBackgroundLogFile(log.c_str());
+      *logged << "the log's last line\n";                      // the crash writes it
+      const LuaPlus::LuaState vm(LuaPlus::LuaState::LIB_BASE); // the Lua section describes it
+      tCountHeap = true;
+      WriteTo(NoAccess());
+    },
+    ::testing::ExitedWithCode(0),
+    "FAF crashed; report: (.|\n)*heap calls: 0"
+  );
+  EXPECT_EQ(ReadAll(log.c_str()), "the log's last line\n");
+  std::error_code ignored;
+  std::filesystem::remove(log, ignored);
+  // Whole all the same.
+  const std::string report = Report();
+  for (const char* const part :
+       {"FAF crash report (POSIX)\ntime: ",
+        "\nprocess: ",
+        "\nreason: SIGSEGV",
+        "\nCommit    : ",
+        "\nexe       : ",
+        "\ncmdline   : ",
+        "\nOS        : Linux ",
+        "\nCPUs      : ",
+        "\nRAM       : ",
+        "\n== Game ==\n",
+        "\n== Stack ==\n  #00 0x",
+        "\n== Lua ==\nregistered VMs: 1\n",
+        " globals table:\n"}) {
+    EXPECT_NE(report.find(part), std::string::npos) << "no \"" << part << "\" in " << report;
+  }
+}
+#endif
 #endif
 
 // A file more in a signed Mac app breaks its signature.
