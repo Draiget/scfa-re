@@ -112,6 +112,8 @@ if(EXISTS \"${WORK}/offline\") # as cmake/ScfaFafUidKey.cmake marks a download t
 endif()
 set(SCFA_FAF_UID_DOWNLOAD_FAILED \${offline} CACHE INTERNAL \"\")
 file(APPEND \"${WORK}/runs\" \"run\\n\")
+# From 4.4 on scfa has CMake refuse a -D that nothing reads, and these are the ones given here.
+set(given \"\${SCFA_TEST_OPTION} \${SCFA_PROFILE}\")
 set(value \"\$ENV{SCFA_TEST_VALUE}\")
 if(EXISTS \"${WORK}/during\") # somebody saves a file while CMake runs
   file(REMOVE \"${WORK}/during\")
