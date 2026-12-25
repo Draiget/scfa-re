@@ -2042,6 +2042,7 @@ namespace
     EXPECT_EQ(unknown, "FutureFix,Bogus");
     // The eleventh fix: a record with it names it, so another build plays the game with each weapon's fire lock.
     EXPECT_EQ(SCFA_SimFixNames(bit(EScfaSimFix::PerWeaponBusy)), "PerWeaponBusy");
+    EXPECT_EQ(SCFA_SimFixNames(bit(EScfaSimFix::SiloLoadsWhilePaused)), "SiloLoadsWhilePaused");
     std::string unknownAlone;
     EXPECT_EQ(SCFA_ParseSimFixNames("PerWeaponBusy", unknownAlone), bit(EScfaSimFix::PerWeaponBusy));
     EXPECT_EQ(unknownAlone, "");
@@ -2089,7 +2090,7 @@ namespace
     EXPECT_EQ(
       recorded,
       "AimLeadOncePerTick,TargetPointCollisionCentre,ProjectileImpactBelowZero,RefuelUndockAboveMaxHealth,ShieldRepair,"
-      "InstantAssist"
+      "InstantAssist,SiloLoadsWhilePaused"
     );
     SCFA_BeginSession(false, launch);
     EXPECT_EQ(SCFA_SimFixNames(gScfaSessionSimFixes), recorded);

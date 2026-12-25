@@ -61,7 +61,11 @@ namespace moho
     /// instead of the unit's busy state, so one weapon's firing cycle no longer holds its siblings. In no release yet:
     /// on only by `sim_FixPerWeaponBusy`.
     PerWeaponBusy = 10,
-    Count = 11,
+    /// A fix of our own: a paused missile launcher loads the missile that units assisting it have finished
+    /// (`CAiSiloBuildImpl::SiloTick`). In the original it stays at 100 % until the launcher goes on. In every new game
+    /// that records its fixes.
+    SiloLoadsWhilePaused = 11,
+    Count = 12,
   };
 
   /// `SScfaSimFixInfo::mFirstGameVersion` of a fix no FAF release carries yet: on only by its switch.
