@@ -23,7 +23,7 @@ function Px()
 end
 
 --- A faction's sign in `color` (the game's 'ffrrggbb'), `size` screen pixels square, as the design draws it (the sign's
---- shape filled with the player's colour): a texture path, or nil for a faction without the game's large sign
+--- shape filled with the player's colour): a texture path, or nil for a mod's faction without the game's large sign
 --- (`faction` is FAF's 1-based index into /lua/factions.lua).
 --- FAF's /lua/ui/game/replay_timeline.lua calls this too (issue #712): keep its arguments and result.
 function Sign(faction, color, size)
@@ -31,12 +31,17 @@ function Sign(faction, color, size)
     if not data or not data.Key then
         return nil
     end
+    size = math.max(4, math.floor(size or 16))
+    local rgb = string.sub(color or 'ffffffff', -6)
+    local Signs = import('/scfa/modules/lua/ui/remaster/signs.lua')
+    if Signs.Has(string.lower(data.Key)) then
+        return Signs.Faction(string.lower(data.Key), rgb, size)
+    end
+    -- a mod's faction has its sign only as a picture
     local file = '/textures/ui/common/faction_icon-lg/' .. string.lower(data.Key) .. '_ico.dds'
     if not DiskGetFileInfo(file) then
         return nil
     end
-    size = math.max(4, math.floor(size or 16))
-    local rgb = string.sub(color or 'ffffffff', -6)
     local s = size + 2
     return ScfaUi_Svg(s, s, { '<svg xmlns="http://www.w3.org/2000/svg" width="' .. s .. '" height="' .. s ..
         '"><mask id="m" mask-type="alpha"><image href="' .. file .. '" x="1" y="1" width="' .. size .. '" height="' ..

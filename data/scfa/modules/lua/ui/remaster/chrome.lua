@@ -521,7 +521,7 @@ local function ControlPicture(texture)
     return ScfaUi_Svg(pw + 2, ph + 2, { { file = file, inset = 1 } }, w, h)
 end
 
--- A ping's picture (pingart.lua) at the pixels its texture covers, laid out at the texture's size; nil for others.
+-- A ping's picture (pingart.lua) or a small sign's (signs.lua) at the pixels its texture covers, laid out at the texture's size; nil for others.
 local pings = {}
 local function PingPicture(texture)
     local Art = import('/scfa/modules/lua/ui/remaster/pingart.lua')
@@ -534,7 +534,8 @@ local function PingPicture(texture)
     if pings[key] ~= nil then
         return pings[key] or nil
     end
-    local body = Art.Drawing(texture, Vector.Palette(skin))
+    local T = Vector.Palette(skin)
+    local body = Art.Drawing(texture, T) or import('/scfa/modules/lua/ui/remaster/signs.lua').Drawing(texture, T)
     local w, h = GetTextureDimensions(texture)
     if not body or not w or not h or w < 1 or h < 1 then
         pings[key] = false
