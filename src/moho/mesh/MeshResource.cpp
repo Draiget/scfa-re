@@ -2,6 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "moho/mesh/MeshPrivate.h"
 
+#include "scfa/gal/LongFrameLog.h"
 #include "scfa/gal/RenderProfiler.h"
 
 namespace moho
@@ -392,6 +393,7 @@ namespace moho
     CResourceWatcher* const ownerWatcher
   )
   {
+    const scfa::gal::FramePartScope part(scfa::gal::FramePart::ModelLoad); // Added in our engine implementation
     Clear();
 
     lodBlueprintCopy.reset(new RMeshBlueprintLOD(blueprintLod));

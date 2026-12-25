@@ -97,6 +97,7 @@ set(SCFA_ENGINE_SOURCES
   scfa/gal/backends/d3d12/D3D12Core.cpp
   scfa/gal/backends/d3d12/ResourcesD3D12.cpp
   scfa/gal/backends/d3d12/DeviceD3D12.cpp
+  scfa/gal/backends/d3d12/FramePacingLogD3D12.cpp
   scfa/gal/backends/d3d12/GpuDrivenD3D12.cpp
   scfa/gal/backends/d3d12/RayTracingD3D12.cpp
   scfa/gal/backends/d3d12/PipelineCacheD3D12.cpp
@@ -1154,6 +1155,7 @@ set(SCFA_ENGINE_SOURCES
   moho/net/MatchLobbyPeerFeatures.cpp
   moho/mesh/ShaderDictionary.cpp
   moho/mesh/MeshResource.cpp
+  moho/render/UnitReadAhead.cpp
   moho/mesh/SpatialDb.cpp
   moho/mesh/MeshInstance.cpp
   moho/mesh/MeshRenderer.cpp
@@ -1262,6 +1264,7 @@ set(SCFA_ENGINE_SOURCES
   moho/app/IWinApp.cpp
   moho/app/WEmitterEditor.cpp
   moho/app/FrameDumpCommands.cpp
+  moho/app/FramePacingSettings.cpp
   moho/app/ResolutionCommands.cpp
   moho/app/WinMain.cpp
   moho/unit/core/UserUnitTypeInfo.cpp
@@ -1275,6 +1278,8 @@ set(SCFA_ENGINE_SOURCES
   scfa/gal/Device.cpp
   scfa/gal/AmbientOcclusionPass.cpp
   scfa/gal/RenderProfiler.cpp
+  scfa/gal/LongFrameLines.cpp
+  scfa/gal/LongFrameLog.cpp
   scfa/gal/RenderScalePass.cpp
   scfa/gal/DxgiAdapterInfo.cpp
   scfa/gal/Effect.cpp
