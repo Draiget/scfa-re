@@ -54,6 +54,8 @@ flowchart TB
 4. **Frame.** The world is drawn into the picture, the picture is fitted into the window, and the interface is drawn after that in the window's own pixels.
 5. **Adaptive** moves the 3D resolution, and later the Interface resolution, inside the plan's bounds. It never moves a choice, and never a size: buttons would slip away under the cursor.
 
+**Where this code lives,** which parts are exchangeable and how FSR, DLSS and Metal come in, stands in [How the graphics are put together](ARCHITECTURE.md). The plan and the spaces are its core; whatever enlarges the 3D view is an upscaler behind a port, so "3D resolution" means the same with each of them.
+
 Presets for devices, defaults by graphics card ([#666](https://github.com/Draiget/scfa-re/issues/666)) and power saving are modules of their own. They fill what stands on Auto in step 2; no setting changes for them.
 
 ### The frame
@@ -167,6 +169,7 @@ They are the test's table. Two of them no sign can tell right.
 | 32 inch television with "TV" in its name | the name | television | 150 % at 1080p |
 | **32 inch television without it** | short side 398 mm | **monitor: wrong** | as today: small, set once |
 | Projector, 0 x 0 | no true size | television | 150 % at 1080p |
+| 72 inch 4K television on Windows, HDMI, 4096x2160 on the cable, 3840x2160 desktop, scale set to 125 % by hand | short side 900 mm, no DisplayPort | television | 300 %: the scale alone would say 125 % |
 | 55 inch 4K television behind a USB-C to HDMI adapter | the name, or the size where the system sees through the adapter | television | 300 % |
 | Virtual display, or an adapter that hides the EDID | nothing is known | monitor | the system's scale |
 | Phone, its screen mirrored on a television | built in | hand | a finger's size |
