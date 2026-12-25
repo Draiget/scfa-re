@@ -49,12 +49,9 @@ local function BaseName()
 end
 
 --- Puts the profile's bindings into the game's input (FAF's key screen does this on OK).
-local function ApplyToInput()
+local function ApplyToInput(replaced)
     KeyMapper.SaveUserKeyMap()
-    if rawget(_G, 'IN_ClearKeyMap') and rawget(_G, 'IN_AddKeyMapTable') then
-        IN_ClearKeyMap()
-        IN_AddKeyMapTable(KeyMapper.GetKeyMappings(true))
-    end
+    import('/scfa/modules/lua/ui/game/hotbuildsets.lua').KeysChanged(replaced)
 end
 
 --- Every action as a row (category, name, key), the categories in FAF's order; `filter` matches any of them.
@@ -287,7 +284,7 @@ function Build(launcher, parent, options)
     --- FAF's preset `name` in place of the bindings (the player's own changes go, unless saved as a preset first).
     function view:UsePreset(name, label)
         KeyMapper.ResetUserKeyMapTo(name)
-        ApplyToInput()
+        ApplyToInput(true)
         LOG('LAUNCHER: key bindings: the ' .. tostring(label or name) .. ' preset')
         self:Say(T('The %s preset is in use.', tostring(label or name)), C.good)
         self:Refresh()
@@ -343,7 +340,7 @@ function Build(launcher, parent, options)
         Prefs.SetToCurrentProfile('UserKeyMapName', preset.base or kPresets[1][1])
         Prefs.SetToCurrentProfile('UserKeyMap', preset.map)
         Prefs.SetToCurrentProfile('UserDebugKeyMap', preset.debug)
-        ApplyToInput()
+        ApplyToInput(true)
         LOG('LAUNCHER: key bindings from the preset ' .. name)
         self:Say(T('Your preset "%s" is in use.', name), C.good)
         self:Refresh()

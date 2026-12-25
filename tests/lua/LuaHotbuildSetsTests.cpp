@@ -30,6 +30,8 @@ namespace
         profile, keymap, did = {}, {}, {}
         function LOC(text) return (string.gsub(text, '^<LOC [^>]*>', '')) end
         function SavePreferences() table.insert(did, 'saved') end
+        function SessionIsActive() return playing == true end
+        function SessionIsReplay() return replay == true end
         function ConExecute(text) table.insert(did, text) end
         function table.deepcopy(t)
           if type(t) ~= 'table' then return t end
@@ -52,7 +54,9 @@ namespace
             end,
             GetKeyActions = function() return { select = { action = 'UI_Select' } } end,
             SetUserKeyMapping = function(key, old, action) if old then keymap[old] = nil end keymap[key] = action end,
+            GetKeyMappings = function() return 'keys' end, GenerateHotbuildModifiers = function() return 'modifiers' end,
             ClearUserKeyMapping = function(key) if key then keymap[key] = nil end end },
+          ['/scfa/modules/lua/ui/game/replay_timeline.lua'] = { AddKey = function() table.insert(did, 'bar key') end },
           ['/lua/keymap/hotbuild.lua'] = { getUnitKeyGroups = function() return groups or {} end,
             ScfaPress = function(set) table.insert(did, 'press ' .. set.name) end },
           ['/lua/factions.lua'] = { Factions = { { Key = 'uef', GAZ_UI_Info = { BuildingIdPrefixes = { 'ueb' } } },
@@ -193,6 +197,49 @@ namespace
       Sets.Save({ second }, { [2] = 'P' })
       assert(keymap.N == nil and profile.UserKeyActions.scfa_hotbuild_1 == nil and names.scfa_hotbuild_1 == nil)
       assert(table.getn(Sets.Sets()) == 1 and keymap.P == 'scfa_hotbuild_2')
+    )");
+  }
+
+  TEST_F(
+    LuaHotbuildSets,
+    ASetKeepsItsKeyWhenAnotherPresetComes
+  )
+  {
+    Run(R"(
+      local set = Sets.New({})
+      set.name = 'Mass'
+      Sets.Save({ set }, { [1] = 'M' })
+      -- a preset replaced every binding, as the Key Bindings page does it
+      for key in keymap do keymap[key] = nil end
+      keymap.P = 'patrol'
+      Sets.KeysChanged(true)
+      assert(keymap.M == 'scfa_hotbuild_1' and keymap.P == 'patrol')
+      -- another key given on that page is the one kept from then on, also when none is left
+      keymap.M, keymap.N = nil, 'scfa_hotbuild_1'
+      Sets.KeysChanged()
+      keymap.N = nil
+      Sets.KeysChanged(true)
+      assert(keymap.N == 'scfa_hotbuild_1' and keymap.M == nil)
+      keymap.N = nil
+      Sets.KeysChanged()
+      Sets.KeysChanged(true)
+      assert(keymap.N == nil and keymap.M == nil)
+    )");
+  }
+
+  TEST_F(
+    LuaHotbuildSets,
+    TheGameGetsItsModifiersAndTheReplayBarsKeyBack
+  )
+  {
+    Run(R"(
+      function IN_ClearKeyMap() table.insert(did, 'clear') end
+      function IN_AddKeyMapTable(keys) table.insert(did, keys) end
+      Sets.ApplyKeys()
+      assert(table.concat(did, ', ') == 'clear, keys, modifiers', table.concat(did, ', '))
+      did, playing, replay = {}, true, true
+      Sets.ApplyKeys()
+      assert(table.concat(did, ', ') == 'clear, keys, modifiers, bar key', table.concat(did, ', '))
     )");
   }
 } // namespace

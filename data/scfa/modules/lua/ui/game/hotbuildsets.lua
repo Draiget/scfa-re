@@ -58,7 +58,35 @@ function ApplyKeys()
         IN_ClearKeyMap()
         IN_AddKeyMapTable(KeyMapper.GetKeyMappings())
         IN_AddKeyMapTable(KeyMapper.GenerateHotbuildModifiers())
+        if SessionIsActive() and SessionIsReplay() then
+            import('/scfa/modules/lua/ui/game/replay_timeline.lua').AddKey()
+        end
     end
+end
+
+-- Notes in the profile which key each set has now.
+local function NoteKeys()
+    local sets = Prefs.GetFromCurrentProfile(kPref)
+    if sets then
+        for _, set in sets do
+            set.key = KeyOf(set)
+        end
+        Prefs.SetToCurrentProfile(kPref, sets)
+    end
+end
+
+--- The key bindings changed outside the sets' window (the Key Bindings page): with `replaced`, another preset took the
+--- place of them all, and a set the preset doesn't know keeps the key the player gave it. Then the keys are applied.
+function KeysChanged(replaced)
+    if replaced then
+        for _, set in Prefs.GetFromCurrentProfile(kPref) or {} do
+            if set.key and not KeyOf(set) then
+                KeyMapper.SetUserKeyMapping(set.key, nil, ActionOf(set))
+            end
+        end
+    end
+    NoteKeys()
+    ApplyKeys()
 end
 
 --- Saves `sets` as the profile's, and `keys` ({ [id] = key or nil }) as their keys; an action a key had loses it.
@@ -95,6 +123,7 @@ function Save(sets, keys)
             end
         end
     end
+    NoteKeys()
     SavePreferences()
     ApplyKeys()
 end
