@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-25",
   "previous": "2026.12.004",
-  "commit": "0bc016d7a086fa0a3ebdcd817ba474b6ee2f0833",
+  "commit": "050592df672bad3a5253a6692ad30314f25f0e05",
   "areas": [
     {
       "name": "Speed",
@@ -2498,6 +2498,13 @@
           ],
           "pulls": [
             1149
+          ]
+        },
+        {
+          "type": "new",
+          "text": "The host can now turn on Player Handicap in the lobby and give a weaker player up to 100% more income; it is off by default, such a game is unrated, and every player needs this engine.",
+          "commits": [
+            "050592df6"
           ]
         }
       ]

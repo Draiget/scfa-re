@@ -702,7 +702,11 @@ function LobbyView:PaintSlot(row)
     Theme.SetVisible(p.faction, player ~= nil)
     Theme.SetVisible(p.swatch, player ~= nil)
     local keys = api.SlotMenu(slot)
-    Theme.SetVisible(p.menu, (keys ~= nil and table.getn(keys) > 0) or CanFriend(api, player) and true or false)
+    Theme.SetVisible(p.menu, (keys ~= nil and table.getn(keys) > 0) or CanFriend(api, player)
+        or (api.CanSetResourceBonus and api.CanSetResourceBonus(slot)) and true or false)
+    -- The player's income bonus (lobby.lua, player handicap), after the name.
+    local bonus = api.ResourceBonus and api.ResourceBonus(player) or 0
+    local bonusText = bonus > 0 and ('  +' .. bonus .. '%') or ''
     -- A friend's name moves right for the mark before it; any other row's name sits at its place.
     local isFriend = human and not mine and IsFriend(player.OwnerID)
     local shift = isFriend and 22 or 0
@@ -713,7 +717,7 @@ function LobbyView:PaintSlot(row)
         if picture then
             -- only where the name stays whole beside it (the rating and the tag after the name as last painted)
             local clan = player.PlayerClan
-            local words = ((clan and clan ~= '') and ('[' .. clan .. '] ') or '') .. (player.PlayerName or '')
+            local words = ((clan and clan ~= '') and ('[' .. clan .. '] ') or '') .. (player.PlayerName or '') .. bonusText
             local room = row.firstLeft() - Scale(12) - (row.reserve or 0) - row.Left() - Scale(row.nameLeft + shift)
             if p.name:GetStringAdvance(words) + Scale(Avatars.Width + 6) > room then
                 picture = nil
@@ -812,6 +816,7 @@ function LobbyView:PaintSlot(row)
         if player.PlayerClan and player.PlayerClan ~= '' then
             label = '[' .. player.PlayerClan .. '] ' .. label
         end
+        label = label .. bonusText
         -- The player's own proven colour first, then the local player's accent, then a friend's green.
         local friend = human and not mine and IsFriend(player.OwnerID)
         Theme.SetColor(p.name, (human and NameStyle(player.OwnerID)) or (mine and C.accent) or
@@ -995,7 +1000,13 @@ function LobbyView:OpenSlotMenu(slot, anchor)
         if key == 'remove_to_kik' then
             color = C.bad
         end
-        table.insert(items, { text, key = key, color = color })
+        -- FAF's screen lists the income bonuses in the menu itself; here one line opens them.
+        if string.sub(key, 1, 10) ~= 'scfa_bonus' then
+            table.insert(items, { text, key = key, color = color })
+        end
+    end
+    if self.api.CanSetResourceBonus and self.api.CanSetResourceBonus(slot) then
+        table.insert(items, { 'Income bonus...', key = 'scfa_income', color = C.text })
     end
     -- Ours after FAF's: the player into the FAF friends, or out of them.
     local player = self.api.GameInfo().PlayerOptions[slot]
@@ -1017,6 +1028,17 @@ function LobbyView:OpenSlotMenu(slot, anchor)
             end
             socialCache = nil
             view:Refresh()
+            return
+        end
+        if item.key == 'scfa_income' then
+            local choices = {}
+            local bonusKeys, bonusStrings = api.ResourceBonusChoices(slot)
+            for i, key in bonusKeys do
+                table.insert(choices, { bonusStrings[i], key = key, color = C.text })
+            end
+            view.slotMenu = Widgets.Dropdown(anchor, choices, function(choice)
+                api.SlotAction(slot, choice.key, choice[1], player or false)
+            end, { width = 200 })
             return
         end
         api.SlotAction(slot, item.key, item[1], player or false)
@@ -3376,7 +3398,8 @@ function LobbyView:Refresh()
             table.insert(tags, { 'Friends only', C.muted })
         end
         -- Only the host's own choice: whether FAF rates the game is decided by its server afterwards.
-        if not api.IsSinglePlayer() and (info.GameOptions.Unranked == 'Yes' or info.GameOptions.Unranked == true) then
+        if not api.IsSinglePlayer() and (info.GameOptions.Unranked == 'Yes' or info.GameOptions.Unranked == true
+            or info.GameOptions.ScfaPlayerHandicap == 'On') then
             table.insert(tags, { 'Unrated', C.bad })
         end
         local quality = info.GameOptions.Quality
