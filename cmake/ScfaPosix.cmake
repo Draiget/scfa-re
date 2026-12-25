@@ -565,6 +565,8 @@ add_executable(scfa_remote_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/r
   "${PROJECT_SOURCE_DIR}/tests/remote/PathLaneTests.cpp"
   # The client's walk lead: a looping track moved on a pose's bones.
   "${PROJECT_SOURCE_DIR}/tests/remote/AnimationTracksTests.cpp"
+  # What a view gets of another army's unit's pose, and who sees the unit.
+  "${PROJECT_SOURCE_DIR}/tests/remote/PoseTrackerTests.cpp"
   # Own shots made while their unit is shown ahead.
   "${PROJECT_SOURCE_DIR}/tests/remote/ShotLeadTests.cpp"
   # The state digest's Lua Sync part: equal in two processes though tostring's addresses differ (issue #637).
