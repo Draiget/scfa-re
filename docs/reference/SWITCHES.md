@@ -1443,7 +1443,7 @@ The record's fields are `faf.game.id` (empty outside an online game) and `faf.si
 
 - `build`, `cpus`, and `game`: `id`, `map` (its folder name), `map_size`, `players`, `ai`, `sim_mods` (how many active mods change the sim)
 - `curve`: the measured curve as `SimProbeCurve` stores it, CPU model included, and `correction`: what earlier played games made of it
-- `outcome`, in the lobby prediction's terms but from this PC's beats alone: `beats`, `seconds` of real time, `speed`, `lowest`, `below`, `slow_minute` (-1 without a slowdown), `p99_ms`
+- `outcome`, in the lobby prediction's terms but from this PC's beats alone: `beats`, `seconds` of real time, `speed`, `lowest` (the lowest speed held for 100 beats in a row; above `speed` in a game that swings around it), `below`, `slow_minute` (-1 without a slowdown), `p99_ms`
 - `by_units`: per range of unit counts, the beats without a Lua collection with their median and p99 time, and the beats with one
 - `minutes`: per game minute, the columns `minute_columns` names. `seconds` is real time, pauses and waits for other players included
 
