@@ -8284,6 +8284,18 @@
   },
   {
    "names": [
+    "sim_FixSiloLoadsWhilePaused"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "FAF game version",
+   "default": "−1",
+   "startup": "`/con`",
+   "applies": "next game",
+   "text": "A paused missile launcher loads the missile that units assisting it have finished: −1 on in every game that records its sim fixes (`Options.ScfaSimFixes`: every player on this engine), 0 off, 1 on. In the original game the missile stays at 100 % until the launcher goes on, and the assisting units go on paying for it. The launcher begins no other missile while it is paused. Every player of a game needs the same setting; a replay plays with it when its game recorded it"
+  },
+  {
+   "names": [
     "path_FlowField"
    ],
    "kind": "console variable",
