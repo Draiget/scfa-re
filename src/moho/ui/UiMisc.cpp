@@ -31,11 +31,11 @@ namespace moho
 {
   // Added in our engine implementation: on Windows the keyboard is read once after messages were taken from the
   // system, in place of a system call for each key a frame asks about (the world views alone ask for some eighteen).
-  bool ui_KeyStateMemo = false;
+  bool ui_KeyStateMemo = true;
   TConVar<bool> gTConVar_ui_KeyStateMemo(
     "ui_KeyStateMemo",
-    "Interface, Windows: 1 reads the whole keyboard once after messages were taken from the system and answers every "
-    "key check from that; 0 (default, until checked with a real keyboard) asks the system on every check.",
+    "Interface, Windows: 1 (default) reads the whole keyboard once after messages were taken from the system and "
+    "answers every key check from that; 0 asks the system on every check.",
     &ui_KeyStateMemo
   );
 

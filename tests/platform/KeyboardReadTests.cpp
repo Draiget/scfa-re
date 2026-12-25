@@ -8,7 +8,6 @@
 
 #include <chrono>
 #include <cstdint>
-#include <cstdlib>
 #include <future>
 #include <string>
 #include <thread>
@@ -153,7 +152,7 @@ namespace
   protected:
     void SetUp() override
     {
-      if (std::getenv("SCFA_KEYS_NEEDED") == nullptr) {
+      if (::GetEnvironmentVariableW(L"SCFA_KEYS_NEEDED", nullptr, 0) == 0) {
         GTEST_SKIP() << "presses real keys; set SCFA_KEYS_NEEDED on a machine nobody works at";
       }
       mWindow = MakeWindow();
