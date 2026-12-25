@@ -10,6 +10,11 @@
 #include "moho/app/WinApp.h"
 #endif
 
+#include <string_view>
+
+#include "platform/Window.h"
+#include "platform/shell/QuitRequest.h"
+
 namespace
 {
   // Another mode comes with several messages, and one display's moves the next: full screen follows once they stop for
@@ -246,22 +251,106 @@ EVT_ACTIVATE(
 )
 END_EVENT_TABLE()
 
+namespace
+{
+  /** Whether the battle behind the launcher loads (data/scfa/modules/lua/ui/launcher/battle.lua): nobody plays it. */
+  [[nodiscard]] bool MenuBattleLoads()
+  {
+    LuaPlus::LuaState* const state = moho::USER_GetLuaState();
+    if (state == nullptr) {
+      return false;
+    }
+    try {
+      const LuaPlus::LuaObject loads = state->GetGlobal("ScfaMenuBattleLoads"); // a raw read: no strict-globals error
+      if (loads.IsFunction()) {
+        LuaPlus::LuaFunction<bool> loadsFn(loads);
+        return loadsFn();
+      }
+    } catch (const std::exception& error) {
+      scfa::Warnf("ScfaMenuBattleLoads: %s", error.what());
+    }
+    return false;
+  }
+
+  /** Whether a match or a replay runs or loads. The battle behind the launcher is neither. */
+  [[nodiscard]] bool InMatch()
+  {
+    const moho::CWldSession* const session = moho::WLD_GetActiveSession();
+    if (session == nullptr) {
+      const moho::EWldFrameAction action = moho::WLD_GetFrameAction();
+      const bool loads = action == moho::EWldFrameAction::Preload || action == moho::EWldFrameAction::Loading;
+      return loads && !MenuBattleLoads();
+    }
+    const LuaPlus::LuaObject scenario = session->GetScenarioInfo();
+    if (!scenario.IsTable()) {
+      return true;
+    }
+    const LuaPlus::LuaObject options = scenario["Options"];
+    if (!options.IsTable()) {
+      return true;
+    }
+    const LuaPlus::LuaObject battle = options["ScfaMenuBattle"];
+    return !(battle.IsBoolean() && battle.GetBoolean()) &&
+      !(battle.IsString() && std::string_view(battle.GetString()) == "true");
+  }
+
+  /**
+   * The player closes a window or quits the program (platform/shell/QuitRequest.h).
+   *
+   * The game's dialog opens at most once, so a second request does not end the match either.
+   *
+   * @param by        what the player did
+   * @param minimized whether the window that was closed is minimized, or the main one for the whole program
+   */
+  void PlayerQuits(
+    const platform::shell::QuitBy by,
+    const bool minimized
+  )
+  {
+    ShellWindow* const window = moho::sMainWindow;
+    if (
+      window == nullptr || platform::shell::AnswerQuit(by, InMatch(), minimized) == platform::shell::QuitAnswer::End
+    ) {
+      gShellApp->ExitMainLoop();
+      return;
+    }
+    // The question has to be seen: Quit in a dock or a taskbar also reaches a game behind other windows.
+    if (
+      auto* const frame = window->IsTopLevel() ? static_cast<ShellTopLevelWindow*>(window) : nullptr;
+      frame != nullptr && frame->IsIconized()
+    ) {
+      frame->Iconize(false);
+    }
+    platform::window::Handle const native = window->GetPlatformWindow();
+    platform::window::Raise(native);
+    // A broken script must neither end a match nor keep the player in the game: then the window system asks.
+    if (
+      !moho::ShowEscapeDialog(true) &&
+      platform::window::ShowMessageBox(native, "Forged Alliance", "Are you sure you'd like to quit?", true)
+    ) {
+      gShellApp->ExitMainLoop();
+    }
+  }
+} // namespace
+
 /**
- * Exits the wx main loop when the frame is iconized; otherwise requests the
- * Moho escape dialog.
+ * Requests the Moho escape dialog. The original ended the main loop when the frame was iconized, also in a match, which
+ * a Close in the taskbar could end by accident (issue #881).
  */
 void WSupComFrame::OnCloseWindow(
   ShellCloseEvent& event
 )
 {
   (void)event;
+  PlayerQuits(platform::shell::QuitBy::Window, IsIconized());
+}
 
-  if (IsIconized()) {
-    gShellApp->ExitMainLoop();
-    return;
-  }
-
-  (void)moho::ShowEscapeDialog(true);
+void moho::MohoApp::OnQuitRequested()
+{
+  const ShellWindow* const window = sMainWindow;
+  const bool minimized =
+    window != nullptr && window->IsTopLevel() && static_cast<const ShellTopLevelWindow*>(window)->IsIconized();
+  PlayerQuits(platform::shell::QuitBy::Program, minimized);
 }
 
 /**
