@@ -1318,22 +1318,26 @@ namespace scfa::gal
     VkSwapchainKHR created = VK_NULL_HANDLE;
     VkPresentModeKHR mode = tryModes.back();
     VkResult result = VK_ERROR_INITIALIZATION_FAILED;
-    // Added in our engine implementation: a driver can refuse a mode it lists. An NVIDIA TITAN RTX (driver
-    // 0x8F118000) refused the vsync-off one with VK_ERROR_OUT_OF_DEVICE_MEMORY for a 1600x1000 window while
-    // FIFO worked, and the whole renderer fell back to Direct3D 9. A refused mode now falls back to the next,
-    // ending with FIFO.
-    const auto createWithModes = [&] {
-      for (const VkPresentModeKHR candidate : tryModes) {
-        info.presentMode = candidate;
-        result = Vk().vkCreateSwapchainKHR(mDevice, &info, nullptr, &created);
-        if (result == VK_SUCCESS) {
-          mode = candidate;
-          break;
-        }
-        scfa::Warnf("Vulkan: the driver refused a %s swap chain (%d)", modeName(candidate), static_cast<int>(result));
-        // A failed create has already retired the old swap chain, and a retired one can't be passed again.
-        info.oldSwapchain = VK_NULL_HANDLE;
+    // Added in our engine implementation: a driver can refuse a mode it lists. A refused mode falls back to the next,
+    // ending with FIFO, and is asked for once more after that (CreateInFirstGrantedMode).
+    const auto createInMode = [&](const VkPresentModeKHR candidate) {
+      info.presentMode = candidate;
+      const VkResult answer = Vk().vkCreateSwapchainKHR(mDevice, &info, nullptr, &created);
+      if (answer != VK_SUCCESS) {
+        scfa::Warnf("Vulkan: the driver refused a %s swap chain (%d)", modeName(candidate), static_cast<int>(answer));
       }
+      // A create, failed or not, has retired the old swap chain, and a retired one can't be passed again.
+      info.oldSwapchain = VK_NULL_HANDLE;
+      return answer;
+    };
+    const auto destroyCreated = [&] {
+      scfa::Logf("Vulkan: a FIFO swap chain was granted; asking once more for one that doesn't wait for vsync");
+      Vk().vkDestroySwapchainKHR(mDevice, created, nullptr);
+      created = VK_NULL_HANDLE;
+    };
+    const auto createWithModes = [&] {
+      const bool hadFifo = swapChain.swapchain != VK_NULL_HANDLE && swapChain.presentMode == VK_PRESENT_MODE_FIFO_KHR;
+      result = vulkan::CreateInFirstGrantedMode(tryModes, createInMode, destroyCreated, hadFifo, mode);
     };
     createWithModes();
     if (result != VK_SUCCESS && result != VK_ERROR_SURFACE_LOST_KHR) {

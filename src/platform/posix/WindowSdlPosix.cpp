@@ -10,6 +10,7 @@
 #include <cstdint>
 #include <ctime>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include <SDL3/SDL.h>
@@ -25,16 +26,17 @@
 #if SCFA_PLATFORM_MACOS // Cocoa's terminate:
 #include "platform/macos/Quit.h"
 #endif
+#include "platform/posix/SystemPosix.h"
 #include "platform/posix/Win32WindowPosix.h"
 #include "platform/sdl/SetFocusRaise.h"
 #if SCFA_PLATFORM_MACOS // the Vulkan library
 #include "platform/posix/SystemPosix.h"
 #endif
+#include "scfa/core/utils/Logging.h"
 #if SCFA_PLATFORM_ANDROID // the activity's numbers for the touch layer's millimetre, the player's leaving the app
 #include "platform/Background.h"
 #include "platform/sdl/TouchSdl.h"
 #include "platform/touch/ScreenSize.h"
-#include "scfa/core/utils/Logging.h"
 #endif
 
 namespace
@@ -378,6 +380,12 @@ namespace platform::window::sdl
 #endif
 #if SCFA_PLATFORM_MACOS // Cocoa's terminate: Cmd+Q asks in a match, and a logout must not wait for an answer
     platform::window::mac::TakeOverTerminate(&QueueQuitRequest);
+#endif
+#if SCFA_PLATFORM_MACOS // the role of a process
+    // Only where there is a screen to draw on: SDL's drivers without one leave the program out of the Dock.
+    if (std::string_view(SDL_GetCurrentVideoDriver()) == "cocoa" && !platform::posix::TakeApplicationRole()) {
+      scfa::Warnf("macOS gave the game no application's role: loading in the background can slow the battle down");
+    }
 #endif
     platform::posix::gWarpCursorHook = &WarpCursor;
     platform::posix::gFocusHook = &Focus;

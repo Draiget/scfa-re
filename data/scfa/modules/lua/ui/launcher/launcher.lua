@@ -222,6 +222,7 @@ end
 
 local ModName = GameCards.ModName
 local ModFiles = GameCards.ModFiles
+local SearchFirst = GameCards.SearchFirst
 local ModShort = GameCards.ModShort
 local RatingText = GameCards.RatingText
 local TeamFigures = GameCards.TeamFigures
@@ -2240,8 +2241,15 @@ function Launcher:ResumeAfterBattle(kept)
     if view and view.WatchPath then
         self:Replays()
         view:WatchPath(unpack(kept.args or {}))
-    else
-        method(self, unpack(kept.args or {}))
+        return
+    end
+    local ok, why = method(self, unpack(kept.args or {}))
+    -- The page or dialog that asked went with the battle, so nothing else says why it doesn't go on.
+    if ok == false and why then
+        WARN('LAUNCHER: ' .. kept.method .. ' after the battle: ' .. tostring(why))
+        if self.notify then
+            self.notify:Add('update', T('Game not started'), tostring(why))
+        end
     end
 end
 
@@ -2338,6 +2346,10 @@ end
 --- Hosts `request` on FAF. On another featured mod than the loaded one, the game goes to its files first and hosts it
 --- there (RestartOn keeps the request for it).
 function Launcher:HostRequest(request)
+    local first = SearchFirst(FafOnline_Status()) -- FAF's lobby lets a player who searches host no game either
+    if first then
+        return false, first
+    end
     if Battle.Leave('HostRequest', { request }) then
         return true
     end
@@ -2577,22 +2589,40 @@ function Launcher:StartTutorial(technicalName)
     return true
 end
 
---- Starts the game again on `mod`'s files with `action` for the new start, and quits this one.
 --- FAF's staged game files into place without a restart (updates.lua ApplyGameFiles); the battle's pending action
---- after it ended for them (battle.lua Leave) comes here.
+--- after it ended for them (battle.lua Leave) comes here. False and why when what waited for them, `after`, is lost:
+--- the files alone are tried again by themselves.
 function Launcher:ApplyGameFiles(after)
     if self.updates then
         -- This runs after the battle ended for it: a Leave this launcher asked for while the battle's load flag still
         -- stood (before Battle.FrontEnd) is over too.
         self.updates.leavingBattle = false
-        return self.updates:ApplyGameFiles(after)
+        local version = import('/scfa/modules/lua/ui/launcher/updates.lua').StagedGameVersion()
+        local ok, why = self.updates:ApplyGameFiles(after)
+        if not ok and after then
+            return false, T("FAF game version %s is downloaded but can't be installed yet (%s): close the other " ..
+                "game or FAF's client, then try again.", tostring(version), tostring(why))
+        end
+        return ok
     end
-    return false, 'no updates'
+    return false
 end
 
 --- Goes to the files of the featured mod `mod` and on with `action` there (Resume): in place where that is possible
---- (switchmod.lua), else with a new start of the game.
+--- (switchmod.lua), else with a new start of the game. False and why when it can't.
 function Launcher:RestartOn(mod, action)
+    -- Asked first: the menu battle doesn't end for a change that can't be made. Matches play on FAF's usual files, so
+    -- the way to those stays open during a search.
+    local first = mod ~= 'faf' and SearchFirst(FafOnline_Status())
+    if first then
+        return false, first
+    end
+    if rawget(_G, 'FafOnline_FeaturedModFiles') then
+        local files, missing = FafOnline_FeaturedModFiles(mod)
+        if not files then
+            return false, T("Can't switch to %s: %s", ModName(mod), tostring(missing))
+        end
+    end
     if SwitchMod.Possible(mod) then
         if Battle.Leave('RestartOn', { mod, action }) then
             return true
@@ -2611,6 +2641,11 @@ function Launcher:RestartOn(mod, action)
     end
     if not rawget(_G, 'FafOnline_RestartOn') then
         return false, T("This build can't switch featured mod.")
+    end
+    -- In place a search goes on; a new start ends it, which is right only for the way to its match.
+    first = action.kind ~= 'search' and SearchFirst(FafOnline_Status())
+    if first then
+        return false, first
     end
     local ok, why = FafOnline_RestartOn(mod, action)
     if not ok then
@@ -2646,11 +2681,6 @@ end
 function Launcher:LeaveForSearch(queue)
     if OnMatchFiles() then
         return false
-    end
-    -- Asked first: RestartOn can end the menu battle before it finds out, and then nobody hears of it.
-    local files, missing = FafOnline_FeaturedModFiles('faf')
-    if not files then
-        return false, T("Can't switch to %s: %s", ModName('faf'), tostring(missing))
     end
     -- A check or an update of the files it leaves refuses the change in place (as HostRequest).
     if queue and self.updates then
@@ -3530,6 +3560,10 @@ function Launcher:WatchReplay(path, onStatus)
     if wanted and (wanted.version or 0) >= oldest and (wanted.version or 0) > 0 and loaded and
         rawget(_G, 'FafOnline_PlayReplayOn') and
         (wanted.version ~= loaded or wanted.mod ~= wanted.loadedMod) and not self.ownFilesTried[path] then
+        local first = SearchFirst(FafOnline_Status()) -- it starts the game again
+        if first then
+            return false, first
+        end
         return self:WatchOnOwnFiles(path, wanted, onStatus)
     end
     -- Else, or when its files couldn't be had: on the files loaded now, with the engine patches of the replay's
@@ -3906,6 +3940,11 @@ function Launcher:WatchOnOwnFiles(path, wanted, onStatus)
         end
         local why = state.message
         if state.state == 'ready' then
+            local first = SearchFirst(FafOnline_Status()) -- one that began meanwhile: the files stay for the next Watch
+            if first then
+                Say(first, true)
+                return
+            end
             Say(T('Starting the game again on game version %s...', key))
             local started, failure = FafOnline_PlayReplayOn(state.result, playable)
             if started then
