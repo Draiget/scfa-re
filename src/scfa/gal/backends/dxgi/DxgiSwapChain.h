@@ -160,6 +160,12 @@ namespace scfa::gal::dxgi
     /** The buffer the next frame draws into (IDXGISwapChain3); 0 before DXGI 1.4. */
     [[nodiscard]] std::uint32_t CurrentBufferIndex() const;
 
+    /** The images the chain was asked for; the old model, where flip is refused, has two whatever was asked. */
+    [[nodiscard]] std::uint32_t AskedImages() const noexcept
+    {
+      return mAskedImages;
+    }
+
     /** How many buffers the chain has. */
     [[nodiscard]] std::uint32_t BufferCount() const;
 
@@ -170,6 +176,7 @@ namespace scfa::gal::dxgi
     bool mAllowTearing = false;
     bool mTearingDisabled = false; // the driver refused a tearing present: not tried again
     bool mExclusive = false;       // DXGI granted exclusive full screen
+    std::uint32_t mAskedImages = 0;
     UINT mFlags = 0U;
     PresentStatus mLastPresent = PresentStatus::Presented;
     std::uint32_t mSkippedPresents = 0U;
