@@ -25,6 +25,7 @@
 #include "moho/lua/CScrLuaInitForm.h"
 #include "moho/app/UserWorkerPool.h"
 #include "platform/Window.h"
+#include "scfa/gal/LongFrameLog.h"
 #include "moho/ui/TouchMouse.h"
 #include "moho/ui/UiBusy.h"
 #include "moho/ui/UiDisplayScale.h"
@@ -481,6 +482,7 @@ void moho::CUIManager::UpdateFrameRate(
   // FAF instrumentation (SCFA_GPU_PROFILE): the tick's time, and the UI Lua state's
   // allocations and size, for the whole frame and for its OnFrame callbacks apart.
   const scfa::gal::CpuProfileScope profileTick("UiTick");
+  const scfa::gal::FramePartScope part(scfa::gal::FramePart::Interface); // Added in our engine implementation
   // Added in our engine implementation (ui_KeyStateMemo): each frame looks at the keyboard anew, whoever took
   // messages from the system since the last.
   platform::window::NoteEventsTaken();
@@ -530,11 +532,13 @@ void moho::CUIManager::UpdateFrameRate(
       mGCTime -= 5.0f;
       if (incremental != nullptr) {
         const scfa::gal::CpuProfileScope profileGc("UiGc"); // FAF instrumentation
+        const scfa::gal::FramePartScope partGc(scfa::gal::FramePart::ScriptCleanup);
         lua::IncrementalGcPeriodicRequest(incremental);
       } else if (ui_IdleGC) {
         sPendingUiGc = true;
       } else if (mLuaState->m_state != nullptr) {
         const scfa::gal::CpuProfileScope profileGc("UiGc"); // FAF instrumentation
+        const scfa::gal::FramePartScope partGc(scfa::gal::FramePart::ScriptCleanup);
         lua_setgcthreshold(mLuaState->m_state, 0);
       }
     }
@@ -543,6 +547,7 @@ void moho::CUIManager::UpdateFrameRate(
         sPendingUiGcSeconds += deltaSeconds;
       } else {
         const scfa::gal::CpuProfileScope profileGc("UiGc"); // FAF instrumentation
+        const scfa::gal::FramePartScope partGc(scfa::gal::FramePart::ScriptCleanup);
         lua::IncrementalGcFrameStep(incremental, deltaSeconds);
       }
     }
@@ -572,6 +577,7 @@ void moho::UI_ProcessIdleGC()
     if (CUIManager* const uiMgr = static_cast<CUIManager*>(UI_GetManager()); uiMgr != nullptr) {
       if (uiMgr->mLuaState != nullptr && lua::IncrementalGcUsed(uiMgr->mLuaState->m_state)) {
         const scfa::gal::CpuProfileScope profileGc("UiGc"); // FAF instrumentation
+        const scfa::gal::FramePartScope partGc(scfa::gal::FramePart::ScriptCleanup);
         lua::IncrementalGcFrameStep(uiMgr->mLuaState->m_state, seconds);
       }
     }
@@ -583,6 +589,7 @@ void moho::UI_ProcessIdleGC()
   if (CUIManager* const uiMgr = static_cast<CUIManager*>(UI_GetManager())) {
     if (uiMgr->mLuaState != nullptr && uiMgr->mLuaState->m_state != nullptr) {
       const scfa::gal::CpuProfileScope profileGc("UiGc"); // FAF instrumentation
+      const scfa::gal::FramePartScope partGc(scfa::gal::FramePart::ScriptCleanup);
       lua_setgcthreshold(uiMgr->mLuaState->m_state, 0);
     }
   }

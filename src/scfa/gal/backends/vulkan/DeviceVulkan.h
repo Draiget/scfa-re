@@ -48,6 +48,7 @@
 #include "scfa/gal/OutputContext.hpp"
 #include "scfa/gal/PipelineBuildWatch.h"
 #include "scfa/gal/PipelineList.h"
+#include "scfa/gal/backends/common/BackgroundWorker.h"
 #include "scfa/gal/backends/common/PipelineMemo.h"
 #include "scfa/gal/backends/common/UsedTextureTable.h"
 #include "scfa/gal/backends/common/WindowsCursor.h"
@@ -411,6 +412,12 @@ namespace scfa::gal
     void Submit(bool wait, bool present);
     void WaitForSerial(std::uint64_t serial);
     void CollectCompleted();
+    /** Memory for an image or a buffer; what waits for the release thread is given back before it fails. */
+    [[nodiscard]] vulkan::Allocation
+    AllocateMemory(const VkMemoryRequirements& requirements, VkMemoryPropertyFlags required, bool linear);
+    /** Everything the card is done with is gone and its memory free when this returns. */
+    void CollectAll();
+    void DestroyGarbage(const Garbage& garbage) const noexcept;
     void AcquireNextImages();
 
     /** The views the bound targets are drawn in through, null for one there isn't, and a pass's size. */
@@ -557,6 +564,10 @@ namespace scfa::gal
     VkCommandBuffer mCommands = VK_NULL_HANDLE;
     VkCommandBuffer mAhead = VK_NULL_HANDLE; ///< submitted before mCommands; null without work for it (WorkAhead)
     std::vector<Garbage> mGarbage;
+    /** ren_ReleaseThread: destroys what CollectCompleted takes out, whose memory then waits in mReleasedMemory. */
+    backend::BackgroundWorker mReleaser;
+    std::mutex mReleasedLock;
+    std::vector<vulkan::Allocation> mReleasedMemory;
 
     VkDescriptorSetLayout mTextureLayout = VK_NULL_HANDLE;
     VkDescriptorSetLayout mConstantLayout = VK_NULL_HANDLE;

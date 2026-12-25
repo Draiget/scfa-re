@@ -354,6 +354,13 @@ namespace
     float y = 0.0f;
   } gFinger;
 
+  // The type of a player's quit in SDL's queue (QueueQuitRequest).
+  [[nodiscard]] Uint32 QuitRequestType()
+  {
+    static const Uint32 type = SDL_RegisterEvents(1);
+    return type;
+  }
+
   // A window in full screen belongs to the display it went to or was moved to. Its place doesn't tell that once the
   // displays have changed: one that gets larger pushes the ones beside it away, and has the place where the window is.
   void NoteFullscreenDisplay(
@@ -556,6 +563,10 @@ namespace
       return true;
     }
     default:
+      if (source.type == QuitRequestType()) {
+        out.type = EventType::QuitRequested;
+        return true;
+      }
       return false;
     }
   }
@@ -756,6 +767,17 @@ namespace platform::window::sdl
       }
     }
     return false;
+  }
+
+  void QueueQuitRequest()
+  {
+    SDL_Event event{};
+    event.type = QuitRequestType();
+    if (!SDL_PushEvent(&event)) { // full, or a filter took it: the question must not get lost
+      platform::window::Event request{};
+      request.type = EventType::QuitRequested;
+      gQueued.push_back(request);
+    }
   }
 } // namespace platform::window::sdl
 

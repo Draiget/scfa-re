@@ -22,6 +22,9 @@
 
 #include "platform/Process.h"
 #include "platform/Window.h"
+#if SCFA_PLATFORM_MACOS // Cocoa's terminate:
+#include "platform/macos/Quit.h"
+#endif
 #include "platform/posix/Win32WindowPosix.h"
 #include "platform/sdl/SetFocusRaise.h"
 #if SCFA_PLATFORM_MACOS // the Vulkan library
@@ -372,6 +375,9 @@ namespace platform::window::sdl
     // SDL's mouse of the first finger has no right button and no camera: the touch host and its
     // layer make the fingers the mouse or the touch scheme Griff instead (src/platform/sdl/TouchSdl.h).
     (void)SDL_SetHint(SDL_HINT_TOUCH_MOUSE_EVENTS, "0");
+#endif
+#if SCFA_PLATFORM_MACOS // Cocoa's terminate: Cmd+Q asks in a match, and a logout must not wait for an answer
+    platform::window::mac::TakeOverTerminate(&QueueQuitRequest);
 #endif
     platform::posix::gWarpCursorHook = &WarpCursor;
     platform::posix::gFocusHook = &Focus;

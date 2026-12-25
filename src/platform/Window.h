@@ -48,6 +48,7 @@ namespace platform::window
     DisplaysChanged,
     SystemCommand, // command: an item the engine added to the window's system menu (AddSystemMenuItem)
     Quit,          // the system asks the program to end (Windows' WM_QUIT, a terminal's Ctrl+C)
+    QuitRequested, // the player asks the program to end: Cmd+Q, or Quit in the menu or the Dock of macOS
   };
 
   // Mouse buttons, as the engine's mouse events number them (the 2.4.2 window library's numbers).

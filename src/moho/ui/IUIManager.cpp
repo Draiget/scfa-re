@@ -368,7 +368,7 @@ bool moho::ShowEscapeDialog(
   CUIManager* const manager = g_UIManager;
   LuaPlus::LuaState* const state = manager != nullptr ? manager->mLuaState : nullptr;
   if (state == nullptr) {
-    return true;
+    return false; // nothing that could ask
   }
 
   // A script error is logged and answers false (runtime_error).

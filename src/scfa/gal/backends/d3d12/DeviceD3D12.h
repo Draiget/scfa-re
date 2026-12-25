@@ -37,6 +37,7 @@
 
 #include "CommandRecorderD3D12.h"
 #include "D3D12Core.h"
+#include "FramePacingLogD3D12.h"
 #include "GpuDrivenD3D12.h"
 #include "PipelineCacheD3D12.h"
 #include "ResourcesD3D12.h"
@@ -47,6 +48,7 @@
 #include "scfa/gal/DeviceContext.hpp"
 #include "scfa/gal/OutputContext.hpp"
 #include "scfa/gal/PipelineList.h"
+#include "scfa/gal/backends/common/BackgroundWorker.h"
 #include "scfa/gal/backends/common/PipelineMemo.h"
 #include "scfa/gal/backends/common/UsedTextureTable.h"
 #include "scfa/gal/backends/common/WindowsCursor.h"
@@ -306,6 +308,10 @@ namespace scfa::gal
     void CreateDevice();
     void CreateQueueAndFrames();
     void CreateRootSignature();
+    /** The swap chain a head asks for, with the images `d3d_SwapImages` sets. */
+    [[nodiscard]] dxgi::SwapChainDesc DescribeChain(const Head& head) const;
+    /** Has the chains made again when their number of images changed, through the Reset made for a lost device. */
+    void FollowSwapImages();
     void CreateSwapChains(const DeviceContext& context);
     void CreateRenderTargets();
     void BindDefaultOutput();
@@ -426,6 +432,7 @@ namespace scfa::gal
     Frame mFrames[d3d12::kFramesInFlight];
     std::uint32_t mFrameIndex = 0;
     std::uint64_t mFrameCount = 0;
+    d3d12::FramePacingLog mFramePacingLog; // d3d_SlowFrameLog
 
     struct Garbage
     {
@@ -436,6 +443,7 @@ namespace scfa::gal
       D3D12_CPU_DESCRIPTOR_HANDLE descriptor{};
     };
     std::vector<Garbage> mGarbage;
+    backend::BackgroundWorker mReleaser; // ren_ReleaseThread: drops what CollectCompleted takes out
 
     d3d12::UploadAllocator mUpload;
     d3d12::PlacedHeapAllocator mPlacedTextures; // Added in our engine implementation: gal::gPlacedResources
@@ -667,6 +675,8 @@ namespace scfa::gal
     bool mRecoverRequested = false;
     std::vector<bool> mRecoverHeads;            // per head: its chain is made again by the next Reset
     std::vector<std::uint32_t> mHeadRecoveries; // per head: Resets asked for since its last present that went through
+    std::vector<std::uint32_t> mTriedImages;    // the number of images FollowSwapImages last asked a head's chain for
+    bool mChainsUndrawn = false;                // made again just before Present: that one Present is left out
     bool mDredEnabled = false;
     // With DRED: numbered markers around each draw, dispatch and copy, written
     // by the GPU into system memory that survives a device removal (reached
