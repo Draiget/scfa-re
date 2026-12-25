@@ -786,7 +786,7 @@ namespace moho
       // build's job object does there).
       arguments.emplace_back("--keyframe-parent");
       arguments.emplace_back(std::to_string(::getpid()));
-      // In this program's folder: see `started`.
+      // No folder: it works in this program's current one, where a relative replay is.
       const std::expected<pid_t, std::string> child = platform::posix::StartBehind(selfText, arguments, "");
       if (!child) {
         scfa::Warnf("Replay timeline: no keyframes prepared ahead: %s", child.error().c_str());
