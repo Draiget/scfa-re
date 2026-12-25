@@ -732,7 +732,8 @@ do
     api.PaintRatingHeader = RatingCaption
     api.RatedSlotOrder = function()
         if singlePlayer or ratingOrder == 'seat' then return nil end
-        return RatingSlots(gameInfo.PlayerOptions, {}, numOpenSlots)
+        -- As many as the screen has rows for: fewer than FAF's lobby opens while a map is on its way.
+        return RatingSlots(gameInfo.PlayerOptions, {}, api.NumSlots())
     end
     api.GUI = function() return GUI end
     api.IsColorFree = function(index, slot) return IsColorFree(index, slot) end
