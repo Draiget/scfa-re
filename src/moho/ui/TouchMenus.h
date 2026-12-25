@@ -33,4 +33,8 @@ namespace moho::touch::menus
 
   // Whether a press here lands on a scroll bar itself, not on one of its arrows. Main thread.
   [[nodiscard]] bool OnScrollBar(float x, float y);
+
+  // Whether `(x, y)` (in picture pixels) lies inside an open in-game dialog/panel whose touches should use menu
+  // fingers (`PageInput`) rather than game fingers (`TouchInput`). Any thread.
+  [[nodiscard]] bool InMenuBox(float x, float y);
 } // namespace moho::touch::menus

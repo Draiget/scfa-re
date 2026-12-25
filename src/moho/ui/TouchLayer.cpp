@@ -487,7 +487,9 @@ namespace
       FollowGame();
       Finger finger;
       finger.sdl = sdl;
-      const int piece = mGriff && mInGame ? PieceAt(x, y, time) : -1;
+      const bool onMenu =
+        mInGame && moho::touch::menus::InMenuBox(static_cast<float>(PictureX(x)), static_cast<float>(PictureY(y)));
+      const int piece = mGriff && mInGame && !onMenu ? PieceAt(x, y, time) : -1;
       if (piece >= 0) {
         finger.layers = false;
         finger.piece.piece = piece;
@@ -500,7 +502,8 @@ namespace
       const bool first = LayersDown() == 0;
       if (first) {
         // A game's start or end changes whose they are, not under them.
-        mLayer = mInGame ? &mTouch : static_cast<platform::touch::Fingers*>(&mPage);
+        // A gesture started inside an open in-game dialog/panel uses menu fingers (tap, slider drag, scroll/fling).
+        mLayer = (mInGame && !onMenu) ? &mTouch : static_cast<platform::touch::Fingers*>(&mPage);
         mCanceled = false;
       }
       finger.id = mNextId;

@@ -1530,14 +1530,12 @@ function CloseNewest()
     return true
 end
 
---- What the open dialogs cover, in pixels: left, top, right and bottom of each in one list; the whole screen for a
---- dimmed one, the panel for one made with opts.see.
-function ModalBoxes()
+local function CoverBoxes(includeDropdowns)
     local boxes = {}
     local frame = GetFrame(0)
     for _, cover in OpenCovers() do
-        if cover.panel then
-            local box = cover.see and not IsDestroyed(cover.panel) and cover.panel or frame
+        if includeDropdowns or cover.panel then
+            local box = (cover.panel and cover.see and not IsDestroyed(cover.panel)) and cover.panel or frame
             table.insert(boxes, box.Left())
             table.insert(boxes, box.Top())
             table.insert(boxes, box.Right())
@@ -1545,6 +1543,18 @@ function ModalBoxes()
         end
     end
     return boxes
+end
+
+--- What the open dialogs cover, in pixels: left, top, right and bottom of each in one list; the whole screen for a
+--- dimmed one, the panel for one made with opts.see.
+function ModalBoxes()
+    return CoverBoxes(false)
+end
+
+--- What open dialogs and dropdown covers take in pixels for touch menu routing (left, top, right, bottom of each):
+--- the whole screen for dimmed modals or full-screen dropdown catchers, and the panel for `opts.see` modals.
+function MenuCoverBoxes()
+    return CoverBoxes(true)
 end
 
 --- A dimmed cover over the whole screen that takes every click, with a bracketed panel in its middle, no larger than the

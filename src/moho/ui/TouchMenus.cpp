@@ -12,6 +12,8 @@
 #include <cstdint>
 #include <cstring>
 #include <exception>
+#include <mutex>
+#include <vector>
 
 #include "scfa/core/utils/Logging.h"
 #include "moho/lua/CScrLuaBinder.h"
@@ -53,11 +55,18 @@ namespace
   std::atomic<bool> gMenuFingers{true};
   /// The session's UI factor, for Griff's handle; 0: nothing has said yet.
   std::atomic<float> gHudFactor{0};
+  /// Flat `(left, top, right, bottom)` boxes of open in-game dialogs/panels whose touches use menu fingers.
+  std::mutex gMenuBoxesMutex;
+  std::vector<float> gMenuBoxes;
 
   int SetFingers(
     lua_State* const lua
   )
   {
+    {
+      const std::lock_guard<std::mutex> lock(gMenuBoxesMutex);
+      gMenuBoxes.clear();
+    }
     const bool menu = lua_toboolean(lua, 1) != 0;
     if (gMenuFingers.exchange(menu) != menu) {
       TellLayer();
@@ -70,6 +79,22 @@ namespace
   )
   {
     gHudFactor.store(static_cast<float>(lua_tonumber(lua, 1)));
+    return 0;
+  }
+
+  int SetMenuBoxes(
+    lua_State* const lua
+  )
+  {
+    const int count = lua_gettop(lua);
+    const int usable = (count / 4) * 4;
+    std::vector<float> boxes;
+    boxes.reserve(static_cast<std::size_t>(usable));
+    for (int i = 1; i <= usable; ++i) {
+      boxes.push_back(static_cast<float>(lua_tonumber(lua, i)));
+    }
+    const std::lock_guard<std::mutex> lock(gMenuBoxesMutex);
+    gMenuBoxes.swap(boxes);
     return 0;
   }
 
@@ -91,6 +116,15 @@ namespace
     "<global>",
     "Touch_SetHud(factor) - the UI factor of the session's HUD, by which the touch scheme Griff sizes its handle. "
     "Engine addition (issue #480)."
+  );
+  moho::CScrLuaBinder gSetMenuBoxesBinder(
+    moho::SCR_UserLuaInitSet(),
+    "Touch_SetMenuBoxes",
+    &SetMenuBoxes,
+    nullptr,
+    "<global>",
+    "Touch_SetMenuBoxes(left, top, right, bottom, ...) - screen-pixel boxes of open in-game dialogs and panels whose "
+    "touch gestures use menu fingers (tap, slider drag, scroll/fling) instead of game fingers."
   );
 
   // --- The controls -----------------------------------------------------------------------------
@@ -303,6 +337,20 @@ bool moho::touch::menus::OnScrollBar(
     scfa::Warnf("Touch: %s", exception.what());
     return false;
   }
+}
+
+bool moho::touch::menus::InMenuBox(
+  const float x,
+  const float y
+)
+{
+  const std::lock_guard<std::mutex> lock(gMenuBoxesMutex);
+  for (std::size_t i = 0; i + 3 < gMenuBoxes.size(); i += 4) {
+    if (x >= gMenuBoxes[i] && x <= gMenuBoxes[i + 2] && y >= gMenuBoxes[i + 1] && y <= gMenuBoxes[i + 3]) {
+      return true;
+    }
+  }
+  return false;
 }
 
 bool moho::touch::menus::MenuFingers()
