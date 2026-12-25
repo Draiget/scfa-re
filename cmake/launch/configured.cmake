@@ -297,7 +297,10 @@ function(scfa_note_configured folder key)
   file(READ "${top}/build.ninja" text)
   # cmake/ScfaFafUidKey.cmake: the next configure tries the download again.
   scfa_cached("${folder}" SCFA_FAF_UID_DOWNLOAD_FAILED offline)
-  if(offline)
+  # cmake/ScfaFindCcache.cmake: the next configure tries the cache again.
+  scfa_cached("${folder}" SCFA_COMPILER_CACHE cache)
+  scfa_cached("${folder}" SCFA_CCACHE_FAILED failed)
+  if(offline OR (cache AND failed))
     return()
   endif()
   if(NOT text MATCHES "\nbuild build\\.ninja[^\n]*: RERUN_CMAKE ([^\n]*)")

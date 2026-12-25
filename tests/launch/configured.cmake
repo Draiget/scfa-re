@@ -111,9 +111,16 @@ if(EXISTS \"${WORK}/offline\") # as cmake/ScfaFafUidKey.cmake marks a download t
   set(offline ON)
 endif()
 set(SCFA_FAF_UID_DOWNLOAD_FAILED \${offline} CACHE INTERNAL \"\")
+if(EXISTS \"${WORK}/find-ccache\") # with the ccache that this file names, as cmake/ScfaCompilerCache.cmake looks for it
+  file(READ \"${WORK}/find-ccache\" ccache)
+  set(SCFA_COMPILER_CACHE ON CACHE BOOL \"\")
+  include(cmake/ScfaFindCcache.cmake)
+  scfa_find_ccache(ccache why)
+  message(STATUS \"ccache: \${ccache} \${why}\")
+endif()
 file(APPEND \"${WORK}/runs\" \"run\\n\")
 # From 4.4 on scfa has CMake refuse a -D that nothing reads, and these are the ones given here.
-set(given \"\${SCFA_TEST_OPTION} \${SCFA_PROFILE} \${SCFA_PROCESSOR}\")
+set(given \"\${SCFA_TEST_OPTION} \${SCFA_PROFILE} \${SCFA_PROCESSOR} \${SCFA_COMPILER_CACHE}\")
 set(value \"\$ENV{SCFA_TEST_VALUE}\")
 if(EXISTS \"${WORK}/during\") # somebody saves a file while CMake runs
   file(REMOVE \"${WORK}/during\")
@@ -334,6 +341,17 @@ expect("runs when faf-uid cannot be downloaded" 1)
 expect("  and every time" 1)
 file(REMOVE "${WORK}/offline")
 expect_one_run("the download works again")
+
+# This file is no program, so ccache "fails", as one does whose cache cannot be written.
+file(WRITE "${WORK}/find-ccache" "${WORK}/find-ccache")
+file(APPEND "${CHECKOUT}/src/x.lua" "ccache\n")
+expect("runs when ccache fails" 1)
+expect("  and every time" 1)
+file(REMOVE "${WORK}/find-ccache")
+set(OPTIONS -DSCFA_COMPILER_CACHE=OFF)
+expect_one_run("the compiler cache was switched off")
+set(OPTIONS "")
+expect_one_run("that option is no longer given")
 
 set(ENV{SCFA_TEST_VALUE} bad)
 expect("another value with which configure fails: runs" 1 FAILS)
