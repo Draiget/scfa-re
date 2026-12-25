@@ -211,7 +211,7 @@ namespace moho
         return 10;
       }
 
-      if (mBuildHelper.UpdateWorkProgress()) {
+      if (mBuildHelper.UpdateWorkProgress(mDestroyFlag)) {
         mTaskState = AdvanceTaskState(mTaskState);
         return -1;
       }

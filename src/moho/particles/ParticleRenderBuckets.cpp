@@ -728,20 +728,20 @@ namespace moho
     return GpuPathEnabled(ren_ParticleBatch, scfa::gal::kGpuPathParticleBatch, 0U);
   }
 
-  int ren_ParticleFours = -1;
+  int ren_ParticleVertices = -1;
 
-  TConVar<int> gTConVar_ren_ParticleFours(
-    "ren_ParticleFours",
-    "Draw the gathered particles (ren_ParticleBatch) with four of them to an instance instead of one: the same "
+  TConVar<int> gTConVar_ren_ParticleVertices(
+    "ren_ParticleVertices",
+    "Draw the gathered particles (ren_ParticleBatch) as plain triangles instead of one instance each: the same "
     "particles in the same order, for GPUs that take their time over each instance. -1 (auto, the default) turns it "
     "on where the backend reports such a GPU (Vulkan on Android), 1 with Direct3D 11, 12 and Vulkan, 0 never. "
     "Turning it on in a game builds the particle effect anew, with the shaders for it.",
-    &ren_ParticleFours
+    &ren_ParticleVertices
   );
 
-  bool ParticleFoursWanted()
+  bool ParticleVerticesWanted()
   {
-    return ParticleBatchActive() && GpuPathEnabled(ren_ParticleFours, scfa::gal::kGpuPathParticleFours, 0U) &&
+    return ParticleBatchActive() && GpuPathEnabled(ren_ParticleVertices, scfa::gal::kGpuPathParticleVertices, 0U) &&
       !ParticleAdditionsDisabled();
   }
 
@@ -761,15 +761,11 @@ namespace moho
       bool mirrored = false;    // `ren_ParticleBatch 2`: the store's `written` holds this run too
     };
 
-    std::uint32_t GatherParticleRanges(const SParticleRenderBucket& bucket, ParticleBuffer::Instanced* out);
-
-    /** The room a run of `count` particles takes: whole instances of `ParticleFours`. */
-    [[nodiscard]] constexpr std::uint32_t RunRoom(
-      const std::uint32_t count
-    ) noexcept
-    {
-      return (count + ParticleFours::kCount - 1U) / ParticleFours::kCount * ParticleFours::kCount;
-    }
+    std::uint32_t GatherParticleRanges(
+      const SParticleRenderBucket& bucket,
+      void* out,
+      std::size_t step = sizeof(ParticleBuffer::Instanced)
+    );
 
     /**
      * Added in our engine implementation (`ren_ParticleBatch`): one buffer on the card that the buckets' runs are
@@ -788,8 +784,8 @@ namespace moho
       std::uint32_t capacity = 0U;
       std::uint32_t next = 0U;
       std::uint32_t round = 1U;
-      bool inFours = false; // the buffer's stride is that of four particles
-      ParticleFours fours;
+      bool asVertices = false; // the buffer holds what `vertices` draws, not instances
+      ParticleVertices vertices;
       std::unordered_map<const SParticleRenderBucket*, GatheredParticles> buckets;
       std::vector<const SParticleRenderBucket*> ahead; // the buckets the coming draws are of
       std::uint32_t gathers = 0U;                      // GatherParticleBucketsAhead calls so far
@@ -826,7 +822,7 @@ namespace moho
           if (
             gathers - gathered.asked < kDrawn && std::find(coming, coming + comingCount, bucket) == coming + comingCount
           ) {
-            live += RunRoom(GatherParticleRanges(*bucket, nullptr));
+            live += GatherParticleRanges(*bucket, nullptr);
           }
         }
         if (live <= kLargest) {
@@ -862,11 +858,23 @@ namespace moho
         scfa::gal::VertexBufferContext context{};
         context.type_ = 3U;
         context.usage_ = 1U;
-        context.stride_ = inFours ? kStride * ParticleFours::kCount : kStride;
-        context.vertexCount_ = inFours ? wanted / ParticleFours::kCount : wanted;
+        context.stride_ = asVertices ? ParticleVertices::kStride : kStride;
+        context.vertexCount_ = asVertices ? ParticleVertices::VertexCount(wanted) : wanted;
         buffer = device->CreateVertexBuffer(&context);
         capacity = buffer != nullptr ? wanted : 0U;
         return buffer != nullptr;
+      }
+
+      /** From one particle to the next in the buffer, in bytes. */
+      [[nodiscard]] std::uint32_t Step() const noexcept
+      {
+        return asVertices ? ParticleVertices::kRecord : kStride;
+      }
+
+      /** Where the buffer's first particle lies, in bytes. */
+      [[nodiscard]] std::uint32_t Lead() const noexcept
+      {
+        return asVertices ? ParticleVertices::kLead : 0U;
       }
 
       /** Every run is out of date, and the next goes to the front. */
@@ -878,14 +886,14 @@ namespace moho
         }
       }
 
-      /** Takes up `ren_ParticleFours`, with a new buffer when it changed. */
+      /** Takes up `ren_ParticleVertices`, with a new buffer when it changed. */
       void FollowSwitch()
       {
-        const bool wanted = ParticleFoursWanted() && ParticleFoursReady();
-        if (wanted == inFours) {
+        const bool wanted = ParticleVerticesWanted() && ParticleVerticesReady();
+        if (wanted == asVertices) {
           return;
         }
-        inFours = wanted;
+        asVertices = wanted;
         ForgetRuns();
         buffer.reset();
         capacity = 0U;
@@ -908,11 +916,12 @@ namespace moho
 
     /**
      * The bucket's drawn ranges, newest pooled buffer first as the per-buffer draws go: copied to `out` unless that is
-     * nullptr. Returns their total.
+     * nullptr, `step` bytes from one to the next. Returns their total.
      */
     std::uint32_t GatherParticleRanges(
       const SParticleRenderBucket& bucket,
-      ParticleBuffer::Instanced* out
+      void* const out,
+      const std::size_t step
     )
     {
       std::uint32_t total = 0U;
@@ -927,11 +936,16 @@ namespace moho
           continue;
         }
         if (out != nullptr) {
-          std::memcpy(
-            out + total,
-            particleBuffer->Instances() + workItem->mIntervalCursor,
-            static_cast<std::size_t>(count) * sizeof(ParticleBuffer::Instanced)
-          );
+          constexpr std::size_t kSize = sizeof(ParticleBuffer::Instanced);
+          const ParticleBuffer::Instanced* const from = particleBuffer->Instances() + workItem->mIntervalCursor;
+          auto* const to = static_cast<std::uint8_t*>(out) + total * step;
+          if (step == kSize) {
+            std::memcpy(to, from, static_cast<std::size_t>(count) * kSize);
+          } else {
+            for (std::size_t particle = 0U; particle < static_cast<std::size_t>(count); ++particle) {
+              std::memcpy(to + particle * step, from + particle, kSize);
+            }
+          }
         }
         total += static_cast<std::uint32_t>(count);
       }
@@ -981,26 +995,24 @@ namespace moho
         GatheredParticles& gathered = store.buckets[buckets[index]];
         gathered.asked = store.gathers;
         if (!GatheredRunCurrent(store, gathered, *buckets[index])) {
-          total += RunRoom(GatherParticleRanges(*buckets[index], nullptr));
+          total += GatherParticleRanges(*buckets[index], nullptr);
         }
       }
       if (total != 0U && !store.Fits(total)) {
         // A new round: the buckets that were up to date are not any more.
         total = 0U;
         for (std::size_t index = 0U; index < bucketCount; ++index) {
-          total += RunRoom(GatherParticleRanges(*buckets[index], nullptr));
+          total += GatherParticleRanges(*buckets[index], nullptr);
         }
         if (!store.MayStartRound(total, buckets, bucketCount) || !store.NewRound(total)) {
           return false;
         }
       }
       // Buckets with nothing to draw need no memory: their runs are empty ones.
-      ParticleBuffer::Instanced* locked = nullptr;
+      std::uint8_t* locked = nullptr;
       if (total != 0U) {
-        locked = static_cast<ParticleBuffer::Instanced*>(store.buffer->Lock(
-          store.next * ParticleGatherStore::kStride,
-          total * ParticleGatherStore::kStride,
-          scfa::gal::MohoD3DLockFlags::None
+        locked = static_cast<std::uint8_t*>(store.buffer->Lock(
+          store.Lead() + store.next * store.Step(), total * store.Step(), scfa::gal::MohoD3DLockFlags::None
         ));
         if (locked == nullptr) {
           return false;
@@ -1013,20 +1025,15 @@ namespace moho
           continue;
         }
         gathered.first = store.next + written;
-        gathered.count = total != 0U ? GatherParticleRanges(*buckets[index], locked + written) : 0U;
+        gathered.count =
+          total != 0U ? GatherParticleRanges(*buckets[index], locked + written * store.Step(), store.Step()) : 0U;
         gathered.round = store.round;
         gathered.mirrored = ren_ParticleBatch == 2 && gathered.count != 0U;
         if (gathered.mirrored) {
           store.written.resize(store.capacity);
           (void)GatherParticleRanges(*buckets[index], store.written.data() + gathered.first);
         }
-        const std::uint32_t room = RunRoom(gathered.count);
-        for (std::uint32_t none = gathered.count; none < room; ++none) {
-          SParticleInstance filler{};
-          filler.lifetime = kNoParticleLifetime;
-          std::memcpy(locked + written + none, &filler, sizeof(filler));
-        }
-        written += room;
+        written += gathered.count;
       }
       if (locked != nullptr) {
         store.buffer->Unlock();
@@ -1092,9 +1099,9 @@ namespace moho
       if (ren_ParticleBatch == 2 && found->second.mirrored) {
         CheckGatheredRun(*store, found->second, bucket);
       }
-      if (store->inFours) {
-        return bucket.SelectTechnique(ParticleTechnique::Fours) &&
-          store->fours.Render(store->buffer, found->second.first, found->second.count);
+      if (store->asVertices) {
+        return bucket.SelectTechnique(ParticleTechnique::Vertices) &&
+          store->vertices.Render(store->buffer, found->second.first, found->second.count);
       }
       for (const SParticleRenderWorkItem* const workItem : bucket.activeWorkItems) {
         if (workItem != nullptr && workItem->mParticleBuffer != nullptr) {

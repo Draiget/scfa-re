@@ -43,6 +43,7 @@ time played of all, speedup over all slots and time left, then each running repl
 done, game and wall time, speedup and time left.
 """
 import argparse
+import glob
 import gzip
 import json
 import os
@@ -278,6 +279,9 @@ class Shard:
             for src, ext in ((game["out"], "out"), (game["log"], "log")):
                 if os.path.isfile(src):
                     shutil.copyfile(src, os.path.join(self.args.out, "logs", "%d.%s" % (entry["id"], ext)))
+            for dump in glob.glob(os.path.join(glob.escape(os.path.dirname(game["log"])), "desync_*.zip")):
+                name = "%d.%s" % (entry["id"], os.path.basename(dump))
+                shutil.copyfile(dump, os.path.join(self.args.out, "logs", name))
         if self.stretch:
             detail = entry["told"]
         elif "first_beat" in entry:
@@ -371,6 +375,10 @@ class Shard:
                "/nosound", "/log", game["log"], "--label", "r%d" % replay_id, "--timeout", str(minutes_left),
                "/simworkers", str(self.args.simworkers),
                *shlex.split(self.args.engine_args.replace("{id}", str(replay_id)))]
+        if not self.args.perf:
+            # The state of the last beats, kept in memory: a desync writes it to desync_*.zip next to the log, so one
+            # that never comes back can still be compared with a good run (tools/cmd/desync-diff).
+            cmd += ["/desyncdump"]
         if self.stretch:
             with open(prepared["scfa"], "rb") as f:
                 cmd += self.stretch.begin(game, f.read())

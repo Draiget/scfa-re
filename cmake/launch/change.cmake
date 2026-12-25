@@ -255,15 +255,11 @@ function(scfa_changed_for_label out label)
   endforeach()
 endfunction()
 
-# Sets <out> to a changed file for which a pull request must play the recorded games: one of the simulation, of the
-# containers that it shares with the rest, of the network or of the replays, "" without one. The last two are the labels
-# `area: net` and `area: replay`.
+# Sets <out> to a changed file for which `check` plays the recorded games: one of the simulation, of the network or of
+# the replays, "" without one. The last two are the labels `area: net` and `area: replay`; a pull request that changes
+# only those doesn't have to list games.
 function(scfa_changed_for_replays out)
   scfa_changed_simulation(file)
-  if("${file}" STREQUAL "")
-    scfa_changed_files(changed ":(glob)src/**/containers/**")
-    list(POP_FRONT changed file)
-  endif()
   if("${file}" STREQUAL "")
     scfa_changed_for_label(file "area: net")
   endif()

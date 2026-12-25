@@ -31,6 +31,7 @@ namespace moho
   struct GeomCamera3;
 
   extern int ren_LightLayer;
+  extern int ren_LightCopySkip;
 
   class LightLayer
   {
@@ -49,6 +50,12 @@ namespace moho
     /** Asked where the view decides on the lamps: they wait for the bounce call, which draws them. */
     [[nodiscard]] bool LampsWait();
 
+    /**
+     * Asked before the bounce call: it needs a copy of the frame. False when it can read the bound target itself, as
+     * no lamp's light is put over the frame by it (ren_LightCopySkip).
+     */
+    [[nodiscard]] bool NeedsFrameCopy(const GeomCamera3& camera, int width, int height);
+
     /** The bounce call came. True when it has light of the earlier calls to draw. */
     [[nodiscard]] bool BounceCame();
 
@@ -60,6 +67,9 @@ namespace moho
 
     /** The view's points for the lamps, their surfaces written first when ambient light didn't; null without memory. */
     [[nodiscard]] scfa::gal::GpuBuffer* TakeLamps(const GeomCamera3& camera, int x, int y, int width, int height);
+
+    /** The view's three calls are over: draws light that waited for a call that didn't come. */
+    void EndView(const GeomCamera3& camera, int x, int y, int width, int height);
 
     /** Nothing of the view is left to draw. */
     void Release() noexcept

@@ -749,6 +749,12 @@ namespace moho
   [[nodiscard]] fa::scoped_string IN_DescribeKeyBinding(std::uint32_t keyMask);
 
   /**
+   * Whether the player has a key, by its Windows virtual-key code and the modifiers held
+   * (platform::window::kModifierShift and the rest), for a console command.
+   */
+  [[nodiscard]] bool IN_KeyRunsCommand(int virtualKey, std::uint32_t modifiers, const char* command);
+
+  /**
    * The `IN_DumpKeyBindings` console command ("Shows all the key bindings"): prints every entry of `gUiKeyActionMap` as
    * `"<chord> :: <console command> :: repeat = <true|false>"`. Takes no command arguments.
    */

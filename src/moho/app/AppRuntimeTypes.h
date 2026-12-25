@@ -299,6 +299,10 @@ namespace moho
   protected:
     void Tick() override;
     void Draw() override;
+    /**
+     * The key the player has for `WIN_ToggleLogDialog`, which opened the window, and Escape.
+     */
+    [[nodiscard]] bool ClosesWithKey(int virtualKey, std::uint32_t modifiers) override;
 
   private:
     struct OutputLine
