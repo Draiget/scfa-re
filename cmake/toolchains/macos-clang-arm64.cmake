@@ -73,7 +73,7 @@ if(SCFA_MACOS_LLVM_ROOT)
     ERROR_QUIET RESULT_VARIABLE _scfa_none)
 endif()
 scfa_clang_version(_scfa_clang_version "${_scfa_clang_banner}")
-scfa_at_least(MACOS llvm "${_scfa_clang_version}" "LLVM" "scfa upgrade")
+scfa_at_least(MACOS llvm "${_scfa_clang_version}" "LLVM" "scfa fetch")
 set(_scfa_clang "${SCFA_MACOS_LLVM_ROOT}/bin/clang")
 set(_scfa_clangxx "${SCFA_MACOS_LLVM_ROOT}/bin/clang++")
 # Its own, as Apple's read no object that this LLVM writes for the linker's optimization.

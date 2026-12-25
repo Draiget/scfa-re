@@ -21,7 +21,7 @@ With an older tool each computer builds a little differently, and a fault that t
 if(NOT found STREQUAL "1.2.3")
 
 # right
-scfa_at_least(LINUX tool "${found}" "the tool" "scfa upgrade")
+scfa_at_least(LINUX tool "${found}" "the tool" "scfa fetch")
 ```
 
 ## Guard

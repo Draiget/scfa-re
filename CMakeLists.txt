@@ -14,7 +14,7 @@
 include("${CMAKE_CURRENT_LIST_DIR}/cmake/ScfaPolicy.cmake" NO_POLICY_SCOPE)
 if(CMAKE_VERSION VERSION_LESS _scfa_release)
   message(FATAL_ERROR "The build needs CMake ${_scfa_release} or newer, and this one is ${CMAKE_VERSION}.\n"
-    "`scfa build` brings the right one by itself. For a build of your own: scfa upgrade, which says where it is")
+    "`scfa build` brings the right one by itself. For a build of your own: scfa fetch, which says where it is")
 endif()
 cmake_minimum_required(VERSION ${_scfa_release})
 # CMake 4.5 advises against commands for a whole folder, such as add_compile_options, and our presets take a warning for

@@ -10,7 +10,7 @@
 #                    server. Mods you selected in the game stay selected.
 #            Without a part it does both. FAF's own game files are no part: the
 #            game brings them itself when it starts.
-#            Then it does `upgrade`: the tools and libraries of that version.
+#            Then it does `fetch`: the tools and libraries of that version.
 #            It never touches what is yours: with changes that are not committed,
 #            commits that upstream does not have, or on a branch of your own it
 #            leaves the engine as it is, says why, and names the command to do it
@@ -895,7 +895,7 @@ function(scfa_update)
     scfa_update_engine("${target}")
     set(ENV{SCFA_TOOLS_READY} "")
     if(NOT SCFA_DRY_RUN) # by the script of the version that is here now
-      execute_process(COMMAND "${CMAKE_COMMAND}" -P "${SCFA_ROOT}/cmake/launch/scfa.cmake" -- upgrade RESULT_VARIABLE status)
+      execute_process(COMMAND "${CMAKE_COMMAND}" -P "${SCFA_ROOT}/cmake/launch/scfa.cmake" -- fetch RESULT_VARIABLE status)
       if(NOT status EQUAL 0)
         scfa_exit("${status}")
       endif()

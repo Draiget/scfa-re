@@ -53,7 +53,7 @@ A recorded game that is equal in one kind and differs in the other shows a fault
 | `scfa path` | makes `scfa` work in every folder | once on each computer, before all others | a line for your shell; `path --remove` takes it back | `./scfa path` | `scfa help`, in any folder |
 | **Get the newest version** | | | | | |
 | `scfa update` | gets the newest version of the engine and your mods | before you play with a friend, and before you start a change | this checkout and your mods in a newer version. It builds and starts nothing | `scfa update` | `play` |
-| `scfa upgrade` | brings the build tools and libraries that this checkout names | before a journey without a network; else every command does it by itself | the tools in the cache that all checkouts share, and their folders | `scfa upgrade` | `build` |
+| `scfa fetch` | brings the build tools and libraries that this checkout names | before a journey without a network; else every command does it by itself | the tools in the cache that all checkouts share, and their folders | `scfa fetch` | `build` |
 | **Play** | | | | | |
 | `scfa play release` | builds the game and starts it on FAF's files | you want to play, or, with `dev`, to see your change in the game | the game in `build/<system>-play`, with a log of each game | `scfa play release /windowed 1920 1080` | `debug` when it fails, `perf` when it is slow |
 | **Change the engine** | | | | | |
@@ -174,7 +174,7 @@ Each command and each cache, for each system and processor that the engine is bu
 
 | | Windows x64 | Linux x64 | macOS ARM64 | Windows x86 (legacy) | Android ARM64 | Android x64 |
 |---|---|---|---|---|---|---|
-| `build`, `check`, `clean`, `clean all`, `clean cache`, `clean unused`, `test coverage`, `debug`, `format`, `health`, `hooks`, `path`, `perf`, `play`, `profile`, `test`, `test replays`, `test scripts`, `update`, `upgrade` | yes | yes | yes | - | - | - |
+| `build`, `check`, `clean`, `clean all`, `clean cache`, `clean unused`, `test coverage`, `debug`, `format`, `health`, `hooks`, `path`, `perf`, `play`, `profile`, `test`, `test replays`, `test scripts`, `update`, `fetch` | yes | yes | yes | - | - | - |
 | `package` | yes | yes | yes | yes | yes | - |
 | `test memory` | yes | yes | yes | - | - | - |
 | `test races` | yes | yes | yes | - | - | - |

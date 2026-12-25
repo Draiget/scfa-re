@@ -74,7 +74,7 @@ endif()
 file(TO_CMAKE_PATH "${SCFA_MSVC_TOOLS_DIR}" SCFA_MSVC_TOOLS_DIR)
 if(SCFA_MSVC_TOOLS_DIR MATCHES "/([0-9]+[.][0-9.]+)/?$")
   scfa_at_least(WINDOWS msvc "${CMAKE_MATCH_1}" "MSVC"
-    "`scfa upgrade` in a terminal, or an update in the Visual Studio Installer")
+    "`scfa fetch` in a terminal, or an update in the Visual Studio Installer")
 endif()
 string(REGEX REPLACE "/$" "" SCFA_MSVC_TOOLS_DIR "${SCFA_MSVC_TOOLS_DIR}")
 set(SCFA_MSVC_TOOLS_DIR "${SCFA_MSVC_TOOLS_DIR}" CACHE PATH "VC/Tools/MSVC/<version> directory")

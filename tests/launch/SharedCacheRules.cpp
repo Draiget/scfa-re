@@ -515,7 +515,8 @@ namespace
      "externalproject_add(x URL https://a.b/c)"},
     {R"((cmake|tests)/.*(\.cmake|CMakeLists\.txt)|CMakeLists\.txt)",
      "execute_process|add_custom_command",
-     R"((^| )(curl|wget|clone|fetch|pull|ls-remote)( |$))",
+     // `scfa.cmake -- fetch` is no download but a command of ours, which asks the shared cache.
+     R"(((^| )(curl|wget|clone|pull|ls-remote)|(^|[^-] )fetch)( |$))",
      // A commit of this repository by its full name, and what is known of a release: no file.
      R"(cmake/ScfaDownloads\.cmake scfa_download_commit|cmake/ScfaTools\.cmake _scfa_tools_for_workflow)"
      R"(|cmake/ScfaToolAdvisories\.cmake _scfa_ask_osv)",

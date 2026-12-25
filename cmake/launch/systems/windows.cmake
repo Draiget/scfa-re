@@ -73,8 +73,8 @@ function(scfa_system_llvm out)
   set(${out} "${version}" PARENT_SCOPE)
 endfunction()
 
-# `upgrade` in a terminal: Visual Studio's own installer asks for an administrator, so it starts only when somebody says so.
-function(scfa_system_upgrade)
+# `fetch` in a terminal: Visual Studio's own installer asks for an administrator, so it starts only when somebody says so.
+function(scfa_system_fetch)
   set(installer "$ENV{ProgramFiles\(x86\)}/Microsoft Visual Studio/Installer")
   if(NOT EXISTS "${installer}/vswhere.exe" OR NOT EXISTS "${installer}/setup.exe")
     return()

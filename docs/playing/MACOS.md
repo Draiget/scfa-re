@@ -118,7 +118,7 @@ The engine needs Forged Alliance's data: its `gamedata`, `fonts`, `sounds`, `mov
 - **The app quits at once, or shows a dialog about a missing file:** read `~/Library/Logs/scfa-re/launcher.log` and `game.log`. After a crash, a `scfa_crash_<date>.txt` sits in the same folder: attach it and `game.log` to an [issue](https://github.com/Draiget/scfa-re/issues) and say it is the macOS build.
 - **FAF's sign-in code expired, or the download stopped:** open the app again. Files that already finished are kept.
 - **"The build needs a macOS SDK ... or newer":** see [Another Xcode](#another-xcode).
-- **"The build needs LLVM ... or newer":** `./scfa upgrade` fetches it.
+- **"The build needs LLVM ... or newer":** `./scfa fetch` brings it.
 - **`ld: tapi error: malformed file ... unknown architecture arm64e`:** the linker and the macOS SDK came from different Xcodes, for example after a macOS update brought newer Command Line Tools. The build takes both from one Xcode, so this means `-DCMAKE_OSX_SYSROOT` names another one: leave it out.
 - **macOS does not open the app:** Apple has not checked it. [Opening it the first time](#opening-it-the-first-time) has the steps.
 

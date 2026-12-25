@@ -52,7 +52,7 @@ endif()
 get_property(_scfa_compilers GLOBAL PROPERTY "SCFA_SUPPORT_${SCFA_SETTINGS_SYSTEM}_${SCFA_SETTINGS_ARCHITECTURE}")
 if(NOT SCFA_SETTINGS_COMPILER IN_LIST _scfa_compilers)
   message(FATAL_ERROR "${SCFA_SETTINGS_SYSTEM} ${SCFA_SETTINGS_ARCHITECTURE} is built with ${_scfa_compilers}, and this is "
-    "${CMAKE_CXX_COMPILER_ID} (${CMAKE_CXX_COMPILER}). Take one of the presets; `scfa upgrade` brings the compiler.")
+    "${CMAKE_CXX_COMPILER_ID} (${CMAKE_CXX_COMPILER}). Take one of the presets; `scfa fetch` brings the compiler.")
 endif()
 
 # ---- The switches: as somebody set them, or else as the mode says ----

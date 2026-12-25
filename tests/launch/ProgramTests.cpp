@@ -22,7 +22,7 @@
 
 namespace
 {
-  // The commands that the tests start fetch no tools (cmake/launch/upgrade.cmake).
+  // The commands that the tests start fetch no tools (cmake/launch/fetch.cmake).
   const bool kToolsAreGiven = [] {
 #if SCFA_PLATFORM_WINDOWS
     return _putenv_s("SCFA_TOOLS_READY", "given") == 0;
@@ -1203,7 +1203,7 @@ TEST(
       has + "." + itsXcode;
   };
   const std::string fetches =
-    "  FATAL_ERROR: The build needs LLVM <llvm> or newer, and this one is 1.0.0. To install it:\n  scfa upgrade\n";
+    "  FATAL_ERROR: The build needs LLVM <llvm> or newer, and this one is 1.0.0. To install it:\n  scfa fetch\n";
   EXPECT_EQ(
     Case("xcodes"),
     "<the active one of two>\n" + takes("") + "<the other one of two>\n" + changes(old) +

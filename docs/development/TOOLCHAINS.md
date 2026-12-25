@@ -67,7 +67,7 @@ flowchart LR
   F -- "no network, other bytes" --> S[Stop, and say what is needed]
 ```
 
-[`ScfaBringTools.cmake`](../../cmake/ScfaBringTools.cmake) does it for CMake, Ninja, ccache, Python and LLVM. `scfa upgrade` is that step alone, with the libraries; `scfa update` ends with it. Nothing goes into the system, no administrator is asked, and `PATH` changes for the command alone.
+[`ScfaBringTools.cmake`](../../cmake/ScfaBringTools.cmake) does it for CMake, Ninja, ccache, Python and LLVM. `scfa fetch` is that step alone, with the libraries; `scfa update` ends with it. Nothing goes into the system, no administrator is asked, and `PATH` changes for the command alone.
 
 | State or event | What happens | What proves it |
 |---|---|---|
@@ -80,8 +80,8 @@ flowchart LR
 | a build folder of another LLVM | it is configured anew, with `--fresh`, and compiled anew | `scfa_other_compiler` in [`steps.cmake`](../../cmake/launch/steps.cmake) |
 | LLVM's archives for Windows and Linux | the small one is packed with a window of 1 GB, which CMake does not open. A computer with the program `zstd` takes that one, every other the larger `.tar.xz` | `bring_tools` |
 | Xcode is too old | nobody but Apple's installer brings one: the configure stops and says where the newest is, or for a package with the version of a release, which SDK its Xcode has to have | [`macos-clang-arm64.cmake`](../../cmake/toolchains/macos-clang-arm64.cmake) |
-| Visual Studio is too old | the configure stops; `scfa upgrade` in a terminal offers to start its installer, which asks for an administrator | [`windows.cmake`](../../cmake/launch/systems/windows.cmake) |
-| `cmake --preset ...` without `scfa` | an older CMake or compiler stops the configure. `scfa upgrade` prints the folders of the right ones | the first `CMakeLists.txt` |
+| Visual Studio is too old | the configure stops; `scfa fetch` in a terminal offers to start its installer, which asks for an administrator | [`windows.cmake`](../../cmake/launch/systems/windows.cmake) |
+| `cmake --preset ...` without `scfa` | an older CMake or compiler stops the configure. `scfa fetch` prints the folders of the right ones | the first `CMakeLists.txt` |
 
 ## The compiler of the Mac
 

@@ -271,8 +271,8 @@ if(DEFINED SCFA_NOT_HERE_${name}) # by the system's file, with the reason
 endif()
 # Nor does one that only reads the project's files and answers, as a workflow asks it: LLVM alone is 2 GB there.
 if(NOT command MATCHES "^(clean|path|update)" AND NOT "${command} ${arguments}" MATCHES "^(check --kinds|package --list)$")
-  include("${CMAKE_CURRENT_LIST_DIR}/upgrade.cmake")
-  scfa_upgrade_tools("${command}")
+  include("${CMAKE_CURRENT_LIST_DIR}/fetch.cmake")
+  scfa_fetch_tools("${command}")
 endif()
 if(COMMAND scfa_system_programs) # looks for what the system's commands cannot do without
   scfa_system_programs()
