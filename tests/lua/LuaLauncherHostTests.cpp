@@ -219,6 +219,29 @@ namespace
     EXPECT_EQ(Str("return played"), "m");
   }
 
+  // The files of the mod it went to are checked before the game is created, as the check before was for the others.
+  TEST_F(
+    LuaLauncherHost,
+    AGameOnAnotherModsFilesIsHostedOnceTheyAreChecked
+  )
+  {
+    Run(R"(
+      function GetSystemTimeSeconds() return 10 end
+      function FafOnline_Host(request) hosts = (hosts or 0) + 1 hosted = request return true end
+      function On(answer, why)
+        launcher = NewLauncher({ page = 'online', resume = { kind = 'host', map = 'm', mod = 'coop' }, resumeSince = 0,
+          updates = { BeforeMatch = function(self, after) kept = after return answer, why end } })
+        launcher:Resume({ lobby = 'signedin' })
+      end
+      On('later'))");
+    EXPECT_TRUE(Bool("return hosts == nil and launcher.lastError == nil"));
+    EXPECT_TRUE(Bool("return kept.method == 'HostRequest' and kept.args[1].map == 'm' and kept.args[1].kind == nil"));
+    Run("On(nil, 'too new')");
+    EXPECT_TRUE(Bool("return hosts == nil and string.find(launcher.lastError, 'too new') ~= nil"));
+    Run("On('go')");
+    EXPECT_TRUE(Bool("return hosts == 1 and hosted.mod == 'coop'"));
+  }
+
   // Co-op and FAF's usual game change places without a new start: the menus' Lua is made anew on the other files and
   // goes on with what was asked for.
   TEST_F(
@@ -251,7 +274,7 @@ namespace
     EXPECT_TRUE(Bool("return next(__modules) == nil and restarted == nil"));
     EXPECT_TRUE(Bool("return forgotThen == true"));
     // The old launcher has ended by then: a thread of its that still waits finds another one, or none, and stops.
-    EXPECT_TRUE(Bool("return aliveThen == false and Current() == false"));
+    EXPECT_TRUE(Bool("return aliveThen == false and Current() == false and launcher.left == true"));
     // The new menus take the action up, once.
     EXPECT_TRUE(Bool("local a = switchMod.TakeAction() return a.kind == 'join' and a.uid == 7"));
     EXPECT_TRUE(Bool("return switchMod.TakeAction() == nil"));

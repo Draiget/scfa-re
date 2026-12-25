@@ -2594,6 +2594,7 @@ function Launcher:RestartOn(mod, action)
         -- With Cleanup: a thread that still waits (for the menu battle, the sim speed) must not take this launcher for
         -- the one on screen.
         local switched, refused = SwitchMod.Switch(mod, action, function()
+            self.left = true -- what a thread of it was getting (a replay's map, a queue's maps) starts nothing now
             self:StopSounds()
             Cleanup()
         end)
@@ -2702,16 +2703,20 @@ function Launcher:Resume(status)
     self.resume = false
     if resume.kind == 'host' then
         resume.kind = nil
-        -- The featured mod's own files can say a newer game version than the ones the host was checked on.
-        local blocked = self.updates and self.updates:VersionBlock()
-        local ok, why = false, blocked
-        if not blocked then
+        -- The featured mod's own files are checked first, as before a join, and can say a newer game version than the
+        -- ones the host was checked on. HostRequest hosts it once the check is done.
+        local ok, why = 'go', nil
+        if self.updates then
+            ok, why = self.updates:BeforeMatch({ method = 'HostRequest', args = { resume } })
+        end
+        if ok == 'go' then
             ok, why = FafOnline_Host(resume)
         end
         self.resumed = 'host ' .. tostring(ok)
         resumedThisStart = self.resumed
         if ok then
-            LOG('LAUNCHER: hosting ' .. tostring(resume.map) .. ' on ' .. tostring(resume.mod) .. ' after the restart')
+            LOG('LAUNCHER: hosting ' .. tostring(resume.map) .. ' on ' .. tostring(resume.mod) ..
+                (ok == 'later' and ' once its game files are checked' or ' after the restart'))
         else
             self.lastError = T('Could not create the game on %s: %s', ModName(resume.mod), tostring(why))
         end
@@ -3538,7 +3543,7 @@ function Launcher:FetchReplayMap(path, folder, onStatus, resumeLive, active)
     ForkThread(function()
         local here, failure = MapFetch.Finish(id, folder, Say)
         self.mapPending[path] = nil
-        if active and not active() then return end
+        if self.left or active and not active() then return end
         if not here then
             WARN('LAUNCHER: ' .. failure)
             Say(resumeLive and T("Can't watch it yet: %s.", failure) or MapFetch.IsGenerated(folder) and
@@ -3701,10 +3706,10 @@ function Launcher:FetchReplayMods(path, uids, onStatus, resumeLive, active)
     ForkThread(function()
         local failures = {}
         for index, uid in uids do
-            if active and not active() then return end
+            if self.left or active and not active() then return end
             Say(T("Getting the replay's sim mods from FAF's mod vault (%d of %d)...", index, table.getn(uids)))
             local fetched, why = self:FetchMod(uid, active, true)
-            if active and not active() then return end
+            if self.left or active and not active() then return end
             if not fetched then
                 table.insert(failures, uid .. ' (' .. tostring(why) .. ')')
             end
@@ -3761,6 +3766,9 @@ function Launcher:WatchOnOwnFiles(path, wanted, onStatus)
             Say(T('Signing in to FAF to get the game files of %s...', key))
             WaitSeconds(0.25)
         end
+        if self.left then
+            return
+        end
         if SignIn() ~= 'signedin' then
             self.ownFilesTried[path] = true
             WARN('LAUNCHER: no game files of ' .. key .. ' for the replay: not signed in to FAF')
@@ -3779,6 +3787,9 @@ function Launcher:WatchOnOwnFiles(path, wanted, onStatus)
                 string.format(' (%d %%)', math.floor(100 * (state.received or 0) / total)) or ''))
             WaitSeconds(0.25)
             state = FafGameFiles_State()
+        end
+        if self.left then
+            return -- the files stay for the next Watch
         end
         local why = state.message
         if state.state == 'ready' then
@@ -6353,6 +6364,9 @@ function TestWalk()
                 visibility = 'public', password = '' })
             Step('create game answered ' .. tostring(ok) .. ' ' .. tostring(why))
             Wait(5)
+            if not current then
+                return -- the files changed in place: the walk of the menus built on them goes on and ends the game
+            end
             ExitApplication()
             return
         end
