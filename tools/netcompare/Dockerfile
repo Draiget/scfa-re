@@ -15,8 +15,10 @@ RUN apt-get update \
       iproute2 iptables conntrack coturn iperf3 iputils-ping curl ca-certificates \
  && rm -rf /var/lib/apt/lists/*
 RUN mkdir -p /opt/jre25 \
- && curl --retry 5 --retry-all-errors -fsSL 'https://api.adoptium.net/v3/binary/latest/25/ga/linux/x64/jre/hotspot/normal/eclipse' \
-      | tar -xzf - -C /opt/jre25 --strip-components=1 \
+ && curl --retry 5 --retry-all-errors -fsSL -o /tmp/jre.tar.gz \
+      'https://api.adoptium.net/v3/binary/latest/25/ga/linux/x64/jre/hotspot/normal/eclipse' \
+ && tar -xzf /tmp/jre.tar.gz -C /opt/jre25 --strip-components=1 \
+ && rm /tmp/jre.tar.gz \
  && /opt/jre25/bin/java -version
 # The FAF client starts the adapter with its own JavaFX jars on the class path (IceAdapterImpl.buildCommand); the
 # adapter's log appender needs them even with no window. The client's JavaFX is 25 (its build.gradle).
