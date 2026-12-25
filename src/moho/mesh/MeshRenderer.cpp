@@ -8,6 +8,7 @@
 #include "scfa/gal/RenderProfiler.h"
 #include "moho/console/CConCommand.h"
 #include "moho/render/HiddenUnitsShader.h"
+#include "moho/render/ShadowCascadeFit.h"
 #include "moho/render/lights/LightBinding.h"
 
 namespace moho
@@ -1742,6 +1743,28 @@ namespace moho
       }
     }
     PrepareBonePalettes();
+  }
+
+  void MeshRenderer::LeaveOutCovered(
+    const ShadowTileCovered& covered
+  )
+  {
+    if (covered.count == 0) {
+      return;
+    }
+    for (auto& bucket : meshes) {
+      MeshBatchInstanceVector& instances = bucket.second;
+      MeshInstance** const kept =
+        std::remove_if(instances.begin(), instances.end(), [&](const MeshInstance* const instance) {
+        // One that a single camera sees is in no other tile.
+        const moho::math::Sphere3f& sphere = instance->sphere;
+        return instance->visibilityCamera == nullptr &&
+          covered.Holds(sphere.Center.x, sphere.Center.y, sphere.Center.z, sphere.Radius);
+      });
+      const auto left = static_cast<std::size_t>(kept - instances.begin());
+      instanceListStateFlags -= static_cast<std::uint32_t>(instances.size() - left);
+      instances.resize(left);
+    }
   }
 
   float MeshAutoLodPixels(

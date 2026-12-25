@@ -7569,6 +7569,19 @@
   },
   {
    "names": [
+    "ren_ShadowTileOnce"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "With `ren_ShadowCascades` and `ren_ShadowTileReuse` on: a mesh whose whole shadow lies in a finer shadow tile is left out of the coarser ones. A lookup takes the finest tile that holds its point, so the coarser copy was never seen. A mesh counts as 3.25 of its bounding sphere's radii, as far as any of the game's models reaches, and the finer tile's edge is kept clear by what a lookup beside it reads. Ray-traced effects still get every mesh. 0 draws a mesh into every tile it touches",
+   "group": "Shadows"
+  },
+  {
+   "names": [
     "ren_TerrainGpuBuffers"
    ],
    "kind": "console variable",
