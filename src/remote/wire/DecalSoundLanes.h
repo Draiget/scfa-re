@@ -121,6 +121,9 @@ namespace scfa::remote::wire
    * The server's side of the decals lane: what each player's client holds, and each beat's changes to it. An object id
    * the sim used again (another creation tick) is removed one beat and added the next, as the client's
    * `CWldSession::ApplyBeatEffects` adds a beat's decals before it removes.
+   *
+   * Each client gets the decals under numbers of its own, in the order it gets them: the sim's object numbers are the
+   * whole game's, and a gap in them would tell of a decal the client wasn't sent.
    */
   class CDecalRoutes
   {
@@ -147,8 +150,15 @@ namespace scfa::remote::wire
     }
 
   private:
-    std::array<std::vector<std::pair<std::uint32_t, std::uint32_t>>, kArmies> mSent; // object, created; ascending
-    std::vector<std::pair<std::uint32_t, std::uint32_t>> mScratch;
+    struct SSent
+    {
+      std::uint32_t object;
+      std::uint32_t created;
+      std::uint32_t number; // its client's
+    };
+    std::array<std::vector<SSent>, kArmies> mSent;    // by object, ascending
+    std::array<std::uint32_t, kArmies> mLastNumber{}; // the last number given out, from 1
+    std::vector<SSent> mScratch;
   };
 
   /**

@@ -296,15 +296,17 @@ namespace scfa::remote::wire
       SDecalLane& lane = lanes[army];
       lane = SDecalLane{};
       const std::uint32_t bit = std::uint32_t{1} << army;
-      std::vector<std::pair<std::uint32_t, std::uint32_t>>& sent = mSent[army];
+      std::vector<SSent>& sent = mSent[army];
       if ((armies & bit) == 0u) {
         sent.clear();
         continue;
       }
-      if ((wholeArmies & bit) != 0u) {
-        lane.whole = true;
-        sent.clear();
-      }
+      // A whole lane lists what the client is to hold, under the numbers it has already where it was sent some.
+      lane.whole = (wholeArmies & bit) != 0u;
+      const auto add = [&lane](const SLiveDecal& decal, const std::uint32_t number) {
+        lane.added.push_back(*decal.record);
+        lane.added.back().object = number;
+      };
       mScratch.clear();
       std::size_t held = 0;
       std::size_t now = 0;
@@ -313,22 +315,29 @@ namespace scfa::remote::wire
           ++now; // not this army's: if held, it goes when the walk passes its id below
           continue;
         }
-        if (now == live.size() || (held < sent.size() && sent[held].first < live[now].object)) {
-          lane.removed.push_back(sent[held].first);
+        if (now == live.size() || (held < sent.size() && sent[held].object < live[now].object)) {
+          lane.removed.push_back(sent[held].number);
           ++held;
-        } else if (held == sent.size() || live[now].object < sent[held].first) {
-          lane.added.push_back(*live[now].record);
-          mScratch.emplace_back(live[now].object, live[now].created);
+        } else if (held == sent.size() || live[now].object < sent[held].object) {
+          const std::uint32_t number = ++mLastNumber[army];
+          add(live[now], number);
+          mScratch.push_back({live[now].object, live[now].created, number});
           ++now;
         } else {
-          if (sent[held].second == live[now].created) {
+          if (sent[held].created == live[now].created) {
             mScratch.push_back(sent[held]);
+            if (lane.whole) {
+              add(live[now], sent[held].number);
+            }
           } else {
-            lane.removed.push_back(sent[held].first); // another decal under that id: added next beat
+            lane.removed.push_back(sent[held].number); // another decal under that id: added next beat
           }
           ++held;
           ++now;
         }
+      }
+      if (lane.whole) {
+        lane.removed.clear(); // what isn't listed goes
       }
       sent.swap(mScratch);
     }

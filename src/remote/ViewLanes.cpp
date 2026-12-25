@@ -245,7 +245,8 @@ namespace scfa::remote
       everything,
       fresh || std::exchange(client.commandsWhole, false),
       translate,
-      client.commandLane
+      client.commandLane,
+      idMaps && HeldFramesOn() ? RecognisedContacts(army) : std::span<const std::uint32_t>()
     );
     wire::EncodeCommandLane(client.commandLane, client.commandBytes);
     client.bytes += static_cast<std::uint32_t>(client.commandBytes.size());

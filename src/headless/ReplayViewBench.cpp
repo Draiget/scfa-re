@@ -620,7 +620,7 @@ namespace scfa::headless
     }
     remote::client::CEffectLaneApplier& applier = *view.applier;
     (void)applier.Apply(view.lane, lanes.fresh);
-    for (const std::uint32_t id : mEffectBeat.ended) {
+    for (const std::uint32_t id : view.route.ClientEnded()) {
       applier.Ended(id); // its client derives the end (the effect's lifetime, its entity's death)
     }
     // The effects it holds against those the routes take it to hold.
@@ -629,12 +629,22 @@ namespace scfa::headless
     const auto difference = static_cast<std::int64_t>(applier.Live()) - static_cast<std::int64_t>(routesHeld);
     view.lastDifference = difference;
     if (difference != 0) {
+      // The applier names effects by the client's numbers, the routes by the encoder's.
+      const std::unordered_map<std::uint32_t, std::uint32_t>& clientIds = view.route.ClientEffects();
+      std::unordered_map<std::uint32_t, std::uint32_t> encoderIds;
+      for (const auto& [id, clientId] : clientIds) {
+        encoderIds.emplace(clientId, id);
+      }
+      const auto routed = [&](const std::uint32_t clientId) -> const server::CEffectRoutes::SLive* {
+        const auto found = encoderIds.find(clientId);
+        return found != encoderIds.end() ? mEffectRoutes->Find(found->second) : nullptr;
+      };
       view.mostDifference =
         std::max<std::uint64_t>(view.mostDifference, static_cast<std::uint64_t>(std::abs(difference)));
       if (view.beatsDiffering++ == 0u) {
         view.firstDiffering = ViewBeat();
         applier.ForEachHeld([&](const std::uint32_t id) {
-          const server::CEffectRoutes::SLive* const live = mEffectRoutes->Find(id);
+          const server::CEffectRoutes::SLive* const live = routed(id);
           view.clientOnly += live == nullptr || live->ended || (live->sent.load() & bit) == 0u ? 1u : 0u;
         });
         view.routesOnly = routesHeld - (applier.Live() - view.clientOnly);
@@ -653,7 +663,7 @@ namespace scfa::headless
         return 3u;
       };
       applier.ForEachHeld([&](const std::uint32_t id) {
-        const server::CEffectRoutes::SLive* const live = mEffectRoutes->Find(id);
+        const server::CEffectRoutes::SLive* const live = routed(id);
         if (live == nullptr || live->ended) {
           ++view.why[0];
         } else if ((live->sent.load() & bit) == 0u) {
@@ -665,7 +675,10 @@ namespace scfa::headless
         }
       });
       mEffectRoutes->ForEachLiveId([&](const std::uint32_t id, const server::CEffectRoutes::SLive& live) {
-        if (!live.ended && (live.sent.load() & bit) != 0u && !applier.Holds(id)) {
+        const auto known = clientIds.find(id);
+        if (
+          !live.ended && (live.sent.load() & bit) != 0u && (known == clientIds.end() || !applier.Holds(known->second))
+        ) {
           ++view.why[5 + where(live)];
         }
       });

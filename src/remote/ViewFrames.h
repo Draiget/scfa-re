@@ -15,6 +15,7 @@
 #include "remote/FocusAndCameras.h"
 #include "remote/FrameBuilder.h"
 #include "remote/PoseTracker.h"
+#include "remote/UnknownContacts.h"
 #include "remote/ViewIdMap.h"
 #include "remote/ViewJobs.h"
 #include "scfa/core/containers/ChunkedVector.h"
@@ -345,6 +346,19 @@ namespace scfa::remote
     {
       return *mIdMaps[TeamSlotOf(static_cast<std::size_t>(army))];
     }
+    [[nodiscard]] const CContactStandIns& StandIns() const noexcept
+    {
+      return mStandIns;
+    }
+    /** The contacts `army`'s client got under a new id in its last frame (`CViewIdMap::NoteContact`), by sim id. */
+    [[nodiscard]] std::span<const std::uint32_t> RecognisedContacts(
+      const std::size_t army
+    ) const noexcept
+    {
+      const std::size_t slot = TeamSlotOf(army);
+      return slot < mHeld.size() ? std::span<const std::uint32_t>(mHeld[slot].recognised)
+                                 : std::span<const std::uint32_t>();
+    }
     /** Plan WP5.14: the commands `army`'s view keeps the ids of (its army's command sources, with teams its team's). */
     [[nodiscard]] CViewIdMap::OwnCommandTest OwnCommandsOf(
       const std::size_t army
@@ -377,6 +391,7 @@ namespace scfa::remote
       std::uint32_t beat = 0;
       std::vector<std::uint32_t> candidates;
       std::vector<std::uint32_t> removed;
+      std::vector<std::uint32_t> recognised; // sim ids of contacts this beat's frame gives the client anew, as seen
       std::vector<std::uint32_t> removedSim; // the same records by sim id (plan WP9.2), sorted once the beat is done
       std::deque<std::pair<std::uint32_t, std::uint32_t>> recentlyGone; // beat, id; oldest first
       std::vector<const wire::SEntityRecord*> created;
@@ -425,8 +440,13 @@ namespace scfa::remote
     /** References to entities `frame` does not hold become the sim's "none" (plan WP5.12). */
     static void ClearUnheldReferences(wire::SViewFrame& frame);
 
+    /** Notes in `map` what each contact of a whole frame is known as, and leaves out what unknown ones would tell. */
+    void HideUnknownContacts(std::size_t slot, wire::SViewFrame& frame, CViewIdMap& map) const;
+
     const wire::SContentTables& mTables;
     wire::SFrameCodec mCodec;
+    CContactStandIns mStandIns;
+    std::vector<std::uint32_t> mContactAllies; // per view: the armies whose units are no contacts to it, a bit each
     wire::CSessionTableWriters* mSession = nullptr; // `EnableSessionTables`
     std::vector<std::shared_ptr<wire::CClientTables>> mClientTables; // per view: `ClientTables`
     CSessionEditCollector mEdits;
