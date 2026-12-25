@@ -797,6 +797,9 @@ namespace scfa::diag
     PwLog("selftest: writing 0x42");
     scratch = 0x42; // must produce one watch-write report
     PwLog("selftest: wrote, scratch=%X", static_cast<unsigned>(scratch));
+    // the local dies here: a watch left on its stack slot traps later writes and fails system calls that write there
+    PwState().watches[0] = Watch{};
+    BroadcastDebugRegs();
   }
 
 } // namespace scfa::diag

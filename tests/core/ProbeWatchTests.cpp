@@ -19,6 +19,7 @@
 #include <cstdio>
 #include <regex>
 #include <string>
+#include <thread>
 
 namespace
 {
@@ -67,6 +68,27 @@ namespace
     const std::string section = Section();
     const std::size_t armed = section.rfind(Hex(address) + " armed (watch 0)");
     return (armed != std::string::npos) ? section.substr(armed) : std::string();
+  }
+
+  /** The calling thread's Dr7 as the system holds it, which only another thread can read; all ones when it can't. */
+  DWORD64 DebugControlOfThisThread()
+  {
+    const HANDLE self = ::OpenThread(THREAD_GET_CONTEXT | THREAD_SUSPEND_RESUME, FALSE, ::GetCurrentThreadId());
+    DWORD64 control = ~0ULL;
+    std::thread([&] { // nothing here may allocate while the thread is suspended: it may hold the heap's lock
+      if (::SuspendThread(self) == static_cast<DWORD>(-1)) {
+        return;
+      }
+      CONTEXT context{};
+      context.ContextFlags = CONTEXT_DEBUG_REGISTERS;
+      if (::GetThreadContext(self, &context)) {
+        control = context.Dr7;
+      }
+      (void)::ResumeThread(self);
+    })
+      .join();
+    (void)::CloseHandle(self);
+    return control;
   }
 
   /** The page the next write's report finds unreadable. */
@@ -196,6 +218,7 @@ TEST(
   scfa::diag::InstallProbeWatchHandler();
   scfa::diag::ProbeWatchSelfTest();
   EXPECT_NE(Section().find("selftest: wrote, scratch=42"), std::string::npos) << Section();
+  EXPECT_EQ(DebugControlOfThisThread() & 0xFF, 0U) << "the watch on the self-test's local is still on";
 }
 
 #endif
