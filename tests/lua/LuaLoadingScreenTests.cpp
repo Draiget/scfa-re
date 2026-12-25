@@ -131,6 +131,34 @@ namespace
       assert(Screen.Model({ saved = true, armies = armies, scenario = { name = 'Map' } }, {}).kind == 'Saved game')
       local mission = Screen.Model({ armies = armies, scenario = { name = 'Black Day', type = 'campaign' } }, {})
       assert(mission.kind == 'Mission' and table.getn(mission.rows) == 0)
+      assert(mission.title == 'Black Day')
+    )");
+  }
+
+  TEST_F(
+    LuaLoadingScreen,
+    AMissionHasTheNameOfItsOperation
+  )
+  {
+    Run(R"(
+      local there, operation = true, { operationData = { long_name = '<LOC OPNAME_X01>Operation: Black Day' } }
+      Screen.DiskGetFileInfo = function(name) return there and name == '/maps/X1CA_001/X1CA_001_operation.lua' end
+      Screen.import = function(name)
+        assert(name == '/maps/X1CA_001/X1CA_001_operation.lua', name)
+        return operation or error('a broken file')
+      end
+      local function Title(map)
+        return Screen.Model({ scenario = { name = 'X1CA_001', type = 'campaign', map = map } }, {}).title
+      end
+      assert(Title('/maps/X1CA_001/X1CA_001.scmap') == 'Black Day')
+      -- without its operation file, or with one that doesn't load, the map's own name stays
+      operation = { operationData = {} }
+      assert(Title('/maps/X1CA_001/X1CA_001.scmap') == 'X1CA_001')
+      operation = nil
+      assert(Title('/maps/X1CA_001/X1CA_001.scmap') == 'X1CA_001')
+      there = false
+      assert(Title('/maps/X1CA_001/X1CA_001.scmap') == 'X1CA_001')
+      assert(Title(nil) == 'X1CA_001')
     )");
   }
 

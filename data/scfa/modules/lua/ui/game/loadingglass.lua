@@ -36,6 +36,19 @@ local function SecretStarts(options)
     return spawn ~= 'fixed' and not string.find(tostring(spawn), 'reveal', 1, true)
 end
 
+-- The name of the game's own mission on `map`: its map calls itself "X1CA_001", its operation file has the name.
+local function MissionName(map)
+    local _, _, folder, key = string.find(map or '', '^(.*/)([^/]+)%.scmap$')
+    local file = key and folder .. key .. '_operation.lua'
+    if not file or not DiskGetFileInfo(file) then
+        return nil
+    end
+    local ok, operation = pcall(import, file)
+    local name = ok and operation.operationData and operation.operationData.long_name
+    -- "Operation: Dawn" is called Dawn, as on the Campaign page
+    return name and (string.gsub(LOC(name), '^[^:]+:%s*', ''))
+end
+
 --- What the screen shows of `info` (ScfaUi_LoadingInfo's table, or nil): { title, kind, scenario, rows }, a row being
 --- { name, color, faction (1-based, nil: random), team, army, human, known } with `known` false for a start place the
 --- players don't know yet. In two teams the first team's rows come first; `columns` true then gives each its column.
@@ -52,6 +65,7 @@ function Model(info, colors)
         model.kind = LOC('<LOC scfa_load_0003>Saved game')
     elseif scenario and (scenario.type == 'campaign' or scenario.type == 'campaign_coop') then
         model.kind = LOC('<LOC scfa_load_0004>Mission')
+        model.title = MissionName(scenario.map) or name
         return model -- its armies are the mission's own affair
     end
     local mine
