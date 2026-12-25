@@ -158,6 +158,7 @@ Each switch with the first sentence of its row. The whole row, with its measurem
 | `ren_SkySimBrightness` | `ren_SkySim`: brightness, 1 puts the sky 20 degrees up at the map's own colour there<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `ren_SkySimDecals` | `ren_SkySim`: 1 draws the map's sky decals over the computed sky, 0 leaves them out<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `ren_SkySimHidden` | `ren_SkySim`: 0 leaves out the sky, its decals and its clouds in a view the ground fills (the camera and all four corners look at the map)<br><sub>Default: 0 · At start: `/con` · Applies: live</sub> |
+| `ren_SkySimRows` | `ren_SkySim`: 1 the sky is computed only in the rows of the view that can look at or over the horizon (found from the corners of the view), the clouds only in the rows that can look over it, and the rows below are ...<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `ren_SkySimSunSize` | `ren_SkySim`: the sun's disc, 1 about two degrees across, 0 none, up to 4<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `ren_SkySimTint` | `ren_SkySim`: 0 the computed colours, 1 the map's sky and horizon colours with the computed brightness<br><sub>Default: 0.7 · At start: `/con` · Applies: live</sub> |
 | `ren_Weather` | On Direct3D 9 the terrain mesh carries the wet ground, snow (the same ground pass) and flashes<br><sub>Default: 0 · At start: `/con` · Applies: live</sub> |

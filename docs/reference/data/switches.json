@@ -5513,6 +5513,19 @@
   },
   {
    "names": [
+    "ren_SkySimRows"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "`ren_SkySim`: 1 the sky is computed only in the rows of the view that can look at or over the horizon (found from the corners of the view), the clouds only in the rows that can look over it, and the rows below are filled black, as the sky's shader makes them; a view that looks down everywhere marches no clouds. 0 computes every pixel. The picture is the same",
+   "group": "Sky, fog and weather"
+  },
+  {
+   "names": [
     "ren_CloudsHalf"
    ],
    "kind": "console variable",
