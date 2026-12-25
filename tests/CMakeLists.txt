@@ -1468,9 +1468,10 @@ set_target_properties(scfa_planned_factory_preorders_tests PROPERTIES FOLDER "Te
 add_test(NAME planned_factory_preorders COMMAND scfa_planned_factory_preorders_tests)
 set_tests_properties(planned_factory_preorders PROPERTIES LABELS "Sim")
 
-# Where a building may be placed over another unit, with Queue Over Dying Structures (ui_QueueOverDying) on and off. Linux
+# Where a building may be placed over another unit, with Queue Over Dying Structures (ui_QueueOverDying) on and off, and
+# where one goes whose place is taken, with Snap Blocked Buildings (ui_SnapBlockedBuildings, BuildSnapTests.cpp). Linux
 # and macOS build the same file in cmake/ScfaPosixClient.cmake.
-add_executable(scfa_build_placement_tests EXCLUDE_FROM_ALL sim/BuildPlacementTests.cpp)
+add_executable(scfa_build_placement_tests EXCLUDE_FROM_ALL sim/BuildPlacementTests.cpp sim/BuildSnapTests.cpp)
 target_link_libraries(scfa_build_placement_tests PRIVATE scfa_engine gtest_main)
 set_target_properties(scfa_build_placement_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME build_placement COMMAND scfa_build_placement_tests)

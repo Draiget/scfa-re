@@ -1054,6 +1054,7 @@ set(SCFA_ENGINE_SOURCES
   moho/ui/CMauiCursor.cpp
   moho/ui/CMauiControl.cpp
   moho/ui/CUIWorldViewEvents.cpp
+  moho/ui/BuildSnap.cpp
   moho/ui/CMauiLuaDragger.cpp
   moho/ui/CMauiEdit.cpp
   moho/ui/CMauiFrame.cpp

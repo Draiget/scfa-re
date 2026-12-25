@@ -318,7 +318,8 @@ do
 end
 
 -- Queue over reclaim and over dying structures (ui_QueueOverReclaim, ui_QueueOverDying): client-only placement checks,
--- and assist orders from factories to the units they make (ui_ShareFactoryAssist): off unless the player turns them on.
+-- assist orders from factories to the units they make (ui_ShareFactoryAssist), and where a building goes whose place is
+-- taken (ui_SnapBlockedBuildings): off unless the player turns them on.
 do
     local function Supported(command)
         local kind = type(ConTextMatches)
@@ -387,6 +388,15 @@ do
                 "Factory Assist: Skip Build Queue Copy",
                 "With Factory Assist Orders enabled, assisting another factory as the first command makes produced " ..
                 "units assist it instead of copying its build queue."))
+        end
+        -- Not where the game takes a touch screen's fingers: a building stays where it is tapped.
+        local touch = rawget(_G, 'Touch_Screen') and Touch_Screen()
+        if not touch and Supported('ui_SnapBlockedBuildings')
+            and not HasOptionKey(gameplay.items, 'snap_blocked_buildings') then
+            table.insert(entries, Toggle('ui_SnapBlockedBuildings', 'snap_blocked_buildings', "Snap Blocked Buildings",
+                "A building that can't be placed because another one is in the way moves beside it, to the nearest place "
+                .. "without a gap. Places that give an adjacency bonus come first, and the cursor decides the side. "
+                .. "A place that is free is never changed."))
         end
 
         local position = table.getn(gameplay.items) + 1
