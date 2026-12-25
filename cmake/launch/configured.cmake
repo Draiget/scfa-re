@@ -281,7 +281,9 @@ function(scfa_is_configured out folder key)
   string(REPLACE "\n" ";" files "${text}")
   foreach(file IN LISTS files)
     scfa_unpack(file "${file}")
-    if(NOT file STREQUAL "" AND "${file}" IS_NEWER_THAN "${top}/build.ninja") # also when it is missing
+    # IS_NEWER_THAN is true for equal times too, which CMakeCache.txt has when a configure takes a few milliseconds.
+    if(NOT file STREQUAL "" AND (NOT EXISTS "${file}" OR ("${file}" IS_NEWER_THAN "${top}/build.ninja"
+        AND NOT "${top}/build.ninja" IS_NEWER_THAN "${file}")))
       return()
     endif()
   endforeach()
