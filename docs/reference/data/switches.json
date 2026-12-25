@@ -819,6 +819,18 @@
   },
   {
    "names": [
+    "sim_SteeringSleep"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "64-bit, with `sim_TaskSleep`: the steering task of a unit with nowhere to go (no path, waypoint, push, collision, stun or immobile state) leaves its stage's walk as well, until one of these changes. Its runs would write nothing. `sim_TaskSleepCheck` also checks it. A unit already asleep when `ren_Steering` goes on draws no line until it is woken; `sim_TaskSleep 0` brings them all back"
+  },
+  {
+   "names": [
     "sim_TaskSleepCheck"
    ],
    "kind": "console variable",
@@ -1872,6 +1884,30 @@
    "startup": "`/con`",
    "applies": "live",
    "text": "Unit pathfinding calls the unit's edge tests (bounds, rect filter, distance estimate, goal) directly instead of through the vtable and tests bounds before working out an edge's cost, walks a cluster's edges without taking a counted handle, and moves open-list entries once instead of swapping them at every heap step. Same paths; 0 runs the search the original way"
+  },
+  {
+   "names": [
+    "sim_PathSkipReached"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "A unit's path search leaves out, before it looks the target up, a cluster edge that cannot change it: to a node the search has closed, or offered before at no higher cost. The search remembers, for the nodes of each cluster it walked in this pass, the cost each was last offered at, and tests four edges at a time against their straight distance, which no edge undercuts; the memory is emptied when a pass starts and ends. Same expansions, costs and paths; 0 looks every edge up. Does nothing while `sim_PathFastSearch` is 0, and the path preview's search doesn't use it"
+  },
+  {
+   "names": [
+    "sim_PathSkipReachedCheck"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "0",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "Check mode for `sim_PathSkipReached`: every edge left out is looked up in the search, and one the search would have used is logged as `PATHSKIP mismatch`; `PATHSKIP edges` lines give the counts"
   },
   {
    "names": [
@@ -3393,6 +3429,42 @@
   },
   {
    "names": [
+    "ui_ShareFactoryAssist"
+   ],
+   "kind": "console variable",
+   "area": "Interface",
+   "section": "Switches",
+   "default": "0",
+   "startup": "`/con`, game options (Factory Assist Orders)",
+   "applies": "live",
+   "text": "1: factories can issue assist orders for produced units (on a target entity or as a ground rally point). Assisting another factory as the first command keeps retail build-queue copying unless `ui_ShareFactoryAssistDisableQueueCopy` is on; queuing with Shift sets produced units to assist it. 0 (default) keeps retail behavior. Client-only: sent through ordinary factory commands, so replays and multiplayer stay in sync"
+  },
+  {
+   "names": [
+    "ui_ShareFactoryAssistDisableQueueCopy"
+   ],
+   "kind": "console variable",
+   "area": "Interface",
+   "section": "Switches",
+   "default": "0",
+   "startup": "`/con`, game options (Factory Assist: Skip Build Queue Copy)",
+   "applies": "live",
+   "text": "With `ui_ShareFactoryAssist` on: 1 sets produced units to assist another factory even on the first assist command instead of copying its build queue; 0 (default) preserves retail build-queue copying on the first command"
+  },
+  {
+   "names": [
+    "ui_SnapBlockedBuildings"
+   ],
+   "kind": "console variable",
+   "area": "Interface",
+   "section": "Switches",
+   "default": "0",
+   "startup": "`/con`, game options (Snap Blocked Buildings)",
+   "applies": "live",
+   "text": "1: a building whose place under the cursor another structure or a queued building takes goes beside it instead of showing red: to the nearest place without a gap, first one where the two gain adjacency from each other, on the side the cursor is on. Along the common edge the smaller building stands a multiple of its own size from a corner, so four storages fit on each side of a tech 3 generator; beside naval factories, walls and small defences, whose ground is half a cell off the others', half a cell stays free, which the game counts as touching. As long as the structure under the cursor has such a place left, the building goes there, on its other side too. A second neighbour that gains is worth one cell of distance. 0 (default) keeps the building under the cursor, as retail. A place that can be built on is never changed, and where only the ground is in the way, or no place beside a neighbour is free, the building stays red under the cursor. The preview, the click and a line drawn from there use the same place. Build templates, extractors and hydrocarbon plants keep their own rules, and it does nothing where the game takes a touch screen's fingers. Client-only: the orders are ordinary ones, so it needs nothing of the other players"
+  },
+  {
+   "names": [
     "wld_ParallelSync"
    ],
    "kind": "console variable",
@@ -3858,6 +3930,32 @@
   },
   {
    "names": [
+    "ren_TaaTiles"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "With `ren_Taa`: 1 each group of 8x8 pixels reads the 10x10 pixels of the frame and the depth round it once, into group memory, about 1.6 a pixel; 0 every pixel reads its own nine neighbours. The picture is the same; the saving is small, about 0.1 ms on a TITAN RTX at 4K. While the world is drawn smaller than the view (`ren_RenderScale`) the pixels read their own",
+   "group": "Sharpness and frame rate"
+  },
+  {
+   "names": [
+    "ren_OutputDirect"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "With `ren_Taa`: 1 the tone curve of `ren_Hdr` writes into the frame copy the anti-aliasing reads, and with `ren_Sharpen` or `ren_Grade` on the anti-aliasing's result goes back into that copy, where they read it, so the window's picture is never copied and is written once; 0 copies the window's picture before each pass. The picture is the same, but for the row or column of pixels at the edge of a view that does not fill the window, whose sharpening no longer reads the pixels beside the view",
+   "group": "Renderer and graphics card"
+  },
+  {
+   "names": [
     "ren_RenderScale"
    ],
    "kind": "console variable",
@@ -3866,7 +3964,7 @@
    "default": "1 (a Lowest or Low class device, `ren_DeviceClass`: 0 or 1)",
    "startup": "`/con`, `/renderscale auto\\|100\\|85\\|75\\|67\\|50`, and Options > Video > Render resolution",
    "applies": "live",
-   "text": "The share of the view's width and height the world is drawn at (0.5 to 1; 1, the default, draws at full size; 0, Automatic, takes the share that leaves about 1.5 million pixels, and the full size on a view with fewer), the one setting of two ways to draw smaller. With `ren_Taa` running (Direct3D 12 and Vulkan): the world is drawn at this share of the view's width and height (0.5 to 1) into the top-left of the view, as a split view is (the passes and the water's refraction mapping follow the camera's viewport), and the TAA pass rebuilds the full view from it and the history (temporal upscaling): each output pixel takes the nearest drawn sample, weighted by its distance to the pixel's centre once the offset is taken out, and the reprojected history clipped to that sample's neighbourhood; alpha (the glow amount, the water mask) comes from the nearest drawn sample. The interface, strategic icons and the post passes run at full size; the camera's per-pixel rows stay the full view's, so selection brackets and footprints keep their size on screen. The world is drawn smaller only when the full-size history exists and the post passes will run. Known limits: unit silhouettes (`ren_UnitSilhouette`, off by default) are drawn at full size against the smaller depth and come out misplaced; markers sized from the viewport's width (projectile arcs) come out up to 1 / scale thicker. 1 draws at full size. Without it (`ren_Taa` off, or Direct3D 11 where it cannot run): the 3D world is drawn into smaller targets and each world view is upscaled into the back buffer (an edge-adaptive Lanczos-style kernel, sharpened by `ren_RenderScaleSharpness`) when its world is done; the post effects (`ren_Fxaa`, `ren_Sharpen`, `ren_Grade`) then run on the upscaled view, at the window's size (on Android, Automatic with `ren_RenderScaleFast` replaces the upscale and these with one pass), and the view's overlays, the cartographic views, the bloom and the interface stay native. Render only: the camera and the simulation are untouched. The upscaled path is off while a frame dump (`dump_Frames`) runs While the world is drawn scaled, `ren_Hdr` is not used (its float frame is the head's size and the scaled targets do not fit it); at 1 it works as before.",
+   "text": "The share of the view's width and height the world is drawn at (0.5 to 1; 1, the default, draws at full size; 0, Automatic, takes the share that leaves about 1.5 million pixels, and the full size on a view with fewer), the one setting of two ways to draw smaller. With `ren_Taa` running (Direct3D 12 and Vulkan): the world is drawn at this share of the view's width and height (0.5 to 1) into the top-left of the view, as a split view is (the passes and the water's refraction mapping follow the camera's viewport), and the TAA pass rebuilds the full view from it and the history (temporal upscaling): each output pixel takes the nearest drawn sample, weighted by its distance to the pixel's centre once the offset is taken out, and the reprojected history clipped to that sample's neighbourhood; alpha (the glow amount, the water mask) comes from the nearest drawn sample. The interface, strategic icons and the post passes run at full size; the camera's per-pixel rows stay the full view's, so selection brackets and footprints keep their size on screen. The world is drawn smaller only when the full-size history exists and the post passes will run. Known limits: unit silhouettes (`ren_UnitSilhouette`, off by default) are drawn at full size against the smaller depth and come out misplaced; markers sized from the viewport's width (projectile arcs) come out up to 1 / scale thicker. 1 draws at full size, on macOS at the size chosen in Primary Adapter ([Display](../playing/DISPLAY.md#macos-the-display-keeps-its-mode)). Without it (`ren_Taa` off, or Direct3D 11 where it cannot run): the 3D world is drawn into smaller targets and each world view is upscaled into the back buffer (an edge-adaptive Lanczos-style kernel, sharpened by `ren_RenderScaleSharpness`) when its world is done; the post effects (`ren_Fxaa`, `ren_Sharpen`, `ren_Grade`) then run on the upscaled view, at the window's size (on Android, Automatic with `ren_RenderScaleFast` replaces the upscale and these with one pass), and the view's overlays, the cartographic views, the bloom and the interface stay native. Render only: the camera and the simulation are untouched. The upscaled path is off while a frame dump (`dump_Frames`) runs While the world is drawn scaled, `ren_Hdr` is not used (its float frame is the head's size and the scaled targets do not fit it); at 1 it works as before.",
    "group": "Sharpness and frame rate"
   },
   {
@@ -3893,6 +3991,19 @@
    "startup": "`/con`",
    "applies": "live",
    "text": "With `ren_Atmosphere` (#514): the fog is held in a volume aligned with the view (128×72 cells, 48 deep, slices spaced by the square of their index from where the fog starts to `ren_AtmosphereReach`), filled by one compute pass with the fog's density (the same height fall-off, varied by a slow drifting noise, `ren_AtmosphereDrift`) and its light: the sun's through the hills' shadow bake, the ambient, A second pass sums each column front to back, and the half-resolution pass reads it at each sample's distance; the composite and the cap (`ren_AtmosphereMax`) are unchanged. The same half-resolution pass adds the glow of the 32 strongest dynamic lights near the camera (`ren_AtmosphereLightGlow`) along each ray, in a haze of at least 30 % of the fog's base density (on high ground the fog itself is thin), and a second draw adds it (additive, so lit ground round an explosion still brightens; inside the fog's alpha blend it cancelled out there). The lights are the ones `ren_DynamicLights` gathers from the effects this client draws, gathered while either switch is on. 0 marches each pixel as before",
+   "group": "Sky, fog and weather"
+  },
+  {
+   "names": [
+    "ren_AtmospherePack"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "0",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "`ren_Atmosphere` without `ren_AtmosphereVolume`: 1 a sample of the half-size fog is kept in 12 bytes (light and opacity as 16-bit floats, the distance as a full one) and read once a tap when it is blended over the view; 0 keeps 32 bytes and reads each tap twice. The weights and the taps are the same; 16-bit light moves some pixels by one step of 255. On a TITAN RTX at 4K it saves 0.2 ms with the horizon in the picture and next to nothing elsewhere, on a GTX 1060 nothing",
    "group": "Sky, fog and weather"
   },
   {
@@ -5318,6 +5429,19 @@
   },
   {
    "names": [
+    "ren_HdrUiCut"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "`ren_HdrUiExact`: 1 the marked pixels are cut to 1 in place, with a blend that keeps the lower of two colours, without a copy of the frame and without touching the other pixels, and an interface pass that drew nothing (nothing selected, no boundary) is not marked at all; 0 copies the frame and multiplies every pixel. A cut pixel becomes exactly 1, with 0 up to 1/255 of itself less",
+   "group": "Light, HDR and colour"
+  },
+  {
+   "names": [
     "ren_HdrDebug"
    ],
    "kind": "console variable",
@@ -5509,6 +5633,19 @@
    "startup": "`/con`",
    "applies": "live",
    "text": "`ren_SkySim`: 0 leaves out the sky, its decals and its clouds in a view the ground fills (the camera and all four corners look at the map); 1 draws them anyway, to compare",
+   "group": "Sky, fog and weather"
+  },
+  {
+   "names": [
+    "ren_SkySimRows"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "`ren_SkySim`: 1 the sky is computed only in the rows of the view that can look at or over the horizon (found from the corners of the view), the clouds only in the rows that can look over it, and the rows below are filled black, as the sky's shader makes them; a view that looks down everywhere marches no clouds. 0 computes every pixel. The picture is the same",
    "group": "Sky, fog and weather"
   },
   {
@@ -6334,7 +6471,7 @@
   },
   {
    "names": [
-    "ren_ParticleFours"
+    "ren_ParticleVertices"
    ],
    "kind": "console variable",
    "area": "Graphics",
@@ -6342,7 +6479,7 @@
    "default": "−1 (auto: on with Vulkan on Android)",
    "startup": "`/con`",
    "applies": "live",
-   "text": "The gathered particles (`ren_ParticleBatch`) drawn with four of them to an instance instead of one: the same particles in the same order, 0 pixels different. A tile-based GPU shades vertices in groups of sixteen and starts a new group with each instance, so one quad to an instance leaves twelve of the sixteen idle. On a Mali-G77 with 600 units on the move and their dust a frame takes 28.2 ms instead of 35.2; the effects alone cost 7.4 ms instead of 13.6. With 160 units firing it is 21.4 ms instead of 24.0. A desktop card gains nothing: 93,000 particles take a Radeon RX 9070 XT 0.20 ms either way. particle.fx gets a second technique for each of its 53 that draw particles, built with it where the switch is on; turning it on in a game builds the effect anew. A mod's particle.fx whose vertex shaders take other parameters than FAF's gets none, and its particles are drawn one to an instance. The automatic setting leaves it off on a card that reads fewer than 25 vertex inputs, as Vulkan promises only 16. 1 turns it on with Direct3D 11, 12 and Vulkan anywhere, without that check, 0 off",
+   "text": "The gathered particles (`ren_ParticleBatch`) drawn as plain triangles instead of one instance each: the same particles in the same order, 0 pixels different. A tile-based GPU has a price for each instance, and a particle is an instance of one quad. The particles lie 96 bytes apart in the buffer and the vertex format steps 24 bytes, so each of a quad's four vertices reads its particle around itself and tells by its number which corner it is. On a Mali-G77 with 600 units on the move and their dust the effects cost 5.0 ms a frame instead of 12.8. A desktop card gains nothing: 93,000 particles take a Radeon RX 9070 XT 0.19 ms either way. particle.fx gets a second technique for each of its 53 that draw particles, built with it where the switch is on; turning it on in a game builds the effect anew. A mod's own particle.fx gets them where its vertex shaders take the same parameters. 1 turns it on with Direct3D 11, 12 and Vulkan anywhere, 0 off",
    "group": "Particles and effects"
   },
   {
@@ -6813,8 +6950,20 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "at each cursor change",
-   "text": "Direct3D 12 and Vulkan build each mouse cursor's image once and keep it; 0 reads the cursor texture back from the GPU at every cursor change, which waits for the GPU's queued frames (frames of 50-150 ms while a selected engineer, ACU or SACU's cursor changes over units)",
+   "text": "Direct3D 11, 12 and Vulkan build each mouse cursor's image once and keep it; 0 reads the cursor texture back from the GPU at every cursor change, which waits for the GPU's queued frames (frames of 50-150 ms while a selected engineer, ACU or SACU's cursor changes over units)",
    "group": "Interface drawing"
+  },
+  {
+   "names": [
+    "ui_CursorSize"
+   ],
+   "kind": "console variable",
+   "area": "Interface",
+   "section": "Switches",
+   "default": "0",
+   "startup": "`/con`",
+   "applies": "at each cursor change",
+   "text": "Windows: the mouse pointer's size in pixels, 32 to 256. 0 follows the pointer size of the Windows settings, read again once a second: 32 at the usual size, and a raised size times the display's scale, as Windows draws its own; 32 is the original game's size whatever Windows says. The game's 32x32 picture and its click point are enlarged together. Direct3D 9 always shows 32 (issue #1106)"
   },
   {
    "names": [
@@ -7163,8 +7312,8 @@
    "section": "Switches",
    "default": "0",
    "startup": "`/con`",
-   "applies": "each frame; a model's levels are made at its first draw with the switch on",
-   "text": "Models are drawn with fewer triangles where they are small on screen: for each model file up to four coarser triangle lists are made from its own vertices at its first draw with the switch on (meshoptimizer, keeping both texture coordinate sets, normals, hard edges, texture seams and the vertices where two bones meet; same vertex buffer, no new file), and a model draws the coarsest list whose error stays under `ren_MeshAutoLodPixels` on screen, in the main view and in the shadow maps. The blueprint's own LOD files are chosen as before, each with levels of its own. Render only. Off by default: in the 8,000-unit test it cut triangles drawn by up to 90 % without a shorter frame, see [VIRTUAL_GEOMETRY.md](../measurements/VIRTUAL_GEOMETRY.md)",
+   "applies": "each frame; a model's levels are asked for at its first draw with the switch on",
+   "text": "Models are drawn with fewer triangles where they are small on screen: for each model file up to six coarser triangle lists are made from its own vertices, on another thread from its first draw with the switch on; until they are there it draws all its triangles (meshoptimizer, keeping both texture coordinate sets, normals, hard edges, texture seams and the vertices where two bones meet; same vertex buffer, no new file), and a model draws the coarsest list whose error stays under `ren_MeshAutoLodPixels` on screen, in the main view and in the shadow maps. The blueprint's own LOD files are chosen as before, each with levels of its own. Render only. Off by default: in the 8,000-unit test it cut triangles drawn by up to 90 % without a shorter frame, see [VIRTUAL_GEOMETRY.md](../measurements/VIRTUAL_GEOMETRY.md)",
    "group": "Renderer and graphics card"
   },
   {
@@ -7177,8 +7326,34 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "each frame",
-   "text": "With `ren_MeshAutoLod`: the largest error on screen, in pixels of the view's width, a coarser triangle list may have; larger draws fewer triangles and shows more",
+   "text": "With `ren_MeshAutoLod` or, for wrecks, `ren_WreckLod`: the largest error on screen, in pixels of the view's width, a coarser triangle list may have; larger draws fewer triangles and shows more",
    "group": "Renderer and graphics card"
+  },
+  {
+   "names": [
+    "ren_WreckLod"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "each frame",
+   "text": "A wreck stays drawn when the camera zooms out, until it is fewer than `ren_WreckLodPixels` pixels across, and with fewer triangles the smaller it is (the coarser lists of `ren_MeshAutoLod`, for wrecks only). A wreck is a model with the `Wreckage` shader or a blueprint name that ends in `_wreck`, as FAF gives the wreck of a unit, or one of the maps' `/env/wreckage/` props. 0: wrecks disappear past their blueprint's last `LODCutoff`, all at one line across the view, as in the original game. In the main view, its shadow maps, the topographic view and the minimap (FAF draws no models in those two, `cam_DefaultMiniLOD`); the scene that ray-traced effects see leaves out wrecks past the blueprint's distance that are under 16 pixels across. Render only",
+   "group": "Terrain and props"
+  },
+  {
+   "names": [
+    "ren_WreckLodPixels"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "each frame",
+   "text": "With `ren_WreckLod`: how many pixels across a wreck past its blueprint's distance must be to be drawn; larger leaves out more small wrecks",
+   "group": "Terrain and props"
   },
   {
    "names": [
@@ -8147,6 +8322,18 @@
   },
   {
    "names": [
+    "sim_FixSiloLoadsWhilePaused"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "FAF game version",
+   "default": "−1",
+   "startup": "`/con`",
+   "applies": "next game",
+   "text": "A paused missile launcher loads the missile that units assisting it have finished: −1 on in every game that records its sim fixes (`Options.ScfaSimFixes`: every player on this engine), 0 off, 1 on. In the original game the missile stays at 100 % until the launcher goes on, and the assisting units go on paying for it. The launcher begins no other missile while it is paused. Every player of a game needs the same setting; a replay plays with it when its game recorded it"
+  },
+  {
+   "names": [
     "path_FlowField"
    ],
    "kind": "console variable",
@@ -8672,7 +8859,7 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "next link",
-   "text": "In native mode, 1 lets the peer's own authenticated ICE consent checks keep a link alive as answers to ours do, each check once (the libjuice patch `libjuice_1_7_6_scfa_consent_requests`), so a lossy but working link is not dropped after 30 s without an answer; 0 counts only answers, as libjuice is released. At 16 % loss and 5 ms jitter on every home connection (3 lab games each) the frozen time fell from 9.8 to 0.02 s a minute: 21 dropped links, about 6 s frozen each, against none"
+   "text": "In native mode, 1 lets the peer's own authenticated ICE consent checks keep a link alive as answers to ours do, each check once (the libjuice patch `libjuice_scfa_consent_requests`), so a lossy but working link is not dropped after 30 s without an answer; 0 counts only answers, as libjuice is released. At 16 % loss and 5 ms jitter on every home connection (3 lab games each) the frozen time fell from 9.8 to 0.02 s a minute: 21 dropped links, about 6 s frozen each, against none"
   },
   {
    "names": [
@@ -9909,7 +10096,7 @@
    "default": "off",
    "startup": "",
    "applies": "",
-   "text": "With `--view-bench`: allies share one team view, as a server with `--team-views`"
+   "text": "With `--view-bench` and `--view-pipeline <n>` (an error without it): allies share one team view, as a server with `--team-views`"
   },
   {
    "names": [
@@ -9969,7 +10156,7 @@
    "default": "—",
    "startup": "",
    "applies": "",
-   "text": "With `--view-bench --view-poses --keep-client-data --focus <army>` (serial views, no `--view-pipeline`): one replay, two runtimes of what that army's player sees of its units' bodies (`src/headless/ReplayPoseDump.h`). Lockstep: the sim's own packets for the army, kept as the session keeps them (each unit's two poses from its last unit update, its two transforms from its last entity update). Client: the army's view as a server builds it (with `--pose-budget-kbps`, budgeted), applied as the server-mode client applies it, its packet kept the same way, on the runner's thread. For every unit both hold, every beat: the transforms, and every bone as the mesh draws it (the two poses blended at the beat's start, middle and end, each bone's composite transform), the error split into the poses' world transforms and the bones under them. Writes `<prefix>.beats.csv`, `<prefix>.worst.csv` (the 200 largest) and `<prefix>.summary.txt`; the summary also gives each view's pose lane in KB/s"
+   "text": "With `--view-bench --view-poses --keep-client-data --focus <army>` (no `--parallel-views`; with `--view-pipeline` and `--view-teams` from its team's view): one replay, two runtimes of what that army's player sees of its units' bodies (`src/headless/ReplayPoseDump.h`). Lockstep: the sim's own packets for the army, kept as the session keeps them (each unit's two poses from its last unit update, its two transforms from its last entity update). Client: the army's view as a server builds it (with `--pose-budget-kbps`, budgeted), applied as the server-mode client applies it, its packet kept the same way, on the runner's thread. For every unit both hold, every beat: the transforms, and every bone as the mesh draws it (the two poses blended at the beat's start, middle and end, each bone's composite transform), the error split into the poses' world transforms and the bones under them. The other armies' units, which it holds as blips: the bones and visible flags of the pose a beat ends with, for those in its sight and for the structures it saw before, and whether a mobile unit out of sight stays in the pose the client saw last. Writes `<prefix>.beats.csv`, `<prefix>.worst.csv` (the 200 largest) and `<prefix>.summary.txt`; the summary also gives each view's pose lane in KB/s"
   },
   {
    "names": [

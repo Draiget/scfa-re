@@ -46,6 +46,8 @@ set(_scfa_client_shared_backend_files
 list(APPEND _scfa_client_windows_only
   # The Direct3D 9 state manager's caches.
   "^scfa/gal/StateCache\\.cpp$"
+  # The loads through d3dx11_43.dll, which only Windows has.
+  "^scfa/gal/backends/common/D3dx11Texture\\.cpp$"
   # Built in scfa_client_imaging below, with DirectX-Headers' Win32 adapter.
   "^scfa/gal/backends/common/ImageCodecDirectXTex\\.cpp$")
 
@@ -176,9 +178,9 @@ target_include_directories(scfa_ui_art_tests PRIVATE "${PROJECT_SOURCE_DIR}/src"
 target_compile_options(scfa_ui_art_tests PRIVATE "SHELL:-include platform/PlatformDefines.h")
 target_link_libraries(scfa_ui_art_tests PRIVATE scfa_lunasvg zlib123 gtest_main)
 add_test(NAME ui_art COMMAND scfa_ui_art_tests)
-# The coarser triangle lists (moho/mesh/MeshAutoLod.h), from the one source they cover.
+# The coarser triangle lists (moho/mesh/MeshAutoLod.h), from the two sources they cover.
 add_executable(scfa_mesh_auto_lod_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/mesh/MeshAutoLodTests.cpp"
-  "${PROJECT_SOURCE_DIR}/src/moho/mesh/MeshAutoLod.cpp")
+  "${PROJECT_SOURCE_DIR}/src/moho/mesh/MeshAutoLod.cpp" "${PROJECT_SOURCE_DIR}/src/moho/mesh/MeshBatchKey.cpp")
 target_include_directories(scfa_mesh_auto_lod_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_compile_options(scfa_mesh_auto_lod_tests PRIVATE "SHELL:-include platform/PlatformDefines.h")
 target_link_libraries(scfa_mesh_auto_lod_tests PRIVATE scfa_meshoptimizer gtest_main)
@@ -291,7 +293,7 @@ target_include_directories(scfa_block_compression_tests PRIVATE
 target_link_libraries(scfa_block_compression_tests PRIVATE gtest_main)
 add_test(NAME block_compression COMMAND scfa_block_compression_tests)
 
-# Movies (moho/movie/sfd): FFmpeg 7.1.3 from the dependencies/ffmpeg submodule Windows compiles.
+# Movies (moho/movie/sfd): FFmpeg from the dependencies/ffmpeg submodule Windows compiles.
 # Its faf/ CMake build holds clang-cl configurations only, so here FFmpeg's own configure and make
 # build the same components (FAF_CONFIGURE_OPTIONS in dependencies/ffmpeg/faf/generate.sh) as static
 # libraries, with the pinned compiler, position-independent code for the executable, and no
@@ -620,7 +622,9 @@ target_link_libraries(scfa_user_command_queue_tests PRIVATE
 add_test(NAME user_command_queue COMMAND scfa_user_command_queue_tests)
 # Where a building may be placed over another unit (tests/sim, as Windows runs it): the client's own objects, so CI's
 # Linux job runs it.
-add_executable(scfa_build_placement_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/BuildPlacementTests.cpp")
+add_executable(scfa_build_placement_tests EXCLUDE_FROM_ALL
+  "${PROJECT_SOURCE_DIR}/tests/sim/BuildPlacementTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/sim/BuildSnapTests.cpp")
 target_include_directories(scfa_build_placement_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_link_libraries(scfa_build_placement_tests PRIVATE
   scfa_sim scfa_client_objs scfa_client_dxc scfa_client_imaging scfa_directxtex_linux gtest_main)
@@ -687,7 +691,7 @@ scfa_stage_fa_lua_archive(scfa_client "${CMAKE_CURRENT_BINARY_DIR}")
 include("${PROJECT_SOURCE_DIR}/cmake/ScfaUiTextures.cmake")
 scfa_stage_ui_archive(scfa_client "${CMAKE_CURRENT_BINARY_DIR}")
 if(SCFA_PLATFORM_MACOS OR SCFA_PLATFORM_ANDROID) # no build of DXC ships for either
-  # The shader compiler: DXC v1.9.2609 (cmake/ScfaDependencies.cmake, dxc-source) built with DXC's own
+  # The shader compiler: DXC (dxc-source) built with DXC's own
   # settings (cmake/caches/PredefinedParams.cmake: SPIR-V on, no LLVM targets), the dxcompiler library
   # alone. About four minutes on six cores.
   set(_scfa_dxc_prefix "${CMAKE_BINARY_DIR}/deps/dxc")

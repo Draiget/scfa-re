@@ -2603,6 +2603,15 @@ function Launcher:RestartOn(mod, action)
     return true
 end
 
+--- After a restart on another featured mod: goes on at once with what needs no FAF lobby, so also for a player who isn't
+--- signed in to FAF. A join or a new game online waits for the lobby (RefreshOnline).
+function Launcher:ResumeWithoutLobby()
+    local kind = self.resume and self.resume.kind
+    if kind == 'campaign' or kind == 'coopsolo' or kind == 'tutorial' then
+        self:Resume({})
+    end
+end
+
 --- After a restart on another featured mod: what the launcher was doing, once FAF's lobby answers. Given up after
 --- 5 minutes (signing in again can take a while).
 function Launcher:Resume(status)
@@ -2644,12 +2653,12 @@ function Launcher:Resume(status)
         end
         return
     end
-    -- The game's own campaign, back on the usual files (LeaveMissionFiles).
+    -- The game's own campaign or a skirmish, back on the usual files (LeaveMissionFiles).
     if resume.kind == 'campaign' then
         self.resume = false
         self.resumed = 'campaign'
         resumedThisStart = self.resumed
-        self:ShowPage('coop')
+        self:ShowPage(resume.page or 'coop')
         self[resume.what](self, resume.map)
         return
     end
@@ -2997,16 +3006,18 @@ function Launcher:TutorialPrompt(callback)
         nil, nil, true, { worldCover = true, enterButton = 1, escapeButton = 2 })
 end
 
---- The game's own campaign plays on FAF's usual files: on those of its co-op missions or tutorials the game starts again
---- first and goes on with `what`(map) there (Resume). True when it does; when it can't, `what` goes on as it is.
+--- The game's own campaign and a skirmish play on FAF's usual files: on those of its co-op missions or tutorials, where
+--- a skirmish map has no start positions, the game starts again first and goes on with `what`(map) there (Resume), on the
+--- same page. True when it does; when it can't, `what` goes on as it is.
 function Launcher:LeaveMissionFiles(what, map)
     local mod = rawget(_G, 'FafOnline_Status') and FafOnline_Status().loadedMod
     if mod ~= 'coop' and mod ~= 'tutorials' then
         return false
     end
-    local ok, why = self:RestartOn('faf', { kind = 'campaign', what = what, map = map or '', mod = 'faf' })
+    local ok, why = self:RestartOn('faf', { kind = 'campaign', what = what, map = map or '', page = self.page,
+        mod = 'faf' })
     if not ok then
-        LOG('LAUNCHER: campaign: stays on the files of ' .. mod .. ': ' .. tostring(why))
+        LOG('LAUNCHER: ' .. what .. ': stays on the files of ' .. mod .. ': ' .. tostring(why))
     end
     return ok
 end
@@ -3136,7 +3147,7 @@ function Launcher:PreviewUnit(head, version)
 end
 
 function Launcher:Skirmish()
-    if Battle.Leave('Skirmish', {}) then
+    if Battle.Leave('Skirmish', {}) or self:LeaveMissionFiles('Skirmish') then
         return
     end
     local launcher = self
@@ -5243,6 +5254,14 @@ function CreateUI(buildFafMenu)
             WaitSeconds(15)
             if current == launcher and not Battle.InBattle() then
                 import('/scfa/modules/lua/ui/lobby/simspeed.lua').MaybeStart()
+            end
+        end)
+    end
+    if launcher.resume then
+        ForkThread(function()
+            WaitSeconds(0.5)
+            if current == launcher then
+                launcher:ResumeWithoutLobby()
             end
         end)
     end

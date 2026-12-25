@@ -1634,7 +1634,9 @@ namespace
  * Added in our engine implementation (ren_Fxaa, ren_Sharpen, ren_Grade): anti-aliasing, sharpening and grading for a
  * world view on Direct3D 11, 12 and Vulkan, which have no multisampled back buffer.
  */
-void moho::WRenViewport::RenderWorldViewPostEffects()
+void moho::WRenViewport::RenderWorldViewPostEffects(
+  const bool inFrameCopy
+)
 {
   if (!mPrimaryTargetLocks[mHead] || RenderAdditionsDisabled()) {
     return;
@@ -1648,6 +1650,7 @@ void moho::WRenViewport::RenderWorldViewPostEffects()
     moho::math::Vector2i fullSize{full[2], full[3]};
     device->SetViewport(&fullPos, &fullSize, 0.0f, 1.0f);
   }
+  bool copied = inFrameCopy; // the frame copy holds the picture already
   const auto overHeadCopy = [&](const char* const profileName, auto&& render) {
     const scfa::gal::RenderProfileScope profile(profileName);
     moho::math::Vector2i viewPos{};
@@ -1657,10 +1660,11 @@ void moho::WRenViewport::RenderWorldViewPostEffects()
     device->GetView(&viewPos, &viewSize, &viewMinZ, &viewMaxZ);
     std::shared_ptr<moho::ID3DRenderTarget> headTarget{};
     device->GetWriterLock1(headTarget, mHead);
-    {
+    if (!copied) {
       const scfa::gal::RenderProfileScope profileCopy("PostCopy"); // render profile: the head copied for the pass
       device->SetViewRect(headTarget.get(), mPrimaryTargetLocks[mHead].get(), nullptr, nullptr);
     }
+    copied = false;
     moho::ID3DRenderTarget::SurfaceHandle copy{};
     (void)mPrimaryTargetLocks[mHead]->GetSurface(copy);
     if (!copy) {
@@ -1679,15 +1683,48 @@ void moho::WRenViewport::RenderWorldViewPostEffects()
   // Added in our engine implementation (ren_Taa): temporal anti-aliasing replaces
   // FXAA while it runs.
   bool temporal = false;
+  // Added in our engine implementation (ren_OutputDirect): its result goes back into the frame copy, which sharpening
+  // and grading then read.
+  bool direct = false;
+  int directView[4]{};
   if (moho::TemporalAA& taa = moho::TemporalAA::Get(); taa.Pending()) {
+    const bool takesDirect = moho::PostRenderer::Get().TakesDirect();
     overHeadCopy("Taa", [&](scfa::gal::RenderTarget& copy, const int, const int) {
       moho::math::Vector2i viewPos{};
       moho::math::Vector2i viewSize{};
       float viewMinZ = 0.0f;
       float viewMaxZ = 1.0f;
       device->GetView(&viewPos, &viewSize, &viewMinZ, &viewMaxZ);
-      temporal = taa.Resolve(copy, viewPos.x, viewPos.y, viewSize.x, viewSize.y);
+      temporal = taa.Resolve(copy, viewPos.x, viewPos.y, viewSize.x, viewSize.y, !takesDirect);
+      direct = temporal && takesDirect;
+      if (direct) {
+        {
+          const moho::HeadTargetSwap copyInHead(device->mRenderTargetLocks[mHead], mPrimaryTargetLocks[mHead]);
+          device->SetRenderTarget2(mHead, false, 0, 1.0f, 0);
+          device->SetViewport(&viewPos, &viewSize, viewMinZ, viewMaxZ);
+          taa.DrawResult(viewPos.x, viewPos.y, viewSize.x, viewSize.y);
+        }
+        device->SetRenderTarget2(mHead, false, 0, 1.0f, 0);
+      }
+      directView[0] = viewPos.x;
+      directView[1] = viewPos.y;
+      directView[2] = viewSize.x;
+      directView[3] = viewSize.y;
     });
+  }
+  if (inFrameCopy && !temporal) {
+    // No history to blend with after all: the picture goes into the head as it is, for the passes below.
+    moho::math::Vector2i viewPos{};
+    moho::math::Vector2i viewSize{};
+    float viewMinZ = 0.0f;
+    float viewMaxZ = 1.0f;
+    device->GetView(&viewPos, &viewSize, &viewMinZ, &viewMaxZ);
+    std::shared_ptr<moho::ID3DRenderTarget> headTarget{};
+    device->GetWriterLock1(headTarget, mHead);
+    const RECT view{viewPos.x, viewPos.y, viewPos.x + viewSize.x, viewPos.y + viewSize.y};
+    device->SetViewRect(mPrimaryTargetLocks[mHead].get(), headTarget.get(), &view, &view);
+    device->SetRenderTarget2(mHead, false, 0, 1.0f, 0);
+    device->SetViewport(&viewPos, &viewSize, viewMinZ, viewMaxZ);
   }
   if (moho::FxaaRenderer& fxaa = moho::FxaaRenderer::Get(); !temporal && fxaa.IsActive()) {
     overHeadCopy("Fxaa", [&](scfa::gal::RenderTarget& copy, const int width, const int height) {
@@ -1698,7 +1735,12 @@ void moho::WRenViewport::RenderWorldViewPostEffects()
       smaa.Render(copy, width, height);
     });
   }
-  if (moho::PostRenderer& post = moho::PostRenderer::Get(); post.IsActive()) {
+  if (moho::PostRenderer& post = moho::PostRenderer::Get(); direct) {
+    copied = true;
+    overHeadCopy("Post", [&](scfa::gal::RenderTarget& copy, const int width, const int height) {
+      post.RenderDirect(copy, directView, width, height);
+    });
+  } else if (post.IsActive()) {
     overHeadCopy("Post", [&](scfa::gal::RenderTarget& copy, const int width, const int height) {
       post.Render(copy, width, height);
     });
@@ -1755,7 +1797,13 @@ void moho::WRenViewport::RenderWorldView(
     moho::TemporalAA& taa = moho::TemporalAA::Get();
     worldView == begin && !RenderAdditionsDisabled() && !taa.PreviewRender() && taa.IsActive()
   ) {
-    mCam = taa.Jitter(*mCam, static_cast<bool>(mPrimaryTargetLocks[mHead]));
+    moho::CD3DDevice* const device = moho::D3D_GetDevice();
+    mCam = taa.Jitter(
+      *mCam,
+      static_cast<bool>(mPrimaryTargetLocks[mHead]),
+      device->GetHeadWidth(static_cast<unsigned int>(mHead)),
+      device->GetHeadHeight(static_cast<unsigned int>(mHead))
+    );
   }
   // Added in our engine implementation (ren_GeometryDebug): the camera the ground's mesh is made for.
   const moho::GeomCamera3* const groundMeshCamera = mCam;
@@ -2351,7 +2399,10 @@ void moho::WRenViewport::RenderWorldView(
   // `Cartographic::Render` only ever runs for a view whose orthographic flag is
   // set, which is the minimap and whichever view the player has toggled into
   // cartographic mode.
-  moho::HdrRenderer::Get().EndView(); // ren_Hdr: the float frame into the head; the post passes work on the head
+  // ren_Hdr: the float frame into the head; the post passes work on the head. With ren_OutputDirect, into the copy of
+  // it that the temporal anti-aliasing reads, which then writes the head.
+  const bool inFrameCopy =
+    moho::HdrRenderer::Get().EndView(moho::ren_OutputDirect != 0 && moho::TemporalAA::Get().Pending());
   // Added in our engine implementation (render scale): the view's world is finished. It is upscaled into the back
   // buffer first; the post effects then run on the upscaled image (they sharpen it, and ren_RenderScaleSharpness
   // stays out of the way), and the overlay is drawn at the window's size.
@@ -2366,7 +2417,7 @@ void moho::WRenViewport::RenderWorldView(
   // ren_RenderScaleFast: its one pass took the place of FXAA and Post, and of their copies of the whole head; the
   // overlays below are drawn at the screen's resolution as ever.
   if (!scaledViewResolved || !sScaledWorldScope->UsesFastScale()) {
-    RenderWorldViewPostEffects();
+    RenderWorldViewPostEffects(inFrameCopy);
   }
   mCam = unjitteredCamera;           // ren_Taa: overlays stay pixel-exact
   UpdateRenderViewportCoordinates(); // ren_RenderScale: the view's full rectangle again

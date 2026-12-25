@@ -25,7 +25,7 @@ The release's notes say whether Apple has checked the app. When it has not, macO
 
 ## You need
 
-- An Apple silicon Mac (M1 or later) with macOS 14 or newer.
+- An Apple silicon Mac (M1 or later) with macOS from the row `MACOS oldest-macos` of [`tools.cmake`](../../cmake/settings/tools.cmake) on.
 - To build the app: room for DXC and FFmpeg, which it compiles as well as the engine, and an Apple clang that is at least `FLOOR` of the row `MACOS clang` in [`cmake/settings/tools.cmake`](../../cmake/settings/tools.cmake). [Which Xcode has it](https://xcodereleases.com/). With an older one, see [Another compiler](#another-compiler).
 - **Supreme Commander: Forged Alliance** from Steam or GOG, with its files on this Mac ([Getting the game files](#getting-the-game-files)).
 - A free [FAF account](https://www.faforever.com).

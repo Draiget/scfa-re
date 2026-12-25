@@ -630,7 +630,7 @@ bool ShellTopLevelWindow::ShowFullScreen(
   (void)style;
   m_fullScreen = show;
   if (GetPlatformWindow() != nullptr) {
-    platform::window::SetFullscreen(GetPlatformWindow(), show);
+    (void)platform::window::SetFullscreen(GetPlatformWindow(), show);
   }
   return true;
 }
@@ -848,6 +848,12 @@ namespace
     if (source.type == EventType::QuitRequested) {
       if (gShellApp != nullptr) {
         gShellApp->OnQuitRequested();
+      }
+      return;
+    }
+    if (source.type == EventType::DisplaysChanged) {
+      for (const auto& [native, window] : sNativeWindows) {
+        window->OnDisplaysChanged();
       }
       return;
     }

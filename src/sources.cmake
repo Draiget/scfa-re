@@ -86,6 +86,7 @@ set(SCFA_ENGINE_SOURCES
   scfa/gal/effects/ShaderCompiler.cpp
   scfa/gal/effects/EffectParameters.cpp
   scfa/gal/effects/EffectRuntime.cpp
+  scfa/gal/backends/common/D3dx11Texture.cpp
   scfa/gal/backends/common/ImageCodec.cpp
   scfa/gal/backends/common/ImageCodecDirectXTex.cpp
   scfa/core/utils/EmbeddedFiles.cpp
@@ -1053,6 +1054,7 @@ set(SCFA_ENGINE_SOURCES
   moho/ui/CMauiCursor.cpp
   moho/ui/CMauiControl.cpp
   moho/ui/CUIWorldViewEvents.cpp
+  moho/ui/BuildSnap.cpp
   moho/ui/CMauiLuaDragger.cpp
   moho/ui/CMauiEdit.cpp
   moho/ui/CMauiFrame.cpp
@@ -1062,6 +1064,7 @@ set(SCFA_ENGINE_SOURCES
   moho/ui/UiArt.cpp
   moho/ui/UiArtSvg.cpp
   moho/ui/UiArtLua.cpp
+  moho/ui/LoadingInfoLua.cpp
   moho/ui/UiLayoutLua.cpp
   moho/ui/UiLayoutSolver.cpp
   moho/ui/UiShape.cpp

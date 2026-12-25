@@ -337,7 +337,7 @@ local function Chrome(s, canvas, g, sub)
     canvas.Glass(w, h, 8)
     canvas.Picture(s.parts, -12, -12, w + 24, h + 24, 1, 'ngframe', function()
         local d = P.Box(0, 0, w, h, 8)
-        local out = P.Glass(d, 0.8) .. '<path d="' .. d .. '" fill="#03070a" opacity=".38"/>' .. P.Tube(T, d, 1.1, 0.7)
+        local out = P.Glass(d, 0.8) .. P.Coat(d, 0.38, '03070a') .. P.Tube(T, d, 1.1, 0.7)
         if L > 1 then
             out = out .. P.Clip(d, '<rect x="0" y="0" width="' .. w .. '" height="27" fill="#' .. T.glow ..
                 '" opacity=".12"/>') .. P.Hair(T, 2, 27, w - 2, 27, 0.6)
