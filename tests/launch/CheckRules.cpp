@@ -195,13 +195,15 @@ namespace
     return breaches;
   }
 
-  /** Why the parts of `launch` in <ctest>, what `ctest --show-only=json-v1` says of them, leave a case out, or "".
-   * GoogleTest gives each case to one of GTEST_TOTAL_SHARDS parts, so each part has to be there with the same total. */
+  /** Why the parts of the test <name> in <ctest>, what `ctest --show-only=json-v1` says of them, leave a case out, or
+   * "". GoogleTest gives each case to one of GTEST_TOTAL_SHARDS parts, so each part has to be there with the same
+   * total. */
   std::string PartsLeftOut(
-    const std::string& ctest
+    const std::string& ctest,
+    const std::string& name = "launch"
   )
   {
-    const auto all = [&](const char* const pattern) {
+    const auto all = [&](const std::string& pattern) {
       std::multiset<int> numbers;
       const std::regex wanted(pattern);
       for (std::sregex_iterator it(ctest.begin(), ctest.end(), wanted), end; it != end; ++it) {
@@ -209,11 +211,11 @@ namespace
       }
       return numbers;
     };
-    const std::multiset<int> parts = all(R"re("name" : "launch_(\d+)")re");
+    const std::multiset<int> parts = all("\"name\" : \"" + name + "_(\\d+)\"");
     const std::multiset<int> totals = all(R"re("GTEST_TOTAL_SHARDS=(\d+)")re");
     const std::multiset<int> indexes = all(R"re("GTEST_SHARD_INDEX=(\d+)")re");
     if (parts.empty()) {
-      return "ctest has no part of launch";
+      return "ctest has no part of " + name;
     }
     const int count = static_cast<int>(parts.size());
     if (std::cmp_not_equal(totals.count(count), count) || totals.size() != parts.size()) {
@@ -234,6 +236,14 @@ namespace
     const std::string said =
       Output("ctest --test-dir \"" SCFA_TEST_BUILD "\" --show-only=json-v1 -R \"^launch_[0-9]+$\"");
     EXPECT_EQ(PartsLeftOut(said), "") << said;
+    // The others in parts (cmake/ScfaTestParts.cmake). Not every build has their programs.
+    for (const std::string name : {"math_dump", "online"}) {
+      const std::string of =
+        Output("ctest --test-dir \"" SCFA_TEST_BUILD "\" --show-only=json-v1 -R \"^" + name + "_[0-9]+$\"");
+      if (of.contains("\"" + name + "_")) {
+        EXPECT_EQ(PartsLeftOut(of, name), "") << of;
+      }
+    }
   }
 
   TEST(
@@ -251,6 +261,7 @@ namespace
     EXPECT_NE(PartsLeftOut(part(1, 2, 0) + part(2, 2, 0)), "") << "one part twice";
     EXPECT_NE(PartsLeftOut(part(1, 2, 0) + part(2, 3, 1)), "") << "another total";
     EXPECT_NE(PartsLeftOut(part(1, 2, 0) + "\"name\" : \"launch_2\"\n"), "") << "a part without its number";
+    EXPECT_NE(PartsLeftOut(part(1, 2, 0) + part(2, 2, 1), "online"), "") << "the parts of another test";
   }
 
   TEST(
