@@ -481,7 +481,8 @@ namespace moho
       mLights.back().intensity *= ramp->strength;
     }
     for (const SWorldBeam& beam : batch.mBeams) {
-      if (beam.mBlendMode != SWorldBeam::BlendMode::Mode3 || beam.mOutsideSimCameras) {
+      const int blend = static_cast<int>(beam.mBlendMode); // 2 to 4, as LightFeedSources.cpp takes them
+      if (blend < 2 || blend > 4 || beam.mOutsideSimCameras) {
         continue; // efx_BeamCullAtDraw queues beams out of view too; they give no light, as before
       }
       // A beam is sent again every beat while it lasts, so each light lives one beat. Its colour is the beam's own

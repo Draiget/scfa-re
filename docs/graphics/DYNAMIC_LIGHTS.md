@@ -60,7 +60,7 @@ Frame order (`WRenViewport::RenderWorldView`): shadows, then `SetSunShadowCamera
 | `CreateLightParticle` flash | `FeedParticleBuffer` | texture hue x ramp curve | `FlashRadius/Intensity(size)` |
 | additive / premodulated sprites (fire, plasma) | same, merged per 4-unit cell, tracked | texture hue x ramp | `GlowRadius/Energy(size)`; only textures with a glowing texel |
 | poly trails (capsules) | same, tracked per head cell | texture hue x ramp head | `TrailRadius/Intensity(width)` |
-| beams (capsules) | same, tracked per start/end/texture | texture hue x mean vertex colour | `TrailRadius/Intensity(width)` |
+| beams (capsules), additive, premodulated and those that brighten what is darker than they are (`BlendMode` 2, the Colossus' beam) | same, tracked per start/end/texture | texture hue x mean vertex colour | `BeamRadius/BeamIntensity(width)` |
 | unit and projectile meshes | `FeedMeshes` after `MeshRenderer::Batch`, tracked per instance | glow colour of the albedo, army colour where it glows | glow area of the albedo / specular maps (`LightMeshEmission.h`) |
 | Lua lights | `SWorldLight` lane of the sim particle buffer | what the script gave | what the script gave |
 
