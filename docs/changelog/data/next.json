@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-25",
   "previous": "2026.12.004",
-  "commit": "e1eaadc4514819a40840429d7625495422964a85",
+  "commit": "3e4bc1c42bd1456bd56f7db68a2ed1672f7cb3ea",
   "areas": [
     {
       "name": "Speed",
@@ -687,6 +687,16 @@
           "pulls": [
             1091
           ]
+        },
+        {
+          "type": "faster",
+          "text": "On Macs with Apple silicon the simulation of a large game takes about a tenth less time per step.",
+          "commits": [
+            "7f1b07203"
+          ],
+          "pulls": [
+            1093
+          ]
         }
       ]
     },
@@ -799,6 +809,16 @@
           "text": "The game no longer crashes when a unit explodes as soon as it is finished and kills the unit that was building it.",
           "commits": [
             "43d206fda"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "A paused missile launcher now loads the missile that engineers finish for it, in games where every player uses this engine. It starts no other missile until you unpause it.",
+          "commits": [
+            "c4981e7c3"
+          ],
+          "pulls": [
+            1142
           ]
         }
       ]
@@ -1856,6 +1876,13 @@
           "pulls": [
             1106
           ]
+        },
+        {
+          "type": "new",
+          "text": "Map pings can go back to the original look in Options > Interface; marker name plates are now straight.",
+          "commits": [
+            "3e4bc1c42"
+          ]
         }
       ]
     },
@@ -2344,6 +2371,16 @@
           ],
           "pulls": [
             1118
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "On the launcher's Options page a long help text no longer covers the bottom bar; all of it shows at its option.",
+          "commits": [
+            "8d4495b60"
+          ],
+          "pulls": [
+            1074
           ]
         }
       ]
