@@ -4104,6 +4104,19 @@
   },
   {
    "names": [
+    "ren_AtmosphereQuads"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "`ren_Atmosphere`, with and without `ren_AtmosphereVolume`: the half-size fog is blurred over the view with sixteen samples a pixel, and the four pixels of a 2x2 block have the same sixteen. 1: each of the four reads four of them, weighs them for the whole block, and they trade their sums by screen derivatives, 9 reads a pixel in place of 33; the fog is the same but for the rounding of the sums. 0: every pixel reads all sixteen, as before. A view at an odd pixel and `ren_AtmospherePack 1` draw as with 0. On a TITAN RTX at 3840x2130 the blend goes from 1.0 to 0.65 ms",
+   "group": "Sky, fog and weather"
+  },
+  {
+   "names": [
     "ren_AtmosphereDrift"
    ],
    "kind": "console variable",

@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // Host tests of the cheaper forms of the full-view passes: the engine's HLSL runs on a software Direct3D 11 device
 // (WARP) once as it was and once as the switch makes it, over the same made-up frame, and the two pictures are
-// compared. ren_SkySimRows, ren_AtmospherePack, ren_HdrUiCut, ren_HdrUiRect, ren_OutputDirect,
+// compared. ren_SkySimRows, ren_AtmospherePack, ren_AtmosphereQuads, ren_HdrUiCut, ren_HdrUiRect, ren_OutputDirect,
 // ren_TaaTiles.
 
 #define NOMINMAX
@@ -25,6 +25,7 @@
 #include "moho/render/AtmosphereShader.h"
 #include "moho/render/HdrShader.h"
 #include "moho/render/PostShader.h"
+#include "moho/render/QuadShare.h"
 #include "moho/render/SkyRows.h"
 #include "moho/render/SkySimShader.h"
 #include "moho/render/TemporalAAShader.h"
@@ -65,6 +66,8 @@ namespace
     std::vector<float> constants;
     ID3D11ShaderResourceView* reads[8]{};
     ID3D11UnorderedAccessView* writes[2]{};
+    int left = kLeft; // the view's place in the target
+    int top = kTop;
   };
 
   class Gpu
@@ -224,8 +227,8 @@ namespace
       context->OMSetRenderTargets(1, targetWrite.GetAddressOf(), nullptr);
       context->OMSetBlendState(blendState.Get(), nullptr, 0xFFFFFFFFU);
       const D3D11_VIEWPORT viewport{
-        static_cast<float>(kLeft + firstColumn),
-        static_cast<float>(kTop + firstRow),
+        static_cast<float>(bindings.left + firstColumn),
+        static_cast<float>(bindings.top + firstRow),
         static_cast<float>(endColumn - firstColumn),
         static_cast<float>(endRow - firstRow),
         0.0f,
@@ -622,6 +625,102 @@ TEST(
 
 // --- the height fog -----------------------------------------------------------------------------------------------
 
+namespace
+{
+  /** Height fog and haze over the terrain of MakeDepth, light and shade in patches. */
+  struct FogScene
+  {
+    static constexpr int kAcross = (kWidth + 1) / 2;
+    static constexpr int kDown = (kHeight + 1) / 2;
+    ComPtr<ID3D11ShaderResourceView> depthRead;
+    Buffer field;
+    Buffer sun;
+    Buffer horizon;
+    Bindings bindings;
+
+    FogScene()
+    {
+      const Camera camera(0.35f);
+      const std::vector<float> depth = MakeDepth(camera);
+      depthRead = TheGpu().MakeTexture(DXGI_FORMAT_R32_FLOAT, sizeof(float), depth.data());
+      const std::vector<std::uint32_t> heights(64U * 64U / 2U, 0U);
+      field = TheGpu().MakeBuffer(4U, heights.size(), heights.data());
+      std::vector<float> sunHeights(32U * 32U);
+      for (std::size_t i = 0; i < sunHeights.size(); ++i) {
+        sunHeights[i] = Noise(static_cast<std::uint32_t>(i)) * 12.0f; // light and shade in patches
+      }
+      sun = TheGpu().MakeBuffer(4U, sunHeights.size(), sunHeights.data());
+      std::vector<Colour> ring(32U);
+      for (std::size_t i = 0; i < ring.size(); ++i) {
+        ring[i] = {0.5f + 0.5f * Noise(static_cast<std::uint32_t>(i)), 1.4f, 0.9f, 1.0f};
+      }
+      horizon = TheGpu().MakeBuffer(16U, ring.size(), ring.data());
+
+      std::vector<float>& c = bindings.constants;
+      Append(c, camera.inverse);
+      Append(c, {kLeft, kTop, kWidth, kHeight});
+      Append(c, {kAcross, kDown, 1.0f / kAcross, 1.0f / kDown});
+      Append(c, {kEye[0], kEye[1], kEye[2], 600.0f});
+      Append(c, {0.5f, 0.6f, 0.62f, 1.5f});
+      Append(c, {1.0f, 0.9f, 0.7f, 0.5f});
+      Append(c, {0.3f, 0.35f, 0.45f, 0.6f});
+      Append(c, {0.01f, 1.0f, 12.0f, 40.0f});
+      Append(c, {512.0f, 512.0f, 16.0f, 30.0f});
+      Append(c, {32.0f, 32.0f, -1.0e9f, 16.0f});
+      Append(c, {5.0f, 20.0f, 0.0f, 0.0f});
+      Append(c, {0.0f, 0.0f, 0.0f, 0.0f});
+      Append(c, {0.003f, 1.0f, 100.0f, 0.5f});
+      Append(c, {0.6f, 0.7f, 0.8f, 64.0f});
+      c.resize(c.size() + 256U, 0.0f);
+    }
+
+    /** The samples `compute` makes, `each` elements of `stride` bytes for one. */
+    [[nodiscard]] Buffer Terms(
+      const char* const compute,
+      const std::uint32_t stride,
+      const int each
+    ) const
+    {
+      const Buffer terms = TheGpu().MakeBuffer(stride, static_cast<std::size_t>(kAcross * kDown * each));
+      Bindings march = bindings;
+      march.reads[1] = field.read.Get();
+      march.reads[2] = sun.read.Get();
+      march.reads[3] = horizon.read.Get();
+      march.reads[6] = depthRead.Get();
+      march.writes[0] = terms.write.Get();
+      TheGpu().Dispatch(moho::kAtmosphereShaderSource, compute, march, kAcross, kDown);
+      return terms;
+    }
+
+    /** The blend `pixel` of `terms`, with the view at (`left`, `top`) of the target. */
+    [[nodiscard]] std::vector<Colour> Blended(
+      const Buffer& terms,
+      const char* const pixel,
+      const int left = kLeft,
+      const int top = kTop
+    ) const
+    {
+      Bindings blend = bindings;
+      blend.reads[0] = terms.read.Get();
+      blend.left = left;
+      blend.top = top;
+      blend.constants[16] = static_cast<float>(left); // ViewRect, after the matrix
+      blend.constants[17] = static_cast<float>(top);
+      const std::string source =
+        std::string(moho::kQuadShareShaderHelpers) + moho::kAtmosphereShaderSource + moho::kAtmosphereQuadsShaderSource;
+      return TheGpu().Draw(source, "AtmosphereCompositeVS", pixel, blend, Filled({0.0f, 0.0f, 0.0f, 0.0f}));
+    }
+  };
+
+  /** What a blend adds to the picture and takes from it. */
+  [[nodiscard]] Colour Added(
+    const Colour& v
+  )
+  {
+    return {v.r * v.a, v.g * v.a, v.b * v.a, v.a};
+  }
+} // namespace
+
 // Fog and haze from the packed samples are those from the wide ones, to well under a step of an 8-bit picture.
 TEST(
   FrameChainShaderTests,
@@ -629,73 +728,53 @@ TEST(
 )
 {
   ASSERT_NE(TheGpu().device, nullptr);
-  constexpr int kAcross = (kWidth + 1) / 2;
-  constexpr int kDown = (kHeight + 1) / 2;
-  const Camera camera(0.35f);
-  const std::vector<float> depth = MakeDepth(camera);
-  const ComPtr<ID3D11ShaderResourceView> depthRead =
-    TheGpu().MakeTexture(DXGI_FORMAT_R32_FLOAT, sizeof(float), depth.data());
-  const std::vector<std::uint32_t> heights(64U * 64U / 2U, 0U);
-  const Buffer field = TheGpu().MakeBuffer(4U, heights.size(), heights.data());
-  std::vector<float> sunHeights(32U * 32U);
-  for (std::size_t i = 0; i < sunHeights.size(); ++i) {
-    sunHeights[i] = Noise(static_cast<std::uint32_t>(i)) * 12.0f; // light and shade in patches
-  }
-  const Buffer sun = TheGpu().MakeBuffer(4U, sunHeights.size(), sunHeights.data());
-  std::vector<Colour> ring(32U);
-  for (std::size_t i = 0; i < ring.size(); ++i) {
-    ring[i] = {0.5f + 0.5f * Noise(static_cast<std::uint32_t>(i)), 1.4f, 0.9f, 1.0f};
-  }
-  const Buffer horizon = TheGpu().MakeBuffer(16U, ring.size(), ring.data());
-
-  Bindings bindings;
-  std::vector<float>& c = bindings.constants;
-  Append(c, camera.inverse);
-  Append(c, {kLeft, kTop, kWidth, kHeight});
-  Append(c, {kAcross, kDown, 1.0f / kAcross, 1.0f / kDown});
-  Append(c, {kEye[0], kEye[1], kEye[2], 600.0f});
-  Append(c, {0.5f, 0.6f, 0.62f, 1.5f});
-  Append(c, {1.0f, 0.9f, 0.7f, 0.5f});
-  Append(c, {0.3f, 0.35f, 0.45f, 0.6f});
-  Append(c, {0.01f, 1.0f, 12.0f, 40.0f});
-  Append(c, {512.0f, 512.0f, 16.0f, 30.0f});
-  Append(c, {32.0f, 32.0f, -1.0e9f, 16.0f});
-  Append(c, {5.0f, 20.0f, 0.0f, 0.0f});
-  Append(c, {0.0f, 0.0f, 0.0f, 0.0f});
-  Append(c, {0.003f, 1.0f, 100.0f, 0.5f});
-  Append(c, {0.6f, 0.7f, 0.8f, 64.0f});
-  c.resize(c.size() + 256U, 0.0f);
-
-  const std::string source = moho::kAtmosphereShaderSource;
-  const auto fog = [&](const char* const compute, const char* const pixel, const std::uint32_t stride, const int each) {
-    const Buffer terms = TheGpu().MakeBuffer(stride, static_cast<std::size_t>(kAcross * kDown * each));
-    Bindings march = bindings;
-    march.reads[1] = field.read.Get();
-    march.reads[2] = sun.read.Get();
-    march.reads[3] = horizon.read.Get();
-    march.reads[6] = depthRead.Get();
-    march.writes[0] = terms.write.Get();
-    TheGpu().Dispatch(source, compute, march, kAcross, kDown);
-    Bindings blend = bindings;
-    blend.reads[0] = terms.read.Get();
-    return TheGpu().Draw(source, "AtmosphereCompositeVS", pixel, blend, Filled({0.0f, 0.0f, 0.0f, 0.0f}));
-  };
-  const std::vector<Colour> wide = fog("AtmosphereCS", "AtmosphereCompositePS", 16U, 2);
-  const std::vector<Colour> packed = fog("AtmospherePackedCS", "AtmosphereCompositePackedPS", 12U, 1);
+  const FogScene fog;
+  const std::vector<Colour> wide = fog.Blended(fog.Terms("AtmosphereCS", 16U, 2), "AtmosphereCompositePS");
+  const std::vector<Colour> packed =
+    fog.Blended(fog.Terms("AtmospherePackedCS", 12U, 1), "AtmosphereCompositePackedPS");
   ASSERT_EQ(wide.size(), packed.size());
   ASSERT_FALSE(wide.empty());
   float worst = 0.0f;
   int foggy = 0;
   for (std::size_t i = 0; i < wide.size(); ++i) {
-    // what the blend adds to the picture and takes from it
-    const auto added = [](const Colour& v) {
-      return Colour{v.r * v.a, v.g * v.a, v.b * v.a, v.a};
-    };
-    worst = std::max(worst, Difference(added(wide[i]), added(packed[i])));
+    worst = std::max(worst, Difference(Added(wide[i]), Added(packed[i])));
     foggy += wide[i].a > 0.05f ? 1 : 0;
   }
   EXPECT_GT(foggy, kWidth * kHeight / 4);
   EXPECT_LT(worst, 0.25f / 255.0f);
+}
+
+// The samples read once for four pixels give the fog that every pixel gathers alone, up to the rounding of the sums.
+TEST(
+  FrameChainShaderTests,
+  FogInQuadsIsTheSameFog
+)
+{
+  ASSERT_NE(TheGpu().device, nullptr);
+  constexpr int kEven[2] = {kLeft + 1, kTop + 1};
+  ASSERT_TRUE(moho::QuadsShareSamples(kEven[0], kEven[1], 2, 0, 0));
+  const FogScene fog;
+  const Buffer terms = fog.Terms("AtmosphereCS", 16U, 2);
+  const std::vector<Colour> alone = fog.Blended(terms, "AtmosphereCompositePS", kEven[0], kEven[1]);
+  const std::vector<Colour> shared = fog.Blended(terms, "AtmosphereCompositeInQuadsPS", kEven[0], kEven[1]);
+  ASSERT_EQ(alone.size(), shared.size());
+  ASSERT_FALSE(alone.empty());
+  float worst = 0.0f;
+  int foggy = 0;
+  float least = 1.0f;
+  float most = 0.0f;
+  for (std::size_t i = 0; i < alone.size(); ++i) {
+    worst = std::max(worst, Difference(Added(alone[i]), Added(shared[i])));
+    foggy += alone[i].a > 0.05f ? 1 : 0;
+    if (alone[i].a > 0.05f) {
+      least = std::min(least, alone[i].r * alone[i].a);
+      most = std::max(most, alone[i].r * alone[i].a);
+    }
+  }
+  std::printf("fog in quads: at most %.8f apart, light from %.3f to %.3f\n", worst, least, most);
+  EXPECT_GT(foggy, kWidth * kHeight / 4);
+  EXPECT_GT(most - least, 0.05f);
+  EXPECT_LT(worst, 1.0e-5f);
 }
 
 // --- the interface in an HDR frame -------------------------------------------------------------------------------
