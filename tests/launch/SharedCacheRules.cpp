@@ -470,7 +470,7 @@ namespace
      "a usual folder that is kept in the cache looks like somebody's own at the next configure: the library stays at "
      "its "
      "old release for good, and nothing says so, #884",
-     "Ask scfa_library_folder (cmake/ScfaDependencies.cmake), which tells the two apart",
+     "Ask scfa_library_folder (cmake/ScfaLibraryFolder.cmake), which tells the two apart",
      "if(NOT SCFA_ZSTD_DIR)"},
     {R"(cmake/(ScfaDependencies\.cmake|deps/.*))",
      "set",
@@ -479,7 +479,7 @@ namespace
      "a usual folder that is kept in the cache looks like somebody's own at the next configure: the library stays at "
      "its "
      "old release for good, and nothing says so, #884",
-     "Ask scfa_library_folder (cmake/ScfaDependencies.cmake), which tells the two apart",
+     "Ask scfa_library_folder (cmake/ScfaLibraryFolder.cmake), which tells the two apart",
      "set(SCFA_ZSTD_DIR x CACHE PATH y)"},
     {R"((cmake|tests)/.*(\.cmake|CMakeLists\.txt)|CMakeLists\.txt)",
      "file",

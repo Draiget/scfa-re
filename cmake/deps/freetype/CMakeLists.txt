@@ -5,6 +5,7 @@
 # SCFA_FREETYPE_DIR, as a variable or in the environment, is for a tree that can't write to its
 # dependencies folder.
 
+include("${CMAKE_CURRENT_LIST_DIR}/../../ScfaLibraryFolder.cmake")
 scfa_library_folder(SCFA_FREETYPE_DIR _scfa_ours freetype SCFA_FREETYPE_DIR)
 if(NOT EXISTS "${SCFA_FREETYPE_DIR}/include/ft2build.h")
   message(FATAL_ERROR "Dependencies: FreeType not found in ${SCFA_FREETYPE_DIR}")
