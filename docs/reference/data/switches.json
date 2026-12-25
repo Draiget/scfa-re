@@ -11183,7 +11183,7 @@
    "default": "off",
    "startup": "",
    "applies": "",
-   "text": "Observers watch the game as a live replay: a game opened with `/replay gpgnet://<server>:<port>/<token>` gets the server's replay, each byte `MatchRules.ObserverDelaySeconds` after the server wrote it (0 without), the tokens from the match file's `MatchObservers`; a token in its `MatchReferees` watches with no delay (a referee). With `--control`, a request with another token waits (5 minutes at most) for the organiser: the service gets an `observer_request` event with the token and the address, and answers with `approve_observer` or `refuse_observer` and the `token`. When the game is over the server waits for its observers to have it all (the delay and 10 s at most)"
+   "text": "Observers watch the game as a live replay: a game opened with `/replay gpgnet://<server>:<port>/<token>` gets the server's replay, each byte the spectators' delay after the server wrote it: `MatchRules.ObserverDelaySeconds`, else the lobby option Spectator Delay (`ScfaSpectatorDelay`), else 600 s; the tokens from the match file's `MatchObservers`; a token in its `MatchReferees` watches with no delay (a referee). With `--control`, a request with another token waits (5 minutes at most) for the organiser: the service gets an `observer_request` event with the token and the address, and answers with `approve_observer` or `refuse_observer` and the `token`. When the game is over its result is written, the observers are sent the rest at once, and the server waits up to 30 s for them to have it all. A game that opens the line before the delay is over says that it waits, and starts by itself"
   },
   {
    "names": [
@@ -11207,7 +11207,7 @@
    "default": "off",
    "startup": "",
    "applies": "",
-   "text": "The game's live replay to a replay service, as a game client sends its own (`'P'`, the path, then the replay; port 15000 without one), each byte `MatchRules.ObserverDelaySeconds` after the server wrote it. A dropped connection is made again and the replay sent from its start (10 tries)"
+   "text": "The game's live replay to a replay service, as a game client sends its own (`'P'`, the path, then the replay; port 15000 without one), each byte the spectators' delay (as `--observe`) after the server wrote it, and the rest at once when the game is over. A dropped connection is made again and the replay sent from its start (10 tries)"
   },
   {
    "names": [

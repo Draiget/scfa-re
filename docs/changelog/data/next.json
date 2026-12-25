@@ -1,8 +1,8 @@
 {
   "version": "next",
-  "date": "2026-12-25",
+  "date": "2026-12-26",
   "previous": "2026.12.005",
-  "commit": "99b189b62e84cc94148229af5f4c5e7eca0abeda",
+  "commit": "650bb4938757949a2bf3dfc147d1c0f21a8838c6",
   "areas": [
     {
       "name": "Speed",
@@ -58,6 +58,18 @@
       ]
     },
     {
+      "name": "Replays",
+      "entries": [
+        {
+          "type": "fixed",
+          "text": "Opening a live game shown with a delay no longer freezes; a screen says it waits and starts by itself.",
+          "commits": [
+            "43c05a3cf"
+          ]
+        }
+      ]
+    },
+    {
       "name": "Graphics",
       "entries": [
         {
@@ -65,6 +77,18 @@
           "text": "Far hills no longer show dark triangles when Ground depth is on.",
           "commits": [
             "99b189b62"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Network",
+      "entries": [
+        {
+          "type": "new",
+          "text": "Server lobbies have a new option, Spectator Delay: spectators watch 10 minutes behind unless changed.",
+          "commits": [
+            "650bb4938"
           ]
         }
       ]
