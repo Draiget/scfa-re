@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-25",
   "previous": "2026.12.004",
-  "commit": "47f77a7df0e2953ce09609a40a1dc45fcee146fd",
+  "commit": "d0f1248409fadd472f12049b62a4b21427a18529",
   "areas": [
     {
       "name": "Speed",
@@ -3849,6 +3849,16 @@
           ],
           "pulls": [
             947
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "In games on a server, the glow and engine effects of your own moving units stay on the unit instead of trailing behind it.",
+          "commits": [
+            "822eefa13"
+          ],
+          "pulls": [
+            1089
           ]
         }
       ]
