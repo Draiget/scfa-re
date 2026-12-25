@@ -1060,6 +1060,7 @@ void CSimDriver::ExecuteDispatchStepLocked(
 
   scfa::time::Timer dispatchTimer;
   const std::uint64_t collectionsBefore = SIM_LoadTraceOn() ? ::lua::GcSimCollections() : 0u; // headless --load-trace
+  const ::lua::SGcSimTimes collectionTimesBefore = SIM_LoadTraceOn() ? ::lua::GcSimTimes() : ::lua::SGcSimTimes{};
 
   lock.unlock();
   {
@@ -1093,6 +1094,12 @@ void CSimDriver::ExecuteDispatchStepLocked(
     record.dispatchNanoseconds = dispatchNs > own ? dispatchNs - own : 0u;
     record.collections = static_cast<std::uint32_t>(::lua::GcSimCollections() - collectionsBefore);
     record.firstCollection = collectionsBefore;
+    if (record.collections > 0u) {
+      const ::lua::SGcSimTimes times = ::lua::GcSimTimes();
+      record.markNanoseconds = times.markNanoseconds - collectionTimesBefore.markNanoseconds;
+      record.sweepNanoseconds = times.sweepNanoseconds - collectionTimesBefore.sweepNanoseconds;
+      record.collectedBytes = times.blocks - collectionTimesBefore.blocks;
+    }
     record.atNanoseconds = SIM_LoadTraceNow();
     SIM_LoadTraceNote(record);
   }

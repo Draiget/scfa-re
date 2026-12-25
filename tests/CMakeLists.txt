@@ -724,7 +724,7 @@ add_test(NAME sim_load_trace COMMAND scfa_sim_load_trace_tests)
 set_tests_properties(sim_load_trace PROPERTIES LABELS "Sim")
 
 # Added in our engine implementation: the sim-speed probe's curve text and when it is measured again (issue #779).
-add_executable(scfa_sim_probe_curve_tests EXCLUDE_FROM_ALL sim/SimProbeCurveTests.cpp sim/SimProbePumpTests.cpp ${CMAKE_SOURCE_DIR}/src/headless/SimProbeCurve.cpp)
+add_executable(scfa_sim_probe_curve_tests EXCLUDE_FROM_ALL sim/SimProbeCurveTests.cpp sim/SimProbeMeasureTests.cpp sim/SimProbePumpTests.cpp ${CMAKE_SOURCE_DIR}/src/headless/SimProbeCurve.cpp ${CMAKE_SOURCE_DIR}/src/headless/SimProbeMeasure.cpp)
 target_link_libraries(scfa_sim_probe_curve_tests PRIVATE scfa_engine gtest_main)
 set_target_properties(scfa_sim_probe_curve_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME sim_probe_curve COMMAND scfa_sim_probe_curve_tests)

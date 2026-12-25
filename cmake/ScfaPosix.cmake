@@ -857,8 +857,8 @@ set_tests_properties(replay_mod_check PROPERTIES LABELS "Sim")
 
 # The sim-speed probe's curve text and when it is measured again (issue #779); no game data required.
 add_executable(scfa_sim_probe_curve_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/SimProbeCurveTests.cpp"
-  "${PROJECT_SOURCE_DIR}/tests/sim/SimProbePumpTests.cpp"
-  "${PROJECT_SOURCE_DIR}/src/headless/SimProbeCurve.cpp")
+  "${PROJECT_SOURCE_DIR}/tests/sim/SimProbePumpTests.cpp" "${PROJECT_SOURCE_DIR}/tests/sim/SimProbeMeasureTests.cpp"
+  "${PROJECT_SOURCE_DIR}/src/headless/SimProbeCurve.cpp" "${PROJECT_SOURCE_DIR}/src/headless/SimProbeMeasure.cpp")
 target_link_libraries(scfa_sim_probe_curve_tests PRIVATE scfa_sim gtest_main)
 set_target_properties(scfa_sim_probe_curve_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME sim_probe_curve COMMAND scfa_sim_probe_curve_tests)
