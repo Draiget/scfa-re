@@ -10,7 +10,7 @@
 boolean CMauiControl:GetClip()
 ```
 
-*Interface · since next release · [source](../../../src/moho/ui/CMauiControl.cpp)*
+*Interface · since 2026.12.005 · [source](../../../src/moho/ui/CMauiControl.cpp)*
 
 Return whether child controls are clipped to this control's bounds
 
@@ -24,7 +24,7 @@ Return whether child controls are clipped to this control's bounds
 boolean CMauiControl:IsTransitioning()
 ```
 
-*Interface · since next release · [source](../../../src/moho/ui/UiTransitionLua.cpp)*
+*Interface · since 2026.12.005 · [source](../../../src/moho/ui/UiTransitionLua.cpp)*
 
 Whether a transition of this control runs
 
@@ -38,7 +38,7 @@ Whether a transition of this control runs
 CMauiControl:SetClip( boolean clip )
 ```
 
-*Interface · since next release · [source](../../../src/moho/ui/CMauiControl.cpp)*
+*Interface · since 2026.12.005 · [source](../../../src/moho/ui/CMauiControl.cpp)*
 
 Clip child quads and lines (and axis-aligned glyphs) to this control's bounds
 
@@ -52,7 +52,7 @@ Clip child quads and lines (and axis-aligned glyphs) to this control's bounds
 CMauiControl:SetHideTransition( table | nil spec )
 ```
 
-*Interface · since next release · [source](../../../src/moho/ui/UiTransitionLua.cpp)*
+*Interface · since 2026.12.005 · [source](../../../src/moho/ui/UiTransitionLua.cpp)*
 
 The transition Hide() plays before the control leaves the screen; IsHidden() is true at once
 
@@ -74,7 +74,7 @@ panel:Hide()  -- fades out; panel:IsHidden() is true at once
 CMauiControl:SetShowTransition( table | nil spec )
 ```
 
-*Interface · since next release · [source](../../../src/moho/ui/UiTransitionLua.cpp)*
+*Interface · since 2026.12.005 · [source](../../../src/moho/ui/UiTransitionLua.cpp)*
 
 The transition Show() plays (see Transition)
 
@@ -88,7 +88,7 @@ The transition Show() plays (see Transition)
 CMauiControl:Transition( table spec )
 ```
 
-*Interface · since next release · [source](../../../src/moho/ui/UiTransitionLua.cpp)*
+*Interface · since 2026.12.005 · [source](../../../src/moho/ui/UiTransitionLua.cpp)*
 
 Fades, slides or scales the control and its children as drawn, in the engine: { alpha, x, y, scale, scalex, scaley (one side alone; each a target, or { from, to }), seconds = 0.2, delay = 0, ease = 'out' ('linear', 'in', 'inout', 'back'), notify = false (calls OnTransitionDone(self, leaving) at the end) }. Layout and hit test stay.
 

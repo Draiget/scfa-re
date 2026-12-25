@@ -10,7 +10,7 @@
 boolean ScfaSimSpeed_Busy()
 ```
 
-*Interface · since next release · [source](../../../src/headless/SimProbeLua.cpp)*
+*Interface · since 2026.12.005 · [source](../../../src/headless/SimProbeLua.cpp)*
 
 A sim-speed prediction is being made; ask ScfaSimSpeed_Predict again when it is done.
 
@@ -24,7 +24,7 @@ A sim-speed prediction is being made; ask ScfaSimSpeed_Predict again when it is 
 ScfaSimSpeed_NoteGame( table game )
 ```
 
-*Interface · since next release · [source](../../../src/headless/SimProbeLua.cpp)*
+*Interface · since 2026.12.005 · [source](../../../src/headless/SimProbeLua.cpp)*
 
 The game now starting (players, ai, mapSize), so its end refines this PC's curve.
 
@@ -38,7 +38,7 @@ The game now starting (players, ai, mapSize), so its end refines this PC's curve
 table ScfaSimSpeed_Predict( table game )
 ```
 
-*Interface · since next release · [source](../../../src/headless/SimProbeLua.cpp)*
+*Interface · since 2026.12.005 · [source](../../../src/headless/SimProbeLua.cpp)*
 
 The sim speed the players' probe curves predict for a game (count, curves, players, ai, mapSize, requested, lag), from similar reference games; nil without them.
 
