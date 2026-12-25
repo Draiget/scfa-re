@@ -2627,7 +2627,7 @@ end
 --- isn't signed in to FAF. A join or a new game online waits for the lobby (RefreshOnline).
 function Launcher:ResumeWithoutLobby()
     local kind = self.resume and self.resume.kind
-    if kind == 'campaign' or kind == 'coopsolo' or kind == 'tutorial' then
+    if kind == 'campaign' or kind == 'coopsolo' or kind == 'tutorial' or kind == 'lan' then
         self:Resume({})
     end
 end
@@ -2680,6 +2680,15 @@ function Launcher:Resume(status)
         resumedThisStart = self.resumed
         self:ShowPage(resume.page or 'coop')
         self[resume.what](self, resume.map)
+        return
+    end
+    -- A LAN game, hosted or joined on its own files (lanpage.lua).
+    if resume.kind == 'lan' then
+        self.resume = false
+        self.resumed = 'lan'
+        resumedThisStart = self.resumed
+        self:ShowPage('lan')
+        self.lanView:Play(resume)
         return
     end
     -- A tutorial needs no FAF lobby: it starts as soon as the launcher is up on the tutorial's files.
@@ -5042,7 +5051,7 @@ local function Build(launcher)
     local root = launcher.root or UIUtil.CreateScreenGroup(GetFrame(0), 'Launcher ScreenGroup')
     launcher.root = root
     root.OnDestroy = function()
-        if launcher.hosted and launcher.lanView then launcher.lanView:Stop() end
+        if launcher.lanView then launcher.lanView:Stop() end
         launcher:StopSounds()
     end
 

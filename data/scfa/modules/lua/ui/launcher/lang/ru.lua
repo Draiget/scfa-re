@@ -672,6 +672,7 @@ Strings = {
     ['Type the name you want to play under first (at the top right).'] =
         'Сначала введите имя, под которым будете играть (вверху справа).',
     ['Host a LAN game'] = 'Создать игру по LAN',
+    ['Co-op mission'] = 'Кооперативная миссия',
     ['A name others see in their list'] = 'Название, которое увидят другие',
     ['Game name'] = 'Название игры',
     ['Port'] = 'Порт',
