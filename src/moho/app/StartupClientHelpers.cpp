@@ -649,13 +649,14 @@ int moho::cfunc_GetTextureDimensionsL(
   }
 
   std::uint32_t border = 1u;
-  if (lua_gettop(rawState) >= 2) {
-    LuaPlus::LuaStackObject borderArg(state, 3);
-    if (lua_type(rawState, 3) != LUA_TNUMBER) {
+  if (argumentCount >= 2) {
+    // The original looks for the border in a third argument, which it refuses above: a border always failed there.
+    LuaPlus::LuaStackObject borderArg(state, 2);
+    if (lua_type(rawState, 2) != LUA_TNUMBER) {
       LuaPlus::LuaStackObject::TypeError(&borderArg, "integer");
     }
 
-    const double borderAsDouble = lua_tonumber(rawState, 3);
+    const double borderAsDouble = lua_tonumber(rawState, 2);
     const auto borderAsSignedInt = static_cast<int>(borderAsDouble);
     border = static_cast<std::uint32_t>(borderAsSignedInt);
   }
@@ -667,7 +668,7 @@ int moho::cfunc_GetTextureDimensionsL(
     filename = "";
   }
 
-  std::shared_ptr<CD3DBatchTexture> texture = CD3DBatchTexture::FromFile(filename, border);
+  const std::shared_ptr<CD3DBatchTexture> texture = sBatchTextureFromFile(filename, border);
   if (texture) {
     lua_pushnumber(rawState, static_cast<float>(static_cast<int>(texture->mWidth)));
     (void)lua_gettop(rawState);

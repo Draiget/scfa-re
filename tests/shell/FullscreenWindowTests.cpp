@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // Full screen on Windows, with the game's real windows (src/platform/sdl/WindowSdl.cpp, src/platform/shell/Shell.cpp)
 // and SDL's real code: over a display whose mode another program changes (WSupComFrame::FollowDisplay), and in a mode
-// of its own (dependencies/patches/sdl3_3_4_18_scfa_leave_own_mode.patch).
+// of its own (dependencies/patches/sdl3_scfa_leave_own_mode.patch).
 //
 // Nothing here reaches the player's screen. The windows are on a desktop of the test's own, which is never shown, and
 // the program's imports of the calls that read and change the display's mode are replaced by a display that is only a

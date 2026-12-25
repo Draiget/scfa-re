@@ -2,7 +2,7 @@
 
 # Lua: `ScfaUi_` functions
 
-14 functions this engine adds or changes. [All of them](../lua-added.md) · [the reference](../README.md)
+15 functions this engine adds or changes. [All of them](../lua-added.md) · [the reference](../README.md)
 
 ## ScfaUi_Backdrop
 
@@ -12,7 +12,7 @@ boolean ScfaUi_Backdrop( table areas )
 
 *Interface · since next release · [source](../../../src/moho/ui/UiArtLua.cpp)*
 
-The glass panels whose world is drawn blurred, each { left, top, right, bottom, cutTopLeft, cutTopRight, cutBottomRight, cutBottomLeft } in screen pixels; returns whether the last frame drew a world behind the interface.
+The glass panels whose world is drawn blurred, each { left, top, right, bottom, cutTopLeft, cutTopRight, cutBottomRight, cutBottomLeft } in screen pixels, and the control of each, whose transitions the blur follows; returns whether the last frame drew a world behind the interface.
 
 **Arguments**
 
@@ -192,6 +192,20 @@ An icon drawn from SVG elements, as a texture path.
 local check = '<path d="M5 12l5 5L20 7"/>'
 icon:SetTexture(ScfaUi_Icon(check, 24, 'ff8fd3ff', 1.8))
 ```
+
+## ScfaUi_LoadingInfo
+
+```lua
+table ScfaUi_LoadingInfo()
+```
+
+*Interface · since next release · [source](../../../src/moho/ui/LoadingInfoLua.cpp)*
+
+The game that is loading: { replay, multiplayer, saved, player = this player's name, scenario = its scenario table, armies = { each army's setup, in order } }; nil when no game loads.
+
+**Returns**
+
+1. `table`
 
 ## ScfaUi_NativeLayout
 

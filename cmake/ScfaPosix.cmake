@@ -104,7 +104,7 @@ if(SCFA_FETCH_DEPENDENCIES)
   set(SCFA_DEPENDENCIES_ONLY zlib-1.2.3 monocypher zstd googletest mbedtls libplum)
   include(ScfaDependencies)
 endif()
-# zlib 1.2.3, with the Windows builds' source list.
+# zlib, with the Windows builds' source list.
 add_subdirectory("${PROJECT_SOURCE_DIR}/cmake/deps/zlib" "${CMAKE_BINARY_DIR}/deps/zlib")
 add_subdirectory("${PROJECT_SOURCE_DIR}/cmake/deps/monocypher" "${CMAKE_BINARY_DIR}/deps/monocypher")
 add_subdirectory("${PROJECT_SOURCE_DIR}/cmake/deps/zstd" "${CMAKE_BINARY_DIR}/deps/zstd")
@@ -181,7 +181,7 @@ endforeach()
 
 # On ARM64 one instruction joins a product and a minus, and turns the sign of a NaN that a PC leaves alone. No program has
 # one in the simulation: cmake/ScfaCheckNanSign.cmake looks at the linked machine code, in seconds. With SHARED_WITH_DRAWING
-# only at the functions that the simulation's own objects define. Only an optimized build says it.
+# only at the functions that the objects of the simulation and of its software x87 define. Only an optimized build says it.
 function(scfa_check_nan_sign _target)
   if(NOT SCFA_ARCH_ARM64)
     return()
@@ -197,7 +197,8 @@ function(scfa_check_nan_sign _target)
   set(_options "-DOBJDUMP=${CMAKE_OBJDUMP}" "-DGREP=${SCFA_GREP}" "-DPROGRAM=$<TARGET_FILE:${_target}>")
   if("${ARGN}" STREQUAL "SHARED_WITH_DRAWING")
     set(_objects "${CMAKE_CURRENT_BINARY_DIR}/nan-sign-objects-$<CONFIG>.txt")
-    file(GENERATE OUTPUT "${_objects}" CONTENT "\"$<JOIN:$<FILTER:$<TARGET_OBJECTS:scfa_sim>,EXCLUDE,[.]pch$>,\"\n\">\"\n")
+    set(_simulation "$<TARGET_OBJECTS:scfa_sim>;$<TARGET_OBJECTS:scfa_x87_soft>")
+    file(GENERATE OUTPUT "${_objects}" CONTENT "\"$<JOIN:$<FILTER:${_simulation},EXCLUDE,[.]pch$>,\"\n\">\"\n")
     list(APPEND _options "-DNM=${CMAKE_NM}" "-DSIMULATION=${_objects}")
   endif()
   add_custom_command(TARGET ${_target} POST_BUILD
@@ -714,14 +715,14 @@ target_link_libraries(scfa_netbench PRIVATE scfa_sim scfa_netchannel scfa_monocy
 target_compile_definitions(scfa_netbench PRIVATE SCFA_SERVER_MODE=1)
 
 # The libm gate: the scfa_sim objects call no host libm transcendental outside tests/linux/libm_allowlist.txt; neither
-# headless nor the client is built while one does. nm, objdump and the compiler are of one release, as only they read ThinLTO's objects, and
-# a failure of one fails the gate (tests/linux/LibmGate.py). The objects go in a response file, as on a Windows host
-# their list is longer than a command line may be: one file per configuration, without the precompiled header, which
-# TARGET_OBJECTS lists and no nm reads.
+# headless nor the client is built while one does. nm, objdump and the compiler are of one release, as only they read
+# ThinLTO's objects, and a failure of one fails the gate:
+# https://github.com/Draiget/scfa-re/blob/master/cmake/gates/MathCalls.h
+# The objects go in a file, as on a Windows host their list is longer than a command line may be: one file per
+# configuration, without the precompiled header, which TARGET_OBJECTS lists and no nm reads.
+include(ScfaGates)
 set(_scfa_libm_gate_inputs "$<TARGET_OBJECTS:scfa_sim>")
-set(_scfa_libm_gate_targets scfa_sim)
 if(NOT SCFA_ARCH_X87 OR SCFA_SOFT_X87) # the software x87 where the simulation runs it
-  list(APPEND _scfa_libm_gate_targets scfa_x87_soft)
   list(APPEND _scfa_libm_gate_inputs "$<TARGET_OBJECTS:scfa_x87_soft>")
 endif()
 if(NOT CMAKE_NM OR NOT CMAKE_OBJDUMP)
@@ -731,27 +732,18 @@ endif()
 # What the gate has to refuse, compiled as the simulation is and linked into nothing.
 add_library(scfa_libm_gate_planted OBJECT EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/linux/LibmGatePlanted.cpp")
 target_link_libraries(scfa_libm_gate_planted PRIVATE scfa_sim_settings)
-list(APPEND _scfa_libm_gate_targets scfa_libm_gate_planted)
-set(_scfa_libm_gate_python python3)
-if(SCFA_PLATFORM_ANDROID)
-  if(NOT SCFA_PYTHON3)
-    message(FATAL_ERROR "The libm gate needs Python 3 (SCFA_PYTHON3 '${SCFA_PYTHON3}').")
-  endif()
-  set(_scfa_libm_gate_python "${SCFA_PYTHON3}")
-endif()
+set(_scfa_libm_gate_objects "$<FILTER:${_scfa_libm_gate_inputs},EXCLUDE,\\.pch$>")
 set(_scfa_libm_gate_list "${CMAKE_BINARY_DIR}/scfa_sim_objects-$<CONFIG>.rsp")
-file(GENERATE OUTPUT "${_scfa_libm_gate_list}"
-     CONTENT "$<JOIN:$<FILTER:${_scfa_libm_gate_inputs},EXCLUDE,\\.pch$>,\n>\n")
-add_custom_target(scfa_sim_libm_gate
-  COMMAND "${CMAKE_COMMAND}" -E env "SCFA_NM=${CMAKE_NM}" "SCFA_OBJDUMP=${CMAKE_OBJDUMP}"
-          "SCFA_CXX=${CMAKE_CXX_COMPILER}" "SCFA_CXX_TARGET=${CMAKE_CXX_COMPILER_TARGET}"
-          "${_scfa_libm_gate_python}" "${PROJECT_SOURCE_DIR}/tests/linux/LibmGate.py"
-          "${PROJECT_SOURCE_DIR}/tests/linux/libm_allowlist.txt"
-          "$<TARGET_OBJECTS:scfa_libm_gate_planted>" "@${_scfa_libm_gate_list}"
-  DEPENDS ${_scfa_libm_gate_targets}
-  COMMAND_EXPAND_LISTS
+file(GENERATE OUTPUT "${_scfa_libm_gate_list}" CONTENT "$<JOIN:${_scfa_libm_gate_objects},\n>\nend\n")
+set(_scfa_libm_gate_allowed "${PROJECT_SOURCE_DIR}/tests/linux/libm_allowlist.txt")
+scfa_gate(scfa_sim_libm_gate
   COMMENT "Checking scfa_sim's libm transcendental calls against tests/linux/libm_allowlist.txt"
-  VERBATIM)
+  COMMAND "${SCFA_GATES_PROGRAM}" math-calls "nm=${CMAKE_NM}" "objdump=${CMAKE_OBJDUMP}"
+          "compiler=${CMAKE_CXX_COMPILER}" "target=${CMAKE_CXX_COMPILER_TARGET}" "allowed=${_scfa_libm_gate_allowed}"
+          "planted=$<TARGET_OBJECTS:scfa_libm_gate_planted>" "objects=${_scfa_libm_gate_list}"
+          "facts=${CMAKE_BINARY_DIR}/gates/math-calls-$<CONFIG>.txt"
+  DEPENDS ${SCFA_GATES_NEEDS} "${CMAKE_NM}" "${CMAKE_OBJDUMP}" "${CMAKE_CXX_COMPILER}" "${_scfa_libm_gate_allowed}"
+          "${_scfa_libm_gate_list}" "$<TARGET_OBJECTS:scfa_libm_gate_planted>" "${_scfa_libm_gate_objects}")
 set(_scfa_programs "")
 foreach(_scfa_program headless scfa_client server) # each alone: nobody builds headless for the other two
   if(TARGET ${_scfa_program})
@@ -771,13 +763,12 @@ if(NOT SCFA_ARCH_X87 OR SCFA_SOFT_X87)
   # for its larger frames.
   string(APPEND _scfa_x87_soft_calls
     "$<$<CONFIG:Debug>:|_Unwind_Resume|_ZSt9terminatev|__cxa_begin_catch|__gxx_personality_v0|__chkstk_darwin>")
-  add_custom_target(scfa_x87_soft_calls_gate
+  scfa_gate(scfa_x87_soft_calls_gate
+    COMMENT "Checking that the software x87 calls no math library"
     COMMAND "${CMAKE_COMMAND}" "-DNM=${CMAKE_NM}" "-DAPPLE_NAMES=$<BOOL:${APPLE}>"
             "-DOBJECTS=$<TARGET_OBJECTS:scfa_x87_soft>" "-DALLOWED=${_scfa_x87_soft_calls}"
             -P "${PROJECT_SOURCE_DIR}/cmake/ScfaCheckObjectCalls.cmake"
-    DEPENDS scfa_x87_soft
-    COMMENT "Checking that the software x87 calls no math library"
-    VERBATIM)
+    DEPENDS "${PROJECT_SOURCE_DIR}/cmake/ScfaCheckObjectCalls.cmake" "${CMAKE_NM}" "$<TARGET_OBJECTS:scfa_x87_soft>")
   add_dependencies(headless scfa_x87_soft_calls_gate)
   # The game links the same objects, and its build does not include headless.
   if(TARGET scfa_client)
@@ -1064,11 +1055,13 @@ add_test(NAME replay_pacing COMMAND scfa_replay_pacing_tests)
 # files are executables of their own).
 file(GLOB _scfa_lua_test_sources "${_scfa_root_pattern}/tests/lua/Lua*.cpp")
 # A profile as a file, the folder of a mod (moho/app) and the reader of a control's handler for the touch controls
-# (moho/ui) are the client's; their sources need nothing else of it.
+# (moho/ui), and the compiler of the interface's vector drawings (moho/ui) are the client's; their sources need nothing
+# else of it.
 add_executable(scfa_lua_tests EXCLUDE_FROM_ALL ${_scfa_lua_test_sources}
   "${PROJECT_SOURCE_DIR}/src/moho/app/ProfileFile.cpp" "${PROJECT_SOURCE_DIR}/src/online/Json.cpp"
   "${PROJECT_SOURCE_DIR}/src/moho/app/ModFolder.cpp" "${PROJECT_SOURCE_DIR}/src/moho/app/LauncherPaths.cpp"
-  "${PROJECT_SOURCE_DIR}/src/update/Utf8Path.cpp" "${PROJECT_SOURCE_DIR}/src/moho/ui/TouchHandlers.cpp")
+  "${PROJECT_SOURCE_DIR}/src/update/Utf8Path.cpp" "${PROJECT_SOURCE_DIR}/src/moho/ui/TouchHandlers.cpp"
+  "${PROJECT_SOURCE_DIR}/src/moho/ui/UiVecSvg.cpp")
 target_link_libraries(scfa_lua_tests PRIVATE scfa_sim gtest_main)
 target_compile_definitions(scfa_lua_tests PRIVATE
   "SCFA_LAUNCHER_UPDATES_LUA=\"${PROJECT_SOURCE_DIR}/data/scfa/modules/lua/ui/launcher/updates.lua\""

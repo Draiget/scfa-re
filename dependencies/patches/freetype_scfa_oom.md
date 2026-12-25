@@ -1,6 +1,6 @@
-# FAF FreeType 2.15.0 patch
+# FAF FreeType patch
 
-Baseline: the FreeType 2.15.0 release archive (`dependencies/freetype`, pinned by SHA256 in `cmake/FafDependencies.cmake`). `cmake/FafDependencies.cmake` applies the patch at configure time; a tree given through `FAF_FREETYPE_DIR` has to carry it already, and `cmake/deps/freetype` stops the configure when it doesn't.
+Baseline: the release archive of FreeType (`dependencies/freetype`, its row in `cmake/settings/tools.cmake`). `cmake/ScfaDependencies.cmake` applies the patch at configure time; a tree given through `FAF_FREETYPE_DIR` has to carry it already, and `cmake/deps/freetype` stops the configure when it doesn't.
 
 ## Patch scope
 

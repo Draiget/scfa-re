@@ -310,6 +310,34 @@ namespace
     }
   }
 
+  // A page with room for some lines shows a longer text elsewhere in full: the options' help beside its row (#1074).
+  TEST_F(
+    LuaCountryTip,
+    AParagraphSaysWhetherItsTextFitted
+  )
+  {
+    Run(R"(
+      words = Theme.Paragraph(page, 13)
+      words.Left:Set(100) words.Top:Set(700) words.Width:Set(300)
+      words.maxLines = 3
+      long = string.rep('refresh rate ', 20)
+      function Shown()
+        local count = 0
+        for _, line in words.lines do count = count + (line:GetText() ~= '' and 1 or 0) end
+        return count
+      end
+      words:SetText(long)
+    )");
+    EXPECT_TRUE(Bool("return words.cut and Shown() == 3"));
+    EXPECT_TRUE(Bool("return words.Height() == math.floor(3 * 17 * 1.25)"));
+    EXPECT_EQ(Str("return string.sub(words.lines[3]:GetText(), -3)"), "...");
+    EXPECT_TRUE(Bool("return words.text == long")); // all of it, for the tip
+    Run("words:SetText('Off or on')");
+    EXPECT_TRUE(Bool("return words.cut == false and Shown() == 1"));
+    Run("words.maxLines = nil words:SetText(long)");
+    EXPECT_TRUE(Bool("return words.cut == false and Shown() > 3"));
+  }
+
   TEST_F(
     LuaCountryTip,
     ATagsFlagSaysItsCountryAndAClickThereOpensTheProfile

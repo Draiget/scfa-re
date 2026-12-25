@@ -49,6 +49,9 @@ namespace moho
     ~SWldSessionInfo();
   };
 
+  /** Added in our engine implementation: the game about to load, until its interface is built; null when none is. */
+  [[nodiscard]] const SWldSessionInfo* WLD_GetPendingSessionInfo();
+
   /**
    * Address evidence:
    * - extracted by CWldSessionLoaderImpl path

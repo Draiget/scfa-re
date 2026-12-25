@@ -13,6 +13,7 @@ add_executable(scfa_launch_tests EXCLUDE_FROM_ALL
   "${CMAKE_CURRENT_LIST_DIR}/EffectRules.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/EntryRules.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/FailuresTests.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/GateTests.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/GuideRules.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/LinkerCacheRules.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/LineRules.cpp"
@@ -28,8 +29,12 @@ add_executable(scfa_launch_tests EXCLUDE_FROM_ALL
   "${CMAKE_CURRENT_LIST_DIR}/ThreadRules.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/ToolRules.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/UpdateRules.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/VersionRules.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/X87RegistersTests.cpp"
-  "${PROJECT_SOURCE_DIR}/src/online/Json.cpp")
+  "${PROJECT_SOURCE_DIR}/cmake/gates/MathCalls.cpp"
+  "${PROJECT_SOURCE_DIR}/cmake/gates/X87Includes.cpp"
+  "${PROJECT_SOURCE_DIR}/src/online/Json.cpp"
+  "${PROJECT_SOURCE_DIR}/src/scfa/core/algorithms/SHA256.cpp")
 target_link_libraries(scfa_launch_tests PRIVATE gtest_main $<$<PLATFORM_ID:Windows>:ws2_32>)
 target_include_directories(scfa_launch_tests PRIVATE
   "${PROJECT_SOURCE_DIR}/src" "${PROJECT_SOURCE_DIR}/tools" "${PROJECT_SOURCE_DIR}")
@@ -58,8 +63,9 @@ if(SCFA_PLATFORM_WINDOWS)
 endif()
 set_target_properties(scfa_launch_tests PROPERTIES FOLDER "Tests/Toolchain")
 # In a build that looks for wrong memory only these, which run code of this program: the compiler's launcher
-# (cmake/ScfaCompile.h), the reader of x87 registers and that of JSON. The others start CMake's scripts, which a sanitizer
-# does not see: 970 s there. OptimizeRules.TheNativeCasesHaveTheirNames compares the names with the sources.
+# (cmake/ScfaCompile.h), the gates of a build (cmake/gates), the reader of x87 registers and that of JSON. The others
+# start CMake's scripts, which a sanitizer does not see: 970 s there. OptimizeRules.TheNativeCasesHaveTheirNames compares
+# the names with the sources.
 set(_scfa_native
   CompileProgram.KeepsWhatTheScriptKeeps
   CompileProgram.TakesAnObjectFromTheCache
@@ -85,6 +91,27 @@ set(_scfa_native
   CompileProgram.KeepsNothingThatDependsOnAFileThatNobodyReads
   CompileProgram.AMistakeIsTheCompilersToTell
   CompileProgram.TakesALongCommandFromAFile
+  MathGate.LooksAtNothingTwice
+  MathGate.LooksAtTheChangedObjectAloneAndRefusesItsCall
+  MathGate.SeesOtherBytesOfTheSameSize
+  MathGate.RefusesAgainWhatNobodyCured
+  MathGate.ANewARenamedAndADeletedObject
+  MathGate.AChangedListIsComparedWithEveryObjectAndReadsNone
+  MathGate.AnotherProgramToolOrTargetLooksAtEverythingAgain
+  MathGate.ACheckThatEndedHalfWayLeavesNothingThatCounts
+  MathGate.FactsThatSomethingElseChangedCountForNothing
+  MathGate.StopsWhenAnObjectChangesWhileItIsRead
+  MathGate.APathMayHaveAColonAndABlank
+  MathGate.TheListOfObjectsIsWholeOrNothing
+  MathGate.StopsWhenItNoLongerSeesWhatIsPlanted
+  MathGate.StopsWhenItSeesNoReviewedCallOrAnObjectIsMissing
+  MathGate.MakesMachineCodeOfIntermediateCodeThatNamesAnOperation
+  MathCalls.TheNamesOfTheLibrary
+  MathCalls.AFunctionHasOneNameOnEachSystem
+  MathCalls.OfAMachOObject
+  MathCalls.OfAnElfObjectWithAProfile
+  X87Includes.StayInTheirLayers
+  X87Includes.EachSourceIsReadAndNoneMayBeMissing
   X87Registers.OfTheWrongShotAreFound
   X87Registers.AreFoundInEachKindOfRead
   X87Registers.AreFoundAfterEachCalculation
