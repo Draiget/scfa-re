@@ -339,6 +339,7 @@ namespace
         return real(path)
       end
       function FafOnline_Status() return { signIn = 'signedin', matchmaking = 'searching' } end
+      function GetSystemTimeSeconds() return 10 end
       function FafLibrary_PrepareReplay(path) return true, path end
       function FafGameFiles_Prepare() return true end
       function FafGameFiles_State() return { state = 'ready', result = 'init' } end

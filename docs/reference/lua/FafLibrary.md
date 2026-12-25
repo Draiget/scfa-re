@@ -125,7 +125,7 @@ Makes a generated map (FAF's map generator) in the maps folder; FafLibrary_Job(i
 boolean FafLibrary_HasFetchedMod( string uid )
 ```
 
-*Interface · since next release · [source](../../../src/moho/app/LauncherLibrary.cpp)*
+*Interface · since 2026.12.005 · [source](../../../src/moho/app/LauncherLibrary.cpp)*
 
 Whether an earlier replay left that mod in the app's cache.
 
@@ -477,7 +477,7 @@ Searches FAF's replay vault; FafLibrary_Job(id) has the answer.
 FafLibrary_StopJob( number id )
 ```
 
-*Interface · since next release · [source](../../../src/moho/app/LauncherLibrary.cpp)*
+*Interface · since 2026.12.005 · [source](../../../src/moho/app/LauncherLibrary.cpp)*
 
 Ends a download or a generated map's making that nobody wants any more.
 
@@ -491,7 +491,7 @@ Ends a download or a generated map's making that nobody wants any more.
 table FafLibrary_TakeSharedMods()
 ```
 
-*Interface · since next release · [source](../../../src/moho/app/LauncherLibrary.cpp)*
+*Interface · since 2026.12.005 · [source](../../../src/moho/app/LauncherLibrary.cpp)*
 
 The UI mods the app took from a computer into the mods folder; their list, nil without any.
 
@@ -543,7 +543,7 @@ Uploads a vault map or mod folder to FAF.
 FafLibrary_UseFetchedMods( table uids )
 ```
 
-*Interface · since next release · [source](../../../src/moho/app/LauncherLibrary.cpp)*
+*Interface · since 2026.12.005 · [source](../../../src/moho/app/LauncherLibrary.cpp)*
 
 The mods in the app's cache that the replay just launched needs, until it ends.
 
