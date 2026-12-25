@@ -24,10 +24,11 @@ No option is called "scale": that word has meant both.
 | Highest 3D resolution | how far up Adaptive may go | 100 to 200 % | 100 % | a new key |
 | Target frame rate | what Adaptive holds | any number | 60 | `render_scale_fps` |
 | Frame rate limit | the most frames in a second | any number; Unlimited | the display's rate | `fps_limit` |
-| Display mode | window or full screen | Windowed; Full screen | Full screen | `primary_adapter` |
+| Display mode | whether the game is in a window, covers the display, or covers it and gets out of the way | Windowed; Borderless window; Full screen | Full screen | `primary_adapter` |
 | Switch the display's mode (advanced) | lets Resolution change the display itself | Off; On, where a program can do it | Off | a new key |
 
 - **Above 100 % is only a higher 3D resolution.** No option is called "super resolution": the [product of that name](https://github.com/GPUOpen-Effects/FidelityFX-FSR2) does the opposite, it enlarges a picture of fewer pixels.
+- **Resolution is the picture in all three display modes,** with the same list. Borderless window and Full screen look alike; they differ in what happens [when another program takes the keyboard](#states-and-events).
 - **Display and Graphics card stay as they are.**
 - **This table is the source of the terms until [part 3](#the-way-in-parts) lands.** From then on it is the option registry, [`Feature`](../../src/moho/render/RenderFeatures.h), and this table links there.
 
@@ -180,7 +181,7 @@ They are the test's table. Two of them no sign can tell right.
 
 - Microsoft designs for televisions at [960 x 540 or 1280 x 720](https://learn.microsoft.com/en-us/previous-versions/windows/uwp/xbox-apps/designing-for-tv), Android at [960 x 540](https://developer.android.com/design/ui/tv/guides/styles/layouts). KDE's rule comes to about 1450 x 815 on a 55 inch 4K set.
 - FAF's panels need 860 x 410 units (`HudWidth`, `HudHeight` in [`uiscale.lua`](../../data/scfa/modules/lua/ui/uiscale.lua)). At 960 x 540 they would leave the map little room.
-- **720 is a start value, not a finding.** A trial in front of a television settles it before part 6 lands.
+- **720 is a start value, not a finding.** The first player who tried it finds 150 % comfortable on 72 inches at 4K ([trial](https://github.com/Draiget/scfa-re/issues/879#issuecomment-8051760988)), half of what the rule gives. More trials in front of televisions settle it before part 6 lands.
 
 ### A laptop on a television
 
@@ -245,6 +246,8 @@ It works with every kind of anti-aliasing. With an unlimited frame rate it never
 | Another program changes the display's mode | the window covers the display again | [`FullscreenWindowTests`](../../tests/shell/FullscreenWindowTests.cpp), one more |
 | The window's display disappears | the system moves the window, then as above | made-up lists; by hand on a laptop |
 | The system's scale changes | Interface size at Auto follows | exists: [`LuaUiScaleTests`](../../tests/lua/LuaUiScaleTests.cpp) |
+| Another program takes the keyboard (Alt+Tab), Full screen | with one display the game is minimized, with a second one it stays; on macOS the system changes the space and nothing is minimized | made-up display lists; by hand on one and on two displays |
+| The same, Borderless window or Windowed | the game stays in sight on every system | the same |
 | Minimized, or a window without a size | the last plan stays | the plan with zero sizes |
 | Processor late, stalls, a card that measures nothing | no pixel is given up for it | exists: [`DynamicResolutionTests`](../../tests/gal/DynamicResolutionTests.cpp) |
 | Device lost, or a change to Direct3D 9 or 10 | images are made again; with 9 and 10 the plan takes the display's mode as the picture | the plan for each renderer |
@@ -259,6 +262,7 @@ It works with every kind of anti-aliasing. With an unlimited frame rate it never
 | Decision | Why | Refused, and why |
 |---|---|---|
 | The display keeps its mode on every system | other windows, other displays and the refresh rate stay as they were, also after a crash | switching it, as today: stays for Direct3D 9 and 10, and as an option |
+| Three display modes, not two | the list has Borderless window today, and players use it to keep the game in sight behind another program ([trial on a television](https://github.com/Draiget/scfa-re/pull/1112#issuecomment-8052341739)) | Windowed and Full screen alone: since the display keeps its mode, one of the two habits would be lost |
 | Resolution is the whole picture | it is what the word means in other games, and effects cost pixels too | the 3D view alone: that is 3D resolution |
 | The interface is drawn after the fit | text stays sharp at every Resolution | inside the picture: enlarged with it, and soft |
 | Interface size belongs to the engine | every panel and mod grows, also with fixed pixels ([#505](https://github.com/Draiget/scfa-re/issues/505)) | a factor in Lua: only code that goes through the layout helpers or multiplies by it follows |
