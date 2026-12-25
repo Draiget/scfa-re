@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-25",
   "previous": "2026.12.005",
-  "commit": "fc0f51dcf69b9f46e22b841d046a5a418a0c3a5a",
+  "commit": "964b4ab554ebf95db3c06b474950bc098fe13da2",
   "areas": [
     {
       "name": "Speed",
@@ -22,6 +22,25 @@
           ],
           "pulls": [
             1152
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Interface",
+      "entries": [
+        {
+          "type": "fixed",
+          "text": "The lobby's sim speed estimate is closer to how recorded games really ran, and more of its slowdown warnings are right.",
+          "commits": [
+            "ab4a08cf8"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Measuring your PC's sim speed in the lobby takes about a minute at most, and it is repeated when another program was busy meanwhile.",
+          "commits": [
+            "964b4ab55"
           ]
         }
       ]

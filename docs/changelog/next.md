@@ -2,14 +2,19 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2026-12-25 · up to [`fc0f51d`](https://github.com/Draiget/scfa-re/commit/fc0f51dcf69b9f46e22b841d046a5a418a0c3a5a) · changes since [2026.12.005](2026.12.005.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.005...master)
+On master, in no release yet. Last change 2026-12-25 · up to [`964b4ab`](https://github.com/Draiget/scfa-re/commit/964b4ab554ebf95db3c06b474950bc098fe13da2) · changes since [2026.12.005](2026.12.005.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.005...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 4 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 2 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 1
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 4 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 2 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 3
 
 ## Speed
 
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> With the network graph open, the windows around it cost the graphics card less to draw. <a href="https://github.com/Draiget/scfa-re/commit/11ca65f4d" title="Commit 11ca65f"><img src="badges/commit.svg" alt="commit 11ca65f" height="14" align="absmiddle"></a>
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> With hundreds of maps or mods the menu no longer stops for seconds the first time it lists them after a start of the PC. [#1152](https://github.com/Draiget/scfa-re/pull/1152) <a href="https://github.com/Draiget/scfa-re/commit/e57af1140" title="Commit e57af11"><img src="badges/commit.svg" alt="commit e57af11" height="14" align="absmiddle"></a>
+
+## Interface
+
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> The lobby's sim speed estimate is closer to how recorded games really ran, and more of its slowdown warnings are right. <a href="https://github.com/Draiget/scfa-re/commit/ab4a08cf8" title="Commit ab4a08c"><img src="badges/commit.svg" alt="commit ab4a08c" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Measuring your PC's sim speed in the lobby takes about a minute at most, and it is repeated when another program was busy meanwhile. <a href="https://github.com/Draiget/scfa-re/commit/964b4ab55" title="Commit 964b4ab"><img src="badges/commit.svg" alt="commit 964b4ab" height="14" align="absmiddle"></a>
 
 ## Launcher
 
