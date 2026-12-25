@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-25",
   "previous": "2026.12.004",
-  "commit": "d0f1248409fadd472f12049b62a4b21427a18529",
+  "commit": "47cd5e63773c4911669d3956258e4b91eb7987c7",
   "areas": [
     {
       "name": "Speed",
@@ -1893,6 +1893,55 @@
           "pulls": [
             1143
           ]
+        },
+        {
+          "type": "new",
+          "text": "With the updated interface on, a new loading screen shows the map and players, and windows open and close smoothly.",
+          "commits": [
+            "e0f421ebb"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "New hotbuild sets in Key bindings: one key builds several units or templates in turn, for each faction.",
+          "commits": [
+            "b4890737b"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "With Remastered UI look on, the battle panels slide back in after a cinematic.",
+          "commits": [
+            "8e9c680d7"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Hotbuild sets keep their keys when you choose another key preset.",
+          "commits": [
+            "e410b43b2"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "With the new look on, the questions a mission asks you use its glass windows and buttons.",
+          "commits": [
+            "aae3b8ff5"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "Options > Interface > Glass sets how see-through windows, menus and each battle panel are.",
+          "commits": [
+            "9875d6852"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "Faction and objective signs stay sharp at every interface size, and the reconnect screen has the updated look.",
+          "commits": [
+            "47cd5e637"
+          ]
         }
       ]
     },
@@ -3508,7 +3557,7 @@
       "entries": [
         {
           "type": "new",
-          "text": "**60 new Lua functions** for mods and interface scripts: `CLobby:GetCarryPlan`, `CLobby:SetCarriedPlayers`, `CMauiBitmap:SetBars`, `CMauiBitmap:SetPicture`, `CMauiBitmap:SetPlot`, `CMauiBitmap:SetShapes`, `CMauiControl:GetClip`, `CMauiControl:IsTransitioning` and 52 more. [What each one does](https://github.com/Draiget/scfa-re/blob/master/docs/reference/lua-added.md).",
+          "text": "**61 new Lua functions** for mods and interface scripts: `CLobby:GetCarryPlan`, `CLobby:SetCarriedPlayers`, `CMauiBitmap:SetBars`, `CMauiBitmap:SetPicture`, `CMauiBitmap:SetPlot`, `CMauiBitmap:SetShapes`, `CMauiControl:GetClip`, `CMauiControl:IsTransitioning` and 53 more. [What each one does](https://github.com/Draiget/scfa-re/blob/master/docs/reference/lua-added.md).",
           "made": "lua"
         },
         {
