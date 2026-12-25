@@ -101,7 +101,7 @@ namespace
       GameMain = {GetReplayState = function() return false end}
       function GetEngineInfo() return {CanReturnToLauncher = canReturn} end
       function import(path)
-        return {OnAndroid = function() return false end, On = function() return true end,
+        return {Current = function() return false end, OnAndroid = function() return false end, On = function() return true end,
                 Open = function(list) entries = list end}
       end
     )");
