@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2026-12-25 · up to [`47cd5e6`](https://github.com/Draiget/scfa-re/commit/47cd5e63773c4911669d3956258e4b91eb7987c7) · changes since [2026.12.004](2026.12.004.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.004...master)
+On master, in no release yet. Last change 2026-12-25 · up to [`0b9685d`](https://github.com/Draiget/scfa-re/commit/0b9685d65248dac9846d8c149bee2528772909d6) · changes since [2026.12.004](2026.12.004.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.004...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 156 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 2 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 99 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 214
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 156 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 2 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 99 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 215
 
 ## Speed
 
@@ -254,6 +254,7 @@ On master, in no release yet. Last change 2026-12-25 · up to [`47cd5e6`](https:
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> The key that opens the log window (F9 or Ctrl+F9) closes it again, and so does Escape; the game then has the keyboard at once. [#1078](https://github.com/Draiget/scfa-re/pull/1078) <a href="https://github.com/Draiget/scfa-re/commit/509aa9dc9" title="Commit 509aa9d"><img src="badges/commit.svg" alt="commit 509aa9d" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> The mouse pointer in the game now has the size set in Windows (Settings > Accessibility > Mouse pointer); before, it stayed small. [#1106](https://github.com/Draiget/scfa-re/pull/1106) <a href="https://github.com/Draiget/scfa-re/commit/e1eaadc45" title="Commit e1eaadc"><img src="badges/commit.svg" alt="commit e1eaadc" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Hotbuild sets keep their keys when you choose another key preset. <a href="https://github.com/Draiget/scfa-re/commit/e410b43b2" title="Commit e410b43"><img src="badges/commit.svg" alt="commit e410b43" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> With Remastered UI look on, the lobby's patch notes open in the new window in games FAF's client starts too. <a href="https://github.com/Draiget/scfa-re/commit/0b9685d65" title="Commit 0b9685d"><img src="badges/commit.svg" alt="commit 0b9685d" height="14" align="absmiddle"></a>
 
 ## Launcher
 

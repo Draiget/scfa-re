@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-25",
   "previous": "2026.12.004",
-  "commit": "47cd5e63773c4911669d3956258e4b91eb7987c7",
+  "commit": "0b9685d65248dac9846d8c149bee2528772909d6",
   "areas": [
     {
       "name": "Speed",
@@ -1941,6 +1941,13 @@
           "text": "Faction and objective signs stay sharp at every interface size, and the reconnect screen has the updated look.",
           "commits": [
             "47cd5e637"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "With Remastered UI look on, the lobby's patch notes open in the new window in games FAF's client starts too.",
+          "commits": [
+            "0b9685d65"
           ]
         }
       ]
