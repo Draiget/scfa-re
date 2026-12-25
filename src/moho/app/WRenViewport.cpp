@@ -2063,8 +2063,22 @@ void moho::WRenViewport::RenderWorldView(
   if (weatherActive) {
     weather.RenderGroundSnow(*mCam, *terrain);
     const bool sunShadow = moho::ren_Shadows && moho::shadow_Fidelity != 0 && mShadowRenderer.mShadowCameraValid;
+    moho::ID3DRenderTarget::SurfaceHandle frame{};
+    if (weather.WantsFrame()) {
+      std::shared_ptr<moho::ID3DRenderTarget> headTarget{};
+      if (moho::D3D_GetDevice()->GetWriterLock1(headTarget, mHead); headTarget) {
+        (void)headTarget->GetSurface(frame);
+      }
+    }
     weather.RenderSurface(
-      *mCam, mScreenPos.x, mScreenPos.y, mScreenSize.x, mScreenSize.y, *terrain, sunShadow ? &mShadowRenderer : nullptr
+      *mCam,
+      mScreenPos.x,
+      mScreenPos.y,
+      mScreenSize.x,
+      mScreenSize.y,
+      *terrain,
+      sunShadow ? &mShadowRenderer : nullptr,
+      frame ? &*frame : nullptr
     );
   }
   // Added in our engine implementation (ren_Ao): ambient occlusion from the depth of terrain and

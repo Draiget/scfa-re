@@ -5924,7 +5924,7 @@
    "default": "0",
    "startup": "`/con`",
    "applies": "live",
-   "text": "On Direct3D 9 the terrain mesh carries the wet ground, snow (the same ground pass) and flashes. The primitive batcher draws the drops, flakes and rings on the sea. No depth readback or compute pass is needed. Direct3D 12 and Vulkan (#515): weather drawn by this client on any map: 1 rain, 2 snow, 3 storm (heavier rain, lightning). 4 shows the weather the map's environment file or its scripts give (none when they give none), 5 the map's, or on a map that gives none, weather that changes by itself, the same for every player of that map ([docs/modding/MAP_ENVIRONMENT.md](../modding/MAP_ENVIRONMENT.md)); Options > Video > Weather has them as \"From the map\" and \"Changing\". While rain falls, water runs down the sides of units and buildings in thin streams and drops burst into small rings on the ground, both near the camera only, and the fog and haze of `ren_Atmosphere` thicken. Drops or flakes are instanced quads in a box round the camera sized by its distance to its focus (30,000 drops or 16,000 flakes at `ren_WeatherAmount 1`), depth-tested against the scene and faded out between 450 and 800 units of zoom. A compute pass over the depth darkens wet ground, fills puddles on flat ground with the sky's colour, lays snow on units, on the upward side of tree branches and on the land outside the map, dims the light in rain, flashes for lightning and, while it snows, puts a cold haze in front of far land. Snow on the ground itself is a pass of the terrain mesh on every renderer (`TWeatherSnow`, appended to terrain.fx, after the ground, its decals and the opaque meshes, before ambient occlusion, the dynamic lights and the clouds' shadows, which fall on it): lit by the map's sun, ambience, shadow fill and shadow map with the ground's normal map, with a slow swell, wind ridges, a soft rough-snow highlight (GGX) and glittering ice grains near the camera that fade where a grain would be smaller than a pixel, it covers upward-facing ground at every zoom and, when it stops, melts off slopes first and thins in patches, sunlit ground before shade. An effect that does not compile with it is built without it, and the compute pass then snows the ground as before. The pass costs about 0.5-0.7 ms GPU with the map snowed over and 0.01 ms CPU (TITAN RTX, 1920x1080, D3D12), less while it melts. Nothing reads or changes the sim; the randomness is the particle index and the wall clock",
+   "text": "On Direct3D 9 the terrain mesh carries the wet ground, snow (the same ground pass) and flashes. The primitive batcher draws the drops, flakes and rings on the sea. No depth readback or compute pass is needed. Direct3D 12 and Vulkan (#515): weather drawn by this client on any map: 1 rain, 2 snow, 3 storm (heavier rain, lightning). 4 shows the weather the map's environment file or its scripts give (none when they give none), 5 the map's, or on a map that gives none, weather that changes by itself, the same for every player of that map ([docs/modding/MAP_ENVIRONMENT.md](../modding/MAP_ENVIRONMENT.md)); Options > Video > Weather has them as \"From the map\" and \"Changing\". While rain falls, water runs down the sides of units and buildings in thin streams and drops burst into small rings on the ground, both near the camera only, and the fog and haze of `ren_Atmosphere` thicken. Drops or flakes are instanced quads in a box round the camera sized by its distance to its focus (30,000 drops or 16,000 flakes at `ren_WeatherAmount 1`), depth-tested against the scene and faded out between 450 and 800 units of zoom. A compute pass over the depth darkens wet ground, deepens its colour (read from the frame being drawn) and leaves it matte with a soft sheen; puddles with ragged edges gather in hollows and on level spots, and only they mirror the sky and the sun (hardly any on grass). It lays snow on units, on the upward side of tree branches and on the land outside the map, dims the light in rain, flashes for lightning and, while it snows, puts a cold haze in front of far land. Snow on the ground itself is a pass of the terrain mesh on every renderer (`TWeatherSnow`, appended to terrain.fx, after the ground, its decals and the opaque meshes, before ambient occlusion, the dynamic lights and the clouds' shadows, which fall on it): lit by the map's sun, ambience, shadow fill and shadow map with the ground's normal map, with a slow swell, wind ridges, a soft rough-snow highlight (GGX) and glittering ice grains near the camera that fade where a grain would be smaller than a pixel, it covers upward-facing ground at every zoom and, when it stops, melts off slopes first and thins in patches, sunlit ground before shade. An effect that does not compile with it is built without it, and the compute pass then snows the ground as before. The pass costs about 0.5-0.7 ms GPU with the map snowed over and 0.01 ms CPU (TITAN RTX, 1920x1080, D3D12), less while it melts. Nothing reads or changes the sim; the randomness is the particle index and the wall clock",
    "group": "Sky, fog and weather"
   },
   {
@@ -6016,6 +6016,58 @@
    "startup": "`/con`",
    "applies": "live",
    "text": "`ren_Weather`: how many drops or flakes fall, 0.1 to 3",
+   "group": "Sky, fog and weather"
+  },
+  {
+   "names": [
+    "ren_WeatherWetDark"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "0.24",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "`ren_Weather` rain: how much darker fully wet ground is, 0 (as dry) to 0.8. The wettest stretches of land go half as far again, the driest half as far",
+   "group": "Sky, fog and weather"
+  },
+  {
+   "names": [
+    "ren_WeatherWetColour"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "0.2",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "`ren_Weather` rain, not on Direct3D 9: how much deeper the colour of wet ground is, 0 (as dry) to 1. Grey ground stays grey",
+   "group": "Sky, fog and weather"
+  },
+  {
+   "names": [
+    "ren_WeatherWetSheen"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "`ren_Weather` rain: the soft sheen towards the sun on wet ground between the puddles, 0 (matte) to 3",
+   "group": "Sky, fog and weather"
+  },
+  {
+   "names": [
+    "ren_WeatherPuddles"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "`ren_Weather` rain: how far puddles spread in hollows and on level ground, 0 (none) to 3. 1 covers about a tenth of level ground, 2 about a third",
    "group": "Sky, fog and weather"
   },
   {

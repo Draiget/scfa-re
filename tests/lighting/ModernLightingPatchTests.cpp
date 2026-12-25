@@ -20,6 +20,7 @@
 #include "moho/render/lighting/ModernLighting.h"
 #include "moho/render/TemporalAAShader.h"
 #include "moho/render/WideBloomShader.h"
+#include "moho/render/WeatherD3D9.h"
 #include "moho/render/WeatherShader.h"
 #include "moho/render/WeatherSnow.h"
 #include "moho/render/lighting/ModernLightingPatch.h"
@@ -535,6 +536,39 @@ TEST(
   for (const float share : moho::SnowShadowFactor(light)) {
     EXPECT_FLOAT_EQ(share, 1.0f);
   }
+}
+
+// Wet ground is matte: the mirror of the sky and the sharp glint of the sun belong to puddles alone, on every renderer,
+// and puddles stand only on level ground. The highlight between them is broad and capped.
+TEST(
+  WeatherWetGround,
+  OnlyPuddlesMirror
+)
+{
+  const std::string_view surface(moho::kWeatherShaderSource);
+  const std::size_t begin = surface.find("void WetGround(");
+  ASSERT_NE(begin, std::string_view::npos);
+  const std::string_view ground = surface.substr(begin, surface.find("\n}\n", begin) - begin);
+  const std::size_t puddles = ground.find("[branch] if (puddle > 0.0) {");
+  ASSERT_NE(puddles, std::string_view::npos);
+  const std::string_view matte = ground.substr(0, puddles);
+  EXPECT_EQ(matte.find("reflect("), std::string_view::npos);
+  EXPECT_EQ(matte.find("RainyWaterNormal("), std::string_view::npos);
+  EXPECT_NE(matte.find("const float a2 = 0.5 * 0.5 * 0.5 * 0.5;"), std::string_view::npos);
+  EXPECT_NE(matte.find("(4.0 * nv), 0.16)"), std::string_view::npos);
+  EXPECT_NE(matte.find("puddle = smoothstep(0.0, rim, level - bar) * flat;"), std::string_view::npos);
+  const std::string_view water = ground.substr(puddles);
+  EXPECT_NE(water.find("reflect(-view, water)"), std::string_view::npos);
+  EXPECT_NE(water.find("* puddle * wet;"), std::string_view::npos);
+  // what is mirrored is the sky at the map's hour: a puddle at night does not shine like one at noon
+  EXPECT_NE(water.find("SkyTint.rgb * DayTint.rgb"), std::string_view::npos);
+  // the sun in it levels off (at 2.5 / 6 of the sun's colour), so after the rain no puddle has hard white shapes
+  EXPECT_NE(water.find("max(roughness, 0.25)"), std::string_view::npos);
+  EXPECT_NE(water.find("sun * bright / (1.0 + 6.0 * bright)"), std::string_view::npos);
+
+  const std::string_view old(moho::kWeatherGroundSource);
+  EXPECT_NE(old.find("* 0.35 * pool;"), std::string_view::npos);
+  EXPECT_NE(old.find("* 0.03 * WeatherWetLook.z * (1.0 - pool)"), std::string_view::npos);
 }
 
 // Snow lies by the land's slope: a decal's relief on level ground leaves no bare ring in it.

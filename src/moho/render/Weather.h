@@ -22,6 +22,7 @@ namespace scfa::gal
   class Device;
   class GpuBuffer;
   class GpuProgram;
+  class RenderTarget;
 } // namespace scfa::gal
 
 namespace moho
@@ -52,6 +53,12 @@ namespace moho
       return mSnow;
     }
 
+    /** Wet ground is drawn from the frame's own colours this frame: `RenderSurface` wants the frame. */
+    [[nodiscard]] bool WantsFrame() const noexcept
+    {
+      return mWetness > 0.0f && !mUseQuads;
+    }
+
     /** How much rain or snow is in the air now, 0 to 1, coming and going over a few seconds. */
     [[nodiscard]] float Falling() const noexcept
     {
@@ -80,7 +87,8 @@ namespace moho
     /**
      * Wet ground, puddles, snow cover, the flash and the dimmer light, over the bound colour target from the bound
      * depth. Call it with the view's viewport set, after the opaque meshes and before effects and water. With
-     * `shadow`, this frame's sun shadow falls on the snow on units.
+     * `shadow`, this frame's sun shadow falls on the snow on units. `frame` is the bound colour target, whose colour
+     * wet ground is worked out from before anything is drawn into it; null leaves the ground's colour as it is.
      */
     void RenderSurface(
       const GeomCamera3& camera,
@@ -89,7 +97,8 @@ namespace moho
       int width,
       int height,
       TerrainCommon& terrainMesh,
-      const Shadow* shadow
+      const Shadow* shadow,
+      scfa::gal::RenderTarget* frame
     );
 
     /**
@@ -126,7 +135,7 @@ namespace moho
     std::shared_ptr<scfa::gal::GpuProgram> mPrecipitation;
     std::shared_ptr<scfa::gal::GpuBuffer> mSurfaceBuffer;
     std::uint32_t mSurfaceCapacity = 0U;
-    alignas(16) std::uint8_t mLastSurface[560]{}; // this frame's surface constants, for RenderWaterRain
+    alignas(16) std::uint8_t mLastSurface[576]{}; // this frame's surface constants, for RenderWaterRain
     bool mLastSurfaceValid = false;
     bool mGroundSnowDrawn = false; // this frame's ground snow pass drew, so RenderSurface leaves the ground to it
     std::shared_ptr<scfa::gal::GpuBuffer> mHeights;
