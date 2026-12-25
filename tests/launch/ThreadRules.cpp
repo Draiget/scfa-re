@@ -521,6 +521,8 @@ namespace
     {"src/moho/lua/ScriptChunkCache.cpp", "mWriter = std::thread(", Work::Loader, "a frame may wait for it"},
     {"src/moho/lua/ScriptChunkCache.cpp", "mHelpers.emplace_back(", Work::Loader, "the loading of a map waits for it"},
     {"src/moho/mesh/MeshAutoLod.cpp", "running = std::async(", Work::Loader, "keeps its creator's class"},
+    {"src/moho/misc/ListReadAhead.cpp", "readers.emplace_back(", Work::Loader, "its caller waits for it"},
+    {"src/moho/misc/ListReadAhead.cpp", "std::thread(", Work::Loader, "nobody waits for it"},
     {"src/moho/movie/sfd/IndependentSfdBackend.cpp",
      "s.worker = std::thread(",
      Work::Sound,

@@ -32,6 +32,7 @@ add_executable(scfa_core_tests EXCLUDE_FROM_ALL
   BackgroundRuleTests.cpp
   FirstUseSettingsTests.cpp
   HitMarkOverlapsTests.cpp
+  ListReadAheadTests.cpp
   ThreadWorkTests.cpp
 )
 target_link_libraries(scfa_core_tests PRIVATE scfa_engine gtest_main)
