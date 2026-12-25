@@ -282,7 +282,8 @@ set_tests_properties(ray_points PROPERTIES LABELS "Render")
 
 # Added in our engine implementation (ren_LightLayer): which call of a view draws the light layer, and the real HLSL that
 # packs its points and puts them on the frame, on a software Direct3D 11 device (WARP) against the separate passes
-# (src/moho/render/LightLayerPlan.h, LightLayerShader.h).
+# (src/moho/render/LightLayerPlan.h, LightLayerShader.h), and the points read once for four pixels against every pixel
+# reading them (ren_LightLayerQuads, QuadShare.h).
 add_executable(scfa_light_layer_tests EXCLUDE_FROM_ALL render/LightLayerPlanTests.cpp render/LightLayerTests.cpp)
 target_include_directories(scfa_light_layer_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
 target_compile_features(scfa_light_layer_tests PRIVATE cxx_std_20)

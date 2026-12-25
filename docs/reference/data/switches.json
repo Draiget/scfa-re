@@ -4525,6 +4525,19 @@
   },
   {
    "names": [
+    "ren_LightLayerQuads"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "The pass of `ren_LightLayer` that puts the light on the frame: a pixel takes it from the 4x4 points around it, and the four pixels of a 2x2 block have the same sixteen. 1: each of the four reads four of them, weighs them for the whole block, and they trade their sums by screen derivatives; the light is the same but for the rounding of the sums. 0: every pixel reads all sixteen, as before. Where a block's pixels lie between different points (a view at an odd pixel, points every 3rd or 5th pixel, half of the frames of `ren_RayPoints 2` with points every 2nd pixel) the old pass draws with both values. On a TITAN RTX at 3840x2130 the pass goes from 1.1-1.2 to 0.8 ms",
+   "group": "Renderer and graphics card"
+  },
+  {
+   "names": [
     "ren_Ao"
    ],
    "kind": "console variable",
