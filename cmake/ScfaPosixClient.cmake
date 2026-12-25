@@ -680,9 +680,9 @@ set_tests_properties(water_body_tracker PROPERTIES LABELS "Render")
 # The engine's own Lua hooks and effects, which the engine mounts from the `scfa` folder next to
 # the executable at /scfa, replaced on every build as the Windows build does (src/CMakeLists.txt).
 add_custom_command(TARGET scfa_client POST_BUILD
-  COMMAND "${CMAKE_COMMAND}" -E rm -rf "$<TARGET_FILE_DIR:scfa_client>/scfa"
+  COMMAND "${CMAKE_COMMAND}" -E rm -rf "${CMAKE_CURRENT_BINARY_DIR}/scfa"
   COMMAND "${CMAKE_COMMAND}" -E copy_directory "${PROJECT_SOURCE_DIR}/data/scfa"
-          "$<TARGET_FILE_DIR:scfa_client>/scfa"
+          "${CMAKE_CURRENT_BINARY_DIR}/scfa"
   VERBATIM)
 # scfa-lua.nx2, FAF UI Lua that scfa-re ships until FAF releases it (cmake/ScfaLuaArchive.cmake).
 include("${PROJECT_SOURCE_DIR}/cmake/ScfaLuaArchive.cmake")
@@ -858,6 +858,70 @@ target_link_libraries(scfa_tool_window_owner_tests PRIVATE
 set_target_properties(scfa_tool_window_owner_tests PROPERTIES FOLDER "Tests/Shell")
 add_test(NAME tool_window_owner COMMAND scfa_tool_window_owner_tests)
 set_tests_properties(tool_window_owner PROPERTIES LABELS "Shell")
+
+# The macOS client's app bundle, and the test of what Game Mode needs: the built bundle, and a full screen that covers
+# the display (tests/shell, on SDL's dummy video driver: no window appears).
+if(SCFA_PLATFORM_MACOS)
+  # GUARDED(speed): on macOS the client is an app bundle, scfa_client.app, that declares itself a game.
+  #   Why: macOS turns Game Mode (the CPU and the GPU for the game first) on only for a bundle whose Info.plist does;
+  #     for a bare executable, one with an embedded Info.plist included, it stays off.
+  #   Evidence: https://github.com/Draiget/scfa-re/blob/master/docs/playing/DISPLAY.md#game-mode-on-macos
+  #   Guard: https://github.com/Draiget/scfa-re/blob/master/tests/shell/MacGameModeTests.cpp fails without the bundle,
+  #     its keys or the links below.
+  #   To change it: repeat that section's measurement, then update this block, the section and the test together.
+  set(SCFA_APP_NAME "Forged Alliance")
+  set(SCFA_APP_IDENTIFIER io.github.draiget.scfa-re.client) # another app than the packaged one, for macOS
+  set(SCFA_APP_PROGRAM scfa_client)
+  set(SCFA_APP_SHOWN 0.0.0) # macOS wants numbers; the game shows its version itself
+  set(SCFA_APP_NUMBERS 0.0.0)
+  set(SCFA_APP_MIN_MACOS "${CMAKE_OSX_DEPLOYMENT_TARGET}")
+  configure_file("${PROJECT_SOURCE_DIR}/tools/release/macos/Info.plist.in"
+    "${CMAKE_CURRENT_BINARY_DIR}/generated/ClientInfo.plist" @ONLY)
+  # The Dock's picture, also without the packaged app: https://github.com/Draiget/scfa-re/issues/878
+  set(SCFA_CLIENT_ICON "${CMAKE_CURRENT_BINARY_DIR}/generated/AppIcon.icns")
+  add_custom_command(OUTPUT "${SCFA_CLIENT_ICON}"
+    COMMAND "${CMAKE_COMMAND}" "-DLOGO=${PROJECT_SOURCE_DIR}/docs/images/logo.png" "-DICON=${SCFA_CLIENT_ICON}"
+            -P "${PROJECT_SOURCE_DIR}/cmake/ScfaMacosIcon.cmake"
+    DEPENDS "${PROJECT_SOURCE_DIR}/docs/images/logo.png" "${PROJECT_SOURCE_DIR}/cmake/ScfaMacosIcon.cmake"
+    COMMENT "Making the client's icon"
+    VERBATIM)
+  target_sources(scfa_client PRIVATE "${SCFA_CLIENT_ICON}")
+  set_source_files_properties("${SCFA_CLIENT_ICON}" PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
+  set_target_properties(scfa_client PROPERTIES
+    MACOSX_BUNDLE ON
+    MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_BINARY_DIR}/generated/ClientInfo.plist")
+  # The engine reads its files beside its program, in the bundle. They stay in the build folder, where the programs
+  # built next to the client look for them too, and the bundle links to them. A link leads nowhere until its file is
+  # there: scfa-ui.nx2 is optional, `server`, which the launcher starts to host a game, is a target of its own,
+  # headless_live simulates carried players (cmake/ScfaPosix.cmake), and faf-uid is the player's. What the game writes
+  # goes to the build folder too (platform/ProgramFolder.h).
+  set(_scfa_client_links)
+  foreach(_file scfa scfa-lua.nx2 scfa-ui.nx2 libMoltenVK.dylib libdxcompiler.dylib server headless_live faf-uid)
+    list(APPEND _scfa_client_links
+      COMMAND "${CMAKE_COMMAND}" -E create_symlink "../../../${_file}" "$<TARGET_FILE_DIR:scfa_client>/${_file}")
+  endforeach()
+  # scfa_client in the build folder starts the program in the bundle, Game Mode included. It also takes the place of
+  # the bare executable that an older build left there, which would go on starting the old version.
+  add_custom_command(TARGET scfa_client POST_BUILD
+    ${_scfa_client_links}
+    COMMAND "${CMAKE_COMMAND}" -E create_symlink "scfa_client.app/Contents/MacOS/scfa_client"
+            "${CMAKE_CURRENT_BINARY_DIR}/scfa_client"
+    VERBATIM)
+
+  add_executable(scfa_mac_game_mode_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/shell/MacGameModeTests.cpp")
+  target_include_directories(scfa_mac_game_mode_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
+  target_compile_definitions(scfa_mac_game_mode_tests PRIVATE
+    "SCFA_TEST_CLIENT_BUNDLE=\"${CMAKE_CURRENT_BINARY_DIR}/scfa_client.app\""
+    "SCFA_TEST_CLIENT_PROGRAM=\"$<TARGET_FILE:scfa_client>\""
+    "SCFA_TEST_BUILD_FOLDER=\"${CMAKE_CURRENT_BINARY_DIR}\"")
+  target_link_libraries(scfa_mac_game_mode_tests PRIVATE
+    scfa_sim scfa_client_objs scfa_client_dxc scfa_client_imaging scfa_directxtex_linux gtest_main
+    "$<LINK_LIBRARY:FRAMEWORK,CoreFoundation>")
+  add_dependencies(scfa_mac_game_mode_tests scfa_client) # the tests read the built bundle
+  set_target_properties(scfa_mac_game_mode_tests PROPERTIES FOLDER "Tests/Shell")
+  add_test(NAME mac_game_mode COMMAND scfa_mac_game_mode_tests)
+  set_tests_properties(mac_game_mode PROPERTIES LABELS "Shell")
+endif()
 
 # A player's quit arrives in the game (src/platform/sdl/WindowSdl.cpp, issue #881): SDL's dummy driver, no window.
 add_executable(scfa_quit_queue_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/shell/QuitQueueTests.cpp")

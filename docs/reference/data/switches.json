@@ -8479,6 +8479,18 @@
   },
   {
    "names": [
+    "sim_FixResourceBonus"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "FAF game version",
+   "default": "−1",
+   "startup": "`/con`",
+   "applies": "next game",
+   "text": "Player handicap for tests: −1 as the game's launch says (the lobby option **Player Handicap**, `Options.ScfaPlayerHandicap`), 0 off, 1 on. On, the units of a player named in `Options.ScfaResourceBonus` (player name to percent, at most 100) produce that much more mass and energy. Reclaim, gifts and an ally's overflow aren't multiplied. A replay played with another value than it was recorded with desyncs. The host starts a game with the option on only when every player's engine announces it ([PEER_FEATURES.md](../modding/PEER_FEATURES.md))"
+  },
+  {
+   "names": [
     "sim_FixRivers"
    ],
    "kind": "console variable",

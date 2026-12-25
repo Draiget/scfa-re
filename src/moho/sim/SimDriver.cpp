@@ -1290,13 +1290,13 @@ void CSimDriver::ShutDown()
 void CSimDriver::ThreadCreateSim()
 {
   PinThisThreadToOneNumaNodeIfRequested();
+  scfa::SetThreadName(kCurrentThreadId, "Sim");
   PlaceCurrentThread(EThreadRole::Sim);
   tIsSimThread = true; // Added in our engine implementation, see SimThreadRole.h
 
   // The sim runs at reduced x87 precision so its arithmetic is bit-identical
   // on every machine in the game.
   platform::SetX87PrecisionControl(_PC_24);
-  scfa::SetThreadName(kCurrentThreadId, "Sim");
   TIME_SetTimeBarColor(kSimThreadTimeBarColor);
 
   // A throwing Sim::Create is logged and leaves `mSim` empty, which parks the
@@ -1386,7 +1386,9 @@ void CSimDriver::ThreadRun()
 {
   scfa::SetThreadName(kCurrentThreadId, "Issue");
   PlaceCurrentThread(EThreadRole::Issue);
+#if SCFA_PLATFORM_WINDOWS // PlaceCurrentThread sets it elsewhere
   (void)SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_HIGHEST);
+#endif
   TIME_SetTimeBarColor(kIssueThreadTimeBarColor);
 
   CTimeBarSection runningSection("IssueThread -- active.");

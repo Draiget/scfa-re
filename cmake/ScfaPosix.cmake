@@ -231,7 +231,8 @@ target_sources(scfa_sim PRIVATE "${PROJECT_SOURCE_DIR}/src/scfa/gal/MatrixPortab
 # The Win32 calls the shared code makes, on POSIX (plan WPL.5).
 target_sources(scfa_sim PRIVATE "${PROJECT_SOURCE_DIR}/src/platform/posix/Win32Shim.cpp")
 # The system services the shim and the diagnostics read, per system (/proc on Linux, Mach on macOS).
-target_sources(scfa_sim PRIVATE "${PROJECT_SOURCE_DIR}/src/platform/posix/SystemPosix.cpp")
+target_sources(scfa_sim PRIVATE "${PROJECT_SOURCE_DIR}/src/platform/posix/SystemPosix.cpp"
+  "${PROJECT_SOURCE_DIR}/src/platform/posix/LoaderLift.cpp")
 if(SCFA_PLATFORM_MACOS) # the Trash
   target_link_libraries(scfa_sim PUBLIC "$<LINK_LIBRARY:FRAMEWORK,Foundation,CoreFoundation>" objc)
 endif()
@@ -453,20 +454,34 @@ if(SCFA_HEADLESS_LIVE)
     add_subdirectory("${PROJECT_SOURCE_DIR}/src/netlink" "${CMAKE_BINARY_DIR}/netlink")
   endif()
   target_link_libraries(headless PRIVATE scfa_netlink)
-  # The links' own tests (tests/CMakeLists.txt builds them on Windows), with their own main (--bind, --marker).
-  add_executable(scfa_netlink_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/netlink/NetlinkTests.cpp"
-    "${PROJECT_SOURCE_DIR}/tests/netlink/RelayPairingTests.cpp" "${PROJECT_SOURCE_DIR}/tests/netlink/GameCountersTests.cpp"
-    "${PROJECT_SOURCE_DIR}/tests/netlink/RelayPairingProbe.c")
-  # The probe alone reads libjuice's internal headers.
-  set_source_files_properties("${PROJECT_SOURCE_DIR}/tests/netlink/RelayPairingProbe.c" PROPERTIES
-    INCLUDE_DIRECTORIES "${SCFA_DEPENDENCIES_DIR}/libjuice/src;${SCFA_DEPENDENCIES_DIR}/libjuice/include/juice")
-  target_link_libraries(scfa_netlink_tests PRIVATE scfa_netlink scfa_codegen gtest)
-  add_test(NAME netlink COMMAND scfa_netlink_tests)
   target_compile_definitions(headless PRIVATE SCFA_HEADLESS_LIVE=1)
   # The game looks for the simulating program beside itself under this name (moho/app/SimulateStart.cpp).
   add_custom_command(TARGET headless POST_BUILD
     COMMAND "${CMAKE_COMMAND}" -E copy "$<TARGET_FILE:headless>" "$<TARGET_FILE_DIR:headless>/headless_live"
     VERBATIM)
+endif()
+if(TARGET scfa_netlink)
+  # The links' own tests (tests/CMakeLists.txt builds them on Windows), with their own main (--bind, --marker):
+  # wherever the links are built, for the client or for headless.
+  add_executable(scfa_netlink_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/netlink/NetlinkTests.cpp"
+    "${PROJECT_SOURCE_DIR}/tests/netlink/RelayPairingTests.cpp" "${PROJECT_SOURCE_DIR}/tests/netlink/GameCountersTests.cpp"
+    "${PROJECT_SOURCE_DIR}/tests/netlink/ThreadPlacerTests.cpp" "${PROJECT_SOURCE_DIR}/tests/netlink/RelayPairingProbe.c")
+  # The probe alone reads libjuice's internal headers.
+  set_source_files_properties("${PROJECT_SOURCE_DIR}/tests/netlink/RelayPairingProbe.c" PROPERTIES
+    INCLUDE_DIRECTORIES "${SCFA_DEPENDENCIES_DIR}/libjuice/src;${SCFA_DEPENDENCIES_DIR}/libjuice/include/juice")
+  target_link_libraries(scfa_netlink_tests PRIVATE scfa_netlink scfa_codegen gtest)
+  # On this address, as a firewall can drop what comes to all addresses, and on macOS asks the user first.
+  set(_scfa_netlink_arguments --bind 127.0.0.1)
+  if(SCFA_PLATFORM_MACOS) # no data channel opens there: https://github.com/Draiget/scfa-re/issues/963
+    list(APPEND _scfa_netlink_arguments "--gtest_filter=-*WebRtc*:*.TheDataChannelThreadIsPlacedAtItsFirstCallback")
+  endif()
+  add_test(NAME netlink COMMAND scfa_netlink_tests ${_scfa_netlink_arguments})
+  # The program's one thread for delayed copies is placed by the first test that uses it, so each of these has a process
+  # of its own; in the run of all they skip.
+  foreach(_scfa_alone DelayedCopyCloseFromAnotherThreadWaitsForThePlacer DelayedCopyPlacerClosingItsOwnLinkSkipsTheSend)
+    add_test(NAME netlink_${_scfa_alone} COMMAND scfa_netlink_tests --gtest_filter=*.${_scfa_alone})
+    set_tests_properties(netlink_${_scfa_alone} PROPERTIES FAIL_REGULAR_EXPRESSION "SKIPPED;Running 0 tests")
+  endforeach()
 endif()
 
 # --- server (plan WP1.1) --------------------------------------------------------------------

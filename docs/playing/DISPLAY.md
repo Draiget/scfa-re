@@ -76,3 +76,37 @@ The options are in `Game.prefs`: on Windows `%LOCALAPPDATA%\Gas Powered Games\Su
 - A window size in the profile without an area is not taken, and the window opens as on a first start. On macOS a size larger than the display is cut to it, elsewhere one larger than all displays together counts as none (`moho::APP_SavedWindowSize`).
 - A full-screen head does not follow the frame's size by itself, so after the window system sizes the frame the head and the viewport are given its client size (`moho::APP_FitFullscreenHeadToFrame`). On macOS the same call follows the display afterwards (`WSupComFrame::ApplyPendingResize`).
 - `scfa::gal::AdapterChoice` tells the renderers whether `/adapter` chose the card (`DeviceContext::mAdapter` is 0 when it did not) or which card the option names.
+
+## Game Mode on macOS
+
+While Game Mode is on, macOS gives the game the CPU and the GPU before background tasks ([Apple: Use Game Mode](https://support.apple.com/en-us/105118)). It turns on by itself on a Mac with Apple silicon when both hold:
+
+- **The program is an app bundle that declares itself a game.** The build makes `scfa_client.app`. Its [`Info.plist`](../../tools/release/macos/Info.plist.in), the packaged app's too, sets a games category (`LSApplicationCategoryType`) and [`LSSupportsGameMode`](https://developer.apple.com/documentation/bundleresources/information-property-list/lssupportsgamemode), Apple's key for it.
+- **The game covers the display**: Borderless window or a full-screen resolution. In a window Game Mode stays off.
+
+Measured on macOS 27.2.1 (Apple M4) with a small SDL3 program that opens its window as the game does, for 3 to 8 seconds each, reading `gamepolicyctl game-mode status` (part of Xcode) several times a second and the `gamepolicyd` lines of the system log (`Game mode status is now on`):
+
+| Program | Window | Game Mode |
+|---|---|---|
+| bare executable | borderless full screen | off |
+| bare executable with this `Info.plist` embedded by the linker, signed or not | borderless full screen | off |
+| app bundle without the two keys, or in the category Utilities | borderless full screen | off |
+| app bundle in a games category with `LSSupportsGameMode` false | borderless full screen | off |
+| app bundle with only `LSSupportsGameMode`, or only a games category | borderless full screen | **on** |
+| app bundle with both, started directly, by a link to its program or by `open` | borderless full screen | **on** |
+| app bundle with both | full screen without a Space of its own, at a lower resolution, or a borderless window of the display's size | **on** |
+| app bundle with both | window | off |
+
+What Game Mode changes in the game's frame rate was not measured.
+
+### The bundle in the build folder
+
+- **Start:** `scfa_client` in the build folder is a link to the program in the bundle, so starting either one works.
+- **Icon and name:** the Dock shows the game's icon and the menu bar its name. The packaged app takes both from the same files ([MACOS.md](MACOS.md)).
+- **What the game reads** beside its program (`scfa/`, `scfa-lua.nx2`, `libMoltenVK.dylib`, `libdxcompiler.dylib`, `server`, `headless_live`, `faf-uid`) stays in the build folder, and the bundle links to it.
+- **What the game writes** (`scfa_diag.log`, `scfa_crash_*`, `replay_keyframes/`) goes to the folder that holds the bundle ([ProgramFolder.h](../../src/platform/ProgramFolder.h)). Nobody looks for a crash report inside a bundle, and a file added there breaks its signature. The packaged app writes its reports to `~/Library/Logs/scfa-re` and keyframes to the temporary folder.
+- **Signature:** the program keeps the one the linker gives it, but the bundle is not sealed, because its links lead out of it. So `codesign --verify` reports missing resources, and `codesign --verify --strict` refuses the links (`invalid destination for symbolic link in bundle`). The packaged app has no such link and is sealed ([ScfaMacosApp.cmake](../../cmake/ScfaMacosApp.cmake)).
+
+Measured on macOS 27.3.1 with a small bundle of the same form: the shell and `open` start it, its signature is valid to the system while it runs, and its crash report names the bundle.
+
+`tests/shell/MacGameModeTests.cpp` (`scfa test dev -R mac_game_mode` in a build with the client) reads the built bundle and checks that Borderless window covers the display. Before changing the bundle, its keys or the full-screen call, repeat the measurement for the new form, then change this section and the test with it.
