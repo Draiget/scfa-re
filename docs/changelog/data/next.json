@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-25",
   "previous": "2026.12.004",
-  "commit": "c35e3c0cd885e434e9dc7d4dc914fea075f1254f",
+  "commit": "7ce0bc0dfa35a0cacb5d01b2585710833c2b7982",
   "areas": [
     {
       "name": "Speed",
@@ -3144,6 +3144,34 @@
           ],
           "pulls": [
             1109
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "If one frame fails to draw, the game goes on with the next one instead of showing a frozen picture.",
+          "commits": [
+            "85f57286d"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Snow now covers crater marks together with the ground, and stones on snow lost their bright blue shadows.",
+          "commits": [
+            "32948aca1"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "With HDR on, beams, shields and bloom no longer burn sand and snow to white in a fight.",
+          "commits": [
+            "84b692b95"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "Rain now leaves soft puddles and a wet sheen along the ground's own ripples instead of a white pattern.",
+          "commits": [
+            "766cba70e"
           ]
         }
       ]
