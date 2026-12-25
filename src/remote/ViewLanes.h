@@ -267,8 +267,8 @@ namespace scfa::remote
       std::vector<std::uint16_t> gridsNext;
       wire::BitWriter lua;                  // this beat's Lua lane, which is ready before the others
       wire::BitWriter teamFrame;            // a team's view: this beat's frame, for its players' messages
-      std::vector<std::uint32_t> poseUnits; // the units it held last beat (`HeldUnitIds`), for the pose lane
-      std::vector<std::uint32_t> poseUnitsNext;
+      std::vector<CPoseTracker::SHeldPose> poseUnits; // what it held last beat (`HeldPoses`), for the pose lane
+      std::vector<CPoseTracker::SHeldPose> poseUnitsNext;
       std::vector<CPoseTracker::SOwedPose> owedPoses; // plan WP8.2: units whose pose changes it didn't get yet
       std::vector<float> poseKeys;                    // and this beat's order keys for `poseUnitsNext`
       std::uint32_t poseBeat = 0;                     // its pose lanes so far, the owed units' clock
@@ -329,7 +329,7 @@ namespace scfa::remote
     std::atomic<std::uint64_t> mPoseCheckDiffers{0};
     std::atomic<std::uint64_t> mPoseCheckOrphanChanges{0};
     /** `EnablePoseCheck`: `lane` (this beat's, encoded) applied to `client`'s copy, then compared. */
-    void CheckPoses(SClient& client, const wire::BitWriter& lane);
+    void CheckPoses(std::size_t view, SClient& client, const wire::BitWriter& lane);
     mutable std::mutex mCamerasLock;                  // `mCameras` is written by the network thread
     std::vector<std::vector<SCameraReport>> mCameras; // per army
     std::vector<SBeatGrid> mBeatGrids; // every army's grids, in army order; they keep their cells from beat to beat

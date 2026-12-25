@@ -239,5 +239,25 @@ float4 HdrRecutPS(float4 position : SV_Position) : SV_Target
     const float3 cut = floor(255.0 / max(Scene.Load(at).rgb, 1.0)) / 255.0;
     return float4(Second.Load(at).r > 0.0 ? cut : float3(1.0, 1.0, 1.0), 1.0);
 }
+
+// ren_HdrUiCut: HdrClampPS without reading or writing the pixels it leaves alone, 1 drawn with GpuBlend::Darken where
+// the mask (t4) holds a factor under 1.
+float4 HdrClampDarkenPS(float4 position : SV_Position) : SV_Target
+{
+    const float3 cut = Scene.Load(int3(int2(position.xy), 0)).gba;
+    if (min(cut.r, min(cut.g, cut.b)) >= 1.0) {
+        discard;
+    }
+    return float4(1.0, 1.0, 1.0, 1.0);
+}
+
+// ren_HdrUiCut: HdrRecutPS without a copy of the frame, 1 drawn with GpuBlend::Darken where the mask (t4) is above 0.
+float4 HdrRecutDarkenPS(float4 position : SV_Position) : SV_Target
+{
+    if (Scene.Load(int3(int2(position.xy), 0)).r <= 0.0) {
+        discard;
+    }
+    return float4(1.0, 1.0, 1.0, 1.0);
+}
 )hlsl";
 } // namespace moho

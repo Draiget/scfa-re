@@ -616,6 +616,12 @@ float4 SkyPS(float4 position : SV_Position) : SV_Target
     return float4(Encode(light), glow);
 }
 
+// ren_SkySimRows: what `SkyPS` gives where every direction points well below the horizon, without its tables.
+float4 SkyDarkPS(float4 position : SV_Position) : SV_Target
+{
+    return float4(0.0, 0.0, 0.0, 0.0);
+}
+
 // The clouds, drawn after the map's sky decals and blended over everything so far (alpha blending with the share of
 // light they stop), so the sun's disc, planets and glare are hidden behind them.
 float4 CloudsPS(float4 position : SV_Position) : SV_Target

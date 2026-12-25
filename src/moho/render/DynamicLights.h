@@ -62,6 +62,9 @@ namespace moho
     /** The lamps are on and their light can go into the light layer (ren_LightLayer). */
     [[nodiscard]] bool JoinsLayer();
 
+    /** The lamps are on and the light of at least one of them reaches the view. */
+    [[nodiscard]] bool InView(const GeomCamera3& camera, int width, int height);
+
     /** Adds the lamps to the light layer's points; false when none of them reaches the view. */
     [[nodiscard]] bool RenderInLayer(const GeomCamera3& camera, int x, int y, int width, int height);
 

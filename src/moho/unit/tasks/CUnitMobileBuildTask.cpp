@@ -561,7 +561,7 @@ namespace moho
       if (mUnit->mUnitVarDat.mIsPaused) {
         return 10;
       }
-      if (!mBuildHelper.UpdateWorkProgress()) {
+      if (!mBuildHelper.UpdateWorkProgress(mDestroyFlag)) {
         return 1;
       }
       Unit* const builtUnit = mBuildUnit.GetObjectPtr();

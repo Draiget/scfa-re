@@ -313,7 +313,7 @@ namespace moho
   extern int ren_GpuFog;
   extern int ren_GpuSelectBrackets;
   extern int ren_ParticleBatch;
-  extern int ren_ParticleFours;
+  extern int ren_ParticleVertices;
   extern int ren_GpuProjectileIcons;
   extern int ren_GpuShapes;
   extern int ren_GpuRanges;
@@ -342,7 +342,7 @@ namespace moho
        scfa::gal::kGpuPathSelectBrackets,
        scfa::gal::kGpuFeatureVertexPulling},
       {"ren_ParticleBatch", &ren_ParticleBatch, scfa::gal::kGpuPathParticleBatch, 0U},
-      {"ren_ParticleFours", &ren_ParticleFours, scfa::gal::kGpuPathParticleFours, 0U},
+      {"ren_ParticleVertices", &ren_ParticleVertices, scfa::gal::kGpuPathParticleVertices, 0U},
       {"ren_GpuProjectileIcons",
        &ren_GpuProjectileIcons,
        scfa::gal::kGpuPathProjectileIcons,

@@ -216,6 +216,7 @@ namespace moho
   bool BounceLight::RenderInLayer(
     const GeomCamera3& camera,
     scfa::gal::RenderTarget& frame,
+    const bool frameIsCopy,
     const float waterLevel,
     const int x,
     const int y,
@@ -227,7 +228,7 @@ namespace moho
     if (!layer.BounceCame()) {
       return false;
     }
-    const bool lampsLit = DynamicLights::Get().RenderInLayer(camera, x, y, width, height);
+    const bool lampsLit = frameIsCopy && DynamicLights::Get().RenderInLayer(camera, x, y, width, height);
     if (!lampsLit && !layer.HoldsAmbient()) {
       layer.Release();
       return false;
@@ -256,6 +257,7 @@ namespace moho
   void BounceLight::Render(
     const GeomCamera3& camera,
     scfa::gal::RenderTarget& frame,
+    const bool frameIsCopy,
     const float waterLevel,
     const int x,
     const int y,
@@ -264,7 +266,7 @@ namespace moho
   )
   {
     // Added in our engine implementation (ren_LightLayer): with the light of the calls before it, one pass draws all.
-    if (mSupported && RenderInLayer(camera, frame, waterLevel, x, y, width, height)) {
+    if (mSupported && RenderInLayer(camera, frame, frameIsCopy, waterLevel, x, y, width, height)) {
       return;
     }
     if (!mSupported || width < 8 || height < 8 || ren_RayBounceRadius <= 0.0f || ren_RayBounceStrength <= 0.0f) {
