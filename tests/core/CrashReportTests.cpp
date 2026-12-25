@@ -37,9 +37,11 @@
 #else
 #include <csignal>
 #include <cstdlib>
+#include <dlfcn.h>
 #include <sys/resource.h>
 #include <unistd.h>
 
+#include "platform/posix/KeptSignalHandlers.h"
 #include "platform/posix/SystemPosix.h"
 #include "scfa/core/diagnostics/CrashHooks.h"
 #endif
@@ -689,6 +691,46 @@ TEST_F(
   }
 }
 #endif
+#endif
+
+#if SCFA_PLATFORM_POSIX
+// The shader compiler takes the crash signals at its first compile, long after the hooks were installed. A function of
+// the C library stands for its handler here.
+TEST(
+  KeptSignalHandlers,
+  AreTakenBackFromTheLibraryThatTookThem
+)
+{
+  const auto handlerOf = [](const int signalNumber) {
+    struct sigaction action{};
+    (void)::sigaction(signalNumber, nullptr, &action);
+    return action.sa_handler;
+  };
+  void (*const ours)(int) = [](int) {};
+  void (*const newer)(int) = [](int) {
+    (void)::getpid();
+  };
+  const auto librarys = reinterpret_cast<void (*)(int)>(::dlsym(RTLD_DEFAULT, "abs"));
+  ASSERT_NE(librarys, nullptr);
+  void (*const user1)(int) = std::signal(SIGUSR1, ours);
+  void (*const user2)(int) = std::signal(SIGUSR2, ours);
+  void (*const pipe)(int) = std::signal(SIGPIPE, SIG_IGN);
+
+  platform::posix::KeptSignalHandlers kept;
+  kept.Read();
+  (void)std::signal(SIGUSR1, librarys);
+  (void)std::signal(SIGPIPE, librarys);
+  (void)std::signal(SIGUSR2, newer); // the program's own change stays
+  EXPECT_EQ(kept.TakeBackFrom(reinterpret_cast<const void*>(librarys)), 2);
+  EXPECT_EQ(handlerOf(SIGUSR1), ours);
+  EXPECT_EQ(handlerOf(SIGPIPE), SIG_IGN);
+  EXPECT_EQ(handlerOf(SIGUSR2), newer);
+  EXPECT_EQ(kept.TakeBackFrom(reinterpret_cast<const void*>(librarys)), 0);
+
+  (void)std::signal(SIGUSR1, user1);
+  (void)std::signal(SIGUSR2, user2);
+  (void)std::signal(SIGPIPE, pipe);
+}
 #endif
 
 // A file more in a signed Mac app breaks its signature.
