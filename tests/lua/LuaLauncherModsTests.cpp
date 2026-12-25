@@ -33,7 +33,6 @@ namespace
           if path == '/lua/maui/layouthelpers.lua' then return layout end
           if path == '/scfa/modules/lua/ui/launcher/switchmod.lua' then return switchMod end
           if path == '/scfa/modules/lua/ui/launcher/joinobserve.lua' then return { Clear = noop } end
-          if path == '/scfa/modules/lua/ui/launcher/gamecards.lua' then return gameCards or {} end
           return {}
         end
         installed = {
@@ -146,7 +145,6 @@ namespace
       function FafOnline_Status() return { loadedMod = loaded } end
       function GetFromCurrentProfile() return '/maps/plain/plain_scenario.lua' end
       switchMod = { ModForMaps = function(status) return status.loadedMod == 'coop' and 'faf' or status.loadedMod end }
-      gameCards = { ModFiles = function() return missing == nil, missing end, ModName = function(id) return id end }
     )");
     BuildPage("lanpage.lua");
     Run(R"(
@@ -157,7 +155,11 @@ namespace
       lobby = { CreateLobby = noop, JoinGame = function(address) opened = 'join ' .. address end,
         HostGame = function(title, map) opened = 'host ' .. title .. ' ' .. map end }
       function view:OpenLobby(what, start) start(lobby) end
-      function launcher:RestartOn(mod, action) asked, kept = mod, action return true end
+      function launcher:RestartOn(mod, action)
+        if missing then return false, missing end
+        asked, kept = mod, action
+        return true
+      end
       view:Join({ Address = '192.0.2.2:16010', ScfaMod = 'coop' }, false)
     )");
     EXPECT_EQ(Str("return asked"), "coop");

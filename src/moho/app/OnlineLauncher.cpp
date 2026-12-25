@@ -1564,7 +1564,8 @@ namespace
 
   /**
    * table FafOnline_Status(): signIn, message, code, url, pageOpen, secondsLeft, login; lobby, lobbyMessage, notice;
-   * match, matchMessage; loadedMod; servers, serversMessage, serverCount (our control services); serviceList.
+   * match, matchMessage; matchmaking; loadedMod; servers, serversMessage, serverCount (our control services);
+   * serviceList.
    */
   int StatusBody(
     lua_State* const L
@@ -1606,6 +1607,7 @@ namespace
     SetField(L, "matchGame", s.match == MatchState::Idle ? std::string() : s.launch.uid);
     SetField(L, "matchMessage", s.matchMessage);
     SetBool(L, "serverGame", s.serverGame && s.match != MatchState::Idle);
+    SetField(L, "matchmaking", s.matchmaking); // the state in FafOnline_Queues
     SetField(L, "loadedMod", LoadedFeaturedMod(s));
     // Our control services: how many, and the worst state among them (off, connecting, failed, live).
     // A quiet one not reached yet counts as none (ShownControls).
@@ -2739,6 +2741,24 @@ namespace
     return {};
   }
 
+  /**
+   * Whether the game may leave its files for those of `mod` now: not while a match starts or runs, and during a search
+   * for one only to FAF's usual files, which every match plays on.
+   */
+  std::expected<void, std::string> MayLeaveFiles(
+    const Service& s,
+    const std::string& mod
+  )
+  {
+    if (s.match != MatchState::Idle && s.match != MatchState::Failed) {
+      return std::unexpected(std::string("a match is starting or running"));
+    }
+    if (mod != "faf" && (s.matchmaking == "searching" || s.matchmaking == "found")) {
+      return std::unexpected(std::string("a search for a match is running"));
+    }
+    return {};
+  }
+
   /** ok, why = FafOnline_FeaturedModFiles(mod): whether the game can play on that featured mod (a restart, or none). */
   int FeaturedModFilesBody(
     lua_State* const L
@@ -2770,12 +2790,8 @@ namespace
       PushResult(L, std::unexpected(std::string("the game runs on a replay's own files")));
       return 2;
     }
-    if (s.match != MatchState::Idle && s.match != MatchState::Failed) {
-      PushResult(L, std::unexpected(std::string("a match is starting or running")));
-      return 2;
-    }
-    if (mod != "faf" && (s.matchmaking == "searching" || s.matchmaking == "found")) {
-      PushResult(L, std::unexpected(std::string("a search for a match is running")));
+    if (const auto may = MayLeaveFiles(s, mod); !may) {
+      PushResult(L, may);
       return 2;
     }
     if (moho::UPDATES_GameFilesPending()) {
@@ -2828,8 +2844,9 @@ namespace
       PushResult(L, files);
       return 2;
     }
-    if (s.match != MatchState::Idle && s.match != MatchState::Failed) {
-      PushResult(L, std::unexpected(std::string("a match is starting or running")));
+    // Any other new start would end the search, and the party with it, without a word.
+    if (const auto may = MayLeaveFiles(s, mod); !may) {
+      PushResult(L, may);
       return 2;
     }
     std::vector<std::pair<std::string, JsonNode>> fields;
@@ -2949,8 +2966,8 @@ namespace
       PushResult(L, std::unexpected("no replay at " + replay));
       return 2;
     }
-    if (s.match != MatchState::Idle && s.match != MatchState::Failed) {
-      PushResult(L, std::unexpected(std::string("a match is starting or running")));
+    if (const auto may = MayLeaveFiles(s, {}); !may) { // a match never plays on a replay's own files
+      PushResult(L, may);
       return 2;
     }
     // Back to the files the game was first started on, also after a second replay on other files.
