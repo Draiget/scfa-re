@@ -594,7 +594,7 @@ int moho::cfunc_GetTextureDimensionsL(
 
   std::uint32_t border = 1u;
   if (argumentCount >= 2) {
-    // The original reads a third argument here (0x00780B5D), which it refuses above: a border always failed.
+    // The original looks for the border in a third argument, which it refuses above: a border always failed there.
     LuaPlus::LuaStackObject borderArg(state, 2);
     if (lua_type(rawState, 2) != LUA_TNUMBER) {
       LuaPlus::LuaStackObject::TypeError(&borderArg, "integer");
