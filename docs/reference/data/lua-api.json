@@ -17361,7 +17361,7 @@
    "returns": [
     {
      "type": "table",
-     "text": "the games, each with its `mods`, `teams` and `players`"
+     "text": "the games, each with its `mods` and its `teams`, whose `players` have `login` and, once the lobby told us about them, `id`, `rating`, `games`, `country`, `clan`, `friend` and `foe`"
     }
    ],
    "signature": "notes",
