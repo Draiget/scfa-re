@@ -13,6 +13,7 @@
 #include <csignal>
 #include <dbghelp.h>
 
+#include <array>
 #include <cstdarg>
 #include <cstdint>
 #include <cstdio>
@@ -56,14 +57,12 @@ namespace scfa::diag
   // make its working directory, so it can actually be found and handed over.
   const char* DiagLogPath()
   {
-    static char sPath[MAX_PATH * 2] = {};
-    static bool sResolved = false;
-    if (!sResolved) {
-      sResolved = true;
+    static const std::array<char, MAX_PATH * 2> sPath = [] {
+      std::array<char, MAX_PATH * 2> path{};
       char exePath[MAX_PATH] = {};
       const DWORD written = ::GetModuleFileNameA(nullptr, exePath, static_cast<DWORD>(sizeof(exePath)));
       if (written == 0u || written >= sizeof(exePath)) {
-        (void)::strcpy_s(sPath, sizeof(sPath), "scfa_diag.log");
+        (void)::strcpy_s(path.data(), path.size(), "scfa_diag.log");
       } else {
         char* const lastSlash = std::strrchr(exePath, '\\');
         if (lastSlash != nullptr) {
@@ -71,10 +70,11 @@ namespace scfa::diag
         } else {
           exePath[0] = '\0';
         }
-        (void)::sprintf_s(sPath, sizeof(sPath), "%sscfa_diag.log", exePath);
+        (void)::sprintf_s(path.data(), path.size(), "%sscfa_diag.log", exePath);
       }
-    }
-    return sPath;
+      return path;
+    }();
+    return sPath.data();
   }
 
   void DiagLine(
@@ -370,6 +370,7 @@ namespace scfa::diag
     const CrtDiagOptions& options
   )
   {
+    (void)DiagLogPath(); // filled before any handler is in, so a crash only reads it
     (void)_CrtSetReportHook(&CrtReportToDiagLog);
     (void)_set_invalid_parameter_handler(&CrtInvalidParameterToDiagLog);
 

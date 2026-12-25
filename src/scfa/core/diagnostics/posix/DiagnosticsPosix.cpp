@@ -72,7 +72,6 @@ namespace
   thread_local bool tWritingReport = false; // this thread writes the report now (a nested fault)
   thread_local bool tInFatalSignal = false; // this thread's fatal signal was taken (OnFatalSignal)
 
-  char gDiagLogPath[kPathBytes]{};
   char gReportPath[kPathBytes]{};
   char gLatestReportPath[kPathBytes]{};
   char gDumpPath[kPathBytes]{};
@@ -306,6 +305,7 @@ namespace scfa::diag
     void* frame = nullptr;
     (void)platform::posix::Backtrace(&frame, 1);
     (void)Program();
+    (void)DiagLogPath(); // filled here, so a crash only reads it
 
     TakeFatalSignals(&OnFatalSignal, SA_ONSTACK);
     std::set_terminate(&OnTerminate);
@@ -314,10 +314,12 @@ namespace scfa::diag
 
   const char* DiagLogPath()
   {
-    if (gDiagLogPath[0] == '\0') {
-      std::snprintf(gDiagLogPath, sizeof(gDiagLogPath), "%sscfa_diag.log", Program().folder);
-    }
-    return gDiagLogPath;
+    static const std::array<char, kPathBytes> sPath = [] {
+      std::array<char, kPathBytes> path{};
+      std::snprintf(path.data(), path.size(), "%sscfa_diag.log", Program().folder);
+      return path;
+    }();
+    return sPath.data();
   }
 
   void DiagLine(

@@ -1,21 +1,26 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
-// Settings that the first thread to need them fills in from the launch arguments (sys_ThreadPlacement,
-// res_EnumOrderFuzz): when several threads ask at once, one answer counts, every thread gets it, and its log line comes
-// once. Run under ThreadSanitizer, these tests also show that the threads' reads and writes are ordered.
+// What the first thread to need it fills in, for all of them: the diagnostics log's name, the file system's set of
+// wait handles, and settings that the first thread to need them fills in from the launch arguments
+// (sys_ThreadPlacement, res_EnumOrderFuzz): when several threads ask at once, one answer counts, every thread gets it,
+// and its log line comes once. Run under ThreadSanitizer, these tests also show that the threads' reads and writes are
+// ordered.
 
 #include <gtest/gtest.h>
 
 #include <atomic>
 #include <cstdint>
 #include <mutex>
+#include <string>
 #include <string_view>
 #include <thread>
 #include <vector>
 
 #include "moho/core/ThreadPlacement.h"
+#include "moho/misc/FileWaitHandleSet.h"
 #include "moho/misc/StartupHelpers.h"
 #include "moho/sim/CVFSImpl.h"
+#include "scfa/core/diagnostics/CrashHooks.h"
 #include "scfa/core/utils/Logging.h"
 
 namespace moho
@@ -142,4 +147,36 @@ TEST_F(
   });
 
   EXPECT_EQ(moho::sys_ThreadPlacement, 0);
+}
+
+TEST_F(
+  FirstUseSettings,
+  EveryThreadGetsTheWholeDiagnosticsLogName
+)
+{
+  std::string names[kThreads];
+  RunTogether([&](const int i) {
+    names[i] = scfa::diag::DiagLogPath();
+  });
+  for (const std::string& name : names) {
+    EXPECT_TRUE(name.ends_with("scfa_diag.log")) << name;
+    EXPECT_EQ(name, names[0]);
+  }
+}
+
+TEST_F(
+  FirstUseSettings,
+  EveryThreadGetsTheSameWaitHandleSet
+)
+{
+  moho::FWaitHandleSet* sets[kThreads] = {};
+  RunTogether([&](const int i) {
+    for (int round = 0; round < 100; ++round) {
+      sets[i] = moho::FILE_GetWaitHandleSet();
+    }
+  });
+  for (moho::FWaitHandleSet* const set : sets) {
+    EXPECT_NE(set, nullptr);
+    EXPECT_EQ(set, sets[0]);
+  }
 }
