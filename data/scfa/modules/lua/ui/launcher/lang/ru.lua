@@ -587,6 +587,7 @@ Strings = {
     ['%d h %02d'] = '%d ч %02d',
     ["This game can't be joined from here."] = 'В эту игру нельзя войти отсюда.',
     ['The game has started.'] = 'Игра уже началась.',
+    ['Stop the search for a match first, on the Matchmaking page.'] = 'Сначала остановите поиск игры на странице «Подбор».',
     ["This game was not started on FAF's game files (/init init_faf.lua)."] =
         'Эта игра запущена не на игровых файлах FAF (/init init_faf.lua).',
     ['It runs %s: %s.'] = 'Режим игры — %s: %s.',

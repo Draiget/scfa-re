@@ -76,7 +76,8 @@ namespace
           if path == '/scfa/modules/lua/ui/launcher/theme.lua' then return theme end
           if path == '/scfa/modules/lua/ui/launcher/widgets.lua' then return widgets end
           if path == '/scfa/modules/lua/ui/launcher/gamecards.lua' then
-            return { FeaturedMods = {}, ModName = function(mod) return mod end } end
+            return { FeaturedMods = {}, ModName = function(mod) return mod end, SearchFirst = function(status)
+              return status.matchmaking == 'searching' and 'stop the search first' or nil end } end
           -- The dialog's fixed parts are built from layout specs: fields through the theme's stand-in, so the join
           -- code still gets its text, and everything else as a plain control.
           if path == '/scfa/modules/lua/ui/core/ui.lua' then return { Build = function(parent, specs)
@@ -240,6 +241,116 @@ namespace
     EXPECT_TRUE(Bool("return hosts == nil and string.find(launcher.lastError, 'too new') ~= nil"));
     Run("On('go')");
     EXPECT_TRUE(Bool("return hosts == 1 and hosted.mod == 'coop'"));
+  }
+
+  // A change of files ends the menu battle first, and the page that asked for it goes with that.
+  TEST_F(
+    LuaLauncherHost,
+    WhatIsRefusedAfterTheMenuBattleIsSaid
+  )
+  {
+    Run(R"(
+      WARN, ForkThread = noop, noop
+      function FafOnline_SwitchTo() return false, 'a search for a match is running' end
+      function FafOnline_RestartOn() return refusal == nil, refusal end
+      function FafOnline_FeaturedModFiles() return missing == nil, missing end
+      local real = import
+      function import(path)
+        if path == '/scfa/modules/lua/ui/launcher/updates.lua' then
+          return { StagedGameVersion = function() return 3842 end }
+        end
+        return real(path)
+      end
+      function Mission()
+        session = 'menu'
+        started, why = NewLauncher({ page = 'coop' }):PlayCoopAlone('scca_coop_e01')
+      end
+      function After()
+        session, said = nil, nil
+        NewLauncher({ page = 'coop', root = { Destroy = noop }, StopSounds = noop,
+          updates = { ApplyGameFiles = function() return false, 'lua.nx2 is in use' end },
+          notify = { Add = function(self, kind, title, text) said = text end } }):ResumeAfterBattle(battle.TakePending())
+      end
+      refusal = 'a search for a match is running'
+      Mission()
+      After())");
+    EXPECT_TRUE(Bool("return started == true and exits == 1"));
+    EXPECT_TRUE(Bool("return said ~= nil and string.find(said, refusal) ~= nil"));
+    Run("refusal = nil Mission() After()");
+    EXPECT_TRUE(Bool("return started == true and exits == 2 and said == nil"));
+    // Files that aren't there are known before: the battle goes on, and the page itself says it.
+    Run("missing = 'not on this computer' Mission()");
+    EXPECT_TRUE(Bool("return started == false and exits == 2 and string.find(why, missing) ~= nil"));
+    EXPECT_TRUE(Bool("return battle.TakePending() == nil"));
+    // Nor does it end for a mission during a search. The way to the usual files, which matches play on, stays open.
+    Run(R"(
+      missing = nil
+      function FafOnline_Status() return { loadedMod = 'faf', matchmaking = 'searching' } end
+      Mission())");
+    EXPECT_TRUE(Bool("return started == false and why == 'stop the search first' and exits == 2"));
+    Run(R"(
+      session = nil
+      assert(NewLauncher({ page = 'coop', root = { Destroy = noop }, StopSounds = noop }):RestartOn('faf',
+        { kind = 'search' })))");
+    // For anything but the search itself, only the way in place is open: a new start would end the search.
+    Run("restarted, first = NewLauncher({ page = 'coop' }):RestartOn('faf', { kind = 'campaign' })");
+    EXPECT_TRUE(Bool("return restarted == false and first == 'stop the search first'"));
+    // An update of FAF's files is tried again by itself: only a game that waited for it is lost.
+    Run("session = 'menu' battle.Leave('ApplyGameFiles', {}) After()");
+    EXPECT_TRUE(Bool("return exits == 3 and said == nil"));
+    Run("session = 'menu' battle.Leave('ApplyGameFiles', { { method = 'HostRequest', args = {} } }) After()");
+    EXPECT_TRUE(Bool("return exits == 4 and string.find(said, '3842') ~= nil and string.find(said, 'in use') ~= nil"));
+  }
+
+  // FAF's lobby takes no game from a player who searches: the page that asked says so, and the menu battle goes on.
+  TEST_F(
+    LuaLauncherHost,
+    NoGameIsHostedDuringASearch
+  )
+  {
+    Run(R"(
+      hosts, state = 0, 'searching'
+      function FafOnline_Status() return { loadedMod = 'faf', matchmaking = state } end
+      function FafOnline_Host() hosts = hosts + 1 return true end
+      session = 'menu'
+      hosted, why = NewLauncher({ page = 'online' }):HostRequest({ map = 'm', mod = 'faf' }))");
+    EXPECT_TRUE(Bool("return hosted == false and why == 'stop the search first' and hosts == 0"));
+    EXPECT_TRUE(Bool("return battle.TakePending() == nil"));
+    Run(
+      "state, session = 'idle', nil hosted = NewLauncher({ page = 'online' }):HostRequest({ map = 'm', mod = 'faf' })"
+    );
+    EXPECT_TRUE(Bool("return hosted == true and hosts == 1"));
+  }
+
+  // The files of a replay's version came, but a search began meanwhile: the next Watch still plays it on them.
+  TEST_F(
+    LuaLauncherHost,
+    ASearchDuringADownloadKeepsAReplaysOwnFiles
+  )
+  {
+    Run(
+      R"(
+      WARN, LOG, ForkThread, played = noop, noop, function(run) run() end, 0
+      local real = import
+      function import(path)
+        if path == '/scfa/modules/lua/ui/launcher/updates.lua' then
+          return { FafGameVersion = function() return 3842 end }
+        end
+        return real(path)
+      end
+      function FafOnline_Status() return { signIn = 'signedin', matchmaking = 'searching' } end
+      function FafLibrary_PrepareReplay(path) return true, path end
+      function FafGameFiles_Prepare() return true end
+      function FafGameFiles_State() return { state = 'ready', result = 'init' } end
+      function FafOnline_PlayReplayOn() played = played + 1 return false, 'no' end
+      watcher = NewLauncher({ ownFilesTried = {} })
+      watcher:WatchOnOwnFiles('r', { mod = 'faf', version = 3800, loadedMod = 'faf' }, function(text) said = text end))"
+    );
+    EXPECT_TRUE(Bool("return said == 'stop the search first' and played == 0 and watcher.ownFilesTried['r'] == nil"));
+    Run(R"(
+      function FafOnline_Status() return { signIn = 'signedin', matchmaking = 'idle' } end
+      watcher:WatchOnOwnFiles('r', { mod = 'faf', version = 3800, loadedMod = 'faf' }))");
+    EXPECT_TRUE(Bool("return played == 1 and watcher.ownFilesTried['r'] == true"));
   }
 
   // FAF's matchmaker makes its matches on FAF's usual files alone: a match found on others ended for everybody in it.
