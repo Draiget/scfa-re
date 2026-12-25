@@ -31,6 +31,7 @@
 #include "scfa/gal/Device.hpp"
 #include "scfa/gal/DeviceContext.hpp"
 #include "scfa/gal/Error.hpp"
+#include "scfa/gal/LongFrameLog.h"
 #if SCFA_PLATFORM_WINDOWS // the Direct3D 12 backend: Windows only (issue #255)
 #include "scfa/gal/backends/d3d12/DeviceD3D12.h"
 #endif
@@ -1756,6 +1757,7 @@ void CScApp::Main()
   }
 
   if (minimizedNow) {
+    scfa::gal::RestartLongFrame(); // Added in our engine implementation (ren_LongFrameLog)
     if (ServerSessionStarted()) {
       // Added in our engine implementation: a game that draws from a server's views takes them in this loop, so a
       // minimised one that waited for a window message took none: its server counted the player as gone after half

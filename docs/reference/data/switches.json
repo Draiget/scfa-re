@@ -7719,6 +7719,58 @@
   },
   {
    "names": [
+    "d3d_SlowFrameLog"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "0",
+   "startup": "`/con`",
+   "applies": "between frames",
+   "text": "Direct3D 12: a frame that takes longer than this many milliseconds (30 is a good value) gets one line in the log that says where its time went: the frame thread's own work, Present, the wait for the card and which frame it waited for, how long the card stood still before that frame with its commands queued and without, when the card ran each frame in flight, and what the display counted. The swap chain's facts (buffers, latency, tearing, the monitors the window lies on) are written once and again when the window moves. 0 measures nothing",
+   "group": "Renderer and graphics card"
+  },
+  {
+   "names": [
+    "d3d_SwapImages"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "5",
+   "startup": "`/con`",
+   "applies": "between frames",
+   "text": "Direct3D 12 without vsync: how many images the window's swap chain has, 2 to 8; 0 is as many as frames in flight, 3, which vsync and exclusive full screen always have. A desktop that composes the window keeps the image it shows until its next refresh, and a frame that draws into an image still kept can't start on the card. TITAN RTX, 3840×2130 window on a 60 Hz monitor, all effects, 3 → 5 images in four turns of a minute each: 47.9 → 57.8 FPS, frames over 33 ms 5.87 → 0.12 %, slowest 1 % about 40 → 23 ms, with the same 17.5 ms of the card a frame. Two more images take 65 MB at that size. A change makes the swap chain again, with one long frame",
+   "group": "Renderer and graphics card"
+  },
+  {
+   "names": [
+    "ren_ReleaseThread"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "between frames",
+   "text": "Direct3D 12 and Vulkan: textures and buffers the card is done with are given back to the driver on a thread of their own, because one release can take milliseconds; on Vulkan their memory is used again only after the thread has destroyed them. 0 releases them on the frame thread between two frames",
+   "group": "Renderer and graphics card"
+  },
+  {
+   "names": [
+    "ren_LongFrameLog"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "33",
+   "startup": "`/con`",
+   "applies": "between frames",
+   "text": "A frame of a running game that takes longer than this many milliseconds, and half as long again as its frames usually do (so a game held at 30 FPS has none in that), gets one line in the log with what the frame thread did in it: the sim step, the interface, script cleanup, models read, textures loaded, the draw thread, Present, the wait for the card, and the rest as \"other\" (Present and the wait are told apart on Direct3D 12 and Vulkan only). At most ten lines a minute, the rest is told as one count; menus and loading screens are left out. 0 is off. For what the card did in a slow Direct3D 12 frame see `d3d_SlowFrameLog`",
+   "group": "Renderer and graphics card"
+  },
+  {
+   "names": [
     "ren_DdsDirectLoad"
    ],
    "kind": "console variable",
@@ -7767,6 +7819,19 @@
    "startup": "`/con`",
    "applies": "live",
    "text": "A planned building's ghost appears once a worker thread has read its textures, instead of reading and unpacking them in the frame that first draws it; after 2 s it is made either way",
+   "group": "Renderer and graphics card"
+  },
+  {
+   "names": [
+    "ren_UnitReadAhead"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "The models and textures of a unit kind are read by a worker thread from the order that builds it on, for every army, and its textures go to the card one a frame, instead of all in the frame that first draws the unit. Files are kept for two minutes for a unit that does not come, at most 48 kinds (12 in the 32-bit game). 0 reads them when the unit is first drawn",
    "group": "Renderer and graphics card"
   },
   {

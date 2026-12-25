@@ -56,6 +56,8 @@
 #include "scfa/gal/IndexBufferContext.hpp"
 #include "scfa/gal/PipelineDefer.h"
 #include "scfa/gal/PlacedResources.h"
+#include "scfa/gal/FramePacing.h"
+#include "scfa/gal/LongFrameLog.h"
 #include "scfa/gal/RenderProfiler.h"
 #include "scfa/gal/RenderTargetContext.hpp"
 #include "scfa/gal/TextureContext.h"
@@ -518,11 +520,12 @@ namespace scfa::gal
     mPipelineState.reset();
     mCursor.Destroy();
     if (mDevice != VK_NULL_HANDLE) {
+      mReleaser.Stop();
       mSubmittedSerial = ~0ULL >> 1U; // everything retired below is complete
       for (Garbage& garbage : mGarbage) {
         garbage.serial = 0U;
       }
-      CollectCompleted();
+      CollectAll();
       mPipelineMemo.Clear();
       CollectPendingPipelines(); // into mPipelines, destroyed below
       for (auto& [key, pipeline] : mPipelines) {
@@ -1209,7 +1212,7 @@ namespace scfa::gal
       CheckVk("DeviceVulkan.cpp", __LINE__, Vk().vkCreateImage(mDevice, &info, nullptr, &image.image));
       VkMemoryRequirements requirements{};
       Vk().vkGetImageMemoryRequirements(mDevice, image.image, &requirements);
-      image.memory = mMemory.Allocate(requirements, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT, false);
+      image.memory = AllocateMemory(requirements, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT, false);
       CheckVk(
         "DeviceVulkan.cpp",
         __LINE__,
@@ -1514,7 +1517,7 @@ namespace scfa::gal
     // The presentation engine may still read the old images, and CreateSwapChain replaces the semaphores the
     // last presents wait on. A resize is rare: wait for the device.
     Vk().vkDeviceWaitIdle(mDevice);
-    CollectCompleted();
+    CollectAll();
     const VkExtent2D before = swapChain.extent;
     try {
       if (!CreateSwapChain(swapChain, swapChain.extent.width, swapChain.extent.height)) {
@@ -1606,7 +1609,7 @@ namespace scfa::gal
     CheckVk("DeviceVulkan.cpp", __LINE__, Vk().vkCreateImage(mDevice, &info, nullptr, &buffer.image.image));
     VkMemoryRequirements requirements{};
     Vk().vkGetImageMemoryRequirements(mDevice, buffer.image.image, &requirements);
-    buffer.image.memory = mMemory.Allocate(requirements, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT, false);
+    buffer.image.memory = AllocateMemory(requirements, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT, false);
     CheckVk(
       "DeviceVulkan.cpp",
       __LINE__,
@@ -2140,8 +2143,25 @@ namespace scfa::gal
     CheckFrame(__LINE__, Vk().vkWaitSemaphores(mDevice, &info, ~0ULL), "waiting for a submission");
   }
 
+  void DeviceVulkan::DestroyGarbage(
+    const Garbage& garbage
+  ) const noexcept
+  {
+    if (garbage.view != VK_NULL_HANDLE) {
+      Vk().vkDestroyImageView(mDevice, garbage.view, nullptr);
+    }
+    if (garbage.image != VK_NULL_HANDLE) {
+      Vk().vkDestroyImage(mDevice, garbage.image, nullptr);
+    }
+    if (garbage.buffer != VK_NULL_HANDLE) {
+      Vk().vkDestroyBuffer(mDevice, garbage.buffer, nullptr);
+    }
+  }
+
   void DeviceVulkan::CollectCompleted()
   {
+    std::vector<Garbage> released;
+    std::vector<VkDeviceMemory> emptied; // blocks nothing lies in any more
     std::uint64_t completed = 0U;
     Vk().vkGetSemaphoreCounterValue(mDevice, mTimeline, &completed);
     mUpload.Retire(completed);
@@ -2149,16 +2169,13 @@ namespace scfa::gal
     for (std::size_t index = 0U; index < mGarbage.size(); ++index) {
       Garbage& garbage = mGarbage[index];
       if (garbage.serial <= completed) {
-        if (garbage.view != VK_NULL_HANDLE) {
-          Vk().vkDestroyImageView(mDevice, garbage.view, nullptr);
+        // A view alone is of an image that isn't ours, a window's, which may go as soon as this returns.
+        if (gReleaseThread && (garbage.image != VK_NULL_HANDLE || garbage.buffer != VK_NULL_HANDLE)) {
+          released.push_back(garbage);
+        } else {
+          DestroyGarbage(garbage);
+          mMemory.Free(garbage.memory, &emptied);
         }
-        if (garbage.image != VK_NULL_HANDLE) {
-          Vk().vkDestroyImage(mDevice, garbage.image, nullptr);
-        }
-        if (garbage.buffer != VK_NULL_HANDLE) {
-          Vk().vkDestroyBuffer(mDevice, garbage.buffer, nullptr);
-        }
-        mMemory.Free(garbage.memory);
         continue;
       }
       if (kept != index) {
@@ -2167,6 +2184,60 @@ namespace scfa::gal
       ++kept;
     }
     mGarbage.resize(kept);
+
+    // The memory of what the thread has destroyed since: only now can something else be placed there.
+    std::vector<vulkan::Allocation> memory;
+    {
+      const std::lock_guard<std::mutex> lock(mReleasedLock);
+      memory.swap(mReleasedMemory);
+    }
+    for (const vulkan::Allocation& allocation : memory) {
+      mMemory.Free(allocation, &emptied);
+    }
+    if (released.empty() && emptied.empty()) {
+      return;
+    }
+    const auto release = [this, released = std::move(released), emptied = std::move(emptied)] {
+      for (const Garbage& garbage : released) {
+        DestroyGarbage(garbage);
+      }
+      for (const VkDeviceMemory block : emptied) {
+        Vk().vkFreeMemory(mDevice, block, nullptr);
+      }
+      const std::lock_guard<std::mutex> lock(mReleasedLock);
+      for (const Garbage& garbage : released) {
+        mReleasedMemory.push_back(garbage.memory);
+      }
+    };
+    if (gReleaseThread) {
+      mReleaser.Give(release);
+    } else {
+      release();
+    }
+  }
+
+  vulkan::Allocation DeviceVulkan::AllocateMemory(
+    const VkMemoryRequirements& requirements,
+    const VkMemoryPropertyFlags required,
+    const bool linear
+  )
+  {
+    try {
+      return mMemory.Allocate(requirements, required, linear);
+    } catch (const Error&) {
+      // The memory of what the thread still destroys may be all that is missing.
+      CollectAll();
+      return mMemory.Allocate(requirements, required, linear);
+    }
+  }
+
+  void DeviceVulkan::CollectAll()
+  {
+    const std::lock_guard<std::recursive_mutex> lock(mMutex);
+    CollectCompleted();
+    mReleaser.Stop();
+    CollectCompleted(); // the memory of what the thread has destroyed
+    mReleaser.Stop();
   }
 
   void DeviceVulkan::AcquireNextImages()
@@ -2185,6 +2256,7 @@ namespace scfa::gal
         continue;
       }
       const auto acquire = [&] {
+        const FramePartScope partAcquire(FramePart::Present); // the driver may wait for the display here
         return Vk().vkAcquireNextImageKHR(
           mDevice, swapChain.swapchain, ~0ULL, frame.acquire[index], VK_NULL_HANDLE, &swapChain.acquired
         );
@@ -2266,7 +2338,7 @@ namespace scfa::gal
     CheckVk("DeviceVulkan.cpp", __LINE__, Vk().vkCreateBuffer(mDevice, &info, nullptr, &buffer.buffer));
     VkMemoryRequirements requirements{};
     Vk().vkGetBufferMemoryRequirements(mDevice, buffer.buffer, &requirements);
-    buffer.memory = mMemory.Allocate(requirements, memory, true);
+    buffer.memory = AllocateMemory(requirements, memory, true);
     CheckVk(
       "DeviceVulkan.cpp",
       __LINE__,
@@ -2588,7 +2660,7 @@ namespace scfa::gal
     VkMemoryRequirements requirements{};
     Vk().vkGetBufferMemoryRequirements(mDevice, readback.buffer, &requirements);
     readback.memory =
-      mMemory.Allocate(requirements, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT, true);
+      AllocateMemory(requirements, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT, true);
     CheckVk(
       "DeviceVulkan.cpp",
       __LINE__,
@@ -3092,6 +3164,7 @@ namespace scfa::gal
     const TextureContext* const context
   )
   {
+    const FramePartScope part(FramePart::TextureLoad);
     const std::lock_guard<std::recursive_mutex> lock(mMutex);
     imaging::Image image;
     DXGI_FORMAT dxgiFormat = DXGI_FORMAT_UNKNOWN;
@@ -3173,7 +3246,7 @@ namespace scfa::gal
     CheckVk("DeviceVulkan.cpp", __LINE__, Vk().vkCreateImage(mDevice, &info, nullptr, &tracked.image));
     VkMemoryRequirements requirements{};
     Vk().vkGetImageMemoryRequirements(mDevice, tracked.image, &requirements);
-    tracked.memory = mMemory.Allocate(requirements, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT, false);
+    tracked.memory = AllocateMemory(requirements, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT, false);
     CheckVk(
       "DeviceVulkan.cpp",
       __LINE__,
@@ -3283,7 +3356,7 @@ namespace scfa::gal
     CheckVk("DeviceVulkan.cpp", __LINE__, Vk().vkCreateImage(mDevice, &info, nullptr, &image.image));
     VkMemoryRequirements requirements{};
     Vk().vkGetImageMemoryRequirements(mDevice, image.image, &requirements);
-    image.memory = mMemory.Allocate(requirements, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT, false);
+    image.memory = AllocateMemory(requirements, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT, false);
     CheckVk(
       "DeviceVulkan.cpp",
       __LINE__,
@@ -3716,7 +3789,7 @@ namespace scfa::gal
 
     ReleaseRenderTargets();
     Vk().vkDeviceWaitIdle(mDevice);
-    CollectCompleted();
+    CollectAll();
     for (std::size_t headIndex = 0U; headIndex < mSwapChains.size(); ++headIndex) {
       if (!rebuild[headIndex]) {
         continue;
@@ -3767,7 +3840,7 @@ namespace scfa::gal
     }
     Submit(true, false);
     Vk().vkDeviceWaitIdle(mDevice);
-    CollectCompleted();
+    CollectAll();
     DestroySwapChain(swapChain, false);
   }
 
@@ -4009,7 +4082,10 @@ namespace scfa::gal
       present.swapchainCount = 1U;
       present.pSwapchains = &swapChain.swapchain;
       present.pImageIndices = &swapChain.acquired;
-      const VkResult result = Vk().vkQueuePresentKHR(mQueue, &present);
+      const VkResult result = [&] {
+        const FramePartScope partPresent(FramePart::Present);
+        return Vk().vkQueuePresentKHR(mQueue, &present);
+      }();
       if (result == VK_ERROR_DEVICE_LOST) {
         CheckFrame(__LINE__, result, "presenting");
       } else if (swapChain.scaled && (result == VK_ERROR_OUT_OF_DATE_KHR || result == VK_SUBOPTIMAL_KHR)) {
@@ -4032,7 +4108,10 @@ namespace scfa::gal
     if constexpr (!kPresentWaitsForCard) {
       waitStart = std::chrono::steady_clock::now();
     }
-    WaitForSerial(frame.serial);
+    {
+      const FramePartScope partWait(FramePart::CardWait);
+      WaitForSerial(frame.serial);
+    }
     NoteFramePresented(waitStart);
     CollectCompleted();
     CheckFrame(__LINE__, Vk().vkResetCommandPool(mDevice, frame.pool, 0U), "resetting a command pool");

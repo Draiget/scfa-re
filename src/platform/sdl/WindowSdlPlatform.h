@@ -23,6 +23,13 @@ namespace platform::window::sdl
   // After SDL_Init, and before SDL_Quit.
   void OnInit();
   void OnShutdown();
+  /**
+   * Reports that the player asks the program to end, as EventType::QuitRequested.
+   *
+   * It goes through SDL's queue, behind what happened to the window before; if that is full, ahead of it. On the main
+   * thread, after SDL_Init.
+   */
+  void QueueQuitRequest();
   // The SDL_PropertiesID a top-level window is about to be made from: what the system adds.
   void OnCreateProperties(unsigned int properties);
   // A window was made (still hidden), or is about to be destroyed.

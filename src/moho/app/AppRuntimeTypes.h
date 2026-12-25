@@ -52,8 +52,7 @@ public:
   }
 
   /**
-   * If the frame is iconized, exits the wx main loop; otherwise requests the
-   * Moho escape dialog.
+   * The player closes this window: the game asks first, or ends (platform/shell/QuitRequest.h, issue #881).
    */
   void OnCloseWindow(ShellCloseEvent& event);
 
@@ -499,6 +498,11 @@ namespace moho
      * Clears the loop-keepalive flag so wx main-loop pumping exits.
      */
     void ExitMainLoop() override;
+
+    /**
+     * Added in our engine implementation (issue #881): asks first during a match (WSupComFrame.cpp).
+     */
+    void OnQuitRequested() override;
 
     /**
      * Returns wxApp::m_keepGoing, the flag ExitMainLoop clears.

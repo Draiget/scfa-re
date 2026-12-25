@@ -73,6 +73,7 @@ namespace scfa::gal::dxgi
   {
     Release();
     mDesc = desc;
+    mAskedImages = desc.bufferCount;
 
     HRESULT result = E_FAIL;
     IDXGIFactory2* const factory2 = factory.Get2();

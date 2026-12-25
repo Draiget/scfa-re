@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-25",
   "previous": "2026.12.004",
-  "commit": "d199823a792fdefc594fff51a06e87b5248d7736",
+  "commit": "0bc016d7a086fa0a3ebdcd817ba474b6ee2f0833",
   "areas": [
     {
       "name": "Speed",
@@ -703,6 +703,20 @@
           "text": "With the original look, the Options window costs the graphics card less while the chat is open.",
           "commits": [
             "c0605dd71"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "On Direct3D 12 in a window the picture stutters less when the graphics card is fully busy.",
+          "commits": [
+            "3d880b80f"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Fewer short freezes when a kind of unit appears for the first time or graphics memory is freed.",
+          "commits": [
+            "0bc016d7a"
           ]
         }
       ]
@@ -3638,6 +3652,16 @@
           "pulls": [
             990
           ]
+        },
+        {
+          "type": "fixed",
+          "text": "On a Mac, Cmd+Q asks before it ends a match. So does closing a minimized game on every system.",
+          "commits": [
+            "4c8a1a383"
+          ],
+          "pulls": [
+            948
+          ]
         }
       ]
     },
@@ -3753,6 +3777,27 @@
           ],
           "pulls": [
             1073
+          ]
+        },
+        {
+          "type": "new",
+          "text": "New console variable `d3d_SlowFrameLog` writes a log line for every Direct3D 12 frame over that many milliseconds, with where its time went.",
+          "commits": [
+            "6293cfcab"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "New console variable `d3d_SwapImages` sets how many images the Direct3D 12 window's swap chain has without vsync (0 is the old three).",
+          "commits": [
+            "3d880b80f"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "New console variables `ren_UnitReadAhead`, `ren_ReleaseThread` and `ren_LongFrameLog`.",
+          "commits": [
+            "0bc016d7a"
           ]
         }
       ]
