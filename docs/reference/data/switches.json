@@ -3033,6 +3033,18 @@
   },
   {
    "names": [
+    "ui_CaretApart"
+   ],
+   "kind": "console variable",
+   "area": "Interface",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "Interface: draws the blinking caret of a text box in a draw of its own. The caret has another opacity each frame, so in a draw with its neighbours it kept all of them from being drawn from last frame's layer (`ui_DrawLayers`). 0 draws it together with them. Original look with chat, net graph and Options open, GTX 1060, Direct3D 12, 1920x1080: interface pass 0.43 instead of 0.69 ms on the graphics card; no change with the remastered look."
+  },
+  {
+   "names": [
     "ui_EdgesMemo"
    ],
    "kind": "console variable",

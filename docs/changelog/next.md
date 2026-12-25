@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2026-12-25 · up to [`381a685`](https://github.com/Draiget/scfa-re/commit/381a68569671521cda5594d8a23fe719fe4c64a3) · changes since [2026.12.004](2026.12.004.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.004...master)
+On master, in no release yet. Last change 2026-12-25 · up to [`c0605dd`](https://github.com/Draiget/scfa-re/commit/c0605dd7144c11227d3afb69d60201384cafe930) · changes since [2026.12.004](2026.12.004.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.004...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 158 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 2 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 99 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 222
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 158 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 2 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 100 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 222
 
 ## Speed
 
@@ -99,6 +99,7 @@ On master, in no release yet. Last change 2026-12-25 · up to [`381a685`](https:
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Large armies standing still take less of the processor's time. <a href="https://github.com/Draiget/scfa-re/commit/e89e2f528" title="Commit e89e2f5"><img src="badges/commit.svg" alt="commit e89e2f5" height="14" align="absmiddle"></a>
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Scrolling the player list in launcher Chat is now smooth without stutters. [#1091](https://github.com/Draiget/scfa-re/pull/1091) <a href="https://github.com/Draiget/scfa-re/commit/d1fd15ec8" title="Commit d1fd15e"><img src="badges/commit.svg" alt="commit d1fd15e" height="14" align="absmiddle"></a>
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> On Macs with Apple silicon the simulation of a large game takes about a tenth less time per step. [#1093](https://github.com/Draiget/scfa-re/pull/1093) <a href="https://github.com/Draiget/scfa-re/commit/7f1b07203" title="Commit 7f1b072"><img src="badges/commit.svg" alt="commit 7f1b072" height="14" align="absmiddle"></a>
+- <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> With the original look, the Options window costs the graphics card less while the chat is open. <a href="https://github.com/Draiget/scfa-re/commit/c0605dd71" title="Commit c0605dd"><img src="badges/commit.svg" alt="commit c0605dd" height="14" align="absmiddle"></a>
 
 ## Gameplay
 

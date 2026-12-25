@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-25",
   "previous": "2026.12.004",
-  "commit": "381a68569671521cda5594d8a23fe719fe4c64a3",
+  "commit": "c0605dd7144c11227d3afb69d60201384cafe930",
   "areas": [
     {
       "name": "Speed",
@@ -696,6 +696,13 @@
           ],
           "pulls": [
             1093
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "With the original look, the Options window costs the graphics card less while the chat is open.",
+          "commits": [
+            "c0605dd71"
           ]
         }
       ]
