@@ -172,8 +172,8 @@ def main():
         sums = f.read().strip()
 
     if release:
-        lines = ["**[Download and install](%s)**: one button gets the right file for your system. To do it by hand, see "
-                 "Install at the end." % DOWNLOAD_PAGE, "",
+        lines = ["**[Download and install](%s)**: one button gets the right file for your system. To do it by hand, "
+                 "see Install at the end." % DOWNLOAD_PAGE, "",
                  "Release %s, built from master at [`%s`](%s/commit/%s)." % (tag, sha[:7], REPO, sha), "",
                  changed, "", "## Checks", "", parity_line(), ""]
     else:
