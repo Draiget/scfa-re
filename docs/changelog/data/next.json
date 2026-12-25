@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-25",
   "previous": "2026.12.004",
-  "commit": "e89e2f52885a9a16a000cf28c42f4fd29d290d71",
+  "commit": "e1eaadc4514819a40840429d7625495422964a85",
   "areas": [
     {
       "name": "Speed",
@@ -676,6 +676,16 @@
           "text": "Large armies standing still take less of the processor's time.",
           "commits": [
             "e89e2f528"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Scrolling the player list in launcher Chat is now smooth without stutters.",
+          "commits": [
+            "d1fd15ec8"
+          ],
+          "pulls": [
+            1091
           ]
         }
       ]
@@ -1836,6 +1846,16 @@
           "pulls": [
             1073
           ]
+        },
+        {
+          "type": "fixed",
+          "text": "The mouse pointer in the game now has the size set in Windows (Settings > Accessibility > Mouse pointer); before, it stayed small.",
+          "commits": [
+            "e1eaadc45"
+          ],
+          "pulls": [
+            1106
+          ]
         }
       ]
     },
@@ -2314,6 +2334,16 @@
           ],
           "pulls": [
             1098
+          ]
+        },
+        {
+          "type": "new",
+          "text": "Click the lobby rating heading to sort high first, low first or return to seat order.",
+          "commits": [
+            "fe3b3d61e"
+          ],
+          "pulls": [
+            1118
           ]
         }
       ]
@@ -2981,6 +3011,16 @@
           ],
           "pulls": [
             1116
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "With Direct3D 11 too, the game no longer crashes while it loads one of the rare textures that Microsoft's old texture library fails on.",
+          "commits": [
+            "e369f39a1"
+          ],
+          "pulls": [
+            1138
           ]
         }
       ]
@@ -3752,6 +3792,16 @@
           ],
           "pulls": [
             1077
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "On a Mac, full screen no longer switches your display to another resolution. Where you never chose a size, the game takes your display's own in full screen and 1920x1080 in a window, on every system.",
+          "commits": [
+            "ac5691a5f"
+          ],
+          "pulls": [
+            947
           ]
         }
       ]
