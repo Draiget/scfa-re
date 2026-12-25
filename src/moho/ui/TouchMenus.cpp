@@ -156,8 +156,42 @@ namespace
   /// The serial of the finger that has asked last, and the answer with the serial it is for.
   std::atomic<std::uint32_t> gListSerial{0};
   std::atomic<std::uint64_t> gListAnswer{0};
+  std::uint32_t gListAppliedSerial = 0;
   moho::WeakPtr<moho::CMauiControl> gList;
   platform::touch::list_drag::ListDrag gListDrag;
+  bool gListSmooth = false;
+
+  [[nodiscard]] Argument PackSerialFloat(
+    const std::uint32_t serial,
+    const float value
+  )
+  {
+    std::uint32_t bits = 0;
+    std::memcpy(&bits, &value, sizeof(bits));
+    return static_cast<Argument>(serial) << 32 | static_cast<Argument>(bits);
+  }
+
+  [[nodiscard]] float UnpackFloat(
+    const Argument packed
+  )
+  {
+    const auto bits = static_cast<std::uint32_t>(packed & 0xFFFFFFFFU);
+    float value = 0;
+    std::memcpy(&value, &bits, sizeof(value));
+    return value;
+  }
+
+  [[nodiscard]] bool HasScrollTouch(
+    moho::CMauiControl* const control
+  )
+  {
+    if (control == nullptr) {
+      return false;
+    }
+    LuaPlus::LuaObject script{};
+    control->FindScript(&script, "ScrollTouch");
+    return static_cast<bool>(script);
+  }
 
   /// On the main thread: what list a finger that has come down here would scroll.
   void LookForList(
@@ -166,6 +200,7 @@ namespace
   {
     gListDrag = platform::touch::list_drag::ListDrag{};
     moho::CMauiControl* list = nullptr;
+    bool smooth = false;
     int answer = kNoList;
     try {
       moho::CMauiControl* const under = ControlAt(
@@ -173,25 +208,41 @@ namespace
         static_cast<float>(moho::touch::task::Coordinate(place, 1))
       );
       list = ScrollableFrom(under);
+      smooth = HasScrollTouch(list);
       answer = list != nullptr ? kList : under != nullptr ? kWheel : kNoList;
     } catch (const std::exception& exception) {
       scfa::Warnf("Touch: %s", exception.what());
     }
+    const auto serial = static_cast<std::uint32_t>(place >> 32);
+    gListAppliedSerial = serial;
     gList.ResetFromObject(list);
-    const std::uint64_t serial = static_cast<std::uint32_t>(place >> 32);
-    gListAnswer.store(serial << 8 | static_cast<std::uint64_t>(answer));
+    gListSmooth = smooth;
+    if (smooth) {
+      try {
+        list->RunScriptStringNum("ScrollTouch", "stop", 0.0f);
+      } catch (const std::exception& exception) {
+        scfa::Warnf("Touch: %s", exception.what());
+      }
+    }
+    gListAnswer.store(static_cast<std::uint64_t>(serial) << 8 | static_cast<std::uint64_t>(answer));
     TellLayer();
   }
 
-  /// On the main thread: this much of a finger's drag, as a float's bits; the list takes what it can.
+  /// On the main thread: this much of a finger's drag, packed with its list serial; stale gestures are ignored.
   void ScrollList(
-    const Argument dragBits
+    const Argument packed
   )
   {
-    float drag = 0;
-    std::memcpy(&drag, &dragBits, sizeof(drag));
+    if (static_cast<std::uint32_t>(packed >> 32) != gListAppliedSerial) {
+      return;
+    }
+    const float drag = UnpackFloat(packed);
     try {
       if (moho::CMauiControl* const list = gList.GetObjectPtr()) {
+        if (gListSmooth) {
+          list->RunScriptStringNum("ScrollTouch", "drag", drag);
+          return;
+        }
         const moho::SMauiScrollValues values = list->GetScrollValues(moho::MSA_Vert);
         const float lines = values.mMaxVisible - values.mMinVisible;
         const float height =
@@ -209,6 +260,24 @@ namespace
           }
           );
         }
+      }
+    } catch (const std::exception& exception) {
+      scfa::Warnf("Touch: %s", exception.what());
+    }
+  }
+
+  /// On the main thread: the scroll ended at `packed` velocity (picture pixels/s downward) with its list serial.
+  void FlingList(
+    const Argument packed
+  )
+  {
+    if (static_cast<std::uint32_t>(packed >> 32) != gListAppliedSerial || !gListSmooth) {
+      return;
+    }
+    const float velocity = UnpackFloat(packed);
+    try {
+      if (moho::CMauiControl* const list = gList.GetObjectPtr()) {
+        list->RunScriptStringNum("ScrollTouch", "fling", velocity);
       }
     } catch (const std::exception& exception) {
       scfa::Warnf("Touch: %s", exception.what());
@@ -266,7 +335,12 @@ void moho::touch::menus::ScrollList(
   const float drag
 )
 {
-  Argument bits = 0;
-  std::memcpy(&bits, &drag, sizeof(drag));
-  host::RunOnGameThread(&::ScrollList, bits);
+  host::RunOnGameThread(&::ScrollList, PackSerialFloat(gListSerial.load(), drag));
+}
+
+void moho::touch::menus::FlingList(
+  const float velocity
+)
+{
+  host::RunOnGameThread(&::FlingList, PackSerialFloat(gListSerial.load(), velocity));
 }

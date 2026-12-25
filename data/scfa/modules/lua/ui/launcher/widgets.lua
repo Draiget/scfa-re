@@ -1753,9 +1753,11 @@ function DialogHeight(most)
     return math.min(most, height - (Theme.Low() and 16 or 60))
 end
 
---- Lets a finger dragged over `area` take `list` along, row by row (docs/playing/TOUCH_CONTROLS.md, "Menus"): area says what
+--- Lets a finger dragged over `area` take `list` along (docs/playing/TOUCH_CONTROLS.md, "Menus"): area says what
 --- FAF's own lists say of themselves. list:Scrolled() -> first, shown, total; ScrollTo(first) shows it from that row on.
-function FollowFinger(area, list, ScrollTo)
+--- Lists with sub-row scrolling (`smooth == true`, `ScrollToFloat`, or `Jump`) also expose `area.ScrollTouch` for 1:1
+--- pixel drags and inertial fling glides.
+function FollowFinger(area, list, ScrollTo, smooth)
     area.IsScrollable = function(self, axis)
         return axis == 'Vert'
     end
@@ -1766,6 +1768,74 @@ function FollowFinger(area, list, ScrollTo)
     area.ScrollLines = function(self, axis, lines)
         local first, shown, total = list:Scrolled()
         ScrollTo(math.max(1, math.min(first + lines, total - shown + 1)))
+    end
+    if smooth == true or list.ScrollToFloat ~= nil or list.Jump ~= nil then
+        local flingKey = {}
+        local boostKey = {}
+        local function AreaHeight()
+            local h = area.Height and area.Height() or 0
+            if h <= 0 and area.Top and area.Bottom then
+                h = area.Bottom() - area.Top()
+            end
+            return h
+        end
+        local function StopFling()
+            if Anim.StopFollow then
+                Anim.StopFollow(flingKey)
+            end
+        end
+        local function SetBoost(on)
+            if Anim.Boost then
+                Anim.Boost(boostKey, on)
+            end
+        end
+        area.ScrollTouch = function(self, mode, value)
+            if mode == 'stop' then
+                StopFling()
+                SetBoost(false)
+            elseif mode == 'drag' then
+                StopFling()
+                SetBoost(true)
+                local first, shown, total = list:Scrolled()
+                local height = AreaHeight()
+                if shown > 0 and height > 0 and total > shown then
+                    local maxFirst = math.max(1, total - shown + 1)
+                    local nextFirst = math.max(1, math.min(first - (value or 0) * (shown / height), maxFirst))
+                    ScrollTo(nextFirst)
+                end
+            elseif mode == 'fling' then
+                SetBoost(false)
+                if Anim.Fling then
+                    Anim.Fling(flingKey, value, {
+                        getState = function()
+                            local cur, curShown, curTotal = list:Scrolled()
+                            local curH = AreaHeight()
+                            local curMax = math.max(1, curTotal - curShown + 1)
+                            local pxPerUnit = (curShown > 0 and curH > 0) and (curH / curShown) or 0
+                            return cur, 1, curMax, pxPerUnit
+                        end,
+                        apply = ScrollTo,
+                    })
+                else
+                    StopFling()
+                end
+            end
+        end
+        if list.ScrollWheel then
+            local origWheel = list.ScrollWheel
+            list.ScrollWheel = function(self, ...)
+                StopFling()
+                return origWheel(self, unpack(arg))
+            end
+        end
+        local prevDestroy = area.OnDestroy
+        area.OnDestroy = function(self)
+            StopFling()
+            SetBoost(false)
+            if prevDestroy then
+                prevDestroy(self)
+            end
+        end
     end
 end
 
@@ -1842,6 +1912,9 @@ function ScrollMark(area, list)
             return false
         end
         if event.Type == 'WheelRotation' then
+            if area.ScrollTouch then
+                area:ScrollTouch('stop', 0)
+            end
             if list.ScrollWheel then
                 list:ScrollWheel(event)
                 return true
@@ -1861,6 +1934,9 @@ function ScrollMark(area, list)
             over = false
             Style()
         elseif event.Type == 'ButtonPress' and event.Modifiers.Left then
+            if area.ScrollTouch then
+                area:ScrollTouch('stop', 0)
+            end
             local y = event.MouseY
             if y >= thumb.Top() and y <= thumb.Bottom() then
                 mark.offset = y - thumb.Top()

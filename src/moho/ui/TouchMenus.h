@@ -28,6 +28,8 @@ namespace moho::touch::menus
   [[nodiscard]] int ListAnswer();
   // This much of a finger's drag, in the picture's pixels positive downwards, for the last finger's list.
   void ScrollList(float drag);
+  // The scroll ended at `velocity` picture pixels per second positive downwards (0 when paused/cancelled).
+  void FlingList(float velocity);
 
   // Whether a press here lands on a scroll bar itself, not on one of its arrows. Main thread.
   [[nodiscard]] bool OnScrollBar(float x, float y);
