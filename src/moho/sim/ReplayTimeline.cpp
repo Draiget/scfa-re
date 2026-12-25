@@ -57,6 +57,10 @@
 #include "moho/sim/STIMap.h"
 #include "moho/sim/RRuleGameRules.h"
 #include "moho/sim/WldSessionInfo.h"
+#include "platform/ProgramFolder.h"
+#if SCFA_PLATFORM_POSIX
+#include "platform/posix/SystemPosix.h"
+#endif
 
 namespace moho
 {
@@ -74,7 +78,9 @@ namespace moho
     int replay_KeyframeMaxMB = 2048;
     TConVar<int> gTConVar_replay_KeyframeMaxMB(
       "replay_KeyframeMaxMB",
-      "Disk space a replay's keyframes may take, compressed, in replay_keyframes next to the exe. Past it, every "
+      "Disk space a replay's keyframes may take, compressed, in replay_keyframes (docs/playing/REPLAY_VIEWER.md). Past "
+      "it, "
+      "every "
       "second "
       "one of the older half goes, oldest first.",
       &replay_KeyframeMaxMB
@@ -189,14 +195,22 @@ namespace moho
       }
     }
 
-    /** `replay_keyframes` next to the exe, or in the temporary folder when the exe's folder can't be written. */
+    /** `replay_keyframes` next to the exe or its app bundle (platform::ProgramFolder), or in the temporary folder when
+     * that can't be written. */
     [[nodiscard]] const std::filesystem::path& KeyframeRoot()
     {
       static const std::filesystem::path root = [] {
-        wchar_t exePath[MAX_PATH] = {};
         std::error_code ignored;
-        if (::GetModuleFileNameW(nullptr, exePath, MAX_PATH) != 0) {
-          std::filesystem::path beside = std::filesystem::path(exePath).parent_path() / "replay_keyframes";
+#if SCFA_PLATFORM_WINDOWS
+        wchar_t exePath[MAX_PATH] = {};
+        (void)::GetModuleFileNameW(nullptr, exePath, MAX_PATH);
+        const std::filesystem::path folder = std::filesystem::path(exePath).parent_path();
+#else
+        const std::filesystem::path folder =
+          std::string(platform::ProgramFolder(platform::posix::ExecutablePath())); // none inside an installed Mac app
+#endif
+        if (!folder.empty()) {
+          const std::filesystem::path beside = folder / "replay_keyframes";
           std::filesystem::create_directories(beside, ignored);
           const std::filesystem::path probe = beside / "probe.tmp";
           std::FILE* file = nullptr;
@@ -682,10 +696,13 @@ namespace moho
       const std::string initText = DISK_PathText(init);
       const std::string logPath = (directory / "prepare.log").string();
       const std::string directoryText = directory.string();
-      const std::string selfText = self.string();
-      const std::string folder = self.parent_path().string();
+      const std::string selfText = platform::posix::ExecutablePath();
+      // The hidden process finds a relative /init beside its first argument (DISK_GetLaunchDir), and a relative replay
+      // in the current folder, as this one did. The client in a Mac app bundle is started beside the bundle.
+      std::string started(platform::ProgramFolder(selfText));
+      started = started.empty() ? selfText : started + self.filename().string();
       std::vector<std::string> arguments = {
-        selfText,
+        started,
         "/replaykeyframes",
         "--keep-client-data",
         "--label",
@@ -727,8 +744,7 @@ namespace moho
       const pid_t child = ::fork();
       if (child == 0) {
         (void)::setpriority(PRIO_PROCESS, 0, 10);
-        (void)::chdir(folder.c_str());
-        ::execv(argv[0], argv.data());
+        ::execv(selfText.c_str(), argv.data());
         ::_exit(127);
       }
       if (child < 0) {
