@@ -1035,6 +1035,9 @@ namespace scfa::headless
         }
         viewBench->EnableTeamViews();
       }
+      if (options.viewArmies != 0u) {
+        viewBench->SetViewArmies(options.viewArmies);
+      }
       if (options.viewPoses) {
         viewBench->EnablePoses();
       }

@@ -976,6 +976,36 @@ namespace scfa::remote
     };
   }
 
+  namespace
+  {
+    /**
+     * The session table ids a record holds, for the dump: sounds, underlay, custom name, range visuals. With `tables`
+     * as its client numbers them.
+     */
+    [[nodiscard]] std::string TableIdsText(
+      const wire::SEntityRecord& record,
+      const wire::CClientTables* const tables
+    )
+    {
+      const auto sound = [tables](const std::uint32_t id) {
+        return tables != nullptr ? tables->KnownSound(id) : id;
+      };
+      const auto name = [tables](const std::uint32_t id) {
+        return tables != nullptr ? tables->KnownName(id) : id;
+      };
+      const wire::SAppearance& look = record.appearance;
+      std::string text =
+        std::format("s{:x},{:x} u{:x}", sound(look.ambientSound), sound(look.rumbleSound), name(look.underlay));
+      if (record.isUnit) {
+        text += std::format(" n{:x}", name(record.unit.detail->customName));
+        for (const wire::SUnitWeapon& weapon : record.unit.detail->weapons) {
+          text += std::format(" w{:x},{:x}", name(weapon.minRangeVisual), name(weapon.maxRangeVisual));
+        }
+      }
+      return text;
+    }
+  } // namespace
+
   void CViewFrames::DumpViews()
   {
     // Each army's client: its own view, with its team's less the blips of its own units. Props only as a sum, as there
@@ -1029,13 +1059,14 @@ namespace scfa::remote
             const wire::SEntityRecord& mine = own != kNoOwn ? held.own[own] : record;
             std::println(
               mViewDump,
-              "{} {} {:08x} {:016x} as {:08x} {:016x}",
+              "{} {} {:08x} {:016x} as {:08x} {:016x} tables {}",
               mViewBeat,
               army,
               id,
               static_cast<unsigned long long>(hash),
               mine.id,
-              static_cast<unsigned long long>(wire::HashRecord(mine, ClientTables(army)))
+              static_cast<unsigned long long>(wire::HashRecord(mine, ClientTables(army))),
+              TableIdsText(mine, ClientTables(army))
             );
           } else {
             std::println(mViewDump, "{} {} {:08x} {:016x}", mViewBeat, army, id, static_cast<unsigned long long>(hash));
