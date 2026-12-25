@@ -958,6 +958,8 @@ _scfa_linux_portable_test(scfa_slow_frame_tests slow_frame tests/gal/SlowFrameTe
 _scfa_linux_portable_test(scfa_long_frame_tests long_frame tests/gal/LongFrameTests.cpp
   src/scfa/gal/LongFrameLines.cpp)
 _scfa_linux_portable_test(scfa_append_capped_tests append_capped tests/render/AppendCappedTests.cpp)
+# Where an engineer stands to build its queued buildings (sim_FixBuildFromReach).
+_scfa_linux_portable_test(scfa_build_reach_tests build_reach tests/sim/BuildReachTests.cpp)
 _scfa_linux_portable_test(scfa_shield_ripple_tests shield_ripple_math tests/render/ShieldRippleMathTests.cpp)
 # Bright effects over lit ground (ren_HdrEffectCover): the text patches of particle.fx, mesh.fx and frame.fx.
 _scfa_linux_portable_test(scfa_effect_cover_tests effect_cover_patch tests/render/EffectCoverPatchTests.cpp
