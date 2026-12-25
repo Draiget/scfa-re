@@ -374,7 +374,11 @@ namespace scfa::gal
   // ---------------------------------------------------------------------------
   // Construction and setup
 
-  DeviceD3D11::DeviceD3D11() = default;
+  DeviceD3D11::DeviceD3D11()
+    : mCursor([](Texture& texture) {
+      return static_cast<TextureD3D11&>(texture).GetFormat() == DXGI_FORMAT_R8G8B8A8_UNORM;
+    })
+  {}
 
   DeviceD3D11::~DeviceD3D11()
   {
