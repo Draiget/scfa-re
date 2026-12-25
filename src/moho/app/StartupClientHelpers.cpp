@@ -18,6 +18,7 @@
 #include "moho/misc/StartupHelpers.h"
 #include "moho/app/CScApp.h"
 #include "moho/app/DefaultSize.h"
+#include "moho/app/LauncherPaths.h"
 #include "legacy/containers/AutoPtr.h"
 #include "legacy/containers/Set.h"
 #include <algorithm>
@@ -1836,10 +1837,7 @@ fa::string moho::USER_GetReplayDir()
 fa::string moho::USER_GetScreenshotDir()
 {
   fa::string outDir = USER_GetAppDocDir() + ScreenshotDirName() + "\\";
-  const std::wstring widePath = scfa::STR_Utf8ToWide(outDir.c_str());
-  if (::CreateDirectoryW(widePath.c_str(), nullptr) == FALSE && ::GetLastError() != ERROR_ALREADY_EXISTS) {
-    throw std::runtime_error(scfa::STR_Printf("Could not create directory %s", outDir.c_str()).to_std());
-  }
+  MakeFolder(outDir.to_std());
   return outDir;
 }
 
@@ -1877,10 +1875,7 @@ void moho::USER_GetSpecialFiles(
   }
   }
 
-  const std::wstring wideDirectory = scfa::STR_Utf8ToWide(outDirectory.c_str());
-  if (::CreateDirectoryW(wideDirectory.c_str(), nullptr) == FALSE && ::GetLastError() != ERROR_ALREADY_EXISTS) {
-    throw std::runtime_error(scfa::STR_Printf("Could not create directory %s", outDirectory.c_str()).to_std());
-  }
+  MakeFolder(outDirectory);
 
   const std::wstring profilePattern = scfa::STR_Utf8ToWide((outDirectory + "*").c_str());
   WIN32_FIND_DATAW profileFindData{};
