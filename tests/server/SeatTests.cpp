@@ -4140,6 +4140,121 @@ TEST(
 
 TEST(
   Host_Checks,
+  AHostHalfAMinuteLateIsStillCompared
+)
+{
+  using scfa::remote::client::CHostComparison;
+  constexpr scfa::remote::SFrameHashes kHeld{7u, 8u};
+  CHostComparison checks;
+  constexpr std::uint64_t kStep = scfa::remote::kCarriedCheckEveryBeats;
+  for (std::uint64_t beat = kStep; beat <= 300; beat += kStep) {
+    ASSERT_EQ(checks.TakeOwn(beat, kHeld), CHostComparison::EResult::NotYet);
+  }
+  for (std::uint64_t beat = kStep; beat <= 300; beat += kStep) {
+    ASSERT_EQ(checks.TakeOther(beat, kHeld), CHostComparison::EResult::Agree) << "beat " << beat;
+  }
+}
+
+TEST(
+  Host_Checks,
+  ALargeGameIsCheckedOnEveryEighthBeatOnly
+)
+{
+  using scfa::remote::ChecksBeat;
+  constexpr std::uint32_t kOften = scfa::remote::kCarriedCheckEveryBeats;
+  constexpr std::size_t kMost = scfa::remote::kMostRecordsCheckedOften;
+  for (std::uint64_t beat = 1; beat <= 32; ++beat) {
+    SCOPED_TRACE(beat);
+    EXPECT_EQ(ChecksBeat(beat, kOften, 0u), beat % 2u == 0u);
+    EXPECT_EQ(ChecksBeat(beat, kOften, kMost), beat % 2u == 0u);
+    EXPECT_EQ(ChecksBeat(beat, kOften, kMost + 1u), beat % 8u == 0u);
+    // A server's players are checked as often in every game.
+    for (const std::size_t records : {std::size_t{0}, kMost, kMost + 1u}) {
+      EXPECT_EQ(ChecksBeat(beat, scfa::remote::kCheckEveryBeats, records), beat % 8u == 0u) << records;
+    }
+  }
+}
+
+// One host counts more records than the check on the beats between is made for, the other one fewer.
+TEST(
+  Host_Checks,
+  HostsThatCheckAtDifferentBeatsAreStillCompared
+)
+{
+  using scfa::remote::ChecksBeat;
+  using scfa::remote::client::CHostComparison;
+  constexpr std::uint32_t kOften = scfa::remote::kCarriedCheckEveryBeats;
+  constexpr std::size_t kMost = scfa::remote::kMostRecordsCheckedOften;
+  for (const auto& [ofHost, ofSecond] : {std::pair(kMost + 1u, kMost), std::pair(kMost, kMost + 1u)}) {
+    SCOPED_TRACE(ofHost);
+    CTestViewHost host;
+    CTestViewHost same;
+    CTestViewHost strays(33); // its sim goes another way from beat 33 on
+    scfa::remote::client::CViewFrameMerger held;
+    CHostComparison quiet;
+    CHostComparison loud;
+    std::vector<std::uint32_t> differing;
+    for (std::uint32_t beat = 1; beat <= 64; ++beat) {
+      ASSERT_TRUE(TakeView(held, host.Beat(beat)));
+      const scfa::remote::SViewCheck fromSame = CheckOf(same.Beat(beat));
+      const scfa::remote::SViewCheck fromStray = CheckOf(strays.Beat(beat));
+      if (ChecksBeat(beat, kOften, ofSecond)) {
+        EXPECT_EQ(quiet.TakeOther(beat, fromSame.held), CHostComparison::EResult::NotYet);
+        EXPECT_EQ(loud.TakeOther(beat, fromStray.held), CHostComparison::EResult::NotYet);
+      }
+      if (ChecksBeat(beat, kOften, ofHost)) {
+        EXPECT_NE(quiet.TakeOwn(beat, held.HeldHashes()), CHostComparison::EResult::Differ) << beat;
+        if (loud.TakeOwn(beat, held.HeldHashes()) == CHostComparison::EResult::Differ) {
+          differing.push_back(beat);
+        }
+      }
+    }
+    EXPECT_EQ(quiet.Compared(), 8u);
+    EXPECT_EQ(quiet.Differing(), 0u);
+    EXPECT_EQ(differing, (std::vector<std::uint32_t>{40, 48, 56, 64}));
+  }
+}
+
+TEST(
+  Host_Checks,
+  AGameThatGrowsLargeGoesOnBeingCompared
+)
+{
+  using scfa::remote::client::CHostComparison;
+  // As many records after `beat` on both hosts: 8,000 at beat 20 and more from then on.
+  const auto checked = [](const std::uint32_t beat) {
+    return scfa::remote::ChecksBeat(
+      beat, scfa::remote::kCarriedCheckEveryBeats, scfa::remote::kMostRecordsCheckedOften - 100u + beat * 5u
+    );
+  };
+  for (const int secondAhead : {-5, 0, 5}) {
+    SCOPED_TRACE(secondAhead);
+    CTestViewHost host;
+    CTestViewHost second;
+    scfa::remote::client::CViewFrameMerger held;
+    CHostComparison comparison;
+    std::uint32_t secondBeat = 0;
+    for (std::uint32_t beat = 1; beat <= 70; ++beat) {
+      const SSentView sent = host.Beat(beat);
+      ASSERT_TRUE(TakeView(held, sent));
+      if (checked(beat)) {
+        EXPECT_NE(comparison.TakeOwn(beat, held.HeldHashes()), CHostComparison::EResult::Differ) << beat;
+      }
+      while (static_cast<int>(secondBeat) < static_cast<int>(beat) + secondAhead) {
+        const scfa::remote::SViewCheck other = CheckOf(second.Beat(++secondBeat));
+        if (checked(secondBeat)) {
+          EXPECT_NE(comparison.TakeOther(secondBeat, other.held), CHostComparison::EResult::Differ) << secondBeat;
+        }
+      }
+    }
+    EXPECT_EQ(comparison.Compared(), 16u); // the 10 even beats to 20, then 24, 32, 40, 48, 56 and 64
+    EXPECT_EQ(comparison.Differing(), 0u);
+    EXPECT_LE(comparison.Waiting(), 1u);
+  }
+}
+
+TEST(
+  Host_Checks,
   TheNextHostGoesOnAfterTheBeatsHeld
 )
 {
@@ -4301,6 +4416,45 @@ TEST(
   EXPECT_EQ(events.joined, 1);
   EXPECT_EQ(events.asked, 1);
   EXPECT_EQ(events.leaving, 0); // the seat there stays the player's
+}
+
+TEST(
+  Host_Checks,
+  ChecksOfALongFrameAllStay
+)
+{
+  // The game reads its links while one frame takes 40 s: the checks of that time wait for the frame's end.
+  using scfa::remote::client::COtherHostWatch;
+  constexpr std::int32_t kUid = 5;
+  constexpr std::uint64_t kChecks = 200;
+  const scfa::remote::net::Token token = scfa::remote::net::MakeToken("five");
+  scfa::remote::net::CServerLinks server;
+  ASSERT_TRUE(server.Open(scfa::remote::net::SEndpoint{0x7F000001u, 0u}).has_value());
+  server.AddPlayer(kUid, token);
+  CWatchedHost events;
+  COtherHostWatch watch(kUid, token, server.Local(), {});
+  ASSERT_TRUE(watch.Open({}).has_value());
+
+  std::uint64_t nowUs = 1000u;
+  int passesLeft = 2500;
+  for (; passesLeft > 0; --passesLeft, nowUs += 2000u) {
+    server.Pump(nowUs, events);
+    if (std::exchange(events.answerOwed, false)) {
+      for (std::uint64_t check = 1; check <= kChecks; ++check) {
+        const std::vector<std::uint8_t> message = scfa::remote::EncodeViewCheck({2u * check, {check, check}});
+        EXPECT_TRUE(server.SendReliable(kUid, message.data(), message.size()));
+      }
+      passesLeft = 500; // time for all of them to arrive, none taken
+    }
+    (void)watch.Pump(nowUs);
+    server.Wait(1);
+  }
+  std::uint64_t taken = 0;
+  while (const std::optional<scfa::remote::SViewCheck> check = watch.TakeCheck()) {
+    ++taken;
+    EXPECT_EQ(check->beat, 2u * taken);
+  }
+  EXPECT_EQ(taken, kChecks);
 }
 
 TEST(

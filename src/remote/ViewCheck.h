@@ -3,6 +3,7 @@
 #pragma once
 
 #include <array>
+#include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <optional>
@@ -19,6 +20,29 @@
 
 namespace scfa::remote
 {
+  /** A server checks what its players hold every this many beats: a damaged frame goes unnoticed under a second. */
+  inline constexpr std::uint32_t kCheckEveryBeats = 8;
+  /**
+   * A simulating player checks the players it carries this often: a player with two hosts learns within 0.2 s that they
+   * differ. Each check is 19 bytes and, on either side, about 0.1 ms per 1,000 records held.
+   */
+  inline constexpr std::uint32_t kCarriedCheckEveryBeats = 2;
+  /**
+   * The most records of a player's frame and its team's together for a check on the beats between: 0.8 ms on the thread
+   * that draws. 48,000 records take about 5 ms, so a player who holds more is checked every `kCheckEveryBeats`.
+   */
+  inline constexpr std::size_t kMostRecordsCheckedOften = 8'000;
+
+  /** Whether a server that checks every `often` beats checks frames of `records` records together after `beat`. */
+  [[nodiscard]] constexpr bool ChecksBeat(
+    const std::uint64_t beat,
+    const std::uint32_t often,
+    const std::size_t records
+  ) noexcept
+  {
+    return beat % kCheckEveryBeats == 0u || (beat % often == 0u && records <= kMostRecordsCheckedOften);
+  }
+
   /** What a player holds after a beat's view: the hash of its own frame and of its team's (0 without one). */
   struct SFrameHashes
   {

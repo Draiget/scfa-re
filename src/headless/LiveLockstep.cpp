@@ -1365,6 +1365,7 @@ namespace scfa::headless
     }
     hosting->views->EnableEffectOps(true);
     hosting->views->EnableCommandRecords();
+    hosting->views->CheckEvery(remote::kCarriedCheckEveryBeats);
     if (live.options.hostBeatClock) {
       hosting->views->UseBeatClock();
     }

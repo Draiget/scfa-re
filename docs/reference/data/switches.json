@@ -10347,7 +10347,7 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "while the game runs",
-   "text": "A game carried by a simulating player that has a second host (#721, `/fallbackserver`): 1 takes the second host's checks as well, two hashes every 8 beats, and compares them with the frames the game holds from its own host. When the two hosts differ, the player gets one message with both players' names, and the log has the beats. After a difference, a change to the second host starts with a whole view. 0: only the own host's checks count"
+   "text": "A game carried by a simulating player that has a second host (#721, `/fallbackserver`): 1 takes the second host's checks as well, two hashes every 2 beats (every 8 when the game holds more than 8,000 records), and compares them with the frames the game holds from its own host. When the two hosts differ, the player gets one message with both players' names, and the log has the beats. After a difference, a change to the second host starts with a whole view. 0: only the own host's checks count"
   },
   {
    "names": [

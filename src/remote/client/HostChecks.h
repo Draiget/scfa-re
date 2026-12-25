@@ -111,8 +111,8 @@ namespace scfa::remote::client
       Differ,
     };
 
-    /** Beats kept of each side while the other's haven't come: 50 s of checks, one every 8 beats. */
-    static constexpr std::size_t kMostBeats = 64;
+    /** Beats kept of each side while the other's haven't come: 51 s of checks at the least (`ChecksBeat`). */
+    static constexpr std::size_t kMostBeats = 256;
 
     /** What this player holds after `beat`'s view. */
     [[nodiscard]] EResult TakeOwn(
@@ -294,7 +294,8 @@ namespace scfa::remote::client
 
     static constexpr std::uint64_t kRetryLostUs = 5'000'000;
     static constexpr int kMostViewSessions = 3;
-    static constexpr std::size_t kMostChecks = 64;
+    /** Checks kept until `TakeCheck`: as many as the comparison keeps, so a long frame costs none of them. */
+    static constexpr std::size_t kMostChecks = CHostComparison::kMostBeats;
 
     COtherHostWatch(
       const std::int32_t uid,

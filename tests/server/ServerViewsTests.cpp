@@ -1001,3 +1001,62 @@ TEST_F(
   comeBack();
   EXPECT_EQ(a->mWholeStood, stood);
 }
+
+// A simulating player's program checks the players it carries every 2 beats while they hold few records, their team's
+// included, and every 8 beats when they hold more. `CPlayer` compares each hash with the frames it holds.
+TEST_F(
+  ServerViews,
+  APlayerWithALargeViewIsCheckedLessOften
+)
+{
+  constexpr std::size_t kMost = kMostRecordsCheckedOften;
+  StartArmies(3, {{0, 1}});
+  CServer server(3, true, true);
+  server.Views().CheckEvery(kCarriedCheckEveryBeats);
+  const auto a = server.Join(0);
+  const auto ally = server.Join(1);
+  const auto enemy = server.Join(2);
+  const auto checksIn8Beats = [&](CPlayer& player) {
+    const std::uint32_t before = player.mChecks;
+    for (int beat = 0; beat < 8; ++beat) {
+      Beat({&server});
+      Arrive({a.get(), ally.get(), enemy.get()});
+    }
+    return player.mChecks - before;
+  };
+  const auto held = [&](const std::size_t army) {
+    const std::size_t team = server.Views().TeamSlotOf(army);
+    return server.Views().HeldCount(static_cast<std::int32_t>(army)) +
+      server.Views().HeldCount(static_cast<std::int32_t>(team));
+  };
+  Spawn(0, 1, "first");
+  Spawn(2, 2, "theirs");
+  Beat({&server});          // from here on eight beats end on an odd one, whose view comes after the last check
+  (void)checksIn8Beats(*a); // the first views, which carry a check each
+  EXPECT_EQ(checksIn8Beats(*a), 4u);
+
+  std::uint32_t id = 10;
+  while (mEntities.size() < kMost) {
+    Spawn(id % 2u, id, "many");
+    ++id;
+  }
+  ASSERT_EQ(checksIn8Beats(*a), 4u);
+  EXPECT_LE(held(0), kMost);
+  while (held(0) < kMost) {
+    Spawn(0, id++, "many");
+    (void)checksIn8Beats(*a);
+  }
+  ASSERT_EQ(held(0), kMost);
+  EXPECT_EQ(checksIn8Beats(*a), 4u);
+
+  CTestEntity& last = Spawn(0, id++, "many");
+  (void)checksIn8Beats(*a);
+  ASSERT_EQ(held(0), kMost + 1u);
+  EXPECT_EQ(checksIn8Beats(*a), 1u);
+  EXPECT_EQ(checksIn8Beats(*ally), 1u);
+  EXPECT_EQ(checksIn8Beats(*enemy), 4u) << "whose view is small";
+  // The next one checks as often again.
+  Destroy(last);
+  (void)checksIn8Beats(*a);
+  EXPECT_EQ(checksIn8Beats(*a), 4u);
+}
