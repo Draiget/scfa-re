@@ -3,6 +3,7 @@
 #pragma once
 
 #include <chrono>
+#include <cstdint>
 #include <memory>
 
 namespace scfa::gal
@@ -113,6 +114,8 @@ namespace moho
     std::shared_ptr<scfa::gal::GpuProgram> mMaskProgram;
     std::shared_ptr<scfa::gal::GpuProgram> mClampProgram;
     std::shared_ptr<scfa::gal::GpuProgram> mRecutProgram;
+    std::shared_ptr<scfa::gal::GpuProgram> mClampDarkenProgram; // ren_HdrUiCut: the two above without a copy
+    std::shared_ptr<scfa::gal::GpuProgram> mRecutDarkenProgram;
     std::shared_ptr<scfa::gal::GpuProgram> mMaskAddProgram;  // a later pass: strength added to red
     std::shared_ptr<scfa::gal::GpuProgram> mMaskCutProgram;  // a later pass: cut factors, red kept
     std::shared_ptr<scfa::gal::GpuProgram> mExposureProgram; // compute: the automatic exposure's meter
@@ -145,7 +148,8 @@ namespace moho
     std::shared_ptr<CD3DRenderTarget>* mCopySlot = nullptr;
     std::shared_ptr<ID3DRenderTarget> mMask; // 8-bit, head-sized: the interface mask (red)
     bool mInterfaceBegun = false;
-    bool mMaskReady = false; // this view's mask is written
+    std::uint32_t mInterfaceDraws = 0U; // the frame's draws when the interface pass began
+    bool mMaskReady = false;            // this view's mask is written
     int mHead = -1;
     bool mInView = false;
   };

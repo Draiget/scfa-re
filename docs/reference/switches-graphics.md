@@ -109,6 +109,7 @@ Each switch with the first sentence of its row. The whole row, with its measurem
 | `ren_HdrExposure` | Multiplier on linear light before `ren_HdrCurve`, 0.05 to 8, with `ren_HdrAutoExposure` on or off<br><sub>Default: 1 · At start: `/con`, and Options > Video > Exposure (Darker 0.55, Dark 0.75, Normal 1, Bright 1.35, Brighter 1.8, Brightest 2.4; no preset sets it) · Applies: live</sub> |
 | `ren_HdrKnee` | Linear light below which `ren_HdrCurve 2` changes nothing, 0.1 to 0.95<br><sub>Default: 0.6 · At start: `/con` · Applies: live</sub> |
 | `ren_HdrSaturation` | With `ren_Hdr`: how strong the colours of the world's picture are, applied after the tone curve: 0 grey, 1 as they are, up to 1.6<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
+| `ren_HdrUiCut` | `ren_HdrUiExact`: 1 the marked pixels are cut to 1 in place, with a blend that keeps the lower of two colours, without a copy of the frame and without touching the other pixels, and an interface pass that drew nothing ...<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `ren_HdrUiExact` | With `ren_Hdr` and curve 1 or 2: the range-ring pass and the boundary and selection-bracket pass each copy the float frame first and then mark the pixels they changed<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `ren_SunTestElevation`<br>`ren_SunTestAzimuth` | Test aid: the sun's height in degrees above the horizon and its compass heading, in place of the map's sun (0 elevation: the map's own)<br><sub>Default: 0 / 0 · At start: `/con` · Applies: live</sub> |
 

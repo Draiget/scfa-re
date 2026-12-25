@@ -5318,6 +5318,19 @@
   },
   {
    "names": [
+    "ren_HdrUiCut"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "`ren_HdrUiExact`: 1 the marked pixels are cut to 1 in place, with a blend that keeps the lower of two colours, without a copy of the frame and without touching the other pixels, and an interface pass that drew nothing (nothing selected, no boundary) is not marked at all; 0 copies the frame and multiplies every pixel. A cut pixel becomes exactly 1, with 0 up to 1/255 of itself less",
+   "group": "Light, HDR and colour"
+  },
+  {
+   "names": [
     "ren_HdrDebug"
    ],
    "kind": "console variable",

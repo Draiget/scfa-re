@@ -9,6 +9,7 @@
 #include "scfa/core/utils/Logging.h"
 #include "scfa/gal/Device.hpp"
 #include "scfa/gal/DeviceContext.hpp"
+#include "scfa/gal/DrawStatistics.h"
 #include "scfa/gal/GpuDriven.h"
 #include "scfa/gal/PipelineDefer.h"
 #include "scfa/gal/RenderProfiler.h"
@@ -66,6 +67,17 @@ namespace moho
     "With ren_Hdr: the range rings, selection brackets and playable boundary keep the colours they have without "
     "ren_Hdr (1, the default), by a mask of the pixels those passes change; 0 lets them take the tone curve.",
     &ren_HdrUiExact
+  );
+
+  int ren_HdrUiCut = 1;
+
+  TConVar<int> gTConVar_ren_HdrUiCut(
+    "ren_HdrUiCut",
+    "ren_HdrUiExact: 1 (the default) cuts the marked pixels to white in place, with no copy of the frame and no write "
+    "to any other pixel, and does nothing after a pass that drew nothing; 0 copies the frame and multiplies every "
+    "pixel "
+    "of it.",
+    &ren_HdrUiCut
   );
 
   int ren_HdrAutoExposure = 0;
@@ -239,6 +251,13 @@ namespace moho
         desc.name = "HdrInterfaceRecut";
         desc.pixelEntry = "HdrRecutPS";
         mRecutProgram = device->CreateGpuProgram(desc);
+        desc.blend = scfa::gal::GpuBlend::Darken;
+        desc.name = "HdrInterfaceClampDarken";
+        desc.pixelEntry = "HdrClampDarkenPS";
+        mClampDarkenProgram = device->CreateGpuProgram(desc);
+        desc.name = "HdrInterfaceRecutDarken";
+        desc.pixelEntry = "HdrRecutDarkenPS";
+        mRecutDarkenProgram = device->CreateGpuProgram(desc);
         {
           scfa::gal::GpuProgramDesc bloom{};
           bloom.source = kWideBloomShaderSource;
@@ -385,6 +404,7 @@ namespace moho
     device->SetViewRect(device->mRenderTargetLocks[mHead].get(), mScene.get(), nullptr, nullptr);
     device->SetRenderTarget2(mHead, false, 0, 1.0f, 0);
     device->SetViewport(&viewPos, &viewSize, viewMinZ, viewMaxZ);
+    mInterfaceDraws = scfa::gal::PendingDrawStatistics().drawCalls;
     mInterfaceBegun = true;
   }
 
@@ -395,6 +415,9 @@ namespace moho
       return;
     }
     mInterfaceBegun = false;
+    if (ren_HdrUiCut != 0 && scfa::gal::PendingDrawStatistics().drawCalls == mInterfaceDraws) {
+      return; // the pass drew nothing (nothing selected, no boundary), so there is nothing to mark
+    }
     const scfa::gal::RenderProfileScope profile("HdrInterfaceMask"); // FAF instrumentation
     CD3DDevice* const device = D3D_GetDevice();
     std::shared_ptr<ID3DRenderTarget>& lock = device->mRenderTargetLocks[mHead];
@@ -441,7 +464,7 @@ namespace moho
     (void)mMask->GetSurface(mask);
     if (mask) {
       scfa::gal::GpuDrawCall clamp{};
-      clamp.program = mClampProgram.get();
+      clamp.program = (ren_HdrUiCut != 0 && mClampDarkenProgram != nullptr ? mClampDarkenProgram : mClampProgram).get();
       clamp.bindings.constants = constants;
       clamp.bindings.constantBytes = sizeof(constants);
       clamp.bindings.targets[0] = mask.get();
@@ -464,7 +487,10 @@ namespace moho
     float viewMinZ = 0.0f;
     float viewMaxZ = 1.0f;
     device->GetView(&viewPos, &viewSize, &viewMinZ, &viewMaxZ);
-    device->SetViewRect(device->mRenderTargetLocks[mHead].get(), mCopySlot->get(), nullptr, nullptr);
+    const bool inPlace = ren_HdrUiCut != 0 && mRecutDarkenProgram != nullptr;
+    if (!inPlace) {
+      device->SetViewRect(device->mRenderTargetLocks[mHead].get(), mCopySlot->get(), nullptr, nullptr);
+    }
     device->SetRenderTarget2(mHead, false, 0, 1.0f, 0);
     device->SetViewport(&viewPos, &viewSize, viewMinZ, viewMaxZ);
     ID3DRenderTarget::SurfaceHandle now{};
@@ -476,11 +502,11 @@ namespace moho
     }
     const float constants[8] = {};
     scfa::gal::GpuDrawCall draw{};
-    draw.program = mRecutProgram.get();
+    draw.program = (inPlace ? mRecutDarkenProgram : mRecutProgram).get();
     draw.bindings.constants = constants;
     draw.bindings.constantBytes = sizeof(constants);
-    draw.bindings.targets[0] = now.get();
-    draw.bindings.targets[1] = mask.get();
+    draw.bindings.targets[0] = inPlace ? mask.get() : now.get();
+    draw.bindings.targets[1] = inPlace ? nullptr : mask.get();
     draw.vertexCountPerInstance = 3U;
     draw.instanceCount = 1U;
     mDevice->DrawGpuProgram(draw);
