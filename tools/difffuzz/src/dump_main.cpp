@@ -23,6 +23,7 @@
 #endif
 
 #include <atomic>
+#include <charconv>
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
@@ -50,7 +51,40 @@ namespace
     bool lines = false;
     unsigned long long from = 0;
     bool strictNan = false;
+    u32 shards = 1;
+    u32 shard = 0;
   };
+
+  /// One of ctest's parts takes every shards-th target of AllTargets (../dump.cmake). The index in AllTargets
+  /// stays, and with it the target's random stream.
+  [[nodiscard]] bool InPart(
+    const Options& opt,
+    const int target
+  )
+  {
+    return static_cast<u32>(target) % opt.shards == opt.shard;
+  }
+
+  /// GoogleTest's two variables. False when only one is set, one is no number, or the index is not below the total.
+  [[nodiscard]] bool ReadPart(
+    Options& opt
+  )
+  {
+    const char* const total = std::getenv("GTEST_TOTAL_SHARDS");
+    const char* const index = std::getenv("GTEST_SHARD_INDEX");
+    if (total == nullptr && index == nullptr) {
+      return true;
+    }
+    const auto number = [](const char* const text, u32& value) {
+      if (text == nullptr) {
+        return false;
+      }
+      const char* const end = text + std::strlen(text);
+      const auto [stop, error] = std::from_chars(text, end, value);
+      return error == std::errc{} && stop == end;
+    };
+    return number(total, opt.shards) && number(index, opt.shard) && opt.shard < opt.shards;
+  }
 
   const char* PlatformName()
   {
@@ -280,7 +314,7 @@ namespace
         continue;
       }
       const Target& tg = targets[found->second];
-      if (!Matches(tg.name, opt.filter)) {
+      if (!Matches(tg.name, opt.filter) || !InPart(opt, found->second)) {
         continue;
       }
       u32 in[kMaxWords]{};
@@ -360,7 +394,7 @@ namespace
 
     int covered = 0;
     for (int t = 0; t < targetCount; ++t) {
-      if (!Matches(targets[t].name, opt.filter)) {
+      if (!Matches(targets[t].name, opt.filter) || !InPart(opt, t)) {
         continue;
       }
       if (casesPerTarget.contains(t)) {
@@ -386,7 +420,7 @@ namespace
     const Target* const targets = difffuzz::AllTargets(targetCount);
     for (int t = 0; t < targetCount; ++t) {
       const Target& tg = targets[t];
-      if (!Matches(tg.name, opt.filter)) {
+      if (!Matches(tg.name, opt.filter) || !InPart(opt, t)) {
         continue;
       }
       ++ran;
@@ -561,6 +595,11 @@ int main(
     (opt.check != nullptr && opt.lines) || (opt.values != nullptr && (opt.lines || opt.strictNan))
   ) {
     Usage();
+    return 2;
+  }
+
+  if (!ReadPart(opt)) {
+    std::println(stderr, "scfa_math_dump: GTEST_SHARD_INDEX must be a number below the number GTEST_TOTAL_SHARDS");
     return 2;
   }
 
