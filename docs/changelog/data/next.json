@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-25",
   "previous": "2026.12.005",
-  "commit": "11ca65f4defe5e97276105e9ae2a691e55ea5053",
+  "commit": "9131880f8850c7c7e47c1b8865f9a68f1b248fbc",
   "areas": [
     {
       "name": "Speed",
@@ -12,6 +12,16 @@
           "text": "With the network graph open, the windows around it cost the graphics card less to draw.",
           "commits": [
             "11ca65f4d"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "With hundreds of maps or mods the menu no longer stops for seconds the first time it lists them after a start of the PC.",
+          "commits": [
+            "e57af1140"
+          ],
+          "pulls": [
+            1152
           ]
         }
       ]
