@@ -820,6 +820,7 @@ function(_scfa_dependencies)
   scfa_dependency_patches(libjuice download
     libjuice_1_7_6_scfa_turn_release.patch
     libjuice_1_7_6_scfa_consent_requests.patch
+    libjuice_1_7_6_scfa_prefer_direct.patch
     libjuice_1_7_6_scfa_skip_private_relay_pairs.patch)
   scfa_dependency_patches(libdatachannel download
     libdatachannel_0_24_6_scfa_algorithm_include.patch)

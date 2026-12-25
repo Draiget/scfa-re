@@ -14,8 +14,8 @@
 //   * Timers and restarts as PeerIceModule: gathering 5 s, no answer 6 s after
 //     sending candidates, ICE checks 15 s, no echo answer 10 s. Only the
 //     offerer starts again: at once after a lost connection, 5 s after a
-//     failed attempt. 1 / 2 attempts in the last 2 minutes drop host / host
-//     and reflexive candidates.
+//     failed attempt. Unlike the Java adapter, Auto keeps trying direct
+//     candidates alongside TURN on every attempt.
 //
 // Threading: Start, OnSignal, Send, Tick and Close may be called from any
 // thread. libjuice runs its own thread; received game datagrams are handed to
@@ -37,6 +37,7 @@
 #include <mutex>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <vector>
 
 struct juice_agent;
@@ -66,15 +67,9 @@ namespace scfa::netlink
   };
   const char* LinkStateName(LinkState state);
 
-  // The Java adapter's attempt policy (CandidateUtil.isAllowedCandidate with PeerIceModule's flags): after a failed
-  // attempt within 2 minutes host candidates are dropped, after two the reflexive ones too.
-  [[nodiscard]] bool AutoPolicyAllowsCandidate(
-    CandidateType type,
-    std::uint32_t failedAttempts,
-    bool forceRelay,
-    bool haveReflexiveSource,
-    bool haveRelaySource
-  );
+  // Auto keeps all usable candidates on every retry. Without STUN or TURN a host
+  // candidate may be the only path, and with TURN a direct path can still win.
+  [[nodiscard]] bool PathAllowsCandidate(CandidateType type, PathChoice::Mode mode, bool forceRelay);
 
   struct LinkOptions
   {
@@ -190,6 +185,9 @@ namespace scfa::netlink
     std::uint64_t laneUnauthenticated = 0; // lane datagrams dropped: not sealed with the agreed key
     double laneRttMs = -1;                 // issue #322: the lane's smoothed RTT, both ends; -1 before a sample
     PathChoice choice;                     // issue #322: the path the player picked
+
+    // Update both ends together. Returns true only for a change in the displayed path.
+    bool UpdateSelectedPair(std::string_view local, std::string_view remote);
   };
 
   class Link
@@ -262,10 +260,9 @@ namespace scfa::netlink
     void DropWebRtcLocked(Pending& out);
     void SetStateLocked(Pending& out, LinkState state);
     void DestroyAgentLocked();
-    std::uint32_t AttemptsInLastTwoMinutesLocked(Clock::time_point now) const;
-    bool AllowedLocked(CandidateType type, Clock::time_point now) const;
-    bool UsableRemoteLocked(const Candidate& c, Clock::time_point now) const;
-    std::string RemoteDescriptionLocked(const CandidatesMessage& remote, Clock::time_point now) const;
+    bool AllowedLocked(CandidateType type) const;
+    bool UsableRemoteLocked(const Candidate& c) const;
+    std::string RemoteDescriptionLocked(const CandidatesMessage& remote) const;
     void Run(Pending& p);
     void Log(Pending& out, std::string text);
     // Through the test shaping when it is on (SCFA_NETLINK_TEST_SHAPING), else
@@ -291,7 +288,6 @@ namespace scfa::netlink
     bool mGameEnded = false;
     bool mPendingAnswer = false; // answerer: go to checking once our candidates are out
     std::deque<CandidatesMessage> mInbox;
-    std::deque<Clock::time_point> mAttemptTimes; // newest first, as connectivityAttemptTimes
     std::optional<Clock::time_point> mGatherDeadline;
     std::optional<Clock::time_point> mAwaitDeadline;
     std::optional<Clock::time_point> mCheckDeadline;
@@ -302,6 +298,7 @@ namespace scfa::netlink
     bool mChoicePicked = false;                          // the player picked mChoice: tell our peer
     PathChoice::Mode mPeerMode = PathChoice::Mode::Auto; // the peer's pick, this attempt
     Clock::time_point mNextEcho{};
+    Clock::time_point mNextPairCheck{};
     std::atomic<std::int64_t> mLastEchoReplyMs{0};
     std::atomic<std::int64_t> mLastHeardMs{0}; // any datagram from the peer (Options::aliveFromData)
     LinkStats mStats;
@@ -335,9 +332,6 @@ namespace scfa::netlink
     // next lane is sealed with, under mLaneMutex; set before the connection
     // comes up and cleared with the agent, so every lane gets the keys of its
     // own connection and no key outlives it. mLaneKeyed mirrors it under mMutex.
-    // Issue #322: the selected pair's candidate types, under mMutex.
-    std::string mLocalType;
-    std::string mRemoteType;
     LinkKeyPair mKeyPair;
     std::optional<remote::net::ChannelKeys> mLaneKeys;
     bool mLaneKeyed = false;

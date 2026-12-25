@@ -20,6 +20,8 @@
 #include "netlink/Link.h"
 #include "netlink/Signal.h"
 
+#include <juice/juice.h>
+
 #include <algorithm>
 #include <atomic>
 #include <chrono>
@@ -29,8 +31,10 @@
 #include <functional>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <print>
 #include <string>
+#include <string_view>
 #include <thread>
 #include <vector>
 
@@ -242,8 +246,15 @@ namespace
     Check(a.corrupt == 0 && b.corrupt == 0, "no datagram altered");
     Check(sa.echoesAnswered > 0 && sa.lastRttMs >= 0, "the offerer's echoes come back");
     Check(sa.invalidReceived == 0 && sb.invalidReceived == 0, "no invalid first byte seen");
+    for (const LinkStats* stats : {&sa, &sb}) {
+      EXPECT_EQ(stats->localType, "host");
+      EXPECT_EQ(stats->remoteType, "host");
+    }
     a.link->Close();
     b.link->Close();
+    const auto closed = a.link->GetStats();
+    EXPECT_TRUE(closed.localType.empty());
+    EXPECT_TRUE(closed.remoteType.empty());
   }
   // Issue #240: two of our links with the redundant lane, dropping 10 % of the lane's datagrams each way. Repeats bring
   // nearly every game datagram through, each once.
@@ -913,9 +924,7 @@ namespace
     std::unique_ptr<Link> a;
     std::unique_ptr<Link> b;
     std::atomic<bool> answererDropped{false};
-    // Offers the offerer has made: a new attempt. Its ICE checks may not start (attempts
-    // counts those): without a STUN or TURN server, an attempt within 2 minutes of another
-    // has no candidate to offer, and an empty answer ends it at once (issue #275).
+    // Count new offers separately from the ICE checks they lead to.
     std::atomic<int> offers{0};
     auto callbacks = [&](std::unique_ptr<Link>& other, const char* name) {
       LinkCallbacks cb;
@@ -991,13 +1000,29 @@ namespace
       (std::string("reconnect on the ") + side + ": the connection drops and the offerer starts a new attempt").c_str()
     );
 
+    const auto checkAuto = [&](const unsigned attempt) {
+      waitFor(10, [&] {
+        return a->GetStats().attempts >= attempt && sealedUp();
+      });
+      const auto stats = a->GetStats();
+      EXPECT_TRUE(sealedUp());
+      EXPECT_GE(stats.attempts, attempt);
+      EXPECT_EQ(stats.choice.mode, PathChoice::Mode::Auto);
+      EXPECT_EQ(stats.localType, "host");
+      EXPECT_EQ(stats.remoteType, "host");
+    };
+    checkAuto(2);
     if (onOfferer) {
-      // Issue #322: a picked path holds over the attempt policy, so "no relay" offers
-      // host candidates again and the pair comes back.
+      // The third attempt used to force TURN even when the last two connected directly.
+      a->Reconnect();
+      checkAuto(3);
+
       PathChoice direct;
       direct.mode = PathChoice::Mode::NoRelay;
       a->Reconnect(direct);
-      const double back = waitFor(20, sealedUp);
+      const double back = waitFor(20, [&] {
+        return a->GetStats().choice == direct && sealedUp();
+      });
       const LinkStats s = a->GetStats();
       std::println(
         "  reconnect with 'no relay': connected {:d} after {:.1f} s, path {}/{}, picked {}",
@@ -1173,37 +1198,30 @@ namespace
   }
 } // namespace
 
-// The Java adapter's attempt policy drops host candidates after one failed
-// attempt and reflexive ones after two. With no ICE server those were all a
-// link had, and the answer went out with no candidate at all.
 TEST(
   Netlink,
   AutoPolicyKeepsWhatNoServerCanReplace
 )
 {
   using enum CandidateType;
-  // STUN and TURN: the policy as the Java adapter has it.
-  EXPECT_TRUE(AutoPolicyAllowsCandidate(Host, 0, false, true, true));
-  EXPECT_FALSE(AutoPolicyAllowsCandidate(Host, 1, false, true, true));
-  EXPECT_TRUE(AutoPolicyAllowsCandidate(ServerReflexive, 1, false, true, true));
-  EXPECT_FALSE(AutoPolicyAllowsCandidate(ServerReflexive, 2, false, true, true));
-  EXPECT_FALSE(AutoPolicyAllowsCandidate(PeerReflexive, 2, false, true, true));
-  EXPECT_TRUE(AutoPolicyAllowsCandidate(Relayed, 5, false, true, true));
-  // No server at all: host and peer-reflexive candidates stay, however many attempts failed.
-  EXPECT_TRUE(AutoPolicyAllowsCandidate(Host, 1, false, false, false));
-  EXPECT_TRUE(AutoPolicyAllowsCandidate(Host, 5, false, false, false));
-  EXPECT_TRUE(AutoPolicyAllowsCandidate(PeerReflexive, 5, false, false, false));
-  // STUN only: host goes after one failure, reflexive stays (nothing relays).
-  EXPECT_FALSE(AutoPolicyAllowsCandidate(Host, 1, false, true, false));
-  EXPECT_TRUE(AutoPolicyAllowsCandidate(ServerReflexive, 5, false, true, false));
-  // TURN only: a TURN server answers binding requests, so host goes after one failure.
-  EXPECT_FALSE(AutoPolicyAllowsCandidate(Host, 1, false, false, true));
-  EXPECT_TRUE(AutoPolicyAllowsCandidate(ServerReflexive, 1, false, false, true));
-  EXPECT_FALSE(AutoPolicyAllowsCandidate(ServerReflexive, 2, false, false, true));
-  // /nativenetrelay keeps relay only, servers or not.
-  EXPECT_FALSE(AutoPolicyAllowsCandidate(Host, 0, true, false, false));
-  EXPECT_FALSE(AutoPolicyAllowsCandidate(ServerReflexive, 0, true, true, true));
-  EXPECT_TRUE(AutoPolicyAllowsCandidate(Relayed, 0, true, true, true));
+  using enum PathChoice::Mode;
+  // No STUN or TURN server: the host and peer-reflexive routes must remain usable.
+  EXPECT_TRUE(PathAllowsCandidate(Host, Auto, false));
+  EXPECT_TRUE(PathAllowsCandidate(PeerReflexive, Auto, false));
+  // When available, reflexive and relay candidates supplement the direct routes.
+  EXPECT_TRUE(PathAllowsCandidate(ServerReflexive, Auto, false));
+  EXPECT_TRUE(PathAllowsCandidate(Relayed, Auto, false));
+  EXPECT_FALSE(PathAllowsCandidate(Local, Auto, false));
+  EXPECT_FALSE(PathAllowsCandidate(Stun, Auto, false));
+
+  EXPECT_TRUE(PathAllowsCandidate(Host, NoRelay, false));
+  EXPECT_FALSE(PathAllowsCandidate(Relayed, NoRelay, false));
+  EXPECT_FALSE(PathAllowsCandidate(Host, RelayOnly, false));
+  EXPECT_TRUE(PathAllowsCandidate(Relayed, RelayOnly, false));
+  // /nativenetrelay still overrides a direct-only preference.
+  EXPECT_FALSE(PathAllowsCandidate(Host, NoRelay, true));
+  EXPECT_FALSE(PathAllowsCandidate(ServerReflexive, Auto, true));
+  EXPECT_TRUE(PathAllowsCandidate(Relayed, NoRelay, true));
 }
 
 TEST(
@@ -1226,6 +1244,104 @@ TEST(
 )
 {
   EncryptedLaneTest(gBind);
+}
+TEST(
+  Existing_Netlink,
+  PreferDirectWhileRelayIsAvailable
+)
+{
+  using namespace std::chrono_literals;
+  using Agent = std::unique_ptr<juice_agent_t, decltype(&juice_destroy)>;
+  for (const bool directArrives : {true, false}) {
+    SCOPED_TRACE(directArrives);
+    std::optional<Candidate> relay;
+    std::optional<Candidate> direct;
+    juice_config_t config{};
+    config.bind_address = "127.0.0.1";
+    config.prefer_direct = true;
+    Agent caller(juice_create(&config), juice_destroy);
+    config.cb_candidate = [](juice_agent_t*, const char* sdp, void* out) {
+      *static_cast<std::optional<Candidate>*>(out) = CandidateFromSdp(sdp);
+    };
+    config.user_ptr = &relay;
+    Agent responder(juice_create(&config), juice_destroy);
+    config.user_ptr = &direct;
+    Agent silent(juice_create(&config), juice_destroy);
+    ASSERT_TRUE(caller && responder && silent);
+
+    const auto setPeerIdentity = [](juice_agent_t* agent) {
+      return juice_set_local_ice_attributes(agent, "peer", std::string(24, 'a').c_str());
+    };
+    ASSERT_EQ(setPeerIdentity(responder.get()), 0);
+    // Exchange credentials before gathering so the responder cannot initiate a check first.
+    char offer[JUICE_MAX_SDP_STRING_LEN]{};
+    char answer[JUICE_MAX_SDP_STRING_LEN]{};
+    ASSERT_EQ(juice_get_local_description(caller.get(), offer, sizeof(offer)), 0);
+    ASSERT_EQ(juice_set_remote_description(responder.get(), offer), 0);
+    ASSERT_EQ(juice_get_local_description(responder.get(), answer, sizeof(answer)), 0);
+    ASSERT_EQ(juice_gather_candidates(caller.get()), 0);
+    ASSERT_EQ(juice_gather_candidates(responder.get()), 0);
+    ASSERT_EQ(juice_gather_candidates(silent.get()), 0);
+    // The unrelated socket ignores checks with the responder's credentials. Advertise the
+    // working socket as a lower-priority relay to exercise nomination without a TURN server.
+    ASSERT_TRUE(direct && relay);
+    relay->type = CandidateType::Relayed;
+    relay->priority = 1;
+    const auto remote = std::string(answer) + CandidateToSdp(*direct) + "\r\n" + CandidateToSdp(*relay) + "\r\n";
+    ASSERT_EQ(juice_set_remote_description(caller.get(), remote.c_str()), 0);
+    const auto waitFor = [&](juice_state_t state, std::chrono::seconds limit) {
+      const auto deadline = std::chrono::steady_clock::now() + limit;
+      while (juice_get_state(caller.get()) != state && std::chrono::steady_clock::now() < deadline) {
+        std::this_thread::sleep_for(10ms);
+      }
+      return juice_get_state(caller.get());
+    };
+    ASSERT_EQ(waitFor(JUICE_STATE_CONNECTED, 3s), JUICE_STATE_CONNECTED);
+    std::this_thread::sleep_for(2500ms);
+    EXPECT_EQ(juice_get_state(caller.get()), JUICE_STATE_CONNECTED);
+    EXPECT_EQ(juice_send(caller.get(), "x", 1), 0);
+    char selected[JUICE_MAX_CANDIDATE_SDP_STRING_LEN]{};
+    ASSERT_EQ(juice_get_selected_candidates(caller.get(), nullptr, 0, selected, sizeof(selected)), 0);
+    ASSERT_NE(std::string_view(selected).find(" typ relay"), std::string_view::npos);
+
+    if (directArrives) {
+      // The direct endpoint starts answering after the old two-second cutoff.
+      silent.reset();
+      config.local_port_range_begin = config.local_port_range_end = static_cast<std::uint16_t>(direct->port);
+      silent.reset(juice_create(&config));
+      ASSERT_TRUE(silent);
+      ASSERT_EQ(setPeerIdentity(silent.get()), 0);
+      ASSERT_EQ(juice_set_remote_description(silent.get(), offer), 0);
+      ASSERT_EQ(juice_gather_candidates(silent.get()), 0);
+    }
+    ASSERT_EQ(waitFor(JUICE_STATE_COMPLETED, 5s), JUICE_STATE_COMPLETED);
+    ASSERT_EQ(juice_get_selected_candidates(caller.get(), nullptr, 0, selected, sizeof(selected)), 0);
+    EXPECT_NE(std::string_view(selected).find(directArrives ? " typ host" : " typ relay"), std::string_view::npos);
+  }
+}
+TEST(
+  Existing_Netlink,
+  SelectedPairChangesWithoutReconnect
+)
+{
+  constexpr auto host = "a=candidate:1 1 UDP 10 192.0.2.1 1000 typ host";
+  constexpr auto direct = "a=candidate:2 1 UDP 9 192.0.2.2 2000 typ srflx raddr 0.0.0.0 rport 0";
+  constexpr auto relay = "a=candidate:3 1 UDP 1 192.0.2.3 3000 typ relay raddr 0.0.0.0 rport 0";
+  LinkStats stats;
+  EXPECT_TRUE(stats.UpdateSelectedPair(host, relay));
+  EXPECT_EQ(stats.remoteType, "relay");
+  EXPECT_FALSE(stats.UpdateSelectedPair(host, relay));
+  EXPECT_FALSE(stats.UpdateSelectedPair(direct, ""));
+  EXPECT_EQ(stats.localType, "host");
+  EXPECT_EQ(stats.remoteType, "relay");
+  EXPECT_TRUE(stats.UpdateSelectedPair(host, direct));
+  EXPECT_EQ(stats.localType, "host");
+  EXPECT_EQ(stats.remoteType, "srflx");
+  EXPECT_TRUE(stats.UpdateSelectedPair(relay, direct));
+  EXPECT_EQ(stats.localType, "relay");
+  EXPECT_TRUE(stats.UpdateSelectedPair(direct, direct));
+  EXPECT_EQ(stats.localType, "srflx");
+  EXPECT_EQ(stats.remoteType, "srflx");
 }
 TEST(
   Existing_Netlink,
