@@ -181,7 +181,7 @@ endforeach()
 
 # On ARM64 one instruction joins a product and a minus, and turns the sign of a NaN that a PC leaves alone. No program has
 # one in the simulation: cmake/ScfaCheckNanSign.cmake looks at the linked machine code, in seconds. With SHARED_WITH_DRAWING
-# only at the functions that the simulation's own objects define. Only an optimized build says it.
+# only at the functions that the objects of the simulation and of its software x87 define. Only an optimized build says it.
 function(scfa_check_nan_sign _target)
   if(NOT SCFA_ARCH_ARM64)
     return()
@@ -197,7 +197,8 @@ function(scfa_check_nan_sign _target)
   set(_options "-DOBJDUMP=${CMAKE_OBJDUMP}" "-DGREP=${SCFA_GREP}" "-DPROGRAM=$<TARGET_FILE:${_target}>")
   if("${ARGN}" STREQUAL "SHARED_WITH_DRAWING")
     set(_objects "${CMAKE_CURRENT_BINARY_DIR}/nan-sign-objects-$<CONFIG>.txt")
-    file(GENERATE OUTPUT "${_objects}" CONTENT "\"$<JOIN:$<FILTER:$<TARGET_OBJECTS:scfa_sim>,EXCLUDE,[.]pch$>,\"\n\">\"\n")
+    set(_simulation "$<TARGET_OBJECTS:scfa_sim>;$<TARGET_OBJECTS:scfa_x87_soft>")
+    file(GENERATE OUTPUT "${_objects}" CONTENT "\"$<JOIN:$<FILTER:${_simulation},EXCLUDE,[.]pch$>,\"\n\">\"\n")
     list(APPEND _options "-DNM=${CMAKE_NM}" "-DSIMULATION=${_objects}")
   endif()
   add_custom_command(TARGET ${_target} POST_BUILD
