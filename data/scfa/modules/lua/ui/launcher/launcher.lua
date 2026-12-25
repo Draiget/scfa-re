@@ -1299,6 +1299,7 @@ local function RefreshOnline(launcher)
     elseif launcher.resume then
         local mod = ModName(launcher.resume.mod)
         footer = launcher.resume.kind == 'join' and T('Joining the game on %s once the FAF lobby answers.', mod) or
+            launcher.resume.kind == 'search' and T('Searching for a match once the FAF lobby answers.') or
             T('Creating your game on %s once the FAF lobby answers.', mod)
         footerColor = C.accent
     elseif loading then
@@ -2272,6 +2273,11 @@ function Launcher:Refresh()
     if Online() then
         self.lastStatus = FafOnline_Status()
         if not self.hosted then self:TakePendingJoin() end
+        self:FollowPartySearch()
+        -- A search that waits for the lobby goes on from any page: the player may look at the queues meanwhile.
+        if self.resume and self.resume.kind == 'search' then
+            self:Resume(self.lastStatus)
+        end
     end
     -- Only the page on screen: a page's refresh shows its own pieces, and a piece shown under a hidden page still
     -- draws over the one on screen.
@@ -2623,6 +2629,84 @@ function Launcher:RestartOn(mod, action)
     return true
 end
 
+local function InParty()
+    local party = rawget(_G, 'FafOnline_Party') and FafOnline_Party() or {}
+    return table.getn(party.members or {}) > 1
+end
+
+--- FAF's matchmaker makes its matches on FAF's usual files, which its own client gets before any search: on those of
+--- another featured mod a match found would end for everybody in it.
+local function OnMatchFiles()
+    local mod = rawget(_G, 'FafOnline_Status') and FafOnline_Status().loadedMod or ''
+    return mod == '' or mod == 'faf'
+end
+
+--- Goes to the files that matches play on and searches in `queue` there (Resume). True when it does, false when it's on
+--- them already, false and why when it can't.
+function Launcher:LeaveForSearch(queue)
+    if OnMatchFiles() then
+        return false
+    end
+    -- Asked first: RestartOn can end the menu battle before it finds out, and then nobody hears of it.
+    local files, missing = FafOnline_FeaturedModFiles('faf')
+    if not files then
+        return false, T("Can't switch to %s: %s", ModName('faf'), tostring(missing))
+    end
+    -- A check or an update of the files it leaves refuses the change in place (as HostRequest).
+    if queue and self.updates then
+        local go, why = self.updates:BeforeMatch({ method = 'SearchQueue', args = { queue } })
+        if not go then
+            return false, why
+        elseif go == 'later' then
+            return true
+        end
+    end
+    return self:RestartOn('faf', { kind = 'search', queue = queue, party = InParty(), mod = 'faf' })
+end
+
+--- A party's leader searches for everybody in it, so the search can start while this player's game is on other files.
+--- It goes to the usual ones (LeaveForSearch); when it can't, the search ends here, not the match for the others.
+function Launcher:FollowPartySearch()
+    local state = rawget(_G, 'FafOnline_Queues') and FafOnline_Queues().state
+    -- Once a match was found, only a change in place is quick enough.
+    local searching = (state == 'searching' or (state == 'found' and SwitchMod.Possible('faf'))) and not OnMatchFiles()
+    if searching == self.followed then
+        return
+    end
+    if searching then
+        -- Neither while a match still ends (these menus can stand before that) nor while the files are being checked:
+        -- the next refresh asks again.
+        local match = self.lastStatus.match
+        if match == 'preparing' or match == 'running' or match == 'ending' or
+            (rawget(_G, 'FafGameFiles_UpdateState') and FafGameFiles_UpdateState().state == 'working') then
+            return
+        end
+        -- A waiting update of the files it leaves goes into place first; the menus built on it follow the search.
+        if self.updates and self.updates.stagedGameVersion then
+            local applied, note = self.updates:ApplyGameFiles()
+            if applied and note ~= 'nothing staged' then
+                self.followed = true
+                return
+            end
+        end
+    end
+    self.followed = searching
+    local going, why = false, nil
+    if searching then
+        going, why = self:LeaveForSearch()
+    end
+    if going or not why then
+        return
+    end
+    WARN('LAUNCHER: the search stops, as the game is not on the files of its matches: ' .. tostring(why))
+    self:ShowPage('matchmaking')
+    local view = self:PageView('matchmaking')
+    if view then
+        view.notice = T('The search was stopped: %s', tostring(why))
+        view:StopAll()
+    end
+end
+
 --- On another featured mod's files (RestartOn): goes on at once with what needs no FAF lobby, so also for a player who
 --- isn't signed in to FAF. A join or a new game online waits for the lobby (RefreshOnline).
 function Launcher:ResumeWithoutLobby()
@@ -2647,6 +2731,7 @@ function Launcher:Resume(status)
     if GetSystemTimeSeconds() - self.resumeSince > 300 then
         self.resume = false
         self.lastError = resume.kind == 'join' and T('Gave up waiting for the FAF lobby to join the game.') or
+            resume.kind == 'search' and T('Gave up waiting for the FAF lobby to search for a match.') or
             T('Gave up waiting for the FAF lobby to create the game.')
         return
     end
@@ -2700,6 +2785,10 @@ function Launcher:Resume(status)
     if resume.kind == 'join' and PendingGameList(status) then
         return
     end
+    -- And so do the matchmaker's queues.
+    if resume.kind == 'search' and table.getn(FafOnline_Queues().queues or {}) == 0 then
+        return
+    end
     self.resume = false
     if resume.kind == 'host' then
         resume.kind = nil
@@ -2728,6 +2817,21 @@ function Launcher:Resume(status)
             JoinObserve.Request(resume.uid)
         end
         self:Join({ source = 'faf', uid = resume.uid, featuredMod = resume.mod }, resume.password)
+    elseif resume.kind == 'search' then
+        self.resumed = 'search'
+        resumedThisStart = self.resumed
+        self:ShowPage('matchmaking')
+        local view = self:PageView('matchmaking')
+        if resume.party and not InParty() then
+            -- FAF's lobby takes a player who leaves it out of the party: no search alone instead.
+            if view then
+                view.notice = T("The game started again on FAF's usual files, which matches play on, and that ended " ..
+                    'your party. Get together again, then search.')
+                view:Refresh()
+            end
+        elseif resume.queue then
+            self:SearchQueue(resume.queue)
+        end
     end
 end
 
