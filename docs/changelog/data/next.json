@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-25",
   "previous": "2026.12.004",
-  "commit": "a4cef00d325a4f69cc9ff6c766e9cdb488da0bbb",
+  "commit": "c35e3c0cd885e434e9dc7d4dc914fea075f1254f",
   "areas": [
     {
       "name": "Speed",
@@ -2448,6 +2448,16 @@
           "pulls": [
             1074
           ]
+        },
+        {
+          "type": "new",
+          "text": "Joining a co-op game and going back to the usual game no longer restarts the program or asks you to sign in again.",
+          "commits": [
+            "c35e3c0cd"
+          ],
+          "pulls": [
+            1144
+          ]
         }
       ]
     },
@@ -3574,7 +3584,7 @@
       "entries": [
         {
           "type": "new",
-          "text": "**61 new Lua functions** for mods and interface scripts: `CLobby:GetCarryPlan`, `CLobby:SetCarriedPlayers`, `CMauiBitmap:SetBars`, `CMauiBitmap:SetPicture`, `CMauiBitmap:SetPlot`, `CMauiBitmap:SetShapes`, `CMauiControl:GetClip`, `CMauiControl:IsTransitioning` and 53 more. [What each one does](https://github.com/Draiget/scfa-re/blob/master/docs/reference/lua-added.md).",
+          "text": "**62 new Lua functions** for mods and interface scripts: `CLobby:GetCarryPlan`, `CLobby:SetCarriedPlayers`, `CMauiBitmap:SetBars`, `CMauiBitmap:SetPicture`, `CMauiBitmap:SetPlot`, `CMauiBitmap:SetShapes`, `CMauiControl:GetClip`, `CMauiControl:IsTransitioning` and 54 more. [What each one does](https://github.com/Draiget/scfa-re/blob/master/docs/reference/lua-added.md).",
           "made": "lua"
         },
         {
@@ -3925,6 +3935,16 @@
           ],
           "pulls": [
             1089
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "In borderless full screen the game covers the whole display again after another program changed its resolution.",
+          "commits": [
+            "0df474cca"
+          ],
+          "pulls": [
+            1145
           ]
         }
       ]
