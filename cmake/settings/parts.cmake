@@ -133,7 +133,7 @@ scfa_tests_of(server FOLDERS remote server)
 scfa_tests_of(headless FOLDERS replay replay_sets)
 scfa_tests_of(game FOLDERS ao app audio console diagnostics dxgi effect_scan environment featab font gal image_codec
   lighting lights linux macos mesh movie online particles postprocess prefs profiling render render_math renderscale
-  scripted_decal shadow shell terrain touch tread_rotation ui vulkan water)
+  scripted_decal shadow shell terrain touch tread_rotation ui view vulkan water)
 scfa_tests_of(editor FOLDERS editor)
 scfa_tests_of(tools FOLDERS launch plan release setup)
 # Tests that ctest runs and that are scripts, by the name of the test.

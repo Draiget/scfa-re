@@ -46,6 +46,7 @@
 #include "scfa/core/streams/MemBufferStream.h"
 #include "scfa/gal/Device.hpp"
 #include "scfa/gal/DeviceContext.hpp"
+#include "scfa/gal/FitPass.h"
 #include "scfa/gal/OutputContext.hpp"
 #include "scfa/gal/PipelineList.h"
 #include "scfa/gal/backends/common/BackgroundWorker.h"
@@ -318,6 +319,8 @@ namespace scfa::gal
     void ReleaseRenderTargets() noexcept;
     /** Submits what is recorded and waits until the GPU has finished everything. */
     void DrainGpu() noexcept;
+    /** The images of a head's swap chain: what its window shows. */
+    [[nodiscard]] RenderTargetD3D12& ShownImages(std::size_t headIndex) const;
     void PresentSwapChains();
     void CheckAvailableFormats(DeviceContext* context);
     void CreateBuiltInPipelines();
@@ -462,6 +465,10 @@ namespace scfa::gal
     // ---- heads ---------------------------------------------------------------
     std::vector<std::unique_ptr<dxgi::SwapChain>> mSwapChains;
     std::vector<OutputContext> mHeadOutputContexts;
+    // Per head: the swap chain's images where the head draws into an image of its own, which mFit draws into them
+    // (dxgi::HasOwnImage), else null: they are the head's surface then.
+    std::vector<std::shared_ptr<RenderTarget>> mWindowImages;
+    FitPass mFit;
     std::shared_ptr<PipelineStateD3D12> mPipelineState;
     WindowsCursor mCursor;
 

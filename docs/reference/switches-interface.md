@@ -13,7 +13,7 @@ Each switch with the first sentence of its row. The whole row, with its measurem
 | `ui_CaretApart` | Interface: draws the blinking caret of a text box in a draw of its own<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `ui_CoverCull` | When a shown bitmap paints the whole screen one opaque solid colour (no vector layers, no clipping parent, full alpha), the controls drawn before it in the same pass can't show, so they are not drawn<br><sub>Default: 1 · At start: `/con` · Applies: next draw</sub> |
 | `ui_CoverMemo` | The `ui_CoverCull` search goes through every shown control from the last to find a bitmap covering the frame<br><sub>Default: 1 · At start: `/con` · Applies: next draw</sub> |
-| `ui_CursorSize` | Windows: the mouse pointer's size in pixels, 32 to 256<br><sub>Default: 0 · At start: `/con` · Applies: at each cursor change</sub> |
+| `ui_CursorSize` | Windows: the mouse pointer's size in the display's pixels, 32 to 256<br><sub>Default: 0 · At start: `/con` · Applies: at each cursor change</sub> |
 | `ui_DepthDirty` | Each frame the interface reads the depth of its shown controls to keep its draw order<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `ui_DrawApart` | Interface: begins a new draw at a control that asks for it (`Control:SetDrawApart`; the net graph's lowest moving sheet does)<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `ui_DrawLayers` | Interface (Direct3D 11, 12 and Vulkan, the GPU text and shape path): a draw of 256 quads or more that is the same as the last frame's (its quads, shapes, matrices, textures, and since then no piece of the raster cache ...<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |

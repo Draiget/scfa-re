@@ -124,8 +124,6 @@ namespace moho
       float mouseX = -1.0f;
       float mouseY = -1.0f;
       std::optional<Box> panel; // as last drawn
-      float headWidth = 0.0f;   // the head size it was drawn at
-      float headHeight = 0.0f;
       std::vector<Hit> hits; // as last drawn
       std::optional<Hit> pressed;
       bool leftDown = false;  // a left press the panel took: it takes the release too
@@ -1042,8 +1040,6 @@ namespace moho
 
     std::lock_guard lock(state.mutex);
     state.panel = Box{left, top, right, bottom};
-    state.headWidth = headWidth;
-    state.headHeight = headHeight;
     state.hits = std::move(hits);
     // Don't overwrite a wheel or button event received during drawing.
     if (state.tab == tab && state.Scroll() == requestedScroll) {
@@ -1056,8 +1052,6 @@ namespace moho
     const unsigned message,
     const int x,
     const int y,
-    const int clientWidth,
-    const int clientHeight,
     const int wheel
   )
   {
@@ -1066,13 +1060,8 @@ namespace moho
     bool taken = false;
     {
       std::lock_guard lock(state.mutex);
-      // Client pixels to the head's units, which match unless the back buffer is scaled.
-      float px = static_cast<float>(x);
-      float py = static_cast<float>(y);
-      if (clientWidth > 0 && clientHeight > 0 && state.headWidth > 0.0f && state.headHeight > 0.0f) {
-        px *= state.headWidth / static_cast<float>(clientWidth);
-        py *= state.headHeight / static_cast<float>(clientHeight);
-      }
+      const auto px = static_cast<float>(x);
+      const auto py = static_cast<float>(y);
       state.mouseX = px;
       state.mouseY = py;
       const bool open = net_ShowPanel && state.panel.has_value();

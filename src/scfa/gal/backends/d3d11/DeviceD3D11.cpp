@@ -393,6 +393,8 @@ namespace scfa::gal
     }
     outputContext_ = OutputContext();
     mHeadOutputContexts.clear();
+    mWindowImages.clear();
+    mFit.Release();
     mGpuDriven.reset();
     mSwapChains.clear(); // leaves exclusive full screen first
     mShaderInputLayouts.clear();
@@ -782,6 +784,7 @@ namespace scfa::gal
   {
     mHeadOutputContexts.clear();
     mHeadOutputContexts.resize(mSwapChains.size());
+    mWindowImages.assign(mSwapChains.size(), nullptr);
 
     for (std::size_t headIndex = 0U; headIndex < mSwapChains.size(); ++headIndex) {
       ComPtr<ID3D11Texture2D> backBuffer;
@@ -797,21 +800,30 @@ namespace scfa::gal
         "DeviceD3D11.cpp", __LINE__, mDevice->CreateShaderResourceView(backBuffer.Get(), nullptr, &shaderResourceView)
       );
 
-      D3D11_TEXTURE2D_DESC desc{};
-      backBuffer->GetDesc(&desc);
-
       OutputContext& output = mHeadOutputContexts[headIndex];
       output.surface.reset(new RenderTargetD3D11(backBuffer.Get(), renderTargetView.Get(), shaderResourceView.Get()));
+      const RenderTargetContext image = *output.surface->GetContext();
+      if (
+        const Head& head = mDeviceContext.GetHead(static_cast<std::uint32_t>(headIndex));
+        dxgi::HasOwnImage(head, image.width_, image.height_)
+      ) {
+        mFit.Prepare(*this);
+        mWindowImages[headIndex] = std::move(output.surface);
+        const RenderTargetContext picture(head.mWidth, head.mHeight, image.format_);
+        output.surface = CreateRenderTarget(&picture);
+      }
+      const RenderTargetContext& drawn = *output.surface->GetContext();
       scfa::Logf(
-        "D3D11: head %u back buffer target %p (%ux%u)",
+        "D3D11: head %u back buffer target %p (%ux%u%s)",
         static_cast<unsigned>(headIndex),
         output.surface.get(),
-        desc.Width,
-        desc.Height
+        drawn.width_,
+        drawn.height_,
+        mWindowImages[headIndex] != nullptr ? ", fitted into the window at present" : ""
       );
       // Changed in our engine implementation: sampled, so the ambient occlusion pass (GpuBindings::depthTarget) can
       // read the scene depth, as on Direct3D 12 and Vulkan.
-      const DepthStencilTargetContext depthContext(desc.Width, desc.Height, 3U, true);
+      const DepthStencilTargetContext depthContext(drawn.width_, drawn.height_, 3U, true);
       output.depthStencil = CreateDepthStencilTarget(&depthContext);
     }
 
@@ -836,6 +848,7 @@ namespace scfa::gal
   {
     outputContext_ = OutputContext();
     mHeadOutputContexts.clear();
+    mWindowImages.clear();
     FlushImmediate();
   }
 
@@ -902,8 +915,8 @@ namespace scfa::gal
     mPipelineState->SetDeviceState();
 
     CheckAvailableFormats(context);
+    mGpuDriven = std::make_unique<GpuDrivenD3D11>(mDevice.Get(), mImmediate.Get(), mFeatureLevel); // mFit needs it
     CreateRenderTargets();
-    mGpuDriven = std::make_unique<GpuDrivenD3D11>(mDevice.Get(), mImmediate.Get(), mFeatureLevel);
 
     scfa::Logf(
       "D3D11: ready (%d head(s), effects fx_5_0 via Effects 11, vsync %s, GPU-driven features 0x%X)",
@@ -1919,6 +1932,7 @@ namespace scfa::gal
         const Head& requested = context->GetHead(static_cast<std::uint32_t>(headIndex));
         Head& head = mDeviceContext.GetHead(static_cast<std::uint32_t>(headIndex));
         head.mWindowed = requested.mWindowed;
+        head.mFitted = requested.mFitted;
         head.mWidth = requested.mWidth;
         head.mHeight = requested.mHeight;
         head.framesPerSecond = requested.framesPerSecond;
@@ -1942,7 +1956,13 @@ namespace scfa::gal
         dxgi::IsWindowMinimized(desc.window),
         false
       );
-      anyChange = anyChange || action != dxgi::ResetAction::None;
+      anyChange = anyChange || action != dxgi::ResetAction::None || headIndex >= mHeadOutputContexts.size() ||
+        !dxgi::HasTheImageItAsksFor(
+                    mDeviceContext.GetHead(static_cast<std::uint32_t>(headIndex)),
+                    desc,
+                    mHeadOutputContexts[headIndex].surface.get(),
+                    mWindowImages[headIndex] != nullptr
+        );
     }
     if (!anyChange) {
       scfa::Logf(
@@ -2022,7 +2042,7 @@ namespace scfa::gal
   {
     // Diagnostics: with SCFA_GAL_DUMP_DIR set, head 0's back buffer is written
     // there as a PNG every SCFA_GAL_DUMP_SECONDS (default 10) seconds. It shows
-    // what the device drew, independent of how the window is composited.
+    // what the device drew, fitted into the window, independent of how that is composited.
     static const char* const directory = std::getenv(SCFA_ENV("GAL_DUMP_DIR"));
     if (directory == nullptr || directory[0] == 0 || mHeadOutputContexts.empty()) {
       return;
@@ -2059,8 +2079,9 @@ namespace scfa::gal
       directory,
       (intervalMs > 0L) ? dumpIndex++ : static_cast<unsigned long>((now - mFirstDumpTick) / 1000U)
     );
-    auto* const target = static_cast<RenderTargetD3D11*>(mHeadOutputContexts.front().surface.get());
-    DumpTexture(target->GetTexture(), path);
+    const std::shared_ptr<RenderTarget>& shown =
+      mWindowImages.front() != nullptr ? mWindowImages.front() : mHeadOutputContexts.front().surface;
+    DumpTexture(static_cast<RenderTargetD3D11&>(*shown).GetTexture(), path);
   }
 
   void DeviceD3D11::DumpBoundTarget(
@@ -2184,6 +2205,11 @@ namespace scfa::gal
       }();
       mTracing =
         start >= 0L && static_cast<long>(mFrameIndex) >= start && static_cast<long>(mFrameIndex) < start + frames;
+    }
+    for (std::size_t headIndex = 0U; headIndex < mWindowImages.size(); ++headIndex) {
+      if (mWindowImages[headIndex] != nullptr) {
+        mFit.Draw(*this, *mHeadOutputContexts[headIndex].surface, mWindowImages[headIndex]);
+      }
     }
     DumpBackBufferIfDue();
     LogDebugLayerMessages();

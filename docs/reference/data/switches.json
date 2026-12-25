@@ -6168,7 +6168,7 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "when the device makes its head targets",
-   "text": "Vulkan: each head draws into an image of its own, copied (scaled with linear filtering when the sizes differ) into the window's swap-chain image at present, and the swap chain is made again at the window's size when it goes out of date. Without it (0) the head draws straight into the swap-chain images, which stop presenting once the window is resized, since the engine doesn't reset the device on a resize. Costs one copy of the head per frame",
+   "text": "Vulkan: each head draws into an image of its own, copied (scaled with linear filtering when the sizes differ; a picture of a resolution of its own is fitted into it instead, `wnd_SwitchDisplayMode`) into the window's swap-chain image at present, and the swap chain is made again at the window's size when it goes out of date. Without it (0) a head at its window's size draws straight into the swap-chain images, which stop presenting once the window is resized, since the engine doesn't reset the device on a resize. Costs one copy of the head per frame",
    "group": "Renderer and graphics card"
   },
   {
@@ -6802,6 +6802,18 @@
   },
   {
    "names": [
+    "wnd_SwitchDisplayMode"
+   ],
+   "kind": "console variable",
+   "area": "Start-up flags and other switches",
+   "section": "Switches",
+   "default": "0",
+   "startup": "`/con`",
+   "applies": "when the game goes full screen (at startup, Primary Adapter, Alt+Enter)",
+   "text": "Windows with Direct3D 11, 12 or Vulkan, and Linux: 1 switches the display to the resolution chosen in Primary Adapter, refresh rate included, and the game is minimized whenever another window takes the keyboard. 0 leaves the display in its own mode: the game draws the picture at that resolution and fits it into the window, with black bars where the shapes differ, and frames follow the display's own rate. Direct3D 9 and 10, and Direct3D 11 on cards of feature level 10, always switch; macOS and Android never do. See [DISPLAY.md](../playing/DISPLAY.md#full-screen-at-another-resolution-than-the-displays)"
+  },
+  {
+   "names": [
     "/monitor <n>",
     "/display <n>"
    ],
@@ -7103,7 +7115,7 @@
    "default": "0",
    "startup": "`/con`",
    "applies": "at each cursor change",
-   "text": "Windows: the mouse pointer's size in pixels, 32 to 256. 0 follows the pointer size of the Windows settings, read again once a second: 32 at the usual size, and a raised size times the display's scale, as Windows draws its own; 32 is the original game's size whatever Windows says. The game's 32x32 picture and its click point are enlarged together. Direct3D 9 always shows 32 (issue #1106)"
+   "text": "Windows: the mouse pointer's size in the display's pixels, 32 to 256. 0 follows the pointer size of the Windows settings, read again once a second: 32 at the usual size, and a raised size times the display's scale, as Windows draws its own. Where the picture is enlarged to the display, the 32 pixels are enlarged with it, and the larger of the two sizes counts. 32 is the original game's size whatever Windows says. The game's 32x32 picture and its click point are enlarged together. Direct3D 9 always shows 32 (issue #1106)"
   },
   {
    "names": [

@@ -36,6 +36,7 @@
 #include "legacy/thread/Mutex.h"
 #include "CWaitHandleSet.h"
 #include "CScApp.h"
+#include "FrameSpaces.h"
 #include "scfa/core/diagnostics/CrashReport.h"
 #include "scfa/core/utils/Logging.h"
 #include "scfa/core/time/Timer.h"
@@ -903,6 +904,8 @@ void moho::WIN_AppExecute(
     while (acceptNewEvent) {
       ::SleepEx(0, TRUE);
       WIN_GetBeforeEventsStage().UserFrame();
+      // Added in our engine implementation (issue #879): a frame starts here, with the mouse's messages.
+      APP_MakeScreenSpaces();
       acceptNewEvent = false;
     }
 

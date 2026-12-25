@@ -302,6 +302,35 @@ namespace
     EXPECT_EQ(unknown[2].refreshHz, 75);
   }
 
+  // On Windows and Linux the display keeps its mode too, but Direct3D 9, wnd_SwitchDisplayMode and older builds switch
+  // it to what the key says: a size picked at 144 Hz must not come back as 60.
+  TEST(
+    PictureSizes,
+    ASizeThatTheDisplayMayBeSwitchedToHasARateOfTheDisplay
+  )
+  {
+    using platform::window::DisplayMode;
+    const std::vector<DisplayMode> modes = {
+      {2560, 1440, 144}, {2560, 1440, 60}, {1920, 1080, 144}, {1920, 1080, 60}, {1280, 720, 0}, {1024, 768, 60}
+    };
+    const auto rates = [](const std::vector<DisplayMode>& sizes) {
+      std::vector<int> of;
+      for (const DisplayMode& size : sizes) {
+        of.push_back(size.refreshHz);
+      }
+      return of;
+    };
+    const std::vector<DisplayMode> sizes = platform::window::PictureSizes(modes, {}, true);
+    EXPECT_EQ(rates(sizes), (std::vector<int>{144, 144, 0, 60})) << "0: the system tells none";
+    EXPECT_EQ(rates(platform::window::PictureSizes(modes, {1920, 1080, 75}, true)), (std::vector<int>{144, 75, 0, 60}))
+      << "the profile's own key stays";
+    // 1024x768 at 60 Hz has the key that FAF writes into every new profile.
+    EXPECT_EQ(rates(platform::window::WithSizeRowRate(sizes, 1024, 768, 0, {})), (std::vector<int>{144, 144, 0, 0}));
+    const std::vector<DisplayMode> faster =
+      platform::window::PictureSizes({{1024, 768, 75}, {1024, 768, 60}}, {}, true);
+    EXPECT_EQ(rates(platform::window::WithSizeRowRate(faster, 1024, 768, 0, {})), std::vector<int>{75});
+  }
+
   // Each size is listed once (`PictureSizes`), so the held old default key and the display's own 1024x768
   // shared one row under `1024,768,60` — where that key means borderless, the size itself was unchoosable.
   // `WithSizeRowRate` gives the size its own row under `1024,768,0` and the held key a row beside it, only

@@ -161,20 +161,21 @@ namespace
 
   void* CreateCursor(
     const unsigned int* const bgraBottomUp,
+    const int size,
     const int hotspotX,
     const int hotspotY
   )
   {
-    SDL_Surface* const surface = SDL_CreateSurface(32, 32, SDL_PIXELFORMAT_ARGB8888);
+    SDL_Surface* const surface = SDL_CreateSurface(size, size, SDL_PIXELFORMAT_ARGB8888);
     if (surface == nullptr) {
       return nullptr;
     }
     // B,G,R,A bytes are ARGB8888 words on a little-endian machine; rows arrive bottom-up.
-    for (int row = 0; row < 32; ++row) {
+    for (int row = 0; row < size; ++row) {
       auto* const destination =
         reinterpret_cast<std::uint32_t*>(static_cast<std::uint8_t*>(surface->pixels) + row * surface->pitch);
-      const unsigned int* const source = bgraBottomUp + (31 - row) * 32;
-      for (int column = 0; column < 32; ++column) {
+      const unsigned int* const source = bgraBottomUp + (size - 1 - row) * size;
+      for (int column = 0; column < size; ++column) {
         destination[column] = source[column];
       }
     }

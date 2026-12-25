@@ -51,8 +51,37 @@ namespace moho
   void APP_SetChosenDisplay(int number);
 
   /**
+   * @brief Whether full screen at a resolution leaves the display in its own mode, and the device fits the picture
+   * into the window that covers it ([issue 879](https://github.com/Draiget/scfa-re/issues/879)).
+   *
+   * With one head, on a renderer that can (scfa::gal::FitPass), unless `wnd_SwitchDisplayMode` is on. Else the display
+   * switches to the resolution. Never on macOS, where it is the size of the 3D picture alone, and on Android.
+   */
+  [[nodiscard]] bool APP_FitsResolution();
+
+  /**
+   * @brief The main window goes full screen at a resolution, or in Borderless window without one: the only place that
+   * decides whether the display switches to it (APP_FitsResolution) or the picture has it, from the next
+   * APP_FitFullscreenHeadToFrame on and also when the display changes. For one head.
+   * @param refreshHz The rate to switch the display to, 0 for the desktop's.
+   * @return True when the display is in a mode of the game's own now. Else the window still has to cover the display as
+   * it is (platform::window::SetDesktopFullscreen).
+   */
+  [[nodiscard]] bool APP_TakeResolution(ScreenExtent resolution, int refreshHz);
+
+  /**
+   * @brief Another program has got the keyboard: full screen on the only display is minimized, or it would go on hiding
+   * the desktop. Beside a second display it stays in sight, and so does Borderless window. A dialog of the game's own
+   * is no other program.
+   *
+   * Where the display is in a mode of the game's own, the window system does it.
+   */
+  void APP_GiveWayToOtherPrograms();
+
+  /**
    * Added in our engine implementation (issue #566): after the main frame went borderless full screen, or its display
-   * changed, gives the device's head 0 and the viewport the frame's client size (the display's).
+   * changed, gives the viewport the frame's client size (the display's), and the device's head 0 too, or the resolution
+   * that is fitted into it (APP_TakeResolution).
    * @return False when the device did not take the size: the caller may try again.
    */
   bool APP_FitFullscreenHeadToFrame();
