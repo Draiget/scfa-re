@@ -19,6 +19,7 @@ scfa_flags(check FLAGS --body=<file> --kinds --plan --json --base=<commit> --hea
   --graph=<configuration>=<folder> --same=<folder>=<folder> --quick --full)
 scfa_flags(format FLAGS --check)
 scfa_flags(profile FLAGS --store)
+scfa_flags(clean FLAGS --delete=<size>)
 scfa_flags(path FLAGS --remove)
 scfa_flags(update FLAGS --latest)
 scfa_flags(help FLAGS --json)

@@ -74,6 +74,7 @@ jobs:
       - run: ctest --test-dir build/windows-x64-test --output-on-failure --no-tests=error -R "^compiler_cache$"
         env:
           SCFA_CCACHE_NEEDED: 1
+      - run: ctest --test-dir build/windows-x64-test --output-on-failure --no-tests=error -R "^clean_cache$"
       - run: cmake --preset clang-x86-release
       - run: cmake --build --preset clang-x86-release --target scfa_x87_block_tests
       - run: ctest --test-dir build/clang-x86-release --output-on-failure --no-tests=error -R "^x87_block$"
