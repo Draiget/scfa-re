@@ -98,17 +98,19 @@ function(scfa_checkout_digest out)
   set(${out} "${digest}" PARENT_SCOPE)
 endfunction()
 
-# Sets <out> to one line for each environment variable that configure may read.
+# Sets <out> to one line for each environment variable that is set and that configure may read: those behind ENV, and each
+# word SCFA_... of a build file, as some are read through a function that is given the name (cmake/ScfaLibraryFolder.cmake).
 function(_scfa_key_environment out)
   set(${out} "" PARENT_SCOPE)
   # git ends with 1 when it finds none, which here only a broken checkout does.
   set(SCFA_GIT_STDOUT_ONLY ON)
-  scfa_ask_git(status said grep --untracked -hoE "ENV\\{[^}$]+\\}" -- "*.cmake" "*CMakeLists.txt" CMakePresets.json
+  scfa_ask_git(status said grep --untracked -hoE "ENV\\{[^}$]+\\}|SCFA_[A-Z0-9_]+" --
+    "*.cmake" "*CMakeLists.txt" CMakePresets.json
     ":(exclude)cmake/launch" ":(exclude)tests" ":(exclude)tools")
   if(NOT status STREQUAL "0")
     return()
   endif()
-  string(REGEX MATCHALL "ENV{[^}\n]+}" found "${said}")
+  string(REGEX MATCHALL "[^\n]+" found "${said}")
   list(TRANSFORM found REPLACE "^ENV{|}$|\\\\" "")
   list(APPEND found PATH CMAKE_PREFIX_PATH PKG_CONFIG_PATH PYTHONPATH)
   # The compiler and CMake read these themselves, so no build file has to name them.
@@ -126,8 +128,6 @@ function(_scfa_key_environment out)
   foreach(name IN LISTS found)
     if(DEFINED ENV{${name}})
       string(APPEND text "environment ${name}=$ENV{${name}}\n")
-    else()
-      string(APPEND text "environment ${name} unset\n")
     endif()
   endforeach()
   set(${out} "${text}" PARENT_SCOPE)
