@@ -2,14 +2,18 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2026-12-25 · up to [`dbc10cc`](https://github.com/Draiget/scfa-re/commit/dbc10cc9aa703303cca39e7af36cbe46e2ce9921) · changes since [2026.12.005](2026.12.005.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.005...master)
+On master, in no release yet. Last change 2026-12-25 · up to [`fc0f51d`](https://github.com/Draiget/scfa-re/commit/fc0f51dcf69b9f46e22b841d046a5a418a0c3a5a) · changes since [2026.12.005](2026.12.005.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.005...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 3 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 2 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 1
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 4 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 2 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 1
 
 ## Speed
 
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> With the network graph open, the windows around it cost the graphics card less to draw. <a href="https://github.com/Draiget/scfa-re/commit/11ca65f4d" title="Commit 11ca65f"><img src="badges/commit.svg" alt="commit 11ca65f" height="14" align="absmiddle"></a>
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> With hundreds of maps or mods the menu no longer stops for seconds the first time it lists them after a start of the PC. [#1152](https://github.com/Draiget/scfa-re/pull/1152) <a href="https://github.com/Draiget/scfa-re/commit/e57af1140" title="Commit e57af11"><img src="badges/commit.svg" alt="commit e57af11" height="14" align="absmiddle"></a>
+
+## Launcher
+
+- <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> The launcher has a "Report a bug" button that sends your description with the logs and the last crash, no account needed; after a crash it offers to send the report. <a href="https://github.com/Draiget/scfa-re/commit/fc0f51dcf" title="Commit fc0f51d"><img src="badges/commit.svg" alt="commit fc0f51d" height="14" align="absmiddle"></a>
 
 ## Crash and desync reports
 
@@ -17,7 +21,7 @@ On master, in no release yet. Last change 2026-12-25 · up to [`dbc10cc`](https:
 
 ## Lua API and mods
 
-- <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> **1 new Lua function** for mods and interface scripts: `CMauiControl:SetDrawApart`. [What each one does](https://github.com/Draiget/scfa-re/blob/master/docs/reference/lua-added.md).
+- <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> **4 new Lua functions** for mods and interface scripts: `CMauiControl:SetDrawApart`, `FafLibrary_BugReportInfo`, `FafLibrary_SendBugReport`, `FafLibrary_ShowBugReports`. [What each one does](https://github.com/Draiget/scfa-re/blob/master/docs/reference/lua-added.md).
 - <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> New console variable `wnd_SwitchDisplayMode` (default 0) lets full screen switch the display to the chosen resolution, as before. [#1154](https://github.com/Draiget/scfa-re/pull/1154) <a href="https://github.com/Draiget/scfa-re/commit/dbc10cc9a" title="Commit dbc10cc"><img src="badges/commit.svg" alt="commit dbc10cc" height="14" align="absmiddle"></a>
 
 ## Other changes

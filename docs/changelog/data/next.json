@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-25",
   "previous": "2026.12.005",
-  "commit": "dbc10cc9aa703303cca39e7af36cbe46e2ce9921",
+  "commit": "fc0f51dcf69b9f46e22b841d046a5a418a0c3a5a",
   "areas": [
     {
       "name": "Speed",
@@ -27,6 +27,18 @@
       ]
     },
     {
+      "name": "Launcher",
+      "entries": [
+        {
+          "type": "new",
+          "text": "The launcher has a \"Report a bug\" button that sends your description with the logs and the last crash, no account needed; after a crash it offers to send the report.",
+          "commits": [
+            "fc0f51dcf"
+          ]
+        }
+      ]
+    },
+    {
       "name": "Crash and desync reports",
       "entries": [
         {
@@ -43,7 +55,7 @@
       "entries": [
         {
           "type": "new",
-          "text": "**1 new Lua function** for mods and interface scripts: `CMauiControl:SetDrawApart`. [What each one does](https://github.com/Draiget/scfa-re/blob/master/docs/reference/lua-added.md).",
+          "text": "**4 new Lua functions** for mods and interface scripts: `CMauiControl:SetDrawApart`, `FafLibrary_BugReportInfo`, `FafLibrary_SendBugReport`, `FafLibrary_ShowBugReports`. [What each one does](https://github.com/Draiget/scfa-re/blob/master/docs/reference/lua-added.md).",
           "made": "lua"
         },
         {
