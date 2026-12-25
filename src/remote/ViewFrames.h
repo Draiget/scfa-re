@@ -80,8 +80,8 @@ namespace scfa::remote
       }
     }
     /**
-     * Plan WP11 step 4, before the first beat: every view's frames name their sounds, underlays, custom names, range
-     * visuals and unit stats in `session`, one table for all of them.
+     * Plan WP11 step 4, before the first beat: every view's records name their sounds, underlays, custom names, range
+     * visuals and unit stats in `session`, one for all of them; each client gets its own lanes' only (`ClientTables`).
      */
     void EnableSessionTables(
       wire::CSessionTableWriters& session,
@@ -164,6 +164,19 @@ namespace scfa::remote
       return mLastSim;
     }
 
+    /**
+     * What the client of a view was told of the session's sounds and names (null without `EnableSessionTables`): what
+     * writes a lane for it takes these. A team's players share their team's, as they are sent the same bytes of its
+     * frame; one that leaves the team (`CutFromTeam`, `WatchEverything`) goes on with a copy of its own. For the
+     * view's own work, or the sim thread with no view work under way.
+     */
+    [[nodiscard]] wire::CClientTables* ClientTables(
+      const std::size_t view
+    ) const noexcept
+    {
+      return view < mClientTables.size() ? mClientTables[view].get() : nullptr;
+    }
+
     /** The last beat's frame for `army`. */
     [[nodiscard]] const wire::SViewFrame& Frame(
       std::int32_t army
@@ -234,15 +247,22 @@ namespace scfa::remote
       mViewDumpEvery = every != 0u ? every : 2000u;
       mViewDumpUntil = until;
     }
-    /** `army`'s last frame against the one before, as `wire::EncodeFrame` writes it. */
-    [[nodiscard]] bool EncodeHeldFrame(std::int32_t army, wire::BitWriter& writer) const;
+    /**
+     * `army`'s last frame against the one before, as `wire::EncodeFrame` writes it, for a client with these `tables`
+     * (`ClientTables`).
+     */
+    [[nodiscard]] bool EncodeHeldFrame(std::int32_t army, wire::BitWriter& writer, wire::CClientTables* tables) const;
     /**
      * `army`'s last frame whole, against nothing, with the same frame id: for a client that lost what it held
      * (plan WP14.1). The next frame is encoded against this one as for anyone else.
      */
-    [[nodiscard]] bool EncodeWholeHeldFrame(std::int32_t army, wire::BitWriter& writer) const;
-    /** Plan WPR.30: `wire::HashRecord` summed over what `army`'s client holds after its last frame. */
-    [[nodiscard]] std::uint64_t HeldFrameHash(std::int32_t army) const;
+    [[nodiscard]] bool
+    EncodeWholeHeldFrame(std::int32_t army, wire::BitWriter& writer, wire::CClientTables* tables) const;
+    /**
+     * Plan WPR.30: `wire::HashRecord` summed over what a client with these `tables` holds of `army`'s view after its
+     * last frame.
+     */
+    [[nodiscard]] std::uint64_t HeldFrameHash(std::int32_t army, const wire::CClientTables* tables) const;
     /**
      * With `EnableHeldFrames`, between a beat's views: whether `army`'s client holds a record with this
      * id, or held one within `CViewIdMap::kInboundGraceBeats` (its order may be on its way).
@@ -379,6 +399,10 @@ namespace scfa::remote
     void ApplyHeldFrame(moho::Sim& sim, std::size_t army, const moho::SSyncData& packet);
     /** The rest of that, from what the view keeps. Doesn't read the sim, without the check. */
     void FinishHeldFrame(std::size_t army, const moho::SSyncData& packet);
+    /** `held`'s last frame as what changed, for `wire::EncodeFrameChanges`. */
+    [[nodiscard]] wire::SFrameChanges HeldChanges(const SHeldView& held) const noexcept;
+    /** The sim thread's part of `ClientTables`, before a beat's lanes: who shares them, who has a copy. */
+    void ShareClientTables();
     /** The part of a view's beat `FinishHeldFrame` is, and the ids that retire. */
     void FinishFrame(std::size_t army);
     /** Writes `--view-dump`'s sample. */
@@ -404,6 +428,7 @@ namespace scfa::remote
     const wire::SContentTables& mTables;
     wire::SFrameCodec mCodec;
     wire::CSessionTableWriters* mSession = nullptr; // `EnableSessionTables`
+    std::vector<std::shared_ptr<wire::CClientTables>> mClientTables; // per view: `ClientTables`
     CSessionEditCollector mEdits;
     CSharedUnitStats mSharedStats;
     std::vector<std::uint32_t> mUnitIds; // this beat's units' ids (the entity index's first entries)

@@ -192,6 +192,19 @@ namespace scfa::remote
       (void)army;
       (void)lanes;
     }
+    /**
+     * Before `OnLanesEncoded`, with `EnableSessionTables`: `army`'s client needs this session-table record
+     * (wire/SessionTables.h) for the beat's lanes. Only when there is one; also for an army with no view, whose client
+     * gets one later: the deposits and terrain edits of the beats until then.
+     */
+    virtual void OnTablesRecord(
+      std::size_t army,
+      const wire::BitWriter& record
+    )
+    {
+      (void)army;
+      (void)record;
+    }
     /** The router exists, before it's installed. */
     virtual void OnLuaRouterMade(
       CSyncRouter& router
@@ -267,6 +280,7 @@ namespace scfa::remote
       std::vector<std::uint16_t> gridsNext;
       wire::BitWriter lua;                  // this beat's Lua lane, which is ready before the others
       wire::BitWriter teamFrame;            // a team's view: this beat's frame, for its players' messages
+      wire::CClientTables::SHeld tablesHeld;          // what it was sent of its `ClientTables`
       std::vector<CPoseTracker::SHeldPose> poseUnits; // what it held last beat (`HeldPoses`), for the pose lane
       std::vector<CPoseTracker::SHeldPose> poseUnitsNext;
       std::vector<CPoseTracker::SOwedPose> owedPoses; // plan WP8.2: units whose pose changes it didn't get yet
@@ -300,6 +314,8 @@ namespace scfa::remote
     };
 
     void Send(std::size_t army);
+    /** The session-table entries `army`'s client lacks, and the beat's edits, to `OnTablesRecord`. */
+    void SendTables(std::size_t army);
     /** Every army's view's `Send`, on the sim's workers with `Parallel`. */
     void SendAll();
     /** Plan WP5.14: `army`'s command-records lane into its client's, once the beat's records are in the book. */
@@ -333,6 +349,7 @@ namespace scfa::remote
     mutable std::mutex mCamerasLock;                  // `mCameras` is written by the network thread
     std::vector<std::vector<SCameraReport>> mCameras; // per army
     std::vector<SBeatGrid> mBeatGrids; // every army's grids, in army order; they keep their cells from beat to beat
+    wire::BitWriter mBeatEdits; // the beat's deposits and terrain edits, the same for every client (`WriteEdits`)
     bool mLuaRouting = false;
     bool mLuaSeparately = false;
     std::string mLuaRoutingDump;

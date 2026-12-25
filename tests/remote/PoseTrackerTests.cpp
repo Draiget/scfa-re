@@ -23,6 +23,7 @@
 #include "remote/VisibilityOracle.h"
 #include "remote/wire/BitStream.h"
 #include "remote/wire/PoseLane.h"
+#include "remote/wire/SessionTables.h"
 
 namespace scfa::remote
 {
@@ -141,7 +142,8 @@ namespace
     std::vector<SUnitPose> Send(
       SClient& client,
       const bool fresh = false,
-      const std::size_t budget = 0
+      const std::size_t budget = 0,
+      scfa::remote::wire::CClientTables* const tables = nullptr
     )
     {
       if (fresh) {
@@ -158,7 +160,16 @@ namespace
       }
       scfa::remote::wire::BitWriter writer;
       EXPECT_TRUE(mTracker.EncodeViewBudgeted(
-        client.view, held, client.before, fresh, budget, std::vector<float>(held.size()), mBeat++, client.owed, writer
+        client.view,
+        held,
+        client.before,
+        fresh,
+        budget,
+        std::vector<float>(held.size()),
+        mBeat++,
+        client.owed,
+        writer,
+        tables
       ));
       client.before = held;
       scfa::remote::wire::BitReader reader(writer.Bytes());
@@ -218,6 +229,40 @@ TEST_F(
   EXPECT_FALSE(lane[0].whole);
   EXPECT_EQ(lane[0].indices, std::vector<std::uint16_t>{1});
   EXPECT_EQ(client.poses[kBlipAsNamed], mUnit.sent);
+}
+
+TEST_F(
+  PoseTracker,
+  AnAnimationsNameGoesByTheClientsNumberWhenItSeesTheUnit
+)
+{
+  scfa::remote::wire::CSessionTableWriters session;
+  (void)session.Name("/anotherunits.sca");
+  mUnit.tracks.emplace_back().sent.name = session.Name("/walk.sca");
+  scfa::remote::wire::CClientTables unseen(session);
+  SClient blind;
+  Beat(0u);
+  EXPECT_TRUE(Send(blind, false, 0, &unseen).empty());
+  EXPECT_EQ(unseen.KnownName(mUnit.tracks[0].sent.name), scfa::remote::wire::COrdinalTable::kNone);
+
+  Beat(kViewBit);
+  for (const std::size_t budget : {std::size_t{0}, std::size_t{1000}}) {
+    scfa::remote::wire::CClientTables tables(session);
+    SClient client;
+    const std::vector<SUnitPose> lane = Send(client, false, budget, &tables);
+    ASSERT_EQ(lane.size(), 1u);
+    ASSERT_EQ(lane[0].tracks.size(), 1u);
+    EXPECT_EQ(lane[0].tracks[0].name, 0u);
+
+    scfa::remote::wire::CClientTables::SHeld held;
+    scfa::remote::wire::BitWriter record;
+    ASSERT_TRUE(tables.WriteRecord(held, {}, record));
+    scfa::remote::wire::BitReader reader(record.Bytes());
+    scfa::remote::wire::CSessionTableReaders read;
+    ASSERT_TRUE(read.Read(reader));
+    ASSERT_EQ(read.Names().Size(), 1u);
+    EXPECT_EQ(*read.Names().Find(0u), "/walk.sca");
+  }
 }
 
 TEST_F(

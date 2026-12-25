@@ -600,7 +600,7 @@ namespace scfa::remote
     }
     wire::BitWriter heldBytes;
     wire::BitWriter wholeBytes;
-    const bool heldOk = EncodeHeldFrame(static_cast<std::int32_t>(army), heldBytes);
+    const bool heldOk = EncodeHeldFrame(static_cast<std::int32_t>(army), heldBytes, nullptr);
     const bool wholeOk =
       wire::EncodeFrame(whole, held.haveCheckPrevious ? &held.checkPrevious : nullptr, mCodec, wholeBytes);
     if (
@@ -615,12 +615,10 @@ namespace scfa::remote
     held.haveCheckPrevious = true;
   }
 
-  bool CViewFrames::EncodeHeldFrame(
-    const std::int32_t army,
-    wire::BitWriter& writer
-  ) const
+  wire::SFrameChanges CViewFrames::HeldChanges(
+    const SHeldView& held
+  ) const noexcept
   {
-    const SHeldView& held = mHeld[static_cast<std::size_t>(army)];
     wire::SFrameChanges changes{};
     changes.frameId = held.frameId;
     changes.baselineId = held.baselineId;
@@ -631,6 +629,16 @@ namespace scfa::remote
     changes.removed = held.removed;
     changes.created = held.created;
     changes.changed = held.changed;
+    return changes;
+  }
+
+  bool CViewFrames::EncodeHeldFrame(
+    const std::int32_t army,
+    wire::BitWriter& writer,
+    wire::CClientTables* const tables
+  ) const
+  {
+    const SHeldView& held = mHeld[static_cast<std::size_t>(army)];
     if (mViewDump != nullptr && mViewDumpEvery != 2000u && held.beat <= mViewDumpUntil) {
       // The dump in detail: what this frame says changed, so two runs show which record and field they differ in.
       std::string line = std::format(
@@ -659,12 +667,13 @@ namespace scfa::remote
       }
       std::println(mViewDump, "{}", line);
     }
-    return wire::EncodeFrameChanges(changes, mCodec, writer);
+    return wire::EncodeFrameChanges(HeldChanges(held), mCodec, writer, tables);
   }
 
   bool CViewFrames::EncodeWholeHeldFrame(
     const std::int32_t army,
-    wire::BitWriter& writer
+    wire::BitWriter& writer,
+    wire::CClientTables* const tables
   ) const
   {
     const auto slot = static_cast<std::size_t>(army);
@@ -687,19 +696,23 @@ namespace scfa::remote
     if (records.size() != held.count) {
       return false;
     }
-    wire::SFrameChanges changes{};
-    changes.frameId = held.frameId;
+    wire::SFrameChanges changes = HeldChanges(held);
+    if (tables != nullptr) {
+      // The beat's new sounds and names are numbered in the order of its changes here too: a carried player's other
+      // hosts, which send it only the changes, must come to the same ids for it to go on from theirs (issue #721).
+      wire::BitWriter unsent;
+      (void)wire::EncodeFrameChanges(changes, mCodec, unsent, tables);
+    }
     changes.baselineId = wire::kNoBaseline;
-    changes.beat = held.beat;
-    changes.simRate = mFrameSimRate;
-    changes.serverMs = mFrameServerMs;
-    changes.entityCount = held.count;
+    changes.removed = {};
     changes.created = records;
-    return wire::EncodeFrameChanges(changes, mCodec, writer);
+    changes.changed = {};
+    return wire::EncodeFrameChanges(changes, mCodec, writer, tables);
   }
 
   std::uint64_t CViewFrames::HeldFrameHash(
-    const std::int32_t army
+    const std::int32_t army,
+    const wire::CClientTables* const tables
   ) const
   {
     const auto slot = static_cast<std::size_t>(army);
@@ -709,7 +722,7 @@ namespace scfa::remote
     for (std::uint32_t recordSlot = 0; recordSlot < held.sent.size(); ++recordSlot) {
       if (held.sent[recordSlot] != 0u) {
         hash += wire::HashRecord(
-          held.ownSlot[recordSlot] != kNoOwn ? held.own[held.ownSlot[recordSlot]] : builder.RecordAt(recordSlot)
+          held.ownSlot[recordSlot] != kNoOwn ? held.own[held.ownSlot[recordSlot]] : builder.RecordAt(recordSlot), tables
         );
       }
     }
@@ -976,7 +989,7 @@ namespace scfa::remote
               id,
               static_cast<unsigned long long>(hash),
               mine.id,
-              static_cast<unsigned long long>(wire::HashRecord(mine))
+              static_cast<unsigned long long>(wire::HashRecord(mine, ClientTables(army)))
             );
           } else {
             std::println(mViewDump, "{} {} {:08x} {:016x}", mViewBeat, army, id, static_cast<unsigned long long>(hash));
@@ -1079,6 +1092,25 @@ namespace scfa::remote
     }
   }
 
+  void CViewFrames::ShareClientTables()
+  {
+    const auto armies = static_cast<std::size_t>(ArmyCount());
+    const std::size_t known = mClientTables.size();
+    while (mClientTables.size() < ViewSlots()) {
+      mClientTables.push_back(std::make_shared<wire::CClientTables>(*mSession));
+    }
+    for (std::size_t army = 0; army < armies; ++army) {
+      std::shared_ptr<wire::CClientTables>& tables = mClientTables[army];
+      const std::size_t team = TeamSlotOf(army);
+      const bool shares = team != army && !CutFromTeam(army) && !WatchesEverything(army);
+      if (shares && army >= known) {
+        tables = mClientTables[team];
+      } else if (!shares && tables.use_count() > 1) {
+        tables = std::make_shared<wire::CClientTables>(*tables); // the numbers it has stay
+      }
+    }
+  }
+
   void CViewFrames::OnViewPackets(
     moho::Sim& sim
   )
@@ -1103,6 +1135,9 @@ namespace scfa::remote
       mPreviousFrames.emplace_back();
       mHavePrevious.push_back(false);
       mWithheld.push_back(0u);
+    }
+    if (mSession != nullptr) {
+      ShareClientTables();
     }
     // The frames built before this beat become the previous ones (in `buildFrame`, which also
     // lets go of the older ones). A view's frame exists once it has been built (its id comes from

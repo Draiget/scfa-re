@@ -35,6 +35,8 @@
 
 namespace scfa::remote::wire
 {
+  class CClientTables; // wire/SessionTables.h
+
   /** `SDecalInfo` as the lane carries it: names as name-table ids. */
   struct SDecalRecord
   {
@@ -96,11 +98,14 @@ namespace scfa::remote::wire
     }
   };
 
-  /** Appends `lane` to `out`; an empty lane appends nothing. */
-  void EncodeDecalLane(const SDecalLane& lane, std::vector<std::uint8_t>& out);
+  /**
+   * Appends `lane` to `out`; an empty lane appends nothing. Its names go by the client's ids of them, which `tables`
+   * gives, as the sound lane's sounds; null writes the lane's own.
+   */
+  void EncodeDecalLane(const SDecalLane& lane, std::vector<std::uint8_t>& out, CClientTables* tables = nullptr);
   /** Reads a whole lane (its bytes end with it); false for a damaged one. An empty span is an empty lane. */
   [[nodiscard]] bool DecodeDecalLane(std::span<const std::uint8_t> bytes, SDecalLane& out);
-  void EncodeSoundLane(const SSoundLane& lane, std::vector<std::uint8_t>& out);
+  void EncodeSoundLane(const SSoundLane& lane, std::vector<std::uint8_t>& out, CClientTables* tables = nullptr);
   [[nodiscard]] bool DecodeSoundLane(std::span<const std::uint8_t> bytes, SSoundLane& out);
 
   /** One of the sim's decals this beat, for `CDecalRoutes::Beat`. */

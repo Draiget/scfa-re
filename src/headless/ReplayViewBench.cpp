@@ -495,11 +495,6 @@ namespace scfa::headless
       static const remote::wire::BitWriter noLane;
       const remote::wire::BitWriter& team = lanes.team != nullptr ? *lanes.team : noLane;
       const remote::wire::BitWriter& poses = lanes.poses != nullptr ? *lanes.poses : noLane;
-      std::vector<std::vector<std::uint8_t>> tables;
-      {
-        const std::lock_guard<std::mutex> lock(mPoseDumpTablesLock);
-        tables.swap(mPoseDumpTables);
-      }
       std::vector<remote::CPoseTracker::SHeldPose> held;
       HeldPoses(army, held);
       mPoseDump->QueueView(
@@ -510,7 +505,7 @@ namespace scfa::headless
         std::span<const std::uint8_t>(poses.Bytes().data(), poses.Bytes().size()),
         lanes.poses != nullptr,
         std::move(held),
-        std::move(tables)
+        std::exchange(mPoseDumpTables, {})
       );
     }
     // On the view's own job (a worker or a pipeline thread): its two lanes, and its routed one read back.
@@ -688,6 +683,19 @@ namespace scfa::headless
       mBench.ViewHoldsEntityNow(mArmy, simId, orRemoved);
   }
 
+  void CReplayViewBench::OnTablesRecord(
+    const std::size_t army,
+    const remote::wire::BitWriter& record
+  )
+  {
+    mTableBytes.fetch_add(record.Bytes().size(), std::memory_order_relaxed);
+    mTableRecords.fetch_add(1u, std::memory_order_relaxed);
+    if (mPoseDump && static_cast<std::int32_t>(army) == mPoseDump->Army()) {
+      // Plan WP8.5: the pose dump's client takes the record with its next view (the names its tracks use).
+      mPoseDumpTables.emplace_back(record.Bytes().begin(), record.Bytes().end());
+    }
+  }
+
   void CReplayViewBench::OnViewFrames(
     moho::Sim& sim
   )
@@ -739,18 +747,6 @@ namespace scfa::headless
       }, [&sim, views](const std::int32_t entity, server::CEffectRoutes::SBlips& blips) {
         return remote::ViewsShowingUnitBlips(sim, views, static_cast<std::uint32_t>(entity), &blips);
       });
-    }
-    if (mSessionTables.HasPending()) {
-      // As a server's `CServerViews::OnViewFrames`: the beat's record, before the views.
-      remote::wire::BitWriter record;
-      mSessionTables.WritePending(record);
-      mTableBytes += record.Bytes().size();
-      ++mTableRecords;
-      if (mPoseDump) {
-        // Plan WP8.5: the pose dump's client takes the record with its next view (the names its tracks use).
-        const std::lock_guard<std::mutex> lock(mPoseDumpTablesLock);
-        mPoseDumpTables.emplace_back(record.Bytes().begin(), record.Bytes().end());
-      }
     }
     remote::CViewLanes::OnViewFrames(sim);
 
@@ -914,8 +910,8 @@ namespace scfa::headless
       }
     }
     if (SessionTables() != nullptr) {
-      summary += "; session tables " + std::to_string(mTableRecords) + " records, " +
-        std::to_string(mTableBytes / 1024u) + " KB";
+      summary += "; session tables " + std::to_string(mTableRecords.load(std::memory_order_relaxed)) + " records, " +
+        std::to_string(mTableBytes.load(std::memory_order_relaxed) / 1024u) + " KB over the views";
     }
     if (PhaseTimesOn() && mPhaseBeats != 0u) {
       // Per beat, ms: each step's wall time on the sim thread; for a step done a view at a time, the

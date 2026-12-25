@@ -1,6 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "remote/wire/DecalSoundLanes.h"
+#include "remote/wire/SessionTables.h"
 #include "remote/wire/WireFloat.h"
 
 #include <cstring>
@@ -138,12 +139,16 @@ namespace scfa::remote::wire
 
   void EncodeDecalLane(
     const SDecalLane& lane,
-    std::vector<std::uint8_t>& out
+    std::vector<std::uint8_t>& out,
+    CClientTables* const tables
   )
   {
     if (lane.Empty()) {
       return;
     }
+    const auto name = [tables](const std::uint32_t id) {
+      return tables != nullptr ? tables->Name(id) : id;
+    };
     CWriter writer(out);
     writer.Varint(lane.whole ? kWhole : 0u);
     writer.Varint(static_cast<std::uint32_t>(lane.removed.size()));
@@ -156,9 +161,9 @@ namespace scfa::remote::wire
       writer.Floats(decal.position);
       writer.Floats(decal.size);
       writer.Floats(decal.rotation);
-      writer.Varint(decal.texture1);
-      writer.Varint(decal.texture2);
-      writer.Varint(decal.type);
+      writer.Varint(name(decal.texture1));
+      writer.Varint(name(decal.texture2));
+      writer.Varint(name(decal.type));
       writer.Byte(decal.splat ? 1u : 0u);
       writer.Float(decal.lod);
       writer.Varint(decal.startTick);
@@ -213,24 +218,28 @@ namespace scfa::remote::wire
 
   void EncodeSoundLane(
     const SSoundLane& lane,
-    std::vector<std::uint8_t>& out
+    std::vector<std::uint8_t>& out,
+    CClientTables* const tables
   )
   {
     if (lane.Empty()) {
       return;
     }
+    const auto soundId = [tables](const std::uint32_t id) {
+      return tables != nullptr ? tables->Sound(id) : id;
+    };
     CWriter writer(out);
     writer.Varint(lane.whole ? kWhole : 0u);
     writer.Varint(static_cast<std::uint32_t>(lane.oneShots.size()));
     for (const SOneShotSound& sound : lane.oneShots) {
-      writer.Varint(sound.sound);
+      writer.Varint(soundId(sound.sound));
       writer.Floats(sound.position);
       writer.Varint(sound.layer);
     }
     writer.Varint(static_cast<std::uint32_t>(lane.loopStarts.size()));
     for (const SLoopStart& start : lane.loopStarts) {
       writer.Varint(start.loop);
-      writer.Varint(start.sound);
+      writer.Varint(soundId(start.sound));
     }
     writer.Varint(static_cast<std::uint32_t>(lane.loopStops.size()));
     for (const std::uint32_t loop : lane.loopStops) {
