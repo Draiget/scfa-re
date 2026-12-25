@@ -86,6 +86,7 @@ set(SCFA_ENGINE_SOURCES
   scfa/gal/effects/ShaderCompiler.cpp
   scfa/gal/effects/EffectParameters.cpp
   scfa/gal/effects/EffectRuntime.cpp
+  scfa/gal/backends/common/D3dx11Texture.cpp
   scfa/gal/backends/common/ImageCodec.cpp
   scfa/gal/backends/common/ImageCodecDirectXTex.cpp
   scfa/core/utils/EmbeddedFiles.cpp

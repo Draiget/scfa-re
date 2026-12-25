@@ -411,7 +411,7 @@ set_tests_properties(scripted_decal_placement PROPERTIES LABELS "Render")
 # DirectXTex and WARP, and the formats it holds them in (VulkanCore.h, hence the Vulkan headers).
 add_executable(scfa_image_codec_tests EXCLUDE_FROM_ALL image_codec/ImageCodecTests.cpp
   image_codec/BlockCompressionTests.cpp image_codec/BlockCompressionCodecTests.cpp
-  image_codec/BlockCompressionWarpTests.cpp)
+  image_codec/BlockCompressionWarpTests.cpp image_codec/D3dx11TextureTests.cpp)
 target_include_directories(scfa_image_codec_tests PRIVATE ${SCFA_DEPENDENCIES_DIR}/vulkan/include)
 target_link_libraries(scfa_image_codec_tests PRIVATE scfa_engine gtest_main)
 set_target_properties(scfa_image_codec_tests PROPERTIES FOLDER "Tests/Existing")
