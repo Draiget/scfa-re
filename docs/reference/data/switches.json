@@ -3045,6 +3045,18 @@
   },
   {
    "names": [
+    "ui_DrawApart"
+   ],
+   "kind": "console variable",
+   "area": "Interface",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "Interface: begins a new draw at a control that asks for it (`Control:SetDrawApart`; the net graph's lowest moving sheet does). The graph changes about ten times a second, and everything drawn before it can then still be last frame's layer (`ui_DrawLayers`). 0 draws them together. With chat, net graph and Options open, GTX 1060, Direct3D 12, 1920x1080: interface pass 0.18 instead of 0.34 ms on the graphics card in the original look, 0.23 instead of 0.25 ms in the remastered one."
+  },
+  {
+   "names": [
     "ui_EdgesMemo"
    ],
    "kind": "console variable",

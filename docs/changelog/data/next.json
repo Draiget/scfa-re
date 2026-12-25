@@ -2,8 +2,20 @@
   "version": "next",
   "date": "2026-12-25",
   "previous": "2026.12.005",
-  "commit": "dacc512bbce88a54eecf7963ae8a0dc2fb136368",
+  "commit": "11ca65f4defe5e97276105e9ae2a691e55ea5053",
   "areas": [
+    {
+      "name": "Speed",
+      "entries": [
+        {
+          "type": "faster",
+          "text": "With the network graph open, the windows around it cost the graphics card less to draw.",
+          "commits": [
+            "11ca65f4d"
+          ]
+        }
+      ]
+    },
     {
       "name": "Crash and desync reports",
       "entries": [
@@ -13,6 +25,16 @@
           "commits": [
             "2f7470d39"
           ]
+        }
+      ]
+    },
+    {
+      "name": "Lua API and mods",
+      "entries": [
+        {
+          "type": "new",
+          "text": "**1 new Lua function** for mods and interface scripts: `CMauiControl:SetDrawApart`. [What each one does](https://github.com/Draiget/scfa-re/blob/master/docs/reference/lua-added.md).",
+          "made": "lua"
         }
       ]
     }

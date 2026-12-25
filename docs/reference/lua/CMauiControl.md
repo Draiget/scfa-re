@@ -2,7 +2,7 @@
 
 # Lua: CMauiControl
 
-6 functions this engine adds or changes. [All of them](../lua-added.md) · [the reference](../README.md)
+7 functions this engine adds or changes. [All of them](../lua-added.md) · [the reference](../README.md)
 
 ## CMauiControl:GetClip
 
@@ -45,6 +45,20 @@ Clip child quads and lines (and axis-aligned glyphs) to this control's bounds
 **Arguments**
 
 1. `boolean` **clip**: true to cut what the control's children draw at the control's edges
+
+## CMauiControl:SetDrawApart
+
+```lua
+CMauiControl:SetDrawApart( apart )
+```
+
+*Interface · since next release · [source](../../../src/moho/ui/CMauiControl.cpp)*
+
+True: a new draw begins with this control. For one that changes often, so that what is drawn before it can stay the last frame's (ui_DrawApart)
+
+**Arguments**
+
+1. **apart**
 
 ## CMauiControl:SetHideTransition
 

@@ -25253,6 +25253,22 @@
   {
    "state": "user",
    "class": "CMauiControl",
+   "name": "SetDrawApart",
+   "help": "Control:SetDrawApart(apart) - true: a new draw begins with this control. For one that changes often, so that what is drawn before it can stay the last frame's (ui_DrawApart)",
+   "origin": "scfa-re",
+   "since": "next release",
+   "arguments": [
+    {
+     "name": "apart"
+    }
+   ],
+   "returns": [],
+   "signature": "help",
+   "file": "src/moho/ui/CMauiControl.cpp"
+  },
+  {
+   "state": "user",
+   "class": "CMauiControl",
    "name": "SetHidden",
    "help": "Control:SetHidden() -- set the hidden state of the control",
    "origin": "game",
