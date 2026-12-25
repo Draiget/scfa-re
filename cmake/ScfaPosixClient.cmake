@@ -893,7 +893,8 @@ if(SCFA_PLATFORM_MACOS)
   # The engine reads its files beside its program, in the bundle. They stay in the build folder, where the programs
   # built next to the client look for them too, and the bundle links to them. A link leads nowhere until its file is
   # there: scfa-ui.nx2 is optional, `server`, which the launcher starts to host a game, is a target of its own,
-  # headless_live simulates carried players (cmake/ScfaPosix.cmake), and faf-uid is the player's. What the game writes goes to the build folder too (platform/ProgramFolder.h).
+  # headless_live simulates carried players (cmake/ScfaPosix.cmake), and faf-uid is the player's. What the game writes
+  # goes to the build folder too (platform/ProgramFolder.h).
   set(_scfa_client_links)
   foreach(_file scfa scfa-lua.nx2 scfa-ui.nx2 libMoltenVK.dylib libdxcompiler.dylib server headless_live faf-uid)
     list(APPEND _scfa_client_links
