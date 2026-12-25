@@ -1,7 +1,8 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
-// Full screen in a display mode of its own on Windows, with the game's real windows (src/platform/sdl/WindowSdl.cpp,
-// src/platform/shell/Shell.cpp) and SDL's real code (dependencies/patches/sdl3_3_4_18_scfa_leave_own_mode.patch).
+// Full screen on Windows, with the game's real windows (src/platform/sdl/WindowSdl.cpp, src/platform/shell/Shell.cpp)
+// and SDL's real code: over a display whose mode another program changes (WSupComFrame::FollowDisplay), and in a mode
+// of its own (dependencies/patches/sdl3_3_4_18_scfa_leave_own_mode.patch).
 //
 // Nothing here reaches the player's screen. The windows are on a desktop of the test's own, which is never shown, and
 // the program's imports of the calls that read and change the display's mode are replaced by a display that is only a
@@ -14,11 +15,17 @@
 
 #include <SDL3/SDL.h>
 
+#include <array>
+#include <chrono>
+#include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <cwchar>
 #include <iterator>
 #include <memory>
+#include <new>
 
+#include "moho/app/AppRuntimeTypes.h"
 #include "moho/app/CScApp.h"
 #include "moho/console/CConCommand.h"
 #include "moho/ui/UiRuntimeTypes.h"
@@ -39,7 +46,27 @@ namespace
     int height = kDesktopHeight;
     int switches = 0;
     HWND foreground = nullptr;
+    bool there = true;
+    bool second = false;       // another one right of it, edge to edge: it moves as the first one's width changes
+    bool secondIsMain = false; // the second one is the main display, at 0,0, and the first one left of it
   } gDisplay;
+
+  HMONITOR const kSecondDisplay = reinterpret_cast<HMONITOR>(static_cast<std::uintptr_t>(0x7E570002));
+  constexpr const wchar_t* kSecondName = L"\\\\.\\SECOND";
+  constexpr int kSecondWidth = 2560;
+  constexpr int kSecondHeight = 1440;
+
+  [[nodiscard]] RECT FirstArea()
+  {
+    const int left = gDisplay.secondIsMain ? -gDisplay.width : 0;
+    return RECT{left, 0, left + gDisplay.width, gDisplay.height};
+  }
+
+  [[nodiscard]] RECT SecondArea()
+  {
+    const int left = gDisplay.secondIsMain ? 0 : gDisplay.width;
+    return RECT{left, 0, left + kSecondWidth, kSecondHeight};
+  }
 
   bool gCtrlHeld = false;
 
@@ -82,6 +109,19 @@ namespace
     DEVMODEW* const mode
   )
   {
+    if (device != nullptr && std::wcscmp(device, kSecondName) == 0) {
+      if (index != 0 && index != ENUM_CURRENT_SETTINGS && index != ENUM_REGISTRY_SETTINGS) {
+        return FALSE;
+      }
+      *mode = DEVMODEW{};
+      mode->dmSize = sizeof(*mode);
+      mode->dmFields = DM_BITSPERPEL | DM_PELSWIDTH | DM_PELSHEIGHT | DM_DISPLAYFREQUENCY | DM_DISPLAYFLAGS;
+      mode->dmBitsPerPel = 32;
+      mode->dmPelsWidth = kSecondWidth;
+      mode->dmPelsHeight = kSecondHeight;
+      mode->dmDisplayFrequency = 60;
+      return TRUE;
+    }
     constexpr int kModes[][2] = {{kDesktopWidth, kDesktopHeight}, {2560, 1440}, {1024, 768}};
     if (index != ENUM_CURRENT_SETTINGS && index != ENUM_REGISTRY_SETTINGS && index >= std::size(kModes)) {
       return FALSE;
@@ -102,10 +142,45 @@ namespace
     LPMONITORINFO const info
   )
   {
+    if (monitor == kSecondDisplay) {
+      info->rcMonitor = SecondArea();
+      info->rcWork = info->rcMonitor;
+      info->dwFlags = gDisplay.secondIsMain ? MONITORINFOF_PRIMARY : 0;
+      if (info->cbSize == sizeof(MONITORINFOEXW)) {
+        (void)::wcscpy_s(reinterpret_cast<MONITORINFOEXW*>(info)->szDevice, kSecondName);
+      }
+      return gDisplay.second ? TRUE : FALSE;
+    }
     const BOOL known = gRealGetMonitorInfo(monitor, info);
-    info->rcMonitor = RECT{0, 0, gDisplay.width, gDisplay.height};
+    info->rcMonitor = FirstArea();
     info->rcWork = info->rcMonitor;
+    if (gDisplay.secondIsMain) {
+      info->dwFlags = 0;
+    }
     return known;
+  }
+
+  BOOL WINAPI EnumMonitors(
+    HDC,
+    LPCRECT,
+    MONITORENUMPROC const tell,
+    const LPARAM data
+  )
+  {
+    RECT area = FirstArea();
+    if (gDisplay.there && tell(::MonitorFromPoint(POINT{}, MONITOR_DEFAULTTOPRIMARY), nullptr, &area, data) == FALSE) {
+      return FALSE;
+    }
+    area = SecondArea();
+    return gDisplay.second ? tell(kSecondDisplay, nullptr, &area, data) : TRUE;
+  }
+
+  // The frame frees the cursor as the player leaves; the player's own stays as it is.
+  BOOL WINAPI KeepCursor(
+    const RECT*
+  )
+  {
+    return TRUE;
   }
 
   HWND WINAPI GetForeground()
@@ -193,10 +268,11 @@ namespace
       !replaceTo("ChangeDisplaySettingsExW", &ChangeDisplay) ||
       !replaceTo("EnumDisplaySettingsW", &EnumDisplaySettings, reinterpret_cast<void**>(&gRealEnumDisplaySettings)) ||
       !replaceTo("GetMonitorInfoW", &GetMonitorInfo, reinterpret_cast<void**>(&gRealGetMonitorInfo)) ||
+      !replaceTo("EnumDisplayMonitors", &EnumMonitors) || !replaceTo("ClipCursor", &KeepCursor) ||
       !replaceTo("GetForegroundWindow", &GetForeground) || !replaceTo("SetForegroundWindow", &SetForeground) ||
       !replaceTo("GetAsyncKeyState", &KeyHeld)
     ) {
-      return "a call that reads or changes the display or the keyboard could not be replaced";
+      return "a call that reads or changes the display, the keyboard or the cursor could not be replaced";
     }
     // SDL changes the mode through ChangeDisplaySettingsExW alone; another way in the program would not be watched.
     for (const char* const other : {"ChangeDisplaySettingsW", "ChangeDisplaySettingsA", "ChangeDisplaySettingsExA"}) {
@@ -252,9 +328,9 @@ namespace
       gCtrlHeld = false;
       ASSERT_TRUE(platform::window::Init());
       mApp = std::make_unique<ShellApp>();
-      mFrame = std::make_unique<ShellTopLevelWindow>(
-        nullptr, -1, L"Full screen test", ShellPoint(0, 0), ShellSize(1600, 900), SHELL_NO_BORDER
-      );
+      mFrame =
+        std::make_unique<WSupComFrame>("Full screen test", ShellPoint(0, 0), ShellSize(1600, 900), SHELL_NO_BORDER);
+      moho::sMainWindow = mFrame.get();
       mViewport = std::make_unique<ShellWindow>(mFrame.get(), -1, kShellDefaultPosition, ShellSize(1600, 900));
       ASSERT_TRUE(mViewport->IsNativeChild());
       (void)mFrame->Show(true);
@@ -263,6 +339,7 @@ namespace
 
     void TearDown() override
     {
+      moho::sMainWindow = nullptr;
       mViewport.reset();
       mFrame.reset();
       mApp.reset();
@@ -357,15 +434,270 @@ namespace
       Activate(Handle(*mFrame));
     }
 
+    // Another program gives the first display another mode, and the game hears of it.
+    void SwitchDisplay(
+      const int width,
+      const int height
+    ) const
+    {
+      gDisplay.width = width;
+      gDisplay.height = height;
+      ReportDisplayChange();
+      Dispatch();
+    }
+
+    void GoFullscreen() const
+    {
+      ASSERT_EQ(
+        platform::window::SetDesktopFullscreen(mFrame->GetPlatformWindow()), platform::window::FullscreenChange::Done
+      );
+      Dispatch();
+    }
+
+    // The main loop, for longer than full screen waits for more changes.
+    void RunMainLoop() const
+    {
+      Dispatch();
+      const auto end = std::chrono::steady_clock::now() + std::chrono::milliseconds(350);
+      for (bool over = false; !over;) {
+        ::Sleep(10);
+        over = std::chrono::steady_clock::now() >= end;
+        WSupComFrame::FollowDisplay();
+        Dispatch();
+      }
+    }
+
+    [[nodiscard]] RECT FrameArea() const
+    {
+      RECT area{};
+      (void)::GetWindowRect(Handle(*mFrame), &area);
+      return area;
+    }
+
     static bool sUnseen;
     static const char* sRefusal;
     std::unique_ptr<ShellApp> mApp;
-    std::unique_ptr<ShellTopLevelWindow> mFrame;
+    std::unique_ptr<WSupComFrame> mFrame;
     std::unique_ptr<ShellWindow> mViewport;
   };
   bool FullscreenWindow::sUnseen = false;
   const char* FullscreenWindow::sRefusal = nullptr;
+
+  void ExpectArea(
+    const RECT& area,
+    const RECT& expected,
+    const char* const when
+  )
+  {
+    EXPECT_NE(::EqualRect(&area, &expected), FALSE)
+      << when << ": " << area.left << "," << area.top << " to " << area.right << "," << area.bottom << ", expected "
+      << expected.left << "," << expected.top << " to " << expected.right << "," << expected.bottom;
+  }
 } // namespace
+
+TEST_F(
+  FullscreenWindow,
+  TheGameCoversItsDisplayAgainAfterAnotherProgramChangedTheMode
+)
+{
+  ASSERT_NO_FATAL_FAILURE(GoFullscreen());
+  HWND const other = ::CreateWindowExW(
+    0, L"STATIC", L"Another game", WS_POPUP | WS_VISIBLE, 0, 0, 640, 480, nullptr, nullptr, nullptr, nullptr
+  );
+  ASSERT_NE(other, nullptr);
+  (void)::SetActiveWindow(other);
+
+  // Smaller than the player may make the game's window.
+  SwitchDisplay(640, 480);
+  RunMainLoop();
+  ExpectArea(FrameArea(), {0, 0, 640, 480}, "another game switched the display");
+  SwitchDisplay(kDesktopWidth, kDesktopHeight);
+  RunMainLoop();
+  ExpectArea(FrameArea(), {0, 0, kDesktopWidth, kDesktopHeight}, "it ended");
+  EXPECT_TRUE(platform::window::CoverDisplay(mFrame->GetPlatformWindow()));
+
+  bool behind = false;
+  for (HWND next = other; next != nullptr && !behind; next = ::GetWindow(next, GW_HWNDNEXT)) {
+    behind = next == Handle(*mFrame);
+  }
+  EXPECT_TRUE(behind) << "the game came to the front";
+  EXPECT_EQ(::GetActiveWindow(), other);
+  EXPECT_EQ(gDisplay.switches, 0) << "the game changed the mode itself";
+  (void)::DestroyWindow(other);
+}
+
+TEST_F(
+  FullscreenWindow,
+  TheGameHearsOfAModeThatLeavesTheDisplayInItsPlace
+)
+{
+  // On Linux and macOS SDL tells of the new mode alone then. On Windows a new size counts as a new place too.
+  ASSERT_NO_FATAL_FAILURE(GoFullscreen());
+  SDL_SetEventEnabled(SDL_EVENT_DISPLAY_MOVED, false);
+  SwitchDisplay(1920, 1080);
+  SDL_SetEventEnabled(SDL_EVENT_DISPLAY_MOVED, true);
+  RunMainLoop();
+  ExpectArea(FrameArea(), {0, 0, 1920, 1080}, "the mode alone");
+}
+
+TEST_F(
+  FullscreenWindow,
+  TheGameStaysOnItsOwnOfTwoDisplays
+)
+{
+  const RECT onFirst{0, 0, kDesktopWidth, kDesktopHeight};
+  const RECT onSecond{kDesktopWidth, 0, kDesktopWidth + kSecondWidth, kSecondHeight};
+  const auto moveTo = [this](const int x, const int y) {
+    (void)::SetWindowPos(Handle(*mFrame), nullptr, x, y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+    RunMainLoop();
+  };
+
+  // In the display's corner already, the window doesn't move as it goes to full screen.
+  gDisplay.second = true;
+  SwitchDisplay(1920, 1080);
+  moveTo(1920, 0);
+  ASSERT_NO_FATAL_FAILURE(GoFullscreen());
+  SwitchDisplay(kDesktopWidth, kDesktopHeight);
+  RunMainLoop();
+  ExpectArea(FrameArea(), onSecond, "the first display has the place now where the game was");
+
+  gDisplay.second = false;
+  ReportDisplayChange();
+  RunMainLoop();
+  ExpectArea(FrameArea(), onFirst, "the second display went");
+  gDisplay.second = true;
+  ReportDisplayChange();
+  RunMainLoop();
+  ExpectArea(FrameArea(), onFirst, "the second display came back");
+
+  moveTo(100, 50);
+  ExpectArea(FrameArea(), {100, 50, 100 + kDesktopWidth, 50 + kDesktopHeight}, "no display changed");
+  // The player's keys: SDL has the game cover the display it comes to.
+  const RECT onSecondCloser{1920, 0, 1920 + kSecondWidth, kSecondHeight};
+  SwitchDisplay(1920, 1080);
+  RunMainLoop();
+  moveTo(1920, 0);
+  ExpectArea(FrameArea(), onSecondCloser, "the player moved the game");
+  // The log window comes and goes on the first display meanwhile.
+  SDL_Window* const log = SDL_CreateWindow("Log", 400, 300, 0);
+  ASSERT_TRUE(SDL_SetWindowPosition(log, 200, 100));
+  Dispatch();
+  SDL_DestroyWindow(log);
+  SwitchDisplay(kDesktopWidth, kDesktopHeight);
+  RunMainLoop();
+  ExpectArea(FrameArea(), onSecond, "the first display has the place now where the player put the game");
+
+  SwitchDisplay(1920, 1080);
+  RunMainLoop();
+  ExpectArea(FrameArea(), onSecondCloser, "the second display came closer");
+  (void)::ShowWindow(Handle(*mFrame), SW_MINIMIZE);
+  SwitchDisplay(kDesktopWidth, kDesktopHeight);
+  RunMainLoop();
+  (void)::ShowWindow(Handle(*mFrame), SW_RESTORE);
+  RunMainLoop();
+  ExpectArea(FrameArea(), onSecond, "the first display grew while the game was minimized");
+
+  // Windows may move a window whose display goes.
+  gDisplay.there = false;
+  gDisplay.second = false;
+  ReportDisplayChange();
+  moveTo(200, 100);
+  ExpectArea(FrameArea(), {200, 100, 200 + kSecondWidth, 100 + kSecondHeight}, "no display is left");
+}
+
+TEST_F(
+  FullscreenWindow,
+  TheGameGoesFullScreenWhereItIsAfterTheDisplaysChangedPlaces
+)
+{
+  // Two displays of one size: after the change the other one has the place where the game was in full screen before.
+  const RECT mainArea{0, 0, kSecondWidth, kSecondHeight};
+  gDisplay.second = true;
+  SwitchDisplay(kSecondWidth, kSecondHeight);
+  ASSERT_NO_FATAL_FAILURE(GoFullscreen());
+  ExpectArea(FrameArea(), mainArea, "on the first display");
+  (void)platform::window::SetFullscreen(mFrame->GetPlatformWindow(), false);
+  gDisplay.secondIsMain = true;
+  ReportDisplayChange();
+  RunMainLoop();
+  ASSERT_EQ(platform::window::DisplayOfWindow(mFrame->GetPlatformWindow()), 1) << "the main display is listed first";
+
+  ASSERT_NO_FATAL_FAILURE(GoFullscreen());
+  ExpectArea(FrameArea(), mainArea, "on the second display");
+  SwitchDisplay(1920, 1080);
+  RunMainLoop();
+  ExpectArea(FrameArea(), mainArea, "the display beside it changed");
+}
+
+TEST_F(
+  FullscreenWindow,
+  AFrameNobodyWentToIsNotActive
+)
+{
+  // The game starts behind another program, and no activation comes. Nothing clears the memory a frame is made in.
+  alignas(WSupComFrame) std::array<std::byte, sizeof(WSupComFrame)> memory{};
+  memory.fill(std::byte{0xCD});
+  auto* const frame = ::new (static_cast<void*>(memory.data()))
+    WSupComFrame("Behind another program", ShellPoint(0, 0), ShellSize(640, 480), SHELL_NO_BORDER);
+  EXPECT_FALSE(frame->IsApplicationActive());
+  frame->~WSupComFrame();
+}
+
+TEST_F(
+  FullscreenWindow,
+  SeveralChangesOfTheDisplayAreFollowedOnce
+)
+{
+  ASSERT_NO_FATAL_FAILURE(GoFullscreen());
+  const RECT before = FrameArea();
+  for (const int width : {1024, 1280, 1600, 1920}) {
+    const auto start = std::chrono::steady_clock::now();
+    SwitchDisplay(width, 1080);
+    ::Sleep(150);
+    WSupComFrame::FollowDisplay();
+    if (std::chrono::steady_clock::now() - start < std::chrono::milliseconds(300)) { // longer on a busy PC
+      ExpectArea(FrameArea(), before, "the display is still changing");
+    }
+  }
+  RunMainLoop();
+  ExpectArea(FrameArea(), {0, 0, 1920, 1080}, "no change for 300 ms");
+}
+
+TEST_F(
+  FullscreenWindow,
+  OnlyAFrameThatCoversTheDisplayFollowsIt
+)
+{
+  void* const window = mFrame->GetPlatformWindow();
+  const RECT windowed = FrameArea();
+  SwitchDisplay(1920, 1080);
+  RunMainLoop();
+  ExpectArea(FrameArea(), windowed, "a window");
+  EXPECT_FALSE(platform::window::CoverDisplay(window));
+  EXPECT_FALSE(platform::window::CoverDisplay(nullptr));
+
+  // A mode of the game's own changes the display too, and is SDL's to look after.
+  ASSERT_TRUE(platform::window::SetFullscreenMode(window, 1024, 768, 120));
+  RunMainLoop();
+  EXPECT_FALSE(platform::window::CoverDisplay(window));
+  EXPECT_EQ(gDisplay.switches, 1);
+
+  ASSERT_NO_FATAL_FAILURE(GoFullscreen());
+  SwitchDisplay(2560, 1440);
+  moho::sMainWindow = nullptr;
+  RunMainLoop();
+  ExpectArea(FrameArea(), {0, 0, kDesktopWidth, kDesktopHeight}, "the game has no window yet, or none any more");
+  moho::sMainWindow = mFrame.get();
+
+  // In the task bar the game waits.
+  (void)::ShowWindow(Handle(*mFrame), SW_MINIMIZE);
+  RunMainLoop();
+  EXPECT_FALSE(platform::window::CoverDisplay(window));
+  EXPECT_NE(::IsIconic(Handle(*mFrame)), FALSE);
+  (void)::ShowWindow(Handle(*mFrame), SW_RESTORE);
+  RunMainLoop();
+  ExpectArea(FrameArea(), {0, 0, 2560, 1440}, "back from the task bar");
+}
 
 TEST_F(
   FullscreenWindow,
