@@ -312,8 +312,7 @@ do
 end
 
 -- Queue over reclaim and over dying structures (ui_QueueOverReclaim, ui_QueueOverDying): client-only placement checks,
--- off unless the player turns them on; and assist orders from factories to the units they make (ui_ShareFactoryAssist):
--- on by default, keeping queue copy on the first compatible factory assist.
+-- and assist orders from factories to the units they make (ui_ShareFactoryAssist): off unless the player turns them on.
 do
     local function Supported(command)
         local kind = type(ConTextMatches)
@@ -332,18 +331,17 @@ do
         return false
     end
 
-    local function Toggle(command, key, title, tip, default)
-        default = default or 0
+    local function Toggle(command, key, title, tip)
         return {
             title = title,
             key = key,
             type = 'toggle',
-            default = default,
+            default = 0,
             tip = tip,
             set = function(key, value, startup)
-                -- A missing or malformed preference takes the default.
-                if value ~= 0 and value ~= 1 then
-                    value = default
+                -- A missing or malformed preference takes the default (off).
+                if value ~= 1 then
+                    value = 0
                 end
                 ConExecute(command .. " " .. tostring(value))
             end,
@@ -376,7 +374,7 @@ do
                 "Factory Assist Orders",
                 "Allow factories to issue assist orders for produced units (target assistance or ground rally point). " ..
                 "Assisting another factory as the first command copies its build queue; queuing with Shift makes " ..
-                "produced units assist it.", 1))
+                "produced units assist it."))
         end
         if Supported('ui_ShareFactoryAssistDisableQueueCopy') and not HasOptionKey(gameplay.items, 'share_factory_assist_disable_queue_copy') then
             table.insert(entries, Toggle('ui_ShareFactoryAssistDisableQueueCopy', 'share_factory_assist_disable_queue_copy',

@@ -606,7 +606,7 @@ namespace moho
     QueueCommandIssueDecreaseCountEvent(*helper, resultCookie, count);
   }
 
-  bool ui_ShareFactoryAssist = true;
+  bool ui_ShareFactoryAssist = false;
   bool ui_ShareFactoryAssistDisableQueueCopy = false;
 
   /**
