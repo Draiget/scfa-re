@@ -380,8 +380,7 @@ namespace platform::window::sdl
     // layer make the fingers the mouse or the touch scheme Griff instead (src/platform/sdl/TouchSdl.h).
     (void)SDL_SetHint(SDL_HINT_TOUCH_MOUSE_EVENTS, "0");
 #endif
-#if SCFA_PLATFORM_MACOS // Cocoa's terminate: and its screens Cmd+Q asks in a match, and a logout must not wait for an
-                        // answer
+#if SCFA_PLATFORM_MACOS // Cocoa's terminate: Cmd+Q asks in a match, and a logout must not wait for an answer
     platform::window::mac::TakeOverTerminate(&QueueQuitRequest);
 #endif
 #if SCFA_PLATFORM_MACOS // the role of a process
