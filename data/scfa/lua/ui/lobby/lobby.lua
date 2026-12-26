@@ -919,6 +919,12 @@ do
             import('/lua/ui/lobby/presets.lua').CreateUI(GUI)
         end
     end
+    --- FAF's window of saved skirmishes, as its lobby's own Load button opens it.
+    api.OpenLoad = function()
+        if singlePlayer and GUI.loadButton then
+            GUI.loadButton.OnClick(GUI.loadButton)
+        end
+    end
     --- FAF's own map and options dialog (the host's): every option page, presets and more.
     api.OpenAdvanced = function()
         if api.IsHost() and GUI.gameoptionsButton then
