@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-26",
   "previous": "2026.12.005",
-  "commit": "faa73a0c608f3c07a63a8bc1b17c627a0f684ee9",
+  "commit": "6928e0dcc2800cdff00651e178fdefd8ba1ba73e",
   "areas": [
     {
       "name": "Speed",
@@ -230,6 +230,13 @@
           "pulls": [
             1160
           ]
+        },
+        {
+          "type": "fixed",
+          "text": "Mantises, Seraphim units and some others keep their team colour when you zoom out, instead of turning black or grey.",
+          "commits": [
+            "088351dd1"
+          ]
         }
       ]
     },
@@ -377,6 +384,13 @@
           ],
           "pulls": [
             1174
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Graphics preset Medium has clear blue water, full ground colours and full-size textures again.",
+          "commits": [
+            "6928e0dcc"
           ]
         }
       ]
