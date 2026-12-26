@@ -190,7 +190,7 @@ scfa_setting(drop-unused-release link "the same, for Windows" FOR everything WHE
 scfa_setting(fold-equal link "equal functions are one" FOR everything WHEN OPTIMIZED UNLESS CALL_HASH LINE_COUNTS
   WINDOWS /OPT:ICF
   LINUX -Wl,--icf=safe
-  LINUX+RECORD "-- it warns about LLVM 18's library that writes the counts, stripped like the C++ one, and a warning stops the link (cmake/ScfaLinuxLibcxx.cmake)"
+  LINUX+RECORD "-- it warns about LLVM's library that writes the counts, stripped like the C++ one, and a warning stops the link (cmake/ScfaLinuxLibcxx.cmake)"
   MACOS "-- Apple's linker does it by itself (https://keith.github.io/xcode-man-pages/ld.1.html#no_deduplicate)"
   ANDROID -Wl,--icf=safe)
 
