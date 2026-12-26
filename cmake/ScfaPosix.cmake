@@ -945,6 +945,13 @@ set_target_properties(scfa_wld_session_loader_tests PROPERTIES FOLDER "Tests/Sim
 add_test(NAME wld_session_loader COMMAND scfa_wld_session_loader_tests)
 set_tests_properties(wld_session_loader PROPERTIES TIMEOUT 30 LABELS "Sim")
 
+# Where an engineer stands to build its queued buildings (sim_FixBuildFromReach).
+add_executable(scfa_build_reach_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/BuildReachTests.cpp")
+target_link_libraries(scfa_build_reach_tests PRIVATE scfa_sim gtest_main)
+set_target_properties(scfa_build_reach_tests PROPERTIES FOLDER "Tests/Sim")
+add_test(NAME build_reach COMMAND scfa_build_reach_tests)
+set_tests_properties(build_reach PROPERTIES TIMEOUT 60 LABELS "Sim")
+
 # --- Portable unit tests ------------------------------------------------------------------
 # The suites Windows builds that need no Windows API: header-only ones on their own, and the
 # scfa/core and container suites on scfa_sim's objects, as Windows runs them on scfa_engine.

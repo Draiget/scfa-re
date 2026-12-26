@@ -8527,6 +8527,18 @@
   },
   {
    "names": [
+    "sim_FixBuildFromReach"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "FAF game version",
+   "default": "−1",
+   "startup": "`/con`",
+   "applies": "next game",
+   "text": "Building from the edge of the range for tests: −1 as the game's launch says (the lobby option **Build From Range**, `Options.ScfaBuildFromReach`), 0 off, 1 on. On, an engineer walks to a spot that reaches the building and as many of the next ones it has queued as one can, no further away than the building's edge and on none of their places, instead of walking up to it. When something keeps it from that spot it walks up as before. Units that fly build as before. A replay played with another value than it was recorded with desyncs. The host starts a game with the option on only when every player's engine announces it ([PEER_FEATURES.md](../modding/PEER_FEATURES.md))"
+  },
+  {
+   "names": [
     "sim_FixRivers"
    ],
    "kind": "console variable",
