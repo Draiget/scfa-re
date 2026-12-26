@@ -120,6 +120,7 @@ The player's side: the screen, the launcher, the lobby, replays. UI mods call th
 | Function | What it does | Since |
 |---|---|---|
 | [`FafGameFiles_ApplyNow`](lua/FafGameFiles.md#fafgamefiles_applynow) | Puts the staged FAF game files into place and mounts them, no restart (no game running); then build the front end again (EngineStartFrontEndUI).<br><sub>Returns: `ok: boolean`, `why: string`</sub> | 2026.12.001 |
+| [`FafGameFiles_InstallMod`](lua/FafGameFiles.md#fafgamefiles_installmod) | Downloads and installs an add-on featured mod's latest files alongside the loaded FAF game files (FafGameFiles_State).<br><sub>Arguments: `mod: string` · Returns: `bool`, `string`</sub> | next release |
 | [`FafGameFiles_Prepare`](lua/FafGameFiles.md#fafgamefiles_prepare) | Readies FAF's game files of that version (FafGameFiles_State).<br><sub>Arguments: `mod: string`, `version: number`, `modVersion: number` · Returns: `boolean`</sub> | 2026.11.016 |
 | [`FafGameFiles_ReplayVersion`](lua/FafGameFiles.md#fafgamefiles_replayversion) | A replay's featured mod and game version.<br><sub>Arguments: `path: string` · Returns: `info: table`, `why: string`</sub> | 2026.11.016 |
 | [`FafGameFiles_State`](lua/FafGameFiles.md#fafgamefiles_state) | The game files download: state, step, message, key, result (init file).<br><sub>Returns: `table`</sub> | 2026.11.016 |

@@ -16212,6 +16212,30 @@
   {
    "state": "user",
    "class": null,
+   "name": "FafGameFiles_InstallMod",
+   "help": "bool, string FafGameFiles_InstallMod(mod) - downloads and installs an add-on featured mod's latest files alongside the loaded FAF game files (FafGameFiles_State).",
+   "origin": "scfa-re",
+   "since": "next release",
+   "arguments": [
+    {
+     "name": "mod",
+     "type": "string"
+    }
+   ],
+   "returns": [
+    {
+     "type": "bool"
+    },
+    {
+     "type": "string"
+    }
+   ],
+   "signature": "help",
+   "file": "src/moho/app/LauncherUpdates.cpp"
+  },
+  {
+   "state": "user",
+   "class": null,
    "name": "FafGameFiles_Prepare",
    "help": "bool FafGameFiles_Prepare(mod, version, modVersion) - readies FAF's game files of that version (FafGameFiles_State).",
    "origin": "scfa-re",
