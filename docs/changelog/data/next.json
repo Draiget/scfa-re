@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-26",
   "previous": "2026.12.005",
-  "commit": "85d2a216695d20f333cd2866a5c3e1308998508d",
+  "commit": "cda320046c1fd6e0dada5fd9315d47795df43945",
   "areas": [
     {
       "name": "Speed",
@@ -29,6 +29,13 @@
           "text": "On Windows the interface now rarely freezes for a few milliseconds while it checks which keys are held down.",
           "commits": [
             "8767d31c3"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "The simulation of very large battles runs about 2 percent faster.",
+          "commits": [
+            "cea0f302c"
           ]
         }
       ]
@@ -295,6 +302,13 @@
           ],
           "pulls": [
             1218
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "In Russian, the launcher now calls the engine \"Воссозданный движок\".",
+          "commits": [
+            "39740379d"
           ]
         }
       ]

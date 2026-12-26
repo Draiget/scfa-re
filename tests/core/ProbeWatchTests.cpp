@@ -16,11 +16,11 @@
 
 #include <Windows.h>
 
-#include <atomic>
 #include <cstdint>
 #include <cstdio>
 #include <fstream>
 #include <future>
+#include <latch>
 #include <regex>
 #include <sstream>
 #include <string>
@@ -362,19 +362,23 @@ TEST_F(
 
   for (int round = 0; round < kRounds; ++round) {
     std::ofstream(scfa::diag::DiagLogPath()).close(); // empty: it grows with every run
-    // The threads first: a watch is set in the threads that there are.
-    std::atomic<bool> go = false;
+    // The threads first: a watch is set in the threads that there are. They block, as on a busy processor threads that
+    // spin or yield keep the helper that sets the watches from beginning in time.
+    std::latch begun(kThreads);
+    std::latch go(1);
     std::vector<std::thread> threads;
     for (int i = 0; i < kThreads; ++i) {
-      threads.emplace_back([&go] {
-        while (!go) {}
+      threads.emplace_back([&begun, &go] {
+        begun.count_down();
+        go.wait();
         for (volatile std::uint32_t& target : targets) {
           target = 1;
         }
       });
     }
+    begun.wait();
     const bool armed = scfa::diag::ParseWatchSpec(spec.c_str());
-    go = true;
+    go.count_down();
     for (std::thread& thread : threads) {
       thread.join();
     }

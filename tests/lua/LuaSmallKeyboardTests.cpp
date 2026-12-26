@@ -35,7 +35,9 @@ The design, how to change:  docs/playing/KEYBOARD.md)";
   {
     std::ifstream in(name, std::ios::binary);
     EXPECT_TRUE(in.good()) << name;
-    return {std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+    std::string text{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+    std::erase(text, '\r'); // a checkout on Windows may have its line ends
+    return text;
   }
 
   class LuaSmallKeyboard : public scfa_lua_tests::LuaFixture
