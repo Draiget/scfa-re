@@ -93,7 +93,9 @@ end
 
 class Registry(unittest.TestCase):
     def setUp(self):
-        self.rows = {row["key"]: row for row in graphics.registered(SOURCE, {"kGlowDefault": 2}.get, {"scale": "-1"}.get)}
+        self.rows = {
+            row["key"]: row for row in graphics.registered(SOURCE, {"kGlowDefault": 2}.get, {"scale": "-1"}.get)
+        }
 
     def test_a_feature_has_its_texts_states_and_the_default_a_constant_names(self):
         glow = self.rows["glow"]
