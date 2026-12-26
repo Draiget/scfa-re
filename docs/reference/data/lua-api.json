@@ -18753,7 +18753,7 @@
    "state": "user",
    "class": null,
    "name": "GetEngineInfo",
-   "help": "table GetEngineInfo() - the engine running the UI: Name 'faf-re', Version (release or nightly tag), Commit, TestedGameVersions (the FAF game versions its replay checks play), OldestGameVersion and LatestGameVersion (the FAF game versions whose engine patches it carries), FafClientStart (FAF's client started this game or replay). Absent on the original executable.",
+   "help": "table GetEngineInfo() - the engine running the UI: Name 'faf-re', Version (release or nightly tag), Commit, TestedGameVersions (the FAF game versions its replay checks play), OldestGameVersion and LatestGameVersion (the FAF game versions whose engine patches it carries), CanReturnToLauncher (active launcher match), FafClientStart (FAF's client started this game or replay). Absent on the original executable.",
    "origin": "scfa-re",
    "since": "2026.11.014",
    "arguments": [],
