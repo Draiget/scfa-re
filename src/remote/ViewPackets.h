@@ -140,6 +140,14 @@ namespace scfa::remote
     {
       return mTeams[team].members;
     }
+    /** Whether a view is the observer view (`EnableObserverView`), which each player who watches it gets on their own.
+     */
+    [[nodiscard]] bool IsObserverSlot(
+      const std::size_t slot
+    ) const noexcept
+    {
+      return mObserverTeam >= 0 && slot == TeamSlot(static_cast<std::size_t>(mObserverTeam));
+    }
     /** The team's armies that are still in it, one bit each. */
     [[nodiscard]] std::uint32_t TeamMask(
       const std::size_t team

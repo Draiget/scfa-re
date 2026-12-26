@@ -931,7 +931,7 @@ void CSimDriver::PreparePendingSaveRequestLocked(
     if (refused && (sCinematicWaitFrom < 0 || mDispatchBeat - sCinematicWaitFrom < kMaxCinematicWaitBeats)) {
       if (sCinematicWaitFrom < 0) {
         sCinematicWaitFrom = mDispatchBeat;
-        scfa::Logf("SAVE: a cinematic is playing at beat %d; the save waits for it to end", mDispatchBeat);
+        scfa::Logf("SAVE: a cinematic is playing at beat %d; the save waits for it to end", mDispatchBeat.load());
       }
       if (sBeatSave.driver != this) {
         sBeatSave = {};
@@ -949,7 +949,7 @@ void CSimDriver::PreparePendingSaveRequestLocked(
       }
     }
     if (sCinematicWaitFrom >= 0 && !refused) {
-      scfa::Logf("SAVE: the cinematic ended; saving at beat %d", mDispatchBeat);
+      scfa::Logf("SAVE: the cinematic ended; saving at beat %d", mDispatchBeat.load());
     }
     sCinematicWaitFrom = -1;
   }
@@ -1414,7 +1414,9 @@ void CSimDriver::ThreadRun()
 
     // Added in our engine implementation (issue #275): a client catching up
     // issues nothing, and then goes on from the beat the recording reached.
-    const bool holdIssue = mClientManager->RejoinHoldsIssue(mNextIssueBeat);
+    int nextIssueBeat = mNextIssueBeat;
+    const bool holdIssue = mClientManager->RejoinHoldsIssue(nextIssueBeat);
+    mNextIssueBeat = nextIssueBeat;
 
     int waitMilliseconds = kIssueThreadIdleWaitMs;
     const std::int64_t now = mTimer.ElapsedCycles();
@@ -1538,7 +1540,7 @@ void CSimDriver::ThreadRun()
           // CClientBase BEATIN).
           const double wallMs =
             std::chrono::duration<double, std::milli>(std::chrono::system_clock::now().time_since_epoch()).count();
-          scfa::Debugf("BEATOUT beats %d..%d at %.3f", mNextIssueBeat, lastBeatToIssue, wallMs);
+          scfa::Debugf("BEATOUT beats %d..%d at %.3f", mNextIssueBeat.load(), lastBeatToIssue, wallMs);
         }
         mMarshaller->AdvanceBeat(lastBeatToIssue - mNextIssueBeat + 1);
         mNextIssueBeat = lastBeatToIssue + 1;

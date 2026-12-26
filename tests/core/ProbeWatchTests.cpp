@@ -20,6 +20,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <fstream>
+#include <future>
 #include <regex>
 #include <sstream>
 #include <string>
@@ -137,9 +138,39 @@ namespace
     }
     return EXCEPTION_CONTINUE_SEARCH;
   }
+
+  /** Whether a debug register of the thread is on; only another thread can read them. */
+  bool AnyWatchIsOn(
+    const DWORD watchedThread = ::GetCurrentThreadId()
+  )
+  {
+    CONTEXT context{};
+    context.ContextFlags = CONTEXT_DEBUG_REGISTERS;
+    BOOL read = FALSE;
+    std::thread([&] {
+      const HANDLE thread = ::OpenThread(THREAD_SUSPEND_RESUME | THREAD_GET_CONTEXT, FALSE, watchedThread);
+      if (thread != nullptr && ::SuspendThread(thread) != static_cast<DWORD>(-1)) {
+        read = ::GetThreadContext(thread, &context);
+        (void)::ResumeThread(thread);
+      }
+      (void)::CloseHandle(thread);
+    }).join();
+    EXPECT_NE(read, FALSE);
+    return (context.Dr7 & 0xFF) != 0;
+  }
+
+  /** A watch left on would stop whatever uses its memory after the test. */
+  struct ProbeWatch : testing::Test
+  {
+    void TearDown() override
+    {
+      scfa::diag::ClearWatches();
+      EXPECT_FALSE(AnyWatchIsOn());
+    }
+  };
 } // namespace
 
-TEST(
+TEST_F(
   ProbeWatch,
   SpecsItCannotArmAreTurnedDown
 )
@@ -155,7 +186,7 @@ TEST(
   EXPECT_FALSE(scfa::diag::ParseFadepProbeRequest("something else"));
 }
 
-TEST(
+TEST_F(
   ProbeWatch,
   AWatchReportsTheWrite
 )
@@ -165,6 +196,7 @@ TEST(
   // The watch, armed the way a FADeepProbe request from Lua arms it, by an address inside the watched dword.
   const std::uintptr_t watched = reinterpret_cast<std::uintptr_t>(&gPair.watched);
   ASSERT_TRUE(scfa::diag::ParseFadepProbeRequest(("FADeepProbe watchaddr " + Hex(watched + 1)).c_str()));
+  EXPECT_TRUE(AnyWatchIsOn());
   gPair.watched = 0x42;
   reinterpret_cast<volatile std::uint8_t*>(&gPair.watched)[3] = 1; // the last byte it covers
   gPair.behind = 8;                                                // not covered
@@ -178,8 +210,32 @@ TEST(
   EXPECT_TRUE(std::regex_search(log, std::regex(line + "value 1000042, report 2\n"))) << section;
 }
 
+TEST_F(
+  ProbeWatch,
+  ClearingTakesTheWatchOffEveryThread
+)
+{
+  std::promise<DWORD> started;
+  std::promise<void> end;
+  std::thread other([&] {
+    started.set_value(::GetCurrentThreadId());
+    end.get_future().wait();
+  });
+  const DWORD otherId = started.get_future().get();
+
+  EXPECT_TRUE(scfa::diag::ParseWatchSpec(Hex(reinterpret_cast<std::uintptr_t>(&gPair.watched)).c_str()));
+  EXPECT_TRUE(AnyWatchIsOn());
+  EXPECT_TRUE(AnyWatchIsOn(otherId));
+  scfa::diag::ClearWatches();
+  EXPECT_FALSE(AnyWatchIsOn());
+  EXPECT_FALSE(AnyWatchIsOn(otherId));
+
+  end.set_value();
+  other.join();
+}
+
 // Each of the four debug registers covers its own 4 bytes and nothing behind them.
-TEST(
+TEST_F(
   ProbeWatch,
   FourWatchesEachCoverTheirOwnBytes
 )
@@ -205,7 +261,7 @@ TEST(
 }
 
 // An offset from an address that is no multiple of 4: the start of the watch lies before that address.
-TEST(
+TEST_F(
   ProbeWatch,
   AWatchThatStartsBeforeItsBaseIsNamedByItsAddress
 )
@@ -223,7 +279,7 @@ TEST(
 }
 
 // Memory that goes away between the write and its report: the report says so, and the program goes on.
-TEST(
+TEST_F(
   ProbeWatch,
   AReportOnMemoryThatIsGoneDoesNotCrash
 )
@@ -244,7 +300,7 @@ TEST(
   EXPECT_TRUE(std::regex_search(log, std::regex(", value unavailable, report 1\n"))) << log;
 }
 
-TEST(
+TEST_F(
   ProbeWatch,
   ARefusedRequestLeavesTheWatchesAsTheyWere
 )
@@ -265,8 +321,31 @@ TEST(
   EXPECT_NE(Section().find("watch " + Hex(watched) + ": 1 report(s)"), std::string::npos) << Section();
 }
 
+// A probe in a DLL's start code asks while its thread holds the loader's lock, and no new thread begins until then.
+TEST_F(
+  ProbeWatch,
+  ARequestUnderTheLoadersLockComesBack
+)
+{
+  using Lock = LONG(NTAPI*)(ULONG flags, ULONG * disposition, ULONG_PTR * cookie);
+  using Unlock = LONG(NTAPI*)(ULONG flags, ULONG_PTR cookie);
+  const HMODULE ntdll = ::GetModuleHandleW(L"ntdll.dll");
+  const auto lock = reinterpret_cast<Lock>(::GetProcAddress(ntdll, "LdrLockLoaderLock"));
+  const auto unlock = reinterpret_cast<Unlock>(::GetProcAddress(ntdll, "LdrUnlockLoaderLock"));
+  ASSERT_NE(lock, nullptr);
+  ASSERT_NE(unlock, nullptr);
+
+  ULONG_PTR cookie = 0;
+  ASSERT_GE(lock(0, nullptr, &cookie), 0);
+  const bool armed = scfa::diag::ParseWatchSpec(Hex(reinterpret_cast<std::uintptr_t>(&gPair.watched)).c_str());
+  ASSERT_GE(unlock(0, cookie), 0);
+
+  ::Sleep(200); // a helper that begins only now must change nothing
+  EXPECT_EQ(AnyWatchIsOn(), armed);
+}
+
 // Threads that write at once: each report gets a line of its own and is counted.
-TEST(
+TEST_F(
   ProbeWatch,
   ThreadsThatReportAtOnceLoseNothing
 )
@@ -319,7 +398,7 @@ TEST(
   }
 }
 
-TEST(
+TEST_F(
   ProbeWatch,
   AProbeReportsEachCallAndTheProgramGoesOn
 )
@@ -340,7 +419,7 @@ TEST(
 }
 
 // The watch a probe arms is on in the thread that hit the probe, after the handler has returned.
-TEST(
+TEST_F(
   ProbeWatch,
   AProbeArmsItsWatchInTheThreadThatHitIt
 )
@@ -369,7 +448,7 @@ TEST(
 }
 
 // The game's own end-to-end check (/crashtest watch): arms a watch on a local and writes it.
-TEST(
+TEST_F(
   ProbeWatch,
   SelfTestRunsThroughTheWholeWatchPath
 )

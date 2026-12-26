@@ -12,6 +12,7 @@
 
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <charconv>
 #include <cinttypes>
 #include <cstdarg>
@@ -122,16 +123,20 @@ namespace scfa::diag
       // Ring log, mirrored into the crash report and scfa_diag.log.
       char log[kMaxLogLines][160] = {};
       std::uint32_t logLines = 0; // ever written; each takes its place in the ring from this
-      // For a line and for a whole report, in the ring and in scfa_diag.log: DiagLine opens the file for one at a time
-      // and dbghelp is not thread-safe. Recursive: a report may itself hit a watch.
-      std::recursive_mutex logLock;
 
       volatile LONG anythingArmed = 0;
     };
 
+    /**
+     * For a line and for a whole report, in the ring and in scfa_diag.log: DiagLine opens the file for one at a time
+     * and dbghelp is not thread-safe. Recursive: a report may itself hit a watch. Outside the state, which is
+     * constinit.
+     */
+    std::recursive_mutex gLogLock;
+
     ProbeWatchState& PwState()
     {
-      static ProbeWatchState state;
+      constinit static ProbeWatchState state;
       return state;
     }
 
@@ -141,7 +146,7 @@ namespace scfa::diag
     )
     {
       ProbeWatchState& s = PwState();
-      const std::lock_guard lock(s.logLock);
+      const std::lock_guard lock(gLogLock);
       va_list args;
       va_start(args, format);
       char* const slot = s.log[s.logLines++ % kMaxLogLines];
@@ -199,10 +204,19 @@ namespace scfa::diag
       return applied;
     }
 
+    /** What the asking thread and its helper share; whoever is done with it last deletes it. */
     struct HelperArgs
     {
+      enum class State
+      {
+        Asked,    // the helper has not begun
+        Working,  // the helper has it, and the asker waits for its end
+        Abandoned // the asker is gone, and the helper changes nothing
+      };
       DWORD targetTid;
-      const Watches& watches;
+      Watches watches;
+      HANDLE done;
+      std::atomic<State> state = State::Asked;
       bool applied = false;
     };
 
@@ -210,8 +224,14 @@ namespace scfa::diag
       LPVOID parameter
     )
     {
-      HelperArgs& a = *static_cast<HelperArgs*>(parameter);
-      a.applied = ApplyDebugRegsToThread(a.targetTid, a.watches);
+      auto* const args = static_cast<HelperArgs*>(parameter);
+      if (args->state.exchange(HelperArgs::State::Working) == HelperArgs::State::Abandoned) {
+        (void)::CloseHandle(args->done);
+        delete args;
+        return 0;
+      }
+      args->applied = ApplyDebugRegsToThread(args->targetTid, args->watches);
+      (void)::SetEvent(args->done); // the asker deletes <args>
       return 0;
     }
 
@@ -223,14 +243,30 @@ namespace scfa::diag
       // SuspendThread + SetThreadContext, and a thread cannot suspend
       // itself. A short-lived helper suspends us, writes the registers and
       // resumes - the standard in-process arming dance.
-      HelperArgs args{::GetCurrentThreadId(), watches};
-      HANDLE thread = ::CreateThread(nullptr, 0, &ArmingHelperThread, &args, 0, nullptr);
-      if (thread == nullptr) {
+      const HANDLE done = ::CreateEventW(nullptr, TRUE, FALSE, nullptr);
+      if (done == nullptr) {
         return false;
       }
-      (void)::WaitForSingleObject(thread, INFINITE); // it reads and writes `args` until its end
-      (void)::CloseHandle(thread);
-      return args.applied;
+      auto* const args = new HelperArgs{::GetCurrentThreadId(), watches, done};
+      const HANDLE thread = ::CreateThread(nullptr, 0, &ArmingHelperThread, args, 0, nullptr);
+      bool applied = false;
+      if (thread != nullptr) {
+        // No new thread begins while this one holds the loader's lock (a probe in a DLL's start code), so not for ever.
+        if (
+          ::WaitForSingleObject(done, 2000) != WAIT_OBJECT_0 &&
+          args->state.exchange(HelperArgs::State::Abandoned) == HelperArgs::State::Asked
+        ) {
+          (void)::CloseHandle(thread);
+          return false; // the helper deletes <args> when it begins
+        }
+        (void)::WaitForSingleObject(done, INFINITE); // begun: it ends by itself
+        applied = args->applied;
+        (void)::WaitForSingleObject(thread, 100); // off the list of threads that ArmWatches walks
+        (void)::CloseHandle(thread);
+      }
+      (void)::CloseHandle(done);
+      delete args;
+      return applied;
     }
 
     /**
@@ -487,7 +523,7 @@ namespace scfa::diag
 #endif
 
       // The processor reports a watched write when it is done: <pc> is not the instruction that wrote.
-      const std::lock_guard lock(PwState().logLock);
+      const std::lock_guard lock(gLogLock);
       PwLog(
         "%llX written, next instruction %llX, value %s, report %ld",
         static_cast<unsigned long long>(address),
@@ -578,7 +614,7 @@ namespace scfa::diag
           Probe& probe = s.probes[i];
           ++probe.hitCount;
           {
-            const std::lock_guard lock(s.logLock);
+            const std::lock_guard lock(gLogLock);
             PwLog("probe %llX hit %d", static_cast<unsigned long long>(site), probe.hitCount);
             DiagLogStack("probe-hit");
           }
@@ -628,6 +664,11 @@ namespace scfa::diag
     }
 
   } // namespace
+
+  void ClearWatches()
+  {
+    (void)ArmWatches(Watches{});
+  }
 
   bool ParseWatchSpec(
     const char* const spec
