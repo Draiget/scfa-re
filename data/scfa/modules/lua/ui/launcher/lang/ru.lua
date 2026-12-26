@@ -1328,6 +1328,7 @@ Strings = {
     ['Remove'] = 'Удалить',
     ['Submit mod'] = 'Отправить мод',
     ['Choose a local mod. To add one, put its unzipped folder here with mod_info.lua at the top level, then restart the client.'] =
+        'Выберите локальный мод. Чтобы добавить новый, положите сюда его распакованную папку с mod_info.lua в корне и перезапустите клиент.',
     ['Copy path'] = 'Копировать путь',
     ['Copy failed'] = 'Ошибка копирования',
     ['Search name, author or folder'] = 'Поиск по названию, автору или папке',

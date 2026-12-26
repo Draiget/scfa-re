@@ -2,7 +2,7 @@
 
 # Lua functions this engine adds
 
-232 of the engine's 1476 Lua functions are not in the original game or in FAF's patches to it: mods and FAF's Lua can call them only on scfa-re. A script that must also run on FAF's game checks first, for example `if rawget(_G, 'GetRenderFeatures') then ... end`, or for a method `if unit.SetSelectionBracketPositionOverride then ... end`.
+233 of the engine's 1477 Lua functions are not in the original game or in FAF's patches to it: mods and FAF's Lua can call them only on scfa-re. A script that must also run on FAF's game checks first, for example `if rawget(_G, 'GetRenderFeatures') then ... end`, or for a method `if unit.SetSelectionBracketPositionOverride then ... end`.
 
 *Since* is the first release that has the function; *next release* means it is on master and not in a release yet. The full lists, with the game's own functions: [simulation](lua-sim.md), [interface](lua-interface.md), [both](lua-both.md), [start-up](lua-startup.md).
 
@@ -33,7 +33,7 @@ The game's rules: units, armies, AI. Mods that change gameplay call these.
 |---|---|---|
 | [`UnitWeapon:SetWeaponBusy`](lua/UnitWeapon.md#unitweaponsetweaponbusy) | Arguments: `busy: boolean` | 2026.12.005 |
 
-## Interface (221)
+## Interface (222)
 
 The player's side: the screen, the launcher, the lobby, replays. UI mods call these.
 
@@ -149,6 +149,7 @@ The player's side: the screen, the launcher, the lobby, replays. UI mods call th
 | [`FafLibrary_MountThumbnails`](lua/FafLibrary.md#faflibrary_mountthumbnails) | Makes the pictures downloaded since the last call readable.<br><sub>Returns: `boolean`</sub> | 2026.11.016 |
 | [`FafLibrary_News`](lua/FafLibrary.md#faflibrary_news) | FAF's news posts or categories; FafLibrary_Job(id).data.<br><sub>Arguments: `options: table` · Returns: `id: number`</sub> | 2026.11.016 |
 | [`FafLibrary_PrepareReplay`](lua/FafLibrary.md#faflibrary_preparereplay) | A file LaunchReplaySession plays (a FAF replay decoded).<br><sub>Arguments: `path: string` · Returns: `ok: boolean`, `result: string`</sub> | 2026.11.016 |
+| [`FafLibrary_PreviewModUpdate`](lua/FafLibrary.md#faflibrary_previewmodupdate) | Previews a new release of a vault mod.<br><sub>Arguments: a table with `uid`, `version` · Returns: `number`, `string`</sub> | next release |
 | [`FafLibrary_Releases`](lua/FafLibrary.md#faflibrary_releases) | This engine's releases on GitHub, newest first, as the job's data.<br><sub>Returns: `id: number`</sub> | 2026.11.016 |
 | [`FafLibrary_RemoveMap`](lua/FafLibrary.md#faflibrary_removemap) | Takes a vault map out of the game and off the disk.<br><sub>Arguments: `folder: string` · Returns: `ok: boolean`, `why: string`</sub> | 2026.11.016 |
 | [`FafLibrary_RemoveMod`](lua/FafLibrary.md#faflibrary_removemod) | Takes a mod out of the game and off the disk.<br><sub>Arguments: `folder: string` · Returns: `ok: boolean`, `why: string`</sub> | 2026.11.016 |
