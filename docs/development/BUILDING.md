@@ -56,7 +56,7 @@ Give a CMake option once to `build`, as in `scfa build release -DSCFA_UI_TEXTURE
 | `SCFA_LLVM_ROOT`, `SCFA_MSVC_TOOLS_DIR`, `SCFA_WINSDK_DIR`, `SCFA_WINSDK_VERSION`, options | found on the computer | the tools on Windows | several versions are installed | none |
 | `SCFA_DATA_DIR`, `SCFA_VAULT_PATH`, variables | FAF's own folders | game files, maps and mods | they lie elsewhere | none |
 
-`SCFA_ASAN`, `SCFA_TSAN`, `SCFA_COVERAGE`, `SCFA_ENABLE_TRACY` and `SCFA_LINE_TABLES_ONLY` are switches of whole builds: take the command, `test memory`, `test races` or `test coverage`, or `build.ps1 -Profile` for Tracy.
+`SCFA_ASAN`, `SCFA_TSAN`, `SCFA_COVERAGE`, `SCFA_ENABLE_TRACY`, `SCFA_LINE_TABLES_ONLY` and `SCFA_WORKER_ORDER_CHECK` are switches of whole builds: take the command, `test memory`, `test races` or `test coverage`, or `build.ps1 -Profile` for Tracy. `SCFA_WORKER_ORDER_CHECK` is on in every build of the tests; [a replay with it](PR_REPLAY_CHECK.md#with-the-pieces-of-a-parallel-phase-in-another-order) needs a `headless` that has it.
 
 ## Settings
 

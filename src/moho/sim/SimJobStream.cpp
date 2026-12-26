@@ -5,6 +5,7 @@
 #include <atomic>
 #include <exception>
 #include <mutex>
+#include <utility>
 #include <vector>
 
 #include <Windows.h>
@@ -13,6 +14,7 @@
 #include "scfa/core/profiling/Profiler.h"
 #include "moho/console/CConCommand.h"
 #include "moho/sim/SimThreadRole.h"
+#include "moho/sim/SimWorkerOrder.h"
 #include "moho/sim/SimWorkerPool.h"
 
 namespace moho
@@ -107,6 +109,10 @@ namespace moho
     bool prefetchSlots = false;        // sim_JobStreamPrefetch, read when the stream opens
     bool finishAllSteals = false;      // sim_JobStreamFinishAllSteal, read when the stream opens
     unsigned int spinBackoffMax = 1u;  // sim_WorkerSpinBackoff, read when the stream opens
+#if defined(SCFA_WORKER_ORDER_CHECK)
+    int orderCheck = 0;         // sim_WorkerOrderCheck, read when the stream opens; above 0 no worker takes a job
+    std::uint32_t earlyEnd = 0; // sim_WorkerOrderCheck, odd: the published jobs below this index have run
+#endif
 
     // Separate lines: the sim thread writes `published`, the workers fight over `next`.
     alignas(kCacheLine) std::atomic<std::uint32_t> published{0}; // jobs the workers may take
@@ -211,6 +217,43 @@ namespace moho
       }
     }
 
+#if defined(SCFA_WORKER_ORDER_CHECK)
+    /// sim_WorkerOrderCheck: runs the jobs of [begin, end) nobody has run or dropped, here and in the switch's order.
+    void RunInOrder(
+      const std::uint32_t begin,
+      const std::uint32_t end,
+      const worker_order::EPlace place
+    )
+    {
+      std::vector<std::uint32_t> waiting;
+      for (std::uint32_t index = begin; index < end; ++index) {
+        if (slots[index].state.load(std::memory_order_relaxed) == kQueued) {
+          waiting.push_back(index);
+        }
+      }
+      if (waiting.empty()) {
+        return;
+      }
+      const void* const phase = reinterpret_cast<const void*>(slots[waiting.front()].fn);
+      for (const std::size_t at : worker_order::NextOrder(orderCheck, phase, waiting.size(), place)) {
+        if (RunSlot(waiting[at]) && place == worker_order::EPlace::Late) {
+          ++stats.mStolen;
+        }
+      }
+      worker_order::EndDispatch(phase);
+    }
+
+    /// sim_WorkerOrderCheck, odd values: the jobs published since the last call run now, as idle workers would run
+    /// them.
+    void RunPublishedEarly()
+    {
+      if (orderCheck > 0 && worker_order::RunsEarly(orderCheck)) [[unlikely]] {
+        const std::uint32_t end = published.load(std::memory_order_relaxed);
+        RunInOrder(std::exchange(earlyEnd, end), end, worker_order::EPlace::Early);
+      }
+    }
+#endif
+
     /// Shows the workers every filled slot.
     void PublishWritten()
     {
@@ -219,6 +262,9 @@ namespace moho
       }
       published.store(written, std::memory_order_seq_cst);
       WakeSleepers(false);
+#if defined(SCFA_WORKER_ORDER_CHECK)
+      RunPublishedEarly();
+#endif
     }
 
     /// After a store to `published` or `closing`: wakes sleeping workers, if there are any.
@@ -251,6 +297,10 @@ namespace moho
       prefetchSlots = sim_JobStreamPrefetch;
       finishAllSteals = sim_JobStreamFinishAllSteal;
       spinBackoffMax = sim_WorkerSpinBackoff > 1 ? static_cast<unsigned int>(sim_WorkerSpinBackoff) : 1u;
+#if defined(SCFA_WORKER_ORDER_CHECK)
+      orderCheck = sim_WorkerOrderCheck;
+      earlyEnd = 0;
+#endif
       closing.store(false, std::memory_order_relaxed);
       published.store(0u, std::memory_order_relaxed);
       next.store(0u, std::memory_order_relaxed);
@@ -300,6 +350,11 @@ namespace moho
       // The jobs no worker has claimed yet run here first, the newest first, while the workers claim theirs from the
       // oldest on (`next`); only then does this thread wait, for the jobs the workers still run. Finishing the oldest
       // first waited while a worker ran it, and left the jobs behind it to the workers as they came free.
+#if defined(SCFA_WORKER_ORDER_CHECK)
+      if (orderCheck > 0) [[unlikely]] {
+        RunInOrder(finishedPrefix, end, worker_order::EPlace::Late); // leaves the lines below nothing to run
+      }
+#endif
       if (finishAllSteals) {
         for (std::uint32_t index = end; index > finishedPrefix && index > next.load(std::memory_order_acquire);
              --index) {
@@ -386,6 +441,9 @@ namespace moho
     if (impl.written - impl.published.load(std::memory_order_relaxed) >= impl.publishBatch) {
       impl.published.store(impl.written, std::memory_order_seq_cst);
       impl.WakeSleepers(false);
+#if defined(SCFA_WORKER_ORDER_CHECK)
+      impl.RunPublishedEarly();
+#endif
     }
     ++impl.stats.mQueued;
     return static_cast<std::int32_t>((impl.epoch << 16) | index);

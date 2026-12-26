@@ -31,11 +31,12 @@ namespace moho::render
       // Behind the launcher: a battle is a whole game of its own, and the film is decoded by the processor.
       {"scfa_menu_battle", {"false", "false", "true", "true"}},
       {"mainmenu_bgmovie", {"false", "false", "true", "true"}},
-      // What the game's own Low of Fidelity Presets sets; the other classes start on FAF's defaults, its Medium.
+      // What the game's own Low of Fidelity Presets sets; the other classes start on FAF's defaults, its Medium. A
+      // computer starts with the High shaders and whole textures: Medium's leave the water flat and the ground soft.
       {"fidelity_presets", {"0", "4", "4", "4"}},
-      {"fidelity", {"0", "1", "1", "1"}},
+      {"fidelity", {"0", "1", "2", "2"}},
       {"shadow_quality", {"0", "1", "1", "1"}},
-      {"texture_level", {"2", "1", "1", "1"}},
+      {"texture_level", {"2", "1", "0", "0"}},
       {"level_of_detail", {"0", "1", "1", "1"}},
       {"render_skydome", {"0", "1", "1", "1"}},
     };
@@ -53,6 +54,10 @@ namespace moho::render
     constexpr FormerStart kFormerStarts[] = {
       {"render_scale", DeviceClass::Medium, "100"}, // up to 2026.12.004
       {"render_scale", DeviceClass::High, "100"},
+      {"fidelity", DeviceClass::Medium, "1"}, // up to 2026.12.005
+      {"fidelity", DeviceClass::High, "1"},
+      {"texture_level", DeviceClass::Medium, "1"},
+      {"texture_level", DeviceClass::High, "1"},
     };
 
     const StartingOption* FindOption(

@@ -314,6 +314,50 @@ namespace
     EXPECT_EQ(Str("return Held()"), "75 fps60 false false 1");
   }
 
+  // Up to 2026.12.005 Medium had FAF's Medium shaders, half-size textures and no colour grade.
+  TEST_F(
+    LuaOptionsDeviceClass,
+    AProfileOnTheOldMediumTakesTheNewOneOnce
+  )
+  {
+    Run(R"(
+      function Look()
+        local held = GetCurrent()
+        return held.fidelity .. ' ' .. held.texture_level .. ' ' .. held.grade_on
+      end
+      function Hold(on, preset, fidelity, texture, grade)
+        class = on
+        api = api == 'vulkan' and 'd3d12' or 'vulkan' -- the options are listed anew, as at a start
+        profile = { scfa_device_class = on, options = { render_scale = 100, fps_limit = 'off', mainmenu_bgmovie = true,
+          scfa_menu_battle = true, scfa_visual_preset = preset, fidelity = fidelity, texture_level = texture,
+          grade_on = grade } }
+      end)");
+    Run("Hold('high', 'balanced', 1, 1, 0)");
+    EXPECT_EQ(Str("return Look()"), "2 0 1");
+    // Chosen again afterwards, the old values are the player's.
+    Run("profile.options.fidelity = 1 profile.options.texture_level = 1 profile.options.grade_on = 0 saves = 0");
+    EXPECT_EQ(Str("return Look()"), "1 1 0");
+    EXPECT_EQ(Num("return saves"), 0.0);
+    // Another row was changed by hand: the grade that is off may be too. Rows that aren't the old Medium's stay.
+    Run("Hold('medium', 'custom', 1, 1, 0)");
+    EXPECT_EQ(Str("return Look()"), "2 0 0");
+    Run("Hold('medium', 'custom', 0, 1, 0)");
+    EXPECT_EQ(Str("return Look()"), "0 1 0");
+    Run("Hold('low', 'balanced', 1, 1, 0)"); // a phone's Medium is still this one
+    EXPECT_EQ(Str("return Look()"), "1 1 0");
+  }
+
+  // The preset's own Medium goes by the device for the two rows a phone draws lighter.
+  TEST_F(
+    LuaOptionsDeviceClass,
+    ThePresetsMediumIsLighterOnAPhone
+  )
+  {
+    Run("optionItemMap.fidelity.presetKeys = { original = 0, balanced = 2, enhanced = 2, high = 2 } GetCurrent()");
+    EXPECT_EQ(Num("return optionItemMap.fidelity.presetKeys.balanced"), 1.0);
+    EXPECT_EQ(Num("return optionItemMap.fidelity.presetKeys.enhanced"), 2.0);
+  }
+
   // The options are first read while the graphics card is still unknown.
   TEST_F(
     LuaOptionsDeviceClass,

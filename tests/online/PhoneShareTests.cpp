@@ -1240,8 +1240,8 @@ TEST_F(
   ASSERT_TRUE(json.has_value());
   const std::string file = "/api/localsend/v2/download?sessionId=" + json->String("sessionId") + "&fileId=";
   const std::string close = "Connection: close\r\n";
-  // All but one of the 24 that a phone may have, each open for its next file.
-  for (int i = 0; i < 23; ++i) {
+  // All but one of the 28 that a phone may have, each open for its next file.
+  for (int i = 0; i < 27; ++i) {
     ASSERT_NO_FATAL_FAILURE(AskOnANewConnection(GetRequest(file + "1"), 200));
   }
   ASSERT_NO_FATAL_FAILURE(AskTwice(prepare, 200));

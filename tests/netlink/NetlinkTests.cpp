@@ -997,7 +997,10 @@ namespace
       PathChoice direct;
       direct.mode = PathChoice::Mode::NoRelay;
       a->Reconnect(direct);
-      const double back = waitFor(20, sealedUp);
+      // The link takes the path at its next tick, and with it drops the connection that can be up again by now.
+      const double back = waitFor(20, [&] {
+        return a->GetStats().choice == direct && sealedUp();
+      });
       const LinkStats s = a->GetStats();
       std::println(
         "  reconnect with 'no relay': connected {:d} after {:.1f} s, path {}/{}, picked {}",

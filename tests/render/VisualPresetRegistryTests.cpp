@@ -54,7 +54,6 @@ namespace
   {
     for (const char* const key :
          {"ambient_occlusion",
-          "grade_on",
           "water_caustics",
           "water_sim",
           "water_reflections",
