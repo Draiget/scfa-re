@@ -695,6 +695,55 @@ namespace
     EXPECT_TRUE(Bool("return launcher.lastError == nil"));
   }
 
+  // A download takes a while: a lobby or a dialog the player opened meanwhile stays, and the next try switches.
+  TEST_F(
+    LuaLauncherHost,
+    ADownloadedModDoesNotTakeThePlayerOutOfAnotherScreen
+  )
+  {
+    Run(R"(
+      threads, switches, hasFiles, safe = {}, 0, false, false
+      function ForkThread(run) table.insert(threads, run) end
+      function WaitSeconds() end
+      function FafOnline_Status() return { loadedMod = 'faf', signIn = 'signedin', match = 'idle' } end
+      function FafOnline_FeaturedModFiles() return hasFiles, 'not on this computer' end
+      function FafGameFiles_InstallMod(mod) hasFiles = true return true, '' end
+      function FafGameFiles_State() return { state = 'ready', key = 'mod-coop' } end
+      function FafOnline_SwitchTo() switches = switches + 1 return true end
+      launcher = NewLauncher({ page = 'coop', root = { Destroy = noop }, StopSounds = noop, Refresh = noop,
+        updates = { SafeToRebuild = function() return safe end } })
+      SetCurrent(launcher)
+      ok = launcher:RestartOn('coop', { kind = 'coopsolo' })
+      hasFiles = false
+    )");
+    Run("local download = threads[1] hasFiles = true download()");
+    EXPECT_TRUE(Bool("return ok == true and switches == 0 and launcher.modInstall == nil"));
+    EXPECT_NE(Str("return launcher.lastError").find("doing something else"), std::string::npos);
+    Run("safe = true ok = launcher:RestartOn('coop', { kind = 'coopsolo' })");
+    EXPECT_TRUE(Bool("return ok == true and switches == 1"));
+  }
+
+  // The Android app can't start itself again, so it gets no files that only a new start could use.
+  TEST_F(
+    LuaLauncherHost,
+    AndroidDownloadsOnlyWhatItCanSwitchTo
+  )
+  {
+    Run(R"(
+      ForkThread, installs, android = noop, 0, true
+      function FafOnline_Status() return { loadedMod = 'faf', signIn = 'signedin', match = 'idle' } end
+      function FafOnline_FeaturedModFiles() return false, 'not on this computer' end
+      function FafGameFiles_InstallMod() installs = installs + 1 return true, '' end
+      function FafGameFiles_State() return { state = 'working' } end
+      launcher = NewLauncher({ page = 'online', Refresh = noop })
+      ok, why = launcher:RestartOn('nomads', { kind = 'join' })
+    )");
+    EXPECT_TRUE(Bool("return ok == false and installs == 0"));
+    EXPECT_NE(Str("return why").find("not on this computer"), std::string::npos);
+    Run("ok = launcher:RestartOn('coop', { kind = 'join' })");
+    EXPECT_TRUE(Bool("return ok == true and installs == 1"));
+  }
+
   TEST_F(
     LuaLauncherHost,
     MissingFeaturedModFilesRequireSignInAndReportFailuresWithoutLooping
@@ -764,6 +813,9 @@ namespace
         if path == '/scfa/modules/lua/ui/launcher/lang.lua' then return launcherLang end
         if path == '/scfa/modules/lua/ui/launcher/theme.lua' then return { Colors = {}, Scale = function(n) return n end } end
         if path == '/scfa/modules/lua/ui/launcher/widgets.lua' then return {} end
+        if path == '/scfa/modules/lua/ui/launcher/look.lua' then
+          return { Platform = function() return platform or 'windows' end }
+        end
         return real(path)
       end
       function GetSystemTimeSeconds() return 100 end
@@ -778,6 +830,15 @@ namespace
       std::string::npos
     );
     EXPECT_FALSE(Bool("return CanInstallMod('fafbeta', { loadedMod = 'faf', signIn = 'signedin' })"));
+    // The Android app switches to co-op in place and can't start again for Nomads.
+    Run(R"(
+      function FafOnline_Status() return { loadedMod = 'faf', signIn = 'signedin' } end
+      function FafOnline_SwitchTo() return true end
+    )");
+    EXPECT_TRUE(Bool("return CanInstallMod('nomads', { loadedMod = 'faf', signIn = 'signedin' })"));
+    Run("platform = 'android'");
+    EXPECT_FALSE(Bool("return CanInstallMod('nomads', { loadedMod = 'faf', signIn = 'signedin' })"));
+    EXPECT_TRUE(Bool("return CanInstallMod('coop', { loadedMod = 'faf', signIn = 'signedin' })"));
     Run("FafGameFiles_InstallMod = nil");
     EXPECT_NE(
       Str("return tostring(WhyNotJoinable(coopGame, { loadedMod = 'faf', signIn = 'signedin' }))").find("missing"),
@@ -785,15 +846,3 @@ namespace
     );
   }
 } // namespace
-if path
-  ==
-    '/scfa/modules/lua/ui/launcher/look.lua' then return {Platform = function() return platform or 'windows' end} end
-      // The Android app switches to co-op in place and can't start again for Nomads.
-      Run(R"(
-      function FafOnline_Status() return { loadedMod = 'faf', signIn = 'signedin' } end
-      function FafOnline_SwitchTo() return true end
-    )");
-EXPECT_TRUE(Bool("return CanInstallMod('nomads', { loadedMod = 'faf', signIn = 'signedin' })"));
-Run("platform = 'android'");
-EXPECT_FALSE(Bool("return CanInstallMod('nomads', { loadedMod = 'faf', signIn = 'signedin' })"));
-EXPECT_TRUE(Bool("return CanInstallMod('coop', { loadedMod = 'faf', signIn = 'signedin' })"));

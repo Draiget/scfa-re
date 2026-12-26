@@ -410,6 +410,8 @@ Strings = {
     ["Downloading %s's game files (%d/%d)..."] = 'Загрузка игровых файлов %s (%d/%d)...',
     ["%s's game files are installed; not switching, as a game started meanwhile."] =
         'Игровые файлы %s установлены; переключение отменено, так как тем временем началась игра.',
+    ["%s's game files are installed; not switching while you are doing something else. Choose it again to switch."] =
+        'Игровые файлы %s установлены; переключения не было, так как вы заняты другим. Чтобы переключиться, выберите ещё раз.',
     ['Gave up waiting for the FAF lobby to join the game.'] = 'Лобби FAF так и не подключило к игре.',
     ['Gave up waiting for the FAF lobby to create the game.'] = 'Лобби FAF так и не создало игру.',
     ['Gave up waiting for the FAF lobby to search for a match.'] = 'Лобби FAF так и не начало поиск игры.',

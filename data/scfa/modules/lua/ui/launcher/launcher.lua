@@ -2693,6 +2693,12 @@ function Launcher:InstallModAndRestart(mod, action)
             ReportError(T("%s's game files are installed; not switching, as a game started meanwhile.", ModName(mod)))
             return
         end
+        -- It took a while: a lobby, the options or a dialog the player opened meanwhile stays.
+        if self.updates and not self.updates:SafeToRebuild() then
+            ReportError(T("%s's game files are installed; not switching while you are doing something else. Choose it again to switch.",
+                ModName(mod)))
+            return
+        end
         local ok, why = self:RestartOn(mod, install.action, true)
         if not ok and why then
             ReportError(tostring(why))
