@@ -18,6 +18,7 @@ namespace scfa
 namespace moho
 {
   class Entity;
+  class VTransform;
 
   /**
    * Runtime scroll-configuration payload stored by `CTextureScroller`.
@@ -102,6 +103,23 @@ namespace moho
     std::uint8_t mDir[2];
     std::int32_t mSpeed[2];
   };
+
+  /// Added in our engine implementation (sim_UnitCompute): what one tick changes of a scroller and its entity.
+  struct SScrollState
+  {
+    std::uint8_t mDir[2];
+    std::int32_t mSpeed[2];
+    moho::math::Vector2f mBeatStart;
+    moho::math::Vector2f mBeatEnd;
+  };
+
+  /// One tick of `scroller` on plain values, for an entity that went from `lastTransform` to `curTransform`.
+  void SCROLL_Advance(
+    const SScroller& scroller,
+    const VTransform& curTransform,
+    const VTransform& lastTransform,
+    SScrollState& state
+  );
 
   /**
    * Owns reflected metadata for `CTextureScroller`. Standalone data payload

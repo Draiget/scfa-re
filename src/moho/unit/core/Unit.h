@@ -91,9 +91,6 @@ namespace moho
    */
   [[nodiscard]] bool UnitIsBlockedAt(const moho::math::Vector3f& worldPosition, Unit* unit, int mode);
 
-  /** The engine's collision "mass" proxy for a unit: blueprint average density folded over the bounding-box volume. */
-  [[nodiscard]] float BlueprintCollisionMass(const RUnitBlueprint& blueprint) noexcept;
-
   /**
    * The footprint-flag gate the collision resolver applies before handing a separation impulse to `pushed`: the
    * receiving unit either carries no footprint flags at all, or it and `against` both ignore structures.

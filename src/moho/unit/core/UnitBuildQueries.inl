@@ -468,28 +468,10 @@ void Unit::UpdateTerrainType(
 )
 {
   STIMap* const mapData = SimulationRef->mMapData;
-  const SFootprint& footprint = GetFootprint();
-
-  const auto sampleX = static_cast<std::int16_t>(
-    static_cast<std::int32_t>(std::lrintf(position.x - (static_cast<float>(footprint.mSizeX) * 0.5f)))
-  );
-  const auto sampleZ = static_cast<std::int16_t>(
-    static_cast<std::int32_t>(std::lrintf(position.z - (static_cast<float>(footprint.mSizeZ) * 0.5f)))
-  );
-
   const std::uint8_t previousTerrainType = CurrentTerrainType;
-  std::uint8_t nextTerrainType = 1u;
-
-  const CHeightField* const heightField = mapData->mHeightField.get();
-  if (
-    static_cast<std::uint32_t>(sampleX) < static_cast<std::uint32_t>(heightField->width - 1) &&
-    static_cast<std::uint32_t>(sampleZ) < static_cast<std::uint32_t>(heightField->height - 1)
-  ) {
-    const std::size_t index =
-      static_cast<std::size_t>(sampleZ) * static_cast<std::size_t>(mapData->mTerrainType.width) +
-      static_cast<std::size_t>(sampleX);
-    nextTerrainType = mapData->mTerrainType.data[index];
-  }
+  const std::uint8_t nextTerrainType = ground::TerrainTypeUnder(
+    *mapData->mHeightField, mapData->mTerrainType.data, mapData->mTerrainType.width, GetFootprint(), position
+  );
 
   CurrentTerrainType = nextTerrainType;
   if (nextTerrainType == previousTerrainType) {

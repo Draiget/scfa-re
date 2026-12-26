@@ -127,20 +127,11 @@ void Unit::UpdateInfoCache()
   }
 
   float speedScale = 1.0f;
-  float clampedFormationSpeed = topSpeed;
+  float formationSpeed = 0.0f;
   if (formation != nullptr && offsetInfo != nullptr) {
-    const float formationSpeed = formation->CalcFormationSpeed(this, &speedScale, offsetInfo);
-    if (formationSpeed > 0.0f) {
-      clampedFormationSpeed = (formationSpeed > topSpeed) ? topSpeed : formationSpeed;
-    }
+    formationSpeed = formation->CalcFormationSpeed(this, &speedScale, offsetInfo);
   }
-
-  const float scaledSpeed = speedScale * clampedFormationSpeed;
-  // `comiss scaled, top` / `ja` keeps `top`; unordered falls through to the
-  // scaled value.
-  if (!(scaledSpeed > topSpeed)) {
-    topSpeed = scaledSpeed;
-  }
+  topSpeed = surface_motion::LimitedTopSpeed(topSpeed, formationSpeed, speedScale);
 
   mInfoCache.mFormationTopSpeed = topSpeed;
 }

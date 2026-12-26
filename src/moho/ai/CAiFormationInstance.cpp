@@ -49,6 +49,7 @@
 #include "moho/sim/SimArchiveMode.h"
 #include "moho/sim/SimBlockLane.h"
 #include "moho/sim/SimKeyframe.h"
+#include "moho/unit/SurfaceMotionMath.h"
 #include "moho/console/CConCommand.h"
 #include "scfa/core/utils/Logging.h"
 #include "platform/NanSign.h"
@@ -3446,12 +3447,7 @@ namespace moho
     }
 
     const SUnitOffsetInfo* const unitInfo = UnitSlotIn(*this, info, unit->GetEntityId());
-    if (unitInfo == nullptr || unitInfo->mWeight <= 0.0f) {
-      return 1;
-    }
-
-    const std::int32_t priority = 10 * static_cast<std::int32_t>(unitInfo->mWeight);
-    return priority > 1 ? priority : 1;
+    return unitInfo != nullptr ? surface_motion::FormationPriority(unitInfo->mWeight) : 1;
   }
 
   /**
@@ -3489,15 +3485,9 @@ namespace moho
     const bool followsLeader = runtimeUnit->AiNavigator->FollowingLeader() || leader == runtimeUnit;
     if (info->mAvgDistToTarget > 0.0f && followsLeader) {
       if (const SUnitOffsetInfo* const unitInfo = UnitSlotIn(*this, info, unit->GetEntityId())) {
-        const float distFactor = (unit->GetBlueprint()->Air.CanFly != 0u) ? 1.5f : 4.0f;
-        float delta = (unitInfo->mDistToTarget - info->mAvgDistToTarget) * distFactor;
-        if (!(20.0f > delta)) {
-          delta = 20.0f;
-        }
-        if (delta < -5.0f) {
-          delta = -5.0f;
-        }
-        *speedScaleOut = (delta * 0.1f) + 1.0f;
+        *speedScaleOut = surface_motion::FormationSpeedScale(
+          unit->GetBlueprint()->Air.CanFly != 0u, unitInfo->mDistToTarget, info->mAvgDistToTarget
+        );
       }
     }
 

@@ -26,6 +26,7 @@
 #include "moho/sim/COGrid.h"
 #include "moho/sim/CWldMap.h"
 #include "moho/sim/GridTraversalLine.h"
+#include "moho/sim/GroundView.h"
 #include "moho/sim/HeightInterpolation.h"
 #include "moho/sim/WldSessionInfo.h"
 #include "moho/containers/SCoordsVec2.h"
@@ -2475,31 +2476,7 @@ namespace moho
     const bool wholeMap
   ) const
   {
-    const CHeightField* const field = mHeightField.get();
-
-    const float minX = position.x - border;
-    const float minZ = position.z - border;
-    const float maxX = position.x + border;
-    const float maxZ = position.z + border;
-
-    // Every test only rejects on an ordered compare (comiss/ja, fcomip/jae),
-    // and the last whole-map test accepts on `jb`, so NaN bounds count as
-    // inside.
-    if (wholeMap) {
-      if (0.0f > minX || 0.0f > minZ) {
-        return false;
-      }
-
-      const float mapMaxX = static_cast<float>(field->width - 1);
-      const float mapMaxZ = static_cast<float>(field->height - 1);
-      if (maxX >= mapMaxX) {
-        return false;
-      }
-      return !(maxZ >= mapMaxZ);
-    }
-
-    return !(static_cast<float>(mPlayableRect.x0) > minX) && !(static_cast<float>(mPlayableRect.z0) > minZ) &&
-      !(maxX > static_cast<float>(mPlayableRect.x1)) && !(maxZ > static_cast<float>(mPlayableRect.z1));
+    return ground::IsWithin(*mHeightField, mPlayableRect, position, border, wholeMap);
   }
 
   /**
@@ -2542,10 +2519,7 @@ namespace moho
     const std::uint32_t x
   ) const
   {
-    const CHeightField* const field = mHeightField.get();
-    return x >= static_cast<std::uint32_t>(field->width - 1) || z >= static_cast<std::uint32_t>(field->height - 1) ||
-      mBlocking[mTerrainType.data[static_cast<std::size_t>(z) * static_cast<std::size_t>(mTerrainType.width) + x]] !=
-      0u;
+    return ground::IsBlocking(*mHeightField, mTerrainType.data, mTerrainType.width, mBlocking, z, x);
   }
 
   /**
@@ -3156,93 +3130,39 @@ namespace moho
     const SOCellPos& pos
   )
   {
-    const int x0 = static_cast<int>(pos.x);
-    const int z0 = static_cast<int>(pos.z);
-    const int x1 = x0 + static_cast<int>(footprint.mSizeX);
-    const int z1 = z0 + static_cast<int>(footprint.mSizeZ);
-    if (x0 < 0 || z0 < 0) {
-      return static_cast<EOccupancyCaps>(0u);
-    }
-
-    const CHeightField* const field = map.mHeightField.get();
-    if (
-      static_cast<std::uint32_t>(x1) > static_cast<std::uint32_t>(field->width - 1) ||
-      static_cast<std::uint32_t>(z1) > static_cast<std::uint32_t>(field->height - 1)
-    ) {
-      return static_cast<EOccupancyCaps>(0u);
-    }
-
     const float waterElevation = map.mWaterEnabled != 0u ? map.mWaterElevation : kNoWaterElevation;
-
-    std::uint32_t maxHeight = 0u;
-    std::uint32_t minHeight = std::numeric_limits<std::uint32_t>::max();
-    for (int z = z0; z <= z1; ++z) {
-      const std::size_t row = static_cast<std::size_t>(z) * static_cast<std::size_t>(field->width);
-      for (int x = x0; x <= x1; ++x) {
-        const std::uint32_t sample = static_cast<std::uint32_t>(field->data[row + static_cast<std::size_t>(x)]);
-        if (sample < minHeight) {
-          minHeight = sample;
+    return ground::MobileCheck(
+      footprint,
+      *map.mHeightField,
+      map.mTerrainType.data,
+      map.mTerrainType.width,
+      map.mBlocking,
+      pos,
+      [&](
+        std::uint8_t& capsMask,
+        const std::uint32_t minHeight,
+        const std::uint32_t maxHeight,
+        const int x0,
+        const int z0,
+        const int x1,
+        const int z1
+      ) {
+      if (map.mWaterBodies) {
+        // Added in our engine implementation (rivers): the footprint covers a
+        // fall.
+        if (FootprintTouchesFall(*map.mWaterBodies, x0, z0, x1, z1)) {
+          return false;
         }
-        if (sample > maxHeight) {
-          maxHeight = sample;
-        }
-
-        if (map.IsBlockingTerrain(static_cast<std::uint32_t>(z), static_cast<std::uint32_t>(x))) {
-          return static_cast<EOccupancyCaps>(0u);
-        }
+        // Added in our engine implementation: each vertex under its own water
+        // level.
+        const WaterDepthRange depth = WaterDepthUnder(map, x0, z0, x1 - x0, z1 - z0);
+        capsMask = ApplyWaterDepthRange(capsMask, footprint, depth);
+      } else {
+        capsMask = ground::CapsUnderLevel(capsMask, footprint, waterElevation, minHeight, maxHeight);
       }
+      return true;
     }
-
-    std::uint8_t capsMask = OccupancyMask(footprint.mOccupancyCaps);
-    if (map.mWaterBodies) {
-      // Added in our engine implementation (rivers): the footprint covers a
-      // fall.
-      if (FootprintTouchesFall(*map.mWaterBodies, x0, z0, x1, z1)) {
-        return static_cast<EOccupancyCaps>(0u);
-      }
-      // Added in our engine implementation: each vertex under its own water
-      // level.
-      const WaterDepthRange depth = WaterDepthUnder(map, x0, z0, x1 - x0, z1 - z0);
-      capsMask = ApplyWaterDepthRange(capsMask, footprint, depth);
-    } else {
-      if (footprint.mMinWaterDepth > (waterElevation - static_cast<float>(maxHeight) * kHeightWordScale)) {
-        capsMask = RemoveCaps(capsMask, kOccWaterSubSeabed);
-      }
-      if ((waterElevation - static_cast<float>(minHeight) * kHeightWordScale) > footprint.mMaxWaterDepth) {
-        capsMask = RemoveCaps(capsMask, kOccLandSeabed);
-      }
-    }
-
-    if ((capsMask & kOccLandSeabed) != 0u && footprint.mMaxSlope != 0.0f) {
-      int maxDelta = 0;
-
-      for (int z = z0; z <= z1; ++z) {
-        const std::size_t row = static_cast<std::size_t>(z) * static_cast<std::size_t>(field->width);
-        int previous = static_cast<int>(field->data[row + static_cast<std::size_t>(x0)]);
-        for (int x = x0 + 1; x <= x1; ++x) {
-          const int current = static_cast<int>(field->data[row + static_cast<std::size_t>(x)]);
-          maxDelta = std::max(maxDelta, std::abs(current - previous));
-          previous = current;
-        }
-      }
-
-      for (int x = x0; x <= x1; ++x) {
-        std::size_t row = static_cast<std::size_t>(z0) * static_cast<std::size_t>(field->width);
-        int previous = static_cast<int>(field->data[row + static_cast<std::size_t>(x)]);
-        for (int z = z0 + 1; z <= z1; ++z) {
-          row = static_cast<std::size_t>(z) * static_cast<std::size_t>(field->width);
-          const int current = static_cast<int>(field->data[row + static_cast<std::size_t>(x)]);
-          maxDelta = std::max(maxDelta, std::abs(current - previous));
-          previous = current;
-        }
-      }
-
-      if (static_cast<float>(maxDelta) * kHeightWordScale > footprint.mMaxSlope) {
-        capsMask = RemoveCaps(capsMask, kOccLandSeabed);
-      }
-    }
-
-    return ToOccupancyCaps(capsMask);
+    );
   }
 
   /**
@@ -3288,22 +3208,7 @@ namespace moho
       caps = grid.sim->mMapData->OccupancyCapsOfFootprintAt(pos, footprint);
     }
 
-    std::uint8_t capsMask = OccupancyMask(caps);
-    const int footprintX = static_cast<int>(pos.x);
-    const int footprintZ = static_cast<int>(pos.z);
-    const std::uint8_t footprintFlags = static_cast<std::uint8_t>(footprint.mFlags);
-    if (
-      (footprintFlags & static_cast<std::uint8_t>(EFootprintFlags::FPFLAG_IgnoreStructures)) == 0u &&
-      (capsMask & kOccLandSeabed) != 0u && grid.terrainOccupation.IsBitSetOrOutOfBounds(footprintX, footprintZ)
-    ) {
-      capsMask = RemoveCaps(capsMask, kOccLandSeabed);
-    }
-
-    if ((capsMask & kOccWater) != 0u && grid.waterOccupation.IsBitSetOrOutOfBounds(footprintX, footprintZ)) {
-      capsMask = RemoveCaps(capsMask, kOccWater);
-    }
-
-    return ToOccupancyCaps(capsMask);
+    return ground::CapsNotOccupied(grid.terrainOccupation, grid.waterOccupation, pos, footprint, caps, true);
   }
 
   /**
@@ -3329,20 +3234,7 @@ namespace moho
       caps = OCCUPY_MobileCheck(footprint, *grid.sim->mMapData, pos);
     }
 
-    std::uint8_t capsMask = OccupancyMask(caps);
-    const std::uint8_t footprintFlags = static_cast<std::uint8_t>(footprint.mFlags);
-    if (
-      (footprintFlags & static_cast<std::uint8_t>(EFootprintFlags::FPFLAG_IgnoreStructures)) == 0u &&
-      (capsMask & kOccLandSeabed) != 0u && grid.terrainOccupation.GetRectOr(pos.x, pos.z, sizeX, sizeZ, true)
-    ) {
-      capsMask = RemoveCaps(capsMask, kOccLandSeabed);
-    }
-
-    if ((capsMask & kOccWater) != 0u && grid.waterOccupation.GetRectOr(pos.x, pos.z, sizeX, sizeZ, true)) {
-      capsMask = RemoveCaps(capsMask, kOccWater);
-    }
-
-    return ToOccupancyCaps(capsMask);
+    return ground::CapsNotOccupied(grid.terrainOccupation, grid.waterOccupation, pos, footprint, caps, false);
   }
 
   /**

@@ -155,10 +155,35 @@ SteeringParams::SteeringParams(
   mRotateOnSpotThreshold = physics.RotateOnSpotThreshold;
 }
 
+SteeringParams::SteeringParams(
+  const RUnitBlueprintPhysics& physics,
+  const float turnMult,
+  const moho::math::Vector3f& sourcePosition,
+  const moho::math::Vector3f& destinationPosition,
+  const moho::math::Vector3f& forwardVector
+) noexcept
+  : SteeringParams(nullptr, sourcePosition, destinationPosition, forwardVector, 0.0f, true)
+{
+  mTurnRate = (physics.TurnRate * turnMult) * kDegreesToSteeringRadiansPerTick;
+  mTurnFacingRate = (physics.TurnFacingRate * turnMult) * kDegreesToSteeringRadiansPerTick;
+}
+
 namespace moho
 {
   SteeringParams BuildSteeringParamsFromTransform(
     Unit* const unit,
+    const VTransform& transform,
+    const moho::math::Vector3f& destination
+  ) noexcept
+  {
+    return BuildSteeringParamsFromTransform(
+      unit->GetBlueprint()->Physics, std::as_const(*unit).GetAttributes().turnMult, transform, destination
+    );
+  }
+
+  SteeringParams BuildSteeringParamsFromTransform(
+    const RUnitBlueprintPhysics& physics,
+    const float turnMult,
     const VTransform& transform,
     const moho::math::Vector3f& destination
   ) noexcept
@@ -174,7 +199,7 @@ namespace moho
     source.y = 0.0f;
     source.z = transform.pos_.z;
 
-    return SteeringParams(unit, source, destination, forward, 0.0f, true);
+    return SteeringParams(physics, turnMult, source, destination, forward);
   }
 } // namespace moho
 

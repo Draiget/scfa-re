@@ -21,6 +21,7 @@ namespace moho
 {
   class Unit;
   class VTransform;
+  struct RUnitBlueprintPhysics;
 
   /**
    * Collision reaction category stored in steering collision state.
@@ -101,6 +102,15 @@ namespace moho
       bool skipDynamicLimits
     ) noexcept;
 
+    /// Added in our engine implementation (sim_UnitCompute): the directions, the distance and the turn rates only.
+    SteeringParams(
+      const RUnitBlueprintPhysics& physics,
+      float turnMult,
+      const moho::math::Vector3f& sourcePosition,
+      const moho::math::Vector3f& destinationPosition,
+      const moho::math::Vector3f& forwardVector
+    ) noexcept;
+
     float mMaxSpeed;
     float mMaxReverseSpeed;
     float mMaxAcceleration;
@@ -125,6 +135,15 @@ namespace moho
   [[nodiscard]]
   SteeringParams BuildSteeringParamsFromTransform(
     Unit* unit,
+    const VTransform& transform,
+    const moho::math::Vector3f& destination
+  ) noexcept;
+
+  /// Added in our engine implementation (sim_UnitCompute): the same from values, for a ground unit's step.
+  [[nodiscard]]
+  SteeringParams BuildSteeringParamsFromTransform(
+    const RUnitBlueprintPhysics& physics,
+    float turnMult,
     const VTransform& transform,
     const moho::math::Vector3f& destination
   ) noexcept;

@@ -1,5 +1,6 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
+#include "moho/entity/HealthMath.h"
 #include "moho/unit/MotionPrepass.h"
 #include "legacy/math/X87Math.h"
 #include "moho/sim/SimSharedField.h"
@@ -2468,8 +2469,8 @@ namespace moho
   {
     // The two health fractions are quantized to 0.25 steps via floor().
     const float invMaxHealth = 1.0f / mVarDat.mMaxHealth;
-    const float nextBucket = std::floor(invMaxHealth * newHealth * 4.0f) * 0.25f;
-    const float prevBucket = std::floor(invMaxHealth * mVarDat.mHealth * 4.0f) * 0.25f;
+    const float nextBucket = health_math::Quarter(invMaxHealth, newHealth);
+    const float prevBucket = health_math::Quarter(invMaxHealth, mVarDat.mHealth);
 
     mVarDat.mHealth = newHealth;
 
@@ -2514,14 +2515,7 @@ namespace moho
       return;
     }
 
-    float next = mVarDat.mHealth + delta;
-    // Keep `next` only when strictly below max (NaN -> max).
-    if (!(mVarDat.mMaxHealth > next)) {
-      next = mVarDat.mMaxHealth;
-    }
-    if (next < 0.0f) {
-      next = 0.0f;
-    }
+    const float next = health_math::Adjusted(mVarDat.mHealth, mVarDat.mMaxHealth, delta);
     if (next != mVarDat.mHealth) {
       SetHealth(next);
     }

@@ -43,6 +43,7 @@
 #include "moho/sim/SimWaterEvents.h"
 #include "moho/unit/CUnitCommandQueue.h"
 #include "moho/unit/MotionPrepass.h"
+#include "moho/unit/SurfaceMotionMath.h"
 #include "moho/unit/core/IUnit.h"
 #include "moho/unit/core/Unit.h"
 #include "moho/unit/core/UnitWeapon.h"
@@ -105,17 +106,12 @@ namespace moho
     constexpr float kRollHackBlend = 0.25f;
     constexpr float kRollHackAxisScale = 4.0f;
     constexpr float kWaterSnapSurfaceBias = 0.25f;
-    constexpr float kCommonMoveNearStopSpeedScale = 0.080000006f;
+    constexpr float kCommonMoveNearStopSpeedScale = surface_motion::kNearStopSpeedScale;
     // Loaded (0x3BA3D70B): one ulp above the float nearest 0.005, as
     // kCommonMoveNearStopSpeedScale (0x3DA3D70B) is for 0.08.
     constexpr float kMotionStoppingSpeedScale = 0x1.47ae16p-8f;
-    constexpr float kCommonMoveSlavedArcEnterRadians = 0.017453292f;
-    constexpr float kCommonMoveSlavedArcExitRadians = 0.0087266462f;
-    constexpr float kCommonMoveHeadingAlignedDot = 0.99989998f;
-    constexpr float kCommonMoveVelocityStopThresholdSq = 0.000001f;
-    constexpr float kCommonMoveVelocityDamping = 0.80000001f;
-    constexpr float kCommonMoveTickScale = 0.0099999998f;
-    constexpr float kCommonMoveCollisionImpulseScale = 0.010000001f;
+    constexpr float kCommonMoveVelocityStopThresholdSq = surface_motion::kVelocityStopThresholdSq;
+    constexpr float kCommonMoveTickScale = surface_motion::kTickScale;
     constexpr float kLayerTransitionTickScale = 10.0f;
     constexpr float kHeightWordScale = 0.0078125f;
     constexpr float kAirTargetMinimumElevationScale = 0.5f;
@@ -330,83 +326,15 @@ namespace moho
       return kUnitMotionScriptVertEventNames[eventOffset];
     }
 
+    using surface_motion::AtAttackAngle;
+    using surface_motion::IsSteeringAligned;
+    using surface_motion::TurnTowardDestination;
+
     [[nodiscard]] bool IsVector3fBinaryZero(
       const moho::math::Vector3f& value
     ) noexcept
     {
-      static constexpr moho::math::Vector3f kZeroVector{};
-      return std::memcmp(&value, &kZeroVector, sizeof(moho::math::Vector3f)) == 0;
-    }
-
-    [[nodiscard]] bool IsCommonMoveSteeringAligned(
-      const SteeringParams& params
-    ) noexcept
-    {
-      float targetX = std::numeric_limits<float>::max();
-      float targetZ = std::numeric_limits<float>::max();
-      if (params.mDistance != 0.0f) {
-        const float invDistance = 1.0f / params.mDistance;
-        targetX = params.mDeltaX * invDistance;
-        targetZ = params.mDeltaZ * invDistance;
-      }
-
-      const float alignment = (params.mForwardXZ.y * targetZ) + (params.mForwardXZ.x * targetX);
-      // `comiss 0.9999, dot / jbe skip`: only a dot strictly below the
-      // threshold turns, so an unordered (NaN) dot counts as aligned.
-      return !(kCommonMoveHeadingAlignedDot > alignment);
-    }
-
-    [[nodiscard]] bool RotateCommonMoveTransformTowardDestination(
-      Unit* const unit,
-      VTransform& transform,
-      const moho::math::Vector3f& destination,
-      const bool useFacingTurnRate
-    ) noexcept
-    {
-      const SteeringParams params = BuildSteeringParamsFromTransform(unit, transform, destination);
-      if (IsCommonMoveSteeringAligned(params)) {
-        return false;
-      }
-
-      moho::math::Vector2f direction{};
-      const float turnRate = useFacingTurnRate ? params.mTurnFacingRate : params.mTurnRate;
-      (void)RotateDirectionTowardTargetLimited(
-        &direction, turnRate, params.mForwardXZ.x, params.mForwardXZ.y, params.mDeltaX, params.mDeltaZ
-      );
-      (void)BuildHeadingQuaternionFromDirection2D(&direction, &transform.orient_);
-      return true;
-    }
-
-    [[nodiscard]] moho::math::Vector3f ApplyCommonMoveAttackAngle(
-      Unit* const unit,
-      const moho::math::Vector3f& targetPosition,
-      const float attackAngleDegrees
-    ) noexcept
-    {
-      const moho::math::Vector3f unitPosition = unit->GetPosition();
-      moho::math::Vector3f toTarget{
-        targetPosition.x - unitPosition.x,
-        targetPosition.y - unitPosition.y,
-        targetPosition.z - unitPosition.z,
-      };
-      moho::math::Vector3f normalizedTarget{};
-      (void)NormalizeVectorInto(&normalizedTarget, toTarget);
-
-      const moho::math::Vector3f forward = moho::QuatForwardAxis(unit->GetTransform().orient_);
-      const float signedRadians = ((normalizedTarget.z * forward.x) - (forward.z * normalizedTarget.x)) > 0.0f
-        ? attackAngleDegrees * kCommonMoveSlavedArcEnterRadians
-        : attackAngleDegrees * -kCommonMoveSlavedArcEnterRadians;
-
-      const moho::math::Vector3f yawAxis{0.0f, 1.0f, 0.0f};
-      moho::math::Quaternionf rotation{};
-      (void)EulerRollToQuat(&yawAxis, &rotation, signedRadians);
-      moho::math::Vector3f rotated{};
-      MultQuadVec(&rotated, &normalizedTarget, &rotation);
-      return moho::math::Vector3f{
-        unitPosition.x + rotated.x,
-        unitPosition.y + rotated.y,
-        unitPosition.z + rotated.z,
-      };
+      return surface_motion::IsBinaryZero(value);
     }
 
     [[nodiscard]] bool HasQueuedHeadCommand(
@@ -1319,13 +1247,7 @@ namespace moho
       mInStateTransition = true;
     }
 
-    mVelocity.x = impulse.x + (mVelocity.x * 0.5f);
-    mVelocity.y = impulse.y + (mVelocity.y * 0.5f);
-    mVelocity.z = impulse.z + (mVelocity.z * 0.5f);
-
-    mAcceleration.x = impulse.x + (mAcceleration.x * 0.5f);
-    mAcceleration.y = impulse.y + (mAcceleration.y * 0.5f);
-    mAcceleration.z = impulse.z + (mAcceleration.z * 0.5f);
+    surface_motion::BlendImpulse(mVelocity, mAcceleration, impulse);
 
     if (transitionToBallistic) {
       CRandomStream* const random = unit->SimulationRef->mRngState;
@@ -1365,15 +1287,7 @@ namespace moho
       return;
     }
 
-    constexpr float kSurfaceImpulseSpeedScale = 0.2f;
-    const float maxSurfaceSpeed = unit->mInfoCache.mFormationTopSpeed * kSurfaceImpulseSpeedScale;
-
-    const float speed =
-      std::sqrt((mVelocity.x * mVelocity.x) + (mVelocity.y * mVelocity.y) + (mVelocity.z * mVelocity.z));
-    if (speed > maxSurfaceSpeed) {
-      (void)VecSetLength(&mVelocity, maxSurfaceSpeed);
-      mAcceleration = mVelocity;
-    }
+    surface_motion::LimitPushedSpeed(mVelocity, mAcceleration, unit->mInfoCache.mFormationTopSpeed);
 
     mProcessSurfaceCollision = true;
     mIsBeingPushed = true;
@@ -1614,21 +1528,7 @@ namespace moho
    */
   bool CUnitMotion::IsOnValidLayer() const
   {
-    const ERuleBPUnitMovementType motionType = mUnit->GetBlueprint()->Physics.MotionType;
-    switch (mUnit->mVarDat.mLayerMask) {
-    case LAYER_Land:
-      return motionType == RULEUMT_Land || motionType == RULEUMT_AmphibiousFloating ||
-        motionType == RULEUMT_Amphibious || motionType == RULEUMT_Biped || motionType == RULEUMT_Hover;
-    case LAYER_Seabed:
-      return motionType == RULEUMT_Amphibious;
-    case LAYER_Sub:
-      return motionType == RULEUMT_SurfacingSub;
-    case LAYER_Water:
-      return motionType == RULEUMT_Water || motionType == RULEUMT_AmphibiousFloating ||
-        motionType == RULEUMT_SurfacingSub || motionType == RULEUMT_Hover;
-    default:
-      return true;
-    }
+    return surface_motion::IsLayerValidFor(mUnit->mVarDat.mLayerMask, mUnit->GetBlueprint()->Physics.MotionType);
   }
 
   /**
@@ -2045,28 +1945,19 @@ namespace moho
       return;
     }
 
-    Unit* const unit = mUnit;
-    const float speed =
-      std::sqrt(((mVelocity.z * mVelocity.z) + (mVelocity.y * mVelocity.y)) + (mVelocity.x * mVelocity.x));
-
-    if (speed > unit->mInfoCache.mFormationTopSpeed * kCommonMoveNearStopSpeedScale) {
-      SetMotionHorzEvent(kUnitMotionHorzEventTopSpeed);
-      return;
-    }
-
-    const moho::math::Vector3f position = unit->GetPosition();
-    const float deltaX = mTargetPosition.x - position.x;
-    const float deltaZ = mTargetPosition.z - position.z;
-    const float targetDistance = std::sqrt((deltaX * deltaX) + (deltaZ * deltaZ));
-    const float maxSpeed = unit->GetBlueprint()->Physics.MaxSpeed;
-    const bool isNearTarget = (std::as_const(*unit).GetAttributes().moveSpeedMult * maxSpeed) > targetDistance;
-    const bool hasPendingStopWaypoint = (mNextWaypoint != nullptr && mNextWaypoint->mState == PPS_1);
-
-    if (mHorzEvent != kUnitMotionHorzEventStopped && (isNearTarget || hasPendingStopWaypoint)) {
-      SetMotionHorzEvent(kUnitMotionHorzEventStopping);
-    } else {
-      SetMotionHorzEvent(kUnitMotionHorzEventCruising);
-    }
+    const Unit& unit = *mUnit;
+    SetMotionHorzEvent(
+      surface_motion::HorzEventAfterStep(
+        mHorzEvent,
+        mVelocity,
+        unit.mInfoCache.mFormationTopSpeed,
+        unit.GetPosition(),
+        mTargetPosition,
+        unit.GetAttributes().moveSpeedMult,
+        unit.GetBlueprint()->Physics.MaxSpeed,
+        mNextWaypoint != nullptr && mNextWaypoint->mState == PPS_1
+      )
+    );
   }
 
   /**
@@ -2115,10 +2006,7 @@ namespace moho
       }
 
       const moho::math::Vector3f platformPosition = platformUnit->GetPosition();
-      const float deltaX = ownerPosition.x - platformPosition.x;
-      const float deltaY = ownerPosition.y - platformPosition.y;
-      const float deltaZ = ownerPosition.z - platformPosition.z;
-      const float distanceSq = ((deltaX * deltaX) + (deltaZ * deltaZ)) + (deltaY * deltaY);
+      const float distanceSq = surface_motion::PlatformDistanceSq(ownerPosition, platformPosition);
       if (distanceSq < nearestDistanceSq) {
         nearestDistanceSq = distanceSq;
         mRaisedPlatformUnit.ResetFromObject(platformUnit);
@@ -2445,37 +2333,14 @@ namespace moho
       } else if (
         slavedWeapon->mWeaponBlueprint != nullptr && slavedWeapon->mWeaponBlueprint->SlavedToBodyArcRange < 180.0f
       ) {
-        const moho::math::Vector3f unitPosition = unit->GetPosition();
         const moho::math::Vector3f targetPosition = slavedTarget->GetTargetPosGun(false);
-        // The unit heading is ToAngle on its orientation, left on the x87 stack
-        // and subtracted from the stored float target heading.
-        const moho::math::Quaternionf& orientation = unit->mVarDat.mCurTransform.orient_;
-        const float headingY = ((orientation.z * orientation.x) + (orientation.w * orientation.y)) * 2.0f;
-        const float headingX = 1.0f - (((orientation.y * orientation.y) + (orientation.x * orientation.x)) * 2.0f);
-        const float headingDelta = NormalizeAngleSignedRadians(
-          fa::Atan2Difference(targetPosition.x - unitPosition.x, targetPosition.z - unitPosition.z, headingY, headingX)
+        desiredTarget = surface_motion::SlavedWeaponHeading(
+          unit->GetTransform(),
+          targetPosition,
+          slavedWeapon->mWeaponBlueprint->SlavedToBodyArcRange,
+          physics.MotionType == RULEUMT_Hover && mNextWaypoint != nullptr,
+          mTurningToSlavedTarget
         );
-        const moho::math::Vector3f forward = moho::QuatForwardAxis(unit->GetTransform().orient_);
-        const float absHeadingDelta = platform::Abs(headingDelta);
-        const float slavedArcRange = slavedWeapon->mWeaponBlueprint->SlavedToBodyArcRange;
-
-        if (mTurningToSlavedTarget) {
-          if ((slavedArcRange * kCommonMoveSlavedArcExitRadians) > absHeadingDelta) {
-            mTurningToSlavedTarget = false;
-          }
-        } else if (absHeadingDelta > (slavedArcRange * kCommonMoveSlavedArcEnterRadians)) {
-          mTurningToSlavedTarget = true;
-        }
-
-        if (mTurningToSlavedTarget || (physics.MotionType == RULEUMT_Hover && mNextWaypoint != nullptr)) {
-          desiredTarget = targetPosition;
-        } else {
-          desiredTarget = moho::math::Vector3f{
-            unitPosition.x + forward.x,
-            unitPosition.y + forward.y,
-            unitPosition.z + forward.z,
-          };
-        }
       }
     } else {
       mTurningToSlavedTarget = false;
@@ -2499,16 +2364,16 @@ namespace moho
     bool initiallyFits = (!lazyFit || sim_MoveFitLazyCheck) && !UnitWontFitAt(originalPosition, unit);
 
     if (mNextWaypoint == nullptr || mIsBeingPushed) {
+      const float turnMult = std::as_const(*unit).GetAttributes().turnMult;
       bool rotated = false;
       if (!IsVector3fBinaryZero(desiredTarget)) {
         moho::math::Vector3f steeringTarget = desiredTarget;
         if (aiBlueprint.AttackAngle > 0.0f) {
-          steeringTarget = ApplyCommonMoveAttackAngle(unit, steeringTarget, aiBlueprint.AttackAngle);
+          steeringTarget = AtAttackAngle(unit->GetTransform(), steeringTarget, aiBlueprint.AttackAngle);
         }
 
-        rotated = RotateCommonMoveTransformTowardDestination(
-          unit, transform, steeringTarget, physics.MotionType == RULEUMT_Hover
-        );
+        rotated =
+          TurnTowardDestination(physics, turnMult, transform, steeringTarget, physics.MotionType == RULEUMT_Hover);
       } else {
         IAiNavigator* const navigator = unit->AiNavigator;
         if (navigator != nullptr && navigator->GetStatus() == AINAVSTATUS_Idle) {
@@ -2523,45 +2388,24 @@ namespace moho
               originalPosition.y + formationVector.y,
               originalPosition.z + formationVector.z,
             };
-            rotated = RotateCommonMoveTransformTowardDestination(
-              unit, transform, formationDestination, physics.MotionType == RULEUMT_Hover
+            rotated = TurnTowardDestination(
+              physics, turnMult, transform, formationDestination, physics.MotionType == RULEUMT_Hover
             );
           }
         }
       }
 
       mAcceleration = {};
-      moho::math::Vector3f currentVelocity = unit->GetVelocity();
-      const float currentSpeedSq = ((currentVelocity.y * currentVelocity.y) + (currentVelocity.z * currentVelocity.z)) +
-        (currentVelocity.x * currentVelocity.x);
+      const moho::math::Vector3f currentVelocity = unit->GetVelocity();
+      const float currentSpeedSq = surface_motion::SpeedSqYZX(currentVelocity);
       if (!rotated && currentSpeedSq < kCommonMoveVelocityStopThresholdSq) {
         mPos = transform.pos_;
         mVelocity = {};
         return false;
       }
 
-      const UnitAttributes& attributes = std::as_const(*unit).GetAttributes();
-      float brake = physics.MaxBrake;
-      if (brake <= 0.0f) {
-        brake = physics.MaxAcceleration;
-      }
-      brake *= attributes.accelerationMult * kCommonMoveTickScale;
-
-      const moho::math::Vector3f dampedVelocity{
-        currentVelocity.x * kCommonMoveVelocityDamping,
-        currentVelocity.y * kCommonMoveVelocityDamping,
-        currentVelocity.z * kCommonMoveVelocityDamping,
-      };
-      currentVelocity.x = platform::Minus(currentVelocity.x);
-      currentVelocity.y = platform::Minus(currentVelocity.y);
-      currentVelocity.z = platform::Minus(currentVelocity.z);
-      (void)VecLimitLengthTo(&currentVelocity, brake);
-
-      mVelocity = moho::math::Vector3f{
-        currentVelocity.x + dampedVelocity.x,
-        currentVelocity.y + dampedVelocity.y,
-        currentVelocity.z + dampedVelocity.z,
-      };
+      mVelocity =
+        surface_motion::BrakedVelocity(currentVelocity, physics, std::as_const(*unit).GetAttributes().accelerationMult);
       transform.pos_.x += mVelocity.x;
       transform.pos_.y += mVelocity.y;
       transform.pos_.z += mVelocity.z;
@@ -2592,17 +2436,7 @@ namespace moho
         transform.orient_ = COORDS_Orient(waypoint->mDirection);
       }
 
-      const moho::math::Vector3f delta{
-        transform.pos_.x - mPos.x,
-        transform.pos_.y - mPos.y,
-        transform.pos_.z - mPos.z,
-      };
-      mAcceleration = moho::math::Vector3f{
-        delta.x - mVelocity.x,
-        delta.y - mVelocity.y,
-        delta.z - mVelocity.z,
-      };
-      mVelocity = delta;
+      surface_motion::StepVelocity(transform.pos_, mPos, mVelocity, mAcceleration);
       mPos = waypoint->mPosition;
     }
 
@@ -2625,13 +2459,10 @@ namespace moho
       mAcceleration = {};
       mVelocity = {};
       if (!mIsBeingPushed) {
-        moho::math::Vector3f impulse{
-          originalPosition.x - transform.pos_.x,
-          0.0f,
-          originalPosition.z - transform.pos_.z,
-        };
-        (void)VecSetLength(&impulse, unit->mInfoCache.mFormationTopSpeed * kCommonMoveCollisionImpulseScale);
-        AddImpulse(impulse, false);
+        AddImpulse(
+          surface_motion::BlockedStepImpulse(originalPosition, transform.pos_, unit->mInfoCache.mFormationTopSpeed),
+          false
+        );
       }
 
       transform.pos_ = originalPosition;
@@ -4168,14 +3999,14 @@ namespace moho
           transform.pos_.y + formationVector.y,
           transform.pos_.z + formationVector.z,
         };
-        if (!IsCommonMoveSteeringAligned(BuildSteeringParamsFromTransform(unit, transform, formationDestination))) {
+        if (!IsSteeringAligned(BuildSteeringParamsFromTransform(unit, transform, formationDestination))) {
           return 14;
         }
       }
     }
 
     // CalcMoveCommon's at-rest test, with its own sum order.
-    const float speedSq = ((mVelocity.y * mVelocity.y) + (mVelocity.z * mVelocity.z)) + (mVelocity.x * mVelocity.x);
+    const float speedSq = surface_motion::SpeedSqYZX(mVelocity);
     if (!(speedSq < kCommonMoveVelocityStopThresholdSq)) {
       return 15;
     }
@@ -4492,59 +4323,15 @@ namespace moho
       return snapped;
     }
 
-    const float halfSizeX = blueprint->mSizeX * 0.5f;
-    const float halfSizeZ = blueprint->mSizeZ * 0.5f;
-    const float minusSizeX = platform::Minus(halfSizeX);
-    const float minusSizeZ = platform::Minus(halfSizeZ);
-
-    moho::math::Vector3f frontRight = snapped.pos_ + RotateByQuaternion({halfSizeX, 0.0f, halfSizeZ}, snapped.orient_);
-    moho::math::Vector3f frontLeft = snapped.pos_ + RotateByQuaternion({minusSizeX, 0.0f, halfSizeZ}, snapped.orient_);
-    moho::math::Vector3f backLeft = snapped.pos_ + RotateByQuaternion({minusSizeX, 0.0f, minusSizeZ}, snapped.orient_);
-    moho::math::Vector3f backRight = snapped.pos_ + RotateByQuaternion({halfSizeX, 0.0f, minusSizeZ}, snapped.orient_);
-
     const bool hoverMotion = blueprint->Physics.MotionType == RULEUMT_Hover;
-    frontRight.y = SampleSnapElevation(mRaisedPlatformUnit.GetObjectPtr(), frontRight, *mapData, hoverMotion);
-    frontLeft.y = SampleSnapElevation(mRaisedPlatformUnit.GetObjectPtr(), frontLeft, *mapData, hoverMotion);
-    backLeft.y = SampleSnapElevation(mRaisedPlatformUnit.GetObjectPtr(), backLeft, *mapData, hoverMotion);
-    backRight.y = SampleSnapElevation(mRaisedPlatformUnit.GetObjectPtr(), backRight, *mapData, hoverMotion);
-
-    // A forward-order sum rounds differently and lands the rest Y one ULP off on
-    // sloped ground (rest Y 0x427DAF22 vs 0x427DAF21).
-    snapped.pos_.y = (((backRight.y + backLeft.y) + frontLeft.y) + frontRight.y) * 0.25f;
-
+    Unit* const raisedPlatform = mRaisedPlatformUnit.GetObjectPtr();
     moho::math::Vector3f surfaceNormal{};
-    if (blueprint->Physics.StandUpright != 0u) {
-      surfaceNormal = {0.0f, 1.0f, 0.0f};
-    } else {
-      const float deltaDiagonalY0 = backRight.y - frontLeft.y;
-      const float deltaDiagonalY1 = backLeft.y - frontRight.y;
-      surfaceNormal.x =
-        (deltaDiagonalY0 * (backLeft.z - frontRight.z)) - ((backRight.z - frontLeft.z) * deltaDiagonalY1);
-      surfaceNormal.y = ((backRight.z - frontLeft.z) * (backLeft.x - frontRight.x)) -
-        ((backLeft.z - frontRight.z) * (backRight.x - frontLeft.x));
-      surfaceNormal.z =
-        (deltaDiagonalY1 * (backRight.x - frontLeft.x)) - (deltaDiagonalY0 * (backLeft.x - frontRight.x));
-    }
-
-    if (blueprint->Physics.StandUpright != 0u || blueprint->Physics.SinkLower != 0u) {
+    surface_motion::FitToGround(*blueprint, snapped, surfaceNormal, [&](moho::math::Vector3f& corner) {
+      return SampleSnapElevation(raisedPlatform, corner, *mapData, hoverMotion);
+    }, [&] {
       const CHeightField* const heightField = mapData->GetHeightField();
-      const float centerElevation =
-        heightField ? heightField->GetElevation(snapped.pos_.x, snapped.pos_.z) : snapped.pos_.y;
-
-      // Every pick is `comiss a, b` + `ja`/`jbe`, which on a tie or NaN keeps
-      // the operand std::min/std::max return for their FIRST argument -- hence
-      // the argument order below. The final min keeps the centre sample, the
-      // final max the corner max.
-      float minElevation = std::min(backRight.y, backLeft.y);
-      minElevation = std::min(minElevation, std::min(frontLeft.y, frontRight.y));
-      minElevation = std::min(centerElevation, minElevation);
-
-      float maxElevation = std::max(backLeft.y, backRight.y);
-      maxElevation = std::max(std::max(frontRight.y, frontLeft.y), maxElevation);
-      maxElevation = std::max(maxElevation, centerElevation);
-
-      snapped.pos_.y -= (maxElevation - minElevation) * 0.25f;
-    }
+      return heightField ? heightField->GetElevation(snapped.pos_.x, snapped.pos_.z) : snapped.pos_.y;
+    });
 
     if (hoverMotion) {
       snapped.pos_.y += std::as_const(*unit).GetAttributes().spawnElevationOffset;
