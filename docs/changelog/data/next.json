@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-26",
   "previous": "2026.12.005",
-  "commit": "127dcf82cf2082e97bab6b080dc1bd362bbf35ac",
+  "commit": "83e536f99258eb2534452d32539395bce61b9ce1",
   "areas": [
     {
       "name": "Speed",
@@ -164,6 +164,16 @@
           "pulls": [
             1211
           ]
+        },
+        {
+          "type": "new",
+          "text": "One panel shows frame rate, processor, graphics card, memory, simulation speed and network, and says what holds the game back. Open it with / on the number pad or beside the right Shift.",
+          "commits": [
+            "575eed9a4"
+          ],
+          "pulls": [
+            1209
+          ]
         }
       ]
     },
@@ -236,6 +246,26 @@
           "pulls": [
             1182
           ]
+        },
+        {
+          "type": "fixed",
+          "text": "Getting a map or mod from the host of a LAN game no longer crashes the game now and then.",
+          "commits": [
+            "ab83342bf"
+          ],
+          "pulls": [
+            1217
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "In a LAN game you get missing maps and sim mods from the host also when your home network, or Radmin VPN, has unusual addresses.",
+          "commits": [
+            "83e536f99"
+          ],
+          "pulls": [
+            1218
+          ]
         }
       ]
     },
@@ -303,6 +333,16 @@
           "text": "On Expansion maps the ground is no longer black when the game starts with Shadow Fidelity Off.",
           "commits": [
             "127dcf82c"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Detailed mod units no longer disappear when their models have more than 65,536 triangles.",
+          "commits": [
+            "48cfcb9d6"
+          ],
+          "pulls": [
+            1215
           ]
         }
       ]
