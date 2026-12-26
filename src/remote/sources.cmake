@@ -31,6 +31,7 @@ set(SCFA_REMOTE_SOURCES
   remote/FrameWindow.cpp
   remote/ArmyRecords.cpp
   remote/CommandRecords.cpp
+  remote/OwnPathGather.cpp
   remote/wire/ArmyLane.cpp
   remote/wire/LuaSyncLane.cpp
   remote/wire/BitStream.cpp
