@@ -3751,6 +3751,68 @@ TEST(
   EXPECT_EQ(run.snaps, 0u);
 }
 
+// A hover gunship that settles short of its guessed group-move slot must retire that Move goal so later autonomous
+// flight away from the stale goal is not re-led and pulled back toward it.
+TEST(
+  OwnUnitPredictor,
+  ASettledHoverMoveGoalIsRetiredSoLaterFlightIsNotPulledBack
+)
+{
+  constexpr std::int32_t kClick = 10;
+  constexpr std::int32_t kApplied = 12;
+  constexpr std::int32_t kSettleFrom = 55;
+  constexpr std::int32_t kDepartAt = 80;
+  const SPredictMotion motion = Gunship();
+  const auto place = [](const std::int32_t beat) {
+    if (beat < kApplied + 2) {
+      return At(0.0f, 0.0f);
+    }
+    if (beat < kSettleFrom) {
+      const float t = static_cast<float>(beat - (kApplied + 2)) / static_cast<float>(kSettleFrom - (kApplied + 2));
+      // Smoothly flies toward (10, 0), short of guessed goal (15, 0) by 5 units (> kArrived).
+      return At(10.0f * (1.0f - (1.0f - t) * (1.0f - t)), 0.0f);
+    }
+    if (beat < kDepartAt) {
+      return At(10.0f, 0.0f);
+    }
+    // Without a new player command, flies away from the stale goal (15, 0) toward -x at 4 u/s (0.4 u/beat).
+    return At(10.0f - 0.4f * static_cast<float>(beat - kDepartAt), 0.0f);
+  };
+
+  SRig rig;
+  rig.motion = motion;
+  rig.dataWhenUnled = true;
+  rig.latency = 2;
+  rig.depth = 2;
+  rig.lead = 6;
+  rig.place = place;
+  for (std::int32_t now = 3; now < 110; ++now) {
+    if (now == kClick) {
+      COwnUnitPredictor::SSentCommand command;
+      command.move = true;
+      command.ids = {kTank};
+      command.x = 15.0f;
+      command.expectedBeat = kApplied;
+      rig.predictor.OnCommandSent(command);
+    }
+    if (now == kClick + 2) {
+      rig.predictor.OnCommandAnswered(kApplied);
+    }
+    rig.Tick(now);
+    if (now >= kDepartAt + 5) {
+      EXPECT_FLOAT_EQ(rig.predictor.ShownLeadOf(kTank), 0.0f) << "re-led at beat " << now;
+    }
+  }
+
+  // Raw prediction after departure must carry on away from the stale goal (15, 0), never pull back toward it.
+  SSynthTransform nowAt;
+  SSynthTransform ahead;
+  ASSERT_TRUE(rig.predictor.RawAt(kTank, rig.fed, nowAt));
+  ASSERT_TRUE(rig.predictor.RawAt(kTank, rig.fed + 4, ahead));
+  EXPECT_LT(ahead.px, nowAt.px - 1.0f);
+  EXPECT_EQ(rig.predictor.Stats().snaps, 0u);
+}
+
 namespace
 {
   /**

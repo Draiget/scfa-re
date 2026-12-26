@@ -625,11 +625,13 @@ namespace scfa::remote::client
         if (goal.kind == EGoal::Stop && unit.motion.hover) {
           // A hover aircraft's Stop flies it at a place ahead: done once the data shows it settled, or after the
           // time that takes.
-          const float speed = known && AuthAt(unit, mNewest - 1, last) && Distance(last, now) <= kMaxSynthStep
-            ? PlaneLength(now.px - last.px, now.pz - last.pz) / mConfig.beatSeconds
-            : 0.0f;
-          return mNewest - goal.beat >= kHoverStopBeats ||
-            (mNewest - goal.beat >= kStartGraceBeats && speed < kHoverSettledSpeed);
+          if (mNewest - goal.beat >= kHoverStopBeats) {
+            return true;
+          }
+          float vx = 0.0f;
+          float vz = 0.0f;
+          return mNewest - goal.beat >= kStartGraceBeats && HoverStepAt(unit, mNewest, vx, vz) &&
+            PlaneLength(vx, vz) < kHoverSettledSpeed;
         }
         if (goal.kind == EGoal::Stop) {
           // A stop has no point to arrive at: it is done once the unit has had the time to brake from its full speed.
@@ -646,6 +648,16 @@ namespace scfa::remote::client
         }
         if (mNewest - goal.beat > kGoalLifeBeats) {
           return true;
+        }
+        if (
+          unit.motion.hover && goal.kind == EGoal::Move && unit.hoverLead > 0.0f &&
+          mNewest - goal.beat >= kStartGraceBeats
+        ) {
+          float vx = 0.0f;
+          float vz = 0.0f;
+          if (HoverStepAt(unit, mNewest, vx, vz) && PlaneLength(vx, vz) < kHoverSettledSpeed) {
+            return true;
+          }
         }
         return known && newestHeld >= 0 && GroundDistance(now.px, now.pz, goal.x, goal.z) < kArrived;
       });
