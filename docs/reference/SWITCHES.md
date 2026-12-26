@@ -1488,7 +1488,7 @@ Off by default.
 
   `onframe` lines give the 15 costliest frame callbacks by the source line that defines them. The UI's draw passes are the `pass` lines `UiFrames`, `DrawUi` and `RenderUi`.
 
-  Text, in the interface and over the world (unit names, the economy overlay, viewport labels), has `cpu` lines `FontRender` (one string), `FontGlyphBuild` (a glyph's texture built for the first time) and `MsdfFlush` (the instanced single-draw flush of text and interface images), and `count` lines `msdf.quads`, `msdf.flush.cap` / `.switch`, `font.msdfglyphs` and `font.glyphbuilds`.
+  Text, in the interface and over the world (unit names, the economy overlay, viewport labels), has `cpu` lines `FontRender` (one string), `FontGlyphBuild` (a glyph's texture built for the first time) and `MsdfFlush` (the instanced single-draw flush of text and interface images), and `count` lines `msdf.quads`, `msdf.flush.cap` / `.switch`, `font.msdfglyphs` and `font.glyphbuilds`. `font.msdfglyphs` counts each glyph with ink once when building text. `font.msdfstrips` counts the strips this submits after clipping.
 
   The prim batcher, which draws world overlays (terrain, arcs, icons, selection brackets, the debug canvas) as well as the interface, has the `cpu` line `PrimFlush` (one flush) and `count` lines `prim.vertices`, `prim.uploadbytes` and `prim.flush.texture` / `.queuefull` / `.mode` / `.atlasfull` / `.matrix` (flushes by the reason requested; the rest are explicit).
 
