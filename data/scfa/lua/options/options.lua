@@ -1589,8 +1589,8 @@ do
         for _, name in ipairs(ConTextMatches(command) or {}) do
             if name == command then
                 Toggle('scfa_block_windows_key', 'Block Windows key',
-                    'Block both Windows keys in fullscreen and borderless mode. Leave off to use Win+Shift+S for screenshots.',
-                    false, function(key, value)
+                    'Block both Windows keys in full screen and borderless mode. Turn it off to use Win+Shift+S for screenshots.',
+                    true, function(key, value)
                         ConExecute(command .. (value == true and ' 1' or ' 0'))
                     end)
                 break

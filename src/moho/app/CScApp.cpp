@@ -2672,7 +2672,7 @@ bool CScApp::CreateAppFrame(
 namespace
 {
   // The keyboard hook must not enter the preferences Lua state while handling a key.
-  bool sBlockWindowsKey = false;
+  bool sBlockWindowsKey = true; // as the original game does in full screen
   moho::TConVar<bool> gBlockWindowsKey(
     "ui_BlockWindowsKey",
     "Block both Windows keys and their shortcuts while the game is active in fullscreen or borderless mode.",

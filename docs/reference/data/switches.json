@@ -7119,6 +7119,18 @@
   },
   {
    "names": [
+    "ui_BlockWindowsKey"
+   ],
+   "kind": "console variable",
+   "area": "Interface",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`, Options > Menu Settings > Block Windows key",
+   "applies": "live",
+   "text": "Windows: both Windows keys do nothing while the game is active in full screen or borderless, as in the original game. 0 leaves them to Windows, with shortcuts such as Win+Shift+S. In a window they always work"
+  },
+  {
+   "names": [
     "ui_CursorSize"
    ],
    "kind": "console variable",

@@ -1027,7 +1027,7 @@ namespace
     )");
     EXPECT_TRUE(Bool("return itemReused"));
     EXPECT_TRUE(Bool("return menu.scfa_menu_ice_debug.default == false"));
-    EXPECT_TRUE(Bool("return menu.scfa_block_windows_key.default == false"));
+    EXPECT_TRUE(Bool("return menu.scfa_block_windows_key.default == true"));
     Run("keyOption = menu.scfa_block_windows_key keyOption.set(keyOption.key, true, true)");
     EXPECT_EQ(Str("return lastCommand"), "ui_BlockWindowsKey 1");
     Run("keyOption.set(keyOption.key, false, false)");
