@@ -161,7 +161,7 @@ namespace
     const Argument places
   )
   {
-    if (!gTip.ReadsTip()) {
+    if (!gTip.ReadsTip() && !moho::touch::menus::FingerStoppedList()) {
       ClickNear(places, host::kButtonRight);
     }
   }

@@ -720,6 +720,7 @@ function Canvas(panel, skin, opts)
                 end
                 return false
             end)
+            AttachTouchScroll(hitArea) -- a finger on the bar scrolls as one on the list
             local prevDestroy = hitArea.OnDestroy
             hitArea.OnDestroy = function(self)
                 if grab then
