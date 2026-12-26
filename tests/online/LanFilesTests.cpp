@@ -104,8 +104,17 @@ TEST(
   OnlyALocalNetworkCounts
 )
 {
+  // The second form asks this computer, whose network can be any.
   for (const char* const near :
-       {"10.0.2.16", "172.16.0.1", "172.31.255.255", "192.168.0.1", "192.168.255.255", "169.254.1.1", "127.0.0.1"}) {
+       {"10.0.2.16",
+        "10.255.255.255",
+        "172.16.0.1",
+        "172.31.255.255",
+        "192.168.0.1",
+        "192.168.255.255",
+        "169.254.1.1",
+        "127.0.0.1"}) {
+    EXPECT_TRUE(scfa::online::OnLocalNetwork(near, {})) << near;
     EXPECT_TRUE(scfa::online::OnLocalNetwork(near)) << near;
   }
   for (const char* const far :
@@ -122,7 +131,49 @@ TEST(
         "10..0.1",
         "-1.0.0.1",
         "localhost"}) {
-    EXPECT_FALSE(scfa::online::OnLocalNetwork(far)) << far;
+    EXPECT_FALSE(scfa::online::OnLocalNetwork(far, {})) << far;
+  }
+}
+
+// A home network can have a range of the internet's: the player's own card says so.
+TEST(
+  LanFiles,
+  TheNetworkOfAnOwnAddressIsLocal
+)
+{
+  using scfa::online::OnLocalNetwork;
+  using scfa::online::OwnNetwork;
+  constexpr std::uint32_t kOwn = 0xCB007132; // 203.0.113.50
+  const OwnNetwork home[] = {{0x0A000001, 8}, {kOwn, 24}};
+  EXPECT_TRUE(OnLocalNetwork("203.0.113.1", home));
+  EXPECT_TRUE(OnLocalNetwork("203.0.113.255", home));
+  EXPECT_FALSE(OnLocalNetwork("203.0.112.255", home));
+  EXPECT_FALSE(OnLocalNetwork("203.0.114.0", home));
+  EXPECT_FALSE(OnLocalNetwork("203.0.113", home));
+
+  // A prefix that isn't on a whole byte, one address alone, a card without a prefix and one that takes in half of all.
+  const OwnNetwork half[] = {{kOwn, 26}};
+  EXPECT_TRUE(OnLocalNetwork("203.0.113.63", half));
+  EXPECT_FALSE(OnLocalNetwork("203.0.113.64", half));
+  const OwnNetwork alone[] = {{kOwn, 32}};
+  EXPECT_TRUE(OnLocalNetwork("203.0.113.50", alone));
+  EXPECT_FALSE(OnLocalNetwork("203.0.113.51", alone));
+  const OwnNetwork open[] = {{kOwn, 0}, {kOwn, 1}, {kOwn, 7}, {kOwn, 33}, {kOwn, -1}};
+  EXPECT_FALSE(OnLocalNetwork("203.0.113.1", open));
+}
+
+// What the system says of its cards: each has a prefix, and the addresses that Share to phone shows are local.
+TEST(
+  LanFiles,
+  EachOwnAddressIsLocal
+)
+{
+  for (const scfa::online::OwnNetwork& network : scfa::online::OwnNetworks()) {
+    EXPECT_GE(network.prefix, 1);
+    EXPECT_LE(network.prefix, 32);
+  }
+  for (const std::string& address : scfa::online::PhoneShareAddresses()) {
+    EXPECT_TRUE(scfa::online::OnLocalNetwork(address));
   }
 }
 

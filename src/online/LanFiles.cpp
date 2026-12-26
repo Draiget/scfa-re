@@ -3,9 +3,9 @@
 #include "online/LanFiles.h"
 
 #include <algorithm>
-#include <array>
 #include <charconv>
 #include <chrono>
+#include <mutex>
 #include <optional>
 #include <set>
 #include <system_error>
@@ -35,18 +35,21 @@ namespace scfa::online
       return lower;
     }
 
-    std::optional<std::array<int, 4>> Parts(
+    /** An IPv4 address in dots as OwnNetwork has it. */
+    std::optional<std::uint32_t> Bits(
       const std::string_view address
     )
     {
-      std::array<int, 4> parts{};
+      std::uint32_t bits = 0;
       const char* at = address.data();
       const char* const end = at + address.size();
-      for (std::size_t i = 0; i < parts.size(); ++i) {
-        const auto [next, error] = std::from_chars(at, end, parts[i]);
-        if (error != std::errc() || next == at || parts[i] < 0 || parts[i] > 255) {
+      for (int i = 0; i < 4; ++i) {
+        int part = 0;
+        const auto [next, error] = std::from_chars(at, end, part);
+        if (error != std::errc() || next == at || part < 0 || part > 255) {
           return std::nullopt;
         }
+        bits = bits << 8 | static_cast<std::uint32_t>(part);
         at = next;
         if (i < 3) {
           if (at == end || *at != '.') {
@@ -55,7 +58,51 @@ namespace scfa::online
           ++at;
         }
       }
-      return at == end ? std::optional(parts) : std::nullopt;
+      return at == end ? std::optional(bits) : std::nullopt;
+    }
+
+    /** Whether the leading `prefix` bits are the same. */
+    bool Shares(
+      const std::uint32_t a,
+      const std::uint32_t b,
+      const int prefix
+    )
+    {
+      return ((a ^ b) & ~std::uint32_t{0} << (32 - prefix)) == 0;
+    }
+
+    bool InPrivateRange(
+      const std::uint32_t bits
+    )
+    {
+      return Shares(bits, 0x0A000000, 8) || Shares(bits, 0x7F000000, 8) || Shares(bits, 0xAC100000, 12) ||
+        Shares(bits, 0xC0A80000, 16) || Shares(bits, 0xA9FE0000, 16);
+    }
+
+    bool InNetworkOf(
+      const std::uint32_t bits,
+      const std::span<const OwnNetwork> own
+    )
+    {
+      return std::ranges::any_of(own, [bits](const OwnNetwork& network) {
+        // A shorter prefix would take in much of the internet; Share to phone in the app draws the line there too.
+        return network.prefix >= 8 && network.prefix <= 32 && Shares(bits, network.address, network.prefix);
+      });
+    }
+
+    /** OwnNetworks, asked again after ten seconds: the lobby asks all the time, and a Wi-Fi may come up. */
+    std::vector<OwnNetwork> KnownNetworks()
+    {
+      static std::mutex guard;
+      static std::vector<OwnNetwork> known;
+      static std::optional<std::chrono::steady_clock::time_point> asked;
+      const std::scoped_lock lock(guard);
+      const auto now = std::chrono::steady_clock::now();
+      if (!asked || now - *asked >= std::chrono::seconds(10)) {
+        known = OwnNetworks();
+        asked = now;
+      }
+      return known;
     }
 
     /** A name one file or folder may have on every system: Windows reads some as a device or drops their end. */
@@ -90,17 +137,20 @@ namespace scfa::online
   } // namespace
 
   bool OnLocalNetwork(
+    const std::string_view address,
+    const std::span<const OwnNetwork> own
+  )
+  {
+    const auto bits = Bits(address);
+    return bits && (InPrivateRange(*bits) || InNetworkOf(*bits, own));
+  }
+
+  bool OnLocalNetwork(
     const std::string_view address
   )
   {
-    const auto parts = Parts(address);
-    if (!parts) {
-      return false;
-    }
-    const int first = (*parts)[0];
-    const int second = (*parts)[1];
-    return first == 10 || first == 127 || (first == 172 && second >= 16 && second <= 31) ||
-      (first == 192 && second == 168) || (first == 169 && second == 254);
+    const auto bits = Bits(address);
+    return bits && (InPrivateRange(*bits) || InNetworkOf(*bits, KnownNetworks()));
   }
 
   bool LanFileKind(
