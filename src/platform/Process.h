@@ -103,12 +103,14 @@ namespace platform::process
   class Child
   {
   public:
-    /** Starts `program` with `args` in `workingFolder`, its output (both streams) to `logFile`. */
+    /** Starts `program` with `args` in `workingFolder`, its output (both streams) to `logFile`; `background` at a lower
+     *  priority, so that it takes no time from a game that is played meanwhile. */
     [[nodiscard]] static std::expected<std::unique_ptr<Child>, std::string> Spawn(
       const std::string& program,
       const std::vector<std::string>& args,
       const std::string& workingFolder,
-      const std::string& logFile
+      const std::string& logFile,
+      bool background = false
     );
     ~Child();
     Child(const Child&) = delete;

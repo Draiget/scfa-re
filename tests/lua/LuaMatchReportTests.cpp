@@ -69,6 +69,28 @@ namespace
 
   TEST_F(
     LuaMatchReport,
+    AReplayHasTheObserversTicksAndArmies
+  )
+  {
+    Run(R"(
+      local a = {index = 7, name = 'Scout', score = sample(1)}
+      local b = {index = 2, name = 'Pilot', score = sample(4)}
+      local c = {index = 7, name = 'Scout', score = sample(6)}
+      local data, roster = Replay({{tick = 17, armies = {a, b}}, {tick = 308, armies = {c}}},
+          {{name = 'Pilot', team = '2'}, {name = 'Scout', team = '3'}})
+      assert(roster[1].index == 2 and roster[2].team == 3)
+      local timeline = Timeline(data, data.seconds)
+      assert(timeline.count == 2)
+      assert(math.abs(timeline.times[1] - 1.7) < 0.001 and math.abs(timeline.times[2] - 30.8) < 0.001)
+      assert(Series(timeline, roster[2], Groups[1][2][1])[2] == 60)
+      assert(Series(timeline, roster[1], Groups[1][2][1])[2] == nil)
+      local uneven = Timeline({times = {1.4, 182}, history = {{}, {}}, current = {}}, 182)
+      assert(Swing(uneven, {1, 9}, 180) == 2 and Window(uneven, 2, 180) == 1)
+    )");
+  }
+
+  TEST_F(
+    LuaMatchReport,
     TheCsvHasEachMeasureAndNoFormula
   )
   {

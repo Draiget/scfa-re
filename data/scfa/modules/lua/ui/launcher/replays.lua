@@ -778,7 +778,7 @@ function Build(launcher, page)
     end, 'secondary', { icon = 'download', height = low and 34 or 32 })
     view.download.Left:Set(teamArea.Left)
     view.download.Width:Set(function() return view.download.Right() - view.download.Left() end)
-    view.analytics = Theme.Button(details, 'Analyse', function()
+    view.analytics = Theme.Button(details, T('Analyse'), function()
         view:Analyse()
     end, 'secondary', { height = 32, caps = false })
     view.analytics.Right:Set(textRight)
@@ -1295,19 +1295,19 @@ function Build(launcher, page)
     end
 
     function view:ReportAction(item, fetching)
-        if fetching and self.watchAfter == 'analysis' then return 'Downloading...', true end
+        if fetching and self.watchAfter == 'analysis' then return T('Downloading...'), true end
         if self.analysisJob and (self.analysisFor == self:Key(item) or self.analysisPath == self.reportPath) then
-            return 'Analysing ' .. self.analysisPercent .. '%', true
+            return T('Analysing %d%%', self.analysisPercent), true
         end
-        if self.cacheJob and self.reportPath and not self.reportChecked then return 'Checking...', true end
-        if self.reportData then return 'Show analytics', false end
-        if self.failedReport == self:Key(item) then return 'Retry analysis', false end
-        return 'Analyse', false
+        if self.cacheJob and self.reportPath and not self.reportChecked then return T('Checking...'), true end
+        if self.reportData then return T('Show analytics'), false end
+        if self.failedReport == self:Key(item) then return T('Retry analysis'), false end
+        return T('Analyse'), false
     end
 
     function view:DisplayReport()
         local ok, why = pcall(self.OpenAnalysis, self, self.reportData)
-        self.status, self.statusColor = ok and 'Report ready.' or tostring(why), ok and C.good or C.bad
+        self.status, self.statusColor = ok and T('Report ready.') or tostring(why), ok and C.good or C.bad
     end
 
     function view:StartAnalysis(key, path)
@@ -1315,7 +1315,7 @@ function Build(launcher, page)
         self.analysisPercent = 0
         self.analysisJob = FafLibrary_ReplayAnalysis(path)
         self.analysisStarted = GetSystemTimeSeconds()
-        self.status, self.statusColor = 'Analysing replay in the background...', C.accent
+        self.status, self.statusColor = T('Analysing the replay in the background...'), C.accent
     end
 
     function view:Analyse()
@@ -1347,7 +1347,7 @@ function Build(launcher, page)
             report.Close()
             error(screen)
         end
-        if not screen then error('Increase the window size or reduce UI scale to view analytics.') end
+        if not screen then error(T('Increase the window size or reduce the UI scale to see the analysis.'), 0) end
     end
 
     function view:PollDownload()
@@ -1403,21 +1403,21 @@ function Build(launcher, page)
             if job.total and job.total > 0 then
                 self.analysisPercent = math.min(99, math.floor(job.received * 100 / job.total))
             end
-            self.status = 'Analysing replay  ' .. self.analysisPercent .. '%  -  ' ..
-                Elapsed(GetSystemTimeSeconds() - self.analysisStarted) .. ' elapsed'
+            self.status = T('Analysing the replay: %d%%, %s so far', self.analysisPercent,
+                Elapsed(GetSystemTimeSeconds() - self.analysisStarted))
             return
         end
         self.analysisJob = nil
         local selected = self.tab ~= 'live' and self.selected and self:Key(self.selected)
         if not job or job.state ~= 'done' or not job.data then
             self.failedReport = self.analysisFor
-            self.status, self.statusColor = job and job.message or 'Analysis failed.', C.bad
+            self.status, self.statusColor = job and job.message or T('The analysis failed.'), C.bad
         else
             if self.failedReport == self.analysisFor then self.failedReport = nil end
             if self.reportFor == self.analysisFor or self.reportPath == self.analysisPath then
                 self.reportData, self.reportChecked = job.data, true
             end
-            self.status, self.statusColor = 'Analysis 100% complete. Select the replay to show analytics.', C.good
+            self.status, self.statusColor = T('The analysis is ready: choose the replay to see it.'), C.good
             if self.openWhenReady and selected == self.analysisFor then
                 self.reportFor, self.reportData, self.reportChecked = selected, job.data, true
                 self:DisplayReport()

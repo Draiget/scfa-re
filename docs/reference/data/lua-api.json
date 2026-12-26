@@ -16405,6 +16405,26 @@
   {
    "state": "user",
    "class": null,
+   "name": "FafLibrary_CachedReplayAnalysis",
+   "help": "number FafLibrary_CachedReplayAnalysis(path) - look up a saved report without running the replay.",
+   "origin": "scfa-re",
+   "since": "next release",
+   "arguments": [
+    {
+     "name": "path"
+    }
+   ],
+   "returns": [
+    {
+     "type": "number"
+    }
+   ],
+   "signature": "help",
+   "file": "src/moho/app/LauncherLibrary.cpp"
+  },
+  {
+   "state": "user",
+   "class": null,
    "name": "FafLibrary_DeleteReview",
    "help": "number, string FafLibrary_DeleteReview{kind=, review=} - takes the player's review off FAF.",
    "origin": "scfa-re",
@@ -16848,6 +16868,26 @@
     }
    ],
    "signature": "notes",
+   "file": "src/moho/app/LauncherLibrary.cpp"
+  },
+  {
+   "state": "user",
+   "class": null,
+   "name": "FafLibrary_ReplayAnalysis",
+   "help": "number FafLibrary_ReplayAnalysis(path) - read or prepare a completed replay's score history.",
+   "origin": "scfa-re",
+   "since": "next release",
+   "arguments": [
+    {
+     "name": "path"
+    }
+   ],
+   "returns": [
+    {
+     "type": "number"
+    }
+   ],
+   "signature": "help",
    "file": "src/moho/app/LauncherLibrary.cpp"
   },
   {

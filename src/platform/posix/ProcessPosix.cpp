@@ -284,7 +284,8 @@ namespace platform::process
     const std::string& program,
     const std::vector<std::string>& args,
     const std::string& workingFolder,
-    const std::string& logFile
+    const std::string& logFile,
+    [[maybe_unused]] const bool background
   )
   {
 #if SCFA_PLATFORM_ANDROID // an app starts no programs (Launch)
@@ -327,6 +328,9 @@ namespace platform::process
 #else
       (void)parent;
 #endif
+      if (background) {
+        (void)::nice(10);
+      }
       (void)::dup2(log, 1);
       (void)::dup2(log, 2);
       for (int fd = 3; fd < highest; ++fd) {

@@ -2,7 +2,7 @@
 
 # Lua functions: interface
 
-Interface: the player's side: the screen, the launcher, the lobby, replays. UI mods call these. 696 functions, 221 of them added by this engine ([only those](lua-added.md)). The text beside a function is the engine's own help line, the one the console command `LUADOC` prints, without the call it starts with. The small line under it has the arguments and what the function returns, with types where they are known: for the game's functions from FAF's annotated engine Lua, for the others from the help line's call or the notes kept for them. A method is called on its object (`unit:GetArmy()`), which is not listed as an argument. The name of a function this engine added or changed leads to its own section: its call with types, each argument and return value, and an example where one is written.
+Interface: the player's side: the screen, the launcher, the lobby, replays. UI mods call these. 698 functions, 223 of them added by this engine ([only those](lua-added.md)). The text beside a function is the engine's own help line, the one the console command `LUADOC` prints, without the call it starts with. The small line under it has the arguments and what the function returns, with types where they are known: for the game's functions from FAF's annotated engine Lua, for the others from the help line's call or the notes kept for them. A method is called on its object (`unit:GetArmy()`), which is not listed as an argument. The name of a function this engine added or changed leads to its own section: its call with types, each argument and return value, and an example where one is written.
 
 ## Global functions
 
@@ -604,6 +604,7 @@ Interface: the player's side: the screen, the launcher, the lobby, replays. UI m
 |---|---|---|
 | [`FafLibrary_Api`](lua/FafLibrary.md#faflibrary_api) | Reads FAF's API (/data/... or /me); FafLibrary_Job(id).data has it.<br><sub>Arguments: `path: string`, `query: table` (optional) · Returns: `id: number`</sub> | 2026.11.016 |
 | [`FafLibrary_BugReportInfo`](lua/FafLibrary.md#faflibrary_bugreportinfo) | What a bug report attaches: {files, sends, crash, offer}.<br><sub>Returns: `info: table`</sub> | next release |
+| [`FafLibrary_CachedReplayAnalysis`](lua/FafLibrary.md#faflibrary_cachedreplayanalysis) | Look up a saved report without running the replay.<br><sub>Arguments: `path` · Returns: `number`</sub> | next release |
 | [`FafLibrary_DeleteReview`](lua/FafLibrary.md#faflibrary_deletereview) | Takes the player's review off FAF.<br><sub>Arguments: `options: table` · Returns: `id: number`, `why: string`</sub> | 2026.11.016 |
 | [`FafLibrary_DownloadReplay`](lua/FafLibrary.md#faflibrary_downloadreplay) | Downloads that game's replay; FafLibrary_Job(id) follows it.<br><sub>Arguments: `gameId: string`, `name: string` · Returns: `id: number`</sub> | 2026.11.016 |
 | [`FafLibrary_Downloads`](lua/FafLibrary.md#faflibrary_downloads) | The map, mod and replay downloads under way: {kind, name, received, total, waiting, retryIn}.<br><sub>Returns: `table`</sub> | 2026.12.001 |
@@ -623,6 +624,7 @@ Interface: the player's side: the screen, the launcher, the lobby, replays. UI m
 | [`FafLibrary_Releases`](lua/FafLibrary.md#faflibrary_releases) | This engine's releases on GitHub, newest first, as the job's data.<br><sub>Returns: `id: number`</sub> | 2026.11.016 |
 | [`FafLibrary_RemoveMap`](lua/FafLibrary.md#faflibrary_removemap) | Takes a vault map out of the game and off the disk.<br><sub>Arguments: `folder: string` · Returns: `ok: boolean`, `why: string`</sub> | 2026.11.016 |
 | [`FafLibrary_RemoveMod`](lua/FafLibrary.md#faflibrary_removemod) | Takes a mod out of the game and off the disk.<br><sub>Arguments: `folder: string` · Returns: `ok: boolean`, `why: string`</sub> | 2026.11.016 |
+| [`FafLibrary_ReplayAnalysis`](lua/FafLibrary.md#faflibrary_replayanalysis) | Read or prepare a completed replay's score history.<br><sub>Arguments: `path` · Returns: `number`</sub> | next release |
 | [`FafLibrary_ReplayInfo`](lua/FafLibrary.md#faflibrary_replayinfo) | What a replay's head says (title, map, players, mods...).<br><sub>Arguments: `path: string` · Returns: `info: table`, `why: string`</sub> | 2026.11.016 |
 | [`FafLibrary_ReplayLength`](lua/FafLibrary.md#faflibrary_replaylength) | The game's length in a replay, in game seconds.<br><sub>Arguments: `path: string` · Returns: `seconds: number`, `why: string`</sub> | 2026.11.016 |
 | [`FafLibrary_Report`](lua/FafLibrary.md#faflibrary_report) | Sends the player's report of another player to FAF's moderators.<br><sub>Arguments: `options: table` · Returns: `id: number`, `why: string`</sub> | 2026.11.016 |

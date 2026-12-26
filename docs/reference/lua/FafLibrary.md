@@ -2,7 +2,7 @@
 
 # Lua: `FafLibrary_` functions
 
-36 functions this engine adds or changes. [All of them](../lua-added.md) · [the reference](../README.md)
+38 functions this engine adds or changes. [All of them](../lua-added.md) · [the reference](../README.md)
 
 ## FafLibrary_Api
 
@@ -49,6 +49,24 @@ What a bug report would attach. The first call also starts keeping this run's lo
 **Returns**
 
 1. `table` **info**: `files` (a list of `{name=, size=}`), `sends` (false when reports are only saved), `crash` (the time of the newest crash that wasn't sent, or an empty string) and `offer` (whether to ask about that crash)
+
+## FafLibrary_CachedReplayAnalysis
+
+```lua
+number FafLibrary_CachedReplayAnalysis( path )
+```
+
+*Interface · since next release · [source](../../../src/moho/app/LauncherLibrary.cpp)*
+
+Look up a saved report without running the replay.
+
+**Arguments**
+
+1. **path**
+
+**Returns**
+
+1. `number`
 
 ## FafLibrary_DeleteReview
 
@@ -374,6 +392,24 @@ Takes a mod out of the game and off the disk.
 
 1. `boolean` **ok**: true when it worked
 2. `string` **why**: the reason when it did not
+
+## FafLibrary_ReplayAnalysis
+
+```lua
+number FafLibrary_ReplayAnalysis( path )
+```
+
+*Interface · since next release · [source](../../../src/moho/app/LauncherLibrary.cpp)*
+
+Read or prepare a completed replay's score history.
+
+**Arguments**
+
+1. **path**
+
+**Returns**
+
+1. `number`
 
 ## FafLibrary_ReplayInfo
 

@@ -787,7 +787,8 @@ namespace
       *program,
       args,
       moho::PathToUtf8(moho::PathFromUtf8(*program).parent_path()),
-      moho::PathToUtf8(folder / "observer.log")
+      moho::PathToUtf8(folder / "observer.log"),
+      true
     );
     if (!child) {
       std::filesystem::remove(replay, error);
