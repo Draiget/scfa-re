@@ -4849,4 +4849,51 @@ TEST(
     const float dYawDeg = std::abs(std::remainder(yawOf(cur) - prevYaw, 6.2831853f)) * (180.0f / 3.14159265f);
     EXPECT_LE(dYawDeg, 18.5f) << "yaw jumped past TurnRate on stationary early return";
   }
+
+  // Case 3: `perUnitLead` drops `effLead` (`beatStep <= 0`, `stepFollows == false`).
+  {
+    SPredictConfig config{};
+    config.enabled = true;
+    config.perUnitLead = true;
+    config.strictStepFloor = true;
+    config.adaptiveCrowdHorizon = true;
+    COwnUnitPredictor predictor;
+    predictor.SetConfig(config);
+
+    SPredictMotion tank;
+    tank.maxSpeed = 3.4f;
+    tank.acceleration = 3.4f;
+    tank.brake = 3.4f;
+    tank.turnRateDegrees = 90.0f; // 9 deg/tick at 10 Hz
+    tank.groundFollow = true;
+    tank.leads = true;
+
+    SSynthTransform last{};
+    SSynthTransform cur{};
+    // Feed initial ticks with unit moving +Z and facing 0 rad.
+    for (std::int32_t beat = 0; beat <= 4; ++beat) {
+      predictor.OnServerTransform(beat, kTank, withYaw(10.0f, 10.0f + 0.34f * static_cast<float>(beat), 0.0f), tank);
+      predictor.EndServerBeat(beat, true);
+    }
+    COwnUnitPredictor::SSentCommand move;
+    move.move = true;
+    move.ids = {kTank};
+    move.x = 10.0f;
+    move.z = 50.0f;
+    move.expectedBeat = 6;
+    predictor.OnCommandSent(move);
+    predictor.OnCommandAnswered(6);
+    predictor.BeginDisplay(1, 6, true);
+    ASSERT_TRUE(predictor.Display(kTank, last, cur));
+    const float prevYaw = yawOf(cur);
+
+    // Next beat: a close neighbor appears (triggering `adaptiveCrowdHorizon` lead drop) while yaw jumps 60 deg.
+    predictor.OnServerTransform(5, kTank, withYaw(10.0f, 11.7f, 1.0471976f), tank);
+    predictor.OnServerTransform(5, kTank + 1u, withYaw(11.0f, 11.7f, 0.0f), tank);
+    predictor.EndServerBeat(5, true);
+    predictor.BeginDisplay(2, 6, true);
+    ASSERT_TRUE(predictor.Display(kTank, last, cur));
+    const float dYawDeg = std::abs(std::remainder(yawOf(cur) - prevYaw, 6.2831853f)) * (180.0f / 3.14159265f);
+    EXPECT_LE(dYawDeg, 9.5f) << "yaw jumped past TurnRate when perUnitLead dropped effLead";
+  }
 }

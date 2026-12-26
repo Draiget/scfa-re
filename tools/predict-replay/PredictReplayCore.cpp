@@ -1985,11 +1985,17 @@ namespace scfa::predict_replay
           errDrawn = Dist3D(cur, truthEval.at);
           errDrawnVec.push_back(errDrawn);
           effLeadVec.push_back(static_cast<double>(effLead));
-          const auto rawBeat = static_cast<std::int32_t>(std::lround(evalBeatF));
-          SSynthTransform rawAt;
-          STruthPoint truthRaw;
-          if (predictor.RawAt(id, rawBeat, rawAt) && SampleTruthInt(truth, id, rawBeat, truthRaw)) {
-            errRawVec.push_back(Dist3D(rawAt, truthRaw.at));
+          const double floorD = std::floor(evalBeatF);
+          const auto b0 = static_cast<std::int32_t>(floorD);
+          const auto frac = static_cast<float>(evalBeatF - floorD);
+          SSynthTransform r0;
+          SSynthTransform r1;
+          const bool gotRaw = (frac <= 1e-4f || b0 == std::numeric_limits<std::int32_t>::max())
+            ? predictor.RawAt(id, b0, r0)
+            : (predictor.RawAt(id, b0, r0) && predictor.RawAt(id, b0 + 1, r1));
+          if (gotRaw) {
+            const SSynthTransform rawAt = (frac <= 1e-4f) ? r0 : LerpSlerp(r0, r1, frac);
+            errRawVec.push_back(Dist3D(rawAt, truthEval.at));
           }
         }
         if (wantMetric && hasTruthDisp) {

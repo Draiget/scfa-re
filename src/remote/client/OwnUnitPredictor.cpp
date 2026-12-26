@@ -1025,10 +1025,11 @@ namespace scfa::remote::client
       ? (static_cast<float>(beat) + fracLead) - (static_cast<float>(unit.rawBeat) + unit.rawFrac)
       : static_cast<float>(beat - unit.rawBeat);
     const bool stepFollows = mConfig.perUnitLead ? beatStep > 1e-3f : beat == unit.rawBeat + 1;
-    // Prevent impossible single-tick yaw snaps past `TurnRate` when skipping the full facing/slide adjustment.
+    // Prevent impossible single-tick yaw snaps past `TurnRate` when skipping the full facing/slide adjustment,
+    // including ticks where `perUnitLead` drops `effLead` (`beatStep <= 0`, `stepFollows == false`).
     // Fixed 1-beat ceiling matches the main turn clamp below so per-display-call yaw changes never exceed one tick.
     const auto clampShownTurn = [&]() {
-      if (!stepFollows || unit.motion.turnRateDegrees <= 0.0f) {
+      if (unit.motion.turnRateDegrees <= 0.0f) {
         return;
       }
       const float drawnYaw = YawOf(QuatOf(unit.shownAt));
