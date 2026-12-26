@@ -161,6 +161,7 @@ list(APPEND _scfa_x87_inputs
   # What the workflow builds, and with which NDK, and which row of cmake/settings a build gets. The rest of the command
   # (cmake/launch) can stop the workflow and not change its programs.
   "${PROJECT_SOURCE_DIR}/cmake/launch/checks/x87-reference.cmake"
+  "${PROJECT_SOURCE_DIR}/cmake/launch/workflows.cmake"
   "${PROJECT_SOURCE_DIR}/cmake/launch/commands/check.cmake"
   "${PROJECT_SOURCE_DIR}/.github/actions/**"
   "${PROJECT_SOURCE_DIR}/cmake/ScfaSettings.cmake"

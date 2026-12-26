@@ -10,6 +10,7 @@
 
 #include "Rules.h"
 
+#include <algorithm>
 #include <sstream>
 #include <utility>
 
@@ -21,6 +22,14 @@ namespace
   constexpr const char* kProof = "cmake -DPROVE=ON -P cmake/launch/check-files.cmake";
   constexpr const char* kRules =
     "ctest --test-dir build/linux-clang-x64-release-plain --output-on-failure --no-tests=error -j 4 -R \"^launch_\"";
+  /** The file, from the root of the checkout, in which the condition of the jobs that check has its one place. */
+  constexpr const char* kConditions = "cmake/launch/workflows.cmake";
+  /**
+   * What that condition has to come to, written once more on purpose: each run here, and in a fork a start by hand
+   * alone. With other words there, a push to a fork could start every check, or a pull request here none.
+   */
+  constexpr const char* kWhoMayStart =
+    "github.repository == 'Draiget/scfa-re' || github.event_name == 'workflow_dispatch'";
   constexpr const char* kOnPurpose =
     "CONTRIBUTING.md, \"How to connect a check\", says how to change this rule on purpose";
 
@@ -34,6 +43,25 @@ namespace
   )
   {
     return std::regex_replace(yaml, std::regex(R"((\n *| +)#[^\n]*)"), "");
+  }
+
+  /**
+   * The condition of each job that checks a pull request, from its one place, cmake/launch/workflows.cmake. "" when it
+   * is gone or no longer says what kWhoMayStart says.
+   */
+  std::string CheckCondition(
+    const Texts& texts
+  )
+  {
+    static const std::regex row(
+      R"re(function\(scfa_check_condition out\)\n  set\(\$\{out\} "([^"]+)" PARENT_SCOPE\))re"
+    );
+    const auto file = texts.find(kConditions);
+    std::smatch found;
+    if (file == texts.end() || !std::regex_search(file->second, found, row)) {
+      return "";
+    }
+    return found[1] == kWhoMayStart ? found[1].str() : "";
   }
 
   /** The workflow that runs `command` as a step, "" without one. */
@@ -79,12 +107,230 @@ namespace
         R"(\n *(?:- )?(if: [^\n]*|continue-on-error: [^\n]*|paths-ignore:|branches[a-z-]*:))"
       );
       for (std::sregex_iterator it(text.begin(), text.end(), off), end; it != end; ++it) {
-        if ((*it)[1].str() != "if: github.repository == 'Draiget/scfa-re'") {
+        if ((*it)[1].str() != "if: " + CheckCondition(texts)) {
           breaches.push_back({file, 1, "`" + (*it)[1].str() + "` can switch it off", why, kOnPurpose});
         }
       }
     }
     return breaches;
+  }
+
+  /**
+   * Workflows that check a pull request and still run in this repository alone.
+   * - `change-plan.yml` plans by the graphs that this repository's builds of master keep. A fork has none, so its plan
+   *   there would always be everything.
+   */
+  const std::set<std::string> kHereAloneOnPurpose = {".github/workflows/change-plan.yml"};
+
+  /**
+   * A job of a workflow, read from its text without comments: two spaces before its name, four before its fields, as
+   * the linters of this repository keep every workflow.
+   */
+  struct Job
+  {
+    std::string name;
+    std::string condition; ///< its `if`; empty when it has none
+    std::string needs;     ///< the jobs that it waits for, as they are written; left out with any of them
+    bool trusted = false;  ///< it has a secret or a right to write, so it may run in this repository alone
+  };
+
+  std::vector<Job> JobsOf(
+    const std::string& workflow
+  )
+  {
+    static const std::regex kJob(R"(\n  ([\w-]+):\n)");
+    static const std::regex kIf(R"(\n    if: ([^\n]*))");
+    static const std::regex kNeeds(R"(\n    needs:([^\n]*(?:\n      [^\n]*)*))");
+    // A map of rights, or one word for all of them. What a job names itself takes the place of the workflow's.
+    static const std::regex kRights(R"(\n( *)permissions:([^\n]*)((?:\n\1 +[^\n]*)*))");
+    static const std::regex kWrites(R"(: ["']?write\b|\bwrite-all\b)");
+    const std::size_t at = workflow.find("\njobs:\n");
+    if (at == std::string::npos) {
+      return {};
+    }
+    const auto mayWrite = [](const std::string& text, const bool otherwise) {
+      std::smatch rights;
+      if (!std::regex_search(text, rights, kRights)) {
+        return otherwise;
+      }
+      const std::string named = rights[2].str() + rights[3].str();
+      return std::regex_search(named, kWrites);
+    };
+    // Without a word on rights a job gets the repository's own choice, which may be to write.
+    const bool all = mayWrite(workflow.substr(0, at), true);
+    const std::string text = workflow.substr(at + 6);
+    std::vector<Job> jobs;
+    for (std::sregex_iterator it(text.begin(), text.end(), kJob), end; it != end; ++it) {
+      const auto next = std::next(it);
+      const auto from = static_cast<std::size_t>(it->position());
+      const std::string own =
+        text.substr(from, next == end ? std::string::npos : static_cast<std::size_t>(next->position()) - from);
+      std::smatch found;
+      std::smatch needs;
+      jobs.push_back(
+        {(*it)[1],
+         std::regex_search(own, found, kIf) ? found[1].str() : "",
+         std::regex_search(own, needs, kNeeds) ? needs[1].str() : "",
+         own.contains("secrets.") || mayWrite(own, all)}
+      );
+    }
+    return jobs;
+  }
+
+  /**
+   * The jobs of the workflows of a pull request that start for others than they should. One that only checks has the
+   * condition of cmake/launch/workflows.cmake, so that a contributor can start it by hand in a fork, and a trial there
+   * needs no other commit than the one that is tried. One with a secret or a right to write runs in this repository
+   * alone.
+   */
+  Breaches JobsWithAnotherCondition(
+    const Texts& checkout
+  )
+  {
+    const std::string why =
+      "a check that cannot be tried in a fork is tried in a pull request, where all others wait for it";
+    const std::string condition = CheckCondition(checkout);
+    if (condition.empty()) {
+      return {
+        {kConditions,
+         0,
+         "scfa_check_condition no longer says who may start a check",
+         "no pull request is checked",
+         kOnPurpose}
+      };
+    }
+    static const std::regex kHereAlone(R"(github\.repository == 'Draiget/scfa-re'( && [^|]*)?)");
+    static const std::regex kResultOfAnother(R"(needs\.[\w.-]+ [!=]= '[^'|]*')");
+    static const std::regex kInOneLine(R"(\non:[^\n]*\bpull_request\b)");
+    Breaches breaches;
+    int seen = 0;
+    for (const auto& [file, text] : checkout) {
+      if (!file.starts_with(".github/workflows/")) {
+        continue;
+      }
+      const std::string plain = WithoutComments(text);
+      if (std::regex_search(plain, kInOneLine)) {
+        breaches.push_back(
+          {file,
+           0,
+           "what starts it stands in one line",
+           "this rule reads a map",
+           "Write each event in a line of its own"}
+        );
+        continue;
+      }
+      if (!plain.contains("\n  pull_request:")) {
+        continue;
+      }
+      bool checks = false;
+      const std::vector<Job> jobs = JobsOf(plain);
+      for (const Job& job : jobs) {
+        const std::string named = "the job `" + job.name + "` ";
+        if (job.trusted) {
+          if (!std::regex_match(job.condition, kHereAlone)) {
+            breaches.push_back(
+              {file,
+               0,
+               named + "has a secret or a right to write, and can start in a fork",
+               "it writes there, or fails without the secret",
+               "Begin its condition with github.repository == 'Draiget/scfa-re', and let no `||` stand in it"}
+            );
+          }
+          continue;
+        }
+        if (kHereAloneOnPurpose.contains(file)) {
+          continue;
+        }
+        checks = true;
+        ++seen;
+        const auto here = std::ranges::find_if(jobs, [&](const Job& other) {
+          return other.trusted && std::regex_search(job.needs, std::regex("\\b" + other.name + "\\b"));
+        });
+        if (here != jobs.end()) {
+          breaches.push_back(
+            {file, 0, named + "waits for `" + here->name + "`, which runs in this repository alone", why, "Part them"}
+          );
+        }
+        const std::string both = "(" + condition + ") && ";
+        // The result of a job that it needs may be asked beside the condition, or alone: when that job is left out, so
+        // is this one. A job that runs always asks for itself.
+        const bool right = job.condition == condition || job.condition == "always() && (" + condition + ")" ||
+          (!job.needs.empty() && (job.condition.empty() || std::regex_match(job.condition, kResultOfAnother))) ||
+          (!job.needs.empty() && job.condition.starts_with(both) &&
+           std::regex_match(job.condition.substr(both.size()), kResultOfAnother));
+        if (!right) {
+          breaches.push_back(
+            {file,
+             0,
+             named + "only checks, and its condition is `" + job.condition + "`",
+             why,
+             "Take the words of scfa_check_condition"}
+          );
+        }
+      }
+      if (checks && !plain.contains("\n  workflow_dispatch:")) {
+        breaches.push_back({file, 0, "nobody can start it by hand", why, "Add `workflow_dispatch:` to what starts it"});
+      }
+    }
+    if (seen < 20) {
+      breaches.push_back({kConditions, 0, "the jobs that check are no longer found", why, "Read them anew here"});
+    }
+    return breaches;
+  }
+
+  TEST(
+    CheckRules,
+    ACheckStartsByHandInAFork
+  )
+  {
+    ExpectKept(JobsWithAnotherCondition);
+  }
+
+  TEST(
+    CheckRules,
+    ACheckStartsByHandInAFork_FindsEachOther
+  )
+  {
+    const std::string condition = CheckCondition(Checkout());
+    ASSERT_FALSE(condition.empty());
+    const auto expect = [](const char* file, const std::string& from, const std::string& to, const std::string& part) {
+      SCOPED_TRACE(file + (": " + to));
+      ExpectFound(JobsWithAnotherCondition, Planted(Checkout(), file, from, to), file, part);
+    };
+    const char* const small = ".github/workflows/netmodel.yml";
+    const char* const parts = ".github/workflows/x87-reference.yml";
+    const char* const trusted = ".github/workflows/docs.yml";
+    const std::string own = "\n    if: " + condition + "\n";
+    const char* const checks = "only checks";
+    expect(small, own, "\n    if: github.repository == 'Draiget/scfa-re'\n", checks);
+    expect(small, own, "\n", checks);
+    expect(small, own, "\n    if: false\n", checks);
+    expect(small, own, "\n    if: (" + condition + ") && false\n", checks);
+    expect(small, own, "\n    if: " + condition + " || true\n", checks);
+    // Without the brackets the second half is asked of a start by hand alone.
+    expect(parts, "(" + condition + ") &&", condition + " &&", checks);
+    expect(small, "\n  workflow_dispatch:", "\n  repository_dispatch:", "nobody can start it by hand");
+
+    const char* const writes = "a right to write";
+    expect(small, own, own + "    permissions: write-all\n", writes);
+    expect(small, own, own + "    permissions:\n      contents: write\n", writes);
+    expect(small, own, own + "    permissions: {contents: \"write\"}\n", writes);
+    expect(
+      trusted,
+      "\njobs:\n",
+      "\njobs:\n  links:\n    needs: [pages]\n    permissions:\n      contents: read\n",
+      "runs in this repository alone"
+    );
+    expect(small, "\n  pull_request:", "\non: [pull_request]\n  pull_request:", "stands in one line");
+    const std::string here = "\n    if: github.repository == 'Draiget/scfa-re'";
+    expect(trusted, here + "\n", own, writes);
+    expect(trusted, here + "\n", here + " || github.ref == 'refs/heads/master'\n", writes);
+    expect(trusted, here + "\n", "\n", writes);
+
+    const char* const who = "no longer says who may start a check";
+    expect(kConditions, condition, "github.event_name == 'workflow_dispatch'", who);
+    expect(kConditions, condition, "false", who);
+    expect(kConditions, "'workflow_dispatch'", "'push'", who);
   }
 
   TEST(
@@ -118,7 +364,12 @@ namespace
       ExpectFound(WaysPastTheCheck, Planted(Checkout(), file, all, all + "    " + filter + "\n"), file, "not each");
     }
     ExpectFound(WaysPastTheCheck, Planted(Checkout(), file, "  pull_request:", "  schedule:"), file, "not each");
-    for (const char* const word : {"if: false", "continue-on-error: true", "paths-ignore:"}) {
+    for (const char* const word :
+         {"if: false",
+          "if: github.actor == 'somebody'",
+          "if: github.event_name == 'workflow_dispatch'",
+          "continue-on-error: true",
+          "paths-ignore:"}) {
       ExpectFound(WaysPastTheCheck, Planted(Checkout(), file, "", std::string("\n    ") + word + "\n"), file, word);
     }
   }

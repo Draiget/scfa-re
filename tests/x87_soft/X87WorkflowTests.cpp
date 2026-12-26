@@ -24,6 +24,7 @@
 #include <iterator>
 #include <map>
 #include <optional>
+#include <regex>
 #include <set>
 #include <sstream>
 #include <string>
@@ -47,6 +48,17 @@ namespace
     std::ifstream file(path, std::ios::binary);
     EXPECT_TRUE(file) << "cannot read " << path;
     return {std::istreambuf_iterator<char>(file), {}};
+  }
+
+  /** The condition of each job that checks a pull request: cmake/launch/workflows.cmake. tests/launch looks at its
+   * words. */
+  std::string CheckCondition()
+  {
+    static const std::regex row(R"re(function\(scfa_check_condition out\)\n  set\(\$\{out\} "([^"]+)")re");
+    const std::string text = Read(kSource / "cmake/launch/workflows.cmake");
+    std::smatch found;
+    EXPECT_TRUE(std::regex_search(text, found, row));
+    return found[1];
   }
 
   std::vector<std::string> Lines(
@@ -448,10 +460,8 @@ namespace
     EXPECT_EQ(jobs["compare"].Keys(), (Keys{"if", "needs", "runs-on", "strategy", "steps"}));
     EXPECT_EQ(jobs["compare"]["strategy"].Keys(), (Keys{"fail-fast", "matrix"}));
     EXPECT_EQ(jobs["compare"]["strategy"]["matrix"].Keys(), Keys{"part"});
-    EXPECT_EQ(jobs["build"]["if"].value, "github.repository == 'Draiget/scfa-re'");
-    EXPECT_EQ(
-      jobs["compare"]["if"].value, "github.repository == 'Draiget/scfa-re' && needs.build.outputs.parts != '[]'"
-    );
+    EXPECT_EQ(jobs["build"]["if"].value, CheckCondition());
+    EXPECT_EQ(jobs["compare"]["if"].value, "(" + CheckCondition() + ") && needs.build.outputs.parts != '[]'");
     // A push compares only its own change. In a group with others, a later one would cancel it while it waits.
     EXPECT_EQ(
       Workflow()["concurrency"]["group"].value, "x87-reference-${{ github.event.pull_request.number || github.run_id }}"

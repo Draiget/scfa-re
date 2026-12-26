@@ -53,7 +53,7 @@ concurrency:
 cache-mode: read
 jobs:
   commands:
-    if: github.repository == 'Draiget/scfa-re'
+    if: github.repository == 'Draiget/scfa-re' || github.event_name == 'workflow_dispatch'
     runs-on: windows-2022
     defaults:
       run:

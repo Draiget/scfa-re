@@ -29,7 +29,7 @@ concurrency:
 cache-mode: read
 jobs:
   windows:
-    if: github.repository == 'Draiget/scfa-re'
+    if: github.repository == 'Draiget/scfa-re' || github.event_name == 'workflow_dispatch'
     runs-on: windows-2022
     defaults:
       run:
@@ -44,7 +44,7 @@ jobs:
       - run: cmake -DWORK=tmp/build-settings -P cmake/ScfaCheckPresets.cmake
 
   linux:
-    if: github.repository == 'Draiget/scfa-re'
+    if: github.repository == 'Draiget/scfa-re' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     container: ubuntu:22.04@sha256:076e7bf82319619f28dd0aa9c02ab34b055ad37100395b4f49a2ffba04fb5e11
     steps:
@@ -63,7 +63,7 @@ jobs:
       - run: cmake -DWORK=tmp/build-settings -P cmake/ScfaCheckPresets.cmake
 
   macos:
-    if: github.repository == 'Draiget/scfa-re'
+    if: github.repository == 'Draiget/scfa-re' || github.event_name == 'workflow_dispatch'
     # Its Xcode has the Apple clang that cmake/toolchains/macos-clang-arm64.cmake asks for.
     runs-on: macos-26
     steps:
@@ -81,7 +81,7 @@ jobs:
       - run: cmake -DWORK=tmp/build-settings -P cmake/ScfaCheckPresets.cmake
 
   android:
-    if: github.repository == 'Draiget/scfa-re'
+    if: github.repository == 'Draiget/scfa-re' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
