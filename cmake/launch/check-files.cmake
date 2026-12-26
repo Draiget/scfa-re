@@ -31,6 +31,7 @@ set(INTERFACE scfa_check_needs scfa_check_setup scfa_check_configure scfa_check_
 include("${CMAKE_CURRENT_LIST_DIR}/../ScfaGlob.cmake")
 include("${ROOT}/cmake/ScfaGitVariables.cmake")
 include("${ROOT}/cmake/launch/workflows.cmake")
+scfa_check_condition(CHECK_CONDITION)
 scfa_workflow_names(WORKFLOWS)
 foreach(name IN LISTS WORKFLOWS)
   scfa_read_workflow(text "${name}")
@@ -729,10 +730,9 @@ connected to `scfa check`, or a file that breaks a rule. ${on_purpose}")
   endif()
   string(REGEX MATCHALL "\n *(- )?(if: [^\n]*|continue-on-error: [^\n]*|paths-ignore:|branches-ignore:)" words
     "${WORKFLOW_${guard}}")
-  scfa_check_condition(condition)
   foreach(word IN LISTS words)
     string(STRIP "${word}" word)
-    if(NOT word STREQUAL "if: ${condition}")
+    if(NOT word STREQUAL "if: ${CHECK_CONDITION}")
       wrong("The workflow ${guard} runs ${what} and has `${word}`, which can switch that off. ${on_purpose}")
     endif()
   endforeach()
@@ -760,6 +760,13 @@ word. What a part needs belongs into its file.")
   if(CHECK MATCHES "[.]ya?ml" OR CHANGE MATCHES "[.]ya?ml")
     wrong("cmake/launch/commands/check.cmake or cmake/launch/change.cmake looks for workflows itself. \
 cmake/launch/workflows.cmake does it, so that `check` and this check see the same ones.")
+  endif()
+
+  # The shared value and every job can change together, so agreement alone cannot keep the guards running.
+  set(expected_condition "github.repository == 'Draiget/scfa-re' || github.event_name == 'workflow_dispatch'")
+  if(NOT CHECK_CONDITION STREQUAL expected_condition)
+    wrong("scfa_check_condition must say `${expected_condition}` so each pull request can start the guards. \
+CONTRIBUTING.md, \"How to connect a check\", says how to change this on purpose.")
   endif()
 
   # This file and tests/launch guard each other.
@@ -964,6 +971,16 @@ foreach(variable CHECK CHANGE)
 endforeach()
 
 # Both guards, switched off in each way.
+foreach(condition "false" "github.repository == 'Draiget/scfa-re'"
+    "github.repository == 'Other/scfa-re' || github.event_name == 'workflow_dispatch'")
+  block()
+    foreach(name IN LISTS WORKFLOWS)
+      string(REPLACE "${CHECK_CONDITION}" "${condition}" WORKFLOW_${name} "${WORKFLOW_${name}}")
+    endforeach()
+    set(CHECK_CONDITION "${condition}")
+    expect("shared condition and all its jobs say ${condition}" look_at_the_whole "scfa_check_condition must say")
+  endblock()
+endforeach()
 set_property(GLOBAL PROPERTY GUARDS "")
 look_at_the_whole()
 get_property(guards GLOBAL PROPERTY GUARDS)
