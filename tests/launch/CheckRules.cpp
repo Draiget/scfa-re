@@ -34,13 +34,17 @@ namespace
     "CONTRIBUTING.md, \"How to connect a check\", says how to change this rule on purpose";
 
   /**
-   * A commented-out step counts as gone. A quoted scalar can contain both a `#` and a secret reference.
+   * A commented-out step counts as gone. A quoted scalar can contain both a `#` and a secret reference. A line with `#`
+   * that names a secret stays: inside a block of text (`run: |`) it is no comment, and GitHub puts the secret there.
    */
   std::string WithoutComments(
     const std::string& yaml
   )
   {
-    static const std::regex comment(R"re(('(?:''|[^'\n])*'|"(?:\\.|[^"\\\n])*")|(?:^|\n *| +)#[^\n]*)re");
+    static const std::regex comment(
+      R"re(('(?:''|[^'\n])*'|"(?:\\.|[^"\\\n])*")|(?:^|\n *| +)#(?![^\n]*\$\{\{[^\n]*\bsecrets\b)[^\n]*)re",
+      std::regex::icase
+    );
     return std::regex_replace(yaml, comment, "$1");
   }
 
@@ -177,8 +181,8 @@ namespace
     static const std::regex kFoldedIf(R"(\n    ["']?if["']?: *>[-+]? *(\n      [^\n]*(?:\n      [^\n]*)*))");
     static const std::regex kFold(R"(\n +)");
     static const std::regex kNeeds(R"(\n    needs:([^\n]*(?:\n      [^\n]*)*))");
-    static const std::regex kWorkflowRights(R"((?:^|\n)["']?permissions["']? *:([^\n]*(?:\n +[^\n]*)*))");
-    static const std::regex kJobRights(R"(\n    ["']?permissions["']? *:([^\n]*(?:\n      [^\n]*)*))");
+    static const std::regex kWorkflowRights(R"((?:^|\n)["']?permissions["']? *:([^\n]*(?:\n(?: +[^\n]*| *(?=\n)))*))");
+    static const std::regex kJobRights(R"(\n    ["']?permissions["']? *:([^\n]*(?:\n(?:     +[^\n]*| *(?=\n)))*))");
     static const std::regex kWrites(R"(:\s*["']?write\b|\bwrite-all\b)");
     static const std::regex kRightsAlias(R"((^|\s)\*[\w-]+)");
     static const std::regex kSecret(R"(\$\{\{(?:'(?:''|[^'])*'|[^'}]|\}(?!\}))*?\bsecrets\b)", std::regex::icase);
@@ -490,6 +494,12 @@ namespace
       "    permissions:\n      contents: write\n" + step + "        env:\n          TOKEN: ${{ github.token }}\n"
     );
     expect("pull_request_target", read, "    permissions:\n      pull-requests: write\n" + step);
+    // Every depth and an empty line are the same to YAML.
+    expect("pull_request", read, "    permissions:\n     contents: write\n" + step);
+    expect("pull_request", read, "    permissions:\n\n      contents: write\n" + step);
+    expect("pull_request", "permissions:\n\n  contents: write\n", step);
+    // In a block of text `#` begins no comment for GitHub.
+    expect("pull_request", read, "    env:\n      X: |\n        # ${{ secrets.X }}\n" + step);
     expect("workflow_run", read, step + "        env:\n          X: ${{ secrets['X'] }}\n");
 
     Texts kept = Checkout();

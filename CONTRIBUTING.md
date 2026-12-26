@@ -13,7 +13,7 @@ Thanks for helping. This engine has one job above all others: play every game ex
 
 ### Workflows you cannot run by hand in a fork
 
-- **AddressSanitizer**: runs the upstream sanitizer builds.
+- **AddressSanitizer**: looks at upstream `master` alone, after a merge and every night. `scfa test memory` runs the same tests on your computer.
 - **Change plan**: needs the build graphs from upstream master.
 - **Commit titles**: checks titles using the pull request's base branch.
 - **Docs**: uses the site's deploy key and publishes to GitHub Pages.
