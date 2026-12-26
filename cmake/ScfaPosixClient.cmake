@@ -46,6 +46,8 @@ set(_scfa_client_shared_backend_files
 list(APPEND _scfa_client_windows_only
   # The Direct3D 9 state manager's caches.
   "^scfa/gal/StateCache\\.cpp$"
+  # The loads through d3dx11_43.dll, which only Windows has.
+  "^scfa/gal/backends/common/D3dx11Texture\\.cpp$"
   # Built in scfa_client_imaging below, with DirectX-Headers' Win32 adapter.
   "^scfa/gal/backends/common/ImageCodecDirectXTex\\.cpp$")
 
@@ -86,8 +88,8 @@ message(STATUS "scfa_client: ${_scfa_client_count} client translation units")
 # The client's downloads (cmake/ScfaDependencies.cmake): DirectX-Headers for the DXGI format numbers
 # the Vulkan backend and the texture code use (<dxgiformat.h>); SDL3 for the window, input and
 # audio output; FAudio for XACT and X3DAudio (issue #258).
-# Also its submodules: FFmpeg, whose configure script must be there before the movie build below is
-# added, and the Vulkan headers the renderer compiles against.
+# Also FFmpeg, whose configure script must be there before the movie build below is added, and the submodule with the Vulkan
+# headers that the renderer compiles against.
 if(SCFA_FETCH_DEPENDENCIES)
   set(SCFA_DEPENDENCIES_ONLY DirectX-Headers SDL3 FAudio dxc-linux DirectXTex DirectXMath stb freetype msdfgen lunasvg
     meshoptimizer libjuice libdatachannel usrsctp plog mbedtls imgui vulkan ffmpeg exo2)
@@ -174,11 +176,11 @@ add_executable(scfa_ui_art_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/u
   "${PROJECT_SOURCE_DIR}/src/moho/ui/UiArt.cpp" "${PROJECT_SOURCE_DIR}/src/moho/ui/UiArtSvg.cpp")
 target_include_directories(scfa_ui_art_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_compile_options(scfa_ui_art_tests PRIVATE "SHELL:-include platform/PlatformDefines.h")
-target_link_libraries(scfa_ui_art_tests PRIVATE scfa_lunasvg zlib123 gtest_main)
+target_link_libraries(scfa_ui_art_tests PRIVATE scfa_lunasvg scfa_zlib gtest_main)
 add_test(NAME ui_art COMMAND scfa_ui_art_tests)
-# The coarser triangle lists (moho/mesh/MeshAutoLod.h), from the one source they cover.
+# The coarser triangle lists (moho/mesh/MeshAutoLod.h), from the two sources they cover.
 add_executable(scfa_mesh_auto_lod_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/mesh/MeshAutoLodTests.cpp"
-  "${PROJECT_SOURCE_DIR}/src/moho/mesh/MeshAutoLod.cpp")
+  "${PROJECT_SOURCE_DIR}/src/moho/mesh/MeshAutoLod.cpp" "${PROJECT_SOURCE_DIR}/src/moho/mesh/MeshBatchKey.cpp")
 target_include_directories(scfa_mesh_auto_lod_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_compile_options(scfa_mesh_auto_lod_tests PRIVATE "SHELL:-include platform/PlatformDefines.h")
 target_link_libraries(scfa_mesh_auto_lod_tests PRIVATE scfa_meshoptimizer gtest_main)
@@ -190,6 +192,13 @@ target_include_directories(scfa_mesh_bone_patch_tests PRIVATE "${PROJECT_SOURCE_
 target_compile_options(scfa_mesh_bone_patch_tests PRIVATE "SHELL:-include platform/PlatformDefines.h")
 target_link_libraries(scfa_mesh_bone_patch_tests PRIVATE gtest_main)
 add_test(NAME mesh_bone_patch COMMAND scfa_mesh_bone_patch_tests)
+# Whether a unit's texture says where its team colour goes (moho/mesh/TeamColourMask.h): pure bytes.
+add_executable(scfa_team_colour_mask_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/mesh/TeamColourMaskTests.cpp"
+  "${PROJECT_SOURCE_DIR}/src/moho/mesh/TeamColourMask.cpp")
+target_include_directories(scfa_team_colour_mask_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_compile_options(scfa_team_colour_mask_tests PRIVATE "SHELL:-include platform/PlatformDefines.h")
+target_link_libraries(scfa_team_colour_mask_tests PRIVATE gtest_main)
+add_test(NAME team_colour_mask COMMAND scfa_team_colour_mask_tests)
 # The geometry debug view's panel text (moho/render/GeometryDebug.h): pure text.
 add_executable(scfa_geometry_debug_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/render/GeometryDebugTextTests.cpp"
   "${PROJECT_SOURCE_DIR}/src/moho/render/GeometryDebugText.cpp")
@@ -291,11 +300,10 @@ target_include_directories(scfa_block_compression_tests PRIVATE
 target_link_libraries(scfa_block_compression_tests PRIVATE gtest_main)
 add_test(NAME block_compression COMMAND scfa_block_compression_tests)
 
-# Movies (moho/movie/sfd): FFmpeg 7.1.3 from the dependencies/ffmpeg submodule Windows compiles.
-# Its faf/ CMake build holds clang-cl configurations only, so here FFmpeg's own configure and make
-# build the same components (FAF_CONFIGURE_OPTIONS in dependencies/ffmpeg/faf/generate.sh) as static
-# libraries, with the pinned compiler, position-independent code for the executable, and no
-# autodetection, so no library of the build machine is picked up.
+# Movies (moho/movie/sfd): the FFmpeg and the parts of it that Windows compiles too (cmake/deps/ffmpeg/Options.cmake). Here
+# its own configure and make build them as static libraries, with the pinned compiler and position-independent code for the
+# executable.
+include("${PROJECT_SOURCE_DIR}/cmake/deps/ffmpeg/Options.cmake")
 include(ExternalProject)
 include(ProcessorCount)
 include(ScfaBuildOnce)
@@ -325,18 +333,18 @@ if(SCFA_PLATFORM_MACOS)
   set(_scfa_macos_tools "${CMAKE_C_COMPILER}" "${_scfa_macos_resources}" "${CMAKE_AR}" "${CMAKE_RANLIB}" "${CMAKE_NM}"
     "${_scfa_macos_sdk}/SDKSettings.json" "${_scfa_macos_sdk}/System/Library/CoreServices/SystemVersion.plist")
 endif()
-set(_scfa_ffmpeg "${SCFA_DEPENDENCIES_DIR}/ffmpeg")
+set(_scfa_ffmpeg "${SCFA_FFMPEG_DIR}")
 set(_scfa_ffmpeg_cc "")
 if(NOT EXISTS "${_scfa_ffmpeg}/configure")
-  message(FATAL_ERROR "FFmpeg sources not found in ${_scfa_ffmpeg} (git submodule update --init dependencies/ffmpeg)")
+  message(FATAL_ERROR "FFmpeg sources not found in ${_scfa_ffmpeg} (cmake -DSCFA_DEPENDENCIES_ONLY=ffmpeg -P cmake/ScfaDependencies.cmake)")
 endif()
 find_program(SCFA_MAKE make REQUIRED)
 scfa_options_for(_scfa_options compile ffmpeg FOR_ANOTHER_BUILD)
 list(JOIN _scfa_options " " _scfa_ffmpeg_cflags)
 if(SCFA_PLATFORM_MACOS)
-  # Apple's compiler driver finds the SDK only through -isysroot (CMake passes CMAKE_OSX_SYSROOT to
+  # The compiler's driver finds the SDK only through -isysroot (CMake passes CMAKE_OSX_SYSROOT to
   # its own targets, not to FFmpeg's configure); the same architecture and oldest macOS as the engine.
-  set(_scfa_ffmpeg_target_flags "-isysroot ${_scfa_macos_sdk} -arch ${CMAKE_OSX_ARCHITECTURES} -mmacosx-version-min=${CMAKE_OSX_DEPLOYMENT_TARGET}")
+  set(_scfa_ffmpeg_target_flags "${SCFA_MACOS_COMPILER_OPTION} -isysroot ${_scfa_macos_sdk} -arch ${CMAKE_OSX_ARCHITECTURES} -mmacosx-version-min=${CMAKE_OSX_DEPLOYMENT_TARGET}")
   # The library keeps these options and the names of its sources. Neither may name this checkout, which others share the
   # library with: a debugger finds the sources from the checkout's folder.
   string(APPEND _scfa_ffmpeg_cflags " ${_scfa_ffmpeg_target_flags}")
@@ -369,17 +377,28 @@ else()
     string(APPEND _scfa_ffmpeg_cc " -ffile-compilation-dir=.")
   endif()
 endif()
-set(_scfa_ffmpeg_options ${_scfa_ffmpeg_cross}
-  "--cc=${CMAKE_C_COMPILER}" "--ar=${CMAKE_AR}" "--ranlib=${CMAKE_RANLIB}" "--nm=${CMAKE_NM}"
-  --enable-pic --disable-autodetect --pkg-config=false
+# configure takes no tool whose path has a space, and writes each into the library: so it gets them by links in the folder
+# that it runs in, tools0, tools1, ...: as many as the tools have folders.
+set(_scfa_ffmpeg_tools "")
+set(_scfa_ffmpeg_links "")
+set(_scfa_folders "")
+set(_scfa_ffmpeg_asks cc ar ranlib nm)
+set(_scfa_ffmpeg_programs "${CMAKE_C_COMPILER}" "${CMAKE_AR}" "${CMAKE_RANLIB}" "${CMAKE_NM}")
+foreach(_scfa_option _scfa_path IN ZIP_LISTS _scfa_ffmpeg_asks _scfa_ffmpeg_programs)
+  cmake_path(GET _scfa_path PARENT_PATH _scfa_folder)
+  cmake_path(GET _scfa_path FILENAME _scfa_name)
+  list(FIND _scfa_folders "${_scfa_folder}" _scfa_index)
+  if(_scfa_index EQUAL -1)
+    list(LENGTH _scfa_folders _scfa_index)
+    list(APPEND _scfa_folders "${_scfa_folder}")
+    list(APPEND _scfa_ffmpeg_links COMMAND ln -sfn "${_scfa_folder}" "tools${_scfa_index}")
+  endif()
+  list(APPEND _scfa_ffmpeg_tools "--${_scfa_option}=tools${_scfa_index}/${_scfa_name}")
+endforeach()
+set(_scfa_ffmpeg_options ${_scfa_ffmpeg_cross} ${_scfa_ffmpeg_tools}
+  --enable-pic --pkg-config=false
   "--extra-cflags=${_scfa_ffmpeg_cflags}" "--extra-ldflags=${_scfa_ffmpeg_ldflags}"
-  --disable-x86asm --disable-everything --disable-programs --disable-doc --disable-network
-  --enable-static --disable-shared
-  --enable-avcodec --enable-avformat --enable-avutil --enable-swscale --enable-swresample
-  --enable-decoder=mpeg1video,mpeg2video,adpcm_adx,mp1,mp2,mp3
-  --enable-parser=mpegvideo,mpegaudio,adx
-  --enable-demuxer=mpegps,mpegvideo,adx,mp3
-  --enable-protocol=file)
+  ${SCFA_FFMPEG_OPTIONS})
 set(_scfa_ffmpeg_libs avformat avcodec swscale swresample avutil)
 list(TRANSFORM _scfa_ffmpeg_libs REPLACE "(.+)" "lib/lib\\1.a" OUTPUT_VARIABLE _scfa_ffmpeg_archives)
 if(SCFA_PLATFORM_MACOS)
@@ -394,6 +413,7 @@ if(SCFA_PLATFORM_MACOS)
       include/libswscale/swscale.h
     # configure writes the path it was started with into the library and takes none with a space in it.
     COMMAND ln -s "${_scfa_ffmpeg}" src
+    ${_scfa_ffmpeg_links}
     COMMAND src/configure --prefix=/ ${_scfa_ffmpeg_options}
     COMMAND "${SCFA_MAKE}" -j<JOBS>
     COMMAND "${SCFA_MAKE}" install-headers install-libs DESTDIR=<RESULT>
@@ -410,12 +430,20 @@ else()
     INSTALL_DIR "${_scfa_ffmpeg_prefix}"
     DOWNLOAD_COMMAND ""
     UPDATE_COMMAND ""
-    CONFIGURE_COMMAND "${_scfa_ffmpeg}/configure" --prefix=<INSTALL_DIR> ${_scfa_ffmpeg_options}
+    # By a link, as on the Mac: its sources lie in the cache of all checkouts, whose path can have a space.
+    CONFIGURE_COMMAND "${CMAKE_COMMAND}" -E create_symlink "${_scfa_ffmpeg}" src
+    ${_scfa_ffmpeg_links}
+    COMMAND src/configure --prefix=<INSTALL_DIR> ${_scfa_ffmpeg_options}
     BUILD_COMMAND "${SCFA_MAKE}" -j${_scfa_external_jobs} ${_scfa_ffmpeg_cc}
     INSTALL_COMMAND "${SCFA_MAKE}" install-headers install-libs
     BUILD_BYPRODUCTS ${_scfa_ffmpeg_archives})
-  scfa_submodule_state(_scfa_ffmpeg_state scfa_ffmpeg_build "${_scfa_ffmpeg}" "${_scfa_ffmpeg_prefix}")
-  ExternalProject_Add_StepDependencies(scfa_ffmpeg_build configure ${_scfa_ffmpeg_state})
+  # cmake/ScfaDependencies.cmake writes this file with every release that it unpacks, so another one is built in a folder that
+  # was kept. Sources that somebody put there by hand have none.
+  set(_scfa_ffmpeg_pin "")
+  if(EXISTS "${_scfa_ffmpeg}/.scfa-download")
+    set(_scfa_ffmpeg_pin "${_scfa_ffmpeg}/.scfa-download")
+  endif()
+  ExternalProject_Add_StepDependencies(scfa_ffmpeg_build configure ${_scfa_ffmpeg_pin})
   scfa_lost_files(_scfa_ffmpeg_lost scfa_ffmpeg_build "${_scfa_ffmpeg_prefix}" include lib)
   ExternalProject_Add_StepDependencies(scfa_ffmpeg_build install "${_scfa_ffmpeg_lost}")
   ExternalProject_Add_Step(scfa_ffmpeg_build list DEPENDEES install COMMAND ${_scfa_ffmpeg_lost_list})
@@ -440,6 +468,16 @@ target_link_libraries(scfa_vulkan_frame_failure_tests PRIVATE gtest_main)
 add_test(NAME vulkan_frame_failure COMMAND scfa_vulkan_frame_failure_tests)
 
 add_library(scfa_client_objs OBJECT ${_scfa_client_files})
+if(SCFA_PLATFORM_MACOS)
+  # Cmd+Q or a logout (issue #881). On its own, as Apple's BOOL is another type than that of the POSIX <Windows.h>.
+  add_library(scfa_mac_quit STATIC "${PROJECT_SOURCE_DIR}/src/platform/macos/Quit.cpp")
+  target_include_directories(scfa_mac_quit PRIVATE "${PROJECT_SOURCE_DIR}/src")
+  target_link_libraries(scfa_mac_quit PRIVATE scfa_codegen)
+  scfa_options_for(_scfa_options compile ours)
+  target_compile_options(scfa_mac_quit PRIVATE ${_scfa_options})
+  target_link_libraries(scfa_mac_quit PUBLIC "$<LINK_LIBRARY:FRAMEWORK,AppKit,CoreServices,Foundation>" objc)
+  target_link_libraries(scfa_client_objs PUBLIC scfa_mac_quit)
+endif()
 if(SCFA_DISK_IGNORES_CASE) # <windows.h> finds the stand-in Windows.h
   # scfa/gal/backends/common/ImageCodec.h spells <windows.h> for scfa_client_imaging, where DirectX-Headers'
   # adapter is that lowercase file; here it meets platform/posix/win32/Windows.h. A build on a disk of the other kind,
@@ -454,7 +492,7 @@ endforeach()
 add_dependencies(scfa_client_objs scfa_client_dxc scfa_client_imaging scfa_ffmpeg_build)
 # The in-game launcher's FAF sign-in and lobby (moho/app/OnlineLauncher.cpp; scfa_online, cmake/ScfaPosix.cmake).
 target_link_libraries(scfa_client_objs PUBLIC scfa_online scfa_update)
-target_link_libraries(scfa_client_objs PUBLIC scfa_sim_settings zlib123 scfa_monocypher scfa_zstd
+target_link_libraries(scfa_client_objs PUBLIC scfa_sim_settings scfa_zlib scfa_monocypher scfa_zstd
   FAudio-static SDL3::SDL3-static scfa_imgui_sdl  # FAudio names its static target FAudio-static, with no alias
   scfa_freetype scfa_msdfgen scfa_lunasvg scfa_meshoptimizer scfa_ffmpeg scfa_netlink)
 target_include_directories(scfa_client_objs PRIVATE
@@ -464,8 +502,10 @@ if(SCFA_PLATFORM_ANDROID) # the activity's surface, an ANativeWindow (scfa/gal/b
   target_link_libraries(scfa_client_objs PUBLIC android)
 endif()
 
-# Which window sizes a profile may hold (src/moho/app/WindowSize.h), as Windows runs it (tests/app): header-only.
-add_executable(scfa_display_rule_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/app/WindowSizeTests.cpp")
+# The sizes of a frame (src/scfa/view) and which window sizes a profile may hold (src/moho/app/WindowSize.h), as Windows
+# runs it (tests/view, tests/app): no window and no graphics card.
+add_executable(scfa_display_rule_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/view/ScreenSpacesTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/app/WindowSizeTests.cpp" "${PROJECT_SOURCE_DIR}/src/scfa/view/ScreenSpaces.cpp")
 target_include_directories(scfa_display_rule_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_link_libraries(scfa_display_rule_tests PRIVATE gtest_main)
 set_target_properties(scfa_display_rule_tests PROPERTIES FOLDER "Tests/Shell")
@@ -480,6 +520,14 @@ target_link_libraries(scfa_mouse_button_state_tests PRIVATE SDL3::Headers gtest_
 set_target_properties(scfa_mouse_button_state_tests PROPERTIES FOLDER "Tests/Shell")
 add_test(NAME mouse_button_state COMMAND scfa_mouse_button_state_tests)
 set_tests_properties(mouse_button_state PROPERTIES LABELS "Shell")
+
+# Which ways to close the game ask first (src/platform/shell/QuitRequest.h, issue #881): header-only, no window.
+add_executable(scfa_quit_request_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/shell/QuitRequestTests.cpp")
+target_include_directories(scfa_quit_request_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_link_libraries(scfa_quit_request_tests PRIVATE gtest_main)
+set_target_properties(scfa_quit_request_tests PROPERTIES FOLDER "Tests/Shell")
+add_test(NAME quit_request COMMAND scfa_quit_request_tests)
+set_tests_properties(quit_request PROPERTIES LABELS "Shell")
 
 # What the Vulkan backend checks against a device's limits (VulkanLimits.h), as Windows runs it
 # (tests/vulkan): header-only, on the Vulkan headers alone.
@@ -582,6 +630,17 @@ set_target_properties(scfa_set_focus_raise_tests PROPERTIES FOLDER "Tests/Shell"
 add_test(NAME set_focus_raise COMMAND scfa_set_focus_raise_tests)
 set_tests_properties(set_focus_raise PROPERTIES LABELS "Shell")
 
+# Who quits on macOS, the player or the system (src/platform/macos/Quit.h, issue #881): Apple events inside the
+# process, no window and no application object.
+if(SCFA_PLATFORM_MACOS)
+  add_executable(scfa_mac_quit_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/shell/MacQuitTests.cpp")
+  target_include_directories(scfa_mac_quit_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
+  target_link_libraries(scfa_mac_quit_tests PRIVATE scfa_mac_quit gtest_main)
+  set_target_properties(scfa_mac_quit_tests PROPERTIES FOLDER "Tests/Shell")
+  add_test(NAME mac_quit COMMAND scfa_mac_quit_tests)
+  set_tests_properties(mac_quit PROPERTIES LABELS "Shell")
+endif()
+
 # A unit's command queue as the UI reads it while a game server releases commands (tests/sim, as Windows runs it):
 # the client's own objects, so CI's Linux job runs it. The headless sources and their replay entry stay out.
 add_executable(scfa_user_command_queue_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/UserCommandQueueTests.cpp")
@@ -591,7 +650,9 @@ target_link_libraries(scfa_user_command_queue_tests PRIVATE
 add_test(NAME user_command_queue COMMAND scfa_user_command_queue_tests)
 # Where a building may be placed over another unit (tests/sim, as Windows runs it): the client's own objects, so CI's
 # Linux job runs it.
-add_executable(scfa_build_placement_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/BuildPlacementTests.cpp")
+add_executable(scfa_build_placement_tests EXCLUDE_FROM_ALL
+  "${PROJECT_SOURCE_DIR}/tests/sim/BuildPlacementTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/sim/BuildSnapTests.cpp")
 target_include_directories(scfa_build_placement_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_link_libraries(scfa_build_placement_tests PRIVATE
   scfa_sim scfa_client_objs scfa_client_dxc scfa_client_imaging scfa_directxtex_linux gtest_main)
@@ -647,9 +708,9 @@ set_tests_properties(water_body_tracker PROPERTIES LABELS "Render")
 # The engine's own Lua hooks and effects, which the engine mounts from the `scfa` folder next to
 # the executable at /scfa, replaced on every build as the Windows build does (src/CMakeLists.txt).
 add_custom_command(TARGET scfa_client POST_BUILD
-  COMMAND "${CMAKE_COMMAND}" -E rm -rf "$<TARGET_FILE_DIR:scfa_client>/scfa"
+  COMMAND "${CMAKE_COMMAND}" -E rm -rf "${CMAKE_CURRENT_BINARY_DIR}/scfa"
   COMMAND "${CMAKE_COMMAND}" -E copy_directory "${PROJECT_SOURCE_DIR}/data/scfa"
-          "$<TARGET_FILE_DIR:scfa_client>/scfa"
+          "${CMAKE_CURRENT_BINARY_DIR}/scfa"
   VERBATIM)
 # scfa-lua.nx2, FAF UI Lua that scfa-re ships until FAF releases it (cmake/ScfaLuaArchive.cmake).
 include("${PROJECT_SOURCE_DIR}/cmake/ScfaLuaArchive.cmake")
@@ -658,7 +719,7 @@ scfa_stage_fa_lua_archive(scfa_client "${CMAKE_CURRENT_BINARY_DIR}")
 include("${PROJECT_SOURCE_DIR}/cmake/ScfaUiTextures.cmake")
 scfa_stage_ui_archive(scfa_client "${CMAKE_CURRENT_BINARY_DIR}")
 if(SCFA_PLATFORM_MACOS OR SCFA_PLATFORM_ANDROID) # no build of DXC ships for either
-  # The shader compiler: DXC v1.9.2609 (cmake/ScfaDependencies.cmake, dxc-source) built with DXC's own
+  # The shader compiler: DXC (dxc-source) built with DXC's own
   # settings (cmake/caches/PredefinedParams.cmake: SPIR-V on, no LLVM targets), the dxcompiler library
   # alone. About four minutes on six cores.
   set(_scfa_dxc_prefix "${CMAKE_BINARY_DIR}/deps/dxc")
@@ -682,7 +743,7 @@ endif()
 if(SCFA_PLATFORM_MACOS) # MoltenVK and a source-built DXC: neither ships for macOS
   # DXC for this architecture and oldest macOS, which DxcGlue.cpp loads from beside the executable. Its messages hold
   # the names of its sources, which may not name this checkout either.
-  set(_scfa_dxc_flags "-w \"-ffile-prefix-map=${SCFA_DEPENDENCIES_DIR}/=dependencies/\" \"-ffile-prefix-map=<WORK>/=\"")
+  set(_scfa_dxc_flags "${SCFA_MACOS_COMPILER_OPTION} -w \"-ffile-prefix-map=${SCFA_DEPENDENCIES_DIR}/=dependencies/\" \"-ffile-prefix-map=<WORK>/=\"")
   string(REPLACE " Multi-Config" "" _scfa_dxc_generator "${CMAKE_GENERATOR}") # one configuration, and one place for it
   scfa_build_once(scfa_dxc_build
     NAME dxc
@@ -733,7 +794,7 @@ elseif(SCFA_PLATFORM_ANDROID) # a source-built DXC, cross-built: none ships for 
     BINARY_DIR "${_scfa_dxc_host}"
     DOWNLOAD_COMMAND ""
     UPDATE_COMMAND ""
-    CMAKE_ARGS ${_scfa_dxc_options} -DENABLE_SPIRV_CODEGEN=OFF
+    CMAKE_ARGS "-DCMAKE_INSTALL_PREFIX=<INSTALL_DIR>" ${_scfa_dxc_options} -DENABLE_SPIRV_CODEGEN=OFF
     BUILD_COMMAND "${CMAKE_COMMAND}" --build <BINARY_DIR> --target llvm-tblgen clang-tblgen -j${_scfa_external_jobs}
     INSTALL_COMMAND ""
     BUILD_BYPRODUCTS "${_scfa_dxc_host}/bin/llvm-tblgen" "${_scfa_dxc_host}/bin/clang-tblgen")
@@ -746,7 +807,7 @@ elseif(SCFA_PLATFORM_ANDROID) # a source-built DXC, cross-built: none ships for 
     BINARY_DIR "${_scfa_dxc_prefix}/build"
     DOWNLOAD_COMMAND ""
     UPDATE_COMMAND ""
-    CMAKE_ARGS ${_scfa_dxc_options}
+    CMAKE_ARGS "-DCMAKE_INSTALL_PREFIX=<INSTALL_DIR>" ${_scfa_dxc_options}
       "-DCMAKE_TOOLCHAIN_FILE=${CMAKE_TOOLCHAIN_FILE}" "-DSCFA_ANDROID_NDK=${SCFA_ANDROID_NDK}"
       # The build machine's table generators: DXC's cross build doesn't configure a native build of its own.
       "-DLLVM_NATIVE_BUILD=${_scfa_dxc_host}"
@@ -826,6 +887,78 @@ set_target_properties(scfa_tool_window_owner_tests PROPERTIES FOLDER "Tests/Shel
 add_test(NAME tool_window_owner COMMAND scfa_tool_window_owner_tests)
 set_tests_properties(tool_window_owner PROPERTIES LABELS "Shell")
 
+# The macOS client's app bundle, and the test of what Game Mode needs: the built bundle, and a full screen that covers
+# the display (tests/shell, on SDL's dummy video driver: no window appears).
+if(SCFA_PLATFORM_MACOS)
+  # GUARDED(speed): on macOS the client is an app bundle, scfa_client.app, that declares itself a game.
+  #   Why: macOS turns Game Mode (the CPU and the GPU for the game first) on only for a bundle whose Info.plist does;
+  #     for a bare executable, one with an embedded Info.plist included, it stays off.
+  #   Evidence: https://github.com/Draiget/scfa-re/blob/master/docs/playing/DISPLAY.md#game-mode-on-macos
+  #   Guard: https://github.com/Draiget/scfa-re/blob/master/tests/shell/MacGameModeTests.cpp fails without the bundle,
+  #     its keys or the links below.
+  #   To change it: repeat that section's measurement, then update this block, the section and the test together.
+  set(SCFA_APP_NAME "Forged Alliance")
+  set(SCFA_APP_IDENTIFIER io.github.draiget.scfa-re.client) # another app than the packaged one, for macOS
+  set(SCFA_APP_PROGRAM scfa_client)
+  set(SCFA_APP_SHOWN 0.0.0) # macOS wants numbers; the game shows its version itself
+  set(SCFA_APP_NUMBERS 0.0.0)
+  set(SCFA_APP_MIN_MACOS "${CMAKE_OSX_DEPLOYMENT_TARGET}")
+  configure_file("${PROJECT_SOURCE_DIR}/tools/release/macos/Info.plist.in"
+    "${CMAKE_CURRENT_BINARY_DIR}/generated/ClientInfo.plist" @ONLY)
+  # The Dock's picture, also without the packaged app: https://github.com/Draiget/scfa-re/issues/878
+  set(SCFA_CLIENT_ICON "${CMAKE_CURRENT_BINARY_DIR}/generated/AppIcon.icns")
+  add_custom_command(OUTPUT "${SCFA_CLIENT_ICON}"
+    COMMAND "${CMAKE_COMMAND}" "-DLOGO=${PROJECT_SOURCE_DIR}/docs/images/logo.png" "-DICON=${SCFA_CLIENT_ICON}"
+            -P "${PROJECT_SOURCE_DIR}/cmake/ScfaMacosIcon.cmake"
+    DEPENDS "${PROJECT_SOURCE_DIR}/docs/images/logo.png" "${PROJECT_SOURCE_DIR}/cmake/ScfaMacosIcon.cmake"
+    COMMENT "Making the client's icon"
+    VERBATIM)
+  target_sources(scfa_client PRIVATE "${SCFA_CLIENT_ICON}")
+  set_source_files_properties("${SCFA_CLIENT_ICON}" PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
+  set_target_properties(scfa_client PROPERTIES
+    MACOSX_BUNDLE ON
+    MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_BINARY_DIR}/generated/ClientInfo.plist")
+  # The engine reads its files beside its program, in the bundle. They stay in the build folder, where the programs
+  # built next to the client look for them too, and the bundle links to them. A link leads nowhere until its file is
+  # there: scfa-ui.nx2 is optional, `server`, which the launcher starts to host a game, is a target of its own,
+  # headless_live simulates carried players (cmake/ScfaPosix.cmake), and faf-uid is the player's. What the game writes
+  # goes to the build folder too (platform/ProgramFolder.h).
+  set(_scfa_client_links)
+  foreach(_file scfa scfa-lua.nx2 scfa-ui.nx2 libMoltenVK.dylib libdxcompiler.dylib server headless_live faf-uid)
+    list(APPEND _scfa_client_links
+      COMMAND "${CMAKE_COMMAND}" -E create_symlink "../../../${_file}" "$<TARGET_FILE_DIR:scfa_client>/${_file}")
+  endforeach()
+  # scfa_client in the build folder starts the program in the bundle, Game Mode included. It also takes the place of
+  # the bare executable that an older build left there, which would go on starting the old version.
+  add_custom_command(TARGET scfa_client POST_BUILD
+    ${_scfa_client_links}
+    COMMAND "${CMAKE_COMMAND}" -E create_symlink "scfa_client.app/Contents/MacOS/scfa_client"
+            "${CMAKE_CURRENT_BINARY_DIR}/scfa_client"
+    VERBATIM)
+
+  add_executable(scfa_mac_game_mode_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/shell/MacGameModeTests.cpp")
+  target_include_directories(scfa_mac_game_mode_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
+  target_compile_definitions(scfa_mac_game_mode_tests PRIVATE
+    "SCFA_TEST_CLIENT_BUNDLE=\"${CMAKE_CURRENT_BINARY_DIR}/scfa_client.app\""
+    "SCFA_TEST_CLIENT_PROGRAM=\"$<TARGET_FILE:scfa_client>\""
+    "SCFA_TEST_BUILD_FOLDER=\"${CMAKE_CURRENT_BINARY_DIR}\"")
+  target_link_libraries(scfa_mac_game_mode_tests PRIVATE
+    scfa_sim scfa_client_objs scfa_client_dxc scfa_client_imaging scfa_directxtex_linux gtest_main
+    "$<LINK_LIBRARY:FRAMEWORK,CoreFoundation>")
+  add_dependencies(scfa_mac_game_mode_tests scfa_client) # the tests read the built bundle
+  set_target_properties(scfa_mac_game_mode_tests PROPERTIES FOLDER "Tests/Shell")
+  add_test(NAME mac_game_mode COMMAND scfa_mac_game_mode_tests)
+  set_tests_properties(mac_game_mode PROPERTIES LABELS "Shell")
+endif()
+
+# A player's quit arrives in the game (src/platform/sdl/WindowSdl.cpp, issue #881): SDL's dummy driver, no window.
+add_executable(scfa_quit_queue_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/shell/QuitQueueTests.cpp")
+target_include_directories(scfa_quit_queue_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_link_libraries(scfa_quit_queue_tests PRIVATE
+  scfa_sim scfa_client_objs scfa_client_dxc scfa_client_imaging scfa_directxtex_linux gtest_main)
+set_target_properties(scfa_quit_queue_tests PROPERTIES FOLDER "Tests/Shell")
+add_test(NAME quit_queue COMMAND scfa_quit_queue_tests)
+set_tests_properties(quit_queue PROPERTIES LABELS "Shell")
 if(SCFA_PLATFORM_MACOS) # MoltenVK comes with the client
   # The engine and SDL load the same Vulkan library, wherever the client is started (tests/vulkan). Only the start of
   # the window layer, the loader and what these two call, so that a workflow builds it in minutes. What they name of the
@@ -842,7 +975,7 @@ if(SCFA_PLATFORM_MACOS) # MoltenVK comes with the client
     "${PROJECT_SOURCE_DIR}/src" "${SCFA_DEPENDENCIES_DIR}/vulkan/include"
     "${SCFA_DEPENDENCIES_DIR}/DirectX-Headers/include/directx")
   target_compile_options(scfa_vulkan_library_tests PRIVATE -Wno-nonportable-include-path)
-  target_link_libraries(scfa_vulkan_library_tests PRIVATE scfa_sim_settings SDL3::SDL3-static gtest_main)
+  target_link_libraries(scfa_vulkan_library_tests PRIVATE scfa_sim_settings scfa_mac_quit SDL3::SDL3-static gtest_main)
   add_dependencies(scfa_vulkan_library_tests scfa_moltenvk)
   set_target_properties(scfa_vulkan_library_tests PROPERTIES FOLDER "Tests/Vulkan")
   add_test(NAME vulkan_library COMMAND scfa_vulkan_library_tests)

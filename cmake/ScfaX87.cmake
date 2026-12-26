@@ -52,8 +52,8 @@ add_executable(scfa_x87_soft_tests EXCLUDE_FROM_ALL
   "${PROJECT_SOURCE_DIR}/tests/x87_soft/X87SoftTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/x87_soft/X87HardCaseTests.cpp")
 target_link_libraries(scfa_x87_soft_tests PRIVATE scfa_x87_cases gtest_main)
-# The hard cases go into the program, which CI also runs on machines without the sources. A header CMake writes:
-# the Linux builds' clang 18 has no #embed.
+# The hard cases go into the program, which CI also runs on machines without the sources. CMake writes
+# the header: the oldest compilers of cmake/settings/tools.cmake have no #embed.
 set(_scfa_x87_hard_cases "${PROJECT_SOURCE_DIR}/tests/x87_reference/hard-cases.txt")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${_scfa_x87_hard_cases}")
 file(READ "${_scfa_x87_hard_cases}" _text)
@@ -134,7 +134,19 @@ foreach(_target scfa_x87_soft scfa_x87_cases scfa_x87_soft_tests scfa_x87_soft_d
 endforeach()
 scfa_glob_pattern(_scfa_x87_root "${PROJECT_SOURCE_DIR}")
 file(GLOB _scfa_x87_settings CONFIGURE_DEPENDS "${_scfa_x87_root}/cmake/settings/*.cmake")
+# The profile that the ARM64 build of the workflow takes, the names it is found by, and what makes both ready: another
+# recording gives the routines another machine code.
+scfa_processors(_scfa_x87_rows ANDROID ARM64)
+list(GET _scfa_x87_rows 0 _scfa_x87_row)
+scfa_processor_profile(_scfa_x87_profile "${_scfa_x87_row}" ANDROID)
+# One for a single compiler goes before it, so each of them counts from the day it is stored.
+cmake_path(GET _scfa_x87_profile FILENAME _scfa_x87_name)
+string(REGEX REPLACE "(-[a-z]+-[0-9]+)?[.]profdata$" "" _scfa_x87_name "${_scfa_x87_name}")
+file(GLOB _scfa_x87_profiles CONFIGURE_DEPENDS "${_scfa_x87_root}/cmake/pgo/${_scfa_x87_name}*.profdata")
 list(APPEND _scfa_x87_inputs
+  ${_scfa_x87_profiles}
+  "${PROJECT_SOURCE_DIR}/cmake/pgo/apple-to-ndk.txt"
+  "${PROJECT_SOURCE_DIR}/cmake/ScfaPgoNames.cmake"
   # Intel's results: the program holds the hard cases, scfa_x87_soft_digest reads the digests.
   "${_scfa_x87_hard_cases}"
   "${PROJECT_SOURCE_DIR}/tests/x87_reference/digests.txt"
@@ -158,9 +170,8 @@ list(APPEND _scfa_x87_inputs
   "${PROJECT_SOURCE_DIR}/.gitmodules"
   "${PROJECT_SOURCE_DIR}/CMakeLists.txt"
   "${PROJECT_SOURCE_DIR}/CMakePresets.json"
-  "${PROJECT_SOURCE_DIR}/dependencies/ffmpeg"
   "${PROJECT_SOURCE_DIR}/dependencies/patches/**"
-  "${PROJECT_SOURCE_DIR}/dependencies/zlib-1.2.3"
+  "${PROJECT_SOURCE_DIR}/dependencies/zlib"
   "${PROJECT_SOURCE_DIR}/docs/reference/SWITCHES.md")
 list(JOIN _scfa_x87_inputs "\n" _scfa_x87_inputs)
 file(CONFIGURE OUTPUT "${CMAKE_BINARY_DIR}/x87-inputs.txt" CONTENT "${_scfa_x87_inputs}\n" @ONLY)

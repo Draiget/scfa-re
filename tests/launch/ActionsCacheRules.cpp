@@ -504,9 +504,7 @@ namespace
       std::set<std::string> wanted{"CMakeLists.txt", "CMakePresets.json"};
       if (!of_libraries) {
         wanted.insert(docs.begin(), docs.end()); // cmake/ScfaBuildInfo.cmake, a step of nearly every program
-        wanted.insert(
-          {".gitmodules", "dependencies/ffmpeg", "dependencies/zlib-1.2.3", "dependencies/patches/x.patch"}
-        );
+        wanted.insert({".gitmodules", "dependencies/zlib", "dependencies/patches/x.patch"});
       }
       if (text.contains("runs-on: windows")) {
         wanted.insert("tests/CMakeLists.txt"); // cmake/ScfaPosix.cmake has the tests of the other systems
@@ -569,14 +567,14 @@ TEST(
   );
   expect(
     ".github/workflows/replay-check.yml",
-    "key: deps-${{ hashFiles('cmake/ScfaDependencies.cmake') }}",
-    "key: deps-${{ hashFiles('cmake/ScfaDependencies.cmake', 'x') }}",
+    "key: deps-${{ hashFiles('cmake/settings/tools.cmake') }}",
+    "key: deps-${{ hashFiles('cmake/settings/tools.cmake', 'x') }}",
     "the key of deps- is "
   );
   expect(
     ".gitattributes",
-    "cmake/ScfaDependencies.cmake text eol=lf",
-    "cmake/ScfaDependencies.cmake text",
+    "cmake/settings/tools.cmake text eol=lf",
+    "cmake/settings/tools.cmake text",
     "has other line ends on Windows"
   );
   expect(kFills, "gradle-caches-${{ hashFiles(", "gradle-caches-${{ hashFiles('x', ", "it keeps gradle-caches-");
@@ -697,7 +695,7 @@ TEST(
   );
   expect(kAndroid, "      - \"dependencies/**\"\n", "      - \"dependencies/*\"\n", "leaves out dependencies/patches");
   expect(
-    kAndroid, "      - \"dependencies/**\"\n", "      - \"dependencies/patches/**\"\n", "leaves out dependencies/ffmpeg"
+    kAndroid, "      - \"dependencies/**\"\n", "      - \"dependencies/patches/**\"\n", "leaves out dependencies/zlib"
   );
   // The last pattern that fits decides, and a list may stand in one line.
   constexpr const char* kMemory = ".github/workflows/asan.yml";

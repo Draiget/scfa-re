@@ -22,6 +22,15 @@
 
 namespace
 {
+  // The commands that the tests start fetch no tools (cmake/launch/fetch.cmake).
+  const bool kToolsAreGiven = [] {
+#if SCFA_PLATFORM_WINDOWS
+    return _putenv_s("SCFA_TOOLS_READY", "given") == 0;
+#else
+    return setenv("SCFA_TOOLS_READY", "given", 1) == 0;
+#endif
+  }();
+
   std::string Case(
     const std::string& name
   )
@@ -153,7 +162,7 @@ TEST(
   ACacheThatAnotherAccountCanChangeIsNotUsed
 )
 {
-  const std::string work = (std::filesystem::path(testing::TempDir()) / "scfa-cache-rights").generic_string();
+  const std::string work = rules::WorkFolder("cache-rights").generic_string();
   const std::string group =
     "  it can be written by each user of its group, which `chmod -R go-w <work>/above/cache` ends\n";
   const std::string above =
@@ -431,7 +440,7 @@ TEST(
   FormattingAPartKeepsTheRest
 )
 {
-  const std::filesystem::path work = std::filesystem::path(testing::TempDir()) / "scfa-format";
+  const std::filesystem::path work = rules::WorkFolder("format");
   std::filesystem::create_directories(work);
   const auto write = [&](const char* name, const std::string& text) {
     std::ofstream(work / name, std::ios::binary) << text;
@@ -707,37 +716,6 @@ TEST(
   );
 }
 
-// Most computers have a Python that cannot unpack FAF's replays. What is fetched for it runs on somebody's computer, so
-// only a file whose digest is in the list may come, and it goes into this checkout.
-TEST(
-  Programs,
-  AnOlderPythonGetsWhatItLacks
-)
-{
-  const std::string used = "  Python 3.9 cannot unpack zstd, so the package zstandard is used, in tmp/python\n";
-  const std::string rest = " --target <folder> --require-hashes --only-binary :all: --requirement "
-                           "cmake/launch/replays/requirements.txt\n";
-  const std::string uv = "  uv pip install --quiet --python /bin/python3" + rest;
-  const std::string folder = "tmp/python/zstandard-3.9-linux-x86-64-<digest>";
-  const std::string failed = "  zstandard-3.9-linux-x86-64-<digest> could not be fetched.\n"
-                             "A Python of 3.14 or newer needs no such package. To install one: get python\n"
-                             "  status 1\n";
-  EXPECT_EQ(
-    Case("python"),
-    "one that unpacks\n"
-    "an old one, with uv\n" +
-      used + uv + "  PYTHONPATH=" + folder + "\nwith pip, and a place of the user\n" + used +
-      "  /bin/python3 -m pip install --quiet --disable-pip-version-check" + rest + "  PYTHONPATH=" + folder +
-      ":/mine\na file with another digest\n" + used + uv + failed + "nothing that fetches\n" + used +
-      "  /bin/python3 has no pip, and uv is not installed. To install one of them: get uv\n" + failed +
-      "too old\n  The recorded games need Python 3.9 or newer, and /bin/python3 is 3.8. To install one: get python\n"
-      "  status 1\n"
-      "none\n  The recorded games need python3, which does not start here. To install it: get python3\n  status 1\n"
-  );
-}
-
-// Else a script fails somewhere in it, and nothing says that Python is the reason
-// (https://github.com/Draiget/scfa-re/issues/1014).
 TEST(
   Programs,
   AScriptStartsOnlyWithAPythonThatIsNewEnough
@@ -1206,24 +1184,65 @@ TEST(
   const std::string inside = ".app/Contents/Developer";
   const std::string old = applications + "9" + inside;
   const std::string recent = applications + "10" + inside;
-  const std::string tools = "/Library/Developer/CommandLineTools";
-  const auto takes = [](const std::string& folder, const std::string& chosen) {
-    return "  " + folder + "/clang++, DEVELOPER_DIR=" + chosen + "\n";
+  const auto takes = [](const std::string& chosen) {
+    return "  /llvm/bin/clang++, DEVELOPER_DIR=" + chosen + "\n";
   };
   const auto changes = [&](const std::string& folder) {
     return "  NOTICE: NOTE: This build uses " + folder +
-      ": the active Xcode has Apple clang 1.0.0, and the build needs <pin>.\n" + takes(folder, folder);
+      ": the active Xcode has the macOS SDK 1.0.0, and the build needs <pin>.\n" + takes(folder);
   };
   const std::string stops =
-    "  FATAL_ERROR: The build needs Apple clang <pin> or newer, and this one is 1.0.0. To install it:\n"
+    "  FATAL_ERROR: The build needs a macOS SDK <pin> or newer, and this one is 1.0.0. To install it:\n"
     "  the newest Xcode, from the App Store or beside yours from https://xcodereleases.com\n";
+  // The newest Xcode is what does not fit a release here.
+  const std::string itsXcode =
+    " To install it:\n"
+    "  an Xcode with the macOS SDK <pin>, beside yours from https://xcodereleases.com, which names the SDK of each\n";
+  const auto stopsRelease = [&](const std::string& has) {
+    return "  FATAL_ERROR: A package with the version of a release is made with a macOS SDK <pin>, and this one is " +
+      has + "." + itsXcode;
+  };
+  const std::string fetches =
+    "  FATAL_ERROR: The build needs LLVM <llvm> or newer, and this one is 1.0.0. To install it:\n  scfa fetch\n";
   EXPECT_EQ(
     Case("xcodes"),
-    "<the active one of two>\n" + takes(old, "") + "<the other one of two>\n" + changes(old) +
-      "<both but not the active tools>\n" + changes(recent) + "<none of two>\n" + stops + takes(recent, "") +
-      "<a newer one is active>\n" + takes(recent, "") + "<a newer one beside one that is too old>\n" + changes(recent) +
-      "<one>\n" + takes(recent, "") + "<only Apple's tools>\n" + takes(tools, "") +
-      "<only Apple's tools, another version>\n" + stops + takes(tools, "")
+    "<the active one of two>\n" + takes("") + "<the other one of two>\n" + changes(old) +
+      "<both but not the active tools>\n" + changes(recent) + "<none of two>\n" + stops + takes("") +
+      "<a newer one is active>\n" + takes("") + "<a newer one beside one that is too old>\n" + changes(recent) +
+      "<a release, and a newer one is active>\n  NOTICE: NOTE: This build uses " + old +
+      ": the active Xcode has the macOS SDK 99.0.0, and the build needs <pin>.\n" + takes(old) +
+      "<a release, and only a newer one>\n" + stopsRelease("99.0.0") + takes("") +
+      "<a release, and only an older one>\n"
+      "  FATAL_ERROR: The build needs a macOS SDK <pin> or newer, and this one is 1.0.0." +
+      itsXcode + stopsRelease("1.0.0") + takes("") + "<one>\n" + takes("") + "<only Apple's tools>\n" + takes("") +
+      "<only Apple's tools, another version>\n" + stops + takes("") + "<an LLVM that is too old>\n" + fetches +
+      takes("")
+  );
+}
+
+// CMake keeps the compiler of a build folder for good: https://github.com/Draiget/scfa-re/issues/1090
+TEST(
+  Programs,
+  ABuildFolderKeepsOneCompiler
+)
+{
+  EXPECT_EQ(
+    Case("compilers"),
+    "the same: \na raise: --fresh\nthe system's, and one was fetched: --fresh\nthe system's: \n"
+    "an own LLVM, in one of Xcode: --fresh\nan own LLVM: \n"
+  );
+}
+
+TEST(
+  Programs,
+  ABuildFolderGetsTheNewNinja
+)
+{
+  EXPECT_EQ(
+    Case("ninjas"),
+    "/right/ninja, Ninja: \n/right/ninja, Visual Studio 17 2022: \n"
+    "/old/ninja, Ninja: -DCMAKE_MAKE_PROGRAM=/right/ninja\n/old/ninja, Visual Studio 17 2022: \n"
+    "/gone/ninja, Ninja: -DCMAKE_MAKE_PROGRAM=/right/ninja\n/gone/ninja, Visual Studio 17 2022: \n"
   );
 }
 
@@ -1398,7 +1417,7 @@ TEST(
   AWorkflowTellsAStepThatStandsFromOneThatWorks
 )
 {
-  const std::string work = (std::filesystem::path(testing::TempDir()) / "scfa-progress").generic_string();
+  const std::string work = rules::WorkFolder("progress").generic_string();
   const auto log = [&](const std::string& works) {
     return rules::Prints(
       "\"-DWORK=" + work + "\" -DWORKS=" + works + " -P \"" +
@@ -1412,4 +1431,37 @@ TEST(
   const std::string standing = log("OFF");
   EXPECT_TRUE(standing.contains("step: 1 of 9, the same for ")) << standing;
   EXPECT_TRUE(standing.contains("what runs: a_test_that_waits") && standing.contains("status 1")) << standing;
+}
+
+// GitHub answers 504 for a while now and then. What is not there, or is another file, is not there the next time
+// either.
+TEST(
+  Programs,
+  AskAServerAgainThatRefusesForTheMoment
+)
+{
+  EXPECT_EQ(
+    Case("refused"),
+    " a 200, failure:\n"
+    " a 504, 1 s, a 200, failure:\n"
+    " a 504, b 404, 1 s, a broken, 2 s, a 200, failure:\n"
+    " a 404, b 404, failure:  a: HTTP response code said error  b: HTTP response code said error\n"
+    " a other, b 404, failure:  a: SHA256 other, expected 200  b: HTTP response code said error\n"
+    " a 504, b 404, 1 s, a 504, 2 s, a 504, 4 s, a 504, 8 s, a 504, 16 s, a 504, failure:"
+    "  b: HTTP response code said error  a: HTTP response code said error\n"
+    " 503 without a reason: ON\n"
+    " 404 with 503 in a header: OFF\n"
+    " a proxy's 403, which curl calls a broken connection: OFF\n"
+    " half a file: ON\n"
+    " silence: ON\n"
+    " no such server: OFF\n"
+    " no connection: OFF\n"
+    " git, error: 504: ON\n"
+    " git, error: 404: OFF\n"
+    " git, error: 5040: OFF\n"
+    " git, RPC failed; HTTP 403 The requested URL returned error: 403: OFF\n"
+    " git, RPC failed; curl 56 reset by peer: ON\n"
+    " git, Could not connect to server: OFF\n"
+    " git, repository 'x' not found: OFF\n"
+  );
 }

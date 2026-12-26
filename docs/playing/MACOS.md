@@ -25,8 +25,8 @@ The release's notes say whether Apple has checked the app. When it has not, macO
 
 ## You need
 
-- An Apple silicon Mac (M1 or later) with macOS 14 or newer.
-- To build the app: room for DXC and FFmpeg, which it compiles as well as the engine, and an Apple clang that is at least `FLOOR` of the row `MACOS clang` in [`cmake/settings/tools.cmake`](../../cmake/settings/tools.cmake). [Which Xcode has it](https://xcodereleases.com/). With an older one, see [Another compiler](#another-compiler).
+- An Apple silicon Mac (M1 or later) with macOS from the row `MACOS oldest-macos` of [`tools.cmake`](../../cmake/settings/tools.cmake) on.
+- To build the app: room for DXC and FFmpeg, which it compiles as well as the engine, and an Xcode whose macOS SDK is at least `RELEASE` of the row `MACOS sdk` in [`cmake/settings/tools.cmake`](../../cmake/settings/tools.cmake). [Which Xcode has it](https://xcodereleases.com/). With an older one, see [Another Xcode](#another-xcode). The compiler itself is LLVM's, and the build fetches it.
 - **Supreme Commander: Forged Alliance** from Steam or GOG, with its files on this Mac ([Getting the game files](#getting-the-game-files)).
 - A free [FAF account](https://www.faforever.com).
 
@@ -77,6 +77,8 @@ After that the app goes straight into the game, whose own launcher keeps FAF's g
 
 The first time you host a game **On my PC**, macOS may ask whether `server` may accept incoming connections: allow it, or other players can't join.
 
+During a match or a replay, Cmd+Q and **Quit** in the Dock ask first, as closing the window does. With the option **Quick Exit** none of them asks. Logging out, restarting or shutting down the Mac ends the game without a question.
+
 ## Getting the game files
 
 The engine needs Forged Alliance's data: its `gamedata`, `fonts`, `sounds`, `movies` and `maps` folders. The game itself is for Windows, but only its data is used, so it just has to be on the Mac. `~/Games/scfa/ForgedAlliance` is found without asking.
@@ -115,13 +117,14 @@ The engine needs Forged Alliance's data: its `gamedata`, `fonts`, `sounds`, `mov
 
 - **The app quits at once, or shows a dialog about a missing file:** read `~/Library/Logs/scfa-re/launcher.log` and `game.log`. After a crash, a `scfa_crash_<date>.txt` sits in the same folder: attach it and `game.log` to an [issue](https://github.com/Draiget/scfa-re/issues) and say it is the macOS build.
 - **FAF's sign-in code expired, or the download stopped:** open the app again. Files that already finished are kept.
-- **"The build needs Apple clang ... or newer":** see [Another compiler](#another-compiler).
-- **`ld: tapi error: malformed file ... unknown architecture arm64e`:** the compiler and the macOS SDK came from different Xcodes, for example after a macOS update brought newer Command Line Tools. The build takes the SDK from the compiler's own Xcode, so this means `-DCMAKE_OSX_SYSROOT` names another one: leave it out.
+- **"The build needs a macOS SDK ... or newer":** see [Another Xcode](#another-xcode).
+- **"The build needs LLVM ... or newer":** `./scfa fetch` brings it.
+- **`ld: tapi error: malformed file ... unknown architecture arm64e`:** the linker and the macOS SDK came from different Xcodes, for example after a macOS update brought newer Command Line Tools. The build takes both from one Xcode, so this means `-DCMAKE_OSX_SYSROOT` names another one: leave it out.
 - **macOS does not open the app:** Apple has not checked it. [Opening it the first time](#opening-it-the-first-time) has the steps.
 
-### Another compiler
+### Another Xcode
 
-A build takes the active Xcode when its clang is new enough: `FLOOR` of `MACOS clang` in [`cmake/settings/tools.cmake`](../../cmake/settings/tools.cmake). When it is older, put a newer Xcode ([list](https://xcodereleases.com/)) into `/Applications`, beside yours and under a name of its own, such as `Xcode_<version>.app`. Every build finds it there and says so; which one is active on your Mac stays as it is.
+A build takes the active Xcode when its SDK is new enough: `RELEASE` of `MACOS sdk` in [`cmake/settings/tools.cmake`](../../cmake/settings/tools.cmake). When it is older, put a newer Xcode ([list](https://xcodereleases.com/)) into `/Applications`, beside yours and under a name of its own, such as `Xcode_<version>.app`. Every build finds it there and says so; which one is active on your Mac stays as it is.
 
 ## What the app holds
 

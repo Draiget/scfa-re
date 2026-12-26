@@ -259,12 +259,15 @@ function Follow(key, stepFn)
     return true
 end
 
+--- True when one was running.
 function StopFollow(key)
-    if followers[key] then
-        followers[key] = nil
-        followerCount = math.max(0, followerCount - 1)
-        StopDriverIfIdle()
+    if not followers[key] then
+        return false
     end
+    followers[key] = nil
+    followerCount = math.max(0, followerCount - 1)
+    StopDriverIfIdle()
+    return true
 end
 
 --- Critically-damped spring smooth scroll position in `[0, max]` driving `onApply(current)`.
@@ -416,6 +419,62 @@ function SmoothScroll(key, onApply, opts)
     return scroller
 end
 
+--- Exponential inertial fling glide driven by `Follow(key, ...)`, frame-rate independent across 60/120+ Hz.
+--- `opts.getState()` returns `cur, minPos, maxPos, pxPerUnit`; `opts.apply(pos)` jumps immediately to `pos`.
+function Fling(key, velPx, opts)
+    StopFollow(key)
+    velPx = velPx or 0
+    local decel = opts.decel or 2.2
+    local minSpeed = opts.minSpeedPx or 25
+    local stopSpeed = opts.stopSpeedPx or 6
+    local externalTol = opts.externalTol or 0.001
+    if ReduceMotion() or math.abs(velPx) < minSpeed then
+        return false
+    end
+    if opts.animRoot then
+        Ensure(opts.animRoot)
+    else
+        local getFrame = rawget(_G, 'GetFrame')
+        if getFrame then
+            Ensure(getFrame(0))
+        end
+    end
+    local cur, minPos, maxPos, pxPerUnit = opts.getState()
+    if not pxPerUnit or pxPerUnit <= 0 or maxPos <= minPos then
+        return false
+    end
+    local vel = -velPx / pxPerUnit
+    local lastApplied = cur
+    Follow(key, function(dt)
+        local pos, lo, hi, scale = opts.getState()
+        if not scale or scale <= 0 or hi <= lo then
+            return false
+        end
+        if math.abs(pos - lastApplied) > externalTol then
+            return false
+        end
+        local decay = math.exp(-decel * dt)
+        local nextPos = pos + vel * (1 - decay) / decel
+        vel = vel * decay
+        local hitEdge = false
+        if nextPos <= lo then
+            nextPos = lo
+            hitEdge = true
+        elseif nextPos >= hi then
+            nextPos = hi
+            hitEdge = true
+        end
+        opts.apply(nextPos)
+        local appliedPos = opts.getState()
+        lastApplied = appliedPos or nextPos
+        if hitEdge or math.abs(vel) * scale <= stopSpeed then
+            return false
+        end
+        return true
+    end)
+    return true
+end
+
 --- How many tweens run (tests).
 function Running()
     return count + followerCount
@@ -512,6 +571,7 @@ function DialogOut(root, done)
     end
     -- one hidden already (with the panel it stands in) has nothing to fade, and the engine would never say it is done
     if root.SetHideTransition and not ReduceMotion() and not root:IsHidden() then
+        pcall(import('/scfa/modules/lua/ui/remaster/opening.lua').Close, root)
         root:SetHideTransition({ alpha = 0, seconds = 0.14, ease = 'in', notify = true })
         root.OnTransitionDone = function(self, leaving)
             if leaving then
@@ -533,6 +593,11 @@ function Leave(root)
             root:Destroy()
         end
     end)
+end
+
+--- Whether something new on screen moves into its place now: motion is on, and nothing is built again quietly.
+function Moves()
+    return not ReduceMotion() and GetSystemTimeSeconds() >= quietUntil
 end
 
 --- A panel without a cover opening (a vote, an offer): it fades in and drops `drop` units (8) into its place.
