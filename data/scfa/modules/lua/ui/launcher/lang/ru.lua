@@ -149,6 +149,9 @@ Strings = {
     ['Press a key'] = 'Нажмите клавишу',
     ['For %s. Hold Ctrl, Alt or Shift with it for a combination.'] =
         'Для действия «%s». Для сочетания удерживайте Ctrl, Alt или Shift.',
+    ['Tap a key'] = 'Коснитесь клавиши',
+    ['For %s. Tap Ctrl, Alt or Shift too for a combination.'] =
+        'Для действия «%s». Для сочетания коснитесь также Ctrl, Alt или Shift.',
     ['Use this key'] = 'Назначить',
     ['%s is in use for "%s". It moves to %s, and that action keeps no key.'] =
         '%s уже назначена на «%s». Она перейдёт к действию «%s», а у того клавиши не останется.',
