@@ -2693,7 +2693,14 @@ function Launcher:InstallModAndRestart(mod, action)
             ReportError(T("%s's game files are installed; not switching, as a game started meanwhile.", ModName(mod)))
             return
         end
-        -- It took a while: a lobby, the options or a dialog the player opened meanwhile stays.
+        -- The menu battle that still loads is nothing the player does.
+        while Battle.Loading() and not Battle.InBattle() do
+            WaitSeconds(0.25)
+            if self.left or (current and current ~= self) then
+                return
+            end
+        end
+        -- It took a while: a lobby, changed options or a dialog the player opened meanwhile stays.
         if self.updates and not self.updates:SafeToRebuild() then
             ReportError(T("%s's game files are installed; not switching while you are doing something else. Choose it again to switch.",
                 ModName(mod)))
@@ -2753,6 +2760,9 @@ function Launcher:RestartOn(mod, action, installed)
             return true
         end
         LOG('LAUNCHER: not on the files of ' .. mod .. ' in place: ' .. tostring(refused))
+        if Look.Platform() == 'android' then -- the app can't start itself again
+            return false, T("Can't switch to %s: %s", ModName(mod), tostring(refused))
+        end
     end
     if not rawget(_G, 'FafOnline_RestartOn') then
         return false, T("This build can't switch featured mod.")

@@ -74,6 +74,8 @@ namespace
           if path == '/scfa/modules/lua/ui/launcher/battle.lua' then return battle end
           if path == '/scfa/modules/lua/ui/launcher/switchmod.lua' then return switchMod end
           if path == '/scfa/modules/lua/ui/launcher/theme.lua' then return theme end
+          if path == '/scfa/modules/lua/ui/launcher/look.lua' then
+            return { Platform = function() return android and 'android' or 'windows' end } end
           if path == '/scfa/modules/lua/ui/launcher/widgets.lua' then return widgets end
           if path == '/scfa/modules/lua/ui/launcher/gamecards.lua' then
             return { FeaturedMods = {}, ModName = function(mod) return mod end,
@@ -109,7 +111,7 @@ namespace
       Run(std::string(std::istreambuf_iterator<char>(switchMod), {}) + R"(
         switchMod = { ModForMaps = ModForMaps, Possible = Possible, Switch = Switch, TakeAction = TakeAction })");
       Run(std::string(std::istreambuf_iterator<char>(battle), {}) + R"(
-        battle = { Leave = Leave, TakePending = TakePending }
+        battle = { Leave = Leave, TakePending = TakePending, Loading = Loading, InBattle = InBattle }
         function StartLoading() loading = true end
       )");
       Run(std::string(std::istreambuf_iterator<char>(launcher), {}) + R"(
@@ -721,6 +723,16 @@ namespace
     EXPECT_NE(Str("return launcher.lastError").find("doing something else"), std::string::npos);
     Run("safe = true ok = launcher:RestartOn('coop', { kind = 'coopsolo' })");
     EXPECT_TRUE(Bool("return ok == true and switches == 1"));
+    // The menu battle that still loads is nothing the player does: the switch waits for it.
+    Run(R"(
+      hasFiles, safe, loads, launcher.left, launcher.lastError = false, false, true, nil, nil
+      function battle.Loading() return loads end
+      function WaitSeconds() loads, safe = false, true end
+      ok = launcher:RestartOn('coop', { kind = 'coopsolo' })
+      hasFiles = true
+      threads[table.getn(threads)]()
+    )");
+    EXPECT_TRUE(Bool("return ok == true and switches == 2 and launcher.lastError == nil"));
   }
 
   // The Android app can't start itself again, so it gets no files that only a new start could use.
@@ -742,6 +754,15 @@ namespace
     EXPECT_NE(Str("return why").find("not on this computer"), std::string::npos);
     Run("ok = launcher:RestartOn('coop', { kind = 'join' })");
     EXPECT_TRUE(Bool("return ok == true and installs == 1"));
+    // Nor does it try a new start when the switch in place is refused.
+    Run(R"(
+      function FafOnline_FeaturedModFiles() return true end
+      function FafOnline_SwitchTo() return false, 'an update waits' end
+      function FafOnline_RestartOn() restarted = true return true end
+      ok, why = launcher:RestartOn('coop', { kind = 'join' })
+    )");
+    EXPECT_TRUE(Bool("return ok == false and restarted == nil"));
+    EXPECT_NE(Str("return why").find("an update waits"), std::string::npos);
   }
 
   TEST_F(
