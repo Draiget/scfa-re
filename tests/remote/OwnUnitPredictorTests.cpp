@@ -5264,3 +5264,70 @@ TEST(
     EXPECT_NEAR(cur.pz, raw.pz, 0.05f) << "Display lagged behind raw at beat " << beat;
   }
 }
+
+// A ship already cruising straight south on a group Move command must keep its current heading when a new group Move
+// clears the server path and guesses an offset formation slot off to the side, rather than rewinding (`sinceOrder`) and
+// turning hard toward the guessed slot before the server's path arrives.
+TEST(
+  OwnUnitPredictor,
+  MovingGroupUnitKeepsHeadingOverGuessedSlot
+)
+{
+  constexpr std::uint32_t kShip = 0x0010005cu;
+  constexpr std::uint32_t kLeadShip = 0x0010005du;
+  SPredictMotion ship;
+  ship.maxSpeed = 4.0f;
+  ship.maxSpeedReverse = 4.0f;
+  ship.backUpDistance = 8.0f;
+  ship.rotatesOnSpot = false;
+  ship.acceleration = 4.0f;
+  ship.brake = 4.0f;
+  ship.turnRateDegrees = 90.0f;
+  ship.turnRadius = 0.0f;
+  ship.groundFollow = false;
+  ship.leads = true;
+
+  const auto facingSouth = [](const float x, const float z) {
+    SSynthTransform t = At(x, z);
+    t.qw = 0.0f;
+    t.qy = 1.0f;
+    return t;
+  };
+
+  COwnUnitPredictor predictor;
+  for (std::int32_t beat = 0; beat <= 6; ++beat) {
+    const float z = 400.0f - 0.4f * static_cast<float>(beat);
+    predictor.OnServerTransform(beat, kShip, facingSouth(360.7f, z), ship);
+    // Lead ship sits well ahead/west so kShip's offset from the centroid points east (+x) and south (+z).
+    predictor.OnServerTransform(beat, kLeadShip, facingSouth(352.0f, z - 12.0f), ship);
+    predictor.EndServerBeat(beat, true);
+  }
+
+  // Group Move straight south near the clicked point; centroid offset guesses kShip's slot east of its course.
+  COwnUnitPredictor::SSentCommand cmd;
+  cmd.move = true;
+  cmd.ids = {kShip, kLeadShip};
+  cmd.x = 362.5f;
+  cmd.z = 378.7f;
+  cmd.expectedBeat = 8;
+  predictor.OnCommandSent(cmd);
+
+  // While unanswered, kShip must keep sailing south instead of steering east toward the guessed slot.
+  SSynthTransform raw{};
+  ASSERT_TRUE(predictor.RawAt(kShip, 10, raw));
+  EXPECT_NEAR(raw.px, 360.7f, 0.05f);
+  EXPECT_NEAR(raw.pz, 400.0f - 0.4f * 10.0f, 0.05f);
+
+  // Server accepts the order and clears the path while computing a new one, and kShip keeps sailing south.
+  predictor.OnCommandAnswered(8);
+  predictor.OnServerPath(8, kShip, {});
+  for (std::int32_t beat = 7; beat <= 14; ++beat) {
+    const float z = 400.0f - 0.4f * static_cast<float>(beat);
+    predictor.OnServerTransform(beat, kShip, facingSouth(360.7f, z), ship);
+    predictor.OnServerTransform(beat, kLeadShip, facingSouth(352.0f, z - 12.0f), ship);
+    predictor.EndServerBeat(beat, true);
+    ASSERT_TRUE(predictor.RawAt(kShip, beat + 3, raw));
+    EXPECT_NEAR(raw.px, 360.7f, 0.05f) << "pulled east toward guessed slot at beat " << beat;
+    EXPECT_NEAR(raw.pz, 400.0f - 0.4f * static_cast<float>(beat + 3), 0.05f) << "lost speed at beat " << beat;
+  }
+}

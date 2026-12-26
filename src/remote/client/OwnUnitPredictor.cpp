@@ -1777,8 +1777,19 @@ namespace scfa::remote::client
     const std::int32_t grace = toPoint && destination->approach
       ? std::min(kStartGraceBeats, mReactionBeats + kApproachGraceBeats)
       : kStartGraceBeats;
-    const bool sinceOrder =
-      !localStop && toPoint && unit.motion.maxSpeed > 0.0f && mNewest - destination->beat < grace && !reacted;
+    bool movingNow = false;
+    if (!localStop && unit.motion.maxSpeed > 0.0f) {
+      SSynthTransform curAt;
+      SSynthTransform prevAt;
+      if (
+        AuthAt(unit, mNewest, curAt) && AuthAt(unit, mNewest - 1, prevAt) && Distance(prevAt, curAt) <= kMaxSynthStep
+      ) {
+        movingNow =
+          PlaneLength(curAt.px - prevAt.px, curAt.pz - prevAt.pz) >= 0.3f * unit.motion.maxSpeed * mConfig.beatSeconds;
+      }
+    }
+    const bool sinceOrder = !localStop && toPoint && !(destination->guessed && movingNow) &&
+      unit.motion.maxSpeed > 0.0f && mNewest - destination->beat < grace && !reacted;
     if (sinceOrder) {
       from = destination->beat - 1;
     }
@@ -2051,6 +2062,11 @@ namespace scfa::remote::client
         following = inData && !(sinceOrder && goal == destination) && goal == destination && forDestination &&
           distance > kArrived && !goal->guessed;
         steer = !inData || (sinceOrder && goal == destination) || following;
+        if (goal->guessed && movingNow) {
+          // Already under way on a group/patrol move: keep the current heading rather than steering hard toward a
+          // guessed formation slot before the server's path arrives.
+          steer = false;
+        }
         if (!route.empty() && goal == destination && !forRoute) {
           steer =
             false; // off the server's route by the data: carried on, not back to the guess or straight at the point
