@@ -152,6 +152,8 @@ namespace moho
         draw.colorWriteMask = 0x07U; // alpha is the glow amount and the water mask
         draw.depthTest = true;
         draw.depthFunc = scfa::gal::GpuCompare::LessEqual;
+        // Prepare all three together with the shaders, before the first casualty.
+        draw.prepareForBoundTargets = true;
         draw.name = "WreckScorch";
         draw.vertexEntry = "ScorchVS";
         draw.pixelEntry = "ScorchPS";
