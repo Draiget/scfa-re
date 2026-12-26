@@ -1620,6 +1620,8 @@ do
     end
     Toggle('scfa_lobby_rotate_invitations', 'Invite players in my game title',
         'While you host in the classic lobby, add a short invitation after your title in the game list, a different one each minute. Your own title comes back before the game starts.', false)
+    Toggle('scfa_lan_files', 'Share the map and sim mods over LAN',
+        'In a LAN game, players who lack the map or a sim mod get it from this computer while you host, and you get them from the host when you join.', true)
 end
 
 -- Discord (issue #561, the engine's Discord status, moho/app/OnlineLauncher.cpp UpdateDiscord): the FAF game the

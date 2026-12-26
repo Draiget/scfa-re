@@ -1618,9 +1618,13 @@ namespace moho
       ApplyPendingSaveData();
     }
 
+    // The UI's edits of orders are dropped by the driver's cookies, which in a server session aren't beat numbers.
+    ISTIDriver* const driver = WLD_GetDriver();
+    const std::int32_t takenCookie = driver != nullptr ? driver->TakenCookie(beat.mCurBeat) : beat.mCurBeat;
+
     {
       const scfa::gal::CpuProfileScope profileUnits("BeatUnits");
-      TickBeatUnits(beat);
+      TickBeatUnits(takenCookie);
     }
 
     // Added in our engine implementation (`ui_QueueOverDying`): building orders whose place is free now.
@@ -1642,10 +1646,10 @@ namespace moho
 
     {
       const scfa::gal::CpuProfileScope profileOrders("BeatOrders");
-      AdvanceCommandIssueHelpersToBeat(*mCommandManager, beat.mCurBeat);
+      AdvanceCommandIssueHelpersToBeat(*mCommandManager, takenCookie);
     }
 
-    if (mRequestingPauseState != 0u && beat.mCurBeat - mPauseRequester >= 0) {
+    if (mRequestingPauseState != 0u && takenCookie - mPauseRequester >= 0) {
       mRequestingPauseState = 0u;
     }
 
@@ -1979,7 +1983,7 @@ namespace moho
   // Part of DoBeat. Every registered unit gets its beat. The stat is what the profiler reads as "how much work is one
   // beat", so it is published even for an empty list.
   void CWldSession::TickBeatUnits(
-    const SSyncData& beat
+    const std::int32_t takenCookie
   )
   {
     // Heap-backed on purpose. `Collect` takes the vector by its
@@ -2010,7 +2014,7 @@ namespace moho
         static_cast<const UserUnit*>(tickers[static_cast<std::size_t>(i + kTickPrefetchAhead)])->PrefetchTick();
       }
       UserEntity* const ticker = tickers[static_cast<std::size_t>(i)];
-      ticker->Tick(beat.mCurBeat);
+      ticker->Tick(takenCookie);
     }
   }
 

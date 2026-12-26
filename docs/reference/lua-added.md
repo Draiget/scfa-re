@@ -2,7 +2,7 @@
 
 # Lua functions this engine adds
 
-232 of the engine's 1476 Lua functions are not in the original game or in FAF's patches to it: mods and FAF's Lua can call them only on scfa-re. A script that must also run on FAF's game checks first, for example `if rawget(_G, 'GetRenderFeatures') then ... end`, or for a method `if unit.SetSelectionBracketPositionOverride then ... end`.
+236 of the engine's 1480 Lua functions are not in the original game or in FAF's patches to it: mods and FAF's Lua can call them only on scfa-re. A script that must also run on FAF's game checks first, for example `if rawget(_G, 'GetRenderFeatures') then ... end`, or for a method `if unit.SetSelectionBracketPositionOverride then ... end`.
 
 *Since* is the first release that has the function; *next release* means it is on master and not in a release yet. The full lists, with the game's own functions: [simulation](lua-sim.md), [interface](lua-interface.md), [both](lua-both.md), [start-up](lua-startup.md).
 
@@ -33,7 +33,7 @@ The game's rules: units, armies, AI. Mods that change gameplay call these.
 |---|---|---|
 | [`UnitWeapon:SetWeaponBusy`](lua/UnitWeapon.md#unitweaponsetweaponbusy) | Arguments: `busy: boolean` | 2026.12.005 |
 
-## Interface (221)
+## Interface (225)
 
 The player's side: the screen, the launcher, the lobby, replays. UI mods call these.
 
@@ -64,6 +64,7 @@ The player's side: the screen, the launcher, the lobby, replays. UI mods call th
 
 | Function | What it does | Since |
 |---|---|---|
+| [`CLobby:FetchFromPeer`](lua/CLobby.md#clobbyfetchfrompeer) | Gets a map or sim mod that this player gives on the local network (ScfaLanShare_Give); a job for FafLibrary_Job.<br><sub>Arguments: `uid: string`, `asked: table` · Returns: `id: number \| nil`, `why: string`</sub> | next release |
 | [`CLobby:GetCarryPlan`](lua/CLobby.md#clobbygetcarryplan) | Who simulates and who is carried in the game this lobby would launch.<br><sub>Returns: `table`</sub> | 2026.12.005 |
 | [`CLobby:SetCarriedPlayers`](lua/CLobby.md#clobbysetcarriedplayers) | The lobby host's choice of a game in which only the fastest PCs simulate.<br><sub>Arguments: `on: boolean`</sub> | 2026.12.005 |
 
@@ -247,6 +248,14 @@ The player's side: the screen, the launcher, the lobby, replays. UI mods call th
 | [`Griff_Shown`](lua/Griff.md#griff_shown) | What Griff shows of the touch layer's and the game's (GriffShown.h): the piece's numbers into values; how many<br><sub>Arguments: `piece: number`, `values: table` · Returns: `number`</sub> | 2026.12.004 |
 | [`Griff_Wanted`](lua/Griff.md#griff_wanted) | Whether the touch scheme Griff is on (Touch_SetScheme), so that it wants Griff_Box<br><sub>Returns: `boolean`</sub> | 2026.12.004 |
 | [`Griff_Waypoint`](lua/Griff.md#griff_waypoint) | As FAF's command graph draws an order of so many units at this world place on the main map: its waypoint's half side and its order line's width, in world units<br><sub>Arguments: `x: number`, `y: number`, `z: number`, `units: number` · Returns: `halfSide: number`, `lineWidth: number`</sub> | 2026.12.004 |
+
+### `ScfaLanShare_` functions
+
+| Function | What it does | Since |
+|---|---|---|
+| [`ScfaLanShare_Give`](lua/ScfaLanShare.md#scfalanshare_give) | Gives players on this network the map ('map') or sim mods ('mods') whose folders hold these files, {id = file}, instead of what was given of that kind (ScfaLanShare_State).<br><sub>Arguments: `kind: string`, `files: table`</sub> | next release |
+| [`ScfaLanShare_State`](lua/ScfaLanShare.md#scfalanshare_state) | {state = 'packing', 'ready' or 'stopped', why, port, key, kib = {id = its files' KiB}, names = {id = a mod's name}, refused = {id = why}}; nil while nothing of that kind is given.<br><sub>Arguments: `kind: string` · Returns: `table \| nil`</sub> | next release |
+| [`ScfaLanShare_Stop`](lua/ScfaLanShare.md#scfalanshare_stop) | Gives nothing any more; a transfer under way ends. | next release |
 
 ### `ScfaLibrary_` functions
 

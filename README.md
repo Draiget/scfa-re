@@ -16,12 +16,14 @@
 
 [Website](https://scfa.draiget.dev) · [In Russian](README.ru.md) · [About](#about) · [Features](#features) · [Install](#install-a-release) · [Build](#build) · [Docs](docs/README.md) · [Changelog](docs/changelog/README.md) · [Architecture](docs/development/ARCHITECTURE.md) · [Contributing](CONTRIBUTING.md) · [Discord](https://discord.gg/fFfH6ybKn)
 
+<img src="docs/images/battle-clear-day.jpg" alt="A battle by the sea on a clear day: a Galactic Colossus holds against the beams of a Monkeylord and a Megalith" width="100%">
+
+<sub>From the running game with the modern graphics on. The interface is hidden, and the camera and exposure are set for the picture. More at <a href="https://scfa.draiget.dev">scfa.draiget.dev</a>.</sub>
+
 </div>
 
 > [!IMPORTANT]
 > **What goes on here.** I keep optimizing the simulation to make it faster than the original retail binary, to see how far this old architecture can go. Every change keeps parity with retail: real recorded games must match retail's checksum at every recorded beat ([how](docs/development/RETAIL_REPLAY_PARITY.md)), and the rebuilt exe plays in the same multiplayer games as retail's `ForgedAlliance.exe`, side by side, without desyncs ([Same game as retail](#same-game-as-retail)).
->
-> **Free software under the GNU AGPL.** The code written for this engine is licensed under the GNU Affero General Public License 3.0 or later, with a permission to link Microsoft's DirectX components ([LEGAL.md](LEGAL.md)). Anyone may build it, change it and share it. Whoever shares a build, or runs a changed engine for others over a network, offers its source code under the same license. A changed version carries its own name; the official builds are the signed releases on the [Releases](https://github.com/Draiget/scfa-re/releases) page, as is, without warranty or support.
 
 ## About
 
@@ -117,7 +119,13 @@ Direct3D 9 and 10 as the original shipped, plus Direct3D 11, Direct3D 12 and Vul
 
 All of it is drawing only: the simulation, replays and desync checks are unaffected.
 
-![Water reflections on a sea map, Direct3D 12](docs/images/water_reflections_sea_d3d12.jpg)
+<p align="center">
+  <img src="docs/images/battle-rain.jpg" alt="The battle from above in the rain, a shield dome lit up at the right" width="32%">
+  <img src="docs/images/battle-coast.jpg" alt="Warships off a wooded coast on a clear day" width="32%">
+  <img src="docs/images/battle-snow.jpg" alt="The battle from above in the snow, with craters and tracks, ships off the coast" width="32%">
+</p>
+
+Rain, a clear day on the coast, and snow with the craters and tracks of the fight. The interface is hidden here too.
 
 ### In-game launcher
 
@@ -501,6 +509,7 @@ The client collects only while a profiler is connected (`TRACY_ON_DEMAND`): star
 
 - **Here:** the engine's C++ source with the project's changes, build files, tests, and the tooling used to check behaviour against the original.
 - **Not here:** the game itself: no game binary or executable, and no assets, maps, sounds, movies or game scripts. **You need your own legitimately obtained copy of the game.** Nothing here distributes, circumvents or replaces it.
+- **License:** [GNU AGPL 3.0 or later](LICENSE) for the engine's code; the terms are in [LEGAL.md](LEGAL.md).
 
 ## Libraries the engine uses
 

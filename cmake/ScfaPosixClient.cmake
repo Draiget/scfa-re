@@ -470,12 +470,13 @@ add_test(NAME vulkan_frame_failure COMMAND scfa_vulkan_frame_failure_tests)
 add_library(scfa_client_objs OBJECT ${_scfa_client_files})
 if(SCFA_PLATFORM_MACOS)
   # Cmd+Q or a logout (issue #881). On its own, as Apple's BOOL is another type than that of the POSIX <Windows.h>.
-  add_library(scfa_mac_quit STATIC "${PROJECT_SOURCE_DIR}/src/platform/macos/Quit.cpp")
+  add_library(scfa_mac_quit STATIC "${PROJECT_SOURCE_DIR}/src/platform/macos/Quit.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/macos/RefreshRate.cpp")
   target_include_directories(scfa_mac_quit PRIVATE "${PROJECT_SOURCE_DIR}/src")
   target_link_libraries(scfa_mac_quit PRIVATE scfa_codegen)
   scfa_options_for(_scfa_options compile ours)
   target_compile_options(scfa_mac_quit PRIVATE ${_scfa_options})
-  target_link_libraries(scfa_mac_quit PUBLIC "$<LINK_LIBRARY:FRAMEWORK,AppKit,CoreServices,Foundation>" objc)
+  target_link_libraries(scfa_mac_quit PUBLIC "$<LINK_LIBRARY:FRAMEWORK,AppKit,CoreGraphics,CoreServices,Foundation>" objc)
   target_link_libraries(scfa_client_objs PUBLIC scfa_mac_quit)
 endif()
 if(SCFA_DISK_IGNORES_CASE) # <windows.h> finds the stand-in Windows.h
@@ -630,10 +631,12 @@ set_target_properties(scfa_set_focus_raise_tests PROPERTIES FOLDER "Tests/Shell"
 add_test(NAME set_focus_raise COMMAND scfa_set_focus_raise_tests)
 set_tests_properties(set_focus_raise PROPERTIES LABELS "Shell")
 
-# Who quits on macOS, the player or the system (src/platform/macos/Quit.h, issue #881): Apple events inside the
-# process, no window and no application object.
+# Who quits on macOS, the player or the system (src/platform/macos/Quit.h, issue #881), and the rate that a screen runs
+# at (RefreshRate.h beside it, issue #1190): Apple events and stand-ins inside the process, no window and no
+# application object.
 if(SCFA_PLATFORM_MACOS)
-  add_executable(scfa_mac_quit_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/shell/MacQuitTests.cpp")
+  add_executable(scfa_mac_quit_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/shell/MacQuitTests.cpp"
+    "${PROJECT_SOURCE_DIR}/tests/shell/MacRefreshRateTests.cpp")
   target_include_directories(scfa_mac_quit_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
   target_link_libraries(scfa_mac_quit_tests PRIVATE scfa_mac_quit gtest_main)
   set_target_properties(scfa_mac_quit_tests PROPERTIES FOLDER "Tests/Shell")

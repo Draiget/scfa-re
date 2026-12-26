@@ -4339,6 +4339,40 @@ TEST(
   EXPECT_FALSE(ReadZip(changed(directory + 24, 0xFFFFFFFFu)));
 }
 
+// 65535 entries that all name the same bytes would unpack those that often: hours, for an archive of some MB.
+TEST(
+  OnlineZip,
+  RefusesEntriesThatShareTheirBytes
+)
+{
+  using namespace scfa::online;
+  std::string noise; // doesn't pack, so it is stored
+  for (std::uint32_t i = 0, value = 1; i < 4000; ++i) {
+    value = value * 1664525u + 1013904223u;
+    noise.push_back(static_cast<char>(value >> 24));
+  }
+  const auto zip = WriteZip({{"a.txt", noise}});
+  ASSERT_TRUE(zip) << zip.error();
+  const std::size_t end = zip->size() - 22;
+  std::uint32_t directory = 0;
+  std::memcpy(&directory, zip->data() + end + 16, sizeof(directory));
+  const auto named = [&](const std::uint16_t times) {
+    std::string copy = zip->substr(0, directory);
+    for (int i = 0; i < times; ++i) {
+      copy += zip->substr(directory, end - directory);
+    }
+    copy += zip->substr(end);
+    std::memcpy(copy.data() + copy.size() - 22 + 10, &times, sizeof(times));
+    return copy;
+  };
+  EXPECT_TRUE(ReadZip(named(1)));
+  EXPECT_FALSE(ReadZip(named(2)));
+  EXPECT_FALSE(ReadZip(named(1000)));
+  // Nor does one go on that nobody waits for.
+  const std::atomic<bool> stop{true};
+  EXPECT_FALSE(ReadZip(*zip, 100000, &stop));
+}
+
 TEST(
   OnlineWebSocket,
   CloseEndsAConnectThatGetsNoAnswer

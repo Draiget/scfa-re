@@ -208,6 +208,13 @@ namespace platform::window::sdl
 
   void OnShutdown() {}
 
+  double ShortestRefreshInterval(
+    const SDL_Rect& /*bounds*/
+  )
+  {
+    return 0.0;
+  }
+
   void OnCreateProperties(
     const unsigned int properties
   )

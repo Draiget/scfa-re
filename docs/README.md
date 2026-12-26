@@ -60,6 +60,7 @@ Folder: [`playing/`](playing/). Features a player meets, and how to use them.
 | [Display, full screen and graphics card](playing/DISPLAY.md) | `DISPLAY.md` | Where the window goes, the full-screen modes, and which graphics card draws the game. <sub>guide</sub> |
 | [Keyboard](playing/KEYBOARD.md) | `KEYBOARD.md` | The default keys on a laptop or a small keyboard without number pad and function row, and the rule for a new default key. <sub>guide</sub> |
 | [Touch controls](playing/TOUCH_CONTROLS.md) | `TOUCH_CONTROLS.md` | Playing with fingers on a phone or tablet: the touch schemes and every gesture. <sub>design</sub> |
+| [Map and sim mods from the host in a LAN game](playing/LAN_FILES.md) | `LAN_FILES.md` | A player who joins a LAN game gets its map and sim mods from the host's computer. <sub>guide</sub> |
 | [Share to phone](playing/PHONE_SHARE.md) | `PHONE_SHARE.md` | Sending the game's files from a computer to the Android app over the local network. <sub>guide</sub> |
 | [Replay viewer](playing/REPLAY_VIEWER.md) | `REPLAY_VIEWER.md` | How the replay timeline moves back and forward through a game. <sub>design</sub> |
 | [Multiplayer saves](playing/MULTIPLAYER_SAVES.md) | `MULTIPLAYER_SAVES.md` | Saving a multiplayer game together and continuing it later from a lobby. <sub>design</sub> |
@@ -95,6 +96,7 @@ Folder: [`graphics/`](graphics/). How the renderers and each graphics feature wo
 | [What the water shows of the scene around it](graphics/WATER_REFLECTIONS.md) | `WATER_REFLECTIONS.md` | What the water shows of the scene: terrain, buildings and trees in the reflection, depth, caustics. <sub>design</sub> |
 | [FAF SFD movies](graphics/SCFA_SFD_COMPATIBILITY.md) | `SCFA_SFD_COMPATIBILITY.md` | The engine's own player for the game's SFD movies, built on FFmpeg, and what it doesn't do yet. <sub>design</sub> |
 | [How the graphics are put together](graphics/ARCHITECTURE.md) | `ARCHITECTURE.md` | The core, the ports and the adapters of the drawing code: folders, who may include what, what each build binds and when, what a call costs, and how Metal, FSR, DLSS, XeSS and MetalFX come in. <sub>plan</sub> |
+| [Refresh rate](graphics/REFRESH_RATE.md) | `REFRESH_RATE.md` | How the game learns at which rate a display really runs, what macOS, Windows, Linux and Android name instead, and why there is no setting for it <sub>design</sub> |
 | [Resolution and size](graphics/RESOLUTION_AND_SIZE.md) | `RESOLUTION_AND_SIZE.md` | What Resolution, 3D resolution, Interface size and Interface resolution mean, how a frame is made from them, how a television is told from a monitor, and the parts in which it is to be built. <sub>plan</sub> |
 
 ## Multiplayer network

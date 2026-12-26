@@ -498,6 +498,7 @@ namespace
     {"src/moho/app/", "", Work::Frame, "no placement call at its start", 2},
     {"src/headless/LiveLockstep.cpp", "live->ticker = std::thread(", Work::Network, "PlaceNetworkThread()"},
     {"src/headless/LiveLockstep.cpp", "live->tunnelReader = std::thread(", Work::Network, "PlaceNetworkThread()"},
+    {"src/moho/app/LanShare.cpp", "offer->packer = std::thread(", Work::Loader, "nobody waits for it"},
     {"src/moho/app/SimulateStart.cpp", "mThread = std::thread(", Work::Network, "PlaceNetworkThread()"},
     {"src/moho/app/LauncherPhoneShare.cpp",
      "gApk.worker = std::thread(",

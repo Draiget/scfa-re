@@ -24,6 +24,12 @@ namespace platform::window::sdl
   void OnInit();
   void OnShutdown();
   /**
+   * @brief The time between two pictures of a display as the display itself has it, where SDL knows only its mode's.
+   * @param bounds The display's place on the desktop, from SDL_GetDisplayBounds.
+   * @return Seconds, 0 where the system says no more than SDL does.
+   */
+  [[nodiscard]] double ShortestRefreshInterval(const SDL_Rect& bounds);
+  /**
    * Reports that the player asks the program to end, as EventType::QuitRequested.
    *
    * It goes through SDL's queue, behind what happened to the window before; if that is full, ahead of it. On the main
