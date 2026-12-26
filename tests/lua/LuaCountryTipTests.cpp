@@ -565,6 +565,35 @@ namespace
     EXPECT_TRUE(Bool("return rows[2].parts.cpuText.shownColor ~= Theme.Colors.accent"));
   }
 
+  // The lowest speed is one held for 10 seconds, so a game that swings around its settled speed can hold none below it.
+  TEST_F(
+    LuaCountryTip,
+    TheSimSpeedTextNeverSaysAGameDropsToASpeedAboveTheOneItSettlesOn
+  )
+  {
+    Module("lobby/simspeed.lua");
+    Run(R"(
+      SimSpeed = modules['/scfa/modules/lua/ui/lobby/simspeed.lua']
+      function Estimate(speed, lowest)
+        return { known = true, speed = speed, lowest = lowest, share = 0.5, from = 2, to = 5, slowAt = 0.5, below = 0.6,
+          throughput = 0.8, p99 = 150 }
+      end
+      function First(p) return string.gsub(SimSpeed.Describe(p, 10), '\n.*', '') end
+    )");
+    EXPECT_EQ(
+      Str("return (First(Estimate(0, -3)))"),
+      "Estimate: +0, dropping as low as -3 in the middle of the game (minute 2 to 5); below +0 for about 60% of the "
+      "game."
+    );
+    EXPECT_EQ(Str("return SimSpeed.Short(Estimate(0, -3))"), "-3..+0");
+    EXPECT_EQ(
+      Str("return (First(Estimate(-3, -1)))"),
+      "Estimate: -3; below +0 for about 60% of the game, starting in the middle of the game (minute 2 to 5)."
+    );
+    EXPECT_EQ(Str("return SimSpeed.Short(Estimate(-3, -1))"), "-3");
+    EXPECT_EQ(Str("return SimSpeed.Headline(Estimate(-3, -1))"), "Sim speed estimate: -3");
+  }
+
   TEST_F(
     LuaCountryTip,
     ALobbyRowsFlagSaysItAndKeepsTheRowsMouse

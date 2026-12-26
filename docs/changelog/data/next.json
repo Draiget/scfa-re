@@ -1,8 +1,8 @@
 {
   "version": "next",
-  "date": "2026-12-25",
+  "date": "2026-12-26",
   "previous": "2026.12.005",
-  "commit": "9131880f8850c7c7e47c1b8865f9a68f1b248fbc",
+  "commit": "f9b5109c167b6e2dca1d9ff4e5395742c0235d5a",
   "areas": [
     {
       "name": "Speed",
@@ -22,6 +22,80 @@
           ],
           "pulls": [
             1152
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "On Windows the interface now rarely freezes for a few milliseconds while it checks which keys are held down.",
+          "commits": [
+            "8767d31c3"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Interface",
+      "entries": [
+        {
+          "type": "fixed",
+          "text": "The lobby's sim speed estimate is closer to how recorded games really ran, and more of its slowdown warnings are right.",
+          "commits": [
+            "ab4a08cf8"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Measuring your PC's sim speed in the lobby takes about a minute at most, and it is repeated when another program was busy meanwhile.",
+          "commits": [
+            "964b4ab55"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Launcher",
+      "entries": [
+        {
+          "type": "new",
+          "text": "The launcher has a \"Report a bug\" button that sends your description with the logs and the last crash, no account needed; after a crash it offers to send the report.",
+          "commits": [
+            "fc0f51dcf"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Replays",
+      "entries": [
+        {
+          "type": "fixed",
+          "text": "Opening a live game shown with a delay no longer freezes; a screen says it waits and starts by itself.",
+          "commits": [
+            "43c05a3cf"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Graphics",
+      "entries": [
+        {
+          "type": "fixed",
+          "text": "Far hills no longer show dark triangles when Ground depth is on.",
+          "commits": [
+            "99b189b62"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Network",
+      "entries": [
+        {
+          "type": "new",
+          "text": "Server lobbies have a new option, Spectator Delay: spectators watch 10 minutes behind unless changed.",
+          "commits": [
+            "650bb4938"
           ]
         }
       ]
@@ -43,8 +117,40 @@
       "entries": [
         {
           "type": "new",
-          "text": "**1 new Lua function** for mods and interface scripts: `CMauiControl:SetDrawApart`. [What each one does](https://github.com/Draiget/scfa-re/blob/master/docs/reference/lua-added.md).",
+          "text": "**4 new Lua functions** for mods and interface scripts: `CMauiControl:SetDrawApart`, `FafLibrary_BugReportInfo`, `FafLibrary_SendBugReport`, `FafLibrary_ShowBugReports`. [What each one does](https://github.com/Draiget/scfa-re/blob/master/docs/reference/lua-added.md).",
           "made": "lua"
+        },
+        {
+          "type": "new",
+          "text": "New console variable `wnd_SwitchDisplayMode` (default 0) lets full screen switch the display to the chosen resolution, as before.",
+          "commits": [
+            "dbc10cc9a"
+          ],
+          "pulls": [
+            1154
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Other changes",
+      "entries": [
+        {
+          "type": "new",
+          "text": "Full screen at a lower resolution no longer switches the monitor on Direct3D 11, 12 and Vulkan: the game enlarges its picture itself, with a filter that keeps text sharper than plain smoothing, and Alt+Tab no longer changes the monitor's mode.",
+          "commits": [
+            "dbc10cc9a"
+          ],
+          "pulls": [
+            1154
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "On Linux, a crash that damaged the game's memory now leaves a crash report.",
+          "commits": [
+            "f9b5109c1"
+          ]
         }
       ]
     }

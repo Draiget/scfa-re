@@ -88,7 +88,7 @@ Projection, mouse, touch, text entry, cursor, screenshots and levels of detail a
 
 ## Every system
 
-**One rule: the display keeps its mode. The game draws a picture of the chosen Resolution, fits it into the window itself, and draws the interface in the window's own pixels.** Direct3D 9 is the one exception, and Direct3D 10 with it once that renderer starts: their full screen knows no other way, so there the mode is switched whatever the setting below says. A player who wants the display to switch asks for it with "Switch the display's mode", which is off by default.
+**One rule: the display keeps its mode. The game draws a picture of the chosen Resolution, fits it into the window itself, and draws the interface in the window's own pixels.** Direct3D 9 is the one exception, and Direct3D 10 with it once that renderer starts: their full screen knows no other way, so there the mode is switched whatever the setting below says. Direct3D 11 on a card of feature level 10 goes the same way, as such a card can't run the programs that the picture is fitted with. A player who wants the display to switch asks for it with "Switch the display's mode", which is off by default.
 
 | System | Who owns the display's mode | What is special there |
 |---|---|---|
@@ -223,14 +223,17 @@ It works with every kind of anti-aliasing. With an unlimited frame rate it never
 
 | Piece | On `master` | In an open pull request |
 |---|---|---|
-| Full screen at a smaller size | switches the display's mode on Windows and X11: [`SetFullscreenMode`](../../src/platform/sdl/WindowSdl.cpp); no switch on macOS, where the size is that of the 3D picture alone and the interface stays sharp ([#947](https://github.com/Draiget/scfa-re/pull/947)) | - |
-| Another program changes the display's mode | borderless full screen covers its display again: [`FollowDisplay`](../../src/moho/app/WSupComFrame.cpp) | - |
+| Full screen at another size | the display keeps its mode on Windows with Direct3D 11, 12 or Vulkan and on Linux: the picture, interface included, is drawn at that size and fitted into the window by [`FitPass`](../../src/scfa/gal/FitPass.h). Direct3D 9 switches the mode: [`SetFullscreenMode`](../../src/platform/sdl/WindowSdl.cpp). On macOS the size is that of the 3D picture alone and the interface stays sharp ([#947](https://github.com/Draiget/scfa-re/pull/947)) | - |
+| Switch the display's mode | the console variable `wnd_SwitchDisplayMode`, off; no option yet and not saved | - |
+| Window, area and picture of a frame | [`ScreenSpaces`](../../src/scfa/view/ScreenSpaces.h), asked by mouse, touch, text entry, the cursor and its lock: [`FrameSpaces`](../../src/moho/app/FrameSpaces.h) | - |
+| Alt+Tab in Full screen | minimized with one display, in sight with a second one: [`APP_GiveWayToOtherPrograms`](../../src/moho/app/ResolutionCommands.cpp) | - |
+| Another program changes the display's mode, or puts the game on another display | borderless full screen covers its display again, and the picture is fitted anew: [`FollowDisplay`](../../src/moho/app/WSupComFrame.cpp) | - |
 | 3D resolution | Render resolution: 50 to 100 %, or Automatic; Hold frame rate follows a target on Direct3D 12 and Vulkan: [`DynamicResolution`](../../src/scfa/gal/backends/common/DynamicResolution.h) | [#949](https://github.com/Draiget/scfa-re/pull/949): starts at 75 % above Full HD |
 | Interface size | in Lua, 80 to 200 %, on touch screens to 400 %; sizes set through FAF's layout helpers follow, sizes that a mod writes into a control itself do not: [`uiscale.lua`](../../data/scfa/modules/lua/ui/uiscale.lua) | - |
-| Interface size at Auto | the system's scale of the display the window is on, also when it changes: [`UI_NoteDisplayScale`](../../src/moho/ui/UiDisplayScale.cpp) | - |
+| Interface size at Auto | the system's scale of the display the window is on, also when it changes, less what the picture is enlarged by: [`UI_NoteDisplayScale`](../../src/moho/ui/UiDisplayScale.cpp) | - |
 | Frame rate limit | fixed numbers and Off | - |
 | Phones and tablets | the whole screen; [`SC_PrimaryAdapter`](../../src/moho/app/ResolutionCommands.cpp) ignores the size; the match at two thirds of the system's scale; no safe area; the activity is [not resizable](../../android/app/src/main/AndroidManifest.xml) | - |
-| Kind of display, own fit, `ResolveScreen`, `ScreenSpaces`, Interface resolution, 3D above 100 % | nothing | - |
+| Kind of display, `ResolveScreen`, the spaces 3D, interface units and interface pixels, Interface resolution, 3D above 100 % | nothing | - |
 
 ## States and events
 
@@ -239,21 +242,23 @@ It works with every kind of anti-aliasing. With an unlimited frame rate it never
 | State or event | What happens | What proves it |
 |---|---|---|
 | First start | everything on Auto, by the display the window is on | the plan, over [Real cases](#real-cases) |
-| Older profile | a saved frame rate limit stays, Off too, only a profile without one starts at the display's rate; `1024,768,60`, which FAF writes into each new profile, means the display's; 100, Default and Automatic of `render_scale` become Adaptive; other values stay | pieces of old profiles |
+| A saved resolution with a refresh rate above the display's | the resolution stays, the rate no longer counts: the display keeps the one it has. "Switch the display's mode" brings both back, also for a resolution chosen meanwhile, which is saved with the display's highest rate for it | exists: the saved keys, [`DefaultSizeTests`](../../tests/shell/DefaultSizeTests.cpp); by hand on a display |
+| Older profile | a saved frame rate limit stays, Off too, only a profile without one starts at the display's rate; `1024,768,60`, which FAF writes into each new profile, means the display's, and `1024,768,0`, which the list has since part 5, is a player's own choice; 100, Default and Automatic of `render_scale` become Adaptive; other values stay | pieces of old profiles |
 | A saved smaller size, first start with part 7 | its enlargement moves into Interface size once: the player sees the same layout | panel edges before and after |
-| The size is larger than the window, or has another shape | the largest picture of that shape that fits; bars beside it | the fit, over all pairs |
+| The size is larger than the window, or has another shape | the largest picture of that shape that fits; bars beside it | exists: the fit over all pairs, [`ScreenSpacesTests`](../../tests/view/ScreenSpacesTests.cpp), and on each renderer, [`FitPassTests`](../../tests/gal/FitPassTests.cpp) |
 | A setting is changed, also in a match | its own quantity changes at once, no other | independence, below |
-| The window is resized, unfolded or moved to another display | new display record, new plan, the interface is laid out again | made-up display lists |
+| The window is resized, unfolded or moved to another display | new display record, new plan, the interface is laid out again | made-up display lists; exists for full screen on another display: [`FullscreenWindowTests`](../../tests/shell/FullscreenWindowTests.cpp) |
 | Another program changes the display's mode | the window covers the display again | exists: [`FullscreenWindowTests`](../../tests/shell/FullscreenWindowTests.cpp) |
 | The window's display disappears | the system moves the window, then as above | made-up lists; by hand on a laptop |
 | The system's scale changes | Interface size at Auto follows | exists: [`LuaUiScaleTests`](../../tests/lua/LuaUiScaleTests.cpp) |
-| Another program takes the keyboard (Alt+Tab), Full screen | with one display the game is minimized, with a second one it stays; on macOS the system changes the space and nothing is minimized | made-up display lists; by hand on one and on two displays |
+| Another program takes the keyboard (Alt+Tab), Full screen | with one display the game is minimized, with a second one it stays; on macOS the system changes the space and nothing is minimized | exists: made-up display lists, [`FullscreenWindowTests`](../../tests/shell/FullscreenWindowTests.cpp); by hand on one and on two displays |
 | The same, Borderless window or Windowed | the game stays in sight on every system | the same |
-| Minimized, or a window without a size | the last plan stays | the plan with zero sizes |
+| Minimized, or a window without a size | the last plan stays; menus and lobbies go on, with nothing drawn | the plan with zero sizes; by hand in a lobby |
 | Processor late, stalls, a card that measures nothing | no pixel is given up for it | exists: [`DynamicResolutionTests`](../../tests/gal/DynamicResolutionTests.cpp) |
 | Device lost, or a change to Direct3D 9 or 10 | images are made again; with 9 and 10 the plan takes the display's mode as the picture | the plan for each renderer |
-| Mouse or finger on a bar | scrolls as at the nearest edge; a click does nothing | there and back, all spaces |
-| Text entry, screenshot | in the window's pixels, as the player sees them | the same |
+| Mouse or finger on a bar | scrolls as at the nearest edge; a click does nothing | exists: there and back for window and picture, [`ScreenSpacesTests`](../../tests/view/ScreenSpacesTests.cpp), and the game's events, [`FullscreenWindowTests`](../../tests/shell/FullscreenWindowTests.cpp) |
+| Text entry | where the player sees it, in the window's pixels | exists: [`FullscreenWindowTests`](../../tests/shell/FullscreenWindowTests.cpp) |
+| Screenshot (`dump_Frame`) | the picture's pixels, without the bars; with part 7 the window's, as the player sees them | part 7 |
 | Second window ([#1043](https://github.com/Draiget/scfa-re/issues/1043)) | a display record, a plan and spaces of its own; two windows on the same kind of display share its saved size, the last change counts | the plan with two windows |
 | A mod with fixed pixels; one that multiplies by `ui_scale` | the first grows; the second reads 1 and does not grow twice | two small mods |
 | Players with different settings, a recorded game | the simulation gets none of it: orders carry places in the world | one game under two plans, equal checksums |
@@ -295,8 +300,8 @@ Each part is useful alone. "On `master`" names what is merged, "open" the pull r
 | 1. Full screen covers its display again after another program changed the mode | on `master` | - | [#879](https://github.com/Draiget/scfa-re/issues/879) |
 | 2. macOS keeps its mode; Adaptive with a target; the display's real rates | in part on `master`: [#947](https://github.com/Draiget/scfa-re/pull/947); open: [#949](https://github.com/Draiget/scfa-re/pull/949) | - | [#876](https://github.com/Draiget/scfa-re/issues/876), [#877](https://github.com/Draiget/scfa-re/issues/877), [#962](https://github.com/Draiget/scfa-re/issues/962) |
 | 3. The names: registry, titles, texts, tests | not begun | - | [#1074](https://github.com/Draiget/scfa-re/issues/1074) |
-| 4. One holder of the sizes: display record, `ResolveScreen`, `ScreenSpaces` with fit, mouse and cursor | not begun; the branch has the last three | - | [#880](https://github.com/Draiget/scfa-re/issues/880), [#1043](https://github.com/Draiget/scfa-re/issues/1043) |
-| 5. The picture at Resolution on Windows and Linux: the display keeps its mode, the layout stays as it is | not begun; the branch has it | 4 | [#879](https://github.com/Draiget/scfa-re/issues/879) |
+| 4. One holder of the sizes: display record, `ResolveScreen`, `ScreenSpaces` with fit, mouse and cursor | in part on `master`: `ScreenSpaces` with fit, mouse and cursor | - | [#880](https://github.com/Draiget/scfa-re/issues/880), [#1043](https://github.com/Draiget/scfa-re/issues/1043) |
+| 5. The picture at Resolution on Windows and Linux: the display keeps its mode, the layout stays as it is | on `master` | 4 | [#879](https://github.com/Draiget/scfa-re/issues/879) |
 | 6. Interface size in the engine, its start by the kind of display | not begun | 4, and its trial | [#455](https://github.com/Draiget/scfa-re/issues/455), [#667](https://github.com/Draiget/scfa-re/issues/667) |
 | 7. The interface after the fit, on every system at once | not begun | 5, 6, and its trial | - |
 | 8. Android: a window that may change, the safe area | not begun | 4 | - |

@@ -1244,6 +1244,7 @@ set(SCFA_ENGINE_SOURCES
   moho/audio/ISoundManager.cpp
   moho/audio/SofdecRuntime.cpp
   moho/movie/sfd/SfdHeaderInfo.cpp
+  moho/app/BugReport.cpp
   moho/app/CScApp.cpp
   moho/app/FetchedFiles.cpp
   moho/app/KeptReplays.cpp
@@ -1268,6 +1269,7 @@ set(SCFA_ENGINE_SOURCES
   moho/app/FrameDumpCommands.cpp
   moho/app/FramePacingSettings.cpp
   moho/app/ResolutionCommands.cpp
+  moho/app/FrameSpaces.cpp
   moho/app/WinMain.cpp
   moho/unit/core/UserUnitTypeInfo.cpp
   moho/sim/ESpecialFileTypeTypeInfo.cpp
@@ -1283,6 +1285,8 @@ set(SCFA_ENGINE_SOURCES
   scfa/gal/LongFrameLines.cpp
   scfa/gal/LongFrameLog.cpp
   scfa/gal/RenderScalePass.cpp
+  scfa/gal/FitPass.cpp
+  scfa/view/ScreenSpaces.cpp
   scfa/gal/DxgiAdapterInfo.cpp
   scfa/gal/Effect.cpp
   scfa/gal/GalBaseClasses.cpp

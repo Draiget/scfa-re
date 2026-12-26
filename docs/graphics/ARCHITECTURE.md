@@ -21,7 +21,7 @@ flowchart LR
   app["src/moho/app: puts it together"] --> core
   passes["src/moho/render: the world's passes"] --> gpu
   passes --> up
-  core["Core: src/scfa/view, planned"] --> passes
+  core["Core: src/scfa/view, begun"] --> passes
   gpu(["Port: Device"]) --- cards["d3d9, d3d10, d3d11, d3d12, vulkan; planned: metal"]
   up(["Port: Upscaler, planned"]) --- scalers["own, FSR, DLSS, XeSS, MetalFX"]
   show(["Port: Display, planned"]) --- systems["SDL, Windows, macOS, Android"]
@@ -41,12 +41,13 @@ src/scfa/
     DisplayRecord.h           pixels, millimetres, scale, rate of one display
     DisplayKind.{h,cpp}       monitor, television or hand
     ResolveScreen.{h,cpp}     choices + display + card -> plan
-    ScreenSpaces.{h,cpp}      the sizes of one frame, and the only conversions
+    ScreenSpaces.{h,cpp}      the sizes of one frame, and the only conversions; today: window, area and picture
     FramePlan.{h,cpp}         the stages of one frame, as data
     ChooseUpscaler.{h,cpp}    which upscaler: a pure function of card, system and choice
     DynamicResolution.h       the share of pixels by the frame's time; today in gal/backends/common
   gal/
     Device.hpp, ...         PORT, today: the graphics card
+    FitPass.{h,cpp}         adapter on Device, today: the finished picture into the window
     upscale/
       Upscaler.h            PORT: from the drawn picture to the wanted one
       SharpUpscaler         adapter on Device, today RenderScalePass
@@ -218,7 +219,7 @@ public:
 Each part leaves the game drawing as before, and can go out alone.
 
 1. **The rule on includes,** with each of today's exceptions named in a list that only gets shorter.
-2. **The core:** `scfa/view`, with `DynamicResolution` moved in. The same as part 4 of [Resolution and size](RESOLUTION_AND_SIZE.md#the-way-in-parts).
+2. **The core:** `scfa/view`, begun with `ScreenSpaces`, with `DynamicResolution` moved in. The same as part 4 of [Resolution and size](RESOLUTION_AND_SIZE.md#the-way-in-parts).
 3. **The port `Upscaler`** with today's two behind it. Both also work before the world is drawn, so three pieces are cut apart first: the targets of the drawn size, the jitter before drawing, the enlarging after it. The same pictures, byte for byte.
 4. **The motion picture:** first the camera, then units. The own temporal upscaler can use it at once.
 5. **FSR 3.1 from source,** as the first upscaler from outside, compared with the own one in picture and time.

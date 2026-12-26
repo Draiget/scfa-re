@@ -211,14 +211,27 @@ namespace platform::window
   void NoteEventsTaken() noexcept;
   [[nodiscard]] bool PollEvent(Event& event);
 
-  // Sees every event before PollEvent returns it; true keeps it from the engine. One filter.
-  using EventFilter = bool (*)(const Event& event);
+  // Sees every event before PollEvent returns it, and may change it; true keeps it from the engine. One filter.
+  using EventFilter = bool (*)(Event& event);
   void SetEventFilter(EventFilter filter);
 
   // Asked when the system wants the cursor set over a window's client area (Windows'
   // WM_SETCURSOR): true when the engine has set it, false to leave it to the window system.
   using CursorRequestHandler = bool (*)(Handle window);
   void SetCursorRequestHandler(CursorRequestHandler handler);
+
+  // Held while a file dialog is open for the game (PickFolder, PickFile, a tool window's). Linux shows it from another
+  // program, so the keyboard leaves the game's windows for it as it does for somebody else's. From any thread.
+  class OwnDialog
+  {
+  public:
+    OwnDialog() noexcept;
+    ~OwnDialog();
+    OwnDialog(const OwnDialog&) = delete;
+    OwnDialog& operator=(const OwnDialog&) = delete;
+
+    [[nodiscard]] static bool IsOpen() noexcept;
+  };
 
   // The system's folder picker (SDL_ShowOpenFolderDialog), titled `utf8Title`, starting in `utf8Path`. Any thread may
   // ask.

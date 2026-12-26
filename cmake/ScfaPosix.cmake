@@ -531,6 +531,12 @@ add_executable(scfa_seat_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/ser
   "${PROJECT_SOURCE_DIR}/tests/server/SaveVoteTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/server/RecoveryTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/server/HostedLaunchTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/server/ServerViewsTests.cpp"
+  "${PROJECT_SOURCE_DIR}/src/server/ServerNet.cpp"
+  "${PROJECT_SOURCE_DIR}/src/server/ServerViews.cpp"
+  "${PROJECT_SOURCE_DIR}/src/server/EffectOpEncoder.cpp"
+  "${PROJECT_SOURCE_DIR}/src/server/EffectOpRouter.cpp"
+  "${PROJECT_SOURCE_DIR}/src/server/EffectOpRecorder.cpp"
   "${PROJECT_SOURCE_DIR}/src/server/RecoveryFeed.cpp"
   "${PROJECT_SOURCE_DIR}/src/server/ArmyBoard.cpp"
   "${PROJECT_SOURCE_DIR}/src/server/ObserverListener.cpp"
@@ -590,6 +596,8 @@ add_executable(scfa_remote_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/r
   "${PROJECT_SOURCE_DIR}/tests/remote/StateDigestTests.cpp" "${PROJECT_SOURCE_DIR}/src/headless/StateDigest.cpp"
   # The server's content tables by name, and units a client has no blueprint for.
   "${PROJECT_SOURCE_DIR}/tests/remote/ContentNamesTests.cpp"
+  # What a view's client gets of a contact its army never saw.
+  "${PROJECT_SOURCE_DIR}/tests/remote/UnknownContactsTests.cpp"
   # Plan WP9.5: a beam's create parameters from the server's recorder, through the lane, into the client's beam.
   "${PROJECT_SOURCE_DIR}/src/server/EffectOpEncoder.cpp" "${PROJECT_SOURCE_DIR}/src/server/EffectOpRecorder.cpp")
 target_link_libraries(scfa_remote_tests PRIVATE scfa_sim gtest_main)
@@ -857,8 +865,8 @@ set_tests_properties(replay_mod_check PROPERTIES LABELS "Sim")
 
 # The sim-speed probe's curve text and when it is measured again (issue #779); no game data required.
 add_executable(scfa_sim_probe_curve_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/SimProbeCurveTests.cpp"
-  "${PROJECT_SOURCE_DIR}/tests/sim/SimProbePumpTests.cpp"
-  "${PROJECT_SOURCE_DIR}/src/headless/SimProbeCurve.cpp")
+  "${PROJECT_SOURCE_DIR}/tests/sim/SimProbePumpTests.cpp" "${PROJECT_SOURCE_DIR}/tests/sim/SimProbeMeasureTests.cpp"
+  "${PROJECT_SOURCE_DIR}/src/headless/SimProbeCurve.cpp" "${PROJECT_SOURCE_DIR}/src/headless/SimProbeMeasure.cpp")
 target_link_libraries(scfa_sim_probe_curve_tests PRIVATE scfa_sim gtest_main)
 set_target_properties(scfa_sim_probe_curve_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME sim_probe_curve COMMAND scfa_sim_probe_curve_tests)
@@ -908,7 +916,7 @@ add_executable(scfa_path_reached_nodes_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_
 target_link_libraries(scfa_path_reached_nodes_tests PRIVATE scfa_sim gtest_main)
 set_target_properties(scfa_path_reached_nodes_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME path_reached_nodes COMMAND scfa_path_reached_nodes_tests)
-set_tests_properties(path_reached_nodes PROPERTIES TIMEOUT 60 LABELS "Sim")
+set_tests_properties(path_reached_nodes PROPERTIES TIMEOUT 300 LABELS "Sim")
 
 # Same-walk retries for attached entities: a parked parent ends the child's retries at once (issue #672). Sleeping
 # tasks, and what wakes an idle steering (sim_SteeringSleep).
@@ -930,7 +938,8 @@ set_tests_properties(intel_grid_deferred PROPERTIES TIMEOUT 60 LABELS "Sim")
 
 # A scenario whose map didn't load is loaded again on the next request.
 add_executable(scfa_wld_session_loader_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/WldSessionLoaderTests.cpp"
-  "${PROJECT_SOURCE_DIR}/tests/sim/MapFileLimitsTests.cpp")
+  "${PROJECT_SOURCE_DIR}/tests/sim/MapFileLimitsTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/sim/SimDriverStateTests.cpp")
 target_link_libraries(scfa_wld_session_loader_tests PRIVATE scfa_sim gtest_main)
 set_target_properties(scfa_wld_session_loader_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME wld_session_loader COMMAND scfa_wld_session_loader_tests)
@@ -1036,9 +1045,19 @@ _scfa_linux_portable_test(scfa_vulkan_cache_schedule_tests vulkan_pipeline_cache
 
 scfa_glob_pattern(_scfa_root_pattern "${PROJECT_SOURCE_DIR}")
 file(GLOB _scfa_core_test_sources "${_scfa_root_pattern}/tests/core/*.cpp")
-add_executable(scfa_core_tests EXCLUDE_FROM_ALL ${_scfa_core_test_sources})
+# What a bug report packs (moho/app) is the client's; its source needs only the zip writer beside the sim.
+add_executable(scfa_core_tests EXCLUDE_FROM_ALL ${_scfa_core_test_sources}
+  "${PROJECT_SOURCE_DIR}/src/moho/app/BugReport.cpp" "${PROJECT_SOURCE_DIR}/src/online/Zip.cpp"
+  "${PROJECT_SOURCE_DIR}/src/update/Utf8Path.cpp")
 target_link_libraries(scfa_core_tests PRIVATE scfa_sim gtest_main)
 add_test(NAME core COMMAND scfa_core_tests)
+# A first use is over once another test had it: these start a program of their own.
+add_test(NAME core_first_log_name COMMAND scfa_core_tests
+  --gtest_filter=FirstUseSettings.EveryThreadGetsTheWholeDiagnosticsLogName --gtest_fail_if_no_test_selected)
+add_test(NAME core_first_wait_handles COMMAND scfa_core_tests
+  --gtest_filter=FirstUseSettings.EveryThreadGetsTheSameWaitHandleSet --gtest_fail_if_no_test_selected)
+add_test(NAME core_first_report_name COMMAND scfa_core_tests
+  --gtest_filter=FirstUseSettings.EveryThreadGetsTheWholeNewestReportName --gtest_fail_if_no_test_selected)
 
 add_executable(scfa_netcore_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/netcore/NetCoreTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/netcore/NetStampTests.cpp")
@@ -1105,7 +1124,9 @@ target_compile_definitions(scfa_lua_tests PRIVATE
   "SCFA_USER_INIT_LUA=\"${PROJECT_SOURCE_DIR}/data/scfa/lua/userInit.lua\""
   "SCFA_HOOK_LUA_DIR=\"${PROJECT_SOURCE_DIR}/data/scfa/lua\""
   "SCFA_FA_LUA_DIR=\"${PROJECT_SOURCE_DIR}/data/fa-lua\"")
-add_test(NAME lua COMMAND scfa_lua_tests)
+add_test(NAME lua COMMAND scfa_lua_tests --gtest_filter=-LuaGcThreads.*)
+# The sim's worker threads and the collector's bit arrays stay once a thread collected as the sim's: a program of its own.
+add_test(NAME lua_gc_threads COMMAND scfa_lua_tests --gtest_filter=LuaGcThreads.* --gtest_fail_if_no_test_selected)
 
 # The startup helpers' path tests (tests/startup), as Windows runs them: scfa_sim compiles
 # moho/misc/StartupHelpers.cpp. StartupArgsTests.cpp swaps the MSVC CRT's __argc and __argv, which

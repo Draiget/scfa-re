@@ -5065,11 +5065,6 @@ void moho::ONLINE_HostedMapChanged(
 #endif
 }
 
-bool moho::ONLINE_Running()
-{
-  return static_cast<bool>(gService);
-}
-
 bool moho::ONLINE_Asking()
 {
   if (!gService) {

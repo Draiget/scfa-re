@@ -512,6 +512,10 @@ namespace scfa::gal
     ReleaseRayTracingObjects();
     outputContext_ = OutputContext();
     mHeadOutputContexts.clear();
+    for (SwapChain& swapChain : mSwapChains) {
+      swapChain.windowImages.reset();
+    }
+    mFit.Release();
     mPass = BoundPass{};
     for (StreamBinding& stream : mStreams) {
       stream = StreamBinding{};
@@ -1241,6 +1245,44 @@ namespace scfa::gal
     UploadBuffer(mZeroBuffer, 0U, zeros, sizeof(zeros));
   }
 
+  VkExtent2D DeviceVulkan::WindowExtent(
+    const std::size_t headIndex,
+    const VkExtent2D drawn
+  ) const
+  {
+    const Head& head = mDeviceContext.GetHead(static_cast<std::uint32_t>(headIndex));
+    RECT client{};
+    if (
+      !head.mFitted || ::GetClientRect(static_cast<HWND>(head.mWindow), &client) == FALSE ||
+      client.right <= client.left || client.bottom <= client.top
+    ) {
+      return drawn;
+    }
+    return {
+      static_cast<std::uint32_t>(client.right - client.left), static_cast<std::uint32_t>(client.bottom - client.top)
+    };
+  }
+
+  bool DeviceVulkan::DrawsIntoImageOfItsOwn(
+    const std::size_t headIndex
+  ) const
+  {
+    VkFormatProperties properties{};
+    Vk().vkGetPhysicalDeviceFormatProperties(mPhysical, mSwapChains[headIndex].format, &properties);
+    constexpr VkFormatFeatureFlags kBlit = VK_FORMAT_FEATURE_BLIT_SRC_BIT | VK_FORMAT_FEATURE_BLIT_DST_BIT;
+    return (scfa::gal::gVulkanScaledPresent || mDeviceContext.GetHead(static_cast<std::uint32_t>(headIndex)).mFitted) &&
+      (properties.optimalTilingFeatures & kBlit) == kBlit;
+  }
+
+  bool DeviceVulkan::IsFitted(
+    const std::size_t headIndex
+  ) const
+  {
+    const SwapChain& swapChain = mSwapChains[headIndex];
+    return swapChain.scaled && mDeviceContext.GetHead(static_cast<std::uint32_t>(headIndex)).mFitted &&
+      (swapChain.headWidth != swapChain.extent.width || swapChain.headHeight != swapChain.extent.height);
+  }
+
   bool DeviceVulkan::CreateSwapChain(
     SwapChain& swapChain,
     std::uint32_t width,
@@ -1363,6 +1405,7 @@ namespace scfa::gal
     Vk().vkGetSwapchainImagesKHR(mDevice, created, &count, nullptr);
     swapChain.images.resize(count);
     Vk().vkGetSwapchainImagesKHR(mDevice, created, &count, swapChain.images.data());
+    swapChain.windowImages.reset();
     for (VkSemaphore semaphore : swapChain.renderFinished) {
       Vk().vkDestroySemaphore(mDevice, semaphore, nullptr);
     }
@@ -1433,6 +1476,7 @@ namespace scfa::gal
       swapChain.swapchain = VK_NULL_HANDLE;
     }
     swapChain.images.clear();
+    swapChain.windowImages.reset();
     swapChain.hasImage = false;
     if (!keepSurface && swapChain.surface != VK_NULL_HANDLE) {
       vulkan::DestroyWindowSurface(mInstance, swapChain.surface);
@@ -1472,9 +1516,10 @@ namespace scfa::gal
       // A surface that went since Setup took it (an Android activity's first can be the one before it turned)
       // is waited out as the first was. Any other failure stands.
       SwapChain& swapChain = mSwapChains[static_cast<std::size_t>(headIndex)];
+      const VkExtent2D window = WindowExtent(static_cast<std::size_t>(headIndex), {width, height});
       for (;;) {
         try {
-          if (!CreateSwapChain(swapChain, width, height)) {
+          if (!CreateSwapChain(swapChain, window.width, window.height)) {
             ThrowError(
               "DeviceVulkan.cpp",
               __LINE__,
@@ -1523,8 +1568,9 @@ namespace scfa::gal
     Vk().vkDeviceWaitIdle(mDevice);
     CollectAll();
     const VkExtent2D before = swapChain.extent;
+    const VkExtent2D window = WindowExtent(static_cast<std::size_t>(&swapChain - mSwapChains.data()), before);
     try {
-      if (!CreateSwapChain(swapChain, swapChain.extent.width, swapChain.extent.height)) {
+      if (!CreateSwapChain(swapChain, window.width, window.height)) {
         return false;
       }
     } catch (const Error& error) {
@@ -1669,20 +1715,20 @@ namespace scfa::gal
     mHeadOutputContexts.resize(mSwapChains.size());
     for (std::size_t headIndex = 0U; headIndex < mSwapChains.size(); ++headIndex) {
       SwapChain& swapChain = mSwapChains[headIndex];
-      VkFormatProperties properties{};
-      Vk().vkGetPhysicalDeviceFormatProperties(mPhysical, swapChain.format, &properties);
-      constexpr VkFormatFeatureFlags kBlit = VK_FORMAT_FEATURE_BLIT_SRC_BIT | VK_FORMAT_FEATURE_BLIT_DST_BIT;
-      swapChain.scaled = scfa::gal::gVulkanScaledPresent && (properties.optimalTilingFeatures & kBlit) == kBlit;
+      swapChain.scaled = DrawsIntoImageOfItsOwn(headIndex);
       // The head keeps this size until the next Reset; a resize of the window only remakes the swap chain.
-      const VkExtent2D extent = vulkan::HeadExtent(
-        swapChain.scaled, headIndex < sizes.size() ? sizes[headIndex] : swapChain.extent, swapChain.extent
-      );
+      Head& head = mDeviceContext.GetHead(static_cast<std::uint32_t>(headIndex));
+      const VkExtent2D atSetup = head.mFitted ? VkExtent2D{head.mWidth, head.mHeight} : swapChain.extent;
+      const VkExtent2D extent =
+        vulkan::HeadExtent(swapChain.scaled, headIndex < sizes.size() ? sizes[headIndex] : atSetup, swapChain.extent);
       swapChain.headWidth = extent.width;
       swapChain.headHeight = extent.height;
-      Head& head = mDeviceContext.GetHead(static_cast<std::uint32_t>(headIndex));
       if (head.mWidth != 0U && head.mHeight != 0U) { // 0: the window's, whatever it is at each Reset
         head.mWidth = extent.width;
         head.mHeight = extent.height;
+      }
+      if (head.mFitted) {
+        mFit.Prepare(*this);
       }
       std::vector<RenderTargetVulkan::Buffer> buffers;
       if (swapChain.scaled) {
@@ -1704,7 +1750,9 @@ namespace scfa::gal
         target,
         swapChain.headWidth,
         swapChain.headHeight,
-        swapChain.scaled ? ", copied to the window at present" : ""
+        IsFitted(headIndex)  ? ", fitted into the window at present"
+          : swapChain.scaled ? ", copied to the window at present"
+                             : ""
       );
     }
     BindDefaultOutput();
@@ -1728,6 +1776,9 @@ namespace scfa::gal
   {
     outputContext_ = OutputContext();
     mHeadOutputContexts.clear();
+    for (SwapChain& swapChain : mSwapChains) {
+      swapChain.windowImages.reset();
+    }
     try {
       Submit(true, false);
       Submit(true, false);
@@ -3749,6 +3800,7 @@ namespace scfa::gal
         const Head& requested = context->GetHead(static_cast<std::uint32_t>(headIndex));
         Head& head = mDeviceContext.GetHead(static_cast<std::uint32_t>(headIndex));
         head.mWindowed = requested.mWindowed;
+        head.mFitted = requested.mFitted;
         head.framesPerSecond = requested.framesPerSecond;
         sizes[static_cast<std::size_t>(headIndex)] = VkExtent2D{requested.mWidth, requested.mHeight};
       }
@@ -3772,14 +3824,17 @@ namespace scfa::gal
         size.height = static_cast<std::uint32_t>(std::max<LONG>(client.bottom - client.top, 1));
       }
       const SwapChain& swapChain = mSwapChains[headIndex];
-      const VkExtent2D extent = SurfaceExtent(swapChain, size.width, size.height);
+      const VkExtent2D window = WindowExtent(headIndex, size);
+      const VkExtent2D extent = SurfaceExtent(swapChain, window.width, window.height);
       if (extent.width == 0U || extent.height == 0U) {
         continue; // minimised
       }
-      const VkExtent2D headExtent = vulkan::HeadExtent(swapChain.scaled, size, extent);
-      rebuild[headIndex] = swapChain.swapchain == VK_NULL_HANDLE || extent.width != swapChain.extent.width ||
-        extent.height != swapChain.extent.height || headExtent.width != swapChain.headWidth ||
-        headExtent.height != swapChain.headHeight || SelectPresentModes(swapChain).front() != swapChain.presentMode;
+      const bool scaled = DrawsIntoImageOfItsOwn(headIndex);
+      const VkExtent2D headExtent = vulkan::HeadExtent(scaled, size, extent);
+      rebuild[headIndex] = swapChain.swapchain == VK_NULL_HANDLE || scaled != swapChain.scaled ||
+        extent.width != swapChain.extent.width || extent.height != swapChain.extent.height ||
+        headExtent.width != swapChain.headWidth || headExtent.height != swapChain.headHeight ||
+        SelectPresentModes(swapChain).front() != swapChain.presentMode;
       anyChange = anyChange || rebuild[headIndex];
     }
     if (!anyChange) {
@@ -3799,7 +3854,8 @@ namespace scfa::gal
         continue;
       }
       try {
-        static_cast<void>(CreateSwapChain(mSwapChains[headIndex], sizes[headIndex].width, sizes[headIndex].height));
+        const VkExtent2D window = WindowExtent(headIndex, sizes[headIndex]);
+        static_cast<void>(CreateSwapChain(mSwapChains[headIndex], window.width, window.height));
       } catch (const Error& error) {
         // The surface can be going (an Android activity on its way to the back): TestCooperativeLevel takes
         // the next one, or ends the program if this one stays and keeps refusing.
@@ -4004,10 +4060,18 @@ namespace scfa::gal
       directory,
       (intervalMs > 0L) ? dumpIndex++ : static_cast<unsigned long>((now - mFirstDumpTick) / 1000U)
     );
-    auto* const target = static_cast<RenderTargetVulkan*>(mHeadOutputContexts.front().surface.get());
     imaging::Image image;
-    ReadImage(target->Current().image, DXGI_FORMAT_B8G8R8A8_UNORM, image);
+    ReadImage(ShownImage(0U), DXGI_FORMAT_B8G8R8A8_UNORM, image);
     WriteBmp(path, image);
+  }
+
+  vulkan::TrackedImage& DeviceVulkan::ShownImage(
+    const std::size_t headIndex
+  )
+  {
+    RenderTarget* const drawn = mHeadOutputContexts[headIndex].surface.get();
+    RenderTarget* const target = IsFitted(headIndex) ? mSwapChains[headIndex].windowImages.get() : drawn;
+    return static_cast<RenderTargetVulkan*>(target)->Current().image;
   }
 
   void DeviceVulkan::LogMemoryIfDue()
@@ -4051,6 +4115,18 @@ namespace scfa::gal
       mTracing =
         start >= 0L && static_cast<long>(mFrameNumber) >= start && static_cast<long>(mFrameNumber) < start + frames;
     }
+    for (std::size_t index = 0U; index < mHeadOutputContexts.size(); ++index) {
+      SwapChain& swapChain = mSwapChains[index];
+      if (!swapChain.hasImage || !IsFitted(index)) {
+        continue;
+      }
+      if (swapChain.windowImages == nullptr) {
+        swapChain.windowImages = std::make_shared<RenderTargetVulkan>(
+          SwapChainBuffers(swapChain), DXGI_FORMAT_B8G8R8A8_UNORM, static_cast<int>(index)
+        );
+      }
+      mFit.Draw(*this, *mHeadOutputContexts[index].surface, swapChain.windowImages);
+    }
     DumpBackBufferIfDue();
     LogMemoryIfDue();
 
@@ -4059,12 +4135,11 @@ namespace scfa::gal
       if (!swapChain.hasImage) {
         continue;
       }
-      vulkan::TrackedImage& head =
-        static_cast<RenderTargetVulkan*>(mHeadOutputContexts[index].surface.get())->Current().image;
-      if (swapChain.scaled) {
-        CopyHeadToSwapChain(head, swapChain);
+      vulkan::TrackedImage& shown = ShownImage(index);
+      if (swapChain.scaled && !IsFitted(index)) {
+        CopyHeadToSwapChain(shown, swapChain);
       } else {
-        Transition(head, VK_IMAGE_LAYOUT_PRESENT_SRC_KHR);
+        Transition(shown, VK_IMAGE_LAYOUT_PRESENT_SRC_KHR);
       }
     }
     EndProfileFrame();

@@ -4,7 +4,6 @@
 #include "platform/NanSign.h"
 
 #include <algorithm>
-#include <array>
 #include <cmath>
 
 #include "moho/render/font/MsdfTextGpuRenderer.h"
@@ -1959,26 +1958,15 @@ void moho::CMauiEdit::PlaceTextInput(
   const bool always
 )
 {
-  if (sMainWindow == nullptr) {
-    return;
-  }
-  // The window's display scale is part of the key: SDL takes the area in window units, which change
-  // with it while the box's pixels don't.
-  static std::array<int, 5> sLastArea{};
-  platform::window::Handle const window = sMainWindow->GetPlatformWindow();
   const float left = Layout(kLayoutLeft);
   const float top = Layout(kLayoutTop);
-  const std::array<int, 5> area{
-    static_cast<int>(left),
-    static_cast<int>(top),
-    static_cast<int>(Layout(kLayoutRight) - left),
-    static_cast<int>(Layout(kLayoutBottom) - top),
-    static_cast<int>(platform::window::DisplayScale(window) * 1000.0f)
-  };
-  if (always || area != sLastArea) {
-    sLastArea = area;
-    platform::window::SetTextInputArea(window, area[0], area[1], area[2], area[3]);
-  }
+  APP_PlaceTextInput(
+    {static_cast<int>(left),
+     static_cast<int>(top),
+     static_cast<int>(Layout(kLayoutRight) - left),
+     static_cast<int>(Layout(kLayoutBottom) - top)},
+    always
+  );
 }
 
 void moho::MAUI_UpdateTyping(

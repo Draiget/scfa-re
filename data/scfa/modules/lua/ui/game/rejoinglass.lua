@@ -26,6 +26,9 @@ function Words(stage, progress)
             LOC('<LOC rejoin_0011>Reconnecting: receiving the game so far') .. percent
     elseif stage == 'loading' then
         return LOC('<LOC rejoin_0012>Rejoining the game: loading the map'), ''
+    elseif stage == 'spectating' then
+        return LOC('<LOC rejoin_0014>Waiting for the game: spectators watch it with a delay'),
+            LOC('<LOC rejoin_0015>It starts here by itself.')
     end
     return LOC('<LOC rejoin_0010>Reconnecting to the game'),
         LOC('<LOC rejoin_0013>Rejoining the game: catching up') .. percent
@@ -84,8 +87,8 @@ local function Away()
     screen = false
 end
 
---- `stage` is 'connecting', 'transfer', 'loading' or 'catchingUp', with `progress` 0 to 1 or negative when there is no
---- measure; '' takes the screen away.
+--- `stage` is 'connecting', 'transfer', 'loading' or 'catchingUp' ('spectating': a live game's replay that hasn't begun
+--- yet), with `progress` 0 to 1 or negative when there is no measure; '' takes the screen away.
 function Update(stage, progress)
     if stage == '' or (stage == 'loading' and import('/scfa/modules/lua/ui/game/loadingglass.lua').Current()) then
         Away()

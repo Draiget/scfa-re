@@ -164,6 +164,26 @@ do
     end
 end
 
+-- Only a game on a game server has a spectator delay (lobbyoptions.lua): the option is in FAF's list before the lobby
+-- opens there, as the host's options are set from that list, and out of it in every other lobby.
+do
+    local hooked, problem = pcall(function()
+        local OriginalInitLobbyComm = InitLobbyComm
+        InitLobbyComm = function(...)
+            local ok, why = pcall(function()
+                import('/lua/ui/lobby/lobbyoptions.lua').ScfaSpectatorDelayOption(rawget(_G, 'ServerLobbySession'))
+            end)
+            if not ok then
+                WARN('scfa-re lobby (spectator delay): ' .. tostring(why))
+            end
+            return OriginalInitLobbyComm(unpack(arg))
+        end
+    end)
+    if not hooked then
+        WARN('scfa-re lobby (spectator delay) not installed: ' .. tostring(problem))
+    end
+end
+
 -- What the host chooses in a player's menu is meant for that player. FAF keeps the seat's number alone, and reads who
 -- has the seat when the choice is made, for a kick only when the reason is written. By then the player can have left
 -- or moved, and somebody else can have the seat (https://github.com/Draiget/scfa-re/issues/976).

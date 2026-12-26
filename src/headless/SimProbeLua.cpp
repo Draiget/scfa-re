@@ -378,7 +378,7 @@ namespace
         scfa::Logf(
           "simspeed: predicted %zu players from %zu similar games in %.1f ms",
           job.texts.size(),
-          entry.prediction.references,
+          entry.prediction.games,
           static_cast<double>(moho::SIM_LoadTraceNow() - begin) / 1.0e6
         );
         const std::lock_guard<std::mutex> lock(mLock);
@@ -408,6 +408,7 @@ namespace
     int missing = 0;
     lua_newtable(L);
     SetNumber(L, "references", static_cast<double>(prediction.references));
+    SetNumber(L, "games", static_cast<double>(prediction.games));
     lua_pushstring(L, "players");
     lua_newtable(L);
     for (std::size_t i = 0; i < prediction.players.size(); ++i) {
@@ -427,7 +428,8 @@ namespace
   /**
    * table|nil = ScfaSimSpeed_Predict{ count, curves = { [i] = curve text or false }, players, ai, mapSize, requested,
    * lag }: per player { known, speed, throughput, p99, share, from, to, lowest, below, slowAt, beyond }, the same for
-   * the whole game (with `missing`, the players without a curve) and how many reference games it rests on;
+   * the whole game (with `missing`, the players without a curve), what the shares are out of (`references`) and how
+   * many reference games that rests on (`games`, more when equally similar ones share the last places);
    * { pending = true } while it is being made (ScfaSimSpeed_Busy), and nil without reference games. Answers are kept,
    * as the lobby asks on every refresh.
    */
@@ -611,20 +613,17 @@ namespace
       return;
     }
     const std::vector<scfa::headless::SSimSpeedReference>& references = References();
-    std::vector<double> similar;
-    for (const std::size_t i : scfa::headless::SIMSPEED_Pick(references, noted.game, 10)) {
-      const double ratio = scfa::headless::SIMSPEED_ReferenceRatio(references[i]);
+    std::vector<scfa::headless::SSimSpeedWeighted> similar;
+    for (const auto& [index, weight] : scfa::headless::SIMSPEED_Pick(references, noted.game, 10)) {
+      const double ratio = scfa::headless::SIMSPEED_ReferenceRatio(references[index]);
       if (ratio > 0.0) {
-        similar.push_back(ratio);
+        similar.push_back({ratio, weight});
       }
     }
     if (similar.empty()) {
       return;
     }
-    std::sort(similar.begin(), similar.end());
-    const double reference = similar.size() % 2 != 0
-      ? similar[similar.size() / 2]
-      : 0.5 * (similar[similar.size() / 2 - 1] + similar[similar.size() / 2]);
+    const double reference = scfa::headless::SIMSPEED_WeightedQuantile(std::move(similar), 0.5);
     const scfa::headless::SSimSpeedCorrection correction =
       scfa::headless::SIMSPEED_AddPlayedGame(StoredCorrection(), played / reference);
     if (moho::IUserPrefs* const prefs = moho::USER_GetPreferences(); prefs != nullptr) {

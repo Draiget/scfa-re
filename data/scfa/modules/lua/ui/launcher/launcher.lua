@@ -4459,7 +4459,7 @@ local function BuildTopBar(launcher, body)
     if low then
         longestName = ''
         for _, label in { 'Play', 'Chat', 'Leaderboards', 'Replays', 'Vault', 'Units', 'Notifications', 'News',
-            'Changelog', 'Share log', 'Settings' } do
+            'Changelog', 'Settings' } do
             if table.getn(Lang.Characters(T(label))) > table.getn(Lang.Characters(longestName)) then
                 longestName = T(label)
             end
@@ -4518,12 +4518,9 @@ local function BuildTopBar(launcher, body)
             launcher:ShowPage(last and launcher.pages[last] and last or (launcher.pages.news and 'news' or 'links'))
         end, kNewsPages, true },
         { 'changelog', Mark('Changelog'), function() launcher:ShowPage('changelog') end, { changelog = true }, true },
-        -- The logs for a bug report where the game has no log folder to open (Android's engine has ScfaLogs_Share).
-        rawget(_G, 'ScfaLogs_Share') and { 'upload', Mark('Share log'), function()
-            local ok, why = ScfaLogs_Share()
-            if not ok then
-                WARN('LAUNCHER: the logs weren\'t shared: ' .. tostring(why))
-            end
+        -- A bug report with the logs and the last crashes (on Android the dialog also shares the logs).
+        rawget(_G, 'FafLibrary_SendBugReport') and { 'bug', Mark('Report a bug'), function()
+            import('/scfa/modules/lua/ui/launcher/bugreport.lua').Open(launcher)
         end, {}, true } or false,
         { 'settings', Mark('Settings'), function() launcher:Options() end, { options = true }, true },
     }
@@ -5269,6 +5266,9 @@ local function Build(launcher)
     local bar = BuildTopBar(launcher, body)
     launcher.topBar = bar
     launcher.status = BuildStatusBar(launcher, body)
+    if not launcher.hosted then
+        import('/scfa/modules/lua/ui/launcher/bugreport.lua').OfferCrash(launcher)
+    end
 
     -- The pages, the full width under the bar (under Play's strip on Play's pages: Launcher:PlaceContent).
     local metrics = Metrics()

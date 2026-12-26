@@ -1310,6 +1310,26 @@
     {"name": "why", "type": "string", "text": "the reason when `id` is nil"}
    ]
   },
+  "user||FafLibrary_BugReportInfo": {
+   "text": "What a bug report would attach. The first call also starts keeping this run's log for one.",
+   "returns": [
+    {"name": "info", "type": "table", "text": "`files` (a list of `{name=, size=}`), `sends` (false when reports are only saved), `crash` (the time of the newest crash that wasn't sent, or an empty string) and `offer` (whether to ask about that crash)"}
+   ]
+  },
+  "user||FafLibrary_SendBugReport": {
+   "arguments": [
+    {"name": "report", "type": "table", "text": "`what`, `contact`, `player` and `attach` (whether the logs and crashes go along)"}
+   ],
+   "returns": [
+    {"name": "id", "type": "number", "text": "the job's number for `FafLibrary_Job`, whose data is `{number=, sent=}` and whose path is the packed report; nil when the request can't be made"},
+    {"name": "why", "type": "string", "text": "the reason when `id` is nil"}
+   ]
+  },
+  "user||FafLibrary_ShowBugReports": {
+   "returns": [
+    {"name": "opened", "type": "boolean", "text": "whether the folder opened; always false on Android"}
+   ]
+  },
   "user||FafLibrary_SaveReview": {
    "arguments": [
     {"name": "options", "type": "table", "text": "`kind`, `subject`, `review` (an existing review's id), `player`, `score` and `text`"}

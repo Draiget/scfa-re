@@ -16,8 +16,10 @@
 #include "scfa/gal/Device.hpp"
 #include "scfa/core/utils/Logging.h"
 #include "scfa/gal/DeviceContext.hpp"
+#include "scfa/gal/FitPass.h"
 #include "moho/app/CScApp.h"
 #include "moho/app/FrameFollow.h"
+#include "moho/app/FrameSpaces.h"
 #include "moho/app/ModeRequest.h"
 #include "moho/app/AppRuntimeTypes.h"
 #include "moho/console/CConCommand.h"
@@ -88,6 +90,36 @@ namespace
   /// - a borderless popup-style frame used for an explicit `width,height,fps`
   /// resolution request.
   constexpr long kBorderlessAdapterStyle = 0x200800;
+
+  // Added in our engine implementation (issue #879): see APP_FitsResolution.
+  bool wnd_SwitchDisplayMode = false;
+  moho::TConVar<bool> gTConVar_wnd_SwitchDisplayMode(
+    "wnd_SwitchDisplayMode",
+    "Full screen at another resolution than the display's switches the display to it (1), or leaves the display in its "
+    "own mode and fits the picture into the window (0, the default). Direct3D 9 and 10 always switch it, macOS and "
+    "Android never. Read when the game goes full screen.",
+    &wnd_SwitchDisplayMode
+  );
+
+  // The resolution of the picture that the device fits into the window (APP_TakeResolution); none for Borderless
+  // window, for a window, and where the display switches to the resolution.
+  moho::ScreenExtent sResolution;
+
+  // The size of the window that the device's images were made for (APP_BindDevice); none while it has no area
+  // (minimized). A fitted head doesn't tell it: its size is the picture's.
+  moho::ScreenExtent sBoundWindow;
+
+  // Head 0 in full screen without a mode of its own: a picture of that resolution, or of the window's own pixels.
+  void SizeFullscreenHead(
+    scfa::gal::Head& head,
+    const moho::ScreenExtent window
+  )
+  {
+    head.mFitted = sResolution.Known() && sResolution != window;
+    const moho::ScreenExtent picture = head.mFitted ? sResolution : window;
+    head.mWidth = static_cast<std::uint32_t>(picture.width);
+    head.mHeight = static_cast<std::uint32_t>(picture.height);
+  }
 
   constexpr const char* kPreviousWidthPrefKey = "Windows.Main.Previous.width";
   constexpr const char* kPreviousHeightPrefKey = "Windows.Main.Previous.height";
@@ -243,6 +275,9 @@ namespace moho
       if (!wasFullscreen) {
         sWindowBeforeFullscreen = true;
       }
+      head.mFitted = false; // unless SizeFullscreenHead says so
+      ScreenExtent viewport;
+      sResolution = {};
       head.mWidth = static_cast<std::uint32_t>(wnd_DefaultCreateWidth);
       head.mHeight = static_cast<std::uint32_t>(wnd_DefaultCreateHeight);
       // Added in our engine implementation (issue #566): `borderless` is full screen at the
@@ -334,19 +369,17 @@ namespace moho
           head.mHeight = static_cast<std::uint32_t>(parsedResolution.height);
           head.framesPerSecond = static_cast<std::uint32_t>(parsedResolution.framesPerSecond);
         }
+        const ScreenExtent resolution = borderlessAsked
+          ? ScreenExtent{}
+          : ScreenExtent{static_cast<int>(head.mWidth), static_cast<int>(head.mHeight)};
 
-        // Changed in our engine implementation (issue #505): a resolution below the display's own switches
-        // the display to it, and the window covers the display. The flip swap chains of Direct3D 12 and
-        // Vulkan never change the mode, so the frame was left a small borderless window in the display's
-        // corner. At the display's own size the window covers it as is. Two heads keep the borderless
-        // frames: a window with a mode of its own is minimised when the other one takes the keyboard.
-        const bool ownMode = singleHead && !borderlessAsked &&
-          platform::window::SetFullscreenMode(
-                               platformWindow,
-                               static_cast<int>(head.mWidth),
-                               static_cast<int>(head.mHeight),
-                               static_cast<int>(head.framesPerSecond)
-          );
+        // Changed in our engine implementation (issue #505): where the game does not fit the picture into the
+        // window itself (issue #879), a resolution that isn't the display's own switches the display to it, and the
+        // window covers the display. The flip swap chains of Direct3D 12 and Vulkan never change the mode, so the
+        // frame was left a small borderless window in the display's corner. At the display's own size the window
+        // covers it as is. Two heads keep the borderless frames: a window with a mode of its own is minimised when
+        // the other one takes the keyboard.
+        const bool ownMode = singleHead && APP_TakeResolution(resolution, static_cast<int>(head.framesPerSecond));
 
         // Changed in our engine implementation (issue #566): without a mode of its own one head goes borderless
         // full screen through the window system, which covers the display on Wayland too (a program can't place
@@ -372,8 +405,8 @@ namespace moho
           platform::window::GetBounds(platformWindow, &screenX, &screenY, &clientWidth, &clientHeight);
           if (desktopFullscreen && clientWidth > 0 && clientHeight > 0) {
             mainWindow->SetClientArea(screenX, screenY, clientWidth, clientHeight);
-            head.mWidth = static_cast<std::uint32_t>(clientWidth);
-            head.mHeight = static_cast<std::uint32_t>(clientHeight);
+            viewport = {clientWidth, clientHeight};
+            SizeFullscreenHead(head, viewport);
           }
         }
 
@@ -471,17 +504,15 @@ namespace moho
       }
 
       mainWindow->Refresh(true, nullptr);
-      ren_Viewport->SetSize(
-        -1, -1, static_cast<int>(head.mWidth), static_cast<int>(head.mHeight), SHELL_SIZE_USE_EXISTING
-      );
+      if (!viewport.Known()) {
+        viewport = {static_cast<int>(head.mWidth), static_cast<int>(head.mHeight)};
+      }
+      ren_Viewport->SetSize(-1, -1, viewport.width, viewport.height, SHELL_SIZE_USE_EXISTING);
 
       (void)APP_BindDevice(*device, deviceContext);
 
       if (deviceContext.GetHeadCount() == 1 && head.mWindowed && OPTIONS_GetInt(kLockFullscreenCursorOptionKey) == 1) {
-        const HWND windowHandle = reinterpret_cast<HWND>(static_cast<std::uintptr_t>(mainWindow->GetHandle()));
-        RECT windowRect{};
-        ::GetWindowRect(windowHandle, &windowRect);
-        ::ClipCursor(&windowRect);
+        APP_LockCursor();
       } else {
         ::ClipCursor(nullptr);
       }
@@ -539,15 +570,9 @@ namespace moho
       return;
     }
 
-    const scfa::gal::Head& head = deviceContext->GetHead(0);
-    if (!head.mWindowed) {
-      return;
+    if (deviceContext->GetHead(0).mWindowed) {
+      APP_LockCursor();
     }
-
-    const HWND windowHandle = static_cast<HWND>(head.mHandle);
-    RECT windowRect{};
-    ::GetWindowRect(windowHandle, &windowRect);
-    ::ClipCursor(&windowRect);
   }
 
   /**
@@ -650,12 +675,61 @@ namespace moho
   {
     device.Clear();
     sBindFailed = !device.InitContext(&context);
+    RECT client{};
+    (void)::GetClientRect(static_cast<HWND>(context.GetHead(0).mWindow), &client);
+    sBoundWindow = {static_cast<int>(client.right), static_cast<int>(client.bottom)};
+    APP_MakeScreenSpaces();
     return !sBindFailed;
   }
 
   bool APP_DeviceUnbound()
   {
     return sBindFailed;
+  }
+
+  bool APP_TakeResolution(
+    const ScreenExtent resolution,
+    const int refreshHz
+  )
+  {
+    const bool fits = APP_FitsResolution();
+    sResolution = fits ? resolution : ScreenExtent{};
+    return !fits &&
+      platform::window::SetFullscreenMode(
+        sMainWindow->GetPlatformWindow(), resolution.width, resolution.height, refreshHz
+      );
+  }
+
+  bool APP_FitsResolution()
+  {
+#if SCFA_PLATFORM_ANDROID // an app has the whole screen at its own size, and no resolution to choose
+    return false;
+#else
+    if (wnd_SwitchDisplayMode || !platform::window::ChangesDisplayMode() || !scfa::gal::Device::IsReady()) {
+      return false;
+    }
+    scfa::gal::Device& device = *scfa::gal::Device::GetInstance();
+    const scfa::gal::DeviceContext* const context = device.GetDeviceContext();
+    return context != nullptr && OneHeadMade(context->GetHeadCount()) && scfa::gal::FitPass::Supported(device);
+#endif
+  }
+
+  void APP_GiveWayToOtherPrograms()
+  {
+    if (sMainWindow == nullptr || !sResolution.Known() || platform::window::OwnDialog::IsOpen()) {
+      return;
+    }
+#if SCFA_PLATFORM_WINDOWS
+    // A message box of Windows' in front of the game is the game's own too.
+    DWORD process = 0;
+    (void)::GetWindowThreadProcessId(::GetForegroundWindow(), &process);
+    if (process == ::GetCurrentProcessId()) {
+      return;
+    }
+#endif
+    if (platform::window::ListDisplays().size() == 1) {
+      platform::window::Minimize(sMainWindow->GetPlatformWindow());
+    }
   }
 
   bool APP_FitFullscreenHeadToFrame()
@@ -677,21 +751,23 @@ namespace moho
     if (width > 0 && height > 0) {
       mainWindow->SetClientArea(screenX, screenY, width, height);
     }
-    const scfa::gal::Head& current = active->GetHead(0);
-    if (
-      width <= 0 || height <= 0 ||
-      (!sBindFailed && static_cast<std::uint32_t>(width) == current.mWidth &&
-       static_cast<std::uint32_t>(height) == current.mHeight)
-    ) {
+    if (width <= 0 || height <= 0) {
+      return true;
+    }
+    scfa::gal::DeviceContext context(*active);
+    scfa::gal::Head& head = context.GetHead(0);
+    SizeFullscreenHead(head, {width, height});
+    const auto isTaken = [&head](const scfa::gal::Head& taken) {
+      return taken.mFitted == head.mFitted && taken.mWidth == head.mWidth && taken.mHeight == head.mHeight;
+    };
+    const bool fitsWindow = !head.mFitted || sBoundWindow == ScreenExtent{width, height};
+    if (!sBindFailed && fitsWindow && isTaken(active->GetHead(0))) {
       return true;
     }
     CD3DDevice* const device = D3D_GetDevice();
     if (device == nullptr) {
       return false;
     }
-    scfa::gal::DeviceContext context(*active);
-    context.GetHead(0).mWidth = static_cast<std::uint32_t>(width);
-    context.GetHead(0).mHeight = static_cast<std::uint32_t>(height);
     if (ren_Viewport != nullptr) {
       ren_Viewport->SetSize(-1, -1, width, height, SHELL_SIZE_USE_EXISTING);
     }
@@ -700,11 +776,7 @@ namespace moho
     const bool bound = APP_BindDevice(*device, context);
     sDeviceLock = wasLocked;
     const scfa::gal::DeviceContext* const taken = scfa::gal::Device::GetInstance()->GetDeviceContext();
-    if (
-      !bound || taken == nullptr || taken->GetHeadCount() < 1 ||
-      taken->GetHead(0).mWidth != static_cast<std::uint32_t>(width) ||
-      taken->GetHead(0).mHeight != static_cast<std::uint32_t>(height)
-    ) {
+    if (!bound || taken == nullptr || taken->GetHeadCount() < 1 || !isTaken(taken->GetHead(0))) {
       return false;
     }
     scfa::Logf("display: full-screen head follows the frame, %dx%d", width, height);

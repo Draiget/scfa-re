@@ -27,6 +27,7 @@ set(SCFA_HEADLESS_SOURCES
   headless/SessionLoad.cpp
   headless/SimProbe.cpp
   headless/SimProbeCurve.cpp
+  headless/SimProbeMeasure.cpp
   headless/SimSpeedPredict.cpp
   headless/SimSpeedReport.cpp
   headless/SimProbeLua.cpp

@@ -2,7 +2,7 @@
 
 # Lua: `FafLibrary_` functions
 
-33 functions this engine adds or changes. [All of them](../lua-added.md) · [the reference](../README.md)
+36 functions this engine adds or changes. [All of them](../lua-added.md) · [the reference](../README.md)
 
 ## FafLibrary_Api
 
@@ -33,6 +33,22 @@ if job and job.state == 'done' then
     Show(job.data)
 end
 ```
+
+## FafLibrary_BugReportInfo
+
+```lua
+table FafLibrary_BugReportInfo()
+```
+
+*Interface · since next release · [source](../../../src/moho/app/LauncherLibrary.cpp)*
+
+What a bug report attaches: {files, sends, crash, offer}.
+
+What a bug report would attach. The first call also starts keeping this run's log for one.
+
+**Returns**
+
+1. `table` **info**: `files` (a list of `{name=, size=}`), `sends` (false when reports are only saved), `crash` (the time of the newest crash that wasn't sent, or an empty string) and `offer` (whether to ask about that crash)
 
 ## FafLibrary_DeleteReview
 
@@ -470,6 +486,39 @@ Searches FAF's replay vault; FafLibrary_Job(id) has the answer.
 **Returns**
 
 1. `number` **id**: the job's number for `FafLibrary_Job`
+
+## FafLibrary_SendBugReport
+
+```lua
+number, string FafLibrary_SendBugReport( table report )
+```
+
+*Interface · since next release · [source](../../../src/moho/app/LauncherLibrary.cpp)*
+
+Sends a bug report with the logs and the last crashes to this engine's developers.
+
+**Arguments**
+
+1. `table` **report**: `what`, `contact`, `player` and `attach` (whether the logs and crashes go along)
+
+**Returns**
+
+1. `number` **id**: the job's number for `FafLibrary_Job`, whose data is `{number=, sent=}` and whose path is the packed report; nil when the request can't be made
+2. `string` **why**: the reason when `id` is nil
+
+## FafLibrary_ShowBugReports
+
+```lua
+boolean FafLibrary_ShowBugReports()
+```
+
+*Interface · since next release · [source](../../../src/moho/app/LauncherLibrary.cpp)*
+
+Opens the folder of the bug reports that weren't sent.
+
+**Returns**
+
+1. `boolean` **opened**: whether the folder opened; always false on Android
 
 ## FafLibrary_StopJob
 

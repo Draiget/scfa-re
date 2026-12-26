@@ -1220,7 +1220,8 @@ namespace scfa::headless
     );
     // Every simulating player must build the same bytes for one army's view, so a carried player can change hosts and
     // check one host against another. Views built on the sim's workers number new names in the workers' order, which
-    // differs from host to host: one after another here, unless a test asks otherwise.
+    // differs from host to host, and a unit's stats go to a client in that order (`ReadUnitStats`): one after another
+    // here, unless a test asks otherwise.
     hosting->views->SetParallel(parallelViews);
     // Issue #723: a simulating player's army gets no view until that player has become a carried one. Its views start
     // two beats after the beat that made it one, which is the same beat on every simulating player, so they build the

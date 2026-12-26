@@ -1,6 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "CScApp.h"
+#include "moho/app/FrameSpaces.h"
 #include "moho/sim/ReplayTimeline.h"
 #include "scfa/core/profiling/Profiler.h"
 
@@ -8,6 +9,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <chrono>
 #include <ranges>
 #include <string_view>
 #include <array>
@@ -18,10 +20,12 @@
 #include <exception>
 #include <filesystem>
 #include <limits>
+#include <memory>
 #include <mutex>
 #include <sstream>
 #include <stdexcept>
 #include <system_error>
+#include <thread>
 #include <utility>
 #include <vector>
 
@@ -49,6 +53,7 @@
 #include "moho/misc/StatItem.h"
 #include "moho/misc/Stats.h"
 #include "moho/sim/DesyncTelemetry.h"
+#include "moho/sim/FafGameVersion.h"
 #include "moho/sim/SimWorkerPool.h"
 #include "moho/misc/TimeBar.h"
 #include "moho/misc/CDiskWatch.h"
@@ -56,6 +61,7 @@
 #include "moho/net/LauncherLink.h"
 #include "moho/net/Common.h"
 #include "moho/app/BackgroundRule.h"
+#include "moho/app/BugReport.h"
 #include "moho/app/CWaitHandleSet.h"
 #include "moho/app/OnlineLauncher.h"
 #include "moho/app/SteamStatus.h"
@@ -419,10 +425,15 @@ namespace
   void ApplyEarlyStartupConvars()
   {
     // ren_VulkanScaledPresent is read when the device makes its head targets, ren_RayTracing -1 when the
-    // device is made, ren_TerrainTessellation when the terrain effect loads: all before the usual pass.
+    // device is made, ren_TerrainTessellation when the terrain effect loads, wnd_SwitchDisplayMode when the window goes
+    // full screen: all before the usual pass.
     // lua_IncrementalGC is read when the front end's Lua state is made, which userInit.lua below needs.
-    static constexpr std::array<std::string_view, 4> kEarlyNames{
-      "ren_VulkanScaledPresent", "ren_TerrainTessellation", "ren_RayTracing", "lua_IncrementalGC"
+    static constexpr std::array<std::string_view, 5> kEarlyNames{
+      "ren_VulkanScaledPresent",
+      "ren_TerrainTessellation",
+      "ren_RayTracing",
+      "lua_IncrementalGC",
+      "wnd_SwitchDisplayMode"
     };
     const auto sameName = [](const std::string_view a, const std::string_view b) {
       return std::ranges::equal(a, b, [](const unsigned char x, const unsigned char y) {
@@ -474,6 +485,37 @@ namespace
 
   bool gEarlyCommandLineSession = false; // the /map session began in CScApp::Init
 
+  // Added in our engine implementation: the stream of a live game that `/replay gpgnet://` opened, until its session
+  // has it, and the line it is from while the player waits for its first bytes, which come the spectators' delay late.
+  std::unique_ptr<scfa::Stream> sLiveReplay;
+  fa::string sLiveReplayWaits;
+
+  /// Opens a live game's stream when it isn't open yet. False: its first bytes aren't here after `wait`.
+  [[nodiscard]] bool LiveReplayReady(
+    const fa::string& line,
+    const std::chrono::milliseconds wait
+  )
+  {
+    if (!sLiveReplay) {
+      try {
+        sLiveReplay = moho::VCR_OpenLinkStreamURI(line.c_str(), moho::ELinkStreamMode::Read);
+      } catch (const std::exception& error) {
+        scfa::Warnf("Live game %s: %s", line.c_str(), error.what());
+      }
+      if (!sLiveReplay) {
+        return true; // the session's start says that it can't be opened
+      }
+    }
+    const auto until = std::chrono::steady_clock::now() + wait;
+    while (!moho::VCR_LiveStreamReady(*sLiveReplay)) {
+      if (std::chrono::steady_clock::now() >= until) {
+        return false;
+      }
+      std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    }
+    return true;
+  }
+
   /// Added in our engine implementation: `/replay` with FAF's .fafreplay plays the replay stream inside it (decoded as
   /// the launcher's Replays page decodes it; its map and mods must already be installed).
   [[nodiscard]] fa::auto_ptr<moho::SWldSessionInfo> SetupCommandLineReplay(
@@ -487,7 +529,7 @@ namespace
       *failureReason = play.error().c_str();
       return fa::auto_ptr<moho::SWldSessionInfo>();
     }
-    return moho::REPLAY_SetupViewerSession(play->c_str(), failureReason);
+    return moho::REPLAY_SetupViewerSession(play->c_str(), failureReason, std::move(sLiveReplay));
   }
 
   /**
@@ -520,7 +562,13 @@ namespace
         return;
       }
     } else {
-      // The /replay branch of InitializeSessionFromCommandLine; a replay it refuses is left to it.
+      // The /replay branch of InitializeSessionFromCommandLine; a replay it refuses is left to it, as is a live game
+      // whose first bytes take longer: that one waits on a screen (StartReplayFromCommandLine).
+      if (
+        moho::SCFA_IsLiveReplayStream(replayArgs[0].c_str()) && !LiveReplayReady(replayArgs[0], std::chrono::seconds(1))
+      ) {
+        return;
+      }
       fa::string failureReason;
       fa::auto_ptr<moho::SWldSessionInfo> sessionInfo = SetupCommandLineReplay(replayArgs[0], &failureReason);
       if (sessionInfo.get() == nullptr) {
@@ -554,6 +602,27 @@ namespace
     (void)moho::UI_StartSplashScreens();
   }
 
+  /// The session of the replay `given` begins; one that is refused leaves the player at the main menu, told why.
+  void BeginCommandLineReplay(
+    const fa::string& given
+  )
+  {
+    fa::string failureReason;
+    fa::auto_ptr<moho::SWldSessionInfo> sessionInfo = SetupCommandLineReplay(given, &failureReason);
+    if (sessionInfo.get() != nullptr) {
+      moho::WLD_BeginSession(sessionInfo);
+      return;
+    }
+
+    // Added in our engine implementation: the second line says why the replay
+    // was refused.
+    const fa::string message = failureReason.empty()
+      ? scfa::STR_Printf("Could not load the replay from %s", given.c_str())
+      : scfa::STR_Printf("Unable to load game replay from %s\n\n%s", given.c_str(), failureReason.c_str());
+    moho::WIN_OkBox("Ack!", message.c_str());
+    (void)moho::UI_StartSplashScreens();
+  }
+
   /**
    * Part of InitializeSessionFromCommandLine, `/replay <file>`: open the replay viewer, or say why the replay was
    * refused. Every path ends startup handling; the caller returns after it.
@@ -565,24 +634,34 @@ namespace
     if (gEarlyCommandLineSession) {
       return; // Added in our engine implementation (wld_EarlyCommandLineSession): begun in CScApp::Init
     }
-    if (!args.empty()) {
-      fa::string failureReason;
-      fa::auto_ptr<moho::SWldSessionInfo> sessionInfo = SetupCommandLineReplay(args[0], &failureReason);
-      if (sessionInfo.get() != nullptr) {
-        moho::WLD_BeginSession(sessionInfo);
-        return;
-      }
-
-      // Added in our engine implementation: the second line says why the replay
-      // was refused.
-      const fa::string message = failureReason.empty()
-        ? scfa::STR_Printf("Could not load the replay from %s", args[0].c_str())
-        : scfa::STR_Printf("Unable to load game replay from %s\n\n%s", args[0].c_str(), failureReason.c_str());
-      moho::WIN_OkBox("Ack!", message.c_str());
-    } else {
+    if (args.empty()) {
       scfa::Warnf("InitializeSession: /replay specified without a replay path.");
+      (void)moho::UI_StartSplashScreens();
+      return;
     }
-    (void)moho::UI_StartSplashScreens();
+    if (moho::SCFA_IsLiveReplayStream(args[0].c_str()) && !LiveReplayReady(args[0], std::chrono::milliseconds(0))) {
+      scfa::Logf("Live game %s: waiting for its first bytes", args[0].c_str());
+      sLiveReplayWaits = args[0];
+      (void)moho::UI_StartRejoinScreen();
+      moho::UI_UpdateRejoinScreen("spectating", -1.0f);
+      return;
+    }
+    BeginCommandLineReplay(args[0]);
+  }
+
+  /// Added in our engine implementation: a frame of the wait StartReplayFromCommandLine began, if it did.
+  void WaitForLiveReplay()
+  {
+    if (sLiveReplayWaits.empty()) {
+      return;
+    }
+    if (!LiveReplayReady(sLiveReplayWaits, std::chrono::milliseconds(0))) {
+      moho::UI_UpdateRejoinScreen("spectating", -1.0f);
+      return;
+    }
+    const fa::string line = std::exchange(sLiveReplayWaits, fa::string{});
+    moho::UI_UpdateRejoinScreen("", -1.0f);
+    BeginCommandLineReplay(line);
   }
 
   /**
@@ -1436,6 +1515,7 @@ bool CScApp::Init()
     moho::WINX_InitSplash(splashImagePath.c_str());
   }
 
+  moho::BUGREPORT_KeepPreviousLog(moho::BUGREPORT_LogFile());
   if (!AppInitCommonServices()) {
     return false;
   }
@@ -1529,11 +1609,7 @@ bool CScApp::Init()
   // Single windowed head only: optionally pin the cursor to the client area.
   if (context->GetHeadCount() == 1 && context->GetHead(0).mWindowed) {
     if (moho::OPTIONS_GetInt("lock_fullscreen_cursor_to_window") == 1) {
-      const auto frameHandle = reinterpret_cast<HWND>(static_cast<std::uintptr_t>(supcomFrame->GetHandle()));
-      RECT windowRect{};
-      if (::GetWindowRect(frameHandle, &windowRect)) {
-        ::ClipCursor(&windowRect);
-      }
+      moho::APP_LockCursor();
     }
   }
 
@@ -1710,6 +1786,8 @@ void CScApp::Main()
     }
   }
 
+  WaitForLiveReplay();
+
 #if SCFA_PLATFORM_ANDROID // a phone stops an app the player leaves (platform/Background.h)
   TellWhatGoesOn(); // before the session's step, which loads for seconds with the window system's events read in it
   if (platform::background::TakeGraphicsReset()) {
@@ -1758,12 +1836,7 @@ void CScApp::Main()
 
   if (minimizedNow) {
     scfa::gal::RestartLongFrame(); // Added in our engine implementation (ren_LongFrameLog)
-    if (ServerSessionStarted()) {
-      // Added in our engine implementation: a game that draws from a server's views takes them in this loop, so a
-      // minimised one that waited for a window message took none: its server counted the player as gone after half
-      // a minute, and a simulating program left the game. It keeps running, with nothing drawn.
-      moho::WIN_SetWakeupTimer(10.0f);
-    } else if (activeSession != nullptr) {
+    if (activeSession != nullptr && !ServerSessionStarted()) {
       const float delayToNextBeatSeconds = activeSession->GetDelayToNextBeat();
       if (delayToNextBeatSeconds > 0.0f) {
         moho::WIN_SetWakeupTimer(delayToNextBeatSeconds * 1000.0f);
@@ -1772,19 +1845,16 @@ void CScApp::Main()
           waitHandleSet->AddHandle(simDriver->GetSyncDataAvailableEvent());
         }
       }
-    } else if (
-      const moho::EWldFrameAction action = moho::WLD_GetFrameAction(); action != moho::EWldFrameAction::Inactive &&
-      action != moho::EWldFrameAction::Playing && action != moho::EWldFrameAction::Exit
-    ) {
-      // Fixed in our engine implementation: a game being loaded while minimized has no active session yet, so
-      // nothing above woke the loop and each loading step waited for the next window message (an 8,000-unit
-      // replay took 362.7 s to its first tick minimized, 3.7 s shown). Keep stepping the load every 10 ms.
+    } else {
+      // Changed in our engine implementation: without a session of its own whose next beat it waits for, a minimized
+      // game keeps running every 10 ms, with nothing drawn. When it waited for a window message
+      // - a game that draws from a server's views took none: its server counted the player as gone after half a minute,
+      //   and a simulating program left the game;
+      // - each step of a load waited too (an 8,000-unit replay took 362.7 s to its first tick, 3.7 s shown);
+      // - a match found in the in-game launcher was not answered (issue #556);
+      // - a lobby stood still (issue #879), as its Lua runs in this loop. A few frames a second are not enough for it:
+      //   FAF's WaitSeconds waits for as many frames as the time had before, up to 200 a second.
       moho::WIN_SetWakeupTimer(10.0f);
-    } else if (moho::ONLINE_Running()) {
-      // Added in our engine implementation (issue #556): the in-game launcher, minimized, keeps running ten times a
-      // second (nothing is drawn) instead of waiting for a window message: a match found is answered and its alert
-      // plays.
-      moho::WIN_SetWakeupTimer(100.0f);
     }
   } else if (moho::CD3DDevice* const device = moho::D3D_GetDevice(); device != nullptr) {
     device->Refresh();
@@ -1828,7 +1898,8 @@ void CScApp::Destroy()
   if (moho::gStopBackgroundSim != nullptr) {
     moho::gStopBackgroundSim();
   }
-  moho::REN_SaveGlyphCache(true);          // Added in our engine implementation (ren_GlyphCache)
+  sLiveReplay.reset();            // Added in our engine implementation: the player left while it waited for a live game
+  moho::REN_SaveGlyphCache(true); // Added in our engine implementation (ren_GlyphCache)
   moho::SCR_FlushUiScriptChunkCache(true); // Added in our engine implementation (res_UiScriptChunkCache)
   moho::WLD_Teardown();
   moho::ONLINE_Shutdown(); // Added in our engine implementation (in-game launcher), before launcher link goes
@@ -2548,21 +2619,18 @@ bool CScApp::CreateAppFrame(
     if (frame != nullptr) {
       frame->Show(true);
     }
-    // Changed in our engine implementation (issue #505): full screen below the display's own resolution
+    // Changed in our engine implementation (issue #505): full screen at a resolution that isn't the display's own
     // switches the display to it, so that the frame covers the display (SC_PrimaryAdapter does the same on a
-    // switch). Two heads keep their borderless frames. Changed in our engine implementation (issue #566):
-    // without a mode of its own (borderless, or the display's own size) the frame goes borderless full screen
-    // through the window system, which covers the display on Wayland too, where a program can't place its
-    // windows. Direct3D 9 keeps its exclusive full screen.
+    // switch), but where the device fits the picture into the window (issue #879). Two heads keep their borderless
+    // frames. Changed in our engine implementation (issue #566): without a mode of its own (borderless, the display's
+    // own size, or a fitted picture) the frame goes borderless full screen through the window system, which covers the
+    // display on Wayland too, where a program can't place its windows. Direct3D 9 keeps its exclusive full screen.
     bool borderless = false;
     if (primaryHead.mWindowed && !hasSecondHead) {
-      const bool ownMode = !sStartBorderless &&
-        platform::window::SetFullscreenMode(
-          supcomFrame->GetPlatformWindow(),
-          static_cast<int>(primaryHead.mWidth),
-          static_cast<int>(primaryHead.mHeight),
-          static_cast<int>(primaryHead.framesPerSecond)
-        );
+      const moho::ScreenExtent resolution{primarySize.x, primarySize.y};
+      const bool ownMode = moho::APP_TakeResolution(
+        sStartBorderless ? moho::ScreenExtent{} : resolution, static_cast<int>(primaryHead.framesPerSecond)
+      );
       if (!ownMode && context.mDeviceType != scfa::gal::DeviceApi::Direct3D9) {
         const auto entered = platform::window::SetDesktopFullscreen(supcomFrame->GetPlatformWindow());
         borderless = entered == platform::window::FullscreenChange::Done;
