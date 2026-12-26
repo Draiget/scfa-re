@@ -182,6 +182,13 @@ endif()
 set_target_properties(scfa_renderscale_tests PROPERTIES FOLDER "Tests/Render")
 add_test(NAME render_scale COMMAND scfa_renderscale_tests)
 set_tests_properties(render_scale PROPERTIES LABELS "Render")
+# The share of the window the 3D picture is drawn at, without a device.
+add_executable(scfa_render_share_tests EXCLUDE_FROM_ALL renderscale/RenderShareTests.cpp)
+target_include_directories(scfa_render_share_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_link_libraries(scfa_render_share_tests PRIVATE gtest_main)
+set_target_properties(scfa_render_share_tests PROPERTIES FOLDER "Tests/Render")
+add_test(NAME render_share COMMAND scfa_render_share_tests)
+set_tests_properties(render_share PROPERTIES LABELS "Render")
 
 # Added in our engine implementation: where two height grids differ, the parts of the terrain normal map a replay
 # seek encodes again (src/moho/terrain/HeightDiff.h, ren_NormalMapDiff).
