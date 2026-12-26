@@ -1305,13 +1305,15 @@ namespace scfa::remote::client
             step + std::max(kLeastCorrectionStep, kCorrectionErrorShare * errorFlat)
           );
           // When a correction pulls a ground unit forward along its own drawn facing (catching up after a turn or
-          // detour), allow a faster longitudinal catch-up without relaxing the sideways slide limit.
+          // detour), allow a faster longitudinal catch-up without relaxing the sideways slide limit. Only while the
+          // prediction drives it forward: a unit that backed up too far is eased back, not pulled.
           if (unit.motion.maxSpeed > 0.0f && unit.motion.groundFollow) {
             const float drawnYaw = YawOf(QuatOf(unit.shownAt));
             const float fx = std::sin(drawnYaw);
             const float fz = std::cos(drawnYaw);
             const float fwdCorr = -(unit.ex * fx + unit.ez * fz);
-            if (fwdCorr > 0.0f) {
+            const float driven = (raw.px - again.px) * fx + (raw.pz - again.pz) * fz;
+            if (gotAgain && fwdCorr > 0.0f && driven > 1e-3f) {
               const float catchUp = std::min(1.5f * unit.motion.maxSpeed * mConfig.beatSeconds, step + fwdCorr);
               most = std::max(most, catchUp);
             }

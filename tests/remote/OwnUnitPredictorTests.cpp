@@ -5173,3 +5173,48 @@ TEST(
   }
   EXPECT_GT(predictor.Stats().slidesHeld, slidesBefore) << "test must exercise stepKeepsFacing trimming";
 }
+
+// A tank backing up that is drawn past its place is eased back to it: the faster catch-up is for a unit driving
+// forward, and drew a jerk forward at the end of a short move backwards.
+TEST(
+  OwnUnitPredictor,
+  BackingUpTooFarIsEasedBackWithoutAJerkForward
+)
+{
+  SPredictMotion tank;
+  tank.maxSpeed = 3.4f;
+  tank.maxSpeedReverse = 3.4f;
+  tank.backUpDistance = 5.0f;
+  tank.acceleration = 3.4f;
+  tank.brake = 3.4f;
+  tank.turnRateDegrees = 90.0f;
+  tank.groundFollow = true;
+  tank.leads = true;
+
+  COwnUnitPredictor predictor;
+  SSynthTransform last{};
+  SSynthTransform cur{};
+  // Facing +z and backing up at a steady pace; then the server's data shows it standing half a unit short of where it
+  // is drawn.
+  for (std::int32_t beat = 0; beat <= 6; ++beat) {
+    predictor.OnServerTransform(beat, kTank, At(10.0f, 20.0f - 0.3f * static_cast<float>(beat)), tank);
+    predictor.EndServerBeat(beat, true);
+    if (beat >= 2) {
+      predictor.BeginDisplay(beat - 2, 4, true);
+      ASSERT_TRUE(predictor.Display(kTank, last, cur));
+    }
+  }
+  const float stoodAt = 20.0f - 0.3f * 6.0f;
+  float most = 0.0f;
+  for (std::int32_t beat = 7; beat <= 24; ++beat) {
+    predictor.OnServerTransform(beat, kTank, At(10.0f, stoodAt), tank);
+    predictor.EndServerBeat(beat, true);
+    const float before = cur.pz;
+    predictor.BeginDisplay(beat - 2, 4, true);
+    ASSERT_TRUE(predictor.Display(kTank, last, cur));
+    most = std::max(most, cur.pz - before);
+  }
+  EXPECT_NEAR(cur.pz, stoodAt, 0.05f);
+  EXPECT_GT(most, 0.0f) << "the unit was never drawn past its place, so nothing was tested";
+  EXPECT_LT(most, 0.10f);
+}
