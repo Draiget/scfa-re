@@ -2,7 +2,7 @@
 
 # Lua functions: interface
 
-Interface: the player's side: the screen, the launcher, the lobby, replays. UI mods call these. 696 functions, 221 of them added by this engine ([only those](lua-added.md)). The text beside a function is the engine's own help line, the one the console command `LUADOC` prints, without the call it starts with. The small line under it has the arguments and what the function returns, with types where they are known: for the game's functions from FAF's annotated engine Lua, for the others from the help line's call or the notes kept for them. A method is called on its object (`unit:GetArmy()`), which is not listed as an argument. The name of a function this engine added or changed leads to its own section: its call with types, each argument and return value, and an example where one is written.
+Interface: the player's side: the screen, the launcher, the lobby, replays. UI mods call these. 697 functions, 222 of them added by this engine ([only those](lua-added.md)). The text beside a function is the engine's own help line, the one the console command `LUADOC` prints, without the call it starts with. The small line under it has the arguments and what the function returns, with types where they are known: for the game's functions from FAF's annotated engine Lua, for the others from the help line's call or the notes kept for them. A method is called on its object (`unit:GetArmy()`), which is not listed as an argument. The name of a function this engine added or changed leads to its own section: its call with types, each argument and return value, and an example where one is written.
 
 ## Global functions
 
@@ -213,6 +213,7 @@ Interface: the player's side: the screen, the launcher, the lobby, replays. UI m
 | `SetOverlayFilters` | Arguments: `list: RangeOverlay[]` |  |
 | `SetPaused` | Pause builders in this list<br><sub>Arguments: `units: UserUnit[]`, `pause: boolean`</sub> |  |
 | `SetPreference` | Arguments: `key: string`, `obj: any` |  |
+| [`SetStrategicIconScales`](lua/globals-interface.md#setstrategiciconscales) | Sizes of single strategic icons, live: percents = {['/mods/&lt;folder&gt;/custom-strategic-icons/&lt;icon&gt;'] = 25..400}, the icon without '_rest.dds'. It takes the place of the sizes set before; false, and nothing changes, when an entry is something else.<br><sub>Arguments: `percents` · Returns: `bool`</sub> | next release |
 | `SetUIControlsAlpha` | Set the alpha multiplier for 2d UI controls<br><sub>Arguments: `alpha: number`</sub> |  |
 | `SetVolume` | Arguments: `category: string`, `volume: number` |  |
 | `SimCallback` | Execute a lua function in sim callback = { Func = function name (in the SimCallbacks.lua module) to call Args = Arguments as a lua object } If bool is specified and true, sends the current selection with the command<br><sub>Arguments: `callback: SimCallback`, `addUnitSelection: boolean` (optional)</sub> |  |

@@ -1,6 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "moho/sim/UserLuaPrivate.h"
+#include "moho/render/StrategicIconRenderer.h"
 #include "moho/app/OnlineLauncher.h"
 
 #include <mutex>
@@ -916,6 +917,43 @@ moho::CScrLuaInitForm* moho::func_HasLocalizedVOUser_LuaFuncDef()
     nullptr,
     "<global>",
     kHasLocalizedVOUserHelpText
+  );
+  return &binder;
+}
+
+// Presentation-only settings: this binder is deliberately absent from simulation Lua.
+namespace
+{
+  int SetStrategicIconScalesFromLua(
+    lua_State* state
+  )
+  {
+    luaL_checktype(state, 1, LUA_TTABLE);
+    std::vector<std::pair<std::string, float>> scales;
+    lua_pushnil(state);
+    while (lua_next(state, 1) != 0) {
+      if (lua_type(state, -2) != LUA_TSTRING || lua_type(state, -1) != LUA_TNUMBER || scales.size() >= 512) {
+        lua_pushboolean(state, false);
+        return 1;
+      }
+      scales.emplace_back(lua_tostring(state, -2), static_cast<float>(lua_tonumber(state, -1)));
+      lua_pop(state, 1);
+    }
+    lua_pushboolean(state, moho::SetStrategicIconScales(scales));
+    return 1;
+  }
+} // namespace
+moho::CScrLuaInitForm* moho::RegisterStrategicIconScalesLua()
+{
+  static CScrLuaBinder binder(
+    SCR_UserLuaInitSet(),
+    "SetStrategicIconScales",
+    &SetStrategicIconScalesFromLua,
+    nullptr,
+    "<global>",
+    "bool SetStrategicIconScales(percents) - sizes of single strategic icons, live: percents = "
+    "{['/mods/<folder>/custom-strategic-icons/<icon>'] = 25..400}, the icon without '_rest.dds'. It takes the place of "
+    "the sizes set before; false, and nothing changes, when an entry is something else."
   );
   return &binder;
 }

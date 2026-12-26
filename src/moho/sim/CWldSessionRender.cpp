@@ -1375,8 +1375,9 @@ namespace moho
     {
       // FAF FA-Binary-Patches #147 (Scale projectile/deposit/strategic icons): radii times
       // `ui_StrategicIconScale` at all four quad sites.
-      const float halfWidth = static_cast<float>(texture.mWidth >> 1) * ui_StrategicIconScale;
-      const float halfHeight = static_cast<float>(texture.mHeight >> 1) * ui_StrategicIconScale;
+      const float scale = ui_StrategicIconScale * GetStrategicIconTextureScale(&texture);
+      const float halfWidth = static_cast<float>(texture.mWidth >> 1) * scale;
+      const float halfHeight = static_cast<float>(texture.mHeight >> 1) * scale;
 
       primBatcher.DrawQuad(
         moho::math::Vector3f(centerX - halfWidth, centerY - halfHeight, 0.0f),
@@ -1602,11 +1603,12 @@ namespace moho
           Submit();
           mBatcher.SetTexture(texture);
           mLastTexture = texture.get();
+          mTextureScale = GetStrategicIconTextureScale(mLastTexture);
         }
 
         // `DrawStrategicIconQuad`'s corners, scaled the same way (FAF FA-Binary-Patches #147).
-        const float halfWidth = static_cast<float>(texture->mWidth >> 1) * ui_StrategicIconScale;
-        const float halfHeight = static_cast<float>(texture->mHeight >> 1) * ui_StrategicIconScale;
+        const float halfWidth = static_cast<float>(texture->mWidth >> 1) * ui_StrategicIconScale * mTextureScale;
+        const float halfHeight = static_cast<float>(texture->mHeight >> 1) * ui_StrategicIconScale * mTextureScale;
         mPending.push_back(
           CD3DPrimBatcher::ScreenQuad{
             centerX - halfWidth, centerY - halfHeight, centerX + halfWidth, centerY + halfHeight, color
@@ -1626,6 +1628,7 @@ namespace moho
       CD3DPrimBatcher& mBatcher;
       std::vector<CD3DPrimBatcher::ScreenQuad>& mPending;
       const CD3DBatchTexture* mLastTexture = nullptr;
+      float mTextureScale = 1.0f;
     };
 
     /**

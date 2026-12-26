@@ -23522,6 +23522,26 @@
   {
    "state": "user",
    "class": null,
+   "name": "SetStrategicIconScales",
+   "help": "bool SetStrategicIconScales(percents) - sizes of single strategic icons, live: percents = {['/mods/<folder>/custom-strategic-icons/<icon>'] = 25..400}, the icon without '_rest.dds'. It takes the place of the sizes set before; false, and nothing changes, when an entry is something else.",
+   "origin": "scfa-re",
+   "since": "next release",
+   "arguments": [
+    {
+     "name": "percents"
+    }
+   ],
+   "returns": [
+    {
+     "type": "bool"
+    }
+   ],
+   "signature": "help",
+   "file": "src/moho/sim/UserLuaUi.cpp"
+  },
+  {
+   "state": "user",
+   "class": null,
    "name": "SetUIControlsAlpha",
    "help": "SetUIControlsAlpha(float alpha) -- set the alpha multiplier for 2d UI controls",
    "origin": "game",

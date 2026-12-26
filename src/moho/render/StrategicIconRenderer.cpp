@@ -20,13 +20,43 @@
 #include "moho/render/ID3DTextureSheet.h"
 #include "moho/render/GpuPathSettings.h"
 #include "moho/render/StrategicIconClassifyShader.h"
+#include "moho/render/StrategicIconScales.h"
 #include "moho/render/StrategicIconShader.h"
 #include "moho/render/d3d/CD3DPrimBatcher.h"
 #include "moho/render/d3d/CD3DTextureBatcher.h"
 #include "moho/render/textures/CD3DBatchTexture.h"
+#include "moho/render/textures/CD3DFileBatchTexture.h"
 
 namespace moho
 {
+  namespace
+  {
+    StrategicIconScales sIconScales; // the interface's thread alone
+  } // namespace
+
+  bool SetStrategicIconScales(
+    const std::span<const std::pair<std::string, float>> percents
+  )
+  {
+    return sIconScales.Set(percents);
+  }
+
+  float GetStrategicIconTextureScale(
+    const CD3DBatchTexture* const texture
+  )
+  {
+    if (sIconScales.Empty()) {
+      return 1.0f;
+    }
+    const auto* const file = dynamic_cast<const CD3DFileBatchTexture*>(texture);
+    return file != nullptr ? sIconScales.Of(file->GetFilename().view()) : 1.0f;
+  }
+
+  std::uint64_t GetStrategicIconScaleRevision()
+  {
+    return sIconScales.Revision();
+  }
+
   extern float ui_StrategicIconScale; // FAF FA-Binary-Patches #147 (CWldSession.cpp)
 
   int ren_GpuIcons = -1;
@@ -234,8 +264,9 @@ namespace moho
       const Slot& slot = mSlots[index];
       std::memcpy(records[index].uv, slot.mUv, sizeof(slot.mUv));
       // FAF FA-Binary-Patches #147: the batcher path's radii times `ui_StrategicIconScale`.
-      records[index].halfSize[0] = slot.mHalfSize[0] * ui_StrategicIconScale;
-      records[index].halfSize[1] = slot.mHalfSize[1] * ui_StrategicIconScale;
+      const float scale = ui_StrategicIconScale * GetStrategicIconTextureScale(slot.mTexture.get());
+      records[index].halfSize[0] = slot.mHalfSize[0] * scale;
+      records[index].halfSize[1] = slot.mHalfSize[1] * scale;
       records[index].unused[0] = 0.0f;
       records[index].unused[1] = 0.0f;
     }
@@ -244,6 +275,7 @@ namespace moho
     }
     mSlotsDirty = false;
     mUploadedIconScale = ui_StrategicIconScale;
+    mUploadedIconScaleRevision = GetStrategicIconScaleRevision();
   }
 
   StrategicIconRenderer::ViewStream& StrategicIconRenderer::StreamFor(
@@ -272,7 +304,10 @@ namespace moho
     if (!RefreshAtlasSlots(batcher)) {
       return nullptr;
     }
-    if (mSlotsDirty || mUploadedIconScale != ui_StrategicIconScale) {
+    if (
+      mSlotsDirty || mUploadedIconScale != ui_StrategicIconScale ||
+      mUploadedIconScaleRevision != GetStrategicIconScaleRevision()
+    ) {
       UploadSlots();
     }
     // Anything the batcher still holds was submitted before the icons.
