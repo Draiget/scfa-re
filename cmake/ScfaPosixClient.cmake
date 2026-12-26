@@ -202,7 +202,8 @@ add_test(NAME geometry_debug_text COMMAND scfa_geometry_debug_tests)
 # The interface's vector shapes (moho/ui/UiShape.h): their arithmetic alone, as the GPU repeats it; when the busy
 # spinner shows (moho/ui/UiBusy.h); which units show bars (moho/ui/UnitBars.h); and the list of interface images
 # prefetched while a game loads (moho/render/textures/UiTexturePrefetch.h); the range rings' grid
-# (moho/render/RangeField.h); and the draw passes' kept blocks (moho/ui/UiKeptBlocks.h).
+# (moho/render/RangeField.h); the draw passes' kept blocks (moho/ui/UiKeptBlocks.h); and the sizes of single strategic
+# icons (moho/render/StrategicIconScales.h).
 add_executable(scfa_ui_shape_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/ui/UiShapeTests.cpp"
   "${PROJECT_SOURCE_DIR}/src/moho/ui/UiShape.cpp" "${PROJECT_SOURCE_DIR}/tests/ui/UiVecPackTests.cpp"
   "${PROJECT_SOURCE_DIR}/src/moho/ui/UiVecPack.cpp" "${PROJECT_SOURCE_DIR}/tests/ui/UiRasterCacheTests.cpp"
@@ -214,7 +215,9 @@ add_executable(scfa_ui_shape_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests
   "${PROJECT_SOURCE_DIR}/tests/ui/UnitBarsTests.cpp" "${PROJECT_SOURCE_DIR}/tests/ui/RangeFieldTests.cpp"
   "${PROJECT_SOURCE_DIR}/src/moho/render/RangeField.cpp" "${PROJECT_SOURCE_DIR}/tests/ui/UiKeptBlocksTests.cpp"
   "${PROJECT_SOURCE_DIR}/src/moho/ui/UiKeptBlocks.cpp" "${PROJECT_SOURCE_DIR}/tests/ui/UiQuietFramesTests.cpp"
-  "${PROJECT_SOURCE_DIR}/src/moho/ui/UiQuietFrames.cpp" "${PROJECT_SOURCE_DIR}/tests/ui/UiFrameListTests.cpp")
+  "${PROJECT_SOURCE_DIR}/src/moho/ui/UiQuietFrames.cpp" "${PROJECT_SOURCE_DIR}/tests/ui/UiFrameListTests.cpp"
+  "${PROJECT_SOURCE_DIR}/src/moho/render/StrategicIconScales.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/ui/StrategicIconScalesTests.cpp")
 target_include_directories(scfa_ui_shape_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_compile_options(scfa_ui_shape_tests PRIVATE "SHELL:-include platform/PlatformDefines.h")
 target_link_libraries(scfa_ui_shape_tests PRIVATE gtest_main)

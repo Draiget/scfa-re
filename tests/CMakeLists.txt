@@ -1516,6 +1516,7 @@ add_executable(
   ui/UiFrameListTests.cpp
   ui/UiQuietFramesTests.cpp
   ui/UiLazyVarTests.cpp
+  ui/StrategicIconScalesTests.cpp
 )
 target_link_libraries(scfa_ui_shape_tests PRIVATE scfa_engine gtest_main)
 set_target_properties(scfa_ui_shape_tests PROPERTIES FOLDER "Tests/UI")

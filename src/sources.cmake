@@ -1167,6 +1167,7 @@ set(SCFA_ENGINE_SOURCES
   moho/render/Cartographic.cpp
   moho/render/GpuArrayStream.cpp
   moho/render/StrategicIconRenderer.cpp
+  moho/render/StrategicIconScales.cpp
   moho/render/SelectionBracketGpuRenderer.cpp
   moho/render/WorldShapeGpuRenderer.cpp
   moho/render/RangeGpuRenderer.cpp

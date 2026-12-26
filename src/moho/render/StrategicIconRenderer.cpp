@@ -20,71 +20,41 @@
 #include "moho/render/ID3DTextureSheet.h"
 #include "moho/render/GpuPathSettings.h"
 #include "moho/render/StrategicIconClassifyShader.h"
+#include "moho/render/StrategicIconScales.h"
 #include "moho/render/StrategicIconShader.h"
 #include "moho/render/d3d/CD3DPrimBatcher.h"
 #include "moho/render/d3d/CD3DTextureBatcher.h"
 #include "moho/render/textures/CD3DBatchTexture.h"
+#include "moho/render/textures/CD3DFileBatchTexture.h"
 
 namespace moho
 {
   namespace
   {
-    struct IconScaleSetting
-    {
-      std::shared_ptr<CD3DBatchTexture> texture;
-      float scale;
-    };
-    std::unordered_map<const CD3DBatchTexture*, IconScaleSetting> sIconScales;
-    std::uint64_t sIconScaleRevision = 0;
+    StrategicIconScales sIconScales; // the interface's thread alone
   } // namespace
 
   bool SetStrategicIconScales(
-    const std::vector<std::pair<std::string, float>>& scales
+    const std::span<const std::pair<std::string, float>> percents
   )
   {
-    decltype(sIconScales) replacement;
-    for (const auto& [base, percent] : scales) {
-      if (
-        !std::isfinite(percent) || percent < 25.0f || percent > 400.0f ||
-        !base.starts_with("/mods/Microchip-Icon-Mod/custom-strategic-icons/icon_") ||
-        base.find("..") != std::string::npos
-      ) {
-        return false;
-      }
-      if (percent == 100.0f) {
-        continue;
-      }
-      // FAF mounts mod icons under this alias before loading unit blueprints. The
-      // thumbnail and the strategic renderer use distinct cache keys for the same file.
-      const std::string mounted =
-        "/textures/ui/common/game/strategicicons/microchip-icon-mod/" + base.substr(base.find_last_of('/') + 1);
-      for (const auto& prefix : {base, mounted}) {
-        for (const char* state : {"_rest.dds", "_over.dds", "_selected.dds", "_selectedover.dds"}) {
-          const std::string path = prefix + state;
-          auto texture = CD3DBatchTexture::FromFile(path.c_str(), 0);
-          if (!texture) {
-            return false;
-          }
-          replacement.emplace(texture.get(), IconScaleSetting{texture, percent / 100.0f});
-        }
-      }
-    }
-    sIconScales.swap(replacement);
-    ++sIconScaleRevision;
-    return true;
+    return sIconScales.Set(percents);
   }
 
   float GetStrategicIconTextureScale(
-    const CD3DBatchTexture* texture
+    const CD3DBatchTexture* const texture
   )
   {
-    const auto found = sIconScales.find(texture);
-    return found == sIconScales.end() ? 1.0f : found->second.scale;
+    if (sIconScales.Empty()) {
+      return 1.0f;
+    }
+    const auto* const file = dynamic_cast<const CD3DFileBatchTexture*>(texture);
+    return file != nullptr ? sIconScales.Of(file->GetFilename().view()) : 1.0f;
   }
 
   std::uint64_t GetStrategicIconScaleRevision()
   {
-    return sIconScaleRevision;
+    return sIconScales.Revision();
   }
 
   extern float ui_StrategicIconScale; // FAF FA-Binary-Patches #147 (CWldSession.cpp)

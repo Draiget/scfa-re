@@ -2,7 +2,6 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "moho/sim/UserLuaPrivate.h"
 #include "moho/render/StrategicIconRenderer.h"
-
 #include "moho/app/OnlineLauncher.h"
 
 #include <mutex>
@@ -952,7 +951,9 @@ moho::CScrLuaInitForm* moho::RegisterStrategicIconScalesLua()
     &SetStrategicIconScalesFromLua,
     nullptr,
     "<global>",
-    "SetStrategicIconScales({[iconBasePath] = percent}) - UI-only live icon scales, 25..400 percent"
+    "bool SetStrategicIconScales(percents) - sizes of single strategic icons, live: percents = "
+    "{['/mods/<folder>/custom-strategic-icons/<icon>'] = 25..400}, the icon without '_rest.dds'. It takes the place of "
+    "the sizes set before; false, and nothing changes, when an entry is something else."
   );
   return &binder;
 }

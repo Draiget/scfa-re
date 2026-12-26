@@ -2,7 +2,7 @@
 
 # Lua: Global functions (interface)
 
-18 functions this engine adds or changes. [All of them](../lua-added.md) · [the reference](../README.md)
+19 functions this engine adds or changes. [All of them](../lua-added.md) · [the reference](../README.md)
 
 ## GetDisplayScale
 
@@ -311,3 +311,21 @@ Asks for a time of day, weather, fog and exposure for this player only, laid ove
 -- A photo mode: hold the light at sunset and clear the sky.
 SetEnvironment({ time = { cycle = false, hour = 19 }, weather = { kind = 'clear' } })
 ```
+
+## SetStrategicIconScales
+
+```lua
+bool SetStrategicIconScales( percents )
+```
+
+*Interface · since next release · [source](../../../src/moho/sim/UserLuaUi.cpp)*
+
+Sizes of single strategic icons, live: percents = {['/mods/<folder>/custom-strategic-icons/<icon>'] = 25..400}, the icon without '_rest.dds'. It takes the place of the sizes set before; false, and nothing changes, when an entry is something else.
+
+**Arguments**
+
+1. **percents**
+
+**Returns**
+
+1. `bool`

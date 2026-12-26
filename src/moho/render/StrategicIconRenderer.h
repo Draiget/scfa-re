@@ -25,6 +25,7 @@
 #include <span>
 #include <string>
 #include <unordered_map>
+#include <utility>
 #include <vector>
 
 #include <memory>
@@ -43,8 +44,8 @@ namespace moho
   class CD3DPrimBatcher;
   class CScrLuaInitForm;
 
-  // UI-only, main-thread settings. Percentages affect every display state of a texture set.
-  bool SetStrategicIconScales(const std::vector<std::pair<std::string, float>>& scales);
+  // The sizes that UI mods give single icons (StrategicIconScales.h), for the interface's thread.
+  bool SetStrategicIconScales(std::span<const std::pair<std::string, float>> percents);
   float GetStrategicIconTextureScale(const CD3DBatchTexture* texture);
   std::uint64_t GetStrategicIconScaleRevision();
   CScrLuaInitForm* RegisterStrategicIconScalesLua();
@@ -126,8 +127,8 @@ namespace moho
   private:
     struct Slot
     {
-      std::shared_ptr<CD3DBatchTexture> mTexture;   // keeps the address from being reused
-      float mUv[4] = {};                            // origin and extent in the atlas
+      std::shared_ptr<CD3DBatchTexture> mTexture; // keeps the address from being reused
+      float mUv[4] = {};                          // origin and extent in the atlas
       float mHalfSize[2] = {};
       float mUnused[2] = {};
     };

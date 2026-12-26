@@ -1375,8 +1375,9 @@ namespace moho
     {
       // FAF FA-Binary-Patches #147 (Scale projectile/deposit/strategic icons): radii times
       // `ui_StrategicIconScale` at all four quad sites.
-      const float halfWidth = static_cast<float>(texture.mWidth >> 1) * ui_StrategicIconScale;
-      const float halfHeight = static_cast<float>(texture.mHeight >> 1) * ui_StrategicIconScale;
+      const float scale = ui_StrategicIconScale * GetStrategicIconTextureScale(&texture);
+      const float halfWidth = static_cast<float>(texture.mWidth >> 1) * scale;
+      const float halfHeight = static_cast<float>(texture.mHeight >> 1) * scale;
 
       primBatcher.DrawQuad(
         moho::math::Vector3f(centerX - halfWidth, centerY - halfHeight, 0.0f),
