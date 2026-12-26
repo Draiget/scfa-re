@@ -597,6 +597,8 @@ add_executable(scfa_remote_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/r
   "${PROJECT_SOURCE_DIR}/tests/remote/PoseTrackerTests.cpp"
   # Own shots made while their unit is shown ahead.
   "${PROJECT_SOURCE_DIR}/tests/remote/ShotLeadTests.cpp"
+  # A game client's UI edits of orders, held until the server's data has their commands.
+  "${PROJECT_SOURCE_DIR}/tests/remote/CommandCookiesTests.cpp"
   # The state digest's Lua Sync part: equal in two processes though tostring's addresses differ (issue #637).
   "${PROJECT_SOURCE_DIR}/tests/remote/StateDigestTests.cpp" "${PROJECT_SOURCE_DIR}/src/headless/StateDigest.cpp"
   # The server's content tables by name, and units a client has no blueprint for.

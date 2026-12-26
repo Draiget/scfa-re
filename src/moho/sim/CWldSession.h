@@ -608,7 +608,7 @@ namespace moho
     void HandSyncToUi(const SSyncData& beat);
     void ReportBeatDesyncs(const SSyncData& beat);
     void ExitAtTickIfAsked();
-    void TickBeatUnits(const SSyncData& beat);
+    void TickBeatUnits(std::int32_t takenCookie);
     void UpdateOrphansAndVisibility();
     /** Added in our engine implementation: every entity, those the sim is done with included, and every order. */
     void DeleteEntitiesAndOrders();

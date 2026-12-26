@@ -51,6 +51,7 @@ add_executable(scfa_remote_tests EXCLUDE_FROM_ALL WireTests.cpp EffectHostingTes
     AnimationTracksTests.cpp
     PoseTrackerTests.cpp
     ShotLeadTests.cpp
+    CommandCookiesTests.cpp
     StateDigestTests.cpp
     ContentNamesTests.cpp
     UnknownContactsTests.cpp
