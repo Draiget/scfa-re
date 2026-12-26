@@ -11,11 +11,11 @@ The Android app needs Forged Alliance's files and FAF's game files before its fi
    Then press **Start sharing**. The tab shows a QR code, the computer's address and a six-digit PIN.
 2. On the phone, do one of these:
    - Scan the QR code with the camera and open the link. The app opens and takes the game files the phone lacks at once. Without the app, the page that opens says to install it, and its **Open in the app** works afterwards.
-   - In the app's first-start page, press **From computer**. Computers that share on the network show up in the list. Pick one and enter the PIN. This also takes the files again when the phone has them already: hold the app's icon and choose **Game files** to get back to the page.
+   - In the app's first-start page, press **From computer**. Computers that share on the network show up in the list. Pick one and enter the PIN, or scan the QR code directly inside **From computer** with the built-in camera scanner. If the QR address can't be reached (for example, a VPN or virtual adapter), the app falls back to the address announced over LAN multicast. This also takes the files again when the phone has them already: open **Options > Game files** in the launcher (which restarts into setup) or hold the app's icon and choose **Game files**.
    - If no computer shows up, enter the address and the PIN by hand.
-3. The app takes the UI mods first, then Forged Alliance's files, then FAF's. Keep the game open on the computer until the app says **Ready**.
+3. The app takes the UI mods first, then Forged Alliance's files, then FAF's. Both sides show transferred volume, speed and smoothed ETA. If the phone disconnects or closes, the computer shows a paused state. Keep the game open on the computer until the app says **Ready**; once the phone reports completion, sharing stops automatically and the computer shows a notification.
 
-A phone that has the game files gets the UI mods alone: hold the app's icon, choose **Game files**, then **From computer** and **UI mods only**.
+A phone that has the game files gets the UI mods alone: open **Options > Game files** (or hold the app's icon and choose **Game files**), then **From computer** and **UI mods only**. Re-importing from a computer, a local folder or FAF checks existing files (size and archive structure) and transfers only missing or invalid ones, and **Game files** also includes a **Verify files** button beside **Play** for full archive CRC checking and deleting corrupted files without resetting the app.
 
 The phone and the computer must be on the same network. When Windows asks whether the game may use the network, allow it on private networks. Otherwise the phone can't reach the computer.
 
@@ -45,9 +45,12 @@ A transfer that stops goes on where it stopped, also inside a file. While the ap
 
 The share borrows [LocalSend](https://github.com/localsend/localsend)'s protocol (v2) instead of its code. LocalSend is written in Dart and Rust, while the game and the app are C++ and Java. The share uses port **53318** for TCP and UDP (LocalSend's 53317 plus one), so LocalSend's own apps neither collide with the share nor list the computer.
 
-- **Announcement.** Every second, UDP to LocalSend's multicast group `224.0.0.167:53318`, TTL 1, on every IPv4 network of the computer. The group is in `224.0.0.0/24` because some Android phones take multicast only there. The payload is LocalSend's JSON: `alias` (the computer's name), `version` `"2.0"`, `deviceModel`, `deviceType` `"desktop"`, `fingerprint` (random for each start), `port`, `protocol` `"http"`, `download` `true`, `announce` `true`. The app holds a Wi-Fi multicast lock while its list is open.
+- **Announcement.** Every second, UDP to LocalSend's multicast group `224.0.0.167:53318`, TTL 1, on every IPv4 network of the computer. The group is in `224.0.0.0/24` because some Android phones take multicast only there. Physical LAN adapters are prioritized over virtual or VPN adapters when picking the address shown in the QR code and UI. The payload is LocalSend's JSON: `alias` (the computer's name), `version` `"2.0"`, `deviceModel`, `deviceType` `"desktop"`, `fingerprint` (random for each start), `port`, `protocol` `"http"`, `download` `true`, `announce` `true`. The app holds a Wi-Fi multicast lock while its list is open.
 - **`POST /api/localsend/v2/prepare-download?pin=<PIN>`** answers `401` without the right PIN. With it, the answer is `{"info": {...}, "sessionId": "<32 hex>", "files": {"<id>": {"id", "fileName", "size", "fileType"}}}`.
 - **`GET /api/localsend/v2/download?sessionId=<id>&fileId=<id>`** sends the file with `200`. With `Range: bytes=N-`, it sends the rest from byte N with `206` and `Content-Range`. A range at or past the end gets `416`, an unknown session `403`, an unknown file `404`. A file sent whole leaves the connection open for the next request, for up to ten seconds and unless the request says `Connection: close`; every other answer ends it. The app takes eight files at a time. Most of the game's files are small, and over Wi-Fi a new connection for each takes longer than its bytes.
+- **`POST /api/localsend/v2/plan?sessionId=<id>&bytes=<N>&files=<M>`** is sent by the app after checking existing files so the computer's progress bar and ETA reflect the actual bytes and files being transferred (instead of the whole share size).
+- **`POST /api/localsend/v2/done?sessionId=<id>`** is sent by the app when the transfer finishes; it marks the share complete and stops sharing automatically.
+- **`POST /api/localsend/v2/cancel?sessionId=<id>`** is sent by the app when the player cancels; it marks the transfer cancelled.
 - **`GET /?pin=<PIN>`** is what the QR code (`http://<address>:53318/?pin=<PIN>`) opens. With the right PIN and a `Host` header it leads into the app by `intent://share?host=&port=&pin=&name=#Intent;scheme=scfare;package=dev.draiget.scfare;S.browser_fallback_url=...;end`. A browser whose `User-Agent` names Android gets it as a `302` redirect, which the browser follows into the app as the camera opened the address. Any other browser gets a page with the link. The fallback is this address with `&page`, the page; the browser opens it when the app isn't installed. When an APK is available on the computer, the fallback page also includes a **Download APK** link to `/apk?pin=<PIN>`.
 - **`GET /apk?pin=<PIN>`** serves the Android APK (local file, cached copy, or downloaded from the latest GitHub release) behind the same PIN (`401` for a wrong or missing one, `429` after too many), with `Range: bytes=N-` support (`206` / `416`). The launcher tab starts with the **Android** button, then asks whether the APK is already installed; choosing **No** prepares the APK, shows its QR code (`http://<address>:53318/apk?pin=<PIN>`), and highlights **Transfer game files** once the full download finishes.
 
@@ -65,12 +68,12 @@ The share borrows [LocalSend](https://github.com/localsend/localsend)'s protocol
 
 | Side | Where |
 |---|---|
-| Server, file list, announcements | `src/online/PhoneShare.h`, `.cpp` |
+| Server, file list, announcements | `src/online/PhoneShare.h`, `.cpp`, `src/online/OwnNetworks.h`, `.cpp` |
 | QR code (byte mode, level M, versions 1 to 9) | `src/online/QrCode.h`, `.cpp` |
 | Launcher bindings `ScfaPhoneShare_Start`, `_Stop`, `_State`, `_Qr`, `_PrepareApk`, `_CancelApk`, `_ApkState` | `src/moho/app/LauncherPhoneShare.cpp` |
 | Options tab | `data/scfa/modules/lua/ui/launcher/phonepage.lua` |
 | Which UI mods go, and turning them on on the phone | `ForShare`, `TakeShared` in `data/scfa/modules/lua/ui/launcher/profilefile.lua` |
 | Where a mounted mod is on the computer | `src/moho/app/ModFolder.h`, `.cpp` |
 | Moving them to the player's mods | `src/moho/app/SharedMods.h`, `.cpp`, `FafLibrary_TakeSharedMods` in `src/moho/app/LauncherLibrary.cpp` |
-| App: finding computers, the PIN, the download | `android/.../PcShare.java`, `GameFiles.receive`, `GameFiles.receiveMods`, `FafFiles.download` |
+| App: finding computers, the PIN, the download | `android/.../PcShare.java`, `QrScanActivity.java`, `TransferStats.java`, `GameFiles.receive`, `GameFiles.receiveMods`, `FafFiles.download` |
 | Tests | `tests/online/PhoneShareTests.cpp`, `tests/online/QrCodeTests.cpp` (`scfa_online_tests`), `tests/lua/LuaLauncherProfileFileTests.cpp` (`scfa_lua_tests`) |
