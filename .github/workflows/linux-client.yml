@@ -23,6 +23,7 @@ on:
       - "tools/x87-oracle/**" # scfa_x87_files_tests
       - "tools/ui-vec/**"
       - "docs/reference/SWITCHES.md" # the switch names every build generates a header from
+      - "docs/playing/KEYBOARD.md" # scfa_lua_tests holds its table of keys to the game's
       - "docs/images/logo.png" # the launcher's logo, packed with the interface textures
       - "cmake/**"
       - "dependencies/**"

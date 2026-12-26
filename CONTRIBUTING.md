@@ -37,6 +37,7 @@ One file in [`docs/rules`](docs/rules) for each, and **its name is the rule**, s
 - [A warning stops the build](docs/rules/a-warning-stops-the-build.md)
 - [Every build setting stands in `cmake/settings`](docs/rules/every-build-setting-stands-in-cmake-settings.md)
 - [Every command serves every system or says why](docs/rules/every-command-serves-every-system-or-says-why.md)
+- [Every default key is on a small keyboard](docs/rules/every-default-key-is-on-a-small-keyboard.md)
 - [Every gain stays and the cause is cured](docs/rules/every-gain-stays-and-the-cause-is-cured.md)
 - [Every possible optimization is on by default](docs/rules/every-possible-optimization-is-on-by-default.md)
 - [Every program fails early, loudly and never stalls](docs/rules/every-program-fails-early-loudly-and-never-stalls.md)

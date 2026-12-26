@@ -61,6 +61,7 @@ add_executable(scfa_lua_tests EXCLUDE_FROM_ALL
   LuaUiScaleTests.cpp
   ScrMauiBitmapTests.cpp
   LuaServerFocusNoticeTests.cpp
+  LuaSmallKeyboardTests.cpp
   LuaMassFabsTests.cpp
   LuaWindowedMenuTests.cpp
   LuaLauncherModsTests.cpp
@@ -123,7 +124,8 @@ target_compile_definitions(scfa_lua_tests PRIVATE
   "SCFA_GAME_UI_LUA_DIR=\"${PROJECT_SOURCE_DIR}/data/scfa/modules/lua/ui/game\""
   "SCFA_USER_INIT_LUA=\"${PROJECT_SOURCE_DIR}/data/scfa/lua/userInit.lua\""
   "SCFA_HOOK_LUA_DIR=\"${PROJECT_SOURCE_DIR}/data/scfa/lua\""
-  "SCFA_FA_LUA_DIR=\"${PROJECT_SOURCE_DIR}/data/fa-lua\"")
+  "SCFA_FA_LUA_DIR=\"${PROJECT_SOURCE_DIR}/data/fa-lua\""
+  "SCFA_TEST_LUA_DIR=\"${CMAKE_CURRENT_LIST_DIR}\"")
 set_target_properties(scfa_lua_tests PROPERTIES FOLDER "Tests/Lua")
 add_test(NAME lua COMMAND scfa_lua_tests --gtest_filter=-LuaGcThreads.*)
 # The sim's worker threads and the collector's bit arrays stay once a thread collected as the sim's: a program of its own.
