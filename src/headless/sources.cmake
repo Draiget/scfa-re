@@ -24,6 +24,7 @@ set(SCFA_HEADLESS_SOURCES
   headless/ReplaySeats.cpp
   headless/ReplayViewPacketCheck.cpp
   headless/ReplaySyncSpy.cpp
+  headless/PredictTrace.cpp
   headless/SessionLoad.cpp
   headless/SimProbe.cpp
   headless/SimProbeCurve.cpp
@@ -58,6 +59,7 @@ set(SCFA_HEADLESS_SERVER_SOURCES
   headless/ReplaySeats.cpp
   headless/ReplayViewPacketCheck.cpp
   headless/ReplaySyncSpy.cpp
+  headless/PredictTrace.cpp
   headless/ReplayViewBench.cpp
   headless/ReplayCommandDump.cpp
   headless/ReplayEffectDump.cpp

@@ -211,7 +211,10 @@ namespace
       "line per sample (bot training data; docs/reference/SWITCHES.md lists the\n                            switches "
       "it can't "
       "be combined with)\n  --bot-obs-every <beats>   with --bot-obs: one sample every <beats> (default 10, one second "
-      "of game time)\n  --fpu-report              at beat 1, every thread's floating-point control state (sampled): "
+      "of game time)\n  --predict-trace <file>    with --focus: ground-truth prediction trace JSONL (server-mode "
+      "build)\n  --predict-trace-from <b>  with --predict-trace: first beat to emit\n  --predict-trace-to <b>    "
+      "with --predict-trace: last beat to emit\n  --fpu-report              at beat 1, every thread's floating-point "
+      "control state (sampled): "
       "x87 control word and MXCSR, FPCR on arm64\n  "
       "--keyframe-every <beats>  save the sim between beats every <beats>, as a saved game; size, zlib size, md5, "
       "time\n  --keyframe-first <beat>   with --keyframe-every: the first save at this beat instead of at <beats>\n  "
@@ -543,6 +546,13 @@ int HEADLESS_Main(
   if (ReadIntOption("--bot-obs-every", options.botObsEvery, bad) && options.botObsEvery < 1) {
     bad = true;
   }
+  (void)ReadOption("--predict-trace", options.predictTracePath);
+  if (ReadIntOption("--predict-trace-from", options.predictTraceFrom, bad) && options.predictTraceFrom < 0) {
+    bad = true;
+  }
+  if (ReadIntOption("--predict-trace-to", options.predictTraceTo, bad) && options.predictTraceTo < 0) {
+    bad = true;
+  }
   (void)ReadOption("--lane-sizes", options.laneSizesPath);
   (void)ReadOption("--blueprint-order", options.blueprintOrderPath);
   (void)ReadOption("--lua-pairs", options.luaPairsPath);
@@ -711,6 +721,29 @@ int HEADLESS_Main(
     );
     bad = true;
   }
+  if (!options.predictTracePath.empty()) {
+    if (
+      options.predictTraceFrom >= 0 && options.predictTraceTo >= 0 && options.predictTraceFrom > options.predictTraceTo
+    ) {
+      std::println("[{}] --predict-trace-from must be <= --predict-trace-to", gLabel);
+      bad = true;
+    }
+    if (
+      options.focusArmy < 0 || !options.botObsPath.empty() || options.commandCheck || options.inboundCheck ||
+      options.targetAudit || options.oracleCheck || options.changeSetCheck || !options.viewPacketsPath.empty() ||
+      !options.viewFramesPath.empty() || !options.viewBenchPath.empty() || options.loopback || options.seats ||
+      !options.seatsListen.empty() || options.focusSwitchBeat >= 0 || !options.resumeFrom.empty() ||
+      !seekPlan.empty() || options.rejoinSource >= 0 || liveRejoin
+    ) {
+      std::println(
+        "[{}] --predict-trace needs --focus on an army, and not --bot-obs, --command-check, --inbound-check, "
+        "--target-audit, --oracle-check, --changeset-check, --view-packets, --view-frames, --view-bench, --loopback, "
+        "--seats, --focus-switch, --resume-from, --seek or a rejoin",
+        gLabel
+      );
+      bad = true;
+    }
+  }
   if (options.inboundCheck && (!options.viewIds || options.commandCheck)) {
     std::println("[{}] --inbound-check needs --view-frames and --view-ids, and not --command-check", gLabel);
     bad = true;
@@ -748,11 +781,12 @@ int HEADLESS_Main(
   if (
     !options.wireStatsPath.empty() || options.loopback || options.commandCheck || options.seats ||
     options.oracleCheck || options.changeSetCheck || !options.viewPacketsPath.empty() ||
-    !options.viewFramesPath.empty() || !options.viewBenchPath.empty()
+    !options.viewFramesPath.empty() || !options.viewBenchPath.empty() || !options.predictTracePath.empty()
   ) {
     std::println(
       "[{}] --wire-stats, --loopback, --command-check, --seats, --oracle-check, --changeset-check, --view-packets, "
-      "--view-frames and --view-bench need a server-mode build (SCFA_SERVER_MODE, on unless built without it)",
+      "--view-frames, --view-bench and --predict-trace need a server-mode build (SCFA_SERVER_MODE, on unless built "
+      "without it)",
       gLabel
     );
     return kExitBadInput;
@@ -908,6 +942,9 @@ int HEADLESS_Main(
   }
   if (!result.botObsSummary.empty()) {
     std::println("[{}] {}", label, result.botObsSummary);
+  }
+  if (!result.predictTraceSummary.empty()) {
+    std::println("[{}] {}", label, result.predictTraceSummary);
   }
   if (!result.keyframeSummary.empty()) {
     std::println("[{}] {}", label, result.keyframeSummary);
