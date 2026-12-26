@@ -40,6 +40,8 @@ namespace moho
       return mJob != nullptr;
     }
     void Forget(const AudioEngine* owner);
+    /** Loads the folder's new banks into that engine once it is back, when it is away now. */
+    void LoadLater(const AudioEngine* owner, const char* path);
     void
     Update(SoundConfiguration& configuration, std::uint64_t now, std::uint32_t changes, bool lost, Rebuild rebuild);
 

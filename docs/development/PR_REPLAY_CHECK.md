@@ -6,8 +6,9 @@ Every replay here plays back on master with every recorded checksum matching, so
 
 ## Which replays
 
-- **Every PR that changes more than documentation and CI:** at least 3 different core-set replays on x64 and 3 on x86, one row per replay and architecture in the PR's Testing table. The `PR sim impact` check counts them ([What every pull request needs](../../CONTRIBUTING.md#what-every-pull-request-needs)).
-- **Core set:** required in full, on x64 and on x86, for any PR that touches sim code, replay playback or the network layer. Eight games, 2 to 12 players, the built-in AI and two M28AI versions.
+- **A PR that doesn't touch sim code:** none. UI and its Lua, rendering, audio, movies, lobby and network, replay controls, tools, other build files and documentation are shown to work by the PR's Evidence section ([What every pull request needs](../../CONTRIBUTING.md#what-every-pull-request-needs)).
+- **A build change that changes the sim's machine code** counts as sim code, although no source changes: another compiler version, or other optimisation, floating-point or CPU options for it.
+- **Core set:** required in full, on x64 and on x86, for any PR that touches sim code, shared containers included, one row per replay and architecture in the PR's Testing table. The `PR sim impact` check fails with fewer than 3 different replays on x64 or on x86. Eight games, 2 to 12 players, the built-in AI and two M28AI versions.
 - **Extended set:** the core set plus ten longer or larger games. Run it as well for changes to pathfinding, formations, x87 math helpers, engine functions the AI scripts call, and sim worker threading, where past divergences only showed up late in long games ([Where divergences came from](RETAIL_REPLAY_PARITY.md#where-divergences-came-from)).
 - **Performance switches:** play the core set with the switch on and with it off. Both runs must match ([Switches](../reference/SWITCHES.md)).
 - **Server mode:** for a server-mode build, also run the [focus gate](../servers/FOCUS_GATE.md) on the core set: the sim must give the same game whichever army it builds its view for.
@@ -91,6 +92,29 @@ Every replay here plays back on master with every recorded checksum matching, so
    ```
 
    For x86, run `main_test_x86.exe` from the `bin` folder the same way. Press numpad `+` a few times once the game starts so the sim runs flat out. Add `/simworkers 8` to test the threaded sim. Replays without a game-over event stop on their last frame; close the game once the game time stops moving. More options: [scripts/perf/README.md](../../scripts/perf/README.md#playing-a-replay-on-the-rebuilt-engine).
+
+### With the pieces of a parallel phase in another order
+
+When a pull request adds or changes a parallel phase of the sim (`CSimWorkerPool`, `CSimJobStream`), also play a game that runs it with [`sim_WorkerOrderCheck`](../reference/SWITCHES.md) 1, 2 and 3, which no release build has. A phase whose result depends on the order of its pieces then gives the same wrong result each time:
+
+```
+scfa build dev headless -DSCFA_WORKER_ORDER_CHECK=ON
+headless --replay 26881085.scfareplay /init init.lua /nosound /simworkers 3 /con "sim_WorkerOrderCheck=1" --state-digests order1.txt
+```
+
+Play it with 0 too: every value must match the recorded checksums and write the same `--state-digests` file, which also covers a game without recorded checksums.
+
+**Your phase must be in the report at the end, with `reordered` above 0.** A phase that stayed serial (below its grain, nested, no workers) is missing from the report, and a missing phase or `NOT COVERED` means it was not tested: play a game that runs it. On Linux the report names a phase `headless+0x434f20`: `llvm-symbolizer --no-inlines --obj=<path of headless> 0x434f20` prints its function.
+
+**Checksums and state digests hold no client-only data** (poses, effects, decals, short records), so an error there passes. For poses, effects, command records, the Lua `Sync` and what each player is sent, play it once more with each value, with a view for every player. Only this run has the phases of the server's views:
+
+```
+headless --replay 26943656.scfareplay /init init.lua /nosound /simworkers 3 /con "sim_WorkerOrderCheck=1" --keep-client-data --parallel-views --view-bench view1.csv --view-bytes view1.txt --view-poses --view-effects --view-commands --view-tables --lua-routing
+```
+
+The `--view-bytes` files must be the same for every value, except the lines of the lane `prints`: they hash the log lines, which carry timings. Nothing here compares decals or short records.
+
+The switch leaves out code that only a worker runs, so play the game with `/simworkers 8` and without the switch as well. `=OFF` takes the option out of the build folder again.
 
 ## Reading the result
 

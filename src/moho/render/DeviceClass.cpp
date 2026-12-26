@@ -21,21 +21,43 @@ namespace moho::render
 
     constexpr StartingOption kStartingOptions[] = {
       // A phone's screen has 2.5 to 4.5 million pixels, more than its graphics chip can draw for long: the world is
-      // drawn smaller, the interface stays sharp. 0 is Automatic.
-      {"render_scale", {"0", "0", "100", "100"}},
+      // drawn smaller, the interface stays sharp. 0 is Automatic. The other classes start on -1, Default
+      // (scfa::gal::DefaultRenderShare): above Full HD the full size costs more than it shows, 8.3 million pixels at
+      // 3840x2160 where Default draws 4.7.
+      {"render_scale", {"0", "0", "-1", "-1"}},
       // Phones show 90 or 120 pictures a second, which doubles the work, and with it the heat, for nothing in a game
       // of ten steps a second.
       {"fps_limit", {"fps60", "fps60", "off", "off"}},
       // Behind the launcher: a battle is a whole game of its own, and the film is decoded by the processor.
       {"scfa_menu_battle", {"false", "false", "true", "true"}},
       {"mainmenu_bgmovie", {"false", "false", "true", "true"}},
-      // What the game's own Low of Fidelity Presets sets; the other classes start on FAF's defaults, its Medium.
+      // What the game's own Low of Fidelity Presets sets; the other classes start on FAF's defaults, its Medium. A
+      // computer starts with the High shaders and whole textures: Medium's leave the water flat and the ground soft.
       {"fidelity_presets", {"0", "4", "4", "4"}},
-      {"fidelity", {"0", "1", "1", "1"}},
+      {"fidelity", {"0", "1", "2", "2"}},
       {"shadow_quality", {"0", "1", "1", "1"}},
-      {"texture_level", {"2", "1", "1", "1"}},
+      {"texture_level", {"2", "1", "0", "0"}},
       {"level_of_detail", {"0", "1", "1", "1"}},
       {"render_skydome", {"0", "1", "1", "1"}},
+    };
+
+    struct FormerStart
+    {
+      std::string_view option;
+      DeviceClass deviceClass;
+      const char* key;
+    };
+
+    // What new profiles started on in an earlier version, where kStartingOptions has another value now. The game writes
+    // every option of a new profile down, so such a value is no choice of the player's. Whoever changes a start above
+    // adds the old one here: DeviceClassTests.cpp holds what the releases had and fails without it.
+    constexpr FormerStart kFormerStarts[] = {
+      {"render_scale", DeviceClass::Medium, "100"}, // up to 2026.12.004
+      {"render_scale", DeviceClass::High, "100"},
+      {"fidelity", DeviceClass::Medium, "1"}, // up to 2026.12.005
+      {"fidelity", DeviceClass::High, "1"},
+      {"texture_level", DeviceClass::Medium, "1"},
+      {"texture_level", DeviceClass::High, "1"},
     };
 
     const StartingOption* FindOption(
@@ -149,6 +171,20 @@ namespace moho::render
   std::size_t StartingOptionCount() noexcept
   {
     return std::size(kStartingOptions);
+  }
+
+  std::vector<std::string_view> FormerStartingStateKeys(
+    const std::string_view option,
+    const DeviceClass deviceClass
+  )
+  {
+    std::vector<std::string_view> keys;
+    for (const FormerStart& former : kFormerStarts) {
+      if (former.option == option && former.deviceClass == deviceClass) {
+        keys.push_back(former.key);
+      }
+    }
+    return keys;
   }
 
   std::string_view StartingOptionKey(

@@ -192,9 +192,14 @@ function LauncherSections(data)
     return sections
 end
 
+-- The views Model made that still exist: this page and the in-game options window (game/optionsglass.lua). Each has its
+-- root control as `root` and paints itself with `Repaint`.
+local views = setmetatable({}, { __mode = 'k' })
+
 --- The option values of `view` (its data, tab and Paint): load, change, apply, revert and defaults. The launcher's
 --- options page and the game's compact options window share it; `view.Hush` is called before a change.
 function Model(view)
+    views[view] = true
     --- The values as they are saved, and the ones being edited.
     function view:Load()
         local ok, current = pcall(Logic().GetCurrent)
@@ -469,8 +474,8 @@ function Build(launcher, page)
     view.changes.Right:Set(function() return view.defaults.Left() - Scale(16) end)
     LayoutHelpers.AtVerticalCenterIn(view.changes, view.apply)
 
-    -- The rows, and the help of the one under the mouse below them; in a low window the rows take that room too, and
-    -- the help shows beside its row.
+    -- The rows, and the help of the one under the mouse below them, or beside its row when it is longer than the room
+    -- there; in a low window the rows take that room too, and every help shows beside its row.
     local panel = Theme.Panel(page, C.panel, C.line)
     Theme.Brackets(panel, C.accent)
     panel.Left:Set(page.Left)
@@ -547,16 +552,18 @@ function Build(launcher, page)
     view.help.Left:Set(page.Left)
     view.help.Right:Set(page.Right)
     view.help.Top:Set(function() return panel.Bottom() + Scale(12) end)
+    view.help.maxLines = 3 -- what fits between the panel and the page's end
     local taps = low and Theme.Touch()
-    local tip = low and Theme.Tip(page, 380, taps) or nil
+    local tip = Theme.Tip(page, low and 380 or 520, taps)
     --- The whole help of the option in `row`; nil: none any more (under the rows the last one stays to be read).
     local function ShowHelp(row)
         local item = row and row.entry and row.entry.item
-        if not tip then
-            if item then
-                view.help:SetText(Help(item), C.muted)
-            end
-        elseif item and Help(item) ~= '' then
+        local beside = item and Help(item) ~= ''
+        if item and not low then
+            view.help:SetText(Help(item), C.muted)
+            beside = view.help.cut
+        end
+        if beside then
             tip.row, tip.item = row, item
             tip:Say(Text(item.title) .. ': ' .. Help(item), C.text, row.back) -- the row may have cut the title
         else
@@ -1071,7 +1078,7 @@ function Build(launcher, page)
         self.revert:SetEnabled(changed > 0)
         self.defaults:SetEnabled(self.data[self.tab] ~= nil)
         self.mark:Update()
-        if tip and tip.saying and not (tip.row.entry and tip.row.entry.item == tip.item) then
+        if tip.saying and not (tip.row.entry and tip.row.entry.item == tip.item) then
             tip:Quiet() -- its row shows another option now
         end
     end
@@ -1113,5 +1120,32 @@ function Build(launcher, page)
         self:Paint()
     end
 
+    view.root = page
+    function view:Repaint()
+        if self.pending and self.tab ~= 'keys' and self.tab ~= 'phone' then
+            self:Paint()
+        end
+    end
     return view
+end
+
+--- The window has another size: what an option says of it (Render resolution's Default) is read again.
+function OnWindowResized()
+    local isDestroyed = rawget(_G, 'IsDestroyed')
+    local shown = {}
+    local alive = false
+    for view in views do
+        if view.root and not (isDestroyed and isDestroyed(view.root)) then
+            alive = true
+            if not view.root:IsHidden() then
+                table.insert(shown, view)
+            end
+        end
+    end
+    if alive then
+        pcall(Logic().GetOptionsData) -- a hidden view shows the new text once it is up again
+    end
+    for _, view in shown do
+        view:Repaint()
+    end
 end

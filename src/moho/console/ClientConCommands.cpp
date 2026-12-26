@@ -492,8 +492,10 @@ namespace
   constexpr const char* kConsoleStartupWLDDecreaseSimRateDescription = "Decrease the game speed.";
   constexpr const char* kConsoleStartupWLDIncreaseSimRateDescription = "Increase the game speed.";
   constexpr const char* kConsoleStartupWLDResetSimRateDescription = "Increase the game speed.";
-  constexpr const char* kConsoleStartupWndDefaultCreateHeightDescription = "Minimum initial window height";
-  constexpr const char* kConsoleStartupWndDefaultCreateWidthDescription = "Minimum initial window width";
+  constexpr const char* kConsoleStartupWndDefaultCreateHeightDescription =
+    "Height of a new window, where the display has room for it";
+  constexpr const char* kConsoleStartupWndDefaultCreateWidthDescription =
+    "Width of a new window, where the display has room for it";
   constexpr const char* kConsoleStartupWndMinCmdLineHeightDescription = "Minimum command line height";
   constexpr const char* kConsoleStartupWndMinCmdLineWidthDescription = "Minimum command line width";
   constexpr const char* kConsoleStartupWndMinDragHeightDescription = "Minimum drag-resize height";
@@ -2203,6 +2205,7 @@ namespace moho
 
   extern bool ui_QueueOverReclaim;
   extern bool ui_QueueOverDying;
+  extern bool ui_SnapBlockedBuildings;
 
   extern bool ui_AssistConstructionOrders;
   extern bool ui_QueueReorder;
@@ -2423,6 +2426,13 @@ namespace moho
     "Allow placing a building over a structure that is dying (destroyed, with its body still there); the order waits "
     "until the body is gone",
     &moho::ui_QueueOverDying
+  );
+
+  TConVar<bool> gTConVar_ui_SnapBlockedBuildings(
+    "ui_SnapBlockedBuildings",
+    "Put a building whose place another one takes beside it: the nearest place without a gap, first one that gives "
+    "adjacency",
+    &moho::ui_SnapBlockedBuildings
   );
 
   TConVar<bool> gTConVar_ui_AssistConstructionOrders(

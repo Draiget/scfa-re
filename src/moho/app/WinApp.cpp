@@ -31,11 +31,11 @@
 #include <float.h>
 #include <commctrl.h>
 #include <objbase.h>
-#include <TlHelp32.h>
 
 #include "legacy/thread/Mutex.h"
 #include "CWaitHandleSet.h"
 #include "CScApp.h"
+#include "FrameSpaces.h"
 #include "scfa/core/diagnostics/CrashReport.h"
 #include "scfa/core/utils/Logging.h"
 #include "scfa/core/time/Timer.h"
@@ -55,6 +55,9 @@
 #include "scfa/core/reflection/StaticInitPhase.h"
 #include "moho/console/CConCommand.h"
 #include "platform/Window.h"
+#if SCFA_PLATFORM_POSIX
+#include "platform/posix/SystemPosix.h"
+#endif
 #include "platform/sdl/TestInput.h"
 
 #ifdef _MSC_VER
@@ -379,41 +382,6 @@ namespace
   }
 
   [[maybe_unused]] constexpr WORD kCrashDialogTemplateId = 0x7A;
-  /**
-   * Suspends every thread of this process except the calling one, so a crash report can walk their stacks without them
-   * moving. Counterpart to `ResumeSiblingThreads` semantics: callers must terminate the process afterwards.
-   */
-  void SuspendSiblingThreadsForCrashReport()
-  {
-    const HANDLE snapshot = ::CreateToolhelp32Snapshot(TH32CS_SNAPTHREAD, 0);
-    if (snapshot == INVALID_HANDLE_VALUE) {
-      return;
-    }
-
-    THREADENTRY32 threadEntry{};
-    threadEntry.dwSize = sizeof(threadEntry);
-    if (::Thread32First(snapshot, &threadEntry) == FALSE) {
-      ::CloseHandle(snapshot);
-      return;
-    }
-
-    const DWORD processId = ::GetCurrentProcessId();
-    const DWORD currentThreadId = ::GetCurrentThreadId();
-    do {
-      if (threadEntry.th32OwnerProcessID != processId || threadEntry.th32ThreadID == currentThreadId) {
-        continue;
-      }
-
-      HANDLE threadHandle = ::OpenThread(THREAD_SUSPEND_RESUME, FALSE, threadEntry.th32ThreadID);
-      if (threadHandle != nullptr) {
-        (void)::SuspendThread(threadHandle);
-        ::CloseHandle(threadHandle);
-      }
-    } while (::Thread32Next(snapshot, &threadEntry) != FALSE);
-
-    ::CloseHandle(snapshot);
-  }
-
   void TryReportFault(
     _EXCEPTION_POINTERS* const exceptionInfo
   )
@@ -667,7 +635,6 @@ namespace
       // callback used to do.
       moho::PLAT_CreateGameLogForReport();
       PLAT_CreateDxdiagForReport();
-      SuspendSiblingThreadsForCrashReport();
       TryReportFault(exceptionInfo);
     }
 
@@ -873,6 +840,9 @@ void moho::WIN_AppExecute(
   }
 
   THREAD_SetAffinity(true);
+#if SCFA_PLATFORM_POSIX
+  (void)platform::posix::SetThreadWork(platform::posix::ThreadWork::Frame);
+#endif
   ::InitCommonControls();
   ::CoInitialize(nullptr);
   PLAT_Init();
@@ -897,6 +867,8 @@ void moho::WIN_AppExecute(
     while (acceptNewEvent) {
       ::SleepEx(0, TRUE);
       WIN_GetBeforeEventsStage().UserFrame();
+      // Added in our engine implementation (issue #879): a frame starts here, with the mouse's messages.
+      APP_MakeScreenSpaces();
       acceptNewEvent = false;
     }
 
@@ -908,11 +880,15 @@ void moho::WIN_AppExecute(
       continue;
     }
 
+    // Added in our engine implementation: another display, size or rate reaches the options' lists.
+    moho::APP_FollowDisplays();
 #if SCFA_PLATFORM_POSIX
     // Added in our engine implementation: a window size that has settled reaches the
     // device between frames.
     WSupComFrame::ApplyPendingResize();
 #endif
+    // Added in our engine implementation (issue #879): full screen follows a display that another program changed.
+    WSupComFrame::FollowDisplay();
     // Added in our engine implementation: where the frame's WM_PAINT would come, after the
     // messages and before idle.
     if (moho::D3D_RunDirectPaint()) {

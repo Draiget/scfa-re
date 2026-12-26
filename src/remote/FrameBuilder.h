@@ -69,6 +69,8 @@ namespace scfa::remote
   inline constexpr std::uint32_t kDefaultOrphanBeats = 50;
 
   /** Being built, dead, the visibility mode and the layer, as the record's 16 flag bits. */
+  /** The unit part of a record of a unit the sim gave no data yet: what a new recon blip has. */
+  [[nodiscard]] wire::SUnitFields BlankUnitFields(const wire::SContentTables& tables);
   [[nodiscard]] std::uint16_t PackEntityFlags(const moho::SSTIEntityVariableData& data) noexcept;
 
   /** The reverse of `PackEntityFlags`, into `data` (the orphan bit is not entity data). */

@@ -734,8 +734,8 @@ namespace moho
     }
 
     if (entry.mCompressionMethod == kZipCompressionDeflated) {
-      // One spare byte after the compressed data. zlib 1.2.3, which both
-      // architectures link (issue #406), copes with input ending exactly on the
+      // One spare byte after the compressed data. The zlib that both
+      // architectures link (issue #406) copes with input ending exactly on the
       // last compressed byte; zlib 1.1.4, which x86 linked from the 2.4.2 window library
       // before, answered Z_BUF_ERROR on entries ending on an unlucky bit
       // boundary. The byte stays: a valid raw stream stops at its own
@@ -768,7 +768,7 @@ namespace moho
       inflateState.next_out = reinterpret_cast<Bytef*>(uncompressedBytes.data());
       inflateState.avail_out = static_cast<uInt>(entry.mUncompressedSize);
 
-      if (inflateInit2_(&inflateState, -15, "1.2.3", sizeof(z_stream)) != Z_OK) {
+      if (inflateInit2(&inflateState, -15) != Z_OK) {
         scfa::Logf("%s(%s): inflateInit2 errors", mPath.c_str(), entry.mName.c_str());
         return {};
       }

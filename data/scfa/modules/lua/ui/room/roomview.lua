@@ -64,6 +64,8 @@ local Scale = Theme.Scale
 local kRefreshSeconds = 0.3
 -- Give a slow peer one ICE check interval before another click can restart the attempt.
 local kReconnectCooldownSeconds = 15
+-- How long a click on a free seat waits for a second one, which takes the seat, before it opens the seat's menu.
+local kSecondClickSeconds = 0.3
 -- How often the FAF game behind the lobby is looked up again (FafOnline_Games builds the whole list).
 local kMatchGameSeconds = 3
 
@@ -133,13 +135,18 @@ local function PlayerColor(index)
     return colors[index] or C.subtle
 end
 
---- A faction's picture, sharp at the rows' 24 units on a big screen: FAF's 64 px ones (its autolobby's
---- faction_icon-lg/<key>_med.dds), else the 60 px LargeIcon; FAF's small ones are 18 px and blur when stretched.
+--- A faction's sign (signs.lua). A mod's faction has only pictures, sharp at the rows' 24 units: FAF's 64 px ones (its
+--- autolobby's faction_icon-lg/<key>_med.dds), else the 60 px LargeIcon; FAF's small ones are 18 px and blur when
+--- stretched.
 --- Random is drawn (a question mark), as no large picture of it exists.
 local function FactionIcon(key)
     local fallback = UIUtil.UIFile('/faction_icon-sm/random_ico.dds')
     if key == 'random' then
         return Theme.IconTexture('circleHelp', 24, C.muted, 2) or fallback
+    end
+    local drawn = import('/scfa/modules/lua/ui/remaster/signs.lua').Badge(key, Scale(24))
+    if drawn then
+        return drawn
     end
     for _, faction in import('/lua/factions.lua').Factions do
         if faction.Key == key then
@@ -586,11 +593,19 @@ local function MakeSlotRow(view, parent, slot, layout)
             return true
         elseif event.Type == 'ButtonPress' and (event.Modifiers.Right or (event.Modifiers.Left and not row.player)) then
             Theme.ClickSound()
-            if event.Modifiers.Right and parts.link and event.MouseX >= parts.link.Left()
+            if not event.Modifiers.Right then
+                view:OpenSlotMenuSoon(slot, row)
+                return true
+            end
+            if parts.link and event.MouseX >= parts.link.Left()
                 and event.MouseX < parts.link.Left() + Scale(Column(layout, 'link').width) and view:OpenLinkMenu(row) then
                 return true
             end
             view:OpenSlotMenu(slot, row)
+            return true
+        elseif event.Type == 'ButtonDClick' and event.Modifiers.Left and not row.player
+            and not view:IsOutdated(row) then
+            view:TakeSeat(slot, row)
             return true
         end
         return false
@@ -697,7 +712,11 @@ function LobbyView:PaintSlot(row)
     Theme.SetVisible(p.faction, player ~= nil)
     Theme.SetVisible(p.swatch, player ~= nil)
     local keys = api.SlotMenu(slot)
-    Theme.SetVisible(p.menu, (keys ~= nil and table.getn(keys) > 0) or CanFriend(api, player) and true or false)
+    Theme.SetVisible(p.menu, (keys ~= nil and table.getn(keys) > 0) or CanFriend(api, player)
+        or (api.CanSetResourceBonus and api.CanSetResourceBonus(slot)) and true or false)
+    -- The player's income bonus (lobby.lua, player handicap), after the name.
+    local bonus = api.ResourceBonus and api.ResourceBonus(player) or 0
+    local bonusText = bonus > 0 and ('  +' .. bonus .. '%') or ''
     -- A friend's name moves right for the mark before it; any other row's name sits at its place.
     local isFriend = human and not mine and IsFriend(player.OwnerID)
     local shift = isFriend and 22 or 0
@@ -708,7 +727,7 @@ function LobbyView:PaintSlot(row)
         if picture then
             -- only where the name stays whole beside it (the rating and the tag after the name as last painted)
             local clan = player.PlayerClan
-            local words = ((clan and clan ~= '') and ('[' .. clan .. '] ') or '') .. (player.PlayerName or '')
+            local words = ((clan and clan ~= '') and ('[' .. clan .. '] ') or '') .. (player.PlayerName or '') .. bonusText
             local room = row.firstLeft() - Scale(12) - (row.reserve or 0) - row.Left() - Scale(row.nameLeft + shift)
             if p.name:GetStringAdvance(words) + Scale(Avatars.Width + 6) > room then
                 picture = nil
@@ -807,6 +826,7 @@ function LobbyView:PaintSlot(row)
         if player.PlayerClan and player.PlayerClan ~= '' then
             label = '[' .. player.PlayerClan .. '] ' .. label
         end
+        label = label .. bonusText
         -- The player's own proven colour first, then the local player's accent, then a friend's green.
         local friend = human and not mine and IsFriend(player.OwnerID)
         Theme.SetColor(p.name, (human and NameStyle(player.OwnerID)) or (mine and C.accent) or
@@ -980,8 +1000,66 @@ function LobbyView:OpenLinkMenu(row)
     return true
 end
 
+--- Why this player, who sits on `own` (nil: an observer), can't have the empty seat `slot` now, or nil. `byMap`: picked
+--- by its start position, which means something only while the seats decide who starts where.
+function WhyNoSeat(info, slot, own, byMap)
+    if info.ClosedSlots[slot] then
+        return 'Seat ' .. slot .. ' is closed.'
+    elseif own and info.PlayerOptions[own].Ready then
+        return 'You are ready. Press Not ready first to change your seat.'
+    elseif byMap and info.GameOptions.TeamSpawn ~= 'fixed' then
+        return "The game picks everyone's start position at launch. You can choose one only with Spawn on Fixed."
+    end
+    return nil
+end
+
+--- Says `text` beside `anchor` for a few seconds: also after a finger's tap, which leaves nothing under a mouse.
+function LobbyView:SayBeside(anchor, text)
+    self.seatTip = self.seatTip or Theme.Tip(self.root, 320, true)
+    self.seatTip:Say(text, C.warn, anchor)
+    local said = {}
+    self.seatTipSaid = said
+    ForkThread(function()
+        WaitSeconds(4)
+        if self.seatTipSaid == said and not IsDestroyed(self.seatTip) then
+            self.seatTip:Quiet()
+        end
+    end)
+end
+
+--- This player on the empty seat `slot`, as FAF's double click on its row does it, or why not.
+function LobbyView:TakeSeat(slot, anchor)
+    self.slotMenuComing = nil
+    local api = self.api
+    local why = WhyNoSeat(api.GameInfo(), slot, api.LocalSlot())
+    if why then
+        self:SayBeside(anchor, why)
+    else
+        api.SlotAction(slot, 'occupy', '', false)
+    end
+end
+
+--- An empty seat's menu, once no second click has come to take the seat. A closed one can't be taken: at once.
+function LobbyView:OpenSlotMenuSoon(slot, row)
+    if self.api.GameInfo().ClosedSlots[slot] then
+        self:OpenSlotMenu(slot, row)
+        return
+    end
+    local coming = {}
+    self.slotMenuComing = coming
+    ForkThread(function()
+        WaitSeconds(kSecondClickSeconds)
+        if self.slotMenuComing == coming and current == self and self.rows[slot] == row and not self:IsOutdated(row) then
+            -- A second click slower than kSecondClickSeconds comes to the open list.
+            self:OpenSlotMenu(slot, row, function() self:TakeSeat(slot, row) end)
+        end
+    end)
+end
+
 --- The slot's menu, as FAF's name control offers it (GetSlotMenuTables), run through DoSlotBehavior.
-function LobbyView:OpenSlotMenu(slot, anchor)
+--- `onDoubleClick`: see Widgets.Dropdown.
+function LobbyView:OpenSlotMenu(slot, anchor, onDoubleClick)
+    self.slotMenuComing = nil
     local keys, strings = self.api.SlotMenu(slot)
     local items = {}
     for i, key in keys or {} do
@@ -990,7 +1068,13 @@ function LobbyView:OpenSlotMenu(slot, anchor)
         if key == 'remove_to_kik' then
             color = C.bad
         end
-        table.insert(items, { text, key = key, color = color })
+        -- FAF's screen lists the income bonuses in the menu itself; here one line opens them.
+        if string.sub(key, 1, 10) ~= 'scfa_bonus' then
+            table.insert(items, { text, key = key, color = color })
+        end
+    end
+    if self.api.CanSetResourceBonus and self.api.CanSetResourceBonus(slot) then
+        table.insert(items, { 'Income bonus...', key = 'scfa_income', color = C.text })
     end
     -- Ours after FAF's: the player into the FAF friends, or out of them.
     local player = self.api.GameInfo().PlayerOptions[slot]
@@ -1000,11 +1084,15 @@ function LobbyView:OpenSlotMenu(slot, anchor)
             color = C.good })
     end
     if table.getn(items) == 0 then
+        local why = not player and WhyNoSeat(self.api.GameInfo(), slot, self.api.LocalSlot())
+        if why then
+            self:SayBeside(anchor, why)
+        end
         return
     end
     local api = self.api
     local view = self
-    Widgets.Dropdown(anchor, items, function(item)
+    self.slotMenu = Widgets.Dropdown(anchor, items, function(item)
         if item.key == 'scfa_friend' then
             local ok, why = FafOnline_SetFriend(friendId, not IsFriend(friendId))
             if not ok then
@@ -1014,8 +1102,19 @@ function LobbyView:OpenSlotMenu(slot, anchor)
             view:Refresh()
             return
         end
+        if item.key == 'scfa_income' then
+            local choices = {}
+            local bonusKeys, bonusStrings = api.ResourceBonusChoices(slot)
+            for i, key in bonusKeys do
+                table.insert(choices, { bonusStrings[i], key = key, color = C.text })
+            end
+            view.slotMenu = Widgets.Dropdown(anchor, choices, function(choice)
+                api.SlotAction(slot, choice.key, choice[1], player or false)
+            end, { width = 200 })
+            return
+        end
         api.SlotAction(slot, item.key, item[1], player or false)
-    end, { width = 260, maxRows = 16 })
+    end, { width = 260, maxRows = 16, onDoubleClick = onDoubleClick })
 end
 
 --- Colour, faction or team for a slot, through FAF's own control for it. FAF's controls know the seat alone, so a pick
@@ -1044,18 +1143,18 @@ function LobbyView:OpenPicker(kind, slot, anchor)
             table.insert(items, { free and ('Colour ' .. index) or ('Colour ' .. index .. ' (taken)'), key = index,
                 swatch = color, color = free and C.text or C.subtle })
         end
-        Widgets.Dropdown(anchor, items, Pick(fafSlot.color), { width = 200, maxRows = 12 })
+        self.slotMenu = Widgets.Dropdown(anchor, items, Pick(fafSlot.color), { width = 200, maxRows = 12 })
     elseif kind == 'faction' then
         for index, key in fafSlot.AvailableFactions or {} do
             table.insert(items, { FactionName(key), key = index, icon = FactionIcon(key) })
         end
-        Widgets.Dropdown(anchor, items, Pick(fafSlot.faction), { width = 200 })
+        self.slotMenu = Widgets.Dropdown(anchor, items, Pick(fafSlot.faction), { width = 200 })
     elseif kind == 'team' then
         table.insert(items, { 'No team', key = 1 })
         for team = 1, 8 do
             table.insert(items, { 'Team ' .. team, key = team + 1 })
         end
-        Widgets.Dropdown(anchor, items, Pick(fafSlot.team), { width = 160 })
+        self.slotMenu = Widgets.Dropdown(anchor, items, Pick(fafSlot.team), { width = 160 })
     end
 end
 
@@ -1355,6 +1454,67 @@ function LobbyView:LightRowsFromMap()
     end
 end
 
+--- FAF's start positions are marks of 16 pixels at every scale and on a picture of any size. Each gets an area around it
+--- that a finger hits too, larger on a large picture and never past halfway to the next one. A click there does what it
+--- does in FAF's lobby, or says why it can't.
+function LobbyView:WidenMapMarkers()
+    local view, api = self, self.api
+    local markers = self.preview.startPositions or {}
+    local function Middle(marker)
+        return marker.Left() + marker.Width() / 2, marker.Top() + marker.Height() / 2
+    end
+    for loopSlot, loopMarker in markers do
+        local slot, marker = loopSlot, loopMarker
+        if marker:IsEnabled() then -- not on a map that hides its marks
+            local x, y = Middle(marker)
+            local reach = math.max(Scale(Theme.Touch() and 22 or 16), self.preview.Width() / 24)
+            for other, neighbour in markers do
+                if other ~= slot then
+                    local atX, atY = Middle(neighbour)
+                    reach = math.min(reach, math.max(math.abs(atX - x), math.abs(atY - y)) / 2)
+                end
+            end
+            local function Click(again)
+                local info = api.GameInfo()
+                local options = info.GameOptions
+                local empty = not info.PlayerOptions[slot]
+                -- The host's clicks give the start positions their teams then.
+                if options.TeamSpawn ~= 'fixed' and options.AutoTeams == 'manual' and api.IsHost() then
+                    marker:OnClick()
+                elseif again and (empty or slot == api.LocalSlot()) then
+                    return -- the first click took the seat: FAF would take this one for the start of a swap
+                else
+                    local why = empty and WhyNoSeat(info, slot, api.LocalSlot(), true)
+                    if why then
+                        view:SayBeside(marker, why)
+                    else
+                        marker:OnClick()
+                    end
+                end
+            end
+            local area = Theme.HitArea(marker, function(self, event)
+                local pressed = event.Type == 'ButtonPress' or event.Type == 'ButtonDClick'
+                if event.Type == 'MouseEnter' or event.Type == 'MouseExit' then
+                    marker.markerOverlay:OnRolloverEvent(event.Type == 'MouseEnter' and 'enter' or 'exit')
+                elseif pressed and event.Modifiers.Left then
+                    Theme.ClickSound()
+                    Click(event.Type == 'ButtonDClick')
+                elseif pressed and event.Modifiers.Right then
+                    marker:OnRightClick()
+                else
+                    return false
+                end
+                return true
+            end)
+            local across, down = math.max(0, reach - marker.Width() / 2), math.max(0, reach - marker.Height() / 2)
+            area.Left:Set(function() return marker.Left() - across end)
+            area.Right:Set(function() return marker.Right() + across end)
+            area.Top:Set(function() return marker.Top() - down end)
+            area.Bottom:Set(function() return marker.Bottom() + down end)
+        end
+    end
+end
+
 function LobbyView:RefreshMap()
     local api = self.api
     local info = api.GameInfo()
@@ -1422,6 +1582,7 @@ function LobbyView:RefreshMap()
             self.preview:SetScenario(self.scenario, true)
             pcall(api.ConfigureMapListeners, self.preview, self.scenario)
             self:LightRowsFromMap()
+            self:WidenMapMarkers()
         end
         pcall(api.ShowMapPositions, self.preview, self.scenario)
     end
@@ -2377,6 +2538,13 @@ function LobbyView:Build()
         self.layout = api.IsSinglePlayer() and 'phoneSkirmish' or 'phone'
     end
     local layout = self.layout
+    -- Compact layouts put ratings beside names. Give them the same control in the players heading.
+    if not api.IsSinglePlayer() and (low or not Column(layout, 'rating')) then
+        self.ratingHeader = Theme.Caption(leftCol, 'Rating')
+        LayoutHelpers.RightOf(self.ratingHeader, playersCaption, 10)
+        api.BindRatingHeader(self.ratingHeader, 'RATING')
+        self.teamsNote.Left:Set(function() return view.ratingHeader.Right() + Scale(12) end)
+    end
     local heads = Group(leftCol)
     heads:DisableHitTest()
     heads.Left:Set(leftCol.Left)
@@ -2406,7 +2574,11 @@ function LobbyView:Build()
         LayoutHelpers.AtLeftTopIn(playerHead, heads, rated and kLayouts[layout].nameLeft or 40, 0)
         if rated then
             for _, pair in { { 'Rating', 'rating' }, { 'Games', 'games' } } do
-                local head = Theme.Caption(heads, pair[1])
+                local head = Theme.Caption(pair[2] == 'rating' and leftCol or heads, pair[1])
+                if pair[2] == 'rating' then
+                    view.ratingHeader = head
+                    api.BindRatingHeader(head, 'RATING')
+                end
                 local at = Column(layout, pair[2]).at
                 head.Right:Set(function() return heads.Left() + Scale(at) end)
                 LayoutHelpers.AtTopIn(head, heads, 0)
@@ -2654,7 +2826,7 @@ function LobbyView:Build()
         local maxBack = math.max(0, view.chatCount - view.chatFit)
         view.chatScroller:SetMax(maxBack, true)
         view.chatScroller:Jump(first - 1)
-    end)
+    end, true)
     Theme.WheelArea(history, function(up, notches)
         local maxBack = math.max(0, view.chatCount - view.chatFit)
         view.chatScroller:SetMax(maxBack, true)
@@ -2981,6 +3153,7 @@ function LobbyView:BuildRows()
         row:Destroy()
     end
     self.rows = {}
+    self.placedSlots = nil
     local slots = math.max(2, self.api.NumSlots())
     self.builtSlots = self.api.NumSlots()
     local area = self.rowsArea
@@ -3018,10 +3191,41 @@ function LobbyView:BuildRows()
     self:PlaceRows()
 end
 
+-- The rating order as one string, to tell whether it changed (the game's table.concat takes strings only).
+local function OrderKey(order)
+    local key = ''
+    for _, slot in order or {} do
+        key = key .. tostring(slot) .. ' '
+    end
+    return key
+end
+
+-- A join must not change the target of a right-click. Scrolling also places rows, so use the same order there
+-- until the pointer leaves and any slot menu has closed. The next refresh takes the latest ratings.
+function LobbyView:RowOrder()
+    if self.placedSlots then
+        if self.slotMenu then
+            if not IsDestroyed(self.slotMenu) then return self.placedSlots end
+            self.slotMenu = nil
+        end
+        for _, row in self.rows do
+            if row.over or row.overPart then return self.placedSlots end
+        end
+    end
+    return self.api.RatedSlotOrder and self.api.RatedSlotOrder()
+end
+
 function LobbyView:RefreshRows()
+    if self.ratingHeader then self.api.PaintRatingHeader(self.ratingHeader, 'RATING') end
     if self.api.NumSlots() ~= self.builtSlots then
         self:BuildRows()
         Theme.RepaintAll()
+    else
+        -- Rows move only when the rating order changes; this runs every refresh, so an unchanged order is left alone.
+        local order = self:RowOrder()
+        if OrderKey(order) ~= self.placedOrder then
+            self:PlaceRows()
+        end
     end
     for _, row in self.rows do
         self:PaintSlot(row)
@@ -3058,24 +3262,40 @@ function LobbyView:PaintHover(row)
     end
 end
 
---- Puts the rows on screen from the first shown one on (a low or tight window's list is scrolled, elsewhere all show). A row is
---- a seat and stands in its place, whoever has it, as in FAF's own lobby.
+--- Place rows in display order, retaining the actual seat on each row.
 function LobbyView:PlaceRows()
     local area, pitch = self.rowsArea, self.rowPitch
     local scalePitch = Scale(pitch)
+    local order = self:RowOrder()
+    -- A map with more start spots changes the seat count before the next refresh builds rows for it: until then the
+    -- rows keep their slot order.
+    if order and table.getn(order) ~= table.getn(self.rows) then
+        order = nil
+    end
+    self.placedSlots = order
+    self.placedOrder = OrderKey(order)
     local first = self.slots and self.slots.top or 1
     if self.slots and self.rowsContent then
         local areaH = area.Height()
         self.rowsContent:SetShift(math.floor((first - 1) * scalePitch + 0.5))
-        for slot, row in ipairs(self.rows) do -- BuildRows put each row in its place
-            local topPx = math.floor((slot - first) * scalePitch + 0.5)
+        for position = 1, table.getn(self.rows) do
+            local slot = order and order[position] or position
+            local row = self.rows[slot]
+            -- BuildRows anchors each row at its slot. Only a rating change needs a new anchor.
+            if (row.ratedPosition or slot) ~= position then
+                local offset = (position - 1) * pitch
+                row.Top:Set(function() return self.rowsContent.Top() + Scale(offset) end)
+                row.ratedPosition = position
+            end
+            local topPx = math.floor((position - first) * scalePitch + 0.5)
             Theme.SetVisible(row, topPx + row.Height() > 0 and topPx < areaH)
         end
         self.slots.mark:Update()
         return
     end
-    for slot, row in ipairs(self.rows) do
-        local at = slot - first
+    for position = 1, table.getn(self.rows) do
+        local row = self.rows[order and order[position] or position]
+        local at = position - first
         local topPx = math.floor(at * scalePitch + 0.5)
         row.Top:Set(function() return area.Top() + topPx end)
         Theme.SetVisible(row, at >= 0 and at < self.slotsShown)
@@ -3312,7 +3532,8 @@ function LobbyView:Refresh()
             table.insert(tags, { 'Friends only', C.muted })
         end
         -- Only the host's own choice: whether FAF rates the game is decided by its server afterwards.
-        if not api.IsSinglePlayer() and (info.GameOptions.Unranked == 'Yes' or info.GameOptions.Unranked == true) then
+        if not api.IsSinglePlayer() and (info.GameOptions.Unranked == 'Yes' or info.GameOptions.Unranked == true
+            or info.GameOptions.ScfaPlayerHandicap == 'On') then
             table.insert(tags, { 'Unrated', C.bad })
         end
         local quality = info.GameOptions.Quality

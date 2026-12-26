@@ -81,12 +81,12 @@ namespace
     Breaches breaches;
     for (const auto& [file, by] : StartedAlone(texts)) {
       if (file.starts_with("cmake/launch/") && by == "cmake/launch/scfa.cmake") {
-        continue; // scfa.cmake includes these, after its own cmake_minimum_required
+        continue; // scfa.cmake includes these, after its own ScfaPolicy.cmake
       }
       const Commands commands = CommandsOf({*texts.find(file)}, ".*");
       // A file without functions has the policies of the script that includes it.
       if (!by.ends_with(".sh") && std::ranges::none_of(commands, [](const Command& command) {
-        return command.name == "function" || command.name == "macro" || command.name == "cmake_minimum_required";
+        return command.name == "function" || command.name == "macro";
       })) {
         continue;
       }
@@ -94,7 +94,7 @@ namespace
       bool says = false;
       for (const Command& command : commands) {
         const std::string& name = command.name;
-        if (name == "cmake_minimum_required" || (name == "cmake_policy" && command.At(0) == "VERSION")) {
+        if (name == "include" && command.At(0).ends_with("/ScfaPolicy.cmake") && command.At(1) == "NO_POLICY_SCOPE") {
           says = true;
           break;
         }
@@ -111,7 +111,7 @@ namespace
            by +
              " starts or includes it with `cmake -P`, where no project has said so. A CMake before 4 "
              "then behaves like one from 2009: if(... IN_LIST ...) is an error or never true",
-           "Begin the file with cmake_policy(VERSION <the version in CMakeLists.txt>)"}
+           "Begin the file with include(<the folder cmake>/ScfaPolicy.cmake NO_POLICY_SCOPE)"}
         );
       }
     }
@@ -136,13 +136,13 @@ namespace
   )
   {
     const auto plant = [](const std::string& file, const std::string& to) {
-      const std::regex version(R"((cmake_policy|cmake_minimum_required)\(VERSION [0-9.]+\))");
+      const std::regex version(R"(include\("[^"]*/ScfaPolicy\.cmake" NO_POLICY_SCOPE\))");
       Texts planted = Checkout();
       planted[file] = std::regex_replace(planted[file], version, to);
       ExpectFound(ScriptsWithoutPolicies, planted, file, "before the file says");
     };
     plant(kShared, "");
-    plant(kShared, "function(f)\nendfunction()\ncmake_policy(VERSION 3.25)"); // too late for f
+    plant(kShared, "function(f)\nendfunction()\ninclude(\"x/ScfaPolicy.cmake\" NO_POLICY_SCOPE)"); // too late for f
     plant("cmake/launch/scfa.cmake", "");
   }
 
@@ -199,6 +199,60 @@ namespace
      "Start the program as it is",
      "scfa_run(\"\" nice cmake)"},
   };
+
+  // The words of a script stand in one line here, so each program is asked for right before its options.
+  const std::vector<Never> kGivesUp{
+    {R"(.*\.(sh|ya?ml|psm?1))",
+     "sh",
+     // A call with an option, an address, a variable or a line's end after it; else `curl` is the name of a package.
+     // One of this computer's own servers has nothing to do with a network.
+     R"((^| |/)curl(\.exe)? (?!--retry [1-9][0-9]* --retry-all-errors )(?!.{0,80}//127\.0\.0\.1)(-|\\|"?(https?:|\$))\S*)",
+     "",
+     "one answer of an overloaded server, as GitHub's 504, stops a build that has nothing wrong",
+     "Write `curl --retry 5 --retry-all-errors` and the other options after it. There is no limit on the time",
+     "curl -fsSL -o x https://a.b/c"},
+    {R"(.*\.(ya?ml|psm?1))",
+     "sh",
+     R"((^| )([Ii]nvoke-([Ww]eb[Rr]equest|[Rr]est[Mm]ethod)|iwr|irm) \S+)",
+     "",
+     "it does not ask again when the connection breaks, and one break stops a build that has nothing wrong",
+     "Write `curl.exe --retry 5 --retry-all-errors -fsSL -o <file> <url>` and look at $LASTEXITCODE",
+     "Invoke-WebRequest https://a.b/c -OutFile x"},
+  };
+
+  TEST(
+    ScriptRules,
+    ARefusedDownloadIsAskedForAgain
+  )
+  {
+    ExpectKept([](const Texts& texts) {
+      return Found(texts, kGivesUp);
+    });
+  }
+
+  TEST(
+    ScriptRules,
+    ARefusedDownloadIsAskedForAgain_FindsEachThatGivesUp
+  )
+  {
+    ExpectEachIsFound(kGivesUp, ".github/workflows/parity-prewarm.yml");
+    ExpectFound(
+      [](const Texts& texts) {
+      return Found(texts, kGivesUp);
+    },
+      Planted(Checkout(), "tools/linux/toolchain.sh", " --retry 5 --retry-all-errors", ""),
+      "tools/linux/toolchain.sh",
+      "curl"
+    );
+    ExpectFound(
+      [](const Texts& texts) {
+      return Found(texts, kGivesUp);
+    },
+      Planted(Checkout(), ".github/actions/windows-build/get-llvm.ps1", " --retry 5 --retry-all-errors", ""),
+      ".github/actions/windows-build/get-llvm.ps1",
+      "curl"
+    );
+  }
 
   TEST(
     ScriptRules,
@@ -836,23 +890,30 @@ namespace
       std::regex::icase
     );
     const std::regex root(R"([^/]+\.(bat|cmd|command|ps1|sh))");
+    // What is said and not done, and the one script that only fetches a program that is no part of the project.
+    const std::regex harmless(
+      R"(^ *(rem|echo) .*|where cmake\b|\bcmake -P "%~dp0cmake\\ScfaTracyProfiler\.cmake")", std::regex::icase
+    );
     Breaches breaches;
     for (const auto& [file, text] : texts) {
-      std::smatch found;
-      if (
-        file == "build.ps1" || file == "scfa.cmd" || !std::regex_match(file, root) ||
-        !std::regex_search(text, found, starts)
-      ) {
+      if (file == "build.ps1" || file == "scfa.cmd" || !std::regex_match(file, root)) {
         continue;
       }
-      breaches.push_back(
-        {file,
-         LineAt(text, static_cast<std::size_t>(found.position())),
-         "a file in the root that starts a build or the game: " + found.str(),
-         "it is a second way beside `scfa`, whose settings nobody keeps the same",
-         "Make it a command in cmake/launch/commands, or an option of build.ps1: docs/development/COMMANDS.md says "
-         "which may stay"}
-      );
+      for (const auto& [number, line] : Lines(text)) {
+        std::smatch found;
+        const std::string code = std::regex_replace(line, harmless, "");
+        if (!std::regex_search(code, found, starts)) {
+          continue;
+        }
+        breaches.push_back(
+          {file,
+           number,
+           "a file in the root that starts a build or the game: " + found.str(),
+           "it is a second way beside `scfa`, whose settings nobody keeps the same",
+           "Make it a command in cmake/launch/commands, or an option of build.ps1: docs/development/COMMANDS.md says "
+           "which may stay"}
+        );
+      }
     }
     return breaches;
   }
@@ -942,7 +1003,9 @@ namespace
     R"(|cmake/ScfaApplySettings\.cmake _scfa_try_processor options)" // a processor's, and three rows of exact.cmake
     R"(|cmake/ScfaTrySettings\.cmake _scfa_try_run commands)"        // four small files with the options of the rows
     R"(|cmake/ScfaSubmoduleState\.cmake  what)"                      // one command of git
+    R"(|cmake/ScfaBringTools\.cmake _scfa_load_from_beside options)" // the few libraries that one program loads
     R"(|cmake/ScfaCheckPresets\.cmake  programs)"                    // one for each processor, with four words
+    R"(|cmake/launch/scfa\.cmake  typed)"                            // what somebody typed
     R"(|cmake/ScfaCache\.cmake _scfa_cache_who_writes folders)"      // five of the cache, or those above it
     R"(|cmake/ScfaDependencies\.cmake (_scfa_git ARGN|_scfa_dependencies_at_once commands))" // one program for each
     R"(|cmake/ScfaFindCcache\.cmake _scfa_ask_ccache ARGN)"

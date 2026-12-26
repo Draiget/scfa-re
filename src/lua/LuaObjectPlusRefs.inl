@@ -362,7 +362,36 @@ namespace
       SharedWork shared;
       LuaState* rootObjects = nullptr; // first round: the LuaPlus objects of this LuaState are roots too
       bool timing = false;             // SCFA_LUAGC_TIMING: participants count their busy and idle time
+#if defined(SCFA_WORKER_ORDER_CHECK)
+      bool inTurn = false; // sim_WorkerOrderCheck: the participants run one after another, on one thread
+#endif
     };
+
+#if defined(SCFA_WORKER_ORDER_CHECK)
+    /// `sim_WorkerOrderCheck`: participants that run in turn cannot wait for one that comes later, so nobody counts as
+    /// holding work before the first starts. Out of line and `noexcept`: the stored profile knows the caller's shape.
+    [[gnu::noinline]] void NoteTurns(
+      Round& round,
+      const EGcPoolKind kind
+    ) noexcept
+    {
+      round.inTurn = kind != EGcPoolKind::User && moho::sim_WorkerOrderCheck > 0;
+      if (round.inTurn) {
+        round.shared.busy = 0;
+      }
+    }
+
+    /// The participant that walks the LuaPlus objects starts: in turn it counts itself as holding work only now.
+    [[gnu::noinline]] void CountRootWalkerIn(
+      Round& round
+    ) noexcept
+    {
+      if (round.inTurn) {
+        const std::lock_guard lock(round.shared.mutex);
+        ++round.shared.busy;
+      }
+    }
+#endif
 
     /// After a successful claim: queue the object for traversal (reallymarkobject's switch).
     void QueueClaimed(
@@ -886,6 +915,9 @@ namespace
       round.shared.poolSize.store(round.shared.pool.size(), std::memory_order_relaxed);
       // A participant walking the LuaPlus objects counts as holding work until it is done.
       round.shared.busy = rootObjects != nullptr ? 1 : 0;
+#if defined(SCFA_WORKER_ORDER_CHECK)
+      NoteTurns(round, pool.kind);
+#endif
       round.rootObjects = rootObjects;
       rootObjects = nullptr;
 
@@ -893,6 +925,9 @@ namespace
       pool.ParallelFor(round.workers.size(), 1u, [&round](const std::size_t begin, const std::size_t end) {
         for (std::size_t index = begin; index < end; ++index) {
           if (index == 0u && round.rootObjects != nullptr) {
+#if defined(SCFA_WORKER_ORDER_CHECK)
+            CountRootWalkerIn(round);
+#endif
             const long long rootStart = round.timing ? lua::GcTimer::Now() : 0;
             MarkRootObjects(round, round.workers[index], round.rootObjects);
             if (round.timing) {
