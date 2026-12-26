@@ -365,6 +365,8 @@ namespace scfa::remote::client
       // One unit of a group moved together: the point is a guess at its place in the formation the sim lays out
       // around the target, so once the data shows the unit acting on the order, the data's motion leads, not the point.
       bool guessed = false;
+      // It is such a place in a group, with no way round something known on the way there.
+      bool slot = false;
       // The start of an order whose unit may not have to move at all (towards a target it may reach already, an
       // attack-move or a patrol it may leave at once for what is near): the data is waited for only as long as an
       // order takes to show.

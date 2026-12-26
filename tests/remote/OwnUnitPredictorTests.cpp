@@ -5295,6 +5295,9 @@ TEST(
   };
 
   COwnUnitPredictor predictor;
+  SPredictConfig config = predictor.Config();
+  config.perUnitLead = true;
+  predictor.SetConfig(config);
   for (std::int32_t beat = 0; beat <= 6; ++beat) {
     const float z = 400.0f - 0.4f * static_cast<float>(beat);
     predictor.OnServerTransform(beat, kShip, facingSouth(360.7f, z), ship);
@@ -5329,5 +5332,149 @@ TEST(
     ASSERT_TRUE(predictor.RawAt(kShip, beat + 3, raw));
     EXPECT_NEAR(raw.px, 360.7f, 0.05f) << "pulled east toward guessed slot at beat " << beat;
     EXPECT_NEAR(raw.pz, 400.0f - 0.4f * static_cast<float>(beat + 3), 0.05f) << "lost speed at beat " << beat;
+  }
+}
+
+// A group under way that is sent off to the side or back turns before the server's data shows it. Otherwise a click on
+// a moving group was answered no sooner than without the prediction.
+TEST(
+  OwnUnitPredictor,
+  AMovingGroupSentElsewhereTurnsBeforeTheServerShowsIt
+)
+{
+  constexpr std::uint32_t kTank = 0x0010006cu;
+  constexpr std::uint32_t kOther = 0x0010006du;
+  SPredictMotion tank;
+  tank.maxSpeed = 4.0f;
+  tank.acceleration = 4.0f;
+  tank.brake = 4.0f;
+  tank.turnRateDegrees = 90.0f;
+  tank.groundFollow = true;
+  tank.leads = true;
+
+  for (const auto [clickX, clickZ] :
+       {std::array{140.0f, 102.0f}, std::array{60.0f, 102.0f}, std::array{106.0f, 60.0f}}) {
+    COwnUnitPredictor predictor;
+    for (std::int32_t beat = 0; beat <= 6; ++beat) {
+      const float z = 100.0f + 0.4f * static_cast<float>(beat);
+      predictor.OnServerTransform(beat, kTank, At(100.0f, z), tank);
+      predictor.OnServerTransform(beat, kOther, At(104.0f, z), tank);
+      predictor.EndServerBeat(beat, true);
+    }
+    COwnUnitPredictor::SSentCommand command;
+    command.move = true;
+    command.ids = {kTank, kOther};
+    command.x = clickX;
+    command.z = clickZ;
+    command.expectedBeat = 8;
+    predictor.OnCommandSent(command);
+
+    SSynthTransform carried{};
+    SSynthTransform turned{};
+    ASSERT_TRUE(predictor.RawAt(kTank, 7, carried));
+    ASSERT_TRUE(predictor.RawAt(kTank, 14, turned));
+    EXPECT_GT(std::abs(YawOf(turned)), 0.3f) << "click at " << clickX << ", " << clickZ;
+    EXPECT_NEAR(YawOf(carried), 0.0f, 0.02f) << "turned before the order goes in";
+  }
+}
+
+// Only a unit's guessed place in a group is left alone until the server's route comes, and only with leads of their
+// own: one unit's order towards a target and a way round something are steered at from the click on.
+TEST(
+  OwnUnitPredictor,
+  OnlyAPlaceInAGroupKeepsTheHeadingAndOnlyWithOwnLeads
+)
+{
+  constexpr std::uint32_t kTank = 0x0010007cu;
+  constexpr std::uint32_t kOther = 0x0010007du;
+  SPredictMotion tank;
+  tank.maxSpeed = 4.0f;
+  tank.acceleration = 4.0f;
+  tank.brake = 4.0f;
+  tank.turnRateDegrees = 90.0f;
+  tank.groundFollow = true;
+  tank.leads = true;
+
+  // Two tanks drive along +z, and an order the server hasn't answered yet goes in.
+  const auto drive = [&](COwnUnitPredictor& predictor, const bool ownLeads, const bool blocked) {
+    SPredictConfig config = predictor.Config();
+    config.perUnitLead = ownLeads;
+    predictor.SetConfig(config);
+    if (blocked) {
+      predictor.SetRoutePlanner(
+        [](std::uint32_t, float, float, const float x, const float z, std::vector<std::array<float, 2>>& corners) {
+        corners = {{120.0f, 103.0f}, {x, z}};
+      }
+      );
+    }
+    for (std::int32_t beat = 0; beat <= 6; ++beat) {
+      const float z = 100.0f + 0.4f * static_cast<float>(beat);
+      predictor.OnServerTransform(beat, kTank, At(100.0f, z), tank);
+      predictor.OnServerTransform(beat, kOther, At(104.0f, z), tank);
+      predictor.EndServerBeat(beat, true);
+    }
+  };
+  const auto headingAfter = [&](const bool ownLeads, const bool blocked, COwnUnitPredictor::SSentCommand command) {
+    COwnUnitPredictor predictor;
+    drive(predictor, ownLeads, blocked);
+    command.expectedBeat = 8;
+    predictor.OnCommandSent(command);
+    SSynthTransform shown{};
+    EXPECT_TRUE(predictor.RawAt(kTank, 14, shown));
+    return std::abs(YawOf(shown));
+  };
+
+  COwnUnitPredictor::SSentCommand group;
+  group.move = true;
+  group.ids = {kTank, kOther};
+  group.x = 140.0f;
+  group.z = 102.0f;
+  COwnUnitPredictor::SSentCommand target;
+  target.approach = true;
+  target.ids = {kTank};
+  target.x = 140.0f;
+  target.z = 102.0f;
+  target.reach = {2.0f};
+  COwnUnitPredictor::SSentCommand patrol;
+  patrol.move = true;
+  patrol.guess = true;
+  patrol.ids = {kTank};
+  patrol.x = 140.0f;
+  patrol.z = 102.0f;
+  EXPECT_LT(headingAfter(true, false, group), 0.02f);
+  EXPECT_GT(headingAfter(false, false, group), 0.3f);
+  for (const bool ownLeads : {false, true}) {
+    EXPECT_GT(headingAfter(ownLeads, true, group), 0.3f) << "drove on at what stands in the way";
+    EXPECT_GT(headingAfter(ownLeads, false, target), 0.3f) << "one unit's order towards a target was held back";
+    EXPECT_GT(headingAfter(ownLeads, false, patrol), 0.3f) << "one unit's patrol was held back";
+  }
+
+  // With one lead, a click a short way ahead ends at the point rather than driving on past it.
+  COwnUnitPredictor shortWay;
+  drive(shortWay, false, false);
+  group.x = 102.0f;
+  group.z = 104.4f;
+  group.expectedBeat = 8;
+  shortWay.OnCommandSent(group);
+  SSynthTransform shown{};
+  ASSERT_TRUE(shortWay.RawAt(kTank, 18, shown));
+  EXPECT_LE(shown.pz, 104.6f);
+
+  // A second click before the first shows: the unit goes the way it faces, not sideways.
+  COwnUnitPredictor twice;
+  drive(twice, false, false);
+  group.x = 140.0f;
+  group.z = 102.0f;
+  twice.OnCommandSent(group);
+  group.x = 102.0f;
+  group.z = 140.0f;
+  group.expectedBeat = 11;
+  twice.OnCommandSent(group);
+  SSynthTransform last{};
+  ASSERT_TRUE(twice.RawAt(kTank, 12, last));
+  for (std::int32_t beat = 13; beat <= 18; ++beat) {
+    ASSERT_TRUE(twice.RawAt(kTank, beat, shown));
+    EXPECT_NEAR(std::atan2(shown.px - last.px, shown.pz - last.pz), YawOf(shown), 0.05f) << "beat " << beat;
+    last = shown;
   }
 }
