@@ -24,7 +24,7 @@ concurrency:
 cache-mode: none
 jobs:
   test:
-    if: github.repository == 'Draiget/scfa-re'
+    if: github.repository == 'Draiget/scfa-re' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

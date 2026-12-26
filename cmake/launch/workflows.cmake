@@ -21,3 +21,11 @@ function(scfa_read_workflow out name)
   file(READ "${file}" text)
   set(${out} "${text}" PARENT_SCOPE)
 endfunction()
+
+# Sets <out> to the condition of each job that checks a pull request. In this repository it always runs. In a fork a push, a
+# schedule or a pull request starts nothing, and uses none of its minutes; who starts it there by hand gets the same check.
+# A job with a secret or a writing right names github.repository instead, and never runs in a fork.
+# Guard: https://github.com/Draiget/scfa-re/blob/master/tests/launch/CheckRules.cpp reads it here and compares the jobs
+function(scfa_check_condition out)
+  set(${out} "github.repository == 'Draiget/scfa-re' || github.event_name == 'workflow_dispatch'" PARENT_SCOPE)
+endfunction()

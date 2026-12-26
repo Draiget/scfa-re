@@ -23,7 +23,7 @@ concurrency:
 cache-mode: none
 jobs:
   typed:
-    if: github.repository == 'Draiget/scfa-re'
+    if: github.repository == 'Draiget/scfa-re' || github.event_name == 'workflow_dispatch'
     strategy:
       fail-fast: false
       matrix:

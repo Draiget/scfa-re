@@ -30,7 +30,7 @@ concurrency:
 cache-mode: none
 jobs:
   faf-game-version:
-    if: github.repository == 'Draiget/scfa-re'
+    if: github.repository == 'Draiget/scfa-re' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
