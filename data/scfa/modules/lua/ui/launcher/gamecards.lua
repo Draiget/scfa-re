@@ -139,6 +139,19 @@ function Seats(game)
     return math.max(0, seats)
 end
 
+--- How many of this player's FAF friends are in the game, those who only watch too.
+function FriendsIn(game)
+    local count = 0
+    for _, team in game.teams or {} do
+        for _, player in team.players do
+            if player.friend then
+                count = count + 1
+            end
+        end
+    end
+    return count
+end
+
 function TeamName(team)
     local number = tonumber(team) or 0
     if number < 0 then
@@ -354,6 +367,26 @@ function TagRow(parent, count)
         end
     end
     return row
+end
+
+--- The lobby's mark of a friend (room/roomview.lua) with how many of them a game has: :SetCount(n), hidden for 0. It
+--- stands for people; a game that only the host's friends may join has the tag "Friends" (GameTags).
+function FriendMark(parent, fill)
+    local mark = Theme.Rect(parent, fill or C.clear)
+    mark:DisableHitTest()
+    LayoutHelpers.SetHeight(mark, 20)
+    local icon = Theme.Icon(mark, 'userCheck', 16, C.good)
+    LayoutHelpers.AtLeftIn(icon, mark, 5)
+    LayoutHelpers.AtVerticalCenterIn(icon, mark)
+    local count = Theme.Text(mark, '', 12, C.good, true)
+    count.Left:Set(function() return icon.Right() + Scale(3) end)
+    LayoutHelpers.AtVerticalCenterIn(count, mark)
+    mark.Width:Set(function() return count.Right() + Scale(5) - mark.Left() end)
+    mark.SetCount = function(self, friends)
+        Theme.SetText(count, tostring(friends))
+        Theme.SetVisible(self, friends > 0)
+    end
+    return mark
 end
 
 --- How a game runs: on our server (client-server) or between the players (P2P, every FAF game).
@@ -691,7 +724,9 @@ function DetailsPanel(parent, launcher, opts)
                 for _, player in team.players do
                     table.insert(lines, { player.login .. (player.clan and player.clan ~= '' and (' [' .. player.clan .. ']') or ''),
                         player.rating and tostring(math.floor(player.rating + 0.5)) or '', C.text,
-                        player = { login = player.login, clan = player.clan or '', country = player.country } })
+                        icon = player.friend and Theme.IconTexture('userCheck', 18, C.good) or nil,
+                        player = { login = player.login, clan = player.clan or '', country = player.country,
+                            color = player.friend and C.good or nil } })
                 end
             end
             local open = math.max(0, game.maxPlayers - Seats(game))
@@ -748,6 +783,7 @@ function DetailsPanel(parent, launcher, opts)
                     end
                     if row.thumbnail.path ~= line.icon then
                         row.left.Left:Set(line.icon and row.afterIcon or row.Left)
+                        row.player.Left:Set(line.icon and row.afterIcon or row.Left)
                     end
                     row.thumbnail:ShowPath(line.icon)
                     Theme.SetText(row.left, line.player and '' or line[1])
@@ -848,7 +884,7 @@ function HoverCard(parent, launcher)
         for _, team in game.teams or {} do
             table.insert(facts, 'team ' .. team.team)
             for _, player in team.players do
-                table.insert(facts, player.login .. ' ' .. tostring(player.rating))
+                table.insert(facts, player.login .. ' ' .. tostring(player.rating) .. ' ' .. tostring(player.friend))
             end
         end
         return table.concat(facts, '|')
@@ -980,9 +1016,15 @@ function HoverCard(parent, launcher)
                     LayoutHelpers.SetDimensions(flag, 20, 14)
                     At(flag, x, rowTop + Scale(4))
                 end
+                local nameLeft = x + Scale(28)
+                if player.friend then
+                    local mark = Theme.Icon(content, 'userCheck', 16, C.good)
+                    At(mark, nameLeft, rowTop + Scale(3))
+                    nameLeft = nameLeft + Scale(22)
+                end
                 local name = Theme.Text(content, player.login .. ((player.clan and player.clan ~= '') and
-                    (' [' .. player.clan .. ']') or ''), 13, C.text)
-                At(name, x + Scale(28), rowTop + Scale(2))
+                    (' [' .. player.clan .. ']') or ''), 13, player.friend and C.good or C.text)
+                At(name, nameLeft, rowTop + Scale(2))
                 if player.login == game.host then
                     local star = Theme.Icon(content, 'star', 13, C.gold, 2)
                     star.Left:Set(function() return name.Right() + Scale(6) end)

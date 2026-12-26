@@ -280,6 +280,10 @@ local function MakeTile(grid, launcher)
     tile.lock = Theme.Icon(frame, 'lock', 14, C.text)
     LayoutHelpers.AtRightTopIn(tile.lock, frame, 6, 6)
     tile.lock.Depth:Set(function() return frame.Depth() + 4 end)
+    -- On the map's picture: the title and the tags have no room to spare.
+    tile.friends = GameCards.FriendMark(frame, 'c0000000')
+    LayoutHelpers.AtLeftTopIn(tile.friends, frame, 1, 1)
+    tile.friends.Depth:Set(function() return frame.Depth() + 3 end)
 
     local left = function() return frame.Right() + Scale(low and 10 or 14) end
     -- P2P or server, at the top right: an icon per kind (an icon's colour is fixed) and the word.
@@ -336,6 +340,7 @@ local function MakeTile(grid, launcher)
         local dim = item.color ~= nil
         frame:SetMap(item.map)
         Theme.SetVisible(self.lock, item.password and true or false)
+        self.friends:SetCount(GameCards.FriendsIn(item))
         Theme.SetText(self.title, item.title)
         Theme.SetColor(self.title, selected and C.accent or (dim and C.muted or C.text))
         local kindWord, kindIcon, kindColor = NetworkKind(item)
@@ -439,6 +444,11 @@ local function MakeRow(grid, launcher)
     row.rating = Column(5, 13, C.gold)
     row.info = Column(6, 11, C.muted)
     row.host = Column(7, 12, C.muted)
+    -- Friends inside: before the title, which moves right by it, as a friend's name does in the lobby.
+    local titleLeft = function() return row.Left() + math.floor(row.Width() * kListColumns[2][2]) + Scale(10) end
+    row.friends = GameCards.FriendMark(row)
+    row.friends.Left:Set(function() return titleLeft() - Scale(5) end)
+    LayoutHelpers.AtVerticalCenterIn(row.friends, row)
     row.SetHover = function(self, selected, hover)
         self:SetColors(selected and C.selected or (hover and Theme.HoverOn(C.panel) or C.panel),
             selected and C.accent or (hover and C.lineStrong or C.line))
@@ -453,6 +463,12 @@ local function MakeRow(grid, launcher)
         local kindWord, _, kindColor = NetworkKind(item)
         Theme.SetText(self.source, kindWord)
         Theme.SetColor(self.source, kindColor)
+        local friends = GameCards.FriendsIn(item)
+        if self.friendsIn ~= friends then
+            self.friendsIn = friends
+            self.friends:SetCount(friends)
+            self.title.Left:Set(friends > 0 and self.friends.Right or titleLeft)
+        end
         Theme.SetText(self.title, item.password and T('[locked] %s', item.title) or item.title)
         Theme.SetColor(self.title, selected and C.accent or (item.color and C.muted or C.text))
         Theme.SetText(self.map, GameCards.MapName(item.map))

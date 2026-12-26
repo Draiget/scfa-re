@@ -19,6 +19,7 @@
 #include <iterator>
 #include <mutex>
 #include <optional>
+#include <set>
 #include <string>
 #include <thread>
 #include <utility>
@@ -60,6 +61,7 @@
 #include "online/FafChat.h"
 #include "online/Zip.h"
 #include "online/FafServerSession.h"
+#include "online/FafSocial.h"
 #include "online/FafUid.h"
 #include "online/FafReplay.h"
 #include "online/FafVault.h"
@@ -1827,6 +1829,96 @@ TEST(
   EXPECT_EQ(lobby.OpenGamesRevision(), revision);
   lobby.Disconnect();
   EXPECT_FALSE(lobby.GameListReady());
+}
+
+// The launcher keeps its list of games as long as nothing in it changed, and each player in it is marked as a friend or
+// not. Who is a friend can come after the games.
+TEST(
+  OnlineFafSocial,
+  FriendsThatComeAfterTheGamesAreANewRevision
+)
+{
+  using namespace scfa::online;
+  EchoServer server(false, [](const std::string& text) -> std::vector<std::string> {
+    const auto message = ParseJson(text.substr(0, text.find('\n')));
+    const std::string command = message ? message->String("command") : "";
+    if (command == "ask_session") {
+      return {R"({"command":"session","session":42})"
+              "\n"};
+    }
+    if (command == "auth") {
+      return {
+        R"({"command":"welcome","me":{"id":1,"login":"Tester"}})"
+        "\n",
+        R"({"command":"game_info","games":[{"uid":7,"title":"One","featured_mod":"faf","state":"open"}]})"
+        "\n",
+      };
+    }
+    if (command == "send_social") {
+      return {R"({"command":"social","friends":[21,22],"foes":[31]})"
+              "\n"};
+    }
+    return {};
+  });
+  FafServerSessionSettings settings;
+  settings.webSocketUrl = server.Url();
+  settings.testUniqueId = "test-uid";
+  FafServerSession lobby(settings);
+  lobby.Connect([] {
+    return std::expected<std::string, std::string>("ACCESS");
+  });
+  ASSERT_TRUE(WaitUntil([&] {
+    return lobby.Games(true).size() == 1u;
+  }));
+  FafSocial social;
+  const auto games = lobby.OpenGamesRevision();
+  const auto before = social.Revision();
+  ASSERT_TRUE(lobby.Send(JsonObject({{"command", JsonString("send_social")}})));
+  ASSERT_TRUE(WaitUntil([&] {
+    for (const JsonNode& message : lobby.TakeMessages()) {
+      if (message.String("command") == "social") {
+        social.Read(message);
+      }
+    }
+    return !social.Friends().empty();
+  }));
+  EXPECT_NE(social.Revision(), before);
+  EXPECT_EQ(lobby.OpenGamesRevision(), games); // the games alone don't tell that a mark changed
+  EXPECT_EQ(social.Friends(), (std::set<std::string>{"21", "22"}));
+  EXPECT_EQ(social.Foes(), (std::set<std::string>{"31"}));
+  lobby.Disconnect();
+}
+
+TEST(
+  OnlineFafSocial,
+  EachChangeIsANewRevisionAndNobodyIsFriendAndFoe
+)
+{
+  using scfa::online::ParseJson;
+  scfa::online::FafSocial social;
+  social.Read(*ParseJson(R"({"command":"social","friends":[21,"22"],"foes":[31]})"));
+  auto last = social.Revision();
+  const auto changed = [&] {
+    return std::exchange(last, social.Revision()) != social.Revision();
+  };
+  social.SetFriend("31", true);
+  EXPECT_TRUE(changed());
+  EXPECT_EQ(social.Friends(), (std::set<std::string>{"21", "22", "31"}));
+  EXPECT_TRUE(social.Foes().empty());
+  social.SetFoe("21", true);
+  EXPECT_TRUE(changed());
+  EXPECT_EQ(social.Friends(), (std::set<std::string>{"22", "31"}));
+  EXPECT_EQ(social.Foes(), (std::set<std::string>{"21"}));
+  social.SetFriend("22", false);
+  EXPECT_TRUE(changed());
+  social.SetFoe("21", false);
+  EXPECT_TRUE(changed());
+  EXPECT_TRUE(social.Foes().empty());
+  // A message without a list leaves that list as it was.
+  social.Read(*ParseJson(R"({"command":"social","foes":[5]})"));
+  EXPECT_EQ(social.Friends(), (std::set<std::string>{"31"}));
+  EXPECT_EQ(social.Foes(), (std::set<std::string>{"5"}));
+  EXPECT_TRUE(changed());
 }
 
 TEST(
