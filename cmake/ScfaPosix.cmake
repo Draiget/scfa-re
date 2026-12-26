@@ -945,6 +945,13 @@ set_target_properties(scfa_wld_session_loader_tests PROPERTIES FOLDER "Tests/Sim
 add_test(NAME wld_session_loader COMMAND scfa_wld_session_loader_tests)
 set_tests_properties(wld_session_loader PROPERTIES TIMEOUT 30 LABELS "Sim")
 
+# Where an engineer stands to build its queued buildings (sim_FixBuildFromReach).
+add_executable(scfa_build_reach_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/BuildReachTests.cpp")
+target_link_libraries(scfa_build_reach_tests PRIVATE scfa_sim gtest_main)
+set_target_properties(scfa_build_reach_tests PROPERTIES FOLDER "Tests/Sim")
+add_test(NAME build_reach COMMAND scfa_build_reach_tests)
+set_tests_properties(build_reach PROPERTIES TIMEOUT 60 LABELS "Sim")
+
 # --- Portable unit tests ------------------------------------------------------------------
 # The suites Windows builds that need no Windows API: header-only ones on their own, and the
 # scfa/core and container suites on scfa_sim's objects, as Windows runs them on scfa_engine.
@@ -958,6 +965,10 @@ function(_scfa_linux_portable_test target test)
 endfunction()
 _scfa_linux_portable_test(scfa_shadow_fit_tests shadow_stable_fit tests/render/ShadowStableFitTests.cpp tests/render/ShadowCasterRegionTests.cpp)
 _scfa_linux_portable_test(scfa_adapter_pick_tests adapter_pick tests/gal/AdapterPickTests.cpp)
+# The share of the window the 3D picture is drawn at.
+_scfa_linux_portable_test(scfa_render_share_tests render_share tests/renderscale/RenderShareTests.cpp)
+set_target_properties(scfa_render_share_tests PROPERTIES FOLDER "Tests/Render")
+set_tests_properties(render_share PROPERTIES LABELS "Render")
 # Which state calls a recording command list already holds (d3d_StateFilter).
 _scfa_linux_portable_test(scfa_repeated_state_tests repeated_state tests/gal/RepeatedStateTests.cpp)
 _scfa_linux_portable_test(scfa_dynamic_resolution_tests dynamic_resolution tests/gal/DynamicResolutionTests.cpp)
