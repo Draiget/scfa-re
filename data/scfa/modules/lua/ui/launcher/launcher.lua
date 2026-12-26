@@ -280,6 +280,10 @@ local function MakeTile(grid, launcher)
     tile.lock = Theme.Icon(frame, 'lock', 14, C.text)
     LayoutHelpers.AtRightTopIn(tile.lock, frame, 6, 6)
     tile.lock.Depth:Set(function() return frame.Depth() + 4 end)
+    -- On the map's picture: the title and the tags have no room to spare.
+    tile.friends = GameCards.FriendMark(frame, 'c0000000')
+    LayoutHelpers.AtLeftTopIn(tile.friends, frame, 1, 1)
+    tile.friends.Depth:Set(function() return frame.Depth() + 3 end)
 
     local left = function() return frame.Right() + Scale(low and 10 or 14) end
     -- P2P or server, at the top right: an icon per kind (an icon's colour is fixed) and the word.
@@ -336,6 +340,7 @@ local function MakeTile(grid, launcher)
         local dim = item.color ~= nil
         frame:SetMap(item.map)
         Theme.SetVisible(self.lock, item.password and true or false)
+        self.friends:SetCount(GameCards.FriendsIn(item))
         Theme.SetText(self.title, item.title)
         Theme.SetColor(self.title, selected and C.accent or (dim and C.muted or C.text))
         local kindWord, kindIcon, kindColor = NetworkKind(item)
@@ -439,6 +444,11 @@ local function MakeRow(grid, launcher)
     row.rating = Column(5, 13, C.gold)
     row.info = Column(6, 11, C.muted)
     row.host = Column(7, 12, C.muted)
+    -- Friends inside: before the title, which moves right by it, as a friend's name does in the lobby.
+    local titleLeft = function() return row.Left() + math.floor(row.Width() * kListColumns[2][2]) + Scale(10) end
+    row.friends = GameCards.FriendMark(row)
+    row.friends.Left:Set(function() return titleLeft() - Scale(5) end)
+    LayoutHelpers.AtVerticalCenterIn(row.friends, row)
     row.SetHover = function(self, selected, hover)
         self:SetColors(selected and C.selected or (hover and Theme.HoverOn(C.panel) or C.panel),
             selected and C.accent or (hover and C.lineStrong or C.line))
@@ -453,6 +463,12 @@ local function MakeRow(grid, launcher)
         local kindWord, _, kindColor = NetworkKind(item)
         Theme.SetText(self.source, kindWord)
         Theme.SetColor(self.source, kindColor)
+        local friends = GameCards.FriendsIn(item)
+        if self.friendsIn ~= friends then
+            self.friendsIn = friends
+            self.friends:SetCount(friends)
+            self.title.Left:Set(friends > 0 and self.friends.Right or titleLeft)
+        end
         Theme.SetText(self.title, item.password and T('[locked] %s', item.title) or item.title)
         Theme.SetColor(self.title, selected and C.accent or (item.color and C.muted or C.text))
         Theme.SetText(self.map, GameCards.MapName(item.map))
@@ -1046,6 +1062,10 @@ local function BuildOnlinePage(launcher, page)
     end
 end
 
+-- The featured mod of every game on our servers: a server has one set of game files, FAF's usual ones, and neither its
+-- lobby nor a listed player's game names another (docs/servers/SERVER_DASHBOARD.md).
+local kServerMod = 'faf'
+
 --- One lobby of FafOnline_ServerGames() as the games list's item, or nil when it isn't listed (ended, failed or
 --- stopped). The games list and /launcherservercardtest both make their items here.
 function ServerGameItem(lobby)
@@ -1064,6 +1084,16 @@ function ServerGameItem(lobby)
         host = lobby.host, state = state, password = lobby.password or false, joinable = lobby.joinable, why = lobby.why,
         seated = lobby.seated, minConnectionKBps = lobby.minConnectionKBps or 0,
     }
+end
+
+--- The featured mod on whose files the game starts again to join `game`, or nil when it is on them already.
+local function StartsAgainOn(game, status)
+    local mod = game.source == 'server' and kServerMod or game.featuredMod
+    local loaded = status.loadedMod or ''
+    if mod == '' or mod == loaded or (game.source == 'server' and (loaded == '' or SwitchMod.Possible(mod))) then
+        return nil
+    end
+    return mod
 end
 
 -- A welcome can precede the game list by several frames. While waiting, poll only the
@@ -1300,6 +1330,10 @@ local function RefreshOnline(launcher)
     elseif launcher.lastError then
         footer = launcher.lastError
         footerColor = C.bad
+    elseif launcher.resume and launcher.resume.source == 'server' then
+        footer = launcher.resume.kind == 'join' and T('Joining the game once our servers answer.') or
+            T('Creating your game once our servers answer.')
+        footerColor = C.accent
     elseif launcher.resume then
         local mod = ModName(launcher.resume.mod)
         footer = launcher.resume.kind == 'join' and T('Joining the game on %s once the FAF lobby answers.', mod) or
@@ -1313,9 +1347,8 @@ local function RefreshOnline(launcher)
         local why = WhyNotJoinable(selected, status)
         footer = why or T('%s on %s, hosted by %s', selected.title, MapTitle(selected.map), selected.host)
         footerColor = why and C.warn or C.text
-    elseif selected and selected.source == 'faf' and selected.featuredMod ~= '' and
-        selected.featuredMod ~= status.loadedMod and not WhyNotJoinable(selected, status) then
-        footer = T("Joining starts the game again on %s's files.", ModName(selected.featuredMod))
+    elseif selected and StartsAgainOn(selected, status) and not WhyNotJoinable(selected, status) then
+        footer = T("Joining starts the game again on %s's files.", ModName(StartsAgainOn(selected, status)))
         footerColor = C.accent
     else
         footer = Theme.Clicks('Showing %d of %d games. Click a game for details, double-click to join.',
@@ -1745,8 +1778,9 @@ local function OpenHostDialog(launcher)
             return
         end
         tip:Quiet()
-        if chosenMod ~= status.loadedMod and not SwitchMod.Possible(chosenMod) then
-            Theme.SetText(modNote, T("The game starts again on %s's files, then creates it.", ModName(chosenMod)))
+        local mod = where == 'faf' and chosenMod or kServerMod
+        if mod ~= status.loadedMod and not SwitchMod.Possible(mod) then
+            Theme.SetText(modNote, T("The game starts again on %s's files, then creates it.", ModName(mod)))
             Theme.SetColor(modNote, C.accent)
         else
             Theme.SetText(modNote, '')
@@ -2106,16 +2140,19 @@ local function OpenHostDialog(launcher)
             for i = 2, spots do
                 table.insert(seats, i <= players and 'human' or 'rush')
             end
-            local ok, why = launcher:RequestServerGame({ map = map.folder, seats = seats })
+            local summary = NameOf(map.path) .. '  -  ' .. N(players, '%d player', '%d players') ..
+                (players < spots and (', ' .. T('%d AI', spots - players)) or '')
+            local ok, why = launcher:RequestServerGame({ map = map.folder, seats = seats }, summary)
             if not ok then
                 errorText:SetText(tostring(why))
                 return
             end
-            LOG('LAUNCHER: asked our server for ' .. map.folder .. ' with ' .. players .. ' players and ' ..
-                (spots - players) .. ' AI')
             Close()
-            OpenWaitingBox(launcher, NameOf(map.path) .. '  -  ' .. N(players, '%d player', '%d players') ..
-                (players < spots and (', ' .. T('%d AI', spots - players)) or ''))
+            if ok ~= 'later' then
+                LOG('LAUNCHER: asked our server for ' .. map.folder .. ' with ' .. players .. ' players and ' ..
+                    (spots - players) .. ' AI')
+                OpenWaitingBox(launcher, summary)
+            end
             launcher:Refresh()
             return
         end
@@ -2382,12 +2419,17 @@ function Launcher:HostRequest(request)
     return true
 end
 
---- On my PC: the engine needs a free session. Keep the request while the battle ends and the dialog closes.
+--- On my PC: the engine needs a free session. Keep the request while the battle ends and the dialog closes. The server
+--- runs on the files that this game has loaded, so the game goes to those of our servers first.
 function Launcher:HostServerGame(request, errorText)
-    if Battle.Leave('HostServerGame', { request }) then
+    local ok, why = self:LeaveForServer({ kind = 'hostserver', name = request.name, map = request.map,
+        scenario = request.scenario, seats = request.seats, code = request.code })
+    if ok or (not why and Battle.Leave('HostServerGame', { request })) then
         return true
     end
-    local ok, why = FafOnline_HostServerGame(request)
+    if not why then
+        ok, why = FafOnline_HostServerGame(request)
+    end
     if not ok then
         local message = T('Could not start the server: %s', tostring(why))
         if errorText then
@@ -2402,8 +2444,16 @@ function Launcher:HostServerGame(request, errorText)
 end
 
 --- Asks our control service for a game the player hosts (FafOnline_RequestServerGame); the online page's footer
---- follows it, and once its lobby has the player's seat the launcher joins it.
-function Launcher:RequestServerGame(request)
+--- follows it, and once its lobby has the player's seat the launcher joins it. 'later' while the game goes to the files
+--- of our servers first and asks there, `summary` in its waiting window (Resume): the request is sent once.
+function Launcher:RequestServerGame(request, summary)
+    local leaving, refused = self:LeaveForServer({ kind = 'requestserver', map = request.map,
+        seats = table.concat(request.seats, ' '), summary = summary })
+    if leaving then
+        return 'later'
+    elseif refused then
+        return false, refused
+    end
     -- A game version this build doesn't support: no server game it couldn't join (Join checks the files again).
     local blocked = self.updates and self.updates:VersionBlock()
     if blocked then
@@ -2485,7 +2535,8 @@ function Launcher:FollowServerRequest(status)
         end
         return { text = text, color = (request.state == 'refused' or request.state == 'failed') and C.bad or C.muted }
     end
-    if request.ready and not self.requestJoined and status.match ~= 'preparing' and status.match ~= 'running' then
+    if request.ready and not self.requestJoined and not self.resume and status.match ~= 'preparing' and
+        status.match ~= 'running' then
         self.requestJoined = request.ref
         LOG('LAUNCHER: our server\'s game ' .. request.lobbyKey .. ' is ready; joining')
         self:Join({ source = 'server', uid = request.lobbyKey })
@@ -2820,6 +2871,17 @@ function Launcher:LeaveForSearch(queue)
     return self:RestartOn('faf', { kind = 'search', queue = queue, party = InParty(), mod = 'faf' })
 end
 
+--- Goes to the files that our servers run and on with `action` there (Resume). True when it does, false when it's on
+--- them already, false and why when it can't.
+function Launcher:LeaveForServer(action)
+    local mod = FafOnline_Status().loadedMod or ''
+    if mod == '' or mod == kServerMod then
+        return false
+    end
+    action.mod, action.source = kServerMod, 'server'
+    return self:RestartOn(kServerMod, action)
+end
+
 --- A party's leader searches for everybody in it, so the search can start while this player's game is on other files.
 --- It goes to the usual ones (LeaveForSearch); when it can't, the search ends here, not the match for the others.
 function Launcher:FollowPartySearch()
@@ -2872,6 +2934,20 @@ function Launcher:ResumeWithoutLobby()
     end
 end
 
+--- Whether our servers have answered far enough for `resume`: the game to join is in their list, or one of them takes
+--- requests and listings.
+local function ServersAnswered(resume, status)
+    if resume.kind == 'join' then
+        return FindListedGame(resume.uid, true) ~= nil
+    end
+    for _, service in status.serviceList or {} do
+        if service.state == 'live' then
+            return true
+        end
+    end
+    return false
+end
+
 --- On another featured mod's files (RestartOn): what the launcher was doing, once FAF's lobby answers. Given up after
 --- 5 minutes (signing in again can take a while).
 function Launcher:Resume(status)
@@ -2886,7 +2962,8 @@ function Launcher:Resume(status)
     end
     if GetSystemTimeSeconds() - self.resumeSince > 300 then
         self.resume = false
-        self.lastError = resume.kind == 'join' and T('Gave up waiting for the FAF lobby to join the game.') or
+        self.lastError = resume.source == 'server' and T('Gave up waiting for our servers to answer.') or
+            resume.kind == 'join' and T('Gave up waiting for the FAF lobby to join the game.') or
             resume.kind == 'search' and T('Gave up waiting for the FAF lobby to search for a match.') or
             T('Gave up waiting for the FAF lobby to create the game.')
         return
@@ -2946,8 +3023,12 @@ function Launcher:Resume(status)
     if status.lobby ~= 'signedin' or status.match == 'preparing' or status.match == 'running' then
         return
     end
+    if resume.source == 'server' then
+        if not ServersAnswered(resume, status) then
+            return
+        end
     -- The game's sim mods are in FAF's list (AskForMods), which comes some frames after the sign-in.
-    if resume.kind == 'join' and PendingGameList(status) then
+    elseif resume.kind == 'join' and PendingGameList(status) then
         return
     end
     -- And so do the matchmaker's queues.
@@ -2981,7 +3062,25 @@ function Launcher:Resume(status)
         if resume.observe then
             JoinObserve.Request(resume.uid)
         end
-        self:Join({ source = 'faf', uid = resume.uid, featuredMod = resume.mod }, resume.password)
+        self:Join({ source = resume.source or 'faf', uid = resume.uid, featuredMod = resume.mod }, resume.password)
+    elseif resume.kind == 'hostserver' then
+        self.resumed = 'hostserver'
+        resumedThisStart = self.resumed
+        self:HostServerGame(resume)
+    elseif resume.kind == 'requestserver' then
+        self.resumed = 'requestserver'
+        resumedThisStart = self.resumed
+        local seats = {}
+        for seat in string.gfind(resume.seats, '%S+') do
+            table.insert(seats, seat)
+        end
+        local ok, why = self:RequestServerGame({ map = resume.map, seats = seats }, resume.summary)
+        if ok then
+            LOG('LAUNCHER: asked our server for ' .. tostring(resume.map) .. ' after the restart')
+            OpenWaitingBox(self, resume.summary)
+        else
+            self.lastError = why
+        end
     elseif resume.kind == 'search' then
         self.resumed = 'search'
         resumedThisStart = self.resumed
@@ -3061,6 +3160,17 @@ function Launcher:Join(game, password, modsAsked)
             self:Refresh()
             return
         elseif go == 'later' then
+            return
+        end
+    end
+    if game.source == 'server' then
+        ok, why = self:LeaveForServer({ kind = 'join', uid = game.uid, password = password or '' })
+        if ok then
+            return
+        elseif why then
+            self.lastError = why
+            LOG('LAUNCHER: joining game ' .. tostring(game.uid) .. ' on our server refused: ' .. tostring(why))
+            self:Refresh()
             return
         end
     end

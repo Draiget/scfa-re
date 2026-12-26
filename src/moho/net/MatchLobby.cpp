@@ -524,7 +524,7 @@ void CMatchLobby::OnDatagram(
     return;
   }
 
-  const fa::string hostName = NET_GetHostName(address);
+  const fa::string hostName = NET_GetDottedOctetFromUInt32(address);
 
   if (msg->GetType() != EMatchLobbyMsg::LOBMSG_DiscoveryRequest) {
     LogDroppedLobbyMessage(

@@ -149,6 +149,9 @@ Strings = {
     ['Press a key'] = 'Нажмите клавишу',
     ['For %s. Hold Ctrl, Alt or Shift with it for a combination.'] =
         'Для действия «%s». Для сочетания удерживайте Ctrl, Alt или Shift.',
+    ['Tap a key'] = 'Коснитесь клавиши',
+    ['For %s. Tap Ctrl, Alt or Shift too for a combination.'] =
+        'Для действия «%s». Для сочетания коснитесь также Ctrl, Alt или Shift.',
     ['Use this key'] = 'Назначить',
     ['%s is in use for "%s". It moves to %s, and that action keeps no key.'] =
         '%s уже назначена на «%s». Она перейдёт к действию «%s», а у того клавиши не останется.',
@@ -259,6 +262,8 @@ Strings = {
     ['Joining the game on %s once the FAF lobby answers.'] = 'Вход в игру на %s, как только ответит лобби FAF.',
     ['Creating your game on %s once the FAF lobby answers.'] =
         'Создание вашей игры на %s, как только ответит лобби FAF.',
+    ['Joining the game once our servers answer.'] = 'Вход в игру, как только ответят наши серверы.',
+    ['Creating your game once our servers answer.'] = 'Создание вашей игры, как только ответят наши серверы.',
     ['Searching for a match once the FAF lobby answers.'] = 'Поиск игры начнётся, как только ответит лобби FAF.',
     ['Connecting to the FAF lobby. Create game unlocks once it answers.'] =
         'Подключение к лобби FAF. Создать игру можно будет, когда оно ответит.',
@@ -414,6 +419,7 @@ Strings = {
         'Игровые файлы %s установлены; переключения не было, так как вы заняты другим. Чтобы переключиться, выберите ещё раз.',
     ['Gave up waiting for the FAF lobby to join the game.'] = 'Лобби FAF так и не подключило к игре.',
     ['Gave up waiting for the FAF lobby to create the game.'] = 'Лобби FAF так и не создало игру.',
+    ['Gave up waiting for our servers to answer.'] = 'Наши серверы так и не ответили.',
     ['Gave up waiting for the FAF lobby to search for a match.'] = 'Лобби FAF так и не начало поиск игры.',
     ['Could not play the replay on its own game files: %s'] =
         'Не удалось воспроизвести запись на её игровых файлах: %s',

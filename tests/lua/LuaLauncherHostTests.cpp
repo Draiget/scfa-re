@@ -94,6 +94,9 @@ namespace
             end
             return built
           end } end
+          if path == '/scfa/modules/lua/ui/launcher/joinobserve.lua' then
+            return { Uid = noop, Clear = noop, Pending = function() return false end }
+          end
           if path == '/lua/maui/layouthelpers.lua' then return { AtLeftTopIn = noop, AtRightTopIn = noop,
             AtTopIn = noop, AtRightIn = noop, AtBottomIn = noop } end
           if path == '/lua/user/prefs.lua' then return { GetFromCurrentProfile = function() return nil end, SetToCurrentProfile = noop } end
@@ -128,6 +131,7 @@ namespace
         function NewLauncher(fields) return setmetatable(fields, Launcher) end
         function SetCurrent(launcher) current = launcher end
         function Current() return current end
+        function AgainOn(game, status) return StartsAgainOn(game, status) end
         function Resume()
           session = nil
           local action = Battle.TakePending()
@@ -325,6 +329,159 @@ namespace
       "state, session = 'idle', nil hosted = NewLauncher({ page = 'online' }):HostRequest({ map = 'm', mod = 'faf' })"
     );
     EXPECT_TRUE(Bool("return hosted == true and hosts == 1"));
+  }
+
+  // Our servers run FAF's usual files. A game on another featured mod's connected to them as it was, so after a Nomads
+  // game its lobby came up with the Nomads' scripts.
+  class LuaLauncherServerGame : public LuaLauncherHost
+  {
+  protected:
+    void SetUp() override
+    {
+      LuaLauncherHost::SetUp();
+      Run(R"(
+        ForkThread, WARN = noop, noop
+        now, joins, asks, restarts = 0, 0, 0, 0
+        function GetSystemTimeSeconds() return now end
+        function FafOnline_Status() return { loadedMod = loaded, lobby = 'signedin', serviceList = services } end
+        function FafOnline_JoinServer(uid) joins, joined = joins + 1, uid return true end
+        function FafOnline_RequestServerGame(request) asks, asked = asks + 1, request return true end
+        function FafOnline_ServerGames() return listed end
+        function FafOnline_RestartOn(mod, action)
+          if refused then return false, refused end
+          restarts, went, kept = restarts + 1, mod, action
+          return true
+        end
+        -- What is on screen on the files of `mod`, and what the new start on the kept action has.
+        function On(mod, resume)
+          loaded, listed, services = mod, {}, {}
+          launcher = NewLauncher({ page = 'online', Refresh = noop, StopSounds = noop, resume = resume or false,
+            resumeSince = now })
+          return launcher
+        end
+        function Pass() launcher:Resume(FafOnline_Status()) end
+        ours = { key = 'eu/7', name = 'Ours', state = 'lobby', joinable = true, map = 'm', humans = 1, humanSeats = 4 }
+      )");
+    }
+  };
+
+  TEST_F(
+    LuaLauncherServerGame,
+    AJoinGoesToTheServersFilesFirstAndConnectsThereOnceTheLobbyIsListed
+  )
+  {
+    for (const char* const mod : {"nomads", "fafdevelop", "fafbeta", "tutorials"}) {
+      Run("restarts = 0 On('" + std::string(mod) + "'):Join({ source = 'server', uid = 'eu/7' }, 'code')");
+      EXPECT_EQ(Num("return joins"), 0.0) << mod;
+      EXPECT_EQ(Num("return restarts"), 1.0) << mod;
+      EXPECT_EQ(
+        Str("return went .. ' ' .. kept.kind .. ' ' .. kept.uid .. ' ' .. kept.password"), "faf join eu/7 code"
+      );
+    }
+    Run("On('faf', kept) Pass()");
+    EXPECT_TRUE(Bool("return joins == 0 and launcher.resume == kept")); // our servers haven't answered
+    Run("listed = { ours } Pass() Pass()");
+    EXPECT_TRUE(Bool("return joins == 1 and joined == 'eu/7' and not launcher.resume and not launcher.lastError"));
+  }
+
+  TEST_F(
+    LuaLauncherServerGame,
+    OnTheServersFilesOrWithoutFafsNothingStartsAgain
+  )
+  {
+    for (const char* const mod : {"faf", ""}) {
+      Run("joins, restarts = 0, 0 On('" + std::string(mod) + "'):Join({ source = 'server', uid = 'eu/7' })");
+      EXPECT_TRUE(Bool("return joins == 1 and restarts == 0")) << mod;
+    }
+  }
+
+  TEST_F(
+    LuaLauncherServerGame,
+    AJoinThatWaitsTooLongAndFilesThatCannotChangeAreSaid
+  )
+  {
+    Run("On('faf', { kind = 'join', source = 'server', uid = 'eu/7' }) now = 301 Pass()");
+    EXPECT_EQ(Str("return launcher.lastError"), "Gave up waiting for our servers to answer.");
+    EXPECT_TRUE(Bool("return not launcher.resume and joins == 0"));
+    Run("refused = 'not on this computer' On('nomads'):Join({ source = 'server', uid = 'eu/7' })");
+    EXPECT_TRUE(Bool("return joins == 0 and string.find(launcher.lastError, refused) ~= nil"));
+    Run("hostedIt = On('nomads'):HostServerGame({ map = 'm', seats = 2 })");
+    EXPECT_TRUE(Bool("return hostedIt == false and calls == 0 and string.find(message, refused) ~= nil"));
+    Run("ok, why = On('nomads'):RequestServerGame({ map = 'm', seats = { 'human' } })");
+    EXPECT_TRUE(Bool("return ok == false and asks == 0 and string.find(why, refused) ~= nil"));
+  }
+
+  // The server that the game starts on this PC runs on the files that the game has loaded.
+  TEST_F(
+    LuaLauncherServerGame,
+    AGameOnThisPcIsHostedOnTheServersFiles
+  )
+  {
+    Run("On('nomads'):HostServerGame({ name = 'n', map = 'm', scenario = '/maps/m', seats = 3, code = 'c' })");
+    EXPECT_TRUE(Bool("return calls == 0 and restarts == 1 and went == 'faf'"));
+    Run("On('faf', kept) Pass()");
+    EXPECT_EQ(Num("return calls"), 0.0);
+    Run("services = { { state = 'connecting' }, { state = 'live' } } Pass() Pass()");
+    EXPECT_EQ(Num("return calls"), 1.0);
+    EXPECT_EQ(
+      Str("return hosted.name .. ' ' .. hosted.map .. ' ' .. hosted.scenario .. ' ' .. hosted.seats .. hosted.code"),
+      "n m /maps/m 3c"
+    );
+  }
+
+  TEST_F(
+    LuaLauncherServerGame,
+    ARequestToOurServersIsSentOnceAndOnTheirFiles
+  )
+  {
+    Run("answer = On('nomads'):RequestServerGame({ map = 'm', seats = { 'human', 'rush' } }, 'M - 2 players')");
+    EXPECT_TRUE(Bool("return answer == 'later' and asks == 0 and restarts == 1"));
+    Run(R"(
+      -- What a new start keeps of an action: texts, numbers and yes or no (FafOnline_RestartOn).
+      for key, value in kept do assert(type(value) ~= 'table', key) end
+      function OpenWaitingBox(launcher, summary) box = summary end
+      On('faf', kept)
+      Pass())");
+    EXPECT_EQ(Num("return asks"), 0.0);
+    Run("services = { { state = 'live' } } Pass() Pass()");
+    EXPECT_EQ(Num("return asks"), 1.0);
+    EXPECT_EQ(
+      Str("return asked.map .. ' ' .. table.concat(asked.seats, ',') .. ' ' .. box"), "m human,rush M - 2 players"
+    );
+  }
+
+  // Co-op's files change in place, and the player's request goes on meanwhile: its join is the one that waits.
+  TEST_F(
+    LuaLauncherServerGame,
+    ARequestThatIsReadyWaitsForTheJoinThatWentToTheFiles
+  )
+  {
+    Run(R"(
+      function FafOnline_ServerRequest()
+        return { state = 'lobby', ready = joins == 0, lobbyKey = 'eu/7', ref = 'r', message = '', position = 0 }
+      end
+      On('faf', { kind = 'join', source = 'server', uid = 'eu/7', mod = 'faf' })
+      launcher:FollowServerRequest({ match = 'idle' }))");
+    EXPECT_EQ(Num("return joins"), 0.0);
+    Run("listed = { ours } Pass() launcher:FollowServerRequest({ match = 'idle' })");
+    EXPECT_EQ(Num("return joins"), 1.0);
+  }
+
+  TEST_F(
+    LuaLauncherServerGame,
+    ANewStartIsAnnouncedBeforeTheClick
+  )
+  {
+    Run("server, nomads = { source = 'server', featuredMod = '' }, { source = 'faf', featuredMod = 'nomads' }");
+    Run("function FafOnline_SwitchTo() return true end");
+    Run("function Said(game, mod) loaded = mod return tostring(AgainOn(game, { loadedMod = mod })) end");
+    EXPECT_EQ(Str("return Said(server, 'nomads')"), "faf");
+    EXPECT_EQ(Str("return Said(server, 'fafdevelop')"), "faf");
+    EXPECT_EQ(Str("return Said(server, 'coop')"), "nil"); // in place
+    EXPECT_EQ(Str("return Said(server, 'faf')"), "nil");
+    EXPECT_EQ(Str("return Said(server, '')"), "nil");
+    EXPECT_EQ(Str("return Said(nomads, 'faf')"), "nomads");
+    EXPECT_EQ(Str("return Said(nomads, 'nomads')"), "nil");
   }
 
   // The files of a replay's version came, but a search began meanwhile: the next Watch still plays it on them.
