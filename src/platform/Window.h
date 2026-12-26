@@ -48,6 +48,7 @@ namespace platform::window
     DisplaysChanged,
     SystemCommand, // command: an item the engine added to the window's system menu (AddSystemMenuItem)
     Quit,          // the system asks the program to end (Windows' WM_QUIT, a terminal's Ctrl+C)
+    QuitRequested, // the player asks the program to end: Cmd+Q, or Quit in the menu or the Dock of macOS
   };
 
   // Mouse buttons, as the engine's mouse events number them (the 2.4.2 window library's numbers).
@@ -210,14 +211,27 @@ namespace platform::window
   void NoteEventsTaken() noexcept;
   [[nodiscard]] bool PollEvent(Event& event);
 
-  // Sees every event before PollEvent returns it; true keeps it from the engine. One filter.
-  using EventFilter = bool (*)(const Event& event);
+  // Sees every event before PollEvent returns it, and may change it; true keeps it from the engine. One filter.
+  using EventFilter = bool (*)(Event& event);
   void SetEventFilter(EventFilter filter);
 
   // Asked when the system wants the cursor set over a window's client area (Windows'
   // WM_SETCURSOR): true when the engine has set it, false to leave it to the window system.
   using CursorRequestHandler = bool (*)(Handle window);
   void SetCursorRequestHandler(CursorRequestHandler handler);
+
+  // Held while a file dialog is open for the game (PickFolder, PickFile, a tool window's). Linux shows it from another
+  // program, so the keyboard leaves the game's windows for it as it does for somebody else's. From any thread.
+  class OwnDialog
+  {
+  public:
+    OwnDialog() noexcept;
+    ~OwnDialog();
+    OwnDialog(const OwnDialog&) = delete;
+    OwnDialog& operator=(const OwnDialog&) = delete;
+
+    [[nodiscard]] static bool IsOpen() noexcept;
+  };
 
   // The system's folder picker (SDL_ShowOpenFolderDialog), titled `utf8Title`, starting in `utf8Path`. Any thread may
   // ask.
@@ -321,6 +335,11 @@ namespace platform::window
   // Borderless full screen: the window covers the display it is on, at the display's own mode (no mode change;
   // a mode SetFullscreenMode set is left). On macOS its space may still open: Pending, as with SetFullscreen.
   FullscreenChange SetDesktopFullscreen(Handle window);
+  // Added in our engine implementation (issue #879): puts a window in that full screen over its display again, which
+  // has another size or place since another program changed a display's mode. Windows leaves that to the program, other
+  // systems do it themselves. The window stays behind the ones it is behind. False, with nothing done, for a window
+  // that is not in it, has the display in a mode of its own (SetFullscreenMode) or is minimized, and without a display.
+  bool CoverDisplay(Handle window);
 
   // How much larger than 96 DPI the system draws text and controls on the display the window is on (Windows' "Scale"
   // setting: 1.5 at 150 %, a Retina display's 2.0), as SDL_GetWindowDisplayScale gives it.

@@ -55,7 +55,7 @@ jobs:
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: dependencies/.downloads
-          key: deps-${{ hashFiles('cmake/ScfaDependencies.cmake') }}
+          key: deps-${{ hashFiles('cmake/settings/tools.cmake') }}
           restore-keys: deps-
       - run: cmake --preset android-${{ matrix.abi }}-release -DSCFA_ANDROID_STATIC_EXECUTABLES=ON
       # The preset's targets: headless, which for arm64 also checks its machine code (cmake/ScfaCheckX87Shape.cmake,
@@ -64,7 +64,7 @@ jobs:
       # scfa-sim-link and the toolchain check.
       - run: cmake --build --preset android-${{ matrix.abi }}-release
       # Fails when the profile, which was recorded on macOS, fits too few functions here: docs/reference/SWITCHES.md, "Your own
-      # profile". Until one is stored it only says so.
+      # profile".
       - name: The stored profile fits
         if: matrix.abi == 'arm64'
         run: cmake -DBUILD=build/android-arm64-release -P cmake/ScfaPgoShare.cmake
@@ -127,4 +127,4 @@ jobs:
           bin/scfa_nan_sign_tests
           bin/scfa_path_reached_nodes_tests
           bin/scfa_task_stage_tests
-          bin/scfa_lua_tests --gtest_filter='*LuaNanSign*' # the others read the game's Lua files, which are not here
+          bin/scfa_lua_tests --gtest_fail_if_no_test_selected --gtest_filter='*LuaNanSign*' # the others read the game's Lua files, which are not here

@@ -113,7 +113,7 @@ local scfaVideoGroups = {
 local scfaGroupTitles = {
     screen = 'Screen and performance', detail = 'Detail', lighting = 'Lighting', glow = 'Glow and colour',
     effects = 'Effects', shadows = 'Shadows', water = 'Water', world = 'Sky, grass and weather',
-    image = 'Edges and sharpness', more = 'More',
+    image = 'Edges and sharpness', more = 'More', glass = 'Glass',
 }
 -- key -> { group name, rank in the group }
 local scfaGroupOf = {}

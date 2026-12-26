@@ -141,9 +141,9 @@ Two `gal::Device` queries decide it (`src/moho/render/GpuPathSettings.cpp`):
 
 Configuring the CMake build fetches all three into `dependencies/` (`cmake/ScfaDependencies.cmake`):
 
-- **FX11 (Direct3D 11):** git submodule `dependencies/FX11`, `microsoft/FX11` at `bec3b8fc`. The engine compiles FX11's sources directly (C++17, two-phase lookup off).
-- **DXC (Direct3D 12, Vulkan):** the [DirectXShaderCompiler release](https://github.com/microsoft/DirectXShaderCompiler/releases) v1.9.2609 (`dxc_2026_09_29.zip`, SHA256-pinned), unpacked to `dependencies/dxc`. At run time the game loads `dxcompiler.dll` and `dxil.dll` (the DXIL signer) from its own directory, from `SCFA_DXC_DIR`, or else from the copy the executable carries (issue #315). The build packs both DLLs into the exe (10.4 MB compressed on x64), and the first start of Direct3D 12 or Vulkan unpacks them into `%LOCALAPPDATA%\scfa-re\dxc-<hash>\`. DLLs next to the executable win, so a different DXC can be tried without a rebuild.
-- **Vulkan headers (Vulkan):** git submodule `dependencies/vulkan`, `KhronosGroup/Vulkan-Headers` at `v1.4.304`. The game loads `vulkan-1.dll` (installed with the GPU driver) at run time and links no import library, so x86 and x64 both build from the headers alone.
+- **FX11 (Direct3D 11):** git submodule `dependencies/FX11`, of `microsoft/FX11`. The engine compiles FX11's sources directly (C++17, two-phase lookup off).
+- **DXC (Direct3D 12, Vulkan):** the [DirectXShaderCompiler release](https://github.com/microsoft/DirectXShaderCompiler/releases) (`LIBRARY dxc` of [`tools.cmake`](../../cmake/settings/tools.cmake)), unpacked to `dependencies/dxc`. At run time the game loads `dxcompiler.dll` and `dxil.dll` (the DXIL signer) from its own directory, from `SCFA_DXC_DIR`, or else from the copy the executable carries (issue #315). The build packs both DLLs into the exe (10.4 MB compressed on x64), and the first start of Direct3D 12 or Vulkan unpacks them into `%LOCALAPPDATA%\scfa-re\dxc-<hash>\`. DLLs next to the executable win, so a different DXC can be tried without a rebuild.
+- **Vulkan headers (Vulkan):** git submodule `dependencies/vulkan`, of `KhronosGroup/Vulkan-Headers`. The game loads `vulkan-1.dll` (installed with the GPU driver) at run time and links no import library, so x86 and x64 both build from the headers alone.
 
 ### Runtime requirements
 
@@ -151,7 +151,7 @@ Both are optional; without them the game falls back to Direct3D 9.
 
 - **D3DX11:** `/d3d11`, `/d3d12` and `/vulkan` decode textures with D3DX11 (`d3dx11_43.dll`, from the DirectX End-User Runtime of June 2010), as the shipped D3D10 path did with D3DX10. Direct3D 12 and Vulkan run it on a private WARP device (`backends/common/ImageCodec`).
 
-  Without `d3dx11_43.dll`, Direct3D 12 and Vulkan decode with DirectXTex instead (`backends/common/ImageCodecDirectXTex.cpp`, issue #318). It gives the same formats, sizes and mip counts, and every level a file has byte for byte. The levels D3DX11 builds for a file without them come out within about 30-48 dB of D3DX11's (the two filter and BC-encode differently), and screenshots differ less than two D3DX11 runs of the same scene. A picture on which the 64-bit `d3dx11_43.dll` faults while it builds those levels, as the original game's `EnvCube_Scx1Proto02.dds`, goes the same way.
+  Without `d3dx11_43.dll`, Direct3D 12 and Vulkan decode with DirectXTex instead (`backends/common/ImageCodecDirectXTex.cpp`, issue #318). It gives the same formats, sizes and mip counts, and every level a file has byte for byte. The levels D3DX11 builds for a file without them come out within about 30-48 dB of D3DX11's (the two filter and BC-encode differently), and screenshots differ less than two D3DX11 runs of the same scene. A picture on which the 64-bit `d3dx11_43.dll` faults while it builds those levels, as the original game's `EnvCube_Scx1Proto02.dds`, goes the same way, on Direct3D 11 too (`backends/common/D3dx11Texture.cpp`).
 
   Wine's own `d3dx11_43.dll` decodes from version 11.0 on and doesn't save; Direct3D 12 and Vulkan write the DDS files they need themselves when it says so. `/d3d11` doesn't start on Wine 11.0 as it comes: Wine's compiler refuses its built-in effect, and that backend calls D3DX11's save directly.
 - **Direct3D 12** needs Windows 10 (d3d12.dll is loaded at run time).
@@ -233,7 +233,7 @@ If a crash on those still shows up, the log names the HRESULT and the step.
 | `SCFA_IMAGECODEC_OWN_DDS=1` | Direct3D 12 and Vulkan: DDS files are always written by the engine, not D3DX11, which exercises on Windows the route Wine takes |
 | `SCFA_GAL_NO_BC=1` | Vulkan: the device is made without BC textures, and BC1 to BC3 textures decode on the CPU, the route a GPU without them takes |
 | `SCFA_GAL_VULKAN_11=1` | Vulkan: the device is used as one with Vulkan 1.1 alone, the route an older driver takes |
-| `SCFA_GAL_DUMP_DIR`, `SCFA_GAL_DUMP_SECONDS` | Writes the back buffer as BMP every N seconds |
+| `SCFA_GAL_DUMP_DIR`, `SCFA_GAL_DUMP_SECONDS` | Writes the back buffer as BMP every N seconds; for a picture of a resolution of its own what the window gets, bars included |
 | `SCFA_GAL_DUMP_MS` | With `SCFA_GAL_DUMP_DIR`: an interval in milliseconds instead (clips of a moving effect); the files are then numbered 0, 1, 2, ... |
 | `SCFA_GAL_TRACE_START`, `SCFA_GAL_TRACE_FRAMES` | Logs every gal call of those frames |
 | `SCFA_GAL_TRACE_FILE` | Direct3D 12: traces the frame after that file appears |

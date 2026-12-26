@@ -41,7 +41,7 @@ One file in [`docs/rules`](docs/rules) for each, and **its name is the rule**, s
 - [Every possible optimization is on by default](docs/rules/every-possible-optimization-is-on-by-default.md)
 - [Every program fails early, loudly and never stalls](docs/rules/every-program-fails-early-loudly-and-never-stalls.md)
 - [Every script passes its linter](docs/rules/every-script-passes-its-linter.md)
-- [Every tool version stands in one file](docs/rules/every-tool-version-stands-in-one-file.md)
+- **[Every version stands in one file](docs/rules/every-version-stands-in-one-file.md)**: `cmake/settings/tools.cmake`, for tools, libraries, images and SDKs.
 - [No compiler option may change simulation results](docs/rules/no-compiler-option-may-change-simulation-results.md)
 - **[One command does each task](docs/rules/one-command-does-each-task.md)**: where a new command goes, and what refuses a second way.
 - [Released games are built by the package command](docs/rules/released-games-are-built-by-the-package-command.md)
@@ -53,7 +53,7 @@ One file in [`docs/rules`](docs/rules) for each, and **its name is the rule**, s
 Reviewing a change means checking it, and the maintainers can't test every pull request from scratch. So every pull request brings its own proof:
 
 1. **Evidence for every change.** The template's **Evidence** section says, for each change, what shows the problem and what shows the change fixes it: a replay ID and the beat it goes wrong at, log lines, a crash stack, before/after screenshots or a video for UI and rendering, the test that covers it. A change with no evidence behind it is taken out of the PR or the PR is closed. "Should work" is not evidence.
-2. **Replays on x64 and x86, for sim code only.** A pull request that touches code the sim runs, shared containers included, plays the core set from [docs/development/PR_REPLAY_CHECK.md](docs/development/PR_REPLAY_CHECK.md) on both architectures and lists every replay in the **Testing** table, failures included ([Sim parity](#sim-parity-the-rule-that-decides-most-reviews), rule 5). The `PR sim impact` check fails with fewer than 3 different replays on x64 or on x86. Everything else needs no replays: UI and its Lua, rendering, audio, movies, lobby and network, replay controls, tools, build files, documentation. Its proof is the Evidence section.
+2. **Replays on x64 and x86, for sim code only.** A pull request that touches code the sim runs, shared containers included, plays the core set from [docs/development/PR_REPLAY_CHECK.md](docs/development/PR_REPLAY_CHECK.md) on both architectures and lists every replay in the **Testing** table, failures included ([Sim parity](#sim-parity-the-rule-that-decides-most-reviews), rule 5). The `PR sim impact` check fails with fewer than 3 different replays on x64 or on x86. Everything else needs no replays: UI and its Lua, rendering, audio, movies, lobby and network, replay controls, tools, build files, documentation. Its proof is the Evidence section. One build change does need them: another compiler version or other optimisation, floating-point or CPU options, as they change the machine code of the simulation.
 
 ## Sim parity: the rule that decides most reviews
 
@@ -218,7 +218,7 @@ feat(lua): GetDepositsAroundPoint in the UI state
 docs(switches): sim_Workers takes effect on the next dispatch
 ```
 
-The body says why, and for a fix to match the original game, what shows the difference: a replay and the beat, a log, a side-by-side comparison. Check your titles before pushing (Node 18 or later):
+The body says why, and for a fix to match the original game, what shows the difference: a replay and the beat, a log, a side-by-side comparison. Check your titles before pushing (with Node.js):
 
 ```powershell
 node .github/scripts/commit-lint.js --range origin/master..HEAD

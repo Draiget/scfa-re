@@ -1184,7 +1184,8 @@ namespace scfa::remote
     const std::span<const SHeldPose> held,
     const std::span<const SHeldPose> heldBefore,
     const bool fresh,
-    wire::BitWriter& out
+    wire::BitWriter& out,
+    wire::CClientTables* const tables
   ) const
   {
     thread_local std::vector<wire::SUnitPose> lane;
@@ -1198,7 +1199,7 @@ namespace scfa::remote
         lane.push_back(std::move(pose));
       }
     }
-    return wire::EncodePoseLane(lane, out);
+    return wire::EncodePoseLane(lane, out, tables);
   }
 
   std::span<const wire::SPoseBone> CPoseTracker::SentPose(
@@ -1231,12 +1232,13 @@ namespace scfa::remote
     const std::span<const float> priority,
     const std::uint32_t beat,
     std::vector<SOwedPose>& owed,
-    wire::BitWriter& out
+    wire::BitWriter& out,
+    wire::CClientTables* const tables
   ) const
   {
     if (budgetBytes == 0u) {
       owed.clear();
-      return EncodeView(view, held, heldBefore, fresh, out);
+      return EncodeView(view, held, heldBefore, fresh, out, tables);
     }
     // One candidate per held unit with something to send: its pose (whole or the changed bones), what it costs, and
     // where it goes in the order.
@@ -1346,6 +1348,6 @@ namespace scfa::remote
     std::sort(lane.begin(), lane.end(), [](const wire::SUnitPose& a, const wire::SUnitPose& b) {
       return a.id < b.id;
     });
-    return wire::EncodePoseLane(lane, out);
+    return wire::EncodePoseLane(lane, out, tables);
   }
 } // namespace scfa::remote
