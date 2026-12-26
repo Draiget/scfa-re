@@ -1766,7 +1766,8 @@ end
 --- Lets a finger dragged over `area` take `list` along (docs/playing/TOUCH_CONTROLS.md, "Menus"): area says what
 --- FAF's own lists say of themselves. list:Scrolled() -> first, shown, total; ScrollTo(first) shows it from that row on.
 --- Lists with sub-row scrolling (`smooth == true`, `ScrollToFloat`, or `Jump`) also expose `area.ScrollTouch` for 1:1
---- pixel drags and inertial fling glides.
+--- pixel drags and inertial fling glides; its 'stop' answers whether the list was gliding, as the tap that stops a list
+--- clicks nothing (TouchMenus.cpp).
 function FollowFinger(area, list, ScrollTo, smooth)
     area.IsScrollable = function(self, axis)
         return axis == 'Vert'
@@ -1790,9 +1791,7 @@ function FollowFinger(area, list, ScrollTo, smooth)
             return h
         end
         local function StopFling()
-            if Anim.StopFollow then
-                Anim.StopFollow(flingKey)
-            end
+            return Anim.StopFollow ~= nil and Anim.StopFollow(flingKey) == true
         end
         local function SetBoost(on)
             if Anim.Boost then
@@ -1801,8 +1800,9 @@ function FollowFinger(area, list, ScrollTo, smooth)
         end
         area.ScrollTouch = function(self, mode, value)
             if mode == 'stop' then
-                StopFling()
+                local gliding = StopFling()
                 SetBoost(false)
+                return gliding
             elseif mode == 'drag' then
                 StopFling()
                 SetBoost(true)

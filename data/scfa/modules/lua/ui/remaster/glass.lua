@@ -568,9 +568,7 @@ function Canvas(panel, skin, opts)
         local flingKey = {}
         local boostKey = {}
         local function StopFling()
-            if Anim.StopFollow then
-                Anim.StopFollow(flingKey)
-            end
+            return Anim.StopFollow ~= nil and Anim.StopFollow(flingKey) == true
         end
         local function SetBoost(on)
             if Anim.Boost then
@@ -615,9 +613,10 @@ function Canvas(panel, skin, opts)
 
         local function HandleScrollTouch(self, mode, value)
             if mode == 'stop' then
-                StopFling()
+                local gliding = StopFling()
                 SetBoost(false)
                 scroller:Stop()
+                return gliding -- the tap that stops it clicks nothing (TouchMenus.cpp)
             elseif mode == 'drag' then
                 TouchDrag(value)
             elseif mode == 'fling' then

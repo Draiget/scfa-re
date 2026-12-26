@@ -2044,7 +2044,7 @@ namespace
     const float y
   )
   {
-    moho::touch::mouse::Tap(
+    moho::touch::mouse::MenuTap(
       mLayer.FingerX(x), mLayer.FingerY(y), mLayer.PictureMm(kTapReachMm), mLayer.PictureMm(kTapSmallMm)
     );
   }

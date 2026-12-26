@@ -194,6 +194,8 @@ namespace
   moho::WeakPtr<moho::CMauiControl> gList;
   platform::touch::list_drag::ListDrag gListDrag;
   bool gListSmooth = false;
+  /// Whether the finger that asked last has stopped a glide (FingerStoppedList).
+  bool gListStopped = false;
 
   [[nodiscard]] Argument PackSerialFloat(
     const std::uint32_t serial,
@@ -251,9 +253,10 @@ namespace
     gListAppliedSerial = serial;
     gList.ResetFromObject(list);
     gListSmooth = smooth;
+    gListStopped = false;
     if (smooth) {
       try {
-        list->RunScriptStringNum("ScrollTouch", "stop", 0.0f);
+        gListStopped = list->RunScriptStringBool("ScrollTouch", "stop");
       } catch (const std::exception& exception) {
         scfa::Warnf("Touch: %s", exception.what());
       }
@@ -337,6 +340,11 @@ bool moho::touch::menus::OnScrollBar(
     scfa::Warnf("Touch: %s", exception.what());
     return false;
   }
+}
+
+bool moho::touch::menus::FingerStoppedList()
+{
+  return gListStopped;
 }
 
 bool moho::touch::menus::InMenuBox(

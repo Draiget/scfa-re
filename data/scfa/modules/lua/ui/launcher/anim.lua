@@ -259,12 +259,15 @@ function Follow(key, stepFn)
     return true
 end
 
+--- True when one was running.
 function StopFollow(key)
-    if followers[key] then
-        followers[key] = nil
-        followerCount = math.max(0, followerCount - 1)
-        StopDriverIfIdle()
+    if not followers[key] then
+        return false
     end
+    followers[key] = nil
+    followerCount = math.max(0, followerCount - 1)
+    StopDriverIfIdle()
+    return true
 end
 
 --- Critically-damped spring smooth scroll position in `[0, max]` driving `onApply(current)`.

@@ -30,6 +30,8 @@ namespace moho::touch::menus
   void ScrollList(float drag);
   // The scroll ended at `velocity` picture pixels per second positive downwards (0 when paused/cancelled).
   void FlingList(float velocity);
+  // Whether the last finger that came down stopped a list that was gliding: its tap clicks nothing. Main thread.
+  [[nodiscard]] bool FingerStoppedList();
 
   // Whether a press here lands on a scroll bar itself, not on one of its arrows. Main thread.
   [[nodiscard]] bool OnScrollBar(float x, float y);

@@ -783,8 +783,10 @@ namespace
     EXPECT_EQ(Num("return wheelCalls"), 1.0);
     EXPECT_EQ(Num("return ActiveFollowers()"), 0.0);
     // Stop cancels active fling immediately.
-    Run("area:ScrollTouch('fling', -400) area:ScrollTouch('stop', 0)");
+    // It says that the list was gliding: the tap that stopped it clicks nothing. One on a list at rest does.
+    Run("area:ScrollTouch('fling', -400) stopped = area:ScrollTouch('stop', 0) again = area:ScrollTouch('stop', 0)");
     EXPECT_EQ(Num("return ActiveFollowers()"), 0.0);
+    EXPECT_TRUE(Bool("return stopped == true and again == false"));
     // Fling to completion settles and removes the follower automatically.
     Run("area:ScrollTouch('fling', -400) for i = 1, 120 do StepAnim(0.05) end");
     EXPECT_EQ(Num("return ActiveFollowers()"), 0.0);
