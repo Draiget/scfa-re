@@ -238,6 +238,15 @@ local function ScfaClassDefaults()
             item.default = ScfaStoredKey(states[scfaDevice.class])
         end
     end
+    -- What the Graphics preset's Medium sets for these rows goes by the device: phones and weak
+    -- computers (lowest, low) keep FAF's.
+    local class = scfaDevice.class == 'lowest' and 'low' or scfaDevice.class
+    for _, key in { 'fidelity', 'texture_level' } do
+        local item, states = optionItemMap[key], scfaDevice.options[key]
+        if item and item.presetKeys and states then
+            item.presetKeys.balanced = ScfaStoredKey(states[class])
+        end
+    end
 end
 
 -- Whether a profile filled for the class holds in `value` what the game put there: the class's start now, or the one of an
@@ -275,6 +284,28 @@ local function ScfaFollowDeviceClass(current)
     end
     Prefs.SetToCurrentProfile('options', current)
     Prefs.SetToCurrentProfile(scfaDeviceClassField, scfaDevice.class)
+    SavePreferences()
+end
+
+-- Up to 2026.12.005 Medium had FAF's Medium shaders, half-size textures and no colour grade. A profile that holds those
+-- on a computer of the medium or high class takes today's Medium, once; after that the player's choice stays.
+local scfaMediumLookField = 'scfa_medium_look'
+
+local function ScfaTakeMediumLook(current)
+    if Prefs.GetFromCurrentProfile(scfaMediumLookField) then
+        return
+    end
+    if scfaDevice.class == 'medium' or scfaDevice.class == 'high' then
+        if current.fidelity == 1 and current.texture_level == 1 then
+            current.fidelity = 2
+            current.texture_level = 0
+        end
+        if current.scfa_visual_preset == 'balanced' and current.grade_on == 0 then
+            current.grade_on = 1
+        end
+        Prefs.SetToCurrentProfile('options', current)
+    end
+    Prefs.SetToCurrentProfile(scfaMediumLookField, 1)
     SavePreferences()
 end
 
@@ -533,6 +564,7 @@ do
         local current = baseGetCurrent()
         if scfaDevice then
             ScfaFollowDeviceClass(current)
+            ScfaTakeMediumLook(current)
         end
         -- FAF's GetCurrent took its copy of the profile before options.lua (and its migration) loaded, and saves that copy
         -- when a key is missing: the engine's opt-in options' old defaults are turned into the new ones here too (#712)
