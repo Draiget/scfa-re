@@ -14,11 +14,13 @@ do
     end
 end
 
--- The post-game report is independent of the in-game skin. Keep FAF's screen available.
+-- Remastered UI look (Options > Interface): the design's end-of-game screen with the match report (endglass.lua) in
+-- place of FAF's skirmish screen, which stays one click away. Exit does what FAF's Continue / Exit to FAF does.
 do
     local fafCreateSkirmishScreen = CreateSkirmishScreen
     function CreateSkirmishScreen(victory, showCampaign, operationVictoryTable)
-        if showCampaign or not rawget(_G, 'ScfaUi_Svg') then
+        local found, remaster = pcall(import, '/scfa/modules/lua/ui/remaster/remaster.lua')
+        if showCampaign or not (found and remaster.Enabled() and rawget(_G, 'ScfaUi_Svg')) then
             return fafCreateSkirmishScreen(victory, showCampaign, operationVictoryTable)
         end
         if dialog then
