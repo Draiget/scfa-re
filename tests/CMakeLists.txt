@@ -1639,6 +1639,34 @@ set_target_properties(scfa_geometry_debug_tests PROPERTIES FOLDER "Tests/Render"
 add_test(NAME geometry_debug_text COMMAND scfa_geometry_debug_tests)
 set_tests_properties(geometry_debug_text PROPERTIES LABELS "Render")
 
+# Added in our engine implementation: the numbers and words of the performance panel (src/moho/render/PerformanceReading),
+# the history behind its Network tab (src/moho/render/PerformanceNetwork), its reading as JSON
+# (src/moho/render/PerformanceJson), and what a closed panel costs
+# (src/moho/render/PerformanceHooks.h, whose tests stand counters in the place of PerformancePanel.cpp, which no test
+# links): no engine objects.
+if(WIN32)
+  set(_scfa_processors windows/ProcessorsWindows.cpp)
+elseif(APPLE)
+  set(_scfa_processors macos/ProcessorsMacos.cpp)
+else()
+  set(_scfa_processors linux/ProcessorsLinux.cpp)
+endif()
+list(TRANSFORM _scfa_processors PREPEND "${CMAKE_SOURCE_DIR}/src/platform/")
+add_executable(scfa_performance_reading_tests EXCLUDE_FROM_ALL render/PerformanceReadingTests.cpp
+  render/PerformanceNetworkTests.cpp render/PerformanceHooksTests.cpp render/PerformanceJsonTests.cpp
+  render/DisplayedFramesTests.cpp
+  ${CMAKE_SOURCE_DIR}/src/moho/render/PerformanceReading.cpp
+  ${CMAKE_SOURCE_DIR}/src/moho/render/PerformanceNetwork.cpp
+  ${CMAKE_SOURCE_DIR}/src/moho/render/PerformanceJson.cpp ${CMAKE_SOURCE_DIR}/src/netlink/Json.cpp
+  ${CMAKE_SOURCE_DIR}/src/platform/Processors.cpp ${_scfa_processors})
+target_include_directories(scfa_performance_reading_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_compile_definitions(scfa_performance_reading_tests PRIVATE SCFA_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+target_compile_features(scfa_performance_reading_tests PRIVATE cxx_std_20)
+target_link_libraries(scfa_performance_reading_tests PRIVATE gtest_main)
+set_target_properties(scfa_performance_reading_tests PROPERTIES FOLDER "Tests/Render")
+add_test(NAME performance_reading COMMAND scfa_performance_reading_tests)
+set_tests_properties(performance_reading PROPERTIES LABELS "Render")
+
 # Every GoogleTest executable above and in the subdirectories. Keep this last: it sees only the
 # targets defined before it, so a test added below it is never built by scfa_tests and ctest
 # reports it as Not Run.

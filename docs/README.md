@@ -58,6 +58,7 @@ Folder: [`playing/`](playing/). Features a player meets, and how to use them.
 |---|---|---|
 | [Forged Alliance (scfa-re) on a Mac](playing/MACOS.md) | `MACOS.md` | The Mac app: installing it, what it downloads, building it yourself. <sub>guide</sub> |
 | [Display, full screen and graphics card](playing/DISPLAY.md) | `DISPLAY.md` | Where the window goes, the full-screen modes, and which graphics card draws the game. <sub>guide</sub> |
+| [Performance panel](playing/PERFORMANCE_PANEL.md) | `PERFORMANCE_PANEL.md` | How fast the game runs, what it uses of the computer and what holds it back; what each number means, and its reading as JSON. <sub>guide</sub> |
 | [Touch controls](playing/TOUCH_CONTROLS.md) | `TOUCH_CONTROLS.md` | Playing with fingers on a phone or tablet: the touch schemes and every gesture. <sub>design</sub> |
 | [Share to phone](playing/PHONE_SHARE.md) | `PHONE_SHARE.md` | Sending the game's files from a computer to the Android app over the local network. <sub>guide</sub> |
 | [Replay viewer](playing/REPLAY_VIEWER.md) | `REPLAY_VIEWER.md` | How the replay timeline moves back and forward through a game. <sub>design</sub> |

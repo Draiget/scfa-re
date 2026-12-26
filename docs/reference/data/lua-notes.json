@@ -1484,11 +1484,6 @@
     {"type": "table", "text": "the action `FafOnline_RestartOn` was given, once; nil without one"}
    ]
   },
-  "user||ScfaNet_Graph": {
-   "returns": [
-    {"type": "table", "text": "`net_Graph`'s level and the numbers of the game's kind: beats and waits in a lockstep game, view buffer, lanes and prediction in a server game"}
-   ]
-  },
   "user||ScfaNet_Links": {
    "returns": [
     {"type": "table", "text": "the session's mode, who runs the links, and each link with its numbers"}

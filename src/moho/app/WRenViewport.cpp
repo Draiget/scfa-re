@@ -38,6 +38,7 @@
 #include "moho/render/lights/WreckGlowPatch.h"
 #include "moho/mesh/MeshBoneEffectPatch.h"
 #include "moho/render/GeometryDebug.h"
+#include "moho/render/PerformanceHooks.h"
 #include "moho/sim/STIMap.h"
 #include "moho/terrain/TerrainDecalEarlyOut.h"
 #include "moho/terrain/TerrainTessellation.h"
@@ -731,7 +732,8 @@ void moho::REN_DebugStuff(
   // implementation (issue #322): the network panel is one more overlay.
   if (
     !moho::ren_ShowFrameTimes && !moho::ren_ShowNetworkStats && !moho::ren_ShowBandwidthUsage &&
-    !moho::UI_ShowControlUnderMouse && !moho::net_ShowPanel && !moho::geomdebug::ren_GeometryDebug
+    !moho::UI_ShowControlUnderMouse && !moho::net_ShowPanel && !moho::geomdebug::ren_GeometryDebug &&
+    !moho::perfpanel::ren_PerformancePanel
   ) {
     return; // batcher shared_ptr destructs here
   }
@@ -801,6 +803,10 @@ void moho::REN_DebugStuff(
   moho::NETPANEL_Draw(primBatcher, widthF, heightF);
   // Added in our engine implementation (ren_GeometryDebug): the geometry debug view's panel, under the economy bar.
   moho::geomdebug::Draw(primBatcher, 12.0f, heightF * 0.30f, std::max(1.0f, heightF / 1080.0f));
+  // Added in our engine implementation (ren_PerformancePanel): between the economy and the score, on the first display.
+  if (head == 0) {
+    moho::perfpanel::Draw(primBatcher, widthF);
+  }
 
   // Flush the accumulated debug geometry.
   primBatcher->Flush();
@@ -1317,6 +1323,8 @@ void moho::WRenViewport::D3DWindowOnDeviceRender()
     return;
   }
   const scfa::gal::RenderProfileScope profileFrame("Frame"); // FAF instrumentation (scfa/gal/RenderProfiler.h)
+  moho::perfpanel::Sync(); // Added in our engine implementation (ren_PerformancePanel)
+  const scfa::gal::WholeFrameScope wholeFrame;
   const RenderLockScope renderLock{};
   // What a dropped frame's world view left: its camera, and a temporal frame still waiting for its resolve.
   mCam = nullptr;
