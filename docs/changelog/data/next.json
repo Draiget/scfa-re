@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-26",
   "previous": "2026.12.005",
-  "commit": "f9b5109c167b6e2dca1d9ff4e5395742c0235d5a",
+  "commit": "c299f6b27da5898e99d7961784347a567e8cc4be",
   "areas": [
     {
       "name": "Speed",
@@ -34,6 +34,21 @@
       ]
     },
     {
+      "name": "Gameplay",
+      "entries": [
+        {
+          "type": "new",
+          "text": "New lobby option Build From Range: engineers build from as far away as they can reach, and stop where they reach the most of what they have queued, so they drive less. Every player needs this engine.",
+          "commits": [
+            "2bb3896e5"
+          ],
+          "pulls": [
+            1158
+          ]
+        }
+      ]
+    },
+    {
       "name": "Interface",
       "entries": [
         {
@@ -49,6 +64,16 @@
           "commits": [
             "964b4ab55"
           ]
+        },
+        {
+          "type": "fixed",
+          "text": "Fixed the loading screen and fitted glass dialog borders overlapping the map preview on Android and small screens.",
+          "commits": [
+            "ec9f1f85f"
+          ],
+          "pulls": [
+            1163
+          ]
         }
       ]
     },
@@ -60,6 +85,16 @@
           "text": "The launcher has a \"Report a bug\" button that sends your description with the logs and the last crash, no account needed; after a crash it offers to send the report.",
           "commits": [
             "fc0f51dcf"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Playing a co-op campaign mission alone no longer spawns three extra allied commanders.",
+          "commits": [
+            "be2e4bb6d"
+          ],
+          "pulls": [
+            1157
           ]
         }
       ]
@@ -84,6 +119,26 @@
           "text": "Far hills no longer show dark triangles when Ground depth is on.",
           "commits": [
             "99b189b62"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "Above Full HD, a profile without a saved Render resolution, as each new one, draws the 3D view at 75% of each side, but not under Full HD; Options > Video has it as Default.",
+          "commits": [
+            "b9b015a81"
+          ],
+          "pulls": [
+            949
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Range rings no longer become overly thick when Render Scale is below 100%.",
+          "commits": [
+            "5ce54fe80"
+          ],
+          "pulls": [
+            1160
           ]
         }
       ]
@@ -150,6 +205,16 @@
           "text": "On Linux, a crash that damaged the game's memory now leaves a crash report.",
           "commits": [
             "f9b5109c1"
+          ]
+        },
+        {
+          "type": "changed",
+          "text": "The game is built with the newest versions of its compiler and libraries on every system.",
+          "commits": [
+            "c253a7dcf"
+          ],
+          "pulls": [
+            1147
           ]
         }
       ]
