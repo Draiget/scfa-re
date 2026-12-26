@@ -5,7 +5,6 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
-#include <iterator>
 #include <string>
 #include <string_view>
 
@@ -14,6 +13,7 @@
 #include "scfa/gal/GpuDriven.h"
 #include "moho/console/CConCommand.h"
 #include "moho/entity/UserEntity.h"
+#include "moho/math/MathReflection.h"
 #include "moho/math/VMatrix4.h"
 #include "moho/mesh/Mesh.h"
 #include "moho/render/BoundDepthSupport.h"
@@ -24,6 +24,7 @@
 #include "moho/render/WreckGroundShader.h"
 #include "moho/render/camera/GeomCamera3.h"
 #include "moho/render/lights/WreckGlowPatch.h"
+#include "moho/resource/RScmResource.h"
 #include "moho/resource/blueprints/RMeshBlueprint.h"
 #include "moho/sim/CWldMap.h"
 #include "moho/sim/CWldSession.h"
@@ -44,7 +45,10 @@ namespace moho
     );
 
     constexpr std::size_t kMostWrecks = 2048U;
-    constexpr std::uint32_t kMostPieces = 32U; // round one wreck
+    constexpr std::uint32_t kMostPieces = 24U; // round one wreck
+    constexpr float kPieceLimit = 0.14f;       // half length in world units
+    constexpr float kPieceScale = 0.11f;       // fraction of the hull's geometric mean span
+    constexpr float kPiecePixels = 1.0f;       // start to show the whole piece together
     constexpr std::uint32_t kPieceVertices = 60U;
     // A scorch's grid: cells of one unit or more along a side, for wrecks up to a tank's size and for larger ones.
     constexpr std::uint32_t kSmallCells = 8U;
@@ -57,13 +61,38 @@ namespace moho
 
     struct WreckInstance
     {
-      float at[3];
-      float radius;
+      float at[2];
       float heat;
-      float strength;
       float seed;
-      float pieces;
+      // Scorches use the radius and strength. Pieces use both half spans, heading and count instead.
+      std::array<float, 4> shape;
     };
+    static_assert(sizeof(WreckInstance) == 32, "WreckInstance matches Wreck in the shader");
+
+    // Take the footprint just once. A world-aligned box grows wider as a long hull turns.
+    std::array<float, 4> PieceScatter(
+      const MeshInstance& mesh,
+      const float radius,
+      const float seed
+    )
+    {
+      float halfX = radius;
+      float halfZ = radius;
+      float heading = 0.0f;
+      if (const auto resource = mesh.mesh ? mesh.mesh->GetResource(0) : nullptr) {
+        const auto size = resource->mBounds.Max - resource->mBounds.Min;
+        const float x = 0.5f * std::abs(size.x * mesh.scale.x);
+        const float z = 0.5f * std::abs(size.z * mesh.scale.z);
+        const auto axis = VAxes3{mesh.endTransform.orient_}.vX;
+        if (std::isfinite(x + z) && x > 0.0f && z > 0.0f && axis.x * axis.x + axis.z * axis.z > 0.5f) {
+          halfX = std::min(x, radius);
+          halfZ = std::min(z, radius);
+          heading = std::atan2(axis.z, axis.x);
+        }
+      }
+      const float count = std::floor((4.0f + 3.0f * (halfX + halfZ)) * (0.8f + 0.4f * seed));
+      return {halfX, halfZ, heading, std::min(count, static_cast<float>(kMostPieces))};
+    }
 
     struct WreckGroundConstants
     {
@@ -211,7 +240,9 @@ namespace moho
 
     struct Seen
     {
-      WreckInstance wreck;
+      const Record* record;
+      float heat;
+      float strength;
       float away;
     };
     static std::vector<Seen> sSeen;
@@ -231,6 +262,8 @@ namespace moho
         record.at[2] = (box.Max.z + box.Min.z) * 0.5f;
         record.at[1] = field.GetElevation(record.at[0], record.at[2]); // a hull may reach below the ground
         record.radius = std::clamp(across, 0.4f, 9.0f);
+        record.seed = std::fmod(std::fabs(record.at[0] * 0.7548f + record.at[2] * 0.5698f), 1.0f);
+        record.scatter = PieceScatter(*mesh, record.radius, record.seed);
         record.placed = true;
       }
       if (!record.placed || record.at[1] < map.GetWaterElevationAt(record.at[0], record.at[2])) {
@@ -248,16 +281,12 @@ namespace moho
       }
       const float age = std::max(tick - static_cast<float>(record.madeAt), 0.0f);
       Seen seen{};
-      std::copy(std::begin(record.at), std::end(record.at), seen.wreck.at);
-      seen.wreck.radius = record.radius;
-      seen.wreck.heat = std::clamp(1.0f - age / kHotTicks, 0.0f, 1.0f);
+      seen.record = &record;
+      seen.heat = std::clamp(1.0f - age / kHotTicks, 0.0f, 1.0f);
       // in over the first half second, under the blast; out when the wreck is gone; under snow that fell since
       const float gone = record.entity != nullptr ? 0.0f : static_cast<float>((now - record.goneAt) / kFadeSeconds);
-      seen.wreck.strength = std::min(age / 5.0f, 1.0f) * std::clamp(1.0f - gone, 0.0f, 1.0f) *
+      seen.strength = std::min(age / 5.0f, 1.0f) * std::clamp(1.0f - gone, 0.0f, 1.0f) *
         (1.0f - 0.85f * snow * std::clamp((age - 300.0f) / 600.0f, 0.0f, 1.0f));
-      seen.wreck.seed = std::fmod(std::fabs(record.at[0] * 0.7548f + record.at[2] * 0.5698f), 1.0f);
-      seen.wreck.pieces =
-        record.entity != nullptr ? std::min(10.0f + 8.0f * record.radius, static_cast<float>(kMostPieces)) : 0.0f;
       seen.away = away;
       sSeen.push_back(seen);
     }
@@ -273,26 +302,32 @@ namespace moho
       sSeen.resize(kMostWrecks);
     }
     const auto isSmall = [](const Seen& seen) {
-      return 2.0f * kScorchReach * seen.wreck.radius + 1.0f <= static_cast<float>(kSmallCells);
+      return 2.0f * kScorchReach * seen.record->radius + 1.0f <= static_cast<float>(kSmallCells);
     };
     const auto firstLarge = std::partition(sSeen.begin(), sSeen.end(), isSmall);
-    // Three stretches of one buffer: the small, the large, then those hot or close enough for pieces.
+    // Three stretches of one buffer: the small, the large, then those close enough for pieces.
     static std::vector<WreckInstance> sList;
     sList.clear();
     for (const Seen& seen : sSeen) {
-      sList.push_back(seen.wreck);
+      const Record& r = *seen.record;
+      sList.push_back({{r.at[0], r.at[2]}, seen.heat, r.seed, {r.radius, seen.strength}});
     }
     const auto small = static_cast<std::uint32_t>(firstLarge - sSeen.begin());
     const auto large = static_cast<std::uint32_t>(sSeen.end() - firstLarge);
     const bool anyHot = std::any_of(sSeen.begin(), sSeen.end(), [](const Seen& seen) {
-      return seen.wreck.heat > 0.0f;
+      return seen.heat > 0.0f;
     });
-    // a piece is at most 0.2 units long either way and drawn from 1.2 pixels up
-    const float piecesReach = 0.2f * pixelsPerUnit / 1.2f;
+    // Leave room for the near edge of the scatter. In a field of small wrecks submit only as many
+    // instances per wreck as the busiest one needs.
+    const float piecesReach = pixelsPerUnit / kPiecePixels;
     std::uint32_t withPieces = 0U;
+    std::uint32_t piecesPerWreck = 0U;
     for (const Seen& seen : sSeen) {
-      if (seen.away < piecesReach && seen.wreck.pieces >= 1.0f) {
-        sList.push_back(seen.wreck);
+      const Record& r = *seen.record;
+      const float longest = std::min(kPieceLimit, kPieceScale * r.radius);
+      if (r.entity != nullptr && seen.away < longest * piecesReach + r.radius * kScorchReach) {
+        sList.push_back({{r.at[0], r.at[2]}, seen.heat, r.seed, r.scatter});
+        piecesPerWreck = std::max(piecesPerWreck, static_cast<std::uint32_t>(r.scatter[3]));
         ++withPieces;
       }
     }
@@ -340,8 +375,11 @@ namespace moho
       constants.sunLight[channel] = std::max((strength - fills[channel]) * suns[channel], 0.0f);
       constants.skyLight[channel] = strength * skies[channel] + fills[channel] * (1.0f - skies[channel]);
     }
-    constants.skyLight[3] = static_cast<float>(kMostPieces);
+    constants.skyLight[3] = static_cast<float>(piecesPerWreck);
     constants.ground[0] = Weather::Get().SnowHeight();
+    constants.ground[1] = kPieceLimit;
+    constants.ground[2] = kPiecePixels;
+    constants.ground[3] = kPieceScale;
 
     scfa::gal::GpuDrawCall draw{};
     draw.bindings.constants = &constants;
@@ -372,7 +410,7 @@ namespace moho
       constants.field[3] = static_cast<float>(small + large);
       draw.program = mPiece.get();
       draw.vertexCountPerInstance = kPieceVertices;
-      draw.instanceCount = withPieces * kMostPieces;
+      draw.instanceCount = withPieces * piecesPerWreck;
       mDevice->DrawGpuProgram(draw);
     }
   }

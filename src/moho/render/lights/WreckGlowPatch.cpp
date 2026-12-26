@@ -60,14 +60,14 @@ float3 ScfaWreckGlow(float age, float born, float3 world, float height)
 }
 
 
-// Pale ash on the hull's upper faces, so a burnt wreck shows its shape on burnt ground.
-float3 ScfaWreckAsh(float3 world, float3 normal, float height, float wear)
+// The stock wreck texture darkens the hull with blue. Red and alpha still have detail where blue is black.
+// Follow the same mipmapped grain as the metal, even on sloping plates.
+float3 ScfaWreckAsh(float3 normal, float height, float4 wear)
 {
-    float lies = smoothstep(0.15, 0.85, normal.y) * (height > 0.0 ? 1.0 : 0.0);
-    float patches = ScfaWreckNoise(world * 1.9 + 31.0);
-    // The blue channel darkens both branches of WreckagePS. Keep a little ash even on black metal.
-    float grain = lerp(0.16, 1.0, saturate(3.0 * wear));
-    return float3(0.125, 0.118, 0.11) * lies * smoothstep(0.25, 0.78, patches) * grain;
+    float top = smoothstep(-0.12, 0.75, normal.y) * (height > 0.0 ? 1.0 : 0.0);
+    float flecks = smoothstep(0.10, 0.64, wear.r + 0.42 * wear.a);
+    float grain = (0.18 + 0.82 * saturate(2.7 * wear.b)) * (0.36 + 0.64 * flecks);
+    return float3(0.151, 0.147, 0.138) * top * grain;
 }
 )HLSL";
 
@@ -126,8 +126,7 @@ float3 ScfaWreckAsh(float3 world, float3 normal, float height, float wear)
     );
     text.insert(
       text.find(water, begin),
-      "color += ScfaWreckAsh(vertex.shadow.xyz, normal, vertex.depth.x, specular.b) * "
-      "ComputeLight( dotLightNormal, 1);\n    "
+      "color += ScfaWreckAsh(normal, vertex.depth.x, specular) * ComputeLight( dotLightNormal, 1);\n    "
     );
     text.insert(begin, kGlowCode);
     text.replace(text.find(lookup, vertexBegin), lookup.size(), "vertex.shadow = float4( vertex.position.xyz, 1);");
