@@ -66,6 +66,18 @@ namespace scfa::remote::client
     bool stepKeepsFacing = true;
     // `net_ClientPredictAir`: aircraft that hover are led while under way; false leaves them on the display's beat.
     bool leadAircraft = true;
+    // `net_ClientPredictCrowdDamp`: zero alternating speed/turn bumps and ground-unit sideways shoves in `Raw()`.
+    bool dampCrowdOscillation = true;
+    // Experimental Variant A: per-unit / per-order lead horizon (full lead only for fresh/unsettled orders, relaxing
+    // back to `mNewest + basePastNewest` during steady motion or rest).
+    bool perUnitLead = false;
+    std::int32_t basePastNewest = 0;
+    // Experimental Variant E: narrow `kStepFloorShare` to aligned cruising (angle < 15 deg, no sharp braking) and decay
+    // backward overshoot corrections faster.
+    bool strictStepFloor = false;
+    // Experimental Variant C: O(1) spatial-hash horizon clamp (`safePastN` 0..1) for approaching/close neighbors,
+    // without adding separation forces. Requires `perUnitLead`.
+    bool adaptiveCrowdHorizon = false;
 
     [[nodiscard]] bool operator==(const SPredictConfig& other) const noexcept = default;
   };
@@ -85,6 +97,10 @@ namespace scfa::remote::client
     bool airborne = false;
     float airMove = 0.0f;
     float airDamping = 0.0f;
+    // True when the unit has the `RECLAIM` category (engineers, ACU/SCU): in `perUnitLead` modes on `AggressiveMove`
+    // or `Patrol` with props/wrecks nearby (`SSentCommand::reclaimNearby`), the unit waits for server motion instead of
+    // lunging toward the destination.
+    bool canReclaim = false;
 
     [[nodiscard]] bool operator==(const SPredictMotion& other) const noexcept = default;
   };
@@ -121,12 +137,7 @@ namespace scfa::remote::client
   public:
     using HeightAt = std::function<float(float x, float z)>;
 
-    void SetConfig(
-      const SPredictConfig& config
-    ) noexcept
-    {
-      mConfig = config;
-    }
+    void SetConfig(const SPredictConfig& config) noexcept;
     [[nodiscard]] const SPredictConfig& Config() const noexcept
     {
       return mConfig;
@@ -204,6 +215,9 @@ namespace scfa::remote::client
       // A move its units leave to fight what they meet (an attack-move): an aircraft circles its target, so one on
       // such a move is left to the data, and any other may stay where it is.
       bool engages = false;
+      // For `RECLAIM` units on `engages` (`AggressiveMove`) or `guess` (`Patrol`): true when a prop/wreck lies within
+      // auto-reclaim scan range of the unit in client views, so `perUnitLead` modes avoid lunging before server motion.
+      bool reclaimNearby = false;
       // A formation move: its units keep their places in the formation on the way, at the formation's pace. An
       // aircraft then flies at a place that moves, so one on such a move is left to the data.
       bool inFormation = false;
@@ -274,6 +288,14 @@ namespace scfa::remote::client
     /** The lead `id` was last shown with, in beats: the units' own, or a hover aircraft's share of it. For the probe.
      */
     [[nodiscard]] float ShownLeadOf(std::uint32_t id) const;
+    /** Whether `id` is currently clamped by `adaptiveCrowdHorizon` (Variant C). For diagnostics/tests. */
+    [[nodiscard]] bool IsCrowdClamped(
+      std::uint32_t id
+    ) const
+    {
+      const auto found = mUnits.find(id);
+      return found != mUnits.end() && found->second.crowdHoldTicks > 0;
+    }
     /** The lead the last display tick showed own units with, in beats past the beat displayed. */
     [[nodiscard]] std::int32_t ShownLead() const noexcept
     {
@@ -340,6 +362,12 @@ namespace scfa::remote::client
       // the unit on since (something else took the unit over).
       float slowest = 3.0e38f;
       bool movedOn = false;
+      // True when `perUnitLead` deferred an `AggressiveMove`/`Patrol` on a reclaiming unit with props/wrecks nearby,
+      // so `Raw()` waits for actual server motion instead of walking on `freshOrder`/`freshRoute`.
+      bool engages = false;
+      // Variant A (`perUnitLead`): game beat at which the client issued this Stop, so braking starts immediately from
+      // `mNewest == stopStart + 1` without ramping `unitLead` forward.
+      std::int32_t stopStart = -1;
       // One unit of a group moved together: the point is a guess at its place in the formation the sim lays out
       // around the target, so once the data shows the unit acting on the order, the data's motion leads, not the point.
       bool guessed = false;
@@ -382,6 +410,13 @@ namespace scfa::remote::client
       float hoverLead = 0.0f;
       // Beats without game time between the display's beat and the one shown ahead, when it was last drawn.
       std::int32_t hoverGap = 0;
+      // Variant A (`perUnitLead`): per-unit fractional lead in beats, matching pause gap bookkeeping.
+      float unitLead = 0.0f;
+      std::int32_t unitGap = 0;
+      float rawFrac = 0.0f;
+      // Variant C (`adaptiveCrowdHorizon`): hysteresis countdown and allowed beats past `mNewest`.
+      std::int32_t crowdHoldTicks = 0;
+      std::int32_t crowdCapPast = 1;
     };
     struct SPending
     {
@@ -415,7 +450,7 @@ namespace scfa::remote::client
     /** `Raw` for an aircraft that isn't winged: past the newest view, the sim's hover rule towards its order's point.
      */
     [[nodiscard]] bool RawHover(const SUnit& unit, std::int32_t beat, SSynthTransform& out) const;
-    /** `Raw` between two beats (`beat` plus `part` of the next), places only. */
+    /** `Raw` between two beats (`beat` plus `part` of the next), interpolating position and orientation. */
     [[nodiscard]] bool RawBetween(const SUnit& unit, std::int32_t beat, float part, SSynthTransform& out) const;
     /** Whether a hover aircraft is shown ahead now: flying level on a move or a Stop of this client's. */
     [[nodiscard]] bool HoverLed(const SUnit& unit) const;
@@ -423,7 +458,8 @@ namespace scfa::remote::client
     [[nodiscard]] bool DisplayHover(SUnit& unit, SSynthTransform& last, SSynthTransform& cur);
     /** Issue #795: a moving unit's drawn facing turned to its drawn step (no sideways slide while a correction fades).
      */
-    void FaceDrawnStep(SUnit& unit, std::int32_t beat, const SSynthTransform& raw, SSynthTransform& shown);
+    void
+    FaceDrawnStep(SUnit& unit, std::int32_t beat, float fracLead, const SSynthTransform& raw, SSynthTransform& shown);
     /**
      * Whether the server's data shows `unit` acting on an order that went in at `beat`: its motion at the newest view
      * differs from its motion just before that beat (it turned, braked or got going).
@@ -462,10 +498,31 @@ namespace scfa::remote::client
     /** The game time an order that goes in at `real` acts from: in a beat without game time, the next that ticks. */
     [[nodiscard]] std::int32_t OrderTick(std::int32_t real) const noexcept;
 
+    struct SCrowdEntry
+    {
+      float x = 0.0f;
+      float z = 0.0f;
+      float vx = 0.0f;
+      float vz = 0.0f;
+      SUnit* unit = nullptr;
+      std::int32_t cx = 0;
+      std::int32_t cz = 0;
+      std::int32_t next = -1;
+    };
+    struct SCrowdBucket
+    {
+      std::int64_t key = 0;
+      std::int32_t head = -1;
+      bool occupied = false;
+    };
+
     SPredictConfig mConfig;
     HeightAt mHeights;
     RoutePlanner mPlanner;
     std::unordered_map<std::uint32_t, SUnit> mUnits;
+    // Reusable scratch buffers for `adaptiveCrowdHorizon` spatial hash (no per-tick heap allocations).
+    std::vector<SCrowdEntry> mCrowdEntries;
+    std::vector<SCrowdBucket> mCrowdBuckets;
     // Issue #795: routes for units not known yet (the beat and the corners), taken with their first transform.
     std::unordered_map<std::uint32_t, std::pair<std::int32_t, std::vector<std::array<float, 2>>>> mWaitingPaths;
     std::deque<SPending> mPending;       // sent and not answered, oldest first
