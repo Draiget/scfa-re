@@ -807,6 +807,18 @@
   },
   {
    "names": [
+    "task_WalkAheadNested"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "64-bit, with `task_WalkAhead`: the small task stages walked inside another walk (each unit's attacker has one for its weapons) share their places ahead, so the next units' threads, tasks, stages, weapons and the weapons' targets are loaded too (same order). 0 keeps the new order of the threads' fields; after a live change to 0, the places noted before are still loaded until the walk changes there"
+  },
+  {
+   "names": [
     "sim_TaskThreadPool"
    ],
    "kind": "console variable",
