@@ -23,6 +23,7 @@
 #include "CMessageStream.h"
 #include "CNetNullConnector.h"
 #include "CNetUDPConnection.h"
+#include "MatchLobbyLanFiles.h"
 #include "MatchLobbyMsg.h"
 #include "scfa/core/containers/String.h"
 #include "scfa/core/streams/BinaryReader.h"
@@ -739,10 +740,13 @@ void CMatchLobby::OnWelcome(
     const char* pLocal = localPeerUidBuf;
     const char* pName = const_cast<char*>(playerName.c_str());
 
+    // Before FAF's script sends the host its first messages: the host reads there what this player can do (a player
+    // who lacks a sim mod can get it from a host that knows it, LAN_FILES.md).
+    mPeerFeatures->PeerEstablished(*peer);
     ProcessConnectionToHostEstablished(&pLocal, &pName, &pHost);
+  } else {
+    mPeerFeatures->PeerEstablished(*peer);
   }
-
-  mPeerFeatures->PeerEstablished(*peer);
   mCarry->PeerEstablished(*peer);
 
   LuaPlus::LuaState* l = mLuaObj.GetActiveState();
@@ -1934,7 +1938,8 @@ moho::CScrLuaInitForm* moho::func_CMatchLobbySendData_LuaFuncDef()
 
 /**
  * Added in our engine implementation: a peer's Lua table (`SPeer::ToLua`) with `features`, the names of what the player
- * announced in the lobby (PeerFeatures.h: `features.LobbyConnectionTest == true`).
+ * announced in the lobby (PeerFeatures.h: `features.LobbyConnectionTest == true`), and `lan` for one on this local
+ * network.
  */
 [[nodiscard]] static LuaPlus::LuaObject PeerAsLua(
   const CMatchLobby& lobby,
@@ -1943,6 +1948,9 @@ moho::CScrLuaInitForm* moho::func_CMatchLobbySendData_LuaFuncDef()
 )
 {
   LuaPlus::LuaObject info = SPeer::ToLua(state, peer);
+  if (!LocalAddressOf(*peer).empty()) {
+    info.SetBoolean("lan", true);
+  }
   const std::uint64_t mask = lobby.mPeerFeatures->AnnouncedMask(peer->uid);
   if (mask == 0u) {
     return info;

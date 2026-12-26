@@ -1155,6 +1155,7 @@ set(SCFA_ENGINE_SOURCES
   moho/net/CNetUDPConnector.cpp
   moho/net/CDiscoveryService.cpp
   moho/net/MatchLobbyTypeInfo.cpp
+  moho/net/MatchLobbyLanFiles.cpp
   moho/net/MatchLobbyPeerFeatures.cpp
   moho/mesh/ShaderDictionary.cpp
   moho/mesh/MeshResource.cpp
@@ -1252,6 +1253,8 @@ set(SCFA_ENGINE_SOURCES
   moho/app/KeptReplays.cpp
   moho/app/LauncherLibrary.cpp
   moho/app/LauncherPaths.cpp
+  moho/app/LanModInfo.cpp
+  moho/app/LanShare.cpp
   moho/app/LauncherPhoneShare.cpp
   moho/app/LauncherProfile.cpp
   moho/app/LauncherUpdates.cpp
