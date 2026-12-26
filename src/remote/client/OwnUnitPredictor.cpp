@@ -124,6 +124,18 @@ namespace scfa::remote::client
     constexpr float kStandingStepShare = 0.25f;
     // Minimum window after a Move goes in before a single neighbor bump (`reactionSeen`) can collapse `freshMove`.
     constexpr std::int32_t kMinFreshBeats = 3;
+
+    // Matches `CAiPathSpline.cpp`: land steering allows `max(TurnRate * dt, speedPerTick / TurnRadius)` rad/tick.
+    [[nodiscard]] float EffectiveTurnLimit(
+      const SPredictMotion& motion,
+      const float speedPerTick,
+      const float dt
+    ) noexcept
+    {
+      const float rateLimit = motion.turnRateDegrees > 0.0f ? motion.turnRateDegrees * (kPi / 180.0f) * dt : 0.0f;
+      const float radiusLimit = motion.turnRadius > 0.0f ? speedPerTick / motion.turnRadius : 0.0f;
+      return std::max(rateLimit, radiusLimit);
+    }
     // Variant C (`adaptiveCrowdHorizon`): uniform grid cell size, contact/approach radii, and hysteresis hold ticks.
     constexpr float kCrowdCellSize = 6.0f;
     constexpr float kCrowdCloseDist = 2.5f;
@@ -362,7 +374,9 @@ namespace scfa::remote::client
       const bool reversing = last && BacksUp(motion, distance, backOff);
       const float alignTarget = reversing ? WrapAngle(wanted + kPi) : wanted;
       const float turn = WrapAngle(alignTarget - walk.facing);
-      const float most = motion.turnRateDegrees > 0.0f ? motion.turnRateDegrees * (kPi / 180.0f) * dt : std::abs(turn);
+      const float most = (motion.turnRateDegrees > 0.0f || motion.turnRadius > 0.0f)
+        ? EffectiveTurnLimit(motion, walk.speed * dt, dt)
+        : std::abs(turn);
       walk.facing = WrapAngle(walk.facing + std::clamp(turn, -most, most));
       const float desiredHeading = reversing ? WrapAngle(walk.facing + kPi) : walk.facing;
       const bool flippingGear = walk.speed > 0.05f && std::cos(WrapAngle(desiredHeading - walk.heading)) < 0.0f;
@@ -1033,7 +1047,8 @@ namespace scfa::remote::client
         return;
       }
       const float drawnYaw = YawOf(QuatOf(unit.shownAt));
-      const float maxTurn = unit.motion.turnRateDegrees * (kPi / 180.0f) * mConfig.beatSeconds;
+      const float turnSpeed = std::min(PlaneLength(sx, sz), unit.motion.maxSpeed * mConfig.beatSeconds);
+      const float maxTurn = EffectiveTurnLimit(unit.motion, turnSpeed, mConfig.beatSeconds);
       const float rawTurn = WrapAngle(YawOf(QuatOf(shown)) - drawnYaw);
       if (std::abs(rawTurn) > maxTurn) {
         const float clamped = WrapAngle(drawnYaw + std::clamp(rawTurn, -maxTurn, maxTurn));
@@ -1072,7 +1087,8 @@ namespace scfa::remote::client
     const float drawnYaw = YawOf(QuatOf(unit.shownAt));
     float turn = WrapAngle(std::atan2(sx, sz) + offset - drawnYaw);
     if (unit.motion.turnRateDegrees > 0.0f) {
-      const float most = unit.motion.turnRateDegrees * (kPi / 180.0f) * mConfig.beatSeconds;
+      const float turnSpeed = std::min(PlaneLength(sx, sz), unit.motion.maxSpeed * mConfig.beatSeconds);
+      const float most = EffectiveTurnLimit(unit.motion, turnSpeed, mConfig.beatSeconds);
       turn = std::clamp(turn, -most, most);
     }
     const float wanted = WrapAngle(drawnYaw + turn);
@@ -1782,7 +1798,9 @@ namespace scfa::remote::client
       const float stepLength = PlaneLength(vx, vz);
       const float lastLength = PlaneLength(ux, uz);
       if (hasBefore2 && stepLength > 1e-3f && lastLength > 1e-3f) {
-        const float most = motion.turnRateDegrees > 0.0f ? motion.turnRateDegrees * (kPi / 180.0f) * dt : kPi;
+        const float most = (motion.turnRateDegrees > 0.0f || motion.turnRadius > 0.0f)
+          ? EffectiveTurnLimit(motion, stepLength, dt)
+          : kPi;
         const float stepHeading = std::atan2(vx, vz);
         const float lastHeading = std::atan2(ux, uz);
         stepTurn = std::clamp(WrapAngle(stepHeading - lastHeading), -most, most);
@@ -2039,8 +2057,9 @@ namespace scfa::remote::client
           const bool reversing = BacksUp(motion, distance, backOff);
           const float alignTarget = reversing ? WrapAngle(wanted + kPi) : wanted;
           const float turn = WrapAngle(alignTarget - facing);
-          const float most =
-            motion.turnRateDegrees > 0.0f ? motion.turnRateDegrees * (kPi / 180.0f) * dt : std::abs(turn);
+          const float most = (motion.turnRateDegrees > 0.0f || motion.turnRadius > 0.0f)
+            ? EffectiveTurnLimit(motion, speed * dt, dt)
+            : std::abs(turn);
           facing = WrapAngle(facing + std::clamp(turn, -most, most));
           const float desiredHeading = reversing ? WrapAngle(facing + kPi) : facing;
           const bool flippingGear = speed > 0.05f && std::cos(WrapAngle(desiredHeading - heading)) < 0.0f;

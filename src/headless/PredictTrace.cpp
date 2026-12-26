@@ -142,6 +142,8 @@ namespace scfa::headless
       AppendFloat(out, m.brake);
       out += ",\"turnRateDegrees\":";
       AppendFloat(out, m.turnRateDegrees);
+      out += ",\"turnRadius\":";
+      AppendFloat(out, m.turnRadius);
       out += ",\"groundFollow\":";
       out += m.groundFollow ? "true" : "false";
       out += ",\"hover\":";

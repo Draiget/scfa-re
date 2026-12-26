@@ -4951,3 +4951,88 @@ TEST(
   EXPECT_LT(std::abs(latDx), fwdDz * 0.5f);
   EXPECT_GT(latDz, 0.05f);
 }
+
+// Matches `CAiPathSpline.cpp`: land steering allows `max(TurnRate * dt, speedPerTick / TurnRadius)` rad/tick, so a
+// fast unit with a tight `TurnRadius` (like a scout with `TurnRate = 50 deg/s`, `TurnRadius = 1`) turns at ~24 deg/tick
+// while moving, while remaining capped at `TurnRate * dt` (5 deg/tick) when standing still.
+TEST(
+  OwnUnitPredictor,
+  TurnRadiusAllowsFasterTurnsWhileMoving
+)
+{
+  const auto yawOf = [](const SSynthTransform& t) {
+    return std::atan2(2.0f * (t.qx * t.qz + t.qw * t.qy), 1.0f - 2.0f * (t.qx * t.qx + t.qy * t.qy));
+  };
+  const auto withYaw = [](const float x, const float z, const float yawRad) {
+    SSynthTransform t = At(x, z);
+    t.qw = std::cos(yawRad * 0.5f);
+    t.qy = std::sin(yawRad * 0.5f);
+    return t;
+  };
+  SPredictMotion scout;
+  scout.maxSpeed = 4.2f; // 0.42 u/tick at 10 Hz
+  scout.acceleration = 4.2f;
+  scout.brake = 4.2f;
+  scout.turnRateDegrees = 50.0f; // 5 deg/tick at rest
+  scout.turnRadius = 1.0f;       // 0.42 / 1.0 = 24.06 deg/tick at full speed
+  scout.groundFollow = true;
+  scout.leads = true;
+
+  // Moving case: `speedPerTick / turnRadius` (~24 deg/tick) exceeds `turnRateDegrees * dt` (5 deg/tick).
+  {
+    COwnUnitPredictor predictor;
+    SSynthTransform last{};
+    SSynthTransform cur{};
+    for (std::int32_t beat = 0; beat <= 4; ++beat) {
+      predictor.OnServerTransform(beat, kTank, withYaw(10.0f, 10.0f + 0.42f * static_cast<float>(beat), 0.0f), scout);
+      predictor.EndServerBeat(beat, true);
+      if (beat >= 2) {
+        predictor.BeginDisplay(beat - 2, 4, true);
+        ASSERT_TRUE(predictor.Display(kTank, last, cur));
+      }
+    }
+    const float prevYaw = yawOf(cur);
+    COwnUnitPredictor::SSentCommand turnOrder;
+    turnOrder.move = true;
+    turnOrder.ids = {kTank};
+    turnOrder.x = 30.0f;
+    turnOrder.z = 12.0f;
+    turnOrder.expectedBeat = 5;
+    predictor.OnCommandSent(turnOrder);
+    predictor.OnCommandAnswered(5);
+    float maxDYawDeg = 0.0f;
+    float lastYaw = prevYaw;
+    for (std::int32_t d = 3; d <= 5; ++d) {
+      predictor.BeginDisplay(d, 4, true);
+      ASSERT_TRUE(predictor.Display(kTank, last, cur));
+      const float curYaw = yawOf(cur);
+      const float dYawDeg = std::abs(std::remainder(curYaw - lastYaw, 6.2831853f)) * (180.0f / 3.14159265f);
+      maxDYawDeg = std::max(maxDYawDeg, dYawDeg);
+      lastYaw = curYaw;
+    }
+    EXPECT_GT(maxDYawDeg, 15.0f) << "moving unit with tight TurnRadius was capped at TurnRate (5 deg/tick)";
+    EXPECT_LE(maxDYawDeg, 25.0f);
+  }
+
+  // Stationary case: `speedPerTick == 0`, so turning stays capped at `TurnRate * dt` (5 deg/tick).
+  {
+    COwnUnitPredictor predictor;
+    SSynthTransform last{};
+    SSynthTransform cur{};
+    for (std::int32_t beat = 0; beat <= 4; ++beat) {
+      predictor.OnServerTransform(beat, kTank, withYaw(10.0f, 10.0f, 0.0f), scout);
+      predictor.EndServerBeat(beat, true);
+      if (beat >= 2) {
+        predictor.BeginDisplay(beat - 2, 4, true);
+        ASSERT_TRUE(predictor.Display(kTank, last, cur));
+      }
+    }
+    const float prevYaw = yawOf(cur);
+    predictor.OnServerTransform(5, kTank, withYaw(10.0f, 10.0f, 1.5707963f), scout);
+    predictor.EndServerBeat(5, true);
+    predictor.BeginDisplay(3, 4, true);
+    ASSERT_TRUE(predictor.Display(kTank, last, cur));
+    const float dYawDeg = std::abs(std::remainder(yawOf(cur) - prevYaw, 6.2831853f)) * (180.0f / 3.14159265f);
+    EXPECT_LE(dYawDeg, 5.5f) << "stationary unit exceeded TurnRate * dt despite TurnRadius";
+  }
+}

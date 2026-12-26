@@ -45,6 +45,7 @@ namespace scfa::remote::client
     motion.acceleration = physics.MaxAcceleration;
     motion.brake = physics.MaxBrake;
     motion.turnRateDegrees = physics.TurnRate;
+    motion.turnRadius = physics.TurnRadius;
     motion.groundFollow = physics.MotionType == moho::RULEUMT_Land || physics.MotionType == moho::RULEUMT_Biped;
     const bool free = data.mAttachmentParentRef == moho::ToRaw(moho::EEntityIdSentinel::Invalid) &&
       data.mIsBeingBuilt == 0u && data.mIsDead == 0u;

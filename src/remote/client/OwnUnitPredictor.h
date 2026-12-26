@@ -92,6 +92,7 @@ namespace scfa::remote::client
     float acceleration = 0.0f;
     float brake = 0.0f; // 0: the blueprint has no MaxBrake, and the unit brakes at `acceleration` (as the engine does)
     float turnRateDegrees = 0.0f;
+    float turnRadius = 0.0f; // `Physics.TurnRadius`; sim allows `max(turnRate*dt, speedPerTick / turnRadius)` rad/tick
     bool groundFollow = false; // stands on the terrain (land units): heights from `SetHeights`
     bool leads = false;        // may be shown ahead at all (mobile, not winged, not attached)
     // An aircraft that isn't winged: flown by the sim's hover rule, with its blueprint's `Air.KMove` and

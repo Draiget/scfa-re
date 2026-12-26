@@ -50,6 +50,9 @@ namespace scfa::remote::client
     motion.acceleration *= scale(mults.acceleration);
     motion.brake *= scale(mults.acceleration);
     motion.turnRateDegrees *= scale(mults.turn);
+    if (motion.turnRadius > 0.0f) {
+      motion.turnRadius /= scale(mults.turn);
+    }
     return motion;
   }
 

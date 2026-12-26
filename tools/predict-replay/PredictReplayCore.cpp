@@ -597,6 +597,9 @@ namespace scfa::predict_replay
         if (k == "turnRateDegrees") {
           return c.ParseFloat(m.turnRateDegrees);
         }
+        if (k == "turnRadius") {
+          return c.ParseFloat(m.turnRadius);
+        }
         if (k == "groundFollow") {
           return c.ParseBool(m.groundFollow);
         }
@@ -2084,7 +2087,14 @@ namespace scfa::predict_replay
           }
 
           if (!isTeleport && motion.turnRateDegrees > 0.0f) {
-            const double maxTurn = static_cast<double>(motion.turnRateDegrees) * dBeats * beatSec + kTurnToleranceDeg;
+            constexpr double kRadToDeg = 180.0 / 3.14159265358979323846;
+            const double rateLimit = static_cast<double>(motion.turnRateDegrees) * dBeats * beatSec;
+            const double physStep = motion.maxSpeed > 0.0f
+              ? std::min(stepLen, static_cast<double>(motion.maxSpeed) * dBeats * beatSec)
+              : stepLen;
+            const double radiusLimit =
+              motion.turnRadius > 0.0f ? (physStep / static_cast<double>(motion.turnRadius)) * kRadToDeg : 0.0;
+            const double maxTurn = std::max(rateLimit, radiusLimit) + kTurnToleranceDeg;
             if (dYaw > maxTurn) {
               isTurnViolation = true;
               ++turnViolations;
