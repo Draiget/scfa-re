@@ -10751,6 +10751,20 @@
   },
   {
    "names": [
+    "--predict-trace file",
+    "--predict-trace-from beat",
+    "--predict-trace-to beat"
+   ],
+   "kind": "start-up flag",
+   "area": "Headless program",
+   "section": "headless",
+   "default": "—, first, last",
+   "startup": "",
+   "applies": "",
+   "text": "Server-mode build, with `--focus <army>`: a recording of that army for testing the client's prediction of its own units (`src/headless/PredictTrace.h`). One JSON line for each unit that changed (its place, facing and what its movement is limited by), each route, target and player order, for the beats from `-from` to `-to`. `tools/predict-replay` (`scfa_predict_replay --trace file`) plays it through the prediction at chosen pings and modes and reports how fast the drawn units answered and how far off they were. Doesn't change the replay's checksums. Not together with `--bot-obs`, `--resume-from`, `--seek` or the options that watch a player's view"
+  },
+  {
+   "names": [
     "--lead n"
    ],
    "kind": "start-up flag",

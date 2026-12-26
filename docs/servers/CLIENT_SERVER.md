@@ -115,9 +115,9 @@ A server-mode client runs no simulation. A view of beat `B` leaves the server, c
 
 New knowledge changes where a unit should stand: a view showing the order went in a beat later than guessed, a path around a cliff, a unit blocked by another. Each display tick the client works out again where the unit should have been on the previous tick; the difference from what it showed becomes an offset that fades with a time constant of `net_ClientPredictSmoothMs` (150 ms by default). The unit therefore never jumps; it slows down or catches up for a moment.
 
-A correction that lengthens the drawn step adds at most half of the unit's own step. A unit on its way, whose order's point is still a few steps off and whose server data still shows it going the way it was drawn going, slows on screen to no less than half of the last tick's step. A new order makes the server slow a walking unit for a few beats, and the prediction, running ahead of the newest view, carries that change of pace on; without this the unit stopped dead or stepped back on screen.
+A correction that lengthens the drawn step adds at most half of the unit's own step. A land unit drawn behind its place may catch up faster, at up to one and a half times its full speed, while the correction points forward along its drawn facing and the prediction drives it that way. A unit on its way, whose order's point is still a few steps off and whose server data still shows it going the way it was drawn going, slows on screen to no less than half of the last tick's step. A new order makes the server slow a walking unit for a few beats, and the prediction, running ahead of the newest view, carries that change of pace on; without this the unit stopped dead or stepped back on screen.
 
-A change of the lead is handled the same way. Issue #795: on the move the drawn facing turns towards the drawn step at no more than the unit's turn rate. While the prediction moves the unit, the drawn step points no further off that facing than 10 degrees, or than the prediction's own step points off its own facing (a hover unit drifting, a unit pushed in a crowd).
+A change of the lead is handled the same way. Issue #795: on the move the drawn facing turns towards the drawn step no faster than the sim would turn the unit: by its turn rate, or by what its turn radius allows at its speed when that is more. While the prediction moves the unit, the drawn step points no further off that facing than 10 degrees, or than the prediction's own step points off its own facing (a hover unit drifting, a unit pushed in a crowd).
 
 A new view can turn the drawn path faster than the unit turns, and the unit then slid sideways while its facing caught up. The part of the step it may not draw yet stays in the offset and is drawn once it faces that way. A unit the prediction holds still and a step that goes back past the unit's side are drawn as before: holding those left units turning on the spot, far from where the server had them. The offset holds back at most a second of the unit's full-speed travel; the rest of the step is drawn as it comes. A correction longer than 12 world units (a teleport, a unit dropped from a transport) is applied at once.
 
@@ -157,7 +157,10 @@ Projectiles are shown on the display's beat, so a moving own unit is up to `K` b
 | Switch | Default | Does |
 |---|---|---|
 | `net_ClientPredict` | 1 | 0 shows own units with everything else |
+| `net_ClientPredictMode` | 0 | 0 shows all own units ahead by the same number of beats; 1 each by its own, back to the newest view while it goes on steadily; 2 as 1, and units close together stay within a beat of the newest view; 3 every unit at the newest view |
 | `net_ClientPredictMaxLead` | 8 | the most beats own units are shown ahead |
+| `net_ClientPredictMaxExtrapolate` | -1 | the most beats own units are shown past the newest view; -1 is no limit of its own |
+| `net_ClientPredictCrowdDamp` | 1 | 0 carries a bump of a single beat on past the newest view, as any other motion |
 | `net_ClientPredictSmoothMs` | 150 | how long a correction takes to fade; 0 applies it at once |
 | `net_ClientPredictPoses` | 1 | 0 leaves own units' bodies and animation on the display's beat (only their position leads) |
 | `net_ClientPredictWalk` | 1 | 0 leaves led units' legs as the data's bones have them (needs `net_ClientPredictPoses` 1) |
@@ -266,6 +269,8 @@ The model and its corrections are tested without the engine in `tests/remote/Own
 - an order the client doesn't predict that turns a moving unit off its move's point leaves it running on for its lead only, as a unit with no order does (on the server's place again 1.4 seconds after the turn);
 - a pause holds a led unit in place, and an order given in it starts when the game goes on, for a standing unit and for a walking one sent the other way;
 - a unit on its route's end stands there.
+
+Recorded games can be played through it too: `headless --focus <army> --predict-trace <file>` writes a replay's units and orders, and `scfa_predict_replay --trace <file>` (`tools/predict-replay`, built on Windows) replays them at chosen pings and prediction modes and measures how fast the drawn units answered an order and how far they were from the server's place. Its own tests are `tests/remote/PredictReplayTests.cpp` (`scfa_predict_replay_tests`).
 
 ### Compared with Source's networking
 
