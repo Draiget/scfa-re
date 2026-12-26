@@ -137,6 +137,36 @@ Two `gal::Device` queries decide it (`src/moho/render/GpuPathSettings.cpp`):
 - **Log:** the resolved state is logged once at startup and by `ren_Info`, as `GPU-driven paths: ren_GpuIcons=auto:on, ...`.
 - `ui_IconRecords`, `ren_CacheFogFootprint` and `ren_FogCover` are CPU-side and on by default on every backend. All of these variables are also listed in [Switches](../reference/SWITCHES.md).
 
+### Small interface text
+
+A distance field has no hinting. An outline that extends partway into the row above a letter leaves a faint row of pixels.
+
+[`MsdfHeightMap`](../../src/moho/render/font/MsdfFontCook.h) fits heights once when a font and size bind their atlas. On a whole baseline, it places the round tops of o and O 1/16 px inside their target rows to allow for bilinear sampling and 8-bit channels. Both top bands have a 1/8 px cap to keep flat tops and nearby lining digits in those rows.
+
+| State | Geometry |
+|---|---|
+| Nominal size 8 to 40 px | Choose adjacent whole rows in order. Prefer candidates within 10% for both broad bands, then the smallest displacement. When none fit, minimize the larger excess. |
+| Baseline and descenders | Keep their original geometry. |
+| Above the cap band | Use the layout font's ascent as the ceiling. Limit any upward lift to preserve the order of accents and capital bodies and at least half the original scale above the cap. If the cap has no headroom and a band would lift, keep the original geometry. |
+| Fractional baseline or animated scale | Preserve the translation and scale. The top-row coverage check applies at nominal scale on a whole-pixel baseline. |
+| Outside 8 to 40 px, or missing or invalid face heights | Use the original geometry. |
+| Glyph strips and clipping | Both paths cut the same placed strips at the clip edges. Coincident anchors share a split, and every submitted strip has positive height. |
+| Fallback glyphs | Fit the fallback outline at the bound size within the same line box. |
+| Stored atlas, CPU or GPU cook | Loading verifies the zstd content checksum and checks the atlas against its cook options. It also checks face heights, bounds glyph planes, and requires each end band to intersect the plane. Older formats are rebuilt. |
+| Width, advance, baseline, line box, script measurements | Retain the existing metrics. |
+
+| Other approaches | Effect |
+|---|---|
+| Independent fits | A shared outline such as E and the body of É can land at different heights. |
+| Fitting only x and H | Shorter lining digits can retain faint top rows even when O lands at the row edge. |
+| Hinted bitmaps per size | Requires size-specific textures and resamples the bitmap during scale animation. |
+
+E and É share the fitted height of their capital body. On a whole baseline, [`MsdfFontCookTests.cpp`](../../tests/font/MsdfFontCookTests.cpp) samples letters and all ten digits at 8–40 px over 16 horizontal phases, using the engine's Arial-based line box for Exo 2 SemiBold, Bold and SemiBold Italic. The sampled top row reaches at least half the peak below it. At 12, 16, 24, 30 and 40 px each sampled flat letter averages at least 75% of the next row's peak. Bold's dotted i is outside the sample and can still have a faint row above its dot.
+
+On Seton's Clutch at 1920 × 1080 (macOS arm64, Apple M4, Vulkan on MoltenVK), the sampled HUD drew 375 MSDF glyphs on whole rows at each of 100%, 125% and 150% UI Scale. Matching text in the bitmap draw used the same baseline rows. Fractional origins are possible elsewhere, and a phase sweep of Exo 2 at 16 px finds fractional origins that restore a faint first row.
+
+The earlier shader comparison used a release build on Apple M4 with Vulkan on MoltenVK. On Seton's Clutch at 1920 × 1080 the interface queued 301 to 305 letters, 3.8 strips each, and drew almost all from its kept layer. Across three alternating rounds, strips added a median 8 µs of CPU time per frame. The GPU time difference was within run-to-run variation. The shader prototype also required a second implementation of the map and its own vertex format on Direct3D 9 and 10.
+
 ## Toolchain setup
 
 Configuring the CMake build fetches all three into `dependencies/` (`cmake/ScfaDependencies.cmake`):
