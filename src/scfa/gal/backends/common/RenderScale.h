@@ -133,7 +133,7 @@ namespace scfa::gal
   }
 
   /**
-   * @brief The render scale a view asks for, before RenderScaleFactorFor's limits.
+   * @brief The render scale a view asks for, before RenderScaleWithin's limits.
    *
    * The size chosen for full screen comes first, as if the display had been switched to it. The setting is a share of
    * that picture.
@@ -161,6 +161,23 @@ namespace scfa::gal
       return static_cast<int>(std::lround(static_cast<float>(pixels) * picture.ofWindow));
     };
     return picture.ofWindow * DefaultRenderShare(side(windowWidth), side(windowHeight));
+  }
+
+  /**
+   * @brief RenderScaleFactorFor's limits for a share of the window, taken from the picture that was chosen.
+   *
+   * The world is drawn at half of the picture at least, not at half of the window: a picture of 1280x720 on a display
+   * of 3840x2160 is a third of it, and must not be drawn at 1920x1080.
+   * @param requested RequestedRenderScale, or less.
+   * @param picture PictureShare of the window.
+   */
+  [[nodiscard]] inline float RenderScaleWithin(
+    const float requested,
+    const PictureSizeShare picture
+  ) noexcept
+  {
+    const float share = RenderScaleFactorFor(requested / picture.ofWindow) * picture.ofWindow;
+    return share < 0.999f ? share : 1.0f;
   }
 
   /**
@@ -422,7 +439,7 @@ float4 FastScalePS(ScaleVertex v) : SV_Target0
     texel += (eased - phase) * saturate(2.0 * uParams.x);
     float2 bounded = clamp(texel, uSource.xy, uSource.xy + uSource.zw - 1.0);
     float2 uv = (bounded + 0.5) * uParams.yz;
-    return float4(scfa_scene.SampleLevel(FastSampler, uv, 0).rgb, 1.0);
+    return scfa_scene.SampleLevel(FastSampler, uv, 0); // alpha too: the glow that bloom reads
 }
 )hlsl";
 

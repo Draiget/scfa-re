@@ -833,6 +833,9 @@ TEST_F(
     in.At(2, 1, c) = 0.0f;
     in.At(3, 1, c) = 1.0f;
   }
+  in.alpha.assign(in.alpha.size(), 0.5f); // the glow that bloom reads has the same edge
+  in.alpha[1 * 8 + 2] = 0.0f;
+  in.alpha[1 * 8 + 3] = 1.0f;
   auto input = runner.Upload(in);
   auto output = runner.Upload(MakeImage(10, 6, 0.75f));
   const RenderScaleRect dest{3, 2, 4, 2};
@@ -842,6 +845,9 @@ TEST_F(
   runner.Draw(runner.fast.Get(), input, output, block, dest);
   const Image result = runner.Read(output);
   for (int y : {2, 3}) {
+    for (int x = 3; x < 7; ++x) {
+      EXPECT_NEAR(result.alpha[static_cast<size_t>(y) * 10 + x], result.At(x, y, 0), 0.005f) << x << ", " << y;
+    }
     for (int c = 0; c < 3; ++c) {
       EXPECT_NEAR(result.At(2, y, c), 0.75f, 0.005f);
       EXPECT_NEAR(result.At(3, y, c), 0.0f, 0.005f);

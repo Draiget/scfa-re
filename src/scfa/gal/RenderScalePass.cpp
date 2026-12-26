@@ -117,7 +117,7 @@ namespace scfa::gal
       desc.pixelEntry = "FastScalePS";
       desc.sampler = GpuSampler::LinearClamp;
       desc.blend = GpuBlend::Opaque;
-      desc.colorWriteMask = 0x07U;
+      desc.colorWriteMask = 0x0FU; // as above
       mFast = device.CreateGpuProgram(desc);
       if (!mFast) {
         scfa::Warnf("Render scale: no program for Fast scaling, the usual passes stay");

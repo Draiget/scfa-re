@@ -14,6 +14,7 @@ namespace
   using scfa::gal::DefaultRenderShare;
   using scfa::gal::PictureSizeShare;
   using scfa::gal::RenderScaleExtent;
+  using scfa::gal::RenderScaleWithin;
   using scfa::gal::RequestedRenderScale;
 
   // The picture each window gets on Default, as DefaultRenderShare's table says.
@@ -69,6 +70,29 @@ namespace
     EXPECT_FLOAT_EQ(asked(-1.0f, 0.5f), 0.5f);        // 1920x1080 chosen: Default takes nothing off
     EXPECT_FLOAT_EQ(asked(0.75f, 0.8f), 0.6f);
     EXPECT_FLOAT_EQ(asked(0.0f, 0.3f), 0.3f); // the smaller of the two
+  }
+
+  // The last limit is half of the chosen picture. As half of the window it drew a small picture larger than asked for.
+  TEST(
+    RenderShare,
+    HalfOfThePictureIsTheLeast
+  )
+  {
+    const auto width = [](const float setting, const int window, const int height, const int chosen, const int tall) {
+      const PictureSizeShare picture = scfa::gal::PictureShare(chosen, tall, window, height);
+      const float asked =
+        RequestedRenderScale(setting, picture, window, height, static_cast<float>(window), static_cast<float>(height));
+      return RenderScaleExtent(static_cast<std::uint32_t>(window), RenderScaleWithin(asked, picture));
+    };
+    EXPECT_EQ(width(-1.0f, 5120, 2880, 2560, 1440), 1920U);
+    EXPECT_EQ(width(-1.0f, 3840, 2160, 1280, 720), 1280U);
+    EXPECT_EQ(width(1.0f, 3840, 2160, 1280, 720), 1280U);
+    EXPECT_EQ(width(0.5f, 3840, 2160, 1920, 1080), 960U);
+    EXPECT_EQ(width(0.25f, 3840, 2160, 1920, 1080), 960U);
+    // Without a chosen size the limits are those of the window.
+    EXPECT_EQ(width(-1.0f, 3840, 2160, 0, 0), 2880U);
+    EXPECT_EQ(width(0.25f, 3840, 2160, 0, 0), 1920U);
+    EXPECT_EQ(width(0.9995f, 3840, 2160, 0, 0), 3840U);
   }
 
   TEST(

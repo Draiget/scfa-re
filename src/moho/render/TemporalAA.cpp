@@ -224,7 +224,10 @@ namespace moho
     // with the history for the full view, so a resolve that couldn't run never leaves the world in a corner).
     // or ren_BackdropScale; with ren_RenderScaleFps, the share that holds that frame rate, up to this one
     mScale = REN_DynamicRenderScale(
-      scfa::gal::RenderScaleFactorFor(REN_RequestedRenderScale(fullWidth, fullHeight, windowWidth, windowHeight))
+      scfa::gal::RenderScaleWithin(
+        REN_RequestedRenderScale(fullWidth, fullHeight, windowWidth, windowHeight),
+        REN_PictureShare(windowWidth, windowHeight)
+      )
     );
     // Default promises a size (REN_DefaultPictureText), so it is rounded up as there; the other shares round down.
     const auto side = [this](const float full) {

@@ -133,14 +133,19 @@ namespace moho
     if (TemporalAA::Get().IsActive()) {
       return 1.0f;
     }
+    const scfa::gal::PictureSizeShare picture = REN_PictureShare(windowWidth, windowHeight);
     if (ren_RenderScale < 0.0f && HdrKeepsDefaultFullSize()) {
       // The size chosen for full screen stays: HDR lighting is then off, as in every picture smaller than the window.
-      const float picture = REN_PictureShare(windowWidth, windowHeight).ofWindow;
-      return scfa::gal::RenderScaleFactorFor(REN_BackdropScaleFor(REN_BackdropActive(), picture, ren_BackdropScale));
+      return scfa::gal::RenderScaleWithin(
+        REN_BackdropScaleFor(REN_BackdropActive(), picture.ofWindow, ren_BackdropScale), picture
+      );
     }
-    return scfa::gal::RenderScaleFactorFor(REN_RequestedRenderScale(
-      static_cast<float>(windowWidth), static_cast<float>(windowHeight), windowWidth, windowHeight
-    ));
+    return scfa::gal::RenderScaleWithin(
+      REN_RequestedRenderScale(
+        static_cast<float>(windowWidth), static_cast<float>(windowHeight), windowWidth, windowHeight
+      ),
+      picture
+    );
   }
 
   std::string REN_DefaultPictureText()
@@ -155,11 +160,12 @@ namespace moho
       return std::string();
     }
     const scfa::gal::PictureSizeShare picture = REN_PictureShare(width, height);
-    const float share = scfa::gal::RenderScaleFactorFor(
+    const float share = scfa::gal::RenderScaleWithin(
       HdrKeepsDefaultFullSize() ? picture.ofWindow
                                 : scfa::gal::RequestedRenderScale(
                                     -1.0f, picture, width, height, static_cast<float>(width), static_cast<float>(height)
-                                  )
+                                  ),
+      picture
     );
     const auto side = [share](const int pixels) {
       return std::to_string(scfa::gal::RenderScaleExtent(static_cast<std::uint32_t>(pixels), share));
