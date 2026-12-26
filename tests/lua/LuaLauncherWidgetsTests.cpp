@@ -537,6 +537,7 @@ namespace
   )
   {
     Run(kMovablePanel);
+    EXPECT_TRUE(Bool("return catcher.TouchHandle")); // a finger takes it along at once
     EXPECT_TRUE(Bool("return Mouse('ButtonPress', 500, 120)"));
     EXPECT_EQ(Num("return captures"), 1.0);
     Run("Mouse('MouseMotion', 600, 220)");

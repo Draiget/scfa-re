@@ -363,6 +363,7 @@ namespace
     void Tap(float x, float y) override;
     void RightClick(float x, float y) override;
     void LookForList(float x, float y) override;
+    bool OnHandle() const override;
     void Scroll(float dy) override;
     void ScrollEnd(float velocityY) override;
     void Held() override;
@@ -2065,6 +2066,11 @@ namespace
   )
   {
     mLayer.LookForList(x, y);
+  }
+
+  bool PageMouse::OnHandle() const
+  {
+    return moho::touch::menus::ListAnswer() == moho::touch::menus::kHandle;
   }
 
   void PageMouse::Scroll(

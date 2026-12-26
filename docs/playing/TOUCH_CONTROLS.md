@@ -58,6 +58,7 @@ Outside a game the fingers read and scroll screens (`src/platform/touch/PageInpu
 - A finger that rests 500 ms (it buzzes a second time) and lifts without moving is a click of the right button.
 - A finger that moves mainly up or down scrolls the list under it and presses nothing. The launcher's lists, the lobby's chat and the remastered windows follow the finger by the pixel and glide on when it lifts while it moves (`ScrollTouch` in `data/scfa/modules/lua/ui/launcher/widgets.lua`); the next finger on a gliding list stops it, and a tap that does so clicks nothing. FAF's own lists follow it one to one by whole lines (`src/platform/touch/ListDrag.h`). One that only the wheel scrolls gets one notch for every 5 mm of the finger's way, at the place the finger came down.
 - A finger that moves mainly sideways is a mouse's drag from where it came down: a slider.
+- A finger on a window's title or border takes it along at once, in every direction (`TouchHandle`, set by the hook of `lua/maui/window.lua` and by `Movable` in `widgets.lua`).
 - A finger that rested 300 ms and then moves is a mouse's drag in any direction: a scroll bar's thumb, a window.
 - Two fingers do nothing.
 - The phone's Back is Esc: it closes the newest open dialog or list, and asks whether to leave when none is open. While the keyboard is up, the first Back only hides that.

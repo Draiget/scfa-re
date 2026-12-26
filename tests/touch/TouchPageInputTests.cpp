@@ -29,6 +29,12 @@ namespace
     std::vector<std::string> events;
     Millis timer = -1;
     bool leaving = false;
+    bool handle = false;
+
+    bool OnHandle() const override
+    {
+      return handle;
+    }
 
     void Move(
       const float x,
@@ -249,6 +255,37 @@ TEST_F(
   mouse.events.clear();
   input.Up(kFinger, 600, true);
   EXPECT_EVENTS("right 100 200");
+}
+
+TEST_F(
+  PageFixture,
+  PageAFingerOnAWindowsTitleDragsItUpAndDownAtOnce
+)
+{
+  mouse.handle = true;
+  input.Down(kFinger, 100, 200, 0, true);
+  mouse.events.clear();
+  MoveTo(100, 240);
+  MoveTo(100, 150);
+  input.Up(kFinger, 120, true);
+  EXPECT_EVENTS("press 100 200", "move 100 240", "move 100 150", "release 100 150");
+}
+
+// The game's thread says what is under the finger, which can take longer than the finger's first way.
+TEST_F(
+  PageFixture,
+  PageAWindowsTitleHeardOfLateTakesTheFingerFromWhereItCameDown
+)
+{
+  input.Down(kFinger, 100, 200, 0, true);
+  mouse.events.clear();
+  MoveTo(100, 240);
+  EXPECT_EVENTS("leave");
+  mouse.handle = true;
+  MoveTo(100, 260);
+  MoveTo(100, 280);
+  input.Up(kFinger, 120, true);
+  EXPECT_EVENTS("leave", "press 100 200", "move 100 260", "move 100 280", "release 100 280");
 }
 
 TEST_F(

@@ -182,6 +182,7 @@ namespace
 
   // --- A finger on a list -----------------------------------------------------------------------
 
+  using moho::touch::menus::kHandle;
   using moho::touch::menus::kList;
   using moho::touch::menus::kNoList;
   using moho::touch::menus::kNotKnownYet;
@@ -229,6 +230,22 @@ namespace
     return static_cast<bool>(script);
   }
 
+  /// Whether a window is moved or sized by this control or by one that holds it: the hook of /lua/maui/window.lua and
+  /// the launcher's Movable (widgets.lua) say so.
+  [[nodiscard]] bool IsHandle(
+    moho::CMauiControl* control
+  )
+  {
+    for (; control != nullptr; control = control->GetParent()) {
+      LuaPlus::LuaObject script{};
+      control->FindScript(&script, "TouchHandle");
+      if (script) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   /// On the main thread: what list a finger that has come down here would scroll.
   void LookForList(
     const Argument place
@@ -245,7 +262,7 @@ namespace
       );
       list = ScrollableFrom(under);
       smooth = HasScrollTouch(list);
-      answer = list != nullptr ? kList : under != nullptr ? kWheel : kNoList;
+      answer = list != nullptr ? kList : IsHandle(under) ? kHandle : under != nullptr ? kWheel : kNoList;
     } catch (const std::exception& exception) {
       scfa::Warnf("Touch: %s", exception.what());
     }

@@ -484,5 +484,12 @@ namespace
     EXPECT_EQ(Str("return Check('mini_ui_minimap')"), "true:true");
     EXPECT_EQ(Str("return Check('chat_window_v2')"), "false:false");
     EXPECT_EQ(Str("return Check('some_window')"), "true:false");
+    // What it is moved and sized by takes a finger along at once; its content scrolls.
+    Run(R"(
+      window = {TitleGroup = {}, tl = {}, br = {}, ClientGroup = {}}
+      Window.__init(window, 'parent', 'title', false, true, true, false, false, 'some_window')
+    )");
+    EXPECT_TRUE(Bool("return window.TitleGroup.TouchHandle and window.tl.TouchHandle and window.br.TouchHandle"));
+    EXPECT_TRUE(Bool("return window.ClientGroup.TouchHandle == nil and window.TouchHandle == nil"));
   }
 } // namespace

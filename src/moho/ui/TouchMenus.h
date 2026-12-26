@@ -19,12 +19,14 @@ namespace moho::touch::menus
   [[nodiscard]] float HudFactor();
 
   // What list a finger that came down here would scroll: ListAnswer says, for the last finger that asked. kList: one
-  // that says where it is, as FAF's do (ScrollList); kWheel: no such list, but what is there may take a wheel.
+  // that says where it is, as FAF's do (ScrollList); kHandle: no list but what a window is moved or sized by, which
+  // goes with the finger in every direction; kWheel: neither, but what is there may take a wheel.
   void LookForList(int x, int y);
   constexpr int kNotKnownYet = 0;
   constexpr int kNoList = 1;
   constexpr int kList = 2;
   constexpr int kWheel = 3;
+  constexpr int kHandle = 4;
   [[nodiscard]] int ListAnswer();
   // This much of a finger's drag, in the picture's pixels positive downwards, for the last finger's list.
   void ScrollList(float drag);
