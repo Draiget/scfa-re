@@ -23775,6 +23775,34 @@
   {
    "state": "user",
    "class": null,
+   "name": "Touch_SetMenuBoxes",
+   "help": "Touch_SetMenuBoxes(left, top, right, bottom, ...) - screen-pixel boxes of open in-game dialogs and panels whose touch gestures use menu fingers (tap, slider drag, scroll/fling) instead of game fingers.",
+   "origin": "scfa-re",
+   "since": "next release",
+   "arguments": [
+    {
+     "name": "left"
+    },
+    {
+     "name": "top"
+    },
+    {
+     "name": "right"
+    },
+    {
+     "name": "bottom"
+    },
+    {
+     "name": "..."
+    }
+   ],
+   "returns": [],
+   "signature": "help",
+   "file": "src/moho/ui/TouchMenus.cpp"
+  },
+  {
+   "state": "user",
+   "class": null,
    "name": "Touch_SetScheme",
    "help": "Touch_SetScheme(scheme) - how a touch screen's fingers play from now on: 'griff' (the touch scheme Griff), 'griff_enhanced' (Griff with what is being tried out in it), 'mouse' (a finger as the mouse) or 'off' (SDL's mouse, as on a desktop). Griff's pieces in FAF's UI come with the next game's UI. Engine addition (issue #480).",
    "origin": "scfa-re",
