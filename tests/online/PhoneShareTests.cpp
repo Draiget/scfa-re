@@ -1663,3 +1663,99 @@ TEST(
   EXPECT_EQ(fs::file_size(repaired->path), apkBytes.size());
   fs::remove_all(cache);
 }
+
+TEST(PhoneShareTest, PhysicalAdaptersOutrankVirtualAndVpnRoutes)
+{
+  using scfa::online::OrderPhoneShareAddresses;
+  using scfa::online::OwnNetwork;
+
+  const std::vector<OwnNetwork> networks = {
+    {0xAC100002, 24, true, true},   // 172.16.0.2: VPN default route
+    {0xAC185001, 20, false, true},  // 172.24.80.1: WSL virtual switch
+    {0xC0A8012A, 24, true, false},  // 192.168.1.42: physical Wi-Fi
+    {0x7F000001, 8, false, false},  // 127.0.0.1: loopback (filtered)
+    {0xA9FE0102, 16, false, false}, // 169.254.1.2: link-local (filtered)
+    {0xC0A8012A, 24, true, false},  // duplicate
+  };
+  const std::vector<std::string> ordered = OrderPhoneShareAddresses(networks, "172.16.0.2");
+  ASSERT_EQ(ordered.size(), 3u);
+  EXPECT_EQ(ordered[0], "192.168.1.42");
+  EXPECT_EQ(ordered[1], "172.16.0.2");
+  EXPECT_EQ(ordered[2], "172.24.80.1");
+
+  const std::vector<OwnNetwork> physicals = {
+    {0x0A000005, 24, false, false}, // 10.0.0.5: physical without gateway
+    {0xC0A8010A, 24, true, false},  // 192.168.1.10: physical with gateway
+    {0xC0A8012A, 24, true, false},  // 192.168.1.42: physical primary
+  };
+  const std::vector<std::string> physicalOrdered = OrderPhoneShareAddresses(physicals, "192.168.1.42");
+  ASSERT_EQ(physicalOrdered.size(), 3u);
+  EXPECT_EQ(physicalOrdered[0], "192.168.1.42");
+  EXPECT_EQ(physicalOrdered[1], "192.168.1.10");
+  EXPECT_EQ(physicalOrdered[2], "10.0.0.5");
+}
+
+TEST_F(Share, SessionDoneAndCancelUpdateState)
+{
+  Start();
+  const Reply bad = Post(port, "/api/localsend/v2/done?sessionId=unknown");
+  EXPECT_EQ(bad.status, 403);
+
+  const std::string session = Session();
+  ASSERT_FALSE(session.empty());
+  EXPECT_FALSE(share.State().finished);
+  EXPECT_FALSE(share.State().cancelled);
+
+  const Reply cancelReply = Post(port, "/api/localsend/v2/cancel?sessionId=" + session);
+  EXPECT_EQ(cancelReply.status, 200);
+  EXPECT_TRUE(share.State().cancelled);
+  EXPECT_FALSE(share.State().finished);
+
+  const Reply doneReply = Post(port, "/api/localsend/v2/done?sessionId=" + session);
+  EXPECT_EQ(doneReply.status, 200);
+  EXPECT_TRUE(share.State().finished);
+  EXPECT_FALSE(share.State().cancelled);
+  EXPECT_FALSE(share.State().running);
+
+  // Starting a fresh share clears prior finished/cancelled state.
+  Start();
+  EXPECT_TRUE(share.State().running);
+  EXPECT_FALSE(share.State().finished);
+  EXPECT_FALSE(share.State().cancelled);
+}
+
+TEST_F(Share, SessionPlanUpdatesPlannedTotals)
+{
+  Start();
+  EXPECT_EQ(Post(port, "/api/localsend/v2/plan?sessionId=unknown&bytes=100&files=1").status, 403);
+
+  const std::string session = Session();
+  ASSERT_FALSE(session.empty());
+  EXPECT_FALSE(share.State().hasPlan);
+  EXPECT_EQ(share.State().plannedTotal, 0u);
+  EXPECT_EQ(share.State().plannedFiles, 0);
+
+  EXPECT_EQ(Post(port, "/api/localsend/v2/plan?sessionId=" + session + "&bytes=abc&files=1").status, 400);
+  EXPECT_EQ(Post(port, "/api/localsend/v2/plan?sessionId=" + session + "&files=1").status, 400);
+  EXPECT_EQ(Post(port, "/api/localsend/v2/plan?sessionId=" + session + "&bytes=100&files=-1").status, 400);
+  EXPECT_FALSE(share.State().hasPlan);
+  EXPECT_EQ(share.State().plannedTotal, 0u);
+  EXPECT_EQ(share.State().plannedFiles, 0);
+
+  const Reply planReply = Post(port, "/api/localsend/v2/plan?sessionId=" + session + "&bytes=26214400&files=1");
+  EXPECT_EQ(planReply.status, 200);
+  EXPECT_TRUE(share.State().hasPlan);
+  EXPECT_EQ(share.State().plannedTotal, 26214400u);
+  EXPECT_EQ(share.State().plannedFiles, 1);
+
+  EXPECT_EQ(Post(port, "/api/localsend/v2/plan?sessionId=" + session + "&bytes=bad").status, 400);
+  EXPECT_TRUE(share.State().hasPlan);
+  EXPECT_EQ(share.State().plannedTotal, 26214400u);
+  EXPECT_EQ(share.State().plannedFiles, 1);
+
+  const Reply updateReply = Post(port, "/api/localsend/v2/plan?sessionId=" + session + "&bytes=28000000&files=3");
+  EXPECT_EQ(updateReply.status, 200);
+  EXPECT_TRUE(share.State().hasPlan);
+  EXPECT_EQ(share.State().plannedTotal, 28000000u);
+  EXPECT_EQ(share.State().plannedFiles, 3);
+}

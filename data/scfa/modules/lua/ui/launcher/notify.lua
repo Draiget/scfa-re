@@ -10,6 +10,7 @@ local Group = import('/lua/maui/group.lua').Group
 local Prefs = import('/lua/user/prefs.lua')
 local Theme = import('/scfa/modules/lua/ui/launcher/theme.lua')
 local T = import('/scfa/modules/lua/ui/launcher/lang.lua').T
+local Bytes = import('/scfa/modules/lua/ui/launcher/downloads.lua').Bytes
 local Widgets = import('/scfa/modules/lua/ui/launcher/widgets.lua')
 local C = Theme.Colors
 local Scale = Theme.Scale
@@ -19,7 +20,8 @@ local kMaxToasts = 3
 local kKeep = 30
 -- The notices worth a Windows notification while another app is in front: the ones the player answers. Update and
 -- game-file notices stay in the launcher; their text can hold file names and error details.
-local kDesktopKinds = { match = true, party = true, message = true, mention = true, friend = true, room = true }
+local kDesktopKinds = { match = true, party = true, message = true, mention = true, friend = true, room = true,
+    phone = true }
 
 local Notifier = {}
 Notifier.__index = Notifier
@@ -363,7 +365,47 @@ function Notifier:ClearHistory()
     self:PaintBell()
 end
 
+function Notifier:PollPhoneShare()
+    if not rawget(_G, 'ScfaPhoneShare_State') then
+        return
+    end
+    local now = GetSystemTimeSeconds()
+    if self.phonePollAt and (now - self.phonePollAt) < 0.5 then
+        return
+    end
+    self.phonePollAt = now
+    local state = ScfaPhoneShare_State()
+    if not state then
+        self.phoneFinished = false
+        self.phoneApkDone = false
+        return
+    end
+    if state.finished then
+        if not self.phoneFinished then
+            self.phoneFinished = true
+            local phone = (state.phone and state.phone ~= '') and state.phone or T('the phone')
+            self:Add('phone', T('Transfer to phone complete'), T('%s sent to %s.', Bytes(state.sent), phone))
+        end
+    else
+        self.phoneFinished = false
+    end
+    if state.apkDownloaded then
+        if not self.phoneApkDone then
+            self.phoneApkDone = true
+            self:Add('phone', T('APK downloaded to phone'),
+                T('Install the app on your phone, then press Transfer game files.'))
+        end
+    else
+        self.phoneApkDone = false
+    end
+end
+
 function Notifier:Poll()
+    local okPhone, whyPhone = pcall(self.PollPhoneShare, self)
+    if not okPhone and not self.failed then
+        self.failed = true
+        WARN('LAUNCHER: notices: PollPhoneShare: ' .. tostring(whyPhone))
+    end
     local status = self.launcher.lastStatus
     -- Keyed on the account, not the lobby connection: a lobby that reconnects keeps what was seen.
     -- A sign-in from the FAF client's token has no login until the lobby's welcome; that is no account yet. Each FAF
