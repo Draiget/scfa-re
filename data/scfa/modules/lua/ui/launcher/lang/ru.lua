@@ -849,6 +849,21 @@ Strings = {
     ['The mod %s (folder %s) goes up under your FAF name%s, for every FAF player to download. FAF checks it first and may refuse it, saying why.'] =
         'Мод %s (папка %s) будет загружен под вашим именем FAF%s, и его сможет скачать любой игрок FAF. FAF сначала проверит его и может отказать, объяснив причину.',
     ['Ranked: games on it count for the ratings'] = 'Рейтинговая: игры на ней идут в рейтинг',
+    ['Upload New Version'] = 'Загрузить новую версию',
+    ['%s  -  Version %s  ->  %s\nFolder: %s  (local version %s)\nNew UID: %s\n\nFAF will publish this update under %s. Only the uploaded ZIP gets these changes. Your local mod stays unchanged.'] =
+        '%s  -  Версия %s  ->  %s\nПапка: %s  (локальная версия %s)\nНовый UID: %s\n\nFAF опубликует обновление от имени %s. Изменится только загружаемый ZIP-архив. Локальная копия мода останется без изменений.',
+    ['  -  Version %s'] = '  -  Версия %s',
+    ['%s%s\nFolder: %s\n\nFAF will publish this mod under %s if accepted. Check that the folder contains only files you want to share with everyone.'] =
+        '%s%s\nПапка: %s\n\nЕсли мод пройдёт проверку, FAF опубликует его от имени %s. Убедитесь, что все файлы в папке можно сделать общедоступными.',
+    ['your FAF account'] = 'вашей учётной записи FAF',
+    ['Checking the published mod and its latest version...'] = 'Проверка опубликованного мода и его последней версии...',
+    ['Not ready: %s'] = 'Загрузка пока невозможна: %s',
+    ['Not ready: sign in as the original uploader to update this mod.'] =
+        'Чтобы обновить мод, войдите в учётную запись, с которой его опубликовали.',
+    ['Review the changes above, then confirm to publish.'] = 'Проверьте изменения выше и подтвердите публикацию.',
+    ['Already published? Upload New Version checks the vault before you confirm.'] =
+        'Мод уже опубликован? Нажмите «Загрузить новую версию», чтобы проверить данные в хранилище перед подтверждением.',
+    ['Confirm'] = 'Подтвердить',
     ['Upload'] = 'Загрузить',
     ["This build can't upload."] = 'Эта сборка не умеет загружать.',
     ['Uploading...'] = 'Загрузка...',
@@ -1311,6 +1326,15 @@ Strings = {
     ['On'] = 'Вкл.',
     ['Install'] = 'Установить',
     ['Remove'] = 'Удалить',
+    ['Submit mod'] = 'Отправить мод',
+    ['Choose a local mod. To add one, put its unzipped folder here with mod_info.lua at the top level, then restart the client.'] =
+        'Выберите локальный мод. Чтобы добавить новый, положите сюда его распакованную папку с mod_info.lua в корне и перезапустите клиент.',
+    ['Copy path'] = 'Копировать путь',
+    ['Copy failed'] = 'Ошибка копирования',
+    ['Search name, author or folder'] = 'Поиск по названию, автору или папке',
+    ['Review'] = 'Проверить',
+    ['No local mod folders found.'] = 'Папки с локальными модами не найдены.',
+    ['No mods match your search.'] = 'По вашему запросу модов не найдено.',
     ['Upload to FAF'] = 'Загрузить в FAF',
     ['Installing...'] = 'Установка...',
     ["Searching FAF's mod vault..."] = 'Поиск в хранилище модов FAF...',
@@ -1642,6 +1666,16 @@ Strings = {
     ['Double-click to watch. Right-click to copy the replay link.'] = 'Дважды щёлкните для просмотра. Щёлкните правой кнопкой, чтобы скопировать ссылку на запись.',
     ["Can't watch it yet: %d sim mods didn't download: %s."] =
         { 'Пока нельзя посмотреть: %d игровой мод не загрузился: %s.', 'Пока нельзя посмотреть: %d игровых мода не загрузились: %s.', 'Пока нельзя посмотреть: %d игровых модов не загрузились: %s.' },
+    ['Vault: checking...'] = 'Хранилище: проверка...',
+    ['Vault: published v%s'] = 'Хранилище: опубликовано, версия %s',
+    ['Vault: hidden v%s (review status unknown)'] = 'Хранилище: скрыто, версия %s (статус проверки неизвестен)',
+    ['Vault: UID not listed'] = 'Хранилище: UID не найден',
+    ['Vault: sign in to check'] = 'Хранилище: войдите для проверки',
+    ['Vault: unavailable'] = 'Хранилище: нет данных',
+    ['Submitted. Check the vault status in Installed.'] = 'Отправлено. Проверьте статус в разделе установленных модов.',
+    ['Submitted v%s: awaiting vault confirmation'] = 'Версия %s отправлена: ожидается подтверждение хранилища',
+    ['Could not verify ownership of %s. Vault uploader: %s. Signed in: %s.'] =
+        'Не удалось подтвердить владельца %s. Загрузил: %s. Вы вошли как %s.',
 
     -- Share to phone: the APK steps (phonepage.lua)
     ['Which phone are you setting up?'] = 'Какой телефон вы настраиваете?',

@@ -2,7 +2,7 @@
 
 # Lua: `FafLibrary_` functions
 
-36 functions this engine adds or changes. [All of them](../lua-added.md) · [the reference](../README.md)
+37 functions this engine adds or changes. [All of them](../lua-added.md) · [the reference](../README.md)
 
 ## FafLibrary_Api
 
@@ -322,6 +322,25 @@ A file LaunchReplaySession plays (a FAF replay decoded).
 
 1. `boolean` **ok**: true when a file to play was made
 2. `string` **result**: the file for `LaunchReplaySession`, or the reason when `ok` is false
+
+## FafLibrary_PreviewModUpdate
+
+```lua
+number, string FafLibrary_PreviewModUpdate( {uid=, version=} )
+```
+
+*Interface · since next release · [source](../../../src/moho/app/LauncherLibrary.cpp)*
+
+Previews a new release of a vault mod.
+
+**Arguments**
+
+1. `table` **options** with the fields `uid`, `version`
+
+**Returns**
+
+1. `number`
+2. `string`
 
 ## FafLibrary_Releases
 

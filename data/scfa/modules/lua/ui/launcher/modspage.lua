@@ -83,7 +83,98 @@ end
 --- The folder of an installed mod under /mods/, or nil.
 local function FolderOf(mod)
     local _, _, folder = string.find(mod.location or '', '^/mods/([^/]+)/?$')
-    return folder
+    if folder and folder ~= '.' and folder ~= '..' and not string.find(folder, '[\\:]') then
+        return folder
+    end
+end
+
+--- A first submission comes from the local Mods folder, independent of vault results and active mods.
+function SubmissionList(installed, search)
+    local filter = string.lower(search or '')
+    local rows = {}
+    for uid, mod in installed do
+        local folder = FolderOf(mod)
+        if folder and (filter == '' or Contains(mod.name, filter) or Contains(mod.author, filter) or
+            Contains(folder, filter)) then
+            table.insert(rows, { key = uid, folder = folder, name = mod.name or folder, mod = mod })
+        end
+    end
+    table.sort(rows, function(a, b) return string.lower(a.name) < string.lower(b.name) end)
+    return rows
+end
+
+function ChooseMod(launcher, installed)
+    local cover = Widgets.Modal(launcher.root, 760, 490)
+    local panel = cover.panel
+    local title = Theme.Title(panel, T('Submit mod'), 18)
+    LayoutHelpers.AtLeftTopIn(title, panel, 20, 16)
+    local help = Theme.Paragraph(panel, 13, C.muted)
+    help.Left:Set(title.Left)
+    help.Right:Set(function() return panel.Right() - Scale(20) end)
+    help.Top:Set(function() return title.Bottom() + Scale(8) end)
+    help:SetText(T('Choose a local mod. To add one, put its unzipped folder here with mod_info.lua at the top ' ..
+        'level, then restart the client.'))
+    local path = FafLibrary_ModsFolder()
+    local copy = Theme.Button(panel, T('Copy path'), function(button)
+        button:SetLabel(CopyToClipboard(path) and T('Copied') or T('Copy failed'))
+    end, 'ghost', { icon = 'copy', width = 162, height = 28 })
+    copy.Right:Set(help.Right)
+    copy.Top:Set(function() return help.Bottom() + Scale(4) end)
+    local location = Theme.Cell(panel, 12, C.accent)
+    location.Left:Set(title.Left)
+    location.Right:Set(function() return copy.Left() - Scale(8) end)
+    LayoutHelpers.AtVerticalCenterIn(location, copy)
+    Theme.SetText(location, path)
+    local search = Theme.TextField(panel, 320, T('Search name, author or folder'), 'search', 80)
+    search.Left:Set(title.Left)
+    search.Top:Set(function() return copy.Bottom() + Scale(10) end)
+
+    local function Close() cover:Destroy() end
+    cover.Close = Close
+    local list
+    local function Review()
+        local item = list:Selected()
+        if not item then return end
+        Close()
+        import('/scfa/modules/lua/ui/launcher/upload.lua').Open(launcher, {
+            kind = 'mod', name = item.name, folder = item.folder, version = item.mod.version, uid = item.key,
+            icon = Widgets.ModIcon(item.mod),
+        })
+    end
+    local review = Theme.Button(panel, T('Review'), Review, 'primary', { width = 140 })
+    review.Right:Set(help.Right)
+    LayoutHelpers.AtBottomIn(review, panel, 16)
+    local cancel = Theme.Button(panel, T('Cancel'), Close, 'secondary', { width = 110 })
+    cancel.Right:Set(function() return review.Left() - Scale(10) end)
+    cancel.Top:Set(review.Top)
+    list = Widgets.VirtualList(panel, {
+        { Mark('Mod'), 0.36, function(item) return item.name end,
+            thumbnail = function(item) return Widgets.ModIcon(item.mod) end },
+        { Mark('Version'), 0.13, function(item) return tostring(item.mod.version or '') end, C.muted },
+        { Mark('Author'), 0.21, function(item) return item.mod.author or '' end, C.muted },
+        { Mark('Folder'), 0.30, function(item) return item.folder end, C.subtle },
+    }, function(item, double)
+        review:SetEnabled(true)
+        if double then Review() end
+    end, { sort = false })
+    list.Left:Set(title.Left)
+    list.Right:Set(help.Right)
+    list.Top:Set(function() return search.Bottom() + Scale(10) end)
+    list.Bottom:Set(function() return review.Top() - Scale(12) end)
+    Theme.SizeFromEdges(list)
+    local empty = Theme.Text(panel, '', 13, C.muted)
+    LayoutHelpers.AtCenterIn(empty, list)
+    local function Filter(text)
+        local items = SubmissionList(installed, text)
+        list.selectedKey = false
+        review:SetEnabled(false)
+        if list.ResetScroll then list:ResetScroll() else list.top = 1 end
+        list:SetItems(items)
+        Theme.SetText(empty, table.getn(items) == 0 and
+            (text == '' and T('No local mod folders found.') or T('No mods match your search.')) or '')
+    end
+    search:OnChange(Filter)
+    Filter('')
 end
 
 -- Only create labels for complete lines above the fixed action area. Metadata scrolls too,
@@ -245,6 +336,14 @@ function Build(launcher, page)
     end, 'secondary', { icon = 'search', width = 120 })
     view.searchButton.Left:Set(function() return view.recommended.Right() + Scale(18) end)
     view.searchButton.Top:Set(view.search.Top)
+    if rawget(_G, 'FafLibrary_Upload') and rawget(_G, 'FafLibrary_ModsFolder') then
+        view.submit = Theme.Button(page, T('Submit mod'), function()
+            pcall(Mods().ClearCache)
+            ChooseMod(launcher, view:Installed())
+        end, 'secondary', { icon = 'upload', height = low and 30 or 34 })
+        view.submit.Right:Set(page.Right)
+        LayoutHelpers.AtVerticalCenterIn(view.submit, view.tabs)
+    end
 
     -- The list on the left, the details on the right.
     local listArea, details = Widgets.ListAndDetails(page, top, view.search, low and 340 or 400,
@@ -383,7 +482,7 @@ function Build(launcher, page)
         local folder = installed and FolderOf(installed)
         if folder then
             import('/scfa/modules/lua/ui/launcher/upload.lua').Open(launcher, { kind = 'mod', folder = folder,
-                name = item.name, icon = view.picture.path })
+                name = installed.name, version = installed.version, uid = item.uid, icon = view.picture.path })
         end
     end, 'ghost', { icon = 'upload', height = 30 })
     view.uploadButton.Left:Set(textLeft)
@@ -579,6 +678,65 @@ function Build(launcher, page)
         end
     end
 
+    -- One outstanding lookup, even when the player scrolls quickly through installed mods.
+    function view:PublicationStatus(uid)
+        local account = launcher.lastStatus or {}
+        local now = GetSystemTimeSeconds()
+        local check = self.vaultCheck
+        if check and check.job then
+            local reply = FafLibrary_Job(check.job)
+            if reply and reply.state == 'working' then return T('Vault: checking...') end
+            check.job = nil
+            local body = reply and reply.state == 'done' and reply.data
+            local source = body and body.data and body.data[1]
+            if source and source.attributes and source.attributes.uid == check.uid then
+                check.exists = true
+                local latest = source
+                local target
+                for _, row in (body.included or {}) do
+                    if row.type == 'mod' and row.relationships and row.relationships.latestVersion then
+                        target = row.relationships.latestVersion.data
+                    end
+                end
+                if target and target.id ~= source.id then
+                    latest = nil
+                    for _, row in (body.included or {}) do
+                        if row.type == target.type and row.id == target.id then latest = row end
+                    end
+                end
+                local a = latest and latest.attributes
+                check.version = a and tonumber(a.version)
+                if a and a.version and a.hidden == false then
+                    check.label = T('Vault: published v%s', tostring(a.version))
+                elseif a and a.version and a.hidden == true then
+                    check.label = T('Vault: hidden v%s (review status unknown)', tostring(a.version))
+                end
+            elseif body and body.data and not source then
+                check.label = T('Vault: UID not listed')
+            end
+        end
+        if account.lobby ~= 'signedin' then return T('Vault: sign in to check') end
+        if not rawget(_G, 'FafLibrary_Api') or not string.find(uid, '^[%w%-_]+$') then
+            return T('Vault: unavailable')
+        end
+        if not check or check.uid ~= uid or check.login ~= account.login or now >= check.expires then
+            check = { uid = uid, login = account.login, expires = now + 60 }
+            if account.login and rawget(_G, 'GetPreference') then
+                local submissions = GetPreference('scfa_vault_submissions') or {}
+                check.submitted = tonumber(submissions[account.login .. ':' .. uid])
+            end
+            self.vaultCheck = check
+            check.job = FafLibrary_Api('/data/modVersion', { filter = 'uid=="' .. uid .. '"',
+                include = 'mod,mod.latestVersion', ['page[size]'] = '1' })
+            if check.job then return T('Vault: checking...') end
+        end
+        local label = check.label or T('Vault: unavailable')
+        if check.submitted and check.submitted > (check.version or 0) then
+            label = label .. '\n' .. T('Submitted v%s: awaiting vault confirmation', tostring(check.submitted))
+        end
+        return label, check.exists
+    end
+
     function view:ShowDetails()
         local item = self.selected
         if not item then
@@ -602,6 +760,9 @@ function Build(launcher, page)
         if self.tab == 'local' then
             table.insert(lines, (item.ui_only and T('UI mod') or T('Sim mod')) .. '  -  ' ..
                 T('version %s', tostring(item.version or '')))
+            local status, existing = self:PublicationStatus(item.uid)
+            table.insert(lines, status)
+            self.uploadButton:SetLabel(existing and T('Upload New Version') or T('Upload to FAF'))
             if item.author and item.author ~= '' then
                 table.insert(lines, T('By %s', item.author))
             end

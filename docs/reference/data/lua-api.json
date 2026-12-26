@@ -16777,6 +16777,34 @@
   {
    "state": "user",
    "class": null,
+   "name": "FafLibrary_PreviewModUpdate",
+   "help": "number, string FafLibrary_PreviewModUpdate{uid=, version=} - previews a new release of a vault mod.",
+   "origin": "scfa-re",
+   "since": "next release",
+   "arguments": [
+    {
+     "name": "options",
+     "type": "table",
+     "fields": [
+      "uid",
+      "version"
+     ]
+    }
+   ],
+   "returns": [
+    {
+     "type": "number"
+    },
+    {
+     "type": "string"
+    }
+   ],
+   "signature": "help",
+   "file": "src/moho/app/LauncherLibrary.cpp"
+  },
+  {
+   "state": "user",
+   "class": null,
    "name": "FafLibrary_Releases",
    "help": "number FafLibrary_Releases() - this engine's releases on GitHub, newest first, as the job's data.",
    "origin": "scfa-re",

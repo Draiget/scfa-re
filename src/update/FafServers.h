@@ -63,8 +63,8 @@ namespace scfa::update
   CacheFolderIn(const std::filesystem::path& cache, const std::filesystem::path& data);
 
   /**
-   * How the game signs in to `server`: its addresses, the FAF client's id, the lobby's scopes, and the label its token
-   * is sealed under.
+   * How the game signs in to `server`: its addresses, the FAF client's id, the lobby and mod upload scopes, and the
+   * label its token is sealed under.
    */
   [[nodiscard]] scfa::online::FafEndpoints GameEndpoints(const FafServer& server);
 } // namespace scfa::update
