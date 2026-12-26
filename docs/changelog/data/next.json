@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-26",
   "previous": "2026.12.005",
-  "commit": "39740379d74d6df4b366c36de573b2b8aff39488",
+  "commit": "cda320046c1fd6e0dada5fd9315d47795df43945",
   "areas": [
     {
       "name": "Speed",
@@ -29,6 +29,13 @@
           "text": "On Windows the interface now rarely freezes for a few milliseconds while it checks which keys are held down.",
           "commits": [
             "8767d31c3"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "The simulation of very large battles runs about 2 percent faster.",
+          "commits": [
+            "cea0f302c"
           ]
         }
       ]

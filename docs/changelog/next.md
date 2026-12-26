@@ -2,15 +2,16 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2026-12-26 · up to [`3974037`](https://github.com/Draiget/scfa-re/commit/39740379d74d6df4b366c36de573b2b8aff39488) · changes since [2026.12.005](2026.12.005.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.005...master)
+On master, in no release yet. Last change 2026-12-26 · up to [`cda3200`](https://github.com/Draiget/scfa-re/commit/cda320046c1fd6e0dada5fd9315d47795df43945) · changes since [2026.12.005](2026.12.005.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.005...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 17 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 1 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 3 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 34
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 17 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 1 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 4 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 34
 
 ## Speed
 
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> With the network graph open, the windows around it cost the graphics card less to draw. <a href="https://github.com/Draiget/scfa-re/commit/11ca65f4d" title="Commit 11ca65f"><img src="badges/commit.svg" alt="commit 11ca65f" height="14" align="absmiddle"></a>
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> With hundreds of maps or mods the menu no longer stops for seconds the first time it lists them after a start of the PC. [#1152](https://github.com/Draiget/scfa-re/pull/1152) <a href="https://github.com/Draiget/scfa-re/commit/e57af1140" title="Commit e57af11"><img src="badges/commit.svg" alt="commit e57af11" height="14" align="absmiddle"></a>
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> On Windows the interface now rarely freezes for a few milliseconds while it checks which keys are held down. <a href="https://github.com/Draiget/scfa-re/commit/8767d31c3" title="Commit 8767d31"><img src="badges/commit.svg" alt="commit 8767d31" height="14" align="absmiddle"></a>
+- <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> The simulation of very large battles runs about 2 percent faster. <a href="https://github.com/Draiget/scfa-re/commit/cea0f302c" title="Commit cea0f30"><img src="badges/commit.svg" alt="commit cea0f30" height="14" align="absmiddle"></a>
 
 ## Gameplay
 
