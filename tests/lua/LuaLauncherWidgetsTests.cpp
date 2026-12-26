@@ -816,6 +816,40 @@ namespace
     EXPECT_GT(Num("return list.first"), Num("return after"));
   }
 
+  // An area can hold more than its rows, a heading say: the list knows the height of a row, for the drag and the fling.
+  TEST_F(
+    LuaLauncherWidgets,
+    AFingerMovesAListByTheHeightOfItsRows
+  )
+  {
+    InstallRealAnimFling();
+    Run(R"(
+      area = Control()
+      area:Place(0, 0, 200, 100) -- 5 visible rows of 16 px under a heading of 20 px
+      list = { first = 1 }
+      function list:Scrolled() return self.first, 5, 40 end
+      function list:ScrollToFloat(pos) self.first = pos end
+      function list.PixelsPerRow() return 16 end
+      FollowFinger(area, list, function(first) list:ScrollToFloat(first) end)
+      area:ScrollTouch('drag', -16)
+    )");
+    EXPECT_NEAR(Num("return list.first"), 2.0, 0.001);
+
+    // The same fling on a list whose rows are twice as high goes half as many rows.
+    Run(R"(
+      high = { first = 2 }
+      function high:Scrolled() return self.first, 5, 40 end
+      function high:ScrollToFloat(pos) self.first = pos end
+      function high.PixelsPerRow() return 32 end
+      highArea = Control()
+      highArea:Place(0, 0, 200, 100)
+      FollowFinger(highArea, high, function(first) high:ScrollToFloat(first) end)
+      area:ScrollTouch('fling', -400) highArea:ScrollTouch('fling', -400) StepAnim(0.05)
+    )");
+    EXPECT_GT(Num("return high.first"), 2.0);
+    EXPECT_NEAR(Num("return list.first - 2"), 2.0 * Num("return high.first - 2"), 0.001);
+  }
+
   TEST_F(
     LuaLauncherWidgets,
     FollowFingerFlingSurvivesSmoothScrollJumpOnSameAreaKey
@@ -1646,6 +1680,9 @@ namespace
       notchZero = RealTheme.WheelNotches({ WheelRotation = 0, WheelDelta = 120 })
     )");
 
+    // What a finger on the list goes by, whichever of the two is given to FollowFinger.
+    EXPECT_EQ(Num("return owner.PixelsPerRow()"), 25.0);
+    EXPECT_EQ(Num("return rowScroller.PixelsPerRow()"), 25.0);
     EXPECT_EQ(Num("return runningBeforeDestroy"), 1.0);
     EXPECT_EQ(Str("return cmdsDuringScroll"), "ren_BackdropMotion 1");
     EXPECT_EQ(Num("return runningAfterDestroy"), 0.0);
