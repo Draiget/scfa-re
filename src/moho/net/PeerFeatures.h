@@ -69,6 +69,12 @@ namespace moho
     /// Every build since Queue Over Dying Structures (`ui_QueueOverDying`): its placement over a destroyed structure
     /// whose body is still there is allowed only in a lockstep game where every player still in it announces this.
     QueueOverDying = 15,
+    /// Every build since the player handicap: this client's sim has `EScfaSimFix::ResourceBonus`. A game with the lobby
+    /// option on starts only when every player announces it (CMatchLobby checks).
+    ResourceBonus = 16,
+    /// Every build since building from the edge of the range: this client's sim has `EScfaSimFix::BuildFromReach`. A
+    /// game with the lobby option on starts only when every player announces it (CMatchLobby checks).
+    BuildFromReach = 17,
   };
 
   /// The feature's name as the lobby script sees it in `CLobby.GetPeers`' `features` table; nullptr for a bit this

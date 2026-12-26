@@ -619,6 +619,9 @@ function Build(panel, dialog, onPlace)
         end
     end
 
+    view.root = panel
+    view.Repaint = view.Paint
+
     OnWheel = function(event)
         return scroll and scroll:OnWheel(event) or true
     end
@@ -678,6 +681,10 @@ function Build(panel, dialog, onPlace)
         end
         lastGeom = g
         local cx0 = W / 2
+        if not view.opened then
+            view.opened = true
+            canvas.Open(W, H)
+        end
         -- Title with its lines (holoTitle)
         Text(layer, cx0, 47, LOC('<LOC _Options>Options'), 27, 'fff4fbfc', 'title', 'middle')
         local tw = string.len('Options') * 27 * 0.3 + 30

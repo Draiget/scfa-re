@@ -11,7 +11,12 @@
 # builds and copies the result into the FAF run folders. Visual Studio 2022
 # (Open Folder) and VS Code (CMake Tools) use the same presets.
 
-cmake_minimum_required(VERSION 3.25)
+include("${CMAKE_CURRENT_LIST_DIR}/cmake/ScfaPolicy.cmake" NO_POLICY_SCOPE)
+if(CMAKE_VERSION VERSION_LESS _scfa_release)
+  message(FATAL_ERROR "The build needs CMake ${_scfa_release} or newer, and this one is ${CMAKE_VERSION}.\n"
+    "`scfa build` brings the right one by itself. For a build of your own: scfa fetch, which says where it is")
+endif()
+cmake_minimum_required(VERSION ${_scfa_release})
 # CMake 4.5 advises against commands for a whole folder, such as add_compile_options, and our presets take a warning for
 # an error. The options of a build are for every target on purpose (cmake/settings), and the dependencies use them too.
 if(CMAKE_VERSION VERSION_GREATER_EQUAL 4.5)
@@ -34,12 +39,6 @@ option(SCFA_FLOWFIELD_PATHING "Build the experimental flow-field pathing" ON)
 if(SCFA_FLOWFIELD_PATHING)
   add_compile_definitions(SCFA_FLOWFIELD_PATHING=1)
 endif()
-
-# No source here or in a dependency has a C++20 module. A dependency that is written for CMake 3.28 or later, as SDL3 is,
-# would have its C++ files read for modules before each is compiled: that takes time, and puts options into a file that the
-# check of the settings (cmake/ScfaCheckSettings.cmake) does not let pass.
-# https://cmake.org/cmake/help/latest/variable/CMAKE_CXX_SCAN_FOR_MODULES.html
-set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 
 # What the build is for, before CMake asks for a configuration: cmake/settings/modes.cmake
 include("${CMAKE_CURRENT_LIST_DIR}/cmake/ScfaSettings.cmake")
@@ -168,12 +167,9 @@ add_subdirectory(cmake/deps/sdl3)
 # --- Profiler (optional Tracy integration) --------------------------------------------
 if(SCFA_ENABLE_TRACY)
   include(FetchContent)
-  FetchContent_Declare(
-    tracy
-    GIT_REPOSITORY https://github.com/wolfpld/tracy.git
-    GIT_TAG        v0.14.1
-    GIT_SHALLOW    TRUE
-  )
+  include(ScfaTools)
+  scfa_library_of(_scfa_tracy tracy)
+  FetchContent_Declare(tracy URL ${_scfa_tracy_URLS} URL_HASH SHA256=${_scfa_tracy_SHA256})
   # Tracy's own CMake builds the TracyClient target. A static client that only
   # collects while a profiler is connected.
   set(TRACY_ENABLE ON)

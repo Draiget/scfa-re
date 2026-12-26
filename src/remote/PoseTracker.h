@@ -38,6 +38,7 @@ namespace moho
 
 namespace scfa::remote::wire
 {
+  class CClientTables;
   class CSessionTableWriters;
 } // namespace scfa::remote::wire
 
@@ -212,14 +213,16 @@ namespace scfa::remote
     /**
      * The lane of view slot `view`: the units and blips of `held` (what its client holds after this beat, by ascending
      * `id`) with a pose; whole for one not in `heldBefore` (last beat's), reset this beat, seen again, or with `fresh`
-     * (a client that holds nothing).
+     * (a client that holds nothing). `tables`: the client's, for its ids of the animations' names
+     * (`wire::EncodePoseLane`).
      */
     [[nodiscard]] bool EncodeView(
       std::size_t view,
       std::span<const SHeldPose> held,
       std::span<const SHeldPose> heldBefore,
       bool fresh,
-      wire::BitWriter& out
+      wire::BitWriter& out,
+      wire::CClientTables* tables = nullptr
     ) const;
 
     /**
@@ -253,7 +256,8 @@ namespace scfa::remote
       std::span<const float> priority,
       std::uint32_t beat,
       std::vector<SOwedPose>& owed,
-      wire::BitWriter& out
+      wire::BitWriter& out,
+      wire::CClientTables* tables = nullptr
     ) const;
 
     /** Units with a pose now (counted on asking); bones changed this beat. */

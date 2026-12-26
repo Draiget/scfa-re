@@ -25,6 +25,8 @@
 #include "scfa/core/diagnostics/CommandLineRedact.h"
 #include "scfa/core/diagnostics/CrashHooks.h"
 #include "scfa/core/diagnostics/CrashReport.h"
+#include "scfa/core/diagnostics/FirstUseText.h"
+#include "scfa/core/diagnostics/ReportNames.h"
 #include "scfa/core/containers/String.h"
 #include "scfa/core/utils/Global.h"
 #include "scfa/core/utils/Logging.h"
@@ -47,7 +49,7 @@ namespace scfa::diag
 
     SectionRegistry& SectionRegistryInstance()
     {
-      static SectionRegistry registry;
+      constinit static SectionRegistry registry;
       return registry;
     }
 
@@ -64,10 +66,11 @@ namespace scfa::diag
     volatile LONG sReportState = kReportIdle;
     thread_local bool tWritingReport = false; // this thread writes the report now (a nested fault)
 
-    // This report's paths (CrashReportPath, CrashDumpPath), named when a
-    // report starts (NameReport), or on first use.
-    char sReportPath[MAX_PATH * 2] = {};
-    char sDumpPath[MAX_PATH * 2] = {};
+    // The paths that CrashReportPath, CrashDumpPath and CrashLatestReportPath
+    // give. Any thread may ask, and so may a crash in the middle of making them.
+    constexpr std::size_t kPathBytes = MAX_PATH * 2;
+    constinit ReportNames<kPathBytes> gReportNames;
+    constinit FirstUseText<kPathBytes> gLatestReportPath;
 
     // One fprintf + flush per line. If the process dies mid-report, every completed line is already on disk.
     // Format-checked by the compiler, as a mismatched argument would fault inside the crash handler.
@@ -114,7 +117,8 @@ namespace scfa::diag
 
     // `<exe dir>\scfa_crash_YYYYMMDD_HHMMSS.txt`, `_assert.txt` for a failed assertion's report (the game goes on after
     // one, so the crash after it keeps it), and the dump beside it with the same stem.
-    void NameReport(
+    void WriteReportNames(
+      ReportNames<kPathBytes>::Names& names,
       const bool assertion
     )
     {
@@ -138,41 +142,38 @@ namespace scfa::diag
           extension
         );
       };
-      name(sReportPath, sizeof(sReportPath), ".txt");
-      name(sDumpPath, sizeof(sDumpPath), ".dmp");
+      name(names.report, sizeof(names.report), ".txt");
+      name(names.dump, sizeof(names.dump), ".dmp");
+    }
+
+    const ReportNames<kPathBytes>::Names& NewestReportNames()
+    {
+      return gReportNames.Newest([](ReportNames<kPathBytes>::Names& names) {
+        WriteReportNames(names, false);
+      });
     }
 
   } // namespace
 
-  // The newest report's timestamped path (NameReport).
+  // The newest report's timestamped path.
   const char* CrashReportPath()
   {
-    if (sReportPath[0] == '\0') {
-      NameReport(false);
-    }
-    return sReportPath;
+    return NewestReportNames().report;
   }
 
   // Dump path pairs with the newest report: same timestamp stem, `.dmp`.
   const char* CrashDumpPath()
   {
-    if (sDumpPath[0] == '\0') {
-      NameReport(false);
-    }
-    return sDumpPath;
+    return NewestReportNames().dump;
   }
 
   const char* CrashLatestReportPath()
   {
-    static char sPath[MAX_PATH * 2] = {};
-    static bool sResolved = false;
-    if (!sResolved) {
-      sResolved = true;
+    return gLatestReportPath.Get([](char* const out, const std::size_t bytes) {
       char exeDir[MAX_PATH * 2] = {};
       ResolveExeDir(exeDir, sizeof(exeDir));
-      (void)::sprintf_s(sPath, sizeof(sPath), "%sscfa_crash_latest.txt", exeDir);
-    }
-    return sPath;
+      (void)::sprintf_s(out, bytes, "%sscfa_crash_latest.txt", exeDir);
+    });
   }
 
   namespace
@@ -522,10 +523,74 @@ namespace scfa::diag
     // Symbolised stacks for every thread
     // ------------------------------------------------------------------
 
+    // The stack of the other thread that is being walked, from its stack pointer up (one at a time, as the reports).
+    // shortcut: a deeper stack loses its outer frames in the report, a larger buffer when a report is cut short.
+    unsigned char sStackCopy[256 * 1024];
+    std::uintptr_t sStackBegin = 0; // its stack pointer
+    std::uintptr_t sStackEnd = 0;   // the end of the used stack
+    std::size_t sStackCopied = 0;
+
+    // Called while the thread is suspended: nothing here may allocate, log or use dbghelp.
+    void CopyStack(
+      const CONTEXT& context
+    )
+    {
+#if SCFA_ARCH_X86
+      sStackBegin = context.Esp;
+#else
+      sStackBegin = context.Rsp;
+#endif
+      sStackEnd = sStackBegin;
+      sStackCopied = 0;
+      MEMORY_BASIC_INFORMATION region{};
+      if (::VirtualQuery(reinterpret_cast<const void*>(sStackBegin), &region, sizeof(region)) == 0) {
+        return;
+      }
+      sStackEnd = reinterpret_cast<std::uintptr_t>(region.BaseAddress) + region.RegionSize;
+      const std::size_t used = sStackEnd - sStackBegin;
+      SIZE_T copied = 0;
+      (void)::ReadProcessMemory(
+        ::GetCurrentProcess(),
+        reinterpret_cast<const void*>(sStackBegin),
+        sStackCopy,
+        used < sizeof(sStackCopy) ? used : sizeof(sStackCopy),
+        &copied
+      );
+      sStackCopied = copied;
+    }
+
+    // StackWalk64's reads: the stack from the copy (the thread runs again), everything else from the process.
+    BOOL CALLBACK ReadStackCopy(
+      const HANDLE process,
+      const DWORD64 address,
+      void* const buffer,
+      const DWORD bytes,
+      DWORD* const read
+    )
+    {
+      // x86: dbghelp may sign-extend an address above 2 GB.
+      const auto at = static_cast<std::uintptr_t>(address);
+      if (at >= sStackBegin && at < sStackEnd) {
+        const std::size_t offset = at - sStackBegin;
+        if (offset + bytes > sStackCopied) {
+          *read = 0;
+          return FALSE;
+        }
+        std::memcpy(buffer, sStackCopy + offset, bytes);
+        *read = bytes;
+        return TRUE;
+      }
+      SIZE_T done = 0;
+      const BOOL ok = ::ReadProcessMemory(process, reinterpret_cast<const void*>(at), buffer, bytes, &done);
+      *read = static_cast<DWORD>(done);
+      return ok;
+    }
+
     std::uint32_t CaptureThreadFrames(
       HANDLE thread,
       CONTEXT& context,
-      std::uintptr_t* frames
+      std::uintptr_t* frames,
+      const PREAD_PROCESS_MEMORY_ROUTINE64 readMemory
     )
     {
       std::uint32_t count = 0;
@@ -557,7 +622,7 @@ namespace scfa::diag
             thread,
             &frame,
             &context,
-            nullptr,
+            readMemory,
             ::SymFunctionTableAccess64,
             ::SymGetModuleBase64,
             nullptr
@@ -590,12 +655,6 @@ namespace scfa::diag
       }
     }
 
-    struct SuspendedThread
-    {
-      DWORD id = 0;
-      HANDLE handle = nullptr;
-    };
-
     void WriteFaultingThreadStack(
       std::FILE* const sink,
       const CrashReportContext& context
@@ -609,7 +668,7 @@ namespace scfa::diag
         // this IS the faulting thread.
         CONTEXT contextCopy = *context.exceptionInfo->ContextRecord;
         std::uintptr_t frames[kMaxFramesPerThread] = {};
-        const std::uint32_t frameCount = CaptureThreadFrames(::GetCurrentThread(), contextCopy, frames);
+        const std::uint32_t frameCount = CaptureThreadFrames(::GetCurrentThread(), contextCopy, frames, nullptr);
         WriteThreadStackLines(sink, "fault", ::GetCurrentThreadId(), frames, frameCount);
       } else {
         ReportLine(sink, "[fault] no SEH context; see scfa_diag.log [STACK] records");
@@ -653,6 +712,8 @@ namespace scfa::diag
         if (thread == nullptr) {
           continue;
         }
+        // Until ResumeThread, only system calls: the stopped thread may hold the heap lock, the loader lock or ntdll's
+        // function table lock, and whatever then takes it (dbghelp, any allocation) waits for ever.
         if (::SuspendThread(thread) == static_cast<DWORD>(-1)) {
           (void)::CloseHandle(thread);
           continue;
@@ -660,12 +721,13 @@ namespace scfa::diag
 
         CONTEXT context{};
         context.ContextFlags = CONTEXT_FULL;
-        std::uintptr_t frames[kMaxFramesPerThread];
-        std::uint32_t frameCount = 0;
-        if (::GetThreadContext(thread, &context) != FALSE) {
-          frameCount = CaptureThreadFrames(thread, context, frames);
+        const bool stopped = ::GetThreadContext(thread, &context) != FALSE;
+        if (stopped) {
+          CopyStack(context);
         }
         (void)::ResumeThread(thread);
+        std::uintptr_t frames[kMaxFramesPerThread];
+        const std::uint32_t frameCount = stopped ? CaptureThreadFrames(thread, context, frames, &ReadStackCopy) : 0;
         (void)::CloseHandle(thread);
 
         WriteThreadStackLines(sink, "thread", entry.th32ThreadID, frames, frameCount);
@@ -879,9 +941,12 @@ namespace scfa::diag
         (void)::InterlockedExchange(&sReportState, next);
       }
     } const stateOnExit{assertion ? kReportIdle : kReportFatalWritten};
-    NameReport(assertion);
+    const char* const reportPath = gReportNames
+                                     .Name([assertion](ReportNames<kPathBytes>::Names& names) {
+      WriteReportNames(names, assertion);
+    }).report;
 
-    std::FILE* sink = std::fopen(CrashReportPath(), "w");
+    std::FILE* sink = std::fopen(reportPath, "w");
     if (sink == nullptr) {
       return false;
     }

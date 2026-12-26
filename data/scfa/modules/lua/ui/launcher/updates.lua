@@ -38,7 +38,13 @@ local kFailedRecheckSeconds = 300 -- a check that failed (no answer, a download 
 -- A host, join or search runs a check first when the last one finished longer ago than this: FAF's client checks
 -- before every game, and a game on older files than the other players' is another game version.
 local kMatchCheckSeconds = 300
-local kCheckedKey = 'scfa_gamefiles_checked' -- front-end data: GetSystemTimeSeconds() of the last finished check
+local kCheckedKey = 'scfa_gamefiles_checked_' -- front-end data: GetSystemTimeSeconds() of the last finished check
+
+--- Each featured mod has files of its own, and the game can change them while it runs (switchmod.lua).
+local function CheckedKey()
+    local status = rawget(_G, 'FafOnline_Status') and FafOnline_Status() or {}
+    return kCheckedKey .. tostring(status.loadedMod or '')
+end
 
 local function FrontEndValue(key)
     local ok, value = pcall(GetFrontEndData, key)
@@ -379,7 +385,7 @@ function Updates:PollGameFiles()
             self:ResumeMatch(tostring(state.message))
             return
         end
-        SetFrontEndValue(kCheckedKey, GetSystemTimeSeconds())
+        SetFrontEndValue(CheckedKey(), GetSystemTimeSeconds())
         local staged = StagedGameVersion()
         if staged and self.stagedGameVersion ~= staged then
             self.stagedGameVersion = staged
@@ -431,6 +437,11 @@ function Updates:SafeToRebuild()
     if not launcher or launcher:Busy() or launcher.resume then
         return false
     end
+    -- Options that are changed and not applied yet would be lost.
+    local options = launcher.page == 'options' and launcher.optionsView
+    if options and options.pending and options:Changed() > 0 then
+        return false
+    end
     -- The battle loading (or its load flag still up on the front end it just left to): once it runs, or is gone.
     if Battle.Loading and Battle.Loading() and not Battle.InBattle() then
         return false
@@ -475,8 +486,10 @@ function Updates:ApplyGameFiles(after)
         if not passing and not self.applyRefusedShown then
             self.applyRefusedShown = true
             WARN('LAUNCHER: game files: FAF game version ' .. tostring(version) .. ' not in place yet: ' .. tostring(why))
-            self:Notify(T('FAF game version %s not installed yet', tostring(version)),
-                T("A game file is in use (another game or FAF's client). It installs once that closes."), nil)
+            if not after then -- else the game that waits for it says why it doesn't start
+                self:Notify(T('FAF game version %s not installed yet', tostring(version)),
+                    T("A game file is in use (another game or FAF's client). It installs once that closes."), nil)
+            end
         end
         return false, why
     end
@@ -531,7 +544,7 @@ end
 
 --- Whether the last check of FAF's game files finished within kMatchCheckSeconds.
 function Updates:GameFilesFresh()
-    local at = FrontEndValue(kCheckedKey)
+    local at = FrontEndValue(CheckedKey())
     return type(at) == 'number' and GetSystemTimeSeconds() - at <= kMatchCheckSeconds
 end
 
@@ -726,9 +739,10 @@ function Updates:Open(list, heading)
             end },
         { 'button', id = 'later', label = heading and T('Close') or T('Later'), kind = 'secondary', width = 120,
             at = { bottom = 20 }, onClick = function() self:Close() end },
-        { 'label', id = 'hint', text = hintText, size = 12, color = C.subtle,
-            at = { alignLeft = 'title', centerYOn = 'later' } },
-        { 'document', id = 'document', at = { alignLeft = 'title', right = 16, below = { 'note', 16 }, bottomAbove = { 'later', 14 } } },
+        { 'paragraph', id = 'hint', text = hintText, size = 12, color = C.subtle, maxLines = 4,
+            at = { alignLeft = 'title', right = 26, bottomAbove = { 'later', 12 } } },
+        { 'document', id = 'document', at = { alignLeft = 'title', right = 16, below = { 'note', 16 },
+            bottomAbove = { heading and 'later' or 'hint', 14 } } },
     } })
     self.dialog = cover
     cover.Close = function() self:Close() end
