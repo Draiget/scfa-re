@@ -18,8 +18,8 @@ local P = Vector.Parts
 local N = P.N
 local Argb = Glass.Argb
 
-local kPages = { 'Standard', 'Chart', 'Graph', 'Dual' }
-local kPageIcon = { Standard = 1, Chart = 2, Graph = 3, Dual = 4 }
+local kPages = { 'Analysis', 'Standard', 'Chart', 'Graph', 'Dual' }
+local kPageIcon = { Analysis = 5, Standard = 1, Chart = 2, Graph = 3, Dual = 4 }
 -- The graph's statistics: FAF's list and order (hotstats.lua info_dialog), its paths into the score data and the
 -- rates' factor.
 local kStats = {
@@ -48,6 +48,7 @@ local kPageIcons = {
     '<path d="M4 20V11h3.5v9M10.25 20V5h3.5v15M16.5 20v-6H20v6M2 20.5h20"/>',
     '<path d="M3 20h18M4 17l5-6 4 3 7-9"/>',
     '<path d="M3 4h18v7H3zM5 9l3-3 3 2 4-3M3 13h18v7H3zM6 20v-3M10 20v-5M14 20v-2M18 20v-4"/>',
+    '<path d="M3 20V4M3 20h18M5 15l5-7 5 5 6-9M5 9l5 6 5-4 6 6"/>',
 }
 -- FAF's table: its three sets of columns and their value kinds (score.lua tabs), in the design's words.
 local kTables = {
@@ -139,18 +140,25 @@ function Close()
 end
 
 --- Opens the screen: `victory` true, false or nil (FAF's title: Victory, Defeat, Score); `onExit` for Exit.
-function Open(victory, scoreData, onExit)
+function Open(victory, scoreData, onExit, onClassic, replay)
     Close()
+    local report = import('/scfa/modules/lua/ui/game/matchreport.lua')
+    local players = replay and replay.players or Players(scoreData)
+    local units = Widgets.FrameUnits and { Widgets.FrameUnits() } or { 1536, 864 }
+    if table.getn(players) == 0 or units[1] < 936 or units[2] < 576 then
+        return nil
+    end
     GetCursor():Show()
     local frame = GetFrame(0)
     local root = Group(frame, 'end of game layer')
+    -- Allow the score hook to clean up even if constructing the modal fails.
+    current = { root = root }
     LayoutHelpers.FillParent(root, frame)
     root.Depth:Set(frame:GetTopmostDepth() + 1) -- once: a function would count this layer itself
     root:DisableHitTest()
-    local units = Widgets.FrameUnits and { Widgets.FrameUnits() } or { 1536, 864 }
     local cover = Widgets.Modal(root, math.min(1832 * 0.8, units[1] - 16), math.min(1020 * 0.8, units[2] - 16),
         { bare = true, dim = 'b8000000' })
-    cover.Close = function() end -- the game is over: only Exit leaves
+    cover.Close = replay and Close or function() end
     local panel = cover.panel
     local skin = Frame.Faction(UIUtil.GetCurrentSkinName and UIUtil.GetCurrentSkinName() or 'uef')
     Frame.Attach(panel, 'holo', skin, 0)
@@ -162,15 +170,14 @@ function Open(victory, scoreData, onExit)
     local screen = { root = root, panel = panel, page = 1, table = 1, type = 1, sort = 1, down = true, fixed = {},
         body = {}, stat = 5, dd = false, hov = nil, chart = 1 }
     current = screen
-    local players = Players(scoreData)
 
     -- Title, the match's line, the tabs.
-    local title = victory == true and 'Victory' or victory == false and 'Defeat' or 'Score'
+    local title = replay and 'Replay analysis' or victory == true and 'Victory' or victory == false and 'Defeat' or 'Score'
     canvas.Text(screen.fixed, W / 2, 52, title, 34, 'fff4fbfc', 'title', 'middle')
     canvas.Picture(screen.fixed, W / 2 - 554, 52 - 11.56 - 9, 1108, 18, 7, 'etitle', function()
         return P.HoloTitle(T, W / 2, 52 - 34 * 0.34, 1100, string.len(title) * 34 * 0.3 + 30)
     end)
-    canvas.Text(screen.fixed, W / 2, 84, MatchLine(), 15, Argb(T.soft), false, 'middle')
+    canvas.Text(screen.fixed, W / 2, 84, replay and replay.caption or MatchLine(), 15, Argb(T.soft), false, 'middle')
 
     local Paint
     local function Tabs()
@@ -178,7 +185,7 @@ function Open(victory, scoreData, onExit)
         for i, page in kPages do
             icons[i] = kPageIcons[kPageIcon[page]]
         end
-        canvas.Tabs(screen.body, 22, W - 44, 98, math.min(250, (W - 44) / 4), kPages, icons, screen.page,
+        canvas.Tabs(screen.body, 22, W - 44, 98, math.min(250, (W - 44) / table.getn(kPages)), kPages, icons, screen.page,
             function(i)
                 screen.page = i
                 ForkThread(Paint)
@@ -300,7 +307,9 @@ function Open(victory, scoreData, onExit)
     local history = scoreData.history or {}
     local samples = table.getsize(history)
     local interval = scoreData.interval or 30
-    local endTime = math.max(GetGameTimeSeconds and GetGameTimeSeconds() or 0, (samples - 1) * interval, 1)
+    local elapsed = scoreData.seconds or math.max(GetGameTimeSeconds and GetGameTimeSeconds() or 0, (samples - 1) * interval)
+    local endTime = math.max(elapsed, 1)
+    screen.report = report.Create(scoreData, players, elapsed)
     local function Read(point, index, stat)
         local data = point and point[index]
         local v = data and data[stat[2]]
@@ -812,9 +821,15 @@ function Open(victory, scoreData, onExit)
             return
         end
         canvas.Clear(screen.body)
+        if replay then
+            report.Draw(screen, canvas, players, 40, 115, W - 80, H - 215)
+            return
+        end
         Tabs()
         local cX, cY, cW = 40, 170, W - 80
-        if kPages[screen.page] == 'Standard' then
+        if kPages[screen.page] == 'Analysis' then
+            report.Draw(screen, canvas, players, cX, cY, cW, H - 270)
+        elseif kPages[screen.page] == 'Standard' then
             Standard(cX, cY, cW)
         elseif kPages[screen.page] == 'Chart' then
             Chart(cX, cY, cW, H - 270)
@@ -828,7 +843,7 @@ function Open(victory, scoreData, onExit)
     end
 
     -- The replay's ID, a click copies it; Exit.
-    local id = UIUtil.GetReplayId and UIUtil.GetReplayId() or nil
+    local id = replay and replay.id or (not replay and UIUtil.GetReplayId and UIUtil.GetReplayId()) or nil
     local ix, iy = 40, H - 72
     canvas.Picture(screen.fixed, ix - 1, iy - 1, 252, 32, 6, 'eid', function()
         return '<path d="' .. P.Box(ix, iy, 250, 30, 5) .. '" fill="#04080a" fill-opacity=".6" stroke="#' .. T.dim .. '"/>' ..
@@ -848,7 +863,17 @@ function Open(victory, scoreData, onExit)
             return true
         end
     end)
-    canvas.Button(screen.fixed, W - 300, H - 84, 250, 52, 'Exit', 20, function()
+    if onClassic then
+        canvas.Chip(screen.fixed, W - 510, H - 72, 190, 'Classic scoreboard', false, function()
+            ForkThread(function()
+                if current == screen then
+                    Close()
+                    onClassic()
+                end
+            end)
+        end)
+    end
+    canvas.Button(screen.fixed, W - 300, H - 84, 250, 52, replay and 'Back to replays' or 'Exit', 20, function()
         if onExit then
             onExit()
         end

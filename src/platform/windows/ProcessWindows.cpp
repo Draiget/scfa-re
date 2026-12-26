@@ -230,7 +230,8 @@ namespace platform::process
     const std::string& program,
     const std::vector<std::string>& args,
     const std::string& workingFolder,
-    const std::string& logFile
+    const std::string& logFile,
+    const bool background
   )
   {
     SECURITY_ATTRIBUTES inherit{sizeof(SECURITY_ATTRIBUTES), nullptr, TRUE};
@@ -268,7 +269,7 @@ namespace platform::process
       nullptr,
       nullptr,
       TRUE,
-      CREATE_NO_WINDOW | CREATE_SUSPENDED,
+      CREATE_NO_WINDOW | CREATE_SUSPENDED | (background ? BELOW_NORMAL_PRIORITY_CLASS : 0U),
       nullptr,
       workingFolder.empty() ? nullptr : wideFolder.c_str(),
       &startup,

@@ -2338,6 +2338,13 @@ function Launcher:Refresh()
         WARN('LAUNCHER: the online page failed to update: ' .. tostring(err))
     end
     local pageView = self.activeView
+    if self.replaysView and self.replaysView ~= pageView and self.replaysView.PollAnalytics then
+        local done, why = pcall(self.replaysView.PollAnalytics, self.replaysView, true)
+        if not done and not self.reportPollFailed then
+            self.reportPollFailed = true
+            WARN('LAUNCHER: replay analysis failed to update: ' .. tostring(why))
+        end
+    end
     if pageView then
         local done, why = pcall(pageView.Refresh, pageView)
         if not done and not self.pageFailed then
@@ -4531,6 +4538,7 @@ function Launcher:ShowPage(name)
         end
     end
     if self.page == 'replays' and name ~= 'replays' and self.replaysView then
+        self.replaysView.openWhenReady = false
         self.replaysView:CancelLive()
     end
     -- The LAN page listens for games only while it shows.
