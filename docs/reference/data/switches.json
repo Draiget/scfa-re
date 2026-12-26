@@ -3065,7 +3065,7 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "live",
-   "text": "Interface: draws the blinking caret of a text box in a draw of its own. The caret has another opacity each frame, so in a draw with its neighbours it kept all of them from being drawn from last frame's layer (`ui_DrawLayers`). 0 draws it together with them. Original look with chat, net graph and Options open, GTX 1060, Direct3D 12, 1920x1080: interface pass 0.43 instead of 0.69 ms on the graphics card; no change with the remastered look."
+   "text": "Interface: draws the blinking caret of a text box in a draw of its own. The caret has another opacity each frame, so in a draw with its neighbours it kept all of them from being drawn from last frame's layer (`ui_DrawLayers`). 0 draws it together with them. Original look with chat and Options open, GTX 1060, Direct3D 12, 1920x1080: interface pass 0.43 instead of 0.69 ms on the graphics card; no change with the remastered look."
   },
   {
    "names": [
@@ -3077,7 +3077,7 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "live",
-   "text": "Interface: begins a new draw at a control that asks for it (`Control:SetDrawApart`; the net graph's lowest moving sheet does). The graph changes about ten times a second, and everything drawn before it can then still be last frame's layer (`ui_DrawLayers`). 0 draws them together. With chat, net graph and Options open, GTX 1060, Direct3D 12, 1920x1080: interface pass 0.18 instead of 0.34 ms on the graphics card in the original look, 0.23 instead of 0.25 ms in the remastered one."
+   "text": "Interface: begins a new draw at a control that asks for it (`Control:SetDrawApart`). Everything drawn before such a control can then still be last frame's layer (`ui_DrawLayers`). 0 draws them together. With chat and Options open, GTX 1060, Direct3D 12, 1920x1080: interface pass 0.18 instead of 0.34 ms on the graphics card in the original look, 0.23 instead of 0.25 ms in the remastered one."
   },
   {
    "names": [
@@ -3136,8 +3136,8 @@
    "section": "Switches",
    "default": "1",
    "startup": "`/con`",
-   "applies": "when the net graph is next built (open it again)",
-   "text": "The net graph's bars (frames, beats and their caps and marks, the server lanes) are drawn as one list of GPU rectangles per depth (`Bitmap:SetBars`), sent to the engine only when a bar changed, where the renderer draws the interface's shapes; the same pixels as before. With the graph at level 3 in a game on a GTX 1060 (Direct3D 12, 1080p, the updated look, 8 switches each way) the interface held 1264 controls instead of 1516, drew 799 instead of 1052 and read 15.5 layout values a frame instead of 52.5; the graph's own work each frame went from 0.148 to 0.102 ms. 0 keeps a bitmap per bar, moved edge by edge each sample"
+   "applies": "when the bars are next set",
+   "text": "Bars given to `Bitmap:SetBars` are drawn as one list of GPU rectangles per depth, where the renderer draws the interface's shapes; the same pixels as before. 0 keeps a bitmap per bar, moved edge by edge each sample"
   },
   {
    "names": [
@@ -7153,6 +7153,45 @@
    "startup": "`/con`",
    "applies": "at each lookup",
    "text": "the texture atlas finds a texture it holds through a table of recent lookups instead of searching its tree",
+   "group": "Renderer and graphics card"
+  },
+  {
+   "names": [
+    "ren_PerformancePanel"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "0",
+   "startup": "`/con`, the key for the frames per second, Shift+F11",
+   "applies": "live",
+   "text": "The [performance panel](../playing/PERFORMANCE_PANEL.md): frames, the simulation's speed, processor, graphics card, memory, network, and what holds the game back. At 0 nothing is measured",
+   "group": "Renderer and graphics card"
+  },
+  {
+   "names": [
+    "ren_PerformancePanelLarge"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "0",
+   "startup": "`/con`, the arrow of the panel",
+   "applies": "live",
+   "text": "1 shows the panel as the large window with tabs, bars and graphs, 0 as the small one",
+   "group": "Renderer and graphics card"
+  },
+  {
+   "names": [
+    "ren_PerformancePanelTab"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "0",
+   "startup": "`/con`, the tabs of the panel",
+   "applies": "live",
+   "text": "The open tab of the large window: 0 Overview, 1 Graphics, 2 CPU, 3 Simulation, 4 Network",
    "group": "Renderer and graphics card"
   },
   {

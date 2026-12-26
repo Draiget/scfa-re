@@ -79,6 +79,7 @@
 #include "moho/render/Backdrop.h"
 #include "moho/render/DynamicResolution.h"
 #include "moho/render/FrameLimiter.h"
+#include "moho/render/PerformanceHooks.h"
 #include "moho/render/RenderFeatures.h"
 #include "moho/render/lighting/ModernLighting.h"
 #include "moho/render/lights/WreckGlowPatch.h"
@@ -1698,9 +1699,11 @@ void CScApp::Main()
       const float frameClamp = moho::FrameLimiterShortestFrameMs();
       const float shortestFrame = frameClamp - sFrameCapCarryMs;
       if (shortestFrame > elapsed) {
+        moho::perfpanel::NoteHeldByLimit(); // Added in our engine implementation (ren_PerformancePanel)
         moho::WIN_SetWakeupTimer(shortestFrame - elapsed);
         return;
       }
+      moho::perfpanel::NoteFrameStart();
       sFrameCapCarryMs = sc_FrameTimeCarry ? std::min(elapsed - shortestFrame, frameClamp * 0.5f) : 0.0f;
       frameSeconds = static_cast<float>(elapsed * 0.001);
     }
@@ -1900,6 +1903,7 @@ void CScApp::Destroy()
     moho::gStopBackgroundSim();
   }
   sLiveReplay.reset();            // Added in our engine implementation: the player left while it waited for a live game
+  moho::perfpanel::Finish();      // Added in our engine implementation (ren_PerformanceDump)
   moho::REN_SaveGlyphCache(true); // Added in our engine implementation (ren_GlyphCache)
   moho::SCR_FlushUiScriptChunkCache(true); // Added in our engine implementation (res_UiScriptChunkCache)
   moho::WLD_Teardown();

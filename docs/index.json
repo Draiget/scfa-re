@@ -38,6 +38,7 @@
     {"file": "playing/MACOS.md", "title": "Forged Alliance (scfa-re) on a Mac", "kind": "guide", "about": "The Mac app: installing it, what it downloads, building it yourself."},
     {"file": "playing/DISPLAY.md", "title": "Display, full screen and graphics card", "kind": "guide", "about": "Where the window goes, the full-screen modes, and which graphics card draws the game."},
     {"file": "playing/KEYBOARD.md", "title": "Keyboard", "kind": "guide", "about": "The default keys on a laptop or a small keyboard without number pad and function row, and the rule for a new default key."},
+    {"file": "playing/PERFORMANCE_PANEL.md", "title": "Performance panel", "kind": "guide", "about": "How fast the game runs, what it uses of the computer and what holds it back; what each number means, and its reading as JSON."},
     {"file": "playing/TOUCH_CONTROLS.md", "title": "Touch controls", "kind": "design", "about": "Playing with fingers on a phone or tablet: the touch schemes and every gesture."},
     {"file": "playing/LAN_FILES.md", "title": "Map and sim mods from the host in a LAN game", "kind": "guide", "about": "A player who joins a LAN game gets its map and sim mods from the host's computer."},
     {"file": "playing/PHONE_SHARE.md", "title": "Share to phone", "kind": "guide", "about": "Sending the game's files from a computer to the Android app over the local network."},

@@ -84,6 +84,11 @@ namespace moho
     Shares gShares;
   } // namespace
 
+  float REN_RenderShareInUse() noexcept
+  {
+    return gShare;
+  }
+
   float REN_DynamicRenderScale(
     const float ceiling
   )

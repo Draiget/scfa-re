@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-26",
   "previous": "2026.12.005",
-  "commit": "6928e0dcc2800cdff00651e178fdefd8ba1ba73e",
+  "commit": "127dcf82cf2082e97bab6b080dc1bd362bbf35ac",
   "areas": [
     {
       "name": "Speed",
@@ -124,6 +124,46 @@
           "pulls": [
             1197
           ]
+        },
+        {
+          "type": "fixed",
+          "text": "The Frametime slider in compact Video options keeps the value you drag it to.",
+          "commits": [
+            "389022af4"
+          ],
+          "pulls": [
+            1195
+          ]
+        },
+        {
+          "type": "new",
+          "text": "Choose Exit to Menu to return to the launcher without closing the game.",
+          "commits": [
+            "4716afb47"
+          ],
+          "pulls": [
+            1135
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Hotkey labels show on the order and build buttons from the first game on, and a button without a hotkey no longer has an empty dark box.",
+          "commits": [
+            "cf19431d1"
+          ],
+          "pulls": [
+            1198
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Fixed the green preview model that stayed over a finished building while Shift was held.",
+          "commits": [
+            "71b92276b"
+          ],
+          "pulls": [
+            1211
+          ]
         }
       ]
     },
@@ -175,6 +215,26 @@
           ],
           "pulls": [
             1180
+          ]
+        },
+        {
+          "type": "new",
+          "text": "Observers can turn on Auto beside Take a slot to request a free seat.",
+          "commits": [
+            "289ff2415"
+          ],
+          "pulls": [
+            1136
+          ]
+        },
+        {
+          "type": "new",
+          "text": "In a LAN game you get a map or sim mods that you lack from the host's computer, also without internet and when FAF's vault doesn't have them. The lobby asks before it takes a mod. Every player who shares needs this engine.",
+          "commits": [
+            "1da92c1c8"
+          ],
+          "pulls": [
+            1182
           ]
         }
       ]
@@ -237,6 +297,13 @@
           "commits": [
             "088351dd1"
           ]
+        },
+        {
+          "type": "fixed",
+          "text": "On Expansion maps the ground is no longer black when the game starts with Shadow Fidelity Off.",
+          "commits": [
+            "127dcf82c"
+          ]
         }
       ]
     },
@@ -265,6 +332,16 @@
           ],
           "pulls": [
             1178
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "In games on a server, the number on a build order no longer runs ahead and jumps back after a click.",
+          "commits": [
+            "345626297"
+          ],
+          "pulls": [
+            1212
           ]
         }
       ]
@@ -311,7 +388,7 @@
       "entries": [
         {
           "type": "new",
-          "text": "**6 new Lua functions** for mods and interface scripts: `CMauiControl:SetDrawApart`, `FafGameFiles_InstallMod`, `FafLibrary_BugReportInfo`, `FafLibrary_SendBugReport`, `FafLibrary_ShowBugReports`, `Touch_SetMenuBoxes`. [What each one does](https://github.com/Draiget/scfa-re/blob/master/docs/reference/lua-added.md).",
+          "text": "**10 new Lua functions** for mods and interface scripts: `CLobby:FetchFromPeer`, `CMauiControl:SetDrawApart`, `FafGameFiles_InstallMod`, `FafLibrary_BugReportInfo`, `FafLibrary_SendBugReport`, `FafLibrary_ShowBugReports`, `ScfaLanShare_Give`, `ScfaLanShare_State` and 2 more. [What each one does](https://github.com/Draiget/scfa-re/blob/master/docs/reference/lua-added.md).",
           "made": "lua"
         },
         {
@@ -391,6 +468,16 @@
           "text": "Graphics preset Medium has clear blue water, full ground colours and full-size textures again.",
           "commits": [
             "6928e0dcc"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "On macOS, the game knows the real refresh rate of a display with a custom one, such as 120 Hz.",
+          "commits": [
+            "f57587027"
+          ],
+          "pulls": [
+            1199
           ]
         }
       ]
