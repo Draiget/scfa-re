@@ -1638,6 +1638,17 @@ set_target_properties(scfa_mesh_bone_patch_tests PROPERTIES FOLDER "Tests/Render
 add_test(NAME mesh_bone_patch COMMAND scfa_mesh_bone_patch_tests)
 set_tests_properties(mesh_bone_patch PROPERTIES LABELS "Render")
 
+# Added in our engine implementation: whether a unit's texture says where its team colour goes
+# (src/moho/mesh/TeamColourMask): pure bytes, no engine objects.
+add_executable(scfa_team_colour_mask_tests EXCLUDE_FROM_ALL mesh/TeamColourMaskTests.cpp
+  ${CMAKE_SOURCE_DIR}/src/moho/mesh/TeamColourMask.cpp)
+target_include_directories(scfa_team_colour_mask_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_compile_features(scfa_team_colour_mask_tests PRIVATE cxx_std_20)
+target_link_libraries(scfa_team_colour_mask_tests PRIVATE gtest_main)
+set_target_properties(scfa_team_colour_mask_tests PROPERTIES FOLDER "Tests/Render")
+add_test(NAME team_colour_mask COMMAND scfa_team_colour_mask_tests)
+set_tests_properties(team_colour_mask PROPERTIES LABELS "Render")
+
 # Added in our engine implementation: the text of the geometry debug view's panel (src/moho/render/GeometryDebugText):
 # pure text, no engine objects.
 add_executable(scfa_geometry_debug_tests EXCLUDE_FROM_ALL render/GeometryDebugTextTests.cpp

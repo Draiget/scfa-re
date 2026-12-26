@@ -224,6 +224,9 @@ namespace moho
     std::shared_ptr<const autolod::LevelSet> autoLevels{};
     std::shared_ptr<const autolod::ComingLevels> comingLevels{};
     bool autoLevelsTried = false;
+    /// Added in our engine implementation (ren_FarTeamColour): the nearer LOD that is drawn in place of this one,
+    /// whose texture has no team colour; null for every other LOD. The mesh owns both.
+    const MeshLOD* teamColourLod = nullptr;
   };
 
   class Mesh : public CResourceWatcher
@@ -717,6 +720,7 @@ namespace moho
   [[nodiscard]] float MeshAutoLodPixels(const GeomCamera3& viewCamera) noexcept;
   extern bool ren_MeshAutoLod;
   extern float ren_MeshAutoLodPixels;
+  extern bool ren_FarTeamColour;
   extern bool ren_WreckLod;
   extern float ren_WreckLodPixels;
 

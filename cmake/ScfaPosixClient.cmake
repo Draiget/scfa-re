@@ -192,6 +192,13 @@ target_include_directories(scfa_mesh_bone_patch_tests PRIVATE "${PROJECT_SOURCE_
 target_compile_options(scfa_mesh_bone_patch_tests PRIVATE "SHELL:-include platform/PlatformDefines.h")
 target_link_libraries(scfa_mesh_bone_patch_tests PRIVATE gtest_main)
 add_test(NAME mesh_bone_patch COMMAND scfa_mesh_bone_patch_tests)
+# Whether a unit's texture says where its team colour goes (moho/mesh/TeamColourMask.h): pure bytes.
+add_executable(scfa_team_colour_mask_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/mesh/TeamColourMaskTests.cpp"
+  "${PROJECT_SOURCE_DIR}/src/moho/mesh/TeamColourMask.cpp")
+target_include_directories(scfa_team_colour_mask_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_compile_options(scfa_team_colour_mask_tests PRIVATE "SHELL:-include platform/PlatformDefines.h")
+target_link_libraries(scfa_team_colour_mask_tests PRIVATE gtest_main)
+add_test(NAME team_colour_mask COMMAND scfa_team_colour_mask_tests)
 # The geometry debug view's panel text (moho/render/GeometryDebug.h): pure text.
 add_executable(scfa_geometry_debug_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/render/GeometryDebugTextTests.cpp"
   "${PROJECT_SOURCE_DIR}/src/moho/render/GeometryDebugText.cpp")
