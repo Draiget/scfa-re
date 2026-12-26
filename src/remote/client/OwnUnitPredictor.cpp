@@ -1261,10 +1261,22 @@ namespace scfa::remote::client
           const float sz = raw.pz + unit.ez - unit.shownAt.pz;
           const float step = PlaneLength(sx, sz);
           const float errorFlat = PlaneLength(unit.ex, unit.ez);
-          const float most = std::max(
+          float most = std::max(
             (1.0f + kCorrectionStepShare) * step,
             step + std::max(kLeastCorrectionStep, kCorrectionErrorShare * errorFlat)
           );
+          // When a correction pulls a ground unit forward along its own drawn facing (catching up after a turn or
+          // detour), allow a faster longitudinal catch-up without relaxing the sideways slide limit.
+          if (unit.motion.maxSpeed > 0.0f && unit.motion.groundFollow) {
+            const float drawnYaw = YawOf(QuatOf(unit.shownAt));
+            const float fx = std::sin(drawnYaw);
+            const float fz = std::cos(drawnYaw);
+            const float fwdCorr = -(unit.ex * fx + unit.ez * fz);
+            if (fwdCorr > 0.0f) {
+              const float catchUp = std::min(1.5f * unit.motion.maxSpeed * mConfig.beatSeconds, step + fwdCorr);
+              most = std::max(most, catchUp);
+            }
+          }
           const float dx = sx - release * unit.ex;
           const float dz = sz - release * unit.ez;
           if (errorFlat > 1e-6f && PlaneLength(dx, dz) > most) {

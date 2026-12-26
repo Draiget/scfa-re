@@ -4897,3 +4897,57 @@ TEST(
     EXPECT_LE(dYawDeg, 9.5f) << "yaw jumped past TurnRate when perUnitLead dropped effLead";
   }
 }
+
+// When a correction pulls a ground unit forward along its drawn facing, `Display()` allows a faster longitudinal
+// catch-up (capped at 1.5x max speed per tick) without accelerating pure sideways corrections.
+TEST(
+  OwnUnitPredictor,
+  ForwardCorrectionCatchesUpWithoutRelaxingSidewaysLimit
+)
+{
+  SPredictMotion tank;
+  tank.maxSpeed = 3.4f; // 0.34 u/tick at 10 Hz
+  tank.acceleration = 3.4f;
+  tank.brake = 3.4f;
+  tank.turnRateDegrees = 90.0f;
+  tank.groundFollow = true;
+  tank.leads = true;
+
+  const auto runJump = [&](const float jumpX, const float jumpZ) {
+    COwnUnitPredictor predictor;
+    SSynthTransform last{};
+    SSynthTransform cur{};
+    // Unit moving slowly (0.10 u/tick, below maxSpeed 0.34 u/tick) so baseline `(1 + 0.5) * step` would throttle
+    // longitudinal catch-up to ~0.15-0.20 u/tick, whereas the Variant 1 catch-up raises it up to 1.5 * maxSpeed * dt.
+    for (std::int32_t beat = 0; beat <= 4; ++beat) {
+      predictor.OnServerTransform(beat, kTank, At(10.0f, 10.0f + 0.10f * static_cast<float>(beat)), tank);
+      predictor.EndServerBeat(beat, true);
+      if (beat >= 2) {
+        predictor.BeginDisplay(beat - 2, 4, true);
+        EXPECT_TRUE(predictor.Display(kTank, last, cur));
+      }
+    }
+    const SSynthTransform before = cur;
+    predictor.OnServerTransform(5, kTank, At(10.0f + jumpX, 10.0f + 0.10f * 5.0f + jumpZ), tank);
+    predictor.EndServerBeat(5, true);
+    predictor.OnServerTransform(6, kTank, At(10.0f + jumpX, 10.0f + 0.10f * 6.0f + jumpZ), tank);
+    predictor.EndServerBeat(6, true);
+    predictor.BeginDisplay(3, 4, true);
+    EXPECT_TRUE(predictor.Display(kTank, last, cur));
+    return std::pair<float, float>{cur.px - before.px, cur.pz - before.pz};
+  };
+
+  // Forward jump along facing (+Z): catches up well above baseline `max(1.5*0.10, 0.10+0.10*1.0)=0.20`,
+  // capped at 1.5 * 0.34 = 0.51 u/tick.
+  const auto [fwdDx, fwdDz] = runJump(0.0f, 1.0f);
+  EXPECT_NEAR(fwdDx, 0.0f, 1e-3f);
+  EXPECT_GT(fwdDz, 0.35f);
+  EXPECT_LE(fwdDz, 1.5f * 0.34f + 0.01f);
+
+  // Pure sideways jump (+X while facing +Z): longitudinal catch-up does not fire, so the sideways step stays at the
+  // baseline cap `sqrt(0.20^2 - 0.10^2) = 0.173` instead of jumping to 0.51.
+  const auto [latDx, latDz] = runJump(1.0f, 0.0f);
+  EXPECT_LT(std::abs(latDx), 0.20f);
+  EXPECT_LT(std::abs(latDx), fwdDz * 0.5f);
+  EXPECT_GT(latDz, 0.05f);
+}
