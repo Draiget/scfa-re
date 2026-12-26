@@ -31,7 +31,6 @@
 #include <float.h>
 #include <commctrl.h>
 #include <objbase.h>
-#include <TlHelp32.h>
 
 #include "legacy/thread/Mutex.h"
 #include "CWaitHandleSet.h"
@@ -383,41 +382,6 @@ namespace
   }
 
   [[maybe_unused]] constexpr WORD kCrashDialogTemplateId = 0x7A;
-  /**
-   * Suspends every thread of this process except the calling one, so a crash report can walk their stacks without them
-   * moving. Counterpart to `ResumeSiblingThreads` semantics: callers must terminate the process afterwards.
-   */
-  void SuspendSiblingThreadsForCrashReport()
-  {
-    const HANDLE snapshot = ::CreateToolhelp32Snapshot(TH32CS_SNAPTHREAD, 0);
-    if (snapshot == INVALID_HANDLE_VALUE) {
-      return;
-    }
-
-    THREADENTRY32 threadEntry{};
-    threadEntry.dwSize = sizeof(threadEntry);
-    if (::Thread32First(snapshot, &threadEntry) == FALSE) {
-      ::CloseHandle(snapshot);
-      return;
-    }
-
-    const DWORD processId = ::GetCurrentProcessId();
-    const DWORD currentThreadId = ::GetCurrentThreadId();
-    do {
-      if (threadEntry.th32OwnerProcessID != processId || threadEntry.th32ThreadID == currentThreadId) {
-        continue;
-      }
-
-      HANDLE threadHandle = ::OpenThread(THREAD_SUSPEND_RESUME, FALSE, threadEntry.th32ThreadID);
-      if (threadHandle != nullptr) {
-        (void)::SuspendThread(threadHandle);
-        ::CloseHandle(threadHandle);
-      }
-    } while (::Thread32Next(snapshot, &threadEntry) != FALSE);
-
-    ::CloseHandle(snapshot);
-  }
-
   void TryReportFault(
     _EXCEPTION_POINTERS* const exceptionInfo
   )
@@ -671,7 +635,6 @@ namespace
       // callback used to do.
       moho::PLAT_CreateGameLogForReport();
       PLAT_CreateDxdiagForReport();
-      SuspendSiblingThreadsForCrashReport();
       TryReportFault(exceptionInfo);
     }
 
