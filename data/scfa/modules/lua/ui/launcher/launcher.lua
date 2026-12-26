@@ -55,6 +55,7 @@ local kPageOrder = { 'online', 'matchmaking', 'lan', 'training', 'coop', 'chat',
 local Anim = import('/scfa/modules/lua/ui/launcher/anim.lua')
 -- The battle behind the launcher (battle.lua): what starts a game or a full screen ends it first.
 local Battle = import('/scfa/modules/lua/ui/launcher/battle.lua')
+local SwitchMod = import('/scfa/modules/lua/ui/launcher/switchmod.lua')
 local Downloads = import('/scfa/modules/lua/ui/launcher/downloads.lua')
 local MapFetch = import('/scfa/modules/lua/ui/launcher/mapfetch.lua')
 local kRefreshSeconds = 0.5
@@ -63,7 +64,7 @@ local kRefreshSeconds = 0.5
 local current = false
 -- The page shown last: the launcher built again (a UI scale change rebuilds the front end) opens on it.
 local lastShownPage = false
--- What a restart on another featured mod took up in this start ('host true', 'join'), for the test walk.
+-- What the launcher took up on another featured mod's files (Resume: 'host true', 'join'), for the test walk.
 resumedThisStart = false
 
 --- Whether the game opens on the launcher: on, unless the player turned it off (options key scfa_launcher = false)
@@ -221,6 +222,7 @@ end
 
 local ModName = GameCards.ModName
 local ModFiles = GameCards.ModFiles
+local SearchFirst = GameCards.SearchFirst
 local ModShort = GameCards.ModShort
 local RatingText = GameCards.RatingText
 local TeamFigures = GameCards.TeamFigures
@@ -278,6 +280,10 @@ local function MakeTile(grid, launcher)
     tile.lock = Theme.Icon(frame, 'lock', 14, C.text)
     LayoutHelpers.AtRightTopIn(tile.lock, frame, 6, 6)
     tile.lock.Depth:Set(function() return frame.Depth() + 4 end)
+    -- On the map's picture: the title and the tags have no room to spare.
+    tile.friends = GameCards.FriendMark(frame, 'c0000000')
+    LayoutHelpers.AtLeftTopIn(tile.friends, frame, 1, 1)
+    tile.friends.Depth:Set(function() return frame.Depth() + 3 end)
 
     local left = function() return frame.Right() + Scale(low and 10 or 14) end
     -- P2P or server, at the top right: an icon per kind (an icon's colour is fixed) and the word.
@@ -334,6 +340,7 @@ local function MakeTile(grid, launcher)
         local dim = item.color ~= nil
         frame:SetMap(item.map)
         Theme.SetVisible(self.lock, item.password and true or false)
+        self.friends:SetCount(GameCards.FriendsIn(item))
         Theme.SetText(self.title, item.title)
         Theme.SetColor(self.title, selected and C.accent or (dim and C.muted or C.text))
         local kindWord, kindIcon, kindColor = NetworkKind(item)
@@ -437,6 +444,11 @@ local function MakeRow(grid, launcher)
     row.rating = Column(5, 13, C.gold)
     row.info = Column(6, 11, C.muted)
     row.host = Column(7, 12, C.muted)
+    -- Friends inside: before the title, which moves right by it, as a friend's name does in the lobby.
+    local titleLeft = function() return row.Left() + math.floor(row.Width() * kListColumns[2][2]) + Scale(10) end
+    row.friends = GameCards.FriendMark(row)
+    row.friends.Left:Set(function() return titleLeft() - Scale(5) end)
+    LayoutHelpers.AtVerticalCenterIn(row.friends, row)
     row.SetHover = function(self, selected, hover)
         self:SetColors(selected and C.selected or (hover and Theme.HoverOn(C.panel) or C.panel),
             selected and C.accent or (hover and C.lineStrong or C.line))
@@ -451,6 +463,12 @@ local function MakeRow(grid, launcher)
         local kindWord, _, kindColor = NetworkKind(item)
         Theme.SetText(self.source, kindWord)
         Theme.SetColor(self.source, kindColor)
+        local friends = GameCards.FriendsIn(item)
+        if self.friendsIn ~= friends then
+            self.friendsIn = friends
+            self.friends:SetCount(friends)
+            self.title.Left:Set(friends > 0 and self.friends.Right or titleLeft)
+        end
         Theme.SetText(self.title, item.password and T('[locked] %s', item.title) or item.title)
         Theme.SetColor(self.title, selected and C.accent or (item.color and C.muted or C.text))
         Theme.SetText(self.map, GameCards.MapName(item.map))
@@ -1044,6 +1062,10 @@ local function BuildOnlinePage(launcher, page)
     end
 end
 
+-- The featured mod of every game on our servers: a server has one set of game files, FAF's usual ones, and neither its
+-- lobby nor a listed player's game names another (docs/servers/SERVER_DASHBOARD.md).
+local kServerMod = 'faf'
+
 --- One lobby of FafOnline_ServerGames() as the games list's item, or nil when it isn't listed (ended, failed or
 --- stopped). The games list and /launcherservercardtest both make their items here.
 function ServerGameItem(lobby)
@@ -1062,6 +1084,16 @@ function ServerGameItem(lobby)
         host = lobby.host, state = state, password = lobby.password or false, joinable = lobby.joinable, why = lobby.why,
         seated = lobby.seated, minConnectionKBps = lobby.minConnectionKBps or 0,
     }
+end
+
+--- The featured mod on whose files the game starts again to join `game`, or nil when it is on them already.
+local function StartsAgainOn(game, status)
+    local mod = game.source == 'server' and kServerMod or game.featuredMod
+    local loaded = status.loadedMod or ''
+    if mod == '' or mod == loaded or (game.source == 'server' and (loaded == '' or SwitchMod.Possible(mod))) then
+        return nil
+    end
+    return mod
 end
 
 -- A welcome can precede the game list by several frames. While waiting, poll only the
@@ -1289,15 +1321,23 @@ local function RefreshOnline(launcher)
     elseif status.match == 'preparing' or status.match == 'running' then
         footer = status.matchMessage ~= '' and status.matchMessage or T('Starting the game')
         footerColor = C.accent
+    elseif launcher.modInstall then
+        footer = launcher.modInstall.message
+        footerColor = C.accent
     elseif status.match == 'failed' and status.matchMessage ~= '' then
         footer = status.matchMessage
         footerColor = C.bad
     elseif launcher.lastError then
         footer = launcher.lastError
         footerColor = C.bad
+    elseif launcher.resume and launcher.resume.source == 'server' then
+        footer = launcher.resume.kind == 'join' and T('Joining the game once our servers answer.') or
+            T('Creating your game once our servers answer.')
+        footerColor = C.accent
     elseif launcher.resume then
         local mod = ModName(launcher.resume.mod)
         footer = launcher.resume.kind == 'join' and T('Joining the game on %s once the FAF lobby answers.', mod) or
+            launcher.resume.kind == 'search' and T('Searching for a match once the FAF lobby answers.') or
             T('Creating your game on %s once the FAF lobby answers.', mod)
         footerColor = C.accent
     elseif loading then
@@ -1307,9 +1347,8 @@ local function RefreshOnline(launcher)
         local why = WhyNotJoinable(selected, status)
         footer = why or T('%s on %s, hosted by %s', selected.title, MapTitle(selected.map), selected.host)
         footerColor = why and C.warn or C.text
-    elseif selected and selected.source == 'faf' and selected.featuredMod ~= '' and
-        selected.featuredMod ~= status.loadedMod and not WhyNotJoinable(selected, status) then
-        footer = T("Joining starts the game again on %s's files.", ModName(selected.featuredMod))
+    elseif selected and StartsAgainOn(selected, status) and not WhyNotJoinable(selected, status) then
+        footer = T("Joining starts the game again on %s's files.", ModName(StartsAgainOn(selected, status)))
         footerColor = C.accent
     else
         footer = Theme.Clicks('Showing %d of %d games. Click a game for details, double-click to join.',
@@ -1703,7 +1742,8 @@ local function OpenHostDialog(launcher)
 
     local modChoices = {}
     local modNoteRefresh = nil -- set once the note exists
-    local chosenMod = status.loadedMod ~= '' and status.loadedMod or 'faf'
+    local chosenMod = SwitchMod.ModForMaps(status)
+    chosenMod = chosenMod ~= '' and chosenMod or 'faf'
     for i, mod in FeaturedMods do
         local id = mod.id
         local choice = Theme.Choice(panel, mod.name, at.choice, function(self)
@@ -1718,7 +1758,7 @@ local function OpenHostDialog(launcher)
         end)
         choice.id = id
         local ready, why = ModFiles(id, status)
-        choice.enabled = ready
+        choice.enabled = ready or (GameCards.CanInstallMod and GameCards.CanInstallMod(id, status) and true or false)
         choice.why = why
         choice.selected = id == chosenMod
         choice:Paint(false)
@@ -1730,16 +1770,17 @@ local function OpenHostDialog(launcher)
     Place(modNote, at.mods, 0, at.modNote)
     modNote.Right:Set(function() return panel.Left() + Scale(at.side) end)
     local tip = Theme.Tip(panel, 340)
-    -- What the pick means (a restart on another featured mod's files) under the choices; why a greyed one can't be
-    -- picked in a tip by it.
+    -- What the pick means (a new start on another featured mod's files, where they can't change in place) under the
+    -- choices; why a greyed one can't be picked in a tip by it.
     local function ModNote(hovered)
         if hovered and not hovered.enabled then
             tip:Say(ModName(hovered.id) .. ': ' .. tostring(hovered.why) .. '.', C.warn, hovered)
             return
         end
         tip:Quiet()
-        if chosenMod ~= status.loadedMod then
-            Theme.SetText(modNote, T("The game starts again on %s's files, then creates it.", ModName(chosenMod)))
+        local mod = where == 'faf' and chosenMod or kServerMod
+        if mod ~= status.loadedMod and not SwitchMod.Possible(mod) then
+            Theme.SetText(modNote, T("The game starts again on %s's files, then creates it.", ModName(mod)))
             Theme.SetColor(modNote, C.accent)
         else
             Theme.SetText(modNote, '')
@@ -2099,16 +2140,19 @@ local function OpenHostDialog(launcher)
             for i = 2, spots do
                 table.insert(seats, i <= players and 'human' or 'rush')
             end
-            local ok, why = launcher:RequestServerGame({ map = map.folder, seats = seats })
+            local summary = NameOf(map.path) .. '  -  ' .. N(players, '%d player', '%d players') ..
+                (players < spots and (', ' .. T('%d AI', spots - players)) or '')
+            local ok, why = launcher:RequestServerGame({ map = map.folder, seats = seats }, summary)
             if not ok then
                 errorText:SetText(tostring(why))
                 return
             end
-            LOG('LAUNCHER: asked our server for ' .. map.folder .. ' with ' .. players .. ' players and ' ..
-                (spots - players) .. ' AI')
             Close()
-            OpenWaitingBox(launcher, NameOf(map.path) .. '  -  ' .. N(players, '%d player', '%d players') ..
-                (players < spots and (', ' .. T('%d AI', spots - players)) or ''))
+            if ok ~= 'later' then
+                LOG('LAUNCHER: asked our server for ' .. map.folder .. ' with ' .. players .. ' players and ' ..
+                    (spots - players) .. ' AI')
+                OpenWaitingBox(launcher, summary)
+            end
             launcher:Refresh()
             return
         end
@@ -2237,8 +2281,15 @@ function Launcher:ResumeAfterBattle(kept)
     if view and view.WatchPath then
         self:Replays()
         view:WatchPath(unpack(kept.args or {}))
-    else
-        method(self, unpack(kept.args or {}))
+        return
+    end
+    local ok, why = method(self, unpack(kept.args or {}))
+    -- The page or dialog that asked went with the battle, so nothing else says why it doesn't go on.
+    if ok == false and why then
+        WARN('LAUNCHER: ' .. kept.method .. ' after the battle: ' .. tostring(why))
+        if self.notify then
+            self.notify:Add('update', T('Game not started'), tostring(why))
+        end
     end
 end
 
@@ -2270,6 +2321,11 @@ function Launcher:Refresh()
     if Online() then
         self.lastStatus = FafOnline_Status()
         if not self.hosted then self:TakePendingJoin() end
+        self:FollowPartySearch()
+        -- A search that waits for the lobby goes on from any page: the player may look at the queues meanwhile.
+        if self.resume and self.resume.kind == 'search' then
+            self:Resume(self.lastStatus)
+        end
     end
     -- Only the page on screen: a page's refresh shows its own pieces, and a piece shown under a hidden page still
     -- draws over the one on screen.
@@ -2334,9 +2390,13 @@ function Launcher:OpenHostDialog()
     end
 end
 
---- Hosts `request` on FAF. On another featured mod than the loaded one, the game starts again on its files and the
---- new start hosts it (RestartOn keeps the request for it).
+--- Hosts `request` on FAF. On another featured mod than the loaded one, the game goes to its files first and hosts it
+--- there (RestartOn keeps the request for it).
 function Launcher:HostRequest(request)
+    local first = SearchFirst(FafOnline_Status()) -- FAF's lobby lets a player who searches host no game either
+    if first then
+        return false, first
+    end
     if Battle.Leave('HostRequest', { request }) then
         return true
     end
@@ -2351,7 +2411,7 @@ function Launcher:HostRequest(request)
         end
     end
     local status = FafOnline_Status()
-    -- Another featured mod's files: the game starts again on them first.
+    -- Another featured mod's files: the game goes to them first.
     if request.mod and request.mod ~= '' and request.mod ~= status.loadedMod then
         local action = { kind = 'host' }
         for key, value in request do
@@ -2366,12 +2426,17 @@ function Launcher:HostRequest(request)
     return true
 end
 
---- On my PC: the engine needs a free session. Keep the request while the battle ends and the dialog closes.
+--- On my PC: the engine needs a free session. Keep the request while the battle ends and the dialog closes. The server
+--- runs on the files that this game has loaded, so the game goes to those of our servers first.
 function Launcher:HostServerGame(request, errorText)
-    if Battle.Leave('HostServerGame', { request }) then
+    local ok, why = self:LeaveForServer({ kind = 'hostserver', name = request.name, map = request.map,
+        scenario = request.scenario, seats = request.seats, code = request.code })
+    if ok or (not why and Battle.Leave('HostServerGame', { request })) then
         return true
     end
-    local ok, why = FafOnline_HostServerGame(request)
+    if not why then
+        ok, why = FafOnline_HostServerGame(request)
+    end
     if not ok then
         local message = T('Could not start the server: %s', tostring(why))
         if errorText then
@@ -2386,8 +2451,16 @@ function Launcher:HostServerGame(request, errorText)
 end
 
 --- Asks our control service for a game the player hosts (FafOnline_RequestServerGame); the online page's footer
---- follows it, and once its lobby has the player's seat the launcher joins it.
-function Launcher:RequestServerGame(request)
+--- follows it, and once its lobby has the player's seat the launcher joins it. 'later' while the game goes to the files
+--- of our servers first and asks there, `summary` in its waiting window (Resume): the request is sent once.
+function Launcher:RequestServerGame(request, summary)
+    local leaving, refused = self:LeaveForServer({ kind = 'requestserver', map = request.map,
+        seats = table.concat(request.seats, ' '), summary = summary })
+    if leaving then
+        return 'later'
+    elseif refused then
+        return false, refused
+    end
     -- A game version this build doesn't support: no server game it couldn't join (Join checks the files again).
     local blocked = self.updates and self.updates:VersionBlock()
     if blocked then
@@ -2469,7 +2542,8 @@ function Launcher:FollowServerRequest(status)
         end
         return { text = text, color = (request.state == 'refused' or request.state == 'failed') and C.bad or C.muted }
     end
-    if request.ready and not self.requestJoined and status.match ~= 'preparing' and status.match ~= 'running' then
+    if request.ready and not self.requestJoined and not self.resume and status.match ~= 'preparing' and
+        status.match ~= 'running' then
         self.requestJoined = request.ref
         LOG('LAUNCHER: our server\'s game ' .. request.lobbyKey .. ' is ready; joining')
         self:Join({ source = 'server', uid = request.lobbyKey })
@@ -2506,7 +2580,7 @@ function Launcher:FollowServerRequest(status)
 end
 
 --- Added in our engine implementation: a co-op mission (map folder `folder`) played alone and offline, on FAF's co-op
---- files (the game starts again on them first), as the campaign plays one: FAF's campaign session with the difficulty
+--- files (the game goes to them first), as the campaign plays one: FAF's campaign session with the difficulty
 --- and faction the Co-op page chose (LobbyOpt_Difficulty, LastFaction), the empty Coop partner slots left out as a
 --- co-op lobby leaves them, and the co-op lobby's other options at their defaults.
 function Launcher:PlayCoopAlone(folder)
@@ -2529,7 +2603,8 @@ function Launcher:PlayCoopAlone(folder)
         local session = import('/lua/singleplayerlaunch.lua').SetupCampaignSession(scenario, difficulty, faction)
         local players = {}
         for _, player in session.teamInfo do
-            if player.Human or not string.find(player.ArmyName or '', '^Coop%d') then
+            local army = player.ArmyName or ''
+            if player.Human or (not string.find(army, '^Coop%d') and not string.find(army, '^Player%d')) then
                 table.insert(players, player)
             end
         end
@@ -2560,7 +2635,7 @@ function Launcher:PlayCoopAlone(folder)
 end
 
 --- A FAF tutorial (trainingpage.lua): its scenario `technicalName` started offline on FAF's tutorials featured mod, as
---- the FAF client starts it (/map); on other game files the game starts again on the tutorial's, then starts it.
+--- the FAF client starts it (/map); on other game files the game goes to the tutorials' first.
 function Launcher:StartTutorial(technicalName)
     local status = rawget(_G, 'FafOnline_Status') and FafOnline_Status() or {}
     if status.loadedMod ~= 'tutorials' then
@@ -2576,22 +2651,185 @@ function Launcher:StartTutorial(technicalName)
     return true
 end
 
---- Starts the game again on `mod`'s files with `action` for the new start, and quits this one.
 --- FAF's staged game files into place without a restart (updates.lua ApplyGameFiles); the battle's pending action
---- after it ended for them (battle.lua Leave) comes here.
+--- after it ended for them (battle.lua Leave) comes here. False and why when what waited for them, `after`, is lost:
+--- the files alone are tried again by themselves.
 function Launcher:ApplyGameFiles(after)
     if self.updates then
         -- This runs after the battle ended for it: a Leave this launcher asked for while the battle's load flag still
         -- stood (before Battle.FrontEnd) is over too.
         self.updates.leavingBattle = false
-        return self.updates:ApplyGameFiles(after)
+        local version = import('/scfa/modules/lua/ui/launcher/updates.lua').StagedGameVersion()
+        local ok, why = self.updates:ApplyGameFiles(after)
+        if not ok and after then
+            return false, T("FAF game version %s is downloaded but can't be installed yet (%s): close the other " ..
+                "game or FAF's client, then try again.", tostring(version), tostring(why))
+        end
+        return ok
     end
-    return false, 'no updates'
+    return false
 end
 
-function Launcher:RestartOn(mod, action)
+--- Downloads an add-on featured mod's missing game files (FafGameFiles_InstallMod), tracks progress in
+--- `self.modInstall`, clears the cached ModFiles entry when ready, and retries RestartOn with `installed = true`.
+function Launcher:InstallModAndRestart(mod, action)
+    if self.modInstall then
+        if self.modInstall.mod == mod then
+            self.modInstall.action = action
+            return true
+        end
+        return false, T("Already downloading %s's game files.", ModName(self.modInstall.mod))
+    end
+    local key = 'mod-' .. mod
+    local existing = rawget(_G, 'FafGameFiles_State') and FafGameFiles_State() or nil
+    if not (existing and existing.state == 'working' and existing.key == key) then
+        local started, why = FafGameFiles_InstallMod(mod)
+        if not started then
+            return false, T("Can't download %s's game files: %s", ModName(mod), tostring(why))
+        end
+    end
+    self.modInstall = { mod = mod, action = action, message = T("Downloading %s's game files...", ModName(mod)) }
+    local function ReportError(text)
+        self.lastError = text
+        if self.coopView then
+            self.coopView.statusText = text
+            self.coopView.statusColor = C.bad
+        end
+        if self.Refresh then
+            self:Refresh()
+        end
+    end
+    ForkThread(function()
+        local state = FafGameFiles_State()
+        while state and state.state == 'working' and state.key == key do
+            if self.left or (current and current ~= self) then
+                return
+            end
+            local pct = nil
+            if state.total and state.total > 0 then
+                pct = math.floor((state.received or 0) * 100 / state.total)
+                if pct >= 100 and (state.received or 0) < state.total then
+                    pct = 99
+                end
+                pct = math.min(100, pct)
+            end
+            local multi = (state.count or 0) > 1
+            local index = math.max(1, state.index or 1)
+            if multi and pct then
+                self.modInstall.message = T("Downloading %s's game files (%d/%d)... %d %%", ModName(mod), index,
+                    state.count, pct)
+            elseif multi then
+                self.modInstall.message = T("Downloading %s's game files (%d/%d)...", ModName(mod), index, state.count)
+            elseif pct then
+                self.modInstall.message = T("Downloading %s's game files... %d %%", ModName(mod), pct)
+            else
+                self.modInstall.message = T("Downloading %s's game files...", ModName(mod))
+            end
+            WaitSeconds(0.25)
+            state = FafGameFiles_State()
+        end
+        local install = self.modInstall
+        self.modInstall = nil
+        if self.left or (current and current ~= self) then
+            return
+        end
+        if not state or state.key ~= key or state.state ~= 'ready' then
+            local why
+            if state and state.key ~= key then
+                why = T('another download took its place')
+            else
+                why = state and state.message and state.message ~= '' and tostring(state.message) or
+                    T("no answer from FAF's content server")
+            end
+            ReportError(T("Can't download %s's game files: %s", ModName(mod), why))
+            return
+        end
+        if GameCards.ForgetModFiles then
+            GameCards.ForgetModFiles(mod)
+        end
+        local nowStatus = rawget(_G, 'FafOnline_Status') and FafOnline_Status() or {}
+        if nowStatus.match == 'preparing' or nowStatus.match == 'running' then
+            ReportError(T("%s's game files are installed; not switching, as a game started meanwhile.", ModName(mod)))
+            return
+        end
+        -- The menu battle that still loads is nothing the player does.
+        while Battle.Loading() and not Battle.InBattle() do
+            WaitSeconds(0.25)
+            if self.left or (current and current ~= self) then
+                return
+            end
+        end
+        -- It took a while: a lobby, changed options or a dialog the player opened meanwhile stays.
+        if self.updates and not self.updates:SafeToRebuild() then
+            ReportError(T("%s's game files are installed; not switching while you are doing something else. Choose it again to switch.",
+                ModName(mod)))
+            return
+        end
+        local ok, why = self:RestartOn(mod, install.action, true)
+        if not ok and why then
+            ReportError(tostring(why))
+        end
+    end)
+    return true
+end
+
+--- Goes to the files of the featured mod `mod` and on with `action` there (Resume): in place where that is possible
+--- (switchmod.lua), else with a new start of the game. False and why when it can't.
+function Launcher:RestartOn(mod, action, installed)
+    -- Asked first: the menu battle doesn't end for a change that can't be made. Matches play on FAF's usual files, so
+    -- the way to those stays open during a search.
+    local first = mod ~= 'faf' and SearchFirst(FafOnline_Status())
+    if first then
+        return false, first
+    end
+    if rawget(_G, 'FafOnline_FeaturedModFiles') then
+        local files, missing = FafOnline_FeaturedModFiles(mod)
+        if not files then
+            local addon
+            if GameCards.IsAddonMod then
+                addon = GameCards.IsAddonMod(mod)
+            else
+                addon = mod ~= '' and mod ~= 'faf' and mod ~= 'fafbeta' and mod ~= 'fafdevelop'
+            end
+            if not installed and rawget(_G, 'FafGameFiles_InstallMod') and addon and GameCards.CanReachMod(mod) then
+                local status = rawget(_G, 'FafOnline_Status') and FafOnline_Status() or {}
+                if (status.loadedMod or '') ~= '' then
+                    if status.signIn ~= 'signedin' then
+                        return false, T("Can't switch to %s: sign in to FAF first so its game files can be downloaded.",
+                            ModName(mod))
+                    end
+                    return self:InstallModAndRestart(mod, action)
+                end
+            end
+            return false, T("Can't switch to %s: %s", ModName(mod), tostring(missing))
+        end
+    end
+    if SwitchMod.Possible(mod) then
+        if Battle.Leave('RestartOn', { mod, action }) then
+            return true
+        end
+        -- With Cleanup: a thread that still waits (for the menu battle, the sim speed) must not take this launcher for
+        -- the one on screen.
+        local switched, refused = SwitchMod.Switch(mod, action, function()
+            self.left = true -- what a thread of it was getting (a replay's map, a queue's maps) starts nothing now
+            self:StopSounds()
+            Cleanup()
+        end)
+        if switched then
+            return true
+        end
+        LOG('LAUNCHER: not on the files of ' .. mod .. ' in place: ' .. tostring(refused))
+        if Look.Platform() == 'android' then -- the app can't start itself again
+            return false, T("Can't switch to %s: %s", ModName(mod), tostring(refused))
+        end
+    end
     if not rawget(_G, 'FafOnline_RestartOn') then
         return false, T("This build can't switch featured mod.")
+    end
+    -- In place a search goes on; a new start ends it, which is right only for the way to its match.
+    first = action.kind ~= 'search' and SearchFirst(FafOnline_Status())
+    if first then
+        return false, first
     end
     local ok, why = FafOnline_RestartOn(mod, action)
     if not ok then
@@ -2610,20 +2848,118 @@ function Launcher:RestartOn(mod, action)
     return true
 end
 
---- After a restart on another featured mod: goes on at once with what needs no FAF lobby, so also for a player who isn't
---- signed in to FAF. A join or a new game online waits for the lobby (RefreshOnline).
+local function InParty()
+    local party = rawget(_G, 'FafOnline_Party') and FafOnline_Party() or {}
+    return table.getn(party.members or {}) > 1
+end
+
+--- FAF's matchmaker makes its matches on FAF's usual files, which its own client gets before any search: on those of
+--- another featured mod a match found would end for everybody in it.
+local function OnMatchFiles()
+    local mod = rawget(_G, 'FafOnline_Status') and FafOnline_Status().loadedMod or ''
+    return mod == '' or mod == 'faf'
+end
+
+--- Goes to the files that matches play on and searches in `queue` there (Resume). True when it does, false when it's on
+--- them already, false and why when it can't.
+function Launcher:LeaveForSearch(queue)
+    if OnMatchFiles() then
+        return false
+    end
+    -- A check or an update of the files it leaves refuses the change in place (as HostRequest).
+    if queue and self.updates then
+        local go, why = self.updates:BeforeMatch({ method = 'SearchQueue', args = { queue } })
+        if not go then
+            return false, why
+        elseif go == 'later' then
+            return true
+        end
+    end
+    return self:RestartOn('faf', { kind = 'search', queue = queue, party = InParty(), mod = 'faf' })
+end
+
+--- Goes to the files that our servers run and on with `action` there (Resume). True when it does, false when it's on
+--- them already, false and why when it can't.
+function Launcher:LeaveForServer(action)
+    local mod = FafOnline_Status().loadedMod or ''
+    if mod == '' or mod == kServerMod then
+        return false
+    end
+    action.mod, action.source = kServerMod, 'server'
+    return self:RestartOn(kServerMod, action)
+end
+
+--- A party's leader searches for everybody in it, so the search can start while this player's game is on other files.
+--- It goes to the usual ones (LeaveForSearch); when it can't, the search ends here, not the match for the others.
+function Launcher:FollowPartySearch()
+    local state = rawget(_G, 'FafOnline_Queues') and FafOnline_Queues().state
+    -- Once a match was found, only a change in place is quick enough.
+    local searching = (state == 'searching' or (state == 'found' and SwitchMod.Possible('faf'))) and not OnMatchFiles()
+    if searching == self.followed then
+        return
+    end
+    if searching then
+        -- Neither while a match still ends (these menus can stand before that) nor while the files are being checked:
+        -- the next refresh asks again.
+        local match = self.lastStatus.match
+        if match == 'preparing' or match == 'running' or match == 'ending' or
+            (rawget(_G, 'FafGameFiles_UpdateState') and FafGameFiles_UpdateState().state == 'working') then
+            return
+        end
+        -- A waiting update of the files it leaves goes into place first; the menus built on it follow the search.
+        if self.updates and self.updates.stagedGameVersion then
+            local applied, note = self.updates:ApplyGameFiles()
+            if applied and note ~= 'nothing staged' then
+                self.followed = true
+                return
+            end
+        end
+    end
+    self.followed = searching
+    local going, why = false, nil
+    if searching then
+        going, why = self:LeaveForSearch()
+    end
+    if going or not why then
+        return
+    end
+    WARN('LAUNCHER: the search stops, as the game is not on the files of its matches: ' .. tostring(why))
+    self:ShowPage('matchmaking')
+    local view = self:PageView('matchmaking')
+    if view then
+        view.notice = T('The search was stopped: %s', tostring(why))
+        view:StopAll()
+    end
+end
+
+--- On another featured mod's files (RestartOn): goes on at once with what needs no FAF lobby, so also for a player who
+--- isn't signed in to FAF. A join or a new game online waits for the lobby (RefreshOnline).
 function Launcher:ResumeWithoutLobby()
     local kind = self.resume and self.resume.kind
-    if kind == 'campaign' or kind == 'coopsolo' or kind == 'tutorial' then
+    if kind == 'campaign' or kind == 'coopsolo' or kind == 'tutorial' or kind == 'lan' then
         self:Resume({})
     end
 end
 
---- After a restart on another featured mod: what the launcher was doing, once FAF's lobby answers. Given up after
+--- Whether our servers have answered far enough for `resume`: the game to join is in their list, or one of them takes
+--- requests and listings.
+local function ServersAnswered(resume, status)
+    if resume.kind == 'join' then
+        return FindListedGame(resume.uid, true) ~= nil
+    end
+    for _, service in status.serviceList or {} do
+        if service.state == 'live' then
+            return true
+        end
+    end
+    return false
+end
+
+--- On another featured mod's files (RestartOn): what the launcher was doing, once FAF's lobby answers. Given up after
 --- 5 minutes (signing in again can take a while).
 function Launcher:Resume(status)
     local resume = self.resume
-    if not resume then
+    if not resume or self.resumeHeld then
         return
     end
     -- A restart only to put new FAF game files in place (updates.lua RestartForGameFiles) has nothing left to do.
@@ -2633,7 +2969,9 @@ function Launcher:Resume(status)
     end
     if GetSystemTimeSeconds() - self.resumeSince > 300 then
         self.resume = false
-        self.lastError = resume.kind == 'join' and T('Gave up waiting for the FAF lobby to join the game.') or
+        self.lastError = resume.source == 'server' and T('Gave up waiting for our servers to answer.') or
+            resume.kind == 'join' and T('Gave up waiting for the FAF lobby to join the game.') or
+            resume.kind == 'search' and T('Gave up waiting for the FAF lobby to search for a match.') or
             T('Gave up waiting for the FAF lobby to create the game.')
         return
     end
@@ -2669,6 +3007,15 @@ function Launcher:Resume(status)
         self[resume.what](self, resume.map)
         return
     end
+    -- A LAN game, hosted or joined on its own files (lanpage.lua).
+    if resume.kind == 'lan' then
+        self.resume = false
+        self.resumed = 'lan'
+        resumedThisStart = self.resumed
+        self:ShowPage('lan')
+        self.lanView:Play(resume)
+        return
+    end
     -- A tutorial needs no FAF lobby: it starts as soon as the launcher is up on the tutorial's files.
     if resume.kind == 'tutorial' then
         self.resume = false
@@ -2683,23 +3030,35 @@ function Launcher:Resume(status)
     if status.lobby ~= 'signedin' or status.match == 'preparing' or status.match == 'running' then
         return
     end
+    if resume.source == 'server' then
+        if not ServersAnswered(resume, status) then
+            return
+        end
     -- The game's sim mods are in FAF's list (AskForMods), which comes some frames after the sign-in.
-    if resume.kind == 'join' and PendingGameList(status) then
+    elseif resume.kind == 'join' and PendingGameList(status) then
+        return
+    end
+    -- And so do the matchmaker's queues.
+    if resume.kind == 'search' and table.getn(FafOnline_Queues().queues or {}) == 0 then
         return
     end
     self.resume = false
     if resume.kind == 'host' then
         resume.kind = nil
-        -- The featured mod's own files can say a newer game version than the ones the host was checked on.
-        local blocked = self.updates and self.updates:VersionBlock()
-        local ok, why = false, blocked
-        if not blocked then
+        -- The featured mod's own files are checked first, as before a join, and can say a newer game version than the
+        -- ones the host was checked on. HostRequest hosts it once the check is done.
+        local ok, why = 'go', nil
+        if self.updates then
+            ok, why = self.updates:BeforeMatch({ method = 'HostRequest', args = { resume } })
+        end
+        if ok == 'go' then
             ok, why = FafOnline_Host(resume)
         end
         self.resumed = 'host ' .. tostring(ok)
         resumedThisStart = self.resumed
         if ok then
-            LOG('LAUNCHER: hosting ' .. tostring(resume.map) .. ' on ' .. tostring(resume.mod) .. ' after the restart')
+            LOG('LAUNCHER: hosting ' .. tostring(resume.map) .. ' on ' .. tostring(resume.mod) ..
+                (ok == 'later' and ' once its game files are checked' or ' after the restart'))
         else
             self.lastError = T('Could not create the game on %s: %s', ModName(resume.mod), tostring(why))
         end
@@ -2710,7 +3069,40 @@ function Launcher:Resume(status)
         if resume.observe then
             JoinObserve.Request(resume.uid)
         end
-        self:Join({ source = 'faf', uid = resume.uid, featuredMod = resume.mod }, resume.password)
+        self:Join({ source = resume.source or 'faf', uid = resume.uid, featuredMod = resume.mod }, resume.password)
+    elseif resume.kind == 'hostserver' then
+        self.resumed = 'hostserver'
+        resumedThisStart = self.resumed
+        self:HostServerGame(resume)
+    elseif resume.kind == 'requestserver' then
+        self.resumed = 'requestserver'
+        resumedThisStart = self.resumed
+        local seats = {}
+        for seat in string.gfind(resume.seats, '%S+') do
+            table.insert(seats, seat)
+        end
+        local ok, why = self:RequestServerGame({ map = resume.map, seats = seats }, resume.summary)
+        if ok then
+            LOG('LAUNCHER: asked our server for ' .. tostring(resume.map) .. ' after the restart')
+            OpenWaitingBox(self, resume.summary)
+        else
+            self.lastError = why
+        end
+    elseif resume.kind == 'search' then
+        self.resumed = 'search'
+        resumedThisStart = self.resumed
+        self:ShowPage('matchmaking')
+        local view = self:PageView('matchmaking')
+        if resume.party and not InParty() then
+            -- FAF's lobby takes a player who leaves it out of the party: no search alone instead.
+            if view then
+                view.notice = T("The game started again on FAF's usual files, which matches play on, and that ended " ..
+                    'your party. Get together again, then search.')
+                view:Refresh()
+            end
+        elseif resume.queue then
+            self:SearchQueue(resume.queue)
+        end
     end
 end
 
@@ -2775,6 +3167,17 @@ function Launcher:Join(game, password, modsAsked)
             self:Refresh()
             return
         elseif go == 'later' then
+            return
+        end
+    end
+    if game.source == 'server' then
+        ok, why = self:LeaveForServer({ kind = 'join', uid = game.uid, password = password or '' })
+        if ok then
+            return
+        elseif why then
+            self.lastError = why
+            LOG('LAUNCHER: joining game ' .. tostring(game.uid) .. ' on our server refused: ' .. tostring(why))
+            self:Refresh()
             return
         end
     end
@@ -3014,7 +3417,7 @@ function Launcher:TutorialPrompt(callback)
 end
 
 --- The game's own campaign and a skirmish play on FAF's usual files: on those of its co-op missions or tutorials, where
---- a skirmish map has no start positions, the game starts again first and goes on with `what`(map) there (Resume), on the
+--- a skirmish map has no start positions, the game goes to those first and on with `what`(map) there (Resume), on the
 --- same page. True when it does; when it can't, `what` goes on as it is.
 function Launcher:LeaveMissionFiles(what, map)
     local mod = rawget(_G, 'FafOnline_Status') and FafOnline_Status().loadedMod
@@ -3400,6 +3803,10 @@ function Launcher:WatchReplay(path, onStatus)
     if wanted and (wanted.version or 0) >= oldest and (wanted.version or 0) > 0 and loaded and
         rawget(_G, 'FafOnline_PlayReplayOn') and
         (wanted.version ~= loaded or wanted.mod ~= wanted.loadedMod) and not self.ownFilesTried[path] then
+        local first = SearchFirst(FafOnline_Status()) -- it starts the game again
+        if first then
+            return false, first
+        end
         return self:WatchOnOwnFiles(path, wanted, onStatus)
     end
     -- Else, or when its files couldn't be had: on the files loaded now, with the engine patches of the replay's
@@ -3526,7 +3933,7 @@ function Launcher:FetchReplayMap(path, folder, onStatus, resumeLive, active)
     ForkThread(function()
         local here, failure = MapFetch.Finish(id, folder, Say)
         self.mapPending[path] = nil
-        if active and not active() then return end
+        if self.left or active and not active() then return end
         if not here then
             WARN('LAUNCHER: ' .. failure)
             Say(resumeLive and T("Can't watch it yet: %s.", failure) or MapFetch.IsGenerated(folder) and
@@ -3689,10 +4096,10 @@ function Launcher:FetchReplayMods(path, uids, onStatus, resumeLive, active)
     ForkThread(function()
         local failures = {}
         for index, uid in uids do
-            if active and not active() then return end
+            if self.left or active and not active() then return end
             Say(T("Getting the replay's sim mods from FAF's mod vault (%d of %d)...", index, table.getn(uids)))
             local fetched, why = self:FetchMod(uid, active, true)
-            if active and not active() then return end
+            if self.left or active and not active() then return end
             if not fetched then
                 table.insert(failures, uid .. ' (' .. tostring(why) .. ')')
             end
@@ -3749,6 +4156,9 @@ function Launcher:WatchOnOwnFiles(path, wanted, onStatus)
             Say(T('Signing in to FAF to get the game files of %s...', key))
             WaitSeconds(0.25)
         end
+        if self.left then
+            return
+        end
         if SignIn() ~= 'signedin' then
             self.ownFilesTried[path] = true
             WARN('LAUNCHER: no game files of ' .. key .. ' for the replay: not signed in to FAF')
@@ -3768,8 +4178,16 @@ function Launcher:WatchOnOwnFiles(path, wanted, onStatus)
             WaitSeconds(0.25)
             state = FafGameFiles_State()
         end
+        if self.left then
+            return -- the files stay for the next Watch
+        end
         local why = state.message
         if state.state == 'ready' then
+            local first = SearchFirst(FafOnline_Status()) -- one that began meanwhile: the files stay for the next Watch
+            if first then
+                Say(first, true)
+                return
+            end
             Say(T('Starting the game again on game version %s...', key))
             local started, failure = FafOnline_PlayReplayOn(state.result, playable)
             if started then
@@ -3837,7 +4255,8 @@ end
 --- Whether the player is in the middle of something a rebuild of the UI would close: a screen (a lobby, Options),
 --- a dialog (a profile, a report) or the exit question. The battle's load waits for it (battle.lua, HoldLoadEnd).
 function Launcher:Busy()
-    return (self.screen and true or false) or self.exitDialog ~= nil and self.exitDialog ~= false or
+    return (self.screen and true or false) or (self.modInstall and true or false) or
+        self.exitDialog ~= nil and self.exitDialog ~= false or
         Widgets.OpenModals() > 0
 end
 
@@ -4285,7 +4704,7 @@ local function BuildTopBar(launcher, body)
     if low then
         longestName = ''
         for _, label in { 'Play', 'Chat', 'Leaderboards', 'Replays', 'Vault', 'Units', 'Notifications', 'News',
-            'Changelog', 'Share log', 'Settings' } do
+            'Changelog', 'Settings' } do
             if table.getn(Lang.Characters(T(label))) > table.getn(Lang.Characters(longestName)) then
                 longestName = T(label)
             end
@@ -4344,12 +4763,9 @@ local function BuildTopBar(launcher, body)
             launcher:ShowPage(last and launcher.pages[last] and last or (launcher.pages.news and 'news' or 'links'))
         end, kNewsPages, true },
         { 'changelog', Mark('Changelog'), function() launcher:ShowPage('changelog') end, { changelog = true }, true },
-        -- The logs for a bug report where the game has no log folder to open (Android's engine has ScfaLogs_Share).
-        rawget(_G, 'ScfaLogs_Share') and { 'upload', Mark('Share log'), function()
-            local ok, why = ScfaLogs_Share()
-            if not ok then
-                WARN('LAUNCHER: the logs weren\'t shared: ' .. tostring(why))
-            end
+        -- A bug report with the logs and the last crashes (on Android the dialog also shares the logs).
+        rawget(_G, 'FafLibrary_SendBugReport') and { 'bug', Mark('Report a bug'), function()
+            import('/scfa/modules/lua/ui/launcher/bugreport.lua').Open(launcher)
         end, {}, true } or false,
         { 'settings', Mark('Settings'), function() launcher:Options() end, { options = true }, true },
     }
@@ -5020,7 +5436,7 @@ local function Build(launcher)
     local root = launcher.root or UIUtil.CreateScreenGroup(GetFrame(0), 'Launcher ScreenGroup')
     launcher.root = root
     root.OnDestroy = function()
-        if launcher.hosted and launcher.lanView then launcher.lanView:Stop() end
+        if launcher.lanView then launcher.lanView:Stop() end
         launcher:StopSounds()
     end
 
@@ -5095,6 +5511,9 @@ local function Build(launcher)
     local bar = BuildTopBar(launcher, body)
     launcher.topBar = bar
     launcher.status = BuildStatusBar(launcher, body)
+    if not launcher.hosted then
+        import('/scfa/modules/lua/ui/launcher/bugreport.lua').OfferCrash(launcher)
+    end
 
     -- The pages, the full width under the bar (under Play's strip on Play's pages: Launcher:PlaceContent).
     local metrics = Metrics()
@@ -5242,8 +5661,11 @@ function CreateUI(buildFafMenu)
         Anim.Quiet(0.8)
     end
     if rawget(_G, 'FafOnline_TakeResume') then
-        launcher.resume = FafOnline_TakeResume() or false
+        launcher.resume = FafOnline_TakeResume() or SwitchMod.TakeAction() or false
         launcher.resumeSince = GetSystemTimeSeconds()
+        -- After a change of files in place the player is signed in already, and a page asks for it while it is built:
+        -- it goes on once these menus stand.
+        launcher.resumeHeld = launcher.resume and true or false
     end
     local shared = import('/scfa/modules/lua/ui/launcher/profilefile.lua').TakeShared()
     Build(launcher)
@@ -5269,6 +5691,7 @@ function CreateUI(buildFafMenu)
         ForkThread(function()
             WaitSeconds(0.5)
             if current == launcher then
+                launcher.resumeHeld = false
                 launcher:ResumeWithoutLobby()
             end
         end)
@@ -5282,6 +5705,7 @@ function CreateUI(buildFafMenu)
             ForkThread(function()
                 WaitSeconds(0.5)
                 if current == launcher then
+                    launcher.resumeHeld = false
                     launcher:Resume({})
                 end
             end)
@@ -6337,6 +6761,9 @@ function TestWalk()
                 visibility = 'public', password = '' })
             Step('create game answered ' .. tostring(ok) .. ' ' .. tostring(why))
             Wait(5)
+            if not current then
+                return -- the files changed in place: the walk of the menus built on them goes on and ends the game
+            end
             ExitApplication()
             return
         end

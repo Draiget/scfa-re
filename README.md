@@ -14,7 +14,7 @@
 [![Line coverage](https://img.shields.io/badge/line%20coverage-73.2%25-yellowgreen)](tests/README.md#coverage)
 [![Discord](https://img.shields.io/badge/Discord-join%20the%20server-5865F2?logo=discord&logoColor=white)](https://discord.gg/fFfH6ybKn)
 
-[About](#about) · [Features](#features) · [Install](#install-a-release) · [Build](#build) · [Docs](docs/README.md) · [Changelog](docs/changelog/README.md) · [Architecture](docs/development/ARCHITECTURE.md) · [Contributing](CONTRIBUTING.md) · [Discord](https://discord.gg/fFfH6ybKn)
+[Website](https://scfa.draiget.dev) · [In Russian](README.ru.md) · [About](#about) · [Features](#features) · [Install](#install-a-release) · [Build](#build) · [Docs](docs/README.md) · [Changelog](docs/changelog/README.md) · [Architecture](docs/development/ARCHITECTURE.md) · [Contributing](CONTRIBUTING.md) · [Discord](https://discord.gg/fFfH6ybKn)
 
 </div>
 
@@ -25,9 +25,18 @@
 
 ## About
 
-The Moho engine behind *Supreme Commander: Forged Alliance* (2007), as readable C++23 that builds for x86 and x64 on Windows, and for Linux and macOS, with FAF's own fixes to the exe ported. Its renderers, network, dedicated server, editor and tools are new, and the remaining code that follows the original engine is being replaced with the project's own implementations. It plays real games bit for bit like FAF's patched `ForgedAlliance.exe`, so it can sit in the same multiplayer game as retail players, and it runs the game faster, over a better network, with modern renderers.
+The Moho engine behind *Supreme Commander: Forged Alliance* (2007), as readable C++23 that builds for x86 and x64 on Windows, and for Linux and macOS, with FAF's own fixes to the exe ported. Its renderers, network, dedicated server, editor and tools are new, and the remaining code that follows the original engine is being replaced with the project's own implementations. It plays real games bit for bit like FAF's patched `ForgedAlliance.exe`, so it can sit in the same multiplayer game as retail players, and it runs the game faster, over a better network, with modern renderers. Screenshots, charts and downloads are also on the project's page, [scfa.draiget.dev](https://scfa.draiget.dev).
 
 > An independent preservation and interoperability effort. Not affiliated with, endorsed by, or supported by the original publisher or developer. See [LEGAL.md](LEGAL.md).
+
+## Players in Russia
+
+[**README.ru.md**](README.ru.md) says in Russian what this is and how to install it; the [project's page](https://scfa.draiget.dev/ru/) is in Russian too. In short:
+
+1. **Download setup** from GitHub: [Windows](https://github.com/Draiget/scfa-re/releases/latest/download/scfa-re-setup.exe), [Linux](https://github.com/Draiget/scfa-re/releases/latest/download/scfa-re-setup-linux), or the [latest release](https://github.com/Draiget/scfa-re/releases/latest) for macOS and Android.
+2. **Run it and sign in to FAF.** It finds your copy of Forged Alliance and downloads the rest.
+
+FAF's sign-in, FAF's game files and the project's page go through Cloudflare, and Russian providers limit connections to it. So the sign-in page may not open, or a download may stop. Installing again doesn't help.
 
 ## Features
 
@@ -148,7 +157,7 @@ When a multiplayer game desyncs, three aids show why.
 
 - **Desync recorder** (on by default in live multiplayer games, `/nodesyncdump` turns it off): keeps the state each beat hashes for the recent beats in memory, copied as bytes, and after a checksum mismatch writes a `desync_<game id>_beat<N>_army<A>.zip` dump into the folder of the game's log file. The game log names that folder when a game starts. `/desyncrecorder` records the full sync log instead, at a sim-time cost.
 - **Dump compare** (`tools/cmd/desync-diff`): two players' dumps in, the first value that differs out: beat, entity, field.
-- **Telemetry** (on by default in live multiplayer games, `/notelemetry` turns it off): one small OpenTelemetry log record per desync and per game end, without player names, user ids or paths, and the desync dump as `.tar.gz`, sent to the scfa-re desync server (`scfa-metrics.draiget.dev`). Unlike the records, a dump holds player names and the game's sync log. `/telemetryendpoint URL` and `/telemetrydumpendpoint URL` send to a server of your own instead; `tools/desync-server` is one, ready for Docker Compose or Kubernetes.
+- **Telemetry** (off unless the player agreed: `/telemetry` turns it on in live multiplayer games, `/notelemetry` off): one small OpenTelemetry log record per desync and per game end, without player names, user ids or paths, and the desync dump as `.tar.gz`, sent to the scfa-re desync server (`scfa-metrics.draiget.dev`). Unlike the records, a dump holds player names and the game's sync log. `/telemetryendpoint URL` and `/telemetrydumpendpoint URL` send to a server of your own instead; `tools/desync-server` is one, ready for Docker Compose or Kubernetes.
 
 Setting up the collector and the receiver, and what they receive: [docs/network/DESYNC_DIAGNOSTICS.md](docs/network/DESYNC_DIAGNOSTICS.md). Every switch and field: [docs/reference/SWITCHES.md](docs/reference/SWITCHES.md#desync-telemetry).
 
@@ -169,7 +178,7 @@ You need your own copy of Forged Alliance (Steam or GOG) and a FAF account. FAF'
 
 ### Linux
 
-x64: Ubuntu 22.04, Debian 12, Mint 21, RHEL 9 and later. Another one needs a glibc at least as new as the row `LINUX oldest-glibc` of [`cmake/settings/tools.cmake`](cmake/settings/tools.cmake).
+x64, any distribution whose glibc (`ldd --version`) is at least as new as the row `LINUX oldest-glibc` of [`cmake/settings/tools.cmake`](cmake/settings/tools.cmake).
 
 1. **Download** `scfa-re-setup-linux` from the [latest release](https://github.com/Draiget/scfa-re/releases/latest). Its SHA-256 is in the release's `SHA256SUMS.txt`.
 2. **Run it:** `chmod +x scfa-re-setup-linux && ./scfa-re-setup-linux`. It finds Forged Alliance (FAF's `fa_path.lua`, Steam, including the Flatpak one, GOG, or `--fa-dir <folder>`).
@@ -178,7 +187,7 @@ x64: Ubuntu 22.04, Debian 12, Mint 21, RHEL 9 and later. Another one needs a gli
 
 ### macOS
 
-Every Mac with an Apple processor (M1 or later), macOS 14 or newer.
+Every Mac with an Apple processor (M1 or later), with macOS from the row `MACOS oldest-macos` of [`cmake/settings/tools.cmake`](cmake/settings/tools.cmake) on.
 
 1. **Download** `scfa-engine-<version>-macos-arm64.zip` from the [latest release](https://github.com/Draiget/scfa-re/releases/latest). Its SHA-256 is in the release's `SHA256SUMS.txt`.
 2. **Unpack and move it.** Double-click the file, then move **Forged Alliance (scfa-re)** into Applications.
@@ -251,6 +260,7 @@ Run the command in a terminal, from the checkout; on Windows write `scfa`. Or do
 | `scfa path` | makes `scfa` work in every folder; `path --remove` takes it back | only in a terminal |
 | **Get the newest version** | | |
 | `scfa update` | gets the newest release and the newest versions of your mods; `update --latest` takes the newest commit, `update 2026.12.004` that release. It builds and starts nothing | [macOS](launch/macos/update.command), [Linux](launch/linux/update.sh), [Windows](launch/windows/update.cmd) |
+| `scfa fetch` | brings the build tools and libraries that this version names. Every command does it by itself when something is older; nothing goes into the system | [macOS](launch/macos/fetch.command), [Linux](launch/linux/fetch.sh), [Windows](launch/windows/fetch.cmd) |
 | **Play** | | |
 | `scfa play dev`, `scfa play release`, `scfa play debug` | builds the game from the sources that you have and starts it. `dev` is for daily work, `release` is the game as players get it, `debug` is not optimized, so slow: to look for a fault. A newer version comes only with `update` | dev: [macOS](launch/macos/play-dev.command), [Linux](launch/linux/play-dev.sh), [Windows](launch/windows/play-dev.cmd); release: [macOS](launch/macos/play-release.command), [Linux](launch/linux/play-release.sh), [Windows](launch/windows/play-release.cmd); debug: [macOS](launch/macos/play-debug.command), [Linux](launch/linux/play-debug.sh), [Windows](launch/windows/play-debug.cmd) |
 | `scfa play release with 947 949` | plays the newest `master` with these open pull requests on top, in a folder of its own; `build`, `test`, `debug` and others take `with` too ([more](docs/development/COMMANDS.md#pull-requests-that-are-not-merged-yet)) | only in a terminal |
@@ -275,8 +285,8 @@ Run the command in a terminal, from the checkout; on Windows write `scfa`. Or do
 | **Free space** | | |
 | `scfa clean` | deletes the builds, logs and temporary files of this checkout; `clean play` deletes one build | [macOS](launch/macos/clean.command), [Linux](launch/linux/clean.sh), [Windows](launch/windows/clean.cmd) |
 | `scfa clean unused` | deletes from the shared cache what no checkout uses any more | [macOS](launch/macos/clean-unused.command), [Linux](launch/linux/clean-unused.sh), [Windows](launch/windows/clean-unused.cmd) |
-| `scfa clean cache` | empties the shared cache; the next build fills it again | [macOS](launch/macos/clean-cache.command), [Linux](launch/linux/clean-cache.sh), [Windows](launch/windows/clean-cache.cmd) |
-| `scfa clean all` | does all of this | [macOS](launch/macos/clean-all.command), [Linux](launch/linux/clean-all.sh), [Windows](launch/windows/clean-all.cmd) |
+| `scfa clean cache` | shows what emptying the shared cache would delete, and the line that does it | [macOS](launch/macos/clean-cache.command), [Linux](launch/linux/clean-cache.sh), [Windows](launch/windows/clean-cache.cmd) |
+| `scfa clean all` | does the first two | [macOS](launch/macos/clean-all.command), [Linux](launch/linux/clean-all.sh), [Windows](launch/windows/clean-all.cmd) |
 
 - **The game's options** may follow `play`: `scfa play release /windowed 2048 1280`. [Options in a network game](docs/reference/SWITCHES.md#options-in-a-network-game) says which are safe with other players.
 - `scfa help` lists the commands. With the name of one, as in `scfa help test`, it says everything about it: its options, how long it takes, and where its results and logs are. [docs/reference/COMMAND-REFERENCE.md](docs/reference/COMMAND-REFERENCE.md) has the same for all commands.
@@ -303,11 +313,11 @@ CMake and clang-cl build the game for x64 and x86. The C/C++ runtime is linked s
 #### Requirements
 
 - **[LLVM](https://github.com/llvm/llvm-project/releases)** in `C:\Program Files\LLVM`, or set `LLVM_ROOT`. The releases are built with `WINDOWS llvm` of [`cmake/settings/tools.cmake`](cmake/settings/tools.cmake).
-- **Visual Studio 2022 or Visual Studio 2026** with the C++ workload; Visual Studio Build Tools work too. The build uses its MSVC headers and static libraries and the Windows SDK, not the IDE. With Visual Studio 2026, also install Visual Studio 2022's toolset (below).
-- **CMake 3.25+ and Ninja**, on `PATH` or from Visual Studio's "C++ CMake tools for Windows" component.
+- **Visual Studio** with the C++ workload; Visual Studio Build Tools work too. The build uses its MSVC headers and static libraries and the Windows SDK, not the IDE. A Visual Studio whose own toolset is a newer one also needs the toolset of the releases (below).
+- **CMake and Ninja**, from their `RELEASE` in [`tools.cmake`](cmake/settings/tools.cmake) on, on `PATH` or from Visual Studio's "C++ CMake tools for Windows" component.
 - **Git**.
 
-CI and the releases build with MSVC 14.44, Visual Studio 2022's toolset. Visual Studio 2026 installs it as the component "MSVC v143 - VS 2022 C++ x64/x86 build tools"; its own default toolset, 14.50 or later, is not the one the releases are built with. The build takes the toolset of the developer prompt it runs in, else the default toolset of the newest Visual Studio installed. So with Visual Studio 2026, build from a prompt set up for 14.44 (`"<Visual Studio>\VC\Auxiliary\Build\vcvars64.bat" -vcvars_ver=14.44`), or configure with `-DSCFA_MSVC_TOOLS_DIR=<Visual Studio>\VC\Tools\MSVC\14.44.<build>`. A build folder keeps the toolset it was first configured with; `.\build.ps1 -Rebuild` configures it again.
+CI and the releases build with the MSVC toolset of the row `WINDOWS msvc` of [`cmake/settings/tools.cmake`](cmake/settings/tools.cmake). A newer Visual Studio installs it as one of the components "MSVC ... C++ x64/x86 build tools"; its own default toolset is not the one the releases are built with. The build takes the toolset of the developer prompt it runs in, else the default toolset of the newest Visual Studio installed. So with a newer one, build from a prompt set up for that toolset (`"<Visual Studio>\VC\Auxiliary\Build\vcvars64.bat" -vcvars_ver=<release>`), or configure with `-DSCFA_MSVC_TOOLS_DIR=<Visual Studio>\VC\Tools\MSVC\<release>.<build>`. A build folder keeps the toolset it was first configured with; `.\build.ps1 -Rebuild` configures it again.
 
 #### Building
 
@@ -355,9 +365,9 @@ Configuring brings `dependencies/` up to date: it clones missing submodules, fet
 
 ### Linux
 
-An x86-64 build with the rows `LINUX` of [`cmake/settings/tools.cmake`](cmake/settings/tools.cmake): clang, lld and libc++ of LLVM, CMake and Ninja, installed on Ubuntu 22.04 by `tools/linux/toolchain.sh` (or the image in `tools/linux/Dockerfile`). The simulation must match the Windows builds bit for bit, so a release has one clang and one glibc; a build of your own takes newer ones too. The programs run on the glibc of the row `LINUX oldest-glibc` or a newer one: Ubuntu 22.04, Debian 12, Mint 21, RHEL 9 and later. It builds the headless simulation and its tests, the dedicated server, and the game client (in progress, #270).
+An x86-64 build with the rows `LINUX` of [`cmake/settings/tools.cmake`](cmake/settings/tools.cmake): clang, lld and libc++ of LLVM, CMake and Ninja, installed on the Ubuntu of the row `LINUX image` by `tools/linux/toolchain.sh` (or the image in `tools/linux/Dockerfile`). The simulation must match the Windows builds bit for bit, so a release has one clang and one glibc; a build of your own takes newer ones too. The programs run on the glibc of the row `LINUX oldest-glibc` or a newer one. It builds the headless simulation and its tests, the dedicated server, and the game client (in progress, #270).
 
-**1. Get the code and install the tools**, once, on Ubuntu 22.04. The script installs the compiler, CMake, Ninja, ccache and, with `--client`, the headers of the window system.
+**1. Get the code and install the tools**, once, on that Ubuntu. The script installs the compiler, CMake, Ninja, ccache and, with `--client`, the headers of the window system.
 
 ```sh
 sudo apt-get install -y git
@@ -400,9 +410,9 @@ cmake --build --preset linux-clang-x64-release --target headless server
 
 To play, [install a release](#macos). `bash tools/release/macos/build.sh` makes the same app from your checkout: [docs/playing/MACOS.md](docs/playing/MACOS.md) is the guide for players.
 
-For work on the engine, each task is [one command](#one-command-for-each-task). `scfa play release` builds the game client ([in progress](https://github.com/Draiget/scfa-re/issues/273)) as a native arm64 program and starts it. It runs on macOS 14 or later.
+For work on the engine, each task is [one command](#one-command-for-each-task). `scfa play release` builds the game client ([in progress](https://github.com/Draiget/scfa-re/issues/273)) as a native arm64 program and starts it. It runs on macOS from the row `MACOS oldest-macos` of [`cmake/settings/tools.cmake`](cmake/settings/tools.cmake) on.
 
-**1. Install the tools**, once. First Apple's compiler, SDK and debugger, with git, make and python3. It opens a window: wait until that is done.
+**1. Install the tools**, once. First Apple's SDK, linker and debugger, with git, make and python3. It opens a window: wait until that is done.
 
 ```sh
 xcode-select --install
@@ -434,7 +444,7 @@ scfa health
 scfa play release
 ```
 
-- **The compiler** is Apple's clang, `FLOOR` of `MACOS clang` in [`cmake/settings/tools.cmake`](cmake/settings/tools.cmake) or newer. [You need](docs/playing/MACOS.md#you-need) says which Xcode has it, and its Command Line Tools are enough ([Apple's downloads](https://developer.apple.com/download/all/)). `health` says whether yours is new enough, and whether it is another one than the releases are built with. That is no fault.
+- **The compiler** is the LLVM of the other systems, the row `MACOS llvm` in [`cmake/settings/tools.cmake`](cmake/settings/tools.cmake). Each command fetches it by itself, once: about 440 MB. Apple's tools give the SDK, the linker and the signing. [You need](docs/playing/MACOS.md#you-need) says which Xcode is new enough; its Command Line Tools do as well ([Apple's downloads](https://developer.apple.com/download/all/)). `health` checks both.
 - **The game's files:** `play` looks for them as the [Linux release](#linux) does. It needs the folder of *Forged Alliance* ([how to get it](docs/playing/MACOS.md#getting-the-game-files)) and FAF's data folder, which the Mac app fills after a sign-in, and FAF's client when it starts a game or a replay. For folders in other places, set `SCFA_FA_PATH`, `SCFA_DATA_DIR` and `SCFA_VAULT_PATH` (maps and mods).
 - **Window sizes** are in pixels, as on Windows: on a Retina display, 2048×1280 is a window of 1024×640.
 
@@ -442,7 +452,7 @@ Apple silicon has no x87 unit, so the simulation's x87 routines run in software 
 
 ### Android
 
-An arm64 app for Android 13 or later and a GPU with Vulkan 1.3, or 1.1 with timeline semaphores and scalar block layout, built on a Linux or macOS host with an NDK from `FLOOR` on (`ANDROID ndk` of [`cmake/settings/tools.cmake`](cmake/settings/tools.cmake), looked for under `$ANDROID_HOME/ndk`), CMake 3.25+ and Ninja, and for the app JDK 17 and the Android SDK. The client is a shared library, `libscfa_client.so`, which the app's SDL activity starts (`android/`); DXC and FFmpeg are cross-built from their sources. The same presets build the headless simulation and its tests.
+An arm64 app for Android from the API level of the row `ANDROID oldest-android` on and a GPU with Vulkan 1.3, or 1.1 with timeline semaphores and scalar block layout, built on a Linux or macOS host with an NDK from `RELEASE` on (`ANDROID ndk` of [`cmake/settings/tools.cmake`](cmake/settings/tools.cmake), looked for under `$ANDROID_HOME/ndk`), CMake, Ninja and for the app a JDK from their `RELEASE` on, and the Android SDK. The client is a shared library, `libscfa_client.so`, which the app's SDL activity starts (`android/`); DXC and FFmpeg are cross-built from their sources. The same presets build the headless simulation and its tests.
 
 The app is then `app/build/outputs/apk/release/app-release.apk` in `android`.
 
@@ -452,9 +462,9 @@ cmake --build --preset android-arm64-release --target scfa_client
 cd android && ./gradlew assembleRelease
 ```
 
-For generated maps the APK includes a headless Android build of OpenJDK 25. The Gradle build uses Python 3 to fetch
-and check the [pinned runtime archives](https://github.com/FCL-Team/FoldCraftLauncher/tree/599cf8df6e7e23f029e9d038fded0d25765aca42/FCL/src/main/jreAssets/app_runtime/java/jre25)
-from [FCL's Android OpenJDK build](https://github.com/FCL-Team/Android-OpenJDK-Build/tree/Build_JRE_25).
+For generated maps the APK includes a headless Android build of OpenJDK. The Gradle build uses Python 3 to fetch
+and check the archives of `LIBRARY map-java` in [`tools.cmake`](cmake/settings/tools.cmake),
+from [FCL's Android OpenJDK build](https://github.com/FCL-Team/Android-OpenJDK-Build).
 The app unpacks the runtime into its private code cache only when a replay or match first needs it. Allow about
 150 MiB for that copy, plus the generator and its maps. Each generator downloads once from
 [FAF's Neroxis releases](https://github.com/FAForever/Neroxis-Map-Generator/releases). Android accepts the versions
@@ -469,17 +479,19 @@ The game mode a player gives the game on the phone counts: *battery saver* holds
 
 ### IDEs
 
-- **Visual Studio 2022:** File → Open → Folder, then pick a preset.
+- **Visual Studio:** File → Open → Folder, then pick a preset.
 - **VS Code:** install the recommended extensions (CMake Tools, C/C++). CMake Tools offers the same presets, and IntelliSense reads the configured preset.
 
 ### Profiling with Tracy
 
-A profile build adds [Tracy](https://github.com/wolfpld/tracy) 0.14.1 instrumentation: zones for the sim beat and its phases, the sim and UI Lua garbage collection, the worker pool tasks, rendering, `Present`, the UI and UDP send/receive, a frame mark per rendered frame and per sim beat, thread names, and every engine allocation and free.
+A profile build adds [Tracy](https://github.com/wolfpld/tracy) instrumentation: zones for the sim beat and its phases, the sim and UI Lua garbage collection, the worker pool tasks, rendering, `Present`, the UI and UDP send/receive, a frame mark per rendered frame and per sim beat, thread names, and every engine allocation and free.
 
 ```powershell
 .\build.ps1 -Profile    # -> bin_x64\main_x64_profile.exe
 .\run_tracy.bat         # the Tracy profiler; downloads it into tools\tracy\ on first run
 ```
+
+The profiler connects only to a game with the same release of Tracy: after its row in the file of versions was raised, make the profile build again.
 
 A profile build is copied as `main_x64_profile.exe` (x86: `main_profile.exe`), so it never replaces the `main_x64.exe` you play with; `-Name` picks another name. Without `build.ps1`: `cmake --preset clang-x64-profile; cmake --build --preset clang-x64-profile` (also `clang-x86-profile`). The preset sets `SCFA_ENABLE_TRACY=ON`, and configuring fetches Tracy from GitHub.
 
@@ -492,36 +504,7 @@ The client collects only while a profiler is connected (`TRACY_ON_DEMAND`): star
 
 ## Libraries the engine uses
 
-CMake configure fetches all of them at the exact version below and applies the patches from `dependencies/patches/` where noted. All are compiled from source for x86 and x64, except the DirectX Shader Compiler and the DirectX SDK, which come as Microsoft's prebuilt files.
-
-| Library | Version | Source | FAF patch |
-|---|---|---|---|
-| SDL | 3.4.18 (zlib) | [release archive](https://github.com/libsdl-org/SDL/releases/download/release-3.4.18/SDL3-3.4.18.tar.gz) | `sdl3_3_4_18_scfa_clipboard_window`, `sdl3_3_4_18_scfa_android_background`, `sdl3_3_4_18_scfa_leave_own_mode`; built static by `cmake/deps/sdl3` (Windows) and `cmake/ScfaPosixClient.cmake`: the client's windows, input, clipboard, message boxes, pickers and the developer windows' renderer |
-| Dear ImGui | 1.92.4, docking branch (MIT) | [v1.92.4-docking source archive](https://github.com/ocornut/imgui/archive/refs/tags/v1.92.4-docking.tar.gz) | none; the map editor's panels and the developer windows (log window, Lua debugger, emitter and reference editors) |
-| zlib | 1.2.3 (zlib) | [madler/zlib](https://github.com/madler/zlib/tree/v1.2.3) (submodule) | `zlib_1_2_3_scfa_required` |
-| FFmpeg | 7.1.3 (LGPL) | [Draiget/ffmpeg-mirror](https://github.com/Draiget/ffmpeg-mirror) (submodule) | none; linked statically, for SFD movies in place of CRI Sofdec/ADX. Configuration and licence: [SFD compatibility](docs/graphics/SCFA_SFD_COMPATIBILITY.md#ffmpeg-dependency-and-build) |
-| FX11 | bec3b8fc (MIT) | [microsoft/FX11](https://github.com/microsoft/FX11) (submodule) | none |
-| Vulkan headers | 1.4.304 (Apache-2.0 or MIT) | [KhronosGroup/Vulkan-Headers](https://github.com/KhronosGroup/Vulkan-Headers) (submodule) | none |
-| libplum | 0.6.0 (MPL-2.0) | [v0.6.0 source archive](https://github.com/paullouisageneau/libplum/archive/refs/tags/v0.6.0.tar.gz) | one patch (`dependencies/patches/libplum_0_6_0_scfa_permanent_lease.patch`); its own functions renamed (`cmake/deps/libplum/scfa_plum_names.h`); built by `cmake/deps/libplum` to forward the port of a game hosted on the player's PC (UPnP-IGD, NAT-PMP, PCP) |
-| libjuice | 1.7.6 (MPL-2.0) | [v1.7.6 source archive](https://github.com/paullouisageneau/libjuice/archive/refs/tags/v1.7.6.tar.gz) | three patches (`dependencies/patches/libjuice_1_7_6_scfa_*`); built by `cmake/deps/libjuice` as the ICE agent of `src/netlink` |
-| libdatachannel | 0.24.6 (MPL-2.0) | [v0.24.6 source archive](https://github.com/paullouisageneau/libdatachannel/archive/refs/tags/v0.24.6.tar.gz) | `libdatachannel_0_24_6_scfa_algorithm_include`; built by `cmake/deps/libdatachannel` without media and WebSocket, on `scfa_juice`, for WebRTC data channels (#238) |
-| usrsctp | commit fec583d5, the one libdatachannel 0.24.6 pins (BSD-3-Clause) | [commit archive](https://github.com/sctplab/usrsctp/archive/fec583d54493f879d2ae44a743423bf8a04371ab.tar.gz) | none; SCTP for libdatachannel, without IPv4/IPv6 sockets |
-| plog | commit 94899e0b, the one libdatachannel 0.24.6 pins (MIT) | [commit archive](https://github.com/SergiusTheBest/plog/archive/94899e0b926ac1b0f4750bfbd495167b4a6ae9ef.tar.gz) | none; headers only, libdatachannel's log |
-| Mbed TLS | 3.6.7 LTS (Apache-2.0 or GPL-2.0-or-later; used under Apache-2.0) | [release archive](https://github.com/Mbed-TLS/mbedtls/releases/download/mbedtls-3.6.7/mbedtls-3.6.7.tar.bz2) | none; DTLS for libdatachannel, `MBEDTLS_SSL_DTLS_SRTP` turned on through `cmake/deps/libdatachannel/scfa_mbedtls_config.h` |
-| Monocypher | 4.0.2 (BSD-2-Clause or CC0, at the user's choice) | [4.0.2 source archive](https://github.com/LoupVaillant/Monocypher/archive/refs/tags/4.0.2.tar.gz) | none; encrypts and authenticates the [net channel](docs/network/NET_CHANNEL.md)'s datagrams |
-| FreeType | 2.15.0 (FTL) | [freetype-2.15.0.tar.gz](https://download.savannah.gnu.org/releases/freetype/freetype-2.15.0.tar.gz) | none; built by `cmake/deps/freetype` as a static library, TrueType and CFF only, no bytecode interpreter. Portions of this software are copyright © 2026 The FreeType Project (www.freetype.org). All rights reserved. |
-| msdfgen | 1.13 (MIT) | [v1.13 source archive](https://github.com/Chlumsky/msdfgen/archive/refs/tags/v1.13.tar.gz) | none; built by `cmake/deps/msdfgen` as a static library, for MSDF text |
-| lunasvg | 3.5.0, with the plutovg 1.3.1 it carries (MIT) | [v3.5.0 source archive](https://github.com/sammycage/lunasvg/archive/refs/tags/v3.5.0.tar.gz) | `lunasvg_3_5_0_scfa_blur`; built by `cmake/deps/lunasvg` as one static library, draws the interface's vector pictures (Updated UI visuals) |
-| meshoptimizer | 1.3 (MIT) | [v1.3 source archive](https://github.com/zeux/meshoptimizer/archive/refs/tags/v1.3.tar.gz) | none; built by `cmake/deps/meshoptimizer` as a static library, makes the coarser triangle lists of `ren_MeshAutoLod` |
-| Exo 2 | commit 182060cd (SIL Open Font License 1.1) | [commit archive](https://github.com/NDISCOVER/Exo-2.0/archive/182060cd38adf3cde0d22add3f8009d30bd48cde.tar.gz) | none; the interface's face for labels and titles (Updated UI visuals), packed with its `OFL.txt` into `scfa-ui.nx2` |
-| Zstandard | 1.5.7 (BSD-3-Clause) | [release archive](https://github.com/facebook/zstd/releases/download/v1.5.7/zstd-1.5.7.tar.gz) | none; built by `cmake/deps/zstd`, packs a returning player's save (#275) |
-| libarchive | 3.8.11 (BSD-2-Clause) | [release archive](https://github.com/libarchive/libarchive/releases/download/v3.8.11/libarchive-3.8.11.tar.gz) | none; Android app only, built by `cmake/deps/libarchive` with its zip, RAR, 7z and tar readers, for the first start's import of Forged Alliance's files from an archive |
-| XZ Utils (liblzma) | 5.8.5 (0BSD) | [release archive](https://github.com/tukaani-project/xz/releases/download/v5.8.5/xz-5.8.5.tar.gz) | none; Android app only, built by `cmake/deps/xz`, decoders only, for libarchive's 7z and tar.xz |
-| DirectXTex | may2026 (MIT) | [tag source archive](https://github.com/microsoft/DirectXTex/archive/refs/tags/may2026.tar.gz) | none; built by `cmake/deps/directxtex`, CPU code only, decodes textures when `d3dx11_43.dll` is missing (#318) |
-| FAudio | 26.10 (zlib) | [tag source archive](https://github.com/FNA-XNA/FAudio/archive/refs/tags/26.10.tar.gz) | none; Linux client only, built static over SDL3 by `cmake/ScfaPosixClient.cmake`, for XACT3 and X3DAudio sound (#258) |
-| GoogleTest | 1.15.2 (BSD-3-Clause) | [tag source archive](https://github.com/google/googletest/archive/refs/tags/v1.15.2.tar.gz) | none; tests only, gtest and gtest_main without gmock |
-| DirectX Shader Compiler | 1.9.2609 (University of Illinois/NCSA and MIT; Microsoft's license for its own parts) | [DXC release](https://github.com/microsoft/DirectXShaderCompiler/releases/tag/v1.9.2609) | none |
-| DirectX SDK | June 2010 (Microsoft's license) | an installed SDK, else extracted from [Microsoft's installer](https://download.microsoft.com/download/A/E/7/AE743F1F-632B-4809-87A9-AA1BB3458E31/DXSDK_Jun10.exe) | none; D3DX9, XACT3 and X3DAudio, linked under the additional permission in [LEGAL.md](LEGAL.md#additional-permission-for-microsoft-components) |
+**[`cmake/settings/tools.cmake`](cmake/settings/tools.cmake) has a row for each**: its release, licence, purpose, address, digest and [patches](dependencies/patches). Configuring fetches, checks and patches them. Nearly all are compiled from source.
 
 Lua is part of the engine source: it carries the Lua 5.0 C API headers of LuaPlus build 1081 (`src/lua/luaplus/`, MIT; notices in `src/lua/luaplus/LICENSE`), not the LuaPlus library. The UI's incremental collector (`src/lua/LuaGcIncremental.inl`) is ported from Lua 5.1.5 (MIT; notice at the top of that file). The software x87 follows the instruction procedures of softfpu (MIT; notice in [x87 math](docs/development/X87_MATH.md#sources)). The original's BugSplat crash reporter is not used. Graphics: Direct3D 9 and 10 as shipped, plus Direct3D 11, Direct3D 12 and Vulkan added here.
 

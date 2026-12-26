@@ -3,7 +3,11 @@
 // The class of a device and what its new profiles start on (src/moho/render/DeviceClass.cpp, issue #666). No device and
 // no Lua.
 
+#include <algorithm>
+#include <iterator>
 #include <string>
+#include <string_view>
+#include <vector>
 #include <gtest/gtest.h>
 
 #include "moho/render/DeviceClass.h"
@@ -20,6 +24,7 @@ using moho::render::GpuFacts;
 using moho::render::InVisualPresets;
 using moho::render::SetsUpRayTracing;
 using moho::render::StartingOptionCount;
+using moho::render::FormerStartingStateKeys;
 using moho::render::StartingOptionKey;
 using moho::render::StartingPreset;
 using moho::render::StartingStateKey;
@@ -201,8 +206,15 @@ namespace
     for (const char* const option :
          {"fidelity_presets", "fidelity", "shadow_quality", "texture_level", "level_of_detail", "render_skydome"}) {
       EXPECT_STRNE(StartingStateKey(option, DeviceClass::Lowest), StartingStateKey(option, DeviceClass::Low)) << option;
+    }
+    for (const char* const option : {"fidelity_presets", "shadow_quality", "level_of_detail", "render_skydome"}) {
       EXPECT_STREQ(StartingStateKey(option, DeviceClass::Low), StartingStateKey(option, DeviceClass::Medium)) << option;
     }
+    // A computer draws the ground and water with the High shaders and whole textures, a phone with FAF's Medium ones.
+    EXPECT_STREQ(StartingStateKey("fidelity", DeviceClass::Low), "1");
+    EXPECT_STREQ(StartingStateKey("fidelity", DeviceClass::Medium), "2");
+    EXPECT_STREQ(StartingStateKey("texture_level", DeviceClass::Low), "1");
+    EXPECT_STREQ(StartingStateKey("texture_level", DeviceClass::Medium), "0");
     EXPECT_STREQ(StartingStateKey("texture_level", DeviceClass::Lowest), "2"); // the mip levels left out
   }
 
@@ -212,6 +224,8 @@ namespace
   )
   {
     EXPECT_STREQ(StartingStateKey("render_scale", DeviceClass::Low), "0");
+    EXPECT_STREQ(StartingStateKey("render_scale", DeviceClass::Medium), "-1"); // Default: at least Full HD
+    EXPECT_STREQ(StartingStateKey("render_scale", DeviceClass::High), "-1");
     EXPECT_STREQ(StartingStateKey("fps_limit", DeviceClass::Low), "fps60");
     EXPECT_STREQ(StartingStateKey("scfa_menu_battle", DeviceClass::Low), "false");
     EXPECT_STREQ(StartingStateKey("mainmenu_bgmovie", DeviceClass::Low), "false");
@@ -224,5 +238,37 @@ namespace
     }
     EXPECT_EQ(StartingStateKey("frametime", DeviceClass::Low), nullptr);
     EXPECT_EQ(StartingOptionKey(StartingOptionCount()), "");
+  }
+
+  // What the releases started a new profile on. A profile holds it to this day, and it is no choice of the player's:
+  // each value is still the class's start, or FormerStartingStateKeys knows it. A release that changes a start adds its
+  // rows.
+  TEST(
+    DeviceClass,
+    EveryStartOfAReleaseIsStillKnown
+  )
+  {
+    struct Released
+    {
+      const char* option;
+      const char* keys[3]; // Low, Medium, High: Lowest came later
+    };
+    constexpr Released k2026_12_004[] = {
+      {"render_scale", {"0", "100", "100"}},
+      {"fps_limit", {"fps60", "off", "off"}},
+      {"scfa_menu_battle", {"false", "true", "true"}},
+      {"mainmenu_bgmovie", {"false", "true", "true"}},
+      {"fidelity", {"1", "1", "1"}}, // these two also in 2026.12.005
+      {"texture_level", {"1", "1", "1"}},
+    };
+    constexpr DeviceClass kClasses[] = {DeviceClass::Low, DeviceClass::Medium, DeviceClass::High};
+    for (const Released& released : k2026_12_004) {
+      for (std::size_t index = 0; index < std::size(kClasses); ++index) {
+        std::vector<std::string_view> known = FormerStartingStateKeys(released.option, kClasses[index]);
+        known.emplace_back(StartingStateKey(released.option, kClasses[index]));
+        EXPECT_NE(std::ranges::find(known, std::string_view(released.keys[index])), known.end())
+          << released.option << " started on " << released.keys[index] << " in class " << index;
+      }
+    }
   }
 } // namespace

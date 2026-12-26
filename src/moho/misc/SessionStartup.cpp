@@ -28,6 +28,7 @@
 #include "scfa/core/streams/BinaryReader.h"
 #include "scfa/core/streams/MemBufferStream.h"
 #include "scfa/core/utils/Logging.h"
+#include "moho/app/LauncherPaths.h"
 #include "moho/client/Localization.h"
 #include "moho/lua/CScrLuaBinder.h"
 #include "moho/lua/CScrLuaObjectFactory.h"
@@ -140,16 +141,6 @@ namespace
     return luaContext ? luaContext->stateUserData : nullptr;
   }
 
-  void EnsureDirectoryExistsOrThrow(
-    const fa::string& directoryPath
-  )
-  {
-    const std::wstring widePath = scfa::STR_Utf8ToWide(directoryPath.c_str());
-    if (::CreateDirectoryW(widePath.c_str(), nullptr) == FALSE && ::GetLastError() != ERROR_ALREADY_EXISTS) {
-      throw std::runtime_error(scfa::STR_Printf("Could not create directory %s", directoryPath.c_str()).c_str());
-    }
-  }
-
   [[nodiscard]] scfa::RRef MakeSessionSaveDataRef(
     moho::SSessionSaveData* const saveData
   )
@@ -221,10 +212,8 @@ namespace moho
     // A name that already carries a separator is taken as a path and used
     // as-is; only a bare name goes under the per-profile replay directory.
     if (std::strchr(name, '/') == nullptr && std::strchr(name, '\\') == nullptr) {
-      const fa::string replayRoot = USER_GetReplayDir();
-      EnsureDirectoryExistsOrThrow(replayRoot);
-      replayDirectory = replayRoot + OPTIONS_GetCurrentProfileName() + "\\";
-      EnsureDirectoryExistsOrThrow(replayDirectory);
+      replayDirectory = USER_GetReplayDir() + OPTIONS_GetCurrentProfileName() + "\\";
+      MakeFolder(replayDirectory.to_std());
     }
     return FILE_SuggestedExt((replayDirectory + name).c_str(), USER_GetReplayExt().c_str());
   }
@@ -806,7 +795,8 @@ namespace moho
 
   /**
    * Enumerates every client in the active session and returns a Lua table of per-client records (name, uid, connected,
-   * ping, quiet, local, maxSP, authorizedCommandSources, ejectedBy). Returns nil when no simulation driver is active.
+   * ping, quiet, local, ready, maxSP, authorizedCommandSources, ejectedBy). Returns nil when no simulation driver is
+   * active.
    */
   int cfunc_GetSessionClientsL(
     LuaPlus::LuaState* const state
@@ -845,6 +835,8 @@ namespace moho
       clientEntry.SetNumber("ping", client->GetStatusMetricA());
       clientEntry.SetNumber("quiet", client->GetStatusMetricB());
       clientEntry.SetBoolean("local", static_cast<IClient*>(client) == localClient);
+      // Added in our engine implementation: whether this player's game has loaded, for the wait before the start.
+      clientEntry.SetBoolean("ready", client->IsReady());
 
       // Added in our engine implementation (issue #275): only while this client
       // takes its seat back. Once it is on its way back it isn't reported as quiet,
@@ -954,7 +946,7 @@ namespace moho
     moho::SCR_ExpectExactArgs(state, 3, kInternalSaveGameHelpText);
 
     const fa::string saveGameDirectory = USER_GetSaveGameDir();
-    EnsureDirectoryExistsOrThrow(saveGameDirectory);
+    MakeFolder(saveGameDirectory.to_std());
 
     const LuaPlus::LuaStackObject savePathArg(state, 1);
     const char* const savePath = lua_tostring(rawState, 1);
@@ -963,7 +955,7 @@ namespace moho
     }
 
     const fa::string saveTargetDirectory = FILE_Dir(savePath);
-    EnsureDirectoryExistsOrThrow(saveTargetDirectory);
+    MakeFolder(saveTargetDirectory.to_std());
 
     ISTIDriver* const driver = WLD_GetDriver();
     if (driver == nullptr) {

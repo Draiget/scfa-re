@@ -86,6 +86,7 @@ set(SCFA_ENGINE_SOURCES
   scfa/gal/effects/ShaderCompiler.cpp
   scfa/gal/effects/EffectParameters.cpp
   scfa/gal/effects/EffectRuntime.cpp
+  scfa/gal/backends/common/D3dx11Texture.cpp
   scfa/gal/backends/common/ImageCodec.cpp
   scfa/gal/backends/common/ImageCodecDirectXTex.cpp
   scfa/core/utils/EmbeddedFiles.cpp
@@ -96,6 +97,7 @@ set(SCFA_ENGINE_SOURCES
   scfa/gal/backends/d3d12/D3D12Core.cpp
   scfa/gal/backends/d3d12/ResourcesD3D12.cpp
   scfa/gal/backends/d3d12/DeviceD3D12.cpp
+  scfa/gal/backends/d3d12/FramePacingLogD3D12.cpp
   scfa/gal/backends/d3d12/GpuDrivenD3D12.cpp
   scfa/gal/backends/d3d12/RayTracingD3D12.cpp
   scfa/gal/backends/d3d12/PipelineCacheD3D12.cpp
@@ -243,11 +245,13 @@ set(SCFA_ENGINE_SOURCES
   moho/serialization/typeinfo/SBatchTextureDataTypeInfo.cpp
   moho/render/textures/SBatchTextureDataFactory.cpp
   moho/render/textures/UiTexturePrefetch.cpp
+  moho/misc/ListReadAhead.cpp
   moho/render/textures/UiTexturePrefetchList.cpp
   moho/misc/EventPump.cpp
   moho/misc/FileWaitHandleSet.cpp
   moho/net/Common.cpp
   platform/windows/NetWindows.cpp
+  platform/windows/LoaderLiftWindows.cpp
   moho/net/NetConVars.cpp
   moho/net/LagControl.cpp
   moho/net/NetGameChannel.cpp
@@ -533,6 +537,7 @@ set(SCFA_ENGINE_SOURCES
   moho/sim/SimKeyframe.cpp
   moho/sim/SimKeyframeHeader.cpp
   moho/sim/SimDriverNetworkStats.cpp
+  moho/sim/SimWorkerOrder.cpp
   moho/sim/SimWorkerPool.cpp
   moho/sim/DesyncRecorder.cpp
   moho/sim/DesyncTelemetry.cpp
@@ -1030,6 +1035,8 @@ set(SCFA_ENGINE_SOURCES
   moho/render/FxaaRenderer.cpp
   moho/render/PostRenderer.cpp
   moho/render/HdrRenderer.cpp
+  moho/render/EffectCover.cpp
+  moho/render/EffectCoverPatch.cpp
   moho/render/SmaaRenderer.cpp
   moho/render/SkySim.cpp
   moho/render/EnvPrefilter.cpp
@@ -1053,6 +1060,7 @@ set(SCFA_ENGINE_SOURCES
   moho/ui/CMauiCursor.cpp
   moho/ui/CMauiControl.cpp
   moho/ui/CUIWorldViewEvents.cpp
+  moho/ui/BuildSnap.cpp
   moho/ui/CMauiLuaDragger.cpp
   moho/ui/CMauiEdit.cpp
   moho/ui/CMauiFrame.cpp
@@ -1062,6 +1070,7 @@ set(SCFA_ENGINE_SOURCES
   moho/ui/UiArt.cpp
   moho/ui/UiArtSvg.cpp
   moho/ui/UiArtLua.cpp
+  moho/ui/LoadingInfoLua.cpp
   moho/ui/UiLayoutLua.cpp
   moho/ui/UiLayoutSolver.cpp
   moho/ui/UiShape.cpp
@@ -1149,6 +1158,8 @@ set(SCFA_ENGINE_SOURCES
   moho/net/MatchLobbyPeerFeatures.cpp
   moho/mesh/ShaderDictionary.cpp
   moho/mesh/MeshResource.cpp
+  moho/mesh/TeamColourMask.cpp
+  moho/render/UnitReadAhead.cpp
   moho/mesh/SpatialDb.cpp
   moho/mesh/MeshInstance.cpp
   moho/mesh/MeshRenderer.cpp
@@ -1235,6 +1246,7 @@ set(SCFA_ENGINE_SOURCES
   moho/audio/ISoundManager.cpp
   moho/audio/SofdecRuntime.cpp
   moho/movie/sfd/SfdHeaderInfo.cpp
+  moho/app/BugReport.cpp
   moho/app/CScApp.cpp
   moho/app/FetchedFiles.cpp
   moho/app/KeptReplays.cpp
@@ -1257,7 +1269,9 @@ set(SCFA_ENGINE_SOURCES
   moho/app/IWinApp.cpp
   moho/app/WEmitterEditor.cpp
   moho/app/FrameDumpCommands.cpp
+  moho/app/FramePacingSettings.cpp
   moho/app/ResolutionCommands.cpp
+  moho/app/FrameSpaces.cpp
   moho/app/WinMain.cpp
   moho/unit/core/UserUnitTypeInfo.cpp
   moho/sim/ESpecialFileTypeTypeInfo.cpp
@@ -1270,7 +1284,11 @@ set(SCFA_ENGINE_SOURCES
   scfa/gal/Device.cpp
   scfa/gal/AmbientOcclusionPass.cpp
   scfa/gal/RenderProfiler.cpp
+  scfa/gal/LongFrameLines.cpp
+  scfa/gal/LongFrameLog.cpp
   scfa/gal/RenderScalePass.cpp
+  scfa/gal/FitPass.cpp
+  scfa/view/ScreenSpaces.cpp
   scfa/gal/DxgiAdapterInfo.cpp
   scfa/gal/Effect.cpp
   scfa/gal/GalBaseClasses.cpp
