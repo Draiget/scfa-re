@@ -71,6 +71,7 @@ A phone's screen is about a fifth as high as a desktop's, so the launcher, the l
 - **FAF's own dialogs** with one layout for every window (save, load, the replays' list, Notify, the score screen) are laid out at the scale that fits the window, when it is too small for the chosen one (`Fitted` and `BeginScore` in `uiscale.lua`).
 - **A campaign's speaker** stands beside the multifunction panel at half its size with the words at its right (the `missiontext.lua` hook), in a low window and on any touch screen. FAF puts the words below the picture. There they were under a low window's edge, and the picture covered the touch scheme's buttons, which a touch screen has whatever its window's height.
 - **With a touch screen**, whatever the window, a list's and a dropdown's rows are 36 units high instead of 28, a checkbox's mark is larger, a tap on an option shows its help, and the texts say tap instead of click (`Touch` in `theme.lua`).
+- **A key binding is set with taps**, as a touch screen has no keyboard: Change key (Options > Key bindings) shows the digits, the letters, Tab, Space and F1 to F12 to tap, with Ctrl, Alt and Shift to light for a combination (`keyspage.lua`).
 
 ## Tap help
 

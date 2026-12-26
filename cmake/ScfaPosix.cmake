@@ -603,6 +603,8 @@ add_executable(scfa_remote_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/r
   "${PROJECT_SOURCE_DIR}/tests/remote/ContentNamesTests.cpp"
   # What a view's client gets of a contact its army never saw.
   "${PROJECT_SOURCE_DIR}/tests/remote/UnknownContactsTests.cpp"
+  # What engineers go for first on an attack-move or a patrol.
+  "${PROJECT_SOURCE_DIR}/tests/remote/FirstTargetsTests.cpp"
   # Plan WP9.5: a beam's create parameters from the server's recorder, through the lane, into the client's beam.
   "${PROJECT_SOURCE_DIR}/src/server/EffectOpEncoder.cpp" "${PROJECT_SOURCE_DIR}/src/server/EffectOpRecorder.cpp")
 target_link_libraries(scfa_remote_tests PRIVATE scfa_sim gtest_main)

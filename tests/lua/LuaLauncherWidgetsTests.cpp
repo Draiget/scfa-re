@@ -693,6 +693,29 @@ namespace
     EXPECT_EQ(Str("return small.panel.Width() .. 'x' .. small.panel.Height()"), "400x300");
   }
 
+  // At one depth the older dialog's controls would lie over the newer one and take its clicks and taps.
+  TEST_F(
+    LuaLauncherWidgets,
+    ADialogOpensOverThoseOpenOnTheSameScreen
+  )
+  {
+    Run(R"(
+      root = Control()
+      root.Depth:Set(10)
+      options = Modal(root, 1000, 560)
+      question = Modal(root, 500, 200)
+      elsewhere = Modal(Control(), 500, 200)
+    )");
+    EXPECT_EQ(Num("return options.Depth()"), 510.0);
+    EXPECT_EQ(Num("return question.Depth()"), 1010.0);
+    EXPECT_EQ(Num("return elsewhere.Depth()"), 500.0);
+    // One below went: the next still opens over what is left, and with nothing left at the bottom again.
+    Run("options.destroyed = true answer = Modal(root, 500, 200)");
+    EXPECT_EQ(Num("return answer.Depth()"), 1510.0);
+    Run("question.destroyed = true answer.destroyed = true options = Modal(root, 1000, 560)");
+    EXPECT_EQ(Num("return options.Depth()"), 510.0);
+  }
+
   // Esc, and Back on a phone: one thing at a time, the newest first, and a dialog with more to end than its controls
   // through its own Close. One that went with its screen counts no more.
   TEST_F(
@@ -1861,6 +1884,36 @@ namespace
       function FafOnline_Games() return {} end
       assert(OpenGames(launcher) ~= OpenGames(launcher) and not launcher.openGames)
     )");
+  }
+
+  // The lobby's row of an empty seat opens its list by the first click; a slow double click's second one comes to the
+  // list's cover.
+  TEST_F(
+    LuaLauncherWidgets,
+    ADropdownPassesOnTheSecondClickOfALeftDoubleClickAndCloses
+  )
+  {
+    Run(R"(
+      local make = Control
+      function Control()
+          local control = make()
+          control.SetNeedsFrameUpdate = function() end
+          return control
+      end
+      function ScrollMark() return { Update = function() end } end
+      function screen:GetTopmostDepth() return 1 end
+      again = 0
+      function After(kind, button)
+          local list = Dropdown(Control(), { { 'Occupy' } }, function() end, { width = 100,
+              onDoubleClick = function() again = again + 1 end })
+          list:HandleEvent({ Type = kind, Modifiers = { [button] = true } })
+          assert(list.destroyed, 'still open')
+          return again
+      end
+    )");
+    EXPECT_EQ(Num("return After('ButtonPress', 'Left')"), 0.0);
+    EXPECT_EQ(Num("return After('ButtonDClick', 'Right')"), 0.0);
+    EXPECT_EQ(Num("return After('ButtonDClick', 'Left')"), 1.0);
   }
 
   TEST_F(

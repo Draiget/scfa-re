@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2026-12-26 · up to [`5ea917a`](https://github.com/Draiget/scfa-re/commit/5ea917a57ccde14493369c3cbc264358dfe414cd) · changes since [2026.12.005](2026.12.005.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.005...master)
+On master, in no release yet. Last change 2026-12-26 · up to [`caf7e25`](https://github.com/Draiget/scfa-re/commit/caf7e25fb6540eda909e81636ac1d57965511159) · changes since [2026.12.005](2026.12.005.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.005...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 9 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 1 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 3 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 10
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 9 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 1 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 3 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 11
 
 ## Speed
 
@@ -42,6 +42,7 @@ On master, in no release yet. Last change 2026-12-26 · up to [`5ea917a`](https:
 ## Network
 
 - <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> Server lobbies have a new option, Spectator Delay: spectators watch 10 minutes behind unless changed. <a href="https://github.com/Draiget/scfa-re/commit/650bb4938" title="Commit 650bb49"><img src="badges/commit.svg" alt="commit 650bb49" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> In games on a server, engineers that are reclaiming no longer slide away and back when you give them an attack-move. <a href="https://github.com/Draiget/scfa-re/commit/caf7e25fb" title="Commit caf7e25"><img src="badges/commit.svg" alt="commit caf7e25" height="14" align="absmiddle"></a>
 
 ## Crash and desync reports
 

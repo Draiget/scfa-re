@@ -10,6 +10,7 @@ add_library(scfa_online STATIC
   FafAuth.cpp
   FafChat.cpp
   FafServerSession.cpp
+  FafSocial.cpp
   FafUid.cpp
   FafReplay.cpp
   FafVault.cpp

@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-26",
   "previous": "2026.12.005",
-  "commit": "5ea917a57ccde14493369c3cbc264358dfe414cd",
+  "commit": "caf7e25fb6540eda909e81636ac1d57965511159",
   "areas": [
     {
       "name": "Speed",
@@ -171,6 +171,13 @@
           "text": "Server lobbies have a new option, Spectator Delay: spectators watch 10 minutes behind unless changed.",
           "commits": [
             "650bb4938"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "In games on a server, engineers that are reclaiming no longer slide away and back when you give them an attack-move.",
+          "commits": [
+            "caf7e25fb"
           ]
         }
       ]
