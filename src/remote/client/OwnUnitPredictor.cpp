@@ -371,7 +371,9 @@ namespace scfa::remote::client
       }
       const float wanted = std::atan2(dx, dz);
       const float backOff = std::abs(WrapAngle(wanted - walk.facing));
-      const bool reversing = last && BacksUp(motion, distance, backOff);
+      const bool alreadyReversing = walk.speed > 0.05f && BacksUp(motion, distance, backOff) &&
+        std::cos(WrapAngle(walk.facing - walk.heading)) < -0.5f;
+      const bool reversing = (last && BacksUp(motion, distance, backOff)) || alreadyReversing;
       const float alignTarget = reversing ? WrapAngle(wanted + kPi) : wanted;
       const float turn = WrapAngle(alignTarget - walk.facing);
       const float most = (motion.turnRateDegrees > 0.0f || motion.turnRadius > 0.0f)

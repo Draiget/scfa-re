@@ -5218,3 +5218,49 @@ TEST(
   EXPECT_GT(most, 0.0f) << "the unit was never drawn past its place, so nothing was tested";
   EXPECT_LT(most, 0.10f);
 }
+
+// An engineer already reversing along a multi-corner route keeps cruising in reverse past intermediate corners
+// instead of braking to flip gear in `StepAlong` and letting `Display` lag behind `raw`.
+TEST(
+  OwnUnitPredictor,
+  ReversingUnitOnMultiCornerRouteKeepsCruisingInReverse
+)
+{
+  SPredictMotion engineer;
+  engineer.maxSpeed = 1.9f;
+  engineer.maxSpeedReverse = 1.9f;
+  engineer.backUpDistance = 8.0f;
+  engineer.rotatesOnSpot = false;
+  engineer.acceleration = 3.8f;
+  engineer.brake = 3.8f;
+  engineer.turnRateDegrees = 180.0f;
+  engineer.groundFollow = false;
+  engineer.leads = true;
+
+  COwnUnitPredictor predictor;
+  const std::array<std::array<float, 2>, 2> route = {{{10.0f, 94.0f}, {10.0f, 80.0f}}};
+  SSynthTransform last{};
+  SSynthTransform cur{};
+
+  for (std::int32_t beat = 0; beat <= 4; ++beat) {
+    predictor.OnServerTransform(beat, kTank, At(10.0f, 100.0f - 0.19f * static_cast<float>(beat)), engineer);
+    if (beat == 0) {
+      predictor.OnServerPath(beat, kTank, route);
+    }
+    predictor.EndServerBeat(beat, true);
+  }
+
+  for (std::int32_t beat = 5; beat <= 12; ++beat) {
+    const float serverZ = 100.0f - 0.19f * static_cast<float>(beat);
+    predictor.OnServerTransform(beat, kTank, At(10.0f, serverZ), engineer);
+    predictor.EndServerBeat(beat, true);
+
+    predictor.BeginDisplay(beat - 2, 5, true);
+    ASSERT_TRUE(predictor.Display(kTank, last, cur));
+    SSynthTransform raw{};
+    ASSERT_TRUE(predictor.RawAt(kTank, beat + 3, raw));
+    const float expectedZ = 100.0f - 0.19f * static_cast<float>(beat + 3);
+    EXPECT_NEAR(raw.pz, expectedZ, 0.05f) << "StepAlong stalled reversing unit at beat " << beat;
+    EXPECT_NEAR(cur.pz, raw.pz, 0.05f) << "Display lagged behind raw at beat " << beat;
+  }
+}
