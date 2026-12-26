@@ -131,7 +131,7 @@ scfa_setting(optimize-link link "the linker optimizes as much as the compiler" F
 
 # GUARDED(behaviour): a class of the engine that shares an interface with a dynamic library is seen as shared.
 #   Why: else the engine's implementation is taken for the only one, and a call to the library's object runs it.
-#   Evidence: tried with clang 21: without the mark the library's object got the engine's function.
+#   Evidence: without the mark the library's object got the engine's function.
 #   Guard: https://github.com/Draiget/scfa-re/blob/master/tests/launch/OptimizeRules.cpp
 #   To change it: an interface with __declspec(uuid), so each of COM, is seen as shared on Windows, and so are the
 #     classes of std. Mark another one [[clang::lto_visibility_public]].
