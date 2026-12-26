@@ -86,6 +86,8 @@ namespace scfa::remote::client
   struct SPredictMotion
   {
     float maxSpeed = 0.0f;
+    float maxSpeedReverse = 0.0f;
+    float backUpDistance = 0.0f;
     float acceleration = 0.0f;
     float brake = 0.0f; // 0: the blueprint has no MaxBrake, and the unit brakes at `acceleration` (as the engine does)
     float turnRateDegrees = 0.0f;

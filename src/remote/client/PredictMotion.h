@@ -53,6 +53,7 @@ namespace scfa::remote::client
       return mult > 0.0f && mult < 1.0e6f ? mult : 1.0f;
     };
     motion.maxSpeed *= scale(mults.speed);
+    motion.maxSpeedReverse *= scale(mults.speed);
     motion.acceleration *= scale(mults.acceleration);
     motion.brake *= scale(mults.acceleration);
     motion.turnRateDegrees *= scale(mults.turn);

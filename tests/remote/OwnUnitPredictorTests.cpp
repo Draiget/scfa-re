@@ -4777,3 +4777,201 @@ TEST(
   }
   EXPECT_GT(cur.px, 11.2f) << "reclaiming engineer stayed stuck on patrol after server began moving";
 }
+
+// A unit with `BackUpDistance` and `MaxSpeedReverse` given a short Move behind it drives straight backward without
+// spinning 180 degrees. A Move farther than `BackUpDistance` behind it turns around and drives forward instead.
+TEST(
+  OwnUnitPredictor,
+  ShortMoveBehindWithinBackUpDistanceReversesWithoutSpinning
+)
+{
+  const auto yawOf = [](const SSynthTransform& t) {
+    return std::atan2(2.0f * (t.qx * t.qz + t.qw * t.qy), 1.0f - 2.0f * (t.qx * t.qx + t.qy * t.qy));
+  };
+  const auto makeEng = []() {
+    SPredictMotion eng;
+    eng.maxSpeed = 1.9f;
+    eng.maxSpeedReverse = 1.9f;
+    eng.backUpDistance = 8.0f;
+    eng.acceleration = 3.8f;
+    eng.brake = 3.8f;
+    eng.turnRateDegrees = 180.0f;
+    eng.groundFollow = true;
+    eng.leads = true;
+    return eng;
+  };
+  EXPECT_FLOAT_EQ(scfa::remote::client::ScaleMotion(makeEng(), {0.5f, 1.0f, 1.0f}).maxSpeedReverse, 0.95f);
+
+  const auto run = [&](const float behindDist, const float maxSpeedReverse = 1.9f) {
+    SPredictMotion eng = makeEng();
+    eng.maxSpeedReverse = maxSpeedReverse;
+
+    SPredictConfig config{};
+    config.enabled = true;
+    config.perUnitLead = true;
+    COwnUnitPredictor predictor;
+    predictor.SetConfig(config);
+    SSynthTransform last{};
+    SSynthTransform cur{};
+    for (std::int32_t beat = 0; beat <= 4; ++beat) {
+      predictor.OnServerTransform(beat, kTank, At(10.0f, 20.0f), eng);
+      predictor.EndServerBeat(beat, true);
+      if (beat >= 2) {
+        predictor.BeginDisplay(beat - 2, 6, true);
+        EXPECT_TRUE(predictor.Display(kTank, last, cur));
+      }
+    }
+    COwnUnitPredictor::SSentCommand move;
+    move.move = true;
+    move.ids = {kTank};
+    move.x = 10.0f;
+    move.z = 20.0f - behindDist;
+    move.expectedBeat = 6;
+    predictor.OnCommandSent(move);
+    predictor.OnCommandAnswered(6);
+
+    float maxAbsYawDeg = 0.0f;
+    float minZ = 20.0f;
+    for (std::int32_t beat = 5; beat <= 10; ++beat) {
+      predictor.OnServerTransform(beat, kTank, At(10.0f, 20.0f), eng);
+      predictor.EndServerBeat(beat, true);
+      predictor.BeginDisplay(beat - 2, 6, true);
+      EXPECT_TRUE(predictor.Display(kTank, last, cur));
+      maxAbsYawDeg = std::max(maxAbsYawDeg, std::abs(yawOf(cur)) * (180.0f / 3.14159265f));
+      minZ = std::min(minZ, cur.pz);
+    }
+    return std::pair{maxAbsYawDeg, minZ};
+  };
+
+  const auto [revYaw, revMinZ] = run(5.0f);
+  EXPECT_LT(revYaw, 5.0f) << "unit spun instead of backing up";
+  EXPECT_LT(revMinZ, 19.3f) << "unit did not move backward promptly";
+
+  const auto [fwdYaw, fwdMinZ] = run(12.0f);
+  EXPECT_GT(fwdYaw, 30.0f) << "move past BackUpDistance should turn around to drive forward";
+  EXPECT_GT(fwdMinZ, 19.5f);
+
+  // Negative case: unit with MaxSpeedReverse == 0 turns around even inside BackUpDistance.
+  const auto [noRevYaw, noRevMinZ] = run(5.0f, 0.0f);
+  EXPECT_GT(noRevYaw, 30.0f) << "MaxSpeedReverse == 0 must not enter reverse";
+  EXPECT_GT(noRevMinZ, 19.5f);
+}
+
+// Moving forward at full speed and receiving a short Move behind within `BackUpDistance` must brake to zero first
+// instead of flipping velocity 180 degrees in a single tick.
+TEST(
+  OwnUnitPredictor,
+  MovingForwardIntoReverseBrakesBeforeBackingUp
+)
+{
+  SPredictMotion eng;
+  eng.maxSpeed = 3.4f;
+  eng.maxSpeedReverse = 3.4f;
+  eng.backUpDistance = 6.0f;
+  eng.acceleration = 3.4f;
+  eng.brake = 3.4f;
+  eng.turnRateDegrees = 90.0f;
+  eng.groundFollow = true;
+  eng.leads = true;
+
+  SPredictConfig config{};
+  config.enabled = true;
+  config.perUnitLead = true;
+  COwnUnitPredictor predictor;
+  predictor.SetConfig(config);
+  SSynthTransform last{};
+  SSynthTransform cur{};
+  for (std::int32_t beat = 0; beat <= 6; ++beat) {
+    predictor.OnServerTransform(beat, kTank, At(10.0f, 10.0f + 0.34f * static_cast<float>(beat)), eng);
+    predictor.EndServerBeat(beat, true);
+    if (beat >= 2) {
+      predictor.BeginDisplay(beat - 2, 6, true);
+      ASSERT_TRUE(predictor.Display(kTank, last, cur));
+    }
+  }
+  const float zBefore = cur.pz;
+  COwnUnitPredictor::SSentCommand rev;
+  rev.move = true;
+  rev.ids = {kTank};
+  rev.x = 10.0f;
+  rev.z = zBefore - 4.0f;
+  rev.expectedBeat = 8;
+  predictor.OnCommandSent(rev);
+  predictor.OnCommandAnswered(8);
+
+  // First tick after the reverse order must keep moving forward (braking), never teleport backward by full speed.
+  predictor.OnServerTransform(7, kTank, At(10.0f, 10.0f + 0.34f * 7.0f), eng);
+  predictor.EndServerBeat(7, true);
+  predictor.BeginDisplay(5, 6, true);
+  ASSERT_TRUE(predictor.Display(kTank, last, cur));
+  EXPECT_GE(cur.pz - zBefore, -0.05f) << "velocity flipped backward immediately without braking";
+}
+
+// When a correction draws a moving unit back (early return in `FaceDrawnStep`), the drawn yaw still respects
+// `TurnRate` instead of snapping straight to the new predicted orientation.
+TEST(
+  OwnUnitPredictor,
+  FaceDrawnStepClampsYawRateOnBackwardCorrection
+)
+{
+  const auto yawOf = [](const SSynthTransform& t) {
+    return std::atan2(2.0f * (t.qx * t.qz + t.qw * t.qy), 1.0f - 2.0f * (t.qx * t.qx + t.qy * t.qy));
+  };
+  const auto withYaw = [](const float x, const float z, const float yawRad) {
+    SSynthTransform t = At(x, z);
+    t.qw = std::cos(yawRad * 0.5f);
+    t.qy = std::sin(yawRad * 0.5f);
+    return t;
+  };
+  SPredictMotion eng;
+  eng.maxSpeed = 1.9f;
+  eng.acceleration = 3.8f;
+  eng.brake = 3.8f;
+  eng.turnRateDegrees = 180.0f; // 18 deg/tick at 10 Hz
+  eng.groundFollow = true;
+  eng.leads = true;
+
+  // Case 1: backward correction early return (`sx*rx + sz*rz < 0`).
+  {
+    COwnUnitPredictor predictor;
+    SSynthTransform last{};
+    SSynthTransform cur{};
+    for (std::int32_t beat = 0; beat <= 4; ++beat) {
+      predictor.OnServerTransform(beat, kTank, withYaw(10.0f, 10.0f + 0.19f * static_cast<float>(beat), 0.0f), eng);
+      predictor.EndServerBeat(beat, true);
+      if (beat >= 2) {
+        predictor.BeginDisplay(beat - 2, 4, true);
+        ASSERT_TRUE(predictor.Display(kTank, last, cur));
+      }
+    }
+    const float prevYaw = yawOf(cur);
+    predictor.OnServerTransform(5, kTank, withYaw(10.0f, 8.0f, 1.5707963f), eng);
+    predictor.EndServerBeat(5, true);
+    predictor.BeginDisplay(3, 4, true);
+    ASSERT_TRUE(predictor.Display(kTank, last, cur));
+    const float dYawDeg = std::abs(std::remainder(yawOf(cur) - prevYaw, 6.2831853f)) * (180.0f / 3.14159265f);
+    EXPECT_LE(dYawDeg, 18.5f) << "yaw jumped past TurnRate during backward correction";
+  }
+
+  // Case 2: stationary unit early return (`PlaneLength(sx, sz) < least`).
+  {
+    COwnUnitPredictor predictor;
+    SSynthTransform last{};
+    SSynthTransform cur{};
+    for (std::int32_t beat = 0; beat <= 4; ++beat) {
+      predictor.OnServerTransform(beat, kTank, withYaw(10.0f, 10.0f, 0.0f), eng);
+      predictor.EndServerBeat(beat, true);
+      if (beat >= 2) {
+        predictor.BeginDisplay(beat - 2, 4, true);
+        ASSERT_TRUE(predictor.Display(kTank, last, cur));
+      }
+    }
+    const float prevYaw = yawOf(cur);
+    predictor.OnServerTransform(5, kTank, withYaw(10.0f, 10.0f, 1.5707963f), eng);
+    predictor.EndServerBeat(5, true);
+    predictor.BeginDisplay(3, 4, true);
+    ASSERT_TRUE(predictor.Display(kTank, last, cur));
+    const float dYawDeg = std::abs(std::remainder(yawOf(cur) - prevYaw, 6.2831853f)) * (180.0f / 3.14159265f);
+    EXPECT_LE(dYawDeg, 18.5f) << "yaw jumped past TurnRate on stationary early return";
+  }
+}

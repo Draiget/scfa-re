@@ -42,6 +42,8 @@ namespace scfa::remote::client
     const auto& unitBp = *static_cast<const moho::RUnitBlueprint*>(blueprint);
     const auto& physics = unitBp.Physics;
     motion.maxSpeed = physics.MaxSpeed;
+    motion.maxSpeedReverse = physics.MaxSpeedReverse;
+    motion.backUpDistance = physics.BackUpDistance;
     motion.acceleration = physics.MaxAcceleration;
     motion.brake = physics.MaxBrake;
     motion.turnRateDegrees = physics.TurnRate;

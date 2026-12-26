@@ -326,6 +326,7 @@ namespace
     int reclaimForest = 0;    // --reclaim-forest <n>: spawn engineer + ring of wrecks for Alt+Attack reclaim test
     float orderStep = 8.0f;   // --order-step <units>: how far beside the unit a repeated order's point lies
     float turnDeg = 0.0f;     // --turn-deg <deg>: issue straight +X move then reorder at exact turn angle (degrees)
+    float reverseDist = 0.0f; // --reverse-dist <units>: short move behind unit's facing (<= BackUpDistance)
     bool orderDetour = false; // issue #795: the single order goes to a nearby point whose way bends at once
     int orderForm = 0;        // --order-form: 1 the group's order carries a formation, 2 and is a formation order
     int orderGroup = 1;       // issue #795: the single order moves up to this many of the player's own land units
@@ -658,6 +659,8 @@ namespace
         out.orderStep = static_cast<float>(std::atof(value));
       } else if (name == "--turn-deg") {
         out.turnDeg = static_cast<float>(std::atof(value));
+      } else if (name == "--reverse-dist") {
+        out.reverseDist = static_cast<float>(std::atof(value));
       } else if (name == "--order-detour") {
         out.orderDetour = std::atoi(value) != 0;
       } else if (name == "--reorders") {
@@ -3478,7 +3481,7 @@ int main(
       if (targetUnit != nullptr) {
         const auto quantizer = scfa::remote::wire::SPositionQuantizer::ForMap(views.mapX, views.mapZ);
         const float rad = options.turnDeg * (3.14159265f / 180.0f);
-        const float dist = std::max(14.0f, options.orderStep * 0.5f);
+        const float dist = options.reverseDist > 0.0f ? options.reverseDist : std::max(14.0f, options.orderStep * 0.5f);
         const float curX = quantizer.x.Decode(targetUnit->position[0]);
         const float curZ = quantizer.z.Decode(targetUnit->position[2]);
         // Turn relative to the unit's current facing, choosing the sign that aims into the map interior.
@@ -3840,10 +3843,12 @@ int main(
           );
         }
         const bool wantEng = options.reclaimForest > 0 || options.orderKind == "build" ||
-          ((options.orderKind == "attackmove" || options.orderKind == "patrol") &&
+          ((options.orderKind == "attackmove" || options.orderKind == "patrol" || options.turnDeg != 0.0f ||
+            options.reverseDist > 0.0f) &&
            options.spawn.starts_with("uel0105"));
         const bool wantTank =
-          (options.orderKind == "attack" || options.turnDeg != 0.0f) && options.spawn.starts_with("uel0201");
+          (options.orderKind == "attack" || options.turnDeg != 0.0f || options.reverseDist > 0.0f) &&
+          options.spawn.starts_with("uel0201");
         if ((wantEng || wantTank) && rebuild.Rebuilder() != nullptr) {
           // Pick the spawned unit matching the scenario (engineer or tank) instead of the commander.
           const char* const wantPrefix = wantEng ? "uel0105" : "uel0201";
@@ -3893,6 +3898,18 @@ int main(
           : (options.turnDeg != 0.0f
                ? quantizer.z.Decode(watch.from[2])
                : ((repeat || wantEng || wantTank) ? quantizer.z.Decode(watch.from[2]) : views.mapZ * 0.5f));
+        if (options.reverseDist > 0.0f && options.turnDeg == 0.0f && rebuild.Rebuilder() != nullptr) {
+          float curYaw = 0.0f;
+          scfa::remote::client::CSyncRebuilder::SHeldView heldUnit;
+          if (rebuild.Rebuilder()->FindHeld(watch.unit, false, heldUnit) && heldUnit.data != nullptr) {
+            const auto& q = heldUnit.data->mCurTransform.orient_;
+            curYaw = std::atan2(2.0f * (q.x * q.z + q.w * q.y), 1.0f - 2.0f * (q.x * q.x + q.y * q.y));
+          }
+          const float curX = quantizer.x.Decode(watch.from[0]);
+          const float curZ = quantizer.z.Decode(watch.from[2]);
+          targetX = std::clamp(curX - std::sin(curYaw) * options.reverseDist, 6.0f, views.mapX - 6.0f);
+          targetZ = std::clamp(curZ - std::cos(curYaw) * options.reverseDist, 6.0f, views.mapZ - 6.0f);
+        }
         if (options.orderDetour && !repeat && rebuild.Map() != nullptr && rebuild.Rebuilder() != nullptr) {
           // Issue #795: a point 10 to 30 units off whose route, as the client guesses it, leaves the straight line
           // the most at once (the first corner's way against the point's): the guessed route's test. Its own guesser:

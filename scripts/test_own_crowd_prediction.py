@@ -663,6 +663,21 @@ TURNS_SUITE: list[dict[str, object]] = [
     {"name": "turn-180-local", "spawn": "uel0201:1", "group": 1, "depth": 2, "lat": 0, "jit": 0, "extra": ["--order-kind", "move", "--order-step", "40", "--turn-deg", "180"]},
 ]
 
+ENG_TURNS_SUITE: list[dict[str, object]] = [
+    {"name": "eng-turn-30-local", "spawn": "uel0105:1", "group": 1, "depth": 2, "lat": 0, "jit": 0, "extra": ["--order-kind", "move", "--order-step", "40", "--turn-deg", "30"]},
+    {"name": "eng-turn-45-local", "spawn": "uel0105:1", "group": 1, "depth": 2, "lat": 0, "jit": 0, "extra": ["--order-kind", "move", "--order-step", "40", "--turn-deg", "45"]},
+    {"name": "eng-turn-60-local", "spawn": "uel0105:1", "group": 1, "depth": 2, "lat": 0, "jit": 0, "extra": ["--order-kind", "move", "--order-step", "40", "--turn-deg", "60"]},
+    {"name": "eng-turn-90-local", "spawn": "uel0105:1", "group": 1, "depth": 2, "lat": 0, "jit": 0, "extra": ["--order-kind", "move", "--order-step", "40", "--turn-deg", "90"]},
+    {"name": "eng-turn-180-local", "spawn": "uel0105:1", "group": 1, "depth": 2, "lat": 0, "jit": 0, "extra": ["--order-kind", "move", "--order-step", "40", "--turn-deg", "180"]},
+]
+
+REVERSE_SUITE: list[dict[str, object]] = [
+    {"name": "eng-reverse-stand", "spawn": "uel0105:1", "group": 1, "depth": 2, "lat": 0, "jit": 0, "extra": ["--order-kind", "move", "--reverse-dist", "5"]},
+    {"name": "eng-reverse-move", "spawn": "uel0105:1", "group": 1, "depth": 2, "lat": 0, "jit": 0, "extra": ["--order-kind", "move", "--order-step", "40", "--turn-deg", "180", "--reverse-dist", "5"]},
+    {"name": "tank-reverse-stand", "spawn": "uel0201:1", "group": 1, "depth": 2, "lat": 0, "jit": 0, "extra": ["--order-kind", "move", "--reverse-dist", "4"]},
+    {"name": "tank-reverse-move", "spawn": "uel0201:1", "group": 1, "depth": 2, "lat": 0, "jit": 0, "extra": ["--order-kind", "move", "--order-step", "40", "--turn-deg", "180", "--reverse-dist", "4"]},
+]
+
 
 def format_metrics(name: str, variant: str, m: dict[str, float | int | None]) -> str:
     extra_ov = int(m["deep_ov_pred"] or 0) - int(m["deep_ov_srv"] or 0)
@@ -701,6 +716,8 @@ def main() -> int:
     ap.add_argument("--reclaim-suite", action="store_true", help="Run Alt+Attack engineer forest reclaim scenarios")
     ap.add_argument("--commands-suite", action="store_true", help="Run patrol/build/attack range command scenarios")
     ap.add_argument("--turns-suite", action="store_true", help="Run moving turn scenarios (30/45/60/90/180 deg)")
+    ap.add_argument("--eng-turns-suite", action="store_true", help="Run UEL0105 engineer moving turn scenarios (30/45/60/90/180 deg)")
+    ap.add_argument("--reverse-suite", action="store_true", help="Run standing and moving reverse/backup scenarios")
     ap.add_argument("--jobs", type=int, default=2, help="Max concurrent server+probe pairs with --suite")
     ap.add_argument("--extra", nargs=argparse.REMAINDER, default=[], help="Extra args passed to scfa_server_probe")
     args = ap.parse_args()
@@ -714,14 +731,23 @@ def main() -> int:
     if out_dir is not None:
         out_dir.mkdir(parents=True, exist_ok=True)
 
-    if args.suite or args.clash_suite or args.reclaim_suite or args.commands_suite or args.turns_suite:
-        selected = (
-            TURNS_SUITE if args.turns_suite
-            else (
-                COMMANDS_SUITE if args.commands_suite
-                else (RECLAIM_SUITE if args.reclaim_suite else (CLASH_SUITE if args.clash_suite else DEFAULT_SUITE))
-            )
-        )
+    if args.reverse_suite:
+        selected = REVERSE_SUITE
+    elif args.eng_turns_suite:
+        selected = ENG_TURNS_SUITE
+    elif args.turns_suite:
+        selected = TURNS_SUITE
+    elif args.commands_suite:
+        selected = COMMANDS_SUITE
+    elif args.reclaim_suite:
+        selected = RECLAIM_SUITE
+    elif args.clash_suite:
+        selected = CLASH_SUITE
+    elif args.suite:
+        selected = DEFAULT_SUITE
+    else:
+        selected = None
+    if selected is not None:
         print(f"Running {len(selected)} real-server scenarios ({args.seconds}s each, jobs={args.jobs}) ...")
         failures = 0
         ordered: dict[str, tuple[int, dict[str, dict[str, float | int | None]], str]] = {}

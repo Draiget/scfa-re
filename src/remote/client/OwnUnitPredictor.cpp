@@ -342,15 +342,24 @@ namespace scfa::remote::client
         return;
       }
       const float wanted = std::atan2(dx, dz);
-      const float turn = WrapAngle(wanted - walk.facing);
+      const float backOff = std::abs(WrapAngle(wanted - walk.facing));
+      const bool reversing = last && motion.backUpDistance > 0.0f && motion.maxSpeedReverse > 0.0f &&
+        distance <= motion.backUpDistance && backOff > kPi * 0.65f;
+      const float alignTarget = reversing ? WrapAngle(wanted + kPi) : wanted;
+      const float turn = WrapAngle(alignTarget - walk.facing);
       const float most = motion.turnRateDegrees > 0.0f ? motion.turnRateDegrees * (kPi / 180.0f) * dt : std::abs(turn);
       walk.facing = WrapAngle(walk.facing + std::clamp(turn, -most, most));
-      walk.heading = walk.facing;
-      float target = dataSpeed >= 0.0f ? std::min(motion.maxSpeed, dataSpeed) : motion.maxSpeed;
+      const float desiredHeading = reversing ? WrapAngle(walk.facing + kPi) : walk.facing;
+      const bool flippingGear = walk.speed > 0.05f && std::cos(WrapAngle(desiredHeading - walk.heading)) < 0.0f;
+      if (!flippingGear) {
+        walk.heading = desiredHeading;
+      }
+      const float topSpeed = reversing ? motion.maxSpeedReverse : motion.maxSpeed;
+      float target = flippingGear ? 0.0f : (dataSpeed >= 0.0f ? std::min(topSpeed, dataSpeed) : topSpeed);
       if (brake > 0.0f) {
         target = std::min(target, std::sqrt(2.0f * brake * left));
       }
-      if (std::abs(WrapAngle(wanted - walk.facing)) > kPi * 0.5f) {
+      if (!reversing && !flippingGear && std::abs(WrapAngle(wanted - walk.facing)) > kPi * 0.5f) {
         target = std::min(target, motion.maxSpeed * 0.1f);
       }
       const float up = motion.acceleration > 0.0f ? motion.acceleration * dt : target;
@@ -1001,7 +1010,23 @@ namespace scfa::remote::client
       ? (static_cast<float>(beat) + fracLead) - (static_cast<float>(unit.rawBeat) + unit.rawFrac)
       : static_cast<float>(beat - unit.rawBeat);
     const bool stepFollows = mConfig.perUnitLead ? beatStep > 1e-3f : beat == unit.rawBeat + 1;
+    // Prevent impossible single-tick yaw snaps past `TurnRate` when skipping the full facing/slide adjustment.
+    // Fixed 1-beat ceiling matches the main turn clamp below so per-display-call yaw changes never exceed one tick.
+    const auto clampShownTurn = [&]() {
+      if (!stepFollows || unit.motion.turnRateDegrees <= 0.0f) {
+        return;
+      }
+      const float drawnYaw = YawOf(QuatOf(unit.shownAt));
+      const float maxTurn = unit.motion.turnRateDegrees * (kPi / 180.0f) * mConfig.beatSeconds;
+      const float rawTurn = WrapAngle(YawOf(QuatOf(shown)) - drawnYaw);
+      if (std::abs(rawTurn) > maxTurn) {
+        const float clamped = WrapAngle(drawnYaw + std::clamp(rawTurn, -maxTurn, maxTurn));
+        SetQuat(shown, Normalized(Multiply(AboutUp(WrapAngle(clamped - YawOf(QuatOf(shown)))), QuatOf(shown))));
+        SetQuat(unit.eq, Normalized(Multiply(QuatOf(shown), Conjugate(QuatOf(raw)))));
+      }
+    };
     if (least <= 0.0f || PlaneLength(sx, sz) < least || !stepFollows) {
+      clampShownTurn();
       return;
     }
     // The prediction's facing against its own step, both from what the client holds now (the last tick's place as
@@ -1018,6 +1043,7 @@ namespace scfa::remote::client
       if (PlaneLength(rx, rz) >= least) {
         // A step against the unit's own motion is a correction drawing it back: it doesn't turn the unit around.
         if (sx * rx + sz * rz < 0.0f) {
+          clampShownTurn();
           return;
         }
         // A land unit drives forward or reverses: an angle in between is data that jumped, not the unit's motion.
@@ -1983,15 +2009,23 @@ namespace scfa::remote::client
         const float distance = PlaneLength(dx, dz);
         if (distance > 0.05f) {
           const float wanted = std::atan2(dx, dz);
-          const float turn = WrapAngle(wanted - facing);
+          const float backOff = std::abs(WrapAngle(wanted - facing));
+          const bool reversing = motion.backUpDistance > 0.0f && motion.maxSpeedReverse > 0.0f &&
+            distance <= motion.backUpDistance && backOff > kPi * 0.65f;
+          const float alignTarget = reversing ? WrapAngle(wanted + kPi) : wanted;
+          const float turn = WrapAngle(alignTarget - facing);
           const float most =
             motion.turnRateDegrees > 0.0f ? motion.turnRateDegrees * (kPi / 180.0f) * dt : std::abs(turn);
           facing = WrapAngle(facing + std::clamp(turn, -most, most));
-          heading = facing;
+          const float desiredHeading = reversing ? WrapAngle(facing + kPi) : facing;
+          const bool flippingGear = speed > 0.05f && std::cos(WrapAngle(desiredHeading - heading)) < 0.0f;
+          if (!flippingGear) {
+            heading = desiredHeading;
+          }
           // Slow enough to stop at the target; barely moving while facing away from it. Following an order the data
           // holds, no faster than the data shows unless it shows the unit speeding up (a slope or a crowd holds a unit
           // below its blueprint's speed).
-          float target = motion.maxSpeed;
+          float target = flippingGear ? 0.0f : (reversing ? motion.maxSpeedReverse : motion.maxSpeed);
           if (following && cruising) {
             target = std::min(target, PlaneLength(vx, vz) / dt);
           }
@@ -1999,7 +2033,7 @@ namespace scfa::remote::client
             target = std::min(target, std::sqrt(2.0f * brake * distance));
           }
           const float off = std::abs(WrapAngle(wanted - facing));
-          if (off > kPi * 0.5f) {
+          if (!reversing && !flippingGear && off > kPi * 0.5f) {
             target = std::min(target, motion.maxSpeed * 0.1f);
           }
           const float up = motion.acceleration > 0.0f ? motion.acceleration * dt : target;
