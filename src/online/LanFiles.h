@@ -15,6 +15,7 @@
 #include <string_view>
 #include <vector>
 
+#include "online/ModInfo.h"
 #include "online/Zip.h"
 
 namespace scfa::online
@@ -25,8 +26,6 @@ namespace scfa::online
   inline constexpr std::size_t kLanMostFiles = 20000;
   /** The bytes of a file's path in it, its folder's name included: Windows takes 260 with everything before that. */
   inline constexpr std::size_t kLanMostPath = 240;
-  /** The bytes of a mod_info.lua: the game's Lua makes a program of all of it. The largest of 195 had 14 KB. */
-  inline constexpr std::size_t kLanMostModInfo = 256 * 1024;
   /** How much larger than its files an archive can be: the headers and names of so many. */
   inline constexpr std::uint64_t kLanArchiveMore = 16ull * 1024 * 1024;
   /** How much of a mod's name goes through the lobby, in bytes (Text in lanshare.lua). */
@@ -54,23 +53,6 @@ namespace scfa::online
    */
   [[nodiscard]] std::expected<std::string, std::string>
   CheckLanFiles(const std::vector<ZipEntry>& entries, LanKind kind, const std::string& folder);
-
-  /** What a mod's mod_info.lua says of it. */
-  struct LanModInfo
-  {
-    std::string uid;
-    std::string name;
-    bool uiOnly = false;
-
-    bool operator==(const LanModInfo&) const = default;
-  };
-
-  /**
-   * A mod_info.lua as the game will read it, or why that can't be told. Only one that assigns plain values is taken:
-   * texts, numbers, true, false, nil and tables of them, as all but a few of FAF's mods do. What a script computes
-   * would show only when it runs.
-   */
-  [[nodiscard]] std::expected<LanModInfo, std::string> ReadModInfo(std::string_view text);
 
   /**
    * A size for the lobby's messages, whose numbers are floats: KiB, rounded up. In bytes every size over 16 MB would

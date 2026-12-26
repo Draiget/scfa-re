@@ -8,12 +8,12 @@
 #include <expected>
 #include <string>
 
-#include "online/LanFiles.h"
+#include "online/ModInfo.h"
 
 namespace moho
 {
   /**
-   * online/LanFiles.h's ReadModInfo, and refused as well when the game's own Lua finds another uid, name or ui_only in
+   * online/ModInfo.h's ReadModInfo, and refused as well when the game's own Lua finds another uid, name or ui_only in
    * the text: where the two read a script differently, a host could send another mod than the one it named.
    */
   [[nodiscard]] std::expected<scfa::online::LanModInfo, std::string> ReadLanModInfo(const std::string& text);

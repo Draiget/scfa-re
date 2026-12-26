@@ -20,6 +20,7 @@ add_library(scfa_online STATIC
   LanFiles.cpp
   LaunchArgs.cpp
   LauncherHandoff.cpp
+  ModInfo.cpp
   PhoneShare.cpp
   PortMapping.cpp
   QrCode.cpp

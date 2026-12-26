@@ -67,10 +67,10 @@ Everything goes over plain HTTP on the local network.
 
 | Part | Where |
 |---|---|
-| Checks, reading a `mod_info.lua`, the question to the host | `src/online/LanFiles.h`, `.cpp` |
+| Checks, the question to the host | `src/online/LanFiles.h`, `.cpp` |
 | Packing and giving: `ScfaLanShare_Give`, `_State`, `_Stop` | `src/moho/app/LanShare.cpp` |
-| Reading it with the game's Lua too | `src/moho/app/LanModInfo.h`, `.cpp` |
+| Reading a `mod_info.lua` without running it, and with the game's Lua | `src/online/ModInfo.h`, `.cpp`, `src/moho/app/LanModInfo.h`, `.cpp` |
 | Download and install (`LIBRARY_FetchFromHost`) | `src/moho/app/LauncherLibrary.cpp` |
 | `CLobby:FetchFromPeer`, `lan` in `CLobby:GetPeers` | `src/moho/net/MatchLobbyLanFiles.cpp` |
 | The lobby's side, for host and player | `data/scfa/modules/lua/ui/lobby/lanshare.lua`, hooked in by `lobby.lua` and `ModsManager.lua` in `data/scfa/lua/ui/lobby/` |
-| Tests | `tests/online/LanFilesTests.cpp` (`scfa_online_tests`), `tests/lua/LuaLobbyLanFilesTests.cpp` and `LuaLanModTests.cpp` (`scfa_lua_tests`) |
+| Tests | `tests/online/LanFilesTests.cpp` (`scfa_online_tests`), `LuaLobbyLanFilesTests.cpp`, `LuaLanModTests.cpp` and `LanPackTests.cpp` in `tests/lua/` (`scfa_lua_tests`) |
