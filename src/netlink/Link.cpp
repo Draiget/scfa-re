@@ -35,14 +35,13 @@ namespace scfa::netlink
     // libjuice tries a silent ICE server for 23.5 s. The offerer waits kAwaitCandidatesTimeout for
     // the answer, relayed both ways by the lobby server, so what was found by now goes out.
     constexpr auto kGatherSendFound = 4000ms;
-    constexpr auto kAwaitCandidatesTimeout = 6000ms;         // no answer to our candidates
-    constexpr auto kCheckTimeout = 15000ms;                  // startIce loop
-    constexpr auto kRetryAfterFailure = 5000ms;              // offerer, attempt never connected
-    constexpr auto kEchoInterval = 1000ms;                   // ECHO_INTERVAL
-    constexpr std::int64_t kEchoTimeoutMs = 10000;           // connection lost without echo answer
-    constexpr auto kForceInterval = std::chrono::minutes(2); // FORCE_SRFLX_RELAY_INTERVAL
-    constexpr std::uint32_t kForceSrflxCount = 1;
-    constexpr std::uint32_t kForceRelayCount = 2;
+    constexpr auto kAwaitCandidatesTimeout = 6000ms; // no answer to our candidates
+    constexpr auto kCheckTimeout = 15000ms;          // startIce loop
+    constexpr auto kRetryAfterFailure = 5000ms;      // offerer, attempt never connected
+    constexpr auto kEchoInterval = 1000ms;           // ECHO_INTERVAL
+    constexpr std::int64_t kEchoTimeoutMs = 10000;   // connection lost without echo answer
+    constexpr auto kBrokenPathMemory = std::chrono::minutes(2);
+    constexpr std::size_t kBrokenPathsBeforeRelay = 2;
 
     std::atomic<std::uint64_t> gCandidateIds{0}; // CandidateUtil.candidateIDFactory
 
@@ -611,6 +610,24 @@ namespace scfa::netlink
     return mState;
   }
 
+  bool LinkStats::UpdateSelectedPair(
+    const std::string_view local,
+    const std::string_view remote
+  )
+  {
+    const auto localCandidate = CandidateTypeOf(local);
+    const auto remoteCandidate = CandidateTypeOf(remote);
+    if (
+      localCandidate.empty() || remoteCandidate.empty() ||
+      (localCandidate == localType && remoteCandidate == remoteType)
+    ) {
+      return false;
+    }
+    localType = localCandidate;
+    remoteType = remoteCandidate;
+    return true;
+  }
+
   LinkStats Link::GetStats() const
   {
     remote::net::ChannelStats lane;
@@ -638,8 +655,6 @@ namespace scfa::netlink
     s.laneEncrypted = s.onLane && mLaneKeyed;
     s.gameChannel = mGameChannelAgreed.load();
     s.gameChannelEncrypted = s.gameChannel && mLaneKeyed;
-    s.localType = mLocalType;
-    s.remoteType = mRemoteType;
     s.choice = mChoice;
     s.dataReceived = mDataReceived.load();
     s.invalidReceived = mInvalidReceived.load();
@@ -651,68 +666,56 @@ namespace scfa::netlink
     return s;
   }
 
-  std::uint32_t Link::AttemptsInLastTwoMinutesLocked(
-    const Clock::time_point now
-  ) const
-  {
-    std::uint32_t n = 0;
-    for (const Clock::time_point t : mAttemptTimes) {
-      if (now - t < kForceInterval) {
-        ++n;
-      }
-    }
-    return n;
-  }
-
-  // CandidateUtil.isAllowedCandidate with PeerIceModule's flags.
   bool Link::AllowedLocked(
-    const CandidateType type,
-    const Clock::time_point now
+    const CandidateType type
   ) const
   {
-    // Issue #322: the player's pick in the network panel holds over the policy.
-    // /nativenetrelay (forceRelay) still holds over "no relay".
-    // Our own pick first, else what our peer picked for this attempt.
-    const PathChoice::Mode mode = mChoice.mode != PathChoice::Mode::Auto ? mChoice.mode : mPeerMode;
-    if (mode == PathChoice::Mode::RelayOnly) {
-      return type == CandidateType::Relayed;
-    }
-    if (mode == PathChoice::Mode::NoRelay && !mOptions.forceRelay) {
-      return type == CandidateType::Host || type == CandidateType::ServerReflexive ||
-        type == CandidateType::PeerReflexive;
-    }
-    bool haveRelaySource = false;
-    for (const IceServer& s : mOptions.iceServers) {
-      haveRelaySource = haveRelaySource || s.kind == IceServer::Kind::Turn;
-    }
-    return AutoPolicyAllowsCandidate(
-      type, AttemptsInLastTwoMinutesLocked(now), mOptions.forceRelay, !mOptions.iceServers.empty(), haveRelaySource
-    );
+    return PathAllowsCandidate(type, ModeLocked(), mOptions.forceRelay);
   }
 
-  bool AutoPolicyAllowsCandidate(
-    const CandidateType type,
-    const std::uint32_t failedAttempts,
-    const bool forceRelay,
-    const bool haveReflexiveSource,
+  // A local pick takes priority over a peer's request, and both over what Auto takes on this attempt.
+  PathChoice::Mode Link::ModeLocked() const
+  {
+    if (mChoice.mode != PathChoice::Mode::Auto) {
+      return mChoice.mode;
+    }
+    return mPeerMode != PathChoice::Mode::Auto ? mPeerMode : mAutoMode;
+  }
+
+  PathChoice::Mode AutoModeAfter(
+    const std::size_t brokenDirectPaths,
     const bool haveRelaySource
   )
   {
-    // A TURN server answers binding requests too, so it is a reflexive source as well.
-    const bool reflexiveSource = haveReflexiveSource || haveRelaySource;
-    const bool allowHost = !forceRelay && (failedAttempts < kForceSrflxCount || !reflexiveSource);
-    const bool allowReflexive = !forceRelay && (failedAttempts < kForceRelayCount || !haveRelaySource);
-    switch (type) {
-    case CandidateType::Host:
-      return allowHost;
-    case CandidateType::ServerReflexive:
-    case CandidateType::PeerReflexive:
-      return allowReflexive;
-    case CandidateType::Relayed:
-      return true;
-    default:
-      return false;
+    return haveRelaySource && brokenDirectPaths >= kBrokenPathsBeforeRelay ? PathChoice::Mode::RelayOnly
+                                                                           : PathChoice::Mode::Auto;
+  }
+
+  // Before ConnectionLostLocked forgets the pair: a path that was up and broke by itself, not one the player left.
+  void Link::NoteBrokenPathLocked(
+    const Clock::time_point now
+  )
+  {
+    if (mConnected && !mStats.localType.empty() && mStats.localType != "relay" && mStats.remoteType != "relay") {
+      mBrokenDirect.push_front(now);
+      mBrokenDirect.resize(std::min(mBrokenDirect.size(), kBrokenPathsBeforeRelay));
     }
+  }
+
+  bool PathAllowsCandidate(
+    const CandidateType type,
+    const PathChoice::Mode mode,
+    const bool forceRelay
+  )
+  {
+    if (forceRelay || mode == PathChoice::Mode::RelayOnly) {
+      return type == CandidateType::Relayed;
+    }
+    if (type == CandidateType::Relayed) {
+      return mode != PathChoice::Mode::NoRelay;
+    }
+    return type == CandidateType::Host || type == CandidateType::ServerReflexive ||
+      type == CandidateType::PeerReflexive;
   }
 
   void Link::DestroyAgentLocked()
@@ -742,12 +745,11 @@ namespace scfa::netlink
     }
     mLaneKeyed = false;
     mKeyPair.Clear();
-    mLocalType.clear();
-    mRemoteType.clear();
+    mStats.localType.clear();
+    mStats.remoteType.clear();
   }
 
-  // Issue #322: our peer's player picked a path; follow it on this attempt. "auto"
-  // starts the attempt policy afresh, as the pick did on the peer's side.
+  // Issue #322: follow the peer's path choice for this attempt.
   void Link::NotePeerPathLocked(
     Pending& out,
     const std::string& path
@@ -759,7 +761,7 @@ namespace scfa::netlink
       mPeerMode = PathChoice::Mode::NoRelay;
     } else if (path == "auto") {
       mPeerMode = PathChoice::Mode::Auto;
-      mAttemptTimes.clear();
+      mBrokenDirect.clear();
     } else {
       return;
     }
@@ -821,6 +823,15 @@ namespace scfa::netlink
     if (remote != nullptr && !remote->fafPath.empty()) {
       NotePeerPathLocked(out, remote->fafPath); // before any candidate is filtered
     }
+    std::erase_if(mBrokenDirect, [now = Clock::now()](const Clock::time_point broke) {
+      return now - broke >= kBrokenPathMemory;
+    });
+    mAutoMode = AutoModeAfter(mBrokenDirect.size(), std::ranges::any_of(mOptions.iceServers, [](const IceServer& s) {
+      return s.kind == IceServer::Kind::Turn;
+    }));
+    if (ModeLocked() == PathChoice::Mode::RelayOnly && mAutoMode == PathChoice::Mode::RelayOnly) {
+      Log(out, "the direct path broke twice in 2 minutes, taking a relay for this attempt");
+    }
     {
       std::lock_guard cb(mIn->cbMutex);
       mIn->candidates.clear();
@@ -880,6 +891,7 @@ namespace scfa::netlink
     juice_config_t config{};
     config.concurrency_mode = JUICE_CONCURRENCY_MODE_POLL;
     config.consent_from_requests = mOptions.consentFromRequests;
+    config.prefer_direct = !mOptions.forceRelay && ModeLocked() == PathChoice::Mode::Auto;
     config.stun_server_host = mIn->stunHost.empty() ? nullptr : mIn->stunHost.c_str();
     config.stun_server_port = stunPort;
     config.turn_servers = mIn->turnServers.empty() ? nullptr : mIn->turnServers.data();
@@ -940,7 +952,7 @@ namespace scfa::netlink
       // Answerer: the remote description goes in before gathering, so
       // libjuice takes the controlled role (the offerer controls, as
       // agent.setControlling(peer.isLocalOffer())).
-      const std::string sdp = RemoteDescriptionLocked(*remote, now);
+      const std::string sdp = RemoteDescriptionLocked(*remote);
       if (juice_set_remote_description(agent, sdp.c_str()) < 0) {
         Log(out, "remote description rejected: " + sdp);
       }
@@ -955,23 +967,21 @@ namespace scfa::netlink
     mRestartAt.reset();
     std::ostringstream log;
     log << "initiating ICE as " << (mOptions.offerer ? "offerer" : "answerer")
-        << ", attempts in the last 2 minutes: " << AttemptsInLastTwoMinutesLocked(now);
+        << ", previous ICE checks: " << mStats.attempts;
     Log(out, log.str());
   }
 
   // CandidateUtil.unpackCandidates: same generation, an address, an allowed type;
   // libjuice relays and connects over UDP only.
   bool Link::UsableRemoteLocked(
-    const Candidate& c,
-    const Clock::time_point now
+    const Candidate& c
   ) const
   {
-    return c.generation == 0 && !c.ip.empty() && c.port > 0 && AllowedLocked(c.type, now) && Lower(c.protocol) == "udp";
+    return c.generation == 0 && !c.ip.empty() && c.port > 0 && AllowedLocked(c.type) && Lower(c.protocol) == "udp";
   }
 
   std::string Link::RemoteDescriptionLocked(
-    const CandidatesMessage& remote,
-    const Clock::time_point now
+    const CandidatesMessage& remote
   ) const
   {
     std::string sdp = "a=ice-ufrag:" + remote.ufrag + "\r\na=ice-pwd:" + remote.password + "\r\n";
@@ -982,7 +992,7 @@ namespace scfa::netlink
     for (const Candidate& c : sorted) {
       // CandidateUtil.unpackCandidates: same generation, an address, an
       // allowed type; libjuice relays and connects over UDP only.
-      if (!UsableRemoteLocked(c, now)) {
+      if (!UsableRemoteLocked(c)) {
         continue;
       }
       sdp += CandidateToSdp(c) + "\r\n";
@@ -1016,7 +1026,7 @@ namespace scfa::netlink
       mChoicePicked = mChoice.mode != PathChoice::Mode::Auto;
     }
     for (Candidate& c : gathered) {
-      if (!AllowedLocked(c.type, now)) {
+      if (!AllowedLocked(c.type)) {
         continue;
       }
       c.generation = 0;
@@ -1069,7 +1079,7 @@ namespace scfa::netlink
     // now (the retry waits kRetryAfterFailure) rather than after kCheckTimeout of checks
     // against nothing. A peer answers that way when its relay isn't there yet.
     const bool anyUsable = std::any_of(remote.candidates.begin(), remote.candidates.end(), [&](const Candidate& c) {
-      return UsableRemoteLocked(c, now);
+      return UsableRemoteLocked(c);
     });
     if (!anyUsable) {
       Log(
@@ -1078,14 +1088,13 @@ namespace scfa::netlink
       ConnectionLostLocked(out, "no usable candidates in the answer", now);
       return;
     }
-    const std::string sdp = RemoteDescriptionLocked(remote, now);
+    const std::string sdp = RemoteDescriptionLocked(remote);
     if (juice_set_remote_description(mAgent, sdp.c_str()) < 0) {
       Log(out, "remote description rejected: " + sdp);
     }
     juice_set_remote_gathering_done(mAgent);
     mAwaitDeadline.reset();
     SetStateLocked(out, LinkState::Checking);
-    mAttemptTimes.push_front(now);
     ++mStats.attempts;
     mCheckDeadline = now + kCheckTimeout;
   }
@@ -1154,11 +1163,10 @@ namespace scfa::netlink
           Log(p, "reconnect not done: the game has ended");
         } else {
           if (mPendingChoice) {
-            // A path the player picked: the attempt policy starts afresh.
             mChoice = *mPendingChoice;
             mPendingChoice.reset();
             mChoicePicked = true;
-            mAttemptTimes.clear();
+            mBrokenDirect.clear();
             Log(p, "path: " + PathChoiceText(mChoice));
           }
           ConnectionLostLocked(p, "reconnect asked", now);
@@ -1183,7 +1191,7 @@ namespace scfa::netlink
         if (!gatheringDone && mGatherDeadline && now >= *mGatherDeadline - kGatherTimeout + kGatherSendFound) {
           std::lock_guard cb(mIn->cbMutex);
           for (const Candidate& c : mIn->candidates) {
-            if (AllowedLocked(c.type, now)) {
+            if (AllowedLocked(c.type)) {
               Log(p, "an ICE server hasn't answered, going on with the candidates found");
               gatheringDone = true;
               break;
@@ -1199,7 +1207,6 @@ namespace scfa::netlink
             mPendingAnswer = false;
             mAwaitDeadline.reset();
             SetStateLocked(p, LinkState::Checking);
-            mAttemptTimes.push_front(now);
             ++mStats.attempts;
             mCheckDeadline = now + kCheckTimeout;
           }
@@ -1214,19 +1221,14 @@ namespace scfa::netlink
 
       if ((juiceStateChanged || mState == LinkState::Checking) && mAgent != nullptr) {
         if (juiceState == JUICE_STATE_FAILED && (mState == LinkState::Checking || mState == LinkState::Connected)) {
+          NoteBrokenPathLocked(now);
           ConnectionLostLocked(p, "ICE failed", now);
         } else if (
           mState == LinkState::Checking && (juiceState == JUICE_STATE_CONNECTED || juiceState == JUICE_STATE_COMPLETED)
         ) {
           mCheckDeadline.reset();
           mConnected = true;
-          char local[JUICE_MAX_CANDIDATE_SDP_STRING_LEN] = {};
-          char remote[JUICE_MAX_CANDIDATE_SDP_STRING_LEN] = {};
-          if (juice_get_selected_candidates(mAgent, local, sizeof(local), remote, sizeof(remote)) == 0) {
-            Log(p, std::string("connected, selected pair: ") + local + " <-> " + remote);
-            mLocalType = CandidateTypeOf(local);
-            mRemoteType = CandidateTypeOf(remote);
-          }
+          mNextPairCheck = now;
           if (mCallbacks.onConnected) {
             p.actions.push_back([this] {
               mCallbacks.onConnected(true);
@@ -1237,6 +1239,24 @@ namespace scfa::netlink
           mLastEchoReplyMs = SteadyMs();
           mLastHeardMs = SteadyMs();
           mNextProbe = now;
+        }
+      }
+
+      // libjuice can replace a working relay while still CONNECTED, without a state callback.
+      // Read immediately on COMPLETED too, then check less often for a late nomination.
+      if (mState == LinkState::Connected && mAgent && (juiceStateChanged || now >= mNextPairCheck)) {
+        char local[JUICE_MAX_CANDIDATE_SDP_STRING_LEN] = {};
+        char remote[JUICE_MAX_CANDIDATE_SDP_STRING_LEN] = {};
+        mNextPairCheck = now + (juiceState == JUICE_STATE_COMPLETED ? 2s : 250ms);
+        if (juice_get_selected_candidates(mAgent, local, sizeof(local), remote, sizeof(remote)) == 0) {
+          const bool first = mStats.localType.empty();
+          if (mStats.UpdateSelectedPair(local, remote)) {
+            if (first) {
+              Log(p, std::string("connected, selected pair: ") + local + " <-> " + remote);
+            } else {
+              Log(p, "selected pair changed: " + mStats.localType + " <-> " + mStats.remoteType);
+            }
+          }
         }
       }
 
@@ -1260,6 +1280,7 @@ namespace scfa::netlink
         const std::int64_t heard =
           mOptions.aliveFromData ? std::max(mLastEchoReplyMs.load(), mLastHeardMs.load()) : mLastEchoReplyMs.load();
         if (SteadyMs() - heard > kEchoTimeoutMs) {
+          NoteBrokenPathLocked(now);
           ConnectionLostLocked(
             p, mOptions.aliveFromData ? "nothing from the peer for 10 s" : "no echo answer for 10 s", now
           );

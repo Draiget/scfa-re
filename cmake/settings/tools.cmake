@@ -429,6 +429,7 @@ scfa_library(libjuice RELEASE 1.7.6
   FOR "the ICE agent of src/netlink, and that of libdatachannel"
   PATCH libjuice_scfa_turn_release
   PATCH libjuice_scfa_consent_requests
+  PATCH libjuice_scfa_prefer_direct
   PATCH libjuice_scfa_skip_private_relay_pairs
   URL https://github.com/paullouisageneau/libjuice/archive/refs/tags/v<release>.tar.gz
   FOLDER libjuice-<release>
