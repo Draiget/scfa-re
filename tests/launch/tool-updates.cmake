@@ -337,7 +337,7 @@ endif()
 # With nothing left to raise the list is empty, and the pull request of before is still open: the job that closes it has to
 # run then too, and only when everybody answered.
 string(REGEX MATCH "\n  raise:\n.*\n  tell:\n" job "${text}")
-string(REGEX MATCH "\n    if: [^\n]*" when "${job}")
+string(REGEX MATCH "\n    if: [^\n]*(\n      [^\n]*)*" when "${job}") # its words may go on in the lines below
 has("nothing left to raise" "${when}" "needs.look.outputs.raises != '' || needs.look.outputs.answers == 'success'")
 has("nothing left to raise" "${script}" ": \"\${RAISES?}\"") # an empty one is right there
 has("a run by hand" "${text}" "github.ref == 'refs/heads/master'")
