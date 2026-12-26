@@ -1225,6 +1225,19 @@ TEST(
 }
 
 TEST(
+  Netlink,
+  AutoTakesTheRelayAfterTwoBrokenDirectPaths
+)
+{
+  using enum PathChoice::Mode;
+  EXPECT_EQ(AutoModeAfter(0, true), Auto);
+  EXPECT_EQ(AutoModeAfter(1, true), Auto);
+  EXPECT_EQ(AutoModeAfter(2, true), RelayOnly);
+  // Without a TURN server the direct path is all there is.
+  EXPECT_EQ(AutoModeAfter(2, false), Auto);
+}
+
+TEST(
   Existing_Netlink,
   UnitTests
 )

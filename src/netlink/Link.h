@@ -72,6 +72,10 @@ namespace scfa::netlink
   // candidate may be the only path, and with TURN a direct path can still win.
   [[nodiscard]] bool PathAllowsCandidate(CandidateType type, PathChoice::Mode mode, bool forceRelay);
 
+  // What Auto takes after direct paths that came up and broke in the last 2 minutes: after two of them relayed
+  // candidates alone, when there is a TURN server, so that a path that dies again and again doesn't hold the game.
+  [[nodiscard]] PathChoice::Mode AutoModeAfter(std::size_t brokenDirectPaths, bool haveRelaySource);
+
   struct LinkOptions
   {
     std::int64_t localId = 0;
@@ -265,6 +269,8 @@ namespace scfa::netlink
     void SetStateLocked(Pending& out, LinkState state);
     void DestroyAgentLocked();
     bool AllowedLocked(CandidateType type) const;
+    PathChoice::Mode ModeLocked() const;
+    void NoteBrokenPathLocked(Clock::time_point now);
     bool UsableRemoteLocked(const Candidate& c) const;
     std::string RemoteDescriptionLocked(const CandidatesMessage& remote) const;
     void Run(Pending& p);
@@ -292,6 +298,8 @@ namespace scfa::netlink
     bool mGameEnded = false;
     bool mPendingAnswer = false; // answerer: go to checking once our candidates are out
     std::deque<CandidatesMessage> mInbox;
+    std::deque<Clock::time_point> mBrokenDirect;         // when a direct path that was up broke, newest first
+    PathChoice::Mode mAutoMode = PathChoice::Mode::Auto; // what Auto takes on this attempt (AutoModeAfter)
     std::optional<Clock::time_point> mGatherDeadline;
     std::optional<Clock::time_point> mAwaitDeadline;
     std::optional<Clock::time_point> mCheckDeadline;
