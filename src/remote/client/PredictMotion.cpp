@@ -12,8 +12,6 @@
 #include "moho/entity/REntityBlueprint.h"
 #include "moho/entity/SSTIEntityVariableData.h"
 #include "moho/resource/blueprints/RUnitBlueprint.h"
-#include "remote/client/SyncRebuilder.h"
-#include "remote/wire/EntityFrame.h"
 
 // Added in our engine implementation, server mode: see PredictMotion.h.
 
@@ -39,8 +37,7 @@ namespace scfa::remote::client
     if (!isUnit || blueprint == nullptr) {
       return motion;
     }
-    const auto& unitBp = *static_cast<const moho::RUnitBlueprint*>(blueprint);
-    const auto& physics = unitBp.Physics;
+    const auto& physics = static_cast<const moho::RUnitBlueprint*>(blueprint)->Physics;
     motion.maxSpeed = physics.MaxSpeed;
     motion.maxSpeedReverse = physics.MaxSpeedReverse;
     motion.backUpDistance = physics.BackUpDistance;
@@ -53,11 +50,6 @@ namespace scfa::remote::client
       data.mIsBeingBuilt == 0u && data.mIsDead == 0u;
     motion.leads = physics.MotionType != moho::RULEUMT_None && physics.MotionType != moho::RULEUMT_Air &&
       physics.MaxSpeed > 0.0f && free;
-    if (motion.leads) {
-      motion.canReclaim = std::ranges::any_of(unitBp.mCategories, [](const auto& name) {
-        return std::string_view{name.c_str(), name.size()} == "RECLAIM";
-      });
-    }
     if (physics.MotionType == moho::RULEUMT_Air) {
       // An aircraft that isn't winged (a gunship) flies by the sim's hover rule, with its `Air` numbers. Winged ones
       // and transports (what they carry is drawn where the data has it) are left to the data.
@@ -161,34 +153,5 @@ namespace scfa::remote::client
       extent = std::max({extent, physics.SkirtSizeX, physics.SkirtSizeZ});
     }
     return extent;
-  }
-
-  bool HasReclaimPropNear(
-    const CSyncRebuilder& rebuilder,
-    const wire::SViewFrame* const shown,
-    const float x,
-    const float z,
-    const float radius
-  ) noexcept
-  {
-    if (shown == nullptr || radius <= 0.0f) {
-      return false;
-    }
-    const float radiusSq = radius * radius;
-    for (const wire::SEntityRecord& record : shown->entities) {
-      if (record.isUnit || moho::ClassifyEntityIdFamily(record.id) != moho::EEntityIdFamily::Prop) {
-        continue;
-      }
-      CSyncRebuilder::SHeldView held;
-      if (!rebuilder.FindHeld(record.id, false, held) || held.data == nullptr) {
-        continue;
-      }
-      const float dx = held.data->mCurTransform.pos_.x - x;
-      const float dz = held.data->mCurTransform.pos_.z - z;
-      if (dx * dx + dz * dz <= radiusSq) {
-        return true;
-      }
-    }
-    return false;
   }
 } // namespace scfa::remote::client

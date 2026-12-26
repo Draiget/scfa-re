@@ -100,10 +100,6 @@ namespace scfa::remote::client
     bool airborne = false;
     float airMove = 0.0f;
     float airDamping = 0.0f;
-    // True when the unit has the `RECLAIM` category (engineers, ACU/SCU): in `perUnitLead` modes on `AggressiveMove`
-    // or `Patrol` with props/wrecks nearby (`SSentCommand::reclaimNearby`), the unit waits for server motion instead of
-    // lunging toward the destination.
-    bool canReclaim = false;
 
     [[nodiscard]] bool operator==(const SPredictMotion& other) const noexcept = default;
   };
@@ -218,9 +214,6 @@ namespace scfa::remote::client
       // A move its units leave to fight what they meet (an attack-move): an aircraft circles its target, so one on
       // such a move is left to the data, and any other may stay where it is.
       bool engages = false;
-      // For `RECLAIM` units on `engages` (`AggressiveMove`) or `guess` (`Patrol`): true when a prop/wreck lies within
-      // auto-reclaim scan range of the unit in client views, so `perUnitLead` modes avoid lunging before server motion.
-      bool reclaimNearby = false;
       // A formation move: its units keep their places in the formation on the way, at the formation's pace. An
       // aircraft then flies at a place that moves, so one on such a move is left to the data.
       bool inFormation = false;
@@ -365,9 +358,6 @@ namespace scfa::remote::client
       // the unit on since (something else took the unit over).
       float slowest = 3.0e38f;
       bool movedOn = false;
-      // True when `perUnitLead` deferred an `AggressiveMove`/`Patrol` on a reclaiming unit with props/wrecks nearby,
-      // so `Raw()` waits for actual server motion instead of walking on `freshOrder`/`freshRoute`.
-      bool engages = false;
       // Variant A (`perUnitLead`): game beat at which the client issued this Stop, so braking starts immediately from
       // `mNewest == stopStart + 1` without ramping `unitLead` forward.
       std::int32_t stopStart = -1;

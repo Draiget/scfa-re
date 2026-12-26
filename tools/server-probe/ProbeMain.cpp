@@ -907,7 +907,7 @@ namespace
     } else {
       out.push_back(0u); // no blueprint
     }
-    PutU32(out, 0u);   // no cells
+    PutU32(out, 0u); // no cells
     PutU32(out, 1u);
     PutU32(out, 1u);
     out.push_back(2u); // Lua nil
@@ -3843,7 +3843,7 @@ int main(
           );
         }
         const bool wantEng = options.reclaimForest > 0 || options.orderKind == "build" ||
-          ((options.orderKind == "attackmove" || options.orderKind == "patrol" || options.turnDeg != 0.0f ||
+          ((options.orderKind == "attack-move" || options.orderKind == "patrol" || options.turnDeg != 0.0f ||
             options.reverseDist > 0.0f) &&
            options.spawn.starts_with("uel0105"));
         const bool wantTank =
@@ -3990,23 +3990,6 @@ int main(
           move.engages = options.orderKind == "attack-move";
           move.inFormation = asFormation && !move.approach;
           move.ids = watch.group;
-          if (move.move && (move.engages || move.guess) && rebuild.Rebuilder() != nullptr) {
-            const scfa::remote::wire::SViewFrame* const shown = rebuild.Rebuilder()->Baseline();
-            for (const std::uint32_t id : watch.group) {
-              scfa::remote::client::CSyncRebuilder::SHeldView held;
-              if (!rebuild.Rebuilder()->FindHeld(id, false, held) || held.data == nullptr || !held.isUnit) {
-                continue;
-              }
-              if (
-                scfa::remote::client::HasReclaimPropNear(
-                  *rebuild.Rebuilder(), shown, held.data->mCurTransform.pos_.x, held.data->mCurTransform.pos_.z
-                )
-              ) {
-                move.reclaimNearby = true;
-                break;
-              }
-            }
-          }
           if (move.approach) {
             for (const std::uint32_t id : watch.group) {
               scfa::remote::client::CSyncRebuilder::SHeldView held;

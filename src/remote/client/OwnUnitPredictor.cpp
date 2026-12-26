@@ -1926,10 +1926,8 @@ namespace scfa::remote::client
       if (mConfig.routeWhileFollowed && !sinceOrder) {
         const bool still = stepLength <= 1e-3f;
         const bool slow = stepLength < 0.3f * motion.maxSpeed * dt;
-        const bool waitForMotion = destination != nullptr && destination->engages && motion.canReclaim;
-        const bool freshOrder =
-          !waitForMotion && destination != nullptr && mNewest - destination->beat < kStartGraceBeats;
-        const bool freshRoute = !waitForMotion && mNewest - unit.pathBeat < kStartGraceBeats;
+        const bool freshOrder = destination != nullptr && mNewest - destination->beat < kStartGraceBeats;
+        const bool freshRoute = mNewest - unit.pathBeat < kStartGraceBeats;
         const bool gettingGoing = still ? (freshOrder || freshRoute) : slow && (destination == nullptr || freshOrder);
         const bool atCorner =
           corner > 0u && GroundDistance(x, z, route[corner - 1u][0], route[corner - 1u][1]) < 2.0f * kCornerReached;

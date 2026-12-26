@@ -20,15 +20,8 @@ namespace moho
   enum class EUnitCommandType : std::int32_t;
 } // namespace moho
 
-namespace scfa::remote::wire
-{
-  struct SViewFrame;
-}
-
 namespace scfa::remote::client
 {
-  class CSyncRebuilder;
-
   /** One of `army`'s units (the unit family, the id's source bits the army's). */
   [[nodiscard]] bool IsArmyUnitId(std::uint32_t id, std::int32_t army) noexcept;
 
@@ -160,16 +153,4 @@ namespace scfa::remote::client
 
   /** The size the sim's range gates count for a target: the longer side of its footprint, or of a unit's skirt. */
   [[nodiscard]] float TargetExtentOf(const moho::REntityBlueprint* blueprint, bool isUnit) noexcept;
-
-  /**
-   * True when any held `Prop` (tree or wreck) in `shown` lies within `radius` (world XZ plane) of `(x, z)`.
-   * Used on `AggressiveMove`/`Patrol` for `RECLAIM` units so open-field orders keep immediate client-side prediction.
-   */
-  [[nodiscard]] bool HasReclaimPropNear(
-    const CSyncRebuilder& rebuilder,
-    const wire::SViewFrame* shown,
-    float x,
-    float z,
-    float radius = 12.0f
-  ) noexcept;
 } // namespace scfa::remote::client

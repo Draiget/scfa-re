@@ -640,7 +640,7 @@ RECLAIM_SUITE: list[dict[str, object]] = [
         "depth": 2,
         "lat": 0,
         "jit": 0,
-        "extra": ["--reclaim-forest", "10", "--order-kind", "attackmove", "--order-step", "16"],
+        "extra": ["--reclaim-forest", "10", "--order-kind", "attack-move", "--order-step", "16"],
     },
     {
         "name": "reclaim-forest-wan200",
@@ -649,7 +649,7 @@ RECLAIM_SUITE: list[dict[str, object]] = [
         "depth": 3,
         "lat": 100,
         "jit": 20,
-        "extra": ["--reclaim-forest", "10", "--order-kind", "attackmove", "--order-step", "16"],
+        "extra": ["--reclaim-forest", "10", "--order-kind", "attack-move", "--order-step", "16"],
     },
 ]
 
@@ -700,13 +700,13 @@ COMMANDS_SUITE: list[dict[str, object]] = [
         "extra": ["--order-kind", "attack", "--order-step", "24.0"],
     },
     {
-        "name": "eng-attackmove-open",
+        "name": "eng-attack-move-open",
         "spawn": "uel0105:1",
         "group": 1,
         "depth": 2,
         "lat": 0,
         "jit": 0,
-        "extra": ["--order-kind", "attackmove", "--order-step", "16.0"],
+        "extra": ["--order-kind", "attack-move", "--order-step", "16.0"],
     },
     {
         "name": "eng-patrol-open",

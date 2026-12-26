@@ -3766,12 +3766,14 @@ namespace
 
   [[nodiscard]] SStays StaysOnAnAttackMove(
     const bool group,
-    const std::optional<COwnUnitPredictor::SSentCommand::SFirstTarget>& first
+    const std::optional<COwnUnitPredictor::SSentCommand::SFirstTarget>& first,
+    const SPredictConfig& config = {}
   )
   {
     constexpr std::int32_t kClick = 20;
     constexpr std::int32_t kApplied = 22;
     SRig rig;
+    rig.predictor.SetConfig(config);
     rig.place = [](std::int32_t) {
       return At(0.0f, 0.0f);
     };
@@ -3831,6 +3833,30 @@ TEST(
     EXPECT_LE(stays.most, 2.2f) << "group " << group;
     EXPECT_NEAR(stays.last, 0.0f, 0.01f) << "group " << group;
     EXPECT_EQ(stays.snaps, 0u);
+  }
+}
+
+// The same two cases with each unit's own lead (net_ClientPredictMode 1 and 2), which starts units another way.
+TEST(
+  OwnUnitPredictor,
+  AnAttackMoveTheUnitStaysOnIsNotDrivenOffWithItsOwnLead
+)
+{
+  for (const bool crowd : {false, true}) {
+    for (const bool group : {false, true}) {
+      SPredictConfig config;
+      config.perUnitLead = true;
+      config.strictStepFloor = true;
+      config.adaptiveCrowdHorizon = crowd;
+      const SStays inReach =
+        StaysOnAnAttackMove(group, COwnUnitPredictor::SSentCommand::SFirstTarget{-4.0f, 0.0f, 0.0f, 5.0f}, config);
+      EXPECT_FLOAT_EQ(inReach.most, 0.0f) << "group " << group << ", crowd " << crowd;
+      EXPECT_EQ(inReach.snaps, 0u);
+      const SStays fights = StaysOnAnAttackMove(group, std::nullopt, config);
+      EXPECT_LE(fights.most, 2.2f) << "group " << group << ", crowd " << crowd;
+      EXPECT_NEAR(fights.last, 0.0f, 0.01f) << "group " << group << ", crowd " << crowd;
+      EXPECT_EQ(fights.snaps, 0u);
+    }
   }
 }
 
@@ -4619,163 +4645,6 @@ TEST(
   ASSERT_TRUE(predictor.Display(kTank, last, cur));
   EXPECT_NEAR(predictor.ShownLeadOf(kTank), 6.0f, 1e-3f);
   EXPECT_EQ(predictor.Stats().snaps, 0u);
-}
-
-// In `perUnitLead` modes, an engineer (`canReclaim = true`) issued an `AggressiveMove` (`engages = true`) with
-// props/wrecks nearby (`reclaimNearby = true`) must NOT lunge forward while the server still holds it stationary, and
-// must cleanly pick up motion once the server actually moves. Open-field orders (`reclaimNearby = false`) and
-// non-reclaiming combat units (`canReclaim = false`) still respond immediately.
-TEST(
-  OwnUnitPredictor,
-  ReclaimingUnitOnAttackMoveDoesNotLungeWhileStationary
-)
-{
-  constexpr std::uint32_t kEngineer = 0x00100010u;
-  constexpr std::uint32_t kCombat = 0x00100011u;
-  constexpr std::uint32_t kOpenFieldEng = 0x00100013u;
-  SPredictMotion eng = Tank();
-  eng.canReclaim = true;
-  eng.maxSpeed = 1.9f;
-  eng.acceleration = 3.8f;
-  eng.brake = 3.8f;
-  eng.turnRateDegrees = 180.0f;
-  eng.groundFollow = true;
-  SPredictMotion combat = eng;
-  combat.canReclaim = false;
-
-  SPredictConfig config;
-  config.perUnitLead = true;
-  COwnUnitPredictor predictor;
-  predictor.SetConfig(config);
-  SSynthTransform last{};
-  SSynthTransform cur{};
-  for (std::int32_t beat = 0; beat <= 4; ++beat) {
-    predictor.OnServerTransform(beat, kEngineer, At(10.0f, 10.0f), eng);
-    predictor.OnServerTransform(beat, kCombat, At(10.0f, 20.0f), combat);
-    predictor.OnServerTransform(beat, kOpenFieldEng, At(10.0f, 30.0f), eng);
-    predictor.EndServerBeat(beat, true);
-    if (beat >= 2) {
-      predictor.BeginDisplay(beat - 2, 6, true);
-      ASSERT_TRUE(predictor.Display(kEngineer, last, cur));
-      ASSERT_TRUE(predictor.Display(kCombat, last, cur));
-      ASSERT_TRUE(predictor.Display(kOpenFieldEng, last, cur));
-    }
-  }
-
-  COwnUnitPredictor::SSentCommand nearOrder;
-  nearOrder.move = true;
-  nearOrder.engages = true;
-  nearOrder.reclaimNearby = true;
-  nearOrder.ids = {kEngineer, kCombat};
-  nearOrder.x = 30.0f;
-  nearOrder.z = 10.0f;
-  nearOrder.expectedBeat = 6;
-  predictor.OnCommandSent(nearOrder);
-  predictor.OnCommandAnswered(6);
-
-  COwnUnitPredictor::SSentCommand openOrder;
-  openOrder.move = true;
-  openOrder.engages = true;
-  openOrder.reclaimNearby = false;
-  openOrder.ids = {kOpenFieldEng};
-  openOrder.x = 30.0f;
-  openOrder.z = 30.0f;
-  openOrder.expectedBeat = 6;
-  predictor.OnCommandSent(openOrder);
-  predictor.OnCommandAnswered(6);
-
-  const std::array<float, 2> route[] = {{20.0f, 10.0f}, {30.0f, 10.0f}};
-  for (std::int32_t beat = 5; beat <= 14; ++beat) {
-    predictor.OnServerTransform(beat, kEngineer, At(10.0f, 10.0f), eng);
-    predictor.OnServerTransform(beat, kCombat, At(10.0f, 20.0f), combat);
-    predictor.OnServerTransform(beat, kOpenFieldEng, At(10.0f, 30.0f), eng);
-    if (beat == 7 || beat == 11) {
-      predictor.OnServerPath(beat, kEngineer, route);
-    }
-    predictor.EndServerBeat(beat, true);
-    predictor.BeginDisplay(beat - 2, 6, true);
-    ASSERT_TRUE(predictor.Display(kEngineer, last, cur));
-    EXPECT_NEAR(cur.px, 10.0f, 1e-3f) << "reclaiming engineer lunged on attack-move at beat " << beat;
-    if (beat == 9) {
-      ASSERT_TRUE(predictor.Display(kCombat, last, cur));
-      EXPECT_GT(cur.px, 10.05f) << "non-reclaiming combat unit should still respond immediately";
-      ASSERT_TRUE(predictor.Display(kOpenFieldEng, last, cur));
-      EXPECT_GT(cur.px, 10.05f) << "open-field engineer should still respond immediately";
-    }
-  }
-  // Positive continuation: once the server actually moves the engineer, it smoothly follows motion without getting
-  // stuck.
-  for (std::int32_t beat = 15; beat <= 22; ++beat) {
-    const float sx = 10.0f + 0.19f * static_cast<float>(beat - 14);
-    predictor.OnServerTransform(beat, kEngineer, At(sx, 10.0f), eng);
-    predictor.EndServerBeat(beat, true);
-    predictor.BeginDisplay(beat - 2, 6, true);
-    ASSERT_TRUE(predictor.Display(kEngineer, last, cur));
-  }
-  EXPECT_GT(cur.px, 11.2f) << "reclaiming engineer stayed stuck after server began moving";
-}
-
-// Same protection for `Patrol` (`guess = true`) in `perUnitLead` modes when props/wrecks are nearby, with positive
-// continuation once the server starts moving.
-TEST(
-  OwnUnitPredictor,
-  ReclaimingUnitOnPatrolDoesNotLungeWhileStationary
-)
-{
-  constexpr std::uint32_t kEngineer = 0x00100012u;
-  SPredictMotion eng = Tank();
-  eng.canReclaim = true;
-  eng.maxSpeed = 1.9f;
-  eng.acceleration = 3.8f;
-  eng.brake = 3.8f;
-  eng.turnRateDegrees = 180.0f;
-  eng.groundFollow = true;
-
-  SPredictConfig config;
-  config.perUnitLead = true;
-  COwnUnitPredictor predictor;
-  predictor.SetConfig(config);
-  SSynthTransform last{};
-  SSynthTransform cur{};
-  for (std::int32_t beat = 0; beat <= 4; ++beat) {
-    predictor.OnServerTransform(beat, kEngineer, At(10.0f, 10.0f), eng);
-    predictor.EndServerBeat(beat, true);
-    if (beat >= 2) {
-      predictor.BeginDisplay(beat - 2, 6, true);
-      ASSERT_TRUE(predictor.Display(kEngineer, last, cur));
-    }
-  }
-  COwnUnitPredictor::SSentCommand patrol;
-  patrol.move = true;
-  patrol.guess = true;
-  patrol.reclaimNearby = true;
-  patrol.ids = {kEngineer};
-  patrol.x = 30.0f;
-  patrol.z = 10.0f;
-  patrol.expectedBeat = 6;
-  predictor.OnCommandSent(patrol);
-  predictor.OnCommandAnswered(6);
-
-  const std::array<float, 2> route[] = {{20.0f, 10.0f}, {30.0f, 10.0f}};
-  for (std::int32_t beat = 5; beat <= 12; ++beat) {
-    predictor.OnServerTransform(beat, kEngineer, At(10.0f, 10.0f), eng);
-    if (beat == 7) {
-      predictor.OnServerPath(beat, kEngineer, route);
-    }
-    predictor.EndServerBeat(beat, true);
-    predictor.BeginDisplay(beat - 2, 6, true);
-    ASSERT_TRUE(predictor.Display(kEngineer, last, cur));
-    EXPECT_NEAR(cur.px, 10.0f, 1e-3f) << "reclaiming engineer lunged on patrol at beat " << beat;
-  }
-  // Positive continuation: once the server moves, the engineer follows it cleanly.
-  for (std::int32_t beat = 13; beat <= 20; ++beat) {
-    const float sx = 10.0f + 0.19f * static_cast<float>(beat - 12);
-    predictor.OnServerTransform(beat, kEngineer, At(sx, 10.0f), eng);
-    predictor.EndServerBeat(beat, true);
-    predictor.BeginDisplay(beat - 2, 6, true);
-    ASSERT_TRUE(predictor.Display(kEngineer, last, cur));
-  }
-  EXPECT_GT(cur.px, 11.2f) << "reclaiming engineer stayed stuck on patrol after server began moving";
 }
 
 // A unit with `BackUpDistance` and `MaxSpeedReverse` given a short Move behind it drives straight backward without
