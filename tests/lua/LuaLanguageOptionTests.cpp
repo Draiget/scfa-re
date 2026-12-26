@@ -185,7 +185,7 @@ namespace
         local Options = { options = allOptions }
         function ShownOptions() return Options.options end
         OptionsLogic = { SetSummonRestartDialogCallback = BaseSetRestart,
-                         GetOptionsData = function() table.insert(events, 'read') end }
+                         GetOptionsData = function() logicRead = Options.options end }
         function BaseSetRestartStill() return OptionsLogic.SetSummonRestartDialogCallback == BaseSetRestart end
         offered = false
         local Restart = { Offered = function() return offered end,
@@ -238,11 +238,11 @@ namespace
     Run("CreateDialog(nil, function() table.insert(events, 'exit') end)");
     EXPECT_TRUE(Bool("return BaseModalStill()"));
     EXPECT_TRUE(Bool("return ScfaWhenClosed(Work)"));
-    EXPECT_EQ(Str("return Events()"), "read open modal");
+    EXPECT_EQ(Str("return Events()"), "open modal");
     Run("Close()");
-    EXPECT_EQ(Str("return Events()"), "read open modal closed destroyed exit"); // not within the click that closed it
+    EXPECT_EQ(Str("return Events()"), "open modal closed destroyed exit"); // not within the click that closed it
     Run("NextFrame()");
-    EXPECT_EQ(Str("return Events()"), "read open modal closed destroyed exit work");
+    EXPECT_EQ(Str("return Events()"), "open modal closed destroyed exit work");
     EXPECT_FALSE(Bool("return ScfaWhenClosed(Work)"));
   }
 
@@ -252,7 +252,7 @@ namespace
   )
   {
     Run("CreateDialog(GetFrame0) ScfaWhenClosed(Work) TearDown() NextFrame()");
-    EXPECT_EQ(Str("return Events()"), "read open modal destroyed work");
+    EXPECT_EQ(Str("return Events()"), "open modal destroyed work");
     EXPECT_FALSE(Bool("return ScfaWhenClosed(Work)"));
   }
 
@@ -276,9 +276,9 @@ namespace
     Run("CreateDialog()");
     EXPECT_TRUE(Bool("return BaseSetRestartStill() and BaseModalStill()"));
     Run("restartQuestion(function() end, function() end)"); // in a match, or a game FAF's client started
-    EXPECT_EQ(Str("return Events()"), "read open modal FAF asked");
+    EXPECT_EQ(Str("return Events()"), "open modal FAF asked");
     Run("offered = true restartQuestion(function() end, function() end)");
-    EXPECT_EQ(Str("return Events()"), "read open modal FAF asked asked: Restart now");
+    EXPECT_EQ(Str("return Events()"), "open modal FAF asked asked: Restart now");
   }
   TEST_F(
     LuaOptionsDialogHook,
@@ -287,6 +287,7 @@ namespace
   {
     Run("CreateDialog()");
     EXPECT_TRUE(Bool("return shown == listedOptions and ShownOptions() == allOptions"));
+    EXPECT_TRUE(Bool("return logicRead == allOptions")); // which it keeps
     Run("shown, fails = nil, true");
     EXPECT_FALSE(Bool("return (pcall(CreateDialog))"));
     EXPECT_TRUE(Bool("return shown == listedOptions and ShownOptions() == allOptions"));
