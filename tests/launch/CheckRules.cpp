@@ -3,8 +3,7 @@
 //
 // Guards the workflow that looks whether each workflow of a pull request is connected to `scfa check`, and
 // that runs the tests of this folder, both for each pull request. Its look fails when these tests no longer run, and
-// these fail when it is gone or switched off: whoever ends one of them hears from the other. No test here names a
-// workflow, except by what it runs.
+// these fail when it is gone or switched off. The guards are found by what they run.
 //
 // Engine addition: https://github.com/Draiget/scfa-re/issues/610
 
@@ -12,6 +11,7 @@
 
 #include <algorithm>
 #include <sstream>
+#include <string_view>
 #include <utility>
 
 namespace
@@ -34,15 +34,14 @@ namespace
     "CONTRIBUTING.md, \"How to connect a check\", says how to change this rule on purpose";
 
   /**
-   * The text of a workflow without its comments, so that a step which is commented out counts as gone. It knows no
-   * strings: a `#` after a blank inside quotes ends the line here too. In the lines that these tests look for, that can
-   * only make a rule fail that should hold, and never the other way round.
+   * A commented-out step counts as gone. A quoted scalar can contain both a `#` and a secret reference.
    */
   std::string WithoutComments(
     const std::string& yaml
   )
   {
-    return std::regex_replace(yaml, std::regex(R"((\n *| +)#[^\n]*)"), "");
+    static const std::regex comment(R"re(('(?:''|[^'\n])*'|"(?:\\.|[^"\\\n])*")|(?:^|\n *| +)#[^\n]*)re");
+    return std::regex_replace(yaml, comment, "$1");
   }
 
   /**
@@ -134,47 +133,138 @@ namespace
     bool trusted = false;  ///< it has a secret or a right to write, so it may run in this repository alone
   };
 
+  /** A top-level `||` can bypass the repository check. An `||` inside another term is safe. */
+  bool HereAlone(
+    std::string_view condition
+  )
+  {
+    constexpr std::string_view here = "github.repository == 'Draiget/scfa-re'";
+    if (condition.starts_with("${{ ") && condition.ends_with(" }}")) {
+      condition.remove_prefix(4);
+      condition.remove_suffix(3);
+    }
+    bool quoted = false;
+    int depth = 0;
+    bool guarded = false;
+    std::size_t start = 0;
+    for (std::size_t i = 0; i < condition.size(); ++i) {
+      const char ch = condition[i];
+      if (ch == '\'') {
+        quoted = !quoted;
+      } else if (!quoted) {
+        if (ch == '(') {
+          ++depth;
+        } else if (ch == ')') {
+          --depth;
+        } else if (depth == 0 && condition.substr(i).starts_with("||")) {
+          return false;
+        } else if (depth == 0 && condition.substr(i).starts_with(" && ")) {
+          guarded |= condition.substr(start, i - start) == here;
+          i += 3;
+          start = i + 1;
+        }
+      }
+    }
+    return !quoted && depth == 0 && (guarded || condition.substr(start) == here);
+  }
+
   std::vector<Job> JobsOf(
     const std::string& workflow
   )
   {
-    static const std::regex kJob(R"(\n  ([\w-]+):\n)");
-    static const std::regex kIf(R"(\n    if: ([^\n]*))");
+    static const std::regex kJob(R"(\n  ["']?([\w-]+)["']?: *([^\n]*))");
+    static const std::regex kIf(R"(\n    ["']?if["']?: *([^\n]*))");
+    static const std::regex kFoldedIf(R"(\n    ["']?if["']?: *>[-+]? *(\n      [^\n]*(?:\n      [^\n]*)*))");
+    static const std::regex kFold(R"(\n +)");
     static const std::regex kNeeds(R"(\n    needs:([^\n]*(?:\n      [^\n]*)*))");
-    // A map of rights, or one word for all of them. What a job names itself takes the place of the workflow's.
-    static const std::regex kRights(R"(\n( *)permissions:([^\n]*)((?:\n\1 +[^\n]*)*))");
-    static const std::regex kWrites(R"(: ["']?write\b|\bwrite-all\b)");
-    const std::size_t at = workflow.find("\njobs:\n");
-    if (at == std::string::npos) {
+    static const std::regex kWorkflowRights(R"((?:^|\n)["']?permissions["']? *:([^\n]*(?:\n +[^\n]*)*))");
+    static const std::regex kJobRights(R"(\n    ["']?permissions["']? *:([^\n]*(?:\n      [^\n]*)*))");
+    static const std::regex kWrites(R"(:\s*["']?write\b|\bwrite-all\b)");
+    static const std::regex kRightsAlias(R"((^|\s)\*[\w-]+)");
+    static const std::regex kSecret(R"(\$\{\{(?:'(?:''|[^'])*'|[^'}]|\}(?!\}))*?\bsecrets\b)", std::regex::icase);
+    static const std::regex kJobField(R"(\n    [^ \n])");
+    static const std::regex kPrivilegedField(R"(\n    ["']?(secrets|environment|uses)["']? *:)");
+    static const std::regex kJobs(R"((?:^|\n)["']?jobs["']?: *(?=\n)((?:\n(?: +[^\n]*)?)*))");
+    std::smatch block;
+    if (!std::regex_search(workflow, block, kJobs)) {
       return {};
     }
-    const auto mayWrite = [](const std::string& text, const bool otherwise) {
+    const auto mayWrite = [](const std::string& text, const std::regex& field, const bool otherwise) {
       std::smatch rights;
-      if (!std::regex_search(text, rights, kRights)) {
+      if (!std::regex_search(text, rights, field)) {
         return otherwise;
       }
-      const std::string named = rights[2].str() + rights[3].str();
-      return std::regex_search(named, kWrites);
+      const std::string named = rights[1];
+      return std::regex_search(named, kWrites) || std::regex_search(named, kRightsAlias);
     };
     // Without a word on rights a job gets the repository's own choice, which may be to write.
-    const bool all = mayWrite(workflow.substr(0, at), true);
-    const std::string text = workflow.substr(at + 6);
+    const std::string top = block.prefix().str() + "\n" + block.suffix().str();
+    const bool allMayWrite = mayWrite(top, kWorkflowRights, true);
+    const bool allHaveSecrets = std::regex_search(top, kSecret);
+    const std::string text = block[1];
     std::vector<Job> jobs;
     for (std::sregex_iterator it(text.begin(), text.end(), kJob), end; it != end; ++it) {
       const auto next = std::next(it);
       const auto from = static_cast<std::size_t>(it->position());
       const std::string own =
         text.substr(from, next == end ? std::string::npos : static_cast<std::size_t>(next->position()) - from);
-      std::smatch found;
+      std::smatch field;
+      std::string condition;
+      if (std::regex_search(own, field, kFoldedIf)) {
+        condition = std::regex_replace(field[1].str(), kFold, " ").substr(1);
+      } else if (std::regex_search(own, field, kIf)) {
+        condition = field[1];
+      }
       std::smatch needs;
+      // A caller can pass secrets and an environment can supply them. Both are privileged even with a read token.
       jobs.push_back(
         {(*it)[1],
-         std::regex_search(own, found, kIf) ? found[1].str() : "",
+         std::move(condition),
          std::regex_search(own, needs, kNeeds) ? needs[1].str() : "",
-         own.contains("secrets.") || mayWrite(own, all)}
+         (*it).length(2) != 0 || !std::regex_search(own, kJobField) || allHaveSecrets ||
+           std::regex_search(own, kSecret) || std::regex_search(own, kPrivilegedField) ||
+           mayWrite(own, kJobRights, allMayWrite)}
       );
     }
     return jobs;
+  }
+
+  void CompareForkGuide(
+    const Texts& checkout,
+    std::set<std::string> unavailable,
+    Breaches& breaches
+  )
+  {
+    constexpr const char* file = "CONTRIBUTING.md";
+    constexpr std::string_view heading = "\n### Workflows you cannot run by hand in a fork\n";
+    static const std::regex row(R"(\n- \*\*([^*\n]+)\*\*: [^\n]+)");
+    const auto guide = checkout.find(file);
+    const std::size_t start = guide == checkout.end() ? std::string::npos : guide->second.find(heading);
+    if (start != std::string::npos) {
+      const std::size_t afterHeading = start + heading.size();
+      const std::size_t end = guide->second.find("\n#", afterHeading);
+      const std::string list = guide->second.substr(afterHeading, end - afterHeading);
+      for (std::sregex_iterator it(list.begin(), list.end(), row), last; it != last; ++it) {
+        if (unavailable.erase((*it)[1]) == 0) {
+          breaches.push_back(
+            {file,
+             0,
+             "extra workflow in the fork list: " + (*it)[1].str(),
+             "the list must match Actions",
+             "Remove its row"}
+          );
+        }
+      }
+    }
+    for (const auto& name : unavailable) {
+      breaches.push_back(
+        {file,
+         0,
+         "missing workflow in the fork list: " + name,
+         "the list must match Actions",
+         "Add its name and reason"}
+      );
+    }
   }
 
   /**
@@ -199,46 +289,68 @@ namespace
          kOnPurpose}
       };
     }
-    static const std::regex kHereAlone(R"(github\.repository == 'Draiget/scfa-re'( && [^|]*)?)");
     static const std::regex kResultOfAnother(R"(needs\.[\w.-]+ [!=]= '[^'|]*')");
-    static const std::regex kInOneLine(R"(\non:[^\n]*\bpull_request\b)");
+    static const std::regex kOn(R"((?:^|\n)["']?on["']?:([^\n]*)((?:\n(?: +[^\n]*)?)*))");
+    static const std::regex kEventMap(R"(^[ \n]*\n  ["']?[a-z_]+["']? *:)");
+    static const std::regex kPullRequest(R"(\n  ["']?pull_request["']? *:)");
+    static const std::regex kPrivilegedEvent(R"(\n  ["']?(pull_request_target|workflow_run)["']? *:)");
+    static const std::regex kDispatch(R"(\n  ["']?workflow_dispatch["']? *:)");
+    static const std::regex kName(R"((?:^|\n)name: ([^\n]+))");
     Breaches breaches;
+    std::set<std::string> unavailable;
     int seen = 0;
     for (const auto& [file, text] : checkout) {
-      if (!file.starts_with(".github/workflows/")) {
+      if (!file.starts_with(".github/workflows/") || !(file.ends_with(".yml") || file.ends_with(".yaml"))) {
         continue;
       }
       const std::string plain = WithoutComments(text);
-      if (std::regex_search(plain, kInOneLine)) {
+      std::smatch on;
+      const bool map = std::regex_search(plain, on, kOn);
+      const std::string events = on[2];
+      if (!map || on[1].str().find_first_not_of(' ') != std::string::npos || !std::regex_search(events, kEventMap)) {
         breaches.push_back(
           {file,
            0,
-           "what starts it stands in one line",
-           "this rule reads a map",
-           "Write each event in a line of its own"}
+           "the workflow needs an event map",
+           "the fork rule must read each event",
+           "Write each event on its own line, indented two spaces"}
         );
         continue;
       }
-      if (!plain.contains("\n  pull_request:")) {
+      const bool pullRequest = std::regex_search(events, kPullRequest);
+      const bool dispatch = std::regex_search(events, kDispatch);
+      const std::vector<Job> jobs = JobsOf(plain);
+      if (jobs.empty()) {
+        breaches.push_back(
+          {file, 0, "no jobs found", "the fork rule must read each job", "Write each job in its own block"}
+        );
+        continue;
+      }
+      if (!dispatch || std::ranges::all_of(jobs, [](const Job& job) {
+        return HereAlone(job.condition);
+      })) {
+        std::smatch name;
+        unavailable.insert(std::regex_search(plain, name, kName) ? name[1].str() : file);
+      }
+      if (!pullRequest && !dispatch && !std::regex_search(events, kPrivilegedEvent)) {
         continue;
       }
       bool checks = false;
-      const std::vector<Job> jobs = JobsOf(plain);
       for (const Job& job : jobs) {
         const std::string named = "the job `" + job.name + "` ";
         if (job.trusted) {
-          if (!std::regex_match(job.condition, kHereAlone)) {
+          if (!HereAlone(job.condition)) {
             breaches.push_back(
               {file,
                0,
-               named + "has a secret or a right to write, and can start in a fork",
-               "it writes there, or fails without the secret",
-               "Begin its condition with github.repository == 'Draiget/scfa-re', and let no `||` stand in it"}
+               named + "can use a secret or a right to write, and can start in a fork",
+               "it may write there or need credentials from upstream",
+               "Require github.repository == 'Draiget/scfa-re' in its condition"}
             );
           }
           continue;
         }
-        if (kHereAloneOnPurpose.contains(file)) {
+        if (!pullRequest || kHereAloneOnPurpose.contains(file)) {
           continue;
         }
         checks = true;
@@ -268,13 +380,14 @@ namespace
           );
         }
       }
-      if (checks && !plain.contains("\n  workflow_dispatch:")) {
+      if (checks && !dispatch) {
         breaches.push_back({file, 0, "nobody can start it by hand", why, "Add `workflow_dispatch:` to what starts it"});
       }
     }
     if (seen < 20) {
       breaches.push_back({kConditions, 0, "the jobs that check are no longer found", why, "Read them anew here"});
     }
+    CompareForkGuide(checkout, std::move(unavailable), breaches);
     return breaches;
   }
 
@@ -321,16 +434,83 @@ namespace
       "\njobs:\n  links:\n    needs: [pages]\n    permissions:\n      contents: read\n",
       "runs in this repository alone"
     );
-    expect(small, "\n  pull_request:", "\non: [pull_request]\n  pull_request:", "stands in one line");
+    expect(small, "\non:\n", "\non: [pull_request]\n", "needs an event map");
     const std::string here = "\n    if: github.repository == 'Draiget/scfa-re'";
     expect(trusted, here + "\n", own, writes);
     expect(trusted, here + "\n", here + " || github.ref == 'refs/heads/master'\n", writes);
     expect(trusted, here + "\n", "\n", writes);
+    expect(".github/workflows/pr-labels.yml", here + "\n", own, writes);
+    expect(".github/workflows/pr-guards.yml", here + "\n", own, writes);
 
     const char* const who = "no longer says who may start a check";
     expect(kConditions, condition, "github.event_name == 'workflow_dispatch'", who);
     expect(kConditions, condition, "false", who);
     expect(kConditions, "'workflow_dispatch'", "'push'", who);
+  }
+
+  TEST(
+    CheckRules,
+    APrivilegedJobCannotStartInAFork
+  )
+  {
+    constexpr const char* file = ".github/workflows/planted.yml";
+    const auto workflow = [](const std::string& event, const std::string& top, const std::string& job) {
+      const char* filters = event == "workflow_run" ? "    workflows: [Example]\n    types: [completed]\n" : "";
+      return "name: Planted\non:\n  " + event + ":\n" + filters + "  workflow_dispatch:\n" + top +
+        "jobs:\n  check:\n    if: " + kWhoMayStart + "\n" + job;
+    };
+    const std::string read = "permissions: {contents: read}\n";
+    const std::string step = "    runs-on: ubuntu-latest\n    steps:\n      - run: echo check\n";
+    const auto expect = [&](const std::string& event, const std::string& top, const std::string& job) {
+      Texts planted = Checkout();
+      planted[file] = workflow(event, top, job);
+      SCOPED_TRACE(planted.at(file));
+      ExpectFound(JobsWithAnotherCondition, planted, file, "can start in a fork");
+    };
+    for (const char* expression : {"secrets.X", "secrets['X']", "secrets[\"X\"]", "toJSON(secrets)"}) {
+      expect("pull_request", read, step + "        env:\n          X: ${{ " + expression + " }}\n");
+    }
+    expect("pull_request", read, "    env:\n      X: ${{ secrets.X }}\n" + step);
+    expect("pull_request", read, "    env:\n      X: \"prefix # ${{ secrets.X }}\"\n" + step);
+    expect("pull_request", read + "env:\n  X: ${{ secrets.X }}\n", step);
+    expect(
+      "pull_request",
+      read,
+      step + "  other:\n    if: github.repository == 'Draiget/scfa-re'\n" + step + "env:\n  X: ${{ secrets.X }}\n"
+    );
+    expect("pull_request", read, "    secrets: inherit\n    uses: ./.github/workflows/called.yml\n");
+    expect("pull_request", read, "    uses: owner/repo/.github/workflows/called.yml@ref\n");
+    expect("pull_request", read, "    environment: deploy\n" + step);
+    expect("pull_request", "permissions: write-all\n", step);
+    expect("pull_request", "permissions: {\"contents\":\"write\"}\n", step);
+    expect("pull_request", read, "    permissions: write-all\n" + step);
+    expect(
+      "pull_request",
+      read,
+      "    permissions:\n      contents: write\n" + step + "        env:\n          TOKEN: ${{ github.token }}\n"
+    );
+    expect("pull_request_target", read, "    permissions:\n      pull-requests: write\n" + step);
+    expect("workflow_run", read, step + "        env:\n          X: ${{ secrets['X'] }}\n");
+
+    Texts kept = Checkout();
+    kept[file] = workflow(
+      "pull_request",
+      "permissions: write-all\n",
+      "    permissions: read-all\n" + step + "        env:\n          TOKEN: ${{ github.token }}\n"
+    );
+    const Breaches breaches = JobsWithAnotherCondition(kept);
+    EXPECT_TRUE(breaches.empty()) << Tell(breaches);
+  }
+
+  TEST(
+    CheckRules,
+    TheForkGuideFindsMissingAndExtraWorkflows
+  )
+  {
+    constexpr const char* guide = "CONTRIBUTING.md";
+    const Texts renamed = Planted(Checkout(), guide, "\n- **Format**: ", "\n- **Network model**: ");
+    ExpectFound(JobsWithAnotherCondition, renamed, guide, "missing workflow in the fork list: Format");
+    ExpectFound(JobsWithAnotherCondition, renamed, guide, "extra workflow in the fork list: Network model");
   }
 
   TEST(

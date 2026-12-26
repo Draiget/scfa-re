@@ -8,8 +8,27 @@ Thanks for helping. This engine has one job above all others: play every game ex
 - Say when you start, so nobody else does the same work: comment "working on this" on the issue, or open a draft PR early. Check open issues and draft PRs before you begin. If you stop, say so, so someone else can take it over.
 - One topic per pull request. A bug fix, a refactor and a new switch are three PRs.
 - The engine is licensed under `AGPL-3.0-or-later` ([LEGAL.md](LEGAL.md)). A pull request gives your change under that license and lets the maintainer license it under another free or open-source license later ([Contributions](LEGAL.md#contributions)). Code from another project says where it comes from and under which license.
-- The checks in `.github/workflows` run only in Draiget/scfa-re: in a fork they are skipped, so a fork's pushes use none of its Actions minutes and need none of this repository's secrets. A pull request here runs them. To try one in your fork before that, start it there by hand: `Actions`, the workflow, `Run workflow`, your branch. Two are left out there: the website's build, which has a secret, and the change plan, which needs this repository's builds.
+- To try a check in your fork, open `Actions`, select the workflow, then choose `Run workflow` and your branch. A fork's pushes skip these checks. Run `scfa format` to format your changed lines before you push.
 - Build and run it yourself, on x64 and x86: [Build](README.md#build). `.\build.ps1 -Arch both` builds both. A pull request whose description says it was not built, or not run, is closed without review.
+
+### Workflows you cannot run by hand in a fork
+
+- **AddressSanitizer**: runs the upstream sanitizer builds.
+- **Change plan**: needs the build graphs from upstream master.
+- **Commit titles**: checks titles using the pull request's base branch.
+- **Docs**: uses the site's deploy key and publishes to GitHub Pages.
+- **Downloads for the cache**: fills and cleans the cache on upstream master.
+- **Format**: checks changed lines using the pull request's base branch.
+- **Guards**: reads and removes review labels on upstream pull requests.
+- **Nightly release**: uses upstream parity results and can publish releases.
+- **Nightly retry**: reruns failed upstream nightly jobs.
+- **PR labels**: sets labels on upstream pull requests.
+- **PR sim impact**: checks the PR description from the base branch.
+- **Parity prewarm**: fills the replay cache and uses protected game data.
+- **Replay check**: needs the replay label or a maintainer's manual run and protected game data.
+- **Replay parity**: uses the upstream replay cache and protected game data.
+- **Scam comments**: hides comments on upstream issues and pull requests.
+- **Tool updates**: updates the upstream issue that tracks new tool releases.
 
 ## Build, test and check with the commands
 
@@ -159,6 +178,8 @@ Use **GoogleTest (GTest)** for all unit and integration tests. Do not roll custo
 ### How to connect a check
 
 Before a push, `scfa check` runs what the workflows of a pull request run on GitHub. For "passed" to be true, it has to know every one of them. A workflow that it does not know, or a part that is left out without a word, comes back as GitHub's red cross, after the author was told that all is well. So every workflow in `.github/workflows` that a pull request starts has a file of the same name in [`cmake/launch/checks`](cmake/launch/checks), added in the same pull request as the workflow. The workflow [`check-files.yml`](.github/workflows/check-files.yml) fails without it and says which file to create.
+
+Add `workflow_dispatch:` under `on:` to let contributors run the check by hand. Use the `scfa_check_condition` from [`workflows.cmake`](cmake/launch/workflows.cmake) as the job's `if:`. It allows the configured events upstream and only a manual run in a fork. For a job with a secret or write permissions, require `github.repository == 'Draiget/scfa-re'` instead.
 
 The file says what it needs, then runs the workflow's own commands. This one belongs to a workflow `example.yml`:
 
