@@ -66,7 +66,9 @@ jobs:
   # When every source answered it runs for an empty list too: a pull request of before has nothing left then, and is closed.
   raise:
     needs: look
-    if: "!cancelled() && (needs.look.outputs.raises != '' || needs.look.outputs.answers == 'success')"
+    if: >-
+      github.repository == 'Draiget/scfa-re' && !cancelled()
+      && (needs.look.outputs.raises != '' || needs.look.outputs.answers == 'success')
     runs-on: ubuntu-latest
     permissions:
       contents: write # the two branches bot/tools-*
@@ -97,7 +99,7 @@ jobs:
 
   tell:
     needs: [look, raise]
-    if: "!cancelled() && needs.look.result != 'skipped'"
+    if: github.repository == 'Draiget/scfa-re' && !cancelled() && needs.look.result != 'skipped'
     runs-on: ubuntu-latest
     permissions:
       contents: read
