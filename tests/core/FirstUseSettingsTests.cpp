@@ -3,8 +3,8 @@
 // What the first thread to need it fills in, for all of them: the diagnostics log's name, the file system's set of
 // wait handles, and settings that the first thread to need them fills in from the launch arguments
 // (sys_ThreadPlacement, res_EnumOrderFuzz): when several threads ask at once, one answer counts, every thread gets it,
-// and its log line comes once. The log name's and the wait handles' tests have ctest entries of their own, each a
-// fresh program: in one that ran other tests before, the first use is over.
+// and its log line comes once. The tests of the log's and the crash report's names and of the wait handles have ctest
+// entries of their own, each a fresh program: in one that ran other tests before, the first use is over.
 
 #include <gtest/gtest.h>
 
@@ -24,7 +24,9 @@
 #include "moho/misc/StartupHelpers.h"
 #include "moho/sim/CVFSImpl.h"
 #include "scfa/core/diagnostics/CrashHooks.h"
+#include "scfa/core/diagnostics/CrashReport.h"
 #include "scfa/core/diagnostics/FirstUseText.h"
+#include "scfa/core/diagnostics/ReportNames.h"
 #include "scfa/core/utils/Logging.h"
 
 namespace moho
@@ -167,6 +169,52 @@ TEST_F(
     EXPECT_TRUE(name.ends_with("scfa_diag.log")) << name;
     EXPECT_EQ(name, names[0]);
   }
+}
+
+// As above: a fault shows in some runs only.
+TEST_F(
+  FirstUseSettings,
+  EveryThreadGetsTheWholeNewestReportName
+)
+{
+  std::string names[kThreads];
+  RunTogether([&](const int i) {
+    names[i] = scfa::diag::CrashLatestReportPath();
+  });
+  for (const std::string& name : names) {
+    EXPECT_TRUE(name.ends_with("scfa_crash_latest.txt")) << name;
+    EXPECT_EQ(name, names[0]);
+  }
+}
+
+// Who asks while the next report is being named gets the last one's names, both of them whole.
+TEST(
+  ReportNames,
+  TheLastReportsNamesStayUntilTheNextOnesAreWhole
+)
+{
+  using Names = scfa::diag::ReportNames<16>;
+  const auto writes = [](const char* const stem) {
+    return [stem](Names::Names& names) {
+      std::snprintf(names.report, sizeof(names.report), "%s.txt", stem);
+      std::snprintf(names.dump, sizeof(names.dump), "%s.dmp", stem);
+    };
+  };
+  Names names;
+  EXPECT_STREQ(names.Newest(writes("early")).report, "early.txt");
+  EXPECT_STREQ(names.Newest(writes("later")).dump, "early.dmp"); // named once
+  const Names::Names& first = names.Name(writes("first"));
+  EXPECT_STREQ(names.Newest(writes("later")).report, "first.txt");
+
+  (void)names.Name([&](Names::Names& second) {
+    std::snprintf(second.report, sizeof(second.report), "sec");
+    EXPECT_STREQ(names.Newest(writes("later")).report, "first.txt");
+    EXPECT_STREQ(names.Newest(writes("later")).dump, "first.dmp");
+    writes("second")(second);
+  });
+  EXPECT_STREQ(names.Newest(writes("later")).report, "second.txt");
+  EXPECT_STREQ(names.Newest(writes("later")).dump, "second.dmp");
+  EXPECT_STREQ(first.report, "first.txt"); // for who still reads it
 }
 
 // A crash in the middle of making the text asks for it again on the same thread.

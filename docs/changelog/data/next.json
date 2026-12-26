@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-26",
   "previous": "2026.12.005",
-  "commit": "8767d31c316d0047bd85b0d15e4051bf88194e88",
+  "commit": "f9b5109c167b6e2dca1d9ff4e5395742c0235d5a",
   "areas": [
     {
       "name": "Speed",
@@ -143,6 +143,13 @@
           ],
           "pulls": [
             1154
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "On Linux, a crash that damaged the game's memory now leaves a crash report.",
+          "commits": [
+            "f9b5109c1"
           ]
         }
       ]
