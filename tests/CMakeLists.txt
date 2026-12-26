@@ -871,6 +871,13 @@ set_target_properties(scfa_task_stage_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME task_stage COMMAND scfa_task_stage_tests)
 set_tests_properties(task_stage PROPERTIES TIMEOUT 30 LABELS "Sim")
 
+# The sync walk in chunks (sim_SyncWalkChunks) and the array beside the dirty list (sim_DirtyEntityOrder).
+add_executable(scfa_sync_walk_chunks_tests EXCLUDE_FROM_ALL sim/SyncWalkChunksTests.cpp)
+target_link_libraries(scfa_sync_walk_chunks_tests PRIVATE scfa_engine gtest_main)
+set_target_properties(scfa_sync_walk_chunks_tests PROPERTIES FOLDER "Tests/Sim")
+add_test(NAME sync_walk_chunks COMMAND scfa_sync_walk_chunks_tests)
+set_tests_properties(sync_walk_chunks PROPERTIES TIMEOUT 30 LABELS "Sim")
+
 # A scenario whose map didn't load is loaded again on the next request; what a session's end leaves behind: nothing.
 add_executable(scfa_wld_session_loader_tests EXCLUDE_FROM_ALL sim/WldSessionLoaderTests.cpp
   sim/MapFileLimitsTests.cpp sim/SimDriverStateTests.cpp sim/WldSessionEndTests.cpp)

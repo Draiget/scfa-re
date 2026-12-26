@@ -425,7 +425,7 @@ namespace moho
       mVarDat.mScale.z = scale;
     }
 
-    ListLinkBefore(&sim->mCoordEntities);
+    LinkDirty(*sim);
 
     // Scale velocity = Display.MeshScaleVelocity + rand(±Display.MeshScaleVelocityRange).
     {
@@ -673,7 +673,7 @@ namespace moho
     mVarDat.mScale.y += mScaleVelocity.y * kProjectileTickSeconds;
     mVarDat.mScale.z += mScaleVelocity.z * kProjectileTickSeconds;
 
-    ListLinkBefore(&SimulationRef->mCoordEntities);
+    LinkDirty(*SimulationRef);
 
     if (!mTrackTarget) {
       // --- Ballistic integration ---

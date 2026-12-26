@@ -239,6 +239,18 @@ void Unit::RefreshSyncBlock(
   }
   if (sim_UnitSyncHandleAssign) {
     POSE_WaitFor(AniActor); // what GetPoseShared did first (sim_ParallelPose): this tick's queued update is done
+#if SCFA_ARCH_64BIT
+    // sim_SyncWalkChunks: assigning a handle to itself still counts the pose up and down.
+    if (sim_SyncWalkChunks) {
+      if (VarDat().mSharedPose.get() != AniActor->mPose.get()) {
+        VarDat().mSharedPose = AniActor->mPose;
+      }
+      if (VarDat().mPriorSharedPose.get() != AniActor->mPriorPose.get()) {
+        VarDat().mPriorSharedPose = AniActor->mPriorPose;
+      }
+      return;
+    }
+#endif
   }
   if (releasedPose != nullptr) {
     releasedPose->swap(VarDat().mSharedPose);

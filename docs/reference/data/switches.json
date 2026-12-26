@@ -1023,6 +1023,18 @@
   },
   {
    "names": [
+    "sim_SyncWalkChunks"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "64-bit, with `sim_ParallelSyncWalk` and `sim_DirtyEntityOrder`: one job on the sim workers refreshes the units' sync blocks and does their part of the sync walk, the sim thread only hands out the places of the records, and the workers write them, short ones too; a unit whose pose did not change keeps its pose handles (same packet)"
+  },
+  {
+   "names": [
     "sim_ParallelBlipRefresh"
    ],
    "kind": "console variable",
@@ -1371,6 +1383,18 @@
   },
   {
    "names": [
+    "sim_SyncWalkCheck"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "0",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "Debug only, for `sim_DirtyEntityOrder` and `sim_SyncWalkChunks`: compares the array with the dirty list on every beat, and every record of the packet with that list and the entities; a difference is logged as `SYNCWALK-CHECK`, and so are the counts every 500 packets"
+  },
+  {
+   "names": [
     "sim_SyncEntityDelta"
    ],
    "kind": "console variable",
@@ -1512,6 +1536,18 @@
    "startup": "`/con`",
    "applies": "live",
    "text": "the walks over the dirty entities (the coordinate pass and the sync) ask for the next entities' lines while the current one is handled"
+  },
+  {
+   "names": [
+    "sim_DirtyEntityOrder"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "64-bit: the coordinate pass and the sync take the dirty entities from an array kept beside their list, in the same order, instead of following the list entity by entity (same sim, same packet)"
   },
   {
    "names": [

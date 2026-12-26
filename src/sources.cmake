@@ -543,6 +543,7 @@ set(SCFA_ENGINE_SOURCES
   moho/sim/DesyncTelemetry.cpp
   moho/sim/CrashUpload.cpp
   moho/sim/SimJobStream.cpp
+  moho/sim/SyncWalkChunks.cpp
   moho/sim/UnitUpdateFill.cpp
   moho/sim/SSyncFilter.cpp
   moho/sim/SSTIArmyConstantData.cpp

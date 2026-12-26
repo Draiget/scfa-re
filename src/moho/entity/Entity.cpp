@@ -1150,6 +1150,8 @@ namespace moho
     delete mPositionHistory;
     mPositionHistory = nullptr;
 
+    UnlinkDirty(); // Added in our engine implementation (sim_DirtyEntityOrder): the array too
+
     // mVarDat's member destructor releases the attachment vector and shared
     // resources, before the base destructors below.
 
@@ -1209,7 +1211,7 @@ namespace moho
     mMotor = nullptr;
 
     if (sim != nullptr) {
-      ListLinkBefore(&sim->mCoordEntities);
+      LinkDirty(*sim);
     }
   }
 
@@ -1417,7 +1419,7 @@ namespace moho
     RevertCollisionShape();
 
     if (SimulationRef) {
-      ListLinkBefore(&SimulationRef->mCoordEntities);
+      LinkDirty(*SimulationRef);
     }
 
     // Unique name = blueprint id, then "(%s)" of the blueprint label
@@ -1649,7 +1651,7 @@ namespace moho
     mVarDat.mRequestRefreshUI = 0u;
 
     if (mQueueRelinkBlocked == 0u) {
-      ListUnlink();
+      UnlinkDirty();
     }
   }
 
@@ -2127,7 +2129,7 @@ namespace moho
     mPendingVelocityScale = pendingVelocityScale;
 
     if (SimulationRef && ListIsSingleton()) {
-      ListLinkBefore(&SimulationRef->mCoordEntities);
+      LinkDirty(*SimulationRef);
     }
   }
 
@@ -2487,7 +2489,7 @@ namespace moho
 
     // Unlink from the current list and re-insert immediately after the Sim
     // coord-dirty list sentinel (front).
-    ListLinkBefore(&SimulationRef->mCoordEntities);
+    LinkDirty(*SimulationRef);
   }
 
   /**
@@ -2602,7 +2604,7 @@ namespace moho
     SimulationRef->mDeletionQueue.push_back(this);
     SimulationRef->Logf("Entity 0x%08x queued for delete.\n", static_cast<unsigned int>(id_));
 
-    ListLinkBefore(&SimulationRef->mCoordEntities);
+    LinkDirty(*SimulationRef);
   }
 
   /**
@@ -2793,7 +2795,7 @@ namespace moho
     entity->mVarDat.mScale.y = drawScale->y;
     entity->mVarDat.mScale.z = drawScale->z;
 
-    entity->ListLinkBefore(&entity->SimulationRef->mCoordEntities);
+    entity->LinkDirty(*entity->SimulationRef);
     return entity;
   }
 
@@ -2923,7 +2925,7 @@ namespace moho
     scfa::remote::SetUnderlayPath(static_cast<std::uint32_t>(id_), underlayPath);
 #endif
 
-    ListLinkBefore(&SimulationRef->mCoordEntities);
+    LinkDirty(*SimulationRef);
   }
 
   /**
@@ -3026,8 +3028,28 @@ namespace moho
     }
 
     if (SimulationRef && ListIsSingleton()) {
-      ListLinkBefore(&SimulationRef->mCoordEntities);
+      LinkDirty(*SimulationRef);
     }
+  }
+
+  void Entity::LinkDirty(
+    Sim& sim
+  )
+  {
+    TDatListItem<Entity, EntityDirtyList>::ListLinkBefore(&sim.mCoordEntities);
+#if SCFA_ARCH_64BIT
+    sim.mDirtyOrder.Append(this, mDirtyPlace);
+#endif
+  }
+
+  void Entity::UnlinkDirty() noexcept
+  {
+    TDatListItem<Entity, EntityDirtyList>::ListUnlink();
+#if SCFA_ARCH_64BIT
+    if (mDirtyPlace != 0u && SimulationRef != nullptr) {
+      SimulationRef->mDirtyOrder.Remove(mDirtyPlace);
+    }
+#endif
   }
 
   void Entity::AdvanceCoordsOwn(
@@ -3081,7 +3103,7 @@ namespace moho
     }
 
     if (SimulationRef && ListIsSingleton()) {
-      ListLinkBefore(&SimulationRef->mCoordEntities);
+      LinkDirty(*SimulationRef);
     }
   }
 
@@ -3153,7 +3175,7 @@ namespace moho
     mVizToFocusPlayer = std::to_underlying(mode);
     UpdateVisibility();
     if (SimulationRef != nullptr && ListIsSingleton()) {
-      ListLinkBefore(&SimulationRef->mCoordEntities);
+      LinkDirty(*SimulationRef);
     }
   }
 
@@ -3168,7 +3190,7 @@ namespace moho
     mVizToEnemies = std::to_underlying(mode);
     UpdateVisibility();
     if (SimulationRef != nullptr && ListIsSingleton()) {
-      ListLinkBefore(&SimulationRef->mCoordEntities);
+      LinkDirty(*SimulationRef);
     }
   }
 
@@ -3183,7 +3205,7 @@ namespace moho
     mVizToAllies = std::to_underlying(mode);
     UpdateVisibility();
     if (SimulationRef != nullptr && ListIsSingleton()) {
-      ListLinkBefore(&SimulationRef->mCoordEntities);
+      LinkDirty(*SimulationRef);
     }
   }
 
@@ -3198,7 +3220,7 @@ namespace moho
     mVizToNeutrals = std::to_underlying(mode);
     UpdateVisibility();
     if (SimulationRef != nullptr && ListIsSingleton()) {
-      ListLinkBefore(&SimulationRef->mCoordEntities);
+      LinkDirty(*SimulationRef);
     }
   }
 

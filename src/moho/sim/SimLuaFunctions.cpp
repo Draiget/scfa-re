@@ -197,7 +197,7 @@ namespace
     moho::Entity& entity
   ) noexcept
   {
-    entity.ListLinkBefore(&entity.SimulationRef->mCoordEntities);
+    entity.LinkDirty(*entity.SimulationRef);
   }
 
   [[nodiscard]] bool IsIntelEnabledForType(

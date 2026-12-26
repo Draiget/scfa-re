@@ -88,6 +88,9 @@ namespace
     SteeringSleep()
     {
       new (&mSim->mCoordEntities) decltype(mSim->mCoordEntities)();
+#if SCFA_ARCH_64BIT
+      new (&mSim->mDirtyOrder) decltype(mSim->mDirtyOrder)();
+#endif
       new (&mSim->mSimVars) decltype(mSim->mSimVars)();
       mSim->mMapData = &mMap;
       mSim->mRngState = &mRandom;
