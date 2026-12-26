@@ -1139,12 +1139,15 @@ namespace moho
 
   fa::auto_ptr<SWldSessionInfo> REPLAY_SetupViewerSession(
     const char* const path,
-    fa::string* const failureReason
+    fa::string* const failureReason,
+    std::unique_ptr<scfa::Stream> opened
   )
   {
     gVcrScanReplayLength = true;
     gVcrReplayBeats = 0;
-    fa::auto_ptr<SWldSessionInfo> sessionInfo = VCR_SetupReplaySession(path, failureReason);
+    fa::auto_ptr<SWldSessionInfo> sessionInfo = opened
+      ? VCR_SetupReplaySessionFromStream(std::move(opened), path, failureReason, nullptr)
+      : VCR_SetupReplaySession(path, failureReason);
     gVcrScanReplayLength = false;
     if (sessionInfo.get() == nullptr) {
       return sessionInfo;

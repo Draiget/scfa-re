@@ -28,6 +28,7 @@
 #include <string>
 #include <system_error>
 
+#include "scfa/core/diagnostics/CrashHooks.h"
 #include "scfa/core/utils/Global.h"
 #include "moho/app/IWinApp.h"
 #include "moho/app/WinApp.h"
@@ -401,6 +402,7 @@ int HEADLESS_Main(
 {
   (void)argc;
   (void)argv;
+  (void)scfa::diag::DiagLogPath(); // made before there are other threads or a crash handler
 #if SCFA_PLATFORM_WINDOWS
   ::SetErrorMode(SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX | SEM_NOOPENFILEERRORBOX);
   ::SetUnhandledExceptionFilter(&ReplayCrashFilter);

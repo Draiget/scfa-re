@@ -94,9 +94,10 @@ namespace scfa::remote::net
     LuaSync = 12,
     /**
      * Server to player, reliable (plan WP11 step 4): varint beat, a flags byte (1: reset), then a session-table record
-     * (wire/SessionTables.h: new sounds, names, deposits and terrain edits) to the message's end. It comes before
-     * the first `View` that names its entries. Reset: the client forgets its tables; the session's every record
-     * follows, from the first, before the whole view a returning player gets (a reset carries no record itself).
+     * (wire/SessionTables.h: the sounds and names new to this player's views, and new deposits and terrain edits) to
+     * the message's end. It comes before the first `View` that names its entries. Reset: the client forgets its tables;
+     * every record it was sent follows, from the first, before the whole view a returning player gets (a reset carries
+     * no record itself).
      */
     SessionTables = 13,
     /**

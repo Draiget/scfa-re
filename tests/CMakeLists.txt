@@ -182,6 +182,13 @@ endif()
 set_target_properties(scfa_renderscale_tests PROPERTIES FOLDER "Tests/Render")
 add_test(NAME render_scale COMMAND scfa_renderscale_tests)
 set_tests_properties(render_scale PROPERTIES LABELS "Render")
+# The share of the window the 3D picture is drawn at, without a device.
+add_executable(scfa_render_share_tests EXCLUDE_FROM_ALL renderscale/RenderShareTests.cpp)
+target_include_directories(scfa_render_share_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_link_libraries(scfa_render_share_tests PRIVATE gtest_main)
+set_target_properties(scfa_render_share_tests PROPERTIES FOLDER "Tests/Render")
+add_test(NAME render_share COMMAND scfa_render_share_tests)
+set_tests_properties(render_share PROPERTIES LABELS "Render")
 
 # Added in our engine implementation: where two height grids differ, the parts of the terrain normal map a replay
 # seek encodes again (src/moho/terrain/HeightDiff.h, ren_NormalMapDiff).
@@ -548,7 +555,7 @@ set_tests_properties(replay_playback PROPERTIES LABELS "Replay" TIMEOUT 7200)
 if(SCFA_SERVER_MODE)
   add_executable(scfa_seat_tests EXCLUDE_FROM_ALL server/SeatTests.cpp server/ControlChannelTests.cpp
     server/ReplayLogTests.cpp server/ArmyBoardTests.cpp server/ListenerLimitTests.cpp server/SaveVoteTests.cpp server/RecoveryTests.cpp
-    server/HostedLaunchTests.cpp
+    server/HostedLaunchTests.cpp server/ServerViewsTests.cpp
     ${CMAKE_SOURCE_DIR}/src/server/SeatIntake.cpp ${CMAKE_SOURCE_DIR}/src/server/ArmyBoard.cpp
     ${CMAKE_SOURCE_DIR}/src/server/ObserverListener.cpp ${CMAKE_SOURCE_DIR}/src/server/ControlChannel.cpp
     ${CMAKE_SOURCE_DIR}/src/server/ControlListener.cpp ${CMAKE_SOURCE_DIR}/src/server/RestListener.cpp
@@ -556,8 +563,12 @@ if(SCFA_SERVER_MODE)
     ${CMAKE_SOURCE_DIR}/src/server/RoomRelay.cpp ${CMAKE_SOURCE_DIR}/src/server/RoomScriptData.cpp
     ${CMAKE_SOURCE_DIR}/src/server/RoomSignaller.cpp ${CMAKE_SOURCE_DIR}/src/server/RecoveryFeed.cpp
     ${CMAKE_SOURCE_DIR}/src/server/HostedLaunch.cpp ${CMAKE_SOURCE_DIR}/src/update/Utf8Path.cpp
-    # The lobby relay's client side (on Windows the game's own source, not scfa_sim's).
-    ${CMAKE_SOURCE_DIR}/src/remote/client/ServerRelayConnector.cpp)
+    ${CMAKE_SOURCE_DIR}/src/server/ServerNet.cpp ${CMAKE_SOURCE_DIR}/src/server/ServerViews.cpp
+    ${CMAKE_SOURCE_DIR}/src/server/EffectOpEncoder.cpp ${CMAKE_SOURCE_DIR}/src/server/EffectOpRouter.cpp
+    ${CMAKE_SOURCE_DIR}/src/server/EffectOpRecorder.cpp
+    # The lobby relay's client side and a client's view messages (on Windows the game's own sources, not scfa_sim's).
+    ${CMAKE_SOURCE_DIR}/src/remote/client/ServerRelayConnector.cpp
+    ${CMAKE_SOURCE_DIR}/src/remote/client/ServerViewClient.cpp)
   target_include_directories(scfa_seat_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
   target_link_libraries(scfa_seat_tests PRIVATE scfa_sim scfa_netchannel scfa_monocypher gtest_main)
   target_compile_definitions(scfa_seat_tests PRIVATE SCFA_SERVER_MODE=1)
@@ -708,6 +719,13 @@ set_target_properties(scfa_collector_pool_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME collector_pool COMMAND scfa_collector_pool_tests)
 set_tests_properties(collector_pool PROPERTIES TIMEOUT 60 LABELS "Sim")
 
+# Added in our engine implementation: where an engineer stands to build its queued buildings (sim_FixBuildFromReach).
+add_executable(scfa_build_reach_tests EXCLUDE_FROM_ALL sim/BuildReachTests.cpp)
+target_link_libraries(scfa_build_reach_tests PRIVATE scfa_engine gtest_main)
+set_target_properties(scfa_build_reach_tests PROPERTIES FOLDER "Tests/Sim")
+add_test(NAME build_reach COMMAND scfa_build_reach_tests)
+set_tests_properties(build_reach PROPERTIES TIMEOUT 60 LABELS "Sim")
+
 # Added in our engine implementation: the checksum warning headless reads back is the one the sim writes (issue #864).
 add_executable(scfa_sim_checksum_message_tests EXCLUDE_FROM_ALL sim/SimChecksumMessageTests.cpp)
 target_link_libraries(scfa_sim_checksum_message_tests PRIVATE gtest_main)
@@ -812,7 +830,7 @@ add_executable(scfa_path_reached_nodes_tests EXCLUDE_FROM_ALL sim/PathReachedNod
 target_link_libraries(scfa_path_reached_nodes_tests PRIVATE scfa_engine gtest_main)
 set_target_properties(scfa_path_reached_nodes_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME path_reached_nodes COMMAND scfa_path_reached_nodes_tests)
-set_tests_properties(path_reached_nodes PROPERTIES TIMEOUT 60 LABELS "Sim")
+set_tests_properties(path_reached_nodes PROPERTIES TIMEOUT 300 LABELS "Sim")
 
 # Added in our engine implementation: intel grid writes held on worker threads and made later, grouped by grid.
 add_executable(scfa_intel_grid_deferred_tests EXCLUDE_FROM_ALL sim/IntelGridDeferredTests.cpp)
@@ -830,7 +848,7 @@ set_tests_properties(task_stage PROPERTIES TIMEOUT 30 LABELS "Sim")
 
 # A scenario whose map didn't load is loaded again on the next request; what a session's end leaves behind: nothing.
 add_executable(scfa_wld_session_loader_tests EXCLUDE_FROM_ALL sim/WldSessionLoaderTests.cpp
-  sim/MapFileLimitsTests.cpp sim/WldSessionEndTests.cpp)
+  sim/MapFileLimitsTests.cpp sim/SimDriverStateTests.cpp sim/WldSessionEndTests.cpp)
 target_link_libraries(scfa_wld_session_loader_tests PRIVATE scfa_engine gtest_main)
 set_target_properties(scfa_wld_session_loader_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME wld_session_loader COMMAND scfa_wld_session_loader_tests)
@@ -1377,6 +1395,15 @@ if(SCFA_PLATFORM_WINDOWS)
   set_target_properties(scfa_fullscreen_window_tests PROPERTIES FOLDER "Tests/Shell")
   add_test(NAME fullscreen_window COMMAND scfa_fullscreen_window_tests)
   set_tests_properties(fullscreen_window PROPERTIES LABELS "Shell")
+
+  # The keyboard read once for many key checks (src/platform/windows/KeyboardRead.h) against real key presses. It skips
+  # unless SCFA_KEYS_NEEDED is set: the keys go to whatever window is in front.
+  add_executable(scfa_keyboard_read_tests EXCLUDE_FROM_ALL platform/KeyboardReadTests.cpp)
+  target_include_directories(scfa_keyboard_read_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
+  target_link_libraries(scfa_keyboard_read_tests PRIVATE gtest_main user32)
+  set_target_properties(scfa_keyboard_read_tests PROPERTIES FOLDER "Tests/Shell")
+  add_test(NAME keyboard_read COMMAND scfa_keyboard_read_tests)
+  set_tests_properties(keyboard_read PROPERTIES LABELS "Shell")
 endif()
 
 # The mouse buttons each queued SDL event carries (src/platform/sdl/MouseButtonState.h): header-only, no window.

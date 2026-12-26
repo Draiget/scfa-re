@@ -164,6 +164,9 @@ namespace moho
 
     ~SWldScenarioLoadControl();
 
+    /// Added in our engine implementation: `mState` as the worker last left it. Takes `mMutex`, so not from under it.
+    [[nodiscard]] EWldScenarioLoadControlState State();
+
     void RequestPause();
 
     void RequestStop();

@@ -6,8 +6,11 @@
 #include "scfa/gal/RenderProfiler.h"
 #include "lua/LuaGcIncremental.h"
 #include "moho/console/TConVarbool.h"
+#include "platform/PlatformDefines.h"
 #include "platform/Window.h"
-#include <array>
+#if SCFA_PLATFORM_WINDOWS
+#include "platform/windows/KeyboardRead.h"
+#endif
 #include <cstddef>
 #include <cstdint>
 #include <utility>
@@ -28,11 +31,11 @@ namespace moho
 {
   // Added in our engine implementation: on Windows the keyboard is read once after messages were taken from the
   // system, in place of a system call for each key a frame asks about (the world views alone ask for some eighteen).
-  bool ui_KeyStateMemo = false;
+  bool ui_KeyStateMemo = true;
   TConVar<bool> gTConVar_ui_KeyStateMemo(
     "ui_KeyStateMemo",
-    "Interface, Windows: 1 reads the whole keyboard once after messages were taken from the system and answers every "
-    "key check from that; 0 (default, until checked with a real keyboard) asks the system on every check.",
+    "Interface, Windows: 1 (default) reads the whole keyboard once after messages were taken from the system and "
+    "answers every key check from that; 0 asks the system on every check.",
     &ui_KeyStateMemo
   );
 
@@ -54,16 +57,9 @@ namespace
   {
 #if SCFA_PLATFORM_WINDOWS
     if (moho::ui_KeyStateMemo && virtualKey >= 0 && virtualKey <= 255) {
-      thread_local std::uint64_t tTaken = ~std::uint64_t{0};
-      thread_local bool tRead = false;
-      thread_local std::array<std::uint8_t, 256> tKeys{};
-      const std::uint64_t taken = platform::window::EventsTakenCount();
-      if (taken != tTaken) {
-        tTaken = taken;
-        tRead = ::GetKeyboardState(tKeys.data()) != FALSE;
-      }
-      if (tRead) {
-        const bool down = (tKeys[static_cast<std::size_t>(virtualKey)] & 0x80u) != 0u;
+      thread_local platform::window::KeyboardRead tKeys;
+      if (tKeys.Refresh(platform::window::EventsTakenCount())) {
+        const bool down = tKeys.IsDown(virtualKey);
         if (moho::ui_KeyStateMemoVerify) {
           const bool asked = ::GetKeyState(virtualKey) < 0;
           if (asked != down) {

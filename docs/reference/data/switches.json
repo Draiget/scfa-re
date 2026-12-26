@@ -3278,10 +3278,10 @@
    "kind": "console variable",
    "area": "Interface",
    "section": "Switches",
-   "default": "0",
+   "default": "1",
    "startup": "`/con`",
    "applies": "next key check",
-   "text": "Every check whether a key is down was a call into the window system, and the game views alone make some eighteen a frame for the camera keys. 1, on Windows: the whole keyboard is read once after messages were taken from the system (a poll for events, a message reaching one of the game's windows, a message box) and at the start of each interface frame, and every check is answered from that; 0: each check asks the system. Off until it has been checked with a real keyboard (`ui_KeyStateMemoVerify`): test runs cannot press keys. Other systems keep the key state in the process and always ask it"
+   "text": "Every check whether a key is down was a call into the window system, and the game views alone make some eighteen a frame for the camera keys. 1, on Windows: the whole keyboard is read once after messages were taken from the system (a poll for events, a message reaching one of the game's windows, a message box) and at the start of each interface frame, and every check is answered from that; 0: each check asks the system. A single check now and then waited milliseconds for the window system: with 1, the share of 60-frame groups with an interface update over 2 ms fell from 8 to 1 % in both looks (GTX 1060, every unit selected), and the update takes 0.03 ms less a frame (0.18 to 0.15 ms in the original look, 0.22 to 0.18 ms in the updated one); the frame rate is the same. `scfa_keyboard_read_tests` compares the answers with Windows' own on real key presses. Other systems keep the key state in the process and always ask it"
   },
   {
    "names": [
@@ -3997,10 +3997,10 @@
    "kind": "console variable",
    "area": "Graphics",
    "section": "Switches",
-   "default": "1 (a Lowest or Low class device, `ren_DeviceClass`: 0 or 1)",
-   "startup": "`/con`, `/renderscale auto\\|100\\|85\\|75\\|67\\|50`, and Options > Video > Render resolution",
+   "default": "1; a new profile starts on -1 (`ren_DeviceClass` 2 or 3; on Android 1) or 0 (`ren_DeviceClass` 0 or 1)",
+   "startup": "`/con`, `/renderscale default\\|auto\\|100\\|85\\|75\\|67\\|50`, and Options > Video > Render resolution",
    "applies": "live",
-   "text": "The share of the view's width and height the world is drawn at (0.5 to 1; 1, the default, draws at full size; 0, Automatic, takes the share that leaves about 1.5 million pixels, and the full size on a view with fewer), the one setting of two ways to draw smaller. With `ren_Taa` running (Direct3D 12 and Vulkan): the world is drawn at this share of the view's width and height (0.5 to 1) into the top-left of the view, as a split view is (the passes and the water's refraction mapping follow the camera's viewport), and the TAA pass rebuilds the full view from it and the history (temporal upscaling): each output pixel takes the nearest drawn sample, weighted by its distance to the pixel's centre once the offset is taken out, and the reprojected history clipped to that sample's neighbourhood; alpha (the glow amount, the water mask) comes from the nearest drawn sample. The interface, strategic icons and the post passes run at full size; the camera's per-pixel rows stay the full view's, so selection brackets and footprints keep their size on screen. The world is drawn smaller only when the full-size history exists and the post passes will run. Known limits: unit silhouettes (`ren_UnitSilhouette`, off by default) are drawn at full size against the smaller depth and come out misplaced; markers sized from the viewport's width (projectile arcs) come out up to 1 / scale thicker. 1 draws at full size, on macOS at the size chosen in Primary Adapter ([Display](../playing/DISPLAY.md#macos-the-display-keeps-its-mode)). Without it (`ren_Taa` off, or Direct3D 11 where it cannot run): the 3D world is drawn into smaller targets and each world view is upscaled into the back buffer (an edge-adaptive Lanczos-style kernel, sharpened by `ren_RenderScaleSharpness`) when its world is done; the post effects (`ren_Fxaa`, `ren_Sharpen`, `ren_Grade`) then run on the upscaled view, at the window's size (on Android, Automatic with `ren_RenderScaleFast` replaces the upscale and these with one pass), and the view's overlays, the cartographic views, the bloom and the interface stay native. Render only: the camera and the simulation are untouched. The upscaled path is off while a frame dump (`dump_Frames`) runs While the world is drawn scaled, `ren_Hdr` is not used (its float frame is the head's size and the scaled targets do not fit it); at 1 it works as before.",
+   "text": "The share of the view's width and height the world is drawn at (0.5 to 1; 1 draws at full size, on macOS at the size chosen in Primary Adapter ([Display](../playing/DISPLAY.md#macos-the-display-keeps-its-mode)); below 0, Default, takes 75 % of each side, but at least 1920x1080 and at most the full size, which it keeps while `ren_Hdr` draws without `ren_Taa`, as HDR lighting needs full-size targets; 0, Automatic, takes the share that leaves about 1.5 million pixels, and the full size on a view with fewer), the one setting of two ways to draw smaller. With `ren_Taa` running (Direct3D 12 and Vulkan): the world is drawn at this share of the view's width and height (0.5 to 1) into the top-left of the view, as a split view is (the passes and the water's refraction mapping follow the camera's viewport), and the TAA pass rebuilds the full view from it and the history (temporal upscaling): each output pixel takes the nearest drawn sample, weighted by its distance to the pixel's centre once the offset is taken out, and the reprojected history clipped to that sample's neighbourhood; alpha (the glow amount, the water mask) comes from the nearest drawn sample. The interface, strategic icons and the post passes run at full size; the camera's per-pixel rows stay the full view's, so selection brackets and footprints keep their size on screen. The world is drawn smaller only when the full-size history exists and the post passes will run. Known limits: unit silhouettes (`ren_UnitSilhouette`, off by default) are drawn at full size against the smaller depth and come out misplaced; markers sized from the viewport's width (projectile arcs) come out up to 1 / scale thicker. 1 draws at full size. Without it (`ren_Taa` off, or Direct3D 11 where it cannot run): the 3D world is drawn into smaller targets and each world view is upscaled into the back buffer (an edge-adaptive Lanczos-style kernel, sharpened by `ren_RenderScaleSharpness`) when its world is done; the post effects (`ren_Fxaa`, `ren_Sharpen`, `ren_Grade`) then run on the upscaled view, at the window's size (on Android, Automatic with `ren_RenderScaleFast` replaces the upscale and these with one pass), and the view's overlays, the cartographic views, the bloom and the interface stay native. Render only: the camera and the simulation are untouched. The upscaled path is off while a frame dump (`dump_Frames`) runs While the world is drawn scaled, `ren_Hdr` is not used (its float frame is the head's size and the scaled targets do not fit it); at 1 it works as before.",
    "group": "Sharpness and frame rate"
   },
   {
@@ -8527,6 +8527,18 @@
   },
   {
    "names": [
+    "sim_FixBuildFromReach"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "FAF game version",
+   "default": "−1",
+   "startup": "`/con`",
+   "applies": "next game",
+   "text": "Building from the edge of the range for tests: −1 as the game's launch says (the lobby option **Build From Range**, `Options.ScfaBuildFromReach`), 0 off, 1 on. On, an engineer walks to a spot that reaches the building and as many of the next ones it has queued as one can, no further away than the building's edge and on none of their places, instead of walking up to it. When something keeps it from that spot it walks up as before. Units that fly build as before. A replay played with another value than it was recorded with desyncs. The host starts a game with the option on only when every player's engine announces it ([PEER_FEATURES.md](../modding/PEER_FEATURES.md))"
+  },
+  {
+   "names": [
     "sim_FixRivers"
    ],
    "kind": "console variable",
@@ -11183,7 +11195,7 @@
    "default": "off",
    "startup": "",
    "applies": "",
-   "text": "Observers watch the game as a live replay: a game opened with `/replay gpgnet://<server>:<port>/<token>` gets the server's replay, each byte `MatchRules.ObserverDelaySeconds` after the server wrote it (0 without), the tokens from the match file's `MatchObservers`; a token in its `MatchReferees` watches with no delay (a referee). With `--control`, a request with another token waits (5 minutes at most) for the organiser: the service gets an `observer_request` event with the token and the address, and answers with `approve_observer` or `refuse_observer` and the `token`. When the game is over the server waits for its observers to have it all (the delay and 10 s at most)"
+   "text": "Observers watch the game as a live replay: a game opened with `/replay gpgnet://<server>:<port>/<token>` gets the server's replay, each byte the spectators' delay after the server wrote it: `MatchRules.ObserverDelaySeconds`, else the lobby option Spectator Delay (`ScfaSpectatorDelay`), else 600 s; the tokens from the match file's `MatchObservers`; a token in its `MatchReferees` watches with no delay (a referee). With `--control`, a request with another token waits (5 minutes at most) for the organiser: the service gets an `observer_request` event with the token and the address, and answers with `approve_observer` or `refuse_observer` and the `token`. When the game is over its result is written, the observers are sent the rest at once, and the server waits up to 30 s for them to have it all. A game that opens the line before the delay is over says that it waits, and starts by itself"
   },
   {
    "names": [
@@ -11207,7 +11219,7 @@
    "default": "off",
    "startup": "",
    "applies": "",
-   "text": "The game's live replay to a replay service, as a game client sends its own (`'P'`, the path, then the replay; port 15000 without one), each byte `MatchRules.ObserverDelaySeconds` after the server wrote it. A dropped connection is made again and the replay sent from its start (10 tries)"
+   "text": "The game's live replay to a replay service, as a game client sends its own (`'P'`, the path, then the replay; port 15000 without one), each byte the spectators' delay (as `--observe`) after the server wrote it, and the rest at once when the game is over. A dropped connection is made again and the replay sent from its start (10 tries)"
   },
   {
    "names": [
