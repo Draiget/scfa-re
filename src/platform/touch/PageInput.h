@@ -41,6 +41,12 @@ namespace platform::touch
       virtual void RightClick(float x, float y) = 0;
       /// A finger came down here: if it goes on to scroll, it is the list here that it scrolls.
       virtual void LookForList(float x, float y) = 0;
+      /// Whether that finger is on what a window is moved or sized by. The answer may come some time after the finger:
+      /// false until then.
+      [[nodiscard]] virtual bool OnHandle() const
+      {
+        return false;
+      }
       /// The finger that came down last went this far on the screen, positive downwards, as a scroll.
       virtual void Scroll(float dy) = 0;
       /// The scroll ended (at lift or cancel); `velocityY` is picture pixels per second positive downwards, 0 when

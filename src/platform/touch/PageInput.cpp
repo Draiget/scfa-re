@@ -97,7 +97,7 @@ void platform::touch::PageInput::Moved(
   case State::kPending:
     if (BeyondSlop()) {
       mMouse.StopTimer();
-      if (std::abs(mY - mStartY) >= std::abs(mX - mStartX)) {
+      if (std::abs(mY - mStartY) >= std::abs(mX - mStartX) && !mMouse.OnHandle()) {
         mMouse.Leave();
         mLastY = mY;
         mScrollTime = time;
@@ -121,7 +121,9 @@ void platform::touch::PageInput::Moved(
     }
     break;
   case State::kScrolling:
-    if (mY != mLastY) {
+    if (mMouse.OnHandle()) { // the answer came after the finger had set off
+      StartDrag();
+    } else if (mY != mLastY) {
       const float dy = mY - mLastY;
       mPendingVelocityDy += dy;
       if (time > mScrollTime) {

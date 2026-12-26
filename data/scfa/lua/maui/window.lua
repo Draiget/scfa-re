@@ -13,6 +13,12 @@ do
             local chat = string.find(pref, '^chat_window') ~= nil
             local minimap = string.find(pref, 'minimap') ~= nil
             import('/scfa/modules/lua/ui/griff/opened.lua').Add(self, false, not chat, minimap)
+            -- A finger on its title or a border takes it along at once, up and down too (src/moho/ui/TouchMenus.cpp).
+            for _, name in {'TitleGroup', 'tl', 'tm', 'tr', 'ml', 'mr', 'bl', 'bm', 'br'} do
+                if self[name] then
+                    self[name].TouchHandle = true
+                end
+            end
         end
     end
 end

@@ -1614,6 +1614,7 @@ function Movable(panel, opts)
     LayoutHelpers.FillParent(catcher, panel)
     Theme.SizeFromEdges(catcher)
     catcher.Depth:Set(function() return panel.Depth() end) -- under everything the panel holds
+    catcher.TouchHandle = true -- a finger takes the panel along at once (src/moho/ui/TouchMenus.cpp)
     local grab = false
     local shown = nil
 
