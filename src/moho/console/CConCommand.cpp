@@ -14,6 +14,7 @@
 #include <map>
 #include <mutex>
 #include <new>
+#include <ranges>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -30,6 +31,7 @@
 #include "moho/animation/CAniSkel.h"
 #include "moho/client/Localization.h"
 #include "moho/command/SSTICommandIssueData.h"
+#include "moho/console/CConAlias.h"
 #include "moho/console/CConFunc.h"
 #include "moho/containers/SCoordsVec2.h"
 #include "moho/core/Thread.h"
@@ -937,6 +939,35 @@ void moho::CON_SetUnknownCommandHandler(
 moho::UnknownCommandHandler moho::CON_GetUnknownCommandHandler()
 {
   return gUnknownCommandHandler;
+}
+
+bool moho::CON_IsVariable(
+  const char* const name
+)
+{
+  CConCommand* const command = CON_FindCommand(name);
+  return command != nullptr && dynamic_cast<CConFunc*>(command) == nullptr &&
+    dynamic_cast<CConAlias*>(command) == nullptr;
+}
+
+void moho::CON_ExecuteStartupCommands(
+  const std::string_view list,
+  const std::function<bool(const char* name)>& wanted
+)
+{
+  std::string line(list);
+  std::ranges::replace(line, '=', ' ');
+  for (const auto part : std::views::split(line, ';')) {
+    const std::string command(part.begin(), part.end());
+    const std::size_t first = command.find_first_not_of(" \t");
+    if (first == std::string::npos) {
+      continue;
+    }
+    const std::size_t last = command.find_first_of(" \t", first);
+    if (wanted(command.substr(first, last - first).c_str())) {
+      CON_Execute(command.c_str());
+    }
+  }
 }
 
 /**
