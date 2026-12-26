@@ -31,6 +31,7 @@
 #include "moho/net/IMessageReceiver.h"
 #include "moho/net/LaunchInfoBuilder.h"
 #include "moho/net/MatchLobbyMsg.h"
+#include "moho/sim/SimKeyframe.h"
 #include "netlink/EngineLinks.h"
 #include "remote/FocusAndCameras.h"
 #include "remote/SpeedLimit.h"
@@ -459,11 +460,14 @@ namespace
       push(AttackOrder(0x00000001u, 0x01000003u, kHiddenUnit)), "an order on a unit the view doesn't hold is taken"
     );
     Check(push(AttackOrder(0x00000001u, 0x01000004u, kSeenUnit)), "and one on a unit it does");
+    moho::gSimBeatOrigin.store(5999); // as in a game restored at beat 6000
     drain();
+    moho::gSimBeatOrigin.store(0);
     Check(answers.size() == 2u, "both are answered");
     if (answers.size() == 2u) {
       Check(answers[0].second == ECommandAnswer::Dropped, "a target the view doesn't hold stops the order");
       Check(answers[1].second == ECommandAnswer::Applied, "a target it holds doesn't");
+      Check(answers[1].first == 5999u + 4u, "a restored game's answer counts beats as its views do");
     }
 
     // A flood waits its turn, and past the limit the player is told on.
