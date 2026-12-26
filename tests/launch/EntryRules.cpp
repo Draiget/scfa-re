@@ -39,6 +39,7 @@ namespace
     {"LEGAL.md", "whoever takes the code sees it"},
     {"LICENSE", "GitHub reads it there"},
     {"README.md", "GitHub shows it"},
+    {"README.ru.md", "README.md links it: the same for players in Russia"},
     {"build.ps1", "builds x86, the editor and FAF's folder, which no command does yet"},
     {"ruff.toml", "ruff looks for it from the script upwards"},
     {"run_tracy.bat", "gets the Tracy profiler, which is no part of the project"},
