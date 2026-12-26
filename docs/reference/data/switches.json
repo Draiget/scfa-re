@@ -9753,6 +9753,42 @@
   },
   {
    "names": [
+    "net_ClientPredictMaxExtrapolate"
+   ],
+   "kind": "console variable",
+   "area": "Network",
+   "section": "Server mode",
+   "default": "-1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "With `net_ClientPredict`: the most beats own units are shown past the newest view from the server (-1 to 30). -1: no limit but `net_ClientPredictMaxLead`. 0: own units are shown at the newest view and never past it, so nothing is guessed, and an order shows once the server's answer is there. `net_ClientPredictMode` 3 always works as 0"
+  },
+  {
+   "names": [
+    "net_ClientPredictMode"
+   ],
+   "kind": "console variable",
+   "area": "Network",
+   "section": "Server mode",
+   "default": "0",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "With `net_ClientPredict`: how far ahead own units are shown (0 to 3). 0: all of them by the same number of beats. 1: each unit by its own, full after an order and back to the newest view while the unit goes on steadily; a Stop brakes at once, and a unit under way is never drawn slower than a share of its speed. 2: as 1, and units close to each other stay within a beat of the newest view, since a crowd's pushes can't be foretold. 3: every unit at the newest view: the fewest corrections, and an order shows only once the server's answer is there"
+  },
+  {
+   "names": [
+    "net_ClientPredictCrowdDamp"
+   ],
+   "kind": "console variable",
+   "area": "Network",
+   "section": "Server mode",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "With `net_ClientPredict`: past the newest view, a bump of one beat (a change of speed or turn that the beat before doesn't show, a ground unit pushed aside) isn't carried on. 0 carries the last beat's motion on as it is"
+  },
+  {
+   "names": [
     "net_ClientPredictPoses"
    ],
    "kind": "console variable",
