@@ -42,6 +42,7 @@ jobs:
       # A fork's own master may be old, or the very commit that is looked at.
       - if: github.event_name == 'workflow_dispatch'
         run: git fetch --filter=blob:none https://github.com/Draiget/scfa-re master:refs/worktree/scfa-master
+      - uses: $/.github/actions/tools
       - id: kinds
         run: |
           kinds=$(sh ./scfa check --kinds)
@@ -69,4 +70,5 @@ jobs:
       # A fork's own master may be old, or the very commit that is looked at.
       - if: github.event_name == 'workflow_dispatch'
         run: git fetch --filter=blob:none https://github.com/Draiget/scfa-re master:refs/worktree/scfa-master
+      - uses: $/.github/actions/tools
       - run: sh ./scfa check script-lint
