@@ -2719,7 +2719,7 @@ function Launcher:RestartOn(mod, action, installed)
             else
                 addon = mod ~= '' and mod ~= 'faf' and mod ~= 'fafbeta' and mod ~= 'fafdevelop'
             end
-            if not installed and rawget(_G, 'FafGameFiles_InstallMod') and addon then
+            if not installed and rawget(_G, 'FafGameFiles_InstallMod') and addon and GameCards.CanReachMod(mod) then
                 local status = rawget(_G, 'FafOnline_Status') and FafOnline_Status() or {}
                 if (status.loadedMod or '') ~= '' then
                     if status.signIn ~= 'signedin' then

@@ -78,6 +78,7 @@ namespace
           if path == '/scfa/modules/lua/ui/launcher/gamecards.lua' then
             return { FeaturedMods = {}, ModName = function(mod) return mod end,
               ForgetModFiles = function(mod) forgotMod = mod end,
+              CanReachMod = function(mod) return mod == 'coop' or not android end,
               SearchFirst = function(status)
                 return status.matchmaking == 'searching' and 'stop the search first' or nil end } end
           -- The dialog's fixed parts are built from layout specs: fields through the theme's stand-in, so the join
@@ -784,3 +785,15 @@ namespace
     );
   }
 } // namespace
+if path
+  ==
+    '/scfa/modules/lua/ui/launcher/look.lua' then return {Platform = function() return platform or 'windows' end} end
+      // The Android app switches to co-op in place and can't start again for Nomads.
+      Run(R"(
+      function FafOnline_Status() return { loadedMod = 'faf', signIn = 'signedin' } end
+      function FafOnline_SwitchTo() return true end
+    )");
+EXPECT_TRUE(Bool("return CanInstallMod('nomads', { loadedMod = 'faf', signIn = 'signedin' })"));
+Run("platform = 'android'");
+EXPECT_FALSE(Bool("return CanInstallMod('nomads', { loadedMod = 'faf', signIn = 'signedin' })"));
+EXPECT_TRUE(Bool("return CanInstallMod('coop', { loadedMod = 'faf', signIn = 'signedin' })"));

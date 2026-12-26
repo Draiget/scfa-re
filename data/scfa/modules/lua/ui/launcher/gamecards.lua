@@ -90,8 +90,16 @@ function IsAddonMod(id)
         id ~= 'faf' and id ~= 'fafbeta' and id ~= 'fafdevelop'
 end
 
+--- Whether the game can get to the files of `id`: in place (switchmod.lua), or by a new start, which the Android app
+--- can't do.
+function CanReachMod(id)
+    return import('/scfa/modules/lua/ui/launcher/switchmod.lua').Possible(id) or
+        import('/scfa/modules/lua/ui/launcher/look.lua').Platform() ~= 'android'
+end
+
+--- Whether the missing files of `id` are worth a download now (Launcher:InstallModAndRestart).
 function CanInstallMod(id, status)
-    if not rawget(_G, 'FafGameFiles_InstallMod') or not IsAddonMod(id) then
+    if not rawget(_G, 'FafGameFiles_InstallMod') or not IsAddonMod(id) or not CanReachMod(id) then
         return false
     end
     return status ~= nil and (status.loadedMod or '') ~= '' and status.loadedMod ~= id and status.signIn == 'signedin'
