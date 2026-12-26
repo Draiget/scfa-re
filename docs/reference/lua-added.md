@@ -2,7 +2,7 @@
 
 # Lua functions this engine adds
 
-236 of the engine's 1480 Lua functions are not in the original game or in FAF's patches to it: mods and FAF's Lua can call them only on scfa-re. A script that must also run on FAF's game checks first, for example `if rawget(_G, 'GetRenderFeatures') then ... end`, or for a method `if unit.SetSelectionBracketPositionOverride then ... end`.
+235 of the engine's 1479 Lua functions are not in the original game or in FAF's patches to it: mods and FAF's Lua can call them only on scfa-re. A script that must also run on FAF's game checks first, for example `if rawget(_G, 'GetRenderFeatures') then ... end`, or for a method `if unit.SetSelectionBracketPositionOverride then ... end`.
 
 *Since* is the first release that has the function; *next release* means it is on master and not in a release yet. The full lists, with the game's own functions: [simulation](lua-sim.md), [interface](lua-interface.md), [both](lua-both.md), [start-up](lua-startup.md).
 
@@ -33,7 +33,7 @@ The game's rules: units, armies, AI. Mods that change gameplay call these.
 |---|---|---|
 | [`UnitWeapon:SetWeaponBusy`](lua/UnitWeapon.md#unitweaponsetweaponbusy) | Arguments: `busy: boolean` | 2026.12.005 |
 
-## Interface (225)
+## Interface (224)
 
 The player's side: the screen, the launcher, the lobby, replays. UI mods call these.
 
@@ -273,7 +273,6 @@ The player's side: the screen, the launcher, the lobby, replays. UI mods call th
 
 | Function | What it does | Since |
 |---|---|---|
-| [`ScfaNet_Graph`](lua/ScfaNet.md#scfanet_graph) | The net graph's numbers now: net_Graph's level, and the lockstep driver's beats and waits or a server game's view buffer, lanes and prediction.<br><sub>Returns: `table`</sub> | 2026.12.005 |
 | [`ScfaNet_Links`](lua/ScfaNet.md#scfanet_links) | How this game's players are linked: the session's mode, who runs the links, and each link's numbers.<br><sub>Returns: `table`</sub> | 2026.12.001 |
 | [`ScfaNet_PeerStyle`](lua/ScfaNet.md#scfanet_peerstyle) | A lobby player's own name colour (rrggbb), or nil.<br><sub>Arguments: `id: string` · Returns: `string`</sub> | 2026.12.001 |
 | [`ScfaNet_ReconnectPeer`](lua/ScfaNet.md#scfanet_reconnectpeer) | Request a reconnect for one native link using its text ID from ScfaNet_Links.<br><sub>Arguments: `id: string` · Returns: `boolean`</sub> | 2026.12.005 |
@@ -342,7 +341,7 @@ The player's side: the screen, the launcher, the lobby, replays. UI mods call th
 | [`ScfaUi_Corner`](lua/ScfaUi.md#scfaui_corner) | One rounded corner (0 top left, clockwise), as a texture path.<br><sub>Arguments: `corner: number`, `radiusPixels: number`, `fill: string`, `border: string` (optional), `borderWidth: number` (optional) · Returns: `string`</sub> | 2026.12.001 |
 | [`ScfaUi_Edges`](lua/ScfaUi.md#scfaui_edges) | For each shown control whose layout reads, seven entries in out (control, left, top, right, bottom, depth, alpha); changed when out held other values; gone counts destroyed controls and, with ownerKey, those whose field ownerKey is no longer owner.<br><sub>Arguments: `controls: table`, `out: table`, `ownerKey: string` (optional), `owner: any` (optional) · Returns: `changed: boolean`, `shown: number`, `gone: number`</sub> | 2026.12.005 |
 | [`ScfaUi_FrameOnChange`](lua/ScfaUi.md#scfaui_frameonchange) | Calls control's OnFrame only when a control ScfaUi_Edges read changed or was shown or hidden, at least once in most + 1 frames, and in the next frame; 0 calls it every frame again.<br><sub>Arguments: `control: Control`, `most: number`</sub> | 2026.12.005 |
-| [`ScfaUi_GraphBars`](lua/ScfaUi.md#scfaui_graphbars) | Whether ui_GraphBars is on: the net graph draws its bars as one GPU shape list per lane.<br><sub>Returns: `boolean`</sub> | 2026.12.005 |
+| [`ScfaUi_GraphBars`](lua/ScfaUi.md#scfaui_graphbars) | Whether ui_GraphBars is on: Bitmap:SetBars bars are drawn as one GPU shape list per lane.<br><sub>Returns: `boolean`</sub> | 2026.12.005 |
 | [`ScfaUi_Icon`](lua/ScfaUi.md#scfaui_icon) | An icon drawn from SVG elements, as a texture path.<br><sub>Arguments: `svgElements: string`, `sizePixels: number`, `color: string`, `strokeWidth: number` (optional), `viewBox: number` (optional) · Returns: `string`</sub> | 2026.12.001 |
 | [`ScfaUi_LoadingInfo`](lua/ScfaUi.md#scfaui_loadinginfo) | The game that is loading: { replay, multiplayer, saved, player = this player's name, scenario = its scenario table, armies = { each army's setup, in order } }; nil when no game loads.<br><sub>Returns: `table`</sub> | 2026.12.005 |
 | [`ScfaUi_NativeLayout`](lua/ScfaUi.md#scfaui_nativelayout) | Whether ui.lua solves the layout of its builds in the engine (ui_NativeLayout).<br><sub>Returns: `boolean`</sub> | 2026.12.005 |

@@ -138,6 +138,15 @@ file(WRITE "${CMAKE_BINARY_DIR}/win32-alias/shlobj.h" "#pragma once\n#include <S
 
 # The Win32 window, cursor and key-state calls the UI code makes (platform/posix/win32/Windows.h).
 list(APPEND _scfa_client_files "${PROJECT_SOURCE_DIR}/src/platform/posix/Win32WindowPosix.cpp")
+# How busy the computer and this process are (platform/Processors.h, platform/ProcessUsage.h): the adapter of this
+# system alone. Android has the Linux kernel, so the same one. Windows has its own in src/sources.cmake.
+if(APPLE)
+  set(_scfa_usage_files macos/ProcessorsMacos.cpp macos/ProcessUsageMacos.cpp)
+else()
+  set(_scfa_usage_files linux/ProcessorsLinux.cpp linux/ProcessUsageLinux.cpp)
+endif()
+list(TRANSFORM _scfa_usage_files PREPEND "${PROJECT_SOURCE_DIR}/src/platform/")
+list(APPEND _scfa_client_files ${_scfa_usage_files})
 # The XACT engine on FAudio's FACT (issue #258).
 list(APPEND _scfa_client_files "${PROJECT_SOURCE_DIR}/src/platform/posix/XactOverFact.cpp")
 # The POSIX half of the SDL3 window layer (src/platform/sdl, platform/Window.h, issues #256 and #407);
@@ -206,6 +215,32 @@ target_include_directories(scfa_geometry_debug_tests PRIVATE "${PROJECT_SOURCE_D
 target_compile_options(scfa_geometry_debug_tests PRIVATE "SHELL:-include platform/PlatformDefines.h")
 target_link_libraries(scfa_geometry_debug_tests PRIVATE gtest_main)
 add_test(NAME geometry_debug_text COMMAND scfa_geometry_debug_tests)
+# The performance panel's numbers and words (moho/render/PerformanceReading.h), the history behind its Network tab
+# (moho/render/PerformanceNetwork.h), its reading as JSON (moho/render/PerformanceJson.h) and what a closed panel costs
+# (moho/render/PerformanceHooks.h, whose tests stand counters in the place of PerformancePanel.cpp, which no test links):
+# no engine objects. The processor kinds come from this system's adapter alone, as in tests/CMakeLists.txt.
+if(APPLE)
+  set(_scfa_panel_processors macos/ProcessorsMacos.cpp)
+else()
+  set(_scfa_panel_processors linux/ProcessorsLinux.cpp)
+endif()
+list(TRANSFORM _scfa_panel_processors PREPEND "${PROJECT_SOURCE_DIR}/src/platform/")
+add_executable(scfa_performance_reading_tests EXCLUDE_FROM_ALL
+  "${PROJECT_SOURCE_DIR}/tests/render/PerformanceReadingTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/render/PerformanceNetworkTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/render/PerformanceHooksTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/render/PerformanceJsonTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/render/DisplayedFramesTests.cpp"
+  "${PROJECT_SOURCE_DIR}/src/moho/render/PerformanceReading.cpp"
+  "${PROJECT_SOURCE_DIR}/src/moho/render/PerformanceNetwork.cpp"
+  "${PROJECT_SOURCE_DIR}/src/moho/render/PerformanceJson.cpp"
+  "${PROJECT_SOURCE_DIR}/src/netlink/Json.cpp"
+  "${PROJECT_SOURCE_DIR}/src/platform/Processors.cpp" ${_scfa_panel_processors})
+target_include_directories(scfa_performance_reading_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_compile_options(scfa_performance_reading_tests PRIVATE "SHELL:-include platform/PlatformDefines.h")
+target_compile_definitions(scfa_performance_reading_tests PRIVATE SCFA_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
+target_link_libraries(scfa_performance_reading_tests PRIVATE gtest_main)
+add_test(NAME performance_reading COMMAND scfa_performance_reading_tests)
 # The interface's vector shapes (moho/ui/UiShape.h): their arithmetic alone, as the GPU repeats it; when the busy
 # spinner shows (moho/ui/UiBusy.h); which units show bars (moho/ui/UnitBars.h); and the list of interface images
 # prefetched while a game loads (moho/render/textures/UiTexturePrefetch.h); the range rings' grid

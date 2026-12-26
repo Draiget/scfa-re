@@ -21728,23 +21728,6 @@
   {
    "state": "user",
    "class": null,
-   "name": "ScfaNet_Graph",
-   "help": "table ScfaNet_Graph() - the net graph's numbers now: net_Graph's level, and the lockstep driver's beats and waits or a server game's view buffer, lanes and prediction.",
-   "origin": "scfa-re",
-   "since": "2026.12.005",
-   "arguments": [],
-   "returns": [
-    {
-     "type": "table",
-     "text": "`net_Graph`'s level and the numbers of the game's kind: beats and waits in a lockstep game, view buffer, lanes and prediction in a server game"
-    }
-   ],
-   "signature": "notes",
-   "file": "src/moho/app/NetDetailsLua.cpp"
-  },
-  {
-   "state": "user",
-   "class": null,
    "name": "ScfaNet_Links",
    "help": "table ScfaNet_Links() - how this game's players are linked: the session's mode, who runs the links, and each link's numbers.",
    "origin": "scfa-re",
@@ -22666,7 +22649,7 @@
    "state": "user",
    "class": null,
    "name": "ScfaUi_GraphBars",
-   "help": "bool ScfaUi_GraphBars() - whether ui_GraphBars is on: the net graph draws its bars as one GPU shape list per lane.",
+   "help": "bool ScfaUi_GraphBars() - whether ui_GraphBars is on: Bitmap:SetBars bars are drawn as one GPU shape list per lane.",
    "origin": "scfa-re",
    "since": "2026.12.005",
    "arguments": [],
