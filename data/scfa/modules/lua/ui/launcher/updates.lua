@@ -437,6 +437,11 @@ function Updates:SafeToRebuild()
     if not launcher or launcher:Busy() or launcher.resume then
         return false
     end
+    -- Options that are changed and not applied yet would be lost.
+    local options = launcher.page == 'options' and launcher.optionsView
+    if options and options.pending and options:Changed() > 0 then
+        return false
+    end
     -- The battle loading (or its load flag still up on the front end it just left to): once it runs, or is gone.
     if Battle.Loading and Battle.Loading() and not Battle.InBattle() then
         return false
@@ -734,9 +739,10 @@ function Updates:Open(list, heading)
             end },
         { 'button', id = 'later', label = heading and T('Close') or T('Later'), kind = 'secondary', width = 120,
             at = { bottom = 20 }, onClick = function() self:Close() end },
-        { 'label', id = 'hint', text = hintText, size = 12, color = C.subtle,
-            at = { alignLeft = 'title', centerYOn = 'later' } },
-        { 'document', id = 'document', at = { alignLeft = 'title', right = 16, below = { 'note', 16 }, bottomAbove = { 'later', 14 } } },
+        { 'paragraph', id = 'hint', text = hintText, size = 12, color = C.subtle, maxLines = 4,
+            at = { alignLeft = 'title', right = 26, bottomAbove = { 'later', 12 } } },
+        { 'document', id = 'document', at = { alignLeft = 'title', right = 16, below = { 'note', 16 },
+            bottomAbove = { heading and 'later' or 'hint', 14 } } },
     } })
     self.dialog = cover
     cover.Close = function() self:Close() end

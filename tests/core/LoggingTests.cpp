@@ -5,13 +5,21 @@
 // sends carries a marker, and the capturing target keeps only those, so engine logging in the same process can't
 // change a result.
 
+#include "scfa/core/utils/Global.h"
 #include "scfa/core/utils/Logging.h"
 
 #include <gtest/gtest.h>
 
+#include <chrono>
+#include <cstdio>
+#include <cstdlib>
+#include <exception>
+#include <future>
+#include <new>
 #include <regex>
 #include <sstream>
 #include <string>
+#include <thread>
 #include <utility>
 #include <vector>
 
@@ -54,6 +62,56 @@ namespace
     }
 
     std::vector<Seen> mSeen;
+  };
+
+  /** The next allocation of this thread fails once. */
+  thread_local bool tFailAllocation = false;
+
+  void FailingAllocationHook(
+    const int op,
+    int,
+    ...
+  )
+  {
+    if (op == 0 && tFailAllocation) {
+      tFailAllocation = false;
+      throw std::bad_alloc{};
+    }
+  }
+
+  /** Short enough to be copied without an allocation: the first one after the throw is the log's note about it. */
+  struct ShortError : std::exception
+  {
+    const char* what() const noexcept override
+    {
+      return "broken";
+    }
+  };
+
+  /** Throws for its line, with no memory left for the note about it. */
+  class BrokenTarget final : public scfa::LogTarget
+  {
+  public:
+    BrokenTarget()
+      : scfa::LogTarget(true)
+    {}
+
+    void OnMessage(
+      scfa::LogSeverity,
+      const fa::string& message,
+      const fa::vector<fa::string>&,
+      int
+    ) override
+    {
+      if (!std::string(message.c_str()).contains(kMarker)) {
+        return;
+      }
+      ++mCalls;
+      tFailAllocation = true;
+      throw ShortError{};
+    }
+
+    int mCalls = 0;
   };
 
   std::string Marked(
@@ -106,6 +164,38 @@ TEST(
 
   // The target is gone: logging again must not reach it (it would crash if it did).
   scfa::Logf("%s after", kMarker);
+}
+
+TEST(
+  Logging,
+  ALineThatCannotBeWrittenLeavesTheLogOpen
+)
+{
+#if __has_feature(thread_sanitizer)
+  GTEST_SKIP() << "cannot work here: ThreadSanitizer brings its own new and delete (src/scfa/core/utils/Global.cpp)";
+#endif
+  BrokenTarget broken;
+  CapturingTarget target;
+
+  scfa::SetMemHook(&FailingAllocationHook);
+  EXPECT_THROW(scfa::Logf("%s lost", kMarker), std::bad_alloc);
+  scfa::SetMemHook(nullptr);
+
+  std::promise<void> written;
+  std::thread other([&written] {
+    scfa::Logf("%s from another thread", kMarker);
+    written.set_value();
+  });
+  if (written.get_future().wait_for(std::chrono::seconds(30)) != std::future_status::ready) {
+    // Nothing more can be logged, and no target can be taken away: the program cannot go on.
+    (void)std::fputs("HANG: the log stayed locked after a line that could not be written\n", stderr);
+    std::_Exit(1);
+  }
+  other.join();
+
+  ASSERT_EQ(target.mSeen.size(), 1u);
+  EXPECT_EQ(target.mSeen[0].message, Marked("from another thread"));
+  EXPECT_EQ(broken.mCalls, 1) << "the target that threw is still in the log";
 }
 
 TEST(
