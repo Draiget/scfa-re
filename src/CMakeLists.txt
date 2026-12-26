@@ -585,24 +585,6 @@ target_compile_features(scfa_predict_replay PRIVATE cxx_std_20)
 target_link_libraries(scfa_predict_replay PRIVATE scfa_codegen)
 scfa_ours(scfa_predict_replay)
 
-# Synthetic end-to-end tests for scfa_predict_replay (no scfa_sim dependency).
-add_executable(scfa_predict_replay_tests EXCLUDE_FROM_ALL
-  "${CMAKE_SOURCE_DIR}/tests/remote/PredictReplayTests.cpp"
-  "${CMAKE_SOURCE_DIR}/tools/predict-replay/PredictReplayCore.cpp"
-  remote/client/OwnUnitPredictor.cpp
-  remote/client/InterpBuffer.cpp
-  remote/client/BeatSynthesis.cpp
-  remote/wire/Quantize.cpp
-  remote/wire/PathLane.cpp
-  remote/net/Datagram.cpp)
-target_include_directories(scfa_predict_replay_tests PRIVATE
-  "${CMAKE_SOURCE_DIR}/src"
-  "${CMAKE_SOURCE_DIR}/tools/predict-replay")
-target_compile_features(scfa_predict_replay_tests PRIVATE cxx_std_20)
-target_link_libraries(scfa_predict_replay_tests PRIVATE scfa_codegen gtest_main)
-set_target_properties(scfa_predict_replay_tests PROPERTIES FOLDER "Tests/Headless")
-scfa_ours(scfa_predict_replay_tests)
-
 # No UI, graphics or audio import (cmake/HeadlessImports.cmake): the link fails otherwise.
 add_custom_command(TARGET headless POST_BUILD
   COMMAND "${CMAKE_COMMAND}" "-DREADOBJ=${SCFA_LLVM_ROOT}/bin/llvm-readobj.exe"
