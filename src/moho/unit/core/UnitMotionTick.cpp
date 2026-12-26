@@ -2,6 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include <atomic>
 #include "moho/unit/core/UnitPrivate2.h"
+#include "platform/NanSign.h"
 #include <utility>
 
 namespace
@@ -566,7 +567,7 @@ bool Unit::CanBuildFromCell(
   }
   const float dx = toX - from.x;
   const float dz = toZ - from.z;
-  const int steps = static_cast<int>(std::ceil(std::max(std::fabs(dx), std::fabs(dz))));
+  const int steps = static_cast<int>(std::ceil(std::max(platform::Abs(dx), platform::Abs(dz))));
   for (int step = 1; step <= steps; ++step) {
     const float along = static_cast<float>(step) / static_cast<float>(steps);
     const SOCellPos on{
