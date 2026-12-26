@@ -1388,7 +1388,9 @@ namespace
       host:Place(0, 0, 300, 240)
       area = Control()
       area:Place(0, 40, 290, 200)
-      list = { Scrolled = function() return 1, 5, 20 end, ScrollToFloat = function() end }
+      list = { first = 1 }
+      function list:Scrolled() return self.first, 5, 20 end
+      function list:ScrollToFloat(first) self.first = first end
       mark = ScrollMark(area, list, host)
       mark:Update()
     )");
@@ -1406,6 +1408,11 @@ namespace
     EXPECT_TRUE(Bool("return area:IsScrollable('Vert') == true"));
     EXPECT_TRUE(Bool("return area.ScrollTouch ~= nil"));
     EXPECT_TRUE(Bool("return host.ScrollTouch == nil"));
+    // A finger on the bar, which isn't in `area`, scrolls the list as one beside it does: 40 px is a row.
+    EXPECT_TRUE(Bool("return mark.hit:IsScrollable('Vert') == true"));
+    Run("_, total, from, to = mark.hit:GetScrollValues('Vert') mark.hit:ScrollTouch('drag', -80)");
+    EXPECT_EQ(Num("return total * 100 + from * 10 + to"), 2005.0);
+    EXPECT_NEAR(Num("return list.first"), 3.0, 0.001);
   }
 
   TEST_F(

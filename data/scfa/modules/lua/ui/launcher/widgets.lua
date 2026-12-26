@@ -1997,6 +1997,15 @@ function ScrollMark(area, list, host)
             drag:Destroy()
         end
     end
+    if host then
+        -- A finger looks for the list from what is under it up, and the bar isn't in `area`: it says what `area` does.
+        for _, name in { 'IsScrollable', 'GetScrollValues', 'ScrollLines', 'ScrollTouch' } do
+            local answer = area[name]
+            if answer then
+                hit[name] = function(self, a, b) return answer(area, a, b) end
+            end
+        end
+    end
     mark.hit = hit
 
     local lastTop, lastSize, lastHeight
