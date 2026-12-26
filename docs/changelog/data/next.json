@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-26",
   "previous": "2026.12.005",
-  "commit": "85d2a216695d20f333cd2866a5c3e1308998508d",
+  "commit": "39740379d74d6df4b366c36de573b2b8aff39488",
   "areas": [
     {
       "name": "Speed",
@@ -295,6 +295,13 @@
           ],
           "pulls": [
             1218
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "In Russian, the launcher now calls the engine \"Воссозданный движок\".",
+          "commits": [
+            "39740379d"
           ]
         }
       ]

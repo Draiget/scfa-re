@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2026-12-26 · up to [`85d2a21`](https://github.com/Draiget/scfa-re/commit/85d2a216695d20f333cd2866a5c3e1308998508d) · changes since [2026.12.005](2026.12.005.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.005...master)
+On master, in no release yet. Last change 2026-12-26 · up to [`3974037`](https://github.com/Draiget/scfa-re/commit/39740379d74d6df4b366c36de573b2b8aff39488) · changes since [2026.12.005](2026.12.005.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.005...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 17 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 1 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 3 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 33
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 17 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 1 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 3 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 34
 
 ## Speed
 
@@ -46,6 +46,7 @@ On master, in no release yet. Last change 2026-12-26 · up to [`85d2a21`](https:
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Joining or creating a game on a server after Nomads, FAF Beta or FAF Develop now switches back to FAF's usual game files first. [#1180](https://github.com/Draiget/scfa-re/pull/1180) <a href="https://github.com/Draiget/scfa-re/commit/fe254ebb5" title="Commit fe254eb"><img src="badges/commit.svg" alt="commit fe254eb" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Getting a map or mod from the host of a LAN game no longer crashes the game now and then. [#1217](https://github.com/Draiget/scfa-re/pull/1217) <a href="https://github.com/Draiget/scfa-re/commit/ab83342bf" title="Commit ab83342"><img src="badges/commit.svg" alt="commit ab83342" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> In a LAN game you get missing maps and sim mods from the host also when your home network, or Radmin VPN, has unusual addresses. [#1218](https://github.com/Draiget/scfa-re/pull/1218) <a href="https://github.com/Draiget/scfa-re/commit/83e536f99" title="Commit 83e536f"><img src="badges/commit.svg" alt="commit 83e536f" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> In Russian, the launcher now calls the engine "Воссозданный движок". <a href="https://github.com/Draiget/scfa-re/commit/39740379d" title="Commit 3974037"><img src="badges/commit.svg" alt="commit 3974037" height="14" align="absmiddle"></a>
 
 ## Replays
 
