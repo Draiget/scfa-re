@@ -1353,7 +1353,7 @@ void moho::SetupDisplayAndCardSettings()
       const platform::window::DisplayInfo& display = displays[index];
       // What a bug report needs: the displays the game sees, and how many full-screen modes each lists.
       scfa::Logf(
-        "display %u: %s, %dx%d at %d Hz, %u full-screen modes%s",
+        "display %u: %s, %dx%d at %.5g Hz, %u full-screen modes%s",
         static_cast<unsigned>(index + 1U),
         display.name.c_str(),
         display.pixelWidth,

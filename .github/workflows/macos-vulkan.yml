@@ -20,6 +20,7 @@ on:
       - "src/scfa/gal/backends/vulkan/**"
       - "tests/vulkan/**"
       - "tests/memory/**"
+      - "tests/shell/Mac*"
       - ".github/workflows/macos-vulkan.yml"
   workflow_dispatch:
 
@@ -48,5 +49,6 @@ jobs:
           key: deps-${{ hashFiles('cmake/settings/tools.cmake') }}
           restore-keys: deps-
       - run: cmake --preset macos-arm64-test
-      - run: cmake --build --preset macos-arm64-test --target scfa_vulkan_library_tests
-      - run: ctest --test-dir build/macos-arm64-test --output-on-failure --no-tests=error -R "^vulkan_library"
+      - run: cmake --build --preset macos-arm64-test --target scfa_vulkan_library_tests scfa_mac_quit_tests
+      - run: ctest --test-dir build/macos-arm64-test --output-on-failure --no-tests=error -R ^vulkan_library
+      - run: ctest --test-dir build/macos-arm64-test --output-on-failure --no-tests=error -R ^mac_quit

@@ -88,6 +88,7 @@
 #include "moho/render/textures/UiTexturePrefetch.h"
 #include "moho/ui/UiWorldShapes.h"
 #include "platform/Power.h"
+#include "platform/RefreshRate.h"
 #include "platform/Window.h"
 #if SCFA_SERVER_MODE
 #include "remote/client/OracleGolden.h"
@@ -1075,7 +1076,7 @@ namespace
     if (ChosenDisplayInfo(&display) && display.pixelWidth > 0 && display.pixelHeight > 0) {
       head.mWidth = static_cast<std::uint32_t>(display.pixelWidth);
       head.mHeight = static_cast<std::uint32_t>(display.pixelHeight);
-      head.framesPerSecond = static_cast<std::uint32_t>(std::max(0, display.refreshHz));
+      head.framesPerSecond = platform::window::WholeHz(display.refreshHz);
     }
     sStartBorderless = true;
   }
@@ -2310,7 +2311,7 @@ bool CScApp::CreateDevice()
     );
     defaults.mWidth = static_cast<std::uint32_t>(size.width);
     defaults.mHeight = static_cast<std::uint32_t>(size.height);
-    defaults.framesPerSecond = static_cast<std::uint32_t>(std::max(0, display.refreshHz)); // 0: the display's own
+    defaults.framesPerSecond = platform::window::WholeHz(display.refreshHz); // 0: the display's own
   }
 
   ShellPoint position = kShellDefaultPosition;

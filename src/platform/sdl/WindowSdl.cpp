@@ -26,6 +26,7 @@
 
 #include "scfa/core/utils/Logging.h"
 #include "platform/DisplayModes.h"
+#include "platform/RefreshRate.h"
 #include "platform/sdl/MouseButtonState.h"
 #include "platform/sdl/TestInput.h"
 #include "platform/sdl/TouchSdl.h"
@@ -1815,15 +1816,17 @@ namespace platform::window
         info.width = bounds.w;
         info.height = bounds.h;
       }
+      double modeHz = 0.0;
       if (const SDL_DisplayMode* const desktop = SDL_GetDesktopDisplayMode(displays[index])) {
         const float density = desktop->pixel_density > 0.0f ? desktop->pixel_density : 1.0f;
         info.pixelWidth = static_cast<int>(std::lround(static_cast<float>(desktop->w) * density));
         info.pixelHeight = static_cast<int>(std::lround(static_cast<float>(desktop->h) * density));
-        info.refreshHz = static_cast<int>(std::lround(desktop->refresh_rate));
+        modeHz = static_cast<double>(desktop->refresh_rate);
       } else {
         info.pixelWidth = info.width;
         info.pixelHeight = info.height;
       }
+      info.refreshHz = ShownRate(sdl::ShortestRefreshInterval(bounds), modeHz);
       info.primary = displays[index] == primary;
       result.push_back(std::move(info));
     }
