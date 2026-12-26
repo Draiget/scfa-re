@@ -248,7 +248,7 @@ namespace scfa::diag
         return false;
       }
       auto* const args = new HelperArgs{::GetCurrentThreadId(), watches, done};
-      const HANDLE thread = ::CreateThread(nullptr, 0, &ArmingHelperThread, args, 0, nullptr);
+      HANDLE thread = ::CreateThread(nullptr, 0, &ArmingHelperThread, args, 0, nullptr);
       bool applied = false;
       if (thread != nullptr) {
         // No new thread begins while this one holds the loader's lock (a probe in a DLL's start code), so not for ever.
