@@ -9,6 +9,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <chrono>
 #include <ranges>
 #include <string_view>
 #include <array>
@@ -19,10 +20,12 @@
 #include <exception>
 #include <filesystem>
 #include <limits>
+#include <memory>
 #include <mutex>
 #include <sstream>
 #include <stdexcept>
 #include <system_error>
+#include <thread>
 #include <utility>
 #include <vector>
 
@@ -50,6 +53,7 @@
 #include "moho/misc/StatItem.h"
 #include "moho/misc/Stats.h"
 #include "moho/sim/DesyncTelemetry.h"
+#include "moho/sim/FafGameVersion.h"
 #include "moho/sim/SimWorkerPool.h"
 #include "moho/misc/TimeBar.h"
 #include "moho/misc/CDiskWatch.h"
@@ -481,6 +485,37 @@ namespace
 
   bool gEarlyCommandLineSession = false; // the /map session began in CScApp::Init
 
+  // Added in our engine implementation: the stream of a live game that `/replay gpgnet://` opened, until its session
+  // has it, and the line it is from while the player waits for its first bytes, which come the spectators' delay late.
+  std::unique_ptr<scfa::Stream> sLiveReplay;
+  fa::string sLiveReplayWaits;
+
+  /// Opens a live game's stream when it isn't open yet. False: its first bytes aren't here after `wait`.
+  [[nodiscard]] bool LiveReplayReady(
+    const fa::string& line,
+    const std::chrono::milliseconds wait
+  )
+  {
+    if (!sLiveReplay) {
+      try {
+        sLiveReplay = moho::VCR_OpenLinkStreamURI(line.c_str(), moho::ELinkStreamMode::Read);
+      } catch (const std::exception& error) {
+        scfa::Warnf("Live game %s: %s", line.c_str(), error.what());
+      }
+      if (!sLiveReplay) {
+        return true; // the session's start says that it can't be opened
+      }
+    }
+    const auto until = std::chrono::steady_clock::now() + wait;
+    while (!moho::VCR_LiveStreamReady(*sLiveReplay)) {
+      if (std::chrono::steady_clock::now() >= until) {
+        return false;
+      }
+      std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    }
+    return true;
+  }
+
   /// Added in our engine implementation: `/replay` with FAF's .fafreplay plays the replay stream inside it (decoded as
   /// the launcher's Replays page decodes it; its map and mods must already be installed).
   [[nodiscard]] fa::auto_ptr<moho::SWldSessionInfo> SetupCommandLineReplay(
@@ -494,7 +529,7 @@ namespace
       *failureReason = play.error().c_str();
       return fa::auto_ptr<moho::SWldSessionInfo>();
     }
-    return moho::REPLAY_SetupViewerSession(play->c_str(), failureReason);
+    return moho::REPLAY_SetupViewerSession(play->c_str(), failureReason, std::move(sLiveReplay));
   }
 
   /**
@@ -527,7 +562,13 @@ namespace
         return;
       }
     } else {
-      // The /replay branch of InitializeSessionFromCommandLine; a replay it refuses is left to it.
+      // The /replay branch of InitializeSessionFromCommandLine; a replay it refuses is left to it, as is a live game
+      // whose first bytes take longer: that one waits on a screen (StartReplayFromCommandLine).
+      if (
+        moho::SCFA_IsLiveReplayStream(replayArgs[0].c_str()) && !LiveReplayReady(replayArgs[0], std::chrono::seconds(1))
+      ) {
+        return;
+      }
       fa::string failureReason;
       fa::auto_ptr<moho::SWldSessionInfo> sessionInfo = SetupCommandLineReplay(replayArgs[0], &failureReason);
       if (sessionInfo.get() == nullptr) {
@@ -561,6 +602,27 @@ namespace
     (void)moho::UI_StartSplashScreens();
   }
 
+  /// The session of the replay `given` begins; one that is refused leaves the player at the main menu, told why.
+  void BeginCommandLineReplay(
+    const fa::string& given
+  )
+  {
+    fa::string failureReason;
+    fa::auto_ptr<moho::SWldSessionInfo> sessionInfo = SetupCommandLineReplay(given, &failureReason);
+    if (sessionInfo.get() != nullptr) {
+      moho::WLD_BeginSession(sessionInfo);
+      return;
+    }
+
+    // Added in our engine implementation: the second line says why the replay
+    // was refused.
+    const fa::string message = failureReason.empty()
+      ? scfa::STR_Printf("Could not load the replay from %s", given.c_str())
+      : scfa::STR_Printf("Unable to load game replay from %s\n\n%s", given.c_str(), failureReason.c_str());
+    moho::WIN_OkBox("Ack!", message.c_str());
+    (void)moho::UI_StartSplashScreens();
+  }
+
   /**
    * Part of InitializeSessionFromCommandLine, `/replay <file>`: open the replay viewer, or say why the replay was
    * refused. Every path ends startup handling; the caller returns after it.
@@ -572,24 +634,34 @@ namespace
     if (gEarlyCommandLineSession) {
       return; // Added in our engine implementation (wld_EarlyCommandLineSession): begun in CScApp::Init
     }
-    if (!args.empty()) {
-      fa::string failureReason;
-      fa::auto_ptr<moho::SWldSessionInfo> sessionInfo = SetupCommandLineReplay(args[0], &failureReason);
-      if (sessionInfo.get() != nullptr) {
-        moho::WLD_BeginSession(sessionInfo);
-        return;
-      }
-
-      // Added in our engine implementation: the second line says why the replay
-      // was refused.
-      const fa::string message = failureReason.empty()
-        ? scfa::STR_Printf("Could not load the replay from %s", args[0].c_str())
-        : scfa::STR_Printf("Unable to load game replay from %s\n\n%s", args[0].c_str(), failureReason.c_str());
-      moho::WIN_OkBox("Ack!", message.c_str());
-    } else {
+    if (args.empty()) {
       scfa::Warnf("InitializeSession: /replay specified without a replay path.");
+      (void)moho::UI_StartSplashScreens();
+      return;
     }
-    (void)moho::UI_StartSplashScreens();
+    if (moho::SCFA_IsLiveReplayStream(args[0].c_str()) && !LiveReplayReady(args[0], std::chrono::milliseconds(0))) {
+      scfa::Logf("Live game %s: waiting for its first bytes", args[0].c_str());
+      sLiveReplayWaits = args[0];
+      (void)moho::UI_StartRejoinScreen();
+      moho::UI_UpdateRejoinScreen("spectating", -1.0f);
+      return;
+    }
+    BeginCommandLineReplay(args[0]);
+  }
+
+  /// Added in our engine implementation: a frame of the wait StartReplayFromCommandLine began, if it did.
+  void WaitForLiveReplay()
+  {
+    if (sLiveReplayWaits.empty()) {
+      return;
+    }
+    if (!LiveReplayReady(sLiveReplayWaits, std::chrono::milliseconds(0))) {
+      moho::UI_UpdateRejoinScreen("spectating", -1.0f);
+      return;
+    }
+    const fa::string line = std::exchange(sLiveReplayWaits, fa::string{});
+    moho::UI_UpdateRejoinScreen("", -1.0f);
+    BeginCommandLineReplay(line);
   }
 
   /**
@@ -1714,6 +1786,8 @@ void CScApp::Main()
     }
   }
 
+  WaitForLiveReplay();
+
 #if SCFA_PLATFORM_ANDROID // a phone stops an app the player leaves (platform/Background.h)
   TellWhatGoesOn(); // before the session's step, which loads for seconds with the window system's events read in it
   if (platform::background::TakeGraphicsReset()) {
@@ -1824,7 +1898,8 @@ void CScApp::Destroy()
   if (moho::gStopBackgroundSim != nullptr) {
     moho::gStopBackgroundSim();
   }
-  moho::REN_SaveGlyphCache(true);          // Added in our engine implementation (ren_GlyphCache)
+  sLiveReplay.reset();            // Added in our engine implementation: the player left while it waited for a live game
+  moho::REN_SaveGlyphCache(true); // Added in our engine implementation (ren_GlyphCache)
   moho::SCR_FlushUiScriptChunkCache(true); // Added in our engine implementation (res_UiScriptChunkCache)
   moho::WLD_Teardown();
   moho::ONLINE_Shutdown(); // Added in our engine implementation (in-game launcher), before launcher link goes

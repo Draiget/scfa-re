@@ -164,6 +164,26 @@ do
     end
 end
 
+-- Only a game on a game server has a spectator delay (lobbyoptions.lua): the option is in FAF's list before the lobby
+-- opens there, as the host's options are set from that list, and out of it in every other lobby.
+do
+    local hooked, problem = pcall(function()
+        local OriginalInitLobbyComm = InitLobbyComm
+        InitLobbyComm = function(...)
+            local ok, why = pcall(function()
+                import('/lua/ui/lobby/lobbyoptions.lua').ScfaSpectatorDelayOption(rawget(_G, 'ServerLobbySession'))
+            end)
+            if not ok then
+                WARN('scfa-re lobby (spectator delay): ' .. tostring(why))
+            end
+            return OriginalInitLobbyComm(unpack(arg))
+        end
+    end)
+    if not hooked then
+        WARN('scfa-re lobby (spectator delay) not installed: ' .. tostring(problem))
+    end
+end
+
 -- What the host chooses in a player's menu is meant for that player. FAF keeps the seat's number alone, and reads who
 -- has the seat when the choice is made, for a kick only when the reason is written. By then the player can have left
 -- or moved, and somebody else can have the seat (https://github.com/Draiget/scfa-re/issues/976).
@@ -348,11 +368,17 @@ do
     end
 end
 
---- Engine addition (instant assist, lobbyoptions.lua): with the game option Instant Assist on, the launch waits until
---- every connected player's engine announced the feature (CLobby.GetPeers `features.InstantAssist`). FAF's TryLaunch
+--- Engine addition (instant assist and build from range, lobbyoptions.lua): with such a game option on, the launch
+--- waits until every connected player's engine announced its feature (CLobby.GetPeers `features`). FAF's TryLaunch
 --- sends the launch to everyone before the engine sees it, so the check is here: a player without it would start a
 --- game whose sim differs. The engine refuses such a launch too (CMatchLobby::SimOptionLaunchAllowed).
 do
+    -- The option's key, the feature that every player's engine has to announce, and the option's name.
+    local simOptions = {
+        { 'FafInstantAssist', 'InstantAssist', 'Instant Assist' },
+        { 'ScfaBuildFromReach', 'BuildFromReach', 'Build From Range' },
+    }
+
     --- The names of the connected players whose engine didn't announce `feature`.
     function ScfaPlayersWithout(feature, peers)
         local missing = {}
@@ -364,12 +390,12 @@ do
         return missing
     end
 
-    --- The names of the connected players whose engine didn't announce instant assist, when `options` turn it on.
-    function ScfaInstantAssistMissing(options, peers)
-        if type(options) ~= 'table' or options.FafInstantAssist ~= 'On' then
+    --- The same, when `options` turn `key` on; nobody otherwise.
+    function ScfaSimOptionMissing(options, peers, key, feature)
+        if type(options) ~= 'table' or options[key] ~= 'On' then
             return {}
         end
-        return ScfaPlayersWithout('InstantAssist', peers)
+        return ScfaPlayersWithout(feature, peers)
     end
 
     local wrapped, problem = pcall(function()
@@ -379,21 +405,20 @@ do
         end
         TryLaunch = function(skipNoObserversCheck)
             local options = gameInfo and gameInfo.GameOptions
-            local missing = {}
-            if type(options) == 'table' and options.FafInstantAssist == 'On' then
-                local peers = lobbyComm and lobbyComm.GetPeers and lobbyComm:GetPeers() or {}
-                missing = ScfaInstantAssistMissing(options, peers)
-            end
-            if table.getn(missing) > 0 then
-                AddChatText("Instant Assist is on, and these players' games don't have it " ..
-                    "(turn it off to play with them): " .. table.concat(missing, ', '))
-                return
+            local peers = lobbyComm and lobbyComm.GetPeers and lobbyComm:GetPeers() or {}
+            for _, option in simOptions do
+                local missing = ScfaSimOptionMissing(options, peers, option[1], option[2])
+                if table.getn(missing) > 0 then
+                    AddChatText(option[3] .. " is on, and these players' games don't have it " ..
+                        "(turn it off to play with them): " .. table.concat(missing, ', '))
+                    return
+                end
             end
             launch(skipNoObserversCheck)
         end
     end)
     if not wrapped then
-        WARN('scfa-re lobby (instant assist): ' .. tostring(problem))
+        WARN('scfa-re lobby (options of the sim): ' .. tostring(problem))
     end
 end
 

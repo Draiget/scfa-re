@@ -2545,7 +2545,8 @@ function Launcher:PlayCoopAlone(folder)
         local session = import('/lua/singleplayerlaunch.lua').SetupCampaignSession(scenario, difficulty, faction)
         local players = {}
         for _, player in session.teamInfo do
-            if player.Human or not string.find(player.ArmyName or '', '^Coop%d') then
+            local army = player.ArmyName or ''
+            if player.Human or (not string.find(army, '^Coop%d') and not string.find(army, '^Player%d')) then
                 table.insert(players, player)
             end
         end
