@@ -10,6 +10,7 @@
 #include "Rules.h"
 
 #include <algorithm>
+#include <optional>
 #include <sstream>
 #include <string_view>
 #include <utility>
@@ -172,62 +173,119 @@ namespace
     return !quoted && depth == 0 && (guarded || condition.substr(start) == here);
   }
 
+  /** A key of a YAML map with all that belongs to it. */
+  struct Field
+  {
+    std::size_t at;    ///< where its line begins
+    std::size_t end;   ///< behind its last line
+    std::string line;  ///< what stands behind the colon
+    std::string below; ///< the lines under it, each with the line break before it
+  };
+
+  /**
+   * The first `key` that stands `depth` spaces deep. Lines under it that are empty or stand deeper belong to it, and a
+   * list may begin right below the key. Line by line and not by std::regex: that one calls itself for each repetition,
+   * and with a whole workflow the library of Windows runs out of its stack.
+   */
+  std::optional<Field> FieldOf(
+    const std::string& text,
+    const std::string_view key,
+    const std::size_t depth
+  )
+  {
+    const auto lineAt = [&](const std::size_t from) {
+      return std::string_view(text).substr(from, std::min(text.find('\n', from), text.size()) - from);
+    };
+    for (std::size_t at = 0; at < text.size();) {
+      const std::string_view line = lineAt(at);
+      if (line.find_first_not_of(' ') == depth) {
+        std::string_view rest = line.substr(depth);
+        const char quote = rest.front() == '"' || rest.front() == '\'' ? rest.front() : '\0';
+        rest.remove_prefix(quote != '\0' ? 1 : 0);
+        bool found = rest.starts_with(key);
+        rest.remove_prefix(found ? key.size() : 0);
+        if (found && quote != '\0') {
+          found = rest.starts_with(quote);
+          rest.remove_prefix(found ? 1 : 0);
+        }
+        const std::size_t colon = found ? rest.find_first_not_of(' ') : std::string_view::npos;
+        if (colon != std::string_view::npos && rest[colon] == ':') {
+          const std::size_t below = at + line.size();
+          std::size_t end = below;
+          while (end < text.size()) {
+            const std::string_view next = lineAt(end + 1);
+            const std::size_t deep = next.find_first_not_of(' ');
+            const bool list = deep == depth && next.substr(deep).starts_with("- ");
+            if (deep != std::string_view::npos && deep <= depth && !list) {
+              break;
+            }
+            end += 1 + next.size();
+          }
+          return Field{at, end, std::string(rest.substr(colon + 1)), text.substr(below, end - below)};
+        }
+      }
+      at += line.size() + 1;
+    }
+    return std::nullopt;
+  }
+
+  std::string Trimmed(
+    const std::string& text
+  )
+  {
+    const std::size_t first = text.find_first_not_of(" \n");
+    return first == std::string::npos ? "" : text.substr(first, text.find_last_not_of(" \n") + 1 - first);
+  }
+
   std::vector<Job> JobsOf(
     const std::string& workflow
   )
   {
     static const std::regex kJob(R"(\n  ["']?([\w-]+)["']?: *([^\n]*))");
-    static const std::regex kIf(R"(\n    ["']?if["']?: *([^\n]*))");
-    static const std::regex kFoldedIf(R"(\n    ["']?if["']?: *>[-+]? *(\n      [^\n]*(?:\n      [^\n]*)*))");
+    static const std::regex kFolded(R"( *>[-+]? *)");
     static const std::regex kFold(R"(\n +)");
-    static const std::regex kNeeds(R"(\n    needs:([^\n]*(?:\n      [^\n]*)*))");
-    static const std::regex kWorkflowRights(R"((?:^|\n)["']?permissions["']? *:([^\n]*(?:\n(?: +[^\n]*| *(?=\n)))*))");
-    static const std::regex kJobRights(R"(\n    ["']?permissions["']? *:([^\n]*(?:\n(?:     +[^\n]*| *(?=\n)))*))");
     static const std::regex kWrites(R"(:\s*["']?write\b|\bwrite-all\b)");
     static const std::regex kRightsAlias(R"((^|\s)\*[\w-]+)");
     static const std::regex kSecret(R"(\$\{\{(?:'(?:''|[^'])*'|[^'}]|\}(?!\}))*?\bsecrets\b)", std::regex::icase);
     static const std::regex kJobField(R"(\n    [^ \n])");
     static const std::regex kPrivilegedField(R"(\n    ["']?(secrets|environment|uses)["']? *:)");
-    static const std::regex kJobs(R"((?:^|\n)["']?jobs["']?: *(?=\n)((?:\n(?: +[^\n]*)?)*))");
-    std::smatch block;
-    if (!std::regex_search(workflow, block, kJobs)) {
+    const std::optional<Field> block = FieldOf(workflow, "jobs", 0);
+    if (!block || !Trimmed(block->line).empty()) {
       return {};
     }
-    const auto mayWrite = [](const std::string& text, const std::regex& field, const bool otherwise) {
-      std::smatch rights;
-      if (!std::regex_search(text, rights, field)) {
+    const auto mayWrite = [](const std::string& text, const std::size_t depth, const bool otherwise) {
+      const std::optional<Field> rights = FieldOf(text, "permissions", depth);
+      if (!rights) {
         return otherwise;
       }
-      const std::string named = rights[1];
+      const std::string named = rights->line + rights->below;
       return std::regex_search(named, kWrites) || std::regex_search(named, kRightsAlias);
     };
     // Without a word on rights a job gets the repository's own choice, which may be to write.
-    const std::string top = block.prefix().str() + "\n" + block.suffix().str();
-    const bool allMayWrite = mayWrite(top, kWorkflowRights, true);
+    const std::string top = workflow.substr(0, block->at) + "\n" + workflow.substr(block->end);
+    const bool allMayWrite = mayWrite(top, 0, true);
     const bool allHaveSecrets = std::regex_search(top, kSecret);
-    const std::string text = block[1];
+    const std::string& text = block->below;
     std::vector<Job> jobs;
     for (std::sregex_iterator it(text.begin(), text.end(), kJob), end; it != end; ++it) {
       const auto next = std::next(it);
       const auto from = static_cast<std::size_t>(it->position());
       const std::string own =
         text.substr(from, next == end ? std::string::npos : static_cast<std::size_t>(next->position()) - from);
-      std::smatch field;
       std::string condition;
-      if (std::regex_search(own, field, kFoldedIf)) {
-        condition = std::regex_replace(field[1].str(), kFold, " ").substr(1);
-      } else if (std::regex_search(own, field, kIf)) {
-        condition = field[1];
+      if (const std::optional<Field> field = FieldOf(own, "if", 4)) {
+        condition = std::regex_match(field->line, kFolded)
+          ? Trimmed(std::regex_replace(Trimmed(field->below), kFold, " "))
+          : Trimmed(field->line);
       }
-      std::smatch needs;
+      const std::optional<Field> needs = FieldOf(own, "needs", 4);
       // A caller can pass secrets and an environment can supply them. Both are privileged even with a read token.
       jobs.push_back(
         {(*it)[1],
          std::move(condition),
-         std::regex_search(own, needs, kNeeds) ? needs[1].str() : "",
+         needs ? needs->line + needs->below : "",
          (*it).length(2) != 0 || !std::regex_search(own, kJobField) || allHaveSecrets ||
-           std::regex_search(own, kSecret) || std::regex_search(own, kPrivilegedField) ||
-           mayWrite(own, kJobRights, allMayWrite)}
+           std::regex_search(own, kSecret) || std::regex_search(own, kPrivilegedField) || mayWrite(own, 4, allMayWrite)}
       );
     }
     return jobs;
@@ -294,7 +352,6 @@ namespace
       };
     }
     static const std::regex kResultOfAnother(R"(needs\.[\w.-]+ [!=]= '[^'|]*')");
-    static const std::regex kOn(R"((?:^|\n)["']?on["']?:([^\n]*)((?:\n(?: +[^\n]*)?)*))");
     static const std::regex kEventMap(R"(^[ \n]*\n  ["']?[a-z_]+["']? *:)");
     static const std::regex kPullRequest(R"(\n  ["']?pull_request["']? *:)");
     static const std::regex kPrivilegedEvent(R"(\n  ["']?(pull_request_target|workflow_run)["']? *:)");
@@ -308,10 +365,9 @@ namespace
         continue;
       }
       const std::string plain = WithoutComments(text);
-      std::smatch on;
-      const bool map = std::regex_search(plain, on, kOn);
-      const std::string events = on[2];
-      if (!map || on[1].str().find_first_not_of(' ') != std::string::npos || !std::regex_search(events, kEventMap)) {
+      const std::optional<Field> on = FieldOf(plain, "on", 0);
+      const std::string events = on ? on->below : "";
+      if (!on || !Trimmed(on->line).empty() || !std::regex_search(events, kEventMap)) {
         breaches.push_back(
           {file,
            0,
