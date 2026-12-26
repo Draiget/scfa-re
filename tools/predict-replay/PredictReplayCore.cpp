@@ -1648,6 +1648,7 @@ namespace scfa::predict_replay
         deliveredHasCmd.erase(delId);
         deliveredHasPath.erase(delId);
         currentShown.erase(delId);
+        tracks.erase(delId);
       }
       predictor.EndServerBeat(b.beat, b.ticked);
       lastDeliveredBeat = b.beat;
@@ -1839,6 +1840,10 @@ namespace scfa::predict_replay
         SSynthTransform last;
         SSynthTransform cur;
         if (!predictor.Display(id, last, cur)) {
+          // Non-led unit (e.g. loaded into a transport or under construction): drop stale shown/track state so it
+          // neither freezes at its old position nor emits a fake step when it becomes led again.
+          currentShown.erase(id);
+          tracks.erase(id);
           continue;
         }
         currentShown[id] = cur;

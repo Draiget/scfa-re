@@ -1201,3 +1201,93 @@ TEST(
   EXPECT_TRUE(std::isfinite(res.metrics.errDrawnMax));
   EXPECT_TRUE(std::isfinite(res.metrics.effectiveLeadMean));
 }
+
+TEST(
+  PredictReplayTests,
+  TransportUnloadAndIdReuseNoFakeErrorOrStep
+)
+{
+  STraceData trace;
+  trace.header.army = 0;
+  trace.header.sources = {0};
+  trace.header.mapX = 512.0f;
+  trace.header.mapZ = 512.0f;
+  trace.header.beatSec = kBeatSec;
+
+  SPredictMotion ledMotion{};
+  ledMotion.leads = true;
+  ledMotion.maxSpeed = 3.0f;
+  ledMotion.acceleration = 30.0f;
+  ledMotion.brake = 30.0f;
+  ledMotion.turnRateDegrees = 180.0f;
+  ledMotion.groundFollow = true;
+
+  SPredictMotion unledMotion = ledMotion;
+  unledMotion.leads = false;
+
+  for (std::int32_t b = 0; b < 50; ++b) {
+    STraceBeat beat;
+    beat.beat = b;
+    beat.ticked = true;
+    beat.pausedBy = -1;
+
+    // kUnit1: loaded onto a transport at beat 10, flown +300 units, unloaded at beat 30.
+    {
+      STraceUnitState u;
+      u.id = kUnit1;
+      u.at.qw = 1.0f;
+      u.at.pz = 40.0f;
+      if (b < 10) {
+        u.at.px = 20.0f;
+        u.hasMotion = (b == 0);
+        u.motion = ledMotion;
+      } else if (b < 30) {
+        u.at.px = 20.0f + 15.0f * static_cast<float>(b - 10);
+        u.hasMotion = (b == 10);
+        u.motion = unledMotion;
+      } else {
+        u.at.px = 320.0f;
+        u.hasMotion = (b == 30);
+        u.motion = ledMotion;
+      }
+      beat.units.push_back(u);
+    }
+
+    // kUnit2: deleted at beat 15, then its ID is reused +300 units away at beat 25.
+    if (b < 15) {
+      STraceUnitState u;
+      u.id = kUnit2;
+      u.at.qw = 1.0f;
+      u.at.px = 50.0f;
+      u.at.pz = 100.0f;
+      u.hasMotion = (b == 0);
+      u.motion = ledMotion;
+      beat.units.push_back(u);
+    } else if (b == 15) {
+      beat.deletedIds.push_back(kUnit2);
+    } else if (b >= 25) {
+      STraceUnitState u;
+      u.id = kUnit2;
+      u.at.qw = 1.0f;
+      u.at.px = 350.0f;
+      u.at.pz = 100.0f;
+      u.hasMotion = (b == 25);
+      u.motion = ledMotion;
+      beat.units.push_back(u);
+    }
+
+    trace.beats.push_back(std::move(beat));
+  }
+
+  SReplayRunConfig cfg;
+  cfg.mode = 0;
+  cfg.pingMs = 0.0;
+  cfg.jitterMs = 0.0;
+  cfg.leadZero = true;
+
+  const SReplayResult res = RunPredictReplay(trace, cfg);
+  EXPECT_EQ(res.metrics.answerOrderLost, 0u);
+  EXPECT_LT(res.metrics.errDrawnMax, 0.05);
+  EXPECT_LT(res.metrics.maxStep, 1.0);
+  EXPECT_TRUE(res.episodes.empty());
+}
