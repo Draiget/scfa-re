@@ -354,7 +354,7 @@ namespace moho
     bool mIsBusy;
     float mFuelRatio;
     float mShieldRatio;
-    std::int32_t mStunTicks;
+    std::int32_t mStunTicks; // whoever starts a stun on a sim unit calls AI_WakeSteering after it
     bool mIsPaused;
     bool mIsValidTarget;
     bool mRepeatQueue;
@@ -1217,6 +1217,14 @@ namespace moho
       float reach,
       bool useWholeMap
     );
+
+    /**
+     * Added in our engine implementation (`EScfaSimFix::BuildFromReach`): whether this unit can stand with its corner
+     * in `cell`, by the checks of `PrepareMove`, and walk from there to (`toX`, `toZ`) as far as the ground goes: no
+     * cliff or shore between. What stands on the ground doesn't count.
+     */
+    [[nodiscard]]
+    bool CanBuildFromCell(const SOCellPos& cell, float toX, float toZ, bool useWholeMap);
 
     /**
      * Scans perimeter candidate cells around `target` using this unit footprint, filters by occupancy/pathability

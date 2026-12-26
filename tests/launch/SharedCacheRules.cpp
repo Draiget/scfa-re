@@ -68,8 +68,8 @@ namespace
     {"cmake/ScfaPosixClient.cmake",
      "",
      "externalproject_add_stepdependencies",
-     {"scfa_ffmpeg_build", "configure", "${_scfa_ffmpeg_state}"},
-     "an edit in FFmpeg's sources, or another commit of it, would not be built on Linux and Android"},
+     {"scfa_ffmpeg_build", "configure", "${_scfa_ffmpeg_pin}"},
+     "another release of FFmpeg would not be built on Linux and Android in a folder that was kept"},
     {"cmake/ScfaPosixClient.cmake",
      "",
      "externalproject_add_stepdependencies",
@@ -463,6 +463,24 @@ namespace
      "a configure that is ended while it deletes leaves half a tree, which the next one takes for somebody's own",
      "Call _scfa_delete_tree",
      "file(REMOVE_RECURSE \"${_dir}\")"},
+    {R"(cmake/ScfaDependencies\.cmake)",
+     "if",
+     "SCFA_(FREETYPE|MSDFGEN|ZSTD|GTEST)_DIR",
+     "",
+     "a usual folder that is kept in the cache looks like somebody's own at the next configure: the library stays at "
+     "its "
+     "old release for good, and nothing says so, #884",
+     "Ask scfa_library_folder (cmake/ScfaLibraryFolder.cmake), which tells the two apart",
+     "if(NOT SCFA_ZSTD_DIR)"},
+    {R"(cmake/(ScfaDependencies\.cmake|deps/.*))",
+     "set",
+     "SCFA_(FREETYPE|MSDFGEN|ZSTD|GTEST)_DIR",
+     "",
+     "a usual folder that is kept in the cache looks like somebody's own at the next configure: the library stays at "
+     "its "
+     "old release for good, and nothing says so, #884",
+     "Ask scfa_library_folder (cmake/ScfaLibraryFolder.cmake), which tells the two apart",
+     "set(SCFA_ZSTD_DIR x CACHE PATH y)"},
     {R"((cmake|tests)/.*(\.cmake|CMakeLists\.txt)|CMakeLists\.txt)",
      "file",
      "^DOWNLOAD ",
@@ -470,7 +488,7 @@ namespace
      // newest releases of the tools change with each release, and no build reads them. So does what GitHub says about a
      // pull request.
      R"(cmake/ScfaDownloads\.cmake _scfa_get_file|cmake/launch/commands/update\.cmake scfa_(ask_for_mod|replace_mod|mod_is_edited))"
-     R"(|cmake/ScfaToolUpdates\.cmake _scfa_read_page|cmake/launch/with\.cmake _scfa_with_ask)",
+     R"(|cmake/ScfaToolUpdates\.cmake (_scfa_read_page|scfa_image_digest|_scfa_named_digests|scfa_raise_lines)|cmake/launch/with\.cmake _scfa_with_ask)",
      "a file that is fetched here has no digest that somebody compares, and every checkout fetches it again",
      "Call scfa_download with the file's SHA-256 (cmake/ScfaDownloads.cmake)",
      "file(DOWNLOAD https://a.b/c d)"},
@@ -497,12 +515,11 @@ namespace
      "externalproject_add(x URL https://a.b/c)"},
     {R"((cmake|tests)/.*(\.cmake|CMakeLists\.txt)|CMakeLists\.txt)",
      "execute_process|add_custom_command",
-     R"((^| )(curl|wget|clone|fetch|pull|ls-remote)( |$))",
-     R"(cmake/ScfaDownloads\.cmake scfa_download_commit|cmake/ScfaTools\.cmake _scfa_tools_for_workflow)", // a commit
-                                                                                                           // of this
-                                                                                                           // repository,
-                                                                                                           // by its
-                                                                                                           // full name
+     // `scfa.cmake -- fetch` is no download but a command of ours, which asks the shared cache.
+     R"(((^| )(curl|wget|clone|pull|ls-remote)|(^|[^-] )fetch)( |$))",
+     // A commit of this repository by its full name, and what is known of a release: no file.
+     R"(cmake/ScfaDownloads\.cmake scfa_download_commit|cmake/ScfaTools\.cmake _scfa_tools_for_workflow)"
+     R"(|cmake/ScfaToolAdvisories\.cmake _scfa_ask_osv)",
      "what is fetched here has no digest that somebody compares, and every checkout fetches it again",
      "Call scfa_download or scfa_download_commit (cmake/ScfaDownloads.cmake)",
      "execute_process(COMMAND git clone https://a.b/c)"},
@@ -862,7 +879,7 @@ namespace
     );
   }
 
-  /** Each address of a download has a SHA-256 beside it. */
+  /** Each address of a download has a SHA-256 beside it, and each library in its row. */
   Breaches DownloadsWithoutADigest(
     const Texts& texts
   )
@@ -870,13 +887,47 @@ namespace
     static const std::regex address("^https?://");
     static const std::regex digest("^[0-9a-f]{64}$");
     const Commands commands = CommandsOf(texts, R"((cmake|tests)/.*(\.cmake|CMakeLists\.txt)|CMakeLists\.txt)");
+    Breaches breaches;
+    const auto breach = [&](const Command& command, const std::string& url) {
+      breaches.push_back(
+        {command.file,
+         command.line,
+         url + " has no SHA-256",
+         "a file that somebody changed on the server would be compiled into the engine",
+         "Write the SHA-256 of the file beside its address, 64 digits"}
+      );
+    };
+    for (const Command& row : commands) {
+      if (row.name != "scfa_library") {
+        continue;
+      }
+      if (row.Has(std::regex("^UNCHECKED$"))) { // with the reason, which VersionRules asks for
+        continue;
+      }
+      std::map<std::string, std::string> urls; // by the word before it, `any` for a library with one download
+      std::set<std::string> digests;
+      for (std::size_t i = 1; i + 1 < row.words.size(); ++i) {
+        const std::string& word = row.words[i].text;
+        const std::string& next = row.words[i + 1].text;
+        if (word == "URL") {
+          const bool one = std::regex_search(next, address);
+          urls[one ? "any" : next] = one ? next : row.At(i + 2);
+        } else if (word == "SHA256" && std::regex_match(row.At(i + 2), digest)) {
+          digests.insert(next);
+        }
+      }
+      for (const auto& [part, url] : urls) {
+        if (!digests.contains(part)) {
+          breach(row, url);
+        }
+      }
+    }
     std::set<std::string> sums; // set(<name>_sha256 <digest>)
     for (const Command& command : commands) {
       if (command.name == "set" && command.Has(digest)) {
         sums.insert(command.file + " " + command.At(0));
       }
     }
-    Breaches breaches;
     for (const Command& command : commands) {
       // Any other variable with an address may name a page.
       const bool list = (command.name == "set" || command.name == "list") && command.Has(std::regex("^_scfa_"));
@@ -890,13 +941,7 @@ namespace
         std::regex_replace(command.At(0), std::regex("_url$"), "_sha256"), std::regex("_mirrors_"), "_"
       );
       if (url != command.words.end() && !command.Has(digest) && !sums.contains(command.file + " " + sum)) {
-        breaches.push_back(
-          {command.file,
-           command.line,
-           url->text + " has no SHA-256",
-           "a file that somebody changed on the server would be compiled into the engine",
-           "Write the SHA-256 of the file beside its address, 64 digits"}
-        );
+        breach(command, url->text);
       }
     }
     return breaches;
@@ -915,12 +960,15 @@ namespace
     EveryDownloadHasItsDigest_FindsOneThatIsMissingOrShort
   )
   {
-    const Texts& texts = Checkout();
-    std::smatch pin;
-    const std::string& text = texts.at(kDependencies);
-    ASSERT_TRUE(std::regex_search(text, pin, std::regex("[0-9a-f]{64}")));
+    for (const std::string word : {"  FOLDER SDL3-<release>\n  SHA256 any ", "\n  SHA256 dxc-linux "}) {
+      const std::string rows = "cmake/settings/tools.cmake";
+      ExpectFound(DownloadsWithoutADigest, Planted(Checkout(), rows, word, word + "x"), rows, "https://");
+    }
     ExpectFound(
-      DownloadsWithoutADigest, Planted(texts, kDependencies, pin.str(), pin.str().substr(1)), kDependencies, "https://"
+      DownloadsWithoutADigest,
+      Planted(Checkout(), kDependencies, "", "\nset(_scfa_new_url https://a.b/c-1.2.zip)\n"),
+      kDependencies,
+      "https://"
     );
   }
 
@@ -972,15 +1020,12 @@ namespace
         ignored.insert(line);
       }
     }
-    static const std::regex entry("^_scfa_download_(?!mirrors_)([^$]+)$");
     Breaches breaches;
     for (const Command& command : CommandsOf(texts, R"(cmake/ScfaDependencies\.cmake)")) {
-      std::smatch name;
-      const std::string variable = command.At(0);
-      if (command.name != "set" || !std::regex_match(variable, name, entry)) {
+      if (command.name != "scfa_dependency_download") {
         continue;
       }
-      const std::string folder = "dependencies/" + name.str(1) + "/";
+      const std::string folder = "dependencies/" + command.At(0) + "/";
       if (!ignored.contains(folder)) {
         breaches.push_back(
           {command.file,
@@ -1074,6 +1119,21 @@ namespace
             for (const Word& more : command.words) {
               next.push_back(more.text);
             }
+          }
+          // foreach(<name>... IN LISTS <list>...) and cmake_path(GET <path> <part> <name>) give it what another one
+          // has.
+          if (command.name == "foreach") {
+            const auto in = std::ranges::find(command.words, "IN", &Word::text);
+            if (std::any_of(command.words.begin(), in, [&](const Word& loop) {
+              return loop.text == name;
+            })) {
+              for (auto more = in; more != command.words.end(); ++more) {
+                next.push_back("${" + more->text + "}");
+                next.push_back(more->text);
+              }
+            }
+          } else if (command.name == "cmake_path" && command.At(0) == "GET" && command.words.back().text == name) {
+            next.push_back("${" + command.At(1) + "}");
           }
         }
       }
@@ -1171,6 +1231,7 @@ namespace
     plant("ENVIRONMENT ${_scfa_macos_environment}\n    INPUTS", "INPUTS", "without ENVIRONMENT");
     plant("ASK \"${CMAKE_LINKER}\" -v\n    ASK \"${SCFA_MAKE}\"", "ASK \"${SCFA_MAKE}\"", "${CMAKE_LINKER}");
     plant("set(_scfa_macos_tools \"${CMAKE_C_COMPILER}\"", "set(_scfa_macos_tools", "${CMAKE_C_COMPILER}");
+    plant("\"${CMAKE_NM}\")\nforeach", "\"${CMAKE_STRIP_EXECUTABLE}\")\nforeach", "${CMAKE_STRIP_EXECUTABLE}");
   }
 
   /** Each file that draws the interface textures is one of the inputs that ScfaUiTextures.cmake lists. */

@@ -181,7 +181,7 @@ local function Backdrop(canvas, list, w, h, a, dark, tube)
     canvas.Glass(w, h, 10)
     canvas.Picture(list, -12, -12, w + 24, h + 24, 1, 'dframe', function()
         local d = P.Box(0, 0, w, h, 10)
-        return P.Glass(d, a) .. '<path d="' .. d .. '" fill="#05090b" opacity="' .. N(dark) .. '"/>' ..
+        return P.Glass(d, a) .. P.Coat(d, dark) ..
             (tube == 0.8 and P.Wash(T, d, 18, 0.18) or '') .. P.Tube(T, d, 1.2 + (tube == 0.8 and 0.1 or 0), tube)
     end)
 end
@@ -220,6 +220,12 @@ function Close(quiet)
     end
 end
 
+local function TrackTouch(control)
+    if (rawget(_G, 'Touch_Screen') and Touch_Screen()) or (rawget(_G, 'Griff_Wanted') and Griff_Wanted()) then
+        import('/scfa/modules/lua/ui/griff/opened.lua').Add(control)
+    end
+end
+
 --- Opens the panel; `onClose` when it closes by itself.
 function Open(onClose)
     if current then
@@ -240,6 +246,7 @@ function Open(onClose)
     panel.parts = {}
     current = panel
     Build(panel)
+    TrackTouch(panel)
     Anim.PanelIn(panel)
     return panel
 end
@@ -308,6 +315,10 @@ Build = function(panel)
     local H = headerH + availRowsH + footerH
     panel.size = { W, H }
     Place(panel, 960 - W / 2, kTop, W, H)
+    if not panel.opened then
+        panel.opened = true
+        canvas.Open(W, H)
+    end
 
     Backdrop(canvas, list, W, H, 0.92, 0.42, 0.8)
     local title = canvas.Text(list, W / 2, 34, LOC('<LOC scfa_dipl_0000>Diplomacy'), 21, 'fff4fbfc', 'title', 'middle')
@@ -504,6 +515,7 @@ OpenShare = function(panel, army)
         panel.sharePanel = sp
         sp.canvas = Glass.Canvas(sp, panel.skin)
         sp.parts = {}
+        TrackTouch(sp)
     end
     Place(sp, 960 + kWidth / 2 + 18, kTop + 100, sw, sh)
     local canvas = sp.canvas
