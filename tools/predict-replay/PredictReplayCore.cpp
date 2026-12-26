@@ -1029,6 +1029,35 @@ namespace scfa::predict_replay
       return static_cast<double>(cur) + rem;
     }
 
+    // Same conversion using ONLY pause history the predictor already received (`predictor.GameBeat`), so querying
+    // `predictor.RawAt` never jumps across an unreceived future pause and accidentally extrapolates hundreds of beats.
+    [[nodiscard]] double GameLeadToPredictorRealBeat(
+      const COwnUnitPredictor& predictor,
+      const std::int32_t displayBeat,
+      const double gameLead
+    ) noexcept
+    {
+      if (gameLead <= 0.0) {
+        return static_cast<double>(displayBeat);
+      }
+      const std::int32_t newest = predictor.NewestBeat();
+      std::int32_t cur = displayBeat;
+      double rem = gameLead;
+      while (rem > 0.0 && cur < newest) {
+        if (predictor.GameBeat(cur + 1) == predictor.GameBeat(cur)) {
+          ++cur;
+          continue;
+        }
+        if (rem >= 1.0) {
+          ++cur;
+          rem -= 1.0;
+        } else {
+          return static_cast<double>(cur) + rem;
+        }
+      }
+      return static_cast<double>(cur) + rem;
+    }
+
     [[nodiscard]] double ComputeTruthStopAlong(
       const TruthTimeline& timeline,
       const std::uint32_t id,
@@ -1981,20 +2010,30 @@ namespace scfa::predict_replay
         bool isSlide = false;
         bool isTurnViolation = false;
 
-        if (wantMetric && hasTruthEval) {
-          errDrawn = Dist3D(cur, truthEval.at);
-          errDrawnVec.push_back(errDrawn);
-          effLeadVec.push_back(static_cast<double>(effLead));
-          const double floorD = std::floor(evalBeatF);
+        const double rawEvalBeatF = (motion.hover || pcfg.perUnitLead)
+          ? GameLeadToPredictorRealBeat(predictor, displayBeat, static_cast<double>(effLead))
+          : (static_cast<double>(displayBeat) + static_cast<double>(effLead));
+        bool hasRawAt = false;
+        SSynthTransform rawAt{};
+        if ((wantMetric && hasTruthEval) || wantDump) {
+          const double floorD = std::floor(rawEvalBeatF);
           const auto b0 = static_cast<std::int32_t>(floorD);
-          const auto frac = static_cast<float>(evalBeatF - floorD);
+          const auto frac = static_cast<float>(rawEvalBeatF - floorD);
           SSynthTransform r0;
           SSynthTransform r1;
           const bool gotRaw = (frac <= 1e-4f || b0 == std::numeric_limits<std::int32_t>::max())
             ? predictor.RawAt(id, b0, r0)
             : (predictor.RawAt(id, b0, r0) && predictor.RawAt(id, b0 + 1, r1));
           if (gotRaw) {
-            const SSynthTransform rawAt = (frac <= 1e-4f) ? r0 : LerpSlerp(r0, r1, frac);
+            rawAt = (frac <= 1e-4f) ? r0 : LerpSlerp(r0, r1, frac);
+            hasRawAt = true;
+          }
+        }
+        if (wantMetric && hasTruthEval) {
+          errDrawn = Dist3D(cur, truthEval.at);
+          errDrawnVec.push_back(errDrawn);
+          effLeadVec.push_back(static_cast<double>(effLead));
+          if (hasRawAt) {
             errRawVec.push_back(Dist3D(rawAt, truthEval.at));
           }
         }
@@ -2124,7 +2163,8 @@ namespace scfa::predict_replay
           if (hasTruthEval) {
             df.truth = truthEval.at;
           }
-          df.hasRaw = predictor.RawAt(id, static_cast<std::int32_t>(std::lround(evalBeatF)), df.raw);
+          df.hasRaw = hasRawAt;
+          df.raw = rawAt;
           df.effLead = effLead;
           df.hasGoal = predictor.NewestGoal(id, df.goalX, df.goalZ);
           df.hasPath = deliveredHasPath.contains(id) && deliveredHasPath[id];
