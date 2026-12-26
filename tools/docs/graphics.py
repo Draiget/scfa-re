@@ -134,7 +134,9 @@ def registered(text, constant=None, starting=None):
             if value:
                 made[name] = loc(value)
         states = []
-        for state in re.findall(r"\{\s*(%s(?:\s*,\s*%s)*)(?:\s*,\s*&\w+)?\s*\}" % (C_STRING, C_STRING), fields.get("states", "")):
+        for state in re.findall(
+            r"\{\s*(%s(?:\s*,\s*%s)*)(?:\s*,\s*&\w+)?\s*\}" % (C_STRING, C_STRING), fields.get("states", "")
+        ):
             parts = [lua_api.unescape(part[1:-1]) for part in re.findall(C_STRING, state)]
             states.append({"text": loc(parts[0]), "key": parts[1] if len(parts) > 1 else str(len(states))})
 
