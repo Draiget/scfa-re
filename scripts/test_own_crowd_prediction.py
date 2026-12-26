@@ -101,7 +101,7 @@ def percentile(values: list[float], p: float) -> float:
     if not values:
         return 0.0
     s = sorted(values)
-    idx = min(len(s) - 1, max(0, int(math.ceil(p * len(s))) - 1))
+    idx = min(len(s) - 1, max(0, math.ceil(p * len(s)) - 1))
     return s[idx]
 
 
@@ -179,9 +179,7 @@ def analyze_csv(csv_path: pathlib.Path, contact_dist: float) -> dict[str, dict[s
     srv_slide_pct = (100.0 * srv_slides / srv_slide_steps) if srv_slide_steps else None
 
     # Common unpaused display beats across all variants for apples-to-apples comparison.
-    common_beats = sorted(
-        set.intersection(*(set(ticks.keys()) for ticks in drawn_all.values())) - paused_beats
-    )
+    common_beats = sorted(set.intersection(*(set(ticks.keys()) for ticks in drawn_all.values())) - paused_beats)
     results: dict[str, dict[str, float | int | None]] = {}
     for variant, ticks in sorted(drawn_all.items()):
         total_rows = 0
@@ -270,13 +268,7 @@ def analyze_csv(csv_path: pathlib.Path, contact_dist: float) -> dict[str, dict[s
                     turn_deg_ok = 0
                     n_ok = 0
                     for uid, cv in cur_u.items():
-                        if (
-                            uid in base_u
-                            and uid in prv_u
-                            and cv[6] == 1
-                            and base_u[uid][6] == 1
-                            and prv_u[uid][6] == 1
-                        ):
+                        if uid in base_u and uid in prv_u and cv[6] == 1 and base_u[uid][6] == 1 and prv_u[uid][6] == 1:
                             bv = base_u[uid]
                             pv = prv_u[uid]
                             dx_t, dz_t = tx - bv[1], tz - bv[2]
@@ -290,13 +282,17 @@ def analyze_csv(csv_path: pathlib.Path, contact_dist: float) -> dict[str, dict[s
                             disp_toward += (cv[1] - bv[1]) * ux + (cv[2] - bv[2]) * uz
                             if pre_speed <= 0.03:
                                 desired_yaw = math.atan2(ux, uz)
-                                if abs(wrap_angle(desired_yaw - cv[5])) < abs(wrap_angle(desired_yaw - bv[5])) - math.radians(8.0):
+                                if abs(wrap_angle(desired_yaw - cv[5])) < abs(
+                                    wrap_angle(desired_yaw - bv[5])
+                                ) - math.radians(8.0):
                                     yaw_toward_cnt += 1
                             elif spd > 0.04:
                                 pre_dir = math.atan2(pre_vx, pre_vz)
                                 cur_dir = math.atan2(svx, svz)
                                 des_dir = math.atan2(ux, uz)
-                                if abs(wrap_angle(des_dir - cur_dir)) < abs(wrap_angle(des_dir - pre_dir)) - math.radians(12.0):
+                                if abs(wrap_angle(des_dir - cur_dir)) < abs(
+                                    wrap_angle(des_dir - pre_dir)
+                                ) - math.radians(12.0):
                                     turn_deg_ok += 1
                             n_ok += 1
                     if n_ok == 0:
@@ -305,10 +301,9 @@ def analyze_csv(csv_path: pathlib.Path, contact_dist: float) -> dict[str, dict[s
                         if disp_toward / n_ok > 0.08 or yaw_toward_cnt >= max(1, n_ok // 3):
                             click_delays_ms.append((cur_sec - esec) * 1000.0)
                             break
-                    else:
-                        if step_toward / n_ok > pre_speed * 0.25 and turn_deg_ok >= max(1, n_ok // 3):
-                            click_delays_ms.append((cur_sec - esec) * 1000.0)
-                            break
+                    elif step_toward / n_ok > pre_speed * 0.25 and turn_deg_ok >= max(1, n_ok // 3):
+                        click_delays_ms.append((cur_sec - esec) * 1000.0)
+                        break
 
         # Matched error, step, backstep, slide, and overlap metrics on common unpaused beats.
         prev_beat: int | None = None
@@ -317,14 +312,14 @@ def analyze_csv(csv_path: pathlib.Path, contact_dist: float) -> dict[str, dict[s
             units = ticks[display_beat]
             contiguous = prev_beat is not None and display_beat == prev_beat + 1
             led_ids: list[int] = []
-            for uid, (_sec, sx, sz, int_lead, shown_lead, yaw_s, led) in units.items():
+            for uid, (_sec, sx, sz, _int_lead, shown_lead, yaw_s, led) in units.items():
                 total_rows += 1
                 if led != 1:
                     continue
                 led_rows += 1
                 led_ids.append(uid)
                 leads.append(shown_lead)
-                target_beat = display_beat + int(round(shown_lead))
+                target_beat = display_beat + round(shown_lead)
                 srv_cur = server_pos.get(target_beat, {}).get(uid)
                 if srv_cur is not None and target_beat not in paused_beats:
                     errors.append(math.hypot(sx - srv_cur[0], sz - srv_cur[1]))
@@ -338,7 +333,11 @@ def analyze_csv(csv_path: pathlib.Path, contact_dist: float) -> dict[str, dict[s
                         steps_counted += 1
                         if math.radians(30.0) < off < math.radians(150.0):
                             slides_over_30 += 1
-                    if target_beat == prev_tb + 1 and target_beat not in paused_beats and (target_beat - 1) not in paused_beats:
+                    if (
+                        target_beat == prev_tb + 1
+                        and target_beat not in paused_beats
+                        and (target_beat - 1) not in paused_beats
+                    ):
                         srv_prv = server_pos.get(target_beat - 1, {}).get(uid)
                         if srv_cur is not None and srv_prv is not None:
                             rx, rz = srv_cur[0] - srv_prv[0], srv_cur[1] - srv_prv[1]
@@ -353,7 +352,7 @@ def analyze_csv(csv_path: pathlib.Path, contact_dist: float) -> dict[str, dict[s
             for i in range(len(led_ids)):
                 ui = led_ids[i]
                 si = units[ui]
-                tbi = display_beat + int(round(si[4]))
+                tbi = display_beat + round(si[4])
                 if tbi in paused_beats:
                     continue
                 spi = server_pos.get(tbi, {}).get(ui)
@@ -362,7 +361,7 @@ def analyze_csv(csv_path: pathlib.Path, contact_dist: float) -> dict[str, dict[s
                 for j in range(i + 1, len(led_ids)):
                     uj = led_ids[j]
                     sj = units[uj]
-                    tbj = display_beat + int(round(sj[4]))
+                    tbj = display_beat + round(sj[4])
                     if tbj != tbi:
                         continue
                     spj = server_pos.get(tbj, {}).get(uj)
@@ -371,21 +370,15 @@ def analyze_csv(csv_path: pathlib.Path, contact_dist: float) -> dict[str, dict[s
                     pairs_matched += 1
                     d_srv = math.hypot(spi[0] - spj[0], spi[1] - spj[1])
                     d_pred = math.hypot(si[1] - sj[1], si[2] - sj[2])
-                    if d_srv < min_srv_pair:
-                        min_srv_pair = d_srv
-                    if d_pred < min_pred_pair:
-                        min_pred_pair = d_pred
+                    min_srv_pair = min(min_srv_pair, d_srv)
+                    min_pred_pair = min(min_pred_pair, d_pred)
                     if d_srv < contact_dist:
                         deep_ov_srv += 1
                     if d_pred < contact_dist:
                         deep_ov_pred += 1
 
             prev_beat = display_beat
-            prev_shown = {
-                uid: (v[1], v[2], display_beat + int(round(v[4])))
-                for uid, v in units.items()
-                if v[6] == 1
-            }
+            prev_shown = {uid: (v[1], v[2], display_beat + round(v[4])) for uid, v in units.items() if v[6] == 1}
 
         results[variant] = {
             "samples": len(errors),
@@ -450,31 +443,52 @@ def run_single(
 
         srv_cmd = [
             server_exe,
-            "--match", str(match_lua),
-            "--out", str(srv_out),
-            "/init", init_lua,
-            "--listen", f"127.0.0.1:{port}",
-            "--stop-beat", str((seconds + 15) * 10),
+            "--match",
+            str(match_lua),
+            "--out",
+            str(srv_out),
+            "/init",
+            init_lua,
+            "--listen",
+            f"127.0.0.1:{port}",
+            "--stop-beat",
+            str((seconds + 15) * 10),
         ]
         probe_cmd = [
             probe_exe,
-            "--server", f"127.0.0.1:{port}",
-            "--uid", str(uid),
-            "--token", token,
-            "--seconds", str(seconds),
-            "--beat-ms", "100",
-            "--rebuild", str(match_lua),
-            "--spawn", spawn,
-            "--order-at", "6",
-            "--order-group", str(group),
-            "--order-every", str(order_every),
-            "--predict", str(csv_path),
-            "--predict-depth", str(depth),
-            "--predict-variants", variants,
-            "--latency-ms", str(latency_ms),
-            "--jitter-ms", str(jitter_ms),
+            "--server",
+            f"127.0.0.1:{port}",
+            "--uid",
+            str(uid),
+            "--token",
+            token,
+            "--seconds",
+            str(seconds),
+            "--beat-ms",
+            "100",
+            "--rebuild",
+            str(match_lua),
+            "--spawn",
+            spawn,
+            "--order-at",
+            "6",
+            "--order-group",
+            str(group),
+            "--order-every",
+            str(order_every),
+            "--predict",
+            str(csv_path),
+            "--predict-depth",
+            str(depth),
+            "--predict-variants",
+            variants,
+            "--latency-ms",
+            str(latency_ms),
+            "--jitter-ms",
+            str(jitter_ms),
             *extra_probe_args,
-            "/init", init_lua,
+            "/init",
+            init_lua,
         ]
 
         with srv_log.open("w", encoding="utf-8", errors="replace") as log_f:
@@ -484,7 +498,9 @@ def run_single(
                     tail = srv_log.read_text(encoding="utf-8", errors="replace")[-1200:] if srv_log.exists() else ""
                     return name, 1, {}, f"server failed to become ready:\n{tail}"
                 try:
-                    probe_res = subprocess.run(probe_cmd, text=True, capture_output=True, timeout=seconds + 120)
+                    probe_res = subprocess.run(
+                        probe_cmd, text=True, capture_output=True, timeout=seconds + 120, check=False
+                    )
                 except subprocess.TimeoutExpired:
                     return name, 124, {}, f"probe timed out after {seconds + 120}s"
                 srv_died_early = srv_proc.poll()
@@ -560,12 +576,60 @@ DEFAULT_SUITE: list[dict[str, object]] = [
 ]
 
 CLASH_SUITE: list[dict[str, object]] = [
-    {"name": "clash-tanks-headon", "spawn": "uel0201:8,uel0201:8", "group": 16, "depth": 2, "lat": 0, "jit": 0, "extra": ["--clash-mode", "headon"]},
-    {"name": "clash-tanks-cross", "spawn": "uel0201:8,uel0201:8", "group": 16, "depth": 2, "lat": 0, "jit": 0, "extra": ["--clash-mode", "cross"]},
-    {"name": "clash-tanks-ram", "spawn": "uel0201:8,uel0201:8", "group": 16, "depth": 2, "lat": 0, "jit": 0, "extra": ["--clash-mode", "ram"]},
-    {"name": "clash-land-vs-hover", "spawn": "uel0201:8,ual0201:8", "group": 16, "depth": 2, "lat": 0, "jit": 0, "extra": ["--clash-mode", "headon"]},
-    {"name": "clash-headon-wan200", "spawn": "uel0201:8,uel0201:8", "group": 16, "depth": 3, "lat": 100, "jit": 20, "extra": ["--clash-mode", "headon"]},
-    {"name": "clash-hover-wan200", "spawn": "uel0201:8,ual0201:8", "group": 16, "depth": 3, "lat": 100, "jit": 20, "extra": ["--clash-mode", "headon"]},
+    {
+        "name": "clash-tanks-headon",
+        "spawn": "uel0201:8,uel0201:8",
+        "group": 16,
+        "depth": 2,
+        "lat": 0,
+        "jit": 0,
+        "extra": ["--clash-mode", "headon"],
+    },
+    {
+        "name": "clash-tanks-cross",
+        "spawn": "uel0201:8,uel0201:8",
+        "group": 16,
+        "depth": 2,
+        "lat": 0,
+        "jit": 0,
+        "extra": ["--clash-mode", "cross"],
+    },
+    {
+        "name": "clash-tanks-ram",
+        "spawn": "uel0201:8,uel0201:8",
+        "group": 16,
+        "depth": 2,
+        "lat": 0,
+        "jit": 0,
+        "extra": ["--clash-mode", "ram"],
+    },
+    {
+        "name": "clash-land-vs-hover",
+        "spawn": "uel0201:8,ual0201:8",
+        "group": 16,
+        "depth": 2,
+        "lat": 0,
+        "jit": 0,
+        "extra": ["--clash-mode", "headon"],
+    },
+    {
+        "name": "clash-headon-wan200",
+        "spawn": "uel0201:8,uel0201:8",
+        "group": 16,
+        "depth": 3,
+        "lat": 100,
+        "jit": 20,
+        "extra": ["--clash-mode", "headon"],
+    },
+    {
+        "name": "clash-hover-wan200",
+        "spawn": "uel0201:8,ual0201:8",
+        "group": 16,
+        "depth": 3,
+        "lat": 100,
+        "jit": 20,
+        "extra": ["--clash-mode", "headon"],
+    },
 ]
 
 RECLAIM_SUITE: list[dict[str, object]] = [
@@ -656,26 +720,138 @@ COMMANDS_SUITE: list[dict[str, object]] = [
 ]
 
 TURNS_SUITE: list[dict[str, object]] = [
-    {"name": "turn-30-local", "spawn": "uel0201:1", "group": 1, "depth": 2, "lat": 0, "jit": 0, "extra": ["--order-kind", "move", "--order-step", "40", "--turn-deg", "30"]},
-    {"name": "turn-45-local", "spawn": "uel0201:1", "group": 1, "depth": 2, "lat": 0, "jit": 0, "extra": ["--order-kind", "move", "--order-step", "40", "--turn-deg", "45"]},
-    {"name": "turn-60-local", "spawn": "uel0201:1", "group": 1, "depth": 2, "lat": 0, "jit": 0, "extra": ["--order-kind", "move", "--order-step", "40", "--turn-deg", "60"]},
-    {"name": "turn-90-local", "spawn": "uel0201:1", "group": 1, "depth": 2, "lat": 0, "jit": 0, "extra": ["--order-kind", "move", "--order-step", "40", "--turn-deg", "90"]},
-    {"name": "turn-180-local", "spawn": "uel0201:1", "group": 1, "depth": 2, "lat": 0, "jit": 0, "extra": ["--order-kind", "move", "--order-step", "40", "--turn-deg", "180"]},
+    {
+        "name": "turn-30-local",
+        "spawn": "uel0201:1",
+        "group": 1,
+        "depth": 2,
+        "lat": 0,
+        "jit": 0,
+        "extra": ["--order-kind", "move", "--order-step", "40", "--turn-deg", "30"],
+    },
+    {
+        "name": "turn-45-local",
+        "spawn": "uel0201:1",
+        "group": 1,
+        "depth": 2,
+        "lat": 0,
+        "jit": 0,
+        "extra": ["--order-kind", "move", "--order-step", "40", "--turn-deg", "45"],
+    },
+    {
+        "name": "turn-60-local",
+        "spawn": "uel0201:1",
+        "group": 1,
+        "depth": 2,
+        "lat": 0,
+        "jit": 0,
+        "extra": ["--order-kind", "move", "--order-step", "40", "--turn-deg", "60"],
+    },
+    {
+        "name": "turn-90-local",
+        "spawn": "uel0201:1",
+        "group": 1,
+        "depth": 2,
+        "lat": 0,
+        "jit": 0,
+        "extra": ["--order-kind", "move", "--order-step", "40", "--turn-deg", "90"],
+    },
+    {
+        "name": "turn-180-local",
+        "spawn": "uel0201:1",
+        "group": 1,
+        "depth": 2,
+        "lat": 0,
+        "jit": 0,
+        "extra": ["--order-kind", "move", "--order-step", "40", "--turn-deg", "180"],
+    },
 ]
 
 ENG_TURNS_SUITE: list[dict[str, object]] = [
-    {"name": "eng-turn-30-local", "spawn": "uel0105:1", "group": 1, "depth": 2, "lat": 0, "jit": 0, "extra": ["--order-kind", "move", "--order-step", "40", "--turn-deg", "30"]},
-    {"name": "eng-turn-45-local", "spawn": "uel0105:1", "group": 1, "depth": 2, "lat": 0, "jit": 0, "extra": ["--order-kind", "move", "--order-step", "40", "--turn-deg", "45"]},
-    {"name": "eng-turn-60-local", "spawn": "uel0105:1", "group": 1, "depth": 2, "lat": 0, "jit": 0, "extra": ["--order-kind", "move", "--order-step", "40", "--turn-deg", "60"]},
-    {"name": "eng-turn-90-local", "spawn": "uel0105:1", "group": 1, "depth": 2, "lat": 0, "jit": 0, "extra": ["--order-kind", "move", "--order-step", "40", "--turn-deg", "90"]},
-    {"name": "eng-turn-180-local", "spawn": "uel0105:1", "group": 1, "depth": 2, "lat": 0, "jit": 0, "extra": ["--order-kind", "move", "--order-step", "40", "--turn-deg", "180"]},
+    {
+        "name": "eng-turn-30-local",
+        "spawn": "uel0105:1",
+        "group": 1,
+        "depth": 2,
+        "lat": 0,
+        "jit": 0,
+        "extra": ["--order-kind", "move", "--order-step", "40", "--turn-deg", "30"],
+    },
+    {
+        "name": "eng-turn-45-local",
+        "spawn": "uel0105:1",
+        "group": 1,
+        "depth": 2,
+        "lat": 0,
+        "jit": 0,
+        "extra": ["--order-kind", "move", "--order-step", "40", "--turn-deg", "45"],
+    },
+    {
+        "name": "eng-turn-60-local",
+        "spawn": "uel0105:1",
+        "group": 1,
+        "depth": 2,
+        "lat": 0,
+        "jit": 0,
+        "extra": ["--order-kind", "move", "--order-step", "40", "--turn-deg", "60"],
+    },
+    {
+        "name": "eng-turn-90-local",
+        "spawn": "uel0105:1",
+        "group": 1,
+        "depth": 2,
+        "lat": 0,
+        "jit": 0,
+        "extra": ["--order-kind", "move", "--order-step", "40", "--turn-deg", "90"],
+    },
+    {
+        "name": "eng-turn-180-local",
+        "spawn": "uel0105:1",
+        "group": 1,
+        "depth": 2,
+        "lat": 0,
+        "jit": 0,
+        "extra": ["--order-kind", "move", "--order-step", "40", "--turn-deg", "180"],
+    },
 ]
 
 REVERSE_SUITE: list[dict[str, object]] = [
-    {"name": "eng-reverse-stand", "spawn": "uel0105:1", "group": 1, "depth": 2, "lat": 0, "jit": 0, "extra": ["--order-kind", "move", "--reverse-dist", "5"]},
-    {"name": "eng-reverse-move", "spawn": "uel0105:1", "group": 1, "depth": 2, "lat": 0, "jit": 0, "extra": ["--order-kind", "move", "--order-step", "40", "--turn-deg", "180", "--reverse-dist", "5"]},
-    {"name": "tank-reverse-stand", "spawn": "uel0201:1", "group": 1, "depth": 2, "lat": 0, "jit": 0, "extra": ["--order-kind", "move", "--reverse-dist", "4"]},
-    {"name": "tank-reverse-move", "spawn": "uel0201:1", "group": 1, "depth": 2, "lat": 0, "jit": 0, "extra": ["--order-kind", "move", "--order-step", "40", "--turn-deg", "180", "--reverse-dist", "4"]},
+    {
+        "name": "eng-reverse-stand",
+        "spawn": "uel0105:1",
+        "group": 1,
+        "depth": 2,
+        "lat": 0,
+        "jit": 0,
+        "extra": ["--order-kind", "move", "--reverse-dist", "5"],
+    },
+    {
+        "name": "eng-reverse-move",
+        "spawn": "uel0105:1",
+        "group": 1,
+        "depth": 2,
+        "lat": 0,
+        "jit": 0,
+        "extra": ["--order-kind", "move", "--order-step", "40", "--turn-deg", "180", "--reverse-dist", "5"],
+    },
+    {
+        "name": "tank-reverse-stand",
+        "spawn": "uel0201:1",
+        "group": 1,
+        "depth": 2,
+        "lat": 0,
+        "jit": 0,
+        "extra": ["--order-kind", "move", "--reverse-dist", "4"],
+    },
+    {
+        "name": "tank-reverse-move",
+        "spawn": "uel0201:1",
+        "group": 1,
+        "depth": 2,
+        "lat": 0,
+        "jit": 0,
+        "extra": ["--order-kind", "move", "--order-step", "40", "--turn-deg", "180", "--reverse-dist", "4"],
+    },
 ]
 
 
@@ -712,11 +888,17 @@ def main() -> int:
     ap.add_argument("--contact-dist", type=float, default=1.0)
     ap.add_argument("--out-dir", default="")
     ap.add_argument("--suite", action="store_true", help="Run all 8 built-in crowd collision scenarios")
-    ap.add_argument("--clash-suite", action="store_true", help="Run 4 two-command clash scenarios (headon/cross/ram/mixed)")
+    ap.add_argument(
+        "--clash-suite", action="store_true", help="Run 4 two-command clash scenarios (headon/cross/ram/mixed)"
+    )
     ap.add_argument("--reclaim-suite", action="store_true", help="Run Alt+Attack engineer forest reclaim scenarios")
     ap.add_argument("--commands-suite", action="store_true", help="Run patrol/build/attack range command scenarios")
     ap.add_argument("--turns-suite", action="store_true", help="Run moving turn scenarios (30/45/60/90/180 deg)")
-    ap.add_argument("--eng-turns-suite", action="store_true", help="Run UEL0105 engineer moving turn scenarios (30/45/60/90/180 deg)")
+    ap.add_argument(
+        "--eng-turns-suite",
+        action="store_true",
+        help="Run UEL0105 engineer moving turn scenarios (30/45/60/90/180 deg)",
+    )
     ap.add_argument("--reverse-suite", action="store_true", help="Run standing and moving reverse/backup scenarios")
     ap.add_argument("--jobs", type=int, default=2, help="Max concurrent server+probe pairs with --suite")
     ap.add_argument("--extra", nargs=argparse.REMAINDER, default=[], help="Extra args passed to scfa_server_probe")
