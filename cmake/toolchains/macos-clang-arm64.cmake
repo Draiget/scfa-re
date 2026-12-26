@@ -30,22 +30,8 @@ if(SCFA_TOOLS_OF_RELEASE OR SCFA_EXPECT_VERSION) # as scfa_at_least asks below
 endif()
 scfa_use_xcode("${_scfa_oldest}" ${_scfa_released})
 
-# The SDK of that Xcode, as its linker is used. A newer SDK beside an older linker
-# fails the link ("tapi error: malformed file ... unknown architecture arm64e"), as after a macOS update brings newer
-# Command Line Tools. The name without a version (MacOSX.sdk) stays valid when that Xcode updates. -D
-# CMAKE_OSX_SYSROOT=<path> names another.
-# FORCE: a build folder from before this line has the name in its cache, and nothing behind it.
-if(NOT CMAKE_OSX_SYSROOT)
-  # SDKROOT is left out of the query: one left in the environment by another tool can name another Xcode's SDK.
-  execute_process(COMMAND "${CMAKE_COMMAND}" -E env --unset=SDKROOT xcrun --show-sdk-path
-    OUTPUT_VARIABLE _scfa_sdk OUTPUT_STRIP_TRAILING_WHITESPACE)
-  if(NOT IS_DIRECTORY "${_scfa_sdk}")
-    message(FATAL_ERROR "xcrun names no macOS SDK: reinstall Xcode or the Command Line Tools (xcode-select --install), "
-                        "or name one with -DCMAKE_OSX_SYSROOT=<path>")
-  endif()
-  set(CMAKE_OSX_SYSROOT "${_scfa_sdk}" CACHE PATH "The macOS SDK, from the active Xcode or Command Line Tools" FORCE)
-endif()
-
+# An older linker may fail with a newer SDK, so take both from the selected Xcode by default.
+scfa_set_macos_sysroot()
 scfa_sdk_version(_scfa_sdk_version "${CMAKE_OSX_SYSROOT}")
 set(_scfa_xcode "the newest Xcode, from the App Store or beside yours from https://xcodereleases.com")
 if(_scfa_released) # the newest one can be what does not fit

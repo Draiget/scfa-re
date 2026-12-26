@@ -211,6 +211,41 @@ if(zstd AND NOT CMAKE_HOST_WIN32)
   set(WITHOUT_ZSTD OFF)
 endif()
 
+# A decoder on PATH may be broken. The other archive still has to match its own digest.
+if(NOT CMAKE_HOST_WIN32)
+  set(version 6.0.0)
+  take_row(${version})
+  set(plain "${WORK}/server/fallback.tar.xz")
+  set(small "${WORK}/server/fallback.tar.zst")
+  execute_process(COMMAND "${CMAKE_COMMAND}" -E tar cJf "${plain}" scfa+try-${version}
+    WORKING_DIRECTORY "${WORK}/pack/${version}" COMMAND_ERROR_IS_FATAL ANY)
+  execute_process(COMMAND "${CMAKE_COMMAND}" -E tar cf "${small}" --zstd scfa+try-${version}
+    WORKING_DIRECTORY "${WORK}/pack/${version}" COMMAND_ERROR_IS_FATAL ANY)
+  file(SHA256 "${plain}" plain_digest)
+  file(SHA256 "${small}" small_digest)
+  set_property(GLOBAL PROPERTY SCFA_TOOL_ALL_scfa-try_URL "${computer} file://${plain}" "zst-${computer} file://${small}")
+  file(MAKE_DIRECTORY "${WORK}/broken")
+  file(WRITE "${WORK}/broken/zstd" "#!/bin/sh\nexit 1\n")
+  file(CHMOD "${WORK}/broken/zstd" PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE)
+  set(ENV{PATH} "${WORK}/broken${separator}${path_before}")
+  set_property(GLOBAL PROPERTY SCFA_TOOL_ALL_scfa-try_SHA256 "${computer} ${zeros}" "zst-${computer} ${small_digest}")
+  scfa_fetch_tool(folder why ALL scfa-try "${computer}")
+  if(folder OR NOT why MATCHES "expected ${zeros}")
+    message(SEND_ERROR "a broken zstd and a wrong fallback digest: ${folder} ${why}")
+  endif()
+  set_property(GLOBAL PROPERTY SCFA_TOOL_ALL_scfa-try_SHA256 "${computer} ${plain_digest}" "zst-${computer} ${small_digest}")
+  scfa_fetch_tool(folder why ALL scfa-try "${computer}")
+  set(says "")
+  if(folder)
+    execute_process(COMMAND "${folder}/${program}" OUTPUT_VARIABLE says OUTPUT_STRIP_TRAILING_WHITESPACE
+      COMMAND_ERROR_IS_FATAL ANY)
+  endif()
+  if(NOT says STREQUAL version)
+    message(SEND_ERROR "a broken zstd: the fallback tool did not start. ${why}")
+  endif()
+  take_row(${newest})
+endif()
+
 # What a job says of its tools (cmake/ScfaJobTools.cmake). It has to find the ones in PATH, and to stop at an old or missing one.
 function(expect_used what name status_wanted part)
   execute_process(COMMAND "${CMAKE_COMMAND}" "-DUSED=${name}" -P "${CMAKE_CURRENT_LIST_DIR}/../../cmake/ScfaJobTools.cmake"

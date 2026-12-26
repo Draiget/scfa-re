@@ -12,6 +12,9 @@ on:
 
 permissions: {}
 
+env:
+  TOOL_ISSUE_TITLE: "Build: newer releases of the tools are out"
+
 concurrency:
   group: tool-updates
   cancel-in-progress: false
@@ -25,41 +28,57 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      issues: read # the previous report
     outputs:
       raises: ${{ steps.tell.outputs.raises }}
       answers: ${{ steps.releases.outcome }} # success: every source of a release answered
       report: ${{ steps.tell.outputs.report }}
+      whole: ${{ steps.tell.outputs.whole }} # yes: the text of before was read, and each script has written its part
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: $/.github/actions/tools
+      - id: before
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |-
+          before="$RUNNER_TEMP/before.md"
+          gh issue list --state open --author app/github-actions --limit 100 --json title,body \
+            --jq "[.[] | select(.title == \"$TOOL_ISSUE_TITLE\")][0].body // empty" > "$before" || rm "$before"
       - env:
           GH_TOKEN: ${{ github.token }}
         run: >-
-          cmake "-DREPORT=$RUNNER_TEMP/advisories.md" "-DNOTES=$RUNNER_TEMP/notes.md" -P cmake/ScfaToolAdvisories.cmake
+          cmake "-DBEFORE=$RUNNER_TEMP/before.md" "-DREPORT=$RUNNER_TEMP/advisories.md" "-DNOTES=$RUNNER_TEMP/notes.md"
+          -P cmake/ScfaToolAdvisories.cmake
       # Also when a source gave no answer: the others did, and the step before stays red.
       - id: releases
         if: "!cancelled()"
         env:
           GH_TOKEN: ${{ github.token }}
         run: >-
-          cmake "-DREPORT=$RUNNER_TEMP/releases.md" "-DRAISES=$RUNNER_TEMP/raises.txt" -P cmake/ScfaToolUpdates.cmake
+          cmake "-DBEFORE=$RUNNER_TEMP/before.md" "-DREPORT=$RUNNER_TEMP/releases.md" "-DRAISES=$RUNNER_TEMP/raises.txt"
+          -P cmake/ScfaToolUpdates.cmake
       - id: tell
         if: "!cancelled()"
         run: |-
           end=$(openssl rand -hex 16)
+          missing=0
           {
-            echo "raises<<$end"
-            cat "$RUNNER_TEMP/raises.txt"
-            echo "$end"
-            echo "report<<$end"
-            cat "$RUNNER_TEMP/advisories.md" "$RUNNER_TEMP/releases.md"
+            printf 'raises<<%s\n' "$end"
+            cat "$RUNNER_TEMP/raises.txt" || missing=1
+            printf '\n%s\nreport<<%s\n' "$end" "$end"
+            cat "$RUNNER_TEMP/advisories.md" "$RUNNER_TEMP/releases.md" || missing=1
             # What is judged or not asked for keeps no issue open: it stands behind what there is to do, and in the log.
-            [ ! -s "$RUNNER_TEMP/advisories.md" ] && [ ! -s "$RUNNER_TEMP/releases.md" ] || cat "$RUNNER_TEMP/notes.md"
-            echo "$end"
+            if [ -s "$RUNNER_TEMP/advisories.md" ] || [ -s "$RUNNER_TEMP/releases.md" ]; then
+              cat "$RUNNER_TEMP/notes.md" || missing=1
+            fi
+            printf '\n%s\n' "$end"
+            [ "$missing" = 1 ] || [ ! -e "$RUNNER_TEMP/before.md" ] || echo whole=yes
           } >> "$GITHUB_OUTPUT"
-          cat "$RUNNER_TEMP/notes.md"
+          cat "$RUNNER_TEMP/notes.md" || missing=1
+          exit "$missing"
 
   # It runs the code of master alone, and takes from the job before nothing but lines that ScfaToolRaise.cmake checks one
   # by one. GitHub starts the checks of its pull requests when a maintainer approves the workflows to run.
@@ -111,10 +130,12 @@ jobs:
           GH_REPO: ${{ github.repository }}
           REPORT: ${{ needs.look.outputs.report }}
           LOOKED: ${{ needs.look.result }}
-          TITLE: "Build: newer releases of the tools are out"
+          WHOLE: ${{ needs.look.outputs.whole }}
         run: |-
           report="$RUNNER_TEMP/report.md"
-          printf '%s' "$REPORT" > "$report"
+          : > "$report"
+          # Lines alone are no report: the issue is closed then.
+          [[ $REPORT != *[![:space:]]* ]] || printf '%s' "$REPORT" > "$report"
           for branch in bot/tools-free bot/tools-proof; do
             if gh api "repos/$GH_REPO/branches/$branch" --silent 2> /dev/null &&
               [ -z "$(gh pr list --head "$branch" --state open --limit 100 --json number,isCrossRepository \
@@ -141,12 +162,14 @@ jobs:
               "$GITHUB_SERVER_URL/$GH_REPO/actions/runs/$GITHUB_RUN_ID" >> "$report"
           fi
           issue=$(gh issue list --state open --author app/github-actions --limit 100 --json number,title \
-            --jq "[.[] | select(.title == \"$TITLE\")][0].number // empty")
-          if [ -s "$report" ]; then
+            --jq "[.[] | select(.title == \"$TOOL_ISSUE_TITLE\")][0].number // empty")
+          if [ -n "$issue" ] && [ "$WHOLE" != yes ]; then
+            echo "::warning::A part of the look is missing, and with it what stood in the issue. The issue stays as it is"
+          elif [ -s "$report" ]; then
             if [ -n "$issue" ]; then
               gh issue edit "$issue" --body-file "$report"
             else
-              gh issue create --title "$TITLE" --body-file "$report"
+              gh issue create --title "$TOOL_ISSUE_TITLE" --body-file "$report"
             fi
           elif [ "$LOOKED" != success ]; then
             echo "::warning::The look has failed, so nobody knows whether something is behind. The issue stays as it is"
