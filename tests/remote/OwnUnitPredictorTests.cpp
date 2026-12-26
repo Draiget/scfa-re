@@ -4802,9 +4802,10 @@ TEST(
   };
   EXPECT_FLOAT_EQ(scfa::remote::client::ScaleMotion(makeEng(), {0.5f, 1.0f, 1.0f}).maxSpeedReverse, 0.95f);
 
-  const auto run = [&](const float behindDist, const float maxSpeedReverse = 1.9f) {
+  const auto run = [&](const float behindDist, const float maxSpeedReverse = 1.9f, const bool rotatesOnSpot = false) {
     SPredictMotion eng = makeEng();
     eng.maxSpeedReverse = maxSpeedReverse;
+    eng.rotatesOnSpot = rotatesOnSpot;
 
     SPredictConfig config{};
     config.enabled = true;
@@ -4855,6 +4856,11 @@ TEST(
   const auto [noRevYaw, noRevMinZ] = run(5.0f, 0.0f);
   EXPECT_GT(noRevYaw, 30.0f) << "MaxSpeedReverse == 0 must not enter reverse";
   EXPECT_GT(noRevMinZ, 19.5f);
+
+  // A unit that turns on the spot is never backed up by the sim.
+  const auto [spotYaw, spotMinZ] = run(5.0f, 1.9f, true);
+  EXPECT_GT(spotYaw, 30.0f) << "a unit that turns on the spot was drawn backing up";
+  EXPECT_GT(spotMinZ, 19.5f);
 }
 
 // Moving forward at full speed and receiving a short Move behind within `BackUpDistance` must brake to zero first

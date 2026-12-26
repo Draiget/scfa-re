@@ -44,6 +44,7 @@ namespace scfa::remote::client
     motion.maxSpeed = physics.MaxSpeed;
     motion.maxSpeedReverse = physics.MaxSpeedReverse;
     motion.backUpDistance = physics.BackUpDistance;
+    motion.rotatesOnSpot = physics.RotateOnSpot != 0u;
     motion.acceleration = physics.MaxAcceleration;
     motion.brake = physics.MaxBrake;
     motion.turnRateDegrees = physics.TurnRate;

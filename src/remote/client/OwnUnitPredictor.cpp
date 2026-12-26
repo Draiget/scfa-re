@@ -134,6 +134,8 @@ namespace scfa::remote::client
     // Variant E (`strictStepFloor`): cos(15 deg) alignment threshold and minimum speed share for cruising floor.
     constexpr float kStrictFloorCos = 0.9659258f;
     constexpr float kStrictFloorSpeedShare = 0.5f;
+    // A point further round than this from the unit's facing is behind it (the sim's cosine of -0.5).
+    constexpr float kBackUpAngle = kPi * 2.0f / 3.0f;
     // The most corners of a route kept (as many as the path lane carries).
     constexpr std::size_t kMostRouteCorners = 16;
 
@@ -312,6 +314,20 @@ namespace scfa::remote::client
     };
 
     /**
+     * Whether the sim backs a unit up to a point `distance` away and `backOff` radians round from its facing, rather
+     * than turning it (`CAiPathSpline::Generate`).
+     */
+    [[nodiscard]] inline bool BacksUp(
+      const SPredictMotion& motion,
+      const float distance,
+      const float backOff
+    ) noexcept
+    {
+      return !motion.rotatesOnSpot && motion.maxSpeedReverse > 0.0f && distance < motion.backUpDistance &&
+        backOff > kBackUpAngle;
+    }
+
+    /**
      * Issue #795: one beat along a route, steered at its next corner as the prediction steers at a point, braking by
      * the distance left along the route. `dataSpeed` (per second, or negative for none): no faster than the data shows.
      * Always inlined: its math stays in `Raw`, where the Linux libm gate lists it (tests/linux/libm_allowlist.txt).
@@ -343,8 +359,7 @@ namespace scfa::remote::client
       }
       const float wanted = std::atan2(dx, dz);
       const float backOff = std::abs(WrapAngle(wanted - walk.facing));
-      const bool reversing = last && motion.backUpDistance > 0.0f && motion.maxSpeedReverse > 0.0f &&
-        distance <= motion.backUpDistance && backOff > kPi * 0.65f;
+      const bool reversing = last && BacksUp(motion, distance, backOff);
       const float alignTarget = reversing ? WrapAngle(wanted + kPi) : wanted;
       const float turn = WrapAngle(alignTarget - walk.facing);
       const float most = motion.turnRateDegrees > 0.0f ? motion.turnRateDegrees * (kPi / 180.0f) * dt : std::abs(turn);
@@ -2010,8 +2025,7 @@ namespace scfa::remote::client
         if (distance > 0.05f) {
           const float wanted = std::atan2(dx, dz);
           const float backOff = std::abs(WrapAngle(wanted - facing));
-          const bool reversing = motion.backUpDistance > 0.0f && motion.maxSpeedReverse > 0.0f &&
-            distance <= motion.backUpDistance && backOff > kPi * 0.65f;
+          const bool reversing = BacksUp(motion, distance, backOff);
           const float alignTarget = reversing ? WrapAngle(wanted + kPi) : wanted;
           const float turn = WrapAngle(alignTarget - facing);
           const float most =
