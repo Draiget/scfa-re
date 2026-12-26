@@ -79,15 +79,26 @@ namespace
           if path == '/lua/ui/help/tooltips.lua' then
             return tooltipModule
           end
+          if path == '/scfa/modules/lua/ui/language.lua' then
+            return { InMatch = function() return inMatch end, NeedsRestart = function() return inMatch end }
+          end
           return {}
         end
         -- FAF's tooltip table, with one entry FAF wrote itself.
         tooltipModule = { Tooltips = { options_vsync = { title = 'Vsync', description = "FAF's own text" } } }
         -- What the hook takes from FAF's optionslogic.lua.
         optionItemMap = {}
-        function GetOptionsData() return {} end
+        function GetOptionsData() return fafOptions or {} end
         function SetValue() end
         function SetCustomData() end
+        -- FAF's Defaults, down to what it saves.
+        function ResetToDefaults()
+          if resetBroken then error('reset failed') end
+          saved = {}
+          for _, tab in GetOptionsData() do
+            for _, item in tab.items do saved[item.key] = item.default end
+          end
+        end
         function Item(key, extra)
           local item = extra or {}
           item.key = key
@@ -961,5 +972,43 @@ namespace
     Run("options = {}");
     RunHookBlock();
     EXPECT_EQ(Num("return table.getn(commands)"), 0.0);
+  }
+
+  TEST_F(
+    LuaOptionsAdvanced,
+    DefaultsInAMatchLeaveTheOptionsThatNeedARestart
+  )
+  {
+    Run(R"(
+      items = { Item('graphics_api', { restart = true, default = 'auto' }), Item('vsync', { default = 1 }) }
+      function GetOptionsData() return { video = { items = items } } end
+      function GetCurrent() return { graphics_api = 'vulkan', vsync = 0 } end
+    )");
+    Run("inMatch = true ResetToDefaults()");
+    EXPECT_TRUE(Bool("return saved.graphics_api == 'vulkan' and saved.vsync == 1"));
+    EXPECT_EQ(Str("return items[1].default"), "auto");
+    Run("resetBroken = true");
+    EXPECT_FALSE(Bool("return (pcall(ResetToDefaults))"));
+    EXPECT_EQ(Str("return items[1].default"), "auto");
+    Run("inMatch, resetBroken = false, false ResetToDefaults()");
+    EXPECT_TRUE(Bool("return saved.graphics_api == 'auto' and saved.vsync == 1"));
+  }
+
+  // The language's default is its value now, set each time the options are listed: a saved language that is not
+  // installed reads as 'us', and Defaults in a match must not save that.
+  TEST_F(
+    LuaOptionsAdvanced,
+    DefaultsInAMatchLeaveALanguageThatIsNotInstalled
+  )
+  {
+    Run(R"(
+      __language = 'us'
+      fafOptions = { ui = { items = { Item('selectedlanguage', { default = 'us' }) } } }
+      function GetCurrent() return { selectedlanguage = 'xx' } end
+    )");
+    Run("inMatch = true ResetToDefaults()");
+    EXPECT_EQ(Str("return saved.selectedlanguage"), "xx");
+    Run("inMatch = false ResetToDefaults()");
+    EXPECT_EQ(Str("return saved.selectedlanguage"), "us");
   }
 } // namespace

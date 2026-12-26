@@ -702,8 +702,11 @@ do
                         if ok then
                             item.restart = Language.NeedsRestart() or nil
                             item.set = Language.OnChosen
-                            -- FAF's options.lua takes the language at its load as the default, for Reset.
-                            item.default = rawget(_G, '__language') or item.default
+                            -- FAF's options.lua takes the language at its load as the default, for Reset, which in a
+                            -- match leaves it as it is (the end of this file).
+                            if not Language.InMatch() then
+                                item.default = rawget(_G, '__language') or item.default
+                            end
                         end
                     end
                 end
@@ -817,5 +820,33 @@ do
             error(data, 0)
         end
         return data
+    end
+end
+
+-- A match does not list the options marked `restart` (restart.lua), so there Defaults leaves them as they are.
+do
+    local baseResetToDefaults = ResetToDefaults
+
+    function ResetToDefaults()
+        if not import('/scfa/modules/lua/ui/language.lua').InMatch() then
+            return baseResetToDefaults()
+        end
+        local current = GetCurrent()
+        local changed = {}
+        for _, tab in GetOptionsData() do
+            for _, item in tab.items do
+                if item.restart then
+                    table.insert(changed, { item, item.default })
+                    item.default = current[item.key]
+                end
+            end
+        end
+        local ok, why = pcall(baseResetToDefaults)
+        for _, was in changed do
+            was[1].default = was[2]
+        end
+        if not ok then
+            error(why, 0)
+        end
     end
 end
