@@ -1091,7 +1091,7 @@ namespace scfa::remote::client
       const float most = EffectiveTurnLimit(unit.motion, turnSpeed, mConfig.beatSeconds);
       turn = std::clamp(turn, -most, most);
     }
-    const float wanted = WrapAngle(drawnYaw + turn);
+    float wanted = WrapAngle(drawnYaw + turn);
     // The step keeps to the facing as the unit turns: a new view can turn the drawn path faster than the unit turns,
     // and it then moved across its facing, sliding sideways. What it may not draw yet stays in the correction, drawn
     // once it faces that way.
@@ -1127,6 +1127,17 @@ namespace scfa::remote::client
         shown.px -= share * excess * fz;
         shown.pz += share * excess * fx;
         ++mStats.slidesHeld;
+        // Re-clamp yaw to the final drawn step after holding back sideways motion so speed-dependent turnRadius
+        // limits are never exceeded on the shortened step.
+        if (unit.motion.turnRateDegrees > 0.0f && unit.motion.turnRadius > 0.0f) {
+          const float finalStep = PlaneLength(shown.px - unit.shownAt.px, shown.pz - unit.shownAt.pz);
+          const float finalTurnSpeed = std::min(finalStep, unit.motion.maxSpeed * mConfig.beatSeconds);
+          const float finalMost = EffectiveTurnLimit(unit.motion, finalTurnSpeed, mConfig.beatSeconds);
+          if (std::abs(turn) > finalMost) {
+            turn = std::clamp(turn, -finalMost, finalMost);
+            wanted = WrapAngle(drawnYaw + turn);
+          }
+        }
       }
     }
     SetQuat(shown, Normalized(Multiply(AboutUp(WrapAngle(wanted - YawOf(QuatOf(shown)))), QuatOf(shown))));

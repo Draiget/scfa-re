@@ -5036,3 +5036,78 @@ TEST(
     EXPECT_LE(dYawDeg, 5.5f) << "stationary unit exceeded TurnRate * dt despite TurnRadius";
   }
 }
+
+// When `stepKeepsFacing` trims a sideways component from the drawn step of a `TurnRadius` unit, `FaceDrawnStep` must
+// re-clamp yaw against the shortened final step so `|dYaw|` never exceeds `max(TurnRate * dt, finalStep / TurnRadius)`.
+TEST(
+  OwnUnitPredictor,
+  FaceDrawnStepReclampsYawAfterHoldingSidewaysSlide
+)
+{
+  constexpr std::uint32_t kTank = 185;
+  SPredictMotion tank;
+  tank.maxSpeed = 3.7f; // 0.37 u/tick at 10 Hz
+  tank.maxSpeedReverse = 3.7f;
+  tank.backUpDistance = 3.15f;
+  tank.rotatesOnSpot = true;
+  tank.acceleration = 3.6f;
+  tank.brake = 3.6f;
+  tank.turnRateDegrees = 80.0f; // 8.0 deg/tick
+  tank.turnRadius = 2.0f;       // 0.37 / 2.0 = 10.6 deg/tick at maxSpeed
+  tank.groundFollow = true;
+  tank.leads = true;
+
+  SPredictConfig config{};
+  config.enabled = true;
+  config.stepKeepsFacing = true;
+  COwnUnitPredictor predictor;
+  predictor.SetConfig(config);
+
+  const auto withYaw = [](const float x, const float z, const float yaw) {
+    SSynthTransform t{};
+    t.px = x;
+    t.pz = z;
+    t.qw = std::cos(yaw * 0.5f);
+    t.qy = std::sin(yaw * 0.5f);
+    return t;
+  };
+
+  SSynthTransform last{};
+  SSynthTransform cur{};
+  // Drive straight along +Z at maxSpeed (0.37 u/tick).
+  for (std::int32_t beat = 0; beat <= 4; ++beat) {
+    predictor.OnServerTransform(beat, kTank, withYaw(10.0f, 10.0f + 0.37f * static_cast<float>(beat), 0.0f), tank);
+    predictor.EndServerBeat(beat, true);
+    if (beat >= 2) {
+      predictor.BeginDisplay(beat - 2, 4, true);
+      ASSERT_TRUE(predictor.Display(kTank, last, cur));
+    }
+  }
+  const std::uint64_t slidesBefore = predictor.Stats().slidesHeld;
+
+  // Inject a sudden diagonal-right correction while continuing forward so `stepKeepsFacing` trims the sideways
+  // component of the drawn step after the initial yaw clamp.
+  float prevYaw = YawOf(cur);
+  float prevX = cur.px;
+  float prevZ = cur.pz;
+  for (std::int32_t beat = 5; beat <= 12; ++beat) {
+    const float t = static_cast<float>(beat - 4);
+    predictor.OnServerTransform(beat, kTank, withYaw(10.0f + 0.45f * t, 11.48f + 0.25f * t, 0.7f), tank);
+    predictor.EndServerBeat(beat, true);
+    predictor.BeginDisplay(beat - 2, 4, true);
+    ASSERT_TRUE(predictor.Display(kTank, last, cur));
+
+    const float finalStep = std::hypot(cur.px - prevX, cur.pz - prevZ);
+    const float physStep = std::min(finalStep, tank.maxSpeed * 0.1f);
+    const float rateLimitDeg = tank.turnRateDegrees * 0.1f;
+    const float radiusLimitDeg = (physStep / tank.turnRadius) * (180.0f / 3.14159265f);
+    const float maxAllowedDeg = std::max(rateLimitDeg, radiusLimitDeg) + 0.5f;
+    const float dYawDeg = std::abs(std::remainder(YawOf(cur) - prevYaw, 6.2831853f)) * (180.0f / 3.14159265f);
+    EXPECT_LE(dYawDeg, maxAllowedDeg) << "beat=" << beat << " finalStep=" << finalStep;
+
+    prevYaw = YawOf(cur);
+    prevX = cur.px;
+    prevZ = cur.pz;
+  }
+  EXPECT_GT(predictor.Stats().slidesHeld, slidesBefore) << "test must exercise stepKeepsFacing trimming";
+}
