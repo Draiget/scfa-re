@@ -22,4 +22,45 @@ public class PcShareTest {
         PcShare.fetchOnce("http://192.0.2.7/none", 0, out, bytes -> {}, () -> false);
         assertTrue("again, after a transfer that broke off", out.isFile());
     }
+
+    @Test public void parseQrAcceptsShareUrlsAndRejectsOthers() {
+        PcShare.QrTarget http = PcShare.parseQr("http://192.168.1.42:53318/?pin=123456");
+        assertNotNull(http);
+        assertEquals("192.168.1.42", http.host);
+        assertEquals(53318, http.port);
+        assertEquals("123456", http.pin);
+        assertFalse(http.apkOnly);
+
+        PcShare.QrTarget defaultPort = PcShare.parseQr("  http://192.168.1.42/?pin=000123  ");
+        assertNotNull(defaultPort);
+        assertEquals("192.168.1.42", defaultPort.host);
+        assertEquals(PcShare.PORT, defaultPort.port);
+        assertEquals("000123", defaultPort.pin);
+        assertFalse(defaultPort.apkOnly);
+
+        PcShare.QrTarget deepLink =
+            PcShare.parseQr("scfare://share?host=192.168.1.42&port=53318&pin=654321&name=TestPC");
+        assertNotNull(deepLink);
+        assertEquals("192.168.1.42", deepLink.host);
+        assertEquals(53318, deepLink.port);
+        assertEquals("654321", deepLink.pin);
+        assertFalse(deepLink.apkOnly);
+
+        PcShare.QrTarget apk = PcShare.parseQr("http://192.168.1.42:53318/apk?pin=123456");
+        assertNotNull(apk);
+        assertEquals("192.168.1.42", apk.host);
+        assertEquals(53318, apk.port);
+        assertEquals("123456", apk.pin);
+        assertTrue(apk.apkOnly);
+
+        assertNull(PcShare.parseQr(null));
+        assertNull(PcShare.parseQr(""));
+        assertNull(PcShare.parseQr("hello"));
+        assertNull(PcShare.parseQr("https://example.com/?pin=123456"));
+        assertNull(PcShare.parseQr("http://192.168.1.42:53318/?pin=12345"));
+        assertNull(PcShare.parseQr("http://192.168.1.42:53318/other?pin=123456"));
+        assertNull(PcShare.parseQr("scfare://share?host=192.168.1.42&port=99999&pin=123456"));
+        assertNull(PcShare.parseQr("scfare://share?host=192.168.1.42&port=0&pin=123456"));
+        assertNull(PcShare.parseQr("http://192.168.1.42:53318/?pin=%ZZ"));
+    }
 }

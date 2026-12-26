@@ -2138,6 +2138,24 @@ namespace platform::window
     }
   }
 
+  constexpr int kAndroidPlainTextNoSuggestions = 0x00080001; // TYPE_CLASS_TEXT | TYPE_TEXT_FLAG_NO_SUGGESTIONS
+
+  void StartScreenTextInput(
+    SDL_Window* const sdlWindow
+  )
+  {
+    const SDL_PropertiesID props = SDL_CreateProperties();
+    if (props == 0) {
+      (void)SDL_StartTextInput(sdlWindow);
+      return;
+    }
+    (void)SDL_SetBooleanProperty(props, SDL_PROP_TEXTINPUT_AUTOCORRECT_BOOLEAN, false);
+    (void)SDL_SetBooleanProperty(props, SDL_PROP_TEXTINPUT_MULTILINE_BOOLEAN, false);
+    (void)SDL_SetNumberProperty(props, SDL_PROP_TEXTINPUT_ANDROID_INPUTTYPE_NUMBER, kAndroidPlainTextNoSuggestions);
+    (void)SDL_StartTextInputWithProperties(sdlWindow, props);
+    SDL_DestroyProperties(props);
+  }
+
   void SetTyping(
     const Handle window,
     const bool typing,
@@ -2149,16 +2167,38 @@ namespace platform::window
     }
     SDL_Window* const sdlWindow = AsWindow(window);
     if (!typing) {
-      if (SDL_TextInputActive(sdlWindow)) {
+      if (SDL_TextInputActive(sdlWindow) || SDL_ScreenKeyboardShown(sdlWindow)) {
         (void)SDL_StopTextInput(sdlWindow);
+        sdl::ClearTextInput();
       }
     } else if (picked) {
-      (void)SDL_StartTextInput(sdlWindow);
+      SDL_Rect area{};
+      (void)SDL_GetTextInputArea(sdlWindow, &area, nullptr);
+      const bool shown = SDL_ScreenKeyboardShown(sdlWindow);
+      sdl::PrepareTextInput(shown, kAndroidPlainTextNoSuggestions, area.x, area.y, area.w, area.h);
+      StartScreenTextInput(sdlWindow);
     } else if (!SDL_TextInputActive(sdlWindow)) {
       // SDL shows the keyboard on the screen when text input starts, unless told otherwise.
       (void)SDL_SetHint(SDL_HINT_ENABLE_SCREEN_KEYBOARD, "0");
-      (void)SDL_StartTextInput(sdlWindow);
+      StartScreenTextInput(sdlWindow);
       (void)SDL_ResetHint(SDL_HINT_ENABLE_SCREEN_KEYBOARD);
+    }
+  }
+
+  void ResetTyping(
+    const Handle window
+  )
+  {
+    if (!gInitialized || window == nullptr || !TypesOnScreenKeyboard()) {
+      return;
+    }
+    SDL_Window* const sdlWindow = AsWindow(window);
+    if (SDL_ScreenKeyboardShown(sdlWindow)) {
+      SDL_Rect area{};
+      (void)SDL_GetTextInputArea(sdlWindow, &area, nullptr);
+      sdl::PrepareTextInput(true, kAndroidPlainTextNoSuggestions, area.x, area.y, area.w, area.h);
+    } else if (SDL_TextInputActive(sdlWindow)) {
+      sdl::ClearTextInput();
     }
   }
 } // namespace platform::window

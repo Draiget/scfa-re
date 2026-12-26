@@ -157,6 +157,19 @@ Strings = {
         '%s уже назначена на «%s». Она перейдёт к действию «%s», а у того клавиши не останется.',
 
     -- Options > Share to phone (phonepage.lua)
+    ['Game files'] = 'Файлы игры',
+    ['Game files and storage'] = 'Файлы игры и хранилище',
+    ['Open Game files'] = 'Открыть файлы игры',
+    ['Open'] = 'Открыть',
+    ['Verify files, sync missing files from a computer, or change data folder. The app restarts into setup.'] =
+        'Проверка файлов, догрузка с компьютера или смена папки данных. Приложение перезапустится в экран настройки.',
+    ['Share game log'] = 'Поделиться логом',
+    ['Share'] = 'Отправить',
+    ['Send current and previous game logs for troubleshooting.'] =
+        'Отправить текущий и предыдущий логи игры для диагностики.',
+    ['Could not open Game files.'] = 'Не удалось открыть экран файлов игры.',
+    ['Log share sheet opened.'] = 'Окно отправки логов открыто.',
+    ['Could not share logs.'] = 'Не удалось отправить логи.',
     ['Address'] = 'Адрес',
     ['PIN'] = 'PIN-код',
     ['Other address'] = 'Другой адрес',

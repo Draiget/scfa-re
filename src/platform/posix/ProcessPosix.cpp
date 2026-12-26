@@ -76,12 +76,21 @@ namespace platform::process
 #if SCFA_PLATFORM_ANDROID // an app starts no programs
   bool (*gOpenInBrowserHook)(const char* utf8Url) = nullptr;
   bool (*gShareLogsHook)() = nullptr;
+  bool (*gOpenGameFilesHook)() = nullptr;
   GenerateMap* gGenerateMapHook = nullptr;
 
   std::expected<void, std::string> ShareLogs()
   {
     if (gShareLogsHook == nullptr || !gShareLogsHook()) {
       return std::unexpected(std::string("the app didn't take the logs"));
+    }
+    return {};
+  }
+
+  std::expected<void, std::string> OpenGameFiles()
+  {
+    if (gOpenGameFilesHook == nullptr || !gOpenGameFilesHook()) {
+      return std::unexpected(std::string("the app didn't open Game files"));
     }
     return {};
   }

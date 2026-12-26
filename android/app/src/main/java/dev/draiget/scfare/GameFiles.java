@@ -2,10 +2,12 @@ package dev.draiget.scfare;
 
 import android.content.ContentResolver;
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.content.res.AssetManager;
 import android.database.Cursor;
 import android.net.Uri;
+import android.os.Environment;
 import android.os.ParcelFileDescriptor;
 import android.os.StatFs;
 import android.provider.DocumentsContract;
@@ -21,13 +23,21 @@ import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
+import java.util.Comparator;
+import java.util.Enumeration;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Function;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.zip.CRC32;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipFile;
 
 /**
  * The game's files on the phone, laid out as tools/release/linux/scfa-launch lays them out on Linux. The engine finds
@@ -48,6 +58,14 @@ final class GameFiles {
     /** How far below the chosen folder Forged Alliance's is looked for, and at most how many folders are listed. */
     private static final int SEARCH_DEPTH = 3;
     private static final int SEARCH_FOLDERS = 2000;
+    private static final int MAX_SCAN_DEPTH = 16;
+    private static final String STORAGE_PREFS = "storage";
+    private static final String KEY_HOME_PATH = "home_path";
+    private static final String KEY_VERIFY_HOME = "verify_home";
+    private static final String KEY_VERIFY_TIME = "verify_time";
+    private static final String KEY_VERIFY_OK = "verify_ok";
+    private static final String KEY_VERIFY_ISSUES = "verify_issues";
+    private static final Pattern FA_PATH_LINE = Pattern.compile("(?m)^(fa_path\\s*=\\s*)\"((?:\\\\.|[^\"\\\\])*)\"");
 
     // How unpackArchive ended: FaUnpack::End's numbers (src/update/FaArchive.h).
     private static final int UNPACK_DONE = 0;
@@ -106,16 +124,203 @@ final class GameFiles {
         }
     }
 
+    /** The outcome of a full integrity verification across installed game archives. */
+    static final class VerifyResult {
+        final boolean cancelled;
+        final int archivesChecked;
+        final long bytesChecked;
+        final List<File> brokenFiles;
+        final List<String> brokenPaths;
+        final List<String> missingItems;
+        final boolean repairedFaPath;
+
+        VerifyResult(boolean cancelled, int archivesChecked, long bytesChecked, List<File> brokenFiles,
+                     List<String> brokenPaths, List<String> missingItems, boolean repairedFaPath) {
+            this.cancelled = cancelled;
+            this.archivesChecked = archivesChecked;
+            this.bytesChecked = bytesChecked;
+            this.brokenFiles = brokenFiles;
+            this.brokenPaths = brokenPaths;
+            this.missingItems = missingItems;
+            this.repairedFaPath = repairedFaPath;
+        }
+
+        boolean isOk() {
+            return !cancelled && brokenFiles.isEmpty() && missingItems.isEmpty();
+        }
+    }
+
     /** A copy's or a download's progress, from 0 to `total` bytes (-1: the total isn't known). */
     interface Progress {
         void copied(long bytes, long total);
+
+        default void copied(long bytes, long total, int filesDone, int filesTotal) {
+            copied(bytes, total);
+        }
     }
 
     private GameFiles() {}
 
-    static File home(Context context) {
+    static File defaultHome(Context context) {
         File external = context.getExternalFilesDir(null);
         return external != null ? external : context.getFilesDir();
+    }
+
+    static String customHome(Context context) {
+        String path = context.getSharedPreferences(STORAGE_PREFS, Context.MODE_PRIVATE).getString(KEY_HOME_PATH, null);
+        return path != null && !path.isEmpty() ? path : null;
+    }
+
+    static boolean isCustomHome(Context context) {
+        return customHome(context) != null;
+    }
+
+    static void setCustomHome(Context context, String path) {
+        SharedPreferences.Editor editor = context.getSharedPreferences(STORAGE_PREFS, Context.MODE_PRIVATE).edit();
+        String trimmed = path != null ? path.trim() : "";
+        if (trimmed.isEmpty()) {
+            editor.remove(KEY_HOME_PATH);
+        } else {
+            editor.putString(KEY_HOME_PATH, trimmed);
+        }
+        editor.commit();
+    }
+
+    static boolean hasAllFilesAccess() {
+        return Environment.isExternalStorageManager();
+    }
+
+    static boolean storageAccessible(Context context) {
+        return !isCustomHome(context) || hasAllFilesAccess();
+    }
+
+    static File home(Context context) {
+        String custom = customHome(context);
+        return custom != null ? new File(custom) : defaultHome(context);
+    }
+
+    /** Free bytes on the filesystem backing `folder` (walking up until an existing parent is found), or -1. */
+    static long availableBytes(File folder) {
+        File dir = folder;
+        while (dir != null && !dir.exists()) {
+            dir = dir.getParentFile();
+        }
+        if (dir == null) {
+            return -1L;
+        }
+        try {
+            return new StatFs(dir.getPath()).getAvailableBytes();
+        } catch (IllegalArgumentException e) {
+            return -1L;
+        }
+    }
+
+    /**
+     * Turns a Storage Access Framework tree URI from Android's external storage provider into a real filesystem path
+     * that the native engine can open with POSIX calls, or null if the URI is not a valid subfolder on device storage.
+     */
+    static File resolveSharedFolder(Uri tree, File primaryRoot, File storageRoot) {
+        if (tree == null || !"com.android.externalstorage.documents".equals(tree.getAuthority())) {
+            return null;
+        }
+        String docId;
+        try {
+            docId = DocumentsContract.getTreeDocumentId(tree);
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+        return resolveDocumentId(docId, primaryRoot, storageRoot);
+    }
+
+    static File resolveDocumentId(String docId, File primaryRoot, File storageRoot) {
+        if (docId == null || docId.isEmpty()) {
+            return null;
+        }
+        int colon = docId.indexOf(':');
+        if (colon <= 0) {
+            return null;
+        }
+        String volume = docId.substring(0, colon);
+        String relative = docId.substring(colon + 1);
+        while (relative.endsWith("/")) {
+            relative = relative.substring(0, relative.length() - 1);
+        }
+        if (relative.isEmpty() || relative.startsWith("/") || !staysInside(relative)) {
+            return null;
+        }
+        if ("primary".equalsIgnoreCase(volume)) {
+            return new File(primaryRoot, relative);
+        }
+        if (volume.contains("/") || volume.contains("\\") || volume.contains("\0")
+            || volume.equals(".") || volume.equals("..")) {
+            return null;
+        }
+        File mount = new File(storageRoot, volume);
+        if (!mount.isDirectory()) {
+            return null;
+        }
+        return new File(mount, relative);
+    }
+
+    /** Extracts and unescapes the `fa_path = "..."` value from `fa_path.lua`, or null if absent. */
+    static String parseFaPath(String content) {
+        if (content == null) {
+            return null;
+        }
+        Matcher matcher = FA_PATH_LINE.matcher(content);
+        if (!matcher.find()) {
+            return null;
+        }
+        String raw = matcher.group(2);
+        StringBuilder out = new StringBuilder(raw.length());
+        for (int i = 0; i < raw.length(); i++) {
+            char c = raw.charAt(i);
+            if (c == '\\' && i + 1 < raw.length()) {
+                out.append(raw.charAt(++i));
+            } else {
+                out.append(c);
+            }
+        }
+        return out.toString();
+    }
+
+    /**
+     * Returns `content` with its `fa_path` line pointed at `actualFa` when it does not already match, or null when
+     * `alreadyMatches` is true or no `fa_path = "..."` line exists.
+     */
+    static String updatedFaPathContent(String content, File actualFa, boolean alreadyMatches) {
+        if (alreadyMatches || content == null) {
+            return null;
+        }
+        Matcher matcher = FA_PATH_LINE.matcher(content);
+        if (!matcher.find()) {
+            return null;
+        }
+        String replacement = matcher.group(1) + luaQuote(actualFa.getPath());
+        return matcher.replaceFirst(Matcher.quoteReplacement(replacement));
+    }
+
+    /** Updates `fa_path.lua` if it does not point at this home's `fa/` folder (for example after moving to a shared folder). */
+    static boolean repairFaPathIfNeeded(File home) {
+        File actualFa = new File(home, "fa");
+        File faPathFile = new File(new File(home, ".faforever"), "fa_path.lua");
+        if (!new File(actualFa, "gamedata").isDirectory() || !faPathFile.isFile()) {
+            return false;
+        }
+        try {
+            String content = readRawText(faPathFile);
+            String existing = parseFaPath(content);
+            boolean alreadyMatches = actualFa.getPath().equals(existing);
+            String updated = updatedFaPathContent(content, actualFa, alreadyMatches);
+            if (updated == null) {
+                return false;
+            }
+            writeText(faPathFile, updated);
+            return true;
+        } catch (IOException e) {
+            Log.w(TAG, "couldn't update " + faPathFile, e);
+            return false;
+        }
     }
 
     static File fa(Context context) {
@@ -150,6 +355,9 @@ final class GameFiles {
     }
 
     static boolean ready(Context context, Kind kind) {
+        if (!storageAccessible(context)) {
+            return false;
+        }
         if (whole(folder(context, kind)).exists()) {
             return false; // old and new files are mixed until the last one is in place (finish)
         }
@@ -179,6 +387,9 @@ final class GameFiles {
      * finished isn't ready, and the next import of it says why.
      */
     static synchronized void finishImports(Context context) {
+        if (!storageAccessible(context)) {
+            return;
+        }
         for (Kind kind : Kind.values()) {
             try {
                 finish(folder(context, kind));
@@ -186,6 +397,7 @@ final class GameFiles {
                 Log.w(TAG, "the import of " + kind + " can't be finished", e);
             }
         }
+        repairFaPathIfNeeded(home(context));
     }
 
     private static void finish(File folder) throws IOException {
@@ -237,13 +449,18 @@ final class GameFiles {
      * is kept), put into place when everything is in.
      */
     static Result copy(Context context, Uri tree, Progress progress, AtomicBoolean cancelled) {
+        if (!storageAccessible(context)) {
+            return Result.failed(context.getString(R.string.storage_permission_needed));
+        }
         ContentResolver resolver = context.getContentResolver();
         try {
+            makeFolder(home(context));
+            File fa = fa(context);
+            finishFolder(fa);
             Entry game = findGame(resolver, tree, new Entry(DocumentsContract.getTreeDocumentId(tree), "", true, 0));
             if (game == null) {
                 return Result.of(Result.Status.NOT_GAME_FOLDER);
             }
-            File part = partFrom(context, "folder " + tree);
             List<Entry> files = new ArrayList<>();
             List<Entry> top = children(resolver, tree, game);
             for (String name : FA_FOLDERS) {
@@ -253,9 +470,26 @@ final class GameFiles {
                 }
             }
 
+            boolean incremental = !hasPendingImport(fa) && new File(fa, "gamedata").isDirectory();
+            List<Entry> neededFiles = files;
+            if (incremental) {
+                neededFiles = new ArrayList<>();
+                for (Entry file : files) {
+                    if (!isIntactFile(new File(fa, file.path), file.size)) {
+                        neededFiles.add(file);
+                    }
+                }
+                if (neededFiles.isEmpty()) {
+                    deleteTree(part(fa));
+                    return Result.of(Result.Status.OK);
+                }
+            }
+
+            File part = partFrom(context, "folder " + tree);
+
             long total = 0;
             long needed = 0;
-            for (Entry file : files) {
+            for (Entry file : neededFiles) {
                 total += file.size;
                 needed += copied(new File(part, file.path), file) ? 0 : file.size;
             }
@@ -265,17 +499,33 @@ final class GameFiles {
             }
 
             long done = 0;
+            int filesDone = 0;
+            int filesTotal = neededFiles.size();
             byte[] buffer = new byte[1 << 20];
-            for (Entry file : files) {
+            for (Entry file : neededFiles) {
                 File out = new File(part, file.path);
                 if (!copied(out, file)) {
                     copyFile(resolver, DocumentsContract.buildDocumentUriUsingTree(tree, file.id), out, buffer,
-                        done, total, progress, cancelled);
+                        done, total, filesDone, filesTotal, progress, cancelled);
+                }
+                if (isZipArchiveName(out.getName()) && !isValidZipHeader(out)) {
+                    out.delete();
+                    throw new IOException(out.getName() + " came incomplete");
                 }
                 done += file.size;
-                progress.copied(done, total);
+                filesDone++;
+                progress.copied(done, total, filesDone, filesTotal);
             }
-            return put(part, fa(context), cancelled);
+            if (incremental) {
+                List<String> relPaths = new ArrayList<>(neededFiles.size());
+                for (Entry file : neededFiles) {
+                    relPaths.add(file.path);
+                }
+                installRepairedFiles(part, fa, relPaths, cancelled);
+                deleteTree(part);
+                return Result.of(Result.Status.OK);
+            }
+            return put(part, fa, cancelled);
         } catch (Cancelled e) {
             return Result.of(Result.Status.CANCELLED);
         } catch (IOException | RuntimeException e) {
@@ -289,10 +539,14 @@ final class GameFiles {
      * the game's folders put into place when everything is in.
      */
     static Result unpack(Context context, Uri archive, Progress progress, AtomicBoolean cancelled) {
+        if (!storageAccessible(context)) {
+            return Result.failed(context.getString(R.string.storage_permission_needed));
+        }
         try (ParcelFileDescriptor file = context.getContentResolver().openFileDescriptor(archive, "r")) {
             if (file == null) {
                 throw new IOException("can't open " + archive);
             }
+            makeFolder(home(context));
             long total = file.getStatSize(); // -1 for a file that isn't on the device
             File part = partFrom(context, "archive " + archive + " " + total);
             System.loadLibrary("scfa_import");
@@ -336,25 +590,449 @@ final class GameFiles {
      * first, which a transfer that was stopped goes on from (a file there with the computer's size is kept, one cut
      * short goes on from where it stopped), put into place when everything is in.
      */
-    static Result receive(Context context, PcShare.Offer offer, Progress progress, AtomicBoolean cancelled) {
-        try {
-            List<PcShare.Shared> files = new ArrayList<>();
-            boolean gamedata = false;
-            for (PcShare.Shared file : offer.files) {
-                String path = file.name.startsWith("fa/") ? file.name.substring(3) : null;
-                if (path != null && isSafePath(path)) {
-                    files.add(file);
-                    gamedata |= path.startsWith("gamedata/");
+    static boolean isZipArchiveName(String name) {
+        if (name == null) {
+            return false;
+        }
+        String lower = name.toLowerCase(Locale.ROOT);
+        return lower.endsWith(".scd") || lower.endsWith(".nx2") || lower.endsWith(".zip");
+    }
+
+    static boolean isValidZipHeader(File file) {
+        try (ZipFile zip = new ZipFile(file)) {
+            return zip.entries().hasMoreElements();
+        } catch (IOException | RuntimeException | java.util.zip.ZipError e) {
+            return false;
+        }
+    }
+
+    static boolean isIntactFile(File file, long expectedSize) {
+        if (file == null || !file.isFile() || !file.canRead() || file.length() != expectedSize) {
+            return false;
+        }
+        return !isZipArchiveName(file.getName()) || isValidZipHeader(file);
+    }
+
+    static boolean hasPendingImport(File folder) {
+        return whole(folder).exists();
+    }
+
+    static boolean hasAnyInstalledFiles(Context context) {
+        if (!storageAccessible(context)) {
+            return false;
+        }
+        return new File(fa(context), "gamedata").isDirectory()
+            || new File(faf(context), "gamedata").isDirectory()
+            || initFile(context).isFile();
+    }
+
+    static byte[] readBytesOrNull(File file) {
+        if (file == null || !file.isFile()) {
+            return null;
+        }
+        try (InputStream in = new java.io.FileInputStream(file)) {
+            java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+            byte[] buffer = new byte[8192];
+            for (int read; (read = in.read(buffer)) > 0; ) {
+                out.write(buffer, 0, read);
+            }
+            return out.toByteArray();
+        } catch (IOException e) {
+            return null;
+        }
+    }
+
+    /**
+     * Moves only the specified relative paths from `part` into `targetRoot`, replacing each file individually so
+     * intact sibling files in `targetRoot` stay untouched.
+     */
+    static void installRepairedFiles(File part, File targetRoot, List<String> relativePaths, AtomicBoolean cancelled)
+        throws IOException {
+        for (String rel : relativePaths) {
+            if (cancelled.get()) {
+                throw new PcShare.Cancelled();
+            }
+            File src = new File(part, rel);
+            File dst = new File(targetRoot, rel);
+            File parent = dst.getParentFile();
+            if (parent != null) {
+                makeFolder(parent);
+            }
+            if (!src.renameTo(dst)) {
+                if (!(dst.exists() && dst.delete() && src.renameTo(dst))) {
+                    throw new IOException("couldn't rename " + src + " to " + dst);
                 }
             }
-            if (!gamedata) {
+        }
+    }
+
+    static synchronized void finishFolder(File folder) throws IOException {
+        finish(folder);
+    }
+
+    static final class LastVerify {
+        final long timeMs;
+        final boolean ok;
+        final int issues;
+
+        LastVerify(long timeMs, boolean ok, int issues) {
+            this.timeMs = timeMs;
+            this.ok = ok;
+            this.issues = issues;
+        }
+    }
+
+    static void saveLastVerify(Context context, VerifyResult result) {
+        if (context == null || result == null || result.cancelled) {
+            return;
+        }
+        int issues = result.brokenFiles.size() + result.missingItems.size();
+        context.getSharedPreferences(STORAGE_PREFS, Context.MODE_PRIVATE).edit()
+            .putString(KEY_VERIFY_HOME, home(context).getPath())
+            .putLong(KEY_VERIFY_TIME, System.currentTimeMillis())
+            .putBoolean(KEY_VERIFY_OK, result.isOk())
+            .putInt(KEY_VERIFY_ISSUES, issues)
+            .apply();
+    }
+
+    static LastVerify lastVerify(Context context) {
+        if (context == null) {
+            return null;
+        }
+        SharedPreferences prefs = context.getSharedPreferences(STORAGE_PREFS, Context.MODE_PRIVATE);
+        String savedHome = prefs.getString(KEY_VERIFY_HOME, null);
+        long timeMs = prefs.getLong(KEY_VERIFY_TIME, 0L);
+        if (timeMs <= 0 || !home(context).getPath().equals(savedHome)) {
+            return null;
+        }
+        return new LastVerify(timeMs, prefs.getBoolean(KEY_VERIFY_OK, false), prefs.getInt(KEY_VERIFY_ISSUES, 0));
+    }
+
+    static void clearLastVerify(Context context) {
+        if (context == null) {
+            return;
+        }
+        context.getSharedPreferences(STORAGE_PREFS, Context.MODE_PRIVATE).edit()
+            .remove(KEY_VERIFY_HOME)
+            .remove(KEY_VERIFY_TIME)
+            .remove(KEY_VERIFY_OK)
+            .remove(KEY_VERIFY_ISSUES)
+            .apply();
+    }
+
+    static VerifyResult verify(Context context, Progress progress, AtomicBoolean cancelled) {
+        return verifyHome(home(context), progress, cancelled);
+    }
+
+    static VerifyResult verifyHome(File home, Progress progress, AtomicBoolean cancelled) {
+        boolean repairedFaPath = repairFaPathIfNeeded(home);
+        List<File> brokenFiles = new ArrayList<>();
+        List<String> brokenPaths = new ArrayList<>();
+        List<String> missingItems = new ArrayList<>();
+
+        File faDir = new File(home, "fa");
+        File faGamedata = new File(faDir, "gamedata");
+        File fafDir = new File(home, ".faforever");
+        File fafGamedata = new File(fafDir, "gamedata");
+        File initFaf = new File(new File(fafDir, "bin"), "init_faf.lua");
+        File faPath = new File(fafDir, "fa_path.lua");
+
+        if (!faGamedata.isDirectory()) {
+            missingItems.add("fa/gamedata");
+        }
+        if (!fafGamedata.isDirectory()) {
+            missingItems.add(".faforever/gamedata");
+        } else {
+            if (!new File(fafGamedata, "lua.nx2").isFile()) {
+                missingItems.add(".faforever/gamedata/lua.nx2");
+            }
+            if (!new File(fafGamedata, "units.nx2").isFile()) {
+                missingItems.add(".faforever/gamedata/units.nx2");
+            }
+        }
+        if (!initFaf.isFile() || initFaf.length() == 0) {
+            missingItems.add(".faforever/bin/init_faf.lua");
+        }
+        if (!faPath.isFile() || faPath.length() == 0) {
+            missingItems.add(".faforever/fa_path.lua");
+        } else if (parseFaPath(readTextOrEmpty(faPath)) == null) {
+            brokenFiles.add(faPath);
+            brokenPaths.add(".faforever/fa_path.lua");
+        }
+
+        List<File> archives = new ArrayList<>();
+        List<File> faArchives = new ArrayList<>();
+        collectArchives(faGamedata, faArchives, 0);
+        if (faGamedata.isDirectory()) {
+            boolean hasScd = false;
+            for (File f : faArchives) {
+                if (f.getName().toLowerCase(Locale.ROOT).endsWith(".scd")) {
+                    hasScd = true;
+                    break;
+                }
+            }
+            if (!hasScd) {
+                missingItems.add("fa/gamedata/*.scd");
+            }
+        }
+        archives.addAll(faArchives);
+        collectArchives(fafGamedata, archives, 0);
+        archives.sort(Comparator.comparing(File::getPath));
+
+        long[] expectedPerArchive = new long[archives.size()];
+        long totalBytes = 0;
+        for (int i = 0; i < archives.size(); i++) {
+            File archive = archives.get(i);
+            long expected = 0;
+            try (ZipFile zip = new ZipFile(archive)) {
+                Enumeration<? extends ZipEntry> entries = zip.entries();
+                while (entries.hasMoreElements()) {
+                    ZipEntry entry = entries.nextElement();
+                    long sz = entry.getSize();
+                    if (!entry.isDirectory() && sz > 0) {
+                        expected += sz;
+                    }
+                }
+            } catch (IOException | RuntimeException | java.util.zip.ZipError e) {
+                expected = archive.length();
+            }
+            if (expected <= 0) {
+                expected = Math.max(archive.length(), 1L);
+            }
+            expectedPerArchive[i] = expected;
+            totalBytes += expected;
+        }
+
+        byte[] buffer = new byte[256 * 1024];
+        CRC32 crc = new CRC32();
+        long done = 0;
+        long bytesChecked = 0;
+        int archivesChecked = 0;
+
+        for (int i = 0; i < archives.size(); i++) {
+            if (cancelled.get()) {
+                return new VerifyResult(true, archivesChecked, bytesChecked, brokenFiles, brokenPaths, missingItems,
+                    repairedFaPath);
+            }
+            File archive = archives.get(i);
+            long archiveStart = done;
+            long archiveExpected = expectedPerArchive[i];
+            boolean ok = false;
+            if (archive.canRead() && archive.length() > 0) {
+                try (ZipFile zip = new ZipFile(archive)) {
+                    int entryCount = 0;
+                    Enumeration<? extends ZipEntry> entries = zip.entries();
+                    while (entries.hasMoreElements()) {
+                        ZipEntry entry = entries.nextElement();
+                        entryCount++;
+                        if (entry.isDirectory()) {
+                            continue;
+                        }
+                        crc.reset();
+                        long entryRead = 0;
+                        try (InputStream in = zip.getInputStream(entry)) {
+                            if (in == null) {
+                                throw new IOException("null stream for " + entry.getName());
+                            }
+                            for (int read; (read = in.read(buffer)) > 0; ) {
+                                if (cancelled.get()) {
+                                    return new VerifyResult(true, archivesChecked, bytesChecked, brokenFiles,
+                                        brokenPaths, missingItems, repairedFaPath);
+                                }
+                                crc.update(buffer, 0, read);
+                                entryRead += read;
+                                bytesChecked += read;
+                                done += read;
+                                if (progress != null) {
+                                    progress.copied(Math.min(done, totalBytes), totalBytes, i, archives.size());
+                                }
+                            }
+                        }
+                        long expectedCrc = entry.getCrc();
+                        long expectedSize = entry.getSize();
+                        if ((expectedCrc != -1L && crc.getValue() != expectedCrc)
+                            || (expectedSize != -1L && entryRead != expectedSize)) {
+                            throw new IOException("CRC or size mismatch in " + entry.getName());
+                        }
+                    }
+                    ok = entryCount > 0;
+                } catch (IOException | RuntimeException | java.util.zip.ZipError e) {
+                    ok = false;
+                }
+            }
+            archivesChecked++;
+            if (!ok) {
+                brokenFiles.add(archive);
+                brokenPaths.add(relativeHomePath(home, archive));
+            }
+            done = archiveStart + archiveExpected;
+            if (progress != null) {
+                progress.copied(Math.min(done, totalBytes), totalBytes, i + 1, archives.size());
+            }
+        }
+
+        for (String folderName : FA_FOLDERS) {
+            collectUnreadableNonArchives(new File(faDir, folderName), home, brokenFiles, brokenPaths, 0);
+        }
+
+        return new VerifyResult(false, archivesChecked, bytesChecked, brokenFiles, brokenPaths, missingItems,
+            repairedFaPath);
+    }
+
+    private static void collectArchives(File dir, List<File> out, int depth) {
+        if (depth > MAX_SCAN_DEPTH) {
+            return;
+        }
+        File[] children = dir.listFiles();
+        if (children == null) {
+            return;
+        }
+        for (File child : children) {
+            if (child.isDirectory()) {
+                collectArchives(child, out, depth + 1);
+            } else if (isZipArchiveName(child.getName())) {
+                out.add(child);
+            }
+        }
+    }
+
+    private static void collectUnreadableNonArchives(File dir, File home, List<File> brokenFiles,
+                                                     List<String> brokenPaths, int depth) {
+        if (depth > MAX_SCAN_DEPTH) {
+            return;
+        }
+        File[] children = dir.listFiles();
+        if (children == null) {
+            return;
+        }
+        for (File child : children) {
+            if (child.isDirectory()) {
+                collectUnreadableNonArchives(child, home, brokenFiles, brokenPaths, depth + 1);
+            } else if (!isZipArchiveName(child.getName()) && !child.canRead()) {
+                brokenFiles.add(child);
+                brokenPaths.add(relativeHomePath(home, child));
+            }
+        }
+    }
+
+    private static String relativeHomePath(File home, File file) {
+        String homePath = home.getAbsolutePath();
+        String filePath = file.getAbsolutePath();
+        if (filePath.startsWith(homePath + File.separator)) {
+            return filePath.substring(homePath.length() + 1).replace(File.separatorChar, '/');
+        }
+        return file.getName();
+    }
+
+    static int deleteFiles(File home, List<File> files) {
+        String homeCanonical;
+        try {
+            homeCanonical = home.getCanonicalPath() + File.separator;
+        } catch (IOException e) {
+            return 0;
+        }
+        int deleted = 0;
+        for (File file : files) {
+            try {
+                if (file.getCanonicalPath().startsWith(homeCanonical) && file.isFile() && file.delete()) {
+                    deleted++;
+                }
+            } catch (IOException ignored) {
+                // Leave file untouched if its path cannot be canonicalized.
+            }
+        }
+        return deleted;
+    }
+
+    static final class ReceivePlan {
+        final boolean incremental;
+        final List<PcShare.Shared> neededFiles;
+        final long totalBytes;
+
+        ReceivePlan(boolean incremental, List<PcShare.Shared> neededFiles) {
+            this.incremental = incremental;
+            this.neededFiles = neededFiles;
+            long total = 0;
+            for (PcShare.Shared file : neededFiles) {
+                total += file.size;
+            }
+            this.totalBytes = total;
+        }
+
+        long totalBytes() {
+            return totalBytes;
+        }
+
+        int fileCount() {
+            return neededFiles.size();
+        }
+    }
+
+    private static ReceivePlan buildReceivePlan(File fa, PcShare.Offer offer) {
+        List<PcShare.Shared> files = new ArrayList<>();
+        boolean gamedata = false;
+        for (PcShare.Shared file : offer.files) {
+            String path = file.name.startsWith("fa/") ? file.name.substring(3) : null;
+            if (path != null && isSafePath(path)) {
+                files.add(file);
+                gamedata |= path.startsWith("gamedata/");
+            }
+        }
+        if (!gamedata) {
+            return null;
+        }
+        boolean incremental = !hasPendingImport(fa) && new File(fa, "gamedata").isDirectory();
+        if (!incremental) {
+            return new ReceivePlan(false, files);
+        }
+        List<PcShare.Shared> neededFiles = new ArrayList<>();
+        for (PcShare.Shared file : files) {
+            String rel = file.name.substring(3);
+            if (!isIntactFile(new File(fa, rel), file.size)) {
+                neededFiles.add(file);
+            }
+        }
+        return new ReceivePlan(true, neededFiles);
+    }
+
+    static ReceivePlan planReceive(Context context, PcShare.Offer offer) {
+        if (offer == null || !storageAccessible(context)) {
+            return null;
+        }
+        return buildReceivePlan(fa(context), offer);
+    }
+
+    static Result receive(Context context, PcShare.Offer offer, Progress progress, AtomicBoolean cancelled) {
+        return receive(context, offer, null, progress, cancelled);
+    }
+
+    static Result receive(Context context, PcShare.Offer offer, ReceivePlan precomputedPlan, Progress progress,
+                          AtomicBoolean cancelled) {
+        if (!storageAccessible(context)) {
+            return Result.failed(context.getString(R.string.storage_permission_needed));
+        }
+        try {
+            makeFolder(home(context));
+            File fa = fa(context);
+            boolean hadPending = hasPendingImport(fa);
+            finishFolder(fa);
+            ReceivePlan plan = (!hadPending && precomputedPlan != null) ? precomputedPlan
+                : buildReceivePlan(fa, offer);
+            if (plan == null) {
                 return Result.of(Result.Status.NOT_GAME_FOLDER);
             }
+            boolean incremental = plan.incremental;
+            List<PcShare.Shared> neededFiles = plan.neededFiles;
+            if (incremental && neededFiles.isEmpty()) {
+                deleteTree(part(fa));
+                return Result.of(Result.Status.OK);
+            }
+
             File part = partFrom(context, "computer " + offer.name);
 
             long total = 0;
             long needed = 0;
-            for (PcShare.Shared file : files) {
+            for (PcShare.Shared file : neededFiles) {
                 long have = new File(part, file.name.substring(3)).length();
                 total += file.size;
                 needed += have <= file.size ? file.size - have : file.size;
@@ -365,9 +1043,25 @@ final class GameFiles {
             }
 
             long all = total;
-            PcShare.fetch(offer, files, file -> new File(part, file.name.substring(3)),
-                bytes -> progress.copied(bytes, all), cancelled);
-            return put(part, fa(context), cancelled);
+            int filesTotal = neededFiles.size();
+            PcShare.fetch(offer, neededFiles, file -> new File(part, file.name.substring(3)),
+                (bytes, filesDone) -> progress.copied(bytes, all, filesDone, filesTotal), cancelled);
+            if (incremental) {
+                List<String> relPaths = new ArrayList<>(neededFiles.size());
+                for (PcShare.Shared file : neededFiles) {
+                    String rel = file.name.substring(3);
+                    File fetched = new File(part, rel);
+                    if (isZipArchiveName(fetched.getName()) && !isValidZipHeader(fetched)) {
+                        fetched.delete();
+                        throw new IOException(fetched.getName() + " came incomplete");
+                    }
+                    relPaths.add(rel);
+                }
+                installRepairedFiles(part, fa, relPaths, cancelled);
+                deleteTree(part);
+                return Result.of(Result.Status.OK);
+            }
+            return put(part, fa, cancelled);
         } catch (PcShare.Cancelled e) {
             return Result.of(Result.Status.CANCELLED);
         } catch (IOException | RuntimeException e) {
@@ -401,7 +1095,11 @@ final class GameFiles {
      * is left out, and the result names it; the others come.
      */
     static Result receiveMods(Context context, PcShare.Offer offer, Progress progress, AtomicBoolean cancelled) {
+        if (!storageAccessible(context)) {
+            return Result.failed(context.getString(R.string.storage_permission_needed));
+        }
         try {
+            makeFolder(home(context));
             List<PcShare.Shared> list = new ArrayList<>();
             Map<String, List<PcShare.Shared>> mods = new TreeMap<>(); // each one's folder and its files
             long size = 0;
@@ -662,7 +1360,8 @@ final class GameFiles {
     }
 
     private static void copyFile(ContentResolver resolver, Uri source, File out, byte[] buffer, long done, long total,
-                                 Progress progress, AtomicBoolean cancelled) throws IOException {
+                                 int filesDone, int filesTotal, Progress progress, AtomicBoolean cancelled)
+        throws IOException {
         File folder = out.getParentFile();
         if (folder != null && !folder.isDirectory() && !folder.mkdirs()) {
             throw new IOException("can't make " + folder);
@@ -678,7 +1377,7 @@ final class GameFiles {
                 }
                 to.write(buffer, 0, read);
                 copied += read;
-                progress.copied(done + copied, total);
+                progress.copied(done + copied, total, filesDone, filesTotal);
             }
         } catch (IOException e) {
             // A file cut short would count as copied the next time if its size came out right; it can't, but one
@@ -723,6 +1422,17 @@ final class GameFiles {
     private static String readText(File file) throws IOException {
         try (InputStream in = new java.io.FileInputStream(file)) {
             return readAll(in);
+        }
+    }
+
+    private static String readRawText(File file) throws IOException {
+        try (InputStream in = new java.io.FileInputStream(file)) {
+            java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+            byte[] buffer = new byte[4096];
+            for (int read; (read = in.read(buffer)) > 0; ) {
+                out.write(buffer, 0, read);
+            }
+            return new String(out.toByteArray(), StandardCharsets.UTF_8);
         }
     }
 

@@ -742,6 +742,20 @@ namespace
     return 2;
   }
 
+  int OpenGameFilesBody(
+    lua_State* const L
+  )
+  {
+    const auto opened = platform::process::OpenGameFiles();
+    lua_pushboolean(L, opened ? 1 : 0);
+    if (opened) {
+      lua_pushnil(L);
+    } else {
+      lua_pushstring(L, opened.error().c_str());
+    }
+    return 2;
+  }
+
   template <int (*Body)(lua_State*)>
   int Binding(
     lua_State* const luaContext
@@ -760,6 +774,14 @@ namespace
       nullptr,
       "<global>",
       "bool, string ScfaLogs_Share() - the game's logs to the system's share sheet (Android), for a bug report."
+    );
+    static moho::CScrLuaBinder openGameFiles(
+      moho::SCR_UserLuaInitSet(),
+      "ScfaAndroid_OpenGameFiles",
+      &Binding<&OpenGameFilesBody>,
+      nullptr,
+      "<global>",
+      "bool, string ScfaAndroid_OpenGameFiles() - requests reopening Android's Game files setup screen after the game exits."
     );
   }
 
