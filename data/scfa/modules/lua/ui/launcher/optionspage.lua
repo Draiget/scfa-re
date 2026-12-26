@@ -152,7 +152,7 @@ function LauncherSections(data)
     local groups = {
         { T('Menu and lobby size'), 'menu_scale', 'menu_text_scale' },
         { T('Network diagnostics'), 'scfa_menu_ice_debug', 'scfa_menu_ice_scale' },
-        { T('Hosting'), 'scfa_lobby_rotate_invitations' },
+        { T('Hosting'), 'scfa_lobby_rotate_invitations', 'scfa_lan_files' },
         { T('Notifications'), 'scfa_menu_toasts', 'scfa_menu_desktop', 'scfa_menu_match_sound',
             'scfa_menu_room_alerts', 'scfa_menu_message_notices', 'scfa_menu_party_notices',
             'scfa_menu_friend_notices' },

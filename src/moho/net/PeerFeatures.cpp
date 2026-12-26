@@ -96,6 +96,8 @@ const char* moho::PeerFeatureName(
     return "QueueOverDying";
   case EPeerFeature::ResourceBonus:
     return "ResourceBonus";
+  case EPeerFeature::LanFiles:
+    return "LanFiles";
   }
   return nullptr;
 }

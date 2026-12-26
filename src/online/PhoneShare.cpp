@@ -640,7 +640,7 @@ struct scfa::online::PhoneShare::Impl
   void Accept()
   {
     while (!stop.load()) {
-      const int ready = link::WaitReadable(listener, 500);
+      const int ready = link::WaitReadable(listener, 100); // Stop waits this long at most, on the game's thread
       Reap(false);
       bool idle = false;
       if (std::ranges::none_of(connections, [](const Connection& connection) {
@@ -663,6 +663,11 @@ struct scfa::online::PhoneShare::Impl
       }
       link::NoSigPipe(socket);
       const std::string address = Text(peer.sin_addr);
+      if (settings.admits && !settings.admits(address)) {
+        link::SocketHandle closing = socket;
+        link::CloseSocket(closing);
+        continue;
+      }
       if (!MakeRoom(address)) {
         // Whoever fills the share must not hold it up: a peer that doesn't read is not waited for.
         SetTimeouts(socket, 1, 1);
@@ -801,7 +806,7 @@ struct scfa::online::PhoneShare::Impl
         fromPhone |= Download(connection, *request, keep);
       } else if (request->method == "GET" && request->path == "/apk") {
         fromPhone |= ServeApk(connection, *request);
-      } else if (request->method == "GET" && request->path == "/") {
+      } else if (request->method == "GET" && request->path == "/" && settings.page) {
         fromPhone |= Page(connection, *request);
       } else {
         Respond(socket, 404, "Not Found", "text/plain", "nothing here\n");

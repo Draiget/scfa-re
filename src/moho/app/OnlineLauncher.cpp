@@ -34,6 +34,7 @@
 #include "scfa/core/utils/Logging.h"
 #include "lua/LuaObject.h"
 #include "moho/app/KeptReplays.h"
+#include "moho/app/LanShare.h"
 #include "moho/app/LauncherPaths.h"
 #include "moho/app/NetworkTray.h"
 #include "moho/audio/AudioEngine.h"
@@ -5619,6 +5620,7 @@ std::vector<std::filesystem::path> moho::ONLINE_InitFiles()
 
 void moho::ONLINE_Shutdown()
 {
+  moho::LANSHARE_Shutdown();
   moho::LIBRARY_Shutdown();
   moho::UPDATES_Shutdown();
   if (gService && gService->match != MatchState::Idle && gService->match != MatchState::Failed) {

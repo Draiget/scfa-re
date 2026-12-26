@@ -174,6 +174,7 @@ TEST(
   EXPECT_STREQ(moho::PeerFeatureName(EPeerFeature::CarriedPlayers), "CarriedPlayers");
   EXPECT_STREQ(moho::PeerFeatureName(EPeerFeature::QueueOverDying), "QueueOverDying");
   EXPECT_STREQ(moho::PeerFeatureName(EPeerFeature::ResourceBonus), "ResourceBonus");
+  EXPECT_STREQ(moho::PeerFeatureName(EPeerFeature::LanFiles), "LanFiles");
   // Every build announces the player handicap, so a lobby can tell whose games can play with the option on.
   EXPECT_NE(moho::PeerBuildMask() & moho::PeerFeatureBit(EPeerFeature::ResourceBonus), 0u);
   // Every build announces instant assist, so a lobby can tell whose games can play with the option on.

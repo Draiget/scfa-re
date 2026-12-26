@@ -710,6 +710,31 @@ Strings = {
     ["This game can't look for LAN games: %s"] = 'Игра не может искать игры по LAN: %s',
     ['Type the name you want to play under first (at the top right).'] =
         'Сначала введите имя, под которым будете играть (вверху справа).',
+    ['%s gets the sim mods of this game from this computer.'] =
+        '%s получает моды симуляции этой игры с этого компьютера.',
+    ['%s has the sim mods of this game now.'] = 'У игрока %s теперь есть моды симуляции этой игры.',
+    ["%s doesn't take the sim mods: they stay off."] = '%s не берёт моды симуляции: они остаются выключенными.',
+    ['The game waits for the sim mods of %s.'] = 'Игра ждёт модов симуляции: %s.',
+    ['Asking the host for the map %s'] = 'Запрос карты %s у хозяина',
+    ['Getting the map %s from the host... %d %%'] = 'Карта %s приходит от хозяина... %d %%',
+    ['The map %s is not on this computer; getting it from the host.'] =
+        'Карты %s нет на этом компьютере; она приходит от хозяина.',
+    ["the host didn't answer"] = 'хозяин не ответил',
+    ["the host's answer can't be read"] = 'ответ хозяина не читается',
+    ["the host can't give it"] = 'хозяин не может её передать',
+    ["the host can't give %s: %s"] = 'хозяин не может передать %s: %s',
+    ['Asking the host for the sim mods of this game'] = 'Запрос модов симуляции этой игры у хозяина',
+    ['Getting the sim mod %s from the host (%d of %d)... %d %%'] =
+        'Мод симуляции %s приходит от хозяина (%d из %d)... %d %%',
+    ['The sim mods of this game are here.'] = 'Моды симуляции этой игры на месте.',
+    ["The sim mods of this game didn't come: %s"] = 'Моды симуляции этой игры не пришли: %s',
+    ['Sim mods missing: %s'] = 'Не хватает модов симуляции: %s',
+    ['This game runs sim mods that you lack: %s. Get them from the host? A mod is code that runs in your game.'] =
+        'В этой игре включены моды симуляции, которых у вас нет: %s. Взять их у хозяина? Мод — это код, который выполняется в вашей игре.',
+    ['Get them'] = 'Взять',
+    ['Not now'] = 'Не сейчас',
+    ['You will be ready once the sim mods are here.'] = 'Вы будете готовы, как только придут моды симуляции.',
+    ["You won't be ready once the sim mods are here."] = 'Вы не будете готовы, когда придут моды симуляции.',
     ['Host a LAN game'] = 'Создать игру по LAN',
     ['Co-op mission'] = 'Кооперативная миссия',
     ['A name others see in their list'] = 'Название, которое увидят другие',
@@ -835,6 +860,8 @@ Strings = {
     ['Uploading %.1f MB...'] = 'Загрузка %.1f МБ...',
     ["Uploaded: FAF's vault has %s now."] = 'Загружено: %s теперь в хранилище FAF.',
     ['no answer'] = 'нет ответа',
+    ['the mod files are missing'] = 'файлов мода нет',
+    ['this host has given maps of %s already'] = 'этот хозяин уже передал карт на %s',
     ['Connect to FAF to upload.'] = 'Подключитесь к FAF, чтобы загрузить.',
     -- Campaign (coop.lua, campaigns.lua) and an operation's briefing (briefing.lua)
     ['Saves, films and tutorial'] = 'Сохранения, фильмы и обучение',
