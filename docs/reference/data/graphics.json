@@ -164,6 +164,10 @@
      "console": "ren_RenderScale",
      "states": [
       {
+       "text": "Default",
+       "key": "-1"
+      },
+      {
        "text": "Automatic",
        "key": "0"
       },
@@ -188,6 +192,7 @@
        "key": "50"
       }
      ],
+     "default": "-1",
      "renderers": [
       "D3D11",
       "D3D12",
