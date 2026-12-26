@@ -18,8 +18,10 @@ add_library(scfa_online STATIC
   HostedGame.cpp
   HostReach.cpp
   Json.cpp
+  LanFiles.cpp
   LaunchArgs.cpp
   LauncherHandoff.cpp
+  ModInfo.cpp
   PhoneShare.cpp
   PortMapping.cpp
   QrCode.cpp

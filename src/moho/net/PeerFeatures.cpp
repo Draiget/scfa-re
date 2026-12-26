@@ -99,6 +99,8 @@ const char* moho::PeerFeatureName(
     return "ResourceBonus";
   case EPeerFeature::BuildFromReach:
     return "BuildFromReach";
+  case EPeerFeature::LanFiles:
+    return "LanFiles";
   }
   return nullptr;
 }

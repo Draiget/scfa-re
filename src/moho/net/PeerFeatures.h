@@ -75,6 +75,9 @@ namespace moho
     /// Every build since building from the edge of the range: this client's sim has `EScfaSimFix::BuildFromReach`. A
     /// game with the lobby option on starts only when every player announces it (CMatchLobby checks).
     BuildFromReach = 17,
+    /// Announced in the lobby: this client can give the other players of a LAN game the map and the sim mods it hosts,
+    /// and get them from its host (docs/playing/LAN_FILES.md). A host turns nobody away for a sim mod it can give.
+    LanFiles = 18,
   };
 
   /// The feature's name as the lobby script sees it in `CLobby.GetPeers`' `features` table; nullptr for a bit this

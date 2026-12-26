@@ -29,6 +29,7 @@ add_executable(scfa_lua_tests EXCLUDE_FROM_ALL
   LuaLoadingScreenTests.cpp
   LuaGlassLevelTests.cpp
   LuaHotbuildSetsTests.cpp
+  LuaKeyBindingsTests.cpp
   LuaKeysPageTests.cpp
   LuaPanelMotionTests.cpp
   LuaBattleWindowsTests.cpp
@@ -101,6 +102,9 @@ add_executable(scfa_lua_tests EXCLUDE_FROM_ALL
   LuaLobbySpectatorDelayTests.cpp
   LuaMarkerPlateTests.cpp
   LuaSignsTests.cpp
+  LuaLobbyLanFilesTests.cpp
+  LuaLanModTests.cpp
+  LanPackTests.cpp
   LuaLobbyMapTests.cpp
   LuaLauncherJoinModsTests.cpp
   LuaEscQuitTests.cpp

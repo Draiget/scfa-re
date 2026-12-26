@@ -9,11 +9,14 @@
 // network, until the launcher's Lua calls one of its functions (FafOnline_*), so a game another launcher started
 // behaves as it always did.
 
+#include <atomic>
 #include <cstdint>
 #include <expected>
 #include <filesystem>
 #include <string>
 #include <vector>
+
+#include "online/LanFiles.h"
 
 namespace moho
 {
@@ -85,6 +88,37 @@ namespace moho
    * made by FAF's map generator.
    */
   [[nodiscard]] std::expected<int, std::string> LIBRARY_FetchMap(const std::string& folder);
+
+  /** A map or sim mod of a LAN game, and where its host gives it (online/LanFiles.h). */
+  struct LanFetch
+  {
+    scfa::online::LanWanted wanted;
+    std::string address; ///< the host's, as the lobby's own link has it
+    std::uint16_t port = 0;
+    std::string key;
+    std::string file; ///< the share's name for it
+  };
+
+  /** Starts getting it, installed beside what the player has and usable at once: a job as LIBRARY_FetchMap's. */
+  [[nodiscard]] std::expected<int, std::string> LIBRARY_FetchFromHost(const LanFetch& fetch);
+  /** A map or mod packed for the other players of a LAN game. */
+  struct LanArchive
+  {
+    std::uint64_t packed = 0;   ///< the archive's bytes
+    std::uint64_t unpacked = 0; ///< its files'
+    std::string name;           ///< a mod's, as its mod_info.lua has it
+  };
+
+  /**
+   * The map's or mod's folder packed into the file `archive`, or why the other players wouldn't take it
+   * (online/LanFiles.h). Reads and packs all of it, so for a thread of its own, which `stop` ends at the next file.
+   */
+  [[nodiscard]] std::expected<LanArchive, std::string> LIBRARY_PackForLan(
+    const std::filesystem::path& folder,
+    scfa::online::LanKind kind,
+    const std::filesystem::path& archive,
+    const std::atomic<bool>& stop
+  );
   /// The replay file the game plays for `path`: the path itself, or for FAF's .fafreplay the replay stream inside it,
   /// written to the launcher's downloads; the error when it can't be read.
   [[nodiscard]] std::expected<std::string, std::string> LIBRARY_PlayableReplay(const std::string& path);
