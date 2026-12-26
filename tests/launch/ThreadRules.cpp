@@ -513,7 +513,7 @@ namespace
      Work::Frame,
      "PlaceCurrentThread(placement); PlacementFor(EThreadRole::UserWorker"},
     {"src/moho/audio/AudioEngine.cpp", "readers.emplace_back(", Work::Sound, "no placement call at its start"},
-    {"src/moho/audio/AudioEngine.cpp", "std::thread creator(", Work::Sound, "initializes COM only; no placement call"},
+    {"src/moho/audio/AudioEngine.cpp", "std::thread(", Work::Sound, "initializes COM only; no placement call"},
     {"src/moho/audio/CUserSoundManager.cpp",
      "early.builder = std::thread(",
      Work::Sound,
