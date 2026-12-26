@@ -39,7 +39,8 @@ local function Layer()
     LayoutHelpers.FillParent(layer, frame)
     layer.Width:Set(function() return layer.Right() - layer.Left() end)
     layer.Height:Set(function() return layer.Bottom() - layer.Top() end)
-    layer.Depth:Set(function() return frame.Depth() + 5000 end)
+    local depth = math.max(frame.Depth() + 5000, frame:GetTopmostDepth() + 100)
+    layer.Depth:Set(depth)
     layer:DisableHitTest()
     return layer
 end
@@ -329,7 +330,9 @@ end
 
 -- The design's compact options window (optionsglass.lua), over the world dimmed a little and
 -- still clickable around it; moved by its title band, resized by its edges, its place kept. Nil when it can't open.
-local function OpenGlass()
+local function OpenGlass(opts)
+    opts = opts or {}
+    local onClose = type(opts) == 'function' and opts or opts.onClose
     local Glass = import('/scfa/modules/lua/ui/game/optionsglass.lua')
     local root = Layer()
     Anim.Attach(root)
@@ -364,6 +367,9 @@ local function OpenGlass()
             pcall(self.view.Revert, self.view) -- live previews (volumes) go back
         end
         Anim.Leave(root)
+        if onClose then
+            pcall(onClose)
+        end
     end
     cover.Close = function() dialog:Close() end
     local built, why = pcall(Glass.Build, panel, dialog)
@@ -390,6 +396,9 @@ local function OpenGlass()
     -- The bare panel takes no clicks of its own: the edges and the title band go to the mover, under the window's
     -- controls.
     catcher.Depth:Set(function() return panel.Depth() + 1 end)
+    if type(opts) == 'table' and opts.modal then
+        UIUtil.MakeInputModal(root, nil, function() dialog:Close() end)
+    end
     LOG('GAME MENU: options open (compact)')
     return dialog
 end
@@ -409,15 +418,22 @@ end
 --- page's Key bindings: alone in the glass, or as the page's tab in the Modern look. The game stays
 --- undimmed and clickable around it, so a graphics change shows behind it; it moves by its header and resizes by its
 --- edges. In a low window it takes the screen and stays there.
-function OpenOptions(tab)
+function OpenOptions(tab, opts)
+    if type(opts) == 'function' then
+        opts = { onClose = opts }
+    else
+        opts = opts or {}
+    end
     if currentOptions then
         currentOptions:Close()
     end
-    Theme.UseGameSkin()
+    if SessionIsActive() then
+        Theme.UseGameSkin()
+    end
     -- A low desktop window has it too, as long as its smallest size fits: the launcher's page is the Modern look's.
     if tab ~= 'keys' and Look.Metal() and rawget(_G, 'ScfaUi_Svg') and
         import('/scfa/modules/lua/ui/game/optionsglass.lua').Fits() then
-        local dialog = OpenGlass()
+        local dialog = OpenGlass(opts)
         if dialog then
             return dialog
         end
@@ -463,7 +479,12 @@ function OpenOptions(tab)
     page.Width:Set(function() return page.Right() - page.Left() end)
     page.Height:Set(function() return page.Bottom() - page.Top() end)
     -- What the options page asks of the launcher: its root, and a screen for FAF's profile dialog.
-    local host = { root = root, ownTitle = glass, only = Look.Metal() and tab == 'keys' and tab or nil }
+    local host = {
+        root = root,
+        ownTitle = glass,
+        only = Look.Metal() and tab == 'keys' and tab or nil,
+        noProfile = opts.noProfile == true,
+    }
     function host:OpenScreen(name, build)
         local screen = Group(root, 'game options ' .. name)
         LayoutHelpers.FillParent(screen, root)
@@ -541,9 +562,15 @@ function OpenOptions(tab)
             pcall(view.Revert, view) -- live previews (volumes, the glass) go back; what was applied stays
         end
         Anim.Leave(root)
+        if opts.onClose then
+            pcall(opts.onClose)
+        end
     end
 
     cover.Close = function() dialog:Close() end
+    if opts.modal then
+        UIUtil.MakeInputModal(root, nil, function() dialog:Close() end)
+    end
     LOG('GAME MENU: options open' .. (tab and (', tab ' .. tab) or ''))
     return dialog
 end
