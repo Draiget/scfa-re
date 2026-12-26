@@ -997,7 +997,7 @@ That profile was then replaced by one recorded on 2026-12-23 from the same four 
 
 Changed code keeps working with an older profile: a function that changed is compiled as if unprofiled, so the gain fades slowly and nothing breaks. Code that no recorded game ran is compiled as it would be without a profile, so a new hot path gains nothing until the profile is recorded again. To record: `scfa profile` (on Linux with `libclang-rt-18-dev` as well), which plays each game as a server and as a client, then `scfa profile --store`, and compare with the plain preset, both builds running at once.
 
-**A profile applies in every checkout.** The compiler looks a function up in the profile by its name, and the name of a function that only its own file sees holds the path of that file. Recorded in one folder and used in another, such a function is compiled as if nobody had measured it, without a warning. That is 2,168 of the 10,938 functions that the recorded games ran on Linux and 2,100 of 10,649 on Windows, 15.3 % and 14.3 % of all counts. So [`ScfaPgoNames.cmake`](../../cmake/ScfaPgoNames.cmake) takes the folder out of the names (`-static-func-full-module-prefix=false`, when recording and when using). clang-cl also puts a digest of the path into each name of an anonymous namespace. The stored Windows profile has the file's name there, `?A0x{src/lua/LuaObject.cpp}`, and the configure puts in this checkout's digest. The measurements above and below were made in the folder that recorded.
+**A profile applies in every checkout.** The compiler looks a function up in the profile by its name, and the name of a function that only its own file sees holds the path of that file. Recorded in one folder and used in another, such a function is compiled as if nobody had measured it, without a warning. That is 2,168 of the 10,938 functions that the recorded games ran on Linux and 2,212 of 11,436 on Windows, 15.3 % of all counts on both. So [`ScfaPgoNames.cmake`](../../cmake/ScfaPgoNames.cmake) takes the folder out of the names (`-static-func-full-module-prefix=false`, when recording and when using). clang-cl also puts a digest of the path into each name of an anonymous namespace. The stored Windows profile has the file's name there, `?A0x{src/lua/LuaObject.cpp}`, and the configure puts in this checkout's digest. The measurements above and below were made in the folder that recorded, except those of the Windows profile of 2026-12-26, which were built in another.
 
 - A stored profile holds only functions that a recorded game ran (`llvm-profdata merge -sparse`). The compiler takes a function with a count of zero for cold and makes it small and slow, also one that no headless reaches and the game client runs in each frame.
 - Guard: the configure stops when a name in the profile holds a folder, when fewer than 80 % of the source files that it names are in the checkout, and when the compiler gives a small sample other names than expected. `Programs.FitAProfileToEachCheckout` tests the first two and the digest.
@@ -1027,11 +1027,30 @@ Each value is the median of the rounds. One program differed from round to round
 
 **Profile-guided Windows build.** The `clang-x64-release` preset, which `build.ps1` uses for x64, compiles with `cmake/pgo/headless-windows-x64.profdata`; `clang-x64-release-plain` builds without it. The Tracy profile, debug and server presets don't use it, and x86 can't.
 
-To record the profile again, build `headless` with the `clang-x64-release-pgogen` preset, play each replay twice with `LLVM_PROFILE_FILE` set to a path containing `%p` (once with `--parallel-views --view-bench <file.csv>`, once with `--keep-client-data`), and store the files with `cmake/ScfaPgoNames.cmake`, as above.
+To record the profile again, build `headless` with the `clang-x64-release-pgogen` preset, play each replay twice with `/simworkers 3` (without sim workers the functions of the worker pool get no counts) and `LLVM_PROFILE_FILE` set to a path containing `%p` (once with `--parallel-views --view-bench <file.csv>`, once with `--keep-client-data`), and store the files with `cmake/ScfaPgoNames.cmake`, as above.
 
-The stored one was recorded with server mode compiled in (the default since then), from 8 replays of the extended set (26902315, 26881085, 26930624, 26943656, 26883423, 26989770, 26928211, 27004084), all matching. A profile recorded without server mode leaves the functions server mode changes without counts, which made 27034831 play about twice as slowly.
+The stored one was recorded on 2026-12-26 with server mode compiled in and 3 sim workers, from 8 replays of the extended set (26902315, 26881085, 26930624, 26943656, 26883423, 26989770, 26928211, 27004084), all matching. A profile recorded without server mode leaves the functions server mode changes without counts, which made 27034831 play about twice as slowly.
 
-Wall time against the plain preset, both running on a shared machine: 18.8 % lower on those 8 replays, and 6.8 % lower on 3 it wasn't recorded from (26975290, 26953273, 27034831), with no mismatch on any of them.
+The recorded build was not quite this code: it had a switch, off, that runs the pieces of parallel work in another order. That touched the sim's worker pool and job stream, the parallel marking of the Lua collector and a line of headless's report, and its memory watch lacked a later fix. The counts of eight functions don't fit this code and were taken out; those of the collector fit. Five of the eight have the counts of the profile before, doubled, because that one had half the counts in functions that stayed the same; `CSimWorkerPool::Run`, `CSimWorkerPool::StartAsync` and `HEADLESS_Main` have none until the next recording. Of the other functions, 48 lose their counts, templates of the C++ library and `main`; with the profile before it was 275, some of the sim's busiest among them.
+
+Headless with it against headless with the profile before, both at the same time, the same Windows programs under Wine on a Linux server, where the processor's counters can be read. No sim workers, two rounds with the processor cores swapped, the two replays with `--keep-client-data`. Only the instructions are firm here; cycles and time have both rounds in brackets:
+
+| Game | Instructions | Cycles | Mean time of a step |
+|---|---|---|---|
+| 26953273 (not recorded) | -4.7 % | -3.0 % (-2.0, -4.0) | -2.6 % (-1.7, -3.5) |
+| 26943656 (recorded) | -5.4 % | -2.4 % (-2.3, -2.6) | -2.2 % (-2.3, -2.1) |
+| Burial Mounds with 8,000 units, 600 steps (not recorded) | -2.8 % | -1.3 % (+0.2, -2.8) | -0.9 % (+0.5, -2.3) |
+
+- **Windows itself:** 26953273 with `--keep-client-data`, every thread held on one core, four rounds: cycles -2.1 % (95 % interval -4.2 to 0.0 %), the mean step -2.1 % (-3.7 to -0.4 %).
+- **Cycles, more rounds:** in eight rounds of 26953273 under Wine with the recorded code and all of its counts, -2.9 % (-3.8 to -2.0 %).
+- **3 sim workers, four rounds:** instructions -4.1 % in 26953273 and -2.5 % in Burial Mounds, cycles -1.9 % and -1.3 %. The mean step was 2.0 % and 1.4 % shorter, less than the rounds differ.
+- **A server's views:** 26953273 with `--parallel-views --view-bench`, two rounds: instructions -8.6 %, building the views of a step 10.8 to 10.0 ms.
+- **The slow steps gain nothing.** The slowest 1 % are mostly full collections of the Lua memory; they and the 99th percentile stayed the same within what the rounds differ.
+- **Same game:** ten replays on Windows with 3 sim workers match, seven of them not recorded.
+
+Of 14 runs of 26953273 under Wine with the profile before, two took 1.6 % fewer instructions in the same cycles. The cause isn't known, and they are counted.
+
+Wall time against the plain preset was measured with an earlier profile only, both running on a shared machine: 18.8 % lower on those 8 replays, and 6.8 % lower on 3 it wasn't recorded from (26975290, 26953273, 27034831), with no mismatch on any of them.
 
 The last line it prints is `VERDICT ended=<True|False> mismatches=<n> crash=<True|False>`, the verdict the replay tools read (`tools/replay-parity/replayfile.py`). `ended` is the sim's Lua `Sync.GameEnded`, which the game reports to FAF; the run itself stops at the sim's game-over beat (a victory, or the end of the recorded commands). A replay that is refused before its first beat (bad input, exit code 4; the `ERROR` line above says why) prints `VERDICT ended=False not-played crash=False`: nothing was compared, so the line has no mismatch count.
 
