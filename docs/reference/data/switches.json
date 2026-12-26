@@ -9080,7 +9080,7 @@
    "default": "off",
    "startup": "startup flag",
    "applies": "lobby",
-   "text": "Test switch: the host's lobby screen presses Load save 5 s after it opens, then the newest save in the list, each through its button's own click handler (with `/restoresavelobbylaunch` the host then launches once the lobby matches the save)"
+   "text": "Test switch: the host's lobby screen presses Load save 5 s after it opens, then the newest save in the list, each through its button's own click handler (with `/restoresavelobbylaunch` the host then launches once the lobby matches the save). In a skirmish it only presses Load save"
   },
   {
    "names": [
