@@ -1571,7 +1571,16 @@ function Modal(root, width, height, opts)
     local cover = Theme.Rect(root, dim)
     LayoutHelpers.FillParent(cover, root)
     Theme.SizeFromEdges(cover)
-    cover.Depth:Set(function() return root.Depth() + 500 end)
+    -- Over the root's screen and every dialog that is open on it, as the game's options are when their Key bindings ask
+    -- for a key: at one depth the older dialog's controls would be drawn over the newer one and take its clicks.
+    local level = 1
+    for _, below in OpenCovers() do
+        if below.root == root then
+            level = math.max(level, below.level + 1)
+        end
+    end
+    cover.level = level
+    cover.Depth:Set(function() return root.Depth() + 500 * level end)
     if opts.see then
         cover:DisableHitTest()
     else
