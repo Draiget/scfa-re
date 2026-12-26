@@ -1238,12 +1238,22 @@ function TextView(parent)
     return view
 end
 
+local flagPaths = {} -- positive FlagPath cache (code -> path); misses are not cached so late mounts still resolve
+
 --- A country's flag as FAF ships them (/countries/<code>.dds, lower case), or nil for none (or FAF's "world").
 function FlagPath(country)
-    if country and country ~= '' and string.lower(country) ~= 'world' then
-        local path = UIUtil.UIFile('/countries/' .. string.lower(country) .. '.dds')
-        if DiskGetFileInfo(path) then
-            return path
+    if country and country ~= '' then
+        local code = string.lower(country)
+        if code ~= 'world' then
+            local cached = flagPaths[code]
+            if cached then
+                return cached
+            end
+            local path = UIUtil.UIFile('/countries/' .. code .. '.dds')
+            if DiskGetFileInfo(path) then
+                flagPaths[code] = path
+                return path
+            end
         end
     end
     return nil
@@ -1333,15 +1343,25 @@ function PlayerTag(parent, size, onClick)
     tag.avatar:DisableHitTest()
     LayoutHelpers.SetDimensions(tag.avatar, avatarHigh * 2, avatarHigh)
     LayoutHelpers.AtVerticalCenterIn(tag.avatar, tag)
-    tag.avatar.Left:Set(function() return tag.Left() end)
     Theme.SetVisible(tag.avatar, false)
     tag.clan = Theme.Text(tag, '', size or 13, C.accent)
     LayoutHelpers.AtVerticalCenterIn(tag.clan, tag)
     tag.name = Theme.Text(tag, '', size or 13, C.text)
     LayoutHelpers.AtVerticalCenterIn(tag.name, tag)
-    -- Placed from the start (no flag, no clan) so a tag a list makes before its first :Set has edges to draw with.
-    tag.clan.Left:Set(tag.Left)
-    tag.name.Left:Set(function() return tag.clan.Right() end)
+    local afterFlagVar = NewLazyVar(0)
+    local afterAvatarVar = NewLazyVar(0)
+    local clanGapVar = NewLazyVar(0)
+    -- Placed from the start (no flag, no clan) so a tag a list makes before its first :Set has edges to draw with;
+    -- LazyVar inputs avoid reallocating layout closures on every row change.
+    if afterFlagVar and afterAvatarVar and clanGapVar then
+        tag.avatar.Left:Set(function() return tag.Left() + afterFlagVar() end)
+        tag.clan.Left:Set(function() return tag.Left() + afterAvatarVar() end)
+        tag.name.Left:Set(function() return tag.clan.Right() + clanGapVar() end)
+    else
+        tag.avatar.Left:Set(function() return tag.Left() end)
+        tag.clan.Left:Set(tag.Left)
+        tag.name.Left:Set(function() return tag.clan.Right() end)
+    end
     LayoutHelpers.SetHeight(tag, (size or 13) + 8)
     tag.Width:Set(function() return tag.name.Right() - tag.Left() end)
     local flagCountry, flagPath, hasClan = nil, nil, false
@@ -1350,8 +1370,13 @@ function PlayerTag(parent, size, onClick)
     local function Place()
         local afterFlag = flagPath and Scale(26) or 0
         local afterAvatar = afterFlag + (avatarPath and Scale(avatarHigh * 2 + 6) or 0)
-        tag.avatar.Left:Set(function() return tag.Left() + afterFlag end)
-        tag.clan.Left:Set(function() return tag.Left() + afterAvatar end)
+        if afterFlagVar and afterAvatarVar then
+            afterFlagVar:Set(afterFlag)
+            afterAvatarVar:Set(afterAvatar)
+        else
+            tag.avatar.Left:Set(function() return tag.Left() + afterFlag end)
+            tag.clan.Left:Set(function() return tag.Left() + afterAvatar end)
+        end
     end
     -- In a column or a row with something after the name (tag.roomRight, the edge the tag may reach): whether flag,
     -- picture, clan and name fit before it. The picture gives way first, the name never.
@@ -1364,7 +1389,15 @@ function PlayerTag(parent, size, onClick)
         return tag.Left() + need <= tag.roomRight()
     end
     local function ShowAvatar(self)
-        local path = self.avatarUrl and Avatars.Get(self.avatarUrl, self) or nil
+        if not self.avatarUrl then
+            if avatarPath ~= nil then
+                avatarPath = nil
+                Place()
+                Theme.SetVisible(self.avatar, false)
+            end
+            return
+        end
+        local path = Avatars.Get(self.avatarUrl, self)
         if path and not Fits() then
             path = nil
         end
@@ -1409,9 +1442,14 @@ function PlayerTag(parent, size, onClick)
         self.avatarUrl = avatar or nil
         clan = clan or ''
         Theme.SetText(self.clan, clan ~= '' and ('[' .. clan .. ']') or '')
-        if hasClan ~= (clan ~= '') then
-            hasClan = clan ~= ''
-            self.name.Left:Set(function() return self.clan.Right() + (hasClan and Scale(5) or 0) end)
+        local nowHasClan = clan ~= ''
+        if hasClan ~= nowHasClan then
+            hasClan = nowHasClan
+            if clanGapVar then
+                clanGapVar:Set(hasClan and Scale(5) or 0)
+            else
+                self.name.Left:Set(function() return self.clan.Right() + (hasClan and Scale(5) or 0) end)
+            end
         end
         Theme.SetText(self.name, self.login or '')
         Theme.SetColor(self.name, self.color)
@@ -1492,14 +1530,12 @@ function CloseNewest()
     return true
 end
 
---- What the open dialogs cover, in pixels: left, top, right and bottom of each in one list; the whole screen for a
---- dimmed one, the panel for one made with opts.see.
-function ModalBoxes()
+local function CoverBoxes(includeDropdowns)
     local boxes = {}
     local frame = GetFrame(0)
     for _, cover in OpenCovers() do
-        if cover.panel then
-            local box = cover.see and not IsDestroyed(cover.panel) and cover.panel or frame
+        if includeDropdowns or cover.panel then
+            local box = (cover.panel and cover.see and not IsDestroyed(cover.panel)) and cover.panel or frame
             table.insert(boxes, box.Left())
             table.insert(boxes, box.Top())
             table.insert(boxes, box.Right())
@@ -1507,6 +1543,18 @@ function ModalBoxes()
         end
     end
     return boxes
+end
+
+--- What the open dialogs cover, in pixels: left, top, right and bottom of each in one list; the whole screen for a
+--- dimmed one, the panel for one made with opts.see.
+function ModalBoxes()
+    return CoverBoxes(false)
+end
+
+--- What open dialogs and dropdown covers take in pixels for touch menu routing (left, top, right, bottom of each):
+--- the whole screen for dimmed modals or full-screen dropdown catchers, and the panel for `opts.see` modals.
+function MenuCoverBoxes()
+    return CoverBoxes(true)
 end
 
 --- A dimmed cover over the whole screen that takes every click, with a bracketed panel in its middle, no larger than the
@@ -1523,7 +1571,16 @@ function Modal(root, width, height, opts)
     local cover = Theme.Rect(root, dim)
     LayoutHelpers.FillParent(cover, root)
     Theme.SizeFromEdges(cover)
-    cover.Depth:Set(function() return root.Depth() + 500 end)
+    -- Over the root's screen and every dialog that is open on it, as the game's options are when their Key bindings ask
+    -- for a key: at one depth the older dialog's controls would be drawn over the newer one and take its clicks.
+    local level = 1
+    for _, below in OpenCovers() do
+        if below.root == root then
+            level = math.max(level, below.level + 1)
+        end
+    end
+    cover.level = level
+    cover.Depth:Set(function() return root.Depth() + 500 * level end)
     if opts.see then
         cover:DisableHitTest()
     else
@@ -1715,9 +1772,12 @@ function DialogHeight(most)
     return math.min(most, height - (Theme.Low() and 16 or 60))
 end
 
---- Lets a finger dragged over `area` take `list` along, row by row (docs/playing/TOUCH_CONTROLS.md, "Menus"): area says what
+--- Lets a finger dragged over `area` take `list` along (docs/playing/TOUCH_CONTROLS.md, "Menus"): area says what
 --- FAF's own lists say of themselves. list:Scrolled() -> first, shown, total; ScrollTo(first) shows it from that row on.
-function FollowFinger(area, list, ScrollTo)
+--- Lists with sub-row scrolling (`smooth == true`, `ScrollToFloat`, or `Jump`) also expose `area.ScrollTouch` for 1:1
+--- pixel drags and inertial fling glides; its 'stop' answers whether the list was gliding, as the tap that stops a list
+--- clicks nothing (TouchMenus.cpp).
+function FollowFinger(area, list, ScrollTo, smooth)
     area.IsScrollable = function(self, axis)
         return axis == 'Vert'
     end
@@ -1729,21 +1789,91 @@ function FollowFinger(area, list, ScrollTo)
         local first, shown, total = list:Scrolled()
         ScrollTo(math.max(1, math.min(first + lines, total - shown + 1)))
     end
+    if smooth == true or list.ScrollToFloat ~= nil or list.Jump ~= nil then
+        local flingKey = {}
+        local boostKey = {}
+        local function AreaHeight()
+            local h = area.Height and area.Height() or 0
+            if h <= 0 and area.Top and area.Bottom then
+                h = area.Bottom() - area.Top()
+            end
+            return h
+        end
+        local function StopFling()
+            return Anim.StopFollow ~= nil and Anim.StopFollow(flingKey) == true
+        end
+        local function SetBoost(on)
+            if Anim.Boost then
+                Anim.Boost(boostKey, on)
+            end
+        end
+        area.ScrollTouch = function(self, mode, value)
+            if mode == 'stop' then
+                local gliding = StopFling()
+                SetBoost(false)
+                return gliding
+            elseif mode == 'drag' then
+                StopFling()
+                SetBoost(true)
+                local first, shown, total = list:Scrolled()
+                local height = AreaHeight()
+                if shown > 0 and height > 0 and total > shown then
+                    local maxFirst = math.max(1, total - shown + 1)
+                    local nextFirst = math.max(1, math.min(first - (value or 0) * (shown / height), maxFirst))
+                    ScrollTo(nextFirst)
+                end
+            elseif mode == 'fling' then
+                SetBoost(false)
+                if Anim.Fling then
+                    Anim.Fling(flingKey, value, {
+                        getState = function()
+                            local cur, curShown, curTotal = list:Scrolled()
+                            local curH = AreaHeight()
+                            local curMax = math.max(1, curTotal - curShown + 1)
+                            local pxPerUnit = (curShown > 0 and curH > 0) and (curH / curShown) or 0
+                            return cur, 1, curMax, pxPerUnit
+                        end,
+                        apply = ScrollTo,
+                    })
+                else
+                    StopFling()
+                end
+            end
+        end
+        if list.ScrollWheel then
+            local origWheel = list.ScrollWheel
+            list.ScrollWheel = function(self, ...)
+                StopFling()
+                return origWheel(self, unpack(arg))
+            end
+        end
+        local prevDestroy = area.OnDestroy
+        area.OnDestroy = function(self)
+            StopFling()
+            SetBoost(false)
+            if prevDestroy then
+                prevDestroy(self)
+            end
+        end
+    end
 end
 
 --- A thin scrollbar along `area`'s right edge for a list with `Scrolled()` -> first, shown, total, a `top` (its first
 --- row) and `Paint()`. The thumb can be dragged, a click on the track moves the thumb's middle there, and the bar
 --- widens under the mouse; a list may give `ScrollTo(first)` for anything more than `top` and `Paint`.
-function ScrollMark(area, list)
-    local track = Theme.Rect(area, C.line)
-    track.Right:Set(area.Right)
+--- Optional `host` parents the bar (`track`, `thumb`, `hit`) along `host.Right` (unclipped, in an outer gutter) while
+--- keeping its vertical bounds and touch scrolling on `area`.
+function ScrollMark(area, list, host)
+    local bar = host or area
+    local track = Theme.Rect(bar, C.line)
+    track.Right:Set(bar.Right)
     track.Top:Set(area.Top)
     track.Bottom:Set(area.Bottom)
     track.Width:Set(Scale(3))
     track.Height:Set(function() return track.Bottom() - track.Top() end)
     track:DisableHitTest()
-    local thumb = Theme.Rect(area, C.accent)
-    thumb.Right:Set(area.Right)
+    local thumb = Theme.Rect(bar, C.accent)
+    thumb.Right:Set(bar.Right)
     thumb.Width:Set(Scale(3))
     -- Edges from the start: a parent's Show shows the thumb too, before Update has placed it (a thumb with only a
     -- height asks its top for its bottom and its bottom for its top).
@@ -1792,8 +1922,8 @@ function ScrollMark(area, list)
     end
 
     -- The mouse's side of the bar: wider than the line so it is easy to hit, over the list's own controls.
-    local hit = Theme.Rect(area, C.clear)
-    hit.Right:Set(area.Right)
+    local hit = Theme.Rect(bar, C.clear)
+    hit.Right:Set(bar.Right)
     hit.Top:Set(area.Top)
     hit.Bottom:Set(area.Bottom)
     hit.Width:Set(Scale(12))
@@ -1804,6 +1934,9 @@ function ScrollMark(area, list)
             return false
         end
         if event.Type == 'WheelRotation' then
+            if area.ScrollTouch then
+                area:ScrollTouch('stop', 0)
+            end
             if list.ScrollWheel then
                 list:ScrollWheel(event)
                 return true
@@ -1823,6 +1956,9 @@ function ScrollMark(area, list)
             over = false
             Style()
         elseif event.Type == 'ButtonPress' and event.Modifiers.Left then
+            if area.ScrollTouch then
+                area:ScrollTouch('stop', 0)
+            end
             local y = event.MouseY
             if y >= thumb.Top() and y <= thumb.Bottom() then
                 mark.offset = y - thumb.Top()
@@ -1868,6 +2004,15 @@ function ScrollMark(area, list)
             local drag = mark.drag
             mark.drag = nil
             drag:Destroy()
+        end
+    end
+    if host then
+        -- A finger looks for the list from what is under it up, and the bar isn't in `area`: it says what `area` does.
+        for _, name in { 'IsScrollable', 'GetScrollValues', 'ScrollLines', 'ScrollTouch' } do
+            local answer = area[name]
+            if answer then
+                hit[name] = function(self, a, b) return answer(area, a, b) end
+            end
         end
     end
     mark.hit = hit
@@ -2218,13 +2363,27 @@ function VirtualList(parent, columns, onPick, opts)
         end
     end
 
+    local ringBuffer = opts.ringBuffer == true
     local function MakeRow(index)
         local row = Theme.Rect(content, C.clear)
         row.rowColor = C.clear
         local function CellDepth() return row.Depth() + 1 end
         row.Left:Set(content.Left)
         row.Right:Set(content.Right)
-        row.Top:Set(function() return content.Top() + (index - 1) * Scale(rowHeight) end)
+        if ringBuffer then
+            local offsetPx = (index - 1) * Scale(rowHeight)
+            local offsetVar = NewLazyVar(offsetPx)
+            row.offsetVar = offsetVar
+            row.offsetPx = offsetPx
+            row.place = index
+            if offsetVar then
+                row.Top:Set(function() return content.Top() + offsetVar() end)
+            else
+                row.Top:Set(function() return content.Top() + row.offsetPx end)
+            end
+        else
+            row.Top:Set(function() return content.Top() + (index - 1) * Scale(rowHeight) end)
+        end
         LayoutHelpers.SetHeight(row, rowHeight)
         row.Width:Set(function() return row.Right() - row.Left() end)
         row.cells = {}
@@ -2267,9 +2426,11 @@ function VirtualList(parent, columns, onPick, opts)
             end
             -- A row the mouse leaves after its item went (a game that closed) still stops being the one under it.
             if event.Type == 'MouseExit' then
-                if list.hoverRow == self then
+                local over = list.hoverRow
+                -- In a ring the rows may have moved on since the mouse came: another one is lit in this one's place.
+                if over and (ringBuffer or over == self) then
                     list.hoverRow = false
-                    PaintRowColor(self)
+                    PaintRowColor(over)
                     UpdateHover()
                 end
                 return false
@@ -2314,6 +2475,11 @@ function VirtualList(parent, columns, onPick, opts)
         end
         for i = count + 1, wanted do
             table.insert(self.rows, MakeRow(i))
+        end
+        if ringBuffer and table.getn(self.rows) ~= count then
+            for _, row in self.rows do
+                row.boundKey = nil
+            end
         end
     end
 
@@ -2391,6 +2557,52 @@ function VirtualList(parent, columns, onPick, opts)
         return rowScroller:Scrolled()
     end
 
+    local function BindRow(row, item, selected)
+        if row.mapFrame then
+            local visible = item ~= nil and row.mapFrame.Right() <= row.cells[mapColumn].Right()
+            Theme.SetVisible(row.mapFrame, visible)
+            row.mapFrame:SetMap(visible and columns[mapColumn].mapThumbnail(item) or nil)
+        end
+        if item then
+            for c, column in columns do
+                if column.kind == 'player' then
+                    local player = column[3](item)
+                    if player then
+                        player.color = selected and C.accent or (player.color or item.color or column[4] or C.text)
+                    end
+                    row.cells[c]:Set(player)
+                    Theme.SetVisible(row.cells[c], player ~= nil)
+                elseif column.kind == 'badge' then
+                    local badge = column[3](item)
+                    local cell = row.cells[c]
+                    local room = cell.roomRight() - cell.Left()
+                    if badge and room > 0 then
+                        cell:SetTag(badge[1] or badge.text or '', badge[2] or badge.color or C.muted, room)
+                    end
+                    -- Not in a column left out for want of room.
+                    Theme.SetVisible(cell, badge ~= nil and room > 0)
+                else
+                    if column.thumbnail then
+                        row.thumbnail:ShowPath(column.thumbnail(item))
+                    end
+                    Theme.SetText(row.cells[c], column[3](item) or '')
+                    Theme.SetColor(row.cells[c], selected and C.accent or (item.color or column[4] or C.text))
+                end
+            end
+        else
+            for c, column in columns do
+                if column.kind == 'player' or column.kind == 'badge' then
+                    Theme.SetVisible(row.cells[c], false)
+                else
+                    if column.thumbnail then
+                        row.thumbnail:ShowPath(nil)
+                    end
+                    Theme.SetText(row.cells[c], '')
+                end
+            end
+        end
+    end
+
     function list:Paint(fromScroller)
         self:EnsureRows()
         self:Arrange()
@@ -2398,54 +2610,43 @@ function VirtualList(parent, columns, onPick, opts)
         for _, paint in sortPaints do
             paint()
         end
-        for i, row in self.rows do
-            local item = self.shown[self.top + i - 1]
-            row.item = item
-            if row.mapFrame then
-                local visible = item ~= nil and row.mapFrame.Right() <= row.cells[mapColumn].Right()
-                Theme.SetVisible(row.mapFrame, visible)
-                row.mapFrame:SetMap(visible and columns[mapColumn].mapThumbnail(item) or nil)
+        if ringBuffer then
+            local rowCount = table.getn(self.rows)
+            local pitch = Scale(rowHeight)
+            -- The mouse rests on a place of the list, and the engine says nothing when another row moves under it.
+            local over = self.hoverRow and self.hoverRow.place
+            if over then
+                self.hoverRow = over <= rowCount and self.rows[math.mod(self.top + over - 2, rowCount) + 1] or false
             end
-            if item then
-                local selected = item.key == self.selectedKey
-                for c, column in columns do
-                    if column.kind == 'player' then
-                        local player = column[3](item)
-                        if player then
-                            player.color = selected and C.accent or (player.color or item.color or column[4] or C.text)
-                        end
-                        row.cells[c]:Set(player)
-                        Theme.SetVisible(row.cells[c], player ~= nil)
-                    elseif column.kind == 'badge' then
-                        local badge = column[3](item)
-                        local cell = row.cells[c]
-                        local room = cell.roomRight() - cell.Left()
-                        if badge and room > 0 then
-                            cell:SetTag(badge[1] or badge.text or '', badge[2] or badge.color or C.muted, room)
-                        end
-                        -- Not in a column left out for want of room.
-                        Theme.SetVisible(cell, badge ~= nil and room > 0)
-                    else
-                        if column.thumbnail then
-                            row.thumbnail:ShowPath(column.thumbnail(item))
-                        end
-                        Theme.SetText(row.cells[c], column[3](item) or '')
-                        Theme.SetColor(row.cells[c], selected and C.accent or (item.color or column[4] or C.text))
+            for i = 1, rowCount do
+                local itemIndex = self.top + i - 1
+                local row = self.rows[math.mod(itemIndex - 1, rowCount) + 1]
+                row.place = i
+                local item = self.shown[itemIndex]
+                local wantPx = (i - 1) * pitch
+                if row.offsetPx ~= wantPx then
+                    row.offsetPx = wantPx
+                    if row.offsetVar then
+                        row.offsetVar:Set(wantPx)
                     end
                 end
-            else
-                for c, column in columns do
-                    if column.kind == 'player' or column.kind == 'badge' then
-                        Theme.SetVisible(row.cells[c], false)
-                    else
-                        if column.thumbnail then
-                            row.thumbnail:ShowPath(nil)
-                        end
-                        Theme.SetText(row.cells[c], '')
-                    end
+                local key = item and item.key or false
+                local selected = item ~= nil and key == self.selectedKey
+                if not (fromScroller and row.item == item and row.boundKey == key and row.boundSelected == selected) then
+                    row.item = item
+                    row.boundKey = key
+                    row.boundSelected = selected
+                    BindRow(row, item, selected)
                 end
+                PaintRowColor(row)
             end
-            PaintRowColor(row)
+        else
+            for i, row in self.rows do
+                local item = self.shown[self.top + i - 1]
+                row.item = item
+                BindRow(row, item, item ~= nil and item.key == self.selectedKey)
+                PaintRowColor(row)
+            end
         end
         -- The item under the mouse changes with the mouse, and also when the list moves under it.
         UpdateHover()
@@ -2473,7 +2674,7 @@ function VirtualList(parent, columns, onPick, opts)
         rowScroller:SyncTo(1)
     end
 
-    list.mark = ScrollMark(body, list)
+    list.mark = ScrollMark(body, list, list)
     Theme.WheelArea(body, function(_, _, event)
         list:ScrollWheel(event)
     end)
@@ -2603,7 +2804,7 @@ end
 
 --- A list that opens under `anchor` and closes on a pick or a click anywhere else. items: { {text, key, color,
 --- icon (texture path), swatch (colour), ticked (true or false: a box before it)}, ... }; onPick(item). opts.width
---- (units), opts.maxRows.
+--- (units), opts.maxRows, opts.onDoubleClick(): the click that opened it was a left double click's first.
 function Dropdown(anchor, items, onPick, opts)
     opts = opts or {}
     local frame = GetFrame(0)
@@ -2753,6 +2954,9 @@ function Dropdown(anchor, items, onPick, opts)
     catcher.HandleEvent = function(self, event)
         if event.Type == 'ButtonPress' or event.Type == 'ButtonDClick' then
             Close()
+            if event.Type == 'ButtonDClick' and event.Modifiers.Left and opts.onDoubleClick then
+                opts.onDoubleClick()
+            end
             return true
         end
         return event.Type == 'WheelRotation'

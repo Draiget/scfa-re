@@ -11,8 +11,8 @@ scfa_stored_profile(
   MACOS headless-macos-arm64.profdata
   ANDROID headless-macos-arm64.profdata # the same processor family and the same software x87
   ANDROID+X64 "-- only emulators run it (cmake/settings/processors.cmake)"
-  # Microsoft writes the size of a pointer into the name of a function: 1,048 of the 10,652 in the profile have the same
-  # name in a 32-bit build, with 3.7 % of the counts. Nobody recorded one of its own yet.
+  # Microsoft writes the size of a pointer into the name of a function: about one in six of those in the profile has the
+  # same name in a 32-bit build, with less than a tenth of the counts. Nobody recorded one of its own yet.
   WINDOWS+X86 "-- the 64-bit profile does not know its functions (https://learn.microsoft.com/cpp/build/reference/decorated-names)")
 
 # ---- The compiler ----
@@ -86,6 +86,15 @@ scfa_setting(cold-code-link link "the same, for what is compiled in the linker" 
   LINUX -fsplit-machine-functions
   MACOS "-- the compiler does it for ELF programs only (https://clang.llvm.org/docs/ClangCommandLineReference.html#cmdoption-clang-fsplit-machine-functions)"
   ANDROID -fsplit-machine-functions)
+
+# Only the programs that the checks run on a Linux host. The system calls of the static bionic for ARM64 branch to
+# __set_errno_internal, which has to lie within 1 MB. With a profile the linker lays functions by who calls whom, and moved
+# the calls 2.8 MB away from it. What people get takes bionic from the phone and keeps that order.
+scfa_setting(static-libc-together link "the static C library reaches its own functions" FOR everything WHEN STATIC_LIBC PROFILE
+  WINDOWS "-- only Android's programs for the checks have a static C library (cmake/ScfaPosix.cmake)"
+  LINUX "-- only Android's programs for the checks have a static C library (cmake/ScfaPosix.cmake)"
+  MACOS "-- only Android's programs for the checks have a static C library (cmake/ScfaPosix.cmake)"
+  ANDROID -Wl,--call-graph-profile-sort=none)
 
 # The second option changes no byte of an object. ccache takes its value for the place of the counts, in place of the build
 # folder (https://github.com/ccache/ccache/blob/v4.14.4/src/ccache/ccache.cpp#L2599-L2618): without it no other checkout
@@ -181,7 +190,7 @@ scfa_setting(drop-unused-release link "the same, for Windows" FOR everything WHE
 scfa_setting(fold-equal link "equal functions are one" FOR everything WHEN OPTIMIZED UNLESS CALL_HASH LINE_COUNTS
   WINDOWS /OPT:ICF
   LINUX -Wl,--icf=safe
-  LINUX+RECORD "-- it warns about LLVM 18's library that writes the counts, stripped like the C++ one, and a warning stops the link (cmake/ScfaLinuxLibcxx.cmake)"
+  LINUX+RECORD "-- it warns about LLVM's library that writes the counts, stripped like the C++ one, and a warning stops the link (cmake/ScfaLinuxLibcxx.cmake)"
   MACOS "-- Apple's linker does it by itself (https://keith.github.io/xcode-man-pages/ld.1.html#no_deduplicate)"
   ANDROID -Wl,--icf=safe)
 

@@ -23,6 +23,7 @@
 #include <cstdint>
 #include <expected>
 #include <filesystem>
+#include <functional>
 #include <map>
 #include <memory>
 #include <optional>
@@ -99,6 +100,12 @@ namespace scfa::online
     std::chrono::seconds idle{15 * 60};
     /** How long a connection may take to send a request's whole head. */
     std::chrono::milliseconds requestTime{10000};
+    /**
+     * Called on a connection's thread as it ends, for the tests, which hold it there: false once its last answer is
+     * out, true once the peer can also see the connection closed. Several threads may be in it at once, and stopping
+     * the share waits for them all: whoever holds them lets them go first.
+     */
+    std::function<void(bool closed)> ending;
   };
 
   struct PhoneShareState

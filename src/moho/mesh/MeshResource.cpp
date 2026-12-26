@@ -2,6 +2,8 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "moho/mesh/MeshPrivate.h"
 
+#include "moho/mesh/TeamColourMask.h"
+#include "scfa/gal/LongFrameLog.h"
 #include "scfa/gal/RenderProfiler.h"
 
 namespace moho
@@ -266,7 +268,9 @@ namespace moho
   void MeshLOD::Clear()
   {
     autoLevels.reset();
+    comingLevels.reset();
     autoLevelsTried = false;
+    teamColourLod = nullptr;
     res.reset();
     lodBlueprintCopy.reset();
     mat = MeshMaterial();
@@ -349,19 +353,23 @@ namespace moho
       autoLevelsTried = true;
       const SScmFile* const file = res ? res->mFile.get() : nullptr;
       if (file != nullptr) {
-        const scfa::gal::CpuProfileScope profile("MeshAutoLodBuild");
-        auto made = std::make_shared<autolod::LevelSet>(autolod::Generate(
+        comingLevels = autolod::GenerateInBackground(
           scm_file::GetVertices(*file),
           file->mVertexCount,
           scm_file::GetIndices(*file),
           file->mIndexCount,
           autolod::Options{}
-        ));
-        if (!made->levels.empty()) {
-          autoLevels = std::move(made);
+        );
+      }
+    } else if (comingLevels != nullptr) {
+      autolod::TendBackground();
+      if (comingLevels->ready.load(std::memory_order_acquire)) {
+        if (!comingLevels->levels.levels.empty()) {
+          autoLevels = std::shared_ptr<const autolod::LevelSet>(comingLevels, &comingLevels->levels);
           // Batches made before hold only the model's own indices.
           ResetBatches();
         }
+        comingLevels.reset();
       }
     }
     return autoLevels.get();
@@ -387,6 +395,7 @@ namespace moho
     CResourceWatcher* const ownerWatcher
   )
   {
+    const scfa::gal::FramePartScope part(scfa::gal::FramePart::ModelLoad); // Added in our engine implementation
     Clear();
 
     lodBlueprintCopy.reset(new RMeshBlueprintLOD(blueprintLod));
@@ -454,6 +463,7 @@ namespace moho
     lods.clear();
     material.reset();
     bp = nullptr;
+    isWreck = false;
   }
 
   /**
@@ -472,6 +482,75 @@ namespace moho
   {
     Clear();
   }
+
+  namespace
+  {
+    [[nodiscard]] const ID3DTextureSheet* MaskSheet(
+      const MeshLOD& lod,
+      const teamcolour::MaskTexture which
+    )
+    {
+      return (which == teamcolour::MaskTexture::Albedo ? lod.mat.mAlbedoSheet : lod.mat.mSpecularSheet).get();
+    }
+
+    [[nodiscard]] teamcolour::Mask ReadSheetMask(
+      const ID3DTextureSheet* const sheet
+    )
+    {
+      const auto* const texture = dynamic_cast<const RD3DTextureResource*>(sheet);
+      if (texture == nullptr) {
+        return teamcolour::Mask::Unknown;
+      }
+      const scfa::MemBuffer<const char> file = texture->FileBytes();
+      if (file.mBegin == nullptr) {
+        return teamcolour::Mask::Unknown;
+      }
+      return teamcolour::ReadMask(std::as_bytes(std::span(file.mBegin, file.mEnd)));
+    }
+
+    /**
+     * Added in our engine implementation (ren_FarTeamColour): finds the LODs whose texture lost the team colour that
+     * the nearest LOD has. The far textures are small and read first; the nearest one's only when one of them is empty.
+     */
+    void LinkTeamColourLods(
+      const fa::vector<MeshLOD*>& lods
+    )
+    {
+      if (lods.size() < 2U || lods.front() == nullptr) {
+        return;
+      }
+      const MeshLOD& nearest = *lods.front();
+      const std::string_view shader = nearest.mat.mShaderAnnotation.view();
+      const teamcolour::MaskTexture which = teamcolour::ShaderMaskTexture(shader);
+      if (which == teamcolour::MaskTexture::None) {
+        return;
+      }
+      teamcolour::Mask nearestMask = teamcolour::Mask::Unknown;
+      bool nearestRead = false;
+      const MeshLOD* painted = &nearest;
+      for (MeshLOD** it = lods.begin() + 1; it != lods.end(); ++it) {
+        MeshLOD* const lod = *it;
+        if (
+          lod == nullptr || lod->mat.mShaderAnnotation.view() != shader ||
+          MaskSheet(*lod, which) == MaskSheet(nearest, which)
+        ) {
+          continue;
+        }
+        if (ReadSheetMask(MaskSheet(*lod, which)) != teamcolour::Mask::Empty) {
+          painted = lod;
+          continue;
+        }
+        if (!nearestRead) {
+          nearestRead = true;
+          nearestMask = ReadSheetMask(MaskSheet(nearest, which));
+        }
+        if (nearestMask != teamcolour::Mask::Painted) {
+          return; // the unit has no team colour at any distance
+        }
+        lod->teamColourLod = painted;
+      }
+    }
+  } // namespace
 
   void Mesh::Load(
     const RMeshBlueprint* const blueprint,
@@ -493,10 +572,14 @@ namespace moho
 
     for (const RMeshBlueprintLOD* lod = begin; lod != bp->mLods.end(); ++lod) {
       CreateLOD(*lod, materialArg);
+      isWreck = isWreck || autolod::IsWreckModel(lod->mShaderName.c_str(), bp->mBlueprintId.c_str());
     }
 
     if (!lods.empty() && lods.back()) {
       lods.back()->useDissolve = 1;
+    }
+    if (!isWreck && !materialArg) {
+      LinkTeamColourLods(lods);
     }
   }
 
