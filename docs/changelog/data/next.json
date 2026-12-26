@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-26",
   "previous": "2026.12.005",
-  "commit": "d75a23d04fb46439e649d8e1b96d9a7cbb1a09dd",
+  "commit": "85d2a216695d20f333cd2866a5c3e1308998508d",
   "areas": [
     {
       "name": "Speed",
@@ -193,6 +193,16 @@
           ],
           "pulls": [
             1222
+          ]
+        },
+        {
+          "type": "new",
+          "text": "Every default key works on laptops and small keyboards, too: Alt+1 to Alt+0 stand for F1 to F10, - and = for the game speed. The old keys stay, and so do keys of your own.",
+          "commits": [
+            "85d2a2166"
+          ],
+          "pulls": [
+            1202
           ]
         }
       ]
