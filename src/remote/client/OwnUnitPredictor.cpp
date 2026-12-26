@@ -116,6 +116,26 @@ namespace scfa::remote::client
     constexpr std::size_t kMostStoodRuns = 64;
     // A unit this close to the end of a route stands on it (a step along the route stops there).
     constexpr float kRouteEndReached = 0.05f;
+    // Variant A (`perUnitLead`): per-unit lead ramp rates (beats/tick) and free-snap deltas (world units).
+    constexpr float kUnitLeadDown = 0.25f;
+    constexpr float kUnitLeadUp = 0.5f;
+    constexpr float kUnitLeadFree = 0.05f;
+    constexpr float kFreshStandingFree = 0.25f;
+    constexpr float kStandingStepShare = 0.25f;
+    // Minimum window after a Move goes in before a single neighbor bump (`reactionSeen`) can collapse `freshMove`.
+    constexpr std::int32_t kMinFreshBeats = 3;
+    // Variant C (`adaptiveCrowdHorizon`): uniform grid cell size, contact/approach radii, and hysteresis hold ticks.
+    constexpr float kCrowdCellSize = 6.0f;
+    constexpr float kCrowdCloseDist = 2.5f;
+    constexpr float kCrowdTightDist = 3.5f;
+    constexpr float kCrowdScanDist = 6.0f;
+    constexpr float kCrowdClosingSpeed = 0.05f; // world units per beat
+    constexpr std::int32_t kCrowdHoldTicks = 5;
+    // Variant E (`strictStepFloor`): cos(15 deg) alignment threshold and minimum speed share for cruising floor.
+    constexpr float kStrictFloorCos = 0.9659258f;
+    constexpr float kStrictFloorSpeedShare = 0.5f;
+    // A point further round than this from the unit's facing is behind it (the sim's cosine of -0.5).
+    constexpr float kBackUpAngle = kPi * 2.0f / 3.0f;
     // The most corners of a route kept (as many as the path lane carries).
     constexpr std::size_t kMostRouteCorners = 16;
 
@@ -294,6 +314,20 @@ namespace scfa::remote::client
     };
 
     /**
+     * Whether the sim backs a unit up to a point `distance` away and `backOff` radians round from its facing, rather
+     * than turning it (`CAiPathSpline::Generate`).
+     */
+    [[nodiscard]] inline bool BacksUp(
+      const SPredictMotion& motion,
+      const float distance,
+      const float backOff
+    ) noexcept
+    {
+      return !motion.rotatesOnSpot && motion.maxSpeedReverse > 0.0f && distance < motion.backUpDistance &&
+        backOff > kBackUpAngle;
+    }
+
+    /**
      * Issue #795: one beat along a route, steered at its next corner as the prediction steers at a point, braking by
      * the distance left along the route. `dataSpeed` (per second, or negative for none): no faster than the data shows.
      * Always inlined: its math stays in `Raw`, where the Linux libm gate lists it (tests/linux/libm_allowlist.txt).
@@ -324,15 +358,23 @@ namespace scfa::remote::client
         return;
       }
       const float wanted = std::atan2(dx, dz);
-      const float turn = WrapAngle(wanted - walk.facing);
+      const float backOff = std::abs(WrapAngle(wanted - walk.facing));
+      const bool reversing = last && BacksUp(motion, distance, backOff);
+      const float alignTarget = reversing ? WrapAngle(wanted + kPi) : wanted;
+      const float turn = WrapAngle(alignTarget - walk.facing);
       const float most = motion.turnRateDegrees > 0.0f ? motion.turnRateDegrees * (kPi / 180.0f) * dt : std::abs(turn);
       walk.facing = WrapAngle(walk.facing + std::clamp(turn, -most, most));
-      walk.heading = walk.facing;
-      float target = dataSpeed >= 0.0f ? std::min(motion.maxSpeed, dataSpeed) : motion.maxSpeed;
+      const float desiredHeading = reversing ? WrapAngle(walk.facing + kPi) : walk.facing;
+      const bool flippingGear = walk.speed > 0.05f && std::cos(WrapAngle(desiredHeading - walk.heading)) < 0.0f;
+      if (!flippingGear) {
+        walk.heading = desiredHeading;
+      }
+      const float topSpeed = reversing ? motion.maxSpeedReverse : motion.maxSpeed;
+      float target = flippingGear ? 0.0f : (dataSpeed >= 0.0f ? std::min(topSpeed, dataSpeed) : topSpeed);
       if (brake > 0.0f) {
         target = std::min(target, std::sqrt(2.0f * brake * left));
       }
-      if (std::abs(WrapAngle(wanted - walk.facing)) > kPi * 0.5f) {
+      if (!reversing && !flippingGear && std::abs(WrapAngle(wanted - walk.facing)) > kPi * 0.5f) {
         target = std::min(target, motion.maxSpeed * 0.1f);
       }
       const float up = motion.acceleration > 0.0f ? motion.acceleration * dt : target;
@@ -366,6 +408,31 @@ namespace scfa::remote::client
     const auto middle = sorted.begin() + static_cast<std::ptrdiff_t>((sorted.size() - 1u) / 2u);
     std::nth_element(sorted.begin(), middle, sorted.end());
     return std::max<std::int32_t>(1, *middle);
+  }
+
+  void COwnUnitPredictor::SetConfig(
+    const SPredictConfig& config
+  ) noexcept
+  {
+    const bool leadModeChanged =
+      mConfig.perUnitLead != config.perUnitLead || mConfig.adaptiveCrowdHorizon != config.adaptiveCrowdHorizon;
+    const bool perUnitChanged = mConfig.perUnitLead != config.perUnitLead;
+    mConfig = config;
+    if (leadModeChanged) {
+      for (auto& [id, unit] : mUnits) {
+        (void)id;
+        unit.crowdHoldTicks = 0;
+        unit.crowdCapPast = 1;
+        if (perUnitChanged) {
+          unit.shown = false;
+          unit.unitLead = 0.0f;
+          unit.unitGap = 0;
+          unit.rawFrac = 0.0f;
+          unit.ex = unit.ey = unit.ez = 0.0f;
+          unit.eq = SSynthTransform{};
+        }
+      }
+    }
   }
 
   std::int32_t COwnUnitPredictor::Stood(
@@ -763,6 +830,9 @@ namespace scfa::remote::client
         goal.command = sequence;
         goal.real = command.expectedBeat;
         goal.beat = OrderTick(goal.real);
+        if (mNewest >= 0) {
+          goal.stopStart = mNewest;
+        }
         found->second.goals.push_back(std::move(goal));
       }
     }
@@ -828,11 +898,117 @@ namespace scfa::remote::client
     mHeld = stood > mLedStood || (Standing() && mLedReal >= mNewestReal);
     mLedStood = stood;
     mAdvanced = advanced;
+
+    if (mConfig.enabled && mConfig.perUnitLead && mConfig.adaptiveCrowdHorizon && mAdvanced && mNewest >= 0 && !mHeld) {
+      const auto cellKey = [](const std::int32_t cx, const std::int32_t cz) -> std::int64_t {
+        return (static_cast<std::int64_t>(cx) << 32) | static_cast<std::uint32_t>(cz);
+      };
+      const auto hashKey = [](std::uint64_t k) -> std::size_t {
+        k ^= k >> 33;
+        k *= 0xff51afd7ed558ccdULL;
+        k ^= k >> 33;
+        k *= 0xc4ceb9fe1a85ec53ULL;
+        k ^= k >> 33;
+        return static_cast<std::size_t>(k);
+      };
+      mCrowdEntries.clear();
+      if (mCrowdEntries.capacity() < mUnits.size()) {
+        mCrowdEntries.reserve(mUnits.size());
+      }
+      std::size_t tableSize = 16u;
+      const std::size_t needed = mUnits.size() * 2u;
+      while (tableSize < needed) {
+        tableSize <<= 1u;
+      }
+      mCrowdBuckets.assign(tableSize, SCrowdBucket{});
+      const std::size_t mask = tableSize - 1u;
+      const auto findBucket = [&](const std::int64_t key) -> std::size_t {
+        std::size_t slot = hashKey(static_cast<std::uint64_t>(key)) & mask;
+        while (mCrowdBuckets[slot].occupied && mCrowdBuckets[slot].key != key) {
+          slot = (slot + 1u) & mask;
+        }
+        return slot;
+      };
+      for (auto& [id, unit] : mUnits) {
+        (void)id;
+        if (!unit.motion.leads || unit.motion.maxSpeed <= 0.0f || unit.motion.hover) {
+          unit.crowdHoldTicks = 0;
+          continue;
+        }
+        SSynthTransform cur;
+        if (!AuthAt(unit, mNewest, cur)) {
+          unit.crowdHoldTicks = 0;
+          continue;
+        }
+        float vx = 0.0f;
+        float vz = 0.0f;
+        SSynthTransform prv;
+        if (AuthAt(unit, mNewest - 1, prv) && Distance(prv, cur) <= kMaxSynthStep) {
+          vx = cur.px - prv.px;
+          vz = cur.pz - prv.pz;
+        }
+        const auto cx = static_cast<std::int32_t>(std::floor(cur.px / kCrowdCellSize));
+        const auto cz = static_cast<std::int32_t>(std::floor(cur.pz / kCrowdCellSize));
+        const std::int64_t key = cellKey(cx, cz);
+        const std::size_t slot = findBucket(key);
+        SCrowdBucket& bucket = mCrowdBuckets[slot];
+        if (!bucket.occupied) {
+          bucket.occupied = true;
+          bucket.key = key;
+          bucket.head = -1;
+        }
+        const auto idx = static_cast<std::int32_t>(mCrowdEntries.size());
+        mCrowdEntries.push_back({cur.px, cur.pz, vx, vz, &unit, cx, cz, bucket.head});
+        bucket.head = idx;
+      }
+      for (std::size_t i = 0; i < mCrowdEntries.size(); ++i) {
+        const SCrowdEntry& self = mCrowdEntries[i];
+        bool clamped = false;
+        std::int32_t cap = 1;
+        for (std::int32_t dxCell = -1; dxCell <= 1 && cap > 0; ++dxCell) {
+          for (std::int32_t dzCell = -1; dzCell <= 1 && cap > 0; ++dzCell) {
+            const std::size_t slot = findBucket(cellKey(self.cx + dxCell, self.cz + dzCell));
+            const SCrowdBucket& bucket = mCrowdBuckets[slot];
+            if (!bucket.occupied) {
+              continue;
+            }
+            for (std::int32_t j = bucket.head; j >= 0; j = mCrowdEntries[static_cast<std::size_t>(j)].next) {
+              if (static_cast<std::size_t>(j) == i) {
+                continue;
+              }
+              const SCrowdEntry& other = mCrowdEntries[static_cast<std::size_t>(j)];
+              const float dx = other.x - self.x;
+              const float dz = other.z - self.z;
+              const float dist = PlaneLength(dx, dz);
+              if (dist < kCrowdCloseDist) {
+                clamped = true;
+                cap = 0;
+                break;
+              }
+              if (dist < kCrowdScanDist && dist > 1e-4f) {
+                const float closing = ((self.vx - other.vx) * dx + (self.vz - other.vz) * dz) / dist;
+                if (closing > kCrowdClosingSpeed) {
+                  clamped = true;
+                  cap = std::min(cap, dist < kCrowdTightDist ? 0 : 1);
+                }
+              }
+            }
+          }
+        }
+        if (clamped) {
+          self.unit->crowdHoldTicks = kCrowdHoldTicks;
+          self.unit->crowdCapPast = cap;
+        } else if (self.unit->crowdHoldTicks > 0) {
+          --self.unit->crowdHoldTicks;
+        }
+      }
+    }
   }
 
   void COwnUnitPredictor::FaceDrawnStep(
     SUnit& unit,
     const std::int32_t beat,
+    const float fracLead,
     const SSynthTransform& raw,
     SSynthTransform& shown
   )
@@ -845,7 +1021,27 @@ namespace scfa::remote::client
     const float least = kFacingStepShare * unit.motion.maxSpeed * mConfig.beatSeconds;
     const float sx = shown.px - unit.shownAt.px;
     const float sz = shown.pz - unit.shownAt.pz;
-    if (least <= 0.0f || PlaneLength(sx, sz) < least || beat != unit.rawBeat + 1) {
+    const float beatStep = mConfig.perUnitLead
+      ? (static_cast<float>(beat) + fracLead) - (static_cast<float>(unit.rawBeat) + unit.rawFrac)
+      : static_cast<float>(beat - unit.rawBeat);
+    const bool stepFollows = mConfig.perUnitLead ? beatStep > 1e-3f : beat == unit.rawBeat + 1;
+    // Prevent impossible single-tick yaw snaps past `TurnRate` when skipping the full facing/slide adjustment.
+    // Fixed 1-beat ceiling matches the main turn clamp below so per-display-call yaw changes never exceed one tick.
+    const auto clampShownTurn = [&]() {
+      if (!stepFollows || unit.motion.turnRateDegrees <= 0.0f) {
+        return;
+      }
+      const float drawnYaw = YawOf(QuatOf(unit.shownAt));
+      const float maxTurn = unit.motion.turnRateDegrees * (kPi / 180.0f) * mConfig.beatSeconds;
+      const float rawTurn = WrapAngle(YawOf(QuatOf(shown)) - drawnYaw);
+      if (std::abs(rawTurn) > maxTurn) {
+        const float clamped = WrapAngle(drawnYaw + std::clamp(rawTurn, -maxTurn, maxTurn));
+        SetQuat(shown, Normalized(Multiply(AboutUp(WrapAngle(clamped - YawOf(QuatOf(shown)))), QuatOf(shown))));
+        SetQuat(unit.eq, Normalized(Multiply(QuatOf(shown), Conjugate(QuatOf(raw)))));
+      }
+    };
+    if (least <= 0.0f || PlaneLength(sx, sz) < least || !stepFollows) {
+      clampShownTurn();
       return;
     }
     // The prediction's facing against its own step, both from what the client holds now (the last tick's place as
@@ -854,12 +1050,15 @@ namespace scfa::remote::client
     float slideMost = kMostSlide; // the data's own slide, when it shows more (a unit pushed in a crowd)
     bool moving = false;          // the prediction moves the unit this tick: only then is its step held
     SSynthTransform before;
-    if (Raw(unit, unit.rawBeat, before)) {
+    const bool gotBefore =
+      mConfig.perUnitLead ? RawBetween(unit, unit.rawBeat, unit.rawFrac, before) : Raw(unit, unit.rawBeat, before);
+    if (gotBefore) {
       const float rx = raw.px - before.px;
       const float rz = raw.pz - before.pz;
       if (PlaneLength(rx, rz) >= least) {
         // A step against the unit's own motion is a correction drawing it back: it doesn't turn the unit around.
         if (sx * rx + sz * rz < 0.0f) {
+          clampShownTurn();
           return;
         }
         // A land unit drives forward or reverses: an angle in between is data that jumped, not the unit's motion.
@@ -947,15 +1146,78 @@ namespace scfa::remote::client
       cur = unit.shownAt;
       return true;
     }
-    const std::int32_t beat = mDisplayBeat;
+    const bool usePerUnit = mConfig.perUnitLead;
+    std::int32_t beat = mDisplayBeat;
+    float fracLead = 0.0f;
+    float chosenLead = static_cast<float>(std::max(mDisplayBeat - mLowestDisplay, 0));
+    std::int32_t gap = 0;
     SSynthTransform raw;
-    if (!Raw(unit, beat, raw)) {
+    if (usePerUnit) {
+      const float full = static_cast<float>(std::max(mDisplayBeat - mLowestDisplay, 0));
+      const float behind = static_cast<float>(std::max(mNewest - mLowestDisplay, 0));
+      // With `adaptiveCrowdHorizon` (Variant C), isolated units keep `full` (matching vanilla Move & Stop latency
+      // with zero extrapolation error in open space), while close/approaching units clamp down to `behind + 0..1`.
+      const float base = mConfig.adaptiveCrowdHorizon
+        ? full
+        : std::min(full, behind + static_cast<float>(std::max(0, mConfig.basePastNewest)));
+      bool freshMove = false;
+      bool activeStop = false;
+      const SGoal* newestGoal = nullptr;
+      for (const SGoal& goal : unit.goals) {
+        if (newestGoal == nullptr || goal.command > newestGoal->command) {
+          newestGoal = &goal;
+        }
+      }
+      if (newestGoal != nullptr) {
+        if (newestGoal->kind == EGoal::Stop) {
+          activeStop = !newestGoal->answered || (mNewest - newestGoal->beat < kStartGraceBeats && !newestGoal->movedOn);
+        } else if (newestGoal->kind == EGoal::Move) {
+          freshMove = !newestGoal->answered || (mNewest - newestGoal->beat < kMinFreshBeats) ||
+            (mNewest - newestGoal->beat < kStartGraceBeats && !newestGoal->reactionSeen);
+        }
+      }
+      gap = (mLedReal - mLowestReal) - (mDisplayBeat - mLowestDisplay);
+      const float before = unit.shown ? std::max(unit.unitLead - static_cast<float>(gap - unit.unitGap), 0.0f) : base;
+      // On a Stop, never ramp `unitLead` upward (which shifts time forward and creates a +45% forward surge).
+      float wanted = freshMove ? full : (activeStop ? std::min(before, std::max(base, 0.0f)) : base);
+      // Do not choke a fresh player click (`freshMove`) in a tight spawn grid or formation.
+      if (mConfig.adaptiveCrowdHorizon && unit.crowdHoldTicks > 0 && !freshMove) {
+        const float crowdCap = std::min(full, behind + static_cast<float>(std::max(0, unit.crowdCapPast)));
+        wanted = std::min(wanted, crowdCap);
+      }
+      chosenLead = wanted;
+      if (std::abs(wanted - before) > 1e-4f) {
+        SSynthTransform kept;
+        SSynthTransform changed;
+        const float keptWhole = std::floor(before);
+        const float wantedWhole = std::floor(wanted);
+        const bool standingStart = freshMove && wanted > before &&
+          (!unit.shown ||
+           PlaneLength(unit.stepX, unit.stepZ) <= kStandingStepShare * unit.motion.maxSpeed * mConfig.beatSeconds);
+        const float freeLimit = standingStart ? kFreshStandingFree : kUnitLeadFree;
+        const bool free =
+          RawBetween(unit, mLowestDisplay + static_cast<std::int32_t>(keptWhole), before - keptWhole, kept) &&
+          RawBetween(unit, mLowestDisplay + static_cast<std::int32_t>(wantedWhole), wanted - wantedWhole, changed) &&
+          Distance(kept, changed) <= freeLimit;
+        if (!free) {
+          chosenLead = std::clamp(wanted, before - kUnitLeadDown, before + kUnitLeadUp);
+        }
+      }
+      const float wholeLead = std::floor(chosenLead);
+      beat = mLowestDisplay + static_cast<std::int32_t>(wholeLead);
+      fracLead = chosenLead - wholeLead;
+      if (!RawBetween(unit, beat, fracLead, raw)) {
+        return false;
+      }
+    } else if (!Raw(unit, beat, raw)) {
       return false;
     }
     if (unit.shown) {
       // What the client learned since the last tick, as a correction of that tick's place.
       SSynthTransform again;
-      if (Raw(unit, unit.rawBeat, again)) {
+      const bool gotAgain =
+        usePerUnit ? RawBetween(unit, unit.rawBeat, unit.rawFrac, again) : Raw(unit, unit.rawBeat, again);
+      if (gotAgain) {
         const float dx = unit.rawAt.px - again.px;
         const float dy = unit.rawAt.py - again.py;
         const float dz = unit.rawAt.pz - again.pz;
@@ -971,7 +1233,7 @@ namespace scfa::remote::client
         SetQuat(unit.eq, Normalized(Multiply(Multiply(QuatOf(unit.rawAt), Conjugate(QuatOf(again))), QuatOf(unit.eq))));
       }
       // A tick that doesn't follow on from the last (the lead changed): the screen keeps going from where it was.
-      if (beat != unit.rawBeat + 1) {
+      if (!usePerUnit && beat != unit.rawBeat + 1) {
         SSynthTransform next;
         if (Raw(unit, unit.rawBeat + 1, next)) {
           unit.ex += next.px - raw.px;
@@ -1013,7 +1275,20 @@ namespace scfa::remote::client
             release = std::clamp(t, 0.0f, release);
           }
         }
-        const float keepPlace = 1.0f - release;
+        float keepPlace = 1.0f - release;
+        if (mConfig.strictStepFloor) {
+          const float rdx = raw.px - unit.rawAt.px;
+          const float rdz = raw.pz - unit.rawAt.pz;
+          // Variant E: decay real overshoot corrections (`e · r > 0`, where `rawAt` ran ahead of the server) faster,
+          // capping the *total* correction step at 0.20u/tick when acceleration applies (if the baseline release
+          // already removes >= 0.20u, no extra decay is added).
+          if (unit.ex * rdx + unit.ez * rdz > 0.0f && PlaneLength(rdx, rdz) > 0.02f) {
+            const float errLen = PlaneLength(unit.ex, unit.ez);
+            const float faster = keepPlace * 0.5f;
+            const float capped = errLen > 1e-4f ? 1.0f - std::min(1.0f, 0.20f / errLen) : faster;
+            keepPlace = std::min(keepPlace, std::max(faster, capped));
+          }
+        }
         unit.ex *= keepPlace;
         unit.ey *= keepPlace;
         unit.ez *= keepPlace;
@@ -1031,8 +1306,18 @@ namespace scfa::remote::client
           const float goalAway = PlaneLength(goal.x - unit.shownAt.px, goal.z - unit.shownAt.pz);
           SSynthTransform newest;
           SSynthTransform beforeNewest;
-          const bool serverGoesOn = AuthAt(unit, mNewest, newest) && AuthAt(unit, mNewest - 1, beforeNewest) &&
-            (newest.px - beforeNewest.px) * ux + (newest.pz - beforeNewest.pz) * uz > 0.0f;
+          bool serverGoesOn = false;
+          if (AuthAt(unit, mNewest, newest) && AuthAt(unit, mNewest - 1, beforeNewest)) {
+            const float svx = newest.px - beforeNewest.px;
+            const float svz = newest.pz - beforeNewest.pz;
+            const float sdot = svx * ux + svz * uz;
+            if (mConfig.strictStepFloor) {
+              const float slen = PlaneLength(svx, svz);
+              serverGoesOn = slen >= kStrictFloorSpeedShare * lastStep && sdot > kStrictFloorCos * slen;
+            } else {
+              serverGoesOn = sdot > 0.0f;
+            }
+          }
           if (goalAway > kFloorGoalSteps * lastStep && serverGoesOn) {
             const float along = (raw.px + unit.ex - unit.shownAt.px) * ux + (raw.pz + unit.ez - unit.shownAt.pz) * uz;
             const float least = kStepFloorShare * lastStep;
@@ -1050,7 +1335,7 @@ namespace scfa::remote::client
     shown.pz += unit.ez;
     SetQuat(shown, Normalized(Multiply(QuatOf(unit.eq), QuatOf(raw))));
     if (unit.shown) {
-      FaceDrawnStep(unit, beat, raw, shown);
+      FaceDrawnStep(unit, beat, fracLead, raw, shown);
     }
 
     last = unit.shown ? unit.shownAt : shown;
@@ -1061,9 +1346,14 @@ namespace scfa::remote::client
     unit.shownAt = shown;
     unit.rawAt = raw;
     unit.rawBeat = beat;
+    if (usePerUnit) {
+      unit.unitLead = chosenLead;
+      unit.unitGap = gap;
+      unit.rawFrac = fracLead;
+    }
     ++mStats.displayed;
-    mStats.ledDisplayed += beat > mLowestDisplay ? 1u : 0u;
-    mStats.predictedDisplayed += beat > mNewest ? 1u : 0u;
+    mStats.ledDisplayed += beat > mLowestDisplay || fracLead > 0.0f ? 1u : 0u;
+    mStats.predictedDisplayed += static_cast<float>(beat) + fracLead > static_cast<float>(mNewest) ? 1u : 0u;
     return true;
   }
 
@@ -1094,6 +1384,9 @@ namespace scfa::remote::client
     const auto found = mUnits.find(id);
     if (found != mUnits.end() && found->second.motion.hover) {
       return found->second.hoverLead;
+    }
+    if (found != mUnits.end() && mConfig.perUnitLead) {
+      return found->second.unitLead;
     }
     return static_cast<float>(ShownLead());
   }
@@ -1160,6 +1453,22 @@ namespace scfa::remote::client
     }
     if (held) {
       out = unit.shownAt; // the screen holds it there for as long as the game stands
+      return true;
+    }
+    if (mConfig.perUnitLead) {
+      const std::int32_t baseReal = real - (mLedReal - mLowestReal);
+      const std::int32_t baseTick = Tick(baseReal);
+      const float full = static_cast<float>(std::max(beat - baseTick, 0));
+      const float lead = std::min(unit.unitLead, full);
+      const float at = static_cast<float>(baseTick) + lead;
+      const float whole = std::floor(at);
+      if (!RawBetween(unit, static_cast<std::int32_t>(whole), at - whole, out)) {
+        return false;
+      }
+      out.px += unit.ex * decay;
+      out.py += unit.ey * decay;
+      out.pz += unit.ez * decay;
+      SetQuat(out, Normalized(Multiply(Fade(QuatOf(unit.eq), decay), QuatOf(out))));
       return true;
     }
     SSynthTransform raw;
@@ -1240,12 +1549,27 @@ namespace scfa::remote::client
     const std::int32_t beat
   ) const
   {
+    std::uint64_t newestCommand = 0;
+    for (const SGoal& goal : unit.goals) {
+      newestCommand = std::max(newestCommand, goal.command);
+    }
     const SGoal* best = nullptr;
     for (const SGoal& goal : unit.goals) {
       // The unit acts on an order `reaction` beats after it goes in, as the server's data shows it does; a goal the
       // server hasn't answered isn't in the data at any beat the client holds.
       const std::int32_t reaction = goal.kind == EGoal::Stop ? kStopReactionBeats : mReactionBeats;
-      const std::int32_t from = goal.answered ? goal.beat + reaction : std::max(goal.beat + reaction, mNewest + 1);
+      std::int32_t from = goal.answered ? goal.beat + reaction : std::max(goal.beat + reaction, mNewest + 1);
+      if (mConfig.perUnitLead && goal.kind == EGoal::Stop && goal.command >= newestCommand) {
+        // In per-unit lead mode, only clamp the newest Stop so a stale Stop never brakes a newer Move.
+        // In crowded/mode-1 states, rewind to `stopStart + 1` for immediate local braking; for isolated units in
+        // `adaptiveCrowdHorizon` (mode 2, kept at full lead), clamp at `mNewest + 1` so braking starts immediately
+        // ahead of `mNewest` without rewinding `Raw()`.
+        const bool allowLocalStop = !mConfig.adaptiveCrowdHorizon || unit.crowdHoldTicks > 0;
+        const bool localBraking =
+          allowLocalStop && goal.stopStart >= 0 && (!goal.answered || mNewest < StopShownFrom(goal));
+        const std::int32_t clampTo = localBraking ? goal.stopStart + 1 : mNewest + 1;
+        from = std::min(from, clampTo);
+      }
       if (from <= beat && (best == nullptr || goal.command > best->command)) {
         best = &goal;
       }
@@ -1370,6 +1694,23 @@ namespace scfa::remote::client
     // of carrying the unit straight on from the newest view. Carried on, a unit already walking showed its turn only
     // once the server's came, as late as with no prediction at all.
     std::int32_t from = mNewest;
+    bool localStop = false;
+    const bool allowLocalStop = !mConfig.adaptiveCrowdHorizon || unit.crowdHoldTicks > 0;
+    if (mConfig.perUnitLead && allowLocalStop && unit.motion.maxSpeed > 0.0f && !unit.goals.empty()) {
+      const SGoal* newestGoal = nullptr;
+      for (const SGoal& goal : unit.goals) {
+        if (newestGoal == nullptr || goal.command > newestGoal->command) {
+          newestGoal = &goal;
+        }
+      }
+      if (
+        newestGoal->kind == EGoal::Stop && newestGoal->stopStart >= 0 && newestGoal->stopStart <= mNewest &&
+        (!newestGoal->answered || mNewest < StopShownFrom(*newestGoal))
+      ) {
+        from = newestGoal->stopStart;
+        localStop = true;
+      }
+    }
     // A group's unit turns into its formation slowly, and its data's small changes of pace and heading crossed the
     // reaction thresholds one beat and not the next: the prediction switched between running from the order's beat and
     // carrying the data on every few ticks. For it, the first beat the data showed it acting (`reactionSeen`) holds.
@@ -1380,7 +1721,8 @@ namespace scfa::remote::client
     const std::int32_t grace = toPoint && destination->approach
       ? std::min(kStartGraceBeats, mReactionBeats + kApproachGraceBeats)
       : kStartGraceBeats;
-    const bool sinceOrder = toPoint && unit.motion.maxSpeed > 0.0f && mNewest - destination->beat < grace && !reacted;
+    const bool sinceOrder =
+      !localStop && toPoint && unit.motion.maxSpeed > 0.0f && mNewest - destination->beat < grace && !reacted;
     if (sinceOrder) {
       from = destination->beat - 1;
     }
@@ -1421,24 +1763,45 @@ namespace scfa::remote::client
     float stepGain = 0.0f;
     {
       SSynthTransform before2 = before;
-      (void)AuthAt(unit, from - 2, before2);
+      const bool hasBefore2 = AuthBefore(unit, from - 1, before2) == 1 && Distance(before2, before) <= kMaxSynthStep;
       const float ux = before.px - before2.px;
       const float uz = before.pz - before2.pz;
       const float stepLength = PlaneLength(vx, vz);
       const float lastLength = PlaneLength(ux, uz);
-      if (Distance(before2, before) <= kMaxSynthStep && stepLength > 1e-3f && lastLength > 1e-3f) {
+      if (hasBefore2 && stepLength > 1e-3f && lastLength > 1e-3f) {
         const float most = motion.turnRateDegrees > 0.0f ? motion.turnRateDegrees * (kPi / 180.0f) * dt : kPi;
-        stepTurn = std::clamp(WrapAngle(std::atan2(vx, vz) - std::atan2(ux, uz)), -most, most);
+        const float stepHeading = std::atan2(vx, vz);
+        const float lastHeading = std::atan2(ux, uz);
+        stepTurn = std::clamp(WrapAngle(stepHeading - lastHeading), -most, most);
         stepGain = stepLength - lastLength;
+        SSynthTransform before3 = before2;
+        const bool hasEarlier = AuthBefore(unit, from - 2, before3) == 1 && Distance(before3, before2) <= kMaxSynthStep;
+        const float tx = before2.px - before3.px;
+        const float tz = before2.pz - before3.pz;
+        const float earlierLength = PlaneLength(tx, tz);
         if (destination != nullptr && destination->guessed) {
           // A unit moving in a formation changes its pace a little from beat to beat to keep its place: carried on
           // every beat ahead, one beat's change moved the prediction back and forth by several steps. A change counts
           // when the beat before changed the pace the same way (braking, getting going).
-          SSynthTransform before3 = before2;
-          (void)AuthAt(unit, from - 3, before3);
-          const float earlierLength = PlaneLength(before2.px - before3.px, before2.pz - before3.pz);
-          if (Distance(before3, before2) > kMaxSynthStep || stepGain * (lastLength - earlierLength) <= 0.0f) {
+          if (!hasEarlier || stepGain * (lastLength - earlierLength) <= 0.0f) {
             stepGain = 0.0f;
+          }
+        } else if (mConfig.dampCrowdOscillation && hasEarlier && stepGain * (lastLength - earlierLength) < -1e-6f) {
+          // An alternating speed bounce (a collision shove) is not extrapolated.
+          stepGain = 0.0f;
+        }
+        // A single-beat turn that reverses direction (a crowd bump) or shoves a ground unit sideways off its body
+        // axis within normal speed is not steering and must not be extrapolated across the lead window. Hover units
+        // (`!groundFollow`) drift sideways legitimately while turning, so only land/biped units check `offAxis`.
+        if (mConfig.dampCrowdOscillation) {
+          const float offAxis = std::abs(WrapAngle(stepHeading - baseYaw));
+          const bool sidewaysShove = motion.groundFollow && stepLength <= std::max(motion.maxSpeed * dt * 1.5f, 0.0f) &&
+            std::min(offAxis, kPi - offAxis) > kPi * 0.25f;
+          if (
+            sidewaysShove ||
+            (hasEarlier && earlierLength > 1e-3f && stepTurn * WrapAngle(lastHeading - std::atan2(tx, tz)) < -1e-6f)
+          ) {
+            stepTurn = 0.0f;
           }
         }
       }
@@ -1659,15 +2022,22 @@ namespace scfa::remote::client
         const float distance = PlaneLength(dx, dz);
         if (distance > 0.05f) {
           const float wanted = std::atan2(dx, dz);
-          const float turn = WrapAngle(wanted - facing);
+          const float backOff = std::abs(WrapAngle(wanted - facing));
+          const bool reversing = BacksUp(motion, distance, backOff);
+          const float alignTarget = reversing ? WrapAngle(wanted + kPi) : wanted;
+          const float turn = WrapAngle(alignTarget - facing);
           const float most =
             motion.turnRateDegrees > 0.0f ? motion.turnRateDegrees * (kPi / 180.0f) * dt : std::abs(turn);
           facing = WrapAngle(facing + std::clamp(turn, -most, most));
-          heading = facing;
+          const float desiredHeading = reversing ? WrapAngle(facing + kPi) : facing;
+          const bool flippingGear = speed > 0.05f && std::cos(WrapAngle(desiredHeading - heading)) < 0.0f;
+          if (!flippingGear) {
+            heading = desiredHeading;
+          }
           // Slow enough to stop at the target; barely moving while facing away from it. Following an order the data
           // holds, no faster than the data shows unless it shows the unit speeding up (a slope or a crowd holds a unit
           // below its blueprint's speed).
-          float target = motion.maxSpeed;
+          float target = flippingGear ? 0.0f : (reversing ? motion.maxSpeedReverse : motion.maxSpeed);
           if (following && cruising) {
             target = std::min(target, PlaneLength(vx, vz) / dt);
           }
@@ -1675,7 +2045,7 @@ namespace scfa::remote::client
             target = std::min(target, std::sqrt(2.0f * brake * distance));
           }
           const float off = std::abs(WrapAngle(wanted - facing));
-          if (off > kPi * 0.5f) {
+          if (!reversing && !flippingGear && off > kPi * 0.5f) {
             target = std::min(target, motion.maxSpeed * 0.1f);
           }
           const float up = motion.acceleration > 0.0f ? motion.acceleration * dt : target;
@@ -1882,6 +2252,9 @@ namespace scfa::remote::client
       out.px += (next.px - out.px) * part;
       out.py += (next.py - out.py) * part;
       out.pz += (next.pz - out.pz) * part;
+      const SQuat q0 = QuatOf(out);
+      const SQuat rel = Multiply(QuatOf(next), Conjugate(q0));
+      SetQuat(out, Normalized(Multiply(Fade(rel, part), q0)));
     }
     return true;
   }

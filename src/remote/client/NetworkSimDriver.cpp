@@ -130,7 +130,10 @@ namespace scfa::remote::client
     // docs/servers/CLIENT_SERVER.md "Own units on the client": the player's own units shown ahead of the rest
     // (docs/reference/SWITCHES.md, server mode), read live. Only what this client shows changes, never what it sends.
     std::int32_t net_ClientPredict = 1;
+    std::int32_t net_ClientPredictMode = 0;
     std::int32_t net_ClientPredictMaxLead = 8;
+    std::int32_t net_ClientPredictMaxExtrapolate = -1;
+    std::int32_t net_ClientPredictCrowdDamp = 1;
     std::int32_t net_ClientPredictSmoothMs = 150;
     std::int32_t net_ClientPredictPoses = 1;
     std::int32_t net_ClientPredictAir = 1;
@@ -144,10 +147,28 @@ namespace scfa::remote::client
       "goes in, so they answer a click at once; 0 shows them with everything else.",
       &net_ClientPredict
     );
+    moho::TConVar<std::int32_t> gTConVar_net_ClientPredictMode(
+      "net_ClientPredictMode",
+      "Server-mode games: 0 original (default), 1 per-unit order lead + strict floor (A+E), "
+      "2 A+E + spatial-hash crowd horizon clamp (A+E+C), 3 newest server view only with strict floor.",
+      &net_ClientPredictMode
+    );
     moho::TConVar<std::int32_t> gTConVar_net_ClientPredictMaxLead(
       "net_ClientPredictMaxLead",
       "Server-mode games: the most beats your own units are shown ahead of the rest (default 8).",
       &net_ClientPredictMaxLead
+    );
+    moho::TConVar<std::int32_t> gTConVar_net_ClientPredictMaxExtrapolate(
+      "net_ClientPredictMaxExtrapolate",
+      "Server-mode games: cap beats extrapolated past the newest server view (-1 original: PredictLead + "
+      "ReactionBeats; 0 newest server view only; 1 at most +1 beat).",
+      &net_ClientPredictMaxExtrapolate
+    );
+    moho::TConVar<std::int32_t> gTConVar_net_ClientPredictCrowdDamp(
+      "net_ClientPredictCrowdDamp",
+      "Server-mode games: 1 (default) damps alternating speed/turn crowd bumps and ground sideways shoves during "
+      "prediction extrapolation; 0 uses original un-damped extrapolation.",
+      &net_ClientPredictCrowdDamp
     );
     moho::TConVar<std::int32_t> gTConVar_net_ClientPredictSmoothMs(
       "net_ClientPredictSmoothMs",
@@ -671,14 +692,23 @@ namespace scfa::remote::client
     config.maxLeadBeats = std::clamp<std::int32_t>(net_ClientPredictMaxLead, 0, 30);
     config.smoothSeconds = static_cast<float>(std::clamp<std::int32_t>(net_ClientPredictSmoothMs, 0, 2000)) / 1000.0f;
     config.leadAircraft = net_ClientPredictAir != 0;
+    config.dampCrowdOscillation = net_ClientPredictCrowdDamp != 0;
+    const std::int32_t mode = std::clamp<std::int32_t>(net_ClientPredictMode, 0, 3);
+    config.perUnitLead = mode == 1 || mode == 2;
+    config.strictStepFloor = mode >= 1;
+    config.adaptiveCrowdHorizon = mode == 2;
     if (config == mPredict.Config() && mPredictLogged != 0u) {
       return;
     }
     mPredict.SetConfig(config);
     mPredictLogged = std::max<std::uint64_t>(mPredictLogged, 1u);
     scfa::Logf(
-      "server driver: own units %s, up to %d beats ahead, corrections fade over %d ms",
+      "server driver: own units %s, mode %d, maxExtrapolate %d, crowdDamp %d, up to %d beats ahead, corrections fade "
+      "over %d ms",
       config.enabled ? "predicted" : "not predicted",
+      static_cast<int>(mode),
+      static_cast<int>(std::clamp<std::int32_t>(net_ClientPredictMaxExtrapolate, -1, 30)),
+      config.dampCrowdOscillation ? 1 : 0,
       static_cast<int>(config.maxLeadBeats),
       static_cast<int>(config.smoothSeconds * 1000.0f)
     );
@@ -864,7 +894,12 @@ namespace scfa::remote::client
     // and the unit acts on it the predictor's reaction later. Measured from the newest view, not from the buffer's
     // target depth: the display can stand further behind than that (slow frames), and orders then showed late.
     const std::int32_t behind = mPredict.NewestBeat() >= displayBeat ? mPredict.NewestBeat() - displayBeat : 0;
-    const std::int32_t wanted = behind + PredictLead() + mPredict.ReactionBeats();
+    const std::int32_t rawWanted = behind + PredictLead() + mPredict.ReactionBeats();
+    const std::int32_t mode = std::clamp<std::int32_t>(net_ClientPredictMode, 0, 3);
+    // In `mode == 3` (`mNewest + strict floor`), `net_ClientPredictMaxExtrapolate` is superseded by 0.
+    // In modes `0..2`, a non-negative `net_ClientPredictMaxExtrapolate` caps the shared ceiling `wanted`.
+    const std::int32_t maxPast = mode == 3 ? 0 : std::clamp<std::int32_t>(net_ClientPredictMaxExtrapolate, -1, 30);
+    const std::int32_t wanted = maxPast >= 0 ? std::min(rawWanted, behind + maxPast) : rawWanted;
     // The lead shown moves with the display, a beat a tick: a view that comes a tick late (or two at once) changes
     // `behind` for a tick, and following it stopped every own unit for a tick and moved it two the next. The lead
     // follows what it should be once that has stood a while, a beat at a time, or at once when far off.

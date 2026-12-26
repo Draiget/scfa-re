@@ -3766,12 +3766,14 @@ namespace
 
   [[nodiscard]] SStays StaysOnAnAttackMove(
     const bool group,
-    const std::optional<COwnUnitPredictor::SSentCommand::SFirstTarget>& first
+    const std::optional<COwnUnitPredictor::SSentCommand::SFirstTarget>& first,
+    const SPredictConfig& config = {}
   )
   {
     constexpr std::int32_t kClick = 20;
     constexpr std::int32_t kApplied = 22;
     SRig rig;
+    rig.predictor.SetConfig(config);
     rig.place = [](std::int32_t) {
       return At(0.0f, 0.0f);
     };
@@ -3834,6 +3836,30 @@ TEST(
   }
 }
 
+// The same two cases with each unit's own lead (net_ClientPredictMode 1 and 2), which starts units another way.
+TEST(
+  OwnUnitPredictor,
+  AnAttackMoveTheUnitStaysOnIsNotDrivenOffWithItsOwnLead
+)
+{
+  for (const bool crowd : {false, true}) {
+    for (const bool group : {false, true}) {
+      SPredictConfig config;
+      config.perUnitLead = true;
+      config.strictStepFloor = true;
+      config.adaptiveCrowdHorizon = crowd;
+      const SStays inReach =
+        StaysOnAnAttackMove(group, COwnUnitPredictor::SSentCommand::SFirstTarget{-4.0f, 0.0f, 0.0f, 5.0f}, config);
+      EXPECT_FLOAT_EQ(inReach.most, 0.0f) << "group " << group << ", crowd " << crowd;
+      EXPECT_EQ(inReach.snaps, 0u);
+      const SStays fights = StaysOnAnAttackMove(group, std::nullopt, config);
+      EXPECT_LE(fights.most, 2.2f) << "group " << group << ", crowd " << crowd;
+      EXPECT_NEAR(fights.last, 0.0f, 0.01f) << "group " << group << ", crowd " << crowd;
+      EXPECT_EQ(fights.snaps, 0u);
+    }
+  }
+}
+
 // The nearest thing to reclaim lies behind the unit and out of reach: it is shown going there, not towards the point.
 TEST(
   OwnUnitPredictor,
@@ -3884,4 +3910,943 @@ TEST(
   EXPECT_TRUE(InSearchArea(0.0f, 0.0f, 100.0f, 0.0f, 26.0f, 125.0f, 0.0f)); // past the point
   EXPECT_FALSE(InSearchArea(0.0f, 0.0f, 100.0f, 0.0f, 26.0f, 127.0f, 0.0f));
   EXPECT_TRUE(InSearchArea(5.0f, 5.0f, 5.0f, 5.0f, 26.0f, 20.0f, 20.0f)); // ordered where it stands
+}
+
+// A single-beat sideways shove or alternating bump in a crowd must not be extrapolated as a constant turn rate or
+// acceleration across the whole lead window: that amplified tiny collision impulses into wild oscillations.
+TEST(
+  OwnUnitPredictor,
+  ACrowdBumpDoesNotAmplifyOscillatingTurnOrSpeed
+)
+{
+  SPredictMotion motion = Tank();
+  motion.groundFollow = true;
+  motion.turnRateDegrees = 180.0f;
+  motion.maxSpeed = 3.4f;
+  motion.acceleration = 3.4f;
+  motion.brake = 3.4f;
+
+  const float yaw = 3.14159265f * 0.5f;
+  auto pose = [yaw](const float x, const float z) {
+    SSynthTransform t = At(x, z);
+    t.qw = std::cos(yaw * 0.5f);
+    t.qy = std::sin(yaw * 0.5f);
+    return t;
+  };
+
+  // Sideways shove on a land unit (>45 deg off +x body axis within normal speed): turn rate is zeroed so x advances
+  // linearly instead of reversing back to ~1.20. With `dampCrowdOscillation = false`, original un-damped turn remains.
+  COwnUnitPredictor predictor;
+  for (std::int32_t beat = 0; beat <= 5; ++beat) {
+    predictor.OnServerTransform(beat, kTank, pose(0.30f * static_cast<float>(beat), 0.0f), motion);
+    predictor.EndServerBeat(beat, true);
+  }
+  predictor.OnServerTransform(6, kTank, pose(1.65f, 0.25f), motion);
+  predictor.EndServerBeat(6, true);
+  SSynthTransform predicted;
+  ASSERT_TRUE(predictor.RawAt(kTank, 11, predicted));
+  EXPECT_NEAR(predicted.px, 2.34f, 0.08f) << "predicted x=" << predicted.px;
+  EXPECT_NEAR(predicted.pz, 1.39f, 0.08f) << "predicted z=" << predicted.pz;
+
+  SPredictConfig undampedConfig;
+  undampedConfig.dampCrowdOscillation = false;
+  predictor.SetConfig(undampedConfig);
+  SSynthTransform undamped;
+  ASSERT_TRUE(predictor.RawAt(kTank, 11, undamped));
+  EXPECT_LT(undamped.px, 1.50f) << "undamped config should keep original turning, x=" << undamped.px;
+
+  // Hover units (`!groundFollow`) drift sideways legitimately when turning: `sidewaysShove` must not zero their turn.
+  COwnUnitPredictor hover;
+  SPredictMotion hoverMotion = motion;
+  hoverMotion.groundFollow = false;
+  for (std::int32_t beat = 0; beat <= 5; ++beat) {
+    hover.OnServerTransform(beat, kTank, pose(0.30f * static_cast<float>(beat), 0.0f), hoverMotion);
+    hover.EndServerBeat(beat, true);
+  }
+  hover.OnServerTransform(6, kTank, pose(1.65f, 0.25f), hoverMotion);
+  hover.EndServerBeat(6, true);
+  SSynthTransform hoverAhead;
+  ASSERT_TRUE(hover.RawAt(kTank, 11, hoverAhead));
+  EXPECT_LT(hoverAhead.px, 1.50f) << "hover unit should keep turning, x=" << hoverAhead.px;
+
+  // Positive control: a steady same-sign curve (10 deg/beat) keeps turning during carry-on.
+  COwnUnitPredictor curve;
+  float cx = 0.0f;
+  float cz = 0.0f;
+  float heading = 3.14159265f * 0.5f;
+  for (std::int32_t beat = 0; beat <= 6; ++beat) {
+    if (beat > 0) {
+      heading -= 10.0f * (3.14159265f / 180.0f);
+      cx += std::sin(heading) * 0.30f;
+      cz += std::cos(heading) * 0.30f;
+    }
+    SSynthTransform t = At(cx, cz);
+    t.qw = std::cos(heading * 0.5f);
+    t.qy = std::sin(heading * 0.5f);
+    curve.OnServerTransform(beat, kTank, t, motion);
+    curve.EndServerBeat(beat, true);
+  }
+  SSynthTransform curveAhead;
+  ASSERT_TRUE(curve.RawAt(kTank, 11, curveAhead));
+  const float linearZ = cz + 5.0f * 0.30f * std::cos(heading);
+  EXPECT_GT(curveAhead.pz, linearZ + 0.10f) << "curve z=" << curveAhead.pz << " linear=" << linearZ;
+
+  // Alternating deflection (+z on beat 5, back toward -z on beat 6) at steady speed must not extrapolate the reversal
+  // turn.
+  COwnUnitPredictor turnWobble;
+  for (std::int32_t beat = 0; beat <= 4; ++beat) {
+    turnWobble.OnServerTransform(beat, kTank, pose(0.30f * static_cast<float>(beat), 0.0f), motion);
+    turnWobble.EndServerBeat(beat, true);
+  }
+  turnWobble.OnServerTransform(5, kTank, pose(1.48f, 0.11f), motion);
+  turnWobble.EndServerBeat(5, true);
+  turnWobble.OnServerTransform(6, kTank, pose(1.78f, 0.11f), motion);
+  turnWobble.EndServerBeat(6, true);
+  SSynthTransform turnWobbleAhead;
+  ASSERT_TRUE(turnWobble.RawAt(kTank, 11, turnWobbleAhead));
+  EXPECT_NEAR(turnWobbleAhead.px, 3.28f, 0.05f) << "turnWobble x=" << turnWobbleAhead.px;
+  EXPECT_NEAR(turnWobbleAhead.pz, 0.11f, 0.05f) << "turnWobble z=" << turnWobbleAhead.pz;
+
+  // Alternating speed delta (0.30 -> 0.24 -> 0.30) along a straight line must not extrapolate the speed bounce.
+  COwnUnitPredictor speedWobble;
+  for (std::int32_t beat = 0; beat <= 4; ++beat) {
+    speedWobble.OnServerTransform(beat, kTank, pose(0.30f * static_cast<float>(beat), 0.0f), motion);
+    speedWobble.EndServerBeat(beat, true);
+  }
+  speedWobble.OnServerTransform(5, kTank, pose(1.44f, 0.0f), motion);
+  speedWobble.EndServerBeat(5, true);
+  speedWobble.OnServerTransform(6, kTank, pose(1.74f, 0.0f), motion);
+  speedWobble.EndServerBeat(6, true);
+  SSynthTransform speedWobbleAhead;
+  ASSERT_TRUE(speedWobble.RawAt(kTank, 11, speedWobbleAhead));
+  EXPECT_NEAR(speedWobbleAhead.px, 3.24f, 0.03f) << "speedWobble x=" << speedWobbleAhead.px;
+
+  // Positive control (!guessed): sustained same-sign acceleration (0.10 -> 0.15 -> 0.20) is extrapolated.
+  COwnUnitPredictor accel;
+  const float accelX[] = {0.0f, 0.10f, 0.20f, 0.30f, 0.40f, 0.55f, 0.75f};
+  for (std::int32_t beat = 0; beat <= 6; ++beat) {
+    accel.OnServerTransform(beat, kTank, pose(accelX[beat], 0.0f), motion);
+    accel.EndServerBeat(beat, true);
+  }
+  SSynthTransform accelAhead;
+  ASSERT_TRUE(accel.RawAt(kTank, 10, accelAhead));
+  EXPECT_GT(accelAhead.px, 1.75f) << "sustained accel should extrapolate past 0.75 + 4*0.20=1.55, x=" << accelAhead.px;
+}
+
+// Missing beats at `from - 3` or `from - 2` must not be read as 1-beat steps when checking turn/speed oscillation.
+TEST(
+  OwnUnitPredictor,
+  MissingEarlierBeatDoesNotFakeOscillationCheck
+)
+{
+  SPredictMotion motion = Tank();
+  motion.groundFollow = true;
+  motion.turnRateDegrees = 180.0f;
+  motion.maxSpeed = 3.4f;
+  motion.acceleration = 3.4f;
+  motion.brake = 3.4f;
+
+  const auto pose = [](const float x, const float z) {
+    SSynthTransform t = At(x, z);
+    const float yaw = 3.14159265f * 0.5f;
+    t.qw = std::cos(yaw * 0.5f);
+    t.qy = std::sin(yaw * 0.5f);
+    return t;
+  };
+
+  // Missing `from - 3` (beats 0, 1, 2, 4, 5, 6): beat 4 - beat 2 = 0.35 > lastLength 0.25, so a broken
+  // `AuthAt(from - 3)` would fabricate a negative speed delta (-0.10) against stepGain (+0.05) and zero stepGain
+  // (ending at x=2.75 instead of x=2.91).
+  COwnUnitPredictor gap3;
+  gap3.OnServerTransform(0, kTank, pose(0.0f, 0.0f), motion);
+  gap3.EndServerBeat(0, true);
+  gap3.OnServerTransform(1, kTank, pose(0.35f, 0.0f), motion);
+  gap3.EndServerBeat(1, true);
+  gap3.OnServerTransform(2, kTank, pose(0.65f, 0.0f), motion);
+  gap3.EndServerBeat(2, true);
+  gap3.OnServerTransform(4, kTank, pose(1.0f, 0.0f), motion);
+  gap3.EndServerBeat(4, true);
+  gap3.OnServerTransform(5, kTank, pose(1.25f, 0.0f), motion);
+  gap3.EndServerBeat(5, true);
+  gap3.OnServerTransform(6, kTank, pose(1.55f, 0.0f), motion);
+  gap3.EndServerBeat(6, true);
+  SSynthTransform ahead{};
+  ASSERT_TRUE(gap3.RawAt(kTank, 10, ahead));
+  EXPECT_GT(ahead.px, 2.85f) << "gap3 x=" << ahead.px;
+
+  // Missing `from - 3` for turn oscillation: beat 2 at (0.70, -0.08) makes (4 - 2) appear to turn toward +z
+  // (`atan2(0.30, 0.08) = 75.1 deg`, `lastHeading - earlierHeading = +14.9 deg`), opposite to the turn from
+  // (4 -> 5 -> 6) (`stepHeading = atan2(0.29, 0.06) = 78.3 deg`, `stepTurn = -11.7 deg`). Product is negative under a
+  // broken `AuthAt(from - 3)`, so only `AuthBefore == 1` keeps the turn.
+  COwnUnitPredictor gap3Turn;
+  gap3Turn.OnServerTransform(0, kTank, pose(0.0f, 0.0f), motion);
+  gap3Turn.EndServerBeat(0, true);
+  gap3Turn.OnServerTransform(1, kTank, pose(0.35f, -0.04f), motion);
+  gap3Turn.EndServerBeat(1, true);
+  gap3Turn.OnServerTransform(2, kTank, pose(0.70f, -0.08f), motion);
+  gap3Turn.EndServerBeat(2, true);
+  gap3Turn.OnServerTransform(4, kTank, pose(1.00f, 0.00f), motion);
+  gap3Turn.EndServerBeat(4, true);
+  gap3Turn.OnServerTransform(5, kTank, pose(1.30f, 0.00f), motion);
+  gap3Turn.EndServerBeat(5, true);
+  gap3Turn.OnServerTransform(6, kTank, pose(1.59f, 0.06f), motion);
+  gap3Turn.EndServerBeat(6, true);
+  SSynthTransform gap3TurnAhead{};
+  ASSERT_TRUE(gap3Turn.RawAt(kTank, 10, gap3TurnAhead));
+  EXPECT_GT(gap3TurnAhead.pz, 0.40f) << "gap3Turn should keep turning +z, z=" << gap3TurnAhead.pz;
+
+  // Missing `from - 2` (beats 0, 1, 3, 4): `hasBefore2` must be false so neither `stepTurn` nor `stepGain` is
+  // computed from the 2-beat gap between beat 1 and beat 3.
+  COwnUnitPredictor gap2;
+  gap2.OnServerTransform(0, kTank, pose(0.0f, 0.0f), motion);
+  gap2.EndServerBeat(0, true);
+  gap2.OnServerTransform(1, kTank, pose(0.25f, 0.0f), motion);
+  gap2.EndServerBeat(1, true);
+  gap2.OnServerTransform(3, kTank, pose(0.95f, 0.0f), motion);
+  gap2.EndServerBeat(3, true);
+  gap2.OnServerTransform(4, kTank, pose(1.25f, 0.0f), motion);
+  gap2.EndServerBeat(4, true);
+  SSynthTransform gap2Ahead{};
+  ASSERT_TRUE(gap2.RawAt(kTank, 8, gap2Ahead));
+  EXPECT_NEAR(gap2Ahead.px, 2.45f, 0.05f);
+}
+
+// End-to-end check through `BeginDisplay` / `Display` (including correction fade and `FaceDrawnStep`) when a land
+// unit receives a single-beat sideways shove in a crowd.
+TEST(
+  OwnUnitPredictor,
+  CrowdBumpThroughDisplayDoesNotSnapOrReverse
+)
+{
+  SPredictMotion motion = Tank();
+  motion.groundFollow = true;
+  motion.turnRateDegrees = 180.0f;
+  motion.maxSpeed = 3.4f;
+  motion.acceleration = 3.4f;
+  motion.brake = 3.4f;
+  const float yaw = 3.14159265f * 0.5f;
+  auto pose = [yaw](const float x, const float z) {
+    SSynthTransform t = At(x, z);
+    t.qw = std::cos(yaw * 0.5f);
+    t.qy = std::sin(yaw * 0.5f);
+    return t;
+  };
+
+  COwnUnitPredictor predictor;
+  SSynthTransform last{};
+  SSynthTransform cur{};
+  float prevX = 0.0f;
+  for (std::int32_t beat = 0; beat <= 10; ++beat) {
+    const float x = beat <= 5 ? 0.30f * static_cast<float>(beat) : (beat == 6 ? 1.65f : 1.65f + 0.30f * (beat - 6));
+    const float z = beat >= 6 ? 0.25f : 0.0f;
+    predictor.OnServerTransform(beat, kTank, pose(x, z), motion);
+    predictor.EndServerBeat(beat, true);
+    if (beat >= 3) {
+      predictor.BeginDisplay(beat - 2, 4, true);
+      ASSERT_TRUE(predictor.Display(kTank, last, cur));
+      if (beat > 3) {
+        EXPECT_GE(cur.px, prevX - 0.05f) << "unit reversed at beat " << beat << ": " << prevX << " -> " << cur.px;
+        EXPECT_LT(std::abs(cur.pz), 1.5f) << "lateral blow-up at beat " << beat << ": z=" << cur.pz;
+      }
+      prevX = cur.px;
+    }
+  }
+  EXPECT_EQ(predictor.Stats().snaps, 0u);
+}
+
+// Variant A (`perUnitLead`): a fresh order raises the unit's lead up to the full horizon, then relaxes back to
+// `mNewest` (`basePastNewest = 0`) once the order is settled, while `ShownLeadOf` matches `Display`.
+TEST(
+  OwnUnitPredictor,
+  PerUnitLeadRampsUpOnFreshOrderAndRelaxesBack
+)
+{
+  SPredictConfig config;
+  config.perUnitLead = true;
+  config.basePastNewest = 0;
+  COwnUnitPredictor predictor;
+  predictor.SetConfig(config);
+  const SPredictMotion tank = Tank();
+
+  SSynthTransform last{};
+  SSynthTransform cur{};
+  // Steady idle for 5 beats with depth=2, ceiling lead=5: steady unit stays at `behind = 2.0`.
+  for (std::int32_t beat = 0; beat <= 5; ++beat) {
+    predictor.OnServerTransform(beat, kTank, At(0.0f, 0.0f), tank);
+    predictor.EndServerBeat(beat, true);
+    if (beat >= 2) {
+      predictor.BeginDisplay(beat - 2, 5, true);
+      ASSERT_TRUE(predictor.Display(kTank, last, cur));
+    }
+  }
+  EXPECT_NEAR(predictor.ShownLeadOf(kTank), 2.0f, 1e-3f);
+
+  // Fresh unanswered Move on a stationary unit ramps its lead up smoothly without jumping (`kUnitLeadUp = 0.5`),
+  // or snaps immediately when the position delta stays within `kUnitLeadFree`.
+  COwnUnitPredictor::SSentCommand move;
+  move.move = true;
+  move.ids = {kTank};
+  move.x = 20.0f;
+  move.z = 0.0f;
+  move.expectedBeat = 7;
+  predictor.OnCommandSent(move);
+  predictor.OnServerTransform(6, kTank, At(0.0f, 0.0f), tank);
+  predictor.EndServerBeat(6, true);
+  predictor.BeginDisplay(4, 5, true);
+  ASSERT_TRUE(predictor.Display(kTank, last, cur));
+  EXPECT_GT(predictor.ShownLeadOf(kTank), 2.0f);
+  EXPECT_LE(predictor.ShownLeadOf(kTank), 5.0f);
+  for (std::int32_t tick = 0; tick < 6; ++tick) {
+    predictor.BeginDisplay(4, 5, true);
+    ASSERT_TRUE(predictor.Display(kTank, last, cur));
+  }
+  EXPECT_NEAR(predictor.ShownLeadOf(kTank), 5.0f, 1e-3f);
+
+  // Once answered and moving past `kStartGraceBeats`, lead relaxes smoothly down to `behind = 2.0`.
+  predictor.OnCommandAnswered(7);
+  for (std::int32_t beat = 7; beat <= 35; ++beat) {
+    const float x = 0.3f * static_cast<float>(beat - 7);
+    predictor.OnServerTransform(beat, kTank, At(x, 0.0f), tank);
+    predictor.EndServerBeat(beat, true);
+    predictor.BeginDisplay(beat - 2, 5, true);
+    ASSERT_TRUE(predictor.Display(kTank, last, cur));
+  }
+  EXPECT_NEAR(predictor.ShownLeadOf(kTank), 2.0f, 0.26f);
+}
+
+// Variant C (`adaptiveCrowdHorizon`): approaching neighbors are flagged and clamped during steady motion, while a
+// fresh player click (`freshMove`) is NOT choked to `mNewest`, and an isolated unit stays unclamped.
+TEST(
+  OwnUnitPredictor,
+  AdaptiveCrowdHorizonClampsSteadyApproachingPairAndPreservesFreshMove
+)
+{
+  constexpr std::uint32_t kOther = 0x00100002u;
+  constexpr std::uint32_t kSolo = 0x00100003u;
+  constexpr std::uint32_t kNonLed = 0x00100004u;
+  SPredictConfig config;
+  config.perUnitLead = true;
+  config.adaptiveCrowdHorizon = true;
+  config.basePastNewest = 2; // steady base wants +2 past newest unless crowd-clamped
+  COwnUnitPredictor predictor;
+  predictor.SetConfig(config);
+  const SPredictMotion tank = Tank();
+  SPredictMotion nonLed = tank;
+  nonLed.leads = false;
+
+  SSynthTransform last{};
+  SSynthTransform cur{};
+  for (std::int32_t beat = 0; beat <= 3; ++beat) {
+    predictor.OnServerTransform(beat, kTank, At(0.0f + 0.3f * static_cast<float>(beat), 0.0f), tank);
+    predictor.OnServerTransform(beat, kOther, At(2.0f - 0.3f * static_cast<float>(beat), 0.0f), tank);
+    predictor.OnServerTransform(beat, kSolo, At(50.0f + 0.3f * static_cast<float>(beat), 50.0f), tank);
+    // A non-led unit (e.g. winged aircraft or attached unit) directly above `kSolo` must not clamp it.
+    predictor.OnServerTransform(beat, kNonLed, At(50.0f + 0.3f * static_cast<float>(beat), 50.0f), nonLed);
+    predictor.EndServerBeat(beat, true);
+  }
+  predictor.BeginDisplay(1, 5, true);
+  EXPECT_TRUE(predictor.IsCrowdClamped(kTank));
+  EXPECT_TRUE(predictor.IsCrowdClamped(kOther));
+  EXPECT_FALSE(predictor.IsCrowdClamped(kSolo));
+  EXPECT_FALSE(predictor.IsCrowdClamped(kNonLed));
+
+  // Steady state: close approaching pair (dist < 2.5u) ramps down from `full = 5.0` at `kUnitLeadDown = 0.25/tick`
+  // toward `behind + 0 = 2.0` (12 ticks), while the isolated unit keeps `full = 5.0` (matching vanilla Move/Stop
+  // responsiveness in open space).
+  for (std::int32_t tick = 0; tick < 12; ++tick) {
+    ASSERT_TRUE(predictor.Display(kTank, last, cur));
+    ASSERT_TRUE(predictor.Display(kOther, last, cur));
+    ASSERT_TRUE(predictor.Display(kSolo, last, cur));
+  }
+  EXPECT_NEAR(predictor.ShownLeadOf(kTank), 2.0f, 1e-3f);
+  EXPECT_NEAR(predictor.ShownLeadOf(kOther), 2.0f, 1e-3f);
+  EXPECT_NEAR(predictor.ShownLeadOf(kSolo), 5.0f, 1e-3f);
+
+  // Fresh player click on the crowded pair must NOT be choked back to `cap = 0` (`behind = 2.0`).
+  COwnUnitPredictor::SSentCommand order;
+  order.move = true;
+  order.ids = {kTank, kOther};
+  order.x = 100.0f;
+  order.z = 0.0f;
+  order.expectedBeat = 4;
+  predictor.OnCommandSent(order);
+  ASSERT_TRUE(predictor.Display(kTank, last, cur));
+  ASSERT_TRUE(predictor.Display(kOther, last, cur));
+  EXPECT_GT(predictor.ShownLeadOf(kTank), 2.0f);
+  EXPECT_GT(predictor.ShownLeadOf(kOther), 2.0f);
+}
+
+// With realistic tank braking (`brake = 3.4f`, `turnRateDegrees = 180.0f`, `groundFollow = true`), pressing Stop in
+// `perUnitLead` mode must never ramp `unitLead` upward or lurch forward faster than cruise speed on ticks 1-2.
+TEST(
+  OwnUnitPredictor,
+  PerUnitLeadStopDoesNotLurchForwardWithRealisticTank
+)
+{
+  SPredictMotion motion = Tank();
+  motion.maxSpeed = 3.0f;
+  motion.acceleration = 3.4f;
+  motion.brake = 3.4f;
+  motion.turnRateDegrees = 180.0f;
+  motion.groundFollow = true;
+  const float yaw = 3.14159265f * 0.5f;
+  auto pose = [yaw](const float x) {
+    SSynthTransform t = At(x, 0.0f);
+    t.qw = std::cos(yaw * 0.5f);
+    t.qy = std::sin(yaw * 0.5f);
+    return t;
+  };
+
+  SPredictConfig config;
+  config.perUnitLead = true;
+  config.basePastNewest = 0;
+  COwnUnitPredictor predictor;
+  predictor.SetConfig(config);
+
+  SSynthTransform last{};
+  SSynthTransform cur{};
+  for (std::int32_t beat = 0; beat <= 6; ++beat) {
+    predictor.OnServerTransform(beat, kTank, pose(0.30f * static_cast<float>(beat)), motion);
+    predictor.EndServerBeat(beat, true);
+    if (beat >= 3) {
+      predictor.BeginDisplay(beat - 3, 7, true);
+      ASSERT_TRUE(predictor.Display(kTank, last, cur));
+    }
+  }
+  const float beforeStopX = cur.px;
+  ASSERT_NEAR(predictor.ShownLeadOf(kTank), 3.0f, 1e-3f);
+
+  // Send unanswered Stop expecting to land 4 beats later.
+  COwnUnitPredictor::SSentCommand stop;
+  stop.stop = true;
+  stop.ids = {kTank};
+  stop.expectedBeat = 10;
+  predictor.OnCommandSent(stop);
+
+  predictor.OnServerTransform(7, kTank, pose(2.10f), motion);
+  predictor.EndServerBeat(7, true);
+  predictor.BeginDisplay(4, 7, true);
+  ASSERT_TRUE(predictor.Display(kTank, last, cur));
+  const float firstStep = cur.px - beforeStopX;
+  EXPECT_LE(predictor.ShownLeadOf(kTank), 3.0f + 1e-3f) << "Stop must never ramp unitLead upward";
+  EXPECT_LE(firstStep, 0.275f) << "Stop must begin braking immediately on tick 1: " << firstStep;
+
+  const float afterFirstX = cur.px;
+  predictor.OnServerTransform(8, kTank, pose(2.40f), motion);
+  predictor.EndServerBeat(8, true);
+  predictor.BeginDisplay(5, 7, true);
+  ASSERT_TRUE(predictor.Display(kTank, last, cur));
+  const float secondStep = cur.px - afterFirstX;
+  EXPECT_LE(predictor.ShownLeadOf(kTank), 3.0f + 1e-3f) << "Stop must never ramp unitLead upward on tick 2";
+  EXPECT_LE(secondStep, firstStep + 1e-3f) << "Stop must keep decelerating on tick 2: " << secondStep;
+  EXPECT_LE(secondStep, 0.245f) << "Stop did not decelerate enough on tick 2: " << secondStep;
+}
+
+// In `perUnitLead` mode, `RawBetween` must interpolate orientation and `FaceDrawnStep` must run across fractional
+// lead ramp ticks so turning tanks do not slide sideways.
+TEST(
+  OwnUnitPredictor,
+  PerUnitLeadTurningArcInterpolatesFacingWithoutSlide
+)
+{
+  SPredictMotion motion = Tank();
+  motion.maxSpeed = 3.0f;
+  motion.acceleration = 3.4f;
+  motion.brake = 3.4f;
+  motion.turnRateDegrees = 180.0f;
+  motion.groundFollow = true;
+
+  SPredictConfig config;
+  config.perUnitLead = true;
+  config.basePastNewest = 0;
+  COwnUnitPredictor predictor;
+  predictor.SetConfig(config);
+
+  constexpr float kRadius = 4.0f;
+  constexpr float kAngularStep = 0.075f; // ~0.30u/beat arc
+  auto arcPose = [](const std::int32_t beat) {
+    const float theta = kAngularStep * static_cast<float>(beat);
+    const float x = kRadius * std::sin(theta);
+    const float z = kRadius * (1.0f - std::cos(theta));
+    const float yaw = 3.14159265f * 0.5f - theta; // tangent heading
+    SSynthTransform t = At(x, z);
+    t.qw = std::cos(yaw * 0.5f);
+    t.qy = std::sin(yaw * 0.5f);
+    return t;
+  };
+  auto wrap = [](float a) {
+    while (a > 3.14159265f) {
+      a -= 6.2831853f;
+    }
+    while (a < -3.14159265f) {
+      a += 6.2831853f;
+    }
+    return a;
+  };
+
+  SSynthTransform last{};
+  SSynthTransform cur{};
+  for (std::int32_t beat = 0; beat <= 6; ++beat) {
+    predictor.OnServerTransform(beat, kTank, arcPose(beat), motion);
+    predictor.EndServerBeat(beat, true);
+    if (beat >= 3) {
+      predictor.BeginDisplay(beat - 3, 6, true);
+      ASSERT_TRUE(predictor.Display(kTank, last, cur));
+    }
+  }
+  // Issue fresh Move to trigger fractional lead ramp-up while turning.
+  COwnUnitPredictor::SSentCommand move;
+  move.move = true;
+  move.ids = {kTank};
+  move.x = 20.0f;
+  move.z = 20.0f;
+  move.expectedBeat = 8;
+  predictor.OnCommandSent(move);
+
+  float maxSlideDeg = 0.0f;
+  for (std::int32_t beat = 7; beat <= 14; ++beat) {
+    const float prevX = cur.px;
+    const float prevZ = cur.pz;
+    predictor.OnServerTransform(beat, kTank, arcPose(beat), motion);
+    predictor.EndServerBeat(beat, true);
+    predictor.BeginDisplay(beat - 3, 6, true);
+    ASSERT_TRUE(predictor.Display(kTank, last, cur));
+    const float dx = cur.px - prevX;
+    const float dz = cur.pz - prevZ;
+    if (std::hypot(dx, dz) >= 0.15f) {
+      const float slideDeg = std::abs(wrap(YawOf(cur) - std::atan2(dx, dz))) * (180.0f / 3.14159265f);
+      maxSlideDeg = std::max(maxSlideDeg, slideDeg);
+    }
+  }
+  EXPECT_LT(maxSlideDeg, 12.0f) << "Fractional lead ramp caused sideways slide: " << maxSlideDeg << " deg";
+}
+
+// `strictStepFloor` must NOT bypass the forward `release` limiter on undershoot (`ex * rdx < 0`), preventing large
+// single-tick spikes like `step=1.215` seen before the sign fix.
+TEST(
+  OwnUnitPredictor,
+  StrictStepFloorDoesNotSpikeOnUndershootOrOvershoot
+)
+{
+  SPredictMotion motion = Tank();
+  motion.maxSpeed = 3.0f;
+  motion.acceleration = 3.4f;
+  motion.brake = 3.4f;
+  motion.turnRateDegrees = 180.0f;
+  motion.groundFollow = true;
+  const float yaw = 3.14159265f * 0.5f;
+  auto pose = [yaw](const float x) {
+    SSynthTransform t = At(x, 0.0f);
+    t.qw = std::cos(yaw * 0.5f);
+    t.qy = std::sin(yaw * 0.5f);
+    return t;
+  };
+
+  SPredictConfig config;
+  config.perUnitLead = false;
+  config.strictStepFloor = true;
+  COwnUnitPredictor predictor;
+  predictor.SetConfig(config);
+
+  SSynthTransform last{};
+  SSynthTransform cur{};
+  for (std::int32_t beat = 0; beat <= 6; ++beat) {
+    predictor.OnServerTransform(beat, kTank, pose(0.30f * static_cast<float>(beat)), motion);
+    predictor.EndServerBeat(beat, true);
+    if (beat >= 3) {
+      predictor.BeginDisplay(beat - 3, 5, true);
+      ASSERT_TRUE(predictor.Display(kTank, last, cur));
+    }
+  }
+  // Shift both beat 6 (catch-up replacement) and beat 7 forward by +1.50u while keeping normal 0.30/beat velocity.
+  // That produces a real undershoot (`rawAt=2.40, again=3.90 => ex=-1.50`, `e · r < 0`) without teleport velocity.
+  float maxStep = 0.0f;
+  float prevX = cur.px;
+  for (std::int32_t beat = 7; beat <= 14; ++beat) {
+    if (beat == 7) {
+      predictor.OnServerTransform(6, kTank, pose(1.50f + 0.30f * 6.0f), motion);
+    }
+    predictor.OnServerTransform(beat, kTank, pose(1.50f + 0.30f * static_cast<float>(beat)), motion);
+    predictor.EndServerBeat(beat, true);
+    predictor.BeginDisplay(beat - 3, 5, true);
+    ASSERT_TRUE(predictor.Display(kTank, last, cur));
+    maxStep = std::max(maxStep, cur.px - prevX);
+    prevX = cur.px;
+  }
+  // With the limiter respected, max step stays near `(1 + 0.5) * 0.30 + 0.1 * 1.50 = 0.60` (far below `1.125+`).
+  EXPECT_LT(maxStep, 0.70f) << "strictStepFloor bypassed release limiter on undershoot: maxStep=" << maxStep;
+  EXPECT_EQ(predictor.Stats().snaps, 0u);
+
+  // Also verify real overshoot (`ex > 0`, `e · r > 0`) decays strictly faster with `strictStepFloor = true`.
+  auto runOvershootTick1Error = [&](const bool strict) {
+    SPredictConfig cfg;
+    cfg.perUnitLead = false;
+    cfg.strictStepFloor = strict;
+    COwnUnitPredictor p;
+    p.SetConfig(cfg);
+    SSynthTransform l{};
+    SSynthTransform c{};
+    for (std::int32_t beat = 0; beat <= 6; ++beat) {
+      p.OnServerTransform(beat, kTank, pose(0.30f * static_cast<float>(beat)), motion);
+      p.EndServerBeat(beat, true);
+      if (beat >= 3) {
+        p.BeginDisplay(beat - 3, 5, true);
+        EXPECT_TRUE(p.Display(kTank, l, c));
+      }
+    }
+    p.OnServerTransform(6, kTank, pose(0.30f * 6.0f - 0.20f), motion);
+    p.OnServerTransform(7, kTank, pose(0.30f * 7.0f - 0.20f), motion);
+    p.EndServerBeat(7, true);
+    p.BeginDisplay(4, 5, true);
+    EXPECT_TRUE(p.Display(kTank, l, c));
+    // Expected raw at beat 9 is `2.70 - 0.20 = 2.50` (`rdx = +0.10`, `ex = +0.20`, so `e · r > 0`).
+    return std::abs(c.px - 2.50f);
+  };
+  EXPECT_LT(runOvershootTick1Error(true), runOvershootTick1Error(false));
+
+  // Large overshoot (`ex = +2.0u`, `e · r > 0`): `capped` branch must ensure the faster-decay path does not yank the
+  // unit backward more strongly than the baseline `smoothSeconds` release (for `errLen = 2.0f`, `origRemoved >= 0.20`).
+  auto runLargeOvershoot = [&](const bool strict) {
+    SPredictConfig cfg;
+    cfg.perUnitLead = false;
+    cfg.strictStepFloor = strict;
+    COwnUnitPredictor p;
+    p.SetConfig(cfg);
+    SSynthTransform l{};
+    SSynthTransform c{};
+    for (std::int32_t beat = 0; beat <= 6; ++beat) {
+      p.OnServerTransform(beat, kTank, pose(0.30f * static_cast<float>(beat)), motion);
+      p.EndServerBeat(beat, true);
+      if (beat >= 3) {
+        p.BeginDisplay(beat - 3, 5, true);
+        EXPECT_TRUE(p.Display(kTank, l, c));
+      }
+    }
+    p.OnServerTransform(6, kTank, pose(0.30f * 6.0f - 2.0f), motion);
+    p.OnServerTransform(7, kTank, pose(0.30f * 7.0f - 2.0f), motion);
+    p.EndServerBeat(7, true);
+    p.BeginDisplay(4, 5, true);
+    EXPECT_TRUE(p.Display(kTank, l, c));
+    return c.px;
+  };
+  EXPECT_NEAR(runLargeOvershoot(true), runLargeOvershoot(false), 1e-4f);
+}
+
+// Goal priority in `perUnitLead`: a newer Stop beats an older unanswered Move, and a newer Move beats an older Stop
+// (the stale Stop must not clamp-brake the unit after the new Move).
+TEST(
+  OwnUnitPredictor,
+  PerUnitLeadNewestGoalWinsPriority
+)
+{
+  SPredictMotion motion = Tank();
+  motion.maxSpeed = 3.0f;
+  motion.acceleration = 3.4f;
+  motion.brake = 3.4f;
+  const float yaw = 3.14159265f * 0.5f;
+  auto pose = [yaw](const float x) {
+    SSynthTransform t = At(x, 0.0f);
+    t.qw = std::cos(yaw * 0.5f);
+    t.qy = std::sin(yaw * 0.5f);
+    return t;
+  };
+
+  SPredictConfig config;
+  config.perUnitLead = true;
+  config.basePastNewest = 0;
+  COwnUnitPredictor predictor;
+  predictor.SetConfig(config);
+
+  SSynthTransform last{};
+  SSynthTransform cur{};
+  for (std::int32_t beat = 0; beat <= 6; ++beat) {
+    predictor.OnServerTransform(beat, kTank, pose(0.30f * static_cast<float>(beat)), motion);
+    predictor.EndServerBeat(beat, true);
+    if (beat >= 3) {
+      predictor.BeginDisplay(beat - 3, 7, true);
+      ASSERT_TRUE(predictor.Display(kTank, last, cur));
+    }
+  }
+  // Older unanswered Move followed by newer Stop -> Stop must win (no lead ramp up).
+  COwnUnitPredictor::SSentCommand oldMove;
+  oldMove.move = true;
+  oldMove.ids = {kTank};
+  oldMove.x = 50.0f;
+  oldMove.expectedBeat = 9;
+  predictor.OnCommandSent(oldMove);
+
+  COwnUnitPredictor::SSentCommand newerStop;
+  newerStop.stop = true;
+  newerStop.ids = {kTank};
+  newerStop.expectedBeat = 10;
+  predictor.OnCommandSent(newerStop);
+
+  predictor.OnServerTransform(7, kTank, pose(2.10f), motion);
+  predictor.EndServerBeat(7, true);
+  predictor.BeginDisplay(4, 7, true);
+  ASSERT_TRUE(predictor.Display(kTank, last, cur));
+  EXPECT_LE(predictor.ShownLeadOf(kTank), 3.0f + 1e-3f) << "Older unanswered Move overrode newer Stop";
+
+  // Newer Move after Stop -> Move must win (lead rises above `behind`).
+  COwnUnitPredictor::SSentCommand newerMove;
+  newerMove.move = true;
+  newerMove.ids = {kTank};
+  newerMove.x = 80.0f;
+  newerMove.expectedBeat = 11;
+  predictor.OnCommandSent(newerMove);
+
+  predictor.OnServerTransform(8, kTank, pose(2.40f), motion);
+  predictor.EndServerBeat(8, true);
+  predictor.BeginDisplay(5, 7, true);
+  ASSERT_TRUE(predictor.Display(kTank, last, cur));
+  EXPECT_GT(predictor.ShownLeadOf(kTank), 3.0f) << "Stale Stop blocked newer Move";
+}
+
+// Live toggle `perUnitLead` 0 -> 1 -> 0 resets per-unit lead/crowd state cleanly without snaps.
+TEST(
+  OwnUnitPredictor,
+  LiveTogglePerUnitLeadResetsStateCleanly
+)
+{
+  const SPredictMotion tank = Tank();
+  COwnUnitPredictor predictor;
+  SSynthTransform last{};
+  SSynthTransform cur{};
+  for (std::int32_t beat = 0; beat <= 6; ++beat) {
+    predictor.OnServerTransform(beat, kTank, At(0.30f * static_cast<float>(beat), 0.0f), tank);
+    predictor.EndServerBeat(beat, true);
+    if (beat >= 3) {
+      predictor.BeginDisplay(beat - 3, 6, true);
+      ASSERT_TRUE(predictor.Display(kTank, last, cur));
+    }
+  }
+  SPredictConfig mode1;
+  mode1.perUnitLead = true;
+  mode1.adaptiveCrowdHorizon = false;
+  predictor.SetConfig(mode1);
+  predictor.BeginDisplay(4, 6, true);
+  ASSERT_TRUE(predictor.Display(kTank, last, cur));
+  EXPECT_NEAR(predictor.ShownLeadOf(kTank), 2.0f, 1e-3f);
+
+  SPredictConfig mode2;
+  mode2.perUnitLead = true;
+  mode2.adaptiveCrowdHorizon = true;
+  predictor.SetConfig(mode2);
+  predictor.BeginDisplay(4, 6, true);
+  ASSERT_TRUE(predictor.Display(kTank, last, cur));
+  // Isolated unit with `adaptiveCrowdHorizon` keeps `full` (after ramping up from `2.0` -> `2.5` or snapping).
+  EXPECT_GE(predictor.ShownLeadOf(kTank), 2.0f);
+
+  SPredictConfig mode0;
+  mode0.perUnitLead = false;
+  mode0.adaptiveCrowdHorizon = false;
+  predictor.SetConfig(mode0);
+  predictor.BeginDisplay(5, 6, true);
+  ASSERT_TRUE(predictor.Display(kTank, last, cur));
+  EXPECT_NEAR(predictor.ShownLeadOf(kTank), 6.0f, 1e-3f);
+  EXPECT_EQ(predictor.Stats().snaps, 0u);
+}
+
+// A unit with `BackUpDistance` and `MaxSpeedReverse` given a short Move behind it drives straight backward without
+// spinning 180 degrees. A Move farther than `BackUpDistance` behind it turns around and drives forward instead.
+TEST(
+  OwnUnitPredictor,
+  ShortMoveBehindWithinBackUpDistanceReversesWithoutSpinning
+)
+{
+  const auto yawOf = [](const SSynthTransform& t) {
+    return std::atan2(2.0f * (t.qx * t.qz + t.qw * t.qy), 1.0f - 2.0f * (t.qx * t.qx + t.qy * t.qy));
+  };
+  const auto makeEng = []() {
+    SPredictMotion eng;
+    eng.maxSpeed = 1.9f;
+    eng.maxSpeedReverse = 1.9f;
+    eng.backUpDistance = 8.0f;
+    eng.acceleration = 3.8f;
+    eng.brake = 3.8f;
+    eng.turnRateDegrees = 180.0f;
+    eng.groundFollow = true;
+    eng.leads = true;
+    return eng;
+  };
+  EXPECT_FLOAT_EQ(scfa::remote::client::ScaleMotion(makeEng(), {0.5f, 1.0f, 1.0f}).maxSpeedReverse, 0.95f);
+
+  const auto run = [&](const float behindDist, const float maxSpeedReverse = 1.9f, const bool rotatesOnSpot = false) {
+    SPredictMotion eng = makeEng();
+    eng.maxSpeedReverse = maxSpeedReverse;
+    eng.rotatesOnSpot = rotatesOnSpot;
+
+    SPredictConfig config{};
+    config.enabled = true;
+    config.perUnitLead = true;
+    COwnUnitPredictor predictor;
+    predictor.SetConfig(config);
+    SSynthTransform last{};
+    SSynthTransform cur{};
+    for (std::int32_t beat = 0; beat <= 4; ++beat) {
+      predictor.OnServerTransform(beat, kTank, At(10.0f, 20.0f), eng);
+      predictor.EndServerBeat(beat, true);
+      if (beat >= 2) {
+        predictor.BeginDisplay(beat - 2, 6, true);
+        EXPECT_TRUE(predictor.Display(kTank, last, cur));
+      }
+    }
+    COwnUnitPredictor::SSentCommand move;
+    move.move = true;
+    move.ids = {kTank};
+    move.x = 10.0f;
+    move.z = 20.0f - behindDist;
+    move.expectedBeat = 6;
+    predictor.OnCommandSent(move);
+    predictor.OnCommandAnswered(6);
+
+    float maxAbsYawDeg = 0.0f;
+    float minZ = 20.0f;
+    for (std::int32_t beat = 5; beat <= 10; ++beat) {
+      predictor.OnServerTransform(beat, kTank, At(10.0f, 20.0f), eng);
+      predictor.EndServerBeat(beat, true);
+      predictor.BeginDisplay(beat - 2, 6, true);
+      EXPECT_TRUE(predictor.Display(kTank, last, cur));
+      maxAbsYawDeg = std::max(maxAbsYawDeg, std::abs(yawOf(cur)) * (180.0f / 3.14159265f));
+      minZ = std::min(minZ, cur.pz);
+    }
+    return std::pair{maxAbsYawDeg, minZ};
+  };
+
+  const auto [revYaw, revMinZ] = run(5.0f);
+  EXPECT_LT(revYaw, 5.0f) << "unit spun instead of backing up";
+  EXPECT_LT(revMinZ, 19.3f) << "unit did not move backward promptly";
+
+  const auto [fwdYaw, fwdMinZ] = run(12.0f);
+  EXPECT_GT(fwdYaw, 30.0f) << "move past BackUpDistance should turn around to drive forward";
+  EXPECT_GT(fwdMinZ, 19.5f);
+
+  // Negative case: unit with MaxSpeedReverse == 0 turns around even inside BackUpDistance.
+  const auto [noRevYaw, noRevMinZ] = run(5.0f, 0.0f);
+  EXPECT_GT(noRevYaw, 30.0f) << "MaxSpeedReverse == 0 must not enter reverse";
+  EXPECT_GT(noRevMinZ, 19.5f);
+
+  // A unit that turns on the spot is never backed up by the sim.
+  const auto [spotYaw, spotMinZ] = run(5.0f, 1.9f, true);
+  EXPECT_GT(spotYaw, 30.0f) << "a unit that turns on the spot was drawn backing up";
+  EXPECT_GT(spotMinZ, 19.5f);
+}
+
+// Moving forward at full speed and receiving a short Move behind within `BackUpDistance` must brake to zero first
+// instead of flipping velocity 180 degrees in a single tick.
+TEST(
+  OwnUnitPredictor,
+  MovingForwardIntoReverseBrakesBeforeBackingUp
+)
+{
+  SPredictMotion eng;
+  eng.maxSpeed = 3.4f;
+  eng.maxSpeedReverse = 3.4f;
+  eng.backUpDistance = 6.0f;
+  eng.acceleration = 3.4f;
+  eng.brake = 3.4f;
+  eng.turnRateDegrees = 90.0f;
+  eng.groundFollow = true;
+  eng.leads = true;
+
+  SPredictConfig config{};
+  config.enabled = true;
+  config.perUnitLead = true;
+  COwnUnitPredictor predictor;
+  predictor.SetConfig(config);
+  SSynthTransform last{};
+  SSynthTransform cur{};
+  for (std::int32_t beat = 0; beat <= 6; ++beat) {
+    predictor.OnServerTransform(beat, kTank, At(10.0f, 10.0f + 0.34f * static_cast<float>(beat)), eng);
+    predictor.EndServerBeat(beat, true);
+    if (beat >= 2) {
+      predictor.BeginDisplay(beat - 2, 6, true);
+      ASSERT_TRUE(predictor.Display(kTank, last, cur));
+    }
+  }
+  const float zBefore = cur.pz;
+  COwnUnitPredictor::SSentCommand rev;
+  rev.move = true;
+  rev.ids = {kTank};
+  rev.x = 10.0f;
+  rev.z = zBefore - 4.0f;
+  rev.expectedBeat = 8;
+  predictor.OnCommandSent(rev);
+  predictor.OnCommandAnswered(8);
+
+  // First tick after the reverse order must keep moving forward (braking), never teleport backward by full speed.
+  predictor.OnServerTransform(7, kTank, At(10.0f, 10.0f + 0.34f * 7.0f), eng);
+  predictor.EndServerBeat(7, true);
+  predictor.BeginDisplay(5, 6, true);
+  ASSERT_TRUE(predictor.Display(kTank, last, cur));
+  EXPECT_GE(cur.pz - zBefore, -0.05f) << "velocity flipped backward immediately without braking";
+}
+
+// When a correction draws a moving unit back (early return in `FaceDrawnStep`), the drawn yaw still respects
+// `TurnRate` instead of snapping straight to the new predicted orientation.
+TEST(
+  OwnUnitPredictor,
+  FaceDrawnStepClampsYawRateOnBackwardCorrection
+)
+{
+  const auto yawOf = [](const SSynthTransform& t) {
+    return std::atan2(2.0f * (t.qx * t.qz + t.qw * t.qy), 1.0f - 2.0f * (t.qx * t.qx + t.qy * t.qy));
+  };
+  const auto withYaw = [](const float x, const float z, const float yawRad) {
+    SSynthTransform t = At(x, z);
+    t.qw = std::cos(yawRad * 0.5f);
+    t.qy = std::sin(yawRad * 0.5f);
+    return t;
+  };
+  SPredictMotion eng;
+  eng.maxSpeed = 1.9f;
+  eng.acceleration = 3.8f;
+  eng.brake = 3.8f;
+  eng.turnRateDegrees = 180.0f; // 18 deg/tick at 10 Hz
+  eng.groundFollow = true;
+  eng.leads = true;
+
+  // Case 1: backward correction early return (`sx*rx + sz*rz < 0`).
+  {
+    COwnUnitPredictor predictor;
+    SSynthTransform last{};
+    SSynthTransform cur{};
+    for (std::int32_t beat = 0; beat <= 4; ++beat) {
+      predictor.OnServerTransform(beat, kTank, withYaw(10.0f, 10.0f + 0.19f * static_cast<float>(beat), 0.0f), eng);
+      predictor.EndServerBeat(beat, true);
+      if (beat >= 2) {
+        predictor.BeginDisplay(beat - 2, 4, true);
+        ASSERT_TRUE(predictor.Display(kTank, last, cur));
+      }
+    }
+    const float prevYaw = yawOf(cur);
+    predictor.OnServerTransform(5, kTank, withYaw(10.0f, 8.0f, 1.5707963f), eng);
+    predictor.EndServerBeat(5, true);
+    predictor.BeginDisplay(3, 4, true);
+    ASSERT_TRUE(predictor.Display(kTank, last, cur));
+    const float dYawDeg = std::abs(std::remainder(yawOf(cur) - prevYaw, 6.2831853f)) * (180.0f / 3.14159265f);
+    EXPECT_LE(dYawDeg, 18.5f) << "yaw jumped past TurnRate during backward correction";
+  }
+
+  // Case 2: stationary unit early return (`PlaneLength(sx, sz) < least`).
+  {
+    COwnUnitPredictor predictor;
+    SSynthTransform last{};
+    SSynthTransform cur{};
+    for (std::int32_t beat = 0; beat <= 4; ++beat) {
+      predictor.OnServerTransform(beat, kTank, withYaw(10.0f, 10.0f, 0.0f), eng);
+      predictor.EndServerBeat(beat, true);
+      if (beat >= 2) {
+        predictor.BeginDisplay(beat - 2, 4, true);
+        ASSERT_TRUE(predictor.Display(kTank, last, cur));
+      }
+    }
+    const float prevYaw = yawOf(cur);
+    predictor.OnServerTransform(5, kTank, withYaw(10.0f, 10.0f, 1.5707963f), eng);
+    predictor.EndServerBeat(5, true);
+    predictor.BeginDisplay(3, 4, true);
+    ASSERT_TRUE(predictor.Display(kTank, last, cur));
+    const float dYawDeg = std::abs(std::remainder(yawOf(cur) - prevYaw, 6.2831853f)) * (180.0f / 3.14159265f);
+    EXPECT_LE(dYawDeg, 18.5f) << "yaw jumped past TurnRate on stationary early return";
+  }
 }
