@@ -119,7 +119,7 @@ What this engine adds to the picture of the 2007 game, as the 51 rows it adds to
 | Sun shafts and height fog | Off | Off | Off | On |
 | HDR bloom | Off | Off | Off | On |
 | Wide glow | Off | Off | Off | Normal |
-| Colour grading | Off | Off | On | Film |
+| Colour grading | Off | On | On | Film |
 | Dynamic Lights | Off | Off | Off | High |
 | Soft Particles | Off | Off | Low | High |
 | Fewer piled-up scorch marks | Off | Off | Off | On |

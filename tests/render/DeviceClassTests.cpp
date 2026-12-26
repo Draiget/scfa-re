@@ -206,8 +206,15 @@ namespace
     for (const char* const option :
          {"fidelity_presets", "fidelity", "shadow_quality", "texture_level", "level_of_detail", "render_skydome"}) {
       EXPECT_STRNE(StartingStateKey(option, DeviceClass::Lowest), StartingStateKey(option, DeviceClass::Low)) << option;
+    }
+    for (const char* const option : {"fidelity_presets", "shadow_quality", "level_of_detail", "render_skydome"}) {
       EXPECT_STREQ(StartingStateKey(option, DeviceClass::Low), StartingStateKey(option, DeviceClass::Medium)) << option;
     }
+    // A computer draws the ground and water with the High shaders and whole textures, a phone with FAF's Medium ones.
+    EXPECT_STREQ(StartingStateKey("fidelity", DeviceClass::Low), "1");
+    EXPECT_STREQ(StartingStateKey("fidelity", DeviceClass::Medium), "2");
+    EXPECT_STREQ(StartingStateKey("texture_level", DeviceClass::Low), "1");
+    EXPECT_STREQ(StartingStateKey("texture_level", DeviceClass::Medium), "0");
     EXPECT_STREQ(StartingStateKey("texture_level", DeviceClass::Lowest), "2"); // the mip levels left out
   }
 
@@ -251,6 +258,8 @@ namespace
       {"fps_limit", {"fps60", "off", "off"}},
       {"scfa_menu_battle", {"false", "true", "true"}},
       {"mainmenu_bgmovie", {"false", "true", "true"}},
+      {"fidelity", {"1", "1", "1"}}, // these two also in 2026.12.005
+      {"texture_level", {"1", "1", "1"}},
     };
     constexpr DeviceClass kClasses[] = {DeviceClass::Low, DeviceClass::Medium, DeviceClass::High};
     for (const Released& released : k2026_12_004) {

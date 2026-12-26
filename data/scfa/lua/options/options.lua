@@ -652,12 +652,14 @@ end
 -- Ultra) sets FAF's own quality rows too, so one choice sets the whole tab and FAF's Fidelity presets row can go
 -- (optionslogic.lua). Each level takes the rows FAF's preset of the same name set (Low, Medium, High, Ultra); units
 -- take the shaders modern lighting reaches only at High fidelity. Texture detail counts down (0 is the sharpest).
+-- Medium has High's shaders and textures: with FAF's Medium ones the water is flat and the ground soft. On a phone and a
+-- weak computer it has FAF's (optionslogic.lua ScfaClassDefaults).
 do
     local video = options and options.video
     local levels = {
-        fidelity = { original = 0, balanced = 1, enhanced = 2, high = 2 },
+        fidelity = { original = 0, balanced = 2, enhanced = 2, high = 2 },
         shadow_quality = { original = 0, balanced = 1, enhanced = 2, high = 3 },
-        texture_level = { original = 2, balanced = 1, enhanced = 0, high = 0 },
+        texture_level = { original = 2, balanced = 0, enhanced = 0, high = 0 },
         level_of_detail = { original = 0, balanced = 1, enhanced = 2, high = 2 },
         render_skydome = { original = 0, balanced = 1, enhanced = 1, high = 1 },
     }

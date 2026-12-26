@@ -712,6 +712,16 @@ set_target_properties(scfa_jobstream_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME jobstream COMMAND scfa_jobstream_tests)
 set_tests_properties(jobstream PROPERTIES LABELS "Sim")
 
+# sim_WorkerOrderCheck: the pieces of a parallel phase in another order on one thread; no game data required. Only a
+# build with SCFA_WORKER_ORDER_CHECK has the switch (cmake/settings/modes.cmake).
+if(SCFA_WORKER_ORDER_CHECK)
+  add_executable(scfa_worker_order_tests EXCLUDE_FROM_ALL sim/WorkerOrderTests.cpp)
+  target_link_libraries(scfa_worker_order_tests PRIVATE scfa_engine gtest_main)
+  set_target_properties(scfa_worker_order_tests PROPERTIES FOLDER "Tests/Sim")
+  add_test(NAME worker_order COMMAND scfa_worker_order_tests)
+  set_tests_properties(worker_order PROPERTIES TIMEOUT 60 LABELS "Sim")
+endif()
+
 # Added in our engine implementation: the Lua collections' own worker pool (lua_GcWorkers).
 add_executable(scfa_collector_pool_tests EXCLUDE_FROM_ALL sim/CollectorPoolTests.cpp)
 target_link_libraries(scfa_collector_pool_tests PRIVATE scfa_engine gtest_main)
@@ -1627,6 +1637,17 @@ target_link_libraries(scfa_mesh_bone_patch_tests PRIVATE gtest_main)
 set_target_properties(scfa_mesh_bone_patch_tests PROPERTIES FOLDER "Tests/Render")
 add_test(NAME mesh_bone_patch COMMAND scfa_mesh_bone_patch_tests)
 set_tests_properties(mesh_bone_patch PROPERTIES LABELS "Render")
+
+# Added in our engine implementation: whether a unit's texture says where its team colour goes
+# (src/moho/mesh/TeamColourMask): pure bytes, no engine objects.
+add_executable(scfa_team_colour_mask_tests EXCLUDE_FROM_ALL mesh/TeamColourMaskTests.cpp
+  ${CMAKE_SOURCE_DIR}/src/moho/mesh/TeamColourMask.cpp)
+target_include_directories(scfa_team_colour_mask_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_compile_features(scfa_team_colour_mask_tests PRIVATE cxx_std_20)
+target_link_libraries(scfa_team_colour_mask_tests PRIVATE gtest_main)
+set_target_properties(scfa_team_colour_mask_tests PROPERTIES FOLDER "Tests/Render")
+add_test(NAME team_colour_mask COMMAND scfa_team_colour_mask_tests)
+set_tests_properties(team_colour_mask PROPERTIES LABELS "Render")
 
 # Added in our engine implementation: the text of the geometry debug view's panel (src/moho/render/GeometryDebugText):
 # pure text, no engine objects.

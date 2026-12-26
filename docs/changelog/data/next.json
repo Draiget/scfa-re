@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-26",
   "previous": "2026.12.005",
-  "commit": "caf7e25fb6540eda909e81636ac1d57965511159",
+  "commit": "6928e0dcc2800cdff00651e178fdefd8ba1ba73e",
   "areas": [
     {
       "name": "Speed",
@@ -84,6 +84,46 @@
           "pulls": [
             1162
           ]
+        },
+        {
+          "type": "fixed",
+          "text": "In the new lobby, double-click an empty row or click a free start position on the map to take that seat; if you can't have it, the lobby says why.",
+          "commits": [
+            "c309695fd"
+          ],
+          "pulls": [
+            1176
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Long update messages wrap above the buttons in What's New.",
+          "commits": [
+            "77c1ce9fe"
+          ],
+          "pulls": [
+            1191
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "A key binding can be changed during a game: the window that asks for the key opens over the options, not under them.",
+          "commits": [
+            "7791d9f7c"
+          ],
+          "pulls": [
+            1196
+          ]
+        },
+        {
+          "type": "new",
+          "text": "On a phone, Options > Key bindings > Change key shows the keys to tap, with Ctrl, Alt and Shift for combinations.",
+          "commits": [
+            "4c294d966"
+          ],
+          "pulls": [
+            1197
+          ]
         }
       ]
     },
@@ -116,6 +156,26 @@
           "pulls": [
             1164
           ]
+        },
+        {
+          "type": "new",
+          "text": "The list of open games shows which games your friends are in, and marks them by name in a game's details.",
+          "commits": [
+            "0f8d53bb1"
+          ],
+          "pulls": [
+            1177
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Joining or creating a game on a server after Nomads, FAF Beta or FAF Develop now switches back to FAF's usual game files first.",
+          "commits": [
+            "fe254ebb5"
+          ],
+          "pulls": [
+            1180
+          ]
         }
       ]
     },
@@ -127,6 +187,16 @@
           "text": "Opening a live game shown with a delay no longer freezes; a screen says it waits and starts by itself.",
           "commits": [
             "43c05a3cf"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Leaving a replay on Windows no longer freezes the game for a moment.",
+          "commits": [
+            "150a3e495"
+          ],
+          "pulls": [
+            1171
           ]
         }
       ]
@@ -160,6 +230,13 @@
           "pulls": [
             1160
           ]
+        },
+        {
+          "type": "fixed",
+          "text": "Mantises, Seraphim units and some others keep their team colour when you zoom out, instead of turning black or grey.",
+          "commits": [
+            "088351dd1"
+          ]
         }
       ]
     },
@@ -179,6 +256,16 @@
           "commits": [
             "caf7e25fb"
           ]
+        },
+        {
+          "type": "fixed",
+          "text": "The lobby no longer freezes for a few seconds each time a player you haven't met yet joins.",
+          "commits": [
+            "6cc24ee4a"
+          ],
+          "pulls": [
+            1178
+          ]
         }
       ]
     },
@@ -190,6 +277,16 @@
           "text": "The game no longer crashes when it sends a report while its log folder holds a file with an unusual name.",
           "commits": [
             "2f7470d39"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "On Windows the game no longer hangs without a message when it crashes: the crash report gets written and shown.",
+          "commits": [
+            "0b8244ad9"
+          ],
+          "pulls": [
+            1169
           ]
         }
       ]
@@ -226,6 +323,16 @@
           "pulls": [
             1154
           ]
+        },
+        {
+          "type": "new",
+          "text": "FafOnline_Games gives each player whom FAF's lobby told us about an id, and says whether they are a friend or a foe.",
+          "commits": [
+            "0f8d53bb1"
+          ],
+          "pulls": [
+            1177
+          ]
         }
       ]
     },
@@ -257,6 +364,33 @@
           ],
           "pulls": [
             1147
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Share to phone no longer refuses a phone's next connection right after an answer.",
+          "commits": [
+            "c284e6f88"
+          ],
+          "pulls": [
+            1168
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Fixed a crash at the start of a game after changing the language in the menus.",
+          "commits": [
+            "2edd81755"
+          ],
+          "pulls": [
+            1174
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Graphics preset Medium has clear blue water, full ground colours and full-size textures again.",
+          "commits": [
+            "6928e0dcc"
           ]
         }
       ]
