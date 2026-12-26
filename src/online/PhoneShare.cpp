@@ -19,15 +19,12 @@
 #include <utility>
 
 #include "online/Json.h"
+#include "online/OwnNetworks.h"
 #include "online/Url.h"
 #include "online/link/LinkSocket.h"
 #include "platform/PlatformDefines.h"
 
-#if SCFA_PLATFORM_WINDOWS
-#include <iphlpapi.h>
-#else
-#include <ifaddrs.h>
-#include <net/if.h>
+#if !SCFA_PLATFORM_WINDOWS
 #include <sys/time.h>
 #endif
 
@@ -392,49 +389,11 @@ std::vector<std::string> scfa::online::PhoneShareAddresses()
 {
   // The address, and whether its network has a gateway (Windows says; elsewhere none is preferred).
   std::vector<std::pair<std::string, bool>> found;
-#if SCFA_PLATFORM_WINDOWS
-  ULONG size = 16 * 1024;
-  std::vector<unsigned char> buffer;
-  ULONG result = ERROR_BUFFER_OVERFLOW;
-  for (int attempt = 0; attempt < 3 && result == ERROR_BUFFER_OVERFLOW; ++attempt) {
-    buffer.resize(size);
-    result = GetAdaptersAddresses(
-      AF_INET,
-      GAA_FLAG_SKIP_ANYCAST | GAA_FLAG_SKIP_MULTICAST | GAA_FLAG_SKIP_DNS_SERVER | GAA_FLAG_INCLUDE_GATEWAYS,
-      nullptr,
-      reinterpret_cast<IP_ADAPTER_ADDRESSES*>(buffer.data()),
-      &size
-    );
+  for (const OwnNetwork& network : OwnNetworks()) {
+    in_addr address{};
+    address.s_addr = htonl(network.address);
+    found.emplace_back(Text(address), network.gateway);
   }
-  if (result == NO_ERROR) {
-    for (auto* adapter = reinterpret_cast<IP_ADAPTER_ADDRESSES*>(buffer.data()); adapter != nullptr;
-         adapter = adapter->Next) {
-      if (adapter->OperStatus != IfOperStatusUp || adapter->IfType == IF_TYPE_SOFTWARE_LOOPBACK) {
-        continue;
-      }
-      for (auto* unicast = adapter->FirstUnicastAddress; unicast != nullptr; unicast = unicast->Next) {
-        const auto* address = reinterpret_cast<const sockaddr_in*>(unicast->Address.lpSockaddr);
-        if (address != nullptr && address->sin_family == AF_INET) {
-          found.emplace_back(Text(address->sin_addr), adapter->FirstGatewayAddress != nullptr);
-        }
-      }
-    }
-  }
-#else
-  ifaddrs* list = nullptr;
-  if (getifaddrs(&list) == 0) {
-    for (const ifaddrs* entry = list; entry != nullptr; entry = entry->ifa_next) {
-      if (
-        entry->ifa_addr == nullptr || entry->ifa_addr->sa_family != AF_INET || (entry->ifa_flags & IFF_UP) == 0 ||
-        (entry->ifa_flags & IFF_RUNNING) == 0 || (entry->ifa_flags & IFF_LOOPBACK) != 0
-      ) {
-        continue;
-      }
-      found.emplace_back(Text(reinterpret_cast<const sockaddr_in*>(entry->ifa_addr)->sin_addr), false);
-    }
-    freeifaddrs(list);
-  }
-#endif
   std::erase_if(found, [](const auto& entry) {
     return entry.first.empty() || entry.first.starts_with("127.") || entry.first.starts_with("169.254.");
   });

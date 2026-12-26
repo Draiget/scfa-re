@@ -11,11 +11,13 @@
 #include <cstddef>
 #include <cstdint>
 #include <expected>
+#include <span>
 #include <string>
 #include <string_view>
 #include <vector>
 
 #include "online/ModInfo.h"
+#include "online/OwnNetworks.h"
 #include "online/Zip.h"
 
 namespace scfa::online
@@ -37,7 +39,14 @@ namespace scfa::online
     Mod,
   };
 
-  /** Whether an IPv4 address in dots is on a network of one's own: 10/8, 172.16/12, 192.168/16, 169.254/16, 127/8. */
+  /**
+   * Whether an IPv4 address in dots is on a local network: in 10/8, 172.16/12, 192.168/16, 169.254/16 or 127/8, or in
+   * the network of one of this computer's own addresses, `own`. A home network can have a range of the internet's, and
+   * so do programs that join computers to a network of their own (Radmin VPN: 26/8).
+   */
+  [[nodiscard]] bool OnLocalNetwork(std::string_view address, std::span<const OwnNetwork> own);
+
+  /** The same with this computer's networks as they were at most ten seconds ago. */
   [[nodiscard]] bool OnLocalNetwork(std::string_view address);
 
   /** Whether a file of a map or mod goes over the network: only kinds that the game reads from one, no program. */
