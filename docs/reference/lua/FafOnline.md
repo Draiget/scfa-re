@@ -132,7 +132,7 @@ Open and running games. With open and a revision, returns changed open games or 
 
 **Returns**
 
-1. `table`: the games, each with its `mods`, `teams` and `players`
+1. `table`: the games, each with its `mods` and its `teams`, whose `players` have `login` and, once the lobby told us about them, `id`, `rating`, `games`, `country`, `clan`, `friend` and `foe`
 
 ## FafOnline_Host
 
