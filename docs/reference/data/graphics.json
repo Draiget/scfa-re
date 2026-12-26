@@ -747,7 +747,7 @@
      "help": "Livelier dull colours and slightly deeper contrast; team colours stay as they are. Film: calmer colours, like a photograph. Direct3D 11, 12 and Vulkan only.",
      "presets": {
       "original": "0",
-      "balanced": "0",
+      "balanced": "1",
       "high": "2",
       "enhanced": "1"
      }

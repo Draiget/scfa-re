@@ -1158,6 +1158,7 @@ set(SCFA_ENGINE_SOURCES
   moho/net/MatchLobbyPeerFeatures.cpp
   moho/mesh/ShaderDictionary.cpp
   moho/mesh/MeshResource.cpp
+  moho/mesh/TeamColourMask.cpp
   moho/render/UnitReadAhead.cpp
   moho/mesh/SpatialDb.cpp
   moho/mesh/MeshInstance.cpp

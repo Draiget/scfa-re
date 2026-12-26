@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2026-12-26 · up to [`faa73a0`](https://github.com/Draiget/scfa-re/commit/faa73a0c608f3c07a63a8bc1b17c627a0f684ee9) · changes since [2026.12.005](2026.12.005.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.005...master)
+On master, in no release yet. Last change 2026-12-26 · up to [`6928e0d`](https://github.com/Draiget/scfa-re/commit/6928e0dcc2800cdff00651e178fdefd8ba1ba73e) · changes since [2026.12.005](2026.12.005.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.005...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 12 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 1 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 3 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 20
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 12 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 1 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 3 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 22
 
 ## Speed
 
@@ -45,6 +45,7 @@ On master, in no release yet. Last change 2026-12-26 · up to [`faa73a0`](https:
 - <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> Above Full HD, a profile without a saved Render resolution, as each new one, draws the 3D view at 75% of each side, but not under Full HD; Options > Video has it as Default. [#949](https://github.com/Draiget/scfa-re/pull/949) <a href="https://github.com/Draiget/scfa-re/commit/b9b015a81" title="Commit b9b015a"><img src="badges/commit.svg" alt="commit b9b015a" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Far hills no longer show dark triangles when Ground depth is on. <a href="https://github.com/Draiget/scfa-re/commit/99b189b62" title="Commit 99b189b"><img src="badges/commit.svg" alt="commit 99b189b" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Range rings no longer become overly thick when Render Scale is below 100%. [#1160](https://github.com/Draiget/scfa-re/pull/1160) <a href="https://github.com/Draiget/scfa-re/commit/5ce54fe80" title="Commit 5ce54fe"><img src="badges/commit.svg" alt="commit 5ce54fe" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Mantises, Seraphim units and some others keep their team colour when you zoom out, instead of turning black or grey. <a href="https://github.com/Draiget/scfa-re/commit/088351dd1" title="Commit 088351d"><img src="badges/commit.svg" alt="commit 088351d" height="14" align="absmiddle"></a>
 
 ## Network
 
@@ -74,5 +75,6 @@ On master, in no release yet. Last change 2026-12-26 · up to [`faa73a0`](https:
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> On Linux, a crash that damaged the game's memory now leaves a crash report. <a href="https://github.com/Draiget/scfa-re/commit/f9b5109c1" title="Commit f9b5109"><img src="badges/commit.svg" alt="commit f9b5109" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Share to phone no longer refuses a phone's next connection right after an answer. [#1168](https://github.com/Draiget/scfa-re/pull/1168) <a href="https://github.com/Draiget/scfa-re/commit/c284e6f88" title="Commit c284e6f"><img src="badges/commit.svg" alt="commit c284e6f" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Fixed a crash at the start of a game after changing the language in the menus. [#1174](https://github.com/Draiget/scfa-re/pull/1174) <a href="https://github.com/Draiget/scfa-re/commit/2edd81755" title="Commit 2edd817"><img src="badges/commit.svg" alt="commit 2edd817" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Graphics preset Medium has clear blue water, full ground colours and full-size textures again. <a href="https://github.com/Draiget/scfa-re/commit/6928e0dcc" title="Commit 6928e0d"><img src="badges/commit.svg" alt="commit 6928e0d" height="14" align="absmiddle"></a>
 
 [All versions](README.md)

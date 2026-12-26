@@ -7495,6 +7495,19 @@
   },
   {
    "names": [
+    "ren_FarTeamColour"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "each frame",
+   "text": "A unit keeps its team colour when the camera zooms out: where the texture of its far model has no team colour and that of its near model has, as with the Cybran Mantis and many Seraphim units, the near model is drawn at the far distance too, with more triangles. 0: the far model, nearly black or without colour for such a unit. Render only",
+   "group": "Renderer and graphics card"
+  },
+  {
+   "names": [
     "ren_WreckLod"
    ],
    "kind": "console variable",

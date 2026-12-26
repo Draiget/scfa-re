@@ -162,6 +162,9 @@ local function EnsureProfile()
     if Prefs.CreateProfile(name) then
         Prefs.SetToCurrentProfile('scfa_profile_auto', true)
         import('/scfa/modules/lua/ui/uiscale.lua').Seed()
+        -- The engine applied the options before there was a profile to keep them in. FAF's files read them from it, and
+        -- take one that is missing for off: the hotkey labels, for example.
+        import('/lua/options/optionslogic.lua').GetCurrent()
         SavePreferences()
         LOG('LAUNCHER: made the profile ' .. name .. ' (named after the FAF login once signed in)')
     end
