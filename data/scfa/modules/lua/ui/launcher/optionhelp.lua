@@ -802,6 +802,20 @@ local texts = {
         ko = '게임 위에 Steam 오버레이(Shift+Tab: 친구, 채팅, 브라우저, 스크린샷)를 띄웁니다. "Show my game in Steam"이 켜져 있어야 합니다. 다음에 게임을 시작할 때 적용됩니다.',
         kk = 'Ойынның үстінде Steam оверлейі (Shift+Tab: достар, чат, браузер, скриншоттар). «Show my game in Steam» қосулы болуы керек. Ойын келесі рет іске қосылғанда күшіне енеді.',
     },
+    scfa_block_windows_key = {
+        us = 'Block both Windows keys while you play in full screen or borderless, so a slip does not open the Start menu. Turn it off to use shortcuts such as Win+Shift+S for screenshots.',
+        ru = 'Отключает обе клавиши Windows, пока игра идёт на весь экран или без рамки, чтобы случайное нажатие не открыло меню «Пуск». Выключите, если нужны сочетания вроде Win+Shift+S для снимков экрана.',
+        de = 'Sperrt beide Windows-Tasten, solange du im Vollbild oder randlos spielst, damit ein Fehlgriff nicht das Startmenü öffnet. Schalte es aus, um Tastenkürzel wie Win+Umschalt+S für Bildschirmfotos zu nutzen.',
+        fr = "Bloque les deux touches Windows tant que vous jouez en plein écran ou sans bordure, pour qu'une fausse manœuvre n'ouvre pas le menu Démarrer. Désactivez-le pour utiliser des raccourcis comme Win+Maj+S pour les captures d'écran.",
+        pl = 'Blokuje oba klawisze Windows podczas gry na pełnym ekranie lub bez ramki, aby przypadkowe naciśnięcie nie otworzyło menu Start. Wyłącz, aby używać skrótów takich jak Win+Shift+S do zrzutów ekranu.',
+        es = 'Bloquea las dos teclas Windows mientras juegas a pantalla completa o sin bordes, para que un descuido no abra el menú Inicio. Desactívalo para usar atajos como Win+Mayús+S para capturas de pantalla.',
+        it = 'Blocca entrambi i tasti Windows mentre giochi a schermo intero o senza bordi, così una svista non apre il menu Start. Disattivalo per usare scorciatoie come Win+Maiusc+S per gli screenshot.',
+        cz = 'Blokuje obě klávesy Windows při hře na celou obrazovku nebo bez okrajů, aby překlep neotevřel nabídku Start. Vypněte, chcete-li používat zkratky jako Win+Shift+S pro snímky obrazovky.',
+        cn = '在全屏或无边框模式下游戏时屏蔽两个 Windows 键，以免误按打开“开始”菜单。如需使用 Win+Shift+S 截图等快捷键，请关闭此项。',
+        tw = '在全螢幕或無邊框模式下遊戲時封鎖兩個 Windows 鍵，以免誤按開啟「開始」功能表。如需使用 Win+Shift+S 截圖等快速鍵，請關閉此項。',
+        ko = '전체 화면이나 테두리 없는 모드로 플레이하는 동안 두 Windows 키를 막아 실수로 시작 메뉴가 열리지 않게 합니다. Win+Shift+S 스크린샷 같은 단축키를 쓰려면 끄세요.',
+        kk = 'Толық экранда немесе жиексіз режимде ойнағанда екі Windows пернесін де бұғаттайды, сонда байқаусызда басқанда «Бастау» мәзірі ашылмайды. Экран суреті үшін Win+Shift+S сияқты тіркесімдер керек болса, өшіріңіз.',
+    },
     scfa_menu_toasts = {
         us = 'Show pop-ups in the corner of the launcher. The bell still keeps notices when this is off.',
         ru = 'Показывать всплывающие уведомления в углу лаунчера. Когда выключено, колокольчик всё равно хранит уведомления.',
@@ -2051,6 +2065,12 @@ local headers = {
 -- option key (data/scfa/lua/options/optionslogic.lua ScfaTranslateRows names the rows with them); English is the
 -- row's own title.
 local titles = {
+    scfa_block_windows_key = {
+        ru = 'Блокировать клавишу Windows', de = 'Windows-Taste sperren', fr = 'Bloquer la touche Windows',
+        pl = 'Blokuj klawisz Windows', es = 'Bloquear la tecla Windows', it = 'Blocca il tasto Windows',
+        cz = 'Blokovat klávesu Windows', cn = '屏蔽 Windows 键', tw = '封鎖 Windows 鍵',
+        ko = 'Windows 키 막기', kk = 'Windows пернесін бұғаттау',
+    },
     graphics_api = {
         ru = 'Графический API', de = 'Grafikschnittstelle', fr = 'API graphique', pl = 'Interfejs graficzny',
         es = 'API gráfica', it = 'API grafica', cz = 'Grafické rozhraní', cn = '图形 API', tw = '圖形 API',

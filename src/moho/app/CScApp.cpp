@@ -2668,11 +2668,26 @@ bool CScApp::CreateAppFrame(
   }
 }
 
-/**
- * Returns whether low-level keyboard suppression should be active.
- */
+#if SCFA_PLATFORM_WINDOWS
+namespace
+{
+  // The keyboard hook must not enter the preferences Lua state while handling a key.
+  bool sBlockWindowsKey = true; // as the original game does in full screen
+  moho::TConVar<bool> gBlockWindowsKey(
+    "ui_BlockWindowsKey",
+    "Block both Windows keys and their shortcuts while the game is active in fullscreen or borderless mode.",
+    &sBlockWindowsKey
+  );
+} // namespace
+#endif
+
 bool CScApp::AppDoSuppressWindowsKeys() const
 {
+#if SCFA_PLATFORM_WINDOWS
+  if (!sBlockWindowsKey) {
+    return false;
+  }
+#endif
   // The device context (slot 2) and `GetHead(0)` are both taken unguarded -- an
   // out-of-range head throws out of `GetHead` rather than reading past the
   // vector.
