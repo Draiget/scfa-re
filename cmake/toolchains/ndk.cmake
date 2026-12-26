@@ -2,17 +2,14 @@
 # `scfa check`, which says before a build that it is missing. The oldest one that a build takes is the row ANDROID ndk of
 # cmake/settings/tools.cmake. Its libc++ is linked statically (ANDROID_STL=c++_static).
 
-cmake_policy(VERSION 3.25) # `cmake -P` has no project that says so, and functions keep the policies of their file
+include("${CMAKE_CURRENT_LIST_DIR}/../ScfaPolicy.cmake" NO_POLICY_SCOPE)
 
 include("${CMAKE_CURRENT_LIST_DIR}/../ScfaGlob.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/../ScfaTools.cmake")
 scfa_tool_of(SCFA_ANDROID_RELEASED_NDK ANDROID ndk RELEASE)
 set(SCFA_ANDROID_INSTALLS "sdkmanager --install \"ndk;${SCFA_ANDROID_RELEASED_NDK}\"")
 
-# Android 8.0: the programs call no function of bionic that is newer. A higher level would let the code call the ones it
-# goes without now (platform/posix/Backtrace.h, SystemPosix.cpp's thread affinity, remote/net/Handshake.cpp's random
-# bytes).
-set(SCFA_ANDROID_API_LEVEL 26)
+scfa_tool_of(SCFA_ANDROID_API_LEVEL ANDROID oldest-bionic RELEASE)
 
 # Sets <out> to the folder of an NDK: under an SDK the one that the released game is built with, else the newest there,
 # else that of ANDROID_NDK_ROOT or ANDROID_NDK_HOME, which often name another one, e.g. on CI runners. One that is too old

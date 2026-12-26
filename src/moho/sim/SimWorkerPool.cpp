@@ -11,6 +11,7 @@
 #include <exception>
 #include <mutex>
 #include <thread>
+#include <utility>
 #include <vector>
 
 #include <Windows.h>
@@ -25,6 +26,7 @@
 #include "moho/core/CpuBudget.h"
 #include "moho/core/ThreadPlacement.h"
 #include "moho/misc/StartupHelpers.h"
+#include "moho/sim/SimWorkerOrder.h"
 
 namespace moho
 {
@@ -174,6 +176,42 @@ namespace moho
     std::unique_lock<std::mutex> asyncDispatchLock;
     bool asyncPending = false;
 
+#if defined(SCFA_WORKER_ORDER_CHECK)
+    /// sim_WorkerOrderCheck: a job the dispatching thread runs alone. The workers never see it, so it is kept apart
+    /// from the fields above, which one that woke late may still read.
+    struct SOrderedJob
+    {
+      int order = 0; // the switch's value when the job was dispatched; 0: no such job
+      RangeFunction fn = nullptr;
+      void* context = nullptr;
+      std::size_t count = 0;
+      std::size_t grain = 1;
+
+      /// Runs every chunk once in the switch's order and returns the first error one threw.
+      [[nodiscard]] std::exception_ptr Run(
+        const worker_order::EPlace place
+      ) const
+      {
+        std::exception_ptr error;
+        const std::size_t chunks = (count + grain - 1u) / grain;
+        for (const std::size_t chunk :
+             worker_order::NextOrder(order, reinterpret_cast<const void*>(fn), chunks, place)) {
+          const std::size_t begin = chunk * grain;
+          try {
+            fn(context, begin, std::min(count, begin + grain));
+          } catch (...) {
+            if (!error) {
+              error = std::current_exception();
+            }
+          }
+        }
+        return error;
+      }
+    };
+    SOrderedJob asyncOrdered; // StartAsync's, until FinishAsync
+    std::exception_ptr asyncOrderedError;
+#endif
+
     void RunChunks()
     {
       const bool delayed = workerDelayTicks > 0 && IsSimWorkerThread();
@@ -221,11 +259,7 @@ namespace moho
       char name[32];
       std::snprintf(name, sizeof(name), collector ? "SimGcWorker %u" : "SimWorker %u", index);
       scfa::SetThreadName(0xFFFFFFFFu, name);
-      // Collector threads can outnumber the worker CPUs of the placement plan, where they would share one CPU, so
-      // the OS places them.
-      if (!collector) {
-        PlaceCurrentThread(placement);
-      }
+      PlaceCurrentThread(placement);
 
       // `seenGeneration` is the generation current when this thread was started, so a pool that
       // was resized wakes it only for jobs dispatched after that.
@@ -276,7 +310,8 @@ namespace moho
         startGeneration = generation;
       }
       for (unsigned int index = 0; index < workerCount; ++index) {
-        const SThreadPlacement placement = collector ? SThreadPlacement{} : PlacementFor(EThreadRole::SimWorker, index);
+        const SThreadPlacement placement =
+          collector ? PlacementFor(EThreadRole::SimCollector) : PlacementFor(EThreadRole::SimWorker, index);
         threads.emplace_back([this, index, placement, startGeneration] {
           WorkerMain(index, placement, startGeneration);
         });
@@ -349,7 +384,6 @@ namespace moho
   CSimWorkerPool& CSimWorkerPool::GetCollector()
   {
     // On Windows its threads build no static object: `PlacementFor(EThreadRole`, `PlaceCurrentThread(placement);`.
-    // A collector goes without both: the OS places it.
     static CSimWorkerPool sCollectorPool(true);
     return sCollectorPool;
   }
@@ -403,6 +437,18 @@ namespace moho
     }
 
     const std::lock_guard<std::mutex> dispatchLock(impl.dispatchMutex);
+#if defined(SCFA_WORKER_ORDER_CHECK)
+    if (const int order = sim_WorkerOrderCheck; order > 0) [[unlikely]] {
+      tIsDispatchingSimJob = true;
+      const std::exception_ptr error =
+        Impl::SOrderedJob{order, fn, context, count, grain}.Run(worker_order::EPlace::Run);
+      tIsDispatchingSimJob = false;
+      if (error) {
+        std::rethrow_exception(error);
+      }
+      return;
+    }
+#endif
     if (impl.threads.empty()) {
       impl.Start();
     }
@@ -479,6 +525,17 @@ namespace moho
     }
 
     impl.asyncDispatchLock = std::unique_lock<std::mutex>(impl.dispatchMutex);
+#if defined(SCFA_WORKER_ORDER_CHECK)
+    if (const int order = sim_WorkerOrderCheck; order > 0) [[unlikely]] {
+      impl.asyncOrdered = {order, fn, context, count, grain};
+      impl.asyncPending = true;
+      tIsDispatchingSimJob = true;
+      if (worker_order::RunsEarly(order)) {
+        impl.asyncOrderedError = impl.asyncOrdered.Run(worker_order::EPlace::Early);
+      }
+      return true;
+    }
+#endif
     if (impl.threads.empty()) {
       impl.Start();
     }
@@ -518,6 +575,21 @@ namespace moho
     if (!impl.asyncPending) {
       return;
     }
+#if defined(SCFA_WORKER_ORDER_CHECK)
+    if (impl.asyncOrdered.order > 0) [[unlikely]] {
+      if (!worker_order::RunsEarly(impl.asyncOrdered.order)) {
+        impl.asyncOrderedError = impl.asyncOrdered.Run(worker_order::EPlace::Late);
+      }
+      impl.asyncOrdered = {};
+      impl.asyncPending = false;
+      tIsDispatchingSimJob = false;
+      impl.asyncDispatchLock.unlock();
+      if (const std::exception_ptr error = std::exchange(impl.asyncOrderedError, nullptr)) {
+        std::rethrow_exception(error);
+      }
+      return;
+    }
+#endif
 
     impl.RunChunks();
     {

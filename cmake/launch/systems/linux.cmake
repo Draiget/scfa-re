@@ -41,6 +41,10 @@ set(SCFA_FILE_BLOCK 512)
 
 # `path`. A new terminal window starts a shell that is no login shell.
 include("${SCFA_ROOT}/cmake/launch/posix-path.cmake")
+include("${SCFA_ROOT}/cmake/ScfaTools.cmake")
+
+# The rows of cmake/settings/tools.cmake that a command fetches here and not elsewhere.
+set(SCFA_TOOLS_OF_SYSTEM "LINUX llvm")
 
 # The programs no build can do without; make is for FFmpeg, python3 for the check of the simulation's math library, and
 # pkg-config finds the window system's headers for SDL3.
@@ -63,7 +67,7 @@ function(scfa_install_command program out)
   elseif(program STREQUAL "perf")
     set(${out} "sudo apt-get install \"linux-tools-$(uname -r)\"")
   elseif(program MATCHES "^(numpy|pillow)$")
-    # Those of Ubuntu 22.04, and the Pillow of 24.04, are older than FLOOR.
+    # Those of Ubuntu 22.04, and the Pillow of 24.04, are older than those of cmake/settings/tools.cmake.
     set(${out} "python3 -m pip install --upgrade ${program} (python3-pip has it; where the system forbids it, in a virtual \
 environment: https://docs.python.org/3/library/venv.html)")
   elseif(program STREQUAL "pwsh")
@@ -71,7 +75,8 @@ environment: https://docs.python.org/3/library/venv.html)")
   elseif(program STREQUAL "node")
     set(${out} "sudo apt-get install nodejs")
   elseif(program STREQUAL "java")
-    set(${out} "sudo apt-get install openjdk-17-jdk-headless")
+    scfa_tool_of(java ALL java RELEASE)
+    set(${out} "sudo apt-get install openjdk-${java}-jdk-headless")
   elseif(program STREQUAL "go")
     # Ubuntu's own is too old for the modules here.
     set(${out} "sudo snap install go --classic")
@@ -79,6 +84,14 @@ environment: https://docs.python.org/3/library/venv.html)")
     set(${out} "sudo apt-get install ${program}")
   endif()
   set(${out} "${${out}}" PARENT_SCOPE)
+endfunction()
+
+# Sets <out> to the version of LLVM that a build here would take, "" without one.
+function(scfa_system_llvm out)
+  include("${SCFA_ROOT}/cmake/toolchains/linux-clang-tools.cmake")
+  scfa_find_linux_llvm(root)
+  scfa_linux_clang(version "${root}")
+  set(${out} "${version}" PARENT_SCOPE)
 endfunction()
 
 # Sets <out> to the command that runs the rest on a terminal of its own.

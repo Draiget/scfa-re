@@ -5,6 +5,8 @@
 #include <algorithm>
 #include <cmath>
 
+#include "scfa/gal/backends/common/RenderScale.h"
+
 // Added in our engine implementation: the backdrop mode. The in-game launcher shows a battle behind its pages
 // (data/scfa/modules/lua/ui/launcher/battle.lua); drawn as a game, at the window's size and as many frames as vsync
 // allows, it kept a graphics card as busy as a real game while the player only read the launcher. While the launcher
@@ -29,9 +31,28 @@ namespace moho
   // `limit` (frames per second, 0 = none) with backdrop mode's limit applied.
   [[nodiscard]] float REN_BackdropFrameLimit(float limit);
 
-  // The render scale a view of this size is drawn at: ren_RenderScale (0: Automatic, by the size), or backdrop mode's
-  // when that is smaller.
-  [[nodiscard]] float REN_RequestedRenderScale(float width, float height);
+  /**
+   * @brief Sets the size the 3D picture is drawn at in full screen, in pixels; `0, 0` for the window's own.
+   *
+   * Where the display's mode stays as it is (`platform::window::ChangesDisplayMode`), a resolution the player chose
+   * for full screen comes here. The interface keeps the window's size.
+   * @see `scfa::gal::PictureShare` for a size of another shape than the window's.
+   */
+  void REN_SetPictureSize(int width, int height);
+
+  /** @brief Reads the size REN_SetPictureSize set last: both sides, or `0, 0` where it was given less than two. */
+  void REN_GetPictureSize(int* width, int* height);
+
+  /** @brief That size as a share of a window of this size; 1 without one. */
+  [[nodiscard]] scfa::gal::PictureSizeShare REN_PictureShare(int windowWidth, int windowHeight);
+
+  /**
+   * @brief The share of each side a view is drawn at: `ren_RenderScale`, or backdrop mode's when that is smaller.
+   * @param viewWidth,viewHeight The view in pixels, which Automatic (0) goes by.
+   * @param windowWidth,windowHeight The window the view is in, in pixels. What goes by the window's size gives two
+   * views side by side the same share.
+   */
+  [[nodiscard]] float REN_RequestedRenderScale(float viewWidth, float viewHeight, int windowWidth, int windowHeight);
 
   // A game session starts: backdrop mode is off until the launcher asks for it again.
   void REN_ResetBackdrop();

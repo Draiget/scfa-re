@@ -24,6 +24,14 @@ local kPresets = {
 }
 local kOwnPresets = 'scfa_key_presets' -- the player's presets: {name = {base, map, debug}}
 
+-- The keys to tap where fingers play, as a touch screen has no keyboard: the digits and letters in a keyboard's rows,
+-- whose Windows key codes are their characters, with Tab and Space beside the shortest row, then F1 to F12. Sizes in
+-- units, from the dialog's top left.
+local kTapRows = { '1234567890', 'QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM' }
+local kTapTab, kTapSpace, kTapF1, kTapFs = 9, 32, 112, 12
+local kTapModifiers = { 'Ctrl', 'Alt', 'Shift' }
+local kTapLeft, kTapTop, kTapWidth, kTapHeight, kTapGap = 26, 90, 592, 40, 5
+
 local function Lower(text)
     return string.lower(tostring(text or ''))
 end
@@ -35,6 +43,41 @@ local function KeyText(key)
     end
     local ok, text = pcall(function() return import('/lua/ui/dialogs/keybindings.lua').FormatKeyName(key) end)
     return ok and text or key
+end
+
+--- Adds the keys to tap to `children`, the nodes of the dialog that asks for a key (`codes`: FAF's names by key code).
+--- onKey(code) is a tapped key, onModifier(name, lit) a modifier that a tap lights or puts out.
+local function AddTapKeys(children, codes, onKey, onModifier)
+    local function AddKey(code, left, width, row)
+        table.insert(children, { 'button', label = KeyText(codes[code]), width = width, height = kTapHeight,
+            at = { left = left, top = kTapTop + (row - 1) * (kTapHeight + kTapGap) },
+            onClick = function() onKey(code) end })
+    end
+    local pitch = (kTapWidth + kTapGap) / string.len(kTapRows[1])
+    for row, keys in kTapRows do
+        local count = string.len(keys)
+        local left = kTapLeft + (kTapWidth + kTapGap - count * pitch) / 2 -- in the middle, as a keyboard's rows
+        for i = 1, count do
+            AddKey(string.byte(keys, i), left + (i - 1) * pitch, pitch - kTapGap, row)
+        end
+    end
+    local lastRow = table.getn(kTapRows)
+    AddKey(kTapTab, kTapLeft, 72, lastRow)
+    AddKey(kTapSpace, kTapLeft + kTapWidth - 72, 72, lastRow)
+    pitch = (kTapWidth + kTapGap) / kTapFs
+    for i = 0, kTapFs - 1 do
+        AddKey(kTapF1 + i, kTapLeft + i * pitch, pitch - kTapGap, lastRow + 1)
+    end
+    for i, name in kTapModifiers do
+        local modifier = name -- Lua 5.0 keeps one loop variable for every pass
+        table.insert(children, { 'custom', at = { left = kTapLeft + (i - 1) * 77, bottom = 23 }, make = function(parent)
+            return Theme.Choice(parent, modifier, 72, function(choice)
+                choice.selected = not choice.selected
+                choice:Paint(true)
+                onModifier(modifier, choice.selected)
+            end)
+        end })
+    end
 end
 
 --- The preset the bindings start from: FAF's preset name as the profile keeps it.
@@ -49,12 +92,9 @@ local function BaseName()
 end
 
 --- Puts the profile's bindings into the game's input (FAF's key screen does this on OK).
-local function ApplyToInput()
+local function ApplyToInput(replaced)
     KeyMapper.SaveUserKeyMap()
-    if rawget(_G, 'IN_ClearKeyMap') and rawget(_G, 'IN_AddKeyMapTable') then
-        IN_ClearKeyMap()
-        IN_AddKeyMapTable(KeyMapper.GetKeyMappings(true))
-    end
+    import('/scfa/modules/lua/ui/game/hotbuildsets.lua').KeysChanged(replaced)
 end
 
 --- Every action as a row (category, name, key), the categories in FAF's order; `filter` matches any of them.
@@ -146,6 +186,19 @@ function Build(launcher, parent, options)
         view.saveButton.Right:Set(root.Right)
         view.saveButton.Top:Set(options.search.Top)
         view.mineButton.Right:Set(function() return view.saveButton.Left() - Scale(10) end)
+    end
+
+    -- In a game: the window with the player's hotbuild sets (one key, several units), beside the presets.
+    if not low and SessionIsActive() and import('/scfa/modules/lua/ui/game/glasswin.lua').Available() then
+        view.setsButton = Theme.Button(root, T('Hotbuild sets'), function()
+            import('/scfa/modules/lua/ui/game/hotbuildglass.lua').Show(function()
+                if not IsDestroyed(root) then
+                    view:Refresh()
+                end
+            end)
+        end, 'secondary', { icon = 'keyboard', width = 200 })
+        view.setsButton.Right:Set(root.Right)
+        LayoutHelpers.AtTopIn(view.setsButton, root, 0)
     end
 
     -- The actions.
@@ -274,7 +327,7 @@ function Build(launcher, parent, options)
     --- FAF's preset `name` in place of the bindings (the player's own changes go, unless saved as a preset first).
     function view:UsePreset(name, label)
         KeyMapper.ResetUserKeyMapTo(name)
-        ApplyToInput()
+        ApplyToInput(true)
         LOG('LAUNCHER: key bindings: the ' .. tostring(label or name) .. ' preset')
         self:Say(T('The %s preset is in use.', tostring(label or name)), C.good)
         self:Refresh()
@@ -330,7 +383,7 @@ function Build(launcher, parent, options)
         Prefs.SetToCurrentProfile('UserKeyMapName', preset.base or kPresets[1][1])
         Prefs.SetToCurrentProfile('UserKeyMap', preset.map)
         Prefs.SetToCurrentProfile('UserDebugKeyMap', preset.debug)
-        ApplyToInput()
+        ApplyToInput(true)
         LOG('LAUNCHER: key bindings from the preset ' .. name)
         self:Say(T('Your preset "%s" is in use.', name), C.good)
         self:Refresh()
@@ -419,20 +472,21 @@ function Build(launcher, parent, options)
         end
         local pattern = nil
         local catcher, dialog
+        local touch = Theme.Touch()
         local codes = KeyMapper.GetKeyCodeLookup()
         local names = import('/lua/keymap/keynames.lua').keyNames
         local function Close()
             catcher:AbandonKeyboardFocus()
             dialog:Close()
         end
-        local cover
-        cover, dialog = UI.Dialog(launcher.root, { width = 560, height = 270, children = {
-            { 'title', text = T('Press a key'), at = { left = 26, top = 22 } },
-            { 'label', text = T('For %s. Hold Ctrl, Alt or Shift with it for a combination.', entry.name),
-                style = 'muted', at = { left = 26, top = 60 } },
+        local children = {
+            { 'title', text = touch and T('Tap a key') or T('Press a key'), at = { left = 26, top = touch and 12 or 22 } },
+            { 'text', text = touch and T('For %s. Tap Ctrl, Alt or Shift too for a combination.', entry.name) or
+                T('For %s. Hold Ctrl, Alt or Shift with it for a combination.', entry.name),
+                style = 'muted', at = { left = 26, right = 26, top = touch and 36 or 60 } },
             { 'label', id = 'key', text = entry.keyText ~= '' and entry.keyText or '...', style = 'key',
-                at = { centerX = 0, top = 100 } },
-            { 'paragraph', id = 'clash', style = 'warn', at = { left = 26, right = 26, top = 150 } },
+                at = touch and { right = 26, top = 8 } or { centerX = 0, top = 100 } },
+            { 'paragraph', id = 'clash', style = 'warn', at = { left = 26, right = 26, top = touch and 56 or 150 } },
             -- Takes the keys while the dialog is open; the buttons made after it stay on top for the mouse.
             { 'custom', make = function(parent)
                 catcher = Group(parent)
@@ -448,7 +502,19 @@ function Build(launcher, parent, options)
                 end },
             { 'button', label = T('Cancel'), kind = 'secondary', width = 120, at = { leftOf = 'assign', gap = 12, bottom = 22 },
                 onClick = Close },
-        } })
+        }
+        local lit, last = {}, nil -- the modifiers tapped, and the last key's code
+        if touch then
+            AddTapKeys(children, codes, function(code) view.TakeKey(code, lit) end, function(modifier, on)
+                lit[modifier] = on
+                if last then
+                    view.TakeKey(last, lit)
+                end
+            end)
+        end
+        local cover
+        cover, dialog = UI.Dialog(launcher.root, { width = touch and kTapLeft * 2 + kTapWidth or 560,
+            height = touch and 380 or 270, children = children })
         cover.Close = Close
         local keyText, clash, assign = dialog.nodes.key, dialog.nodes.clash, dialog.nodes.assign
         assign:SetEnabled(false)
@@ -458,6 +524,7 @@ function Build(launcher, parent, options)
             if not key then
                 return
             end
+            last = code
             local text = ''
             if key ~= 'Ctrl' and modifiers.Ctrl then
                 text = text .. names['11'] .. '-'

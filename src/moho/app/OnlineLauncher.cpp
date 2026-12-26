@@ -37,6 +37,7 @@
 #include "moho/app/LauncherPaths.h"
 #include "moho/app/NetworkTray.h"
 #include "moho/audio/AudioEngine.h"
+#include "moho/audio/IUserSoundManager.h"
 #include "moho/console/CConCommand.h"
 #include "moho/net/SessionSave.h"
 #include "moho/lua/CScrLuaBinder.h"
@@ -46,6 +47,8 @@
 #include "moho/net/LauncherLink.h"
 #include "moho/net/Common.h"
 #include "moho/sim/CWldSession.h"
+#include "moho/sim/CWldSessionLoaderImpl.h"
+#include "moho/sim/SimDriver.h"
 #include "moho/ui/IUIManager.h"
 #if SCFA_SERVER_MODE
 #include "moho/app/ServerRoomUi.h"
@@ -57,6 +60,7 @@
 #include "online/FafAuth.h"
 #include "online/FafChat.h"
 #include "online/FafServerSession.h"
+#include "online/FafSocial.h"
 #include "online/FafUid.h"
 #include "online/GameLink.h"
 #include "online/HostedGame.h"
@@ -596,9 +600,7 @@ namespace
     }
 
     std::string notice;
-    /// The player's friends and foes by FAF id, as the lobby's `social` message lists them (and changes made since).
-    std::set<std::string> friends;
-    std::set<std::string> foes;
+    FafSocial social;
     /// The last hand-off of the sign-in page to the browser: "" (none yet), "opening", "opened", or why it failed. A
     /// thread of its own writes it, as the shell can take a moment.
     struct PageOpen
@@ -1561,7 +1563,8 @@ namespace
 
   /**
    * table FafOnline_Status(): signIn, message, code, url, pageOpen, secondsLeft, login; lobby, lobbyMessage, notice;
-   * match, matchMessage; loadedMod; servers, serversMessage, serverCount (our control services); serviceList.
+   * match, matchMessage; matchmaking; loadedMod; servers, serversMessage, serverCount (our control services);
+   * serviceList.
    */
   int StatusBody(
     lua_State* const L
@@ -1603,6 +1606,7 @@ namespace
     SetField(L, "matchGame", s.match == MatchState::Idle ? std::string() : s.launch.uid);
     SetField(L, "matchMessage", s.matchMessage);
     SetBool(L, "serverGame", s.serverGame && s.match != MatchState::Idle);
+    SetField(L, "matchmaking", s.matchmaking); // the state in FafOnline_Queues
     SetField(L, "loadedMod", LoadedFeaturedMod(s));
     // Our control services: how many, and the worst state among them (off, connecting, failed, live).
     // A quiet one not reached yet counts as none (ShownControls).
@@ -1812,7 +1816,7 @@ namespace
   {
     Service& s = TheService();
     lua_newtable(L);
-    for (const auto& [key, ids] : {std::pair{"friends", &s.friends}, std::pair{"foes", &s.foes}}) {
+    for (const auto& [key, ids] : {std::pair{"friends", &s.social.Friends()}, std::pair{"foes", &s.social.Foes()}}) {
       lua_pushstring(L, key);
       lua_newtable(L);
       for (const std::string& id : *ids) {
@@ -1841,8 +1845,8 @@ namespace
       );
       SetField(L, "games", static_cast<double>(global->second.games));
     }
-    SetBool(L, "friend", s.friends.contains(player.id));
-    SetBool(L, "foe", s.foes.contains(player.id));
+    SetBool(L, "friend", s.social.Friends().contains(player.id));
+    SetBool(L, "foe", s.social.Foes().contains(player.id));
   }
 
   /**
@@ -1888,7 +1892,7 @@ namespace
   {
     Service& s = TheService();
     lua_newtable(L);
-    for (const auto& [key, ids] : {std::pair{"friends", &s.friends}, std::pair{"foes", &s.foes}}) {
+    for (const auto& [key, ids] : {std::pair{"friends", &s.social.Friends()}, std::pair{"foes", &s.social.Foes()}}) {
       lua_pushstring(L, key);
       lua_newtable(L);
       int count = 0;
@@ -1901,8 +1905,8 @@ namespace
           lua_newtable(L);
           SetField(L, "id", id);
           SetBool(L, "online", false);
-          SetBool(L, "friend", s.friends.contains(id));
-          SetBool(L, "foe", s.foes.contains(id));
+          SetBool(L, "friend", s.social.Friends().contains(id));
+          SetBool(L, "foe", s.social.Foes().contains(id));
         }
         lua_rawset(L, -3);
       }
@@ -1930,12 +1934,7 @@ namespace
     const auto sent =
       s.lobby.Send(JsonObject({{"command", JsonString(on ? "social_add" : "social_remove")}, {"foe", JsonDigits(id)}}));
     if (sent) {
-      if (on) {
-        s.foes.insert(id);
-        s.friends.erase(id);
-      } else {
-        s.foes.erase(id);
-      }
+      s.social.SetFoe(id, on);
       LogLine(((on ? "social: added foe " : "social: removed foe ") + id).c_str());
     }
     PushResult(L, sent);
@@ -1962,13 +1961,7 @@ namespace
       JsonObject({{"command", JsonString(on ? "social_add" : "social_remove")}, {"friend", JsonDigits(id)}})
     );
     if (sent) {
-      // The lobby doesn't answer with a new list; this one follows the change.
-      if (on) {
-        s.friends.insert(id);
-        s.foes.erase(id);
-      } else {
-        s.friends.erase(id);
-      }
+      s.social.SetFriend(id, on);
       LogLine(((on ? "social: added friend " : "social: removed friend ") + id).c_str());
     }
     PushResult(L, sent);
@@ -2589,7 +2582,8 @@ namespace
     const bool openOnly = lua_gettop(L) >= 1 && lua_isstring(L, 1) && std::string_view(lua_tostring(L, 1)) == "open";
     std::string revision;
     if (openOnly) {
-      revision = std::to_string(service.lobby.OpenGamesRevision()) + "/" + std::to_string(service.openPlayerRevision);
+      revision = std::to_string(service.lobby.OpenGamesRevision()) + "/" + std::to_string(service.openPlayerRevision) +
+        "/" + std::to_string(service.social.Revision());
       if (lua_gettop(L) >= 2 && lua_isstring(L, 2) && revision == lua_tostring(L, 2)) {
         lua_pushnil(L);
         lua_pushstring(L, revision.c_str());
@@ -2637,8 +2631,9 @@ namespace
       }
       SetBool(L, "password", game.passwordProtected);
       SetBool(L, "enforceRating", game.enforceRatingRange);
-      // teams = { {team = "2", players = { {login, rating, country, clan}, ... }}, ... }; rating is what FAF shows
-      // (mean - 3 deviations) for the game's rating type, or nil when the lobby didn't say.
+      // teams = { {team = "2", players = { {login, id, rating, country, clan, friend, foe}, ... }}, ... }; rating is
+      // what FAF shows (mean - 3 deviations) for the game's rating type, or nil when the lobby didn't say. A player
+      // whom the lobby hasn't told us about has a login alone.
       lua_pushstring(L, "teams");
       lua_newtable(L);
       int teamIndex = 1;
@@ -2655,8 +2650,11 @@ namespace
           lua_newtable(L);
           SetField(L, "login", login);
           if (const auto player = service.players.find(login); player != service.players.end()) {
+            SetField(L, "id", player->second.id);
             SetField(L, "country", player->second.country);
             SetField(L, "clan", player->second.clan);
+            SetBool(L, "friend", service.social.Friends().contains(player->second.id));
+            SetBool(L, "foe", service.social.Foes().contains(player->second.id));
             const auto rating = player->second.ratings.find(game.ratingType.empty() ? "global" : game.ratingType);
             if (rating != player->second.ratings.end()) {
               SetField(L, "rating", rating->second.mean - 3.0 * rating->second.deviation);
@@ -2736,6 +2734,24 @@ namespace
     return {};
   }
 
+  /**
+   * Whether the game may leave its files for those of `mod` now: not while a match starts or runs, and during a search
+   * for one only to FAF's usual files, which every match plays on.
+   */
+  std::expected<void, std::string> MayLeaveFiles(
+    const Service& s,
+    const std::string& mod
+  )
+  {
+    if (s.match != MatchState::Idle && s.match != MatchState::Failed) {
+      return std::unexpected(std::string("a match is starting or running"));
+    }
+    if (mod != "faf" && (s.matchmaking == "searching" || s.matchmaking == "found")) {
+      return std::unexpected(std::string("a search for a match is running"));
+    }
+    return {};
+  }
+
   /** ok, why = FafOnline_FeaturedModFiles(mod): whether the game can play on that featured mod (a restart, or none). */
   int FeaturedModFilesBody(
     lua_State* const L
@@ -2743,6 +2759,60 @@ namespace
   {
     const std::string mod = lua_isstring(L, 1) ? lua_tostring(L, 1) : "";
     PushResult(L, FeaturedModFiles(TheService(), mod));
+    return 2;
+  }
+
+  /**
+   * ok, why = FafOnline_SwitchTo(mod): mounts the game files of that featured mod in place of the ones this game runs
+   * on, with no new start (DISK_SwitchGameData). The caller then builds the menus' Lua anew. Refused, with nothing
+   * changed, while a game or a map loads or runs, a search for a match runs (but not to FAF's usual files, which
+   * every match plays on), or an update of the files waits.
+   */
+  int SwitchToBody(
+    lua_State* const L
+  )
+  {
+    Service& s = TheService();
+    const std::string mod = lua_isstring(L, 1) ? Lower(lua_tostring(L, 1)) : std::string();
+    if (const auto files = FeaturedModFiles(s, mod); !files) {
+      PushResult(L, files);
+      return 2;
+    }
+    if (!ReturnInit().empty()) {
+      // This start was made for one replay on its own files and ends with a new one on the player's (kReturnInitArg).
+      PushResult(L, std::unexpected(std::string("the game runs on a replay's own files")));
+      return 2;
+    }
+    if (const auto may = MayLeaveFiles(s, mod); !may) {
+      PushResult(L, may);
+      return 2;
+    }
+    if (moho::UPDATES_GameFilesPending()) {
+      // It is for the files this game runs on: the launcher would try to put it in place on the others.
+      PushResult(L, std::unexpected(std::string("an update of these game files waits or is downloading")));
+      return 2;
+    }
+    moho::CWldSessionLoaderImpl* const loader = moho::GetWldSessionLoader();
+    if (
+      moho::WLD_GetActiveSession() != nullptr || moho::WLD_GetFrameAction() != moho::EWldFrameAction::Inactive ||
+      loader->mActiveLoadScenario != nullptr
+    ) {
+      PushResult(L, std::unexpected(std::string("a game is running or loading")));
+      return 2;
+    }
+    if (moho::gStopBackgroundSim != nullptr) {
+      moho::gStopBackgroundSim(); // the sim-speed probe reads the game's files too
+    }
+    const std::filesystem::path init = FeaturedModInit(s, mod);
+    if (const std::string why = moho::DISK_SwitchGameData(init); !why.empty()) {
+      PushResult(L, std::unexpected(why));
+      return 2;
+    }
+    loader->ForgetScenarios();
+    moho::USER_OpenNewSoundBanks();
+    s.realInit = moho::PathToUtf8(init);
+    LogLine(("on " + mod + "'s files now (" + s.realInit + "), without a new start").c_str());
+    PushResult(L, {});
     return 2;
   }
 
@@ -2767,8 +2837,9 @@ namespace
       PushResult(L, files);
       return 2;
     }
-    if (s.match != MatchState::Idle && s.match != MatchState::Failed) {
-      PushResult(L, std::unexpected(std::string("a match is starting or running")));
+    // Any other new start would end the search, and the party with it, without a word.
+    if (const auto may = MayLeaveFiles(s, mod); !may) {
+      PushResult(L, may);
       return 2;
     }
     std::vector<std::pair<std::string, JsonNode>> fields;
@@ -2888,8 +2959,8 @@ namespace
       PushResult(L, std::unexpected("no replay at " + replay));
       return 2;
     }
-    if (s.match != MatchState::Idle && s.match != MatchState::Failed) {
-      PushResult(L, std::unexpected(std::string("a match is starting or running")));
+    if (const auto may = MayLeaveFiles(s, {}); !may) { // a match never plays on a replay's own files
+      PushResult(L, may);
       return 2;
     }
     // Back to the files the game was first started on, also after a second replay on other files.
@@ -4231,6 +4302,15 @@ namespace
       "bool, string FafOnline_RestartOn(mod, action) - starts the game again on that featured mod's files, with "
       "the action for the new start; quit this one after."
     );
+    static CScrLuaBinder switchTo(
+      moho::SCR_UserLuaInitSet(),
+      "FafOnline_SwitchTo",
+      &Binding<&SwitchToBody>,
+      nullptr,
+      "<global>",
+      "bool, string FafOnline_SwitchTo(mod) - mounts that featured mod's game files in place of the current ones, with "
+      "no new start; the menus' Lua has to be built anew after."
+    );
     static CScrLuaBinder playReplayOn(
       moho::SCR_UserLuaInitSet(),
       "FafOnline_PlayReplayOn",
@@ -4978,11 +5058,6 @@ void moho::ONLINE_HostedMapChanged(
 #endif
 }
 
-bool moho::ONLINE_Running()
-{
-  return static_cast<bool>(gService);
-}
-
 bool moho::ONLINE_Asking()
 {
   if (!gService) {
@@ -5129,24 +5204,10 @@ void moho::ONLINE_Frame()
         }
       }
     } else if (command == "social") {
-      // Sent after sign-in; a message without a list leaves that list as it was.
-      const auto read = [&](const char* const key, std::set<std::string>& into) {
-        const JsonNode* const ids = message.Get(key);
-        if (ids == nullptr || ids->kind != JsonNode::Kind::Array) {
-          return;
-        }
-        into.clear();
-        for (const JsonNode& id : ids->items) {
-          if (id.kind == JsonNode::Kind::Number || id.kind == JsonNode::Kind::String) {
-            into.insert(id.text);
-          }
-        }
-      };
-      read("friends", s.friends);
-      read("foes", s.foes);
-      LogLine(
-        ("social: " + std::to_string(s.friends.size()) + " friends, " + std::to_string(s.foes.size()) + " foes").c_str()
-      );
+      s.social.Read(message); // sent after sign-in
+      LogLine(("social: " + std::to_string(s.social.Friends().size()) + " friends, " +
+               std::to_string(s.social.Foes().size()) + " foes")
+                .c_str());
     } else if (command == "matchmaker_info") {
       // Every queue with how many search in it and when it next makes matches (lobby_ws.rs, Java MatchmakerInfo).
       if (const JsonNode* const list = message.Get("queues"); list != nullptr && list->kind == JsonNode::Kind::Array) {
