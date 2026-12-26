@@ -974,11 +974,17 @@ namespace moho
     mCommandGraphTree.mHead->mLeft = mCommandGraphTree.mHead;
     mCommandGraphTree.mHead->mRight = mCommandGraphTree.mHead;
 
-    // Draw nodes survive a rebuild; only the edge lanes they own are dropped,
+    // A draw node lives as long as its order: one whose order is gone, or has a new helper, goes here with its ghost
+    // mesh, which otherwise stood over the finished building. The others keep all but the edge lanes they own, dropped
     // back to inline storage so the common single-edge case never re-allocates.
-    for (auto& entry : mMapAB0) {
-      entry.second.mLaneA.ResetStorageToInline();
-      entry.second.mLaneB.ResetStorageToInline();
+    for (auto it = mMapAB0.begin(); it != mMapAB0.end();) {
+      if (it->second.mHelperLink.GetObjectPtr() != it->first) {
+        it = mMapAB0.erase(it);
+        continue;
+      }
+      it->second.mLaneA.ResetStorageToInline();
+      it->second.mLaneB.ResetStorageToInline();
+      ++it;
     }
 
     // Queue-head nodes additionally lose their accumulated centroid: the
@@ -2584,8 +2590,6 @@ namespace moho
       UICommandGraph::UICommandGraphDrawNode* const currentNode = &graph.mMapAB0[helper];
 
       if (!currentNode->mHelperLink.HasValue()) {
-        // Reset an expired node before binding a new helper.
-        *currentNode = UICommandGraph::UICommandGraphDrawNode{};
         // First touch: publish the command id, join the owning helper's
         // draw-node chain, and seed the node's own anchor position/weight
         // from the helper's command history.
