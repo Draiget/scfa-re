@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-26",
   "previous": "2026.12.005",
-  "commit": "f9b5109c167b6e2dca1d9ff4e5395742c0235d5a",
+  "commit": "127dcf82cf2082e97bab6b080dc1bd362bbf35ac",
   "areas": [
     {
       "name": "Speed",
@@ -34,6 +34,21 @@
       ]
     },
     {
+      "name": "Gameplay",
+      "entries": [
+        {
+          "type": "new",
+          "text": "New lobby option Build From Range: engineers build from as far away as they can reach, and stop where they reach the most of what they have queued, so they drive less. Every player needs this engine.",
+          "commits": [
+            "2bb3896e5"
+          ],
+          "pulls": [
+            1158
+          ]
+        }
+      ]
+    },
+    {
       "name": "Interface",
       "entries": [
         {
@@ -49,6 +64,106 @@
           "commits": [
             "964b4ab55"
           ]
+        },
+        {
+          "type": "fixed",
+          "text": "Fixed the loading screen and fitted glass dialog borders overlapping the map preview on Android and small screens.",
+          "commits": [
+            "ec9f1f85f"
+          ],
+          "pulls": [
+            1163
+          ]
+        },
+        {
+          "type": "new",
+          "text": "Touch scrolling in menus, lists, the lobby chat and in-game windows follows your finger smoothly and glides on, and the launcher's scroll bars no longer cover the rows.",
+          "commits": [
+            "ac01048d8"
+          ],
+          "pulls": [
+            1162
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "In the new lobby, double-click an empty row or click a free start position on the map to take that seat; if you can't have it, the lobby says why.",
+          "commits": [
+            "c309695fd"
+          ],
+          "pulls": [
+            1176
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Long update messages wrap above the buttons in What's New.",
+          "commits": [
+            "77c1ce9fe"
+          ],
+          "pulls": [
+            1191
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "A key binding can be changed during a game: the window that asks for the key opens over the options, not under them.",
+          "commits": [
+            "7791d9f7c"
+          ],
+          "pulls": [
+            1196
+          ]
+        },
+        {
+          "type": "new",
+          "text": "On a phone, Options > Key bindings > Change key shows the keys to tap, with Ctrl, Alt and Shift for combinations.",
+          "commits": [
+            "4c294d966"
+          ],
+          "pulls": [
+            1197
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "The Frametime slider in compact Video options keeps the value you drag it to.",
+          "commits": [
+            "389022af4"
+          ],
+          "pulls": [
+            1195
+          ]
+        },
+        {
+          "type": "new",
+          "text": "Choose Exit to Menu to return to the launcher without closing the game.",
+          "commits": [
+            "4716afb47"
+          ],
+          "pulls": [
+            1135
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Hotkey labels show on the order and build buttons from the first game on, and a button without a hotkey no longer has an empty dark box.",
+          "commits": [
+            "cf19431d1"
+          ],
+          "pulls": [
+            1198
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Fixed the green preview model that stayed over a finished building while Shift was held.",
+          "commits": [
+            "71b92276b"
+          ],
+          "pulls": [
+            1211
+          ]
         }
       ]
     },
@@ -60,6 +175,66 @@
           "text": "The launcher has a \"Report a bug\" button that sends your description with the logs and the last crash, no account needed; after a crash it offers to send the report.",
           "commits": [
             "fc0f51dcf"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Playing a co-op campaign mission alone no longer spawns three extra allied commanders.",
+          "commits": [
+            "be2e4bb6d"
+          ],
+          "pulls": [
+            1157
+          ]
+        },
+        {
+          "type": "new",
+          "text": "Co-op, tutorials and Nomads download their missing game files by themselves when you are signed in to FAF (on Android: co-op), and long messages on the co-op page are no longer cut off.",
+          "commits": [
+            "5ea917a57"
+          ],
+          "pulls": [
+            1164
+          ]
+        },
+        {
+          "type": "new",
+          "text": "The list of open games shows which games your friends are in, and marks them by name in a game's details.",
+          "commits": [
+            "0f8d53bb1"
+          ],
+          "pulls": [
+            1177
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Joining or creating a game on a server after Nomads, FAF Beta or FAF Develop now switches back to FAF's usual game files first.",
+          "commits": [
+            "fe254ebb5"
+          ],
+          "pulls": [
+            1180
+          ]
+        },
+        {
+          "type": "new",
+          "text": "Observers can turn on Auto beside Take a slot to request a free seat.",
+          "commits": [
+            "289ff2415"
+          ],
+          "pulls": [
+            1136
+          ]
+        },
+        {
+          "type": "new",
+          "text": "In a LAN game you get a map or sim mods that you lack from the host's computer, also without internet and when FAF's vault doesn't have them. The lobby asks before it takes a mod. Every player who shares needs this engine.",
+          "commits": [
+            "1da92c1c8"
+          ],
+          "pulls": [
+            1182
           ]
         }
       ]
@@ -73,6 +248,16 @@
           "commits": [
             "43c05a3cf"
           ]
+        },
+        {
+          "type": "fixed",
+          "text": "Leaving a replay on Windows no longer freezes the game for a moment.",
+          "commits": [
+            "150a3e495"
+          ],
+          "pulls": [
+            1171
+          ]
         }
       ]
     },
@@ -84,6 +269,40 @@
           "text": "Far hills no longer show dark triangles when Ground depth is on.",
           "commits": [
             "99b189b62"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "Above Full HD, a profile without a saved Render resolution, as each new one, draws the 3D view at 75% of each side, but not under Full HD; Options > Video has it as Default.",
+          "commits": [
+            "b9b015a81"
+          ],
+          "pulls": [
+            949
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Range rings no longer become overly thick when Render Scale is below 100%.",
+          "commits": [
+            "5ce54fe80"
+          ],
+          "pulls": [
+            1160
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Mantises, Seraphim units and some others keep their team colour when you zoom out, instead of turning black or grey.",
+          "commits": [
+            "088351dd1"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "On Expansion maps the ground is no longer black when the game starts with Shadow Fidelity Off.",
+          "commits": [
+            "127dcf82c"
           ]
         }
       ]
@@ -97,6 +316,33 @@
           "commits": [
             "650bb4938"
           ]
+        },
+        {
+          "type": "fixed",
+          "text": "In games on a server, engineers that are reclaiming no longer slide away and back when you give them an attack-move.",
+          "commits": [
+            "caf7e25fb"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "The lobby no longer freezes for a few seconds each time a player you haven't met yet joins.",
+          "commits": [
+            "6cc24ee4a"
+          ],
+          "pulls": [
+            1178
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "In games on a server, the number on a build order no longer runs ahead and jumps back after a click.",
+          "commits": [
+            "345626297"
+          ],
+          "pulls": [
+            1212
+          ]
         }
       ]
     },
@@ -109,6 +355,31 @@
           "commits": [
             "2f7470d39"
           ]
+        },
+        {
+          "type": "fixed",
+          "text": "On Windows the game no longer hangs without a message when it crashes: the crash report gets written and shown.",
+          "commits": [
+            "0b8244ad9"
+          ],
+          "pulls": [
+            1169
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Linux, macOS and Android",
+      "entries": [
+        {
+          "type": "fixed",
+          "text": "On Windows, the picture no longer stands still for seconds when it needs a file that is still loading in the background on a busy computer.",
+          "commits": [
+            "325c0ba2a"
+          ],
+          "pulls": [
+            1156
+          ]
         }
       ]
     },
@@ -117,7 +388,7 @@
       "entries": [
         {
           "type": "new",
-          "text": "**4 new Lua functions** for mods and interface scripts: `CMauiControl:SetDrawApart`, `FafLibrary_BugReportInfo`, `FafLibrary_SendBugReport`, `FafLibrary_ShowBugReports`. [What each one does](https://github.com/Draiget/scfa-re/blob/master/docs/reference/lua-added.md).",
+          "text": "**10 new Lua functions** for mods and interface scripts: `CLobby:FetchFromPeer`, `CMauiControl:SetDrawApart`, `FafGameFiles_InstallMod`, `FafLibrary_BugReportInfo`, `FafLibrary_SendBugReport`, `FafLibrary_ShowBugReports`, `ScfaLanShare_Give`, `ScfaLanShare_State` and 2 more. [What each one does](https://github.com/Draiget/scfa-re/blob/master/docs/reference/lua-added.md).",
           "made": "lua"
         },
         {
@@ -128,6 +399,16 @@
           ],
           "pulls": [
             1154
+          ]
+        },
+        {
+          "type": "new",
+          "text": "FafOnline_Games gives each player whom FAF's lobby told us about an id, and says whether they are a friend or a foe.",
+          "commits": [
+            "0f8d53bb1"
+          ],
+          "pulls": [
+            1177
           ]
         }
       ]
@@ -150,6 +431,53 @@
           "text": "On Linux, a crash that damaged the game's memory now leaves a crash report.",
           "commits": [
             "f9b5109c1"
+          ]
+        },
+        {
+          "type": "changed",
+          "text": "The game is built with the newest versions of its compiler and libraries on every system.",
+          "commits": [
+            "c253a7dcf"
+          ],
+          "pulls": [
+            1147
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Share to phone no longer refuses a phone's next connection right after an answer.",
+          "commits": [
+            "c284e6f88"
+          ],
+          "pulls": [
+            1168
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Fixed a crash at the start of a game after changing the language in the menus.",
+          "commits": [
+            "2edd81755"
+          ],
+          "pulls": [
+            1174
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Graphics preset Medium has clear blue water, full ground colours and full-size textures again.",
+          "commits": [
+            "6928e0dcc"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "On macOS, the game knows the real refresh rate of a display with a custom one, such as 120 Hz.",
+          "commits": [
+            "f57587027"
+          ],
+          "pulls": [
+            1199
           ]
         }
       ]

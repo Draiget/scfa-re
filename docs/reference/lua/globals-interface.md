@@ -26,7 +26,7 @@ table GetEngineInfo()
 
 *Interface · since 2026.11.014 · [source](../../../src/moho/sim/UserLuaSession.cpp)*
 
-The engine running the UI: Name 'faf-re', Version (release or nightly tag), Commit, TestedGameVersions (the FAF game versions its replay checks play), OldestGameVersion and LatestGameVersion (the FAF game versions whose engine patches it carries), FafClientStart (FAF's client started this game or replay). Absent on the original executable.
+The engine running the UI: Name 'faf-re', Version (release or nightly tag), Commit, TestedGameVersions (the FAF game versions its replay checks play), OldestGameVersion and LatestGameVersion (the FAF game versions whose engine patches it carries), CanReturnToLauncher (active launcher match), FafClientStart (FAF's client started this game or replay). Absent on the original executable.
 
 **Returns**
 

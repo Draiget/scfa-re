@@ -11,6 +11,7 @@
 #include "moho/misc/CDecoder.h"
 #include "moho/net/CMessage.h"
 #include "moho/net/ECmdStreamOp.h"
+#include "moho/sim/SimKeyframe.h"
 #include "remote/InboundIds.h"
 #include "remote/ServerClient.h"
 #include "remote/ViewIdMap.h"
@@ -183,6 +184,7 @@ namespace scfa::server
 
       switch (decoding.answer) {
       case remote::net::ECommandAnswer::Applied:
+        decoding.beat += moho::gSimBeatOrigin.load(); // as the views count: a restored game keeps the saved beats
         ++mApplied;
         break;
       case remote::net::ECommandAnswer::Refused:

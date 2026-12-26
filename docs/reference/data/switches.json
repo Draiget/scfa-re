@@ -459,6 +459,18 @@
   },
   {
    "names": [
+    "sim_WorkerOrderCheck"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "0",
+   "startup": "`/con`",
+   "applies": "live (next dispatch; the job stream when it opens)",
+   "text": "Debug only, and only in builds with the CMake switch `SCFA_WORKER_ORDER_CHECK` (the presets of the tests and of both sanitizers); a release does not know it. Every parallel sim phase takes its parallel path (`sim_Workers` must be above 0), but the dispatching thread runs all its pieces itself, in a changed order that is the same in every run. 1 runs them last to first, 2 and up shuffle them from that value. Odd values run the pieces of an overlapped phase and stream jobs as early as workers could, even values as late as the phase allows. Results are identical with any value; a phase whose result depends on the order gives the same wrong result each time. Checksums and `--state-digests` show it only in sim state: they hold no client-only data (poses, effects, decals, short records). Headless prints per phase how many dispatches ran in another order. A phase is tested only if it is in that report with `reordered` above 0: one that stayed serial (below its grain, nested, no workers) is missing from it, and `NOT COVERED` means not tested either. It does not run code that only a worker runs, because every piece runs on the dispatching thread, so play the game with workers and 0 as well. Path searches run ahead are used in another order only with an even value and `sim_ParallelPathCancel=0`: odd values run each as it is queued, and otherwise the shuffled ones are cancelled before they search. [When to play with it](../development/PR_REPLAY_CHECK.md#with-the-pieces-of-a-parallel-phase-in-another-order)"
+  },
+  {
+   "names": [
     "sim_JobStreamPrefetch"
    ],
    "kind": "console variable",
@@ -3053,7 +3065,7 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "live",
-   "text": "Interface: draws the blinking caret of a text box in a draw of its own. The caret has another opacity each frame, so in a draw with its neighbours it kept all of them from being drawn from last frame's layer (`ui_DrawLayers`). 0 draws it together with them. Original look with chat, net graph and Options open, GTX 1060, Direct3D 12, 1920x1080: interface pass 0.43 instead of 0.69 ms on the graphics card; no change with the remastered look."
+   "text": "Interface: draws the blinking caret of a text box in a draw of its own. The caret has another opacity each frame, so in a draw with its neighbours it kept all of them from being drawn from last frame's layer (`ui_DrawLayers`). 0 draws it together with them. Original look with chat and Options open, GTX 1060, Direct3D 12, 1920x1080: interface pass 0.43 instead of 0.69 ms on the graphics card; no change with the remastered look."
   },
   {
    "names": [
@@ -3065,7 +3077,7 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "live",
-   "text": "Interface: begins a new draw at a control that asks for it (`Control:SetDrawApart`; the net graph's lowest moving sheet does). The graph changes about ten times a second, and everything drawn before it can then still be last frame's layer (`ui_DrawLayers`). 0 draws them together. With chat, net graph and Options open, GTX 1060, Direct3D 12, 1920x1080: interface pass 0.18 instead of 0.34 ms on the graphics card in the original look, 0.23 instead of 0.25 ms in the remastered one."
+   "text": "Interface: begins a new draw at a control that asks for it (`Control:SetDrawApart`). Everything drawn before such a control can then still be last frame's layer (`ui_DrawLayers`). 0 draws them together. With chat and Options open, GTX 1060, Direct3D 12, 1920x1080: interface pass 0.18 instead of 0.34 ms on the graphics card in the original look, 0.23 instead of 0.25 ms in the remastered one."
   },
   {
    "names": [
@@ -3124,8 +3136,8 @@
    "section": "Switches",
    "default": "1",
    "startup": "`/con`",
-   "applies": "when the net graph is next built (open it again)",
-   "text": "The net graph's bars (frames, beats and their caps and marks, the server lanes) are drawn as one list of GPU rectangles per depth (`Bitmap:SetBars`), sent to the engine only when a bar changed, where the renderer draws the interface's shapes; the same pixels as before. With the graph at level 3 in a game on a GTX 1060 (Direct3D 12, 1080p, the updated look, 8 switches each way) the interface held 1264 controls instead of 1516, drew 799 instead of 1052 and read 15.5 layout values a frame instead of 52.5; the graph's own work each frame went from 0.148 to 0.102 ms. 0 keeps a bitmap per bar, moved edge by edge each sample"
+   "applies": "when the bars are next set",
+   "text": "Bars given to `Bitmap:SetBars` are drawn as one list of GPU rectangles per depth, where the renderer draws the interface's shapes; the same pixels as before. 0 keeps a bitmap per bar, moved edge by edge each sample"
   },
   {
    "names": [
@@ -3997,10 +4009,10 @@
    "kind": "console variable",
    "area": "Graphics",
    "section": "Switches",
-   "default": "1 (a Lowest or Low class device, `ren_DeviceClass`: 0 or 1)",
-   "startup": "`/con`, `/renderscale auto\\|100\\|85\\|75\\|67\\|50`, and Options > Video > Render resolution",
+   "default": "1; a new profile starts on -1 (`ren_DeviceClass` 2 or 3; on Android 1) or 0 (`ren_DeviceClass` 0 or 1)",
+   "startup": "`/con`, `/renderscale default\\|auto\\|100\\|85\\|75\\|67\\|50`, and Options > Video > Render resolution",
    "applies": "live",
-   "text": "The share of the view's width and height the world is drawn at (0.5 to 1; 1, the default, draws at full size; 0, Automatic, takes the share that leaves about 1.5 million pixels, and the full size on a view with fewer), the one setting of two ways to draw smaller. With `ren_Taa` running (Direct3D 12 and Vulkan): the world is drawn at this share of the view's width and height (0.5 to 1) into the top-left of the view, as a split view is (the passes and the water's refraction mapping follow the camera's viewport), and the TAA pass rebuilds the full view from it and the history (temporal upscaling): each output pixel takes the nearest drawn sample, weighted by its distance to the pixel's centre once the offset is taken out, and the reprojected history clipped to that sample's neighbourhood; alpha (the glow amount, the water mask) comes from the nearest drawn sample. The interface, strategic icons and the post passes run at full size; the camera's per-pixel rows stay the full view's, so selection brackets and footprints keep their size on screen. The world is drawn smaller only when the full-size history exists and the post passes will run. Known limits: unit silhouettes (`ren_UnitSilhouette`, off by default) are drawn at full size against the smaller depth and come out misplaced; markers sized from the viewport's width (projectile arcs) come out up to 1 / scale thicker. 1 draws at full size, on macOS at the size chosen in Primary Adapter ([Display](../playing/DISPLAY.md#macos-the-display-keeps-its-mode)). Without it (`ren_Taa` off, or Direct3D 11 where it cannot run): the 3D world is drawn into smaller targets and each world view is upscaled into the back buffer (an edge-adaptive Lanczos-style kernel, sharpened by `ren_RenderScaleSharpness`) when its world is done; the post effects (`ren_Fxaa`, `ren_Sharpen`, `ren_Grade`) then run on the upscaled view, at the window's size (on Android, Automatic with `ren_RenderScaleFast` replaces the upscale and these with one pass), and the view's overlays, the cartographic views, the bloom and the interface stay native. Render only: the camera and the simulation are untouched. The upscaled path is off while a frame dump (`dump_Frames`) runs While the world is drawn scaled, `ren_Hdr` is not used (its float frame is the head's size and the scaled targets do not fit it); at 1 it works as before.",
+   "text": "The share of the view's width and height the world is drawn at (0.5 to 1; 1 draws at full size, on macOS at the size chosen in Primary Adapter ([Display](../playing/DISPLAY.md#macos-the-display-keeps-its-mode)); below 0, Default, takes 75 % of each side, but at least 1920x1080 and at most the full size, which it keeps while `ren_Hdr` draws without `ren_Taa`, as HDR lighting needs full-size targets; 0, Automatic, takes the share that leaves about 1.5 million pixels, and the full size on a view with fewer), the one setting of two ways to draw smaller. With `ren_Taa` running (Direct3D 12 and Vulkan): the world is drawn at this share of the view's width and height (0.5 to 1) into the top-left of the view, as a split view is (the passes and the water's refraction mapping follow the camera's viewport), and the TAA pass rebuilds the full view from it and the history (temporal upscaling): each output pixel takes the nearest drawn sample, weighted by its distance to the pixel's centre once the offset is taken out, and the reprojected history clipped to that sample's neighbourhood; alpha (the glow amount, the water mask) comes from the nearest drawn sample. The interface, strategic icons and the post passes run at full size; the camera's per-pixel rows stay the full view's, so selection brackets and footprints keep their size on screen. The world is drawn smaller only when the full-size history exists and the post passes will run. Known limits: unit silhouettes (`ren_UnitSilhouette`, off by default) are drawn at full size against the smaller depth and come out misplaced; markers sized from the viewport's width (projectile arcs) come out up to 1 / scale thicker. 1 draws at full size. Without it (`ren_Taa` off, or Direct3D 11 where it cannot run): the 3D world is drawn into smaller targets and each world view is upscaled into the back buffer (an edge-adaptive Lanczos-style kernel, sharpened by `ren_RenderScaleSharpness`) when its world is done; the post effects (`ren_Fxaa`, `ren_Sharpen`, `ren_Grade`) then run on the upscaled view, at the window's size (on Android, Automatic with `ren_RenderScaleFast` replaces the upscale and these with one pass), and the view's overlays, the cartographic views, the bloom and the interface stay native. Render only: the camera and the simulation are untouched. The upscaled path is off while a frame dump (`dump_Frames`) runs While the world is drawn scaled, `ren_Hdr` is not used (its float frame is the head's size and the scaled targets do not fit it); at 1 it works as before.",
    "group": "Sharpness and frame rate"
   },
   {
@@ -7145,6 +7157,45 @@
   },
   {
    "names": [
+    "ren_PerformancePanel"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "0",
+   "startup": "`/con`, the key for the frames per second, Shift+F11",
+   "applies": "live",
+   "text": "The [performance panel](../playing/PERFORMANCE_PANEL.md): frames, the simulation's speed, processor, graphics card, memory, network, and what holds the game back. At 0 nothing is measured",
+   "group": "Renderer and graphics card"
+  },
+  {
+   "names": [
+    "ren_PerformancePanelLarge"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "0",
+   "startup": "`/con`, the arrow of the panel",
+   "applies": "live",
+   "text": "1 shows the panel as the large window with tabs, bars and graphs, 0 as the small one",
+   "group": "Renderer and graphics card"
+  },
+  {
+   "names": [
+    "ren_PerformancePanelTab"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "0",
+   "startup": "`/con`, the tabs of the panel",
+   "applies": "live",
+   "text": "The open tab of the large window: 0 Overview, 1 Graphics, 2 CPU, 3 Simulation, 4 Network",
+   "group": "Renderer and graphics card"
+  },
+  {
+   "names": [
     "ren_FpsLimit"
    ],
    "kind": "console variable",
@@ -7479,6 +7530,19 @@
    "startup": "`/con`",
    "applies": "each frame",
    "text": "With `ren_MeshAutoLod` or, for wrecks, `ren_WreckLod`: the largest error on screen, in pixels of the view's width, a coarser triangle list may have; larger draws fewer triangles and shows more",
+   "group": "Renderer and graphics card"
+  },
+  {
+   "names": [
+    "ren_FarTeamColour"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "each frame",
+   "text": "A unit keeps its team colour when the camera zooms out: where the texture of its far model has no team colour and that of its near model has, as with the Cybran Mantis and many Seraphim units, the near model is drawn at the far distance too, with more triangles. 0: the far model, nearly black or without colour for such a unit. Render only",
    "group": "Renderer and graphics card"
   },
   {
@@ -8524,6 +8588,18 @@
    "startup": "`/con`",
    "applies": "next game",
    "text": "Player handicap for tests: −1 as the game's launch says (the lobby option **Player Handicap**, `Options.ScfaPlayerHandicap`), 0 off, 1 on. On, the units of a player named in `Options.ScfaResourceBonus` (player name to percent, at most 100) produce that much more mass and energy. Reclaim, gifts and an ally's overflow aren't multiplied. A replay played with another value than it was recorded with desyncs. The host starts a game with the option on only when every player's engine announces it ([PEER_FEATURES.md](../modding/PEER_FEATURES.md))"
+  },
+  {
+   "names": [
+    "sim_FixBuildFromReach"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "FAF game version",
+   "default": "−1",
+   "startup": "`/con`",
+   "applies": "next game",
+   "text": "Building from the edge of the range for tests: −1 as the game's launch says (the lobby option **Build From Range**, `Options.ScfaBuildFromReach`), 0 off, 1 on. On, an engineer walks to a spot that reaches the building and as many of the next ones it has queued as one can, no further away than the building's edge and on none of their places, instead of walking up to it. When something keeps it from that spot it walks up as before. Units that fly build as before. A replay played with another value than it was recorded with desyncs. The host starts a game with the option on only when every player's engine announces it ([PEER_FEATURES.md](../modding/PEER_FEATURES.md))"
   },
   {
    "names": [

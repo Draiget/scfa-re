@@ -251,6 +251,7 @@ set(SCFA_ENGINE_SOURCES
   moho/misc/FileWaitHandleSet.cpp
   moho/net/Common.cpp
   platform/windows/NetWindows.cpp
+  platform/windows/LoaderLiftWindows.cpp
   moho/net/NetConVars.cpp
   moho/net/LagControl.cpp
   moho/net/NetGameChannel.cpp
@@ -536,6 +537,7 @@ set(SCFA_ENGINE_SOURCES
   moho/sim/SimKeyframe.cpp
   moho/sim/SimKeyframeHeader.cpp
   moho/sim/SimDriverNetworkStats.cpp
+  moho/sim/SimWorkerOrder.cpp
   moho/sim/SimWorkerPool.cpp
   moho/sim/DesyncRecorder.cpp
   moho/sim/DesyncTelemetry.cpp
@@ -800,6 +802,10 @@ set(SCFA_ENGINE_SOURCES
   moho/mesh/MeshBatch.cpp
   moho/render/GeometryDebug.cpp
   moho/render/GeometryDebugText.cpp
+  moho/render/PerformanceJson.cpp
+  moho/render/PerformancePanel.cpp
+  moho/render/PerformanceNetwork.cpp
+  moho/render/PerformanceReading.cpp
   moho/mesh/MeshBoneEffectPatch.cpp
   moho/mesh/MeshBoneTextureSwitch.cpp
   moho/mesh/HardwareMeshBatch.cpp
@@ -1153,9 +1159,11 @@ set(SCFA_ENGINE_SOURCES
   moho/net/CNetUDPConnector.cpp
   moho/net/CDiscoveryService.cpp
   moho/net/MatchLobbyTypeInfo.cpp
+  moho/net/MatchLobbyLanFiles.cpp
   moho/net/MatchLobbyPeerFeatures.cpp
   moho/mesh/ShaderDictionary.cpp
   moho/mesh/MeshResource.cpp
+  moho/mesh/TeamColourMask.cpp
   moho/render/UnitReadAhead.cpp
   moho/mesh/SpatialDb.cpp
   moho/mesh/MeshInstance.cpp
@@ -1249,6 +1257,8 @@ set(SCFA_ENGINE_SOURCES
   moho/app/KeptReplays.cpp
   moho/app/LauncherLibrary.cpp
   moho/app/LauncherPaths.cpp
+  moho/app/LanModInfo.cpp
+  moho/app/LanShare.cpp
   moho/app/LauncherPhoneShare.cpp
   moho/app/LauncherProfile.cpp
   moho/app/LauncherUpdates.cpp
@@ -1305,11 +1315,14 @@ set(SCFA_ENGINE_SOURCES
   moho/core/TypePool.cpp
   # The application shell over SDL3 (issues #407, #412): client only (sim_sources.cmake).
   platform/shell/Shell.cpp
+  platform/Processors.cpp
   platform/sdl/WindowSdl.cpp
   platform/sdl/ToolWindow.cpp
   platform/sdl/TestInput.cpp
   platform/sdl/MemorySdl.cpp
   platform/sdl/PowerSdl.cpp
+  platform/windows/ProcessorsWindows.cpp
+  platform/windows/ProcessUsageWindows.cpp
   platform/windows/WindowSdlWindows.cpp
   # The touch controls (issue #480, docs/playing/TOUCH_CONTROLS.md): the window system's touch host, the gestures, the touch
   # layer and the touch scheme Griff: client only (sim_sources.cmake).

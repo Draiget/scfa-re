@@ -42,6 +42,7 @@
 #include "moho/misc/StartupHelpers.h"
 #include "moho/resource/RScmResource.h"
 #include "moho/sim/CWldSessionLoaderImpl.h"
+#include "moho/sim/SimWorkerOrder.h"
 #include "moho/sim/SimWorkerPool.h"
 #include "platform/FpControl.h"
 #include "platform/X87Precision.h"
@@ -926,6 +927,11 @@ int HEADLESS_Main(
     result.loadSeconds,
     result.playSeconds
   );
+#if defined(SCFA_WORKER_ORDER_CHECK)
+  if (moho::sim_WorkerOrderCheck > 0) {
+    std::println("[{}] {}", label, moho::worker_order::Report());
+  }
+#endif
   // What the path queues did (moho/path/FlowField.h): headless exits without tearing the sim down.
   moho::FLOW_LogStats("replay end");
   // The players' clients recorded their checksums at the game's period; any other period

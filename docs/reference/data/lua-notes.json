@@ -362,6 +362,16 @@
     {"name": "rightClicks", "type": "boolean", "text": "true when a right click on the tip's control does something of its own"}
    ]
   },
+  "user|CLobby|FetchFromPeer": {
+   "arguments": [
+    {"name": "uid", "type": "string", "text": "the player who gives it, as `GetPeers` has the id"},
+    {"name": "asked", "type": "table", "text": "`kind` (`'map'` or `'mod'`), the player's `port` and `key`, `file` (the share's name for it), `name` (the map's folder or the mod's uid), `title` (a mod's name) and `kib` (what the player agreed to, in KiB of its files)"}
+   ],
+   "returns": [
+    {"name": "id", "type": "number | nil", "text": "a job for `FafLibrary_Job`; nil when it can't start"},
+    {"name": "why", "type": "string", "text": "the reason when it can't"}
+   ]
+  },
   "user|CLobby|GetCarryPlan": {
    "text": "The lobby host's last plan for a game with carried players ([CARRIED_PLAYERS_LOBBY.md](../../network/CARRIED_PLAYERS_LOBBY.md)). The engine calls the lobby object's `CarryPlanChanged(self)`, when it has one, each time the plan changes.",
    "returns": [
@@ -1376,7 +1386,7 @@
   },
   "user||FafOnline_Games": {
    "returns": [
-    {"type": "table", "text": "the games, each with its `mods`, `teams` and `players`"}
+    {"type": "table", "text": "the games, each with its `mods` and its `teams`, whose `players` have `login` and, once the lobby told us about them, `id`, `rating`, `games`, `country`, `clan`, `friend` and `foe`"}
    ]
   },
   "user||FafOnline_Host": {
@@ -1484,14 +1494,23 @@
     {"type": "table", "text": "the action `FafOnline_RestartOn` was given, once; nil without one"}
    ]
   },
-  "user||ScfaNet_Graph": {
-   "returns": [
-    {"type": "table", "text": "`net_Graph`'s level and the numbers of the game's kind: beats and waits in a lockstep game, view buffer, lanes and prediction in a server game"}
-   ]
-  },
   "user||ScfaNet_Links": {
    "returns": [
     {"type": "table", "text": "the session's mode, who runs the links, and each link with its numbers"}
+   ]
+  },
+  "user||ScfaLanShare_Give": {
+   "arguments": [
+    {"name": "kind", "type": "string", "text": "`'map'` or `'mods'`"},
+    {"name": "files", "type": "table", "text": "a file in each folder to give, by the name it gets: `{ map = '/maps/x/x_scenario.lua' }`"}
+   ]
+  },
+  "user||ScfaLanShare_State": {
+   "arguments": [
+    {"name": "kind", "type": "string", "text": "`'map'` or `'mods'`"}
+   ],
+   "returns": [
+    {"type": "table | nil", "text": "`state` (`'packing'`, `'ready'` or `'stopped'`), `why`, `port`, `key`, `kib`, `names` and `refused`; nil while nothing of that kind is given"}
    ]
   },
   "user||ScfaPhoneShare_ApkState": {

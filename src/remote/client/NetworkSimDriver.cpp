@@ -54,6 +54,7 @@
 #include "moho/ui/IUIManager.h"
 #include "remote/SeatRoster.h"
 #include "remote/AnimationTracks.h"
+#include "remote/client/FirstTargets.h"
 #include "remote/client/PredictMotion.h"
 #include "remote/client/WalkPhase.h"
 #include "remote/client/ServerConnect.h"
@@ -481,7 +482,7 @@ namespace scfa::remote::client
     scfa::Logf(
       "server driver %s: %llu views (%llu applied, %llu bad, %llu frame failures), beat %d, %llu commands sent, "
       "answers %llu applied / "
-      "%llu refused / %llu dropped (issue lead %d beats, largest %d, %llu applied past their beat), %llu Lua lanes "
+      "%llu refused / %llu dropped (largest answer lead %d beats), %llu Lua lanes "
       "bad, "
       "%llu without their LuaSync; session tables: %llu records (%llu bad, %llu resets), "
       "%zu deposits, %llu terrain edits, %llu unknown ids; clock: server rate %+d, %.1f beats/s on its clock, %.1f "
@@ -499,9 +500,7 @@ namespace scfa::remote::client
       static_cast<unsigned long long>(mAnswers[0]),
       static_cast<unsigned long long>(mAnswers[1]),
       static_cast<unsigned long long>(mAnswers[2]),
-      static_cast<int>(mIssueLead),
       static_cast<int>(mLargestLead),
-      static_cast<unsigned long long>(mAnswersPastEstimate),
       static_cast<unsigned long long>(mLuaLanesBad),
       static_cast<unsigned long long>(mLuaMissing),
       static_cast<unsigned long long>(views.tableRecords),
@@ -795,6 +794,18 @@ namespace scfa::remote::client
     return true;
   }
 
+  namespace
+  {
+    /** The map the active session shows; null without one. */
+    [[nodiscard]] moho::STIMap* SessionMap() noexcept
+    {
+      moho::CWldSession* const session = moho::WLD_GetActiveSession();
+      return session != nullptr && session->mWldMap != nullptr && session->mWldMap->mTerrainRes != nullptr
+        ? session->mWldMap->mTerrainRes->mMap
+        : nullptr;
+    }
+  } // namespace
+
   void CNetworkSimDriver::GuessRoute(
     const std::uint32_t id,
     const float fromX,
@@ -805,12 +816,8 @@ namespace scfa::remote::client
   )
   {
     corners.clear();
-    moho::CWldSession* const session = moho::WLD_GetActiveSession();
-    if (!mViews || session == nullptr || session->mWldMap == nullptr || session->mWldMap->mTerrainRes == nullptr) {
-      return;
-    }
-    const moho::STIMap* const map = session->mWldMap->mTerrainRes->mMap;
-    if (map == nullptr) {
+    const moho::STIMap* const map = SessionMap();
+    if (!mViews || map == nullptr) {
       return;
     }
     (void)mGuesser.Guess(*map, mViews->Rebuilder(), mViewsTaken, id, fromX, fromZ, toX, toZ, corners);
@@ -1820,21 +1827,20 @@ namespace scfa::remote::client
       const std::int32_t shownAtSending = mSentAtShown.front();
       mSentAtShown.pop_front();
       mPredict.OnCommandAnswered(answer == 0u ? std::optional<std::int32_t>(beat) : std::nullopt);
+      mCookies.Answered(answer == 0u ? std::optional<std::int32_t>(beat) : std::nullopt);
       if (!mSentAtSend.empty()) {
         mSentAtSend.pop_front();
       }
       if (answer != 0u) {
         return; // refused or dropped: no beat
       }
-      // #99: how far ahead of the beat shown at sending it went in; the issue beat follows the largest lately.
+      // How far ahead of the beat shown at sending it went in (`PredictLead`).
       const std::int32_t lead = beat - shownAtSending;
-      mAnswersPastEstimate += lead > mIssueLead ? 1u : 0u;
       mLargestLead = std::max(mLargestLead, lead);
       mRecentLeads.push_back(lead);
       if (mRecentLeads.size() > kLeadWindow) {
         mRecentLeads.pop_front();
       }
-      mIssueLead = std::max<std::int32_t>(1, *std::max_element(mRecentLeads.begin(), mRecentLeads.end()) + 1);
       return;
     }
     case net::ESeatMessage::Roster: {
@@ -2097,6 +2103,7 @@ namespace scfa::remote::client
     frame.insert(frame.end(), bytes, bytes + message.mBuff.Size());
     if (SendServerGameMessage(frame)) {
       ++mCommandsSent;
+      mCookies.Sent();
       mSentAtShown.push_back(mLastBeat < 0 ? 0 : mLastBeat); // answered in this order (CommandAnswer)
       // Every command goes to the predictor in the same order, so its answers pair up; a move carries its order.
       mPredict.OnCommandSent(std::exchange(mNextCommand, std::nullopt).value_or(COwnUnitPredictor::SSentCommand{}));
@@ -2104,10 +2111,11 @@ namespace scfa::remote::client
     }
   }
 
-  moho::CmdId CNetworkSimDriver::IssueBeat() const noexcept
+  moho::CmdId CNetworkSimDriver::TakenCookie(
+    const std::int32_t beat
+  )
   {
-    // #99: the beat the server is likely to apply it in, as the last answers measured it from the beat shown.
-    return static_cast<moho::CmdId>((mLastBeat < 0 ? 0 : mLastBeat) + mIssueLead);
+    return mCookies.Taken(beat);
   }
 
   void CNetworkSimDriver::DisconnectClients()
@@ -2148,6 +2156,7 @@ namespace scfa::remote::client
       while (!mSentAtSend.empty() && mSentAtSend.front() <= atLoss) {
         mSentAtSend.pop_front();
         mSentAtShown.pop_front();
+        mCookies.Answered(std::nullopt);
       }
     }
     while (TakeServerGameMessage(message)) {
@@ -2366,7 +2375,7 @@ namespace scfa::remote::client
     mMarshaller.RequestPause();
     mPauseAskedAt = NowSeconds();
     if (outCommandCookie != nullptr) {
-      *outCommandCookie = static_cast<std::int32_t>(IssueBeat());
+      *outCommandCookie = mCookies.Cookie();
     }
   }
 
@@ -2376,7 +2385,7 @@ namespace scfa::remote::client
   {
     mMarshaller.Resume();
     if (outCommandCookie != nullptr) {
-      *outCommandCookie = static_cast<std::int32_t>(IssueBeat());
+      *outCommandCookie = mCookies.Cookie();
     }
   }
 
@@ -2385,7 +2394,7 @@ namespace scfa::remote::client
   moho::CmdId CNetworkSimDriver::SingleStep()
   {
     mMarshaller.SingleStep();
-    return IssueBeat();
+    return mCookies.Cookie();
   }
 
   moho::CmdId CNetworkSimDriver::CreateUnit(
@@ -2396,7 +2405,7 @@ namespace scfa::remote::client
   )
   {
     mMarshaller.CreateUnit(armyIndex, id, pos, heading);
-    return IssueBeat();
+    return mCookies.Cookie();
   }
 
   moho::CmdId CNetworkSimDriver::CreateProp(
@@ -2405,7 +2414,7 @@ namespace scfa::remote::client
   )
   {
     mMarshaller.CreateProp(id, loc);
-    return IssueBeat();
+    return mCookies.Cookie();
   }
 
   moho::CmdId CNetworkSimDriver::DestroyEntity(
@@ -2413,7 +2422,7 @@ namespace scfa::remote::client
   )
   {
     mMarshaller.DestroyEntity(entityId);
-    return IssueBeat();
+    return mCookies.Cookie();
   }
 
   moho::CmdId CNetworkSimDriver::WarpEntity(
@@ -2422,7 +2431,7 @@ namespace scfa::remote::client
   )
   {
     mMarshaller.WarpEntity(entityId, transform);
-    return IssueBeat();
+    return mCookies.Cookie();
   }
 
   moho::CmdId CNetworkSimDriver::ProcessInfoPair(
@@ -2432,7 +2441,7 @@ namespace scfa::remote::client
   )
   {
     mMarshaller.ProcessInfoPair(entityId, key, val);
-    return IssueBeat();
+    return mCookies.Cookie();
   }
 
   moho::CmdId CNetworkSimDriver::IssueCommand(
@@ -2501,13 +2510,17 @@ namespace scfa::remote::client
         }
       }
       if (!order.ids.empty()) {
+        if (order.move && mViews) {
+          // An engineer on an attack-move or a patrol reclaims what is on its way first.
+          FillFirstTargets(mViews->Rebuilder(), SessionMap(), mViews->Armies(), mViews->Info().army, type, order);
+        }
         order.expectedBeat = (mLastBeat < 0 ? 0 : mLastBeat) + PredictLead();
         mNextCommand = std::move(order);
       }
     }
     mMarshaller.IssueCommand(entities, data, clear);
     mNextCommand.reset();
-    return IssueBeat();
+    return mCookies.Cookie();
   }
 
   moho::CmdId CNetworkSimDriver::IssueFactoryCommand(
@@ -2517,7 +2530,7 @@ namespace scfa::remote::client
   )
   {
     mMarshaller.IssueFactoryCommand(entities, data, clear);
-    return IssueBeat();
+    return mCookies.Cookie();
   }
 
   moho::CmdId CNetworkSimDriver::IncreaseCommandCount(
@@ -2526,7 +2539,7 @@ namespace scfa::remote::client
   )
   {
     mMarshaller.IncreaseCommandCount(id, count);
-    return IssueBeat();
+    return mCookies.Cookie();
   }
 
   moho::CmdId CNetworkSimDriver::DecreaseCommandCount(
@@ -2535,7 +2548,7 @@ namespace scfa::remote::client
   )
   {
     mMarshaller.DecreaseCommandCount(id, count);
-    return IssueBeat();
+    return mCookies.Cookie();
   }
 
   moho::CmdId CNetworkSimDriver::SetCommandTarget(
@@ -2544,7 +2557,7 @@ namespace scfa::remote::client
   )
   {
     mMarshaller.SetCommandTarget(id, target);
-    return IssueBeat();
+    return mCookies.Cookie();
   }
 
   moho::CmdId CNetworkSimDriver::SetCommandType(
@@ -2553,7 +2566,7 @@ namespace scfa::remote::client
   )
   {
     mMarshaller.SetCommandType(id, type);
-    return IssueBeat();
+    return mCookies.Cookie();
   }
 
   moho::CmdId CNetworkSimDriver::SetCommandCells(
@@ -2563,7 +2576,7 @@ namespace scfa::remote::client
   )
   {
     mMarshaller.SetCommandCells(id, cells, target);
-    return IssueBeat();
+    return mCookies.Cookie();
   }
 
   moho::CmdId CNetworkSimDriver::RemoveCommandFromUnitQueue(
@@ -2572,7 +2585,7 @@ namespace scfa::remote::client
   )
   {
     mMarshaller.RemoveCommandFromUnitQueue(id, unitId);
-    return IssueBeat();
+    return mCookies.Cookie();
   }
 
   moho::CmdId CNetworkSimDriver::ExecuteLuaInSim(
@@ -2581,7 +2594,7 @@ namespace scfa::remote::client
   )
   {
     mMarshaller.ExecuteLuaInSim(lua, args);
-    return IssueBeat();
+    return mCookies.Cookie();
   }
 
   moho::CmdId CNetworkSimDriver::LuaSimCallback(
@@ -2591,7 +2604,7 @@ namespace scfa::remote::client
   )
   {
     mMarshaller.LuaSimCallback(fnName, args, entities);
-    return IssueBeat();
+    return mCookies.Cookie();
   }
 
   moho::CmdId CNetworkSimDriver::ExecuteDebugCommand(
@@ -2602,7 +2615,7 @@ namespace scfa::remote::client
   )
   {
     mMarshaller.ExecuteDebugCommand(command, worldPos, focusArmy, entities);
-    return IssueBeat();
+    return mCookies.Cookie();
   }
 
   moho::Sim* CNetworkSimDriver::ProcessEvents()
@@ -2702,12 +2715,11 @@ namespace scfa::remote::client
     AddStatsLine(
       lines,
       mAnswers[1] + mAnswers[2] != 0u ? kWarn : kPlain,
-      "orders: %llu sent, %llu applied, %llu refused, %llu dropped; issue lead %d beats",
+      "orders: %llu sent, %llu applied, %llu refused, %llu dropped",
       static_cast<unsigned long long>(mCommandsSent),
       static_cast<unsigned long long>(mAnswers[0]),
       static_cast<unsigned long long>(mAnswers[1]),
-      static_cast<unsigned long long>(mAnswers[2]),
-      static_cast<int>(mIssueLead)
+      static_cast<unsigned long long>(mAnswers[2])
     );
 
     // The players as the server's roster has them: its ping, how long since it heard them, and how long the oldest

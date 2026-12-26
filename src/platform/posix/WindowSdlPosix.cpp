@@ -23,8 +23,9 @@
 
 #include "platform/Process.h"
 #include "platform/Window.h"
-#if SCFA_PLATFORM_MACOS // Cocoa's terminate:
+#if SCFA_PLATFORM_MACOS // Cocoa's terminate: and its screens
 #include "platform/macos/Quit.h"
+#include "platform/macos/RefreshRate.h"
 #endif
 #include "platform/posix/SystemPosix.h"
 #include "platform/posix/Win32WindowPosix.h"
@@ -408,6 +409,18 @@ namespace platform::window::sdl
     platform::process::gGenerateMapHook = &GenerateMapHook;
     (void)SDL_AddEventWatch(&OnLeaving, nullptr);
     platform::background::Set(platform::background::Need::Moment); // the engine's own start, until its first frame
+#endif
+  }
+
+  double ShortestRefreshInterval(
+    const SDL_Rect& bounds
+  )
+  {
+#if SCFA_PLATFORM_MACOS // NSScreen's refresh interval
+    return mac::ShortestRefreshInterval({bounds.x, bounds.y, bounds.w, bounds.h});
+#else
+    (void)bounds;
+    return 0.0;
 #endif
   }
 

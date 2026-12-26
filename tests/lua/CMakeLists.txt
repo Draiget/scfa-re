@@ -29,6 +29,8 @@ add_executable(scfa_lua_tests EXCLUDE_FROM_ALL
   LuaLoadingScreenTests.cpp
   LuaGlassLevelTests.cpp
   LuaHotbuildSetsTests.cpp
+  LuaKeyBindingsTests.cpp
+  LuaKeysPageTests.cpp
   LuaPanelMotionTests.cpp
   LuaBattleWindowsTests.cpp
   LuaWindowMotionTests.cpp
@@ -55,6 +57,7 @@ add_executable(scfa_lua_tests EXCLUDE_FROM_ALL
   LuaLauncherBugReportTests.cpp
   LuaLauncherHostedMenuTests.cpp
   LuaLauncherOptionsLogTests.cpp
+  LuaLauncherFriendsTests.cpp
   LuaLauncherGameSortTests.cpp
   LuaLauncherObserveTests.cpp
   LuaUiKitTests.cpp
@@ -99,6 +102,9 @@ add_executable(scfa_lua_tests EXCLUDE_FROM_ALL
   LuaLobbySpectatorDelayTests.cpp
   LuaMarkerPlateTests.cpp
   LuaSignsTests.cpp
+  LuaLobbyLanFilesTests.cpp
+  LuaLanModTests.cpp
+  LanPackTests.cpp
   LuaLobbyMapTests.cpp
   LuaLauncherJoinModsTests.cpp
   LuaEscQuitTests.cpp
