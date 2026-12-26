@@ -992,6 +992,7 @@ namespace
       function WARN(text) warned = text end
       function import(path)
         if path == '/scfa/modules/lua/ui/launcher/lang.lua' then return launcherLang end
+        if path == '/scfa/modules/lua/ui/restart.lua' then return { Listed = function(data) return data end } end
         return path == '/scfa/modules/lua/ui/uiscale.lua' and { Steps = { 1, 2, 2.5 } } or {}
       end
       options = { ui = { items = { { key = 'ui_scale', custom = { states = { { key = 2 } } } } } } }

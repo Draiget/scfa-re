@@ -148,6 +148,7 @@ end
 -- Keep the shared options table intact for the classic dialog. Reuse the actual option
 -- objects so the existing scale callbacks, saved values and previews still apply.
 function LauncherSections(data)
+    data = import('/scfa/modules/lua/ui/restart.lua').Listed(data)
     if not data.ui then return data end
     local groups = {
         { T('Menu and lobby size'), 'menu_scale', 'menu_text_scale' },
