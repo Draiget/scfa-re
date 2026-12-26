@@ -1886,6 +1886,8 @@ namespace scfa::predict_replay
       }
 
       // Evaluate metrics & episodes on every advancing display tick.
+      const auto dispTickIt = tickedByBeat.find(displayBeat);
+      const bool displayBeatTicked = dispTickIt == tickedByBeat.end() ? true : dispTickIt->second;
       for (const std::uint32_t id : unitIdsScratch) {
         const auto curIt = currentShown.find(id);
         if (curIt == currentShown.end()) {
@@ -2104,7 +2106,8 @@ namespace scfa::predict_replay
           // Episode merging.
           const double maxNormalStep =
             std::max(2.0, static_cast<double>(motion.maxSpeed) * dBeats * beatSec * 2.5 + 0.5);
-          const bool badTick = errDrawn > 0.5 || step3D > maxNormalStep || isBack || isSlide || isTurnViolation;
+          const bool badTick =
+            displayBeatTicked && (errDrawn > 0.5 || step3D > maxNormalStep || isBack || isSlide || isTurnViolation);
           if (badTick) {
             const double tickSeverity = errDrawn + (isSlide ? 1.5 : 0.0) + (isBack ? 2.5 : 0.0) +
               (isTurnViolation ? 2.0 : 0.0) + (step3D > maxNormalStep ? step3D : 0.0);
