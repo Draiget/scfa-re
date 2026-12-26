@@ -10,7 +10,6 @@
 #include <algorithm>
 #include <cctype>
 #include <chrono>
-#include <ranges>
 #include <string_view>
 #include <array>
 #include <cmath>
@@ -392,32 +391,31 @@ namespace
   /**
    * Added in our engine implementation: what the command-line bootstrap does before it picks a session - the telemetry
    * flags and switch defaults (issue #218).
+   *
+   * Changed in our engine implementation (issue #1042): the `early` call, made before the graphics device exists, runs
+   * only the console variables of `/con`; the first frame's call runs what that one left out.
    */
-  void RunCommandLinePrologue()
+  void RunCommandLinePrologue(
+    const bool early
+  )
   {
-    static bool sDone = false;
-    if (sDone) {
-      return;
+    static bool sVariablesSet = false;
+    const bool variablesSet = std::exchange(sVariablesSet, early);
+    if (!variablesSet) {
+      moho::TELEMETRY_Startup();
     }
-    sDone = true;
-
-    moho::TELEMETRY_Startup();
 
     fa::vector<fa::string> args;
     if (moho::CFG_GetArgOption("/con", 1, &args) && !args.empty()) {
-      std::string commands = args[0].c_str();
-      std::replace(commands.begin(), commands.end(), '=', ' ');
-      std::size_t begin = 0;
-      while (begin <= commands.size()) {
-        const std::size_t end = std::min(commands.find(';', begin), commands.size());
-        if (end > begin) {
-          moho::CON_Execute(commands.substr(begin, end - begin).c_str());
-        }
-        begin = end + 1;
-      }
+      moho::CON_ExecuteStartupCommands(args[0].c_str(), [=](const char* const name) {
+        const bool variable = moho::CON_IsVariable(name);
+        return early ? variable : !variable || !variablesSet;
+      });
     }
 
-    moho::PlaceCurrentThread(moho::EThreadRole::Main);
+    if (!variablesSet) {
+      moho::PlaceCurrentThread(moho::EThreadRole::Main);
+    }
   }
 
   /**
@@ -447,22 +445,11 @@ namespace
     if (!moho::CFG_GetArgOption("/con", 1, &args) || args.empty()) {
       return;
     }
-    std::string line = args[0].c_str();
-    std::ranges::replace(line, '=', ' ');
-    for (const auto part : std::views::split(line, ';')) {
-      const std::string command(part.begin(), part.end());
-      const std::size_t first = command.find_first_not_of(" \t");
-      if (first == std::string::npos) {
-        continue;
-      }
-      const std::size_t last = command.find_first_of(" \t", first);
-      const std::string_view name = std::string_view(command).substr(first, last - first);
-      if (std::ranges::any_of(kEarlyNames, [&](const std::string_view early) {
+    moho::CON_ExecuteStartupCommands(args[0].c_str(), [&](const char* const name) {
+      return std::ranges::any_of(kEarlyNames, [&](const std::string_view early) {
         return sameName(name, early);
-      })) {
-        moho::CON_Execute(command.c_str());
-      }
-    }
+      });
+    });
   }
 
   bool wld_EarlyCommandLineSession = true;
@@ -554,7 +541,7 @@ namespace
     ) {
       return;
     }
-    RunCommandLinePrologue();
+    RunCommandLinePrologue(true);
     if (!wld_EarlyCommandLineSession) {
       return;
     }
@@ -783,7 +770,7 @@ namespace
       moho::CON_Execute("WIN_ShowLogDialog true");
     }
 
-    RunCommandLinePrologue();
+    RunCommandLinePrologue(false);
 
 #if SCFA_SERVER_MODE
     // Added in our engine implementation, server mode: `/oraclegolden <file>`, the visibility
