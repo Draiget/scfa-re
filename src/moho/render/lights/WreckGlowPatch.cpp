@@ -61,11 +61,13 @@ float3 ScfaWreckGlow(float age, float born, float3 world, float height)
 
 
 // Pale ash on the hull's upper faces, so a burnt wreck shows its shape on burnt ground.
-float3 ScfaWreckAsh(float3 world, float3 normal, float height)
+float3 ScfaWreckAsh(float3 world, float3 normal, float height, float wear)
 {
     float lies = smoothstep(0.15, 0.85, normal.y) * (height > 0.0 ? 1.0 : 0.0);
-    float patches = ScfaWreckNoise(world * 1.9 + 31.0) * 0.6 + ScfaWreckNoise(world * 6.1) * 0.4;
-    return float3(0.125, 0.118, 0.11) * lies * smoothstep(0.3, 0.65, patches);
+    float patches = ScfaWreckNoise(world * 1.9 + 31.0);
+    // The blue channel darkens both branches of WreckagePS. Keep a little ash even on black metal.
+    float grain = lerp(0.16, 1.0, saturate(3.0 * wear));
+    return float3(0.125, 0.118, 0.11) * lies * smoothstep(0.25, 0.78, patches) * grain;
 }
 )HLSL";
 
@@ -87,6 +89,7 @@ float3 ScfaWreckAsh(float3 world, float3 normal, float height)
   )
   {
     const std::string head = "float4 WreckagePS( NORMALMAPPED_VERTEX vertex) : COLOR0";
+    const std::string wear = "float4 specular = tex2D( specularSampler,";
     const std::string water = "color = ApplyWaterColor(vertex.depth.x, vertex.viewDirection, color);";
     const std::string last = "return float4( color, glowMinimum );";
     const std::size_t begin = source.find(head);
@@ -97,6 +100,10 @@ float3 ScfaWreckAsh(float3 world, float3 normal, float height)
       source.find("ScfaWreckGlow") != std::string::npos
     ) {
       error = "WreckagePS or its last lines not found exactly once";
+      return false;
+    }
+    if (!Once(source, wear, begin, source.find(water, begin))) {
+      error = "WreckagePS needs one wreck texture sample before ApplyWaterColor";
       return false;
     }
     // the vertex shader hands on the place in the world where it had the shadow lookup, which wrecks don't use
@@ -119,7 +126,8 @@ float3 ScfaWreckAsh(float3 world, float3 normal, float height)
     );
     text.insert(
       text.find(water, begin),
-      "color += ScfaWreckAsh(vertex.shadow.xyz, normal, vertex.depth.x) * ComputeLight( dotLightNormal, 1);\n    "
+      "color += ScfaWreckAsh(vertex.shadow.xyz, normal, vertex.depth.x, specular.b) * "
+      "ComputeLight( dotLightNormal, 1);\n    "
     );
     text.insert(begin, kGlowCode);
     text.replace(text.find(lookup, vertexBegin), lookup.size(), "vertex.shadow = float4( vertex.position.xyz, 1);");

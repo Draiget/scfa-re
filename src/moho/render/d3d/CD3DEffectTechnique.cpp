@@ -1329,7 +1329,7 @@ technique EditorMeshFill
           if (glowWanted) {
             std::string error;
             if (lights::PatchWreckGlow(text, error)) {
-              terrainLevelVariant += ".wreckglow2";
+              terrainLevelVariant += ".wreckglow3";
               scfa::Logf("Wreck glow: %s patched", effectBaseName.c_str());
             } else {
               scfa::Warnf("Wreck glow: %s not patched: %s", effectBaseName.c_str(), error.c_str());
