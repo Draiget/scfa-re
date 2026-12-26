@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2026-12-26 · up to [`83e536f`](https://github.com/Draiget/scfa-re/commit/83e536f99258eb2534452d32539395bce61b9ce1) · changes since [2026.12.005](2026.12.005.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.005...master)
+On master, in no release yet. Last change 2026-12-26 · up to [`d75a23d`](https://github.com/Draiget/scfa-re/commit/d75a23d04fb46439e649d8e1b96d9a7cbb1a09dd) · changes since [2026.12.005](2026.12.005.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.005...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 16 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 1 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 3 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 31
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 16 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 1 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 3 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 33
 
 ## Speed
 
@@ -31,6 +31,8 @@ On master, in no release yet. Last change 2026-12-26 · up to [`83e536f`](https:
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> The Frametime slider in compact Video options keeps the value you drag it to. [#1195](https://github.com/Draiget/scfa-re/pull/1195) <a href="https://github.com/Draiget/scfa-re/commit/389022af4" title="Commit 389022a"><img src="badges/commit.svg" alt="commit 389022a" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Hotkey labels show on the order and build buttons from the first game on, and a button without a hotkey no longer has an empty dark box. [#1198](https://github.com/Draiget/scfa-re/pull/1198) <a href="https://github.com/Draiget/scfa-re/commit/cf19431d1" title="Commit cf19431"><img src="badges/commit.svg" alt="commit cf19431" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Fixed the green preview model that stayed over a finished building while Shift was held. [#1211](https://github.com/Draiget/scfa-re/pull/1211) <a href="https://github.com/Draiget/scfa-re/commit/71b92276b" title="Commit 71b9227"><img src="badges/commit.svg" alt="commit 71b9227" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> On a touch screen the list of games follows your finger exactly. [#1221](https://github.com/Draiget/scfa-re/pull/1221) <a href="https://github.com/Draiget/scfa-re/commit/141f4900b" title="Commit 141f490"><img src="badges/commit.svg" alt="commit 141f490" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> On a touch screen a window of a match follows your finger up and down at once again when you drag its title or border. [#1222](https://github.com/Draiget/scfa-re/pull/1222) <a href="https://github.com/Draiget/scfa-re/commit/d75a23d04" title="Commit d75a23d"><img src="badges/commit.svg" alt="commit d75a23d" height="14" align="absmiddle"></a>
 
 ## Launcher
 

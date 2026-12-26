@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-26",
   "previous": "2026.12.005",
-  "commit": "83e536f99258eb2534452d32539395bce61b9ce1",
+  "commit": "d75a23d04fb46439e649d8e1b96d9a7cbb1a09dd",
   "areas": [
     {
       "name": "Speed",
@@ -173,6 +173,26 @@
           ],
           "pulls": [
             1209
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "On a touch screen the list of games follows your finger exactly.",
+          "commits": [
+            "141f4900b"
+          ],
+          "pulls": [
+            1221
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "On a touch screen a window of a match follows your finger up and down at once again when you drag its title or border.",
+          "commits": [
+            "d75a23d04"
+          ],
+          "pulls": [
+            1222
           ]
         }
       ]
