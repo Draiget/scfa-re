@@ -14,7 +14,7 @@
 [![Line coverage](https://img.shields.io/badge/line%20coverage-73.2%25-yellowgreen)](tests/README.md#coverage)
 [![Discord](https://img.shields.io/badge/Discord-join%20the%20server-5865F2?logo=discord&logoColor=white)](https://discord.gg/fFfH6ybKn)
 
-[About](#about) · [Features](#features) · [Install](#install-a-release) · [Build](#build) · [Docs](docs/README.md) · [Changelog](docs/changelog/README.md) · [Architecture](docs/development/ARCHITECTURE.md) · [Contributing](CONTRIBUTING.md) · [Discord](https://discord.gg/fFfH6ybKn)
+[Website](https://scfa.draiget.dev) · [In Russian](README.ru.md) · [About](#about) · [Features](#features) · [Install](#install-a-release) · [Build](#build) · [Docs](docs/README.md) · [Changelog](docs/changelog/README.md) · [Architecture](docs/development/ARCHITECTURE.md) · [Contributing](CONTRIBUTING.md) · [Discord](https://discord.gg/fFfH6ybKn)
 
 </div>
 
@@ -25,9 +25,18 @@
 
 ## About
 
-The Moho engine behind *Supreme Commander: Forged Alliance* (2007), as readable C++23 that builds for x86 and x64 on Windows, and for Linux and macOS, with FAF's own fixes to the exe ported. Its renderers, network, dedicated server, editor and tools are new, and the remaining code that follows the original engine is being replaced with the project's own implementations. It plays real games bit for bit like FAF's patched `ForgedAlliance.exe`, so it can sit in the same multiplayer game as retail players, and it runs the game faster, over a better network, with modern renderers.
+The Moho engine behind *Supreme Commander: Forged Alliance* (2007), as readable C++23 that builds for x86 and x64 on Windows, and for Linux and macOS, with FAF's own fixes to the exe ported. Its renderers, network, dedicated server, editor and tools are new, and the remaining code that follows the original engine is being replaced with the project's own implementations. It plays real games bit for bit like FAF's patched `ForgedAlliance.exe`, so it can sit in the same multiplayer game as retail players, and it runs the game faster, over a better network, with modern renderers. Screenshots, charts and downloads are also on the project's page, [scfa.draiget.dev](https://scfa.draiget.dev).
 
 > An independent preservation and interoperability effort. Not affiliated with, endorsed by, or supported by the original publisher or developer. See [LEGAL.md](LEGAL.md).
+
+## Players in Russia
+
+[**README.ru.md**](README.ru.md) says in Russian what this is and how to install it; the [project's page](https://scfa.draiget.dev/ru/) is in Russian too. In short:
+
+1. **Download setup** from GitHub: [Windows](https://github.com/Draiget/scfa-re/releases/latest/download/scfa-re-setup.exe), [Linux](https://github.com/Draiget/scfa-re/releases/latest/download/scfa-re-setup-linux), or the [latest release](https://github.com/Draiget/scfa-re/releases/latest) for macOS and Android.
+2. **Run it and sign in to FAF.** It finds your copy of Forged Alliance and downloads the rest.
+
+FAF's sign-in, FAF's game files and the project's page go through Cloudflare, and Russian providers limit connections to it. So the sign-in page may not open, or a download may stop. Installing again doesn't help.
 
 ## Features
 
