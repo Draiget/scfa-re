@@ -887,6 +887,9 @@ namespace
   /**
    * The vault folder FAF's game files use (maps, mods): `custom_vault_path` in FAF's fa_path.lua beside the bin folder
    * the game runs from, as its init file reads it; else the folder the game's replay folder is in.
+   *
+   * For the game's thread alone, as are the functions below that ask it: the interface's Lua has the name of the "My
+   * Games" folder (USER_GetAppDocDir). A job gets the folders from whoever starts it.
    */
   std::filesystem::path VaultFolder()
   {
@@ -2077,6 +2080,7 @@ namespace
   std::expected<std::filesystem::path, std::string> InstallFromHost(
     const scfa::online::LanWanted& wanted,
     const std::string& zip,
+    const moho::fetched::Folders& folders,
     const std::atomic<bool>& stop
   )
   {
@@ -2091,7 +2095,6 @@ namespace
       }
     }
     const std::string& root = content->root;
-    const moho::fetched::Folders folders = map ? MapFolders() : ModFolders();
     for (const std::filesystem::path& into : {folders.own, folders.cache}) {
       // The system has the last word: it can take two names for one folder that differ in more than their case.
       std::filesystem::path here = FolderNamed(into, root);
@@ -2132,8 +2135,9 @@ namespace
     const moho::LanFetch& fetch
   )
   {
-    const std::string kind = fetch.wanted.kind == scfa::online::LanKind::Map ? "map" : "mod";
-    return StartJob(kind, [fetch, kind](Job& job) {
+    const bool map = fetch.wanted.kind == scfa::online::LanKind::Map;
+    const std::string kind = map ? "map" : "mod";
+    return StartJob(kind, [fetch, kind, folders = map ? MapFolders() : ModFolders()](Job& job) {
       const auto file = scfa::online::AskForLanFile(fetch.address, fetch.port, fetch.key, fetch.file, &job.stop);
       if (!file) {
         job.Fail(file.error());
@@ -2161,7 +2165,7 @@ namespace
         return;
       }
       std::unique_lock<std::mutex> installing(gInstallLock); // one unpacks at a time (they share <root>.part)
-      const auto installed = InstallFromHost(fetch.wanted, body, job.stop);
+      const auto installed = InstallFromHost(fetch.wanted, body, folders, job.stop);
       installing.unlock();
       if (!installed) {
         job.Fail(installed.error());
