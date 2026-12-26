@@ -5,7 +5,7 @@
 #include <cmath>
 #include <numbers>
 
-namespace moho::math
+namespace moho
 {
   // Advances a 1D critically damped oscillator toward `target` over `dt` seconds
   // using the closed-form solution of x'' + 2*omega*x' + omega^2*(x - target) = 0,
@@ -37,4 +37,4 @@ namespace moho::math
     position = target + (decay * (offset + (slope * dt)));
     velocity = decay * (velocity - (omega * slope * dt));
   }
-} // namespace moho::math
+} // namespace moho

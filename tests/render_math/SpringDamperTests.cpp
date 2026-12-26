@@ -32,7 +32,7 @@ namespace
     const float dt = 1.0f / static_cast<float>(fps);
     const int steps = static_cast<int>(std::lround(durationSeconds * static_cast<float>(fps)));
     for (int i = 0; i < steps; ++i) {
-      moho::math::StepCriticallyDampedSpring(state.position, state.velocity, target, halfLife, dt);
+      moho::StepCriticallyDampedSpring(state.position, state.velocity, target, halfLife, dt);
     }
     return state;
   }
@@ -47,7 +47,7 @@ namespace
     const float target = (heading <= 0.0f) ? -kPi : kPi;
     const float dt = 1.0f / static_cast<float>(fps);
     for (int step = 1; step <= fps * 5; ++step) {
-      moho::math::StepCriticallyDampedSpring(heading, velocity, target, kRevertHalfLife, dt);
+      moho::StepCriticallyDampedSpring(heading, velocity, target, kRevertHalfLife, dt);
       if (std::fabs(heading - target) < kRevertSnapAngle) {
         return static_cast<float>(step) * dt;
       }
@@ -103,7 +103,7 @@ TEST(
     const float target = (start <= 0.0f) ? -kPi : kPi;
     float prevDist = std::fabs(target - position);
     for (int i = 0; i < 60; ++i) {
-      moho::math::StepCriticallyDampedSpring(position, velocity, target, kRevertHalfLife, 1.0f / 60.0f);
+      moho::StepCriticallyDampedSpring(position, velocity, target, kRevertHalfLife, 1.0f / 60.0f);
       const float dist = std::fabs(target - position);
       EXPECT_LE(dist, prevDist + 1e-6f) << "start=" << start << " step=" << i;
       if (target >= start) {
@@ -124,46 +124,46 @@ TEST(
 {
   float position = 1.25f;
   float velocity = 0.5f;
-  moho::math::StepCriticallyDampedSpring(position, velocity, kPi, kRevertHalfLife, 0.0f);
+  moho::StepCriticallyDampedSpring(position, velocity, kPi, kRevertHalfLife, 0.0f);
   EXPECT_FLOAT_EQ(position, 1.25f);
   EXPECT_FLOAT_EQ(velocity, 0.5f);
 
   const float nan = std::numeric_limits<float>::quiet_NaN();
   const float inf = std::numeric_limits<float>::infinity();
 
-  moho::math::StepCriticallyDampedSpring(position, velocity, kPi, kRevertHalfLife, -0.016f);
+  moho::StepCriticallyDampedSpring(position, velocity, kPi, kRevertHalfLife, -0.016f);
   EXPECT_FLOAT_EQ(position, 1.25f);
   EXPECT_FLOAT_EQ(velocity, 0.5f);
 
-  moho::math::StepCriticallyDampedSpring(position, velocity, kPi, kRevertHalfLife, nan);
+  moho::StepCriticallyDampedSpring(position, velocity, kPi, kRevertHalfLife, nan);
   EXPECT_FLOAT_EQ(position, 1.25f);
   EXPECT_FLOAT_EQ(velocity, 0.5f);
 
-  moho::math::StepCriticallyDampedSpring(position, velocity, kPi, kRevertHalfLife, inf);
+  moho::StepCriticallyDampedSpring(position, velocity, kPi, kRevertHalfLife, inf);
   EXPECT_FLOAT_EQ(position, 1.25f);
   EXPECT_FLOAT_EQ(velocity, 0.5f);
 
-  moho::math::StepCriticallyDampedSpring(position, velocity, kPi, nan, 1.0f / 60.0f);
+  moho::StepCriticallyDampedSpring(position, velocity, kPi, nan, 1.0f / 60.0f);
   EXPECT_FLOAT_EQ(position, 1.25f);
   EXPECT_FLOAT_EQ(velocity, 0.5f);
 
-  moho::math::StepCriticallyDampedSpring(position, velocity, kPi, inf, 1.0f / 60.0f);
+  moho::StepCriticallyDampedSpring(position, velocity, kPi, inf, 1.0f / 60.0f);
   EXPECT_FLOAT_EQ(position, 1.25f);
   EXPECT_FLOAT_EQ(velocity, 0.5f);
 
-  moho::math::StepCriticallyDampedSpring(position, velocity, kPi, 0.0f, 1.0f / 60.0f);
+  moho::StepCriticallyDampedSpring(position, velocity, kPi, 0.0f, 1.0f / 60.0f);
   EXPECT_FLOAT_EQ(position, kPi);
   EXPECT_FLOAT_EQ(velocity, 0.0f);
 
   position = 1.25f;
   velocity = 0.5f;
-  moho::math::StepCriticallyDampedSpring(position, velocity, kPi, -0.1f, 1.0f / 60.0f);
+  moho::StepCriticallyDampedSpring(position, velocity, kPi, -0.1f, 1.0f / 60.0f);
   EXPECT_FLOAT_EQ(position, kPi);
   EXPECT_FLOAT_EQ(velocity, 0.0f);
 
   position = -2.0f;
   velocity = 3.0f;
-  moho::math::StepCriticallyDampedSpring(position, velocity, kPi, kRevertHalfLife, 10.0f);
+  moho::StepCriticallyDampedSpring(position, velocity, kPi, kRevertHalfLife, 10.0f);
   EXPECT_TRUE(std::isfinite(position));
   EXPECT_TRUE(std::isfinite(velocity));
   EXPECT_NEAR(position, kPi, 1e-6f);
@@ -179,13 +179,13 @@ TEST(
   float velocity = 0.0f;
   const float dt = 1.0f / 60.0f;
   for (int i = 0; i < 6; ++i) {
-    moho::math::StepCriticallyDampedSpring(position, velocity, kPi, kRevertHalfLife, dt);
+    moho::StepCriticallyDampedSpring(position, velocity, kPi, kRevertHalfLife, dt);
   }
   const float velocityBeforeRetarget = velocity;
   ASSERT_GT(velocityBeforeRetarget, 0.0f);
 
   // Immediately reversing the target decelerates from the current velocity rather than teleporting.
-  moho::math::StepCriticallyDampedSpring(position, velocity, 0.0f, kRevertHalfLife, dt);
+  moho::StepCriticallyDampedSpring(position, velocity, 0.0f, kRevertHalfLife, dt);
   EXPECT_TRUE(std::isfinite(position));
   EXPECT_TRUE(std::isfinite(velocity));
   EXPECT_LT(velocity, velocityBeforeRetarget);

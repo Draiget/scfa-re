@@ -1553,10 +1553,10 @@ void moho::CameraImpl::UpdateBasis(
     // Smoothly return pitch and heading toward their defaults independent of frame rate.
     const float interpolatedPitch = LogZoomInterpolatedPitchRadians(*this, GetMaxZoom());
     const float headingTarget = (mHeading <= 0.0f) ? -kPi : kPi;
-    moho::math::StepCriticallyDampedSpring(
+    moho::StepCriticallyDampedSpring(
       mFarPitch, mRevertPitchVelocity, interpolatedPitch, kRevertRotationHalflife, frameSeconds
     );
-    moho::math::StepCriticallyDampedSpring(
+    moho::StepCriticallyDampedSpring(
       mHeading, mRevertHeadingVelocity, headingTarget, kRevertRotationHalflife, frameSeconds
     );
 
