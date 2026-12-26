@@ -81,6 +81,7 @@ function RowScroller(owner, content, opts)
     local function PitchPx()
         return math.max(1, opts.pitch())
     end
+    owner.PixelsPerRow = PitchPx -- for a finger on it (FollowFinger)
 
     local function ApplyShift(offset, first)
         local subPx = math.floor((offset - (first - 1)) * PitchPx() + 0.5)
@@ -107,7 +108,7 @@ function RowScroller(owner, content, opts)
     end, { speed = opts.speed, epsilon = opts.epsilon or 0.004 })
     content:StopOnDestroy(scroller)
 
-    local rowScroller = { scroller = scroller }
+    local rowScroller = { scroller = scroller, PixelsPerRow = PitchPx }
 
     local function CommitCurrent()
         local offset = scroller:Current()
@@ -1776,7 +1777,8 @@ end
 --- FAF's own lists say of themselves. list:Scrolled() -> first, shown, total; ScrollTo(first) shows it from that row on.
 --- Lists with sub-row scrolling (`smooth == true`, `ScrollToFloat`, or `Jump`) also expose `area.ScrollTouch` for 1:1
 --- pixel drags and inertial fling glides; its 'stop' answers whether the list was gliding, as the tap that stops a list
---- clicks nothing (TouchMenus.cpp).
+--- clicks nothing (TouchMenus.cpp). list.PixelsPerRow() says how far a finger goes for one row (RowScroller sets it);
+--- without it the rows shown are taken to fill the area, which also holds the heading of some lists.
 function FollowFinger(area, list, ScrollTo, smooth)
     area.IsScrollable = function(self, axis)
         return axis == 'Vert'
@@ -1792,12 +1794,15 @@ function FollowFinger(area, list, ScrollTo, smooth)
     if smooth == true or list.ScrollToFloat ~= nil or list.Jump ~= nil then
         local flingKey = {}
         local boostKey = {}
-        local function AreaHeight()
+        local function PixelsPerRow(shown)
+            if list.PixelsPerRow then
+                return list.PixelsPerRow()
+            end
             local h = area.Height and area.Height() or 0
             if h <= 0 and area.Top and area.Bottom then
                 h = area.Bottom() - area.Top()
             end
-            return h
+            return (shown > 0 and h > 0) and h / shown or 0
         end
         local function StopFling()
             return Anim.StopFollow ~= nil and Anim.StopFollow(flingKey) == true
@@ -1816,11 +1821,10 @@ function FollowFinger(area, list, ScrollTo, smooth)
                 StopFling()
                 SetBoost(true)
                 local first, shown, total = list:Scrolled()
-                local height = AreaHeight()
-                if shown > 0 and height > 0 and total > shown then
+                local pixels = PixelsPerRow(shown)
+                if pixels > 0 and total > shown then
                     local maxFirst = math.max(1, total - shown + 1)
-                    local nextFirst = math.max(1, math.min(first - (value or 0) * (shown / height), maxFirst))
-                    ScrollTo(nextFirst)
+                    ScrollTo(math.max(1, math.min(first - (value or 0) / pixels, maxFirst)))
                 end
             elseif mode == 'fling' then
                 SetBoost(false)
@@ -1828,10 +1832,7 @@ function FollowFinger(area, list, ScrollTo, smooth)
                     Anim.Fling(flingKey, value, {
                         getState = function()
                             local cur, curShown, curTotal = list:Scrolled()
-                            local curH = AreaHeight()
-                            local curMax = math.max(1, curTotal - curShown + 1)
-                            local pxPerUnit = (curShown > 0 and curH > 0) and (curH / curShown) or 0
-                            return cur, 1, curMax, pxPerUnit
+                            return cur, 1, math.max(1, curTotal - curShown + 1), PixelsPerRow(curShown)
                         end,
                         apply = ScrollTo,
                     })
@@ -2707,6 +2708,9 @@ function CardList(area, view, opts)
     offsetAnchor:StopOnDestroy(scroller)
     function cards:Scrolled()
         return self.scrollOffset + 1, self.exactShown or self.shown, self.total
+    end
+    function cards.PixelsPerRow()
+        return cards.rowPitchPx
     end
     function cards:ScrollTo(first)
         scroller:SetMax(math.max(0, self.total - (self.exactShown or self.shown)), true)

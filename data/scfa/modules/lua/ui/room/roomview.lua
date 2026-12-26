@@ -2852,6 +2852,9 @@ function LobbyView:Build()
         local shown = math.min(view.chatFit, view.chatCount)
         return view.chatCount - view.chatBack - shown + 1, shown, view.chatCount
     end
+    function history.PixelsPerRow()
+        return Scale(kChatLine)
+    end
     Widgets.FollowFinger(history, history, function(first)
         local maxBack = math.max(0, view.chatCount - view.chatFit)
         view.chatScroller:SetMax(maxBack, true)
