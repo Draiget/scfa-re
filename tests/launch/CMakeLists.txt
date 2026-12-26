@@ -16,6 +16,7 @@ add_executable(scfa_launch_tests EXCLUDE_FROM_ALL
   "${CMAKE_CURRENT_LIST_DIR}/FailuresTests.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/GateTests.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/GuideRules.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/KeyRules.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/LinkerCacheRules.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/LineRules.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/LintRules.cpp"

@@ -1154,7 +1154,8 @@ target_compile_definitions(scfa_lua_tests PRIVATE
   "SCFA_GAME_UI_LUA_DIR=\"${PROJECT_SOURCE_DIR}/data/scfa/modules/lua/ui/game\""
   "SCFA_USER_INIT_LUA=\"${PROJECT_SOURCE_DIR}/data/scfa/lua/userInit.lua\""
   "SCFA_HOOK_LUA_DIR=\"${PROJECT_SOURCE_DIR}/data/scfa/lua\""
-  "SCFA_FA_LUA_DIR=\"${PROJECT_SOURCE_DIR}/data/fa-lua\"")
+  "SCFA_FA_LUA_DIR=\"${PROJECT_SOURCE_DIR}/data/fa-lua\""
+  "SCFA_TEST_LUA_DIR=\"${PROJECT_SOURCE_DIR}/tests/lua\"")
 add_test(NAME lua COMMAND scfa_lua_tests --gtest_filter=-LuaGcThreads.*)
 # The sim's worker threads and the collector's bit arrays stay once a thread collected as the sim's: a program of its own.
 add_test(NAME lua_gc_threads COMMAND scfa_lua_tests --gtest_filter=LuaGcThreads.* --gtest_fail_if_no_test_selected)
