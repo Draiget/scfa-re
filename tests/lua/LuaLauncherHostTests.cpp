@@ -824,6 +824,29 @@ namespace
 
   TEST_F(
     LuaLauncherHost,
+    WhoSeesTheGameIsRemembered
+  )
+  {
+    Run(R"(
+      prefs = {}
+      function FafOnline_Host(request) asked = request return true end
+      function Open() dialog = OpenOnline() end
+      function Create()
+        Open()
+        dialog.createButton.onClick()
+        return asked.visibility
+      end)");
+    EXPECT_EQ(Str("return Create()"), "public");
+    // The last click counts, also when the dialog was closed without a game.
+    Run("Open() dialog.visChoices[2]:onPick()");
+    EXPECT_EQ(Str("return Create()"), "friends");
+    EXPECT_TRUE(Bool("return dialog.visChoices[2].selected and not dialog.visChoices[1].selected"));
+    Run("Open() dialog.visChoices[1]:onPick()");
+    EXPECT_EQ(Str("return Create()"), "public");
+  }
+
+  TEST_F(
+    LuaLauncherHost,
     ARefusalFromFafIsShown
   )
   {

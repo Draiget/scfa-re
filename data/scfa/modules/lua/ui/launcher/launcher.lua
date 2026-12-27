@@ -1839,12 +1839,13 @@ local function OpenHostDialog(launcher)
     cover.modChoices = modChoices -- for the test walk
 
     local visLabel = fixed.visLabel
-    local visibility = 'public'
+    local visibility = Prefs.GetFromCurrentProfile('scfa_host_visibility') == 'friends' and 'friends' or 'public'
     local visChoices = {}
     for i, entry in { { 'public', T('Everyone') }, { 'friends', T('Friends only') } } do
         local value = entry[1]
         local choice = Theme.Choice(panel, entry[2], at.choice, function(self)
             visibility = value
+            Prefs.SetToCurrentProfile('scfa_host_visibility', value)
             for _, other in visChoices do
                 other.selected = other.value == value
                 other:Paint(false)
@@ -1856,6 +1857,7 @@ local function OpenHostDialog(launcher)
         Place(choice, at.sees, (i - 1) * (at.choice + 8), 16)
         visChoices[i] = choice
     end
+    cover.visChoices = visChoices -- for the test walk
 
     -- On our server: how many of the map's start spots are players. Our servers host players against players, so 2
     -- or more; the AI (Rush) takes the spots left. Remembered between dialogs (0: every spot a player).
