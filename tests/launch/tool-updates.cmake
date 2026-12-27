@@ -488,7 +488,7 @@ gh() {
     'api '*) return 1 ;;
     'pr list') ;;
     'issue list')
-      [[ " $* " == *' --author app/github-actions '* && $* == *'"Tools"'* ]] || return 2
+      [[ " $* " == *' --author github-actions[bot] '* && $* == *'"Tools"'* ]] || return 2
       if [[ $* == *body* ]]; then
         case "$BEFORE_REPLY" in known) echo 'Past report' ;; missing) ;; failed) echo 'Incomplete answer'; return 1 ;; esac
       else
