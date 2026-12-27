@@ -89,8 +89,9 @@ android {
         targetCompatibility = JavaVersion.toVersion(releaseOf("ALL java"))
     }
 
-    sourceSets["main"].jniLibs.srcDir(layout.buildDirectory.dir("scfaNative"))
-    sourceSets["main"].assets.srcDir(layout.buildDirectory.dir("scfaAssets"))
+    // Files, as the plugin takes no provider here. preBuild waits for the tasks below that fill them.
+    sourceSets["main"].jniLibs.srcDir(layout.buildDirectory.dir("scfaNative").get().asFile)
+    sourceSets["main"].assets.srcDir(layout.buildDirectory.dir("scfaAssets").get().asFile)
     // SDLActivity checks at its start that its Java half is the native half's release.
     sourceSets["main"].java.srcDir(repoRoot.resolve("dependencies/SDL3/android-project/app/src/main/java"))
     // The map generator starts the JVM launcher installed by Android, from nativeLibraryDir.
