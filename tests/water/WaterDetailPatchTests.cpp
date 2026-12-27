@@ -94,20 +94,6 @@ TEST(
 
 TEST(
   WaterDetailPatch,
-  OnlyPositiveHeightsAddToTheMapsCrests
-)
-{
-  std::string text = ReadWaterHd();
-  ASSERT_TRUE(moho::water::PatchWaterDetail(text).patched);
-  ASSERT_TRUE(moho::water::PatchWaterDetailOcean(text).patched);
-  EXPECT_EQ(Count(text, "abs(simRipple.z)"), 0U);
-  const auto crest = text.find("waveCrest = saturate(waveCrest + ScfaWaveCrest(simRipple))");
-  EXPECT_LT(text.find("simRipple = ScfaWaterRippleSeen("), crest);
-  EXPECT_LT(crest, text.find("water = lerp(water, waveCrestColor"));
-}
-
-TEST(
-  WaterDetailPatch,
   WithoutTheReliefLineTheRestStillPatches
 )
 {
@@ -120,4 +106,18 @@ TEST(
   EXPECT_TRUE(result.patched) << result.error;
   EXPECT_EQ(Count(text, kDampedRelief), 0U);
   EXPECT_EQ(Count(text, "WaterHdRelief * dot(N.zx, sunFlat)"), 1U);
+}
+
+TEST(
+  WaterDetailPatch,
+  OnlyPositiveHeightsAddToTheMapsCrests
+)
+{
+  std::string text = ReadWaterHd();
+  ASSERT_TRUE(moho::water::PatchWaterDetail(text).patched);
+  ASSERT_TRUE(moho::water::PatchWaterDetailOcean(text).patched);
+  EXPECT_EQ(Count(text, "abs(simRipple.z)"), 0U);
+  const auto crest = text.find("waveCrest = saturate(waveCrest + ScfaWaveCrest(simRipple))");
+  EXPECT_LT(text.find("simRipple = ScfaWaterRippleSeen("), crest);
+  EXPECT_LT(crest, text.find("water = lerp(water, waveCrestColor"));
 }
