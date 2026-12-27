@@ -20,6 +20,8 @@ namespace platform::window
 
 namespace platform::window::sdl
 {
+  // Before SDL_Init, for the hints that SDL wants by then.
+  void BeforeInit();
   // After SDL_Init, and before SDL_Quit.
   void OnInit();
   void OnShutdown();

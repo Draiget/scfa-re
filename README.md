@@ -191,7 +191,7 @@ x64, any distribution whose glibc (`ldd --version`) is at least as new as the ro
 1. **Download** `scfa-re-setup-linux` from the [latest release](https://github.com/Draiget/scfa-re/releases/latest). Its SHA-256 is in the release's `SHA256SUMS.txt`.
 2. **Run it:** `chmod +x scfa-re-setup-linux && ./scfa-re-setup-linux`. It finds Forged Alliance (FAF's `fa_path.lua`, Steam, including the Flatpak one, GOG, or `--fa-dir <folder>`).
 3. **Sign in to FAF** when it asks, as on Windows. Setup downloads FAF's game files into FAF's data folder (the FAF client's, else `~/.faforever`) and keeps the sign-in.
-4. **Play.** Setup installs the engine into `~/.local/share/faf-re/engine` and adds a menu entry, **Forged Alliance (scfa-re)**. It starts `scfa-launch`, which finds Forged Alliance and FAF's game files at every start.
+4. **Play.** Setup installs the engine into `~/.local/share/faf-re/engine` and adds **Forged Alliance (scfa-re)** to the menu and the desktop. It starts `scfa-launch`, which finds Forged Alliance and FAF's game files at every start.
 
 ### macOS
 

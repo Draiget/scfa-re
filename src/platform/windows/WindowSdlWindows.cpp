@@ -181,6 +181,8 @@ namespace
 
 namespace platform::window::sdl
 {
+  void BeforeInit() {} // a window's icon and name on the taskbar come from the program's file
+
   void OnInit()
   {
     SDL_SetWindowsMessageHook(&NoteKeyMessage, nullptr);
