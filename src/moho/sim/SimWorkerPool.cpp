@@ -167,6 +167,7 @@ namespace moho
       std::size_t chunkCount = 0;
       SFpuControlState fpu{};
       std::int64_t workerDelayTicks = 0; // sim_WorkerJobDelayUs in QueryPerformanceCounter ticks
+      bool helpers = false;              // StartHelpers: no chunks, each worker runs `fn` once with `count` as its tag
     };
     SJob job; // the current one, under `mutex`; every thread works from its own copy
     CWorkerJobChunks chunks;
@@ -219,7 +220,8 @@ namespace moho
       const std::size_t count,
       const std::size_t grain,
       const RangeFunction fn,
-      void* const context
+      void* const context,
+      const bool helpers = false
     )
     {
       {
@@ -231,8 +233,9 @@ namespace moho
           .context = context,
           .count = count,
           .grain = grain,
-          .chunkCount = (count + grain - 1u) / grain,
+          .chunkCount = helpers ? 0u : (count + grain - 1u) / grain,
           .fpu = SFpuControlState::Capture(),
+          .helpers = helpers,
         };
         if (sim_WorkerJobDelayUs > 0) {
           LARGE_INTEGER frequency{};
@@ -333,7 +336,11 @@ namespace moho
           );
         }
 #endif
-        RunChunks(own);
+        if (own.helpers) {
+          own.fn(own.context, own.count, own.count);
+        } else {
+          RunChunks(own);
+        }
       }
     }
 
@@ -549,6 +556,36 @@ namespace moho
     }
     impl.Open(count, grain, fn, context);
 
+    impl.asyncPending = true;
+    tIsDispatchingSimJob = true;
+    return true;
+  }
+
+  bool CSimWorkerPool::StartHelpers(
+    const RangeFunction fn,
+    void* const context,
+    const std::uint32_t tag
+  )
+  {
+    Impl& impl = *mImpl;
+    if (
+      impl.asyncPending || IsSimWorkerThread() || tIsDispatchingSimJob || impl.workerCount == 0u ||
+      impl.Wanted() != impl.workerCount
+    ) {
+      return false;
+    }
+
+    impl.asyncDispatchLock = std::unique_lock<std::mutex>(impl.dispatchMutex);
+    bool wake = true;
+#if defined(SCFA_WORKER_ORDER_CHECK)
+    wake = sim_WorkerOrderCheck <= 0; // the dispatching thread runs everything itself
+#endif
+    if (wake) {
+      if (impl.threads.empty()) {
+        impl.Start();
+      }
+      impl.Open(tag, 1u, fn, context, true);
+    }
     impl.asyncPending = true;
     tIsDispatchingSimJob = true;
     return true;
