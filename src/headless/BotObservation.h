@@ -2,6 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
+#include <array>
 #include <atomic>
 #include <cstdint>
 #include <cstdio>
@@ -35,10 +36,15 @@
 //
 // One JSON object per line: a header, then one sample every `every` beats with the commands
 // sent since the last one. tools/neural-bot reads it. A sample's view already shows its own
-// commands running, so the view a command was decided on is an earlier line's. Not written
-// yet: props and wrecks (reclaim), the queues of the army's own units, the Lua `Sync` table,
-// and sim callbacks' arguments. Nothing here writes to the sim; the
-// sim's checksums and published state are the same with and without it.
+// commands running, so the view a command was decided on is an earlier line's. An own unit's
+// row ends with what its player sees of its state: its first order, how many wait, paused,
+// fire state, switches, shield, fuel, missiles, cargo, heading, and the mass and energy it makes
+// and uses. `shield` is the bar the UI draws, which also fills while a broken shield recharges.
+// A script order (an enhancement) carries
+// its Lua table, and a sim callback its arguments when it names units of the army; the others
+// are chat, pings and the UI's own bookkeeping, and may hold names. Not written yet: props
+// and wrecks (reclaim) and the Lua `Sync` table. Nothing here writes to the sim; the sim's
+// checksums and published state are the same with and without it.
 
 namespace moho
 {
@@ -105,12 +111,37 @@ namespace scfa::headless
       float workProgress = 0.0f;
       bool beingBuilt = false;
       bool busy = false;
+      std::vector<std::int32_t> commands; // own units only, as the sim last published them
+      std::uint32_t scriptBits = 0;
+      std::int32_t fireState = 0;
+      std::int32_t tacticalMissiles = 0;
+      std::int32_t nukes = 0;
+      float fuel = -1.0f;
+      float shield = 0.0f;
+      float heading = 0.0f;        // radians, 0 along +z, as the script's GetHeading
+      std::uint32_t carrier = 0;   // the entity it is attached to
+      std::array<float, 2> made{}; // mass and energy per second
+      std::array<float, 2> used{};
+      bool paused = false;
+      bool repeatQueue = false;
+      bool hasFocus = false;
+    };
+
+    /** An order the sim published: what the first entry of a unit's queue is and where it leads. */
+    struct SOrder
+    {
+      std::int32_t type = 0;
+      bool onGround = false;
+      float x = 0.0f;
+      float z = 0.0f;
     };
 
     static void Observe(const moho::CMessage& message, void* context);
     void OnMessage(const moho::CMessage& message);
     void WriteSample(const moho::SSyncData& packet);
     void WriteCommands(int upToBeat, std::string& line);
+    void TakeOrders(const moho::SSyncData& packet);
+    void AppendOwnState(const SEntity& entity, int cargo, std::string& line) const;
     [[nodiscard]] bool TypeKnown(const SEntity& entity) const noexcept;
     [[nodiscard]] bool ContactShown(const SEntity& entity) const noexcept;
     [[nodiscard]] bool InSightNow(const SEntity& entity) const noexcept;
@@ -123,8 +154,9 @@ namespace scfa::headless
     std::FILE* mFile = nullptr;
 
     std::unordered_map<std::uint32_t, SEntity> mEntities;
-    std::string mEconomy;      // the focus army's last economy, as JSON
-    std::string mPlayableRect; // set when the packet changes it, written once
+    std::unordered_map<std::int32_t, SOrder> mOrders; // by command id, while the sim keeps the order
+    std::string mEconomy;                             // the focus army's last economy, as JSON
+    std::string mPlayableRect;                        // set when the packet changes it, written once
 
     std::unique_ptr<CBotCommandRecorder> mRecorder;
     std::unique_ptr<LuaPlus::LuaState> mLuaState; // the decoder's own, apart from the sim's

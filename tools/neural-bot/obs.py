@@ -17,8 +17,10 @@ Prints what the file holds: samples, own units, contacts, commands per minute by
 Pairing views with decisions: a command's "b" is the beat it ran in, and a line holds the commands up to its
 own beat, so its view already shows them running. The view a command was decided on is an earlier line's.
 
-Row layouts (format version 3):
-  own:      [id, bp, x, y, z, health, maxHealth, fraction, busy, workProgress]
+Row layouts (format versions 3 and 4):
+  own:      [id, bp, x, y, z, health, maxHealth, fraction, busy, workProgress, state]
+            state (version 4, only when something in it is set) is an object; its fields are listed
+            in src/headless/BotObservation.h.
   contacts: [id, bp|null, icon|null, generic, x, y, z, reconFlags, health|null, maxHealth|null, army|null]
             generic is the generic icon's class: structure, land, naval, air or other.
             reconFlags also carries 0x100 when the UI draws the unit map-wide (visibility mode
@@ -64,8 +66,8 @@ def read(path):
                 samples.append(record)
     if header is None:
         raise SystemExit(f"{path}: no header line")
-    if header.get("version") != 3:
-        raise SystemExit(f"{path}: format version {header.get('version')}, this reader reads 3")
+    if header.get("version") not in (3, 4):
+        raise SystemExit(f"{path}: format version {header.get('version')}, this reader reads 3 and 4")
     return header, samples, end
 
 
@@ -102,6 +104,8 @@ def check(header, samples, end, mobile):
         for row in sample.get("own", []):
             if (row[0] >> 20) & 0xFF != army or row[0] >> 28 == BLIP_KIND:
                 problems.append(f"beat {beat}: own unit {row[0]} is not army {army}'s unit")
+            if len(row) > (11 if header["version"] >= 4 else 10):
+                problems.append(f"beat {beat}: own unit {row[0]} has {len(row)} columns")
         for row in sample.get("contacts", []):
             bp, flags = row[C_BP], row[C_FLAGS]
             if row[C_HEALTH] is not None and not flags & RECON_LOS_NOW:
@@ -137,6 +141,7 @@ def summary(header, samples, end):
     with_bp = sum(1 for r in contacts if r[C_BP] is not None)
     with_icon = sum(1 for r in contacts if r[C_ICON] is not None)
     generic = collections.Counter(r[C_GENERIC] for r in contacts)
+    states = collections.Counter(k for s in samples for r in s.get("own", []) if len(r) > 10 for k in r[10])
     by_type = collections.Counter(
         c.get("type", c["op"]) if c["op"] in ("issue", "factory") else c["op"] + (":" + c["name"] if "name" in c else "")
         for c in commands
@@ -149,6 +154,8 @@ def summary(header, samples, end):
         f"{len(contacts)} rows: {with_bp} with blueprint, {with_icon} with icon, generic {dict(generic)}",
         f"commands: {len(commands)}, {len(commands) / minutes:.1f} per minute",
     ]
+    if states:
+        lines.insert(3, f"own-unit state fields: {dict(states.most_common())}")
     for name, count in by_type.most_common(15):
         lines.append(f"  {name}: {count}")
     return "\n".join(lines)

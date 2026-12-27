@@ -472,14 +472,17 @@ TEST(
 
   std::ifstream samples(out);
   int lines = 0;
+  int withOrders = 0; // samples where an own unit's row ends with its first order
   for (std::string line; std::getline(samples, line);) {
     if (line.empty()) {
       continue;
     }
     ++lines;
+    withOrders += line.contains(",{\"order\":") ? 1 : 0;
     EXPECT_EQ(line.front(), '{') << "line " << lines << " is no JSON object: " << line.substr(0, 80);
   }
   EXPECT_GT(lines, 10) << "too few samples in " << out.string();
+  EXPECT_GT(withOrders, 0) << "no own unit has an order in " << out.string();
   samples.close();
   std::filesystem::remove(out, ignored);
 }

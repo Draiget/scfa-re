@@ -5,7 +5,7 @@ ai/python/fa_env/record.py), so its encoder and trainers read human games.
     python tools/neural-bot/convert.py --obs DIR --manifest manifest.jsonl --maps DIR [--maps DIR ...] --out DIR
                                        [--every 20] [--blueprints blueprints.json.gz] [--only ID_ARMY,...]
 
-One input file <id>_<army>.jsonl(.gz) (src/headless/BotObservation.cpp, format 3) gives one output file
+One input file <id>_<army>.jsonl(.gz) (src/headless/BotObservation.cpp, formats 3 and 4) gives one output file
 <id>_a<army+1>.jsonl.gz: a "hello" line (map, armies, the player's rating in "meta"), a "step" line every --every
 beats with the army's view, and an "end" line. A step's "sent" holds the orders the player gave after that view and
 up to the next step: a command tagged beat b ran in beat b, so the view of beat s < b doesn't show it yet.
@@ -16,8 +16,15 @@ What the player didn't see doesn't go in:
     the strategic icon in the owner's colour);
   - player names (the "info" rows' CustomName) and chat callbacks are dropped.
 
-Not converted yet (counted in the summary): enhancement orders (the file doesn't name the enhancement), FAF's
-attack-move (a sim callback; the file drops callback arguments), queue count changes, dequeues, and retargets.
+FAF's attack-move is a script order that holds the place, then the sim callback "AttackMove"; the two become one
+attack_move. An order taken back (count -1, dequeue) in the step it was given is left out.
+
+Format 4 adds an own unit's orders, queue and state, and an enhancement's name. The game has no "installed" field: with
+--blueprints (its enhancements' slots) an enhancement counts as installed once its order leaves the front of the queue
+with the work at 90 % or more. Format 3 files have none of these; their enhancement orders are skipped.
+
+Not converted yet (counted in the summary): later cancellations, retargets, the repeat switch, and callbacks that give
+orders of their own (RingWithStorages, DistributeOrders, Rebuild).
 
 Armies are 0-based here and in the input; faf-neural-ai counts from 1 (ARMY_1), so "index" and "army" add 1.
 Pure Python (runs in the batch container, which has no numpy).
@@ -35,7 +42,10 @@ import sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "scenarios", "water-levels"))
 from scmap import ScMap  # noqa: E402  (tools/scenarios/water-levels/scmap.py)
 
-FORMAT_VERSION = 3
+FORMAT_VERSIONS = (3, 4)
+SCRIPT_ORDER = 28  # EUnitCommandType UNITCOMMAND_Script: an enhancement's order
+ENHANCED_WORK = 0.9  # the last work progress seen (every second) of an enhancement that finished
+FIRE_STATES = {"ReturnFire": 0, "HoldFire": 1, "HoldGround": 2}
 HEIGHTMAP_N = 64          # faf-neural-ai's hello sends a 64x64 terrain and water surface
 LOS_NOW, LOS_EVER, KNOWN_FAKE, MAP_WIDE = 0x08, 0x10, 0x20, 0x100
 # contact row: [id, bp|null, icon|null, generic, x, y, z, flags, health|null, maxHealth|null, army|null]
@@ -133,8 +143,18 @@ def map_info(folder):
 
 # ---------------------------------------------------------------------------------------------- one game
 class Converter:
-    def __init__(self, header, game, hello_map, starts, every):
-        self.army = header["army"]                       # 0-based
+    def __init__(self, header, game, hello_map, starts, every, table=None):
+        table = table or {}
+        self.slots = table.get("slots", {})  # {unit blueprint: {enhancement: slot}}
+        self.fuel_time = table.get("fuel_time", {})  # {unit blueprint: flight time in seconds}
+        self.toggles = table.get("toggles", {})  # {unit blueprint: [script bits its player can switch]}
+        self.installed = {}  # own unit id -> {slot: enhancement}
+        self.enhancing = {}  # own unit id -> [enhancements ordered, not started or done]
+        self.last_state = {}  # own unit id -> (front order, work)
+        self.last_place = {}  # own unit id -> where the last observation saw it
+        self.paused = set()  # own units the player's orders paused
+        self.army = header["army"]  # 0-based
+        self.version = header["version"]
         self.me = self.army + 1
         self.every = every
         self.counts = collections.Counter()
@@ -179,11 +199,30 @@ class Converter:
         return str(raw) if ((raw >> 20) & 0xFF) == self.army and (raw >> 28) != 3 else self.anon_id(raw)
 
     def observation(self, sample):
-        units = []
+        units, places = [], {}
         for r in sample.get("own", []):
             uid, bp, x, y, z, hp, maxhp, frac, busy, work = r[:10]
-            units.append({"id": uid, "army": self.me, "bp": bp, "x": x, "y": y, "z": z, "hp": hp,
-                          "maxhp": maxhp, "frac": frac, "idle": not busy, "work": work})
+            unit = {
+                "id": uid,
+                "army": self.me,
+                "bp": bp,
+                "x": x,
+                "y": y,
+                "z": z,
+                "hp": hp,
+                "maxhp": maxhp,
+                "frac": frac,
+                "work": work,
+            }
+            if self.version >= 4:
+                state = r[10] if len(r) > 10 else {}
+                unit["idle"] = not (busy or "order" in state)
+                self.own_state(unit, state)
+            else:  # "busy" is a script's mark, not "has an order"
+                unit["idle"] = not (busy or work or self.last_place.get(uid, (x, z)) != (x, z))
+            places[uid] = (x, z)
+            units.append(unit)
+        self.last_place = places
         for r in sample.get("contacts", []):
             flags = r[C_FLAGS]
             army = r[C_ARMY] + 1 if r[C_ARMY] is not None else None
@@ -211,10 +250,122 @@ class Converter:
         return {"tick": sample["beat"], "time": sample["beat"] / 10.0, "me": self.me, "armies": armies,
                 "units": units}
 
+    def own_state(self, unit, state):
+        """An own unit's orders and switches (format 4), under faf-neural-ai's names."""
+        unit["queue"] = state.get("queue", 0)
+        for key in ("order", "dest", "shield", "fuel", "tml", "nukes", "fire", "cargo", "heading"):
+            if key in state:
+                unit[key] = state[key]
+        if "made" in state:
+            unit["pm"], unit["pe"] = state["made"]
+        if "used" in state:
+            unit["cm"], unit["ce"] = state["used"]
+        if "fuel" in state and self.fuel_time.get(unit["bp"]):
+            unit["fuel_use_time"] = self.fuel_time[unit["bp"]]
+        if unit["id"] in self.installed:
+            unit["enh"] = sorted(self.installed[unit["id"]].values())
+        if state.get("focus"):
+            unit["focus"] = 1  # that it works on something; what isn't given
+        if state.get("paused"):
+            unit["paused"] = True
+        toggles = self.toggles.get(unit["bp"])
+        if toggles:
+            unit["toggles"] = toggles
+            on = [b for b in toggles if state.get("bits", 0) >> b & 1]
+            if on:
+                unit["toggles_on"] = on
+
+    def watch_enhancements(self, sample):
+        """Every recorded line, also between two steps: which ordered enhancement finished."""
+        seen = {}
+        for r in sample.get("own", []):
+            uid = r[0]
+            order = (r[10] if len(r) > 10 else {}).get("order")
+            waiting = self.enhancing.get(uid)
+            if waiting:
+                before = self.last_state.get(uid)
+                if (
+                    before
+                    and before[0] == SCRIPT_ORDER
+                    and before[1] >= ENHANCED_WORK
+                    and (order != SCRIPT_ORDER or r[9] < before[1])
+                ):
+                    name = waiting.pop(0)
+                    slot = self.slots.get(r[1], {}).get(name)
+                    if name.endswith("Remove"):
+                        slots = self.installed.get(uid, {})
+                        for s in [s for s, n in slots.items() if n == name[: -len("Remove")]]:
+                            del slots[s]
+                    elif slot is not None:
+                        self.installed.setdefault(uid, {})[slot] = name
+                    self.counts["enhancements finished"] += 1
+                seen[uid] = (order, r[9])
+        self.last_state = seen
+
+    def control(self, c):
+        """A switch the player set on one unit (an "info" row), or None."""
+        units, key, value = [str(c["unit"])], c["key"], c.get("value")
+        if key == "SetPaused":
+            if (value == "true") == (c["unit"] in self.paused):
+                return None  # already so: the UI sends it to every selected unit
+            self.paused ^= {c["unit"]}
+            return {"type": "pause", "units": units, "on": value == "true", "tick": c["b"]}
+        if key == "SetFireState" and value in FIRE_STATES:
+            return {"type": "fire_state", "units": units, "state": FIRE_STATES[value], "tick": c["b"]}
+        if key == "ToggleScriptBit" and str(value).isdigit():
+            return {"type": "toggle", "units": units, "bit": int(value), "tick": c["b"]}
+        if key in ("SiloBuildTactical", "SiloBuildNuke") and value == "add":
+            return {"type": "silo_build", "units": units, "nuke": key == "SiloBuildNuke", "tick": c["b"]}
+        return None
+
+    def taken_back(self, commands):
+        """Indices of orders cancelled in the same step they were given. The game reuses ids, so a cancellation
+        names the latest order with its id."""
+        given, back = {}, set()
+        for i, c in enumerate(commands):
+            if c["op"] in ("issue", "factory"):
+                given[c["cmd"]] = i
+                continue
+            at = given.get(c["cmd"]) if c["op"] in ("count", "dequeue") else None
+            if at is None:
+                continue
+            if c.get("delta", 0) < 0 if c["op"] == "count" else commands[at].get("units") == [c["unit"]]:
+                back.add(at)
+        self.counts["taken back"] += len(back)
+        return back
+
     def orders(self, commands):
         out = []
-        for c in commands:
+        script = {}  # units -> the place of their last script order
+        back = self.taken_back(commands)
+        for i, c in enumerate(commands):
             op = c["op"]
+            if i in back:
+                continue
+            if op == "info":
+                order = self.control(c)
+                if order is None:
+                    self.counts["skipped info:" + c["key"]] += 1
+                    continue
+                last = out[-1] if out else None
+                same = {k: v for k, v in order.items() if k != "units"}
+                if last and same == {k: v for k, v in last.items() if k != "units"} and order["type"] == "fire_state":
+                    last["units"] = last["units"] + order["units"]  # one click on a group: a row per unit
+                else:
+                    out.append(order)
+                    self.counts["order " + order["type"]] += 1
+                continue
+            if op == "callback" and c["name"] in ("AttackMove", "ClearCommands") and c.get("units"):
+                units = [str(u) for u in c["units"]]
+                place = script.get(tuple(units))
+                if c["name"] == "ClearCommands" or (c.get("args") or {}).get("Clear"):
+                    out.append({"type": "clear", "units": units, "tick": c["b"]})
+                if c["name"] == "AttackMove" and place is not None:
+                    out.append({"type": "attack_move", "units": units, "pos": place, "tick": c["b"]})
+                    self.counts["order attack_move"] += 1
+                elif c["name"] == "AttackMove":
+                    self.counts["skipped attack-move without a place"] += 1
+                continue
             if op not in ("issue", "factory"):
                 self.counts["skipped " + op + (":" + c["name"] if "name" in c else "")] += 1
                 continue
@@ -222,6 +373,21 @@ class Converter:
             if not units:
                 continue
             ctype = c.get("type")
+            if ctype == "Script":
+                task = c.get("lua") or {}
+                ground = (c.get("target") or {}).get("ground")
+                if ground:
+                    script[tuple(units)] = [ground[0], ground[2]]
+                if c.get("clear"):
+                    out.append({"type": "clear", "units": units, "tick": c["b"]})
+                if task.get("TaskName") == "EnhanceTask" and task.get("Enhancement"):
+                    for u in c["units"]:
+                        self.enhancing.setdefault(u, []).append(task["Enhancement"])
+                    out.append({"type": "enhance", "units": units, "name": task["Enhancement"], "tick": c["b"]})
+                    self.counts["order enhance"] += 1
+                elif not ground:
+                    self.counts["skipped script " + str(task.get("TaskName", "(format 3: no name)"))] += 1
+                continue
             if c.get("clear"):
                 out.append({"type": "clear", "units": units, "tick": c["b"]})
             if op == "factory" and ctype in FACTORY_RALLY:
@@ -269,16 +435,31 @@ class Converter:
         return out
 
 
-def convert(obs_path, game, map_roots, out_dir, every):
+def unit_table(path):
+    """What the converter needs of a blueprints.json.gz: each unit's enhancement slots, switches and flight time."""
+    if not path:
+        return {}
+    with open_text(path) as f:
+        units = json.load(f)
+    return {
+        "slots": {
+            b["id"]: {e["name"]: e.get("slot") for e in b["enhancements"]} for b in units if b.get("enhancements")
+        },
+        "toggles": {b["id"]: b["toggles"] for b in units if b.get("toggles")},
+        "fuel_time": {b["id"]: b["fuelUseTime"] for b in units if b.get("fuelUseTime")},
+    }
+
+
+def convert(obs_path, game, map_roots, out_dir, every, table=None):
     with open_text(obs_path) as f:
         header = json.loads(f.readline())
-        if header.get("format") not in OBS_FORMATS or header.get("version") != FORMAT_VERSION:
-            raise ValueError("not a --bot-obs file of format %d" % FORMAT_VERSION)
+        if header.get("format") not in OBS_FORMATS or header.get("version") not in FORMAT_VERSIONS:
+            raise ValueError("not a --bot-obs file of format %s" % " or ".join(map(str, FORMAT_VERSIONS)))
         folder = find_map_folder(map_roots, game["map"])
         if folder is None:
             raise ValueError("map %s not found" % game["map"])
         hello_map, starts = map_info(folder)
-        conv = Converter(header, game, hello_map, starts, every)
+        conv = Converter(header, game, hello_map, starts, every, table)
         name = "%d_a%d.jsonl.gz" % (game["id"], conv.me)
         tmp = os.path.join(out_dir, name + ".tmp")
         steps = 0
@@ -291,6 +472,7 @@ def convert(obs_path, game, map_roots, out_dir, every):
                     pending_cmds += record.get("cmds", [])
                     break
                 pending_cmds += record.get("cmds", [])
+                conv.watch_enhancements(record)
                 if record["beat"] % every:
                     continue
                 if pending is not None:
@@ -322,6 +504,7 @@ def main():
     parser.add_argument("--maps", action="append", required=True, help="a folder of map folders (repeatable)")
     parser.add_argument("--out", required=True)
     parser.add_argument("--every", type=int, default=20, help="beats between steps (faf-neural-ai decides every 20)")
+    parser.add_argument("--blueprints", help="blueprints.json.gz: each unit's enhancements, switches and flight time")
     parser.add_argument("--only", help="comma-separated <id>_<army> names to convert")
     args = parser.parse_args()
 
@@ -332,6 +515,7 @@ def main():
             games[g["id"]] = g
     os.makedirs(args.out, exist_ok=True)
     only = set(args.only.split(",")) if args.only else None
+    table = unit_table(args.blueprints)
     totals = collections.Counter()
     written = failed = 0
     for name in sorted(os.listdir(args.obs)):
@@ -344,7 +528,8 @@ def main():
             failed += 1
             continue
         try:
-            out_name, steps, counts = convert(os.path.join(args.obs, name), game, args.maps, args.out, args.every)
+            source = os.path.join(args.obs, name)
+            out_name, steps, counts = convert(source, game, args.maps, args.out, args.every, table)
         except Exception as error:  # one bad file is reported, not fatal
             print("%s: %s" % (name, error), file=sys.stderr)
             failed += 1
