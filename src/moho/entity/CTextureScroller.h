@@ -104,7 +104,7 @@ namespace moho
     std::int32_t mSpeed[2];
   };
 
-  /// Added in our engine implementation (sim_UnitCompute): what one tick changes of a scroller and its entity.
+  /// Added in our engine implementation (sim_UnitTicksAhead): what one tick changes of a scroller and its entity.
   struct SScrollState
   {
     std::uint8_t mDir[2];

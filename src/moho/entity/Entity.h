@@ -36,6 +36,7 @@
 #include "moho/math/Vector2.h"
 #include "moho/math/Vector3.h"
 #include "moho/lua/CScrLuaObjectFactory.h"
+#include "moho/unit/UnitTickStamps.h"
 
 struct lua_State;
 
@@ -1064,6 +1065,9 @@ namespace moho
     ) noexcept
     {
       std::atomic_ref<std::uint8_t>(mShootersHint).fetch_or(bits, std::memory_order_relaxed);
+      if ((bits & ~kHintChildren) != 0) {
+        UNIT_NoteOwnInput(*this); // the bit may have been set before, and what is behind it still changed
+      }
     }
     void ClearTaskHint(
       const std::uint8_t bits

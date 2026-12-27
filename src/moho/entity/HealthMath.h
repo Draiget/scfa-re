@@ -4,8 +4,8 @@
 
 #include <cmath>
 
-/// Added in our engine implementation (sim_UnitCompute): `Entity`'s health arithmetic on plain values, shared with the
-/// split tick.
+/// Added in our engine implementation (sim_UnitTicksAhead): `Entity`'s health arithmetic on plain values, shared with
+/// the split tick.
 namespace moho::health_math
 {
   /// The quarter of full health scripts are told about, rounded down.

@@ -5,7 +5,7 @@
 #include <algorithm>
 
 /**
- * Added in our engine implementation (sim_UnitCompute): a unit's part in the economy on plain values, called by the
+ * Added in our engine implementation (sim_UnitTicksAhead): a unit's part in the economy on plain values, called by the
  * tick on the sim thread and by the split tick. `Value` is any energy/mass pair.
  */
 namespace moho::economy_math

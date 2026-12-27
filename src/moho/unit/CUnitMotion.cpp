@@ -52,6 +52,7 @@
 #include "moho/misc/DiagnosticBudget.h"
 #include "moho/console/CConCommand.h"
 #include "moho/sim/SimSharedField.h"
+#include "moho/unit/UnitTickStamps.h"
 #include "platform/NanSign.h"
 
 namespace moho
@@ -1433,6 +1434,7 @@ namespace moho
     const ELayer oldLayer = unit->mVarDat.mLayerMask;
     unit->mVarDat.mLayerMask = LAYER_Air;
     if (oldLayer != LAYER_Air) {
+      UNIT_NoteSeenInput(*unit);
       const char* newLayerName = Entity::LayerToString(LAYER_Air);
       const char* oldLayerName = (static_cast<std::uint32_t>(oldLayer) > static_cast<std::uint32_t>(LAYER_Orbit))
         ? ""
@@ -1845,6 +1847,7 @@ namespace moho
         const ELayer previousLayer = unit->mVarDat.mLayerMask;
         unit->mVarDat.mLayerMask = LAYER_Land;
         if (previousLayer != LAYER_Land) {
+          UNIT_NoteSeenInput(*unit);
           const char* oldLayerName =
             (static_cast<std::uint32_t>(previousLayer) > static_cast<std::uint32_t>(LAYER_Orbit))
             ? ""
@@ -2067,6 +2070,9 @@ namespace moho
    */
   void CUnitMotion::ProcessSurfaceCollisionFromLastMove()
   {
+#if SCFA_ARCH_64BIT // sim_UnitTicksAhead
+    gUnitsMoved += (mUnit->mVarDat.mLayerMask & (LAYER_Land | LAYER_Seabed)) != 0 ? 1u : 0u;
+#endif
     // Clear the previous raised-platform candidate lane: unlink every weak node
     // from its owner chain, release escaped heap storage, and rebind to inline
     // storage.
@@ -3691,6 +3697,7 @@ namespace moho
       const ELayer previousLayer = unit->mVarDat.mLayerMask;
       unit->mVarDat.mLayerMask = LAYER_Air;
       if (previousLayer != LAYER_Air) {
+        UNIT_NoteSeenInput(*unit);
         const char* oldLayerName = (static_cast<std::uint32_t>(previousLayer) > static_cast<std::uint32_t>(LAYER_Orbit))
           ? ""
           : Entity::LayerToString(previousLayer);
@@ -3748,6 +3755,7 @@ namespace moho
       const ELayer previousLayer2 = unit->mVarDat.mLayerMask;
       unit->mVarDat.mLayerMask = LAYER_Air;
       if (previousLayer2 != LAYER_Air) {
+        UNIT_NoteSeenInput(*unit);
         const char* oldLayerName =
           (static_cast<std::uint32_t>(previousLayer2) > static_cast<std::uint32_t>(LAYER_Orbit))
           ? ""

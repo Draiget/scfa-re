@@ -318,10 +318,17 @@ namespace moho
     }
 
     SSTIEntityVariableData& entityData = mEntity->mVarDat;
+    if (
+      mScroller.mType == SCROLLTYPE_MotionDerived &&
+      !(entityData.mCurTransform.pos_ != entityData.mLastTransform.pos_) &&
+      entityData.mCurTransform.orient_ == entityData.mLastTransform.orient_
+    ) {
+      return; // as SCROLL_Advance does: most of them stand still
+    }
     SScrollState state{
       {mDir[0], mDir[1]}, {mSpeed[0], mSpeed[1]}, entityData.mScrollBeatStart, entityData.mScrollBeatEnd
     };
-    SCROLL_Advance(mScroller, entityData.mCurTransform, entityData.mLastTransform, state);
+    [[clang::always_inline]] SCROLL_Advance(mScroller, entityData.mCurTransform, entityData.mLastTransform, state);
     mDir[0] = state.mDir[0];
     mDir[1] = state.mDir[1];
     mSpeed[0] = state.mSpeed[0];

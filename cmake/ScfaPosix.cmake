@@ -1043,6 +1043,19 @@ set_target_properties(scfa_predict_steering_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME predict_steering COMMAND scfa_predict_steering_tests)
 set_tests_properties(predict_steering PROPERTIES TIMEOUT 60 LABELS "Sim")
 
+# A ground unit's tick computed from its captured inputs, and the ticks computed on the sim workers
+# (sim_UnitTicksAhead), against the ordinary tick.
+add_executable(scfa_unit_tick_split_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/UnitTickSplitTests.cpp")
+target_link_libraries(scfa_unit_tick_split_tests PRIVATE scfa_sim gtest_main)
+set_target_properties(scfa_unit_tick_split_tests PROPERTIES FOLDER "Tests/Sim")
+add_test(NAME unit_tick_split COMMAND scfa_unit_tick_split_tests)
+set_tests_properties(unit_tick_split PROPERTIES TIMEOUT 30 LABELS "Sim")
+add_executable(scfa_unit_ticks_ahead_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/UnitTicksAheadTests.cpp")
+target_link_libraries(scfa_unit_ticks_ahead_tests PRIVATE scfa_sim gtest_main)
+set_target_properties(scfa_unit_ticks_ahead_tests PROPERTIES FOLDER "Tests/Sim")
+add_test(NAME unit_ticks_ahead COMMAND scfa_unit_ticks_ahead_tests)
+set_tests_properties(unit_ticks_ahead PROPERTIES TIMEOUT 30 LABELS "Sim")
+
 # Intel grid writes held on worker threads and made later, grouped by grid (sim_ParallelIntel).
 add_executable(scfa_intel_grid_deferred_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/IntelGridDeferredTests.cpp")
 target_link_libraries(scfa_intel_grid_deferred_tests PRIVATE scfa_sim gtest_main)

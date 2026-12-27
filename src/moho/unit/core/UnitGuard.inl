@@ -87,6 +87,7 @@ void Unit::SetExtraStorage(
 {
   DestroyUnitExtraStorage(mExtraStorage);
   mExtraStorage = newStorage;
+  UNIT_NoteOwnInput(*this);
 }
 
 /**
@@ -178,7 +179,11 @@ void Unit::UpdateGuardFormation()
     return;
   }
 #endif
+  MakeGuardFormation();
+}
 
+void Unit::MakeGuardFormation()
+{
   CAiFormationDBImpl* const formationDB = SimulationRef->mFormationDB;
   const char* const guardFormationScript = GetBlueprint()->AI.GuardFormationName.c_str();
   if (guardFormationScript == nullptr || *guardFormationScript == '\0') {
@@ -206,6 +211,7 @@ void Unit::UpdateGuardFormation()
 
   IFormationInstance* const previousFormation = GuardFormation;
   GuardFormation = newFormation;
+  UNIT_NoteSeenInput(*this); // its guards' ticks read it
   delete previousFormation;
 
   newFormation->SetScale(1.0f);

@@ -703,6 +703,9 @@ set(SCFA_ENGINE_SOURCES
   moho/unit/Broadcaster.cpp
   moho/unit/CUnitMotion.cpp
   moho/unit/MotionPrepass.cpp
+  moho/unit/UnitTickAhead.cpp
+  moho/unit/UnitTickCapture.cpp
+  moho/unit/UnitTickCompute.cpp
   moho/unit/tasks/CBuildTaskHelperTypeInfo.cpp
   moho/unit/tasks/CUnitCaptureTask.cpp
   moho/unit/tasks/CUnitMobileBuildTaskTypeInfo.cpp

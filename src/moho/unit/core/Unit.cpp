@@ -358,6 +358,7 @@ namespace
 
     IFormationInstance* const guardFormation = unit->GuardFormation;
     unit->GuardFormation = nullptr;
+    UNIT_NoteSeenInput(*unit); // its guards' ticks read it
     delete guardFormation;
   }
 

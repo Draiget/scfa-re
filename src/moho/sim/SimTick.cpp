@@ -23,6 +23,7 @@
 #include "moho/core/PartSlab.h"
 #include "moho/render/environment/EnvironmentLua.h"
 #include "moho/render/lights/SimLights.h"
+#include "moho/unit/UnitTickAhead.h"
 
 namespace moho
 {
@@ -1959,6 +1960,9 @@ void Sim::AdvanceBeat(
       {
         SCFA_PROFILE_ZONE_NAMED("Sim::TaskStageA");
         MOTION_PrepareStage(*this); // Added in our engine implementation, sim_MotionPrepass
+#if SCFA_ARCH_64BIT
+        const CUnitTicksAhead ticksAhead(*this); // Added in our engine implementation, sim_UnitTicksAhead
+#endif
         TickTaskStage(&mTaskStageA);
         SIM_BreakAtBeat(static_cast<std::int32_t>(mCurBeat)); // here, as work is out on the sim workers
         MOTION_EndStage(*this);

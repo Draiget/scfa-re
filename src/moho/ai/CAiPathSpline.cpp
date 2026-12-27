@@ -24,6 +24,7 @@
 #include "moho/resource/blueprints/RUnitBlueprint.h"
 #include "moho/unit/core/IUnit.h"
 #include "moho/unit/core/Unit.h"
+#include "moho/unit/UnitTickStamps.h"
 #include "scfa/core/reflection/StaticInitPhase.h"
 #include "scfa/core/utils/Logging.h"
 #include "moho/math/Vector3f.h"
@@ -706,6 +707,7 @@ int CAiPathSpline::Update(
   const int updateMode
 )
 {
+  UNIT_NoteOwnInput(*unit); // its motion points to the nodes, and new ones come to the same place
   ResetNodesToInline();
   nodes.Clear();
   mPathType = static_cast<EPathType>(updateMode);
@@ -966,6 +968,7 @@ void CAiPathSpline::Generate(
     return;
   }
 
+  UNIT_NoteOwnInput(*unit); // as in `Update`
   ResetNodesToInline();
   mPathType = static_cast<EPathType>(pathType);
   mCurrentNodeIndex = 0;

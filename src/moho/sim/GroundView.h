@@ -20,7 +20,7 @@
 namespace moho
 {
   /**
-   * Added in our engine implementation (sim_UnitCompute): what a ground unit's step reads of the map and the
+   * Added in our engine implementation (sim_UnitTicksAhead): what a ground unit's step reads of the map and the
    * occupation grid, as plain arrays. For maps without water bodies.
    */
   struct SGroundView
@@ -35,8 +35,36 @@ namespace moho
     float seaLevel; // `kWaterBodyNoWater` without water
   };
 
+  /// Added in our engine implementation (sim_UnitTicksAhead): a rectangle on the map, grown by what it has to hold.
+  struct SMapBox
+  {
+    float mMinX = std::numeric_limits<float>::infinity();
+    float mMaxX = -std::numeric_limits<float>::infinity();
+    float mMinZ = std::numeric_limits<float>::infinity();
+    float mMaxZ = -std::numeric_limits<float>::infinity();
+    bool mFinite = true; // a NaN would vanish in the comparisons
+
+    void Add(
+      const float x,
+      const float z
+    ) noexcept
+    {
+      mMinX = x < mMinX ? x : mMinX;
+      mMaxX = x > mMaxX ? x : mMaxX;
+      mMinZ = z < mMinZ ? z : mMinZ;
+      mMaxZ = z > mMaxZ ? z : mMaxZ;
+      mFinite = mFinite && std::isfinite(x) && std::isfinite(z);
+    }
+    [[nodiscard]] bool Holds(
+      const SMapBox& other
+    ) const noexcept
+    {
+      return other.mMinX >= mMinX && other.mMaxX <= mMaxX && other.mMinZ >= mMinZ && other.mMaxZ <= mMaxZ;
+    }
+  };
+
   /**
-   * Added in our engine implementation (sim_UnitCompute): the occupancy tests on plain values. `STIMap`'s own
+   * Added in our engine implementation (sim_UnitTicksAhead): the occupancy tests on plain values. `STIMap`'s own
    * functions and the split tick call the same ones.
    */
   namespace ground

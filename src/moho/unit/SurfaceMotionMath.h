@@ -20,9 +20,9 @@
 #include "platform/NanSign.h"
 
 /**
- * Added in our engine implementation (sim_UnitCompute): the arithmetic of a ground unit's motion step on plain values.
- * `CUnitMotion`, `Sim::DoCollisionsFor` and the split tick (`UnitTickCompute.cpp`) call the same functions, so the two
- * can't round differently. Nothing here may see a unit, the sim, the grid or Lua.
+ * Added in our engine implementation (sim_UnitTicksAhead): the arithmetic of a ground unit's motion step on plain
+ * values. `CUnitMotion`, `Sim::DoCollisionsFor` and the split tick (`UnitTickCompute.cpp`) call the same functions, so
+ * the two can't round differently. Nothing here may see a unit, the sim, the grid or Lua.
  */
 namespace moho::surface_motion
 {

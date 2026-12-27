@@ -80,6 +80,7 @@ void Unit::UpdateInfoCache()
 
   CAiFormationInstance* const formation = static_cast<CAiFormationInstance*>(GetFormation());
   SOffsetInfo* offsetInfo = nullptr;
+  const auto previousFormation = mInfoCache.FormationKey(); // a new one may be where the last was
 
   if (formation != nullptr && formation->CommandIsForm() && formation->Contains(this, false)) {
     offsetInfo = formation->GetOffsetInfo(this);
@@ -110,6 +111,9 @@ void Unit::UpdateInfoCache()
     mInfoCache.mFormationHeadingHint = GetPosition();
     mInfoCache.mFormationDistanceMetric = 0.0f;
     mInfoCache.mHasFormationSpeedData = false;
+  }
+  if (mInfoCache.FormationKey() != previousFormation) {
+    UNIT_NoteSeenInput(*this); // units that touch it ask whether they share its formation
   }
 
   const RUnitBlueprint* const blueprint = GetBlueprint();

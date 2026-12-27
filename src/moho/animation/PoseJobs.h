@@ -2,6 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
 
 #include "moho/render/camera/VTransform.h"
@@ -80,6 +81,44 @@ namespace moho
    * for this unit, otherwise runs `AniActor->UpdateManipulators(mPendingTransform)` here.
    */
   void POSE_UpdateManipulators(Unit& unit);
+
+  /// Added in our engine implementation: whether `unit`'s next pose update may do more than write its own pose, such as
+  /// run a script or draw a random number.
+  [[nodiscard]] bool POSE_ReachesOutside(const Unit& unit);
+
+#if SCFA_ARCH_64BIT
+  /// What `POSE_UpdateManipulators` will do in a unit's turn, found out ahead on a worker (sim_UnitTicksAhead).
+  enum class EPosePlan : std::uint8_t
+  {
+    None,   // not known ahead: call `POSE_UpdateManipulators`
+    Asleep, // nothing, the pose sleeps on
+    Job     // the update described in the plan's memory runs on the workers
+  };
+  inline constexpr std::size_t kPosePlanBytes = 640u;
+
+  /// Plans the update that follows the unit's tick, which leaves it at `world` with `velocity` and `stunned`. Writes a
+  /// `Job` into `memory` (`kPosePlanBytes`, aligned for any type) and changes nothing else.
+  [[nodiscard]] EPosePlan POSE_PlanUpdate(
+    const Unit& unit,
+    const VTransform& world,
+    const moho::math::Vector3f& velocity,
+    bool stunned,
+    void* memory
+  );
+
+  /// Queues a planned `Job`, whose memory has to last until the stage is finished.
+  void POSE_RunPlan(void* memory);
+
+  /// Names what a plan made now would do otherwise, or gives null.
+  [[nodiscard]] const char* POSE_PlanDiffers(
+    const Unit& unit,
+    EPosePlan kind,
+    const VTransform& world,
+    const moho::math::Vector3f& velocity,
+    bool stunned,
+    const void* memory
+  );
+#endif
 
   /**
    * Called by a sim-thread reader before it reads `actor`'s pose: finishes that actor's queued update (runs it here if

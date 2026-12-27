@@ -10,6 +10,7 @@
 #include "scfa/core/reflection/Reflection.h"
 #include "moho/render/camera/VTransform.h"
 #include "moho/sim/SimBlockLane.h"
+#include "moho/unit/UnitTickStamps.h"
 
 namespace scfa
 {
@@ -366,8 +367,9 @@ namespace moho
     void NoteEdited() noexcept
     {
       ++mEditCount;
-      if (mEditWatch != nullptr) {
+      if (mEditWatch != nullptr && *mEditWatch == 0u) {
         *mEditWatch = 1u;
+        UNIT_NoteInputObject(mEditWatch);
       }
     }
 #endif

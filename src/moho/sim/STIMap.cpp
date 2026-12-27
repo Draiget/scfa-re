@@ -37,6 +37,7 @@
 #include "scfa/core/utils/Logging.h"
 #include "lua/LuaTableIterator.h"
 #include "moho/console/CConCommand.h"
+#include "moho/unit/UnitTickStamps.h"
 #include "platform/NanSign.h"
 
 #if SCFA_ARCH_X64
@@ -1765,6 +1766,7 @@ namespace moho
       this, rect.x0, rect.z0, rect.x1, rect.z1
     ); // Added in our engine implementation, sim_PlaceCheckMemo
     NoteHeightWriteAccounted(this);
+    UNIT_NoteGround(rect);
     std::int32_t x0 = rect.x0;
     if (x0 < 0) {
       x0 = 0;
@@ -1821,6 +1823,7 @@ namespace moho
       this, rect.x0, rect.z0, rect.x1, rect.z1
     ); // Added in our engine implementation, sim_PlaceCheckMemo
     NoteHeightWriteAccounted(this);
+    UNIT_NoteGround(rect);
     std::int32_t x0 = rect.x0;
     if (x0 < 0) {
       x0 = 0;
@@ -1870,6 +1873,7 @@ namespace moho
       return;
     }
 
+    UNIT_NoteGround(scfa::Rect2i{0, 0, width, height});
     const std::int32_t sampleCount = width * height;
     for (std::int32_t i = 0; i < sampleCount; ++i) {
       float value = static_cast<float>(data[i]) * scale;
@@ -2506,6 +2510,9 @@ namespace moho
 
       const std::size_t index = static_cast<std::size_t>(z) * static_cast<std::size_t>(mTerrainType.width) + x;
       mTerrainType.data[index] = type;
+      const auto cellX = static_cast<std::int32_t>(x);
+      const auto cellZ = static_cast<std::int32_t>(z);
+      UNIT_NoteGround(scfa::Rect2i{cellX, cellZ, cellX + 1, cellZ + 1});
     }
   }
 
