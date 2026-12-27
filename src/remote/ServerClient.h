@@ -32,9 +32,8 @@ namespace moho
 
 namespace scfa::remote
 {
-  /** Whether a player may send this op. The beats, the checksums and who's playing are always the server's; cheat and
-   * debug ops are allowed only when the game has cheats enabled. */
-  [[nodiscard]] bool SeatMaySend(moho::ECmdStreamOp op, bool cheatsAllowed = false) noexcept;
+  /** Whether a player may send this op. The beats, the checksums and who's playing are always the server's. */
+  [[nodiscard]] bool SeatMaySend(moho::ECmdStreamOp op, ESeatCheats cheats = ESeatCheats::Off) noexcept;
 
   class CServerClient final : public moho::CClientBase, public ISeat
   {
@@ -111,12 +110,12 @@ namespace scfa::remote
       mPauseAllowed.store(allowed, std::memory_order_relaxed);
     }
 
-    /** Whether cheat and debug ops may pass this seat (set from `LaunchInfo::mCheatsEnabled`). */
-    void SetCheatsAllowed(
-      const bool allowed
+    /** Which cheat and debug ops may pass this seat. */
+    void SetCheats(
+      const ESeatCheats cheats
     ) noexcept
     {
-      mCheatsAllowed.store(allowed, std::memory_order_relaxed);
+      mCheats.store(cheats, std::memory_order_relaxed);
     }
 
     /**
@@ -151,7 +150,7 @@ namespace scfa::remote
     BeatHook mBeatHook;
     std::array<std::uint64_t, kOpCount> mRefused{};
     std::atomic<bool> mPauseAllowed{true};
-    std::atomic<bool> mCheatsAllowed{false};
+    std::atomic<ESeatCheats> mCheats{ESeatCheats::Off};
     std::atomic<bool> mHoldLive{false};
   };
 } // namespace scfa::remote

@@ -178,6 +178,7 @@ namespace
 
   void Policy()
   {
+    using scfa::remote::ESeatCheats;
     using scfa::remote::SeatMaySend;
     int allowed = 0;
     for (std::size_t op = 0; op < CServerClient::kOpCount; ++op) {
@@ -201,24 +202,30 @@ namespace
           ECmdStreamOp::CMDST_CreateProp,
           ECmdStreamOp::CMDST_DestroyEntity,
           ECmdStreamOp::CMDST_WarpEntity,
-          ECmdStreamOp::CMDST_DebugCommand,
-          ECmdStreamOp::CMDST_ExecuteLuaInSim,
           ECmdStreamOp::CMDST_SingleStep}) {
-      Check(!SeatMaySend(op), "cheat and debug ops are refused without cheats");
-      Check(SeatMaySend(op, true), "cheat and debug ops are allowed with cheats");
+      Check(!SeatMaySend(op), "cheat ops are refused without cheats");
+      Check(SeatMaySend(op, ESeatCheats::Units), "cheat ops are allowed with cheats");
+    }
+    for (const ECmdStreamOp op : {ECmdStreamOp::CMDST_DebugCommand, ECmdStreamOp::CMDST_ExecuteLuaInSim}) {
+      Check(!SeatMaySend(op), "a player's Lua is refused without cheats");
+      Check(!SeatMaySend(op, ESeatCheats::Units), "and with them, on a server that doesn't trust it");
+      Check(SeatMaySend(op, ESeatCheats::WithLua), "it runs on one that does");
     }
     int allowedWithCheats = 0;
+    int allowedWithLua = 0;
     for (std::size_t op = 0; op < CServerClient::kOpCount; ++op) {
-      allowedWithCheats += SeatMaySend(static_cast<ECmdStreamOp>(op), true) ? 1 : 0;
+      allowedWithCheats += SeatMaySend(static_cast<ECmdStreamOp>(op), ESeatCheats::Units) ? 1 : 0;
+      allowedWithLua += SeatMaySend(static_cast<ECmdStreamOp>(op), ESeatCheats::WithLua) ? 1 : 0;
     }
-    Check(allowedWithCheats == 19, "a player may send 19 kinds of op with cheats");
+    Check(allowedWithCheats == 17, "a player may send 17 kinds of op with cheats");
+    Check(allowedWithLua == 19, "and 19 where their Lua is trusted");
     for (const ECmdStreamOp op :
          {ECmdStreamOp::CMDST_Advance,
           ECmdStreamOp::CMDST_SetCommandSource,
           ECmdStreamOp::CMDST_CommandSourceTerminated,
           ECmdStreamOp::CMDST_VerifyChecksum,
           ECmdStreamOp::CMDST_EndGame}) {
-      Check(!SeatMaySend(op, true), "server ops stay refused even with cheats");
+      Check(!SeatMaySend(op, ESeatCheats::WithLua), "server ops stay refused even with cheats");
     }
   }
 
@@ -3684,18 +3691,22 @@ TEST(
   EXPECT_EQ(game.one->Refused(ECmdStreamOp::CMDST_DestroyEntity), 1u);
 
   // Cheats on: DestroyEntity is decoded, view id translated to sim id, and applied.
-  intake.SetCheatsAllowed(true);
-  game.one->SetCheatsAllowed(true);
+  intake.SetCheats(scfa::remote::ESeatCheats::Units);
+  game.one->SetCheats(scfa::remote::ESeatCheats::Units);
   const auto destroyUnknown = destroyCommand(0x3FFFFFFFu);
   const auto advance = Command(ECmdStreamOp::CMDST_Advance);
+  const auto debugCommand = Command(ECmdStreamOp::CMDST_DebugCommand);
   ASSERT_TRUE(intake.Push(1, destroySeen.data(), destroySeen.size()));
   ASSERT_TRUE(intake.Push(1, destroyUnknown.data(), destroyUnknown.size()));
   ASSERT_TRUE(intake.Push(1, advance.data(), advance.size()));
+  ASSERT_TRUE(intake.Push(1, debugCommand.data(), debugCommand.size()));
   drain();
-  ASSERT_EQ(answers.size(), 3u);
+  ASSERT_EQ(answers.size(), 4u);
   EXPECT_EQ(answers[0].second, ECommandAnswer::Applied);
   EXPECT_EQ(answers[1].second, ECommandAnswer::Dropped);
   EXPECT_EQ(answers[2].second, ECommandAnswer::Refused);
+  EXPECT_EQ(answers[3].second, ECommandAnswer::Refused); // players' Lua isn't trusted here
+  EXPECT_EQ(game.one->Refused(ECmdStreamOp::CMDST_DebugCommand), 1u);
   EXPECT_GE(intake.IdsTranslated(), 1u);
 
   game.IssueBeats(1);
