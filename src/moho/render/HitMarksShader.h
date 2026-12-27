@@ -116,8 +116,16 @@ float3 Burnt(float3 was, float kept, float3 hue)
 {
     const float light = max(dot(was, float3(0.3, 0.55, 0.15)), 1e-4);
     const float keep = clamp(kept * sqrt(BURNT_MIDDLE / light), 0.55 * kept, 1.0);
-    // Keep some of the ground's hue. A weak channel (blue on grass) must never get brighter under another scorch.
-    return min(light * keep * hue / lerp(light.xxx, was, 0.78), 1.0);
+    return min(light * keep * hue / max(was, 0.05 * light), 2.0);
+}
+
+// A single multiplier keeps the ground's hue. Choose one that leaves as much light as the tint would have
+// left on this patch, so giving the ground its colour back does not flatten the lit rim or the shadow inside it.
+float3 GroundHue(float3 was, float3 tint, float amount)
+{
+    const float3 light = max(was, 1e-4) * float3(0.3, 0.55, 0.15);
+    const float neutral = dot(light, tint) / (light.x + light.y + light.z);
+    return lerp(tint, neutral.xxx, amount);
 }
 
 struct MarkVertex
@@ -358,11 +366,15 @@ float4 MarkPS(MarkVertex input) : SV_Target
         // charred patches in the ash, broad lighter and darker stretches, and ash blown outwards in rays
         const float stretches = Cloud(lying * 0.3 + 31.0, seed * 29.0);
         const float rays = Noise(heading * 22.0 + 41.0, seed * 37.0) * smoothstep(0.15, 0.6, reached);
-        const float light = lerp(0.64, 0.40, burnt.y) * (1.0 - 0.3 * grain.w) * (0.8 + 0.4 * stretches) *
-            (0.92 + 0.2 * rays) * (1.0 - 0.48 * smoothstep(1.1, 0.0, reached));
+        const float light = lerp(0.66, 0.46, burnt.y) * (1.0 - 0.3 * grain.w) * (0.8 + 0.4 * stretches) *
+            (0.92 + 0.2 * rays) * (1.0 - 0.2 * smoothstep(0.9, 0.0, reached));
         float3 ash = light * float3(1.22, 1.14, 1.06);
         if (Late.w > 0.5) {
-            ash = Burnt(GroundWas(inView), light, float3(1.07, 1.0, 0.9));
+            // Keep some of the original contrast across a slope. Only the wide soot is limited here: it must not
+            // amplify a weak channel (blue on grass). The crater still throws lighter earth over its rim.
+            const float3 was = GroundWas(inView);
+            ash = lerp(light.xxx, min(Burnt(was, light, float3(1.07, 1.0, 0.9)), 1.0), 0.7);
+            ash = GroundHue(was, ash, 0.65 * smoothstep(0.35, 1.5, reached));
         }
         // Like the support commander's scorch, leave gaps in a broad feathered edge while the crater keeps its relief.
         const float fringe = reached + (stretches - 0.5) * 0.7 + 0.18 * grain.x;
@@ -506,29 +518,33 @@ float4 MarkPS(MarkVertex input) : SV_Target
     float3 burntGround = float3(0.74, 0.6, 0.5);
     float3 sooted = sootLight * float3(1.22, 1.14, 1.06);
     float3 earthen = float3(1.22, 1.06, 0.9);
+    float3 was = 1.0;
     if (Late.w > 0.5) {
-        const float3 was = GroundWas(inView);
+        was = GroundWas(inView);
         burntGround = Burnt(was, 0.66, float3(1.26, 0.95, 0.6));
         sooted = Burnt(was, sootLight, float3(1.07, 1.0, 0.9));
         // dug-up earth is brown whatever grew on it, and a little lighter than the ground it lies on
         const float light = max(dot(was, float3(0.3, 0.55, 0.15)), 1e-4);
-        earthen = min(1.18 * light * float3(1.24, 1.0, 0.7) / lerp(light.xxx, was, 0.68), 1.6);
+        earthen = min(1.18 * light * float3(1.24, 1.0, 0.7) / max(was, 0.05 * light), 2.0);
     }
     // soot never hides the bowl or the rim whole: the burnt ground and the thrown earth show through it
     // and on ground a wider blast burnt already the crater adds little of either: its rim and bowl show by their
     // shape and by the earth it threw out
-    const float fresh = 1.0 - 0.65 * input.listed.y;
-    const float sootOver = soot.x * (0.9 - 0.3 * pit * smoothstep(1.6, 0.9, bent)) * fresh *
-        lerp(1.0, 0.3, smoothstep(0.48, 1.7, bent));
+    const float fresh = 1.0 - 0.8 * input.listed.y;
+    const float sootOver = soot.x * (0.9 - 0.3 * pit * smoothstep(1.6, 0.9, bent)) * fresh;
     const float3 whole = lerp(lerp(1.0, burntGround, bowl * fresh), sooted, sootOver) * shade *
-        lerp(1.0, earthen, thrown * (0.45 + 0.55 * rays) * (1.0 - 0.6 * soot.x) * fresh) *
+        lerp(1.0, earthen, thrown * (0.45 + 0.55 * rays) * (1.0 - 0.6 * soot.x)) *
         // the hollows between lumps are dark, the earth has a grain of its own, and stones lie in it
         (1.0 - 0.4 * saturate(-earth.x) * rough) * (1.0 + 0.3 * earth.w * saturate(1.5 * rough)) *
         (1.0 + 0.3 * streaks) * stoneTint *
         // dug out of burnt ground, the bowl shows the earth under the soot: lighter than the ground round it
-        lerp(1.0, 1.12, input.listed.y * smoothstep(1.2, 0.5, bent));
+        lerp(1.0, 1.5, input.listed.y * smoothstep(1.2, 0.5, bent));
     // where two marks meet each does its part of the seam
-    const float3 factor = pow(max(whole, 1e-3), mine);
+    float3 factor = pow(max(whole, 1e-3), mine);
+    // Where both coats meet, the thrown soil picks up the local colour towards the rim.
+    if (input.listed.y > 0.0 && Late.w > 0.5) {
+        factor = GroundHue(was, factor, 0.78 * input.listed.y * smoothstep(0.5, 1.2, bent));
+    }
 
     const float edge = smoothstep(MARK_REACH, MARK_REACH - 0.4, reached);
     return float4(0.5 * lerp(1.0, factor, edge * input.mark.z), 1.0);
