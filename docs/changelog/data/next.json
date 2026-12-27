@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-27",
   "previous": "2026.12.005",
-  "commit": "f7dbdac486deb3566976809f75ffada951df64a9",
+  "commit": "7165b7918dabf9557e866c0af657b76b0dd7a9a2",
   "areas": [
     {
       "name": "Speed",
@@ -407,6 +407,27 @@
           "text": "In Russian, the launcher now calls the engine \"Воссозданный движок\".",
           "commits": [
             "39740379d"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Creating a game on FAF from the launcher works again, also with the launcher in Russian, and when FAF refuses to create or join a game the launcher now says why.",
+          "commits": [
+            "b77d1c380"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "In games found by FAF's matchmaker you play the faction you were matched with again.",
+          "commits": [
+            "4545a4d07"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "Create game remembers whether your last game was for everyone or for friends only.",
+          "commits": [
+            "7165b7918"
           ]
         }
       ]
