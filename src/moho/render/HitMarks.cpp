@@ -124,7 +124,9 @@ namespace moho
     )
     {
       if (decal.mStartTick == 0U) {
-        return decal.mIsSplat == 0U; // a game on our server sends no end: hits lay splats, larger units decals
+        // No end: a game on our server leaves it out when this client's clock is past it. Hits lay splats, larger
+        // units decals.
+        return decal.mIsSplat == 0U;
       }
       const auto ticks = static_cast<float>(static_cast<std::int32_t>(decal.mStartTick) - tick);
       return ticks > 100.0f + 170.0f * across;
