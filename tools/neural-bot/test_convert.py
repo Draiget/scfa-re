@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 # scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 # Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 """What convert.py makes of a player's orders and units (python -m unittest discover -s tools/neural-bot)."""
@@ -8,7 +7,7 @@ import sys
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from convert import SCRIPT_ORDER, Converter  # noqa: E402
+from convert import SCRIPT_ORDER, Converter
 
 GAME = {"id": 1, "map": "", "armies": [{"army": 0, "team": 2}, {"army": 1, "team": 3}]}
 TABLE = {
@@ -24,7 +23,7 @@ def converter(version=4):
 
 def own(uid=1, bp="tank", x=10.0, busy=0, work=0.0, state=None):
     row = [uid, bp, x, 0.0, 20.0, 100.0, 100.0, 1.0, busy, work]
-    return row if state is None else row + [state]
+    return row if state is None else [*row, state]
 
 
 def seen(conv, *rows, beat=20):
@@ -34,10 +33,12 @@ def seen(conv, *rows, beat=20):
 class Orders(unittest.TestCase):
     def test_attack_move_is_one_order(self):
         place = {"ground": [30.0, 1.0, 40.0]}
-        orders = converter().orders([
-            {"op": "issue", "cmd": 7, "b": 3, "units": [1], "type": "Script", "clear": True, "target": place},
-            {"op": "callback", "name": "AttackMove", "b": 3, "units": [1], "args": {"Clear": True}},
-        ])
+        orders = converter().orders(
+            [
+                {"op": "issue", "cmd": 7, "b": 3, "units": [1], "type": "Script", "clear": True, "target": place},
+                {"op": "callback", "name": "AttackMove", "b": 3, "units": [1], "args": {"Clear": True}},
+            ]
+        )
         self.assertEqual([o["type"] for o in orders if o["type"] != "clear"], ["attack_move"])
         self.assertEqual(orders[-1]["pos"], [30.0, 40.0])
 
