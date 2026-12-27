@@ -39,7 +39,7 @@ public class GameFilesVerifyTest {
         assertFalse(GameFiles.isIntactFile(plain, bytes.length - 1));
     }
 
-    @Test public void verifyHomePassesOnValidInstallAndRepairsStaleFaPath() throws IOException {
+    @Test public void verifyHomeAgainstOfferPassesAndRepairsStaleFaPath() throws IOException {
         File home = folder.newFolder("home-ok");
         File faGamedata = new File(home, "fa/gamedata");
         File fafGamedata = new File(home, "faf/gamedata");
@@ -53,14 +53,24 @@ public class GameFilesVerifyTest {
             writeEntry(out, "deflated.lua", "local x = 1\n", ZipEntry.DEFLATED);
             writeEntry(out, "stored.lua", "local y = 2\n", ZipEntry.STORED);
         }
-        writeZip(new File(fafGamedata, "lua.nx2"), "init.lua", "-- lua\n", ZipEntry.DEFLATED);
-        writeZip(new File(fafGamedata, "units.nx2"), "unit.bp", "UnitBlueprint {}\n", ZipEntry.DEFLATED);
-        Files.write(new File(fafBin, "init_faf.lua").toPath(), "-- init\n".getBytes(StandardCharsets.UTF_8));
+        File luaNx2 = new File(fafGamedata, "lua.nx2");
+        writeZip(luaNx2, "init.lua", "-- lua\n", ZipEntry.DEFLATED);
+        File unitsNx2 = new File(fafGamedata, "units.nx2");
+        writeZip(unitsNx2, "unit.bp", "UnitBlueprint {}\n", ZipEntry.DEFLATED);
+        File initFaf = new File(fafBin, "init_faf.lua");
+        Files.write(initFaf.toPath(), "-- init\n".getBytes(StandardCharsets.UTF_8));
         File faPathFile = new File(home, "faf/fa_path.lua");
         Files.write(faPathFile.toPath(), "fa_path = \"/stale/fa\"\nGameType = \"faf\"\n"
             .getBytes(StandardCharsets.UTF_8));
 
-        GameFiles.VerifyResult result = GameFiles.verifyHome(home, null, new AtomicBoolean(false));
+        PcShare.Offer offer = new PcShare.Offer("PC", "127.0.0.1", PcShare.PORT, "sess",
+            java.util.Arrays.asList(
+                new PcShare.Shared("1", "fa/gamedata/units.scd", unitsScd.length()),
+                new PcShare.Shared("2", "faf/gamedata/lua.nx2", luaNx2.length()),
+                new PcShare.Shared("3", "faf/gamedata/units.nx2", unitsNx2.length()),
+                new PcShare.Shared("4", "faf/bin/init_faf.lua", initFaf.length())));
+
+        GameFiles.VerifyResult result = GameFiles.verifyHomeAgainstOffer(home, offer, null, new AtomicBoolean(false));
         assertTrue(result.isOk());
         assertEquals(3, result.archivesChecked);
         assertTrue(result.bytesChecked > 0);
@@ -69,7 +79,7 @@ public class GameFilesVerifyTest {
         assertEquals(new File(home, "fa").getPath(), GameFiles.parseFaPath(updated));
     }
 
-    @Test public void verifyHomeDetectsCrcBitFlipInStoredEntry() throws IOException {
+    @Test public void verifyHomeAgainstOfferDetectsCrcBitFlipInStoredEntry() throws IOException {
         File home = folder.newFolder("home-crc");
         File faGamedata = new File(home, "fa/gamedata");
         File fafGamedata = new File(home, "faf/gamedata");
@@ -102,13 +112,22 @@ public class GameFilesVerifyTest {
 
         File intactNx2 = new File(fafGamedata, "lua.nx2");
         writeZip(intactNx2, "init.lua", "-- ok\n", ZipEntry.DEFLATED);
-        writeZip(new File(fafGamedata, "units.nx2"), "u.bp", "UnitBlueprint {}\n", ZipEntry.DEFLATED);
-        Files.write(new File(fafBin, "init_faf.lua").toPath(), "-- init\n".getBytes(StandardCharsets.UTF_8));
+        File unitsNx2 = new File(fafGamedata, "units.nx2");
+        writeZip(unitsNx2, "u.bp", "UnitBlueprint {}\n", ZipEntry.DEFLATED);
+        File initFaf = new File(fafBin, "init_faf.lua");
+        Files.write(initFaf.toPath(), "-- init\n".getBytes(StandardCharsets.UTF_8));
         Files.write(new File(home, "faf/fa_path.lua").toPath(),
             ("fa_path = \"" + new File(home, "fa").getPath().replace("\\", "\\\\") + "\"\n")
                 .getBytes(StandardCharsets.UTF_8));
 
-        GameFiles.VerifyResult result = GameFiles.verifyHome(home, null, new AtomicBoolean(false));
+        PcShare.Offer offer = new PcShare.Offer("PC", "127.0.0.1", PcShare.PORT, "sess",
+            java.util.Arrays.asList(
+                new PcShare.Shared("1", "fa/gamedata/units.scd", brokenScd.length()),
+                new PcShare.Shared("2", "faf/gamedata/lua.nx2", intactNx2.length()),
+                new PcShare.Shared("3", "faf/gamedata/units.nx2", unitsNx2.length()),
+                new PcShare.Shared("4", "faf/bin/init_faf.lua", initFaf.length())));
+
+        GameFiles.VerifyResult result = GameFiles.verifyHomeAgainstOffer(home, offer, null, new AtomicBoolean(false));
         assertFalse(result.isOk());
         assertEquals(Collections.singletonList("fa/gamedata/units.scd"), result.brokenPaths);
         assertTrue(result.missingItems.isEmpty());
@@ -119,14 +138,15 @@ public class GameFilesVerifyTest {
         assertTrue(intactNx2.exists());
     }
 
-    @Test public void verifyHomeDetectsTruncatedArchiveAndMissingRequiredFiles() throws IOException {
+    @Test public void verifyHomeAgainstOfferDetectsTruncatedArchiveAndMissingRequiredFiles() throws IOException {
         File home = folder.newFolder("home-missing");
         File faGamedata = new File(home, "fa/gamedata");
         File fafGamedata = new File(home, "faf/gamedata");
         assertTrue(faGamedata.mkdirs());
         assertTrue(fafGamedata.mkdirs());
 
-        writeZip(new File(faGamedata, "units.scd"), "u.lua", "return {}\n", ZipEntry.DEFLATED);
+        File unitsScd = new File(faGamedata, "units.scd");
+        writeZip(unitsScd, "u.lua", "return {}\n", ZipEntry.DEFLATED);
         File luaNx2 = new File(fafGamedata, "lua.nx2");
         writeZip(luaNx2, "init.lua", "some content to truncate\n", ZipEntry.DEFLATED);
         byte[] all = Files.readAllBytes(luaNx2.toPath());
@@ -134,7 +154,14 @@ public class GameFilesVerifyTest {
         System.arraycopy(all, 0, truncated, 0, truncated.length);
         Files.write(luaNx2.toPath(), truncated);
 
-        GameFiles.VerifyResult result = GameFiles.verifyHome(home, null, new AtomicBoolean(false));
+        PcShare.Offer offer = new PcShare.Offer("PC", "127.0.0.1", PcShare.PORT, "sess",
+            java.util.Arrays.asList(
+                new PcShare.Shared("1", "fa/gamedata/units.scd", unitsScd.length()),
+                new PcShare.Shared("2", "faf/gamedata/lua.nx2", all.length),
+                new PcShare.Shared("3", "faf/gamedata/units.nx2", 500L),
+                new PcShare.Shared("4", "faf/bin/init_faf.lua", 10L)));
+
+        GameFiles.VerifyResult result = GameFiles.verifyHomeAgainstOffer(home, offer, null, new AtomicBoolean(false));
         assertFalse(result.isOk());
         assertTrue(result.brokenPaths.contains("faf/gamedata/lua.nx2"));
         assertTrue(result.missingItems.contains("faf/gamedata/units.nx2"));
@@ -142,7 +169,7 @@ public class GameFilesVerifyTest {
         assertTrue(result.missingItems.contains("faf/fa_path.lua"));
     }
 
-    @Test public void verifyHomeDetectsCorruptedFaPathFile() throws IOException {
+    @Test public void verifyHomeAgainstOfferDetectsCorruptedFaPathFile() throws IOException {
         File home = folder.newFolder("home-bad-fapath");
         File faGamedata = new File(home, "fa/gamedata");
         File fafGamedata = new File(home, "faf/gamedata");
@@ -151,14 +178,25 @@ public class GameFilesVerifyTest {
         assertTrue(fafGamedata.mkdirs());
         assertTrue(fafBin.mkdirs());
 
-        writeZip(new File(faGamedata, "units.scd"), "u.lua", "return {}\n", ZipEntry.DEFLATED);
-        writeZip(new File(fafGamedata, "lua.nx2"), "init.lua", "-- ok\n", ZipEntry.DEFLATED);
-        writeZip(new File(fafGamedata, "units.nx2"), "u.bp", "UnitBlueprint {}\n", ZipEntry.DEFLATED);
-        Files.write(new File(fafBin, "init_faf.lua").toPath(), "-- init\n".getBytes(StandardCharsets.UTF_8));
+        File unitsScd = new File(faGamedata, "units.scd");
+        writeZip(unitsScd, "u.lua", "return {}\n", ZipEntry.DEFLATED);
+        File luaNx2 = new File(fafGamedata, "lua.nx2");
+        writeZip(luaNx2, "init.lua", "-- ok\n", ZipEntry.DEFLATED);
+        File unitsNx2 = new File(fafGamedata, "units.nx2");
+        writeZip(unitsNx2, "u.bp", "UnitBlueprint {}\n", ZipEntry.DEFLATED);
+        File initFaf = new File(fafBin, "init_faf.lua");
+        Files.write(initFaf.toPath(), "-- init\n".getBytes(StandardCharsets.UTF_8));
         File faPathFile = new File(home, "faf/fa_path.lua");
         Files.write(faPathFile.toPath(), "corrupted garbage\n".getBytes(StandardCharsets.UTF_8));
 
-        GameFiles.VerifyResult result = GameFiles.verifyHome(home, null, new AtomicBoolean(false));
+        PcShare.Offer offer = new PcShare.Offer("PC", "127.0.0.1", PcShare.PORT, "sess",
+            java.util.Arrays.asList(
+                new PcShare.Shared("1", "fa/gamedata/units.scd", unitsScd.length()),
+                new PcShare.Shared("2", "faf/gamedata/lua.nx2", luaNx2.length()),
+                new PcShare.Shared("3", "faf/gamedata/units.nx2", unitsNx2.length()),
+                new PcShare.Shared("4", "faf/bin/init_faf.lua", initFaf.length())));
+
+        GameFiles.VerifyResult result = GameFiles.verifyHomeAgainstOffer(home, offer, null, new AtomicBoolean(false));
         assertFalse(result.isOk());
         assertEquals(Collections.singletonList("faf/fa_path.lua"), result.brokenPaths);
         assertTrue(result.missingItems.isEmpty());
@@ -167,7 +205,7 @@ public class GameFilesVerifyTest {
         assertFalse(faPathFile.exists());
     }
 
-    @Test public void verifyHomeHandlesZeroByteAndDeepNestedDirectoriesSafely() throws IOException {
+    @Test public void verifyHomeAgainstOfferHandlesZeroByteArchiveSafely() throws IOException {
         File home = folder.newFolder("home-edge");
         File faGamedata = new File(home, "fa/gamedata");
         File fafGamedata = new File(home, "faf/gamedata");
@@ -178,21 +216,24 @@ public class GameFilesVerifyTest {
 
         File emptyScd = new File(faGamedata, "empty.scd");
         assertTrue(emptyScd.createNewFile());
-        writeZip(new File(fafGamedata, "lua.nx2"), "init.lua", "-- ok\n", ZipEntry.DEFLATED);
-        writeZip(new File(fafGamedata, "units.nx2"), "u.bp", "UnitBlueprint {}\n", ZipEntry.DEFLATED);
-        Files.write(new File(fafBin, "init_faf.lua").toPath(), "-- init\n".getBytes(StandardCharsets.UTF_8));
+        File luaNx2 = new File(fafGamedata, "lua.nx2");
+        writeZip(luaNx2, "init.lua", "-- ok\n", ZipEntry.DEFLATED);
+        File unitsNx2 = new File(fafGamedata, "units.nx2");
+        writeZip(unitsNx2, "u.bp", "UnitBlueprint {}\n", ZipEntry.DEFLATED);
+        File initFaf = new File(fafBin, "init_faf.lua");
+        Files.write(initFaf.toPath(), "-- init\n".getBytes(StandardCharsets.UTF_8));
         Files.write(new File(home, "faf/fa_path.lua").toPath(),
             ("fa_path = \"" + new File(home, "fa").getPath().replace("\\", "\\\\") + "\"\n")
                 .getBytes(StandardCharsets.UTF_8));
 
-        File deep = faGamedata;
-        for (int i = 0; i < 20; i++) {
-            deep = new File(deep, "d" + i);
-        }
-        assertTrue(deep.mkdirs());
-        writeZip(new File(deep, "too_deep.scd"), "x.lua", "return 0\n", ZipEntry.DEFLATED);
+        PcShare.Offer offer = new PcShare.Offer("PC", "127.0.0.1", PcShare.PORT, "sess",
+            java.util.Arrays.asList(
+                new PcShare.Shared("1", "fa/gamedata/empty.scd", 0L),
+                new PcShare.Shared("2", "faf/gamedata/lua.nx2", luaNx2.length()),
+                new PcShare.Shared("3", "faf/gamedata/units.nx2", unitsNx2.length()),
+                new PcShare.Shared("4", "faf/bin/init_faf.lua", initFaf.length())));
 
-        GameFiles.VerifyResult result = GameFiles.verifyHome(home, null, new AtomicBoolean(false));
+        GameFiles.VerifyResult result = GameFiles.verifyHomeAgainstOffer(home, offer, null, new AtomicBoolean(false));
         assertFalse(result.isOk());
         assertEquals(Collections.singletonList("fa/gamedata/empty.scd"), result.brokenPaths);
         assertTrue(result.missingItems.isEmpty());
@@ -361,7 +402,43 @@ public class GameFilesVerifyTest {
         assertEquals(0, result.fafIssueCount());
     }
 
-    @Test public void verifyHomeWorksWithUnmigratedLegacyFaforeverFolder() throws IOException {
+    @Test public void verifyHomeAgainstOfferAcceptsDifferentSizeInitFafLuaAndFlagsEmptyOrMissing()
+        throws IOException {
+        File home = folder.newFolder("offer-init-size");
+        File faGamedata = new File(home, "fa/gamedata");
+        File fafBin = new File(home, "faf/bin");
+        assertTrue(faGamedata.mkdirs());
+        assertTrue(fafBin.mkdirs());
+        File unitsScd = new File(faGamedata, "units.scd");
+        writeZip(unitsScd, "u.lua", "return 1\n", ZipEntry.DEFLATED);
+        File initFaf = new File(fafBin, "init_faf.lua");
+        Files.write(initFaf.toPath(), "-- android downloaded init\n".getBytes(StandardCharsets.UTF_8));
+        Files.write(new File(home, "faf/fa_path.lua").toPath(),
+            ("fa_path = \"" + new File(home, "fa").getPath().replace("\\", "\\\\") + "\"\n")
+                .getBytes(StandardCharsets.UTF_8));
+
+        PcShare.Offer offer = new PcShare.Offer("PC", "127.0.0.1", PcShare.PORT, "sess-init",
+            java.util.Arrays.asList(
+                new PcShare.Shared("1", "fa/gamedata/units.scd", unitsScd.length()),
+                new PcShare.Shared("2", "faf/bin/init_faf.lua", initFaf.length() + 999L)));
+
+        GameFiles.VerifyResult diffSize = GameFiles.verifyHomeAgainstOffer(home, offer, null, new AtomicBoolean(false));
+        assertTrue(diffSize.isOk());
+
+        Files.write(initFaf.toPath(), new byte[0]);
+        GameFiles.VerifyResult emptyInit = GameFiles.verifyHomeAgainstOffer(home, offer, null,
+            new AtomicBoolean(false));
+        assertFalse(emptyInit.isOk());
+        assertEquals(Collections.singletonList("faf/bin/init_faf.lua"), emptyInit.brokenPaths);
+
+        assertTrue(initFaf.delete());
+        GameFiles.VerifyResult missingInit = GameFiles.verifyHomeAgainstOffer(home, offer, null,
+            new AtomicBoolean(false));
+        assertFalse(missingInit.isOk());
+        assertEquals(Collections.singletonList("faf/bin/init_faf.lua"), missingInit.missingItems);
+    }
+
+    @Test public void verifyHomeAgainstOfferWorksWithUnmigratedLegacyFaforeverFolder() throws IOException {
         File home = folder.newFolder("legacy-verify");
         File faGamedata = new File(home, "fa/gamedata");
         File fafGamedata = new File(home, ".faforever/gamedata");
@@ -370,15 +447,26 @@ public class GameFilesVerifyTest {
         assertTrue(fafGamedata.mkdirs());
         assertTrue(fafBin.mkdirs());
 
-        writeZip(new File(faGamedata, "units.scd"), "u.lua", "return 1\n", ZipEntry.DEFLATED);
-        writeZip(new File(fafGamedata, "lua.nx2"), "init.lua", "-- ok\n", ZipEntry.DEFLATED);
-        writeZip(new File(fafGamedata, "units.nx2"), "u.bp", "UnitBlueprint {}\n", ZipEntry.DEFLATED);
-        Files.write(new File(fafBin, "init_faf.lua").toPath(), "-- init\n".getBytes(StandardCharsets.UTF_8));
+        File unitsScd = new File(faGamedata, "units.scd");
+        writeZip(unitsScd, "u.lua", "return 1\n", ZipEntry.DEFLATED);
+        File luaNx2 = new File(fafGamedata, "lua.nx2");
+        writeZip(luaNx2, "init.lua", "-- ok\n", ZipEntry.DEFLATED);
+        File unitsNx2 = new File(fafGamedata, "units.nx2");
+        writeZip(unitsNx2, "u.bp", "UnitBlueprint {}\n", ZipEntry.DEFLATED);
+        File initFaf = new File(fafBin, "init_faf.lua");
+        Files.write(initFaf.toPath(), "-- init\n".getBytes(StandardCharsets.UTF_8));
         Files.write(new File(home, ".faforever/fa_path.lua").toPath(),
             ("fa_path = \"" + new File(home, "fa").getPath().replace("\\", "\\\\") + "\"\n")
                 .getBytes(StandardCharsets.UTF_8));
 
-        GameFiles.VerifyResult result = GameFiles.verifyHome(home, null, new AtomicBoolean(false));
+        PcShare.Offer offer = new PcShare.Offer("PC", "127.0.0.1", PcShare.PORT, "sess-legacy",
+            java.util.Arrays.asList(
+                new PcShare.Shared("1", "fa/gamedata/units.scd", unitsScd.length()),
+                new PcShare.Shared("2", "faf/gamedata/lua.nx2", luaNx2.length()),
+                new PcShare.Shared("3", "faf/gamedata/units.nx2", unitsNx2.length()),
+                new PcShare.Shared("4", "faf/bin/init_faf.lua", initFaf.length())));
+
+        GameFiles.VerifyResult result = GameFiles.verifyHomeAgainstOffer(home, offer, null, new AtomicBoolean(false));
         assertTrue(result.isOk());
         assertEquals(0, result.faIssueCount());
         assertEquals(0, result.fafIssueCount());

@@ -52,12 +52,12 @@ namespace
   )
   {
     static constexpr auto kTokens = std::to_array<std::string_view>({
-      "hyper-v",     "vethernet", "wsl",      "docker",  "virtualbox", "vmware",  "vbox",     "wintun", "wireguard",
-      "tailscale",   "zerotier",  "openvpn",  "nordlynx", "hamachi",    "radmin",  "tap-windows", "km-test", "virtual",
-      "vpn",         "tunnel",    "bluetooth", "teredo", "isatap",     "npcap",
+      "hyper-v",   "vethernet", "wsl",      "docker",  "virtualbox", "vmware",  "vbox",   "wintun",
+      "wireguard", "tailscale", "zerotier", "openvpn", "nordlynx",   "hamachi", "radmin", "tap-windows",
+      "km-test",   "virtual",   "vpn",      "tunnel",  "bluetooth",  "teredo",  "isatap", "npcap",
     });
     for (const std::string_view token : kTokens) {
-      if (lowerName.find(token) != std::string_view::npos) {
+      if (lowerName.contains(token)) {
         return true;
       }
     }
@@ -82,8 +82,8 @@ namespace
   )
   {
     static constexpr auto kPrefixes = std::to_array<std::string_view>({
-      "docker", "br-", "veth", "virbr", "vboxnet", "vmnet", "tun", "tap", "utun", "wg",
-      "tailscale", "zt", "cni", "flannel", "podman", "lxc", "lxd", "awdl", "llw", "bridge",
+      "docker",    "br-", "veth", "virbr",   "vboxnet", "vmnet", "tun", "tap",  "utun", "wg",
+      "tailscale", "zt",  "cni",  "flannel", "podman",  "lxc",   "lxd", "awdl", "llw",  "bridge",
     });
     for (const std::string_view prefix : kPrefixes) {
       if (lowerName.starts_with(prefix)) {
@@ -121,8 +121,7 @@ std::vector<scfa::online::OwnNetwork> scfa::online::OwnNetworks()
       continue;
     }
     const bool virtualType = adapter->IfType != IF_TYPE_ETHERNET_CSMACD && adapter->IfType != IF_TYPE_IEEE80211;
-    const bool virtualName =
-      IsVirtualAdapterName(LowerWideAscii(adapter->Description)) ||
+    const bool virtualName = IsVirtualAdapterName(LowerWideAscii(adapter->Description)) ||
       IsVirtualAdapterName(LowerWideAscii(adapter->FriendlyName));
     const bool isVirtual = virtualType || virtualName;
     for (auto* unicast = adapter->FirstUnicastAddress; unicast != nullptr; unicast = unicast->Next) {

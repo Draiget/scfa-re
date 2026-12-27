@@ -1075,7 +1075,9 @@ struct scfa::online::PhoneShare::Impl
     struct ActiveGuard
     {
       std::atomic<int>& count;
-      explicit ActiveGuard(std::atomic<int>& c)
+      explicit ActiveGuard(
+        std::atomic<int>& c
+      )
         : count(c)
       {
         ++count;

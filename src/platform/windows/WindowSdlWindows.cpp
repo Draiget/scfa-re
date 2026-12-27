@@ -314,7 +314,15 @@ namespace platform::window::sdl
 
   void ClearTextInput() {}
 
-  void PrepareTextInput(bool, int, int, int, int, int) {}
+  void PrepareTextInput(
+    bool,
+    int,
+    int,
+    int,
+    int,
+    int
+  )
+  {}
 
   float ScreenMillimetres()
   {

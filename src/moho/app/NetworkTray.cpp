@@ -781,7 +781,8 @@ namespace
       &Binding<&OpenGameFilesBody>,
       nullptr,
       "<global>",
-      "bool, string ScfaAndroid_OpenGameFiles() - requests reopening Android's Game files setup screen after the game exits."
+      "bool, string ScfaAndroid_OpenGameFiles() - requests reopening Android's Game files setup screen after the game "
+      "exits."
     );
   }
 

@@ -11,11 +11,11 @@ The Android app needs Forged Alliance's files and FAF's game files before its fi
    Then press **Start sharing**. The tab shows a QR code, the computer's address and a six-digit PIN.
 2. On the phone, do one of these:
    - Scan the QR code with the camera and open the link. The app opens and takes the game files the phone lacks at once. Without the app, the page that opens says to install it, and its **Open in the app** works afterwards.
-   - In the app's first-start page, press **From computer**. Computers that share on the network show up in the list. Pick one and enter the PIN, or scan the QR code directly inside **From computer** with the built-in camera scanner. If the QR address can't be reached (for example, a VPN or virtual adapter), the app falls back to the address announced over LAN multicast. This also takes the files again when the phone has them already: open **Options > Game files** in the launcher (which restarts into setup) or hold the app's icon and choose **Game files**.
+   - In the app's first-start page, choose **Game files** at the bottom if you want a custom folder on device storage (such as `/sdcard/SCFA`) instead of **Default (internal)**, then tap **Scan QR** (built-in camera scanner) or **PC / PIN** (lists computers that share on the network and lets you enter the PIN or IP manually). Once game files are installed, **PC / PIN** becomes **PC / UI mods**. If the QR address can't be reached (for example, a VPN or virtual adapter), the app falls back to the address announced over LAN multicast. You can reopen this screen later from **Options > Game files > Open** in the launcher (which saves preferences and restarts into setup) or by holding the app's icon and choosing **Game files**.
    - If no computer shows up, enter the address and the PIN by hand.
 3. The app takes the UI mods first, then Forged Alliance's files, then FAF's. Both sides show transferred volume, speed and smoothed ETA. If the phone disconnects or closes, the computer shows a paused state. Keep the game open on the computer until the app says **Ready**; once the phone reports completion, sharing stops automatically and the computer shows a notification.
 
-A phone that has the game files gets the UI mods alone: open **Options > Game files** (or hold the app's icon and choose **Game files**), then **From computer** and **UI mods only**. Re-importing from a computer, a local folder or FAF checks existing files (size and archive structure) and transfers only missing or invalid ones, and **Game files** also includes a **Verify files** button beside **Play** for full archive CRC checking and deleting corrupted files without resetting the app.
+A phone that has the game files gets the UI mods alone: open **Options > Game files** (or hold the app's icon and choose **Game files**), then **PC / UI mods** and **UI mods only**. Re-importing from a computer checks existing files (size and archive structure) and transfers only missing or invalid ones, and **Game files** also includes a **Verify files** button beside **Play** to compare all FA and FAF files against the computer's share (missing files, size mismatches, and full archive CRC32) with one-tap **Repair**.
 
 The phone and the computer must be on the same network. When Windows asks whether the game may use the network, allow it on private networks. Otherwise the phone can't reach the computer.
 
@@ -25,9 +25,9 @@ The tab exists on Windows, Linux and macOS. The Android build has no tab, becaus
 
 | Name in the share | Taken from | Goes to on the phone |
 |---|---|---|
-| `fa/<folder>/...` | `gamedata`, `fonts`, `sounds`, `movies` and `maps` below `fa_path` | `fa/` (as *Choose folder* lays it out) |
+| `fa/<folder>/...` | `gamedata`, `fonts`, `sounds`, `movies` and `maps` below `fa_path` | `fa/` |
 | `faf/bin/init_faf.lua` | FAF's data folder | (not used, see below) |
-| `faf/gamedata/<package>.nx2` | FAF's data folder, the ten packages FAF's init file mounts | `.faforever/gamedata/` |
+| `faf/gamedata/<package>.nx2` | FAF's data folder, the ten packages FAF's init file mounts | `faf/gamedata/` (legacy `.faforever/` is migrated automatically) |
 | `mods/<folder>/...` | the folders of the UI mods that are on when the sharing starts, without what starts with a dot | `shared-mods/`, then the player's mods |
 | `mods/list.json` | made for the share: those mods' names, versions and UIDs, as a profile file (Options > Profile) without a profile | `shared-mods/` |
 
@@ -75,5 +75,5 @@ The share borrows [LocalSend](https://github.com/localsend/localsend)'s protocol
 | Which UI mods go, and turning them on on the phone | `ForShare`, `TakeShared` in `data/scfa/modules/lua/ui/launcher/profilefile.lua` |
 | Where a mounted mod is on the computer | `src/moho/app/ModFolder.h`, `.cpp` |
 | Moving them to the player's mods | `src/moho/app/SharedMods.h`, `.cpp`, `FafLibrary_TakeSharedMods` in `src/moho/app/LauncherLibrary.cpp` |
-| App: finding computers, the PIN, the download | `android/.../PcShare.java`, `QrScanActivity.java`, `TransferStats.java`, `GameFiles.receive`, `GameFiles.receiveMods`, `FafFiles.download` |
-| Tests | `tests/online/PhoneShareTests.cpp`, `tests/online/QrCodeTests.cpp` (`scfa_online_tests`), `tests/lua/LuaLauncherProfileFileTests.cpp` (`scfa_lua_tests`) |
+| App: finding computers, the PIN, the download | `android/.../PcShare.java`, `QrScanActivity.java`, `RestartToSetupActivity.java`, `TransferStats.java`, `GameFiles.receive`, `GameFiles.receiveMods`, `GameFiles.verifyHomeAgainstOffer`, `FafFiles.download` |
+| Tests | `tests/online/PhoneShareTests.cpp`, `tests/online/QrCodeTests.cpp` (`scfa_online_tests`), `tests/lua/LuaLauncherProfileFileTests.cpp` (`scfa_lua_tests`), `android/.../GameFilesStorageTest.java`, `GameFilesVerifyTest.java`, `PcShareTest.java`, `TransferStatsTest.java` |

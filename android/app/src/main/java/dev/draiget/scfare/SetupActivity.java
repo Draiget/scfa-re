@@ -1005,7 +1005,7 @@ public class SetupActivity extends Activity {
         }
         pcTransferActive = true;
         AtomicReference<GameFiles.Result> mods = new AtomicReference<>();
-        run(GameFiles.Kind.FA, R.string.receiving, R.string.receive_failed, progress -> {
+        run(GameFiles.Kind.FA, R.string.receiving, R.string.receive_failed, false, progress -> {
             AtomicReference<PcShare.Offer> offer = new AtomicReference<>();
             GameFiles.Result asked = ask(host, port, pin, offer);
             if (asked != null) {
@@ -1132,6 +1132,10 @@ public class SetupActivity extends Activity {
      * runs once it went well.
      */
     private void run(GameFiles.Kind kind, int working, int failed, Job job, Runnable then) {
+        run(kind, working, failed, true, job, then);
+    }
+
+    private void run(GameFiles.Kind kind, int working, int failed, boolean clearVerify, Job job, Runnable then) {
         ProgressBar bar = progress(kind);
         TextView status = status(kind);
         busy = true;
@@ -1162,7 +1166,7 @@ public class SetupActivity extends Activity {
             synchronized (GameFiles.IMPORT) {
                 result = job.run(progress);
             }
-            runOnUiThread(() -> done(kind, failed, result, then));
+            runOnUiThread(() -> done(kind, failed, clearVerify, result, then));
         }, "setup " + kind).start();
     }
 
@@ -1206,7 +1210,7 @@ public class SetupActivity extends Activity {
         };
     }
 
-    private void done(GameFiles.Kind kind, int failed, GameFiles.Result result, Runnable then) {
+    private void done(GameFiles.Kind kind, int failed, boolean clearVerify, GameFiles.Result result, Runnable then) {
         if (isFinishing() || isDestroyed()) {
             return; // stopped with the page (stopImport), and no other import after this one either
         }
@@ -1214,8 +1218,12 @@ public class SetupActivity extends Activity {
         progress(kind).setVisibility(ProgressBar.INVISIBLE);
         switch (result.status) {
             case OK -> {
-                GameFiles.clearLastVerify(this);
-                say(kind, getText(R.string.ready), R.color.good);
+                if (clearVerify) {
+                    GameFiles.clearLastVerify(this);
+                    say(kind, getText(R.string.ready), R.color.good);
+                } else {
+                    refreshStorageAndStatuses();
+                }
             }
             case NOT_GAME_FOLDER -> say(kind, getText(R.string.not_fa), R.color.bad);
             case ENCRYPTED -> say(kind, getText(R.string.encrypted), R.color.bad);

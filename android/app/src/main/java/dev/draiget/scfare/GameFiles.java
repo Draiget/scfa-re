@@ -142,12 +142,6 @@ final class GameFiles {
         final long repairBytes;
 
         VerifyResult(boolean cancelled, int archivesChecked, long bytesChecked, List<File> brokenFiles,
-                     List<String> brokenPaths, List<String> missingItems, boolean repairedFaPath) {
-            this(cancelled, archivesChecked, bytesChecked, brokenFiles, brokenPaths, missingItems, repairedFaPath,
-                0, 0L);
-        }
-
-        VerifyResult(boolean cancelled, int archivesChecked, long bytesChecked, List<File> brokenFiles,
                      List<String> brokenPaths, List<String> missingItems, boolean repairedFaPath,
                      int filesChecked, long repairBytes) {
             this.cancelled = cancelled;
@@ -860,126 +854,6 @@ final class GameFiles {
             .apply();
     }
 
-    static VerifyResult verifyHome(File home, Progress progress, AtomicBoolean cancelled) {
-        boolean repairedFaPath = repairFaPathIfNeeded(home);
-        List<File> brokenFiles = new ArrayList<>();
-        List<String> brokenPaths = new ArrayList<>();
-        List<String> missingItems = new ArrayList<>();
-
-        File faDir = new File(home, "fa");
-        File faGamedata = new File(faDir, "gamedata");
-        File fafDir = fafDirForHome(home);
-        String fafPrefix = fafDir.getName() + "/";
-        File fafGamedata = new File(fafDir, "gamedata");
-        File initFaf = new File(new File(fafDir, "bin"), "init_faf.lua");
-        File faPath = new File(fafDir, "fa_path.lua");
-
-        if (!faGamedata.isDirectory()) {
-            missingItems.add("fa/gamedata");
-        }
-        if (!fafGamedata.isDirectory()) {
-            missingItems.add(fafPrefix + "gamedata");
-        } else {
-            if (!new File(fafGamedata, "lua.nx2").isFile()) {
-                missingItems.add(fafPrefix + "gamedata/lua.nx2");
-            }
-            if (!new File(fafGamedata, "units.nx2").isFile()) {
-                missingItems.add(fafPrefix + "gamedata/units.nx2");
-            }
-        }
-        if (!initFaf.isFile() || initFaf.length() == 0) {
-            missingItems.add(fafPrefix + "bin/init_faf.lua");
-        }
-        if (!faPath.isFile() || faPath.length() == 0) {
-            missingItems.add(fafPrefix + "fa_path.lua");
-        } else if (parseFaPath(readTextOrEmpty(faPath)) == null) {
-            brokenFiles.add(faPath);
-            brokenPaths.add(fafPrefix + "fa_path.lua");
-        }
-
-        List<File> archives = new ArrayList<>();
-        List<File> faArchives = new ArrayList<>();
-        collectArchives(faGamedata, faArchives, 0);
-        if (faGamedata.isDirectory()) {
-            boolean hasScd = false;
-            for (File f : faArchives) {
-                if (f.getName().toLowerCase(Locale.ROOT).endsWith(".scd")) {
-                    hasScd = true;
-                    break;
-                }
-            }
-            if (!hasScd) {
-                missingItems.add("fa/gamedata/*.scd");
-            }
-        }
-        archives.addAll(faArchives);
-        collectArchives(fafGamedata, archives, 0);
-        archives.sort(Comparator.comparing(File::getPath));
-
-        long[] expectedPerArchive = new long[archives.size()];
-        long totalBytes = 0;
-        for (int i = 0; i < archives.size(); i++) {
-            File archive = archives.get(i);
-            long expected = 0;
-            try (ZipFile zip = new ZipFile(archive)) {
-                Enumeration<? extends ZipEntry> entries = zip.entries();
-                while (entries.hasMoreElements()) {
-                    ZipEntry entry = entries.nextElement();
-                    long sz = entry.getSize();
-                    if (!entry.isDirectory() && sz > 0) {
-                        expected += sz;
-                    }
-                }
-            } catch (IOException | RuntimeException | java.util.zip.ZipError e) {
-                expected = archive.length();
-            }
-            if (expected <= 0) {
-                expected = Math.max(archive.length(), 1L);
-            }
-            expectedPerArchive[i] = expected;
-            totalBytes += expected;
-        }
-
-        byte[] buffer = new byte[256 * 1024];
-        CRC32 crc = new CRC32();
-        long done = 0;
-        long bytesChecked = 0;
-        int archivesChecked = 0;
-
-        for (int i = 0; i < archives.size(); i++) {
-            if (cancelled.get()) {
-                return new VerifyResult(true, archivesChecked, bytesChecked, brokenFiles, brokenPaths, missingItems,
-                    repairedFaPath);
-            }
-            File archive = archives.get(i);
-            long archiveExpected = expectedPerArchive[i];
-            long readBytes = verifyZipArchiveCrc(archive, buffer, crc, done, totalBytes, i, archives.size(),
-                progress, cancelled);
-            if (cancelled.get()) {
-                return new VerifyResult(true, archivesChecked, bytesChecked, brokenFiles, brokenPaths, missingItems,
-                    repairedFaPath);
-            }
-            archivesChecked++;
-            if (readBytes < 0) {
-                brokenFiles.add(archive);
-                brokenPaths.add(relativeHomePath(home, archive));
-            } else {
-                bytesChecked += readBytes;
-            }
-            done += archiveExpected;
-            if (progress != null) {
-                progress.copied(Math.min(done, totalBytes), totalBytes, i + 1, archives.size());
-            }
-        }
-
-        for (String folderName : FA_FOLDERS) {
-            collectUnreadableNonArchives(new File(faDir, folderName), home, brokenFiles, brokenPaths, 0);
-        }
-
-        return new VerifyResult(false, archivesChecked, bytesChecked, brokenFiles, brokenPaths, missingItems,
-            repairedFaPath);
-    }
-
     private static final class ArchiveCheck {
         final File file;
         final String displayPath;
@@ -1042,9 +916,18 @@ final class GameFiles {
                 continue;
             }
             filesChecked++;
+            boolean isInitFaf = "faf/bin/init_faf.lua".equals(shared.name);
             if (!target.isFile()) {
                 missingItems.add(displayPath);
                 repairBytes += Math.max(0L, shared.size);
+            } else if (isInitFaf) {
+                // FafFiles always downloads init_faf.lua from FAF's servers, not the PC share, so its byte size may
+                // legitimately differ from the PC's copy (different FAF version or line endings).
+                if (!target.canRead() || target.length() == 0) {
+                    brokenFiles.add(target);
+                    brokenPaths.add(displayPath);
+                    repairBytes += Math.max(0L, shared.size);
+                }
             } else if (!target.canRead() || target.length() != shared.size) {
                 brokenFiles.add(target);
                 brokenPaths.add(displayPath);
@@ -1229,34 +1112,6 @@ final class GameFiles {
                 out.add(child);
             }
         }
-    }
-
-    private static void collectUnreadableNonArchives(File dir, File home, List<File> brokenFiles,
-                                                     List<String> brokenPaths, int depth) {
-        if (depth > MAX_SCAN_DEPTH) {
-            return;
-        }
-        File[] children = dir.listFiles();
-        if (children == null) {
-            return;
-        }
-        for (File child : children) {
-            if (child.isDirectory()) {
-                collectUnreadableNonArchives(child, home, brokenFiles, brokenPaths, depth + 1);
-            } else if (!isZipArchiveName(child.getName()) && !child.canRead()) {
-                brokenFiles.add(child);
-                brokenPaths.add(relativeHomePath(home, child));
-            }
-        }
-    }
-
-    private static String relativeHomePath(File home, File file) {
-        String homePath = home.getAbsolutePath();
-        String filePath = file.getAbsolutePath();
-        if (filePath.startsWith(homePath + File.separator)) {
-            return filePath.substring(homePath.length() + 1).replace(File.separatorChar, '/');
-        }
-        return file.getName();
     }
 
     static int deleteFiles(File home, List<File> files) {

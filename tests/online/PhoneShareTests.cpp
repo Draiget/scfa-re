@@ -1664,7 +1664,10 @@ TEST(
   fs::remove_all(cache);
 }
 
-TEST(PhoneShareTest, PhysicalAdaptersOutrankVirtualAndVpnRoutes)
+TEST(
+  PhoneShareTest,
+  PhysicalAdaptersOutrankVirtualAndVpnRoutes
+)
 {
   using scfa::online::OrderPhoneShareAddresses;
   using scfa::online::OwnNetwork;
@@ -1695,7 +1698,10 @@ TEST(PhoneShareTest, PhysicalAdaptersOutrankVirtualAndVpnRoutes)
   EXPECT_EQ(physicalOrdered[2], "10.0.0.5");
 }
 
-TEST_F(Share, SessionDoneAndCancelUpdateState)
+TEST_F(
+  Share,
+  SessionDoneAndCancelUpdateState
+)
 {
   Start();
   const Reply bad = Post(port, "/api/localsend/v2/done?sessionId=unknown");
@@ -1724,7 +1730,10 @@ TEST_F(Share, SessionDoneAndCancelUpdateState)
   EXPECT_FALSE(share.State().cancelled);
 }
 
-TEST_F(Share, SessionPlanUpdatesPlannedTotals)
+TEST_F(
+  Share,
+  SessionPlanUpdatesPlannedTotals
+)
 {
   Start();
   EXPECT_EQ(Post(port, "/api/localsend/v2/plan?sessionId=unknown&bytes=100&files=1").status, 403);
