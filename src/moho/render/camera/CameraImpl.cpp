@@ -2436,7 +2436,7 @@ void moho::CameraImpl::TargetManual(
   TimedMoveInit(seconds, 0.0f);
 
   mCurrentPitch = pitch;
-  mHeadingZoom = NormalizeQuadrantRelative(heading, mHeading);
+  mHeadingZoom = NormalizeQuadrantRelative(heading, mTimedMoveHeading);
   mNearZoom = zoom;
   mTargetLocation = position;
 
