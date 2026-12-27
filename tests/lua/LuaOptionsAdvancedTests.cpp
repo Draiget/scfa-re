@@ -423,6 +423,7 @@ namespace
   )
   {
     const char* const rows[] = {
+      "scfa_block_windows_key",
       "scfa_visual_preset",
       "display_monitor",
       "fps_limit",
