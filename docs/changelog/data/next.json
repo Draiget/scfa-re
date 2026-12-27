@@ -1,8 +1,8 @@
 {
   "version": "next",
-  "date": "2026-12-27",
+  "date": "2026-12-28",
   "previous": "2026.12.005",
-  "commit": "1e9fe8bbe3f31dcd89c3a334860b8154b26c4ad5",
+  "commit": "e43ff2f70aa7cb30d854e6055045eeeed102057a",
   "areas": [
     {
       "name": "Speed",
@@ -79,6 +79,13 @@
           "text": "Messages that take another player's units without asking are ignored in new games, once every player's game has this check.",
           "commits": [
             "b36e07ccd"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Tanks ordered together with large aircraft keep close formation, and nobody can teleport outside the playable area.",
+          "commits": [
+            "cbe1e30f3"
           ]
         }
       ]
@@ -323,6 +330,20 @@
           "commits": [
             "49d0f9228"
           ]
+        },
+        {
+          "type": "fixed",
+          "text": "A second press on pause while the game is already pausing is ignored, and a hosted map is found when its folder name ends with a version.",
+          "commits": [
+            "5742c320e"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "A factory's queue shows the right units at once after you drag an entry to another place.",
+          "commits": [
+            "e43ff2f70"
+          ]
         }
       ]
     },
@@ -551,6 +572,26 @@
           "pulls": [
             1267
           ]
+        },
+        {
+          "type": "fixed",
+          "text": "Small wrecks leave visible pieces of torn metal that thin out as you zoom away.",
+          "commits": [
+            "c2339ed15"
+          ],
+          "pulls": [
+            1280
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "The first group of units destroyed on Direct3D 12 causes a shorter pause.",
+          "commits": [
+            "c2339ed15"
+          ],
+          "pulls": [
+            1280
+          ]
         }
       ]
     },
@@ -655,7 +696,7 @@
       "entries": [
         {
           "type": "new",
-          "text": "**10 new Lua functions** for mods and interface scripts: `CLobby:FetchFromPeer`, `CMauiControl:SetDrawApart`, `FafGameFiles_InstallMod`, `FafLibrary_BugReportInfo`, `FafLibrary_SendBugReport`, `FafLibrary_ShowBugReports`, `ScfaLanShare_Give`, `ScfaLanShare_State` and 2 more. [What each one does](https://github.com/Draiget/scfa-re/blob/master/docs/reference/lua-added.md).",
+          "text": "**22 new Lua functions** for mods and interface scripts: `CameraImpl:MoveToPosition`, `CLobby:FetchFromPeer`, `CMauiControl:SetDrawApart`, `CMauiControl:SetKeepHidden`, `CUIWorldView:SetIgnoreUnits`, `FafGameFiles_InstallMod`, `FafLibrary_BugReportInfo`, `FafLibrary_SendBugReport` and 14 more. [What each one does](https://github.com/Draiget/scfa-re/blob/master/docs/reference/lua-added.md).",
           "made": "lua"
         },
         {

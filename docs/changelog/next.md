@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2026-12-27 · up to [`1e9fe8b`](https://github.com/Draiget/scfa-re/commit/1e9fe8bbe3f31dcd89c3a334860b8154b26c4ad5) · changes since [2026.12.005](2026.12.005.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.005...master)
+On master, in no release yet. Last change 2026-12-28 · up to [`e43ff2f`](https://github.com/Draiget/scfa-re/commit/e43ff2f70aa7cb30d854e6055045eeeed102057a) · changes since [2026.12.005](2026.12.005.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.005...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 23 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 1 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 6 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 54
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 23 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 1 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 7 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 58
 
 ## Speed
 
@@ -20,6 +20,7 @@ On master, in no release yet. Last change 2026-12-27 · up to [`1e9fe8b`](https:
 - <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> New lobby option Build From Range: engineers build from as far away as they can reach, and stop where they reach the most of what they have queued, so they drive less. Every player needs this engine. [#1158](https://github.com/Draiget/scfa-re/pull/1158) <a href="https://github.com/Draiget/scfa-re/commit/2bb3896e5" title="Commit 2bb3896"><img src="badges/commit.svg" alt="commit 2bb3896" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Factories that assist each other in a circle no longer freeze the game, engineers never help build an enemy's structure, and canceling a queued upgrade keeps the one before it. <a href="https://github.com/Draiget/scfa-re/commit/f7dbdac48" title="Commit f7dbdac"><img src="badges/commit.svg" alt="commit f7dbdac" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Messages that take another player's units without asking are ignored in new games, once every player's game has this check. <a href="https://github.com/Draiget/scfa-re/commit/b36e07ccd" title="Commit b36e07c"><img src="badges/commit.svg" alt="commit b36e07c" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Tanks ordered together with large aircraft keep close formation, and nobody can teleport outside the playable area. <a href="https://github.com/Draiget/scfa-re/commit/cbe1e30f3" title="Commit cbe1e30"><img src="badges/commit.svg" alt="commit cbe1e30" height="14" align="absmiddle"></a>
 
 ## Interface
 
@@ -48,6 +49,8 @@ On master, in no release yet. Last change 2026-12-27 · up to [`1e9fe8b`](https:
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> The text of the save vote stays inside its panel, however long it is. [#1243](https://github.com/Draiget/scfa-re/pull/1243) <a href="https://github.com/Draiget/scfa-re/commit/86ca733de" title="Commit 86ca733"><img src="badges/commit.svg" alt="commit 86ca733" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> The camera turns back at the same speed at every frame rate after you rotate it. [#1248](https://github.com/Draiget/scfa-re/pull/1248) <a href="https://github.com/Draiget/scfa-re/commit/bef22bd2c" title="Commit bef22bd"><img src="badges/commit.svg" alt="commit bef22bd" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Russian, Polish and other letters can always be typed, and an order you are placing stays when a selected unit dies. <a href="https://github.com/Draiget/scfa-re/commit/49d0f9228" title="Commit 49d0f92"><img src="badges/commit.svg" alt="commit 49d0f92" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> A second press on pause while the game is already pausing is ignored, and a hosted map is found when its folder name ends with a version. <a href="https://github.com/Draiget/scfa-re/commit/5742c320e" title="Commit 5742c32"><img src="badges/commit.svg" alt="commit 5742c32" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> A factory's queue shows the right units at once after you drag an entry to another place. <a href="https://github.com/Draiget/scfa-re/commit/e43ff2f70" title="Commit e43ff2f"><img src="badges/commit.svg" alt="commit e43ff2f" height="14" align="absmiddle"></a>
 
 ## Launcher
 
@@ -73,6 +76,7 @@ On master, in no release yet. Last change 2026-12-27 · up to [`1e9fe8b`](https:
 ## Graphics
 
 - <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> Above Full HD, a profile without a saved Render resolution, as each new one, draws the 3D view at 75% of each side, but not under Full HD; Options > Video has it as Default. [#949](https://github.com/Draiget/scfa-re/pull/949) <a href="https://github.com/Draiget/scfa-re/commit/b9b015a81" title="Commit b9b015a"><img src="badges/commit.svg" alt="commit b9b015a" height="14" align="absmiddle"></a>
+- <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> The first group of units destroyed on Direct3D 12 causes a shorter pause. [#1280](https://github.com/Draiget/scfa-re/pull/1280) <a href="https://github.com/Draiget/scfa-re/commit/c2339ed15" title="Commit c2339ed"><img src="badges/commit.svg" alt="commit c2339ed" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Far hills no longer show dark triangles when Ground depth is on. <a href="https://github.com/Draiget/scfa-re/commit/99b189b62" title="Commit 99b189b"><img src="badges/commit.svg" alt="commit 99b189b" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Range rings no longer become overly thick when Render Scale is below 100%. [#1160](https://github.com/Draiget/scfa-re/pull/1160) <a href="https://github.com/Draiget/scfa-re/commit/5ce54fe80" title="Commit 5ce54fe"><img src="badges/commit.svg" alt="commit 5ce54fe" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Mantises, Seraphim units and some others keep their team colour when you zoom out, instead of turning black or grey. <a href="https://github.com/Draiget/scfa-re/commit/088351dd1" title="Commit 088351d"><img src="badges/commit.svg" alt="commit 088351d" height="14" align="absmiddle"></a>
@@ -81,6 +85,7 @@ On master, in no release yet. Last change 2026-12-27 · up to [`1e9fe8b`](https:
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Small letters and numbers of the interface are sharper: their top row of pixels is as clear as the rest. [#1235](https://github.com/Draiget/scfa-re/pull/1235) <a href="https://github.com/Draiget/scfa-re/commit/25e529bdf" title="Commit 25e529b"><img src="badges/commit.svg" alt="commit 25e529b" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Wrecks show more of the burnt metal, their scraps are smaller and fit the size of the unit, and the first wreck of a match no longer causes a pause on Direct3D 12. [#1229](https://github.com/Draiget/scfa-re/pull/1229) <a href="https://github.com/Draiget/scfa-re/commit/b263c0394" title="Commit b263c03"><img src="badges/commit.svg" alt="commit b263c03" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Overlapping explosions no longer turn grass blue, and more of the ground shows through the ash around craters and wrecks. [#1267](https://github.com/Draiget/scfa-re/pull/1267) <a href="https://github.com/Draiget/scfa-re/commit/58a8ab127" title="Commit 58a8ab1"><img src="badges/commit.svg" alt="commit 58a8ab1" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Small wrecks leave visible pieces of torn metal that thin out as you zoom away. [#1280](https://github.com/Draiget/scfa-re/pull/1280) <a href="https://github.com/Draiget/scfa-re/commit/c2339ed15" title="Commit c2339ed"><img src="badges/commit.svg" alt="commit c2339ed" height="14" align="absmiddle"></a>
 
 ## Network
 
@@ -102,7 +107,7 @@ On master, in no release yet. Last change 2026-12-27 · up to [`1e9fe8b`](https:
 
 ## Lua API and mods
 
-- <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> **10 new Lua functions** for mods and interface scripts: `CLobby:FetchFromPeer`, `CMauiControl:SetDrawApart`, `FafGameFiles_InstallMod`, `FafLibrary_BugReportInfo`, `FafLibrary_SendBugReport`, `FafLibrary_ShowBugReports`, `ScfaLanShare_Give`, `ScfaLanShare_State` and 2 more. [What each one does](https://github.com/Draiget/scfa-re/blob/master/docs/reference/lua-added.md).
+- <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> **22 new Lua functions** for mods and interface scripts: `CameraImpl:MoveToPosition`, `CLobby:FetchFromPeer`, `CMauiControl:SetDrawApart`, `CMauiControl:SetKeepHidden`, `CUIWorldView:SetIgnoreUnits`, `FafGameFiles_InstallMod`, `FafLibrary_BugReportInfo`, `FafLibrary_SendBugReport` and 14 more. [What each one does](https://github.com/Draiget/scfa-re/blob/master/docs/reference/lua-added.md).
 - <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> New console variable `wnd_SwitchDisplayMode` (default 0) lets full screen switch the display to the chosen resolution, as before. [#1154](https://github.com/Draiget/scfa-re/pull/1154) <a href="https://github.com/Draiget/scfa-re/commit/dbc10cc9a" title="Commit dbc10cc"><img src="badges/commit.svg" alt="commit dbc10cc" height="14" align="absmiddle"></a>
 - <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> FafOnline_Games gives each player whom FAF's lobby told us about an id, and says whether they are a friend or a foe. [#1177](https://github.com/Draiget/scfa-re/pull/1177) <a href="https://github.com/Draiget/scfa-re/commit/0f8d53bb1" title="Commit 0f8d53b"><img src="badges/commit.svg" alt="commit 0f8d53b" height="14" align="absmiddle"></a>
 
