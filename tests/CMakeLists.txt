@@ -1565,7 +1565,7 @@ add_test(NAME ui_shape COMMAND scfa_ui_shape_tests)
 set_tests_properties(ui_shape PROPERTIES LABELS "UI")
 
 # The cell under the cursor that the `Camera_Cursor_OCell` engine stat shows (moho/ui/CursorCell.h).
-add_executable(scfa_ui_cursor_tests EXCLUDE_FROM_ALL ui/CursorCellTests.cpp)
+add_executable(scfa_ui_cursor_tests EXCLUDE_FROM_ALL ui/CursorCellTests.cpp ui/TypedLetterTests.cpp)
 target_link_libraries(scfa_ui_cursor_tests PRIVATE scfa_engine gtest_main)
 set_target_properties(scfa_ui_cursor_tests PROPERTIES FOLDER "Tests/UI")
 add_test(NAME ui_cursor COMMAND scfa_ui_cursor_tests)
