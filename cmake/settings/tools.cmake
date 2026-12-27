@@ -751,7 +751,7 @@ scfa_image(distroless RELEASE gcr.io/distroless/static-debian13:nonroot@sha256:8
   NOTES https://www.debian.org/releases/
   UNASKED "an image of a whole system: OSV has its packages, not the image"
   FOR "mpemu-server (tools/deploy): nothing but the program")
-scfa_image(server RELEASE ubuntu:24.04@sha256:fe81560990fae86dc4743202b2cb4d3df98d0bcf949173cecef15ce1127ef852
+scfa_image(server RELEASE ubuntu:24.04@sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134f690a5521a22e7904249ed82f09
   PROOF "the C library of this image plays the simulation: recorded games in it"
   NEWEST ubuntu-lts
   NOTES https://documentation.ubuntu.com/release-notes/
