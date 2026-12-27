@@ -73,7 +73,7 @@ jobs:
     if: github.repository == 'Draiget/scfa-re'
     needs: graphs
     runs-on: ubuntu-24.04
-    container: ubuntu:22.04@sha256:076e7bf82319619f28dd0aa9c02ab34b055ad37100395b4f49a2ffba04fb5e11
+    container: ubuntu:22.04@sha256:f8094bc50f643efc04935a4bc01e4050c7e117cfaefc6653c8215aa876f7762f
     timeout-minutes: 20
     outputs:
       state: ${{ steps.plan.outputs.state }}
