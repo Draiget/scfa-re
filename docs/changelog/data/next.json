@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-28",
   "previous": "2026.12.005",
-  "commit": "79a65f8e191da2616a9fbbc0292eb9bc17933653",
+  "commit": "e882a8d2307afcebd861483f3518a974f8c14f44",
   "areas": [
     {
       "name": "Speed",
@@ -50,6 +50,13 @@
           "text": "Large games with many patrolling engineers run a little faster.",
           "commits": [
             "1e9fe8bbe"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Large games no longer stutter for a moment when units get an order for a large area.",
+          "commits": [
+            "5acf6a733"
           ]
         }
       ]
