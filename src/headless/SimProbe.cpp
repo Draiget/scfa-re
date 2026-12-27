@@ -13,6 +13,7 @@
 #include "moho/sim/SimBeatTimes.h"
 #include "moho/sim/SimBlockLane.h"
 #include "moho/sim/SimDriver.h"
+#include "moho/sim/SimWorkerPool.h"
 #include "moho/sim/WldSessionState.h"
 #include "platform/PlatformDefines.h"
 #include "scfa/core/utils/Logging.h"
@@ -413,7 +414,8 @@ namespace
     const double c,
     const double k,
     const std::vector<int>& repeated,
-    const double seconds
+    const double seconds,
+    const unsigned int workers
   )
   {
     std::FILE* const file = std::fopen(path.c_str(), "w");
@@ -422,7 +424,10 @@ namespace
       return;
     }
     std::fprintf(
-      file, "{\"format\": 1, \"cpu\": null, \"workers\": 0, \"source\": \"game\", \"seconds\": %.2f,\n", seconds
+      file,
+      "{\"format\": 1, \"cpu\": null, \"workers\": %u, \"source\": \"game\", \"seconds\": %.2f,\n",
+      workers,
+      seconds
     );
     std::fprintf(file, " \"steps\": [");
     for (std::size_t i = 0; i < steps.size(); ++i) {
@@ -576,6 +581,8 @@ namespace
 
     SProbeParts parts;
     ERunEnd end = PlayProbe(replay, start, parts);
+    // A retry only repairs individual steps and can fail, leaving the first run intact.
+    const unsigned int workers = moho::CSimWorkerPool::Get().WorkerCount();
     const double firstRun = secondsSince();
     std::vector<int> disturbed;
     if (end == ERunEnd::Done) {
@@ -641,10 +648,12 @@ namespace
       sweep += x.sweepMs;
     }
     scfa::Logf(
-      "simprobe: done in %.1f s%s, %zu collections (mark %.1f ms, sweep %.1f ms), G(H) = %.3f + %.3e H ms, %.3f ms at "
+      "simprobe: done in %.1f s%s, %u workers, %zu collections (mark %.1f ms, sweep %.1f ms), G(H) = %.3f + %.3e H ms, "
+      "%.3f ms at "
       "%d units: CPUBenchmark %d",
       seconds,
       end == ERunEnd::Limit ? " (the time limit)" : "",
+      workers,
       collections.size(),
       mark,
       sweep,
@@ -655,7 +664,7 @@ namespace
       score
     );
     if (!curvePath.empty()) {
-      WriteCurve(curvePath, steps, collections, c, k, disturbed, seconds);
+      WriteCurve(curvePath, steps, collections, c, k, disturbed, seconds, workers);
     }
     scfa::headless::SProbeCurve curve;
     curve.build = scfa::headless::PROBE_Build();
