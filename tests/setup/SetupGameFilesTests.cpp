@@ -294,6 +294,13 @@ TEST_F(
     }
   }
   EXPECT_STRNE(scfa::update::FafServerNamed("main-ru").tokenFile, scfa::update::FafServerNamed("test-ru").tokenFile);
+  // Our own master server is reached the way FAF is.
+  for (const char* const name : {"main", "test"}) {
+    EXPECT_STREQ(scfa::update::FafServerNamed(name).master, "https://scfare-master.draiget.dev");
+    EXPECT_STREQ(
+      scfa::update::FafServerNamed(std::string(name) + "-ru").master, "https://scfare-master-ru.draiget.dev"
+    );
+  }
   EXPECT_STREQ(scfa::update::FafServerNamed("elsewhere").name, "main");
 }
 

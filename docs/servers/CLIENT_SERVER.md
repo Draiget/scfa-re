@@ -4,7 +4,7 @@ In a server game one machine runs the only simulation and every player's game sh
 
 ## The master server
 
-The control service (`tools/cmd/control-service`, [CONTROL_SERVICE.md](CONTROL_SERVICE.md)) is the master server. It runs on our Kubernetes cluster at `scfare-master.draiget.dev` (the older name `c2s-scfa.draiget.dev` stays for games already released). It is never in a game's path: it lists hosts and games, signs players in with their FAF account, places lobbies and passes requests on.
+The control service (`tools/cmd/control-service`, [CONTROL_SERVICE.md](CONTROL_SERVICE.md)) is the master server. It runs on our Kubernetes cluster at `scfare-master.draiget.dev` (the older name `c2s-scfa.draiget.dev` stays for games already released). A launcher that reaches FAF through its relay in Russia uses `scfare-master-ru.draiget.dev`: the same server behind the same relay, for networks where Cloudflare hangs. It is never in a game's path: it lists hosts and games, signs players in with their FAF account, places lobbies and passes requests on.
 
 Two kinds of host appear in its list:
 

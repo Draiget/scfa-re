@@ -70,3 +70,16 @@ end
 function IsTest(name)
     return Base(name) == 'test'
 end
+
+--- The menus' items for the ways to the server behind an entry's name: each way's label, the entry it picks and
+--- whether it is the one in use.
+function Ways(name)
+    local base, region = Split(name)
+    local ways = {}
+    for _, way in kRegions do
+        local chosen = way.key == region
+        table.insert(ways, { name = Named(base, way.key), chosen = chosen,
+            label = chosen and T('Connection: %s', T(way.button)) or T(way.menu) })
+    end
+    return ways
+end

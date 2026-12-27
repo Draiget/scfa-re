@@ -108,7 +108,7 @@ namespace
 
   TEST_F(
     LuaLauncherServers,
-    TheMenusOfferTheOtherServerAndTheOtherWay
+    TheMenusOfferTheOtherServerAndBothWays
   )
   {
     RunInLauncher(R"LUA(
@@ -122,13 +122,22 @@ namespace
         return table.concat(labels, '|')
       end
       local function Same(got, want) assert(got == want, got) end
-      -- The other server keeps the way, and the other way keeps the server.
-      Same(Labels('main'), 'test=Play on the FAF test server (sign in there)|' ..
+      -- The other server keeps the way, the other way keeps the server, and the way in use is marked.
+      Same(Labels('main'), 'test=Play on the FAF test server (sign in there)|main=Connection: FAF directly|' ..
         'main-ru=Connect through the FAF relay in Russia (same server and account)')
       Same(Labels('main-ru'), 'test-ru=Play on the FAF test server (sign in there)|' ..
-        'main=Connect to FAF directly (same server and account)')
+        'main=Connect to FAF directly (same server and account)|main-ru=Connection: FAF relay in Russia')
       Same(Labels('test-ru'), 'main-ru=Back to the FAF main server as Scout|' ..
-        'test=Connect to FAF directly (same server and account)')
+        'test=Connect to FAF directly (same server and account)|test-ru=Connection: FAF relay in Russia')
+      -- Picking the way in use changes nothing; the other one is taken.
+      local pickItem
+      Widgets.Dropdown = function(anchor, items, pick) pickItem = pick end
+      local launcher = setmetatable({ lastStatus = { server = 'main-ru' }, ShowPage = function() end }, { __index = Launcher })
+      launcher:ProfileMenu(nil)
+      pickItem({ key = 'server:main-ru' })
+      assert(picked == nil, tostring(picked))
+      pickItem({ key = 'server:main' })
+      Same(picked, 'main')
     )LUA");
   }
 

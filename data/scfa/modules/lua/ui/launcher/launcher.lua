@@ -3793,8 +3793,9 @@ function Launcher:ShowProfile(login)
     end
 end
 
---- The account menu's items: the player's own FAF profile, the other FAF server, the other way to the one played on,
---- each game profile to switch to (the one in use marked), FAF's profile manager, and signing out. Also the index of the profile in use.
+--- The account menu's items: the player's own FAF profile, the other FAF server, the ways to the one played on and
+--- each game profile to switch to (the one in use marked in both), FAF's profile manager, and signing out. Also the
+--- index of the profile in use.
 function Launcher:ProfileMenuItems()
     local items = {}
     local status = self.lastStatus or {}
@@ -3816,10 +3817,8 @@ function Launcher:ProfileMenuItems()
                 table.insert(items, { label, key = 'server:' .. Servers.Named(server.name, region), color = C.warn })
             end
         end
-        for _, way in Servers.kRegions do
-            if way.key ~= region then
-                table.insert(items, { T(way.menu), key = 'server:' .. Servers.Named(base, way.key), color = C.text })
-            end
+        for _, way in Servers.Ways(status.server) do
+            table.insert(items, { way.label, key = 'server:' .. way.name, color = way.chosen and C.accent or C.text })
         end
     end
     local current = CurrentProfileIndex()
@@ -3850,7 +3849,10 @@ function Launcher:ProfileMenu(anchor)
         elseif item.key == 'signOut' or item.key == 'switchAccount' then
             launcher:SignOut(item.key == 'switchAccount')
         elseif type(item.key) == 'string' and string.sub(item.key, 1, 7) == 'server:' then
-            launcher:SetServer(string.sub(item.key, 8))
+            local name = string.sub(item.key, 8)
+            if name ~= launcher:ServerName() then
+                launcher:SetServer(name)
+            end
         elseif item.key == 'manage' then
             launcher:OpenScreen('Profiles', function(host, back)
                 import('/lua/ui/dialogs/profile.lua').CreateDialog(function()
@@ -5515,10 +5517,8 @@ local function BuildStatusBar(launcher, body)
                     '  -  ' .. KeptSignIn(server.account), key = Servers.Named(server.name, region),
                     color = chosen and C.accent or C.text })
             end
-            for _, way in Servers.kRegions do
-                if way.key ~= region then
-                    table.insert(items, { T(way.menu), key = Servers.Named(base, way.key), color = C.text })
-                end
+            for _, way in Servers.Ways(current) do
+                table.insert(items, { way.label, key = way.name, color = way.chosen and C.accent or C.text })
             end
             return Widgets.Dropdown(area, items, function(item)
                 if item.key ~= current then

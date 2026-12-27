@@ -128,17 +128,12 @@ namespace
   }
 
   /**
-   * Our master server (docs/servers/CLIENT_SERVER.md), the one this build lists when control-services.txt doesn't
-   * exist: its public name, reachable from anywhere (builds before it followed c2s-scfa.draiget.dev, which stays).
-   * Until it answers once it stays out of sight (ControlServiceClient::SetQuietUntilLive).
-   */
-  constexpr const char* kBuiltInControlService = "https://scfare-master.draiget.dev";
-
-  /**
    * Our control services (docs/servers/CONTROL_SERVICE.md) whose lobbies the launcher lists beside FAF's games: one
-   * address per line in control-services.txt in DataFolder() ('#' starts a comment), else kBuiltInControlService.
+   * address per line in control-services.txt in DataFolder() ('#' starts a comment), else `builtIn`.
    */
-  std::vector<std::string> ControlServiceAddresses()
+  std::vector<std::string> ControlServiceAddresses(
+    const std::string& builtIn
+  )
   {
     std::vector<std::string> out;
     const auto add = [&out](std::string line) {
@@ -167,7 +162,7 @@ namespace
         add(line);
       }
     } else {
-      add(kBuiltInControlService);
+      add(builtIn);
     }
     if (const char* const test = std::getenv(SCFA_ENV("ONLINE_CONTROL")); test != nullptr) {
       std::string all = test;
@@ -5154,12 +5149,14 @@ void moho::ONLINE_Frame()
   if (s.SignedIn() && !s.lobbyStarted && !moho::CFG_FafClientMayBeSignedIn()) {
     s.lobby.Connect(s.Tokens());
     s.lobbyStarted = true;
-    for (const std::string& address : ControlServiceAddresses()) {
+    // Our master server by the name that suits the way to FAF's server. Until it answers once it stays out of sight.
+    const std::string master = CurrentServer().master;
+    for (const std::string& address : ControlServiceAddresses(master)) {
       auto control =
         std::make_unique<ControlServiceClient>(address, std::string("scfa-re-client/") + scfa::diag::BuildVersion());
       control->SetLog(LogLine);
       control->SetTokens(s.Tokens());
-      control->SetQuietUntilLive(address == kBuiltInControlService);
+      control->SetQuietUntilLive(address == master);
       control->Start();
       LogLine(("control service " + address + ": following its lobbies").c_str());
       s.controls.push_back(std::move(control));

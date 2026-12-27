@@ -37,6 +37,7 @@ namespace scfa::update
     const char* replay;
     const char* website; ///< FAF's website (its news posts)
     const char* chat;
+    const char* master; ///< our own master server (docs/servers/CLIENT_SERVER.md), reached the same way
     const char* tokenFile;
     const char* accountFile;
   };
