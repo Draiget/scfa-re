@@ -5,7 +5,6 @@
 #include "headless/ReplayRunner.h"
 #include "headless/SimProbeMeasure.h"
 #include "moho/console/CConFunc.h"
-#include "moho/core/CpuBudget.h"
 #include "moho/misc/SessionStartup.h"
 #include "moho/misc/StartupHelpers.h"
 #include "moho/sim/FafGameVersion.h"
@@ -488,11 +487,9 @@ namespace
   ERunEnd PlayProbe(
     const std::filesystem::path& replay,
     const std::chrono::steady_clock::time_point started,
-    SProbeParts& out,
-    unsigned int& workers
+    SProbeParts& out
   )
   {
-    const scfa::headless::SProbeWorkers budget(moho::sim_Workers, moho::ProcessCpusNow());
     ProbeLogWatch watch;
     moho::CWldSessionLoaderImpl loader;
     loader.mBackground = true; // the UI and the game's next session run beside it
@@ -533,7 +530,6 @@ namespace
     std::vector<void*> freeBlocks = moho::SimBlockLane::TakeFreeBlocks();
 #endif
     const scfa::headless::SReplayResult result = scfa::headless::RunReplay(options);
-    workers = moho::CSimWorkerPool::Get().WorkerCount();
 #if SCFA_ARCH_64BIT
     moho::SimBlockLane::SetFreeBlocks(std::move(freeBlocks));
 #endif
@@ -584,8 +580,9 @@ namespace
     scfa::Logf("simprobe: started (%d beats)", ScheduleTicks());
 
     SProbeParts parts;
-    unsigned int workers = 0;
-    ERunEnd end = PlayProbe(replay, start, parts, workers);
+    ERunEnd end = PlayProbe(replay, start, parts);
+    // A retry only repairs individual steps and can fail, leaving the first run intact.
+    const unsigned int workers = moho::CSimWorkerPool::Get().WorkerCount();
     const double firstRun = secondsSince();
     std::vector<int> disturbed;
     if (end == ERunEnd::Done) {
@@ -601,7 +598,7 @@ namespace
       scfa::Logf("simprobe: %zu steps were uneven after %.1f s, measuring again", disturbed.size(), firstRun);
       gStep.store(-1);
       SProbeParts second;
-      const ERunEnd secondEnd = PlayProbe(replay, start, second, workers);
+      const ERunEnd secondEnd = PlayProbe(replay, start, second);
       if (secondEnd == ERunEnd::Done || secondEnd == ERunEnd::Limit) {
         parts = scfa::headless::PROBE_Repaired(std::move(parts), second);
         if (const std::size_t left = scfa::headless::PROBE_DisturbedSteps(parts).size(); left > 0) {
