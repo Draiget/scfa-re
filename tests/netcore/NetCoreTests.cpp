@@ -13,6 +13,7 @@
 #include "moho/net/PeerFeatures.h"
 #include "moho/net/RejoinKey.h"
 #include "moho/misc/StartupHelpers.h"
+#include "moho/sim/FafGameVersion.h"
 
 #include <gtest/gtest.h>
 
@@ -22,6 +23,7 @@
 #include <set>
 #include <stdexcept>
 #include <string>
+#include <utility>
 
 namespace
 {
@@ -196,6 +198,11 @@ TEST(
   // A player on such a build keeps them out of the game's record; one on this build doesn't.
   EXPECT_EQ(moho::SimFixesPeerLacks(moho::PeerBuildMask()), 0u);
   EXPECT_NE(moho::SimFixesPeerLacks(moho::PeerFeatureBit(EPeerFeature::SimFixRecord)), 0u);
+  // A build with the unit rule fixes but not the order checks keeps only the checks out.
+  EXPECT_EQ(
+    moho::SimFixesPeerLacks(moho::PeerBuildMask() & ~moho::PeerFeatureBit(EPeerFeature::OrderChecks)),
+    std::uint32_t{1} << std::to_underlying(moho::EScfaSimFix::OrderChecks)
+  );
   std::set<std::string> names;
   for (unsigned bit = 0; bit <= static_cast<unsigned>(EPeerFeature::QueueOverDying); ++bit) {
     const char* const name = moho::PeerFeatureName(static_cast<EPeerFeature>(bit));

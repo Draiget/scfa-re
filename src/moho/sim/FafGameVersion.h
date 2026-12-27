@@ -78,7 +78,10 @@ namespace moho
     /// (docs/reference/SWITCHES.md lists them). In every new game that records its fixes, once every player's build has
     /// them (`EPeerFeature::UnitRuleFixes`).
     UnitRuleFixes = 14,
-    Count = 15,
+    /// Fix of our own: an order's places must be numbers, and an interface message brings a script only units its
+    /// sender may order. Recorded like the unit rule fixes (`EPeerFeature::OrderChecks`).
+    OrderChecks = 15,
+    Count = 16,
   };
 
   /// `SScfaSimFixInfo::mFirstGameVersion` of a fix no FAF release carries yet: on only by its switch.

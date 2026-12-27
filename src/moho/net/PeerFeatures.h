@@ -81,6 +81,8 @@ namespace moho
     /// Every build since the unit rule fixes: this client's sim has `EScfaSimFix::UnitRuleFixes`. A lobby game records
     /// that fix only when every player announces it; a player on an older build turns it off for everyone.
     UnitRuleFixes = 19,
+    /// Every build since the order checks: this client's sim has `EScfaSimFix::OrderChecks`, recorded in the same way.
+    OrderChecks = 20,
   };
 
   /// The feature's name as the lobby script sees it in `CLobby.GetPeers`' `features` table; nullptr for a bit this

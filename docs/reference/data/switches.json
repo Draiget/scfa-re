@@ -8699,6 +8699,18 @@
   },
   {
    "names": [
+    "sim_FixOrderChecks"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "FAF game version",
+   "default": "−1",
+   "startup": "`/con`",
+   "applies": "next game",
+   "text": "An order needs a real place, and an interface message brings a script only units its sender may order. −1 on in every game that records its sim fixes, once every player's build has it (the peer feature `OrderChecks`), 0 off, 1 on. Every player of a game needs the same setting"
+  },
+  {
+   "names": [
     "path_FlowField"
    ],
    "kind": "console variable",
