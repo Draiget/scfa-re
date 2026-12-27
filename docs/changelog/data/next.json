@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-28",
   "previous": "2026.12.005",
-  "commit": "e43ff2f70aa7cb30d854e6055045eeeed102057a",
+  "commit": "4593a397eaa79a048b979177207e4634c435aeef",
   "areas": [
     {
       "name": "Speed",
@@ -463,6 +463,30 @@
           "text": "Create game remembers whether your last game was for everyone or for friends only.",
           "commits": [
             "7165b7918"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "In games on a game server, the game clock no longer runs on while the game is paused",
+          "commits": [
+            "f247d0018"
+          ],
+          "pulls": [
+            1284
+          ]
+        },
+        {
+          "type": "new",
+          "text": "The launcher can reach FAF through its relay in Russia, for networks where FAF hangs. It is the same server, account and games.",
+          "commits": [
+            "ad873cf8f"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "The lobby list reaches our servers by the same route as FAF, and the account menu shows which route is in use.",
+          "commits": [
+            "4b4a51c3b"
           ]
         }
       ]
