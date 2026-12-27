@@ -783,7 +783,10 @@ int moho::cfunc_UnitSetPausedL(
 
   const LuaPlus::LuaStackObject pausedArg(state, 2);
   const bool paused = pausedArg.GetBoolean();
-  unit->SetPaused(paused);
+  // The script object can outlive its unit; then there is nothing to set.
+  if (unit != nullptr) {
+    unit->SetPaused(paused);
+  }
 
   return 0;
 }
@@ -828,7 +831,10 @@ int moho::cfunc_UnitSetConsumptionActiveL(
 
   const LuaPlus::LuaStackObject activeArg(state, 2);
   const bool isActive = activeArg.GetBoolean();
-  unit->SetConsumptionActive(isActive);
+  // The script object can outlive its unit; then there is nothing to set.
+  if (unit != nullptr) {
+    unit->SetConsumptionActive(isActive);
+  }
 
   return 1;
 }
@@ -1641,7 +1647,10 @@ int moho::cfunc_UnitSetProductionActiveL(
 
   const LuaPlus::LuaStackObject activeArg(state, 2);
   const bool isActive = activeArg.GetBoolean();
-  unit->SetProductionActive(isActive);
+  // The script object can outlive its unit; then there is nothing to set.
+  if (unit != nullptr) {
+    unit->SetProductionActive(isActive);
+  }
   return 1;
 }
 

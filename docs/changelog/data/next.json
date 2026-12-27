@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-27",
   "previous": "2026.12.005",
-  "commit": "ca6d2a7114266cd8f28d2d39889120cd2967c3ea",
+  "commit": "1e9fe8bbe3f31dcd89c3a334860b8154b26c4ad5",
   "areas": [
     {
       "name": "Speed",
@@ -43,6 +43,13 @@
           "text": "Large games run a little faster.",
           "commits": [
             "466084791"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Large games with many patrolling engineers run a little faster.",
+          "commits": [
+            "1e9fe8bbe"
           ]
         }
       ]

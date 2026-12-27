@@ -3,6 +3,7 @@
 #include "headless/BotObservation.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstdio>
 #include <cstring>
 #include <iterator>
@@ -10,8 +11,11 @@
 #include <utility>
 
 #include "lua/LuaObject.h"
+#include "lua/LuaTableIterator.h"
 #include "moho/ai/IAiReconDB.h"
 #include "moho/command/ICommandSink.h"
+#include "moho/command/SSTICommandConstantData.h"
+#include "moho/command/SSTICommandVariableData.h"
 #include "moho/entity/REntityBlueprint.h"
 #include "moho/misc/CDecoder.h"
 #include "moho/net/CMessage.h"
@@ -181,6 +185,60 @@ namespace scfa::headless
         return;
       }
     }
+
+    constexpr float kBeatsPerSecond = 10.0f;
+    constexpr int kLuaDepth = 4;            // tables inside tables of an order's or a callback's data
+    constexpr std::size_t kLuaEntries = 64; // entries written per table
+
+    // A Lua value as JSON. A table becomes an object with its keys sorted, so the text doesn't depend on the
+    // table's own order; what JSON has no form for (functions, entities) is null.
+    void AppendLua(
+      std::string& out,
+      const LuaPlus::LuaObject& value,
+      const int depth
+    )
+    {
+      if (value.IsString()) {
+        AppendEscaped(out, value.GetString());
+      } else if (value.IsNumber()) {
+        const double number = value.GetNumber();
+        char text[40];
+        std::snprintf(text, sizeof(text), "%.9g", number);
+        out += std::isfinite(number) ? text : "null";
+      } else if (value.IsBoolean()) {
+        out += value.GetBoolean() ? "true" : "false";
+      } else if (value.IsTable() && depth > 0) {
+        std::vector<std::pair<std::string, std::string>> entries;
+        for (LuaPlus::LuaTableIterator it(value, 1); !it.m_isDone; it.Next()) {
+          const LuaPlus::LuaObject& key = it.GetKey();
+          std::string name;
+          if (key.IsString()) {
+            name = key.GetString();
+          } else if (key.IsNumber()) {
+            char text[40];
+            std::snprintf(text, sizeof(text), "%.9g", key.GetNumber());
+            name = text;
+          } else {
+            continue;
+          }
+          std::string text;
+          AppendLua(text, it.GetValue(), depth - 1);
+          entries.emplace_back(std::move(name), std::move(text));
+        }
+        std::sort(entries.begin(), entries.end());
+        entries.resize(std::min(entries.size(), kLuaEntries));
+        out += '{';
+        for (std::size_t i = 0; i < entries.size(); ++i) {
+          out += i != 0u ? "," : "";
+          AppendEscaped(out, entries[i].first.c_str());
+          out += ':';
+          out += entries[i].second;
+        }
+        out += '}';
+      } else {
+        out += "null";
+      }
+    }
   } // namespace
 
   /**
@@ -344,15 +402,22 @@ namespace scfa::headless
 
     void LuaSimCallback(
       const char* const fnName,
-      const LuaPlus::LuaObject&,
+      const LuaPlus::LuaObject& arguments,
       const EntitySet& entities
     ) override
     {
-      // The arguments are left out for now: their keys vary by callback (BotObservation.h).
+      if (!mOurs) {
+        return;
+      }
       std::string json = "{\"op\":\"callback\",\"name\":";
       AppendEscaped(json, fnName);
       json += ",\"units\":";
-      AppendIds(json, OwnUnits(entities));
+      const EntitySet units = OwnUnits(entities);
+      AppendIds(json, units);
+      if (Any(units) && arguments.IsTable()) {
+        json += ",\"args\":";
+        AppendLua(json, arguments, kLuaDepth);
+      }
       json += '}';
       Record(std::move(json));
     }
@@ -450,6 +515,17 @@ namespace scfa::headless
       return units;
     }
 
+    [[nodiscard]] static bool Any(
+      const EntitySet& units
+    )
+    {
+      bool any = false;
+      units.ForEachValue([&](unsigned int) {
+        any = true;
+      });
+      return any;
+    }
+
     void Issue(
       const char* const op,
       const EntitySet& entities,
@@ -462,11 +538,7 @@ namespace scfa::headless
       }
       // Only the focus army's units: a source can also command another army's (shared control).
       const EntitySet units = OwnUnits(entities);
-      bool any = false;
-      units.ForEachValue([&](unsigned int) {
-        any = true;
-      });
-      if (!any) {
+      if (!Any(units)) {
         // Later edits of this command (count, retarget, retype, cells) are another army's too.
         mForeignCommands.insert(data.nextCommandId);
         return;
@@ -483,6 +555,10 @@ namespace scfa::headless
       if (data.mBlueprint != nullptr) {
         json += ",\"bp\":";
         AppendEscaped(json, data.mBlueprint->mBlueprintId.c_str());
+      }
+      if (data.mCommandType == moho::EUnitCommandType::UNITCOMMAND_Script && data.mObject.IsTable()) {
+        json += ",\"lua\":"; // the task and its data: TaskName, and an enhancement's name
+        AppendLua(json, data.mObject, kLuaDepth);
       }
       json += ",\"clear\":";
       json += clear ? '1' : '0';
@@ -547,7 +623,7 @@ namespace scfa::headless
       mFile = nullptr;
       return false;
     }
-    std::string header = "{\"format\":\"scfa-bot-obs\",\"version\":3,\"replay\":";
+    std::string header = "{\"format\":\"scfa-bot-obs\",\"version\":4,\"replay\":";
     AppendEscaped(header, replayPath.c_str());
     header += ",\"army\":" + std::to_string(mArmy) + ",\"sources\":[";
     for (std::size_t i = 0; i < mSources.size(); ++i) {
@@ -693,10 +769,119 @@ namespace scfa::headless
     }
   }
 
+  // As `CWldSession::DoBeat` keeps its command helpers from the same four lists.
+  void CBotObservation::TakeOrders(
+    const moho::SSyncData& packet
+  )
+  {
+    for (const moho::SSTICommandConstantData& descriptor : packet.mPublishedCommandDescriptors) {
+      (void)mOrders.try_emplace(static_cast<std::int32_t>(descriptor.cmd));
+    }
+    for (const moho::SSyncPublishedCommandPacket& published : packet.mPublishedCommandPackets) {
+      const auto found = mOrders.find(static_cast<std::int32_t>(published.commandId));
+      if (found == mOrders.end()) {
+        continue;
+      }
+      const moho::SSTICommandVariableData& data = published.variableData;
+      found->second.type = static_cast<std::int32_t>(data.mCmdType);
+      found->second.onGround = data.mTarget1.mType == moho::EAiTargetType::AITARGET_Ground;
+      found->second.x = data.mTarget1.mPos.x;
+      found->second.z = data.mTarget1.mPos.z;
+    }
+    for (const moho::CmdId id : packet.mPendingCommandEventRemovals) {
+      mOrders.erase(static_cast<std::int32_t>(id));
+    }
+    for (const moho::CmdId id : packet.mPendingReleasedCommandIds) {
+      mOrders.erase(static_cast<std::int32_t>(id));
+    }
+  }
+
+  // The end of an own unit's row, `,{...}` with only the fields that are set; nothing when none is.
+  void CBotObservation::AppendOwnState(
+    const SEntity& entity,
+    const int cargo,
+    std::string& line
+  ) const
+  {
+    std::string state;
+    const auto add = [&state](const char* const key, const std::string& value) {
+      state += state.empty() ? "\"" : ",\"";
+      state += key;
+      state += "\":";
+      state += value;
+    };
+    const auto ratio = [](const float value) {
+      char text[32];
+      std::snprintf(text, sizeof(text), "%.2f", static_cast<double>(value));
+      return std::string(text);
+    };
+    if (!entity.commands.empty()) {
+      const auto order = mOrders.find(entity.commands.front());
+      if (order != mOrders.end()) {
+        add("order", std::to_string(order->second.type));
+        if (order->second.onGround) {
+          std::string place = "[";
+          AppendFloat(place, order->second.x);
+          place += ',';
+          AppendFloat(place, order->second.z);
+          place += ']';
+          add("dest", place);
+        }
+      }
+      add("queue", std::to_string(entity.commands.size()));
+    }
+    if (entity.hasFocus) {
+      add("focus", "1");
+    }
+    if (entity.paused) {
+      add("paused", "1");
+    }
+    if (entity.repeatQueue) {
+      add("repeat", "1");
+    }
+    if (entity.fireState != 0) {
+      add("fire", std::to_string(entity.fireState));
+    }
+    if (entity.scriptBits != 0u) {
+      add("bits", std::to_string(entity.scriptBits));
+    }
+    if (entity.shield > 0.0f) {
+      add("shield", ratio(entity.shield));
+    }
+    if (entity.fuel >= 0.0f) {
+      add("fuel", ratio(entity.fuel));
+    }
+    if (entity.tacticalMissiles > 0) {
+      add("tml", std::to_string(entity.tacticalMissiles));
+    }
+    if (entity.nukes > 0) {
+      add("nukes", std::to_string(entity.nukes));
+    }
+    if (cargo > 0) {
+      add("cargo", std::to_string(cargo));
+    }
+    if (entity.mobile) {
+      add("heading", ratio(entity.heading));
+    }
+    const auto addPair = [&add](const char* const key, const std::array<float, 2>& pair) {
+      if (pair[0] != 0.0f || pair[1] != 0.0f) {
+        std::string text;
+        AppendPair(text, pair[0], pair[1]);
+        add(key, text);
+      }
+    };
+    addPair("made", entity.made);
+    addPair("used", entity.used);
+    if (!state.empty()) {
+      line += ",{" + state + '}';
+    }
+  }
+
   void CBotObservation::OnPacket(
     const moho::SSyncData& packet
   )
   {
+    TakeOrders(packet);
     auto addUnit = [this](const moho::SCreateEntityParams& params) {
       SEntity& entity = mEntities[params.mEntityId];
       entity = SEntity{};
@@ -734,6 +919,10 @@ namespace scfa::headless
       entity.dead = data.mIsDead != 0u;
       entity.visibilityMode = std::to_underlying(data.mVisibilityMode);
       entity.layer = std::to_underlying(data.mLayerMask);
+      entity.carrier = data.mAttachmentParentRef;
+      const moho::math::Quaternionf& turn = data.mCurTransform.orient_;
+      entity.heading =
+        std::atan2((turn.w * turn.y + turn.z * turn.x) * 2.0f, 1.0f - (turn.y * turn.y + turn.x * turn.x) * 2.0f);
     }
 
     for (const moho::SUnitVariableUpdateEntry& update : packet.mUnitUpdates) {
@@ -743,8 +932,27 @@ namespace scfa::headless
       }
       SEntity& entity = found->second;
       entity.recon = static_cast<std::uint32_t>(update.mReconFlags);
-      entity.busy = update.mVariableData.mIsBusy != 0;
-      entity.workProgress = update.mVariableData.mWorkProgress;
+      const moho::SSTIUnitVariableData& data = update.mVariableData;
+      entity.busy = data.mIsBusy != 0;
+      entity.workProgress = data.mWorkProgress;
+      if (entity.blip || IdArmy(static_cast<std::uint32_t>(update.mEntityId)) != static_cast<std::uint32_t>(mArmy)) {
+        continue; // the rest is what a player sees of their own units only
+      }
+      entity.commands.clear();
+      for (const moho::CmdId id : data.mCommands) {
+        entity.commands.push_back(static_cast<std::int32_t>(id));
+      }
+      entity.scriptBits = data.mScriptbits;
+      entity.fireState = data.mFireState;
+      entity.tacticalMissiles = data.mTacticalSiloStorageCount;
+      entity.nukes = data.mNukeSiloStorageCount;
+      entity.fuel = data.mFuelRatio;
+      entity.shield = data.mShieldRatio;
+      entity.paused = data.mIsPaused;
+      entity.repeatQueue = data.mRepeatQueue;
+      entity.made = {data.mProduced.MASS * kBeatsPerSecond, data.mProduced.ENERGY * kBeatsPerSecond};
+      entity.used = {data.mMaintainenceCost.MASS * kBeatsPerSecond, data.mMaintainenceCost.ENERGY * kBeatsPerSecond};
+      entity.hasFocus = mEntities.contains(static_cast<std::uint32_t>(data.mFocusUnit));
     }
 
     for (const moho::EntId id : packet.mDeleteIds) {
@@ -826,7 +1034,14 @@ namespace scfa::headless
       line += ",\"eco\":" + mEconomy;
     }
 
-    // Own units: [id, bp, x, y, z, health, maxHealth, fraction, busy, work]
+    std::unordered_map<std::uint32_t, int> cargo; // by carrier; a unit under construction is no cargo
+    for (const auto& [id, entity] : sorted) {
+      if (!entity->blip && !entity->dead && !entity->beingBuilt && entity->mobile) {
+        ++cargo[entity->carrier];
+      }
+    }
+
+    // Own units: [id, bp, x, y, z, health, maxHealth, fraction, busy, work, state?] (AppendOwnState)
     line += ",\"own\":[";
     bool first = true;
     for (const auto& [id, entity] : sorted) {
@@ -845,12 +1060,15 @@ namespace scfa::headless
       std::snprintf(
         tail,
         sizeof(tail),
-        ",%.2f,%d,%.2f]",
+        ",%.2f,%d,%.2f",
         static_cast<double>(entity->fraction),
         entity->busy ? 1 : 0,
         static_cast<double>(entity->workProgress)
       );
       line += tail;
+      const auto carried = cargo.find(id);
+      AppendOwnState(*entity, carried != cargo.end() ? carried->second : 0, line);
+      line += ']';
       ++mOwnRows;
     }
 
