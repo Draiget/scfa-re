@@ -287,8 +287,14 @@ class Converter:
                 a["eco"] = {"mass": resource(eco or {}, 0), "energy": resource(eco or {}, 1)}
             if a["index"] - 1 in sample.get("out", []):
                 a["out"] = True
-        return {"tick": sample["beat"], "time": sample["beat"] / 10.0, "me": self.me, "armies": armies,
-                "units": units, **self.team_view()}
+        return {
+            "tick": sample["beat"],
+            "time": sample["beat"] / 10.0,
+            "me": self.me,
+            "armies": armies,
+            "units": units,
+            **self.team_view(),
+        }
 
     def own_state(self, unit, state):
         """An own unit's orders and switches (format 4), under faf-neural-ai's names."""

@@ -129,9 +129,11 @@ def check_team(header, samples):
         told = {int(army) for army in sample.get("allies", {})} | {ping[0] for ping in sample.get("pings", [])}
         if not told <= set(team) - {header["army"]}:
             problems.append(f"beat {beat}: armies {sorted(told)} tell something, the team is {team}")
-        for launch in sample.get("nuke", []):
-            if len(launch) > 1 and launch[0] not in team:
-                problems.append(f"beat {beat}: the target of army {launch[0]}'s nuke, the team is {team}")
+        problems.extend(
+            f"beat {beat}: the target of army {launch[0]}'s nuke, the team is {team}"
+            for launch in sample.get("nuke", [])
+            if len(launch) > 1 and launch[0] not in team
+        )
         if len(sight) < 2:
             problems.append(f"beat {beat}: no vision yet")
             continue
