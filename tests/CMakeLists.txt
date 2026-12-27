@@ -739,8 +739,8 @@ if(SCFA_WORKER_ORDER_CHECK)
   set_tests_properties(worker_order PROPERTIES TIMEOUT 60 LABELS "Sim")
 endif()
 
-# Added in our engine implementation: the Lua collections' own worker pool (lua_GcWorkers).
-add_executable(scfa_collector_pool_tests EXCLUDE_FROM_ALL sim/CollectorPoolTests.cpp)
+# Added in our engine implementation: the Lua collections' own worker pool (lua_GcWorkers), and the client's.
+add_executable(scfa_collector_pool_tests EXCLUDE_FROM_ALL sim/CollectorPoolTests.cpp sim/UserWorkerPoolTests.cpp)
 target_link_libraries(scfa_collector_pool_tests PRIVATE scfa_engine gtest_main)
 set_target_properties(scfa_collector_pool_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME collector_pool COMMAND scfa_collector_pool_tests)

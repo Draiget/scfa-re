@@ -921,8 +921,10 @@ set_target_properties(scfa_sim_checksum_message_tests PROPERTIES FOLDER "Tests/S
 add_test(NAME sim_checksum_message COMMAND scfa_sim_checksum_message_tests)
 set_tests_properties(sim_checksum_message PROPERTIES TIMEOUT 60 LABELS "Sim")
 
-# The Lua collections' own worker pool (lua_GcWorkers); no game data required.
-add_executable(scfa_collector_pool_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/CollectorPoolTests.cpp")
+# The Lua collections' own worker pool (lua_GcWorkers), and the client's, whose one file is compiled in here; no game
+# data required.
+add_executable(scfa_collector_pool_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/CollectorPoolTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/sim/UserWorkerPoolTests.cpp" "${PROJECT_SOURCE_DIR}/src/moho/app/UserWorkerPool.cpp")
 target_link_libraries(scfa_collector_pool_tests PRIVATE scfa_sim gtest_main)
 set_target_properties(scfa_collector_pool_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME collector_pool COMMAND scfa_collector_pool_tests)
