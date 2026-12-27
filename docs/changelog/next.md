@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2026-12-27 · up to [`b36e07c`](https://github.com/Draiget/scfa-re/commit/b36e07ccd9e67368799add95aebb25c37cf6eb21) · changes since [2026.12.005](2026.12.005.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.005...master)
+On master, in no release yet. Last change 2026-12-27 · up to [`ca6d2a7`](https://github.com/Draiget/scfa-re/commit/ca6d2a7114266cd8f28d2d39889120cd2967c3ea) · changes since [2026.12.005](2026.12.005.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.005...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 23 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 1 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 5 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 53
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 23 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 1 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 5 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 54
 
 ## Speed
 
@@ -120,5 +120,6 @@ On master, in no release yet. Last change 2026-12-27 · up to [`b36e07c`](https:
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> On Linux, setup warns when there is no Vulkan driver, or only one that draws with the processor. [#1258](https://github.com/Draiget/scfa-re/pull/1258) <a href="https://github.com/Draiget/scfa-re/commit/5b3fa4ba6" title="Commit 5b3fa4b"><img src="badges/commit.svg" alt="commit 5b3fa4b" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> On a computer without a driver for its graphics card the game starts on settings that the processor can draw, and the launcher says why the game is slow. [#1255](https://github.com/Draiget/scfa-re/pull/1255) <a href="https://github.com/Draiget/scfa-re/commit/3d6ded82d" title="Commit 3d6ded8"><img src="badges/commit.svg" alt="commit 3d6ded8" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> In games on a game server, your units no longer jump after an order and rarely step back <a href="https://github.com/Draiget/scfa-re/commit/b0a61475f" title="Commit b0a6147"><img src="badges/commit.svg" alt="commit b0a6147" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> On a computer without a graphics driver, the game no longer crashes at the start with Direct3D 12 on some newer versions of Windows. [#1265](https://github.com/Draiget/scfa-re/pull/1265) <a href="https://github.com/Draiget/scfa-re/commit/ca6d2a711" title="Commit ca6d2a7"><img src="badges/commit.svg" alt="commit ca6d2a7" height="14" align="absmiddle"></a>
 
 [All versions](README.md)

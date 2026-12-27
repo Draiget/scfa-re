@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-27",
   "previous": "2026.12.005",
-  "commit": "b36e07ccd9e67368799add95aebb25c37cf6eb21",
+  "commit": "ca6d2a7114266cd8f28d2d39889120cd2967c3ea",
   "areas": [
     {
       "name": "Speed",
@@ -795,6 +795,16 @@
           "text": "In games on a game server, your units no longer jump after an order and rarely step back",
           "commits": [
             "b0a61475f"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "On a computer without a graphics driver, the game no longer crashes at the start with Direct3D 12 on some newer versions of Windows.",
+          "commits": [
+            "ca6d2a711"
+          ],
+          "pulls": [
+            1265
           ]
         }
       ]
