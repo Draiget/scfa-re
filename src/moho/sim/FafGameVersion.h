@@ -73,7 +73,12 @@ namespace moho
     /// buildings as it can, instead of walking up to the next one (moho/unit/tasks/BuildReach.h). On for a session
     /// whose launch says so (`kScfaBuildFromReachOption`); `sim_FixBuildFromReach` forces it for tests.
     BuildFromReach = 13,
-    Count = 14,
+    /// Fixes of our own to what units and their scripts may do, one switch for all: a switched-off unit's refund is
+    /// paid once, upgrades and build sites follow the build rules, and scripts get answers about the unit as it is now
+    /// (docs/reference/SWITCHES.md lists them). In every new game that records its fixes, once every player's build has
+    /// them (`EPeerFeature::UnitRuleFixes`).
+    UnitRuleFixes = 14,
+    Count = 15,
   };
 
   /// `SScfaSimFixInfo::mFirstGameVersion` of a fix no FAF release carries yet: on only by its switch.
@@ -227,8 +232,9 @@ namespace moho
    */
   [[nodiscard]] std::uint32_t SCFA_NewGameSimFixes(const LuaPlus::LuaObject& options);
 
-  /// Added in our engine implementation (#712): writes `SCFA_NewGameSimFixes` into `options[kScfaSimFixesOption]`.
-  void SCFA_RecordSimFixes(LuaPlus::LuaObject& options);
+  /// Added in our engine implementation (#712): writes `SCFA_NewGameSimFixes` into `options[kScfaSimFixesOption]`, less
+  /// `withheld`, the fixes (one bit per `EScfaSimFix`) that some player's build doesn't have.
+  void SCFA_RecordSimFixes(LuaPlus::LuaObject& options, std::uint32_t withheld = 0u);
 
   /// The serialized `ScenarioInfo` of a session's launch, for `SCFA_BeginSession`; empty when it has none.
   [[nodiscard]] std::string_view SCFA_SessionScenarioText(const SWldSessionInfo& sessionInfo) noexcept;

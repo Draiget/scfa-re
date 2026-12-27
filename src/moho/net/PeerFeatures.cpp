@@ -50,12 +50,23 @@ std::uint64_t moho::PeerBuildMask() noexcept
   return PeerFeatureBit(EPeerFeature::ServerSession) | PeerFeatureBit(EPeerFeature::InstantAssist) |
     PeerFeatureBit(EPeerFeature::SimFixRecord) | PeerFeatureBit(EPeerFeature::QueueOverReclaim) |
     PeerFeatureBit(EPeerFeature::QueueOverDying) | PeerFeatureBit(EPeerFeature::ResourceBonus) |
-    PeerFeatureBit(EPeerFeature::BuildFromReach);
+    PeerFeatureBit(EPeerFeature::BuildFromReach) | PeerFeatureBit(EPeerFeature::UnitRuleFixes);
 #else
   return PeerFeatureBit(EPeerFeature::InstantAssist) | PeerFeatureBit(EPeerFeature::SimFixRecord) |
     PeerFeatureBit(EPeerFeature::QueueOverReclaim) | PeerFeatureBit(EPeerFeature::QueueOverDying) |
-    PeerFeatureBit(EPeerFeature::ResourceBonus) | PeerFeatureBit(EPeerFeature::BuildFromReach);
+    PeerFeatureBit(EPeerFeature::ResourceBonus) | PeerFeatureBit(EPeerFeature::BuildFromReach) |
+    PeerFeatureBit(EPeerFeature::UnitRuleFixes);
 #endif
+}
+
+std::uint32_t moho::SimFixesPeerLacks(
+  const std::uint64_t announced
+) noexcept
+{
+  if ((announced & PeerFeatureBit(EPeerFeature::UnitRuleFixes)) != 0u) {
+    return 0u;
+  }
+  return std::uint32_t{1} << std::to_underlying(EScfaSimFix::UnitRuleFixes);
 }
 
 const char* moho::PeerFeatureName(
@@ -101,6 +112,8 @@ const char* moho::PeerFeatureName(
     return "BuildFromReach";
   case EPeerFeature::LanFiles:
     return "LanFiles";
+  case EPeerFeature::UnitRuleFixes:
+    return "UnitRuleFixes";
   }
   return nullptr;
 }

@@ -300,6 +300,13 @@ namespace moho
       if (_stricmp(unit->GetBlueprint()->mBlueprintId.c_str(), mBlueprint->mBlueprintId.c_str()) != 0) {
         continue;
       }
+      // Added in our engine implementation: only one's own side's construction is joined.
+      if (
+        unit->ArmyRef != mUnit->ArmyRef && SCFA_IsSimFixActive(EScfaSimFix::UnitRuleFixes) &&
+        !mUnit->ArmyRef->mVarDat.mAllies.Contains(static_cast<std::uint32_t>(unit->ArmyRef->mConstDat.mArmyIndex))
+      ) {
+        continue;
+      }
       return unit;
     }
     return nullptr;
@@ -372,7 +379,9 @@ namespace moho
 
       scfa::core::FastVector<LuaPlus::LuaObject> results{};
       const LuaPlus::LuaObject bpLua = mBlueprint->GetLuaBlueprint(mSim->mLuaState);
-      const LuaPlus::LuaObject e1{};
+      // Extended in our engine implementation: the script is told which wreck the bonus is for.
+      const LuaPlus::LuaObject e1 =
+        SCFA_IsSimFixActive(EScfaSimFix::UnitRuleFixes) ? nearest->mLuaObj : LuaPlus::LuaObject{};
       const LuaPlus::LuaObject e2{};
       const LuaPlus::LuaObject e3{};
       const LuaPlus::LuaObject e4{};
@@ -480,6 +489,10 @@ namespace moho
         return -1;
       }
       if (Entity* const obstruction = FindObstructingPropToReclaim(); obstruction != nullptr) {
+        // Added in our engine implementation: a builder that can't reclaim can't clear the site.
+        if (!mUnit->IsInCategory("RECLAIM") && SCFA_IsSimFixActive(EScfaSimFix::UnitRuleFixes)) {
+          return -1;
+        }
         CAiTarget reclaimTarget{};
         reclaimTarget.UpdateTarget(obstruction);
         IssueReclaimTask(this, reclaimTarget);
@@ -607,6 +620,10 @@ namespace moho
       if (Unit* const seed = FindExistingSeedUnitOnSite(); seed != nullptr) {
         if (!seed->IsBeingBuilt()) {
           return -1;
+        }
+        // Added in our engine implementation: a paused builder joins nothing, as it starts nothing new below.
+        if (mUnit->mUnitVarDat.mIsPaused && SCFA_IsSimFixActive(EScfaSimFix::UnitRuleFixes)) {
+          return 10;
         }
         mBuildUnit.Set(seed);
         mBuildHelper.SetFocus(mBuildUnit.GetObjectPtr());
@@ -798,6 +815,12 @@ namespace moho
 
       mBuildUnit.UnlinkFromOwnerChain();
       mPendingBuildEntity.UnlinkFromOwnerChain();
+    }
+
+    // Added in our engine implementation: the wreck and its bonus stay at the place the order had.
+    if (SCFA_IsSimFixActive(EScfaSimFix::UnitRuleFixes)) {
+      mPendingBuildEntity.Set(nullptr);
+      mBuildHelper.mDelta = 0.0f;
     }
 
     // Re-derive the build placement from the command's current gun target. The

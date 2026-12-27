@@ -1,6 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "moho/ai/IAiCommandDispatchImpl.h"
+#include "moho/sim/FafGameVersion.h"
 
 #include <algorithm>
 #include <cstdint>
@@ -578,6 +579,13 @@ namespace
     case EUnitCommandType::UNITCOMMAND_Upgrade: {
       const RUnitBlueprint* const targetBp = unitBlueprint;
       if (!targetBp) {
+        return;
+      }
+      // Added in our engine implementation: a player's upgrade follows the army's and the unit's build restrictions. A
+      // script's (its id has the high bit) doesn't: a factory given away goes on with an upgrade its new army can't
+      // start.
+      const bool orderedByScript = command->mConstDat.cmd < 0;
+      if (!orderedByScript && SCFA_IsSimFixActive(EScfaSimFix::UnitRuleFixes) && !unit->MayBuild(targetBp)) {
         return;
       }
       const RUnitBlueprint* const selfBp = unit->GetBlueprint();

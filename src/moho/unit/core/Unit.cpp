@@ -5,6 +5,8 @@
 #include <vector>
 
 #include "moho/core/PartSlab.h"
+#include "moho/sim/FafGameVersion.h"
+#include "moho/unit/tasks/CFactoryBuildTask.h"
 #include "moho/sim/Sim.h"
 #include "moho/sim/SyncWalkChunks.h"
 #include "moho/entity/EntityDb.h"
