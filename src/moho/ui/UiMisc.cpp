@@ -2292,6 +2292,7 @@ namespace
       (void)::moho::func_CUIWorldViewLockInput_LuaFuncDef();
       (void)::moho::func_CUIWorldViewIsInputLocked_LuaFuncDef();
       (void)::moho::func_CUIWorldViewSetHighlightEnabled_LuaFuncDef();
+      (void)::moho::func_CUIWorldViewSetIgnoreUnits_LuaFuncDef(); // Added in our engine implementation
       (void)::moho::func_InternalCreateWldUIProvider_LuaFuncDef();
       (void)::moho::func_InternalCreateWorldMesh_LuaFuncDef();
       (void)::moho::func_CLuaWldUIProviderDestroy_LuaFuncDef();

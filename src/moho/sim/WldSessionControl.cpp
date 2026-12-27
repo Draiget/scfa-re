@@ -23,6 +23,7 @@
 #include "moho/sim/CWldMap.h"
 #include "moho/misc/StartupHelpers.h"
 #include "moho/sim/STIMap.h"
+#include "moho/ui/UiGameEvents.h"
 #include "scfa/gal/PipelineDefer.h"
 
 namespace moho
@@ -1254,6 +1255,10 @@ namespace moho
 
   void WLD_Teardown()
   {
+    // Added in our engine implementation: the scripts hear of it while the whole game still stands.
+    if (gActiveWldSession != nullptr) {
+      UI_GameClosing(gActiveWldSession->mState);
+    }
     DropEarlySim();      // Added in our engine implementation (wld_StartSimEarly): a load given up before its session
     REPLAY_OnTeardown(); // Added in our engine implementation (replay timeline)
     sReplaySimSwap = EReplaySimSwap::None;

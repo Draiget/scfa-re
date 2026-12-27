@@ -765,6 +765,9 @@ namespace moho
    */
   CScrLuaInitForm* func_CameraImplMoveTo_LuaFuncDef();
 
+  /** Added in our engine implementation: publishes `Camera:MoveToPosition(position, ...)`. */
+  CScrLuaInitForm* func_CameraImplMoveToPosition_LuaFuncDef();
+
   /**
    * Unwraps raw Lua callback context and forwards to `cfunc_CameraImplResetL`.
    */

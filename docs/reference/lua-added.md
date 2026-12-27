@@ -2,7 +2,7 @@
 
 # Lua functions this engine adds
 
-235 of the engine's 1479 Lua functions are not in the original game or in FAF's patches to it: mods and FAF's Lua can call them only on scfa-re. A script that must also run on FAF's game checks first, for example `if rawget(_G, 'GetRenderFeatures') then ... end`, or for a method `if unit.SetSelectionBracketPositionOverride then ... end`.
+247 of the engine's 1491 Lua functions are not in the original game or in FAF's patches to it: mods and FAF's Lua can call them only on scfa-re. A script that must also run on FAF's game checks first, for example `if rawget(_G, 'GetRenderFeatures') then ... end`, or for a method `if unit.SetSelectionBracketPositionOverride then ... end`.
 
 *Since* is the first release that has the function; *next release* means it is on master and not in a release yet. The full lists, with the game's own functions: [simulation](lua-sim.md), [interface](lua-interface.md), [both](lua-both.md), [start-up](lua-startup.md).
 
@@ -33,7 +33,7 @@ The game's rules: units, armies, AI. Mods that change gameplay call these.
 |---|---|---|
 | [`UnitWeapon:SetWeaponBusy`](lua/UnitWeapon.md#unitweaponsetweaponbusy) | Arguments: `busy: boolean` | 2026.12.005 |
 
-## Interface (224)
+## Interface (236)
 
 The player's side: the screen, the launcher, the lobby, replays. UI mods call these.
 
@@ -41,15 +41,22 @@ The player's side: the screen, the launcher, the lobby, replays. UI mods call th
 
 | Function | What it does | Since |
 |---|---|---|
+| [`GetConsoleVariable`](lua/globals-interface.md#getconsolevariable) | A console variable's value, a number or a boolean; nil when there is none of that name. Engine addition.<br><sub>Arguments: `name: string` · Returns: `value`</sub> | next release |
 | [`GetDisplayScale`](lua/globals-interface.md#getdisplayscale) | The system's scale of the display the game window is on: 1.0 at 100 %, 1.5 at 150 %. Absent on the original executable.<br><sub>Returns: `number`</sub> | 2026.11.014 |
 | [`GetEngineInfo`](lua/globals-interface.md#getengineinfo) | The engine running the UI: Name 'faf-re', Version (release or nightly tag), Commit, TestedGameVersions (the FAF game versions its replay checks play), OldestGameVersion and LatestGameVersion (the FAF game versions whose engine patches it carries), CanReturnToLauncher (active launcher match), FafClientStart (FAF's client started this game or replay). Absent on the original executable.<br><sub>Returns: `table`</sub> | 2026.11.014 |
 | [`GetEnvironment`](lua/globals-interface.md#getenvironment) | The hour, daylight, weather, fog and exposure being drawn now, whether the map has an environment file, and what the map and the scripts ask (asked).<br><sub>Returns: `environment: table`</sub> | 2026.12.005 |
+| [`GetFactoryQueue`](lua/globals-interface.md#getfactoryqueue) | What a factory has queued, as a list of { id, count }, without showing it; empty when it has nothing. Engine addition.<br><sub>Arguments: `unit: UserUnit` · Returns: `queue`</sub> | next release |
 | [`GetReclaimZoomThreshold`](lua/globals-interface.md#getreclaimzoomthreshold) | Camera zoom threshold below which props (trees, rocks, wrecks) can be picked for reclaim. Absent on the original executable.<br><sub>Returns: `number`</sub> | 2026.12.005 |
 | [`GetRenderFeatures`](lua/globals-interface.md#getrenderfeatures) | The renderer features of the active graphics API, for the Options screen | 2026.12.001 |
 | [`GetReplayKeyframeTicks`](lua/globals-interface.md#getreplaykeyframeticks) | The ticks with a keyframe to move back to, in order.<br><sub>Returns: `table`</sub> | 2026.11.014 |
 | [`GetReplayMomentLines`](lua/globals-interface.md#getreplaymomentlines) | The replay's key moments found ahead of the viewer, as lines of text, from line `from` (1 if not given) on, empty when nothing prepares the replay ahead; and whether more can come (the hidden process still runs). Absent on the original executable.<br><sub>Arguments: `from: number` (optional) · Returns: `lines: table`, `more: boolean`</sub> | 2026.12.005 |
 | [`GetReplayTotalTicks`](lua/globals-interface.md#getreplaytotalticks) | The replay's length in ticks; 0 when not known.<br><sub>Returns: `number`</sub> | 2026.11.014 |
+| [`GetSurfaceHeight`](lua/globals-interface.md#getsurfaceheight) | The height of the ground or of the water above it; nil outside a game. Engine addition.<br><sub>Arguments: `x: number`, `z: number` · Returns: `number`</sub> | next release |
+| [`GetTerrainHeight`](lua/globals-interface.md#getterrainheight) | The ground's height at a place of the map, under any water; nil outside a game. Engine addition.<br><sub>Arguments: `x: number`, `z: number` · Returns: `number`</sub> | next release |
+| [`GetUnitsByCategory`](lua/globals-interface.md#getunitsbycategory) | The player's own units of a category, without selecting them; an empty table when there are none. Engine addition.<br><sub>Arguments: `expression: string`, `onlyIdle: boolean`, `onlyInView: boolean` · Returns: `units`</sub> | next release |
+| [`IssueBlueprintCommandToUnits`](lua/globals-interface.md#issueblueprintcommandtounits) | IssueBlueprintCommand for these units of the player; the selection stays as it is. Engine addition.<br><sub>Arguments: `units: UserUnit[]`, `command: string`, `blueprintId: string`, `count: number`, `clear: boolean`</sub> | next release |
 | [`LoadFont`](lua/globals-interface.md#loadfont) | Load a .ttf or .otf under /mods/&lt;mod&gt;/fonts/ and return the family to pass to SetFont, or nil when it is refused<br><sub>Arguments: `path: string` · Returns: `string`</sub> | 2026.11.014 |
+| [`MoveItemInBuildQueue`](lua/globals-interface.md#moveiteminbuildqueue) | Moves an item of the queue of the factory on show, or of the given one, to another item's place; the unit in production stays first. False when nothing was sent. Engine addition.<br><sub>Arguments: `from: integer`, `to: integer`, `factory: UserUnit` · Returns: `boolean`</sub> | next release |
 | [`QueueMoveCommand`](lua/globals-interface.md#queuemovecommand) | Arguments: `commandId: number`, `targetCommandId: number` · Returns: `boolean` | 2026.11.016 |
 | [`QueueTakeFirst`](lua/globals-interface.md#queuetakefirst) | Arguments: `commandId: number` · Returns: `boolean` | 2026.11.016 |
 | [`ReplayCancelSeek`](lua/globals-interface.md#replaycancelseek) | Stops a seek where it is. | 2026.11.014 |
@@ -59,6 +66,12 @@ The player's side: the screen, the launcher, the lobby, replays. UI mods call th
 | [`ResetEnvironment`](lua/globals-interface.md#resetenvironment) | Takes back everything SetEnvironment asked on this side. | 2026.12.005 |
 | [`SelectCargoUnits`](lua/globals-interface.md#selectcargounits) | Arguments: `unitList: table`, `addToCurSel: boolean` (optional) | 2026.11.016 |
 | [`SetEnvironment`](lua/globals-interface.md#setenvironment) | Asks for a time of day, weather, fog and exposure, laid over what was asked before: { time = { cycle, hour, dayMinutes, dayShare, nightLight, nightColor, duskColor }, weather = { kind, amount, ramp, programme, loopMinutes }, fog = { density, height, color, dawn, haze }, exposure = { bias, key } }. Visual only; the player's options decide what of it shows.<br><sub>Arguments: `environment: table`</sub> | 2026.12.005 |
+
+### CameraImpl
+
+| Function | What it does | Since |
+|---|---|---|
+| [`CameraImpl:MoveToPosition`](lua/CameraImpl.md#cameraimplmovetoposition) | Moves there and keeps the zoom, heading and pitch that aren't given. Engine addition.<br><sub>Arguments: `position: Vector`, `seconds: number`, `zoom: number`, `heading: number`, `pitch: number`</sub> | next release |
 
 ### CLobby
 
@@ -86,6 +99,7 @@ The player's side: the screen, the launcher, the lobby, replays. UI mods call th
 | [`CMauiControl:SetClip`](lua/CMauiControl.md#cmauicontrolsetclip) | Clip child quads and lines (and axis-aligned glyphs) to this control's bounds<br><sub>Arguments: `clip: boolean`</sub> | 2026.12.005 |
 | [`CMauiControl:SetDrawApart`](lua/CMauiControl.md#cmauicontrolsetdrawapart) | True: a new draw begins with this control. For one that changes often, so that what is drawn before it can stay the last frame's (ui_DrawApart)<br><sub>Arguments: `apart`</sub> | next release |
 | [`CMauiControl:SetHideTransition`](lua/CMauiControl.md#cmauicontrolsethidetransition) | The transition Hide() plays before the control leaves the screen; IsHidden() is true at once<br><sub>Arguments: `spec: table \| nil`</sub> | 2026.12.005 |
+| [`CMauiControl:SetKeepHidden`](lua/CMauiControl.md#cmauicontrolsetkeephidden) | True: showing the parent leaves this control hidden when a script hid it, and showing this control while its parent is hidden lets it appear together with the parent<br><sub>Arguments: `keep: boolean`</sub> | next release |
 | [`CMauiControl:SetShowTransition`](lua/CMauiControl.md#cmauicontrolsetshowtransition) | The transition Show() plays (see Transition)<br><sub>Arguments: `spec: table \| nil`</sub> | 2026.12.005 |
 | [`CMauiControl:Transition`](lua/CMauiControl.md#cmauicontroltransition) | Fades, slides or scales the control and its children as drawn, in the engine: { alpha, x, y, scale, scalex, scaley (one side alone; each a target, or { from, to }), seconds = 0.2, delay = 0, ease = 'out' ('linear', 'in', 'inout', 'back'), notify = false (calls OnTransitionDone(self, leaving) at the end) }. Layout and hit test stay.<br><sub>Arguments: `spec: table`</sub> | 2026.12.005 |
 
@@ -102,6 +116,7 @@ The player's side: the screen, the launcher, the lobby, replays. UI mods call th
 | Function | What it does | Since |
 |---|---|---|
 | [`CUIWorldView:IsInView`](lua/CUIWorldView.md#cuiworldviewisinview) | Arguments: `position: Vector` · Returns: `boolean` | 2026.11.016 |
+| [`CUIWorldView:SetIgnoreUnits`](lua/CUIWorldView.md#cuiworldviewsetignoreunits) | While it is on, no unit counts as under the cursor in this view, so orders go to the ground. Engine addition.<br><sub>Arguments: `ignore: boolean`</sub> | next release |
 
 ### `FafChat_` functions
 
@@ -384,4 +399,6 @@ The player's side: the screen, the launcher, the lobby, replays. UI mods call th
 | Function | What it does | Since |
 |---|---|---|
 | [`UserUnit:ClearSelectionBracketPositionOverride`](lua/UserUnit.md#userunitclearselectionbracketpositionoverride) | Clear selection bracket center position override | 2026.11.016 |
+| [`UserUnit:GetRegenRate`](lua/UserUnit.md#userunitgetregenrate) | The health the unit gets back each second; nil for an enemy's unit. Engine addition.<br><sub>Returns: `number`</sub> | next release |
+| [`UserUnit:IsCapturable`](lua/UserUnit.md#userunitiscapturable) | Whether the unit can be captured now. Engine addition.<br><sub>Returns: `boolean`</sub> | next release |
 | [`UserUnit:SetSelectionBracketPositionOverride`](lua/UserUnit.md#userunitsetselectionbracketpositionoverride) | Override selection bracket center position<br><sub>Arguments: `position: Vector`</sub> | 2026.11.016 |

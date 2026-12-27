@@ -2,7 +2,7 @@
 
 # Lua functions: interface
 
-Interface: the player's side: the screen, the launcher, the lobby, replays. UI mods call these. 699 functions, 224 of them added by this engine ([only those](lua-added.md)). The text beside a function is the engine's own help line, the one the console command `LUADOC` prints, without the call it starts with. The small line under it has the arguments and what the function returns, with types where they are known: for the game's functions from FAF's annotated engine Lua, for the others from the help line's call or the notes kept for them. A method is called on its object (`unit:GetArmy()`), which is not listed as an argument. The name of a function this engine added or changed leads to its own section: its call with types, each argument and return value, and an example where one is written.
+Interface: the player's side: the screen, the launcher, the lobby, replays. UI mods call these. 711 functions, 236 of them added by this engine ([only those](lua-added.md)). The text beside a function is the engine's own help line, the one the console command `LUADOC` prints, without the call it starts with. The small line under it has the arguments and what the function returns, with types where they are known: for the game's functions from FAF's annotated engine Lua, for the others from the help line's call or the notes kept for them. A method is called on its object (`unit:GetArmy()`), which is not listed as an argument. The name of a function this engine added or changed leads to its own section: its call with types, each argument and return value, and an example where one is written.
 
 ## Global functions
 
@@ -28,7 +28,7 @@ Interface: the player's side: the screen, the launcher, the lobby, replays. UI m
 | `CreateUnitAtMouse` | CreateUnitAtMouse<br><sub>Arguments: `blueprintId: string`, `ownerArmyIndex: number`, `offsetMouseWorldPosX: number`, `offsetMouseWorldPosZ: number`, `rotation: number` · Returns: `UserUnit`</sub> |  |
 | `CurrentTime` | Get the current time in seconds, counting from 0 at application start. This is wall-clock time and is unaffected by gameplay.<br><sub>Returns: `number`</sub> |  |
 | `DebugFacilitiesEnabled` | Returns true if debug facilities are enabled.<br><sub>Returns: `boolean`</sub> |  |
-| `DecreaseBuildCountInQueue` | Arguments: `queueIndex: number`, `count: number` |  |
+| `DecreaseBuildCountInQueue` | The factory on show, or the given one (engine addition)<br><sub>Arguments: `queueIndex: number`, `count: number`</sub> |  |
 | `DeleteCommand` | Arguments: `commandId: number` |  |
 | `DisableWorldSounds` | DisableWorldSounds |  |
 | `EjectSessionClient` | Eject another client from your session<br><sub>Arguments: `clientIndex: number`</sub> |  |
@@ -56,6 +56,7 @@ Interface: the player's side: the screen, the launcher, the lobby, replays. UI m
 | `GetBlueprint` | Arguments: `object: Object` · Returns: `Blueprint` |  |
 | `GetCamera` | Arguments: `name: string` · Returns: `Camera` |  |
 | `GetCommandLineArg` | Arguments: `option: string`, `maxArgs: number` · Returns: `(string \| number \| integer)[] \| false` |  |
+| [`GetConsoleVariable`](lua/globals-interface.md#getconsolevariable) | A console variable's value, a number or a boolean; nil when there is none of that name. Engine addition.<br><sub>Arguments: `name: string` · Returns: `value`</sub> | next release |
 | `GetCurrentUIState` | Returns 'splash', 'frontend' or 'game' depending on the current state of the ui<br><sub>Returns: `'splash' \| 'frontend' \| 'game' \| 'none'`</sub> |  |
 | `GetCursor` | Returns: `UICursor` |  |
 | `GetDepositsAroundPoint` | (X, Z, Radius, Type)<br><sub>Arguments: `x: number`, `z: number`, `radius: number`, `type: PatchedDepositType` · Returns: `PatchedDepositResult[]`</sub> |  |
@@ -63,6 +64,7 @@ Interface: the player's side: the screen, the launcher, the lobby, replays. UI m
 | `GetEconomyTotals` | Returns: `EconomyTotals` |  |
 | [`GetEngineInfo`](lua/globals-interface.md#getengineinfo) | The engine running the UI: Name 'faf-re', Version (release or nightly tag), Commit, TestedGameVersions (the FAF game versions its replay checks play), OldestGameVersion and LatestGameVersion (the FAF game versions whose engine patches it carries), CanReturnToLauncher (active launcher match), FafClientStart (FAF's client started this game or replay). Absent on the original executable.<br><sub>Returns: `table`</sub> | 2026.11.014 |
 | [`GetEnvironment`](lua/globals-interface.md#getenvironment) | The hour, daylight, weather, fog and exposure being drawn now, whether the map has an environment file, and what the map and the scripts ask (asked).<br><sub>Returns: `environment: table`</sub> | 2026.12.005 |
+| [`GetFactoryQueue`](lua/globals-interface.md#getfactoryqueue) | What a factory has queued, as a list of { id, count }, without showing it; empty when it has nothing. Engine addition.<br><sub>Arguments: `unit: UserUnit` · Returns: `queue`</sub> | next release |
 | `GetFireState` | Get the right fire state for the units passed in<br><sub>Arguments: `units: UserUnit[]` · Returns: `FireState`</sub> |  |
 | `GetFocusArmy` | Returns: `integer` |  |
 | `GetFrame` | Return the root UI frame for a given head<br><sub>Arguments: `head: 0 \| 1` · Returns: `Frame \| nil`</sub> |  |
@@ -90,7 +92,7 @@ Interface: the player's side: the screen, the launcher, the lobby, replays. UI m
 | [`GetReplayMomentLines`](lua/globals-interface.md#getreplaymomentlines) | The replay's key moments found ahead of the viewer, as lines of text, from line `from` (1 if not given) on, empty when nothing prepares the replay ahead; and whether more can come (the hidden process still runs). Absent on the original executable.<br><sub>Arguments: `from: number` (optional) · Returns: `lines: table`, `more: boolean`</sub> | 2026.12.005 |
 | [`GetReplayTotalTicks`](lua/globals-interface.md#getreplaytotalticks) | The replay's length in ticks; 0 when not known.<br><sub>Returns: `number`</sub> | 2026.11.014 |
 | `GetResourceSharing` | Returns: `boolean` |  |
-| `GetRolloverInfo` | Returns: `RolloverInfo` |  |
+| `GetRolloverInfo` | The details of the unit under the mouse. Engine addition: with a unit of the player or an ally (of anyone for an observer), its details; nil for other units.<br><sub>Returns: `RolloverInfo`</sub> |  |
 | `GetScriptBit` | Get the state for the script big<br><sub>Arguments: `unit: UserUnit`, `bit: number` · Returns: `boolean`</sub> |  |
 | `GetSelectedUnits` | Return a table of the currently selected units<br><sub>Returns: `UserUnit[]`</sub> |  |
 | `GetSessionClients` | Return a table of the various clients in the current session.<br><sub>Returns: `Client[]`</sub> |  |
@@ -100,21 +102,24 @@ Interface: the player's side: the screen, the launcher, the lobby, replays. UI m
 | `GetSpecialFilePath` | Given the base name of a special file, retuns the complete path<br><sub>Arguments: `profilename: string`, `filename: string`, `type: string` · Returns: `string`</sub> |  |
 | `GetSpecialFiles` | Returns a table of strings which are the names of files in special locations (currently SaveFile, Replay)<br><sub>Arguments: `type: string` · Returns: `{ extension: string, directory: string, files: table<string, string[]> }`</sub> |  |
 | `GetSpecialFolder` | Arguments: `type: string` · Returns: `string` |  |
+| [`GetSurfaceHeight`](lua/globals-interface.md#getsurfaceheight) | The height of the ground or of the water above it; nil outside a game. Engine addition.<br><sub>Arguments: `x: number`, `z: number` · Returns: `number`</sub> | next release |
 | `GetSystemTime` | Returns a formatted string displaying the System time<br><sub>Returns: `string`</sub> |  |
 | `GetSystemTimeSeconds` | Returns System time in seconds<br><sub>Returns: `number`</sub> |  |
+| [`GetTerrainHeight`](lua/globals-interface.md#getterrainheight) | The ground's height at a place of the map, under any water; nil outside a game. Engine addition.<br><sub>Arguments: `x: number`, `z: number` · Returns: `number`</sub> | next release |
 | `GetTextureDimensions` | Arguments: `filename: FileName`, `border: number` (optional) · Returns: `width: number`, `height: number` |  |
 | `GetTimeForProfile` | (OriginTime) |  |
 | `GetUIControlsAlpha` | Get the alpha multiplier for 2d UI controls<br><sub>Returns: `number`</sub> |  |
 | `GetUnitById` | Arguments: `id: EntityId` · Returns: `UserUnit \| Unit` |  |
 | `GetUnitCommandData` | Given a set of units, gets the union of orders and unit categories (for determining builds)<br><sub>Arguments: `unitSet: UserUnit[]` · Returns: `orders: string[]`, `availableToggles: CommandCap[]`, `buildableCategories: EntityCategory`</sub> |  |
 | `GetUnitCommandFromCommandCap` | Given a RULEUCC type command, return the equivalent UNITCOMMAND command<br><sub>Arguments: `rule: EngineCommandCap` · Returns: `string \| "None"`</sub> |  |
+| [`GetUnitsByCategory`](lua/globals-interface.md#getunitsbycategory) | The player's own units of a category, without selecting them; an empty table when there are none. Engine addition.<br><sub>Arguments: `expression: string`, `onlyIdle: boolean`, `onlyInView: boolean` · Returns: `units`</sub> | next release |
 | `GetValidAttackingUnits` | Return a table of the currently selected units<br><sub>Returns: `UserUnit[]`</sub> |  |
 | `GetVolume` | Arguments: `category: string` · Returns: `number` |  |
 | `GpgNetActive` | Returns: `boolean` |  |
 | `GpgNetSend` | Arguments: `command: string`, `...: number \| string` |  |
 | `HasCommandLineArg` | Arguments: `option` · Returns: `boolean` |  |
 | `HasLocalizedVO` | Arguments: `language: Language` |  |
-| `IncreaseBuildCountInQueue` | DecreaseBuildCountInQueue(queueIndex, count)<br><sub>Arguments: `queueIndex: number`, `count: number`</sub> |  |
+| `IncreaseBuildCountInQueue` | The factory on show, or the given one (engine addition)<br><sub>Arguments: `queueIndex: number`, `count: number`</sub> |  |
 | `InternalCreateBitmap` | For internal use by CreateBitmap()<br><sub>Arguments: `bitmap: Bitmap`, `parent: Control`</sub> |  |
 | `InternalCreateBorder` | For internal use by CreateBorder()<br><sub>Arguments: `border: Border`, `parent: Control`</sub> |  |
 | `InternalCreateDiscoveryService` | Arguments: `serviceClass: fa-class` · Returns: `UILobbyDiscoveryService` |  |
@@ -139,8 +144,9 @@ Interface: the player's side: the screen, the launcher, the lobby, replays. UI m
 | `IsNeutral` | Arguments: `army1: Army`, `army2: Army` · Returns: `boolean` |  |
 | `IsObserver` | Returns: `boolean` |  |
 | `IssueBlueprintCommand` | Arguments: `command: UserUnitBlueprintCommand`, `blueprintid: UnitId`, `count: number`, `clear: boolean` (optional) |  |
+| [`IssueBlueprintCommandToUnits`](lua/globals-interface.md#issueblueprintcommandtounits) | IssueBlueprintCommand for these units of the player; the selection stays as it is. Engine addition.<br><sub>Arguments: `units: UserUnit[]`, `command: string`, `blueprintId: string`, `count: number`, `clear: boolean`</sub> | next release |
 | `IssueCommand` | Arguments: `command: UserUnitCommand`, `luaParams: table \| string \| number \| boolean` (optional), `clear: boolean` (optional) |  |
-| `IssueDockCommand` | Arguments: `clear: boolean` |  |
+| `IssueDockCommand` | Sends the selected aircraft, or the given ones of the player (engine addition), to repair<br><sub>Arguments: `clear: boolean`</sub> |  |
 | `IssueUnitCommand` | Arguments: `unitList: UserUnit[]`, `command: UserUnitCommand`, `luaParams: table \| string \| number \| boolean` (optional), `clear: boolean` (optional) |  |
 | `IsTransportPreOrdersEnabled` | &gt; bool - returns whether transport cargo pre-orders and drop ghosts are enabled |  |
 | `KeycodeMauiToMSW` | Given a char code from a key event, returns the MS Windows char code<br><sub>Arguments: `charcode: number` · Returns: `number`</sub> |  |
@@ -152,6 +158,7 @@ Interface: the player's side: the screen, the launcher, the lobby, replays. UI m
 | `LoadSavedGame` | Arguments: `filename: string` · Returns: `boolean` |  |
 | `MapBorderAdd` | Arguments: `blueprintId: string` |  |
 | `MapBorderClear` | Takes no arguments |  |
+| [`MoveItemInBuildQueue`](lua/globals-interface.md#moveiteminbuildqueue) | Moves an item of the queue of the factory on show, or of the given one, to another item's place; the unit in production stays first. False when nothing was sent. Engine addition.<br><sub>Arguments: `from: integer`, `to: integer`, `factory: UserUnit` · Returns: `boolean`</sub> | next release |
 | `OpenURL` | Open the default browser window to the specified URL<br><sub>Arguments: `url: string`</sub> |  |
 | `ParseEntityCategory` | Parse a string to generate a new entity category<br><sub>Arguments: `cat: UnparsedCategory` · Returns: `EntityCategory`</sub> |  |
 | `PauseSound` | Arguments: `category: string`, `pause: boolean` |  |
@@ -159,7 +166,7 @@ Interface: the player's side: the screen, the launcher, the lobby, replays. UI m
 | `PlaySound` | Arguments: `sound: SoundHandle`, `prepareOnly: boolean` (optional) · Returns: `SoundHandle` |  |
 | `PlayTutorialVO` | Arguments: `params: any` |  |
 | `PlayVoice` | Arguments: `sound: SoundHandle`, `duck: boolean` (optional) · Returns: `SoundHandle` |  |
-| `PostDragger` | Make 'dragger' the active dragger from a particular frame. You can pass nil to cancel the current dragger.<br><sub>Arguments: `originFrame: Frame`, `keycode: 'LBUTTON' \| 'MBUTTON' \| 'RBUTTON'`, `dragger: Dragger \| nil`</sub> |  |
+| `PostDragger` | Make 'dragger' the active dragger from a particular frame. You can pass nil to cancel the current dragger. The drag ends without a callback when the control 'owner' is destroyed.<br><sub>Arguments: `originFrame: Frame`, `keycode: 'LBUTTON' \| 'MBUTTON' \| 'RBUTTON'`, `dragger: Dragger \| nil`</sub> |  |
 | `PrefetchSession` | Start a background load with the given map and mods. If hipri is true, this will interrupt any previous loads in progress.<br><sub>Arguments: `mapname: string`, `mods: ModInfo[]`, `hipri: boolean` (optional)</sub> |  |
 | `print` | Print a log message |  |
 | [`QueueMoveCommand`](lua/globals-interface.md#queuemovecommand) | Arguments: `commandId: number`, `targetCommandId: number` · Returns: `boolean` | 2026.11.016 |
@@ -253,6 +260,7 @@ Interface: the player's side: the screen, the launcher, the lobby, replays. UI m
 | `CameraImpl:GetZoom` | Returns: `number` |  |
 | `CameraImpl:HoldRotation` | Takes no arguments |  |
 | `CameraImpl:MoveTo` | Arguments: `position: Vector`, `orientationHPR: Vector`, `zoom: number`, `seconds: number` |  |
+| [`CameraImpl:MoveToPosition`](lua/CameraImpl.md#cameraimplmovetoposition) | Moves there and keeps the zoom, heading and pitch that aren't given. Engine addition.<br><sub>Arguments: `position: Vector`, `seconds: number`, `zoom: number`, `heading: number`, `pitch: number`</sub> | next release |
 | `CameraImpl:MoveToRegion` | Camera:MoveTo(region[,seconds])<br><sub>Arguments: `region: Rectangle`, `seconds: number` (optional)</sub> |  |
 | `CameraImpl:NoseCam` | Arguments: `ent: Unit`, `pitchAdjust: boolean`, `zoom: number`, `seconds: number`, `transition: any` |  |
 | `CameraImpl:Reset` | Takes no arguments |  |
@@ -375,6 +383,7 @@ Interface: the player's side: the screen, the launcher, the lobby, replays. UI m
 | [`CMauiControl:SetDrawApart`](lua/CMauiControl.md#cmauicontrolsetdrawapart) | True: a new draw begins with this control. For one that changes often, so that what is drawn before it can stay the last frame's (ui_DrawApart)<br><sub>Arguments: `apart`</sub> | next release |
 | `CMauiControl:SetHidden` | Set the hidden state of the control<br><sub>Arguments: `hidden: boolean`</sub> |  |
 | [`CMauiControl:SetHideTransition`](lua/CMauiControl.md#cmauicontrolsethidetransition) | The transition Hide() plays before the control leaves the screen; IsHidden() is true at once<br><sub>Arguments: `spec: table \| nil`</sub> | 2026.12.005 |
+| [`CMauiControl:SetKeepHidden`](lua/CMauiControl.md#cmauicontrolsetkeephidden) | True: showing the parent leaves this control hidden when a script hid it, and showing this control while its parent is hidden lets it appear together with the parent<br><sub>Arguments: `keep: boolean`</sub> | next release |
 | `CMauiControl:SetName` | Arguments: `name: string` |  |
 | `CMauiControl:SetNeedsFrameUpdate` | Arguments: `needsIt: boolean` |  |
 | `CMauiControl:SetParent` | Change the control's parent<br><sub>Arguments: `newParentControl: Control`</sub> |  |
@@ -570,6 +579,7 @@ Interface: the player's side: the screen, the launcher, the lobby, replays. UI m
 | `CUIWorldView:SetCartographic` | Arguments: `cartographic: boolean` |  |
 | `CUIWorldView:SetCustomRender` | Arguments: `bool: boolean` |  |
 | `CUIWorldView:SetHighlightEnabled` | Arguments: `enabled: boolean` |  |
+| [`CUIWorldView:SetIgnoreUnits`](lua/CUIWorldView.md#cuiworldviewsetignoreunits) | While it is on, no unit counts as under the cursor in this view, so orders go to the ground. Engine addition.<br><sub>Arguments: `ignore: boolean`</sub> | next release |
 | `CUIWorldView:ShowConvertToPatrolCursor` | Returns: `boolean` |  |
 | `CUIWorldView:UnlockInput` | Arguments: `camera: Camera` |  |
 | `CUIWorldView:ZoomScale` | Cause the world to zoom based on wheel rotation event<br><sub>Arguments: `x: number`, `y: number`, `wheelRot: number`, `wheelDelta: number`</sub> |  |
@@ -903,6 +913,7 @@ Interface: the player's side: the screen, the launcher, the lobby, replays. UI m
 | `UserUnit:GetMaxHealth` | Return max health<br><sub>Returns: `number`</sub> |  |
 | `UserUnit:GetMissileInfo` | Returns a table of the missile info for this unit<br><sub>Returns: `MissileInfo`</sub> |  |
 | `UserUnit:GetPosition` | Returns the current world posititon of the unit<br><sub>Returns: `Vector`</sub> |  |
+| [`UserUnit:GetRegenRate`](lua/UserUnit.md#userunitgetregenrate) | The health the unit gets back each second; nil for an enemy's unit. Engine addition.<br><sub>Returns: `number`</sub> | next release |
 | `UserUnit:GetSelectionSets` | Get table of all selection sets unit belongs to<br><sub>Returns: `string[]`</sub> |  |
 | `UserUnit:GetShieldRatio` | Returns: `number` |  |
 | `UserUnit:GetStat` | Arguments: `name: string`, `defaultVal: number` (optional) · Returns: `{Value: number}` |  |
@@ -912,6 +923,7 @@ Interface: the player's side: the screen, the launcher, the lobby, replays. UI m
 | `UserUnit:HasUnloadCommandQueuedUp` | See if this unit already has an unload from transport queued up<br><sub>Returns: `boolean`</sub> |  |
 | `UserUnit:IsAutoMode` | Returns: `boolean` |  |
 | `UserUnit:IsAutoSurfaceMode` | Returns: `boolean` |  |
+| [`UserUnit:IsCapturable`](lua/UserUnit.md#userunitiscapturable) | Whether the unit can be captured now. Engine addition.<br><sub>Returns: `boolean`</sub> | next release |
 | `UserUnit:IsDead` | Return true if the unit has been destroyed<br><sub>Returns: `boolean`</sub> |  |
 | `UserUnit:IsIdle` | Return true if the unit is idle<br><sub>Returns: `boolean`</sub> |  |
 | `UserUnit:IsInCategory` | Arguments: `category: CategoryName` · Returns: `boolean` |  |

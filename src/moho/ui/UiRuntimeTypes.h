@@ -2762,6 +2762,8 @@ namespace moho
     bool mHighlightEnabled = true;
     bool mIconsVisible = true;
     bool mGlobalCameraCommands = false;
+    /// Added in our engine implementation: orders go to the ground, whatever unit is under the cursor.
+    bool mIgnoreUnits = false;
   };
 
   /// The control that owns keyboard focus. A weak link, so a control that is
@@ -5657,6 +5659,9 @@ namespace moho
    * Updates one world-view highlight-enabled boolean lane.
    */
   int cfunc_CUIWorldViewSetHighlightEnabledL(LuaPlus::LuaState* state);
+
+  /** Added in our engine implementation: publishes `CUIWorldView:SetIgnoreUnits(bool)`. */
+  CScrLuaInitForm* func_CUIWorldViewSetIgnoreUnits_LuaFuncDef();
 
   /**
    * Unwraps raw Lua callback context and forwards to

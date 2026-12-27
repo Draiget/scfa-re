@@ -491,6 +491,7 @@ set(SCFA_ENGINE_SOURCES
   moho/sim/UserLuaUi.cpp
   moho/sim/UserLuaSession.cpp
   moho/sim/UserLuaArmies.cpp
+  moho/sim/UserLuaQueries.cpp
   moho/app/WRefEditDialog.cpp
   moho/sim/UserCommandIssue.cpp
   moho/ui/UserQueueReorder.cpp
@@ -1105,6 +1106,7 @@ set(SCFA_ENGINE_SOURCES
   moho/ui/CScriptLazyVar.cpp
   moho/ui/UiLazyVar.cpp
   moho/ui/UiFactoryQueue.cpp
+  moho/ui/UiGameEvents.cpp
   moho/unit/core/IUnit.cpp
   moho/ui/CMauiControlTypeInfo.cpp
   moho/ui/EMauiEventTypeTypeInfo.cpp
