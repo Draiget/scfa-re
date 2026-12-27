@@ -223,6 +223,31 @@ namespace
     EXPECT_EQ(Str("return Held()"), "0 fps60 false false 2");
   }
 
+  // A computer that lost its driver, or had none when it was last started, and has one now: a computer's lowest class
+  // has settings of its own, which the class remembered in the profile stands for both ways.
+  TEST_F(
+    LuaOptionsDeviceClass,
+    AComputersProfileGoesDownWithoutADriverAndUpWithOne
+  )
+  {
+    Run(R"(
+      class, olderProfile = 'medium', 'medium'
+      local options = GetRenderFeatures().device.options
+      options.render_scale.lowest, options.fps_limit.lowest = '50', 'fps30'
+      local features = GetRenderFeatures
+      function GetRenderFeatures()
+        local info = features()
+        table.insert(info.features[1].states, { text = '50', key = '50', value = '', level = 3 })
+        table.insert(info.features[2].states, { text = 'fps30', key = 'fps30', value = '', level = 3 })
+        return info
+      end)");
+    EXPECT_EQ(Str("return Held()"), "-1 off true true 1");
+    Run("class = 'lowest' api = 'd3d12'");
+    EXPECT_EQ(Str("return Held()"), "50 fps30 false false 0");
+    Run("profile.options.fps_limit = 'fps60' class = 'medium' api = 'vulkan'"); // chosen by the player meanwhile
+    EXPECT_EQ(Str("return Held()"), "-1 fps60 true true 1");
+  }
+
   // The engine sets the entry up itself before the options are read, with one default for every device
   // (SetupFidelitySettings).
   TEST_F(

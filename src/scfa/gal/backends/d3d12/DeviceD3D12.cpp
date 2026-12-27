@@ -34,6 +34,7 @@
 #include "scfa/gal/backends/common/RuntimeInfo.h"
 #include "scfa/gal/backends/d3d11/D3D11VertexLayouts.h"
 #include "scfa/gal/backends/d3d11/EffectSourceD3D11.h"
+#include "scfa/gal/DxgiAdapterInfo.h"
 #include "scfa/gal/backends/dxgi/DxgiFormats.h"
 #include "scfa/gal/CubeRenderTargetContext.hpp"
 #include "scfa/gal/CursorContext.hpp"
@@ -1195,6 +1196,7 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
     out.deviceId = adapter.desc.DeviceId;
     out.dedicatedVideoMemory = adapter.desc.DedicatedVideoMemory;
     out.sharedSystemMemory = adapter.desc.SharedSystemMemory;
+    out.softwareRenderer = IsSoftwareAdapter(adapter.desc.VendorId, adapter.desc.DeviceId, adapter.desc.Flags);
 
     // The user-mode driver version; DXGI reports it for the IDXGIDevice interface.
     LARGE_INTEGER driverVersion{};

@@ -329,6 +329,12 @@ def more_of(row, texts):
     return best
 
 
+def starting_key(text, key):
+    """The state key of the row `key` that a strong card starts on in the table kStartingOptions, or None."""
+    match = re.search(r'\{"%s",\s*\{([^}]*)\}' % re.escape(key), text)
+    return re.findall(C_STRING, match.group(1))[-1][1:-1] if match else None
+
+
 def collect():
     """The data: the groups of Options > Video with every row the source describes."""
     rows, sources = {}, list(lua_api.checkout_sources(ROOT))
@@ -344,9 +350,7 @@ def collect():
     def starting(key):
         for _, text in sources:
             if "kStartingOptions[]" in text:
-                match = re.search(r'\{"%s",\s*\{([^}]*)\}\}' % re.escape(key), text)
-                if match:
-                    return re.findall(C_STRING, match.group(1))[-1][1:-1]
+                return starting_key(text, key)
         return None
 
     for path, text in sources:
@@ -436,7 +440,8 @@ NOTES = (
     (
         "- A row exists only on the renderers that can draw it (Direct3D 11, Direct3D 12, Vulkan; Direct3D 9 keeps "
         "the original picture with a few additions). The default in **bold** is the one a new profile starts with "
-        "on a strong graphics card; the engine sorts cards into four classes and a weaker one can start lower."
+        "on a strong graphics card; the engine sorts cards into four classes and a weaker one can start lower. "
+        "Without a driver for the card the processor draws the picture, and the game starts lower still."
     ),
     (
         "- *Switch* is the console variable behind a row, for the console or the command line. Many more switches "

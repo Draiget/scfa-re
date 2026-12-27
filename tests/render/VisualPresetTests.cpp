@@ -89,6 +89,21 @@ namespace
 
   TEST(
     VisualPreset,
+    AProcessorThatDrawsIsWeakWhateverItSays
+  )
+  {
+    // llvmpipe calls the system's memory its own, and WARP says that it shares it.
+    for (const bool integrated : {false, true}) {
+      GpuFacts software = Card(integrated, 16384);
+      software.software = true;
+      EXPECT_TRUE(ClassifyGpu(software, -1).lowPower);
+      EXPECT_EQ(ClassifyGpu(software, -1).reason, "the processor draws, no graphics card has a driver");
+      EXPECT_FALSE(ClassifyGpu(software, 0).lowPower);
+    }
+  }
+
+  TEST(
+    VisualPreset,
     TheSwitchForcesEitherAnswer
   )
   {

@@ -572,6 +572,15 @@ Strings = {
     ['Click to try again.'] = 'Нажмите, чтобы попробовать ещё раз.',
     ['The game crashed last time'] = 'В прошлый раз игра вылетела',
     ['Send a report, so that it can be fixed.'] = 'Отправьте отчёт, чтобы это можно было исправить.',
+    -- No driver for a graphics card (softwarerenderer.lua)
+    ['The processor draws the picture'] = 'Изображение рисует процессор',
+    ['That makes the game slow. Click to read why.'] = 'Поэтому игра идёт медленно. Нажмите, чтобы узнать почему.',
+    ['The game found no graphics card with a %s driver in this computer, so the processor draws the picture. ' ..
+        'That is many times slower, on the lowest settings too. With a graphics card that has such a driver ' ..
+        'the game runs far better.'] =
+        'Игра не нашла в этом компьютере видеокарту с драйвером %s, поэтому изображение рисует процессор. ' ..
+        'Это во много раз медленнее даже на самых низких настройках. С видеокартой, у которой есть такой драйвер, ' ..
+        'игра работает гораздо лучше.',
     ['Settings'] = 'Настройки',
     ['Back to the lobby'] = 'Назад в лобби',
     ['Exit the game'] = 'Выйти из игры',
