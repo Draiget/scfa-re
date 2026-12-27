@@ -615,8 +615,47 @@ TEST(
   WaterlineGrid grid;
   grid.Build(ships, 0.f, 0.f);
   ASSERT_EQ(grid.used, 12U);
-  EXPECT_EQ(grid.overflow, 1U);
+  // The thirteenth hull straddles both seams at (3.75, 3.75).
+  // Each of the four cells rejects it and keeps the twelve closer hulls.
+  EXPECT_EQ(grid.overflow, 4U);
+  const unsigned mid = WaterlineGrid::kAcross / 2;
+  for (unsigned z = mid; z <= mid + 1; ++z) {
+    for (unsigned x = mid; x <= mid + 1; ++x) {
+      const unsigned slot = WaterlineGrid::kLists * (z * WaterlineGrid::kAcross + x);
+      for (unsigned list = 0; list < WaterlineGrid::kLists; ++list) {
+        unsigned keys = static_cast<unsigned>(grid.cells[slot + list]);
+        for (unsigned i = 3; i > 0; --i, keys >>= 7U)
+          EXPECT_EQ(keys & 127U, 3U * list + i);
+      }
+    }
+  }
   EXPECT_FLOAT_EQ(grid.rows[0], 3.1f);
   EXPECT_FLOAT_EQ(grid.rows[11 * 12], 4.2f);
   EXPECT_FLOAT_EQ(grid.rows[6], 128.f * 65536.f + 255.f * 256.f + 255.f);
+}
+
+TEST(
+  WaterlineGrid,
+  KeepsContactAcrossASeamAndSkipsUnrelatedHulls
+)
+{
+  using namespace moho::water;
+  WetBow a{0.4f, 1.f, 0.f, 1.f, 2.f, 0.2f, 0.3f, 0.4f, 0.f, 0.f, 0.f, 1.f, 0.4f, 0.3f, 0.2f, 1.f};
+  WetBow b = a;
+  b.x = 7.1f;
+  std::vector<WetBow> boats{b, a};
+  WaterlineGrid grid;
+  grid.Build(boats, 0.f, 0.f);
+  ASSERT_EQ(grid.used, 2U);
+  // Both bows straddle the seam at z=0. The left one also straddles x=0.
+  // A 7.5 unit cell made the shader visit both at every point between them.
+  const auto firstList = [&](float x, float z) {
+    const auto ix = static_cast<unsigned>((x - grid.left) / WaterlineGrid::kSpan);
+    const auto iz = static_cast<unsigned>((z - grid.top) / WaterlineGrid::kSpan);
+    return grid.cells[WaterlineGrid::kLists * (iz * WaterlineGrid::kAcross + ix)];
+  };
+  EXPECT_FLOAT_EQ(firstList(-0.1f, 0.1f), 1.f);
+  EXPECT_FLOAT_EQ(firstList(0.1f, -0.1f), 1.f);
+  EXPECT_FLOAT_EQ(firstList(7.1f, 0.1f), 2.f);
+  EXPECT_FLOAT_EQ(firstList(7.1f, -0.1f), 2.f);
 }

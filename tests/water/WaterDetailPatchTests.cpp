@@ -12,6 +12,7 @@
 #include <string>
 
 #include "moho/terrain/water/WaterOcean.h"
+#include "moho/terrain/water/WaterReflectionPatch.h"
 #include "moho/terrain/water/WaterSimulation.h"
 
 namespace
@@ -130,6 +131,25 @@ TEST(
   std::string text = ReadWaterHd();
   ASSERT_TRUE(moho::water::PatchWaterDetail(text).patched);
   ASSERT_TRUE(moho::water::PatchWaterDetailOcean(text).patched);
+  ASSERT_TRUE(moho::water::PatchWaterDetailReflections(text).patched);
+  // WaterVS supplies the shared declarations. The HD reflection patch reads
+  // the hull's shadow mask even outside the narrow foam band.
+  std::string base = R"HLSL(
+VS_OUTPUT WaterVS(
+inPos.y = WaterElevation;
+float4 HighFidelityPS(
+float waveCrest = saturate( sum.a - waveCrestThreshold );
+N = normalize(N.xzy);
+returnPixels.a = 1 - mask;
+)HLSL";
+  ASSERT_TRUE(moho::water::PatchWaterSimulation(base).patched);
+  const auto mask = base.find("outWave.nearby=");
+  ASSERT_NE(mask, std::string::npos);
+  EXPECT_LT(base.find("float nearby;"), mask);
+  const auto skip = base.find("if (!bow &&");
+  ASSERT_NE(skip, std::string::npos);
+  EXPECT_LT(mask, skip);
+  EXPECT_EQ(Count(text, "ScfaHullLight(worldPos,scfaLip.nearby,scfaLip.touch,scfaLip.slope)"), 1U);
   const auto hull = text.find("ScfaLift scfaLip = ScfaAtHull(");
   const auto bend = text.find("scfaBend *= (1.0 - 0.35*scfaLip.touch)");
   const auto relief = text.find("float2 scfaExcessSlope = scfaBend");

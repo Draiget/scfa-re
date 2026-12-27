@@ -2537,6 +2537,9 @@ float4 SimCopyPS(float4 position : SV_Position) : SV_Target
   // ------------------------------------------------------------------------------------------------ the effect patch
   namespace
   {
+    // Keep the tile lookup and the shader array extents in sync with the CPU grid.
+    static_assert(WaterlineGrid::kAcross == 24 && WaterlineGrid::kSpan == 3.75f && WaterlineGrid::kLists == 4);
+    static_assert(WaterlineGrid::kCapacity * WaterlineGrid::kVectors == 288);
     constexpr const char* kDeclarations = R"HLSL(
 // ---- FAF water simulation (WaterSimulation.cpp, docs/graphics/LIGHTING_V2.md): ripples of the GPU wave simulation ----
 texture waterSim;
@@ -2672,7 +2675,7 @@ float4 waterGridParams2;   // x: how much of the simulated height lifts the geom
 // sample the same surface. Reconstruct the short wave at the waterline here.
 // The long wave and bubbles moving away with the sea come from the grid.
 float4 waterBowParams;  // world origin, visibility, water time
-float4 waterBowBins[144]; // 12 by 12 cells, four packed triplets per cell
+float4 waterBowBins[576]; // 24 by 24 cells, four packed triplets per cell
 float4 waterBowRows[288]; // three rows per hull, see WaterlineGrid
 
 // Use the ray at the rest surface for the horizontal position of the
@@ -2726,10 +2729,12 @@ ScfaLift ScfaAtHull(float2 p, float level, float pixel, float4 sea)
 {
     ScfaLift outWave = (ScfaLift)0;
     [branch] if (waterBowParams.z <= 0.0 || waterSimParams2.x < 0.5) return outWave;
-    float2 tile = (p - waterBowParams.xy) / 7.5;
-    if (any(tile < 0.0) || any(tile >= 12.0)) return outWave;
-    int slot = int(tile.y)*12 + int(tile.x);
+    float2 tile = (p - waterBowParams.xy) / 3.75;
+    if (any(tile < 0.0) || any(tile >= 24.0)) return outWave;
+    int slot = int(tile.y)*24 + int(tile.x);
     uint4 lists = uint4(waterBowBins[slot]);
+    [branch] if (lists.x == 0u) return outWave;
+    float fineHull = 1.0-smoothstep(0.012,0.025,pixel);
     uint keys=lists.x;
     [loop] for (int k=0;k<12;++k)
     {
@@ -2775,7 +2780,6 @@ ScfaLift ScfaAtHull(float2 p, float level, float pixel, float4 sea)
         float2 sideDir = float2(-tip.w,tip.z)*sign(side);
         // At a distance, are the two faces of the breaking wave still
         // resolvable? Keep the silhouette, drop subpixel spray and curl.
-        float fineHull=1.0-smoothstep(0.012,0.025,pixel);
         [branch] if(fineHull<1.0) {
             float soft=weight*(1.0-fineHull);
             float stripe=1.0-smoothstep(0.01,0.18+0.23*beam,abs(dist));
@@ -2793,11 +2797,8 @@ ScfaLift ScfaAtHull(float2 p, float level, float pixel, float4 sea)
             if(fineHull<=0.0) continue;
             weight*=fineHull;
         }
-        float2 normal = sideDir + tip.zw*(0.68*(1.0-smoothstep(0.0,0.24,along))-0.55*smoothstep(0.74,1.0,along));
-        normal *= rsqrt(max(dot(normal,normal),0.1));
-
-        // A fixed hull receives a wave as well. Let the incident height and
-        // normal determine which side is wet and where water drains away.
+        // Outside the contact band only the bow can contribute. The wetness
+        // under the hull and the distant silhouette are already accounted for.
         float band = 0.098 + 0.068 * min(beam,1.5);
         float dd = dist / band;
         float visibleEdge = 1.0-smoothstep(0.38,1.72,pixel/band);
@@ -2805,6 +2806,13 @@ ScfaLift ScfaAtHull(float2 p, float level, float pixel, float4 sea)
         float touching = 1.0-smoothstep(0.0,band*2.55,dist);
         outWave.touch=max(outWave.touch,contact*touching);
         outWave.nearby=max(outWave.nearby,contact*(1.0-smoothstep(0.63,2.05+beam,dist)));
+        bool bow = flow.x >= 0.001 && u >= -0.04 && u < 0.69 && abs(side)<=beam*1.8+0.22*form.x+0.5;
+        [branch] if (!bow && (dd < -5.0 || dd > 6.0)) continue;
+        float2 normal = sideDir + tip.zw*(0.68*(1.0-smoothstep(0.0,0.24,along))-0.55*smoothstep(0.74,1.0,along));
+        normal *= rsqrt(max(dot(normal,normal),0.1));
+
+        // A fixed hull receives a wave as well. Let the incident height and
+        // normal determine which side is wet and where water drains away.
         float swell = clamp(sea.z*sea.w*3.8,-1.0,1.0);
         float meet = dot(sea.xy,normal)*sea.w;
         float flowTime = waterBowParams.w;
@@ -2848,7 +2856,7 @@ ScfaLift ScfaAtHull(float2 p, float level, float pixel, float4 sea)
 
             froth=smoothstep(0.21,0.94,0.51+0.76*n1+0.74*n2+0.6*n3+0.38*n4*fine);
         }
-        if (flow.x < 0.001 || u < -0.04 || u > 0.79 || abs(side)>beam*1.8+0.22*form.x+0.5) continue;
+        if (!bow) continue;
         float lean = clamp(flow.y-flow.z*u,-0.68,0.68)*sign(side);
         float urge = saturate(flow.x*(1.0+0.62*lean));
         float strength = smoothstep(0.012,0.91,urge)*weight;

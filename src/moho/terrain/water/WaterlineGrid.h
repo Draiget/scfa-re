@@ -24,8 +24,8 @@ namespace moho::water
   struct WaterlineGrid
   {
     static constexpr unsigned kCapacity = 96;
-    static constexpr unsigned kAcross = 12;
-    static constexpr float kSpan = 7.5f;
+    static constexpr unsigned kAcross = 24;
+    static constexpr float kSpan = 3.75f;
     static constexpr unsigned kVectors = 3;
     static constexpr unsigned kLists = 4;
     static constexpr unsigned kBuckets = kLists * kAcross * kAcross;

@@ -767,6 +767,8 @@ namespace moho
     // The stock emitter spawns the same number of puffs each tick. Let their
     // footprint follow the distance travelled so they cannot pile up at rest.
     float waterScale = 1.0f;
+    float travel = 0.f;
+    bool idleRipple = false;
     bool waterTrail = false;
     bool churnTrail = false;
     const bool waterline = paramsBase[EFFECT_SNAPTOWATERLINE] > 0.f && paramsBase[EFFECT_FLAT] > 0.f;
@@ -777,33 +779,50 @@ namespace moho
       const bool wash =
         churn || name.ends_with("water_splash_alpha_07.dds") || name.ends_with("water_splash_alpha_08.dds");
       const std::string_view identity(mBlueprint->BlueprintId.name.c_str());
+      // SeaIdle01 stays in world space. At the stock seven-second lifetime
+      // the stern uncovers a white patch as it pulls away. Let the same
+      // texture run its full fade in about 1.6 seconds, even if the
+      // camera zooms in after a stop.
+      if (
+        name.ends_with("water_ripple_alpha_04.dds") &&
+        (identity.starts_with("water_idle_ripples_02") ||
+         identity.find("/water_idle_ripples_02") != std::string_view::npos)
+      ) {
+        idleRipple = true;
+      }
       const bool original =
         (identity.starts_with("water_move_") || identity.find("/water_move_") != std::string_view::npos);
       if (original) {
         VMatrix4 p0{}, p1{};
         if (InterpolatePosition(this, &p0, tick, 0.0f) && InterpolatePosition(this, &p1, tick, 1.0f)) {
-          const float dx = p0.r[3].x - p1.r[3].x;
-          const float dz = p0.r[3].z - p1.r[3].z;
+          const float dx = p1.r[3].x - p0.r[3].x;
+          const float dz = p1.r[3].z - p0.r[3].z;
           const float v = std::sqrt(dx * dx + dz * dz);
           const float age = std::max(paramsBase[EFFECT_TICKCOUNT] - tickFloat, 0.0f);
           const float ramp = std::min(age / (wash ? 21.f : 7.2f), 1.f);
-          const float birth = wash ? 0.23f + 0.77f * ramp : 0.12f + 0.88f * ramp * ramp * (3.f - 2.f * ramp);
-          // Per-emission distance, normalised to a fast small ship and the
-          // emitter scale. Cap bright sprite overlap as the hull stops.
-          const float dist = v * (scale + 0.49f);
-          const float sampled = std::clamp(dist / (wash ? 0.52f : 0.39f), 0.f, 1.f);
-          const float energy = sampled * (1.13f - 0.13f * sampled);
-          waterScale = (wash ? 0.14f + 0.86f * energy : 0.30f + 0.70f * std::sqrt(sampled)) * birth;
+          const float sampled = std::clamp(v * (scale + 0.49f) / (wash ? 0.52f : 0.39f), 0.f, 1.f);
+          if (churn) {
+            // A longer run spreads a tick's particles over more water. Fill
+            // the first propeller trail as the idle ripples fade away.
+            travel = sampled;
+            const float start = std::min(age / 12.0f, 1.f);
+            const float run = travel * (0.74f + 0.26f * travel);
+            waterScale = (0.1f + 0.9f * run) * (0.15f + 0.85f * start * (1.55f - 0.55f * start));
+          } else if (wash) {
+            waterScale = (0.14f + 0.86f * sampled * (1.13f - 0.13f * sampled)) * (0.23f + 0.77f * ramp);
+          } else {
+            waterScale = (0.30f + 0.70f * std::sqrt(sampled)) * (0.12f + 0.88f * ramp * ramp * (3.f - 2.f * ramp));
+          }
           waterTrail = wash;
           churnTrail = churn;
           if (churn && v > 0.003f && detail > 0.f && mParticleTextures.size() >= 3 && mParticleTextures.start_[2]) {
-            const float axis = p1.r[2].x * (-dx) + p1.r[2].z * (-dz);
+            const float axis = p1.r[2].x * dx + p1.r[2].z * dz;
             const float sign = axis >= 0.f ? 1.f : -1.f;
             const CEffectFollow hull(*this, mEntityInfo, false);
             float stern = 0.f;
             if (hull && mEntityInfo.mParentBoneIndex >= 0) {
               const VTransform bone = hull.BoneLocal(mEntityInfo.mParentBoneIndex);
-              stern = std::abs(bone.pos_.z);
+              stern = platform::Abs(bone.pos_.z);
             }
             const float reach = std::clamp(stern > 0.21f ? 2.f * stern : 4.9f * scale, 0.9f, 16.f);
             const float breadth = std::clamp(0.062f * reach + 0.42f * scale, 0.16f, 1.5f);
@@ -811,7 +830,7 @@ namespace moho
             const float amplitude =
               detail * (0.49f + 0.94f * breadth) * std::sqrt(std::min(1.f, v / 0.12f)) * (0.82f + 0.18f * ramp);
             const float water = CEffectWorld(*mManager).WaterElevationAt(p1.r[3].x, p1.r[3].z);
-            if (std::abs(water - p1.r[3].y) < 1.8f * scale + 0.2f) {
+            if (platform::Abs(water - p1.r[3].y) < 1.8f * scale + 0.2f) {
               // Keep the idle ripple texture lapping against the hull while
               // its moving emitter is active. Sample only at birth so the
               // older ripples stay in place as the boat turns.
@@ -823,7 +842,7 @@ namespace moho
                   return q - std::floor(q);
                 };
                 const float phase =
-                  std::fmod(age, 550.f) * 5.f + float(j) + std::abs(p1.r[3].z * 0.387f + p1.r[3].x * 0.168f);
+                  std::fmod(age, 550.f) * 5.f + float(j) + platform::Abs(p1.r[3].z * 0.387f + p1.r[3].x * 0.168f);
                 const float offset = fract(phase * 0.75487767f);
                 const float edge = fract(phase * 0.56984029f) - 0.50f;
                 const float size = fract(phase * 0.31714f) - 0.5f;
@@ -831,11 +850,11 @@ namespace moho
                 const float lateral = edge * breadth * (1.92f - 0.65f * offset);
                 SWorldParticle slip(mParticle);
                 AssignCountedParticleTexturePtr(&slip.mTexture, mParticleTextures.start_[2]);
-                slip.mPos.x = p0.r[3].x - u * dx + hx * distance - hz * lateral;
-                slip.mPos.z = p0.r[3].z - u * dz + hz * distance + hx * lateral;
+                slip.mPos.x = p0.r[3].x + u * dx + hx * distance - hz * lateral;
+                slip.mPos.z = p0.r[3].z + u * dz + hz * distance + hx * lateral;
                 slip.mPos.y = water + efx_WaterOffset + 0.014f;
                 slip.mSortOrder = efx_ParticleWaterSurface + 1.f;
-                slip.mAngle = std::atan2(-hx, hz) + 0.18f * size;
+                slip.mAngle = std::atan2(platform::Minus(hx), hz) + 0.18f * size;
                 slip.mDir.x = slip.mDir.y = slip.mDir.z = 0.f;
                 slip.mAccel.x = slip.mAccel.y = slip.mAccel.z = 0.f;
                 slip.mRotationCurve = 0.0f;
@@ -1012,22 +1031,24 @@ namespace moho
           particle.mRotationCurve = mCurves[EMITTER_ROTATION_RATE_CURVE].GetValue(curvePhase) * 0.017453292f;
         }
 
+        if (idleRipple) {
+          particle.mLifetime *= 0.23f;
+        }
         // The boundary order normally puts a sprite in both passes.
         if (waterTrail && particle.mSortOrder == -101.0f && efx_ParticleWaterSurface == -101.0f) {
           particle.mSortOrder = -100.99f;
           if (churnTrail) {
-            // Break up the synchronized propeller cloud without changing the
-            // emitter RNG or the total number of wake particles per tick.
-            const float phaseOffset = static_cast<float>(emitted) * 0.61803399f;
-            const float scatterPhase = phaseOffset - std::floor(phaseOffset);
-            // The stock ramp starts transparent and peaks after 40% of
-            // a puff's life. Stagger that peak over the near wash and
-            // the longer wake. The first eighth of the ramp is blank.
-            particle.mLifetime *= 0.26f + 1.12f * scatterPhase;
-            particle.mInterop -= particle.mLifetime * (0.169f - 0.091f * scatterPhase);
-            particle.mBeginSize *= 3.40f - 1.22f * scatterPhase;
-            particle.mEndSize *= 1.68f - 0.45f * scatterPhase;
-            particle.mPos.y += 0.037f + 0.024f * scatterPhase;
+            // Stagger the same puffs along the trail. Advance the short-lived
+            // ones over the transparent start of the stock ramp at speed.
+            // Leave the others to broaden and fade farther astern.
+            const float phase = static_cast<float>(emitted) * 0.61803399f;
+            const float strand = phase - std::floor(phase);
+            const float front = 1.f - strand;
+            particle.mLifetime *= 1.23f - 0.945f * travel * front;
+            particle.mInterop -= particle.mLifetime * (travel * (0.08f + 0.137f * front));
+            particle.mBeginSize *= 2.27f + 2.24f * front;
+            particle.mEndSize *= 1.75f + 0.34f * front;
+            particle.mPos.y += 0.032f + 0.032f * strand;
           }
         }
         particle.mBeginSize *= waterScale;
