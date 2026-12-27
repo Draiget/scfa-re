@@ -296,6 +296,61 @@ namespace
     return trace;
   }
 
+  /** `trace` (beat == index) with `length` beats of pause put in before beat `at`, everything standing still. */
+  [[nodiscard]] STraceData WithPause(
+    STraceData trace,
+    const std::int32_t at,
+    const std::int32_t length
+  )
+  {
+    STraceBeat still = trace.beats[static_cast<std::size_t>(at - 1)];
+    still.ticked = false;
+    still.pausedBy = 0;
+    still.commands.clear();
+    trace.beats.insert(trace.beats.begin() + at, static_cast<std::size_t>(length), still);
+    std::int32_t beat = 0;
+    for (STraceBeat& row : trace.beats) {
+      row.beat = beat++;
+      for (STraceCommand& cmd : row.commands) {
+        cmd.beat = row.beat;
+      }
+    }
+    return trace;
+  }
+
+  /** A move at beat 10 and a Stop at beat 70, the unit coming to rest over the next ten beats (beat == index). */
+  [[nodiscard]] STraceData BuildBrakingStopTrace()
+  {
+    STraceData trace;
+    trace.header = MakeHeader();
+    SPredictMotion motion = MakeTankMotion(3.0f, true, 0.0f);
+    motion.brake = 3.0f; // over one second, as the trace does
+    const float step = 3.0f * kBeatSec;
+    float x = 20.0f;
+    for (std::int32_t b = 0; b < 100; ++b) {
+      STraceBeat row;
+      row.beat = b;
+      row.ticked = true;
+      if (b == 10) {
+        row.commands.push_back(MakeMoveCmd(b, 1, {kUnit1}, 120.0f, 20.0f));
+      } else if (b == 70) {
+        row.commands.push_back(MakeStopCmd(b, 2, {kUnit1}));
+      }
+      if (b > 10 && b <= 80) {
+        x += b <= 70 ? step : step * static_cast<float>(80 - b) / 10.0f;
+      }
+      STraceUnitState u;
+      u.id = kUnit1;
+      u.at = MakePose(x, 0.0f, 20.0f, static_cast<float>(kPi * 0.5));
+      u.hasCmd = b >= 10 && b < 70;
+      u.hasMotion = (b == 0);
+      u.motion = motion;
+      row.units.push_back(u);
+      trace.beats.push_back(std::move(row));
+    }
+    return trace;
+  }
+
   /** Builds a straight-line move trace with an optional 5-beat pause (`ticked=false`). */
   [[nodiscard]] STraceData BuildStraightPauseTrace(
     const bool withPause
@@ -1290,4 +1345,45 @@ TEST(
   EXPECT_LT(res.metrics.errDrawnMax, 0.05);
   EXPECT_LT(res.metrics.maxStep, 1.0);
   EXPECT_TRUE(res.episodes.empty());
+}
+
+TEST(
+  PredictReplayTests,
+  APauseIsNotGameTime
+)
+{
+  const STraceData plain = BuildTurnStopPauseTrace(false);
+  SReplayRunConfig cfg;
+  cfg.pingMs = 200.0;
+  const SReplayResult expected = RunPredictReplay(plain, cfg);
+  ASSERT_GT(expected.metrics.moveReactCount, 0u);
+  ASSERT_GT(expected.metrics.stopReactCount, 0u);
+
+  // The orders of beats 40 and 70 are sent a beat earlier: a pause at the order's beat has it sent in the pause, one a
+  // beat later right before it.
+  for (const std::int32_t at : {40, 41, 70, 71}) {
+    const SReplayResult res = RunPredictReplay(WithPause(plain, at, 20), cfg);
+    EXPECT_EQ(res.metrics.samples, expected.metrics.samples) << "pause at " << at;
+    EXPECT_EQ(res.metrics.moveReactCount, expected.metrics.moveReactCount) << "pause at " << at;
+    EXPECT_EQ(res.metrics.stopReactCount, expected.metrics.stopReactCount) << "pause at " << at;
+    EXPECT_NEAR(res.metrics.moveReactP50Beats, expected.metrics.moveReactP50Beats, 1.0) << "pause at " << at;
+    EXPECT_NEAR(res.metrics.moveReactP95Beats, expected.metrics.moveReactP95Beats, 1.0) << "pause at " << at;
+    EXPECT_NEAR(res.metrics.stopReactP50Beats, expected.metrics.stopReactP50Beats, 1.0) << "pause at " << at;
+    EXPECT_NEAR(res.metrics.stopReactP95Beats, expected.metrics.stopReactP95Beats, 1.0) << "pause at " << at;
+    // A Stop given while the game stands finds its unit already drawn past where it comes to rest: an overshoot the
+    // game without a pause does not have.
+    if (at != 70) {
+      EXPECT_NEAR(res.metrics.stopOvershootMean, expected.metrics.stopOvershootMean, 0.05) << "pause at " << at;
+    }
+  }
+
+  // A unit that brakes over ten beats: a pause while it does is not where it came to rest.
+  const STraceData braking = BuildBrakingStopTrace();
+  const SReplayResult rest = RunPredictReplay(braking, cfg);
+  ASSERT_GT(rest.metrics.stopReactCount, 0u);
+  for (const std::int32_t at : {71, 73}) {
+    const SReplayResult res = RunPredictReplay(WithPause(braking, at, 20), cfg);
+    EXPECT_EQ(res.metrics.stopReactCount, rest.metrics.stopReactCount) << "pause at " << at;
+    EXPECT_NEAR(res.metrics.stopOvershootMean, rest.metrics.stopOvershootMean, 0.05) << "pause at " << at;
+  }
 }

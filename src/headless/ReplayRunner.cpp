@@ -1378,6 +1378,7 @@ namespace scfa::headless
     double lastReport = 0.0;
     bool ready = false;
     bool saysReady = false; // the first beat is applied; this client has yet to say that it is ready
+    int gameTick = 0;       // the sim's: beats go on while the game stands
     const HANDLE syncAvailable = driver->GetSyncDataAvailableEvent();
     const double pacePeriod = options.paceMs / 1000.0;
     double nextPacedBeat = 0.0; // seconds of play: when the next beat may leave the queue
@@ -1459,6 +1460,7 @@ namespace scfa::headless
 
         ++result.beats;
         result.lastBeat = packet->mCurBeat;
+        gameTick = packet->mCurTick;
         if (liveLockstep) {
           const std::size_t sources =
             sLiveSaveWorld.launch != nullptr ? sLiveSaveWorld.launch->mCommandSources.mSrcs.size() : 0u;
@@ -1665,7 +1667,7 @@ namespace scfa::headless
 
       if (elapsed - lastReport >= 30.0) {
         lastReport = elapsed;
-        const int gameSeconds = result.lastBeat > 0 ? result.lastBeat / 10 : 0;
+        const int gameSeconds = gameTick > 0 ? gameTick / 10 : 0;
         std::println(
           "[{}] beat {} game time {:02}:{:02}:{:02} after {:.0f}s",
           label,
