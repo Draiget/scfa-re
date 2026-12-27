@@ -2821,7 +2821,16 @@ void moho::WRenViewport::RenderCompositeTerrain(
   // Added in our engine implementation (ren_Grass): the terrain pass copies the ground before its decals, and the copy
   // after them marks where they lie, so the grass keeps off them.
   moho::GrassCover& grass = moho::GrassCover::Get();
-  grass.BeginFrame(mHead, mScreenPos.x, mScreenPos.y, mScreenSize.x, mScreenSize.y);
+  const bool groundDrawnScaled = sActiveScaledWorld != nullptr && sActiveScaledWorld->active;
+  grass.BeginFrame(
+    mHead,
+    mScreenPos.x,
+    mScreenPos.y,
+    mScreenSize.x,
+    mScreenSize.y,
+    groundDrawnScaled ? sActiveScaledWorld->width : 0,
+    groundDrawnScaled ? sActiveScaledWorld->height : 0
+  );
   (void)terrain->DrawNormals(
     moho::REN_GetGameTick(), moho::REN_GetSimDeltaSeconds(), mPrimaryTargetLocks[mHead], shadowContext
   );
