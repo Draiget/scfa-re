@@ -669,6 +669,12 @@ namespace moho
     const LuaPlus::LuaStackObject enabledArg(state, 2);
     const bool enabled = enabledArg.GetBoolean();
     weapon->mEnabled = enabled;
+    // Added in our engine implementation: a weapon that is switched off lets go of its target, so its beam ends.
+    if (!enabled && SCFA_IsSimFixActive(EScfaSimFix::BalanceFixes)) {
+      CAiTarget noTarget{};
+      noTarget.targetPoint = -1;
+      weapon->SetTarget(&noTarget);
+    }
     if (enabled) {
       CTaskThread* const taskThread = weapon->mFireWeaponTask->mOwnerThread;
       taskThread->SetPendingFrames(0);

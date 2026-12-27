@@ -81,7 +81,11 @@ namespace moho
     /// Fix of our own: an order's places must be numbers, and an interface message brings a script only units its
     /// sender may order. Recorded like the unit rule fixes (`EPeerFeature::OrderChecks`).
     OrderChecks = 15,
-    Count = 16,
+    /// Fixes of our own that change the balance: slowed units, late hits, weapons' choice of target, the
+    /// Stop order of missile launchers, animation lengths (docs/reference/SWITCHES.md lists them). On only by
+    /// `sim_FixBalance`.
+    BalanceFixes = 16,
+    Count = 17,
   };
 
   /// `SScfaSimFixInfo::mFirstGameVersion` of a fix no FAF release carries yet: on only by its switch.

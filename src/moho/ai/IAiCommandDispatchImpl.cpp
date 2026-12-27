@@ -815,7 +815,19 @@ int IAiCommandDispatchImpl::Stop()
   }
 
   if (mUnit->AiSiloBuild != nullptr) {
-    mUnit->AiSiloBuild->SiloStopBuild();
+    // Added in our engine implementation: Stop pauses a launcher building that has a missile in work, so the missile
+    // isn't thrown away. A mobile unit has other work that a pause would stop.
+    bool held = false;
+    if (
+      SCFA_IsSimFixActive(EScfaSimFix::BalanceFixes) && mUnit->IsUnitState(UNITSTATE_SiloBuildingAmmo) &&
+      !mUnit->IsMobile()
+    ) {
+      mUnit->SetPaused(true);
+      held = mUnit->mUnitVarDat.mIsPaused;
+    }
+    if (!held) {
+      mUnit->AiSiloBuild->SiloStopBuild();
+    }
   }
 
   // Without it a stationary unit whose queue was just cleared is never

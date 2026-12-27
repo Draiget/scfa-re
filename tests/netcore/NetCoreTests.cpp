@@ -203,6 +203,12 @@ TEST(
     moho::SimFixesPeerLacks(moho::PeerBuildMask() & ~moho::PeerFeatureBit(EPeerFeature::OrderChecks)),
     std::uint32_t{1} << std::to_underlying(moho::EScfaSimFix::OrderChecks)
   );
+  // The same for the balance fixes a host may switch on.
+  EXPECT_STREQ(moho::PeerFeatureName(EPeerFeature::BalanceFixes), "BalanceFixes");
+  EXPECT_EQ(
+    moho::SimFixesPeerLacks(moho::PeerBuildMask() & ~moho::PeerFeatureBit(EPeerFeature::BalanceFixes)),
+    std::uint32_t{1} << std::to_underlying(moho::EScfaSimFix::BalanceFixes)
+  );
   std::set<std::string> names;
   for (unsigned bit = 0; bit <= static_cast<unsigned>(EPeerFeature::QueueOverDying); ++bit) {
     const char* const name = moho::PeerFeatureName(static_cast<EPeerFeature>(bit));
