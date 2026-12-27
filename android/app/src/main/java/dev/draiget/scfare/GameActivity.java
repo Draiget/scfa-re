@@ -67,7 +67,7 @@ public class GameActivity extends SDLActivity {
         if (id != null) {
             nativeSetenv("SCFA_ANDROID_ID", id);
         }
-        // The folder holding fa/, .faforever/, Documents/ and logs/ (default app external files, or a player-chosen
+        // The folder holding fa/, faf/, Documents/ and logs/ (default app external files, or a player-chosen
         // shared folder that survives reinstalls).
         nativeSetenv("SCFA_ANDROID_HOME", GameFiles.home(this).getPath());
         // The program path first, which ClientMainPosix.cpp takes as the executable's, then the command line.

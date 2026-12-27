@@ -42,8 +42,8 @@ public class GameFilesVerifyTest {
     @Test public void verifyHomePassesOnValidInstallAndRepairsStaleFaPath() throws IOException {
         File home = folder.newFolder("home-ok");
         File faGamedata = new File(home, "fa/gamedata");
-        File fafGamedata = new File(home, ".faforever/gamedata");
-        File fafBin = new File(home, ".faforever/bin");
+        File fafGamedata = new File(home, "faf/gamedata");
+        File fafBin = new File(home, "faf/bin");
         assertTrue(faGamedata.mkdirs());
         assertTrue(fafGamedata.mkdirs());
         assertTrue(fafBin.mkdirs());
@@ -56,7 +56,7 @@ public class GameFilesVerifyTest {
         writeZip(new File(fafGamedata, "lua.nx2"), "init.lua", "-- lua\n", ZipEntry.DEFLATED);
         writeZip(new File(fafGamedata, "units.nx2"), "unit.bp", "UnitBlueprint {}\n", ZipEntry.DEFLATED);
         Files.write(new File(fafBin, "init_faf.lua").toPath(), "-- init\n".getBytes(StandardCharsets.UTF_8));
-        File faPathFile = new File(home, ".faforever/fa_path.lua");
+        File faPathFile = new File(home, "faf/fa_path.lua");
         Files.write(faPathFile.toPath(), "fa_path = \"/stale/fa\"\nGameType = \"faf\"\n"
             .getBytes(StandardCharsets.UTF_8));
 
@@ -72,8 +72,8 @@ public class GameFilesVerifyTest {
     @Test public void verifyHomeDetectsCrcBitFlipInStoredEntry() throws IOException {
         File home = folder.newFolder("home-crc");
         File faGamedata = new File(home, "fa/gamedata");
-        File fafGamedata = new File(home, ".faforever/gamedata");
-        File fafBin = new File(home, ".faforever/bin");
+        File fafGamedata = new File(home, "faf/gamedata");
+        File fafBin = new File(home, "faf/bin");
         assertTrue(faGamedata.mkdirs());
         assertTrue(fafGamedata.mkdirs());
         assertTrue(fafBin.mkdirs());
@@ -104,7 +104,7 @@ public class GameFilesVerifyTest {
         writeZip(intactNx2, "init.lua", "-- ok\n", ZipEntry.DEFLATED);
         writeZip(new File(fafGamedata, "units.nx2"), "u.bp", "UnitBlueprint {}\n", ZipEntry.DEFLATED);
         Files.write(new File(fafBin, "init_faf.lua").toPath(), "-- init\n".getBytes(StandardCharsets.UTF_8));
-        Files.write(new File(home, ".faforever/fa_path.lua").toPath(),
+        Files.write(new File(home, "faf/fa_path.lua").toPath(),
             ("fa_path = \"" + new File(home, "fa").getPath().replace("\\", "\\\\") + "\"\n")
                 .getBytes(StandardCharsets.UTF_8));
 
@@ -122,7 +122,7 @@ public class GameFilesVerifyTest {
     @Test public void verifyHomeDetectsTruncatedArchiveAndMissingRequiredFiles() throws IOException {
         File home = folder.newFolder("home-missing");
         File faGamedata = new File(home, "fa/gamedata");
-        File fafGamedata = new File(home, ".faforever/gamedata");
+        File fafGamedata = new File(home, "faf/gamedata");
         assertTrue(faGamedata.mkdirs());
         assertTrue(fafGamedata.mkdirs());
 
@@ -136,17 +136,17 @@ public class GameFilesVerifyTest {
 
         GameFiles.VerifyResult result = GameFiles.verifyHome(home, null, new AtomicBoolean(false));
         assertFalse(result.isOk());
-        assertTrue(result.brokenPaths.contains(".faforever/gamedata/lua.nx2"));
-        assertTrue(result.missingItems.contains(".faforever/gamedata/units.nx2"));
-        assertTrue(result.missingItems.contains(".faforever/bin/init_faf.lua"));
-        assertTrue(result.missingItems.contains(".faforever/fa_path.lua"));
+        assertTrue(result.brokenPaths.contains("faf/gamedata/lua.nx2"));
+        assertTrue(result.missingItems.contains("faf/gamedata/units.nx2"));
+        assertTrue(result.missingItems.contains("faf/bin/init_faf.lua"));
+        assertTrue(result.missingItems.contains("faf/fa_path.lua"));
     }
 
     @Test public void verifyHomeDetectsCorruptedFaPathFile() throws IOException {
         File home = folder.newFolder("home-bad-fapath");
         File faGamedata = new File(home, "fa/gamedata");
-        File fafGamedata = new File(home, ".faforever/gamedata");
-        File fafBin = new File(home, ".faforever/bin");
+        File fafGamedata = new File(home, "faf/gamedata");
+        File fafBin = new File(home, "faf/bin");
         assertTrue(faGamedata.mkdirs());
         assertTrue(fafGamedata.mkdirs());
         assertTrue(fafBin.mkdirs());
@@ -155,12 +155,12 @@ public class GameFilesVerifyTest {
         writeZip(new File(fafGamedata, "lua.nx2"), "init.lua", "-- ok\n", ZipEntry.DEFLATED);
         writeZip(new File(fafGamedata, "units.nx2"), "u.bp", "UnitBlueprint {}\n", ZipEntry.DEFLATED);
         Files.write(new File(fafBin, "init_faf.lua").toPath(), "-- init\n".getBytes(StandardCharsets.UTF_8));
-        File faPathFile = new File(home, ".faforever/fa_path.lua");
+        File faPathFile = new File(home, "faf/fa_path.lua");
         Files.write(faPathFile.toPath(), "corrupted garbage\n".getBytes(StandardCharsets.UTF_8));
 
         GameFiles.VerifyResult result = GameFiles.verifyHome(home, null, new AtomicBoolean(false));
         assertFalse(result.isOk());
-        assertEquals(Collections.singletonList(".faforever/fa_path.lua"), result.brokenPaths);
+        assertEquals(Collections.singletonList("faf/fa_path.lua"), result.brokenPaths);
         assertTrue(result.missingItems.isEmpty());
 
         assertEquals(1, GameFiles.deleteFiles(home, result.brokenFiles));
@@ -170,8 +170,8 @@ public class GameFilesVerifyTest {
     @Test public void verifyHomeHandlesZeroByteAndDeepNestedDirectoriesSafely() throws IOException {
         File home = folder.newFolder("home-edge");
         File faGamedata = new File(home, "fa/gamedata");
-        File fafGamedata = new File(home, ".faforever/gamedata");
-        File fafBin = new File(home, ".faforever/bin");
+        File fafGamedata = new File(home, "faf/gamedata");
+        File fafBin = new File(home, "faf/bin");
         assertTrue(faGamedata.mkdirs());
         assertTrue(fafGamedata.mkdirs());
         assertTrue(fafBin.mkdirs());
@@ -181,7 +181,7 @@ public class GameFilesVerifyTest {
         writeZip(new File(fafGamedata, "lua.nx2"), "init.lua", "-- ok\n", ZipEntry.DEFLATED);
         writeZip(new File(fafGamedata, "units.nx2"), "u.bp", "UnitBlueprint {}\n", ZipEntry.DEFLATED);
         Files.write(new File(fafBin, "init_faf.lua").toPath(), "-- init\n".getBytes(StandardCharsets.UTF_8));
-        Files.write(new File(home, ".faforever/fa_path.lua").toPath(),
+        Files.write(new File(home, "faf/fa_path.lua").toPath(),
             ("fa_path = \"" + new File(home, "fa").getPath().replace("\\", "\\\\") + "\"\n")
                 .getBytes(StandardCharsets.UTF_8));
 
@@ -225,8 +225,8 @@ public class GameFilesVerifyTest {
         File home = folder.newFolder("offer-ok");
         File faGamedata = new File(home, "fa/gamedata");
         File faSounds = new File(home, "fa/sounds");
-        File fafGamedata = new File(home, ".faforever/gamedata");
-        File fafBin = new File(home, ".faforever/bin");
+        File fafGamedata = new File(home, "faf/gamedata");
+        File fafBin = new File(home, "faf/bin");
         assertTrue(faGamedata.mkdirs());
         assertTrue(faSounds.mkdirs());
         assertTrue(fafGamedata.mkdirs());
@@ -242,7 +242,7 @@ public class GameFilesVerifyTest {
         Files.write(initFaf.toPath(), initBytes);
         File luaNx2 = new File(fafGamedata, "lua.nx2");
         writeZip(luaNx2, "init.lua", "-- lua\n", ZipEntry.DEFLATED);
-        Files.write(new File(home, ".faforever/fa_path.lua").toPath(),
+        Files.write(new File(home, "faf/fa_path.lua").toPath(),
             ("fa_path = \"" + new File(home, "fa").getPath().replace("\\", "\\\\") + "\"\n")
                 .getBytes(StandardCharsets.UTF_8));
 
@@ -267,7 +267,7 @@ public class GameFilesVerifyTest {
         File home = folder.newFolder("offer-issues");
         File faGamedata = new File(home, "fa/gamedata");
         File faMovies = new File(home, "fa/movies");
-        File fafBin = new File(home, ".faforever/bin");
+        File fafBin = new File(home, "faf/bin");
         assertTrue(faGamedata.mkdirs());
         assertTrue(faMovies.mkdirs());
         assertTrue(fafBin.mkdirs());
@@ -297,7 +297,7 @@ public class GameFilesVerifyTest {
         File initFaf = new File(fafBin, "init_faf.lua");
         byte[] initBytes = "-- init\n".getBytes(StandardCharsets.UTF_8);
         Files.write(initFaf.toPath(), initBytes);
-        Files.write(new File(home, ".faforever/fa_path.lua").toPath(),
+        Files.write(new File(home, "faf/fa_path.lua").toPath(),
             ("fa_path = \"" + new File(home, "fa").getPath().replace("\\", "\\\\") + "\"\n")
                 .getBytes(StandardCharsets.UTF_8));
 
@@ -317,9 +317,11 @@ public class GameFilesVerifyTest {
         assertFalse(result.isOk());
         assertTrue(result.hasFaIssues());
         assertTrue(result.hasFafIssues());
+        assertEquals(3, result.faIssueCount());
+        assertEquals(1, result.fafIssueCount());
         assertEquals(5, result.filesChecked);
         assertTrue(result.missingItems.contains("fa/sounds/missing.xwb"));
-        assertTrue(result.missingItems.contains(".faforever/gamedata/units.nx2"));
+        assertTrue(result.missingItems.contains("faf/gamedata/units.nx2"));
         assertTrue(result.brokenPaths.contains("fa/movies/intro.sfd"));
         assertTrue(result.brokenPaths.contains("fa/gamedata/units.scd"));
         assertTrue(result.brokenFiles.contains(shortMovie));
@@ -334,6 +336,52 @@ public class GameFilesVerifyTest {
             new AtomicBoolean(false));
         assertTrue(faOnly.hasFaIssues());
         assertFalse(faOnly.hasFafIssues());
+    }
+
+    @Test public void verifyHomeAgainstOfferFlagsMissingFaScdWhenOfferLacksFaGamedata() throws IOException {
+        File home = folder.newFolder("offer-no-scd");
+        File faGamedata = new File(home, "fa/gamedata");
+        File fafBin = new File(home, "faf/bin");
+        assertTrue(faGamedata.mkdirs());
+        assertTrue(fafBin.mkdirs());
+        File initFaf = new File(fafBin, "init_faf.lua");
+        Files.write(initFaf.toPath(), "-- init\n".getBytes(StandardCharsets.UTF_8));
+        Files.write(new File(home, "faf/fa_path.lua").toPath(),
+            ("fa_path = \"" + new File(home, "fa").getPath().replace("\\", "\\\\") + "\"\n")
+                .getBytes(StandardCharsets.UTF_8));
+
+        PcShare.Offer incompleteOffer = new PcShare.Offer("PC", "127.0.0.1", PcShare.PORT, "sess3",
+            Collections.singletonList(new PcShare.Shared("1", "faf/bin/init_faf.lua", initFaf.length())));
+
+        GameFiles.VerifyResult result = GameFiles.verifyHomeAgainstOffer(home, incompleteOffer, null,
+            new AtomicBoolean(false));
+        assertFalse(result.isOk());
+        assertTrue(result.missingItems.contains("fa/gamedata/*.scd"));
+        assertTrue(result.faIssueCount() > 0);
+        assertEquals(0, result.fafIssueCount());
+    }
+
+    @Test public void verifyHomeWorksWithUnmigratedLegacyFaforeverFolder() throws IOException {
+        File home = folder.newFolder("legacy-verify");
+        File faGamedata = new File(home, "fa/gamedata");
+        File fafGamedata = new File(home, ".faforever/gamedata");
+        File fafBin = new File(home, ".faforever/bin");
+        assertTrue(faGamedata.mkdirs());
+        assertTrue(fafGamedata.mkdirs());
+        assertTrue(fafBin.mkdirs());
+
+        writeZip(new File(faGamedata, "units.scd"), "u.lua", "return 1\n", ZipEntry.DEFLATED);
+        writeZip(new File(fafGamedata, "lua.nx2"), "init.lua", "-- ok\n", ZipEntry.DEFLATED);
+        writeZip(new File(fafGamedata, "units.nx2"), "u.bp", "UnitBlueprint {}\n", ZipEntry.DEFLATED);
+        Files.write(new File(fafBin, "init_faf.lua").toPath(), "-- init\n".getBytes(StandardCharsets.UTF_8));
+        Files.write(new File(home, ".faforever/fa_path.lua").toPath(),
+            ("fa_path = \"" + new File(home, "fa").getPath().replace("\\", "\\\\") + "\"\n")
+                .getBytes(StandardCharsets.UTF_8));
+
+        GameFiles.VerifyResult result = GameFiles.verifyHome(home, null, new AtomicBoolean(false));
+        assertTrue(result.isOk());
+        assertEquals(0, result.faIssueCount());
+        assertEquals(0, result.fafIssueCount());
     }
 
     private static void writeZip(File file, String entryName, String content, int method) throws IOException {

@@ -42,7 +42,7 @@ public class RestartToSetupActivity extends Activity {
         int oldPid = getIntent().getIntExtra(EXTRA_OLD_PID, -1);
         new Thread(() -> {
             if (oldPid > 0 && oldPid != Process.myPid()) {
-                for (int waited = 0; waited < 800 && isPidAlive(oldPid); waited += 25) {
+                for (int waited = 0; waited < 1800 && isPidAlive(oldPid); waited += 25) {
                     sleepQuietly(25);
                 }
                 if (isPidAlive(oldPid)) {

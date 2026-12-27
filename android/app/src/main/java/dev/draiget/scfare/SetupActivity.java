@@ -541,20 +541,19 @@ public class SetupActivity extends Activity {
         refreshFreeSpace();
         findViewById(R.id.again).setVisibility(ready() ? View.VISIBLE : View.INVISIBLE);
         if (!busy) {
+            GameFiles.LastVerify last = GameFiles.lastVerify(this);
             for (GameFiles.Kind kind : GameFiles.Kind.values()) {
                 boolean ready = GameFiles.ready(this, kind);
-                if (ready && kind == GameFiles.Kind.FA) {
-                    GameFiles.LastVerify last = GameFiles.lastVerify(this);
-                    if (last != null) {
-                        String stamp = new SimpleDateFormat("dd.MM HH:mm", Locale.getDefault())
-                            .format(new Date(last.timeMs));
-                        if (last.ok) {
-                            say(kind, getString(R.string.verify_last_ok, stamp), R.color.good);
-                        } else {
-                            say(kind, getString(R.string.verify_last_issues, last.issues, stamp), R.color.bad);
-                        }
-                        continue;
+                if (ready && last != null) {
+                    String stamp = new SimpleDateFormat("dd.MM HH:mm", Locale.getDefault())
+                        .format(new Date(last.timeMs));
+                    int kindIssues = kind == GameFiles.Kind.FA ? last.faIssues : last.fafIssues;
+                    if (kindIssues == 0) {
+                        say(kind, getString(R.string.verify_last_ok, stamp), R.color.good);
+                    } else {
+                        say(kind, getString(R.string.verify_last_issues, kindIssues, stamp), R.color.bad);
                     }
+                    continue;
                 }
                 say(kind, getText(ready ? R.string.ready : hint(kind)), ready ? R.color.good : R.color.muted);
             }
@@ -929,11 +928,11 @@ public class SetupActivity extends Activity {
         receive(host, port, pin, withMods,
             again || !GameFiles.ready(this, GameFiles.Kind.FA),
             again || !GameFiles.ready(this, GameFiles.Kind.FAF),
-            false);
+            false, null, null);
     }
 
     private void receive(String host, int port, String pin, boolean withMods, boolean fa, boolean faf,
-                         boolean repairMode) {
+                         boolean repairMode, PcShare.Offer existingOffer, List<File> deleteBeforeRepair) {
         if (busy) {
             return;
         }
@@ -941,9 +940,17 @@ public class SetupActivity extends Activity {
         AtomicReference<PcShare.Offer> offer = new AtomicReference<>();
         Job fafJob = progress -> fromFaf(offer.get(), progress);
         Job first = progress -> {
-            GameFiles.Result asked = ask(host, port, pin, offer);
-            if (asked != null) {
-                return asked;
+            if (deleteBeforeRepair != null && !deleteBeforeRepair.isEmpty()) {
+                GameFiles.deleteFiles(GameFiles.home(this), deleteBeforeRepair);
+            }
+            if (existingOffer != null) {
+                offer.set(existingOffer);
+                activeOffer = existingOffer;
+            } else {
+                GameFiles.Result asked = ask(host, port, pin, offer);
+                if (asked != null) {
+                    return asked;
+                }
             }
             PcShare.Unfinished.keep(this, offer.get().host(), offer.get().port(), pin, withMods);
             long modsBytes = 0;
@@ -1481,18 +1488,15 @@ public class SetupActivity extends Activity {
             .setMessage(message.toString())
             .setPositiveButton(repairLabel, (shown, which) -> {
                 repairing[0] = true;
-                if (!result.brokenFiles.isEmpty()) {
-                    GameFiles.deleteFiles(GameFiles.home(this), result.brokenFiles);
-                }
                 GameFiles.clearLastVerify(this);
-                refreshStorageAndStatuses();
                 boolean repairFa = result.hasFaIssues();
                 boolean repairFaf = result.hasFafIssues();
                 if (!repairFa && !repairFaf) {
                     repairFa = true;
                     repairFaf = true;
                 }
-                receive(offer.host(), offer.port(), pin, false, repairFa, repairFaf, true);
+                receive(offer.host(), offer.port(), pin, false, repairFa, repairFaf, true, offer,
+                    result.brokenFiles);
             })
             .setNegativeButton(android.R.string.cancel, (shown, which) -> {
                 if (!repairing[0]) {
@@ -1610,6 +1614,9 @@ public class SetupActivity extends Activity {
             }
             GameFiles.repairFaPathIfNeeded(GameFiles.home(this));
             runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) {
+                    return;
+                }
                 startActivity(new Intent(this, GameActivity.class));
                 finish();
             });

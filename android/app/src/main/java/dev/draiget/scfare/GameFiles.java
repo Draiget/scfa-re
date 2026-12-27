@@ -59,12 +59,16 @@ final class GameFiles {
     private static final int SEARCH_DEPTH = 3;
     private static final int SEARCH_FOLDERS = 2000;
     private static final int MAX_SCAN_DEPTH = 16;
+    static final String FAF_DIR = "faf";
+    private static final String LEGACY_FAF_DIR = ".faforever";
     private static final String STORAGE_PREFS = "storage";
     private static final String KEY_HOME_PATH = "home_path";
     private static final String KEY_VERIFY_HOME = "verify_home";
     private static final String KEY_VERIFY_TIME = "verify_time";
     private static final String KEY_VERIFY_OK = "verify_ok";
     private static final String KEY_VERIFY_ISSUES = "verify_issues";
+    private static final String KEY_VERIFY_FA_ISSUES = "verify_fa_issues";
+    private static final String KEY_VERIFY_FAF_ISSUES = "verify_faf_issues";
     private static final Pattern FA_PATH_LINE = Pattern.compile("(?m)^(fa_path\\s*=\\s*)\"((?:\\\\.|[^\"\\\\])*)\"");
 
     // How unpackArchive ended: FaUnpack::End's numbers (src/update/FaArchive.h).
@@ -161,21 +165,39 @@ final class GameFiles {
         }
 
         boolean hasFaIssues() {
-            return hasIssuePrefix("fa/");
+            return faIssueCount() > 0;
         }
 
         boolean hasFafIssues() {
-            return hasIssuePrefix(".faforever/");
+            return fafIssueCount() > 0;
         }
 
-        private boolean hasIssuePrefix(String prefix) {
+        int faIssueCount() {
+            return countIssuePrefixes("fa/");
+        }
+
+        int fafIssueCount() {
+            return countIssuePrefixes(FAF_DIR + "/", LEGACY_FAF_DIR + "/");
+        }
+
+        private int countIssuePrefixes(String... prefixes) {
+            int count = 0;
             for (String path : brokenPaths) {
-                if (path.startsWith(prefix)) {
-                    return true;
+                if (startsWithAny(path, prefixes)) {
+                    count++;
                 }
             }
             for (String path : missingItems) {
-                if (path.startsWith(prefix)) {
+                if (startsWithAny(path, prefixes)) {
+                    count++;
+                }
+            }
+            return count;
+        }
+
+        private static boolean startsWithAny(String value, String... prefixes) {
+            for (String prefix : prefixes) {
+                if (value.startsWith(prefix)) {
                     return true;
                 }
             }
@@ -307,8 +329,10 @@ final class GameFiles {
             return FolderState.MISSING_OR_EMPTY;
         }
         if (new File(new File(dir, "fa"), "gamedata").isDirectory()
-            || new File(new File(new File(dir, ".faforever"), "bin"), "init_faf.lua").isFile()
-            || new File(new File(dir, ".faforever"), "gamedata").isDirectory()) {
+            || new File(new File(new File(dir, FAF_DIR), "bin"), "init_faf.lua").isFile()
+            || new File(new File(dir, FAF_DIR), "gamedata").isDirectory()
+            || new File(new File(new File(dir, LEGACY_FAF_DIR), "bin"), "init_faf.lua").isFile()
+            || new File(new File(dir, LEGACY_FAF_DIR), "gamedata").isDirectory()) {
             return FolderState.HAS_GAME_FILES;
         }
         return FolderState.NON_EMPTY_OTHER;
@@ -352,10 +376,36 @@ final class GameFiles {
         return matcher.replaceFirst(Matcher.quoteReplacement(replacement));
     }
 
+    /** Returns `faf/` unless only a legacy unmigrated `.faforever/` folder exists in `home`. */
+    static File fafDirForHome(File home) {
+        File modern = new File(home, FAF_DIR);
+        File legacy = new File(home, LEGACY_FAF_DIR);
+        return (modern.exists() || !legacy.isDirectory()) ? modern : legacy;
+    }
+
+    /** Renames legacy hidden `.faforever/` (and pending `.whole` dir) to visible `faf/` if `faf/` does not exist yet. */
+    static boolean migrateLegacyFafFolder(File home) {
+        if (home == null || !home.isDirectory()) {
+            return false;
+        }
+        boolean migrated = false;
+        File legacy = new File(home, LEGACY_FAF_DIR);
+        File modern = new File(home, FAF_DIR);
+        if (legacy.isDirectory() && !modern.exists() && legacy.renameTo(modern)) {
+            migrated = true;
+        }
+        File legacyWhole = whole(legacy);
+        File modernWhole = whole(modern);
+        if (legacyWhole.exists() && !modernWhole.exists() && legacyWhole.renameTo(modernWhole)) {
+            migrated = true;
+        }
+        return migrated;
+    }
+
     /** Updates `fa_path.lua` if it does not point at this home's `fa/` folder (for example after moving to a shared folder). */
     static boolean repairFaPathIfNeeded(File home) {
         File actualFa = new File(home, "fa");
-        File faPathFile = new File(new File(home, ".faforever"), "fa_path.lua");
+        File faPathFile = new File(fafDirForHome(home), "fa_path.lua");
         if (!new File(actualFa, "gamedata").isDirectory() || !faPathFile.isFile()) {
             return false;
         }
@@ -380,7 +430,7 @@ final class GameFiles {
     }
 
     static File faf(Context context) {
-        return new File(home(context), ".faforever");
+        return new File(home(context), FAF_DIR);
     }
 
     private static File folder(Context context, Kind kind) {
@@ -442,6 +492,7 @@ final class GameFiles {
         if (!storageAccessible(context)) {
             return;
         }
+        migrateLegacyFafFolder(home(context));
         for (Kind kind : Kind.values()) {
             try {
                 finish(folder(context, kind));
@@ -726,11 +777,15 @@ final class GameFiles {
         final long timeMs;
         final boolean ok;
         final int issues;
+        final int faIssues;
+        final int fafIssues;
 
-        LastVerify(long timeMs, boolean ok, int issues) {
+        LastVerify(long timeMs, boolean ok, int issues, int faIssues, int fafIssues) {
             this.timeMs = timeMs;
             this.ok = ok;
             this.issues = issues;
+            this.faIssues = faIssues;
+            this.fafIssues = fafIssues;
         }
     }
 
@@ -738,12 +793,16 @@ final class GameFiles {
         if (context == null || result == null || result.cancelled) {
             return;
         }
+        int faIssues = result.faIssueCount();
+        int fafIssues = result.fafIssueCount();
         int issues = result.brokenFiles.size() + result.missingItems.size();
         context.getSharedPreferences(STORAGE_PREFS, Context.MODE_PRIVATE).edit()
             .putString(KEY_VERIFY_HOME, home(context).getPath())
             .putLong(KEY_VERIFY_TIME, System.currentTimeMillis())
             .putBoolean(KEY_VERIFY_OK, result.isOk())
             .putInt(KEY_VERIFY_ISSUES, issues)
+            .putInt(KEY_VERIFY_FA_ISSUES, faIssues)
+            .putInt(KEY_VERIFY_FAF_ISSUES, fafIssues)
             .apply();
     }
 
@@ -757,7 +816,11 @@ final class GameFiles {
         if (timeMs <= 0 || !home(context).getPath().equals(savedHome)) {
             return null;
         }
-        return new LastVerify(timeMs, prefs.getBoolean(KEY_VERIFY_OK, false), prefs.getInt(KEY_VERIFY_ISSUES, 0));
+        boolean ok = prefs.getBoolean(KEY_VERIFY_OK, false);
+        int issues = prefs.getInt(KEY_VERIFY_ISSUES, 0);
+        int faIssues = prefs.getInt(KEY_VERIFY_FA_ISSUES, ok ? 0 : issues);
+        int fafIssues = prefs.getInt(KEY_VERIFY_FAF_ISSUES, 0);
+        return new LastVerify(timeMs, ok, issues, faIssues, fafIssues);
     }
 
     static void clearLastVerify(Context context) {
@@ -769,6 +832,8 @@ final class GameFiles {
             .remove(KEY_VERIFY_TIME)
             .remove(KEY_VERIFY_OK)
             .remove(KEY_VERIFY_ISSUES)
+            .remove(KEY_VERIFY_FA_ISSUES)
+            .remove(KEY_VERIFY_FAF_ISSUES)
             .apply();
     }
 
@@ -780,7 +845,8 @@ final class GameFiles {
 
         File faDir = new File(home, "fa");
         File faGamedata = new File(faDir, "gamedata");
-        File fafDir = new File(home, ".faforever");
+        File fafDir = fafDirForHome(home);
+        String fafPrefix = fafDir.getName() + "/";
         File fafGamedata = new File(fafDir, "gamedata");
         File initFaf = new File(new File(fafDir, "bin"), "init_faf.lua");
         File faPath = new File(fafDir, "fa_path.lua");
@@ -789,23 +855,23 @@ final class GameFiles {
             missingItems.add("fa/gamedata");
         }
         if (!fafGamedata.isDirectory()) {
-            missingItems.add(".faforever/gamedata");
+            missingItems.add(fafPrefix + "gamedata");
         } else {
             if (!new File(fafGamedata, "lua.nx2").isFile()) {
-                missingItems.add(".faforever/gamedata/lua.nx2");
+                missingItems.add(fafPrefix + "gamedata/lua.nx2");
             }
             if (!new File(fafGamedata, "units.nx2").isFile()) {
-                missingItems.add(".faforever/gamedata/units.nx2");
+                missingItems.add(fafPrefix + "gamedata/units.nx2");
             }
         }
         if (!initFaf.isFile() || initFaf.length() == 0) {
-            missingItems.add(".faforever/bin/init_faf.lua");
+            missingItems.add(fafPrefix + "bin/init_faf.lua");
         }
         if (!faPath.isFile() || faPath.length() == 0) {
-            missingItems.add(".faforever/fa_path.lua");
+            missingItems.add(fafPrefix + "fa_path.lua");
         } else if (parseFaPath(readTextOrEmpty(faPath)) == null) {
             brokenFiles.add(faPath);
-            brokenPaths.add(".faforever/fa_path.lua");
+            brokenPaths.add(fafPrefix + "fa_path.lua");
         }
 
         List<File> archives = new ArrayList<>();
@@ -921,7 +987,9 @@ final class GameFiles {
         List<ArchiveCheck> archivesToVerify = new ArrayList<>();
 
         File faDir = new File(home, "fa");
-        File fafDir = new File(home, ".faforever");
+        File fafDir = fafDirForHome(home);
+        String fafPrefix = fafDir.getName() + "/";
+        boolean hasFaScdInOffer = false;
         boolean hasFafInOffer = false;
         int filesChecked = 0;
         long repairBytes = 0L;
@@ -934,6 +1002,9 @@ final class GameFiles {
                 if (!isSafePath(rel)) {
                     continue;
                 }
+                if (rel.startsWith("gamedata/") && rel.toLowerCase(Locale.ROOT).endsWith(".scd")) {
+                    hasFaScdInOffer = true;
+                }
                 target = new File(faDir, rel);
                 displayPath = "fa/" + rel;
             } else if (shared.name.startsWith("faf/")) {
@@ -943,7 +1014,7 @@ final class GameFiles {
                 }
                 hasFafInOffer = true;
                 target = new File(fafDir, rel);
-                displayPath = ".faforever/" + rel;
+                displayPath = fafPrefix + rel;
             } else {
                 continue;
             }
@@ -960,29 +1031,49 @@ final class GameFiles {
             }
         }
 
+        if (!hasFaScdInOffer) {
+            File faGamedata = new File(faDir, "gamedata");
+            if (!faGamedata.isDirectory()) {
+                missingItems.add("fa/gamedata");
+            } else {
+                List<File> localFaArchives = new ArrayList<>();
+                collectArchives(faGamedata, localFaArchives, 0);
+                boolean hasLocalScd = false;
+                for (File f : localFaArchives) {
+                    if (f.getName().toLowerCase(Locale.ROOT).endsWith(".scd")) {
+                        hasLocalScd = true;
+                        break;
+                    }
+                }
+                if (!hasLocalScd) {
+                    missingItems.add("fa/gamedata/*.scd");
+                }
+            }
+        }
+
         File faPath = new File(fafDir, "fa_path.lua");
         if (!faPath.isFile() || faPath.length() == 0) {
-            missingItems.add(".faforever/fa_path.lua");
+            missingItems.add(fafPrefix + "fa_path.lua");
         } else if (parseFaPath(readTextOrEmpty(faPath)) == null) {
             brokenFiles.add(faPath);
-            brokenPaths.add(".faforever/fa_path.lua");
+            brokenPaths.add(fafPrefix + "fa_path.lua");
         }
 
         if (!hasFafInOffer) {
             File fafGamedata = new File(fafDir, "gamedata");
             if (!fafGamedata.isDirectory()) {
-                missingItems.add(".faforever/gamedata");
+                missingItems.add(fafPrefix + "gamedata");
             } else {
                 if (!new File(fafGamedata, "lua.nx2").isFile()) {
-                    missingItems.add(".faforever/gamedata/lua.nx2");
+                    missingItems.add(fafPrefix + "gamedata/lua.nx2");
                 }
                 if (!new File(fafGamedata, "units.nx2").isFile()) {
-                    missingItems.add(".faforever/gamedata/units.nx2");
+                    missingItems.add(fafPrefix + "gamedata/units.nx2");
                 }
             }
             File initFaf = new File(new File(fafDir, "bin"), "init_faf.lua");
             if (!initFaf.isFile() || initFaf.length() == 0) {
-                missingItems.add(".faforever/bin/init_faf.lua");
+                missingItems.add(fafPrefix + "bin/init_faf.lua");
             }
         }
 

@@ -73,6 +73,9 @@ std::vector<std::filesystem::path> moho::FafDataFolders(
   }
 #if SCFA_PLATFORM_POSIX
   if (const std::filesystem::path home = PathFromEnv("HOME"); home.is_absolute()) {
+#if SCFA_PLATFORM_ANDROID
+    add(home / "faf");
+#endif
     add(home / ".faforever");
   }
 #else

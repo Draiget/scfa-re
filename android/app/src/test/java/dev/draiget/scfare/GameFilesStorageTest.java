@@ -92,9 +92,39 @@ public class GameFilesStorageTest {
         assertEquals(GameFiles.FolderState.HAS_GAME_FILES, GameFiles.inspectFolder(withFa));
 
         File withFaf = folder.newFolder("with-faf");
-        File initFaf = new File(withFaf, ".faforever/bin/init_faf.lua");
+        File initFaf = new File(withFaf, "faf/bin/init_faf.lua");
         assertTrue(initFaf.getParentFile().mkdirs());
         assertTrue(initFaf.createNewFile());
         assertEquals(GameFiles.FolderState.HAS_GAME_FILES, GameFiles.inspectFolder(withFaf));
+
+        File withLegacyFaf = folder.newFolder("with-legacy-faf");
+        File legacyInitFaf = new File(withLegacyFaf, ".faforever/bin/init_faf.lua");
+        assertTrue(legacyInitFaf.getParentFile().mkdirs());
+        assertTrue(legacyInitFaf.createNewFile());
+        assertEquals(GameFiles.FolderState.HAS_GAME_FILES, GameFiles.inspectFolder(withLegacyFaf));
+    }
+
+    @Test public void migratesLegacyFafFolder() throws IOException {
+        File home = folder.newFolder("migrate-home");
+        File legacyInit = new File(home, ".faforever/bin/init_faf.lua");
+        assertTrue(legacyInit.getParentFile().mkdirs());
+        assertTrue(legacyInit.createNewFile());
+
+        assertTrue(GameFiles.migrateLegacyFafFolder(home));
+        assertFalse(new File(home, ".faforever").exists());
+        assertTrue(new File(home, "faf/bin/init_faf.lua").isFile());
+
+        // Does not overwrite an already-existing faf/ directory.
+        File existingHome = folder.newFolder("migrate-skip");
+        File modernInit = new File(existingHome, "faf/bin/init_faf.lua");
+        File otherLegacy = new File(existingHome, ".faforever/bin/old.lua");
+        assertTrue(modernInit.getParentFile().mkdirs());
+        assertTrue(modernInit.createNewFile());
+        assertTrue(otherLegacy.getParentFile().mkdirs());
+        assertTrue(otherLegacy.createNewFile());
+
+        assertFalse(GameFiles.migrateLegacyFafFolder(existingHome));
+        assertTrue(modernInit.isFile());
+        assertTrue(otherLegacy.isFile());
     }
 }
