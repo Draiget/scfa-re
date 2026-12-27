@@ -566,6 +566,8 @@ namespace moho
     std::uint8_t mIsOrtho = 0;
     std::uint8_t mIsRotated = 0;
     std::uint8_t mRevertRotation = 0;
+    float mRevertHeadingVelocity = 0.0f;
+    float mRevertPitchVelocity = 0.0f;
     float mFarFov = 0.0f;
     float mFarPitch = 0.0f;
     float mCurrentPitch = 0.0f;
