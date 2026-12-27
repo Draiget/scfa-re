@@ -752,11 +752,10 @@ scfa_image(distroless RELEASE gcr.io/distroless/static-debian13:nonroot@sha256:8
   NOTES https://www.debian.org/releases/
   UNASKED "an image of a whole system: OSV has its packages, not the image"
   FOR "mpemu-server (tools/deploy): nothing but the program")
-scfa_image(server RELEASE ubuntu:24.04@sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134f690a5521a22e7904249ed82f09
+scfa_image(server RELEASE ubuntu:26.04@sha256:a8417def3fc37c2d8cf513fe69ef871d415a45a27847779fae461c5047710edd
   PROOF "the C library of this image plays the simulation: recorded games in it"
   NEWEST ubuntu-lts
   NOTES https://documentation.ubuntu.com/release-notes/
-  HELD "the server plays the simulation with the C library of this image: raised alone, with recorded games in it"
   UNASKED "an image of a whole system: OSV has its packages, not the image"
   FOR "the dedicated server (tools/server-image)")
 scfa_image(alpine RELEASE alpine:3.25.1@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
