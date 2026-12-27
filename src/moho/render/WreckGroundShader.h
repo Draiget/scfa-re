@@ -96,10 +96,12 @@ float4 ScorchPS(ScorchVertex input) : SV_Target
     const float2 world = input.local * radius;
     const float2 toSun = normalize(Sun.xz + 1.0e-4);
     const float relief = clamp((Cloud(world * 5.0, seed * 13.0) - Cloud((world + toSun * 0.06) * 5.0, seed * 13.0)) * 3.0, -0.5, 0.8);
-    const float ash = smoothstep(0.56, 0.72, Cloud(world * 1.7 + 90.0, seed * 43.0)) * 0.2;
-    // the game lays a scorch of its own under a wreck, so this one leaves some of the ground
-    const float3 soot = float3(0.36, 0.33, 0.31) * (1.0 + relief) + ash;
-    return float4(lerp(1.0, soot, saturate(burnt * 1.05)), 1.0);
+    // The ground already carries the blast. Keep the darkest soot against the hull and let the soil show through
+    // the ash farther out, especially between two wrecks.
+    const float ash = smoothstep(0.38, 0.72, Cloud(world * 1.7 + 90.0, seed * 43.0));
+    const float cover = lerp(0.24, 0.94, smoothstep(1.7, 0.42, length(input.local))) * (1.0 - 0.48 * ash);
+    const float3 soot = float3(0.40, 0.36, 0.32) * (1.0 + 0.7 * relief);
+    return float4(lerp(1.0, soot, burnt * cover), 1.0);
 }
 
 // Added on top while the wreck is hot: flecks of melted metal in the soot and the glow it throws on the ground.
