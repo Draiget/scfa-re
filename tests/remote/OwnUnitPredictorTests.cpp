@@ -4794,54 +4794,58 @@ TEST(
   EXPECT_GT(spotMinZ, 19.5f);
 }
 
-// Moving forward at full speed and receiving a short Move behind within `BackUpDistance` must brake to zero first
-// instead of flipping velocity 180 degrees in a single tick.
+// The sim backs up only a unit that stands (or already backs up): one on its way forward, sent a short way behind
+// itself, drives on and turns round. It isn't drawn braking and backing up, or turning its back to the point first.
 TEST(
   OwnUnitPredictor,
-  MovingForwardIntoReverseBrakesBeforeBackingUp
+  AMovingUnitSentAShortWayBackTurnsRoundInsteadOfBackingUp
 )
 {
-  SPredictMotion eng;
-  eng.maxSpeed = 3.4f;
-  eng.maxSpeedReverse = 3.4f;
-  eng.backUpDistance = 6.0f;
-  eng.acceleration = 3.4f;
-  eng.brake = 3.4f;
-  eng.turnRateDegrees = 90.0f;
-  eng.groundFollow = true;
-  eng.leads = true;
+  SPredictMotion tank;
+  tank.maxSpeed = 3.4f;
+  tank.maxSpeedReverse = 3.4f;
+  tank.backUpDistance = 6.0f;
+  tank.acceleration = 3.4f;
+  tank.brake = 3.4f;
+  tank.turnRateDegrees = 90.0f;
+  tank.groundFollow = true;
+  tank.leads = true;
 
-  SPredictConfig config{};
-  config.enabled = true;
-  config.perUnitLead = true;
-  COwnUnitPredictor predictor;
-  predictor.SetConfig(config);
-  SSynthTransform last{};
-  SSynthTransform cur{};
-  for (std::int32_t beat = 0; beat <= 6; ++beat) {
-    predictor.OnServerTransform(beat, kTank, At(10.0f, 10.0f + 0.34f * static_cast<float>(beat)), eng);
-    predictor.EndServerBeat(beat, true);
-    if (beat >= 2) {
-      predictor.BeginDisplay(beat - 2, 6, true);
-      ASSERT_TRUE(predictor.Display(kTank, last, cur));
+  const auto turned = [&](const float step, const bool route, const bool perUnitLead) {
+    SPredictConfig config{};
+    config.enabled = true;
+    config.perUnitLead = perUnitLead;
+    COwnUnitPredictor predictor;
+    predictor.SetConfig(config);
+    if (route) {
+      predictor.SetRoutePlanner(
+        [](std::uint32_t, float, float, const float x, const float z, std::vector<std::array<float, 2>>& corners) {
+        corners = {{x, z}};
+      }
+      );
+    }
+    for (std::int32_t beat = 0; beat <= 6; ++beat) {
+      predictor.OnServerTransform(beat, kTank, At(10.0f, 10.0f + step * static_cast<float>(beat)), tank);
+      predictor.EndServerBeat(beat, true);
+    }
+    // A little to the side of straight behind, so the way it turns is known.
+    COwnUnitPredictor::SSentCommand back;
+    back.move = true;
+    back.ids = {kTank};
+    back.x = 11.0f;
+    back.z = 10.0f + step * 6.0f - 4.0f;
+    back.expectedBeat = 8;
+    predictor.OnCommandSent(back);
+    SSynthTransform raw{};
+    EXPECT_TRUE(predictor.RawAt(kTank, 12, raw));
+    return 2.0f * std::atan2(raw.qy, raw.qw);
+  };
+  for (const bool perUnitLead : {false, true}) {
+    for (const bool route : {false, true}) {
+      EXPECT_GT(turned(0.34f, route, perUnitLead), 0.3f) << "route " << route << ", own leads " << perUnitLead;
+      EXPECT_LT(turned(0.0f, route, perUnitLead), 0.01f) << "a standing unit backs up; route " << route;
     }
   }
-  const float zBefore = cur.pz;
-  COwnUnitPredictor::SSentCommand rev;
-  rev.move = true;
-  rev.ids = {kTank};
-  rev.x = 10.0f;
-  rev.z = zBefore - 4.0f;
-  rev.expectedBeat = 8;
-  predictor.OnCommandSent(rev);
-  predictor.OnCommandAnswered(8);
-
-  // First tick after the reverse order must keep moving forward (braking), never teleport backward by full speed.
-  predictor.OnServerTransform(7, kTank, At(10.0f, 10.0f + 0.34f * 7.0f), eng);
-  predictor.EndServerBeat(7, true);
-  predictor.BeginDisplay(5, 6, true);
-  ASSERT_TRUE(predictor.Display(kTank, last, cur));
-  EXPECT_GE(cur.pz - zBefore, -0.05f) << "velocity flipped backward immediately without braking";
 }
 
 // When a correction draws a moving unit back (early return in `FaceDrawnStep`), the drawn yaw still respects

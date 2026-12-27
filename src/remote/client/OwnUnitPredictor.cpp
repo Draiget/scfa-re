@@ -326,17 +326,20 @@ namespace scfa::remote::client
     };
 
     /**
-     * Whether the sim backs a unit up to a point `distance` away and `backOff` radians round from its facing, rather
-     * than turning it (`CAiPathSpline::Generate`).
+     * Whether the sim backs a unit up to a point `distance` away and `backOff` radians round from its facing: only one
+     * that stands or already backs up. One on its way forward is turned round (`CAiPathSpline::Generate`).
      */
     [[nodiscard]] inline bool BacksUp(
       const SPredictMotion& motion,
       const float distance,
-      const float backOff
+      const float backOff,
+      const float speed,
+      const bool backwards
     ) noexcept
     {
+      constexpr float kStandsBelow = 0.01f; // of its top speed
       return !motion.rotatesOnSpot && motion.maxSpeedReverse > 0.0f && distance < motion.backUpDistance &&
-        backOff > kBackUpAngle;
+        backOff > kBackUpAngle && (backwards || speed <= motion.maxSpeed * kStandsBelow);
     }
 
     /**
@@ -371,9 +374,9 @@ namespace scfa::remote::client
       }
       const float wanted = std::atan2(dx, dz);
       const float backOff = std::abs(WrapAngle(wanted - walk.facing));
-      const bool alreadyReversing = walk.speed > 0.05f && BacksUp(motion, distance, backOff) &&
-        std::cos(WrapAngle(walk.facing - walk.heading)) < -0.5f;
-      const bool reversing = (last && BacksUp(motion, distance, backOff)) || alreadyReversing;
+      const bool backwards = std::cos(WrapAngle(walk.facing - walk.heading)) < -0.5f;
+      const bool reversing =
+        (last || (backwards && walk.speed > 0.05f)) && BacksUp(motion, distance, backOff, walk.speed, backwards);
       const float alignTarget = reversing ? WrapAngle(wanted + kPi) : wanted;
       const float turn = WrapAngle(alignTarget - walk.facing);
       const float most = (motion.turnRateDegrees > 0.0f || motion.turnRadius > 0.0f)
@@ -2101,7 +2104,8 @@ namespace scfa::remote::client
         if (distance > 0.05f) {
           const float wanted = std::atan2(dx, dz);
           const float backOff = std::abs(WrapAngle(wanted - facing));
-          const bool reversing = BacksUp(motion, distance, backOff);
+          const bool reversing =
+            BacksUp(motion, distance, backOff, speed, std::cos(WrapAngle(facing - heading)) < -0.5f);
           const float alignTarget = reversing ? WrapAngle(wanted + kPi) : wanted;
           const float turn = WrapAngle(alignTarget - facing);
           const float most = (motion.turnRateDegrees > 0.0f || motion.turnRadius > 0.0f)
