@@ -44,7 +44,8 @@ import java.util.zip.ZipFile;
  * the user's folders under HOME (platform/posix/Win32Shim.cpp; FAF's data folder is ~/.faforever,
  * moho/app/LauncherPaths.h), which the game sets to the app's external files folder: Forged Alliance's files, copied
  * from the folder the player chooses, unpacked from a zip, rar or 7z of it or taken from a computer's share (PcShare),
- * go into fa/ there, FAF's, downloaded from FAF (FafFiles), into .faforever/, with a fa_path.lua naming fa/. Each
+ * go into fa/ there, FAF's, downloaded from FAF (FafFiles), into faf/ (visible on Android, falling back to legacy
+ * .faforever/ in moho/app/LauncherPaths.cpp), with a fa_path.lua naming fa/. Each
  * import fills a ".part" folder beside the one it is for, and what is there already stays as it is until the new files
  * are all in (put). The engine's own files (the scfa folder, scfa-lua.nx2, scfa-ui.nx2), which it finds next to its
  * executable, come from the app's assets into engine/ of the app's private files, beside the program path the game
@@ -383,7 +384,25 @@ final class GameFiles {
         return (modern.exists() || !legacy.isDirectory()) ? modern : legacy;
     }
 
-    /** Renames legacy hidden `.faforever/` (and pending `.whole` dir) to visible `faf/` if `faf/` does not exist yet. */
+    private static boolean renameLegacyEntry(File from, File to) {
+        if (!from.exists() || to.exists()) {
+            return false;
+        }
+        if (from.renameTo(to)) {
+            return true;
+        }
+        try {
+            Log.w(TAG, "couldn't rename " + from + " to " + to);
+        } catch (RuntimeException ignored) {
+            // android.util.Log is not mocked in local JVM unit tests.
+        }
+        return false;
+    }
+
+    /**
+     * Renames legacy hidden `.faforever/` (and pending `.whole`/`.part` dirs when no legacy `.faforever/` remains)
+     * to visible `faf/` if `faf/` does not exist yet.
+     */
     static boolean migrateLegacyFafFolder(File home) {
         if (home == null || !home.isDirectory()) {
             return false;
@@ -391,13 +410,16 @@ final class GameFiles {
         boolean migrated = false;
         File legacy = new File(home, LEGACY_FAF_DIR);
         File modern = new File(home, FAF_DIR);
-        if (legacy.isDirectory() && !modern.exists() && legacy.renameTo(modern)) {
+        if (legacy.isDirectory() && !modern.exists() && renameLegacyEntry(legacy, modern)) {
             migrated = true;
         }
-        File legacyWhole = whole(legacy);
-        File modernWhole = whole(modern);
-        if (legacyWhole.exists() && !modernWhole.exists() && legacyWhole.renameTo(modernWhole)) {
-            migrated = true;
+        if (!legacy.exists()) {
+            if (renameLegacyEntry(whole(legacy), whole(modern))) {
+                migrated = true;
+            }
+            if (renameLegacyEntry(part(legacy), part(modern))) {
+                migrated = true;
+            }
         }
         return migrated;
     }
@@ -430,7 +452,7 @@ final class GameFiles {
     }
 
     static File faf(Context context) {
-        return new File(home(context), FAF_DIR);
+        return fafDirForHome(home(context));
     }
 
     private static File folder(Context context, Kind kind) {
@@ -527,6 +549,7 @@ final class GameFiles {
             for (Kind kind : Kind.values()) {
                 deleteTree(part(folder(context, kind)));
             }
+            deleteTree(part(new File(home(context), LEGACY_FAF_DIR)));
         }
     }
 

@@ -77,7 +77,7 @@ public class SetupActivity extends Activity {
     private boolean pcTransferActive;
     private boolean verifyingActive;
     private boolean hasCamera;
-    private String appliedLanguage;
+    private String appliedLocales;
     private boolean busy;
     private boolean askedNotifications;
     private boolean pendingStoragePick;
@@ -112,7 +112,7 @@ public class SetupActivity extends Activity {
             return;
         }
         setContentView(R.layout.setup);
-        appliedLanguage = getResources().getConfiguration().getLocales().get(0).getLanguage();
+        appliedLocales = getResources().getConfiguration().getLocales().toLanguageTags();
         clearOfSystemBars();
         Button pcChoose = findViewById(R.id.pc_choose);
         pcChoose.setOnClickListener(view -> askComputer(false));
@@ -149,8 +149,8 @@ public class SetupActivity extends Activity {
             if (busy) {
                 return;
             }
-            String currentLang = getResources().getConfiguration().getLocales().get(0).getLanguage();
-            String nextTag = "ru".equalsIgnoreCase(currentLang) ? "en" : "ru";
+            boolean isRussian = "RU".equalsIgnoreCase(getString(R.string.lang_button));
+            String nextTag = isRussian ? "en" : "ru";
             LocaleManager locales = getSystemService(LocaleManager.class);
             if (locales != null) {
                 locales.setApplicationLocales(LocaleList.forLanguageTags(nextTag));
@@ -1272,8 +1272,8 @@ public class SetupActivity extends Activity {
     @Override
     public void onConfigurationChanged(Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
-        String lang = newConfig.getLocales().get(0).getLanguage();
-        if (!busy && !Objects.equals(appliedLanguage, lang)) {
+        String locales = newConfig.getLocales().toLanguageTags();
+        if (!busy && !Objects.equals(appliedLocales, locales)) {
             recreate();
         }
     }

@@ -107,24 +107,73 @@ public class GameFilesStorageTest {
     @Test public void migratesLegacyFafFolder() throws IOException {
         File home = folder.newFolder("migrate-home");
         File legacyInit = new File(home, ".faforever/bin/init_faf.lua");
+        File legacyWhole = new File(home, ".faforever.whole/marker");
+        File legacyPart = new File(home, ".faforever.part/partial");
         assertTrue(legacyInit.getParentFile().mkdirs());
         assertTrue(legacyInit.createNewFile());
+        assertTrue(legacyWhole.getParentFile().mkdirs());
+        assertTrue(legacyWhole.createNewFile());
+        assertTrue(legacyPart.getParentFile().mkdirs());
+        assertTrue(legacyPart.createNewFile());
 
         assertTrue(GameFiles.migrateLegacyFafFolder(home));
         assertFalse(new File(home, ".faforever").exists());
+        assertFalse(new File(home, ".faforever.whole").exists());
+        assertFalse(new File(home, ".faforever.part").exists());
         assertTrue(new File(home, "faf/bin/init_faf.lua").isFile());
+        assertTrue(new File(home, "faf.whole/marker").isFile());
+        assertTrue(new File(home, "faf.part/partial").isFile());
 
-        // Does not overwrite an already-existing faf/ directory.
+        // Standalone .faforever.part/.whole without .faforever/ also migrate.
+        File orphanHome = folder.newFolder("migrate-orphans");
+        File orphanWhole = new File(orphanHome, ".faforever.whole/marker");
+        File orphanPart = new File(orphanHome, ".faforever.part/partial");
+        assertTrue(orphanWhole.getParentFile().mkdirs());
+        assertTrue(orphanWhole.createNewFile());
+        assertTrue(orphanPart.getParentFile().mkdirs());
+        assertTrue(orphanPart.createNewFile());
+
+        assertTrue(GameFiles.migrateLegacyFafFolder(orphanHome));
+        assertFalse(new File(orphanHome, ".faforever.whole").exists());
+        assertFalse(new File(orphanHome, ".faforever.part").exists());
+        assertTrue(new File(orphanHome, "faf.whole/marker").isFile());
+        assertTrue(new File(orphanHome, "faf.part/partial").isFile());
+
+        // Does not overwrite an already-existing faf/ directory or move pending legacy dirs beside it.
         File existingHome = folder.newFolder("migrate-skip");
         File modernInit = new File(existingHome, "faf/bin/init_faf.lua");
         File otherLegacy = new File(existingHome, ".faforever/bin/old.lua");
+        File skippedWhole = new File(existingHome, ".faforever.whole/marker");
+        File skippedPart = new File(existingHome, ".faforever.part/partial");
         assertTrue(modernInit.getParentFile().mkdirs());
         assertTrue(modernInit.createNewFile());
         assertTrue(otherLegacy.getParentFile().mkdirs());
         assertTrue(otherLegacy.createNewFile());
+        assertTrue(skippedWhole.getParentFile().mkdirs());
+        assertTrue(skippedWhole.createNewFile());
+        assertTrue(skippedPart.getParentFile().mkdirs());
+        assertTrue(skippedPart.createNewFile());
 
         assertFalse(GameFiles.migrateLegacyFafFolder(existingHome));
         assertTrue(modernInit.isFile());
         assertTrue(otherLegacy.isFile());
+        assertTrue(skippedWhole.isFile());
+        assertTrue(skippedPart.isFile());
+        assertFalse(new File(existingHome, "faf.whole").exists());
+        assertFalse(new File(existingHome, "faf.part").exists());
+    }
+
+    @Test public void resolvesFafDirForHome() throws IOException {
+        File emptyHome = folder.newFolder("faf-empty");
+        assertEquals(new File(emptyHome, "faf"), GameFiles.fafDirForHome(emptyHome));
+
+        File legacyOnly = folder.newFolder("faf-legacy-only");
+        assertTrue(new File(legacyOnly, ".faforever").mkdir());
+        assertEquals(new File(legacyOnly, ".faforever"), GameFiles.fafDirForHome(legacyOnly));
+
+        File both = folder.newFolder("faf-both");
+        assertTrue(new File(both, "faf").mkdir());
+        assertTrue(new File(both, ".faforever").mkdir());
+        assertEquals(new File(both, "faf"), GameFiles.fafDirForHome(both));
     }
 }
