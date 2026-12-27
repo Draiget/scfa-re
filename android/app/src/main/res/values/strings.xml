@@ -49,6 +49,7 @@
     <string name="share_bad_pin">Enter the six digits of the PIN</string>
     <string name="share_have_all">The files are here already. From computer takes them again</string>
     <string name="share_not_local">%1$s isn\'t on a local network: only a computer on the phone\'s network can share</string>
+    <string name="share_not_allowed">Android keeps the app off the local network, so it can\'t reach a computer there. To allow it: Android\'s settings, Apps, this app, Permissions, Nearby devices</string>
     <string name="share_logs">Share log</string>
     <string name="reset_graphics">Reset graphics</string>
     <string name="reset_graphics_text">Put the graphics settings back to what suits this device? Sound, controls and everything else stay.</string>

@@ -44,9 +44,12 @@ public class SetupActivity extends Activity {
     /** The pickers' answers: Forged Alliance's folder, or an archive of it. */
     private static final int CHOSE_FOLDER = 0;
     private static final int CHOSE_ARCHIVE = 1;
+    /** The answer about the local network (LocalNetwork). */
+    private static final int LOCAL_NETWORK = 2;
 
     private final AtomicBoolean cancelled = new AtomicBoolean();
     private boolean busy;
+    private Runnable afterAnswer; // what waits for the answer about the local network
     private static int pages;
 
     static boolean open() {
@@ -78,7 +81,7 @@ public class SetupActivity extends Activity {
         findViewById(R.id.fa_archive).setOnClickListener(view -> startActivityForResult(
             new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), CHOSE_ARCHIVE));
         button(GameFiles.Kind.FAF).setOnClickListener(view -> download());
-        findViewById(R.id.pc_choose).setOnClickListener(view -> askComputer());
+        findViewById(R.id.pc_choose).setOnClickListener(view -> onLocalNetwork(this::askComputer));
         for (GameFiles.Kind kind : GameFiles.Kind.values()) {
             boolean ready = GameFiles.ready(this, kind);
             say(kind, getText(ready ? R.string.ready : hint(kind)), ready ? R.color.good : R.color.muted);
@@ -90,7 +93,7 @@ public class SetupActivity extends Activity {
         update();
         offerLink(getIntent());
         if (PcShare.Unfinished.get(this) != null) {
-            askComputer(); // whether to go on with it
+            onLocalNetwork(this::askComputer); // whether to go on with it
         }
     }
 
@@ -124,6 +127,42 @@ public class SetupActivity extends Activity {
             bar.setPadding(clear.left, clear.top, clear.right, 0);
             page.setPadding(clear.left, 0, clear.right, clear.bottom);
             return WindowInsets.CONSUMED;
+        });
+    }
+
+    /** Runs `then` once the player has answered whether the app may reach the local network, at once when it may. */
+    private void askLocalNetwork(Runnable then) {
+        if (LocalNetwork.allowed(this)) {
+            then.run();
+        } else if (afterAnswer == null) { // a second tap while Android asks changes nothing
+            afterAnswer = then;
+            LocalNetwork.ask(this, LOCAL_NETWORK);
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
+        super.onRequestPermissionsResult(requestCode, permissions, results);
+        // Null in a page that Android made anew while it asked: that page has begun from the start.
+        if (requestCode == LOCAL_NETWORK && afterAnswer != null) {
+            Runnable then = afterAnswer;
+            afterAnswer = null;
+            then.run();
+        }
+    }
+
+    /** Runs `take`, which reaches a computer on the local network, or says why it can't. */
+    private void onLocalNetwork(Runnable take) {
+        askLocalNetwork(() -> {
+            if (LocalNetwork.allowed(this)) {
+                take.run();
+            } else {
+                new AlertDialog.Builder(this)
+                    .setTitle(R.string.share_title)
+                    .setMessage(R.string.share_not_allowed)
+                    .setPositiveButton(android.R.string.ok, null)
+                    .show();
+            }
         });
     }
 
@@ -291,8 +330,8 @@ public class SetupActivity extends Activity {
         }
         String given = link.getQueryParameter("pin");
         String pin = given != null ? given : "";
-        receive(pc.host, pc.port, pin, PcShare.Unfinished.withMods(PcShare.Unfinished.get(this), pc.host, pin,
-            !PhoneMods.any(GameFiles.home(this))));
+        onLocalNetwork(() -> receive(pc.host, pc.port, pin, PcShare.Unfinished.withMods(PcShare.Unfinished.get(this),
+            pc.host, pin, !PhoneMods.any(GameFiles.home(this)))));
     }
 
     /**
@@ -528,8 +567,17 @@ public class SetupActivity extends Activity {
         return GameFiles.ready(this, GameFiles.Kind.FA) && GameFiles.ready(this, GameFiles.Kind.FAF);
     }
 
-    /** Into the game: the engine's own files in place first, then the game's activity in this task. */
+    /** Into the game. The first time it asks about the local network, for games with players there. */
     private void play() {
+        if (LocalNetwork.asked(this)) {
+            startGame();
+        } else {
+            askLocalNetwork(this::startGame);
+        }
+    }
+
+    /** The engine's own files in place first, then the game's activity in this task. */
+    private void startGame() {
         new Thread(() -> {
             try {
                 GameFiles.prepareEngine(this);

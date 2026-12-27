@@ -250,11 +250,10 @@ scfa_tool(ALL java RELEASE 17
   UNASKED "the one that a computer brings, whose release nobody here knows"
   UNCHECKED "a computer brings its own, and nothing here downloads one")
 # What the app is compiled with, and the newest Android whose changes of behaviour it takes (compileSdk and targetSdk).
-scfa_tool(ANDROID sdk RELEASE 35
+scfa_tool(ANDROID sdk RELEASE 37.2
   FREE "the app around the game"
   NEWEST android-sdk
   NOTES https://developer.android.com/about/versions
-  HELD "a newer target changes how the app behaves: raised alone, with the app looked at on a phone"
   UNASKED "a level of Android's functions, not a program"
   UNCHECKED "the SDK manager of Google fetches it and compares its own list of digests")
 # Android 13: its Vulkan loader is the first at 1.3, which the renderer asks for (CreateInstance in DeviceVulkan.cpp).

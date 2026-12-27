@@ -35,9 +35,16 @@ val engineNdkRevision: String = engineNdk.resolve("source.properties").useLines 
     lines.first { it.startsWith("Pkg.Revision") }.substringAfter("=").trim()
 }
 
+// 37.2 is the second minor release of Android 17. An app targets the whole number alone.
+val androidSdk: List<Int> = releaseOf("ANDROID sdk").split(".").map { it.toInt() }
+
 android {
     namespace = "dev.draiget.scfare"
-    compileSdk = releaseOf("ANDROID sdk").toInt()
+    compileSdk {
+        version = release(androidSdk[0]) {
+            minorApiLevel = androidSdk.getOrNull(1) ?: 0
+        }
+    }
     ndkVersion = engineNdkRevision
     ndkPath = engineNdk.path
 
@@ -45,7 +52,7 @@ android {
         applicationId = "dev.draiget.scfare"
         // The libraries are built for an older API level (ANDROID oldest-bionic), which runs there.
         minSdk = releaseOf("ANDROID oldest-android").toInt()
-        targetSdk = releaseOf("ANDROID sdk").toInt()
+        targetSdk = androidSdk[0]
         // Grows with every commit of a branch, so a newer build installs over an older one.
         versionCode = git("rev-list", "--count", "HEAD").toInt()
         // The release's tag (-PscfaVersion=<tag>), else the commit.

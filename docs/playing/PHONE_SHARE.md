@@ -17,7 +17,7 @@ The Android app needs Forged Alliance's files and FAF's game files before its fi
 
 A phone that has the game files gets the UI mods alone: hold the app's icon, choose **Game files**, then **From computer** and **UI mods only**.
 
-The phone and the computer must be on the same network. When Windows asks whether the game may use the network, allow it on private networks. Otherwise the phone can't reach the computer.
+The phone and the computer must be on the same network. When Windows asks whether the game may use the network, allow it on private networks. Otherwise the phone can't reach the computer. Since Android 17 the phone asks too whether the app may reach devices on the local network: allow it, or choose it later in Android's settings under the app's permissions, **Nearby devices**.
 
 The tab exists on Windows, Linux and macOS. The Android build has no tab, because there the phone is the other side.
 
