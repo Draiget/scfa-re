@@ -3158,6 +3158,25 @@ TEST(
   EXPECT_EQ(BuildPlayerArgs(nullptr, "global"), (std::vector<std::string>{"/mean", "1500", "/deviation", "500"}));
 }
 
+// FAF's game service names the faction; its lobby server sent the number.
+TEST(
+  OnlineLaunchArgs,
+  ReadsTheFactionAsANameAndAsANumber
+)
+{
+  using namespace scfa::online;
+  const auto faction = [](const std::string& value) {
+    const auto message = ParseJson(R"({"command":"game_launch","uid":1,"mod":"faf","faction":)" + value + "}");
+    return message ? ReadGameLaunch(*message).faction.value_or(0) : -1;
+  };
+  EXPECT_EQ(faction(R"("uef")"), 1);
+  EXPECT_EQ(faction(R"("aeon")"), 2);
+  EXPECT_EQ(faction(R"("cybran")"), 3);
+  EXPECT_EQ(faction(R"("seraphim")"), 4);
+  EXPECT_EQ(faction("3"), 3);
+  EXPECT_EQ(faction("null"), 0);
+}
+
 TEST(
   OnlineLaunchArgs,
   AMatchmakerGameGetsItsFactionTeamSpotAndOptions
