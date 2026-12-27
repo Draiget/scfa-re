@@ -15,6 +15,7 @@
 #include "platform/PictureSizes.h"
 #include "platform/Window.h"
 #include "moho/movie/sfd/IndependentSfdBackend.h"
+#include "moho/misc/CommandLineWords.h"
 #include "moho/misc/StartupHelpers.h"
 #include "moho/app/CScApp.h"
 #include "moho/app/DefaultSize.h"
@@ -519,7 +520,9 @@ int moho::cfunc_GetCommandLineArgL(
   }
 
   fa::vector<fa::string> optionValues;
-  const bool foundOption = CFG_GetArgOption(optionText, static_cast<std::uint32_t>(requestedArgCount), &optionValues);
+  // Changed in our engine implementation: the next option is no value, so `/clan /country` has no clan.
+  const bool foundOption = CFG_GetArgOption(optionText, static_cast<std::uint32_t>(requestedArgCount), &optionValues) &&
+    (requestedArgCount != 1 || optionValues.empty() || !IsOptionWord(optionValues[0].c_str()));
 
   LuaPlus::LuaObject result(state);
   if (foundOption) {

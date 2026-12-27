@@ -825,8 +825,21 @@ namespace moho
     }
   }
 
+  bool CWldSession::IsPausedOrPausing() const noexcept
+  {
+    if (IsReplay) {
+      return mReplayIsPaused != 0u;
+    }
+    return (mRequestingPauseState != 0u ? mRequestingPause : mSessionPauseStateA) != 0u;
+  }
+
   void CWldSession::RequestPause()
   {
+    // Added in our engine implementation: a paused game takes no second request.
+    if (IsPausedOrPausing()) {
+      return;
+    }
+
     std::int32_t commandCookie = 0;
     ISTIDriver* const simDriver = sSimDriver.get();
     if (IsReplay) {
