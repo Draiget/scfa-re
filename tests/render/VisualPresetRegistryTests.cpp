@@ -100,7 +100,7 @@ namespace
     EXPECT_EQ(state->value, "-1");
     EXPECT_NE(state->detail, nullptr) << "the option does not say which size Default draws";
 #if !SCFA_PLATFORM_ANDROID // a phone's screen is its own size, 100 %
-    EXPECT_STREQ(StartingStateKey("render_scale", DeviceClass::High), "-1");
+    EXPECT_STREQ(StartingStateKey("render_scale", DeviceClass::High, false), "-1");
 #endif
   }
 
@@ -114,10 +114,12 @@ namespace
       const moho::render::Feature* const feature = FindFeature(key);
       ASSERT_NE(feature, nullptr) << key;
       const std::string& registered = feature->states[static_cast<std::size_t>(feature->defaultLevel)].key;
-      EXPECT_EQ(registered, StartingStateKey(key, DeviceClass::High)) << key;
-      EXPECT_EQ(registered, StartingStateKey(key, DeviceClass::Medium)) << key;
-      for (const DeviceClass deviceClass : {DeviceClass::Lowest, DeviceClass::Low}) {
-        const char* const low = StartingStateKey(key, deviceClass);
+      EXPECT_EQ(registered, StartingStateKey(key, DeviceClass::High, false)) << key;
+      EXPECT_EQ(registered, StartingStateKey(key, DeviceClass::Medium, false)) << key;
+      for (const char* const low :
+           {StartingStateKey(key, DeviceClass::Lowest, true),
+            StartingStateKey(key, DeviceClass::Lowest, false),
+            StartingStateKey(key, DeviceClass::Low, false)}) {
         bool found = false;
         for (const moho::render::FeatureState& state : feature->states) {
           found = found || state.key == low;

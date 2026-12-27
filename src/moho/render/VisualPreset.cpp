@@ -109,6 +109,11 @@ namespace moho::render
     if (!facts.known) {
       return verdict;
     }
+    if (facts.software) {
+      verdict.lowPower = true;
+      verdict.reason = "the processor draws, no graphics card has a driver";
+      return verdict;
+    }
     if (facts.integrated) {
       verdict.lowPower = true;
       verdict.reason = "integrated";

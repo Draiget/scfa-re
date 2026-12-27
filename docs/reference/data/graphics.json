@@ -192,7 +192,6 @@
        "key": "50"
       }
      ],
-     "default": "-1",
      "renderers": [
       "D3D11",
       "D3D12",

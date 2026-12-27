@@ -5508,6 +5508,7 @@ local function Build(launcher)
     launcher.status = BuildStatusBar(launcher, body)
     if not launcher.hosted then
         import('/scfa/modules/lua/ui/launcher/bugreport.lua').OfferCrash(launcher)
+        import('/scfa/modules/lua/ui/launcher/softwarerenderer.lua').Tell(launcher)
     end
 
     -- The pages, the full width under the bar (under Play's strip on Play's pages: Launcher:PlaceContent).

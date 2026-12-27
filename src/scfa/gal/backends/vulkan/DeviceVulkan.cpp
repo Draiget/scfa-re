@@ -1932,10 +1932,12 @@ namespace scfa::gal
     );
     out.featureLevel = text;
     out.integratedGpu = mProperties.deviceType == VK_PHYSICAL_DEVICE_TYPE_INTEGRATED_GPU;
+    out.softwareRenderer = mProperties.deviceType == VK_PHYSICAL_DEVICE_TYPE_CPU;
     out.rayTracingHardware = mRayTracingHardware;
 
     // Device-local heaps count as video memory, the rest as shared system
     // memory; the budget extension adds what the driver allows and uses now.
+    // A software renderer calls the system's memory its own.
     VkPhysicalDeviceMemoryBudgetPropertiesEXT budget{};
     budget.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_MEMORY_BUDGET_PROPERTIES_EXT;
     VkPhysicalDeviceMemoryProperties2 memory{};
@@ -1944,7 +1946,8 @@ namespace scfa::gal
     Vk().vkGetPhysicalDeviceMemoryProperties2(mPhysical, &memory);
     for (std::uint32_t heap = 0U; heap < memory.memoryProperties.memoryHeapCount; ++heap) {
       const bool local = (memory.memoryProperties.memoryHeaps[heap].flags & VK_MEMORY_HEAP_DEVICE_LOCAL_BIT) != 0U;
-      (local ? out.dedicatedVideoMemory : out.sharedSystemMemory) += memory.memoryProperties.memoryHeaps[heap].size;
+      (local && !out.softwareRenderer ? out.dedicatedVideoMemory : out.sharedSystemMemory) +=
+        memory.memoryProperties.memoryHeaps[heap].size;
       if (mMemoryBudget) {
         (local ? out.localBudget : out.nonLocalBudget) += budget.heapBudget[heap];
         (local ? out.localUsage : out.nonLocalUsage) += budget.heapUsage[heap];

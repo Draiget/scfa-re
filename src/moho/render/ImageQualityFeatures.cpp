@@ -145,7 +145,7 @@ namespace moho::render
           {"50%", "50", "0.5"}
         };
         // DeviceClass.cpp names the default, for every class.
-        const std::string_view start = StartingStateKey(feature.key, DeviceClass::High);
+        const std::string_view start = StartingStateKey(feature.key, DeviceClass::High, false);
         feature.defaultLevel =
           static_cast<int>(std::ranges::find(feature.states, start, &FeatureState::key) - feature.states.begin());
         SupportOn(feature, true, true, true);
