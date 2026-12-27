@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2026-12-28 · up to [`4593a39`](https://github.com/Draiget/scfa-re/commit/4593a397eaa79a048b979177207e4634c435aeef) · changes since [2026.12.005](2026.12.005.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.005...master)
+On master, in no release yet. Last change 2026-12-28 · up to [`79a65f8`](https://github.com/Draiget/scfa-re/commit/79a65f8e191da2616a9fbbc0292eb9bc17933653) · changes since [2026.12.005](2026.12.005.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.005...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 25 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 1 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 7 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 59
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 25 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 1 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 7 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 61
 
 ## Speed
 
@@ -89,6 +89,8 @@ On master, in no release yet. Last change 2026-12-28 · up to [`4593a39`](https:
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Wrecks show more of the burnt metal, their scraps are smaller and fit the size of the unit, and the first wreck of a match no longer causes a pause on Direct3D 12. [#1229](https://github.com/Draiget/scfa-re/pull/1229) <a href="https://github.com/Draiget/scfa-re/commit/b263c0394" title="Commit b263c03"><img src="badges/commit.svg" alt="commit b263c03" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Overlapping explosions no longer turn grass blue, and more of the ground shows through the ash around craters and wrecks. [#1267](https://github.com/Draiget/scfa-re/pull/1267) <a href="https://github.com/Draiget/scfa-re/commit/58a8ab127" title="Commit 58a8ab1"><img src="badges/commit.svg" alt="commit 58a8ab1" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Small wrecks leave visible pieces of torn metal that thin out as you zoom away. [#1280](https://github.com/Draiget/scfa-re/pull/1280) <a href="https://github.com/Draiget/scfa-re/commit/c2339ed15" title="Commit c2339ed"><img src="badges/commit.svg" alt="commit c2339ed" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> HDR lighting now also works with a Render resolution below 100 percent. [#1288](https://github.com/Draiget/scfa-re/pull/1288) <a href="https://github.com/Draiget/scfa-re/commit/ea99962ab" title="Commit ea99962"><img src="badges/commit.svg" alt="commit ea99962" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Grass no longer covers ground decals with a Render resolution below 100 percent. [#1288](https://github.com/Draiget/scfa-re/pull/1288) <a href="https://github.com/Draiget/scfa-re/commit/ea99962ab" title="Commit ea99962"><img src="badges/commit.svg" alt="commit ea99962" height="14" align="absmiddle"></a>
 
 ## Network
 

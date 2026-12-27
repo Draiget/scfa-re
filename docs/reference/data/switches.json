@@ -5845,7 +5845,7 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "live",
-   "text": "With `ren_WreckGlow`, on Direct3D 12 and Vulkan: scorched ground under each wreck, melted flecks in it while the wreck is hot, and up to 32 torn pieces of metal round it, each at most 0.2 units long either way. Drawn only, nothing in the sim. The scorch fades within four seconds after the wreck is reclaimed. The wrecks a map places have none",
+   "text": "With `ren_WreckGlow`, on Direct3D 12 and Vulkan: scorched ground under each wreck, melted flecks in it while the wreck is hot, and up to 24 torn pieces of metal round it, each at most 0.2 units long either way, the smallest gone first as the camera pulls back. Drawn only, nothing in the sim. The scorch fades within four seconds after the wreck is reclaimed. The wrecks a map places have none",
    "group": "Terrain and props"
   },
   {

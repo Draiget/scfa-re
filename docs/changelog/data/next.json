@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-28",
   "previous": "2026.12.005",
-  "commit": "4593a397eaa79a048b979177207e4634c435aeef",
+  "commit": "79a65f8e191da2616a9fbbc0292eb9bc17933653",
   "areas": [
     {
       "name": "Speed",
@@ -615,6 +615,26 @@
           ],
           "pulls": [
             1280
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "HDR lighting now also works with a Render resolution below 100 percent.",
+          "commits": [
+            "ea99962ab"
+          ],
+          "pulls": [
+            1288
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Grass no longer covers ground decals with a Render resolution below 100 percent.",
+          "commits": [
+            "ea99962ab"
+          ],
+          "pulls": [
+            1288
           ]
         }
       ]
