@@ -191,6 +191,32 @@ namespace
 
   TEST_F(
     LuaLauncherFriends,
+    HighlightFollowsThePreferenceAndTheRosterAcrossHoverAndSelection
+  )
+  {
+    RunInLauncher(R"LUA(
+      theme.Colors.panel, theme.Colors.selected = 'plain', 'selected'
+      theme.HoverOn = function(base) return 'hover ' .. base end
+      local row = MakeRow(Control(), {})
+      row.SetColors = function(self, fill) self.fill = fill end
+      row:Bind(Game(true), false, false, false)
+      assert(row.fill == 'plain' and row.friends.visible)
+      row:Bind(Game(true), false, false, true)
+      local tint = row.fill
+      assert(tint and tint ~= 'plain')
+      row:SetHover(false, true)
+      assert(row.fill == 'hover ' .. tint)
+      row:SetHover(true, true)
+      assert(row.fill == 'selected')
+      row:SetHover(false, false)
+      assert(row.fill == tint)
+      row:Bind(Game(false, 'friends'), false, false, true)
+      assert(row.fill == 'plain')
+    )LUA");
+  }
+
+  TEST_F(
+    LuaLauncherFriends,
     TheDetailsMarkEachFriend
   )
   {

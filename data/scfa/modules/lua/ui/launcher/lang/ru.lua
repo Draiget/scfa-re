@@ -225,6 +225,7 @@ Strings = {
     ['Create game'] = 'Создать игру',
     ['Search games'] = 'Поиск игр',
     ['Search games, maps, hosts'] = 'Поиск игр, карт, хостов',
+    ['Highlight friends'] = 'Выделять друзей',
     ['Hide private'] = 'Скрыть закрытые',
     ['Hide sim mods'] = 'Скрыть игровые моды',
     ['Show started'] = 'Показать начатые',

@@ -453,10 +453,11 @@ local function MakeRow(grid, launcher)
     row.friends.Left:Set(function() return titleLeft() - Scale(5) end)
     LayoutHelpers.AtVerticalCenterIn(row.friends, row)
     row.SetHover = function(self, selected, hover)
-        self:SetColors(selected and C.selected or (hover and Theme.HoverOn(C.panel) or C.panel),
+        local base = self.highlight and 'ff103322' or C.panel
+        self:SetColors(selected and C.selected or (hover and Theme.HoverOn(base) or base),
             selected and C.accent or (hover and C.lineStrong or C.line))
     end
-    row.Bind = function(self, item, selected, hover)
+    row.Bind = function(self, item, selected, hover, highlightFriends)
         self.item = item
         Theme.SetVisible(self, item ~= nil)
         if not item then
@@ -467,6 +468,7 @@ local function MakeRow(grid, launcher)
         Theme.SetText(self.source, kindWord)
         Theme.SetColor(self.source, kindColor)
         local friends = GameCards.FriendsIn(item)
+        self.highlight = highlightFriends and friends > 0
         if self.friendsIn ~= friends then
             self.friendsIn = friends
             self.friends:SetCount(friends)
@@ -479,8 +481,7 @@ local function MakeRow(grid, launcher)
         Theme.SetText(self.rating, average and tostring(average) or '-')
         Theme.SetText(self.info, RatingText(item) or (item.source == 'server' and '' or ModShort(item.featuredMod)))
         Theme.SetText(self.host, item.host or '')
-        self:SetColors(selected and C.selected or (hover and Theme.HoverOn(C.panel) or C.panel),
-            selected and C.accent or (hover and C.lineStrong or C.line))
+        self:SetHover(selected, hover)
     end
     return row
 end
@@ -694,7 +695,7 @@ local function GameGrid(parent, launcher)
             if hovered then
                 self.hoverCell = cell
             end
-            cell:Bind(item, item ~= nil and item.key == self.selectedKey, hovered)
+            cell:Bind(item, item ~= nil and item.key == self.selectedKey, hovered, self.highlightFriends)
         end
         if self.mark then
             self.mark:Update()
@@ -928,6 +929,7 @@ local function BuildOnlinePage(launcher, page)
         { 'hidePrivate', T('Hide private') },
         { 'hideModded', T('Hide sim mods') },
         { 'showStarted', T('Show started') },
+        { 'highlightFriends', T('Highlight friends'), true },
     } do
         local key, displayOnly = entry[1], entry[3]
         local box = Theme.Checkbox(games, entry[2], function(self)
@@ -1208,6 +1210,7 @@ local function RefreshOnline(launcher)
     launcher:Resume(status)
     local filter = string.lower(view.search.edit:GetText())
     view.search:Refresh()
+    view.grid.highlightFriends = view.filters.highlightFriends.on
     local hidePrivate = view.filters.hidePrivate.on
     local hideModded = view.filters.hideModded.on
     local showStarted = view.filters.showStarted.on
