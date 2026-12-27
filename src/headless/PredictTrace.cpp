@@ -154,6 +154,34 @@ namespace scfa::headless
       AppendFloat(out, m.airMove);
       out += ",\"airDamping\":";
       AppendFloat(out, m.airDamping);
+      out += ",\"onGround\":";
+      out += m.onGround ? "true" : "false";
+      out += ",\"floats\":";
+      out += m.floats ? "true" : "false";
+      out += ",\"idle\":";
+      out += m.idle ? "true" : "false";
+      out += ",\"waits\":";
+      out += m.waits ? "true" : "false";
+      out += ",\"steered\":";
+      out += m.steered ? "true" : "false";
+      out += ",\"facesSlowly\":";
+      out += m.facesSlowly ? "true" : "false";
+      out += ",\"wideTurns\":";
+      out += m.wideTurns ? "true" : "false";
+      out += ",\"steerForce\":";
+      AppendFloat(out, m.steerForce);
+      out += ",\"turnFacingDegrees\":";
+      AppendFloat(out, m.turnFacingDegrees);
+      out += ",\"rotateOnSpotBelow\":";
+      AppendFloat(out, m.rotateOnSpotBelow);
+      out += ",\"fullSpeed\":";
+      AppendFloat(out, m.fullSpeed);
+      out += ",\"hardestBrake\":";
+      AppendFloat(out, m.hardestBrake);
+      out += ",\"sizeX\":";
+      out += std::to_string(m.sizeX);
+      out += ",\"sizeZ\":";
+      out += std::to_string(m.sizeZ);
       out += '}';
     }
 
@@ -820,6 +848,8 @@ namespace scfa::headless
           state.qz = tr.orient_.z;
           state.hasCmd = !unit->mUnitVarDat.mCommands.empty();
           state.motion = remote::client::PredictMotionOf(unit->BluePrint, true, unit->mVarDat, mults);
+          state.motion.idle = !state.hasCmd;
+          state.motion.waits = remote::client::HeldInPlace(unit->mUnitVarDat.mUnitStates, unit->mUnitVarDat.mStunTicks);
           curOwnUnits.emplace(id, state);
         } else if (unit != nullptr || mReferencedTargets.contains(id)) {
           const auto& pos = entity->mVarDat.mCurTransform.pos_;

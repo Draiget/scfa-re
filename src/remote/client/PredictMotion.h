@@ -45,14 +45,22 @@ namespace scfa::remote::client
     const auto scale = [](const float mult) {
       return mult > 0.0f && mult < 1.0e6f ? mult : 1.0f;
     };
-    motion.maxSpeed *= scale(mults.speed);
-    motion.maxSpeedReverse *= scale(mults.speed);
+    // The sim's steering limits a unit it drives to its slowed top speed and slows that once more: a unit at half
+    // speed goes at a quarter of it, forward and back.
+    const float speed = scale(mults.speed);
+    if (motion.steered && speed < 1.0f) {
+      motion.maxSpeedReverse =
+        motion.maxSpeedReverse > motion.maxSpeed * speed ? motion.maxSpeed * speed : motion.maxSpeedReverse;
+      motion.maxSpeed *= speed;
+    }
+    motion.maxSpeed *= speed;
     motion.acceleration *= scale(mults.acceleration);
     motion.brake *= scale(mults.acceleration);
     motion.turnRateDegrees *= scale(mults.turn);
-    if (motion.turnRadius > 0.0f) {
-      motion.turnRadius /= scale(mults.turn);
-    }
+    motion.maxSpeedReverse *= speed;
+    motion.steerForce *= scale(mults.acceleration);
+    motion.turnFacingDegrees *= scale(mults.turn);
+    motion.turnRadius /= scale(mults.turn);
     return motion;
   }
 
@@ -66,6 +74,9 @@ namespace scfa::remote::client
     const moho::SSTIEntityVariableData& data,
     const SMotionMults& mults = {}
   );
+
+  /** Whether the sim holds a unit where it is, whatever it is ordered: a unit warping in, a stunned one. */
+  [[nodiscard]] bool HeldInPlace(std::uint64_t unitStates, std::int32_t stunTicks) noexcept;
 
   /** Whether an order of `type` sends its units towards its target and no nearer than they need (an approach). */
   [[nodiscard]] bool IsApproachOrder(moho::EUnitCommandType type) noexcept;

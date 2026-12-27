@@ -607,6 +607,8 @@ add_executable(scfa_remote_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/r
   "${PROJECT_SOURCE_DIR}/tests/remote/UnknownContactsTests.cpp"
   # What engineers go for first on an attack-move or a patrol.
   "${PROJECT_SOURCE_DIR}/tests/remote/FirstTargetsTests.cpp"
+  # Where the client says an own unit has room.
+  "${PROJECT_SOURCE_DIR}/tests/remote/GuessRouteTests.cpp"
   # Plan WP9.5: a beam's create parameters from the server's recorder, through the lane, into the client's beam.
   "${PROJECT_SOURCE_DIR}/src/server/EffectOpEncoder.cpp" "${PROJECT_SOURCE_DIR}/src/server/EffectOpRecorder.cpp")
 target_link_libraries(scfa_remote_tests PRIVATE scfa_sim gtest_main)
@@ -948,6 +950,15 @@ set_target_properties(scfa_task_stage_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME task_stage COMMAND scfa_task_stage_tests)
 set_tests_properties(task_stage PROPERTIES TIMEOUT 30 LABELS "Sim")
 
+# The client's copy of the steering rule against the simulation's own (remote/client/PredictSteering.h).
+add_executable(scfa_predict_steering_tests EXCLUDE_FROM_ALL
+  "${PROJECT_SOURCE_DIR}/tests/sim/PredictSteeringTests.cpp"
+)
+target_link_libraries(scfa_predict_steering_tests PRIVATE scfa_sim gtest_main)
+set_target_properties(scfa_predict_steering_tests PROPERTIES FOLDER "Tests/Sim")
+add_test(NAME predict_steering COMMAND scfa_predict_steering_tests)
+set_tests_properties(predict_steering PROPERTIES TIMEOUT 60 LABELS "Sim")
+
 # Intel grid writes held on worker threads and made later, grouped by grid (sim_ParallelIntel).
 add_executable(scfa_intel_grid_deferred_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/IntelGridDeferredTests.cpp")
 target_link_libraries(scfa_intel_grid_deferred_tests PRIVATE scfa_sim gtest_main)
@@ -1059,11 +1070,13 @@ _scfa_linux_portable_test(scfa_interp_buffer_tests interp_buffer
   src/remote/client/DisplayModel.cpp src/remote/client/BeatClock.cpp)
 _scfa_linux_portable_test(scfa_own_unit_predictor_tests own_unit_predictor
   tests/remote/OwnUnitPredictorTests.cpp tests/remote/WalkPhaseTests.cpp tests/remote/PredictRouteTests.cpp
-  src/remote/client/OwnUnitPredictor.cpp src/remote/client/PredictRoute.cpp src/remote/client/BeatSynthesis.cpp)
+  src/remote/client/OwnUnitPredictor.cpp src/remote/client/PredictRoute.cpp src/remote/client/PredictSteering.cpp
+  src/remote/client/BeatSynthesis.cpp)
 # Recorded games through that prediction (tools/predict-replay).
 _scfa_linux_portable_test(scfa_predict_replay_tests predict_replay
   tests/remote/PredictReplayTests.cpp tools/predict-replay/PredictReplayCore.cpp
   src/remote/client/OwnUnitPredictor.cpp src/remote/client/InterpBuffer.cpp src/remote/client/BeatSynthesis.cpp
+  src/remote/client/PredictRoute.cpp src/remote/client/PredictSteering.cpp
   src/remote/wire/Quantize.cpp src/remote/wire/PathLane.cpp src/remote/net/Datagram.cpp)
 target_include_directories(scfa_predict_replay_tests PRIVATE "${PROJECT_SOURCE_DIR}/tools/predict-replay")
 _scfa_linux_portable_test(scfa_texture_quality_tests texture_quality tests/image_codec/TextureQualityTests.cpp)

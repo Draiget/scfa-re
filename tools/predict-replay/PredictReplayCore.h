@@ -107,7 +107,7 @@ namespace scfa::predict_replay
 
   struct SReplayRunConfig
   {
-    std::int32_t mode = 0; // 0..3 matching `net_ClientPredictMode`
+    std::int32_t mode = 0; // 0..4 matching `net_ClientPredictMode`
     double pingMs = 100.0; // simulated round-trip time (ms)
     double jitterMs = 0.0; // one-sided uniform jitter in [0, jitterMs] (ms)
     std::uint64_t seed = 1;

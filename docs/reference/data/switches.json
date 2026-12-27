@@ -9847,7 +9847,7 @@
    "area": "Network",
    "section": "Server mode",
    "default": "1",
-   "startup": "`/con`",
+   "startup": "`/con`, game options (Faster Unit Response)",
    "applies": "live",
    "text": "Server-mode games: your own units are shown where the server will have them when an order given now goes in (`src/remote/client/OwnUnitPredictor.h`, [CLIENT_SERVER.md](../servers/CLIENT_SERVER.md) \"Own units on the client\"), so a move answers the click at once instead of after the round trip and the view buffer. Up to the newest view they show the server's data; past it, a move the data doesn't hold yet is steered with the unit's blueprint speed, acceleration, brake and turn rate, else the last beat's motion goes on. Corrections fade (`net_ClientPredictSmoothMs`). Aircraft that hover (gunships) are led while under way on a plain move or a Stop, by the sim's rule for them. Winged aircraft, transports, aircraft at rest or moved in a formation, structures, loaded and unfinished units are never led. 0: own units are shown on the display's beat with everything else. The log line `own units` every 600 views gives the moves predicted, the lead and the corrections"
   },
@@ -9882,10 +9882,10 @@
    "kind": "console variable",
    "area": "Network",
    "section": "Server mode",
-   "default": "0",
+   "default": "4",
    "startup": "`/con`",
    "applies": "live",
-   "text": "With `net_ClientPredict`: how far ahead own units are shown (0 to 3). 0: all of them by the same number of beats. 1: each unit by its own, full after an order and back to the newest view while the unit goes on steadily; a Stop brakes at once, and a unit under way is never drawn slower than a share of its speed. 2: as 1, and units close to each other stay within a beat of the newest view, since a crowd's pushes can't be foretold. 3: every unit at the newest view: the fewest corrections, and an order shows only once the server's answer is there"
+   "text": "With `net_ClientPredict`: how your own units are shown ahead (0 to 4). 4: ground and naval units are steered by the simulation's rule (they back up to a target close behind them, roll out first and slide through a turn), only for as long as the client can know their way, and are shown at the newest view otherwise ([CLIENT_SERVER.md](../servers/CLIENT_SERVER.md) \"The model\"). 0 to 3 turn each unit's nose to its target and drive it there. 0: all of them by the same number of beats. 1: each unit by its own, full after an order and back to the newest view while the unit goes on steadily; a Stop brakes at once, and a unit under way is never drawn slower than a share of its speed. 2: as 1, and units close to each other stay within a beat of the newest view, since a crowd's pushes can't be foretold. 3: every unit at the newest view: the fewest corrections, and an order shows only once the server's answer is there"
   },
   {
    "names": [

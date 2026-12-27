@@ -481,13 +481,13 @@ TEST(
 
 TEST(
   PredictReplayTests,
-  NonZeroLeadModes0To3
+  NonZeroLeadInEveryMode
 )
 {
   const STraceData trace = BuildTurnStopPauseTrace(true);
-  std::array<double, 4> effLead{};
+  std::array<double, 5> effLead{};
 
-  for (std::int32_t mode = 0; mode <= 3; ++mode) {
+  for (std::int32_t mode = 0; mode <= 4; ++mode) {
     SReplayRunConfig cfg;
     cfg.mode = mode;
     cfg.pingMs = 200.0;
@@ -517,8 +517,8 @@ TEST(
   // Mode 0 evaluates `displayBeat + effLead` in real beats (overshoots during pause), while modes 1..3 use
   // game-beat lead so their pause-window error stays strictly tighter than mode 0.
   const STraceData straightWithPause = BuildStraightPauseTrace(true);
-  std::array<double, 4> pauseErrMaxByMode{};
-  for (std::int32_t mode = 0; mode <= 3; ++mode) {
+  std::array<double, 5> pauseErrMaxByMode{};
+  for (std::int32_t mode = 0; mode <= 4; ++mode) {
     SReplayRunConfig cfg;
     cfg.mode = mode;
     cfg.pingMs = 200.0;

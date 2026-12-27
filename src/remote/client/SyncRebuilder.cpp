@@ -32,6 +32,7 @@
 #include "moho/unit/core/Unit.h"
 #include "remote/AnimationTracks.h"
 #include "remote/FrameBuilder.h"
+#include "remote/client/PredictMotion.h"
 #include "moho/animation/CAniSkel.h"
 #include "moho/resource/RScaResource.h"
 #include "legacy/thread/Mutex.h"
@@ -1463,6 +1464,8 @@ namespace scfa::remote::client
         out.speedMult = scalars[1];
         out.accelerationMult = scalars[2];
         out.turnMult = scalars[3];
+        out.idle = record->unit.detail->commands.empty();
+        out.waits = HeldInPlace(record->unit.unitStates, record->unit.detail->stunTicks);
       }
       out.poseTracks = static_cast<std::uint32_t>(it->second.poseTracks.size());
       out.poseClockStill = !it->second.poseTracks.empty() &&

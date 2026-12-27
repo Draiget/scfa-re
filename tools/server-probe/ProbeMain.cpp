@@ -74,6 +74,7 @@
 #include "remote/client/PredictMotion.h"
 #include "remote/client/SyncRebuilder.h"
 #include "moho/resource/blueprints/RUnitBlueprint.h"
+#include "moho/sim/STIMap.h"
 #include "remote/net/RoomSignals.h"
 #include "server/RoomScriptData.h"
 
@@ -294,8 +295,9 @@ namespace
     double fuzzAt = -1.0;
     double floodAt = -1.0;
     double breakAllianceAt = -1.0;
-    std::string spawn;     // issue #795: <blueprint>:<count>,... spawned beside the probe's commander (needs cheats on)
-    double spawnAt = -1.0; // when (default 3 s with --spawn)
+    std::string spawn; // issue #795: <blueprint>:<count>,... spawned beside the probe's commander (needs cheats on)
+    bool spawnInWater = false; // --spawn-in-water: beside the nearest water deep and wide enough for ships
+    double spawnAt = -1.0;     // when (default 3 s with --spawn)
     bool spawnInTrees = false; // --spawn-in-trees 1: there, not beside the commander (needs --rebuild)
     double damageAt = -1.0;    // changes a kept record on purpose (WPR.31), which the server's next check should catch
     std::vector<double> scalesAt; // times (s, comma-separated) to list the scale of each non-unit entity in the view
@@ -325,10 +327,12 @@ namespace
     std::string clashMode;    // --clash-mode headon|ram|cross: split spawned units into 2 separate commands
     int reclaimForest = 0;    // --reclaim-forest <n>: spawn engineer + ring of wrecks for Alt+Attack reclaim test
     float orderStep = 8.0f;   // --order-step <units>: how far beside the unit a repeated order's point lies
+    float orderStepZ = 0.0f;  // --order-step-z <units>: the same along z
     float turnDeg = 0.0f;     // --turn-deg <deg>: issue straight +X move then reorder at exact turn angle (degrees)
     float reverseDist = 0.0f; // --reverse-dist <units>: short move behind unit's facing (<= BackUpDistance)
     bool orderDetour = false; // issue #795: the single order goes to a nearby point whose way bends at once
     int orderForm = 0;        // --order-form: 1 the group's order carries a formation, 2 and is a formation order
+    std::string orderOnly;    // --order-only <bp>: the orders go to units of this blueprint alone, not the commander
     int orderGroup = 1;       // issue #795: the single order moves up to this many of the player's own land units
     // Issue #795: several predictions of the same game side by side, comma-separated, each a name of letters: p the
     // server's routes, g the guessed route, f routes only while followed (SPredictConfig::routeWhileFollowed), h steps
@@ -579,6 +583,8 @@ namespace
         }
       } else if (name == "--spawn-in-trees") {
         out.spawnInTrees = std::atoi(value) != 0;
+      } else if (name == "--spawn-in-water") {
+        out.spawnInWater = std::atoi(value) != 0;
       } else if (name == "--spawn-at") {
         out.spawnAt = Argument(value);
       } else if (name == "--break-alliance-at") {
@@ -669,6 +675,10 @@ namespace
         out.predictVariants = value;
       } else if (name == "--order-form") {
         out.orderForm = std::atoi(value);
+      } else if (name == "--order-step-z") {
+        out.orderStepZ = static_cast<float>(std::atof(value));
+      } else if (name == "--order-only") {
+        out.orderOnly = value;
       } else if (name == "--order-group") {
         out.orderGroup = std::max(1, std::atoi(value));
       } else if (name == "--order-log") {
@@ -1751,10 +1761,11 @@ int main(
       "<s>] [--lua-keys] [--bandwidth-kbps <kbit/s> [--buffer-ms <ms>]] [--rebuild <match.lua> /init <init.lua> "
       "[--host-effects]] [--orders <schedule> [--order-log <csv>] [--beat-log <csv>]] [--predict <csv> "
       "[--predict-depth <beats>] [--predict-paths 0|1] [--predict-guess 0|1] [--order-detour 0|1] [--order-group <n>] "
-      "[--predict-variants <p|g|f|h|r|u|A|E|C|0|1|s|l|n>,...] [--reorders <s>:<dx>:<dz>,...] [--stop-after <s>] "
+      "[--predict-variants <p|g|f|h|r|u|S|N|A|E|C|0|1|s|l|n>,...] [--reorders <s>:<dx>:<dz>,...] [--stop-after <s>] "
       "[--order-kind move|patrol|attack|attack-move|build] [--predict-first 0|1] [--order-step <units>] [--air 0|1] "
       "[--clash-mode headon|ram|cross] [--reclaim-forest <n>] "
-      "[--spawn <bp>:<n>[@<army>],... [--spawn-at <s>] [--spawn-in-trees 0|1]]]"
+      "[--spawn <bp>:<n>[@<army>],... [--spawn-at <s>] [--spawn-in-trees 0|1] [--spawn-in-water 0|1] [--order-only "
+      "<bp>]]]"
     );
     return 3;
   }
@@ -1910,6 +1921,8 @@ int main(
       scfa::remote::client::SPredictConfig config;
       config.routeWhileFollowed = false;
       config.stepKeepsFacing = false;
+      config.steerAsServer = false;
+      config.viewsAtNewest = false;
       bool sawFixed = false;
       bool sawSmooth = false;
       for (const char ch : variant.name) {
@@ -1937,6 +1950,12 @@ int main(
           break;
         case 'A':
           config.perUnitLead = true;
+          break;
+        case 'S':
+          config.steerAsServer = true;
+          break;
+        case 'N':
+          config.viewsAtNewest = true;
           break;
         case 'E':
           config.strictStepFloor = true;
@@ -2034,6 +2053,40 @@ int main(
         points.c_str()
       );
     });
+    variant.predictor->SetHeights([&rebuild](const float x, const float z) {
+      const moho::STIMap* const map = rebuild.Map();
+      return map != nullptr ? map->GetHeightField()->GetElevation(x, z) : 0.0f;
+    });
+    variant.predictor->SetPlayableArea([&rebuild]() -> std::array<float, 4> {
+      const moho::STIMap* const map = rebuild.Map();
+      if (map == nullptr) {
+        return {-1e9f, -1e9f, 1e9f, 1e9f};
+      }
+      const scfa::Rect2i& area = map->mPlayableRect;
+      return {
+        static_cast<float>(area.x0),
+        static_cast<float>(area.z0),
+        static_cast<float>(area.x1),
+        static_cast<float>(area.z1)
+      };
+    });
+    variant.predictor->SetWater([&rebuild](const float x, const float z) {
+      const moho::STIMap* const map = rebuild.Map();
+      return map != nullptr ? map->GetWaterElevationAt(x, z) : moho::kWaterBodyNoWater;
+    });
+    variant.predictor->SetGroundTest([&, guesser](const std::uint32_t id, const float x, const float z) {
+      const moho::STIMap* const map = rebuild.Map();
+      const scfa::remote::client::CSyncRebuilder* const held = rebuild.Rebuilder();
+      return map == nullptr || held == nullptr || guesser->MayStand(*map, *held, views.views, id, x, z);
+    });
+    variant.predictor->SetWayUnsure(
+      [&, guesser](
+        const std::uint32_t id, const float fromX, const float fromZ, const std::vector<std::array<float, 2>>& way
+      ) {
+      const scfa::remote::client::CSyncRebuilder* const held = rebuild.Rebuilder();
+      return held != nullptr && guesser->WayUnsure(*held, id, fromX, fromZ, way);
+    }
+    );
   }
   bool orderWanted = false;
   bool blipWanted = false;
@@ -2952,14 +3005,15 @@ int main(
               std::atan2(2.0f * (at.qx * at.qz + at.qw * at.qy), 1.0f - 2.0f * (at.qx * at.qx + at.qy * at.qy));
             std::fprintf(
               predictLog,
-              "S,%.3f,%d,%.4f,%.4f,%d,%u,%.4f,,\n",
+              "S,%.3f,%d,%.4f,%.4f,%d,%u,%.4f,%.4f,\n",
               elapsed,
               beat,
               at.px,
               at.pz,
               motion.leads ? 1 : 0,
               id,
-              serverYaw
+              serverYaw,
+              at.py
             );
           }
         }
@@ -3046,7 +3100,7 @@ int main(
               };
               std::fprintf(
                 predictLog,
-                "D,%.3f,%d,%d,%d,%.4f,%.4f,%.4f,%.4f,%d,%u,%s,%.4f,%.4f,%.3f\n",
+                "D,%.3f,%d,%d,%d,%.4f,%.4f,%.4f,%.4f,%d,%u,%s,%.4f,%.4f,%.3f,%.4f\n",
                 elapsed,
                 predictShown,
                 variantLead,
@@ -3060,7 +3114,8 @@ int main(
                 variant.name.c_str(),
                 led ? yawOf(shown) : yawOf(data),
                 yawOf(data),
-                led ? predictor.ShownLeadOf(id) : 0.0f
+                led ? predictor.ShownLeadOf(id) : 0.0f,
+                led ? shown.py : data.py
               );
             }
           }
@@ -3288,6 +3343,58 @@ int main(
           // Undoes the offset of the first row below.
           x = best[0] - (best[0] < views.mapX * 0.5f ? 8.0f : -8.0f);
           z = best[1] - (best[1] < views.mapZ * 0.5f ? 4.0f : -4.0f);
+        }
+        if (options.spawnInWater && rebuild.Map() != nullptr) {
+          const moho::STIMap& map = *rebuild.Map();
+          const float water = map.GetWaterElevation();
+          float deepest = -1000.0f;
+          bool found = false;
+          const auto deep = [&](const float atX, const float atZ, const float least) {
+            for (float dz = -10.0f; dz <= 10.0f; dz += 2.0f) {
+              for (float dx = -10.0f; dx <= 10.0f; dx += 2.0f) {
+                const float wx = atX + dx;
+                const float wz = atZ + dz;
+                if (wx < 4.0f || wz < 4.0f || wx > views.mapX - 4.0f || wz > views.mapZ - 4.0f) {
+                  return false;
+                }
+                // (The map's own elevation is the water's surface there, not the bed.)
+                const float depth = water - map.GetHeightField()->GetElevation(wx, wz);
+                deepest = std::max(deepest, depth);
+                if (depth < least) {
+                  return false;
+                }
+              }
+            }
+            return true;
+          };
+          for (const float least : {4.0f, 2.0f}) {
+            for (float out = 0.0f; out <= 600.0f && !found; out += 8.0f) {
+              for (float turn = 0.0f; turn < 6.28f && !found; turn += 0.26f) {
+                const float wx = x + std::cos(turn) * out;
+                const float wz = z + std::sin(turn) * out;
+                if (!deep(wx, wz, least)) {
+                  continue;
+                }
+                found = true;
+                std::println("probe {}: --spawn-in-water: ({:.1f}, {:.1f})", options.uid, wx, wz);
+                // Undoes the offset of the first row below.
+                x = wx - (wx < views.mapX * 0.5f ? 8.0f : -24.0f);
+                z = wz - (wz < views.mapZ * 0.5f ? 4.0f : -4.0f);
+              }
+            }
+          }
+          if (!found) {
+            std::println(
+              "probe {}: --spawn-in-water: none for ships within 600 units of ({:.1f}, {:.1f}); the deepest seen "
+              "{:.1f}, water {} at {:.1f}",
+              options.uid,
+              x,
+              z,
+              deepest,
+              map.mWaterEnabled != 0u ? "on" : "off",
+              water
+            );
+          }
         }
         std::size_t start = 0;
         int row = 0;
@@ -3842,6 +3949,32 @@ int main(
             unknown
           );
         }
+        bool only = false;
+        if (!options.orderOnly.empty() && rebuild.Rebuilder() != nullptr) {
+          std::vector<std::uint32_t> picked;
+          for (const scfa::remote::wire::SEntityRecord& record : views.frame.entities) {
+            scfa::remote::client::CSyncRebuilder::SHeldView held;
+            if (
+              !record.isUnit || (record.id >> 28u) != 0u ||
+              static_cast<std::int32_t>((record.id >> 20u) & 0xFFu) != views.army ||
+              static_cast<int>(picked.size()) >= options.orderGroup ||
+              !rebuild.Rebuilder()->FindHeld(record.id, false, held) || held.blueprint == nullptr ||
+              std::string_view{held.blueprint->mBlueprintId.c_str()} != options.orderOnly
+            ) {
+              continue;
+            }
+            if (picked.empty()) {
+              watch.unit = record.id;
+              watch.from = record.position;
+            }
+            picked.push_back(record.id);
+          }
+          only = !picked.empty();
+          std::println("probe {}: --order-only {}: {} unit(s)", options.uid, options.orderOnly, picked.size());
+          if (only) {
+            watch.group = std::move(picked);
+          }
+        }
         const bool wantEng = options.reclaimForest > 0 || options.orderKind == "build" ||
           ((options.orderKind == "attack-move" || options.orderKind == "patrol" || options.turnDeg != 0.0f ||
             options.reverseDist > 0.0f) &&
@@ -3879,7 +4012,7 @@ int main(
           }
         }
         watch.commandId = (views.source << 24u) | nextCommand++;
-        if (!wantEng && !wantTank) {
+        if (!wantEng && !wantTank && !only) {
           watch.from = unit->position;
         }
         watch.active = true;
@@ -3895,9 +4028,10 @@ int main(
                : ((repeat || wantEng || wantTank) ? quantizer.x.Decode(watch.from[0]) + stepX : views.mapX * 0.5f));
         float targetZ = options.reclaimForest > 0
           ? forestCenterZ
-          : (options.turnDeg != 0.0f
-               ? quantizer.z.Decode(watch.from[2])
-               : ((repeat || wantEng || wantTank) ? quantizer.z.Decode(watch.from[2]) : views.mapZ * 0.5f));
+          : (options.turnDeg != 0.0f ? quantizer.z.Decode(watch.from[2])
+                                     : ((repeat || wantEng || wantTank) ? quantizer.z.Decode(watch.from[2]) +
+                                            ((ordersSent % 2u) == 0u ? options.orderStepZ : -options.orderStepZ)
+                                                                        : views.mapZ * 0.5f));
         if (options.reverseDist > 0.0f && options.turnDeg == 0.0f && rebuild.Rebuilder() != nullptr) {
           float curYaw = 0.0f;
           scfa::remote::client::CSyncRebuilder::SHeldView heldUnit;
@@ -3972,8 +4106,8 @@ int main(
         const char* const buildBp = options.orderKind == "build" ? "ueb1101" : nullptr;
         const float buildExtent = options.orderKind == "build" ? 1.0f : 0.0f;
         const float formHeading = std::atan2(
-          targetX - quantizer.x.Decode((wantEng || wantTank) ? watch.from[0] : unit->position[0]),
-          targetZ - quantizer.z.Decode((wantEng || wantTank) ? watch.from[2] : unit->position[2])
+          targetX - quantizer.x.Decode((wantEng || wantTank || only) ? watch.from[0] : unit->position[0]),
+          targetZ - quantizer.z.Decode((wantEng || wantTank || only) ? watch.from[2] : unit->position[2])
         );
         SendCommand(
           link,

@@ -568,13 +568,15 @@ if(SCFA_SERVER_MODE)
 endif()
 
 # --- scfa_predict_replay (tools/predict-replay) -------------------------------------------------
-# Engine-free offline trace replayer for COwnUnitPredictor across modes 0..3. No scfa_sim dependency.
+# Engine-free offline trace replayer for COwnUnitPredictor across modes 0..4. No scfa_sim dependency.
 add_executable(scfa_predict_replay EXCLUDE_FROM_ALL
   "${CMAKE_SOURCE_DIR}/tools/predict-replay/PredictReplayMain.cpp"
   "${CMAKE_SOURCE_DIR}/tools/predict-replay/PredictReplayCore.cpp"
   remote/client/OwnUnitPredictor.cpp
   remote/client/InterpBuffer.cpp
   remote/client/BeatSynthesis.cpp
+  remote/client/PredictRoute.cpp
+  remote/client/PredictSteering.cpp
   remote/wire/Quantize.cpp
   remote/wire/PathLane.cpp
   remote/net/Datagram.cpp)

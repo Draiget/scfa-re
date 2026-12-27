@@ -103,16 +103,15 @@ namespace scfa::probe
       at.qx = data.mCurTransform.orient_.x;
       at.qy = data.mCurTransform.orient_.y;
       at.qz = data.mCurTransform.orient_.z;
-      visit(
-        id,
-        at,
-        remote::client::PredictMotionOf(
-          found ? held.blueprint : nullptr,
-          found && held.isUnit,
-          data,
-          {held.speedMult, held.accelerationMult, held.turnMult}
-        )
+      remote::client::SPredictMotion motion = remote::client::PredictMotionOf(
+        found ? held.blueprint : nullptr,
+        found && held.isUnit,
+        data,
+        {held.speedMult, held.accelerationMult, held.turnMult}
       );
+      motion.waits = found && held.waits;
+      motion.idle = found && held.idle;
+      visit(id, at, motion);
     });
   }
 

@@ -22,7 +22,7 @@ namespace
     std::vector<double> pings{100.0, 200.0, 300.0};
     double jitterMs = 0.0;
     std::uint64_t seed = 1;
-    std::vector<std::int32_t> modes{0, 1, 2, 3};
+    std::vector<std::int32_t> modes{0, 1, 2, 3, 4};
     std::int32_t maxExtrapolate = -1;
     bool crowdDamp = true;
     bool leadAircraft = true;
@@ -46,8 +46,8 @@ namespace
       "  --pings <csv>              RTT ms list (default: 100,200,300)\n"
       "  --jitter <ms>              One-way jitter amplitude in ms (default: 0)\n"
       "  --seed <n>                 RNG seed (default: 1)\n"
-      "  --modes <csv>              Predict modes 0..3 (default: 0,1,2,3)\n"
-      "  --max-extrapolate <n>      -1..30 cap for modes 0..2 (default: -1)\n"
+      "  --modes <csv>              Predict modes 0..4 (default: 0,1,2,3,4)\n"
+      "  --max-extrapolate <n>      -1..30 cap for modes 0..2 and 4 (default: -1)\n"
       "  --crowd-damp <0|1>         Crowd oscillation damping (default: 1)\n"
       "  --air <0|1>                Lead hover aircraft (default: 1)\n"
       "  --top <n>                  Top anomaly episodes to print (default: 30)\n"
@@ -103,7 +103,7 @@ namespace
       std::string tmp(part);
       char* endPtr = nullptr;
       const long val = std::strtol(tmp.c_str(), &endPtr, 10);
-      if (endPtr != tmp.c_str() + tmp.size() || val < 0 || val > 3) {
+      if (endPtr != tmp.c_str() + tmp.size() || val < 0 || val > 4) {
         return false;
       }
       out.push_back(static_cast<std::int32_t>(val));

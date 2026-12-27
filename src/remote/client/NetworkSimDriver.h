@@ -172,6 +172,11 @@ namespace scfa::remote::client
     void UseServerContent(const wire::SContentTables& tables);
     /** Sends one command message (`CMarshaller` built it) as a `Command` frame. */
     void SendCommandFrame(moho::CMessage& message);
+    /**
+     * A queued order the player changes or takes back (`only`: for that unit alone): the frame sent next takes the
+     * units that hold it off what was predicted for them, so none is driven on to a place it isn't sent to any more.
+     */
+    void TakeOffPrediction(moho::CmdId id, std::optional<std::uint32_t> only = std::nullopt);
     /** Plan WP10.9: the view buffer's switches (`net_ClientInterp*`, `net_ClientExtrapolateBeats`), read live. */
     void ConfigureBuffer();
     /**

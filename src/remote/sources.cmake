@@ -78,4 +78,5 @@ set(SCFA_REMOTE_CLIENT_SOURCES
   remote/client/FirstTargets.cpp
   remote/client/GuessRoute.cpp
   remote/client/PredictMotion.cpp
+  remote/client/PredictSteering.cpp
 )

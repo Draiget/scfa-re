@@ -615,6 +615,48 @@ namespace scfa::predict_replay
         if (k == "airDamping") {
           return c.ParseFloat(m.airDamping);
         }
+        if (k == "onGround") {
+          return c.ParseBool(m.onGround);
+        }
+        if (k == "floats") {
+          return c.ParseBool(m.floats);
+        }
+        if (k == "idle") {
+          return c.ParseBool(m.idle);
+        }
+        if (k == "waits") {
+          return c.ParseBool(m.waits);
+        }
+        if (k == "steered") {
+          return c.ParseBool(m.steered);
+        }
+        if (k == "facesSlowly") {
+          return c.ParseBool(m.facesSlowly);
+        }
+        if (k == "wideTurns") {
+          return c.ParseBool(m.wideTurns);
+        }
+        if (k == "steerForce") {
+          return c.ParseFloat(m.steerForce);
+        }
+        if (k == "turnFacingDegrees") {
+          return c.ParseFloat(m.turnFacingDegrees);
+        }
+        if (k == "rotateOnSpotBelow") {
+          return c.ParseFloat(m.rotateOnSpotBelow);
+        }
+        if (k == "fullSpeed") {
+          return c.ParseFloat(m.fullSpeed);
+        }
+        if (k == "hardestBrake") {
+          return c.ParseFloat(m.hardestBrake);
+        }
+        if (k == "sizeX") {
+          return c.ParseInt32(m.sizeX);
+        }
+        if (k == "sizeZ") {
+          return c.ParseInt32(m.sizeZ);
+        }
         return c.SkipValue();
       });
     }
@@ -1525,7 +1567,7 @@ namespace scfa::predict_replay
 
     const double beatSec = trace.header.beatSec > 0.0f ? static_cast<double>(trace.header.beatSec) : 0.1;
     const double frameSec = cfg.frameSeconds > 0.0 ? cfg.frameSeconds : (1.0 / 60.0);
-    const std::int32_t mode = std::clamp<std::int32_t>(cfg.mode, 0, 3);
+    const std::int32_t mode = std::clamp<std::int32_t>(cfg.mode, 0, 4);
     const bool leadZero = cfg.leadZero && cfg.pingMs == 0.0 && cfg.jitterMs == 0.0;
     const double oneWaySec = std::max(0.0, cfg.pingMs) * 0.0005;
     const auto oneWayBeats = static_cast<std::int32_t>(std::llround(oneWaySec / beatSec));
@@ -1542,8 +1584,9 @@ namespace scfa::predict_replay
     pcfg.leadAircraft = cfg.leadAircraft;
     pcfg.dampCrowdOscillation = cfg.crowdDamp;
     pcfg.perUnitLead = (mode == 1 || mode == 2);
-    pcfg.strictStepFloor = (mode >= 1);
+    pcfg.strictStepFloor = (mode >= 1 && mode <= 3);
     pcfg.adaptiveCrowdHorizon = (mode == 2);
+    pcfg.steerAsServer = (mode == 4);
     predictor.SetConfig(pcfg);
     if (!trace.header.hmap.empty() && trace.header.hmapW > 0 && trace.header.hmapH > 0) {
       predictor.SetHeights([&trace](const float x, const float z) {
@@ -1742,6 +1785,7 @@ namespace scfa::predict_replay
             if (!cmd.clear) {
               const auto held = deliveredHasCmd.find(id);
               if (held == deliveredHasCmd.end() || held->second) {
+                order.behind.push_back(id);
                 continue;
               }
             }
@@ -1761,7 +1805,7 @@ namespace scfa::predict_replay
               }
             }
           }
-          if (!order.ids.empty()) {
+          if (!order.ids.empty() || !order.behind.empty()) {
             order.expectedBeat = shownAtSending + predictLead();
             for (const std::uint32_t id : order.ids) {
               double turnAngle = 0.0;
@@ -1903,9 +1947,9 @@ namespace scfa::predict_replay
         const auto mIt = deliveredMotion.find(id);
         const SPredictMotion motion = mIt != deliveredMotion.end() ? mIt->second : SPredictMotion{};
         const float effLead = predictor.ShownLeadOf(id);
-        // `ShownLeadOf` returns game beats for `perUnitLead` (`mode 1/2`) and hover aircraft, and real beats for
-        // `mode 0/3` non-hover units.
-        const double evalBeatF = (motion.hover || pcfg.perUnitLead)
+        // `ShownLeadOf` returns game beats for `perUnitLead` (`mode 1/2`), `mode 4` and hover aircraft, and real beats
+        // for `mode 0/3` non-hover units.
+        const double evalBeatF = (motion.hover || pcfg.perUnitLead || pcfg.steerAsServer)
           ? GameLeadToRealBeat(tickedByBeat, displayBeat, static_cast<double>(effLead), lastBeat)
           : (static_cast<double>(displayBeat) + static_cast<double>(effLead));
         STruthPoint truthEval;
@@ -2015,7 +2059,7 @@ namespace scfa::predict_replay
         bool isSlide = false;
         bool isTurnViolation = false;
 
-        const double rawEvalBeatF = (motion.hover || pcfg.perUnitLead)
+        const double rawEvalBeatF = (motion.hover || pcfg.perUnitLead || pcfg.steerAsServer)
           ? GameLeadToPredictorRealBeat(predictor, displayBeat, static_cast<double>(effLead))
           : (static_cast<double>(displayBeat) + static_cast<double>(effLead));
         bool hasRawAt = false;
