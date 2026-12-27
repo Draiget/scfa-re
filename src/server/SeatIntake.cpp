@@ -169,7 +169,10 @@ namespace scfa::server
       decoding.answer = remote::net::ECommandAnswer::Dropped;
       decoding.beat = 0;
       const auto op = static_cast<moho::ECmdStreamOp>(taken.command[0]);
-      if (taken.command[0] >= remote::CServerClient::kOpCount || !remote::SeatMaySend(op) || !NamesIds(op)) {
+      const bool cheatsAllowed = mCheatsAllowed.load(std::memory_order_relaxed);
+      if (
+        taken.command[0] >= remote::CServerClient::kOpCount || !remote::SeatMaySend(op, cheatsAllowed) || !NamesIds(op)
+      ) {
         // Whether it's allowed is the seat's to say, and these have nothing to translate.
         decoding.answer = taken.seat->seat->ReceiveCommand(message, &decoding.beat)
           ? remote::net::ECommandAnswer::Applied

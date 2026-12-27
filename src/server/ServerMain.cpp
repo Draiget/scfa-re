@@ -2857,7 +2857,12 @@ namespace
       // FogOfWar is "none".
       const LuaPlus::LuaObject fogOption = config["GameOptions"]["FogOfWar"];
       const bool fogOfWar = !(fogOption.IsString() && std::strcmp(fogOption.GetString(), "none") == 0);
+      const bool cheatsEnabled = sessionInfo->mLaunchInfo->mCheatsEnabled;
+      net->Intake().SetCheatsAllowed(cheatsEnabled);
       for (const moho::SLaunchClient& client : roster.Remotes()) {
+        if (const auto seat = pauseSeats.find(client.commandSource); seat != pauseSeats.end()) {
+          seat->second->SetCheatsAllowed(cheatsEnabled);
+        }
         std::int32_t playerArmy = -1;
         for (std::size_t army = 0; army < armies.size(); ++army) {
           if (armies[army].mUnitSources.Contains(client.commandSource)) {

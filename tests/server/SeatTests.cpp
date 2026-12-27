@@ -204,7 +204,21 @@ namespace
           ECmdStreamOp::CMDST_DebugCommand,
           ECmdStreamOp::CMDST_ExecuteLuaInSim,
           ECmdStreamOp::CMDST_SingleStep}) {
-      Check(!SeatMaySend(op), "cheat and debug ops are refused");
+      Check(!SeatMaySend(op), "cheat and debug ops are refused without cheats");
+      Check(SeatMaySend(op, true), "cheat and debug ops are allowed with cheats");
+    }
+    int allowedWithCheats = 0;
+    for (std::size_t op = 0; op < CServerClient::kOpCount; ++op) {
+      allowedWithCheats += SeatMaySend(static_cast<ECmdStreamOp>(op), true) ? 1 : 0;
+    }
+    Check(allowedWithCheats == 19, "a player may send 19 kinds of op with cheats");
+    for (const ECmdStreamOp op :
+         {ECmdStreamOp::CMDST_Advance,
+          ECmdStreamOp::CMDST_SetCommandSource,
+          ECmdStreamOp::CMDST_CommandSourceTerminated,
+          ECmdStreamOp::CMDST_VerifyChecksum,
+          ECmdStreamOp::CMDST_EndGame}) {
+      Check(!SeatMaySend(op, true), "server ops stay refused even with cheats");
     }
   }
 
@@ -3614,4 +3628,79 @@ TEST(
     EXPECT_FALSE(off.Due(now, silent, true, true, 0));
     EXPECT_FALSE(lost.Due(now, silent, false, false, kAfter)); // refused or closed: no host to leave
   }
+}
+
+TEST(
+  ServerSeat,
+  CheatsAllowedPassesAndTranslatesCheatOps
+)
+{
+  using scfa::remote::net::ECommandAnswer;
+  SGame game;
+  scfa::server::CSeatIntake intake;
+  intake.AddSeat(1, *game.one);
+  intake.SetArmy(1, 0);
+
+  scfa::remote::CViewIdMap map(0);
+  constexpr std::uint32_t kSimBlip = 0x30100123u;
+  const std::uint32_t viewBlip = map.EntityId(kSimBlip);
+  ASSERT_NE(viewBlip, kSimBlip);
+
+  const auto destroyCommand = [](const std::uint32_t entityId) {
+    std::vector<std::uint8_t> bytes(7u, 0u);
+    bytes[0] = static_cast<std::uint8_t>(ECmdStreamOp::CMDST_DestroyEntity);
+    bytes[1] = static_cast<std::uint8_t>(bytes.size());
+    bytes[2] = static_cast<std::uint8_t>(bytes.size() >> 8);
+    std::memcpy(bytes.data() + 3u, &entityId, sizeof(entityId));
+    return bytes;
+  };
+
+  std::vector<std::pair<std::uint64_t, ECommandAnswer>> answers;
+  const auto drain = [&] {
+    answers.clear();
+    intake.Drain(nullptr, [&map](const std::int32_t army) -> const scfa::remote::CViewIdMap* {
+      return army == 0 ? &map : nullptr;
+    }, [](const std::int32_t, const std::uint32_t) {
+      return false;
+    }, [&answers](const std::int32_t uid, std::vector<std::uint8_t> message) {
+      EXPECT_EQ(uid, 1);
+      scfa::remote::net::ByteReader reader(message.data(), message.size());
+      EXPECT_EQ(reader.Byte(), static_cast<std::uint8_t>(scfa::remote::net::ESeatMessage::CommandAnswer));
+      const std::uint64_t beat = reader.Varint();
+      const auto answer = static_cast<ECommandAnswer>(reader.Byte());
+      EXPECT_TRUE(reader.Ok() && reader.AtEnd());
+      answers.emplace_back(beat, answer);
+    });
+  };
+
+  // Default (cheats off): DestroyEntity is refused before decoding.
+  game.IssueBeats(1);
+  (void)game.Available();
+  const auto destroySeen = destroyCommand(viewBlip);
+  ASSERT_TRUE(intake.Push(1, destroySeen.data(), destroySeen.size()));
+  drain();
+  ASSERT_EQ(answers.size(), 1u);
+  EXPECT_EQ(answers[0].second, ECommandAnswer::Refused);
+  EXPECT_EQ(game.one->Refused(ECmdStreamOp::CMDST_DestroyEntity), 1u);
+
+  // Cheats on: DestroyEntity is decoded, view id translated to sim id, and applied.
+  intake.SetCheatsAllowed(true);
+  game.one->SetCheatsAllowed(true);
+  const auto destroyUnknown = destroyCommand(0x3FFFFFFFu);
+  const auto advance = Command(ECmdStreamOp::CMDST_Advance);
+  ASSERT_TRUE(intake.Push(1, destroySeen.data(), destroySeen.size()));
+  ASSERT_TRUE(intake.Push(1, destroyUnknown.data(), destroyUnknown.size()));
+  ASSERT_TRUE(intake.Push(1, advance.data(), advance.size()));
+  drain();
+  ASSERT_EQ(answers.size(), 3u);
+  EXPECT_EQ(answers[0].second, ECommandAnswer::Applied);
+  EXPECT_EQ(answers[1].second, ECommandAnswer::Dropped);
+  EXPECT_EQ(answers[2].second, ECommandAnswer::Refused);
+  EXPECT_GE(intake.IdsTranslated(), 1u);
+
+  game.IssueBeats(1);
+  (void)game.Available();
+  game.manager->UpdateStates(2);
+  EXPECT_EQ(game.merged.Count(ECmdStreamOp::CMDST_DestroyEntity), 1);
+  EXPECT_EQ(game.merged.SourceOf(ECmdStreamOp::CMDST_DestroyEntity), static_cast<int>(kSeatOneSource));
 }
