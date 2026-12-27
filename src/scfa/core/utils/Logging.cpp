@@ -1010,13 +1010,10 @@ void LogContext::Dispatch(
   const fa::string& msg
 )
 {
-  if (level >= LogSeverity::Warn && head.next == &head) {
-    ::OutputDebugStringA(msg.c_str());
-    ::OutputDebugStringA("\n");
-  }
-
   // Given back on every way out: an allocation below can fail.
   std::unique_lock<core::SharedLock> lock(rw);
+  // The first target can join or the last one leave on another thread. Check the same ring we dispatch to.
+  const bool needsDebugOutput = level >= LogSeverity::Warn && head.next == &head;
 
   ThreadState* const tls = tss.get();
   fa::vector<fa::string> snapshot;
@@ -1090,6 +1087,10 @@ void LogContext::Dispatch(
 
   lock.unlock();
 
+  if (needsDebugOutput) {
+    ::OutputDebugStringA(msg.c_str());
+    ::OutputDebugStringA("\n");
+  }
   for (const fa::string& errorText : deferredOnMessageErrors) {
     LogContextPushFormatted(3, "LogTarget::OnMessage() puked: %s.\nDeleted target.", errorText.c_str());
   }

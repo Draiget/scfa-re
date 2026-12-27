@@ -118,6 +118,7 @@
     {"file": "development/DEVELOPING.md", "title": "From nothing to your first pull request, fast", "kind": "guide", "about": "From an empty machine to a first pull request, with the smallest command that proves each step."},
     {"file": "development/BUILDING.md", "title": "How to build right", "kind": "guide", "about": "Which build command to use, which settings may change and which may not."},
     {"file": "development/ARCHITECTURE.md", "title": "Architecture", "kind": "design", "about": "How the engine is put together, in diagrams, with links into the detail pages."},
+    {"file": "development/SCRIPTED_INPUT.md", "title": "Scripted input", "kind": "design", "about": "How to drive a client, detect a refused action and verify its effect."},
     {"file": "development/COMMANDS.md", "title": "The launch commands: decisions and reasons", "kind": "design", "about": "The launch commands: what was decided about each, why, and what a change needs."},
     {"file": "development/TOOLCHAINS.md", "title": "Toolchains", "kind": "reference", "about": "Where every tool's version is set, for each system."},
     {"file": "development/PR_REPLAY_CHECK.md", "title": "PR replay check", "kind": "guide", "about": "The replays to play before a pull request that can change the simulation, and how to read the result."},
