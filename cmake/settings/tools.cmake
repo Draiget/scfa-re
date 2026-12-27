@@ -297,7 +297,8 @@ scfa_tool(ALL faf-game-of-call-hashes RELEASE 3835
 # LINUX image and ALL redis. The tests hold each such copy to the row here (tests/launch/ToolRules.cpp).
 
 # The headers and static libraries of the release builds. A build of your own takes the toolset of its prompt.
-scfa_tool(WINDOWS msvc RELEASE 14.44
+# All three numbers: a package with the version of a release takes this very one, and is refused for each other.
+scfa_tool(WINDOWS msvc RELEASE 14.44.35207
   PROOF "it compiles the simulation: recorded games on every system, bit for bit"
   HELD "the image of the row runner brings it"
   UNASKED "Microsoft's, which OSV does not have"
