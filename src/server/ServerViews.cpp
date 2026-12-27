@@ -448,13 +448,14 @@ namespace scfa::server
       // The lanes after the effects: the eighth, the command records of the units its army has (plan WP5.14,
       // remote/wire/CommandLane.h); the ninth and tenth, the decals and the sounds its army may see and hear
       // (remote/wire/DecalSoundLanes.h); the eleventh, the beat's state: who paused the game and whether the sim
-      // ticked (remote/wire/BeatState.h), in any beat that isn't a plain running one; the twelfth, #795, the planned
+      // ticked and how many beats it has stood (remote/wire/BeatState.h), in any beat that isn't a plain running one
+      // and in a whole view of a game that has stood before; the twelfth, #795, the planned
       // paths of its army's land units (remote/wire/PathLane.h), as changes. A lane absent before one that goes is
       // written empty (no change), the effects lane too, so the client finds each where it looks.
       const std::vector<std::uint8_t>* const decals = army < mDecalLanes.size() ? &mDecalLanes[army] : nullptr;
       const std::vector<std::uint8_t>* const sounds = army < mSoundLanes.size() ? &mSoundLanes[army] : nullptr;
       std::vector<std::uint8_t> state;
-      remote::wire::WriteBeatState(mBeatPausedBy, mBeatTicked, state);
+      remote::wire::WriteBeatState(mBeatPausedBy, mBeatTicked, mBeatStood, lanes.fresh, state);
       const auto span = [](const std::vector<std::uint8_t>* const bytes) {
         return bytes != nullptr ? std::span<const std::uint8_t>(*bytes) : std::span<const std::uint8_t>();
       };
@@ -595,6 +596,7 @@ namespace scfa::server
     GatherOwnPaths(sim);
     mBeatPausedBy = sim.mPausedByCommandSource; // for the beat's state lane
     mBeatTicked = sim.mAdvancedThisTick;
+    mBeatStood = std::max(0, static_cast<std::int32_t>(sim.mCurBeat - sim.mCurTick));
     CViewLanes::OnViewFrames(sim);
   }
 
