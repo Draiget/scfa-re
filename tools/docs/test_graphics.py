@@ -121,6 +121,22 @@ class Registry(unittest.TestCase):
         self.assertEqual(foam["renderers"], ["D3D11", "D3D12", "Vulkan"])
 
 
+class StartingKey(unittest.TestCase):
+    TABLE = """
+    constexpr StartingOption kStartingOptions[] = {
+      {"render_scale", {"0", "0", "-1", "-2"}, "50"},
+      {"fidelity", {"0", "1", "2", "3"}},
+    };
+    """
+
+    def test_it_is_the_strong_card_s_with_and_without_a_value_for_the_processor(self):
+        self.assertEqual(graphics.starting_key(self.TABLE, "render_scale"), "-2")
+        self.assertEqual(graphics.starting_key(self.TABLE, "fidelity"), "3")
+
+    def test_a_row_that_the_table_lacks_has_none(self):
+        self.assertIsNone(graphics.starting_key(self.TABLE, "glow"))
+
+
 class LuaRows(unittest.TestCase):
     def setUp(self):
         self.rows = {row["key"]: row for row in graphics.lua_rows(LUA)}
