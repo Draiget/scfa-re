@@ -924,12 +924,15 @@ local function BuildOnlinePage(launcher, page)
         local sort = view.grid.sort
         if sort.column then SetSort(sort.column, not sort.down) end
     end, 'secondary', { width = 34, icon = 'sortUp' })
-    for _, entry in { { 'hidePrivate', T('Hide private') }, { 'hideModded', T('Hide sim mods') },
-        { 'showStarted', T('Show started') } } do
-        local key = entry[1]
+    for _, entry in {
+        { 'hidePrivate', T('Hide private') },
+        { 'hideModded', T('Hide sim mods') },
+        { 'showStarted', T('Show started') },
+    } do
+        local key, displayOnly = entry[1], entry[3]
         local box = Theme.Checkbox(games, entry[2], function(self)
             Prefs.SetToCurrentProfile('scfa_launcher_' .. key, self.on)
-            view.grid:ResetScroll()
+            if not displayOnly then view.grid:ResetScroll() end
             launcher:Refresh()
         end)
         box:SetOn(Prefs.GetFromCurrentProfile('scfa_launcher_' .. key) and true or false)
