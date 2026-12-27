@@ -116,6 +116,20 @@ local texts = {
         ko = '파괴되어 아직 무너지는 중인 구조물 위에 건물을 놓을 수 있습니다. 엔지니어는 그곳으로 이동하고, 구조물이 사라지면 바로 건설합니다. 모든 플레이어가 이 엔진을 사용하는 게임에서만 작동합니다.',
         kk = 'Қираған құрылыс әлі құлап жатқанда оның үстіне ғимарат қоюға мүмкіндік береді. Инженер сол жерге барады да, құрылыс жоғалған бойда сала бастайды. Барлық ойыншы осы қозғалтқышты қолданатын ойындарда ғана жұмыс істейді.',
     },
+    client_predict = {
+        us = 'In games on a game server, your units usually start acting on an order on your screen before the server has answered (client prediction). Off: your units are shown exactly where the server has them, and act on an order about 0.6 to 1 second after the click, depending on your ping. The game itself is the same either way.',
+        ru = 'В играх на игровом сервере ваши юниты на экране обычно начинают выполнять приказ, не дожидаясь ответа сервера (клиентское предсказание). «Откл.»: юниты показаны ровно там, где они на сервере, и реагируют на приказ через 0,6–1 секунду после клика, в зависимости от пинга. На саму игру это не влияет.',
+        de = 'In Spielen auf einem Spielserver beginnen deine Einheiten auf deinem Bildschirm meist mit einem Befehl, noch bevor der Server geantwortet hat (Client-Vorhersage). Aus: Deine Einheiten werden genau dort gezeigt, wo der Server sie hat, und reagieren je nach Ping etwa 0,6 bis 1 Sekunde nach dem Klick. Am Spiel selbst ändert sich nichts.',
+        fr = "Dans les parties sur un serveur de jeu, vos unités commencent le plus souvent à exécuter un ordre à l'écran avant la réponse du serveur (prédiction côté client). Désactivé : vos unités sont affichées exactement là où le serveur les place et réagissent environ 0,6 à 1 seconde après le clic, selon votre ping. La partie elle-même ne change pas.",
+        pl = 'W grach na serwerze gry twoje jednostki zwykle zaczynają wykonywać rozkaz na ekranie, zanim serwer odpowie (przewidywanie po stronie klienta). Wył.: jednostki są pokazane dokładnie tam, gdzie ma je serwer, i reagują około 0,6–1 sekundy po kliknięciu, zależnie od pingu. Sama gra pozostaje taka sama.',
+        es = 'En las partidas en un servidor de juego, tus unidades suelen empezar a cumplir una orden en tu pantalla antes de que responda el servidor (predicción del cliente). Desactivado: tus unidades se muestran exactamente donde las tiene el servidor y reaccionan entre 0,6 y 1 segundo después del clic, según tu ping. La partida en sí no cambia.',
+        it = 'Nelle partite su un server di gioco, le tue unità di solito iniziano a eseguire un ordine sul tuo schermo prima della risposta del server (predizione lato client). Disattivato: le unità sono mostrate esattamente dove le ha il server e reagiscono da 0,6 a 1 secondo dopo il clic, a seconda del ping. La partita in sé non cambia.',
+        cz = 'Ve hrách na herním serveru vaše jednotky na obrazovce většinou začnou plnit rozkaz ještě předtím, než server odpoví (predikce na straně klienta). Vypnuto: jednotky se zobrazují přesně tam, kde je má server, a na rozkaz reagují asi 0,6 až 1 sekundu po kliknutí, podle vašeho pingu. Samotná hra je v obou případech stejná.',
+        cn = '在游戏服务器上进行的对局中，你的单位通常会在屏幕上开始执行命令，而不等待服务器的回应（客户端预测）。关闭：单位会准确显示在服务器中的位置，并根据你的延迟在点击后约 0.6 到 1 秒才作出反应。对局本身不受影响。',
+        tw = '在遊戲伺服器上進行的對局中，你的單位通常會在畫面上開始執行命令，而不等待伺服器的回應（用戶端預測）。關閉：單位會準確顯示在伺服器中的位置，並依你的延遲在點擊後約 0.6 到 1 秒才作出反應。對局本身不受影響。',
+        ko = '게임 서버에서 진행되는 게임에서 내 유닛이 서버의 응답을 기다리지 않고 화면에서 보통 명령을 수행하기 시작합니다(클라이언트 예측). 끔: 유닛이 서버에 있는 위치 그대로 표시되며, 핑에 따라 클릭 후 약 0.6~1초 뒤에 반응합니다. 게임 자체는 달라지지 않습니다.',
+        kk = 'Ойын серверіндегі ойындарда бірліктеріңіз сервердің жауабын күтпей, бұйрықты экранда әдетте орындай бастайды (клиенттік болжау). Өшірулі: бірліктер серверде тұрған жерінде дәл көрсетіледі және пингке қарай басқаннан кейін шамамен 0,6–1 секундтан соң әрекет етеді. Ойынның өзі өзгермейді.',
+    },
     snap_blocked_buildings = {
         us = "A building that can't be placed because another one is in the way moves beside it, to the nearest place without a gap. Places that give an adjacency bonus come first, and the cursor decides the side. A place that is free is never changed.",
         ru = 'Здание, которое нельзя поставить, потому что мешает другое, сдвигается к нему вплотную, на ближайшее место без зазора. Сначала выбираются места с бонусом соседства, а сторону определяет курсор. Свободное место никогда не меняется.',
@@ -2065,6 +2079,13 @@ local headers = {
 -- option key (data/scfa/lua/options/optionslogic.lua ScfaTranslateRows names the rows with them); English is the
 -- row's own title.
 local titles = {
+    client_predict = {
+        ru = 'Более быстрый отклик юнитов', de = 'Schnellere Reaktion der Einheiten',
+        fr = 'Réponse plus rapide des unités', pl = 'Szybsza reakcja jednostek',
+        es = 'Respuesta más rápida de las unidades', it = 'Risposta più rapida delle unità',
+        cz = 'Rychlejší reakce jednotek', cn = '单位更快响应', tw = '單位更快回應', ko = '유닛 더 빠른 반응',
+        kk = 'Бірліктердің жылдамырақ жауап беруі',
+    },
     graphics_api = {
         ru = 'Графический API', de = 'Grafikschnittstelle', fr = 'API graphique', pl = 'Interfejs graficzny',
         es = 'API gráfica', it = 'API grafica', cz = 'Grafické rozhraní', cn = '图形 API', tw = '圖形 API',

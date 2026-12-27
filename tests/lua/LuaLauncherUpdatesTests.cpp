@@ -1300,6 +1300,57 @@ namespace
     );
   }
 
+  // Options > Gameplay > Faster Unit Response: only when the engine has the switch, on by default, and at the start
+  // only Off is set, so a /con on the command line isn't undone.
+  TEST_F(
+    LuaLauncherFiles,
+    FasterUnitResponseIsOnUnlessThePlayerTurnsItOff
+  )
+  {
+    std::ifstream in(std::string(SCFA_LAUNCHER_LUA_DIR) + "/../../../../lua/options/options.lua", std::ios::binary);
+    ASSERT_TRUE(in.good());
+    const std::string source{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+    Run(R"(
+      function GetDisplayScale() return 1 end
+      function WARN() end
+      function import() return { Steps = { 1, 2 } } end
+      function ConTextMatches(text) return switches[text] and { text } or {} end
+      commands = {}
+      function ConExecute(command) table.insert(commands, command) end
+      function Find()
+        for index, item in options.gameplay.items do
+          if item.key == 'client_predict' then return item end
+        end
+      end
+    )");
+    for (const bool has : {false, true}) {
+      Run(
+        "options = { ui = { items = { { key = 'ui_scale', custom = { states = { { key = 2 } } } } } },"
+        " gameplay = { items = { { key = 'factory_preorders' }, { key = 'other' } } } }"
+      );
+      Run(std::string("switches = { net_ClientPredict = ") + (has ? "true" : "nil") + " }");
+      Run(source);
+      EXPECT_EQ(Bool("return Find() ~= nil"), has);
+    }
+    Run(R"(
+      item = Find()
+      item.set('client_predict', 1, true)
+      item.set('client_predict', nil, true)
+      item.set('client_predict', 0, true)
+      item.set('client_predict', 0)
+      item.set('client_predict', 1)
+    )");
+    EXPECT_EQ(Str("return item.title"), "Faster Unit Response");
+    EXPECT_EQ(
+      Str("return item.tip"),
+      "In games on a game server, your units usually start acting on an order on your screen before the server has "
+      "answered (client prediction). Off: your units are shown exactly where the server has them, and act on an order "
+      "about 0.6 to 1 second after the click, depending on your ping. The game itself is the same either way."
+    );
+    EXPECT_EQ(Num("return item.default"), 1.0);
+    EXPECT_EQ(Str("return table.concat(commands, ';')"), "net_ClientPredict 0;net_ClientPredict 0;net_ClientPredict 1");
+  }
+
   // Options > Interface > Show Lifebars Only When Damaged: after FAF's own life bar options, off until the player turns
   // it on, and anything but 1 sets the switch off.
   TEST_F(

@@ -319,7 +319,8 @@ end
 
 -- Queue over reclaim and over dying structures (ui_QueueOverReclaim, ui_QueueOverDying): client-only placement checks,
 -- assist orders from factories to the units they make (ui_ShareFactoryAssist), and where a building goes whose place is
--- taken (ui_SnapBlockedBuildings): off unless the player turns them on.
+-- taken (ui_SnapBlockedBuildings): off unless the player turns them on. Own units shown acting on an order before the
+-- server has answered (net_ClientPredict): on unless the player turns it off.
 do
     local function Supported(command)
         local kind = type(ConTextMatches)
@@ -397,6 +398,23 @@ do
                 "A building that can't be placed because another one is in the way moves beside it, to the nearest place "
                 .. "without a gap. Places that give an adjacency bonus come first, and the cursor decides the side. "
                 .. "A place that is free is never changed."))
+        end
+        if Supported('net_ClientPredict') and not HasOptionKey(gameplay.items, 'client_predict') then
+            local entry = Toggle('net_ClientPredict', 'client_predict', "Faster Unit Response",
+                "In games on a game server, your units usually start acting on an order on your screen before the "
+                .. "server has answered (client prediction). Off: your units are shown exactly where the server has "
+                .. "them, and act on an order about 0.6 to 1 second after the click, depending on your ping. The game "
+                .. "itself is the same either way.")
+            entry.default = 1
+            entry.set = function(key, value, startup)
+                -- On is the engine's own default: at the start only Off is set, so a /con on the command line holds.
+                if value == 0 then
+                    ConExecute('net_ClientPredict 0')
+                elseif not startup then
+                    ConExecute('net_ClientPredict 1')
+                end
+            end
+            table.insert(entries, entry)
         end
 
         local position = table.getn(gameplay.items) + 1

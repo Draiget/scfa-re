@@ -581,6 +581,26 @@ namespace
     }
   }
 
+  // Options > Gameplay > Faster Unit Response: help and a title in every shipped language.
+  TEST_F(
+    LuaOptionsAdvanced,
+    TheFasterUnitResponseRowHasHelpAndATitleInEveryShippedLanguage
+  )
+  {
+    Run("__language = 'us' english = help.Help('client_predict')");
+    EXPECT_EQ(
+      Str("return english"),
+      "In games on a game server, your units usually start acting on an order on your screen before the server has "
+      "answered (client prediction). Off: your units are shown exactly where the server has them, and act on an order "
+      "about 0.6 to 1 second after the click, depending on your ping. The game itself is the same either way."
+    );
+    for (const char* language : {"ru", "de", "fr", "pl", "es", "it", "cz", "cn", "tw", "ko", "kk"}) {
+      Run(std::string("__language = '") + language + "'");
+      EXPECT_TRUE(Bool("local text = help.Help('client_predict') return text ~= '' and text ~= english")) << language;
+      EXPECT_TRUE(Bool("return (help.Title('client_predict') or '') ~= ''")) << language;
+    }
+  }
+
   // Options > Gameplay > Snap Blocked Buildings: the same.
   TEST_F(
     LuaOptionsAdvanced,
