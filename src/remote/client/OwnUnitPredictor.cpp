@@ -1312,8 +1312,9 @@ namespace scfa::remote::client
           );
           // When a correction pulls a ground unit forward along its own drawn facing (catching up after a turn or
           // detour), allow a faster longitudinal catch-up without relaxing the sideways slide limit. Only while the
-          // prediction drives it forward: a unit that backed up too far is eased back, not pulled.
-          if (unit.motion.maxSpeed > 0.0f && unit.motion.groundFollow) {
+          // prediction drives it forward: a unit that backed up too far is eased back, not pulled. Only with leads of
+          // their own, whose changes leave units behind: with one lead it made jumps and brought them no nearer.
+          if (mConfig.perUnitLead && unit.motion.maxSpeed > 0.0f && unit.motion.groundFollow) {
             const float drawnYaw = YawOf(QuatOf(unit.shownAt));
             const float fx = std::sin(drawnYaw);
             const float fz = std::cos(drawnYaw);

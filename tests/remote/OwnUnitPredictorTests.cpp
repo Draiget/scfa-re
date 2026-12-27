@@ -4965,7 +4965,7 @@ TEST(
 }
 
 // When a correction pulls a ground unit forward along its drawn facing, `Display()` allows a faster longitudinal
-// catch-up (capped at 1.5x max speed per tick) without accelerating pure sideways corrections.
+// catch-up (capped at 1.5x max speed per tick) without accelerating pure sideways corrections. Only with own leads.
 TEST(
   OwnUnitPredictor,
   ForwardCorrectionCatchesUpWithoutRelaxingSidewaysLimit
@@ -4979,8 +4979,12 @@ TEST(
   tank.groundFollow = true;
   tank.leads = true;
 
-  const auto runJump = [&](const float jumpX, const float jumpZ) {
+  const auto runJump = [&](const float jumpX, const float jumpZ, const bool perUnitLead = true) {
     COwnUnitPredictor predictor;
+    SPredictConfig config = predictor.Config();
+    config.perUnitLead = perUnitLead;
+    config.basePastNewest = 8; // led without an order too
+    predictor.SetConfig(config);
     SSynthTransform last{};
     SSynthTransform cur{};
     // Unit moving slowly (0.10 u/tick, below maxSpeed 0.34 u/tick) so baseline `(1 + 0.5) * step` would throttle
@@ -5016,6 +5020,8 @@ TEST(
   EXPECT_LT(std::abs(latDx), 0.20f);
   EXPECT_LT(std::abs(latDx), fwdDz * 0.5f);
   EXPECT_GT(latDz, 0.05f);
+
+  EXPECT_LE(runJump(0.0f, 1.0f, false).second, 0.21f) << "with one lead a unit is drawn catching up in a jump";
 }
 
 // Matches `CAiPathSpline.cpp`: land steering allows `max(TurnRate * dt, speedPerTick / TurnRadius)` rad/tick, so a
@@ -5196,6 +5202,10 @@ TEST(
   tank.leads = true;
 
   COwnUnitPredictor predictor;
+  SPredictConfig config = predictor.Config();
+  config.perUnitLead = true;
+  config.basePastNewest = 8; // led without an order too
+  predictor.SetConfig(config);
   SSynthTransform last{};
   SSynthTransform cur{};
   // Facing +z and backing up at a steady pace; then the server's data shows it standing half a unit short of where it
