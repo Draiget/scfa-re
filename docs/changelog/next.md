@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2026-12-27 · up to [`7165b79`](https://github.com/Draiget/scfa-re/commit/7165b7918dabf9557e866c0af657b76b0dd7a9a2) · changes since [2026.12.005](2026.12.005.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.005...master)
+On master, in no release yet. Last change 2026-12-27 · up to [`b36e07c`](https://github.com/Draiget/scfa-re/commit/b36e07ccd9e67368799add95aebb25c37cf6eb21) · changes since [2026.12.005](2026.12.005.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.005...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 23 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 1 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 5 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 52
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 23 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 1 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 5 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 53
 
 ## Speed
 
@@ -18,6 +18,7 @@ On master, in no release yet. Last change 2026-12-27 · up to [`7165b79`](https:
 
 - <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> New lobby option Build From Range: engineers build from as far away as they can reach, and stop where they reach the most of what they have queued, so they drive less. Every player needs this engine. [#1158](https://github.com/Draiget/scfa-re/pull/1158) <a href="https://github.com/Draiget/scfa-re/commit/2bb3896e5" title="Commit 2bb3896"><img src="badges/commit.svg" alt="commit 2bb3896" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Factories that assist each other in a circle no longer freeze the game, engineers never help build an enemy's structure, and canceling a queued upgrade keeps the one before it. <a href="https://github.com/Draiget/scfa-re/commit/f7dbdac48" title="Commit f7dbdac"><img src="badges/commit.svg" alt="commit f7dbdac" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Messages that take another player's units without asking are ignored in new games, once every player's game has this check. <a href="https://github.com/Draiget/scfa-re/commit/b36e07ccd" title="Commit b36e07c"><img src="badges/commit.svg" alt="commit b36e07c" height="14" align="absmiddle"></a>
 
 ## Interface
 

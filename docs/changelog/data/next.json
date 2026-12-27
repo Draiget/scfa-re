@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-27",
   "previous": "2026.12.005",
-  "commit": "7165b7918dabf9557e866c0af657b76b0dd7a9a2",
+  "commit": "b36e07ccd9e67368799add95aebb25c37cf6eb21",
   "areas": [
     {
       "name": "Speed",
@@ -65,6 +65,13 @@
           "text": "Factories that assist each other in a circle no longer freeze the game, engineers never help build an enemy's structure, and canceling a queued upgrade keeps the one before it.",
           "commits": [
             "f7dbdac48"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Messages that take another player's units without asking are ignored in new games, once every player's game has this check.",
+          "commits": [
+            "b36e07ccd"
           ]
         }
       ]
