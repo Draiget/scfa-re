@@ -256,6 +256,8 @@ public class GameFilesVerifyTest {
 
         GameFiles.VerifyResult result = GameFiles.verifyHomeAgainstOffer(home, offer, null, new AtomicBoolean(false));
         assertTrue(result.isOk());
+        assertFalse(result.hasFaIssues());
+        assertFalse(result.hasFafIssues());
         assertEquals(4, result.filesChecked);
         assertEquals(2, result.archivesChecked);
         assertEquals(0L, result.repairBytes);
@@ -313,6 +315,8 @@ public class GameFilesVerifyTest {
 
         GameFiles.VerifyResult result = GameFiles.verifyHomeAgainstOffer(home, offer, null, new AtomicBoolean(false));
         assertFalse(result.isOk());
+        assertTrue(result.hasFaIssues());
+        assertTrue(result.hasFafIssues());
         assertEquals(5, result.filesChecked);
         assertTrue(result.missingItems.contains("fa/sounds/missing.xwb"));
         assertTrue(result.missingItems.contains(".faforever/gamedata/units.nx2"));
@@ -321,6 +325,15 @@ public class GameFilesVerifyTest {
         assertTrue(result.brokenFiles.contains(shortMovie));
         assertTrue(result.brokenFiles.contains(brokenScd));
         assertEquals(missingSoundSize + missingUnitsSize + movieExpectedSize + brokenScdSize, result.repairBytes);
+
+        PcShare.Offer faOnlyOffer = new PcShare.Offer("PC", "127.0.0.1", PcShare.PORT, "sess2",
+            java.util.Arrays.asList(
+                new PcShare.Shared("1", "fa/sounds/missing.xwb", missingSoundSize),
+                new PcShare.Shared("2", "faf/bin/init_faf.lua", initFaf.length())));
+        GameFiles.VerifyResult faOnly = GameFiles.verifyHomeAgainstOffer(home, faOnlyOffer, null,
+            new AtomicBoolean(false));
+        assertTrue(faOnly.hasFaIssues());
+        assertFalse(faOnly.hasFafIssues());
     }
 
     private static void writeZip(File file, String entryName, String content, int method) throws IOException {

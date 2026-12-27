@@ -159,6 +159,28 @@ final class GameFiles {
         boolean isOk() {
             return !cancelled && brokenFiles.isEmpty() && missingItems.isEmpty();
         }
+
+        boolean hasFaIssues() {
+            return hasIssuePrefix("fa/");
+        }
+
+        boolean hasFafIssues() {
+            return hasIssuePrefix(".faforever/");
+        }
+
+        private boolean hasIssuePrefix(String prefix) {
+            for (String path : brokenPaths) {
+                if (path.startsWith(prefix)) {
+                    return true;
+                }
+            }
+            for (String path : missingItems) {
+                if (path.startsWith(prefix)) {
+                    return true;
+                }
+            }
+            return false;
+        }
     }
 
     /** A copy's or a download's progress, from 0 to `total` bytes (-1: the total isn't known). */
@@ -271,25 +293,6 @@ final class GameFiles {
             return null;
         }
         return new File(mount, relative);
-    }
-
-    /**
-     * Checks common shared-storage locations under `primaryRoot` for an existing scfa-re installation so a reinstall
-     * can reconnect it in one tap.
-     */
-    static File findExistingSharedHome(File primaryRoot) {
-        if (primaryRoot == null || !primaryRoot.isDirectory()) {
-            return null;
-        }
-        String[] candidates = {"SCFA", "Games/SCFA"};
-        for (String rel : candidates) {
-            File candidate = new File(primaryRoot, rel);
-            if (new File(new File(candidate, "fa"), "gamedata").isDirectory()
-                || new File(new File(new File(candidate, ".faforever"), "bin"), "init_faf.lua").isFile()) {
-                return candidate;
-            }
-        }
-        return null;
     }
 
     enum FolderState { MISSING_OR_EMPTY, HAS_GAME_FILES, NON_EMPTY_OTHER }
@@ -767,10 +770,6 @@ final class GameFiles {
             .remove(KEY_VERIFY_OK)
             .remove(KEY_VERIFY_ISSUES)
             .apply();
-    }
-
-    static VerifyResult verify(Context context, Progress progress, AtomicBoolean cancelled) {
-        return verifyHome(home(context), progress, cancelled);
     }
 
     static VerifyResult verifyHome(File home, Progress progress, AtomicBoolean cancelled) {

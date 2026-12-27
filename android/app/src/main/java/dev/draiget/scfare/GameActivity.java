@@ -262,7 +262,11 @@ public class GameActivity extends SDLActivity {
     @Override
     public void finish() {
         if (reopenSetup) {
-            launchRestartToSetup();
+            if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) {
+                launchRestartToSetup();
+            } else {
+                runOnUiThread(this::launchRestartToSetup);
+            }
         }
         super.finish();
     }

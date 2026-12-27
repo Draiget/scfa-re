@@ -440,6 +440,10 @@ public class SetupActivity extends Activity {
 
     private void openCustomStorageFlow() {
         File defaultScfa = new File(Environment.getExternalStorageDirectory(), "SCFA");
+        if (defaultScfa.getPath().equals(GameFiles.customHome(this))) {
+            openStorageTreePicker();
+            return;
+        }
         String label = compactFolderLabel(defaultScfa.getPath());
         GameFiles.FolderState state = GameFiles.inspectFolder(defaultScfa);
         if (state == GameFiles.FolderState.MISSING_OR_EMPTY) {
@@ -921,17 +925,19 @@ public class SetupActivity extends Activity {
      * is said and holds up nothing else, unless the computer is gone. Without `withMods` they stay there, which is said.
      */
     private void receive(String host, int port, String pin, boolean withMods) {
-        receive(host, port, pin, withMods, false);
+        boolean again = ready();
+        receive(host, port, pin, withMods,
+            again || !GameFiles.ready(this, GameFiles.Kind.FA),
+            again || !GameFiles.ready(this, GameFiles.Kind.FAF),
+            false);
     }
 
-    private void receive(String host, int port, String pin, boolean withMods, boolean forceBoth) {
+    private void receive(String host, int port, String pin, boolean withMods, boolean fa, boolean faf,
+                         boolean repairMode) {
         if (busy) {
             return;
         }
         pcTransferActive = true;
-        boolean again = ready();
-        boolean fa = forceBoth || again || !GameFiles.ready(this, GameFiles.Kind.FA);
-        boolean faf = forceBoth || again || !GameFiles.ready(this, GameFiles.Kind.FAF);
         AtomicReference<PcShare.Offer> offer = new AtomicReference<>();
         Job fafJob = progress -> fromFaf(offer.get(), progress);
         Job first = progress -> {
@@ -964,7 +970,7 @@ public class SetupActivity extends Activity {
                 }
             }
             if (!withMods) {
-                if (!forceBoth && offer.get().hasMods()) {
+                if (!repairMode && offer.get().hasMods()) {
                     runOnUiThread(() -> tell(getString(R.string.share_mods_stay)));
                 }
             } else if (!offer.get().mods().isEmpty()) {
@@ -1134,7 +1140,9 @@ public class SetupActivity extends Activity {
         }
         bar.setIndeterminate(true); // until the job knows how much there is
         bar.setVisibility(ProgressBar.VISIBLE);
-        String initialLabel = getString(working, 0);
+        String initialLabel = working == R.string.downloading
+            ? getString(R.string.checking_faf)
+            : getString(working, 0);
         say(kind, initialLabel, R.color.muted);
         KeepRunning.progress(this, initialLabel, -1);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
@@ -1390,7 +1398,10 @@ public class SetupActivity extends Activity {
             Throwable finalFailure = failure;
             runOnUiThread(() -> {
                 if (isFinishing() || isDestroyed()) {
-                    PcShare.notifyEndAsync(offer, false);
+                    if (activeOffer != null) {
+                        activeOffer = null;
+                        PcShare.notifyEndAsync(offer, false);
+                    }
                     return;
                 }
                 finishVerifyUi(bar);
@@ -1475,7 +1486,13 @@ public class SetupActivity extends Activity {
                 }
                 GameFiles.clearLastVerify(this);
                 refreshStorageAndStatuses();
-                receive(offer.host(), offer.port(), pin, false, true);
+                boolean repairFa = result.hasFaIssues();
+                boolean repairFaf = result.hasFafIssues();
+                if (!repairFa && !repairFaf) {
+                    repairFa = true;
+                    repairFaf = true;
+                }
+                receive(offer.host(), offer.port(), pin, false, repairFa, repairFaf, true);
             })
             .setNegativeButton(android.R.string.cancel, (shown, which) -> {
                 if (!repairing[0]) {

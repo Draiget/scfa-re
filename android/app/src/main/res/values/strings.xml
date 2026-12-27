@@ -63,9 +63,6 @@
     <string name="storage_title">Data folder</string>
     <string name="storage_app_folder">App folder (default)</string>
     <string name="storage_app_folder_hint">Stores game files, mods &amp; replays. Deleted if you uninstall the app.</string>
-    <string name="storage_shared_hint">Shared folder — keeps game files, mods &amp; replays across reinstalls.</string>
-    <string name="storage_choose">Choose folder</string>
-    <string name="storage_use_app">App folder</string>
     <string name="storage_reset_title">Switch to app folder?</string>
     <string name="storage_reset_message">Game files already in the shared folder will not be deleted. You can select the shared folder again later.</string>
     <string name="storage_reset_confirm">Switch</string>
@@ -80,8 +77,6 @@
     <string name="storage_not_writable">Cannot write to %1$s</string>
     <string name="required_files">Game files</string>
     <string name="transferring_from_pc">Transferring from computer</string>
-    <string name="choose_short">Folder</string>
-    <string name="choose_archive_short">Archive</string>
     <string name="from_computer_hint_short">Copy FA, FAF &amp; UI mods over Wi-Fi (PC: Options → Share to phone)</string>
     <string name="share_pcs_heading">Computers on network</string>
     <string name="share_connect_heading">Address &amp; PIN</string>
@@ -92,7 +87,6 @@
     <string name="share_pin_label">PIN shown in scfa-re on your PC</string>
     <string name="share_pin_hint">6-digit PIN from PC</string>
     <string name="share_destination">To: %1$s</string>
-    <string name="share_change_destination">Change</string>
     <string name="transfer_channel">File transfers</string>
     <string name="transfer_done_title">Game files ready</string>
     <string name="transfer_done_ready">Transfer complete. Tap to start Forged Alliance.</string>
@@ -119,15 +113,9 @@
     <string name="verifying_files_heading">Verifying game files</string>
     <string name="verifying">Verifying… %1$d %%</string>
     <string name="verify_title">File verification</string>
-    <string name="verify_ok">All files are intact (%1$d archives, %2$s checked).</string>
-    <string name="verify_ok_repaired">All files are intact (%1$d archives, %2$s checked). Updated fa_path.lua for the current folder.</string>
     <string name="verify_broken_header">Corrupted files (%1$d):</string>
     <string name="verify_missing_header">Missing files (%1$d):</string>
     <string name="verify_more">…and %1$d more</string>
-    <string name="verify_repair_hint">Delete the broken files, then use Scan QR or PC / PIN — only missing files will be downloaded.</string>
-    <string name="verify_missing_hint">Use Scan QR or PC / PIN — only missing files will be downloaded.</string>
-    <string name="verify_delete_broken">Delete broken</string>
-    <string name="verify_deleted">Deleted %1$d broken file(s). Use Scan QR or PC / PIN to repair.</string>
     <string name="verify_cancelled">Verification cancelled</string>
     <string name="verify_failed">Verification error: %1$s</string>
     <string name="verify_last_ok">Ready · verified %1$s</string>
@@ -139,15 +127,10 @@
     <string name="pc_update_hint">Sync missing files or UI mods (PC: Options → Share to phone)</string>
     <string name="pc_pin_button">PC / PIN</string>
     <string name="pc_mods_button">PC / UI mods</string>
-    <string name="storage_app_short">App folder</string>
     <string name="storage_custom_short">Custom folder</string>
     <string name="storage_change">Change</string>
     <string name="storage_found_title">Existing game files found</string>
-    <string name="storage_found_message">Use %1$s? Game files were found in this folder.</string>
-    <string name="storage_found_use">Use this folder</string>
     <string name="storage_found_other">Choose another…</string>
-    <string name="storage_short_label">Folder</string>
-    <string name="storage_app_compact">App</string>
     <string name="verify_pc_title">Verify files with PC</string>
     <string name="verify_start_button">Verify</string>
     <string name="verify_connecting">Connecting to PC…</string>
@@ -170,4 +153,5 @@
     <string name="storage_nonempty_title">Folder is not empty</string>
     <string name="storage_nonempty_message">%1$s already exists and is not empty, but no Forged Alliance / FAF files were found in it. Use it anyway or choose another folder?</string>
     <string name="storage_use_anyway">Use this folder</string>
+    <string name="checking_faf">Checking FAF files…</string>
 </resources>
