@@ -61,9 +61,9 @@
     <string name="working">Loading goes on</string>
     <string name="connected">Still connected</string>
     <string name="storage_title">Data folder</string>
-    <string name="storage_app_folder">App folder (default)</string>
+    <string name="storage_app_folder">Default (internal)</string>
     <string name="storage_app_folder_hint">Stores game files, mods &amp; replays. Deleted if you uninstall the app.</string>
-    <string name="storage_reset_title">Switch to app folder?</string>
+    <string name="storage_reset_title">Switch to default folder?</string>
     <string name="storage_reset_message">Game files already in the shared folder will not be deleted. You can select the shared folder again later.</string>
     <string name="storage_reset_confirm">Switch</string>
     <string name="storage_switch_title">Switch data folder?</string>
@@ -140,8 +140,8 @@
     <string name="verify_repair_button_plain">Repair</string>
     <string name="verify_pc_repair_hint">Tap Repair to download only the missing or corrupted files from this PC.</string>
     <string name="verify_connect_failed">Verification failed: %1$s</string>
-    <string name="storage_location_label">Location</string>
-    <string name="storage_dialog_title">Install location</string>
+    <string name="storage_location_label">Game files</string>
+    <string name="storage_dialog_title">Game files location</string>
     <string name="storage_custom_option">Custom folder on device</string>
     <string name="storage_custom_option_hint">Survives reinstalls. Recommended: /sdcard/SCFA</string>
     <string name="storage_create_title">Create SCFA folder</string>

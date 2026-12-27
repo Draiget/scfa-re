@@ -61,7 +61,7 @@
     <string name="working">Загрузка продолжается</string>
     <string name="connected">Соединение активно</string>
     <string name="storage_title">Папка данных</string>
-    <string name="storage_app_folder">Папка приложения (по умолчанию)</string>
+    <string name="storage_app_folder">По умолчанию (внутри)</string>
     <string name="storage_app_folder_hint">Хранит файлы игры, моды и реплеи. Удаляется при удалении приложения.</string>
     <string name="storage_reset_title">Переключить на папку по умолчанию?</string>
     <string name="storage_reset_message">Файлы игры в общей папке не будут удалены. Вы сможете снова выбрать общую папку позже.</string>
@@ -140,8 +140,8 @@
     <string name="verify_repair_button_plain">Докачать</string>
     <string name="verify_pc_repair_hint">Нажмите «Докачать», чтобы загрузить с этого ПК только недостающие и повреждённые файлы.</string>
     <string name="verify_connect_failed">Ошибка проверки: %1$s</string>
-    <string name="storage_location_label">Место</string>
-    <string name="storage_dialog_title">Место установки</string>
+    <string name="storage_location_label">Файлы игры</string>
+    <string name="storage_dialog_title">Папка файлов игры</string>
     <string name="storage_custom_option">Своя папка на устройстве</string>
     <string name="storage_custom_option_hint">Сохраняется при переустановке. Рекомендуется: /sdcard/SCFA</string>
     <string name="storage_create_title">Создать папку SCFA</string>
