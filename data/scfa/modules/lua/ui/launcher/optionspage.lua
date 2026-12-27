@@ -943,6 +943,7 @@ function Build(launcher, page)
                     end)
                 end)
             elseif entry and entry.kind == 'android_files' then
+                SavePreferences()
                 local ok, why = ScfaAndroid_OpenGameFiles()
                 if ok then
                     ExitApplication()

@@ -18,6 +18,7 @@ import android.widget.RelativeLayout;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import org.libsdl.app.SDLActivity;
 import org.libsdl.app.SDLSurface;
@@ -32,6 +33,7 @@ public class GameActivity extends SDLActivity {
     // The launcher status query runs on a Binder thread. Publish SDL's state after creation.
     private static volatile boolean running;
     private volatile boolean reopenSetup;
+    private final AtomicBoolean restartLaunched = new AtomicBoolean();
     private volatile String saveName;
 
     /** Whether the game runs: it ends with the process it was started in (onDestroy). */
@@ -91,7 +93,21 @@ public class GameActivity extends SDLActivity {
     /** Called from Options > Game files so the setup screen opens cleanly once this game process ends. */
     public boolean openGameFiles() {
         reopenSetup = true;
+        runOnUiThread(this::launchRestartToSetup);
         return true;
+    }
+
+    private void launchRestartToSetup() {
+        if (!restartLaunched.compareAndSet(false, true)) {
+            return;
+        }
+        reopenSetup = false;
+        running = false;
+        KeepRunning.need(this, KeepRunning.Need.NOTHING);
+        startActivity(new Intent(this, RestartToSetupActivity.class)
+            .putExtra(RestartToSetupActivity.EXTRA_OLD_PID, android.os.Process.myPid())
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION));
+        overridePendingTransition(0, 0);
     }
 
     /** Called on the launcher's map worker. It owns the process and stops it on timeout or shutdown. */
@@ -246,11 +262,7 @@ public class GameActivity extends SDLActivity {
     @Override
     public void finish() {
         if (reopenSetup) {
-            reopenSetup = false;
-            running = false;
-            startActivity(new Intent(this, RestartToSetupActivity.class)
-                .putExtra(RestartToSetupActivity.EXTRA_OLD_PID, android.os.Process.myPid())
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION));
+            launchRestartToSetup();
         }
         super.finish();
     }

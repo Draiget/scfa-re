@@ -93,9 +93,11 @@
             android:name=".RestartToSetupActivity"
             android:exported="false"
             android:process=":restart"
+            android:taskAffinity="${applicationId}.restart"
             android:excludeFromRecents="true"
             android:screenOrientation="sensorLandscape"
-            android:theme="@style/Setup" />
+            android:theme="@style/Setup"
+            android:configChanges="layoutDirection|locale|grammaticalGender|fontScale|fontWeightAdjustment|density|orientation|uiMode|screenLayout|screenSize|smallestScreenSize|keyboard|keyboardHidden|navigation" />
 
         <!-- In-app Camera2 + ZXing QR scanner for the PC's Share to phone code. -->
         <activity

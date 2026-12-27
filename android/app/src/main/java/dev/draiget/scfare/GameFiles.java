@@ -124,7 +124,7 @@ final class GameFiles {
         }
     }
 
-    /** The outcome of a full integrity verification across installed game archives. */
+    /** The outcome of a full integrity verification across installed game archives (optionally against a PC offer). */
     static final class VerifyResult {
         final boolean cancelled;
         final int archivesChecked;
@@ -133,9 +133,18 @@ final class GameFiles {
         final List<String> brokenPaths;
         final List<String> missingItems;
         final boolean repairedFaPath;
+        final int filesChecked;
+        final long repairBytes;
 
         VerifyResult(boolean cancelled, int archivesChecked, long bytesChecked, List<File> brokenFiles,
                      List<String> brokenPaths, List<String> missingItems, boolean repairedFaPath) {
+            this(cancelled, archivesChecked, bytesChecked, brokenFiles, brokenPaths, missingItems, repairedFaPath,
+                0, 0L);
+        }
+
+        VerifyResult(boolean cancelled, int archivesChecked, long bytesChecked, List<File> brokenFiles,
+                     List<String> brokenPaths, List<String> missingItems, boolean repairedFaPath,
+                     int filesChecked, long repairBytes) {
             this.cancelled = cancelled;
             this.archivesChecked = archivesChecked;
             this.bytesChecked = bytesChecked;
@@ -143,6 +152,8 @@ final class GameFiles {
             this.brokenPaths = brokenPaths;
             this.missingItems = missingItems;
             this.repairedFaPath = repairedFaPath;
+            this.filesChecked = filesChecked;
+            this.repairBytes = repairBytes;
         }
 
         boolean isOk() {
@@ -834,57 +845,21 @@ final class GameFiles {
                     repairedFaPath);
             }
             File archive = archives.get(i);
-            long archiveStart = done;
             long archiveExpected = expectedPerArchive[i];
-            boolean ok = false;
-            if (archive.canRead() && archive.length() > 0) {
-                try (ZipFile zip = new ZipFile(archive)) {
-                    int entryCount = 0;
-                    Enumeration<? extends ZipEntry> entries = zip.entries();
-                    while (entries.hasMoreElements()) {
-                        ZipEntry entry = entries.nextElement();
-                        entryCount++;
-                        if (entry.isDirectory()) {
-                            continue;
-                        }
-                        crc.reset();
-                        long entryRead = 0;
-                        try (InputStream in = zip.getInputStream(entry)) {
-                            if (in == null) {
-                                throw new IOException("null stream for " + entry.getName());
-                            }
-                            for (int read; (read = in.read(buffer)) > 0; ) {
-                                if (cancelled.get()) {
-                                    return new VerifyResult(true, archivesChecked, bytesChecked, brokenFiles,
-                                        brokenPaths, missingItems, repairedFaPath);
-                                }
-                                crc.update(buffer, 0, read);
-                                entryRead += read;
-                                bytesChecked += read;
-                                done += read;
-                                if (progress != null) {
-                                    progress.copied(Math.min(done, totalBytes), totalBytes, i, archives.size());
-                                }
-                            }
-                        }
-                        long expectedCrc = entry.getCrc();
-                        long expectedSize = entry.getSize();
-                        if ((expectedCrc != -1L && crc.getValue() != expectedCrc)
-                            || (expectedSize != -1L && entryRead != expectedSize)) {
-                            throw new IOException("CRC or size mismatch in " + entry.getName());
-                        }
-                    }
-                    ok = entryCount > 0;
-                } catch (IOException | RuntimeException | java.util.zip.ZipError e) {
-                    ok = false;
-                }
+            long readBytes = verifyZipArchiveCrc(archive, buffer, crc, done, totalBytes, i, archives.size(),
+                progress, cancelled);
+            if (cancelled.get()) {
+                return new VerifyResult(true, archivesChecked, bytesChecked, brokenFiles, brokenPaths, missingItems,
+                    repairedFaPath);
             }
             archivesChecked++;
-            if (!ok) {
+            if (readBytes < 0) {
                 brokenFiles.add(archive);
                 brokenPaths.add(relativeHomePath(home, archive));
+            } else {
+                bytesChecked += readBytes;
             }
-            done = archiveStart + archiveExpected;
+            done += archiveExpected;
             if (progress != null) {
                 progress.copied(Math.min(done, totalBytes), totalBytes, i + 1, archives.size());
             }
@@ -896,6 +871,215 @@ final class GameFiles {
 
         return new VerifyResult(false, archivesChecked, bytesChecked, brokenFiles, brokenPaths, missingItems,
             repairedFaPath);
+    }
+
+    private static final class ArchiveCheck {
+        final File file;
+        final String displayPath;
+        final long expectedSize;
+
+        ArchiveCheck(File file, String displayPath, long expectedSize) {
+            this.file = file;
+            this.displayPath = displayPath;
+            this.expectedSize = expectedSize;
+        }
+    }
+
+    static VerifyResult verifyAgainstOffer(Context context, PcShare.Offer offer, Progress progress,
+                                           AtomicBoolean cancelled) {
+        return verifyHomeAgainstOffer(home(context), offer, progress, cancelled);
+    }
+
+    /**
+     * Verifies a local install against the file list advertised by a PC share: detects missing files (including
+     * non-archives), size mismatches, invalid {@code fa_path.lua}, and full CRC32 corruption inside matching archives.
+     */
+    static VerifyResult verifyHomeAgainstOffer(File home, PcShare.Offer offer, Progress progress,
+                                               AtomicBoolean cancelled) {
+        boolean repairedFaPath = repairFaPathIfNeeded(home);
+        List<File> brokenFiles = new ArrayList<>();
+        List<String> brokenPaths = new ArrayList<>();
+        List<String> missingItems = new ArrayList<>();
+        List<ArchiveCheck> archivesToVerify = new ArrayList<>();
+
+        File faDir = new File(home, "fa");
+        File fafDir = new File(home, ".faforever");
+        boolean hasFafInOffer = false;
+        int filesChecked = 0;
+        long repairBytes = 0L;
+
+        for (PcShare.Shared shared : offer.files) {
+            File target;
+            String displayPath;
+            if (shared.name.startsWith("fa/")) {
+                String rel = shared.name.substring(3);
+                if (!isSafePath(rel)) {
+                    continue;
+                }
+                target = new File(faDir, rel);
+                displayPath = "fa/" + rel;
+            } else if (shared.name.startsWith("faf/")) {
+                String rel = shared.name.substring(4);
+                if (!staysInside(rel)) {
+                    continue;
+                }
+                hasFafInOffer = true;
+                target = new File(fafDir, rel);
+                displayPath = ".faforever/" + rel;
+            } else {
+                continue;
+            }
+            filesChecked++;
+            if (!target.isFile()) {
+                missingItems.add(displayPath);
+                repairBytes += Math.max(0L, shared.size);
+            } else if (!target.canRead() || target.length() != shared.size) {
+                brokenFiles.add(target);
+                brokenPaths.add(displayPath);
+                repairBytes += Math.max(0L, shared.size);
+            } else if (isZipArchiveName(target.getName())) {
+                archivesToVerify.add(new ArchiveCheck(target, displayPath, shared.size));
+            }
+        }
+
+        File faPath = new File(fafDir, "fa_path.lua");
+        if (!faPath.isFile() || faPath.length() == 0) {
+            missingItems.add(".faforever/fa_path.lua");
+        } else if (parseFaPath(readTextOrEmpty(faPath)) == null) {
+            brokenFiles.add(faPath);
+            brokenPaths.add(".faforever/fa_path.lua");
+        }
+
+        if (!hasFafInOffer) {
+            File fafGamedata = new File(fafDir, "gamedata");
+            if (!fafGamedata.isDirectory()) {
+                missingItems.add(".faforever/gamedata");
+            } else {
+                if (!new File(fafGamedata, "lua.nx2").isFile()) {
+                    missingItems.add(".faforever/gamedata/lua.nx2");
+                }
+                if (!new File(fafGamedata, "units.nx2").isFile()) {
+                    missingItems.add(".faforever/gamedata/units.nx2");
+                }
+            }
+            File initFaf = new File(new File(fafDir, "bin"), "init_faf.lua");
+            if (!initFaf.isFile() || initFaf.length() == 0) {
+                missingItems.add(".faforever/bin/init_faf.lua");
+            }
+        }
+
+        archivesToVerify.sort(Comparator.comparing(check -> check.file.getPath()));
+        long[] expectedPerArchive = new long[archivesToVerify.size()];
+        long totalBytes = 0;
+        for (int i = 0; i < archivesToVerify.size(); i++) {
+            File archive = archivesToVerify.get(i).file;
+            long expected = uncompressedSize(archive);
+            expectedPerArchive[i] = expected;
+            totalBytes += expected;
+        }
+
+        byte[] buffer = new byte[256 * 1024];
+        CRC32 crc = new CRC32();
+        long done = 0;
+        long bytesChecked = 0;
+        int archivesChecked = 0;
+
+        for (int i = 0; i < archivesToVerify.size(); i++) {
+            if (cancelled.get()) {
+                return new VerifyResult(true, archivesChecked, bytesChecked, brokenFiles, brokenPaths, missingItems,
+                    repairedFaPath, filesChecked, repairBytes);
+            }
+            ArchiveCheck check = archivesToVerify.get(i);
+            long archiveExpected = expectedPerArchive[i];
+            long readBytes = verifyZipArchiveCrc(check.file, buffer, crc, done, totalBytes, i,
+                archivesToVerify.size(), progress, cancelled);
+            if (cancelled.get()) {
+                return new VerifyResult(true, archivesChecked, bytesChecked, brokenFiles, brokenPaths, missingItems,
+                    repairedFaPath, filesChecked, repairBytes);
+            }
+            archivesChecked++;
+            if (readBytes < 0) {
+                brokenFiles.add(check.file);
+                brokenPaths.add(check.displayPath);
+                repairBytes += Math.max(0L, check.expectedSize);
+            } else {
+                bytesChecked += readBytes;
+            }
+            done += archiveExpected;
+            if (progress != null) {
+                progress.copied(Math.min(done, totalBytes), totalBytes, i + 1, archivesToVerify.size());
+            }
+        }
+
+        return new VerifyResult(false, archivesChecked, bytesChecked, brokenFiles, brokenPaths, missingItems,
+            repairedFaPath, filesChecked, repairBytes);
+    }
+
+    private static long uncompressedSize(File archive) {
+        long expected = 0;
+        try (ZipFile zip = new ZipFile(archive)) {
+            Enumeration<? extends ZipEntry> entries = zip.entries();
+            while (entries.hasMoreElements()) {
+                ZipEntry entry = entries.nextElement();
+                long sz = entry.getSize();
+                if (!entry.isDirectory() && sz > 0) {
+                    expected += sz;
+                }
+            }
+        } catch (IOException | RuntimeException | java.util.zip.ZipError e) {
+            expected = archive.length();
+        }
+        return expected > 0 ? expected : Math.max(archive.length(), 1L);
+    }
+
+    /** Returns total uncompressed bytes verified, or -1 if the archive is unreadable or fails CRC/size checks. */
+    private static long verifyZipArchiveCrc(File archive, byte[] buffer, CRC32 crc, long doneStart, long totalBytes,
+                                            int archiveIndex, int archiveCount, Progress progress,
+                                            AtomicBoolean cancelled) {
+        if (!archive.canRead() || archive.length() <= 0) {
+            return -1L;
+        }
+        long done = doneStart;
+        long bytesRead = 0;
+        try (ZipFile zip = new ZipFile(archive)) {
+            int entryCount = 0;
+            Enumeration<? extends ZipEntry> entries = zip.entries();
+            while (entries.hasMoreElements()) {
+                ZipEntry entry = entries.nextElement();
+                entryCount++;
+                if (entry.isDirectory()) {
+                    continue;
+                }
+                crc.reset();
+                long entryRead = 0;
+                try (InputStream in = zip.getInputStream(entry)) {
+                    if (in == null) {
+                        throw new IOException("null stream for " + entry.getName());
+                    }
+                    for (int read; (read = in.read(buffer)) > 0; ) {
+                        if (cancelled.get()) {
+                            return bytesRead;
+                        }
+                        crc.update(buffer, 0, read);
+                        entryRead += read;
+                        bytesRead += read;
+                        done += read;
+                        if (progress != null) {
+                            progress.copied(Math.min(done, totalBytes), totalBytes, archiveIndex, archiveCount);
+                        }
+                    }
+                }
+                long expectedCrc = entry.getCrc();
+                long expectedSize = entry.getSize();
+                if ((expectedCrc != -1L && crc.getValue() != expectedCrc)
+                    || (expectedSize != -1L && entryRead != expectedSize)) {
+                    throw new IOException("CRC or size mismatch in " + entry.getName());
+                }
+            }
+            return entryCount > 0 ? bytesRead : -1L;
+        } catch (IOException | RuntimeException | java.util.zip.ZipError e) {
+            return -1L;
+        }
     }
 
     private static void collectArchives(File dir, List<File> out, int depth) {

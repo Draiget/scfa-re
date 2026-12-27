@@ -146,4 +146,15 @@
     <string name="storage_found_message">Use %1$s? Game files were found in this folder.</string>
     <string name="storage_found_use">Use this folder</string>
     <string name="storage_found_other">Choose another…</string>
+    <string name="storage_short_label">Folder</string>
+    <string name="storage_app_compact">App</string>
+    <string name="verify_pc_title">Verify files with PC</string>
+    <string name="verify_start_button">Verify</string>
+    <string name="verify_connecting">Connecting to PC…</string>
+    <string name="verify_pc_ok">All files match PC (%1$d files checked, %2$d archives, %3$s).</string>
+    <string name="verify_pc_ok_repaired">All files match PC (%1$d files checked, %2$d archives, %3$s). Updated fa_path.lua for the current folder.</string>
+    <string name="verify_repair_button">Repair (%1$s)</string>
+    <string name="verify_repair_button_plain">Repair</string>
+    <string name="verify_pc_repair_hint">Tap Repair to download only the missing or corrupted files from this PC.</string>
+    <string name="verify_connect_failed">Verification failed: %1$s</string>
 </resources>

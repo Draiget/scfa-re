@@ -221,6 +221,108 @@ public class GameFilesVerifyTest {
         assertFalse(replacement.exists());
     }
 
+    @Test public void verifyHomeAgainstOfferPassesWhenAllFaAndFafMatch() throws IOException {
+        File home = folder.newFolder("offer-ok");
+        File faGamedata = new File(home, "fa/gamedata");
+        File faSounds = new File(home, "fa/sounds");
+        File fafGamedata = new File(home, ".faforever/gamedata");
+        File fafBin = new File(home, ".faforever/bin");
+        assertTrue(faGamedata.mkdirs());
+        assertTrue(faSounds.mkdirs());
+        assertTrue(fafGamedata.mkdirs());
+        assertTrue(fafBin.mkdirs());
+
+        File unitsScd = new File(faGamedata, "units.scd");
+        writeZip(unitsScd, "u.lua", "return 1\n", ZipEntry.DEFLATED);
+        File uiSound = new File(faSounds, "ui.xwb");
+        byte[] soundBytes = {1, 2, 3, 4, 5, 6, 7};
+        Files.write(uiSound.toPath(), soundBytes);
+        File initFaf = new File(fafBin, "init_faf.lua");
+        byte[] initBytes = "-- init\n".getBytes(StandardCharsets.UTF_8);
+        Files.write(initFaf.toPath(), initBytes);
+        File luaNx2 = new File(fafGamedata, "lua.nx2");
+        writeZip(luaNx2, "init.lua", "-- lua\n", ZipEntry.DEFLATED);
+        Files.write(new File(home, ".faforever/fa_path.lua").toPath(),
+            ("fa_path = \"" + new File(home, "fa").getPath().replace("\\", "\\\\") + "\"\n")
+                .getBytes(StandardCharsets.UTF_8));
+
+        PcShare.Offer offer = new PcShare.Offer("PC", "127.0.0.1", PcShare.PORT, "sess",
+            java.util.Arrays.asList(
+                new PcShare.Shared("1", "fa/gamedata/units.scd", unitsScd.length()),
+                new PcShare.Shared("2", "fa/sounds/ui.xwb", uiSound.length()),
+                new PcShare.Shared("3", "faf/bin/init_faf.lua", initFaf.length()),
+                new PcShare.Shared("4", "faf/gamedata/lua.nx2", luaNx2.length()),
+                new PcShare.Shared("5", "mods/list.json", 2)));
+
+        GameFiles.VerifyResult result = GameFiles.verifyHomeAgainstOffer(home, offer, null, new AtomicBoolean(false));
+        assertTrue(result.isOk());
+        assertEquals(4, result.filesChecked);
+        assertEquals(2, result.archivesChecked);
+        assertEquals(0L, result.repairBytes);
+    }
+
+    @Test public void verifyHomeAgainstOfferDetectsMissingNonArchiveAndSizeMismatchAndCrcBitFlip() throws IOException {
+        File home = folder.newFolder("offer-issues");
+        File faGamedata = new File(home, "fa/gamedata");
+        File faMovies = new File(home, "fa/movies");
+        File fafBin = new File(home, ".faforever/bin");
+        assertTrue(faGamedata.mkdirs());
+        assertTrue(faMovies.mkdirs());
+        assertTrue(fafBin.mkdirs());
+
+        byte[] payload = "ABCDEFGHIJKLMNOPQRSTUVWX".getBytes(StandardCharsets.UTF_8);
+        File brokenScd = new File(faGamedata, "units.scd");
+        try (ZipOutputStream out = new ZipOutputStream(new FileOutputStream(brokenScd))) {
+            ZipEntry entry = new ZipEntry("stored.bin");
+            entry.setMethod(ZipEntry.STORED);
+            entry.setSize(payload.length);
+            entry.setCompressedSize(payload.length);
+            CRC32 crc = new CRC32();
+            crc.update(payload);
+            entry.setCrc(crc.getValue());
+            out.putNextEntry(entry);
+            out.write(payload);
+            out.closeEntry();
+        }
+        byte[] archiveBytes = Files.readAllBytes(brokenScd.toPath());
+        int idx = indexOf(archiveBytes, payload);
+        assertTrue("payload not found in stored zip", idx >= 0);
+        archiveBytes[idx + 3] ^= 0xFF;
+        Files.write(brokenScd.toPath(), archiveBytes);
+
+        File shortMovie = new File(faMovies, "intro.sfd");
+        Files.write(shortMovie.toPath(), new byte[100]);
+        File initFaf = new File(fafBin, "init_faf.lua");
+        byte[] initBytes = "-- init\n".getBytes(StandardCharsets.UTF_8);
+        Files.write(initFaf.toPath(), initBytes);
+        Files.write(new File(home, ".faforever/fa_path.lua").toPath(),
+            ("fa_path = \"" + new File(home, "fa").getPath().replace("\\", "\\\\") + "\"\n")
+                .getBytes(StandardCharsets.UTF_8));
+
+        long missingSoundSize = 1234L;
+        long missingUnitsSize = 4567L;
+        long movieExpectedSize = 500L;
+        long brokenScdSize = brokenScd.length();
+        PcShare.Offer offer = new PcShare.Offer("PC", "127.0.0.1", PcShare.PORT, "sess",
+            java.util.Arrays.asList(
+                new PcShare.Shared("1", "fa/sounds/missing.xwb", missingSoundSize),
+                new PcShare.Shared("2", "faf/gamedata/units.nx2", missingUnitsSize),
+                new PcShare.Shared("3", "fa/movies/intro.sfd", movieExpectedSize),
+                new PcShare.Shared("4", "fa/gamedata/units.scd", brokenScdSize),
+                new PcShare.Shared("5", "faf/bin/init_faf.lua", initFaf.length())));
+
+        GameFiles.VerifyResult result = GameFiles.verifyHomeAgainstOffer(home, offer, null, new AtomicBoolean(false));
+        assertFalse(result.isOk());
+        assertEquals(5, result.filesChecked);
+        assertTrue(result.missingItems.contains("fa/sounds/missing.xwb"));
+        assertTrue(result.missingItems.contains(".faforever/gamedata/units.nx2"));
+        assertTrue(result.brokenPaths.contains("fa/movies/intro.sfd"));
+        assertTrue(result.brokenPaths.contains("fa/gamedata/units.scd"));
+        assertTrue(result.brokenFiles.contains(shortMovie));
+        assertTrue(result.brokenFiles.contains(brokenScd));
+        assertEquals(missingSoundSize + missingUnitsSize + movieExpectedSize + brokenScdSize, result.repairBytes);
+    }
+
     private static void writeZip(File file, String entryName, String content, int method) throws IOException {
         try (ZipOutputStream out = new ZipOutputStream(new FileOutputStream(file))) {
             writeEntry(out, entryName, content, method);

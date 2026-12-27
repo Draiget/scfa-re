@@ -69,6 +69,7 @@ public class SetupActivity extends Activity {
     private static final int CHOSE_QR = 3;
     private static final int REQ_NOTIFICATIONS = 3;
     private static final String STATE_PENDING_STORAGE_PICK = "pendingStoragePick";
+    private static final String STATE_QR_FOR_VERIFY = "qrForVerify";
 
     private final AtomicBoolean cancelled = new AtomicBoolean();
     private volatile List<PcShare.Pc> lastFoundPcs = Collections.emptyList();
@@ -80,6 +81,7 @@ public class SetupActivity extends Activity {
     private boolean busy;
     private boolean askedNotifications;
     private boolean pendingStoragePick;
+    private boolean qrForVerify;
     private String lastStoragePath;
     private boolean lastStorageAccessible;
     private boolean storageStateInitialized;
@@ -94,6 +96,7 @@ public class SetupActivity extends Activity {
         super.onCreate(savedInstanceState);
         if (savedInstanceState != null) {
             pendingStoragePick = savedInstanceState.getBoolean(STATE_PENDING_STORAGE_PICK, false);
+            qrForVerify = savedInstanceState.getBoolean(STATE_QR_FOR_VERIFY, false);
         }
         pages++;
         if (ReplayActivity.preparing() || GameActivity.runs()) {
@@ -112,8 +115,8 @@ public class SetupActivity extends Activity {
         appliedLanguage = getResources().getConfiguration().getLocales().get(0).getLanguage();
         clearOfSystemBars();
         Button pcChoose = findViewById(R.id.pc_choose);
-        pcChoose.setOnClickListener(view -> askComputer());
-        findViewById(R.id.verify_files).setOnClickListener(view -> verifyFiles());
+        pcChoose.setOnClickListener(view -> askComputer(false));
+        findViewById(R.id.verify_files).setOnClickListener(view -> askComputer(true));
         hasCamera = getPackageManager().hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY);
         View scanQr = findViewById(R.id.pc_scan_qr);
         scanQr.setVisibility(hasCamera ? View.VISIBLE : View.GONE);
@@ -121,7 +124,10 @@ public class SetupActivity extends Activity {
             params.setMarginStart(0);
             pcChoose.setLayoutParams(params);
         }
-        scanQr.setOnClickListener(view -> openQrScanner());
+        scanQr.setOnClickListener(view -> {
+            qrForVerify = false;
+            openQrScanner();
+        });
         findViewById(R.id.storage_app).setOnClickListener(view -> {
             if (busy || !GameFiles.isCustomHome(this)) {
                 return;
@@ -279,7 +285,13 @@ public class SetupActivity extends Activity {
                     .show();
                 return;
             }
-            receive(host, port, pin, PcShare.Unfinished.withMods(PcShare.Unfinished.get(this), host, pin, true));
+            boolean forVerify = qrForVerify;
+            qrForVerify = false;
+            if (forVerify) {
+                verifyWithPc(host, port, pin);
+            } else {
+                receive(host, port, pin, PcShare.Unfinished.withMods(PcShare.Unfinished.get(this), host, pin, true));
+            }
         }
     }
 
@@ -389,19 +401,18 @@ public class SetupActivity extends Activity {
         customButton.setSelected(custom != null);
         if (custom == null) {
             customButton.setText(R.string.storage_custom_short);
-            noteView.setText(R.string.storage_app_folder_hint);
-            noteView.setTextColor(getColor(R.color.muted));
+            noteView.setVisibility(View.GONE);
             changeButton.setVisibility(View.GONE);
         } else if (GameFiles.hasAllFilesAccess()) {
             customButton.setText(compactFolderLabel(custom));
-            noteView.setText(R.string.storage_shared_hint);
-            noteView.setTextColor(getColor(R.color.good));
+            noteView.setVisibility(View.GONE);
             changeButton.setText(R.string.storage_change);
             changeButton.setVisibility(View.VISIBLE);
         } else {
             customButton.setText(compactFolderLabel(custom));
             noteView.setText(R.string.storage_permission_needed);
             noteView.setTextColor(getColor(R.color.bad));
+            noteView.setVisibility(View.VISIBLE);
             changeButton.setText(R.string.storage_grant_access);
             changeButton.setVisibility(View.VISIBLE);
         }
@@ -485,6 +496,10 @@ public class SetupActivity extends Activity {
      * computer is filled in: one tap goes on with it.
      */
     private void askComputer() {
+        askComputer(false);
+    }
+
+    private void askComputer(boolean forVerify) {
         if (busy || !GameFiles.storageAccessible(this)) {
             return;
         }
@@ -494,6 +509,11 @@ public class SetupActivity extends Activity {
         if (window != null) {
             int width = Math.min(getResources().getDisplayMetrics().widthPixels - dp(24), dp(740));
             window.setLayout(width, ViewGroup.LayoutParams.WRAP_CONTENT);
+        }
+
+        TextView title = dialog.findViewById(R.id.share_title);
+        if (title != null) {
+            title.setText(forVerify ? R.string.verify_pc_title : R.string.share_title);
         }
 
         TextView destination = dialog.findViewById(R.id.share_destination);
@@ -514,11 +534,13 @@ public class SetupActivity extends Activity {
         Button scanQr = dialog.findViewById(R.id.share_scan_qr);
         scanQr.setVisibility(hasCamera ? View.VISIBLE : View.GONE);
         scanQr.setOnClickListener(view -> {
+            qrForVerify = forVerify;
             dialog.dismiss();
             openQrScanner();
         });
         Button takeMods = dialog.findViewById(R.id.share_take_mods);
         Button takeFiles = dialog.findViewById(R.id.share_take);
+        takeFiles.setText(forVerify ? R.string.verify_start_button : R.string.share_take);
 
         PcShare.Unfinished unfinished = PcShare.Unfinished.get(this);
         if (unfinished != null) {
@@ -583,7 +605,7 @@ public class SetupActivity extends Activity {
             }
         });
 
-        if (ready()) {
+        if (!forVerify && ready()) {
             takeMods.setVisibility(View.VISIBLE);
         }
         PcShare.Finder finder = new PcShare.Finder(this, pcs -> runOnUiThread(() -> {
@@ -598,7 +620,9 @@ public class SetupActivity extends Activity {
         }));
         dialog.setOnDismissListener(shown -> finder.close());
         cancel.setOnClickListener(view -> {
-            PcShare.Unfinished.forget(this);
+            if (!forVerify) {
+                PcShare.Unfinished.forget(this);
+            }
             dialog.dismiss();
         });
         View.OnClickListener take = view -> {
@@ -612,7 +636,9 @@ public class SetupActivity extends Activity {
                 problem.setVisibility(View.VISIBLE);
             } else {
                 dialog.dismiss();
-                if (view == takeMods) {
+                if (forVerify) {
+                    verifyWithPc(target.host, target.port, code);
+                } else if (view == takeMods) {
                     receiveMods(target.host, target.port, code);
                 } else {
                     // A stopped transfer goes on as it began: a link's without the mods it left there.
@@ -781,13 +807,17 @@ public class SetupActivity extends Activity {
      * is said and holds up nothing else, unless the computer is gone. Without `withMods` they stay there, which is said.
      */
     private void receive(String host, int port, String pin, boolean withMods) {
+        receive(host, port, pin, withMods, false);
+    }
+
+    private void receive(String host, int port, String pin, boolean withMods, boolean forceBoth) {
         if (busy) {
             return;
         }
         pcTransferActive = true;
         boolean again = ready();
-        boolean fa = again || !GameFiles.ready(this, GameFiles.Kind.FA);
-        boolean faf = again || !GameFiles.ready(this, GameFiles.Kind.FAF);
+        boolean fa = forceBoth || again || !GameFiles.ready(this, GameFiles.Kind.FA);
+        boolean faf = forceBoth || again || !GameFiles.ready(this, GameFiles.Kind.FAF);
         AtomicReference<PcShare.Offer> offer = new AtomicReference<>();
         Job fafJob = progress -> fromFaf(offer.get(), progress);
         Job first = progress -> {
@@ -820,7 +850,7 @@ public class SetupActivity extends Activity {
                 }
             }
             if (!withMods) {
-                if (offer.get().hasMods()) {
+                if (!forceBoth && offer.get().hasMods()) {
                     runOnUiThread(() -> tell(getString(R.string.share_mods_stay)));
                 }
             } else if (!offer.get().mods().isEmpty()) {
@@ -1123,6 +1153,7 @@ public class SetupActivity extends Activity {
     protected void onSaveInstanceState(Bundle outState) {
         super.onSaveInstanceState(outState);
         outState.putBoolean(STATE_PENDING_STORAGE_PICK, pendingStoragePick);
+        outState.putBoolean(STATE_QR_FOR_VERIFY, qrForVerify);
     }
 
     private void resetStorageToAppFolder() {
@@ -1177,7 +1208,7 @@ public class SetupActivity extends Activity {
      * The page is gone for good, and its import with it: a copy or download goes on from where it was the next time.
      * KeepRunning hears of it here, not when the import's thread is done: another page's import may be under way then.
      */
-    private void verifyFiles() {
+    private void verifyWithPc(String host, int port, String pin) {
         if (busy || !GameFiles.storageAccessible(this)) {
             return;
         }
@@ -1192,15 +1223,15 @@ public class SetupActivity extends Activity {
             cancelBtn.setText(R.string.cancel_transfer);
             bar.setIndeterminate(true);
             bar.setVisibility(ProgressBar.VISIBLE);
-            String initialLabel = getString(R.string.verifying, 0);
+            String initialLabel = getString(R.string.verify_connecting);
             say(GameFiles.Kind.FA, initialLabel, R.color.muted);
             KeepRunning.progress(this, initialLabel, -1);
             getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
             KeepRunning.need(this, KeepRunning.Need.WORK);
             update();
         } catch (Throwable t) {
-            Log.e("scfa", "verifyFiles start failed", t);
-            Logs.recordError(this, "verifyFiles.start", t);
+            Log.e("scfa", "verifyWithPc start failed", t);
+            Logs.recordError(this, "verifyWithPc.start", t);
             finishVerifyUi(bar);
             refreshStorageAndStatuses();
             showVerifyError(t);
@@ -1208,36 +1239,60 @@ public class SetupActivity extends Activity {
         }
 
         new Thread(() -> {
+            AtomicReference<PcShare.Offer> offerRef = new AtomicReference<>();
+            GameFiles.Result connectError = ask(host, port, pin, offerRef);
+            if (connectError != null) {
+                runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) {
+                        return;
+                    }
+                    finishVerifyUi(bar);
+                    activeOffer = null;
+                    refreshStorageAndStatuses();
+                    if (connectError.status != GameFiles.Result.Status.CANCELLED) {
+                        new AlertDialog.Builder(this)
+                            .setTitle(R.string.verify_title)
+                            .setMessage(getString(R.string.verify_connect_failed, connectError.reason))
+                            .setPositiveButton(android.R.string.ok, null)
+                            .show();
+                    }
+                });
+                return;
+            }
+            PcShare.Offer offer = offerRef.get();
             GameFiles.VerifyResult result = null;
             Throwable failure = null;
             try {
                 GameFiles.Progress progress = throttledProgress(bar, status, R.string.verifying);
                 synchronized (GameFiles.IMPORT) {
-                    result = GameFiles.verify(this, progress, cancelled);
+                    result = GameFiles.verifyAgainstOffer(this, offer, progress, cancelled);
                 }
             } catch (Throwable t) {
-                Log.e("scfa", "verifyFiles failed", t);
-                Logs.recordError(this, "verifyFiles", t);
+                Log.e("scfa", "verifyWithPc failed", t);
+                Logs.recordError(this, "verifyWithPc", t);
                 failure = t;
             }
             GameFiles.VerifyResult finalResult = result;
             Throwable finalFailure = failure;
             runOnUiThread(() -> {
                 if (isFinishing() || isDestroyed()) {
+                    PcShare.notifyEndAsync(offer, false);
                     return;
                 }
                 finishVerifyUi(bar);
+                activeOffer = null;
                 if (finalFailure != null) {
+                    PcShare.notifyEndAsync(offer, false);
                     refreshStorageAndStatuses();
                     showVerifyError(finalFailure);
-                } else {
-                    if (finalResult != null && !finalResult.cancelled) {
-                        GameFiles.saveLastVerify(this, finalResult);
-                    }
+                } else if (finalResult == null || finalResult.cancelled) {
+                    PcShare.notifyEndAsync(offer, false);
                     refreshStorageAndStatuses();
-                    if (finalResult != null) {
-                        showVerifyResult(finalResult);
-                    }
+                    Toast.makeText(this, R.string.verify_cancelled, Toast.LENGTH_SHORT).show();
+                } else {
+                    GameFiles.saveLastVerify(this, finalResult);
+                    refreshStorageAndStatuses();
+                    showVerifyResult(finalResult, offer, pin);
                 }
             });
         }, "verify files").start();
@@ -1263,15 +1318,12 @@ public class SetupActivity extends Activity {
             .show();
     }
 
-    private void showVerifyResult(GameFiles.VerifyResult result) {
-        if (result.cancelled) {
-            Toast.makeText(this, R.string.verify_cancelled, Toast.LENGTH_SHORT).show();
-            return;
-        }
+    private void showVerifyResult(GameFiles.VerifyResult result, PcShare.Offer offer, String pin) {
         if (result.isOk()) {
+            PcShare.notifyEndAsync(offer, true);
             String checked = Formatter.formatShortFileSize(this, result.bytesChecked);
-            String msg = getString(result.repairedFaPath ? R.string.verify_ok_repaired : R.string.verify_ok,
-                result.archivesChecked, checked);
+            String msg = getString(result.repairedFaPath ? R.string.verify_pc_ok_repaired : R.string.verify_pc_ok,
+                result.filesChecked, result.archivesChecked, checked);
             new AlertDialog.Builder(this)
                 .setTitle(R.string.verify_title)
                 .setMessage(msg)
@@ -1292,24 +1344,36 @@ public class SetupActivity extends Activity {
             message.append(getString(R.string.verify_missing_header, result.missingItems.size()));
             appendItems(message, result.missingItems, maxShown);
         }
-        message.append("\n\n").append(getString(
-            !result.brokenFiles.isEmpty() ? R.string.verify_repair_hint : R.string.verify_missing_hint));
+        message.append("\n\n").append(getString(R.string.verify_pc_repair_hint));
 
-        AlertDialog.Builder dialog = new AlertDialog.Builder(this)
+        String repairLabel = result.repairBytes > 0
+            ? getString(R.string.verify_repair_button, Formatter.formatShortFileSize(this, result.repairBytes))
+            : getString(R.string.verify_repair_button_plain);
+
+        boolean[] repairing = {false};
+        new AlertDialog.Builder(this)
             .setTitle(R.string.verify_title)
-            .setMessage(message.toString());
-        if (!result.brokenFiles.isEmpty()) {
-            dialog.setPositiveButton(R.string.verify_delete_broken, (shown, which) -> {
-                int deleted = GameFiles.deleteFiles(GameFiles.home(this), result.brokenFiles);
+            .setMessage(message.toString())
+            .setPositiveButton(repairLabel, (shown, which) -> {
+                repairing[0] = true;
+                if (!result.brokenFiles.isEmpty()) {
+                    GameFiles.deleteFiles(GameFiles.home(this), result.brokenFiles);
+                }
                 GameFiles.clearLastVerify(this);
                 refreshStorageAndStatuses();
-                Toast.makeText(this, getString(R.string.verify_deleted, deleted), Toast.LENGTH_LONG).show();
-            });
-            dialog.setNegativeButton(android.R.string.cancel, null);
-        } else {
-            dialog.setPositiveButton(android.R.string.ok, null);
-        }
-        dialog.show();
+                receive(offer.host(), offer.port(), pin, false, true);
+            })
+            .setNegativeButton(android.R.string.cancel, (shown, which) -> {
+                if (!repairing[0]) {
+                    PcShare.notifyEndAsync(offer, false);
+                }
+            })
+            .setOnCancelListener(shown -> {
+                if (!repairing[0]) {
+                    PcShare.notifyEndAsync(offer, false);
+                }
+            })
+            .show();
     }
 
     private void appendItems(StringBuilder out, List<String> items, int maxShown) {

@@ -146,4 +146,15 @@
     <string name="storage_found_message">Подключить %1$s? В этой папке уже есть файлы игры.</string>
     <string name="storage_found_use">Использовать её</string>
     <string name="storage_found_other">Выбрать другую…</string>
+    <string name="storage_short_label">Папка</string>
+    <string name="storage_app_compact">Приложение</string>
+    <string name="verify_pc_title">Проверка файлов с ПК</string>
+    <string name="verify_start_button">Проверить</string>
+    <string name="verify_connecting">Подключение к ПК…</string>
+    <string name="verify_pc_ok">Все файлы совпадают с ПК (проверено файлов: %1$d, архивов: %2$d, %3$s).</string>
+    <string name="verify_pc_ok_repaired">Все файлы совпадают с ПК (проверено файлов: %1$d, архивов: %2$d, %3$s). Путь fa_path.lua обновлён.</string>
+    <string name="verify_repair_button">Докачать (%1$s)</string>
+    <string name="verify_repair_button_plain">Докачать</string>
+    <string name="verify_pc_repair_hint">Нажмите «Докачать», чтобы загрузить с этого ПК только недостающие и повреждённые файлы.</string>
+    <string name="verify_connect_failed">Ошибка проверки: %1$s</string>
 </resources>
