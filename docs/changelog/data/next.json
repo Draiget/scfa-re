@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-27",
   "previous": "2026.12.005",
-  "commit": "df5f992c9fd5d161de554985e1dbcc9bf7930e98",
+  "commit": "c60dd97e845eb7d40a9772d708011d1cff39bb82",
   "areas": [
     {
       "name": "Speed",
@@ -722,6 +722,16 @@
           ],
           "pulls": [
             1255
+          ]
+        },
+        {
+          "type": "new",
+          "text": "On a game server, your units are drawn backing up when they reverse, and a bump in a crowd no longer carries them on",
+          "commits": [
+            "c60dd97e8"
+          ],
+          "pulls": [
+            1175
           ]
         }
       ]
