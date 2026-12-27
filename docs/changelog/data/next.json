@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-27",
   "previous": "2026.12.005",
-  "commit": "c60dd97e845eb7d40a9772d708011d1cff39bb82",
+  "commit": "545f3bcc17a7589151e1e3d00c8a2f6250559a8f",
   "areas": [
     {
       "name": "Speed",
@@ -36,6 +36,13 @@
           "text": "The simulation of very large battles runs about 2 percent faster.",
           "commits": [
             "cea0f302c"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Large games run a little faster.",
+          "commits": [
+            "466084791"
           ]
         }
       ]
