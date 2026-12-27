@@ -753,12 +753,20 @@ set_target_properties(scfa_build_reach_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME build_reach COMMAND scfa_build_reach_tests)
 set_tests_properties(build_reach PROPERTIES TIMEOUT 60 LABELS "Sim")
 
-# Added in our engine implementation: the walk along a chain of assisting units, which a circle used to keep for ever.
-add_executable(scfa_unit_rule_fix_tests EXCLUDE_FROM_ALL sim/UnitRuleFixTests.cpp)
+# Added in our engine implementation: the walk along a chain of assisting units, and which orders have a real place.
+add_executable(scfa_unit_rule_fix_tests EXCLUDE_FROM_ALL sim/OrderPlacesTests.cpp sim/UnitRuleFixTests.cpp)
 target_link_libraries(scfa_unit_rule_fix_tests PRIVATE scfa_engine gtest_main)
 set_target_properties(scfa_unit_rule_fix_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME unit_rule_fixes COMMAND scfa_unit_rule_fix_tests)
 set_tests_properties(unit_rule_fixes PROPERTIES TIMEOUT 60 LABELS "Sim")
+
+# Added in our engine implementation: which words of the command line are options, and map folder names with a version.
+add_executable(scfa_command_line_words_tests EXCLUDE_FROM_ALL startup/CommandLineWordsTests.cpp)
+target_link_libraries(scfa_command_line_words_tests PRIVATE gtest_main)
+target_include_directories(scfa_command_line_words_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
+set_target_properties(scfa_command_line_words_tests PROPERTIES FOLDER "Tests/Startup")
+add_test(NAME command_line_words COMMAND scfa_command_line_words_tests)
+set_tests_properties(command_line_words PROPERTIES TIMEOUT 60 LABELS "Startup")
 
 # Added in our engine implementation: the checksum warning headless reads back is the one the sim writes (issue #864).
 add_executable(scfa_sim_checksum_message_tests EXCLUDE_FROM_ALL sim/SimChecksumMessageTests.cpp)

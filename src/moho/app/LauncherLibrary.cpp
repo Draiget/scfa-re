@@ -851,7 +851,10 @@ namespace
       lua_pushnil(L);
       return 1;
     }
-    const std::string url = ReplayDownloadUrl(ReplayBase(), id);
+    // The replay host leads to the file's usual address, so through the relay in Russia the file itself is asked for.
+    const bool relayed = moho::ONLINE_ThroughRelay() && std::getenv(SCFA_ENV("ONLINE_REPLAY")) == nullptr;
+    const std::string url =
+      relayed ? ReplayFileUrl(moho::ONLINE_ContentBase(), id) : ReplayDownloadUrl(ReplayBase(), id);
     const std::filesystem::path target = DownloadsFolder() / (id + ".fafreplay");
     const std::string name = lua_isstring(L, 2) ? lua_tostring(L, 2) : "the replay of game " + id;
     lua_pushnumber(L, static_cast<lua_Number>(StartJob("replay", [url, target](Job& job) {
@@ -1686,7 +1689,7 @@ namespace
     lua_State* const L
   )
   {
-    const std::string url = lua_istable(L, 1) ? TableString(L, 1, "url") : "";
+    const std::string url = moho::ONLINE_ContentUrl(lua_istable(L, 1) ? TableString(L, 1, "url") : "");
     const std::string uid = lua_istable(L, 1) ? TableString(L, 1, "uid") : "";
     if (!AllowedModUrl(url)) {
       lua_pushnil(L);
@@ -2048,6 +2051,7 @@ namespace
     if (url.empty()) {
       url = ContentMapUrl(name, "", ".zip");
     }
+    url = moho::ONLINE_ContentUrl(url);
     if (!AllowedModUrl(url)) {
       lua_pushnil(L);
       lua_pushstring(L, "maps download only from FAF's content server");
@@ -3006,7 +3010,7 @@ namespace
     lua_State* const L
   )
   {
-    return PushThumbnail(L, lua_isstring(L, 1) ? lua_tostring(L, 1) : "");
+    return PushThumbnail(L, moho::ONLINE_ServiceUrl(lua_isstring(L, 1) ? lua_tostring(L, 1) : ""));
   }
 
   /**

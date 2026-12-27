@@ -23,7 +23,7 @@ jobs:
   changes:
     name: Changed kinds
     if: github.repository == 'Draiget/scfa-re' || github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     permissions:
       contents: read # to check the pull request out
     outputs:
@@ -53,7 +53,7 @@ jobs:
     name: Linters and formatters
     needs: changes
     if: needs.changes.outputs.kinds != ''
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     permissions:
       contents: read # to check the pull request out
     steps:

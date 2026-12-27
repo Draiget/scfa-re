@@ -1,5 +1,6 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
+#include "moho/ai/IAiTransport.h"
 #include "moho/unit/tasks/CFactoryBuildTask.h"
 
 #include <cstddef>
@@ -20,6 +21,7 @@
 #include "moho/resource/blueprints/RUnitBlueprint.h"
 #include "moho/sim/CSimConVarBase.h"
 #include "moho/sim/CSimConVarInstanceBase.h"
+#include "moho/sim/FafGameVersion.h"
 #include "moho/sim/Sim.h"
 #include "moho/unit/core/SUnitConstructionParams.h"
 #include "moho/unit/core/Unit.h"
@@ -341,6 +343,16 @@ namespace moho
       // Preparing -- so the factory builds the head command again, forever,
       // and never reaches Complete for the destructor to report success with.
       mTaskState = static_cast<ETaskState>(static_cast<int>(mTaskState) + 1);
+
+      // Added in our engine implementation: a unit the script has just stored in a carrier takes no rally orders.
+      if (SCFA_IsSimFixActive(EScfaSimFix::UnitRuleFixes) && newUnit != nullptr) {
+        const Unit* const carrier = newUnit->GetTransportedBy();
+        if (
+          carrier != nullptr && carrier->AiTransport != nullptr && carrier->AiTransport->TransportIsStoredUnit(newUnit)
+        ) {
+          return 0;
+        }
+      }
 
       Unit* const terminalGuarded = LastGuardedUnit(mUnit);
 

@@ -78,7 +78,14 @@ namespace moho
     /// (docs/reference/SWITCHES.md lists them). In every new game that records its fixes, once every player's build has
     /// them (`EPeerFeature::UnitRuleFixes`).
     UnitRuleFixes = 14,
-    Count = 15,
+    /// Fix of our own: an order's places must be numbers, and an interface message brings a script only units its
+    /// sender may order. Recorded like the unit rule fixes (`EPeerFeature::OrderChecks`).
+    OrderChecks = 15,
+    /// Fixes of our own that change the balance: slowed units, late hits, weapons' choice of target, the Stop order of
+    /// missile launchers, animation lengths, shared capture progress (docs/reference/SWITCHES.md lists them). On only
+    /// by `sim_FixBalance`.
+    BalanceFixes = 16,
+    Count = 17,
   };
 
   /// `SScfaSimFixInfo::mFirstGameVersion` of a fix no FAF release carries yet: on only by its switch.

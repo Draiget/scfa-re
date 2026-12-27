@@ -7,6 +7,7 @@
 #include "moho/sim/CWldSessionPrivate.h"
 #include "moho/core/PaceLog.h"
 #include "moho/ui/CUIWorldMesh.h"
+#include "moho/ui/UiGameEvents.h"
 #include "moho/sim/CBackgroundTaskControl.h"
 #include "moho/sim/CWldMap.h"
 #include "moho/sim/STIMap.h"
@@ -825,8 +826,21 @@ namespace moho
     }
   }
 
+  bool CWldSession::IsPausedOrPausing() const noexcept
+  {
+    if (IsReplay) {
+      return mReplayIsPaused != 0u;
+    }
+    return (mRequestingPauseState != 0u ? mRequestingPause : mSessionPauseStateA) != 0u;
+  }
+
   void CWldSession::RequestPause()
   {
+    // Added in our engine implementation: a paused game takes no second request.
+    if (IsPausedOrPausing()) {
+      return;
+    }
+
     std::int32_t commandCookie = 0;
     ISTIDriver* const simDriver = sSimDriver.get();
     if (IsReplay) {
@@ -1525,6 +1539,7 @@ namespace moho
 
     // A focus-army change moves the listener, and the outgoing selection belongs
     // to an army we may no longer be allowed to see - so it is dropped wholesale.
+    const int previousFocusArmy = FocusArmy;
     if (beat.mFocusArmy != FocusArmy) {
       FocusArmy = beat.mFocusArmy;
       USER_GetSound()->SetListenerArmy(ArmyAtIndexOrNull(userArmies, FocusArmy));
@@ -1570,6 +1585,13 @@ namespace moho
     {
       const scfa::gal::CpuProfileScope profileSyncTable("BeatSyncTable");
       HandSyncToUi(beat);
+    }
+    if (previousFocusArmy != FocusArmy) {
+      UI_CallGameEvent(mState, "OnFocusArmyChanged", [&](lua_State* const luaState) {
+        lua_pushnumber(luaState, static_cast<float>(previousFocusArmy < 0 ? -1 : previousFocusArmy + 1));
+        lua_pushnumber(luaState, static_cast<float>(FocusArmy < 0 ? -1 : FocusArmy + 1));
+        return 2;
+      });
     }
     {
       const scfa::gal::CpuProfileScope profileOnSync("BeatOnSync");

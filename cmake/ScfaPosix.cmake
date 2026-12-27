@@ -609,6 +609,9 @@ add_executable(scfa_remote_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/r
   "${PROJECT_SOURCE_DIR}/tests/remote/FirstTargetsTests.cpp"
   # Where the client says an own unit has room.
   "${PROJECT_SOURCE_DIR}/tests/remote/GuessRouteTests.cpp"
+  # What headless's --bot-obs tells of a team, and what it keeps of the enemy's.
+  "${PROJECT_SOURCE_DIR}/tests/remote/BotTeamViewTests.cpp" "${PROJECT_SOURCE_DIR}/src/headless/BotTeamView.cpp"
+  "${PROJECT_SOURCE_DIR}/src/headless/BotObsText.cpp"
   # Plan WP9.5: a beam's create parameters from the server's recorder, through the lane, into the client's beam.
   "${PROJECT_SOURCE_DIR}/src/server/EffectOpEncoder.cpp" "${PROJECT_SOURCE_DIR}/src/server/EffectOpRecorder.cpp")
 target_link_libraries(scfa_remote_tests PRIVATE scfa_sim gtest_main)
@@ -989,8 +992,9 @@ set_target_properties(scfa_build_reach_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME build_reach COMMAND scfa_build_reach_tests)
 set_tests_properties(build_reach PROPERTIES TIMEOUT 60 LABELS "Sim")
 
-# Added in our engine implementation: the walk along a chain of assisting units, which a circle used to keep for ever.
-add_executable(scfa_unit_rule_fix_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/UnitRuleFixTests.cpp")
+# Added in our engine implementation: the walk along a chain of assisting units, and which orders have a real place.
+add_executable(scfa_unit_rule_fix_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/OrderPlacesTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/sim/UnitRuleFixTests.cpp")
 target_link_libraries(scfa_unit_rule_fix_tests PRIVATE scfa_sim gtest_main)
 set_target_properties(scfa_unit_rule_fix_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME unit_rule_fixes COMMAND scfa_unit_rule_fix_tests)
@@ -1009,6 +1013,12 @@ function(_scfa_linux_portable_test target test)
 endfunction()
 _scfa_linux_portable_test(scfa_shadow_fit_tests shadow_stable_fit tests/render/ShadowStableFitTests.cpp tests/render/ShadowCasterRegionTests.cpp)
 _scfa_linux_portable_test(scfa_adapter_pick_tests adapter_pick tests/gal/AdapterPickTests.cpp)
+# Which words of the command line are options, and an item moved within a factory's queue.
+_scfa_linux_portable_test(scfa_command_line_words_tests command_line_words tests/startup/CommandLineWordsTests.cpp)
+_scfa_linux_portable_test(scfa_queue_reorder_tests queue_reorder tests/sim/QueueReorderPlanTests.cpp
+  src/moho/ui/QueueReorderPlan.cpp)
+set_target_properties(scfa_command_line_words_tests PROPERTIES FOLDER "Tests/Startup")
+set_target_properties(scfa_queue_reorder_tests PROPERTIES FOLDER "Tests/Sim")
 # The share of the window the 3D picture is drawn at.
 _scfa_linux_portable_test(scfa_render_share_tests render_share tests/renderscale/RenderShareTests.cpp)
 set_target_properties(scfa_render_share_tests PROPERTIES FOLDER "Tests/Render")

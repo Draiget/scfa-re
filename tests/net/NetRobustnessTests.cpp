@@ -2139,7 +2139,7 @@ namespace
     EXPECT_EQ(
       recorded,
       "AimLeadOncePerTick,TargetPointCollisionCentre,ProjectileImpactBelowZero,RefuelUndockAboveMaxHealth,ShieldRepair,"
-      "InstantAssist,SiloLoadsWhilePaused,UnitRuleFixes"
+      "InstantAssist,SiloLoadsWhilePaused,UnitRuleFixes,OrderChecks"
     );
     // A lobby leaves out the fix that a player's build doesn't have, and only that one.
     std::string withoutUnitRules;

@@ -1501,8 +1501,9 @@ namespace scfa::remote::client
     const SBeatStamp stamp = mInterp.OnView(static_cast<std::int32_t>(view.beat), serverSeconds, now, shown != nullptr);
     SetSessionDisplayPace(mInterp.ServerPace()); // the session's display runs at the server's pace
     mFirstViewAt = mFirstViewAt < 0.0 ? now : mFirstViewAt;
-    packet.mCurTick = stamp.tick;
-    packet.mAdvanced = stamp.advanced;
+    const CGameTick::SStamp game = mGameTick.Stamp(stamp.tick, stamp.advanced);
+    packet.mCurTick = game.tick;
+    packet.mAdvanced = game.advanced;
 
     const CSyncRebuilder& rebuilder = mViews->Rebuilder();
     const CBeatSynthesizer::Lookup lookup = HeldLookup(rebuilder);
@@ -1568,8 +1569,9 @@ namespace scfa::remote::client
   {
     auto packet = std::make_unique<moho::SSyncData>();
     packet->mCurBeat = stamp.beat;
-    packet->mCurTick = stamp.tick;
-    packet->mAdvanced = true;
+    const CGameTick::SStamp game = mGameTick.Stamp(stamp.tick, stamp.advanced);
+    packet->mCurTick = game.tick;
+    packet->mAdvanced = game.advanced;
     packet->mFocusArmy = mCarried->focusArmy;
     packet->mFogOfWar = mCarried->fogOfWar;
     packet->mPausedBy = mCarried->pausedBy;
@@ -2043,7 +2045,10 @@ namespace scfa::remote::client
     }
     auto packet = std::make_unique<moho::SSyncData>();
     packet->mCurBeat = static_cast<std::int32_t>(view.beat);
-    packet->mCurTick = static_cast<std::int32_t>(view.beat);
+    mGameTick.OnView(
+      static_cast<std::int32_t>(view.beat), wire::BeatTicked({view.pausedBy, view.ticked}, view.effects), view.stood
+    );
+    packet->mCurTick = mGameTick.Of(static_cast<std::int32_t>(view.beat));
     packet->mAdvanced = true;
     // The game's fog setting, as a lockstep sim's beat carries it (SimTick): the session copies it into ren_FogOfWar,
     // which decides the fog overlay, terrain and unit visibility. Left false, every server game showed the whole map.
@@ -2267,11 +2272,14 @@ namespace scfa::remote::client
   {
     // Plan WP10.9: the session asks when its clock reached its next tick (`CWldSession::SessionFrame`).
     if (!mPackets.empty()) {
-      // The game's start: the first beat waits until the buffer holds its depth (a second at the most).
-      constexpr double kMostStartHold = 1.0;
-      return mRealTaken != 0u || !mInterp.HoldStart() || NowSeconds() - mFirstViewAt >= kMostStartHold;
+      if (mStanding) {
+        return !mInterp.HoldStanding(mStamps.front().tick, NowSeconds());
+      }
+      // The game's start: the first beat waits until the buffer holds its depth.
+      return mRealTaken != 0u || !mInterp.HoldStart() || NowSeconds() - mFirstViewAt >= CInterpBuffer::kMostHoldSeconds;
     }
-    if (mRealTaken == 0u || mShutDown || !mViews) {
+    // While the game stands there is nothing to make up.
+    if (mStanding || mRealTaken == 0u || mShutDown || !mViews) {
       return false;
     }
     // None has come for that tick: the buffer may let one be made up, or the picture waits.
@@ -2317,6 +2325,8 @@ namespace scfa::remote::client
         const double now = NowSeconds();
         PredictOwnUnits(*outSyncData, stamp, spans);
         mInterp.OnTaken(stamp, now);
+        // A catch-up beat of a paused view stands too.
+        mStanding = !outSyncData->mAdvanced && (stamp.advanced || outSyncData->mPausedBy >= 0);
         mRealTaken += stamp.kind != EBeatKind::Synthesized ? 1u : 0u;
         RecordBuffer(now);
       }

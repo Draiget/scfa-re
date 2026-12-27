@@ -350,6 +350,9 @@ namespace moho
      */
     void RequestPause();
 
+    /** Added in our engine implementation: whether the game is paused, or this client has just asked for a pause. */
+    [[nodiscard]] bool IsPausedOrPausing() const noexcept;
+
     /**
      * Applies session resume request state and notifies registered pause listeners.
      */

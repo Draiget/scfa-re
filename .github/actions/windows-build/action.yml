@@ -1,7 +1,7 @@
 name: What a build for Windows needs
 description: >-
   The LLVM of cmake/settings/tools.cmake, checked against its digest there, Ninja, Python, and the downloads that other
-  runs left in the cache. Sets LLVM_ROOT.
+  runs left in the cache. Sets LLVM_ROOT, and VCToolsInstallDir to the MSVC of that file.
 inputs:
   commit:
     description: Takes the version from this commit, as .github/actions/tools does
@@ -70,3 +70,20 @@ runs:
         & "$folder\bin\clang-cl.exe" --version
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
         "LLVM_ROOT=$folder" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+    # The image has several, and its default one changes with the image: a release keeps the one of the file.
+    - shell: pwsh
+      env:
+        MSVC_VERSION: ${{ steps.tools.outputs.windows-msvc }}
+      run: |- # zizmor: ignore[github-env] # a folder that is there, below the one that Visual Studio names
+        $version = $env:MSVC_VERSION
+        if (-not $version) { # a commit from before the row: the one of this workflow
+          $rows = "$env:GITHUB_ACTION_PATH/../../../cmake/settings/tools.cmake"
+          $version = (Select-String -Path $rows -Pattern '^scfa_tool\(WINDOWS msvc RELEASE ([0-9.]+)').Matches[0].Groups[1].Value
+        }
+        $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+        $roots = & $vswhere -products * -property installationPath
+        $found = $roots | ForEach-Object { Get-ChildItem -Directory "$_\VC\Tools\MSVC\$version*" -ErrorAction Ignore } |
+          Sort-Object { [version]$_.Name } | Select-Object -Last 1
+        if (-not $found) { throw "No Visual Studio here has MSVC $version" }
+        "VCToolsInstallDir=$($found.FullName)\" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+        Write-Output "MSVC $($found.FullName)"

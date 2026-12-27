@@ -1,8 +1,8 @@
 {
   "version": "next",
-  "date": "2026-12-27",
+  "date": "2026-12-28",
   "previous": "2026.12.005",
-  "commit": "7165b7918dabf9557e866c0af657b76b0dd7a9a2",
+  "commit": "79a65f8e191da2616a9fbbc0292eb9bc17933653",
   "areas": [
     {
       "name": "Speed",
@@ -44,6 +44,13 @@
           "commits": [
             "466084791"
           ]
+        },
+        {
+          "type": "faster",
+          "text": "Large games with many patrolling engineers run a little faster.",
+          "commits": [
+            "1e9fe8bbe"
+          ]
         }
       ]
     },
@@ -65,6 +72,20 @@
           "text": "Factories that assist each other in a circle no longer freeze the game, engineers never help build an enemy's structure, and canceling a queued upgrade keeps the one before it.",
           "commits": [
             "f7dbdac48"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Messages that take another player's units without asking are ignored in new games, once every player's game has this check.",
+          "commits": [
+            "b36e07ccd"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Tanks ordered together with large aircraft keep close formation, and nobody can teleport outside the playable area.",
+          "commits": [
+            "cbe1e30f3"
           ]
         }
       ]
@@ -309,6 +330,20 @@
           "commits": [
             "49d0f9228"
           ]
+        },
+        {
+          "type": "fixed",
+          "text": "A second press on pause while the game is already pausing is ignored, and a hosted map is found when its folder name ends with a version.",
+          "commits": [
+            "5742c320e"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "A factory's queue shows the right units at once after you drag an entry to another place.",
+          "commits": [
+            "e43ff2f70"
+          ]
         }
       ]
     },
@@ -429,6 +464,30 @@
           "commits": [
             "7165b7918"
           ]
+        },
+        {
+          "type": "fixed",
+          "text": "In games on a game server, the game clock no longer runs on while the game is paused",
+          "commits": [
+            "f247d0018"
+          ],
+          "pulls": [
+            1284
+          ]
+        },
+        {
+          "type": "new",
+          "text": "The launcher can reach FAF through its relay in Russia, for networks where FAF hangs. It is the same server, account and games.",
+          "commits": [
+            "ad873cf8f"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "The lobby list reaches our servers by the same route as FAF, and the account menu shows which route is in use.",
+          "commits": [
+            "4b4a51c3b"
+          ]
         }
       ]
     },
@@ -537,6 +596,46 @@
           "pulls": [
             1267
           ]
+        },
+        {
+          "type": "fixed",
+          "text": "Small wrecks leave visible pieces of torn metal that thin out as you zoom away.",
+          "commits": [
+            "c2339ed15"
+          ],
+          "pulls": [
+            1280
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "The first group of units destroyed on Direct3D 12 causes a shorter pause.",
+          "commits": [
+            "c2339ed15"
+          ],
+          "pulls": [
+            1280
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "HDR lighting now also works with a Render resolution below 100 percent.",
+          "commits": [
+            "ea99962ab"
+          ],
+          "pulls": [
+            1288
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Grass no longer covers ground decals with a Render resolution below 100 percent.",
+          "commits": [
+            "ea99962ab"
+          ],
+          "pulls": [
+            1288
+          ]
         }
       ]
     },
@@ -641,7 +740,7 @@
       "entries": [
         {
           "type": "new",
-          "text": "**10 new Lua functions** for mods and interface scripts: `CLobby:FetchFromPeer`, `CMauiControl:SetDrawApart`, `FafGameFiles_InstallMod`, `FafLibrary_BugReportInfo`, `FafLibrary_SendBugReport`, `FafLibrary_ShowBugReports`, `ScfaLanShare_Give`, `ScfaLanShare_State` and 2 more. [What each one does](https://github.com/Draiget/scfa-re/blob/master/docs/reference/lua-added.md).",
+          "text": "**22 new Lua functions** for mods and interface scripts: `CameraImpl:MoveToPosition`, `CLobby:FetchFromPeer`, `CMauiControl:SetDrawApart`, `CMauiControl:SetKeepHidden`, `CUIWorldView:SetIgnoreUnits`, `FafGameFiles_InstallMod`, `FafLibrary_BugReportInfo`, `FafLibrary_SendBugReport` and 14 more. [What each one does](https://github.com/Draiget/scfa-re/blob/master/docs/reference/lua-added.md).",
           "made": "lua"
         },
         {
@@ -788,6 +887,16 @@
           "text": "In games on a game server, your units no longer jump after an order and rarely step back",
           "commits": [
             "b0a61475f"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "On a computer without a graphics driver, the game no longer crashes at the start with Direct3D 12 on some newer versions of Windows.",
+          "commits": [
+            "ca6d2a711"
+          ],
+          "pulls": [
+            1265
           ]
         }
       ]

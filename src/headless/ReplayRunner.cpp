@@ -803,6 +803,7 @@ namespace scfa::headless
       syncWriters.Enable();
     }
 
+#if SCFA_SERVER_MODE
     // `--bot-obs`: the focus army's view and its player's commands, from the sim's first message.
     std::unique_ptr<CBotObservation> botObs;
     if (!options.botObsPath.empty()) {
@@ -832,7 +833,6 @@ namespace scfa::headless
       botObs->Install();
     }
 
-#if SCFA_SERVER_MODE
     // `--predict-trace`: ground-truth unit transforms, paths, terrain heightmap, targets and commands for one army.
     std::unique_ptr<CPredictTrace> predictTrace;
     if (!options.predictTracePath.empty()) {
@@ -1509,9 +1509,11 @@ namespace scfa::headless
             static_cast<unsigned long long>(DigestPublishedState(*packet))
           );
         }
+#if SCFA_SERVER_MODE
         if (botObs) {
           botObs->OnPacket(*packet);
         }
+#endif
         // The first packet means the sim exists and has its copy of the blueprints.
         if (rules && !options.keepClientData && !releasedScriptBlueprints) {
           static_cast<moho::RRuleGameRulesImpl*>(rules.get())->ReleaseScriptBlueprints();
@@ -1766,10 +1768,12 @@ namespace scfa::headless
     if (laneSizesFile != nullptr) {
       std::fclose(laneSizesFile);
     }
+#if SCFA_SERVER_MODE
     if (botObs) {
       botObs->Finish();
       result.botObsSummary = botObs->Summary();
     }
+#endif
     if (boneStats) {
       result.boneSummary = boneStats->Finish();
     }
@@ -1871,9 +1875,9 @@ namespace scfa::headless
     // The driver, sim and session objects are left to the process exit: the caller ends the
     // process once the verdict is out, as nothing after it is observed.
     (void)driver.release();
+#if SCFA_SERVER_MODE
     // Its decoder may still be called on the sim's thread, which the driver left running.
     (void)botObs.release();
-#if SCFA_SERVER_MODE
     (void)predictTrace.release();
 #endif
     (void)sessionState.release();

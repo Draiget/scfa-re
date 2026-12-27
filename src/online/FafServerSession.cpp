@@ -491,6 +491,9 @@ namespace scfa::online
         return;
       }
       url = answer->String("accessUrl");
+      if (mSettings.reachAt) {
+        url = mSettings.reachAt(url);
+      }
     }
     if (!mSettings.testUniqueId.empty() && IsFafHost(HostOf(url))) {
       Fail("a test unique_id is never sent to FAF's own servers");

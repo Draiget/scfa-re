@@ -338,6 +338,15 @@ namespace
     }
 
     case EUnitCommandType::UNITCOMMAND_Teleport: {
+      // Added in our engine implementation: a player's teleport needs the ability and a place in the playable area. A
+      // script's (its id has the high bit) goes on as ever.
+      if (command->mConstDat.cmd >= 0 && SCFA_IsSimFixActive(EScfaSimFix::UnitRuleFixes)) {
+        const bool able = (std::as_const(*unit).GetAttributes().commandCapsMask & RULEUCC_Teleport) != 0u;
+        const moho::math::Vector3f place = command->mTarget.GetTargetPosGun(false);
+        if (!able || !unit->SimulationRef->mMapData->IsWithin(place, 0.0f, unit->ArmyRef->UseWholeMap())) {
+          return;
+        }
+      }
       CUnitTeleportTask::Create(&command->mTarget, dispatch, unit, &unit->GetTransform());
       return;
     }
@@ -806,7 +815,19 @@ int IAiCommandDispatchImpl::Stop()
   }
 
   if (mUnit->AiSiloBuild != nullptr) {
-    mUnit->AiSiloBuild->SiloStopBuild();
+    // Added in our engine implementation: Stop pauses a launcher building that has a missile in work, so the missile
+    // isn't thrown away. A mobile unit has other work that a pause would stop.
+    bool held = false;
+    if (
+      SCFA_IsSimFixActive(EScfaSimFix::BalanceFixes) && mUnit->IsUnitState(UNITSTATE_SiloBuildingAmmo) &&
+      !mUnit->IsMobile()
+    ) {
+      mUnit->SetPaused(true);
+      held = mUnit->mUnitVarDat.mIsPaused;
+    }
+    if (!held) {
+      mUnit->AiSiloBuild->SiloStopBuild();
+    }
   }
 
   // Without it a stationary unit whose queue was just cleared is never

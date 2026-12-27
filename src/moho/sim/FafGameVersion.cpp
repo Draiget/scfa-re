@@ -29,7 +29,8 @@ namespace moho
     ~((1u << static_cast<std::uint32_t>(EScfaSimFix::FlowFieldPathing)) |
       (1u << static_cast<std::uint32_t>(EScfaSimFix::InstantAssist)) |
       (1u << static_cast<std::uint32_t>(EScfaSimFix::ResourceBonus)) |
-      (1u << static_cast<std::uint32_t>(EScfaSimFix::BuildFromReach)));
+      (1u << static_cast<std::uint32_t>(EScfaSimFix::BuildFromReach)) |
+      (1u << static_cast<std::uint32_t>(EScfaSimFix::BalanceFixes)));
 
   namespace
   {
@@ -65,6 +66,8 @@ namespace moho
     int sim_FixResourceBonus = -1;
     int sim_FixBuildFromReach = -1;
     int sim_FixUnitRules = -1;
+    int sim_FixOrderChecks = -1;
+    int sim_FixBalance = -1;
 
     /**
      * Added in our engine implementation (experimental flow-field pathing): the player's choice for the next game
@@ -175,6 +178,20 @@ namespace moho
       "must use the same value.",
       &sim_FixUnitRules
     );
+    TConVar<int> gTConVar_sim_FixOrderChecks(
+      "sim_FixOrderChecks",
+      "Checks the places of orders and the units of interface messages (-1 on in every game that records its sim "
+      "fixes, "
+      "0 off, 1 on). Every player of a game must use the same value.",
+      &sim_FixOrderChecks
+    );
+    TConVar<int> gTConVar_sim_FixBalance(
+      "sim_FixBalance",
+      "Engine fixes that change the balance: a slowed unit's multiplier counts once, a shot flies on when its target "
+      "is "
+      "gone, and others (-1 off, 0 off, 1 on). Every player of a game must use the same value.",
+      &sim_FixBalance
+    );
 
     struct SScfaSimFixInfo
     {
@@ -216,6 +233,8 @@ namespace moho
       {"sim_FixResourceBonus", "ResourceBonus", kFafGameVersionUnreleased, &sim_FixResourceBonus},
       {"sim_FixBuildFromReach", "BuildFromReach", kFafGameVersionUnreleased, &sim_FixBuildFromReach},
       {"sim_FixUnitRules", "UnitRuleFixes", kFafGameVersionRecordedGames, &sim_FixUnitRules},
+      {"sim_FixOrderChecks", "OrderChecks", kFafGameVersionRecordedGames, &sim_FixOrderChecks},
+      {"sim_FixBalance", "BalanceFixes", kFafGameVersionUnreleased, &sim_FixBalance},
     }};
 
     /// What a game's fixes follow when its launch doesn't name them.

@@ -26,6 +26,7 @@
 #include "moho/effects/rendering/EffectTickObserver.h"
 #include "moho/effects/rendering/SEfxCurve.h"
 #include "moho/particles/SParticleBuffer.h"
+#include "moho/render/CDecalTypes.h"
 #include "moho/render/EBeamParam.h"
 #include "moho/render/EEmitterCurve.h"
 #include "moho/render/EEmitterParam.h"
@@ -1632,7 +1633,7 @@ TEST(
   });
 
   const std::vector<scfa::remote::wire::SGridSlot> emptyGrids;
-  effects.BeginBeat(11u, 0, emptyGrids);
+  effects.BeginBeat(11u, 11u, 0, emptyGrids);
 
   // Effect 1: single-entity beam on own unit (`BEAM_LENGTH` = 5.0 via `SetFloat`, not `values[5]`).
   scfa::remote::wire::SEffectLaneOp beamOp;
@@ -1888,7 +1889,7 @@ TEST(
   applyFrame(12u, true, 12.5f);
   leadLast = poseAt(18.0f, 3.0f, 0.0f);
   leadCur = poseAt(18.0f, 4.5f, 0.0f);
-  effects.BeginBeat(12u, 0, emptyGrids);
+  effects.BeginBeat(12u, 12u, 0, emptyGrids);
   EXPECT_EQ(effects.Counts().ledTargets, 1u);
   moho::SSyncData emitted12;
   emitted12.mCurBeat = 12;
@@ -1909,7 +1910,7 @@ TEST(
   // Beat 13: `led -> unled` through `BeginBeat` -> `hasData == false`, `baked* == data*`.
   leadEnabled = false;
   applyFrame(13u, true, 13.5f);
-  effects.BeginBeat(13u, 0, emptyGrids);
+  effects.BeginBeat(13u, 13u, 0, emptyGrids);
   moho::SSyncData emitted13;
   emitted13.mCurBeat = 13;
   effects.EndBeat(&emitted13);
@@ -1924,7 +1925,7 @@ TEST(
 
   // Beat 14: observer (`focusArmy = -1`) while `kOwnId` is STILL ALIVE (unled) -> emits no spans.
   applyFrame(14u, true, 14.5f);
-  effects.BeginBeat(14u, -1, emptyGrids);
+  effects.BeginBeat(14u, 14u, -1, emptyGrids);
   moho::SSyncData emitted14;
   emitted14.mCurBeat = 14;
   effects.EndBeat(&emitted14);
@@ -1933,7 +1934,7 @@ TEST(
   // Beat 15: real death through `CSyncRebuilder::ApplyFrame` -> own-source effects (1, 2) end; enemy-source (3, 4)
   // survive (`CEfxBeam::Update` checks `sourceEntity.Dying()` only, not `endEntity.Dying()`).
   applyFrame(15u, false, 14.5f, 41.0f);
-  effects.BeginBeat(15u, 0, emptyGrids);
+  effects.BeginBeat(15u, 15u, 0, emptyGrids);
   moho::SSyncData emitted15;
   emitted15.mCurBeat = 15;
   effects.EndBeat(&emitted15);
@@ -2195,6 +2196,48 @@ TEST(
   ASSERT_TRUE(views.Apply(view3, pkt3));
   EXPECT_EQ(leadCallsBefore, 2);
   EXPECT_EQ(leadCallsAfter, 1) << "SetEffectLead called after HostEffects must replace mHosted's callback";
+}
+
+TEST(
+  DecalSoundLanes,
+  ServerViewClientKeepsOnlyAnEndTickLaterThanThePackets
+)
+{
+  using scfa::remote::client::CServerViewClient;
+  using scfa::remote::client::SServerGameInfo;
+  using scfa::remote::client::SViewMessage;
+  using scfa::remote::wire::BitWriter;
+  using scfa::remote::wire::SDecalLane;
+  using scfa::remote::wire::SDecalRecord;
+
+  CStubRules rules;
+  CServerViewClient views(rules, SServerGameInfo{});
+
+  BitWriter writer;
+  ASSERT_TRUE(scfa::remote::wire::EncodeFrame({}, nullptr, {}, writer));
+  SDecalLane lane;
+  // Against the packet's tick 100: later, equal, earlier, none.
+  for (const std::uint32_t endTick : {101u, 100u, 99u, 0u}) {
+    SDecalRecord record;
+    record.object = static_cast<std::uint32_t>(lane.added.size()) + 1u;
+    record.startTick = endTick;
+    lane.added.push_back(record);
+  }
+  std::vector<std::uint8_t> decals;
+  scfa::remote::wire::EncodeDecalLane(lane, decals);
+  SViewMessage view;
+  view.beat = 1u;
+  view.own = writer.Bytes();
+  view.decals = decals;
+  moho::SSyncData packet;
+  packet.mCurTick = 100; // the game's driver stamps it before `Apply`
+  ASSERT_TRUE(views.Apply(view, packet));
+
+  ASSERT_EQ(packet.mAddDecals.size(), 4u);
+  EXPECT_EQ(packet.mAddDecals[0].mStartTick, 101u);
+  EXPECT_EQ(packet.mAddDecals[1].mStartTick, 0u);
+  EXPECT_EQ(packet.mAddDecals[2].mStartTick, 0u);
+  EXPECT_EQ(packet.mAddDecals[3].mStartTick, 0u);
 }
 
 TEST(
