@@ -12,7 +12,7 @@ import android.os.Build;
  */
 final class LocalNetwork {
     private static final String SETTINGS = "local_network";
-    private static final String ASKED = "asked";
+    private static final String ANSWERED = "answered";
 
     private LocalNetwork() {
     }
@@ -23,14 +23,20 @@ final class LocalNetwork {
             || context.checkSelfPermission(Manifest.permission.ACCESS_LOCAL_NETWORK) == PackageManager.PERMISSION_GRANTED;
     }
 
-    /** Whether the player was asked before, whatever the answer was: the way into the game asks only once. */
-    static boolean asked(Context context) {
-        return context.getSharedPreferences(SETTINGS, Context.MODE_PRIVATE).getBoolean(ASKED, false);
+    /** Whether the player has answered before, whatever the answer was: the way into the game asks only until then. */
+    static boolean answered(Context context) {
+        return context.getSharedPreferences(SETTINGS, Context.MODE_PRIVATE).getBoolean(ANSWERED, false);
     }
 
     /** Has Android ask. The answer comes to the activity's onRequestPermissionsResult, at once when it asks no more. */
     static void ask(Activity activity, int requestCode) {
-        activity.getSharedPreferences(SETTINGS, Context.MODE_PRIVATE).edit().putBoolean(ASKED, true).apply();
         activity.requestPermissions(new String[] {Manifest.permission.ACCESS_LOCAL_NETWORK}, requestCode);
+    }
+
+    /** Remembers that the player answered. Android gives no results when the question went away without an answer. */
+    static void remember(Context context, int[] results) {
+        if (results.length > 0) {
+            context.getSharedPreferences(SETTINGS, Context.MODE_PRIVATE).edit().putBoolean(ANSWERED, true).apply();
+        }
     }
 }

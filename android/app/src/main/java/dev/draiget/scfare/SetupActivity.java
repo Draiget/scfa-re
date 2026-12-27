@@ -143,8 +143,11 @@ public class SetupActivity extends Activity {
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
         super.onRequestPermissionsResult(requestCode, permissions, results);
-        // Null in a page that Android made anew while it asked: that page has begun from the start.
-        if (requestCode == LOCAL_NETWORK && afterAnswer != null) {
+        if (requestCode != LOCAL_NETWORK) {
+            return;
+        }
+        LocalNetwork.remember(this, results);
+        if (afterAnswer != null) { // null in a page that Android made anew while it asked: it began from the start
             Runnable then = afterAnswer;
             afterAnswer = null;
             then.run();
@@ -567,9 +570,9 @@ public class SetupActivity extends Activity {
         return GameFiles.ready(this, GameFiles.Kind.FA) && GameFiles.ready(this, GameFiles.Kind.FAF);
     }
 
-    /** Into the game. The first time it asks about the local network, for games with players there. */
+    /** Into the game. Until it has an answer it asks about the local network, for games with players there. */
     private void play() {
-        if (LocalNetwork.asked(this)) {
+        if (LocalNetwork.answered(this)) {
             startGame();
         } else {
             askLocalNetwork(this::startGame);
