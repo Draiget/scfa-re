@@ -52,6 +52,10 @@ namespace moho
   [[nodiscard]] std::string ONLINE_ContentBase();
   /** A link to FAF's content server as the chosen server's addresses reach it (scfa::update::ContentUrlOn). */
   [[nodiscard]] std::string ONLINE_ContentUrl(const std::string& url);
+  /** A link to any of FAF's services, the same way (scfa::update::ServiceUrlOn). */
+  [[nodiscard]] std::string ONLINE_ServiceUrl(const std::string& url);
+  /** Whether FAF is reached through its relay in Russia, not at its usual addresses. */
+  [[nodiscard]] bool ONLINE_ThroughRelay();
   /** The chosen FAF server's replay host: https://replay.faforever.com or the test one. */
   [[nodiscard]] std::string ONLINE_ReplayBase();
   /** The chosen FAF server's website, whose news the launcher shows: https://direct.faforever.com or the test one. */

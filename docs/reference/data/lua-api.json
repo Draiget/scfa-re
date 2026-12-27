@@ -18075,7 +18075,7 @@
    "state": "user",
    "class": null,
    "name": "FafOnline_Server",
-   "help": "table FafOnline_Server() - the FAF server played on (name, title) and the servers there are, each with the account its kept sign-in is for.",
+   "help": "table FafOnline_Server() - the FAF server played on (name, title) and the servers there are, each with the account its kept sign-in is for. A name with '-ru' is the same server through FAF's relay in Russia.",
    "origin": "scfa-re",
    "since": "2026.11.016",
    "arguments": [],
@@ -18223,7 +18223,7 @@
    "state": "user",
    "class": null,
    "name": "FafOnline_SetServer",
-   "help": "bool, string FafOnline_SetServer(name) - plays on FAF's main or test server from now on.",
+   "help": "bool, string FafOnline_SetServer(name) - plays on FAF's main or test server from now on ('main', 'test'), or on it through FAF's relay in Russia ('main-ru', 'test-ru').",
    "origin": "scfa-re",
    "since": "2026.11.016",
    "arguments": [

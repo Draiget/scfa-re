@@ -294,6 +294,14 @@ TEST_F(
     }
   }
   EXPECT_STRNE(scfa::update::FafServerNamed("main-ru").tokenFile, scfa::update::FafServerNamed("test-ru").tokenFile);
+  // A game file the API lists comes from the same way as the list; another API's files stay where it says.
+  const std::string file = "https://content.faforever.com/legacy-featured-mod-files/a.nx2?verify=1";
+  EXPECT_EQ(
+    scfa::update::FileUrlFrom("https://api.ru.faforever.com", file),
+    "https://content.ru.faforever.com/legacy-featured-mod-files/a.nx2?verify=1"
+  );
+  EXPECT_EQ(scfa::update::FileUrlFrom("https://api.faforever.com", file), file);
+  EXPECT_EQ(scfa::update::FileUrlFrom("http://127.0.0.1:1", file), file);
   // Our own master server is reached the way FAF is.
   for (const char* const name : {"main", "test"}) {
     EXPECT_STREQ(scfa::update::FafServerNamed(name).master, "https://scfare-master.draiget.dev");

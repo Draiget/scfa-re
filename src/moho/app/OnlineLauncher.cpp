@@ -2555,6 +2555,16 @@ namespace
       lua_pushstring(L, "leave the game first");
       return 2;
     }
+    // The service that starts again ends a server started for the player's own game, and a request for one.
+    bool hosting = gServerRequest && !gServerRequest->done.load();
+#if SCFA_SERVER_MODE
+    hosting = hosting || (gHostedGame && gHostedGame->Running());
+#endif
+    if (hosting && name != CurrentServer().name) {
+      lua_pushboolean(L, 0);
+      lua_pushstring(L, "stop the game you host first");
+      return 2;
+    }
     if (name != CurrentServer().name) {
       std::error_code ignored;
       std::filesystem::create_directories(DataFolder(), ignored);
@@ -4593,7 +4603,7 @@ namespace
       nullptr,
       "<global>",
       "table FafOnline_Server() - the FAF server played on (name, title) and the servers there are, each with the "
-      "account its kept sign-in is for."
+      "account its kept sign-in is for. A name with '-ru' is the same server through FAF's relay in Russia."
     );
     static CScrLuaBinder setServer(
       moho::SCR_UserLuaInitSet(),
@@ -4601,7 +4611,8 @@ namespace
       &Binding<&SetServerBody>,
       nullptr,
       "<global>",
-      "bool, string FafOnline_SetServer(name) - plays on FAF's main or test server from now on."
+      "bool, string FafOnline_SetServer(name) - plays on FAF's main or test server from now on ('main', 'test'), or on "
+      "it through FAF's relay in Russia ('main-ru', 'test-ru')."
     );
     static CScrLuaBinder retryLobby(
       moho::SCR_UserLuaInitSet(),
@@ -5605,6 +5616,18 @@ std::string moho::ONLINE_ContentUrl(
 )
 {
   return scfa::update::ContentUrlOn(CurrentServer(), url);
+}
+
+std::string moho::ONLINE_ServiceUrl(
+  const std::string& url
+)
+{
+  return scfa::update::ServiceUrlOn(CurrentServer(), url);
+}
+
+bool moho::ONLINE_ThroughRelay()
+{
+  return std::string_view(CurrentServer().name) != CurrentServer().base;
 }
 
 std::string moho::ONLINE_ReplayBase()
