@@ -262,6 +262,25 @@ final class GameFiles {
         return new File(mount, relative);
     }
 
+    /**
+     * Checks common shared-storage locations under `primaryRoot` for an existing scfa-re installation so a reinstall
+     * can reconnect it in one tap.
+     */
+    static File findExistingSharedHome(File primaryRoot) {
+        if (primaryRoot == null || !primaryRoot.isDirectory()) {
+            return null;
+        }
+        String[] candidates = {"SCFA", "Games/SCFA"};
+        for (String rel : candidates) {
+            File candidate = new File(primaryRoot, rel);
+            if (new File(new File(candidate, "fa"), "gamedata").isDirectory()
+                || new File(new File(new File(candidate, ".faforever"), "bin"), "init_faf.lua").isFile()) {
+                return candidate;
+            }
+        }
+        return null;
+    }
+
     /** Extracts and unescapes the `fa_path = "..."` value from `fa_path.lua`, or null if absent. */
     static String parseFaPath(String content) {
         if (content == null) {

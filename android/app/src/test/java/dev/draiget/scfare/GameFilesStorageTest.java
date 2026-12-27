@@ -74,4 +74,34 @@ public class GameFilesStorageTest {
         assertNull(GameFiles.parseFaPath("GameType = \"faf\"\n"));
         assertNull(GameFiles.updatedFaPathContent("GameType = \"faf\"\n", new File("/new/fa"), false));
     }
+
+    @Test public void findsExistingSharedHome() throws IOException {
+        assertNull(GameFiles.findExistingSharedHome(null));
+        assertNull(GameFiles.findExistingSharedHome(new File(folder.getRoot(), "does-not-exist")));
+
+        File emptyRoot = folder.newFolder("empty-root");
+        assertNull(GameFiles.findExistingSharedHome(emptyRoot));
+        assertTrue(new File(emptyRoot, "SCFA").mkdir());
+        assertTrue(new File(emptyRoot, "Games/SCFA").mkdirs());
+        assertNull(GameFiles.findExistingSharedHome(emptyRoot));
+
+        File gamesFallback = folder.newFolder("games-fallback");
+        assertTrue(new File(gamesFallback, "SCFA").mkdir());
+        File gamesScfa = new File(gamesFallback, "Games/SCFA");
+        assertTrue(new File(gamesScfa, "fa/gamedata").mkdirs());
+        assertEquals(gamesScfa, GameFiles.findExistingSharedHome(gamesFallback));
+
+        File directFaRoot = folder.newFolder("direct-fa");
+        File directScfa = new File(directFaRoot, "SCFA");
+        assertTrue(new File(directScfa, "fa/gamedata").mkdirs());
+        assertTrue(new File(directFaRoot, "Games/SCFA/fa/gamedata").mkdirs());
+        assertEquals(directScfa, GameFiles.findExistingSharedHome(directFaRoot));
+
+        File directFafRoot = folder.newFolder("direct-faf");
+        File directFafScfa = new File(directFafRoot, "SCFA");
+        File initFaf = new File(directFafScfa, ".faforever/bin/init_faf.lua");
+        assertTrue(initFaf.getParentFile().mkdirs());
+        assertTrue(initFaf.createNewFile());
+        assertEquals(directFafScfa, GameFiles.findExistingSharedHome(directFafRoot));
+    }
 }

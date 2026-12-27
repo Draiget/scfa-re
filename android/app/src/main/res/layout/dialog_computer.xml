@@ -38,21 +38,6 @@
                 android:singleLine="true"
                 android:textColor="@color/muted"
                 android:textSize="11sp" />
-
-            <TextView
-                android:id="@+id/share_change_storage"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:background="?android:attr/selectableItemBackground"
-                android:clickable="true"
-                android:focusable="true"
-                android:paddingStart="8dp"
-                android:paddingTop="4dp"
-                android:paddingEnd="2dp"
-                android:paddingBottom="4dp"
-                android:text="@string/share_change_destination"
-                android:textColor="@color/accent"
-                android:textSize="12sp" />
         </LinearLayout>
 
         <View
