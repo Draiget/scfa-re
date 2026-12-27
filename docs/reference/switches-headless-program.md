@@ -49,6 +49,7 @@ Each switch with the first sentence of its row. The whole row, with its measurem
 | `--pose-check` | With `--seats-listen`: each view's pose lane is applied to a copy of what its client holds (a whole unit replaces its bones, a change adds to them), and every held unit the view doesn't owe a pose is compared with the ...<br><sub>Default: off</sub> |
 | `--pose-dump <prefix>` | With `--view-bench --view-poses --keep-client-data --focus <army>` (no `--parallel-views`; with `--view-pipeline` and `--view-teams` from its team's view): one replay, two runtimes of what that army's player sees of its ... |
 | `--pose-tracks <0\|1>` | With `--seats-listen` or `--view-bench`: as the server's `--pose-tracks` (`srv_PoseTracks`)<br><sub>Default: 1</sub> |
+| `--predict-trace file`<br>`--predict-trace-from beat`<br>`--predict-trace-to beat` | Server-mode build, with `--focus <army>`: a recording of that army for testing the client's prediction of its own units (`src/headless/PredictTrace.h`)<br><sub>Default: —, first, last</sub> |
 | `--replay file` | The `.scfareplay` to play (required) |
 | `--seats` | Server-mode build. The replay's commands go through the game server's seats, one per command source, as a player's would: the seat's filter takes or refuses each, a source that ended is ejected there, and the server's ...<br><sub>Default: off</sub> |
 | `--seats-listen <ip:port>` | With `--seats`, Linux: a whole server's load from a real game<br><sub>Default: off</sub> |

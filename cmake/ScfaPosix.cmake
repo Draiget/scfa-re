@@ -1053,6 +1053,12 @@ _scfa_linux_portable_test(scfa_interp_buffer_tests interp_buffer
 _scfa_linux_portable_test(scfa_own_unit_predictor_tests own_unit_predictor
   tests/remote/OwnUnitPredictorTests.cpp tests/remote/WalkPhaseTests.cpp tests/remote/PredictRouteTests.cpp
   src/remote/client/OwnUnitPredictor.cpp src/remote/client/PredictRoute.cpp src/remote/client/BeatSynthesis.cpp)
+# Recorded games through that prediction (tools/predict-replay).
+_scfa_linux_portable_test(scfa_predict_replay_tests predict_replay
+  tests/remote/PredictReplayTests.cpp tools/predict-replay/PredictReplayCore.cpp
+  src/remote/client/OwnUnitPredictor.cpp src/remote/client/InterpBuffer.cpp src/remote/client/BeatSynthesis.cpp
+  src/remote/wire/Quantize.cpp src/remote/wire/PathLane.cpp src/remote/net/Datagram.cpp)
+target_include_directories(scfa_predict_replay_tests PRIVATE "${PROJECT_SOURCE_DIR}/tools/predict-replay")
 _scfa_linux_portable_test(scfa_texture_quality_tests texture_quality tests/image_codec/TextureQualityTests.cpp)
 _scfa_linux_portable_test(scfa_profiler_tests profiler_facade tests/profiling/ProfilerFacadeTests.cpp)
 _scfa_linux_portable_test(scfa_spirv_reflect_tests spirv_reflect

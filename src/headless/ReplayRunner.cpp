@@ -9,6 +9,7 @@
 #include "headless/StateDigest.h"
 
 #if SCFA_SERVER_MODE
+#include "headless/PredictTrace.h"
 #include "remote/client/LoopbackLink.h"
 #endif
 
@@ -511,8 +512,8 @@ namespace scfa::headless
     if (
       options.changeSetCheck || options.loopback || !options.viewPacketsPath.empty() ||
       !options.viewFramesPath.empty() || !options.viewBenchPath.empty() || !options.stateDigestPath.empty() ||
-      !options.botObsPath.empty() || !options.boneStatsPath.empty() || !options.laneSizesPath.empty() ||
-      !options.wireStatsPath.empty()
+      !options.botObsPath.empty() || !options.predictTracePath.empty() || !options.boneStatsPath.empty() ||
+      !options.laneSizesPath.empty() || !options.wireStatsPath.empty()
     ) {
       moho::BlockSyncUnitDelta();
     }
@@ -832,6 +833,43 @@ namespace scfa::headless
     }
 
 #if SCFA_SERVER_MODE
+    // `--predict-trace`: ground-truth unit transforms, paths, terrain heightmap, targets and commands for one army.
+    std::unique_ptr<CPredictTrace> predictTrace;
+    if (!options.predictTracePath.empty()) {
+      if (options.focusArmy < 0 || static_cast<std::size_t>(options.focusArmy) >= launchInfo->mArmyLaunchInfo.size()) {
+        result.error = "--predict-trace needs --focus on an army";
+        return result;
+      }
+      std::vector<std::uint32_t> sources;
+      const moho::BVIntSet& unitSources =
+        launchInfo->mArmyLaunchInfo[static_cast<std::size_t>(options.focusArmy)].mUnitSources;
+      for (unsigned int source = unitSources.GetNext(~0u); source != unitSources.Max();
+           source = unitSources.GetNext(source)) {
+        sources.push_back(source);
+      }
+      if (sources.empty()) {
+        std::println(
+          "[{}] warning: --predict-trace army {} has no command source (an AI slot): the trace will hold no commands",
+          label,
+          options.focusArmy
+        );
+      }
+      predictTrace = std::make_unique<CPredictTrace>(
+        *rules,
+        options.focusArmy,
+        std::move(sources),
+        mapBounds.Max.x - mapBounds.Min.x,
+        mapBounds.Max.z - mapBounds.Min.z,
+        options.predictTraceFrom,
+        options.predictTraceTo
+      );
+      if (!predictTrace->Open(options.predictTracePath, options.replayPath)) {
+        result.error = "cannot write " + options.predictTracePath;
+        return result;
+      }
+      predictTrace->Install();
+    }
+
     // `--command-check`: watches the sim's decoder from its first message.
     std::unique_ptr<CReplayCommandCheck> commandCheck;
     if (options.commandCheck) {
@@ -1793,6 +1831,11 @@ namespace scfa::headless
       result.inboundSummary = inboundCheck->Summary();
       result.inboundFailures = inboundCheck->Failures();
     }
+    if (predictTrace) {
+      // Flush and stop writes before exit; keep FILE* open until teardown joins the sim thread.
+      predictTrace->Finish(false);
+      result.predictTraceSummary = predictTrace->Summary();
+    }
 #endif
     if (!options.syncKeysPath.empty()) {
       std::FILE* keysFile = nullptr;
@@ -1830,6 +1873,9 @@ namespace scfa::headless
     (void)driver.release();
     // Its decoder may still be called on the sim's thread, which the driver left running.
     (void)botObs.release();
+#if SCFA_SERVER_MODE
+    (void)predictTrace.release();
+#endif
     (void)sessionState.release();
     (void)rules.release();
     (void)wldMap.release();

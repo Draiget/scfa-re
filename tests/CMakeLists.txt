@@ -408,6 +408,20 @@ set_target_properties(scfa_own_unit_predictor_tests PROPERTIES FOLDER "Tests/Hea
 add_test(NAME own_unit_predictor COMMAND scfa_own_unit_predictor_tests)
 set_tests_properties(own_unit_predictor PROPERTIES LABELS "Headless")
 
+# Added in our engine implementation: the replayer of recorded games through that prediction (tools/predict-replay), on
+# made-up recordings; no engine needed.
+add_executable(scfa_predict_replay_tests EXCLUDE_FROM_ALL remote/PredictReplayTests.cpp
+  ${CMAKE_SOURCE_DIR}/tools/predict-replay/PredictReplayCore.cpp
+  ${CMAKE_SOURCE_DIR}/src/remote/client/OwnUnitPredictor.cpp ${CMAKE_SOURCE_DIR}/src/remote/client/InterpBuffer.cpp
+  ${CMAKE_SOURCE_DIR}/src/remote/client/BeatSynthesis.cpp ${CMAKE_SOURCE_DIR}/src/remote/wire/Quantize.cpp
+  ${CMAKE_SOURCE_DIR}/src/remote/wire/PathLane.cpp ${CMAKE_SOURCE_DIR}/src/remote/net/Datagram.cpp)
+target_include_directories(scfa_predict_replay_tests PRIVATE ${CMAKE_SOURCE_DIR}/src
+  ${CMAKE_SOURCE_DIR}/tools/predict-replay)
+target_link_libraries(scfa_predict_replay_tests PRIVATE scfa_codegen gtest_main)
+set_target_properties(scfa_predict_replay_tests PROPERTIES FOLDER "Tests/Headless")
+add_test(NAME predict_replay COMMAND scfa_predict_replay_tests)
+set_tests_properties(predict_replay PROPERTIES LABELS "Headless")
+
 # Added in our engine implementation (issue #480, docs/playing/TOUCH_CONTROLS.md): the touch controls' gestures
 # (src/platform/touch) and the rules of the touch scheme Griff (src/moho/ui/Griff*.h), on scripted fingers; no engine,
 # SDL or system needed. scfa_codegen holds the floating point to the engine's rules: the gestures' numbers are compared

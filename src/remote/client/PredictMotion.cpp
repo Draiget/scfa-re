@@ -39,9 +39,13 @@ namespace scfa::remote::client
     }
     const auto& physics = static_cast<const moho::RUnitBlueprint*>(blueprint)->Physics;
     motion.maxSpeed = physics.MaxSpeed;
+    motion.maxSpeedReverse = physics.MaxSpeedReverse;
+    motion.backUpDistance = physics.BackUpDistance;
+    motion.rotatesOnSpot = physics.RotateOnSpot != 0u;
     motion.acceleration = physics.MaxAcceleration;
     motion.brake = physics.MaxBrake;
     motion.turnRateDegrees = physics.TurnRate;
+    motion.turnRadius = physics.TurnRadius;
     motion.groundFollow = physics.MotionType == moho::RULEUMT_Land || physics.MotionType == moho::RULEUMT_Biped;
     const bool free = data.mAttachmentParentRef == moho::ToRaw(moho::EEntityIdSentinel::Invalid) &&
       data.mIsBeingBuilt == 0u && data.mIsDead == 0u;
