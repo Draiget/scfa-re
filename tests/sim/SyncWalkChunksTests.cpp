@@ -17,11 +17,13 @@
 #include <gtest/gtest.h>
 
 #include "moho/animation/CAniActor.h"
+#include "moho/sim/CArmyImpl.h"
 #include "moho/sim/Sim.h"
 #include "moho/sim/SimDriver.h"
 #include "moho/sim/SimWorkerPool.h"
 #include "moho/sim/SyncWalkChunks.h"
 #include "moho/sim/UnitUpdateFill.h"
+#include "moho/unit/CUnitCommandQueue.h"
 #include "moho/unit/core/Unit.h"
 #include "scfa/core/containers/ReadArchive.h"
 
@@ -85,6 +87,10 @@ namespace
     moho::SSyncData& packet
   )
   {
+    if (unit.mInterfaceCreated == 0u) {
+      unit.Sync(&packet); // the reference for a unit the client doesn't have
+      return;
+    }
     moho::SSyncWalkResult result;
     unit.RefreshSyncBlock();
     unit.PrepareSyncWalk(result);
@@ -285,6 +291,85 @@ TEST_F(
 
   moho::SetSyncUnitDeltaForPacket(false);
   moho::SetSyncEntityDeltaForPacket(false);
+}
+
+TEST_F(
+  SyncWalkChunks,
+  AHiddenUnitTheClientDoesNotHaveIsDoneByTheWorkers
+)
+{
+  struct SArmyStorage
+  {
+    alignas(moho::CArmyImpl) std::byte bytes[sizeof(moho::CArmyImpl)]{};
+  };
+  struct SQueueStorage
+  {
+    alignas(moho::CUnitCommandQueue) std::byte bytes[sizeof(moho::CUnitCommandQueue)]{};
+  };
+  const auto armyStorage = std::make_unique<SArmyStorage>();
+  const auto queueStorage = std::make_unique<SQueueStorage>();
+  moho::CArmyImpl* const army = reinterpret_cast<moho::CArmyImpl*>(armyStorage->bytes);
+  moho::CUnitCommandQueue* const queue = reinterpret_cast<moho::CUnitCommandQueue*>(queueStorage->bytes);
+  army->mConstDat.mArmyIndex = 1;
+  queue->mNeedsRefresh = true;
+
+  Arrange();
+  for (const std::unique_ptr<moho::Unit>& unit : mUnits) {
+    unit->ArmyRef = army;
+    unit->mInterfaceCreated = 0u;
+    unit->mOnDestroyDispatched = 0u;
+    unit->mQueueRelinkBlocked = 1u;
+    unit->mVarDat.mRequestRefreshUI = 1u;
+  }
+  moho::Unit& withQueue = *mUnits[0];
+  withQueue.CommandQueue = queue;
+  const std::vector<moho::Entity*> list = List();
+
+  const auto walk = [this](moho::SSyncData& packet) {
+    moho::CUnitUpdateFills fills(&packet);
+    ASSERT_TRUE(moho::PrepareSyncChunks(*mSim));
+    (void)moho::PlaceSyncChunks(packet, fills);
+    fills.Finish();
+  };
+
+  mSim->mSyncFilter.focusArmy = 0; // another army looks on
+  moho::SSyncWalkResult result;
+  withQueue.PrepareSyncWalk(result);
+  EXPECT_EQ(result.mKind, moho::SSyncWalkResult::EKind::Nothing);
+  withQueue.mVarDat.mRequestRefreshUI = 1u;
+  moho::SSyncData hidden;
+  walk(hidden);
+  EXPECT_TRUE(hidden.mNewUnits.empty());
+  EXPECT_TRUE(hidden.mUnitUpdates.empty());
+  EXPECT_TRUE(hidden.mUnitHotUpdates.empty());
+  EXPECT_TRUE(hidden.mEntityUpdates.empty());
+  EXPECT_TRUE(hidden.mEntityHotUpdates.empty());
+  EXPECT_TRUE(hidden.mDeleteIds.empty());
+  EXPECT_EQ(List(), list);
+  for (const std::unique_ptr<moho::Unit>& unit : mUnits) {
+    EXPECT_EQ(unit->mInterfaceCreated, 0u);
+    if (!unit->ListIsSingleton()) {
+      EXPECT_EQ(unit->mVarDat.mRequestRefreshUI, 0u);
+    }
+  }
+  EXPECT_TRUE(queue->mNeedsRefresh) << "the queue's flag waits for the unit's first record";
+
+  mSim->mSyncFilter.focusArmy = 1; // its own army
+  moho::SSyncData seen;
+  walk(seen);
+  EXPECT_EQ(seen.mNewUnits.size(), list.size());
+  ASSERT_EQ(seen.mUnitUpdates.size(), list.size());
+  EXPECT_EQ(seen.mEntityUpdates.size(), list.size());
+  EXPECT_FALSE(queue->mNeedsRefresh);
+  for (std::size_t i = 0; i < list.size(); ++i) {
+    EXPECT_EQ(seen.mUnitUpdates[i].mEntityId, list[i]->id_);
+    EXPECT_EQ(seen.mUnitUpdates[i].mVariableData.mDidRefresh, list[i] == &withQueue);
+  }
+
+  for (const std::unique_ptr<moho::Unit>& unit : mUnits) {
+    unit->CommandQueue = nullptr;
+    unit->ArmyRef = nullptr;
+  }
 }
 
 #endif
