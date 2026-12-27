@@ -183,6 +183,17 @@ namespace scfa::setup
   /** Whether a "2.39"-style version is `major`.`minor` or newer. */
   [[nodiscard]] bool GlibcAtLeast(std::string_view version, int major, int minor);
 
+  /** What the Vulkan drivers installed on a Linux system can draw on. */
+  enum class VulkanDrivers
+  {
+    None,         ///< no driver at all: the game can't start
+    SoftwareOnly, ///< only a software renderer (Mesa's llvmpipe): the processor draws, slowly
+    Card,         ///< at least one for graphics cards, whether for this computer's or not
+  };
+
+  /** The drivers that the loader's folders name (icd.d, a .json for each driver). */
+  [[nodiscard]] VulkanDrivers FindVulkanDrivers(const std::vector<std::filesystem::path>& folders);
+
   /** A whole file's bytes, empty when it can't be read. */
   [[nodiscard]] std::string ReadFile(const std::filesystem::path& path);
 

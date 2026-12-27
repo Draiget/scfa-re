@@ -205,6 +205,49 @@ namespace scfa::setup
       const auto output = platform::process::Run(ldconfig, {"-p"}, std::chrono::seconds(10));
       return output && output->out.contains("libvulkan.so.1");
     }
+
+    /** Where the Vulkan loader looks for its drivers. */
+    std::vector<std::filesystem::path> VulkanDriverFolders()
+    {
+      std::vector<std::filesystem::path> folders;
+      for (const std::filesystem::path& base :
+           {Home() / ".config",
+            std::filesystem::path("/etc/xdg"),
+            std::filesystem::path("/etc"),
+            DataHome(),
+            std::filesystem::path("/usr/local/share"),
+            std::filesystem::path("/usr/share")}) {
+        folders.push_back(base / "vulkan" / "icd.d");
+      }
+      const char* const dirs = std::getenv("XDG_DATA_DIRS");
+      for (std::string_view rest = dirs != nullptr ? dirs : ""; !rest.empty();) {
+        const std::size_t colon = rest.find(':');
+        folders.push_back(std::filesystem::path(rest.substr(0, colon)) / "vulkan" / "icd.d");
+        rest = colon == std::string_view::npos ? std::string_view() : rest.substr(colon + 1);
+      }
+      return folders;
+    }
+
+    Check VulkanCheck()
+    {
+      const std::vector<std::string> install = {
+        "Install your distribution's Vulkan loader and driver (e.g. libvulkan1 and mesa-vulkan-drivers)."
+      };
+      if (!VulkanLoader()) {
+        return {"Vulkan", false, true, "libvulkan.so.1 not found; the game draws with Vulkan", install};
+      }
+      // A player who names the drivers in these has chosen them: the loader then leaves the folders out.
+      const bool named = std::getenv("VK_DRIVER_FILES") != nullptr || std::getenv("VK_ICD_FILENAMES") != nullptr;
+      const VulkanDrivers drivers = named ? VulkanDrivers::Card : FindVulkanDrivers(VulkanDriverFolders());
+      if (drivers == VulkanDrivers::None) {
+        return {"Vulkan", false, true, "no Vulkan driver found; the game draws with Vulkan", install};
+      }
+      if (drivers == VulkanDrivers::SoftwareOnly) {
+        return {"Vulkan", false, true, "no driver for a graphics card: the processor would draw, very slowly", install};
+      }
+      // Whether one of them drives this computer's card only the game finds out: it tells its player at the start.
+      return {"Vulkan", true, false, "libvulkan.so.1 and drivers found", {}};
+    }
 #endif
 
 #if SCFA_PLATFORM_MACOS // _MACOS: CrossOver and Whisky keep Windows programs in bottles under ~/Library
@@ -322,17 +365,7 @@ namespace scfa::setup
     } else {
       out.push_back({"glibc", true, false, *version, {}});
     }
-    if (VulkanLoader()) {
-      out.push_back({"Vulkan", true, false, "libvulkan.so.1 found", {}});
-    } else {
-      out.push_back(
-        {"Vulkan",
-         false,
-         true,
-         "libvulkan.so.1 not found; the game draws with Vulkan",
-         {"Install your distribution's Vulkan loader and driver (e.g. libvulkan1 and mesa-vulkan-drivers)."}}
-      );
-    }
+    out.push_back(VulkanCheck());
 #endif
     return out;
   }
