@@ -101,10 +101,9 @@ scfa_tool(MACOS llvm RELEASE 23.1.7
   SHA256 macos-arm64 797b440e00bcd040be72a7df7cc42c438e014740f2f89cef6ba385d149ebcfcc
   SHA256 macos-arm64-zstd 7c49194de54641895c5c965446472552d4619e30170eb8fd9d10eef223919730
   SHA256 macos-arm64-z3 9d81b4530fdd9a5c98cd0874f992f960fecc1408c2f367784b6ac513706d2326)
-scfa_tool(MACOS sdk RELEASE 26.5
+scfa_tool(MACOS sdk RELEASE 27.3
   FREE "Xcode gives the SDK, the linker and the signing. LLVM compiles"
   NEWEST macos-sdk
-  HELD "the newest that GitHub's machine for macOS has: that of its Xcode 26.6"
   NOTES https://developer.apple.com/documentation/xcode-release-notes
   UNASKED "Apple's, which OSV does not have"
   UNCHECKED "it comes with Xcode, which Apple signs; configure compares the version")
@@ -300,29 +299,25 @@ scfa_tool(ALL faf-game-of-call-hashes RELEASE 3835
 # All three numbers: a package with the version of a release takes this very one, and is refused for each other.
 scfa_tool(WINDOWS msvc RELEASE 14.44.35207
   PROOF "it compiles the simulation: recorded games on every system, bit for bit"
-  HELD "the image of the row runner brings it"
+  HELD "a newer one compiles the simulation anew; the image of the row runner has this one too"
   UNASKED "Microsoft's, which OSV does not have"
   UNCHECKED "Microsoft's installer fetches it and compares its own digests")
-scfa_tool(WINDOWS runner RELEASE windows-2022
+scfa_tool(WINDOWS runner RELEASE windows-2025
   FREE "builds or checks, and is in nothing that a player gets"
   NEWEST runner:windows
   NOTES https://github.com/actions/runner-images/releases
   UNASKED "GitHub's own computer, which GitHub brings up to date"
-  # https://github.com/Draiget/scfa-re/actions/runs/41295222768
-  HELD "windows-2025 has MSVC 14.51, whose static runtime imports a DLL that headless's import check refuses"
   UNCHECKED "GitHub starts its own computer by this name")
-scfa_tool(LINUX runner RELEASE ubuntu-24.04
+scfa_tool(LINUX runner RELEASE ubuntu-26.04
   FREE "builds or checks, and is in nothing that a player gets"
   NEWEST runner:ubuntu
   NOTES https://github.com/actions/runner-images/releases
-  HELD "the jobs name packages of this release: raised alone, with a run of each workflow"
   UNASKED "GitHub's own computer, which GitHub brings up to date"
   UNCHECKED "GitHub starts its own computer by this name")
-scfa_tool(LINUX runner-arm64 RELEASE ubuntu-24.04-arm
+scfa_tool(LINUX runner-arm64 RELEASE ubuntu-26.04-arm
   FREE "builds or checks, and is in nothing that a player gets"
   NEWEST runner:ubuntu
   NOTES https://github.com/actions/runner-images/releases
-  HELD "the jobs name packages of this release: raised alone, with a run of each workflow"
   UNASKED "GitHub's own computer, which GitHub brings up to date"
   UNCHECKED "GitHub starts its own computer by this name")
 # For what needs only git and a script. GitHub raises it by itself.
@@ -331,7 +326,8 @@ scfa_tool(LINUX runner-any RELEASE ubuntu-latest
   HELD "its name stays the same"
   UNASKED "GitHub's own computer, which GitHub brings up to date"
   UNCHECKED "GitHub starts its own computer by this name")
-scfa_tool(MACOS runner RELEASE macos-26
+# GitHub names the machine with macOS 27 after its Xcode.
+scfa_tool(MACOS runner RELEASE xcode-27
   FREE "builds or checks, and is in nothing that a player gets"
   NEWEST runner:macos
   NOTES https://github.com/actions/runner-images/releases

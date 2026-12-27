@@ -589,7 +589,7 @@ namespace
     const auto typed = texts.find(kTyped);
     const std::string text = typed == texts.end() ? "" : typed->second;
     for (const char* const part :
-         {"\n  pull_request:\n", "ubuntu-", "macos-", "windows-", "tests/launch/on-each-system.cmake"}) {
+         {"\n  pull_request:\n", "ubuntu-", "xcode-", "windows-", "tests/launch/on-each-system.cmake"}) {
       if (!text.contains(part)) {
         breaches.push_back(
           {kTyped,
@@ -633,7 +633,7 @@ namespace
       windows,
       "not for scfa.cmd"
     );
-    ExpectFound(WorkflowsThatMissTheCommand, Planted(Checkout(), typed, "macos-26, ", ""), typed, "it lost macos-");
+    ExpectFound(WorkflowsThatMissTheCommand, Planted(Checkout(), typed, "xcode-27, ", ""), typed, "it lost xcode-");
     ExpectFound(
       WorkflowsThatMissTheCommand,
       Planted(Checkout(), typed, "  pull_request:\n", "  pull_request:\n    paths: [src/**]\n"),

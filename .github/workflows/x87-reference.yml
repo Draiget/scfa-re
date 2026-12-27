@@ -137,7 +137,7 @@ cache-mode: read
 jobs:
   build:
     if: github.repository == 'Draiget/scfa-re' || github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     env:
       X64: build/check-x87-reference
       ARM64: build/check-x87-reference-android-arm64-release
@@ -205,7 +205,7 @@ jobs:
   compare:
     if: (github.repository == 'Draiget/scfa-re' || github.event_name == 'workflow_dispatch') && needs.build.outputs.parts != '[]'
     needs: build
-    runs-on: ubuntu-24.04-arm
+    runs-on: ubuntu-26.04-arm
     strategy:
       fail-fast: false
       matrix:

@@ -55,7 +55,7 @@ jobs:
       github.event_name == 'workflow_dispatch' ||
       (github.event.workflow_run.event == 'schedule' && github.event.workflow_run.conclusion == 'success')
       )
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     permissions:
       contents: read
       actions: read # the parity run's report
@@ -169,7 +169,7 @@ jobs:
   fa-lua:
     needs: plan
     if: github.repository == 'Draiget/scfa-re' && (needs.plan.outputs.skip != 'true')
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -217,7 +217,7 @@ jobs:
   build:
     needs: [plan, fa-lua]
     if: github.repository == 'Draiget/scfa-re' && (needs.plan.outputs.skip != 'true')
-    runs-on: windows-2022
+    runs-on: windows-2025
     strategy:
       fail-fast: false
       matrix:
@@ -276,7 +276,7 @@ jobs:
   build-linux:
     needs: [plan, fa-lua]
     if: github.repository == 'Draiget/scfa-re' && (needs.plan.outputs.skip != 'true')
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     strategy:
       fail-fast: false
       matrix:
@@ -339,7 +339,7 @@ jobs:
   build-android:
     needs: [plan, fa-lua]
     if: github.repository == 'Draiget/scfa-re' && (needs.plan.outputs.skip != 'true')
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 120
     strategy:
       fail-fast: false
@@ -448,7 +448,7 @@ jobs:
   build-macos:
     needs: [plan, fa-lua]
     if: github.repository == 'Draiget/scfa-re' && (needs.plan.outputs.skip != 'true')
-    runs-on: macos-26
+    runs-on: xcode-27
     strategy:
       fail-fast: false
       matrix:
@@ -517,7 +517,7 @@ jobs:
   check-linux:
     if: github.repository == 'Draiget/scfa-re'
     needs: [plan, build-linux]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -536,7 +536,7 @@ jobs:
       needs.build.result == 'success' && needs.build-linux.result == 'success' &&
       needs.check-linux.result == 'success' && needs.build-android.result == 'success'
     needs: [plan, build, build-linux, check-linux, build-android, build-macos]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     permissions:
       contents: write # the release and its tag
       actions: read # the parity run's report
@@ -655,7 +655,7 @@ jobs:
   docs:
     needs: [plan, release]
     if: github.repository == 'Draiget/scfa-re' && !cancelled() && needs.release.result == 'success'
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     permissions:
       actions: write # starts Docs
     steps:
@@ -676,7 +676,7 @@ jobs:
     # Not for the Mac job alone: a second attempt of it would publish the same release again.
     needs: [plan, fa-lua, build, build-linux, check-linux, build-android, release]
     if: github.repository == 'Draiget/scfa-re' && (!cancelled() && contains(needs.*.result, 'failure') && github.run_attempt < 3 && (github.event_name == 'workflow_run' || inputs.publish))
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     permissions:
       actions: write # starts Nightly retry
     steps:
