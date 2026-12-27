@@ -94,6 +94,20 @@ TEST(
 
 TEST(
   WaterDetailPatch,
+  OnlyPositiveHeightsAddToTheMapsCrests
+)
+{
+  std::string text = ReadWaterHd();
+  ASSERT_TRUE(moho::water::PatchWaterDetail(text).patched);
+  ASSERT_TRUE(moho::water::PatchWaterDetailOcean(text).patched);
+  EXPECT_EQ(Count(text, "abs(simRipple.z)"), 0U);
+  const auto crest = text.find("waveCrest = saturate(waveCrest + ScfaWaveCrest(simRipple))");
+  EXPECT_LT(text.find("simRipple = ScfaWaterRippleSeen("), crest);
+  EXPECT_LT(crest, text.find("water = lerp(water, waveCrestColor"));
+}
+
+TEST(
+  WaterDetailPatch,
   WithoutTheReliefLineTheRestStillPatches
 )
 {

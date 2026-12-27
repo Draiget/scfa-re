@@ -351,7 +351,16 @@ namespace moho::water
       if (!foot.valid) {
         return false;
       }
-      const water::BodyMove move{&instance, &foot, pose, radius, cy - waterElevation};
+      water::BodyMove move{&instance, &foot, pose, radius, cy - waterElevation};
+      // A tick of travel, independent of the frame rate and the number of steps a ship waited in the queue.
+      // Leave sinking bodies and impacts on the ordinary displacement path.
+      if (
+        std::fabs(position.y - waterElevation) < 0.5f &&
+        std::fabs(instance.startTransform.pos_.y - instance.endTransform.pos_.y) < 0.05f
+      ) {
+        move.vx = 10.f * (instance.startTransform.pos_.x - instance.endTransform.pos_.x);
+        move.vz = 10.f * (instance.startTransform.pos_.z - instance.endTransform.pos_.z);
+      }
       if (ren_WaterBodyHold >= 4) {
         Moves().Add(move);
         return true;
@@ -392,14 +401,20 @@ namespace moho::water
           );
         }
       }
-      const float wash = water::WakeWashFoam(foot, pose.values[7], pose.values[9]);
-      const float push = water::kBodyPush * water::SimBodyScale();
+      const auto wake = water::HullWakeResponse(foot, pose.values[7], pose.values[9], move.vx, move.vz);
+      const float push = water::kBodyPush * water::SimBodyScale() * wake.push;
       const float foamScale = water::SimBodyFoamScale();
       const auto emit = [&](const float x, const float z, const float delta) {
         // (a bin of the world is a unit of ground: the volume that came or went is the height of the water it raises
         // there)
-        const float foam = water::BodyFoam(delta, wash) * foamScale;
-        water::SimAddSource(x, z, water::kBodyRadius, push * delta, foam, true);
+        const float dx = x - pose.values[0];
+        const float dz = z - pose.values[2];
+        const float out = wake.Offset(dx, dz);
+        const float foam = wake.Foam(dx, dz, delta) * foamScale;
+        const float contact = wake.Contact(dx, dz, delta);
+        water::SimAddSource(
+          x + out * wake.sideX, z + out * wake.sideZ, water::kBodyRadius, push * delta, foam, true, 0.f, contact
+        );
       };
       if (!Bodies().Update(move.id, bins, emit, false, ren_WaterBodyHold >= 3, room)) {
         return false;

@@ -98,6 +98,55 @@ TEST(
 
 TEST(
   WaterBodyTracker,
+  AShipOpensTheWakeAtItsShouldersWithoutDoublingTheSternTrail
+)
+{
+  using namespace moho::water;
+  HullFoot hull;
+  hull.nx = 4;
+  hull.nz = 12;
+  const float wash = WakeWashFoam(hull, 1.f, 1.f);
+  const auto still = HullWakeResponse(hull, 1.f, 1.f, 0.f, 0.f);
+  const auto slow = HullWakeResponse(hull, 1.f, 1.f, 1.f, 0.f);
+  const auto fast = HullWakeResponse(hull, 1.f, 1.f, 5.f, 0.f);
+  const auto turned = HullWakeResponse(hull, 1.f, 1.f, 0.f, -5.f);
+  const auto longShip = HullWakeResponse(hull, 1.f, 2.f, 5.f, 0.f);
+  EXPECT_FLOAT_EQ(still.push, 1.f);
+  EXPECT_FLOAT_EQ(still.Foam(0.f, 0.f, -1.f), wash);
+  EXPECT_FLOAT_EQ(still.Foam(0.f, 0.f, 1.f), kBodyBowFoam);
+  EXPECT_FLOAT_EQ(still.Offset(2.f, 1.f), 0.f);
+  EXPECT_FLOAT_EQ(fast.Offset(2.f, 0.f), 0.f);
+  EXPECT_GT(fast.Offset(2.f, 1.f), slow.Offset(2.f, 1.f));
+  EXPECT_FLOAT_EQ(fast.Offset(2.f, 1.f), -fast.Offset(2.f, -1.f));
+  EXPECT_FLOAT_EQ(fast.Offset(2.f, 1.f), turned.Offset(1.f, -2.f));
+  EXPECT_LE(fast.Offset(2.f, 4.f), kBodyRadius);
+  EXPECT_GT(fast.Foam(2.f, 1.f, 1.f), fast.Foam(2.f, 0.f, 1.f));
+  const auto narrow = HullWakeResponse(hull, 0.25f, 1.f, 5.f, 0.f);
+  EXPECT_LT(narrow.Offset(2.f, 0.75f), 0.f);
+  EXPECT_GE(narrow.Offset(2.f, 0.75f), -narrow.reach);
+  EXPECT_FLOAT_EQ(narrow.Offset(2.f, -0.5f), 0.f);
+  EXPECT_GT(narrow.Contact(4.f, 0.f, 1.f), fast.Contact(4.f, 0.f, 1.f));
+  EXPECT_FLOAT_EQ(fast.Contact(-4.f, 0.f, 1.f), 0.f);
+  EXPECT_FLOAT_EQ(fast.Contact(4.f, 0.f, -1.f), 0.f);
+  EXPECT_FLOAT_EQ(still.Contact(4.f, 0.f, 1.f), 0.f);
+  EXPECT_GT(fast.Contact(4.f, 1.f, 1.f), slow.Contact(4.f, 1.f, 1.f));
+  EXPECT_FLOAT_EQ(fast.Contact(4.f, 1.f, 1.f), turned.Contact(1.f, -4.f, 1.f));
+  EXPECT_FLOAT_EQ(fast.Contact(4.f, 1.f, 1.f), 2.f * fast.Contact(4.f, 1.f, 0.5f));
+  EXPECT_FLOAT_EQ(narrow.push, fast.push);
+  EXPECT_LT(slow.push, fast.push);
+  EXPECT_LT(longShip.push, fast.push);
+  EXPECT_LT(slow.Foam(4.f, 0.f, 1.f), fast.Foam(4.f, 0.f, 1.f));
+  EXPECT_LT(fast.Foam(-4.f, 0.f, -1.f), fast.Foam(-4.f, 2.f, -1.f));
+  EXPECT_LE(fast.Foam(-4.f, 2.f, -1.f), wash);
+  EXPECT_FLOAT_EQ(fast.Foam(-4.f, 2.f, -1.f), turned.Foam(2.f, 4.f, -1.f));
+  EXPECT_FLOAT_EQ(fast.Foam(-4.f, -2.f, -1.f), fast.Foam(-4.f, 2.f, -1.f));
+  EXPECT_FLOAT_EQ(fast.Foam(0.f, 0.f, 0.f), 0.f);
+  // A deferred water step carries the sum of the missed volume changes.
+  EXPECT_FLOAT_EQ(fast.Foam(-2.f, 1.f, -1.f), 2.f * fast.Foam(-2.f, 1.f, -0.5f));
+}
+
+TEST(
+  WaterBodyTracker,
   TheTwoSidesOfAWakeStillBalance
 )
 {
