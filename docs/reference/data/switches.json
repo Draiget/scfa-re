@@ -10895,7 +10895,7 @@
    "default": "off",
    "startup": "",
    "applies": "",
-   "text": "Runs the sim mods the match's `GameMods` names, and lets a player-hosted lobby launch with sim mods. Without it a match naming any is refused with exit code 4, and so is such a launch, as a sim mod's Lua runs unchecked in the server's sim. For a server whose operator trusts the mods, such as a player hosting on their own PC with the mods they play with; the server's game data must hold the mods (mounted by its `/init` file) and so must each player's game, or their unit lists differ (`MatchContentCheck` reports it)"
+   "text": "Runs the sim mods the match's `GameMods` names, and lets a player-hosted lobby launch with sim mods. In a game with cheats on, players may also send debug commands (`SimLua` among them) and call Lua functions of the sim. Without it a match naming any is refused with exit code 4, and so is such a launch, as a sim mod's Lua runs unchecked in the server's sim. For a server whose operator trusts the mods, such as a player hosting on their own PC with the mods they play with; the server's game data must hold the mods (mounted by its `/init` file) and so must each player's game, or their unit lists differ (`MatchContentCheck` reports it)"
   },
   {
    "names": [

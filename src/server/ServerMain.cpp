@@ -2857,7 +2857,16 @@ namespace
       // FogOfWar is "none".
       const LuaPlus::LuaObject fogOption = config["GameOptions"]["FogOfWar"];
       const bool fogOfWar = !(fogOption.IsString() && std::strcmp(fogOption.GetString(), "none") == 0);
+      // The host of a lobby turns cheats on; whether players' Lua may run here is the operator's to say, as for mods.
+      const scfa::remote::ESeatCheats cheats = !sessionInfo->mLaunchInfo->mCheatsEnabled
+        ? scfa::remote::ESeatCheats::Off
+        : moho::CFG_GetArgOption("--allow-sim-mods", 0, nullptr) ? scfa::remote::ESeatCheats::WithLua
+                                                                 : scfa::remote::ESeatCheats::Units;
+      net->Intake().SetCheats(cheats);
       for (const moho::SLaunchClient& client : roster.Remotes()) {
+        if (const auto seat = pauseSeats.find(client.commandSource); seat != pauseSeats.end()) {
+          seat->second->SetCheats(cheats);
+        }
         std::int32_t playerArmy = -1;
         for (std::size_t army = 0; army < armies.size(); ++army) {
           if (armies[army].mUnitSources.Contains(client.commandSource)) {
