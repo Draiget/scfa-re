@@ -1214,6 +1214,12 @@ namespace scfa::remote::client
         );
       }
       data.mLastTransform = created ? shown : (jumped ? jumpLast : held.data.mCurTransform);
+      if (created && record.jumped && record.jumpStarts) {
+        const wire::QuantizedPosition& start = record.jumpStart;
+        data.mLastTransform.pos_ = moho::math::Vector3f(
+          mCodec.position.x.Decode(start[0]), mCodec.position.y.Decode(start[1]), mCodec.position.z.Decode(start[2])
+        );
+      }
       data.mCurTransform = shown;
       if (!created) {
         // Issue #529: a step longer than any unit moves in a beat (aircraft cover about 3 units): the screen draws the

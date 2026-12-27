@@ -5,6 +5,8 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
+#include <functional>
+#include <string_view>
 
 #include "legacy/containers/String.h"
 #include "legacy/containers/Vector.h"
@@ -193,6 +195,14 @@ namespace moho
    * Finds one registered console command by exact command-name key.
    */
   [[nodiscard]] CConCommand* CON_FindCommand(const char* commandName);
+
+  /// Added in our engine implementation (issue #1042): true for a console variable, not a function, alias or unknown
+  /// name. Only a variable is safe to run before the graphics device exists.
+  [[nodiscard]] bool CON_IsVariable(const char* name);
+
+  /// Added in our engine implementation (issue #1042): runs, in order, the commands of a `/con` list
+  /// (`name=value;command argument`) whose name `wanted` accepts.
+  void CON_ExecuteStartupCommands(std::string_view list, const std::function<bool(const char* name)>& wanted);
 
   /**
    * Lua callback thunk that unwraps `LuaPlus::LuaState*` and dispatches to

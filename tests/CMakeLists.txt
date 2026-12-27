@@ -598,7 +598,8 @@ add_test(NAME fa_lua_overrides COMMAND scfa_fa_lua_tests)
 set_tests_properties(fa_lua_overrides PROPERTIES LABELS "Zip")
 
 # Added in our engine implementation: sealed console lines (moho/console/ConsoleTrailSeal.h).
-add_executable(scfa_console_trail_tests EXCLUDE_FROM_ALL console/ConsoleTrailSealTests.cpp console/ConsoleTrailHookTests.cpp)
+add_executable(scfa_console_trail_tests EXCLUDE_FROM_ALL console/ConsoleTrailSealTests.cpp console/ConsoleTrailHookTests.cpp
+  console/StartupCommandsTests.cpp)
 target_link_libraries(scfa_console_trail_tests PRIVATE scfa_engine gtest_main)
 set_target_properties(scfa_console_trail_tests PROPERTIES FOLDER "Tests/Console")
 add_test(NAME console_trail_seal COMMAND scfa_console_trail_tests)
@@ -873,8 +874,12 @@ set_tests_properties(lua_coroutine PROPERTIES LABELS "Existing")
 
 # Added in our engine implementation: the MSDF font cook (issue #306), with FreeType and msdfgen
 # linked statically.
-add_executable(scfa_msdf_cook_tests EXCLUDE_FROM_ALL font/MsdfFontCookTests.cpp ${CMAKE_SOURCE_DIR}/src/moho/render/font/MsdfFontCook.cpp)
+add_executable(scfa_msdf_cook_tests EXCLUDE_FROM_ALL font/MsdfFontCookTests.cpp
+  ${CMAKE_SOURCE_DIR}/src/moho/render/font/MsdfFontCheck.cpp ${CMAKE_SOURCE_DIR}/src/moho/render/font/MsdfFontCook.cpp)
 target_include_directories(scfa_msdf_cook_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
+include("${CMAKE_SOURCE_DIR}/cmake/ScfaUiFonts.cmake")
+target_compile_definitions(scfa_msdf_cook_tests PRIVATE
+  SCFA_MSDF_TEST_FONT="${SCFA_DEPENDENCIES_DIR}/exo2/${SCFA_UI_FONT_TEXT}")
 target_link_libraries(scfa_msdf_cook_tests PRIVATE scfa_freetype scfa_msdfgen scfa_zstd gtest)
 set_target_properties(scfa_msdf_cook_tests PROPERTIES FOLDER "Tests/Existing")
 add_test(NAME msdf_font_cook COMMAND scfa_msdf_cook_tests)

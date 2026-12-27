@@ -43,7 +43,7 @@ jobs:
   rules:
     if: github.repository == 'Draiget/scfa-re' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
-    container: ubuntu:22.04@sha256:076e7bf82319619f28dd0aa9c02ab34b055ad37100395b4f49a2ffba04fb5e11
+    container: ubuntu:22.04@sha256:f8094bc50f643efc04935a4bc01e4050c7e117cfaefc6653c8215aa876f7762f
     steps:
       # git for the checkout, zstd for the caches the runner's own jobs compress with it.
       - run: apt-get update && apt-get install -y --no-install-recommends git ca-certificates zstd

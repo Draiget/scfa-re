@@ -208,6 +208,19 @@ target_include_directories(scfa_team_colour_mask_tests PRIVATE "${PROJECT_SOURCE
 target_compile_options(scfa_team_colour_mask_tests PRIVATE "SHELL:-include platform/PlatformDefines.h")
 target_link_libraries(scfa_team_colour_mask_tests PRIVATE gtest_main)
 add_test(NAME team_colour_mask COMMAND scfa_team_colour_mask_tests)
+
+# The glyphs of the interface's text, their fit to whole rows and their cache checks.
+# The program has a main of its own, which takes another font file.
+add_executable(scfa_msdf_cook_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/font/MsdfFontCookTests.cpp"
+  "${PROJECT_SOURCE_DIR}/src/moho/render/font/MsdfFontCheck.cpp"
+  "${PROJECT_SOURCE_DIR}/src/moho/render/font/MsdfFontCook.cpp")
+target_include_directories(scfa_msdf_cook_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_compile_options(scfa_msdf_cook_tests PRIVATE "SHELL:-include platform/PlatformDefines.h")
+include(ScfaUiFonts)
+target_compile_definitions(scfa_msdf_cook_tests PRIVATE
+  SCFA_MSDF_TEST_FONT="${SCFA_DEPENDENCIES_DIR}/exo2/${SCFA_UI_FONT_TEXT}")
+target_link_libraries(scfa_msdf_cook_tests PRIVATE scfa_freetype scfa_msdfgen scfa_zstd gtest)
+add_test(NAME msdf_font_cook COMMAND scfa_msdf_cook_tests)
 # The geometry debug view's panel text (moho/render/GeometryDebug.h): pure text.
 add_executable(scfa_geometry_debug_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/render/GeometryDebugTextTests.cpp"
   "${PROJECT_SOURCE_DIR}/src/moho/render/GeometryDebugText.cpp")
@@ -989,8 +1002,10 @@ if(SCFA_PLATFORM_MACOS)
   set_tests_properties(mac_game_mode PROPERTIES LABELS "Shell")
 endif()
 
-# A player's quit arrives in the game (src/platform/sdl/WindowSdl.cpp, issue #881): SDL's dummy driver, no window.
-add_executable(scfa_quit_queue_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/shell/QuitQueueTests.cpp")
+# A player's quit arrives in the game (src/platform/sdl/WindowSdl.cpp, issue #881), and a Linux desktop finds the entry of
+# the game's window: SDL's dummy driver, no window.
+add_executable(scfa_quit_queue_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/shell/QuitQueueTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/shell/DesktopAppIdTests.cpp")
 target_include_directories(scfa_quit_queue_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_link_libraries(scfa_quit_queue_tests PRIVATE
   scfa_sim scfa_client_objs scfa_client_dxc scfa_client_imaging scfa_directxtex_linux gtest_main)

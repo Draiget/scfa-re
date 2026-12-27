@@ -65,7 +65,7 @@ scfa_tool(LINUX oldest-glibc RELEASE 2.34
   UNASKED "a version that players have, not a program"
   UNCHECKED "a version that players have, not a program")
 # The image that the game is built in brings a glibc that near to it.
-scfa_tool(LINUX image RELEASE ubuntu:22.04@sha256:076e7bf82319619f28dd0aa9c02ab34b055ad37100395b4f49a2ffba04fb5e11
+scfa_tool(LINUX image RELEASE ubuntu:22.04@sha256:f8094bc50f643efc04935a4bc01e4050c7e117cfaefc6653c8215aa876f7762f
   FREE "the simulation takes its math from our own code, not from the system"
   HELD "the oldest system that the players' computers have decides it, not the newest image"
   UNASKED "an image of a whole system: OSV has its packages, not the image")
@@ -751,7 +751,7 @@ scfa_image(distroless RELEASE gcr.io/distroless/static-debian13:nonroot@sha256:8
   NOTES https://www.debian.org/releases/
   UNASKED "an image of a whole system: OSV has its packages, not the image"
   FOR "mpemu-server (tools/deploy): nothing but the program")
-scfa_image(server RELEASE ubuntu:24.04@sha256:fe81560990fae86dc4743202b2cb4d3df98d0bcf949173cecef15ce1127ef852
+scfa_image(server RELEASE ubuntu:24.04@sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134f690a5521a22e7904249ed82f09
   PROOF "the C library of this image plays the simulation: recorded games in it"
   NEWEST ubuntu-lts
   NOTES https://documentation.ubuntu.com/release-notes/
@@ -797,7 +797,7 @@ scfa_image(linux-check-arch RELEASE archlinux:latest@sha256:ff915a70e9b20e35d4bd
   HELD "the tag stays: tool-updates.yml says when it has other bytes, and these images are raised together"
   UNASKED "an image of a whole system: OSV has its packages, not the image"
   FOR "the package of a release loads there: the base of SteamOS too")
-scfa_image(linux-check-tumbleweed RELEASE opensuse/tumbleweed:latest@sha256:58e0c9b4c0acd41f9a3ed2cac829ece213b102b99eee9fd71e528c68cc865691
+scfa_image(linux-check-tumbleweed RELEASE opensuse/tumbleweed:latest@sha256:98bb6284bb0a2a520d253089a5393cc2ab9c3acfb9580515f2cbff0e233fef8e
   FREE "builds or checks, and is in nothing that a player gets"
   HELD "the tag stays: tool-updates.yml says when it has other bytes, and these images are raised together"
   UNASKED "an image of a whole system: OSV has its packages, not the image"

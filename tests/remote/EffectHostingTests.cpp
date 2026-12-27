@@ -2196,3 +2196,75 @@ TEST(
   EXPECT_EQ(leadCallsBefore, 2);
   EXPECT_EQ(leadCallsAfter, 1) << "SetEffectLead called after HostEffects must replace mHosted's callback";
 }
+
+TEST(
+  EffectHosting,
+  SyncRebuilderUsesJumpStartForNewlyCreatedEntity
+)
+{
+  using scfa::remote::client::CSyncRebuilder;
+  using scfa::remote::wire::SEntityRecord;
+  using scfa::remote::wire::SFrameCodec;
+  using scfa::remote::wire::SViewFrame;
+
+  SFrameCodec codec;
+  codec.position = scfa::remote::wire::SPositionQuantizer::ForMap(1024.0f, 1024.0f);
+  CSyncRebuilder rebuilder(codec, {}, {});
+
+  constexpr std::uint32_t kProjId = 0x10000000u;
+  constexpr std::uint32_t kStaticId = 0x00000001u;
+  const float muzzleX = 649.04f;
+  const float muzzleY = 20.00f;
+  const float muzzleZ = 350.47f;
+  const float endX = 653.73f;
+  const float endY = 19.86f;
+  const float endZ = 350.47f;
+
+  SViewFrame frame;
+  frame.frameId = 1u;
+  frame.beat = 55u;
+
+  SEntityRecord staticRec;
+  staticRec.id = kStaticId;
+  staticRec.isUnit = false;
+  staticRec.farPosition = false;
+  staticRec.position = {
+    codec.position.x.Encode(muzzleX), codec.position.y.Encode(muzzleY), codec.position.z.Encode(muzzleZ)
+  };
+  staticRec.yawOnly = true;
+  staticRec.orientation = 0u;
+  frame.entities.push_back(staticRec);
+
+  SEntityRecord projRec;
+  projRec.id = kProjId;
+  projRec.isUnit = false;
+  projRec.farPosition = false;
+  projRec.position = {codec.position.x.Encode(endX), codec.position.y.Encode(endY), codec.position.z.Encode(endZ)};
+  projRec.jumped = true;
+  projRec.jumpStarts = true;
+  projRec.jumpStart = {
+    codec.position.x.Encode(muzzleX), codec.position.y.Encode(muzzleY), codec.position.z.Encode(muzzleZ)
+  };
+  projRec.yawOnly = true;
+  projRec.orientation = 0u;
+  frame.entities.push_back(projRec);
+
+  moho::SSyncData sync;
+  ASSERT_TRUE(rebuilder.ApplyFrame(std::move(frame), 0u, sync));
+
+  // Stationary new entity has mLastTransform == mCurTransform.
+  CSyncRebuilder::SHeldView staticView;
+  ASSERT_TRUE(rebuilder.FindHeld(kStaticId, false, staticView) && staticView.data != nullptr);
+  EXPECT_EQ(staticView.data->mLastTransform.pos_, staticView.data->mCurTransform.pos_);
+
+  // Projectile that already moved during its spawn tick keeps its muzzle start in mLastTransform.
+  CSyncRebuilder::SHeldView projView;
+  ASSERT_TRUE(rebuilder.FindHeld(kProjId, false, projView) && projView.data != nullptr);
+  EXPECT_NEAR(projView.data->mLastTransform.pos_.x, muzzleX, codec.position.x.step * 2.0f);
+  EXPECT_NEAR(projView.data->mLastTransform.pos_.y, muzzleY, codec.position.y.step * 2.0f);
+  EXPECT_NEAR(projView.data->mLastTransform.pos_.z, muzzleZ, codec.position.z.step * 2.0f);
+  EXPECT_NEAR(projView.data->mCurTransform.pos_.x, endX, codec.position.x.step * 2.0f);
+  EXPECT_NEAR(projView.data->mCurTransform.pos_.y, endY, codec.position.y.step * 2.0f);
+  EXPECT_NEAR(projView.data->mCurTransform.pos_.z, endZ, codec.position.z.step * 2.0f);
+  EXPECT_EQ(rebuilder.Stats().jumps, 0u) << "spawn-tick jumpStart must not count as a mid-life warp";
+}

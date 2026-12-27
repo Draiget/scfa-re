@@ -228,6 +228,7 @@ Strings = {
     ['Highlight friends'] = 'Выделять друзей',
     ['Hide private'] = 'Скрыть закрытые',
     ['Hide sim mods'] = 'Скрыть игровые моды',
+    ['Show map icons'] = 'Миниатюры карт',
     ['Show started'] = 'Показать начатые',
     ['Filters'] = 'Фильтры',
     ['Sort by'] = 'Сортировка',

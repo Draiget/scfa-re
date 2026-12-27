@@ -8,7 +8,8 @@
 # In each image `ldd -r` must resolve every library and symbol of ForgedAlliance and of the DXC
 # libraries (a weak version glibc lacks is fine: libfaf-glibc-compat.so has those functions), and
 # scfa-launch must run. Libraries the engine opens only while it runs (Vulkan, X11 or Wayland, audio)
-# are not checked: those come from the desktop.
+# are not checked: those come from the desktop. The picture that setup's menu and desktop entries
+# name must be in the package.
 set -euo pipefail
 
 tarball="$1"
@@ -32,6 +33,10 @@ tar -xzf "$tarball" -C "$unpack"
 chmod 0755 "$unpack"
 
 failed=0
+if [ ! -s "$unpack/scfa-re.png" ]; then
+  echo "check-package: FAILED: scfa-re.png, the picture of setup's entries, is missing" >&2
+  failed=1
+fi
 for image in "${images[@]}"; do
   echo "--- $image"
   # MSYS (Git Bash) would rewrite the container paths into Windows ones.
