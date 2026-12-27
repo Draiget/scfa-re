@@ -1845,15 +1845,18 @@ void moho::WRenViewport::RenderWorldView(
   // frame, mapped into the head just before the post passes (EndView below); the scope puts the head back on any
   // other way out, also when a pass throws.
   //
-  // Added in our engine implementation (render scale): the float frame is the head's size and takes the head's
-  // target slots, which a scaled world has already filled with its smaller targets, so the two do not mix: while the
-  // world is drawn scaled (ren_RenderScale below 100 %), it is drawn without the float frame.
+  // Added in our engine implementation (render scale): the head's target slots already hold the scaled world's smaller
+  // targets, so the float frame is made their size, and the tone map runs into the scaled colour target before the
+  // scaled view is upscaled into the head.
   const bool worldDrawnScaled = sActiveScaledWorld != nullptr && sActiveScaledWorld->active;
   const moho::HdrRenderer::ViewScope hdrScope{};
-  if (
-    worldView == begin && !worldDrawnScaled && !RenderAdditionsDisabled() && !moho::TemporalAA::Get().PreviewRender()
-  ) {
-    (void)moho::HdrRenderer::Get().BeginView(mHead, mPrimaryTargetLocks[mHead]);
+  if (worldView == begin && !RenderAdditionsDisabled() && !moho::TemporalAA::Get().PreviewRender()) {
+    (void)moho::HdrRenderer::Get().BeginView(
+      mHead,
+      mPrimaryTargetLocks[mHead],
+      worldDrawnScaled ? sActiveScaledWorld->width : 0,
+      worldDrawnScaled ? sActiveScaledWorld->height : 0
+    );
   }
 
   // Ground clutter, refreshed once per frame off the primary world view.
@@ -2818,7 +2821,16 @@ void moho::WRenViewport::RenderCompositeTerrain(
   // Added in our engine implementation (ren_Grass): the terrain pass copies the ground before its decals, and the copy
   // after them marks where they lie, so the grass keeps off them.
   moho::GrassCover& grass = moho::GrassCover::Get();
-  grass.BeginFrame(mHead, mScreenPos.x, mScreenPos.y, mScreenSize.x, mScreenSize.y);
+  const bool groundDrawnScaled = sActiveScaledWorld != nullptr && sActiveScaledWorld->active;
+  grass.BeginFrame(
+    mHead,
+    mScreenPos.x,
+    mScreenPos.y,
+    mScreenSize.x,
+    mScreenSize.y,
+    groundDrawnScaled ? sActiveScaledWorld->width : 0,
+    groundDrawnScaled ? sActiveScaledWorld->height : 0
+  );
   (void)terrain->DrawNormals(
     moho::REN_GetGameTick(), moho::REN_GetSimDeltaSeconds(), mPrimaryTargetLocks[mHead], shadowContext
   );

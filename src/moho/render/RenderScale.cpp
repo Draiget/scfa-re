@@ -113,9 +113,8 @@ namespace moho
 
   namespace
   {
-    // HDR lighting takes the head's full-size targets and stays off while the world is drawn into smaller ones
-    // (RenderWorldView). A scale the player chose does that; Default, which nobody chose, leaves HDR its full size.
-    // Temporal anti-aliasing scales within the full-size targets, so there both work.
+    // HDR lighting is drawn at the size of the world, so a scale the player chose applies to it too. Default, which
+    // nobody chose, leaves HDR its full size, unless temporal anti-aliasing runs, which does its own scaling.
     [[nodiscard]] bool HdrKeepsDefaultFullSize()
     {
       scfa::gal::Device* const device = scfa::gal::Device::GetInstance();
@@ -135,7 +134,7 @@ namespace moho
     }
     const scfa::gal::PictureSizeShare picture = REN_PictureShare(windowWidth, windowHeight);
     if (ren_RenderScale < 0.0f && HdrKeepsDefaultFullSize()) {
-      // The size chosen for full screen stays: HDR lighting is then off, as in every picture smaller than the window.
+      // The size chosen for full screen stays, and HDR lighting is drawn at it.
       return scfa::gal::RenderScaleWithin(
         REN_BackdropScaleFor(REN_BackdropActive(), picture.ofWindow, ren_BackdropScale), picture
       );
