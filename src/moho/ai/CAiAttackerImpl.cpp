@@ -1410,6 +1410,18 @@ void CAiAttackerImpl::Stop()
 }
 
 /**
+ * Added in our engine implementation: every weapon of the unit lets go of its target.
+ */
+void CAiAttackerImpl::DropWeaponTargets()
+{
+  for (int index = 0; index < GetWeaponCount(); ++index) {
+    CAiTarget noTarget{};
+    noTarget.targetPoint = -1;
+    GetWeapon(index)->SetTarget(&noTarget);
+  }
+}
+
+/**
  * Stores a new targeting state into `mReportingState` and broadcasts it to the attacker's listeners, but only
  * when the value actually changes.
  */

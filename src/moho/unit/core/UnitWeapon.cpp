@@ -1771,7 +1771,11 @@ namespace moho
     const RUnitBlueprint* const unitBlueprint = weapon->mUnit->GetBlueprint();
     LuaPlus::LuaObject blueprintObject = unitBlueprint->GetLuaBlueprint(state);
     LuaPlus::LuaObject weaponArrayObject = blueprintObject["Weapon"];
-    LuaPlus::LuaObject weaponEntryObject = weaponArrayObject[weapon->mWeaponIndex + 1];
+    // Added in our engine implementation: a weapon's number leaves out the dummy weapons before it, the list doesn't.
+    const int listIndex = SCFA_IsSimFixActive(EScfaSimFix::UnitRuleFixes) && weapon->mWeaponBlueprint != nullptr
+      ? static_cast<int>(weapon->mWeaponBlueprint->WeaponIndex)
+      : weapon->mWeaponIndex;
+    LuaPlus::LuaObject weaponEntryObject = weaponArrayObject[listIndex + 1];
     weaponEntryObject.PushStack(state);
     return 1;
   }
