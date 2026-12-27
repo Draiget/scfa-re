@@ -601,6 +601,7 @@ namespace
     }
 
     std::string notice;
+    std::string refusal; // why FAF refused the last request to host or join; empty with each new one
     FafSocial social;
     /// The last hand-off of the sign-in page to the browser: "" (none yet), "opening", "opened", or why it failed. A
     /// thread of its own writes it, as the shell can take a moment.
@@ -999,12 +1000,25 @@ namespace
     return true;
   }
 
+  /** What the last game or refusal left is over once FAF is asked again: the next refusal is about this request. */
+  void ForgetLastAnswer(
+    Service& s
+  )
+  {
+    s.refusal.clear();
+    if (s.match == MatchState::Failed) {
+      s.match = MatchState::Idle;
+      s.matchMessage.clear();
+    }
+  }
+
   /** Asks FAF to host `request`, keeping its map for the game_launch that follows. */
   std::expected<void, std::string> HostOnFaf(
     Service& s,
     const FafHostRequest& request
   )
   {
+    ForgetLastAnswer(s);
     auto sent = s.lobby.HostGame(request);
     s.hostedMap = sent ? request.mapname : std::string();
     return sent;
@@ -1017,6 +1031,7 @@ namespace
     const std::string& password
   )
   {
+    ForgetLastAnswer(s);
     s.hostedMap.clear();
     return s.lobby.JoinGame(uid, password);
   }
@@ -1563,8 +1578,8 @@ namespace
   }
 
   /**
-   * table FafOnline_Status(): signIn, message, code, url, pageOpen, secondsLeft, login; lobby, lobbyMessage, notice;
-   * match, matchMessage; matchmaking; loadedMod; servers, serversMessage, serverCount (our control services);
+   * table FafOnline_Status(): signIn, message, code, url, pageOpen, secondsLeft, login; lobby, lobbyMessage, notice,
+   * refusal; match, matchMessage; matchmaking; loadedMod; servers, serversMessage, serverCount (our control services);
    * serviceList.
    */
   int StatusBody(
@@ -1602,6 +1617,7 @@ namespace
     }
     SetField(L, "lobbyRetryIn", std::ceil(retryIn)); // seconds to the next try after a failure; 0: none planned
     SetField(L, "notice", s.notice);
+    SetField(L, "refusal", s.refusal);
     SetField(L, "match", MatchStateName(s.match));
     // The FAF game the match is (its uid in FafOnline_Games), for the lobby screen's title and rules.
     SetField(L, "matchGame", s.match == MatchState::Idle ? std::string() : s.launch.uid);
@@ -4849,6 +4865,8 @@ namespace
         s.handoffStep = 3;
       } else if (s.match == MatchState::Failed) {
         EndHandoff(s, "failed", s.matchMessage);
+      } else if (intent.kind != HandoffIntent::Kind::Queue && s.match == MatchState::Idle && !s.refusal.empty()) {
+        EndHandoff(s, "failed", "FAF refused the game: " + s.refusal);
       } else if (
         intent.kind != HandoffIntent::Kind::Queue && s.match == MatchState::Idle &&
         now - s.handoffSince > std::chrono::seconds(60)
@@ -5309,8 +5327,13 @@ void moho::ONLINE_Frame()
       s.partyMembers.clear();
       s.partyNote = "You were removed from the party.";
       LogLine("party: removed from the party");
+    } else if (std::string why = FafServerSession::GameRefusal(message); !why.empty()) {
+      s.refusal = std::move(why);
+      LogLine(("FAF refused: " + s.refusal).c_str());
     } else if (command == "notice") {
       s.notice = message.String("text");
+    } else if (command == "failed_message") {
+      LogLine(("FAF refused a message: " + message.String("message")).c_str());
     } else if (command == "game_launch") {
       // A matched game starts as any other; the search is over.
       s.matchmaking = "idle";
