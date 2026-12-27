@@ -62,8 +62,8 @@ namespace moho
       float at[3]{};
       float radius = 0.0f;
       float seed = 0.0f;
-      std::array<float, 4> scatter{}; // half width, half depth, heading on the ground, piece count
-      double goneAt = 0.0; // seconds
+      std::array<float, 4> scatter{}; // half width, half depth, heading, geometric mean half span
+      double goneAt = 0.0;            // seconds
     };
 
     scfa::gal::Device* mDevice = nullptr;

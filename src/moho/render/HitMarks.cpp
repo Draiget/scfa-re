@@ -197,6 +197,8 @@ namespace moho
         draw.vertexEntry = "MarkVS";
         draw.pixelEntry = "MarkPS";
         draw.blend = scfa::gal::GpuBlend::MultiplyDouble;
+        // Like the scraps, the first impact can arrive with a whole wave of wrecks.
+        draw.prepareForBoundTargets = true;
         mProgram = device->CreateGpuProgram(draw);
         scfa::gal::GpuProgramDesc copy{};
         copy.source = source.c_str();
