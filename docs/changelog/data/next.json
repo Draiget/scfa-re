@@ -1,8 +1,8 @@
 {
   "version": "next",
-  "date": "2026-12-26",
+  "date": "2026-12-27",
   "previous": "2026.12.005",
-  "commit": "cda320046c1fd6e0dada5fd9315d47795df43945",
+  "commit": "df5f992c9fd5d161de554985e1dbcc9bf7930e98",
   "areas": [
     {
       "name": "Speed",
@@ -211,6 +211,76 @@
           "pulls": [
             1202
           ]
+        },
+        {
+          "type": "fixed",
+          "text": "The options of a running match no longer list what needs a restart of the game, such as the Graphics API. These are in the launcher's options.",
+          "commits": [
+            "fd2dc1974"
+          ],
+          "pulls": [
+            1226
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "The room of a skirmish has \"Load save\", so a saved skirmish can go on without starting another game first.",
+          "commits": [
+            "9685142f6"
+          ],
+          "pulls": [
+            1227
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "The camera no longer spins once round itself in the middle of a mission's cutscene.",
+          "commits": [
+            "11a442272"
+          ],
+          "pulls": [
+            1234
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "The text of the save vote stays inside its panel, however long it is.",
+          "commits": [
+            "86ca733de"
+          ],
+          "pulls": [
+            1243
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "The camera turns back at the same speed at every frame rate after you rotate it.",
+          "commits": [
+            "bef22bd2c"
+          ],
+          "pulls": [
+            1248
+          ]
+        },
+        {
+          "type": "new",
+          "text": "Turn on Show map icons in Custom Games to see a small map at the start of each list row.",
+          "commits": [
+            "0948a9a9a"
+          ],
+          "pulls": [
+            1277
+          ]
+        },
+        {
+          "type": "new",
+          "text": "Turn on Highlight friends in Custom Games for a green background on rows with a friend playing or watching.",
+          "commits": [
+            "4a68ba2e0"
+          ],
+          "pulls": [
+            1278
+          ]
         }
       ]
     },
@@ -388,6 +458,36 @@
           "pulls": [
             1215
           ]
+        },
+        {
+          "type": "fixed",
+          "text": "Small letters and numbers of the interface are sharper: their top row of pixels is as clear as the rest.",
+          "commits": [
+            "25e529bdf"
+          ],
+          "pulls": [
+            1235
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Wrecks show more of the burnt metal, their scraps are smaller and fit the size of the unit, and the first wreck of a match no longer causes a pause on Direct3D 12.",
+          "commits": [
+            "b263c0394"
+          ],
+          "pulls": [
+            1229
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Overlapping explosions no longer turn grass blue, and more of the ground shows through the ash around craters and wrecks.",
+          "commits": [
+            "58a8ab127"
+          ],
+          "pulls": [
+            1267
+          ]
         }
       ]
     },
@@ -426,6 +526,26 @@
           ],
           "pulls": [
             1212
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "In games on our servers tracks, footprints and scorch marks fade again, and the game no longer takes more and more memory the longer it runs.",
+          "commits": [
+            "e3c598c86"
+          ],
+          "pulls": [
+            1233
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Cheats work in a game on our servers when the lobby has them enabled.",
+          "commits": [
+            "df5f992c9"
+          ],
+          "pulls": [
+            1249
           ]
         }
       ]
@@ -562,6 +682,46 @@
           ],
           "pulls": [
             1199
+          ]
+        },
+        {
+          "type": "new",
+          "text": "On Linux the game has its icon in the menu and the task bar, and setup puts it on the desktop too; if you only update, run setup once for that.",
+          "commits": [
+            "c47c99162"
+          ],
+          "pulls": [
+            1230
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "In games on our servers a projectile leaves the barrel it is fired from, instead of appearing a little way ahead of it.",
+          "commits": [
+            "ffa102ae0"
+          ],
+          "pulls": [
+            1242
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "On Linux, setup warns when there is no Vulkan driver, or only one that draws with the processor.",
+          "commits": [
+            "5b3fa4ba6"
+          ],
+          "pulls": [
+            1258
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "On a computer without a driver for its graphics card the game starts on settings that the processor can draw, and the launcher says why the game is slow.",
+          "commits": [
+            "3d6ded82d"
+          ],
+          "pulls": [
+            1255
           ]
         }
       ]
