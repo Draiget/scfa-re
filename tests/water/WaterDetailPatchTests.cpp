@@ -121,3 +121,22 @@ TEST(
   EXPECT_LT(text.find("simRipple = ScfaWaterRippleSeen("), crest);
   EXPECT_LT(crest, text.find("water = lerp(water, waveCrestColor"));
 }
+
+TEST(
+  WaterDetailPatch,
+  SurfaceReliefAndReflectionsUseTheSameWaterline
+)
+{
+  std::string text = ReadWaterHd();
+  ASSERT_TRUE(moho::water::PatchWaterDetail(text).patched);
+  ASSERT_TRUE(moho::water::PatchWaterDetailOcean(text).patched);
+  const auto hull = text.find("ScfaLift scfaLip = ScfaAtHull(");
+  const auto bend = text.find("scfaBend *= (1.0 - 0.35*scfaLip.touch)");
+  const auto relief = text.find("float2 scfaExcessSlope = scfaBend");
+  ASSERT_NE(hull, std::string::npos);
+  EXPECT_LT(hull, bend);
+  EXPECT_LT(bend, relief);
+  EXPECT_LT(relief, text.find("water = ScfaWaveLight("));
+  EXPECT_EQ(Count(text, "water = ScfaWaveLight("), 1U);
+  EXPECT_EQ(Count(text, "scfaLip.braid>0.002 && filterWidth<0.032 && waterSimParams2.z>0.0"), 1U);
+}

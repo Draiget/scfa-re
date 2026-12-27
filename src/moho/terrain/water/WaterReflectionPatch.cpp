@@ -83,6 +83,26 @@ float ScfaWaterShadow(float3 position)
     return lerp(1.0, texel.g, reach);
 }
 
+// The apparent size of a penumbra grows as the receiver leaves the hull.
+// Filter the shadow before compositing the reflections. Water colour,
+// whitecaps and the normal at the wet edge keep their local contrast.
+float ScfaHullLight(float3 p, float extent, float close, float2 ripple)
+{
+    float c = ScfaWaterShadow(p);
+    [branch] if (extent <= 0.001 || waterShadowParams.x <= 0.0) return c;
+    float s = lerp(0.186,0.055,close);
+    float3 shift=float3(ripple.x,0,ripple.y)*0.13;
+    float3 u=float3(0.93,0,0.37)*s, v=float3(-0.37,0,0.93)*s;
+    float3 q=p+shift;
+    float shade = 0.14*c;
+    shade += 0.128*(ScfaWaterShadow(q+u*0.56)+ScfaWaterShadow(q-u*0.56)
+                   + ScfaWaterShadow(q+v*0.56)+ScfaWaterShadow(q-v*0.56));
+    float3 a=(u+v)*0.803,b=(u-v)*0.803;
+    shade += 0.087*(ScfaWaterShadow(q+a)+ScfaWaterShadow(q-a)
+                   + ScfaWaterShadow(q+b)+ScfaWaterShadow(q-b));
+    return lerp(c,lerp(1.0,shade,0.60+0.25*close),saturate(extent));
+}
+
 // The debug views 10 to 13 of ren_WaterSSRDebug: what the shadow map holds at the water point (G, R, the distance to the caster, the coordinate).
 float3 ScfaWaterShadowDebug(float3 position, float mode)
 {
@@ -469,6 +489,14 @@ float4 ScfaWaterReflection(float3 position, float3 view, float3 normal, float2 s
       text.find(shader),
       std::string(text.contains("float4 ScfaWaterRipple(") ? "#define SCFA_WATER_SIM 1\n" : "") + kDeclarations
     );
+    if (text.contains("ScfaLift scfaLip")) {
+      const std::string call = "ScfaWaterShadow(ViewPosition - inV.mViewVec)";
+      if (const auto p = text.find(call); p != std::string::npos) {
+        text.replace(
+          p, call.size(), "ScfaHullLight(ViewPosition - inV.mViewVec,scfaLip.nearby,scfaLip.touch,scfaLip.slope)"
+        );
+      }
+    }
     source = std::move(text);
     result.patched = true;
     return result;
@@ -520,6 +548,12 @@ float4 ScfaWaterReflection(float3 position, float3 view, float3 normal, float2 s
       !replace("if (WaterHdEnabled > 0.5) {", "if (WaterHdEnabled > 0.5 && waterSsrParams2.y < 0.5) {")
     ) {
       return result;
+    }
+    if (text.contains("ScfaLift scfaLip")) {
+      const std::string call = "ScfaWaterShadow(worldPos)";
+      if (const auto p = text.find(call); p != std::string::npos) {
+        text.replace(p, call.size(), "ScfaHullLight(worldPos,scfaLip.nearby,scfaLip.touch,scfaLip.slope)");
+      }
     }
     source = std::move(text);
     result.patched = true;

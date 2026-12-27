@@ -12,6 +12,7 @@
 #include "moho/terrain/water/WaterSourceMask.h"
 #include "moho/terrain/water/HullDisplacement.h"
 #include "moho/terrain/water/HullFoot.h"
+#include "moho/terrain/water/WaterlineGrid.h"
 
 TEST(
   WaterBodyTracker,
@@ -552,4 +553,70 @@ TEST(
   bins = {{2, 0, 3.0f}};
   EXPECT_TRUE(tracker.Update(&ship, bins, emit, false, false, 2U));
   EXPECT_EQ(changes, (std::vector<float>{-3.0f, 3.0f}));
+}
+
+TEST(
+  WaterlineGrid,
+  ACloseFormationCanUseAllRowsWithoutAliasingTheFirstOne
+)
+{
+  using namespace moho::water;
+  std::vector<WetBow> ships;
+  for (int z = 0; z < 8; ++z) {
+    for (int x = 0; x < 12; ++x) {
+      ships.push_back(
+        {(x - 5.5f) * 4.f,
+         (z - 3.5f) * 5.f,
+         0.f,
+         1.f,
+         2.f,
+         0.1f,
+         0.2f,
+         0.3f,
+         0.6f,
+         0.f,
+         0.f,
+         6.f,
+         0.3f,
+         0.25f,
+         0.1f,
+         1.f}
+      );
+    }
+  }
+  WaterlineGrid grid;
+  grid.Build(ships, 0.f, 0.f);
+  ASSERT_EQ(grid.used, 96U);
+  std::array<bool, WaterlineGrid::kCapacity> seen{};
+  for (const float cell : grid.cells) {
+    unsigned keys = static_cast<unsigned>(cell);
+    for (int i = 0; keys; ++i, keys >>= 7U) {
+      ASSERT_LT(i, 3);
+      const unsigned index = (keys & 127U) - 1U;
+      ASSERT_LT(index, grid.used);
+      seen[index] = true;
+    }
+  }
+  EXPECT_EQ(std::count(seen.begin(), seen.end(), true), 96);
+}
+
+TEST(
+  WaterlineGrid,
+  FullTileKeepsTheClosestHullsAndDoesNotWrap
+)
+{
+  using namespace moho::water;
+  WetBow bow{3.f, 4.f, 0.f, 1.f, 1.f, 0.25f, 0.5f, 0.5f, 0.f, 0.f, 0.f, 5.f, 0.5f, 0.5f, 0.25f, 1.f};
+  std::vector<WetBow> ships;
+  for (int i = 13; i > 0; --i) {
+    bow.x = 3.f + 0.1f * i;
+    ships.push_back(bow);
+  }
+  WaterlineGrid grid;
+  grid.Build(ships, 0.f, 0.f);
+  ASSERT_EQ(grid.used, 12U);
+  EXPECT_EQ(grid.overflow, 1U);
+  EXPECT_FLOAT_EQ(grid.rows[0], 3.1f);
+  EXPECT_FLOAT_EQ(grid.rows[11 * 12], 4.2f);
+  EXPECT_FLOAT_EQ(grid.rows[6], 128.f * 65536.f + 255.f * 256.f + 255.f);
 }

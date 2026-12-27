@@ -119,7 +119,8 @@ namespace moho::water
       const float side = std::min(1.f, std::fabs(x * acrossX + z * acrossZ));
       if (delta >= 0.f) {
         // The bow sheds water at both shoulders. The bin's change in draft sets how much breaks.
-        return kBodyBowFoam * delta * (1.f + run * (0.5f + side));
+        const float bow = std::min(delta, Contact(x, z, delta));
+        return kBodyBowFoam * (delta + bow * run * (0.35f + side));
       }
       // Leave room down the middle for the original stern particles.
       return BodyFoam(delta, wash * (1.f - 0.65f * run * (1.f - side * side)));

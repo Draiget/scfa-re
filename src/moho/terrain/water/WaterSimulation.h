@@ -48,8 +48,7 @@ namespace moho::water
     float strength,
     float foam = 0.0f,
     bool shown = false,
-    float kind = 0.0f,
-    float contact = 0.0f
+    float kind = 0.0f
   );
 
   // How strongly the wakes of ships and the splashes of impacts push the water, as factors (1 = the tuned default):
