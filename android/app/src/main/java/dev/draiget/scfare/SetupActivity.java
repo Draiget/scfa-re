@@ -43,9 +43,11 @@ import java.net.SocketTimeoutException;
 import java.text.SimpleDateFormat;
 import java.util.Collections;
 import java.util.Date;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -590,7 +592,7 @@ public class SetupActivity extends Activity {
     }
 
     /** FAF's newest game files, each package from the computer's share `pc` when it has FAF's (null: none). */
-    private GameFiles.Result fromFaf(PcShare.Offer pc, GameFiles.Progress progress) {
+    private GameFiles.Result fromFaf(PcShare.Offer pc, Set<String> forcePaths, GameFiles.Progress progress) {
         String version;
         try {
             version = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
@@ -599,7 +601,7 @@ public class SetupActivity extends Activity {
         }
         FafFiles faf = new FafFiles(version, cancelled);
         try {
-            return faf.download(this, faf.newest(), pc, progress);
+            return faf.download(this, faf.newest(), pc, forcePaths, progress);
         } catch (PcShare.Cancelled e) {
             return GameFiles.Result.of(GameFiles.Result.Status.CANCELLED);
         } catch (IOException e) {
@@ -932,17 +934,14 @@ public class SetupActivity extends Activity {
     }
 
     private void receive(String host, int port, String pin, boolean withMods, boolean fa, boolean faf,
-                         boolean repairMode, PcShare.Offer existingOffer, List<File> deleteBeforeRepair) {
+                         boolean repairMode, PcShare.Offer existingOffer, Set<String> forceRepairPaths) {
         if (busy) {
             return;
         }
         pcTransferActive = true;
         AtomicReference<PcShare.Offer> offer = new AtomicReference<>();
-        Job fafJob = progress -> fromFaf(offer.get(), progress);
+        Job fafJob = progress -> fromFaf(offer.get(), forceRepairPaths, progress);
         Job first = progress -> {
-            if (deleteBeforeRepair != null && !deleteBeforeRepair.isEmpty()) {
-                GameFiles.deleteFiles(GameFiles.home(this), deleteBeforeRepair);
-            }
             if (existingOffer != null) {
                 offer.set(existingOffer);
                 activeOffer = existingOffer;
@@ -961,7 +960,7 @@ public class SetupActivity extends Activity {
                     modsFiles++;
                 }
             }
-            GameFiles.ReceivePlan faPlan = fa ? GameFiles.planReceive(this, offer.get()) : null;
+            GameFiles.ReceivePlan faPlan = fa ? GameFiles.planReceive(this, offer.get(), forceRepairPaths) : null;
             long faBytes = faPlan != null ? faPlan.totalBytes() : (fa ? -1L : 0L);
             int faFiles = faPlan != null ? faPlan.fileCount() : 0;
             offer.get().setPlanned(modsBytes + Math.max(0L, faBytes), modsFiles + Math.max(0, faFiles));
@@ -987,7 +986,8 @@ public class SetupActivity extends Activity {
                 }
                 runOnUiThread(() -> sayLeftOut(mods));
             }
-            return fa ? GameFiles.receive(this, offer.get(), faPlan, progress, cancelled) : fafJob.run(progress);
+            return fa ? GameFiles.receive(this, offer.get(), faPlan, forceRepairPaths, progress, cancelled)
+                : fafJob.run(progress);
         };
         if (fa) {
             run(GameFiles.Kind.FA, R.string.receiving, R.string.receive_failed, first,
@@ -1504,7 +1504,7 @@ public class SetupActivity extends Activity {
                     repairFaf = true;
                 }
                 receive(offer.host(), offer.port(), pin, false, repairFa, repairFaf, true, offer,
-                    result.brokenFiles);
+                    new HashSet<>(result.brokenPaths));
             })
             .setNegativeButton(android.R.string.cancel, (shown, which) -> {
                 if (!repairing[0]) {

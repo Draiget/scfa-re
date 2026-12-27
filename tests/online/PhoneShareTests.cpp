@@ -1768,3 +1768,61 @@ TEST_F(
   EXPECT_EQ(share.State().plannedTotal, 28000000u);
   EXPECT_EQ(share.State().plannedFiles, 3);
 }
+
+TEST_F(
+  Share,
+  TwoSessionsKeepRunningUntilBothFinish
+)
+{
+  Start();
+  const std::string first = Session();
+  const std::string second = Session();
+  ASSERT_FALSE(first.empty());
+  ASSERT_FALSE(second.empty());
+  ASSERT_NE(first, second);
+
+  EXPECT_EQ(Post(port, "/api/localsend/v2/plan?sessionId=" + first + "&bytes=1000&files=2").status, 200);
+  EXPECT_EQ(Post(port, "/api/localsend/v2/plan?sessionId=" + second + "&bytes=2000&files=3").status, 200);
+  EXPECT_TRUE(share.State().hasPlan);
+  EXPECT_EQ(share.State().plannedTotal, 3000u);
+  EXPECT_EQ(share.State().plannedFiles, 5);
+
+  EXPECT_EQ(Post(port, "/api/localsend/v2/done?sessionId=" + first).status, 200);
+  EXPECT_TRUE(share.State().running);
+  EXPECT_FALSE(share.State().finished);
+
+  const Reply secondFile = Get(port, "/api/localsend/v2/download?sessionId=" + second + "&fileId=0");
+  EXPECT_EQ(secondFile.status, 200);
+  EXPECT_FALSE(secondFile.body.empty());
+
+  EXPECT_EQ(Post(port, "/api/localsend/v2/done?sessionId=" + second).status, 200);
+  EXPECT_TRUE(share.State().finished);
+  EXPECT_FALSE(share.State().running);
+}
+
+TEST_F(
+  Share,
+  CancelledSessionPlanDoesNotInflateRetryPlan
+)
+{
+  Start();
+  const std::string first = Session();
+  ASSERT_FALSE(first.empty());
+  EXPECT_EQ(Post(port, "/api/localsend/v2/plan?sessionId=" + first + "&bytes=1000&files=2").status, 200);
+  EXPECT_EQ(Post(port, "/api/localsend/v2/cancel?sessionId=" + first).status, 200);
+  EXPECT_TRUE(share.State().cancelled);
+  EXPECT_EQ(share.State().plannedTotal, 1000u);
+  EXPECT_EQ(share.State().plannedFiles, 2);
+
+  const std::string second = Session();
+  ASSERT_FALSE(second.empty());
+  ASSERT_NE(first, second);
+  EXPECT_EQ(Post(port, "/api/localsend/v2/plan?sessionId=" + second + "&bytes=2000&files=3").status, 200);
+  EXPECT_FALSE(share.State().cancelled);
+  EXPECT_EQ(share.State().plannedTotal, 2000u);
+  EXPECT_EQ(share.State().plannedFiles, 3);
+
+  EXPECT_EQ(Post(port, "/api/localsend/v2/done?sessionId=" + second).status, 200);
+  EXPECT_TRUE(share.State().finished);
+  EXPECT_FALSE(share.State().running);
+}

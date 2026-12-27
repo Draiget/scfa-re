@@ -30,6 +30,7 @@ import java.util.Enumeration;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Function;
@@ -134,20 +135,18 @@ final class GameFiles {
         final boolean cancelled;
         final int archivesChecked;
         final long bytesChecked;
-        final List<File> brokenFiles;
         final List<String> brokenPaths;
         final List<String> missingItems;
         final boolean repairedFaPath;
         final int filesChecked;
         final long repairBytes;
 
-        VerifyResult(boolean cancelled, int archivesChecked, long bytesChecked, List<File> brokenFiles,
+        VerifyResult(boolean cancelled, int archivesChecked, long bytesChecked,
                      List<String> brokenPaths, List<String> missingItems, boolean repairedFaPath,
                      int filesChecked, long repairBytes) {
             this.cancelled = cancelled;
             this.archivesChecked = archivesChecked;
             this.bytesChecked = bytesChecked;
-            this.brokenFiles = brokenFiles;
             this.brokenPaths = brokenPaths;
             this.missingItems = missingItems;
             this.repairedFaPath = repairedFaPath;
@@ -156,7 +155,7 @@ final class GameFiles {
         }
 
         boolean isOk() {
-            return !cancelled && brokenFiles.isEmpty() && missingItems.isEmpty();
+            return !cancelled && brokenPaths.isEmpty() && missingItems.isEmpty();
         }
 
         boolean hasFaIssues() {
@@ -812,7 +811,7 @@ final class GameFiles {
         }
         int faIssues = result.faIssueCount();
         int fafIssues = result.fafIssueCount();
-        int issues = result.brokenFiles.size() + result.missingItems.size();
+        int issues = result.brokenPaths.size() + result.missingItems.size();
         context.getSharedPreferences(STORAGE_PREFS, Context.MODE_PRIVATE).edit()
             .putString(KEY_VERIFY_HOME, home(context).getPath())
             .putLong(KEY_VERIFY_TIME, System.currentTimeMillis())
@@ -878,7 +877,6 @@ final class GameFiles {
     static VerifyResult verifyHomeAgainstOffer(File home, PcShare.Offer offer, Progress progress,
                                                AtomicBoolean cancelled) {
         boolean repairedFaPath = repairFaPathIfNeeded(home);
-        List<File> brokenFiles = new ArrayList<>();
         List<String> brokenPaths = new ArrayList<>();
         List<String> missingItems = new ArrayList<>();
         List<ArchiveCheck> archivesToVerify = new ArrayList<>();
@@ -924,12 +922,10 @@ final class GameFiles {
                 // FafFiles always downloads init_faf.lua from FAF's servers, not the PC share, so its byte size may
                 // legitimately differ from the PC's copy (different FAF version or line endings).
                 if (!target.canRead() || target.length() == 0) {
-                    brokenFiles.add(target);
                     brokenPaths.add(displayPath);
                     repairBytes += Math.max(0L, shared.size);
                 }
             } else if (!target.canRead() || target.length() != shared.size) {
-                brokenFiles.add(target);
                 brokenPaths.add(displayPath);
                 repairBytes += Math.max(0L, shared.size);
             } else if (isZipArchiveName(target.getName())) {
@@ -961,7 +957,6 @@ final class GameFiles {
         if (!faPath.isFile() || faPath.length() == 0) {
             missingItems.add(fafPrefix + "fa_path.lua");
         } else if (parseFaPath(readTextOrEmpty(faPath)) == null) {
-            brokenFiles.add(faPath);
             brokenPaths.add(fafPrefix + "fa_path.lua");
         }
 
@@ -1001,7 +996,7 @@ final class GameFiles {
 
         for (int i = 0; i < archivesToVerify.size(); i++) {
             if (cancelled.get()) {
-                return new VerifyResult(true, archivesChecked, bytesChecked, brokenFiles, brokenPaths, missingItems,
+                return new VerifyResult(true, archivesChecked, bytesChecked, brokenPaths, missingItems,
                     repairedFaPath, filesChecked, repairBytes);
             }
             ArchiveCheck check = archivesToVerify.get(i);
@@ -1009,12 +1004,11 @@ final class GameFiles {
             long readBytes = verifyZipArchiveCrc(check.file, buffer, crc, done, totalBytes, i,
                 archivesToVerify.size(), progress, cancelled);
             if (cancelled.get()) {
-                return new VerifyResult(true, archivesChecked, bytesChecked, brokenFiles, brokenPaths, missingItems,
+                return new VerifyResult(true, archivesChecked, bytesChecked, brokenPaths, missingItems,
                     repairedFaPath, filesChecked, repairBytes);
             }
             archivesChecked++;
             if (readBytes < 0) {
-                brokenFiles.add(check.file);
                 brokenPaths.add(check.displayPath);
                 repairBytes += Math.max(0L, check.expectedSize);
             } else {
@@ -1026,7 +1020,7 @@ final class GameFiles {
             }
         }
 
-        return new VerifyResult(false, archivesChecked, bytesChecked, brokenFiles, brokenPaths, missingItems,
+        return new VerifyResult(false, archivesChecked, bytesChecked, brokenPaths, missingItems,
             repairedFaPath, filesChecked, repairBytes);
     }
 
@@ -1114,26 +1108,6 @@ final class GameFiles {
         }
     }
 
-    static int deleteFiles(File home, List<File> files) {
-        String homeCanonical;
-        try {
-            homeCanonical = home.getCanonicalPath() + File.separator;
-        } catch (IOException e) {
-            return 0;
-        }
-        int deleted = 0;
-        for (File file : files) {
-            try {
-                if (file.getCanonicalPath().startsWith(homeCanonical) && file.isFile() && file.delete()) {
-                    deleted++;
-                }
-            } catch (IOException ignored) {
-                // Leave file untouched if its path cannot be canonicalized.
-            }
-        }
-        return deleted;
-    }
-
     static final class ReceivePlan {
         final boolean incremental;
         final List<PcShare.Shared> neededFiles;
@@ -1158,7 +1132,11 @@ final class GameFiles {
         }
     }
 
-    private static ReceivePlan buildReceivePlan(File fa, PcShare.Offer offer) {
+    static ReceivePlan buildReceivePlan(File fa, PcShare.Offer offer) {
+        return buildReceivePlan(fa, offer, null);
+    }
+
+    static ReceivePlan buildReceivePlan(File fa, PcShare.Offer offer, Set<String> forcePaths) {
         List<PcShare.Shared> files = new ArrayList<>();
         boolean gamedata = false;
         for (PcShare.Shared file : offer.files) {
@@ -1178,7 +1156,8 @@ final class GameFiles {
         List<PcShare.Shared> neededFiles = new ArrayList<>();
         for (PcShare.Shared file : files) {
             String rel = file.name.substring(3);
-            if (!isIntactFile(new File(fa, rel), file.size)) {
+            boolean forced = forcePaths != null && forcePaths.contains(file.name);
+            if (forced || !isIntactFile(new File(fa, rel), file.size)) {
                 neededFiles.add(file);
             }
         }
@@ -1186,18 +1165,27 @@ final class GameFiles {
     }
 
     static ReceivePlan planReceive(Context context, PcShare.Offer offer) {
+        return planReceive(context, offer, null);
+    }
+
+    static ReceivePlan planReceive(Context context, PcShare.Offer offer, Set<String> forcePaths) {
         if (offer == null || !storageAccessible(context)) {
             return null;
         }
-        return buildReceivePlan(fa(context), offer);
+        return buildReceivePlan(fa(context), offer, forcePaths);
     }
 
     static Result receive(Context context, PcShare.Offer offer, Progress progress, AtomicBoolean cancelled) {
-        return receive(context, offer, null, progress, cancelled);
+        return receive(context, offer, null, null, progress, cancelled);
     }
 
     static Result receive(Context context, PcShare.Offer offer, ReceivePlan precomputedPlan, Progress progress,
                           AtomicBoolean cancelled) {
+        return receive(context, offer, precomputedPlan, null, progress, cancelled);
+    }
+
+    static Result receive(Context context, PcShare.Offer offer, ReceivePlan precomputedPlan, Set<String> forcePaths,
+                          Progress progress, AtomicBoolean cancelled) {
         if (!storageAccessible(context)) {
             return Result.failed(context.getString(R.string.storage_permission_needed));
         }
@@ -1207,7 +1195,7 @@ final class GameFiles {
             boolean hadPending = hasPendingImport(fa);
             finishFolder(fa);
             ReceivePlan plan = (!hadPending && precomputedPlan != null) ? precomputedPlan
-                : buildReceivePlan(fa, offer);
+                : buildReceivePlan(fa, offer, forcePaths);
             if (plan == null) {
                 return Result.of(Result.Status.NOT_GAME_FOLDER);
             }
@@ -1219,6 +1207,13 @@ final class GameFiles {
             }
 
             File part = partFrom(context, "computer " + offer.name);
+            if (forcePaths != null && !forcePaths.isEmpty()) {
+                for (PcShare.Shared file : neededFiles) {
+                    if (forcePaths.contains(file.name)) {
+                        new File(part, file.name.substring(3)).delete();
+                    }
+                }
+            }
 
             long total = 0;
             long needed = 0;

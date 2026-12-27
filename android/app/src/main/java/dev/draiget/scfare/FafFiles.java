@@ -122,6 +122,11 @@ final class FafFiles {
      * size FAF publishes comes from the computer; FAF still names the version and the sizes, and gives the init file.
      */
     GameFiles.Result download(Context context, int version, PcShare.Offer pc, GameFiles.Progress progress) {
+        return download(context, version, pc, null, progress);
+    }
+
+    GameFiles.Result download(Context context, int version, PcShare.Offer pc, Set<String> forcePaths,
+                              GameFiles.Progress progress) {
         if (!GameFiles.storageAccessible(context)) {
             return GameFiles.Result.failed(context.getString(R.string.storage_permission_needed));
         }
@@ -137,7 +142,11 @@ final class FafFiles {
             GameFiles.finishFolder(faf);
             File existingInit = new File(new File(faf, "bin"), "init_faf.lua");
             File existingGamedata = new File(faf, "gamedata");
-            boolean sameVersion = !GameFiles.hasPendingImport(faf)
+            boolean forceInit = forcePaths != null
+                && (forcePaths.contains("faf/bin/init_faf.lua")
+                    || forcePaths.contains(".faforever/bin/init_faf.lua"));
+            boolean sameVersion = !forceInit
+                && !GameFiles.hasPendingImport(faf)
                 && existingGamedata.isDirectory()
                 && existingInit.isFile()
                 && Arrays.equals(GameFiles.readBytesOrNull(existingInit), initBytes);
@@ -167,11 +176,18 @@ final class FafFiles {
                 if (cancelled.get()) {
                     return GameFiles.Result.of(GameFiles.Result.Status.CANCELLED);
                 }
-                if (sameVersion && GameFiles.isIntactFile(new File(existingGamedata, name + ".nx2"), size)) {
+                boolean forced = forcePaths != null
+                    && (forcePaths.contains("faf/gamedata/" + name + ".nx2")
+                        || forcePaths.contains(".faforever/gamedata/" + name + ".nx2"));
+                if (sameVersion && !forced && GameFiles.isIntactFile(new File(existingGamedata, name + ".nx2"), size)) {
                     continue;
                 }
                 toDownload.put(name, size);
                 File file = new File(gamedata, name + ".nx2");
+                if (forced) {
+                    file.delete();
+                    new File(file.getPath() + ".part").delete();
+                }
                 total = size < 0 || total < 0 ? -1 : total + size;
                 if (!(file.isFile() && file.length() == size)) {
                     needed += Math.max(0, size - new File(file.getPath() + ".part").length());

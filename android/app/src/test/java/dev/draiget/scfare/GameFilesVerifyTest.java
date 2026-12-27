@@ -131,10 +131,7 @@ public class GameFilesVerifyTest {
         assertFalse(result.isOk());
         assertEquals(Collections.singletonList("fa/gamedata/units.scd"), result.brokenPaths);
         assertTrue(result.missingItems.isEmpty());
-
-        int deleted = GameFiles.deleteFiles(home, result.brokenFiles);
-        assertEquals(1, deleted);
-        assertFalse(brokenScd.exists());
+        assertTrue(brokenScd.exists());
         assertTrue(intactNx2.exists());
     }
 
@@ -200,9 +197,7 @@ public class GameFilesVerifyTest {
         assertFalse(result.isOk());
         assertEquals(Collections.singletonList("faf/fa_path.lua"), result.brokenPaths);
         assertTrue(result.missingItems.isEmpty());
-
-        assertEquals(1, GameFiles.deleteFiles(home, result.brokenFiles));
-        assertFalse(faPathFile.exists());
+        assertTrue(faPathFile.exists());
     }
 
     @Test public void verifyHomeAgainstOfferHandlesZeroByteArchiveSafely() throws IOException {
@@ -365,8 +360,6 @@ public class GameFilesVerifyTest {
         assertTrue(result.missingItems.contains("faf/gamedata/units.nx2"));
         assertTrue(result.brokenPaths.contains("fa/movies/intro.sfd"));
         assertTrue(result.brokenPaths.contains("fa/gamedata/units.scd"));
-        assertTrue(result.brokenFiles.contains(shortMovie));
-        assertTrue(result.brokenFiles.contains(brokenScd));
         assertEquals(missingSoundSize + missingUnitsSize + movieExpectedSize + brokenScdSize, result.repairBytes);
 
         PcShare.Offer faOnlyOffer = new PcShare.Offer("PC", "127.0.0.1", PcShare.PORT, "sess2",
@@ -400,6 +393,48 @@ public class GameFilesVerifyTest {
         assertTrue(result.missingItems.contains("fa/gamedata/*.scd"));
         assertTrue(result.faIssueCount() > 0);
         assertEquals(0, result.fafIssueCount());
+    }
+
+    @Test public void buildReceivePlanForcesBrokenFilesWithoutDeletingOriginals() throws IOException {
+        File fa = folder.newFolder("fa-force");
+        File faGamedata = new File(fa, "gamedata");
+        assertTrue(faGamedata.mkdirs());
+
+        byte[] payload = "ABCDEFGHIJKLMNOPQRSTUVWX".getBytes(StandardCharsets.UTF_8);
+        File brokenScd = new File(faGamedata, "units.scd");
+        try (ZipOutputStream out = new ZipOutputStream(new FileOutputStream(brokenScd))) {
+            ZipEntry entry = new ZipEntry("stored.bin");
+            entry.setMethod(ZipEntry.STORED);
+            entry.setSize(payload.length);
+            entry.setCompressedSize(payload.length);
+            CRC32 crc = new CRC32();
+            crc.update(payload);
+            entry.setCrc(crc.getValue());
+            out.putNextEntry(entry);
+            out.write(payload);
+            out.closeEntry();
+        }
+        byte[] archiveBytes = Files.readAllBytes(brokenScd.toPath());
+        int idx = indexOf(archiveBytes, payload);
+        assertTrue(idx >= 0);
+        archiveBytes[idx + 2] ^= 0xFF;
+        Files.write(brokenScd.toPath(), archiveBytes);
+
+        PcShare.Offer offer = new PcShare.Offer("PC", "127.0.0.1", PcShare.PORT, "sess-force",
+            Collections.singletonList(new PcShare.Shared("1", "fa/gamedata/units.scd", brokenScd.length())));
+
+        GameFiles.ReceivePlan skipped = GameFiles.buildReceivePlan(fa, offer, null);
+        assertNotNull(skipped);
+        assertTrue(skipped.incremental);
+        assertTrue(skipped.neededFiles.isEmpty());
+
+        GameFiles.ReceivePlan forced = GameFiles.buildReceivePlan(fa, offer,
+            Collections.singleton("fa/gamedata/units.scd"));
+        assertNotNull(forced);
+        assertTrue(forced.incremental);
+        assertEquals(1, forced.fileCount());
+        assertEquals("fa/gamedata/units.scd", forced.neededFiles.get(0).name);
+        assertTrue(brokenScd.isFile());
     }
 
     @Test public void verifyHomeAgainstOfferAcceptsDifferentSizeInitFafLuaAndFlagsEmptyOrMissing()

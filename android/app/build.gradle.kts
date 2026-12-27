@@ -104,7 +104,7 @@ val prepareMapJava by tasks.registering(Exec::class) {
 }
 
 dependencies {
-    implementation("com.google.zxing:core:3.5.3")
+    implementation("com.google.zxing:core:3.6.0")
     testImplementation("junit:junit:4.13.2")
 }
 

@@ -539,8 +539,18 @@ struct scfa::online::PhoneShare::Impl
   /** Only the accept thread changes it, and Stop once that thread has ended. */
   std::list<Connection> connections;
 
+  struct SessionState
+  {
+    bool hasPlan = false;
+    std::uint64_t plannedTotal = 0;
+    int plannedFiles = 0;
+    int activeDownloads = 0;
+    bool done = false;
+    bool cancelled = false;
+  };
+
   mutable std::mutex stateLock;
-  std::set<std::string> sessions;
+  std::map<std::string, SessionState> sessions;
   /** Wrong PINs, by address and in all; the same one again is no new try. */
   std::map<std::string, std::set<std::string>> wrongPins;
   int wrongPinsInAll = 0;
@@ -559,12 +569,6 @@ struct scfa::online::PhoneShare::Impl
   std::atomic<std::uint64_t> apkReached{0}; ///< contiguous bytes sent from offset 0
   std::atomic<bool> apkDownloaded{false};
   std::atomic<bool> announcing{false};
-  std::atomic<int> activeDownloads{0};
-  std::atomic<bool> transferDone{false};
-  std::atomic<bool> transferCancelled{false};
-  std::atomic<bool> hasPlan{false};
-  std::atomic<std::uint64_t> plannedTotal{0};
-  std::atomic<int> plannedFiles{0};
   std::atomic<std::int64_t> lastTransferMs{0};
 
   void StopBySelf(
@@ -956,12 +960,7 @@ struct scfa::online::PhoneShare::Impl
     const std::string session = RandomHex(16);
     {
       std::lock_guard<std::mutex> guard(stateLock);
-      sessions.insert(session);
-      transferDone = false;
-      transferCancelled = false;
-      hasPlan = false;
-      plannedTotal = 0;
-      plannedFiles = 0;
+      sessions[session] = {};
       lastTransferMs = NowMs();
     }
     std::vector<std::pair<std::string, JsonNode>> files;
@@ -999,18 +998,24 @@ struct scfa::online::PhoneShare::Impl
   {
     const link::SocketHandle socket = connection.socket;
     const auto session = request.query.find("sessionId");
+    std::string sessionId;
     bool open = false;
     {
       std::lock_guard<std::mutex> guard(stateLock);
-      open = session != request.query.end() && sessions.contains(session->second);
+      if (session != request.query.end()) {
+        if (auto it = sessions.find(session->second); it != sessions.end()) {
+          open = true;
+          sessionId = it->first;
+          it->second.done = false;
+          it->second.cancelled = false;
+        }
+      }
     }
     if (!open) {
       Answer(connection, 403, "Forbidden", "text/plain", "no such session: ask with the PIN first\n");
       return false;
     }
     Seen(connection);
-    transferDone = false;
-    transferCancelled = false;
     const auto id = request.query.find("fileId");
     const std::string digits = id == request.query.end() ? std::string() : id->second;
     if (
@@ -1074,19 +1079,33 @@ struct scfa::online::PhoneShare::Impl
     in.seekg(static_cast<std::streamoff>(from));
     struct ActiveGuard
     {
-      std::atomic<int>& count;
-      explicit ActiveGuard(
-        std::atomic<int>& c
+      std::mutex& lock;
+      std::map<std::string, SessionState>& sessions;
+      const std::string& sessionId;
+      ActiveGuard(
+        std::mutex& m,
+        std::map<std::string, SessionState>& s,
+        const std::string& id
       )
-        : count(c)
+        : lock(m)
+        , sessions(s)
+        , sessionId(id)
       {
-        ++count;
+        std::lock_guard<std::mutex> guard(lock);
+        if (auto it = sessions.find(sessionId); it != sessions.end()) {
+          ++it->second.activeDownloads;
+          it->second.done = false;
+          it->second.cancelled = false;
+        }
       }
       ~ActiveGuard()
       {
-        --count;
+        std::lock_guard<std::mutex> guard(lock);
+        if (auto it = sessions.find(sessionId); it != sessions.end() && it->second.activeDownloads > 0) {
+          --it->second.activeDownloads;
+        }
       }
-    } activeGuard(activeDownloads);
+    } activeGuard(stateLock, sessions, sessionId);
     lastTransferMs = NowMs();
     std::vector<char> chunk(kChunk);
     std::uint64_t left = file.size - from;
@@ -1159,9 +1178,16 @@ struct scfa::online::PhoneShare::Impl
       }
       files = parsed;
     }
-    plannedTotal = bytes;
-    plannedFiles = files;
-    hasPlan = true;
+    {
+      std::lock_guard<std::mutex> guard(stateLock);
+      if (auto it = sessions.find(session->second); it != sessions.end()) {
+        it->second.plannedTotal = bytes;
+        it->second.plannedFiles = files;
+        it->second.hasPlan = true;
+        it->second.done = false;
+        it->second.cancelled = false;
+      }
+    }
     Answer(connection, 200, "OK", "text/plain", "ok\n");
     return true;
   }
@@ -1175,19 +1201,33 @@ struct scfa::online::PhoneShare::Impl
   {
     const auto session = request.query.find("sessionId");
     bool open = false;
+    bool shouldStop = false;
     {
       std::lock_guard<std::mutex> guard(stateLock);
-      open = session != request.query.end() && sessions.contains(session->second);
+      if (session != request.query.end()) {
+        if (auto it = sessions.find(session->second); it != sessions.end()) {
+          open = true;
+          it->second.done = done;
+          it->second.cancelled = !done;
+          if (done) {
+            shouldStop = true;
+            for (const auto& [_, state] : sessions) {
+              if (state.activeDownloads > 0 || (!state.done && !state.cancelled)) {
+                shouldStop = false;
+                break;
+              }
+            }
+          }
+        }
+      }
     }
     if (!open) {
       Answer(connection, 403, "Forbidden", "text/plain", "unknown session\n");
       return false;
     }
     Seen(connection);
-    transferDone = done;
-    transferCancelled = !done;
     Answer(connection, 200, "OK", "text/plain", "ok\n");
-    if (done) {
+    if (shouldStop) {
       StopBySelf("Transfer complete");
     }
     return true;
@@ -1452,12 +1492,43 @@ scfa::online::PhoneShareState scfa::online::PhoneShare::State() const
   state.apkSent = mImpl->apkSent.load();
   state.apkDownloaded = mImpl->apkDownloaded.load();
   state.announcing = mImpl->announcing.load();
-  state.activeDownloads = mImpl->activeDownloads.load();
-  state.finished = mImpl->transferDone.load();
-  state.cancelled = mImpl->transferCancelled.load();
-  state.hasPlan = mImpl->hasPlan.load();
-  state.plannedTotal = mImpl->plannedTotal.load();
-  state.plannedFiles = mImpl->plannedFiles.load();
+  bool activePlan = false;
+  std::uint64_t activePlannedTotal = 0;
+  int activePlannedFiles = 0;
+  bool cancelledPlan = false;
+  std::uint64_t cancelledPlannedTotal = 0;
+  int cancelledPlannedFiles = 0;
+  int activeDownloads = 0;
+  bool anyDone = false;
+  bool anyCancelled = false;
+  bool anyOpen = false;
+  for (const auto& [_, session] : mImpl->sessions) {
+    activeDownloads += session.activeDownloads;
+    if (session.hasPlan) {
+      if (session.cancelled) {
+        cancelledPlan = true;
+        cancelledPlannedTotal += session.plannedTotal;
+        cancelledPlannedFiles += session.plannedFiles;
+      } else {
+        activePlan = true;
+        activePlannedTotal += session.plannedTotal;
+        activePlannedFiles += session.plannedFiles;
+      }
+    }
+    if (session.done) {
+      anyDone = true;
+    } else if (session.cancelled) {
+      anyCancelled = true;
+    } else {
+      anyOpen = true;
+    }
+  }
+  state.activeDownloads = activeDownloads;
+  state.finished = !mImpl->sessions.empty() && anyDone && !anyOpen && activeDownloads == 0;
+  state.cancelled = !state.finished && anyCancelled && !anyOpen && activeDownloads == 0;
+  state.hasPlan = activePlan || cancelledPlan;
+  state.plannedTotal = activePlan ? activePlannedTotal : cancelledPlannedTotal;
+  state.plannedFiles = activePlan ? activePlannedFiles : cancelledPlannedFiles;
   const std::int64_t lastMs = mImpl->lastTransferMs.load();
   if (lastMs > 0) {
     state.idleSeconds = static_cast<int>(std::max<std::int64_t>(0, (NowMs() - lastMs) / 1000));
