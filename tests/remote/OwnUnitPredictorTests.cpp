@@ -4844,6 +4844,45 @@ TEST(
     for (const bool route : {false, true}) {
       EXPECT_GT(turned(0.34f, route, perUnitLead), 0.3f) << "route " << route << ", own leads " << perUnitLead;
       EXPECT_LT(turned(0.0f, route, perUnitLead), 0.01f) << "a standing unit backs up; route " << route;
+      EXPECT_LT(turned(-0.2f, route, perUnitLead), 0.01f) << "a unit backing up goes on so; route " << route;
+    }
+  }
+
+  // On screen: the server drives the tank on for three beats before it turns, and no tick draws a jump or a step back.
+  COwnUnitPredictor predictor;
+  SSynthTransform last{};
+  SSynthTransform cur{};
+  SSynthTransform at = At(10.0f, 10.0f);
+  float yaw = 0.0f;
+  for (std::int32_t beat = 0; beat <= 24; ++beat) {
+    yaw += beat > 10 ? 0.157f : 0.0f;
+    at.px += 0.34f * std::sin(yaw);
+    at.pz += 0.34f * std::cos(yaw);
+    at.qy = std::sin(0.5f * yaw);
+    at.qw = std::cos(0.5f * yaw);
+    predictor.OnServerTransform(beat, kTank, at, tank);
+    predictor.EndServerBeat(beat, true);
+    if (beat < 2) {
+      continue;
+    }
+    if (beat == 7) {
+      COwnUnitPredictor::SSentCommand back;
+      back.move = true;
+      back.ids = {kTank};
+      back.x = at.px + 1.0f;
+      back.z = at.pz - 4.0f;
+      back.expectedBeat = 8;
+      predictor.OnCommandSent(back);
+      predictor.OnCommandAnswered(8);
+    }
+    predictor.BeginDisplay(beat - 2, 5, true);
+    ASSERT_TRUE(predictor.Display(kTank, last, cur));
+    if (beat > 2) {
+      const float dx = cur.px - last.px;
+      const float dz = cur.pz - last.pz;
+      const float facing = 2.0f * std::atan2(cur.qy, cur.qw);
+      EXPECT_LE(std::sqrt(dx * dx + dz * dz), 0.34f * 1.6f) << "beat " << beat;
+      EXPECT_GE(dx * std::sin(facing) + dz * std::cos(facing), -0.01f) << "drawn backwards, beat " << beat;
     }
   }
 }

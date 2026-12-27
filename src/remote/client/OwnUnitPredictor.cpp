@@ -327,7 +327,7 @@ namespace scfa::remote::client
 
     /**
      * Whether the sim backs a unit up to a point `distance` away and `backOff` radians round from its facing: only one
-     * that stands or already backs up. One on its way forward is turned round (`CAiPathSpline::Generate`).
+     * that stands or already backs up. One on its way forward turns its front to the point (`CAiPathSpline::Generate`).
      */
     [[nodiscard]] inline bool BacksUp(
       const SPredictMotion& motion,
