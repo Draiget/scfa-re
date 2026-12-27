@@ -8719,7 +8719,7 @@
    "default": "−1",
    "startup": "`/con`",
    "applies": "next game",
-   "text": "Engine fixes that change the balance, for tests: −1 and 0 off, 1 on. A slowed or faster unit's speed multiplier counts once where its orders limit its speed, not twice; a shot flies on when what it hit has gone or stopped colliding in the same tick; a weapon takes a target it can hit now before its current one out of range; Stop pauses a launcher building with a missile in work instead of throwing the missile away; an animation given a length in ticks ends on its last tick; a weapon that is switched off lets go of its target. Every player of a game needs the same setting; a replay plays with it when its game recorded its sim fixes"
+   "text": "Engine fixes that change the balance, for tests: −1 and 0 off, 1 on. A slowed or faster unit's speed multiplier counts once where its orders limit its speed, not twice; a shot flies on when what it hit has gone or stopped colliding in the same tick; a weapon takes a target it can hit now before its current one out of range; Stop pauses a launcher building with a missile in work instead of throwing the missile away; an animation given a length in ticks ends on its last tick; a weapon that is switched off lets go of its target; the capture progress shown to every engineer counts, so the others go on where the first one stopped. Every player of a game needs the same setting; a replay plays with it when its game recorded its sim fixes"
   },
   {
    "names": [
