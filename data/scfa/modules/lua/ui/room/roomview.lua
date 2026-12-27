@@ -2396,13 +2396,23 @@ function LobbyView:Build()
     -- Multiplayer saves (issue #576): the host can continue a saved game; the engine's lobby hook does the rest.
     local restore = api.Restore
     local withRestore = withPresets and restore and true or false
+    -- A skirmish has the same button for its saved games, as FAF's lobby does (#1188).
+    local skirmish = api.IsSinglePlayer()
+    local withLoad = skirmish or withRestore
     self.loadSave = Theme.Button(root, 'Load save', function()
-        view:OpenSaves()
+        if skirmish then
+            api.OpenLoad()
+        else
+            view:OpenSaves()
+        end
     end, 'ghost', { icon = 'upload', width = 130 })
-    self.loadSave.Right:Set(function() return view.presets.Left() - Scale(10) end)
+    self.loadSave.Right:Set(function()
+        -- Presets is hidden in a skirmish: no gap for it.
+        return (withPresets and view.presets.Left() or classic.Left()) - Scale(10)
+    end)
     LayoutHelpers.AtTopIn(self.loadSave, root, at.buttons)
-    Theme.SetVisible(self.loadSave, withRestore and not tabbed)
-    local firstButton = withRestore and self.loadSave or (withPresets and self.presets or classic)
+    Theme.SetVisible(self.loadSave, withLoad and not tabbed)
+    local firstButton = withLoad and self.loadSave or (withPresets and self.presets or classic)
     if tabbed then
         firstButton = low and leave or nil
         -- What is seldom needed, behind one button.
@@ -2410,7 +2420,7 @@ function LobbyView:Build()
         if withPresets then
             table.insert(items, { 'Presets', button = self.presets })
         end
-        if withRestore then
+        if withLoad then
             table.insert(items, { 'Load save', button = self.loadSave })
         end
         if tight and LayoutHelpers.InvScaleNumber(root.Height()) >= 768 then
@@ -2457,13 +2467,16 @@ function LobbyView:Build()
         end)
     end
     -- Test switch: /loadsavepress presses Load save 5 s after the screen is built, then the newest save in the list,
-    -- each through its button's own click handler, as a host would.
-    if withRestore and HasCommandLineArg('/loadsavepress') then
+    -- each through its button's own click handler, as a host would. A skirmish's list is FAF's window: only the press.
+    if withLoad and HasCommandLineArg('/loadsavepress') then
         ForkThread(function()
             WaitSeconds(5)
             if view.root and not IsDestroyed(view.root) then
                 LOG('LOBBY SCREEN: test: pressing Load save')
                 view.loadSave.onClick(view.loadSave)
+                if skirmish then
+                    return
+                end
                 WaitSeconds(2)
                 local first = view.saveButtons and view.saveButtons[1]
                 if first then
