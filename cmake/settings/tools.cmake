@@ -798,7 +798,7 @@ scfa_image(linux-check-arch RELEASE archlinux:latest@sha256:ff915a70e9b20e35d4bd
   HELD "the tag stays: tool-updates.yml says when it has other bytes, and these images are raised together"
   UNASKED "an image of a whole system: OSV has its packages, not the image"
   FOR "the package of a release loads there: the base of SteamOS too")
-scfa_image(linux-check-tumbleweed RELEASE opensuse/tumbleweed:latest@sha256:98bb6284bb0a2a520d253089a5393cc2ab9c3acfb9580515f2cbff0e233fef8e
+scfa_image(linux-check-tumbleweed RELEASE opensuse/tumbleweed:latest@sha256:132a1a56a2023327a8bcaabf65a689b2d9d2062c4749d8be837889d26ce29619
   FREE "builds or checks, and is in nothing that a player gets"
   HELD "the tag stays: tool-updates.yml says when it has other bytes, and these images are raised together"
   UNASKED "an image of a whole system: OSV has its packages, not the image"
