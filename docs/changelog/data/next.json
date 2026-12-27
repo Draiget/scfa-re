@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-27",
   "previous": "2026.12.005",
-  "commit": "9b4684f1d743ac0c09e1b89be41a9175e1f92189",
+  "commit": "f7dbdac486deb3566976809f75ffada951df64a9",
   "areas": [
     {
       "name": "Speed",
@@ -58,6 +58,13 @@
           ],
           "pulls": [
             1158
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Factories that assist each other in a circle no longer freeze the game, engineers never help build an enemy's structure, and canceling a queued upgrade keeps the one before it.",
+          "commits": [
+            "f7dbdac48"
           ]
         }
       ]
@@ -294,6 +301,13 @@
           "text": "New option Faster Unit Response: your units start acting before the game server answers, or only after it",
           "commits": [
             "9b4684f1d"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Russian, Polish and other letters can always be typed, and an order you are placing stays when a selected unit dies.",
+          "commits": [
+            "49d0f9228"
           ]
         }
       ]

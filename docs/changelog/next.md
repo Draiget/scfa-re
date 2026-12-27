@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2026-12-27 · up to [`9b4684f`](https://github.com/Draiget/scfa-re/commit/9b4684f1d743ac0c09e1b89be41a9175e1f92189) · changes since [2026.12.005](2026.12.005.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.005...master)
+On master, in no release yet. Last change 2026-12-27 · up to [`f7dbdac`](https://github.com/Draiget/scfa-re/commit/f7dbdac486deb3566976809f75ffada951df64a9) · changes since [2026.12.005](2026.12.005.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.005...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 22 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 1 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 5 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 48
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 22 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 1 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 5 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 50
 
 ## Speed
 
@@ -17,6 +17,7 @@ On master, in no release yet. Last change 2026-12-27 · up to [`9b4684f`](https:
 ## Gameplay
 
 - <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> New lobby option Build From Range: engineers build from as far away as they can reach, and stop where they reach the most of what they have queued, so they drive less. Every player needs this engine. [#1158](https://github.com/Draiget/scfa-re/pull/1158) <a href="https://github.com/Draiget/scfa-re/commit/2bb3896e5" title="Commit 2bb3896"><img src="badges/commit.svg" alt="commit 2bb3896" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Factories that assist each other in a circle no longer freeze the game, engineers never help build an enemy's structure, and canceling a queued upgrade keeps the one before it. <a href="https://github.com/Draiget/scfa-re/commit/f7dbdac48" title="Commit f7dbdac"><img src="badges/commit.svg" alt="commit f7dbdac" height="14" align="absmiddle"></a>
 
 ## Interface
 
@@ -44,6 +45,7 @@ On master, in no release yet. Last change 2026-12-27 · up to [`9b4684f`](https:
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> The camera no longer spins once round itself in the middle of a mission's cutscene. [#1234](https://github.com/Draiget/scfa-re/pull/1234) <a href="https://github.com/Draiget/scfa-re/commit/11a442272" title="Commit 11a4422"><img src="badges/commit.svg" alt="commit 11a4422" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> The text of the save vote stays inside its panel, however long it is. [#1243](https://github.com/Draiget/scfa-re/pull/1243) <a href="https://github.com/Draiget/scfa-re/commit/86ca733de" title="Commit 86ca733"><img src="badges/commit.svg" alt="commit 86ca733" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> The camera turns back at the same speed at every frame rate after you rotate it. [#1248](https://github.com/Draiget/scfa-re/pull/1248) <a href="https://github.com/Draiget/scfa-re/commit/bef22bd2c" title="Commit bef22bd"><img src="badges/commit.svg" alt="commit bef22bd" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Russian, Polish and other letters can always be typed, and an order you are placing stays when a selected unit dies. <a href="https://github.com/Draiget/scfa-re/commit/49d0f9228" title="Commit 49d0f92"><img src="badges/commit.svg" alt="commit 49d0f92" height="14" align="absmiddle"></a>
 
 ## Launcher
 
