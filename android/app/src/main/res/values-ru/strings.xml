@@ -157,4 +157,17 @@
     <string name="verify_repair_button_plain">Докачать</string>
     <string name="verify_pc_repair_hint">Нажмите «Докачать», чтобы загрузить с этого ПК только недостающие и повреждённые файлы.</string>
     <string name="verify_connect_failed">Ошибка проверки: %1$s</string>
+    <string name="storage_location_label">Место</string>
+    <string name="storage_dialog_title">Место установки</string>
+    <string name="storage_custom_option">Своя папка на устройстве</string>
+    <string name="storage_custom_option_hint">Сохраняется при переустановке. Рекомендуется: /sdcard/SCFA</string>
+    <string name="storage_create_title">Создать папку SCFA</string>
+    <string name="storage_create_message">Создать папку /sdcard/SCFA в корне хранилища? Файлы игры, моды и реплеи сохранятся при переустановке.</string>
+    <string name="storage_create_button">Создать /sdcard/SCFA</string>
+    <string name="storage_found_verify_message">В %1$s уже есть файлы игры. Желательно провести верификацию с ПК, чтобы убедиться, что все файлы на месте и не повреждены.</string>
+    <string name="storage_found_verify_button">Проверить с ПК</string>
+    <string name="storage_found_skip">пропустить проверку и использовать как есть</string>
+    <string name="storage_nonempty_title">Папка не пустая</string>
+    <string name="storage_nonempty_message">Папка %1$s уже существует и не пустая, но файлов Forged Alliance / FAF в ней не найдено. Использовать её или выбрать другую?</string>
+    <string name="storage_use_anyway">Использовать её</string>
 </resources>

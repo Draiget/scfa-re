@@ -104,4 +104,27 @@ public class GameFilesStorageTest {
         assertTrue(initFaf.createNewFile());
         assertEquals(directFafScfa, GameFiles.findExistingSharedHome(directFafRoot));
     }
+
+    @Test public void inspectsFolderStates() throws IOException {
+        assertEquals(GameFiles.FolderState.MISSING_OR_EMPTY, GameFiles.inspectFolder(null));
+        assertEquals(GameFiles.FolderState.MISSING_OR_EMPTY,
+            GameFiles.inspectFolder(new File(folder.getRoot(), "missing-folder")));
+
+        File empty = folder.newFolder("empty-folder");
+        assertEquals(GameFiles.FolderState.MISSING_OR_EMPTY, GameFiles.inspectFolder(empty));
+
+        File other = folder.newFolder("other-folder");
+        assertTrue(new File(other, "notes.txt").createNewFile());
+        assertEquals(GameFiles.FolderState.NON_EMPTY_OTHER, GameFiles.inspectFolder(other));
+
+        File withFa = folder.newFolder("with-fa");
+        assertTrue(new File(withFa, "fa/gamedata").mkdirs());
+        assertEquals(GameFiles.FolderState.HAS_GAME_FILES, GameFiles.inspectFolder(withFa));
+
+        File withFaf = folder.newFolder("with-faf");
+        File initFaf = new File(withFaf, ".faforever/bin/init_faf.lua");
+        assertTrue(initFaf.getParentFile().mkdirs());
+        assertTrue(initFaf.createNewFile());
+        assertEquals(GameFiles.FolderState.HAS_GAME_FILES, GameFiles.inspectFolder(withFaf));
+    }
 }

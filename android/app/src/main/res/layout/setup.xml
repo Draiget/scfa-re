@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Compact landscape setup page: Wi-Fi PC transfer and file status on top, compact Data folder row at the bottom. -->
+<!-- Compact landscape setup page: Wi-Fi PC transfer and file status on top, always-visible install location row at bottom. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -189,7 +189,7 @@
                         android:layout_marginEnd="14dp"
                         android:background="@color/line" />
 
-                    <!-- Right column: file statuses, progress bars, Verify and Play. -->
+                    <!-- Right column: file statuses, progress bars, Verify and Play (no weighted spacer inside wrap_content!). -->
                     <LinearLayout
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
@@ -291,16 +291,11 @@
                                 android:visibility="invisible" />
                         </LinearLayout>
 
-                        <View
-                            android:layout_width="0dp"
-                            android:layout_height="0dp"
-                            android:layout_weight="1"
-                            android:minHeight="10dp" />
-
                         <LinearLayout
                             android:id="@+id/action_row"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
+                            android:layout_marginTop="14dp"
                             android:orientation="horizontal">
 
                             <Button
@@ -332,6 +327,7 @@
                             style="@style/Setup.Button"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
+                            android:layout_marginTop="14dp"
                             android:minHeight="38dp"
                             android:text="@string/cancel_transfer"
                             android:textColor="@color/bad"
@@ -346,7 +342,7 @@
                     android:layout_marginBottom="8dp"
                     android:background="@color/line" />
 
-                <!-- Compact bottom storage row: 1-tap switch between app folder and custom shared folder. -->
+                <!-- Always-visible compact install location row. -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -357,75 +353,43 @@
                         style="@style/Setup.Section"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="@string/storage_short_label" />
+                        android:text="@string/storage_location_label" />
 
-                    <Button
-                        android:id="@+id/storage_app"
+                    <TextView
+                        android:id="@+id/storage_path"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:layout_weight="1"
+                        android:ellipsize="middle"
+                        android:singleLine="true"
+                        android:text="@string/storage_app_folder"
+                        android:textColor="@color/text"
+                        android:textSize="12sp" />
+
+                    <TextView
+                        android:id="@+id/storage_free"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="8dp"
-                        android:background="@drawable/pc_item"
-                        android:ellipsize="end"
-                        android:gravity="center"
-                        android:maxLines="1"
-                        android:minWidth="0dp"
-                        android:minHeight="28dp"
-                        android:paddingStart="10dp"
-                        android:paddingTop="0dp"
-                        android:paddingEnd="10dp"
-                        android:paddingBottom="0dp"
-                        android:stateListAnimator="@null"
-                        android:text="@string/storage_app_compact"
-                        android:textAllCaps="false"
-                        android:textColor="@color/button_text"
-                        android:textSize="11sp" />
-
-                    <Button
-                        android:id="@+id/storage_custom"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="6dp"
-                        android:layout_weight="1"
-                        android:background="@drawable/pc_item"
-                        android:ellipsize="middle"
-                        android:gravity="center"
-                        android:maxLines="1"
-                        android:minWidth="0dp"
-                        android:minHeight="28dp"
-                        android:paddingStart="10dp"
-                        android:paddingTop="0dp"
-                        android:paddingEnd="10dp"
-                        android:paddingBottom="0dp"
-                        android:stateListAnimator="@null"
-                        android:text="@string/storage_custom_short"
-                        android:textAllCaps="false"
-                        android:textColor="@color/button_text"
-                        android:textSize="11sp" />
+                        android:singleLine="true"
+                        android:textColor="@color/muted"
+                        android:textSize="11sp"
+                        android:visibility="gone" />
 
                     <Button
                         android:id="@+id/storage_change"
                         style="@style/Setup.Button"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="6dp"
-                        android:minHeight="28dp"
-                        android:paddingStart="10dp"
+                        android:layout_marginStart="10dp"
+                        android:minHeight="30dp"
+                        android:paddingStart="12dp"
                         android:paddingTop="0dp"
-                        android:paddingEnd="10dp"
+                        android:paddingEnd="12dp"
                         android:paddingBottom="0dp"
                         android:text="@string/storage_change"
-                        android:textSize="11sp"
-                        android:visibility="gone" />
-
-                    <TextView
-                        android:id="@+id/storage_free"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="10dp"
-                        android:singleLine="true"
-                        android:textColor="@color/muted"
-                        android:textSize="11sp"
-                        android:visibility="gone" />
+                        android:textSize="11sp" />
                 </LinearLayout>
 
                 <TextView

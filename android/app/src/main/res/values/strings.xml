@@ -157,4 +157,17 @@
     <string name="verify_repair_button_plain">Repair</string>
     <string name="verify_pc_repair_hint">Tap Repair to download only the missing or corrupted files from this PC.</string>
     <string name="verify_connect_failed">Verification failed: %1$s</string>
+    <string name="storage_location_label">Location</string>
+    <string name="storage_dialog_title">Install location</string>
+    <string name="storage_custom_option">Custom folder on device</string>
+    <string name="storage_custom_option_hint">Survives reinstalls. Recommended: /sdcard/SCFA</string>
+    <string name="storage_create_title">Create SCFA folder</string>
+    <string name="storage_create_message">Create /sdcard/SCFA in device storage root? Game files, mods and replays will survive reinstalls.</string>
+    <string name="storage_create_button">Create /sdcard/SCFA</string>
+    <string name="storage_found_verify_message">Game files were found in %1$s. We recommend verifying them with your PC to make sure nothing is missing or corrupted.</string>
+    <string name="storage_found_verify_button">Verify with PC</string>
+    <string name="storage_found_skip">skip verification and use as is</string>
+    <string name="storage_nonempty_title">Folder is not empty</string>
+    <string name="storage_nonempty_message">%1$s already exists and is not empty, but no Forged Alliance / FAF files were found in it. Use it anyway or choose another folder?</string>
+    <string name="storage_use_anyway">Use this folder</string>
 </resources>

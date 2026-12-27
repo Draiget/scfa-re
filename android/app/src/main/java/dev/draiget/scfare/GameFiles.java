@@ -292,6 +292,25 @@ final class GameFiles {
         return null;
     }
 
+    enum FolderState { MISSING_OR_EMPTY, HAS_GAME_FILES, NON_EMPTY_OTHER }
+
+    /** Inspects whether a directory is missing/empty, holds FA/FAF game files, or contains unrelated entries. */
+    static FolderState inspectFolder(File dir) {
+        if (dir == null || !dir.isDirectory()) {
+            return FolderState.MISSING_OR_EMPTY;
+        }
+        File[] children = dir.listFiles();
+        if (children == null || children.length == 0) {
+            return FolderState.MISSING_OR_EMPTY;
+        }
+        if (new File(new File(dir, "fa"), "gamedata").isDirectory()
+            || new File(new File(new File(dir, ".faforever"), "bin"), "init_faf.lua").isFile()
+            || new File(new File(dir, ".faforever"), "gamedata").isDirectory()) {
+            return FolderState.HAS_GAME_FILES;
+        }
+        return FolderState.NON_EMPTY_OTHER;
+    }
+
     /** Extracts and unescapes the `fa_path = "..."` value from `fa_path.lua`, or null if absent. */
     static String parseFaPath(String content) {
         if (content == null) {

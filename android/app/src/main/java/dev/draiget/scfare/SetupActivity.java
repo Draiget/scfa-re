@@ -128,41 +128,9 @@ public class SetupActivity extends Activity {
             qrForVerify = false;
             openQrScanner();
         });
-        findViewById(R.id.storage_app).setOnClickListener(view -> {
-            if (busy || !GameFiles.isCustomHome(this)) {
-                return;
-            }
-            if (GameFiles.ready(this, GameFiles.Kind.FA) || GameFiles.ready(this, GameFiles.Kind.FAF)) {
-                new AlertDialog.Builder(this)
-                    .setTitle(R.string.storage_reset_title)
-                    .setMessage(R.string.storage_reset_message)
-                    .setPositiveButton(R.string.storage_reset_confirm, (dialog, which) -> resetStorageToAppFolder())
-                    .setNegativeButton(android.R.string.cancel, null)
-                    .show();
-            } else {
-                resetStorageToAppFolder();
-            }
-        });
-        findViewById(R.id.storage_custom).setOnClickListener(view -> {
-            if (busy) {
-                return;
-            }
-            if (!GameFiles.hasAllFilesAccess()) {
-                askAllFilesAccess(!GameFiles.isCustomHome(this));
-            } else if (!GameFiles.isCustomHome(this)) {
-                pickOrSuggestCustomStorage();
-            } else {
-                openStorageTreePicker();
-            }
-        });
         findViewById(R.id.storage_change).setOnClickListener(view -> {
-            if (busy) {
-                return;
-            }
-            if (!GameFiles.hasAllFilesAccess()) {
-                askAllFilesAccess(false);
-            } else {
-                openStorageTreePicker();
+            if (!busy) {
+                showStorageDialog();
             }
         });
         findViewById(R.id.play).setOnClickListener(view -> {
@@ -260,7 +228,7 @@ public class SetupActivity extends Activity {
                 Toast.makeText(this, R.string.storage_bad_folder, Toast.LENGTH_LONG).show();
                 return;
             }
-            handleChosenStorageFolder(folder);
+            handleChosenStorageFolder(folder, true);
             return;
         }
         if (requestCode == CHOSE_QR) {
@@ -295,7 +263,7 @@ public class SetupActivity extends Activity {
         }
     }
 
-    private void handleChosenStorageFolder(File folder) {
+    private boolean probeWritable(File folder) {
         try {
             GameFiles.makeFolder(folder);
             File probe = new File(folder, ".scfa_write_check");
@@ -304,10 +272,14 @@ public class SetupActivity extends Activity {
             } finally {
                 probe.delete();
             }
+            return true;
         } catch (IOException | SecurityException e) {
             Toast.makeText(this, getString(R.string.storage_not_writable, folder.getPath()), Toast.LENGTH_LONG).show();
-            return;
+            return false;
         }
+    }
+
+    private void confirmOrApplyCustomStorage(File folder) {
         File currentHome = GameFiles.home(this);
         boolean sameFolder = currentHome != null && folder.getPath().equals(currentHome.getPath());
         if (!sameFolder
@@ -321,6 +293,133 @@ public class SetupActivity extends Activity {
             return;
         }
         applyCustomStorage(folder);
+    }
+
+    private void applyAndVerifyStorage(File folder) {
+        if (!probeWritable(folder)) {
+            return;
+        }
+        applyCustomStorage(folder);
+        askComputer(true);
+    }
+
+    private void handleChosenStorageFolder(File folder, boolean promptVerifyIfFound) {
+        if (!probeWritable(folder)) {
+            return;
+        }
+        File currentHome = GameFiles.home(this);
+        boolean sameFolder = currentHome != null && folder.getPath().equals(currentHome.getPath());
+        if (promptVerifyIfFound && !sameFolder && GameFiles.inspectFolder(folder) == GameFiles.FolderState.HAS_GAME_FILES) {
+            showFolderPromptDialog(
+                R.string.storage_found_title,
+                getString(R.string.storage_found_verify_message, compactFolderLabel(folder.getPath())),
+                getString(R.string.storage_found_verify_button),
+                getString(R.string.storage_found_skip),
+                false,
+                () -> applyAndVerifyStorage(folder),
+                () -> confirmOrApplyCustomStorage(folder));
+            return;
+        }
+        confirmOrApplyCustomStorage(folder);
+    }
+
+    private void showStorageDialog() {
+        Dialog dialog = new Dialog(this, R.style.Setup_Dialog);
+        dialog.setContentView(R.layout.dialog_storage);
+        Window window = dialog.getWindow();
+        if (window != null) {
+            int width = Math.min(getResources().getDisplayMetrics().widthPixels - dp(24), dp(540));
+            window.setLayout(width, ViewGroup.LayoutParams.WRAP_CONTENT);
+        }
+        String custom = GameFiles.customHome(this);
+        boolean hasAccess = GameFiles.hasAllFilesAccess();
+        View optApp = dialog.findViewById(R.id.storage_opt_app);
+        View optCustom = dialog.findViewById(R.id.storage_opt_custom);
+        TextView customHint = dialog.findViewById(R.id.storage_opt_custom_hint);
+        Button grantButton = dialog.findViewById(R.id.storage_dialog_grant);
+        optApp.setSelected(custom == null);
+        optCustom.setSelected(custom != null);
+        if (custom != null) {
+            String label = compactFolderLabel(custom);
+            if (!hasAccess) {
+                customHint.setText(label + " · " + getString(R.string.storage_permission_needed));
+                customHint.setTextColor(getColor(R.color.bad));
+                grantButton.setVisibility(View.VISIBLE);
+                grantButton.setOnClickListener(view -> {
+                    dialog.dismiss();
+                    askAllFilesAccess(false);
+                });
+            } else {
+                customHint.setText(label);
+                customHint.setTextColor(getColor(R.color.good));
+            }
+        }
+        optApp.setOnClickListener(view -> {
+            dialog.dismiss();
+            if (custom == null) {
+                return;
+            }
+            if (GameFiles.ready(this, GameFiles.Kind.FA) || GameFiles.ready(this, GameFiles.Kind.FAF)) {
+                new AlertDialog.Builder(this)
+                    .setTitle(R.string.storage_reset_title)
+                    .setMessage(R.string.storage_reset_message)
+                    .setPositiveButton(R.string.storage_reset_confirm, (shown, which) -> resetStorageToAppFolder())
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .show();
+            } else {
+                resetStorageToAppFolder();
+            }
+        });
+        optCustom.setOnClickListener(view -> {
+            dialog.dismiss();
+            if (!GameFiles.hasAllFilesAccess()) {
+                askAllFilesAccess(true);
+            } else {
+                openCustomStorageFlow();
+            }
+        });
+        dialog.findViewById(R.id.storage_dialog_cancel).setOnClickListener(view -> dialog.dismiss());
+        dialog.show();
+    }
+
+    private void showFolderPromptDialog(int titleRes, String message, String primaryLabel, String skipLabel,
+                                        boolean showOther, Runnable onPrimary, Runnable onSkip) {
+        Dialog dialog = new Dialog(this, R.style.Setup_Dialog);
+        dialog.setContentView(R.layout.dialog_storage_folder);
+        Window window = dialog.getWindow();
+        if (window != null) {
+            int width = Math.min(getResources().getDisplayMetrics().widthPixels - dp(24), dp(580));
+            window.setLayout(width, ViewGroup.LayoutParams.WRAP_CONTENT);
+        }
+        ((TextView) dialog.findViewById(R.id.folder_dialog_title)).setText(titleRes);
+        ((TextView) dialog.findViewById(R.id.folder_dialog_message)).setText(message);
+        Button primary = dialog.findViewById(R.id.folder_dialog_primary);
+        primary.setText(primaryLabel);
+        primary.setOnClickListener(view -> {
+            dialog.dismiss();
+            if (onPrimary != null) {
+                onPrimary.run();
+            }
+        });
+        Button other = dialog.findViewById(R.id.folder_dialog_other);
+        other.setVisibility(showOther ? View.VISIBLE : View.GONE);
+        other.setOnClickListener(view -> {
+            dialog.dismiss();
+            openStorageTreePicker();
+        });
+        TextView skip = dialog.findViewById(R.id.folder_dialog_skip);
+        if (skipLabel != null && onSkip != null) {
+            skip.setText(skipLabel);
+            skip.setVisibility(View.VISIBLE);
+            skip.setOnClickListener(view -> {
+                dialog.dismiss();
+                onSkip.run();
+            });
+        } else {
+            skip.setVisibility(View.GONE);
+        }
+        dialog.findViewById(R.id.folder_dialog_cancel).setOnClickListener(view -> dialog.dismiss());
+        dialog.show();
     }
 
     private void openQrScanner() {
@@ -339,18 +438,37 @@ public class SetupActivity extends Activity {
         startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), CHOSE_STORAGE);
     }
 
-    private void pickOrSuggestCustomStorage() {
-        File existing = GameFiles.findExistingSharedHome(Environment.getExternalStorageDirectory());
-        if (existing != null) {
-            new AlertDialog.Builder(this)
-                .setTitle(R.string.storage_found_title)
-                .setMessage(getString(R.string.storage_found_message, existing.getPath()))
-                .setPositiveButton(R.string.storage_found_use, (dialog, which) -> handleChosenStorageFolder(existing))
-                .setNeutralButton(R.string.storage_found_other, (dialog, which) -> openStorageTreePicker())
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+    private void openCustomStorageFlow() {
+        File defaultScfa = new File(Environment.getExternalStorageDirectory(), "SCFA");
+        String label = compactFolderLabel(defaultScfa.getPath());
+        GameFiles.FolderState state = GameFiles.inspectFolder(defaultScfa);
+        if (state == GameFiles.FolderState.MISSING_OR_EMPTY) {
+            showFolderPromptDialog(
+                R.string.storage_create_title,
+                getString(R.string.storage_create_message),
+                getString(R.string.storage_create_button),
+                null,
+                true,
+                () -> handleChosenStorageFolder(defaultScfa, false),
+                null);
+        } else if (state == GameFiles.FolderState.HAS_GAME_FILES) {
+            showFolderPromptDialog(
+                R.string.storage_found_title,
+                getString(R.string.storage_found_verify_message, label),
+                getString(R.string.storage_found_verify_button),
+                getString(R.string.storage_found_skip),
+                true,
+                () -> applyAndVerifyStorage(defaultScfa),
+                () -> handleChosenStorageFolder(defaultScfa, false));
         } else {
-            openStorageTreePicker();
+            showFolderPromptDialog(
+                R.string.storage_nonempty_title,
+                getString(R.string.storage_nonempty_message, label),
+                getString(R.string.storage_use_anyway),
+                null,
+                true,
+                () -> handleChosenStorageFolder(defaultScfa, false),
+                null);
         }
     }
 
@@ -389,32 +507,28 @@ public class SetupActivity extends Activity {
     }
 
     private void refreshStorageAndStatuses() {
-        Button appButton = findViewById(R.id.storage_app);
-        if (appButton == null) {
+        TextView pathView = findViewById(R.id.storage_path);
+        if (pathView == null) {
             return;
         }
         String custom = GameFiles.customHome(this);
-        Button customButton = findViewById(R.id.storage_custom);
         Button changeButton = findViewById(R.id.storage_change);
         TextView noteView = findViewById(R.id.storage_note);
-        appButton.setSelected(custom == null);
-        customButton.setSelected(custom != null);
+        changeButton.setVisibility(View.VISIBLE);
         if (custom == null) {
-            customButton.setText(R.string.storage_custom_short);
-            noteView.setVisibility(View.GONE);
-            changeButton.setVisibility(View.GONE);
-        } else if (GameFiles.hasAllFilesAccess()) {
-            customButton.setText(compactFolderLabel(custom));
-            noteView.setVisibility(View.GONE);
+            pathView.setText(R.string.storage_app_folder);
             changeButton.setText(R.string.storage_change);
-            changeButton.setVisibility(View.VISIBLE);
+            noteView.setVisibility(View.GONE);
+        } else if (GameFiles.hasAllFilesAccess()) {
+            pathView.setText(compactFolderLabel(custom));
+            changeButton.setText(R.string.storage_change);
+            noteView.setVisibility(View.GONE);
         } else {
-            customButton.setText(compactFolderLabel(custom));
+            pathView.setText(compactFolderLabel(custom));
             noteView.setText(R.string.storage_permission_needed);
             noteView.setTextColor(getColor(R.color.bad));
             noteView.setVisibility(View.VISIBLE);
             changeButton.setText(R.string.storage_grant_access);
-            changeButton.setVisibility(View.VISIBLE);
         }
         lastStoragePath = custom;
         lastStorageAccessible = GameFiles.hasAllFilesAccess();
@@ -1177,10 +1291,10 @@ public class SetupActivity extends Activity {
         if (pendingStoragePick) {
             pendingStoragePick = false;
             if (GameFiles.hasAllFilesAccess()) {
-                pickOrSuggestCustomStorage();
+                openCustomStorageFlow();
             }
         }
-        if (!busy && findViewById(R.id.storage_app) != null
+        if (!busy && findViewById(R.id.storage_path) != null
             && (!storageStateInitialized
                 || !Objects.equals(lastStoragePath, GameFiles.customHome(this))
                 || lastStorageAccessible != GameFiles.hasAllFilesAccess())) {
@@ -1433,8 +1547,6 @@ public class SetupActivity extends Activity {
         stylePrimary(scanQr, !isReady && hasCamera);
         stylePrimary(pcChoose, !isReady && !hasCamera);
         stylePrimary(play, isReady);
-        findViewById(R.id.storage_app).setEnabled(!busy);
-        findViewById(R.id.storage_custom).setEnabled(!busy);
         Button storageChange = findViewById(R.id.storage_change);
         storageChange.setEnabled(!busy);
         stylePrimary(storageChange, GameFiles.isCustomHome(this) && !GameFiles.hasAllFilesAccess());
