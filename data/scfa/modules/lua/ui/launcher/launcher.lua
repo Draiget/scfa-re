@@ -1669,6 +1669,16 @@ local kHostLow = { edge = 22, head = 14, note = 42, places = 10, title = { 22, 6
     seatsNote = { 214, 118 }, mods = { 22, 124 }, modNote = 52, sees = { 22, 200 }, rating = { 214, 200 }, side = 398,
     maps = 428, mapTop = 64, field = 184, choice = 88, limit = 52, picture = 84, bottom = 14 }
 
+--- FAF's lobby creates no game with a title outside ASCII.
+local function FafTakesTitle(title)
+    return not string.find(title, '[\128-\255]')
+end
+
+--- A title for the player's game that FAF takes in every language of the launcher, so it isn't translated.
+local function OwnGameTitle(status)
+    return (status.login or '') ~= '' and FafTakesTitle(status.login) and status.login .. "'s game" or 'My game'
+end
+
 local function OpenHostDialog(launcher)
     local status = FafOnline_Status()
     local frameWidth, frameHeight = FrameUnits()
@@ -1759,6 +1769,7 @@ local function OpenHostDialog(launcher)
         end
     end
     cover.whereChoices = whereChoices -- for the test walk
+    cover.titleField = fixed.title
 
     --- Places `control` right and down of the caption that stands at `spot`.
     local function Place(control, spot, right, down)
@@ -1766,8 +1777,8 @@ local function OpenHostDialog(launcher)
     end
 
     local titleField = fixed.title
-    titleField.edit:SetText(Prefs.GetFromCurrentProfile('scfa_host_title') or
-        (status.login ~= '' and T("%s's game", status.login) or T('My game')))
+    local lastTitle = Prefs.GetFromCurrentProfile('scfa_host_title')
+    titleField.edit:SetText(lastTitle and FafTakesTitle(lastTitle) and lastTitle or OwnGameTitle(status))
     titleField:Refresh()
     local passwordLabel, passwordField = fixed.passwordLabel, fixed.password
 
@@ -1828,12 +1839,13 @@ local function OpenHostDialog(launcher)
     cover.modChoices = modChoices -- for the test walk
 
     local visLabel = fixed.visLabel
-    local visibility = 'public'
+    local visibility = Prefs.GetFromCurrentProfile('scfa_host_visibility') == 'friends' and 'friends' or 'public'
     local visChoices = {}
     for i, entry in { { 'public', T('Everyone') }, { 'friends', T('Friends only') } } do
         local value = entry[1]
         local choice = Theme.Choice(panel, entry[2], at.choice, function(self)
             visibility = value
+            Prefs.SetToCurrentProfile('scfa_host_visibility', value)
             for _, other in visChoices do
                 other.selected = other.value == value
                 other:Paint(false)
@@ -1845,6 +1857,7 @@ local function OpenHostDialog(launcher)
         Place(choice, at.sees, (i - 1) * (at.choice + 8), 16)
         visChoices[i] = choice
     end
+    cover.visChoices = visChoices -- for the test walk
 
     -- On our server: how many of the map's start spots are players. Our servers host players against players, so 2
     -- or more; the AI (Rush) takes the spots left. Remembered between dialogs (0: every spot a player).
@@ -2143,6 +2156,10 @@ local function OpenHostDialog(launcher)
             errorText:SetText(T('The game needs a title.'))
             return
         end
+        if where == 'faf' and not FafTakesTitle(request.title) then
+            errorText:SetText(T('FAF takes only Latin letters, digits and common signs in the title.'))
+            return
+        end
         Prefs.SetToCurrentProfile('scfa_host_title', request.title)
         Prefs.SetToCurrentProfile('scfa_host_map', map.path)
         if where == 'own' then
@@ -2351,6 +2368,7 @@ function Launcher:Refresh()
     -- on, and the top bar, the status bar and every page read them from here.
     if Online() then
         self.lastStatus = FafOnline_Status()
+        self:TakeFafAnswer(self.lastStatus)
         if not self.hosted then self:TakePendingJoin() end
         self:FollowPartySearch()
         -- A search that waits for the lobby goes on from any page: the player may look at the queues meanwhile.
@@ -2417,6 +2435,10 @@ end
 --- Hosts `request` on FAF. On another featured mod than the loaded one, the game goes to its files first and hosts it
 --- there (RestartOn keeps the request for it).
 function Launcher:HostRequest(request)
+    -- The co-op and Maps pages name the game after its mission or map, which can be in any script.
+    if not FafTakesTitle(request.title or '') then
+        request.title = OwnGameTitle(FafOnline_Status())
+    end
     local first = SearchFirst(FafOnline_Status()) -- FAF's lobby lets a player who searches host no game either
     if first then
         return false, first
@@ -2447,7 +2469,39 @@ function Launcher:HostRequest(request)
     if not ok then
         return false, T('FAF refused: %s', tostring(why))
     end
+    self.lastError = false
+    self.askedFaf = true
     return true
+end
+
+-- Why FAF's game service refused to host or join a game, by its reason code; any other text is FAF's own.
+local kFafReasons = {
+    title_empty = Mark('The game needs a title.'),
+    title_not_ascii = Mark('FAF takes only Latin letters, digits and common signs in the title.'),
+    unknown_featured_mod = Mark("FAF doesn't know this featured mod."),
+    player_not_ready = Mark('You are still in another game or in a search for a match.'),
+    host_left_game = Mark('The host has left the game.'),
+    game_not_ready = Mark('The game takes no players right now.'),
+    bad_password = Mark('The password is wrong.'),
+    unknown_player = Mark("FAF doesn't know this account."),
+    not_eligible = Mark('Your rating is outside the range of this game.'),
+}
+
+--- FAF answers a request to host or join with the game's start, or says why not: that is shown as any other refusal
+--- (status.refusal). The engine forgets the last refusal with each request.
+function Launcher:TakeFafAnswer(status)
+    if not self.askedFaf then
+        return
+    end
+    if status.match ~= 'idle' or status.lobby ~= 'signedin' then
+        self.askedFaf = false
+    elseif (status.refusal or '') ~= '' then
+        self.askedFaf = false
+        local reason = kFafReasons[status.refusal]
+        self.lastError = T('FAF refused: %s', reason and T(reason) or status.refusal)
+        JoinObserve.Clear()
+        LOG('LAUNCHER: FAF refused the game: ' .. status.refusal)
+    end
 end
 
 --- On my PC: the engine needs a free session. Keep the request while the battle ends and the dialog closes. The server
@@ -3077,6 +3131,7 @@ function Launcher:Resume(status)
         end
         if ok == 'go' then
             ok, why = FafOnline_Host(resume)
+            self.askedFaf = ok and true or false
         end
         self.resumed = 'host ' .. tostring(ok)
         resumedThisStart = self.resumed
@@ -3227,6 +3282,7 @@ function Launcher:Join(game, password, modsAsked)
     end
     if ok then
         self.lastError = false
+        self.askedFaf = game.source ~= 'server'
         LOG('LAUNCHER: joining game ' .. game.uid .. (JoinObserve.Pending() and ' as an observer' or ''))
     else
         JoinObserve.Clear()

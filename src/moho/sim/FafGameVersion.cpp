@@ -64,6 +64,8 @@ namespace moho
     int sim_FixSiloLoadsWhilePaused = -1;
     int sim_FixResourceBonus = -1;
     int sim_FixBuildFromReach = -1;
+    int sim_FixUnitRules = -1;
+    int sim_FixOrderChecks = -1;
 
     /**
      * Added in our engine implementation (experimental flow-field pathing): the player's choice for the next game
@@ -166,6 +168,22 @@ namespace moho
       &sim_FixResourceBonus
     );
 
+    TConVar<int> gTConVar_sim_FixUnitRules(
+      "sim_FixUnitRules",
+      "Engine fixes to unit orders and scripts: refunds paid once, build restrictions on upgrades, no joining an "
+      "enemy's "
+      "construction and others (-1 on in every game that records its sim fixes, 0 off, 1 on). Every player of a game "
+      "must use the same value.",
+      &sim_FixUnitRules
+    );
+    TConVar<int> gTConVar_sim_FixOrderChecks(
+      "sim_FixOrderChecks",
+      "Checks the places of orders and the units of interface messages (-1 on in every game that records its sim "
+      "fixes, "
+      "0 off, 1 on). Every player of a game must use the same value.",
+      &sim_FixOrderChecks
+    );
+
     struct SScfaSimFixInfo
     {
       const char* mName;       ///< console variable
@@ -205,6 +223,8 @@ namespace moho
       // On by the launch's lobby option, below, never by a game version.
       {"sim_FixResourceBonus", "ResourceBonus", kFafGameVersionUnreleased, &sim_FixResourceBonus},
       {"sim_FixBuildFromReach", "BuildFromReach", kFafGameVersionUnreleased, &sim_FixBuildFromReach},
+      {"sim_FixUnitRules", "UnitRuleFixes", kFafGameVersionRecordedGames, &sim_FixUnitRules},
+      {"sim_FixOrderChecks", "OrderChecks", kFafGameVersionRecordedGames, &sim_FixOrderChecks},
     }};
 
     /// What a game's fixes follow when its launch doesn't name them.
@@ -572,13 +592,14 @@ namespace moho
   }
 
   void SCFA_RecordSimFixes(
-    LuaPlus::LuaObject& options
+    LuaPlus::LuaObject& options,
+    const std::uint32_t withheld
   )
   {
     if (!options.IsTable()) {
       return;
     }
-    const std::string names = SCFA_SimFixNames(SCFA_NewGameSimFixes(options));
+    const std::string names = SCFA_SimFixNames(SCFA_NewGameSimFixes(options) & ~withheld);
     options.SetString(kScfaSimFixesOption, names.c_str());
   }
 

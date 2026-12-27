@@ -2227,10 +2227,13 @@ namespace moho
       }
     }
 
+    // Added in our engine implementation: a unit that died is no reason to drop the order being given.
+    bool onlyLostDeadUnits = addedEntities.Empty() && !selection.Empty();
     WeakSet<UserEntity> removedEntities;
     for (UserEntity* const entity : mSelection) {
       if (selection.Find(entity) == selection.end()) {
         selectionChanged = true;
+        onlyLostDeadUnits = onlyLostDeadUnits && (entity == nullptr || entity->mVariableData.mIsDead != 0u);
         (void)removedEntities.Add(entity);
       }
     }
@@ -2248,7 +2251,9 @@ namespace moho
         activeDriver->SetSyncFilterMaskB(selectionMask);
       }
 
-      UI_EndCommandMode();
+      if (!onlyLostDeadUnits) {
+        UI_EndCommandMode();
+      }
     }
   }
 

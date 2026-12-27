@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-27",
   "previous": "2026.12.005",
-  "commit": "9b4684f1d743ac0c09e1b89be41a9175e1f92189",
+  "commit": "ca6d2a7114266cd8f28d2d39889120cd2967c3ea",
   "areas": [
     {
       "name": "Speed",
@@ -58,6 +58,20 @@
           ],
           "pulls": [
             1158
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Factories that assist each other in a circle no longer freeze the game, engineers never help build an enemy's structure, and canceling a queued upgrade keeps the one before it.",
+          "commits": [
+            "f7dbdac48"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Messages that take another player's units without asking are ignored in new games, once every player's game has this check.",
+          "commits": [
+            "b36e07ccd"
           ]
         }
       ]
@@ -295,6 +309,13 @@
           "commits": [
             "9b4684f1d"
           ]
+        },
+        {
+          "type": "fixed",
+          "text": "Russian, Polish and other letters can always be typed, and an order you are placing stays when a selected unit dies.",
+          "commits": [
+            "49d0f9228"
+          ]
         }
       ]
     },
@@ -393,6 +414,27 @@
           "text": "In Russian, the launcher now calls the engine \"Воссозданный движок\".",
           "commits": [
             "39740379d"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Creating a game on FAF from the launcher works again, also with the launcher in Russian, and when FAF refuses to create or join a game the launcher now says why.",
+          "commits": [
+            "b77d1c380"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "In games found by FAF's matchmaker you play the faction you were matched with again.",
+          "commits": [
+            "4545a4d07"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "Create game remembers whether your last game was for everyone or for friends only.",
+          "commits": [
+            "7165b7918"
           ]
         }
       ]
@@ -753,6 +795,16 @@
           "text": "In games on a game server, your units no longer jump after an order and rarely step back",
           "commits": [
             "b0a61475f"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "On a computer without a graphics driver, the game no longer crashes at the start with Direct3D 12 on some newer versions of Windows.",
+          "commits": [
+            "ca6d2a711"
+          ],
+          "pulls": [
+            1265
           ]
         }
       ]

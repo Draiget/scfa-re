@@ -342,15 +342,7 @@ namespace moho
       // and never reaches Complete for the destructor to report success with.
       mTaskState = static_cast<ETaskState>(static_cast<int>(mTaskState) + 1);
 
-      // Walk the guard chain to the terminal guarded unit.
-      Unit* terminalGuarded = mUnit;
-      for (;;) {
-        Unit* const next = terminalGuarded->GetGuardedUnit();
-        if (next == nullptr || next == mUnit) {
-          break;
-        }
-        terminalGuarded = next;
-      }
+      Unit* const terminalGuarded = LastGuardedUnit(mUnit);
 
       // Select a TRANSPORTATION guard that is ferrying, preferring one that is
       // not currently moving; stop at the first stationary transport.
@@ -418,6 +410,32 @@ namespace moho
     }
   }
 
+  bool AssistChainReaches(
+    Unit* const unit,
+    const Unit* const other
+  )
+  {
+    EntitySetTemplate<Unit> visited{};
+    for (Unit* next = unit; next != nullptr && !visited.Contains(next); next = next->GetGuardedUnit()) {
+      if (next == other) {
+        return true;
+      }
+      (void)visited.Add(next);
+    }
+    return false;
+  }
+
+  Unit* LastGuardedUnit(
+    Unit* unit
+  )
+  {
+    EntitySetTemplate<Unit> visited{};
+    for (Unit* next = unit; next != nullptr && !visited.Contains(next); next = next->GetGuardedUnit()) {
+      (void)visited.Add(next);
+      unit = next;
+    }
+    return unit;
+  }
 } // namespace moho
 
 namespace

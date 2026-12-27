@@ -2168,7 +2168,8 @@ bool moho::ren_ShowSkeletons = false;
 bool moho::ren_TTerrainGlow = false;
 int moho::ren_TeamColorLookupCount = 32;
 bool moho::ren_Trees = false;
-float moho::ren_ViewError = 0.003000000026077032f;
+// Added in our engine implementation: 0.004 (was 0.003) flickers less; FAF's interface sets the same in a game.
+float moho::ren_ViewError = 0.004f;
 
 namespace moho
 {

@@ -3043,18 +3043,22 @@ void CMatchLobby::LaunchGame(
   // Added in our engine implementation (#712): a game whose players all run our engine names the sim fixes it plays
   // with in its options, so its replay plays with them whatever its game version. A player on FAF's own exe announces
   // nothing, and then no one records: every sim takes the fixes from the game version, as that exe does.
+  // A fix that came after the record itself is left out when a player's build doesn't have it.
   bool recordSimFixes = net_LobbyPeerFeatures != 0;
+  std::uint32_t withheldSimFixes = 0u;
   for (const SPeer* const peer : peers.owners()) {
     if (peer->state != ENetworkPlayerState::kEstablished || peer->uid == localUid) {
       continue;
     }
-    if ((mPeerFeatures->AnnouncedMask(peer->uid) & PeerFeatureBit(EPeerFeature::SimFixRecord)) == 0u) {
+    const std::uint64_t announced = mPeerFeatures->AnnouncedMask(peer->uid);
+    if ((announced & PeerFeatureBit(EPeerFeature::SimFixRecord)) == 0u) {
       recordSimFixes = false;
     }
+    withheldSimFixes |= SimFixesPeerLacks(announced);
   }
   if (recordSimFixes) {
     LuaPlus::LuaObject options = dat["GameOptions"];
-    SCFA_RecordSimFixes(options);
+    SCFA_RecordSimFixes(options, withheldSimFixes);
   } else if (
     LuaPlus::LuaObject options = dat["GameOptions"]; options.IsTable() && !options[kScfaSimFixesOption].IsNil()
   ) {

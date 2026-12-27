@@ -1081,6 +1081,10 @@ namespace moho
     [[nodiscard]]
     bool CanBuild(const RUnitBlueprint* blueprint) const;
 
+    /// Added in our engine implementation: true when neither the army's nor the unit's restrictions forbid the
+    /// blueprint. An upgrade needn't be on the unit's own build list, as `CanBuild` asks.
+    [[nodiscard]] bool MayBuild(const RUnitBlueprint* blueprint) const;
+
     /**
      * Checks whether this unit's army economy can start a build lane given
      * requested energy/mass startup costs.

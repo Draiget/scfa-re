@@ -99,7 +99,9 @@ namespace
           end
           if path == '/lua/maui/layouthelpers.lua' then return { AtLeftTopIn = noop, AtRightTopIn = noop,
             AtTopIn = noop, AtRightIn = noop, AtBottomIn = noop } end
-          if path == '/lua/user/prefs.lua' then return { GetFromCurrentProfile = function() return nil end, SetToCurrentProfile = noop } end
+          if path == '/lua/user/prefs.lua' then return { -- a test that sets `prefs` keeps what is written
+            GetFromCurrentProfile = function(key) return prefs and prefs[key] end,
+            SetToCurrentProfile = function(key, value) if prefs then prefs[key] = value end end } end
           if path == '/lua/ui/uimain.lua' then return { SetEscapeHandler = noop } end
           if path == '/lua/ui/maputil.lua' then return { LoadScenario = function()
             return { Configurations = { standard = { teams = { { armies = { 1, 2, 3, 4 } } } } } }
@@ -127,6 +129,11 @@ namespace
           assert(dialog.PickMap('setons_clutch'))
           dialog.SetPlayers(3)
           dialog.createButton.onClick()
+        end
+        function OpenOnline()
+          local dialog = OpenHostDialog(NewLauncher({ page = 'online', Refresh = noop }))
+          assert(dialog.PickMap('setons_clutch'))
+          return dialog
         end
         function NewLauncher(fields) return setmetatable(fields, Launcher) end
         function SetCurrent(launcher) current = launcher end
@@ -772,6 +779,105 @@ namespace
     Run("refusal = 'port in use' Resume()");
     EXPECT_EQ(Num("return calls"), 1);
     EXPECT_EQ(Str("return message"), "Could not start the server: port in use");
+  }
+
+  // FAF's lobby creates no game with a title outside ASCII, and the launcher's words are translated: with the Russian
+  // launcher the title it offered was refused, and no page said so.
+  TEST_F(
+    LuaLauncherHost,
+    TheTitleIsOneThatFafTakes
+  )
+  {
+    LoadModule("russian", SCFA_LAUNCHER_LUA_DIR "/lang/ru.lua");
+    Run(R"(
+      __language = 'ru'
+      prefs = {}
+      local real = import
+      function import(path)
+        if path == '/scfa/modules/lua/ui/launcher/lang/ru.lua' then return russian end
+        return real(path)
+      end
+      function FafOnline_Host(request) hosts = (hosts or 0) + 1 asked = request return true end
+      function Open() dialog = OpenOnline() end
+      function Create(title)
+        inlineError = nil
+        if title then dialog.titleField.edit:SetText(title) end
+        dialog.createButton.onClick()
+      end
+      Open()
+      Create())");
+    EXPECT_EQ(Str("return asked.title"), "Player's game");
+    Run("__language = 'us'");
+    // What an older launcher offered and kept is not offered again.
+    Run("prefs.scfa_host_title = '\\208\\152 Player' Open() Create()");
+    EXPECT_EQ(Str("return asked.title"), "Player's game");
+    Run("prefs.scfa_host_title = '4v4 all welcome' Open() Create()");
+    EXPECT_EQ(Str("return asked.title"), "4v4 all welcome");
+    // One the player types is theirs to change: the dialog says why, and asks FAF nothing.
+    Run("hosts = 0 Open() Create('\\208\\152')");
+    EXPECT_EQ(Num("return hosts"), 0.0);
+    EXPECT_TRUE(Bool("return string.find(inlineError, 'Latin') ~= nil"));
+    // The co-op and Maps pages have no title field.
+    Run("NewLauncher({}):HostRequest({ title = '\\208\\152', map = 'm', mod = 'faf' })");
+    EXPECT_EQ(Str("return asked.title"), "Player's game");
+  }
+
+  TEST_F(
+    LuaLauncherHost,
+    WhoSeesTheGameIsRemembered
+  )
+  {
+    Run(R"(
+      prefs = {}
+      function FafOnline_Host(request) asked = request return true end
+      function Open() dialog = OpenOnline() end
+      function Create()
+        Open()
+        dialog.createButton.onClick()
+        return asked.visibility
+      end)");
+    EXPECT_EQ(Str("return Create()"), "public");
+    // The last click counts, also when the dialog was closed without a game.
+    Run("Open() dialog.visChoices[2]:onPick()");
+    EXPECT_EQ(Str("return Create()"), "friends");
+    EXPECT_TRUE(Bool("return dialog.visChoices[2].selected and not dialog.visChoices[1].selected"));
+    Run("Open() dialog.visChoices[1]:onPick()");
+    EXPECT_EQ(Str("return Create()"), "public");
+  }
+
+  TEST_F(
+    LuaLauncherHost,
+    ARefusalFromFafIsShown
+  )
+  {
+    Run(R"(
+      function FafOnline_Host() return true end
+      launcher = NewLauncher({ page = 'online' })
+      launcher:TakeFafAnswer({ lobby = 'signedin', match = 'idle', refusal = 'Welcome' }))");
+    EXPECT_TRUE(Bool("return not launcher.lastError")); // no request of the player's waits for an answer
+    Run(R"(
+      assert(launcher:HostRequest({ title = 'a', map = 'm', mod = 'faf' }))
+      launcher:TakeFafAnswer({ lobby = 'signedin', match = 'idle', refusal = '' }))");
+    EXPECT_TRUE(Bool("return not launcher.lastError"));
+    Run("launcher:TakeFafAnswer({ lobby = 'signedin', match = 'idle', refusal = 'Title must not be empty.' })");
+    EXPECT_TRUE(Bool("return string.find(launcher.lastError, 'Title must not be empty.', 1, true) ~= nil"));
+    // FAF's game service sends a code.
+    Run(R"(
+      assert(launcher:HostRequest({ title = 'a', map = 'm', mod = 'faf' }))
+      launcher:TakeFafAnswer({ lobby = 'signedin', match = 'idle', refusal = 'player_not_ready' }))");
+    EXPECT_TRUE(Bool("return string.find(launcher.lastError, 'You are still in another game', 1, true) ~= nil"));
+    // The connection that the request went over is gone: so is the answer.
+    Run(R"(
+      assert(launcher:HostRequest({ title = 'a', map = 'm', mod = 'faf' }))
+      launcher:TakeFafAnswer({ lobby = 'connecting', match = 'idle', refusal = '' })
+      launcher:TakeFafAnswer({ lobby = 'signedin', match = 'idle', refusal = 'Welcome' }))");
+    EXPECT_TRUE(Bool("return not launcher.lastError"));
+    // A game that started was the answer: a later notice is about something else.
+    Run(R"(
+      assert(launcher:HostRequest({ title = 'a', map = 'm', mod = 'faf' }))
+      launcher:TakeFafAnswer({ lobby = 'signedin', match = 'preparing', refusal = '' })
+      launcher:TakeFafAnswer({ lobby = 'signedin', match = 'idle', refusal = 'Server restarts soon' }))");
+    EXPECT_TRUE(Bool("return not launcher.lastError"));
   }
 
   TEST_F(

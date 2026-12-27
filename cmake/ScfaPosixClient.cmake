@@ -277,6 +277,7 @@ add_test(NAME ui_shape COMMAND scfa_ui_shape_tests)
 # The tables Lua passes to Bitmap:SetShapes and Control:Transition, the transitions' easing curves, and when a set of
 # a layout value changes nothing (moho/ui/UiLazyVar.h), read with the Lua VM from scfa_sim.
 add_executable(scfa_ui_lua_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/ui/UiTransitionTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/ui/TypedLetterTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/ui/UiShapeLuaTests.cpp" "${PROJECT_SOURCE_DIR}/src/moho/ui/UiTransitionSpec.cpp"
   "${PROJECT_SOURCE_DIR}/src/moho/ui/UiShapeLua.cpp" "${PROJECT_SOURCE_DIR}/tests/ui/UiLazyVarTests.cpp"
   "${PROJECT_SOURCE_DIR}/src/moho/ui/UiLazyVar.cpp")

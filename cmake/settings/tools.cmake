@@ -101,10 +101,9 @@ scfa_tool(MACOS llvm RELEASE 23.1.7
   SHA256 macos-arm64 797b440e00bcd040be72a7df7cc42c438e014740f2f89cef6ba385d149ebcfcc
   SHA256 macos-arm64-zstd 7c49194de54641895c5c965446472552d4619e30170eb8fd9d10eef223919730
   SHA256 macos-arm64-z3 9d81b4530fdd9a5c98cd0874f992f960fecc1408c2f367784b6ac513706d2326)
-scfa_tool(MACOS sdk RELEASE 26.5
+scfa_tool(MACOS sdk RELEASE 27.3
   FREE "Xcode gives the SDK, the linker and the signing. LLVM compiles"
   NEWEST macos-sdk
-  HELD "the newest that GitHub's machine for macOS has: that of its Xcode 26.6"
   NOTES https://developer.apple.com/documentation/xcode-release-notes
   UNASKED "Apple's, which OSV does not have"
   UNCHECKED "it comes with Xcode, which Apple signs; configure compares the version")
@@ -296,31 +295,28 @@ scfa_tool(ALL faf-game-of-call-hashes RELEASE 3835
 # LINUX image and ALL redis. The tests hold each such copy to the row here (tests/launch/ToolRules.cpp).
 
 # The headers and static libraries of the release builds. A build of your own takes the toolset of its prompt.
-scfa_tool(WINDOWS msvc RELEASE 14.44
+# All three numbers: a package with the version of a release takes this very one, and is refused for each other.
+scfa_tool(WINDOWS msvc RELEASE 14.44.35207
   PROOF "it compiles the simulation: recorded games on every system, bit for bit"
-  HELD "the image of the row runner brings it"
+  HELD "a newer one compiles the simulation anew; the image of the row runner has this one too"
   UNASKED "Microsoft's, which OSV does not have"
   UNCHECKED "Microsoft's installer fetches it and compares its own digests")
-scfa_tool(WINDOWS runner RELEASE windows-2022
+scfa_tool(WINDOWS runner RELEASE windows-2025
   FREE "builds or checks, and is in nothing that a player gets"
   NEWEST runner:windows
   NOTES https://github.com/actions/runner-images/releases
   UNASKED "GitHub's own computer, which GitHub brings up to date"
-  # https://github.com/Draiget/scfa-re/actions/runs/41295222768
-  HELD "windows-2025 has MSVC 14.51, whose static runtime imports a DLL that headless's import check refuses"
   UNCHECKED "GitHub starts its own computer by this name")
-scfa_tool(LINUX runner RELEASE ubuntu-24.04
+scfa_tool(LINUX runner RELEASE ubuntu-26.04
   FREE "builds or checks, and is in nothing that a player gets"
   NEWEST runner:ubuntu
   NOTES https://github.com/actions/runner-images/releases
-  HELD "the jobs name packages of this release: raised alone, with a run of each workflow"
   UNASKED "GitHub's own computer, which GitHub brings up to date"
   UNCHECKED "GitHub starts its own computer by this name")
-scfa_tool(LINUX runner-arm64 RELEASE ubuntu-24.04-arm
+scfa_tool(LINUX runner-arm64 RELEASE ubuntu-26.04-arm
   FREE "builds or checks, and is in nothing that a player gets"
   NEWEST runner:ubuntu
   NOTES https://github.com/actions/runner-images/releases
-  HELD "the jobs name packages of this release: raised alone, with a run of each workflow"
   UNASKED "GitHub's own computer, which GitHub brings up to date"
   UNCHECKED "GitHub starts its own computer by this name")
 # For what needs only git and a script. GitHub raises it by itself.
@@ -329,7 +325,8 @@ scfa_tool(LINUX runner-any RELEASE ubuntu-latest
   HELD "its name stays the same"
   UNASKED "GitHub's own computer, which GitHub brings up to date"
   UNCHECKED "GitHub starts its own computer by this name")
-scfa_tool(MACOS runner RELEASE macos-26
+# GitHub names the machine with macOS 27 after its Xcode.
+scfa_tool(MACOS runner RELEASE xcode-27
   FREE "builds or checks, and is in nothing that a player gets"
   NEWEST runner:macos
   NOTES https://github.com/actions/runner-images/releases
@@ -750,11 +747,10 @@ scfa_image(distroless RELEASE gcr.io/distroless/static-debian13:nonroot@sha256:8
   NOTES https://www.debian.org/releases/
   UNASKED "an image of a whole system: OSV has its packages, not the image"
   FOR "mpemu-server (tools/deploy): nothing but the program")
-scfa_image(server RELEASE ubuntu:24.04@sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134f690a5521a22e7904249ed82f09
+scfa_image(server RELEASE ubuntu:26.04@sha256:a8417def3fc37c2d8cf513fe69ef871d415a45a27847779fae461c5047710edd
   PROOF "the C library of this image plays the simulation: recorded games in it"
   NEWEST ubuntu-lts
   NOTES https://documentation.ubuntu.com/release-notes/
-  HELD "the server plays the simulation with the C library of this image: raised alone, with recorded games in it"
   UNASKED "an image of a whole system: OSV has its packages, not the image"
   FOR "the dedicated server (tools/server-image)")
 scfa_image(alpine RELEASE alpine:3.25.1@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
@@ -796,7 +792,7 @@ scfa_image(linux-check-arch RELEASE archlinux:latest@sha256:ff915a70e9b20e35d4bd
   HELD "the tag stays: tool-updates.yml says when it has other bytes, and these images are raised together"
   UNASKED "an image of a whole system: OSV has its packages, not the image"
   FOR "the package of a release loads there: the base of SteamOS too")
-scfa_image(linux-check-tumbleweed RELEASE opensuse/tumbleweed:latest@sha256:98bb6284bb0a2a520d253089a5393cc2ab9c3acfb9580515f2cbff0e233fef8e
+scfa_image(linux-check-tumbleweed RELEASE opensuse/tumbleweed:latest@sha256:132a1a56a2023327a8bcaabf65a689b2d9d2062c4749d8be837889d26ce29619
   FREE "builds or checks, and is in nothing that a player gets"
   HELD "the tag stays: tool-updates.yml says when it has other bytes, and these images are raised together"
   UNASKED "an image of a whole system: OSV has its packages, not the image"

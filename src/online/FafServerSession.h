@@ -94,7 +94,10 @@ namespace scfa::online
     double mLobbyEpoch = 0.0;
   };
 
-  /** What `game_host` takes (lobbyconnection.py command_game_host). */
+  /**
+   * What `game_host` takes. FAF's game service (faf-game-service, GameMessage.HostGameRequest) refuses one that lacks a
+   * member it requires, or has one it doesn't know.
+   */
   struct FafHostRequest
   {
     std::string title;
@@ -177,6 +180,8 @@ namespace scfa::online
 
     [[nodiscard]] std::expected<void, std::string> Send(const JsonNode& message);
     [[nodiscard]] std::expected<void, std::string> HostGame(const FafHostRequest& request);
+    /** Why FAF refused the last HostGame or JoinGame, when `message` says so; empty for any other message. */
+    [[nodiscard]] static std::string GameRefusal(const JsonNode& message);
     [[nodiscard]] std::expected<void, std::string> JoinGame(const std::string& uid, const std::string& password = {});
 
   private:

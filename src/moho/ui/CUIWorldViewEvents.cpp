@@ -821,7 +821,7 @@ void moho::CBuildDragPreview::RefreshQueuedBuildGhosts()
       auto* const unitBlueprint = static_cast<moho::RUnitBlueprint*>(unitBlueprintRef.mObj);
       moho::RMeshBlueprint* const meshBlueprint =
         session->mRules->GetMeshBlueprint(unitBlueprint->Display.MeshBlueprint);
-      if (meshBlueprint == nullptr) {
+      if (meshBlueprint == nullptr || meshBlueprint->mLods.begin() == meshBlueprint->mLods.end()) {
         continue;
       }
 
@@ -855,6 +855,9 @@ void moho::CBuildDragPreview::RefreshQueuedBuildGhosts()
           session->mGameTick, kQueuedBuildGhostColor, meshBlueprint, ghostScale, false, ghostMaterial
         )
       );
+      if (ghost == nullptr) {
+        continue; // its model can't be loaded
+      }
 
       refreshed[orderId] = ghost;
       ghost->color = kQueuedBuildGhostColor;

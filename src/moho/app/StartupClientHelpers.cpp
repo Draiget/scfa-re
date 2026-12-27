@@ -2116,10 +2116,12 @@ bool moho::StartCommandLineSession(
     const fa::string message = scfa::STR_Printf(
       "Could not launch %s:\n%s", effectiveMapName, exception.what() != nullptr ? exception.what() : ""
     );
+    scfa::Warnf("%s", message.c_str());
     WIN_OkBox("Ack!", message.c_str());
     return false;
   } catch (...) {
     const fa::string message = scfa::STR_Printf("Unable to launch %s:\nunknown error", effectiveMapName);
+    scfa::Warnf("%s", message.c_str());
     WIN_OkBox("Ack!", message.c_str());
     return false;
   }

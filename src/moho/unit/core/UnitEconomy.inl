@@ -44,6 +44,11 @@ void Unit::SetConsumptionActive(
       if (CEconomy* const economyInfo = ArmyRef->GetEconomy(); economyInfo != nullptr) {
         economyInfo->mResources.energy += mConsumptionData->mGranted.energy;
         economyInfo->mResources.mass += mConsumptionData->mGranted.mass;
+        // Added in our engine implementation: paid back once, not again at every further call.
+        if (SCFA_IsSimFixActive(EScfaSimFix::UnitRuleFixes)) {
+          mConsumptionData->mGranted.energy = 0.0f;
+          mConsumptionData->mGranted.mass = 0.0f;
+        }
       }
     }
 

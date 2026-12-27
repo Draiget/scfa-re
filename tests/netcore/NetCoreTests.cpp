@@ -13,6 +13,7 @@
 #include "moho/net/PeerFeatures.h"
 #include "moho/net/RejoinKey.h"
 #include "moho/misc/StartupHelpers.h"
+#include "moho/sim/FafGameVersion.h"
 
 #include <gtest/gtest.h>
 
@@ -22,6 +23,7 @@
 #include <set>
 #include <stdexcept>
 #include <string>
+#include <utility>
 
 namespace
 {
@@ -176,6 +178,7 @@ TEST(
   EXPECT_STREQ(moho::PeerFeatureName(EPeerFeature::QueueOverDying), "QueueOverDying");
   EXPECT_STREQ(moho::PeerFeatureName(EPeerFeature::ResourceBonus), "ResourceBonus");
   EXPECT_STREQ(moho::PeerFeatureName(EPeerFeature::LanFiles), "LanFiles");
+  EXPECT_STREQ(moho::PeerFeatureName(EPeerFeature::UnitRuleFixes), "UnitRuleFixes");
   // Every build announces the player handicap, so a lobby can tell whose games can play with the option on.
   EXPECT_NE(moho::PeerBuildMask() & moho::PeerFeatureBit(EPeerFeature::ResourceBonus), 0u);
   // Every build announces instant assist, so a lobby can tell whose games can play with the option on.
@@ -189,6 +192,17 @@ TEST(
   EXPECT_EQ(moho::PeerFeatureBit(EPeerFeature::QueueOverDying), std::uint64_t{1} << 15);
   EXPECT_EQ(moho::PeerFeatureBit(EPeerFeature::BuildFromReach), std::uint64_t{1} << 17);
   EXPECT_NE(moho::PeerBuildMask() & moho::PeerFeatureBit(EPeerFeature::BuildFromReach), 0u);
+  // And the unit rule fixes, on a bit of their own: builds that announce only SimFixRecord don't have them.
+  EXPECT_EQ(moho::PeerFeatureBit(EPeerFeature::UnitRuleFixes), std::uint64_t{1} << 19);
+  EXPECT_NE(moho::PeerBuildMask() & moho::PeerFeatureBit(EPeerFeature::UnitRuleFixes), 0u);
+  // A player on such a build keeps them out of the game's record; one on this build doesn't.
+  EXPECT_EQ(moho::SimFixesPeerLacks(moho::PeerBuildMask()), 0u);
+  EXPECT_NE(moho::SimFixesPeerLacks(moho::PeerFeatureBit(EPeerFeature::SimFixRecord)), 0u);
+  // A build with the unit rule fixes but not the order checks keeps only the checks out.
+  EXPECT_EQ(
+    moho::SimFixesPeerLacks(moho::PeerBuildMask() & ~moho::PeerFeatureBit(EPeerFeature::OrderChecks)),
+    std::uint32_t{1} << std::to_underlying(moho::EScfaSimFix::OrderChecks)
+  );
   std::set<std::string> names;
   for (unsigned bit = 0; bit <= static_cast<unsigned>(EPeerFeature::QueueOverDying); ++bit) {
     const char* const name = moho::PeerFeatureName(static_cast<EPeerFeature>(bit));

@@ -759,7 +759,7 @@ namespace moho
 
     RMeshBlueprint* const meshBlueprint =
       graph.mSession->mRules->GetMeshBlueprint(unitBlueprint->Display.MeshBlueprint);
-    if (meshBlueprint == nullptr) {
+    if (meshBlueprint == nullptr || meshBlueprint->mLods.begin() == meshBlueprint->mLods.end()) {
       return;
     }
 
@@ -783,6 +783,10 @@ namespace moho
     MeshInstance* const meshInstance = MeshRenderer::GetInstance()->CreateMeshInstance(
       graph.mSession->mGameTick, kPreviewCreateColor, meshBlueprint, previewScale, false, material
     );
+
+    if (meshInstance == nullptr) {
+      return; // its model can't be loaded
+    }
 
     drawNode.mMeshInstance.reset(meshInstance);
     drawNode.mMeshInstance->color = kPreviewTranslucentGreen;

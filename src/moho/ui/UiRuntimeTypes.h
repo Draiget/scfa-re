@@ -364,7 +364,24 @@ namespace moho
     std::int32_t mRawKeyCode = 0;
     EMauiEventModifier mModifiers = MEM_None;
     CScriptObject* mSource = nullptr;
+    // Added in our engine implementation: mKeyCode is a typed character, not an EMauiKeyCode.
+    bool mTypedText = false;
   };
+
+  /**
+   * Added in our engine implementation: whether a key event types its character. A letter above 300 has a special key's
+   * number, and one typed with AltGr comes with Ctrl and Alt held.
+   */
+  [[nodiscard]] constexpr bool MAUI_TypesCharacter(
+    const SMauiEventData& event
+  ) noexcept
+  {
+    const auto modifiers = static_cast<std::uint32_t>(event.mModifiers);
+    const bool control = (modifiers & static_cast<std::uint32_t>(MEM_Ctrl)) != 0u;
+    const bool alt = (modifiers & static_cast<std::uint32_t>(MEM_Alt)) != 0u;
+    return event.mTypedText && event.mKeyCode >= 0x20 && event.mKeyCode != 0x7F && event.mKeyCode <= 0xFFFF &&
+      (!control || alt);
+  }
 
   /**
    * Base of every MAUI pointer-drag handler.
