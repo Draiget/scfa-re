@@ -40,11 +40,13 @@
 // row ends with what its player sees of its state: its first order, how many wait, paused,
 // fire state, switches, shield, fuel, missiles, cargo, heading, and the mass and energy it makes
 // and uses. `shield` is the bar the UI draws, which also fills while a broken shield recharges.
+// An order on a wreck, rock or tree ends with its place, "at":[x, z].
 // A script order (an enhancement) carries
 // its Lua table, and a sim callback its arguments when it names units of the army; the others
-// are chat, pings and the UI's own bookkeeping, and may hold names. Not written yet: props
-// and wrecks (reclaim) and the Lua `Sync` table. Nothing here writes to the sim; the sim's
-// checksums and published state are the same with and without it.
+// are chat, pings and the UI's own bookkeeping, and may hold names. What the team shares and
+// the script tells the UI (wrecks, sight, allies' economy, nuke warnings) is BotTeamView.h's.
+// Nothing here writes to the sim; the sim's checksums and published state are the same with
+// and without it.
 
 namespace moho
 {
@@ -67,6 +69,7 @@ namespace scfa
 namespace scfa::headless
 {
   class CBotCommandRecorder;
+  class CBotTeamView;
 
   class CBotObservation
   {
@@ -79,7 +82,7 @@ namespace scfa::headless
 
     /** Opens `path` and writes the header line. False when it can't be written. */
     [[nodiscard]] bool Open(const std::string& path, const std::string& replayPath);
-    /** Watches every message the sim's decoder receives from now on (the decoder's one observer). */
+    /** Watches every message the sim's decoder receives and the team's sight from now on (both have one observer). */
     void Install();
     void Uninstall();
 
@@ -162,6 +165,7 @@ namespace scfa::headless
     std::unique_ptr<LuaPlus::LuaState> mLuaState; // the decoder's own, apart from the sim's
     fa::auto_ptr<scfa::Stream> mNoRecording;
     std::unique_ptr<moho::CDecoder> mDecoder;
+    std::unique_ptr<CBotTeamView> mTeam;
     bool mInside = false;
     bool mInstalled = false;
 

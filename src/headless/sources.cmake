@@ -9,6 +9,8 @@
 
 set(SCFA_HEADLESS_SOURCES
   headless/BotObservation.cpp
+  headless/BotObsText.cpp
+  headless/BotTeamView.cpp
   headless/KeyframeFile.cpp
   headless/ReplayBoneStats.cpp
   headless/ReplayChangeSetCheck.cpp
@@ -52,6 +54,9 @@ set(SCFA_HEADLESS_SOURCES
 )
 
 set(SCFA_HEADLESS_SERVER_SOURCES
+  headless/BotObservation.cpp
+  headless/BotObsText.cpp
+  headless/BotTeamView.cpp
   headless/ReplayChangeSetCheck.cpp
   headless/ReplayCommandCheck.cpp
   headless/ReplayInboundCheck.cpp

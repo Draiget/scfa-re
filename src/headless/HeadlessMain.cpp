@@ -705,18 +705,22 @@ int HEADLESS_Main(
   options.anyModVersion = moho::CFG_GetArgOption("--any-mod-version", 0, nullptr);
   options.spy = moho::CFG_GetArgOption("--spy", 0, nullptr);
   options.inboundCheck = moho::CFG_GetArgOption("--inbound-check", 0, nullptr);
-  // --bot-obs: one army's view from the game's first beat, with the decoder's one message observer to itself.
-  // --command-check, --inbound-check and --target-audit use that observer too, and --seats adds decoders of its own
-  // on other threads; --focus-switch hands the view to another army; --resume-from, --seek and a rejoin start in
+  // --bot-obs: one army's view from the game's first beat, with the decoder's one message observer and the sim's one
+  // sync observer to itself. --command-check, --inbound-check and --target-audit use the first too, --oracle-check,
+  // --changeset-check, --loopback and the --view-* checks the second, and --seats adds decoders of its own on other
+  // threads; --focus-switch hands the view to another army; --resume-from, --seek and a rejoin start in
   // the middle of the game.
   if (
     !options.botObsPath.empty() &&
-    (options.focusArmy < 0 || options.commandCheck || options.inboundCheck || options.targetAudit || options.seats ||
+    (options.focusArmy < 0 || options.commandCheck || options.inboundCheck || options.targetAudit ||
+     options.oracleCheck || options.changeSetCheck || !options.viewPacketsPath.empty() ||
+     !options.viewFramesPath.empty() || !options.viewBenchPath.empty() || options.loopback || options.seats ||
      !options.seatsListen.empty() || options.focusSwitchBeat >= 0 || !options.resumeFrom.empty() || !seekPlan.empty() ||
      options.rejoinSource >= 0 || liveRejoin)
   ) {
     std::println(
-      "[{}] --bot-obs needs --focus on an army, and not --command-check, --inbound-check, --target-audit, --seats, "
+      "[{}] --bot-obs needs --focus on an army, and not --command-check, --inbound-check, --target-audit, "
+      "--oracle-check, --changeset-check, --view-packets, --view-frames, --view-bench, --loopback, --seats, "
       "--focus-switch, --resume-from, --seek or a rejoin",
       gLabel
     );
@@ -782,12 +786,13 @@ int HEADLESS_Main(
   if (
     !options.wireStatsPath.empty() || options.loopback || options.commandCheck || options.seats ||
     options.oracleCheck || options.changeSetCheck || !options.viewPacketsPath.empty() ||
-    !options.viewFramesPath.empty() || !options.viewBenchPath.empty() || !options.predictTracePath.empty()
+    !options.viewFramesPath.empty() || !options.viewBenchPath.empty() || !options.predictTracePath.empty() ||
+    !options.botObsPath.empty()
   ) {
     std::println(
       "[{}] --wire-stats, --loopback, --command-check, --seats, --oracle-check, --changeset-check, --view-packets, "
-      "--view-frames, --view-bench and --predict-trace need a server-mode build (SCFA_SERVER_MODE, on unless built "
-      "without it)",
+      "--view-frames, --view-bench, --predict-trace and --bot-obs need a server-mode build (SCFA_SERVER_MODE, on "
+      "unless built without it)",
       gLabel
     );
     return kExitBadInput;

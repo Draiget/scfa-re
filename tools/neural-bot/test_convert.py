@@ -7,6 +7,7 @@ import sys
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import obs
 from convert import SCRIPT_ORDER, Converter
 
 GAME = {"id": 1, "map": "", "armies": [{"army": 0, "team": 2}, {"army": 1, "team": 3}]}
@@ -90,6 +91,80 @@ class Views(unittest.TestCase):
         self.assertNotIn("enh", seen(conv, own(1, "acu", state={}))[0])
         conv.watch_enhancements({"own": [own(1, "acu", state={})]})
         self.assertEqual(seen(conv, own(1, "acu", state={}))[0]["enh"], ["Teleporter"])
+
+
+WRECK = 0x2FF00007  # a prop's id, and what a reclaim order names
+
+
+class Team(unittest.TestCase):
+    def step(self, conv, *lines):
+        for line in lines:
+            conv.watch_team(line)
+        return conv.observation(dict(lines[-1], beat=20))
+
+    def test_a_wreck_keeps_the_id_a_reclaim_order_names(self):
+        conv = converter(5)
+        view = self.step(conv, {"props": {"add": [[WRECK, 10.0, 20.0, 81.0]]}})
+        order = {"op": "issue", "cmd": 7, "b": 21, "units": [1], "type": "Reclaim", "target": {"entity": WRECK}}
+        self.assertEqual(view["props"]["add"][0]["mass"], 81.0)
+        self.assertEqual(conv.orders([order])[0]["target"], view["props"]["add"][0]["id"])
+        self.assertEqual(conv.orders([dict(order, at=[10.0, 20.0])])[0]["pos"], [10.0, 20.0])
+        self.assertEqual(self.step(conv, {"props": {"gone": [WRECK]}})["props"], {"add": [], "gone": [order_id(conv)]})
+        self.assertNotIn("props", self.step(conv, {}))
+
+    def test_lines_between_two_steps_count(self):
+        lines = {"nuke": [[1]], "vision": "0", "radar": "8"}, {"nuke": [[0, 5.0, 6.0]], "vision": "f"}
+        view = self.step(converter(5), *lines)
+        self.assertEqual(view["launches"], [{"army": 2}, {"army": 1, "pos": [5.0, 6.0]}])
+        self.assertEqual((view["vision"], view["radar"]), ("f", "8"))
+
+    def test_an_allys_economy(self):
+        eco = {"stored": [100.0, 2000.0], "income": [1.0, 20.0]}
+        mine, ally = self.step(converter(5), {"eco": eco, "allies": {"1": eco}, "out": [1]})["armies"]
+        self.assertEqual((ally["eco"]["mass"]["stored"], ally["eco"]["energy"]["income"]), (100.0, 200.0))
+        self.assertEqual((mine.get("out"), ally.get("out")), (None, True))
+
+
+def order_id(conv):
+    return conv.unit_ref(WRECK)
+
+
+class Check(unittest.TestCase):
+    def problems(self, *samples, started=True):
+        header = {"version": 5, "army": 0}
+        corner = "8" + "0" * (obs.VISION_CELLS**2 // 4 - 1)  # the map's top left cell
+        first = {"beat": 0, "size": [640, 640], "vision": corner, "water": "0" * len(corner), "team": [0, 2]}
+        first["props"] = {"add": [[1, 600.0, 600.0, 20.0]]}
+        between = [{"beat": 10}] if started else []
+        return obs.check(header, [first, *between, *samples], {"end": True}, None)
+
+    def test_a_recording_cut_short(self):
+        self.assertEqual(len(obs.check({"version": 5, "army": 0}, [], None, None)), 1)
+
+    def test_a_wreck_out_of_sight(self):
+        self.assertEqual(self.problems({"beat": 20, "props": {"add": [[2, 5.0, 5.0, 20.0]]}}), [])
+        self.assertEqual(len(self.problems({"beat": 20, "props": {"add": [[2, 300.0, 5.0, 20.0]]}})), 1)
+        self.assertEqual(len(self.problems({"beat": 20, "props": {"gone": [1]}})), 1)
+        self.assertEqual(len(self.problems({"beat": 20, "props": {"gone": [3]}})), 1)
+
+    def test_a_wreck_under_water_needs_the_sight_there(self):
+        self.assertEqual(len(self.problems({"beat": 20, "props": {"add": [[2, 5.0, 5.0, 20.0, 1]]}})), 1)
+
+    def test_the_first_sample_past_the_start_still_has_the_maps_props(self):
+        later = {"beat": 50, "props": {"add": [[2, 300.0, 5.0, 20.0]]}}
+        self.assertEqual(self.problems(later, started=False), [])
+
+    def test_only_the_team_tells(self):
+        for allowed in ({"allies": {"2": {}}}, {"pings": [[2, "move", 1.0, 1.0]]}, {"nuke": [[2, 5.0, 6.0], [1]]}):
+            self.assertEqual(self.problems({"beat": 20, **allowed}), [], allowed)
+        for leak in (
+            {"allies": {"1": {}}},
+            {"allies": {"0": {}}},
+            {"pings": [[1, "move", 1.0, 1.0]]},
+            {"nuke": [[1, 5.0, 6.0]]},
+            {"fog": False},
+        ):
+            self.assertEqual(len(self.problems({"beat": 20, **leak})), 1, leak)
 
 
 if __name__ == "__main__":

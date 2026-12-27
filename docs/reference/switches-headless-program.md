@@ -9,7 +9,7 @@ Each switch with the first sentence of its row. The whole row, with its measurem
 | `--any-mod-version` | A replay's header names each sim mod by uid and by folder, and the game loads whatever that folder holds<br><sub>Default: off</sub> |
 | `--blueprint-order file` | Writes `ordinal blueprint-id` for every blueprint in the order the game rules loaded them, to compare the load order between platforms |
 | `--bone-stats file` | For every unit the sim publishes a pose for, counts the bones whose local transform changed since the unit's previous beat (exactly, and beyond 0.001 units / 0.0001 in a quaternion component) |
-| `--bot-obs file`<br>`--bot-obs-every n` | With `--focus <army>`: training data for a bot that plays as that army's player (`src/headless/BotObservation.h`)<br><sub>Default: —, 10</sub> |
+| `--bot-obs file`<br>`--bot-obs-every n` | Server-mode build, with `--focus <army>`: training data for a bot that plays as that army's player (`src/headless/BotObservation.h`)<br><sub>Default: —, 10</sub> |
 | `--changeset-check` | Server-mode build; not with `--oracle-check` (both observe the sync walk)<br><sub>Default: off</sub> |
 | `--checksum-period n` | `sim_ChecksumPeriod` for this run<br><sub>Default: the game's (50)</sub> |
 | `--command-check` | Server-mode build. Every command message the sim's decoder receives is also decoded by a second decoder into a `CMarshaller` (the sending half a remote client uses) and the message it builds is compared with the ...<br><sub>Default: off</sub> |

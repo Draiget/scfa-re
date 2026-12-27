@@ -609,6 +609,9 @@ add_executable(scfa_remote_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/r
   "${PROJECT_SOURCE_DIR}/tests/remote/FirstTargetsTests.cpp"
   # Where the client says an own unit has room.
   "${PROJECT_SOURCE_DIR}/tests/remote/GuessRouteTests.cpp"
+  # What headless's --bot-obs tells of a team, and what it keeps of the enemy's.
+  "${PROJECT_SOURCE_DIR}/tests/remote/BotTeamViewTests.cpp" "${PROJECT_SOURCE_DIR}/src/headless/BotTeamView.cpp"
+  "${PROJECT_SOURCE_DIR}/src/headless/BotObsText.cpp"
   # Plan WP9.5: a beam's create parameters from the server's recorder, through the lane, into the client's beam.
   "${PROJECT_SOURCE_DIR}/src/server/EffectOpEncoder.cpp" "${PROJECT_SOURCE_DIR}/src/server/EffectOpRecorder.cpp")
 target_link_libraries(scfa_remote_tests PRIVATE scfa_sim gtest_main)
