@@ -89,6 +89,25 @@ TEST(
 
 TEST(
   SetupReaders,
+  VulkanDrivers
+)
+{
+  const TempDir none;
+  const TempDir software;
+  const TempDir card;
+  EXPECT_EQ(FindVulkanDrivers({}), VulkanDrivers::None);
+  EXPECT_EQ(FindVulkanDrivers({none / "not there", none.Path()}), VulkanDrivers::None);
+  Write(software / "lvp_icd.x86_64.json", "{}");
+  Write(software / "vk_swiftshader_icd.json", "{}");
+  Write(software / "readme.txt", "no driver");
+  EXPECT_EQ(FindVulkanDrivers({none.Path(), software.Path()}), VulkanDrivers::SoftwareOnly);
+  Write(card / "radeon_icd.x86_64.json", "{}");
+  EXPECT_EQ(FindVulkanDrivers({card.Path(), software.Path()}), VulkanDrivers::Card);
+  EXPECT_EQ(FindVulkanDrivers({software.Path(), card.Path()}), VulkanDrivers::Card);
+}
+
+TEST(
+  SetupReaders,
   ParseSums
 )
 {
