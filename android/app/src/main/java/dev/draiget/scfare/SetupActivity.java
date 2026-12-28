@@ -5,6 +5,7 @@ import android.app.AlertDialog;
 import android.app.Dialog;
 import android.app.LocaleManager;
 import android.content.ActivityNotFoundException;
+import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
@@ -1371,14 +1372,19 @@ public class SetupActivity extends Activity {
     }
 
     private void resetStorageToAppFolder() {
-        GameFiles.setCustomHome(this, null);
-        GameFiles.clearLastVerify(this);
-        PcShare.Unfinished.forget(this);
-        refreshStorageAndStatuses();
+        changeHome(null);
     }
 
     private void applyCustomStorage(File folder) {
-        GameFiles.setCustomHome(this, folder.getPath());
+        changeHome(folder.getPath());
+    }
+
+    /** `path` null: the app's own folder. */
+    private void changeHome(String path) {
+        File old = GameFiles.home(this);
+        GameFiles.setCustomHome(this, path);
+        Context app = getApplicationContext();
+        new Thread(() -> GameFiles.leaveHome(app, old), "leave home").start();
         GameFiles.clearLastVerify(this);
         PcShare.Unfinished.forget(this);
         refreshStorageAndStatuses();

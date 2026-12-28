@@ -538,10 +538,35 @@ final class GameFiles {
     /** Removes what imports that were stopped left, once the player goes on with the files that are there. */
     static void deleteParts(Context context) {
         synchronized (IMPORT) {
-            for (Kind kind : Kind.values()) {
-                deleteTree(part(folder(context, kind)));
+            deleteParts(home(context));
+        }
+    }
+
+    private static void deleteParts(File home) {
+        for (String folder : new String[] {"fa", FAF_DIR, LEGACY_FAF_DIR}) {
+            deleteTree(part(new File(home, folder)));
+        }
+        deleteTree(part(PhoneMods.shared(home)));
+    }
+
+    /**
+     * Removes what stopped imports left in `old`, the home until another was chosen: gigabytes that nothing shows and
+     * no import goes on with. Not when the player chose the same folder, or went back to it meanwhile.
+     */
+    static void leaveHome(Context context, File old) {
+        synchronized (IMPORT) {
+            leaveHome(old, home(context));
+        }
+    }
+
+    static void leaveHome(File old, File now) {
+        try {
+            // Android's shared storage takes both cases for one name.
+            if (!old.getCanonicalPath().equalsIgnoreCase(now.getCanonicalPath())) {
+                deleteParts(old);
             }
-            deleteTree(part(new File(home(context), LEGACY_FAF_DIR)));
+        } catch (IOException e) {
+            Log.w(TAG, "can't tell " + old + " from " + now, e);
         }
     }
 
