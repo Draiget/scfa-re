@@ -1887,6 +1887,86 @@ TEST_F(
 
 TEST_F(
   Share,
+  APhonesEndWaitsForAnotherThatTakesTheApp
+)
+{
+  const std::uint64_t size = 64u << 20;
+  Write(folder / "scfa-re.apk", "");
+  fs::resize_file(folder / "scfa-re.apk", size);
+  settings.apkPath = folder / "scfa-re.apk";
+  Start();
+  const std::string session = Session();
+  const std::string post = " HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Length: 0\r\n\r\n";
+  {
+    // The other phone has begun and reads nothing yet, so the app stays on its way.
+    Connection other(port, "127.0.0.2");
+    ASSERT_TRUE(other.Send(GetRequest("/apk?pin=123456")));
+    for (int i = 0; i < 200 && share.State().apkSent == 0; ++i) {
+      std::this_thread::sleep_for(std::chrono::milliseconds(50));
+    }
+    ASSERT_GT(share.State().apkSent, 0u);
+    EXPECT_EQ(Post(port, "/api/localsend/v2/done?sessionId=" + session).status, 200);
+    EXPECT_TRUE(share.State().running);
+    EXPECT_FALSE(share.State().finished);
+  }
+  // Its connection broke off: it goes on with the rest, and then asks for the files.
+  {
+    Connection other(port, "127.0.0.2");
+    ASSERT_TRUE(other.Send(
+      GetRequest("/apk?pin=123456", "Connection: close\r\nRange: bytes=" + std::to_string(size - 1000) + "-\r\n")
+    ));
+    EXPECT_EQ(other.Read().status, 206);
+  }
+  EXPECT_TRUE(share.State().running);
+  std::string second;
+  {
+    Connection other(port, "127.0.0.2");
+    ASSERT_TRUE(other.Send("POST /api/localsend/v2/prepare-download?pin=123456" + post));
+    const auto json = scfa::online::ParseJson(other.Read().body);
+    ASSERT_TRUE(json.has_value());
+    second = json->String("sessionId");
+  }
+  EXPECT_FALSE(share.State().finished);
+  {
+    Connection other(port, "127.0.0.2");
+    ASSERT_TRUE(other.Send("POST /api/localsend/v2/done?sessionId=" + second + post));
+    EXPECT_EQ(other.Read().status, 200);
+  }
+  for (int i = 0; i < 200 && share.State().running; ++i) {
+    std::this_thread::sleep_for(std::chrono::milliseconds(50));
+  }
+  EXPECT_FALSE(share.State().running);
+  EXPECT_TRUE(share.State().finished);
+  EXPECT_EQ(share.State().stopped, "Transfer complete");
+}
+
+TEST_F(
+  Share,
+  APhoneThatCancelledAndTakesTheAppIsWaitedFor
+)
+{
+  Write(folder / "scfa-re.apk", "app");
+  settings.apkPath = folder / "scfa-re.apk";
+  settings.idle = std::chrono::seconds(2);
+  Start();
+  const std::string first = Session();
+  const std::string session = Session();
+  EXPECT_EQ(Post(port, "/api/localsend/v2/cancel?sessionId=" + first).status, 200);
+  EXPECT_EQ(Get(port, "/apk?pin=123456").body, "app");
+  EXPECT_EQ(Post(port, "/api/localsend/v2/done?sessionId=" + session).status, 200);
+  EXPECT_TRUE(share.State().running);
+  EXPECT_FALSE(share.State().finished);
+
+  // It never comes: the idle time ends the share, and what the other phone got is complete.
+  for (int i = 0; i < 200 && share.State().running; ++i) {
+    std::this_thread::sleep_for(std::chrono::milliseconds(50));
+  }
+  EXPECT_FALSE(share.State().running);
+  EXPECT_TRUE(share.State().finished);
+}
+
+TEST_F(
+  Share,
   AnotherPhoneOfTheSameAddressGoesOnWithItsSession
 )
 {

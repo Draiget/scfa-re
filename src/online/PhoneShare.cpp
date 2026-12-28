@@ -559,6 +559,8 @@ struct scfa::online::PhoneShare::Impl
   int wrongPinsInAll = 0;
   /** The addresses that showed the PIN. */
   std::set<std::string> phones;
+  /** Those that took the app and are still to ask for the files: the share waits for them. */
+  std::set<std::string> newPhones;
   std::string stopped;
   std::string phone;
   /** When a request came or a connection ended: the idle time counts from there, and not while a file goes out. */
@@ -574,9 +576,13 @@ struct scfa::online::PhoneShare::Impl
   std::atomic<bool> announcing{false};
   std::atomic<std::int64_t> lastTransferMs{0};
 
-  /** Whether a phone said it has everything, and no other session is open or still downloads; `stateLock` is held. */
+  /** Whether a phone said it has everything, and no other one still downloads, is open or is to come; `stateLock` is
+   * held. */
   bool AllEnded() const
   {
+    if (!newPhones.empty()) {
+      return false;
+    }
     bool anyDone = false;
     for (const auto& [_, session] : sessions) {
       if (session.activeDownloads > 0 || (!session.done && !session.cancelled)) {
@@ -1004,6 +1010,7 @@ struct scfa::online::PhoneShare::Impl
         }
       }
       sessions[session].address = connection.address;
+      newPhones.erase(connection.address);
       lastTransferMs = NowMs();
     }
     std::vector<std::pair<std::string, JsonNode>> files;
@@ -1296,6 +1303,10 @@ struct scfa::online::PhoneShare::Impl
       return false;
     }
     Seen(connection);
+    {
+      std::lock_guard<std::mutex> guard(stateLock);
+      newPhones.insert(connection.address);
+    }
     std::ifstream in(settings.apkPath, std::ios::binary);
     if (!in) {
       Answer(connection, 500, "Internal Server Error", "text/plain", "can't read APK\n");
@@ -1554,7 +1565,8 @@ scfa::online::PhoneShareState scfa::online::PhoneShare::State() const
     }
   }
   state.activeDownloads = activeDownloads;
-  state.finished = !mImpl->sessions.empty() && anyDone && !anyOpen && activeDownloads == 0;
+  const bool waits = state.running && !mImpl->newPhones.empty();
+  state.finished = !mImpl->sessions.empty() && anyDone && !anyOpen && activeDownloads == 0 && !waits;
   state.cancelled = !state.finished && anyCancelled && !anyOpen && activeDownloads == 0;
   state.hasPlan = activePlan || cancelledPlan;
   state.plannedTotal = activePlan ? activePlannedTotal : cancelledPlannedTotal;
