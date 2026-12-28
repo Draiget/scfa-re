@@ -1474,6 +1474,10 @@ std::expected<void, std::string> scfa::online::PhoneShare::Start(
   impl->fingerprint = RandomHex(16);
   // A long queue: with a short one, a burst of connections leaves the phone's to be tried again seconds later.
   impl->listener = link::ListenTcp(settings.address.c_str(), settings.port, SOMAXCONN);
+  if (impl->listener == link::kInvalidSocket && settings.port != 0) {
+    // Another program has it, or Windows keeps it: Hyper-V and WSL reserve blocks of ports up here at each start.
+    impl->listener = link::ListenTcp(settings.address.c_str(), 0, SOMAXCONN);
+  }
   if (impl->listener == link::kInvalidSocket) {
     return std::unexpected(
       "port " + std::to_string(settings.port) +
