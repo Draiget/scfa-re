@@ -25,6 +25,7 @@
 #include "moho/misc/StartupHelpers.h"
 #include "moho/sim/STIMap.h"
 #include "moho/ui/UiGameEvents.h"
+#include "scfa/core/utils/Logging.h"
 #include "scfa/gal/PipelineDefer.h"
 
 namespace moho
@@ -914,11 +915,9 @@ namespace moho
         try {
           wldUIProvider->CreateGameInterface(gPendingWldSessionInfo != nullptr && gPendingWldSessionInfo->mIsReplay);
         } catch (const std::exception& ex) {
-          char probe[512];
-          sprintf_s(probe, "[INITDIAG] CreateGameInterface THREW std::exception: %.400s\n", ex.what());
-          ::OutputDebugStringA(probe);
+          scfa::Warnf("The game's interface couldn't be built, so parts of it are missing: %s", ex.what());
         } catch (...) {
-          ::OutputDebugStringA("[INITDIAG] CreateGameInterface THREW non-std exception\n");
+          scfa::Warnf("The game's interface couldn't be built, so parts of it are missing: an error without a text");
         }
       }
 

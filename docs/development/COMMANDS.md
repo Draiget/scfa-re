@@ -476,6 +476,8 @@ Each rule prints what breaks without it. `ScriptRules.TheGuidesNameEachRule` fai
 | `Failures.OfABuildAreWhatTheCompilerSaid`, `Failures.OfTestsAreTheOutputOfThoseThatFailed`, `Failures.NameEveryWayInWhichAProgramEnds` | the short output holds what failed: each program that failed, crashed or ran too long, however ctest writes it |
 | `ReplayTool.AKnownDesyncHidesNoOther` | a recorded game with a known desync passes only while it differs at the known beat; another desync of the same game fails the check |
 | `Failures.OfALongFailureKeepTheError` | the line with the error stays in the short output, also when a program says more than the output shows |
+| `ReplayTool.AKnownDesyncHidesNoOther` | a recorded game with a known desync passes only while it differs at the known beat; another desync of the same game fails the check |
+| `LogRules.NoMessageIsForTheDebuggerAlone` | what the engine has to say goes through its log: a message for an attached debugger alone is in no player's log |
 | `LintRules.NothingIsLeftOutWithoutAWord`, `TheWorkflowHasNoListOfItsOwn`, `EachProgramHasItsDigest` | each file that git tracks has somebody who looks at it, with programs that nobody can exchange; one that is missing or crashes never counts as passed |
 | `LintRules.NoCheckIsSwitchedOffForAllFiles`, `EachCheckThatIsOffHasItsReason` | no setting hides what the [linters](../rules/every-script-passes-its-linter.md) are there to find |
 | `Programs.FormattingAPartKeepsTheRest` | in a file with old findings `format` changes your lines and no other, each at its place |

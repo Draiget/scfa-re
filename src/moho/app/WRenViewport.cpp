@@ -2650,11 +2650,7 @@ void moho::WRenViewport::Render(
     terrainRes != nullptr && !RenderAdditionsDisabled()
   ) {
     if (!terrainRes->GetBool()) {
-      ::OutputDebugStringA("[TERRDIAG] Finalize: entering\n");
-      const bool finalized = terrainRes->Finalize();
-      char probe[64];
-      (void)std::snprintf(probe, sizeof(probe), "[TERRDIAG] Finalize: returned %d\n", finalized ? 1 : 0);
-      ::OutputDebugStringA(probe);
+      (void)terrainRes->Finalize();
     }
   }
 
@@ -3191,33 +3187,7 @@ void moho::WRenViewport::RenderReflections()
     0
   );
 
-  // TEMPORARY: SCFA_NO_REFLECTION=1 skips the mirrored mesh pass (black-wedge
-  // triage). Also report, once, whether the reflection target actually exists:
-  // a null target here would leave the back buffer bound and paint the
-  // mirrored meshes straight onto the scene.
-  static const bool sReflectionDisabled = [] {
-    std::size_t length = 0u;
-    char value[8] = {};
-    return ::getenv_s(&length, value, sizeof(value), SCFA_ENV("NO_REFLECTION")) == 0 && length != 0u && value[0] == '1';
-  }();
-  {
-    static int sReflBudget = 0;
-    if (sReflBudget < 2) {
-      ++sReflBudget;
-      char probe[160];
-      (void)std::snprintf(
-        probe,
-        sizeof(probe),
-        "[REFLDIAG] head=%d rt=%p ds=%p ren_Reflection=%d\n",
-        static_cast<int>(reflectionIndex),
-        static_cast<const void*>(mSecondaryTargetLocks[reflectionIndex].get()),
-        static_cast<const void*>(mDepthStencilLocks[reflectionIndex].get()),
-        moho::ren_Reflection ? 1 : 0
-      );
-      ::OutputDebugStringA(probe);
-    }
-  }
-  if (!moho::ren_Reflection || sReflectionDisabled) {
+  if (!moho::ren_Reflection) {
     RenderWaterBodyReflection(false);
     return;
   }
