@@ -2,9 +2,9 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // Host tests of the cheaper forms of the full-view passes: the engine's HLSL runs on a software Direct3D 11 device
 // (WARP) once as it was and once as the switch makes it, over the same made-up frame, and the two pictures are
-// compared. ren_SkySimRows, ren_AtmospherePack, ren_AtmosphereQuads, ren_AtmosphereSunTiles, ren_HdrUiCut,
-// ren_HdrUiRect, ren_OutputDirect, ren_TaaTiles, ren_WeatherSurfaceTiles, ren_WeatherSnowQuads, ren_GrassCullView,
-// ren_GrassCarpetFar, ren_GrassDecalCopies, ren_GrassFrameDirect.
+// compared. ren_SkySimRows, ren_CloudsSkipEmpty, ren_AtmospherePack, ren_AtmosphereQuads,
+// ren_AtmosphereSunTiles, ren_HdrUiCut, ren_HdrUiRect, ren_OutputDirect, ren_TaaTiles, ren_WeatherSurfaceTiles,
+// ren_WeatherSnowQuads, ren_GrassCullView, ren_GrassCarpetFar, ren_GrassDecalCopies, ren_GrassFrameDirect.
 
 #define NOMINMAX
 #include <d3d11.h>
@@ -167,7 +167,8 @@ namespace
       const char* const entry,
       const Bindings& bindings,
       const int across,
-      const int down
+      const int down,
+      const UINT groupsDeep = 1U
     )
     {
       const ComPtr<ID3DBlob> code = Compile(source, entry, "cs_5_0");
@@ -182,7 +183,7 @@ namespace
       context->CSSetConstantBuffers(0, 1, constants.GetAddressOf());
       context->CSSetShaderResources(0, 8, bindings.reads);
       context->CSSetUnorderedAccessViews(0, 2, bindings.writes, nullptr);
-      context->Dispatch(static_cast<UINT>(across + 7) / 8U, static_cast<UINT>(down + 7) / 8U, 1U);
+      context->Dispatch(static_cast<UINT>(across + 7) / 8U, static_cast<UINT>(down + 7) / 8U, groupsDeep);
       context->ClearState();
     }
 
@@ -575,6 +576,21 @@ namespace
   };
 
   const std::string kSky = moho::kSkySimShaderSource;
+  constexpr std::size_t kSkipEmpty = 47U; // SkySimConstants::sunTint's last
+
+  // The clouds' noise as the game makes it, with the most of each cell.
+  Buffer CloudNoise(
+    const Sky& sky
+  )
+  {
+    Buffer noise = TheGpu().MakeBuffer(16U, 64U * 64U * 64U);
+    Bindings make = sky.bindings;
+    make.reads[3] = nullptr;
+    make.writes[1] = noise.write.Get();
+    TheGpu().Dispatch(kSky, "NoiseCS", make, 128, 128, 16U); // groups of 4 x 4 x 4
+    TheGpu().Dispatch(kSky, "NoiseCellsCS", make, 128, 128, 16U);
+    return noise;
+  }
 } // namespace
 
 // Under the sky's rows the shader gives exactly the black that is filled there, and some of the view lies there.
@@ -603,6 +619,53 @@ TEST(
     EXPECT_EQ(different, 0) << "pitch " << pitch << ", sky in " << sky.rows.sky << " rows";
     if (pitch >= 0.3f) {
       EXPECT_LT(sky.rows.sky, kHeight) << "pitch " << pitch;
+    }
+  }
+}
+
+// Leaving out the places where the noise can't make a cloud changes no bit of the march, whatever share of the sky the
+// clouds cover.
+TEST(
+  FrameChainShaderTests,
+  CloudsWithoutTheirEmptyPlacesAreTheSame
+)
+{
+  ASSERT_NE(TheGpu().device, nullptr);
+  constexpr int kAcross = (kWidth + 1) / 2;
+  constexpr int kDown = (kHeight + 1) / 2;
+  for (const float pitch : {-0.2f, 0.0f, 0.2f}) {
+    Sky sky(pitch);
+    const Buffer noise = CloudNoise(sky);
+    sky.bindings.reads[3] = noise.read.Get();
+    for (const float coverage : {0.0f, 0.3f, 0.45f, 0.8f, 1.0f}) {
+      int different = 0;
+      int cloudy = 0;
+      for (int place = 0; place < 6; ++place) {
+        std::vector<float>& c = sky.bindings.constants;
+        c[35] = coverage;
+        c[36] = 48.0f;
+        c[40] = 3.7f * static_cast<float>(place);
+        c[41] = 2.3f * static_cast<float>(place) + 1.0f;
+        const auto clouds = [&](const float skip) {
+          c[kSkipEmpty] = skip;
+          const Buffer terms = TheGpu().MakeBuffer(16U, static_cast<std::size_t>(kAcross * kDown));
+          Bindings march = sky.bindings;
+          march.writes[0] = terms.write.Get();
+          TheGpu().Dispatch(kSky, "CloudsHalfCS", march, kAcross, kDown);
+          return TheGpu().Read<Colour>(terms);
+        };
+        const std::vector<Colour> every = clouds(0.0f);
+        const std::vector<Colour> some = clouds(1.0f);
+        ASSERT_EQ(every.size(), some.size());
+        for (std::size_t i = 0; i < every.size(); ++i) {
+          different += Difference(every[i], some[i]) != 0.0f ? 1 : 0;
+          cloudy += every[i].a < 0.99f ? 1 : 0;
+        }
+      }
+      EXPECT_EQ(different, 0) << "pitch " << pitch << ", coverage " << coverage;
+      if (coverage >= 0.45f) {
+        EXPECT_GT(cloudy, 500) << "pitch " << pitch << ", coverage " << coverage;
+      }
     }
   }
 }
@@ -644,6 +707,113 @@ TEST(
     } else {
       EXPECT_EQ(sky.rows.clouds, 0);
     }
+  }
+}
+
+// The clouds' shadows without the places where no cloud can be are those of every place, over hills with things
+// standing on them, from the heights the game's camera takes at 3840x2160.
+TEST(
+  FrameChainShaderTests,
+  CloudShadowsWithoutTheEmptyAreTheSame
+)
+{
+  using namespace DirectX;
+  ASSERT_NE(TheGpu().device, nullptr);
+  constexpr int kAcross = (kWidth + 1) / 2;
+  constexpr int kDown = (kHeight + 1) / 2;
+  Sky sky(0.5f);
+  const Buffer noise = CloudNoise(sky);
+  struct View
+  {
+    const char* name;
+    float away;
+    float pitch;
+  };
+  for (const View& view :
+       {View{"close", 30.0f, 0.9f},
+        View{"mid", 90.0f, 1.0f},
+        View{"high", 300.0f, 1.3f},
+        View{"far", 700.0f, 1.45f},
+        View{"low", 90.0f, 0.2f}}) {
+    int count = 0;
+    int shaded = 0;
+    for (int place = 0; place < 24; ++place) {
+      // a piece of the 4K picture: its pixels are this many times narrower than the whole view
+      const float rows = std::tan(0.5f) * 2.0f * kHeight / 2160.0f;
+      const XMMATRIX projection = XMMatrixPerspectiveLH(rows * kWidth / kHeight, rows, 1.0f, 4000.0f);
+      const XMVECTOR towards =
+        XMVectorSet(0.4f * std::cos(view.pitch), -std::sin(view.pitch), 0.9f * std::cos(view.pitch), 0.0f);
+      const XMMATRIX look = XMMatrixLookToLH(XMVectorZero(), towards, XMVectorSet(0.0f, 1.0f, 0.0f, 0.0f));
+      const XMMATRIX forward = XMMatrixMultiply(look, projection);
+      const XMMATRIX inverse = XMMatrixInverse(nullptr, forward);
+      const float height = view.away * std::sin(view.pitch);
+      std::vector<float> depth(static_cast<std::size_t>(kTargetWidth * kTargetHeight), 1.0f);
+      for (int y = 0; y < kHeight; ++y) {
+        for (int x = 0; x < kWidth; ++x) {
+          XMFLOAT3 ray{};
+          XMStoreFloat3(
+            &ray,
+            XMVector3TransformCoord(
+              XMVectorSet(
+                (static_cast<float>(x) + 0.5f) / kWidth * 2.0f - 1.0f,
+                1.0f - (static_cast<float>(y) + 0.5f) / kHeight * 2.0f,
+                1.0f,
+                1.0f
+              ),
+              inverse
+            )
+          );
+          if (ray.y >= 0.0f) {
+            continue;
+          }
+          float along = -height / ray.y;
+          along *= 1.0f + 0.004f * std::sin(static_cast<float>(x) * 0.05f + static_cast<float>(y) * 0.08f);
+          if ((x / 19 + y / 13) % 7 == 0) {
+            along *= 1.0f - 1.5f / view.away; // something that stands a unit and a half nearer
+          }
+          XMFLOAT3 clip{};
+          XMStoreFloat3(
+            &clip, XMVector3TransformCoord(XMVectorSet(ray.x * along, ray.y * along, ray.z * along, 1.0f), forward)
+          );
+          depth[Place(x, y)] = clip.z;
+        }
+      }
+      const auto depthRead = TheGpu().MakeTexture(DXGI_FORMAT_R32_FLOAT, sizeof(float), depth.data());
+      Bindings bindings = sky.bindings;
+      std::vector<float>& c = bindings.constants;
+      std::vector<float> matrix;
+      Append(matrix, inverse);
+      std::copy(matrix.begin(), matrix.end(), c.begin());
+      c[20] = 0.616f; // Seton's sun
+      c[21] = 0.559f;
+      c[22] = 0.555f;
+      c[34] = 137.0f; // time, for the wind
+      c[35] = 0.45f;
+      c[36] = 48.0f;
+      c[40] = 1.7f * static_cast<float>(place); // over another part of the clouds
+      c[41] = 0.9f * static_cast<float>(place) + 3.0f;
+      c[43] = 0.3f; // as dark as a cloud can be
+      c[65] = 1.0f;
+      bindings.reads[3] = noise.read.Get();
+      bindings.reads[6] = depthRead.Get();
+      const auto shadows = [&](const char* const entry) {
+        const Buffer terms = TheGpu().MakeBuffer(16U, static_cast<std::size_t>(kAcross * kDown));
+        Bindings march = bindings;
+        march.writes[0] = terms.write.Get();
+        TheGpu().Dispatch(kSky, entry, march, kAcross, kDown);
+        return TheGpu().Read<Colour>(terms);
+      };
+      const std::vector<Colour> every = shadows("CloudShadowCS");
+      bindings.constants[kSkipEmpty] = 1.0f;
+      const std::vector<Colour> skips = shadows("CloudShadowCS");
+      ASSERT_EQ(every.size(), skips.size());
+      for (std::size_t i = 0; i < every.size(); ++i) {
+        ASSERT_EQ(Difference(every[i], skips[i]), 0.0f) << view.name << ", sample " << i;
+        ++count;
+        shaded += every[i].r > 0.02f && every[i].r < 0.28f ? 1 : 0; // a cloud's edge
+      }
+    }
+    EXPECT_GT(shaded, count / 50) << view.name;
   }
 }
 

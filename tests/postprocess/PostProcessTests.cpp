@@ -744,6 +744,8 @@ TEST(
     {moho::kWideBloomShaderSource, sizeof(moho::kWideBloomShaderSource) - 1U, "UpPS", "ps_5_0"},
     {moho::kWideBloomShaderSource, sizeof(moho::kWideBloomShaderSource) - 1U, "RoomPS", "ps_5_0"},
     {moho::kSkySimShaderSource, sizeof(moho::kSkySimShaderSource) - 1U, "CloudShadowCS", "cs_5_0"},
+    {moho::kSkySimShaderSource, sizeof(moho::kSkySimShaderSource) - 1U, "CloudsHalfCS", "cs_5_0"},
+    {moho::kSkySimShaderSource, sizeof(moho::kSkySimShaderSource) - 1U, "NoiseCellsCS", "cs_5_0"},
     {moho::kSkySimShaderSource, sizeof(moho::kSkySimShaderSource) - 1U, "CloudShadowPS", "ps_5_0"},
     {moho::kSkySimShaderSource, sizeof(moho::kSkySimShaderSource) - 1U, "SkyPS", "ps_5_0"},
     {moho::kSkySimShaderSource, sizeof(moho::kSkySimShaderSource) - 1U, "HorizonCS", "cs_5_0"},

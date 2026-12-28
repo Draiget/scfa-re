@@ -48,6 +48,7 @@ namespace moho
   float ren_CloudsDensity = 12.0f;
   int ren_CloudsSteps = 48;
   int ren_CloudsHalf = 1;
+  int ren_CloudsSkipEmpty = 1;
   float ren_CloudShadows = 0.0f;
 
   namespace
@@ -104,6 +105,12 @@ namespace moho
       "ren_Clouds: 1 (the default) marches the clouds at half resolution and blends them up (a quarter of the cost), "
       "0 marches every pixel.",
       &ren_CloudsHalf
+    );
+    TConVar<int> gTConVar_ren_CloudsSkipEmpty(
+      "ren_CloudsSkipEmpty",
+      "ren_Clouds, ren_CloudShadows: 1 (the default) leaves out the places where the noise can't make a cloud, "
+      "0 works the cloud out at every place.",
+      &ren_CloudsSkipEmpty
     );
     TConVar<float> gTConVar_ren_CloudShadows(
       "ren_CloudShadows",
@@ -310,6 +317,9 @@ namespace moho
         compute.name = "SkySimNoise";
         compute.computeEntry = "NoiseCS";
         mNoiseProgram = device->CreateGpuProgram(compute);
+        compute.name = "SkySimNoiseCells";
+        compute.computeEntry = "NoiseCellsCS";
+        mNoiseCellsProgram = device->CreateGpuProgram(compute);
         compute.name = "SkySimHorizon";
         compute.computeEntry = "HorizonCS";
         mHorizonProgram = device->CreateGpuProgram(compute);
@@ -479,6 +489,7 @@ namespace moho
     constants.sunTint[0] = std::max(sunColor.X(), 0.0f) / brightest;
     constants.sunTint[1] = std::max(sunColor.Y(), 0.0f) / brightest;
     constants.sunTint[2] = std::max(sunColor.Z(), 0.0f) / brightest;
+    constants.sunTint[3] = ren_CloudsSkipEmpty != 0 && mNoiseCellsProgram != nullptr ? 1.0f : 0.0f;
 
     if (!mTablesBuilt) {
       scfa::gal::GpuDispatch transmittance{};
@@ -509,6 +520,10 @@ namespace moho
       noise.groupsY = kNoiseSize / 4U;
       noise.groupsZ = kNoiseSize / 4U;
       mDevice->DispatchGpuProgram(noise);
+      if (mNoiseCellsProgram != nullptr) {
+        noise.program = mNoiseCellsProgram.get();
+        mDevice->DispatchGpuProgram(noise);
+      }
       mTablesBuilt = true;
       scfa::Logf("SkySim: transmittance, multiple-scattering and cloud noise tables built (ren_SkySim)");
     }

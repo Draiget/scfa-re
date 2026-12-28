@@ -6082,6 +6082,19 @@
   },
   {
    "names": [
+    "ren_CloudsSkipEmpty"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "With `ren_Clouds` and `ren_CloudShadows`: leaves out the places where the noise can't make a cloud. Near the layer's bottom and top no noise is strong enough, which needs no read at all; elsewhere one read of the most noise in the cell tells, where the cloud takes eight. About half of the places along a view ray are left out, and part of those towards the sun. The same picture bit for bit. 0 works the cloud out at every place. Direct3D 12 and Vulkan",
+   "group": "Sky, fog and weather"
+  },
+  {
+   "names": [
     "ren_Grass"
    ],
    "kind": "console variable",
