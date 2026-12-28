@@ -1589,11 +1589,13 @@ namespace
   class ScaledWorldScope
   {
   public:
-    // `hasWorld`: a head without a 3D view needs no smaller targets.
+    // `hasWorld`: a head without a 3D view needs no smaller targets. `temporal`: the head shows the view that goes
+    // through the resolve of temporal anti-aliasing, which scales its world itself.
     ScaledWorldScope(
       const bool hasWorld,
       moho::CD3DDevice& device,
       const int head,
+      const bool temporal,
       std::shared_ptr<moho::CD3DRenderTarget>& primary,
       std::shared_ptr<moho::CD3DRenderTarget>& secondary,
       std::shared_ptr<moho::CD3DDepthStencil>& viewportDepth
@@ -1603,7 +1605,7 @@ namespace
       , mSecondary(secondary)
       , mViewportDepth(viewportDepth)
     {
-      if (hasWorld && moho::REN_BeginScaledWorld(mFrame, device, head, primary, secondary, viewportDepth)) {
+      if (hasWorld && moho::REN_BeginScaledWorld(mFrame, device, head, temporal, primary, secondary, viewportDepth)) {
         sActiveScaledWorld = &mFrame;
       }
       sScaledWorldScope = this;
@@ -2673,8 +2675,9 @@ void moho::WRenViewport::Render(
   const bool hasWorld = std::any_of(begin, end, [head, begin](const SWorldViewInfo& worldView) {
     return DrawsWorldOn(worldView, head, begin);
   });
+  const bool temporal = hasWorld && DrawsWorldOn(*begin, head, begin) && moho::TemporalAA::Get().IsActive();
   ScaledWorldScope scaledWorld(
-    hasWorld, *device, head, mPrimaryTargetLocks[head], mSecondaryTargetLocks[head], mDepthStencilLocks[head]
+    hasWorld, *device, head, temporal, mPrimaryTargetLocks[head], mSecondaryTargetLocks[head], mDepthStencilLocks[head]
   );
 
   gWorldDrawnThisFrame = false;
