@@ -2441,14 +2441,20 @@ namespace scfa::gal
     info.usage = usage;
     info.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
     CheckVk("DeviceVulkan.cpp", __LINE__, Vk().vkCreateBuffer(mDevice, &info, nullptr, &buffer.buffer));
-    VkMemoryRequirements requirements{};
-    Vk().vkGetBufferMemoryRequirements(mDevice, buffer.buffer, &requirements);
-    buffer.memory = AllocateMemory(requirements, memory, true);
-    CheckVk(
-      "DeviceVulkan.cpp",
-      __LINE__,
-      Vk().vkBindBufferMemory(mDevice, buffer.buffer, buffer.memory.memory, buffer.memory.offset)
-    );
+    try {
+      VkMemoryRequirements requirements{};
+      Vk().vkGetBufferMemoryRequirements(mDevice, buffer.buffer, &requirements);
+      buffer.memory = AllocateMemory(requirements, memory, true);
+      CheckVk(
+        "DeviceVulkan.cpp",
+        __LINE__,
+        Vk().vkBindBufferMemory(mDevice, buffer.buffer, buffer.memory.memory, buffer.memory.offset)
+      );
+    } catch (...) {
+      Vk().vkDestroyBuffer(mDevice, buffer.buffer, nullptr);
+      mMemory.Free(buffer.memory);
+      throw;
+    }
     buffer.size = bytes;
     return buffer;
   }
