@@ -124,6 +124,12 @@ function Upper(text)
     end))
 end
 
+--- How wide `text` is in Latin letters, for places sized by a text's length: a Cyrillic letter counts as 1.3, a
+--- Chinese or Korean one as two.
+function WidthChars(text)
+    return math.max(table.getn(Characters(text)), math.ceil(string.len(text or '') * 0.65))
+end
+
 --- The characters of the UTF-8 `text`, one by one, for loops that space or cut text by character.
 function Characters(text)
     local characters = {}

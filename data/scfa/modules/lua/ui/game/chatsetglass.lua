@@ -117,7 +117,7 @@ function Open(onClosed)
         win.Head(L, kMid - 34, 104, LangUI.T('Message colours'))
         for i, def in kColors do
             local key, y = def[1], 138 + (i - 1) * 40
-            canvas.Text(fixed, L, y + 5, LangUI.T(def[2]), 16, kText)
+            canvas.Fit(canvas.Text(fixed, L, y + 5, LangUI.T(def[2]), 16, kText), 90)
             local rings = {}
             for j, color in ChatUtils.ColorPalette do
                 local index, x = j, L + 96 + (j - 1) * 36
@@ -145,7 +145,7 @@ function Open(onClosed)
 
         win.Head(L, kMid - 34, 358, LangUI.T('Size and time'))
         local function Slide(y, label, key, range, unit, scale)
-            canvas.Text(fixed, L, y + 5, label, 16, kText)
+            canvas.Fit(canvas.Text(fixed, L, y + 5, label, 16, kText), 120)
             local slider = win.Slider(L + 130, y, 190, range.Min, range.Max, unit, function(value)
                 Controller.SetOption(key, value / scale)
             end)

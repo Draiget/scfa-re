@@ -25,6 +25,11 @@ local function T(text, ...)
     if m then return m.T(text, unpack(arg)) end
     return arg.n > 0 and string.format(text, unpack(arg)) or text
 end
+--- What the engine says (enginetext.lua) in the player's language.
+local function Said(text)
+    local ok, m = pcall(import, '/scfa/modules/lua/ui/launcher/enginetext.lua')
+    return ok and type(m) == 'table' and type(m.Say) == 'function' and m.Say(text) or text
+end
 
 local panel = false
 local lastKey = ''
@@ -50,7 +55,8 @@ function Available()
     if IsRanked() then
         return false, T("Ranked games can't be saved.")
     end
-    return ScfaSave_Available()
+    local available, why = ScfaSave_Available()
+    return available, Said(why)
 end
 
 local testYes = false     -- /savevotepress: the Save button on screen now
@@ -107,7 +113,7 @@ local function BuildGlass(state)
     elseif state.phase == 'failed' then
         title = LOC('<LOC scfa_vote_0024>No save')
     end
-    local line = state.text or ''
+    local line = Said(state.text or '')
     if state.phase == 'voting' then
         line = line .. string.format(' · %d s', math.ceil(state.secondsLeft or 0))
     end
@@ -171,7 +177,7 @@ local function Build(state)
         title = T('No save')
     end
     local head = Line(root, title, 18, C.text)
-    local textLine = state.text or ''
+    local textLine = Said(state.text or '')
     if state.phase == 'voting' then
         textLine = textLine .. string.format('  (%d s)', math.ceil(state.secondsLeft or 0))
     end

@@ -1,6 +1,8 @@
 -- Engine hook (data/scfa, mounted by the engine at /scfa and registered as a hook directory): appended to FAF's
 -- /lua/ui/lobby/lobbyOptions.lua, so this file's locals are FAF's.
 --
+-- The options' texts are "<LOC scfa_lobopt_...>English": every place that shows an option gives it to LOC, which looks the
+-- English up in launcher/lang.lua (userInit.lua), so a language change shows at once.
 local langMod
 local function Lang()
     if langMod == nil then
@@ -26,18 +28,18 @@ end
 -- replay, and the engine starts such a game only when every player's game has the feature.
 table.insert(globalOpts, {
     default = 1,
-    label = T("Instant Assist"),
-    help = T("Engineers told to assist a factory or other structure they are already in build range of work from where they stand, without walking up to it first. Every player needs this engine."),
+    label = "<LOC scfa_lobopt_0001>Instant Assist",
+    help = "<LOC scfa_lobopt_0002>Engineers told to assist a factory or other structure they are already in build range of work from where they stand, without walking up to it first. Every player needs this engine.",
     key = 'FafInstantAssist',
     values = {
         {
-            text = T("Off"),
-            help = T("Engineers walk up to a factory before assisting it, as in the original game."),
+            text = "<LOC scfa_lobopt_0003>Off",
+            help = "<LOC scfa_lobopt_0004>Engineers walk up to a factory before assisting it, as in the original game.",
             key = 'Off',
         },
         {
-            text = T("On"),
-            help = T("Engineers in build range of a factory or structure assist it from where they stand."),
+            text = "<LOC scfa_lobopt_0005>On",
+            help = "<LOC scfa_lobopt_0006>Engineers in build range of a factory or structure assist it from where they stand.",
             key = 'On',
         },
     },
@@ -47,18 +49,18 @@ table.insert(globalOpts, {
 -- build range, where it reaches as many of its queued buildings as it can. A game option for the same reason.
 table.insert(globalOpts, {
     default = 1,
-    label = T("Build From Range"),
-    help = T("Engineers build from as far away as they can reach. For several buildings in a row they stop on the way where they reach the most of them, so they drive less often. Every player needs this engine."),
+    label = "<LOC scfa_lobopt_0007>Build From Range",
+    help = "<LOC scfa_lobopt_0008>Engineers build from as far away as they can reach. For several buildings in a row they stop on the way where they reach the most of them, so they drive less often. Every player needs this engine.",
     key = 'ScfaBuildFromReach',
     values = {
         {
-            text = T("Off"),
-            help = T("An engineer that doesn't reach the next building drives right up to it, as in the original game."),
+            text = "<LOC scfa_lobopt_0003>Off",
+            help = "<LOC scfa_lobopt_0009>An engineer that doesn't reach the next building drives right up to it, as in the original game.",
             key = 'Off',
         },
         {
-            text = T("On"),
-            help = T("Engineers stop at the edge of their build range, where they reach the most of what they have queued."),
+            text = "<LOC scfa_lobopt_0005>On",
+            help = "<LOC scfa_lobopt_0010>Engineers stop at the edge of their build range, where they reach the most of what they have queued.",
             key = 'On',
         },
     },
@@ -69,18 +71,18 @@ table.insert(globalOpts, {
 -- carries it as it does instant assist. Off in every new lobby, whatever the host's last one had.
 table.insert(globalOpts, {
     default = 1,
-    label = T("Player Handicap"),
-    help = T("Lets the host give a weaker player extra income: click the player's name in the lobby. Such a game isn't rated. Every player needs this engine."),
+    label = "<LOC scfa_lobopt_0011>Player Handicap",
+    help = "<LOC scfa_lobopt_0012>Lets the host give a weaker player extra income: click the player's name in the lobby. Such a game isn't rated. Every player needs this engine.",
     key = 'ScfaPlayerHandicap',
     values = {
         {
-            text = T("Off"),
-            help = T("Every player has the normal income."),
+            text = "<LOC scfa_lobopt_0003>Off",
+            help = "<LOC scfa_lobopt_0013>Every player has the normal income.",
             key = 'Off',
         },
         {
-            text = T("On"),
-            help = T("The host can give each player up to 100% more mass and energy from their units and buildings. The bonus shows after the player's name. The game isn't rated."),
+            text = "<LOC scfa_lobopt_0005>On",
+            help = "<LOC scfa_lobopt_0014>The host can give each player up to 100% more mass and energy from their units and buildings. The bonus shows after the player's name. The game isn't rated.",
             key = 'On',
         },
     },
@@ -92,18 +94,18 @@ table.insert(globalOpts, {
 -- simulates for everyone, so its own list of settings (server --describe-settings) doesn't have the option.
 if not rawget(_G, 'ServerProgramSettings') then table.insert(globalOpts, {
     default = 1,
-    label = T("Carried Players"),
-    help = T("When a PC would slow the game down, only the fastest PCs simulate it and the others are carried: a carried PC gets what its player sees from a simulating PC and sends its orders through it. Every player needs this engine. It changes nothing in a game on a server or restored from a save."),
+    label = "<LOC scfa_lobopt_0015>Carried Players",
+    help = "<LOC scfa_lobopt_0016>When a PC would slow the game down, only the fastest PCs simulate it and the others are carried: a carried PC gets what its player sees from a simulating PC and sends its orders through it. Every player needs this engine. It changes nothing in a game on a server or restored from a save.",
     key = 'ScfaCarriedPlayers',
     values = {
         {
-            text = T("Off"),
-            help = T("Every PC simulates the game, as in the original game."),
+            text = "<LOC scfa_lobopt_0003>Off",
+            help = "<LOC scfa_lobopt_0017>Every PC simulates the game, as in the original game.",
             key = 'Off',
         },
         {
-            text = T("On"),
-            help = T("The fastest PCs simulate and carry the slower ones. The chat and the sim speed column say who."),
+            text = "<LOC scfa_lobopt_0005>On",
+            help = "<LOC scfa_lobopt_0018>The fastest PCs simulate and carry the slower ones. The chat and the sim speed column say who.",
             key = 'On',
         },
     },
@@ -115,28 +117,34 @@ if not rawget(_G, 'ServerProgramSettings') then table.insert(globalOpts, {
 -- list there (ScfaSpectatorDelayOption) and takes it out again elsewhere.
 local spectatorDelay = {
     default = 5,
-    label = T("Spectator Delay"),
-    help = T("How far behind the game spectators watch, so that nobody can tell a player what the enemy is doing now. Referees watch live, and so does a player whose whole team is out."),
+    label = "<LOC scfa_lobopt_0019>Spectator Delay",
+    help = "<LOC scfa_lobopt_0020>How far behind the game spectators watch, so that nobody can tell a player what the enemy is doing now. Referees watch live, and so does a player whose whole team is out.",
     key = 'ScfaSpectatorDelay',
     values = {
         {
-            text = T("Off"),
-            help = T("Spectators watch the game live."),
+            text = "<LOC scfa_lobopt_0003>Off",
+            help = "<LOC scfa_lobopt_0021>Spectators watch the game live.",
             key = '0',
         },
     },
 }
-for _, minutes in { 1, 2, 5, 10, 15, 20, 30, 60 } do
-    local text = N(minutes, '%d minute', '%d minutes')
-    table.insert(spectatorDelay.values, {
-        text = text,
-        help = T("Spectators see the game %s late. When it is over, they get the rest at once.", text),
-        key = tostring(minutes * 60),
-    })
+local delayMinutes = { 1, 2, 5, 10, 15, 20, 30, 60 }
+for _, minutes in delayMinutes do
+    table.insert(spectatorDelay.values, { key = tostring(minutes * 60) })
+end
+
+-- The minutes in the language in use now: their number stands in the text, so they are written for each lobby.
+local function NameDelays()
+    for index, minutes in delayMinutes do
+        local value = spectatorDelay.values[index + 1]
+        value.text = N(minutes, '%d minute', '%d minutes')
+        value.help = T("Spectators see the game %s late. When it is over, they get the rest at once.", value.text)
+    end
 end
 
 --- Puts the option in the list (`shown`), or takes it out. Safe to repeat.
 function ScfaSpectatorDelayOption(shown)
+    NameDelays()
     for index, option in globalOpts do
         if option.key == spectatorDelay.key then
             if not shown then

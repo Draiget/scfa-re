@@ -29,11 +29,7 @@ local LangUI = {
         return arg.n > 0 and string.format(text, unpack(arg)) or text
     end,
     Mark = function(text) return text end,
-    WidthChars = function(text)
-        local m = Lang()
-        local chars = m and m.Characters and table.getn(m.Characters(text or '')) or string.len(text or '')
-        return math.max(chars, math.ceil(string.len(text or '') * 0.65))
-    end,
+    WidthChars = Glass.WidthChars,
 }
 
 local P = Vector.Parts
@@ -270,7 +266,8 @@ function Open(victory, scoreData, onExit)
                 return '<path d="' .. P.Box(cx - cw / 2 + 4, ty + 8, cw - 8, 44, 5) .. '" fill="#' .. T.glow .. '" opacity=".2"/>'
             end)
             local Light = Glass.Lights(nil, lit)
-            canvas.Text(list, cx, ty + 36, LangUI.T(column[1]), 15, on and 'ffffffff' or Argb(T.soft), true, 'middle')
+            canvas.Fit(canvas.Text(list, cx, ty + 36, LangUI.T(column[1]), 15, on and 'ffffffff' or Argb(T.soft), true, 'middle'),
+                cw - 16)
             if on then
                 canvas.Picture(list, cx - 7, ty + 42, 14, 10, 6, 'esort' .. (screen.down and 'd' or 'u'), function()
                     return '<path d="M' .. N(cx - 5) .. ' ' .. N(ty + (screen.down and 44 or 49)) .. 'l5 ' ..

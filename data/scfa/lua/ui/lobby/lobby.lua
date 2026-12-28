@@ -108,6 +108,12 @@ local function ScfaT(text, ...)
     return arg.n > 0 and string.format(text, unpack(arg)) or text
 end
 
+--- What the engine says (enginetext.lua) in the player's language.
+local function ScfaSaid(text)
+    local ok, m = pcall(import, '/scfa/modules/lua/ui/launcher/enginetext.lua')
+    return ok and type(m) == 'table' and type(m.Say) == 'function' and m.Say(text) or text
+end
+
 -- A lobby on a game server plays no sim mods unless the server says it does (ServerLobbySimMods, its --allow-sim-mods):
 -- the server's sim runs the game with its own content and refuses a launch that names any. There the host's sim mods
 -- are off for the game (their saved choice stays for other lobbies) and the chat says which, so FAF's lobby doesn't
@@ -2190,7 +2196,7 @@ do
             if not entry then
                 -- The mode is on and the game stays as any other: why, for every player's row.
                 if plan and plan.on and not plan.active and type(player) == 'table' and player.Human then
-                    return ScfaT('Carried Players is on, and every PC simulates this game: %s.', tostring(plan.reason))
+                    return ScfaT('Carried Players is on, and every PC simulates this game: %s.', tostring(ScfaSaid(plan.reason)))
                 end
                 return nil
             end

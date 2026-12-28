@@ -30,11 +30,7 @@ local LangUI = {
         if m then return m.T(text, unpack(arg)) end
         return arg.n > 0 and string.format(text, unpack(arg)) or text
     end,
-    WidthChars = function(text)
-        local m = Lang()
-        local chars = m and m.Characters and table.getn(m.Characters(text or '')) or string.len(text or '')
-        return math.max(chars, math.ceil(string.len(text or '') * 0.65))
-    end,
+    WidthChars = Glass.WidthChars,
 }
 
 local P = Vector.Parts
@@ -261,9 +257,10 @@ local function Paint(dialog, clients)
         elseif quiet then
             local q = client.quiet / 1000
             local left = math.max(0, dialog.force - dialog.time)
-            c.Text(list, x + 54, y + 50, LangUI.T('No contact for %s', Clock(q)), 14, 'ffff8a7c', true)
-            c.Text(list, x + 204, y + 50, left > 0 and LangUI.T('auto eject in %s', Clock(left)) or LangUI.T('auto eject now'), 13,
-                'ffffb0a6')
+            c.Fit(c.Text(list, x + 54, y + 50, LangUI.T('No contact for %s', Clock(q)), 14, 'ffff8a7c', true), 144)
+            -- the votes stand beside it once there are any, else the Eject button
+            c.Fit(c.Text(list, x + 204, y + 50, left > 0 and LangUI.T('auto eject in %s', Clock(left)) or LangUI.T('auto eject now'),
+                13, 'ffffb0a6'), cw - 204 - (table.getn(voters) > 0 and 248 or 116))
             local fraction = math.min(1, dialog.time / dialog.force)
             c.Solid(list, x + 8, y + rh - 9, cw - 16, 3, 5, '2eff5a4a')
             if fraction > 0 then
@@ -288,7 +285,8 @@ local function Paint(dialog, clients)
         if quiet and table.getn(voters) > 0 then
             local vx, vw = x + cw - 240, 112
             local on = dialog.focus == index
-            c.Text(list, vx, y + 25, on and LangUI.T('Voters lit') or LangUI.T('Votes'), 12, on and 'ffffd2cb' or Argb(T.soft))
+            c.Fit(c.Text(list, vx, y + 25, on and LangUI.T('Voters lit') or LangUI.T('Votes'), 12, on and 'ffffd2cb' or Argb(T.soft)),
+                66)
             c.Text(list, vx + vw + 4, y + 25, LangUI.T('%d of %d', table.getn(voters), inGame), 13, 'ffffd2cb', true, 'end')
             c.Solid(list, vx, y + 33, vw, 5, 6, Argb(T.dim, 0.35))
             c.Solid(list, vx, y + 33, vw * math.min(1, table.getn(voters) / math.max(1, inGame)), 5, 7, 'ffff8a7c')
@@ -337,14 +335,14 @@ local function Paint(dialog, clients)
                     return '<path d="' .. P.Box(ex, y + 12, 96, 36, 6) .. '" fill="#ff5a4a" fill-opacity=".18" ' ..
                         'stroke="#ff5a4a" stroke-opacity=".7"/>'
                 end)
-                c.Text(list, ex + 48, y + 35, LangUI.T('Voted'), 14, 'ffffd2cb', true, 'middle')
+                c.Fit(c.Text(list, ex + 48, y + 35, LangUI.T('Voted'), 14, 'ffffd2cb', true, 'middle'), 88)
             elseif canEject then
                 local target = index
                 c.Picture(list, ex - 12, y, 120, 60, 8, 'ceject', function()
                     return P.HButton({ glow = 'ff5a4a', core = 'ffd9d3' }, ex, y + 12, 96, 36, 'ff5a4a', false,
                         { c = 7, inset = 6, flat = true })
                 end)
-                c.Text(list, ex + 48, y + 30 + 15 * 0.35, LangUI.T('Eject'), 15, 'ffffd2cb', 'title', 'middle')
+                c.Fit(c.Text(list, ex + 48, y + 30 + 15 * 0.35, LangUI.T('Eject'), 15, 'ffffd2cb', 'title', 'middle'), 82)
                 c.Area(list, ex, y + 12, 96, 36, 20, function(event)
                     if event.Type == 'ButtonPress' and event.Modifiers.Left then
                         EjectSessionClient(target)
@@ -357,7 +355,8 @@ local function Paint(dialog, clients)
                     return '<path d="' .. P.Box(ex, y + 12, 96, 36, 6) .. '" fill="#04080a" fill-opacity=".5" stroke="#' ..
                         T.dim .. '" stroke-opacity=".4"/>'
                 end)
-                c.Text(list, ex + 48, y + 35, LangUI.T('in %s', Clock(dialog.unlock - dialog.time)), 13, Argb(T.dim), false, 'middle')
+                c.Fit(c.Text(list, ex + 48, y + 35, LangUI.T('in %s', Clock(dialog.unlock - dialog.time)), 13, Argb(T.dim), false,
+                    'middle'), 88)
             end
         end
     end

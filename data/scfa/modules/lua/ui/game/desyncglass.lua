@@ -25,11 +25,7 @@ local LangUI = {
         if m then return m.T(text, unpack(arg)) end
         return arg.n > 0 and string.format(text, unpack(arg)) or text
     end,
-    WidthChars = function(text)
-        local m = Lang()
-        local chars = m and m.Characters and table.getn(m.Characters(text or '')) or string.len(text or '')
-        return math.max(chars, math.ceil(string.len(text or '') * 0.65))
-    end,
+    WidthChars = Glass.WidthChars,
 }
 
 local P = Vector.Parts
@@ -145,10 +141,10 @@ function Open(beat, lines, onClosed, replay)
     end)
     local white = 'fff1f6f7'
     if replay then
-        Text(list, L + 18, by + 32, LangUI.T('Playing with'), 14, Argb(T.soft))
+        canvas.Fit(Text(list, L + 18, by + 32, LangUI.T('Playing with'), 14, Argb(T.soft)), 124)
         Text(list, L + 150, by + 32, LangUI.T('game version %s', tostring(version or '?')), 16, white, true)
     else
-        Text(list, L + 18, by + 32, LangUI.T('Out of step'), 14, Argb(T.soft))
+        canvas.Fit(Text(list, L + 18, by + 32, LangUI.T('Out of step'), 14, Argb(T.soft)), 124)
         local armies = Armies()
         local shown = math.min(2, table.getn(players))
         for i = 1, shown do
@@ -184,7 +180,7 @@ function Open(beat, lines, onClosed, replay)
         return '<path d="' .. P.Box(R - 104, by + 14, 90, 28, 5) .. '" fill="#04080a" fill-opacity=".7" stroke="#' ..
             T.dim .. '"/>'
     end)
-    local copyText = Text(list, R - 59, by + 33, LangUI.T('Copy'), 14, Argb(T.core), true, 'middle')
+    local copyText = canvas.Fit(Text(list, R - 59, by + 33, LangUI.T('Copy'), 14, Argb(T.core), true, 'middle'), 80)
     Area(list, R - 104, by + 14, 90, 28, 20, function(event)
         if event.Type == 'MouseEnter' then
             copyLit:Show()
@@ -193,6 +189,7 @@ function Open(beat, lines, onClosed, replay)
         elseif event.Type == 'ButtonPress' and event.Modifiers.Left then
             local copied = rawget(_G, 'CopyToClipboard') and CopyToClipboard(report)
             copyText:SetText(copied ~= false and LangUI.T('Copied') or LangUI.T('Copy'))
+            canvas.Fit(copyText, 80)
             LOG('DESYNC DIALOG: copied ' .. string.len(report) .. ' characters')
             return true
         end

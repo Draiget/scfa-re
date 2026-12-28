@@ -28,11 +28,7 @@ local LangUI = {
         return arg.n > 0 and string.format(text, unpack(arg)) or text
     end,
     Mark = function(text) return text end,
-    WidthChars = function(text)
-        local m = Lang()
-        local chars = m and m.Characters and table.getn(m.Characters(text or '')) or string.len(text or '')
-        return math.max(chars, math.ceil(string.len(text or '') * 0.65))
-    end,
+    WidthChars = Glass.WidthChars,
 }
 
 local P = Vector.Parts
@@ -170,14 +166,21 @@ function Open(clients, onClose)
     end)
     local soft = Argb(T.soft)
     local chips = {}
-    for i, name in { LangUI.Mark('Mode'), LangUI.Mark('Links'), LangUI.Mark('Lane') } do
-        canvas.Text(parts, 36 + (i - 1) * 250, 75, LangUI.T(name), 12.5, soft, false)
-        chips[i] = canvas.Text(parts, 86 + (i - 1) * 250, 75, '', 13.5, 'fff1f6f7', true)
+    local chipRoom = {}
+    for i, name in { LangUI.Mark('Mode'), LangUI.Mark('Linked by'), LangUI.Mark('Lane') } do
+        local label = canvas.Text(parts, 36 + (i - 1) * 250, 75, LangUI.T(name), 12.5, soft, false)
+        -- the value stands after its label, however long that is in the player's language
+        local after = math.max(50, math.ceil(label.Width() / Glass.Px()) + 10)
+        chips[i] = canvas.Text(parts, 36 + (i - 1) * 250 + after, 75, '', 13.5, 'fff1f6f7', true)
+        chipRoom[i] = 240 - after
     end
-    for _, col in { { L, LangUI.Mark('Player') }, { C.ping, LangUI.Mark('Ping'), 'end' }, { C.quiet, LangUI.Mark('Quiet'), 'end' }, { C.loss, LangUI.Mark('Loss'), 'end' },
-        { C.res, LangUI.Mark('Resends'), 'end' }, { C.data, LangUI.Mark('Sent / received'), 'end' }, { C.path, LangUI.Mark('Path') }, { C.ice, LangUI.Mark('ICE') },
-        { C.enc, LangUI.Mark('Lane') }, { Rr, LangUI.Mark('State'), 'end' } } do
-        canvas.Text(parts, col[1], 118, LangUI.T(col[2]), 12.5, soft, true, col[3])
+    -- each with the room it has beside the next
+    for _, col in { { L, LangUI.Mark('Player'), nil, 180 }, { C.ping, LangUI.Mark('Ping'), 'end', 60 },
+        { C.quiet, LangUI.Mark('Quiet'), 'end', 62 }, { C.loss, LangUI.Mark('Loss'), 'end', 72 },
+        { C.res, LangUI.Mark('Resends'), 'end', 68 }, { C.data, LangUI.Mark('Sent / received'), 'end', 117 },
+        { C.path, LangUI.Mark('Path'), nil, 72 }, { C.ice, LangUI.Mark('ICE'), nil, 72 },
+        { C.enc, LangUI.Mark('Lane'), nil, 110 }, { Rr, LangUI.Mark('State'), 'end', 90 } } do
+        canvas.Fit(canvas.Text(parts, col[1], 118, LangUI.T(col[2]), 12.5, soft, true, col[3]), col[4])
     end
 
     local rowCanvas = canvas
@@ -254,6 +257,9 @@ function Open(clients, onClose)
         local lane = enc > 0 and plain > 0 and LangUI.T('Partly encrypted') or enc > 0 and LangUI.T('Encrypted') or plain > 0 and LangUI.T('Plain') or '–'
         chips[3]:SetText(lane)
         chips[3]:SetColor(plain == 0 and enc > 0 and 'ff7fe08a' or 'fff1f6f7')
+        for i, chip in chips do
+            canvas.Fit(chip, chipRoom[i])
+        end
         for i, row in rows do
             local client = now[i]
             if client then

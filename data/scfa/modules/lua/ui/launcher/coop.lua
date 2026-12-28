@@ -1305,7 +1305,7 @@ function Build(launcher, page)
         elseif item.kind == 'load' then
             return T('Saved games')
         elseif item.kind == 'film' then
-            return item.locked and T('Finish the campaign first') or T('Film')
+            return item.locked and T('Finish the campaign first') or T('Campaign film')
         end
         local best = item.id and self.own[item.id]
         if best then

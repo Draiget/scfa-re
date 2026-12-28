@@ -955,7 +955,7 @@ do
             custom = {
                 states = {
                     { text = 'With clouds', key = 2 },
-                    { text = 'Clear', key = 1 },
+                    { text = 'Clear sky', key = 1 },
                     { text = 'Classic', key = 0 },
                 },
             },

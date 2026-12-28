@@ -2,8 +2,9 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // The launcher's own text in the player's language (data/scfa/modules/lua/ui/launcher/lang.lua, issue #791): a text
 // shows in the game's language or else in English, counts take the language's plural forms, capitals cover Cyrillic
-// and accented letters, and every text the launcher's Lua gives T, N, Mark or Clicks has its Russian translation with
-// the same format specifiers.
+// and accented letters, and every text our Lua gives a lookup, every default of a <LOC scfa_...> string, every choice
+// of an option and every sentence the engine hands to the interface has its translations with the same format
+// specifiers.
 
 #include <filesystem>
 #include <fstream>
@@ -40,7 +41,8 @@ namespace
   };
 
   /**
-   * Reads the Lua source of one file for the calls T(...), Mark(...), Clicks(...) and N(count, one, other): their
+   * Reads the Lua source of one file for the calls T(...), ScfaT(...), Mark(...), Clicks(...), LangTip(title, text) and
+   * N(count, one, other), and for "<LOC scfa_...>text" strings, whose text is looked up when the game has none: their
    * literal texts (pieces joined by `..`), skipping comments. A first argument that starts as a literal and goes on
    * as something else is reported, as its text can't be in any table.
    */
@@ -65,14 +67,16 @@ namespace
         if (StartsWith("--")) {
           SkipComment();
         } else if (c == '\'' || c == '"' || StartsWith("[[")) {
-          (void)ReadString();
+          LocString(uses);
         } else if (IsName(c) && (mAt == 0 || !IsName(mSource[mAt - 1]))) {
           const std::size_t start = mAt;
           while (mAt < mSource.size() && IsName(mSource[mAt])) {
             ++mAt;
           }
           const std::string name = mSource.substr(start, mAt - start);
-          if (name == "T" || name == "Mark" || name == "Clicks" || name == "N") {
+          if (
+            name == "T" || name == "ScfaT" || name == "Mark" || name == "Clicks" || name == "N" || name == "LangTip"
+          ) {
             Call(name, uses, problems);
           }
         } else {
@@ -157,6 +161,36 @@ namespace
     bool AtString() const
     {
       return mAt < mSource.size() && (mSource[mAt] == '\'' || mSource[mAt] == '"' || StartsWith("[["));
+    }
+
+    /** The string at mAt, with the pieces joined to it: a use when it is a <LOC scfa_...> string with a text. */
+    void LocString(
+      std::vector<Use>& uses
+    )
+    {
+      const std::string where = mFile + ":" + std::to_string(Line());
+      std::string text = ReadString();
+      if (!text.starts_with("<LOC scfa_")) {
+        return;
+      }
+      for (;;) {
+        const std::size_t end = mAt;
+        SkipSpace();
+        if (StartsWith("..")) {
+          mAt += 2;
+          SkipSpace();
+          if (AtString()) {
+            text += ReadString();
+            continue;
+          }
+        }
+        mAt = end;
+        break;
+      }
+      const std::size_t close = text.find('>');
+      if (close != std::string::npos && close + 1 < text.size()) {
+        uses.push_back({text.substr(close + 1), where});
+      }
     }
 
     /** Literal pieces joined by `..`, ending at `,` or `)`; nothing when the argument isn't a literal. */
@@ -256,6 +290,12 @@ namespace
       if (text) {
         uses.push_back({*text, where, name == "Clicks"});
       }
+      if (text && name == "LangTip" && mAt < mSource.size() && mSource[mAt] == ',') {
+        ++mAt;
+        if (const auto body = Literal(problems, name)) {
+          uses.push_back({*body, where});
+        }
+      }
     }
 
     const std::string& mSource;
@@ -300,6 +340,60 @@ namespace
       }
     }
     return text;
+  }
+
+  /** The engine's source folder. */
+  fs::path SourceDir()
+  {
+    return fs::path(SCFA_HOOK_LUA_DIR).parent_path().parent_path().parent_path() / "src";
+  }
+
+  /** The string literals of a C++ source, those that follow each other joined. */
+  std::vector<std::string> Literals(
+    const std::string& source
+  )
+  {
+    static const std::regex joint(R"("\s*\n\s*")");
+    static const std::regex literal(R"("((?:[^"\\\n]|\\.)*)") ");
+      const std::string joined = std::regex_replace(source, joint, "");
+    std::vector<std::string> found;
+    for (auto it = std::sregex_iterator(joined.begin(), joined.end(), literal); it != std::sregex_iterator(); ++it) {
+      found.push_back((*it)[1].str());
+    }
+    return found;
+  }
+
+  /** The choices of the options, ours (options.lua) and the renderer's (Feature::states), that are words. */
+  void OptionChoices(
+    std::vector<Use>& uses
+  )
+  {
+    const std::set<std::string> names{"FXAA", "SMAA", "Direct3D 9", "Direct3D 11", "Direct3D 12", "Vulkan"};
+    const auto Add = [&](const std::string& text, const std::string& where) {
+      if (!text.starts_with("<LOC") && !names.contains(text) && !(text[0] >= '0' && text[0] <= '9')) {
+        uses.push_back({text, where});
+      }
+    };
+    const std::string options = ReadFile(fs::path(SCFA_HOOK_LUA_DIR) / "options" / "options.lua");
+    const std::regex state(R"(\btext = ['"]([^'"]+)['"])");
+    for (auto it = std::sregex_iterator(options.begin(), options.end(), state); it != std::sregex_iterator(); ++it) {
+      Add((*it)[1].str(), "options.lua");
+    }
+    const std::regex choice(R"(\{\s*"([^"]+)"\s*, ) ");
+      for (const auto& entry : fs::recursive_directory_iterator(SourceDir() / "moho"))
+    {
+      if (entry.path().extension() != ".cpp") {
+        continue;
+      }
+      const std::string source = ReadFile(entry.path());
+      const std::string start = "feature.states = {";
+      for (std::size_t at = source.find(start); at != std::string::npos; at = source.find(start, at + 1)) {
+        const std::string list = source.substr(at + start.size(), source.find("};", at) - at - start.size());
+        for (auto it = std::sregex_iterator(list.begin(), list.end(), choice); it != std::sregex_iterator(); ++it) {
+          Add((*it)[1].str(), entry.path().filename().string());
+        }
+      }
+    }
   }
 
   struct LangSpec
@@ -431,22 +525,27 @@ namespace
     EveryLauncherTextHasItsTranslations
   )
   {
-    // The launcher's folder and its siblings under data/scfa/modules/lua/ui, which use the launcher's theme.
+    // The launcher's folder and its siblings under data/scfa/modules/lua/ui, and what is added to FAF's files.
     const fs::path ui = fs::path(SCFA_LAUNCHER_LUA_DIR).parent_path();
     std::vector<Use> uses;
     std::vector<std::string> problems;
     std::size_t files = 0;
-    for (const auto& entry : fs::recursive_directory_iterator(ui)) {
-      if (
-        !entry.is_regular_file() || entry.path().extension() != ".lua" ||
-        entry.path().parent_path().filename() == "lang"
-      ) {
-        continue;
+    for (const fs::path& root : {ui, fs::path(SCFA_HOOK_LUA_DIR)}) {
+      for (const auto& entry : fs::recursive_directory_iterator(root)) {
+        if (
+          !entry.is_regular_file() || entry.path().extension() != ".lua" ||
+          entry.path().parent_path().filename() == "lang"
+        ) {
+          continue;
+        }
+        ++files;
+        const std::string source = ReadFile(entry.path());
+        Scanner(source, fs::relative(entry.path(), root).generic_string()).Run(uses, problems);
       }
-      ++files;
-      const std::string source = ReadFile(entry.path());
-      Scanner(source, fs::relative(entry.path(), ui).generic_string()).Run(uses, problems);
     }
+    const std::size_t inLua = uses.size();
+    OptionChoices(uses);
+    EXPECT_GT(uses.size(), inLua + 30u);
     EXPECT_GT(files, 30u);
     EXPECT_GT(uses.size(), 100u);
     for (const auto& problem : problems) {
@@ -513,6 +612,123 @@ namespace
         }
       }
     }
+  }
+
+  TEST_F(
+    LuaLauncherLang,
+    TheEnginesOwnSentencesShowInTheGameLanguage
+  )
+  {
+    const std::string module = ReadFile(fs::path(SCFA_LAUNCHER_LUA_DIR) / "enginetext.lua");
+    Run("langModules['/scfa/modules/lua/ui/launcher/lang.lua'] = { T = T, Mark = Mark } __language = 'de'");
+    Run(module);
+    EXPECT_EQ(Str("return Say('Game saved.')"), "Spiel gespeichert.");
+    EXPECT_EQ(Str("return Say('100%s asks to save the game.')"), "100%s möchte das Spiel speichern.");
+    EXPECT_EQ(Str("return Say('No save: Too many players.')"), "Nicht gespeichert: Zu viele Spieler.");
+    EXPECT_EQ(Str("return Say('disk full')"), "disk full");
+    EXPECT_EQ(Str("return Say('')"), "");
+    EXPECT_TRUE(Bool("return Say(nil) == nil"));
+
+    // Every sentence of the engine's files that ends as one is known, and every known one is still in them.
+    std::string sources;
+    for (const char* file :
+         {"moho/net/SessionSave.cpp", "server/ServerSaveVote.h", "moho/net/CarryChoice.cpp", "server/ServerMain.cpp"}) {
+      const std::string source = ReadFile(SourceDir() / file);
+      ASSERT_FALSE(source.empty()) << file;
+      for (const std::string& text : Literals(source)) {
+        sources += text + "\n";
+        // Only a wrong call from a script gets the first two; the rest say what they are in the log or the console.
+        const std::set<std::string> scripts{"That isn't a save id.", "No file given."};
+        const bool sentence = text.size() > 8 && text[0] >= 'A' && text[0] <= 'Z' && text.ends_with(".") &&
+          text.find(' ') != std::string::npos && !text.starts_with("ScfaSave_") &&
+          !text.starts_with("Multiplayer save:");
+        const bool shown = std::string(file) != "server/ServerMain.cpp" && sentence && !scripts.contains(text);
+        const bool reason = std::string(file) == "moho/net/CarryChoice.cpp" && text.find(' ') != std::string::npos &&
+          text != "the fastest PCs simulate and carry the others"; // that game isn't simulated by every PC
+        if (shown || reason) {
+          state.GetGlobals().SetString("said", text.c_str());
+          EXPECT_TRUE(Bool("return Say(said) ~= said")) << file << ": " << text;
+        }
+      }
+    }
+    std::vector<Use> uses;
+    std::vector<std::string> problems;
+    Scanner(module, "enginetext.lua").Run(uses, problems);
+    EXPECT_GT(uses.size(), 60u);
+    EXPECT_TRUE(problems.empty());
+    for (const Use& use : uses) {
+      std::string rest = use.text;
+      for (std::size_t at = rest.find("%s"); !rest.empty(); at = rest.find("%s")) {
+        const std::string part = rest.substr(0, at);
+        EXPECT_NE(sources.find(part), std::string::npos)
+          << use.where << ": the engine no longer says \"" << part << "\"";
+        rest = at == std::string::npos ? "" : rest.substr(at + 2);
+      }
+    }
+  }
+
+  TEST_F(
+    LuaLauncherLang,
+    TheSaveVoteTellsWhyInTheGameLanguage
+  )
+  {
+    Run("langModules['/scfa/modules/lua/ui/launcher/lang.lua'] = { T = T, Mark = Mark } __language = 'de'");
+    const std::string says = ReadFile(fs::path(SCFA_LAUNCHER_LUA_DIR) / "enginetext.lua");
+    state.GetGlobals().SetString("enginetext", says.c_str());
+    Run(R"(
+      local says = setmetatable({}, { __index = _G })
+      local chunk = assert(loadstring(enginetext))
+      setfenv(chunk, says)
+      chunk()
+      langModules['/scfa/modules/lua/ui/launcher/enginetext.lua'] = says
+      function import(path) return langModules[path] or { Colors = {} } end
+      function SessionIsMultiplayer() return true end
+      function SessionIsReplay() return false end
+      function SessionGetScenarioInfo() return {} end
+      function ScfaSave_Available() return false, "Every player's game has to support multiplayer saves." end
+    )");
+    Run(ReadFile(fs::path(SCFA_GAME_UI_LUA_DIR) / "savevote.lua"));
+    EXPECT_EQ(
+      Str("local ok, why = Available() return tostring(ok) .. ' ' .. why"),
+      "false Das Spiel jedes Spielers muss Mehrspieler-Spielstände unterstützen."
+    );
+    Run("function ScfaSave_Available() return true end");
+    EXPECT_TRUE(Bool("local ok, why = Available() return ok and why == nil"));
+  }
+
+  TEST_F(
+    LuaLauncherLang,
+    ATextIsMeasuredInLettersAndStepsDownToItsRoom
+  )
+  {
+    EXPECT_EQ(Num("return WidthChars('Diplomacy')"), 9.0);
+    EXPECT_EQ(Num("return WidthChars('Дипломатия')"), 13.0);
+    EXPECT_EQ(Num("return WidthChars('外交')"), 4.0);
+    EXPECT_EQ(Num("return WidthChars(nil)"), 0.0);
+    Run("langModules['/scfa/modules/lua/ui/launcher/lang.lua'] = { WidthChars = WidthChars }");
+    Run(R"(
+      function import(path)
+        return langModules[path] or { Parts = {}, GetPixelScaleFactor = function() return 1.25 end }
+      end
+      function Label(words) -- as wide as its letters times its size
+        return { scfaFont = 'face', scfaSize = 10, size = 10, set = 0,
+          GetText = function() return words end,
+          GetStringAdvance = function(self, text) return string.len(text) * self.size end,
+          SetFont = function(self, font, size) assert(font == 'face') self.size = size self.set = self.set + 1 end }
+      end
+    )");
+    Run(ReadFile(fs::path(SCFA_LAUNCHER_LUA_DIR).parent_path() / "remaster" / "glass.lua"));
+    EXPECT_EQ(Num("return WidthChars('外交')"), 4.0);
+    // What fits is left alone; the rest steps down as far as it must, and no further than 70 %.
+    EXPECT_TRUE(Bool("local t = Fit(Label('Copy'), 40) return t.size == 10 and t.set == 0"));
+    EXPECT_NEAR(Num("return Fit(Label('Copied'), 50).size"), 8.0, 1e-4);
+    EXPECT_NEAR(Num("return Fit(Label('Copied to it'), 50).size"), 7.0, 1e-4);
+    // Shorter words get their size back.
+    EXPECT_NEAR(
+      Num("local t = Fit(Label('Copied'), 50) t.GetText = function() return 'Copy' end return Fit(t, 50).size"),
+      10.0,
+      1e-4
+    );
   }
 
   TEST_F(

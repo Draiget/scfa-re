@@ -26,6 +26,11 @@ local function T(text, ...)
     if m then return m.T(text, unpack(arg)) end
     return arg.n > 0 and string.format(text, unpack(arg)) or text
 end
+--- What the engine says (enginetext.lua) in the player's language.
+local function Said(text)
+    local ok, m = pcall(import, '/scfa/modules/lua/ui/launcher/enginetext.lua')
+    return ok and type(m) == 'table' and type(m.Say) == 'function' and m.Say(text) or text
+end
 
 local function Has(name)
     local kind = type(rawget(_G, name))
@@ -151,7 +156,7 @@ end
 function Start(L, path)
     local launch, why = ScfaSave_Launch(path)
     if not launch then
-        return false, why
+        return false, Said(why)
     end
     if not launch.sameBuild then
         return false, T('The save was made by another version of the game (%s).', tostring(launch.build))
@@ -183,7 +188,7 @@ function Start(L, path)
         local ok, armWhy = ScfaSave_Arm(path, Replacements(L, Message(L).Slots))
         if not ok then
             state = false
-            return false, armWhy
+            return false, Said(armWhy)
         end
     end
     L.Comm():BroadcastData(Message(L))
@@ -308,7 +313,7 @@ function Check(L)
     end
     local ok, why = ScfaSave_Arm(state.path, Replacements(L, message.Slots))
     if not ok then
-        return why
+        return Said(why)
     end
     return nil
 end
@@ -363,7 +368,7 @@ local function Fetch(L, data)
     local ok, why = ScfaSave_Fetch(tostring(L.HostID()), data.Id)
     if not ok then
         LOG('SAVE LOBBY: the save could not be fetched from the host: ' .. tostring(why))
-        L.AddChatText(T('The save could not be fetched from the host: %s', tostring(why)))
+        L.AddChatText(T('The save could not be fetched from the host: %s', tostring(Said(why))))
         return false
     end
     fetching = data.Id
@@ -387,6 +392,7 @@ local function Fetch(L, data)
                 fetching = false
                 local slots = (joined and joined.slots) or {}
                 local armed, why = ScfaSave_Arm(fetch.path, Replacements(L, slots))
+                why = Said(why)
                 L.AddChatText(armed and T('Got the saved game from the host.') or
                     T('Got the saved game from the host, but %s.', tostring(why)))
                 joined = { id = data.Id, ok = armed, slots = slots, map = data.Map, seconds = data.Seconds,
@@ -396,7 +402,7 @@ local function Fetch(L, data)
             elseif fetch.phase == 'failed' or fetch.phase == 'idle' then
                 fetching = false
                 LOG('SAVE LOBBY: the save could not be fetched from the host: ' .. tostring(fetch.text))
-                L.AddChatText(T('The saved game could not be fetched from the host: %s', tostring(fetch.text)))
+                L.AddChatText(T('The saved game could not be fetched from the host: %s', tostring(Said(fetch.text))))
                 return
             end
         end
@@ -483,6 +489,7 @@ function Install(L, handlers)
             local ok, why = false, T("you haven't got this save")
             if path then
                 ok, why = ScfaSave_Arm(path, Replacements(L, data.Slots or {}))
+                why = Said(why)
             elseif MayFetch(L, data) then
                 if Fetch(L, data) then
                     why = T('it is still on its way')
