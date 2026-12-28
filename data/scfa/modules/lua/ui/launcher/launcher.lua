@@ -5623,16 +5623,16 @@ local function Build(launcher)
     LayoutHelpers.FillParent(body, root)
     body.Depth:Set(function() return root.Depth() + 10 end)
     launcher.body = body
-    -- Metal: the launcher is one window of the remastered interface, its glass and light tube a little inside the
-    -- screen's edges (remaster/frame.lua 'holo'), the bars and pages inside it.
-    if Look.Metal() and Frame.Has('holo', 'uef') then
-        local margin = Theme.Low() and 4 or 14
+    -- Metal: the launcher is one window of the remastered interface, its glass and light tube at the screen's edges
+    -- (remaster/frame.lua 'holo_full'), the bars and pages inside it.
+    if Look.Metal() and Frame.Has('holo_full', 'uef') then
+        local margin = Theme.WindowMargin
         body.Left:Set(function() return root.Left() + Scale(margin) end)
         body.Top:Set(function() return root.Top() + Scale(margin) end)
         body.Right:Set(function() return root.Right() - Scale(margin) end)
         body.Bottom:Set(function() return root.Bottom() - Scale(margin) end)
         Theme.SizeFromEdges(body)
-        launcher.window = Frame.Attach(body, 'holo', 'uef', -1)
+        launcher.window = Frame.Attach(body, 'holo_full', 'uef', -1)
     end
 
     -- Motion (anim.lua): one frame update for every tween.

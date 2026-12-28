@@ -2311,18 +2311,18 @@ function LobbyView:Build()
     local skin = UIUtil.GetCurrentSkinName and UIUtil.GetCurrentSkinName() or 'uef'
     local modern = import('/scfa/modules/lua/ui/launcher/look.lua').Modern()
     self.glass = not low and not modern and Remaster.Enabled() and rawget(_G, 'ScfaUi_Svg') and
-        Frame.Has('holo', skin) and skin or nil
+        Frame.Has('holo_full', skin) and skin or nil
     if self.glass then
         local shell = Group(root)
         shell:DisableHitTest()
-        shell.Left:Set(function() return root.Left() + Scale(8) end)
-        shell.Right:Set(function() return root.Right() - Scale(8) end)
-        shell.Top:Set(function() return root.Top() + Scale(4) end)
+        shell.Left:Set(function() return root.Left() + Scale(Theme.WindowMargin) end)
+        shell.Right:Set(function() return root.Right() - Scale(Theme.WindowMargin) end)
+        shell.Top:Set(function() return root.Top() + Scale(Theme.WindowMargin) end)
         shell.Bottom:Set(function() return root.Bottom() - Scale(22) end) -- over the build's line
         Theme.SizeFromEdges(shell)
-        self.shellFrame = Frame.Attach(shell, 'holo', skin, 0)
+        self.shellFrame = Frame.Attach(shell, 'holo_full', skin, 0)
         -- the footer's buttons inside the window's lower edge
-        at = { sides = kRoomy.sides, titleSize = kRoomy.titleSize, title = kRoomy.title, subtitle = kRoomy.subtitle,
+        at = { sides = kRoomy.sides - 4, titleSize = kRoomy.titleSize, title = kRoomy.title, subtitle = kRoomy.subtitle,
             tags = kRoomy.tags, buttons = kRoomy.buttons, line = kRoomy.line, columns = kRoomy.columns, foot = 46,
             observers = kRoomy.observers }
     end
