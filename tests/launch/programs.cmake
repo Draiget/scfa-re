@@ -136,7 +136,7 @@ elseif(CASE STREQUAL "profiles") # one's own and the stored one fit so many of a
   endfunction()
   function(scfa_jobs)
   endfunction()
-  function(_scfa_profile_question key)
+  function(scfa_pgo_question key)
     set(${key} "digest commit" PARENT_SCOPE)
   endfunction()
   function(file) # it writes down what it found
@@ -181,6 +181,17 @@ elseif(CASE STREQUAL "share") # how much of a profile counts, and the command th
   message("${share}")
   scfa_pgo_compare(share "${then}" "")
   message("${share}")
+  function(scfa_pgo_recorded out profile) # /none has no .matches
+    set(${out} "" PARENT_SCOPE)
+    if(NOT profile STREQUAL "/none.profdata")
+      set(${out} "${then}" PARENT_SCOPE)
+    endif()
+  endfunction()
+  foreach(case "/none.profdata " "/a.profdata " "/a.profdata 50" "/a.profdata 49") # no answer yet is no fault
+    string(REGEX MATCH "^(.*) (.*)$" case "${case}")
+    scfa_pgo_fault(fault "${CMAKE_MATCH_1}" "${CMAKE_MATCH_2}")
+    message("[${fault}]")
+  endforeach()
   foreach(line "/r/cmake/ScfaCompile.sh /r/build /f.json ccache namespace=scfa-re clang++ -DA=\"b c\" -O2 -o a.o -c /r/a.cpp"
       "clang++ -Winvalid-pch -Xclang -include-pch -Xclang /p.pch -Xclang -include -Xclang /p.hxx -O2 -MD -MF a.d -MT a.o -o a.o -c a.cpp"
       "clang++ -mllvm -static-func-full-module-prefix=false -fprofile-use=/old -O2 -o a.o -c a.cpp"
@@ -189,6 +200,36 @@ elseif(CASE STREQUAL "share") # how much of a profile counts, and the command th
     scfa_pgo_look_command(words "${line}" /new x.obj)
     list(JOIN words "|" words)
     message("${words}")
+  endforeach()
+  # Sources with half of the functions say something of the profile, and one that had none says nothing.
+  _scfa_pgo_enough(half "20 src/a.cpp;20 src/b.cpp" "3 src/a.cpp")
+  _scfa_pgo_enough(few "21 src/a.cpp;20 src/b.cpp" "3 src/b.cpp")
+  _scfa_pgo_enough(none "0 src/a.cpp" "0 src/a.cpp")
+  message("${half} ${few} ${none}")
+  # Without git there is an answer to keep too: `scfa` configures again until it has one.
+  function(answer text status)
+    set(${status} "no such file or directory" PARENT_SCOPE)
+  endfunction()
+  scfa_pgo_question(key "${CMAKE_CURRENT_LIST_FILE}")
+  string(REGEX REPLACE "^[0-9a-f]+ " "<digest> " key "${key}")
+  message("${key}")
+  function(scfa_pgo_question key profile)
+    set(${key} "digest commit" PARENT_SCOPE)
+  endfunction()
+  function(scfa_pgo_share out build profile jobs)
+    set(${out} 70 PARENT_SCOPE)
+    set(${out}_partial ${partial} PARENT_SCOPE)
+  endfunction()
+  function(file mode path text)
+    string(STRIP "${text}" text)
+    message("  keeps ${text}")
+  endfunction()
+  foreach(case "OFF OFF" "ON OFF" "OFF ON" "ON ON") # a part, asked by a build
+    string(REGEX MATCH "^(.*) (.*)$" case "${case}")
+    set(partial ${CMAKE_MATCH_1})
+    set(SCFA_PGO_WHILE_BUILDING ${CMAKE_MATCH_2})
+    scfa_pgo_ask_share(share /build /a.profdata 1)
+    message("${case}: ${share}")
   endforeach()
 
 elseif(CASE STREQUAL "notes") # of 60 checkouts that are gone

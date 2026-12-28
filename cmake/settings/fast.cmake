@@ -3,8 +3,9 @@
 # measurements. The form of a row is explained in docs/development/BUILDING.md, "Settings".
 
 # ---- Which stored profile a system takes: files in cmake/pgo, recorded with `scfa profile` ----
-# A row of cmake/settings/processors.cmake can name one of its own. A file that is not there yet: the build goes without
-# and says so, and cmake/settings/released.cmake decides whether people get it.
+# A row of cmake/settings/processors.cmake can name one of its own. A file that is named here and is not there stops each
+# configure, so a system without a recording gets a "-- <reason>", and cmake/settings/released.cmake decides whether
+# people get it.
 scfa_stored_profile(
   WINDOWS headless-windows-x64.profdata
   LINUX headless-linux-x64.profdata

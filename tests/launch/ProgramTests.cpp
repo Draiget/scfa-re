@@ -948,11 +948,22 @@ TEST(
   EXPECT_EQ(
     Case("share"),
     "100\n37\n0\n"
+    "[Beside /none.profdata is no .matches of its recording, or an empty one, so nothing tells whether it still fits "
+    "the code]\n"
+    "[]\n[]\n"
+    "[49 % of the functions of /a.profdata are found, and at least 50 % are needed: the others are compiled as if "
+    "nobody had measured them, so the game is slower than it could be]\n"
     "clang++|-DA=b c|-O2" +
       names + look + "/r/a.cpp\n" +                   //
       "clang++|-O2" + names + look + "a.cpp\n" +      //
       "clang++" + names + "|-O2" + look + "a.cpp\n" + //
-      "clang-cl|/nologo|/O2" + names + look + "a.cpp\n"
+      "clang-cl|/nologo|/O2" + names + "|-w|-fprofile-use=/new|-mllvm|-print-after=pgo-instr-use|-c|/Fox.obj|a.cpp\n" +
+      "TRUE FALSE FALSE\n"
+      "<digest> none\n"
+      "  keeps digest commit 70\nOFF OFF: 70\n"
+      "  keeps digest commit 70\nON OFF: 70\n"
+      "  keeps digest commit 70\nOFF ON: 70\n"
+      "ON ON: 70\n"
   );
 }
 

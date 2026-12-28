@@ -250,6 +250,13 @@ if(SCFA_PGO_PROFILE OR SCFA_PROFILE)
     # LLVM's tools of the same release as the compiler stand beside it, in Xcode and the NDK too.
     cmake_path(GET CMAKE_CXX_COMPILER PARENT_PATH _scfa_llvm_bin)
     find_program(SCFA_LLVM_PROFDATA NAMES llvm-profdata HINTS "${_scfa_llvm_bin}" NO_DEFAULT_PATH REQUIRED)
+    # Here and not in ScfaPgoNames.cmake, whose text counts in the command of every object.
+    execute_process(COMMAND "${SCFA_LLVM_PROFDATA}" show "${_scfa_stored}"
+      RESULT_VARIABLE _scfa_status OUTPUT_QUIET ERROR_VARIABLE _scfa_said)
+    if(NOT _scfa_status EQUAL 0)
+      message(FATAL_ERROR "${SCFA_LLVM_PROFDATA} cannot read ${_scfa_stored}. The file is damaged, or a newer LLVM wrote "
+        "it:\n${_scfa_said}To record a new one: scfa profile. A -plain preset builds without a profile.")
+    endif()
     if(SCFA_CHECKOUT_AS_COMPILED) # Windows with the compiler cache
       scfa_pgo_profile_as_compiled(SCFA_PGO_PROFILE_USED "${_scfa_stored}" "${SCFA_LLVM_PROFDATA}")
     else()
