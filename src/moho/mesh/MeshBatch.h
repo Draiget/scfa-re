@@ -209,6 +209,8 @@ namespace moho
     void* mScratchVertexData = nullptr;
     // Added in our engine implementation (ren_WreckGlow): the mesh is a wreck's, by its shader.
     bool mIsWreckage = false;
+    // Added in our engine implementation (ren_ModernProps): a missile's, unit's or effect's mesh, not a map's.
+    bool mIsNoProp = false;
     /// Added in our engine implementation: names this batch in the instances whose bones a frame wrote for it; an
     /// address would name a later batch too.
     std::uint32_t mBoneBatchId = 0;

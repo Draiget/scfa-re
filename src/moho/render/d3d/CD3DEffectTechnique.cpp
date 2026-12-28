@@ -1458,6 +1458,12 @@ technique EditorMeshFill
           const lighting::PatchResult patch =
             terrainEffect ? lighting::PatchTerrainLighting(text) : lighting::PatchMeshLighting(text);
           if (patch.patched) {
+            if (!terrainEffect) {
+              const lighting::PatchResult props = lighting::PatchPropLighting(text);
+              if (!props.patched) {
+                scfa::Warnf("Modern lighting: trees and rocks keep FAF's: %s", props.error.c_str());
+              }
+            }
             effectSourceBuffer = scfa::CopyMemBuffer(text.data(), text.size());
             effectByteCount = text.size();
             mergedBuffer = scfa::AllocMemBuffer(compatByteCount + effectByteCount);
@@ -1465,7 +1471,7 @@ technique EditorMeshFill
               std::copy_n(compatStateBuffer.GetPtr(0U, 0U), compatByteCount, mergedBuffer.GetPtr(0U, 0U));
             }
             std::copy_n(text.data(), text.size(), mergedBuffer.GetPtr(compatByteCount, 0U));
-            terrainLevelVariant += ".modern7";
+            terrainLevelVariant += ".modern8";
             lightingPatched = true;
             scfa::Logf(
               "Modern lighting: %s patched, %d functions light in linear light", effectBaseName.c_str(), patch.sites

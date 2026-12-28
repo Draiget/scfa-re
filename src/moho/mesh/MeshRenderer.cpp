@@ -10,6 +10,7 @@
 #include "moho/render/HiddenUnitsShader.h"
 #include "moho/render/ShadowCascadeFit.h"
 #include "moho/render/lights/LightBinding.h"
+#include "moho/render/lighting/ModernLighting.h"
 
 namespace moho
 {
@@ -683,6 +684,7 @@ namespace moho
       if (sv.shadowFill.Exists()) {
         SetShaderVarMem(sv.shadowFill, 3, &shadowFillColor.x);
       }
+      lighting::BindModernMapLight("mesh", sunColor, sunAmbience, shadowFillColor, lightingMultiplier);
 
       CWaterShaderProperties* const waterProperties = terrainRes->GetWaterShaderProperties();
       if (sv.surfaceElevation.Exists()) {
@@ -712,6 +714,13 @@ namespace moho
       if (sv.shadowFill.Exists()) {
         SetShaderVarMem(sv.shadowFill, 3, &meshEnvironment.mFallbackShadowFillColor.x);
       }
+      lighting::BindModernMapLight(
+        "mesh",
+        meshEnvironment.mFallbackSunDiffuseColor,
+        meshEnvironment.mFallbackSunAmbientColor,
+        meshEnvironment.mFallbackShadowFillColor,
+        meshEnvironment.mFallbackLightMultiplier
+      );
       if (sv.surfaceElevation.Exists()) {
         sv.surfaceElevation.SetFloat(surfaceElevation);
       }

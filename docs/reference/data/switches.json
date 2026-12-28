@@ -5407,6 +5407,58 @@
   },
   {
    "names": [
+    "ren_ModernGroundCreases"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "Modern lighting: how much the cracks and hollows of the ground's texture darken and its ridges brighten; 0 lights them like level ground",
+   "group": "Renderer and graphics card"
+  },
+  {
+   "names": [
+    "ren_ModernProps"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "Modern lighting: trees, rocks and what else a map places take the same light as units and ground; 0 leaves them FAF's lighting, whose shaded trees are near black. No effect without `ren_ModernLighting`",
+   "group": "Renderer and graphics card"
+  },
+  {
+   "names": [
+    "ren_ModernLeaves"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "2",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "Modern lighting: how much brighter upright needles and leaves are than their texture, which was painted for the old light; what faces the sky stays as it is (0.1 to 8)",
+   "group": "Renderer and graphics card"
+  },
+  {
+   "names": [
+    "ren_ModernRocks"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "0.045",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "Modern lighting: the least share of light that rocks and other solid props give back on average (0 to 0.5); some are painted darker than any stone. 0 keeps their texture's brightness",
+   "group": "Renderer and graphics card"
+  },
+  {
+   "names": [
     "ren_HdrCurve"
    ],
    "kind": "console variable",

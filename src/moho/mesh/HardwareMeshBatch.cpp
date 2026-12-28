@@ -7,11 +7,13 @@
 #include <algorithm>
 #include <array>
 #include <atomic>
+#include <cctype>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <new>
+#include <string>
 #include <string_view>
 #include <unordered_map>
 #include <vector>
@@ -29,6 +31,7 @@
 #include "scfa/gal/DeviceContext.hpp"
 #include "moho/console/CConCommand.h"
 #include "moho/mesh/MeshBoneEffectPatch.h"
+#include "moho/mesh/ShaderDictionary.h"
 #include "scfa/gal/DrawIndexedContext.hpp"
 #include "scfa/gal/Error.hpp"
 #include "scfa/gal/IndexBufferContext.hpp"
@@ -724,6 +727,24 @@ namespace moho
     }
   }
 
+  // Added in our engine implementation (ren_ModernProps): missiles, some units and effects draw with the shaders of
+  // trees and rocks. Their folder tells them apart.
+  static bool DrawsLikePropButIsNone(
+    const fa::string& annotation,
+    const RScmResource& model
+  )
+  {
+    const std::string shader = ResolveShaderAnnotationName(annotation).c_str();
+    if (shader != "NormalMappedAlpha" && shader != "VertexNormal" && shader != "NormalMappedTerrain") {
+      return false;
+    }
+    std::string path = model.mName.c_str();
+    std::ranges::transform(path, path.begin(), [](const unsigned char c) {
+      return static_cast<char>(std::tolower(c));
+    });
+    return path.contains("/projectiles/") || path.contains("/units/") || path.contains("/effects/");
+  }
+
   /**
    * Seeds the base batch counters, then builds the static GPU buffers for the mesh: derives the max instances-per-draw
    * budget from the device's primitive cap (non-remap batches only).
@@ -739,6 +760,7 @@ namespace moho
     // (vertex/index/triangle/bone counts) from the mesh resource.
     MeshBatch::Initialize(lod, remapToReferenceResource, referenceResource, currentResource);
     mIsWreckage = std::string_view(lod->mat.mShaderAnnotation.c_str()).starts_with("Wreckage");
+    mIsNoProp = DrawsLikePropButIsNone(lod->mat.mShaderAnnotation, *currentResource);
 
     scfa::gal::Device* const device = scfa::gal::Device::GetInstance();
     const scfa::gal::DeviceContext* const deviceContext = device->GetDeviceContext();
@@ -1200,6 +1222,10 @@ namespace moho
             ((meshInstance->scroll2.x - meshInstance->scroll1.x) * MeshInstance::sCurrentInterpolant);
           staging.scroll[1] = meshInstance->scroll1.y +
             ((meshInstance->scroll2.y - meshInstance->scroll1.y) * MeshInstance::sCurrentInterpolant);
+          // Meshes with a second texture place scroll with it; the shaders of trees and rocks leave it alone otherwise.
+          if (mIsNoProp && mUseSecondaryData == 0U) {
+            staging.scroll[1] = 1.0f;
+          }
           staging.dissolve = dissolveByte;
 
           bool packInstance = true;
