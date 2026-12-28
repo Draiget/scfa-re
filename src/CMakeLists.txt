@@ -555,6 +555,27 @@ if(SCFA_SERVER_MODE)
   endif()
 endif()
 
+# --- The simulation's calls of the system's math ---------------------------------------------
+# As in cmake/ScfaPosix.cmake: neither the game nor another program with the simulation is built while its objects call
+# sin, cos and the like of Windows outside the list. The list is the other systems' too, where the same call would be the
+# one that leaves the others' game. clang-cl takes no intermediate code, which most objects are, and clang does.
+include("${PROJECT_SOURCE_DIR}/cmake/ScfaGates.cmake")
+include("${PROJECT_SOURCE_DIR}/cmake/ScfaMathCheck.cmake")
+get_filename_component(_scfa_llvm_bin "${CMAKE_CXX_COMPILER}" DIRECTORY)
+# MatrixPortable.cpp is an object of each program (scfa_sim, above): the check has one of its own.
+add_library(scfa_sim_matrix_checked OBJECT EXCLUDE_FROM_ALL "${CMAKE_CURRENT_SOURCE_DIR}/scfa/gal/MatrixPortable.cpp")
+target_link_libraries(scfa_sim_matrix_checked PRIVATE scfa_sim_settings)
+set(_scfa_checked_objects ${_scfa_sim_objects} "$<TARGET_OBJECTS:scfa_sim_matrix_checked>")
+scfa_math_check(scfa_sim_libm_gate "${_scfa_llvm_bin}/llvm-nm.exe" "${_scfa_llvm_bin}/llvm-objdump.exe"
+  "${_scfa_llvm_bin}/clang.exe" _scfa_checked_objects)
+set(_scfa_programs "")
+foreach(_scfa_program headless scfa_main server headless_live) # each alone: nobody builds headless for the others
+  if(TARGET ${_scfa_program})
+    list(APPEND _scfa_programs ${_scfa_program})
+  endif()
+endforeach()
+scfa_need_math_check(scfa_sim_libm_gate ${_scfa_programs})
+
 # --- scfa_server_probe (docs/servers/CLIENT_SERVER.md) -----------------------------------------
 # Real-socket player stand-in for automated server-mode and `--predict` testing on Windows (same sources as Linux
 # `cmake/ScfaPosix.cmake`). Built only when asked for by name.

@@ -177,6 +177,13 @@ namespace
 #endif
     }
 
+#ifdef _WIN32
+    std::string Empty() override
+    {
+      return "NUL";
+    }
+#endif
+
     void ForEach(
       std::size_t count,
       const std::function<void(std::size_t)>& work

@@ -12,6 +12,10 @@ on:
       - "src/**"
       - ".github/workflows/shared-fields.yml"
       - "cmake/gates/**"
+      - "cmake/ScfaNetwork.cmake" # what the check loads beside its own folder
+      - "cmake/ScfaPolicy.cmake"
+      - "cmake/ScfaSmallTool.cmake"
+      - "cmake/toolchains/**"
   pull_request:
     paths: *paths
   workflow_dispatch:

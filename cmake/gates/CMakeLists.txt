@@ -10,3 +10,6 @@ add_executable(scfa_gates Gates.cpp FafGameVersion.cpp LicenseLine.cpp MathCalls
 target_compile_features(scfa_gates PRIVATE cxx_std_23)
 target_include_directories(scfa_gates PRIVATE ../../src)
 target_link_libraries(scfa_gates PRIVATE Threads::Threads)
+if(CMAKE_CXX_COMPILER_FRONTEND_VARIANT STREQUAL "MSVC")
+  target_compile_definitions(scfa_gates PRIVATE _CRT_SECURE_NO_WARNINGS)
+endif()

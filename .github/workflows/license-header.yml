@@ -20,6 +20,10 @@ on:
       - "**.mm"
       - ".github/workflows/license-header.yml"
       - "cmake/gates/**"
+      - "cmake/ScfaNetwork.cmake" # what the check loads beside its own folder
+      - "cmake/ScfaPolicy.cmake"
+      - "cmake/ScfaSmallTool.cmake"
+      - "cmake/toolchains/**"
       - ".github/actions/**"
       - "cmake/ScfaTools.cmake"
       - "cmake/settings/tools.cmake" # the CMake and the Ninja of our action come from it, through cmake/ScfaTools.cmake

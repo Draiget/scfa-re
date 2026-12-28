@@ -113,10 +113,12 @@ set(_scfa_native
   MathGate.TheListOfObjectsIsWholeOrNothing
   MathGate.StopsWhenItNoLongerSeesWhatIsPlanted
   MathGate.StopsWhenItSeesNoReviewedCallOrAnObjectIsMissing
+  MathGate.WindowsOnX86HasTheFunctionsForDoublesAlone
   MathGate.MakesMachineCodeOfIntermediateCodeThatNamesAnOperation
   MathCalls.TheNamesOfTheLibrary
   MathCalls.AFunctionHasOneNameOnEachSystem
   MathCalls.OfAMachOObject
+  MathCalls.OfAWindowsObject
   MathCalls.OfAnElfObjectWithAProfile
   PlatformMacros.TheCompilersMacrosAreRefused
   PlatformMacros.ACommentNamesWhatOnlyOneSystemHas

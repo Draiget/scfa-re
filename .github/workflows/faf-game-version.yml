@@ -15,6 +15,11 @@ on:
       - "src/moho/sim/FafGameVersionNumber.h"
       - ".github/workflows/faf-game-version.yml"
       - "cmake/gates/**"
+      - "cmake/ScfaNetwork.cmake" # what the check loads beside its own folder
+      - "cmake/ScfaPolicy.cmake"
+      - "cmake/ScfaSmallTool.cmake"
+      - "cmake/toolchains/**"
+      - "src/scfa/core/algorithms/SHA256.*"
   pull_request:
     paths: *paths
   workflow_dispatch:
