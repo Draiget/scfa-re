@@ -196,6 +196,7 @@ target_link_libraries(scfa_ui_art_tests PRIVATE scfa_lunasvg scfa_zlib gtest_mai
 add_test(NAME ui_art COMMAND scfa_ui_art_tests)
 # The coarser triangle lists (moho/mesh/MeshAutoLod.h), from the two sources they cover and what gives way.
 add_executable(scfa_mesh_auto_lod_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/mesh/MeshAutoLodTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/mesh/FarTreeTests.cpp" "${PROJECT_SOURCE_DIR}/src/moho/mesh/FarTreeChoice.cpp"
   "${PROJECT_SOURCE_DIR}/src/moho/mesh/MeshAutoLod.cpp" "${PROJECT_SOURCE_DIR}/src/moho/mesh/MeshBatchKey.cpp"
   "${PROJECT_SOURCE_DIR}/src/platform/posix/GiveWay.cpp")
 target_include_directories(scfa_mesh_auto_lod_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")

@@ -382,6 +382,20 @@ local texts = {
         ko = '언덕이나 절벽 뒤에 있는 유닛을 지면 너머로 보여 줍니다. Outline은 윤곽선을 그리고, Silhouette은 형태도 어둡게 칠합니다. 이미 볼 수 있는 유닛만 그리므로 전략 아이콘이 주지 않는 정보는 주지 않습니다. 화면에만 영향을 주며 게임에는 영향이 없습니다. 즉시 적용됩니다.',
         kk = 'Төбенің немесе жартастың артында тұрған бөлімшелерді жер арқылы көрсетеді. Outline олардың сұлбасын сызады, Silhouette пішінін де қараңғылайды. Тек сіз онсыз да көріп тұрған бөлімшелер салынады, сондықтан стратегиялық белгішелер бермейтін ақпарат бермейді. Тек кескінге әсер етеді, ойынға емес. Бірден қолданылады.',
     },
+    far_trees = {
+        us = 'Forests stay in view when you zoom out, and the last trees go one after another. Off: all trees vanish at once at one step of the zoom, as in the original game. Takes effect at once.',
+        ru = 'Леса остаются видны, когда вы отдаляете камеру, а последние деревья исчезают по одному. Выключено: все деревья пропадают разом на одном шаге колёсика, как в оригинальной игре. Применяется сразу.',
+        de = 'Wälder bleiben beim Herauszoomen sichtbar, und die letzten Bäume verschwinden einer nach dem anderen. Aus: Alle Bäume verschwinden bei einem Zoomschritt auf einmal, wie im Originalspiel. Wirkt sofort.',
+        fr = "Les forêts restent visibles quand vous dézoomez, et les derniers arbres disparaissent un par un. Désactivé : tous les arbres disparaissent d'un coup à un cran du zoom, comme dans le jeu d'origine. Prend effet immédiatement.",
+        pl = 'Lasy pozostają widoczne przy oddalaniu kamery, a ostatnie drzewa znikają jedno po drugim. Wyłączone: wszystkie drzewa znikają naraz przy jednym kroku przybliżenia, jak w oryginalnej grze. Działa od razu.',
+        es = 'Los bosques siguen visibles al alejar la cámara, y los últimos árboles desaparecen uno tras otro. Desactivado: todos los árboles desaparecen a la vez en un paso del zoom, como en el juego original. Se aplica al instante.',
+        it = "Le foreste restano visibili quando allontani la visuale, e gli ultimi alberi spariscono uno dopo l'altro. Disattivato: tutti gli alberi spariscono insieme a un passo dello zoom, come nel gioco originale. Ha effetto subito.",
+        cz = 'Lesy zůstávají při oddálení kamery vidět a poslední stromy mizí jeden po druhém. Vypnuto: všechny stromy zmizí naráz při jednom kroku přiblížení, jako v původní hře. Projeví se ihned.',
+        cn = '拉远镜头时森林仍然可见，最后的树木会一棵接一棵地消失。关闭：与原版游戏一样，所有树木在缩放到某一级时同时消失。立即生效。',
+        tw = '拉遠鏡頭時森林仍然可見，最後的樹木會一棵接一棵地消失。關閉：與原版遊戲一樣，所有樹木在縮放到某一級時同時消失。立即生效。',
+        ko = '화면을 축소해도 숲이 계속 보이며, 마지막 나무들은 하나씩 사라집니다. 끄기: 원래 게임처럼 확대/축소의 한 단계에서 모든 나무가 한꺼번에 사라집니다. 즉시 적용됩니다.',
+        kk = 'Камераны алыстатқанда ормандар көрініп тұрады, ал соңғы ағаштар бірінен соң бірі жоғалады. Өшірулі: түпнұсқа ойындағыдай барлық ағаш масштабтың бір қадамында бірден жоғалады. Бірден қолданылады.',
+    },
     ground_relief = {
         us = 'Direct3D 12 and Vulkan: real depth in sand, rock and dirt near the camera: ripples, cracks and gaps between stones sink into the ground.',
         ru = 'Direct3D 12 и Vulkan: настоящая глубина песка, камня и грунта вблизи камеры: рябь, трещины и промежутки между камнями уходят в землю.',
@@ -2144,6 +2158,11 @@ local titles = {
         ru = 'Фильтрация текстур', de = 'Texturfilterung', fr = 'Filtrage des textures', pl = 'Filtrowanie tekstur',
         es = 'Filtrado de texturas', it = 'Filtro delle texture', cz = 'Filtrování textur', cn = '纹理过滤', tw = '材質過濾',
         ko = '텍스처 필터링', kk = 'Текстураны сүзу',
+    },
+    far_trees = {
+        ru = 'Дальние деревья', de = 'Ferne Bäume', fr = 'Arbres lointains', pl = 'Odległe drzewa',
+        es = 'Árboles lejanos', it = 'Alberi lontani', cz = 'Vzdálené stromy', cn = '远处的树木', tw = '遠處的樹木',
+        ko = '먼 나무', kk = 'Алыстағы ағаштар',
     },
     ground_relief = {
         ru = 'Глубина рельефа', de = 'Bodentiefe', fr = 'Relief du sol', pl = 'Głębia podłoża',

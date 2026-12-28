@@ -1733,7 +1733,7 @@ set_tests_properties(prim_clip PROPERTIES LABELS "Render")
 
 # Coarser triangle lists generated for models (moho/mesh/MeshAutoLod.h): what they keep (bones, seams) and which one
 # a view picks.
-add_executable(scfa_mesh_auto_lod_tests EXCLUDE_FROM_ALL mesh/MeshAutoLodTests.cpp)
+add_executable(scfa_mesh_auto_lod_tests EXCLUDE_FROM_ALL mesh/MeshAutoLodTests.cpp mesh/FarTreeTests.cpp)
 target_link_libraries(scfa_mesh_auto_lod_tests PRIVATE scfa_engine gtest_main)
 set_target_properties(scfa_mesh_auto_lod_tests PROPERTIES FOLDER "Tests/Render")
 add_test(NAME mesh_auto_lod COMMAND scfa_mesh_auto_lod_tests)

@@ -305,6 +305,7 @@ Registered features:
 | Soft Particles (`soft_particles`, Off / Low / High, default Low; live) | no: does not start | yes | yes | yes |
 | Frame Rate Limit (`fps_limit`, Display's rate / Half / Third / Quarter / 30 / 60 / 90 / 100 / 120 / 144 / 165 / 200 / 240 / Unlimited, default Display's rate; live) | no: does not start | yes | yes | yes |
 | Units Behind Terrain (`hidden_units`, Off / Outline / Silhouette, default Silhouette; live; [below](#units-behind-terrain)) | no: does not start | yes | yes | yes |
+| Far Trees (`far_trees`, On / Off, default On; live; `ren_FarTrees` in [SWITCHES.md](../reference/SWITCHES.md)) | no: does not start | yes | yes | yes |
 
 Dynamic Lights and the Lua block "Explosion and weapon lights" (`dynamic_lights_optin`, upstream's screen-space effect lights) never run together: while Dynamic Lights is on and its effects are patched, the other one collects and draws nothing.
 

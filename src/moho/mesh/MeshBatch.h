@@ -181,6 +181,14 @@ namespace moho
     static void UploadBonePalettes();
 
     /**
+     * Added in our engine implementation (ren_FarTrees): the record that a draw of this unskinned batch reads for
+     * `instance` where it now stands, RecordStride() bytes, and the draws of `count` such records.
+     */
+    [[nodiscard]] static std::uint32_t RecordStride();
+    void FormatRecord(const MeshInstance& instance, std::uint8_t* record) const;
+    void RenderRecords(const std::uint8_t* records, std::int32_t count);
+
+    /**
      * Releases the default-pool resources all hardware batches share - the bone palette texture and the per-instance
      * ring buffer - ahead of a device reset or shutdown. Both are rebuilt on first use.
      */

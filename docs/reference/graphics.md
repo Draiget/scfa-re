@@ -26,6 +26,7 @@ What this engine adds to the picture of the 2007 game, as the 53 rows it adds to
 |---|---|
 | Texture filtering<br>`texture_anisotropy` | Keeps ground and unit textures sharp when seen at a slant (anisotropic filtering). Direct3D 11, 12 and Vulkan only.<br><sub>Choices: Trilinear, 4x, **8x**, 16x · Switch: `ren_TextureAnisotropy` · On: Direct3D 11, Direct3D 12, Vulkan</sub> |
 | Ground depth<br>`ground_relief` | Direct3D 12 and Vulkan: real depth in sand, rock and dirt near the camera: ripples, cracks and gaps between stones sink into the ground.<br><sub>Choices: On, **Off** · Switch: `ren_TerrainTessellation` · On: Direct3D 12, Vulkan</sub> |
+| Far trees<br>`far_trees` | Forests stay in view when you zoom out, and the last trees go one after another. Off: all trees vanish at once at one step of the zoom, as in the original game. Takes effect at once.<br><sub>Choices: **On**, Off · Switch: `ren_FarTrees`</sub> |
 | Ground splat limit<br>`splat_budget_tier` | Maximum ground splats drawn in each view, including tread marks. At Medium/High fidelity: Original 2,499; Enhanced 10,000; Very high 25,000; Extreme 50,000. At Low fidelity: 249; 1,000; 2,500; 5,000. Applies after pressing Apply or OK, without restarting. Higher limits use more memory and rendering time. Marks can still disappear when the selected limit or available memory is exceeded. This does not change splat lifetime or every type of decal.<br><sub>Choices: **Original**, Enhanced (about 4x), Very high (about 10x), Extreme (about 20x)</sub> |
 
 ## Lighting
@@ -112,6 +113,7 @@ What this engine adds to the picture of the 2007 game, as the 53 rows it adds to
 |---|---|---|---|---|
 | Texture filtering | Trilinear | 4x | 8x | 16x |
 | Ground depth | Off | Off | Off | On |
+| Far trees | Off | On | On | On |
 | Modern lighting | Off | Off | Off | On |
 | HDR lighting | Off | Off | Off | Film |
 | Automatic exposure | Off | Off | Off | On |

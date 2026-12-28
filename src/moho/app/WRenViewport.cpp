@@ -2036,6 +2036,8 @@ void moho::WRenViewport::RenderWorldView(
       mCam->viewport.r[1],
       moho::MeshAutoLodPixels(*mCam)
     );
+    // Added in our engine implementation (ren_FarTrees)
+    moho::FarTrees::Get().Choose(*mCam, mCam->viewport.r[1], moho::MeshAutoLodPixels(*mCam));
   }
   // A frame without a shadow map builds the ray-traced scene from this batch (ren_RayViewBatch).
   moho::RayScene::Instance().SubmitFromViewBatch(*meshRenderer, meshRenderer->meshes);

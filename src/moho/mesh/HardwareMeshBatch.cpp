@@ -1097,6 +1097,40 @@ namespace moho
       "palettes (0). Read at each batch.",
       &ren_MeshPaletteUsedOnly
     );
+
+    /// Hands the first bones of the two constant palettes, those of `instances` instances, to the mesh effect.
+    void SendBonePalettes(
+      const std::int32_t instances,
+      const std::int32_t boneCount
+    )
+    {
+      MeshShaderPaletteVar& transPaletteVar = meshShaderVarTransPalette;
+      MeshShaderPaletteVar& rotPaletteVar = meshShaderVarRotPalette;
+      std::uint32_t transEntries = static_cast<std::uint32_t>(transPaletteVar.mPalette.size());
+      std::uint32_t rotEntries = static_cast<std::uint32_t>(rotPaletteVar.mPalette.size());
+      // Changed in our engine implementation (ren_MeshPaletteUsedOnly): this draw reads only the bones
+      // of the instances packed above. Direct3D 12 and Vulkan take just those; the older renderers keep
+      // their whole array.
+      const scfa::gal::DeviceApi deviceApi = scfa::gal::Device::GetInstance()->GetDeviceContext()->mDeviceType;
+      if (
+        ren_MeshPaletteUsedOnly && deviceApi != scfa::gal::DeviceApi::Direct3D9 &&
+        deviceApi != scfa::gal::DeviceApi::Direct3D10 && deviceApi != scfa::gal::DeviceApi::Direct3D11
+      ) {
+        const std::uint32_t used = static_cast<std::uint32_t>(std::max(std::max(instances, 1) * boneCount, 1));
+        transEntries = std::min(transEntries, used);
+        rotEntries = std::min(rotEntries, used);
+      }
+      if (transPaletteVar.Exists()) {
+        transPaletteVar.mEffectVariable->SetValue(
+          transPaletteVar.mPalette.begin(), transEntries * static_cast<std::uint32_t>(sizeof(SkinPaletteEntry))
+        );
+      }
+      if (rotPaletteVar.Exists()) {
+        rotPaletteVar.mEffectVariable->SetValue(
+          rotPaletteVar.mPalette.begin(), rotEntries * static_cast<std::uint32_t>(sizeof(SkinPaletteEntry))
+        );
+      }
+    }
   } // namespace
 
   std::int32_t HardwareMeshBatch::FillBatch(
@@ -1317,30 +1351,7 @@ namespace moho
     }
 
     if (!boneTexture) {
-      std::uint32_t transEntries = static_cast<std::uint32_t>(transPaletteVar.mPalette.size());
-      std::uint32_t rotEntries = static_cast<std::uint32_t>(rotPaletteVar.mPalette.size());
-      // Changed in our engine implementation (ren_MeshPaletteUsedOnly): this draw reads only the bones
-      // of the instances packed above. Direct3D 12 and Vulkan take just those; the older renderers keep
-      // their whole array.
-      const scfa::gal::DeviceApi deviceApi = scfa::gal::Device::GetInstance()->GetDeviceContext()->mDeviceType;
-      if (
-        ren_MeshPaletteUsedOnly && deviceApi != scfa::gal::DeviceApi::Direct3D9 &&
-        deviceApi != scfa::gal::DeviceApi::Direct3D10 && deviceApi != scfa::gal::DeviceApi::Direct3D11
-      ) {
-        const std::uint32_t used = static_cast<std::uint32_t>(std::max(std::max(packedCount, 1) * mBoneCount, 1));
-        transEntries = std::min(transEntries, used);
-        rotEntries = std::min(rotEntries, used);
-      }
-      if (transPaletteVar.Exists()) {
-        transPaletteVar.mEffectVariable->SetValue(
-          transPaletteVar.mPalette.begin(), transEntries * static_cast<std::uint32_t>(sizeof(SkinPaletteEntry))
-        );
-      }
-      if (rotPaletteVar.Exists()) {
-        rotPaletteVar.mEffectVariable->SetValue(
-          rotPaletteVar.mPalette.begin(), rotEntries * static_cast<std::uint32_t>(sizeof(SkinPaletteEntry))
-        );
-      }
+      SendBonePalettes(packedCount, mBoneCount);
     }
 
     return packedCount;
@@ -1422,6 +1433,68 @@ namespace moho
   void HardwareMeshBatch::UploadBonePalettes()
   {
     GetBonePaletteTexture().Upload();
+  }
+
+  std::uint32_t HardwareMeshBatch::RecordStride()
+  {
+    return scfa::gal::GetHardwareVertexFormatter()->GetVertexStride(1, 0);
+  }
+
+  void HardwareMeshBatch::FormatRecord(
+    const MeshInstance& instance,
+    std::uint8_t* const record
+  ) const
+  {
+    // As FillBatch writes one that carries its own place: no bones, and none of the values that change by the frame.
+    scfa::gal::MeshVertex staging{};
+    staging.color = instance.color;
+    staging.meshColor = instance.meshColor;
+    staging.shaderTime =
+      static_cast<float>(fa::fmod(static_cast<float>(instance.gameTick), kMeshShaderTimeWrapSeconds));
+    staging.useSecondaryData = mUseSecondaryData;
+    staging.parameter = (&instance.parameters)[mParameterAnnotation];
+    staging.scroll[0] = instance.scroll2.x;
+    staging.scroll[1] = instance.scroll2.y;
+    staging.dissolve = 0xFFU;
+    VMatrix4 place;
+    place.Set(instance.startTransform.orient_, instance.startTransform.pos_);
+    ScaleTransformRows(place, instance.scale);
+    CopyTransform4x4(&staging.transform, place);
+    scfa::gal::GetHardwareVertexFormatter()->WriteFormattedVertex(1, record, staging, 0);
+  }
+
+  void HardwareMeshBatch::RenderRecords(
+    const std::uint8_t* const records,
+    const std::int32_t count
+  )
+  {
+    const bool boneTexture = UsesBoneTexture();
+    const std::int32_t most =
+      std::min(InstanceCap(boneTexture), static_cast<std::int32_t>(InstanceRingBuffer::kDefaultRecords));
+    if (most <= 0 || count <= 0) {
+      return;
+    }
+    if (!boneTexture) { // each vertex goes through a bone, here one that changes nothing
+      SkinPaletteEntry* const translations = meshShaderVarTransPalette.mPalette.begin();
+      SkinPaletteEntry* const rotations = meshShaderVarRotPalette.mPalette.begin();
+      std::fill_n(translations, mBoneCount, SkinPaletteEntry{0.0f, 0.0f, 0.0f, 1.0f});
+      std::fill_n(rotations, mBoneCount, SkinPaletteEntry{0.0f, 0.0f, 0.0f, 1.0f});
+      SendBonePalettes(1, mBoneCount);
+    }
+    const std::uint32_t stride = RecordStride();
+    BindBuffers();
+    for (std::int32_t first = 0; first < count; first += most) {
+      const std::int32_t part = std::min(most, count - first);
+      sDrawFirstInstanceRecord = GetInstanceRingBuffer().Append(
+        records + static_cast<std::size_t>(first) * stride, static_cast<std::uint32_t>(part), stride
+      );
+      DrawBatch(part);
+      SCFA_PROFILE_COUNT("mesh.draws", 1);
+      SCFA_PROFILE_COUNT("mesh.instances", part);
+      SCFA_PROFILE_COUNT("mesh.triangles", static_cast<std::int64_t>(part) * mTriangleCount);
+      geomdebug::NoteMeshDraw(part, mTriangleCount, mTriangleCount, 0U);
+    }
+    EndBatch();
   }
 
   /**

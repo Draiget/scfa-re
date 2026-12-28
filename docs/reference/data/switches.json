@@ -7970,6 +7970,32 @@
   },
   {
    "names": [
+    "ren_FarTrees"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`; Options > Video > Far trees",
+   "applies": "each frame",
+   "text": "A tree past the last `LODCutoff` of its blueprint stays drawn, with its last level of detail, until it is few pixels wide. Between three times `ren_FarTreesPixels` and that number the trees of a forest go one after another, each always at the same zoom. A tree is a model from a `/props/trees/` folder. These trees throw no shadow, water does not mirror them, the topographic view leaves them out, and the ray-traced effects do not see them. 0: all trees with one limit vanish at one step of the zoom, as in the original game",
+   "group": "Renderer and graphics card"
+  },
+  {
+   "names": [
+    "ren_FarTreesPixels"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "each frame",
+   "text": "With `ren_FarTrees`: how many pixels across the narrowest tree is that is still drawn; larger draws fewer",
+   "group": "Renderer and graphics card"
+  },
+  {
+   "names": [
     "ren_WreckLod"
    ],
    "kind": "console variable",

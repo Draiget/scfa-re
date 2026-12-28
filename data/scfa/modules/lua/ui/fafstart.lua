@@ -32,6 +32,7 @@ local PresetRows = {
     { 'scfa_shieldwaves_in_ultra', 'shield_ripples', 1 },
     -- On by default, and off in Original, which keeps the shipped picture.
     { 'scfa_hidden_units_in_original', 'hidden_units', 'off', 'original' },
+    { 'scfa_far_trees_in_original', 'far_trees', 0, 'original' },
 }
 
 --- The limits that Frame Rate Limit has as numbers.

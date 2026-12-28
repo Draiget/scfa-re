@@ -317,6 +317,32 @@
      }
     },
     {
+     "key": "far_trees",
+     "from": "registry",
+     "title": "Far trees",
+     "tip": "Forests stay in view when you zoom out, and the last trees go one after another. Off: all trees vanish at once at one step of the zoom, as in the original game. Takes effect at once.",
+     "console": "ren_FarTrees",
+     "states": [
+      {
+       "text": "On",
+       "key": "1"
+      },
+      {
+       "text": "Off",
+       "key": "0"
+      }
+     ],
+     "default": "1",
+     "file": "src/moho/mesh/FarTrees.cpp",
+     "help": "Forests stay in view when you zoom out, and the last trees go one after another. Off: all trees vanish at once at one step of the zoom, as in the original game. Takes effect at once.",
+     "presets": {
+      "original": "0",
+      "balanced": "1",
+      "high": "1",
+      "enhanced": "1"
+     }
+    },
+    {
      "key": "splat_budget_tier",
      "title": "Ground splat limit",
      "from": "lua",

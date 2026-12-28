@@ -442,6 +442,7 @@ namespace
       "render_scale_fast",
       "texture_anisotropy",
       "ground_relief",
+      "far_trees",
       "splat_budget_tier",
       "modern_lighting",
       "hdr",

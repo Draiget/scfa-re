@@ -1464,6 +1464,7 @@ namespace
     // Units Behind Terrain is on by default and off in Original: a profile on Original gets it off once, a profile on
     // any other preset keeps the default, and a later choice stays.
     EXPECT_TRUE(Bool("return low.hidden_units == 'off' and later.hidden_units == nil and ultra.hidden_units == nil"));
+    EXPECT_TRUE(Bool("return low.far_trees == 0 and later.far_trees == nil and ultra.far_trees == nil"));
     Run("low.hidden_units = 'silhouette'");
     EXPECT_TRUE(Bool("return MigrateSavedDefaults(low) == false and low.hidden_units == 'silhouette'"));
 
