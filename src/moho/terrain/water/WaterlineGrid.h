@@ -30,7 +30,11 @@ namespace moho::water
     static constexpr unsigned kLists = 4;
     static constexpr unsigned kBuckets = kLists * kAcross * kAcross;
     static_assert(kCapacity < 128);
+    // When all four quarter tiles fit, the shader reads just one triplet.
+    // A crowded quarter keeps the full cell, with all twelve entries.
+    static constexpr float kSplit = 2097152.f; // first bit above the three indices
     std::array<float, kBuckets> cells{};
+    std::array<float, kBuckets> quarters{};
     std::array<float, kCapacity * kVectors * 4> rows{};
     unsigned used = 0;
     unsigned overflow = 0;
@@ -78,10 +82,27 @@ namespace moho::water
           unsigned list = 0;
           while (list < kLists && !Append(cells[slot + list], index))
             ++list;
-          if (list < kLists)
-            inserted = true;
-          else
+          if (list == kLists) {
             ++overflow;
+            continue;
+          }
+          inserted = true;
+          auto* q = quarters.data() + slot;
+          if (q[0] >= kSplit)
+            continue;
+          for (unsigned i = 0; i < 4; ++i) {
+            const float u = x + ((i & 1) ? 0.25f : -0.25f) * kSpan;
+            const float v = z + ((i & 2) ? 0.25f : -0.25f) * kSpan;
+            if (
+              std::fabs(u * b.hx + v * b.hz) > along + 0.5f * halfCell ||
+              std::fabs(v * b.hx - u * b.hz) > across + 0.5f * halfCell
+            )
+              continue;
+            if (!Append(q[i], index)) {
+              q[0] = kSplit;
+              break;
+            }
+          }
         }
       }
       return inserted;
@@ -140,6 +161,12 @@ namespace moho::water
         const float cover = boat.contact * a * a * (3.f - 2.f * a);
         if (cover > 0.002f)
           Add(boat, cover);
+      }
+      for (unsigned slot = 0; slot < kBuckets; slot += kLists) {
+        if (cells[slot] == 0.f || quarters[slot] >= kSplit)
+          continue;
+        std::copy_n(quarters.data() + slot, kLists, cells.data() + slot);
+        cells[slot + 3] += kSplit;
       }
     }
   };

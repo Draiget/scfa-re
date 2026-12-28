@@ -589,7 +589,7 @@ TEST(
   ASSERT_EQ(grid.used, 96U);
   std::array<bool, WaterlineGrid::kCapacity> seen{};
   for (const float cell : grid.cells) {
-    unsigned keys = static_cast<unsigned>(cell);
+    unsigned keys = static_cast<unsigned>(cell) & 0x1fffffU;
     for (int i = 0; keys; ++i, keys >>= 7U) {
       ASSERT_LT(i, 3);
       const unsigned index = (keys & 127U) - 1U;
@@ -622,6 +622,7 @@ TEST(
   for (unsigned z = mid; z <= mid + 1; ++z) {
     for (unsigned x = mid; x <= mid + 1; ++x) {
       const unsigned slot = WaterlineGrid::kLists * (z * WaterlineGrid::kAcross + x);
+      EXPECT_LT(grid.cells[slot + 3], WaterlineGrid::kSplit);
       for (unsigned list = 0; list < WaterlineGrid::kLists; ++list) {
         unsigned keys = static_cast<unsigned>(grid.cells[slot + list]);
         for (unsigned i = 3; i > 0; --i, keys >>= 7U)
@@ -650,12 +651,35 @@ TEST(
   // Both bows straddle the seam at z=0. The left one also straddles x=0.
   // A 7.5 unit cell made the shader visit both at every point between them.
   const auto firstList = [&](float x, float z) {
-    const auto ix = static_cast<unsigned>((x - grid.left) / WaterlineGrid::kSpan);
-    const auto iz = static_cast<unsigned>((z - grid.top) / WaterlineGrid::kSpan);
-    return grid.cells[WaterlineGrid::kLists * (iz * WaterlineGrid::kAcross + ix)];
+    const auto ix = static_cast<unsigned>((x - grid.left) * 2.f / WaterlineGrid::kSpan);
+    const auto iz = static_cast<unsigned>((z - grid.top) * 2.f / WaterlineGrid::kSpan);
+    const unsigned slot = WaterlineGrid::kLists * ((iz / 2) * WaterlineGrid::kAcross + ix / 2);
+    EXPECT_GE(grid.cells[slot + 3], WaterlineGrid::kSplit);
+    const unsigned q = 2 * (iz % 2) + ix % 2;
+    return grid.cells[slot + q] - (q == 3 ? WaterlineGrid::kSplit : 0.f);
   };
   EXPECT_FLOAT_EQ(firstList(-0.1f, 0.1f), 1.f);
   EXPECT_FLOAT_EQ(firstList(0.1f, -0.1f), 1.f);
   EXPECT_FLOAT_EQ(firstList(7.1f, 0.1f), 2.f);
   EXPECT_FLOAT_EQ(firstList(7.1f, -0.1f), 2.f);
+}
+
+TEST(
+  WaterlineGrid,
+  UsesOnlyTheHullsInEachQuarterOfASparseCell
+)
+{
+  using namespace moho::water;
+  WetBow bow{-1.5f, 1.6f, 0.f, 1.f, 1.f, 0.1f, 0.2f, 0.3f, 0.f, 0.f, 0.f, 5.f, 0.3f, 0.2f, 0.1f, 1.f};
+  std::vector<WetBow> ships{bow};
+  bow.x = 5.25f;
+  ships.push_back(bow);
+  WaterlineGrid grid;
+  grid.Build(ships, 0.f, 0.f);
+  ASSERT_EQ(grid.used, 2U);
+  const unsigned slot = WaterlineGrid::kLists * (WaterlineGrid::kAcross + 1) * (WaterlineGrid::kAcross / 2);
+  EXPECT_FLOAT_EQ(grid.cells[slot], 1.f);
+  EXPECT_FLOAT_EQ(grid.cells[slot + 1], 2.f);
+  EXPECT_FLOAT_EQ(grid.cells[slot + 2], 1.f);
+  EXPECT_FLOAT_EQ(grid.cells[slot + 3], WaterlineGrid::kSplit + 2.f);
 }

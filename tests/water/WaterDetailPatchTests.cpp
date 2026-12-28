@@ -143,6 +143,8 @@ N = normalize(N.xzy);
 returnPixels.a = 1 - mask;
 )HLSL";
   ASSERT_TRUE(moho::water::PatchWaterSimulation(base).patched);
+  EXPECT_EQ(Count(base, "lists.w >= 2097152u"), 1U);
+  EXPECT_EQ(Count(base, "lists[lane] & 2097151u"), 1U);
   const auto mask = base.find("outWave.nearby=");
   ASSERT_NE(mask, std::string::npos);
   EXPECT_LT(base.find("float nearby;"), mask);

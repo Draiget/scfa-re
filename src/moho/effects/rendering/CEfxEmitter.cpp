@@ -767,9 +767,7 @@ namespace moho
     // The stock emitter spawns the same number of puffs each tick. Let their
     // footprint follow the distance travelled so they cannot pile up at rest.
     float waterScale = 1.0f;
-    float travel = 0.f;
     bool idleRipple = false;
-    bool waterTrail = false;
     bool churnTrail = false;
     const bool waterline = paramsBase[EFFECT_SNAPTOWATERLINE] > 0.f && paramsBase[EFFECT_FLAT] > 0.f;
     const float detail = waterline ? moho::water::gWakeParticleFade.load(std::memory_order_relaxed) : -1.f;
@@ -781,7 +779,7 @@ namespace moho
       const std::string_view identity(mBlueprint->BlueprintId.name.c_str());
       // SeaIdle01 stays in world space. At the stock seven-second lifetime
       // the stern uncovers a white patch as it pulls away. Let the same
-      // texture run its full fade in about 1.6 seconds, even if the
+      // texture run its full fade in about 1.4 seconds, even if the
       // camera zooms in after a stop.
       if (
         name.ends_with("water_ripple_alpha_04.dds") &&
@@ -802,18 +800,19 @@ namespace moho
           const float ramp = std::min(age / (wash ? 21.f : 7.2f), 1.f);
           const float sampled = std::clamp(v * (scale + 0.49f) / (wash ? 0.52f : 0.39f), 0.f, 1.f);
           if (churn) {
-            // A longer run spreads a tick's particles over more water. Fill
-            // the first propeller trail as the idle ripples fade away.
-            travel = sampled;
-            const float start = std::min(age / 12.0f, 1.f);
-            const float run = travel * (0.74f + 0.26f * travel);
-            waterScale = (0.1f + 0.9f * run) * (0.15f + 0.85f * start * (1.55f - 0.55f * start));
+            // Keep a small prop wash as soon as the ship moves. Bring the
+            // full width in later, after the stationary ripples have ebbed.
+            const float start = std::min(age / 14.f, 1.f);
+            waterScale = (0.05f + 0.95f * std::sqrt(sampled)) * (0.42f + 0.58f * start * start);
           } else if (wash) {
-            waterScale = (0.14f + 0.86f * sampled * (1.13f - 0.13f * sampled)) * (0.23f + 0.77f * ramp);
+            // The two sparse layers emit about one mark per tick. Bridge
+            // gaps where a small hull travels farther than its mark is wide,
+            // without extending the stock lifetime or widening slow wakes.
+            const float spacing = std::clamp(v / std::max(scale, 0.01f), 1.f, 1.16f);
+            waterScale = spacing * (0.14f + 0.86f * sampled * (1.13f - 0.13f * sampled)) * (0.23f + 0.77f * ramp);
           } else {
             waterScale = (0.30f + 0.70f * std::sqrt(sampled)) * (0.12f + 0.88f * ramp * ramp * (3.f - 2.f * ramp));
           }
-          waterTrail = wash;
           churnTrail = churn;
           if (churn && v > 0.003f && detail > 0.f && mParticleTextures.size() >= 3 && mParticleTextures.start_[2]) {
             const float axis = p1.r[2].x * dx + p1.r[2].z * dz;
@@ -1032,24 +1031,22 @@ namespace moho
         }
 
         if (idleRipple) {
-          particle.mLifetime *= 0.23f;
+          particle.mLifetime *= 0.20f;
         }
-        // The boundary order normally puts a sprite in both passes.
-        if (waterTrail && particle.mSortOrder == -101.0f && efx_ParticleWaterSurface == -101.0f) {
+        // Leave the two sparse, long-lived trails on the stock pass boundary.
+        // Only the dense prop wash needs a single draw above the water.
+        if (churnTrail && particle.mSortOrder == -101.0f && efx_ParticleWaterSurface == -101.0f) {
           particle.mSortOrder = -100.99f;
-          if (churnTrail) {
-            // Stagger the same puffs along the trail. Advance the short-lived
-            // ones over the transparent start of the stock ramp at speed.
-            // Leave the others to broaden and fade farther astern.
-            const float phase = static_cast<float>(emitted) * 0.61803399f;
-            const float strand = phase - std::floor(phase);
-            const float front = 1.f - strand;
-            particle.mLifetime *= 1.23f - 0.945f * travel * front;
-            particle.mInterop -= particle.mLifetime * (travel * (0.08f + 0.137f * front));
-            particle.mBeginSize *= 2.27f + 2.24f * front;
-            particle.mEndSize *= 1.75f + 0.34f * front;
-            particle.mPos.y += 0.032f + 0.032f * strand;
-          }
+          // Advance the shorter puffs past the clear part of the stock
+          // ramp. The others fill the middle of the wake as it spreads.
+          const float phase = static_cast<float>(emitted) * 0.61803399f;
+          const float strand = phase - std::floor(phase);
+          const float front = 1.f - strand;
+          particle.mLifetime *= 1.32f - 1.04f * front;
+          particle.mInterop -= particle.mLifetime * (0.025f + 0.184f * front);
+          particle.mBeginSize *= 1.86f + 2.70f * front;
+          particle.mEndSize *= 1.47f + 0.66f * front;
+          particle.mPos.y += 0.032f + 0.032f * strand;
         }
         particle.mBeginSize *= waterScale;
         particle.mEndSize *= waterScale;

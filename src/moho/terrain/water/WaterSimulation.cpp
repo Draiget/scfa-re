@@ -2733,10 +2733,15 @@ ScfaLift ScfaAtHull(float2 p, float level, float pixel, float4 sea)
     if (any(tile < 0.0) || any(tile >= 24.0)) return outWave;
     int slot = int(tile.y)*24 + int(tile.x);
     uint4 lists = uint4(waterBowBins[slot]);
-    [branch] if (lists.x == 0u) return outWave;
+    // A marked cell holds one triplet per quadrant. Otherwise retain
+    // the complete list for all pixels in the cell.
+    bool split = lists.w >= 2097152u;
+    uint lane = uint(frac(tile.x) * 2.0) + 2u * uint(frac(tile.y) * 2.0);
+    uint keys = split ? (lists[lane] & 2097151u) : lists.x;
+    [branch] if (keys == 0u) return outWave;
     float fineHull = 1.0-smoothstep(0.012,0.025,pixel);
-    uint keys=lists.x;
-    [loop] for (int k=0;k<12;++k)
+    int count = split ? 3 : 12;
+    [loop] for (int k=0;k<count;++k)
     {
         if (k == 3) keys=lists.y;
         if (k == 6) keys=lists.z;
@@ -2785,15 +2790,17 @@ ScfaLift ScfaAtHull(float2 p, float level, float pixel, float4 sea)
             float stripe=1.0-smoothstep(0.01,0.18+0.23*beam,abs(dist));
             outWave.touch=max(outWave.touch,soft*stripe);
             outWave.shade+=soft*stripe*0.35;
-            float runWidth=0.156+0.10*beam+0.055*max(0.0,back);
-            float fall=(across-0.035-max(0.0,back)*(0.10+0.10*saturate(u*2.8)))/runWidth;
-            float pop=exp2(-1.5*fall*fall)*soft*flow.x*smoothstep(-0.02,0.055,u)*(1.0-smoothstep(0.16,0.66,u));
-            float2 cant=sideDir+tip.zw*(0.1+0.37*(1.0-saturate(3.3*u)));
-            outWave.slope-=0.248*pop*fall*cant;
-            outWave.face+=pop*(1.46*fall+0.16);
-            if (pop*0.71>outWave.braid) outWave.sprayAt=float2(0.92*back-waterBowParams.w*0.61,side*1.64);
-            outWave.braid=max(outWave.braid,pop*0.71);
-            outWave.sprayWeight=max(outWave.sprayWeight,pop*0.8);
+            [branch] if (u > -0.02 && u < 0.66 && flow.x > 0.0) {
+                float runWidth=0.156+0.10*beam+0.055*max(0.0,back);
+                float fall=(across-0.035-max(0.0,back)*(0.10+0.10*saturate(u*2.8)))/runWidth;
+                float pop=exp2(-1.5*fall*fall)*soft*flow.x*smoothstep(-0.02,0.055,u)*(1.0-smoothstep(0.16,0.66,u));
+                float2 cant=sideDir+tip.zw*(0.1+0.37*(1.0-saturate(3.3*u)));
+                outWave.slope-=0.248*pop*fall*cant;
+                outWave.face+=pop*(1.46*fall+0.16);
+                if (pop*0.71>outWave.braid) outWave.sprayAt=float2(0.92*back-waterBowParams.w*0.61,side*1.64);
+                outWave.braid=max(outWave.braid,pop*0.71);
+                outWave.sprayWeight=max(outWave.sprayWeight,pop*0.8);
+            }
             if(fineHull<=0.0) continue;
             weight*=fineHull;
         }
@@ -2835,7 +2842,7 @@ ScfaLift ScfaAtHull(float2 p, float level, float pixel, float4 sea)
         outWave.touch=max(outWave.touch,contact*(1.0-smoothstep(0.09,0.47,dist)));
 
         float swirl=0.0, froth=0.0;
-        if(dd > -2.45 && dd < 4.85) {
+        [branch] if(dd > -2.45 && dd < 4.85) {
             // The long ripples arrive in world space. The finer part follows
             // the hull during a turn and breaks into islands along the edge.
             float2 phase = float2(back*1.82,side*3.36)+float2(-0.90,0.18)*flowTime;
