@@ -156,8 +156,10 @@ namespace moho
       {
         std::ofstream out(temporary, std::ios::binary);
         out.write(reinterpret_cast<const char*>(packed.data()), static_cast<std::streamsize>(packed.size()));
+        out.close(); // a full disk may refuse just the last bytes, which leave the buffer only here
         if (!out) {
           scfa::Warnf("MSDF: can't write %s", temporary.string().c_str());
+          std::filesystem::remove(temporary, error);
           return;
         }
       }

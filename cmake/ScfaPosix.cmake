@@ -704,7 +704,9 @@ add_executable(scfa_win32_shim_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tes
   "${PROJECT_SOURCE_DIR}/tests/online/LauncherPathTextTests.cpp"
   "${PROJECT_SOURCE_DIR}/src/moho/app/LauncherPaths.cpp" "${PROJECT_SOURCE_DIR}/src/update/Utf8Path.cpp"
   # FAF game files staged by the launcher, put in place at the next start.
-  "${PROJECT_SOURCE_DIR}/tests/online/GameFilesUpdateTests.cpp")
+  "${PROJECT_SOURCE_DIR}/tests/online/GameFilesUpdateTests.cpp"
+  # A preferences file whose write failed is not put in place.
+  "${PROJECT_SOURCE_DIR}/tests/prefs/PrefsSaveTests.cpp")
 target_link_libraries(scfa_win32_shim_tests PRIVATE scfa_sim gtest_main)
 add_test(NAME win32_shim_handles COMMAND scfa_win32_shim_tests)
 # ThreadSanitizer reports locks that are taken in two orders. On macOS it does so only with two options of the preset
