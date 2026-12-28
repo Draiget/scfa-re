@@ -362,6 +362,11 @@ namespace platform::process
     }
   }
 
+  long long Child::Id() const
+  {
+    return mNative ? mNative->pid : 0;
+  }
+
   bool Child::Running()
   {
     if (!mNative || mExitCode >= 0) {

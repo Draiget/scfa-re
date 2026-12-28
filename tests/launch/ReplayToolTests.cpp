@@ -1,0 +1,947 @@
+// scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// The program that plays recorded games (tools/replays): what it makes of headless's words, of damaged recordings, of
+// saved points and of a plan. No game is played. It writes some kB into the folder for temporary files.
+
+// Engine addition: https://github.com/Draiget/scfa-re/issues/908
+#include "tools/replays/Commands.h"
+#include "tools/replays/Plan.h"
+#include "tools/replays/Prewarm.h"
+#include "tools/replays/Report.h"
+#include "tools/replays/Shard.h"
+#include "tools/replays/Stage.h"
+
+#include "moho/sim/SimChecksumMessage.h"
+#include "platform/PlatformDefines.h"
+#include "platform/Process.h"
+
+#include <gtest/gtest.h>
+
+#include "zlib.h"
+#include "zstd.h"
+
+#include <algorithm>
+#include <chrono>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <deque>
+#include <format>
+#include <map>
+#include <memory>
+#include <optional>
+#include <string>
+#include <thread>
+
+#if SCFA_PLATFORM_POSIX
+#include <csignal>
+#include <sys/resource.h>
+#endif
+
+namespace
+{
+  using namespace scfa::replays;
+
+  // ---- Made-up recordings ----
+
+  std::string Low(
+    std::uint32_t value,
+    int bytes = 4
+  )
+  {
+    std::string text;
+    for (int n = 0; n < bytes; ++n) {
+      text += static_cast<char>(value >> (8 * n));
+    }
+    return text;
+  }
+
+  /** A string of a table that the game wrote. */
+  std::string Told(
+    const std::string& text
+  )
+  {
+    return '\1' + text + '\0';
+  }
+
+  std::string Number(
+    float value
+  )
+  {
+    std::string text(5, '\0');
+    std::memcpy(text.data() + 1, &value, 4);
+    return text;
+  }
+
+  std::string Table(
+    const std::string& content
+  )
+  {
+    return '\4' + content + '\5';
+  }
+
+  std::string Sized(
+    const std::string& table
+  )
+  {
+    return Low(static_cast<std::uint32_t>(table.size())) + table;
+  }
+
+  std::string Message(
+    int kind,
+    const std::string& body
+  )
+  {
+    return static_cast<char>(kind) + Low(static_cast<std::uint32_t>(body.size() + 3), 2) + body;
+  }
+
+  std::string Beats(
+    std::uint32_t count
+  )
+  {
+    return Message(0, Low(count));
+  }
+
+  /** The player <source> had the checksum of 32 times <digit> at <beat>. */
+  std::string Checksum(
+    int source,
+    char digit,
+    std::uint32_t beat
+  )
+  {
+    const int half = std::stoi(std::string(1, digit), nullptr, 16);
+    return Message(1, std::string(1, static_cast<char>(source))) +
+      Message(3, std::string(16, static_cast<char>(half * 17)) + Low(beat));
+  }
+
+  /** The stream of a game of Somebody and Other on a_map: 1000 beats, or these messages. */
+  std::string Stream(
+    const std::string& messages = Beats(1000),
+    const std::string& mods = "",
+    const std::string& options = ""
+  )
+  {
+    using std::string_literals::operator""s;
+    const std::string army = Table(Told("Human") + "\3\1"s);
+    return "Supreme Commander v1.50.3841\0\r\n\0Replay v1.9\r\n/maps/A_Map/a_map_scenario.lua\0\r\n\x1a\0"s +
+      Sized(Table(mods)) + Sized(Table(Told("Options") + Table(options))) + "\2Somebody\0"s + Low(0) + "Other\0"s +
+      Low(0) + "\0\2"s + Sized(army) + "\0\xff"s + Sized(army) + "\1\xff"s + Low(7) + messages;
+  }
+
+  std::string Base64(
+    const std::string& bytes
+  )
+  {
+    constexpr std::string_view kLetters = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    std::string text;
+    for (std::size_t at = 0; at < bytes.size(); at += 3) {
+      std::uint32_t three = 0;
+      for (std::size_t n = 0; n < 3; ++n) {
+        three = three << 8 | (at + n < bytes.size() ? static_cast<unsigned char>(bytes[at + n]) : 0);
+      }
+      for (std::size_t n = 0; n < 4; ++n) {
+        text += at + n <= bytes.size() ? kLetters[three >> (18 - 6 * n) & 63] : '=';
+      }
+    }
+    return text;
+  }
+
+  /** The file that FAF hands out. */
+  std::string Recording(
+    const std::string& stream = Stream(),
+    const std::string& mod = "faf"
+  )
+  {
+    uLongf size = compressBound(static_cast<uLong>(stream.size()));
+    std::string packed(size, '\0');
+    compress(
+      reinterpret_cast<Bytef*>(packed.data()), // zlib has unsigned bytes
+      &size,
+      reinterpret_cast<const Bytef*>(stream.data()),
+      static_cast<uLong>(stream.size())
+    );
+    packed.resize(size);
+    std::string length = Low(static_cast<std::uint32_t>(stream.size()));
+    std::ranges::reverse(length);
+    return std::format("{{\"featured_mod\": \"{}\", \"num_players\": 2}}\n", mod) + Base64(length + packed);
+  }
+
+  void Unset(
+    const char* variable
+  )
+  {
+#if SCFA_PLATFORM_WINDOWS
+    _putenv_s(variable, "");
+#else
+    unsetenv(variable);
+#endif
+  }
+
+  class ReplayTool : public testing::Test
+  {
+  protected:
+    ReplayTool()
+    {
+      // Else what is made up here would stand in the results of a job at GitHub.
+      Unset("GITHUB_OUTPUT");
+      Unset("GITHUB_STEP_SUMMARY");
+    }
+
+    TemporaryFolder folder{"tests"};
+  };
+
+  // ---- What headless says ----
+
+  const std::string kSomebodys(32, 'b');
+
+  /** The checksums of the players: b and c at beat 500, and what else is given. */
+  Checksums Recorded500(
+    const Checksums& more = {}
+  )
+  {
+    Checksums all = more;
+    all[500] = {{"b", {"Somebody"}}, {"c", {"Other"}}};
+    return all;
+  }
+
+  std::string Differs(
+    const std::string& sim,
+    const std::string& theirs,
+    const char* client
+  )
+  {
+    char line[256];
+    std::snprintf(line, sizeof line, moho::kChecksumMismatchFormat, 500, sim.c_str(), theirs.c_str(), client);
+    return line;
+  }
+
+  std::string Shown(
+    const std::string& verdict,
+    const Course& course
+  )
+  {
+    return verdict + (course.firstDifference ? std::format(" {}", *course.firstDifference) : "");
+  }
+
+  std::string End(
+    long long beat
+  )
+  {
+    return std::format(
+      "[r1] loaded in 1.0s\n[r1] GAME-ENDED beat {0}\n[r1] beats={0} last-beat={0} game-over=True\n"
+      "[r1] VERDICT ended=True crash=False\n",
+      beat
+    );
+  }
+
+  /** The verdict on a game of which headless said <log>. */
+  std::string Judged(
+    const std::string& log,
+    const Checksums& recorded = {},
+    const Checks& checks = {}
+  )
+  {
+    Course course([&] {
+      return recorded;
+    });
+    for (const std::string_view line : Lines(log)) {
+      course.Read(line);
+    }
+    const std::optional<std::string> verdict = course.Verdict(checks, false, "0");
+    return Shown(verdict ? *verdict : course.WholeGame(1000), course);
+  }
+
+  // The sim writes the line in its own words, and the program finds it by them. When only one of the two changed, each
+  // game that differed from its recording passed (https://github.com/Draiget/scfa-re/pull/864).
+  TEST_F(
+    ReplayTool,
+    AGameThatDiffersIsADesync
+  )
+  {
+    const std::string sims(32, 'a');
+    EXPECT_EQ(Judged(End(1000)), "pass");
+    EXPECT_EQ(Judged("[r1] " + Differs(sims, kSomebodys, "Somebody") + "\n" + End(1000)), "desync 500");
+    EXPECT_EQ(
+      Judged(std::format("Checksum for beat 500 mismatched: {} (sim) != {} (Somebody).\n", sims, kSomebodys)),
+      "desync 500"
+    ) << "The original game's words, which older logs have.";
+    EXPECT_EQ(Judged("[r1] loaded in 1.0s\n[r1] beat 900 game time 0:01:30 after 3.0s\n"), "crash") << "No last word.";
+    EXPECT_EQ(
+      Judged("[r1] beats=900 last-beat=900 game-over=False\n[r1] VERDICT ended=False crash=False\n"), "incomplete"
+    );
+  }
+
+  // Two players whose games had parted already: no build can match both.
+  TEST_F(
+    ReplayTool,
+    ASplitOfTheLiveGameIsNoneOfOurs
+  )
+  {
+    const std::string sims(32, 'a');
+    const Checksums split = {{500, {{sims, {"Other"}}, {kSomebodys, {"Somebody"}}}}};
+    const std::string log = Differs(sims, kSomebodys, "Somebody") + "\n" + End(1000);
+    EXPECT_EQ(Judged(log, split), "pass");
+    EXPECT_EQ(Judged(Differs(sims, std::string(32, 'c'), "Other") + "\n" + log, Recorded500()), "desync 500")
+      << "The sim is on neither side.";
+  }
+
+  TEST_F(
+    ReplayTool,
+    TheChecksOfAServersViewNeedTheirWord
+  )
+  {
+    const std::string spy =
+      "lua spy: 9 keys over 100 view beats, 5 ids (4 in marked fields); 3 keys with no route, {} outside their "
+      "audience, 0 renumbered ids sent raw, 0 that did not decode; 2 unmarked ids of other armies; 1 writes of "
+      "unrouted keys, 0 fan-out guard flags\n";
+    const std::string oracle = "[r1] oracle check: focus -1, 1000 beats, {} entity-beats differ\n";
+    const auto said = [](const std::string& words, int bad) {
+      return std::vformat(words, std::make_format_args(bad)) + End(1000);
+    };
+    EXPECT_EQ(Judged(said(oracle, 0), {}, {.oracle = true}), "pass");
+    EXPECT_EQ(Judged(said(oracle, 4), {}, {.oracle = true}), "oracle");
+    EXPECT_EQ(Judged(End(1000), {}, {.oracle = true}), "oracle") << "No word of it is no pass.";
+    EXPECT_EQ(Judged(said(spy, 0), {}, {.spy = true}), "pass");
+    EXPECT_EQ(Judged(said(spy, 1), {}, {.spy = true}), "spy");
+    EXPECT_EQ(Judged(End(1000), {}, {.spy = true}), "spy");
+  }
+
+  // ---- A stretch of a game ----
+
+  // What matches is no pass, and only a checksum that both sides have counts. The engine drops one that came too late,
+  // and says nothing that the program reads.
+  TEST_F(
+    ReplayTool,
+    AStretchThatMatchesIsNoPass
+  )
+  {
+    const Checksums recorded = Recorded500({{450, {{"z", {"Somebody"}}}}, {550, {{"c", {"Other"}}}}});
+    const auto judge = [&](const std::string& log, const std::string& sums, std::optional<long long> last) {
+      Course course([] {
+        return Checksums{};
+      });
+      for (const std::string_view line : Lines(log)) {
+        course.Read(line);
+      }
+      if (const std::optional<std::string> verdict = course.Verdict({}, false, "0")) {
+        return Shown(*verdict, course);
+      }
+      StretchedGame game{.id = 1, .beats = 1000, .run = folder / "run"};
+      Save(game.run / "sims.txt", sums);
+      game.span.emplace(490, last, recorded);
+      return Shown(Stretch::Verdict(game, course), course);
+    };
+    EXPECT_EQ(judge(End(505), "500 b\n", 500), "stretch");
+    EXPECT_EQ(judge(End(505), "500 a\n", 500), "desync 500");
+    EXPECT_EQ(judge(End(505), "450 z\n", 500), "incomplete");
+    EXPECT_EQ(judge(End(499), "500 b\n", 500), "incomplete");
+    const std::string differs = Differs(std::string(32, 'a'), kSomebodys, "Somebody") + "\n";
+    EXPECT_EQ(judge(differs + End(505), "500 b\n", 500), "desync 500");
+    EXPECT_EQ(judge(End(1000), "450 z\n", {}), "incomplete");
+    EXPECT_EQ(judge(End(1000), "450 z\n500 b\n", {}), "incomplete") << "one that matches hides none that is missing";
+    EXPECT_EQ(judge(End(1000), "500 b\n550 d\n", {}), "stretch") << "Other left at beat 500";
+  }
+
+  // B's game differs at beat 1000 and is another one from there on, so at 1050 only A counts.
+  TEST_F(
+    ReplayTool,
+    WhoHasLeftIsNotCompared
+  )
+  {
+    const Checksums recorded = {{1000, {{"a", {"A"}}, {"b", {"B"}}}}, {1050, {{"c", {"A"}}, {"d", {"B"}}}}};
+    EXPECT_EQ(Span(1000, 1050, recorded).Compare({{1000, "a"}, {1050, "c"}}), std::nullopt);
+    EXPECT_EQ(Span(1000, 1050, recorded).Compare({{1000, "a"}, {1050, "d"}}), 1050);
+  }
+
+  /** A run of a stretch from beat 1000 on, whose points may take 10% of a disk with <free> bytes. */
+  struct Points
+  {
+    Points(
+      const TemporaryFolder& folder,
+      std::int64_t free,
+      std::size_t games = 1,
+      Stretch::Settings settings = {.share = 10},
+      std::int64_t others = 0
+    )
+      : run(folder / "run")
+      , points(folder / "points")
+    {
+      std::string names;
+      for (std::size_t n = 0; n < games; ++n) {
+        names += "a game\n";
+      }
+      Save(points / "names.txt", names);
+      settings.first = 1000;
+      settings.last = 1000;
+      settings.points = points;
+      stretch = std::make_unique<Stretch>(settings, [free, others, looks = 0LL](const fs::path&) mutable {
+        return free - others * looks++;
+      });
+    }
+
+    /** Begins a game, and returns headless's options. */
+    Words Begin(
+      long long id
+    )
+    {
+      game = {.id = id, .run = run, .scfa = run / "game.scfareplay"};
+      notes.clear();
+      return stretch->Begin(game, Stream(Beats(1000) + Checksum(0, 'a', 1000)), notes);
+    }
+
+    /** What headless is told of the points, or why it saves none. */
+    std::string Limits(
+      long long id
+    )
+    {
+      const Words options = Begin(id);
+      const auto at = std::ranges::find(options, "--keyframe-limits");
+      return at == options.end() ? Join(notes, "; ") : *(at + 1);
+    }
+
+    fs::path run;
+    fs::path points;
+    std::unique_ptr<Stretch> stretch;
+    StretchedGame game;
+    Words notes;
+  };
+
+  TEST_F(
+    ReplayTool,
+    PointsTakeTheirShareOfTheDiskAndNoMore
+  )
+  {
+    constexpr std::int64_t kGB = 1'000'000'000;
+    constexpr const char* kLittle =
+      "no point was saved: it needs 20.0 MB, and of the 10.0 MB that a run may write for its points 10.0 MB are left";
+    constexpr const char* kNothing =
+      "no point was saved: nothing is left of the 0.0 MB that a run may write for its points";
+
+    Points enough(folder, 10 * kGB, 2);
+    EXPECT_EQ(enough.Limits(0), "1000000000:250000000");
+    EXPECT_EQ(enough.Limits(1), "1000000000:250000000");
+    Points copied(folder, 10 * kGB, 2, {.fetched = 970'000'000, .largest = 10'000'000, .share = 10});
+    EXPECT_EQ(copied.Limits(0), "1097000000:31750000");
+    EXPECT_EQ(copied.Limits(1), "1097000000:31750000");
+    Points forOne(folder, kGB / 4, 2, {.largest = 10'000'000, .share = 10});
+    EXPECT_EQ(forOne.Limits(0), "25000000:10000000");
+    EXPECT_EQ(
+      forOne.Limits(1),
+      "no point was saved: it needs 20.0 MB, and of the 25.0 MB that a run may write for its points 5.0 MB are left"
+    );
+    EXPECT_EQ(
+      forOne.stretch->Report(),
+      "Saved points: none new (game 1: it needs 20.0 MB, and of the 25.0 MB that a run may write for its points 5.0 MB "
+      "are left); this run wrote 20.0 MB for points, and may write 25.0 MB, 10% of the free disk"
+    );
+    Points little(folder, kGB / 10, 2, {.largest = 10'000'000, .share = 10});
+    EXPECT_EQ(little.Limits(0), kLittle);
+    EXPECT_EQ(little.Limits(1), kLittle);
+    EXPECT_EQ(
+      little.stretch->Report(),
+      "Saved points: none new (game 0: it needs 20.0 MB, and of the 10.0 MB that a run may write for its points 10.0 "
+      "MB "
+      "are left; 1 more); this run wrote 0.0 MB for points, and may write 10.0 MB, 10% of the free disk"
+    );
+    Points half(folder, kGB / 10, 2, {.largest = 10'000'000, .share = 50});
+    EXPECT_EQ(half.Limits(0), "50000000:12500000");
+    Points none(folder, 10 * kGB, 2, {.share = 0});
+    EXPECT_EQ(none.Limits(0), kNothing);
+    Points shared(folder, 10 * kGB, 1, {.share = 10}, 1000);
+    EXPECT_EQ(shared.Limits(0), "1000000000:499999950") << "Others write on the disk as well.";
+  }
+
+  // headless packs a point while it saves it and stops at its limit by itself. The program keeps one only when headless
+  // called it whole.
+  TEST_F(
+    ReplayTool,
+    OnlyAWholePointIsKept
+  )
+  {
+    const std::string kSaid = "[1] keyframe beat 990: 5000 bytes, packed 4 bytes, saved within 1 ms";
+    int number = 0;
+    std::string report;
+    const auto keep = [&](
+                        const std::map<std::string, std::string>& files,
+                        const std::string& said,
+                        std::optional<long long> differs = std::nullopt
+                      ) {
+      const TemporaryFolder own(std::format("keep{}", ++number));
+      Points run(own, 1'000'000'000);
+      EXPECT_EQ(run.Limits(1), "100000000:50000000");
+      for (const auto& [name, data] : files) {
+        Save(run.game.points / PathOf(name), data);
+      }
+      Stretch::Read(run.game, said);
+      Course course([] {
+        return Checksums{};
+      });
+      course.firstDifference = differs;
+      run.stretch->End(run.game, course);
+      report = run.stretch->Report();
+      const Words kept = NamesIn(run.points / "1" / "new");
+      return Join(kept, " ") + std::format(" {} ", run.stretch->Used()) + Join(course.notes, "; ");
+    };
+    EXPECT_EQ(keep({{"a.bin.zst", "1234"}}, kSaid), "990-5000.point.zst 8 ");
+    EXPECT_EQ(
+      report, "Saved points: 1 new; this run wrote 0.0 MB for points, and may write 100.0 MB, 10% of the free disk"
+    );
+    const std::string no = "no point was saved: ";
+    EXPECT_EQ(keep({{"a.bin.zst.part", "1234"}}, ""), " 4 " + no + "headless ended without a word about it");
+    EXPECT_EQ(keep({{"a.bin.zst.part", "1234"}}, kSaid), " 4 " + no + "headless has not finished it");
+    EXPECT_EQ(keep({{"a.bin.zst", "123"}}, kSaid), " 3 " + no + "it has 3 bytes and not the 4 that headless said");
+    EXPECT_EQ(
+      keep({{"a.bin.zst", "1234"}, {"a.bin.header", "1"}}, kSaid),
+      " 5 " + no + "in its folder is not one file but a.bin.header a.bin.zst"
+    );
+    EXPECT_EQ(
+      keep({{"a.bin.zst", "1234"}}, "[1] keyframe beat 1000: 5000 bytes, packed 4 bytes, saved within 1 ms"),
+      " 4 " + no + "it was saved at beat 1000, not before the stretch"
+    );
+    EXPECT_EQ(keep({}, ""), " 0 " + no + "headless ended without a word about it");
+    EXPECT_EQ(
+      keep({}, "[1] KEYFRAME-FAILED beat 990: packed it is larger than 50000000 bytes"),
+      " 50000000 " + no + "packed it is larger than 50000000 bytes"
+    );
+    EXPECT_EQ(
+      report,
+      "Saved points: none new (game 1: packed it is larger than 50000000 bytes); this run wrote 50.0 MB for points, "
+      "and may write 100.0 MB, 10% of the free disk"
+    );
+    EXPECT_EQ(
+      keep({{"a.bin.zst", "1234"}}, kSaid, 989), " 4 " + no + "the game differs from its recording before beat 991"
+    );
+  }
+
+  TEST_F(
+    ReplayTool,
+    AGameStartsFromNoDamagedPoint
+  )
+  {
+    const auto packed = [](const std::string& data) {
+      const std::unique_ptr<ZSTD_CCtx, std::size_t (*)(ZSTD_CCtx*)> with(ZSTD_createCCtx(), ZSTD_freeCCtx);
+      ZSTD_CCtx_setParameter(with.get(), ZSTD_c_checksumFlag, 1); // as headless has it
+      std::string file(ZSTD_compressBound(data.size()), '\0');
+      file.resize(ZSTD_compress2(with.get(), file.data(), file.size(), data.data(), data.size()));
+      return file;
+    };
+    int number = 0;
+    const auto start = [&](const std::string& file, bool blocked = false) {
+      const TemporaryFolder own(std::format("start{}", ++number));
+      Points run(own, 1'000'000'000);
+      fs::create_directories(run.run);
+      Save(run.points / "1" / "990-4.point.zst", file);
+      if (blocked) { // nothing can be written there, as on a full disk
+        Save(run.run / "from.point" / "file", "");
+      }
+      const Words options = run.Begin(1);
+      const bool resumes = std::ranges::contains(options, "--resume-from");
+      const std::string left =
+        !blocked && fs::exists(run.run / "from.point") ? Load(run.run / "from.point") : "nothing";
+      return std::format("{} {} {} {}", run.game.start, resumes, left, Join(run.notes, "; "));
+    };
+    const std::string damaged =
+      "0 false nothing the saved point 990-4.point.zst is damaged, so the game is played from its start";
+    const std::string whole = packed("1234");
+    EXPECT_EQ(start(whole), "990 true 1234 ");
+    EXPECT_EQ(start("!" + whole.substr(1)), damaged);
+    EXPECT_EQ(start(whole.substr(0, whole.size() - 1)), damaged);
+    EXPECT_EQ(start(packed("12345")), damaged);
+    const std::string full = start(whole, true);
+    EXPECT_TRUE(
+      full.starts_with("0 false nothing ") &&
+      full.ends_with("could not be written, so the game is played from its start")
+    ) << full;
+  }
+
+  // Whatever a fault of theirs may be: the system stops headless from filling the disk with one file, without a signal
+  // that would end it.
+  TEST_F(
+    ReplayTool,
+    TheSystemLimitsTheFilesOfAStretch
+  )
+  {
+    const auto limits = [] {
+      const auto said = platform::process::Run(SCFA_TEST_HEADLESS, {"limits"}, std::chrono::seconds(60));
+      return said ? said->out : said.error();
+    };
+#if SCFA_PLATFORM_POSIX
+    rlimit before{};
+    ASSERT_EQ(getrlimit(RLIMIT_FSIZE, &before), 0);
+    const Words free = Split(limits(), ' ');
+    LimitFiles(folder / "");
+    const Words now = Split(limits(), ' ');
+    ASSERT_EQ(setrlimit(RLIMIT_FSIZE, &before), 0);
+    (void)std::signal(SIGXFSZ, SIG_DFL);
+    ASSERT_TRUE(free.size() == 2 && now.size() == 2);
+    EXPECT_EQ(free[1], "deadly");
+    EXPECT_EQ(now[1], "ignored");
+    EXPECT_LE(std::stoull(now[0]), static_cast<unsigned long long>(fs::space(folder / "").capacity / 2));
+#else
+    LimitFiles(folder / "");
+    EXPECT_EQ(limits(), "no limit of the system");
+#endif
+  }
+
+  // ---- Damaged recordings ----
+
+  /** Hands out made-up files in FAF's place. */
+  class StandInFaf : public Faf
+  {
+  public:
+    StandInFaf()
+      : Faf(0)
+    {}
+
+    /** By the end of the address: what comes at each request, the last again and again. Nothing breaks the connection.
+     */
+    std::map<std::string, std::deque<std::optional<std::string>>> answers;
+
+  protected:
+    int Ask(
+      const std::string& url,
+      const fs::path& to,
+      std::string& why
+    ) override
+    {
+      const auto found = answers.find(url.substr(url.rfind('/') + 1));
+      if (found == answers.end()) {
+        return 404;
+      }
+      auto& all = found->second;
+      const std::optional<std::string> answer = all.front();
+      if (all.size() > 1) {
+        all.pop_front();
+      }
+      if (!answer) {
+        why = "the connection broke";
+        return 0;
+      }
+      Save(to, *answer);
+      return 200;
+    }
+  };
+
+  class PreparerWithoutMaps : public Preparer
+  {
+  public:
+    using Preparer::Preparer;
+    std::optional<fs::path> MapFolder(
+      const std::string&
+    ) override
+    {
+      return std::nullopt;
+    }
+  };
+
+  constexpr std::string_view kInit = "custom_vault_path = ''\nMountDirectory(SHGetFolderPath('LOCAL_APPDATA') .. "
+                                     "'Gas Powered Games/Supreme Commander Forged Alliance', '/preferences')\n";
+
+  std::string ZipWithout(
+    const TemporaryFolder& folder
+  )
+  {
+    ZipWriter zip(folder / "nothing.zip");
+    zip.Add({.name = "readme.txt"}, "no mod_info.lua", false);
+    zip.Finish();
+    return Load(folder / "nothing.zip");
+  }
+
+  // A damaged recording says nothing about the game in it. It is fetched again, and one that stays damaged fails the
+  // check by its name, as a version of M28AI that is not there does. Only what can never be played is left out.
+  TEST_F(
+    ReplayTool,
+    ADamagedRecordingIsFetchedAgainOrNamed
+  )
+  {
+    const std::string whole = Recording();
+    const std::string cut = whole.substr(0, whole.size() - 20);
+    const std::string mod = Number(1) + Table(Told("name") + Told("M28AI") + Told("version") + Number(99));
+    StandInFaf faf;
+    faf.answers = {
+      {"1", {whole}},
+      {"2", {whole}},
+      {"3", {cut}},
+      {"4", {Recording(Stream(), "coop")}},
+      {"5", {std::nullopt, whole}},
+      {"6", {Recording(Stream(Beats(1000), mod))}},
+      {"m28ai.v0099.zip", {ZipWithout(folder)}},
+    };
+
+    // ---- The cache: an earlier run left recording 2 damaged, and called it unsupported ----
+    const fs::path cache = folder / "cache";
+    std::string lines;
+    for (int id = 1; id <= 6; ++id) {
+      lines += std::format("{}\t1000\t2\ta_map\tcached\n", id);
+    }
+    const fs::path corpus = folder / "corpus.tsv.gz";
+    Save(corpus, Gzip(lines));
+    Save(cache / "2.fafreplay", cut);
+    Save(cache / "index.jsonl", "{\"id\": 2, \"state\": \"unsupported\", \"reason\": \"unreadable: cut\"}\n");
+    FillReplays(ReadCorpus(corpus), {.folder = cache, .bucket = 0, .gameVersion = 3841}, faf);
+    std::string found;
+    for (const auto& [id, entry] : ReadIndexes(cache)) {
+      found += std::format("{} {} {}\n", id, entry.String("state"), entry.String("reason"));
+    }
+    EXPECT_EQ(found, "1 ready \n2 ready \n4 unsupported featured mod coop\n5 ready \n6 ready \n");
+
+    // ---- The plan leaves out only what can never be played ----
+    const fs::path planned = folder / "plan.json";
+    ASSERT_EQ(
+      PlanCommand(
+        {"--corpus", TextOf(corpus), "--index", TextOf(cache), "--set", "all", "--jobs", "1", "--out", TextOf(planned)}
+      ),
+      0
+    );
+    const JsonNode plan = LoadJson(planned);
+    std::vector<Shard::Item> items;
+    std::vector<long long> ids;
+    for (const JsonNode& shard : Need(plan, "shards").items) {
+      for (const JsonNode& one : Need(shard, "replays").items) {
+        items.push_back({WholeIn(one, "id"), WholeIn(one, "ticks"), WholeIn(one, "players"), WholeIn(one, "est")});
+        ids.push_back(items.back().id);
+      }
+    }
+    std::ranges::sort(ids);
+    EXPECT_EQ(ids, (std::vector<long long>{1, 2, 3, 5, 6}));
+    ASSERT_EQ(Need(plan, "unsupported").items.size(), 1u);
+    EXPECT_EQ(WholeIn(Need(plan, "unsupported").items[0], "id"), 4);
+
+    // ---- The games, of which 1 was damaged on its way into this job ----
+    Save(cache / "1.fafreplay", cut);
+    Save(folder / "pack/bin/init_ci.lua", kInit);
+    PreparerWithoutMaps preparer({folder / "pack", cache, folder / "maps", folder / "m28", folder / "work", 3841}, faf);
+    Playing how;
+    how.headless = PathOf(SCFA_TEST_HEADLESS);
+    how.out = folder / "results";
+    how.slots = 2;
+    Shard(how, items, preparer, nullptr).Run();
+
+    const auto report = [&] {
+      return ReportCommand(
+        {"--plan", TextOf(planned), "--results", TextOf(how.out), "--out", TextOf(folder / "report")}
+      );
+    };
+    EXPECT_EQ(report(), 1);
+    std::string told;
+    const JsonNode json = LoadJson(folder / "report/report.json");
+    for (const JsonNode& one : Need(json, "replays").items) {
+      told += std::format("{} {}\n", WholeIn(one, "id"), one.String("verdict"));
+    }
+    EXPECT_EQ(told, "1 pass\n2 pass\n3 error\n4 unsupported\n5 pass\n6 error\n");
+    EXPECT_EQ(Written(Need(json, "regressions")), "[3, 6]");
+
+    // ---- The sets: the one that is damaged comes first, and the others are made ready all the same ----
+    Save(folder / "sets/replays.tsv", "replay\n3\n6\n1\n");
+    EXPECT_FALSE(ReadySets(folder / "sets", folder / "pool", preparer));
+    EXPECT_EQ(Join(NamesIn(folder / "pool"), " "), "1.scfareplay");
+  }
+
+  // Windows only begins to end a program when it is told to, and a big one takes a while.
+  TEST_F(
+    ReplayTool,
+    AProgramHasEndedWhenItIsStopped
+  )
+  {
+    for (int n = 0; n < 5; ++n) {
+      const fs::path said = folder / std::format("said{}.txt", n);
+      auto child = platform::process::Child::Spawn(SCFA_TEST_HEADLESS, {"differs"}, TextOf(folder / ""), TextOf(said));
+      ASSERT_TRUE(child) << child.error();
+      while ((*child)->Running() && LoadIfThere(said).value_or("").empty()) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+      }
+      ASSERT_TRUE((*child)->Running());
+      (*child)->Stop(std::chrono::milliseconds(0));
+      EXPECT_FALSE((*child)->Running());
+      EXPECT_TRUE(fs::remove(said));
+    }
+  }
+
+  // A game that differs is stopped there. Its last words are read and its folder goes only when it has ended: until
+  // then Windows lets nobody delete what it writes.
+  TEST_F(
+    ReplayTool,
+    AGameThatDiffersIsStoppedAndLeavesNothing
+  )
+  {
+    StandInFaf faf;
+    Save(folder / "cache/1.fafreplay", Recording());
+    Save(folder / "pack/bin/init_ci.lua", kInit);
+    PreparerWithoutMaps preparer(
+      {folder / "pack", folder / "cache", folder / "maps", folder / "m28", folder / "work", 3841}, faf
+    );
+    Playing how;
+    how.headless = PathOf(SCFA_TEST_HEADLESS);
+    how.out = folder / "results";
+    how.engineArgs = "differs";
+    const auto began = std::chrono::steady_clock::now();
+    Shard(how, {{.id = 1, .ticks = 1000, .players = 2, .seconds = 1}}, preparer, nullptr).Run();
+    EXPECT_LT(std::chrono::steady_clock::now() - began, std::chrono::seconds(40));
+    const auto results = LoadIfThere(folder / "results/results.jsonl");
+    ASSERT_TRUE(results);
+    EXPECT_NE(results->find("\"verdict\": \"desync\", \"first_beat\": 500"), std::string::npos) << *results;
+    EXPECT_TRUE(fs::exists(folder / "results/logs/1.out"));
+    EXPECT_EQ(Join(NamesIn(folder / "work/run"), " "), "");
+    EXPECT_EQ(Join(NamesIn(folder / "pack/bin"), " "), "init_ci.lua");
+  }
+
+  // ---- Recordings ----
+
+  TEST_F(
+    ReplayTool,
+    ARecordingIsReadAndCut
+  )
+  {
+    using std::string_literals::operator""s;
+    const std::string messages =
+      Beats(499) + Checksum(0, 'a', 450) + Beats(1) + Checksum(0, 'b', 500) + Checksum(1, 'c', 500) + Beats(500);
+    const std::string stream = Stream(messages, "", Told("Divisions") + "\3\1"s + Told("UnitCap") + Told("1000"));
+    const Head head = ReadHead(stream);
+    EXPECT_EQ(head.version, "Supreme Commander v1.50.3841");
+    EXPECT_EQ(head.map, "a_map");
+    EXPECT_TRUE(head.matchmaker);
+    EXPECT_EQ(Written(head.game), "{\"unit_cap\": 1000, \"map_size\": null, \"armies\": 2, \"ai_armies\": 0}");
+    EXPECT_EQ(BeatsOf(stream), 1000);
+    const Checksums all = ChecksumsOf(stream);
+    ASSERT_EQ(all.size(), 2u);
+    const Checksums::mapped_type at500 = {{std::string(32, 'b'), {"Somebody"}}, {std::string(32, 'c'), {"Other"}}};
+    EXPECT_EQ(all.at(500), at500);
+    EXPECT_EQ(BeatsOf(CutAt(stream, 500)), 500);
+    EXPECT_EQ(ChecksumsOf(CutAt(stream, 500)).size(), 1u) << "The checksums of beat 500 come behind it.";
+    EXPECT_THROW((void)CutAt(stream, 1001), Failure);
+    EXPECT_THROW((void)BeatsOf(stream.substr(0, stream.size() - 1)), Failure);
+  }
+
+  // ---- Plans and reports ----
+
+  // corpus.py puts these games into the lists that `plan` reads, and parity.py plays them at home. One that is only in
+  // the program would leave the core set without a word.
+  TEST_F(
+    ReplayTool,
+    ThePythonFilesNameTheSameSets
+  )
+  {
+    for (const char* file : {"tools/parity-data/common.py", "tools/replay-parity/parity.py"}) {
+      const std::string text = Load(fs::path(SCFA_SOURCE_DIR) / file);
+      for (const auto& [name, set] : {std::pair{"\nCORE_SET = [", CoreSet()}, {"\nEXTENDED_SET = [", ExtendedSet()}}) {
+        const std::size_t begin = text.find(name);
+        ASSERT_NE(begin, std::string::npos) << file << name;
+        const std::size_t first = begin + std::string_view(name).size();
+        std::string listed;
+        std::ranges::copy_if(
+          text.substr(first, text.find(']', first) - first), std::back_inserter(listed), [](char letter) {
+          return letter == ',' || (letter >= '0' && letter <= '9');
+        }
+        );
+        std::string wanted;
+        for (const long long id : set) {
+          wanted += std::format("{}{}", wanted.empty() ? "" : ",", id);
+        }
+        EXPECT_EQ(listed, wanted) << file << name;
+      }
+    }
+  }
+
+  // The sets that are drawn stay the same ones: a failure that is new then means a change of the engine.
+  TEST_F(
+    ReplayTool,
+    ASeedDrawsTheReplaysThatItAlwaysDrew
+  )
+  {
+    std::vector<long long> ids = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9};
+    Shuffle(ids, 1);
+    EXPECT_EQ(ids, (std::vector<long long>{6, 8, 9, 7, 5, 3, 0, 4, 1, 2}));
+    ids = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9};
+    Shuffle(ids, 123'456'789'012);
+    EXPECT_EQ(ids, (std::vector<long long>{2, 8, 5, 7, 9, 3, 1, 4, 0, 6}));
+  }
+
+  TEST_F(
+    ReplayTool,
+    ABinHoldsWhatItsJobHasTimeFor
+  )
+  {
+    std::vector<Planned> replays;
+    for (const long long seconds : {10, 60, 50, 30, 40}) {
+      replays.push_back({.game = {.id = seconds}, .m28 = {}, .indexed = true, .seconds = seconds});
+    }
+    std::vector<Bin> bins = Pack(replays, 100, 7);
+    const auto shown = [&] {
+      std::string text;
+      for (const Bin& bin : bins) {
+        text += std::format("{}:", bin.seconds);
+        for (const Planned& one : bin.replays) {
+          text += std::format(" {}", one.seconds);
+        }
+        text += '\n';
+      }
+      return text;
+    };
+    EXPECT_EQ(shown(), "100: 60 40\n90: 50 30 10\n");
+    Spread(bins, 5, 2);
+    EXPECT_TRUE(
+      std::ranges::all_of(bins, [](const Bin& bin) {
+      return bin.replays.size() <= 2;
+    })
+    ) << shown();
+  }
+
+  TEST_F(
+    ReplayTool,
+    AFailureThatIsExpectedDoesNotCount
+  )
+  {
+    const auto result = [](long long id, const char* verdict) {
+      return Object({{"id", Whole(id)}, {"verdict", scfa::online::JsonString(verdict)}});
+    };
+    const JsonNode plan = *scfa::online::ParseJson(
+      R"({"settings": {"which": "core", "game_version": "3841"}, "unsupported": [], "not_scheduled": [], "shards": )"
+      R"([{"shard": 0, "replays": [{"id": 1}, {"id": 2}, {"id": 3}, {"id": 4}]}]})"
+    );
+    const JsonNode expected = *scfa::online::ParseJson(
+      R"({"2": {"verdict": "desync", "note": "known"}, "3": {"verdict": "desync", "note": "known"}})"
+    );
+    const Report report =
+      Judge(plan, {result(1, "desync"), result(1, "pass"), result(2, "desync"), result(3, "crash")}, expected, "Title");
+    EXPECT_EQ(report.regressions, (std::vector<long long>{3, 4}))
+      << "Another verdict than the expected one, and a replay of which nobody heard:\n"
+      << report.text;
+  }
+
+  // ---- The rest ----
+
+  TEST_F(
+    ReplayTool,
+    OptionsForTheEngineAreSplitAsAShellDoes
+  )
+  {
+    EXPECT_EQ(ShellWords("/a  'b c' \"d \\\" e\" f\\ g ''"), (Words{"/a", "b c", "d \" e", "f g", ""}));
+    EXPECT_THROW((void)ShellWords("/a 'b"), Failure);
+  }
+
+  TEST_F(
+    ReplayTool,
+    NoNameInAZipLeadsOutOfItsFolder
+  )
+  {
+    ZipWriter zip(folder / "out.zip");
+    zip.Add({.name = "../outside.txt"}, "x", true);
+    zip.Finish();
+    EXPECT_THROW(Unzip(folder / "out.zip", folder / "in"), Failure);
+    EXPECT_FALSE(fs::exists(folder / "outside.txt"));
+  }
+
+  TEST_F(
+    ReplayTool,
+    APlaceOfAPatternTakesWhatItNames
+  )
+  {
+    const auto found = Match("[r1] beats=12 last-beat=-3 game-over=True", "] beats=%d last-beat=%d game-over=%w");
+    ASSERT_TRUE(found);
+    EXPECT_EQ(Join(Words(found->begin(), found->end()), " "), "12 -3 True");
+    EXPECT_FALSE(Match("beat x", "beat %d"));
+    EXPECT_EQ(WholeOf("28139736"), 28139736);
+    EXPECT_THROW((void)WholeOf("12a"), Failure);
+  }
+} // namespace

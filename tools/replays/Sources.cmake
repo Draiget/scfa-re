@@ -1,0 +1,8 @@
+# The sources of scfa_replays but Main.cpp: its tests are built from them too (tests/launch/CMakeLists.txt).
+
+# Engine addition: https://github.com/Draiget/scfa-re/issues/908
+set(SCFA_REPLAYS_SOURCES "")
+foreach(_scfa_source Corpus Course Faf Files Measure Options Pack Plan Prepare Prewarm Recording
+  Report Shard ShardCommand Stage Stretch Text Zip)
+  list(APPEND SCFA_REPLAYS_SOURCES "${CMAKE_CURRENT_LIST_DIR}/${_scfa_source}.cpp")
+endforeach()
