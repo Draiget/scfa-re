@@ -58,6 +58,7 @@
 #include "moho/misc/CDiskWatch.h"
 #include "moho/net/CRejoinFeed.h"
 #include "moho/net/LauncherLink.h"
+#include "moho/net/NetlinkPeers.h"
 #include "moho/net/Common.h"
 #include "moho/app/BackgroundRule.h"
 #include "moho/app/BugReport.h"
@@ -1900,6 +1901,7 @@ void CScApp::Destroy()
   moho::ONLINE_Shutdown(); // Added in our engine implementation (in-game launcher), before launcher link goes
   moho::SIMULATE_Stop();   // Added in our engine implementation (issue #720): this PC's simulating program ends too
   moho::LAUNCHLINK_Shutdown();
+  moho::NETLINK_EndLibrary();          // Added in our engine implementation (issue #916)
   moho::STEAM_Stop();                  // Added in our engine implementation (issue #560)
   moho::ui_texture_prefetch::OnExit(); // Added in our engine implementation (ui_TexturePrefetch)
   moho::UI_Exit();
