@@ -1110,10 +1110,12 @@ endif()
 add_test(NAME modern_lighting_patch COMMAND scfa_modern_lighting_tests)
 
 # The map environment's arithmetic (src/moho/render/environment/EnvironmentModel, docs/modding/MAP_ENVIRONMENT.md):
-# the hour from game time, the light at an hour, weather programmes, fog at dawn, exposure at night. Pure C++.
+# the hour from game time, the light at an hour, weather programmes, fog at dawn, exposure at night; and the weather's
+# time, which stands in a pause (src/moho/render/WeatherClock.h). Pure C++.
 #
 #   cmake --build --preset clang-x64-release --target scfa_environment_tests
 add_executable(scfa_environment_tests EXCLUDE_FROM_ALL environment/EnvironmentModelTests.cpp
+               environment/WeatherClockTests.cpp
                ${CMAKE_SOURCE_DIR}/src/moho/render/environment/EnvironmentModel.cpp
                ${CMAKE_SOURCE_DIR}/src/moho/render/environment/EnvironmentSpec.cpp)
 target_include_directories(scfa_environment_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)

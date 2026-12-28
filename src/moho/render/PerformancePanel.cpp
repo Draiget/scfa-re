@@ -415,20 +415,6 @@ namespace moho::perfpanel
       return std::chrono::duration<double>(Clock::now().time_since_epoch()).count();
     }
 
-    /** Its steps stand: a pause, or the game's end, after which none comes any more. */
-    [[nodiscard]] bool Paused(
-      const CWldSession& session
-    ) noexcept
-    {
-      if (session.IsGameOver != 0) {
-        return true;
-      }
-      if (session.IsReplay) {
-        return session.mReplayIsPaused != 0;
-      }
-      return (session.mRequestingPauseState != 0 ? session.mRequestingPause : session.mSessionPauseStateA) != 0;
-    }
-
     [[nodiscard]] Usage ReadNow(
       const double now
     )
@@ -461,7 +447,7 @@ namespace moho::perfpanel
           usage.gameTick = static_cast<double>(session->mGameTick) +
             static_cast<double>(std::clamp(session->mTimeSinceLastTick, 0.0f, 1.0f));
         }
-        usage.paused = Paused(*session);
+        usage.paused = session->IsStanding();
         usage.over = session->IsGameOver != 0;
         if (ISTIDriver* const driver = WLD_GetDriver(); driver != nullptr) {
           if (CClientManagerImpl* const clients = driver->GetClientManager(); clients != nullptr) {
@@ -534,7 +520,7 @@ namespace moho::perfpanel
       if (lanes.active) {
         net.server = true;
         const CWldSession* const played = WLD_GetActiveSession();
-        net.paused = played != nullptr && Paused(*played);
+        net.paused = played != nullptr && played->IsStanding();
         net.depth = lanes.interp.depth;
         net.target = lanes.interp.target;
         net.starved = lanes.interp.underruns + lanes.interp.stalls;
@@ -558,7 +544,7 @@ namespace moho::perfpanel
       net.coming = sample.mPending;
       net.queued = sample.mQueued;
       const CWldSession* const session = WLD_GetActiveSession();
-      net.paused = session != nullptr && Paused(*session);
+      net.paused = session != nullptr && session->IsStanding();
       net.wait = static_cast<Wait>(std::clamp(sample.mWaitKind, 0, static_cast<int>(Wait::Answer)));
       for (const CSimDriver::SNetGraphPeer& peer : sample.mPeers) {
         if (peer.mClient == sample.mLocalClient || !IsPlayer(session, peer, sample)) {

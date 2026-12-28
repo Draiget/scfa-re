@@ -6085,7 +6085,7 @@
    "default": "60",
    "startup": "`/con`",
    "applies": "live",
-   "text": "`ren_Weather`: seconds of wall-clock time for the ground to become fully wet or snowed over; it dries or thaws over twice that; 0 at once",
+   "text": "`ren_Weather`: seconds of real time, none of it in a pause, for the ground to become fully wet or snowed over; it dries or thaws over twice that; 0 at once",
    "group": "Sky, fog and weather"
   },
   {

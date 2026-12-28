@@ -33,6 +33,7 @@
 #include "moho/render/d3d/ShaderVar.h"
 #include "moho/terrain/MediumFidelityTerrain.h"
 #include "moho/sim/CWldMap.h"
+#include "moho/sim/CWldSession.h"
 #include "moho/sim/STIMap.h"
 
 namespace moho
@@ -58,7 +59,8 @@ namespace moho
     );
     TConVar<float> gTConVar_ren_WeatherRampSeconds(
       "ren_WeatherRampSeconds",
-      "ren_Weather: seconds of wall-clock time for the ground to become fully wet or snowed over (60 the default); it "
+      "ren_Weather: seconds of real time, none of it in a pause, for the ground to become fully wet or snowed over (60 "
+      "the default); it "
       "dries or thaws over twice that. 0 at once.",
       &ren_WeatherRampSeconds
     );
@@ -134,9 +136,9 @@ namespace moho
       look[3] = std::clamp(ren_WeatherPuddles, 0.0f, 3.0f);
     }
 
-    constexpr int kRain = 1;
-    constexpr int kSnow = 2;
-    constexpr int kStorm = 3;
+    constexpr int kRain = WeatherClock::kRain;
+    constexpr int kSnow = WeatherClock::kSnow;
+    constexpr int kStorm = WeatherClock::kStorm;
 
     /** The kind to draw now: the player's own choice, or the map environment's for "from the map" and "changing". */
     [[nodiscard]] int ActiveKind()
@@ -415,11 +417,9 @@ namespace moho
       return false;
     }
     if (device != mDevice) {
-      const float wetness = mWetness;
-      const float snow = mSnow;
+      const WeatherClock clock = mClock; // the weather goes on where it was
       *this = Weather();
-      mWetness = wetness;
-      mSnow = snow;
+      mClock = clock;
       mDevice = device;
       const auto* const context = device->GetDeviceContext();
       if (context != nullptr && context->mDeviceType == scfa::gal::DeviceApi::Direct3D9) {
@@ -504,9 +504,8 @@ namespace moho
 
   bool Weather::IsActive()
   {
-    if (ActiveKind() <= 0 && mWetness <= 0.0f && mSnow <= 0.0f) {
-      mFalling = 0.0f;
-      mLastSeconds = -1.0;
+    if (ActiveKind() <= 0 && mClock.Wetness() <= 0.0f && mClock.Snow() <= 0.0f) {
+      mClock.Reset();
       return false;
     }
     if (!IsSupported()) {
@@ -519,34 +518,9 @@ namespace moho
   void Weather::Advance()
   {
     const double now = std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
-    if (mLastSeconds < 0.0) {
-      mLastSeconds = now;
-      mNextFlash = now + 3.0;
-    }
-    const double elapsed = std::clamp(now - mLastSeconds, 0.0, 0.25);
-    if (elapsed <= 0.0) {
-      return; // the second view of a frame
-    }
-    mLastSeconds = now;
-    mSeconds += elapsed;
-
-    const int kind = ActiveKind();
+    const CWldSession* const session = WLD_GetActiveSession();
     const float ramp = std::max(Environment::Get().WeatherRamp(ren_Weather, ren_WeatherRampSeconds), 0.0f);
-    const float rise = ramp <= 0.0f ? 1.0f : static_cast<float>(elapsed) / ramp;
-    const float fall = ramp <= 0.0f ? 1.0f : static_cast<float>(elapsed) / (2.0f * ramp);
-    const bool raining = kind == kRain || kind == kStorm;
-    mWetness = std::clamp(mWetness + (raining ? rise : -fall), 0.0f, 1.0f);
-    mSnow = std::clamp(mSnow + (kind == kSnow ? rise : -fall), 0.0f, 1.0f);
-    // What is in the air comes and goes over a few seconds; the fog and the haze thicken with it (Atmosphere).
-    mFalling += ((kind != 0 ? 1.0f : 0.0f) - mFalling) * std::min(static_cast<float>(elapsed) / 4.0f, 1.0f);
-
-    // Lightning: a flash every 5 to 14 seconds in a storm, with a second flicker.
-    mFlash = std::max(0.0f, mFlash - static_cast<float>(elapsed) * 5.0f);
-    if (kind == kStorm && now >= mNextFlash) {
-      mFlash = 1.0f;
-      std::uniform_real_distribution<double> gap(5.0, 14.0);
-      mNextFlash = now + gap(mRandom);
-    }
+    mClock.Advance(now, session != nullptr && session->IsStanding(), ActiveKind(), ramp);
   }
 
   void Weather::PrepareHeights()
@@ -617,7 +591,7 @@ namespace moho
   )
   {
     mGroundSnowDrawn = false;
-    if (!mSupported || mSnow <= 0.0f || !gSnowGroundBuilt) {
+    if (!mSupported || mClock.Snow() <= 0.0f || !gSnowGroundBuilt) {
       return;
     }
     WeatherVariables& vars = Variables();
@@ -627,7 +601,7 @@ namespace moho
     const scfa::gal::RenderProfileScope profile("WeatherSnow"); // FAF instrumentation (scfa/gal/RenderProfiler.h)
     const int kind = ActiveKind();
     const float dim = kind == kStorm ? 0.22f : kind == kRain ? 0.12f : 0.0f;
-    const float data[] = {mWetness, mSnow, mFlash, dim};
+    const float data[] = {mClock.Wetness(), mClock.Snow(), mClock.Flash(), dim};
     vars.ground.mEffectVariable->SetFloatArray(4U, data);
     if (vars.snowParams.Exists()) {
       // The wind from the north-north-east, the way the flakes drift; the HDR pass's curve the snow's colour allows
@@ -663,7 +637,7 @@ namespace moho
     }
     const int kind = ActiveKind();
     const float dim = kind == kStorm ? 0.22f : kind == kRain ? 0.12f : 0.0f;
-    if (mWetness <= 0.0f && mSnow <= 0.0f && mFlash <= 0.0f && dim <= 0.0f) {
+    if (mClock.Wetness() <= 0.0f && mClock.Snow() <= 0.0f && mClock.Flash() <= 0.0f && dim <= 0.0f) {
       return;
     }
     const scfa::gal::RenderProfileScope profile("WeatherSurface"); // FAF instrumentation (scfa/gal/RenderProfiler.h)
@@ -671,11 +645,11 @@ namespace moho
     const bool groundSnow = mGroundSnowDrawn;
     mGroundSnowDrawn = false;
     if (ground.Exists()) {
-      const float data[] = {mWetness, mSnow, mFlash, dim};
+      const float data[] = {mClock.Wetness(), mClock.Snow(), mClock.Flash(), dim};
       ground.mEffectVariable->SetFloatArray(4U, data);
     }
     if (mUseQuads) {
-      if (ground.Exists() && (mWetness > 0.0f || mFlash > 0.0f || dim > 0.0f)) {
+      if (ground.Exists() && (mClock.Wetness() > 0.0f || mClock.Flash() > 0.0f || dim > 0.0f)) {
         if (ShaderVar& wetLook = Variables().wetLook; wetLook.Exists()) {
           float look[4]{};
           ReadWetLook(look, false);
@@ -710,15 +684,15 @@ namespace moho
     constants.eye[1] = camera.inverseView.r[3].y;
     constants.eye[2] = camera.inverseView.r[3].z;
     std::copy(light.sun, light.sun + 3, constants.sun);
-    constants.sun[3] = mFlash;
+    constants.sun[3] = mClock.Flash();
     std::copy(light.sunColor, light.sunColor + 3, constants.sunColor);
-    constants.sunColor[3] = mWetness;
+    constants.sunColor[3] = mClock.Wetness();
     std::copy(light.ambient, light.ambient + 3, constants.ambient);
-    constants.ambient[3] = mSnow;
+    constants.ambient[3] = mClock.Snow();
     std::copy(light.sky, light.sky + 3, constants.skyTint);
     constants.skyTint[3] = dim;
     constants.fall[3] = kind == kRain || kind == kStorm
-      ? std::max(static_cast<float>(std::fmod(mSeconds, 3600.0)), 1.0e-3f)
+      ? std::max(static_cast<float>(std::fmod(mClock.Seconds(), 3600.0)), 1.0e-3f)
       : 0.0f; // the rain rings' clock; 0: no rings
     constants.grid[0] = static_cast<float>(mFieldWidth);
     constants.grid[1] = static_cast<float>(mFieldHeight);
@@ -731,12 +705,12 @@ namespace moho
     std::copy(light.mapAmbience, light.mapAmbience + 3, constants.mapAmbience);
     std::copy(Environment::Get().DisplayTint(), Environment::Get().DisplayTint() + 3, constants.dayTint);
     // how hard rain falls now: the streams down units' sides and the drops bursting on the ground go by it
-    constants.mapAmbience[3] = kind == kStorm ? mFalling : kind == kRain ? 0.7f * mFalling : 0.0f;
+    constants.mapAmbience[3] = kind == kStorm ? mClock.Falling() : kind == kRain ? 0.7f * mClock.Falling() : 0.0f;
     std::copy(light.shadowFill, light.shadowFill + 3, constants.shadowParams + 1);
     ReadWetLook(constants.wetLook, frame != nullptr);
     // The sun's shadow texture, so a taller unit's shadow falls on the snow on units.
     ID3DRenderTarget::SurfaceHandle shadowSurface{};
-    if (shadow != nullptr && shadow->mShadowCameraValid && mSnow > 0.0f) {
+    if (shadow != nullptr && shadow->mShadowCameraValid && mClock.Snow() > 0.0f) {
       // The raw map (depth in red, 0 in green on meshes), not the variance-blurred copy the shipped lookups read.
       std::shared_ptr<CD3DRenderTarget> shadowTexture;
       if (shadow->GetShadowMap(shadowTexture); shadowTexture) {
@@ -782,7 +756,7 @@ namespace moho
     draw.instanceCount = 1U;
     mDevice->DrawGpuProgram(draw);
     // The added light: wet ground's reflections, and snow's colour above 1 at a low HDR exposure.
-    if (mWetness > 0.0f || mSnow > 0.0f) {
+    if (mClock.Wetness() > 0.0f || mClock.Snow() > 0.0f) {
       draw.program = mSpecular.get();
       mDevice->DrawGpuProgram(draw);
     }
@@ -795,7 +769,7 @@ namespace moho
     const int kind = ActiveKind();
     if (
       !mSupported || !mLastSurfaceValid || mSurfaceBuffer == nullptr || (kind != kRain && kind != kStorm) ||
-      mWetness <= 0.0f
+      mClock.Wetness() <= 0.0f
     ) {
       return;
     }
@@ -884,7 +858,7 @@ namespace moho
       constants.box[axis] = eye[axis] + forward[axis] * size * 0.6f - size * 0.5f;
     }
     constants.box[3] = size;
-    const float time = static_cast<float>(std::fmod(mSeconds, 3600.0));
+    const float time = static_cast<float>(std::fmod(mClock.Seconds(), 3600.0));
     if (snow) {
       constants.fall[0] = 0.6f;
       constants.fall[1] = -2.2f;
@@ -901,7 +875,7 @@ namespace moho
     constants.particle[2] = 0.035f;
     constants.particle[3] = snow ? 0.85f : (kind == kStorm ? 0.38f : 0.3f);
     std::copy(light.sun, light.sun + 3, constants.sun);
-    constants.sun[3] = mFlash;
+    constants.sun[3] = mClock.Flash();
     std::copy(light.sunColor, light.sunColor + 3, constants.sunColor);
     std::copy(light.ambient, light.ambient + 3, constants.ambient);
     std::copy(light.sky, light.sky + 3, constants.skyTint);

@@ -837,6 +837,11 @@ namespace moho
     return (mRequestingPauseState != 0u ? mRequestingPause : mSessionPauseStateA) != 0u;
   }
 
+  bool CWldSession::IsStanding() const noexcept
+  {
+    return IsGameOver != 0u || IsPausedOrPausing();
+  }
+
   void CWldSession::RequestPause()
   {
     // Added in our engine implementation: a paused game takes no second request.
