@@ -28,7 +28,7 @@ namespace moho
     std::uint8_t unknown04_0F[0x0C]{};
     std::uint32_t maxSegments = 0U;
     void* mappedVertexData = nullptr;
-    void* cpuVertices = nullptr;        // Added for ren_TrailBatch: retained STrailVertex (0x34 B) copy
+    void* cpuVertices = nullptr;        // ren_TrailBatch: our own copy of the vertices
     std::uint64_t writeGeneration = 0U; // Bumped on every upload into cpuVertices (prevents ABA cache hits)
   };
 

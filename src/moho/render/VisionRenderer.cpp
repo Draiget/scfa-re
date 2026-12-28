@@ -221,13 +221,13 @@ namespace moho
     &ren_FogCover
   );
 
-  float ren_FogClusterEps = 1.0f;
+  float ren_FogClusterEps = 0.0f;
 
   TConVar<float> gTConVar_ren_FogClusterEps(
     "ren_FogClusterEps",
     "With ren_FogCover: maximum radius expansion (in map units, capped at 5% of the cluster's base radius) allowed "
-    "when merging nearby vision emitters into one cluster. 0 keeps the exact sight outline; 1.0 (the default) cuts "
-    "dense moving swarms sharply without hiding visible pixels.",
+    "when merging nearby vision emitters into one cluster. 0 (the default) keeps the exact sight outline; 1.0 draws "
+    "far fewer circles for a dense swarm, and its outline can move by a unit from beat to beat.",
     &ren_FogClusterEps
   );
 } // namespace moho

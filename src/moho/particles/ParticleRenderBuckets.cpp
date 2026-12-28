@@ -4,6 +4,7 @@
 
 #include <utility>
 #include <algorithm>
+#include <bit>
 #include <cmath>
 #include <cstddef>
 #include <cstring>
@@ -25,6 +26,7 @@
 #include "moho/particles/SWorldBeam.h"
 #include "moho/particles/SWorldParticle.h"
 #include "moho/particles/SWorldTrail.h"
+#include "moho/particles/TrailGather.h"
 #include "moho/render/d3d/CD3DDevice.h"
 #include "moho/render/ID3DVertexSheet.h"
 #include "moho/render/ID3DVertexStream.h"
@@ -1422,6 +1424,14 @@ namespace moho
     }
   }
 
+  bool ren_TrailBatch = false;
+  TConVar<bool> gTConVar_ren_TrailBatch(
+    "ren_TrailBatch",
+    "Gather active trail segments of each bucket into one shared GPU vertex sheet to cut EffTrails draw calls. "
+    "0 (the default) keeps one draw call per pooled STrailSegmentBuffer.",
+    &ren_TrailBatch
+  );
+
   /**
    * Uploads a bounded batch of pending trail payloads into one trail work-item
    * instance stream for the current frame.
@@ -1478,7 +1488,11 @@ namespace moho
     }
 
     auto* out = static_cast<STrailVertex*>(lockedVertices);
-    if (segmentBuffer->cpuVertices == nullptr && segmentBuffer->maxSegments > 0U) {
+    // Only from the buffer's first segment on: a copy begun later would miss the earlier ones.
+    if (
+      ren_TrailBatch && segmentBuffer->cpuVertices == nullptr && segmentBuffer->maxSegments > 0U &&
+      workItem.mRenderStartIndex == 0U
+    ) {
       segmentBuffer->cpuVertices = ::operator new(
         static_cast<std::size_t>(segmentBuffer->maxSegments) * kTrailSegmentVertexCount * sizeof(STrailVertex)
       );
@@ -1508,11 +1522,14 @@ namespace moho
       trail->mEndAge += frameStep;
       trail->mEmitterAge += frameStep;
 
-      PackTrailSegmentQuadVertices(out, *trail);
       if (cpuOut != nullptr && cpuRemaining > 0U) {
-        std::memcpy(cpuOut, out, kTrailSegmentVertexCount * sizeof(STrailVertex));
+        // Packed in our own memory first: on Direct3D 9 and 11 `out` is the card's, which is slow to read.
+        PackTrailSegmentQuadVertices(cpuOut, *trail);
+        std::memcpy(out, cpuOut, kTrailSegmentVertexCount * sizeof(STrailVertex));
         cpuOut += kTrailSegmentVertexCount;
         --cpuRemaining;
+      } else {
+        PackTrailSegmentQuadVertices(out, *trail);
       }
       out += kTrailSegmentVertexCount;
     }
@@ -1609,24 +1626,13 @@ namespace moho
     return true;
   }
 
-  /**
-   * Selects the trail technique, then renders active trail work items in order
-   * when the current bucket is allowed to draw.
-   */
-  bool ren_TrailBatch = true;
-  TConVar<bool> gTConVar_ren_TrailBatch(
-    "ren_TrailBatch",
-    "Gather active trail segments of each bucket into one shared GPU vertex sheet to cut EffTrails draw calls. "
-    "0 restores one draw call per pooled STrailSegmentBuffer.",
-    &ren_TrailBatch
-  );
-
   namespace
   {
     struct TrailGatherChunk
     {
       ID3DVertexSheet* sheet = nullptr;
       std::int32_t segCount = 0;
+      std::int32_t capacity = 0; // segments the sheet has room for
     };
 
     struct TrailGatherCache
@@ -1661,8 +1667,9 @@ namespace moho
 
     std::unordered_map<const STrailRenderBucket*, TrailGatherCache>& TrailGatherCaches()
     {
-      static std::unordered_map<const STrailRenderBucket*, TrailGatherCache> sCaches;
-      return sCaches;
+      // Never destroyed: the world's buckets go when the program ends, and each still asks to be forgotten here.
+      static auto* const sCaches = new std::unordered_map<const STrailRenderBucket*, TrailGatherCache>();
+      return *sCaches;
     }
 
     CD3DDevice*& TrailGatherDevice()
@@ -1719,106 +1726,88 @@ namespace moho
           return false;
         }
 
-        const auto ensureChunk = [&](const std::size_t index) -> TrailGatherChunk* {
-          while (cache.chunks.size() <= index) {
-            ID3DVertexSheet* const sheet = resources->NewVertexSheet(
-              1U, static_cast<int>(kSharedTrailQuadCapacity * kTrailVerticesPerSegment), format
-            );
-            if (sheet == nullptr) {
-              return nullptr;
-            }
-            cache.chunks.push_back(TrailGatherChunk{sheet, 0});
-          }
-          return &cache.chunks[index];
-        };
-
-        std::size_t chunkIndex = 0U;
-        std::int32_t chunkSegs = 0;
-        TrailGatherChunk* activeChunk = nullptr;
-        ID3DVertexStream* stream = nullptr;
-        STrailVertex* dst = nullptr;
-
-        const auto flushLock = [&]() {
-          if (stream != nullptr && dst != nullptr) {
-            stream->Unlock();
-            activeChunk->segCount = chunkSegs;
-            ++chunkIndex;
-          }
-          stream = nullptr;
-          dst = nullptr;
-          activeChunk = nullptr;
-          chunkSegs = 0;
-        };
-
-        const auto failRebuild = [&]() -> bool {
-          if (stream != nullptr && dst != nullptr) {
-            stream->Unlock();
-          }
-          stream = nullptr;
-          dst = nullptr;
-          activeChunk = nullptr;
-          cache.activeChunks = 0U;
-          cache.signature = 0U;
-          return false;
-        };
-
-        const auto ensureLocked = [&]() -> bool {
-          if (dst != nullptr) {
-            return true;
-          }
-          activeChunk = ensureChunk(chunkIndex);
-          if (activeChunk == nullptr || activeChunk->sheet == nullptr) {
-            return false;
-          }
-          stream = activeChunk->sheet->GetVertStream(0U);
-          if (stream == nullptr) {
-            return false;
-          }
-          dst = static_cast<STrailVertex*>(
-            stream->Lock(0, static_cast<int>(kSharedTrailQuadCapacity * kTrailVerticesPerSegment), true, false)
-          );
-          if (dst == nullptr) {
-            stream = nullptr;
-            return false;
-          }
-          return true;
-        };
-
-        for (SParticleRenderWorkItem* const workItem : bucket.activeWorkItems) {
+        // The live segments of each buffer, clamped to what it can hold.
+        std::vector<TrailRun> runs;
+        std::vector<const STrailVertex*> sources;
+        for (const SParticleRenderWorkItem* const workItem : bucket.activeWorkItems) {
           if (workItem == nullptr || workItem->mParticleBuffer == nullptr) {
             continue;
           }
-          auto* const buf = static_cast<STrailSegmentBuffer*>(workItem->mParticleBuffer);
-          if (buf->cpuVertices == nullptr || buf->maxSegments == 0U) {
+          const auto* const buf = static_cast<const STrailSegmentBuffer*>(workItem->mParticleBuffer);
+          const std::uint32_t end = std::min(workItem->mRenderStartIndex, buf->maxSegments);
+          if (workItem->mIntervalCursor >= end) {
             continue;
           }
-          std::uint32_t startSeg = workItem->mIntervalCursor;
-          if (startSeg >= buf->maxSegments) {
-            continue;
+          if (buf->cpuVertices == nullptr) {
+            return false; // filled while the switch was off: no copy to gather from
           }
-          const std::uint32_t endSeg = std::min(workItem->mRenderStartIndex, buf->maxSegments);
-          std::uint32_t remaining = (endSeg > startSeg) ? (endSeg - startSeg) : 0U;
-          while (remaining > 0U) {
-            const std::uint32_t room =
-              static_cast<std::uint32_t>(kSharedTrailQuadCapacity) - static_cast<std::uint32_t>(chunkSegs);
-            const std::uint32_t take = std::min(remaining, room);
-            if (!ensureLocked()) {
-              return failRebuild();
-            }
-            const auto* const src =
-              static_cast<const STrailVertex*>(buf->cpuVertices) + (startSeg * kTrailSegmentVertexCount);
-            std::memcpy(dst, src, static_cast<std::size_t>(take) * kTrailSegmentVertexCount * sizeof(STrailVertex));
-            dst += take * kTrailSegmentVertexCount;
-            chunkSegs += static_cast<std::int32_t>(take);
-            startSeg += take;
-            remaining -= take;
-            if (chunkSegs == static_cast<std::int32_t>(kSharedTrailQuadCapacity)) {
-              flushLock();
-            }
-          }
+          runs.push_back({workItem->mIntervalCursor, end - workItem->mIntervalCursor});
+          sources.push_back(static_cast<const STrailVertex*>(buf->cpuVertices));
         }
 
-        flushLock();
+        // A sheet has room for what the bucket holds, not for the largest draw: every trail type has its own, and
+        // Direct3D 12 and Vulkan copy a dynamic buffer again for each frame that draws it.
+        const auto ensureChunk = [&](const std::size_t index, const std::int32_t segments) -> TrailGatherChunk* {
+          while (cache.chunks.size() <= index) {
+            cache.chunks.push_back(TrailGatherChunk{});
+          }
+          TrailGatherChunk& chunk = cache.chunks[index];
+          if (chunk.sheet == nullptr || chunk.capacity < segments) {
+            const auto room = static_cast<std::int32_t>(std::min(
+              std::bit_ceil(static_cast<std::uint32_t>(std::max(segments, 256))),
+              static_cast<std::uint32_t>(kSharedTrailQuadCapacity)
+            ));
+            delete chunk.sheet;
+            chunk.capacity = 0;
+            chunk.sheet = resources->NewVertexSheet(1U, static_cast<int>(room * kTrailVerticesPerSegment), format);
+            if (chunk.sheet == nullptr) {
+              return nullptr;
+            }
+            chunk.capacity = room;
+            if (ID3DVertexStream* const made = chunk.sheet->GetVertStream(0U); made != nullptr) {
+              ID3DVertexStream::BufferHandle buffer;
+              if (made->GetBuffer(buffer).get() != nullptr) {
+                scfa::gal::Device::GetInstance()->CopyWrittenOnly(
+                  *buffer
+                ); // a draw reads only the segments locked below
+              }
+            }
+          }
+          return &chunk;
+        };
+
+        std::size_t chunkIndex = 0U;
+        TrailGatherChunk* activeChunk = nullptr;
+        ID3DVertexStream* stream = nullptr;
+        STrailVertex* dst = nullptr;
+        const bool gathered = GatherTrailRuns(
+          runs, static_cast<std::uint32_t>(kSharedTrailQuadCapacity), [&](const std::uint32_t segments) {
+          activeChunk = ensureChunk(chunkIndex, static_cast<std::int32_t>(segments));
+          stream = activeChunk != nullptr ? activeChunk->sheet->GetVertStream(0U) : nullptr;
+          // Discard: the card may still draw the last frame from the old contents.
+          dst = stream != nullptr
+            ? static_cast<STrailVertex*>(
+                stream->Lock(0, static_cast<int>(segments * kTrailVerticesPerSegment), false, true)
+              )
+            : nullptr;
+          return dst != nullptr;
+        }, [&](const std::size_t buffer, const std::uint32_t from, const std::uint32_t to, const std::uint32_t count) {
+          std::memcpy(
+            dst + static_cast<std::size_t>(to) * kTrailSegmentVertexCount,
+            sources[buffer] + static_cast<std::size_t>(from) * kTrailSegmentVertexCount,
+            static_cast<std::size_t>(count) * kTrailSegmentVertexCount * sizeof(STrailVertex)
+          );
+        }, [&](const std::uint32_t segments) {
+          stream->Unlock();
+          activeChunk->segCount = static_cast<std::int32_t>(segments);
+          ++chunkIndex;
+        }
+        );
+        if (!gathered) {
+          cache.activeChunks = 0U;
+          cache.signature = 0U;
+          return false;
+        }
         cache.activeChunks = chunkIndex;
         cache.signature = signature;
       }
@@ -1867,6 +1856,10 @@ namespace moho
     TrailGatherDevice() = nullptr;
   }
 
+  /**
+   * Selects the trail technique, then renders active trail work items in order
+   * when the current bucket is allowed to draw.
+   */
   bool RenderTrailBucket(
     STrailRenderBucket& bucket,
     const float frameValue,
