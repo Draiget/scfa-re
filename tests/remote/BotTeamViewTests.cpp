@@ -4,11 +4,13 @@
 // and nothing of the enemy's.
 
 #include <cstdint>
+#include <limits>
 #include <string>
 #include <vector>
 
 #include <gtest/gtest.h>
 
+#include "headless/BotObsText.h"
 #include "headless/BotTeamView.h"
 #include "lua/LuaObject.h"
 #include "moho/lua/CScrLuaObjectFactory.h"
@@ -204,4 +206,18 @@ TEST_F(
   const std::string line = Sample(10, "{}", {Grid(CGridSnapshots::kRadar, -1, 0)}); // the sim then has no vision grid
   EXPECT_TRUE(Has(line, "\"fog\":false")) << line;
   EXPECT_FALSE(Has(line, "\"vision\"")) << line;
+}
+
+TEST(
+  BotObsText,
+  AValueThatIsNoNumberIsZero
+)
+{
+  std::string text;
+  scfa::headless::AppendPair(text, -std::numeric_limits<float>::quiet_NaN(), std::numeric_limits<float>::infinity());
+  EXPECT_EQ(text, "[0.0,0.0]");
+  text.clear();
+  scfa::headless::AppendFloat(text, 0.13f, 2);
+  scfa::headless::AppendFloat(text, -2.5f);
+  EXPECT_EQ(text, "0.13-2.5");
 }

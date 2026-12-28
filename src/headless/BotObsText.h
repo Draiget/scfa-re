@@ -15,8 +15,11 @@ namespace moho
 namespace scfa::headless
 {
   void AppendEscaped(std::string& out, const char* text);
-  /** One decimal: a tenth of a map cell, or of a unit of mass. */
-  void AppendFloat(std::string& out, float value);
+  /**
+   * One decimal unless told: a tenth of a map cell, or of a unit of mass. A value that is no number, as a script can
+   * leave a unit's production, is 0, as JSON has no form for it.
+   */
+  void AppendFloat(std::string& out, float value, int decimals = 1);
   void AppendPair(std::string& out, float mass, float energy);
   /** An army's economy as an object of [mass, energy] pairs; the rates are per tick. */
   void AppendEconomy(std::string& out, const moho::SEconTotals& economy);

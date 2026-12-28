@@ -2,6 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "headless/BotObsText.h"
 
+#include <cmath>
 #include <cstdio>
 
 #include "moho/sim/CSimArmyEconomyInfo.h"
@@ -34,11 +35,12 @@ namespace scfa::headless
 
   void AppendFloat(
     std::string& out,
-    const float value
+    const float value,
+    const int decimals
   )
   {
-    char text[32];
-    std::snprintf(text, sizeof(text), "%.1f", static_cast<double>(value));
+    char text[64];
+    std::snprintf(text, sizeof(text), "%.*f", decimals, std::isfinite(value) ? static_cast<double>(value) : 0.0);
     out += text;
   }
 
