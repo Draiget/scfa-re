@@ -1,8 +1,8 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
-// The noise of WaterShaderCommon.h, run on a software Direct3D 11 device (WARP) and compiled in more than one way:
-// every compilation has to give the very same numbers, or the water jumps when a driver compiles its shaders anew. And
-// the waves of the sea that WaterWaves.h draws from a seed.
+// The noise of WaterShaderCommon.h and ExactNoise.h, run on a software Direct3D 11 device (WARP) and compiled in more
+// than one way: every compilation has to give the very same numbers, or the water and the snow jump when a driver
+// compiles its shaders anew. And the waves of the sea that WaterWaves.h draws from a seed.
 
 #include "platform/PlatformDefines.h"
 
@@ -15,6 +15,7 @@
 
 #include <gtest/gtest.h>
 
+#include "moho/render/ExactNoise.h"
 #include "moho/terrain/water/WaterShaderCommon.h"
 #include "moho/terrain/water/WaterWaves.h"
 
@@ -98,7 +99,37 @@ RWStructuredBuffer<float4> Out : register(u0);
     return (static_cast<float>(whole(h * h + cube)) + 0.5f) / 887.0f;
   }
 
+  /** The shared header's numbers: a square's corners in the first half, then a cube's lower and upper ones. */
+  constexpr char kRunShared[] = R"HLSL(
+RWStructuredBuffer<float4> Out : register(u0);
+[numthreads(128, 1, 1)]
+void Main(uint3 id : SV_DispatchThreadID)
+{
+    const float2 at = float2(id.x, id.y) - 64.0 + ((id.x & 1u) != 0u ? float2(39000.0, -7000.0) : 0.0);
+    float4 low, high;
+    ExactCorners3(float3(at, 5.0 * id.y - 300.0), low, high);
+    Out[id.y * 128u + id.x] = id.y < 43u ? ExactCorners(at) : id.y < 86u ? low : high;
+}
+)HLSL";
+
+  /** The same for a corner of a cube. */
+  [[nodiscard]] float Expected3(
+    const long long x,
+    const long long y,
+    const long long z
+  )
+  {
+    const auto whole = [](const long long v) {
+      return ((v % 887) + 887) % 887;
+    };
+    const long long cube = whole(whole(whole(x) * whole(x)) * whole(x));
+    const long long flat = whole(cube + whole(13 * y));
+    const long long h = whole(whole(flat * flat + cube) + whole(13 * z));
+    return (static_cast<float>(whole(h * h + cube)) + 0.5f) / 887.0f;
+  }
+
   [[nodiscard]] std::vector<std::array<float, 4>> Corners(
+    const std::string& source,
     const UINT flags
   )
   {
@@ -113,7 +144,6 @@ RWStructuredBuffer<float4> Out : register(u0);
       ADD_FAILURE() << "no software device";
       return {};
     }
-    const std::string source = std::string(moho::water::kWaterNoiseHlsl) + kRun;
     ComPtr<ID3DBlob> code;
     ComPtr<ID3DBlob> errors;
     const HRESULT compiled =
@@ -159,13 +189,47 @@ RWStructuredBuffer<float4> Out : register(u0);
   constexpr UINT kWays[] =
     {0U, D3DCOMPILE_SKIP_OPTIMIZATION, D3DCOMPILE_OPTIMIZATION_LEVEL3, D3DCOMPILE_IEEE_STRICTNESS};
 
+  constexpr char kRunTriangle[] = R"HLSL(
+RWStructuredBuffer<float4> Out : register(u0);
+[numthreads(128, 1, 1)]
+void Main(uint3 id : SV_DispatchThreadID)
+{
+    const float2 at = float2(id.x, id.y) - 64.0 + ((id.x & 1u) != 0u ? float2(39000.0, -7000.0) : 0.0);
+    Out[id.y * 128u + id.x] = float4(ScfaTriangleCorners(at, float2(1, 0)), ScfaTriangleCorners(at, float2(0, 1)).y);
+}
+)HLSL";
+
+  TEST(
+    WaterNoise,
+    EveryCompilationGivesTheSameTriangles
+  )
+  {
+    const auto expected = [](const long long x, const long long y) {
+      const long long t = (((x + 48 * y) % 887) + 887) % 887;
+      return (static_cast<float>(t * t % 887 * t % 887) + 0.5f) / 887.0f;
+    };
+    for (const UINT way : kWays) {
+      const std::vector<std::array<float, 4>> values =
+        Corners(std::string(moho::water::kWaterNoiseHlsl) + kRunTriangle, way);
+      ASSERT_EQ(values.size(), kSide * kSide);
+      for (unsigned i = 0U; i < values.size(); ++i) {
+        const long long x = static_cast<long long>(i % kSide) - 64 + ((i & 1U) != 0U ? 39000 : 0);
+        const long long y = static_cast<long long>(i / kSide) - 64 - ((i & 1U) != 0U ? 7000 : 0);
+        ASSERT_NEAR(values[i][0], expected(x, y), 1.0e-6f) << x << ", " << y << ", way " << way;
+        ASSERT_NEAR(values[i][1], expected(x + 1, y), 1.0e-6f) << x << ", " << y << ", way " << way;
+        ASSERT_NEAR(values[i][2], expected(x + 1, y + 1), 1.0e-6f) << x << ", " << y << ", way " << way;
+        ASSERT_NEAR(values[i][3], expected(x, y + 1), 1.0e-6f) << x << ", " << y << ", way " << way;
+      }
+    }
+  }
+
   TEST(
     WaterNoise,
     EveryCompilationGivesTheSameNumbers
   )
   {
     for (const UINT way : kWays) {
-      const std::vector<std::array<float, 4>> values = Corners(way);
+      const std::vector<std::array<float, 4>> values = Corners(std::string(moho::water::kWaterNoiseHlsl) + kRun, way);
       ASSERT_EQ(values.size(), kSide * kSide);
       std::array<int, 16> count{};
       for (unsigned i = 0U; i < values.size(); ++i) {
@@ -180,6 +244,50 @@ RWStructuredBuffer<float4> Out : register(u0);
       const auto [least, most] = std::minmax_element(count.begin(), count.end());
       EXPECT_GT(*least, 850); // 1024 each on average
       EXPECT_LT(*most, 1200);
+    }
+  }
+
+  TEST(
+    ExactNoise,
+    EveryCompilationGivesTheSameNumbers
+  )
+  {
+    for (const UINT way : kWays) {
+      const std::vector<std::array<float, 4>> values = Corners(std::string(SCFA_EXACT_NOISE_HLSL) + kRunShared, way);
+      ASSERT_EQ(values.size(), kSide * kSide);
+      for (unsigned i = 0U; i < values.size(); ++i) {
+        const long long row = static_cast<long long>(i / kSide);
+        const long long x = static_cast<long long>(i % kSide) - 64 + ((i & 1U) != 0U ? 39000 : 0);
+        const long long y = row - 64 - ((i & 1U) != 0U ? 7000 : 0);
+        const long long z = 5 * row - 300 + (row < 86 ? 0 : 1);
+        for (int corner = 0; corner < 4; ++corner) {
+          const long long cx = x + (corner & 1);
+          const long long cy = y + (corner >> 1);
+          ASSERT_NEAR(values[i][corner], row < 43 ? Expected(cx, cy) : Expected3(cx, cy, z), 1.0e-6f)
+            << cx << ", " << cy << ", " << z << ", way " << way;
+        }
+      }
+    }
+  }
+
+  // Numbers that change slowly from cell to cell along an axis show as streaks.
+  TEST(
+    ExactNoise,
+    NoStreaksAlongAnAxis
+  )
+  {
+    for (const bool alongY : {false, true}) {
+      int longest = 0;
+      for (int line = 0; line < 887; ++line) {
+        int run = 0;
+        for (int i = 0; i < 887; ++i) {
+          const float here = alongY ? Expected(line, i) : Expected(i, line);
+          const float next = alongY ? Expected(line, i + 1) : Expected(i + 1, line);
+          run = std::fabs(next - here) < 0.05f ? run + 1 : 0;
+          longest = run > longest ? run : longest;
+        }
+      }
+      EXPECT_LT(longest, 7) << (alongY ? "along y" : "along x");
     }
   }
 } // namespace

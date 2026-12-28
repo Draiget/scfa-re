@@ -6,6 +6,8 @@
 #include <string_view>
 #include <utility>
 
+#include "moho/render/ExactNoise.h"
+
 // The text of the water pixel shader's reflection, thickness, caustic, sheen and shadow additions
 // (docs/graphics/WATER_REFLECTIONS.md). Pure text in, text out; the engine side that fills the parameters is
 // WaterReflections.cpp.
@@ -137,7 +139,8 @@ float3 ScfaCausticWaves(float2 xz)
 #endif
 }
 
-// ---- CAUSTIC WEB BEGIN (tools/watersimlab caustic compiles this text as it is) ----
+)HLSL" SCFA_EXACT_NOISE_HLSL R"HLSL(
+// ---- CAUSTIC WEB BEGIN (tools/watersimlab caustic compiles this text as it is, after ExactNoise.h) ----
 // A smooth, bounded web of bright lines (an iterated warp of sines; no texture lookups, so nothing to alias but its own lines). One layer repeats
 // every 10 units and evolves with `t` (radians of its slowest clock).
 float ScfaCausticLayer(float2 xz, float t)
@@ -157,23 +160,13 @@ float ScfaCausticLayer(float2 xz, float t)
     return c2 * c * 2.03;
 }
 
-float ScfaCausticHash(float2 p)
-{
-    p = frac(p * float2(123.34, 456.21));
-    p += dot(p, p + 45.32);
-    return frac(p.x * p.y);
-}
-
 float ScfaCausticNoise(float2 p)
 {
     float2 i = floor(p);
     float2 f = frac(p);
     f = f * f * (3.0 - 2.0 * f);
-    float a = ScfaCausticHash(i);
-    float b = ScfaCausticHash(i + float2(1.0, 0.0));
-    float c = ScfaCausticHash(i + float2(0.0, 1.0));
-    float d = ScfaCausticHash(i + float2(1.0, 1.0));
-    return lerp(lerp(a, b, f.x), lerp(c, d, f.x), f.y);
+    float4 h = ExactCorners(i);
+    return lerp(lerp(h.x, h.y, f.x), lerp(h.z, h.w, f.x), f.y);
 }
 
 // Two layers of different scale and heading (1.37 times finer, turned by 37 degrees), the position warped by a slow noise: a single layer repeats

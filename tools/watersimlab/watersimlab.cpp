@@ -30,6 +30,7 @@
 #include <string>
 #include <vector>
 
+#include "../../src/moho/render/ExactNoise.h"
 #include "../../src/moho/terrain/water/HullDisplacement.h"
 #include "../../src/moho/terrain/water/ShoreField.h"
 #include "../../src/moho/terrain/water/WaterHull.h"
@@ -296,7 +297,7 @@ int RunCaustic(
     std::fprintf(stderr, "no caustic web block in %s\n", args.causticSrc.c_str());
     return 2;
   }
-  const std::string hlsl = snippet + R"HLSL(
+  const std::string hlsl = SCFA_EXACT_NOISE_HLSL + snippet + R"HLSL(
 cbuffer C : register(b0) { float4 a; };   // origin x, z, step, t
 RWStructuredBuffer<float> Out : register(u0);
 [numthreads(8, 8, 1)]
@@ -1053,7 +1054,7 @@ void LookCS(uint3 id : SV_DispatchThreadID)
     k.c[3] = half; // wave speed term, damping, centre
     k.d[0] = half;
     k.d[1] = openSea ? 0.0f : 0.01f * static_cast<float>(args.shoreWave);
-    k.d[2] = static_cast<float>(args.seed);                                        // half extent, shore wave factor
+    k.d[2] = static_cast<float>(args.seed); // half extent, shore wave factor
     k.waves = moho::water::MakeWaveTable(k.d[2]);
     k.d[3] = moho::water::kCapillary * 0.01f * static_cast<float>(args.capillary); // dispersion
     k.e[0] = static_cast<float>(hw);
