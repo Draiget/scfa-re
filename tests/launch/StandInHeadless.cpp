@@ -1,10 +1,10 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Stands in for headless in ReplayToolTests.cpp. It plays nothing and says that the recording was played to its end.
-// With `limits` alone it says what the system lets it write, and whether the signal of that limit is ignored. With
-// `differs` among its words it differs at beat 500 and goes on for a minute, with memory that takes a while to give
-// back.
+// Stands in for headless in ReplayToolTests.cpp and ReplayRunnerTests.cpp. It plays nothing and says that the recording
+// was played to its end. With `limits` alone it says what the system lets it write, and whether the signal of that
+// limit is ignored. With `differs` among its words it differs at beat 500 and goes on for a minute, with memory that
+// takes a while to give back. With `dies` it ends at once and says nothing.
 #include "moho/sim/SimChecksumMessage.h"
 #include "platform/PlatformDefines.h"
 
@@ -40,6 +40,13 @@ int main(
     return 0;
   }
   for (int n = 1; n < count; ++n) {
+    if (std::string_view(words[n]) == "dies") {
+      return 3;
+    }
+    if (std::string_view(words[n]) == "waits") {
+      std::this_thread::sleep_for(std::chrono::minutes(1));
+      return 0;
+    }
     if (std::string_view(words[n]) == "differs") {
       const std::vector<char> memory(256u << 20, 1);
       std::printf("[r1] ");

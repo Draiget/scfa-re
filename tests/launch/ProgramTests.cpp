@@ -38,22 +38,6 @@ namespace
     );
   }
 
-  /** What the Python program tests/launch/<file> prints. */
-  std::string PythonSays(
-    const std::string& file,
-    const std::string& arguments = ""
-  )
-  {
-#if SCFA_PLATFORM_WINDOWS
-    const std::string python = "python";
-#else
-    const std::string python = "python3";
-#endif
-    return rules::Prints(
-      "-E env " + python + " -B \"" + (rules::kSource / "tests/launch" / file).generic_string() + "\" " + arguments
-    );
-  }
-
   /** A server on this computer: the system accepts for it, and nobody ever answers. */
   class SilentServer
   {
@@ -753,20 +737,6 @@ TEST(
     EXPECT_TRUE(said.starts_with("The environment variable SCFA_POINTS_")) << wrong << ": " << said;
   }
 }
-
-#if SCFA_PLATFORM_WINDOWS // parity.py plays the games there alone
-TEST(
-  Programs,
-  ADownloadThatWasCutIsFetchedAgainByRetry
-)
-{
-  EXPECT_EQ(
-    PythonSays("replay_retry.py"),
-    "after the fetch: 1 unsupported unreadable, 2 unsupported M28AI\n"
-    "after a retry: 1 ready, 2 ready\n"
-  );
-}
-#endif
 
 // A stretch that the player did not mean would be searched for nothing, so each form gives the beats it says, and what
 // is no form, no beat or no stretch is refused before anything is built. `;` parts the words, as CMake does.

@@ -136,7 +136,6 @@ ruff tools/perf_audit/soak_report.py
 ruff tools/perf_audit/umb_report.py
 ruff tools/perf_audit/vram_report.py
 ruff tools/perf_audit/vramiso_report.py
-ruff tools/replay-parity/parity.py
 ruff tools/replay-parity/replayfile.py
 ruff tools/retail-recorder/compare_sets.py
 ruff tools/retail-recorder/probe_values.py
@@ -261,7 +260,6 @@ ruff-format tools/perf_audit/soak_report.py
 ruff-format tools/perf_audit/umb_report.py
 ruff-format tools/perf_audit/vram_report.py
 ruff-format tools/perf_audit/vramiso_report.py
-ruff-format tools/replay-parity/parity.py
 ruff-format tools/replay-parity/replayfile.py
 ruff-format tools/retail-recorder/compare_sets.py
 ruff-format tools/retail-recorder/probe_values.py

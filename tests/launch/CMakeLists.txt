@@ -34,6 +34,7 @@ add_executable(scfa_launch_tests EXCLUDE_FROM_ALL
   "${CMAKE_CURRENT_LIST_DIR}/ReleaseCheckTests.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/ReleaseNotesTests.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/ReleaseRules.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/ReplayRunnerTests.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/ReplayToolTests.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/ScriptRules.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/SharedCacheRules.cpp"
@@ -75,7 +76,7 @@ target_compile_definitions(scfa_launch_tests PRIVATE "SCFA_SOURCE_DIR=\"${PROJEC
   "SCFA_TEST_CMAKE=\"${CMAKE_COMMAND}\"" "SCFA_TEST_BUILD=\"${CMAKE_BINARY_DIR}\""
   "SCFA_TEST_HEADLESS=\"$<TARGET_FILE:scfa_test_headless>\"")
 
-# What ReplayToolTests.cpp starts in place of headless.
+# What ReplayToolTests.cpp and ReplayRunnerTests.cpp start in place of headless.
 add_executable(scfa_test_headless EXCLUDE_FROM_ALL "${CMAKE_CURRENT_LIST_DIR}/StandInHeadless.cpp")
 target_include_directories(scfa_test_headless PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_link_libraries(scfa_test_headless PRIVATE scfa_codegen) # the settings of every program in src and tools
@@ -228,7 +229,6 @@ set(_scfa_native
   ReplayTool.AProgramHasEndedWhenItIsStopped
   ReplayTool.AGameThatDiffersIsStoppedAndLeavesNothing
   ReplayTool.ARecordingIsReadAndCut
-  ReplayTool.ThePythonFilesNameTheSameSets
   ReplayTool.ASeedDrawsTheReplaysThatItAlwaysDrew
   ReplayTool.ABinHoldsWhatItsJobHasTimeFor
   ReplayTool.AFailureThatIsExpectedDoesNotCount
@@ -239,6 +239,18 @@ set(_scfa_native
   ReplayTool.OptionsForTheEngineAreSplitAsAShellDoes
   ReplayTool.NoNameInAZipLeadsOutOfItsFolder
   ReplayTool.APlaceOfAPatternTakesWhatItNames
+  ReplayRunner.TheCoreSetIsPlayedFirstAndNothingTwice
+  ReplayRunner.AProgramReadsWhatAnotherWrites
+  ReplayRunner.PlaysThePoolAndStopsWhenItIsTold
+  ReplayRunner.KeepsWhatAnAnalysisOfADesyncNeeds
+  ReplayRunner.PausesWhenNoGameStarts
+  ReplayRunner.RecordsAGameOnceWhenItsFilesCannotBeKept
+  ReplayRunner.EndsTheGamesOfARunnerThatWasKilled
+  ReplayRunner.RunsInANewFolderUntilItIsTold
+  ReplayRunner.TheInitFileBringsMapsModAndHook
+  ReplayRunner.TakesFromTheVaultWhatCanBePlayed
+  ReplayRunner.ALostDownloadIsTriedAgain
+  ReplayRunner.TheScreenFitsItsWindow
 )
 set(_scfa_only "")
 if(SCFA_ASAN)

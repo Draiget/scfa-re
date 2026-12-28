@@ -92,6 +92,29 @@ namespace scfa::replays
     Bring(std::format("https://replay.faforever.com/{}", id), to);
   }
 
+  JsonNode Faf::HeadOf(
+    long long id
+  )
+  {
+    const TemporaryFolder folder("scfa-head");
+    std::string why;
+    const int status =
+      Ask(std::format("https://replay.faforever.com/{}", id), {"--range", "0-4095"}, folder / "head", why);
+    Pause();
+    if (status == 0) {
+      throw Failure(why);
+    }
+    if (status != 200 && status != 206) {
+      throw NotServed(status, std::format("HTTP {}", status));
+    }
+    const std::string head = Load(folder / "head");
+    auto json = online::ParseJson(head.substr(0, head.find('\n')));
+    if (!json) {
+      throw Unreadable(json.error());
+    }
+    return std::move(*json);
+  }
+
   void Faf::BringMap(
     const std::string& folder,
     const fs::path& to
@@ -125,11 +148,12 @@ namespace scfa::replays
 
   int Faf::Ask(
     const std::string& url,
+    const Words& more,
     const fs::path& to,
     std::string& why
   )
   {
-    return AskCurl(url, {}, to, why);
+    return AskCurl(url, more, to, why);
   }
 
   int AskCurl(
@@ -184,7 +208,7 @@ namespace scfa::replays
     part += ".part";
     std::string why;
     for (int attempt = 0; attempt < kAttempts; ++attempt) {
-      const int status = Ask(url, part, why);
+      const int status = Ask(url, {}, part, why);
       if (status == 200) {
         Replace(part, to);
         Pause();
@@ -207,6 +231,30 @@ namespace scfa::replays
 
   // ---- Recordings ----
 
+  Heading HeadingOf(
+    const JsonNode& header
+  )
+  {
+    Heading heading;
+    heading.mod = header.String("featured_mod");
+    if (const JsonNode* const versions = header.Get("featured_mod_versions")) {
+      for (const auto& [name, version] : versions->members) {
+        if (version.kind == JsonNode::Kind::Number) {
+          heading.version = std::max(heading.version.value_or(0), static_cast<long long>(version.number));
+        }
+      }
+    }
+    if (const JsonNode* const players = header.Get("num_players"); players && players->kind == JsonNode::Kind::Number) {
+      heading.players = static_cast<long long>(players->number);
+    }
+    if (Says(header.Get("launched_at")) && Says(header.Get("game_end"))) {
+      heading.minutes = (header.Number("game_end") - header.Number("launched_at")) / 60;
+    }
+    const JsonNode* const complete = header.Get("complete");
+    heading.cutOff = complete != nullptr && complete->kind == JsonNode::Kind::Bool && !complete->boolean;
+    return heading;
+  }
+
   Recorded LookAt(
     const std::string& file,
     long long gameVersion
@@ -219,7 +267,8 @@ namespace scfa::replays
       if (!replay) {
         throw Failure(replay.error());
       }
-      featuredMod = replay->header.String("featured_mod");
+      recorded.heading = HeadingOf(replay->header);
+      featuredMod = recorded.heading.mod;
       recorded.stream = std::move(replay->stream);
       recorded.head = ReadHead(recorded.stream);
     } catch (const Failure& why) {

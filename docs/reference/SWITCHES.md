@@ -1080,7 +1080,7 @@ The profile alone was measured on the code before the change, with a profile rec
 
 Wall time against the plain preset was measured with an earlier profile only, both running on a shared machine: 18.8 % lower on those 8 replays, and 6.8 % lower on 3 it wasn't recorded from (26975290, 26953273, 27034831), with no mismatch on any of them.
 
-The last line it prints is `VERDICT ended=<True|False> mismatches=<n> crash=<True|False>`, the verdict the replay tools read (`tools/replay-parity/replayfile.py`). `ended` is the sim's Lua `Sync.GameEnded`, which the game reports to FAF; the run itself stops at the sim's game-over beat (a victory, or the end of the recorded commands). A replay that is refused before its first beat (bad input, exit code 4; the `ERROR` line above says why) prints `VERDICT ended=False not-played crash=False`: nothing was compared, so the line has no mismatch count.
+The last line it prints is `VERDICT ended=<True|False> mismatches=<n> crash=<True|False>`, the verdict the replay tools read (`tools/replays/Course.cpp`). `ended` is the sim's Lua `Sync.GameEnded`, which the game reports to FAF; the run itself stops at the sim's game-over beat (a victory, or the end of the recorded commands). A replay that is refused before its first beat (bad input, exit code 4; the `ERROR` line above says why) prints `VERDICT ended=False not-played crash=False`: nothing was compared, so the line has no mismatch count.
 
 | Switch | Default | What it does |
 |---|---|---|

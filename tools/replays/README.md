@@ -24,8 +24,7 @@ The first line takes half a minute once, and does nothing when no source of the 
 | `report` | Merges the results, writes `report.md` and `report.json`, and fails for a new difference, crash or error | `Report` |
 | `perf-report` | How fast the replays of a timed run (`shard --perf`) were, alone or against another run: `perf.md`, `perf.html`, `perf.json` and `perf.csv` | `PerfReport` |
 | `charts` | Draws the charts of a whole run that the README shows | `Charts` |
+| `runner` | Plays thousands of recordings on a computer at home, day and night, with a live console: [tools/replay-parity](../replay-parity/README.md) | `Home`, `HomePool`, `HomeGame`, `HomeRunner`, `HomeScreen`, `HomeCommands`, `HomeSystem` |
 | `corpus login`, `export`, `build` | Lists the replays of a game version that may be played, by FAF's API, which wants a signed-in user | `Export`, `Api`, `Corpus` |
 
-A verdict is read from the log of `headless` in [`Course.cpp`](Course.cpp). The tests are in [`tests/launch/ReplayToolTests.cpp`](../../tests/launch/ReplayToolTests.cpp): they need no game, as a small program stands in for `headless`.
-
-Still a script of Python: the runner for thousands of games at home ([tools/replay-parity](../replay-parity/README.md)).
+A verdict is read from the log of `headless` in [`Course.cpp`](Course.cpp). The tests are in [`tests/launch/ReplayToolTests.cpp`](../../tests/launch/ReplayToolTests.cpp) and [`ReplayRunnerTests.cpp`](../../tests/launch/ReplayRunnerTests.cpp): they need no game, as a small program stands in for `headless`.
