@@ -399,10 +399,8 @@ namespace moho
  */
 moho::RCamCamera::~RCamCamera()
 {
-  auto* const camera = static_cast<moho::CameraImpl*>(this);
-
   if (RCamManager* const manager = CAM_GetManager(); manager != nullptr) {
-    manager->ForgetCamera(camera);
+    manager->ForgetCamera(this);
   }
 }
 
