@@ -282,6 +282,12 @@ namespace scfa::setup::test
         return std::expected<std::vector<std::string>, std::string>(std::vector<std::string>{});
       };
       hooks.afterInstall = [](const System&, bool) {};
+      hooks.fafClientPrefs = [this] {
+        return mData / "client.prefs";
+      };
+      hooks.fafClientRunning = [] {
+        return false;
+      };
       SetEnv("SCFA_ONLINE_OAUTH", "http://127.0.0.1:1");
       SetEnv("SCFA_ONLINE_API", "http://127.0.0.1:1");
       // The game's data folder, where the sign-in is handed over, inside the test.

@@ -183,6 +183,7 @@ You need your own copy of Forged Alliance (Steam or GOG) and a FAF account. FAF'
 2. **Run it.** It finds Forged Alliance (FAF's `fa_path.lua`, Steam, GOG, or `--fa-dir <folder>`) and checks that there's room and that the game isn't running.
 3. **Sign in to FAF** when it asks: it shows a code and opens FAF's page in your browser. Setup then downloads FAF's latest game files into FAF's usual folder (`C:\ProgramData\FAForever`), each checked against FAF's MD5, and keeps the sign-in for the game, so you sign in once. When FAF's client already put the files there, this step is skipped.
 4. **Play.** Setup downloads the engine, checks it against the release's SHA-256 list, installs it and adds a shortcut.
+5. **From FAF's own client too, if you like.** Setup asks whether that client should start this engine for FAF, FAF Beta and FAF Develop games and replays. Close the client first. Other featured mods still start FAF's game ([how it works](docs/network/LEGACY_GPGNET.md#getting-fafs-client-to-start-this-engine)).
 
 ### Linux
 
@@ -206,7 +207,7 @@ Every Mac with an Apple processor (M1 or later), with macOS from the row `MACOS 
 
 A new release downloads while you're in the launcher and installs when you close the game, or at once with Restart now (Options, "Update automatically"). FAF's game updates download after you sign in and go into place without a restart. The launcher's top bar shows what is downloading and how far it is. An interrupted download waits and goes on from where it stopped.
 
-**Setup's options:** run setup again to update. `--game-files` brings FAF's game files up to date and `--no-game-files` never downloads them, `--uninstall` removes exactly what it installed (FAF's game files and the FAF sign-in stay, as FAF's client uses the same ones), `--check` only runs the checks, and `--help` lists the rest. A setup file saved before 2026-12-08 can't find the current packages: download it again.
+**Setup's options:** run setup again to update. `--game-files` brings FAF's game files up to date and `--no-game-files` never downloads them, `--faf-client` lets FAF's own client start this engine and `--no-faf-client` undoes that, `--uninstall` removes exactly what it installed (FAF's game files and the FAF sign-in stay, as FAF's client uses the same ones), `--check` only runs the checks, and `--help` lists the rest. A setup file saved before 2026-12-08 can't find the current packages: download it again.
 
 <details>
 <summary><b>Install by hand</b></summary>
@@ -217,7 +218,7 @@ A new release downloads while you're in the launcher and installs when you close
   main_x64.exe /init init_faf.lua /nobugreport /log C:\ProgramData\FAForever\logs\main_x64.log
   ```
 
-  This leaves FAF's own `bin` folder alone; deleting `bin_x64` removes it.
+  This leaves FAF's own `bin` folder alone; deleting `bin_x64` removes it. If FAF's client starts this engine, clear its setting "Command Line Format for Executable" first.
 - **Windows x86:** unzip `scfa-engine-<version>-x86.zip` into FAF's `bin` folder, next to `ForgedAlliance.exe` (keep that exe), and start `main.exe` the same way. Setup does this with `--x86`.
 - **Linux x64:** extract `scfa-engine-<version>-linux-x64.tar.gz` into a folder of its own and start `./scfa-launch`.
 
