@@ -5,6 +5,7 @@
 #include "moho/misc/SessionStartup.h"
 #include "moho/net/SessionSave.h"
 
+#include <atomic>
 #include <Windows.h>
 
 #include <array>
@@ -84,11 +85,14 @@ namespace
     header.mLaunchInfo = session->mLaunchInfo;
     return header;
   }
+  /// `<save>.NEW`, and with a number behind it when this program has used that one before.
   [[nodiscard]] fa::string MakeTempSavePath(
     const fa::string& basePath
   )
   {
-    return basePath + ".NEW";
+    static std::atomic<unsigned> sSaves{0};
+    const unsigned earlier = sSaves.fetch_add(1);
+    return basePath + ".NEW" + (earlier == 0 ? fa::string() : fa::string(std::to_string(earlier).c_str()));
   }
 } // namespace
 
@@ -1242,13 +1246,14 @@ namespace moho
     const LuaPlus::LuaObject& completionCallback
   )
     : mSavePath(savePath != nullptr ? savePath : "")
+    , mTempPath(MakeTempSavePath(mSavePath))
     , mSessionName(sessionName != nullptr ? sessionName : "")
     , mCompletionCallback(completionCallback)
     , mFile()
     , mArchive(nullptr)
   {
     const SSavedGameHeader header = BuildSavedGameHeader(WLD_GetActiveSession());
-    const fa::string tempPath = MakeTempSavePath(mSavePath);
+    const fa::string& tempPath = mTempPath;
     const std::wstring wideTempPath = scfa::STR_Utf8ToWide(tempPath.c_str());
     std::FILE* file = nullptr;
     if (_wfopen_s(&file, wideTempPath.c_str(), L"wb") != 0) {

@@ -589,6 +589,12 @@ namespace moho
     /// Added in our engine implementation (issue #575): queues a `RequestSaveGameAtBeat` request once its beat has
     /// come. Under `mLock`.
     void PromoteBeatSaveLocked();
+
+    /**
+     * Added in our engine implementation (issue #1336): makes the first of the saves that wait for another one to end
+     * the driver's pending one, when it has none.
+     */
+    void PromoteWaitingSaveLocked();
     // Local source-side adapter for removed out-param command-cookie returns.
     static void JoinAndDeleteThread(fa::thread*& thread);
 

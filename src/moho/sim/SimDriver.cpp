@@ -20,6 +20,7 @@
 #include <cstdint>
 #include <cstring>
 #include <exception>
+#include <deque>
 #include <functional>
 #include <limits>
 #include <new>
@@ -517,6 +518,15 @@ namespace
     std::function<bool(std::int32_t)> when;
   };
   SBeatSave sBeatSave;
+  // Added in our engine implementation (issue #1336): the saves asked for while another one waits or is written, in
+  // their order. A later one used to take the place of the first, which never ended, and could be told that it was
+  // saved without the sim in it. As sBeatSave, for one driver and under its `mLock`.
+  struct SWaitingSaves
+  {
+    const CSimDriver* driver{nullptr};
+    std::deque<moho::ISaveRequest*> requests;
+  };
+  SWaitingSaves sWaitingSaves;
   // Added in our engine implementation (issue #575): the launch the running game's driver was made with. The driver
   // drops its own once the sim is built (Sim::Create below) and a multiplayer session keeps none, so a multiplayer
   // save reads this copy. One driver runs a game at a time; main thread.
@@ -849,6 +859,12 @@ CSimDriver::~CSimDriver()
     moho::ISaveRequest* const held = sBeatSave.request;
     sBeatSave = {};
     FailBeatSave(held, "the game ended before the save's beat");
+  }
+  // Added in our engine implementation: and the saves that waited behind another one.
+  if (sWaitingSaves.driver == this) {
+    for (moho::ISaveRequest* const waiting : std::exchange(sWaitingSaves, {}).requests) {
+      FailBeatSave(waiting, "the game ended before the save");
+    }
   }
 
   if (mConnectionEvent) {
@@ -1347,7 +1363,8 @@ void CSimDriver::ThreadCreateSim()
       continue;
     }
 
-    PromoteBeatSaveLocked(); // Added in our engine implementation (issue #575)
+    PromoteBeatSaveLocked();    // Added in our engine implementation (issue #575)
+    PromoteWaitingSaveLocked(); // Added in our engine implementation (issue #1336)
     if (
       mSaveGameRequest != nullptr && !mWantsToSave &&
       (mState == EDriverState::Dispatching || mState == EDriverState::Ready)
@@ -1598,6 +1615,7 @@ void CSimDriver::Dispatch()
 
     mSaveGameRequest = nullptr;
     mWantsToSave = false;
+    mStateChanged.notify_all(); // Added in our engine implementation (issue #1336): the next one may be waiting
 
     lock.unlock();
     request->Save(data);
@@ -1619,7 +1637,8 @@ void CSimDriver::Dispatch()
       break;
     }
 
-    PromoteBeatSaveLocked(); // Added in our engine implementation (issue #575)
+    PromoteBeatSaveLocked();    // Added in our engine implementation (issue #575)
+    PromoteWaitingSaveLocked(); // Added in our engine implementation (issue #1336)
     if (mSaveGameRequest && !mWantsToSave && (mState == EDriverState::Dispatching || mState == EDriverState::Ready)) {
       PreparePendingSaveRequestLocked(lock);
       continue;
@@ -2128,13 +2147,20 @@ void CSimDriver::ReleaseInterlockRef()
 }
 
 /**
- * Queues a save-game request and wakes dispatch waiters.
+ * Queues a save-game request, behind the ones that are not done yet, and wakes dispatch waiters.
  */
 void CSimDriver::RequestSaveGame(
   ISaveRequest* request
 )
 {
   fa::mutex::scoped_lock lock(mLock);
+  if (mSaveGameRequest != nullptr) {
+    if (sWaitingSaves.driver != this) {
+      sWaitingSaves = {this, {}};
+    }
+    sWaitingSaves.requests.push_back(request);
+    return;
+  }
   mSaveGameRequest = request;
   mStateChanged.notify_all();
   ++mOutstandingRequests;
@@ -2186,6 +2212,16 @@ void CSimDriver::RequestSaveGameWhen(
     mStateChanged.notify_all();
   }
   FailBeatSave(replaced, "replaced by a later save");
+}
+
+void CSimDriver::PromoteWaitingSaveLocked()
+{
+  if (mSaveGameRequest != nullptr || sWaitingSaves.driver != this || sWaitingSaves.requests.empty()) {
+    return;
+  }
+  mSaveGameRequest = sWaitingSaves.requests.front();
+  sWaitingSaves.requests.pop_front();
+  ++mOutstandingRequests;
 }
 
 void CSimDriver::PromoteBeatSaveLocked()
