@@ -190,6 +190,11 @@ namespace
     {kCompile,
      "",
      "sh",
+     {"packings=0"},
+     "a header that leaves another #pragma pack would pass with the cache, and clang refuses it without one"},
+    {kCompile,
+     "",
+     "sh",
      {"*$PWD/pgo/profile-*.profdata)"},
      "somebody may write to another profile while the compiler reads it, and its digest names the object"},
     {"cmake/ScfaPgoNames.cmake",
@@ -796,6 +801,12 @@ namespace
     EXPECT_TRUE(files.contains(R"("redirecting-with": "redirect-only")"))
       << "the compiler would open the files that the list leaves out, and an object would keep the old bytes of one";
     const std::string got = "the compiler sees only the text\nit reads: ";
+    // clang warns of a header that leaves another packing only when it reads the files themselves.
+    const auto header =
+      [&](const std::string& name, const std::string& flags, const std::string& lines, const std::string& end) {
+      return name + ":\n" + got + "# 1 \"source.cpp\"\n# 1 \"a.h\" " + flags + "\n" + lines +
+        "\n# 2 \"source.cpp\" 2\nint a;\n" + end + "\n";
+    };
     EXPECT_EQ(
       Output("sh \"" + (kSource / "tests/launch/compile.sh").generic_string() + "\""),
       "the same text:\n" + got + "int a;\nkept\n" +                  //
@@ -803,7 +814,20 @@ namespace
         "half a text:\n" + got + "int a;\nnot kept\n" +              //
         "a mistake:\nnot kept\n" +                                   // the compiler of the files says what is wrong
         "a word like it:\n" + got + "// list.includesText\nkept\n" + //
-        "an embedded file:\n" + got + "asm(\".incbin x\");\nnot kept\n"
+        "an embedded file:\n" + got + "asm(\".incbin x\");\nnot kept\n" + "an embedded file in two literals:\n" + got +
+        "asm(\".in\" \"cbin x\");\nnot kept\n" + "an embedded file in two lines:\n" + got +
+        "asm(\".in\"\n  \"cbin x\");\nnot kept\n" + "literals of another word:\n" + got +
+        "puts(\".inc\" \"luded\");\nkept\n" + //
+        header("a header that packs", "1", "#pragma pack(2)", "not kept") +
+        header("one that puts it back", "1", "#pragma pack(push, 2)\n#pragma pack(pop)", "kept") +
+        header("one that puts it back to none", "1", "#pragma pack(2)\n#pragma pack()", "kept") +
+        header("one that keeps a push", "1", "#pragma pack(push, 2)", "not kept") +
+        header(
+          "one of a header of the system",
+          "1 3",
+          "# 1 \"b.h\" 1 3\n#pragma pack(4)\n# 2 \"a.h\" 2 3\n#pragma pack()",
+          "kept"
+        )
     ) << "In the simulation an object of other code than its name says is a desync with every other player "
          "(docs/reference/SWITCHES.md, \"A file that is saved during a compile\").";
   }

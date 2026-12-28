@@ -471,6 +471,9 @@ namespace
         part.push_back(one);
       }
       ASSERT_EQ(part.size(), 6u) << line;
+      for (std::string* const text : {&part[1], &part[2]}) {
+        *text = std::regex_replace(*text, std::regex(R"(\\n)"), "\n"); // as compile.sh reads it
+      }
       for (const Words& list : {kShownList, kWrittenList, Words{"-MD", "-MF", "list.d"}}) {
         const bool windows = list[0] != "-MD";
         Computer computer(windows);
@@ -495,7 +498,7 @@ namespace
         EXPECT_EQ(kept ? "kept" : "not kept", part[5]) << part[0] << ", " << list[0];
       }
     }
-    EXPECT_GE(cases, 6);
+    EXPECT_GE(cases, 9);
   }
 
   TEST(

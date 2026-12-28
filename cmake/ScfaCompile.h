@@ -132,6 +132,55 @@ namespace scfa::compile
     return false;
   }
 
+  /** <text> with the literals that stand beside each other joined, as the compiler joins them: ".in" "cbin" is a word
+   * that HidesSomething has to find. */
+  inline std::string JoinLiterals(
+    std::string_view text
+  )
+  {
+    std::string joined;
+    joined.reserve(text.size());
+    for (std::size_t at = 0; at < text.size(); ++at) {
+      if (text[at] == '"') {
+        const std::size_t next = text.find_first_not_of(" \t\r\f\v", at + 1);
+        if (next != std::string_view::npos && text[next] == '"') {
+          at = next;
+          continue;
+        }
+      }
+      joined += text[at];
+    }
+    return joined;
+  }
+
+  /** Whether a line of a text hides something, also in literals that go on in the next line. */
+  class LineReader
+  {
+  public:
+    [[nodiscard]] bool Hides(
+      std::string_view line
+    )
+    {
+      if (line.starts_with('#')) {
+        return HidesSomething(line); // a line between two literals does not part them
+      }
+      if (mOpen.empty() && !line.contains('"')) {
+        return HidesSomething(line);
+      }
+      const std::string whole = JoinLiterals(mOpen + std::string(line));
+      const std::size_t last = whole.find_last_not_of(" \t\r\f\v");
+      const std::size_t length = std::string_view(".include\"").size();
+      mOpen.clear();
+      if (last != std::string::npos && whole[last] == '"') {
+        mOpen = whole.substr(last + 1 > length ? last + 1 - length : 0, length);
+      }
+      return HidesSomething(whole);
+    }
+
+  private:
+    std::string mOpen; ///< the end of the lines before, when a literal ended there
+  };
+
   /** The file that a line like `# 12 "a.h" 1` or `#line 12 "a.h"` names, or "". */
   inline std::string NamedFile(
     std::string_view line
@@ -172,8 +221,9 @@ namespace scfa::compile
   {
     Text text;
     bool hides = false;
+    LineReader reader;
     const auto look = [&](std::string_view line) {
-      hides = hides || HidesSomething(line);
+      hides = reader.Hides(line) || hides;
       if (std::string file = NamedFile(line); !file.empty()) {
         text.files.insert(std::move(file));
       }

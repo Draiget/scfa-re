@@ -59,6 +59,34 @@ as_compiler() {
   "$@" -Xclang -ivfsoverlay -Xclang "$SCFA_COMPILE_FILES" -Xclang -main-file-name -Xclang "$source" -x "$language" -c -
 }
 
+# Fails when a header of the text from the standard input leaves another `#pragma pack` than it found. clang says so where
+# it leaves the file, and in the text it leaves none: then the compiler has to read the files themselves. As clang, it
+# passes over what a header of the system includes. https://github.com/Draiget/scfa-re/issues/1033
+packings() {
+  { LC_ALL=C grep -E '^#( [0-9]|pragma pack)' || true; } | LC_ALL=C awk '
+    /^# [0-9]+ ".*" 1( |$)/ {
+      found[++depth] = now; quiet[depth] = system_header; system_header = / 3( |$)/; next
+    }
+    /^# [0-9]+ ".*" 2( |$)/ {
+      if (depth > 0) {
+        if (now != found[depth] && !quiet[depth]) changed = 1
+        system_header = quiet[depth--]
+      }
+      next
+    }
+    /^#pragma pack/ {
+      sub(/^[^(]*[(]/, ""); sub(/[)].*$/, "")
+      count = split($0, word, /[ ,]+/)
+      if ($0 ~ /^ *$/) now = ""
+      for (at = 1; at <= count; ++at) {
+        if (word[at] == "push") kept[++high] = now
+        else if (word[at] == "pop") { if (high > 0) now = kept[high--] }
+        else if (word[at] ~ /^[0-9]+$/) now = word[at]
+      }
+    }
+    END { exit changed }'
+}
+
 # through_ccache <setting>=<value>... <compiler> <option>... <source>
 through_ccache() {
   left=$#
@@ -79,9 +107,9 @@ through_ccache() {
 
 if [ -n "$SCFA_COMPILE_TEXT" ]; then # in the place of the compiler
   read -r named < "$SCFA_COMPILE_TEXT" || exit
-  # The text goes to three readers at once: the compiler, the digest and the search for .incbin and .include, with which
-  # the assembler reads a file past the list. Each one takes the text to its end: for clang a closed pipe is a
-  # crash, and it writes the source and a report about it.
+  # The text goes to four readers at once: the compiler, the digest, the search for .incbin and .include, with which
+  # the assembler reads a file past the list, and `packings`. Each one takes the text to its end: for clang a closed pipe
+  # is a crash, and it writes the source and a report about it.
   # shellcheck disable=SC2312 # each status is an answer
   answers=$(
     exec 3>&1
@@ -107,13 +135,26 @@ if [ -n "$SCFA_COMPILE_TEXT" ]; then # in the place of the compiler
         cat > /dev/null
       }
     } 5>&1 | {
-      LC_ALL=C grep -qE '\.inc(bin|lude)([^A-Za-z0-9_]|$)'
-      echo "embeds=$?" >&3
-      cat > /dev/null
+      {
+        {
+          tee /dev/fd/6
+          echo "handed-on=$?" >&3
+        } | {
+          # The compiler joins literals that stand beside each other, so ".in" "cbin" is such a word too.
+          LC_ALL=C tr '\n' ' ' 2> /dev/null | LC_ALL=C sed 's/"[[:space:]]*"//g' 2> /dev/null |
+            LC_ALL=C grep -qE '\.inc(bin|lude)([^A-Za-z0-9_]|$)'
+          echo "embeds=$?" >&3
+          cat > /dev/null
+        }
+      } 6>&1 | {
+        packings
+        echo "packings=$?" >&3
+        cat > /dev/null
+      }
     }
   )
   # ccache keeps nothing of a command that fails.
-  for wanted in read=0 passed-on=0 compiled=0 embeds=1 "$named"; do
+  for wanted in read=0 passed-on=0 handed-on=0 compiled=0 embeds=1 packings=0 "$named"; do
     case "
 $answers
 " in
