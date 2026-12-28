@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2026-12-28 · up to [`e079670`](https://github.com/Draiget/scfa-re/commit/e079670b39ae7bb7fbf5682c65d46c56105b7d0f) · changes since [2026.12.005](2026.12.005.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.005...master)
+On master, in no release yet. Last change 2026-12-28 · up to [`2a0fbf0`](https://github.com/Draiget/scfa-re/commit/2a0fbf025f1a751e61f8b0b07b682d39baf3ff3d) · changes since [2026.12.005](2026.12.005.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.005...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 28 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 1 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 16 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 77
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 28 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 1 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 16 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 78
 
 ## Speed
 
@@ -65,6 +65,7 @@ On master, in no release yet. Last change 2026-12-28 · up to [`e079670`](https:
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> The score table's frame grows and shrinks with the UI scale when you change it during a match. [#1207](https://github.com/Draiget/scfa-re/pull/1207) <a href="https://github.com/Draiget/scfa-re/commit/9e96188e3" title="Commit 9e96188"><img src="badges/commit.svg" alt="commit 9e96188" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> The log window no longer opens outside the screen after a monitor was disconnected. [#1286](https://github.com/Draiget/scfa-re/pull/1286) <a href="https://github.com/Draiget/scfa-re/commit/afa902cdb" title="Commit afa902c"><img src="badges/commit.svg" alt="commit afa902c" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Keys such as ü, ß and # on keyboards of other languages work in the game and in the key settings. [#1200](https://github.com/Draiget/scfa-re/pull/1200) <a href="https://github.com/Draiget/scfa-re/commit/53a6ce3d2" title="Commit 53a6ce3"><img src="badges/commit.svg" alt="commit 53a6ce3" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> An enemy that you only see on radar no longer has its icon drawn above others just because it is an important unit. [#1320](https://github.com/Draiget/scfa-re/pull/1320) <a href="https://github.com/Draiget/scfa-re/commit/2a0fbf025" title="Commit 2a0fbf0"><img src="badges/commit.svg" alt="commit 2a0fbf0" height="14" align="absmiddle"></a>
 
 ## Launcher
 

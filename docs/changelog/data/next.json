@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-28",
   "previous": "2026.12.005",
-  "commit": "e079670b39ae7bb7fbf5682c65d46c56105b7d0f",
+  "commit": "2a0fbf025f1a751e61f8b0b07b682d39baf3ff3d",
   "areas": [
     {
       "name": "Speed",
@@ -465,6 +465,16 @@
           ],
           "pulls": [
             1223
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "An enemy that you only see on radar no longer has its icon drawn above others just because it is an important unit.",
+          "commits": [
+            "2a0fbf025"
+          ],
+          "pulls": [
+            1320
           ]
         }
       ]
