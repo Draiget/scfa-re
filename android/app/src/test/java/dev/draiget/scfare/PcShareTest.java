@@ -35,6 +35,13 @@ public class PcShareTest {
             .isEmpty());
     }
 
+    @Test public void aComputersNameStaysOneShortLine() {
+        assertEquals("Peter's PC", PcShare.shownName("Peter's PC", "192.0.2.5"));
+        assertEquals("192.0.2.5", PcShare.shownName(" \n\u202E", "192.0.2.5"));
+        assertEquals("My PC answers.", PcShare.shownName("My PC\n\n\n\tanswers.", "192.0.2.5"));
+        assertEquals(41, PcShare.shownName("x".repeat(500), "192.0.2.5").length());
+    }
+
     @Test public void parseQrAcceptsShareUrlsAndRejectsOthers() {
         PcShare.QrTarget http = PcShare.parseQr("http://192.168.1.42:53318/?pin=123456");
         assertNotNull(http);

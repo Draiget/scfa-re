@@ -850,7 +850,11 @@ final class GameFiles {
     /** An import of `kind` is in: what the last verification found wrong with it is put right, but for `leftOut`. */
     static void imported(Context context, Kind kind, Collection<String> leftOut) {
         LastVerify last = lastVerify(context);
-        LastVerify left = last != null ? last.after(kind, leftOut) : null;
+        if (last == null) { // a first install can leave files out too
+            last = new LastVerify(System.currentTimeMillis(), LastVerify.UNKNOWN, LastVerify.UNKNOWN,
+                Collections.emptySet());
+        }
+        LastVerify left = last.after(kind, leftOut);
         if (left != null) {
             save(context, left);
         } else {

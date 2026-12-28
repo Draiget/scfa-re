@@ -951,8 +951,13 @@ public class SetupActivity extends Activity {
 
     /** Whether a transfer brings `kind`: it lacks files, or no kind does, so the player asks for both again. */
     private boolean wanted(GameFiles.Kind kind) {
+        return ready() || !GameFiles.ready(this, kind) || hasIssues(kind);
+    }
+
+    /** Whether files of `kind` that the last verification or import found missing or damaged are still to come. */
+    private boolean hasIssues(GameFiles.Kind kind) {
         GameFiles.LastVerify last = GameFiles.lastVerify(this);
-        return ready() || !GameFiles.ready(this, kind) || (last != null && last.issues(kind) > 0);
+        return last != null && last.issues(kind) > 0;
     }
 
     /** `verified`: the verification's session, for the repair it leads to; null asks the computer. */
@@ -1264,6 +1269,7 @@ public class SetupActivity extends Activity {
         }
         update();
         if (!busy) {
+            boolean fromPc = pcTransferActive;
             pcTransferActive = false;
             PcShare.Offer ended = activeOffer;
             activeOffer = null;
@@ -1277,8 +1283,9 @@ public class SetupActivity extends Activity {
             refreshFreeSpace();
             getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
             KeepRunning.need(this, KeepRunning.Need.NOTHING);
-            if (result.status == GameFiles.Result.Status.OK && ready()) {
-                PcShare.Unfinished.forget(this); // a folder or an archive alone leaves the computer's part to go on with
+            // A folder, an archive or FAF's download alone leaves the computer's part to go on with.
+            if (result.status == GameFiles.Result.Status.OK && ready() && (fromPc || !hasIssues(GameFiles.Kind.FA))) {
+                PcShare.Unfinished.forget(this);
             }
             if (KeepRunning.inBackground() && result.status != GameFiles.Result.Status.CANCELLED) {
                 if (result.status == GameFiles.Result.Status.OK) {

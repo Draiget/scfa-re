@@ -66,7 +66,7 @@ The share borrows [LocalSend](https://github.com/localsend/localsend)'s protocol
 - Everything goes over plain HTTP on the local network, behind the PIN. The app therefore allows cleartext HTTP (`usesCleartextTraffic`). FAF's and GitHub's servers stay HTTPS.
 - The share gives only the files listed above, by number, and the one APK at `/apk`. A request can't name a path.
 - The app takes a link only while game files are missing, and leaves the computer's UI mods out when the phone has mods of its own, so a link can't replace what the phone has. It takes it only for an address on a local network: in the subnet of one of the phone's own networks, or in `10/8`, `172.16/12`, `192.168/16` or `169.254/16`. So a web page can't send the app to a server elsewhere.
-- The PIN goes only to the computer the player chose or scanned. When that one doesn't answer, the app names another one and its address, and sends it the PIN only after the player agrees: anyone on the network can announce a computer.
+- The PIN goes only to the computer that the dialog shows as selected when the player taps **Take files** or **Verify**, or that was scanned. When that one doesn't answer, the app names another one and its address, and sends it the PIN only after the player agrees: anyone on the network can announce a computer.
 - A path in the share's list that leaves the folder it is for (`..`, a root, a backslash) isn't taken.
 
 ## Code

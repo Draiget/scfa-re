@@ -587,6 +587,13 @@ public class GameFilesVerifyTest {
         assertEquals(java.util.Set.of("fa/gamedata/b.scd", "fa/maps/new.zip", "faf/gamedata/lua.nx2"),
             oneLeftOut.broken);
 
+        GameFiles.LastVerify first = new GameFiles.LastVerify(5L, GameFiles.LastVerify.UNKNOWN,
+            GameFiles.LastVerify.UNKNOWN, Collections.emptySet());
+        assertNull("a whole first install leaves nothing to say",
+            first.after(GameFiles.Kind.FA, Collections.emptyList()));
+        assertEquals("one that left a file out says so", 1, first.after(GameFiles.Kind.FA,
+            Collections.singletonList("fa/gamedata/a.scd")).issues(GameFiles.Kind.FA));
+
         GameFiles.LastVerify fafWhole = new GameFiles.LastVerify(5L, 1, 0, java.util.Set.of("fa/gamedata/a.scd"))
             .after(GameFiles.Kind.FA, Collections.emptyList());
         assertEquals("FAF's files are still verified", 0, fafWhole.issues(GameFiles.Kind.FAF));

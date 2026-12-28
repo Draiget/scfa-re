@@ -684,6 +684,12 @@ final class PcShare {
         return found.get();
     }
 
+    /** The name `alias` as a line of text can show it: anyone on the network sends one. Without one, `host`. */
+    static String shownName(String alias, String host) {
+        String name = alias.replaceAll("[\\p{C}\\s]+", " ").trim();
+        return name.isEmpty() ? host : name.length() > 40 ? name.substring(0, 40) + "\u2026" : name;
+    }
+
     /** The ones of `found` whose address is `local` (isLocal) and that aren't the one at `host` and `port`. */
     static List<Pc> others(List<Pc> found, String host, int port, Predicate<String> local) {
         List<Pc> others = new ArrayList<>();
@@ -852,8 +858,7 @@ final class PcShare {
                     return null;
                 }
                 String host = packet.getAddress().getHostAddress();
-                String name = message.optString("alias", host);
-                return new Pc(name.isEmpty() ? host : name, host, port);
+                return new Pc(shownName(message.optString("alias"), host), host, port);
             } catch (JSONException e) {
                 return null;
             }

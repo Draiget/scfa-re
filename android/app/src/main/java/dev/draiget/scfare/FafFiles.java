@@ -209,6 +209,10 @@ final class FafFiles {
             for (Map.Entry<String, Long> entry : toDownload.entrySet()) {
                 File file = new File(gamedata, entry.getKey() + ".nx2");
                 long size = entry.getValue();
+                boolean broken = GameFiles.isBrokenFaf(forcePaths, "gamedata/" + file.getName());
+                if (broken && file.isFile() && !GameFiles.isWholeArchive(file, cancelled)) {
+                    file.delete(); // the computer's, from a try that ended before it was read
+                }
                 if (!(file.isFile() && file.length() == size)) {
                     long before = done;
                     long all = total;
@@ -220,8 +224,7 @@ final class FafFiles {
                     if (shared != null && shared.size == size) {
                         try {
                             downloadPackage(pc.url(shared), file, size, heard);
-                            had = !GameFiles.isBrokenFaf(forcePaths, "gamedata/" + file.getName())
-                                || GameFiles.isWholeArchive(file, cancelled);
+                            had = !broken || GameFiles.isWholeArchive(file, cancelled);
                             if (!had) {
                                 file.delete(); // the computer's own copy is damaged too
                             }
