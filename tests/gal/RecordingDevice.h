@@ -179,6 +179,7 @@ namespace scfa::gal::recording
     std::vector<IndexedDraw> draws;
     std::vector<std::shared_ptr<RecordedVertexBuffer>> vertexBuffers; // all that were made, in order
     std::string technique;                                            // the one that is drawing
+    std::function<void(std::uint32_t)> beforeVertexBuffer;            // called with the requested vertex count
     std::function<void(std::uint32_t)> beforeVertexFormat;            // called with the format's code
     std::uint32_t verifiedPaths = 0U;
 
@@ -261,6 +262,9 @@ namespace scfa::gal::recording
       const VertexBufferContext* const context
     ) override
     {
+      if (beforeVertexBuffer) {
+        beforeVertexBuffer(context->vertexCount_);
+      }
       return vertexBuffers.emplace_back(std::make_shared<RecordedVertexBuffer>(*context));
     }
     std::shared_ptr<IndexBuffer> CreateIndexBuffer(

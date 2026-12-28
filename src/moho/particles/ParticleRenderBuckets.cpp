@@ -30,6 +30,7 @@
 #include "moho/render/ID3DVertexStream.h"
 #include "moho/render/SParticleBuffer.h"
 #include "scfa/gal/Device.hpp"
+#include "scfa/gal/Error.hpp"
 #include "scfa/gal/VertexBuffer.hpp"
 #include "scfa/gal/VertexBufferContext.hpp"
 #include "moho/console/CConCommand.h"
@@ -775,13 +776,16 @@ namespace moho
     struct ParticleGatherStore
     {
       static constexpr std::uint32_t kSmallest = 0x10000U;
-      static constexpr std::uint32_t kLargest = 0x40000U;
+      static constexpr std::uint32_t kNormal = 0x40000U;
+      static constexpr std::uint32_t kLargest =
+        CWorldParticles::kLargePooledParticleBufferCount * CWorldParticles::kParticleBufferCapacity;
       static constexpr std::uint32_t kStride = sizeof(ParticleBuffer::Instanced);
       static constexpr std::uint32_t kDrawn = 32U; // gathers after which a bucket nobody asked for needs no room
 
       scfa::gal::Device* device = nullptr;
       std::shared_ptr<scfa::gal::VertexBuffer> buffer;
       std::uint32_t capacity = 0U;
+      std::uint32_t limit = kLargest;
       std::uint32_t next = 0U;
       std::uint32_t round = 1U;
       bool asVertices = false; // the buffer holds what `vertices` draws, not instances
@@ -805,64 +809,72 @@ namespace moho
       }
 
       /**
-       * Whether a round may start for want of room: when the runs of every bucket fit into one, `count` instances of
-       * the coming draws and those of the other buckets. With more particles live than the buffer holds every call
-       * would start one and undo the upload of the call before. Only buckets of the last gathers count, as they are
-       * now: one without particles, or that another pass draws, is not asked for again and would count for the whole
-       * game.
-       */
-      [[nodiscard]] bool MayStartRound(
-        const std::uint32_t count,
-        const SParticleRenderBucket* const* const coming,
-        const std::size_t comingCount
-      )
-      {
-        std::uint64_t live = count;
-        for (const auto& [bucket, gathered] : buckets) {
-          if (
-            gathers - gathered.asked < kDrawn && std::find(coming, coming + comingCount, bucket) == coming + comingCount
-          ) {
-            live += GatherParticleRanges(*bucket, nullptr);
-          }
-        }
-        if (live <= kLargest) {
-          return true;
-        }
-        if (!std::exchange(saidOverfull, true)) {
-          scfa::Logf(
-            "particle batch: %llu particles are live and the gathered buffer holds %u; what does not fit is drawn per "
-            "buffer",
-            static_cast<unsigned long long>(live),
-            kLargest
-          );
-        }
-        return false;
-      }
-
-      /**
-       * Starts at the front again, every run out of date, in a buffer that holds `count` instances, four times over
-       * where `kLargest` allows. False without a buffer.
+       * Leave room for the passes that shared the last round. WriteGatheredRuns has already marked every
+       * incoming bucket with this gather, so only earlier gathers can add to the incoming count.
        */
       [[nodiscard]] bool NewRound(
         const std::uint32_t count
       )
       {
-        ForgetRuns();
+        std::uint64_t live = count;
+        for (const auto& [bucket, gathered] : buckets) {
+          const auto age = gathers - gathered.asked;
+          if (age != 0U && age < kDrawn) {
+            live += GatherParticleRanges(*bucket, nullptr);
+          }
+        }
+        if (live > limit) {
+          if (!std::exchange(saidOverfull, true)) {
+            scfa::Logf(
+              "particle batch: %llu particles are live and the gather limit is %u; drawing the excess per buffer",
+              static_cast<unsigned long long>(live),
+              limit
+            );
+          }
+          return false;
+        }
+
+        // Keep the normal four rounds of headroom. Above that, pay for a block at a time, only when the
+        // live ranges need it. A single pass can be small even when the passes together need a larger buffer.
         std::uint32_t wanted = kSmallest;
-        while (wanted / 4U < count && wanted < kLargest) {
+        while (wanted / 4U < count && wanted < kNormal) {
           wanted *= 2U;
         }
-        if (buffer != nullptr && wanted <= capacity) {
-          return true;
+        while (wanted < live) {
+          wanted = std::min(wanted + kSmallest, kLargest);
         }
-        scfa::gal::VertexBufferContext context{};
-        context.type_ = 3U;
-        context.usage_ = 1U;
-        context.stride_ = asVertices ? ParticleVertices::kStride : kStride;
-        context.vertexCount_ = asVertices ? ParticleVertices::VertexCount(wanted) : wanted;
-        buffer = device->CreateVertexBuffer(&context);
-        capacity = buffer != nullptr ? wanted : 0U;
-        return buffer != nullptr;
+        wanted = std::min(wanted, limit);
+        if (wanted > capacity) {
+          scfa::gal::VertexBufferContext context{};
+          context.type_ = 3U;
+          context.usage_ = 1U;
+          context.stride_ = asVertices ? ParticleVertices::kStride : kStride;
+          context.vertexCount_ = asVertices ? ParticleVertices::VertexCount(wanted) : wanted;
+          std::shared_ptr<scfa::gal::VertexBuffer> replacement;
+          try {
+            replacement = device->CreateVertexBuffer(&context);
+          } catch (const scfa::gal::Error& error) {
+            scfa::Warnf("particle batch: could not allocate %u particles: %s", wanted, error.what());
+          } catch (const std::bad_alloc&) {
+            scfa::Warnf("particle batch: out of memory allocating %u particles", wanted);
+          }
+          if (!replacement) {
+            // Keep the previous runs usable. Do not retry a failed growth on every draw in this world.
+            limit = wanted > kNormal ? std::max(kNormal, capacity) : capacity;
+            return false;
+          }
+          if (wanted > kNormal) {
+            scfa::Logf(
+              "particle batch: %llu live particles, growing the gathered buffer to %u",
+              static_cast<unsigned long long>(live),
+              wanted
+            );
+          }
+          buffer = std::move(replacement);
+          capacity = wanted;
+        }
+        ForgetRuns();
+        return true;
       }
 
       /** From one particle to the next in the buffer, in bytes. */
@@ -895,8 +907,16 @@ namespace moho
         }
         asVertices = wanted;
         ForgetRuns();
+        ResetBuffer();
+      }
+
+      void ResetBuffer()
+      {
         buffer.reset();
         capacity = 0U;
+        limit = kLargest;
+        saidOverfull = false;
+        next = 0U;
       }
     };
 
@@ -1007,7 +1027,7 @@ namespace moho
         for (std::size_t index = 0U; index < bucketCount; ++index) {
           total += GatherParticleRanges(*buckets[index], nullptr);
         }
-        if (!store.MayStartRound(total, buckets, bucketCount) || !store.NewRound(total)) {
+        if (!store.NewRound(total)) {
           return false;
         }
       }
@@ -1167,9 +1187,7 @@ namespace moho
     std::erase(sParticleGather.ahead, &bucket);
     if (sParticleGather.buckets.empty()) {
       // The last bucket of a world: the buffer goes too, and the next world makes one of its own size.
-      sParticleGather.buffer.reset();
-      sParticleGather.capacity = 0U;
-      sParticleGather.next = 0U;
+      sParticleGather.ResetBuffer();
     }
   }
 
