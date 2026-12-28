@@ -6,12 +6,19 @@
 // array, so it never allocates itself.
 
 #include "scfa/core/utils/Global.h"
+#include "platform/PlatformDefines.h"
+
+#if SCFA_PLATFORM_WINDOWS
+#include "CommitLimit.h"
+#endif
 
 #include <gtest/gtest.h>
 
+#include <array>
 #include <cstdarg>
 #include <cstddef>
 #include <cstdint>
+#include <cstring>
 #include <memory>
 #include <new>
 #include <stdexcept>
@@ -213,6 +220,85 @@ TEST(
   scfa::GetHeapInfo(&after);
   EXPECT_LT(after.inUse + after.inSmallBlocks, during.inUse + during.inSmallBlocks);
 }
+
+#if SCFA_PLATFORM_WINDOWS
+// The system refuses the commit for real (a job object's limit). Nothing between the limit and its lift may allocate
+// for the test itself, so the blocks stand in fixed arrays and the assertions come afterwards
+// (https://github.com/Draiget/scfa-re/issues/1308).
+TEST(
+  Heap,
+  RefusedMemoryIsNullAndTheHeapStaysUsable
+)
+{
+  if (kWatched) {
+    GTEST_SKIP() << "AddressSanitizer needs memory of its own for each block";
+  }
+#if __has_feature(thread_sanitizer)
+  GTEST_SKIP() << "cannot work here: ThreadSanitizer brings its own new and delete (src/scfa/core/utils/Global.cpp)";
+#endif
+  constexpr std::size_t kSpare = 16u << 20;
+  constexpr std::size_t kLargeBytes = 1u << 20;
+  constexpr std::size_t kSmallBytes = 1024;
+  constexpr int kRepeats = 500;
+  static std::array<void*, 256> large;
+  static std::array<void*, 65536> small;
+  large.fill(nullptr);
+  small.fill(nullptr);
+
+  // Fills <blocks> until the engine gives null, writing to each one.
+  const auto fill = [](auto& blocks, const std::size_t bytes) {
+    std::size_t count = 0;
+    while (count < blocks.size() && (blocks[count] = ::operator new(bytes, std::nothrow)) != nullptr) {
+      std::memset(blocks[count++], 0x5A, bytes);
+    }
+    return count;
+  };
+
+  std::size_t largeCount = 0;
+  std::size_t smallCount = 0;
+  std::size_t takenBefore = 0;
+  std::size_t takenAfter = 0;
+  bool limited = false;
+  {
+    const CommitLimit limit(kSpare);
+    limited = limit.Holds();
+    if (limited) {
+      largeCount = fill(large, kLargeBytes);
+      smallCount = fill(small, kSmallBytes);
+      takenBefore = TakenAddressSpace();
+      for (int i = 0; i < kRepeats; ++i) {
+        for (const std::size_t bytes : {kLargeBytes, 4 * kSpare}) {
+          if (void* const block = ::operator new(bytes, std::nothrow)) {
+            std::memset(block, 0x5A, bytes);
+            ::operator delete(block);
+          }
+        }
+      }
+      takenAfter = TakenAddressSpace();
+    }
+  }
+
+  ASSERT_TRUE(limited) << "the job object did not take the limit";
+  EXPECT_GT(largeCount, 0u);
+  EXPECT_LT(largeCount, large.size()) << "no large block was refused";
+  EXPECT_LT(smallCount, small.size()) << "no small block was refused";
+  // One range may stay reserved for the next request of its size; one per request may not.
+  EXPECT_LT(takenAfter, takenBefore + 4 * kSpare + kSpare) << "refused requests keep address space";
+
+  for (const std::size_t bytes : {kSmallBytes, kLargeBytes, 4 * kSpare}) {
+    void* const block = ::operator new(bytes, std::nothrow);
+    ASSERT_NE(block, nullptr) << bytes << " bytes after the limit was lifted";
+    std::memset(block, 0x5A, bytes);
+    ::operator delete(block);
+  }
+  for (void* const block : small) {
+    ::operator delete(block);
+  }
+  for (void* const block : large) {
+    ::operator delete(block);
+  }
+}
+#endif // SCFA_PLATFORM_WINDOWS
 
 TEST(
   Heap,

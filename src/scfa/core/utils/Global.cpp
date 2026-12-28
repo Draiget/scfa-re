@@ -1005,10 +1005,12 @@ namespace
       return allocation;
     }
 
-    gHeapReserved += reserveBytes;
     std::uint8_t* const reservedBase = static_cast<std::uint8_t*>(
       ::VirtualAlloc(nullptr, reserveBytes, static_cast<DWORD>(gAllocationType | MEM_RESERVE), PAGE_READWRITE)
     );
+    if (reservedBase != nullptr) {
+      gHeapReserved += reserveBytes;
+    }
     if (outReserveBase != nullptr) {
       *outReserveBase = reservedBase;
     }
@@ -1168,6 +1170,19 @@ namespace
   }
 
   /**
+   * Added in our engine implementation: refills the spare record `SplitHeapRecord` falls back on. A refused commit can
+   * leave none, so no region is taken for a split without one. The record kind needs no spare: its split takes a
+   * record from the region being split.
+   */
+  [[nodiscard]] bool HasSpareHeapRecord()
+  {
+    if (gNextAvailableHeapRecord == nullptr) {
+      gNextAvailableHeapRecord = reinterpret_cast<HeapRecord*>(AllocateInSmallBlock(kHeapRecordSizeBytes, true));
+    }
+    return gNextAvailableHeapRecord != nullptr;
+  }
+
+  /**
    * Splits a larger free-region record into requested and remainder records.
    */
   void SplitHeapRecord(
@@ -1199,9 +1214,7 @@ namespace
     (void)InsertRecordIntoFreeBucket(tailRecord);
 
     record->sizePages = requestedPages;
-    if (gNextAvailableHeapRecord == nullptr) {
-      gNextAvailableHeapRecord = reinterpret_cast<HeapRecord*>(AllocateInSmallBlock(kHeapRecordSizeBytes, true));
-    }
+    (void)HasSpareHeapRecord();
   }
 
   /**
@@ -1447,6 +1460,16 @@ namespace
     );
 
     if (recordCommit == nullptr) {
+      // Fixed in our engine implementation: the range taken by this call goes back, or each refused allocation keeps
+      // address space for good.
+      const std::uint32_t takenBytes = totalPages << kPageShift;
+      if (reserveBase == gHeapBase) {
+        gHeapUsed -= takenBytes;
+      } else {
+        ::VirtualFree(reserveBase, 0, MEM_RELEASE);
+        gHeapReserved -= takenBytes;
+      }
+      gHeapTotal -= takenBytes;
       return false;
     }
 
@@ -1531,9 +1554,15 @@ namespace
       UnlinkRecord(candidate);
 
       const SIZE_T commitBytes = static_cast<SIZE_T>(pages) << kPageShift;
-      ::VirtualAlloc(
-        candidate->allocation, commitBytes, static_cast<DWORD>(gAllocationType | MEM_COMMIT), PAGE_READWRITE
-      );
+      // Fixed in our engine implementation: a refused commit leaves the region free and gives the caller nothing.
+      if (
+        ::VirtualAlloc(
+          candidate->allocation, commitBytes, static_cast<DWORD>(gAllocationType | MEM_COMMIT), PAGE_READWRITE
+        ) == nullptr
+      ) {
+        (void)InsertRecordIntoFreeBucket(candidate);
+        return nullptr;
+      }
 
       gHeapCommitted += static_cast<std::uint32_t>(commitBytes);
       return candidate;
@@ -1548,6 +1577,9 @@ namespace
   )
   {
     const std::uint32_t pages = BytesToPages(bytes);
+    if (!HasSpareHeapRecord()) {
+      return nullptr;
+    }
     HeapRecord* const block = AllocateFreeRegion(pages, true);
     if (block == nullptr) {
       return nullptr;
@@ -1607,6 +1639,9 @@ namespace
         prototype = gSmallBlockPrototypes[kind];
       }
 
+      if (kind != GetSmallBlockIndex(kHeapRecordSizeBytes) && !HasSpareHeapRecord()) {
+        return;
+      }
       const std::uint32_t pages = BytesToPages(32u * blockSize);
       prototype = AllocateFreeRegion(pages, canGrow);
       if (prototype == nullptr) {
@@ -1929,15 +1964,18 @@ extern "C" void* __cdecl malloc_0(
         ::EnterCriticalSection(&gAllocatorSentinel);
         AllocateSmallBlocksAmount(reinterpret_cast<SmallBlockRequestLane*>(&lane), kind, 16, true);
 
-        threadCache->cachedBytes += static_cast<std::int32_t>(16u * GetBlockSize(kind));
+        // Fixed in our engine implementation: a refused commit can bring fewer than 16 blocks, or none.
+        threadCache->cachedBytes += lane.count * static_cast<std::int32_t>(GetBlockSize(kind));
         if (threadCache->cachedBytes >= static_cast<std::int32_t>(kThreadCacheTrimBytes)) {
           TrimThreadCache(threadCache, false);
         }
         ::LeaveCriticalSection(&gAllocatorSentinel);
       }
 
-      threadCache->cachedBytes -= static_cast<std::int32_t>(GetBlockSize(kind));
       allocation = PopLaneNode(lane);
+      if (allocation != nullptr) {
+        threadCache->cachedBytes -= static_cast<std::int32_t>(GetBlockSize(kind));
+      }
     }
   } else {
     ::EnterCriticalSection(&gAllocatorSentinel);
