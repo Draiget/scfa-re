@@ -546,15 +546,27 @@ public class GameFilesVerifyTest {
         Files.write(new File(part, "gamedata/broken.scd").toPath(), "no archive".getBytes(StandardCharsets.UTF_8));
         assertTrue(new File(part, "maps/empty.zip").createNewFile());
         Files.write(new File(part, "maps/readme.txt").toPath(), new byte[0]);
+        // These two open, but a file in them is damaged.
+        for (String name : new String[] {"inside.scd", "again.scd"}) {
+            File damaged = new File(part, "gamedata/" + name);
+            writeZip(damaged, "u.lua", "ABCDEFGH", ZipEntry.STORED);
+            byte[] archive = Files.readAllBytes(damaged.toPath());
+            archive[indexOf(archive, "ABCDEFGH".getBytes(StandardCharsets.UTF_8))] ^= 0xFF;
+            Files.write(damaged.toPath(), archive);
+        }
 
         java.util.List<String> good = new java.util.ArrayList<>();
+        java.util.Set<String> broken = java.util.Set.of("fa/gamedata/units.scd", "fa/gamedata/again.scd");
         java.util.List<String> leftOut = GameFiles.takeOutUnreadable(part, java.util.Arrays.asList(
             new PcShare.Shared("1", "fa/gamedata/units.scd", 1L),
             new PcShare.Shared("2", "fa/gamedata/broken.scd", 10L),
             new PcShare.Shared("3", "fa/maps/empty.zip", 0L),
-            new PcShare.Shared("4", "fa/maps/readme.txt", 0L)), good);
-        assertEquals(java.util.Arrays.asList("fa/gamedata/broken.scd", "fa/maps/empty.zip"), leftOut);
-        assertEquals(java.util.Arrays.asList("gamedata/units.scd", "maps/readme.txt"), good);
+            new PcShare.Shared("4", "fa/maps/readme.txt", 0L),
+            new PcShare.Shared("5", "fa/gamedata/inside.scd", 1L),
+            new PcShare.Shared("6", "fa/gamedata/again.scd", 1L)), broken, good, new AtomicBoolean());
+        assertEquals("again.scd was to replace a damaged one, so it is read whole",
+            java.util.Arrays.asList("fa/gamedata/broken.scd", "fa/maps/empty.zip", "fa/gamedata/again.scd"), leftOut);
+        assertEquals(java.util.Arrays.asList("gamedata/units.scd", "maps/readme.txt", "gamedata/inside.scd"), good);
         assertTrue(new File(part, "gamedata/units.scd").isFile());
         assertFalse("mustn't go into place with the others", new File(part, "gamedata/broken.scd").exists());
     }
@@ -571,8 +583,9 @@ public class GameFilesVerifyTest {
 
         GameFiles.LastVerify oneLeftOut = found.after(GameFiles.Kind.FA,
             java.util.Arrays.asList("fa/gamedata/b.scd", "fa/maps/new.zip"));
-        assertEquals(1, oneLeftOut.issues(GameFiles.Kind.FA));
-        assertEquals(java.util.Set.of("fa/gamedata/b.scd", "faf/gamedata/lua.nx2"), oneLeftOut.broken);
+        assertEquals("a missing file that couldn't come is still missing", 2, oneLeftOut.issues(GameFiles.Kind.FA));
+        assertEquals(java.util.Set.of("fa/gamedata/b.scd", "fa/maps/new.zip", "faf/gamedata/lua.nx2"),
+            oneLeftOut.broken);
 
         GameFiles.LastVerify fafWhole = new GameFiles.LastVerify(5L, 1, 0, java.util.Set.of("fa/gamedata/a.scd"))
             .after(GameFiles.Kind.FA, Collections.emptyList());

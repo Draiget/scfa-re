@@ -39,7 +39,7 @@ The computer doesn't claim a FAF version. The app still asks FAF for its newest 
 
 The UI mods wait in `shared-mods/` until the game starts. The launcher then moves each folder to the player's mods, over an older one of its name, turns the listed mods on beside those that are on already, and says so in a notice, or in a dialog when one isn't on. Only UI mods are turned on. When a folder can't be moved, the older one stays. While a new folder takes its place, the older one is in `shared-mods.replaced/`, beside the transfer's folder, which the next transfer fills anew. A start that was cut off there leaves it, and the next one puts it back first.
 
-An archive that is damaged on the computer is left out, and the phone names it; the other files go in.
+An archive that doesn't open on the computer is left out, and the phone names it; the other files go in. One that replaces a file the verification found damaged is read whole first (CRC32), so a copy with the same damage doesn't go in. A FAF package like that comes from FAF's servers instead.
 
 A mod that can't come along holds up nothing else. The computer leaves out one that it can't read, or that is an archive and so has no folder to give, and names it under **Start sharing**; the phone names one that it couldn't receive. The list still has such a mod, so the phone's launcher also names it as not installed. When the computer goes away during the mods, the transfer ends there, and the mods that were in whole are kept. An earlier transfer's that still wait give way only to a mod that is in whole.
 

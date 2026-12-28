@@ -797,8 +797,9 @@ final class GameFiles {
         final int faIssues;
         final int fafIssues;
         /**
-         * The damaged files. Size and header don't show the damage, so an import takes them for whole: it has to fetch
-         * them because they are listed here, also when the repair broke off and goes on after a restart.
+         * The damaged files, and those an import had to leave out. Size and header don't show the damage, so an import
+         * takes them for whole: it has to fetch them because they are listed here, also when the repair broke off and
+         * goes on after a restart.
          */
         final Set<String> broken;
 
@@ -813,18 +814,15 @@ final class GameFiles {
             return kind == Kind.FA ? faIssues : fafIssues;
         }
 
-        /** What stays of it once an import of `kind` is in but for the files `leftOut`; null: nothing. */
+        /** What stays of it once an import of `kind` is in but for its files `leftOut`; null: nothing. */
         LastVerify after(Kind kind, Collection<String> leftOut) {
-            Set<String> still = new HashSet<>();
-            int ofKind = 0;
+            Set<String> still = new HashSet<>(leftOut);
             for (String path : broken) {
-                boolean kinds = isOf(kind, path);
-                if (!kinds || leftOut.contains(path)) {
+                if (!isOf(kind, path)) {
                     still.add(path);
-                    ofKind += kinds ? 1 : 0;
                 }
             }
-            int issues = ofKind > 0 ? ofKind : UNKNOWN;
+            int issues = leftOut.isEmpty() ? UNKNOWN : leftOut.size();
             int fa = kind == Kind.FA ? issues : faIssues;
             int faf = kind == Kind.FAF ? issues : fafIssues;
             return fa == UNKNOWN && faf == UNKNOWN ? null : new LastVerify(timeMs, fa, faf, still);
@@ -1083,6 +1081,11 @@ final class GameFiles {
         return expected > 0 ? expected : Math.max(archive.length(), 1L);
     }
 
+    /** Whether every file in `archive` reads back as it went in (CRC32); a cancelled check says yes. */
+    static boolean isWholeArchive(File archive, AtomicBoolean cancelled) {
+        return verifyZipArchiveCrc(archive, new byte[256 * 1024], new CRC32(), 0, 0, 0, 0, null, cancelled) >= 0;
+    }
+
     /** Returns total uncompressed bytes verified, or -1 if the archive is unreadable or fails CRC/size checks. */
     private static long verifyZipArchiveCrc(File archive, byte[] buffer, CRC32 crc, long doneStart, long totalBytes,
                                             int archiveIndex, int archiveCount, Progress progress,
@@ -1268,7 +1271,7 @@ final class GameFiles {
             PcShare.fetch(offer, neededFiles, file -> new File(part, file.name.substring(3)),
                 (bytes, filesDone) -> progress.copied(bytes, all, filesDone, filesTotal), cancelled);
             List<String> relPaths = new ArrayList<>(neededFiles.size());
-            List<String> leftOut = takeOutUnreadable(part, neededFiles, relPaths);
+            List<String> leftOut = takeOutUnreadable(part, neededFiles, forcePaths, relPaths, cancelled);
             if (incremental) {
                 installRepairedFiles(part, fa, relPaths, cancelled);
                 deleteTree(part);
@@ -1287,14 +1290,18 @@ final class GameFiles {
     /**
      * Removes the archives among `files` that don't open from `part` and names them. Each has all of the computer's
      * bytes (PcShare.fetch), so the computer's own copy is damaged and another try would bring the same: they must not
-     * hold up the others, whose paths go into `good`.
+     * hold up the others, whose paths go into `good`. The ones that replace `broken` files are read whole, as damage
+     * inside is what they are to put right.
      */
-    static List<String> takeOutUnreadable(File part, List<PcShare.Shared> files, List<String> good) {
+    static List<String> takeOutUnreadable(File part, List<PcShare.Shared> files, Set<String> broken, List<String> good,
+                                          AtomicBoolean cancelled) {
         List<String> leftOut = new ArrayList<>();
         for (PcShare.Shared file : files) {
             String path = file.name.substring(3);
             File fetched = new File(part, path);
-            if (isZipArchiveName(path) && !isValidZipHeader(fetched)) {
+            boolean replacesBroken = broken != null && broken.contains(file.name);
+            if (isZipArchiveName(path)
+                && !(replacesBroken ? isWholeArchive(fetched, cancelled) : isValidZipHeader(fetched))) {
                 fetched.delete();
                 leftOut.add(file.name);
             } else {

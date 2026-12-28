@@ -946,11 +946,13 @@ public class SetupActivity extends Activity {
      * The files the last verification found damaged come again too, also when their repair broke off.
      */
     private void receive(String host, int port, String pin, boolean withMods) {
-        boolean again = ready();
-        receive(host, port, pin, withMods,
-            again || !GameFiles.ready(this, GameFiles.Kind.FA),
-            again || !GameFiles.ready(this, GameFiles.Kind.FAF),
-            null);
+        receive(host, port, pin, withMods, wanted(GameFiles.Kind.FA), wanted(GameFiles.Kind.FAF), null);
+    }
+
+    /** Whether a transfer brings `kind`: it lacks files, or no kind does, so the player asks for both again. */
+    private boolean wanted(GameFiles.Kind kind) {
+        GameFiles.LastVerify last = GameFiles.lastVerify(this);
+        return ready() || !GameFiles.ready(this, kind) || (last != null && last.issues(kind) > 0);
     }
 
     /** `verified`: the verification's session, for the repair it leads to; null asks the computer. */

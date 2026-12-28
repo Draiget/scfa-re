@@ -220,7 +220,11 @@ final class FafFiles {
                     if (shared != null && shared.size == size) {
                         try {
                             downloadPackage(pc.url(shared), file, size, heard);
-                            had = true;
+                            had = !GameFiles.isBrokenFaf(forcePaths, "gamedata/" + file.getName())
+                                || GameFiles.isWholeArchive(file, cancelled);
+                            if (!had) {
+                                file.delete(); // the computer's own copy is damaged too
+                            }
                         } catch (PcShare.Cancelled e) {
                             throw e;
                         } catch (IOException e) {
