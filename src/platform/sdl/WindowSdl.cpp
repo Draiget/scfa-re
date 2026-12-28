@@ -394,10 +394,12 @@ namespace
       }
       out.buttonsDown = ButtonsDownOf(source.motion.state);
       out.modifiers = ModifiersOf(SDL_GetModState());
-      float globalX = 0.0f;
-      float globalY = 0.0f;
-      (void)SDL_GetGlobalMouseState(&globalX, &globalY);
-      system::OnCursorMoved(static_cast<int>(globalX), static_cast<int>(globalY));
+      if constexpr (system::kKeepsCursorPosition) {
+        float globalX = 0.0f;
+        float globalY = 0.0f;
+        (void)SDL_GetGlobalMouseState(&globalX, &globalY);
+        system::OnCursorMoved(static_cast<int>(globalX), static_cast<int>(globalY));
+      }
       return true;
     }
     case SDL_EVENT_MOUSE_BUTTON_DOWN:
