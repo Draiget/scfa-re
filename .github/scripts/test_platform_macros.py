@@ -70,7 +70,6 @@ class AppliesTo(unittest.TestCase):
 
     def test_skipped_files(self):
         self.assertFalse(checker.applies_to("src/platform/PlatformDefines.h"))
-        self.assertFalse(checker.applies_to("tests/particles/upload_host/ParticleUploadTests.cpp"))
         self.assertFalse(checker.applies_to("dependencies/SDL3/src/SDL.c"))
         self.assertFalse(checker.applies_to("src/sim_sources.cmake"))
 

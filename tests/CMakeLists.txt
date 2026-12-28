@@ -1638,6 +1638,14 @@ set_target_properties(scfa_particle_tests PROPERTIES FOLDER "Tests/Render")
 add_test(NAME particle_effect_patch COMMAND scfa_particle_tests)
 set_tests_properties(particle_effect_patch PROPERTIES LABELS "Render")
 
+# Added in our engine implementation: new particles on their way into the pooled buffers and to the card, by the
+# engine's own functions on a graphics device in main memory (tests/gal/RecordingDevice.h).
+add_executable(scfa_particle_upload_tests EXCLUDE_FROM_ALL particles/ParticleUploadTests.cpp)
+target_link_libraries(scfa_particle_upload_tests PRIVATE scfa_engine gtest_main)
+set_target_properties(scfa_particle_upload_tests PROPERTIES FOLDER "Tests/Render")
+add_test(NAME particle_upload COMMAND scfa_particle_upload_tests)
+set_tests_properties(particle_upload PROPERTIES LABELS "Render")
+
 # Added in our engine implementation: the bright-effect patches of particle.fx, mesh.fx and frame.fx
 # (src/moho/render/EffectCoverPatch): pure text, no engine objects. SCFA_STOCK_FX_DIR (a folder with FAF's effect
 # files) switches on the check of the real files.

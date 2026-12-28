@@ -16,8 +16,7 @@ A preprocessor test (#if, #elif, #ifdef, #ifndef, #elifdef, #elifndef) is refuse
      SCFA_PLATFORM_POSIX. Code for something only one system has says what on the line:
      `#if SCFA_PLATFORM_LINUX // MSG_NOSIGNAL; macOS sets SO_NOSIGPIPE`.
 
-src/platform/PlatformDefines.h reads the compiler macros, and tests/particles/upload_host is a CMake
-project of its own without that header; both are skipped.
+src/platform/PlatformDefines.h reads the compiler macros and is skipped.
 
 Usage:
   platform_macros.py --diff BASE HEAD   the lines BASE..HEAD adds (pull requests; GitHub annotations)
@@ -36,7 +35,6 @@ ROOTS = ("src/", "tests/", "tools/")
 EXTENSIONS = (".c", ".cc", ".cpp", ".cxx", ".h", ".hh", ".hpp", ".hxx", ".inl")
 SKIPPED = (
     re.compile(r"^src/platform/PlatformDefines\.h$"),
-    re.compile(r"^tests/particles/upload_host/"),
 )
 
 _DIRECTIVE = re.compile(r"^\s*#\s*(if|elif|ifdef|ifndef|elifdef|elifndef)\b(?P<rest>.*)$")

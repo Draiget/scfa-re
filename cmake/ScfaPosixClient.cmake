@@ -763,6 +763,15 @@ if(NOT SCFA_PLATFORM_ANDROID)
   add_test(NAME simulate_in_game COMMAND scfa_simulate_in_game_tests)
   set_tests_properties(simulate_in_game PROPERTIES LABELS "Startup")
 endif()
+# New particles on their way into the pooled buffers and to the card (tests/particles, as Windows runs it).
+add_executable(scfa_particle_upload_tests EXCLUDE_FROM_ALL
+  "${PROJECT_SOURCE_DIR}/tests/particles/ParticleUploadTests.cpp")
+target_include_directories(scfa_particle_upload_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_link_libraries(scfa_particle_upload_tests PRIVATE
+  scfa_sim scfa_client_objs scfa_client_dxc scfa_client_imaging scfa_directxtex_linux gtest_main)
+set_target_properties(scfa_particle_upload_tests PROPERTIES FOLDER "Tests/Render")
+add_test(NAME particle_upload COMMAND scfa_particle_upload_tests)
+set_tests_properties(particle_upload PROPERTIES LABELS "Render")
 # Allied intel range-ring profile classification and unit-mode filtering (moho/render/RangeRenderer.h).
 add_executable(scfa_allied_range_filter_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/render/AlliedRangeFilterTests.cpp")
 target_include_directories(scfa_allied_range_filter_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
