@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2026-12-28 · up to [`5078afd`](https://github.com/Draiget/scfa-re/commit/5078afdc9be8769552b5f27877a984001fd68b07) · changes since [2026.12.005](2026.12.005.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.005...master)
+On master, in no release yet. Last change 2026-12-28 · up to [`ce90a61`](https://github.com/Draiget/scfa-re/commit/ce90a61c3ea51e43bdfb93a92e20f27d341ec9f0) · changes since [2026.12.005](2026.12.005.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.005...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 26 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 1 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 16 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 67
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 26 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 1 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 16 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 69
 
 ## Speed
 
@@ -58,6 +58,7 @@ On master, in no release yet. Last change 2026-12-28 · up to [`5078afd`](https:
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> A factory's queue shows the right units at once after you drag an entry to another place. <a href="https://github.com/Draiget/scfa-re/commit/e43ff2f70" title="Commit e43ff2f"><img src="badges/commit.svg" alt="commit e43ff2f" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> In games with AIs, the Connectivity window and the dialog for quiet players show each player's own faction, colour and defeat, no longer an AI's. [#1301](https://github.com/Draiget/scfa-re/pull/1301) <a href="https://github.com/Draiget/scfa-re/commit/606f6f30d" title="Commit 606f6f3"><img src="badges/commit.svg" alt="commit 606f6f3" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> The launcher and lobby fill the whole screen, and with Remastered look on, the lobby's exit question matches it. <a href="https://github.com/Draiget/scfa-re/commit/19aba2759" title="Commit 19aba27"><img src="badges/commit.svg" alt="commit 19aba27" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> On phones and high-resolution displays, a new profile keeps the interface size of the display, and the Profile Manager fits on small screens. [#1296](https://github.com/Draiget/scfa-re/pull/1296) <a href="https://github.com/Draiget/scfa-re/commit/6c13f484e" title="Commit 6c13f48"><img src="badges/commit.svg" alt="commit 6c13f48" height="14" align="absmiddle"></a>
 
 ## Launcher
 
@@ -101,6 +102,7 @@ On master, in no release yet. Last change 2026-12-28 · up to [`5078afd`](https:
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Small wrecks leave visible pieces of torn metal that thin out as you zoom away. [#1280](https://github.com/Draiget/scfa-re/pull/1280) <a href="https://github.com/Draiget/scfa-re/commit/c2339ed15" title="Commit c2339ed"><img src="badges/commit.svg" alt="commit c2339ed" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> HDR lighting now also works with a Render resolution below 100 percent. [#1288](https://github.com/Draiget/scfa-re/pull/1288) <a href="https://github.com/Draiget/scfa-re/commit/ea99962ab" title="Commit ea99962"><img src="badges/commit.svg" alt="commit ea99962" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Grass no longer covers ground decals with a Render resolution below 100 percent. [#1288](https://github.com/Draiget/scfa-re/pull/1288) <a href="https://github.com/Draiget/scfa-re/commit/ea99962ab" title="Commit ea99962"><img src="badges/commit.svg" alt="commit ea99962" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Waves break around the bows of moving ships, wakes build up with speed, and foam on the shore breaks into patches. [#1283](https://github.com/Draiget/scfa-re/pull/1283) <a href="https://github.com/Draiget/scfa-re/commit/ce90a61c3" title="Commit ce90a61"><img src="badges/commit.svg" alt="commit ce90a61" height="14" align="absmiddle"></a>
 
 ## Network
 

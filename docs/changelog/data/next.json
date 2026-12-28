@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-28",
   "previous": "2026.12.005",
-  "commit": "5078afdc9be8769552b5f27877a984001fd68b07",
+  "commit": "ce90a61c3ea51e43bdfb93a92e20f27d341ec9f0",
   "areas": [
     {
       "name": "Speed",
@@ -396,6 +396,16 @@
           "commits": [
             "19aba2759"
           ]
+        },
+        {
+          "type": "fixed",
+          "text": "On phones and high-resolution displays, a new profile keeps the interface size of the display, and the Profile Manager fits on small screens.",
+          "commits": [
+            "6c13f484e"
+          ],
+          "pulls": [
+            1296
+          ]
         }
       ]
     },
@@ -714,6 +724,16 @@
           ],
           "pulls": [
             1288
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Waves break around the bows of moving ships, wakes build up with speed, and foam on the shore breaks into patches.",
+          "commits": [
+            "ce90a61c3"
+          ],
+          "pulls": [
+            1283
           ]
         }
       ]
