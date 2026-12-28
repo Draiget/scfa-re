@@ -1536,9 +1536,7 @@ namespace moho::perfpanel
       }
       sHistory.Add(steps, now);
       if (shown || ready) {
-        const float shortest = FrameLimiterShortestFrameMs();
-        sReading =
-          sHistory.Read(now, shortest > 0.0f ? 1000.0 / static_cast<double>(shortest) : 0.0, sCores, ReadScene());
+        sReading = sHistory.Read(now, static_cast<double>(FrameLimitFps()), sCores, ReadScene());
         sRows.clear();
       }
     }

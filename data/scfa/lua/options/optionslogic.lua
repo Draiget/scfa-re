@@ -588,6 +588,10 @@ do
                 return
             end
         end
+        -- FAF's Vertical Sync moves its Frametime row, which Frame Rate Limit replaced (options.lua)
+        if optionKey == 'frametime' then
+            return
+        end
         -- FAF's quality rows show Custom on its Fidelity presets row, which the Graphics preset replaces
         if optionKey == scfaFafPresetKey and scfaFafPresetDropped then
             return
