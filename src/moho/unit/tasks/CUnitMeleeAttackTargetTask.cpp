@@ -208,10 +208,7 @@ namespace
     const bool ignoreFormation
   )
   {
-    void* const storage = ::operator new(sizeof(moho::CUnitMeleeAttackTargetTask), std::nothrow);
-    if (!storage) {
-      return nullptr;
-    }
+    void* const storage = ::operator new(sizeof(moho::CUnitMeleeAttackTargetTask));
 
     try {
       return ::new (storage) moho::CUnitMeleeAttackTargetTask(dispatchTask, target, formation, ignoreFormation);

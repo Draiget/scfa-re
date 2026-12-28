@@ -1123,7 +1123,7 @@ LuaPlus::LuaState* moho::USER_GetLuaState()
 
   gUserLuaState->m_taskStage = sUserStage;
 
-  ScrDiskWatcherTask* const diskWatcherTask = new (std::nothrow) ScrDiskWatcherTask(gUserLuaState);
+  ScrDiskWatcherTask* const diskWatcherTask = new ScrDiskWatcherTask(gUserLuaState);
   AttachTaskToStage(diskWatcherTask, sUserStage, true);
 
   RunLuaInitFormSetIfPresent("Core", gUserLuaState);

@@ -6,7 +6,6 @@
 #include <cmath>
 #include <exception>
 #include <cstdint>
-#include <new>
 #include <typeinfo>
 
 #include "moho/math/Vector3.h"
@@ -258,11 +257,11 @@ CUnitScriptTask* CUnitScriptTask::Create(
 )
 {
   if (sourceArgs != nullptr) {
-    return new (std::nothrow) CUnitScriptTask(dispatchTask, *sourceArgs);
+    return new CUnitScriptTask(dispatchTask, *sourceArgs);
   }
 
   const LuaPlus::LuaObject emptyArgs{};
-  return new (std::nothrow) CUnitScriptTask(dispatchTask, emptyArgs);
+  return new CUnitScriptTask(dispatchTask, emptyArgs);
 }
 
 CUnitScriptTask::~CUnitScriptTask()

@@ -54,10 +54,7 @@ namespace moho
       return nullptr;
     }
 
-    void* const storage = ::operator new(sizeof(CUnitFormAndMoveTask), std::nothrow);
-    if (storage == nullptr) {
-      return nullptr;
-    }
+    void* const storage = ::operator new(sizeof(CUnitFormAndMoveTask));
 
     return new (storage) CUnitFormAndMoveTask(static_cast<CCommandTask*>(dispatchTask), formation);
   }
