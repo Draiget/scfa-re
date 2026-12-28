@@ -15,6 +15,7 @@
 #include <system_error>
 #include <thread>
 
+#include "../FailedWrite.h"
 #include "moho/misc/GameFilesUpdate.h"
 #include "platform/PlatformDefines.h"
 
@@ -428,5 +429,21 @@ TEST(
   );
   EXPECT_FALSE(std::filesystem::exists(faf / "bin" / "init_coop.lua"));
   EXPECT_TRUE(std::filesystem::exists(modStage / "bin" / "init_coop.lua"));
+  std::filesystem::remove_all(faf);
+}
+
+TEST(
+  GameFilesUpdate,
+  AListThatCouldNotBeWrittenIsNotPutInPlace
+)
+{
+  const std::filesystem::path faf = Staged("full-disk");
+  const std::filesystem::path staging = moho::GAMEFILES_StagingFolder(faf);
+  {
+    const scfa::test::CRefusedWrites refused(staging / "ready.txt.part");
+    EXPECT_FALSE(moho::GAMEFILES_WriteStage(faf, {"faf", 3842, {"gamedata/lua.nx2"}}));
+  }
+  EXPECT_FALSE(std::filesystem::exists(staging / "ready.txt"));
+  EXPECT_FALSE(std::filesystem::exists(staging / "ready.txt.part"));
   std::filesystem::remove_all(faf);
 }

@@ -626,7 +626,8 @@ set_tests_properties(console_trail_seal PROPERTIES LABELS "Console")
 
 # Added in our engine implementation (#247): the user preferences from several
 # threads at once (tests/prefs); fails without USER_PreferencesLock.
-add_executable(scfa_prefs_thread_tests EXCLUDE_FROM_ALL prefs/PrefsThreadTests.cpp)
+add_executable(scfa_prefs_thread_tests EXCLUDE_FROM_ALL prefs/PrefsThreadTests.cpp
+  prefs/PrefsSaveTests.cpp)
 target_link_libraries(scfa_prefs_thread_tests PRIVATE scfa_engine gtest_main)
 set_target_properties(scfa_prefs_thread_tests PROPERTIES FOLDER "Tests/Existing")
 add_test(NAME prefs_threads COMMAND scfa_prefs_thread_tests)

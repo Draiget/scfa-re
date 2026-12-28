@@ -189,6 +189,7 @@ namespace scfa::setup
     }
     std::ofstream out(path, std::ios::binary | std::ios::trunc);
     out << *text;
+    out.close(); // a full disk may refuse just the last bytes, which leave the buffer only here
     if (!out) {
       return std::unexpected("unwritable: " + moho::PathToUtf8(path));
     }
@@ -223,6 +224,7 @@ namespace scfa::setup
     {
       std::ofstream mark(unfinished, std::ios::binary | std::ios::trunc);
       mark << version << "\n";
+      mark.close(); // a full disk may refuse just the last bytes, which leave the buffer only here
       if (!mark) {
         return std::unexpected("unwritable: " + moho::PathToUtf8(unfinished));
       }

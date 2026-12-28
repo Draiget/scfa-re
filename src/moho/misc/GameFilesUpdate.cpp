@@ -245,7 +245,10 @@ bool moho::GAMEFILES_WriteStage(
   {
     std::ofstream out(part, std::ios::binary | std::ios::trunc);
     out << text.str();
+    out.close(); // a full disk may refuse just the last bytes, which leave the buffer only here
     if (!out) {
+      std::error_code ignored;
+      std::filesystem::remove(part, ignored);
       return false;
     }
   }

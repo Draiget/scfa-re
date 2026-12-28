@@ -320,6 +320,12 @@ namespace scfa::headless
       {
         std::ofstream file(base + ".tmp", std::ios::binary | std::ios::trunc);
         file << json;
+        file.close(); // a full disk may refuse just the last bytes, which leave the buffer only here
+        if (!file) {
+          std::error_code ignored;
+          std::filesystem::remove(base + ".tmp", ignored);
+          return;
+        }
       }
       std::error_code ignored;
       std::filesystem::rename(base + ".tmp", base + ".json", ignored);
