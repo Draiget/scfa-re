@@ -81,21 +81,22 @@ unset(ENV{PARITY_RUN})
 # A nightly: what came since the nightly before it.
 set(ENV{TAG} 2019.11.016-nightly)
 unset(ENV{RELEASE})
-expect("a nightly" 0 "1 player notes since 2019\\.11\\.015-nightly.*1 commits since 2019\\.11\\.015-nightly, 1 listed"
+expect("a nightly" 0 "1 player notes since 2019\\.11\\.015-nightly.*1 commits since 2019\\.11\\.015-nightly"
   notes zips notes.md player-notes.md)
 expect_in(player-notes.md "## scfa-re 2019.11.016-nightly\n\n- The fourth.\n")
 expect_in(notes.md "A nightly build of master"
   "## What changed since 2019.11.015-nightly\n\n### Gameplay\n\n- ![Changed]"
-  "One\; two \"three\" $x \\y.\n" "## Changes since 2019.11.015-nightly (1)\n\n- fix(sim): four (#4) (")
+  "\n[All commits since 2019.11.015-nightly (1)](https://github.com/Draiget/scfa-re/compare/2019.11.015-nightly...2019.11.016-nightly)\n\n## Checks\n"
+  "One\; two \"three\" $x \\y.\n")
 
 # A release: its list goes back to the release before it, and that of the commits to the nightly.
 set(ENV{TAG} 2019.11.016)
 set(ENV{RELEASE} true)
 expect("a release" 0 "1 commits since" notes zips notes.md player-notes.md)
 expect_in(notes.md "Release 2019.11.016, built" "## What changed since 2019.11.014\n\n### Gameplay\n" "Only in our copy"
-  "## Changes since 2019.11.015-nightly (1)\n")
+  " · [All commits since 2019.11.015-nightly (1)](")
 set(ENV{PREVIOUS} 2019.11.014)
-expect("a release after a release" 0 "2 commits since 2019\\.11\\.014, 2 listed" notes zips notes.md player-notes.md)
+expect("a release after a release" 0 "2 commits since 2019\\.11\\.014" notes zips notes.md player-notes.md)
 expect_in(player-notes.md "- Only in our copy of FAF's Lua.\n- The fourth.\n") # the oldest first
 
 # The draft for FAF goes back to the last release that went there, with each letter as it was written.
