@@ -176,6 +176,7 @@ Each switch with the first sentence of its row. The whole row, with its measurem
 | `ren_WeatherPuddles` | `ren_Weather` rain: how far puddles spread in hollows and on level ground, 0 (none) to 3<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `ren_WeatherRampSeconds` | `ren_Weather`: seconds of real time, none of it in a pause, for the ground to become fully wet or snowed over<br><sub>Default: 60 · At start: `/con` · Applies: live</sub> |
 | `ren_WeatherSnowDebug` | `ren_Weather` snow: 1 shows the ground's normal the snow pass reads, as colour<br><sub>Default: 0 · At start: `/con` · Applies: live</sub> |
+| `ren_WeatherSnowOnUnits` | `ren_Weather` snow, not on Direct3D 9: how much of it lies on units, buildings and rocks, 0 (none) to 1 (as much as on the ground)<br><sub>Default: -1 · At start: `/con` · Applies: live</sub> |
 | `ren_WeatherWetColour` | `ren_Weather` rain, not on Direct3D 9: how much deeper the colour of wet ground is, 0 (as dry) to 1<br><sub>Default: 0.2 · At start: `/con` · Applies: live</sub> |
 | `ren_WeatherWetDark` | `ren_Weather` rain: how much darker fully wet ground is, 0 (as dry) to 0.8<br><sub>Default: 0.24 · At start: `/con` · Applies: live</sub> |
 | `ren_WeatherWetSheen` | `ren_Weather` rain: the soft sheen towards the sun on wet ground between the puddles, 0 (matte) to 3<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |

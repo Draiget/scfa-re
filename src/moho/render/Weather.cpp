@@ -31,6 +31,7 @@
 #include "moho/render/WeatherShader.h"
 #include "moho/render/WeatherSnowTone.h"
 #include "moho/render/environment/Environment.h"
+#include "moho/render/lighting/ModernLighting.h"
 #include "moho/render/camera/EyeRelative.h"
 #include "moho/render/camera/GeomCamera3.h"
 #include "moho/render/d3d/CD3DPrimBatcher.h"
@@ -51,6 +52,7 @@ namespace moho
   float ren_WeatherWetColour = 0.2f;
   float ren_WeatherWetSheen = 1.0f;
   float ren_WeatherPuddles = 1.0f;
+  float ren_WeatherSnowOnUnits = -1.0f;
 
   namespace
   {
@@ -103,6 +105,13 @@ namespace moho
       "ren_Weather rain: how far puddles spread in hollows and on level ground, 0 (none) to 3; 1 the default. Only "
       "puddles mirror the sky.",
       &ren_WeatherPuddles
+    );
+    TConVar<float> gTConVar_ren_WeatherSnowOnUnits(
+      "ren_WeatherSnowOnUnits",
+      "ren_Weather snow, not on Direct3D 9: how much of it lies on units, buildings and rocks, 0 (none) to 1 (as much "
+      "as on the ground). -1, the default: 0.2, which leaves their shape and colours readable, or 0.5 where trees and "
+      "rocks draw no snow of their own (without ren_ModernLighting) and count as units.",
+      &ren_WeatherSnowOnUnits
     );
 
     struct WeatherConstants
@@ -759,6 +768,11 @@ namespace moho
     constants.mapSun[3] = light.multiplier;
     std::copy(light.mapAmbience, light.mapAmbience + 3, constants.mapAmbience);
     std::copy(Environment::Get().DisplayTint(), Environment::Get().DisplayTint() + 3, constants.dayTint);
+    // Trees that draw no snow of their own look like units to this pass and get what units get.
+    const bool propsCarrySnow = lighting::PropsCarrySnow();
+    constants.box[3] = propsCarrySnow ? 1.0f : 0.0f;
+    constants.dayTint[3] =
+      ren_WeatherSnowOnUnits < 0.0f ? (propsCarrySnow ? 0.2f : 0.5f) : std::min(ren_WeatherSnowOnUnits, 1.0f);
     // how hard rain falls now: the streams down units' sides and the drops bursting on the ground go by it
     constants.mapAmbience[3] = kind == kStorm ? mClock.Falling() : kind == kRain ? 0.7f * mClock.Falling() : 0.0f;
     std::copy(light.shadowFill, light.shadowFill + 3, constants.shadowParams + 1);

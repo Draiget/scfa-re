@@ -47,7 +47,9 @@ cbuffer WeatherConstants : register(b0)
     float4 ShadowCascades[9];        // the effects' scfa_ShadowCascades (scfa/gal/effects/ShadowCascades.h)
     float4 MapSun;                   // SurfaceCS: the map's sun colour and lighting multiplier, as the terrain gets them
     float4 MapAmbience;              // SurfaceCS: the map's sun ambience, then how hard rain falls now (0..1)
-    float4 DayTint;                  // the hour's light against the map's own, for the snow, the puddles and the drops
+    // The hour's light against the map's own, for the snow, the puddles and the drops, then how much snow units carry
+    // (SurfaceCS, 0 none, 1 as much as the ground)
+    float4 DayTint;
     // SurfaceCS, wet ground: how much it darkens, how much deeper its colour gets (-1 without SceneColour), the sheen
     // of rough ground, and how far puddles spread
     float4 WetLook;
@@ -587,7 +589,8 @@ float FoliageAt(int2 pixel, float3 p, int2 last)
     return saturate((bend - 0.15) / 0.25) * saturate((max(side, level) - 0.12) / 0.2);
 }
 
-// The slope the depth shows at a pixel, from the nearer of each pair of neighbours, turned to look up.
+// The slope the depth shows at a pixel, from the nearer of each pair of neighbours, turned to look up. At the view's
+// border the only neighbour counts: the missing one would give no slope at all.
 float3 DepthNormal(int2 pixel, float depth, float3 p, int2 low, int2 last)
 {
     const int2 left = int2(max(pixel.x - 1, low.x), pixel.y);
@@ -598,8 +601,10 @@ float3 DepthNormal(int2 pixel, float depth, float3 p, int2 low, int2 last)
     const float dr = SceneDepth.Load(int3(right, 0));
     const float du = SceneDepth.Load(int3(up, 0));
     const float dd = SceneDepth.Load(int3(down, 0));
-    const float3 px = abs(dr - depth) < abs(dl - depth) ? ScenePosition(right, dr) - p : p - ScenePosition(left, dl);
-    const float3 py = abs(dd - depth) < abs(du - depth) ? ScenePosition(down, dd) - p : p - ScenePosition(up, du);
+    const bool toRight = pixel.x < last.x && (pixel.x <= low.x || abs(dr - depth) < abs(dl - depth));
+    const bool toDown = pixel.y < last.y && (pixel.y <= low.y || abs(dd - depth) < abs(du - depth));
+    const float3 px = toRight ? ScenePosition(right, dr) - p : p - ScenePosition(left, dl);
+    const float3 py = toDown ? ScenePosition(down, dd) - p : p - ScenePosition(up, du);
     const float3 n = normalize(cross(py, px));
     return n.y < 0.0 ? -n : n;
 }
@@ -749,9 +754,10 @@ void SurfaceCS(uint3 id : SV_DispatchThreadID)
         // pass thaws sunlit ground a little first), so its top never keeps snow after the ground next to it is bare. On
         // units it covers only what faces nearly straight up (roofs, decks, tops), more of them as the snow deepens.
         // Foliage near the ground (a far pine's crown lies inside the ground band) is still a tree: the ground pass
-        // paints only the terrain, so those pixels get their snow here. Smooth terrain measures near 0.
+        // paints only the terrain, so those pixels get their snow here. Smooth terrain measures near 0. Box.w 1: trees
+        // and rocks draw their own snow.
         float foliageHere = 0.0;
-        [branch] if (snow > 0.0 && !dry) {
+        [branch] if (snow > 0.0 && !dry && Box.w < 0.5) {
             foliageHere = FoliageAt(pixel, p, last);
         }
         const float groundDrawn = inside ? ground * (1.0 - foliageHere) * Box.y : 0.0;
@@ -764,10 +770,16 @@ void SurfaceCS(uint3 id : SV_DispatchThreadID)
                 // a ragged edge: the snow breaks off here and there before the slope does
                 lies = saturate(n.y) + (Noise2(p.xz / 0.4 + p.y * 1.3) * 0.6 + Noise2(p.xz / 0.13 - p.y * 2.1) * 0.4 - 0.5) * 0.24 * onUnit;
             }
-            const float edge = lerp(lerp(1.12, 0.5, snow), lerp(1.0, 0.5, snow), onUnit) + (drift - 0.5) * 0.18;
+            // A unit stays readable: with less snow (DayTint.w) only its level tops take any, thinly.
+            const float hull = onUnit * (1.0 - foliageHere);
+            const float unitEdge = lerp(1.0, lerp(0.88, 0.5, DayTint.w), snow);
+            const float unitSnow = saturate(DayTint.w * 4.0) * lerp(0.65, 1.0, DayTint.w);
+            const float edge = lerp(lerp(1.12, 0.5, snow), unitEdge, onUnit) + (drift - 0.5) * 0.18;
             const float melt = 1.0 - snow;
-            // the ground's bare bank just above the water (Box.x), as the ground pass leaves it; units keep theirs
-            const float shore = saturate(1.0 - (p.y - Box.x - 0.05) / 1.2) * (1.0 - onUnit);
+            // the ground's bare strip along the water (Box.x), as the ground pass leaves it; units keep theirs
+            const float bank = p.y - Box.x - 0.05;
+            const float tilt = sqrt(saturate(1.0 - fieldInfo.y * fieldInfo.y)) / max(fieldInfo.y, 0.05);
+            const float shore = saturate(1.0 - bank / clamp(3.5 * tilt, 0.2, 1.2)) * (1.0 - onUnit);
             const float patches = saturate((drift * 0.85 + 0.3 - melt * 1.15 - 0.12 * melt * onUnit - shore * 1.3) / 0.2);
             // Trees: needles give no clean upward faces, so on foliage the snow follows the upward share of the
             // surface and clumps along the branches (a world-space noise), more of them as the snow deepens; the sides
@@ -776,7 +788,8 @@ void SurfaceCS(uint3 id : SV_DispatchThreadID)
             const float clumps = Noise2(p.xz / 0.55 + p.y * 1.7) * 0.6 + Noise2(p.xz / 0.21 - p.y * 2.3 + 5.0) * 0.4;
             const float branchEdge = lerp(0.72, 0.4, snow) + (drift - 0.5) * 0.12;
             const float onBranch = saturate((facing * 0.35 + clumps * 0.65 - branchEdge) / 0.1);
-            const float cover = lerp(saturate((lies - edge) / lerp(0.08, 0.24, onUnit)), onBranch, foliage) * patches * (1.0 - groundDrawn);
+            const float cover = lerp(saturate((lies - edge) / lerp(0.08, 0.24, onUnit)), onBranch, foliage) * patches *
+                (1.0 - groundDrawn) * lerp(1.0, unitSnow, hull);
             // Lit as the ground pass (TWeatherSnow) lights snow, from the map's own light and shadow fill, against the
             // light level ground gets in the open sun: a sunlit roof is as white as the snow beside it, one in a taller
             // unit's shadow as blue-grey as shaded ground snow. Written as what the HDR pass's curve turns into that

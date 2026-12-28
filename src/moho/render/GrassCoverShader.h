@@ -909,8 +909,11 @@ float3 GrassBladeField(float2 xz, float pixelSize)
             blades += (one.x > two.x ? one : two) * weight;
         }
     }
-    const float3 blade = lerp(float3(1.12, 1.34, 0.92), float3(1.5, 1.42, 0.9), blades.y);
-    const float3 lit = lerp(float3(0.84, 0.88, 0.84), blade, blades.x);
+    const float3 blade = lerp(float3(1.12, 1.26, 0.98), float3(1.36, 1.32, 0.98), blades.y);
+    // The larger the ground a pixel covers, the more real blades it holds and the fainter one drawn over it stands out:
+    // at full strength a blade metres long read as a scribble on the meadow.
+    const float strength = lerp(1.0, 0.35, saturate(0.5 * log2(max(pixelSize / 0.035, 1.0))));
+    const float3 lit = lerp(1.0, lerp(float3(0.86, 0.88, 0.86), blade, blades.x), strength);
     // from the highest views a pixel holds whole tufts: there the meadow is plain again
     return lerp(1.0, lit, saturate(2.0 - pixelSize / 0.6));
 }
