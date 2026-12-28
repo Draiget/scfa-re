@@ -915,7 +915,7 @@ namespace
   std::filesystem::path VaultFolder()
   {
     const std::filesystem::path client = ClientVaultFolder();
-    return client.empty() ? moho::NativeFolder(moho::USER_GetVaultDir().c_str()) : client;
+    return client.empty() ? moho::NativeFolder(moho::USER_GetAppDocDir().c_str()) : client;
   }
 
   std::filesystem::path ModsFolder()
@@ -3812,6 +3812,19 @@ void moho::LIBRARY_BringBackVault()
       "moved " + std::to_string(folders.size()) + " map(s) and mod(s) of an earlier version to " +
       moho::PathToUtf8(vault)
     );
+  }
+}
+
+void moho::LIBRARY_BringBackSaves()
+{
+  const std::filesystem::path documents = moho::NativeFolder(moho::USER_GetAppDocDir().c_str());
+  if (documents.empty()) {
+    return;
+  }
+  // The original game reads its own folder still, and it runs on Windows only.
+  const std::size_t files = fetched::BringSaves(documents, SCFA_PLATFORM_WINDOWS != 0);
+  if (files != 0) {
+    LogLine("brought " + std::to_string(files) + " replay(s) and saved game(s) to " + moho::PathToUtf8(documents));
   }
 }
 
