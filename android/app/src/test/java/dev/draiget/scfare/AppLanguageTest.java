@@ -38,6 +38,14 @@ public class AppLanguageTest {
         assertEquals(AppLanguage.US, AppLanguage.fromGameCode("xx"));
     }
 
+    @Test public void aGameLanguageTheAppLacksIsNoneOfItsOwn() {
+        assertNull(AppLanguage.knownGameCode("TZM"));
+        assertNull(AppLanguage.knownGameCode(""));
+        assertNull(AppLanguage.knownGameCode(null));
+        assertEquals(AppLanguage.KO, AppLanguage.knownGameCode("ko"));
+        assertEquals(AppLanguage.US, AppLanguage.knownGameCode("us"));
+    }
+
     @Test public void resolvesLanguageTagsByPriorityAndVariants() {
         assertEquals(AppLanguage.RU, AppLanguage.fromLanguageTags("ru-RU"));
         assertEquals(AppLanguage.RU, AppLanguage.fromLanguageTags("uk-UA,ru-RU"));

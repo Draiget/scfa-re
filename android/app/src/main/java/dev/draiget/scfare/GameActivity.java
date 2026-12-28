@@ -102,7 +102,7 @@ public class GameActivity extends SDLActivity {
         return AppLanguage.takeStartupLanguage(this);
     }
 
-    /** Updates Android's per-app locale to match the game's language choice (falls back to English). */
+    /** Updates Android's per-app locale to match the game's language choice, where the app has it. */
     public boolean setAppLanguage(String code) {
         runOnUiThread(() -> AppLanguage.syncFromGame(this, code));
         return true;

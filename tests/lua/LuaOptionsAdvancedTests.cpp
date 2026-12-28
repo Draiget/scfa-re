@@ -302,6 +302,27 @@ namespace
     EXPECT_EQ(Str("return HeaderOf('lighting')"), "Lighting");
   }
 
+  // A player who can't read the game's language finds the way back: the row says "Language" in every one of them.
+  TEST_F(
+    LuaOptionsAdvanced,
+    TheLanguageRowSaysLanguageInEveryLanguage
+  )
+  {
+    Run(R"(
+      row = Item('selectedlanguage')
+      row.title = '<LOC OPTIONS_0125>Language'
+      data = { gameplay = { items = { row } } }
+      shown = 'Sprache'
+      function LOC(text) return shown end
+      ScfaTranslateRows(data)
+    )");
+    EXPECT_EQ(Str("return row.title"), "Language / Sprache");
+    Run("shown = 'Język' ScfaTranslateRows(data) ScfaTranslateRows(data)"); // listed again, in another language
+    EXPECT_EQ(Str("return row.title"), "Language / Język");
+    Run("shown = 'Language' ScfaTranslateRows(data)");
+    EXPECT_EQ(Str("return row.title"), "<LOC OPTIONS_0125>Language");
+  }
+
   // FAF's options screen shows a row's help only from its tooltip table: a row without an entry there gets one that
   // reads the help in the player's language when it is shown, else the row's own tip. FAF's entries stay.
   TEST_F(

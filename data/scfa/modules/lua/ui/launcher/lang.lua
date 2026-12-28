@@ -91,7 +91,8 @@ function Ordinal(n)
 end
 
 -- The lower-case letters with a capital two bytes long in UTF-8, as lead byte, then the second byte's range and what
--- is taken from it: Latin-1's à..þ (not ÷), Latin Extended-A's Polish/Czech letters (ą..ž), Cyrillic's а..п, р..я.
+-- is taken from it: Latin-1's à..þ (not ÷), Latin Extended-A's Polish and Czech letters (ą..ž), Cyrillic's а..п,
+-- р..я and ѐ..џ.
 local kCapitals = {
     { lead = '\195', from = 160, to = 190, skip = 183, capital = function(b) return '\195' .. string.char(b - 32) end },
     { lead = '\196', from = 129, to = 175, step = 2, capital = function(b) return '\196' .. string.char(b - 1) end },

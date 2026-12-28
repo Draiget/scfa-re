@@ -41,13 +41,16 @@ enum AppLanguage {
 
     /** Maps a game localization code (or common BCP-47 alias) to a supported language, falling back to {@link #US}. */
     static AppLanguage fromGameCode(String code) {
+        AppLanguage known = knownGameCode(code);
+        return known != null ? known : US;
+    }
+
+    /** As {@link #fromGameCode}, but null for a language the app has no texts in (FAF ships Tamazight, "TZM"). */
+    static AppLanguage knownGameCode(String code) {
         if (code == null) {
-            return US;
+            return null;
         }
         String normalized = code.trim().replace('_', '-').toUpperCase(Locale.ROOT);
-        if (normalized.isEmpty()) {
-            return US;
-        }
         for (AppLanguage lang : values()) {
             if (lang.gameCode.equals(normalized)) {
                 return lang;
@@ -58,7 +61,7 @@ enum AppLanguage {
             case "CS" -> CZ;
             case "ZH", "ZH-CN", "ZH-HANS", "ZH-SG" -> CN;
             case "ZH-TW", "ZH-HK", "ZH-MO", "ZH-HANT" -> TW;
-            default -> US;
+            default -> null;
         };
     }
 
@@ -126,9 +129,12 @@ enum AppLanguage {
         applyAppLocale(context, lang);
     }
 
-    /** Updates Android's per-app locale to match a language chosen inside the game engine. */
+    /** Updates Android's per-app locale to match a language chosen in the game; one the app lacks changes nothing. */
     static void syncFromGame(Context context, String gameCode) {
-        AppLanguage target = fromGameCode(gameCode);
+        AppLanguage target = knownGameCode(gameCode);
+        if (target == null) {
+            return;
+        }
         prefs(context).edit().remove(KEY_PENDING_GAME_LANG).apply();
         applyAppLocale(context, target);
     }

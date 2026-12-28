@@ -40,7 +40,9 @@ local function Switch(chosen)
     end
     switch(chosen)
     local active = rawget(_G, '__language') or chosen
-    SyncAndroid(active)
+    if IsCurrent(chosen) then -- one the game's files lack reads as English, which the app doesn't follow
+        SyncAndroid(active)
+    end
     LOG('Language: now ' .. tostring(active))
     return true
 end
