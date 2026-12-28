@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-28",
   "previous": "2026.12.005",
-  "commit": "b3fd2eddbfe92394e2302b6f82d22dae8fed58ad",
+  "commit": "e079670b39ae7bb7fbf5682c65d46c56105b7d0f",
   "areas": [
     {
       "name": "Speed",
@@ -637,6 +637,16 @@
           "commits": [
             "5078afdc9"
           ]
+        },
+        {
+          "type": "new",
+          "text": "Android: scan a QR code to copy the game from your PC, keep the files in a folder of your own, and check and repair them with one tap.",
+          "commits": [
+            "e079670b3"
+          ],
+          "pulls": [
+            1293
+          ]
         }
       ]
     },
@@ -939,7 +949,7 @@
       "entries": [
         {
           "type": "new",
-          "text": "**23 new Lua functions** for mods and interface scripts: `CameraImpl:MoveToPosition`, `CLobby:FetchFromPeer`, `CMauiControl:SetDrawApart`, `CMauiControl:SetKeepHidden`, `CUIWorldView:SetIgnoreUnits`, `FafGameFiles_InstallMod`, `FafLibrary_BugReportInfo`, `FafLibrary_SendBugReport` and 15 more. [What each one does](https://github.com/Draiget/scfa-re/blob/master/docs/reference/lua-added.md).",
+          "text": "**24 new Lua functions** for mods and interface scripts: `CameraImpl:MoveToPosition`, `CLobby:FetchFromPeer`, `CMauiControl:SetDrawApart`, `CMauiControl:SetKeepHidden`, `CUIWorldView:SetIgnoreUnits`, `FafGameFiles_InstallMod`, `FafLibrary_BugReportInfo`, `FafLibrary_SendBugReport` and 16 more. [What each one does](https://github.com/Draiget/scfa-re/blob/master/docs/reference/lua-added.md).",
           "made": "lua"
         },
         {
