@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-28",
   "previous": "2026.12.005",
-  "commit": "e2d1fb46ff006cbc027b3e1cb9ca5820cc210ff8",
+  "commit": "cac83a589070013d1f2ae507c708150ff9826337",
   "areas": [
     {
       "name": "Speed",
@@ -1267,6 +1267,16 @@
           ],
           "pulls": [
             1043
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Games start again when Windows' ransomware protection keeps the game out of your documents, and a save that can't be written says why.",
+          "commits": [
+            "36dcbb353"
+          ],
+          "pulls": [
+            1330
           ]
         }
       ]

@@ -59,8 +59,19 @@ import sys
 import time
 import zipfile
 
-from common import (MOD_URL, REPLAY_URL, check_replay, clock, extract_map, fetch, find_mod_info, has_scenario, map_url,
-                    speed)
+from common import (
+    MOD_URL,
+    UnreadableError,
+    check_replay,
+    clock,
+    extract_map,
+    fetch,
+    find_mod_info,
+    get_replay,
+    has_scenario,
+    map_url,
+    speed,
+)
 from replayfile import (HL_ENDED_RE, HL_LOADED_RE, HL_PROGRESS_RE, HL_SUMMARY_RE, HL_TROUBLE_RE, HL_VERDICT_RE,
                         MISMATCH_RE, live_client_desync, mismatch_fields, replay_checksums)
 
@@ -291,14 +302,18 @@ class Shard:
         print("%-8d %-11s %s" % (entry["id"], entry["verdict"], detail), flush=True)
 
     # ------------------------------------------------------------------------ preparing
-    def replay_bytes(self, replay_id):
+    def checked_replay(self, replay_id):
+        """What check_replay says of the recording, and whether it was downloaded: the cache lacks it or has
+        it damaged. Raises UnreadableError when the downloaded one is damaged too."""
         cached = os.path.join(self.args.replays, "%d.fafreplay" % replay_id)
         if os.path.isfile(cached):
-            return open(cached, "rb").read(), False
+            try:
+                with open(cached, "rb") as f:
+                    return check_replay(f.read(), self.args.game_version), False
+            except UnreadableError as exc:
+                print("%d is damaged in the cache and fetched again: %s" % (replay_id, exc), flush=True)
         path = os.path.join(self.args.work, "dl", "%d.fafreplay" % replay_id)
-        if not os.path.isfile(path):
-            fetch(REPLAY_URL % replay_id, path, self.args.delay)
-        return open(path, "rb").read(), True
+        return get_replay(replay_id, path, self.args.game_version, self.args.delay), True
 
     def map_folder(self, folder):
         """None when the pack has the map in fa/maps (mounted at /maps; a local pack from make_pack.py
@@ -328,8 +343,7 @@ class Shard:
     def prepare(self, item):
         """The replay's own folder: .scfareplay, a vault with its map and M28AI, an init file."""
         replay_id = item["id"]
-        raw, downloaded = self.replay_bytes(replay_id)
-        info, reason, data = check_replay(raw, self.args.game_version)
+        (info, reason, data), downloaded = self.checked_replay(replay_id)
         if reason:
             return None, {"id": replay_id, "verdict": "unsupported", "why": reason}
         run = os.path.join(self.args.work, "run", str(replay_id))
@@ -346,7 +360,7 @@ class Shard:
         if info["m28"]:
             mod = self.m28_folder(info["m28"])
             if not mod:
-                return None, {"id": replay_id, "verdict": "unsupported", "why": "M28AI v%d not found" % info["m28"]}
+                raise LookupError("M28AI v%d not found" % info["m28"])
             link_tree(mod, os.path.join(run, "vault", "mods", "m28ai"))
         prefs = os.path.join(run, "prefs")
         os.makedirs(prefs)

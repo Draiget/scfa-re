@@ -4159,10 +4159,11 @@ void moho::USER_SavePreferences()
     SerializePreferenceRootTable(outputStream, preferences->GetPreferenceTable());
   }
 
-  if (std::filebuf* const fileBuffer = outputStream.rdbuf(); fileBuffer != nullptr) {
-    if (fileBuffer->close() == nullptr) {
-      outputStream.setstate(std::ios::failbit);
-    }
+  outputStream.close(); // the last bytes leave the buffer only here, and a full disk may refuse just them
+  if (!outputStream) {
+    ::DeleteFileW(temporaryPathWide.c_str());
+    scfa::Warnf("Could not write preference file: %s", scfa::STR_WideToUtf8(temporaryPathWide.c_str()).c_str());
+    return;
   }
 
   CopyOrReplacePreferenceFile(temporaryPathWide.c_str(), preferencesPathWide.c_str());

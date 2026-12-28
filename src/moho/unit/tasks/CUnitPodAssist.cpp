@@ -7,7 +7,6 @@
 #include <cstdint>
 #include <cstdlib>
 #include <limits>
-#include <new>
 #include <typeinfo>
 
 #include "scfa/core/containers/ArchiveSerialization.h"
@@ -240,7 +239,7 @@ namespace moho
     CCommandTask* const dispatchTask
   )
   {
-    return new (std::nothrow) CUnitPodAssist(dispatchTask);
+    return new CUnitPodAssist(dispatchTask);
   }
 
   CUnitPodAssist::~CUnitPodAssist()

@@ -267,7 +267,8 @@ namespace moho
         }
       }
 
-      if (!RewriteSaveHeader(file, fileHeader)) {
+      // The last bytes leave the buffer at the flush, where a full disk may refuse them; the close can't tell.
+      if (!RewriteSaveHeader(file, fileHeader) || std::fflush(file) != 0 || std::ferror(file) != 0) {
         completedSuccessfully = false;
         completionText = scfa::STR_Printf("Write failure on header");
       }

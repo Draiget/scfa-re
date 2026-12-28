@@ -101,12 +101,19 @@ namespace
     std::uint32_t looseCount = 0;
   };
 
+  /// Added in our engine implementation: whether a thread's blocks go back when it ends.
+  enum class ThreadState : std::uint8_t
+  {
+    New,     // its first block, taken or freed, makes it Listed
+    Listed,  // its exit guard returns the blocks
+    Retired, // exiting: every block goes through the global lists
+  };
+
   struct ThreadLists
   {
     FreeBlock* head[kClassCount];
     std::uint32_t count[kClassCount];
-    bool registered;
-    bool retired; // thread is exiting: every block goes through the global lists
+    ThreadState state;
   };
 
   struct LargeRun
@@ -393,11 +400,20 @@ namespace
   {
     ~ThreadExitGuard()
     {
-      tLists.retired = true;
+      tLists.state = ThreadState::Retired;
       ReturnAll(tLists);
     }
   };
   thread_local ThreadExitGuard tExitGuard;
+
+  /// Constructs this thread's exit guard. A thread that only frees needs one too.
+  [[gnu::cold, gnu::noinline]] void Register(
+    ThreadLists& lists
+  ) noexcept
+  {
+    lists.state = ThreadState::Listed;
+    (void)&tExitGuard;
+  }
 
   // Do not reorder the list for an unsatisfiable request: Lua hashes pointer keys.
   // The summary costs O(arena spans + free runs), once per changed free-list state.
@@ -566,9 +582,8 @@ namespace lua
 
     const std::uint32_t sizeClass = ClassOf(bytes != 0u ? bytes : 1u);
     ThreadLists& lists = tLists;
-    if (!lists.registered) {
-      lists.registered = true;
-      (void)&tExitGuard;
+    if (lists.state == ThreadState::New) {
+      Register(lists);
     }
 
     FreeBlock* block = lists.head[sizeClass];
@@ -585,7 +600,7 @@ namespace lua
       __builtin_prefetch(block->next); // Added in our engine implementation (lua_ArenaPrefetch)
     }
     --lists.count[sizeClass];
-    if (lists.retired) {
+    if (lists.state == ThreadState::Retired) {
       ReturnAll(lists);
     }
     return block;
@@ -633,8 +648,13 @@ namespace lua
     freed->next = lists.head[sizeClass];
     lists.head[sizeClass] = freed;
     ++lists.count[sizeClass];
-    if (lists.retired) {
-      ReturnAll(lists);
+    if (lists.state != ThreadState::Listed) [[unlikely]] {
+      // Its first block here is a freed one, or it is exiting.
+      if (lists.state == ThreadState::New) {
+        Register(lists);
+      } else {
+        ReturnAll(lists);
+      }
     } else if (lists.count[sizeClass] >= 2u * BatchBlocks(sizeClass)) {
       ReturnBatch(lists, sizeClass);
     }

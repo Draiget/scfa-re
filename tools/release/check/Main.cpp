@@ -2,15 +2,18 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 
 /**
- * scfa_release_check: whether the files of a release are right, and the list that goes with them. It reads files that
- * lie open: tools/release/Release.cmake builds it, unpacks the packages, starts it, and says what each check is for.
+ * scfa_release_check: whether the files of a release are right, and the list and the notes that go with them. It reads
+ * files that lie open: tools/release/Release.cmake builds it, unpacks the packages, asks Git for the commits, starts
+ * it, and says what each word is for.
  */
 #include "Bytes.h"
 #include "EmbeddedData.h"
+#include "FafNotes.h"
 #include "GlibcVersions.h"
 #include "Manifest.h"
 #include "ParityGate.h"
 #include "ProgramVersion.h"
+#include "ReleaseNotes.h"
 #include "online/Json.h"
 
 #include <algorithm>
@@ -26,6 +29,7 @@ namespace
 {
   namespace fs = std::filesystem;
   namespace release = scfa::release;
+  namespace notes = scfa::release::notes;
   using release::Failure;
   using release::Words;
 
@@ -290,6 +294,103 @@ namespace
     std::cout << release::manifest::Summary(list) << '\n';
     return kRight;
   }
+
+  /** A word that the job of the release sets, "" without; a note of a person may have any sign in it. */
+  std::string Set(
+    const char* name
+  )
+  {
+    const char* const value = std::getenv(name);
+    return value != nullptr ? value : "";
+  }
+
+  std::string LoadText(
+    const fs::path& path
+  )
+  {
+    return notes::WithPlainLines(Load(path));
+  }
+
+  int Notes(
+    const Options& options
+  )
+  {
+    const fs::path packages = options.Get("packages");
+    notes::Release own;
+    own.tag = options.Get("tag");
+    own.commit = options.Get("commit");
+    own.previous = Set("PREVIOUS");
+    own.isRelease = Set("RELEASE") == "true";
+    own.note = Set("NOTE");
+    own.run = Set("PARITY_RUN");
+    own.runPage = Set("PARITY_URL");
+    own.notarized = Set("MACOS_NOTARIZED") == "true";
+    own.digests = notes::Stripped(LoadText(packages / "SHA256SUMS.txt"));
+    if (const std::string report = options.GetOr("report", ""); !own.run.empty() && !report.empty()) {
+      own.report = LoadJson(report);
+    }
+    if (const fs::path list = packages / "release.json"; fs::is_regular_file(list)) {
+      own.list = LoadJson(list);
+    }
+    own.commits = notes::ReadLog(Load(options.Get("log")));
+
+    const Words players = notes::PlayerNotes(own.commits);
+    Save(options.Get("players"), notes::PlayerPage(own.tag, own.previous, players));
+    std::cout << players.size() << " player notes since " << own.previous << '\n';
+
+    // What a person has read through goes first, docs/changelog/README.md; without it the commits speak.
+    const fs::path read = fs::path(options.Get("root")) / "docs/changelog/data" / (own.tag + ".json");
+    const notes::Changes changes = fs::is_regular_file(read)
+      ? notes::ChangesIn(LoadJson(read))
+      : notes::ChangesOf(own.tag, options.GetOr("since", ""), notes::ReadLog(Load(options.Get("changes"))));
+    own.changed = notes::WhatChanged(changes, notes::kMostOfChanges);
+    const notes::Page page = notes::ReleasePage(own);
+    Save(options.Get("out"), page.text);
+    std::cout << page.commits << " commits since " << own.previous << ", " << page.listed << " listed\n";
+    return kRight;
+  }
+
+  int FafDraft(
+    const Options& options
+  )
+  {
+    const std::string tag = options.Get("tag");
+    const std::string previous = options.GetOr("previous", "");
+    const std::vector<notes::FafNote> own = notes::NotesForFaf(notes::ReadLog(Load(options.Get("log"))));
+    const std::string text = notes::FafDraft(tag, previous, own);
+    const std::string out = options.GetOr("out", "");
+    if (out.empty()) {
+      std::cout << text;
+      return kRight;
+    }
+    Save(out, text);
+    std::cout << out << ": " << own.size() << " notes for FAF since " << (previous.empty() ? "the start" : previous)
+              << "; cut the summary down, then commit it before starting the release\n";
+    return kRight;
+  }
+
+  int FafNotes(
+    const Options& options
+  )
+  {
+    const std::string tag = options.Get("tag");
+    const std::string source = options.Get("in");
+    const std::string out = options.Get("out");
+    notes::FafFile file;
+    try {
+      file = notes::ReadFafFile(Load(source));
+    } catch (const Failure& failure) {
+      throw Failure(source + ": " + failure.what());
+    }
+    const std::string page = options.GetOr("page", "https://github.com/Draiget/scfa-re/releases/tag/" + tag);
+    Save(out, notes::FafJson(tag, page, file));
+    if (const std::string markdown = options.GetOr("markdown", ""); !markdown.empty()) {
+      Save(markdown, notes::FafPage(tag, page, file));
+    }
+    std::cout << out << ": " << notes::CountOf(file.summary) << " summary and " << notes::CountOf(file.details)
+              << " listed notes for FAF\n";
+    return kRight;
+  }
 } // namespace
 
 int main(
@@ -306,6 +407,9 @@ int main(
     {"parity-gate", ParityGate},
     {"unproved", Unproved},
     {"manifest", Manifest},
+    {"notes", Notes},
+    {"faf-draft", FafDraft},
+    {"faf-notes", FafNotes},
   };
   try {
     const Options options(std::max(count - 2, 0), words + std::min(count, 2));

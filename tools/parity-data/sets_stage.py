@@ -14,6 +14,7 @@ import os
 import shutil
 import sys
 import types
+import zipfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from shard import Shard  # noqa: E402
@@ -46,7 +47,11 @@ def main():
     with open(os.path.join(args.sets, "replays.tsv"), encoding="utf-8", newline="") as f:
         for row in csv.DictReader(f, delimiter="\t"):
             replay_id = int(row["replay"])
-            prepared, refused = shard.prepare({"id": replay_id})
+            try:
+                prepared, refused = shard.prepare({"id": replay_id})
+            # A damaged recording, or a download that failed: the others are still prepared.
+            except (OSError, ValueError, LookupError, RuntimeError, zipfile.BadZipFile) as exc:
+                prepared, refused = None, {"why": exc}
             if refused:
                 print("%d: %s" % (replay_id, refused.get("why")))
                 failed += 1
