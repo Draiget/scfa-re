@@ -228,6 +228,16 @@ target_compile_definitions(scfa_msdf_cook_tests PRIVATE
   SCFA_MSDF_TEST_FONT="${SCFA_DEPENDENCIES_DIR}/exo2/${SCFA_UI_FONT_TEXT}")
 target_link_libraries(scfa_msdf_cook_tests PRIVATE scfa_freetype scfa_msdfgen scfa_zstd gtest)
 add_test(NAME msdf_font_cook COMMAND scfa_msdf_cook_tests)
+# The font file that the stand-in for GDI takes for a name (platform/posix/GdiOverFreeType.cpp).
+add_executable(scfa_gdi_font_names_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/font/GdiFontNamesTests.cpp"
+  "${PROJECT_SOURCE_DIR}/src/platform/posix/GdiOverFreeType.cpp")
+target_include_directories(scfa_gdi_font_names_tests PRIVATE
+  "${PROJECT_SOURCE_DIR}/src/platform/posix/win32" "${PROJECT_SOURCE_DIR}/src")
+target_compile_options(scfa_gdi_font_names_tests PRIVATE "SHELL:-include platform/PlatformDefines.h")
+target_compile_definitions(scfa_gdi_font_names_tests PRIVATE
+  SCFA_TEST_FONT="${SCFA_DEPENDENCIES_DIR}/exo2/${SCFA_UI_FONT_TEXT}")
+target_link_libraries(scfa_gdi_font_names_tests PRIVATE scfa_freetype gtest_main)
+add_test(NAME gdi_font_names COMMAND scfa_gdi_font_names_tests)
 # The geometry debug view's panel text (moho/render/GeometryDebug.h): pure text.
 add_executable(scfa_geometry_debug_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/render/GeometryDebugTextTests.cpp"
   "${PROJECT_SOURCE_DIR}/src/moho/render/GeometryDebugText.cpp")
