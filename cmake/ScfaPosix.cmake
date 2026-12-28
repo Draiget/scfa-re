@@ -238,6 +238,13 @@ target_sources(scfa_sim PRIVATE "${PROJECT_SOURCE_DIR}/src/platform/posix/Win32S
 # The system services the shim and the diagnostics read, per system (/proc on Linux, Mach on macOS).
 target_sources(scfa_sim PRIVATE "${PROJECT_SOURCE_DIR}/src/platform/posix/SystemPosix.cpp"
   "${PROJECT_SOURCE_DIR}/src/platform/posix/LoaderLift.cpp")
+# What this process uses and how much memory the computer has (platform/ProcessUsage.h), for the client's panel and the
+# Lua collector. Android has the Linux kernel, so the same one. Windows has its own in src/sources.cmake.
+if(SCFA_PLATFORM_MACOS)
+  target_sources(scfa_sim PRIVATE "${PROJECT_SOURCE_DIR}/src/platform/macos/ProcessUsageMacos.cpp")
+else()
+  target_sources(scfa_sim PRIVATE "${PROJECT_SOURCE_DIR}/src/platform/linux/ProcessUsageLinux.cpp")
+endif()
 if(SCFA_PLATFORM_MACOS) # the Trash
   target_link_libraries(scfa_sim PUBLIC "$<LINK_LIBRARY:FRAMEWORK,Foundation,CoreFoundation>" objc)
 endif()
@@ -1195,7 +1202,10 @@ target_compile_definitions(scfa_lua_tests PRIVATE
   "SCFA_HOOK_LUA_DIR=\"${PROJECT_SOURCE_DIR}/data/scfa/lua\""
   "SCFA_FA_LUA_DIR=\"${PROJECT_SOURCE_DIR}/data/fa-lua\""
   "SCFA_TEST_LUA_DIR=\"${PROJECT_SOURCE_DIR}/tests/lua\"")
-add_test(NAME lua COMMAND scfa_lua_tests --gtest_filter=-LuaGcThreads.*)
+include("${PROJECT_SOURCE_DIR}/cmake/ScfaTestParts.cmake")
+add_test(NAME lua COMMAND scfa_lua_tests "--gtest_filter=-LuaGcThreads.*:LuaGcUpdate.*")
+# The collector that updates its marks: about five minutes, four threads each.
+scfa_add_test_in_parts(lua_gc 5 scfa_lua_tests "--gtest_filter=LuaGcUpdate.*")
 # The sim's worker threads and the collector's bit arrays stay once a thread collected as the sim's: a program of its own.
 add_test(NAME lua_gc_threads COMMAND scfa_lua_tests --gtest_filter=LuaGcThreads.* --gtest_fail_if_no_test_selected)
 

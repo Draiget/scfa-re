@@ -822,6 +822,7 @@ void Udata::MemberDeserialize(
 
   (void)archive->ReadPointer(&metatable, &ownerRef);
   LuaGcBarrierObject(ownerState, valtogco(this), valtogco(metatable)); // Added in our engine implementation
+  gc_update::NoteUserdataWritten(ownerState->l_G, valtogco(this));     // Added in our engine implementation
   scfa::RType* const payloadType = type;
   void* const payload = Payload();
   archive->Read(payloadType, payload, ownerRef);

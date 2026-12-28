@@ -595,10 +595,10 @@ namespace
     }
 
     /**
-     * Whether a marked thread still needs the sim thread: `ShrinkThreadStacksIfSparse` would reallocate its call-info
-     * array or stack (the same tests).
+     * Whether `ShrinkThreadStacksIfSparse` would reallocate a marked thread's call infos or stack (the same tests),
+     * which only the sim thread may do. Always inlined, or Traverse loses its counts in the profile.
      */
-    [[nodiscard]] bool ThreadNeedsSimThread(
+    [[nodiscard, gnu::always_inline]] inline bool ThreadNeedsSimThread(
       lua_State* const thread,
       const TObject* const lim
     )

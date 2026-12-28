@@ -10,6 +10,9 @@
 #include <vector>
 #include <thread>
 #include <mutex>
+#include <condition_variable>
+#include <deque>
+#include <system_error>
 #include <atomic>
 #include <bit>
 #include <algorithm>
@@ -39,9 +42,12 @@
 #include "LuaGcEventLog.h"
 #include "LuaGcIncremental.h"
 #include "LuaGcSwitches.h"
+#include "LuaGcLinkLog.h"
 #include "LuaMemAccounting.h"
 #include "LuaNumberText.h"
 #include "platform/NanSign.h"
+#include "platform/ProcessUsage.h"
+#include "platform/SpinPause.h"
 #include "scfa/core/diagnostics/ProbeWatch.h"
 #include "scfa/core/profiling/ProfileNames.h"
 #include "scfa/core/profiling/Profiler.h"
@@ -58,6 +64,7 @@
 #include "scfa/core/reflection/SerializationError.h"
 #include "scfa/core/streams/BinaryReader.h"
 #include "scfa/core/streams/Stream.h"
+#include "scfa/core/utils/Global.h"
 #include "scfa/core/utils/Logging.h"
 #include "moho/misc/FileWaitHandleSet.h"
 #include "moho/sim/CVFSImpl.h"
@@ -66,6 +73,7 @@
 #include "moho/sim/SimThreadRole.h"
 #include "moho/sim/SimWorkerOrder.h"
 #include "moho/sim/SimWorkerPool.h"
+#include "moho/core/ThreadPlacement.h"
 #include "moho/console/CConCommand.h"
 #if SCFA_PLATFORM_POSIX
 #include "platform/posix/NativePath.h"
@@ -189,7 +197,8 @@ namespace
    * `rootgc` since the last sweep, oldest first, kept per thread for the one heap whose sweep armed
    * it. The sweep walks them newest first by their links (each one's address is in the one before it)
    * and reads this copy backwards to ask for objects ahead. It only feeds prefetches: a copy that is
-   * incomplete or out of step makes them miss, nothing else.
+   * incomplete or out of step makes them miss, nothing else. `lua_GcUpdate` takes the objects from it, once the
+   * boundaries' count of what every thread linked says that it is complete.
    */
   namespace link_log
   {

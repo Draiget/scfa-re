@@ -147,15 +147,13 @@ file(WRITE "${CMAKE_BINARY_DIR}/win32-alias/shlobj.h" "#pragma once\n#include <S
 
 # The Win32 window, cursor and key-state calls the UI code makes (platform/posix/win32/Windows.h).
 list(APPEND _scfa_client_files "${PROJECT_SOURCE_DIR}/src/platform/posix/Win32WindowPosix.cpp")
-# How busy the computer and this process are (platform/Processors.h, platform/ProcessUsage.h): the adapter of this
-# system alone. Android has the Linux kernel, so the same one. Windows has its own in src/sources.cmake.
+# How busy the computer is (platform/Processors.h): the adapter of this system alone. Android has the Linux kernel, so
+# the same one. Windows has its own in src/sources.cmake.
 if(APPLE)
-  set(_scfa_usage_files macos/ProcessorsMacos.cpp macos/ProcessUsageMacos.cpp)
+  list(APPEND _scfa_client_files "${PROJECT_SOURCE_DIR}/src/platform/macos/ProcessorsMacos.cpp")
 else()
-  set(_scfa_usage_files linux/ProcessorsLinux.cpp linux/ProcessUsageLinux.cpp)
+  list(APPEND _scfa_client_files "${PROJECT_SOURCE_DIR}/src/platform/linux/ProcessorsLinux.cpp")
 endif()
-list(TRANSFORM _scfa_usage_files PREPEND "${PROJECT_SOURCE_DIR}/src/platform/")
-list(APPEND _scfa_client_files ${_scfa_usage_files})
 # The XACT engine on FAudio's FACT (issue #258).
 list(APPEND _scfa_client_files "${PROJECT_SOURCE_DIR}/src/platform/posix/XactOverFact.cpp")
 # The POSIX half of the SDL3 window layer (src/platform/sdl, platform/Window.h, issues #256 and #407);

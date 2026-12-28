@@ -21,7 +21,7 @@ namespace gc_reference
 {
   [[nodiscard]] bool Enabled() noexcept
   {
-    return moho::lua_GcCheck;
+    return moho::lua_GcCheck || (moho::lua_GcVerify && moho::lua_GcUpdate); // updated marks have no other reference
   }
 
   struct Snapshot
@@ -382,6 +382,15 @@ namespace gc_reference
     for (GCObject* const udata : reference.separated) {
       walk.Mark(udata);
     }
+    // A collection inside a finalizer: the rest of the last one's still wait, with their marks or without.
+    for (GCObject* waiting = g->tmudata; waiting != nullptr; waiting = waiting->gch.next) {
+      reference.separated.push_back(waiting);
+      walk.Mark(waiting);
+    }
+    std::sort(reference.separated.begin(), reference.separated.end());
+    reference.separated.erase(
+      std::unique(reference.separated.begin(), reference.separated.end()), reference.separated.end()
+    );
     walk.Drain();
 
     // cleartablekeys(first pass wkv); cleartablekeys(st.wk, both passes); cleartablevalues(st.wv);

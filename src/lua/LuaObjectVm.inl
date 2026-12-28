@@ -2327,6 +2327,11 @@ static size_t luaC_separateudata(
   return deadmem;
 }
 
+extern "C++" namespace gc_update
+{
+  void AskAhead(const global_State* g, std::size_t index) noexcept; // LuaGcUpdate.inl
+}
+
 /**
  * Runs the finaliser for every userdata `luaC_separateudata` set aside, returning each one to the live list first so a
  * finaliser that resurrects its object finds it intact. Hooks stay disabled for the duration.
@@ -2344,15 +2349,17 @@ static void luaC_callGCTM(
   // One reserved slot holds the userdata across the finaliser call.
   ++state->top;
 
-  while (state->l_G->tmudata != nullptr) {
+  for (std::size_t index = 0; state->l_G->tmudata != nullptr; ++index) {
     GCObject* const udata = state->l_G->tmudata;
+    gc_update::AskAhead(state->l_G, index); // Added in our engine implementation: lua_GcUpdate
 
     state->l_G->tmudata = udata->gch.next;
     udata->gch.next = state->l_G->rootudata;
     state->l_G->rootudata = udata;
     sweep_boundaries::NoteLinked(
       state->l_G, sweep_boundaries::kListUserdata, udata
-    ); // Added in our engine implementation: lua_ParallelSweep
+    ); // Added in our engine implementation: lua_ParallelSweep, and lua_GcUpdate
+    lua::gc_log::Note(state->l_G, lua::gc_log::kUserdata, udata);
 
     TObject* const slot = state->top - 1;
     slot->value.p = udata;
@@ -2648,6 +2655,7 @@ static size_t mark(
 }
 
 #include "LuaGcReference.inl" // Added in our engine implementation: lua_GcCheck
+#include "LuaGcUpdate.inl"    // Added in our engine implementation: lua_GcUpdate
 
 /**
  * One full stop-the-world cycle: mark, sweep the four collectable lanes, resize the string table and recompute the
@@ -2676,16 +2684,31 @@ void luaC_collectgarbage(
   // Set here for the whole collection: a test of the thread where the flag is read costs this function its profile.
   gc_verify::tEnabled = moho::lua_GcVerify & moho::IsSimThread();
   gc_reference::Begin(state);                          // Added in our engine implementation: lua_GcCheck
-  const size_t deadmem = mark(state);
+  size_t deadmem = 0;
+  if (!gc_update::Mark(state, deadmem)) {   // Added in our engine implementation: lua_GcUpdate
+    gc_update::ObjectsGoUnseen(state->l_G); // also on another thread than the sim's
+    deadmem = mark(state);
+  }
   timer.Lap(lua::GcTimer::kMark);
   gc_reference::Finish(state, [](const GCObject* const object) {
+    if (gc_update::sActive) {
+      return gc_update::KeptBySweep(object);
+    }
     if (side_marks::sActive) {
       return side_marks::KeptBySweep(object);
     }
     return (object->gch.marked & 0xF9u) != 0u; // sweeplist's rule (weakgcmarkerFix mask)
   });
 
-  SweepForCollection(state); // Changed in our engine implementation: lua_ParallelSweep, see there
+  if (gc_update::sActive) { // Added in our engine implementation: lua_GcUpdate
+    gc_update::Sweep(state);
+    if (moho::lua_GcCheck) {
+      gc_update::CheckArrays(state->l_G);
+    }
+  } else {
+    SweepForCollection(state); // Changed in our engine implementation: lua_ParallelSweep, see there
+    gc_update::AfterShipped(); // Added in our engine implementation: lua_GcUpdate
+  }
   side_marks::End();         // Added in our engine implementation: lua_GcSideMarks
   timer.Lap(lua::GcTimer::kSweep);
 
@@ -2939,7 +2962,8 @@ int lua_setmetatable(
     applied = 1;
   } else if (object->tt == LUA_TUSERDATA) {
     static_cast<Udata*>(object->value.p)->metatable = newMetatable;
-    // Added in our engine implementation: Lua 5.1's luaC_objbarrier on the userdata.
+    // Added in our engine implementation: lua_GcUpdate's hook, and Lua 5.1's luaC_objbarrier on the userdata.
+    gc_update::NoteUserdataWritten(state->l_G, static_cast<GCObject*>(object->value.p));
     LuaGcBarrierObject(state, static_cast<GCObject*>(object->value.p), valtogco(newMetatable));
     applied = 1;
   }
@@ -2979,6 +3003,7 @@ extern "C" void LuaTableFirstWrite(
 {
   table->gcFlags |= 1u;
   side_marks::leaf::Clear(table);
+  gc_update::NoteWritten(table); // lua_GcUpdate
 }
 
 /**
@@ -3145,6 +3170,7 @@ int luaC_sweep(
   sweep_boundaries::Forget(state->l_G); // Added in our engine implementation: this frees lua_ParallelSweep boundaries
   sweep_shadow::RootListChanged();      // Added in our engine implementation: and lua_GcSweepSkipLive's copy
   side_marks::leaf::Invalidate();       // Added in our engine implementation: and lua_GcLeafSkip's bits
+  gc_update::Forget(state->l_G);        // Added in our engine implementation: and lua_GcUpdate's marks
   (void)sweeplist(&state->l_G->rootudata, nullptr, state, limit);
   sweepstrings(state, limit);
   (void)sweeplist(&state->l_G->rootgc1, nullptr, state, limit);
@@ -3356,6 +3382,7 @@ void lua_close(
   lua::IncrementalGcDisable(mainThread);
 
   luaF_close(mainThread, mainThread->stack);
+  gc_update::ObjectsGoUnseen(mainThread->l_G); // Added in our engine implementation: a finalizer below may collect
   (void)luaC_separateudata(mainThread);
 
   for (bool finalisersFinished = false; !finalisersFinished;) {

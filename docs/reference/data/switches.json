@@ -111,6 +111,18 @@
   },
   {
    "names": [
+    "lua_GcUpdate"
+   ],
+   "kind": "console variable",
+   "area": "Lua",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live (next collection)",
+   "text": "64-bit, with sim workers: a sim collection updates the marks of the last one instead of marking the heap again. Only objects written, created or let go since then are read again; for every other container the references it held are kept in lists beside the heap. The same objects are kept and freed, in the same order, and the same finalizers run. Takes about 220 MB more in a large game against AIs and about 110 MB in a full 12-player game, until the game ends or the switch goes off. The replay viewer's hidden keyframe process (`replay_PrepareKeyframes`) always runs with 1, as it doesn't get the game's console variables: a player's 0 changes only the game itself. In that large game the process peaks at about 1020 MB instead of 795 and is done 3.5 % sooner. What it keeps aims at no more than 1/32 of the computer's memory, at most 512 MB (8 GB: about 256 MB): before a collection its tables and the lists kept from the last one are counted against that, while it marks its lists alone, so both together can come to more for a while. A heap that needs more marks in full until it is a quarter smaller. A heap's first collection after a start or a load runs as with 0; the second, one after a table's `__mode` changed, and any that lacks room for its lists mark in full. 0: every collection marks in full"
+  },
+  {
+   "names": [
     "lua_GcVerify"
    ],
    "kind": "console variable",
