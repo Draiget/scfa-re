@@ -4123,7 +4123,7 @@
    "default": "-1",
    "startup": "`/con`",
    "applies": "live",
-   "text": "`ren_Atmosphere` without `ren_AtmosphereVolume`: 1 a sample of the half-size fog is kept in 12 bytes (light and opacity as 16-bit floats, the distance as a full one) and read once a tap when it is blended over the view; 0 keeps 32 bytes and reads each tap twice. The weights and the taps are the same; 16-bit light moves the picture by up to an eighth of a step of 255 before it is rounded, so some pixels by one step. -1: 1 on a card with ray tracing, else 0. The blend takes 0.17 ms with 0 and 0.14 with 1 on a TITAN RTX at 1920x1080, 0.31 and 0.38 on a GTX 1060 (Seton's Claw, 2026-12-29)",
+   "text": "`ren_Atmosphere` without `ren_AtmosphereVolume`: 1 a sample of the half-size fog is kept in 12 bytes (light and opacity as 16-bit floats, the distance as a full one) and read once a tap when it is blended over the view; 0 keeps 32 bytes and reads each tap twice. The weights and the taps are the same; 16-bit light moves the picture by up to an eighth of a step of 255 before it is rounded, so some pixels by one step. With `ren_AtmosphereQuads` the blend takes 0.56 ms in place of 0.70 at 3840x2160 with every effect on (TITAN RTX, Seton's Claw, 2026-12-29). -1: 1 where ray queries run (a card with ray tracing, and `ren_RayTracing` not off at the start), else 0; the rule rests on two cards. At 1920x1080 it takes 0.14 in place of 0.17 ms on a TITAN RTX, 0.38 in place of 0.31 on a GTX 1060 (Seton's Claw, 2026-12-29)",
    "group": "Sky, fog and weather"
   },
   {
@@ -5161,6 +5161,19 @@
    "startup": "`/con`",
    "applies": "live",
    "text": "Direct3D 11, 12 and Vulkan, with `ren_WaterDepthLook`: how much darker than the water around them units on the sea bed and submarines show where the water is too deep to see their colours, in percent, so they can be told from the bed at any depth. The bed's height comes from a texture made once a map (at most 1025 samples across, 4 MB); one read a pixel of water. 0 off",
+   "group": "Water"
+  },
+  {
+   "names": [
+    "ren_WaterUnitShapesSkip"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "With `ren_WaterUnitShapes`: the water looks for units under it only while a mesh in the view reaches below the water where it stands. Without one, each pixel of water saves up to five readings of the scene and the bed. 0 looks always",
    "group": "Water"
   },
   {

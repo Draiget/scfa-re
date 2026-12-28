@@ -7,6 +7,7 @@
 #include <cmath>
 #include <cstdint>
 #include <memory>
+#include <span>
 
 #include "scfa/core/utils/Logging.h"
 #include "scfa/gal/DepthStencilTarget.hpp"
@@ -21,13 +22,19 @@
 #include "scfa/gal/TextureContext.h"
 #include "scfa/gal/effects/RayTracedShadows.h"
 #include "moho/console/CConCommand.h"
+#include "moho/mesh/Mesh.h"
+#include "moho/mesh/MeshBatchKey.h"
 #include "moho/render/Shadow.h"
 #include "moho/render/camera/GeomCamera3.h"
 #include "moho/render/d3d/CD3DRenderTarget.h"
 #include "moho/render/d3d/ShaderVar.h"
 #include "moho/render/lighting/ModernLighting.h"
+#include "moho/render/WRenViewport.h"
+#include "moho/sim/CWldMap.h"
 #include "moho/sim/STIMap.h"
 #include "moho/terrain/water/BedHeights.h"
+#include "moho/terrain/water/UnderWater.h"
+#include "moho/terrain/water/WaterBodySurfaces.h"
 
 namespace moho::water
 {
@@ -40,6 +47,7 @@ namespace moho::water
   static int ren_WaterAbsorbDepth = 10;
   static int ren_WaterDepthLook = -1;
   static int ren_WaterUnitShapes = -1;
+  static int ren_WaterUnitShapesSkip = 1;
   static int ren_WaterMirror = -1;
   static int ren_WaterWaveSize = -1;
   static int ren_WaterCaustics = 50;
@@ -96,6 +104,12 @@ namespace moho::water
     "where "
     "the water is too deep to see their colours, in percent (0 off, -1, the default, 55). Direct3D 11, 12 and Vulkan.",
     &ren_WaterUnitShapes
+  );
+  static TConVar<int> gTConVar_ren_WaterUnitShapesSkip(
+    "ren_WaterUnitShapesSkip",
+    "ren_WaterUnitShapes: 1 (the default) the water looks for units under it only while one in the view reaches below "
+    "its surface, 0 always.",
+    &ren_WaterUnitShapesSkip
   );
   static TConVar<int> gTConVar_ren_WaterMirror(
     "ren_WaterMirror",
@@ -204,6 +218,7 @@ namespace moho::water
       std::uint32_t copyWidth = 0U;
       std::uint32_t copyHeight = 0U;
       bool failed = false;
+      bool meshUnderWater = true; // whether a mesh of this view reaches under water (NoteMeshesUnderWater)
       // The height of the ground for the shapes of units under deep water, and what it was made from.
       std::shared_ptr<Texture> bed;
       const CHeightField* bedField = nullptr;
@@ -313,6 +328,10 @@ namespace moho::water
         !DepthLook() || percent == 0 || field == nullptr || !s.vars.bed.Exists() || !s.vars.bedParams.Exists() ||
         !PrepareBed(s, device, *field)
       ) {
+        return 0.0f;
+      }
+      // The bed is made all the same: made with the first ship to come into view, it would hold up that frame.
+      if (!s.meshUnderWater) {
         return 0.0f;
       }
       s.vars.bed.mEffectVariable->SetTexture(s.bed);
@@ -450,6 +469,59 @@ namespace moho::water
   )
   {
     return scfa::gal::UsesD3D10EffectDialect(api);
+  }
+
+  void NoteMeshesUnderWater(
+    const MeshRenderer& renderer,
+    const std::span<MeshInstance* const> border
+  )
+  {
+    State& s = GetState();
+    s.meshUnderWater = true;
+    const IWldTerrainRes* const terrain = REN_GetTerrainRes();
+    const STIMap* const map = terrain != nullptr ? terrain->mMap : nullptr;
+    const CHeightField* const field = map != nullptr ? map->GetHeightField() : nullptr;
+    if (ren_WaterUnitShapesSkip == 0 || ren_WaterUnitShapes == 0 || field == nullptr || !DepthLook()) {
+      return;
+    }
+    float highest = map->IsWaterEnabled() ? map->GetWaterElevation() : kWaterBodyNoWater;
+    if (const std::vector<WaterBodySurfaces::Level>* const levels = WaterBodySurfaces::For(REN_GetTerrainRes())) {
+      for (const WaterBodySurfaces::Level& body : *levels) {
+        highest = std::max(highest, body.elevation);
+      }
+    }
+    const float lastX = static_cast<float>(field->Width() - 1);
+    const float lastZ = static_cast<float>(field->Height() - 1);
+    const auto ground = [&](const float x, const float z) {
+      return field->GetElevation(std::clamp(x, 0.0f, lastX), std::clamp(z, 0.0f, lastZ));
+    };
+    const auto level = [&](const float x, const float z) {
+      const auto column = static_cast<std::int32_t>(std::clamp(x, 0.0f, lastX - 1.0f));
+      const auto row = static_cast<std::int32_t>(std::clamp(z, 0.0f, lastZ - 1.0f));
+      return WaterOfBlock(*map, column & ~1, row & ~1).level;
+    };
+    for (const MeshBatchBucket& bucket : renderer.meshes) {
+      for (const MeshInstance* const instance : bucket.second) {
+        if (instance == nullptr || std::ranges::find(border, instance) != border.end()) {
+          continue;
+        }
+        Reach at{
+          instance->sphere.Center.x, instance->sphere.Center.y, instance->sphere.Center.z, instance->sphere.Radius
+        };
+        if (!at.IsKnown()) {
+          // A mesh that got the same stance twice before it was first drawn has no sphere, a building for example.
+          const moho::math::AxisAlignedBox3f box = instance->GetSweptAlignedBox();
+          at = ReachOfBox(box.Min.x, box.Min.y, box.Min.z, box.Max.x, box.Max.y, box.Max.z);
+        }
+        if (at.y - at.radius >= highest) {
+          continue; // most of what stands ashore
+        }
+        if (!at.IsKnown() || ReachesUnderWater(at.x, at.y, at.z, at.radius, ground, level)) {
+          return;
+        }
+      }
+    }
+    s.meshUnderWater = false;
   }
 
   void BindWaterReflections(

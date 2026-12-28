@@ -38,6 +38,7 @@ Each switch with the first sentence of its row. The whole row, with its measurem
 | `ren_WaterSSRDebug` | Debug views of the water: 1 hits of the march (red) and misses (blue), 2 the unit shadow, 3 the sun glint, 4 the Fresnel weighted reflection, 5 the Fresnel weight, 6 the caustic factor, 7 to 9 the wave simulation's ...<br><sub>Default: 0 · At start: `/con` · Applies: live</sub> |
 | `ren_WaterUnitShadows` | How much the sun shadow map (units, buildings, trees) darkens the water it falls on, in percent (0 off)<br><sub>Default: 45 · At start: `/con` · Applies: live</sub> |
 | `ren_WaterUnitShapes` | Direct3D 11, 12 and Vulkan, with `ren_WaterDepthLook`: how much darker than the water around them units on the sea bed and submarines show where the water is too deep to see their colours, in percent, so they can be ...<br><sub>Default: -1 (55) · At start: `/con` · Applies: live</sub> |
+| `ren_WaterUnitShapesSkip` | With `ren_WaterUnitShapes`: the water looks for units under it only while a mesh in the view reaches below the water where it stands<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `ren_WaterWaveSize` | Direct3D 11, 12 and Vulkan: size of the wind's waves, in percent of the full swell (10 to 100): shorter, lower and flatter<br><sub>Default: -1 (35 with `ren_ModernLighting`, else 100) · At start: `/con` · Applies: live</sub> |
 
 ## Shadows

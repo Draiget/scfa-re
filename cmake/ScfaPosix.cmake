@@ -1107,6 +1107,10 @@ _scfa_linux_portable_test(scfa_light_layer_tests light_layer tests/render/LightL
 # world (ren_HdrUiRect); the passes' shaders run on Windows.
 _scfa_linux_portable_test(scfa_frame_chain_tests frame_chain tests/render/SkyRowsTests.cpp
   tests/render/ScreenCoverTests.cpp)
+# The kept heights of the sea bed and which units reach under water (ren_WaterUnitShapes); the water's shaders run on
+# Windows.
+_scfa_linux_portable_test(scfa_water_shapes_tests water_shapes tests/water/BedHeightsTests.cpp
+  tests/water/UnderWaterTests.cpp)
 # The circles of vision the fog of war leaves out (ren_FogCover).
 _scfa_linux_portable_test(scfa_vision_cover_tests vision_cover tests/render/VisionCoverTests.cpp)
 # The /NUMA node search with the CPU counts large Linux hosts report (issue #639).

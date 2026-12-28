@@ -2062,6 +2062,12 @@ void moho::WRenViewport::RenderWorldView(
     const scfa::gal::RenderProfileScope profileLightMeshes("LightsMeshes"); // render profile: glowing meshes as lights
     moho::lights::FeedMeshes(static_cast<float>(moho::REN_GetGameTick()) + moho::REN_GetSimDeltaSeconds());
   }
+  {
+    const scfa::gal::RenderProfileScope profileUnderWater("UnderWaterMeshes"); // render profile: units under water
+    moho::water::NoteMeshesUnderWater(
+      *meshRenderer, {mMapImager.mMeshInstances.data(), mMapImager.mMeshInstances.size()}
+    );
+  }
   // FAF: the wave simulation of the water, before RenderWater reads it: the hulls and bodies of the batch push it first
   // once a frame, for the first world view of it (split screen and a second monitor draw more than one)
   if (moho::water::ClaimWaterFrame(*mCam)) {
