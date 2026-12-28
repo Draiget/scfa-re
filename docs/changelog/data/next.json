@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-28",
   "previous": "2026.12.005",
-  "commit": "0f6bb16701fdf0654d5a3030c204d33f1c6e8f0f",
+  "commit": "7199ba14c47460cac64128cb4a8edf39e6022f08",
   "areas": [
     {
       "name": "Speed",
@@ -530,6 +530,13 @@
           "text": "The performance panel can be dragged by the dots beside its arrow and stays where you put it, also after a restart; double-click the dots to put it back.",
           "commits": [
             "46de35ede"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "The patch notes no longer open with an empty list of versions, and the buttons above them (Balance, Bug fixes and so on) go to their section.",
+          "commits": [
+            "bd835d488"
           ]
         }
       ]
@@ -1377,6 +1384,13 @@
           "text": "The installer can set up FAF's own client to start this engine for FAF, FAF Beta and FAF Develop games and replays.",
           "commits": [
             "4025f2d74"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Changing the game's language no longer makes another folder in Documents: replays and saved games stay in \"My Games\", and the ones from the other folders are brought there.",
+          "commits": [
+            "7199ba14c"
           ]
         }
       ]

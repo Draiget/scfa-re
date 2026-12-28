@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2026-12-28 · up to [`0f6bb16`](https://github.com/Draiget/scfa-re/commit/0f6bb16701fdf0654d5a3030c204d33f1c6e8f0f) · changes since [2026.12.005](2026.12.005.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.005...master)
+On master, in no release yet. Last change 2026-12-28 · up to [`7199ba1`](https://github.com/Draiget/scfa-re/commit/7199ba14c47460cac64128cb4a8edf39e6022f08) · changes since [2026.12.005](2026.12.005.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.005...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 35 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 1 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 19 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 96
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 35 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 1 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 19 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 98
 
 ## Speed
 
@@ -73,6 +73,7 @@ On master, in no release yet. Last change 2026-12-28 · up to [`0f6bb16`](https:
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> An enemy that you only see on radar no longer has its icon drawn above others just because it is an important unit. [#1320](https://github.com/Draiget/scfa-re/pull/1320) <a href="https://github.com/Draiget/scfa-re/commit/2a0fbf025" title="Commit 2a0fbf0"><img src="badges/commit.svg" alt="commit 2a0fbf0" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> After the camera circled in a mission's cutscene, it turns back the short way instead of unwinding every round. [#1333](https://github.com/Draiget/scfa-re/pull/1333) <a href="https://github.com/Draiget/scfa-re/commit/340480b17" title="Commit 340480b"><img src="badges/commit.svg" alt="commit 340480b" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> A line of buildings drawn with the mouse no longer shifts when you release the button: the preview shows where each building will go. <a href="https://github.com/Draiget/scfa-re/commit/ece413428" title="Commit ece4134"><img src="badges/commit.svg" alt="commit ece4134" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> The patch notes no longer open with an empty list of versions, and the buttons above them (Balance, Bug fixes and so on) go to their section. <a href="https://github.com/Draiget/scfa-re/commit/bd835d488" title="Commit bd835d4"><img src="badges/commit.svg" alt="commit bd835d4" height="14" align="absmiddle"></a>
 
 ## Launcher
 
@@ -189,5 +190,6 @@ On master, in no release yet. Last change 2026-12-28 · up to [`0f6bb16`](https:
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> A game set up for two monitors starts properly on one when the second is not connected. [#1043](https://github.com/Draiget/scfa-re/pull/1043) <a href="https://github.com/Draiget/scfa-re/commit/daac56613" title="Commit daac566"><img src="badges/commit.svg" alt="commit daac566" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Games start again when Windows' ransomware protection keeps the game out of your documents, and a save that can't be written says why. [#1330](https://github.com/Draiget/scfa-re/pull/1330) <a href="https://github.com/Draiget/scfa-re/commit/36dcbb353" title="Commit 36dcbb3"><img src="badges/commit.svg" alt="commit 36dcbb3" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> A full disk no longer costs you your settings: when the new file can't be written, the game keeps the old one. [#1321](https://github.com/Draiget/scfa-re/pull/1321) <a href="https://github.com/Draiget/scfa-re/commit/ba3002dbc" title="Commit ba3002d"><img src="badges/commit.svg" alt="commit ba3002d" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Changing the game's language no longer makes another folder in Documents: replays and saved games stay in "My Games", and the ones from the other folders are brought there. <a href="https://github.com/Draiget/scfa-re/commit/7199ba14c" title="Commit 7199ba1"><img src="badges/commit.svg" alt="commit 7199ba1" height="14" align="absmiddle"></a>
 
 [All versions](README.md)
