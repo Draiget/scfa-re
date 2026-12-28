@@ -134,10 +134,12 @@ namespace
       InitLobbyComm()
       lobbyComm:SystemMessage('Simulating: Ann. Carried: Bob by Ann.')
       AddChatText('Every PC simulates this game: ha.', '20')
+      AddChatText('<<From Ann>> Bob said no.')
       lobbyComm:Ejected('KickedByHost')
     )");
     EXPECT_EQ(Str("return chat[1]"), "de:Simulating: Ann. Carried: Bob by Ann.");
     EXPECT_EQ(Str("return chat[2]"), "Every PC simulates this game: ha."); // a player wrote it
+    EXPECT_EQ(Str("return chat[3]"), "<<From Ann>> Bob said no."); // a whisper, which FAF's lobby adds with no player
     EXPECT_EQ(Str("return out"), "KickedByHost"); // one of FAF's own keys, which FAF's lobby translates
   }
 

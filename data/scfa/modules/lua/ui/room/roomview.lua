@@ -1156,7 +1156,7 @@ function LobbyView:OpenSlotMenu(slot, anchor, onDoubleClick)
         if item.key == 'scfa_friend' then
             local ok, why = FafOnline_SetFriend(friendId, not IsFriend(friendId))
             if not ok then
-                view:AddChat(nil, T('Friends: %s', tostring(why)))
+                view:AddChat(nil, T('Friends: %s', import('/scfa/modules/lua/ui/launcher/lang.lua').EngineSays(why)))
             end
             socialCache = nil
             view:Refresh()
@@ -2016,7 +2016,8 @@ function LobbyView:OpenSaves()
         local button = Theme.Button(panel, label, function()
             local ok, why = restore.Start(save.path)
             if not ok then
-                view:AddChat(nil, T("The save can't be restored: %s", tostring(why)))
+                view:AddChat(nil, T("The save can't be restored: %s",
+                    import('/scfa/modules/lua/ui/launcher/lang.lua').EngineSays(why)))
             end
             cover:Destroy()
         end, 'secondary', { width = 592, height = 38 })

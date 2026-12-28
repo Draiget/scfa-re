@@ -1,10 +1,10 @@
--- Added in our engine implementation: the sentences the engine itself hands to the interface in English (the save vote
--- and saves: src/moho/net/SessionSave.cpp, src/server/ServerSaveVote.h; who simulates: src/moho/net/CarryChoice.cpp and
--- CarryPlan.cpp; why a lobby's game doesn't start or a player is out of it: src/moho/net/MatchLobby.cpp,
--- MatchLobbyCarry.cpp, LaunchInfoBuilder.cpp, src/moho/app/SimulateStart.cpp, ServerRoomUi.cpp; a match of the launcher
--- and its sign-in: src/moho/app/OnlineLauncher.cpp, src/online/FafAuth.cpp), in the player's language. What the system
--- or a server gives as a further reason stays as it is. They are given to Say where they show; logs and other players' games keep the English.
--- LuaLauncherLangTests checks this list against the engine's source, both ways.
+-- Added in our engine implementation: the sentences the engine itself hands to the interface in English, in the player's
+-- language: the save vote and saves, who simulates a game, why a lobby's game doesn't start or a player is out of it, a
+-- match of the launcher, its sign-in, chat, party, server games and updates, and why FAF's vault, map generator or a
+-- report didn't work. Listed is what a player gets to see by using the game. What the system or a server gives as a
+-- further reason, a damaged file and a script's wrong call stay as they are.
+-- They are given to Say (the launcher's pages: EngineSays in lang.lua) where they show; logs and other players' games
+-- keep the English. LuaLauncherLangTests checks this list against the engine's source.
 
 local Lang = import('/scfa/modules/lua/ui/launcher/lang.lua')
 local Mark = Lang.Mark
@@ -116,6 +116,122 @@ for _, text in {
     Mark("The map does not support this number of players."),
     Mark("No valid game configurations found."),
     Mark("The game server is starting the match."),
+    -- a match the launcher starts
+    Mark("FAF cancelled the match before this game was ready (a player didn't get into it in time)."),
+    Mark("the UI couldn't take the lobby"),
+    Mark("FAF's lobby didn't start"),
+    -- why a request of the launcher isn't taken
+    Mark("this game wasn't started on FAF's game files (/init init_faf.lua)"),
+    Mark("leave the game first"),
+    Mark("this game took its FAF sign-in from the program that started it; sign out there"),
+    Mark("not in FAF's lobby"),
+    Mark("not connected to FAF's lobby"),
+    Mark("not signed in to FAF"),
+    Mark("sign in to FAF first"),
+    Mark("FAF hasn't said who you are yet"),
+    Mark("FAF's client started this game and keeps its lobby session"),
+    Mark("a game is under way"),
+    Mark("a match is starting or running"),
+    Mark("a match is already starting or running"),
+    Mark("a search for a match is running"),
+    Mark("a game is already running"),
+    Mark("a game is running or loading"),
+    -- the matchmaker and its party
+    Mark("stop searching first: a party changes only out of the queue"),
+    Mark("you're in your own party already"),
+    Mark("only the party's owner invites"),
+    Mark("only the party's owner removes members"),
+    Mark("that player hasn't invited you"),
+    Mark("you're in no party"),
+    Mark("You left the party."),
+    Mark("You were removed from the party."),
+    Mark("pick a faction at least"),
+    -- the chat
+    Mark("not in FAF's chat"),
+    Mark("nothing to say"),
+    Mark("not a channel's name"),
+    Mark("FAF's chat closed the connection"),
+    Mark("FAF's chat refused the sign-in"),
+    Mark("FAF's chat refused its capabilities"),
+    Mark("FAF's user service sent no chat token"),
+    -- the connection to FAF's lobby and to our servers
+    Mark("the lobby closed the connection"),
+    Mark("FAF signed this session out"),
+    Mark("stop the game you host first"),
+    -- the game's own files
+    Mark("its game files aren't on this computer yet (FAF's client gets them the first time it starts a game on it)"),
+    Mark("the game runs on a replay's own files"),
+    Mark("the game runs on a replay's own game files"),
+    Mark("this game runs on its own files, not a replay's"),
+    Mark("an update of these game files waits or is downloading"),
+    Mark("the game was started without an init file"),
+    Mark("this system starts no programs for the game"),
+    -- a game on a server
+    Mark("Games on our servers are turned off (net_ServerGames 0)."),
+    Mark("This build of the game can't play on our servers (it was built without server mode)."),
+    Mark("You have no seat in this game."),
+    Mark("You may only watch this game."),
+    Mark("This game is over."),
+    Mark("You left this game: the server took you out of it."),
+    Mark("that game isn't listed any more"),
+    Mark("that game has started"),
+    Mark("no such game on our servers"),
+    Mark("no server mode"),
+    Mark("This is your own game."),
+    Mark("This game has started."),
+    Mark("This game is full."),
+    Mark("no control service of ours is set up or reached (control-services.txt)"),
+    Mark("a request of yours is still on its way: cancel it first"),
+    Mark("games on our servers are for 2 or more players: make another seat a player (AI may fill the rest)"),
+    Mark("sign in to FAF first: the master server lists games in your name"),
+    Mark("you host a game already"),
+    Mark("the port is 1024 to 65535"),
+    Mark("no master server answers: others couldn't find the game"),
+    -- updates
+    Mark("releases have no package for this system"),
+    Mark("the game's own folder can't be read"),
+    Mark("no update is ready"),
+    Mark("the staged update can't be read"),
+    Mark("the game is closing"),
+    Mark("the game wasn't started on a FAF init file"),
+    Mark("only add-on featured mods can be installed alongside the loaded game files"),
+    Mark("a game is running"),
+    Mark("a check is still downloading"),
+    -- FAF's vault, API and website
+    Mark("FAF's API took too long to answer. Try a shorter period, or fewer filters that match part of a name."),
+    Mark("FAF's API answered with something that isn't JSON"),
+    Mark("FAF's API answered without a list"),
+    Mark("FAF's website answered with something that isn't JSON"),
+    Mark("can't read the replay"),
+    Mark("FAF has no replay of this game"),
+    Mark("what downloaded isn't a FAF replay"),
+    Mark("installed, but the game couldn't read it yet: it is there after a restart"),
+    Mark("the folder is over 512 MB"),
+    Mark("the download is no longer known (the game's downloads were stopped)"),
+    Mark("no answer"),
+    -- FAF's map generator
+    Mark("no Java runtime to run FAF's map generator with: install FAF's client (it brings its own) or Java, or set JAVA_HOME"),
+    Mark("no Java runtime to run FAF's map generator with: install Java (your system's package, version 15 or newer) or set JAVA_HOME"),
+    -- a map or mod of the host's
+    Mark("the host isn't on this network"),
+    Mark("the host didn't say how large it is, or it is too large"),
+    -- reviews and reports
+    Mark("a review's score is 1 to 5"),
+    Mark("the review's text is too long"),
+    Mark("the text is too long"),
+    Mark("the report names no reporter or player"),
+    Mark("a player can't report themselves"),
+    Mark("describe what happened in 10 characters at least"),
+    Mark("the description is longer than 4000 characters"),
+    Mark("a replay id is a whole number"),
+    Mark("give the time in the game it happened at"),
+    Mark("the time in the game is too long"),
+    -- the phone page and the profile's file
+    Mark("a file dialog is open already"),
+    Mark("the system has no file dialog"),
+    Mark("No APK is ready to share yet"),
+    Mark("the network didn't start"),
+    Mark("The game doesn't run on FAF's game files: start it once from FAF's client"),
 } do
     known[text] = true
 end
@@ -207,6 +323,81 @@ local patterns = {
     { "^can't make (.+): (.+)$", Mark("can't make %s: %s") },
     { "^no match file at (.+)$", Mark("no match file at %s") },
     { "^no simulating program at (.+)$", Mark("no simulating program at %s") },
+    -- a match the launcher starts
+    { "^The map (.+) isn't on this computer and can't be downloaded: (.+)%.$",
+        Mark("The map %s isn't on this computer and can't be downloaded: %s.") },
+    { "^The map (.+) was made as (.+), and the game still has no (.+)%.$",
+        Mark("The map %s was made as %s, and the game still has no %s.") },
+    { "^The map (.+) was downloaded as (.+), and the game still has no (.+)%.$",
+        Mark("The map %s was downloaded as %s, and the game still has no %s.") },
+    { "^the game's launcher link: (.+)$", Mark("the game's launcher link: %s") },
+    -- why a request of the launcher isn't taken
+    { "^this needs FAF's (.+) files; the game runs (.+) %(the launcher starts the game again on them%)$",
+        Mark("this needs FAF's %s files; the game runs %s (the launcher starts the game again on them)") },
+    -- the chat
+    { "^no chat sign%-in: (.+)$", Mark("no chat sign-in: %s") },
+    { "^FAF's chat didn't answer: (.+)$", Mark("FAF's chat didn't answer: %s") },
+    { "^FAF's chat refused the sign%-in: (.+)$", Mark("FAF's chat refused the sign-in: %s") },
+    { "^FAF's user service didn't answer: (.+)$", Mark("FAF's user service didn't answer: %s") },
+    { "^FAF's user service answered HTTP (.+) for the chat's token$",
+        Mark("FAF's user service answered HTTP %s for the chat's token") },
+    -- the connection to FAF's lobby and to our servers
+    { "^FAF signed this session out: (.+)$", Mark("FAF signed this session out: %s") },
+    { "^the lobby refused the sign%-in: (.+)$", Mark("the lobby refused the sign-in: %s") },
+    { "^no FAF sign%-in: (.+)$", Mark("no FAF sign-in: %s") },
+    { "^the lobby's address: (.+)$", Mark("the lobby's address: %s") },
+    { "^the user service answered (.+) for the lobby's address$",
+        Mark("the user service answered %s for the lobby's address") },
+    { "^the service answered (.+): (.+)$", Mark("the service answered %s: %s") },
+    { "^the service answered (.+)$", Mark("the service answered %s") },
+    -- the game's own files
+    { "^no replay at (.+)$", Mark("no replay at %s") },
+    -- a game on a server
+    { "^Its host plays build (.+); you need the same build%.$",
+        Mark("Its host plays build %s; you need the same build.") },
+    { "^no server program at (.+)$", Mark("no server program at %s") },
+    -- updates
+    { "^this is a development build %((.+)%), not a release$",
+        Mark("this is a development build (%s), not a release") },
+    { "^the game's folder (.+) can't be written$", Mark("the game's folder %s can't be written") },
+    { "^sign in to FAF to download game files %((.+)%)$", Mark("sign in to FAF to download game files (%s)") },
+    -- FAF's vault, API and website
+    { "^sign in to FAF first %((.+)%)$", Mark("sign in to FAF first (%s)") },
+    { "^FAF's API didn't answer: (.+)$", Mark("FAF's API didn't answer: %s") },
+    { "^FAF's API refused this sign%-in %(HTTP (.+)%)$", Mark("FAF's API refused this sign-in (HTTP %s)") },
+    { "^FAF's API answered HTTP (.+)$", Mark("FAF's API answered HTTP %s") },
+    { "^FAF's API refused the search: (.+)$", Mark("FAF's API refused the search: %s") },
+    { "^FAF's website didn't answer: (.+)$", Mark("FAF's website didn't answer: %s") },
+    { "^FAF's website answered HTTP (.+)$", Mark("FAF's website answered HTTP %s") },
+    { "^No player's name has \"(.+)\" in it%.$", Mark("No player's name has \"%s\" in it.") },
+    { "^(.+) players' names have \"(.+)\" in them: type more of the name, or tick Exact name%.$",
+        Mark("%s players' names have \"%s\" in them: type more of the name, or tick Exact name.") },
+    { "^the replay didn't download: (.+)$", Mark("the replay didn't download: %s") },
+    { "^the mod didn't download: (.+)$", Mark("the mod didn't download: %s") },
+    { "^the map didn't download: (.+)$", Mark("the map didn't download: %s") },
+    { "^the picture didn't download: (.+)$", Mark("the picture didn't download: %s") },
+    { "^the server answered HTTP (.+)$", Mark("the server answered HTTP %s") },
+    { "^the content server answered HTTP (.+)$", Mark("the content server answered HTTP %s") },
+    { "^no answer: (.+)$", Mark("no answer: %s") },
+    { "^FAF's vault refused the map: (.+)$", Mark("FAF's vault refused the map: %s") },
+    { "^FAF's vault didn't take the mod: (.+)$", Mark("FAF's vault didn't take the mod: %s") },
+    { "^the mod's archive didn't upload: (.+)$", Mark("the mod's archive didn't upload: %s") },
+    -- FAF's map generator
+    { "^the map was made by FAF's map generator (.+), and this game runs only its 1%.x versions$",
+        Mark("the map was made by FAF's map generator %s, and this game runs only its 1.x versions") },
+    { "^FAF's map generator (.+) didn't download: (.+)$", Mark("FAF's map generator %s didn't download: %s") },
+    { "^FAF's map generator didn't start: (.+)$", Mark("FAF's map generator didn't start: %s") },
+    { "^FAF's map generator took longer than 3 minutes %(its output: (.+)%)$",
+        Mark("FAF's map generator took longer than 3 minutes (its output: %s)") },
+    { "^FAF's map generator made no map (.+) %(exit code (.+); its output: (.+)%)$",
+        Mark("FAF's map generator made no map %s (exit code %s; its output: %s)") },
+    -- a map or mod of the host's
+    { "^another version is on this computer already, in (.+): rename or remove that folder to get the host's$",
+        Mark("another version is on this computer already, in %s: rename or remove that folder to get the host's") },
+    -- the phone page and the profile's file
+    { "^No Forged Alliance game files in (.+)$", Mark("No Forged Alliance game files in %s") },
+    { "^port (.+) can't be opened: another program or a second copy of the game may share on it$",
+        Mark("port %s can't be opened: another program or a second copy of the game may share on it") },
 }
 Mark('%s by %s')
 

@@ -21,6 +21,7 @@ local Look = import('/scfa/modules/lua/ui/launcher/look.lua')
 local Frame = import('/scfa/modules/lua/ui/remaster/frame.lua')
 local Lang = import('/scfa/modules/lua/ui/launcher/lang.lua')
 local T = Lang.T
+EngineSays = Lang.EngineSays
 local N = Lang.N
 local Mark = Lang.Mark
 local C = Theme.Colors
@@ -239,12 +240,6 @@ local function ProfileForLogin(login)
     SetPreference('profile.profiles', profiles)
     UseProfile(table.getn(profiles))
     LOG('LAUNCHER: made the profile ' .. login .. ' from ' .. tostring(profile.Name) .. ' (that one is ' .. owner .. '\'s)')
-end
-
---- What the engine says (enginetext.lua) in the player's language. Not a local: the page's functions are full of them.
-function EngineSays(text)
-    local says = import('/scfa/modules/lua/ui/launcher/enginetext.lua')
-    return says.Say and says.Say(text) or text
 end
 
 local ModName = GameCards.ModName
@@ -1370,7 +1365,7 @@ local function RefreshOnline(launcher)
         empty = status.lobby == 'off' and T('Connecting to the FAF lobby...') or T('Loading games from the FAF lobby...')
     elseif status.lobby == 'failed' and table.getn(items) == 0 then
         -- The engine's message starts with its own "the lobby: ".
-        local why = string.gsub(status.lobbyMessage or '', '^the lobby: ', '')
+        local why = EngineSays((string.gsub(status.lobbyMessage or '', '^the lobby: ', '')))
         if status.lobbyKicked then
             -- Signed in elsewhere (FAF's own client, another game): Try again takes the session back.
             empty = T('%s. Try again takes this game back online.', (string.gsub(why, '%.$', '')))
@@ -1603,7 +1598,7 @@ function OpenWaitingBox(launcher, summary)
             local title = T(({ ended = Mark('Your game has ended'), cancelled = Mark('Request cancelled'),
                 refused = Mark('Our server refused the game'), failed = Mark('The request failed') })[request.state])
             Say(big, 'big', title, (request.state == 'refused' or request.state == 'failed') and C.bad or C.text)
-            Say(detail, 'detail', request.message or '', C.muted)
+            Say(detail, 'detail', EngineSays(request.message or ''), C.muted)
             Theme.SetVisible(cancel, false)
             hide:SetLabel(T('Close'))
             return
@@ -1874,7 +1869,7 @@ local function OpenHostDialog(launcher)
     -- choices; why a greyed one can't be picked in a tip by it.
     local function ModNote(hovered)
         if hovered and not hovered.enabled then
-            tip:Say(ModName(hovered.id) .. ': ' .. tostring(hovered.why) .. '.', C.warn, hovered)
+            tip:Say(ModName(hovered.id) .. ': ' .. EngineSays(hovered.why) .. '.', C.warn, hovered)
             return
         end
         tip:Quiet()
@@ -2250,7 +2245,7 @@ local function OpenHostDialog(launcher)
                 (players < spots and (', ' .. T('%d AI', spots - players)) or '')
             local ok, why = launcher:RequestServerGame({ map = map.folder, seats = seats }, summary)
             if not ok then
-                errorText:SetText(tostring(why))
+                errorText:SetText(EngineSays(why))
                 return
             end
             Close()
@@ -2264,7 +2259,7 @@ local function OpenHostDialog(launcher)
         end
         local ok, why = launcher:HostRequest(request)
         if not ok then
-            errorText:SetText(tostring(why))
+            errorText:SetText(EngineSays(why))
             return
         end
         LOG('LAUNCHER: hosting ' .. request.map .. ' on ' .. request.mod)
@@ -2394,7 +2389,7 @@ function Launcher:ResumeAfterBattle(kept)
     if ok == false and why then
         WARN('LAUNCHER: ' .. kept.method .. ' after the battle: ' .. tostring(why))
         if self.notify then
-            self.notify:Add('update', T('Game not started'), tostring(why))
+            self.notify:Add('update', T('Game not started'), EngineSays(why))
         end
     end
 end
@@ -2525,7 +2520,7 @@ function Launcher:HostRequest(request)
     end
     local ok, why = FafOnline_Host(request)
     if not ok then
-        return false, T('FAF refused: %s', tostring(why))
+        return false, T('FAF refused: %s', EngineSays(why))
     end
     self.lastError = false
     self.askedFaf = true
@@ -2556,7 +2551,7 @@ function Launcher:TakeFafAnswer(status)
     elseif (status.refusal or '') ~= '' then
         self.askedFaf = false
         local reason = kFafReasons[status.refusal]
-        self.lastError = T('FAF refused: %s', reason and T(reason) or status.refusal)
+        self.lastError = T('FAF refused: %s', reason and T(reason) or EngineSays(status.refusal))
         JoinObserve.Clear()
         LOG('LAUNCHER: FAF refused the game: ' .. status.refusal)
     end
@@ -2574,7 +2569,7 @@ function Launcher:HostServerGame(request, errorText)
         ok, why = FafOnline_HostServerGame(request)
     end
     if not ok then
-        local message = T('Could not start the server: %s', tostring(why))
+        local message = T('Could not start the server: %s', EngineSays(why))
         if errorText then
             errorText:SetText(message)
         else
@@ -2604,7 +2599,7 @@ function Launcher:RequestServerGame(request, summary)
     end
     local ok, why = FafOnline_RequestServerGame(request)
     if not ok then
-        return false, T('Our server refused: %s', tostring(why))
+        return false, T('Our server refused: %s', EngineSays(why))
     end
     self.requestJoined = false
     self.requestEndShown = false
@@ -2614,7 +2609,7 @@ end
 function Launcher:CancelServerRequest()
     local ok, why = FafOnline_CancelServerRequest()
     if not ok then
-        self.lastError = T('Could not cancel: %s', tostring(why))
+        self.lastError = T('Could not cancel: %s', EngineSays(why))
     end
     self:Refresh()
 end
@@ -2674,7 +2669,7 @@ function Launcher:FollowServerRequest(status)
         local text = T(({ ended = Mark('Your game on our server has ended.'), cancelled = Mark('Request cancelled.'),
             refused = Mark('Our server refused the game'), failed = Mark('The request failed') })[request.state])
         if request.message ~= '' and request.state ~= 'ended' and request.state ~= 'cancelled' then
-            text = text .. ': ' .. request.message
+            text = text .. ': ' .. EngineSays(request.message)
         end
         return { text = text, color = (request.state == 'refused' or request.state == 'failed') and C.bad or C.muted }
     end
@@ -2782,7 +2777,7 @@ function Launcher:StartTutorial(technicalName)
     end)
     LOG('LAUNCHER: tutorial ' .. tostring(technicalName) .. ': ' .. tostring(ok) .. (ok and '' or (' ' .. tostring(why))))
     if not ok then
-        return false, T("The tutorial didn't start: %s", tostring(why))
+        return false, T("The tutorial didn't start: %s", EngineSays(why))
     end
     return true
 end
@@ -2799,7 +2794,7 @@ function Launcher:ApplyGameFiles(after)
         local ok, why = self.updates:ApplyGameFiles(after)
         if not ok and after then
             return false, T("FAF game version %s is downloaded but can't be installed yet (%s): close the other " ..
-                "game or FAF's client, then try again.", tostring(version), tostring(why))
+                "game or FAF's client, then try again.", tostring(version), EngineSays(why))
         end
         return ok
     end
@@ -2821,7 +2816,7 @@ function Launcher:InstallModAndRestart(mod, action)
     if not (existing and existing.state == 'working' and existing.key == key) then
         local started, why = FafGameFiles_InstallMod(mod)
         if not started then
-            return false, T("Can't download %s's game files: %s", ModName(mod), tostring(why))
+            return false, T("Can't download %s's game files: %s", ModName(mod), EngineSays(why))
         end
     end
     self.modInstall = { mod = mod, action = action, message = T("Downloading %s's game files...", ModName(mod)) }
@@ -2874,7 +2869,7 @@ function Launcher:InstallModAndRestart(mod, action)
             if state and state.key ~= key then
                 why = T('another download took its place')
             else
-                why = state and state.message and state.message ~= '' and tostring(state.message) or
+                why = state and state.message and state.message ~= '' and EngineSays(state.message) or
                     T("no answer from FAF's content server")
             end
             ReportError(T("Can't download %s's game files: %s", ModName(mod), why))
@@ -2969,7 +2964,7 @@ function Launcher:RestartOn(mod, action, installed)
     end
     local ok, why = FafOnline_RestartOn(mod, action)
     if not ok then
-        return false, T("Can't switch to %s: %s", ModName(mod), tostring(why))
+        return false, T("Can't switch to %s: %s", ModName(mod), EngineSays(why))
     end
     LOG('LAUNCHER: starting again on ' .. mod .. ' to ' .. tostring(action.kind))
     if rawget(_G, 'SavePreferences') then
@@ -3063,7 +3058,7 @@ function Launcher:FollowPartySearch()
     self:ShowPage('matchmaking')
     local view = self:PageView('matchmaking')
     if view then
-        view.notice = T('The search was stopped: %s', tostring(why))
+        view.notice = T('The search was stopped: %s', EngineSays(why))
         view:StopAll()
     end
 end
@@ -3118,7 +3113,7 @@ function Launcher:Resume(status)
         resumedThisStart = self.resumed
         local ok, why = self:WatchReplay(resume.path)
         if not ok then
-            self.lastError = T('Could not play the replay on its own game files: %s', tostring(why))
+            self.lastError = T('Could not play the replay on its own game files: %s', EngineSays(why))
             self:ReturnFromReplayFiles()
         end
         return
@@ -3130,7 +3125,7 @@ function Launcher:Resume(status)
         resumedThisStart = self.resumed
         local ok, why = self:PlayCoopAlone(resume.map)
         if not ok then
-            self.lastError = why
+            self.lastError = EngineSays(why)
         end
         return
     end
@@ -3159,7 +3154,7 @@ function Launcher:Resume(status)
         resumedThisStart = self.resumed
         local ok, why = self:StartTutorial(resume.map)
         if not ok then
-            self.lastError = why
+            self.lastError = EngineSays(why)
         end
         return
     end
@@ -3197,7 +3192,7 @@ function Launcher:Resume(status)
             LOG('LAUNCHER: hosting ' .. tostring(resume.map) .. ' on ' .. tostring(resume.mod) ..
                 (ok == 'later' and ' once its game files are checked' or ' after the restart'))
         else
-            self.lastError = T('Could not create the game on %s: %s', ModName(resume.mod), tostring(why))
+            self.lastError = T('Could not create the game on %s: %s', ModName(resume.mod), EngineSays(why))
         end
     elseif resume.kind == 'join' then
         self.resumed = 'join'
@@ -3223,7 +3218,7 @@ function Launcher:Resume(status)
             LOG('LAUNCHER: asked our server for ' .. tostring(resume.map) .. ' after the restart')
             OpenWaitingBox(self, resume.summary)
         else
-            self.lastError = why
+            self.lastError = EngineSays(why)
         end
     elseif resume.kind == 'search' then
         self.resumed = 'search'
@@ -3253,7 +3248,7 @@ function Launcher:ReturnFromReplayFiles()
         local ok, why = FafOnline_ReturnFromReplayFiles()
         if not ok then
             WARN("LAUNCHER: can't go back to FAF's current game files: " .. tostring(why))
-            self.lastError = T("Could not go back to FAF's current game files: %s", tostring(why))
+            self.lastError = T("Could not go back to FAF's current game files: %s", EngineSays(why))
             return
         end
         LOG("LAUNCHER: back to FAF's current game files after the replay")
@@ -3312,7 +3307,7 @@ function Launcher:Join(game, password, modsAsked)
         if ok then
             return
         elseif why then
-            self.lastError = why
+            self.lastError = EngineSays(why)
             LOG('LAUNCHER: joining game ' .. tostring(game.uid) .. ' on our server refused: ' .. tostring(why))
             self:Refresh()
             return
@@ -3325,7 +3320,7 @@ function Launcher:Join(game, password, modsAsked)
             observe = JoinObserve.Pending() or nil })
         if not ok then
             JoinObserve.Clear()
-            self.lastError = why
+            self.lastError = EngineSays(why)
             LOG('LAUNCHER: joining game ' .. tostring(game.uid) .. ' on ' .. mod .. ' refused: ' .. tostring(why))
             self:Refresh()
         end
@@ -3344,7 +3339,7 @@ function Launcher:Join(game, password, modsAsked)
         LOG('LAUNCHER: joining game ' .. game.uid .. (JoinObserve.Pending() and ' as an observer' or ''))
     else
         JoinObserve.Clear()
-        self.lastError = T('Could not join: %s', tostring(why))
+        self.lastError = T('Could not join: %s', EngineSays(why))
         LOG('LAUNCHER: joining game ' .. tostring(game.uid) .. ' refused: ' .. tostring(why))
     end
     self:Refresh()
@@ -3690,7 +3685,7 @@ function Launcher:PreviewUnit(head, version)
     end)
     if not ok then
         WARN('LAUNCHER: the preview did not start: ' .. tostring(why))
-        Message(self.root, T('Preview in game'), T('The preview did not start: %s', tostring(why)))
+        Message(self.root, T('Preview in game'), T('The preview did not start: %s', EngineSays(why)))
     end
 end
 
@@ -3774,7 +3769,7 @@ end
 function Launcher:SetServer(name)
     local ok, why = FafOnline_SetServer(name)
     if not ok then
-        Message(self.root, T('FAF server'), T('The server stays as it is: %s.', tostring(why)))
+        Message(self.root, T('FAF server'), T('The server stays as it is: %s.', EngineSays(why)))
         return
     end
     LOG('LAUNCHER: playing on the FAF ' .. tostring(name) .. ' server')
@@ -3788,7 +3783,7 @@ end
 function Launcher:SignOut(anotherAccount)
     local ok, why = FafOnline_SignOut(anotherAccount)
     if not ok then
-        Message(self.root, T('Sign out'), T('Still signed in: %s.', tostring(why)))
+        Message(self.root, T('Sign out'), T('Still signed in: %s.', EngineSays(why)))
         return
     end
     LOG('LAUNCHER: signed out of FAF' .. (anotherAccount and ', the browser asked to sign out too' or ''))
@@ -4081,7 +4076,7 @@ function Launcher:FetchReplayMap(path, folder, onStatus, resumeLive, active)
         if resumeLive then return resumeLive() end
         local ok, err = self:WatchReplay(path, onStatus)
         if not ok then
-            Say(T("Can't watch it: %s", tostring(err)), true)
+            Say(T("Can't watch it: %s", EngineSays(err)), true)
         end
     end)
     return true
@@ -4182,7 +4177,7 @@ function Launcher:AskForMods(game, password)
                 else
                     failed = true
                     WARN('LAUNCHER: the sim mod ' .. mod.name .. ' of game ' .. tostring(game.uid) .. ': ' .. tostring(why))
-                    State(tostring(why), C.warn)
+                    State(EngineSays(why), C.warn)
                 end
             end
             if not failed then
@@ -4236,7 +4231,7 @@ function Launcher:FetchReplayMods(path, uids, onStatus, resumeLive, active)
             local fetched, why = self:FetchMod(uid, active, true)
             if self.left or active and not active() then return end
             if not fetched then
-                table.insert(failures, uid .. ' (' .. tostring(why) .. ')')
+                table.insert(failures, uid .. ' (' .. EngineSays(why) .. ')')
             end
         end
         if failures[1] then
@@ -4255,7 +4250,7 @@ function Launcher:FetchReplayMods(path, uids, onStatus, resumeLive, active)
         if resumeLive then return resumeLive() end
         local ok, err = self:WatchReplay(path, onStatus)
         if not ok then
-            Say(T("Can't watch it: %s", tostring(err)), true)
+            Say(T("Can't watch it: %s", EngineSays(err)), true)
         end
     end)
     return true
@@ -4339,7 +4334,7 @@ function Launcher:WatchOnOwnFiles(path, wanted, onStatus)
         WARN('LAUNCHER: no game files of ' .. key .. ' for the replay: ' .. tostring(why))
         self.ownFilesTried[path] = true
         Say(T("Couldn't get the game files of %s: %s. Watch again plays it on the files loaded now, where it may " ..
-            'not play as recorded.', key, tostring(why)), true)
+            'not play as recorded.', key, EngineSays(why)), true)
     end)
     return true
 end
@@ -5398,7 +5393,7 @@ local function OurServersList(s)
         local line = string.gsub(service.address or '', '^https?://', '') .. '  -  ' ..
             (kServiceStateText[service.state] and T(kServiceStateText[service.state]) or service.state or '')
         if service.state ~= 'live' and (service.message or '') ~= '' then
-            line = line .. ': ' .. service.message
+            line = line .. ': ' .. EngineSays(service.message)
         end
         table.insert(items, { line, key = 'service', color = service.state == 'live' and C.text or C.muted })
         local hosts = service.hosts or {}

@@ -616,6 +616,49 @@ namespace
     }
   }
 
+  /** What the launcher's functions answer with in OnlineLauncher.cpp, "x" for every part that isn't written there. */
+  std::vector<std::string> LauncherReasons(
+    const std::string& source
+  )
+  {
+    static const std::regex joint(R"x("\s*\n\s*")x");
+    static const std::regex wrapped(R"x(std::string\(\s*("(?:[^"\\\n]|\\.)*")\s*\))x");
+    static const std::regex start(
+      R"x((\bunexpected\(|\b(?:AbortMatch|MapNotHad|Fail)\(\s*s,|\bfail\(|\b(?:why|partyNote|matchMessage) =|\breturn|\?|:)\s*(?="))x"
+    );
+    const std::string text = std::regex_replace(std::regex_replace(source, joint, ""), wrapped, "$1");
+    std::vector<std::string> found;
+    for (auto it = std::sregex_iterator(text.begin(), text.end(), start); it != std::sregex_iterator(); ++it) {
+      std::string said;
+      int depth = 0;
+      bool part = false; // inside something that isn't written there
+      for (std::size_t at = static_cast<std::size_t>(it->position() + it->length()); at < text.size(); ++at) {
+        const char c = text[at];
+        if (c == '"') {
+          const std::size_t from = at + 1;
+          for (at = from; at < text.size() && text[at] != '"'; ++at) {
+            at += text[at] == '\\' ? 1 : 0;
+          }
+          said += depth == 0 ? text.substr(from, at - from) : "";
+          part = depth != 0 && part;
+        } else if (depth == 0 && (c == ')' || c == ';' || c == ',' || c == '?' || (c == ':' && text[at + 1] == ' '))) {
+          break;
+        } else if (c != '+' && std::isspace(static_cast<unsigned char>(c)) == 0) {
+          depth += c == '(' ? 1 : c == ')' ? -1 : 0;
+          said += part ? "" : "x";
+          part = true;
+        }
+      }
+      // After these three also stands what only the log gets; a whole sentence is for the player.
+      const std::string by = (*it)[1].str();
+      const bool sentence = !said.empty() && said[0] >= 'A' && said[0] <= 'Z' && said.ends_with(".");
+      if (said.find(' ') != std::string::npos && (sentence || (by != "return" && by != "?" && by != ":"))) {
+        found.push_back(said);
+      }
+    }
+    return found;
+  }
+
   TEST_F(
     LuaLauncherLang,
     TheEnginesOwnSentencesShowInTheGameLanguage
@@ -664,6 +707,11 @@ namespace
       "Die Karte /maps/a.v0001/a_scenario.lua ist nicht auf diesem Computer oder kann nicht gelesen werden."
     );
     EXPECT_EQ(Str("return Say(\"can't use C:/a: b: denied\")"), "C:/a: b kann nicht verwendet werden: denied");
+    EXPECT_EQ(
+      Str("return Say(\"FAF's API answered HTTP 500: a server's words\")"),
+      "Die FAF-API hat mit HTTP 500: a server's words geantwortet"
+    );
+    EXPECT_EQ(Str("return Say('This game is full.')"), "Dieses Spiel ist voll.");
 
     // Every sentence of the engine's files that ends as one is known, and every known one is still in them.
     std::string sources;
@@ -733,8 +781,52 @@ namespace
         }
       }
     }
+    // Why the launcher's own functions refuse. Only a script's wrong call or a build without its parts gets the rest.
+    int refusals = 0;
+    for (std::string text : LauncherReasons(ReadFile(SourceDir() / "moho/app/OnlineLauncher.cpp"))) {
+      static const std::set<std::string> scripts{
+        "needs a player's FAF id",
+        "not a featured mod: x",
+        "not a game files folder's init file: x",
+        "FAF has no matchmaker queue x",
+        "the request needs a map",
+        "no map",
+        "no such queue",
+        "no such server",
+        "no request of yours is on its way",
+        "the server's join line for this seat doesn't read"
+      };
+      if (scripts.contains(text) || text.starts_with("FafOnline_") || text.starts_with("this build has no FAF key")) {
+        continue;
+      }
+      ++refusals;
+      text = std::regex_replace(text, std::regex("was not x"), "was not made");
+      text = std::regex_replace(text, std::regex("was x as"), "was made as");
+      state.GetGlobals().SetString("said", text.c_str());
+      EXPECT_TRUE(Bool("return Say(said) ~= said")) << "OnlineLauncher.cpp: " << text;
+    }
+    EXPECT_GT(refusals, 60);
+    // The rest of the launcher's functions also answer with what only a broken file or a wrong call gets, so there
+    // only the listed ones are looked for.
+    for (const char* file :
+         {"moho/app/LauncherLibrary.cpp",
+          "moho/app/LauncherUpdates.cpp",
+          "moho/app/LauncherPhoneShare.cpp",
+          "moho/app/LauncherProfile.cpp",
+          "online/ControlService.cpp",
+          "online/FafChat.cpp",
+          "online/FafServerSession.cpp",
+          "online/FafVault.cpp",
+          "online/HostedGame.cpp",
+          "online/PhoneShare.cpp"}) {
+      for (const std::string& text : Literals(ReadFile(SourceDir() / file))) {
+        sources += std::regex_replace(text, std::regex(R"x(\\")x"), "\"") + "\n";
+      }
+    }
     // Made of three pieces there, with the word for either kind of map between them.
-    sources += "was not made:\nwas not downloaded:\n";
+    sources += "was not made:\nwas not downloaded:\nwas made as\nwas downloaded as\n";
+    // The reason follows only when there is one.
+    sources += "FAF's chat refused the sign-in:\nFAF signed this session out:\n";
     // Without regard to case: the option list writes "Instant Assist", the engine "Instant assist".
     const auto Lower = [](std::string text) {
       std::ranges::transform(text, text.begin(), [](const unsigned char c) {

@@ -2551,12 +2551,13 @@ do
 end
 
 -- What the engine says in the lobby (enginetext.lua) shows in the player's language: its lines in the chat, which no
--- player wrote, and why this player is out. Last in this file: every wrapper above gets the translated words.
+-- player wrote (a whisper has no player id either: "<<From Ann>> ..."), and why this player is out. Last in this file: every wrapper above gets the translated words.
 do
     local chat = rawget(getfenv(1), 'AddChatText')
     if type(chat) == 'function' then
         AddChatText = function(text, playerID, scrollToBottom)
-            return chat(playerID == nil and ScfaSaid(text) or text, playerID, scrollToBottom)
+            local engines = playerID == nil and type(text) == 'string' and string.sub(text, 1, 2) ~= '<<'
+            return chat(engines and ScfaSaid(text) or text, playerID, scrollToBottom)
         end
     end
     local setup = rawget(getfenv(1), 'InitLobbyComm')

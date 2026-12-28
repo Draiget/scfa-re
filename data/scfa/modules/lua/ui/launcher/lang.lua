@@ -124,6 +124,11 @@ function Upper(text)
     end))
 end
 
+--- What the engine says in English (a status, why something didn't work: enginetext.lua) in the player's language.
+function EngineSays(text)
+    return import('/scfa/modules/lua/ui/launcher/enginetext.lua').Say(tostring(text))
+end
+
 --- How wide `text` is in Latin letters, for places sized by a text's length: a Cyrillic letter counts as 1.3, a
 --- Chinese or Korean one as two.
 function WidthChars(text)
