@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2026-12-28 · up to [`4025f2d`](https://github.com/Draiget/scfa-re/commit/4025f2d748f20a18f809b3c08b2ea19069c9c42f) · changes since [2026.12.005](2026.12.005.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.005...master)
+On master, in no release yet. Last change 2026-12-28 · up to [`1f72173`](https://github.com/Draiget/scfa-re/commit/1f72173275f8a5252fb63d534592e3bd58249be7) · changes since [2026.12.005](2026.12.005.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.005...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 35 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 1 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 18 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 91
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 35 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 1 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 18 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 95
 
 ## Speed
 
@@ -129,6 +129,10 @@ On master, in no release yet. Last change 2026-12-28 · up to [`4025f2d`](https:
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Shadows of weapon lights no longer flicker on units and ground, also in a paused game. <a href="https://github.com/Draiget/scfa-re/commit/8edf88cbe" title="Commit 8edf88c"><img src="badges/commit.svg" alt="commit 8edf88c" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Dry sand and soil no longer glare like a wet floor when the sun is low. <a href="https://github.com/Draiget/scfa-re/commit/cc1c3f145" title="Commit cc1c3f1"><img src="badges/commit.svg" alt="commit cc1c3f1" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Ship wakes stay in view on lakes above or below sea level. [#1318](https://github.com/Draiget/scfa-re/pull/1318) <a href="https://github.com/Draiget/scfa-re/commit/03b95b026" title="Commit 03b95b0"><img src="badges/commit.svg" alt="commit 03b95b0" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Rain and snow now stand still while the game is paused. <a href="https://github.com/Draiget/scfa-re/commit/5b192730c" title="Commit 5b19273"><img src="badges/commit.svg" alt="commit 5b19273" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Waves and foam no longer jump for a moment every few seconds. <a href="https://github.com/Draiget/scfa-re/commit/df641f12f" title="Commit df641f1"><img src="badges/commit.svg" alt="commit df641f1" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Units standing in shallow water no longer cast two shadows. <a href="https://github.com/Draiget/scfa-re/commit/12c771c7e" title="Commit 12c771c"><img src="badges/commit.svg" alt="commit 12c771c" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Tufts of grass, small stones and patches of snow no longer blink in and out. <a href="https://github.com/Draiget/scfa-re/commit/1f7217327" title="Commit 1f72173"><img src="badges/commit.svg" alt="commit 1f72173" height="14" align="absmiddle"></a>
 
 ## Network
 
