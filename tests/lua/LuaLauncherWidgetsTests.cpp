@@ -2092,7 +2092,7 @@ namespace
     );
     // a switch to a profile that chose another look: the look follows and the menus are built again, once
     Run(R"(
-      threads, applied, rebuilt = {}, 0, 0
+      threads, applied, rebuilt, reopened = {}, 0, 0, 0
       function ForkThread(fn) table.insert(threads, fn) end
       function WaitSeconds() end
       local baseImport = import
@@ -2103,15 +2103,19 @@ namespace
         if path == '/scfa/modules/lua/ui/uiscale.lua' then
           return { CanRebuildMenus = function() return true end, RebuildMenus = function() rebuilt = rebuilt + 1 end }
         end
+        if path == '/scfa/modules/lua/ui/game/gamemenu.lua' then
+          return { CurrentOptions = function() return {} end, ReopenOptions = function() reopened = reopened + 1 end }
+        end
         return baseImport(path)
       end
     )");
     EXPECT_EQ(
       Str(
         "chosenLook = 'metal' local look = Fresh() look.Name() chosenLook = 'modern' look.FollowProfile() "
-        "threads[1]() look.FollowProfile() threads[2]() return look.Name() .. ' ' .. applied .. ' ' .. rebuilt"
+        "threads[1]() look.FollowProfile() threads[2]() return look.Name() .. ' ' .. applied .. ' ' .. rebuilt .. ' ' "
+        ".. reopened"
       ),
-      "modern 1 1"
+      "modern 1 1 1"
     );
   }
 
@@ -2155,6 +2159,24 @@ namespace
     EXPECT_TRUE(Bool("remastered = true return menu.OwnOptions()"));
     EXPECT_TRUE(Bool("platform, remastered = 'android', false return menu.OwnOptions()"));
     EXPECT_FALSE(Bool("fafmenu = true return menu.OwnOptions()"));
+
+    // Opened again in another look, the options stay as they were opened, and who waits for them hears of one close.
+    Run(R"(
+      told, reopened = 0, nil
+      onScreen = { opts = { modal = true, noProfile = true, onClose = function() told = told + 1 end } }
+      function onScreen:Close() if self.opts.onClose then self.opts.onClose() end end
+      menu.CurrentOptions = function() return onScreen end
+      menu.OpenOptions = function(tab, opts)
+        onScreen:Close()
+        reopened = { tab = tab, opts = opts, Close = onScreen.Close }
+        return reopened
+      end
+      menu.ReopenOptions('keys')
+    )");
+    EXPECT_TRUE(Bool("return reopened.tab == 'keys' and reopened.opts.modal and reopened.opts.noProfile"));
+    EXPECT_EQ(Num("return told"), 0.0);
+    EXPECT_EQ(Num("reopened:Close() return told"), 1.0);
+    EXPECT_FALSE(Bool("onScreen = false return menu.ReopenOptions()"));
   }
 
   // The loader of FAF's player pictures, alone: every way a download can end.

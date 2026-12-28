@@ -331,8 +331,6 @@ end
 -- The design's compact options window (optionsglass.lua), over the world dimmed a little and
 -- still clickable around it; moved by its title band, resized by its edges, its place kept. Nil when it can't open.
 local function OpenGlass(opts)
-    opts = opts or {}
-    local onClose = type(opts) == 'function' and opts or opts.onClose
     local Glass = import('/scfa/modules/lua/ui/game/optionsglass.lua')
     local root = Layer()
     Anim.Attach(root)
@@ -353,7 +351,7 @@ local function OpenGlass(opts)
     LayoutHelpers.FillParent(dim, root)
     dim.Depth:Set(function() return cover.Depth() end)
     Backdrop.Own(panel)
-    local dialog = { cover = cover }
+    local dialog = { cover = cover, opts = opts }
     currentOptions = dialog
     function dialog:Close(applied)
         if self.closed then
@@ -367,8 +365,8 @@ local function OpenGlass(opts)
             pcall(self.view.Revert, self.view) -- live previews (volumes) go back
         end
         Anim.Leave(root)
-        if onClose then
-            pcall(onClose)
+        if self.opts.onClose then
+            pcall(self.opts.onClose)
         end
     end
     cover.Close = function() dialog:Close() end
@@ -396,7 +394,7 @@ local function OpenGlass(opts)
     -- The bare panel takes no clicks of its own: the edges and the title band go to the mover, under the window's
     -- controls.
     catcher.Depth:Set(function() return panel.Depth() + 1 end)
-    if type(opts) == 'table' and opts.modal then
+    if opts.modal then
         UIUtil.MakeInputModal(root, nil, function() dialog:Close() end)
     end
     LOG('GAME MENU: options open (compact)')
@@ -457,7 +455,7 @@ function OpenOptions(tab, opts)
         end,
     })
     local panel = cover.panel
-    local dialog = { cover = cover }
+    local dialog = { cover = cover, opts = opts }
     currentOptions = dialog
     local top = low and 10 or 24
     if glass then
@@ -562,8 +560,8 @@ function OpenOptions(tab, opts)
             pcall(view.Revert, view) -- live previews (volumes, the glass) go back; what was applied stays
         end
         Anim.Leave(root)
-        if opts.onClose then
-            pcall(opts.onClose)
+        if self.opts.onClose then
+            pcall(self.opts.onClose)
         end
     end
 
@@ -575,7 +573,19 @@ function OpenOptions(tab, opts)
     return dialog
 end
 
---- The options dialog on screen (tests), or false.
+--- The options dialog on screen, or false.
 function CurrentOptions()
     return currentOptions
+end
+
+--- Opens the options on screen again, in another look, the way they were opened: over the Profile Manager still
+--- modal, and the manager waits for the new window to close.
+function ReopenOptions(tab)
+    local options = CurrentOptions()
+    if not options then
+        return false
+    end
+    local opts = options.opts
+    options.opts = {} -- the old window's Close tells nobody
+    return OpenOptions(tab, opts)
 end
