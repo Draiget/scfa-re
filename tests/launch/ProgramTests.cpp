@@ -996,6 +996,10 @@ TEST(
   for (const char* const mode : {"PLAY", "RELEASE", "TEST", ""}) {
     all += "counts, " + std::string(mode) + "\n" + needed;
   }
+  all += "hashes calls, Windows ON\n  says: A build that hashes calls: the math calls of headless are not checked. It "
+         "is not for "
+         "playing\n  scfa_client;check\nhashes calls, Windows OFF\n" +
+    needed;
   EXPECT_EQ(Case("math"), all);
 }
 
