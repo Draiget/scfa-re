@@ -432,13 +432,18 @@ void CDecalBuffer::CleanupTick()
       static CWalkMemo sMemo; // Added in our engine implementation (sim_WalkMemo): the decals' order of the last walk
       sMemo.Begin();
       static constexpr std::size_t kLines[] = {64u, 128u, 192u};
-      // One visit; returns what `shouldBeVisible` came out as.
-      const auto visit = [&](CDecalHandle* const handle) -> bool {
+      // One visit; returns whether `shouldBeVisible` is true and whether future visits may still set army flags.
+      struct VisitResult
+      {
+        bool shouldBeVisible;
+        bool canGainBits;
+      };
+      const auto visit = [&](CDecalHandle* const handle) -> VisitResult {
+        const bool bypassRecon = handle->mInfo.mIsSplat == 0u;
+        const bool graceWindow = handle->mInfo.mStartTick != 0u && (handle->mCreatedAtTick + 10u > curTick);
+        const bool canGainBits = bypassRecon || graceWindow;
         if (rotatingArmyMask != 0u && (handle->mArmyVisibilityFlags & rotatingArmyMask) == 0u) {
-          const bool bypassRecon = handle->mInfo.mIsSplat == 0u;
-          const bool graceWindow = handle->mInfo.mStartTick != 0u && (handle->mCreatedAtTick + 10u > curTick);
-
-          if (bypassRecon || graceWindow) {
+          if (canGainBits) {
             CArmyImpl* sourceArmy = nullptr;
             if (handle->mInfo.mArmy < armyCount) {
               sourceArmy = armiesBegin[handle->mInfo.mArmy];
@@ -476,7 +481,7 @@ void CDecalBuffer::CleanupTick()
           mPendingHideObjectIds.push_back(handle->mInfo.mObj);
           handle->mVisibleInFocus = 0u;
         }
-        return shouldBeVisible;
+        return {shouldBeVisible, canGainBits};
       };
 
 #if SCFA_ARCH_64BIT
@@ -520,11 +525,9 @@ void CDecalBuffer::CleanupTick()
           if (sim_WalkMemo) {
             CWalkMemo::Load(sActiveMemo.Visit(handle, 8u), kActiveLines);
           }
-          const bool shouldBeVisible = visit(handle);
-          if (
-            (handle->mArmyVisibilityFlags & reachable) == reachable &&
-            handle->mVisibleInFocus == (shouldBeVisible ? 1u : 0u)
-          ) {
+          const VisitResult result = visit(handle);
+          const bool flagsSettled = !result.canGainBits || (handle->mArmyVisibilityFlags & reachable) == reachable;
+          if (flagsSettled && handle->mVisibleInFocus == (result.shouldBeVisible ? 1u : 0u)) {
             node->ListUnlink(); // settled
           }
           node = next;
