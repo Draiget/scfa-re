@@ -2232,7 +2232,7 @@ void moho::WRenViewport::RenderWorldView(
     }
   }
   // Added in our engine implementation (ren_Grass): tufts of grass on grassy ground near the camera, coloured from the
-  // lit ground under them (a fresh copy of the frame: bounce light, wet ground, snow and clouds' shadows included).
+  // lit ground under them (the frame as it is now: bounce light, wet ground, snow and clouds' shadows included).
   if (
     moho::GrassCover& grass = moho::GrassCover::Get();
     moho::ren_Terrain && terrain != nullptr && grass.IsActive() && mPrimaryTargetLocks[mHead]
@@ -2245,16 +2245,20 @@ void moho::WRenViewport::RenderWorldView(
       moho::CD3DDevice* const grassDevice = moho::D3D_GetDevice();
       std::shared_ptr<moho::ID3DRenderTarget> headTarget{};
       grassDevice->GetWriterLock1(headTarget, mHead);
-      grassDevice->SetViewRect(headTarget.get(), mPrimaryTargetLocks[mHead].get(), nullptr, nullptr);
-      moho::ID3DRenderTarget::SurfaceHandle frameCopy{};
-      (void)mPrimaryTargetLocks[mHead]->GetSurface(frameCopy);
+      moho::ID3DRenderTarget::SurfaceHandle litFrame{};
+      if (moho::GrassCover::ReadsFrame() && headTarget) {
+        (void)headTarget->GetSurface(litFrame);
+      } else {
+        grassDevice->SetViewRect(headTarget.get(), mPrimaryTargetLocks[mHead].get(), nullptr, nullptr);
+        (void)mPrimaryTargetLocks[mHead]->GetSurface(litFrame);
+      }
       grassDevice->SetRenderTarget2(mHead, false, 0, 1.0f, 0);
       SetViewportToLocalScreen();
-      if (frameCopy) {
+      if (litFrame) {
         const float waterLevel = (grassMap->IsWaterEnabled()) ? grassMap->GetWaterElevation() : -1.0e9f;
         grass.Render(
           *mCam,
-          *frameCopy,
+          *litFrame,
           *grassField,
           &grassMap->GetStratumMaterial(),
           waterLevel,
@@ -2898,6 +2902,9 @@ void moho::WRenViewport::RenderHitMarks(
   const moho::HitMarks::Layer layer = onSnow ? moho::HitMarks::Layer::Snow : moho::HitMarks::Layer::Ground;
   if (!marks.Collect(layer, *mCam, *map->mMap, mScreenSize.x, mScreenSize.y)) {
     return;
+  }
+  if (!onSnow) {
+    moho::GrassCover::Get().CaptureBeforeMarks(); // the ground without the marks, when no decal had it copied
   }
   moho::CD3DDevice* const device = moho::D3D_GetDevice();
   const auto drawIntoHead = [&] {

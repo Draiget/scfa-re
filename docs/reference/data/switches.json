@@ -6000,7 +6000,7 @@
    "default": "0",
    "startup": "`/con`, and Options > Video > Grass (on in the Ultra preset)",
    "applies": "live",
-   "text": "On Direct3D 12 and Vulkan: tufts of grass blades on grassy ground near the camera, some of them broad-leaf weeds or dry stalks. After bounce light the lit frame is copied; a compute pass goes over rings of world cells round the camera, the nearest of `ren_GrassCell` (0.1) units, each ring further out twice as wide with cells twice the size (so tufts lie about as many pixels apart near and far, a coarser ring's tufts spread wider) and keeps a tuft where its foot on the heightfield is in view, is the ground drawn there (not a unit, building or prop in front of it), lies above the water and on gentle ground, and the copy's colour there reads as grass (green to yellow-green, not grey, white or dark); `ren_GrassDensity` (0.85) of such cells hold one. One instanced draw, its count read from the GPU, draws each tuft as six bent blades spreading from its root, coloured from that ground colour (dark at the root, brighter and more saturated at the tip), stirring slowly by `ren_GrassWind` (0.15) in the snow's wind, each blade with a lighter midrib, faint veins, darker edges and a drier tip that fade out under a pixel; it tests and writes depth. A tuft is at most `ren_GrassHeight` (0.3, clamped 0.02-0.6) tall and is not drawn where its height covers fewer than `ren_GrassMinPixels` (2) pixels; between 2 and 10 pixels tall it blends from the ground's own colour to its shaded blades, and between 4 and 14 pixels from 40 % of the tufts at 2.5 times the blade width to all of them at full detail, so far meadow reads as soft clumps rather than specks. Profile scope `Grass`. 0 off",
+   "text": "On Direct3D 12 and Vulkan: tufts of grass blades on grassy ground near the camera, some of them broad-leaf weeds or dry stalks. After bounce light, from the lit frame, a compute pass goes over rings of world cells round the camera, the nearest of `ren_GrassCell` (0.1) units, each ring further out twice as wide with cells twice the size (so tufts lie about as many pixels apart near and far, a coarser ring's tufts spread wider) and keeps a tuft where its foot on the heightfield is in view, is the ground drawn there (not a unit, building or prop in front of it), lies above the water and on gentle ground, and the frame's colour there reads as grass (green to yellow-green, not grey, white or dark); `ren_GrassDensity` (0.85) of such cells hold one. One instanced draw, its count read from the GPU, draws each tuft as six bent blades spreading from its root, coloured from that ground colour (dark at the root, brighter and more saturated at the tip), stirring slowly by `ren_GrassWind` (0.15) in the snow's wind, each blade with a lighter midrib, faint veins, darker edges and a drier tip that fade out under a pixel; it tests and writes depth. A tuft is at most `ren_GrassHeight` (0.3, clamped 0.02-0.6) tall and is not drawn where its height covers fewer than `ren_GrassMinPixels` (2) pixels; between 2 and 10 pixels tall it blends from the ground's own colour to its shaded blades, and between 4 and 14 pixels from 40 % of the tufts at 2.5 times the blade width to all of them at full detail, so far meadow reads as soft clumps rather than specks. Profile scope `Grass`. 0 off",
    "group": "Terrain and props"
   },
   {
@@ -6176,6 +6176,58 @@
    "startup": "`/con`",
    "applies": "live",
    "text": "With `ren_Grass` on: grassy ground past the tufts (a tuft under 10 pixels, or the camera above their reach) is shaded as a meadow of lush and dry patches and clumps, so grass reads from high up. A compute pass works out one colour factor per 2x2 pixels from the depth, the map's layer masks and the decal marks, and a full-screen draw multiplies the frame by it (factors of 1 are skipped). 0 off, 1 full. Between 0.13 ms (play height) and 0.31 ms (camera 90 units up) at 1920x1080 on a TITAN RTX (Direct3D 12)",
+   "group": "Terrain and props"
+  },
+  {
+   "names": [
+    "ren_GrassFrameDirect"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "The compute passes of `ren_Grass` read the lit frame itself, as nothing draws into it while they run; 0 copies the whole frame first. Where snow can lie, what the carpet needs of the ground's colour is kept before the tufts are drawn over it (scope `GrassCarpetGround`). The picture is the same",
+   "group": "Terrain and props"
+  },
+  {
+   "names": [
+    "ren_GrassDecalCopies"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "The marks that keep `ren_Grass` off decals compare the ground before and after them: with 1 the second is read from the target itself, and nothing is copied or compared in a view where no decal, splat or hit mark is drawn; 0 copies the frame twice, always. Scopes `TerrainGrassCopy`, `TerrainGrassCopy2`. The picture is the same",
+   "group": "Terrain and props"
+  },
+  {
+   "names": [
+    "ren_GrassCarpetFar"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "`ren_GrassCarpet` is worked out and drawn only in the part of the picture whose ground can be far enough to have it, band by band of rows; 0 over the whole view. The picture is the same",
+   "group": "Terrain and props"
+  },
+  {
+   "names": [
+    "ren_GrassCullView"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "`ren_Grass` looks for tufts, stones and plants only in the cells of ground the view can show; 0 in the whole square round the camera. The same ones are drawn",
    "group": "Terrain and props"
   },
   {

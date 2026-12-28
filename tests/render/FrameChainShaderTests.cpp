@@ -3,7 +3,8 @@
 // Host tests of the cheaper forms of the full-view passes: the engine's HLSL runs on a software Direct3D 11 device
 // (WARP) once as it was and once as the switch makes it, over the same made-up frame, and the two pictures are
 // compared. ren_SkySimRows, ren_AtmospherePack, ren_AtmosphereQuads, ren_HdrUiCut, ren_HdrUiRect, ren_OutputDirect,
-// ren_TaaTiles, ren_WeatherSurfaceTiles, ren_WeatherSnowQuads.
+// ren_TaaTiles, ren_WeatherSurfaceTiles, ren_WeatherSnowQuads, ren_GrassCullView, ren_GrassCarpetFar,
+// ren_GrassDecalCopies, ren_GrassFrameDirect.
 
 #define NOMINMAX
 #include <d3d11.h>
@@ -25,6 +26,8 @@
 #include <gtest/gtest.h>
 
 #include "moho/render/AtmosphereShader.h"
+#include "moho/render/GrassCoverBounds.h"
+#include "moho/render/GrassCoverShader.h"
 #include "moho/render/HdrShader.h"
 #include "moho/render/PostShader.h"
 #include "moho/render/QuadShare.h"
@@ -1970,4 +1973,505 @@ TEST(
     EXPECT_LT(off.largest, now.limit);
     EXPECT_LT(off.pixels, kWidth * kHeight / 500); // the glitter's sharp points alone
   }
+}
+
+// --- the grass ------------------------------------------------------------------------------------------------------
+
+namespace
+{
+  const std::string kGrass = moho::kGrassCoverShaderSource;
+
+  constexpr int kField = 257; // samples of the made-up map across and down, one a world unit
+  constexpr float kFieldWater = 21.0f;
+  constexpr std::uint32_t kGrassTufts = 1U << 17U;
+  constexpr std::uint32_t kGrassBehind = 65536U + 32768U; // room for stones and plants behind the tufts
+
+  /** Hills between about 18 and 34 with steep sides, in 1/128 units as the engine holds them. */
+  [[nodiscard]] const std::vector<std::uint16_t>& FieldHeights()
+  {
+    static const std::vector<std::uint16_t> sHeights = [] {
+      std::vector<std::uint16_t> heights;
+      for (int z = 0; z < kField; ++z) {
+        for (int x = 0; x < kField; ++x) {
+          const float wave = 3.0f * std::sin(0.05f * static_cast<float>(x)) * std::cos(0.07f * static_cast<float>(z));
+          const float plateau = std::clamp(std::sin(0.031f * static_cast<float>(x + 2 * z)) * 6.0f, -1.0f, 1.0f);
+          const float height =
+            24.0f + wave + 3.5f * plateau + 0.15f * Noise(static_cast<std::uint32_t>(z * kField + x));
+          heights.push_back(static_cast<std::uint16_t>(height * 128.0f));
+        }
+      }
+      return heights;
+    }();
+    return sHeights;
+  }
+
+  [[nodiscard]] float FieldAt(
+    const float x,
+    const float z
+  )
+  {
+    const int cellX = std::clamp(static_cast<int>(std::floor(x)), 0, kField - 2);
+    const int cellZ = std::clamp(static_cast<int>(std::floor(z)), 0, kField - 2);
+    const auto at = [&](const int dx, const int dz) {
+      return static_cast<float>(FieldHeights()[static_cast<std::size_t>((cellZ + dz) * kField + cellX + dx)]) / 128.0f;
+    };
+    const float fx = x - static_cast<float>(cellX);
+    const float fz = z - static_cast<float>(cellZ);
+    return std::lerp(std::lerp(at(0, 0), at(1, 0), fx), std::lerp(at(0, 1), at(1, 1), fx), fz);
+  }
+
+  struct GrassScene
+  {
+    float eye[3];
+    float pitch;
+    float heading;
+  };
+
+  // From high up, close, low over the hills with sky, straight down, among the hills, and where the carpet begins in
+  // the middle of the view.
+  constexpr GrassScene kGrassScenes[] = {
+    {{128.0f, 70.0f, 60.0f}, 1.0f, 0.3f},
+    {{128.0f, 70.0f, 128.0f}, 1.0f, 2.4f},
+    {{128.0f, 38.0f, 90.0f}, 0.9f, 0.3f},
+    {{128.0f, 110.0f, 128.0f}, 1.2f, 4.0f},
+    {{60.0f, 45.0f, 60.0f}, 0.2f, 0.8f},
+    {{200.0f, 40.0f, 180.0f}, 0.45f, 3.9f},
+    {{128.0f, 60.0f, 128.0f}, 1.56f, 0.0f},
+    {{128.0f, 30.0f, 128.0f}, 0.1f, 1.7f},
+    {{128.0f, 29.0f, 40.0f}, 0.6f, 5.2f},
+    {{128.0f, 45.0f, 90.0f}, 1.0f, 0.3f},
+    {{70.0f, 44.0f, 170.0f}, 0.75f, 2.0f},
+  };
+
+  struct GrassView
+  {
+    DirectX::XMFLOAT4X4 fromClip{};
+    std::vector<float> constants;
+    std::vector<float> depth;
+    float reach = 0.0f;
+    float half = 0.0f;
+    float carpetFrom = 0.0f;
+
+    // places in the constants, in floats
+    static constexpr std::size_t kGrid = 40;
+    static constexpr std::size_t kLook = 56;
+
+    explicit GrassView(
+      const GrassScene& scene,
+      const bool strata
+    )
+    {
+      using namespace DirectX;
+      const XMVECTOR towards = XMVectorSet(
+        std::sin(scene.heading) * std::cos(scene.pitch),
+        -std::sin(scene.pitch),
+        std::cos(scene.heading) * std::cos(scene.pitch),
+        0.0f
+      );
+      const XMVECTOR up = XMVectorSet(0.0f, 1.0f, 0.0f, 0.0f);
+      const XMMATRIX projection =
+        XMMatrixPerspectiveFovLH(0.7f, static_cast<float>(kWidth) / static_cast<float>(kHeight), 1.0f, 2000.0f);
+      const XMMATRIX turned = XMMatrixMultiply(XMMatrixLookToLH(XMVectorZero(), towards, up), projection);
+      const XMMATRIX inverse = XMMatrixInverse(nullptr, turned);
+      const XMMATRIX viewProjection = XMMatrixMultiply(
+        XMMatrixLookToLH(XMVectorSet(scene.eye[0], scene.eye[1], scene.eye[2], 1.0f), towards, up), projection
+      );
+      XMStoreFloat4x4(&fromClip, inverse);
+
+      const float pixelsPerUnit = kHeight * 0.5f / std::tan(0.35f);
+      const float tallest = 0.6f;
+      const float minPixels = 0.6f;
+      reach = tallest * pixelsPerUnit / minPixels;
+      const float above = std::max(scene.eye[1] - std::max(FieldAt(scene.eye[0], scene.eye[2]), kFieldWater), 0.0f);
+      half = std::sqrt(std::max(reach * reach - above * above, 0.0f));
+      carpetFrom = 0.2f * reach;
+      Append(constants, inverse);
+      Append(constants, viewProjection);
+      Append(constants, {kLeft, kTop, kWidth, kHeight});
+      Append(constants, {scene.eye[0], scene.eye[1], scene.eye[2], pixelsPerUnit});
+      Append(constants, {0.0f, 0.0f, 0.0f, 0.0f}); // the cells
+      Append(constants, {kField, kField, kFieldWater, kGrassTufts});
+      Append(constants, {tallest, 0.85f, reach, 1.0f});
+      Append(constants, {0.866f, 0.5f, 0.0f, minPixels});
+      Append(constants, {0.0f, 0.0f, 0.0f, 0.0f});
+      Append(constants, {0.15f, half, 1.0f, 1.0f});
+      Append(constants, {strata ? 1.0f : 0.0f, kField - 1, kField - 1, 0.0f});
+      Append(constants, {0.3f, 1.0f, 0.0f, 2.0f, 1.0f, -1.0f, -1.0f, -1.0f, -1.0f, 0.0f, 0.0f, 1.0f});
+      Append(constants, {0.4f, 0.8f, 0.4f, 3.0f});
+      Append(constants, {0.05f, 0.0f, 0.0f, 0.0f}); // no memory: a frame of its own
+      Append(constants, {0.4f, 0.45f, 0.5f, 1.0f});
+      Append(constants, {2.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f});
+      Append(constants, {1.0f, 1.0f, 1.0f, 0.0f});
+      Append(constants, {0.5f, 0.5f, 0.6f, 0.0f});
+      EXPECT_EQ(constants.size(), 112U);
+
+      // the ground as the camera sees it, with a few blocks standing in front of it
+      depth.assign(static_cast<std::size_t>(kTargetWidth * kTargetHeight), 1.0f);
+      for (int y = 0; y < kHeight; ++y) {
+        for (int x = 0; x < kWidth; ++x) {
+          const float ndcX = (static_cast<float>(x) + 0.5f) / kWidth * 2.0f - 1.0f;
+          const float ndcY = 1.0f - (static_cast<float>(y) + 0.5f) / kHeight * 2.0f;
+          XMFLOAT3 ray{};
+          XMStoreFloat3(
+            &ray, XMVector3Normalize(XMVector3TransformCoord(XMVectorSet(ndcX, ndcY, 0.5f, 1.0f), inverse))
+          );
+          float along = 1.0f;
+          const auto over = [&](const float t) {
+            return scene.eye[1] + ray.y * t - FieldAt(scene.eye[0] + ray.x * t, scene.eye[2] + ray.z * t);
+          };
+          while (along < 600.0f && over(along) > 0.0f) {
+            along += 0.25f;
+          }
+          if (along >= 600.0f) {
+            continue;
+          }
+          float before = along - 0.25f;
+          for (int k = 0; k < 12; ++k) {
+            const float middle = 0.5f * (before + along);
+            (over(middle) > 0.0f ? before : along) = middle;
+          }
+          if ((x / 17 + y / 23) % 7 == 0) {
+            along *= 0.8f;
+          }
+          XMFLOAT3 clip{};
+          XMStoreFloat3(
+            &clip, XMVector3TransformCoord(XMVectorSet(ray.x * along, ray.y * along, ray.z * along, 1.0f), turned)
+          );
+          depth[Place(x, y)] = clip.z;
+        }
+      }
+    }
+  };
+
+  /** Everything the grass's passes read but the frame. */
+  struct GrassInputs
+  {
+    Buffer heights;
+    Buffer decals;
+    Buffer sun;
+    ComPtr<ID3D11ShaderResourceView> depth;
+    ComPtr<ID3D11ShaderResourceView> strata;
+
+    explicit GrassInputs(
+      const GrassView& view
+    )
+    {
+      std::vector<std::uint32_t> packed((FieldHeights().size() + 1U) / 2U, 0U);
+      for (std::size_t i = 0; i < FieldHeights().size(); ++i) {
+        packed[i / 2U] |= static_cast<std::uint32_t>(FieldHeights()[i]) << (i % 2U * 16U);
+      }
+      heights = TheGpu().MakeBuffer(4U, packed.size(), packed.data());
+      const int blocks = ((kWidth + 1) / 2) * ((kHeight + 1) / 2);
+      std::vector<float> marks;
+      std::vector<Colour> sunny;
+      for (int i = 0; i < blocks; ++i) {
+        marks.push_back(i / 9 % 13 == 0 ? Noise(static_cast<std::uint32_t>(i)) : 0.0f);
+        sunny.push_back({0.2f * Noise(static_cast<std::uint32_t>(i / 40)), i / 31 % 5 == 0 ? 0.3f : 1.0f, 0.0f, 0.0f});
+      }
+      decals = TheGpu().MakeBuffer(4U, marks.size(), marks.data());
+      sun = TheGpu().MakeBuffer(16U, sunny.size(), sunny.data());
+      depth = TheGpu().MakeTexture(DXGI_FORMAT_R32_FLOAT, 4U, view.depth.data());
+      const std::vector<Colour> masks = MakePicture(9U);
+      strata = TheGpu().MakeTexture(DXGI_FORMAT_R32G32B32A32_FLOAT, 16U, masks.data());
+    }
+
+    void Bind(
+      Bindings& bindings,
+      ID3D11ShaderResourceView* const frame
+    ) const
+    {
+      bindings.reads[1] = heights.read.Get();
+      bindings.reads[2] = decals.read.Get();
+      bindings.reads[3] = sun.read.Get();
+      bindings.reads[4] = frame;
+      bindings.reads[5] = strata.Get();
+      bindings.reads[6] = depth.Get();
+    }
+  };
+
+  /** The lit ground: meadow, dry earth and white patches, some of it brighter than a window can show. */
+  [[nodiscard]] std::vector<Colour> GroundPicture()
+  {
+    std::vector<Colour> picture;
+    for (int y = 0; y < kTargetHeight; ++y) {
+      for (int x = 0; x < kTargetWidth; ++x) {
+        const float grain = 0.05f * Noise(static_cast<std::uint32_t>(y * kTargetWidth + x) + 31U);
+        const int patch = (x / 19 + y / 13) % 6;
+        picture.push_back(
+          patch == 0     ? Colour{0.8f + grain, 0.82f + grain, 0.85f + 9.0f * grain, 0.0f}
+            : patch == 1 ? Colour{0.4f + grain, 0.33f, 0.2f, 0.0f}
+                         : Colour{0.18f + grain, 0.3f + grain, 0.1f, 0.0f}
+        );
+      }
+    }
+    return picture;
+  }
+
+  struct GrassTuft
+  {
+    float values[8];
+
+    [[nodiscard]] bool operator<(
+      const GrassTuft& other
+    ) const
+    {
+      return std::lexicographical_compare(values, values + 8, other.values, other.values + 8);
+    }
+    [[nodiscard]] bool operator==(const GrassTuft&) const = default;
+  };
+
+  struct GrassLists
+  {
+    std::vector<GrassTuft> lists[5]; // tufts, stones small and near, leaves and stalks, each in order of its values
+    std::size_t groups = 0;
+  };
+
+  /** Runs the engine's rings over the ground as GrassCover::Render does, all of each square or what the view shows. */
+  [[nodiscard]] GrassLists ListGrass(
+    const GrassScene& scene,
+    const GrassView& view,
+    const GrassInputs& inputs,
+    ID3D11ShaderResourceView* const frame,
+    const bool inView
+  )
+  {
+    Gpu& gpu = TheGpu();
+    const Buffer tufts = gpu.MakeBuffer(32U, kGrassTufts + kGrassBehind);
+    D3D11_BUFFER_DESC desc{};
+    desc.ByteWidth = 9U * 16U;
+    desc.BindFlags = D3D11_BIND_UNORDERED_ACCESS;
+    desc.MiscFlags = D3D11_RESOURCE_MISC_BUFFER_ALLOW_RAW_VIEWS;
+    Buffer args;
+    gpu.device->CreateBuffer(&desc, nullptr, &args.buffer);
+    D3D11_UNORDERED_ACCESS_VIEW_DESC raw{};
+    raw.Format = DXGI_FORMAT_R32_TYPELESS;
+    raw.ViewDimension = D3D11_UAV_DIMENSION_BUFFER;
+    raw.Buffer.NumElements = 9U * 4U;
+    raw.Buffer.Flags = D3D11_BUFFER_UAV_FLAG_RAW;
+    gpu.device->CreateUnorderedAccessView(args.buffer.Get(), &raw, &args.write);
+
+    Bindings bindings;
+    bindings.constants = view.constants;
+    bindings.writes[0] = tufts.write.Get();
+    bindings.writes[1] = args.write.Get();
+    gpu.Dispatch(kGrass, "GrassClearCS", bindings, 1, 1);
+    inputs.Bind(bindings, frame);
+
+    const auto [lowest, highest] = std::ranges::minmax(FieldHeights());
+    const moho::GrassGround ground = moho::GrassGroundInView(
+      &view.fromClip.m[0][0], scene.eye, std::max(lowest / 128.0f, kFieldWater), highest / 128.0f, view.reach
+    );
+    GrassLists result;
+    float inner = 0.0f;
+    for (int ring = 0; ring < 8 && inner < view.half; ++ring) {
+      const float cell = 0.15f * static_cast<float>(1 << ring);
+      const float outer = std::min(cell * 256.0f, view.half);
+      const std::uint32_t side = static_cast<std::uint32_t>(std::ceil(2.0f * outer / cell)) + 1U;
+      const double first[2] = {std::floor((scene.eye[0] - outer) / cell), std::floor((scene.eye[2] - outer) / cell)};
+      moho::GrassCells cells{{first[0], first[1]}, {side, side}};
+      if (inView) {
+        cells = moho::GrassCellsIn(ground, first, side, cell);
+      }
+      float* const grid = bindings.constants.data() + GrassView::kGrid;
+      grid[0] = static_cast<float>(cells.first[0]);
+      grid[1] = static_cast<float>(cells.first[1]);
+      grid[2] = static_cast<float>(std::max(cells.count[0], cells.count[1]));
+      grid[3] = cell;
+      float* const look = bindings.constants.data() + GrassView::kLook;
+      look[1] = inner;
+      look[2] = outer;
+      look[3] = static_cast<float>(ring);
+      if (cells.count[0] > 0U && cells.count[1] > 0U) {
+        gpu.Dispatch(
+          kGrass, "GrassCullCS", bindings, static_cast<int>(cells.count[0]), static_cast<int>(cells.count[1])
+        );
+      }
+      result.groups += (cells.count[0] + 7U) / 8U * ((cells.count[1] + 7U) / 8U);
+      inner = outer;
+    }
+
+    const std::vector<std::uint32_t> counts = gpu.Read<std::uint32_t>(args);
+    const std::vector<GrassTuft> all = gpu.Read<GrassTuft>(tufts);
+    const std::size_t starts[6] = {
+      0U,
+      kGrassTufts,
+      kGrassTufts + 57344U,
+      kGrassTufts + 65536U,
+      kGrassTufts + 65536U + 16384U,
+      kGrassTufts + kGrassBehind,
+    };
+    const std::size_t countAt[5] = {1U, 5U, 13U, 21U, 29U};
+    for (std::size_t k = 0; k < 5U; ++k) {
+      const std::size_t count = counts[countAt[k]];
+      EXPECT_LE(starts[k] + count, starts[k + 1U]) << "the list ran over, so what is in it depends on the order";
+      const auto start = all.begin() + static_cast<std::ptrdiff_t>(starts[k]);
+      result.lists[k].assign(start, start + static_cast<std::ptrdiff_t>(std::min(count, starts[k + 1U] - starts[k])));
+      std::sort(result.lists[k].begin(), result.lists[k].end());
+    }
+    return result;
+  }
+} // namespace
+
+// The cells left out are ones no tuft, stone or plant of the view stands on: the lists hold the same.
+TEST(
+  GrassCullView,
+  SameTufts
+)
+{
+  const std::vector<Colour> picture = GroundPicture();
+  const ComPtr<ID3D11ShaderResourceView> frame =
+    TheGpu().MakeTexture(DXGI_FORMAT_R32G32B32A32_FLOAT, 16U, picture.data());
+  for (const GrassScene& scene : kGrassScenes) {
+    const GrassView view(scene, true);
+    const GrassInputs inputs(view);
+    const GrassLists whole = ListGrass(scene, view, inputs, frame.Get(), false);
+    const GrassLists part = ListGrass(scene, view, inputs, frame.Get(), true);
+    std::printf(
+      "eye %.0f, pitch %.2f: %zu tufts, %zu stones, %zu plants; %zu of %zu groups\n",
+      scene.eye[1],
+      scene.pitch,
+      whole.lists[0].size(),
+      whole.lists[1].size() + whole.lists[2].size(),
+      whole.lists[3].size() + whole.lists[4].size(),
+      part.groups,
+      whole.groups
+    );
+    if (view.half > 0.0f) {
+      EXPECT_GT(whole.lists[0].size(), 100U);
+      EXPECT_LT(part.groups, whole.groups);
+    }
+    for (std::size_t k = 0; k < 5U; ++k) {
+      EXPECT_TRUE(whole.lists[k] == part.lists[k])
+        << "list " << k << " at eye " << scene.eye[1] << ", pitch " << scene.pitch;
+    }
+  }
+}
+
+// The part left out holds no meadow past the tufts, and what the pass needs of the ground's colour is the same kept
+// before the tufts as read from a copy without them.
+TEST(
+  GrassCarpetFar,
+  SamePicture
+)
+{
+  Gpu& gpu = TheGpu();
+  const std::vector<Colour> picture = GroundPicture();
+  const std::vector<Colour> covered = MakePicture(4U); // the frame with the tufts on it
+  const ComPtr<ID3D11ShaderResourceView> frame = gpu.MakeTexture(DXGI_FORMAT_R32G32B32A32_FLOAT, 16U, picture.data());
+  const ComPtr<ID3D11ShaderResourceView> later = gpu.MakeTexture(DXGI_FORMAT_R32G32B32A32_FLOAT, 16U, covered.data());
+  const std::vector<Colour> lit = Filled({0.5f, 0.5f, 0.5f, 0.0f});
+  const int blocks = ((kWidth + 1) / 2) * ((kHeight + 1) / 2);
+  int cut = 0;
+  for (const bool strata : {true, false}) {
+    for (const GrassScene& scene : kGrassScenes) {
+      const GrassView view(scene, strata);
+      const GrassInputs inputs(view);
+      const auto run = [&](const bool cheaper) {
+        const float lowest = static_cast<float>(std::ranges::min(FieldHeights())) / 128.0f;
+        const moho::GrassCarpetCut part = cheaper
+          ? moho::GrassCarpetFarPart(
+              &view.fromClip.m[0][0], scene.eye[1], std::max(lowest, kFieldWater), view.carpetFrom, kWidth, kHeight
+            )
+          : moho::GrassCarpetWhole(kWidth, kHeight);
+        if (cheaper) {
+          float without = 0.0f;
+          for (int band = 0; band * part.rows < kHeight; ++band) {
+            without += (part.without[band][1] - part.without[band][0]) *
+              static_cast<float>(std::min(part.rows, kHeight - band * part.rows));
+          }
+          const float share = without / static_cast<float>(kWidth * kHeight);
+          cut += share > 0.2f ? 1 : 0;
+          std::printf("eye %.0f, pitch %.2f: %.0f %% left out\n", scene.eye[1], scene.pitch, 100.0f * share);
+        }
+        if (part.last == 0) {
+          return lit;
+        }
+        const int down = moho::GrassCarpetBlockRows(part.last, kHeight);
+        const Buffer carpet = gpu.MakeBuffer(4U, static_cast<std::size_t>(blocks) * 2U);
+        Bindings bindings;
+        bindings.constants = view.constants;
+        bindings.constants[GrassView::kLook + 1U] = 0.7f;
+        bindings.constants[GrassView::kGrid] = cheaper ? 1.0f : 0.0f;
+        bindings.constants[GrassView::kGrid + 1U] = static_cast<float>(part.rows);
+        bindings.constants.insert(bindings.constants.end(), &part.without[0][0], &part.without[0][0] + 64);
+        bindings.writes[0] = carpet.write.Get();
+        inputs.Bind(bindings, frame.Get());
+        if (cheaper) {
+          gpu.Dispatch(kGrass, "GrassCarpetGroundCS", bindings, (kWidth + 1) / 2, down);
+          inputs.Bind(bindings, later.Get());
+        }
+        gpu.Dispatch(kGrass, "GrassCarpetCS", bindings, (kWidth + 1) / 2, down);
+        Bindings draw;
+        draw.constants = bindings.constants;
+        draw.reads[0] = carpet.read.Get();
+        draw.vertices = moho::GrassCarpetCut::kBands * 12U;
+        return gpu.Draw(kGrass, "GrassCarpetVS", "GrassCarpetPS", draw, lit, Blend::Multiply);
+      };
+      const std::vector<Colour> before = run(false);
+      const std::vector<Colour> after = run(true);
+      ASSERT_EQ(before.size(), after.size());
+      float worst = 0.0f;
+      std::size_t meadow = 0;
+      for (std::size_t i = 0; i < before.size(); ++i) {
+        worst = std::max(worst, Difference(before[i], after[i]));
+        meadow += Difference(before[i], lit[i]) > 0.0f ? 1U : 0U;
+      }
+      std::printf("  %zu pixels of meadow, largest difference %.4f of 255\n", meadow, worst * 255.0f);
+      EXPECT_LE(worst * 255.0f, 0.5f) << "eye " << scene.eye[1] << ", pitch " << scene.pitch;
+    }
+  }
+  EXPECT_GE(cut, 4);
+}
+
+// The marks of the decals are the same from the target itself, whatever light it holds, as from its copy in 8 bits.
+TEST(
+  GrassDecalCopies,
+  SameMarks
+)
+{
+  Gpu& gpu = TheGpu();
+  std::vector<Colour> before = GroundPicture();
+  std::vector<Colour> after = before;
+  for (int y = 0; y < kTargetHeight; ++y) {
+    for (int x = 0; x < kTargetWidth; ++x) {
+      if ((x / 23 + y / 17) % 3 == 0) {
+        Colour& c = after[static_cast<std::size_t>(y * kTargetWidth + x)];
+        const float drawn = Noise(static_cast<std::uint32_t>(y * kTargetWidth + x));
+        c = {c.r * (1.2f - drawn), c.g + 0.6f * drawn, c.b * (1.0f + drawn), 0.0f};
+      }
+    }
+  }
+  before = Rounded(before);
+  const std::vector<Colour> copied = Rounded(after);
+  const ComPtr<ID3D11ShaderResourceView> first = gpu.MakeTexture(DXGI_FORMAT_R32G32B32A32_FLOAT, 16U, before.data());
+  const auto marks = [&](const std::vector<Colour>& second, const float inPlace) {
+    const int across = (kWidth + 1) / 2;
+    const int down = (kHeight + 1) / 2;
+    const Buffer out = gpu.MakeBuffer(4U, static_cast<std::size_t>(across * down));
+    const ComPtr<ID3D11ShaderResourceView> read = gpu.MakeTexture(DXGI_FORMAT_R32G32B32A32_FLOAT, 16U, second.data());
+    Bindings bindings;
+    bindings.constants.resize(112U, 0.0f);
+    bindings.constants[32] = kLeft;
+    bindings.constants[33] = kTop;
+    bindings.constants[34] = kWidth;
+    bindings.constants[35] = kHeight;
+    bindings.constants[GrassView::kLook] = inPlace;
+    bindings.reads[4] = first.Get();
+    bindings.reads[5] = read.Get();
+    bindings.writes[0] = out.write.Get();
+    gpu.Dispatch(kGrass, "GrassDecalMaskCS", bindings, across, down);
+    return gpu.Read<float>(out);
+  };
+  const std::vector<float> old = marks(copied, 0.0f);
+  const std::vector<float> now = marks(after, 1.0f);
+  float worst = 0.0f;
+  std::size_t marked = 0;
+  for (std::size_t i = 0; i < old.size(); ++i) {
+    worst = std::max(worst, std::isfinite(old[i] + now[i]) ? std::abs(old[i] - now[i]) : 1.0e9f);
+    marked += old[i] > 0.0f ? 1U : 0U;
+  }
+  std::printf("%zu of %zu marked, largest difference %g\n", marked, old.size(), worst);
+  EXPECT_GT(marked, old.size() / 10U);
+  EXPECT_LT(marked, old.size());
+  EXPECT_LE(worst, 1.0e-4f);
 }
