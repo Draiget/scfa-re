@@ -5225,11 +5225,17 @@ namespace scfa::gal
         continue;
       }
       // A draw that can't wait (a thumbnail, a bake) waits for the worker instead of being skipped.
-      if (defer && pending->second.wait_for(std::chrono::seconds(0)) != std::future_status::ready) {
-        mPipelineDeferred = true;
-        return VK_NULL_HANDLE;
+      if (pending->second.wait_for(std::chrono::seconds(0)) != std::future_status::ready) {
+        HurryListedPipelines();
+        if (defer) {
+          mPipelineDeferred = true;
+          return VK_NULL_HANDLE;
+        }
       }
       const PipelineSettleTimer settleTimer; // ren_PipelineSettle: a wait for the worker counts
+      while (pending->second.wait_for(std::chrono::milliseconds(1)) != std::future_status::ready) {
+        HurryListedPipelines(); // its thread may not have run yet
+      }
       const VkPipeline built = TakeBuiltPipeline(pending->second);
       builds->erase(pending);
       mPipelines.emplace(std::move(key), built);
@@ -5247,8 +5253,9 @@ namespace scfa::gal
     if (gPipelineList && !mSwapChains.empty()) {
       mPipelineList.Add(DescribePipeline(inputs, pass));
     }
+    HurryListedPipelines();
     if (defer) {
-      mPendingPipelines.emplace(std::move(key), BuildInBackground(std::move(job)));
+      mPendingPipelines.emplace(std::move(key), BuildInBackground(std::move(job), EPipelineNeed::Now));
       mPipelineDeferred = true;
       return VK_NULL_HANDLE;
     }
@@ -5488,11 +5495,12 @@ namespace scfa::gal
     return job;
   }
 
-  std::future<VkPipeline> DeviceVulkan::BuildInBackground(
-    std::shared_ptr<PipelineJob> job
+  PipelineBuild<VkPipeline> DeviceVulkan::BuildInBackground(
+    std::shared_ptr<PipelineJob> job,
+    const EPipelineNeed need
   )
   {
-    return std::async(std::launch::async, [job = std::move(job), device = mDevice, cache = mPipelineCache, this] {
+    return BuildOnWorker(need, [job = std::move(job), device = mDevice, cache = mPipelineCache, this] {
       std::unique_lock<std::mutex> alone(mOneBuild, std::defer_lock);
       if (kOnePipelineAtATime) {
         alone.lock();
@@ -5562,6 +5570,13 @@ namespace scfa::gal
     return format == VK_FORMAT_UNDEFINED || (properties.optimalTilingFeatures & feature) != 0U;
   }
 
+  void DeviceVulkan::HurryListedPipelines()
+  {
+    for (auto& [key, build] : mListedPipelines) {
+      build.Hurry();
+    }
+  }
+
   void DeviceVulkan::BuildListedPipelines()
   {
     const VkFormat backBufferFormat = mSwapChains.empty() ? VK_FORMAT_UNDEFINED : mSwapChains.front().format;
@@ -5579,6 +5594,9 @@ namespace scfa::gal
       return;
     }
     CollectFinishedPipelines(mListedPipelines, mPipelines);
+    if (gPipelineListAwaited) {
+      HurryListedPipelines();
+    }
     if (kOnePipelineAtATime) {
       CollectFinishedPipelines(mPendingPipelines, mPipelines);
       if (!mPendingPipelines.empty()) {
@@ -5674,7 +5692,7 @@ namespace scfa::gal
       if (mListedBuilds++ == 0U) {
         mListStarted = std::chrono::steady_clock::now();
       }
-      mListedPipelines.emplace(std::move(key), BuildInBackground(MakePipelineJob(inputs, pass)));
+      mListedPipelines.emplace(std::move(key), BuildInBackground(MakePipelineJob(inputs, pass), EPipelineNeed::Ahead));
     }
     if (mPipelineList.Next() == nullptr && mListedPipelines.empty() && mListedBuilds != 0U) {
       scfa::Logf(

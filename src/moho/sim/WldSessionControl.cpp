@@ -836,7 +836,8 @@ namespace moho
     {
       const auto now = std::chrono::steady_clock::now();
       const double waited = sGraphicsWaitSince ? std::chrono::duration<double>(now - *sGraphicsWaitSince).count() : 0.0;
-      if (building && waited < wld_GraphicsWait) {
+      scfa::gal::gPipelineListAwaited = building && waited < wld_GraphicsWait;
+      if (scfa::gal::gPipelineListAwaited) {
         sGraphicsWaitSince = sGraphicsWaitSince.value_or(now);
         return true;
       }

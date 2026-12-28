@@ -672,7 +672,14 @@ namespace
      "std::thread(",
      Work::Loader,
      "a frame that stores a pipeline may wait for it, and Close does at the end"},
-    {"src/scfa/gal/backends/vulkan/DeviceVulkan.cpp", "return std::async(", Work::Loader, "a frame may wait for it"},
+    {"src/scfa/gal/PipelineDefer.h",
+     "auto result = std::async(",
+     Work::Loader,
+     "the frame or the loading screen that waits lifts it (PipelineBuild::Hurry)"},
+    {"src/scfa/gal/PipelineDefer.h",
+     "auto result = std::async(",
+     Work::Frame,
+     "SetThreadWork(platform::posix::ThreadWork::Frame) outside Windows"},
     {"src/scfa/gal/effects/EffectRuntime.cpp",
      "std::thread(",
      Work::Loader,
@@ -707,6 +714,7 @@ namespace
       {std::regex(R"(PlaceNetworkThread|PlaceThisThreadOnce|placeThisThread|SetThreadPriority\(.*, 2\))"),
        Work::Network},
       {std::regex(R"(SetThreadPriority\(.*THREAD_PRIORITY_(TIME_CRITICAL|HIGHEST))"), Work::Frame},
+      {std::regex(R"(SetThreadWork\(platform::posix::ThreadWork::Frame)"), Work::Frame},
       {std::regex(R"(SetThreadPriority\(.*(PRIORITY_BELOW_NORMAL|PRIORITY_IDLE|MODE_BACKGROUND_BEGIN))"), Work::Loader},
       {std::regex(R"(GiveWay\()"), Work::Loader}
     };
@@ -758,7 +766,7 @@ namespace
   /**
    * Every thread start in src has its row in kThreadStarts, and what the row says of its place is what stands there:
    * - a part of the last field that begins with a placement function is a call, which the thread's function makes at
-   * its start and which fits the row's work; ` on Windows` behind it says that only Windows compiles the call;
+   * its start and which fits the row's work; ` on Windows` or ` outside Windows` behind it says who compiles the call;
    * - without a call the field is the reason, and the thread's function calls no placement function.
    * A thread that others lift (platform::LoaderLift) takes its place before it says who it is.
    * Folder rows are checked by count and by words over the folder's files that have no row of their own.
@@ -876,10 +884,19 @@ namespace
           if (!fromOutside && !kPlacements.contains(function))
             continue; // a reason
           named.insert(function);
-          static const std::string onWindows = " on Windows";
-          const bool saysWindows = part.ends_with(onWindows);
-          if (saysWindows)
-            part.erase(part.size() - onWindows.size());
+          unsigned expected = SystemsOf(texts.at(file), start.line);
+          const unsigned starts = expected;
+          std::string who = " on every system";
+          for (const auto& [words, systems] : std::initializer_list<std::pair<std::string, unsigned>>{
+                 {" on Windows", kWindows}, {" outside Windows", ~kWindows}
+               }) {
+            if (part.ends_with(words)) {
+              part.erase(part.size() - words.size());
+              expected &= systems;
+              who = words;
+              break;
+            }
+          }
           if (!Fits(part, row->work)) {
             add(
               file,
@@ -910,17 +927,16 @@ namespace
             );
             continue;
           }
-          const unsigned starts = SystemsOf(texts.at(file), start.line);
           const unsigned calls = starts & SystemsOf(texts.at(call.file), call.line);
-          if (calls != (saysWindows ? starts & kWindows : starts) || (saysWindows && calls == starts)) {
+          if (calls != expected || (expected != starts && calls == starts)) {
             add(
               file,
               start.line,
-              "row for `" + std::string(row->snippet) + "` asks for `" + part + "` " +
-                (saysWindows ? "on Windows" : "on every system") + ", but the systems that compile the call are others",
+              "row for `" + std::string(row->snippet) + "` asks for `" + part + "`" + who +
+                ", but the systems that compile the call are others",
               "the thread keeps its creator's class where the call is left out, and the table hides it",
-              "Make the call on every system that starts the thread, or write ` on Windows` behind it in the row where "
-              "only Windows makes it"
+              "Make the call on every system that starts the thread, or write ` on Windows` or ` outside Windows` "
+              "behind it in the row where only those make it"
             );
           }
         }
@@ -1399,6 +1415,19 @@ private:
       "src/headless/SimProbe.cpp",
       "on Windows, but the systems that compile the call are others"
     );
+    for (const char* const systems : {"#if SCFA_PLATFORM_MACOS", "#if 1"}) {
+      ExpectFound(
+        ThreadStartsPlaced,
+        Planted(
+          Engine(),
+          "src/scfa/gal/PipelineDefer.h",
+          "#if SCFA_PLATFORM_POSIX // Windows keeps",
+          std::string(systems) + " // Windows keeps"
+        ),
+        "src/scfa/gal/PipelineDefer.h",
+        "outside Windows, but the systems that compile the call are others"
+      );
+    }
 
     ExpectFound(
       ThreadStartsPlaced,
