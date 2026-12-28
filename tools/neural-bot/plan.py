@@ -4,7 +4,7 @@
     python tools/neural-bot/plan.py --games games.jsonl --out plan.json [--count N] [--seed S]
                                     [--players 2] [--min-minutes 8] [--exclude done.txt]
 
---games is a corpus export (tools/parity-data/corpus.py export: one JSON object per game with id,
+--games is a corpus export (`scfa_replays corpus export`: one JSON object per game with id,
 ticks, validity, players). Keeps VALID games with --players players and at least --min-minutes of
 game time, leaves out the ids listed in --exclude (one per line), shuffles them with --seed and
 keeps --count (all when 0). The plan has one shard; scfa_replays shard --engine-args takes "{id}" for the

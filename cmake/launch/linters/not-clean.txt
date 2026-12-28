@@ -99,9 +99,6 @@ ruff tools/neural-bot/convert.py
 ruff tools/neural-bot/manifest.py
 ruff tools/neural-bot/obs.py
 ruff tools/neural-bot/plan.py
-ruff tools/parity-data/chart.py
-ruff tools/parity-data/corpus.py
-ruff tools/parity-data/perf_report.py
 ruff tools/perf_audit/cmp_frames.py
 ruff tools/perf_audit/compile_times.py
 ruff tools/perf_audit/evidence/cost_report.py
@@ -227,9 +224,6 @@ ruff-format tools/neural-bot/convert.py
 ruff-format tools/neural-bot/manifest.py
 ruff-format tools/neural-bot/obs.py
 ruff-format tools/neural-bot/plan.py
-ruff-format tools/parity-data/chart.py
-ruff-format tools/parity-data/corpus.py
-ruff-format tools/parity-data/perf_report.py
 ruff-format tools/perf_audit/cmp_frames.py
 ruff-format tools/perf_audit/compile_times.py
 ruff-format tools/perf_audit/evidence/cost_report.py

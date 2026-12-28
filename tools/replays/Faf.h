@@ -58,6 +58,15 @@ namespace scfa::replays
     double pause_;
   };
 
+  /** <text> as a part of an address; the letters of <safe> stay too. */
+  [[nodiscard]] std::string Quoted(std::string_view text, std::string_view safe = "/");
+
+  /**
+   * Asks for <url> once, with the program curl, and puts what comes into <to>. Returns the status of the answer, or 0
+   * when the connection broke, and why in <why>.
+   */
+  int AskCurl(const std::string& url, const Words& more, const fs::path& to, std::string& why);
+
   /** The whole path of a program on PATH; Failure when there is none. */
   [[nodiscard]] std::string ProgramNamed(std::string_view name);
 

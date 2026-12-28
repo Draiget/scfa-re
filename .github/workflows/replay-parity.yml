@@ -281,7 +281,8 @@ jobs:
         with:
           persist-credentials: false
       - uses: $/.github/actions/replays
-      - if: inputs.perf
+      # The check of the sim-speed model is a script (tools/simspeed/report.py).
+      - if: inputs.perf && inputs.load_trace
         uses: $/.github/actions/python
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -311,7 +312,7 @@ jobs:
           github-token: ${{ github.token }}
       - if: inputs.perf
         run: >
-          python tools/parity-data/perf_report.py --results results --out report
+          build/replays-tool/scfa_replays perf-report --results results --out report
           --label "${{ inputs.ref || 'master' }}" ${{ inputs.perf_base_run != '' && format('--base perf-base --base-label "run {0}"', inputs.perf_base_run) || '' }}
           --title "Replay speed: ${{ inputs.ref || 'master' }}, /simworkers ${{ inputs.perf_workers || '0' }}, set ${{ inputs.set || 'nightly' }}, game version $GAME_VERSION"
       # The sim-speed model of issue 779 checked on every replay's series (tools/simspeed/README.md). With

@@ -232,6 +232,10 @@ set(_scfa_native
   ReplayTool.ASeedDrawsTheReplaysThatItAlwaysDrew
   ReplayTool.ABinHoldsWhatItsJobHasTimeFor
   ReplayTool.AFailureThatIsExpectedDoesNotCount
+  ReplayTool.ATimedRunIsComparedReplayByReplay
+  ReplayTool.TheChartsShowEachReplayOfARunOnce
+  ReplayTool.ASignInWaitsForItsCodeAndIsKept
+  ReplayTool.AnExportRenewsItsKeyAndABuildListsWhatCanBePlayed
   ReplayTool.OptionsForTheEngineAreSplitAsAShellDoes
   ReplayTool.NoNameInAZipLeadsOutOfItsFolder
   ReplayTool.APlaceOfAPatternTakesWhatItNames

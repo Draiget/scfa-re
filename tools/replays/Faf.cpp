@@ -21,20 +21,6 @@ namespace scfa::replays
     constexpr const char* kUserAgent = "scfa-re-parity-data/1.0 (+https://github.com/Draiget/scfa-re)";
     constexpr int kAttempts = 3;
 
-    /** Many folders of maps have a blank in their name. */
-    std::string Quoted(
-      std::string_view text
-    )
-    {
-      std::string quoted;
-      for (const char c : text) {
-        const bool plain = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') ||
-          std::string_view("_.-~/").contains(c);
-        quoted += plain ? std::string(1, c) : std::format("%{:02X}", static_cast<unsigned char>(c));
-      }
-      return quoted;
-    }
-
     std::string NameOf(
       int status
     )
@@ -53,6 +39,21 @@ namespace scfa::replays
   } // namespace
 
   // ---- Downloads ----
+
+  // Many folders of maps have a blank in their name.
+  std::string Quoted(
+    std::string_view text,
+    std::string_view safe
+  )
+  {
+    std::string quoted;
+    for (const char c : text) {
+      const bool plain = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') ||
+        std::string_view("_.-~").contains(c) || safe.contains(c);
+      quoted += plain ? std::string(1, c) : std::format("%{:02X}", static_cast<unsigned char>(c));
+    }
+    return quoted;
+  }
 
   std::string ProgramNamed(
     std::string_view name
@@ -128,28 +129,38 @@ namespace scfa::replays
     std::string& why
   )
   {
+    return AskCurl(url, {}, to, why);
+  }
+
+  int AskCurl(
+    const std::string& url,
+    const Words& more,
+    const fs::path& to,
+    std::string& why
+  )
+  {
     static const std::string curl = ProgramNamed("curl");
     // curl compares what came with the size that was announced, and gives up when nothing comes for five minutes.
-    const auto answer = platform::process::Run(
-      curl,
-      {"--silent",
-       "--show-error",
-       "--location",
-       "--connect-timeout",
-       "60",
-       "--speed-limit",
-       "1",
-       "--speed-time",
-       "300",
-       "--user-agent",
-       kUserAgent,
-       "--output",
-       TextOf(to),
-       "--write-out",
-       "%{http_code}",
-       url},
-      std::chrono::hours(2)
-    );
+    Words words = {
+      "--silent",
+      "--show-error",
+      "--location",
+      "--connect-timeout",
+      "60",
+      "--speed-limit",
+      "1",
+      "--speed-time",
+      "300",
+      "--user-agent",
+      kUserAgent,
+      "--output",
+      TextOf(to),
+      "--write-out",
+      "%{http_code}",
+    };
+    words.append_range(more);
+    words.push_back(url);
+    const auto answer = platform::process::Run(curl, words, std::chrono::hours(2));
     if (!answer) {
       why = answer.error();
       return 0;

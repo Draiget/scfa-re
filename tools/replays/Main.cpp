@@ -34,6 +34,9 @@ namespace
     Command{"sets", SetsCommand, "makes the replays of tests/replay_sets ready"},
     Command{"shard", ShardCommand, "plays the replays of one shard"},
     Command{"report", ReportCommand, "merges the results of the shards and judges the run"},
+    Command{"perf-report", PerfReportCommand, "shows how fast the replays of a timed run were"},
+    Command{"charts", ChartsCommand, "draws the charts of a whole run for the README"},
+    Command{"corpus", CorpusCommand, "lists the replays of a game version that may be played, by FAF's API"},
   };
 
   void Explain()

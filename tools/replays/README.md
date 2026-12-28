@@ -22,7 +22,10 @@ The first line takes half a minute once, and does nothing when no source of the 
 | `sets` | Makes the replays of [tests/replay_sets](../../tests/replay_sets/README.md) ready for the recorder of call hashes | `Stage`, `Prepare` |
 | `shard` | Plays the replays of one shard, some at a time, and writes a line for each into `results.jsonl`. With `--stretch` it looks at a few beats only, and starts from a point that an earlier run saved. With `--perf` it times them, on Linux | `Shard`, `Prepare`, `Course`, `Stretch`, `Measure` |
 | `report` | Merges the results, writes `report.md` and `report.json`, and fails for a new difference, crash or error | `Report` |
+| `perf-report` | How fast the replays of a timed run (`shard --perf`) were, alone or against another run: `perf.md`, `perf.html`, `perf.json` and `perf.csv` | `PerfReport` |
+| `charts` | Draws the charts of a whole run that the README shows | `Charts` |
+| `corpus login`, `export`, `build` | Lists the replays of a game version that may be played, by FAF's API, which wants a signed-in user | `Export`, `Api`, `Corpus` |
 
 A verdict is read from the log of `headless` in [`Course.cpp`](Course.cpp). The tests are in [`tests/launch/ReplayToolTests.cpp`](../../tests/launch/ReplayToolTests.cpp): they need no game, as a small program stands in for `headless`.
 
-Still scripts of Python: the runner for thousands of games at home ([tools/replay-parity](../replay-parity/README.md)), the export of a corpus, the charts, and the report of a timed run.
+Still a script of Python: the runner for thousands of games at home ([tools/replay-parity](../replay-parity/README.md)).
