@@ -5245,6 +5245,19 @@
   },
   {
    "names": [
+    "ren_GroundSlopeRelief"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "−1 (auto: with `ren_TerrainTessellation`)",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "Direct3D 11, 12 and Vulkan: the ground's fine relief (ripples, cracks, stones in its normal maps, and the relief of Ground depth) keeps its shape on slopes. The shipped pass that turns these normals with the slope loses what leans up or down it: a lean of 15 degrees is 10 to 14 on a slope of 20 degrees, 6 to 10 on one of 30 and none at 45; what leans across the slope is right. −1: on while `ren_TerrainTessellation` is 1, 0: as shipped, 1: on. The cost is the same. Not with `SCFA_NO_RENDER_ADDITIONS=1`",
+   "group": "Terrain and props"
+  },
+  {
+   "names": [
     "ren_Fxaa"
    ],
    "kind": "console variable",

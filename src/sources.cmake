@@ -1047,6 +1047,7 @@ set(SCFA_ENGINE_SOURCES
   moho/render/HdrRenderer.cpp
   moho/render/EffectCover.cpp
   moho/render/EffectCoverPatch.cpp
+  moho/render/GroundSlope.cpp
   moho/render/SmaaRenderer.cpp
   moho/render/SkySim.cpp
   moho/render/EnvPrefilter.cpp

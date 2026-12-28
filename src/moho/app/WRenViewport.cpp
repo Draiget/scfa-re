@@ -11,6 +11,7 @@
 #include "moho/render/BounceLight.h"
 #include "moho/render/GrassCover.h"
 #include "moho/render/GroundInterface.h"
+#include "moho/render/GroundSlope.h"
 #include "moho/render/HiddenUnits.h"
 #include "moho/render/DynamicLights.h"
 #include "moho/render/LightLayer.h"
@@ -3509,7 +3510,7 @@ void moho::WRenViewport::TransformTerrainNormals()
     headWidth = sActiveScaledWorld->width;
     headHeight = sActiveScaledWorld->height;
   }
-  mFrame.mName = "TCreateBasis";
+  mFrame.mName = moho::groundslope::BasisTechnique();
   mFrame.InitTransformedVerts(static_cast<float>(headWidth), static_cast<float>(headHeight));
   mFrame.SetTexture(0u, mSecondaryTargetLocks[head]);
   mFrame.Render(headWidth, headHeight);

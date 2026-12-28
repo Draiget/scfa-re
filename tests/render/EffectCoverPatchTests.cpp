@@ -15,6 +15,7 @@
 
 #include "moho/particles/ParticleEffectPatch.h"
 #include "moho/render/EffectCoverPatch.h"
+#include "moho/render/GroundSlopePatch.h"
 
 namespace
 {
@@ -286,6 +287,52 @@ TEST(
   EXPECT_TRUE(shields.patched) << shields.error;
   EXPECT_EQ(shields.techniques, 25);
   EXPECT_EQ(shields.shaders, 17);
+  std::string slopes = frame;
+  EXPECT_TRUE(moho::groundslope::PatchFrame(slopes));
+  EXPECT_EQ(slopes.compare(0U, frame.size(), frame), 0);
   const PatchResult bloom = moho::effectcover::PatchBloomRoom(frame);
   EXPECT_TRUE(bloom.patched) << bloom.error;
+}
+
+namespace
+{
+  const std::string kBasisFrame = "float4 BasisPS( float2 Tex1 : TEXCOORD0 ) : COLOR\n{\n\tfloat3 yaxis = baseNormal;\n"
+                                  "\treturn float4(yaxis, 0);\n}\n\nfloat4 OtherPS() : COLOR\n{\n\treturn 1;\n}\n" +
+    Pass("TCreateBasis", "AlphaBlend_Disable", "BasisPS()") + "// FIXED_FUNC_VS\n";
+}
+
+TEST(
+  GroundSlopePatch,
+  AddsTheTurnBesideTheShippedOne
+)
+{
+  std::string text = kBasisFrame;
+  ASSERT_TRUE(moho::groundslope::PatchFrame(text));
+  EXPECT_EQ(text.compare(0U, kBasisFrame.size(), kBasisFrame), 0) << "the shipped text changed";
+  const std::string added = text.substr(kBasisFrame.size());
+  EXPECT_EQ(Count(added, "float4 ScfaBasisPS("), 1U);
+  EXPECT_EQ(Count(added, "yaxis = baseNormal.xyz * float3( -1, 1, -1 );"), 1U);
+  EXPECT_EQ(Count(added, "yaxis = baseNormal;"), 0U);
+  EXPECT_EQ(Count(added, "OtherPS"), 0U);
+  EXPECT_EQ(Count(added, "compile ps_2_0 ScfaBasisPS()"), 1U);
+  EXPECT_EQ(Braces(added), 0);
+}
+
+TEST(
+  GroundSlopePatch,
+  LeavesAnUnknownFileAlone
+)
+{
+  std::string other = kBasisFrame;
+  other.replace(other.find("yaxis = baseNormal;"), 19U, "yaxis = baseNormal2;");
+  const std::string before = other;
+  EXPECT_FALSE(moho::groundslope::PatchFrame(other));
+  EXPECT_EQ(other, before);
+  std::string twice = kBasisFrame;
+  ASSERT_TRUE(moho::groundslope::PatchFrame(twice));
+  const std::string once = twice;
+  EXPECT_FALSE(moho::groundslope::PatchFrame(twice));
+  EXPECT_EQ(twice, once);
+  std::string empty;
+  EXPECT_FALSE(moho::groundslope::PatchFrame(empty));
 }

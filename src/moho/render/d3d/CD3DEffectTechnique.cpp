@@ -33,6 +33,8 @@
 #include "moho/mesh/MeshBoneEffectPatch.h"
 #include "moho/render/EffectCover.h"
 #include "moho/render/EffectCoverPatch.h"
+#include "moho/render/GroundSlope.h"
+#include "moho/render/GroundSlopePatch.h"
 #include "moho/render/lights/LightEffectPatch.h"
 #include "moho/render/lights/LightFeeds.h"
 #include "moho/render/shadow/ShadowEffectPatch.h"
@@ -1582,9 +1584,27 @@ technique EditorMeshFill
       //   - EffectCoverPatch.h: the techniques that cover the ground they shine on, last, so those of the two parts
       //     above have theirs too; frame.fx gets the bloom pass that stops short of white. Used while ren_Hdr draws.
       EffectAdditions built;
-      scfa::MemBuffer<char> bareBuffer = mergedBuffer; // with none of them
       const bool particleEffect = std::strcmp(effectBaseName.c_str(), "particle") == 0;
       const bool frameEffect = std::strcmp(effectBaseName.c_str(), "frame") == 0;
+      // ren_GroundSlopeRelief: frame.fx gets a second pass for the ground's normals on slopes (GroundSlopePatch.h).
+      bool slopePass = false;
+      if (
+        frameEffect && deviceContext != nullptr && scfa::gal::UsesD3D10EffectDialect(deviceContext->mDeviceType) &&
+        effectByteCount > 0U && !water::TerrainWaterLevelsAdditionsDisabled()
+      ) {
+        std::string text(mergedBuffer.GetPtr(compatByteCount, 0U), mergedBuffer.Size() - compatByteCount);
+        slopePass = groundslope::PatchFrame(text);
+        if (slopePass) {
+          mergedBuffer = scfa::AllocMemBuffer(compatByteCount + text.size());
+          if (compatByteCount > 0U) {
+            std::copy_n(compatStateBuffer.GetPtr(0U, 0U), compatByteCount, mergedBuffer.GetPtr(0U, 0U));
+          }
+          std::copy_n(text.data(), text.size(), mergedBuffer.GetPtr(compatByteCount, 0U));
+        } else {
+          scfa::Warnf("Ground slopes: %s is not the known file; its normals stay as shipped", effectFilePath);
+        }
+      }
+      scfa::MemBuffer<char> bareBuffer = mergedBuffer; // with none of the additions
       const auto noteAdditions = [&]() {
         if (particleEffect) {
           SetParticleEffectPatched(built.lowResolution);
@@ -2408,6 +2428,17 @@ technique EditorMeshFill
             assembleAdditions(less);
           }
         }
+      }
+
+      // Added in our engine implementation (ren_GroundSlopeRelief): a pass that doesn't compile would leave the ground
+      // without normals, so it is compiled here, once.
+      if (frameEffect) {
+        auto* const program = dynamic_cast<scfa::gal::ProgramEffect*>(mEffect.get());
+        if (slopePass && program != nullptr && !program->TechniqueCompiles(groundslope::kTechnique)) {
+          slopePass = false;
+          scfa::Warnf("Ground slopes: %s of %s did not compile", groundslope::kTechnique, effectFilePath);
+        }
+        groundslope::SetBuilt(slopePass);
       }
 
       // Added in our engine implementation (Shadow Filtering): the filter learns whether the effect in
