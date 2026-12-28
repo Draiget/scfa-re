@@ -14,7 +14,9 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <array>
+#include <atomic>
 #include <cstdarg>
 #include <cstddef>
 #include <cstdint>
@@ -23,6 +25,7 @@
 #include <new>
 #include <stdexcept>
 #include <string>
+#include <thread>
 
 namespace
 {
@@ -110,7 +113,53 @@ namespace
 #else
   constexpr bool kWatched = false;
 #endif
+
+#if SCFA_PLATFORM_WINDOWS && !SCFA_ARCH_64BIT
+  std::atomic<int> gExitRounds{0};
+  std::atomic<int> gSpoiledBlocks{0};
+
+  /** Takes blocks, marks each as its own and gives them back; counts those another thread wrote to meanwhile. */
+  void TakeAndGiveBlocks(
+    const int rounds,
+    const unsigned mark
+  )
+  {
+    constexpr std::size_t kBytes = 1024;
+    std::array<unsigned*, 3072> blocks; // 3 MB: more than a thread's cache keeps, so each round uses the shared lists
+    for (int round = 0; round < rounds; ++round) {
+      for (unsigned*& block : blocks) {
+        block = static_cast<unsigned*>(::operator new(kBytes));
+        std::fill_n(block, kBytes / sizeof(unsigned), mark);
+      }
+      for (unsigned* const block : blocks) {
+        if (std::count(block, block + kBytes / sizeof(unsigned), mark) != kBytes / sizeof(unsigned)) {
+          ++gSpoiledBlocks;
+        }
+        ::operator delete(block);
+      }
+    }
+  }
+
+  /** Runs after the engine's own callback (.CRT$XLB), so the ending thread has given its cache of blocks back. */
+  void __stdcall AtThreadExit(
+    void*,
+    const DWORD reason,
+    void*
+  )
+  {
+    if (reason == DLL_THREAD_DETACH) {
+      TakeAndGiveBlocks(gExitRounds.load(), ::GetCurrentThreadId());
+    }
+  }
+#endif
 } // namespace
+
+#if SCFA_PLATFORM_WINDOWS && !SCFA_ARCH_64BIT
+#pragma comment(linker, "/INCLUDE:_gHeapTestThreadExit")
+#pragma const_seg(".CRT$XLY")
+extern "C" const PIMAGE_TLS_CALLBACK gHeapTestThreadExit = &AtThreadExit;
+#pragma const_seg()
+#endif
 
 // The builds with AddressSanitizer are worth something only while they see the engine's own blocks. On Windows they do
 // so by the row engine-blocks of cmake/settings/diagnose.cmake (https://github.com/Draiget/scfa-re/issues/903).
@@ -296,6 +345,32 @@ TEST(
   }
 }
 #endif // SCFA_PLATFORM_WINDOWS
+
+#if SCFA_PLATFORM_WINDOWS && !SCFA_ARCH_64BIT
+// A thread without a cache of blocks (it ends, or the cache was refused) takes each block from the lists all threads
+// share.
+TEST(
+  Heap,
+  AThreadWithoutACacheSharesTheListsSafely
+)
+{
+  gSpoiledBlocks = 0;
+  gExitRounds = 10;
+  std::atomic<bool> done{false};
+  std::thread other([&done] {
+    while (!done.load()) {
+      TakeAndGiveBlocks(1, 0x0BADF00Du);
+    }
+  });
+  for (int i = 0; i < 20; ++i) {
+    std::thread([] {}).join(); // Windows lets one thread end at a time, so the other side is `other`
+  }
+  gExitRounds = 0;
+  done = true;
+  other.join();
+  EXPECT_EQ(gSpoiledBlocks.load(), 0) << "two threads had the same block";
+}
+#endif
 
 TEST(
   Heap,

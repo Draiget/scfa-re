@@ -1939,7 +1939,10 @@ extern "C" void* __cdecl malloc_0(
       SmallBlockRequestLane request{};
       (void)ResetSmallBlockRequestLane(&request);
       const std::uint32_t kind = GetSmallBlockIndex(size);
+      // Fixed in our engine implementation: a thread without a cache takes from the lists all threads share.
+      ::EnterCriticalSection(&gAllocatorSentinel);
       AllocateSmallBlocksAmount(&request, kind, 1, true);
+      ::LeaveCriticalSection(&gAllocatorSentinel);
       allocation = request.head;
     } else {
       const std::uint32_t kind = GetSmallBlockIndex(size);
