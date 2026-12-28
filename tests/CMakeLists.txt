@@ -7,7 +7,7 @@
 #
 # scfa_tests builds every executable here that links gtest (cmake/ScfaTests.cmake).
 
-add_executable(scfa_net_tests EXCLUDE_FROM_ALL net/NetRobustnessTests.cpp)
+add_executable(scfa_net_tests EXCLUDE_FROM_ALL net/NetRobustnessTests.cpp net/NetlinkAdapterTests.cpp)
 target_link_libraries(scfa_net_tests PRIVATE scfa_engine gtest_main)
 if(SCFA_SERVER_MODE)
   target_compile_definitions(scfa_net_tests PRIVATE SCFA_SERVER_MODE=1) # the lobby's host on a game server
