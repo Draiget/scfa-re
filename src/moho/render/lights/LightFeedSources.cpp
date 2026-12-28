@@ -648,13 +648,14 @@ namespace moho::lights
       }
       const std::string texturePath = PathOf(beam.mTexture1);
       const int beamBlend = static_cast<int>(beam.mBlendMode);
-      if (beamBlend != 3 && beamBlend != 4) {
+      // 2 adds the beam to what is darker than it and takes from what is brighter: the Colossus' beam glows by it
+      if (beamBlend < 2 || beamBlend > 4) {
         if (CensusEnabled()) {
           const TexEntry* t = LoadTexture(texturePath);
           CensusNote(
             "beam",
             "blend=" + std::to_string(beamBlend) + " tex=" + texturePath,
-            "no:blend mode is not additive",
+            "no:blend mode adds no light",
             beam.mWidth,
             t != nullptr ? &t->colour : nullptr
           );

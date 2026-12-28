@@ -358,4 +358,6 @@ namespace platform::window
   // Whether one of the window's edit boxes has the keyboard, and whether the player just picked it (a click on it).
   // Where the player types on a keyboard on the screen (a phone's), typed text is reported only while one has.
   void SetTyping(Handle window, bool typing, bool picked);
+  // Replaces the on-screen keyboard's hidden input session when the focused edit box's text is reset programmatically.
+  void ResetTyping(Handle window);
 } // namespace platform::window

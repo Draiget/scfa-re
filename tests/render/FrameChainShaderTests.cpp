@@ -29,6 +29,8 @@
 #include "moho/render/SkyRows.h"
 #include "moho/render/SkySimShader.h"
 #include "moho/render/TemporalAAShader.h"
+#include "moho/render/WeatherSnow.h"
+#include "moho/render/lights/GroundOverShader.h"
 
 using Microsoft::WRL::ComPtr;
 
@@ -627,7 +629,8 @@ TEST(
 
 namespace
 {
-  /** Height fog and haze over the terrain of MakeDepth, light and shade in patches. */
+  /** Height fog and haze over the terrain of MakeDepth, light and shade in patches, before a sky ring of `sky` if
+   * given. */
   struct FogScene
   {
     static constexpr int kAcross = (kWidth + 1) / 2;
@@ -638,7 +641,11 @@ namespace
     Buffer horizon;
     Bindings bindings;
 
-    FogScene()
+    explicit FogScene(
+      const Colour sunlight = {1.0f, 0.9f, 0.7f, 0.5f},
+      const Colour ambient = {0.3f, 0.35f, 0.45f, 0.6f},
+      const Colour* const sky = nullptr
+    )
     {
       const Camera camera(0.35f);
       const std::vector<float> depth = MakeDepth(camera);
@@ -652,7 +659,7 @@ namespace
       sun = TheGpu().MakeBuffer(4U, sunHeights.size(), sunHeights.data());
       std::vector<Colour> ring(32U);
       for (std::size_t i = 0; i < ring.size(); ++i) {
-        ring[i] = {0.5f + 0.5f * Noise(static_cast<std::uint32_t>(i)), 1.4f, 0.9f, 1.0f};
+        ring[i] = sky != nullptr ? *sky : Colour{0.5f + 0.5f * Noise(static_cast<std::uint32_t>(i)), 1.4f, 0.9f, 1.0f};
       }
       horizon = TheGpu().MakeBuffer(16U, ring.size(), ring.data());
 
@@ -662,8 +669,8 @@ namespace
       Append(c, {kAcross, kDown, 1.0f / kAcross, 1.0f / kDown});
       Append(c, {kEye[0], kEye[1], kEye[2], 600.0f});
       Append(c, {0.5f, 0.6f, 0.62f, 1.5f});
-      Append(c, {1.0f, 0.9f, 0.7f, 0.5f});
-      Append(c, {0.3f, 0.35f, 0.45f, 0.6f});
+      Append(c, {sunlight.r, sunlight.g, sunlight.b, sunlight.a});
+      Append(c, {ambient.r, ambient.g, ambient.b, ambient.a});
       Append(c, {0.01f, 1.0f, 12.0f, 40.0f});
       Append(c, {512.0f, 512.0f, 16.0f, 30.0f});
       Append(c, {32.0f, 32.0f, -1.0e9f, 16.0f});
@@ -775,6 +782,261 @@ TEST(
   EXPECT_GT(foggy, kWidth * kHeight / 4);
   EXPECT_GT(most - least, 0.05f);
   EXPECT_LT(worst, 1.0e-5f);
+}
+
+// Whatever way the view looks past a low sun, fog in an HDR view is no brighter than the sky at its horizon, and the
+// sun's colour stays in it. Without HDR it is lit as before: over that sky, up to the composite's limit of white.
+TEST(
+  FrameChainShaderTests,
+  FogStaysUnderTheSky
+)
+{
+  ASSERT_NE(TheGpu().device, nullptr);
+  const Colour sky{0.7f, 0.65f, 0.5f, 1.0f};
+  for (const char* const pixel : {"AtmosphereCompositePS", "AtmosphereCompositeInQuadsPS"}) {
+    float brightest = 0.0f;
+    float withoutHdr = 0.0f;
+    float warmest = 0.0f;
+    int atSky = 0;
+    for (int turn = 0; turn < 8; ++turn) {
+      FogScene scene({1.0f, 0.8f, 0.5f, 0.4f}, {0.3f, 0.35f, 0.45f, 0.6f}, &sky);
+      const float angle = static_cast<float>(turn) * 0.7853982f;
+      std::vector<float>& c = scene.bindings.constants;
+      c[28] = std::cos(angle) * 0.96f;
+      c[29] = 0.28f;
+      c[30] = std::sin(angle) * 0.96f;
+      c[60] = 0.0f; // the fog alone, without the distance haze
+      for (const Colour& v : scene.Blended(scene.Terms("AtmosphereCS", 16U, 2), pixel, kLeft + 1, kTop + 1)) {
+        if (v.a > 0.05f) {
+          brightest = std::max({brightest, v.r, v.g, v.b});
+          if (v.r > 0.99f * sky.r) {
+            ++atSky;
+            EXPECT_GT(v.r, v.g);
+            EXPECT_GT(v.g, v.b);
+            warmest = std::max(warmest, v.r / v.b);
+          }
+        }
+      }
+      c[67] = 1.0f;
+      for (const Colour& v : scene.Blended(scene.Terms("AtmosphereCS", 16U, 2), pixel, kLeft + 1, kTop + 1)) {
+        withoutHdr = v.a > 0.05f ? std::max(withoutHdr, v.r) : withoutHdr;
+      }
+    }
+    EXPECT_LE(brightest, sky.r + 0.001f) << pixel;
+    EXPECT_GT(atSky, 100) << pixel;
+    EXPECT_GT(warmest, 1.4f) << pixel; // the sun is 2, the light of the shade 0.67
+    EXPECT_GT(withoutHdr, 0.99f) << pixel;
+  }
+}
+
+// Before a night sky fog darkens what is behind it no more than fog of that sky's own colour would, to under a step of
+// an 8-bit picture: blue light held to the brightest channel of the sky is a little darker than the sky.
+TEST(
+  FrameChainShaderTests,
+  FogAtNightIsNoDarkerThanTheSky
+)
+{
+  ASSERT_NE(TheGpu().device, nullptr);
+  const Colour sky{0.02f, 0.02f, 0.03f, 1.0f};
+  const auto brightness = [](const Colour& v) {
+    return 0.2126f * v.r + 0.7152f * v.g + 0.0722f * v.b;
+  };
+  for (const Colour& ambient : {Colour{0.03f, 0.035f, 0.05f, 0.6f}, Colour{0.06f, 0.08f, 0.14f, 0.6f}}) {
+    for (const float moon : {0.0f, 0.1f}) {
+      FogScene scene({moon, moon, 1.3f * moon, 0.4f}, ambient, &sky);
+      scene.bindings.constants[60] = 0.0f;
+      float most = 0.0f;
+      float darkest = 0.0f;
+      for (const Colour& v : scene.Blended(scene.Terms("AtmosphereCS", 16U, 2), "AtmosphereCompositePS")) {
+        if (v.a > 0.05f) {
+          most = std::max(most, v.a);
+          darkest = std::max(darkest, (brightness(sky) - brightness(v)) * v.a);
+        }
+      }
+      std::printf(
+        "night fog: covers up to %.2f, at most %.5f under fog of the sky's colour (%.5f)\n",
+        most,
+        darkest,
+        brightness(sky)
+      );
+      EXPECT_GT(most, 0.3f);
+      EXPECT_LT(darkest, 1.0f / 255.0f);
+    }
+  }
+}
+
+// --- the lights on the ground -------------------------------------------------------------------------------------
+
+namespace
+{
+  /** As the ground of a map lights itself. */
+  constexpr const char* kGroundOver = "c = DynLightsOver(c, own, light, own * dynGroundBright.yzw);";
+
+  /** Grey ground of `own` colour that shows `lit`, under a warm light of each strength, drawn by the lines `over`. */
+  [[nodiscard]] std::vector<Colour> LitGround(
+    const float own,
+    const float lit,
+    const std::vector<float>& strengths,
+    const float noon,
+    const std::string& over = kGroundOver,
+    const std::vector<float>& more = {}
+  )
+  {
+    std::vector<Colour> points;
+    for (const float strength : strengths) {
+      points.push_back({own, lit, strength, 0.0f});
+    }
+    points.resize(64U, Colour{own, lit, 0.0f, 0.0f});
+    const Buffer in = TheGpu().MakeBuffer(16U, points.size(), points.data());
+    const Buffer out = TheGpu().MakeBuffer(16U, points.size());
+    const std::string source = std::string(moho::lights::kGroundOverSource) + SCFA_WEATHER_SNOW_DISPLAY_HLSL + R"hlsl(
+StructuredBuffer<float4> Points : register(t0);
+RWStructuredBuffer<float4> Lit : register(u0);
+float4 WeatherSnowParams;
+float3 DynLightTerrainFew(float3 p, float3 n) { return p; }
+float3 Over(float3 c, float3 own, float3 light)
+{
+    const float cavity = 1.0;
+    const float3 p = light;
+    const float3 n = 0.0;
+    )hlsl" +
+      over + R"hlsl(
+    return c;
+}
+[numthreads(8, 8, 1)]
+void GroundCS(uint3 id : SV_DispatchThreadID)
+{
+    const float4 at = Points[id.y * 8 + id.x];
+    Lit[id.y * 8 + id.x] = float4(Over(at.yyy, at.xxx, at.z * float3(1.0, 0.6, 0.3)), 1.0);
+}
+)hlsl";
+    Bindings bindings;
+    bindings.constants = {2.0f, 0.7f, 1.6f, 0.8f, 1.0f / 0.49f, noon, noon, noon};
+    bindings.constants.insert(bindings.constants.end(), more.begin(), more.end());
+    bindings.reads[0] = in.read.Get();
+    bindings.writes[0] = out.write.Get();
+    TheGpu().Dispatch(source, "GroundCS", bindings, 8, 8);
+    std::vector<Colour> result = TheGpu().Read<Colour>(out);
+    result.resize(strengths.size());
+    return result;
+  }
+} // namespace
+
+// A light takes dark ground up to its look at noon, more the stronger it is, and goes no further; bright ground a
+// little over half way only, still falling off from the light's middle and in a softer colour. By day it adds what it
+// always did, so sand in the sun stays sand.
+TEST(
+  FrameChainShaderTests,
+  LightsShowTheGroundAtNightAsByDay
+)
+{
+  ASSERT_NE(TheGpu().device, nullptr);
+  struct Ground
+  {
+    float own;
+    float limit;   // of its look at noon, which is its own colour times 1.4
+    float falloff; // how bright it may be beside the middle of a flash, against the middle
+    float green;   // of the light's red there; the light itself has 0.6
+  };
+  const std::vector<float> strengths{0.0f, 0.05f, 0.2f, 0.6f, 2.0f, 50.0f};
+  for (const Ground& ground : {Ground{0.25f, 0.92f, 1.0f, 0.62f}, Ground{0.43f, 0.63f, 0.93f, 0.71f}}) { // grass, sand
+    const float noon = 1.4f * ground.own;
+    const float most = ground.limit * noon;
+    const std::vector<Colour> night = LitGround(ground.own, 0.06f, strengths, 1.4f);
+    const std::vector<Colour> held = LitGround(ground.own, 0.06f, strengths, 0.0f);
+    ASSERT_EQ(night.size(), strengths.size());
+    EXPECT_FLOAT_EQ(night[0].r, 0.06f);
+    for (std::size_t i = 1; i < night.size(); ++i) {
+      EXPECT_GT(night[i].r, night[i - 1].r);
+      EXPECT_LE(night[i].r, 1.01f * most);
+      EXPECT_NEAR((night[i].g - 0.06f) / (night[i].r - 0.06f), ground.green, 0.02f);
+    }
+    EXPECT_LT(night[1].r, 0.4f * most); // a faint light: the ground stays night
+    EXPECT_GT(night[1].r, held[1].r);
+    EXPECT_GT(night[2].r, 0.45f * most); // a light in the middle of a fight
+    EXPECT_GT(night[5].r, 0.95f * most); // a flash
+    EXPECT_LE(night[4].r, ground.falloff * night[5].r);
+    EXPECT_LT(held.back().r, 0.23f); // what the dark ground's own brightness allows
+  }
+  const std::vector<Colour> sand = LitGround(0.6f, 0.84f, strengths, 0.0f);
+  const std::vector<Colour> sandNoon = LitGround(0.6f, 0.84f, strengths, 1.4f);
+  for (std::size_t i = 0; i < sand.size(); ++i) {
+    EXPECT_FLOAT_EQ(sand[i].r, sandNoon[i].r);
+  }
+  // through dusk, as the night's share of that look grows, nothing jumps
+  for (const float own : {0.25f, 0.43f, 0.9f}) {
+    float last = 0.0f;
+    for (int step = 0; step <= 40; ++step) {
+      const float share = static_cast<float>(step) / 40.0f;
+      const std::vector<Colour> dusk = LitGround(own, 1.4f * own * (1.0f - 0.8f * share), {0.4f}, 1.4f * share);
+      EXPECT_TRUE(step == 0 || std::abs(dusk[0].r - last) < 0.05f) << own << " " << share;
+      last = dusk[0].r;
+    }
+  }
+}
+
+// Snow by night: a light takes it a little over half way up to the look the snow pass gives it at noon. The lines are
+// the snow pass's own.
+TEST(
+  FrameChainShaderTests,
+  LightsShowSnowAtNightWellBelowNoon
+)
+{
+  ASSERT_NE(TheGpu().device, nullptr);
+  const std::string_view source(moho::kWeatherSnowSource);
+  const std::size_t from = source.find("#ifdef SCFA_DYN_LIGHTS_TERRAIN");
+  ASSERT_NE(from, std::string_view::npos);
+  const std::size_t to = source.find("#endif", from);
+  const std::string over =
+    "\n#define SCFA_DYN_LIGHTS_TERRAIN 1\n" + std::string(source.substr(from, to - from)) + "#endif\n";
+  const std::vector<float> strengths{0.0f, 0.05f, 0.6f, 50.0f};
+  for (const float curve : {0.0f, 1100.0f, 2100.7f}) { // no HDR curve, the filmic one, the roll-off
+    const std::vector<float> more{0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, curve};
+    const std::array<float, 3> noon = moho::WeatherSnowDisplay({0.9f, 0.92f, 0.95f}, curve);
+    const float shown = 0.57f * std::max({noon[0], noon[1], noon[2]}); // the room goes by the brightest colour
+    const std::vector<Colour> night = LitGround(0.0f, 0.06f, strengths, 1.31f, over, more);
+    EXPECT_FLOAT_EQ(night[0].r, 0.06f);
+    EXPECT_LT(night[1].r, 0.4f * shown);
+    EXPECT_GT(night[2].r, 0.6f * shown);
+    EXPECT_LT(night[2].r, 0.9f * shown);
+    EXPECT_LE(night[3].r, shown + 0.001f) << curve;
+    EXPECT_NEAR((night[3].g - 0.06f) / (night[3].r - 0.06f), 0.715f, 0.01f);
+    // by day, and with ren_DynLightsNight 0, as it always was
+    const std::vector<Colour> held = LitGround(0.0f, 0.06f, strengths, 0.0f, over, more);
+    EXPECT_LT(held[3].r, 0.23f);
+    EXPECT_GT(night[3].r, 2.0f * held[3].r);
+    EXPECT_NEAR((held[3].g - 0.06f) / (held[3].r - 0.06f), 0.613f, 0.01f);
+  }
+}
+
+// A composite that does not hand its own colour out, under modern lighting: that lighting adds the map's light up in
+// linear light, so by night the division by the classic sum gives a colour several times too bright.
+TEST(
+  FrameChainShaderTests,
+  LightsShowAModernCompositeAtNightAsByDay
+)
+{
+  ASSERT_NE(TheGpu().device, nullptr);
+  constexpr float kNoonSum = 1.4f; // the classic sums, by noon and by night
+  const auto picture = [](const float own, const float light) {
+    return std::pow(std::pow(own, 2.2f) * light, 1.0f / 2.2f);
+  };
+  const std::string over = "const float3 mine = DynLightsOwnColour(c, own); "
+                           "c = DynLightsOver(c, mine, light, mine * dynGroundBright.yzw);";
+  const std::vector<float> strengths{0.0f, 0.6f, 50.0f};
+  const float noon = picture(0.35f, 2.0f);
+  const float dark = picture(0.35f, 0.02f);
+  const float back = noon / (dark * kNoonSum);
+  const std::vector<Colour> night = LitGround(0.1f, dark, strengths, kNoonSum, over, {back, back, back, 1.0f});
+  EXPECT_FLOAT_EQ(night[0].r, dark);
+  EXPECT_GT(night[1].r, 0.45f * noon);
+  EXPECT_LE(night[2].r, noon + 0.001f);
+  // by day the division stays as it is
+  const std::vector<Colour> day = LitGround(1.2f, noon, strengths, 0.0f, over, {0.0f, 0.0f, 0.0f, 0.0f});
+  const std::vector<Colour> plain = LitGround(noon / 1.2f, noon, strengths, 0.0f);
+  for (std::size_t i = 0; i < day.size(); ++i) {
+    EXPECT_NEAR(day[i].r, plain[i].r, 1.0e-5f);
+  }
 }
 
 // --- the interface in an HDR frame -------------------------------------------------------------------------------

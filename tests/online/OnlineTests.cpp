@@ -1518,6 +1518,23 @@ TEST(
   EXPECT_NE(modUrl.find("displayName%3D%3D%22%2Asupreme%2A%22"), std::string::npos) << modUrl;
   EXPECT_NE(modUrl.find("displayName%3D%3D%22%2Aeconomy%2A%22"), std::string::npos) << modUrl;
   EXPECT_NE(modUrl.find("latestVersion.type%3D%3D%22UI%22"), std::string::npos) << modUrl;
+  // Somebody's new mod is found by their name too, and among the newest.
+  EXPECT_NE(
+    modUrl.find(
+      "%28displayName%3D%3D%22%2Aeconomy%2A%22%2Cauthor%3D%3D%22%2Aeconomy%2A%22%2C"
+      "uploader.login%3D%3D%22%2Aeconomy%2A%22%29"
+    ),
+    std::string::npos
+  ) << modUrl;
+  EXPECT_NE(modUrl.find("sort=-reviewsSummary.lowerBound"), std::string::npos) << modUrl;
+  mods.name = "Ann's";
+  const std::string quoteUrl = scfa::online::ModSearchUrl("https://api.example", mods);
+  EXPECT_NE(quoteUrl.find("displayName%3D%3D%22%2AAnn%2A%22"), std::string::npos) << quoteUrl;
+  EXPECT_NE(quoteUrl.find("displayName%3D%3D%22%2As%2A%22"), std::string::npos) << quoteUrl;
+  mods.sort = "-latestVersion.createTime";
+  EXPECT_NE(
+    scfa::online::ModSearchUrl("https://api.example", mods).find("sort=-latestVersion.createTime"), std::string::npos
+  );
 
   const std::string modPage =
     R"({"data":[{"type":"mod","id":"3","attributes":{"displayName":"Supreme Economy","author":"Crotalus",)"

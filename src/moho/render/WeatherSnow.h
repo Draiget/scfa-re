@@ -290,7 +290,11 @@ float4 WeatherSnowPS(VS_OUTPUT input) : COLOR
 #ifdef SCFA_DYN_LIGHTS_TERRAIN
     // The dynamic lights (weapons, explosions, engines) over the snow as over the bare ground under it, which the
     // snow covers: without them a shot lit the ground beside a drift and left the drift dark.
-    c = DynLightsOver(c, float3(0.9, 0.92, 0.95) * cavity, DynLightTerrainFew(p, n));
+    // By night a light may take it up to its look at noon, which is its own colour: its light is measured against the
+    // open sun's, not taken as it is.
+    float3 ownSnow = float3(0.9, 0.92, 0.95) * cavity;
+    float3 noonSnow = min(ownSnow * dynGroundBright.yzw, WeatherSnowDisplay(ownSnow, WeatherSnowParams.w));
+    c = DynLightsOver(c, ownSnow, DynLightTerrainFew(p, n), noonSnow);
 #endif
     // Specular: snow measured as roughness 0.5 and an index of refraction of 1.31 (F0 0.018), the soft sheen it has
     // towards a low sun.

@@ -193,7 +193,9 @@ class Function(unittest.TestCase):
             ENTRY, "createlight", "reference/lua/globals-simulation.md", "reference/lua/globals-simulation.html", 2799
         )
         self.assertIn('<section class="function state-sim" id="createlight">', made)
-        self.assertIn(website.REPO + "/blob/%s/src/moho/effects/Lights.cpp#L2799\">View source</a>" % ("a8f1" * 10), made)
+        self.assertIn(
+            website.REPO + "/blob/%s/src/moho/effects/Lights.cpp#L2799\">View source</a>" % ("a8f1" * 10), made
+        )
         self.assertIn('<span class="chip added">Added in 2026.12.001</span>', made)
         self.assertIn("<p>A light on an entity</p>", made)
         self.assertIn('<blockquote class="alert warning">', made)
