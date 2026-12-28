@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2026-12-28 · up to [`fa7be92`](https://github.com/Draiget/scfa-re/commit/fa7be92be4caedfabbb775e81c2e3b35ffba3fa3) · changes since [2026.12.005](2026.12.005.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.005...master)
+On master, in no release yet. Last change 2026-12-28 · up to [`5078afd`](https://github.com/Draiget/scfa-re/commit/5078afdc9be8769552b5f27877a984001fd68b07) · changes since [2026.12.005](2026.12.005.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.005...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 25 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 1 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 16 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 66
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 26 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 1 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 16 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 67
 
 ## Speed
 
@@ -57,6 +57,7 @@ On master, in no release yet. Last change 2026-12-28 · up to [`fa7be92`](https:
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> A second press on pause while the game is already pausing is ignored, and a hosted map is found when its folder name ends with a version. <a href="https://github.com/Draiget/scfa-re/commit/5742c320e" title="Commit 5742c32"><img src="badges/commit.svg" alt="commit 5742c32" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> A factory's queue shows the right units at once after you drag an entry to another place. <a href="https://github.com/Draiget/scfa-re/commit/e43ff2f70" title="Commit e43ff2f"><img src="badges/commit.svg" alt="commit e43ff2f" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> In games with AIs, the Connectivity window and the dialog for quiet players show each player's own faction, colour and defeat, no longer an AI's. [#1301](https://github.com/Draiget/scfa-re/pull/1301) <a href="https://github.com/Draiget/scfa-re/commit/606f6f30d" title="Commit 606f6f3"><img src="badges/commit.svg" alt="commit 606f6f3" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> The launcher and lobby fill the whole screen, and with Remastered look on, the lobby's exit question matches it. <a href="https://github.com/Draiget/scfa-re/commit/19aba2759" title="Commit 19aba27"><img src="badges/commit.svg" alt="commit 19aba27" height="14" align="absmiddle"></a>
 
 ## Launcher
 
@@ -68,6 +69,7 @@ On master, in no release yet. Last change 2026-12-28 · up to [`fa7be92`](https:
 - <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> Create game remembers whether your last game was for everyone or for friends only. <a href="https://github.com/Draiget/scfa-re/commit/7165b7918" title="Commit 7165b79"><img src="badges/commit.svg" alt="commit 7165b79" height="14" align="absmiddle"></a>
 - <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> The launcher can reach FAF through its relay in Russia, for networks where FAF hangs. It is the same server, account and games. <a href="https://github.com/Draiget/scfa-re/commit/ad873cf8f" title="Commit ad873cf"><img src="badges/commit.svg" alt="commit ad873cf" height="14" align="absmiddle"></a>
 - <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> The lobby list reaches our servers by the same route as FAF, and the account menu shows which route is in use. <a href="https://github.com/Draiget/scfa-re/commit/4b4a51c3b" title="Commit 4b4a51c"><img src="badges/commit.svg" alt="commit 4b4a51c" height="14" align="absmiddle"></a>
+- <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> The launcher's account and FAF server menus are short and tick the server and connection in use. <a href="https://github.com/Draiget/scfa-re/commit/5078afdc9" title="Commit 5078afd"><img src="badges/commit.svg" alt="commit 5078afd" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Playing a co-op campaign mission alone no longer spawns three extra allied commanders. [#1157](https://github.com/Draiget/scfa-re/pull/1157) <a href="https://github.com/Draiget/scfa-re/commit/be2e4bb6d" title="Commit be2e4bb"><img src="badges/commit.svg" alt="commit be2e4bb" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Joining or creating a game on a server after Nomads, FAF Beta or FAF Develop now switches back to FAF's usual game files first. [#1180](https://github.com/Draiget/scfa-re/pull/1180) <a href="https://github.com/Draiget/scfa-re/commit/fe254ebb5" title="Commit fe254eb"><img src="badges/commit.svg" alt="commit fe254eb" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Getting a map or mod from the host of a LAN game no longer crashes the game now and then. [#1217](https://github.com/Draiget/scfa-re/pull/1217) <a href="https://github.com/Draiget/scfa-re/commit/ab83342bf" title="Commit ab83342"><img src="badges/commit.svg" alt="commit ab83342" height="14" align="absmiddle"></a>

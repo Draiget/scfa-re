@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-28",
   "previous": "2026.12.005",
-  "commit": "fa7be92be4caedfabbb775e81c2e3b35ffba3fa3",
+  "commit": "5078afdc9be8769552b5f27877a984001fd68b07",
   "areas": [
     {
       "name": "Speed",
@@ -389,6 +389,13 @@
           "pulls": [
             1301
           ]
+        },
+        {
+          "type": "fixed",
+          "text": "The launcher and lobby fill the whole screen, and with Remastered look on, the lobby's exit question matches it.",
+          "commits": [
+            "19aba2759"
+          ]
         }
       ]
     },
@@ -552,6 +559,13 @@
           ],
           "pulls": [
             1302
+          ]
+        },
+        {
+          "type": "new",
+          "text": "The launcher's account and FAF server menus are short and tick the server and connection in use.",
+          "commits": [
+            "5078afdc9"
           ]
         }
       ]
