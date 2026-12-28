@@ -2384,4 +2384,8 @@ Strings = {
     ['%d experimentals lost'] = { '%d experimentální jednotka ztracena', '%d experimentální jednotky ztraceny', '%d experimentálních jednotek ztraceno' },
     ['%d minutes'] = { '%d minuta', '%d minuty', '%d minut' },
     ['Leaves out %d players without a measurement, who may be slower.'] = { 'Vynechává %d hráče bez měření, který může být pomalejší.', 'Vynechává %d hráče bez měření, kteří mohou být pomalejší.', 'Vynechává %d hráčů bez měření, kteří mohou být pomalejší.' },
+    ['Restart Session'] = 'Restartovat relaci',
+    ['it could not be packed'] = 'nepodařilo se zabalit',
+    ['they could not be packed'] = 'nepodařilo se zabalit',
+    ['the host gives no files'] = 'hostitel nesdílí soubory',
 }

@@ -2373,4 +2373,8 @@ Strings = {
     ['%d experimentals lost'] = '실험 유닛 %d기 손실',
     ['%d minutes'] = '%d분',
     ['Leaves out %d players without a measurement, who may be slower.'] = '측정값이 없어 더 느릴 수 있는 플레이어 %d명을 제외합니다.',
+    ['Restart Session'] = '세션 다시 시작',
+    ['it could not be packed'] = '압축할 수 없음',
+    ['they could not be packed'] = '압축할 수 없음',
+    ['the host gives no files'] = '호스트가 파일을 제공하지 않음',
 }

@@ -2381,4 +2381,8 @@ Strings = {
     ['%d experimentals lost'] = { '%d sperimentale persa', '%d sperimentali perse' },
     ['%d minutes'] = { '%d minuto', '%d minuti' },
     ['Leaves out %d players without a measurement, who may be slower.'] = { 'Esclude %d giocatore senza misurazione, che potrebbe essere più lento.', 'Esclude %d giocatori senza misurazione, che potrebbero essere più lenti.' },
+    ['Restart Session'] = 'Riavvia sessione',
+    ['it could not be packed'] = 'impossibile impacchettarlo',
+    ['they could not be packed'] = 'impossibile impacchettarli',
+    ['the host gives no files'] = 'l\'host non condivide file',
 }

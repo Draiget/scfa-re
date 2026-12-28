@@ -2381,4 +2381,8 @@ Strings = {
     ['%d experimentals lost'] = { '%d experimentelle Einheit verloren', '%d experimentelle Einheiten verloren' },
     ['%d minutes'] = { '%d Minute', '%d Minuten' },
     ['Leaves out %d players without a measurement, who may be slower.'] = { 'Lässt %d Spieler ohne Messung aus, der langsamer sein kann.', 'Lässt %d Spieler ohne Messung aus, die langsamer sein können.' },
+    ['Restart Session'] = 'Sitzung neu starten',
+    ['it could not be packed'] = 'es konnte nicht gepackt werden',
+    ['they could not be packed'] = 'sie konnten nicht gepackt werden',
+    ['the host gives no files'] = 'der Host gibt keine Dateien frei',
 }

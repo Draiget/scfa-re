@@ -2373,4 +2373,8 @@ Strings = {
     ['%d experimentals lost'] = '%d 个实验级单位损失',
     ['%d minutes'] = '%d 分钟',
     ['Leaves out %d players without a measurement, who may be slower.'] = '已排除 %d 名暂无测速数据的玩家，他们可能更慢。',
+    ['Restart Session'] = '重新开始会话',
+    ['it could not be packed'] = '无法打包',
+    ['they could not be packed'] = '无法打包',
+    ['the host gives no files'] = '房主不提供文件',
 }

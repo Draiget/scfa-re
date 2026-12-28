@@ -2381,4 +2381,8 @@ Strings = {
     ['%d experimentals lost'] = { '%d experimental perdida', '%d experimentales perdidas' },
     ['%d minutes'] = { '%d minuto', '%d minutos' },
     ['Leaves out %d players without a measurement, who may be slower.'] = { 'Omite %d jugador sin medición, que podría ser más lento.', 'Omite %d jugadores sin medición, que podrían ser más lentos.' },
+    ['Restart Session'] = 'Reiniciar sesión',
+    ['it could not be packed'] = 'no se pudo empaquetar',
+    ['they could not be packed'] = 'no se pudieron empaquetar',
+    ['the host gives no files'] = 'el anfitrión no comparte archivos',
 }

@@ -2387,4 +2387,8 @@ Strings = {
     ['%d experimentals lost'] = { 'Stracono %d jednostkę eksperymentalną', 'Stracono %d jednostki eksperymentalne', 'Stracono %d jednostek eksperymentalnych' },
     ['%d minutes'] = { '%d minuta', '%d minuty', '%d minut' },
     ['Leaves out %d players without a measurement, who may be slower.'] = { 'Pomija %d gracza bez pomiaru, który może być wolniejszy.', 'Pomija %d graczy bez pomiaru, którzy mogą być wolniejsi.', 'Pomija %d graczy bez pomiaru, którzy mogą być wolniejsi.' },
+    ['Restart Session'] = 'Uruchom sesję ponownie',
+    ['it could not be packed'] = 'nie udało się spakować',
+    ['they could not be packed'] = 'nie udało się spakować',
+    ['the host gives no files'] = 'host nie udostępnia plików',
 }

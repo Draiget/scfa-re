@@ -14,7 +14,9 @@ local Prefs = import('/lua/user/prefs.lua')
 local MapFetch = import('/scfa/modules/lua/ui/launcher/mapfetch.lua')
 local Downloads = import('/scfa/modules/lua/ui/launcher/downloads.lua')
 local Widgets = import('/scfa/modules/lua/ui/launcher/widgets.lua')
-local T = import('/scfa/modules/lua/ui/launcher/lang.lua').T
+local Lang = import('/scfa/modules/lua/ui/launcher/lang.lua')
+local T = Lang.T
+local Mark = Lang.Mark
 
 kMessage = 'ScfaLanFiles1'
 
@@ -139,7 +141,7 @@ local function GiveMap(of, id, nr)
     end
     Give(of, id, nr, 'map', file, { map = file }, function(state, nr)
         of.Send(id, { give = 'map', nr = nr, file = file, port = state.port, key = state.key, kib = state.kib.map,
-            why = state.refused.map or (state.state ~= 'ready' and (Text(state.why) or 'it could not be packed')) or nil })
+            why = state.refused.map or (state.state ~= 'ready' and (Text(state.why) or Mark('it could not be packed'))) or nil })
     end)
 end
 
@@ -159,7 +161,7 @@ local function GiveMods(of, id, nr)
                 why = state.refused[uid] })
         end
         of.Send(id, { give = 'mods', nr = nr, port = state.port, key = state.key, mods = list,
-            why = state.state ~= 'ready' and (Text(state.why) or 'they could not be packed') or nil })
+            why = state.state ~= 'ready' and (Text(state.why) or Mark('they could not be packed')) or nil })
     end)
 end
 
@@ -282,7 +284,7 @@ function Receive(of, data)
             return
         elseif not On(of) or not With(of, id) then
             -- Said at once, as the player waits for an answer.
-            of.Send(id, { give = ask, nr = nr, file = of.Scenario(), why = 'the host gives no files' })
+            of.Send(id, { give = ask, nr = nr, file = of.Scenario(), why = Mark('the host gives no files') })
         elseif ask == 'map' then
             GiveMap(of, id, nr)
         else
@@ -350,7 +352,8 @@ function GetMap(of, file, folder, show, wanted)
     if not answer then
         return false, T("the host didn't answer")
     elseif answer.why then
-        return false, Text(answer.why) or T("the host can't give it")
+        local reason = Text(answer.why)
+        return false, (reason and T(reason)) or T("the host can't give it")
     end
     local kib = Kib(answer.kib)
     if not kib then
@@ -498,7 +501,8 @@ GetMods = function(this)
         end
         local list, why = nil, T("the host didn't answer")
         if answer and answer.why then
-            why = Text(answer.why) or T("the host can't give it")
+            local reason = Text(answer.why)
+            why = (reason and T(reason)) or T("the host can't give it")
         elseif answer then
             list, why = Listed(answer, missing)
         end
