@@ -2175,8 +2175,8 @@ namespace
       const fa::string secondaryAdapter = moho::OPTIONS_GetString("secondary_adapter");
       const fa::string configuredPrimaryAdapter = moho::OPTIONS_GetString("primary_adapter");
       // How many heads this start makes (moho::HeadsMadeAtStartup): the one count startup, SC_PrimaryAdapter and
-      // the options list all read as "one head" — the kept second adapter decides it only here, where the heads
-      // are made; afterwards the live head count is that same number.
+      // the options list all read as "one head" — the kept second adapter and the displays there decide it only here,
+      // where the heads are made; afterwards the live head count is that same number.
       const bool secondAdapterKept = !IsDisabledAdapterToken(secondaryAdapter);
       const bool secondDisplayThere = platform::window::ListDisplays().size() >= 2;
       // Where the display keeps its mode with one head, the kept old default (`1024,768,60`) is borderless at
@@ -2214,7 +2214,7 @@ namespace
         // Added in our engine implementation (issue #566): one head; the second adapter needs a
         // full-screen mode of its own.
         SetUpBorderlessHead(*primaryHead);
-      } else if (!IsDisabledAdapterToken(secondaryAdapter) && !IsWindowedAdapterToken(primaryAdapter)) {
+      } else if (secondHead && !IsWindowedAdapterToken(primaryAdapter)) {
         context.AddHead(scfa::gal::Head{});
         primaryHead = &context.GetHead(0); // AddHead may move the heads
         scfa::gal::Head& secondaryHead = context.GetHead(1);
