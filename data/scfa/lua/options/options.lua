@@ -1072,6 +1072,7 @@ do
                 for index, item in items do
                     if item.key == 'ui_scale' then
                         item.title = "In-game UI scale"
+                        item.default = UiScale.DefaultGameScale and UiScale.DefaultGameScale() or item.default
                         item.restart = nil
                         AddTouchSteps(item.custom.states)
                         item.set = function(key, value, startup)
@@ -1110,7 +1111,7 @@ do
                                 title = "Pre-game menu scale",
                                 key = 'menu_scale',
                                 type = 'toggle',
-                                default = 1,
+                                default = UiScale.DefaultMenuScale and UiScale.DefaultMenuScale() or 1,
                                 set = UiScale.OnMenuChosen,
                                 custom = { states = item.custom.states },
                             })
