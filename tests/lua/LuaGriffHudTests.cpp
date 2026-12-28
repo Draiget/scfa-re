@@ -492,4 +492,308 @@ namespace
     EXPECT_TRUE(Bool("return window.TitleGroup.TouchHandle and window.tl.TouchHandle and window.br.TouchHandle"));
     EXPECT_TRUE(Bool("return window.ClientGroup.TouchHandle == nil and window.TouchHandle == nil"));
   }
+  class LuaGriffWheel : public scfa_lua_tests::LuaFixture
+  {
+  protected:
+    void LoadFile(const std::string& path, const std::string& prefix = {})
+    {
+      std::ifstream in(path, std::ios::binary);
+      ASSERT_TRUE(in.good()) << path;
+      Run(prefix + std::string(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()));
+    }
+
+    void SetUp() override
+    {
+      Run(R"(
+        mode = _G
+        selection = {}
+        function GetSelectedUnits() return selection end
+        function IsDestroyed(c) return c.destroyed end
+        function Griff_Wanted() return true end
+        function Touch_Screen() return true end
+        function GetOptions(k) return 'griff_radial' end
+        function Griff_DraftPlans() return -1 end
+        function LOC(t) return t end
+        function metric(v)
+            local m = {n=v or 0}
+            function m:Set(x) self.n=x end
+            return setmetatable(m, {__call=function(self) return self.n end})
+        end
+        function DiskGetFileInfo(file) return true end
+        function Control(parent, text)
+            local c = {Left=metric(), Top=metric(), Width=metric(), Height=metric(), Depth=metric(), text=text}
+            function c.Right() return c.Left() + c.Width() end
+            function c.Bottom() return c.Top() + c.Height() end
+            -- CMauiControl::SetHidden propagates to all children, even on a repeated Show.
+            c.children={}
+            if parent then table.insert(parent.children,c) end
+            function c:SetHidden(value)
+                self.hidden=value
+                for _, child in self.children do child:SetHidden(value) end
+            end
+            function c:Hide() self:SetHidden(true) end
+            function c:Show() self:SetHidden(false) end
+            function c:GetAlpha() return self.alpha or 1 end
+            function c:GetStringAdvance(t) return string.len(t)*6 end
+            function c:IsHidden() return self.hidden end
+            function c:IsDisabled() return self.disabled end
+            function c:Destroy() self.destroyed=true end
+            function c:SetText(t) self.text=t end
+            function c:SetTexture(t) self.texture=t end
+            function c:DisableHitTest() end
+            function c:SetSolidColor() end
+            function c:SetColor() end
+            function c:SetDropShadow() end
+            function c:GetRootFrame() return root end
+            return c
+        end
+        function Click(c) assert(not c:IsHidden()) c:HandleEvent({Type='ButtonPress', MouseX=c.Left()+c.Width()/2,
+            MouseY=c.Top()+c.Height()/2, Modifiers={Shift=true}}) end
+        function PostDragger(parent, key, d) dragger=d end
+        root=Control()
+        root.Width:Set(1100)
+        root.Height:Set(600)
+        grid = {GetDimensions=function() return 7,2 end, GetItem=function(self,x,y) return self[x+(y-1)*7] end}
+        blocks=0
+        view=Control()
+        function view:IsInputLocked() return self.locked end
+        function view:HandleEvent() forwarded=true return false end
+        function StartWheel()
+            ui=Create(root)
+            Frame({},false)
+        end
+        function OpenWheel()
+            Click(ui.dock)
+            Frame({},false)
+        end
+        function Unit(id)
+            return {GetEntityId=function() return id end,
+                GetBlueprint=function() return {BlueprintId='u', Description='Test', Defense={}} end}
+        end
+        local stubs = {
+            Bitmap=Control, Group=Control, CreateText=Control, Dragger=Control,
+            GetPixelScaleFactor=function() return 1 end,
+            AtCenterIn=function() end, AtLeftBottomIn=function() end, AtRightTopIn=function() end,
+            SkinnableFile=function(k) return k end, UIFile=function(k) return k end,
+            GetCommandMode=function() return {} end, viewLeft=view,
+            WrapText=function(t) return {t} end,
+            controls={orderButtonGrid=grid},
+            GriffDetailBlocks=function(bp, measure) blocks=blocks+1 return {} end,
+        }
+        stock = stubs
+        function import(name)
+            if string.find(name,'griffmode') then return mode end
+            return stubs
+        end
+        function SelectOne()
+            serial=(serial or 0)+1 selection={Unit(serial)}
+        end
+        function Populate()
+            for i=1,10 do
+                local c=Control()
+                c._order='order'..i
+                c._states={normal={unchecked='icon'..i}}
+                c._checkState='unchecked'
+                c.OnClick=function(self, modifiers) hit=self shift=modifiers.Shift end
+                grid[i]=c
+            end
+        end
+      )");
+      LoadFile(std::string(SCFA_GRIFF_LUA_DIR) + "/griffmode.lua");
+      LoadFile(std::string(SCFA_GRIFF_LUA_DIR) + "/griffwheel.lua");
+    }
+  };
+
+  TEST_F(LuaGriffWheel, SecondLayoutInTouchSettingsKeepsTheGriffGestureEngine)
+  {
+    const std::string path = std::string(SCFA_HOOK_LUA_DIR) + "/options/options.lua";
+    LoadFile(path, R"(
+      __language='DE'
+      options={gameplay={items={}}}
+      function WARN() end
+      function Touch_SetScheme(value) scheme=value end
+    )");
+    Run("entry=options.gameplay.items[1] states=entry.custom.states");
+    EXPECT_EQ(Str("return entry.key"), "touch_scheme");
+    EXPECT_EQ(Str("return entry.default"), "griff");
+    EXPECT_EQ(Str("return states[1].key"), "griff");
+    EXPECT_EQ(Str("return states[2].key"), "griff_radial");
+    EXPECT_EQ(Str("return states[3].key"), "griff_enhanced");
+    EXPECT_EQ(Str("return states[2].text"), "Griff - Befehlsrad");
+    Run("entry.set(entry.key,states[2].key,true)");
+    EXPECT_TRUE(Bool("return Active() and scheme=='griff'"));
+    Run("entry.set(entry.key,states[1].key,false)");
+    EXPECT_TRUE(Bool("return not Active() and scheme=='griff'"));
+    LoadFile(path, "Touch_Screen=nil options={gameplay={items={}}}\n");
+    EXPECT_TRUE(Bool("for _,v in options.gameplay.items do if v.key=='touch_scheme' then return false end end return true"));
+  }
+
+  TEST_F(LuaGriffWheel, SharesGesturesButNotTheLayoutOrInfoState)
+  {
+    EXPECT_TRUE(Bool("return Active()"));
+    EXPECT_EQ(Str("return Set('griff_radial')"), "griff");
+    Run("SelectOne() Populate() StartWheel()");
+    EXPECT_TRUE(Bool("return running and not info and blocks==0"));
+    Run("Click(ui.info) Frame({},false) Frame({},false)");
+    EXPECT_TRUE(Bool("return info and blocks==1"));
+    Run("Click(ui.close) Frame({},false) SelectOne() Frame({},false)");
+    EXPECT_TRUE(Bool("return not info and blocks==1"));
+    Run("Click(ui.info) Frame({},false) SelectOne() Frame({},false)");
+    EXPECT_TRUE(Bool("return not info and blocks==2"));
+    EXPECT_EQ(Str("return Set('griff')"), "griff");
+    EXPECT_FALSE(Bool("return Active() or running or info"));
+    EXPECT_EQ(Str("return Set('mouse')"), "mouse");
+    EXPECT_EQ(Str("return Set('off')"), "off");
+  }
+
+  TEST_F(LuaGriffWheel, OnlyContractsStockOrdersAndStillDispatchesLiveButtons)
+  {
+    Run(R"(
+      SelectOne() Populate()
+      local bg=Control()
+      stock.controls.bg=bg
+      stock.Contract=function() bg:Hide() end
+      stock.Expand=function() bg:Show() end
+      for i=1,10 do table.insert(bg.children,grid[i]) end
+      grid[1]:Hide()
+      grid[2].disabled=true
+      StartWheel()
+      assert(bg:IsHidden() and grid[3]:IsHidden())
+      OpenWheel()
+      assert(ui.orders[1]==grid[3] and table.getn(ui.orders)==8)
+      Click(ui.hub)
+      local c=ui.hub
+      dragger:OnRelease(c.Left()+c.Width()/2,c.Top()+c.Height()/2-100)
+      assert(hit==grid[3])
+      Close()
+      assert(not bg:IsHidden())
+    )");
+  }
+
+  TEST_F(LuaGriffWheel, SecondPageAndChangesWithinAGroup)
+  {
+    Run(R"(
+      SelectOne() Populate() selection[2]=Unit(20)
+      StartWheel() OpenWheel()
+      Click(ui.more) Frame({},false)
+      selection={Unit(serial),Unit(20)}
+      Frame({},false)
+      assert(ui.more.label.text=='2 / 2 >' and ui.icons[1].texture=='icon9' and ui.icons[3]:IsHidden())
+      Click(ui.hub)
+      local c=ui.hub
+      dragger:OnRelease(c.Left()+c.Width()/2,c.Top()+c.Height()/2-100)
+    )");
+    EXPECT_TRUE(Bool("return hit==grid[9] and not info"));
+    Run("Click(ui.info) Frame({},false) selection={selection[1],Unit(30)} Frame({},false)");
+    EXPECT_FALSE(Bool("return info"));
+  }
+
+  TEST_F(LuaGriffWheel, UsesLiveButtonsAndRejectsAnObsoleteGesture)
+  {
+    Run(R"(
+      Populate() SelectOne() ui=Create(root)
+      grid[1].disabled=true
+      grid[2]:Hide()
+      Frame({},false)
+      function DragNorth()
+          local c=ui.hub
+          dragger:OnRelease(c.Left()+c.Width()/2, c.Top()+c.Height()/2-100)
+      end
+      OpenWheel() Click(ui.hub) DragNorth()
+    )");
+    EXPECT_TRUE(Bool("return hit==grid[3] and shift"));
+    Run("hit=nil OpenWheel() Click(ui.hub) Populate() Frame({},false) DragNorth()");
+    EXPECT_TRUE(Bool("return hit==nil and table.getn(ReadOrders(grid))==10"));
+    Run("Click(ui.hub) SelectOne() DragNorth()");
+    EXPECT_TRUE(Bool("return hit==nil"));
+    Run("Frame({},false) OpenWheel() Click(ui.hub) Close() DragNorth()");
+    EXPECT_TRUE(Bool("return hit==nil and not running"));
+    EXPECT_EQ(Num("return Direction(90,0,90)"), 3);
+    EXPECT_TRUE(Bool("return Direction(0,0,100)==nil and Direction(500,500,100)==nil"));
+  }
+
+  TEST_F(LuaGriffWheel, AClosedWheelSkipsTheGridAndShowsOnlyRealMixedOrders)
+  {
+    Run(R"(
+      Populate() SelectOne()
+      root.Width:Set(2560) root.Height:Set(1536)
+      local get=grid.GetItem
+      grid.GetItem=function() error('scanned closed wheel') end
+      StartWheel()
+      assert(not ui.dock:IsHidden() and ui.dial:IsHidden() and ui.more:IsHidden())
+      grid.GetItem=get
+      OpenWheel()
+      assert(ui.info.Top() > ui.dial.Bottom() and ui.more.Top() > ui.dial.Bottom())
+      grid[2]._mixedIcon=Control()
+      grid[4].mixedModeIcon=Control()
+      grid[4].mixedModeIcon.alpha=0
+      Frame({},false)
+    )");
+    EXPECT_TRUE(Bool("return ui.icons[1].mixed:IsHidden() and not ui.icons[2].mixed:IsHidden()"));
+    EXPECT_TRUE(Bool("return ui.icons[4].mixed:IsHidden()"));
+    Run("Click(ui.info) Frame({},false) Frame({},false)");
+    EXPECT_TRUE(Bool("return info and not ui.panel:IsHidden() and ui.dial:IsHidden() and ui.previous:IsHidden()"));
+    Run("Click(ui.info) Frame({},false)");
+    EXPECT_TRUE(Bool("return not info and ui.panel:IsHidden() and ui.dial:IsHidden()"));
+  }
+
+  TEST_F(LuaGriffWheel, MapShortcutAndCancellingLeaveNormalMouseInputAlone)
+  {
+    Run(R"(
+      Populate() SelectOne() StartWheel()
+      mouse={Type='ButtonPress',MouseX=400, MouseY=200,Modifiers={Middle=true}}
+      assert(not view:HandleEvent(mouse) and forwarded)
+      mouse.Modifiers.Ctrl=true
+      assert(view:HandleEvent(mouse))
+      Frame({},false)
+      assert(ui.open and not ui.dial:IsHidden())
+      assert(view:HandleEvent({Type='ButtonPress',Modifiers={Left=true}}))
+    )");
+    EXPECT_TRUE(Bool("return not ui.open and not hit"));
+    Run("OpenWheel() view.locked=true Frame({},false)");
+    EXPECT_TRUE(Bool("return not ui.open and ui.dock:IsHidden()"));
+    Run("Close() forwarded=false view:HandleEvent(mouse)");
+    EXPECT_TRUE(Bool("return forwarded"));
+  }
+
+  TEST_F(LuaGriffWheel, CompactRolloverReturnsInClassicGriff)
+  {
+    LoadFile(std::string(SCFA_HOOK_LUA_DIR) + "/ui/game/unitview.lua", R"(
+      local controls={}
+      function CreateUI()
+          bg={alpha=1}
+          function bg:GetAlpha() return self.alpha end
+          function bg:SetAlpha(n) self.alpha=n end
+          function bg:OnFrame(delta) self.alpha=delta end
+          controls.bg=bg
+      end
+    )");
+    Run("CreateUI() running=true bg:OnFrame(1)");
+    EXPECT_EQ(Num("return bg.alpha"), 0);
+    Run("Set('griff') bg:OnFrame(1)");
+    EXPECT_EQ(Num("return bg.alpha"), 1);
+  }
+
+  TEST_F(LuaGriffWheel, DetailCaptureDoesNotOpenOnHoverOrChangeProfileOptions)
+  {
+    LoadFile(std::string(SCFA_HOOK_LUA_DIR) + "/ui/game/unitviewdetail.lua", R"(
+      local options = {gui_render_armament_detail=0}
+      function OriginalOption() return options.gui_render_armament_detail end
+      function Show(bp) shown=bp end
+      function CreateLines(c,b) c.stock=b end
+      function WrapAndPlaceText(bp,builder,id,c)
+          assert(options.gui_render_armament_detail==1)
+          if bp.fail then error('fixture') end
+          CreateLines(c,{{lines={'DPS'}}})
+      end
+    )");
+    Run("Show('classic') running=true Show('closed')");
+    EXPECT_TRUE(Bool("return shown=='classic' and not preview and not info"));
+    Run("info=true Show('preview')");
+    EXPECT_TRUE(Bool("return preview=='preview' and shown=='classic'"));
+    EXPECT_EQ(Str("return GriffDetailBlocks({}, {})[1].lines[1]"), "DPS");
+    EXPECT_EQ(Num("return OriginalOption()"), 0);
+    Run("ok=pcall(GriffDetailBlocks,{fail=true},{}) stock={} CreateLines(stock,'normal')");
+    EXPECT_TRUE(Bool("return not ok and OriginalOption()==0 and stock.stock=='normal'"));
+  }
 } // namespace

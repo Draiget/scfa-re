@@ -129,6 +129,25 @@ namespace
     function Width(control) return rawget(control, 'Width')[4]() end
   )";
 
+  TEST_F(LuaUiScale, WheelOnTabletUsesOnlyAutomaticMatchScale)
+  {
+    Run(kPhone);
+    Run(R"(
+      Window(2560, 1536, 1.875)
+      options.touch_scheme='griff_radial'
+      function Touch_SetHud(value) hud=value end
+    )");
+    Start();
+    Run("BeginScreen(false)");
+    EXPECT_EQ(Num("return layout"), 1.75);
+    EXPECT_EQ(Num("return hud"), 1.75);
+    EXPECT_EQ(Num("return options.ui_scale"), 1.25);
+    Run("options.touch_scheme='griff_enhanced' BeginScreen(false)");
+    EXPECT_EQ(Num("return layout"), 1.25);
+    Run("options.touch_scheme='griff_radial' options.ui_scale_auto=false BeginScreen(false)");
+    EXPECT_EQ(Num("return layout"), 1.25);
+  }
+
   TEST_F(
     LuaUiScale,
     ExistingProfileInheritsTheOldScaleOnlyOnce

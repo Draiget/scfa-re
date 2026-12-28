@@ -39,6 +39,7 @@ local EDGE, SIDE = 7, 48
 --- The frame of Griff's own buttons: dark glass in a steel rim with cyan marks on its sides, drawn at 112 pixels a
 --- side for the screens of phones and tablets and laid at FAF's order buttons' size, SIDE.
 local KEY_FRAME = '/scfa/textures/ui/griff-key.dds'
+local WheelMode = import('/scfa/modules/lua/ui/griff/griffmode.lua')
 --- FAF's glow over an order button under the mouse (orders.lua CreateOrderGlow): it pulses up to its brightest and back
 --- at this rate a second.
 local GLOW, GLOW_RATE = 0.4, 1.2
@@ -397,6 +398,11 @@ function Create(parent)
         icon:DisableHitTest()
         table.insert(groups.icons, icon)
     end
+    groups.squad = Bitmap(groups, '/scfa/textures/ui/griff-group.dds')
+    LayoutHelpers.SetDimensions(groups.squad, 34, 34)
+    LayoutHelpers.AtCenterIn(groups.squad, groups)
+    groups.squad:DisableHitTest()
+    groups.squad:SetAlpha(0)
     OnPress(groups, function() groupsShown = not groupsShown end)
 
     -- A failure costs Time alone, not the rail.
@@ -637,6 +643,13 @@ function Frame(opened, delta, anchors, hidden, colour, queues, windows)
     Look(pieces.tick, Bit(TICK_HELD), false, delta)
     Look(pieces.cross, Bit(CROSS_HELD), false, delta)
     Look(pieces.tickplus, Bit(TICK_PLUS_HELD), false, delta)
+    if pieces.wheel ~= WheelMode.running then
+        pieces.wheel = WheelMode.running
+        pieces.groups.squad:SetAlpha(pieces.wheel and 1 or 0)
+        for _, icon in pieces.groups.icons do
+            icon:SetAlpha(pieces.wheel and 0 or 1)
+        end
+    end
     if colour and colour ~= '' and pieces.colour ~= colour then
         for _, icon in pieces.groups.icons do
             icon:SetColorMask(colour)

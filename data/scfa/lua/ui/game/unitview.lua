@@ -364,3 +364,26 @@ do
         ScfaLayoutUnitView()
     end
 end
+
+-- The compact rollover also follows selections without a mouse. The wheel
+-- has its own explicit Info button. Outside it, FAF owns the frame as usual.
+if rawget(_G, 'Touch_Screen') and Touch_Screen() then
+    local mode = import('/scfa/modules/lua/ui/griff/griffmode.lua')
+    local originalCreate = CreateUI
+    function CreateUI()
+        originalCreate()
+        local bg = controls.bg
+        local update = bg and bg.OnFrame
+        if update then
+            bg.OnFrame = function(self, delta)
+                if mode.running then
+                    if self:GetAlpha() > 0 then
+                        self:SetAlpha(0, true)
+                    end
+                else
+                    return update(self, delta)
+                end
+            end
+        end
+    end
+end

@@ -300,6 +300,7 @@ namespace
     void Deselect() override;
     void TwoAgain(float x, float y) override;
     bool OnGriff(float x, float y) override;
+    bool OnSelectedUnit(float x, float y) override;
     std::uint64_t OnCircle(float x, float y) override;
     void TakeCircle(std::uint64_t circle) override;
     void GriffTap() override;
@@ -781,6 +782,11 @@ namespace
       ReadGriff();
       return mHandle.Shown() && (RailCounting() & TouchInput::kRailBox) == 0 &&
         platform::touch::Hypot(x - mHandle.X(), y - mHandle.Y()) <= HandleRadius() + kHandleTouchMm * Millimetre();
+    }
+
+    [[nodiscard]] bool OnSelectedUnit(const float x, const float y) const
+    {
+      return mGriffPolling && moho::griff::input::OnSelectedUnit(PictureX(x), PictureY(y));
     }
 
     /// Griff Enhanced: the group whose circle is under this place, 0 for none.
@@ -1720,6 +1726,11 @@ namespace
   )
   {
     return mLayer.OnHandle(x, y);
+  }
+
+  bool GameMouse::OnSelectedUnit(const float x, const float y)
+  {
+    return mLayer.OnSelectedUnit(x, y);
   }
 
   std::uint64_t GameMouse::OnCircle(

@@ -580,6 +580,9 @@ namespace
     std::vector<moho::griff::groups::Icon> places;
     std::vector<std::uint64_t> numbers;
     bool selection = false;
+    // Wheel layout only. Keep the gaps in a formation free for camera drags.
+    std::vector<moho::griff::groups::Icon> members;
+    moho::griff::place::FreeMap map;
   };
 
   std::mutex gHandleMutex;
@@ -634,6 +637,7 @@ namespace
   /// thread.
   struct Selection
   {
+    bool direct = false;
     int count = 0;
     float middleX = 0;
     float middleY = 0;
@@ -1507,9 +1511,31 @@ namespace
         units = gCrowd.further->KeptClear(units, selection.middleX, selection.middleY, gCrowdReach.load());
       }
       // Where the selection is one group whose circle takes the drag, the handle would be the same thing twice.
-      const Handle handle = selection.count > 0 && !drafting && !circles.selection
+      const Handle handle = selection.count > 0 && !drafting && !circles.selection && !selection.direct
         ? Place(free, selection.count, selection.middleX, selection.middleY, units, selection.view)
         : Handle{};
+      if (selection.direct && selection.count > 0 && !drafting && !CommandModeArmed()) {
+        MapView map;
+        auto* const session = moho::WLD_GetActiveSession();
+        if (session != nullptr && MapOf(mainMap, map)) {
+          circles.map = free;
+          circles.members.reserve(selection.count);
+          const float reach = gTouchRadius.load();
+          for (moho::UserEntity* const entity : session->GetSelection()) {
+            auto* const unit = entity != nullptr ? entity->IsUserUnit() : nullptr;
+            if (unit == nullptr || unit->IsDead() || unit->GetAttachmentParent() != nullptr) {
+              continue;
+            }
+            auto seen = unit->GetInterpolatedPosition(session->mTimeSinceLastTick);
+            seen.y += moho::ShownIconLift(*unit, *map.view->GetCamera());
+            float x = 0;
+            float y = 0;
+            if (Project(map, seen.x, seen.y, seen.z, x, y) && free.Free(x, y)) {
+              circles.members.push_back({x, y, reach});
+            }
+          }
+        }
+      }
       if (drafting) {
         PublishDraft(free, mainMap);
       }
@@ -1541,6 +1567,7 @@ namespace
       selection.units = Box{number(4), number(5), number(6), number(7)};
       selection.viewKnown = true;
       selection.view = Box{number(8), number(9), number(10), number(11)};
+      selection.direct = lua_gettop(lua) >= 12 && lua_toboolean(lua, 12) != 0;
     }
     gSelection = selection;
     return 0;
@@ -5960,6 +5987,15 @@ moho::griff::input::Handle moho::griff::input::HandleNow()
   handle.stroke = static_cast<int>(answer >> 32);
   handle.strokeEnd = static_cast<int>(answer & 0xFFFFFFFF);
   return handle;
+}
+
+bool moho::griff::input::OnSelectedUnit(const int x, const int y)
+{
+  const std::lock_guard<std::mutex> lock(gHandleMutex);
+  const float px = static_cast<float>(x);
+  const float py = static_cast<float>(y);
+  return gOn.load() && !gCircles.members.empty() && gCircles.map.Free(px, py) &&
+    moho::griff::groups::IconAt(gCircles.members, px, py, 0) >= 0;
 }
 
 std::uint64_t moho::griff::input::CircleAt(

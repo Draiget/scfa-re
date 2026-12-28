@@ -117,10 +117,10 @@ end
 
 --- The selection's units on the screen, in the picture's pixels: their middle and the box they take, with their sizes
 --- (a factory is large on the screen), and the map's view again; with nothing selected the view's own report stands.
-local function Report()
+local function Report(direct)
     local view = WorldView.viewLeft
     local units = view and GetSelectedUnits()
-    if not units then
+    if not units or not units[1] then
         return
     end
     local left, top, right, bottom = view.Left(), view.Top(), view.Right(), view.Bottom()
@@ -136,7 +136,8 @@ local function Report()
         minY, maxY = math.min(minY, unitTop), math.max(maxY, unitBottom)
     end
     Griff_Box(count, left + sumX / sampled, top + sumY / sampled, left + minX, top + minY, left + maxX, top + maxY, left,
-        top, right, bottom)
+        top, right, bottom, direct)
+    return units
 end
 
 -- --- The camera ------------------------------------------------------------------------------------------------------
@@ -835,6 +836,15 @@ function Start(parent)
     -- the draft is open (each GetCommandQueue makes a table of the unit's orders).
     local queuing, queues, queuesAge = true, false, QUEUES_EVERY
     local colour = false
+    local mode = import('/scfa/modules/lua/ui/griff/griffmode.lua')
+    local wheel, wheelFailed
+    local function WheelFrame(hidden, delta, selected)
+        if not wheel then
+            wheel = import('/scfa/modules/lua/ui/griff/griffwheel.lua')
+            wheel.Create(import('/lua/ui/game/borders.lua').GetMapGroup())
+        end
+        wheel.Frame(openedSaid, hidden, delta, selected)
+    end
     -- Griff's pieces in FAF's UI, on the map's group as FAF's own panels: in the game Griff plays only.
     if Griff_Wanted() then
         local made, failure = pcall(Hud.Create, import('/lua/ui/game/borders.lua').GetMapGroup())
@@ -844,6 +854,10 @@ function Start(parent)
         end
     end
     reporter.OnFrame = function(self, delta)
+        if wheel and (not mode.running or not mode.Active()) then
+            wheel.Close()
+            wheel = nil
+        end
         if reportingMenuBoxes then
             local ok, problem = pcall(ReportMenuBoxes)
             if not ok then
@@ -868,10 +882,13 @@ function Start(parent)
             end
             Griff_Box(0)
         end
+        local selected
         if reporting and not hidden then
-            local ok, problem = pcall(Report)
-            if not ok then
-                WARN('Griff: ' .. tostring(problem))
+            local ok, result = pcall(Report, mode.running)
+            if ok then
+                selected = result
+            else
+                WARN('Griff: ' .. tostring(result))
                 reporting = false
             end
         end
@@ -914,6 +931,17 @@ function Start(parent)
             if not ok then
                 WARN('Griff: hud: ' .. tostring(problem))
                 showing = false
+            end
+        end
+        if not wheelFailed and mode.Active() then
+            local ok, problem = pcall(WheelFrame, hidden, delta, selected)
+            if not ok then
+                WARN('Griff: wheel: ' .. tostring(problem))
+                if wheel then
+                    pcall(wheel.Close)
+                    wheel = nil
+                end
+                wheelFailed = true
             end
         end
         if grouping then
@@ -963,6 +991,10 @@ function Start(parent)
             Touch_SetMenuBoxes()
         end
         menuBoxesSaid = {}
+        if wheel then
+            mode.CloseInfo()
+            mode.running = false
+        end
         Griff_Ended()
     end
     reporter:SetNeedsFrameUpdate(true)
