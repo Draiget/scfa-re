@@ -40,6 +40,7 @@
     <string name="share_bad_pin">Введите шесть цифр PIN-кода</string>
     <string name="share_have_all">Файлы уже на месте. Используйте «ПК / UI-моды» или «Проверить файлы», чтобы обновить их</string>
     <string name="share_not_local">%1$s не в локальной сети: передавать файлы может только ПК в вашей сети</string>
+    <string name="share_not_allowed">Android не пускает приложение в локальную сеть, поэтому оно не может связаться с ПК. Чтобы разрешить: настройки Android, «Приложения», это приложение, «Разрешения», «Устройства поблизости»</string>
     <string name="share_logs">Поделиться логом</string>
     <string name="reset_graphics">Сбросить графику</string>
     <string name="reset_graphics_text">Вернуть настройки графики к подходящим для этого устройства? Звук, управление и остальное сохранятся.</string>

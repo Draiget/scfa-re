@@ -70,6 +70,8 @@ public class SetupActivity extends Activity {
     private static final int CHOSE_STORAGE = 2;
     private static final int CHOSE_QR = 3;
     private static final int REQ_NOTIFICATIONS = 3;
+    /** The answer about the local network (LocalNetwork). */
+    private static final int REQ_LOCAL_NETWORK = 4;
     private static final String STATE_PENDING_STORAGE_PICK = "pendingStoragePick";
     private static final String STATE_QR_FOR_VERIFY = "qrForVerify";
 
@@ -83,6 +85,7 @@ public class SetupActivity extends Activity {
     private boolean hasCamera;
     private String appliedLocales;
     private boolean busy;
+    private Runnable afterAnswer; // what waits for the answer about the local network
     private boolean askedNotifications;
     private boolean pendingStoragePick;
     private boolean qrForVerify;
@@ -216,6 +219,41 @@ public class SetupActivity extends Activity {
                 }
             }
             return WindowInsets.CONSUMED;
+        });
+    }
+
+    /** Runs `then` once the player has answered whether the app may reach the local network, at once when it may. */
+    private void askLocalNetwork(Runnable then) {
+        if (LocalNetwork.allowed(this)) {
+            then.run();
+        } else if (afterAnswer == null) { // a second tap while Android asks changes nothing
+            afterAnswer = then;
+            LocalNetwork.ask(this, REQ_LOCAL_NETWORK);
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
+        super.onRequestPermissionsResult(requestCode, permissions, results);
+        if (requestCode != REQ_LOCAL_NETWORK) {
+            return;
+        }
+        LocalNetwork.remember(this, results);
+        if (afterAnswer != null) { // null in a page that Android made anew while it asked: it began from the start
+            Runnable then = afterAnswer;
+            afterAnswer = null;
+            then.run();
+        }
+    }
+
+    /** Runs `take`, which reaches a computer on the local network, or says why it can't. */
+    private void onLocalNetwork(Runnable take) {
+        askLocalNetwork(() -> {
+            if (LocalNetwork.allowed(this)) {
+                take.run();
+            } else {
+                tell(getString(R.string.share_not_allowed));
+            }
         });
     }
 
@@ -438,7 +476,7 @@ public class SetupActivity extends Activity {
             askAllFilesAccess(false);
             return;
         }
-        startActivityForResult(new Intent(this, QrScanActivity.class), CHOSE_QR);
+        onLocalNetwork(() -> startActivityForResult(new Intent(this, QrScanActivity.class), CHOSE_QR));
     }
 
     private void openStorageTreePicker() {
@@ -642,6 +680,10 @@ public class SetupActivity extends Activity {
         if (busy || !GameFiles.storageAccessible(this)) {
             return;
         }
+        onLocalNetwork(() -> showComputers(forVerify));
+    }
+
+    private void showComputers(boolean forVerify) {
         Dialog dialog = new Dialog(this, R.style.Setup_Dialog);
         dialog.setContentView(R.layout.dialog_computer);
         Window window = dialog.getWindow();
@@ -937,8 +979,8 @@ public class SetupActivity extends Activity {
         }
         String given = link.getQueryParameter("pin");
         String pin = given != null ? given : "";
-        receive(pc.host, pc.port, pin, PcShare.Unfinished.withMods(PcShare.Unfinished.get(this), pc.host, pin,
-            !PhoneMods.any(GameFiles.home(this))));
+        onLocalNetwork(() -> receive(pc.host, pc.port, pin, PcShare.Unfinished.withMods(PcShare.Unfinished.get(this),
+            pc.host, pin, !PhoneMods.any(GameFiles.home(this)))));
     }
 
     /**
@@ -1650,8 +1692,17 @@ public class SetupActivity extends Activity {
         return GameFiles.ready(this, GameFiles.Kind.FA) && GameFiles.ready(this, GameFiles.Kind.FAF);
     }
 
-    /** Into the game: the engine's own files in place first, then the game's activity in this task. */
+    /** Into the game. Until the player says no it asks about the local network, for games with players there. */
     private void play() {
+        if (LocalNetwork.refused(this)) {
+            startGame();
+        } else {
+            askLocalNetwork(this::startGame);
+        }
+    }
+
+    /** The engine's own files in place first, then the game's activity in this task. */
+    private void startGame() {
         new Thread(() -> {
             try {
                 GameFiles.prepareEngine(this);

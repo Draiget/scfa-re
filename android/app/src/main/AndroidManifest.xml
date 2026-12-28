@@ -16,6 +16,8 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Hearing a computer's share announce itself (PcShare.Finder): many phones drop multicast without this lock. -->
     <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
+    <!-- A computer's share and the players on the same network: since Android 17 the player is asked (LocalNetwork). -->
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
     <!-- Optional: only requested when the player picks a shared folder outside app data so files survive reinstalls. -->
     <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
     <!-- Optional: only requested when the player taps Scan QR to read the PC's Share to phone code in-app. -->
