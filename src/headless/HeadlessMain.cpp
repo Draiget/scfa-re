@@ -64,7 +64,7 @@ namespace
 {
   // Exit codes: 0 every recorded checksum matched and the replay reached its end; 1 at least
   // one mismatch; 2 the replay did not reach its end in time; 3 a crash or fatal error;
-  // 4 bad arguments or the replay could not be loaded.
+  // 4 bad arguments, or the replay could not be loaded or needs sim fixes this build doesn't have.
   constexpr int kExitMatched = 0;
   constexpr int kExitMismatch = 1;
   constexpr int kExitIncomplete = 2;
@@ -374,6 +374,7 @@ namespace
       "                            that process, which started it, does (issue #720)\n"
       "  --make-seat-key           no game: makes a seat key in the file /rejoinkeyfile names and prints its\n"
       "                            public half, for a match file's MatchSeatKeys (issue #725)\n"
+      "  --play-missing-fixes      play a recording that needs sim fixes this build doesn't have, and desyncs\n"
       "  --checksum-period <n>     sim_ChecksumPeriod for this run (default: "
       "the game's, 50)\n  --lead <n>                beats the sim may run ahead (sim_ReplayLead, default 10)\n  --pace "
       "<ms>               one beat per this many ms, as a live game plays (100 is speed 0); time a late\n              "
@@ -726,6 +727,7 @@ int HEADLESS_Main(
   (void)ReadIntOption("--loopback-dr", options.loopbackDeadReckoning, bad);
   (void)ReadIntOption("--loopback-turns", options.loopbackTurnTolerance, bad);
   (void)ReadIntOption("--checksum-period", options.checksumPeriod, bad);
+  options.playMissingFixes = moho::CFG_GetArgOption("--play-missing-fixes", 0, nullptr);
   (void)ReadIntOption("--lead", options.replayLead, bad);
   (void)ReadIntOption("--pace", options.paceMs, bad);
   (void)ReadIntOption("--timeout", options.timeoutMinutes, bad);

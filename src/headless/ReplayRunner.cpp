@@ -620,6 +620,15 @@ namespace scfa::headless
       result.error = "focus army out of range (the replay has " + std::to_string(armyCount) + " armies)";
       return result;
     }
+    // Before the load, so nobody waits for a game that says nothing about this build.
+    if (
+      const std::string missing = moho::SCFA_MissingSimFixes(moho::SCFA_SessionScenarioText(*sessionInfo));
+      !missing.empty() && !options.playMissingFixes && !liveLockstep && !liveRejoin
+    ) {
+      result.error = "the recording plays with sim fixes this build doesn't have (" + missing +
+        "), so it would desync; --play-missing-fixes plays it all the same";
+      return result;
+    }
 
     // A replay's mods load from the folders its header names, whatever those hold. Another version of a mod plays out
     // of sync from the first beats, which reads as a desync of this build, so it is refused with both versions named.
