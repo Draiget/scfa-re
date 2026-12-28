@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // Host tests of the cheaper forms of the full-view passes: the engine's HLSL runs on a software Direct3D 11 device
 // (WARP) once as it was and once as the switch makes it, over the same made-up frame, and the two pictures are
-// compared. ren_SkySimRows, ren_CloudsSkipEmpty, ren_AtmospherePack, ren_AtmosphereQuads,
+// compared. ren_SkySimRows, ren_CloudsSkipEmpty, ren_CloudsQuads, ren_AtmospherePack, ren_AtmosphereQuads,
 // ren_AtmosphereSunTiles, ren_HdrUiCut, ren_HdrUiRect, ren_OutputDirect, ren_TaaTiles, ren_WeatherSurfaceTiles,
 // ren_WeatherSnowQuads, ren_GrassCullView, ren_GrassCarpetFar, ren_GrassDecalCopies, ren_GrassFrameDirect.
 
@@ -668,6 +668,50 @@ TEST(
       }
     }
   }
+}
+
+// The blend up with samples shared by 2x2 pixels gives what reading all of them at every pixel gives.
+TEST(
+  FrameChainShaderTests,
+  CloudsBlendedInQuadsAreTheSame
+)
+{
+  ASSERT_NE(TheGpu().device, nullptr);
+  constexpr int kAcross = (kWidth + 1) / 2;
+  constexpr int kDown = (kHeight + 1) / 2;
+  const std::string shared = std::string(moho::kQuadShareShaderHelpers) + kSky + moho::kSkySimQuadsShaderSource;
+  float worst = 0.0f;
+  int cloudy = 0;
+  for (const float pitch : {-0.2f, 0.0f, 0.2f}) {
+    Sky sky(pitch);
+    const Buffer noise = CloudNoise(sky);
+    sky.bindings.reads[3] = noise.read.Get();
+    sky.bindings.constants[16] = static_cast<float>(kLeft & ~1); // blocks start at even pixels
+    sky.bindings.constants[17] = static_cast<float>(kTop & ~1);
+    sky.bindings.constants[36] = 48.0f;
+    ASSERT_TRUE(moho::QuadsShareSamples(kLeft & ~1, kTop & ~1, 2, 0, 0));
+    const Buffer terms = TheGpu().MakeBuffer(16U, static_cast<std::size_t>(kAcross * kDown));
+    Bindings march = sky.bindings;
+    march.writes[0] = terms.write.Get();
+    TheGpu().Dispatch(kSky, "CloudsHalfCS", march, kAcross, kDown);
+    Bindings up = sky.bindings;
+    up.reads[1] = terms.read.Get();
+    const std::vector<Colour> before = Filled({0.2f, 0.4f, 0.6f, 0.8f});
+    const std::vector<Colour> every = TheGpu().Draw(kSky, "SkyVS", "CloudsUpPS", up, before);
+    const std::vector<Colour> some = TheGpu().Draw(shared, "SkyVS", "CloudsUpInQuadsPS", up, before);
+    ASSERT_EQ(every.size(), some.size());
+    for (std::size_t i = 0; i < every.size(); ++i) {
+      // as blended: the colour counts by its opacity
+      const float r = every[i].r * every[i].a - some[i].r * some[i].a;
+      const float g = every[i].g * every[i].a - some[i].g * some[i].a;
+      const float b = every[i].b * every[i].a - some[i].b * some[i].a;
+      worst = std::max({worst, std::abs(r), std::abs(g), std::abs(b), std::abs(every[i].a - some[i].a)});
+      cloudy += every[i].a != 0.8f ? 1 : 0;
+    }
+  }
+  std::printf("clouds in quads: at most %.5f of 255 apart, %d cloudy pixels\n", worst * 255.0f, cloudy);
+  EXPECT_GT(cloudy, 500);
+  EXPECT_LT(worst, 0.4f / 255.0f); // a pixel at the edge of a cloud may be left out on one side: under 1/1000 cover
 }
 
 // The clouds marched and blended in their rows alone are the clouds of the whole view.

@@ -37,6 +37,7 @@ namespace moho
   extern int ren_SkySim;
   extern int ren_Clouds;
   extern int ren_CloudsHalf;
+  extern int ren_CloudsQuads;
   extern int ren_CloudsSkipEmpty;
   extern float ren_CloudShadows;
   extern int ren_SkySimDecals;
@@ -116,6 +117,7 @@ namespace moho
     std::shared_ptr<scfa::gal::GpuProgram> mCloudsProgram;
     std::shared_ptr<scfa::gal::GpuProgram> mCloudsHalfProgram; // ren_CloudsHalf: the march
     std::shared_ptr<scfa::gal::GpuProgram> mCloudsUpProgram;   // and the blend up
+    std::shared_ptr<scfa::gal::GpuProgram> mCloudsUpInQuads;   // ren_CloudsQuads
     std::shared_ptr<scfa::gal::GpuBuffer> mCloudTerms;
     std::shared_ptr<scfa::gal::GpuProgram> mShadowProgram;
     std::shared_ptr<scfa::gal::GpuProgram> mShadowBlendProgram;

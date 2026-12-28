@@ -789,4 +789,58 @@ float4 CloudShadowPS(float4 position : SV_Position) : SV_Target
     return float4(factor.xxx, 1.0);
 }
 )hlsl";
+
+  /** `CloudsUpPS` with its samples shared by a 2x2 block of pixels; goes after QuadShare.h's helpers and the source. */
+  inline constexpr char kSkySimQuadsShaderSource[] = R"hlsl(
+// ren_CloudsQuads: `CloudsUpPS` where the four pixels of a block lie between the same samples (QuadShare.h): each reads
+// four of the sixteen and weighs them for all four.
+float4 CloudsUpInQuadsPS(float4 position : SV_Position) : SV_Target
+{
+    const int2 size = int2(ceil(ViewRect.zw * 0.5));
+    const uint2 place = uint2(position.xy) & 1u;
+    const float2 turn = QuadTurn(place);
+    const int2 base = (int2(position.xy) - int2(ViewRect.xy)) >> 1;
+    const int2 first = int2(place) * 2 - 1; // this pixel's two columns and two rows, from `base`
+    // what they count by their distance from the block's two columns and two rows of pixels, this pixel's own first
+    float2 byColumn[2];
+    float2 byRow[2];
+    [unroll]
+    for (uint side = 0; side < 2; ++side) {
+        const float2 at = float2(place ^ side) * 0.5;
+        const float2 dx = at.x - float2(first.x, first.x + 1);
+        const float2 dy = at.y - float2(first.y, first.y + 1);
+        byColumn[side] = exp(-0.7 * dx * dx);
+        byRow[side] = exp(-0.7 * dy * dy);
+    }
+    float4 sums[4]; // in QuadTotal's order
+    [unroll]
+    for (uint k = 0; k < 4; ++k) {
+        sums[k] = 0.0;
+    }
+    [unroll]
+    for (int y = 0; y < 2; ++y) {
+        [unroll]
+        for (int x = 0; x < 2; ++x) {
+            const int2 cell = clamp(base + first + int2(x, y), int2(0, 0), size - 1);
+            const float4 clouds = MultiScatterTable[cell.y * size.x + cell.x];
+            [unroll]
+            for (uint to = 0; to < 4; ++to) {
+                sums[to] += clouds * (byColumn[to & 1][x] * byRow[to >> 1][y]);
+            }
+        }
+    }
+    const float4 total = QuadTotal(sums, turn);
+    // all sixteen weights: the four columns' sum times the four rows'
+    const float4 steps = float4(-1.0, 0.0, 1.0, 2.0);
+    const float4 across = float(place.x) * 0.5 - steps;
+    const float4 down = float(place.y) * 0.5 - steps;
+    const float weight = dot(exp(-0.7 * across * across), 1.0) * dot(exp(-0.7 * down * down), 1.0);
+    const float4 clouds = total / weight;
+    const float opacity = 1.0 - clouds.w;
+    if (opacity <= 1.0e-3) {
+        discard;
+    }
+    return float4(Encode(max(clouds.rgb, 0.0) / opacity), opacity);
+}
+)hlsl";
 } // namespace moho

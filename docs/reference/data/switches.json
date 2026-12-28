@@ -6082,6 +6082,19 @@
   },
   {
    "names": [
+    "ren_CloudsQuads"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "With `ren_CloudsHalf`: the soft filter that blends the clouds up takes sixteen samples a pixel, and the four pixels of a 2x2 block have the same sixteen. 1: each of the four reads four of them, weighs them for the whole block, and they trade their sums by screen derivatives; the clouds are the same but for the rounding of the sums. 0: every pixel reads all sixteen. A view at an odd pixel draws as with 0. Direct3D 12 and Vulkan",
+   "group": "Sky, fog and weather"
+  },
+  {
+   "names": [
     "ren_CloudsSkipEmpty"
    ],
    "kind": "console variable",
