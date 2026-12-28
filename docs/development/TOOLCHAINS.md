@@ -110,7 +110,7 @@ One repository setting belongs to it: Settings, Actions, General, "Allow GitHub 
 
 **A known hole:** the job runs with the code of `master` alone, and the line that says so stands in the workflow itself. Who may push a branch here can start the workflow from it without that line. That gives them nothing new, as the same right lets them push to those branches; only an environment that `master` alone may use would close it.
 
-[Dependabot](../../.github/dependabot.yml) raises what has a lock file: actions, npm, Go, Python, Rust and Gradle. It cannot read `tools.cmake`: it knows no CMake and takes no form of one's own.
+[Dependabot](../../.github/dependabot.yml) raises what has a lock file: actions, npm, Go, Python and Gradle. It cannot read `tools.cmake`: it knows no CMake and takes no form of one's own.
 
 ### Known vulnerabilities
 

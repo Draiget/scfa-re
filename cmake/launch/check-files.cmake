@@ -318,7 +318,7 @@ endfunction()
 # Sets <out> to the commands of the workflow's <text>: from each `run`, those that start a program of ours or a tool
 # that builds or tests, else the whole of it as one.
 function(commands_of out text)
-  set(programs "^(cmake|ctest|python|python3|node|go|cargo|bash|sh|pwsh|powershell|[.]/[^ ]+|bin/[^ ]+|build/[^ ]+)( |$)")
+  set(programs "^(cmake|ctest|python|python3|node|go|bash|sh|pwsh|powershell|[.]/[^ ]+|bin/[^ ]+|build/[^ ]+)( |$)")
   string(REGEX REPLACE "\\\\\n *" "" text "${text}")
   # Letters that a list would take as its own.
   string(REPLACE ";" "<semicolon>" text "${text}")

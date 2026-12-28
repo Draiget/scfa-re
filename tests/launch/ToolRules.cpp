@@ -931,7 +931,7 @@ namespace
       "neither a digest nor"
     );
     without(
-      "UNCHECKED \"rustup fetches it, and compares it with the digests in Rust's own list\"", "UNCHECKED \"later\""
+      "UNCHECKED \"the SDK manager of Google fetches it and compares its own list of digests\"", "UNCHECKED \"later\""
     );
     without(ValueOf(ToolsOf(Checkout()), "ALL redis"), "redis:7");
   }

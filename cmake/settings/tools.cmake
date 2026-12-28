@@ -184,12 +184,6 @@ scfa_tool(ALL node RELEASE 26.15.1
   URL linux-x64 https://nodejs.org/dist/v<release>/node-v<release>-linux-x64.tar.xz
   FOLDER linux-x64 node-v<release>-linux-x64/bin
   SHA256 linux-x64 382e7f8a496c242fcfa2063d23d7904cb5b0629a6cb059e26548f047511e41ae)
-# Builds and tests the model of the network (tools/netmodel).
-scfa_tool(ALL rust RELEASE 1.101.0
-  FREE "builds or checks, and is in nothing that a player gets"
-  NEWEST github:rust-lang/rust
-  UNASKED "OSV names nothing for the releases with known holes either, by tag and by commit"
-  UNCHECKED "rustup fetches it, and compares it with the digests in Rust's own list")
 # These two draw the pictures of the interface (tools/ui-textures), so they decide the bytes of scfa-ui.nx2.
 scfa_tool(ALL pillow RELEASE 13.0.0
   FREE "draws the pictures of our own interface"

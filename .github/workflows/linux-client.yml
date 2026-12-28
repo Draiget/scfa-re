@@ -13,6 +13,7 @@ on:
       - "tests/**"
       - "tools/linux/**"
       - "tools/plan/**" # the planner of `scfa check --plan` (scfa_plan_tests)
+      - "tools/netmodel/**" # the network model (scfa_netmodel_tests)
       - "tools/difffuzz/**"
       - "tools/setup/**" # scfa-re-setup (scfa_setup_tests)
       - "tools/release-sign/**"

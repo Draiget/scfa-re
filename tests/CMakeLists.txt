@@ -1558,6 +1558,8 @@ endif()
 add_subdirectory(launch)
 # The planner of `scfa check --plan`.
 add_subdirectory(plan)
+# The network model.
+add_subdirectory(netmodel)
 
 # The UI's own pictures (moho/ui/UiArt.cpp, the in-game launcher): icons from SVG elements, rounded boxes, the PNG
 # bytes and the table the texture loader reads them from.

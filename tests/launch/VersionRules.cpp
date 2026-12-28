@@ -86,8 +86,7 @@ namespace
          R"re(|\b(?:npm|pnpm|yarn|npx)\b.*[a-z]@\d\S*)re"
          R"re(|\b(?:apt|apt-get|dnf|yum|apk)\b.* (?:install|add)\b.*[a-z]=\d\S*)re"
          R"re(|\bbrew install\b.*[a-z]@\d\S*)re"
-         R"re(|\b(?:choco|winget|cargo|gem|dotnet tool) install\b.*(?:--version|-v)[ =]\S*\d\S*)re"
-         R"re(|\bcargo install\b.*@\d\S*)re"
+         R"re(|\b(?:choco|winget|gem|dotnet tool) install\b.*(?:--version|-v)[ =]\S*\d\S*)re"
          R"re(|\bInstall-Module\b.*Version +\S*\d\S*)re"
          R"re(|\bsdkmanager\b.*[;-]\d\S*)re"
          R"re(|\bgo install\b.*@v?\d\S*))re"
@@ -95,13 +94,6 @@ namespace
        kToolRow,
        "tools/release/linux/package.sh",
        "pip install wheel==1.2"},
-      {"a release that moves",
-       std::regex(".*"),
-       {"rustup "},
-       std::regex(R"re(\brustup (?:toolchain install|default|update|override set) (stable|beta|nightly)\b)re"),
-       kToolRow,
-       "tools/release/linux/package.sh",
-       "rustup default stable"},
       {"a version that CMake fetches",
        std::regex(R"((.*/)?(CMakeLists\.txt|.*\.cmake))"),
        {"GIT_TAG", "SVN_REVISION", "URL_HASH", "URL_MD5"},
@@ -166,9 +158,8 @@ namespace
       {R"(android/gradle/wrapper/gradle-wrapper\.properties)", {kAddress, kDigest}, "Dependabot raises it", "gradle"},
       {R"(cmake/launch/(linters|replays)/requirements\.txt)", {kDigest}, "Dependabot raises it", "pip"},
       {R"(tools/dashboard/package-lock\.json)", {kAddress}, "Dependabot raises it", "npm"},
-      {R"(tools/netmodel/Cargo\.lock)", {kDigest}, "Dependabot raises it", "cargo"},
       {R"(tests/launch/VersionRules\.cpp)",
-       {"a package in a version, installed by hand", "a release that moves"},
+       {"a package in a version, installed by hand"},
        "the faults that this file plants",
        ""},
       {"tests/.*", {kAddress, kDigest}, "what a test gives to a parser or compares; nothing fetches it", ""},
@@ -228,7 +219,6 @@ namespace
     static const std::vector<Manifest> manifests{
       {R"((.*/)?go\.mod)", "gomod"},
       {R"((.*/)?package\.json)", "npm"},
-      {R"((.*/)?Cargo\.toml)", "cargo"},
       {R"((.*/)?requirements[^/]*\.(txt|in))", "pip"},
       {R"((.*/)?(build|settings)\.gradle(\.kts)?)", "gradle"},
     };
@@ -241,7 +231,8 @@ namespace
     R"(poetry\.lock|uv\.lock|environment\.ya?ml|\.python-version|[^/]*\.(cs|vcx|fs)proj|packages\.config|global\.json|)"
     R"(Directory\.Packages\.props|Gemfile(\.lock)?|composer\.json|pom\.xml|[^/]*\.versions\.toml|flake\.(nix|lock)|)"
     R"(\.tool-versions|\.?mise\.toml|\.nvmrc|\.node-version|\.sdkmanrc|Brewfile|MODULE\.bazel|WORKSPACE|yarn\.lock|)"
-    R"(pnpm-lock\.yaml|bun\.lockb?|deno\.jsonc?|Podfile|Package\.swift|rust-toolchain(\.toml)?|go\.work|[^/]*\.wrap|)"
+    R"(pnpm-lock\.yaml|bun\.lockb?|deno\.jsonc?|Podfile|Package\.swift|Cargo\.(toml|lock)|rust-toolchain(\.toml)?|)"
+    R"(go\.work|[^/]*\.wrap|)"
     R"(xmake\.lua|Chart\.yaml|devcontainer\.json|\.pre-commit-config\.yaml|Jenkinsfile|\.gitlab-ci\.yml|CPM[^/]*\.cmake))";
 
   // ---- Looking ----

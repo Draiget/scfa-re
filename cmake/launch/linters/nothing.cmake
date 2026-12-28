@@ -14,7 +14,7 @@ scfa_lint_nothing(WHY "no maintained linter reads batch files: tests/launch has 
 scfa_lint_nothing(WHY "the game reads its own Lua, whose words a linter for plain Lua takes for mistakes"
   FILES "*.lua")
 scfa_lint_nothing(WHY "programs with a build and tests of their own, which their workflows run"
-  FILES "*.go" go.mod go.sum "*.rs" Cargo.toml Cargo.lock "*.java" "*.kts" "*.properties" "*.ts" "*.js" "*.css"
+  FILES "*.go" go.mod go.sum "*.java" "*.kts" "*.properties" "*.ts" "*.js" "*.css"
     "*.html" "*.pem")
 scfa_lint_nothing(WHY "texts for people, which the review reads"
   FILES "*.md" "*.txt" LICENSE)
