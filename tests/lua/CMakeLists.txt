@@ -99,6 +99,8 @@ add_executable(scfa_lua_tests EXCLUDE_FROM_ALL
   LuaChatPlaceTests.cpp
   LuaReplayEventsTests.cpp
   LuaLobbyPingTests.cpp
+  LuaLobbyPatchNotesTests.cpp
+  LuaLateClickTests.cpp
   LuaLobbyEscTests.cpp
   LuaLobbyIceDebugTests.cpp
   LuaLobbySeatOrderTests.cpp

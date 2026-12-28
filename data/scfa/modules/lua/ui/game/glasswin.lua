@@ -31,22 +31,12 @@ local function Build(parent, W, H, title, win, o)
     win.root = root
     LayoutHelpers.FillParent(root, frame)
     root.Depth:Set(frame:GetTopmostDepth() + 1)
-    -- The motion of the screen under it goes on when this one is gone.
-    local under = Anim.Attached()
-    Anim.Attach(root)
+    Anim.AttachOver(root)
     root.OnDestroy = function(self)
         for _, other in win.covers do
             if not IsDestroyed(other) then
                 other:Destroy()
             end
-        end
-        if under then
-            ForkThread(function()
-                WaitSeconds(0)
-                if not Anim.Attached() and not IsDestroyed(under) then
-                    Anim.Attach(under)
-                end
-            end)
         end
     end
     for other = 0, GetNumRootFrames() - 1 do
