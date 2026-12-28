@@ -1847,6 +1847,7 @@ retentry: // resuming: the frame is already set up
 } // extern "C++"
 
 #include "LuaExecuteLean.inl"
+#include "LuaExecuteTail.inl"
 
 /**
  * Runs Lua bytecode. Returns the first result of the frame that finished when control has to go back to whatever C code
@@ -1857,6 +1858,11 @@ TObject* luaV_execute(
 )
 {
   if (moho::lua_LeanInterpreter) {
+#if SCFA_LUA_TAIL_DISPATCH
+    if (moho::lua_TailDispatch && !moho::lua_LeanInterpreterCheck) {
+      return LuaExecuteTail(L);
+    }
+#endif
     if (moho::lua_LeanHookTable) {
       return moho::lua_LeanInterpreterCheck ? LuaExecuteLean<true, true>(L) : LuaExecuteLean<false, true>(L);
     }

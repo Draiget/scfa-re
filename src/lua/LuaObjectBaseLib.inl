@@ -1448,6 +1448,19 @@ namespace moho
   );
 
   /**
+   * Added in our engine implementation: `lua_TailDispatch`, with `lua_LeanInterpreter`: a function for each instruction
+   * instead of one loop (LuaExecuteTail.inl).
+   */
+  bool lua_TailDispatch = false;
+
+  TConVar<bool> gTConVar_lua_TailDispatch(
+    "lua_TailDispatch",
+    "With lua_LeanInterpreter, run each instruction in a function of its own that jumps to the next one's, so that the "
+    "interpreter's state stays in processor registers (the same results).",
+    &lua_TailDispatch
+  );
+
+  /**
    * Test mode for `lua_LeanInterpreter`: the lean interpreter also notes each instruction's index in
    * its frame, and every call, hook and debug read of a running Lua frame's `savedpc` checks it
    * against the note, logging `LEANPC mismatch` when they differ (set it before the first Lua call).

@@ -1,6 +1,6 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
-// lua_FastBuiltins and lua_InlineNext: the same script gives the same text with and without them.
+// lua_FastBuiltins, lua_InlineNext and lua_TailDispatch: the same script gives the same text with and without them.
 
 #include <algorithm>
 #include <array>
@@ -19,6 +19,7 @@ namespace moho
 {
   extern bool lua_FastBuiltins;
   extern bool lua_InlineNext;
+  extern bool lua_TailDispatch;
 } // namespace moho
 
 namespace
@@ -126,10 +127,12 @@ namespace
     }
 
     std::string With(
-      const bool inPlace
+      const bool inPlace,
+      const bool tail
     )
     {
       SetInPlace(inPlace);
+      moho::lua_TailDispatch = tail;
       return Str(kScript);
     }
 
@@ -137,12 +140,14 @@ namespace
     {
       moho::lua_FastBuiltins = builtins_;
       moho::lua_InlineNext = next_;
+      moho::lua_TailDispatch = tail_;
       LuaFixture::TearDown();
     }
 
   private:
     bool builtins_ = moho::lua_FastBuiltins;
     bool next_ = moho::lua_InlineNext;
+    bool tail_ = moho::lua_TailDispatch;
   };
 
   TEST_F(
@@ -150,9 +155,11 @@ namespace
     SameTextWithAndWithout
   )
   {
-    const std::string plain = With(false);
+    const std::string plain = With(false, false);
     ASSERT_GT(plain.size(), 5000u);
-    EXPECT_EQ(plain, With(true));
+    EXPECT_EQ(plain, With(true, false));
+    EXPECT_EQ(plain, With(false, true));
+    EXPECT_EQ(plain, With(true, true));
   }
 
   // What a call leaves on the stack, stale slots above the top too: the collector reads those. Every case runs on a
