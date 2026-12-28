@@ -665,6 +665,9 @@ set_target_properties(scfa_terrain_check PROPERTIES FOLDER "Tests/Terrain")
 # difffuzz targets on the engine's objects.
 set(SCFA_MATH_DUMP_ENGINE scfa_engine)
 include("${CMAKE_SOURCE_DIR}/tools/difffuzz/dump.cmake")
+if(SCFA_ARCH_X86)
+  include("${CMAKE_SOURCE_DIR}/tools/difffuzz/difffuzz.cmake")
+endif()
 add_subdirectory(remote)
 
 add_subdirectory(memory)
