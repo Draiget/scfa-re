@@ -16,6 +16,20 @@ do
         local fafLaunchFailed = Communications.LaunchFailed
         local fafCreateLaunchStatus = Communications.CreateLaunchStatus
 
+        local langMod
+        local function Lang()
+            if langMod == nil then
+                local ok, m = pcall(import, '/scfa/modules/lua/ui/launcher/lang.lua')
+                langMod = ok and type(m) == 'table' and type(m.T) == 'function' and m or false
+            end
+            return langMod or nil
+        end
+        local function T(text, ...)
+            local m = Lang()
+            if m then return m.T(text, unpack(arg)) end
+            return arg.n > 0 and string.format(text, unpack(arg)) or text
+        end
+
         --- The reason as words: the engine sends a key of FAF's strings (StartSpots) or a sentence of its own.
         local function ReasonText(reasonKey)
             local key = tostring(reasonKey or '')
@@ -23,7 +37,7 @@ do
             local ok, localized = pcall(LOC, text)
             text = ok and localized or text
             if text == '' then
-                text = 'the engine gave no reason'
+                text = T('the engine gave no reason')
             end
             return text
         end
@@ -43,8 +57,7 @@ do
             local shown, why = pcall(function()
                 local UIUtil = import('/lua/ui/uiutil.lua')
                 self.ScfaFailureDialog = UIUtil.ShowInfoDialog(GetFrame(0),
-                    'The game could not start: ' .. reason ..
-                    '\n\nThe other players\' game has started without you. Exit to leave the match.',
+                    T('The game could not start: %s\n\nThe other players\' game has started without you. Exit to leave the match.', reason),
                     '<LOC _Exit>Exit', function()
                         -- The lobby's connections close with it; then the way out (the launcher, or the game ends).
                         pcall(function()

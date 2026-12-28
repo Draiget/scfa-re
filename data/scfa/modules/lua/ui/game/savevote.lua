@@ -12,6 +12,20 @@ local Theme = import('/scfa/modules/lua/ui/launcher/theme.lua')
 local C = Theme.Colors
 local Scale = Theme.Scale
 
+local langMod
+local function Lang()
+    if langMod == nil then
+        local ok, m = pcall(import, '/scfa/modules/lua/ui/launcher/lang.lua')
+        langMod = ok and type(m) == 'table' and type(m.T) == 'function' and m or false
+    end
+    return langMod or nil
+end
+local function T(text, ...)
+    local m = Lang()
+    if m then return m.T(text, unpack(arg)) end
+    return arg.n > 0 and string.format(text, unpack(arg)) or text
+end
+
 local panel = false
 local lastKey = ''
 local resultUntil = 0
@@ -34,7 +48,7 @@ function Available()
         return false, ''
     end
     if IsRanked() then
-        return false, "Ranked games can't be saved."
+        return false, T("Ranked games can't be saved.")
     end
     return ScfaSave_Available()
 end
@@ -148,13 +162,13 @@ local function Build(state)
     LayoutHelpers.FillParent(back, root)
     back.Depth:Set(function() return root.Depth() end)
 
-    local title = state.rehost and 'Save and rehost?' or 'Save the game?'
+    local title = state.rehost and T('Save and rehost?') or T('Save the game?')
     if state.phase == 'saving' then
-        title = 'Saving the game'
+        title = T('Saving the game')
     elseif state.phase == 'saved' then
-        title = 'Game saved'
+        title = T('Game saved')
     elseif state.phase == 'failed' then
-        title = 'No save'
+        title = T('No save')
     end
     local head = Line(root, title, 18, C.text)
     local textLine = state.text or ''
@@ -163,16 +177,16 @@ local function Build(state)
     end
     local above = Line(root, textLine, 13, C.muted, head, 6)
     for _, voter in state.voters or {} do
-        local mark = voter.answer == 'yes' and 'agreed' or (voter.answer == 'no' and 'said no' or 'waiting')
+        local mark = voter.answer == 'yes' and T('agreed') or (voter.answer == 'no' and T('said no') or T('waiting'))
         local color = voter.answer == 'yes' and C.good or (voter.answer == 'no' and C.bad or (C.muted))
-        above = Line(root, (voter.isLocal and (voter.name .. ' (you)') or voter.name) .. ': ' .. mark, 13, color, above, 4)
+        above = Line(root, (voter.isLocal and T('%s (you)', voter.name) or voter.name) .. ': ' .. mark, 13, color, above, 4)
     end
 
     local bottom = above
     testYes = false
     if state.canAnswer then
-        local yes = Theme.Button(root, 'Save', function() ScfaSave_Answer(true) end, 'primary', { width = 160, height = 36 })
-        local no = Theme.Button(root, 'No', function() ScfaSave_Answer(false) end, 'secondary', { width = 160, height = 36 })
+        local yes = Theme.Button(root, T('Save'), function() ScfaSave_Answer(true) end, 'primary', { width = 160, height = 36 })
+        local no = Theme.Button(root, T('No'), function() ScfaSave_Answer(false) end, 'secondary', { width = 160, height = 36 })
         LayoutHelpers.AtLeftIn(yes, root, 18)
         yes.Top:Set(function() return above.Bottom() + Scale(12) end)
         LayoutHelpers.RightOf(no, yes, 12)
@@ -226,10 +240,10 @@ local function BuildDropped(names)
     local back = Theme.Panel(root, C.panel, C.lineStrong)
     LayoutHelpers.FillParent(back, root)
     back.Depth:Set(function() return root.Depth() end)
-    local head = Line(root, table.concat(names, ', ') .. ' dropped out of the game', 16, C.text)
-    local text = Line(root, 'Save the game here and go on in a new lobby, where anyone can take their seat.', 12,
+    local head = Line(root, T('%s dropped out of the game', table.concat(names, ', ')), 16, C.text)
+    local text = Line(root, T('Save the game here and go on in a new lobby, where anyone can take their seat.'), 12,
         C.muted, head, 6)
-    local button = Theme.Button(root, 'Save and rehost', function() Request(true) end, 'primary', { width = 200, height = 36 })
+    local button = Theme.Button(root, T('Save and rehost'), function() Request(true) end, 'primary', { width = 200, height = 36 })
     LayoutHelpers.AtLeftIn(button, root, 18)
     button.Top:Set(function() return text.Bottom() + Scale(12) end)
     root.Height:Set(function() return button.Bottom() - root.Top() + Scale(14) end)

@@ -139,3 +139,32 @@ do
         end
     end
 end
+
+-- Translate engine-added <LOC scfa_...> strings through launcher/lang.lua when the game's strings_db.lua lacks them.
+do
+    local baseLOC = rawget(_G, 'LOC')
+    if type(baseLOC) == 'function' then
+        local langMod
+        local function Translate(text)
+            if langMod == nil then
+                local ok, m = pcall(import, '/scfa/modules/lua/ui/launcher/lang.lua')
+                langMod = ok and type(m) == 'table' and type(m.T) == 'function' and m or false
+            end
+            return langMod and langMod.T(text) or text
+        end
+        function LOC(str)
+            if type(str) == 'string' and string.sub(str, 1, 10) == '<LOC scfa_' then
+                local pos = string.find(str, '>', 11, true)
+                if pos then
+                    local fallback = string.sub(str, pos + 1)
+                    local out = baseLOC(str)
+                    if fallback ~= '' and out == fallback then
+                        return Translate(fallback)
+                    end
+                    return out
+                end
+            end
+            return baseLOC(str)
+        end
+    end
+end
