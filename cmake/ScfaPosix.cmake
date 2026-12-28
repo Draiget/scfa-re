@@ -392,7 +392,7 @@ if(NOT SCFA_PLATFORM_ANDROID OR CMAKE_CROSSCOMPILING_EMULATOR)
     COMMENT "Checking the simulation's arithmetic against tests/sim_math/golden.txt"
     VERBATIM)
 endif()
-add_test(NAME sim_math COMMAND "$<TARGET_FILE:scfa_sim_math_tests>" ${_scfa_sim_math_args})
+add_test(NAME sim_math COMMAND scfa_sim_math_tests ${_scfa_sim_math_args})
 
 # --- scfa_math_types_tests --------------------------------------------------------------
 # The C library's transcendental cases are compared on Windows x64 only.
@@ -405,7 +405,7 @@ if(NOT SCFA_PLATFORM_ANDROID OR CMAKE_CROSSCOMPILING_EMULATOR)
     COMMENT "Checking the geometry types against tests/math_types/golden.txt"
     VERBATIM)
 endif()
-add_test(NAME math_types COMMAND "$<TARGET_FILE:scfa_math_types_tests>" "${_scfa_math_types_golden}")
+add_test(NAME math_types COMMAND scfa_math_types_tests "${_scfa_math_types_golden}")
 
 # --- scfa_math_dump (plan WPR.21) --------------------------------------------------------
 # The difffuzz targets on every scfa_sim object, as Windows builds them on scfa_engine.

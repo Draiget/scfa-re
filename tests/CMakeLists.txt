@@ -510,7 +510,7 @@ if(EXISTS "${_scfa_sim_math_golden}")
     COMMAND "$<TARGET_FILE:scfa_sim_math_tests>" ${_scfa_sim_math_args}
     COMMENT "Checking the simulation's arithmetic against tests/sim_math/golden.txt"
     VERBATIM)
-  add_test(NAME sim_math COMMAND "$<TARGET_FILE:scfa_sim_math_tests>" ${_scfa_sim_math_args})
+  add_test(NAME sim_math COMMAND scfa_sim_math_tests ${_scfa_sim_math_args})
   set_tests_properties(sim_math PROPERTIES LABELS "Existing")
 endif()
 
@@ -542,7 +542,7 @@ if(EXISTS "${_scfa_math_types_golden}")
     COMMAND "$<TARGET_FILE:scfa_math_types_tests>" "${_scfa_math_types_golden}"
     COMMENT "Checking the geometry types against tests/math_types/golden.txt"
     VERBATIM)
-  add_test(NAME math_types COMMAND "$<TARGET_FILE:scfa_math_types_tests>" "${_scfa_math_types_golden}")
+  add_test(NAME math_types COMMAND scfa_math_types_tests "${_scfa_math_types_golden}")
   set_tests_properties(math_types PROPERTIES LABELS "Existing")
 endif()
 
