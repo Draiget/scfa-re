@@ -1895,6 +1895,20 @@ texts.day_night = {
     ko = '게임 중에 해가 뜨고 지며 달빛이 비치는 밤이 옵니다. “From the map”: 제작자가 하루를 설정한 맵에서만. “Always”: 모든 맵에서. 본인에게만 보이고 게임에는 영향을 주지 않으며, 모든 플레이어와 리플레이가 같은 시각을 봅니다.',
     kk = 'Ойын барысында күн шығады, батады, содан кейін айлы түн түседі. «From the map»: тек авторы тәулікті белгілеген карталарда. «Always»: кез келген картада. Тек сізге көрінеді және ойынға әсер етпейді; барлық ойыншылар мен қайталаулар бірдей сағатты көреді.',
 }
+texts.lobby_look = {
+    us = 'In a game whose host picked the weather or the time of day for everyone: On shows the host\'s choice, Off your own Weather and Day and night. It is only a look and never affects the game.',
+    ru = 'В игре, где хост выбрал погоду или время суток для всех: «Вкл.» показывает выбор хоста, «Выкл.» — ваши собственные «Погода» и «День и ночь». Это только внешний вид и не влияет на игру.',
+    de = 'In einem Spiel, dessen Host Wetter oder Tageszeit für alle gewählt hat: „An“ zeigt die Wahl des Hosts, „Aus“ dein eigenes „Wetter“ und „Tag und Nacht“. Das ändert nur das Aussehen und nie das Spiel.',
+    fr = "Dans une partie dont l'hôte a choisi la météo ou l'heure du jour pour tous : activé, le choix de l'hôte s'affiche ; désactivé, vos propres réglages « Météo » et « Jour et nuit ». C'est seulement visuel et sans effet sur la partie.",
+    pl = 'W grze, w której host wybrał pogodę lub porę dnia dla wszystkich: włączone pokazuje wybór hosta, wyłączone twoje własne „Pogoda” oraz „Dzień i noc”. To tylko wygląd, bez wpływu na grę.',
+    es = 'En una partida cuyo anfitrión eligió el clima o la hora del día para todos: activado muestra lo que eligió el anfitrión; desactivado, tus propios «Clima» y «Día y noche». Es solo visual y nunca afecta a la partida.',
+    it = "In una partita in cui l'host ha scelto il meteo o l'ora del giorno per tutti: attivo mostra la scelta dell'host, disattivato i tuoi «Meteo» e «Giorno e notte». È solo un effetto visivo e non influisce mai sulla partita.",
+    cz = 'Ve hře, kde hostitel vybral počasí nebo denní dobu pro všechny: zapnuto ukáže volbu hostitele, vypnuto vaše vlastní „Počasí“ a „Den a noc“. Jde jen o vzhled, hru to nikdy neovlivní.',
+    cn = '当房主为所有人选择了天气或时间时：开启则显示房主的选择，关闭则使用你自己的“天气”和“昼夜”设置。仅影响画面，绝不影响对局。',
+    tw = '當房主為所有人選擇了天氣或時間時：開啟則顯示房主的選擇，關閉則使用你自己的「天氣」和「晝夜」設定。僅影響畫面，絕不影響對局。',
+    ko = '호스트가 모두를 위해 날씨나 시간대를 고른 게임에서: 켜면 호스트의 선택을, 끄면 자신의 “날씨”와 “낮과 밤” 설정을 보여 줍니다. 겉모습일 뿐 게임에는 영향을 주지 않습니다.',
+    kk = 'Хост ауа райын немесе тәулік мезгілін барлығына таңдаған ойында: қосулы болса хост таңдауы, өшірулі болса өзіңіздің «Ауа райы» мен «Күн мен түн» баптауларыңыз көрсетіледі. Бұл тек көрініс, ойынға ешқашан әсер етпейді.',
+}
 texts.hdr_contrast = {
     us = "With HDR lighting on: how far apart the light and the dark parts of the world's picture are. The interface is not changed.",
     ru = 'При включённом HDR-освещении: насколько различаются светлые и тёмные части изображения мира. Интерфейс не меняется.',
@@ -2315,6 +2329,12 @@ local titles = {
     day_night = {
         ru = 'День и ночь', de = 'Tag und Nacht', fr = 'Jour et nuit', pl = 'Dzień i noc', es = 'Día y noche',
         it = 'Giorno e notte', cz = 'Den a noc', cn = '昼夜', tw = '晝夜', ko = '낮과 밤', kk = 'Күн мен түн',
+    },
+    lobby_look = {
+        ru = 'Погода и время от хоста', de = 'Wetter und Zeit vom Host', fr = "Météo et heure de l'hôte",
+        pl = 'Pogoda i pora dnia hosta', es = 'Clima y hora del anfitrión', it = "Meteo e ora dell'host",
+        cz = 'Počasí a čas od hostitele', cn = '房主的天气和时间', tw = '房主的天氣和時間',
+        ko = '호스트의 날씨와 시간', kk = 'Хосттың ауа райы мен уақыты',
     },
     hdr_contrast = {
         ru = 'Контраст', de = 'Kontrast', fr = 'Contraste', pl = 'Kontrast', es = 'Contraste', it = 'Contrasto',

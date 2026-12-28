@@ -18,6 +18,7 @@ local Theme = import('/scfa/modules/lua/ui/launcher/theme.lua')
 local Anim = import('/scfa/modules/lua/ui/launcher/anim.lua')
 local Widgets = import('/scfa/modules/lua/ui/launcher/widgets.lua')
 local Avatars = import('/scfa/modules/lua/ui/launcher/avatars.lua')
+local LobbyWeather = import('/scfa/modules/lua/ui/lobby/lobbyweather.lua')
 local UI = import('/scfa/modules/lua/ui/core/ui.lua')
 local Remaster = import('/scfa/modules/lua/ui/remaster/remaster.lua')
 local Frame = import('/scfa/modules/lua/ui/remaster/frame.lua')
@@ -1306,11 +1307,24 @@ function LobbyView:BuildMap(parent)
     self.mapAgain.Left:Set(left)
     self.mapAgain.Top:Set(function() return self.mapSizeText.Bottom() + Scale(12) end)
     self.mapPlayers = Line(12, C.muted, false, self.mapSizeText, 2)
-    self.mapVersion = Line(12, C.subtle, false, self.mapPlayers, 2)
+    -- The game's weather and time of day (lobbyweather.lua) for everyone to read; a click opens the page to pick them.
+    self.mapWeather = Line(12, C.text, false, self.mapPlayers, 4)
+    self.mapWeatherOver = Theme.HitArea(self.mapWeather, function(_, event)
+        if event.Type == 'MouseEnter' or event.Type == 'MouseExit' then
+            view.mapWeather.over = event.Type == 'MouseEnter'
+            view:PaintWeather()
+        elseif event.Type == 'ButtonPress' and event.Modifiers.Left then
+            Theme.ClickSound()
+            LobbyWeather.Open(view)
+            return true
+        end
+        return false
+    end)
+    self.mapVersion = Line(12, C.subtle, false, self.mapWeather, 4)
     self.mapDescription = {}
     local above = self.mapVersion
     -- As many lines of it as the host's button leaves room for on a low window's small card.
-    for i = 1, self.low and math.max(0, math.min(3, math.floor((size - (self.api.IsHost() and 38 or 0) - 83) / 14))) or 3 do
+    for i = 1, self.low and math.max(0, math.min(3, math.floor((size - (self.api.IsHost() and 38 or 0) - 103) / 14))) or 3 do
         local line = Line(11, C.subtle, false, above, i == 1 and 8 or 1)
         self.mapDescription[i] = line
         above = line
@@ -1420,6 +1434,18 @@ local function DescriptionLines(text, width, count)
         lines[count] = lines[count] .. '...'
     end
     return lines
+end
+
+--- The line of the game's weather and time of day on the map's card: marked for the host and while one is set, lit under the
+--- mouse, as it opens the page.
+function LobbyView:PaintWeather()
+    local options = self.api.GameInfo().GameOptions
+    local line, host = self.mapWeather, self.api.IsHost()
+    if host and self.api.TellWithoutWeather then
+        self.api.TellWithoutWeather()
+    end
+    Theme.SetText(line, LobbyWeather.Short(options, host))
+    Theme.SetColor(line, line.over and C.text or (host or LobbyWeather.Choice(options).set) and C.accent or C.muted)
 end
 
 --- The sim-speed tip over a slot's column (simspeed.lua Describe), the whole game's after a player's.
@@ -1586,6 +1612,8 @@ function LobbyView:RefreshMap()
         Theme.SetText(self.mapName, coming and 'Getting the map' or 'Map not on this computer')
     end
     Theme.SetVisible(self.mapAgain, note and not coming)
+    Theme.SetVisible(self.mapWeather, not (note and not coming)) -- the button's place
+    Theme.SetVisible(self.mapWeatherOver, not (note and not coming))
     -- A line made while another side is open would draw over it: the note waits for this one.
     if self.mapNote.text ~= (note or '') and not self.preview:IsHidden() then
         self.mapNote:SetText(note or '')
@@ -1607,6 +1635,7 @@ function LobbyView:RefreshMap()
         pcall(api.ShowMapPositions, self.preview, self.scenario)
     end
     local host = api.IsHost()
+    self:PaintWeather()
     Theme.SetVisible(self.changeMap, host)
     self.changeMap:SetEnabled(host and Enabled(api.GUI().gameoptionsButton))
     if self.spawnChips then
@@ -2020,7 +2049,7 @@ function LobbyView:OptionRows()
                     local key = ValueKey(value)
                     if key == currentValue or tostring(key) == tostring(currentValue) then
                         text = ValueText(value.text or option.value_text, key)
-                        isDefault = index == option.default
+                        isDefault = index == option.default or LobbyWeather.Idle(option.key, info.GameOptions)
                     end
                 end
                 if not isDefault then
@@ -2255,7 +2284,7 @@ end
 --- has more or fewer seats than this layout is for. Not under a page, a dialog, a list or the main menu, which would
 --- close, nor while a phone's keyboard makes the window lower.
 function LobbyView:LayoutIsOld()
-    for _, page in { self.browser, self.optionsPage, self.modsPage } do
+    for _, page in { self.browser, self.optionsPage, self.modsPage, self.weatherPage } do
         if page and not IsDestroyed(page) then
             return false
         end
