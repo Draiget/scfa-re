@@ -161,7 +161,6 @@ namespace
   constexpr const char* kCameraImplSpinName = "Spin";
   constexpr const char* kCameraImplSpinHelpText = "Camera:Spin(headingRate[,zoomRate])";
   constexpr float kDegreesToRadians = 0.017453292f;
-  constexpr float kPi = 3.1415927f;
   [[maybe_unused]] constexpr float kHalfPi = 1.5707964f;
   constexpr float kTwoPi = 6.2831855f;
   constexpr float kCameraSpinPitchUpperBound = 1.5607964f;
@@ -1168,31 +1167,15 @@ void moho::CameraImpl::TimedMoveInit(
 }
 
 /**
- * Normalizes one angle to [-pi, pi] and unwraps by +/-2pi so it remains
- * closest to a reference heading lane.
+ * The angle, moved by whole turns to within half a turn of the reference heading, however many turns that heading has
+ * made.
  */
 [[nodiscard]] static float NormalizeQuadrantRelative(
   const float angleRadians,
   const float referenceRadians
 ) noexcept
 {
-  float normalized = static_cast<float>(fa::fmod(static_cast<double>(angleRadians), static_cast<double>(kTwoPi)));
-
-  if (normalized < -kPi) {
-    normalized += kTwoPi;
-  } else if (normalized > kPi) {
-    normalized -= kTwoPi;
-  }
-
-  if (std::fabs(normalized - referenceRadians) > kPi) {
-    if (normalized < referenceRadians) {
-      normalized += kTwoPi;
-    } else {
-      normalized -= kTwoPi;
-    }
-  }
-
-  return normalized;
+  return referenceRadians + moho::NormalizeAngleSignedRadians(angleRadians - referenceRadians);
 }
 
 /**
@@ -1553,7 +1536,8 @@ void moho::CameraImpl::UpdateBasis(
 
     // Smoothly return pitch and heading toward their defaults independent of frame rate.
     const float interpolatedPitch = LogZoomInterpolatedPitchRadians(*this, GetMaxZoom());
-    const float headingTarget = (mHeading <= 0.0f) ? -kPi : kPi;
+    // Added in our engine implementation: the nearest south, so the turns of Camera:Spin are not unwound.
+    const float headingTarget = NormalizeQuadrantRelative(kPi, mHeading);
     moho::StepCriticallyDampedSpring(
       mFarPitch, mRevertPitchVelocity, interpolatedPitch, kRevertRotationHalflife, frameSeconds
     );
@@ -1645,9 +1629,7 @@ void moho::CameraImpl::UpdateTargets(
     if (mTargetType == kCameraTargetTypeNoseCam) {
       // NoseCam: derive pitch from the entity orientation plus the saved
       // pitch adjust into `mCurrentPitch`, and derive heading by extracting
-      // the standard quaternion yaw and wrapping it relative to
-      // `mTimedMoveHeading` so the camera does not flip orientation across
-      // the +/-pi boundary.
+      // the standard quaternion yaw.
       const moho::math::Quaternionf& orient = interpolated.orient_;
       mCurrentPitch = moho::COORDS_Pitch(orient) + mNoseCamPitchAdjust;
 
@@ -1658,7 +1640,9 @@ void moho::CameraImpl::UpdateTargets(
       const float headingFromQuat = std::atan2(
         ((orientW * orientY) + (orientX * orientZ)) * 2.0f, 1.0f - (((orientX * orientX) + (orientY * orientY)) * 2.0f)
       );
-      mHeadingZoom = NormalizeQuadrantRelative(headingFromQuat, mTimedMoveHeading);
+      // Added in our engine implementation: wrapped against last frame's target, not the start of the timed move, so a
+      // unit that turns through the opposite of that start does not jump a full turn.
+      mHeadingZoom = NormalizeQuadrantRelative(headingFromQuat, mHeadingZoom);
     }
     return;
   }

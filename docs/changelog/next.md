@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2026-12-28 · up to [`cac83a5`](https://github.com/Draiget/scfa-re/commit/cac83a589070013d1f2ae507c708150ff9826337) · changes since [2026.12.005](2026.12.005.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.005...master)
+On master, in no release yet. Last change 2026-12-28 · up to [`179142e`](https://github.com/Draiget/scfa-re/commit/179142edcd4312c95e3fac5570a66bb8bbf2d78f) · changes since [2026.12.005](2026.12.005.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.005...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 32 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 1 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 17 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 88
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 32 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 1 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 18 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 90
 
 ## Speed
 
@@ -20,6 +20,7 @@ On master, in no release yet. Last change 2026-12-28 · up to [`cac83a5`](https:
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Sun shafts and height fog take less of the graphics card's time. <a href="https://github.com/Draiget/scfa-re/commit/001fd63b0" title="Commit 001fd63"><img src="badges/commit.svg" alt="commit 001fd63" height="14" align="absmiddle"></a>
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Shadows take less of the processor's time where many units are in view. <a href="https://github.com/Draiget/scfa-re/commit/571413723" title="Commit 5714137"><img src="badges/commit.svg" alt="commit 5714137" height="14" align="absmiddle"></a>
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Big battles with Dynamic Lights on run faster. <a href="https://github.com/Draiget/scfa-re/commit/0868bd1d0" title="Commit 0868bd1"><img src="badges/commit.svg" alt="commit 0868bd1" height="14" align="absmiddle"></a>
+- <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Very large battles draw their particle effects together instead of in thousands of small pieces. [#1328](https://github.com/Draiget/scfa-re/pull/1328) <a href="https://github.com/Draiget/scfa-re/commit/179142edc" title="Commit 179142e"><img src="badges/commit.svg" alt="commit 179142e" height="14" align="absmiddle"></a>
 
 ## Gameplay
 
@@ -67,6 +68,7 @@ On master, in no release yet. Last change 2026-12-28 · up to [`cac83a5`](https:
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> The log window no longer opens outside the screen after a monitor was disconnected. [#1286](https://github.com/Draiget/scfa-re/pull/1286) <a href="https://github.com/Draiget/scfa-re/commit/afa902cdb" title="Commit afa902c"><img src="badges/commit.svg" alt="commit afa902c" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Keys such as ü, ß and # on keyboards of other languages work in the game and in the key settings. [#1200](https://github.com/Draiget/scfa-re/pull/1200) <a href="https://github.com/Draiget/scfa-re/commit/53a6ce3d2" title="Commit 53a6ce3"><img src="badges/commit.svg" alt="commit 53a6ce3" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> An enemy that you only see on radar no longer has its icon drawn above others just because it is an important unit. [#1320](https://github.com/Draiget/scfa-re/pull/1320) <a href="https://github.com/Draiget/scfa-re/commit/2a0fbf025" title="Commit 2a0fbf0"><img src="badges/commit.svg" alt="commit 2a0fbf0" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> After the camera circled in a mission's cutscene, it turns back the short way instead of unwinding every round. [#1333](https://github.com/Draiget/scfa-re/pull/1333) <a href="https://github.com/Draiget/scfa-re/commit/340480b17" title="Commit 340480b"><img src="badges/commit.svg" alt="commit 340480b" height="14" align="absmiddle"></a>
 
 ## Launcher
 
@@ -176,5 +178,6 @@ On master, in no release yet. Last change 2026-12-28 · up to [`cac83a5`](https:
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> On a computer without a graphics driver, the game no longer crashes at the start with Direct3D 12 on some newer versions of Windows. [#1265](https://github.com/Draiget/scfa-re/pull/1265) <a href="https://github.com/Draiget/scfa-re/commit/ca6d2a711" title="Commit ca6d2a7"><img src="badges/commit.svg" alt="commit ca6d2a7" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> A game set up for two monitors starts properly on one when the second is not connected. [#1043](https://github.com/Draiget/scfa-re/pull/1043) <a href="https://github.com/Draiget/scfa-re/commit/daac56613" title="Commit daac566"><img src="badges/commit.svg" alt="commit daac566" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Games start again when Windows' ransomware protection keeps the game out of your documents, and a save that can't be written says why. [#1330](https://github.com/Draiget/scfa-re/pull/1330) <a href="https://github.com/Draiget/scfa-re/commit/36dcbb353" title="Commit 36dcbb3"><img src="badges/commit.svg" alt="commit 36dcbb3" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> A full disk no longer costs you your settings: when the new file can't be written, the game keeps the old one. [#1321](https://github.com/Draiget/scfa-re/pull/1321) <a href="https://github.com/Draiget/scfa-re/commit/ba3002dbc" title="Commit ba3002d"><img src="badges/commit.svg" alt="commit ba3002d" height="14" align="absmiddle"></a>
 
 [All versions](README.md)
