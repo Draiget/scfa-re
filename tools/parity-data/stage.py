@@ -15,7 +15,7 @@ import os
 import shutil
 import sys
 
-from common import MOD_URL, REPLAY_URL, check_replay, extract_map, fetch, find_mod_info, has_scenario, map_url
+from common import MOD_URL, extract_map, fetch, find_mod_info, get_replay, has_scenario, map_url
 from shard import find_folder
 
 
@@ -37,9 +37,7 @@ def main():
     for replay_id in sorted({r["id"] for s in plan["shards"] for r in s["replays"]}):
         path = os.path.join(args.out, "replays", "%d.fafreplay" % replay_id)
         try:
-            fetch(REPLAY_URL % replay_id, path, args.delay)
-            with open(path, "rb") as f:
-                info, reason, _ = check_replay(f.read(), args.game_version)
+            info, reason, _ = get_replay(replay_id, path, args.game_version, args.delay)
             if reason:
                 # shard.py reports it as unsupported; nothing more to gather for it
                 print("%d %s" % (replay_id, reason), flush=True)

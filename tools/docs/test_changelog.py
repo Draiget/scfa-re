@@ -1,6 +1,7 @@
 """The changelog: entries from the commits' notes with their types, the pages made from a version's data, and that the
 pages in the repository are the ones their data makes."""
 
+import datetime as dt
 import os
 import sys
 import unittest
@@ -31,6 +32,44 @@ DATA = {
 
 def area(areas, name):
     return next(a["entries"] for a in areas if a["name"] == name)
+
+
+class Headings(unittest.TestCase):
+    def test_perf_is_speed_whatever_its_scope(self):
+        self.assertEqual(changelog.heading_for("perf(ui): icons draw in one call"), "Speed")
+
+    def test_scope_picks_the_heading(self):
+        self.assertEqual(changelog.heading_for("feat(launcher): a sound for a found match"), "Launcher")
+        self.assertEqual(changelog.heading_for("fix(sim): units stop at the edge"), "Gameplay")
+        self.assertEqual(
+            changelog.heading_for("fix(diagnostics,android): a crash leaves where"), "Crash and desync reports"
+        )
+
+    def test_unknown_scope_or_no_type_is_other(self):
+        self.assertEqual(changelog.heading_for("fix(weird): something"), changelog.OTHER)
+        self.assertEqual(changelog.heading_for("fix: something"), changelog.OTHER)
+        self.assertEqual(changelog.heading_for("Merge pull request #1"), changelog.OTHER)
+
+
+class NoteTypes(unittest.TestCase):
+    def test_a_leading_type_in_brackets_names_the_type(self):
+        self.assertEqual(changelog.split_type("[removed] The old menu.", "new"), ("removed", "The old menu."))
+        self.assertEqual(changelog.split_type("[Changed]\tIt waits.", "new"), ("changed", "It waits."))
+
+    def test_without_one_the_type_is_the_commits(self):
+        self.assertEqual(changelog.split_type("Shadows stay sharp.", "fixed"), ("fixed", "Shadows stay sharp."))
+        self.assertEqual(changelog.split_type("[sic] is no type.", "fixed"), ("fixed", "[sic] is no type."))
+
+
+class NextTag(unittest.TestCase):
+    def test_counts_releases_and_nightlies_of_the_month(self):
+        today = dt.datetime(2026, 12, 17, tzinfo=dt.timezone.utc)
+        tags = ["2026.12.003", "2026.12.004-nightly", "2026.11.016", "2026.12.17.001"]
+        self.assertEqual(changelog.next_tag(tags, today), "2026.12.005")
+
+    def test_first_of_the_month(self):
+        today = dt.datetime(2027, 1, 2, tzinfo=dt.timezone.utc)
+        self.assertEqual(changelog.next_tag(["2026.12.005"], today), "2027.01.001")
 
 
 class FromCommits(unittest.TestCase):
@@ -127,21 +166,6 @@ class Pages(unittest.TestCase):
         self.assertIn("| A sky. |", changelog.render_index([DATA]))
         self.assertIn("| Sky and speed. |", changelog.render_index([dict(DATA, summary="Sky and speed.")]))
 
-    def test_the_release_page_needs_no_file_of_the_repository(self):
-        text = changelog.render_body(DATA)
-        self.assertTrue(text.startswith("## What changed since 2026.12.004\n"))
-        self.assertIn("- ![New](https://img.shields.io/badge/New-1a7f37) **A sky.** With clouds.", text)
-        self.assertNotIn("badges/", text)
-        self.assertNotIn("abc1234", text)
-
-    def test_a_long_list_stops_and_links_its_page(self):
-        text = changelog.render_body(DATA, 150)
-        self.assertLess(len(text), 400)
-        self.assertRegex(text, r"\d more in \[the changelog\]\(.*/docs/changelog/2026\.12\.005\.md\)")
-
-    def test_a_version_without_notes_says_so(self):
-        self.assertIn("No player-facing changes.", changelog.render_body(dict(DATA, areas=[])))
-
 
 class PullRequestOfACommit(unittest.TestCase):
     def test_a_title_that_ends_with_a_number_gives_the_entry_its_pull_request(self):
@@ -216,10 +240,9 @@ class NotReleasedYet(unittest.TestCase):
         self.assertIn("([#479](%s/issues/479))" % changelog.REPO, made)
         self.assertIn("[#12](x), `#5` and <a href=\"y#1\">this</a>", made)
 
-    def test_the_page_of_a_version_links_the_numbers_and_the_release_page_keeps_them(self):
+    def test_the_page_of_a_version_links_the_numbers(self):
         data = dict(DATA, areas=[{"name": "Speed", "entries": [{"type": "faster", "text": "Big games (#7)."}]}])
         self.assertIn("[#7](%s/issues/7)" % changelog.REPO, changelog.render_page(data))
-        self.assertIn("Big games (#7).", changelog.render_body(data))
 
     def test_new_notes_are_added_to_their_areas_and_a_reworded_entry_is_kept(self):
         kept = [{"name": "Speed", "entries": [{"type": "faster", "text": "Reworded by hand.", "commits": ["a1"]}]}]

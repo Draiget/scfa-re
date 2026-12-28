@@ -133,10 +133,7 @@ namespace moho
       return CUnitMeleeAttackTargetTask::Create(dispatchTask, target, formation);
     }
 
-    void* const storage = ::operator new(sizeof(CUnitAttackTargetTask), std::nothrow);
-    if (!storage) {
-      return nullptr;
-    }
+    void* const storage = ::operator new(sizeof(CUnitAttackTargetTask));
 
     try {
       return ::new (storage) CUnitAttackTargetTask(dispatchTask, target, formation, true, false);
@@ -161,10 +158,7 @@ namespace moho
       return CUnitMeleeAttackTargetTask::CreateRespectFormation(dispatchTask, target, formation);
     }
 
-    void* const storage = ::operator new(sizeof(CUnitAttackTargetTask), std::nothrow);
-    if (!storage) {
-      return nullptr;
-    }
+    void* const storage = ::operator new(sizeof(CUnitAttackTargetTask));
 
     try {
       return ::new (storage) CUnitAttackTargetTask(dispatchTask, target, formation, false, enableOverchargeWeapon);

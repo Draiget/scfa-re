@@ -8,7 +8,6 @@
 #include <cmath>
 #include <cstdint>
 #include <limits>
-#include <new>
 #include <typeinfo>
 
 #include "scfa/core/utils/Logging.h"
@@ -367,7 +366,7 @@ namespace moho
     }
 
     if (transportUnit->AiTransport != nullptr) {
-      (void)new (std::nothrow) CUnitCallTransport(parentTask, transportUnit);
+      (void)new CUnitCallTransport(parentTask, transportUnit);
       return;
     }
 

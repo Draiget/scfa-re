@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2026-12-28 · up to [`e2d1fb4`](https://github.com/Draiget/scfa-re/commit/e2d1fb46ff006cbc027b3e1cb9ca5820cc210ff8) · changes since [2026.12.005](2026.12.005.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.005...master)
+On master, in no release yet. Last change 2026-12-28 · up to [`cac83a5`](https://github.com/Draiget/scfa-re/commit/cac83a589070013d1f2ae507c708150ff9826337) · changes since [2026.12.005](2026.12.005.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.005...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 32 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 1 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 17 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 87
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 32 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 1 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 17 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 88
 
 ## Speed
 
@@ -175,5 +175,6 @@ On master, in no release yet. Last change 2026-12-28 · up to [`e2d1fb4`](https:
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> In games on a game server, your units no longer jump after an order and rarely step back <a href="https://github.com/Draiget/scfa-re/commit/b0a61475f" title="Commit b0a6147"><img src="badges/commit.svg" alt="commit b0a6147" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> On a computer without a graphics driver, the game no longer crashes at the start with Direct3D 12 on some newer versions of Windows. [#1265](https://github.com/Draiget/scfa-re/pull/1265) <a href="https://github.com/Draiget/scfa-re/commit/ca6d2a711" title="Commit ca6d2a7"><img src="badges/commit.svg" alt="commit ca6d2a7" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> A game set up for two monitors starts properly on one when the second is not connected. [#1043](https://github.com/Draiget/scfa-re/pull/1043) <a href="https://github.com/Draiget/scfa-re/commit/daac56613" title="Commit daac566"><img src="badges/commit.svg" alt="commit daac566" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Games start again when Windows' ransomware protection keeps the game out of your documents, and a save that can't be written says why. [#1330](https://github.com/Draiget/scfa-re/pull/1330) <a href="https://github.com/Draiget/scfa-re/commit/36dcbb353" title="Commit 36dcbb3"><img src="badges/commit.svg" alt="commit 36dcbb3" height="14" align="absmiddle"></a>
 
 [All versions](README.md)

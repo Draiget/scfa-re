@@ -121,7 +121,7 @@ target_link_libraries(scfa_juice_gather PRIVATE scfa_juice scfa_codegen)
 # relayed-candidate pairing rule (RelayPairingTests.cpp); its probe reads
 # libjuice's internal headers, which only that C file sees.
 add_executable(scfa_netlink_tests EXCLUDE_FROM_ALL netlink/NetlinkTests.cpp netlink/RelayPairingTests.cpp
-  netlink/GameCountersTests.cpp netlink/ThreadPlacerTests.cpp netlink/RelayPairingProbe.c)
+  netlink/GameCountersTests.cpp netlink/ThreadPlacerTests.cpp netlink/DelayedSenderTests.cpp netlink/RelayPairingProbe.c)
 set_source_files_properties(netlink/RelayPairingProbe.c PROPERTIES
   INCLUDE_DIRECTORIES "${SCFA_DEPENDENCIES_DIR}/libjuice/src;${SCFA_DEPENDENCIES_DIR}/libjuice/include/juice"
   COMPILE_DEFINITIONS "WIN32_LEAN_AND_MEAN;NOMINMAX;_CRT_SECURE_NO_WARNINGS")
@@ -510,7 +510,7 @@ if(EXISTS "${_scfa_sim_math_golden}")
     COMMAND "$<TARGET_FILE:scfa_sim_math_tests>" ${_scfa_sim_math_args}
     COMMENT "Checking the simulation's arithmetic against tests/sim_math/golden.txt"
     VERBATIM)
-  add_test(NAME sim_math COMMAND "$<TARGET_FILE:scfa_sim_math_tests>" ${_scfa_sim_math_args})
+  add_test(NAME sim_math COMMAND scfa_sim_math_tests ${_scfa_sim_math_args})
   set_tests_properties(sim_math PROPERTIES LABELS "Existing")
 endif()
 
@@ -542,7 +542,7 @@ if(EXISTS "${_scfa_math_types_golden}")
     COMMAND "$<TARGET_FILE:scfa_math_types_tests>" "${_scfa_math_types_golden}"
     COMMENT "Checking the geometry types against tests/math_types/golden.txt"
     VERBATIM)
-  add_test(NAME math_types COMMAND "$<TARGET_FILE:scfa_math_types_tests>" "${_scfa_math_types_golden}")
+  add_test(NAME math_types COMMAND scfa_math_types_tests "${_scfa_math_types_golden}")
   set_tests_properties(math_types PROPERTIES LABELS "Existing")
 endif()
 
@@ -628,7 +628,8 @@ set_tests_properties(console_trail_seal PROPERTIES LABELS "Console")
 
 # Added in our engine implementation (#247): the user preferences from several
 # threads at once (tests/prefs); fails without USER_PreferencesLock.
-add_executable(scfa_prefs_thread_tests EXCLUDE_FROM_ALL prefs/PrefsThreadTests.cpp)
+add_executable(scfa_prefs_thread_tests EXCLUDE_FROM_ALL prefs/PrefsThreadTests.cpp
+  prefs/PrefsSaveTests.cpp)
 target_link_libraries(scfa_prefs_thread_tests PRIVATE scfa_engine gtest_main)
 set_target_properties(scfa_prefs_thread_tests PROPERTIES FOLDER "Tests/Existing")
 add_test(NAME prefs_threads COMMAND scfa_prefs_thread_tests)

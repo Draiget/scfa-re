@@ -6,7 +6,6 @@
 #include <utility>
 #include <cstdint>
 #include <cstdlib>
-#include <new>
 #include <typeinfo>
 
 #include "scfa/core/containers/ArchiveSerialization.h"
@@ -307,7 +306,7 @@ namespace moho
     const RUnitBlueprint* const toBlueprint
   )
   {
-    return new (std::nothrow) CUnitUpgradeTask(dispatchTask, toBlueprint);
+    return new CUnitUpgradeTask(dispatchTask, toBlueprint);
   }
 
   int CUnitUpgradeTask::Execute()

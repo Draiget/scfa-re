@@ -433,10 +433,10 @@ namespace moho
     void SetSelectionUnits(const fa::vector<UserUnit*>& units);
 
     /**
-     * Returns whether one unit is selectable for this session using focus-army
+     * Returns whether one entity is selectable for this session using focus-army
      * ownership rules, with optional cheat override (`UI_SelectAnything`).
      */
-    [[nodiscard]] bool CanSelectUnit(UserUnit* unit) const;
+    [[nodiscard]] bool CanSelectUnit(const UserEntity* entity) const;
 
     /**
      * Finalizes click-based unit selection for current cursor hover and input

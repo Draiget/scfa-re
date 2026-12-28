@@ -5,7 +5,6 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdlib>
-#include <new>
 #include <typeinfo>
 
 #include "scfa/core/containers/ArchiveSerialization.h"
@@ -667,8 +666,7 @@ namespace moho
 
     // The constructor pushes itself onto the dispatch's task thread and stages
     // that thread, which is what suspends the caller until the move finishes.
-    (void)new (std::nothrow)
-      CUnitMoveTask(dispatchTask, goal, requiresTransportCategoryCheck, sourceCommand, moveVariant);
+    (void)new CUnitMoveTask(dispatchTask, goal, requiresTransportCategoryCheck, sourceCommand, moveVariant);
   }
 } // namespace moho
 

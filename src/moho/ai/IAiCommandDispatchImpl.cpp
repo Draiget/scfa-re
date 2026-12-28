@@ -5,7 +5,6 @@
 
 #include <algorithm>
 #include <cstdint>
-#include <new>
 #include <typeinfo>
 
 #include "scfa/core/containers/ArchiveSerialization.h"
@@ -732,9 +731,9 @@ IAiCommandDispatch* moho::AI_CreateCommandDispatch(
   Unit* const unit
 )
 {
-  auto* const dispatch = new (std::nothrow) IAiCommandDispatchImpl(unit);
-  (void)new (std::nothrow) CUnitGetBuiltTask(static_cast<CCommandTask*>(dispatch));
-  return dispatch ? static_cast<IAiCommandDispatch*>(dispatch) : nullptr;
+  auto* const dispatch = new IAiCommandDispatchImpl(unit);
+  (void)new CUnitGetBuiltTask(static_cast<CCommandTask*>(dispatch));
+  return static_cast<IAiCommandDispatch*>(dispatch);
 }
 
 IAiCommandDispatchImpl::IAiCommandDispatchImpl()
@@ -875,7 +874,7 @@ void IAiCommandDispatchImpl::IssueCarrierLandTask(
     scfa::Die("Tried to load on an invalid carrier %s", BlueprintIdOrUnknown(unit));
   }
 
-  (void)new (std::nothrow) CUnitCarrierLand(parentTask, unit);
+  (void)new CUnitCarrierLand(parentTask, unit);
 }
 
 /**
@@ -1006,7 +1005,7 @@ void IAiCommandDispatchImpl::IssueCallTeleportTask(
     return;
   }
 
-  (void)new (std::nothrow) CUnitCallTeleport(this, unit);
+  (void)new CUnitCallTeleport(this, unit);
 }
 
 void IAiCommandDispatchImpl::IssueCallAirStagingPlatformTask(
@@ -1022,7 +1021,7 @@ void IAiCommandDispatchImpl::IssueCallAirStagingPlatformTask(
     return;
   }
 
-  (void)new (std::nothrow) CUnitCallAirStagingPlatform(this, unit);
+  (void)new CUnitCallAirStagingPlatform(this, unit);
 }
 
 void IAiCommandDispatchImpl::IssueCallLandTransportTask(
@@ -1034,7 +1033,7 @@ void IAiCommandDispatchImpl::IssueCallLandTransportTask(
   }
 
   if (unit->AiTransport != nullptr) {
-    (void)new (std::nothrow) CUnitCallLandTransport(this, unit);
+    (void)new CUnitCallLandTransport(this, unit);
     return;
   }
 
@@ -1056,7 +1055,7 @@ void IAiCommandDispatchImpl::IssueRefuelTask(
     scfa::Die("Tried to call an invalid refuel on non-air staging platform %s", blueprintId);
   }
 
-  (void)new (std::nothrow) CUnitRefuel(unit, this);
+  (void)new CUnitRefuel(unit, this);
 }
 
 void IAiCommandDispatchImpl::MemberConstruct(

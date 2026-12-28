@@ -20,7 +20,6 @@ namespace moho
 {
   class CUnitCommand;
   class Entity;
-  class IAiCommandDispatchImpl;
   struct RUnitBlueprint;
   class Unit;
 
@@ -97,7 +96,7 @@ namespace moho
     std::int32_t mBuildCount;
     bool mHasCommand;
     WeakPtr<CUnitCommand> mCommand;
-    IAiCommandDispatchImpl* mDispatch;
+    CCommandTask* mDispatch; // the task that started this one: a dispatch, or the guard task of an assisting unit
     const RUnitBlueprint* mBlueprint;
     WeakPtr<Unit> mRallyPointUnit;
   };
