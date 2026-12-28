@@ -547,6 +547,7 @@ namespace
     SetBool(L, "cancelled", state.cancelled);
     SetBool(L, "hasPlan", state.hasPlan);
     SetField(L, "plannedTotal", static_cast<double>(state.plannedTotal));
+    SetField(L, "plannedSent", static_cast<double>(state.plannedSent));
     SetField(L, "plannedFiles", static_cast<double>(state.plannedFiles));
     SetStrings(L, "addresses", state.running ? scfa::online::PhoneShareAddresses() : std::vector<std::string>());
     return 1;
@@ -699,7 +700,7 @@ namespace
       "<global>",
       "table ScfaPhoneShare_State() - {running, apkOnly, stopped, port, pin, phone, sent, filesSent, total, files, "
       "hasApk, apkSize, apkSent, apkDownloaded, activeDownloads, idleSeconds, finished, cancelled, hasPlan, "
-      "plannedTotal, plannedFiles, announcing, addresses}."
+      "plannedTotal, plannedSent, plannedFiles, announcing, addresses}."
     );
     static moho::CScrLuaBinder qr(
       moho::SCR_UserLuaInitSet(),

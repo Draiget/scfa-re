@@ -1602,7 +1602,7 @@
   },
   "user||ScfaPhoneShare_State": {
    "returns": [
-    {"type": "table", "text": "`running`, `apkOnly`, `stopped`, `port`, `pin`, `phone`, `sent`, `filesSent`, `total`, `files`, `hasApk`, `apkSize`, `apkSent`, `apkDownloaded`, `activeDownloads`, `idleSeconds`, `finished`, `cancelled`, `hasPlan`, `plannedTotal`, `plannedFiles`, `announcing` and `addresses`"}
+    {"type": "table", "text": "`running`, `apkOnly`, `stopped`, `port`, `pin`, `phone`, `sent`, `filesSent`, `total`, `files`, `hasApk`, `apkSize`, `apkSent`, `apkDownloaded`, `activeDownloads`, `idleSeconds`, `finished`, `cancelled`, `hasPlan`, `plannedTotal`, `plannedSent`, `plannedFiles`, `announcing` and `addresses`"}
    ]
   },
   "user||ScfaProfile_Platform": {

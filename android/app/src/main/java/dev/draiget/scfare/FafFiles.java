@@ -174,9 +174,7 @@ final class FafFiles {
                 long size = entry.getValue();
                 File file = new File(gamedata, entry.getKey() + ".nx2");
                 total = size < 0 || total < 0 ? -1 : total + size;
-                if (!(file.isFile() && file.length() == size)) {
-                    needed += Math.max(0, size - new File(file.getPath() + ".part").length());
-                }
+                needed += toFetch(file, size);
             }
             if (plan.inPlace && toDownload.isEmpty()) {
                 ensureFaPath(context, faf, version);
@@ -190,7 +188,7 @@ final class FafFiles {
                 for (Map.Entry<String, Long> entry : toDownload.entrySet()) {
                     PcShare.Shared shared = pc.find("faf/gamedata/" + entry.getKey() + ".nx2");
                     if (shared != null && shared.size == entry.getValue()) {
-                        pcBytes += shared.size;
+                        pcBytes += toFetch(new File(gamedata, entry.getKey() + ".nx2"), shared.size);
                         pcFiles++;
                     }
                 }
@@ -406,6 +404,15 @@ final class FafFiles {
                 connection.disconnect();
             }
         });
+    }
+
+    /** The bytes of a package of `size` that `file` and its .part, which downloadPackage goes on from, don't have. */
+    static long toFetch(File file, long size) {
+        if (size < 0 || (file.isFile() && file.length() == size)) {
+            return 0;
+        }
+        long have = new File(file.getPath() + ".part").length();
+        return have <= size ? size - have : size;
     }
 
     /**

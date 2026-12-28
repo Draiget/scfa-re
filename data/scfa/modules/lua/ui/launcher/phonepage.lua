@@ -43,6 +43,14 @@ local function StopReason(text)
     return text
 end
 
+--- How far the transfer is: the bytes that went out, those to send, and both as text. For a phone that goes on after a
+--- break, both leave out what it already has.
+function Progress(state)
+    local moved = (state.hasPlan and state.plannedSent or state.sent) or 0
+    local total = (state.hasPlan and state.plannedTotal or state.total) or 0
+    return moved, total, total > 0 and (Bytes(math.min(moved, total)) .. ' / ' .. Bytes(total)) or Bytes(moved)
+end
+
 local function QuantizeEta(seconds)
     if seconds >= 600 then
         return math.max(600, math.floor((seconds + 30) / 60) * 60)
@@ -631,8 +639,7 @@ function Build(launcher, parent, options)
         local files = N(state.files or 0, '%d file, %s', '%d files, %s', Bytes(state.total))
         local phone = (state.phone and state.phone ~= '') and state.phone or T('the phone')
         local sent = state.sent or 0
-        local total = state.hasPlan and (state.plannedTotal or 0) or (state.total or 0)
-        local vol = total > 0 and (Bytes(math.min(sent, total)) .. ' / ' .. Bytes(total)) or Bytes(sent)
+        local moved, total, vol = Progress(state)
         local text
         local tone = C.good
         if state.finished then
@@ -646,14 +653,14 @@ function Build(launcher, parent, options)
             self:ResetSpeed()
             text = T('Transfer cancelled by %s (%s). Ready to resume.', phone, vol)
             tone = C.warn
-        elseif sent > 0 then
+        elseif moved > 0 then
             local idle = state.idleSeconds or 0
             local active = ((state.activeDownloads or 0) > 0 and idle < 15) or idle < 6
             if active then
-                local bps, eta = self:MeasureTransfer(sent, total, true)
+                local bps, eta = self:MeasureTransfer(moved, total, true)
                 local stats = vol
                 if total > 0 then
-                    stats = stats .. ' (' .. tostring(math.min(100, math.floor(100 * sent / total))) .. '%)'
+                    stats = stats .. ' (' .. tostring(math.min(100, math.floor(100 * moved / total))) .. '%)'
                 end
                 if bps and bps > 0 then
                     stats = stats .. ' \194\183 ' .. Bytes(bps) .. '/s'

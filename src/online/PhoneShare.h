@@ -157,6 +157,8 @@ namespace scfa::online
     /** True once the phone reported how many bytes it actually plans to download (/plan). */
     bool hasPlan = false;
     std::uint64_t plannedTotal = 0;
+    /** Bytes sent in the sessions that plannedTotal counts: `sent` holds those of earlier tries too. */
+    std::uint64_t plannedSent = 0;
     int plannedFiles = 0;
   };
 

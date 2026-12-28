@@ -1038,7 +1038,9 @@ public class SetupActivity extends Activity {
             GameFiles.ReceivePlan faPlan = fa ? GameFiles.planReceive(this, offer.get(), broken) : null;
             long faBytes = faPlan != null ? faPlan.totalBytes() : (fa ? -1L : 0L);
             int faFiles = faPlan != null ? faPlan.fileCount() : 0;
-            offer.get().setPlanned(modsBytes + Math.max(0L, faBytes), modsFiles + Math.max(0, faFiles));
+            long faLeft = faPlan == null ? 0L : GameFiles.toFetch(GameFiles.part(GameFiles.fa(this)),
+                offer.get().name, faPlan.neededFiles);
+            offer.get().setPlanned(modsBytes + faLeft, modsFiles + Math.max(0, faFiles));
             if (fa) {
                 if (faBytes == 0) {
                     runOnUiThread(() -> say(GameFiles.Kind.FA, getString(R.string.plan_summary_up_to_date),

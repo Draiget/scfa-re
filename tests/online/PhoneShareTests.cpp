@@ -1829,6 +1829,51 @@ TEST_F(
 
 TEST_F(
   Share,
+  AResumedTransferCountsItsOwnBytesAgainstItsOwnPlan
+)
+{
+  Start();
+  const auto begin = [&](const std::uint64_t planned) {
+    const std::string session = Session();
+    EXPECT_EQ(
+      Post(port, "/api/localsend/v2/plan?sessionId=" + session + "&bytes=" + std::to_string(planned) + "&files=1")
+        .status,
+      200
+    );
+    return session;
+  };
+  const auto fetch = [&](const std::string& session, const std::size_t from) {
+    const std::string range = "Range: bytes=" + std::to_string(from) + "-\r\n";
+    EXPECT_EQ(Get(port, "/api/localsend/v2/download?sessionId=" + session + "&fileId=0", range).status, 206);
+  };
+  const std::string first = begin(200000);
+  fetch(first, content.size() - 200000);
+  EXPECT_EQ(share.State().plannedSent, 200000u);
+  EXPECT_EQ(Post(port, "/api/localsend/v2/cancel?sessionId=" + first).status, 200);
+
+  // The second try has 50000 bytes to bring: nothing of them is there yet, whatever the first one brought.
+  const std::string second = begin(50000);
+  EXPECT_EQ(share.State().plannedTotal, 50000u);
+  EXPECT_EQ(share.State().plannedSent, 0u);
+  fetch(second, content.size() - 20000);
+  EXPECT_EQ(share.State().plannedSent, 20000u);
+  EXPECT_EQ(share.State().sent, 220000u);
+
+  // Cancelled as well, it is still the only one shown.
+  EXPECT_EQ(Post(port, "/api/localsend/v2/cancel?sessionId=" + second).status, 200);
+  EXPECT_TRUE(share.State().cancelled);
+  EXPECT_EQ(share.State().plannedTotal, 50000u);
+  EXPECT_EQ(share.State().plannedSent, 20000u);
+
+  // A third one whose plan got lost doesn't show the old plan, which would stand still.
+  fetch(Session(), content.size() - 30000);
+  EXPECT_FALSE(share.State().hasPlan);
+  EXPECT_EQ(share.State().plannedTotal, 0u);
+  EXPECT_EQ(share.State().sent, 250000u);
+}
+
+TEST_F(
+  Share,
   ANewSessionEndsTheAddresssOldOneThatSaidNothing
 )
 {
