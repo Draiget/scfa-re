@@ -570,9 +570,9 @@ public class SetupActivity extends Activity {
         return GameFiles.ready(this, GameFiles.Kind.FA) && GameFiles.ready(this, GameFiles.Kind.FAF);
     }
 
-    /** Into the game. Until it has an answer it asks about the local network, for games with players there. */
+    /** Into the game. Until the player says no it asks about the local network, for games with players there. */
     private void play() {
-        if (LocalNetwork.answered(this)) {
+        if (LocalNetwork.refused(this)) {
             startGame();
         } else {
             askLocalNetwork(this::startGame);

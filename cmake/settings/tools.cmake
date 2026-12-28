@@ -253,6 +253,7 @@ scfa_tool(ANDROID sdk RELEASE 37.2
   FREE "the app around the game"
   NEWEST android-sdk
   NOTES https://developer.android.com/about/versions
+  HELD "a newer target changes how the app behaves: raised alone, with the app looked at on a phone"
   UNASKED "a level of Android's functions, not a program"
   UNCHECKED "the SDK manager of Google fetches it and compares its own list of digests")
 # Android 13: its Vulkan loader is the first at 1.3, which the renderer asks for (CreateInstance in DeviceVulkan.cpp).
