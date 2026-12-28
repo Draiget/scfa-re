@@ -3,7 +3,6 @@ package dev.draiget.scfare;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.Dialog;
-import android.app.LocaleManager;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
@@ -14,7 +13,6 @@ import android.graphics.Typeface;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Environment;
-import android.os.LocaleList;
 import android.os.SystemClock;
 import android.provider.Settings;
 import android.text.Editable;
@@ -159,14 +157,8 @@ public class SetupActivity extends Activity {
             cancelled.set(true);
         });
         findViewById(R.id.lang_toggle).setOnClickListener(view -> {
-            if (busy) {
-                return;
-            }
-            boolean isRussian = "RU".equalsIgnoreCase(getString(R.string.lang_button));
-            String nextTag = isRussian ? "en" : "ru";
-            LocaleManager locales = getSystemService(LocaleManager.class);
-            if (locales != null) {
-                locales.setApplicationLocales(LocaleList.forLanguageTags(nextTag));
+            if (!busy) {
+                showLanguageDialog();
             }
         });
         refreshStorageAndStatuses();
@@ -383,6 +375,85 @@ public class SetupActivity extends Activity {
             return;
         }
         confirmOrApplyCustomStorage(folder);
+    }
+
+    private void showLanguageDialog() {
+        Dialog dialog = new Dialog(this, R.style.Setup_Dialog);
+        dialog.setContentView(R.layout.dialog_language);
+        Window window = dialog.getWindow();
+        if (window != null) {
+            int width = Math.min(getResources().getDisplayMetrics().widthPixels - dp(24), dp(520));
+            window.setLayout(width, ViewGroup.LayoutParams.WRAP_CONTENT);
+        }
+        LinearLayout list = dialog.findViewById(R.id.lang_list);
+        AppLanguage current = AppLanguage.current(this);
+        AppLanguage[] languages = AppLanguage.values();
+        for (int i = 0; i < languages.length; i += 2) {
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            if (i + 2 < languages.length) {
+                rowParams.bottomMargin = dp(6);
+            }
+            row.setLayoutParams(rowParams);
+
+            for (int col = 0; col < 2; col++) {
+                int idx = i + col;
+                LinearLayout.LayoutParams cellParams = new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+                if (col == 0) {
+                    cellParams.setMarginEnd(dp(4));
+                } else {
+                    cellParams.setMarginStart(dp(4));
+                }
+                if (idx >= languages.length) {
+                    View spacer = new View(this);
+                    spacer.setLayoutParams(cellParams);
+                    row.addView(spacer);
+                    continue;
+                }
+                AppLanguage lang = languages[idx];
+                LinearLayout item = new LinearLayout(this);
+                item.setOrientation(LinearLayout.HORIZONTAL);
+                item.setGravity(android.view.Gravity.CENTER_VERTICAL);
+                item.setBackgroundResource(R.drawable.pc_item);
+                item.setPadding(dp(12), dp(8), dp(12), dp(8));
+                item.setClickable(true);
+                item.setFocusable(true);
+                item.setSelected(lang == current);
+                item.setLayoutParams(cellParams);
+
+                TextView name = new TextView(this);
+                name.setText(lang.nativeName);
+                name.setTextColor(getColor(R.color.text));
+                name.setTextSize(13);
+                name.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+                name.setSingleLine(true);
+                name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                name.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+                item.addView(name);
+
+                TextView code = new TextView(this);
+                code.setText(lang.shortLabel);
+                code.setTextColor(getColor(R.color.muted));
+                code.setTextSize(11);
+                LinearLayout.LayoutParams codeParams = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                codeParams.setMarginStart(dp(8));
+                code.setLayoutParams(codeParams);
+                item.addView(code);
+
+                item.setOnClickListener(view -> {
+                    dialog.dismiss();
+                    AppLanguage.chooseInSetup(this, lang);
+                });
+                row.addView(item);
+            }
+            list.addView(row);
+        }
+        dialog.findViewById(R.id.lang_dialog_cancel).setOnClickListener(view -> dialog.dismiss());
+        dialog.show();
     }
 
     private void showStorageDialog() {

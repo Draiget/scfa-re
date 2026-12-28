@@ -77,6 +77,8 @@ namespace platform::process
   bool (*gOpenInBrowserHook)(const char* utf8Url) = nullptr;
   bool (*gShareLogsHook)() = nullptr;
   bool (*gOpenGameFilesHook)() = nullptr;
+  bool (*gStartupLanguageHook)(std::string& code, bool& forced) = nullptr;
+  bool (*gSetAppLanguageHook)(const char* code) = nullptr;
   GenerateMap* gGenerateMapHook = nullptr;
 
   std::expected<void, std::string> ShareLogs()
@@ -91,6 +93,25 @@ namespace platform::process
   {
     if (gOpenGameFilesHook == nullptr || !gOpenGameFilesHook()) {
       return std::unexpected(std::string("the app didn't open Game files"));
+    }
+    return {};
+  }
+
+  std::expected<AndroidStartupLanguage, std::string> StartupLanguage()
+  {
+    AndroidStartupLanguage result;
+    if (gStartupLanguageHook == nullptr || !gStartupLanguageHook(result.code, result.forced)) {
+      return std::unexpected(std::string("the app didn't report a startup language"));
+    }
+    return result;
+  }
+
+  std::expected<void, std::string> SetAppLanguage(
+    const std::string& code
+  )
+  {
+    if (gSetAppLanguageHook == nullptr || !gSetAppLanguageHook(code.c_str())) {
+      return std::unexpected(std::string("the app didn't update its language"));
     }
     return {};
   }

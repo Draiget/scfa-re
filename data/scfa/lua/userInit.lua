@@ -74,3 +74,63 @@ do
         end
     end
 end
+
+-- Synchronize language between the Android app UI (LocaleManager) and the game engine.
+-- On first start (no saved language in Game.prefs) or after an explicit pick in SetupActivity (`forced`), apply the
+-- Android language to the game. Otherwise, push the game's saved language back to Android so SetupActivity stays in
+-- step with Options > Interface > Language.
+do
+    local getAndroidLang = rawget(_G, 'ScfaAndroid_StartupLanguage')
+    if getAndroidLang then
+        local function ResolveInstalledLanguage(code)
+            if type(code) ~= 'string' or code == '' then
+                return nil
+            end
+            local wanted = string.lower(code)
+            local installed = rawget(_G, '__installedlanguages')
+            if type(installed) == 'table' then
+                for _, entry in installed do
+                    local key = type(entry) == 'table' and entry.key or entry
+                    if type(key) == 'string' and string.lower(key) == wanted then
+                        return key
+                    end
+                end
+            end
+            return nil
+        end
+
+        local ok, androidCode, forced = pcall(getAndroidLang)
+        if ok and type(androidCode) == 'string' and androidCode ~= '' then
+            local Prefs = import('/lua/user/prefs.lua')
+            local profileOptions = Prefs.GetFromCurrentProfile('options')
+            local savedProfileLang = type(profileOptions) == 'table' and profileOptions.selectedlanguage or nil
+            local savedOverrideLang = GetPreference('options_overrides.language', '')
+            local hasGameChoice = (type(savedProfileLang) == 'string' and savedProfileLang ~= '')
+                or (type(savedOverrideLang) == 'string' and savedOverrideLang ~= '')
+            local setAndroidLang = rawget(_G, 'ScfaAndroid_SetAppLanguage')
+
+            if forced or not hasGameChoice then
+                local target = ResolveInstalledLanguage(androidCode) or ResolveInstalledLanguage('US') or 'US'
+                local current = rawget(_G, '__language')
+                local switch = rawget(_G, 'language')
+                if switch then
+                    if type(current) ~= 'string' or string.lower(current) ~= string.lower(target) then
+                        switch(target)
+                    end
+                end
+                local applied = rawget(_G, '__language') or target
+                SetPreference('options_overrides.language', applied)
+                if type(profileOptions) == 'table' then
+                    profileOptions.selectedlanguage = applied
+                    Prefs.SetToCurrentProfile('options', profileOptions)
+                end
+                SavePreferences()
+            elseif setAndroidLang then
+                local current = rawget(_G, '__language')
+                if type(current) == 'string' and current ~= '' then
+                    pcall(setAndroidLang, current)
+                end
+            end
+        end
+    end
+end
