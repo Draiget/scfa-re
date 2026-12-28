@@ -36,6 +36,7 @@ namespace
     std::string text;
     std::string where;
     bool clicks = false; // given to Theme.Clicks: its tap spelling is looked up on a touch screen
+    bool plural = false; // given as N's `other` key
   };
 
   /**
@@ -246,8 +247,8 @@ namespace
         ++mAt;
         const auto other = Literal(problems, name);
         if (other) {
-          uses.push_back({"\x01" + *one, where});
-          uses.push_back({*other, where});
+          uses.push_back({"\x01" + *one, where, false, false});
+          uses.push_back({*other, where, false, true});
         }
         return;
       }
@@ -301,25 +302,50 @@ namespace
     return text;
   }
 
+  struct LangSpec
+  {
+    const char* code;
+    int pluralForms; // 0 for single-string languages (cn, tw, ko)
+  };
+
+  constexpr LangSpec kLanguages[] = {
+    {"ru", 3},
+    {"de", 2},
+    {"fr", 2},
+    {"es", 2},
+    {"it", 2},
+    {"pl", 3},
+    {"cz", 3},
+    {"cn", 0},
+    {"tw", 0},
+    {"ko", 0},
+  };
+
   class LuaLauncherLang : public scfa_lua_tests::LuaFixture
   {
   protected:
     void SetUp() override
     {
       const fs::path dir(SCFA_LAUNCHER_LUA_DIR);
-      const std::string ru = ReadFile(dir / "lang" / "ru.lua");
       const std::string lang = ReadFile(dir / "lang.lua");
-      ASSERT_FALSE(ru.empty());
       ASSERT_FALSE(lang.empty());
-      // The Russian table as import makes it: a module of its own globals.
-      state.GetGlobals().SetString("ruSource", ru.c_str());
+      Run("langModules = {} imports = {}");
+      for (const LangSpec& spec : kLanguages) {
+        const std::string source = ReadFile(dir / "lang" / (std::string(spec.code) + ".lua"));
+        ASSERT_FALSE(source.empty()) << spec.code;
+        state.GetGlobals().SetString("langSource", source.c_str());
+        state.GetGlobals().SetString("langCode", spec.code);
+        Run(
+          "do local m = {} setmetatable(m, { __index = _G }) "
+          "local chunk = assert(loadstring(langSource, langCode .. '.lua')) "
+          "setfenv(chunk, m) chunk() "
+          "langModules['/scfa/modules/lua/ui/launcher/lang/' .. langCode .. '.lua'] = m end"
+        );
+      }
       Run(
-        "ruModule = {} setmetatable(ruModule, { __index = _G }) "
-        "local chunk = assert(loadstring(ruSource, 'ru.lua')) "
-        "setfenv(chunk, ruModule) chunk() "
-        "imports = {} "
         "function import(path) table.insert(imports, path) "
-        "  if path == '/scfa/modules/lua/ui/launcher/lang/ru.lua' then return ruModule end "
+        "  local m = langModules[path] "
+        "  if m then return m end "
         "  error('unexpected import ' .. path) end"
       );
       Run(lang);
@@ -340,10 +366,17 @@ namespace
     EXPECT_EQ(Str("return T('A text no table has')"), "A text no table has");
     EXPECT_EQ(Str("return T('Use %s', 'Hotbuild')"), "Выбрать «Hotbuild»");
     // A language with no table: English, and its table isn't looked for again.
-    Run("__language = 'de'");
+    Run("__language = 'xx'");
     EXPECT_EQ(Str("return T('Use %s', 'Hotbuild')"), "Use Hotbuild");
     EXPECT_EQ(Num("return table.getn(imports)"), 1.0);
     EXPECT_EQ(Str("return Mark('Hotbuild')"), "Hotbuild");
+    // Additional translated languages resolve properly.
+    Run("__language = 'de'");
+    EXPECT_NE(Str("return T('Options')"), "Options");
+    Run("__language = 'cn'");
+    EXPECT_NE(Str("return T('Options')"), "Options");
+    Run("__language = 'ko'");
+    EXPECT_NE(Str("return T('Options')"), "Options");
   }
 
   TEST_F(
@@ -387,13 +420,15 @@ namespace
     EXPECT_EQ(Str("return Upper('абвгдежзийклмнопрстуфхцчшщъыьэюя')"), "АБВГДЕЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ");
     EXPECT_EQ(Str("return Upper('ПРЕСЕТ уже')"), "ПРЕСЕТ УЖЕ");
     EXPECT_EQ(Str("return Upper('été, über, ÷ ÿ')"), "ÉTÉ, ÜBER, ÷ ÿ");
+    EXPECT_EQ(Str("return Upper('ą ć ę ł ń ó ś ź ż')"), "Ą Ć Ę Ł Ń Ó Ś Ź Ż");
+    EXPECT_EQ(Str("return Upper('č ď ě ň ř š ť ů ž')"), "Č Ď Ě Ň Ř Š Ť Ů Ž");
     EXPECT_EQ(Num("return table.getn(Characters('Привет, é!'))"), 10.0);
     EXPECT_EQ(Str("return table.concat(Characters('Шаг'), ' ')"), "Ш а г");
   }
 
   TEST_F(
     LuaLauncherLang,
-    EveryLauncherTextHasItsRussianTranslation
+    EveryLauncherTextHasItsTranslations
   )
   {
     // The launcher's folder and its siblings under data/scfa/modules/lua/ui, which use the launcher's theme.
@@ -418,44 +453,58 @@ namespace
       ADD_FAILURE() << problem;
     }
 
-    // The Russian table's keys and the specifiers of each of its forms.
-    Run("keys = {} for key in ruModule.Strings do table.insert(keys, key) end");
-    std::map<std::string, std::vector<std::string>> table;
-    const int count = static_cast<int>(Num("return table.getn(keys)"));
-    for (int i = 1; i <= count; ++i) {
-      const std::string index = std::to_string(i);
-      const std::string key = Str("return keys[" + index + "]");
-      std::vector<std::string>& forms = table[key];
-      if (Bool("return type(ruModule.Strings[keys[" + index + "]]) == 'table'")) {
-        EXPECT_EQ(Num("return table.getn(ruModule.Strings[keys[" + index + "]])"), 3.0) << key;
-        for (int form = 1; form <= 3; ++form) {
-          forms.push_back(Str("return ruModule.Strings[keys[" + index + "]][" + std::to_string(form) + "] or ''"));
+    for (const LangSpec& spec : kLanguages) {
+      const std::string modExpr = std::string("langModules['/scfa/modules/lua/ui/launcher/lang/") + spec.code + ".lua']";
+      Run("keys = {} for key in " + modExpr + ".Strings do table.insert(keys, key) end");
+      std::map<std::string, std::vector<std::string>> table;
+      const int count = static_cast<int>(Num("return table.getn(keys)"));
+      for (int i = 1; i <= count; ++i) {
+        const std::string index = std::to_string(i);
+        const std::string key = Str("return keys[" + index + "]");
+        std::vector<std::string>& forms = table[key];
+        if (Bool("return type(" + modExpr + ".Strings[keys[" + index + "]]) == 'table'")) {
+          EXPECT_EQ(Num("return table.getn(" + modExpr + ".Strings[keys[" + index + "]])"), static_cast<double>(spec.pluralForms))
+            << spec.code << ": " << key;
+          const int formCount = static_cast<int>(Num("return table.getn(" + modExpr + ".Strings[keys[" + index + "]])"));
+          for (int form = 1; form <= formCount; ++form) {
+            forms.push_back(
+              Str("return " + modExpr + ".Strings[keys[" + index + "]][" + std::to_string(form) + "] or ''")
+            );
+          }
+        } else {
+          forms.push_back(Str("return " + modExpr + ".Strings[keys[" + index + "]]"));
         }
-      } else {
-        forms.push_back(Str("return ruModule.Strings[keys[" + index + "]]"));
       }
-    }
 
-    std::set<std::string> checked;
-    for (const auto& use : uses) {
-      if (use.text.starts_with("\x01")) {
-        continue; // N's singular, which the plural's forms cover
-      }
-      std::vector<std::string> spellings{use.text};
-      if (use.clicks && Taps(use.text) != use.text) {
-        spellings.push_back(Taps(use.text));
-      }
-      for (const auto& text : spellings) {
-        if (!checked.insert(text).second) {
-          continue;
+      std::set<std::string> checked;
+      for (const auto& use : uses) {
+        if (use.text.starts_with("\x01")) {
+          continue; // N's singular, which the plural's forms cover
         }
-        const auto found = table.find(text);
-        if (found == table.end()) {
-          ADD_FAILURE() << use.where << ": no Russian for \"" << text << "\"";
-          continue;
+        std::vector<std::string> spellings{use.text};
+        if (use.clicks && Taps(use.text) != use.text) {
+          spellings.push_back(Taps(use.text));
         }
-        for (const auto& form : found->second) {
-          EXPECT_EQ(Specifiers(form), Specifiers(text)) << use.where << ": \"" << text << "\" -> \"" << form << "\"";
+        for (const auto& text : spellings) {
+          const auto found = table.find(text);
+          if (found == table.end()) {
+            if (checked.insert(text).second) {
+              ADD_FAILURE() << spec.code << " " << use.where << ": no translation for \"" << text << "\"";
+            }
+            continue;
+          }
+          if (use.plural && spec.pluralForms > 0) {
+            EXPECT_EQ(found->second.size(), static_cast<std::size_t>(spec.pluralForms))
+              << spec.code << " " << use.where << ": N() key \"" << text << "\" must be a table of "
+              << spec.pluralForms << " forms";
+          }
+          if (!checked.insert(text).second) {
+            continue;
+          }
+          for (const auto& form : found->second) {
+            EXPECT_EQ(Specifiers(form), Specifiers(text))
+              << spec.code << " " << use.where << ": \"" << text << "\" -> \"" << form << "\"";
+          }
         }
       }
     }
