@@ -119,12 +119,13 @@ end
 --- (a factory is large on the screen), and the map's view again; with nothing selected the view's own report stands.
 local function Report(direct)
     local view = WorldView.viewLeft
-    local units = view and GetSelectedUnits()
-    if not units or not units[1] then
+    local selection = view and GetSelectedUnits()
+    if not selection or not selection[1] then
         return
     end
     local left, top, right, bottom = view.Left(), view.Top(), view.Right(), view.Bottom()
-    units = Members(units)
+    -- The route follows mobile members. The wheel must match FAF's full selection, including factories.
+    local units = Members(selection)
     local count = table.getn(units)
     local scale = PixelsPerLength(view, units[1]:GetPosition())
     local sumX, sumY, sampled = 0, 0, 0
@@ -137,7 +138,7 @@ local function Report(direct)
     end
     Griff_Box(count, left + sumX / sampled, top + sumY / sampled, left + minX, top + minY, left + maxX, top + maxY, left,
         top, right, bottom, direct)
-    return units
+    return selection, count
 end
 
 -- --- The camera ------------------------------------------------------------------------------------------------------
@@ -853,70 +854,8 @@ function Start(parent)
             showing = false
         end
     end
-    reporter.OnFrame = function(self, delta)
-        if wheel and (not mode.running or not mode.Active()) then
-            wheel.Close()
-            wheel = nil
-        end
-        if reportingMenuBoxes then
-            local ok, problem = pcall(ReportMenuBoxes)
-            if not ok then
-                WARN('Touch: menu boxes: ' .. tostring(problem))
-                if rawget(_G, 'Touch_SetMenuBoxes') then
-                    Touch_SetMenuBoxes()
-                end
-                menuBoxesSaid = {}
-                reportingMenuBoxes = false
-            end
-        end
-        if not Griff_Wanted() then
-            return
-        end
-        Griff_Frame()
-        local hidden = import('/lua/ui/game/gamemain.lua').gameUIHidden
-        local viewed, failure = pcall(ReportView)
-        if not viewed then
-            if not viewSaid then
-                WARN('Griff: view: ' .. tostring(failure))
-                viewSaid = true
-            end
-            Griff_Box(0)
-        end
-        local selected
-        if reporting and not hidden then
-            local ok, result = pcall(Report, mode.running)
-            if ok then
-                selected = result
-            else
-                WARN('Griff: ' .. tostring(result))
-                reporting = false
-            end
-        end
-        -- Where the tick and the cross stand, while either shows: the draft's tick, and the cross, Griff's Esc.
-        if anchoring and (Griff_DraftPlans() >= 0 or Griff_Escapes()) then
-            local ok, found = pcall(DraftAnchors)
-            if ok then
-                anchors = found
-            else
-                WARN('Griff: draft: ' .. tostring(found))
-                anchoring = false
-            end
-        end
-        if Griff_DraftPlans() < 0 then
-            queues, queuesAge = false, QUEUES_EVERY
-        elseif queuing then
-            queuesAge = queuesAge + delta
-            if queuesAge >= QUEUES_EVERY then
-                queuesAge = 0
-                local ok, found = pcall(function() return PlansCanFollow(TickBuilders()) end)
-                if ok then
-                    queues = found
-                else
-                    WARN('Griff: queues: ' .. tostring(found))
-                    queues, queuing = false, false
-                end
-            end
-        end
+    -- Keep the frame callbacks below the game's Lua 5.0 limit of 32 captured locals per function.
+    local function DrawPanels(hidden, delta, selected, routeCount)
         if opening then
             local ok, problem = pcall(ReportOpened)
             if not ok then
@@ -956,7 +895,7 @@ function Start(parent)
             end
         end
         if mapping then
-            local ok, handled = pcall(Map.Frame, hidden)
+            local ok, handled = pcall(Map.Frame, hidden, mode.running and routeCount)
             if not ok then
                 WARN('Griff: map: ' .. tostring(handled))
                 mapping = false
@@ -967,6 +906,73 @@ function Start(parent)
                 reporting = false
             end
         end
+    end
+
+    reporter.OnFrame = function(self, delta)
+        if wheel and (not mode.running or not mode.Active()) then
+            wheel.Close()
+            wheel = nil
+        end
+        if reportingMenuBoxes then
+            local ok, problem = pcall(ReportMenuBoxes)
+            if not ok then
+                WARN('Touch: menu boxes: ' .. tostring(problem))
+                if rawget(_G, 'Touch_SetMenuBoxes') then
+                    Touch_SetMenuBoxes()
+                end
+                menuBoxesSaid = {}
+                reportingMenuBoxes = false
+            end
+        end
+        if not Griff_Wanted() then
+            return
+        end
+        Griff_Frame()
+        local hidden = import('/lua/ui/game/gamemain.lua').gameUIHidden
+        local viewed, failure = pcall(ReportView)
+        if not viewed then
+            if not viewSaid then
+                WARN('Griff: view: ' .. tostring(failure))
+                viewSaid = true
+            end
+            Griff_Box(0)
+        end
+        local selected, routeCount
+        if reporting and not hidden then
+            local ok, result, count = pcall(Report, mode.running)
+            if ok then
+                selected, routeCount = result, count
+            else
+                WARN('Griff: ' .. tostring(result))
+                reporting = false
+            end
+        end
+        -- Where the tick and the cross stand, while either shows: the draft's tick, and the cross, Griff's Esc.
+        if anchoring and (Griff_DraftPlans() >= 0 or Griff_Escapes()) then
+            local ok, found = pcall(DraftAnchors)
+            if ok then
+                anchors = found
+            else
+                WARN('Griff: draft: ' .. tostring(found))
+                anchoring = false
+            end
+        end
+        if Griff_DraftPlans() < 0 then
+            queues, queuesAge = false, QUEUES_EVERY
+        elseif queuing then
+            queuesAge = queuesAge + delta
+            if queuesAge >= QUEUES_EVERY then
+                queuesAge = 0
+                local ok, found = pcall(function() return PlansCanFollow(TickBuilders()) end)
+                if ok then
+                    queues = found
+                else
+                    WARN('Griff: queues: ' .. tostring(found))
+                    queues, queuing = false, false
+                end
+            end
+        end
+        DrawPanels(hidden, delta, selected, routeCount)
         -- First what the frame drew, before a step moves the camera for the next.
         if seeing then
             local ok, problem = pcall(See)

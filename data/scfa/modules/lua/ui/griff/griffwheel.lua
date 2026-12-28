@@ -11,6 +11,7 @@ local Tooltips = import('/lua/ui/help/tooltips.lua').Tooltips or {}
 local Mode = import('/scfa/modules/lua/ui/griff/griffmode.lua')
 local german = string.lower(tostring(rawget(_G, '__language') or 'us')) == 'de'
 local CommandMode = import('/lua/ui/game/commandmode.lua')
+local WorldView = import('/lua/ui/game/worldview.lua')
 local frame
 local directions = {
     {0, -1}, {.707, -.707}, {1, 0}, {.707, .707},
@@ -29,7 +30,7 @@ end
 local function Available(control)
     if not control or IsDestroyed(control) then return false end
     if not control:IsHidden() then return true end
-    return frame and frame.panel and frame.contracted and not frame.hiddenBefore[control]
+    return frame and frame.contracted and not frame.hiddenBefore[control]
 end
 
 local function Enabled(control)
@@ -176,13 +177,26 @@ local function Same(a, b)
     return true
 end
 
--- A fresh Lua wrapper can refer to the same selected entity on the next
--- frame. A replacement must invalidate an old gesture, not a new wrapper.
+-- The selection is a set. FAF can return fresh wrappers or reorder its members between press and release.
 local function SameSelection(a, b)
     if not b or table.getn(a) ~= table.getn(b) then return false end
     for i, unit in a do
-        if unit ~= b[i] and (IsDestroyed(unit) or IsDestroyed(b[i])
-            or unit:GetEntityId() ~= b[i]:GetEntityId()) then return false end
+        if unit ~= b[i] then
+            if IsDestroyed(unit) or IsDestroyed(b[i]) then return false end
+            if unit:GetEntityId() ~= b[i]:GetEntityId() then
+                if table.getn(a) == 1 then return false end
+                local ids = {}
+                for _, member in a do
+                    if IsDestroyed(member) then return false end
+                    ids[member:GetEntityId()] = true
+                end
+                for _, member in b do
+                    if IsDestroyed(member) or not ids[member:GetEntityId()] then return false end
+                    ids[member:GetEntityId()] = nil
+                end
+                return true
+            end
+        end
     end
     return true
 end
@@ -470,11 +484,16 @@ end
 -- Map shortcuts use the existing world view's first-refusal hook. Leave
 -- normal middle drag, wheel zoom, right orders and other mods' handlers alone.
 local function BindMap(w, view)
-    if not view then return end
-    w.view, w.previousEvent = view, view.HandleEvent
+    if w.view and not IsDestroyed(w.view) and w.view.HandleEvent == w.handleMap then
+        w.view.HandleEvent = w.previousEvent
+    end
+    w.view = view
+    if not view or IsDestroyed(view) then return end
+    local previous = view.HandleEvent
+    w.previousEvent = previous
     w.handleMap = function(self, event)
         local m = event.Modifiers
-        if frame == w and w.ready and Mode.running and m and
+        if frame == w and w.view == self and w.ready and Mode.running and m and
             (event.Type == 'ButtonPress' or event.Type == 'ButtonDClick') then
             if m.Ctrl and m.Middle then
                 Toggle(w, event.MouseX, event.MouseY)
@@ -484,7 +503,7 @@ local function BindMap(w, view)
                 return true
             end
         end
-        if w.previousEvent then return w.previousEvent(self, event) end
+        if previous then return previous(self, event) end
         return false
     end
     view.HandleEvent = w.handleMap
@@ -527,7 +546,17 @@ function Create(parent)
     w.hub.label:SetColor('ffbcedfa')
     w.dial:Hide()
 
-    w.dock = Key(parent, '', function() Toggle(w) end)
+    w.dock = Key(parent, '', function(self, event)
+        if event.Type == 'ButtonDClick' or (event.Modifiers and event.Modifiers.Right) then
+            -- The floating handle used to bring an off-screen selection back into view.
+            if not w.ready or not Mode.running or not SameSelection(w.units, GetSelectedUnits()) then return end
+            Fold(w)
+            CloseInfo(w)
+            import('/scfa/modules/lua/ui/griff/griff.lua').ToGroup(1)
+        else
+            Toggle(w)
+        end
+    end)
     w.dock:SetTexture('/scfa/textures/ui/griff-selection.dds')
     w.portrait = Bitmap(w.dock)
     w.portrait:DisableHitTest()
@@ -573,7 +602,7 @@ function Create(parent)
         end
         Trace(Mode.info and 'Info requested' or 'Info closed')
     end)
-    BindMap(w, import('/lua/ui/game/worldview.lua').viewLeft)
+    BindMap(w, WorldView.viewLeft)
     local detail = import('/lua/ui/game/unitviewdetail.lua')
     if detail.View then detail.Hide() end
     Mode.running = true
@@ -587,9 +616,7 @@ function Close()
     Mode.CloseInfo()
     if w then
         if w.contracted then StockPanel(w, false) end
-        if w.view and not IsDestroyed(w.view) and w.view.HandleEvent == w.handleMap then
-            w.view.HandleEvent = w.previousEvent
-        end
+        BindMap(w, nil)
         for _, piece in {w.dial, w.panel, w.more, w.info, w.dock} do
             if piece and not IsDestroyed(piece) then piece:Destroy() end
         end
@@ -650,6 +677,11 @@ end
 -- live command grid when the player opens the dial or dispatches an order.
 function Frame(opened, hidden, delta, reported)
     local w = frame
+    if w.view ~= WorldView.viewLeft then
+        Fold(w)
+        CloseInfo(w)
+        BindMap(w, WorldView.viewLeft)
+    end
     local units = reported or GetSelectedUnits() or {}
     local width, height = w.parent.Width(), w.parent.Height()
     local scale = Layout.GetPixelScaleFactor()

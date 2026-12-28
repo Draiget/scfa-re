@@ -576,6 +576,7 @@ namespace
             AtCenterIn=function() end, AtLeftBottomIn=function() end, AtRightTopIn=function() end,
             SkinnableFile=function(k) return k end, UIFile=function(k) return k end,
             GetCommandMode=function() return {} end, viewLeft=view,
+            ToGroup=function(fly) focused=fly end,
             WrapText=function(t) return {t} end,
             controls={orderButtonGrid=grid},
             GriffDetailBlocks=function(bp, measure) blocks=blocks+1 return {} end,
@@ -686,6 +687,51 @@ namespace
     EXPECT_TRUE(Bool("return hit==grid[9] and not info"));
     Run("Click(ui.info) Frame({},false) selection={selection[1],Unit(30)} Frame({},false)");
     EXPECT_FALSE(Bool("return info"));
+  }
+
+  TEST_F(LuaGriffWheel, ReorderingDoesNotResetThePageAndAChangedSelectionCannotIssueAnOldOrder)
+  {
+    Run(R"(
+      selection={Unit(1),Unit(2)} Populate() StartWheel() OpenWheel()
+      Click(ui.more) Frame({},false)
+      selection={Unit(2),Unit(1)} Frame({},false)
+      assert(ui.open and ui.bank==1 and ui.icons[1].texture=='icon9')
+      Click(ui.hub)
+      selection={Unit(3),Unit(2)}
+      local c=ui.hub
+      dragger:OnRelease(c.Left()+c.Width()/2,c.Top()+c.Height()/2-100)
+      Frame({},false)
+      assert(not hit and not ui.open)
+    )");
+  }
+
+  TEST_F(LuaGriffWheel, CardCanBringTheSelectionBackWithoutIssuingAnOrder)
+  {
+    Run(R"(
+      SelectOne() Populate() StartWheel() OpenWheel()
+      ui.dock:HandleEvent({Type='ButtonDClick',Modifiers={Left=true}})
+      assert(focused==1 and not ui.open and not info and not hit)
+      focused=nil
+      ui.dock:HandleEvent({Type='ButtonPress',Modifiers={Right=true}})
+      assert(focused==1 and not ui.open and not hit)
+    )");
+  }
+
+  TEST_F(LuaGriffWheel, LayoutChangeMovesTheShortcutAndCancelsTheOldGesture)
+  {
+    Run(R"(
+      SelectOne() Populate() StartWheel() OpenWheel() Click(ui.hub)
+      local old=view
+      view=Control()
+      function view:IsInputLocked() return false end
+      stock.viewLeft=view
+      Frame({},false)
+      dragger:OnRelease(400,200)
+      assert(not hit and not ui.open and not ui.dock:IsHidden())
+      local event={Type='ButtonPress',MouseX=400,MouseY=200,Modifiers={Ctrl=true,Middle=true}}
+      assert(not old:HandleEvent(event) and forwarded)
+      assert(view:HandleEvent(event) and ui.open)
+    )");
   }
 
   TEST_F(LuaGriffWheel, UsesLiveButtonsAndRejectsAnObsoleteGesture)

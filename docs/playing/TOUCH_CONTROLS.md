@@ -98,7 +98,7 @@ FAF can split the screen into two map views, each with a camera of its own; a fi
 
 Select one or more units. The card on the right shows their count and type. Start a route by dragging from a visible member of the selection. A short tap still selects or orders. Drag between units to move the camera. Box takes precedence when drawing a selection.
 
-Tap the card to open the wheel. With a mouse, use **Ctrl + middle click** on the map. Tap an order or drag from the center to a sector and release. Release in the center to cancel. The page key below the wheel appears when the selection has more than eight orders. A change of selection closes the wheel.
+Tap the card to open the wheel. With a mouse, use **Ctrl + middle click** on the map. Double-tap or right-click the card to bring an off-screen selection back into view. Tap an order or drag from the center to a sector and release. Release in the center to cancel. The page key below the wheel appears when the selection has more than eight orders. A change of selection closes the wheel.
 
 The wheel reads the current orders from FAF's command panel, including toggles and orders added by mods. It hides that panel while keeping construction tabs and production queues available. **Info** opens unit details on request. The framed chevrons beside Plus toggle the group icons.
 

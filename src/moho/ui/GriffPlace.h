@@ -171,6 +171,32 @@ namespace moho::griff::place
     std::vector<Box> mCovers;
   };
 
+  /// Finger-down in the command wheel layout. Test panel coverage only for a nearby candidate, rather
+  /// than walking the whole UI once per selected unit every frame. Never use a formation's enclosing box.
+  struct RouteStarts
+  {
+    FreeMap map;
+    std::vector<std::pair<float, float>> members;
+    float reach = 0;
+    Box singleBody;
+
+    [[nodiscard]] bool Hit(const float x, const float y) const
+    {
+      if (members.empty() || !map.Free(x, y)) {
+        return false;
+      }
+      for (const auto& [cx, cy] : members) {
+        const float dx = x - cx;
+        const float dy = y - cy;
+        if ((dx * dx + dy * dy <= reach * reach || (members.size() == 1 && singleBody.Contains(x, y))) &&
+            map.Free(cx, cy)) {
+          return true;
+        }
+      }
+      return false;
+    }
+  };
+
   struct Sizes
   {
     /// How far from its middle a finger is on the handle.

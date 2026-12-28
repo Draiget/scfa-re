@@ -580,9 +580,7 @@ namespace
     std::vector<moho::griff::groups::Icon> places;
     std::vector<std::uint64_t> numbers;
     bool selection = false;
-    // Wheel layout only. Keep the gaps in a formation free for camera drags.
-    std::vector<moho::griff::groups::Icon> members;
-    moho::griff::place::FreeMap map;
+    moho::griff::place::RouteStarts routes;
   };
 
   std::mutex gHandleMutex;
@@ -1498,7 +1496,7 @@ namespace
         return;
       }
       moho::CUIWorldView* mainMap = nullptr;
-      const moho::griff::place::FreeMap free = FreeMapOver(selection.view, &mainMap);
+      moho::griff::place::FreeMap free = FreeMapOver(selection.view, &mainMap);
       const moho::griff::place::Cross cross = moho::griff::place::CrossAt(free, selection.view);
       Circles circles = drafting ? Circles{} : CirclesOver(free);
       Box units = selection.units;
@@ -1518,10 +1516,16 @@ namespace
         MapView map;
         auto* const session = moho::WLD_GetActiveSession();
         if (session != nullptr && MapOf(mainMap, map)) {
-          circles.map = free;
-          circles.members.reserve(selection.count);
-          const float reach = gTouchRadius.load();
-          for (moho::UserEntity* const entity : session->GetSelection()) {
+          auto& routes = circles.routes;
+          routes.map = std::move(free);
+          routes.members.reserve(selection.count);
+          routes.reach = gTouchRadius.load();
+          const auto& selected = session->GetSelection();
+          if (selection.count == 1 && selected.Size() == 1) {
+            // A close-up factory or a tall experimental can be much larger than the touch radius.
+            routes.singleBody = selection.units;
+          }
+          for (moho::UserEntity* const entity : selected) {
             auto* const unit = entity != nullptr ? entity->IsUserUnit() : nullptr;
             if (unit == nullptr || unit->IsDead() || unit->GetAttachmentParent() != nullptr) {
               continue;
@@ -1530,8 +1534,8 @@ namespace
             seen.y += moho::ShownIconLift(*unit, *map.view->GetCamera());
             float x = 0;
             float y = 0;
-            if (Project(map, seen.x, seen.y, seen.z, x, y) && free.Free(x, y)) {
-              circles.members.push_back({x, y, reach});
+            if (Project(map, seen.x, seen.y, seen.z, x, y) && map.box.Contains(x, y)) {
+              routes.members.emplace_back(x, y);
             }
           }
         }
@@ -5992,10 +5996,7 @@ moho::griff::input::Handle moho::griff::input::HandleNow()
 bool moho::griff::input::OnSelectedUnit(const int x, const int y)
 {
   const std::lock_guard<std::mutex> lock(gHandleMutex);
-  const float px = static_cast<float>(x);
-  const float py = static_cast<float>(y);
-  return gOn.load() && !gCircles.members.empty() && gCircles.map.Free(px, py) &&
-    moho::griff::groups::IconAt(gCircles.members, px, py, 0) >= 0;
+  return gOn.load() && gCircles.routes.Hit(static_cast<float>(x), static_cast<float>(y));
 }
 
 std::uint64_t moho::griff::input::CircleAt(

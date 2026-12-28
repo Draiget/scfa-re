@@ -109,6 +109,28 @@ namespace
   }
 } // namespace
 
+TEST(GriffPlace, WheelCanGrabALargeUnitButNeverTheSpaceBetweenMembers)
+{
+  moho::griff::place::RouteStarts route{FreeMap(kView, kPanels), {{400, 400}}, 45, Box{230, 240, 680, 500}};
+  EXPECT_TRUE(route.Hit(255, 260));
+  EXPECT_TRUE(route.Hit(610, 400));
+  EXPECT_FALSE(route.Hit(685, 400));
+  route.members.emplace_back(640, 400);
+  EXPECT_FALSE(route.Hit(520, 400));
+  EXPECT_TRUE(route.Hit(355, 400));
+  EXPECT_TRUE(route.Hit(675, 400));
+}
+
+TEST(GriffPlace, WheelDoesNotReachThroughPanelsOrOutsideTheMap)
+{
+  moho::griff::place::RouteStarts route{FreeMap(kView, kPanels), {{160, 300}, {600, 580}, {8, 160}}, 50, {}};
+  EXPECT_FALSE(route.Hit(125, 300)); // Finger over the rail.
+  EXPECT_FALSE(route.Hit(600, 550)); // Unit behind the construction panel.
+  EXPECT_FALSE(route.Hit(-1, 160));
+  EXPECT_TRUE(route.Hit(148, 300));
+  EXPECT_TRUE(route.Hit(0, 160));
+}
+
 TEST(
   GriffPlace,
   AboveTheGroupWhereThereIsRoom
