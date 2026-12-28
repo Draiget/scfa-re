@@ -172,6 +172,9 @@ namespace platform::window
   // Changes nothing and returns false where ChangesDisplayMode is false.
   bool SetFullscreenMode(Handle window, int width, int height, int refreshHz);
   void Raise(Handle window);
+  // Brings the window up for something that can't wait: shown again when minimized, in front where the system lets it,
+  // and its taskbar entry flashes until the player looks.
+  void AskForAttention(Handle window);
   // Screen position (of the client area) and client size in pixels.
   void GetBounds(Handle window, int* x, int* y, int* width, int* height);
   // The keyboard goes to this window (the window library's SetFocus); nothing where the window system decides.

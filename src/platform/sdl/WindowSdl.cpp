@@ -1171,6 +1171,24 @@ namespace platform::window
     }
   }
 
+  void AskForAttention(
+    const Handle window
+  )
+  {
+    if (window == nullptr) {
+      return;
+    }
+    SDL_Window* const native = AsWindow(window);
+    if ((SDL_GetWindowFlags(native) & SDL_WINDOW_INPUT_FOCUS) != 0) {
+      return;
+    }
+    if ((SDL_GetWindowFlags(native) & SDL_WINDOW_MINIMIZED) != 0) {
+      (void)SDL_RestoreWindow(native);
+    }
+    (void)SDL_RaiseWindow(native);
+    (void)SDL_FlashWindow(native, SDL_FLASH_UNTIL_FOCUSED); // Windows can refuse to put a window over another app's
+  }
+
   void GetBounds(
     const Handle window,
     int* const x,

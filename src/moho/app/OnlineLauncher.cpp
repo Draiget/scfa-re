@@ -33,6 +33,7 @@
 #include "scfa/core/diagnostics/BuildInfo.h"
 #include "scfa/core/utils/Logging.h"
 #include "lua/LuaObject.h"
+#include "moho/app/AppRuntimeTypes.h"
 #include "moho/app/KeptReplays.h"
 #include "moho/app/LanShare.h"
 #include "moho/app/LauncherPaths.h"
@@ -71,6 +72,7 @@
 #include "platform/PlatformDefines.h"
 #include "platform/Process.h"
 #include "platform/SecretStore.h"
+#include "platform/Window.h"
 #include "update/FafServers.h"
 #include "update/UpdateRules.h"
 
@@ -338,9 +340,9 @@ namespace
 
   /**
    * How long a match found lifts the minimized window's mute (SND_LiftMute): the launcher looks every half second
-   * and plays its short alert (UI_Announcement_Open) then.
+   * and plays its short alert (UI_Announcement_Open) then, a few times (notify.lua, kMatchChimes).
    */
-  constexpr float kMatchFoundSoundSeconds = 4.0f;
+  constexpr float kMatchFoundSoundSeconds = 8.0f;
 
   /** The init file this game goes back to after a replay on its own game files, or empty (kReturnInitArg). */
   const std::string& ReturnInit()
@@ -2213,6 +2215,17 @@ namespace
     return 0;
   }
 #endif
+
+  /** FafOnline_BringToFront(): the game's window comes up and asks for the player, for a match found. */
+  int BringToFrontBody(
+    lua_State*
+  )
+  {
+    if (moho::sMainWindow != nullptr) {
+      platform::window::AskForAttention(moho::sMainWindow->GetPlatformWindow());
+    }
+    return 0;
+  }
 
   /** FafChat_Private(nick): a private conversation with that player among the chat's channels (Leave closes it). */
   int ChatPrivateBody(
@@ -4524,6 +4537,14 @@ namespace
       "FafOnline_DesktopNotice(title, text) - show a launcher notification while another application has focus."
     );
 #endif
+    static CScrLuaBinder bringToFront(
+      moho::SCR_UserLuaInitSet(),
+      "FafOnline_BringToFront",
+      &Binding<&BringToFrontBody>,
+      nullptr,
+      "<global>",
+      "FafOnline_BringToFront() - brings the game's window up, or has its taskbar entry flash."
+    );
     static CScrLuaBinder queues(
       moho::SCR_UserLuaInitSet(),
       "FafOnline_Queues",
