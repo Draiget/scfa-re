@@ -1,8 +1,8 @@
 {
   "version": "next",
-  "date": "2026-12-28",
+  "date": "2026-12-29",
   "previous": "2026.12.005",
-  "commit": "18d6768624df31236cae154d038d0ab8a46fe58c",
+  "commit": "31889b40b95b86303f0df5c8ea2308161f8c14e5",
   "areas": [
     {
       "name": "Speed",
@@ -172,6 +172,13 @@
           "text": "Fixed a rare crash when a script kept using values of a script thread that had been stopped.",
           "commits": [
             "0f6bb1670"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Fixed a possible crash or desync when a unit refuses an order, such as boarding a full transport.",
+          "commits": [
+            "31889b40b"
           ]
         }
       ]

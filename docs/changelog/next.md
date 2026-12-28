@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2026-12-28 · up to [`18d6768`](https://github.com/Draiget/scfa-re/commit/18d6768624df31236cae154d038d0ab8a46fe58c) · changes since [2026.12.005](2026.12.005.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.005...master)
+On master, in no release yet. Last change 2026-12-29 · up to [`31889b4`](https://github.com/Draiget/scfa-re/commit/31889b40b95b86303f0df5c8ea2308161f8c14e5) · changes since [2026.12.005](2026.12.005.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.005...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 35 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 1 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 19 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 99
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 35 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 1 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 19 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 100
 
 ## Speed
 
@@ -32,6 +32,7 @@ On master, in no release yet. Last change 2026-12-28 · up to [`18d6768`](https:
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> A damaged model or animation file in a mod no longer crashes the game; the log names the file instead. [#1000](https://github.com/Draiget/scfa-re/pull/1000) <a href="https://github.com/Draiget/scfa-re/commit/e25f3da51" title="Commit e25f3da"><img src="badges/commit.svg" alt="commit e25f3da" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> A mod script that returns a number as text no longer gives each player another value, which caused a desync. [#993](https://github.com/Draiget/scfa-re/pull/993) <a href="https://github.com/Draiget/scfa-re/commit/14acac435" title="Commit 14acac4"><img src="badges/commit.svg" alt="commit 14acac4" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Fixed a rare crash when a script kept using values of a script thread that had been stopped. <a href="https://github.com/Draiget/scfa-re/commit/0f6bb1670" title="Commit 0f6bb16"><img src="badges/commit.svg" alt="commit 0f6bb16" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Fixed a possible crash or desync when a unit refuses an order, such as boarding a full transport. <a href="https://github.com/Draiget/scfa-re/commit/31889b40b" title="Commit 31889b4"><img src="badges/commit.svg" alt="commit 31889b4" height="14" align="absmiddle"></a>
 
 ## Interface
 
