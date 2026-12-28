@@ -19,9 +19,12 @@ on:
       - "tools/release/windows/scfa-launch.cmake"
       - "scripts/perf/**"
       - "tests/launch/**"
-      - "tools/parity-data/*.py"
-      - "tools/replay-parity/parity.py"
-      - "tools/replay-parity/replayfile.py"
+      - "tools/replays/**" # the launch tests compile it, and these files of the engine with it
+      - "src/online/FafReplay.*"
+      - "src/online/Json.*"
+      - "src/platform/Process.h"
+      - "src/platform/windows/ProcessWindows.cpp"
+      - "src/scfa/core/algorithms/SHA256.*"
       - "src/headless/KeyframeFile.*"
       - "src/moho/sim/SimKeyframe.h"
       - "src/moho/sim/SimKeyframeHeader.cpp"
@@ -75,6 +78,7 @@ jobs:
       - run: ctest --test-dir build/windows-x64-test --output-on-failure --no-tests=error -j 4 -R "^launch_"
       - run: ctest --test-dir build/windows-x64-test --output-on-failure --no-tests=error -R "^engine_objects$"
       - run: ctest --test-dir build/windows-x64-test --output-on-failure --no-tests=error -R "^release_notes$"
+      - run: ctest --test-dir build/windows-x64-test --output-on-failure --no-tests=error -R "^replays_tool$"
       - run: ctest --test-dir build/windows-x64-test --output-on-failure --no-tests=error -R "^keyframe_file$"
       # The command `test` starts ctest through this program, which has code of its own for each system.
       - run: ctest --test-dir build/windows-x64-test --output-on-failure --no-tests=error -R "^test_[ew]"

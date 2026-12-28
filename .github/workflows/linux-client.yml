@@ -22,6 +22,7 @@ on:
       - "tools/testwatch/**" # what watches each test
       - "tools/release/Release.cmake" # the glibc versions of the client binary it reports on
       - "tools/release/check/**" # and scfa_launch_tests, which compiles it
+      - "tools/replays/**" # and this one
       - "tools/fa-lua/**" # the archive packer the client's scfa-lua.nx2 is made with
       - "tools/sync-routing/**" # the sync policy scfa_remote_tests reads, and its generator's test
       - "tools/ui-textures/**" # the interface textures the client packs (cmake/ScfaUiTextures.cmake)

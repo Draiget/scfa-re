@@ -10214,7 +10214,7 @@
    "default": "—",
    "startup": "",
    "applies": "",
-   "text": "The `.scfareplay` to play (required)"
+   "text": "The recording to play (required): a `.scfareplay`, or a `.fafreplay` as FAF's vault hands it out"
   },
   {
    "names": [

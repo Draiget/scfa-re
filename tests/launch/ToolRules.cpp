@@ -437,7 +437,7 @@ namespace
   )
   {
     static const std::regex installs(
-      R"(^\s*(- +)?uses: \$/\.github/actions/(tools|python|windows-build|android-build)\s*$|\btools/linux/toolchain\.sh\b)"
+      R"(^\s*(- +)?uses: \$/\.github/actions/(tools|python|replays|windows-build|android-build)\s*$|\btools/linux/toolchain\.sh\b)"
     );
     static const std::regex calls(
       R"re((^\s*|[|&;(] *|run: +|\$\( *)((sh +)?\./scfa(\.cmd)?|cmake|ctest|cpack|ninja|ccache|python3?|pip3?)( |$))re"
