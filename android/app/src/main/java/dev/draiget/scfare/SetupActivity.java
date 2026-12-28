@@ -75,6 +75,7 @@ public class SetupActivity extends Activity {
     private static final int REQ_LOCAL_NETWORK = 4;
     private static final String STATE_PENDING_STORAGE_PICK = "pendingStoragePick";
     private static final String STATE_QR_FOR_VERIFY = "qrForVerify";
+    private static final String STATE_STAY_ON_PAGE = "stayOnPage";
 
     private final AtomicBoolean cancelled = new AtomicBoolean();
     private volatile List<PcShare.Pc> lastFoundPcs = Collections.emptyList();
@@ -90,6 +91,7 @@ public class SetupActivity extends Activity {
     private boolean askedNotifications;
     private boolean pendingStoragePick;
     private boolean qrForVerify;
+    private boolean stayOnPage;
     private String lastStoragePath;
     private boolean lastStorageAccessible;
     private boolean storageStateInitialized;
@@ -105,6 +107,7 @@ public class SetupActivity extends Activity {
         if (savedInstanceState != null) {
             pendingStoragePick = savedInstanceState.getBoolean(STATE_PENDING_STORAGE_PICK, false);
             qrForVerify = savedInstanceState.getBoolean(STATE_QR_FOR_VERIFY, false);
+            stayOnPage = savedInstanceState.getBoolean(STATE_STAY_ON_PAGE, false);
         }
         pages++;
         if (ReplayActivity.preparing() || GameActivity.runs()) {
@@ -115,10 +118,11 @@ public class SetupActivity extends Activity {
         }
         GameFiles.finishImports(this);
         boolean again = ready();
-        if (again && !asksForPage(getIntent())) {
+        if (shouldAutoPlay(again, stayOnPage, getIntent())) {
             play();
             return;
         }
+        stayOnPage = true;
         setContentView(R.layout.setup);
         appliedLocales = getResources().getConfiguration().getLocales().toLanguageTags();
         clearOfSystemBars();
@@ -172,13 +176,24 @@ public class SetupActivity extends Activity {
         }
     }
 
+    /** Whether onCreate should skip the setup page and launch the game straight away. */
+    static boolean shouldAutoPlay(boolean ready, boolean stayOnPage, String action, int flags) {
+        return ready && !stayOnPage && !asksForPage(action, flags);
+    }
+
+    private static boolean shouldAutoPlay(boolean ready, boolean stayOnPage, Intent intent) {
+        return intent == null
+            ? shouldAutoPlay(ready, stayOnPage, null, 0)
+            : shouldAutoPlay(ready, stayOnPage, intent.getAction(), intent.getFlags());
+    }
+
     /**
-     * Whether `intent` asks for this page. From the recent apps, after the game has ended, Android starts the app with
-     * the intent its task began with once more: that start goes into the game.
+     * Whether `action`/`flags` ask for this page. From the recent apps, after the game has ended, Android starts the
+     * app with the intent its task began with once more: that start goes into the game.
      */
-    private static boolean asksForPage(Intent intent) {
-        return ACTION_GAME_FILES.equals(intent.getAction())
-            && (intent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0;
+    static boolean asksForPage(String action, int flags) {
+        return ACTION_GAME_FILES.equals(action)
+            && (flags & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0;
     }
 
     /** A link from a computer's page while the page is open (the activity is singleTask). */
@@ -1369,6 +1384,7 @@ public class SetupActivity extends Activity {
         super.onSaveInstanceState(outState);
         outState.putBoolean(STATE_PENDING_STORAGE_PICK, pendingStoragePick);
         outState.putBoolean(STATE_QR_FOR_VERIFY, qrForVerify);
+        outState.putBoolean(STATE_STAY_ON_PAGE, stayOnPage);
     }
 
     private void resetStorageToAppFolder() {
