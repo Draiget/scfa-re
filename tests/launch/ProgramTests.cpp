@@ -7,8 +7,6 @@
 // Engine addition: https://github.com/Draiget/scfa-re/issues/610
 #include "Rules.h"
 
-#include "moho/sim/SimChecksumMessage.h"
-
 #include <array>
 #include <string_view>
 
@@ -663,36 +661,6 @@ TEST(
   EXPECT_TRUE(zero.contains("--replays-of")) << "The game 0 was taken for none, so for all: " << zero;
 }
 
-// The sim writes the line in its own words, and the tools find it by theirs. When only one of the two changed, each
-// game that differed from its recording passed (https://github.com/Draiget/scfa-re/pull/864).
-TEST(
-  Programs,
-  AGameThatDiffersFailsTestReplays
-)
-{
-  const auto judge = [](const std::string& arguments) {
-    return PythonSays("replay_verdict.py", arguments);
-  };
-  EXPECT_EQ(judge("\"\""), "pass None\n");
-  const std::string own(32, 'a');
-  const std::string recorded(32, 'b');
-  char line[256];
-  std::snprintf(line, sizeof line, moho::kChecksumMismatchFormat, 500, own.c_str(), recorded.c_str(), "Somebody");
-  const std::string differs = '"' + std::string(line) + '"';
-  EXPECT_EQ(judge(differs), "desync 500\n") << line;
-
-  // Of a stretch: what matches is no pass, and only a checksum that both sides have counts. The engine drops one that
-  // came too late, and says nothing that these tools read.
-  EXPECT_EQ(judge("\"\" 505 500:b"), "stretch None\n");
-  EXPECT_EQ(judge("\"\" 505 500:a"), "desync 500\n");
-  EXPECT_EQ(judge("\"\" 505 450:z"), "incomplete None\n");
-  EXPECT_EQ(judge("\"\" 499 500:b"), "incomplete None\n");
-  EXPECT_EQ(judge(differs + " 505 500:b"), "desync 500\n") << line;
-  EXPECT_EQ(judge("\"\" 1000 450:z end"), "incomplete None\n");
-  EXPECT_EQ(judge("\"\" 1000 450:z,500:b end"), "incomplete None\n") << "one that matches hides none that is missing";
-  EXPECT_EQ(judge("\"\" 1000 500:b,550:d end"), "stretch None\n") << "Other left at beat 500";
-}
-
 // With a type CMake does not see that a declared option was read, and the build would refuse it.
 TEST(
   Programs,
@@ -786,74 +754,6 @@ TEST(
   }
 }
 
-// A run counts each copy of a point before it is written, and all of them take no more than their share of the free
-// disk. On macOS and Linux the system also stops a file at half of what is free, so that a fault of headless cannot
-// fill the disk. Windows has no such limit: there headless stops by itself, as on the others (KeyframeFileTests.cpp,
-// NeverReachesTheDiskOverItsLimit).
-TEST(
-  Programs,
-  ARunWritesNoMoreForItsPointsThanItMay
-)
-{
-  const auto started =
-    [](const std::string& name, [[maybe_unused]] const std::string& half, const std::string& limits) {
-#if SCFA_PLATFORM_WINDOWS
-    return name + ": no limit of the system " + limits + "\n";
-#else
-    return name + ": " + half + " SIG_IGN " + limits + "\n";
-#endif
-  };
-  const std::string tooLittle =
-    "it needs 20.0 MB, and of the 10.0 MB that a run may write for its points 10.0 MB are left";
-  const std::string leftForSecond =
-    "it needs 20.0 MB, and of the 25.0 MB that a run may write for its points 5.0 MB are left";
-  const std::string nothingLeft = "nothing is left of the 0.0 MB that a run may write for its points";
-  const std::string enough = started("enough", "5000000000", "1000000000:250000000");
-  const std::string copied = started("much was copied", "5000000000", "1097000000:31750000");
-  const std::string little = started("too little", "50000000", "saves none no point was saved: " + tooLittle);
-  const std::string share = started("another share", "50000000", "50000000:12500000");
-  const std::string noShare = started("no share", "5000000000", "saves none no point was saved: " + nothingLeft);
-  EXPECT_EQ(
-    PythonSays("replay_point.py"),
-    enough + enough + copied + copied + started("enough for one", "125000000", "25000000:10000000") +
-      started("enough for one", "125000000", "saves none no point was saved: " + leftForSecond) +
-      "Saved points: none new (game 1: " + leftForSecond +
-      "); this run wrote 20.0 MB for points, and may write 25.0 MB, 10% of the free disk\n" + little + little +
-      "Saved points: none new (game 0: " + tooLittle +
-      "; 1 more); this run wrote 0.0 MB for points, and may write 10.0 MB, 10% of the free disk\n" + share + share +
-      noShare + noShare + "Saved points: none new (game 0: " + nothingLeft +
-      "; 1 more); this run wrote 0.0 MB for points, and may write 0.0 MB, 0% of the free disk\n" +
-      started("others write too", "5000000000", "1000000000:499999950") +
-      started("a system without a limit", "5000000000", "1000000000:500000000")
-  );
-}
-
-// A damaged recording says nothing about the game in it. It is fetched again, and one that stays damaged fails the
-// check by its name, as a version of M28AI that is not there does. Only what can never be played is left out.
-TEST(
-  Programs,
-  ADamagedRecordingIsFetchedAgainOrNamed
-)
-{
-  EXPECT_EQ(
-    PythonSays("replay_damaged.py"),
-    "index: 1 ready None\n"
-    "index: 2 ready None\n"
-    "index: 4 unsupported featured mod coop\n"
-    "index: 5 ready None\n"
-    "index: 6 ready None\n"
-    "plan: 1 2 3 5 6 without 4\n"
-    "report: 1 pass\n"
-    "report: 2 pass\n"
-    "report: 3 error\n"
-    "report: 4 unsupported\n"
-    "report: 5 pass\n"
-    "report: 6 error\n"
-    "the check fails: True 3 6\n"
-    "the sets fail: True ready 1\n"
-  );
-}
-
 #if SCFA_PLATFORM_WINDOWS // parity.py plays the games there alone
 TEST(
   Programs,
@@ -867,39 +767,6 @@ TEST(
   );
 }
 #endif
-
-// headless packs a point while it saves it and stops at its limit by itself, so each system saves them. The tools keep
-// one only when headless called it whole, and start from none that is damaged.
-TEST(
-  Programs,
-  OnlyAWholePointIsKeptAndUsed
-)
-{
-  const std::string damaged =
-    " 0 False [] the saved point 990-4.point.zst is damaged, so the game is played from its start\n";
-  EXPECT_EQ(
-    PythonSays("replay_keep.py"),
-    "asked: --keyframe-limits 100000000:50000000\n"
-    "whole: 990-5000.point.zst 8\n"
-    "  Saved points: 1 new; this run wrote 0.0 MB for points, and may write 100.0 MB, 10% of the free disk\n"
-    "not named by headless: 4 no point was saved: headless ended without a word about it\n"
-    "not finished: 4 no point was saved: headless has not finished it\n"
-    "another size than headless said: 3 no point was saved: it has 3 bytes and not the 4 that headless said\n"
-    "another file beside it: 5 no point was saved: in its folder is not one file but a.bin.header a.bin.zst\n"
-    "saved in the stretch: 4 no point was saved: it was saved at beat 1000, not before the stretch\n"
-    "no word of headless: 0 no point was saved: headless ended without a word about it\n"
-    "over the limit: 50000000 no point was saved: packed it is larger than 50000000 bytes\n"
-    "  Saved points: none new (game 1: packed it is larger than 50000000 bytes); this run wrote 50.0 MB for points, "
-    "and may write 100.0 MB, 10% of the free disk\n"
-    "the game differed before it: 4 no point was saved: the game differs from its recording before beat 991\n"
-    "a good point: 990 True ['from.point']\n"
-    "a damaged point:" +
-      damaged + "a cut point:" + damaged + "a point that is too long:" + damaged +
-      "a full disk: 0 False [] No space left on device, so the game is played from its start\n"
-      "as the player who stayed: None\n"
-      "as the player who had left: 1050\n"
-  );
-}
 
 // A stretch that the player did not mean would be searched for nothing, so each form gives the beats it says, and what
 // is no form, no beat or no stretch is refused before anything is built. `;` parts the words, as CMake does.

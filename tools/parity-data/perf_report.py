@@ -1,4 +1,4 @@
-"""Speed report of a parity run played with shard.py --perf (one replay at a time per job, timed).
+"""Speed report of a parity run played with `scfa_replays shard --perf` (one replay at a time per job, timed).
 
 usage: perf_report.py --results DIR --out DIR [--title T] [--base DIR [--base-label L]] [--label L]
 
@@ -6,7 +6,7 @@ Reads every results.jsonl under DIR and writes OUT/perf.md (also appended to the
 perf.csv and perf.html (charts: speed, median and p99 beat, Lua collection time, each per replay; one table of
 all). With --base (another run's results, e.g. the parent commit's), the replays both played are compared.
 
-Per replay (shard.py perf_summary): wall seconds, sim seconds (sum of beat times), game seconds (beats / 10), beat
+Per replay (tools/replays/Measure.h): wall seconds, sim seconds (sum of beat times), game seconds (beats / 10), beat
 mean / p50 / p90 / p95 / p99 / p99.9 / max in ms, beats outside the 70-beat Lua collection (other_p50/p99), the
 logged collection times (count, total, mean, p99), CPU user/system seconds, peak resident memory, page faults.
 Runners differ in speed from job to job, so absolute times vary between runs; compare within one run, or across

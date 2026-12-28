@@ -22,6 +22,9 @@ on:
       - "tests/memory/**"
       - "tests/shell/Mac*"
       - "tools/testwatch/**"
+      - "tools/replays/**" # `scfa test <how> replays` builds it on a Mac, too
+      - "src/online/FafReplay.*"
+      - "src/online/Json.*"
       - "tests/platform/TestEndTests.cpp"
       - ".github/workflows/macos-vulkan.yml"
   workflow_dispatch:
@@ -53,6 +56,8 @@ jobs:
           path: dependencies/.downloads
           key: deps-${{ hashFiles('cmake/settings/tools.cmake') }}
           restore-keys: deps-
+      - run: cmake -P tools/replays/Build.cmake
+      - run: build/replays-tool/scfa_replays prewarm buckets --corpus tools/parity-data/corpus/3841.tsv.gz
       - run: cmake --preset macos-arm64-test
       - run: cmake --build --preset macos-arm64-test --target scfa_vulkan_library_tests scfa_mac_quit_tests scfa_test_end_tests
       - run: ctest --test-dir build/macos-arm64-test --output-on-failure --no-tests=error -R ^vulkan_library

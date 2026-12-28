@@ -83,7 +83,7 @@ LEGACY_VAULT = os.path.join(REPO, "tmp", "Supreme Commander Forged Alliance")
 UA = {"User-Agent": "scfa-re-replay-parity/1.0"}
 
 # docs/development/PR_REPLAY_CHECK.md: core set first, extended set next, everything else after.
-# One list for every game version: a run keeps the ids its version's corpus holds (plan.py). Game version 3835's first
+# One list for every game version: a run keeps the ids its version's corpus holds. Game version 3835's first
 # (docs/development/PR_REPLAY_CHECK.md), then 3840's, picked from replay parity run 42771586614, then 3841's, from run
 # 50271385194 (all pass, played to game over).
 CORE_SET = [26902315, 26930624, 26943656, 26883423, 26881085, 26928211, 26989770, 26897073,
