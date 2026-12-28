@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "scfa/core/containers/FastVector.h"
+#include "scfa/core/utils/Logging.h"
 #include "scfa/gal/Device.hpp"
 #include "scfa/gal/DeviceContext.hpp"
 #include "scfa/gal/RenderProfiler.h"
@@ -187,9 +188,13 @@ namespace
     std::uint64_t mEmitterVersion = ~0ull;
     std::vector<moho::VisionDB::EmitterCircles> mEmitters;
     moho::VisionCover mCover;
+    std::vector<moho::VisionDB::EmitterCircles> mMerged; // reused scratch for VisionCover::Reduce
     std::vector<moho::VisionDB::EmitterCircles> mNeeded; // the emitters in the buffer while mReduced
     bool mReduced = false;
-    std::uint32_t mDrawn = 0U; // how many emitters the buffer holds
+    float mClusterEps = 0.0f;
+    std::uint32_t mDrawn = 0U;           // how many emitters the buffer holds
+    std::uint64_t mRebuildCount = 0U;    // throttles [FogCover] log lines
+    std::uint64_t mCountedFrame = ~0ULL; // ensures per-frame fog.* counters count once per frame
     scfa::gal::GpuBuffer* mEmitterBuffer = nullptr;
     moho::GpuArrayStream mEmitterStream{"VisionEmitters", sizeof(moho::VisionDB::EmitterCircles)};
   };
@@ -214,6 +219,16 @@ namespace moho
     "With ren_GpuFog: 1 (the default) leaves out the vision circles that others cover wholly, as in an army that "
     "stands together. The picture is the same. 0 draws every circle.",
     &ren_FogCover
+  );
+
+  float ren_FogClusterEps = 1.0f;
+
+  TConVar<float> gTConVar_ren_FogClusterEps(
+    "ren_FogClusterEps",
+    "With ren_FogCover: maximum radius expansion (in map units, capped at 5% of the cluster's base radius) allowed "
+    "when merging nearby vision emitters into one cluster. 0 keeps the exact sight outline; 1.0 (the default) cuts "
+    "dense moving swarms sharply without hiding visible pixels.",
+    &ren_FogClusterEps
   );
 } // namespace moho
 
@@ -321,17 +336,35 @@ namespace
       return false;
     }
     const std::uint64_t version = moho::VisionDB::EmitterStateVersion();
+    const float clusterEps =
+      std::isfinite(moho::ren_FogClusterEps) ? std::clamp(moho::ren_FogClusterEps, 0.0f, 16.0f) : 0.0f;
     if (
-      &db != mEmitterSource || version != mEmitterVersion || mEmitterBuffer == nullptr || mReduced != moho::ren_FogCover
+      &db != mEmitterSource || version != mEmitterVersion || mEmitterBuffer == nullptr ||
+      mReduced != moho::ren_FogCover || mClusterEps != clusterEps
     ) {
       db.CollectEmitters(mEmitters);
       mReduced = moho::ren_FogCover;
+      mClusterEps = clusterEps;
       if (mReduced) {
         const scfa::gal::RenderProfileScope profile("FogCover");
-        mCover.Reduce(mEmitters, mNeeded);
+        mCover.Reduce(mEmitters, mNeeded, mMerged, mClusterEps);
       }
       const std::vector<moho::VisionDB::EmitterCircles>& drawn = mReduced ? mNeeded : mEmitters;
       mDrawn = static_cast<std::uint32_t>(drawn.size());
+      if (scfa::gal::RenderProfiler::Enabled() && (mRebuildCount++ % 10U) == 0U && !mEmitters.empty()) {
+        const std::size_t total = mEmitters.size();
+        const std::size_t kept = drawn.size();
+        const double keptPct = (static_cast<double>(kept) * 100.0) / static_cast<double>(total);
+        scfa::Logf(
+          "[FogCover] reduce=%d eps=%.2f emitters=%zu drawn=%zu culled=%zu (%.1f%% drawn)",
+          mReduced ? 1 : 0,
+          mClusterEps,
+          total,
+          kept,
+          total > kept ? (total - kept) : 0U,
+          keptPct
+        );
+      }
       mEmitterBuffer = mEmitterStream.Update(drawn.data(), drawn.size());
       mEmitterSource = &db;
       mEmitterVersion = version;
@@ -410,6 +443,13 @@ namespace
     call.indexBuffer = renderer.mGeometry.mIndexBuffer.get();
     call.vertexCountPerInstance = static_cast<std::uint32_t>(renderer.mIndexCount);
     call.instanceCount = mDrawn;
+    const std::uint64_t frame = scfa::gal::RenderProfiler::Get().GetSummary().frames;
+    if (frame != mCountedFrame) {
+      mCountedFrame = frame;
+      SCFA_PROFILE_COUNT("fog.emitters", mEmitters.size());
+      SCFA_PROFILE_COUNT("fog.drawn", mDrawn);
+      SCFA_PROFILE_COUNT("fog.culled", mEmitters.size() > mDrawn ? (mEmitters.size() - mDrawn) : 0U);
+    }
     mDevice->DrawGpuProgram(call);
   }
 } // namespace

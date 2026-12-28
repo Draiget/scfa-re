@@ -7029,6 +7029,19 @@
   },
   {
    "names": [
+    "ren_FogClusterEps"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1.0",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "With `ren_FogCover`: maximum radius growth (in map units, capped at 5% of the cluster's base radius) allowed when merging nearby vision emitters into one cluster. `0` keeps the exact sight outline (no extra pixels revealed); `1.0` (default) sharply reduces stencil overdraw on dense moving swarms (`FogCast` ~7.6× faster on 1000 ASF) while never hiding visible pixels. Visual only, no simulation impact",
+   "group": "Renderer and graphics card"
+  },
+  {
+   "names": [
     "ren_CacheFogFootprint"
    ],
    "kind": "console variable",
@@ -7087,6 +7100,19 @@
    "startup": "`/con`",
    "applies": "first world particle (startup)",
    "text": "Particle and trail-segment render-buffer pools of 4096 and 400 buffers (FAF FA-Binary-Patches #165); 0 keeps the original 400 and 100, which run out in big fights and drop particles (\"Particle cap exceeded\") and trail segments",
+   "group": "Renderer and graphics card"
+  },
+  {
+   "names": [
+    "ren_TrailBatch"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "Gathers active trail segments of each bucket into cached shared GPU vertex sheets (up to 16,384 quads per draw) with FNV-1a + writeGeneration dirty tracking, cutting `EffTrails` from up to 400 draws down to ~3 draws with `0.0 KB` upload on unchanged frames. `0` restores one draw per pooled `STrailSegmentBuffer`. Visual only, no simulation impact",
    "group": "Renderer and graphics card"
   },
   {

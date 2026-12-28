@@ -334,6 +334,8 @@ namespace
 
       delete segmentBuffer->vertexSheet;
       segmentBuffer->vertexSheet = nullptr;
+      ::operator delete(segmentBuffer->cpuVertices);
+      segmentBuffer->cpuVertices = nullptr;
       ::operator delete(segmentBuffer);
     }
   }
@@ -1057,6 +1059,7 @@ namespace moho
 
     ReleaseTrailSegmentPoolBuffers(sWorldParticles.mTrailSegmentPool);
     sWorldParticles.mTrailSegmentPool.clear();
+    ClearAllGatheredTrails();
 
     sWorldParticles.mBeatsSincePause = 0;
     sWorldParticles.mInstantiated = false;
