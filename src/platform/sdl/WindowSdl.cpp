@@ -7,6 +7,7 @@
 #include "platform/Window.h"
 
 #include <algorithm>
+#include <array>
 #include <atomic>
 #include <cmath>
 #include <condition_variable>
@@ -16,6 +17,7 @@
 #include <memory>
 #include <mutex>
 #include <optional>
+#include <span>
 #include <string>
 #include <utility>
 #include <vector>
@@ -182,6 +184,49 @@ namespace
     if (const int sided = SidedVirtualKeyOf(key); sided != 0) {
       platform::window::sdl::OnKey(sided, down);
     }
+  }
+
+  // The mouse buttons held at the event being translated: SDL's state is that of the end of its last pump, with the
+  // button events that still wait in the queue already in it.
+  [[nodiscard]] SDL_MouseButtonFlags MouseButtonsNow()
+  {
+    std::array<SDL_Event, 32> waiting{};
+    const int count = SDL_PeepEvents(
+      waiting.data(),
+      static_cast<int>(waiting.size()),
+      SDL_PEEKEVENT,
+      SDL_EVENT_MOUSE_BUTTON_DOWN,
+      SDL_EVENT_MOUSE_BUTTON_UP
+    );
+    return platform::window::sdl::ButtonsBefore(
+      SDL_GetMouseState(nullptr, nullptr), std::span(waiting).first(static_cast<std::size_t>(std::max(count, 0)))
+    );
+  }
+
+  // The key each physical key went down as. A change of the keyboard layout while it is held gives its release another
+  // letter, and the release has to end the press that was made.
+  struct HeldKey
+  {
+    SDL_Keycode key = SDLK_UNKNOWN;
+    int virtualKey = 0;
+  };
+
+  std::array<HeldKey, SDL_SCANCODE_COUNT> gHeldKeys{};
+
+  [[nodiscard]] HeldKey KeyOf(
+    const SDL_KeyboardEvent& event
+  )
+  {
+    const HeldKey now{event.key, VirtualKeyOf(event.key, event.scancode)};
+    const auto place = static_cast<std::size_t>(event.scancode);
+    if (event.scancode == SDL_SCANCODE_UNKNOWN || place >= gHeldKeys.size()) {
+      return now;
+    }
+    HeldKey& held = gHeldKeys[place];
+    const bool down = event.type == SDL_EVENT_KEY_DOWN;
+    const HeldKey key = held.key != SDLK_UNKNOWN && (!down || event.repeat) ? held : now;
+    held = down ? key : HeldKey{};
+    return key;
   }
 
   // A window's newest size change in SDL's queue stands for the ones before it: a drag of the
@@ -391,9 +436,7 @@ namespace
       out.clicks = source.button.clicks >= 2 && source.button.clicks % 2 == 0 ? 2 : (source.button.clicks > 0 ? 1 : 0);
       ToPixels(window, source.button.x, source.button.y, out.x, out.y);
       out.buttonsDown = ButtonsDownOf(
-        platform::window::sdl::ButtonsHeldAt(
-          SDL_GetMouseState(nullptr, nullptr), SDL_BUTTON_MASK(source.button.button), down
-        )
+        platform::window::sdl::ButtonsHeldAt(MouseButtonsNow(), SDL_BUTTON_MASK(source.button.button), down)
       );
       out.modifiers = ModifiersOf(SDL_GetModState());
       system::OnKey(kButtonKeys[button], down);
@@ -405,15 +448,15 @@ namespace
       out.window = window;
       out.wheel = source.wheel.direction == SDL_MOUSEWHEEL_FLIPPED ? -source.wheel.y : source.wheel.y;
       ToPixels(window, source.wheel.mouse_x, source.wheel.mouse_y, out.x, out.y);
-      out.buttonsDown = ButtonsDownOf(SDL_GetMouseState(nullptr, nullptr));
+      out.buttonsDown = ButtonsDownOf(MouseButtonsNow());
       out.modifiers = ModifiersOf(SDL_GetModState());
       return true;
     }
     case SDL_EVENT_KEY_DOWN:
     case SDL_EVENT_KEY_UP: {
       const bool down = source.type == SDL_EVENT_KEY_DOWN;
-      const int virtualKey = VirtualKeyOf(source.key.key, source.key.scancode);
-      SetModifierKeyState(source.key.key, down);
+      const auto [key, virtualKey] = KeyOf(source.key);
+      SetModifierKeyState(key, down);
       if (virtualKey == 0) {
         return false;
       }
