@@ -232,8 +232,16 @@ namespace
     "float4 WaterHdPS(VS_OUTPUT inV) : COLOR\n"
     "{\n"
     "    const float strength = WaterHdCausticGain * shallow * waterTexture.r;\n"
+    "    refractedPixels.rgb = lerp(refractedPixels.rgb, waterColor, tint);\n"
     "    float4 skyReflection = texCUBE(SkySampler, R);\n"
     "    float3 reflections = lerp(skyReflection.rgb, unitReflections.rgb, saturate(unitReflections.a));\n"
+    "    const float4 slopes = WaterHdSwellSlopes;\n"
+    "    WaterHdSwell(slopeSum, lost, wavePos, seconds, perWave, 41.0, slopes.x);\n"
+    "    WaterHdSwell(slopeSum, lost, wavePos, seconds, perWave, 26.0, slopes.y);\n"
+    "    WaterHdSwell(slopeSum, lost, wavePos, seconds, perWave, 16.5, slopes.z);\n"
+    "    WaterHdSwell(slopeSum, lost, wavePos, seconds, perWave, 6.6, slopes.w);\n"
+    "    float3 water = lerp(refractedPixels.rgb, reflections,\n"
+    "        saturate(fresnel * skyAmount) * lerp(WaterHdClearReflection, 1.0, distant) * shoreReflection);\n"
     "    const float sunVisible = waterTexture.r * (1.0 - saturate(unitReflections.a * 4.0)) * step(0.0, L.y);\n"
     "    return returnPixels;\n"
     "}\n"
@@ -256,11 +264,20 @@ namespace
     ASSERT_TRUE(result.patched) << result.error;
     CHECK(Braces(text) == Braces(base));
     CHECK(Count(text, "ScfaWaterReflection(worldPos, viewVector, N, screenPos)") == 1);
-    CHECK(Count(text, "reflections = lerp(reflections, ssrHit.rgb, ssrHit.a);") == 1);
+    CHECK(
+      Count(text, "reflections = lerp(lerp(reflections, ssrHit.rgb, ssrHit.a), unitReflections.rgb, scfaShip);") == 1
+    );
     CHECK(Count(text, "WaterHdCausticGain * 4.0 * waterAbsorbParams.z * shallow") == 1);
     CHECK(Count(text, "step(0.0, L.y) * (1.0 - ssrHit.a) * scfaShadow;") == 1);
     CHECK(Count(text, "refractedPixels.rgb *= ScfaWaterShade(scfaShadow, waterDepth);") == 1);
     CHECK(Count(text, "if (WaterHdEnabled > 0.5 && waterSsrParams2.y < 0.5) {") == 1);
+    CHECK(Count(text, "waterColor, tint), ScfaWaterByDepth(refractedPixels.rgb,") == 1);
+    CHECK(Count(text, "ScfaIsSea(waterColor));") == 1);
+    CHECK(Count(text, "ScfaStandsOnBed(worldPos, inV.mViewVec, scfaSurfaceZ,") == 1);
+    CHECK(Count(text, "ScfaMirrorShare(saturate(fresnel * skyAmount)") == 1);
+    CHECK(Count(text, " * waterLook.y, slopes.") == 4);
+    CHECK(Count(text, "float scfaTraced = 0.0;") == 1); // the ray pass looks for this very text
+    CHECK(text.find("float scfaTraced = 0.0;") < text.find("texCUBE(SkySampler, R)"));
     std::string again = text;
     CHECK(!moho::water::PatchWaterDetailReflections(again).patched);
     CHECK(again == text);

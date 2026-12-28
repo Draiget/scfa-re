@@ -475,7 +475,7 @@ namespace moho
     float meshColor;
     const GeomCamera3* visibilityCamera; // null or the camera that owns this clutter
     std::uint8_t isHidden;
-    std::uint8_t isReflected;
+    std::uint8_t isReflected; // 0: not in the water; 1: always; 2: with ren_WaterMirror (what floats on it)
     std::int32_t gameTick;
     float uniformScale;
     moho::math::Vector3f scale;

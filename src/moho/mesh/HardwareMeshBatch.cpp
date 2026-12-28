@@ -61,6 +61,7 @@
 #include "moho/render/lights/WreckGlowPatch.h"
 #include "moho/resource/RScmResource.h"
 #include "moho/resource/SScmFile.h"
+#include "moho/terrain/water/WaterReflections.h"
 
 namespace moho
 {
@@ -1161,12 +1162,13 @@ namespace moho
 
     std::int32_t packedCount = 0;
     std::uint32_t scratchOffset = 0;
+    const bool shipsMirror = reflectedOnly && water::WaterMirrorShare() > 0.0f;
 
     while (current != end) {
       MeshInstance* const meshInstance = *current;
 
       // The reflection pass only draws instances that are flagged reflectable.
-      if (!reflectedOnly || meshInstance->isReflected != 0) {
+      if (!reflectedOnly || meshInstance->isReflected == 1U || (shipsMirror && meshInstance->isReflected != 0U)) {
         const auto dissolveByte =
           static_cast<std::uint8_t>(static_cast<std::int32_t>(meshInstance->dissolve * kDissolveToByteScale));
         if (keepRecords) {

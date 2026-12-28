@@ -3091,10 +3091,12 @@ void moho::WRenViewport::RenderWater(
   );
   // FAF: the scene depth, the parameters and the sun shadow map for what the water shows of the scene around it
   // (docs/graphics/WATER_REFLECTIONS.md). They are bound once for every level the water pass then draws.
+  const moho::IWldTerrainRes* const waterMap = moho::REN_GetTerrainRes();
   moho::water::BindWaterReflections(
     device->GetGalDevice(),
     *mCam,
-    mShadowRenderer.mShadowFidelity != 0 && !ShadowsDisabledByEnv() ? &mShadowRenderer : nullptr
+    mShadowRenderer.mShadowFidelity != 0 && !ShadowsDisabledByEnv() ? &mShadowRenderer : nullptr,
+    waterMap != nullptr && waterMap->mMap != nullptr ? waterMap->mMap->mHeightField.get() : nullptr
   );
   terrain->DrawWaterTerrain(
     moho::REN_GetGameTick(),

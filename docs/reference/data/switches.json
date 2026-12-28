@@ -5075,6 +5075,58 @@
   },
   {
    "names": [
+    "ren_WaterDepthLook"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "-1 (with `ren_ModernLighting`)",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "Direct3D 11, 12 and Vulkan: water by depth. Clear at the shore, losing its reds first, closed and dark where it is deep, and what is under water is darker the deeper it is. `ren_WaterAbsorbDepth` sets how far one sees (at that depth about 70 percent is water). 0: the map's one tint up to the limit the map sets",
+   "group": "Water"
+  },
+  {
+   "names": [
+    "ren_WaterUnitShapes"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "-1 (55)",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "Direct3D 11, 12 and Vulkan, with `ren_WaterDepthLook`: how much darker than the water around them units on the sea bed and submarines show where the water is too deep to see their colours, in percent, so they can be told from the bed at any depth. The bed's height comes from a texture made once a map (at most 1025 samples across, 4 MB); one read a pixel of water. 0 off",
+   "group": "Water"
+  },
+  {
+   "names": [
+    "ren_WaterMirror"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "-1 (100 with `ren_ModernLighting`)",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "Direct3D 11, 12 and Vulkan: how clearly the water mirrors ships when seen from above, in percent; shores and what stands on them only below 30 degrees of view or with ray-traced reflections. 100 mixes in 35 percent of their image, 0 only what the viewing angle gives (2 to 8 percent from the usual camera). From above 30 degrees that is the mirrored units, not the march of `ren_WaterSSR`; with `ren_RayWaterReflections` the traced hits show as well",
+   "group": "Water"
+  },
+  {
+   "names": [
+    "ren_WaterWaveSize"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "-1 (35 with `ren_ModernLighting`, else 100)",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "Direct3D 11, 12 and Vulkan: size of the wind's waves, in percent of the full swell (10 to 100): shorter, lower and flatter. Wakes, splashes and the waves on the beach stay as they are",
+   "group": "Water"
+  },
+  {
+   "names": [
     "ren_WaterCaustics"
    ],
    "kind": "console variable",
