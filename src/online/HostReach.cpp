@@ -152,7 +152,8 @@ namespace scfa::online
   std::vector<SStunAnswer> RunStunCheck(
     const std::vector<std::string>& servers,
     const std::chrono::milliseconds limit,
-    const std::atomic<bool>* const stop
+    const std::atomic<bool>* const stop,
+    const StunLookup lookup
   )
   {
     using Clock = std::chrono::steady_clock;
@@ -167,44 +168,43 @@ namespace scfa::online
     std::random_device source;
     std::size_t waiting = 0;
     const auto deadline = Clock::now() + limit;
-    // The names are looked up on a thread of their own that this one doesn't wait for past the limit or a stop: the
+    // Each name is looked up on a thread of its own that this one doesn't wait for past its time or a stop: the
     // system's resolver can block for many seconds without a network, and the hosting game's stop waits for this.
     struct SLookups
     {
       std::mutex lock;
       std::condition_variable done;
-      std::vector<std::expected<remote::net::SEndpoint, std::string>> found;
-      bool finished = false;
+      std::vector<std::optional<std::expected<remote::net::SEndpoint, std::string>>> found;
+      std::size_t open = 0;
     };
     const auto lookups = std::make_shared<SLookups>();
-    std::thread([lookups, names = servers] {
-      std::vector<std::expected<remote::net::SEndpoint, std::string>> found;
-      for (const std::string& name : names) {
-        found.push_back(remote::net::ResolveEndpoint(name));
-      }
-      std::lock_guard<std::mutex> lock(lookups->lock);
-      lookups->found = std::move(found);
-      lookups->finished = true;
-      lookups->done.notify_all();
-    }).detach();
+    lookups->found.resize(servers.size());
+    lookups->open = servers.size();
+    for (std::size_t i = 0; i < servers.size(); ++i) {
+      std::thread([lookups, lookup, i, name = servers[i]] {
+        auto found = lookup(name);
+        std::lock_guard<std::mutex> lock(lookups->lock);
+        lookups->found[i] = std::move(found);
+        --lookups->open;
+        lookups->done.notify_all();
+      }).detach();
+    }
+    std::vector<std::optional<std::expected<remote::net::SEndpoint, std::string>>> found;
     {
+      const auto lookupsEnd = Clock::now() + limit / 2;
       std::unique_lock<std::mutex> lock(lookups->lock);
-      while (!lookups->finished && Clock::now() < deadline && (stop == nullptr || !stop->load())) {
+      while (lookups->open > 0 && Clock::now() < lookupsEnd && (stop == nullptr || !stop->load())) {
         lookups->done.wait_for(lock, std::chrono::milliseconds(100));
       }
-      if (!lookups->finished) {
-        for (SStunAnswer& answer : answers) {
-          answer.error = "the name lookup took too long";
-        }
-        for (std::size_t i = 0; i < servers.size(); ++i) {
-          answers[i].server = servers[i];
-        }
-        return answers;
-      }
+      found = lookups->found;
     }
     for (std::size_t i = 0; i < servers.size(); ++i) {
       answers[i].server = servers[i];
-      auto& to = lookups->found[i];
+      if (!found[i]) {
+        answers[i].error = "the name lookup took too long";
+        continue;
+      }
+      const auto& to = *found[i];
       if (!to) {
         answers[i].error = to.error();
         continue;
@@ -282,16 +282,21 @@ namespace scfa::online
     // The outside address the STUN servers report, when they agree and it is a public one.
     std::string seen;
     bool disagree = false;
+    bool sawRouters = false; // one of them saw the router's own outside address
     for (const SStunAnswer& answer : stun) {
       if (!answer.answered || ClassifyAddress(answer.mapped.host) != EAddressKind::Public) {
         continue;
       }
+      sawRouters = sawRouters || answer.mapped.host == mapping.externalHost;
       if (seen.empty()) {
         seen = answer.mapped.host;
       } else if (seen != answer.mapped.host) {
         disagree = true;
       }
     }
+    // Seen, but not at the router's address: a NAT stands in front of the router. Two lines, one of them the router's,
+    // also give two addresses, and there the forward works.
+    const bool elsewhere = !seen.empty() && !sawRouters;
     if (disagree) {
       seen.clear(); // several outside addresses (a provider's NAT that picks one per destination): none is listed
     }
@@ -302,11 +307,13 @@ namespace scfa::online
     }
     if (!publicHost.empty()) {
       out.host = publicHost;
+    } else if (mapping.state == EPortMapping::Mapped && routerKind == EAddressKind::CarrierGrade) {
+      out.port = port; // no router changes the port of an IPv6 address
     } else if (!seen.empty()) {
       out.host = seen;
     } else if (
       (mapping.state == EPortMapping::Mapped || mapping.state == EPortMapping::Direct) &&
-      routerKind == EAddressKind::Public
+      routerKind == EAddressKind::Public && !(mapping.state == EPortMapping::Mapped && elsewhere)
     ) {
       out.host = mapping.externalHost;
     }
@@ -323,7 +330,7 @@ namespace scfa::online
         out.cause = EReachCause::ForwardedCarrierNat;
       } else if (
         routerKind == EAddressKind::Private || routerKind == EAddressKind::LinkLocal ||
-        (routerKind == EAddressKind::Public && !seen.empty() && seen != mapping.externalHost)
+        (routerKind == EAddressKind::Public && elsewhere)
       ) {
         out.reach = EHostReach::Behind;
         out.cause = EReachCause::ForwardedDoubleNat;
@@ -353,6 +360,15 @@ namespace scfa::online
     }
     out.text = ReachText(out.cause, out.port, out.protocol);
     return out;
+  }
+
+  std::string JoinHostPort(
+    const std::string& host,
+    const std::uint16_t port
+  )
+  {
+    const bool bare = host.find(':') != std::string::npos && host.front() != '[';
+    return (bare ? "[" + host + "]" : host) + ":" + std::to_string(port);
   }
 
   std::string ReachText(
