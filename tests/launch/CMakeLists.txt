@@ -186,7 +186,7 @@ set(_scfa_native
   ReleasePages.ThePackagesForNewerProcessorsAreNamed
   ReleasePages.SayWhatAPlayerOfTheMacAppNeeds
   ReleasePages.ThePageSaysWhatWasChecked
-  ReleasePages.AListOfCommitsThatGitHubWouldRefuseIsCut
+  ReleasePages.ThePageStaysShortEnoughForGitHub
   FafNotes.OurLauncherOurServersAndOtherSystemsAreLeftOut
   FafNotes.ACommitToOurCopyOfFafsLuaAloneIsLeftOut
   FafNotes.TheCategoriesAreThoseOfFafsChangelog
