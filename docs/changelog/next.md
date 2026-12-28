@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2026-12-28 · up to [`2a0fbf0`](https://github.com/Draiget/scfa-re/commit/2a0fbf025f1a751e61f8b0b07b682d39baf3ff3d) · changes since [2026.12.005](2026.12.005.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.005...master)
+On master, in no release yet. Last change 2026-12-28 · up to [`1c2b5bd`](https://github.com/Draiget/scfa-re/commit/1c2b5bdbd4d730b3151328fb4a29aae83be1df6e) · changes since [2026.12.005](2026.12.005.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.005...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 28 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 1 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 16 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 78
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 29 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 1 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 17 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 84
 
 ## Speed
 
@@ -19,6 +19,7 @@ On master, in no release yet. Last change 2026-12-28 · up to [`2a0fbf0`](https:
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Ray-traced ambient light, bounce light and the lamps take less of the graphics card's time. <a href="https://github.com/Draiget/scfa-re/commit/2def1cb93" title="Commit 2def1cb"><img src="badges/commit.svg" alt="commit 2def1cb" height="14" align="absmiddle"></a>
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Sun shafts and height fog take less of the graphics card's time. <a href="https://github.com/Draiget/scfa-re/commit/001fd63b0" title="Commit 001fd63"><img src="badges/commit.svg" alt="commit 001fd63" height="14" align="absmiddle"></a>
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Shadows take less of the processor's time where many units are in view. <a href="https://github.com/Draiget/scfa-re/commit/571413723" title="Commit 5714137"><img src="badges/commit.svg" alt="commit 5714137" height="14" align="absmiddle"></a>
+- <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Big battles with Dynamic Lights on run faster. <a href="https://github.com/Draiget/scfa-re/commit/0868bd1d0" title="Commit 0868bd1"><img src="badges/commit.svg" alt="commit 0868bd1" height="14" align="absmiddle"></a>
 
 ## Gameplay
 
@@ -113,6 +114,12 @@ On master, in no release yet. Last change 2026-12-28 · up to [`2a0fbf0`](https:
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Waves break around the bows of moving ships, wakes build up with speed, and foam on the shore breaks into patches. [#1283](https://github.com/Draiget/scfa-re/pull/1283) <a href="https://github.com/Draiget/scfa-re/commit/ce90a61c3" title="Commit ce90a61"><img src="badges/commit.svg" alt="commit ce90a61" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Compiled shaders are kept for the next start even when the disk was full or the file was in use for a moment. [#1013](https://github.com/Draiget/scfa-re/pull/1013) <a href="https://github.com/Draiget/scfa-re/commit/c6bdb03c3" title="Commit c6bdb03"><img src="badges/commit.svg" alt="commit c6bdb03" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> On Linux, macOS and Android, Direct3D is no longer offered, and a game set to it starts again. [#1184](https://github.com/Draiget/scfa-re/pull/1184) <a href="https://github.com/Draiget/scfa-re/commit/f2ebd408f" title="Commit f2ebd40"><img src="badges/commit.svg" alt="commit f2ebd40" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> With fog and sun shafts on, looking towards a low sun no longer turns the land and sea white. <a href="https://github.com/Draiget/scfa-re/commit/b0c3f1b95" title="Commit b0c3f1b"><img src="badges/commit.svg" alt="commit b0c3f1b" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> On dark nights, explosions, fires and weapons now light up the ground around them. <a href="https://github.com/Draiget/scfa-re/commit/e2fb25035" title="Commit e2fb250"><img src="badges/commit.svg" alt="commit e2fb250" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> The Galactic Colossus' beam now casts light on the ground and units near it. <a href="https://github.com/Draiget/scfa-re/commit/9d63cf2dd" title="Commit 9d63cf2"><img src="badges/commit.svg" alt="commit 9d63cf2" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Turning Dynamic Lights off and on again in a paused game no longer leaves the picture without lights. <a href="https://github.com/Draiget/scfa-re/commit/055912658" title="Commit 0559126"><img src="badges/commit.svg" alt="commit 0559126" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Shadows of weapon lights no longer flicker on units and ground, also in a paused game. <a href="https://github.com/Draiget/scfa-re/commit/8edf88cbe" title="Commit 8edf88c"><img src="badges/commit.svg" alt="commit 8edf88c" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Dry sand and soil no longer glare like a wet floor when the sun is low. <a href="https://github.com/Draiget/scfa-re/commit/cc1c3f145" title="Commit cc1c3f1"><img src="badges/commit.svg" alt="commit cc1c3f1" height="14" align="absmiddle"></a>
 
 ## Network
 
@@ -132,6 +139,7 @@ On master, in no release yet. Last change 2026-12-28 · up to [`2a0fbf0`](https:
 
 ## Linux, macOS and Android
 
+- <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> On Android 17 the app asks whether it may reach your local network: it needs that to copy the game files from your computer and to play with others on the same network. [#1290](https://github.com/Draiget/scfa-re/pull/1290) <a href="https://github.com/Draiget/scfa-re/commit/ee702ed3b" title="Commit ee702ed"><img src="badges/commit.svg" alt="commit ee702ed" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> On Windows, the picture no longer stands still for seconds when it needs a file that is still loading in the background on a busy computer. [#1156](https://github.com/Draiget/scfa-re/pull/1156) <a href="https://github.com/Draiget/scfa-re/commit/325c0ba2a" title="Commit 325c0ba"><img src="badges/commit.svg" alt="commit 325c0ba" height="14" align="absmiddle"></a>
 
 ## Lua API and mods
