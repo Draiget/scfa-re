@@ -8,6 +8,7 @@
 add_executable(scfa_render_math_tests EXCLUDE_FROM_ALL
   MathTests.cpp
   SpringDamperTests.cpp
+  StrategicIconOrderTests.cpp
   GeomCameraTests.cpp
   CameraMoveTests.cpp
   SpatialDbTests.cpp
