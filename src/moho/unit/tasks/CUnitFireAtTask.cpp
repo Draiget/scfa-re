@@ -108,10 +108,7 @@ namespace moho
     const std::int32_t isNuclear
   )
   {
-    void* const storage = ::operator new(sizeof(CUnitFireAtTask), std::nothrow);
-    if (storage == nullptr) {
-      return nullptr;
-    }
+    void* const storage = ::operator new(sizeof(CUnitFireAtTask));
 
     return new (storage) CUnitFireAtTask(static_cast<CCommandTask*>(dispatchTask), target, isNuclear);
   }

@@ -98,14 +98,12 @@ namespace moho
   )
   {
     CameraImpl* camera = nullptr;
-    CameraImpl* const storage = static_cast<CameraImpl*>(::operator new(sizeof(CameraImpl), std::nothrow));
-    if (storage != nullptr) {
-      try {
-        camera = new (storage) CameraImpl(name, map, luaState);
-      } catch (...) {
-        ::operator delete(storage);
-        throw;
-      }
+    CameraImpl* const storage = static_cast<CameraImpl*>(::operator new(sizeof(CameraImpl)));
+    try {
+      camera = new (storage) CameraImpl(name, map, luaState);
+    } catch (...) {
+      ::operator delete(storage);
+      throw;
     }
 
     mCams.push_back(camera);

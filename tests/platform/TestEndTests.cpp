@@ -30,10 +30,11 @@ namespace
 
   /// Starts this program through scfa_test_end; `how` is what its first planted test does.
   Ended Planted(
-    const std::string& how
+    const std::string& how,
+    const std::string& program = gSelf
   )
   {
-    const std::string words = std::string("\"") + SCFA_TEST_END + "\" \"" + gSelf + "\" --planted " + how + " 2>&1";
+    const std::string words = std::string("\"") + SCFA_TEST_END + "\" \"" + program + "\" --planted " + how + " 2>&1";
 #if SCFA_PLATFORM_WINDOWS
     std::FILE* const pipe = popen(("\"" + words + "\"").c_str(), "r");
 #else
@@ -92,6 +93,16 @@ namespace
     const Ended aborted = Planted("abort");
     EXPECT_NE(aborted.status, 0) << aborted.text;
     EXPECT_FALSE(aborted.text.contains(kSaid)) << aborted.text;
+  }
+
+  TEST(
+    TestEnd,
+    AProgramThatIsNotThereIsNamed
+  )
+  {
+    const Ended ended = Planted("nothing", gSelf + "-is-not-there");
+    EXPECT_EQ(ended.status, 127) << ended.text;
+    EXPECT_TRUE(ended.text.contains("does not start")) << ended.text;
   }
 
   TEST(
