@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-28",
   "previous": "2026.12.005",
-  "commit": "ece413428c84bf6ffb7cca85eca2f82dd8e80eb2",
+  "commit": "46de35ede62dd2c7e15a121b917a10ed12db5c17",
   "areas": [
     {
       "name": "Speed",
@@ -509,6 +509,13 @@
           "text": "A line of buildings drawn with the mouse no longer shifts when you release the button: the preview shows where each building will go.",
           "commits": [
             "ece413428"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "The performance panel can be dragged by the dots beside its arrow and stays where you put it, also after a restart; double-click the dots to put it back.",
+          "commits": [
+            "46de35ede"
           ]
         }
       ]
@@ -1148,6 +1155,13 @@
           ],
           "pulls": [
             1319
+          ]
+        },
+        {
+          "type": "new",
+          "text": "The console command `ren_PerformancePanelReset` puts the performance panel back to its own place.",
+          "commits": [
+            "46de35ede"
           ]
         }
       ]
