@@ -176,10 +176,6 @@ final class Exits {
         return "ended by signal " + signal;
     }
 
-    /**
-     * The stacks of all threads, which Android writes down when an app crashes or stops responding: the only word on
-     * where the game hung, also when it ended later for another reason. Null when there are none.
-     */
     private static byte[] readLimited(InputStream in, int maxBytes) throws IOException {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         byte[] buffer = new byte[16 * 1024];
@@ -195,6 +191,10 @@ final class Exits {
         return out.toByteArray();
     }
 
+    /**
+     * The stacks of all threads, which Android writes down when an app crashes or stops responding: the only word on
+     * where the game hung, also when it ended later for another reason. Null when there are none.
+     */
     private static byte[] trace(ApplicationExitInfo exit) throws IOException {
         try (InputStream in = exit.getTraceInputStream()) {
             if (in == null) {

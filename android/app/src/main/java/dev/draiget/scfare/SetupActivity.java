@@ -222,6 +222,9 @@ public class SetupActivity extends Activity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (findViewById(R.id.pc_choose) == null) {
+            return; // Android made the page anew meanwhile, and with the files there it goes on into the game
+        }
         Uri chosen = data != null ? data.getData() : null;
         if (requestCode == CHOSE_STORAGE) {
             if (busy || resultCode != RESULT_OK || chosen == null) {
@@ -1371,10 +1374,6 @@ public class SetupActivity extends Activity {
         super.onDestroy();
     }
 
-    /**
-     * The page is gone for good, and its import with it: a copy or download goes on from where it was the next time.
-     * KeepRunning hears of it here, not when the import's thread is done: another page's import may be under way then.
-     */
     private void verifyWithPc(String host, int port, String pin) {
         if (busy || !GameFiles.storageAccessible(this)) {
             return;
@@ -1558,6 +1557,10 @@ public class SetupActivity extends Activity {
         }
     }
 
+    /**
+     * The page is gone for good, and its import with it: a copy or download goes on from where it was the next time.
+     * KeepRunning hears of it here, not when the import's thread is done: another page's import may be under way then.
+     */
     private void stopImport() {
         if (busy) {
             busy = false;

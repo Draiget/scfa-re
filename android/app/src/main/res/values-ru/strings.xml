@@ -15,7 +15,7 @@
     <string name="play">Играть</string>
     <string name="ready">Готово</string>
     <string name="downloading">Загрузка… %1$d %%</string>
-    <string name="not_fa">Forged Alliance не найден: выберите папку с игрой или её архив</string>
+    <string name="not_fa">Компьютер не раздаёт файлы Forged Alliance: проверьте на нём папку с игрой</string>
     <string name="encrypted">Архив защищён паролем: сначала распакуйте его на компьютере</string>
     <string name="no_room">Недостаточно места: нужно ещё %1$s</string>
     <string name="download_failed">Ошибка загрузки: %1$s</string>

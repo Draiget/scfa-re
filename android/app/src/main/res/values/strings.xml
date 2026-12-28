@@ -15,7 +15,7 @@
     <string name="play">Play</string>
     <string name="ready">Ready</string>
     <string name="downloading">Downloading… %1$d %%</string>
-    <string name="not_fa">No Forged Alliance in it: choose the game\'s folder or an archive of it</string>
+    <string name="not_fa">The computer shares no Forged Alliance files: check the game\'s folder there</string>
     <string name="encrypted">The archive needs a password: unpack it on a computer first</string>
     <string name="no_room">Not enough room: %1$s more needed</string>
     <string name="download_failed">Download failed: %1$s</string>

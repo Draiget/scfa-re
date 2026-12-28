@@ -703,11 +703,6 @@ final class GameFiles {
         }
     }
 
-    /**
-     * Takes Forged Alliance's files from a computer's share (PcShare): its fa/<folder>/... files into a ".part" folder
-     * first, which a transfer that was stopped goes on from (a file there with the computer's size is kept, one cut
-     * short goes on from where it stopped), put into place when everything is in.
-     */
     static boolean isZipArchiveName(String name) {
         if (name == null) {
             return false;
@@ -1224,6 +1219,11 @@ final class GameFiles {
         return buildReceivePlan(fa(context), offer, forcePaths);
     }
 
+    /**
+     * Takes Forged Alliance's files from a computer's share (PcShare): its fa/<folder>/... files into a ".part" folder
+     * first, which a transfer that was stopped goes on from (a file there with the computer's size is kept, one cut
+     * short goes on from where it stopped), put into place when everything is in.
+     */
     static Result receive(Context context, PcShare.Offer offer, Progress progress, AtomicBoolean cancelled) {
         return receive(context, offer, null, null, progress, cancelled);
     }
