@@ -525,7 +525,6 @@ namespace
       {"cmake/toolchains/clang-cl-common.cmake", "VERSION_GREATER SCFA_WINSDK_VERSION", "takes the newest SDK"},
       {"tools/release/Release.cmake", "check STREQUAL \"version\"", "the name of a check"},
       {"tools/linux/toolchain.sh", "${VERSION_ID:?}", "which system it is; the others get packages too"},
-      {"src/CMakeLists.txt", "SCFA_UCRT_LIB_VERSION", "a note on the C library that is linked; it stops nothing"},
     };
     return all;
   }

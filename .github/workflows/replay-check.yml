@@ -331,9 +331,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {platform: windows-x64, arch: x64, preset: clang-x64-release}
+          - {platform: windows-x64, arch: x64, preset: clang-x64-release, tests: scfa_sim_math_tests}
           - {platform: windows-x64-noserver, arch: x64, preset: clang-x64-release-noserver}
-          - {platform: windows-x86, arch: x86, preset: clang-x86-release}
+          - {platform: windows-x86, arch: x86, preset: clang-x86-release, tests: scfa_sim_math_tests}
     steps:
       - id: wanted
         shell: bash
@@ -352,7 +352,8 @@ jobs:
         shell: pwsh
         run: |
           cmake --preset ${{ matrix.preset }}
-          cmake --build --preset ${{ matrix.preset }} --target headless
+          # The math test runs as it is built: another release of the runner's Windows SDK must not change a result.
+          cmake --build --preset ${{ matrix.preset }} --target headless ${{ matrix.tests }}
           $name = if ("${{ matrix.arch }}" -eq "x64") { "headless_x64.exe" } else { "headless.exe" }
           New-Item -ItemType Directory -Force out | Out-Null
           Copy-Item "build/${{ matrix.preset }}/src/$name" out/
