@@ -259,6 +259,16 @@ namespace
     return called && taken;
   }
 
+  bool OpenGameFilesHook()
+  {
+    bool taken = false;
+    const bool called =
+      CallActivity("openGameFiles", "()Z", [&taken](JNIEnv* const env, const jobject activity, const jmethodID method) {
+      taken = env->CallBooleanMethod(activity, method) == JNI_TRUE;
+    });
+    return called && taken;
+  }
+
   /** The launcher's worker owns the Java Process until it exits, even when the game closes during generation. */
   std::expected<int, std::string> GenerateMapHook(
     const std::string& jar,
@@ -418,6 +428,7 @@ namespace platform::window::sdl
 #if SCFA_PLATFORM_ANDROID // an app starts no programs: the system opens pages and takes the logs
     platform::process::gOpenInBrowserHook = &OpenInBrowserHook;
     platform::process::gShareLogsHook = &ShareLogsHook;
+    platform::process::gOpenGameFilesHook = &OpenGameFilesHook;
     platform::process::gGenerateMapHook = &GenerateMapHook;
     (void)SDL_AddEventWatch(&OnLeaving, nullptr);
     platform::background::Set(platform::background::Need::Moment); // the engine's own start, until its first frame
@@ -566,6 +577,51 @@ namespace platform::window::sdl
     (void)CallActivity("buzz", "()V", [](JNIEnv* const env, const jobject activity, const jmethodID method) {
       env->CallVoidMethod(activity, method);
     });
+#endif
+  }
+
+  void ClearTextInput()
+  {
+#if SCFA_PLATFORM_ANDROID // detaches SDL's hidden editor (GameActivity.clearTextInput)
+    (void)CallActivity("clearTextInput", "()V", [](JNIEnv* const env, const jobject activity, const jmethodID method) {
+      env->CallVoidMethod(activity, method);
+    });
+#endif
+  }
+
+  void PrepareTextInput(
+    const bool showNow,
+    const int inputType,
+    const int x,
+    const int y,
+    const int width,
+    const int height
+  )
+  {
+#if SCFA_PLATFORM_ANDROID // installs a fresh ScfaTextEdit session (GameActivity.prepareTextInput)
+    (void)CallActivity(
+      "prepareTextInput",
+      "(ZIIIII)V",
+      [showNow, inputType, x, y, width, height](JNIEnv* const env, const jobject activity, const jmethodID method) {
+      env->CallVoidMethod(
+        activity,
+        method,
+        showNow ? JNI_TRUE : JNI_FALSE,
+        static_cast<jint>(inputType),
+        static_cast<jint>(x),
+        static_cast<jint>(y),
+        static_cast<jint>(width),
+        static_cast<jint>(height)
+      );
+    }
+    );
+#else
+    (void)showNow;
+    (void)inputType;
+    (void)x;
+    (void)y;
+    (void)width;
+    (void)height;
 #endif
   }
 

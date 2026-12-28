@@ -157,6 +157,19 @@ Strings = {
         '%s уже назначена на «%s». Она перейдёт к действию «%s», а у того клавиши не останется.',
 
     -- Options > Share to phone (phonepage.lua)
+    ['Game files'] = 'Файлы игры',
+    ['Game files and storage'] = 'Файлы игры и хранилище',
+    ['Open Game files'] = 'Открыть файлы игры',
+    ['Open'] = 'Открыть',
+    ['Verify files, sync missing files from a computer, or change data folder. The app restarts into setup.'] =
+        'Проверка файлов, догрузка с компьютера или смена папки данных. Приложение перезапустится в экран настройки.',
+    ['Share game log'] = 'Поделиться логом',
+    ['Share'] = 'Отправить',
+    ['Send current and previous game logs for troubleshooting.'] =
+        'Отправить текущий и предыдущий логи игры для диагностики.',
+    ['Could not open Game files.'] = 'Не удалось открыть экран файлов игры.',
+    ['Log share sheet opened.'] = 'Окно отправки логов открыто.',
+    ['Could not share logs.'] = 'Не удалось отправить логи.',
     ['Address'] = 'Адрес',
     ['PIN'] = 'PIN-код',
     ['Other address'] = 'Другой адрес',
@@ -194,7 +207,18 @@ Strings = {
     ['%s. Start sharing again for the phone.'] = '%s. Чтобы передать файлы на телефон, начните раздачу снова.',
     ['%d files, %s'] = { '%d файл, %s', '%d файла, %s', '%d файлов, %s' },
     ['the phone'] = 'телефон',
-    ['Sending to %s: %s, %d of %d files whole.'] = 'Отправка на %s: %s, целиком передано файлов: %d из %d.',
+    ['Sending to %s: %s.'] = 'Отправка на %s: %s.',
+    ['Transfer to %s complete — all files already up to date.'] =
+        'Передача на %s завершена — все файлы уже актуальны.',
+    ['The phone at %s is downloading %s.'] = 'Телефон %s загружает %s.',
+    ['Transfer to %s complete (%s).'] = 'Передача на %s завершена (%s).',
+    ['Transfer cancelled by %s (%s). Ready to resume.'] = 'Передача отменена на %s (%s). Можно продолжить.',
+    ['Paused: waiting for %s (%s).'] = 'Пауза — ожидание %s (%s).',
+    ['Transfer to phone complete'] = 'Передача на телефон завершена',
+    ['%s sent to %s.'] = 'Передано %s на %s.',
+    ['APK downloaded to phone'] = 'APK загружен на телефон',
+    ['Install the app on your phone, then press Transfer game files.'] =
+        'Установите приложение на телефон, затем нажмите «Передать файлы игры».',
     ['The phone at %s asked. Sharing %s.'] = 'Телефон %s сделал запрос. Раздаётся: %s.',
     ['Sharing %s. Waiting for the phone.'] = 'Раздаётся: %s. Ожидание телефона.',
     ['The app may not list this computer: enter the address and the PIN by hand.'] =

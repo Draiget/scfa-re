@@ -21809,6 +21809,29 @@
   {
    "state": "user",
    "class": null,
+   "name": "ScfaAndroid_OpenGameFiles",
+   "help": "bool, string ScfaAndroid_OpenGameFiles() - requests reopening Android's Game files setup screen after the game exits.",
+   "origin": "scfa-re",
+   "since": "next release",
+   "arguments": [],
+   "returns": [
+    {
+     "name": "ok",
+     "type": "boolean",
+     "text": "true when the app accepted the restart request"
+    },
+    {
+     "name": "why",
+     "type": "string",
+     "text": "the reason when it did not; nil otherwise"
+    }
+   ],
+   "signature": "notes",
+   "file": "src/moho/app/NetworkTray.cpp"
+  },
+  {
+   "state": "user",
+   "class": null,
    "name": "ScfaDisk_FileInfo",
    "help": "FileInfo|false ScfaDisk_FileInfo(path) - the engine's DiskGetFileInfo, never cached.",
    "origin": "game",
@@ -22106,14 +22129,14 @@
    "state": "user",
    "class": null,
    "name": "ScfaPhoneShare_State",
-   "help": "table ScfaPhoneShare_State() - {running, apkOnly, stopped, port, pin, phone, sent, filesSent, total, files, hasApk, apkSize, apkSent, apkDownloaded, announcing, addresses}.",
+   "help": "table ScfaPhoneShare_State() - {running, apkOnly, stopped, port, pin, phone, sent, filesSent, total, files, hasApk, apkSize, apkSent, apkDownloaded, activeDownloads, idleSeconds, finished, cancelled, hasPlan, plannedTotal, plannedFiles, announcing, addresses}.",
    "origin": "scfa-re",
    "since": "2026.12.004",
    "arguments": [],
    "returns": [
     {
      "type": "table",
-     "text": "`running`, `stopped`, `port`, `pin`, `phone`, `sent`, `filesSent`, `total`, `files`, `announcing` and `addresses`"
+     "text": "`running`, `apkOnly`, `stopped`, `port`, `pin`, `phone`, `sent`, `filesSent`, `total`, `files`, `hasApk`, `apkSize`, `apkSent`, `apkDownloaded`, `activeDownloads`, `idleSeconds`, `finished`, `cancelled`, `hasPlan`, `plannedTotal`, `plannedFiles`, `announcing` and `addresses`"
     }
    ],
    "signature": "notes",
