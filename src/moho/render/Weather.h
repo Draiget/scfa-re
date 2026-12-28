@@ -5,12 +5,12 @@
 // Added in our engine implementation.
 //
 // `ren_Weather`: rain, snow and storms drawn by the client on any map (WeatherShader.h): falling drops or flakes in
-// a box round the camera, wet ground with puddles, snow on upward-facing ground, lightning flashes and dimmer light
-// in rain. Wetness and snow build up and fade over `ren_WeatherRampSeconds` of wall-clock time, and all of it stands
-// while the game is paused (WeatherClock.h). Nothing here changes the sim: its randomness comes from the particle index
-// and the wall clock. Direct3D 12 and Vulkan with compute, or depth-tested geometry on Direct3D 9. Off by default.
-// `ren_Weather` 4 and 5 take the kind from the map environment (Environment.h): the map's or its scripts' weather, or
-// weather that changes by itself.
+// a box round the camera, wet ground with puddles, snow on upward-facing ground, lightning (Lightning.h) and dimmer
+// light in rain. Wetness and snow build up and fade over `ren_WeatherRampSeconds` of wall-clock time, and all of it
+// stands while the game is paused (WeatherClock.h). Nothing here changes the sim: its randomness comes from the
+// particle index, the wall clock and, for lightning, the map and game time. Direct3D 12 and Vulkan with compute, or
+// depth-tested geometry on Direct3D 9. Off by default. `ren_Weather` 4 and 5 take the kind from the map environment
+// (Environment.h): the map's or its scripts' weather, or weather that changes by itself.
 
 #include <array>
 #include <cstdint>
@@ -18,6 +18,8 @@
 #include <vector>
 
 #include "moho/render/WeatherClock.h"
+#include "moho/render/environment/LowGround.h"
+#include "moho/render/lightning/Lightning.h"
 
 namespace scfa::gal
 {
@@ -49,6 +51,8 @@ namespace moho
 
     /** `ren_Weather` is on, or wetness or snow from earlier weather is still fading; and the renderer can draw it. */
     [[nodiscard]] bool IsActive();
+    /** Before a view's passes: the strikes due in what it shows begin, and their light on it is worked out. */
+    void FollowStorm(const GeomCamera3& camera, float zoom);
     // How much snow lies, 0 to 1 (it builds up and melts over ren_WeatherRampSeconds).
     [[nodiscard]] float SnowCover() const noexcept
     {
@@ -120,6 +124,9 @@ namespace moho
       CD3DPrimBatcher* batcher
     );
 
+    /** The bolts of the lightning alight, after the rain; they fade out by themselves when the storm is over. */
+    void RenderLightning(const GeomCamera3& camera, float zoom, int width, int height, CD3DPrimBatcher* batcher);
+
   private:
     [[nodiscard]] bool IsSupported();
     /** Moves the weather on by this frame's time, once per frame. */
@@ -131,23 +138,27 @@ namespace moho
     bool mSupported = false;
     bool mUseQuads = false;
     std::shared_ptr<scfa::gal::GpuProgram> mSurface;
+    std::shared_ptr<scfa::gal::GpuProgram> mSurfaceRain; // the same for rain alone, with no snow and no lightning
     std::shared_ptr<scfa::gal::GpuProgram> mWaterRain;
+    std::shared_ptr<scfa::gal::GpuProgram> mWaterRainAlone; // without lightning
     std::shared_ptr<scfa::gal::GpuProgram> mComposite;
     std::shared_ptr<scfa::gal::GpuProgram> mSpecular; // the wet surface's reflected light, added
     std::shared_ptr<scfa::gal::GpuProgram> mPrecipitation;
     std::shared_ptr<scfa::gal::GpuBuffer> mSurfaceBuffer;
     std::uint32_t mSurfaceCapacity = 0U;
-    alignas(16) std::uint8_t mLastSurface[576]{}; // this frame's surface constants, for RenderWaterRain
+    alignas(16) std::uint8_t mLastSurface[608]{}; // this frame's surface constants, for RenderWaterRain
     bool mLastSurfaceValid = false;
     bool mGroundSnowDrawn = false; // this frame's ground snow pass drew, so RenderSurface leaves the ground to it
     std::shared_ptr<scfa::gal::GpuBuffer> mHeights;
     std::shared_ptr<scfa::gal::GpuProgram> mFieldInfoProgram;
     std::shared_ptr<scfa::gal::GpuBuffer> mFieldInfo; // slope and hollowness per 2 units (WeatherShader.h FieldInfoCS)
+    LowGround mLowGround;                             // tells RenderWaterRain when a view holds no water
     const void* mHeightsField = nullptr;
     std::uint64_t mHeightsRevision = ~0ULL;
     std::int32_t mFieldWidth = 1;
     std::int32_t mFieldHeight = 1;
 
     WeatherClock mClock;
+    Lightning mLightning;
   };
 } // namespace moho

@@ -511,6 +511,7 @@ Every performance change has a switch that brings back the original path, and bo
 | `ren_DayNightMinutes` | 0 | `/con` | live | Minutes of game time a whole day and night take, 2 to 1440; 0 takes the map's, or 30 |
 | `ren_DayNightStep` | 0.25 | `/con` | live | The sun's direction moves in steps of this many degrees (0.02 to 5), since the fog's shafts and the hills' shadows are worked out again for each new direction; its colour changes every frame |
 | `ren_MapEnvironment` | 1 | `/con` | live | 1 takes the fog and the exposure a map's environment file or its scripts ask for, where `ren_Atmosphere` and `ren_Hdr` are on; 0 keeps the player's own. The map's hours and weather are taken only with `ren_DayNight` and `ren_Weather 4` or `5` |
+| `ren_Lightning` | 1 | `/con` | live | `ren_Weather` storms: 1 bolts strike the map and light the land, at the same places for every player and replay; 0 a storm is heavy rain alone, with no flash |
 | `ren_LobbyEnvironment` | 1 | `/con`, and Options > Video > Host's weather and time | live | 1 shows the weather and the time of day the lobby's host picked for everyone ([LOBBY_WEATHER.md](../playing/LOBBY_WEATHER.md)), whatever `ren_Weather` and `ren_DayNight` say; 0 keeps the player's own |
 | `ren_WeatherAmount` | 1 | `/con` | live | `ren_Weather`: how many drops or flakes fall, 0.1 to 3 |
 | `ren_WeatherWetDark` | 0.24 | `/con` | live | `ren_Weather` rain: how much darker fully wet ground is, 0 (as dry) to 0.8. The wettest stretches of land go half as far again, the driest half as far |
