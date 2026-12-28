@@ -363,7 +363,7 @@ namespace
       LuaState* rootObjects = nullptr; // first round: the LuaPlus objects of this LuaState are roots too
       bool timing = false;             // SCFA_LUAGC_TIMING: participants count their busy and idle time
 #if defined(SCFA_WORKER_ORDER_CHECK)
-      bool inTurn = false;             // sim_WorkerOrderCheck: the participants run one after another, on one thread
+      bool inTurn = false; // sim_WorkerOrderCheck: the participants run one after another, on one thread
 #endif
     };
 
