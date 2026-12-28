@@ -1085,6 +1085,8 @@ target_include_directories(scfa_light_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
 target_compile_features(scfa_light_tests PRIVATE cxx_std_20)
 
 add_test(NAME dynamic_lights COMMAND scfa_light_tests)
+add_test(NAME dynamic_lights_stock COMMAND scfa_light_tests --stock)
+set_tests_properties(dynamic_lights_stock PROPERTIES SKIP_RETURN_CODE 77) # tests/StockEffects.h
 
 # Shadow filter effect patch (src/moho/render/shadow): pure text in, text out. With SCFA_STOCK_FX_DIR set it patches FAF's stock effects.
 #
@@ -1096,6 +1098,8 @@ target_include_directories(scfa_shadow_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
 target_compile_features(scfa_shadow_tests PRIVATE cxx_std_20)
 
 add_test(NAME shadow_filter_patch COMMAND scfa_shadow_tests)
+add_test(NAME shadow_filter_stock COMMAND scfa_shadow_tests --stock)
+set_tests_properties(shadow_filter_stock PROPERTIES SKIP_RETURN_CODE 77) # tests/StockEffects.h
 
 # Modern lighting effect patch (src/moho/render/lighting): pure text in, text out. With SCFA_STOCK_FX_DIR set it patches FAF's
 # stock effects and checks that the shadow filter, water level and dynamic light patches still apply after it.

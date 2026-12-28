@@ -742,6 +742,29 @@ scfa_library(faf-uid RELEASE 4.0.7
   URL https://github.com/FAForever/uid/releases/download/v<release>/faf-uid.exe
   FILE faf-uid-v<release>.exe
   SHA256 any b9ceaa71dad26c0eb8472c63d4dd27ab7328ffd941407c78d7bfddd90933c337)
+# The effect files that FAF's game brings, which our own changes are applied to when it starts. Tests do the same with
+# these copies (tests/StockEffects.h), so a raise shows whether each change still fits.
+scfa_library(faf-effects RELEASE 3841
+  FREE "builds or checks, and is in nothing that a player gets"
+  NEWEST github:FAForever/fa
+  LICENSE "of the original game"
+  UNTOLD "only the tests read them, and nothing of them is stored here"
+  FOR "the tests of our changes to the game's effect files (cmake/ScfaStockEffects.cmake)"
+  URL mesh.fx https://raw.githubusercontent.com/FAForever/fa/<release>/effects/mesh.fx
+  FILE mesh.fx faf-<release>-mesh.fx
+  SHA256 mesh.fx d9739a0941b4511fd186048076fff7369c3cd91d3d23c717b6547f7d6ddf8e54
+  URL terrain.fx https://raw.githubusercontent.com/FAForever/fa/<release>/effects/terrain.fx
+  FILE terrain.fx faf-<release>-terrain.fx
+  SHA256 terrain.fx 047fccefa96e8a049829ef999dda2048aa193119adc409d7676426b24c99d2b5
+  URL water2.fx https://raw.githubusercontent.com/FAForever/fa/<release>/effects/water2.fx
+  FILE water2.fx faf-<release>-water2.fx
+  SHA256 water2.fx 7262435ea3106c7031e659559f1715f1893eb993e8d793d70ae26cbc7315c2df
+  URL particle.fx https://raw.githubusercontent.com/FAForever/fa/<release>/effects/particle.fx
+  FILE particle.fx faf-<release>-particle.fx
+  SHA256 particle.fx 0dd7cd7c0e418c7657063a3df1b0b997f2fcc127ac15efb21cb83665018a7c8f
+  URL frame.fx https://raw.githubusercontent.com/FAForever/fa/<release>/effects/frame.fx
+  FILE frame.fx faf-<release>-frame.fx
+  SHA256 frame.fx 7e5f74b49498ba938cc726c112d5d0c87ea1ddb8c225e42a2138623a38358387)
 # FAF's map generator is a Java program, and Android has no Java. FoldCraftLauncher builds it, and keeps the files in its
 # repository.
 scfa_library(map-java RELEASE 9ec459d31140b5edb0b32124f6beacaa23fc26f1

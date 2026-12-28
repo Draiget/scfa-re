@@ -87,6 +87,11 @@ jobs:
           restore-keys: deps-
       - run: cmake --preset linux-clang-x64-release-plain -DSCFA_LINUX_CLIENT=ON
       - run: cmake --build --preset linux-clang-x64-release-plain --target scfa_tests
+      # Tests apply our changes to the effect files of the game (tests/StockEffects.h). They are not ours, so they stay out
+      # of the repository and of each upload.
+      - run: |
+          cmake "-DFOLDER=$RUNNER_TEMP/effects" -P cmake/ScfaStockEffects.cmake
+          echo "SCFA_STOCK_FX_DIR=$RUNNER_TEMP/effects" >> "$GITHUB_ENV"
       - run: ctest --test-dir build/linux-clang-x64-release-plain --output-on-failure --no-tests=error -j 4 --timeout 600
         env:
           SCFA_CCACHE_NEEDED: 1 # toolchain.sh installed it, so the test of the compiler cache has to run
