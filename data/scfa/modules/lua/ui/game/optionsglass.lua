@@ -690,8 +690,9 @@ function Build(panel, dialog, onPlace)
             canvas.Open(W, H)
         end
         -- Title with its lines (holoTitle)
-        Text(layer, cx0, 47, LOC('<LOC _Options>Options'), 27, 'fff4fbfc', 'title', 'middle')
-        local tw = string.len('Options') * 27 * 0.3 + 30
+        local title = LOC('<LOC _Options>Options')
+        Text(layer, cx0, 47, title, 27, 'fff4fbfc', 'title', 'middle')
+        local tw = canvas.WidthChars(title) * 27 * 0.3 + 30
         local half = math.min(W - 160, 900) / 2
         Picture(layer, cx0 - half - 4, 47 - 9.18 - 8, 2 * half + 8, 16, 7, 'title', function()
             return P.HoloTitle(T, cx0, 47 - 27 * 0.34, 2 * half, tw)

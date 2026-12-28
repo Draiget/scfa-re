@@ -118,6 +118,24 @@ namespace
 
   TEST_F(
     LuaAutolobbyCarriedPlayers,
+    ThePlanAndAFailedLaunchShowInThePlayersLanguage
+  )
+  {
+    Run(R"(
+      lobbyImports['/scfa/modules/lua/ui/launcher/enginetext.lua'] = { Say = function(text) return 'de:' .. text end }
+      plan = { on = true, active = true, text = 'Simulating: Ann. Carried: Bob by Ann.', players = {} }
+      lobby = Lobby({})
+      lobby.LaunchFailure = 'shown by FAF'
+      lobby:CarryPlanChanged()
+      lobby:LaunchFailed('This game has no address for the PC that simulates for it.')
+      warnings = {} -- the reason, which goes to the log too
+    )");
+    EXPECT_EQ(Str("return screen.ScfaCarryPlan.text"), "de:Simulating: Ann. Carried: Bob by Ann.");
+    EXPECT_EQ(Str("return lobby.ScfaLaunchFailure"), "de:This game has no address for the PC that simulates for it.");
+  }
+
+  TEST_F(
+    LuaAutolobbyCarriedPlayers,
     AGameOnAServerKeepsTheModeOff
   )
   {

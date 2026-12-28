@@ -858,15 +858,17 @@ function Open(victory, scoreData, onExit)
             N(iy + 8.5) .. '" width="8" height="10" rx="1"/><path d="M' .. N(ix + 168.5) .. ' ' .. N(iy + 8.5) .. 'V' ..
             N(iy + 6.5) .. 'H' .. N(ix + 176.5) .. 'V' .. N(iy + 16.5) .. 'H' .. N(ix + 173.5) .. '"/></g>'
     end)
-    canvas.Text(screen.fixed, ix + 12, iy + 20, LangUI.T('Replay ID'), 13, Argb(T.soft))
-    canvas.Text(screen.fixed, ix + 80, iy + 20, id and tostring(id) or LangUI.T('not saved'), 14, 'ffeef4f5', true)
-    local copyText = canvas.Text(screen.fixed, ix + 184, iy + 20, LangUI.T('Copy'), 12.5, Argb(T.core), true)
+    canvas.Fit(canvas.Text(screen.fixed, ix + 12, iy + 20, LangUI.T('Replay ID'), 13, Argb(T.soft)), 64)
+    canvas.Fit(canvas.Text(screen.fixed, ix + 80, iy + 20, id and tostring(id) or LangUI.T('not saved'), 14, 'ffeef4f5',
+        true), 80)
+    local copyText = canvas.Fit(canvas.Text(screen.fixed, ix + 184, iy + 20, LangUI.T('Copy'), 12.5, Argb(T.core), true), 60)
     canvas.Area(screen.fixed, ix, iy, 250, 30, 20, function(event)
         if event.Type == 'ButtonPress' and event.Modifiers.Left and id then
             if rawget(_G, 'CopyToClipboard') then
                 CopyToClipboard(tostring(id))
             end
             copyText:SetText(LangUI.T('Copied'))
+            canvas.Fit(copyText, 60)
             return true
         end
     end)

@@ -841,6 +841,7 @@ function Canvas(panel, skin, opts)
     canvas.Tabs, canvas.Button, canvas.Chip = Tabs, Button, Chip
     canvas.Text, canvas.Area, canvas.Clear, canvas.Sign = Text, Area, Clear, SignAt
     canvas.Fit = Fit
+    canvas.WidthChars = WidthChars
     canvas.ScrollArea = ScrollArea
     canvas.origin = { ox0, oy0 }
     return canvas

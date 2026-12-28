@@ -152,6 +152,9 @@ local function Parts(win)
             end)
         end
         local words = canvas.Text(fixed, x + 56, y + 5, label, 15.5, 'ffe6f0f2')
+        if wide then
+            canvas.Fit(words, wide)
+        end
         local function Paint()
             looks[1]:SetHidden(hidden or not on)
             looks[2]:SetHidden(hidden or on)

@@ -162,7 +162,7 @@ function Open(onClosed)
             local key = def[1]
             local switch = win.Switch(kMid, 138 + (i - 1) * 40, LangUI.T(def[2]), function(on)
                 Controller.SetOption(key, on)
-            end)
+            end, R - kMid - 56)
             table.insert(paints, function(draft) switch.Set(draft[key]) end)
         end
 

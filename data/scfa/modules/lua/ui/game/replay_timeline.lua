@@ -52,8 +52,7 @@ do
         Mark = function(text) return text end,
         WidthChars = function(text)
             local m = Lang()
-            local chars = m and m.Characters and table.getn(m.Characters(text or '')) or string.len(text or '')
-            return math.max(chars, math.ceil(string.len(text or '') * 0.65))
+            return m and type(m.WidthChars) == 'function' and m.WidthChars(text) or string.len(text or '')
         end,
     }
 end

@@ -8,6 +8,13 @@
 --
 -- The engine appends this file to FAF's (SCR_LuaDoFileConcat), so the file's locals (AutolobbyEngineStrings) are in
 -- scope. If a later FAF file renames what this wraps, the guards leave FAF's behaviour as it is.
+
+--- What the engine says (enginetext.lua) in the player's language.
+local function ScfaSaid(text)
+    local ok, m = pcall(import, '/scfa/modules/lua/ui/launcher/enginetext.lua')
+    return ok and type(m) == 'table' and type(m.Say) == 'function' and m.Say(text) or text
+end
+
 do
     local Communications = rawget(getfenv(1), 'AutolobbyCommunications')
     -- FAF's Lua errors on reading an undefined name: a later file without this table leaves the reasons as keys.
@@ -35,7 +42,7 @@ do
             local key = tostring(reasonKey or '')
             local text = (type(engineStrings) == 'table' and engineStrings[key]) or key
             local ok, localized = pcall(LOC, text)
-            text = ok and localized or text
+            text = ScfaSaid(ok and localized or text)
             if text == '' then
                 text = T('the engine gave no reason')
             end
@@ -136,7 +143,7 @@ do
             import('/lua/maui/layouthelpers.lua').CenteredBelow(line, screen.ConnectionMatrix, 16)
             screen.ScfaCarryPlan = line
         end
-        line:SetText(words)
+        line:SetText(ScfaSaid(words))
     end
 
     if Communications and Communications.Hosting then

@@ -2549,3 +2549,23 @@ do
         WARN('scfa-re lobby (player handicap): not installed: ' .. tostring(problem))
     end
 end
+
+-- What the engine says in the lobby (enginetext.lua) shows in the player's language: its lines in the chat, why a launch
+-- was refused, why this player is out. Last in this file: every wrapper above gets the translated words.
+do
+    local setup = rawget(getfenv(1), 'InitLobbyComm')
+    if type(setup) == 'function' then
+        InitLobbyComm = function(...)
+            setup(unpack(arg))
+            local comm = lobbyComm
+            for _, event in { 'SystemMessage', 'LaunchFailed', 'ConnectionFailed', 'Ejected' } do
+                local shown = comm and comm[event]
+                if shown then
+                    comm[event] = function(self, text)
+                        return shown(self, ScfaSaid(text))
+                    end
+                end
+            end
+        end
+    end
+end

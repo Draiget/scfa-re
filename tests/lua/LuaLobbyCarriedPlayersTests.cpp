@@ -79,6 +79,9 @@ namespace
             GetCarryPlan = NativeGetCarryPlan,
             SetCarriedPlayers = NativeSetCarriedPlayers,
             IsHost = NativeIsHost,
+            SystemMessage = function(self, text) said = text end,
+            LaunchFailed = function(self, reason) failed = reason end,
+            Ejected = function(self, reason) out = reason end,
           }
         end
         function Rows(count)
@@ -116,6 +119,25 @@ namespace
     Run("gameInfo.GameOptions.ScfaCarriedPlayers = 'On' UpdateGame() InitLobbyComm() UpdateGame()");
     EXPECT_EQ(Num("return table.getn(told)"), 4.0);
     EXPECT_TRUE(Bool("return told[4] == true"));
+  }
+
+  TEST_F(
+    LuaLobbyCarriedPlayers,
+    WhatTheEngineSaysShowsInThePlayersLanguage
+  )
+  {
+    Run(R"(
+      lobbyImports['/scfa/modules/lua/ui/launcher/enginetext.lua'] = {
+        Say = function(text) return text == 'KickedByHost' and text or 'de:' .. text end,
+      }
+      InitLobbyComm()
+      lobbyComm:SystemMessage('Simulating: Ann. Carried: Bob by Ann.')
+      lobbyComm:LaunchFailed('This game has no address for the PC that simulates for it.')
+      lobbyComm:Ejected('KickedByHost')
+    )");
+    EXPECT_EQ(Str("return said"), "de:Simulating: Ann. Carried: Bob by Ann.");
+    EXPECT_EQ(Str("return failed"), "de:This game has no address for the PC that simulates for it.");
+    EXPECT_EQ(Str("return out"), "KickedByHost"); // one of FAF's own keys, which FAF's lobby translates
   }
 
   TEST_F(

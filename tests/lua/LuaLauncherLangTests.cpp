@@ -6,6 +6,8 @@
 // of an option and every sentence the engine hands to the interface has its translations with the same format
 // specifiers.
 
+#include <algorithm>
+#include <cctype>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
@@ -318,10 +320,11 @@ namespace
         continue;
       }
       std::size_t end = i + 1;
-      while (end < text.size() && std::string("-+ #0123456789.").find(text[end]) != std::string::npos) {
+      while (end < text.size() && std::string("-+#0123456789.").find(text[end]) != std::string::npos) {
         ++end;
       }
-      if (end < text.size()) {
+      // Without a letter it is a percent sign: "up to 100% more".
+      if (end < text.size() && std::isalpha(static_cast<unsigned char>(text[end])) != 0) {
         found.push_back(text.substr(i, end - i + 1));
       }
       i = end;
@@ -353,9 +356,9 @@ namespace
     const std::string& source
   )
   {
-    static const std::regex joint(R"("\s*\n\s*")");
-    static const std::regex literal(R"("((?:[^"\\\n]|\\.)*)") ");
-      const std::string joined = std::regex_replace(source, joint, "");
+    static const std::regex joint(R"x("\s*\n\s*")x");
+    static const std::regex literal(R"x("((?:[^"\\\n]|\\.)*)")x");
+    const std::string joined = std::regex_replace(source, joint, "");
     std::vector<std::string> found;
     for (auto it = std::sregex_iterator(joined.begin(), joined.end(), literal); it != std::sregex_iterator(); ++it) {
       found.push_back((*it)[1].str());
@@ -375,13 +378,12 @@ namespace
       }
     };
     const std::string options = ReadFile(fs::path(SCFA_HOOK_LUA_DIR) / "options" / "options.lua");
-    const std::regex state(R"(\btext = ['"]([^'"]+)['"])");
+    const std::regex state(R"x(\btext = ['"]([^'"]+)['"])x");
     for (auto it = std::sregex_iterator(options.begin(), options.end(), state); it != std::sregex_iterator(); ++it) {
       Add((*it)[1].str(), "options.lua");
     }
-    const std::regex choice(R"(\{\s*"([^"]+)"\s*, ) ");
-      for (const auto& entry : fs::recursive_directory_iterator(SourceDir() / "moho"))
-    {
+    const std::regex choice(R"x(\{\s*"([^"]+)"\s*,)x");
+    for (const auto& entry : fs::recursive_directory_iterator(SourceDir() / "moho")) {
       if (entry.path().extension() != ".cpp") {
         continue;
       }
@@ -628,11 +630,42 @@ namespace
     EXPECT_EQ(Str("return Say('disk full')"), "disk full");
     EXPECT_EQ(Str("return Say('')"), "");
     EXPECT_TRUE(Bool("return Say(nil) == nil"));
+    EXPECT_EQ(
+      Str("return Say('Every PC simulates this game: every PC is fast enough.')"),
+      "Jeder PC simuliert dieses Spiel: jeder PC ist schnell genug."
+    );
+    EXPECT_EQ(
+      Str("return Say('Simulating: Ann, 100%s. Carried: Bob by Ann, Cid by 100%s.')"),
+      "Es simulieren: Ann, 100%s. Getragen: Bob (von Ann), Cid (von 100%s)."
+    );
+    EXPECT_EQ(
+      Str("return Say(\"Simulating: Ann. Carried: Bob by Ann. The PCs reach each other over the lobby's links.\")"),
+      "Es simulieren: Ann. Getragen: Bob (von Ann). Die PCs erreichen einander über die Verbindungen der Lobby."
+    );
+    EXPECT_EQ(
+      Str("return Say('This game has no link to Ann, which simulates for it.')"),
+      "Dieses Spiel hat keine Verbindung zu Ann (simuliert für dieses Spiel)."
+    );
+    EXPECT_EQ(
+      Str(
+        "return Say(\"Instant assist is on, and these players' games don't have it (turn it off to play with them): "
+        "Ann\")"
+      ),
+      "Sofort-Unterstützung ist aktiv, und diese Spieler haben es nicht in ihrer Version (deaktivieren Sie es, um mit "
+      "ihnen zu spielen): Ann"
+    );
 
     // Every sentence of the engine's files that ends as one is known, and every known one is still in them.
     std::string sources;
     for (const char* file :
-         {"moho/net/SessionSave.cpp", "server/ServerSaveVote.h", "moho/net/CarryChoice.cpp", "server/ServerMain.cpp"}) {
+         {"moho/net/SessionSave.cpp",
+          "server/ServerSaveVote.h",
+          "moho/net/CarryChoice.cpp",
+          "moho/net/CarryPlan.cpp",
+          "moho/net/MatchLobbyCarry.cpp",
+          "moho/net/MatchLobby.cpp",
+          "moho/app/SimulateStart.cpp",
+          "server/ServerMain.cpp"}) {
       const std::string source = ReadFile(SourceDir() / file);
       ASSERT_FALSE(source.empty()) << file;
       for (const std::string& text : Literals(source)) {
@@ -642,7 +675,11 @@ namespace
         const bool sentence = text.size() > 8 && text[0] >= 'A' && text[0] <= 'Z' && text.ends_with(".") &&
           text.find(' ') != std::string::npos && !text.starts_with("ScfaSave_") &&
           !text.starts_with("Multiplayer save:");
-        const bool shown = std::string(file) != "server/ServerMain.cpp" && sentence && !scripts.contains(text);
+        const bool logs = std::string(file) == "server/ServerMain.cpp" ||
+          std::string(file) == "moho/net/MatchLobby.cpp" ||
+          std::string(file) == "moho/app/SimulateStart.cpp"; // most of their sentences are for the log
+        const bool shown = sentence && !scripts.contains(text) && !text.starts_with("CLobby.") &&
+          !text.starts_with("LOBBY:") && (!logs || text.find("low-field pathing") != std::string::npos);
         const bool reason = std::string(file) == "moho/net/CarryChoice.cpp" && text.find(' ') != std::string::npos &&
           text != "the fastest PCs simulate and carry the others"; // that game isn't simulated by every PC
         if (shown || reason) {
@@ -650,7 +687,29 @@ namespace
           EXPECT_TRUE(Bool("return Say(said) ~= said")) << file << ": " << text;
         }
       }
+      // What a refusal is set to there, whole or up to what follows it.
+      static const std::regex refusal(R"x(\b(refused|reason|error) = "([^"]+)"( \+)?)x");
+      for (auto it = std::sregex_iterator(source.begin(), source.end(), refusal); it != std::sregex_iterator(); ++it) {
+        // A word alone is a key of FAF's own texts (HostLeft); the server's other errors are for who starts it.
+        const std::string text = (*it)[2].str() + ((*it)[3].matched ? "x" : "");
+        if (
+          text.find(' ') == std::string::npos ||
+          (std::string(file) == "server/ServerMain.cpp" && (*it)[1].str() != "refused")
+        ) {
+          continue;
+        }
+        state.GetGlobals().SetString("said", text.c_str());
+        EXPECT_TRUE(Bool("return Say(said) ~= said")) << file << ": " << text;
+      }
     }
+    // Without regard to case: the option list writes "Instant Assist", the engine "Instant assist".
+    const auto Lower = [](std::string text) {
+      std::ranges::transform(text, text.begin(), [](const unsigned char c) {
+        return static_cast<char>(std::tolower(c));
+      });
+      return text;
+    };
+    sources = Lower(sources);
     std::vector<Use> uses;
     std::vector<std::string> problems;
     Scanner(module, "enginetext.lua").Run(uses, problems);
@@ -659,8 +718,11 @@ namespace
     for (const Use& use : uses) {
       std::string rest = use.text;
       for (std::size_t at = rest.find("%s"); !rest.empty(); at = rest.find("%s")) {
-        const std::string part = rest.substr(0, at);
-        EXPECT_NE(sources.find(part), std::string::npos)
+        // The engine may join a sentence of pieces that begin or end without the space.
+        std::string part = rest.substr(0, at);
+        part.erase(0, part.find_first_not_of(' ') == std::string::npos ? part.size() : part.find_first_not_of(' '));
+        part.erase(part.find_last_not_of(' ') + 1);
+        EXPECT_NE(sources.find(Lower(part)), std::string::npos)
           << use.where << ": the engine no longer says \"" << part << "\"";
         rest = at == std::string::npos ? "" : rest.substr(at + 2);
       }
