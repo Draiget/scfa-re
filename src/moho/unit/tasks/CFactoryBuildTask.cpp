@@ -14,7 +14,6 @@
 #include "scfa/core/reflection/Reflection.h"
 #include "moho/ai/CAiTarget.h"
 #include "moho/ai/IAiBuilder.h"
-#include "moho/ai/IAiCommandDispatchImpl.h"
 #include "moho/command/SSTICommandIssueData.h"
 #include "moho/command/SSTITarget.h"
 #include "moho/entity/Entity.h"
@@ -68,7 +67,7 @@ namespace moho
     Unit* const rallyPointUnit
   )
     : CCommandTask(dispatchTask)
-    , mDispatch(static_cast<IAiCommandDispatchImpl*>(dispatchTask))
+    , mDispatch(dispatchTask)
     , mBlueprint(blueprint)
     , mBuildHelper("FactoryBuild", dispatchTask ? dispatchTask->mUnit : nullptr)
     , mRallyPointUnit(rallyPointUnit)
@@ -120,9 +119,7 @@ namespace moho
     const scfa::RRef ownerRef{};
     archive->Read(scfa::RTypeOf<moho::CCommandTask>(), static_cast<CCommandTask*>(this), ownerRef);
 
-    CCommandTask* dispatchTask = nullptr;
-    archive->ReadPointer(&dispatchTask, &ownerRef);
-    mDispatch = static_cast<IAiCommandDispatchImpl*>(dispatchTask);
+    archive->ReadPointer(&mDispatch, &ownerRef);
 
     RUnitBlueprint* blueprint = nullptr;
     archive->ReadPointer(&blueprint, &ownerRef);
@@ -151,7 +148,7 @@ namespace moho
     archive->Write(scfa::RTypeOf<moho::CCommandTask>(), static_cast<const CCommandTask*>(this), ownerRef);
 
     scfa::RRef dispatchRef{};
-    (void)scfa::RRef_CCommandTask(&dispatchRef, static_cast<CCommandTask*>(mDispatch));
+    (void)scfa::RRef_CCommandTask(&dispatchRef, mDispatch);
     scfa::WriteRawPointer(archive, dispatchRef, scfa::TrackedPointerState::Unowned, ownerRef);
 
     archive->WritePointer<moho::RUnitBlueprint>(

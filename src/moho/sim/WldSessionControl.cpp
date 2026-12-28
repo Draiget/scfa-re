@@ -1308,11 +1308,7 @@ namespace moho
     SWldSessionInfo& sessionInfo
   )
   {
-    void* const sessionStorage = ::operator new(sizeof(CWldSession), std::nothrow);
-    if (sessionStorage == nullptr) {
-      gActiveWldSession = nullptr;
-      return nullptr;
-    }
+    void* const sessionStorage = ::operator new(sizeof(CWldSession));
 
     CWldSession* session = nullptr;
     try {

@@ -154,6 +154,7 @@ std::expected<std::filesystem::path, std::string> moho::fetched::Install(
     std::filesystem::create_directories(file.parent_path(), error);
     std::ofstream out(file, std::ios::binary | std::ios::trunc);
     out.write(entries[i].data.data(), static_cast<std::streamsize>(entries[i].data.size()));
+    out.close(); // a full disk may refuse just the last bytes, which leave the buffer only here
     if (!out) {
       const std::string why = StreamFailure(); // before the cleanup below can change it
       std::filesystem::remove_all(part, error);

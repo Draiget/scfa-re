@@ -2364,6 +2364,7 @@ namespace
     {
       std::ofstream out(archive, std::ios::binary | std::ios::trunc);
       out.write(body.data(), static_cast<std::streamsize>(body.size()));
+      out.close(); // a full disk may refuse just the last bytes, which leave the buffer only here
       if (!out) {
         const std::string why = StreamFailure();
         return std::unexpected(Unwritable(archive, why));
@@ -2404,6 +2405,7 @@ namespace
       std::filesystem::create_directories(file.parent_path(), error);
       std::ofstream out(file, std::ios::binary | std::ios::trunc);
       out.write(entry.data.data(), static_cast<std::streamsize>(entry.data.size()));
+      out.close(); // a full disk may refuse just the last bytes, which leave the buffer only here
       if (!out) {
         const std::string why = StreamFailure(); // before the cleanup below can change it
         std::filesystem::remove_all(part, error);
@@ -2521,8 +2523,10 @@ namespace
         {
           std::ofstream out(part, std::ios::binary | std::ios::trunc);
           out.write(body.data(), static_cast<std::streamsize>(body.size()));
+          out.close(); // a full disk may refuse just the last bytes, which leave the buffer only here
           if (!out) {
-            const std::string why = StreamFailure();
+            const std::string why = StreamFailure(); // before the cleanup below can change it
+            std::filesystem::remove(part, error);
             job.Fail(Unwritable(part, why));
             return;
           }

@@ -8,7 +8,6 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdlib>
-#include <new>
 #include <typeinfo>
 
 #include "scfa/core/containers/ArchiveSerialization.h"
@@ -220,17 +219,15 @@ namespace moho
 
     mTargetEntity.ResetFromObject(targetEntity);
 
-    mConsumptionData = new (std::nothrow) CEconRequest{};
-    if (mConsumptionData != nullptr) {
-      mConsumptionData->mRequested.energy = 0.0f;
-      mConsumptionData->mRequested.mass = 0.0f;
-      mConsumptionData->mGranted.energy = 0.0f;
-      mConsumptionData->mGranted.mass = 0.0f;
+    mConsumptionData = new CEconRequest{};
+    mConsumptionData->mRequested.energy = 0.0f;
+    mConsumptionData->mRequested.mass = 0.0f;
+    mConsumptionData->mGranted.energy = 0.0f;
+    mConsumptionData->mGranted.mass = 0.0f;
 
-      if (mUnit != nullptr && mUnit->ArmyRef != nullptr) {
-        if (CEconomy* const economyInfo = mUnit->ArmyRef->GetEconomy(); economyInfo != nullptr) {
-          mConsumptionData->mNode.ListLinkBefore(&economyInfo->mConsumptionData);
-        }
+    if (mUnit != nullptr && mUnit->ArmyRef != nullptr) {
+      if (CEconomy* const economyInfo = mUnit->ArmyRef->GetEconomy(); economyInfo != nullptr) {
+        mConsumptionData->mNode.ListLinkBefore(&economyInfo->mConsumptionData);
       }
     }
 
@@ -738,7 +735,7 @@ namespace moho
     }
 
     const moho::math::Vector3f targetPos = const_cast<CAiTarget&>(target).GetTargetPosGun(false);
-    (void)new (std::nothrow) CUnitReclaimTask(parentTask, targetEntity, targetPos);
+    (void)new CUnitReclaimTask(parentTask, targetEntity, targetPos);
   }
 } // namespace moho
 

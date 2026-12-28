@@ -6,7 +6,8 @@ usage: prewarm.py <command> [options]    (see README.md next to this file)
                              the corpus replays of id bucket B (ids B*10000 .. B*10000+9999):
                              downloads each one the cache lacks, checks it as the parity runner
                              does (featured mod, engine version, sim mods, map) and records the
-                             result in DIR/index.jsonl; keeps the .fafreplay of ready ones
+                             result in DIR/index.jsonl; keeps the .fafreplay of ready ones. A damaged
+                             one is not recorded, so the next run fetches it again
   assets --corpus FILE --index DIR --maps DIR --m28 DIR [--index-out FILE] [--minutes M]
                              the cached maps (the corpus' top and retail maps, from FAF's map
                              vault; stripped as make_pack.py does), every M28AI version a ready
@@ -31,8 +32,19 @@ import time
 import urllib.error
 
 import make_pack
-from common import (GAME_URL, MOD_URL, REPLAY_URL, bucket_of, check_replay, extract_map, fetch,
-                    find_mod_info, has_scenario, map_url, read_corpus)
+from common import (
+    GAME_URL,
+    MOD_URL,
+    UnreadableError,
+    bucket_of,
+    extract_map,
+    fetch,
+    find_mod_info,
+    get_replay,
+    has_scenario,
+    map_url,
+    read_corpus,
+)
 
 # FAF's packages the init file mounts (allowedAssetsNxy in init_faf.lua). Not every version
 # publishes every one: 3835 has no mods package.
@@ -44,13 +56,15 @@ PARTIAL = ".partial-"
 
 
 def read_index(path):
+    """The entries by replay. A damaged recording has none; an older index lists it as unsupported."""
     entries = {}
     if os.path.isfile(path):
         with open(path, encoding="utf-8") as f:
             for line in f:
                 if line.strip():
                     e = json.loads(line)
-                    entries[e["id"]] = e
+                    if not (e.get("reason") or "").startswith("unreadable"):
+                        entries[e["id"]] = e
     return entries
 
 
@@ -100,12 +114,12 @@ def cmd_replays(args):
             entry = {"id": replay_id, "state": "unsupported", "reason": None, "map": None, "m28": None,
                      "beats": None, "players": corpus[replay_id]["players"]}
             try:
-                if not os.path.isfile(path):
-                    fetch(REPLAY_URL % replay_id, path, args.delay)
-                with open(path, "rb") as f:
-                    info, reason, _ = check_replay(f.read(), args.game_version)
+                info, reason, _ = get_replay(replay_id, path, args.game_version, args.delay)
                 entry.update({k: info.get(k) for k in ("map", "m28", "beats")})
                 entry["state"], entry["reason"] = ("ready", None) if reason is None else ("unsupported", reason)
+            except UnreadableError as exc:
+                print("%d is damaged at FAF too, so the replay check will name it: %s" % (replay_id, exc), flush=True)
+                continue
             except Exception as exc:
                 entry["reason"] = "download: %s" % str(exc)[:80]
                 if "HTTP Error 404" not in entry["reason"]:

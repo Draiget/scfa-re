@@ -2,6 +2,8 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "Manifest.h"
 
+#include "JsonText.h"
+
 #include <algorithm>
 #include <array>
 #include <regex>
@@ -38,32 +40,6 @@ namespace scfa::release::manifest
       {"scfa-re-setup.exe", "windows"},
       {"scfa-re-setup-linux", "linux"},
     }};
-
-    /** One value a line and each level one space further in, with the names in order: people read the list too. */
-    void Print(
-      std::string& out,
-      const JsonNode& node,
-      std::size_t depth
-    )
-    {
-      const bool object = node.kind == JsonNode::Kind::Object;
-      const std::size_t count = object ? node.members.size() : node.items.size();
-      if ((!object && node.kind != JsonNode::Kind::Array) || count == 0) {
-        out += online::ToJson(node);
-        return;
-      }
-      Members members = node.members;
-      std::ranges::stable_sort(members, {}, &Members::value_type::first);
-      out += object ? '{' : '[';
-      for (std::size_t index = 0; index < count; ++index) {
-        out += (index == 0 ? "\n" : ",\n") + std::string(depth + 1, ' ');
-        if (object) {
-          out += online::ToJson(online::JsonString(members[index].first)) + ": ";
-        }
-        Print(out, object ? members[index].second : node.items[index], depth + 1);
-      }
-      out += "\n" + std::string(depth, ' ') + (object ? '}' : ']');
-    }
 
     JsonNode Number(
       std::uint64_t number
@@ -240,9 +216,7 @@ namespace scfa::release::manifest
        })},
       {"files", online::JsonObject(std::move(files))},
     });
-    std::string text;
-    Print(text, list, 0);
-    return text + "\n";
+    return Indented(list, 1, Order::ByName) + "\n";
   }
 
   std::string Summary(

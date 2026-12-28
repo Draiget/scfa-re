@@ -89,6 +89,16 @@ def estimate_seconds(ticks, players, m28=False):
     return seconds * (3.0 if m28 else 1.0)
 
 
+class UnreadableError(ValueError):
+    """The recording is damaged. It may be whole at FAF, so it says nothing about the game."""
+
+
+def check_size(path, size):
+    """Reading a download ends quietly when the connection does, so its size is compared with the one announced."""
+    if os.path.getsize(path) != size:
+        raise ConnectionError("%d of %d bytes came" % (os.path.getsize(path), size))
+
+
 def fetch(url, dest, delay=1.0, attempts=3):
     """Downloads url to dest (via dest.part), then waits `delay` seconds: one request at a time,
     spaced out, so the FAF servers see a slow trickle. Returns the size, or raises."""
@@ -103,6 +113,8 @@ def fetch(url, dest, delay=1.0, attempts=3):
                     if not chunk:
                         break
                     f.write(chunk)
+                whole = int(resp.headers.get("Content-Length") or f.tell())
+            check_size(tmp, whole)
             os.replace(tmp, dest)
             time.sleep(delay)
             return os.path.getsize(dest)
@@ -119,13 +131,16 @@ def fetch(url, dest, delay=1.0, attempts=3):
 
 def check_replay(raw, game_version):
     """The parity runner's checks (parity.py prepare): returns (info, reason, scfareplay bytes);
-    reason is None when the replay is ready to play."""
+    reason is None when the replay is ready to play, else why it can never be. Raises UnreadableError
+    for a damaged one."""
     try:
         header, data = decode_fafreplay(raw)
         summary = header_summary(header)
         body = replay_body_info(data)
+    except ImportError:
+        raise  # this Python can't read any
     except Exception as exc:
-        return {}, "unreadable: %s" % str(exc)[:80], None
+        raise UnreadableError("unreadable: %s" % str(exc)[:80]) from exc
     info = {"map": body["map"], "m28": None, "players": summary["players"], "matchmaker": body["matchmaker"],
             "game": body.get("game")}
     if summary["mod"] != "faf":
@@ -149,6 +164,27 @@ def check_replay(raw, game_version):
     except (ValueError, IndexError):
         info["beats"] = None  # the engine is the judge of a damaged stream; only the length is unknown
     return info, None, data
+
+
+def get_replay(replay_id, path, game_version, delay=1.0):
+    """check_replay of the recording at path. It is fetched when it is missing or damaged; one that is
+    damaged after that is removed, and UnreadableError raised."""
+
+    def check():
+        with open(path, "rb") as f:
+            return check_replay(f.read(), game_version)
+
+    if os.path.isfile(path):
+        try:
+            return check()
+        except UnreadableError as exc:
+            print("%d is fetched again: %s" % (replay_id, exc), flush=True)
+    fetch(REPLAY_URL % replay_id, path, delay)
+    try:
+        return check()
+    except UnreadableError:
+        os.remove(path)
+        raise
 
 
 def find_mod_info(root):

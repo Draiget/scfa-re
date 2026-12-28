@@ -4,7 +4,6 @@
 
 #include <cstring>
 #include <limits>
-#include <new>
 
 #include "legacy/thread/Thread.h"
 #include "scfa/core/containers/String.h"
@@ -245,7 +244,7 @@ namespace moho
 
       fa::thread* worker = nullptr;
       if (mCallback.mEntryPoint && mCallback.mScenario) {
-        worker = new (std::nothrow) fa::thread([this]() {
+        worker = new fa::thread([this]() {
           RunWorkerThread();
         });
       }
@@ -351,12 +350,9 @@ namespace moho
     const WldScenarioLoadEntryFn entryPoint
   )
   {
-    auto* const task = new (std::nothrow) SWldScenarioLoadTask{};
-    if (!task) {
-      return nullptr;
-    }
+    auto* const task = new SWldScenarioLoadTask{};
 
-    task->mControl = new (std::nothrow) SWldScenarioLoadControl(workerName, owner, entryPoint);
+    task->mControl = new SWldScenarioLoadControl(workerName, owner, entryPoint);
     task->mWorkerThread = nullptr;
     return task;
   }

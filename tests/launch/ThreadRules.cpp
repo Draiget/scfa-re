@@ -530,10 +530,7 @@ namespace
      Work::Sound,
      "no placement call at its start"},
     {"src/moho/net/CNetUDPConnector.cpp", "fa::thread(", Work::Network, "SetThreadPriority(::GetCurrentThread(), 2)"},
-    {"src/moho/net/CReplayClient.cpp",
-     "auto * const worker = new(std::nothrow) fa::thread(",
-     Work::Network,
-     "PlaceNetworkThread()"},
+    {"src/moho/net/CReplayClient.cpp", "auto * const worker = new fa::thread(", Work::Network, "PlaceNetworkThread()"},
     {"src/moho/net/LauncherLink.cpp", "mSocketThread = std::thread(", Work::Network, "PlaceNetworkThread()"},
     {"src/moho/net/NetlinkPeers.cpp", "mTicker = std::thread(", Work::Network, "PlaceNetworkThread()"},
     {"src/moho/render/EnvPrefilter.cpp",
@@ -595,12 +592,9 @@ namespace
      "threads.emplace_back(",
      Work::Sim,
      "PlaceCurrentThread(placement); PlacementFor(EThreadRole::Sim"},
-    {"src/moho/sim/WldSessionInfo.cpp",
-     "worker = new(std::nothrow) fa::thread(",
-     Work::Loader,
-     "the loading of a map waits for it"},
+    {"src/moho/sim/WldSessionInfo.cpp", "worker = new fa::thread(", Work::Loader, "the loading of a map waits for it"},
     {"src/moho/terrain/CWldTerrainRes.cpp", "helpers.threads.emplace_back(", Work::Loader, "its caller waits for it"},
-    {"src/netlink/Link.cpp", "mThread = std::thread(", Work::Network, "PlaceThisThreadOnce(item.placer)"},
+    {"src/netlink/DelayedSender.h", "mThread = std::thread(", Work::Network, "PlaceThisThreadOnce(item.placer)"},
     {"src/platform/posix/ClientMainPosix.cpp", "std::thread(", Work::Loader, "nobody waits for it"},
     {"src/platform/posix/ClientMainPosix.cpp", "std::thread(", Work::Frame, "RunClient places the main thread inside"},
     {"src/platform/posix/FpEnvPosix.cpp",
@@ -1336,8 +1330,8 @@ private:
     // The place taken out of a loop, a work that is not the call's, and a call that a reason hides.
     ExpectFound(
       ThreadStartsPlaced,
-      Planted(Engine(), "src/netlink/Link.cpp", "PlaceThisThreadOnce(item.placer);", ""),
-      "src/netlink/Link.cpp",
+      Planted(Engine(), "src/netlink/DelayedSender.h", "PlaceThisThreadOnce(item.placer);", ""),
+      "src/netlink/DelayedSender.h",
       "asks for `PlaceThisThreadOnce(item.placer)`"
     );
     EXPECT_FALSE(Fits("PlaceNetworkThread()", Work::Loader));
@@ -1395,11 +1389,11 @@ private:
       ThreadStartsPlaced,
       Planted(
         Engine(),
-        "src/netlink/Link.cpp",
-        "          PlaceThisThreadOnce(item.placer);",
-        "#if !SCFA_PLATFORM_ANDROID\n          PlaceThisThreadOnce(item.placer);\n#endif"
+        "src/netlink/DelayedSender.h",
+        "        PlaceThisThreadOnce(item.placer);",
+        "#if !SCFA_PLATFORM_ANDROID\n        PlaceThisThreadOnce(item.placer);\n#endif"
       ),
-      "src/netlink/Link.cpp",
+      "src/netlink/DelayedSender.h",
       "on every system, but the systems that compile the call are others"
     );
 

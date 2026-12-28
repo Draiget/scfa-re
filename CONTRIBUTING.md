@@ -254,7 +254,7 @@ Commits made before this rule use an older `Area: sentence` style; they stay as 
 
 ### Player notes
 
-Each release carries short notes for players, which FAF Develop's lobby changelog shows. They come from `Player-Note:` lines in the commit messages since the previous release (`tools/release/nightly_notes.py`). A `feat`, `fix` or `perf` commit that changes `src/` or `data/` ends with one:
+Each release carries short notes for players, which FAF Develop's lobby changelog shows. They come from `Player-Note:` lines in the commit messages since the previous release (`tools/release/check/ReleaseNotes.h`). A `feat`, `fix` or `perf` commit that changes `src/` or `data/` ends with one:
 
 ```
 fix(render): shadows no longer flicker when zooming out

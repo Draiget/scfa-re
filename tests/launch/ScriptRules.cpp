@@ -1019,9 +1019,10 @@ namespace
     R"(|cmake/launch/plan\.cmake _scfa_plan_ask ARGN)" // the planner and its files: a snapshot for each configuration
     R"(|cmake/launch/commands/package\.cmake scfa_release_package ARGN)" // the settings that somebody typed
     R"(|cmake/launch/commands/update\.cmake scfa_print_versions master)"
-    R"(|cmake/launch/disk\.cmake scfa_clean_listed (files|ccache))"    // a folder for each preset, and five of tmp/
-    R"(|cmake/ScfaPgoShare\.cmake scfa_pgo_matches batch)"             // each of its programs has a line of its own
-    R"(|cmake/launch/commands/profile\.cmake _scfa_profile_add files)" // one for each process of one game
+    R"(|cmake/launch/disk\.cmake scfa_clean_listed (files|ccache))"        // a folder for each preset, and five of tmp/
+    R"(|cmake/ScfaPgoShare\.cmake scfa_pgo_matches batch)"                 // each of its programs has a line of its own
+    R"(|cmake/launch/commands/profile\.cmake _scfa_profile_add files)"     // one for each process of one game
+    R"(|tools/release/Release\.cmake (look|unpack|ask_git|read_log) ARGN)" // the packages or programs of one release
     R"(|cmake/launch/steps\.cmake scfa_(try|run|run_logged|configure|build_profile|run_tests) ARGN)"
   };
 

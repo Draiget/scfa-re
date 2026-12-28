@@ -101,7 +101,7 @@ namespace
     );
   }
 
-  // A changelog entry's type is a badge picture on the release page (tools/docs/changelog.py).
+  // A changelog entry's type is a badge picture on the release page (tools/release/check/ReleaseNotes.cpp).
   TEST_F(
     LuaLauncherUpdates,
     ABadgeBeforeAnEntryShowsAsItsWord

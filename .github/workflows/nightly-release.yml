@@ -104,7 +104,7 @@ jobs:
             exit 1
           fi
           # A release for FAF Develop also needs its notes for FAF: a short summary under FAF's changelog categories
-          # and the full list (tools/release/faf_notes.py draft). With auto_changelog the draft goes out uncut.
+          # and the full list (tools/release/Release.cmake faf-draft). With auto_changelog the draft goes out uncut.
           if [ "$RELEASE" = true ] && [ "$FAF_DEVELOP" = true ] && [ "$AUTO_CHANGELOG" != true ] && ! git cat-file -e "$sha:tools/release/faf/$tag.md" 2>/dev/null; then
             echo "No tools/release/faf/$tag.md at $sha: commit the notes for FAF before making FAF Develop release $tag, or tick auto_changelog." | tee -a "$GITHUB_STEP_SUMMARY"
             exit 1
@@ -547,7 +547,6 @@ jobs:
           ref: ${{ needs.plan.outputs.sha }}
           fetch-depth: 0
           fetch-tags: true
-      - uses: $/.github/actions/python
       # The packages and the installers (scfa-re-setup.exe from the Windows x64 job, scfa-re-setup-linux from the
       # Linux one), the Android APK when its key is set, and the signing tool from the Linux job.
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -559,13 +558,15 @@ jobs:
         with:
           name: release-tools
           path: release-tools
-      # The CMake and the Ninja that build the checks below (tools/release/Release.cmake).
+      # The CMake and the Ninja that build the program for the checks and the notes below (tools/release/Release.cmake).
       - uses: $/.github/actions/tools
-      # A commit from before these checks gets this workflow's, and is looked at with its own data and settings.
+      # A commit from before that program wrote the notes gets this workflow's, and is looked at with its own data and
+      # settings.
       - run: |
-          if [ ! -f tools/release/Release.cmake ]; then
+          if [ ! -f tools/release/check/ReleaseNotes.h ]; then
             git checkout --quiet "$GITHUB_WORKFLOW_SHA" -- tools/release/Release.cmake tools/release/check \
-              cmake/ScfaSmallTool.cmake src/online/Json.cpp src/online/Json.h
+              cmake/ScfaGitVariables.cmake cmake/ScfaPolicy.cmake cmake/ScfaSmallTool.cmake cmake/ScfaTools.cmake \
+              cmake/ScfaXcode.cmake cmake/settings/tools.cmake src/online/Json.cpp src/online/Json.h
           fi
       # Nobody has played the recorded games with a package called unproved (cmake/settings/released.cmake).
       - run: cmake -P tools/release/Release.cmake unproved zips/*
@@ -593,7 +594,7 @@ jobs:
           # The list (Release.cmake manifest, below) refuses the mark on a nightly.
           CHANNEL: ${{ inputs.faf_develop && 'faf-develop' || '' }}
           MACOS_NOTARIZED: ${{ needs.build-macos.outputs.notarized }}
-          # faf_notes.py draft looks for the previous release that carries faf-notes.json.
+          # faf-draft looks for the previous release that carries faf-notes.json.
           GH_TOKEN: ${{ github.token }}
           PARITY_RUN: ${{ github.event.workflow_run.id || inputs.parity_run }}
           PARITY_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.event.workflow_run.id || inputs.parity_run }}
@@ -605,17 +606,17 @@ jobs:
           if [ -n "$CHANNEL" ]; then
             faf="tools/release/faf/$TAG.md"
             if [ ! -f "$faf" ]; then
-              python tools/release/faf_notes.py draft --sha "$SHA" --tag "$TAG" --out faf-draft.md
+              cmake -P tools/release/Release.cmake faf-draft sha="$SHA" tag="$TAG" out=faf-draft.md
               faf=faf-draft.md
             fi
-            python tools/release/faf_notes.py json --tag "$TAG" --in "$faf" --out zips/faf-notes.json --markdown zips/faf-notes.md
+            cmake -P tools/release/Release.cmake faf-notes tag="$TAG" in="$faf" out=zips/faf-notes.json markdown=zips/faf-notes.md
           fi
           # The exes that run on every computer also ship on their own, for replacing one that is already installed.
           (cd zips && for z in "scfa-engine-$TAG-x64.zip" "scfa-engine-$TAG-x86.zip"; do unzip -j -o "$z" 'main*.exe'; done && sha256sum scfa-engine-*.zip scfa-engine-*.tar.gz scfa-engine-*.apk main*.exe scfa-re-setup* faf-notes.* > SHA256SUMS.txt)
           # What the game's updater and setup read: every file with its SHA-256, and the FAF game versions this
           # release was tested on (tools/release/README.md).
           cmake -P tools/release/Release.cmake manifest zips/release.json
-          python tools/release/nightly_notes.py --out notes.md --player-notes player-notes.md
+          cmake -P tools/release/Release.cmake notes zips notes.md player-notes.md
           cat notes.md >> "$GITHUB_STEP_SUMMARY"
       # The signature the game and setup check before they install a release by themselves. Without the key the
       # release still goes out, and players are told an update exists instead of getting it installed.

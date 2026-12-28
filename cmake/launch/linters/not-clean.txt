@@ -147,11 +147,6 @@ ruff tools/perf_audit/soak_report.py
 ruff tools/perf_audit/umb_report.py
 ruff tools/perf_audit/vram_report.py
 ruff tools/perf_audit/vramiso_report.py
-ruff tools/release/changelog_draft.py
-ruff tools/release/faf_notes.py
-ruff tools/release/nightly_notes.py
-ruff tools/release/test_changelog_draft.py
-ruff tools/release/test_faf_notes.py
 ruff tools/replay-parity/parity.py
 ruff tools/replay-parity/replayfile.py
 ruff tools/retail-recorder/compare_sets.py
@@ -288,12 +283,6 @@ ruff-format tools/perf_audit/soak_report.py
 ruff-format tools/perf_audit/umb_report.py
 ruff-format tools/perf_audit/vram_report.py
 ruff-format tools/perf_audit/vramiso_report.py
-ruff-format tools/release/changelog_draft.py
-ruff-format tools/release/faf_notes.py
-ruff-format tools/release/nightly_notes.py
-ruff-format tools/release/test_changelog_draft.py
-ruff-format tools/release/test_faf_notes.py
-ruff-format tools/release/test_release_workflow.py
 ruff-format tools/replay-parity/parity.py
 ruff-format tools/replay-parity/replayfile.py
 ruff-format tools/retail-recorder/compare_sets.py
