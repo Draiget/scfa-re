@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <array>
 #include <atomic>
+#include <charconv>
 #include <condition_variable>
 #include <fstream>
 #include <list>
@@ -16,6 +17,7 @@
 #include <sstream>
 #include <system_error>
 #include <thread>
+#include <tuple>
 #include <utility>
 
 #include "online/Json.h"
@@ -263,6 +265,12 @@ namespace
     setsockopt(s, IPPROTO_TCP, TCP_NODELAY, reinterpret_cast<const char*>(&on), sizeof(on));
   }
 
+  std::int64_t NowMs()
+  {
+    return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch())
+      .count();
+  }
+
   /** Ends a connection: `sending` lets the peer read the answer to its end, otherwise both ways stop at once. */
   void ShutDown(
     const link::SocketHandle s,
@@ -385,30 +393,44 @@ scfa::online::PhoneShareModFiles scfa::online::PhoneShareMods(
   return mods;
 }
 
-std::vector<std::string> scfa::online::PhoneShareAddresses()
+std::vector<std::string> scfa::online::OrderPhoneShareAddresses(
+  const std::span<const OwnNetwork> networks,
+  const std::string_view primary
+)
 {
-  // The address, and whether its network has a gateway (Windows says; elsewhere none is preferred).
-  std::vector<std::pair<std::string, bool>> found;
-  for (const OwnNetwork& network : OwnNetworks()) {
+  struct Entry
+  {
+    std::string address;
+    bool gateway = false;
+    bool virtualAdapter = false;
+  };
+  std::vector<Entry> found;
+  found.reserve(networks.size());
+  for (const OwnNetwork& network : networks) {
     in_addr address{};
     address.s_addr = htonl(network.address);
-    found.emplace_back(Text(address), network.gateway);
+    found.push_back({Text(address), network.gateway, network.virtualAdapter});
   }
-  std::erase_if(found, [](const auto& entry) {
-    return entry.first.empty() || entry.first.starts_with("127.") || entry.first.starts_with("169.254.");
+  std::erase_if(found, [](const Entry& entry) {
+    return entry.address.empty() || entry.address.starts_with("127.") || entry.address.starts_with("169.254.");
   });
-  // The default route's address first, then those on a network with a gateway, each once.
-  const std::string primary = DefaultRouteAddress();
-  std::stable_sort(found.begin(), found.end(), [&](const auto& a, const auto& b) {
-    return std::make_pair(a.first == primary, a.second) > std::make_pair(b.first == primary, b.second);
+  // Physical LAN/Wi-Fi adapters first, then the default route's address, then those on a network with a gateway.
+  std::stable_sort(found.begin(), found.end(), [&](const Entry& a, const Entry& b) {
+    return std::make_tuple(!a.virtualAdapter, a.address == primary, a.gateway) >
+      std::make_tuple(!b.virtualAdapter, b.address == primary, b.gateway);
   });
   std::vector<std::string> addresses;
-  for (const auto& [address, gateway] : found) {
-    if (std::find(addresses.begin(), addresses.end(), address) == addresses.end()) {
-      addresses.push_back(address);
+  for (const Entry& entry : found) {
+    if (std::find(addresses.begin(), addresses.end(), entry.address) == addresses.end()) {
+      addresses.push_back(entry.address);
     }
   }
   return addresses;
+}
+
+std::vector<std::string> scfa::online::PhoneShareAddresses()
+{
+  return OrderPhoneShareAddresses(OwnNetworks(), DefaultRouteAddress());
 }
 
 std::optional<scfa::online::PhoneShareRequest> scfa::online::ParsePhoneShareRequest(
@@ -517,13 +539,29 @@ struct scfa::online::PhoneShare::Impl
   /** Only the accept thread changes it, and Stop once that thread has ended. */
   std::list<Connection> connections;
 
+  struct SessionState
+  {
+    std::string address;
+    /** Its address began a newer one: it ends with its last running download, unless its phone goes on with it. */
+    bool replaced = false;
+    bool hasPlan = false;
+    std::uint64_t plannedTotal = 0;
+    int plannedFiles = 0;
+    std::uint64_t sent = 0;
+    int activeDownloads = 0;
+    bool done = false;
+    bool cancelled = false;
+  };
+
   mutable std::mutex stateLock;
-  std::set<std::string> sessions;
+  std::map<std::string, SessionState> sessions;
   /** Wrong PINs, by address and in all; the same one again is no new try. */
   std::map<std::string, std::set<std::string>> wrongPins;
   int wrongPinsInAll = 0;
   /** The addresses that showed the PIN. */
   std::set<std::string> phones;
+  /** Those that took the app and are still to ask for the files: the share waits for them. */
+  std::set<std::string> newPhones;
   std::string stopped;
   std::string phone;
   /** When a request came or a connection ended: the idle time counts from there, and not while a file goes out. */
@@ -537,6 +575,44 @@ struct scfa::online::PhoneShare::Impl
   std::atomic<std::uint64_t> apkReached{0}; ///< contiguous bytes sent from offset 0
   std::atomic<bool> apkDownloaded{false};
   std::atomic<bool> announcing{false};
+  std::atomic<std::int64_t> lastTransferMs{0};
+
+  /** Whether a phone said it has everything, and no other one still downloads, is open or is to come; `stateLock` is
+   * held. */
+  bool AllEnded() const
+  {
+    if (!newPhones.empty()) {
+      return false;
+    }
+    bool anyDone = false;
+    for (const auto& [_, session] : sessions) {
+      if (session.activeDownloads > 0 || (!session.done && !session.cancelled)) {
+        return false;
+      }
+      anyDone |= session.done;
+    }
+    return anyDone;
+  }
+
+  /** Counts a download of `session` that ended, whole or not. */
+  void EndDownload(
+    const std::string& session
+  )
+  {
+    bool ended = false;
+    {
+      std::lock_guard<std::mutex> guard(stateLock);
+      const auto it = sessions.find(session);
+      if (it == sessions.end() || --it->second.activeDownloads > 0) {
+        return;
+      }
+      it->second.cancelled |= it->second.replaced && !it->second.done;
+      ended = (it->second.replaced || it->second.done) && AllEnded();
+    }
+    if (ended) {
+      StopBySelf("Transfer complete");
+    }
+  }
 
   void StopBySelf(
     std::string why
@@ -674,6 +750,8 @@ struct scfa::online::PhoneShare::Impl
         connection.done = true;
       });
     }
+    // A share that ended by itself stays until Stop: its port must not take connections that nobody answers.
+    link::CloseSocket(listener);
   }
 
   void Announce()
@@ -811,6 +889,12 @@ struct scfa::online::PhoneShare::Impl
         fromPhone |= PrepareDownload(connection, *request);
       } else if (request->method == "GET" && request->path == "/api/localsend/v2/download") {
         fromPhone |= Download(connection, *request, keep);
+      } else if (request->method == "POST" && request->path == "/api/localsend/v2/done") {
+        fromPhone |= TransferNotice(connection, *request, true);
+      } else if (request->method == "POST" && request->path == "/api/localsend/v2/cancel") {
+        fromPhone |= TransferNotice(connection, *request, false);
+      } else if (request->method == "POST" && request->path == "/api/localsend/v2/plan") {
+        fromPhone |= TransferPlan(connection, *request);
       } else if (request->method == "GET" && request->path == "/apk") {
         fromPhone |= ServeApk(connection, *request);
       } else if (request->method == "GET" && request->path == "/" && settings.page) {
@@ -921,7 +1005,16 @@ struct scfa::online::PhoneShare::Impl
     const std::string session = RandomHex(16);
     {
       std::lock_guard<std::mutex> guard(stateLock);
-      sessions.insert(session);
+      // A phone that lost its connection, had too little room or was closed says nothing: its next try ends the last.
+      for (auto& [_, older] : sessions) {
+        if (older.address == connection.address && !older.done) {
+          older.replaced = true;
+          older.cancelled |= older.activeDownloads == 0;
+        }
+      }
+      sessions[session].address = connection.address;
+      newPhones.erase(connection.address);
+      lastTransferMs = NowMs();
     }
     std::vector<std::pair<std::string, JsonNode>> files;
     for (std::size_t i = 0; i < settings.files.size(); ++i) {
@@ -958,10 +1051,19 @@ struct scfa::online::PhoneShare::Impl
   {
     const link::SocketHandle socket = connection.socket;
     const auto session = request.query.find("sessionId");
+    std::string sessionId;
     bool open = false;
     {
       std::lock_guard<std::mutex> guard(stateLock);
-      open = session != request.query.end() && sessions.contains(session->second);
+      if (session != request.query.end()) {
+        if (auto it = sessions.find(session->second); it != sessions.end()) {
+          open = true;
+          sessionId = it->first;
+          it->second.done = false;
+          it->second.cancelled = false;
+          it->second.replaced = false; // another phone of that address: a router can stand between it and this computer
+        }
+      }
     }
     if (!open) {
       Answer(connection, 403, "Forbidden", "text/plain", "no such session: ask with the PIN first\n");
@@ -1029,6 +1131,29 @@ struct scfa::online::PhoneShare::Impl
       return true;
     }
     in.seekg(static_cast<std::streamoff>(from));
+    struct ActiveGuard
+    {
+      Impl& share;
+      const std::string& sessionId;
+      ActiveGuard(
+        Impl& of,
+        const std::string& id
+      )
+        : share(of)
+        , sessionId(id)
+      {
+        std::lock_guard<std::mutex> guard(share.stateLock);
+        SessionState& session = share.sessions[sessionId];
+        ++session.activeDownloads;
+        session.done = false;
+        session.cancelled = false;
+      }
+      ~ActiveGuard()
+      {
+        share.EndDownload(sessionId);
+      }
+    } activeGuard(*this, sessionId);
+    lastTransferMs = NowMs();
     std::vector<char> chunk(kChunk);
     std::uint64_t left = file.size - from;
     while (left > 0 && !stop.load()) {
@@ -1043,6 +1168,9 @@ struct scfa::online::PhoneShare::Impl
       }
       left -= read;
       sent += read;
+      lastTransferMs = NowMs();
+      std::lock_guard<std::mutex> guard(stateLock);
+      sessions[sessionId].sent += read;
     }
     if (left == 0) {
       keep = request.keepAlive;
@@ -1051,6 +1179,98 @@ struct scfa::online::PhoneShare::Impl
         whole[index] = true;
         ++filesSent;
       }
+    }
+    return true;
+  }
+
+  /** Records the phone's actual planned download bytes and file count after incremental verification. */
+  bool TransferPlan(
+    Connection& connection,
+    const PhoneShareRequest& request
+  )
+  {
+    const auto session = request.query.find("sessionId");
+    bool open = false;
+    {
+      std::lock_guard<std::mutex> guard(stateLock);
+      open = session != request.query.end() && sessions.contains(session->second);
+    }
+    if (!open) {
+      Answer(connection, 403, "Forbidden", "text/plain", "unknown session\n");
+      return false;
+    }
+    Seen(connection);
+    const auto bytesIt = request.query.find("bytes");
+    if (bytesIt == request.query.end() || bytesIt->second.empty()) {
+      Answer(connection, 400, "Bad Request", "text/plain", "invalid plan parameters\n");
+      return true;
+    }
+    std::uint64_t bytes = 0;
+    {
+      const char* begin = bytesIt->second.data();
+      const char* end = begin + bytesIt->second.size();
+      const auto res = std::from_chars(begin, end, bytes);
+      if (res.ec != std::errc() || res.ptr != end) {
+        Answer(connection, 400, "Bad Request", "text/plain", "invalid plan parameters\n");
+        return true;
+      }
+    }
+    int files = 0;
+    if (const auto it = request.query.find("files"); it != request.query.end()) {
+      const char* begin = it->second.data();
+      const char* end = begin + it->second.size();
+      int parsed = 0;
+      const auto res = std::from_chars(begin, end, parsed);
+      if (it->second.empty() || res.ec != std::errc() || res.ptr != end || parsed < 0) {
+        Answer(connection, 400, "Bad Request", "text/plain", "invalid plan parameters\n");
+        return true;
+      }
+      files = parsed;
+    }
+    {
+      std::lock_guard<std::mutex> guard(stateLock);
+      if (auto it = sessions.find(session->second); it != sessions.end()) {
+        it->second.plannedTotal = bytes;
+        it->second.plannedFiles = files;
+        it->second.hasPlan = true;
+        it->second.done = false;
+        it->second.cancelled = false;
+        it->second.replaced = false;
+      }
+    }
+    Answer(connection, 200, "OK", "text/plain", "ok\n");
+    return true;
+  }
+
+  /** Marks an active transfer session as cleanly finished (`done=true`) or cancelled (`done=false`). */
+  bool TransferNotice(
+    Connection& connection,
+    const PhoneShareRequest& request,
+    const bool done
+  )
+  {
+    const auto session = request.query.find("sessionId");
+    bool open = false;
+    bool shouldStop = false;
+    {
+      std::lock_guard<std::mutex> guard(stateLock);
+      if (session != request.query.end()) {
+        if (auto it = sessions.find(session->second); it != sessions.end()) {
+          open = true;
+          it->second.done = done;
+          it->second.cancelled = !done;
+          shouldStop = done && AllEnded();
+        }
+      }
+    }
+    if (!open) {
+      Answer(connection, 403, "Forbidden", "text/plain", "unknown session\n");
+      return false;
+    }
+    Seen(connection);
+    Answer(connection, 200, "OK", "text/plain", "ok\n");
+    if (shouldStop) {
+      StopBySelf("Transfer complete");
     }
     return true;
   }
@@ -1088,6 +1308,10 @@ struct scfa::online::PhoneShare::Impl
       return false;
     }
     Seen(connection);
+    {
+      std::lock_guard<std::mutex> guard(stateLock);
+      newPhones.insert(connection.address);
+    }
     std::ifstream in(settings.apkPath, std::ios::binary);
     if (!in) {
       Answer(connection, 500, "Internal Server Error", "text/plain", "can't read APK\n");
@@ -1314,5 +1538,42 @@ scfa::online::PhoneShareState scfa::online::PhoneShare::State() const
   state.apkSent = mImpl->apkSent.load();
   state.apkDownloaded = mImpl->apkDownloaded.load();
   state.announcing = mImpl->announcing.load();
+  // The plans that run, else the cancelled ones. What a newer try replaced counts no more: that one brings its files.
+  std::array<PhoneShareState, 2> plans;
+  int activeDownloads = 0;
+  bool anyDone = false;
+  bool anyCancelled = false;
+  bool anyOpen = false;
+  for (const auto& [_, session] : mImpl->sessions) {
+    activeDownloads += session.activeDownloads;
+    if (session.hasPlan && !session.replaced) {
+      PhoneShareState& plan = plans[session.cancelled ? 1 : 0];
+      plan.hasPlan = true;
+      plan.plannedTotal += session.plannedTotal;
+      plan.plannedSent += session.sent;
+      plan.plannedFiles += session.plannedFiles;
+    }
+    if (session.done) {
+      anyDone = true;
+    } else if (session.cancelled) {
+      anyCancelled = true;
+    } else {
+      anyOpen = true;
+    }
+  }
+  state.activeDownloads = activeDownloads;
+  const bool waits = state.running && !mImpl->newPhones.empty();
+  state.finished = !mImpl->sessions.empty() && anyDone && !anyOpen && activeDownloads == 0 && !waits;
+  state.cancelled = !state.finished && anyCancelled && !anyOpen && activeDownloads == 0;
+  if (const auto plan = std::ranges::find_if(plans, &PhoneShareState::hasPlan); plan != plans.end()) {
+    state.hasPlan = true;
+    state.plannedTotal = plan->plannedTotal;
+    state.plannedSent = plan->plannedSent;
+    state.plannedFiles = plan->plannedFiles;
+  }
+  const std::int64_t lastMs = mImpl->lastTransferMs.load();
+  if (lastMs > 0) {
+    state.idleSeconds = static_cast<int>(std::max<std::int64_t>(0, (NowMs() - lastMs) / 1000));
+  }
   return state;
 }

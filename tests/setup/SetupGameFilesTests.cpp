@@ -340,7 +340,10 @@ TEST_F(
 }
 
 // The lobby and replay links FAF's user service gives name its usual addresses; they are reached at the entry's own.
-TEST(FafServers, ServiceLinksGoToTheChosenAddresses)
+TEST(
+  FafServers,
+  ServiceLinksGoToTheChosenAddresses
+)
 {
   const auto on = [](const char* const server, const char* const url) {
     return scfa::update::ServiceUrlOn(scfa::update::FafServerNamed(server), url);

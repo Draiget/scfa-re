@@ -130,6 +130,20 @@ namespace
     return kScreenshotDir;
   }
   /**
+   * Added in our engine implementation: MakeFolder for those who can go on without the folder. Windows' controlled
+   * folder access, its protection against ransomware, keeps the programs it doesn't know out of the documents.
+   */
+  void TryMakeFolder(
+    const std::string& engineFolder
+  )
+  {
+    try {
+      moho::MakeFolder(engineFolder);
+    } catch (const std::runtime_error& error) {
+      scfa::Warnf("%s", error.what());
+    }
+  }
+  /**
    * Out-of-line specialization of `std::map<std::string, std::vector<std::string>>::operator[]`. Calls
    * `_Tree::lower_bound` on the key.
    */
@@ -1762,29 +1776,12 @@ void moho::USER_SetCurrentProfile(
  */
 void moho::USER_EnsureDocumentDirectories()
 {
-  wchar_t documentsPath[MAX_PATH]{};
-  if (::SHGetFolderPathW(nullptr, CSIDL_PERSONAL, nullptr, 0, documentsPath) < 0) {
+  const fa::string folder = USER_GetAppDocDir();
+  if (folder.empty()) {
     scfa::Warnf("Could not get the My Documents root");
     return;
   }
-
-  std::wstring documentPath(documentsPath);
-
-  const std::wstring myGamesName =
-    scfa::STR_Utf8ToWide(moho::Loc(moho::USER_GetLuaState(), "<LOC Engine0020>My Games").c_str());
-  documentPath.append(L"\\");
-  documentPath.append(myGamesName);
-  USER_CreateFolder(documentPath);
-
-  const std::wstring companyNameWide = scfa::STR_Utf8ToWide(APP_GetCompanyName().c_str());
-  documentPath.append(L"\\");
-  documentPath.append(companyNameWide);
-  USER_CreateFolder(documentPath);
-
-  const std::wstring productNameWide = scfa::STR_Utf8ToWide(APP_GetProductName().c_str());
-  documentPath.append(L"\\");
-  documentPath.append(productNameWide);
-  USER_CreateFolder(documentPath);
+  TryMakeFolder(folder.to_std());
 }
 
 /** `<Documents>\\<games>\\<Company>\\<Product>\\`; nothing without a Documents folder. */
@@ -1842,12 +1839,13 @@ fa::string moho::USER_GetReplayDir()
 
 /**
  * Returns `<USER_GetAppDocDir()> + "screenshots\\"` and ensures the
- * screenshot directory exists.
+ * screenshot directory exists. Changed in our engine implementation: without the folder the game goes
+ * on without the picture; the key for it ended the program.
  */
 fa::string moho::USER_GetScreenshotDir()
 {
   fa::string outDir = USER_GetAppDocDir() + ScreenshotDirName() + "\\";
-  MakeFolder(outDir.to_std());
+  TryMakeFolder(outDir.to_std());
   return outDir;
 }
 
@@ -1885,7 +1883,7 @@ void moho::USER_GetSpecialFiles(
   }
   }
 
-  MakeFolder(outDirectory);
+  TryMakeFolder(outDirectory); // without it there are no files in it, which is no error
 
   const std::wstring profilePattern = scfa::STR_Utf8ToWide((outDirectory + "*").c_str());
   WIN32_FIND_DATAW profileFindData{};

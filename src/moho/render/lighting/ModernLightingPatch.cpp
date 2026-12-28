@@ -44,8 +44,9 @@ float3 ScfaEnvironmentResponse(float3 f0, float roughness, float nDotV)
 }
 
 // The sun's response per unit of its irradiance: Lambert plus a GGX highlight (Smith visibility, Schlick fresnel)
-// whose strength is `highlight`. Multiply by the sun's light, n.l and the shadow.
-float3 ScfaSunResponse(float3 diffuseColor, float3 f0, float roughness, float highlight, float3 n, float3 v, float3 l)
+// whose strength is `highlight`. `f90` is what it mirrors at a grazing view: 1 for a closed surface, less for soil.
+// Multiply by the sun's light, n.l and the shadow.
+float3 ScfaSunResponse(float3 diffuseColor, float3 f0, float f90, float roughness, float highlight, float3 n, float3 v, float3 l)
 {
     float3 h = normalize(v + l);
     float nDotL = saturate(dot(n, l));
@@ -57,7 +58,7 @@ float3 ScfaSunResponse(float3 diffuseColor, float3 f0, float roughness, float hi
     float distribution = alpha2 / (3.14159265 * spread * spread);
     float k = alpha * 0.5;
     float visibility = 0.25 / ((nDotL * (1 - k) + k) * (nDotV * (1 - k) + k));
-    float3 fresnel = f0 + (1 - f0) * pow(1 - saturate(dot(v, h)), 5);
+    float3 fresnel = f0 + (max(f90, f0) - f0) * pow(1 - saturate(dot(v, h)), 5);
     return diffuseColor + distribution * visibility * fresnel * (highlight * 3.14159265);
 }
 
@@ -93,7 +94,7 @@ float3 ScfaModernMeshPBR(NORMALMAPPED_VERTEX vertex, float3 albedo, float metall
 
     float shadow = ComputeShadow(vertex.shadow, hiDefShadows);
     float3 sun = ScfaLinear(sunDiffuse) * (lightMultiplier * scfaModernLight.x);
-    float3 color = ScfaSunResponse(diffuseColor, f0, roughness, scfaModernLight.w, n, v, sunDirection) * sun * (saturate(dot(n, sunDirection)) * shadow);
+    float3 color = ScfaSunResponse(diffuseColor, f0, 1, roughness, scfaModernLight.w, n, v, sunDirection) * sun * (saturate(dot(n, sunDirection)) * shadow);
 
     float mip = scfaModernLight2.w;
     // what faces down sees the ground, not the cube's floor
@@ -113,17 +114,30 @@ float3 ScfaModernMeshPBR(NORMALMAPPED_VERTEX vertex, float3 albedo, float metall
     // terrain.fx: the ground. No environment cube here (the effect is at its sampler limit): the sky's light comes from
     // the map's fill and ambient colours plus scfaSkyLight.
     constexpr const char* kTerrainCode = R"HLSL(
+// The shine of ground without roughness of its own: what its textures say, as far as the map wants any. Most maps set
+// 0.31, which counts as all of it; a third of them set 0.
+float ScfaGroundShine(float textureShine)
+{
+    return saturate(textureShine) * saturate(SpecularColor.x * 3.25);
+}
+
+// `shine` 0 is dry soil, which mirrors nothing at any angle, 1 a smooth closed surface.
+float ScfaGroundRoughness(float shine)
+{
+    return lerp(0.95, 0.75, shine);
+}
+
 float3 ScfaGroundSky(float3 n)
 {
     return ScfaMapFill(ShadowFillColor, SunAmbience, LightingMultiplier, n) + scfaSkyLight.rgb * (0.6 + 0.4 * saturate(n.y));
 }
 
 // The dynamic lights go on top of the result (LightEffectPatch), as they do on the classic colour.
-float3 ScfaModernGround(float3 n, float3 v, float3 albedo, float3 f0, float roughness, float shadow, float occlusion)
+float3 ScfaModernGround(float3 n, float3 v, float3 albedo, float3 f0, float f90, float roughness, float shadow, float occlusion)
 {
     float3 base = ScfaLinear(albedo);
     float3 sun = ScfaLinear(SunColor) * (LightingMultiplier * scfaModernLight.x);
-    float3 color = ScfaSunResponse(base, f0, roughness, scfaModernLight.w, n, v, SunDirection) * sun * (saturate(dot(n, SunDirection)) * shadow);
+    float3 color = ScfaSunResponse(base, f0, f90, roughness, scfaModernLight.w, n, v, SunDirection) * sun * (saturate(dot(n, SunDirection)) * shadow);
     color += base * ScfaGroundSky(n) * (scfaModernLight.y * occlusion);
     return ScfaToFrame(color);
 }
@@ -262,15 +276,17 @@ float3 ScfaModernGround(float3 n, float3 v, float3 albedo, float3 f0, float roug
     const auto patchPbr = [&]() {
       text.insert(
         returnAt + 1,
-        "    color = ScfaModernGround(n, v, albedo, F0, roughness, shadow, ambientOcclusion);   // modern lighting\n"
+        "    color = ScfaModernGround(n, v, albedo, F0, 1, roughness, shadow, ambientOcclusion);   // modern lighting\n"
       );
     };
     const auto patchLit = [&]() {
       const std::size_t colorAt = text.find(classicColor, litBegin);
       text.insert(
         colorAt + classicColor.size(),
+        "    float scfaShine = ScfaGroundShine(specAmount);\n"
         "    color.rgb = ScfaModernGround(inNormal, -viewDirection, inAlbedo, float3(0.04, 0.04, 0.04) * "
-        "saturate(specAmount), 0.7, shadow, ambientOcclusion);   // modern lighting\n"
+        "scfaShine, scfaShine, ScfaGroundRoughness(scfaShine), shadow, "
+        "ambientOcclusion);   // modern lighting\n"
       );
       text.insert(litBegin, std::string(kCommonCode) + kTerrainCode + "\n");
     };

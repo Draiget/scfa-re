@@ -39,7 +39,7 @@ cbuffer BounceConstants : register(b0)
 #endif
 #ifdef SCFA_LIGHT_LAYER
     float4 Lamps;      // how the lamps' light goes over the frame (LayerLampsOver)
-    float4 LampsBright; // its falloff on bright pixels, unused, unused, unused
+    float4 LampsBright; // its falloff on bright pixels, and how much more light open ground has at noon
 #endif
 };
 
@@ -157,7 +157,7 @@ float3 Bounced(float3 hit)
     const int2 cell = min((pixel - low) / (int)RayGrid.x, int2(BufferSize.xy) - 1);
     const uint2 stored = BounceTerms[cell.y * (int)BufferSize.x + cell.x].xw;
     const float3 lit = Frame.Load(int3(pixel, 0)).rgb * LayerAmbient(stored.x);
-    return LayerLampsOver(lit, LayerLight(stored.y), Lamps, LampsBright.x);
+    return LayerLampsOver(lit, LayerLight(stored.y), Lamps, LampsBright);
 #else
     return Frame.Load(int3(pixel, 0)).rgb;
 #endif

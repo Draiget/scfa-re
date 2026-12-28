@@ -270,6 +270,19 @@ namespace moho::render
       }
       {
         Feature feature;
+        feature.key = "water_particle_wakes";
+        feature.title = "Propeller wash";
+        feature.tip = "Start the white wake at the stern of moving ships. Off keeps the original wakes.";
+        feature.console = "ren_WaterParticleWakes";
+        feature.after = "water_detail";
+        feature.numericKeys = true;
+        feature.states = {{"<LOC _On>", "1", "1"}, {"<LOC _Off>", "0", "0"}};
+        feature.defaultLevel = 1;
+        SupportOn(feature, true, false, false, false, "other renderers use Ship wakes under Water Simulation");
+        RegisterFeature(feature);
+      }
+      {
+        Feature feature;
         feature.key = "shadow_cascades";
         feature.title = "Sharper near shadows";
         feature.tip = "Extra shadow detail close to the camera when it is tilted.";

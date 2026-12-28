@@ -60,6 +60,12 @@ namespace platform::process
   /** The app's side of ShareLogs, set by the window system as gOpenInBrowserHook is. */
   extern bool (*gShareLogsHook)();
 
+  /** Asks the Android app to reopen its Game files setup screen cleanly once the game exits. */
+  [[nodiscard]] std::expected<void, std::string> OpenGameFiles();
+
+  /** The app's side of OpenGameFiles, set by the window system as gShareLogsHook is. */
+  extern bool (*gOpenGameFilesHook)();
+
   /** Only the APK's map generator. Android's generic Start, Run and Child::Spawn stay disabled. */
   using GenerateMap = std::expected<int, std::string>(
     const std::string& jar,

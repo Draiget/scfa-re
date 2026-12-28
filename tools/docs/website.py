@@ -603,7 +603,10 @@ class Site:
         # The line was read from the checkout, so the link names its commit; without one, the file alone.
         lined = line and self.commit
         source = "%s/blob/%s/%s%s" % (
-            REPO, self.commit if lined else BRANCH, entry["file"], "#L%d" % line if lined else ""
+            REPO,
+            self.commit if lined else BRANCH,
+            entry["file"],
+            "#L%d" % line if lined else "",
         )
         uses = "https://github.com/search?q=%s&type=code" % urllib.parse.quote_plus(
             'repo:Draiget/scfa-re "%s"' % entry["name"]

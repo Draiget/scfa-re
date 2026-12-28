@@ -83,6 +83,23 @@ float3 HorizonAt(float3 dir)
     return lerp(HorizonLight[a].rgb, HorizonLight[b].rgb, turn - first);
 }
 
+// Fog scatters most of the sun's light forward, so towards a low sun it would outshine the sky behind it and wash the
+// land out. In an HDR view, where nothing else limits it, its light keeps its colour and stays under the brightness
+// the sky has there, and under white; without HDR the composite's limit does that.
+float3 UnderSky(float3 light, float3 dir)
+{
+    if (HazeColor.w <= 1.0) {
+        return light;
+    }
+    float most = 1.0;
+    [branch]
+    if (Haze.y > 0.5) {
+        const float3 sky = HorizonAt(dir);
+        most = min(max(max(sky.r, sky.g), sky.b), 1.0);
+    }
+    return light * min(1.0, most / max(max(max(light.r, light.g), light.b), 1.0e-4));
+}
+
 // ren_AtmospherePack: a sample's terms, the first four as 16-bit floats.
 struct PackedTerm
 {
@@ -220,6 +237,8 @@ void SampleTerms(uint2 id, out float3 light, out float opacity, out float distan
     const float jitter = frac(52.9829189 * frac(dot(float2(id.xy), float2(0.06711056, 0.00583715))));
     const int steps = (int)GridSize.w;
     const float dt = (tEnd - tStart) / steps;
+    const float3 shaded = UnderSky(Ambient.rgb, dir);
+    const float3 sunlit = UnderSky(Ambient.rgb + SunColor.rgb * (phase * Sun.w), dir);
     float transmittance = 1.0;
     [loop]
     for (int i = 0; i < steps; ++i) {
@@ -230,7 +249,7 @@ void SampleTerms(uint2 id, out float3 light, out float opacity, out float distan
         const float density = Fog.x * exp(-max(p.y - Fog.y, 0.0) / Fog.z) * saturate((t - Range.x) / Range.y) * saturate(1.0 + inside / 20.0);
         const float lit = (Sun.w > 0.0) ? saturate((p.y - SunHeightAt(p.xz)) * 0.5 + 0.5) : 0.0;
         const float absorbed = 1.0 - exp(-density * dt);
-        light += transmittance * absorbed * (Ambient.rgb + SunColor.rgb * (phase * lit * Sun.w));
+        light += transmittance * absorbed * lerp(shaded, sunlit, lit);
         transmittance *= 1.0 - absorbed;
     }
     const float whole = 1.0 - transmittance;
@@ -336,7 +355,7 @@ void FroxelCS(uint3 id : SV_DispatchThreadID)
     const float c = dot(Sun.xyz, dir);
     const float phase = (1.0 - g * g) / pow(max(1.0 + g * g - 2.0 * g * c, 1.0e-4), 1.5);
     const float lit = (Sun.w > 0.0) ? saturate((p.y - SunHeightAt(p.xz)) * 0.5 + 0.5) : 0.0;
-    const float3 light = Ambient.rgb + SunColor.rgb * (phase * lit * Sun.w);
+    const float3 light = UnderSky(Ambient.rgb + SunColor.rgb * (phase * lit * Sun.w), dir);
     // {light scattered per unit, extinction per unit}; the dynamic lights' glow is added per sample (FroxelApplyCS).
     AtmosphereTerms[CellIndex(id)] = float4(light * density, density);
 }
