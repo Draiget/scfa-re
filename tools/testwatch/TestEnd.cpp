@@ -108,11 +108,24 @@ namespace
     char** const command
   )
   {
+#if SCFA_PLATFORM_ANDROID // bionic has posix_spawnp from API 28. The simulation targets API 26.
+    const pid_t child = fork();
+    if (child < 0) {
+      std::perror("scfa_test_end: fork");
+      return 127;
+    }
+    if (child == 0) {
+      execvp(command[0], command);
+      std::perror(command[0]);
+      _exit(127);
+    }
+#else
     pid_t child = 0;
     if (const int error = posix_spawnp(&child, command[0], nullptr, nullptr, command, environ); error != 0) {
       std::fprintf(stderr, "scfa_test_end: %s does not start: %s\n", command[0], std::strerror(error));
       return 127;
     }
+#endif
     (void)std::signal(SIGINT, SIG_IGN); // Ctrl+C is for ctest, which ends its tests
     int status = 0;
     while (waitpid(child, &status, 0) < 0 && errno == EINTR) {}

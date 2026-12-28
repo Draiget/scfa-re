@@ -28,12 +28,13 @@ namespace
     std::string text;
   };
 
-  /// Starts this program through scfa_test_end; `how` is what its first planted test does.
+  /// Starts a program through scfa_test_end. By default this runs our own planted tests.
   Ended Planted(
-    const std::string& how
+    const std::string& how,
+    const std::string& program = gSelf
   )
   {
-    const std::string words = std::string("\"") + SCFA_TEST_END + "\" \"" + gSelf + "\" --planted " + how + " 2>&1";
+    const std::string words = std::string("\"") + SCFA_TEST_END + "\" \"" + program + "\" --planted " + how + " 2>&1";
 #if SCFA_PLATFORM_WINDOWS
     std::FILE* const pipe = popen(("\"" + words + "\"").c_str(), "r");
 #else
@@ -55,6 +56,16 @@ namespace
   }
 
   constexpr const char* kSaid = "before its last test";
+
+  TEST(
+    TestEnd,
+    AMissingProgramKeepsTheLaunchFailureStatus
+  )
+  {
+    const Ended missing = Planted("nothing", gSelf + ".missing");
+    EXPECT_EQ(missing.status, 127) << missing.text;
+    EXPECT_FALSE(missing.text.contains(kSaid)) << missing.text;
+  }
 
   TEST(
     TestEnd,
