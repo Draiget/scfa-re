@@ -7,7 +7,7 @@ from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-import nightly_notes  # noqa: E402
+import nightly_notes
 
 
 class Notes(unittest.TestCase):
