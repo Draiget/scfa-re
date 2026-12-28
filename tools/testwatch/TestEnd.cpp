@@ -29,11 +29,9 @@
 #else
 #include <csignal>
 
-#include <spawn.h>
 #include <sys/resource.h>
 #include <sys/wait.h>
 #include <unistd.h>
-extern char** environ;
 #endif
 
 namespace
@@ -108,9 +106,15 @@ namespace
     char** const command
   )
   {
-    pid_t child = 0;
-    if (const int error = posix_spawnp(&child, command[0], nullptr, nullptr, command, environ); error != 0) {
-      std::fprintf(stderr, "scfa_test_end: %s does not start: %s\n", command[0], std::strerror(error));
+    const pid_t child = fork(); // Android has no posix_spawn before its level 28
+    if (child == 0) {
+      (void)execvp(command[0], command);
+    }
+    if (child <= 0) {
+      std::fprintf(stderr, "scfa_test_end: %s does not start: %s\n", command[0], std::strerror(errno));
+      if (child == 0) {
+        _exit(127);
+      }
       return 127;
     }
     (void)std::signal(SIGINT, SIG_IGN); // Ctrl+C is for ctest, which ends its tests
