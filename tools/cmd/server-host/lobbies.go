@@ -74,6 +74,7 @@ type Lobby struct {
 	ContentCheck   string         `json:"content_check,omitempty"` // the match's MatchContentCheck: off, warn or refuse
 	UIMods         *[]string      `json:"ui_mods,omitempty"`       // the match's MatchUiMods: the UI mods allowed
 	Seats          []Seat         `json:"seats"`
+	GameVersion    int            `json:"game_version,omitempty"` // the match's GameVersion: its server refuses other game data
 	Observers      []Observer     `json:"observers"`
 	ObserverDelay  float64        `json:"observer_delay_seconds"`         // the one its server uses, from the request or the option
 	DelayFixed     bool           `json:"observer_delay_fixed,omitempty"` // the request gave it: nobody changes it in the lobby
@@ -132,6 +133,7 @@ type CreateRequest struct {
 	Force        bool            `json:"force"` // start even when the placement says it doesn't fit
 	Kind         string          `json:"kind"`  // tournament or custom; default from control
 	Queue        bool            `json:"queue"` // wait in the operator queue when it doesn't fit now
+	GameVersion  int             `json:"-"`     // a player's request says it (RequestBody)
 }
 
 // clone copies a request deeply enough that validating the copy leaves the original as it was.
@@ -539,6 +541,9 @@ func matchFile(l *Lobby, scenario string) string {
 	if l.Side == "pool" {
 		rules = append(rules, fmt.Sprintf("MinPlayers = %d", minPoolPlayers))
 	}
+	if l.GameVersion != 0 {
+		rules = append(rules, fmt.Sprintf("GameVersion = %d", l.GameVersion))
+	}
 	if l.DelayFixed {
 		rules = append(rules, "ObserverDelaySeconds = "+strconv.FormatFloat(l.ObserverDelay, 'f', -1, 64))
 	}
@@ -856,7 +861,7 @@ func (m *manager) start(req CreateRequest, o startOpts) (*Lobby, int, string, er
 	now := time.Now().UTC()
 	l := &Lobby{ID: id, Name: req.Name, State: "starting", Map: LobbyMap{mp.ID, mp.Name, mp.KM, mp.Players}, Options: opts,
 		CPUs: cpuList, Port: port, Created: now.Format(time.RFC3339), Control: req.Control, StartWhenReady: req.StartWhenReady,
-		ContentCheck: req.ContentCheck, UIMods: req.UIMods,
+		ContentCheck: req.ContentCheck, UIMods: req.UIMods, GameVersion: req.GameVersion,
 		Seats: req.Seats, Observers: req.Observers, ObserverDelay: delay, DelayFixed: delayFixed, ObservePort: observePort,
 		Hint: hint, Nodes: plan.Nodes, Warnings: plan.Warnings, Kind: req.Kind, Side: o.side, StartedAt: now.Format(time.RFC3339),
 		ShareCores: plan.ShareCores, autoCPUs: plan.Movable, restPort: restPort, restToken: randomHex(24), done: make(chan struct{})}
