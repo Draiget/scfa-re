@@ -10,7 +10,7 @@
 # The download must run on the oldest glibc that players have, the row LINUX oldest-glibc of
 # cmake/settings/tools.cmake (issue #394): the engine is checked to need nothing newer, and
 # Microsoft's DXC libraries, built on glibc 2.38, get libfaf-glibc-compat.so (glibc_compat.c) and
-# weak GLIBC_2.35+ requirements (elf_glibc_versions.py). The step fails when any file still needs a
+# weak GLIBC_2.35+ requirements (tools/release/Release.cmake). The step fails when any file still needs a
 # newer glibc, or when DXC needs a function from a newer glibc that the compat library lacks.
 # tools/release/linux/check-package.sh then loads the result on several distributions.
 set -euo pipefail
@@ -46,7 +46,7 @@ today=$(date +%F)
 } > "$stage/INSTALL.txt"
 
 # The engine itself must not need more than that.
-python3 "$here/elf_glibc_versions.py" --max "$glibc_max" --report "$stage/ForgedAlliance"
+cmake -P "$root/tools/release/Release.cmake" glibc report "$stage/ForgedAlliance"
 "$llvm/llvm-readelf" -d "$stage/ForgedAlliance" | grep NEEDED
 
 # DXC: its few newer glibc functions come from the compat library when glibc lacks them.
@@ -58,8 +58,8 @@ for lib in libdxcompiler.so libdxil.so; do
   existing="$(patchelf --print-rpath "$stage/$lib")"
   patchelf --set-rpath "\$ORIGIN${existing:+:$existing}" "$stage/$lib"
 done
-python3 "$here/elf_glibc_versions.py" --max "$glibc_max" --weaken "$stage/libdxcompiler.so" "$stage/libdxil.so"
-python3 "$here/elf_glibc_versions.py" --max "$glibc_max" --report \
+cmake -P "$root/tools/release/Release.cmake" glibc weaken "$stage/libdxcompiler.so" "$stage/libdxil.so"
+cmake -P "$root/tools/release/Release.cmake" glibc report \
   "$stage/libdxcompiler.so" "$stage/libdxil.so" "$stage/libfaf-glibc-compat.so"
 # Every symbol bound to a weakened (newer) version must be one the compat library defines.
 provided="$(nm -D --defined-only "$stage/libfaf-glibc-compat.so" | awk '{print $3}' | sort -u)"

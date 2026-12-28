@@ -16,8 +16,7 @@ function(scfa_release_pack package build folder version suffix)
   scfa_release_made("${name}")
   if(suffix STREQUAL "") # both run on every computer
     scfa_run("" cmake -E copy "${build}/setup/scfa-re-setup" "${SCFA_RELEASES}/scfa-re-setup-linux")
-    scfa_run("" python3 tools/release/linux/elf_glibc_versions.py --report
-      "${SCFA_RELEASES}/scfa-re-setup-linux")
+    scfa_run("" cmake -P tools/release/Release.cmake glibc report "${SCFA_RELEASES}/scfa-re-setup-linux")
     scfa_run("" cmake -E copy "${build}/release-sign/scfa-release-sign" "${SCFA_RELEASES}/scfa-release-sign")
     scfa_release_made(scfa-re-setup-linux scfa-release-sign)
   endif()

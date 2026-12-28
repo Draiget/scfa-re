@@ -136,7 +136,7 @@ function(note_command line)
     list(APPEND uses ANDROID)
   elseif(line MATCHES " --preset (clang|windows)-")
     list(APPEND uses SYSTEM:windows)
-  elseif(line MATCHES " -P cmake/(ScfaCheckPresets\\.cmake$|gates/Check\\.cmake )") # this system's presets, or a program
+  elseif(line MATCHES " -P (cmake/(ScfaCheckPresets\\.cmake$|gates/Check\\.cmake )|tools/release/Release\\.cmake )") # presets, or a program
     list(APPEND uses TOOLCHAIN)
   endif()
   get_property(needs GLOBAL PROPERTY NEEDS)

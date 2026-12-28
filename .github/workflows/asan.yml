@@ -27,7 +27,7 @@ on:
       - 'tools/difffuzz/**'
       - 'tools/setup/**'
       - 'tools/release-sign/**'
-      - 'tools/release/linux/elf_glibc_versions.py'
+      - 'tools/release/check/**' # scfa_launch_tests compiles it
       - 'tools/fa-lua/**'
       - 'tools/sync-routing/**'
       - 'tools/ui-textures/**'

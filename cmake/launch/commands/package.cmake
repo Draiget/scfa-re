@@ -104,7 +104,7 @@ endfunction()
 
 # Sets <out> to what the name of <package> for <processor> ends with: nothing for the one that runs on every player's
 # computer. FAF, the installer and the game's updates take that one by its name. With "-unproved" nobody has played the
-# recorded games with it, and tools/release/release_manifest.py publishes no such package. The program does not say so
+# recorded games with it, and tools/release/Release.cmake lets no such package out. The program does not say so
 # itself: it has to stay the one that is played.
 function(scfa_release_suffix out package processor)
   scfa_release_system("${package}" system arch)
@@ -325,7 +325,7 @@ function(scfa_package)
     # What the program itself reports: one with a commit or "-dirty" in its version never updates itself.
     set(programs ${results})
     list(FILTER programs INCLUDE REGEX "/scfa-engine-")
-    scfa_run("" python3 tools/release/check_version.py --tag "${tag}" ${programs})
+    scfa_run("" cmake -P tools/release/Release.cmake version "${tag}" ${programs})
   elseif(NOT version MATCHES "^[0-9]+[.][0-9]+[.][0-9]+(-nightly)?$")
     scfa_print("${version} is no release: the game never updates itself, and says so. --version <tag> makes one.")
   endif()

@@ -277,7 +277,7 @@ namespace
              number,
              "the oldest glibc: " + line.substr(0, 100),
              "a check asks for another one than the game that players get",
-             std::string("Leave it to tools/release/linux/elf_glibc_versions.py, or name the row") + kOneFile}
+             std::string("Leave it to tools/release/Release.cmake, or name the row") + kOneFile}
           );
         }
       }

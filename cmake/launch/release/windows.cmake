@@ -53,7 +53,7 @@ function(scfa_release_pack package build folder version suffix)
   # From inside the folder, so that the archive has no folder around the files.
   scfa_run("" cmake -E chdir "${folder}" cmake -E tar cf "../${name}" --format=zip -- ${files})
   scfa_release_made("${name}")
-  scfa_run("" python3 tools/release/check_embedded_data.py --data data/scfa "${SCFA_RELEASES}/${name}")
+  scfa_run("" cmake -P tools/release/Release.cmake embedded-data "${SCFA_RELEASES}/${name}")
   if(machine STREQUAL "x64" AND suffix STREQUAL "") # the installer runs on every computer
     scfa_run("" cmake -E copy "${build}/tools/setup/scfa-re-setup.exe" "${SCFA_RELEASES}/scfa-re-setup.exe")
     scfa_release_made(scfa-re-setup.exe)

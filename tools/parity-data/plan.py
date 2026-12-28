@@ -234,7 +234,7 @@ def main():
                                                         "batch", "replays_of")},
                          after=len(settled),
                          # The FAF game version the corpus holds (corpus/<version>.tsv.gz): the release's
-                         # "tested on" line and release.json read it (tools/release/release_manifest.py).
+                         # "tested on" line and release.json read it (tools/release/check/Manifest.h).
                          game_version=os.path.basename(args.corpus).split(".")[0]),
         "shards": [{"shard": n, "bucket": b, "load_s": round(x["load"]),
                     "replays": sorted(x["items"], key=lambda r: -r["est"])} for n, (b, x) in enumerate(shards)],

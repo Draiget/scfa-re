@@ -57,8 +57,8 @@ scfa_tool(LINUX llvm RELEASE 23.1.7
 
 # A program starts only where the C library is at least as new as the functions that it takes from it. This is the oldest
 # one that the released game starts with, that of RHEL 9; Ubuntu 22.04, Mint 21 and Debian 12 have newer ones
-# (https://github.com/Draiget/scfa-re/issues/394). tools/release/linux/elf_glibc_versions.py stops a build and a package
-# that need a newer one.
+# (https://github.com/Draiget/scfa-re/issues/394). tools/release/Release.cmake stops a build and a package that
+# need a newer one.
 scfa_tool(LINUX oldest-glibc RELEASE 2.34
   FREE "the simulation takes its math from our own code, not from the system"
   HELD "the oldest system that the players' computers have decides it"

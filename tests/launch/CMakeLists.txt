@@ -24,6 +24,7 @@ add_executable(scfa_launch_tests EXCLUDE_FROM_ALL
   "${CMAKE_CURRENT_LIST_DIR}/OptimizeRules.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/PartRules.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/ProgramTests.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/ReleaseCheckTests.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/ReleaseRules.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/ScriptRules.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/SharedCacheRules.cpp"
@@ -42,7 +43,12 @@ add_executable(scfa_launch_tests EXCLUDE_FROM_ALL
   "${PROJECT_SOURCE_DIR}/cmake/gates/SourceLines.cpp"
   "${PROJECT_SOURCE_DIR}/cmake/gates/X87Includes.cpp"
   "${PROJECT_SOURCE_DIR}/src/online/Json.cpp"
-  "${PROJECT_SOURCE_DIR}/src/scfa/core/algorithms/SHA256.cpp")
+  "${PROJECT_SOURCE_DIR}/src/scfa/core/algorithms/SHA256.cpp"
+  "${PROJECT_SOURCE_DIR}/tools/release/check/EmbeddedData.cpp"
+  "${PROJECT_SOURCE_DIR}/tools/release/check/GlibcVersions.cpp"
+  "${PROJECT_SOURCE_DIR}/tools/release/check/Manifest.cpp"
+  "${PROJECT_SOURCE_DIR}/tools/release/check/ParityGate.cpp"
+  "${PROJECT_SOURCE_DIR}/tools/release/check/ProgramVersion.cpp")
 target_link_libraries(scfa_launch_tests PRIVATE gtest_main $<$<PLATFORM_ID:Windows>:ws2_32>)
 target_include_directories(scfa_launch_tests PRIVATE
   "${PROJECT_SOURCE_DIR}/src" "${PROJECT_SOURCE_DIR}/tools" "${PROJECT_SOURCE_DIR}")
@@ -71,9 +77,9 @@ if(SCFA_PLATFORM_WINDOWS)
 endif()
 set_target_properties(scfa_launch_tests PROPERTIES FOLDER "Tests/Toolchain")
 # In a build that looks for wrong memory only these, which run code of this program: the compiler's launcher
-# (cmake/ScfaCompile.h), the gates of a build (cmake/gates), the reader of x87 registers and that of JSON. The others
-# start CMake's scripts, which a sanitizer does not see: 970 s there. OptimizeRules.TheNativeCasesHaveTheirNames compares
-# the names with the sources.
+# (cmake/ScfaCompile.h), the gates of a build (cmake/gates), the checks of a release (tools/release/check), the reader of
+# x87 registers and that of JSON. The others start CMake's scripts, which a sanitizer does not see: 970 s there.
+# OptimizeRules.TheNativeCasesHaveTheirNames compares the names with the sources.
 set(_scfa_native
   CompileProgram.KeepsWhatTheScriptKeeps
   CompileProgram.TakesAnObjectFromTheCache
@@ -150,6 +156,19 @@ set(_scfa_native
   X87Registers.AreNotFollowedOverAJump
   X87Registers.OfATextThatIsNoDisassemblyAreNotRead
   OptimizeRules.EachPresetStopsAtAWarningOfCMake
+
+  ReleaseVersion.TheTagItselfPasses
+  ReleaseVersion.AnotherOneIsRefusedWhereverItStands
+  ReleaseVersion.TheResourceHasItsTextAndItsNumbers
+  EmbeddedData.TheResourceIsFoundInAProgramOfEachKind
+  EmbeddedData.AFileOfTheCommitThatIsMissingOrOlderIsNamed
+  GlibcVersions.ANewerOneIsRefusedUntilItsNeedIsWeak
+  GlibcVersions.AFileThatCannotBeReadIsNoPass
+  ParityGate.MoreThanFiveNewDesyncsInAHundredStopARelease
+  ReleaseList.TheUpdaterFindsOnlyThePackageThatEveryComputerRuns
+  ReleaseList.OnlyAReleaseIsMarkedForFafDevelop
+  ReleaseList.NothingThatNobodyPlayedGoesOut
+  ReleaseList.SaysWhichVersionsOfTheGameItWasTestedWith
 )
 set(_scfa_only "")
 if(SCFA_ASAN)
@@ -193,6 +212,11 @@ set_tests_properties(tool_updates PROPERTIES LABELS "Launch")
 add_test(NAME bring_tools COMMAND "${CMAKE_COMMAND}" "-DWORK=${CMAKE_BINARY_DIR}/bring-tools-test"
   -P "${CMAKE_CURRENT_LIST_DIR}/bring-tools.cmake")
 set_tests_properties(bring_tools PROPERTIES LABELS "Launch")
+
+# Which files of a package the checks of a release look at. It writes some kB, and builds the program of the checks once.
+add_test(NAME release_files COMMAND "${CMAKE_COMMAND}" "-DWORK=${CMAKE_BINARY_DIR}/release-files-test"
+  -P "${CMAKE_CURRENT_LIST_DIR}/release-files.cmake")
+set_tests_properties(release_files PROPERTIES LABELS "Launch")
 
 # The tests link the engine from one response file, with the real Ninja and compiler. It writes a few MB.
 if(WIN32)
