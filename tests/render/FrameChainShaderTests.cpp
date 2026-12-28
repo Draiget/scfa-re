@@ -3,7 +3,7 @@
 // Host tests of the cheaper forms of the full-view passes: the engine's HLSL runs on a software Direct3D 11 device
 // (WARP) once as it was and once as the switch makes it, over the same made-up frame, and the two pictures are
 // compared. ren_SkySimRows, ren_AtmospherePack, ren_AtmosphereQuads, ren_HdrUiCut, ren_HdrUiRect, ren_OutputDirect,
-// ren_TaaTiles.
+// ren_TaaTiles, ren_WeatherSurfaceTiles.
 
 #define NOMINMAX
 #include <d3d11.h>
@@ -17,6 +17,8 @@
 #include <cstdint>
 #include <cstdio>
 #include <limits>
+#include <map>
+#include <sstream>
 #include <string>
 #include <vector>
 
@@ -29,6 +31,7 @@
 #include "moho/render/SkyRows.h"
 #include "moho/render/SkySimShader.h"
 #include "moho/render/TemporalAAShader.h"
+#include "moho/render/WeatherShader.h"
 #include "moho/render/WeatherSnow.h"
 #include "moho/render/lights/GroundOverShader.h"
 
@@ -54,6 +57,9 @@ namespace
     None,
     Multiply,
     Darken,
+    Alpha,
+    Add,
+    Over, // a premultiplied colour
   };
 
   struct Buffer
@@ -70,6 +76,7 @@ namespace
     ID3D11UnorderedAccessView* writes[2]{};
     int left = kLeft; // the view's place in the target
     int top = kTop;
+    UINT vertices = 3U; // of a draw
   };
 
   class Gpu
@@ -96,7 +103,11 @@ namespace
       const char* const profile
     )
     {
-      ComPtr<ID3DBlob> code;
+      static std::map<std::string, ComPtr<ID3DBlob>> sCompiled;
+      ComPtr<ID3DBlob>& code = sCompiled[std::string(profile) + entry + source];
+      if (code != nullptr) {
+        return code;
+      }
       ComPtr<ID3DBlob> errors;
       if (
         FAILED(
@@ -208,8 +219,13 @@ namespace
       D3D11_BLEND_DESC blendDesc{};
       D3D11_RENDER_TARGET_BLEND_DESC& state = blendDesc.RenderTarget[0];
       state.BlendEnable = blend != Blend::None;
-      state.SrcBlend = blend == Blend::Multiply ? D3D11_BLEND_ZERO : D3D11_BLEND_ONE;
-      state.DestBlend = blend == Blend::Multiply ? D3D11_BLEND_SRC_COLOR : D3D11_BLEND_ZERO;
+      state.SrcBlend = blend == Blend::Multiply ? D3D11_BLEND_ZERO
+        : blend == Blend::Alpha                 ? D3D11_BLEND_SRC_ALPHA
+                                                : D3D11_BLEND_ONE;
+      state.DestBlend = blend == Blend::Multiply        ? D3D11_BLEND_SRC_COLOR
+        : blend == Blend::Alpha || blend == Blend::Over ? D3D11_BLEND_INV_SRC_ALPHA
+        : blend == Blend::Add                           ? D3D11_BLEND_ONE
+                                                        : D3D11_BLEND_ZERO;
       state.BlendOp = blend == Blend::Darken ? D3D11_BLEND_OP_MIN : D3D11_BLEND_OP_ADD;
       state.SrcBlendAlpha = D3D11_BLEND_ONE;
       state.DestBlendAlpha = D3D11_BLEND_ZERO;
@@ -240,10 +256,12 @@ namespace
       context->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
       context->VSSetShader(vertexShader.Get(), nullptr, 0U);
       context->PSSetShader(pixelShader.Get(), nullptr, 0U);
+      context->VSSetConstantBuffers(0, 1, constants.GetAddressOf());
+      context->VSSetShaderResources(0, 8, bindings.reads);
       context->PSSetConstantBuffers(0, 1, constants.GetAddressOf());
       context->PSSetShaderResources(0, 8, bindings.reads);
       context->PSSetSamplers(0, 1, sampler.GetAddressOf());
-      context->Draw(3, 0);
+      context->Draw(bindings.vertices, 0);
 
       desc.BindFlags = 0U;
       desc.Usage = D3D11_USAGE_STAGING;
@@ -1330,5 +1348,421 @@ TEST(
         EXPECT_EQ(changed, 0);
       }
     }
+  }
+}
+
+namespace
+{
+  // ren_WeatherSurfaceTiles: a map of 256 x 256 units with hills, a lake and things standing on it.
+  constexpr int kMap = 256;
+  constexpr float kWaterLevel = 3.0f;
+
+  /** One view of the map and the weather over it. */
+  struct WeatherCase
+  {
+    const char* name;
+    float eye[3];
+    float pitch;
+    float snow;
+    float wet = 0.0f;
+    float dim = 0.0f;
+    float flash = 0.0f;
+    float groundDrawn = 1.0f; // the ground's own snow pass drew
+    float propsCarry = 1.0f;  // trees and rocks draw their own snow
+    float onUnits = 0.2f;
+    float curve = 0.0f;
+  };
+
+  [[nodiscard]] std::vector<std::uint16_t> WeatherHeights()
+  {
+    std::vector<std::uint16_t> raw(static_cast<std::size_t>(kMap * kMap));
+    for (int z = 0; z < kMap; ++z) {
+      for (int x = 0; x < kMap; ++x) {
+        const float height =
+          6.0f + 4.0f * std::sin(static_cast<float>(x) * 0.05f) * std::cos(static_cast<float>(z) * 0.07f);
+        raw[static_cast<std::size_t>(z * kMap + x)] = static_cast<std::uint16_t>(height * 128.0f);
+      }
+    }
+    return raw;
+  }
+
+  [[nodiscard]] float WeatherGround(
+    const std::vector<std::uint16_t>& raw,
+    const float x,
+    const float z
+  )
+  {
+    const auto at = [&raw](const int cellX, const int cellZ) {
+      const int cx = std::clamp(cellX, 0, kMap - 1);
+      const int cz = std::clamp(cellZ, 0, kMap - 1);
+      return static_cast<float>(raw[static_cast<std::size_t>(cz * kMap + cx)]) / 128.0f;
+    };
+    const float baseX = std::floor(x);
+    const float baseZ = std::floor(z);
+    const int cx = static_cast<int>(baseX);
+    const int cz = static_cast<int>(baseZ);
+    const float over = std::lerp(at(cx, cz), at(cx + 1, cz), x - baseX);
+    const float under = std::lerp(at(cx, cz + 1), at(cx + 1, cz + 1), x - baseX);
+    // the drawn ground strays from the heightfield, on half of the map here and there by enough to count as part unit
+    const float strays = x < 110.0f ? 0.1f : 0.16f + 0.18f * std::sin(x * 0.7f) * std::sin(z * 0.9f);
+    return std::lerp(over, under, z - baseZ) + strays;
+  }
+
+  /** How far along the ray from `eye` the first dome or box stands, or `along` when none is nearer. */
+  [[nodiscard]] float WeatherThings(
+    const std::vector<std::uint16_t>& raw,
+    const float (&eye)[3],
+    const DirectX::XMFLOAT3& ray,
+    const float along
+  )
+  {
+    float nearest = along;
+    for (int z = 0; z < 16; ++z) {
+      for (int x = 0; x < 16; ++x) {
+        if ((x + z) % 3 != 0) {
+          continue;
+        }
+        const auto seed = static_cast<std::uint32_t>(z * 16 + x);
+        const float size = 1.5f + 3.0f * Noise(seed);
+        const float centre[3] = {
+          static_cast<float>(x) * 16.0f + 4.0f + 8.0f * Noise(seed + 1000U),
+          0.0f,
+          static_cast<float>(z) * 16.0f + 4.0f + 8.0f * Noise(seed + 2000U),
+        };
+        const float foot = WeatherGround(raw, centre[0], centre[2]);
+        const float from[3] = {eye[0] - centre[0], eye[1] - foot, eye[2] - centre[2]};
+        const float way[3] = {ray.x, ray.y, ray.z};
+        if (seed % 2U == 0U) {
+          const float b = from[0] * way[0] + from[1] * way[1] + from[2] * way[2];
+          const float c = from[0] * from[0] + from[1] * from[1] + from[2] * from[2] - size * size;
+          const float under = b * b - c;
+          if (under > 0.0f && -b - std::sqrt(under) > 0.5f) {
+            nearest = std::min(nearest, -b - std::sqrt(under));
+          }
+        } else {
+          float enter = 0.5f;
+          float leave = nearest;
+          for (int axis = 0; axis < 3; ++axis) {
+            const float inverse = 1.0f / (std::fabs(way[axis]) > 1.0e-6f ? way[axis] : 1.0e-6f);
+            const float a = (-size - from[axis]) * inverse;
+            const float b = (size - from[axis]) * inverse;
+            enter = std::max(enter, std::min(a, b));
+            leave = std::min(leave, std::max(a, b));
+          }
+          if (enter < leave) {
+            nearest = enter;
+          }
+        }
+      }
+    }
+    return nearest;
+  }
+
+  /** The largest difference of a colour between two pictures, in display levels, and how many pixels differ by more. */
+  struct WeatherOff
+  {
+    float largest = 0.0f;
+    int pixels = 0; // by over half a level
+  };
+
+  [[nodiscard]] WeatherOff CompareWeather(
+    const std::vector<Colour>& a,
+    const std::vector<Colour>& b
+  )
+  {
+    WeatherOff found{};
+    for (std::size_t i = 0U; i < a.size(); ++i) {
+      const float off = 255.0f *
+        std::max(
+                          {std::fabs(a[i].r - b[i].r),
+                           std::fabs(a[i].g - b[i].g),
+                           std::fabs(a[i].b - b[i].b),
+                           std::fabs(a[i].a - b[i].a)}
+        );
+      found.largest = std::max(found.largest, off);
+      found.pixels += off > 0.5f ? 1 : 0;
+    }
+    return found;
+  }
+} // namespace
+
+// Any direction that looks up or level comes back from its 31 bits within a hundredth of a degree.
+TEST(
+  WeatherSurfaceTiles,
+  SlopesKeepTheirDirection
+)
+{
+  Gpu& gpu = TheGpu();
+  ASSERT_NE(gpu.device, nullptr);
+  constexpr int kSlopes = 1 << 16;
+  const std::string source = std::string(moho::kWeatherShaderSource) + R"hlsl(
+[numthreads(8, 1, 1)]
+void SlopeErrorCS(uint3 id : SV_DispatchThreadID)
+{
+    float3 n = Hash3(id.x) * 2.0 - 1.0;
+    n.y = (id.x % 16u) == 0u ? 0.0 : abs(n.y);
+    n = normalize(id.x < 8u ? float3(0.0, 1.0, 0.0) : n);
+    const uint packed = PackSlope(n);
+    SurfaceOut[id.x] = packed == 0u ? asuint(9.0) : asuint(length(UnpackSlope(packed) - n));
+}
+)hlsl";
+  const Buffer errors = gpu.MakeBuffer(4U, kSlopes);
+  Bindings bindings;
+  bindings.constants.resize(144U, 0.0f);
+  bindings.writes[0] = errors.write.Get();
+  gpu.Dispatch(source, "SlopeErrorCS", bindings, kSlopes, 1);
+  float largest = 0.0f;
+  for (const float error : gpu.Read<float>(errors)) {
+    ASSERT_FALSE(std::isnan(error));
+    largest = std::max(largest, error);
+  }
+  std::printf("largest slope error %g\n", largest);
+  EXPECT_LT(largest, 1.5e-4f);
+}
+
+// An upright wall looks up as much as down, and the last bit of its slope decides which: the passes that need a slope
+// must round alike, which a driver only promises for arithmetic marked precise. The software device rounds every pass
+// alike and would not show the difference.
+TEST(
+  WeatherSurfaceTiles,
+  SlopesRoundAlikeInEveryPass
+)
+{
+  const std::string source = std::string(moho::kWeatherShaderSource) + R"hlsl(
+[numthreads(1, 1, 1)]
+void SlopeOnlyCS(uint3 id : SV_DispatchThreadID)
+{
+    const int2 pixel = int2(id.xy);
+    const float depth = SceneDepth.Load(int3(pixel, 0));
+    const float3 p = ScenePosition(pixel, depth);
+    SurfaceOut[id.x] = asuint(DepthNormal(pixel, depth, p, int2(0, 0), int2(4095, 4095)).y);
+    SurfaceOut[id.y] = asuint(FieldHeightAt(p.xz));
+}
+)hlsl";
+  const ComPtr<ID3DBlob> code = Gpu::Compile(source, "SlopeOnlyCS", "cs_5_0");
+  ASSERT_NE(code, nullptr);
+  ComPtr<ID3DBlob> listing;
+  ASSERT_TRUE(SUCCEEDED(D3DDisassemble(code->GetBufferPointer(), code->GetBufferSize(), 0U, nullptr, &listing)));
+  std::istringstream lines(static_cast<const char*>(listing->GetBufferPointer()));
+  int exact = 0;
+  for (std::string line; std::getline(lines, line);) {
+    std::istringstream words(line);
+    std::string name;
+    words >> name;
+    if (name == "add" || name == "mul" || name == "mad" || name == "div" || name == "rcp" || name.starts_with("dp")) {
+      EXPECT_NE(line.find("[precise"), std::string::npos) << line;
+      ++exact;
+    }
+  }
+  EXPECT_GT(exact, 20);
+}
+
+// The surface worked out from the marks, in the marked tiles alone and drawn at once, leaves the frame as the whole
+// view worked out pixel by pixel and drawn whole does.
+TEST(
+  WeatherSurfaceTiles,
+  SamePicture
+)
+{
+  using namespace DirectX;
+  Gpu& gpu = TheGpu();
+  ASSERT_NE(gpu.device, nullptr);
+  const std::string source(moho::kWeatherShaderSource);
+  const std::vector<std::uint16_t> raw = WeatherHeights();
+  std::vector<std::uint32_t> packed(raw.size() / 2U);
+  for (std::size_t i = 0U; i < raw.size(); ++i) {
+    packed[i / 2U] |= static_cast<std::uint32_t>(raw[i]) << (i % 2U * 16U);
+  }
+  const Buffer heights = gpu.MakeBuffer(4U, packed.size(), packed.data());
+  const Buffer info = gpu.MakeBuffer(8U, static_cast<std::size_t>(kMap / 2 * (kMap / 2)));
+
+  constexpr std::size_t kTexels = static_cast<std::size_t>(kTargetWidth * kTargetHeight);
+  std::vector<Colour> frame(kTexels);
+  std::vector<Colour> casters(kTexels);
+  for (std::size_t i = 0U; i < kTexels; ++i) {
+    const auto seed = static_cast<std::uint32_t>(i * 7U);
+    frame[i] = {Noise(seed), Noise(seed + 1U), Noise(seed + 2U), Noise(seed + 3U)};
+    const auto block = static_cast<std::uint32_t>((i / kTargetWidth / 9U) * 64U + i % kTargetWidth / 9U);
+    casters[i] = {block % 3U == 0U ? 0.1f : 0.9f, block % 5U == 0U ? 1.0f : 0.0f, 0.0f, 1.0f};
+  }
+  const auto frameTexture = gpu.MakeTexture(DXGI_FORMAT_R32G32B32A32_FLOAT, sizeof(Colour), frame.data());
+  const auto shadowTexture = gpu.MakeTexture(DXGI_FORMAT_R32G32B32A32_FLOAT, sizeof(Colour), casters.data());
+
+  const WeatherCase cases[] = {
+    {"full snow", {120.0f, 45.0f, 60.0f}, 0.8f, 1.0f},
+    {"near the ground", {120.0f, 17.0f, 100.0f}, 0.5f, 1.0f},
+    {"film curve, units as the ground", {60.0f, 30.0f, 90.0f}, 0.7f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f, 1045.7f},
+    {"thaw", {120.0f, 30.0f, 60.0f}, 0.8f, 0.45f},
+    {"no ground pass", {200.0f, 40.0f, 170.0f}, 0.6f, 0.8f, 0.0f, 0.0f, 0.0f, 0.0f},
+    {"trees told from the ground", {120.0f, 30.0f, 60.0f}, 0.8f, 0.9f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.5f},
+    {"no snow on units", {120.0f, 30.0f, 60.0f}, 0.8f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 0.0f},
+    {"rain on lying snow", {120.0f, 30.0f, 60.0f}, 0.8f, 0.6f, 0.7f, 0.12f, 0.3f},
+    {"wet, no rain falling", {120.0f, 30.0f, 60.0f}, 0.8f, 0.6f, 0.7f},
+    {"from far above", {128.0f, 420.0f, 40.0f}, 1.2f, 1.0f},
+    {"past the map's edge", {250.0f, 25.0f, 200.0f}, 0.4f, 1.0f},
+    {"low", {120.0f, 17.0f, 100.0f}, 0.2f, 1.0f},
+    {"low, units as the ground", {60.0f, 20.0f, 40.0f}, 0.2f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f},
+    {"low, thaw", {30.0f, 14.0f, 60.0f}, 0.2f, 0.6f},
+    {"low, across the map to its edge", {20.0f, 40.0f, 10.0f}, 0.2f, 1.0f},
+    {"low, past the map's edge", {230.0f, 22.0f, 190.0f}, 0.2f, 1.0f},
+    {"low, trees told from the ground", {120.0f, 17.0f, 60.0f}, 0.2f, 0.9f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.5f},
+  };
+  for (const WeatherCase& now : cases) {
+    SCOPED_TRACE(now.name);
+    const XMVECTOR towards =
+      XMVectorSet(0.4f * std::cos(now.pitch), -std::sin(now.pitch), 0.9f * std::cos(now.pitch), 0.0f);
+    const XMVECTOR up = XMVectorSet(0.0f, 1.0f, 0.0f, 0.0f);
+    const XMMATRIX forward = XMMatrixMultiply(
+      XMMatrixLookToLH(XMVectorZero(), towards, up),
+      XMMatrixPerspectiveFovLH(1.0f, static_cast<float>(kWidth) / static_cast<float>(kHeight), 1.0f, 3000.0f)
+    );
+    const XMMATRIX inverse = XMMatrixInverse(nullptr, forward);
+
+    std::vector<float> depth(kTexels, 1.0f);
+    for (int y = 0; y < kHeight; ++y) {
+      for (int x = 0; x < kWidth; ++x) {
+        const float ndcX = (static_cast<float>(x) + 0.5f) / kWidth * 2.0f - 1.0f;
+        const float ndcY = 1.0f - (static_cast<float>(y) + 0.5f) / kHeight * 2.0f;
+        XMFLOAT3 ray{};
+        XMStoreFloat3(&ray, XMVector3Normalize(XMVector3TransformCoord(XMVectorSet(ndcX, ndcY, 0.5f, 1.0f), inverse)));
+        float along = 1.0f;
+        const auto below = [&](const float at) {
+          return now.eye[1] + ray.y * at < WeatherGround(raw, now.eye[0] + ray.x * at, now.eye[2] + ray.z * at);
+        };
+        while (along < 900.0f && !below(along)) {
+          along += 0.5f;
+        }
+        float before = along - 0.5f;
+        for (int halve = 0; halve < 12 && along < 900.0f; ++halve) {
+          const float middle = (before + along) * 0.5f;
+          (below(middle) ? along : before) = middle;
+        }
+        along = WeatherThings(raw, now.eye, ray, along);
+        if (along >= 900.0f) {
+          continue;
+        }
+        XMFLOAT3 clip{};
+        XMStoreFloat3(
+          &clip, XMVector3TransformCoord(XMVectorSet(ray.x * along, ray.y * along, ray.z * along, 1.0f), forward)
+        );
+        depth[Place(x, y)] = clip.z;
+      }
+    }
+    const auto depthTexture = gpu.MakeTexture(DXGI_FORMAT_R32_FLOAT, sizeof(float), depth.data());
+
+    Bindings bindings;
+    std::vector<float>& constants = bindings.constants;
+    Append(constants, forward);
+    Append(constants, inverse);
+    Append(constants, {kLeft, kTop, kWidth, kHeight});
+    Append(constants, {now.eye[0], now.eye[1], now.eye[2], 1.0f});
+    Append(constants, {kWaterLevel, now.groundDrawn, now.curve, now.propsCarry});
+    Append(constants, {0.0f, 0.0f, 0.0f, now.dim > 0.0f ? 12.3f : 0.0f});
+    Append(constants, {0.0f, 0.0f, 0.0f, 0.0f});
+    Append(constants, {0.48f, 0.64f, 0.6f, now.flash});
+    Append(constants, {0.9f, 0.85f, 0.7f, now.wet});
+    Append(constants, {0.5f, 0.55f, 0.6f, now.snow});
+    Append(constants, {0.56f, 0.67f, 0.89f, now.dim});
+    Append(constants, {kMap, kMap, 0.0f, 0.0f});
+    // the sun's shadow map over the whole map, seen from above
+    Append(constants, {1.0f / 128.0f, 0.0f, 0.0f, 0.0f});
+    Append(constants, {0.0f, 0.0f, -0.01f, 0.0f});
+    Append(constants, {0.0f, 1.0f / 128.0f, 0.0f, 0.0f});
+    Append(constants, {-1.0f, -1.0f, 0.5f, 1.0f});
+    Append(constants, {1.0f, 0.1f, 0.12f, 0.15f});
+    constants.resize(constants.size() + 36U, 0.0f); // no cascades
+    Append(constants, {1.3f, 1.2f, 1.0f, 1.2f});
+    Append(constants, {0.2f, 0.25f, 0.3f, now.dim > 0.0f ? 0.7f : 0.0f});
+    Append(constants, {1.0f, 0.97f, 0.92f, now.onUnits});
+    Append(constants, {0.24f, 0.2f, 1.0f, 1.0f});
+    constants.resize(constants.size() + 8U, 0.0f); // no lightning struck
+    ASSERT_EQ(constants.size(), 152U);
+
+    Bindings field = bindings;
+    field.reads[1] = heights.read.Get();
+    field.writes[1] = info.write.Get();
+    gpu.Dispatch(source, "FieldInfoCS", field, kMap / 2, kMap / 2);
+
+    bindings.reads[1] = heights.read.Get();
+    bindings.reads[2] = info.read.Get();
+    bindings.reads[4] = shadowTexture.Get();
+    bindings.reads[5] = frameTexture.Get();
+    bindings.reads[6] = depthTexture.Get();
+    constexpr std::size_t kSurface = static_cast<std::size_t>(kWidth * kHeight * 2);
+    const Buffer whole = gpu.MakeBuffer(4U, kSurface);
+    bindings.writes[0] = whole.write.Get();
+    gpu.Dispatch(source, "SurfaceCS", bindings, kWidth, kHeight);
+    Bindings draw = bindings;
+    draw.writes[0] = nullptr;
+    draw.reads[0] = whole.read.Get();
+    const std::vector<Colour> expected =
+      gpu.Draw(source, "SurfaceCompositeVS", "SurfaceCompositePS", draw, frame, Blend::Over);
+
+    constexpr int kTilesAcross = (kWidth + 15) / 16;
+    constexpr int kTilesDown = (kHeight + 15) / 16;
+    constexpr int kTiles = kTilesAcross * kTilesDown;
+    const Buffer marks = gpu.MakeBuffer(4U, static_cast<std::size_t>(kTiles + kWidth * kHeight));
+    const Buffer part = gpu.MakeBuffer(4U, kSurface);
+    bindings.writes[0] = marks.write.Get();
+    gpu.Dispatch(source, "SurfaceMarksCS", bindings, kTilesAcross * 8, kTilesDown * 8);
+    bindings.writes[0] = part.write.Get();
+    bindings.reads[3] = marks.read.Get();
+    gpu.Dispatch(source, "SurfaceMarkedCS", bindings, kWidth, kHeight);
+    draw.reads[0] = part.read.Get();
+    draw.reads[3] = marks.read.Get();
+    draw.vertices = 6U * kTiles;
+    const std::vector<Colour> drawn =
+      gpu.Draw(source, "SurfaceTilesVS", "SurfaceCompositePS", draw, frame, Blend::Over);
+    ASSERT_EQ(expected.size(), kTexels);
+    ASSERT_EQ(drawn.size(), kTexels);
+
+    const std::vector<std::uint32_t> marked = gpu.Read<std::uint32_t>(marks);
+    const auto tiles = static_cast<int>(std::count(marked.begin(), marked.begin() + kTiles, 1U));
+    // A tile without a mark has nothing to draw in the whole view's surface; in the others a slope kept in 31 bits can
+    // tip a stored number to its next step, and no further.
+    const std::vector<std::uint32_t> all = gpu.Read<std::uint32_t>(whole);
+    const std::vector<std::uint32_t> some = gpu.Read<std::uint32_t>(part);
+    int missed = 0;
+    int steps = 0;
+    int tipped = 0;
+    for (int y = 0; y < kHeight; ++y) {
+      for (int x = 0; x < kWidth; ++x) {
+        const auto at = static_cast<std::size_t>((y * kWidth + x) * 2);
+        if (marked[static_cast<std::size_t>(y / 16 * kTilesAcross + x / 16)] == 0U) {
+          missed += (all[at] >> 24U) != 0U || (all[at + 1U] & 0xFFFFFFU) != 0U ? 1 : 0;
+          continue;
+        }
+        int furthest = 0;
+        for (std::size_t word = 0U; word < 2U; ++word) {
+          for (std::uint32_t shift = 0U; shift < 32U; shift += 8U) {
+            const int before = static_cast<int>((all[at + word] >> shift) & 0xFFU);
+            const int after = static_cast<int>((some[at + word] >> shift) & 0xFFU);
+            furthest = std::max(furthest, std::abs(before - after));
+          }
+        }
+        steps = std::max(steps, furthest);
+        tipped += furthest > 0 ? 1 : 0;
+      }
+    }
+    const WeatherOff changed = CompareWeather(frame, expected);
+    const WeatherOff off = CompareWeather(expected, drawn);
+    std::printf(
+      "%-32s tiles %3d of %d, pixels with weather %5d, %3d a step off, largest difference %.3f of 255, %d over half\n",
+      now.name,
+      tiles,
+      kTiles,
+      changed.pixels,
+      tipped,
+      off.largest,
+      off.pixels
+    );
+    EXPECT_EQ(missed, 0);
+    EXPECT_LE(steps, 1);
+    EXPECT_LT(tipped, kWidth * kHeight / 100);
+    if (now.onUnits > 0.0f) {
+      EXPECT_GT(changed.pixels, 300);
+    }
+    // a step of the layers is one display level, one of the added light two
+    EXPECT_LT(off.largest, 3.1f);
   }
 }

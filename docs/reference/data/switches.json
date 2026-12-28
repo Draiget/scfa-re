@@ -6388,6 +6388,19 @@
   },
   {
    "names": [
+    "ren_WeatherSurfaceTiles"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "`ren_Weather` while snow lies, not on Direct3D 9: how the snow on units, trees and rocks is worked out; the picture is the same. 1: a first pass keeps the slope of whatever stands over the ground, once a pixel, and marks the 16x16 tiles of the view that have something to draw; the snow is worked out in those alone, reads the kept slopes, and is drawn at once with its added light. 0: the pass goes over every pixel, works out twelve slopes around each one on a unit, and draws the whole view twice. The kept slopes take 4 bytes a pixel (33 MB at 3840x2160). Rain on ground without snow always takes the old way",
+   "group": "Sky, fog and weather"
+  },
+  {
+   "names": [
     "ren_WeatherSnowDebug"
    ],
    "kind": "console variable",

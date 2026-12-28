@@ -53,6 +53,7 @@ namespace moho
   float ren_WeatherWetSheen = 1.0f;
   float ren_WeatherPuddles = 1.0f;
   float ren_WeatherSnowOnUnits = -1.0f;
+  int ren_WeatherSurfaceTiles = 1;
 
   namespace
   {
@@ -113,6 +114,13 @@ namespace moho
       "rocks draw no snow of their own (without ren_ModernLighting) and count as units.",
       &ren_WeatherSnowOnUnits
     );
+    TConVar<int> gTConVar_ren_WeatherSurfaceTiles(
+      "ren_WeatherSurfaceTiles",
+      "ren_Weather snow, not on Direct3D 9: 1 works out the slope of units, trees and rocks once a pixel, and "
+      "their snow only in the 16x16 tiles that have any (default); 0 works on every pixel of the view, with twelve "
+      "slopes for each on a unit. The picture is the same.",
+      &ren_WeatherSurfaceTiles
+    );
 
     struct WeatherConstants
     {
@@ -159,6 +167,14 @@ namespace moho
     [[nodiscard]] int ActiveKind()
     {
       return std::clamp(Environment::Get().WeatherKind(ren_Weather), 0, kStorm);
+    }
+
+    /** 16x16 tiles that cover `pixels` one way (WeatherShader.h SurfaceTiles). */
+    [[nodiscard]] constexpr std::uint32_t TilesAcross(
+      const int pixels
+    )
+    {
+      return (static_cast<std::uint32_t>(pixels) + 15U) / 16U;
     }
 
     /** Drops or flakes in the box at ren_WeatherAmount 1. */
@@ -512,6 +528,17 @@ namespace moho
         specular.blend = scfa::gal::GpuBlend::Additive;
         mSpecular = device->CreateGpuProgram(specular);
 
+        surface.name = "WeatherMarkTiles";
+        surface.computeEntry = "SurfaceMarksCS";
+        mMarkTiles = device->CreateGpuProgram(surface);
+        surface.name = "WeatherSurfaceMarked";
+        surface.computeEntry = "SurfaceMarkedCS";
+        mSurfaceMarked = device->CreateGpuProgram(surface);
+        scfa::gal::GpuProgramDesc tiles = composite;
+        tiles.name = "WeatherTiles";
+        tiles.vertexEntry = "SurfaceTilesVS";
+        mTiles = device->CreateGpuProgram(tiles);
+
         scfa::gal::GpuProgramDesc precipitation = composite;
         precipitation.name = "WeatherPrecipitation";
         precipitation.blend = scfa::gal::GpuBlend::AlphaBlend;
@@ -644,6 +671,48 @@ namespace moho
       dispatch.groupsY = (down + 7U) / 8U;
       mDevice->DispatchGpuProgram(dispatch);
     }
+  }
+
+  bool Weather::MarkTiles(
+    const void* const constants,
+    const std::uint32_t constantBytes,
+    const int width,
+    const int height
+  )
+  {
+    // Rain alone wets every pixel: there is nothing to leave out.
+    if (
+      ren_WeatherSurfaceTiles <= 0 || mClock.Snow() <= 0.0f || mMarkTiles == nullptr || mSurfaceMarked == nullptr ||
+      mTiles == nullptr
+    ) {
+      return false;
+    }
+    const std::uint32_t across = TilesAcross(width);
+    const std::uint32_t down = TilesAcross(height);
+    const std::uint32_t needed = across * down + static_cast<std::uint32_t>(width) * static_cast<std::uint32_t>(height);
+    if (mMarks == nullptr || needed > mMarksCapacity) {
+      scfa::gal::GpuBufferDesc desc{};
+      desc.name = "WeatherMarks";
+      desc.stride = sizeof(std::uint32_t);
+      desc.capacity = needed;
+      desc.shaderWrite = true;
+      mMarks = mDevice->CreateGpuBuffer(desc);
+      mMarksCapacity = mMarks != nullptr ? needed : 0U;
+      if (mMarks == nullptr) {
+        return false;
+      }
+    }
+    scfa::gal::GpuDispatch dispatch{};
+    dispatch.program = mMarkTiles.get();
+    dispatch.bindings.constants = constants;
+    dispatch.bindings.constantBytes = constantBytes;
+    dispatch.bindings.writeBuffers[0] = mMarks.get();
+    dispatch.bindings.readBuffers[1] = mHeights.get();
+    dispatch.bindings.readBoundDepth = true;
+    dispatch.groupsX = across;
+    dispatch.groupsY = down;
+    mDevice->DispatchGpuProgram(dispatch);
+    return true;
   }
 
   void Weather::RenderGroundSnow(
@@ -798,14 +867,22 @@ namespace moho
     std::memcpy(mLastSurface, static_cast<const void*>(&constants), sizeof(constants));
     mLastSurfaceValid = true;
 
+    // Lightning lights every pixel: there is nothing to leave out then.
+    const bool lightning = flash > 0.0f || constants.strikes[0].place[3] > 0.0f;
+    const bool inTiles = !lightning && MarkTiles(&constants, sizeof(constants), width, height);
     scfa::gal::GpuDispatch dispatch{};
-    const bool rainAlone = mClock.Snow() <= 0.0f && flash <= 0.0f && constants.strikes[0].place[3] <= 0.0f;
-    dispatch.program = rainAlone && mSurfaceRain != nullptr ? mSurfaceRain.get() : mSurface.get();
+    const bool rainAlone = mClock.Snow() <= 0.0f && !lightning;
+    dispatch.program = inTiles               ? mSurfaceMarked.get()
+      : rainAlone && mSurfaceRain != nullptr ? mSurfaceRain.get()
+                                             : mSurface.get();
     dispatch.bindings.constants = &constants;
     dispatch.bindings.constantBytes = sizeof(constants);
     dispatch.bindings.writeBuffers[0] = mSurfaceBuffer.get();
     dispatch.bindings.readBuffers[1] = mHeights.get();
     dispatch.bindings.readBuffers[2] = mFieldInfo.get();
+    if (inTiles) {
+      dispatch.bindings.readBuffers[3] = mMarks.get();
+    }
     if (shadowSurface) {
       dispatch.bindings.targets[0] = shadowSurface.get();
     }
@@ -824,6 +901,12 @@ namespace moho
     draw.bindings.readBuffers[0] = mSurfaceBuffer.get();
     draw.vertexCountPerInstance = 3U;
     draw.instanceCount = 1U;
+    if (inTiles) {
+      // the marked tiles alone
+      draw.program = mTiles.get();
+      draw.bindings.readBuffers[3] = mMarks.get();
+      draw.vertexCountPerInstance = 6U * TilesAcross(width) * TilesAcross(height);
+    }
     mDevice->DrawGpuProgram(draw);
   }
 
