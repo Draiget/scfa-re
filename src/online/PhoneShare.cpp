@@ -749,6 +749,8 @@ struct scfa::online::PhoneShare::Impl
         connection.done = true;
       });
     }
+    // A share that ended by itself stays until Stop: its port must not take connections that nobody answers.
+    link::CloseSocket(listener);
   }
 
   void Announce()

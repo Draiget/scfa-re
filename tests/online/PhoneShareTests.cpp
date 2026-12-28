@@ -1967,6 +1967,23 @@ TEST_F(
 
 TEST_F(
   Share,
+  AShareThatEndedByItselfClosesItsPort
+)
+{
+  Start();
+  EXPECT_EQ(Post(port, "/api/localsend/v2/done?sessionId=" + Session()).status, 200);
+  ASSERT_FALSE(share.State().running);
+  bool refused = false;
+  for (int i = 0; i < 100 && !refused; ++i) {
+    refused = !Connection(port).Send(GetRequest("/"));
+    std::this_thread::sleep_for(std::chrono::milliseconds(20));
+  }
+  EXPECT_TRUE(refused);
+  EXPECT_EQ(share.State().stopped, "Transfer complete");
+}
+
+TEST_F(
+  Share,
   AnotherPhoneOfTheSameAddressGoesOnWithItsSession
 )
 {
