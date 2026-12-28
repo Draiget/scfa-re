@@ -187,10 +187,17 @@ namespace scfa::setup
     if (!text) {
       return std::unexpected(text.error());
     }
-    std::ofstream out(path, std::ios::binary | std::ios::trunc);
+    std::filesystem::path part = path;
+    part += ".part"; // FAF's init file can't run on half of fa_path.lua, so the old one stays until this is whole
+    std::ofstream out(part, std::ios::binary | std::ios::trunc);
     out << *text;
     out.close(); // a full disk may refuse just the last bytes, which leave the buffer only here
-    if (!out) {
+    std::error_code error;
+    if (out) {
+      scfa::update::RenameNewFile(part, path, error);
+    }
+    if (!out || error) {
+      std::filesystem::remove(part, error);
       return std::unexpected("unwritable: " + moho::PathToUtf8(path));
     }
     return {};

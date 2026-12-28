@@ -10,6 +10,12 @@
 
 #include "platform/PlatformDefines.h"
 #if SCFA_PLATFORM_WINDOWS
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN // the full header brings the old winsock, which <winsock2.h> after it can't live with
+#endif
 #include <Windows.h>
 #else
 #include <csignal>
