@@ -10950,6 +10950,18 @@
   },
   {
    "names": [
+    "--play-missing-fixes"
+   ],
+   "kind": "start-up flag",
+   "area": "Headless program",
+   "section": "headless",
+   "default": "—",
+   "startup": "",
+   "applies": "",
+   "text": "Plays a recording that needs sim fixes or flow-field pathing this build doesn't have. Without it such a recording is refused before its first beat, with the missing names and exit code 4: it would desync, and one without recorded checksums would end as if the two builds agreed"
+  },
+  {
+   "names": [
     "--checksum-period n"
    ],
    "kind": "start-up flag",

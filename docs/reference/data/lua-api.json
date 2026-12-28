@@ -22226,6 +22226,22 @@
   {
    "state": "user",
    "class": null,
+   "name": "ScfaRenderers",
+   "help": "table ScfaRenderers() - the graphics_api values this build can start, such as {'d3d9', 'd3d11', 'd3d12', 'vulkan'}.",
+   "origin": "scfa-re",
+   "since": "next release",
+   "arguments": [],
+   "returns": [
+    {
+     "type": "table"
+    }
+   ],
+   "signature": "help",
+   "file": "src/moho/app/RendererChoice.cpp"
+  },
+  {
+   "state": "user",
+   "class": null,
    "name": "ScfaSave_Answer",
    "help": "ScfaSave_Answer(yes) - this player's answer to the running save vote.",
    "origin": "scfa-re",

@@ -2,7 +2,7 @@
 
 # Lua functions: interface
 
-Interface: the player's side: the screen, the launcher, the lobby, replays. UI mods call these. 711 functions, 236 of them added by this engine ([only those](lua-added.md)). The text beside a function is the engine's own help line, the one the console command `LUADOC` prints, without the call it starts with. The small line under it has the arguments and what the function returns, with types where they are known: for the game's functions from FAF's annotated engine Lua, for the others from the help line's call or the notes kept for them. A method is called on its object (`unit:GetArmy()`), which is not listed as an argument. The name of a function this engine added or changed leads to its own section: its call with types, each argument and return value, and an example where one is written.
+Interface: the player's side: the screen, the launcher, the lobby, replays. UI mods call these. 712 functions, 237 of them added by this engine ([only those](lua-added.md)). The text beside a function is the engine's own help line, the one the console command `LUADOC` prints, without the call it starts with. The small line under it has the arguments and what the function returns, with types where they are known: for the game's functions from FAF's annotated engine Lua, for the others from the help line's call or the notes kept for them. A method is called on its object (`unit:GetArmy()`), which is not listed as an argument. The name of a function this engine added or changed leads to its own section: its call with types, each argument and return value, and an example where one is written.
 
 ## Global functions
 
@@ -187,6 +187,7 @@ Interface: the player's side: the screen, the launcher, the lobby, replays. UI m
 | [`ResetEnvironment`](lua/globals-interface.md#resetenvironment) | Takes back everything SetEnvironment asked on this side. | 2026.12.005 |
 | `RestartSession` | Restart the current mission/skirmish/etc |  |
 | `SavePreferences` | Takes no arguments |  |
+| [`ScfaRenderers`](lua/globals-interface.md#scfarenderers) | The graphics_api values this build can start, such as {'d3d9', 'd3d11', 'd3d12', 'vulkan'}.<br><sub>Returns: `table`</sub> | next release |
 | [`SelectCargoUnits`](lua/globals-interface.md#selectcargounits) | Arguments: `unitList: table`, `addToCurSel: boolean` (optional) | 2026.11.016 |
 | `SelectUnits` | Select the specified units<br><sub>Arguments: `units: UserUnit[]` (optional)</sub> |  |
 | `SessionCanRestart` | Return true iff the active session can be restarted.<br><sub>Returns: `boolean`</sub> |  |
