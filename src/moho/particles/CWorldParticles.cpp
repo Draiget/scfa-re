@@ -343,6 +343,15 @@ namespace
 namespace moho
 {
   /// FAF FA-Binary-Patches #165 switch: 0 brings back the original pool sizes. Read when the pools are filled.
+  int ren_RefractionCopyRect = 1;
+  TConVar<int> gTConVar_ren_RefractionCopyRect(
+    "ren_RefractionCopyRect",
+    "Refracting effects (heat haze): 1 (the default) the copy of the frame they bend is made only around them, and not "
+    "at "
+    "all without one in view; 0 of the whole view, as before. The picture is the same.",
+    &ren_RefractionCopyRect
+  );
+
   bool ren_LargeParticlePools = true;
   TConVar<bool> gTConVar_ren_LargeParticlePools(
     "ren_LargeParticlePools",
@@ -948,6 +957,21 @@ namespace moho
       (void)bucketKey;
       if (bucket != nullptr) {
         (void)moho::RenderParticleBucket(*bucket, static_cast<float>(tick), false);
+      }
+    }
+  }
+
+  void CWorldParticles::CoverRefractingEffects(
+    ScreenCover& cover,
+    const int tick,
+    const float frameDelta
+  )
+  {
+    Init();
+    for (const auto& [bucketKey, bucket] : mRefractingParticleBuckets) {
+      (void)bucketKey;
+      if (bucket != nullptr && PrepareParticleBucket(*bucket, static_cast<float>(tick))) {
+        CoverRefractingBucket(*bucket, static_cast<float>(tick) + frameDelta, cover);
       }
     }
   }

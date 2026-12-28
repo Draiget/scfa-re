@@ -2613,6 +2613,7 @@ void moho::WRenViewport::Render(
   }
 
   device->SetRenderTarget2(mHead, true, 0, 1.0f, 0);
+  moho::HdrRenderer::Get().NoteHeadCleared(mHead); // Added in our engine implementation (ren_HdrBeginClear)
 
   if (uiManager != nullptr) {
     // Batcher read straight out of the viewport.
@@ -3022,6 +3023,47 @@ void moho::WRenViewport::RenderMeshes(
   (void)mirrored;
 }
 
+bool moho::WRenViewport::CopyAroundRefractingEffects()
+{
+  std::shared_ptr<moho::ID3DRenderTarget>& frame = moho::D3D_GetDevice()->mRenderTargetLocks[mHead];
+  if (moho::ren_RefractionCopyRect <= 0 || !frame || !mPrimaryTargetLocks[mHead]) {
+    return false;
+  }
+  // The copy of a part of the target is stretched over the whole copy, so only a view that fills both can be cut.
+  moho::ID3DRenderTarget::SurfaceHandle from{};
+  moho::ID3DRenderTarget::SurfaceHandle to{};
+  (void)frame->GetSurface(from);
+  (void)mPrimaryTargetLocks[mHead]->GetSurface(to);
+  if (!from || !to) {
+    return false;
+  }
+  for (const auto& surface : {from, to}) {
+    const scfa::gal::RenderTargetContext& size = *surface->GetContext();
+    if (
+      mScreenPos.x != 0 || mScreenPos.y != 0 || mScreenSize.x != static_cast<int>(size.width_) ||
+      mScreenSize.y != static_cast<int>(size.height_)
+    ) {
+      return false;
+    }
+  }
+  moho::ScreenCover cover(&mCam->viewProjection.r[0].x, &mCam->inverseView.r[3].x);
+  moho::sWorldParticles.CoverRefractingEffects(cover, moho::REN_GetGameTick(), moho::REN_GetSimDeltaSeconds());
+  const moho::ScreenRect drawn = cover.Pixels(0, 0, mScreenSize.x, mScreenSize.y);
+  if (drawn.Empty()) {
+    return true;
+  }
+  // particle.fx's WorldRefractPS reads up to 0.005 of the copy's size beside its pixel.
+  const int beside =
+    static_cast<int>(std::ceil(0.005f * static_cast<float>(std::max(mScreenSize.x, mScreenSize.y)))) + 2;
+  RECT part{};
+  part.left = std::max(drawn.left - beside, 0);
+  part.top = std::max(drawn.top - beside, 0);
+  part.right = std::min(drawn.right + beside, mScreenSize.x);
+  part.bottom = std::min(drawn.bottom + beside, mScreenSize.y);
+  moho::D3D_GetDevice()->SetViewRect(frame.get(), mPrimaryTargetLocks[mHead].get(), &part, &part);
+  return true;
+}
+
 /**
  * When FX are enabled and graphics fidelity is medium or higher, copies the current writer-lock into the refraction
  * background slot, rebinds the active head's render target + local viewport, switches to color-only writes.
@@ -3032,7 +3074,12 @@ void moho::WRenViewport::RenderRefractingEffects()
     return;
   }
 
-  RenderCopyForRefraction(true);
+  {
+    const scfa::gal::RenderProfileScope profileCopy("RefractionCopy");
+    if (!CopyAroundRefractingEffects()) {
+      RenderCopyForRefraction(true);
+    }
+  }
 
   moho::CD3DDevice* const device = moho::D3D_GetDevice();
   device->SetRenderTarget2(mHead, false, 0, 1.0f, 0);

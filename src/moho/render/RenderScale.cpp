@@ -284,6 +284,7 @@ namespace moho
     // The scaled targets start every frame cleared (the native back buffer was cleared by the caller before the frames
     // were drawn).
     device.SetRenderTarget2(head, true, 0, 1.0f, 0);
+    HdrRenderer::Get().NoteHeadCleared(head);
     return true;
   }
 

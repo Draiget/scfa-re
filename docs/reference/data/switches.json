@@ -5797,6 +5797,32 @@
   },
   {
    "names": [
+    "ren_HdrBeginClear"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "`ren_Hdr`: 1 the float frame starts cleared where nothing was drawn into the head since its own clear, as in a game. 0: the head is copied into it every frame, as before. The picture is the same",
+   "group": "Light, HDR and colour"
+  },
+  {
+   "names": [
+    "ren_RefractionCopyRect"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "Refracting effects (heat haze): 1 the copy of the frame they bend is made only of the rectangle they are in, with the 0.5 % of the view around it they can read, and not at all without one in view. A split screen's views and effects whose place isn't known take the whole view. 0: the whole view every frame, as before. The picture is the same",
+   "group": "Renderer and graphics card"
+  },
+  {
+   "names": [
     "ren_HdrDebug"
    ],
    "kind": "console variable",

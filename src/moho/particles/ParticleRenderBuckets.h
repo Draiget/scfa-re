@@ -14,6 +14,7 @@ namespace moho
   class CWorldParticles;
   class ID3DVertexSheet;
   class ParticleBuffer;
+  class ScreenCover;
   struct SParticleRenderWorkItem;
   struct SWorldParticle;
   struct SWorldBeam;
@@ -195,6 +196,12 @@ namespace moho
     float time,
     LargeQuadStats& stats
   );
+
+  /**
+   * Added in our engine implementation (`ren_RefractionCopyRect`): adds what the prepared bucket's refracting particles
+   * can draw at `time` (tick plus the frame's fraction); the whole view where that isn't known.
+   */
+  void CoverRefractingBucket(const SParticleRenderBucket& bucket, float time, ScreenCover& cover);
 
   /**
    * Added in our engine implementation: drops the per-particle copies the estimate above reads (the estimate
