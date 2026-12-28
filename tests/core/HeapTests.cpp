@@ -233,9 +233,6 @@ TEST(
   if (kWatched) {
     GTEST_SKIP() << "AddressSanitizer needs memory of its own for each block";
   }
-#if __has_feature(thread_sanitizer)
-  GTEST_SKIP() << "cannot work here: ThreadSanitizer brings its own new and delete (src/scfa/core/utils/Global.cpp)";
-#endif
   constexpr std::size_t kSpare = 16u << 20;
   constexpr std::size_t kLargeBytes = 1u << 20;
   constexpr std::size_t kSmallBytes = 1024;
