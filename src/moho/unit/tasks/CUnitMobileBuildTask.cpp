@@ -888,10 +888,7 @@ namespace moho
     const moho::math::Vector3f& buildDirection
   )
   {
-    auto* const raw = static_cast<CUnitMobileBuildTask*>(::operator new(sizeof(CUnitMobileBuildTask), std::nothrow));
-    if (raw == nullptr) {
-      return nullptr;
-    }
+    auto* const raw = static_cast<CUnitMobileBuildTask*>(::operator new(sizeof(CUnitMobileBuildTask)));
 
     auto guard =
       std::unique_ptr<CUnitMobileBuildTask, void (*)(CUnitMobileBuildTask*)>(raw, [](CUnitMobileBuildTask* p) {

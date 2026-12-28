@@ -2047,15 +2047,13 @@ namespace moho
     }
 
     SPhysConstants* const constants = SimulationRef ? SimulationRef->mPhysConstants : nullptr;
-    SPhysBody* const newBody = new (std::nothrow) SPhysBody(constants, physicsParams);
+    SPhysBody* const newBody = new SPhysBody(constants, physicsParams);
 
     SPhysBody* const oldBody = cachedBody;
     cachedBody = newBody;
     delete oldBody;
 
-    if (cachedBody != nullptr) {
-      cachedBody->SetTransform(mVarDat.mCurTransform);
-    }
+    cachedBody->SetTransform(mVarDat.mCurTransform);
 
     return cachedBody;
   }
@@ -2969,7 +2967,7 @@ namespace moho
    */
   void Entity::InitPositionHistory()
   {
-    PositionHistory* const rebuiltHistory = new (std::nothrow) PositionHistory;
+    PositionHistory* const rebuiltHistory = new PositionHistory;
 
     delete mPositionHistory;
     mPositionHistory = rebuiltHistory;
