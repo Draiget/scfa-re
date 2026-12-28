@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-28",
   "previous": "2026.12.005",
-  "commit": "46de35ede62dd2c7e15a121b917a10ed12db5c17",
+  "commit": "4025f2d748f20a18f809b3c08b2ea19069c9c42f",
   "areas": [
     {
       "name": "Speed",
@@ -1328,6 +1328,13 @@
           ],
           "pulls": [
             1321
+          ]
+        },
+        {
+          "type": "new",
+          "text": "The installer can set up FAF's own client to start this engine for FAF, FAF Beta and FAF Develop games and replays.",
+          "commits": [
+            "4025f2d74"
           ]
         }
       ]
