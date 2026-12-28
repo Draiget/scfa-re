@@ -1372,7 +1372,9 @@ float4 SimCopyPS(float4 position : SV_Position) : SV_Target
     s.frameServed = true;
     s.bows.boats.clear();
     s.bows.fade = 0;
-    const bool enable = ren_WaterSim != 0 && ren_WaterSimHullWaves != 0 && s.waterEnabled;
+    // Without the simulation (an API without compute, or it failed) the ships keep their stock wakes.
+    const bool enable =
+      ren_WaterSim != 0 && ren_WaterSimHullWaves != 0 && s.waterEnabled && !s.loggedRefusal && !s.failed;
     if (enable) {
       const float eye = std::fabs(camera.inverseView.r[3].y - s.waterElevation);
       if (eye < 94.f) {
