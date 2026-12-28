@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2026-12-28 · up to [`1f72173`](https://github.com/Draiget/scfa-re/commit/1f72173275f8a5252fb63d534592e3bd58249be7) · changes since [2026.12.005](2026.12.005.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.005...master)
+On master, in no release yet. Last change 2026-12-28 · up to [`0f6bb16`](https://github.com/Draiget/scfa-re/commit/0f6bb16701fdf0654d5a3030c204d33f1c6e8f0f) · changes since [2026.12.005](2026.12.005.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.005...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 35 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 1 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 18 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 95
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 35 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 1 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 19 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 96
 
 ## Speed
 
@@ -21,6 +21,7 @@ On master, in no release yet. Last change 2026-12-28 · up to [`1f72173`](https:
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Shadows take less of the processor's time where many units are in view. <a href="https://github.com/Draiget/scfa-re/commit/571413723" title="Commit 5714137"><img src="badges/commit.svg" alt="commit 5714137" height="14" align="absmiddle"></a>
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Big battles with Dynamic Lights on run faster. <a href="https://github.com/Draiget/scfa-re/commit/0868bd1d0" title="Commit 0868bd1"><img src="badges/commit.svg" alt="commit 0868bd1" height="14" align="absmiddle"></a>
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Very large battles draw their particle effects together instead of in thousands of small pieces. [#1328](https://github.com/Draiget/scfa-re/pull/1328) <a href="https://github.com/Draiget/scfa-re/commit/179142edc" title="Commit 179142e"><img src="badges/commit.svg" alt="commit 179142e" height="14" align="absmiddle"></a>
+- <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Large games stutter less: the regular clean-up of the game's script memory is much shorter. <a href="https://github.com/Draiget/scfa-re/commit/b8869b002" title="Commit b8869b0"><img src="badges/commit.svg" alt="commit b8869b0" height="14" align="absmiddle"></a>
 
 ## Gameplay
 
@@ -30,6 +31,7 @@ On master, in no release yet. Last change 2026-12-28 · up to [`1f72173`](https:
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Tanks ordered together with large aircraft keep close formation, and nobody can teleport outside the playable area. <a href="https://github.com/Draiget/scfa-re/commit/cbe1e30f3" title="Commit cbe1e30"><img src="badges/commit.svg" alt="commit cbe1e30" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> A damaged model or animation file in a mod no longer crashes the game; the log names the file instead. [#1000](https://github.com/Draiget/scfa-re/pull/1000) <a href="https://github.com/Draiget/scfa-re/commit/e25f3da51" title="Commit e25f3da"><img src="badges/commit.svg" alt="commit e25f3da" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> A mod script that returns a number as text no longer gives each player another value, which caused a desync. [#993](https://github.com/Draiget/scfa-re/pull/993) <a href="https://github.com/Draiget/scfa-re/commit/14acac435" title="Commit 14acac4"><img src="badges/commit.svg" alt="commit 14acac4" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Fixed a rare crash when a script kept using values of a script thread that had been stopped. <a href="https://github.com/Draiget/scfa-re/commit/0f6bb1670" title="Commit 0f6bb16"><img src="badges/commit.svg" alt="commit 0f6bb16" height="14" align="absmiddle"></a>
 
 ## Interface
 

@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-28",
   "previous": "2026.12.005",
-  "commit": "1f72173275f8a5252fb63d534592e3bd58249be7",
+  "commit": "0f6bb16701fdf0654d5a3030c204d33f1c6e8f0f",
   "areas": [
     {
       "name": "Speed",
@@ -103,6 +103,13 @@
           "pulls": [
             1328
           ]
+        },
+        {
+          "type": "faster",
+          "text": "Large games stutter less: the regular clean-up of the game's script memory is much shorter.",
+          "commits": [
+            "b8869b002"
+          ]
         }
       ]
     },
@@ -158,6 +165,13 @@
           ],
           "pulls": [
             993
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Fixed a rare crash when a script kept using values of a script thread that had been stopped.",
+          "commits": [
+            "0f6bb1670"
           ]
         }
       ]
