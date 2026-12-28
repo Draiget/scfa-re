@@ -2874,6 +2874,18 @@
   },
   {
    "names": [
+    "user_GiveWay"
+   ],
+   "kind": "console variable",
+   "area": "Interface",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "the next job",
+   "text": "Background work that no frame waits for (sorting craters, coarser models, writing a performance report) runs below the frame and the simulation when the processor is full. On Linux, where most systems let no program raise a thread again, the report only stops waking up ahead of the frame, and keeps its share of the processor. 0 runs it as their equal, as before"
+  },
+  {
+   "names": [
     "ren_ParallelCull"
    ],
    "kind": "console variable",

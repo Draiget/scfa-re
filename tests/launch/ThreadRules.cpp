@@ -526,7 +526,10 @@ namespace
      "sets only its name; no placement call"},
     {"src/moho/lua/ScriptChunkCache.cpp", "mWriter = std::thread(", Work::Loader, "a frame may wait for it"},
     {"src/moho/lua/ScriptChunkCache.cpp", "mHelpers.emplace_back(", Work::Loader, "the loading of a map waits for it"},
-    {"src/moho/mesh/MeshAutoLod.cpp", "running = std::async(", Work::Loader, "keeps its creator's class"},
+    {"src/moho/mesh/MeshAutoLod.cpp",
+     "running = std::async(",
+     Work::Loader,
+     "GiveWay(platform::GiveWay::Thread::OfThisAsync)"},
     {"src/moho/misc/ListReadAhead.cpp", "readers.emplace_back(", Work::Loader, "its caller waits for it"},
     {"src/moho/misc/ListReadAhead.cpp", "std::thread(", Work::Loader, "nobody waits for it"},
     {"src/moho/movie/sfd/IndependentSfdBackend.cpp",
@@ -541,11 +544,11 @@ namespace
      "workers[static_cast<std::size_t>(face)] = std::thread(",
      Work::Loader,
      "its caller waits for it"},
-    {"src/moho/render/HitMarks.cpp", "mListsComing = std::async(", Work::Loader, "keeps its creator's class"},
-    {"src/moho/render/PerformancePanel.cpp",
-     "sWriting = std::async(",
+    {"src/moho/render/HitMarks.cpp",
+     "mListsComing = std::async(",
      Work::Loader,
-     "SetThreadPriority(::GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL)"},
+     "GiveWay(platform::GiveWay::Thread::OfThisAsync)"},
+    {"src/moho/render/PerformancePanel.cpp", "sWriting = std::async(", Work::Loader, "GiveWay()"},
     {"src/moho/render/font/MsdfFontCook.cpp", "pool.emplace_back(", Work::Loader, "its caller waits for it"},
     {"src/moho/render/font/MsdfFontRegistry.cpp",
      "registry.mThread = std::thread(",
@@ -554,12 +557,12 @@ namespace
     {"src/moho/render/lights/LightFeeds.cpp",
      "gWarmup.threads.emplace_back(",
      Work::Loader,
-     "keeps its creator's class"},
+     "keeps its creator's class: it looks up files, under a lock that a frame may wait for"},
     {"src/moho/render/lights/LightTextureCache.cpp",
      "gWorker.thread = std::thread(",
      Work::Loader,
-     "keeps its creator's class"},
-    {"src/moho/render/textures/UiTexturePrefetch.cpp", "std::thread(", Work::Loader, "keeps its creator's class"},
+     "a decode takes under a millisecond: below the frame, it made no frame shorter"},
+    {"src/moho/render/textures/UiTexturePrefetch.cpp", "std::thread(", Work::Loader, "writes a short list once"},
     {"src/moho/resource/ResourceManager.cpp",
      "std::thread(",
      Work::Loader,
@@ -572,8 +575,11 @@ namespace
      "mThread = std::thread(",
      Work::Loader,
      "the loading of a map waits for it"},
-    {"src/moho/sim/DesyncRecorder.cpp", "mImpl->mThread = std::thread(", Work::Loader, "keeps its creator's class"},
-    {"src/moho/sim/DesyncTelemetry.cpp", "std::thread(", Work::Loader, "keeps its creator's class"},
+    {"src/moho/sim/DesyncRecorder.cpp",
+     "mImpl->mThread = std::thread(",
+     Work::Loader,
+     "the simulation takes the lock of its queue, and the end of the game waits for it"},
+    {"src/moho/sim/DesyncTelemetry.cpp", "std::thread(", Work::Loader, "mostly waits for the network"},
     {"src/moho/sim/RRuleGameRules.cpp",
      "state.prepareThread = std::thread(",
      Work::Loader,
@@ -643,7 +649,7 @@ namespace
      "HANDLE thread = ::CreateThread(",
      Work::Loader,
      "its caller waits for it"},
-    {"src/scfa/core/utils/BackgroundLogFile.cpp", "mWriter = std::thread(", Work::Loader, "keeps its creator's class"},
+    {"src/scfa/core/utils/BackgroundLogFile.cpp", "mWriter = std::thread(", Work::Loader, "who logs may wait for it"},
     {"src/scfa/gal/backends/common/BackgroundWorker.h",
      "mThread = std::thread(",
      Work::Loader,
@@ -665,7 +671,7 @@ namespace
     {"src/scfa/gal/backends/d3d12/PipelineCacheD3D12.cpp",
      "std::thread(",
      Work::Loader,
-     "Close waits for it at the end"},
+     "a frame that stores a pipeline may wait for it, and Close does at the end"},
     {"src/scfa/gal/backends/vulkan/DeviceVulkan.cpp", "return std::async(", Work::Loader, "a frame may wait for it"},
     {"src/scfa/gal/effects/EffectRuntime.cpp",
      "std::thread(",
@@ -682,6 +688,7 @@ namespace
     "SetThreadWork",
     "PlaceNetworkThread",
     "SetThreadPriority",
+    "GiveWay",
     "PlaceThisThreadOnce",
     "placeThisThread"
   };
@@ -700,7 +707,8 @@ namespace
       {std::regex(R"(PlaceNetworkThread|PlaceThisThreadOnce|placeThisThread|SetThreadPriority\(.*, 2\))"),
        Work::Network},
       {std::regex(R"(SetThreadPriority\(.*THREAD_PRIORITY_(TIME_CRITICAL|HIGHEST))"), Work::Frame},
-      {std::regex(R"(SetThreadPriority\(.*(PRIORITY_BELOW_NORMAL|PRIORITY_IDLE|MODE_BACKGROUND_BEGIN))"), Work::Loader}
+      {std::regex(R"(SetThreadPriority\(.*(PRIORITY_BELOW_NORMAL|PRIORITY_IDLE|MODE_BACKGROUND_BEGIN))"), Work::Loader},
+      {std::regex(R"(GiveWay\()"), Work::Loader}
     };
     return std::ranges::any_of(calls, [&](const auto& known) {
       return known.second == work && std::regex_search(call, known.first);
@@ -718,9 +726,12 @@ namespace
       if (!part.found || !found.empty())
         continue;
       const auto& tokens = all.at(part.file);
-      for (std::size_t at = part.begin; at + 1 < part.end && at + 1 < tokens.size(); ++at)
-        if (kPlacements.contains(tokens[at].text) && tokens[at + 1].text == "(")
+      for (std::size_t at = part.begin; at + 1 < part.end && at + 1 < tokens.size(); ++at) {
+        // A GiveWay may also be declared, or be in a std::optional, so any use but its own names counts.
+        const bool lives = tokens[at].text == "GiveWay" && !tokens[at + 1].text.starts_with(':');
+        if (kPlacements.contains(tokens[at].text) && (lives || tokens[at + 1].text == "("))
           found.insert(tokens[at].text);
+      }
     }
     return found;
   }

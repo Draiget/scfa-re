@@ -70,4 +70,5 @@ Each switch with the first sentence of its row. The whole row, with its measurem
 | `ui_TransitionFastHide` | A control with a hide transition is drawn after it was hidden, until the transition ends<br><sub>Default: 1 · At start: `/con` · Applies: next draw</sub> |
 | `ui_TransitionFastVerify` | Check, slower: 1 asks every drawn control for its transition effect and logs one that has an effect though `ui_TransitionFast` took it for a control without<br><sub>Default: 0 · At start: `/con` · Applies: next draw</sub> |
 | `ui_TransportPreOrders` | 1: units inside a transport can be selected at its unload waypoint (drop holograms) and given orders, which are sent as ordinary orders when they land<br><sub>Default: 0 · At start: `/con` · Applies: live</sub> |
+| `user_GiveWay` | Background work that no frame waits for (sorting craters, coarser models, writing a performance report) runs below the frame and the simulation when the processor is full<br><sub>Default: 1 · At start: `/con` · Applies: the next job</sub> |
 | `user_Workers` | User-side worker threads<br><sub>Default: −1 (auto: min(CPUs − 2, 6)) · At start: `/con` · Applies: live</sub> |

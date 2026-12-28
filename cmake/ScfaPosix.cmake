@@ -237,7 +237,7 @@ target_sources(scfa_sim PRIVATE "${PROJECT_SOURCE_DIR}/src/scfa/gal/MatrixPortab
 target_sources(scfa_sim PRIVATE "${PROJECT_SOURCE_DIR}/src/platform/posix/Win32Shim.cpp")
 # The system services the shim and the diagnostics read, per system (/proc on Linux, Mach on macOS).
 target_sources(scfa_sim PRIVATE "${PROJECT_SOURCE_DIR}/src/platform/posix/SystemPosix.cpp"
-  "${PROJECT_SOURCE_DIR}/src/platform/posix/LoaderLift.cpp")
+  "${PROJECT_SOURCE_DIR}/src/platform/posix/GiveWay.cpp" "${PROJECT_SOURCE_DIR}/src/platform/posix/LoaderLift.cpp")
 # What this process uses and how much memory the computer has (platform/ProcessUsage.h), for the client's panel and the
 # Lua collector. Android has the Linux kernel, so the same one. Windows has its own in src/sources.cmake.
 if(SCFA_PLATFORM_MACOS)
