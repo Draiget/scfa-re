@@ -2551,26 +2551,30 @@ namespace gc_update
 
   // ---- one collection
 
+  /// The tables that no hook uses.
   void GiveBackTables() noexcept
   {
-    GiveBack(sWritten, kRangeBits / 8u);
     GiveBack(sMode, kRangeBits / 8u);
     GiveBack(sNew, kRangeBits / 8u);
-    GiveBack(sWrittenList, kMaxWritten * sizeof(Bits));
   }
 
   [[nodiscard]] bool AllocateTables()
   {
-    if (sWrittenList != nullptr) {
+    if (sNew != nullptr) {
       return true;
     }
-    if (sMarks == nullptr) { // given back never: a hook on another thread may be reading it
+    // Given back never, so not counted as memory of the heap: a hook on another thread may be using them.
+    if (sMarks == nullptr) {
       sMarks = static_cast<std::uint64_t*>(lua::LargeBufferAllocate(kRangeBits / 8u));
     }
-    sWritten = TakeMemory<std::uint64_t>(kRangeBits / 8u);
+    if (sWritten == nullptr) {
+      sWritten = static_cast<std::uint64_t*>(lua::LargeBufferAllocate(kRangeBits / 8u));
+    }
+    if (sWrittenList == nullptr) {
+      sWrittenList = static_cast<Bits*>(lua::LargeBufferAllocate(kMaxWritten * sizeof(Bits)));
+    }
     sMode = TakeMemory<std::uint64_t>(kRangeBits / 8u);
     sNew = TakeMemory<std::uint64_t>(kRangeBits / 8u);
-    sWrittenList = TakeMemory<Bits>(kMaxWritten * sizeof(Bits));
     if (sMarks == nullptr || sWritten == nullptr || sMode == nullptr || sNew == nullptr || sWrittenList == nullptr) {
       GiveBackTables();
       return false;
@@ -2692,13 +2696,17 @@ namespace gc_update
       }
     });
     sChunksWritten = sChunksUsed;
-    for (std::uint64_t* const words : {sWritten, sMode, sNew}) {
+    for (std::uint64_t* const words : {sMode, sNew}) {
       std::memset(words, 0, sWordsUsed * sizeof(std::uint64_t));
     }
-    for (std::size_t word = 0; word < sWordsUsed; ++word) { // another heap's hook may be reading its own objects' bits
-      std::atomic_ref<std::uint64_t>(sMarks[word]).store(0u, std::memory_order_relaxed);
+    // Another heap's hook may be at its own objects' bits, and set one of them when these marks were that heap's: the
+    // count goes first, so that a bit set after its word was cleared has its place in the list, and is taken back.
+    sWrittenCount.store(0u, std::memory_order_seq_cst);
+    for (std::uint64_t* const words : {sMarks, sWritten}) {
+      for (std::size_t word = 0; word < sWordsUsed; ++word) {
+        std::atomic_ref<std::uint64_t>(words[word]).store(0u, std::memory_order_relaxed);
+      }
     }
-    sWrittenCount.store(0u, std::memory_order_relaxed);
     sFreeSegments.clear();
     for (std::uint32_t index = sSegmentCount; index-- > 1u;) {
       sSegments[index]->open = false;
@@ -3622,6 +3630,7 @@ namespace gc_update
         // The payload's x86 size: deadmem is charged against nblocks (LuaMemAccounting.h).
         sum += static_cast<std::size_t>(LuaX86PayloadSize(object->u.type));
         object->gch.next = index + 1u < count ? ObjectOf(aside[index + 1u]) : nullptr;
+        object->gch.marked |= 1u; // the header's mark, until its finalizer runs: one of the others may collect
         if (Claim(p, aside[index], kParentHeld)) {
           p.held.push_back(aside[index]);
         }
@@ -4086,7 +4095,8 @@ namespace gc_update
     Collection& now = sNow;
     global_State* const g = state->l_G;
     sSweeping = true; // until the arrays are the lists again
-    side_marks::leaf::Invalidate();
+    side_marks::Invalidate();
+    ForgetWhatSerialCollectionsKeep(g); // the survivors' copy of a thread that was the sim's
 
     const auto goes = [](const Bits bits) {
       return !Marked(bits) && (ObjectOf(bits)->gch.marked & 0xF9u) == 0u;
@@ -4161,21 +4171,18 @@ namespace gc_update
     now.Lap("free");
 
     // The parallel sweep, should it run next, finds its boundaries.
-    HeapBoundaries& boundaries = AllocateBoundaries(g);
-    for (int list = 0; list < kListCount; ++list) {
+    HeapBoundaries* const boundaries = ClaimBoundaries(g);
+    for (int list = 0; boundaries != nullptr && list < kListCount; ++list) {
       const std::vector<Bits>& slots = sKept[list].slots;
-      boundaries.survivors[list].clear();
       for (std::size_t at = slots.size(); at > kObjectsPerBoundary;) {
         at -= kObjectsPerBoundary;
         while (at != 0u && slots[at] == 0u) {
           --at;
         }
         if (slots[at] != 0u) {
-          boundaries.survivors[list].push_back(ObjectOf(slots[at]));
+          boundaries->survivors[list].push_back(ObjectOf(slots[at]));
         }
       }
-      boundaries.linked[list].clear();
-      boundaries.countdown[list] = kObjectsPerBoundary;
     }
     for (const lua::gc_log::EKind kind : {lua::gc_log::kUserdata, lua::gc_log::kThreads}) {
       lua::gc_log::Current().made[kind].clear();

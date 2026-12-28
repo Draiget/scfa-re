@@ -1738,10 +1738,9 @@ namespace
 
       // Boundaries for the next sweep: every Nth survivor of each list, in list order. Whatever
       // was linked during this sweep is behind or among them already.
-      HeapBoundaries& b = AllocateBoundaries(g);
-      for (int list = 0; list < kListCount; ++list) {
-        std::vector<GCObject*>& survivors = b.survivors[list];
-        survivors.clear();
+      HeapBoundaries* const b = ClaimBoundaries(g);
+      for (int list = 0; b != nullptr && list < kListCount; ++list) {
+        std::vector<GCObject*>& survivors = b->survivors[list];
         std::size_t countdown = kObjectsPerBoundary;
         for (std::size_t index = lists[list].chunkBegin; index < lists[list].chunkEnd; ++index) {
           for (GCObject* const object : chunks[index].live) {
@@ -1751,8 +1750,6 @@ namespace
             }
           }
         }
-        b.linked[list].clear();
-        b.countdown[list] = kObjectsPerBoundary;
       }
       return true;
     }
@@ -1886,6 +1883,9 @@ namespace
         shadow.g = g;
       }
       shadow.epoch = sRootListEpoch.load(std::memory_order_relaxed); // the copy this walk takes is exact
+      if (moho::IsSimThread()) {
+        side_marks::NoteHeap(g); // lua_GcSweepSkipLive may use the copy at the next collection
+      }
 
       const std::vector<GCObject*>& previous = shadow.survivors;
       const std::size_t count = previous.size();
@@ -2164,6 +2164,23 @@ namespace
   } // namespace sweep_shadow
 
   /**
+   * Added in our engine implementation: in every collection of `g` before its sweep, on any thread. What the sim's
+   * serial collections keep doesn't hold after one on another thread, nor on a thread that has become the sim's since.
+   */
+  void ForgetWhatSerialCollectionsKeep(
+    const global_State* const g
+  ) noexcept
+  {
+    static std::atomic<const void*> sSimThread{nullptr}; // tells the threads apart
+    const void* const thread = &sweep_shadow::tShadow;
+    const bool sim = moho::IsSimThread();
+    if (sim ? sSimThread.exchange(thread, std::memory_order_relaxed) != thread : side_marks::Knows(g)) {
+      side_marks::Invalidate();
+      sweep_shadow::RootListChanged();
+    }
+  }
+
+  /**
    * The four `sweeplist` calls of `luaC_collectgarbage`, on the sim worker pool when
    * `lua_ParallelSweep` allows (see `parallel_sweep`); serially otherwise.
    */
@@ -2210,8 +2227,7 @@ namespace
       return;
     }
     if (moho::IsSimThread()) {
-      side_marks::leaf::Invalidate(); // Added in our engine implementation: a sweep that does not drop lua_GcLeafSkip's
-                                      // bits
+      side_marks::Invalidate(); // Added in our engine implementation: a sweep that doesn't drop lua_GcLeafSkip's bits
     }
     if (parallel_sweep::Enabled() && parallel_sweep::Sweep(state)) {
       sweep_shadow::Forget(state->l_G);

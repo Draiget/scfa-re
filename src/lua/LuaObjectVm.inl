@@ -2405,12 +2405,18 @@ static size_t MarkWithSideMarks(
   st.g = state->l_G;
   st.L = state;
   GcDetailLaps lap; // SCFA_LUAGC_TIMING only
-  lists::Begin();   // lua_GcCleanLists
+  lists::Begin(st.g); // lua_GcCleanLists
   if (lists::sActive) {
     leaf::Begin(); // lua_GcLeafSkip
   }
   lists::sDefaultMetatable = static_cast<const Table*>(state->l_G->_defaultmeta.value.p); // check-mode log
 
+  // Inside a finalizer: those that still wait for theirs have their mark from the collection that set them aside.
+  for (GCObject* udata = state->l_G->tmudata; udata != nullptr; udata = udata->gch.next) {
+    if ((udata->gch.marked & 0x01u) != 0u) {
+      (void)TestAndSet(udata);
+    }
+  }
   MarkRoot(&st, state);
   lap("root");
   root_prefetch::Report(); // SCFA_LUAGC_TIMING only
@@ -2462,8 +2468,8 @@ static size_t MarkWithSideMarks(
   lap("separate");
 
   for (GCObject* udata = st.g->tmudata; udata != nullptr; udata = udata->gch.next) {
-    udata->gch.marked &= static_cast<lu_byte>(~0x01u);
     (void)TestAndSet(udata); // reallymarkobject marks without asking
+    udata->gch.marked |= 0x01u; // stays until its finalizer runs: one of the others may collect
     Gray(&st, udata);
   }
   Propagate(&st);
@@ -2687,6 +2693,7 @@ void luaC_collectgarbage(
   size_t deadmem = 0;
   if (!gc_update::Mark(state, deadmem)) {   // Added in our engine implementation: lua_GcUpdate
     gc_update::ObjectsGoUnseen(state->l_G); // also on another thread than the sim's
+    ForgetWhatSerialCollectionsKeep(state->l_G);
     deadmem = mark(state);
   }
   timer.Lap(lua::GcTimer::kMark);
@@ -2709,7 +2716,8 @@ void luaC_collectgarbage(
     SweepForCollection(state); // Changed in our engine implementation: lua_ParallelSweep, see there
     gc_update::AfterShipped(); // Added in our engine implementation: lua_GcUpdate
   }
-  side_marks::End();         // Added in our engine implementation: lua_GcSideMarks
+  gc_reference::AfterSweep(state); // Added in our engine implementation: lua_GcCheck
+  side_marks::End();               // Added in our engine implementation: lua_GcSideMarks
   timer.Lap(lua::GcTimer::kSweep);
 
   checkSizes(state, deadmem);
@@ -3170,6 +3178,7 @@ int luaC_sweep(
   sweep_boundaries::Forget(state->l_G); // Added in our engine implementation: this frees lua_ParallelSweep boundaries
   sweep_shadow::RootListChanged();      // Added in our engine implementation: and lua_GcSweepSkipLive's copy
   side_marks::leaf::Invalidate();       // Added in our engine implementation: and lua_GcLeafSkip's bits
+  side_marks::ForgetHeap(state->l_G);
   gc_update::Forget(state->l_G);        // Added in our engine implementation: and lua_GcUpdate's marks
   (void)sweeplist(&state->l_G->rootudata, nullptr, state, limit);
   sweepstrings(state, limit);
@@ -3382,7 +3391,9 @@ void lua_close(
   lua::IncrementalGcDisable(mainThread);
 
   luaF_close(mainThread, mainThread->stack);
-  gc_update::ObjectsGoUnseen(mainThread->l_G); // Added in our engine implementation: a finalizer below may collect
+  sweep_boundaries::Forget(mainThread->l_G);   // Added in our engine implementation: a finalizer below may collect
+  gc_update::ObjectsGoUnseen(mainThread->l_G); // the same
+  ForgetWhatSerialCollectionsKeep(mainThread->l_G);
   (void)luaC_separateudata(mainThread);
 
   for (bool finalisersFinished = false; !finalisersFinished;) {

@@ -9,7 +9,9 @@
 #include <chrono>
 #include <cstring>
 #include <functional>
+#include <memory>
 #include <mutex>
+#include <semaphore>
 #include <string>
 #include <string_view>
 #include <thread>
@@ -36,7 +38,7 @@ namespace
   using LuaPlus::LuaObject;
   using LuaPlus::LuaState;
 
-  /** Counts the differences lua_GcCheck reports. */
+  /** Counts the differences lua_GcCheck reports, and what a sweep finds wrong with its places to split the lists at. */
   class CheckLog final : public scfa::LogTarget
   {
   public:
@@ -53,15 +55,17 @@ namespace
     {
       const std::string_view text(message.c_str());
       std::lock_guard lock(mLock);
-      if (text.contains("[GCCHECK] ")) {
+      if (text.contains("[GCCHECK] ") || text.contains("out of date")) {
         ++differences;
         if (first.empty()) {
           first = text;
         }
       }
+      lostUpvalues += text.contains("[GCCHECK-THREAD] ") ? 1 : 0;
     }
 
     int differences = 0;
+    int lostUpvalues = 0; // of freed threads
     std::string first;
 
   private:
@@ -107,6 +111,8 @@ namespace
   };
 
   // A program that changes its heap in every way a script can, then collects; the numbers come from its own generator.
+  // It uses objects as keys, and when a table with such keys grows depends on their addresses, which no two states have
+  // in common. `named` puts a name in place of each: from then on its heap has the same size, byte for byte.
   constexpr const char* kProgram = R"(
     local seed = 12345
     local function rnd(n) seed = math.mod(seed * 1103 + 12289, 1048573) return math.mod(seed, n) + 1 end
@@ -116,19 +122,25 @@ namespace
     for i = 1, 6 do classes[i] = { name = 'class' .. i } classes[i].__index = classes[i] end
     threads = {}
     local function pick() return slots[rnd(400)] end
+    local made = 0
+    local function key(b) if named then return 'o' .. (b.n or 0) end return b end
     local ops = {
-      function() slots[rnd(400)] = { rnd(100), 'text' .. rnd(3000) } end,
+      function()
+        local i = rnd(400)
+        slots[i] = { rnd(100), 'text' .. rnd(3000) }
+        if named then made = math.mod(made + 1, 60) slots[i].n = made end
+      end,
       function() slots[rnd(400)] = nil end,
       function() local a, b = pick(), pick() if a then a.link = b end end,
-      function() local a, b = pick(), pick() if a and b then a[b] = 'key' .. rnd(500) end end,
-      function() local a, b = pick(), pick() if a and b then a[b] = nil end end,
+      function() local a, b = pick(), pick() if a and b then a[key(b)] = 'key' .. rnd(500) end end,
+      function() local a, b = pick(), pick() if a and b then a[key(b)] = nil end end,
       function() local a = pick() if a then a['k' .. rnd(60)] = {} end end,
       function() local a = pick() if a then a['k' .. rnd(60)] = nil end end,
       function() local a = pick() if a then setmetatable(a, classes[rnd(6)]) end end,
       function() local a = pick() if a then a.self = a a.ring = { back = a } end end,
-      function() local a, b = pick(), pick() if a and b then weak[1][a] = { of = b } end end,
+      function() local a, b = pick(), pick() if a and b then weak[1][key(a)] = { of = b } end end,
       function() local a = pick() if a then weak[2][rnd(200)] = a end end,
-      function() local a, b = pick(), pick() if a and b then weak[3][a] = b weak[3]['s' .. rnd(90)] = b end end,
+      function() local a, b = pick(), pick() if a and b then weak[3][key(a)] = b weak[3]['s' .. rnd(90)] = b end end,
       function() weak[1]['name' .. rnd(200)] = 'value' .. rnd(200) weak[2]['n' .. rnd(50)] = {} end,
       function() -- closures sharing an upvalue that is written after the collection
         local held = pick()
@@ -151,6 +163,24 @@ namespace
     function round(n) for i = 1, n do ops[rnd(table.getn(ops))]() end collectgarbage() end
   )";
 
+  /// kProgram for the tests that compare the heap's size between two states.
+  const std::string kSizedProgram = std::string("named = true ") + kProgram;
+
+  /** Whether two runs gave the same numbers; else says where they part. */
+  testing::AssertionResult Same(
+    const std::vector<int>& one,
+    const std::vector<int>& other
+  )
+  {
+    const auto at = std::ranges::mismatch(one, other);
+    if (at.in1 == one.end() && at.in2 == other.end()) {
+      return testing::AssertionSuccess();
+    }
+    return testing::AssertionFailure() << "number " << at.in1 - one.begin() << " of " << one.size() << " and "
+                                       << other.size() << " differs: " << (at.in1 != one.end() ? *at.in1 : -1) << ", "
+                                       << (at.in2 != other.end() ? *at.in2 : -1);
+  }
+
   struct LuaGcUpdate : testing::Test
   {
     /** Runs `body(state)` as the sim, with workers, every collection compared; returns the differences. */
@@ -167,6 +197,7 @@ namespace
       });
       sim.join();
       first = log.first;
+      lostUpvalues = log.lostUpvalues;
       return log.differences;
     }
 
@@ -200,6 +231,7 @@ namespace
       moho::lua_GcWorkers = mCollectors;
       moho::lua_GcCheck = mCheck;
       moho::lua_GcUpdate = mUpdate;
+      moho::lua_GcSideMarks = mSideMarks;
       moho::gLuaGcUpdateListSegments = mSegments;
       moho::gLuaGcUpdateBytes = 0;
       moho::gLuaGcUpdateHoldUs = 0;
@@ -221,12 +253,14 @@ namespace
     }
 
     std::string first; // the first difference
+    int lostUpvalues = 0;
 
   private:
     const int mWorkers = moho::sim_Workers;
     const int mCollectors = moho::lua_GcWorkers;
     const bool mCheck = moho::lua_GcCheck;
     const bool mUpdate = moho::lua_GcUpdate;
+    const bool mSideMarks = moho::lua_GcSideMarks;
     const unsigned mSegments = moho::gLuaGcUpdateListSegments;
     moho::SLuaGcUpdateStats mStart{};
   };
@@ -258,7 +292,7 @@ namespace
       moho::lua_GcUpdate = update != 0;
       EXPECT_EQ(
         Compared([&](LuaState& state) {
-        Run(state, kProgram);
+        Run(state, kSizedProgram);
         for (int i = 0; i < 120; ++i) {
           Run(state, "round(400)");
           counts[update].push_back(static_cast<int>(state.GetCState()->l_G->nblocks));
@@ -268,7 +302,7 @@ namespace
         0
       ) << first;
     }
-    EXPECT_EQ(counts[0], counts[1]);
+    EXPECT_TRUE(Same(counts[0], counts[1]));
   }
 
   TEST_F(
@@ -616,7 +650,7 @@ namespace
       });
       EXPECT_EQ(differences, 0) << first;
     }
-    EXPECT_EQ(heap[0], heap[1]);
+    EXPECT_TRUE(Same(heap[0], heap[1]));
     EXPECT_GT(Stats().checked, 40);
   }
 
@@ -740,6 +774,10 @@ namespace
       Run(state, kProgram);
       Run(state, "all = {} for i = 1, 60000 do all[i] = { { i } } end for i = 1, 4 do round(200) end");
       EXPECT_GT(moho::LuaGcUpdateGetStats().memory, 0u);
+      std::thread([&state] { // reported as written, and no collection of this heap takes it back
+        Run(state, "for i = 1, 60000, 7 do all[i][1] = { i } end");
+      })
+        .join();
     };
     for (int i = 0; i < 3; ++i) {
       EXPECT_EQ(Compared(game), 0) << first;
@@ -901,7 +939,7 @@ namespace
           heap[update].push_back(static_cast<int>(state.GetCState()->l_G->nblocks));
           heap[update].push_back(static_cast<int>(sFinalized.size()));
         };
-        Run(state, kProgram);
+        Run(state, kSizedProgram);
         Run(state, "big = {} for i = 1, 60000 do big[i] = { { i }, 'big' .. i } end for i = 1, 5 do round(300) end");
         for (int turn = 1; turn <= 40; ++turn) {
           moho::gLuaGcUpdateHoldUs = turn % 4 == 0 ? 3000 : 0;
@@ -934,7 +972,7 @@ namespace
       });
       EXPECT_EQ(differences, 0) << first;
     }
-    EXPECT_EQ(heap[0], heap[1]);
+    EXPECT_TRUE(Same(heap[0], heap[1]));
     EXPECT_GE(Stats().fullMarks, 40); // one after each
     EXPECT_GE(Stats().collections, 2 * Stats().fullMarks);
     EXPECT_EQ(Stats().failures, 0);
@@ -971,24 +1009,512 @@ namespace
     EXPECT_EQ(Stats().failures, 0);
   }
 
+  // The sim moves to another thread and stays there, and the first one still makes objects between two collections:
+  // the log of the sim's new thread lacks them, and the first thread's is no longer the one in use.
+  TEST_F(
+    LuaGcUpdate,
+    TheSimsFormerThreadStillMakesObjects
+  )
+  {
+    EXPECT_EQ(
+      Compared([](LuaState& state) {
+      Run(state, kProgram);
+      Run(state, "for i = 1, 5 do round(300) end");
+      std::binary_semaphore formers{0};
+      std::binary_semaphore sims{1};
+      constexpr int kTurns = 20;
+      std::thread sim([&] {
+        moho::tIsSimThread = true;
+        for (int turn = 0; turn < kTurns; ++turn) {
+          sims.acquire();
+          const std::string at = std::to_string(turn); // the newest object of each list is one the sim knows about
+          Run(state, "slots[1] = { 'sims" + at + "' } threads[1] = coroutine.create(function() end) collectgarbage()");
+          formers.release();
+        }
+      });
+      for (int turn = 0; turn < kTurns; ++turn) {
+        formers.acquire();
+        const std::string at = std::to_string(turn);
+        Run(state, "for i = 2, 40 do slots[i] = { {}, 'formers" + at + "_' .. i } end");
+        Run(state, "for i = 2, 40 do threads[i] = coroutine.create(function() end) end");
+        sims.release();
+      }
+      sim.join();
+      Run(state, "for i = 2, 40 do assert(slots[i][2] == 'formers" + std::to_string(kTurns - 1) + "_' .. i) end");
+    }),
+      0
+    ) << first;
+    EXPECT_EQ(Stats().failures, 0);
+    EXPECT_LE(Stats().fullMarks, 3); // else the logs are not what the collections go by
+  }
+
+  /** Workers for collections off the sim's thread, as the interface has them; `sOn` turns them on. */
+  struct OtherWorkers
+  {
+    static inline bool sOn = false;
+
+    OtherWorkers()
+    {
+      moho::RegisterUserGcDispatcher(
+        {[](
+           const std::size_t count, const std::size_t grain, void (*fn)(void*, std::size_t, std::size_t), void* context
+         ) {
+        std::vector<std::thread> threads;
+        for (std::size_t begin = 0; begin < count; begin += grain) {
+          threads.emplace_back(fn, context, begin, std::min(count, begin + grain));
+        }
+        for (std::thread& thread : threads) {
+          thread.join();
+        }
+      },
+         []() {
+        return 2u;
+      },
+         &sOn,
+         &sOn}
+      );
+    }
+
+    ~OtherWorkers()
+    {
+      moho::RegisterUserGcDispatcher({});
+      sOn = false;
+    }
+  };
+
+  // The other thread has workers as well, as the interface's has: its sweep leaves places to split the lists at, and
+  // the sim's older ones name what it freed.
+  TEST_F(
+    LuaGcUpdate,
+    AnotherThreadCollectsWithItsOwnWorkers
+  )
+  {
+    const OtherWorkers workers;
+    std::vector<int> heap[3];
+    for (int way = 0; way < 3; ++way) { // the plain collector there, the parallel one, and the sim's updates
+      OtherWorkers::sOn = way != 0;
+      moho::lua_GcUpdate = way == 2;
+      const int differences = Compared([&](LuaState& state) {
+        Run(state, kSizedProgram);
+        Run(state, "many = {} for i = 1, 60000 do many[i] = { i } end for i = 1, 4 do round(300) end");
+        for (int turn = 1; turn <= 24; ++turn) {
+          const std::string each = "for i = " + std::to_string(turn) + ", 60000, " + std::to_string(turn % 5 + 2);
+          std::thread([&] {
+            Run(state, each + " do many[i] = nil end collectgarbage()");
+            if (turn % 3 == 0) {
+              Run(state, each + " do many[i] = { 'other' .. i } end collectgarbage()");
+            }
+          }).join();
+          if (turn % 4 != 0) {
+            Run(state, each + " do many[i] = { 'new' .. i } end");
+          }
+          Run(state, "collectgarbage()");
+          heap[way].push_back(static_cast<int>(state.GetCState()->l_G->nblocks));
+          Run(state, each + " do many[i] = { i } end round(50)");
+          heap[way].push_back(static_cast<int>(state.GetCState()->l_G->nblocks));
+          Run(state, "for i = 1, 60000 do assert(many[i] == nil or type(many[i][1]) ~= 'nil') end");
+        }
+      });
+      EXPECT_EQ(differences, 0) << first;
+    }
+    EXPECT_TRUE(Same(heap[0], heap[1]));
+    EXPECT_TRUE(Same(heap[0], heap[2]));
+  }
+
+  // Two heaps, as the rules' and the sim's: the sim has collected both, then another thread writes and collects the
+  // first one while the sim collects its own, over and over. Then the sim gets the first one back.
+  TEST_F(
+    LuaGcUpdate,
+    AHeapTheSimCollectedIsCollectedBesideIt
+  )
+  {
+    const OtherWorkers workers;
+    std::vector<int> heap[3];
+    for (int way = 0; way < 3; ++way) { // the plain collector, the parallel one that updates, the serial one's lists
+      moho::sim_Workers = way == 1 ? 3 : 0;
+      moho::lua_GcSideMarks = way != 0;
+      OtherWorkers::sOn = way == 1;
+      const int differences = Compared([&](LuaState& state) {
+        constexpr const char* kMany = "many = {} for i = 1, 30000 do many[i] = { {} } end round(200)";
+        Run(state, kSizedProgram);
+        Run(state, kMany);
+        const auto play = [](LuaState& played, const int turns, std::vector<int>& bytes) {
+          for (int turn = 1; turn <= turns; ++turn) {
+            const std::string each = "for i = " + std::to_string(turn) + ", 30000, " + std::to_string(turn % 5 + 3);
+            Run(played, each + " do many[i] = { { i }, 'new' .. i } end round(60)");
+            Run(played, each + " do assert(many[i][1][1] == i) many[i] = {} end");
+            bytes.push_back(static_cast<int>(played.GetCState()->l_G->nblocks));
+          }
+        };
+        for (int games = 0; games < 6; ++games) {
+          LuaState rules(LuaState::LIB_BASE);
+          Run(rules, kSizedProgram);
+          Run(rules, kMany);
+          for (int i = 0; i < games % 3; ++i) { // with the one in kMany: once, twice, three times in a row
+            Run(rules, "round(20)");
+          }
+          std::vector<int> bytes;
+          std::atomic<bool> filled{false};
+          std::thread other([&] { // first only new objects, for as long as the sim takes for some collections
+            Run(rules, "collectgarbage(1000000)");
+            for (int i = 0; i < 2000 && !filled.load(); ++i) {
+              Run(rules, "for i = 1, 500 do local t = {} end");
+            }
+            Run(rules, "collectgarbage()");
+            play(rules, 20, bytes);
+          });
+          play(state, 3, heap[way]);
+          filled.store(true);
+          play(state, 17, heap[way]);
+          other.join();
+          play(rules, 3, bytes);
+          play(state, 1, heap[way]);
+          heap[way].insert(heap[way].end(), bytes.begin(), bytes.end());
+        }
+      });
+      EXPECT_EQ(differences, 0) << first;
+    }
+    EXPECT_TRUE(Same(heap[0], heap[1]));
+    EXPECT_TRUE(Same(heap[0], heap[2]));
+  }
+
+  // Without workers a table names the buffer its list is in by a number that comes round again after 127 of them. Two
+  // heaps have those numbers in common: a table of the one that was not collected meanwhile must not find the other's.
+  TEST_F(
+    LuaGcUpdate,
+    AnotherHeapsListsAreNotTaken
+  )
+  {
+    moho::sim_Workers = 0;
+    moho::lua_GcSideMarks = true;
+    EXPECT_EQ(
+      Compared([](LuaState& state) {
+      LuaState kept(LuaState::LIB_BASE);
+      LuaState small(LuaState::LIB_BASE);
+      Run(small, "collectgarbage()");
+      // Lists of one entry each, so that every other place in the other heap's buffer is the start of one.
+      Run(kept, "for i = 1, 3000 do held = { held or {}, math.mod(i, 3) == 0 and {} or nil } end collectgarbage()");
+      Run(state, "for i = 1, 30000 do chain = { chain or {} } end collectgarbage()");
+      for (int buffer = 0; buffer < 127; ++buffer) {
+        std::thread([&] {
+          Run(small, "collectgarbage()"); // makes the sim's next collection start another buffer
+        }).join();
+        Run(state, "collectgarbage()");
+      }
+      Run(kept, "collectgarbage() for i = 1, 100 do local t = {} end");
+      Run(kept, "local t, n = held, 0 while t[1] do t = t[1] n = n + 1 end assert(n == 3000) collectgarbage()");
+    }),
+      0
+    ) << first;
+  }
+
+  // A function outlives the coroutine whose local it uses: the sweep that frees the coroutine frees the local too, with
+  // every collector. The check names the function and doesn't count it as a difference.
+  TEST_F(
+    LuaGcUpdate,
+    AFreedCoroutinesLocalIsNamed
+  )
+  {
+    for (const int workers : {0, 3}) {
+      moho::sim_Workers = workers;
+      const int differences = Compared([](LuaState& state) {
+        Run(state, kProgram);
+        Run(state, "for i = 1, 4 do round(100) end");
+        for (int turn = 0; turn < 3; ++turn) {
+          Run(state, R"(
+            coroutine.resume(coroutine.create(function()
+              local used = {}
+              kept = function() return used end
+              coroutine.yield()
+            end))
+            coroutine.resume(coroutine.create(function()
+              local unused = {}
+              local function own() return unused end -- goes with its coroutine: nothing to name
+              coroutine.yield()
+            end))
+          )");
+          Run(state, "collectgarbage()");
+          Run(state, "kept = nil collectgarbage()"); // before anyone reads the freed local
+        }
+      });
+      EXPECT_EQ(differences, 0) << first;
+      EXPECT_EQ(lostUpvalues, 3);
+    }
+  }
+
+  // Sims one after the other in one process: each state is made on a helper thread, played on a sim thread of its own
+  // and closed on a third one. Nothing of the one before may be taken for the next one's.
+  TEST_F(
+    LuaGcUpdate,
+    SimsFollowEachOther
+  )
+  {
+    CheckLog log;
+    std::vector<int> heap[3];
+    for (int way = 0; way < 3; ++way) { // the plain collector, the parallel one that updates, and both in turns
+      moho::lua_GcSideMarks = way != 0;
+      for (int sim = 0; sim < 8; ++sim) {
+        moho::sim_Workers = way == 0 || (way == 2 && sim % 2 == 0) ? 0 : 3;
+        std::unique_ptr<LuaState> state;
+        std::thread([&] {
+          state = std::make_unique<LuaState>(LuaState::LIB_BASE);
+          Run(*state, kSizedProgram);
+          Run(*state, "many = {} for i = 1, 20000 do many[i] = { {} } end round(200) round(200)");
+        }).join();
+        std::thread([&] {
+          moho::tIsSimThread = true;
+          for (int turn = 0; turn < 12; ++turn) {
+            Run(
+              *state,
+              "for i = " + std::to_string(turn + 1) + ", 20000, 5 do many[i] = { {}, 'new' .. i } end round(100)"
+            );
+            heap[way].push_back(static_cast<int>(state->GetCState()->l_G->nblocks));
+          }
+        }).join();
+        state.reset();
+      }
+    }
+    EXPECT_EQ(log.differences, 0) << log.first;
+    EXPECT_TRUE(Same(heap[0], heap[1]));
+    EXPECT_TRUE(Same(heap[0], heap[2]));
+  }
+
+  // Without workers the sim's collections keep other things: which tables have nothing to mark, the last survivors, the
+  // tables' lists. A collection on another thread, or on one that was the sim's before, makes them unknown as well.
+  TEST_F(
+    LuaGcUpdate,
+    WithoutWorkersOtherThreadsCollect
+  )
+  {
+    moho::sim_Workers = 0;
+    for (const bool sim : {false, true}) {
+      std::vector<int> heap[2];
+      for (int kept = 0; kept < 2; ++kept) {
+        moho::lua_GcSideMarks = kept != 0;
+        const int differences = Compared([&](LuaState& state) {
+          Run(state, kSizedProgram);
+          Run(state, "many = {} for i = 1, 40000 do many[i] = {} end for i = 1, 4 do round(300) end");
+          for (int turn = 1; turn <= 24; ++turn) {
+            const std::string each = "for i = " + std::to_string(turn) + ", 40000, " + std::to_string(turn % 5 + 2);
+            std::thread([&] {
+              moho::tIsSimThread = sim;
+              Run(state, each + " do many[i] = nil end collectgarbage()");
+              if (turn % 3 == 0) { // new ones at the freed addresses already
+                Run(state, each + " do many[i] = { { i }, 'other' .. i } end collectgarbage()");
+              }
+            }).join();
+            Run(state, each + " do many[i] = { { i }, 'new' .. i } end collectgarbage()");
+            heap[kept].push_back(static_cast<int>(state.GetCState()->l_G->nblocks));
+            Run(state, each + " do assert(many[i][1][1] == i and many[i][2] == 'new' .. i) end round(50)");
+            Run(state, each + " do many[i] = {} end round(50) round(50)");
+            heap[kept].push_back(static_cast<int>(state.GetCState()->l_G->nblocks));
+          }
+        });
+        EXPECT_EQ(differences, 0) << first;
+      }
+      EXPECT_TRUE(Same(heap[0], heap[1]));
+    }
+  }
+
+  // The same, and the only trace of the collection between is in a table that was weak for its time: nobody wrote that
+  // table, but its list names what is gone. Without workers in between, then with them and not updated.
+  TEST_F(
+    LuaGcUpdate,
+    WithoutWorkersATableIsWeakForACollection
+  )
+  {
+    moho::lua_GcUpdate = false;
+    for (const bool other : {true, false}) {
+      const int differences = Compared([&](LuaState& state) {
+        moho::sim_Workers = 0;
+        Run(state, "meta = {} held = setmetatable({}, meta) junk = {} collectgarbage(1000000)");
+        for (int turn = 1; turn <= 10; ++turn) {
+          Run(state, "for i = 1, 20000 do held[i] = { { i } } end collectgarbage() collectgarbage()");
+          Run(state, "assert(held[1] and held[20000]) meta.__mode = 'v'");
+          moho::sim_Workers = other ? 0 : 3;
+          if (other) {
+            std::thread([&] {
+              Run(state, "collectgarbage()");
+            }).join();
+          } else {
+            Run(state, "collectgarbage()");
+          }
+          moho::sim_Workers = 0;
+          Run(state, "assert(held[1] == nil and held[20000] == nil) meta.__mode = nil collectgarbage(1000000)");
+          Run(state, "for i = 1, 9000 do junk[i] = { i } end for i = 1, 9000, 2 do junk[i] = nil end collectgarbage()");
+          Run(state, "for i = 2, 9000, 2 do assert(junk[i][1] == i) end junk = {} collectgarbage(1000000)");
+        }
+      });
+      EXPECT_EQ(differences, 0) << first;
+    }
+  }
+
+  // The same: the newest survivor goes on the other thread, and a new object takes its address with garbage behind it.
+  // The survivors' copy would start there, and never come to the garbage.
+  TEST_F(
+    LuaGcUpdate,
+    WithoutWorkersTheNewestSurvivorIsReplaced
+  )
+  {
+    moho::sim_Workers = 0;
+    for (const bool sideMarks : {false, true}) {
+      moho::lua_GcSideMarks = sideMarks;
+      int found = 0;
+      const int differences = Compared([&](LuaState& state) {
+        const auto call = [&](const char* const name) {
+          lua_getglobal(state.GetCState(), name);
+          ASSERT_EQ(LuaCallProtected(state.GetCState(), 0, 0), 0);
+        };
+        Run(state, R"(
+          function make() -- a sweep frees the newest first, so the older ones' blocks are taken before that one's
+            older = {} for i = 1, 500 do older[i] = {} end
+            newest = {} collectgarbage()
+          end
+          function drop() newest = nil older = nil collectgarbage() collectgarbage(1000000) end
+          function another() newest = {} end
+          function collect() collectgarbage() end
+        )");
+        call("collect");
+        for (int turn = 0; turn < 20; ++turn) {
+          call("make");
+          call("make");
+          const void* const before = state.GetGlobal("newest").m_object.value.p;
+          std::thread([&] {
+            call("drop");
+            bool again = false;
+            for (int i = 0; i < 20000 && !again; ++i) {
+              call("another");
+              again = state.GetGlobal("newest").m_object.value.p == before;
+            }
+            found += again ? 1 : 0;
+          }).join();
+          call("collect");
+        }
+      });
+      EXPECT_EQ(differences, 0) << first;
+      EXPECT_GT(found, 0) << "no new object took the address: this test shows nothing";
+    }
+  }
+
+  // A finalizer collects while other userdata wait for theirs. Those still have the mark of the collection before, so a
+  // weak table keeps them, and loses what only they lead to: scripts must see the same in every mode.
+  TEST_F(
+    LuaGcUpdate,
+    AFinalizerCollectsWhileOthersWait
+  )
+  {
+    struct Mode
+    {
+      int workers;
+      int collectors;
+      bool update;
+      bool sideMarks;
+    };
+    constexpr int kCount = 40;
+    std::vector<std::string> seen;
+    for (const Mode mode :
+         {Mode{0, 0, false, false},
+          Mode{0, 0, false, true},
+          Mode{2, 0, false, true},
+          Mode{2, 0, true, true},
+          Mode{4, 0, true, true},
+          Mode{4, 8, false, true},
+          Mode{4, 8, true, true}}) {
+      moho::sim_Workers = mode.workers;
+      moho::lua_GcWorkers = mode.collectors;
+      moho::lua_GcUpdate = mode.update;
+      moho::lua_GcSideMarks = mode.sideMarks;
+      std::string record;
+      const int differences = Compared([&](LuaState& state) {
+        Run(state, R"(
+          values = setmetatable({}, {__mode = 'v'})
+          both = setmetatable({}, {__mode = 'kv'})
+          metas = setmetatable({}, {__mode = 'v'})
+          for id = 1, 40 do values[id] = metas both[id] = metas metas[id] = metas end
+          function put(id)
+            values[id] = one both[id] = one metas[id] = getmetatable(one)
+            key = setmetatable({ [one] = id }, {__mode = 'k'})
+            if math.mod(id, 7) == 0 then held = one end
+            one = nil
+          end
+          function look()
+            text = ''
+            for id = 1, 40 do
+              text = text .. (values[id] and 'v' or '-') .. (both[id] and 'b' or '-') .. (metas[id] and 'm' or '-')
+            end
+            text = text .. ' ' .. (key and next(key) and 'k' or '-')
+          end
+          for i = 1, 5 do collectgarbage() end
+        )");
+        std::array<GCObject*, kCount + 1> waiting{};
+        const auto put = [&](const int id) {
+          LuaPlus::TObject value;
+          value.tt = LUA_TUSERDATA;
+          value.value.p = waiting[static_cast<std::size_t>(id)];
+          state.GetGlobals().SetObject("one", LuaObject(&state, &value));
+          Run(state, "put(" + std::to_string(id) + ")");
+        };
+        sOnFinalize = [&](const int id) {
+          waiting[static_cast<std::size_t>(id)] = nullptr;
+          Run(state, "look()");
+          record += std::to_string(id) + ' ' + state.GetGlobal("text").GetString() + '\n';
+          if (id % 5 == 1) {
+            for (int other = 1; other <= kCount; ++other) {
+              if (waiting[static_cast<std::size_t>(other)] != nullptr) {
+                put(other);
+              }
+            }
+            Run(state, "collectgarbage()");
+          }
+        };
+        for (int turn = 0; turn < 6; ++turn) {
+          Run(state, "collectgarbage(1000000) many = {}");
+          for (int id = 1; id <= kCount; ++id) {
+            LuaObject userdata;
+            const scfa::RRef ref = userdata.AssignNewUserData(&state, &CountedType::Instance());
+            static_cast<Counted*>(ref.mObj)->id = id;
+            state.GetGlobals().SetObject("two", userdata);
+            Run(state, "many[" + std::to_string(id) + "] = two two = {}");
+            userdata.SetMetaTable(state.GetGlobal("two"));
+            waiting[static_cast<std::size_t>(id)] = static_cast<GCObject*>(userdata.m_object.value.p);
+          }
+          Run(state, "two = nil many = nil");
+          Run(state, turn % 2 == 0 ? "held = nil collectgarbage()" : "collectgarbage() held = nil collectgarbage()");
+          Run(state, "look()");
+          record += std::string(state.GetGlobal("text").GetString()) + ' ' +
+            std::to_string(state.GetCState()->l_G->nblocks) + '\n';
+        }
+        sOnFinalize = nullptr;
+      });
+      EXPECT_EQ(differences, 0) << first;
+      seen.push_back(record);
+    }
+    EXPECT_TRUE(seen[0].contains("vb-")) << "no finalizer found a weak table that kept a waiting userdata";
+    for (std::size_t mode = 1; mode < seen.size(); ++mode) {
+      EXPECT_EQ(seen[0], seen[mode]) << "mode " << mode;
+    }
+  }
+
   // A closing state takes the userdata that wait for their finalizer off their list, and the last finalizer collects.
   TEST_F(
     LuaGcUpdate,
     ACollectionWhileTheStateCloses
   )
   {
-    std::vector<int> heap[2];
-    for (int update = 0; update < 2; ++update) {
-      moho::lua_GcUpdate = update != 0;
+    std::vector<int> heap[3];
+    for (int way = 0; way < 3; ++way) { // the plain collector, the parallel one, the one that updates
+      moho::sim_Workers = way == 0 ? 0 : 3;
+      moho::lua_GcSideMarks = way != 0;
+      moho::lua_GcUpdate = way == 2;
       sFinalized.clear();
       const int differences = Compared([&](LuaState&) {
-        for (int turn = 0; turn < 4; ++turn) {
-          constexpr int kCount = 300;
+        for (int turn = 0; turn < 6; ++turn) {
+          const int count = turn % 2 == 0 ? 300 : 14000;
           {
             LuaState closing(LuaState::LIB_BASE);
             Run(closing, "held = {} many = {} for i = 1, 5000 do many[i] = { { i } } end");
             LuaObject held = closing.GetGlobal("held");
-            for (int id = 1; id <= kCount; ++id) {
+            for (int id = 1; id <= count; ++id) {
               LuaObject userdata;
               const scfa::RRef ref = userdata.AssignNewUserData(&closing, &CountedType::Instance());
               static_cast<Counted*>(ref.mObj)->id = id;
@@ -998,20 +1524,24 @@ namespace
             Run(closing, "for i = 1, 10 do many[i] = nil collectgarbage() end");
             const std::size_t before = sFinalized.size();
             sOnFinalize = [&, before](int) {
-              if (sFinalized.size() == before + kCount) {
+              const std::size_t done = sFinalized.size() - before;
+              if (
+                done == static_cast<std::size_t>(count) || (turn > 1 && done == static_cast<std::size_t>(count) / 2u)
+              ) {
                 Run(closing, "for i = 1, 5 do for k = 1, 900 do many[k] = { { k } } end collectgarbage() end");
-                heap[update].push_back(static_cast<int>(closing.GetCState()->l_G->nblocks));
+                heap[way].push_back(static_cast<int>(closing.GetCState()->l_G->nblocks));
               }
             };
           }
           sOnFinalize = nullptr;
         }
-        heap[update].insert(heap[update].end(), sFinalized.begin(), sFinalized.end());
+        heap[way].insert(heap[way].end(), sFinalized.begin(), sFinalized.end());
       });
       EXPECT_EQ(differences, 0) << first;
     }
-    EXPECT_EQ(heap[0], heap[1]);
-    EXPECT_GE(Stats().fullMarks, 8); // for each state its first, and one while it closes
+    EXPECT_TRUE(Same(heap[0], heap[1]));
+    EXPECT_TRUE(Same(heap[0], heap[2]));
+    EXPECT_GE(Stats().fullMarks, 12); // for each state its first, and one while it closes
     EXPECT_EQ(Stats().failures, 0);
   }
 
@@ -1193,7 +1723,7 @@ namespace
         0
       ) << first;
     }
-    EXPECT_EQ(heap[0], heap[1]);
+    EXPECT_TRUE(Same(heap[0], heap[1]));
     EXPECT_GE(Stats().collections, 6 * 3);
     EXPECT_EQ(Stats().failures, 0);
   }

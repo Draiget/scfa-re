@@ -123,8 +123,8 @@ namespace
 
     struct HeapBoundaries
     {
-      // Read by the link sites on any thread (the user Lua state links on the main thread);
-      // every other member is touched only by the thread running the heap this names.
+      // Read by the link sites on any thread (the user Lua state links on the main thread); every other member is
+      // touched only by the thread running the heap this names, so only that heap's sweep gives it back (`Forget`).
       std::atomic<const global_State*> g{nullptr};
       std::array<std::vector<GCObject*>, kListCount> survivors; // from the last sweep, in list order
       std::array<std::vector<GCObject*>, kListCount> linked;    // linked at the head since, oldest first
@@ -149,15 +149,6 @@ namespace
       return nullptr;
     }
 
-    inline HeapBoundaries& AllocateBoundaries(
-      const global_State* const g
-    ) noexcept
-    {
-      const int idx = moho::IsSimThread() ? 0 : 1;
-      sBoundaries[idx].g.store(g, std::memory_order_relaxed);
-      return sBoundaries[idx];
-    }
-
     void Forget(
       const global_State* const g
     ) noexcept
@@ -166,12 +157,34 @@ namespace
       if (b == nullptr) {
         return;
       }
-      b->g.store(nullptr, std::memory_order_relaxed);
       for (int list = 0; list < kListCount; ++list) {
         b->survivors[list].clear();
         b->linked[list].clear();
         b->countdown[list] = kObjectsPerBoundary;
       }
+      b->g.store(nullptr, std::memory_order_release); // last: from here on another heap may take it
+    }
+
+    /// Empty boundaries for `g` after a sweep on this thread; null when both belong to other heaps, or for a heap this
+    /// thread sweeps only once in a while (the rules' one), which would keep them from the sim's or the interface's.
+    [[nodiscard]] inline HeapBoundaries* ClaimBoundaries(
+      const global_State* const g
+    ) noexcept
+    {
+      static thread_local const global_State* tLast = nullptr;
+      const bool again = std::exchange(tLast, g) == g;
+      Forget(g);
+      if (!again && g->globalUserData == nullptr) {
+        return nullptr;
+      }
+      const std::size_t own = moho::IsSimThread() ? 0u : 1u;
+      for (const std::size_t index : {own, 1u - own}) {
+        const global_State* none = nullptr;
+        if (sBoundaries[index].g.compare_exchange_strong(none, g, std::memory_order_acquire)) {
+          return &sBoundaries[index];
+        }
+      }
+      return nullptr;
     }
 
     /// `object` was just linked at the head of `list`: remember every Nth one.
