@@ -23,7 +23,7 @@ namespace
         function GetSystemTimeSeconds() return time end
         function AddChatText(text) table.insert(said, text) end
         function UpdateGame() updates = updates + 1 end
-        function TryLaunch() launches = launches + 1 end
+        function TryLaunch(...) launches, launchedWith = launches + 1, arg end
         function OnModsChanged() end
         function UpdateClientModStatus(uids) took = uids end
         function FindNameForID(id) return names[id] end
@@ -202,6 +202,22 @@ namespace
     // With the launch nothing is given any more.
     Run("stops = 0 lobbyComm:GameLaunched()");
     EXPECT_TRUE(Bool("return stops == 1 and launched"));
+  }
+
+  // FAF's lobby presses Launch again by itself with more to say: once a random map is chosen, that it is
+  // (FAForever/fa#7524). A hook that kept that to itself would have it choose the next map, for ever.
+  TEST_F(
+    LuaLobbyLanFiles,
+    TheLaunchGetsAllThatFafsLobbyHandsOn
+  )
+  {
+    Run("Host({}) TryLaunch(true, 'chosen')");
+    EXPECT_TRUE(Bool("return launchedWith[1] == true and launchedWith[2] == 'chosen'"));
+    Run("TryLaunch(nil, 'chosen')");
+    EXPECT_TRUE(Bool("return launchedWith[1] == nil and launchedWith[2] == 'chosen'"));
+    Run("TryLaunch(false)");
+    EXPECT_TRUE(Bool("return launchedWith[1] == false and launchedWith[2] == nil"));
+    EXPECT_EQ(Num("return launches"), 3);
   }
 
   TEST_F(
