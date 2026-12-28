@@ -16,12 +16,15 @@ The engine draws through `scfa::gal`, the GPG abstraction layer. The shipped bin
 
 Players pick it under Options, Video, **Graphics API**: Automatic, Direct3D 9, Direct3D 11, Direct3D 12 or Vulkan. The choice is stored as the option `graphics_api` (`auto`, `d3d9`, `d3d11`, `d3d12`, `vulkan`; default `auto`) in the profile's options, like `vsync`.
 
+Linux, macOS and Android have Vulkan alone, so the option is not shown there. A choice that the build does not have, in the profile or as a switch, counts as Automatic, and the log says so (`src/moho/app/RendererChoice.h`).
+
 | Choice | Renderers tried, in order |
 |---|---|
 | `auto`, unset, unknown value (x64) | Direct3D 12, Vulkan, Direct3D 11, Direct3D 9 |
 | `auto`, unset, unknown value (x86) | Direct3D 11, Vulkan, Direct3D 12, Direct3D 9 (see [Known issues](#known-issues)) |
 | `d3d12` / `vulkan` / `d3d11` | That one, then Direct3D 9 |
 | `d3d9` | Direct3D 9 |
+| any, on Linux, macOS and Android | Vulkan |
 
 - **Command line wins:** `/d3d9`, `/d3d11`, `/d3d12`, `/vulkan` override the option the same way; `/D3D10` is tried alone.
 - **Fallback:** a renderer counts once its device is created and set up. One that cannot start is logged with the reason, and the next is tried with the same window settings (`CScApp::CreateDevice`, order from `RendererAttemptOrder`).

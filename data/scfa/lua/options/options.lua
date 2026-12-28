@@ -9,6 +9,9 @@
 -- /vulkan, /D3D10) overrides the option, and a chosen renderer that cannot
 -- start falls back to Direct3D 9.
 --
+-- The entry, FAF's too, shows only the renderers this build has (ScfaRenderers); with a single one, as on Linux,
+-- macOS and Android, there is nothing to choose and the entry is left out.
+--
 -- FAF's own options.lua may carry these entries (issue #327); an entry whose key
 -- is already in the tab is left out here, so it shows once, with FAF's text.
 --
@@ -141,6 +144,35 @@ do
                 end
             end
             table.insert(video.items, position, card)
+        end
+    end
+end
+
+-- After the card, which takes its place from the Graphics API's.
+do
+    local renderers = rawget(_G, 'ScfaRenderers')
+    local items = options and options.video and options.video.items
+    if renderers and items then
+        local built, count = { auto = true }, 0
+        for _, key in renderers() do
+            built[key] = true
+            count = count + 1
+        end
+        for index, item in items do
+            if item.key == 'graphics_api' then
+                if count < 2 then
+                    table.remove(items, index)
+                else
+                    local states = {}
+                    for _, state in item.custom.states do
+                        if built[state.key] then
+                            table.insert(states, state)
+                        end
+                    end
+                    item.custom.states = states
+                end
+                break
+            end
         end
     end
 end
