@@ -4576,6 +4576,32 @@
   },
   {
    "names": [
+    "ren_RayRoofs"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "`ren_RayAo` and `ren_RayBounce`: which rays are traced. 1: a map keeps how high the ray-traced scene reaches in cells over the map (ground and meshes apart, everything rounded up), and a ray that stays above every cell it crosses isn't traced, as it would meet nothing; a point none of whose rays can meet anything also traces no ray up to the ground and looks up no sun shadow. The picture is the same. 0: every ray is traced, as before",
+   "group": "Shadows"
+  },
+  {
+   "names": [
+    "ren_AoReadOnce"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "`ren_RayAo`: 1 reads the depths around a point once for its normal and its roughness, 0 once for each, as before. The picture is the same",
+   "group": "Ambient occlusion"
+  },
+  {
+   "names": [
     "ren_Ao"
    ],
    "kind": "console variable",

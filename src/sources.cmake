@@ -1195,7 +1195,9 @@ set(SCFA_ENGINE_SOURCES
   moho/render/GpuPathSettings.cpp
   moho/render/RenderInfo.cpp
   moho/render/LightLayer.cpp
+  moho/render/RayKernels.cpp
   moho/render/RayPoints.cpp
+  moho/render/RayRoofs.cpp
   moho/render/RayScene.cpp
   moho/render/Shadow.cpp
   moho/render/shadow/ShadowEffectPatch.cpp

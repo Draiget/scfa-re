@@ -271,8 +271,10 @@ set_tests_properties(hidden_units PROPERTIES LABELS "Render")
 
 # Added in our engine implementation (ren_RayPoints): how many points the ray-traced passes trace over a view, and the
 # real HLSL that brings them to its pixels, on a software Direct3D 11 device (WARP) over boxes and hills placed by hand
-# (src/moho/render/RayPoints.h, RayPointsShader.h).
-add_executable(scfa_ray_points_tests EXCLUDE_FROM_ALL render/RayPointsGridTests.cpp render/RayPointsTests.cpp)
+# (src/moho/render/RayPoints.h, RayPointsShader.h). RayRoofsTests.cpp: the rays left out because nothing is in their way
+# (ren_RayRoofs, src/moho/render/RayRoofs.h) followed through every triangle of a scene.
+add_executable(scfa_ray_points_tests EXCLUDE_FROM_ALL render/RayPointsGridTests.cpp render/RayPointsTests.cpp
+               render/RayRoofsTests.cpp ${CMAKE_SOURCE_DIR}/src/moho/render/RayRoofs.cpp)
 target_include_directories(scfa_ray_points_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
 target_compile_features(scfa_ray_points_tests PRIVATE cxx_std_20)
 target_link_libraries(scfa_ray_points_tests PRIVATE gtest_main d3d11 d3dcompiler)

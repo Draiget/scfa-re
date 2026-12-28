@@ -52,6 +52,7 @@ Each switch with the first sentence of its row. The whole row, with its measurem
 | `ren_RayBuildBudget` | While the ray-traced scene is built: the most triangles of meshes seen for the first time that are built into the ray scene in one frame (about 2.5 ms of render thread)<br><sub>Default: 24000 · At start: `/con` · Applies: live</sub> |
 | `ren_RayPoints` | `ren_RayAo` and `ren_RayBounce` on a view larger than 1920x1080: how many points the two passes trace<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `ren_RayPointsMax` | `ren_RayPoints`: about how many points each of the two passes traces at most<br><sub>Default: 518400 · At start: `/con` · Applies: live</sub> |
+| `ren_RayRoofs` | `ren_RayAo` and `ren_RayBounce`: which rays are traced<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `ren_RayTerrainStep` | The traced ground takes one height sample every this many cells<br><sub>Default: 0 · At start: `/con` · Applies: live</sub> |
 | `ren_RayTracing` | Direct3D 12 and Vulkan on GPUs with inline ray queries (DXR 1.1 / `VK_KHR_ray_query`): whether the device sets ray tracing up<br><sub>Default: 0 (a phone or tablet, `ren_DeviceClass`: -1) · At start: `/con` · Applies: at device creation</sub> |
 | `ren_RayViewBatch` | With a ray-traced option on, a frame without a shadow map (shadows off, or the view zoomed out past them) builds the ray-traced scene from the meshes the view gathers for its own drawing, instead of gathering the view a ...<br><sub>Default: 1 · At start: `/con` · Applies: each frame</sub> |
@@ -140,6 +141,7 @@ Each switch with the first sentence of its row. The whole row, with its measurem
 | `ren_AOPlaneTolerance` | GTAO: how much the surface may bend (change of its slope) inside the smoothing's reach before the wide taps stop counting<br><sub>Default: 0.35 · At start: `/con` · Applies: live</sub> |
 | `ren_AoRadius` | How far, in world units, a surface looks for occluders<br><sub>Default: 2.0 · At start: `/con` · Applies: live</sub> |
 | `ren_AORadius`<br>`ren_AOIntensity`<br>`ren_AOPower` | GTAO: reach in world units, strength, contrast<br><sub>Default: 1.5 / 1 / 1.6 · At start: `/con` · Applies: live</sub> |
+| `ren_AoReadOnce` | `ren_RayAo`: 1 reads the depths around a point once for its normal and its roughness, 0 once for each, as before<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `ren_AOSmoothReach` | GTAO: world units the last blur reaches over smooth ground to average away the pattern of a coarse terrain mesh's triangles<br><sub>Default: 1.5 · At start: `/con` · Applies: live</sub> |
 | `ren_AoSunShare` | Ambient occlusion (`ren_Ao`, and GTAO on Direct3D 12 and Vulkan): the share of a sunlit surface's light that is the sun's and that occlusion leaves alone<br><sub>Default: 0.75 · At start: `/con` · Applies: live</sub> |
 | `ren_AOTapInterp` | GTAO: 1 reads the depth at each search tap's own screen position, interpolated between the four texels (exact on a plane)<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
