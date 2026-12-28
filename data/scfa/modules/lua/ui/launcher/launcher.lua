@@ -826,12 +826,21 @@ local function BuildOnlinePage(launcher, page)
 
     -- Signed out or signing in: one card in the middle, as high as a low window lets it.
     local signIn = Theme.Panel(page, C.panel, C.line)
-    LayoutHelpers.SetDimensions(signIn, 560, low and 286 or 420)
+    LayoutHelpers.SetDimensions(signIn, 580, low and 304 or 420)
     LayoutHelpers.AtCenterIn(signIn, page, low and 0 or 20)
     Theme.Brackets(signIn, C.accent, true)
     view.signIn = signIn
-    local at = low and { head = 16, text = 44, code = 66, url = 108, note = 126, page = 148, server = 192, button = 14 } or
-        { head = 70, text = 106, code = 134, url = 186, note = 208, page = 240, server = 292, button = 26 }
+    local at = low and { head = 14, text = 40, code = 76, url = 114, note = 132, page = 168, server = 208, button = 14 } or
+        { head = 70, text = 102, code = 140, url = 186, note = 206, page = 244, server = 296, button = 26 }
+    local function SignParagraph(size, color, top)
+        local para = Theme.Paragraph(signIn, size, color)
+        para.centered = true
+        para.maxLines = 2
+        LayoutHelpers.AtLeftIn(para, signIn, 24)
+        LayoutHelpers.AtRightIn(para, signIn, 24)
+        LayoutHelpers.AtTopIn(para, signIn, top)
+        return para
+    end
     if not low then
         local signIcon = Theme.Icon(signIn, 'user', 30, C.accent, 1.6)
         LayoutHelpers.AtHorizontalCenterIn(signIcon, signIn)
@@ -840,9 +849,7 @@ local function BuildOnlinePage(launcher, page)
     view.signHead = Theme.Title(signIn, T('Sign in to FAF'), 18)
     LayoutHelpers.AtHorizontalCenterIn(view.signHead, signIn)
     LayoutHelpers.AtTopIn(view.signHead, signIn, at.head)
-    view.signText = Theme.Text(signIn, '', 13, C.muted)
-    LayoutHelpers.AtHorizontalCenterIn(view.signText, signIn)
-    LayoutHelpers.AtTopIn(view.signText, signIn, at.text)
+    view.signText = SignParagraph(13, C.muted, at.text)
     view.signCode = Theme.Title(signIn, '', 30, C.accent)
     LayoutHelpers.AtHorizontalCenterIn(view.signCode, signIn)
     LayoutHelpers.AtTopIn(view.signCode, signIn, at.code)
@@ -851,9 +858,7 @@ local function BuildOnlinePage(launcher, page)
     view.signUrl.Width:Set(function() return signIn.Width() - Scale(60) end)
     LayoutHelpers.AtLeftIn(view.signUrl, signIn, 30)
     LayoutHelpers.AtTopIn(view.signUrl, signIn, at.url)
-    view.pageNote = Theme.Text(signIn, '', 12, C.muted)
-    LayoutHelpers.AtHorizontalCenterIn(view.pageNote, signIn)
-    LayoutHelpers.AtTopIn(view.pageNote, signIn, at.note)
+    view.pageNote = SignParagraph(12, C.muted, at.note)
     view.signButton = Theme.Button(signIn, T('Sign in with FAF'), function()
         local status = FafOnline_Status()
         if status.signIn == 'waiting' or status.signIn == 'working' then
@@ -862,7 +867,7 @@ local function BuildOnlinePage(launcher, page)
             FafOnline_SignIn()
         end
         launcher:Refresh()
-    end, 'primary', { width = 220, icon = 'external' })
+    end, 'primary', { width = 240, icon = 'external' })
     LayoutHelpers.AtHorizontalCenterIn(view.signButton, signIn)
     LayoutHelpers.AtBottomIn(view.signButton, signIn, at.button)
     -- Which FAF server: the main one or FAF's test server, each with a sign-in of its own (FafOnline_SetServer). A
@@ -892,25 +897,25 @@ local function BuildOnlinePage(launcher, page)
         end
         for i, way in Servers.kRegions do
             local region = way.key
-            local choice = Row(table.getn(Servers.kRegions), i, T(way.button), at.server - 78, function()
+            local choice = Row(table.getn(Servers.kRegions), i, T(way.button), at.server - (low and 94 or 90), function()
                 launcher:SetServer(Servers.Named(Servers.Base(launcher:ServerName()), region))
             end)
             choice.region = region
             table.insert(view.regionChoices, choice)
         end
-        for _, line in { { T('Connect through'), 98, C.muted },
-            { T('Same FAF server, account and games. Use the relay if FAF hangs in Russia.'), 38, C.subtle } } do
-            local text = Theme.Text(signIn, line[1], 12, line[3])
-            LayoutHelpers.AtHorizontalCenterIn(text, signIn)
-            LayoutHelpers.AtTopIn(text, signIn, at.server - line[2])
-            table.insert(view.regionTexts, text)
-        end
+        local connectText = Theme.Text(signIn, T('Connect through'), 12, C.muted)
+        LayoutHelpers.AtHorizontalCenterIn(connectText, signIn)
+        LayoutHelpers.AtTopIn(connectText, signIn, at.server - (low and 114 or 110))
+        table.insert(view.regionTexts, connectText)
+        local relayNote = SignParagraph(12, C.subtle, at.server - (low and 52 or 50))
+        relayNote:SetText(T('Same FAF server, account and games. Use the relay if FAF hangs in Russia.'))
+        table.insert(view.regionTexts, relayNote)
     end
     -- Under the address: open it again, or copy it for a browser of the player's choosing.
     view.openPage = Theme.Button(signIn, T('Open the page again'), function()
         FafOnline_OpenSignInPage()
         launcher:Refresh()
-    end, 'secondary', { width = 210, icon = 'external' })
+    end, 'secondary', { width = 230, icon = 'external' })
     view.openPage.Right:Set(function() return signIn.Left() + signIn.Width() / 2 - Scale(6) end)
     LayoutHelpers.AtTopIn(view.openPage, signIn, at.page)
     view.copyLink = Theme.Button(signIn, T('Copy link'), function()
@@ -919,7 +924,7 @@ local function BuildOnlinePage(launcher, page)
             view.copiedAt = GetSystemTimeSeconds()
             view.copyLink:SetLabel(T('Copied'))
         end
-    end, 'secondary', { width = 210, icon = 'copy' })
+    end, 'secondary', { width = 230, icon = 'copy' })
     view.copyLink.Left:Set(function() return signIn.Left() + signIn.Width() / 2 + Scale(6) end)
     LayoutHelpers.AtTopIn(view.copyLink, signIn, at.page)
 
@@ -1244,7 +1249,7 @@ local function RefreshOnline(launcher)
         end
         if haveCode then
             Theme.SetText(view.signHead, '')
-            Theme.SetText(view.signText, T('Approve the sign-in in your browser. It shows this code:'))
+            view.signText:SetText(T('Approve the sign-in in your browser. It shows this code:'))
             Theme.SetText(view.signCode, status.code)
             Theme.SetText(view.signUrl, status.url)
             -- How the hand-off to the browser went (the engine opens the page when the code comes).
@@ -1258,13 +1263,12 @@ local function RefreshOnline(launcher)
             elseif pageOpen ~= '' then
                 note, color = T("Your browser didn't open: %s. Copy the link into it.", pageOpen), C.bad
             end
-            Theme.SetText(view.pageNote, note)
-            Theme.SetColor(view.pageNote, color)
+            view.pageNote:SetText(note, color)
             view.signButton:SetLabel(T('Cancel'))
         else
-            Theme.SetText(view.pageNote, '')
+            view.pageNote:SetText('')
             Theme.SetText(view.signHead, waiting and T('Asking FAF') or T('Sign in to FAF'))
-            Theme.SetText(view.signText, status.message ~= '' and status.message or
+            view.signText:SetText(status.message ~= '' and status.message or
                 T("Your browser opens FAF's page; the game signs in once you approve."))
             Theme.SetText(view.signCode, '')
             Theme.SetText(view.signUrl, '')

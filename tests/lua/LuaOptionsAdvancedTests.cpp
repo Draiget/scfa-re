@@ -312,7 +312,8 @@ namespace
     Run(
       "data = { video = { items = { Item('vsync', { tip = 'engine tip' }), Item('hdr', { tip = 'English tip' }),"
       " Item('render_scale_fps'), Item('plain_row') } },"
-      " gameplay = { items = { Item('factory_preorders', { tip = 'Factory tip' }) } } }"
+      " gameplay = { items = { Item('factory_preorders', { tip = 'Factory tip' }),"
+      " Item('custom_tip_row', { tip = 'Custom tip' }) } } }"
       " __language = 'us' ScfaTranslateRows(data) tips = tooltipModule.Tooltips"
     );
     EXPECT_EQ(Str("return tips.options_vsync.description"), "FAF's own text");
@@ -320,6 +321,7 @@ namespace
     EXPECT_EQ(Str("return tips.options_hdr.title"), "hdr");
     EXPECT_EQ(Str("return tips.options_hdr.description"), "English tip");
     EXPECT_EQ(Str("return tips.options_factory_preorders.description"), "Factory tip");
+    EXPECT_EQ(Str("return tips.options_custom_tip_row.description"), "Custom tip");
     // a row with help in the help module only
     EXPECT_EQ(Str("return tips.options_render_scale_fps.description"), Str("return help.Help('render_scale_fps')"));
     EXPECT_NE(Str("return tips.options_render_scale_fps.description"), "");
@@ -329,7 +331,8 @@ namespace
     EXPECT_EQ(Str("return tips.options_hdr.description"), Str("return help.Translated('hdr')"));
     EXPECT_NE(Str("return tips.options_hdr.description"), "English tip");
     EXPECT_EQ(Str("return tips.options_hdr.title"), Str("return help.Title('hdr')"));
-    EXPECT_EQ(Str("return tips.options_factory_preorders.description"), "Factory tip"); // no French text: its tip
+    EXPECT_EQ(Str("return tips.options_factory_preorders.description"), Str("return help.Translated('factory_preorders')"));
+    EXPECT_EQ(Str("return tips.options_custom_tip_row.description"), "Custom tip"); // no French text: its tip
     EXPECT_EQ(Str("return tips.options_vsync.description"), "FAF's own text");
   }
 
@@ -349,6 +352,10 @@ namespace
       Bool("return string.find(Tooltips.options_display_monitor.description, 'full screen', 1, true) ~= nil")
     );
     EXPECT_EQ(Str("return Tooltips.options_windowed_menu.title"), "Windowed Menu & Lobby");
+    EXPECT_EQ(
+      Str("return Tooltips.options_replay_keyframe_budget.title"),
+      "<LOC OPTIONS_REPLAY_KEYFRAME_BUDGET_TITLE>Replay keyframe cache (MB)"
+    );
     Run("english = Tooltips.options_splat_budget_tier.description __language = 'de'");
     EXPECT_EQ(Str("return Tooltips.options_display_monitor.title"), "Bildschirm");
     EXPECT_EQ(
@@ -361,7 +368,11 @@ namespace
     );
     EXPECT_EQ(
       Str("return Tooltips.options_replay_keyframe_budget.title"),
-      "<LOC OPTIONS_REPLAY_KEYFRAME_BUDGET_TITLE>Replay keyframe cache (MB)"
+      Str("return help.Title('replay_keyframe_budget')")
+    );
+    EXPECT_EQ(
+      Str("return Tooltips.options_secondary_adapter.title"),
+      "<LOC OPTIONS_0147>Secondary Adapter"
     );
     // without the help module: the entry's own text
     Run("helpBroken = true");

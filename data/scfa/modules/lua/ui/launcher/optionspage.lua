@@ -40,8 +40,16 @@ local function CopyTable(source)
     return copy
 end
 
-local function Text(value)
-    return LOC(value or '')
+function Text(value)
+    local s = value or ''
+    if string.sub(s, 1, 5) == '<LOC ' then
+        return LOC(s)
+    end
+    local translated = T(s)
+    if translated ~= s then
+        return translated
+    end
+    return LOC(s)
 end
 
 --- An option's help in the player's language: FAF's tooltip (options_<key>, translated by the game's own LOC), else
