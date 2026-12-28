@@ -2092,7 +2092,8 @@ namespace
     );
     // a switch to a profile that chose another look: the look follows and the menus are built again, once
     Run(R"(
-      threads, applied, rebuilt, reopened = {}, 0, 0, 0
+      threads, applied, rebuilt = {}, 0, 0
+      reopened = 0
       function ForkThread(fn) table.insert(threads, fn) end
       function WaitSeconds() end
       local baseImport = import
@@ -2112,11 +2113,11 @@ namespace
     EXPECT_EQ(
       Str(
         "chosenLook = 'metal' local look = Fresh() look.Name() chosenLook = 'modern' look.FollowProfile() "
-        "threads[1]() look.FollowProfile() threads[2]() return look.Name() .. ' ' .. applied .. ' ' .. rebuilt .. ' ' "
-        ".. reopened"
+        "threads[1]() look.FollowProfile() threads[2]() return look.Name() .. ' ' .. applied .. ' ' .. rebuilt"
       ),
-      "modern 1 1 1"
+      "modern 1 1"
     );
+    EXPECT_EQ(Num("return reopened"), 1.0);
   }
 
   // gamemenu.lua OwnOptions: ours with the remastered look on or off; the game's own Options and Key bindings only
