@@ -1673,29 +1673,29 @@ TEST(
   using scfa::online::OwnNetwork;
 
   const std::vector<OwnNetwork> networks = {
-    {0xAC100002, 24, true, true},   // 172.16.0.2: VPN default route
-    {0xAC185001, 20, false, true},  // 172.24.80.1: WSL virtual switch
-    {0xC0A8012A, 24, true, false},  // 192.168.1.42: physical Wi-Fi
+    {0xC6336402, 24, true, true},   // 198.51.100.2: VPN default route
+    {0xCB007101, 20, false, true},  // 203.0.113.1: WSL virtual switch
+    {0xC000022A, 24, true, false},  // 192.0.2.42: physical Wi-Fi
     {0x7F000001, 8, false, false},  // 127.0.0.1: loopback (filtered)
-    {0xA9FE0102, 16, false, false}, // 169.254.1.2: link-local (filtered)
-    {0xC0A8012A, 24, true, false},  // duplicate
+    {0xA9FE0102, 16, false, false}, // link-local (filtered)
+    {0xC000022A, 24, true, false},  // duplicate
   };
-  const std::vector<std::string> ordered = OrderPhoneShareAddresses(networks, "172.16.0.2");
+  const std::vector<std::string> ordered = OrderPhoneShareAddresses(networks, "198.51.100.2");
   ASSERT_EQ(ordered.size(), 3u);
-  EXPECT_EQ(ordered[0], "192.168.1.42");
-  EXPECT_EQ(ordered[1], "172.16.0.2");
-  EXPECT_EQ(ordered[2], "172.24.80.1");
+  EXPECT_EQ(ordered[0], "192.0.2.42");
+  EXPECT_EQ(ordered[1], "198.51.100.2");
+  EXPECT_EQ(ordered[2], "203.0.113.1");
 
   const std::vector<OwnNetwork> physicals = {
-    {0x0A000005, 24, false, false}, // 10.0.0.5: physical without gateway
-    {0xC0A8010A, 24, true, false},  // 192.168.1.10: physical with gateway
-    {0xC0A8012A, 24, true, false},  // 192.168.1.42: physical primary
+    {0xC6336405, 24, false, false}, // 198.51.100.5: physical without gateway
+    {0xC000020A, 24, true, false},  // 192.0.2.10: physical with gateway
+    {0xC000022A, 24, true, false},  // 192.0.2.42: physical primary
   };
-  const std::vector<std::string> physicalOrdered = OrderPhoneShareAddresses(physicals, "192.168.1.42");
+  const std::vector<std::string> physicalOrdered = OrderPhoneShareAddresses(physicals, "192.0.2.42");
   ASSERT_EQ(physicalOrdered.size(), 3u);
-  EXPECT_EQ(physicalOrdered[0], "192.168.1.42");
-  EXPECT_EQ(physicalOrdered[1], "192.168.1.10");
-  EXPECT_EQ(physicalOrdered[2], "10.0.0.5");
+  EXPECT_EQ(physicalOrdered[0], "192.0.2.42");
+  EXPECT_EQ(physicalOrdered[1], "192.0.2.10");
+  EXPECT_EQ(physicalOrdered[2], "198.51.100.5");
 }
 
 TEST_F(

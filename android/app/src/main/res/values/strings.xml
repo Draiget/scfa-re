@@ -73,7 +73,7 @@
     <string name="share_searching">Searching… Start scfa-re on PC: Options → Share to phone</string>
     <string name="share_tap_pc">Tap your PC below, then enter the 6-digit PIN shown in scfa-re on its screen</string>
     <string name="share_address_label">Address (host:port)</string>
-    <string name="share_address_hint">192.168.0.10:53318</string>
+    <string name="share_address_hint">IP address:53318</string>
     <string name="share_pin_label">PIN shown in scfa-re on your PC</string>
     <string name="share_pin_hint">6-digit PIN from PC</string>
     <string name="share_destination">To: %1$s</string>

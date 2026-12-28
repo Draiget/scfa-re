@@ -73,7 +73,7 @@
     <string name="share_searching">Поиск… Запустите scfa-re на ПК: Настройки → На телефон</string>
     <string name="share_tap_pc">Нажмите на свой ПК ниже и введите 6-значный PIN с экрана scfa-re</string>
     <string name="share_address_label">Адрес (хост:порт)</string>
-    <string name="share_address_hint">192.168.0.10:53318</string>
+    <string name="share_address_hint">IP-адрес:53318</string>
     <string name="share_pin_label">PIN с экрана scfa-re на ПК</string>
     <string name="share_pin_hint">6 цифр PIN с ПК</string>
     <string name="share_destination">Куда: %1$s</string>
