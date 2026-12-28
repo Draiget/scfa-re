@@ -573,6 +573,14 @@ add_test(NAME mouse_button_state COMMAND scfa_mouse_button_state_tests)
 set_tests_properties(mouse_button_state PROPERTIES LABELS "Shell")
 add_subdirectory("${PROJECT_SOURCE_DIR}/tests/shell/scripted-input" "${CMAKE_BINARY_DIR}/tests/scripted-input")
 
+# The code of each key that types a sign, on keyboards of several languages (src/platform/sdl/TypingKeys.h).
+add_executable(scfa_typing_keys_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/shell/TypingKeysTests.cpp")
+target_include_directories(scfa_typing_keys_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_link_libraries(scfa_typing_keys_tests PRIVATE SDL3::Headers gtest_main)
+set_target_properties(scfa_typing_keys_tests PROPERTIES FOLDER "Tests/Shell")
+add_test(NAME typing_keys COMMAND scfa_typing_keys_tests)
+set_tests_properties(typing_keys PROPERTIES LABELS "Shell")
+
 # Which ways to close the game ask first (src/platform/shell/QuitRequest.h, issue #881): header-only, no window.
 add_executable(scfa_quit_request_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/shell/QuitRequestTests.cpp")
 target_include_directories(scfa_quit_request_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
