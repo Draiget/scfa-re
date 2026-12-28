@@ -123,6 +123,7 @@ add_executable(scfa_lua_tests EXCLUDE_FROM_ALL
   LuaLobbyMapTests.cpp
   LuaLauncherJoinModsTests.cpp
   LuaEscQuitTests.cpp
+  LuaFastBuiltinsTests.cpp
   LuaCampaignBriefingTests.cpp
   LuaCampaignTests.cpp
   LuaCoopHostTests.cpp

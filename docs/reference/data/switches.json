@@ -219,6 +219,30 @@
   },
   {
    "names": [
+    "lua_FastBuiltins"
+   ],
+   "kind": "console variable",
+   "area": "Lua",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live (next Lua call)",
+   "text": "With `lua_LeanInterpreter`: a call of the built-in `type`, `next`, `math.floor` or `math.abs` runs in the interpreter without a call frame. The same results, invocation counts and stack slots; an unusual argument, a call or return hook or a full stack takes the call. 0: calls them"
+  },
+  {
+   "names": [
+    "lua_InlineNext"
+   ],
+   "kind": "console variable",
+   "area": "Lua",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live (next Lua call)",
+   "text": "With `lua_LeanInterpreter`: a `for ... in next` or `pairs` loop takes the next pair from the table in the interpreter instead of calling the C function `next`. The same order, keys and errors. 0: calls it"
+  },
+  {
+   "names": [
     "lua_FastBindings"
    ],
    "kind": "console variable",

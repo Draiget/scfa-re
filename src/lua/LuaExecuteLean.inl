@@ -636,6 +636,13 @@ op_TailCall:
     }
     const int nresults = LuaGetArgC(i) - 1;
 
+    if (ra->tt == LUA_CFUNCTION && LuaInlineBuiltinCall(L, ra, nresults)) { // lua_FastBuiltins
+      if (nresults >= 0) {
+        L->top = L->ci->top;
+      }
+      SCFA_LEAN_NEXT();
+    }
+
     StkId firstResult = nullptr;
     Proto* const leanProto = (ra->tt == LUA_TFUNCTION) ? static_cast<GCObject*>(ra->value.p)->cl.l.p : nullptr;
     if (

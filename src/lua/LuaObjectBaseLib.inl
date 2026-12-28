@@ -1422,6 +1422,32 @@ namespace moho
   );
 
   /**
+   * Added in our engine implementation: `lua_InlineNext`, with `lua_ThreadedDispatch` or `lua_LeanInterpreter`: a
+   * generic `for` over a table takes `next`'s step itself (LuaInlineNextCall).
+   */
+  bool lua_InlineNext = true;
+
+  TConVar<bool> gTConVar_lua_InlineNext(
+    "lua_InlineNext",
+    "A generic for over a table reads the next key and value itself instead of calling the function next (the same "
+    "order and results).",
+    &lua_InlineNext
+  );
+
+  /**
+   * Added in our engine implementation: `lua_FastBuiltins`, with `lua_LeanInterpreter`: a call of the built-in type,
+   * next, math.floor or math.abs is made in place, without a call frame (LuaInlineBuiltinCall).
+   */
+  bool lua_FastBuiltins = true;
+
+  TConVar<bool> gTConVar_lua_FastBuiltins(
+    "lua_FastBuiltins",
+    "With lua_LeanInterpreter, run calls of the built-ins type, next, math.floor and math.abs inside the interpreter "
+    "(the same results).",
+    &lua_FastBuiltins
+  );
+
+  /**
    * Test mode for `lua_LeanInterpreter`: the lean interpreter also notes each instruction's index in
    * its frame, and every call, hook and debug read of a running Lua frame's `savedpc` checks it
    * against the note, logging `LEANPC mismatch` when they differ (set it before the first Lua call).
