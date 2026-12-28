@@ -828,6 +828,46 @@ TEST(
   );
 }
 
+// A damaged recording says nothing about the game in it. It is fetched again, and one that stays damaged fails the
+// check by its name, as a version of M28AI that is not there does. Only what can never be played is left out.
+TEST(
+  Programs,
+  ADamagedRecordingIsFetchedAgainOrNamed
+)
+{
+  EXPECT_EQ(
+    PythonSays("replay_damaged.py"),
+    "index: 1 ready None\n"
+    "index: 2 ready None\n"
+    "index: 4 unsupported featured mod coop\n"
+    "index: 5 ready None\n"
+    "index: 6 ready None\n"
+    "plan: 1 2 3 5 6 without 4\n"
+    "report: 1 pass\n"
+    "report: 2 pass\n"
+    "report: 3 error\n"
+    "report: 4 unsupported\n"
+    "report: 5 pass\n"
+    "report: 6 error\n"
+    "the check fails: True 3 6\n"
+    "the sets fail: True ready 1\n"
+  );
+}
+
+#if SCFA_PLATFORM_WINDOWS // parity.py plays the games there alone
+TEST(
+  Programs,
+  ADownloadThatWasCutIsFetchedAgainByRetry
+)
+{
+  EXPECT_EQ(
+    PythonSays("replay_retry.py"),
+    "after the fetch: 1 unsupported unreadable, 2 unsupported M28AI\n"
+    "after a retry: 1 ready, 2 ready\n"
+  );
+}
+#endif
+
 // headless packs a point while it saves it and stops at its limit by itself, so each system saves them. The tools keep
 // one only when headless called it whole, and start from none that is damaged.
 TEST(

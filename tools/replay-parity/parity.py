@@ -326,6 +326,8 @@ def download(url, dest, label=None):
             got += len(chunk)
             if fetch_progress:
                 fetch_progress.set(bytes=got)
+    if total and got != total:  # a read ends quietly when the connection does
+        raise ConnectionError("%d of %d bytes came" % (got, total))
     os.replace(tmp, dest)
     if fetch_progress:
         fetch_progress.set(requests=fetch_progress.state["requests"] + 1, bytes=got, total=got)
@@ -389,8 +391,12 @@ def m28_dir(version, cfg, fetch=True):
     if not os.path.isfile(zpath):
         download("https://content.faforever.com/mods/%s.zip" % tag, zpath, "M28AI v%d" % version)
         time.sleep(cfg["request_delay"])
-    with zipfile.ZipFile(zpath) as z:
-        z.extractall(os.path.join(DATA, "mods", tag))
+    try:
+        with zipfile.ZipFile(zpath) as z:
+            z.extractall(os.path.join(DATA, "mods", tag))
+    except zipfile.BadZipFile:
+        os.remove(zpath)  # so the next try downloads it again
+        raise
     return m28_dir(version, cfg, fetch=False)
 
 # -------------------------------------------------------------------------------- the pool
@@ -493,13 +499,22 @@ def cmd_import(args):
 
 
 def cmd_retry(args):
-    """Prepare again the replays that failed on a map or M28AI download."""
+    """Prepare again the replays that failed on a map or M28AI download, and fetch the damaged ones anew."""
     cfg = load_config()
     conn = db()
     maps = known_maps(cfg)
-    rows = conn.execute("SELECT id FROM replays WHERE state='unsupported' AND (reason LIKE 'map %' "
-                        "OR reason LIKE 'M28AI%' OR reason LIKE 'unreadable%')").fetchall()
-    for (replay_id,) in rows:
+    rows = conn.execute(
+        "SELECT id, reason FROM replays WHERE state='unsupported' AND (reason LIKE 'map %' "
+        "OR reason LIKE 'M28AI%' OR reason LIKE 'unreadable%')"
+    ).fetchall()
+    for replay_id, why in rows:
+        if why.startswith("unreadable"):
+            try:
+                download("https://replay.faforever.com/%d" % replay_id, pool_path(replay_id, "fafreplay"))
+            except OSError as exc:
+                print("%d download failed: %s" % (replay_id, exc), flush=True)
+                continue
+            time.sleep(cfg["request_delay"])
         print("%d %s" % (replay_id, prepare(conn, replay_id, cfg, maps) or "ready"), flush=True)
 
 
@@ -566,6 +581,12 @@ def fetch_new(conn, cfg, count, log=print, stop=lambda: False):
             except Exception as exc:
                 log("%d download failed: %s" % (replay_id, exc))
                 progress.outcome("%d download failed" % replay_id)
+                # `retry` finds it by this row. A later fetch skips it, as its id was looked at.
+                conn.execute(
+                    "INSERT OR REPLACE INTO replays (id, state, reason, priority, added) VALUES (?,?,?,?,?)",
+                    (replay_id, "unsupported", "unreadable: %s" % exc, priority_of(replay_id), now()),
+                )
+                conn.commit()
                 continue
             progress.set(force=True, phase="preparing", file="replay %d" % replay_id, bytes=0, total=0)
             reason = prepare(conn, replay_id, cfg, maps)
