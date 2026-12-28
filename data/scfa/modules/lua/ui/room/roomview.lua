@@ -2731,7 +2731,7 @@ function LobbyView:Build()
     -- Observers, in a line under the players (a low or tight window; a roomy one has them in the middle panel, below).
     local observersCaption = nil
     if tabbed then
-        observersCaption = Theme.Caption(leftCol, 'Observers')
+        observersCaption = Theme.Caption(leftCol, T('Observers'))
         observersCaption.Left:Set(function() return leftCol.Left() + Scale(2) end)
         observersCaption.Top:Set(function()
             if tight and view.slotsShown < table.getn(view.rows) then
