@@ -150,13 +150,15 @@ namespace scfa::online
     int activeDownloads = 0;
     /** Seconds since bytes were last sent (or a phone prepared a download); 0 when none yet. */
     int idleSeconds = 0;
-    /** True once the phone reported transfer completion (/done) and no other session is open. */
+    /** True once a phone reported transfer completion (/done), no other session is open and no phone is waited for. */
     bool finished = false;
     /** True once the phone reported transfer cancellation (/cancel). */
     bool cancelled = false;
     /** True once the phone reported how many bytes it actually plans to download (/plan). */
     bool hasPlan = false;
     std::uint64_t plannedTotal = 0;
+    /** Bytes sent in the sessions that plannedTotal counts: `sent` holds those of earlier tries too. */
+    std::uint64_t plannedSent = 0;
     int plannedFiles = 0;
   };
 

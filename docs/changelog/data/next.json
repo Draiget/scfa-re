@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-28",
   "previous": "2026.12.005",
-  "commit": "1c2b5bdbd4d730b3151328fb4a29aae83be1df6e",
+  "commit": "e2d1fb46ff006cbc027b3e1cb9ca5820cc210ff8",
   "areas": [
     {
       "name": "Speed",
@@ -664,6 +664,30 @@
           "pulls": [
             1293
           ]
+        },
+        {
+          "type": "new",
+          "text": "Vault > Mods: \"Newest\" shows new mods first, and the search also finds a mod by its author.",
+          "commits": [
+            "9e0fb6e69"
+          ],
+          "pulls": [
+            1327
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "When you share to two phones, one that finishes no longer breaks off the other's download of the app.",
+          "commits": [
+            "c17c55210"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "After a break in \"Share to phone\" the computer shows the right progress for the rest.",
+          "commits": [
+            "b78c0a47e"
+          ]
         }
       ]
     },
@@ -884,6 +908,26 @@
           "commits": [
             "cc1c3f145"
           ]
+        },
+        {
+          "type": "fixed",
+          "text": "Ship wakes stay in view on lakes above or below sea level.",
+          "commits": [
+            "03b95b026"
+          ],
+          "pulls": [
+            1318
+          ]
+        },
+        {
+          "type": "new",
+          "text": "Direct3D 9 has a new Propeller wash option that brings the white wake up to the stern.",
+          "commits": [
+            "d863b07b9"
+          ],
+          "pulls": [
+            1319
+          ]
         }
       ]
     },
@@ -1067,6 +1111,16 @@
           "text": "New console variable `ren_ShadowTileOnce` leaves a unit out of the coarser shadow tiles when a finer one holds its whole shadow.",
           "commits": [
             "571413723"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "ren_WaterParticleWakes controls propeller wash on Direct3D 9 and defaults to 0.",
+          "commits": [
+            "d863b07b9"
+          ],
+          "pulls": [
+            1319
           ]
         }
       ]

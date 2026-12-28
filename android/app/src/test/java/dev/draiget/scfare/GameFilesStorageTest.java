@@ -104,6 +104,29 @@ public class GameFilesStorageTest {
         assertEquals(GameFiles.FolderState.HAS_GAME_FILES, GameFiles.inspectFolder(withLegacyFaf));
     }
 
+    @Test public void anotherHomeLeavesNoUnfinishedImportInTheOldOne() throws IOException {
+        File old = folder.newFolder("old-home");
+        for (String path : new String[] {"fa.part/gamedata/units.scd", "faf.part/gamedata/lua.nx2.part",
+            ".faforever.part/marker", "shared-mods.part/marker", "fa/gamedata/units.scd",
+            "faf/bin/init_faf.lua", "notes.part/mine.txt"}) {
+            File file = new File(old, path);
+            assertTrue(file.getParentFile().mkdirs());
+            assertTrue(file.createNewFile());
+        }
+        GameFiles.leaveHome(old, new File(old.getPath()));
+        GameFiles.leaveHome(old, new File(folder.getRoot(), "OLD-home"));
+        assertTrue("the same folder again", new File(old, "fa.part/gamedata/units.scd").isFile());
+
+        GameFiles.leaveHome(old, folder.newFolder("new-home"));
+        assertFalse(new File(old, "fa.part").exists());
+        assertFalse(new File(old, "faf.part").exists());
+        assertFalse(new File(old, ".faforever.part").exists());
+        assertFalse(new File(old, "shared-mods.part").exists());
+        assertTrue(new File(old, "fa/gamedata/units.scd").isFile());
+        assertTrue(new File(old, "faf/bin/init_faf.lua").isFile());
+        assertTrue(new File(old, "notes.part/mine.txt").isFile());
+    }
+
     @Test public void migratesLegacyFafFolder() throws IOException {
         File home = folder.newFolder("migrate-home");
         File legacyInit = new File(home, ".faforever/bin/init_faf.lua");

@@ -547,6 +547,7 @@ struct scfa::online::PhoneShare::Impl
     bool hasPlan = false;
     std::uint64_t plannedTotal = 0;
     int plannedFiles = 0;
+    std::uint64_t sent = 0;
     int activeDownloads = 0;
     bool done = false;
     bool cancelled = false;
@@ -559,6 +560,8 @@ struct scfa::online::PhoneShare::Impl
   int wrongPinsInAll = 0;
   /** The addresses that showed the PIN. */
   std::set<std::string> phones;
+  /** Those that took the app and are still to ask for the files: the share waits for them. */
+  std::set<std::string> newPhones;
   std::string stopped;
   std::string phone;
   /** When a request came or a connection ended: the idle time counts from there, and not while a file goes out. */
@@ -574,9 +577,13 @@ struct scfa::online::PhoneShare::Impl
   std::atomic<bool> announcing{false};
   std::atomic<std::int64_t> lastTransferMs{0};
 
-  /** Whether a phone said it has everything, and no other session is open or still downloads; `stateLock` is held. */
+  /** Whether a phone said it has everything, and no other one still downloads, is open or is to come; `stateLock` is
+   * held. */
   bool AllEnded() const
   {
+    if (!newPhones.empty()) {
+      return false;
+    }
     bool anyDone = false;
     for (const auto& [_, session] : sessions) {
       if (session.activeDownloads > 0 || (!session.done && !session.cancelled)) {
@@ -743,6 +750,8 @@ struct scfa::online::PhoneShare::Impl
         connection.done = true;
       });
     }
+    // A share that ended by itself stays until Stop: its port must not take connections that nobody answers.
+    link::CloseSocket(listener);
   }
 
   void Announce()
@@ -1004,6 +1013,7 @@ struct scfa::online::PhoneShare::Impl
         }
       }
       sessions[session].address = connection.address;
+      newPhones.erase(connection.address);
       lastTransferMs = NowMs();
     }
     std::vector<std::pair<std::string, JsonNode>> files;
@@ -1159,6 +1169,8 @@ struct scfa::online::PhoneShare::Impl
       left -= read;
       sent += read;
       lastTransferMs = NowMs();
+      std::lock_guard<std::mutex> guard(stateLock);
+      sessions[sessionId].sent += read;
     }
     if (left == 0) {
       keep = request.keepAlive;
@@ -1296,6 +1308,10 @@ struct scfa::online::PhoneShare::Impl
       return false;
     }
     Seen(connection);
+    {
+      std::lock_guard<std::mutex> guard(stateLock);
+      newPhones.insert(connection.address);
+    }
     std::ifstream in(settings.apkPath, std::ios::binary);
     if (!in) {
       Answer(connection, 500, "Internal Server Error", "text/plain", "can't read APK\n");
@@ -1522,28 +1538,20 @@ scfa::online::PhoneShareState scfa::online::PhoneShare::State() const
   state.apkSent = mImpl->apkSent.load();
   state.apkDownloaded = mImpl->apkDownloaded.load();
   state.announcing = mImpl->announcing.load();
-  bool activePlan = false;
-  std::uint64_t activePlannedTotal = 0;
-  int activePlannedFiles = 0;
-  bool cancelledPlan = false;
-  std::uint64_t cancelledPlannedTotal = 0;
-  int cancelledPlannedFiles = 0;
+  // The plans that run, else the cancelled ones. What a newer try replaced counts no more: that one brings its files.
+  std::array<PhoneShareState, 2> plans;
   int activeDownloads = 0;
   bool anyDone = false;
   bool anyCancelled = false;
   bool anyOpen = false;
   for (const auto& [_, session] : mImpl->sessions) {
     activeDownloads += session.activeDownloads;
-    if (session.hasPlan) {
-      if (session.cancelled) {
-        cancelledPlan = true;
-        cancelledPlannedTotal += session.plannedTotal;
-        cancelledPlannedFiles += session.plannedFiles;
-      } else {
-        activePlan = true;
-        activePlannedTotal += session.plannedTotal;
-        activePlannedFiles += session.plannedFiles;
-      }
+    if (session.hasPlan && !session.replaced) {
+      PhoneShareState& plan = plans[session.cancelled ? 1 : 0];
+      plan.hasPlan = true;
+      plan.plannedTotal += session.plannedTotal;
+      plan.plannedSent += session.sent;
+      plan.plannedFiles += session.plannedFiles;
     }
     if (session.done) {
       anyDone = true;
@@ -1554,11 +1562,15 @@ scfa::online::PhoneShareState scfa::online::PhoneShare::State() const
     }
   }
   state.activeDownloads = activeDownloads;
-  state.finished = !mImpl->sessions.empty() && anyDone && !anyOpen && activeDownloads == 0;
+  const bool waits = state.running && !mImpl->newPhones.empty();
+  state.finished = !mImpl->sessions.empty() && anyDone && !anyOpen && activeDownloads == 0 && !waits;
   state.cancelled = !state.finished && anyCancelled && !anyOpen && activeDownloads == 0;
-  state.hasPlan = activePlan || cancelledPlan;
-  state.plannedTotal = activePlan ? activePlannedTotal : cancelledPlannedTotal;
-  state.plannedFiles = activePlan ? activePlannedFiles : cancelledPlannedFiles;
+  if (const auto plan = std::ranges::find_if(plans, &PhoneShareState::hasPlan); plan != plans.end()) {
+    state.hasPlan = true;
+    state.plannedTotal = plan->plannedTotal;
+    state.plannedSent = plan->plannedSent;
+    state.plannedFiles = plan->plannedFiles;
+  }
   const std::int64_t lastMs = mImpl->lastTransferMs.load();
   if (lastMs > 0) {
     state.idleSeconds = static_cast<int>(std::max<std::int64_t>(0, (NowMs() - lastMs) / 1000));

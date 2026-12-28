@@ -538,10 +538,35 @@ final class GameFiles {
     /** Removes what imports that were stopped left, once the player goes on with the files that are there. */
     static void deleteParts(Context context) {
         synchronized (IMPORT) {
-            for (Kind kind : Kind.values()) {
-                deleteTree(part(folder(context, kind)));
+            deleteParts(home(context));
+        }
+    }
+
+    private static void deleteParts(File home) {
+        for (String folder : new String[] {"fa", FAF_DIR, LEGACY_FAF_DIR}) {
+            deleteTree(part(new File(home, folder)));
+        }
+        deleteTree(part(PhoneMods.shared(home)));
+    }
+
+    /**
+     * Removes what stopped imports left in `old`, the home until another was chosen: gigabytes that nothing shows and
+     * no import goes on with. Not when the player chose the same folder, or went back to it meanwhile.
+     */
+    static void leaveHome(Context context, File old) {
+        synchronized (IMPORT) {
+            leaveHome(old, home(context));
+        }
+    }
+
+    static void leaveHome(File old, File now) {
+        try {
+            // Android's shared storage takes both cases for one name.
+            if (!old.getCanonicalPath().equalsIgnoreCase(now.getCanonicalPath())) {
+                deleteParts(old);
             }
-            deleteTree(part(new File(home(context), LEGACY_FAF_DIR)));
+        } catch (IOException e) {
+            Log.w(TAG, "can't tell " + old + " from " + now, e);
         }
     }
 
@@ -1256,15 +1281,10 @@ final class GameFiles {
                 return Result.of(Result.Status.OK);
             }
 
-            File part = partFrom(context, "computer " + offer.name);
+            File part = partFrom(context, computer(offer.name));
 
-            long total = 0;
-            long needed = 0;
-            for (PcShare.Shared file : neededFiles) {
-                long have = new File(part, file.name.substring(3)).length();
-                total += file.size;
-                needed += have <= file.size ? file.size - have : file.size;
-            }
+            long total = plan.totalBytes();
+            long needed = toFetch(part, offer.name, neededFiles);
             long room = new StatFs(home(context).getPath()).getAvailableBytes() - ROOM_KEPT;
             if (needed > room) {
                 return Result.noRoom(needed - Math.max(room, 0));
@@ -1457,6 +1477,22 @@ final class GameFiles {
 
     /** The ".part" folder's file naming what it was filled from. */
     private static final String SOURCE = ".source";
+
+    /** The SOURCE of what a computer's share sent; `name` is the computer's. */
+    private static String computer(String name) {
+        return "computer " + name;
+    }
+
+    /** The bytes of `files` that the computer still has to send: a try that was stopped left the others in `part`. */
+    static long toFetch(File part, String computer, List<PcShare.Shared> files) {
+        boolean goesOn = readTextOrEmpty(new File(part, SOURCE)).equals(computer(computer));
+        long left = 0;
+        for (PcShare.Shared file : files) {
+            long have = goesOn ? new File(part, file.name.substring(3)).length() : 0;
+            left += have <= file.size ? file.size - have : file.size;
+        }
+        return left;
+    }
 
     /**
      * Forged Alliance's ".part" folder for an import from `source`: with what a run that was stopped left there if that

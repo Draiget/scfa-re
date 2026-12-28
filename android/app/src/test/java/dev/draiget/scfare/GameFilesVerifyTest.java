@@ -437,6 +437,31 @@ public class GameFilesVerifyTest {
         assertTrue(brokenScd.isFile());
     }
 
+    @Test public void aResumedTransferPlansOnlyWhatIsStillToCome() throws IOException {
+        File part = folder.newFolder("fa.part");
+        assertTrue(new File(part, "gamedata").mkdirs());
+        Files.write(new File(part, ".source").toPath(), "computer PC".getBytes(StandardCharsets.UTF_8));
+        Files.write(new File(part, "gamedata/units.scd").toPath(), new byte[30]);
+        Files.write(new File(part, "gamedata/lua.scd").toPath(), new byte[50]);
+        Files.write(new File(part, "gamedata/loc.scd").toPath(), new byte[9]);
+        java.util.List<PcShare.Shared> files = java.util.Arrays.asList(
+            new PcShare.Shared("1", "fa/gamedata/units.scd", 100),
+            new PcShare.Shared("2", "fa/gamedata/lua.scd", 50),
+            new PcShare.Shared("3", "fa/gamedata/loc.scd", 8), // longer than the computer's: it starts over
+            new PcShare.Shared("4", "fa/gamedata/env.scd", 7));
+        assertEquals(70 + 0 + 8 + 7, GameFiles.toFetch(part, "PC", files));
+        assertEquals("another computer's files start over", 165, GameFiles.toFetch(part, "Laptop", files));
+
+        File lua = new File(folder.newFolder("faf.part"), "lua.nx2");
+        assertEquals(40, FafFiles.toFetch(lua, 40));
+        Files.write(new File(lua.getPath() + ".part").toPath(), new byte[15]);
+        assertEquals(25, FafFiles.toFetch(lua, 40));
+        assertEquals("not this file's start", 14, FafFiles.toFetch(lua, 14));
+        Files.write(lua.toPath(), new byte[40]);
+        assertEquals(0, FafFiles.toFetch(lua, 40));
+        assertEquals("of no known size", 0, FafFiles.toFetch(lua, -1));
+    }
+
     @Test public void verifyHomeAgainstOfferAcceptsDifferentSizeInitFafLuaAndFlagsEmptyOrMissing()
         throws IOException {
         File home = folder.newFolder("offer-init-size");
