@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-28",
   "previous": "2026.12.005",
-  "commit": "e079670b39ae7bb7fbf5682c65d46c56105b7d0f",
+  "commit": "1c2b5bdbd4d730b3151328fb4a29aae83be1df6e",
   "areas": [
     {
       "name": "Speed",
@@ -85,6 +85,13 @@
           "text": "Shadows take less of the processor's time where many units are in view.",
           "commits": [
             "571413723"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Big battles with Dynamic Lights on run faster.",
+          "commits": [
+            "0868bd1d0"
           ]
         }
       ]
@@ -466,6 +473,16 @@
           "pulls": [
             1223
           ]
+        },
+        {
+          "type": "fixed",
+          "text": "An enemy that you only see on radar no longer has its icon drawn above others just because it is an important unit.",
+          "commits": [
+            "2a0fbf025"
+          ],
+          "pulls": [
+            1320
+          ]
         }
       ]
     },
@@ -825,6 +842,48 @@
           "pulls": [
             1184
           ]
+        },
+        {
+          "type": "fixed",
+          "text": "With fog and sun shafts on, looking towards a low sun no longer turns the land and sea white.",
+          "commits": [
+            "b0c3f1b95"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "On dark nights, explosions, fires and weapons now light up the ground around them.",
+          "commits": [
+            "e2fb25035"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "The Galactic Colossus' beam now casts light on the ground and units near it.",
+          "commits": [
+            "9d63cf2dd"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Turning Dynamic Lights off and on again in a paused game no longer leaves the picture without lights.",
+          "commits": [
+            "055912658"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Shadows of weapon lights no longer flicker on units and ground, also in a paused game.",
+          "commits": [
+            "8edf88cbe"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Dry sand and soil no longer glare like a wet floor when the sun is low.",
+          "commits": [
+            "cc1c3f145"
+          ]
         }
       ]
     },
@@ -940,6 +999,16 @@
           ],
           "pulls": [
             1156
+          ]
+        },
+        {
+          "type": "new",
+          "text": "On Android 17 the app asks whether it may reach your local network: it needs that to copy the game files from your computer and to play with others on the same network.",
+          "commits": [
+            "ee702ed3b"
+          ],
+          "pulls": [
+            1290
           ]
         }
       ]

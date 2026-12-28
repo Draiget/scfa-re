@@ -184,8 +184,11 @@ namespace
     PCHECK(Count(text, "pass PDynLight") == static_cast<std::size_t>(r.techniques));
     PCHECK(Count(text, "int dynLightPasses = 1;") == static_cast<std::size_t>(r.techniques));
     PCHECK(
-      Count(text, "color.rgb = DynLightsOver(color.rgb, inAlbedo, DynLightTerrainFew(worldTerrain.xzy, inNormal));") ==
-      1
+      Count(
+        text,
+        "color.rgb = DynLightsOver(color.rgb, inAlbedo, DynLightTerrainFew(worldTerrain.xzy, inNormal), "
+        "inAlbedo * dynGroundBright.yzw);"
+      ) == 1
     );
     PCHECK(Count(text, "light += DynLightTerrainFew(") == 0);
     PCHECK(Count(text, "float3 DynLightTerrain(") == 1);

@@ -29,6 +29,9 @@ namespace moho::lighting
   /** Whether the effect text just prepared ("mesh" or "terrain") took the patch; the wish alone doesn't tell. */
   void SetModernLightingPatched(const char* effect, bool patched);
 
+  /** Whether the ground is lit the modern way now: wanted, and terrain.fx took the patch. */
+  bool ModernGroundLit();
+
   /** Rebuilds mesh.fx and terrain.fx when the switch no longer matches what they were built with; true when it did. */
   bool ApplyModernLightingLive();
 

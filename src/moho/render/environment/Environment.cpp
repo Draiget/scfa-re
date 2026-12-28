@@ -286,9 +286,7 @@ namespace moho
       mHaze = 1.0f;
       mExposureGain = 1.0f;
       mExposureKey = 1.0f;
-      std::fill(mDisplayTint, mDisplayTint + 3, 1.0f);
-      std::fill(mLightTint, mLightTint + 3, 1.0f);
-      std::fill(mGroundShare, mGroundShare + 3, 1.0f);
+      mLook = {};
       mMapWeather = environment::WeatherNow{};
       mChangingWeather = environment::WeatherNow{};
       mWeatherAsked = false;
@@ -367,8 +365,6 @@ namespace moho
         const OwnLightScope own;
         lighting::ModernGroundLightWeights(*terrain, sums.sun, sums.ambience, sums.fill);
       }
-      const float power = sums.power;
-      const bool film = sums.film;
       environment::Sky sky = environment::SkyAt(day, map, mHour, sums);
       // The direction moves in steps: the passes that work something out per direction do it once a step.
       const environment::Sky& last = mSky[mPublished];
@@ -381,39 +377,16 @@ namespace moho
       mPublished = next;
       mSkyValid = true;
       Publish(terrain, &mSky[next]);
-      // Open level ground under the hour's light against the same under the map's own, added up the same way.
-      const auto linear = [power](const float colour) {
-        return std::pow(std::max(colour, 0.0f), power);
-      };
-      const auto level = [&](const environment::Light& light, const float height, const int k) {
-        return sums.sun * linear(light.colour[k]) * height + sums.ambience * linear(light.ambience[k]) +
-          sums.fill * linear(light.shadowFill[k]);
-      };
+      mLook = environment::HourLookAt(map, sky.light, sums, terrain->GetLightingMultiplier());
       const float mapLength = std::sqrt(Dot(map.direction, map.direction));
-      const float mapHeight = mapLength > 1.0e-4f ? std::max(map.direction[1] / mapLength, 0.0f) : 1.0f;
-      const float hourHeight = std::max(sky.light.direction[1], 0.0f);
-      for (int k = 0; k < 3; ++k) {
-        const float own = level(map, mapHeight, k);
-        const float now = level(sky.light, hourHeight, k);
-        mGroundShare[k] = std::clamp(now / std::max(own, 1.0e-4f), 0.02f, 4.0f);
-        mDisplayTint[k] = std::clamp(environment::PictureShare(mGroundShare[k], power, film), 0.02f, 1.5f);
-      }
       for (int k = 0; k < 3; ++k) {
         mMapSun[k] = mapLength > 1.0e-4f ? map.direction[k] / mapLength : (k == 1 ? 1.0f : 0.0f);
         mHourSun[k] = mSky[next].light.direction[k];
         mSunScale[k] = std::clamp(sky.light.colour[k] / std::max(map.colour[k], 1.0e-3f), 0.0f, 1.5f);
       }
-      // A surface that takes this as its whole light would show the hour's colour harder than lit ground does.
-      const float grey = 0.2126f * mDisplayTint[0] + 0.7152f * mDisplayTint[1] + 0.0722f * mDisplayTint[2];
-      for (int k = 0; k < 3; ++k) {
-        mDisplayTint[k] = grey + (mDisplayTint[k] - grey) * 0.7f;
-        mLightTint[k] = environment::LightShare(mDisplayTint[k], 2.2f, film);
-      }
     } else {
       Publish(nullptr, nullptr);
-      std::fill(mDisplayTint, mDisplayTint + 3, 1.0f);
-      std::fill(mLightTint, mLightTint + 3, 1.0f);
-      std::fill(mGroundShare, mGroundShare + 3, 1.0f);
+      mLook = {};
     }
 
     // The weather, for the player's "from the map" and "changing" choices (Weather asks which applies).
@@ -428,7 +401,7 @@ namespace moho
     std::copy(day.fogColour, day.fogColour + 3, mFogColour);
     mHaze = day.haze;
     mExposureGain = environment::ExposureGain(day);
-    const float hourLight = 0.2126f * mLightTint[0] + 0.7152f * mLightTint[1] + 0.0722f * mLightTint[2];
+    const float hourLight = 0.2126f * mLook.lightTint[0] + 0.7152f * mLook.lightTint[1] + 0.0722f * mLook.lightTint[2];
     mExposureKey = mTimeOn ? environment::ExposureKeyAt(day, hourLight) : day.exposureKey;
   }
 

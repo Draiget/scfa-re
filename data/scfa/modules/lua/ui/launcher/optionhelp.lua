@@ -1993,6 +1993,20 @@ texts.water_sim_wakes = {
     ko = '물 위를 이동하는 유닛의 뱃머리와 뒤쪽에 생기는 물결입니다. 끄면 원래의 유닛 효과가 유지됩니다. 물 시뮬레이션이 필요합니다.',
     kk = 'Суда қозғалатын бөлімшелердің тұмсығындағы және артындағы толқындар. Өшірілсе, бөлімшелердің бастапқы эффектілері қалады. Су симуляциясын қажет етеді.',
 }
+texts.water_particle_wakes = {
+    us = 'Start the white wake at the stern of moving ships. Off keeps the original wakes.',
+    ru = 'Белый след за движущимся кораблём начинается прямо у кормы. При выключении остаётся исходный след.',
+    de = 'Die weiße Spur beginnt direkt am Heck fahrender Schiffe. Aus behält das ursprüngliche Kielwasser bei.',
+    fr = "Le sillage blanc commence à la poupe des navires en mouvement. Désactivez cette option pour garder le sillage d’origine.",
+    pl = 'Biała smuga zaczyna się tuż za rufą płynącego statku. Wyłączenie zachowuje oryginalny kilwater.',
+    es = 'La estela blanca empieza en la popa de los barcos en movimiento. Desactívalo para conservar la estela original.',
+    it = 'La scia bianca parte dalla poppa delle navi in movimento. Disattiva per mantenere la scia originale.',
+    cz = 'Bílá brázda začíná přímo u zádi plujících lodí. Po vypnutí zůstane původní brázda.',
+    cn = '让航行中的舰船从舰尾开始泛起白浪。关闭时保留原版尾迹。',
+    tw = '讓航行中的艦船從艦尾開始泛起白浪。關閉時保留原版尾跡。',
+    ko = '항해 중인 함선의 선미에서 바로 흰 물살이 생깁니다. 끄면 기존 항적이 유지됩니다.',
+    kk = 'Жүзіп келе жатқан кеменің ақ ізі бірден артқы жағынан басталады. Өшірілсе, бастапқы із сақталады.',
+}
 texts.windowed_menu = {
     us = 'Switches to a window in the menu and the lobby by itself, and back to your Primary Adapter display mode when a match starts.',
     ru = 'Автоматически переключает игру в окно в меню и лобби и возвращает режим основного адаптера при начале матча.',
@@ -2341,6 +2355,11 @@ local titles = {
         ru = 'Волны от кораблей', de = 'Kielwasser', fr = 'Sillages des navires', pl = 'Kilwatery statków',
         es = 'Estelas de barcos', it = 'Scie delle navi', cz = 'Brázdy za loděmi', cn = '舰船尾迹', tw = '艦船尾跡',
         ko = '함선 항적', kk = 'Кеме толқындары',
+    },
+    water_particle_wakes = {
+        ru = 'След от винтов', de = 'Schraubenwasser', fr = 'Remous des hélices', pl = 'Ślad za śrubą',
+        es = 'Estela de hélice', it = "Scia dell’elica", cz = 'Proud za lodním šroubem', cn = '舰尾白浪', tw = '艦尾白浪',
+        ko = '프로펠러 물살', kk = 'Кеме бұрандасының ізі',
     },
     windowed_menu = {
         ru = 'Меню и лобби в окне', de = 'Menü und Lobby im Fenster', fr = 'Menu et salon en fenêtre',

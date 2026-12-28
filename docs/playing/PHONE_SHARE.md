@@ -19,7 +19,7 @@ A phone that has the game files gets the UI mods alone: open **Options > Game fi
 
 With Forged Alliance's files on the phone, FAF's need no computer: **Download FAF's files** gets them from FAF's servers, and **Update FAF's files** their newest version.
 
-The phone and the computer must be on the same network. When Windows asks whether the game may use the network, allow it on private networks. Otherwise the phone can't reach the computer.
+The phone and the computer must be on the same network. When Windows asks whether the game may use the network, allow it on private networks. Otherwise the phone can't reach the computer. Since Android 17 the phone asks too whether the app may reach devices on the local network: allow it, or choose it later in Android's settings under the app's permissions, **Nearby devices**.
 
 The tab exists on Windows, Linux and macOS. The Android build has no tab, because there the phone is the other side.
 

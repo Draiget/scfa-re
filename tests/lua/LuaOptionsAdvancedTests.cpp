@@ -483,6 +483,7 @@ namespace
       "water_sim",
       "water_sim_foam",
       "water_sim_wakes",
+      "water_particle_wakes",
       "windowed_menu",
     };
     for (const char* language : {"ru", "de", "fr", "pl", "es", "it", "cz", "cn", "tw", "ko", "kk"}) {

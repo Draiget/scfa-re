@@ -151,9 +151,12 @@ namespace
     CHECK(c.Stored() == 2); // nuke and T3 stay
     c.SetQuality(model::kLow);
     CHECK(c.Stored() == 1);
-    c.SetQuality(model::kOff);
-    CHECK(c.Stored() == 0);
+    c.SetQuality(model::kOff); // kept for a switch back on in a paused game, where no new light comes
+    CHECK(c.Stored() == 1);
+    c.Add(Flash(kNukeSize));
+    CHECK(c.Stored() == 1);
     c.SetQuality(99); // clamped to Ultra
+    CHECK(c.Stored() == 1);
     CHECK(c.Quality() == model::kUltra);
     c.SetQuality(-3);
     CHECK(c.Quality() == model::kOff);
