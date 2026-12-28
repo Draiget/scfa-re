@@ -103,14 +103,15 @@ jobs:
         env:
           NDK_VERSION: ${{ steps.needs.outputs.android-ndk }}
         run: |
-          unzip -q -o android/app/build/outputs/apk/release/app-release.apk 'lib/*' -d build/apk
+          unzip -q -o android/app/build/outputs/apk/release/app-release.apk 'lib/*' 'assets/map-java/*' -d build/apk
           tools="$ANDROID_HOME/ndk/$NDK_VERSION/toolchains/llvm/prebuilt/linux-x86_64/bin"
-          for library in build/apk/lib/arm64-v8a/*.so; do
-            # The map generator's Java, which others build for 4 KB: https://github.com/Draiget/scfa-re/issues/875
-            if [ "${library##*/}" = libscfa_java.so ]; then continue; fi
+          # The map generator's Java brings libraries of its own, which the app unpacks.
+          find build/apk/lib/arm64-v8a build/apk/assets/map-java -name '*.so' > build/libraries
+          grep -q '/libjvm[.]so$' build/libraries || { echo "::error::the APK has no Java for the map generator"; exit 1; }
+          while read -r library; do
             "$tools/llvm-readelf" -lW "$library" | awk '$1 == "LOAD" { n++; if ($NF ~ /^0x[0-3]?[0-9a-f][0-9a-f]?[0-9a-f]?$/) bad = 1 } END { exit bad || !n }' \
               || { echo "::error::$library is not aligned for pages of 16 KB"; exit 1; }
-          done
+          done < build/libraries
           "$tools/llvm-nm" -D --defined-only build/apk/lib/arm64-v8a/libscfa_client.so | grep ' SDL_main$' > /dev/null \
             || { echo "::error::libscfa_client.so does not export SDL_main"; exit 1; }
       - if: steps.gradle-itself.outputs.cache-hit != 'true'

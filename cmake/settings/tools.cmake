@@ -765,20 +765,21 @@ scfa_library(faf-effects RELEASE 3841
   URL frame.fx https://raw.githubusercontent.com/FAForever/fa/<release>/effects/frame.fx
   FILE frame.fx faf-<release>-frame.fx
   SHA256 frame.fx 7e5f74b49498ba938cc726c112d5d0c87ea1ddb8c225e42a2138623a38358387)
-# FAF's map generator is a Java program, and Android has no Java. FoldCraftLauncher builds it, and keeps the files in its
-# repository.
-scfa_library(map-java RELEASE 9ec459d31140b5edb0b32124f6beacaa23fc26f1
+# FAF's map generator is a Java program, and Android has no Java. MojoLauncher builds it for memory pages of
+# 16 KB, and keeps the files in its repository. This release is OpenJDK 25.0.5; FoldCraftLauncher has 25.0.6, for pages
+# of 4 KB alone.
+scfa_library(map-java RELEASE faac2844d29d8d1419bf8bd9e291317641dbca47
   PROOF "the maps that it makes have to be the same for every player of a match"
-  NEWEST commit:FCL-Team/FoldCraftLauncher:FCL/src/main/jreAssets/app_runtime/java/jre25
+  NEWEST commit:MojoLauncher/jre-download:components/jre-25
   LICENSE "GPL-2.0 with Classpath exception"
   UNTOLD "it brings its own notices, which android/map_java.py packs with it"
   FOR "Android: runs the map generator (android/map_java.py)"
-  URL universal https://raw.githubusercontent.com/FCL-Team/FoldCraftLauncher/<release>/FCL/src/main/jreAssets/app_runtime/java/jre25/universal.tar.xz
-  SHA256 universal 812ba03f24873b4ca566f6dfda611e3133088188f96efc9d4b49d7f63ede5b0a
-  URL bin-arm64 https://raw.githubusercontent.com/FCL-Team/FoldCraftLauncher/<release>/FCL/src/main/jreAssets/app_runtime/java/jre25/bin-arm64.tar.xz
-  SHA256 bin-arm64 b2b4355226ce51c9e2328c5e5329bf45765410a1fd8f97fb3ba7b716680cabda
-  URL bin-x86_64 https://raw.githubusercontent.com/FCL-Team/FoldCraftLauncher/<release>/FCL/src/main/jreAssets/app_runtime/java/jre25/bin-x86_64.tar.xz
-  SHA256 bin-x86_64 ca55e166844cd307a390be3d1ba03db2fedc4da43c16a7797d9089f88f807855)
+  URL universal https://raw.githubusercontent.com/MojoLauncher/jre-download/<release>/components/jre-25/universal.tar.xz
+  SHA256 universal b499d888d76a9c5d8fa16dad6515db3b3a706446c79d3bad5981f84cf09f3fab
+  URL bin-arm64 https://raw.githubusercontent.com/MojoLauncher/jre-download/<release>/components/jre-25/bin-arm64.tar.xz
+  SHA256 bin-arm64 d72f8a4a6d48b170ee26638aa3c31970518cbc2af809df1eed024c5882fb7e09
+  URL bin-x86_64 https://raw.githubusercontent.com/MojoLauncher/jre-download/<release>/components/jre-25/bin-x86_64.tar.xz
+  SHA256 bin-x86_64 36084873a2cecb700c396012c4d9aa92e83197668b8aef55b7d422e1859810f0)
 # The browser of whoever reads the website fetches it (tools/docs/website.py).
 scfa_library(mermaid RELEASE 13.0.0
   FREE "builds or checks, and is in nothing that a player gets"
