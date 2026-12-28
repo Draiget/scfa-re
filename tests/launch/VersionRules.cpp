@@ -25,6 +25,7 @@ namespace
     "    scfa_library(<name> RELEASE <version>\n"
     "      NEWEST github:<owner>/<name>\n"
     "      LICENSE \"<licence>\"\n"
+    "      TEXT all <the file with it, below dependencies/>\n"
     "      FOR \"<what it does here>\"\n"
     "      URL <address, with <release> in place of the version>\n"
     "      SHA256 any <digest>)\n"
@@ -1002,6 +1003,28 @@ namespace
       if (ValueOf(tools, name, "LICENSE").empty()) {
         wrong("has no LICENSE", "whoever passes the game on has to know it", "Add LICENSE \"<licence>\"");
       }
+      if (!tool.contains("TEXT") && ValueOf(tools, name, "UNTOLD").size() < 5) {
+        wrong(
+          "has neither TEXT nor UNTOLD",
+          "the packages would hold the library and not its licence, which most of them ask for",
+          "Add TEXT <systems, or all> <the file with its licence, below dependencies/>, or UNTOLD with the reason"
+        );
+      }
+      const std::vector<std::string> licences = tool.contains("TEXT") ? tool.at("TEXT") : std::vector<std::string>{};
+      for (std::size_t i = 0; i < licences.size(); i += 2) {
+        static const std::regex systems("all|(windows|linux|macos|android)(,(windows|linux|macos|android))*");
+        const std::string file = i + 1 < licences.size() ? licences[i + 1] : "";
+        const std::string folder = file.substr(0, file.find('/'));
+        const std::vector<std::string> urls = tool.contains("URL") ? tool.at("URL") : std::vector<std::string>{};
+        const bool ours = "LIBRARY " + folder == name || std::ranges::contains(urls, folder);
+        if (!std::regex_match(licences[i], systems) || !file.contains('/') || !ours) {
+          wrong(
+            "has TEXT " + licences[i] + " " + file + ", which is no file of its own for systems we know",
+            "a package would go out without its licence",
+            "Write TEXT <windows, linux, macos and android with commas, or all> <a file of its folder in dependencies/>"
+          );
+        }
+      }
       if (tool.contains("SUBMODULE")) {
         if (!std::regex_match(ValueOf(tools, name, "COMMIT"), std::regex("[0-9a-f]{40}"))) {
           wrong(
@@ -1430,6 +1453,61 @@ namespace
     return breaches;
   }
 
+  constexpr const char* kPorted = "docs/reference/ported-code.txt";
+
+  /** Files with the notice of another project's licence that the packages' list of such code does not name. */
+  Breaches PortedCodeUntold(
+    const Texts& texts
+  )
+  {
+    static const std::regex notice(
+      R"(Permission is hereby granted|Permission to use, copy, modify|Redistribution and use in source)"
+    );
+    Breaches breaches;
+    for (const auto& [name, text] : texts) {
+      if (name != kPorted && std::regex_search(text, notice) && !texts.at(kPorted).contains("  in " + name + "\n")) {
+        breaches.push_back(
+          {name,
+           1,
+           "has the notice of another project's licence, and " + std::string(kPorted) + " does not name the file",
+           "that notice has to go out with each copy of the game, and the packages hold only what stands there",
+           "Add `  in " + name + "` there, with the notice"}
+        );
+      }
+    }
+    return breaches;
+  }
+
+  /** The list, and the sources that a package's programs and scripts are made from. */
+  Texts WithSources()
+  {
+    Texts texts;
+    Read(texts, kPorted);
+    const std::regex sources(R"(.*(\.(h|hpp|cpp|c|inl|lua|fx|hlsl)|/LICENSE))");
+    Read(texts, "src", sources);
+    Read(texts, "data/scfa", sources);
+    return texts;
+  }
+
+  TEST(
+    VersionRules,
+    PortedCodeIsTold
+  )
+  {
+    const Breaches breaches = PortedCodeUntold(WithSources());
+    EXPECT_TRUE(breaches.empty()) << Tell(breaches);
+  }
+
+  TEST(
+    VersionRules,
+    PortedCodeIsTold_FindsEach
+  )
+  {
+    Texts texts = WithSources();
+    texts["src/x.cpp"] = "// Permission is hereby granted, free of charge";
+    ExpectFound(PortedCodeUntold, texts, "src/x.cpp", "does not name the file");
+  }
+
   TEST(
     VersionRules,
     EachLibraryIsToldInFull
@@ -1452,6 +1530,9 @@ namespace
     const std::string go = ValueOf(ToolsOf(Checkout()), "IMAGE go");
     plant("  NEWEST github:libsdl-org/SDL\n", "", "LIBRARY SDL3 has neither NEWEST nor HELD");
     plant("  LICENSE \"zlib\"\n", "", "has no LICENSE");
+    plant("  TEXT all plog/LICENSE\n", "", "LIBRARY plog has neither TEXT nor UNTOLD");
+    plant("  TEXT all plog/", "  TEXT all zstd/", "LIBRARY plog has TEXT all zstd/LICENSE");
+    plant("  TEXT all plog/", "  TEXT window plog/", "LIBRARY plog has TEXT window plog/LICENSE");
     plant("  FOR \"the tests, without gmock\"\n", "", "LIBRARY googletest does not say what it is FOR");
     plant("  COMMIT 99", "  HELD 99", "without its COMMIT");
     plant(

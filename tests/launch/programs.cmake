@@ -1365,7 +1365,8 @@ elseif(CASE STREQUAL "options") # what configure gets for the game, for the test
   scfa_configure(play build -DSCFA_PROCESSOR=a -DSCFA_MISSPELT=ON)
   scfa_configure(test build "-DOTHER:BOOL=a=b" -DCMAKE_CXX_COMPILER=c)
   include("${SCFA_ROOT}/cmake/launch/commands/package.cmake")
-  foreach(nothing scfa_print scfa_profile_of_release scfa_build_command scfa_remove scfa_run scfa_release_made)
+  foreach(nothing scfa_print scfa_profile_of_release scfa_build_command scfa_remove scfa_run scfa_release_made
+      scfa_release_has_licences)
     cmake_language(EVAL CODE "function(${nothing})\nendfunction()")
   endforeach()
   scfa_release_package(linux-x64 v3 2026.1.1 -DSCFA_MISSPELT=ON)

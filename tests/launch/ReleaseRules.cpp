@@ -16,6 +16,7 @@ namespace
   constexpr const char* kAndroid = "cmake/launch/release/android.cmake";
   constexpr const char* kMac = "cmake/launch/release/macos.cmake";
   constexpr const char* kTypeface = "the interface would show another typeface and say nothing";
+  constexpr const char* kLicences = "the licences of the libraries ask for their text with each copy of the game";
   constexpr const char* kNightly = ".github/workflows/nightly-release.yml";
   constexpr const char* kSlower =
     "the game that people download would be built with other settings than those that are tested and fastest, and "
@@ -98,6 +99,14 @@ namespace
      "scfa_release_has",
      {"lib/arm64-v8a/libscfa_client.so", "lib/arm64-v8a/libdxcompiler.so", "assets/engine/scfa-lua.nx2"},
      "Gradle packs what it finds, and does not say what it did not find"},
+    {kWindows, "scfa_release_pack", "scfa_release_has_licences", {"${folder}/licenses", "windows"}, kLicences},
+    {kLinux, "scfa_release_pack", "scfa_release_has_licences", {"${folder}/licenses", "linux"}, kLicences},
+    {kAndroid, "scfa_release_pack", "scfa_release_has_licences", {"${folder}/assets/licenses", "android"}, kLicences},
+    {kMac,
+     "scfa_release_pack",
+     "scfa_release_has_licences",
+     {"${folder}/${app}.app/Contents/Resources/licenses", "macos"},
+     kLicences},
     {kAndroid, "scfa_release_pack", "scfa_release_has_typeface", {"assets/engine/scfa-ui.nx2"}, kTypeface},
     {kLinux, "scfa_release_pack", "scfa_release_has_typeface", {"scfa-ui.nx2"}, kTypeface},
     {kMac, "scfa_release_pack", "scfa_release_has_typeface", {"${app}.app/Contents/Resources/scfa-ui.nx2"}, kTypeface},

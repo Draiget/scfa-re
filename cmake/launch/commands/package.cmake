@@ -180,6 +180,14 @@ function(scfa_release_has_typeface folder archive)
   endforeach()
 endfunction()
 
+# Ends the script when <folder> of a package for <system> lacks a licence of the engine or of a library inside it.
+function(scfa_release_has_licences folder system)
+  include("${SCFA_ROOT}/cmake/ScfaLicences.cmake")
+  scfa_licences_of(files "${system}")
+  list(TRANSFORM files REPLACE "[|].*$" "")
+  scfa_release_has("${folder}" README.txt ${files})
+endfunction()
+
 # Makes <package> for <processor> as <version>. The rest goes to configure.
 function(scfa_release_package package processor version)
   string(REGEX MATCH "^[a-z]+" system "${package}")

@@ -104,6 +104,15 @@ if(SCFA_FETCH_DEPENDENCIES)
   endif()
   include(ScfaDependencies)
 endif()
+# The licences that the package holds.
+include(ScfaLicences)
+if(SCFA_PLATFORM_MACOS)
+  scfa_write_licences(macos)
+elseif(SCFA_PLATFORM_ANDROID)
+  scfa_write_licences(android)
+else()
+  scfa_write_licences(linux)
+endif()
 
 # SDL3, static. Its X11, Wayland, audio and input backends load their system libraries at run time.
 set(SDL_SHARED OFF CACHE BOOL "" FORCE)

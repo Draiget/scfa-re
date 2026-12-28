@@ -149,6 +149,13 @@ val stageScfaAssets by tasks.registering(Sync::class) {
     doFirst { requireBuilt(scfaEngineFiles) }
 }
 
+val stageScfaLicences by tasks.registering(Sync::class) {
+    description = "Copies the licences of the engine and its libraries (cmake/ScfaLicences.cmake) into the app's assets."
+    into(layout.buildDirectory.dir("scfaAssets/licenses"))
+    from(scfaBuildDir.resolve("licenses"))
+    doFirst { requireBuilt(listOf("licenses")) }
+}
+
 val stageMapJava by tasks.registering(Sync::class) {
     dependsOn(prepareMapJava)
     from(mapJava.map { it.dir("runtime") })
@@ -157,5 +164,5 @@ val stageMapJava by tasks.registering(Sync::class) {
 }
 
 tasks.named("preBuild") {
-    dependsOn(stageScfaNative, stageScfaAssets, stageMapJava)
+    dependsOn(stageScfaNative, stageScfaAssets, stageScfaLicences, stageMapJava)
 }
