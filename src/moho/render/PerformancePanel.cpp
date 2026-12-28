@@ -63,7 +63,8 @@ namespace moho::perfpanel
   static TConVar<bool> gTConVar_ren_PerformancePanel(
     "ren_PerformancePanel",
     "The performance panel (also the key for the frames per second): FPS and its 1% low, the simulation's speed, the "
-    "game's own use of CPU, GPU and memory, and what limits the frame rate. Default 0.",
+    "processor's load and the game's part of it, the game's use of GPU and memory, and what limits the frame rate. "
+    "Default 0.",
     &ren_PerformancePanel
   );
 
@@ -1120,8 +1121,13 @@ namespace moho::perfpanel
       }
       const float numbers = Widest(canvas, {"000 000"});
       const float units = Widest(canvas, {"MB", "ms", "%"});
-      const float wholes =
-        Widest(canvas, {"/ 000 000", sSay.Filled("{1} / {2} cores", {"00.0", "00"}), "00.0 / 00.0 ms"});
+      const float wholes = Widest(
+        canvas,
+        {"/ 000 000",
+         sSay.Filled("{1} / {2} cores", {"00.0", "00"}),
+         sSay.Filled("game {1} cores", {"00.0"}),
+         "00.0 / 00.0 ms"}
+      );
       const float bar = canvas.Pixels(54.0f);
       const float base = canvas.pad + labels + canvas.wide + numbers + canvas.gap + units + canvas.pad;
       const Shape shape = ChooseShape(canvas.ScreenWidth(), base, bar + canvas.wide, canvas.wide + wholes);
