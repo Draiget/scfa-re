@@ -138,6 +138,7 @@ namespace scfa::headless
     moho::CWldSessionLoaderImpl* loader = nullptr;             // when set: loads the map with it, not the game's loader
     const std::atomic<bool>* stop = nullptr;                   // when set: the run ends at the first beat it reads true
     std::vector<moho::SSimLoadRecord>* loadTraceOut = nullptr; // when set: the load records, as `loadTracePath` writes
+    std::string language; // issue #720: the session's language, for a `loader` whose loads don't set one
   };
 
   struct SReplayResult

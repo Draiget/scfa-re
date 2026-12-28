@@ -930,6 +930,40 @@ namespace
     EXPECT_LE(adaptive.synthesized, 4u); // two before it, and one or two while its views trickle in
   }
 
+  // ---- a pause ---------------------------------------------------------------------------------------------------
+
+  TEST(
+    InterpBuffer,
+    APauseGetsNoDisplayTime
+  )
+  {
+    // Beats 300..319 are a pause: the server counts them, the sim doesn't tick. In the second run it also sends nothing
+    // for half a second in the middle of it.
+    for (const double silence : {0.0, 0.5}) {
+      auto arrivals = Schedule(600, [](int) {
+        return 0.0;
+      });
+      for (SViewArrival& arrival : arrivals) {
+        arrival.ticked = arrival.beat < 300 || arrival.beat >= 320;
+        if (arrival.beat >= 310) {
+          arrival.serverSeconds += silence;
+          arrival.localSeconds += silence;
+        }
+      }
+      const SDisplayRun run = Play(arrivals, EDisplayPolicy::Buffered, Adaptive(), "20-beat pause");
+      // The standing beats are taken too (no hole in `shown`), with no display time of their own.
+      for (std::size_t i = 0; i < run.shown.size(); ++i) {
+        ASSERT_EQ(run.shown[i].beat, static_cast<std::int32_t>(i)) << "silence " << silence;
+      }
+      EXPECT_EQ(run.shown.size(), run.ticksShown + 20u) << "silence " << silence;
+      EXPECT_GE(run.ticksShown, 575u) << "silence " << silence;
+      EXPECT_LE(run.ticksShown, 580u) << "silence " << silence;
+      EXPECT_EQ(run.stallEvents, 0u) << "silence " << silence;
+      EXPECT_EQ(run.synthesized, 0u) << "silence " << silence;
+      EXPECT_EQ(run.jumpFrames, 0u) << "silence " << silence;
+    }
+  }
+
   // ---- what a made-up beat shows -------------------------------------------------------------------------------
 
   SSynthTransform At(

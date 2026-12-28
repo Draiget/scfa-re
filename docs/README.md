@@ -139,6 +139,7 @@ Folder: [`development/`](development/). Getting a build, how the engine is put t
 | [From nothing to your first pull request, fast](development/DEVELOPING.md) | `DEVELOPING.md` | From an empty machine to a first pull request, with the smallest command that proves each step. <sub>guide</sub> |
 | [How to build right](development/BUILDING.md) | `BUILDING.md` | Which build command to use, which settings may change and which may not. <sub>guide</sub> |
 | [Architecture](development/ARCHITECTURE.md) | `ARCHITECTURE.md` | How the engine is put together, in diagrams, with links into the detail pages. <sub>design</sub> |
+| [Scripted input](development/SCRIPTED_INPUT.md) | `SCRIPTED_INPUT.md` | How to drive a client, detect a refused action and verify its effect. <sub>design</sub> |
 | [The launch commands: decisions and reasons](development/COMMANDS.md) | `COMMANDS.md` | The launch commands: what was decided about each, why, and what a change needs. <sub>design</sub> |
 | [Toolchains](development/TOOLCHAINS.md) | `TOOLCHAINS.md` | Where every tool's version is set, for each system. <sub>reference</sub> |
 | [PR replay check](development/PR_REPLAY_CHECK.md) | `PR_REPLAY_CHECK.md` | The replays to play before a pull request that can change the simulation, and how to read the result. <sub>guide</sub> |

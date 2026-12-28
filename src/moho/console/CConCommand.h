@@ -177,6 +177,24 @@ namespace moho
   void CON_Execute(const char* commandText);
 
   /**
+   * @brief Executes a Lua chunk synchronously and records failure in the enclosing console dispatch.
+   * @param scriptText Null-terminated chunk. A null pointer or empty chunk fails the dispatch.
+   * @param state Lua state chosen by the command. A missing or unbound state fails the dispatch.
+   */
+  void CON_ExecuteLuaChunk(const char* scriptText, LuaPlus::LuaState* state);
+
+  /**
+   * @brief Executes a console command chain and reports its dispatch verdict.
+   * @param commandText Console text, with optional semicolon separators.
+   * @return True if at least one command ran and none reported failure on this thread, including nested dispatch and
+   * Lua.
+   * @note Dispatch cannot certify deferred work or a command run on another thread.
+   * @note Unknown commands, failed Lua chunks and registered commands' `fa::runtime_error` leave the chain running.
+   *       Exceptions outside the dispatcher's existing catch propagate to the caller.
+   */
+  [[nodiscard]] bool CON_TryExecute(const char* commandText);
+
+  /**
    * Formats a console command string with varargs and executes it.
    */
   void CON_Executef(const char* format, ...);

@@ -282,7 +282,8 @@ set_tests_properties(ray_points PROPERTIES LABELS "Render")
 
 # Added in our engine implementation (ren_LightLayer): which call of a view draws the light layer, and the real HLSL that
 # packs its points and puts them on the frame, on a software Direct3D 11 device (WARP) against the separate passes
-# (src/moho/render/LightLayerPlan.h, LightLayerShader.h).
+# (src/moho/render/LightLayerPlan.h, LightLayerShader.h), and the points read once for four pixels against every pixel
+# reading them (ren_LightLayerQuads, QuadShare.h).
 add_executable(scfa_light_layer_tests EXCLUDE_FROM_ALL render/LightLayerPlanTests.cpp render/LightLayerTests.cpp)
 target_include_directories(scfa_light_layer_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
 target_compile_features(scfa_light_layer_tests PRIVATE cxx_std_20)
@@ -292,10 +293,12 @@ add_test(NAME light_layer COMMAND scfa_light_layer_tests)
 set_tests_properties(light_layer PROPERTIES LABELS "Render")
 
 # Added in our engine implementation: the cheaper forms of the full-view passes. Which rows of a view the computed sky
-# shows in (ren_SkySimRows, src/moho/render/SkyRows.h), and the real HLSL of the sky, the height fog, the interface's
-# mark in an HDR frame, the anti-aliasing and the sharpening on a software Direct3D 11 device (WARP), each drawn the old
-# way and the new one (ren_SkySimRows, ren_AtmospherePack, ren_HdrUiCut, ren_TaaTiles, ren_OutputDirect).
-add_executable(scfa_frame_chain_tests EXCLUDE_FROM_ALL render/SkyRowsTests.cpp render/FrameChainShaderTests.cpp)
+# shows in (ren_SkySimRows, src/moho/render/SkyRows.h), which pixels of it shapes in the world cover (ren_HdrUiRect,
+# src/moho/render/ScreenCover.h), and the real HLSL of the sky, the height fog, the interface's mark in an HDR frame, the
+# anti-aliasing and the sharpening on a software Direct3D 11 device (WARP), each drawn the old way and the new one
+# (ren_SkySimRows, ren_AtmospherePack, ren_AtmosphereQuads, ren_HdrUiCut, ren_HdrUiRect, ren_TaaTiles, ren_OutputDirect).
+add_executable(scfa_frame_chain_tests EXCLUDE_FROM_ALL render/SkyRowsTests.cpp render/ScreenCoverTests.cpp
+  render/FrameChainShaderTests.cpp)
 target_include_directories(scfa_frame_chain_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
 target_compile_features(scfa_frame_chain_tests PRIVATE cxx_std_20)
 target_link_libraries(scfa_frame_chain_tests PRIVATE gtest_main d3d11 d3dcompiler)
@@ -739,8 +742,8 @@ if(SCFA_WORKER_ORDER_CHECK)
   set_tests_properties(worker_order PROPERTIES TIMEOUT 60 LABELS "Sim")
 endif()
 
-# Added in our engine implementation: the Lua collections' own worker pool (lua_GcWorkers).
-add_executable(scfa_collector_pool_tests EXCLUDE_FROM_ALL sim/CollectorPoolTests.cpp)
+# Added in our engine implementation: the Lua collections' own worker pool (lua_GcWorkers), and the client's.
+add_executable(scfa_collector_pool_tests EXCLUDE_FROM_ALL sim/CollectorPoolTests.cpp sim/UserWorkerPoolTests.cpp)
 target_link_libraries(scfa_collector_pool_tests PRIVATE scfa_engine gtest_main)
 set_target_properties(scfa_collector_pool_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME collector_pool COMMAND scfa_collector_pool_tests)
@@ -1418,12 +1421,14 @@ set_target_properties(scfa_shell_tool_window_tests PROPERTIES FOLDER "Tests/Shel
 add_test(NAME shell_tool_window_owner COMMAND scfa_shell_tool_window_tests)
 set_tests_properties(shell_tool_window_owner PROPERTIES LABELS "Shell")
 
+add_subdirectory(shell/scripted-input)
+
 # The shell's mouse events from window-system events: wheel positions on the screen, as
 # WM_MOUSEWHEEL's (src/platform/shell/mouse.h). Shell.cpp is a client file, in scfa_engine here;
 # the Linux client links it into the client alone.
 add_executable(scfa_shell_mouse_tests EXCLUDE_FROM_ALL shell/ShellMouseEventTests.cpp
-  shell/ShellQuitTests.cpp)
-target_link_libraries(scfa_shell_mouse_tests PRIVATE scfa_engine gtest_main)
+  shell/ShellQuitTests.cpp shell/WindowScriptTests.cpp shell/scripted-input/ToolModifierReleaseTests.cpp)
+target_link_libraries(scfa_shell_mouse_tests PRIVATE scfa_engine gtest_main scfa_dummy_mouse_capture)
 set_target_properties(scfa_shell_mouse_tests PROPERTIES FOLDER "Tests/Shell")
 add_test(NAME shell_mouse COMMAND scfa_shell_mouse_tests)
 set_tests_properties(shell_mouse PROPERTIES LABELS "Shell")
@@ -1511,6 +1516,7 @@ if(SCFA_PLATFORM_WINDOWS)
   add_executable(scfa_online_tests EXCLUDE_FROM_ALL online/OnlineTests.cpp online/LauncherPathTextTests.cpp
     online/LauncherHandoffTests.cpp online/DiscordPresenceTests.cpp online/HostedGameTests.cpp online/UpdateRulesTests.cpp
     online/SimulatingProgramTests.cpp
+    online/LiveOptionsTests.cpp ${CMAKE_SOURCE_DIR}/src/headless/LiveOptions.cpp
     online/HostReachTests.cpp online/MapGeneratorTests.cpp ${CMAKE_SOURCE_DIR}/src/moho/app/MapGenerator.cpp
     online/FetchedFilesTests.cpp ${CMAKE_SOURCE_DIR}/src/moho/app/FetchedFiles.cpp
     online/KeptReplaysTests.cpp ${CMAKE_SOURCE_DIR}/src/moho/app/KeptReplays.cpp

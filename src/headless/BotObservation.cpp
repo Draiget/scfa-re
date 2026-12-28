@@ -780,9 +780,9 @@ namespace scfa::headless
       state += value;
     };
     const auto ratio = [](const float value) {
-      char text[32];
-      std::snprintf(text, sizeof(text), "%.2f", static_cast<double>(value));
-      return std::string(text);
+      std::string text;
+      AppendFloat(text, value, 2);
+      return text;
     };
     if (!entity.commands.empty()) {
       const auto order = mOrders.find(entity.commands.front());
@@ -1021,16 +1021,10 @@ namespace scfa::headless
         line += ',';
         AppendFloat(line, value);
       }
-      char tail[64];
-      std::snprintf(
-        tail,
-        sizeof(tail),
-        ",%.2f,%d,%.2f",
-        static_cast<double>(entity->fraction),
-        entity->busy ? 1 : 0,
-        static_cast<double>(entity->workProgress)
-      );
-      line += tail;
+      line += ',';
+      AppendFloat(line, entity->fraction, 2);
+      line += entity->busy ? ",1," : ",0,";
+      AppendFloat(line, entity->workProgress, 2);
       const auto carried = cargo.find(id);
       AppendOwnState(*entity, carried != cargo.end() ? carried->second : 0, line);
       line += ']';

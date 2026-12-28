@@ -1373,7 +1373,7 @@ namespace
         // Plan WP10.9: when the view came, and how far a made-up beat would have been off for each moving entity.
         out.arrivals.push_back(
           scfa::remote::client::SViewArrival{
-            static_cast<std::int32_t>(beat), static_cast<double>(decoded.serverMs) / 1000.0, elapsed
+            static_cast<std::int32_t>(beat), static_cast<double>(decoded.serverMs) / 1000.0, elapsed, out.ticked
           }
         );
         TrackForSynthesis(out, decoded, static_cast<std::uint32_t>(beat));

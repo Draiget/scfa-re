@@ -105,15 +105,7 @@ local function FafServers()
     return servers
 end
 
---- Whose sign-in a server keeps, for a menu: the account, "signed in" (one kept before names were), or "not signed in".
-local function KeptSignIn(account)
-    if not account or account == '' then
-        return T('not signed in')
-    end
-    return account == '?' and T('signed in') or account
-end
-
---- A sign-in card's server button: "Main server", with the account its kept sign-in is for.
+--- A server's name on the sign-in card and in the menus: "Main server", with the account its kept sign-in is for.
 local function ServerChoiceLabel(name, account)
     local label = T(Servers.Names(name).button)
     if account and account ~= '' and account ~= '?' then
@@ -124,6 +116,24 @@ local function ServerChoiceLabel(name, account)
         label = label .. ' (' .. account .. ')'
     end
     return label
+end
+
+--- The menus' items for FAF's servers and the ways to the one behind the entry `name`: two groups, the choice in use
+--- ticked. Another server names the account it keeps a sign-in for (a switch to it signs in at once). An item's key is
+--- 'server:' and the entry it picks.
+local function ServerItems(name)
+    local items = {}
+    local base, region = Servers.Base(name), Servers.Region(name)
+    for index, server in FafServers() do
+        local chosen = server.name == base
+        table.insert(items, { ServerChoiceLabel(server.name, not chosen and server.account), glyph = 'server',
+            key = 'server:' .. Servers.Named(server.name, region), chosen = chosen, line = index == 1 })
+    end
+    for index, way in Servers.Ways(name) do
+        table.insert(items, { way.label, glyph = way.icon, key = 'server:' .. way.name, chosen = way.chosen,
+            line = index == 1 })
+    end
+    return items
 end
 
 -- ---------------------------------------------------------------------------------------------------------------
@@ -3776,7 +3786,7 @@ function Launcher:SignOut(anotherAccount)
     self.lastStatus = FafOnline_Status() -- the new service's, signed out
     self:ShowPage('online')
     if anotherAccount then
-        Message(self.root, T('Use another FAF account'), T("Signed out. Your browser opens FAF's sign-out page: " ..
+        Message(self.root, T('Switch account'), T("Signed out. Your browser opens FAF's sign-out page: " ..
             "confirm it there, then press Sign in with FAF and sign in with the other account. If FAF's page still " ..
             'shows the old account, sign in from a private browser window.'))
     end
@@ -3793,47 +3803,32 @@ function Launcher:ShowProfile(login)
     end
 end
 
---- The account menu's items: the player's own FAF profile, the other FAF server, the ways to the one played on and
---- each game profile to switch to (the one in use marked in both), FAF's profile manager, and signing out. Also the
---- index of the profile in use.
+--- The account menu's items: the player's own FAF profile, FAF's servers and the ways to the one played on, each game
+--- profile to switch to (what is in use ticked), FAF's profile manager, and signing out. Also the index of the profile
+--- in use.
 function Launcher:ProfileMenuItems()
     local items = {}
     local status = self.lastStatus or {}
     if status.login and status.login ~= '' then
-        table.insert(items, { T('My FAF profile'), key = 'faf', color = C.accent })
+        table.insert(items, { T('My profile'), glyph = 'user', key = 'faf' })
     end
     if rawget(_G, 'FafOnline_SetServer') then
-        -- The other FAF server, with the account it keeps a sign-in for (a switch to it signs in at once).
-        local base, region = Servers.Base(status.server), Servers.Region(status.server)
-        for _, server in FafServers() do
-            if server.name ~= base then
-                local account = server.account or ''
-                local label = T(Servers.Names(server.name).menu)
-                if account ~= '' and account ~= '?' then
-                    label = T('%s as %s', label, account)
-                elseif account ~= '?' then
-                    label = T('%s (sign in there)', label)
-                end
-                table.insert(items, { label, key = 'server:' .. Servers.Named(server.name, region), color = C.warn })
-            end
-        end
-        for _, way in Servers.Ways(status.server) do
-            table.insert(items, { way.label, key = 'server:' .. way.name, color = way.chosen and C.accent or C.text })
+        for _, item in ServerItems(status.server) do
+            table.insert(items, item)
         end
     end
     local current = CurrentProfileIndex()
     for index, profile in Profiles() do
-        table.insert(items, { index == current and T('Profile: %s', tostring(profile.Name)) or
-            T('Switch to %s', tostring(profile.Name)), key = index,
-            color = index == current and C.accent or C.text })
+        table.insert(items, { T('Profile: %s', tostring(profile.Name)), glyph = 'users', key = index,
+            chosen = index == current, line = index == 1 })
     end
-    table.insert(items, { T('Manage profiles...'), key = 'manage', color = C.muted })
+    table.insert(items, { T('Manage profiles...'), glyph = 'settings', key = 'manage' })
     -- Signing out (#596): "another account" also signs the browser out of FAF, else FAF's page approves the account
     -- the browser still remembers. Offered while a sign-in is under way too (a refresh, a browser approval left open),
     -- so a player stuck on the wrong account can leave it; FafOnline_SignOut forgets the sign-in in any state.
     if status.signIn and status.signIn ~= 'signedout' and rawget(_G, 'FafOnline_SignOut') then
-        table.insert(items, { T('Use another FAF account'), key = 'switchAccount', color = C.text })
-        table.insert(items, { T('Sign out of FAF'), key = 'signOut', color = C.warn })
+        table.insert(items, { T('Switch account'), glyph = 'refresh', key = 'switchAccount', line = true })
+        table.insert(items, { T('Sign out'), glyph = 'logout', key = 'signOut', color = C.warn })
     end
     return items, current
 end
@@ -3863,7 +3858,7 @@ function Launcher:ProfileMenu(anchor)
             UseProfile(item.key)
             launcher:Refresh()
         end
-    end, { width = 480 })
+    end, { width = 280 })
 end
 
 --- Those of a replay's sim mods (`uids`) that aren't installed; nil when that can't be said. One in the app's cache isn't:
@@ -5507,24 +5502,12 @@ local function BuildStatusBar(launcher, body)
         status.serverArea = area
         status.OpenServers = function(self)
             local current = launcher:ServerName()
-            local base, region = Servers.Base(current), Servers.Region(current)
-            local items = {}
-            -- Each server with the account it keeps a sign-in for: a switch to one that keeps one signs in at once.
-            for _, server in FafServers() do
-                local chosen = server.name == base
-                local serverName = T(Servers.Names(server.name).full)
-                table.insert(items, { (chosen and T('Playing on %s', serverName) or T('Switch to %s', serverName)) ..
-                    '  -  ' .. KeptSignIn(server.account), key = Servers.Named(server.name, region),
-                    color = chosen and C.accent or C.text })
-            end
-            for _, way in Servers.Ways(current) do
-                table.insert(items, { way.label, key = way.name, color = way.chosen and C.accent or C.text })
-            end
-            return Widgets.Dropdown(area, items, function(item)
-                if item.key ~= current then
-                    launcher:SetServer(item.key)
+            return Widgets.Dropdown(area, ServerItems(current), function(item)
+                local name = string.sub(item.key, 8) -- after 'server:'
+                if name ~= current then
+                    launcher:SetServer(name)
                 end
-            end, { width = 520 })
+            end, { width = 280 })
         end
         Theme.HitArea(area, function(control, event)
             if event.Type == 'MouseEnter' then
@@ -5623,16 +5606,16 @@ local function Build(launcher)
     LayoutHelpers.FillParent(body, root)
     body.Depth:Set(function() return root.Depth() + 10 end)
     launcher.body = body
-    -- Metal: the launcher is one window of the remastered interface, its glass and light tube a little inside the
-    -- screen's edges (remaster/frame.lua 'holo'), the bars and pages inside it.
-    if Look.Metal() and Frame.Has('holo', 'uef') then
-        local margin = Theme.Low() and 4 or 14
+    -- Metal: the launcher is one window of the remastered interface, its glass and light tube at the screen's edges
+    -- (remaster/frame.lua 'holo_full'), the bars and pages inside it.
+    if Look.Metal() and Frame.Has('holo_full', 'uef') then
+        local margin = Theme.WindowMargin
         body.Left:Set(function() return root.Left() + Scale(margin) end)
         body.Top:Set(function() return root.Top() + Scale(margin) end)
         body.Right:Set(function() return root.Right() - Scale(margin) end)
         body.Bottom:Set(function() return root.Bottom() - Scale(margin) end)
         Theme.SizeFromEdges(body)
-        launcher.window = Frame.Attach(body, 'holo', 'uef', -1)
+        launcher.window = Frame.Attach(body, 'holo_full', 'uef', -1)
     end
 
     -- Motion (anim.lua): one frame update for every tween.
@@ -6934,8 +6917,8 @@ function TestWalk()
             ExitApplication()
             return
         end
-        -- /launchersignouttest (#596): sign in, the account menu's items, Use another FAF account, sign in again,
-        -- Sign out of FAF, sign in again. The test run points the sign-in at a stand-in (SCFA_ONLINE_OAUTH) that
+        -- /launchersignouttest (#596): sign in, the account menu's items, Switch account, sign in again,
+        -- Sign out, sign in again. The test run points the sign-in at a stand-in (SCFA_ONLINE_OAUTH) that
         -- approves the account its "browser" is signed in to, and forgets it when the browser opens the sign-out page.
         if GetCommandLineArg('/launchersignouttest', 0) and Online() then
             local function SignInAndWait(what)
@@ -6967,13 +6950,13 @@ function TestWalk()
             MenuItems()
             current:SignOut(true)
             local status = FafOnline_Status()
-            Step('after Use another FAF account: ' .. tostring(status.signIn) .. ', login "' ..
+            Step('after Switch account: ' .. tostring(status.signIn) .. ', login "' ..
                 tostring(status.login) .. '", page ' .. tostring(current.page))
             MenuItems()
             Wait(3) -- the browser's visit to the sign-out page
             SignInAndWait('second sign-in')
             current:SignOut(false)
-            Step('after Sign out of FAF: ' .. tostring(FafOnline_Status().signIn))
+            Step('after Sign out: ' .. tostring(FafOnline_Status().signIn))
             Wait(2)
             SignInAndWait('third sign-in')
             Step('done')

@@ -148,12 +148,14 @@ function Open(victory, scoreData, onExit)
     root.Depth:Set(frame:GetTopmostDepth() + 1) -- once: a function would count this layer itself
     root:DisableHitTest()
     local units = Widgets.FrameUnits and { Widgets.FrameUnits() } or { 1536, 864 }
-    local cover = Widgets.Modal(root, math.min(1832 * 0.8, units[1] - 16), math.min(1020 * 0.8, units[2] - 16),
+    local width = math.min(1832 * 0.8, units[1] - 16)
+    local cover = Widgets.Modal(root, width, math.min(1020 * 0.8, units[2] - 16),
         { bare = true, dim = 'b8000000' })
     cover.Close = function() end -- the game is over: only Exit leaves
     local panel = cover.panel
     local skin = Frame.Faction(UIUtil.GetCurrentSkinName and UIUtil.GetCurrentSkinName() or 'uef')
-    Frame.Attach(panel, 'holo', skin, 0)
+    -- the brackets at its sides need some 22 units: a window nearly as wide as the screen goes without
+    Frame.Attach(panel, units[1] - width >= 44 and 'holo' or 'holo_full', skin, 0)
     local canvas = Glass.Canvas(panel, skin)
     local T = canvas.T
     local px = Glass.Px()

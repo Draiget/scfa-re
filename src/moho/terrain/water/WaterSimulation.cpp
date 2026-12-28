@@ -659,7 +659,12 @@ void SimCS(uint3 gid : SV_GroupID, uint3 tid : SV_GroupThreadID, uint index : SV
     float fu = Wall(U, domW) ? cur.z : U.z;
     float fd = Wall(D, domW) ? cur.z : D.z;
     // (the surf of the shore waves fades faster: a trail of a second behind the crest, not a smear that looks as if it stood still)
-    float foam = lerp(cur.z, 0.25 * (fl + fr + fu + fd), 0.05) * (sF.z - 0.008 * shoreWaveBand);
+    // Take a little wash from the incoming side of a travelling wave. Height change times slope points
+    // back along the wave. The two weights and the diffusion together take at most a quarter of a cell.
+    float2 upstream = clamp(float2(hr - hl, hd - hu) * (6.0 * vel), -0.1, 0.1);
+    float2 incoming = float2(upstream.x > 0.0 ? fr : fl, upstream.y > 0.0 ? fd : fu);
+    float carried = dot(abs(upstream), incoming - cur.z);
+    float foam = (lerp(cur.z, 0.25 * (fl + fr + fu + fd), 0.05) + carried) * (sF.z - 0.008 * shoreWaveBand);
     // the grain of the foam a source throws: smooth noise of the place and the time (a hash per cell and step made a mosaic of cells in it)
     float noise = 0.3 + 1.4 * ScfaGradNoise(ScfaTurn(wpos) * 1.7 + float2(sF.x * 0.6, 3.7 * sF.x));
     foam += foamAdd * noise;
@@ -669,9 +674,11 @@ void SimCS(uint3 gid : SV_GroupID, uint3 tid : SV_GroupThreadID, uint index : SV
     // surf out over the shallows (about 0.3 units of water); the neighbours still count for the cells right at the edge.
     float shore = max(max(max(max(WallF(L, domW), WallF(R, domW)), max(WallF(U, domW), WallF(D, domW))), 0.6 * ring2), 1.0 - smoothstep(0.0, 0.12, groundDepth));
     float crest = saturate(ScfaSwellHeight(wpos, sF.x) * sF.y * 6.0 + 0.1);
-    foam += shore * calm * (saturate(abs(hn) * 5.0 - 0.1) * 0.012 + crest * crest * 0.006 * sF.w);
+    // Follow the same groups as the breakers. A withdrawing wave leaves patches instead of a line at every depth edge.
+    float wash = 1.0 - 0.72 * shoreWaveSurf * (1.0 - shoreWaveSegment);
+    foam += wash * shore * calm * (saturate(hn * 5.0 - 0.1) * 0.008 + crest * crest * 0.006 * sF.w);
     // (waves make foam only where they are steep: a ship's V is waves, not foam; the foam of a ship is thrown by its own sources)
-    foam += saturate((abs(hn) - 0.55) * 5.0) * 0.004;
+    foam += saturate((hn - 0.55) * 5.0) * 0.004;
     // the surface that is thrown about makes foam (a splash, a wake), the one that only heaves does not: by its speed
     foam += saturate((abs(hn - cur.x) - 0.04) * 10.0) * 0.02;
     // the breaking of the shore waves: foam off the crest, and the sheet that runs up the beach behind it
@@ -681,10 +688,10 @@ void SimCS(uint3 gid : SV_GroupID, uint3 tid : SV_GroupThreadID, uint index : SV
     // behind it as the sheet and the streaks that fade in a second
     // (the constant part of both terms follows the fetch like the waves do: a small lake has no surf to throw foam, and the sheet that was left
     // on it every step stood at about a tenth over the whole of a lake that lies inside the surf band of its own shore)
-    foam += shoreWaveSurf * shoreWaveCrest * (0.006 * calm + 0.05 * shoreWaveBreak) * (0.5 + 0.5 * noise);
-    foam += shoreWaveSurf * shoreWaveFront * (0.004 * calm + 0.30 * shoreWaveBreak) * (0.5 + 0.5 * noise);
+    foam += shoreWaveSurf * shoreWaveCrest * (0.014 * calm + 0.10 * shoreWaveBreak) * (0.5 + 0.5 * noise);
+    foam += wash * shoreWaveSurf * shoreWaveFront * (0.003 * calm + 0.21 * shoreWaveBreak) * (0.5 + 0.5 * noise);
     float swashLine = 0.12 + 0.75 * shoreWaveSkew * (0.4 + 0.6 * shoreWaveSegment);
-    foam += (1.0 - smoothstep(swashLine - 0.12, swashLine, groundDepth)) * 0.003 * min(sD.y, 1.0) * calm;
+    foam += wash * (1.0 - smoothstep(swashLine - 0.12, swashLine, groundDepth)) * 0.003 * min(sD.y, 1.0) * calm;
     foam = clamp(foam, 0.0, 1.5);
     Nxt[idx] = float4(hn, cur.x, foam, domW);
 }
@@ -741,8 +748,11 @@ float3 ScfaOceanSwell(float2 p, float t, float seed, float cell)
         float a = 0.020 * lambda * patch * smoothstep(2.0, 4.0, lambda / cell);
         float s = sin(th);
         float arg = th + 0.35 * s;
-        r.x += a * sin(arg);
-        float d = a * cos(arg) * (1.0 + 0.35 * cos(th));
+        // Round the trough and steepen the crest. Fade out the second harmonic before it aliases in the wide grid.
+        float h = sin(arg);
+        float shape = 0.24 * smoothstep(4.0, 8.0, lambda / cell);
+        r.x += a * (h + shape * (h * h - 0.5));
+        float d = a * cos(arg) * (1.0 + 0.35 * cos(th)) * (1.0 + 2.0 * shape * h);
         r.yz += d * float2(run.x * dir.x - run.y * dir.y, run.x * dir.y + run.y * dir.x);
     }
     return r;
@@ -758,7 +768,7 @@ float3 SwellAt(float2 wpos, float cell)
         k *= lerp(0.08, 1.0, smoothstep(25.0, 160.0, ShoreOpen(wpos))) * smoothstep(12.0, 70.0, ShoreDist(wpos));
     }
     // (the lifted water shows the height; the tilt of a long swell must not wash the reflection out into big patches)
-    return ScfaOceanSwell(wpos, sF.x, sD.z, cell) * k * float3(1.0, 0.35, 0.35);
+    return ScfaOceanSwell(wpos, sF.x, sD.z, cell) * k * float3(1.0, 0.43, 0.43);
 }
 
 // what the simulation holds at a world point (height, 0, foam, 1 on land); still water outside its window
@@ -853,8 +863,17 @@ float4 SimCopyPS(float4 position : SV_Position) : SV_Target
 
     // ---- the water effect: variables, bound by name
     // ------------------------------------------------------------------------------
+    // Only sub-grid detail uses this index. Displaced volume and the trail still
+    // belong to the solver, including vessels outside this close range window.
+    struct BowView
+    {
+      std::vector<WetBow> boats;
+      float x = 0, z = 0, fade = 0;
+    };
+
     struct EffectVars
     {
+      ShaderVar bowParams{}, bowBins{}, bowRows{};
       ShaderVar texture{};
       ShaderVar params{};
       ShaderVar params2{};
@@ -873,6 +892,9 @@ float4 SimCopyPS(float4 position : SV_Position) : SV_Target
         RegisterShaderVar("waterOwner", &owner, "water2");
         RegisterShaderVar("waterLevelParams", &levelParams, "water2");
         RegisterShaderVar("waterGridWindow", &gridWindow, "water2");
+        RegisterShaderVar("waterBowParams", &bowParams, "water2");
+        RegisterShaderVar("waterBowBins", &bowBins, "water2");
+        RegisterShaderVar("waterBowRows", &bowRows, "water2");
         RegisterShaderVar("waterSim", &texture, "water2");
         RegisterShaderVar("waterSimParams", &params, "water2");
         RegisterShaderVar("waterSimParams2", &params2, "water2");
@@ -882,6 +904,7 @@ float4 SimCopyPS(float4 position : SV_Position) : SV_Target
     struct State
     {
       EffectVars vars;
+      BowView bows;
       Device* device = nullptr;
       std::shared_ptr<GpuBuffer> state[2];
       std::shared_ptr<GpuBuffer> sources;
@@ -1316,6 +1339,22 @@ float4 SimCopyPS(float4 position : SV_Position) : SV_Target
     return !session->userArmies[index]->IsEnemy(static_cast<std::uint32_t>(session->FocusArmy));
   }
 
+  bool InBowView(
+    const float x,
+    const float z
+  )
+  {
+    const BowView& view = GetState().bows;
+    return view.fade > 0.f && std::fabs(x - view.x) < 50.f && std::fabs(z - view.z) < 50.f;
+  }
+
+  void NoteWetBow(
+    const WetBow& bow
+  )
+  {
+    GetState().bows.boats.push_back(bow);
+  }
+
   void BeginWaterFrame()
   {
     GetState().frameServed = false;
@@ -1331,6 +1370,31 @@ float4 SimCopyPS(float4 position : SV_Position) : SV_Target
       return false;
     }
     s.frameServed = true;
+    s.bows.boats.clear();
+    s.bows.fade = 0;
+    // Without the simulation (an API without compute, or it failed) the ships keep their stock wakes.
+    const bool enable =
+      ren_WaterSim != 0 && ren_WaterSimHullWaves != 0 && s.waterEnabled && !s.loggedRefusal && !s.failed;
+    if (enable) {
+      const float eye = std::fabs(camera.inverseView.r[3].y - s.waterElevation);
+      if (eye < 94.f) {
+        const GeomLine3 ray =
+          camera.Unproject(moho::math::Vector2f(camera.viewport.r[3].z * 0.5f, camera.viewport.r[3].w * 0.5f));
+        if (ray.dir.y < -0.10f) {
+          const float t = (s.waterElevation - ray.pos.y) / ray.dir.y;
+          if (t > 0.f && t < 123.f) {
+            s.bows.x = ray.pos.x + t * ray.dir.x;
+            s.bows.z = ray.pos.z + t * ray.dir.z;
+            const float close = std::clamp((89.f - t) / 46.f, 0.f, 1.f);
+            s.bows.fade = close * close * (3.f - 2.f * close);
+          }
+        }
+      }
+    }
+
+    // The emitter has its own visibility test. It never reads the renderer's
+    // camera, hull collection or settings from a worker.
+    gWakeParticleFade.store(enable ? s.bows.fade : -1.f, std::memory_order_relaxed);
     return true;
   }
 
@@ -2225,6 +2289,37 @@ float4 SimCopyPS(float4 position : SV_Position) : SV_Target
       if (s.vars.params.Exists()) {
         s.vars.params.mEffectVariable->SetVector(params);
       }
+      if (s.vars.bowParams.Exists()) {
+        auto& view = s.bows;
+        float bounds[4] = {0.f, 0.f, 0.f, s.time};
+        if (
+          !view.boats.empty() && s.vars.bowBins.Exists() && s.vars.bowRows.Exists() && SimHullWaves() && !wide &&
+          view.fade > 0.f
+        ) {
+          WaterlineGrid grid;
+          grid.Build(view.boats, view.x, view.z);
+          if (grid.used) {
+            s.vars.bowBins.mEffectVariable->SetVectorArray(WaterlineGrid::kBuckets / 4, grid.cells.data());
+            s.vars.bowRows.mEffectVariable->SetVectorArray(grid.used * WaterlineGrid::kVectors, grid.rows.data());
+            bounds[0] = grid.left;
+            bounds[1] = grid.top;
+            bounds[2] = view.fade * std::min(1.f, SimBodyScale());
+          }
+          if (SimDiagnostics()) {
+            static unsigned updates = 0;
+            if (++updates % 30 == 1) {
+              scfa::Logf(
+                "WaterSim detail: %u of %u hulls, %u full tile skips, fade %.2f",
+                grid.used,
+                static_cast<unsigned>(view.boats.size()),
+                grid.overflow,
+                bounds[2]
+              );
+            }
+          }
+        }
+        s.vars.bowParams.mEffectVariable->SetVector(bounds);
+      }
       s.vars.params2.mEffectVariable->SetVector(params2);
     }
   }
@@ -2444,6 +2539,9 @@ float4 SimCopyPS(float4 position : SV_Position) : SV_Target
   // ------------------------------------------------------------------------------------------------ the effect patch
   namespace
   {
+    // Keep the tile lookup and the shader array extents in sync with the CPU grid.
+    static_assert(WaterlineGrid::kAcross == 24 && WaterlineGrid::kSpan == 3.75f && WaterlineGrid::kLists == 4);
+    static_assert(WaterlineGrid::kCapacity * WaterlineGrid::kVectors == 288);
     constexpr const char* kDeclarations = R"HLSL(
 // ---- FAF water simulation (WaterSimulation.cpp, docs/graphics/LIGHTING_V2.md): ripples of the GPU wave simulation ----
 texture waterSim;
@@ -2507,14 +2605,22 @@ float ScfaWaterFoam(float2 xz)
     {
         float2 d = abs(xz - waterSimParams.yz);
         float weight = saturate((waterSimParams.w - max(d.x, d.y)) / (waterSimParams.w * 0.15));
-        // four taps on the diagonals, a bit more than a cell out: the foam is a grid of half units, one bilinear tap of it shows as blocks
+        // The four diagonal taps straddle a cell. A wider filter fills the gap between the shoulders of a narrow bow.
         float2 uv = xz * waterSimParams.x;
-        float o = 0.45 * waterSimParams.x;
+        float o = 0.27 * waterSimParams.x;
         f = 0.25 * (tex2Dlod(waterSimSampler, float4(uv + float2(o, o), 0, 0)).w + tex2Dlod(waterSimSampler, float4(uv + float2(-o, o), 0, 0)).w
                   + tex2Dlod(waterSimSampler, float4(uv + float2(o, -o), 0, 0)).w + tex2Dlod(waterSimSampler, float4(uv + float2(-o, -o), 0, 0)).w);
         f *= weight;
     }
     return f;
+}
+
+// Tilt and lift have already been filtered over the pixel. A trough still bends the reflection but adds no white.
+float ScfaWaveCrest(float4 ripple)
+{
+    float steep = saturate(dot(ripple.xy, ripple.xy) * 105.0);
+    float cap = smoothstep(0.06, 0.65, ripple.z);
+    return ripple.w * saturate(ripple.z * waterSimParams2.z) * (0.38 + cap * (0.50 + 0.92 * steep));
 }
 
 // Keep the response to small slopes. Roll off towards a tilt of 0.4 without a flat band on steep bow waves.
@@ -2566,6 +2672,268 @@ float4x4 waterGridInv;     // inverse view projection of the camera
 float4 waterGridParams;    // x: 1 = projected grid, y: far distance, z, w: extent of the map in x and z
 float4 waterGridParams2;   // x: how much of the simulated height lifts the geometry, y: the swell
 
+
+// Below a world grid cell, the centre of a frigate's bow and its sides often
+// sample the same surface. Reconstruct the short wave at the waterline here.
+// The long wave and bubbles moving away with the sea come from the grid.
+float4 waterBowParams;  // world origin, visibility, water time
+float4 waterBowBins[576]; // 24 by 24 cells, four packed triplets per cell
+float4 waterBowRows[288]; // three rows per hull, see WaterlineGrid
+
+// Use the ray at the rest surface for the horizontal position of the
+// waterline. A lifted triangle can otherwise move an entire band of foam
+// in a single frame at grazing angles. Illumination still takes the wave.
+float2 ScfaRestSurface(float3 ray,float level,float3 eyePos) {
+    float h=eyePos.y-level;
+    float t=clamp(h/max(ray.y,0.0001),0.78,1.35);
+    return eyePos.xz-ray.xz*t;
+}
+
+
+struct ScfaLift
+{
+    float2 slope;
+    float high;
+    float crest;
+    float face;
+    float shade;
+    float wet;
+    float waterline;
+    float nearby;
+    float touch;
+    float braid;
+    float2 sprayAt;
+    float sprayWeight;
+};
+
+// Compact, overlapping radial kernels on a triangular lattice.
+// The value and its first derivative vanish at each kernel boundary.
+float ScfaBowGrain(float2 x)
+{
+    const float s=0.366025404, t=0.211324865;
+    float2 cell=floor(x+dot(x,float2(s,s)));
+    float2 p=x-cell+dot(cell,float2(t,t));
+    float2 mid=(p.x>p.y)?float2(1,0):float2(0,1);
+    float2 q=p-mid+t, r=p-0.577350269;
+    float3 d=max(0.0,0.5-float3(dot(p,p),dot(q,q),dot(r,r)));
+    float3 ix=cell.x+float3(0,mid.x,1), iy=cell.y+float3(0,mid.y,1);
+    float3 h=frac(ix*0.10317+iy*0.17389);
+    h=frac((h*h+ix*0.00043+iy*0.00057)*(33.417+h));
+    float3 a=4.0*frac(h*31.751)-2.0;
+    float3 gx=1.0-abs(a);
+    float3 gy=sign(a)*(1.0-abs(gx));
+    float3 g=gx*float3(p.x,q.x,r.x)+gy*float3(p.y,q.y,r.y);
+    d*=d;
+    return dot(d*d,g)*57.5;
+}
+
+ScfaLift ScfaAtHull(float2 p, float level, float pixel, float4 sea)
+{
+    ScfaLift outWave = (ScfaLift)0;
+    [branch] if (waterBowParams.z <= 0.0 || waterSimParams2.x < 0.5) return outWave;
+    float2 tile = (p - waterBowParams.xy) / 3.75;
+    if (any(tile < 0.0) || any(tile >= 24.0)) return outWave;
+    int slot = int(tile.y)*24 + int(tile.x);
+    uint4 lists = uint4(waterBowBins[slot]);
+    // A marked cell holds one triplet per quadrant. Otherwise retain
+    // the complete list for all pixels in the cell.
+    bool split = lists.w >= 2097152u;
+    uint lane = uint(frac(tile.x) * 2.0) + 2u * uint(frac(tile.y) * 2.0);
+    uint keys = split ? (lists[lane] & 2097151u) : lists.x;
+    [branch] if (keys == 0u) return outWave;
+    float fineHull = 1.0-smoothstep(0.012,0.025,pixel);
+    int count = split ? 3 : 12;
+    [loop] for (int k=0;k<count;++k)
+    {
+        if (k == 3) keys=lists.y;
+        if (k == 6) keys=lists.z;
+        if (k == 9) keys=lists.w;
+        if (keys==0u) break;
+        int j=(int(keys & 127u)-1)*3;
+        keys >>= 7u;
+        float4 tip = waterBowRows[j];
+        float cover=max(length(tip.zw),0.001);
+        tip.zw/=cover;
+        float4 form = waterBowRows[j+1];
+        float2 off = p - tip.xy;
+        float back = -dot(off,tip.zw);
+        float side = dot(off,float2(-tip.w,tip.z));
+        float beam = form.w;
+        float opening = 0.085 + 0.024*min(form.x,6.5);
+        float u = (back+opening)/form.x;
+        // Cull before decoding the widths or evaluating the water normals.
+        [branch] if(back < -1.48 || back>form.x+1.48 || abs(side)>beam+1.42+0.12*form.x) continue;
+        float4 flow = waterBowRows[j+2];
+        if (abs(level-flow.w) > 0.15) continue;
+        float weight = waterBowParams.z*cover;
+        uint f=uint(form.y), r=uint(form.z);
+        form.yz=float2(f & 4095u,f >> 12u)*(beam/4095.0);
+        float3 stern=float3(r & 255u,(r>>8u) & 255u,r>>16u)*(beam/255.0);
+        // Separate the contact from movement. Incident water still runs up
+        // the side of an anchored vessel. Do not turn it into a bow wake.
+        float along = saturate(back / form.x);
+        float section = lerp(0.04*beam,form.y,saturate(along/0.12));
+        section = lerp(section,form.z,saturate((along-0.12)/0.18));
+        section = lerp(section,stern.x,saturate((along-0.30)/0.25));
+        section = lerp(section,stern.y,saturate((along-0.55)/0.25));
+        section = lerp(section,stern.z,saturate((along-0.8)/0.18));
+        float across = abs(side)-section;
+        float away=max(-back,back-form.x);
+        float2 reach=float2(across,away);
+        float dist=length(max(reach,float2(0,0)))+min(0.0,max(across,away));
+        float broad = 0.85+0.66*min(1.7,beam);
+        float damp = 1.0-smoothstep(0.08,broad,dist);
+        outWave.wet=max(outWave.wet,weight*damp);
+        float2 sideDir = float2(-tip.w,tip.z)*sign(side);
+        // At a distance, are the two faces of the breaking wave still
+        // resolvable? Keep the silhouette, drop subpixel spray and curl.
+        [branch] if(fineHull<1.0) {
+            float soft=weight*(1.0-fineHull);
+            float stripe=1.0-smoothstep(0.01,0.18+0.23*beam,abs(dist));
+            outWave.touch=max(outWave.touch,soft*stripe);
+            outWave.shade+=soft*stripe*0.35;
+            [branch] if (u > -0.02 && u < 0.66 && flow.x > 0.0) {
+                float runWidth=0.156+0.10*beam+0.055*max(0.0,back);
+                float fall=(across-0.035-max(0.0,back)*(0.10+0.10*saturate(u*2.8)))/runWidth;
+                float pop=exp2(-1.5*fall*fall)*soft*flow.x*smoothstep(-0.02,0.055,u)*(1.0-smoothstep(0.16,0.66,u));
+                float2 cant=sideDir+tip.zw*(0.1+0.37*(1.0-saturate(3.3*u)));
+                outWave.slope-=0.248*pop*fall*cant;
+                outWave.face+=pop*(1.46*fall+0.16);
+                if (pop*0.71>outWave.braid) outWave.sprayAt=float2(0.92*back-waterBowParams.w*0.61,side*1.64);
+                outWave.braid=max(outWave.braid,pop*0.71);
+                outWave.sprayWeight=max(outWave.sprayWeight,pop*0.8);
+            }
+            if(fineHull<=0.0) continue;
+            weight*=fineHull;
+        }
+        // Outside the contact band only the bow can contribute. The wetness
+        // under the hull and the distant silhouette are already accounted for.
+        float band = 0.098 + 0.068 * min(beam,1.5);
+        float dd = dist / band;
+        float visibleEdge = 1.0-smoothstep(0.38,1.72,pixel/band);
+        float contact = weight*visibleEdge;
+        float touching = 1.0-smoothstep(0.0,band*2.55,dist);
+        outWave.touch=max(outWave.touch,contact*touching);
+        outWave.nearby=max(outWave.nearby,contact*(1.0-smoothstep(0.63,2.05+beam,dist)));
+        bool bow = flow.x >= 0.001 && u >= -0.04 && u < 0.69 && abs(side)<=beam*1.8+0.22*form.x+0.5;
+        [branch] if (!bow && (dd < -5.0 || dd > 6.0)) continue;
+        float2 normal = sideDir + tip.zw*(0.68*(1.0-smoothstep(0.0,0.24,along))-0.55*smoothstep(0.74,1.0,along));
+        normal *= rsqrt(max(dot(normal,normal),0.1));
+
+        // A fixed hull receives a wave as well. Let the incident height and
+        // normal determine which side is wet and where water drains away.
+        float swell = clamp(sea.z*sea.w*3.8,-1.0,1.0);
+        float meet = dot(sea.xy,normal)*sea.w;
+        float flowTime = waterBowParams.w;
+        float2 coast = p * float2(1.32,1.41) + normal * 0.31;
+        float incoming = ScfaBowGrain(coast+float2(-0.49,0.36)*flowTime);
+        float acrossSea = ScfaBowGrain(coast.yx*2.19 + float2(-0.47,-0.7)*flowTime);
+        float wash = 0.32+0.79*swell+1.95*meet+0.82*incoming+0.46*acrossSea;
+        float runup = smoothstep(-0.11,0.86,wash);
+        float drain = smoothstep(0.03,0.44,-swell-1.62*meet);
+        float edge = exp2(-1.28*(dd-0.10)*(dd-0.10));
+        float spill = exp2(-1.33*(dd-1.06)*(dd-1.06));
+        float breath = runup*(1.0-drain*0.42);
+        float lift = contact*(0.006+0.061*breath-0.012*drain);
+        outWave.high += lift*edge-contact*(0.009*runup)*spill;
+        outWave.slope += normal*contact*((0.012+0.036*breath)*(0.60-dd)*edge+spill*(breath-0.50)*0.022);
+        outWave.face += 0.13*contact*breath*(spill-0.36*edge);
+        outWave.shade += contact*(0.34*edge+0.07*spill);
+
+
+        outWave.touch=max(outWave.touch,contact*(1.0-smoothstep(0.09,0.47,dist)));
+
+        float swirl=0.0, froth=0.0;
+        [branch] if(dd > -2.45 && dd < 4.85) {
+            // The long ripples arrive in world space. The finer part follows
+            // the hull during a turn and breaks into islands along the edge.
+            float2 phase = float2(back*1.82,side*3.36)+float2(-0.90,0.18)*flowTime;
+            float n1 = lerp(incoming,ScfaBowGrain(phase),flow.x);
+            float n2 = lerp(acrossSea,ScfaBowGrain(phase*2.54+float2(flowTime*0.71,1.4)),flow.x);
+            float n3 = 0.62*acrossSea+0.38*n2;
+            float n4 = incoming;
+            float fine = 1.0-smoothstep(0.014,0.051,pixel);
+            swirl=0.55*n1+0.48*n2+0.30*n3+0.17*n4*fine;
+            float frothing = 0.53*breath+0.89*swirl+0.31*n3+0.19*n4*fine;
+            float hit=smoothstep(0.16,0.75,frothing);
+            float rise=dd-(0.34+0.74*breath+0.17*flow.x)+swirl*0.93;
+            float feather=exp2(-2.1*rise*rise);
+            float wetLace=contact*feather;
+            outWave.waterline=max(outWave.waterline,wetLace*(0.065+0.46*hit+0.24*breath));
+
+            outWave.face += 0.19*wetLace*hit;
+
+            froth=smoothstep(0.21,0.94,0.51+0.76*n1+0.74*n2+0.6*n3+0.38*n4*fine);
+        }
+        if (!bow) continue;
+        float lean = clamp(flow.y-flow.z*u,-0.68,0.68)*sign(side);
+        float urge = saturate(flow.x*(1.0+0.62*lean));
+        float strength = smoothstep(0.012,0.91,urge)*weight;
+        float width = 0.084+0.057*min(beam,1.6);
+        float visible = 1.0 - smoothstep(width*0.32,width*1.35,pixel);
+        // The forward stations control where water peels away from the sides.
+        // A fan based on the velocity vector alone turns before the ship.
+        float longitudinal = max(0.0,back+opening);
+        float joinWidth = max(form.y,0.14*beam);
+        float shoulder = max(form.z,joinWidth);
+        float forward = (back + opening*0.71)/form.x;
+        float t = saturate(forward/0.12);
+        float rise = joinWidth*t*(1.33-0.33*t);
+        float after = saturate((forward-0.12)/0.18);
+        rise += (shoulder-joinWidth)*after*(1.48-0.48*after);
+        float freeRun = max(0.0,u-0.30);
+        rise += max(0.0,beam-shoulder)*saturate(3.25*freeRun);
+        float slope0 = (joinWidth*(1.33-0.66*t))/0.12;
+        float slope1 = ((shoulder-joinWidth)*(1.48-0.96*after))/0.18;
+        float slope2 = max(0.0,beam-shoulder)*3.25;
+        float tangent = lerp(lerp(slope0,slope1,smoothstep(0.075,0.16,u)),slope2,smoothstep(0.24,0.38,u))/form.x;
+        float fan = (0.012+0.079*flow.x+0.031*lean);
+        float lead = width*(0.08+0.20*flow.x);
+        float peel = smoothstep(0.075,0.56,u);
+        float cut = saturate((beam-0.30)*2.5);
+        float release = saturate((back-0.15*form.x)/form.x);
+        float lag = clamp(flow.z,-1.0,1.0) * sign(side)*form.x*release*release*0.28;
+        float shoulderGain = (0.90 + 0.077*smoothstep(0.10,0.38,u)) + (1.0-cut)*0.08;
+        float s = rise*shoulderGain + lead + longitudinal*(fan+0.158*peel) + lag;
+        float w = width*(1.27+1.95*saturate(u))+longitudinal*0.041;
+        float seaPush=clamp(1.4*dot(sea.xy,tip.zw)*sea.w+0.32*swell,-0.80,0.80);
+        float localSea=0.70*incoming+0.48*acrossSea;
+        float q = (abs(side)-s)/w-0.30*seaPush-0.28*localSea;
+        if (q < -2.5 || q > 3.7) continue;
+        float drift=waterBowParams.w;
+        float2 x=float2(2.53*p.x+0.64*p.y-drift*0.21+0.56*localSea, p.y*2.37-0.63*p.x+drift*0.37);
+        float n=ScfaBowGrain(x*float2(0.68,0.92));
+        float h=0.63*incoming+0.37*acrossSea;
+        q+=0.135*n+0.060*h+0.08*swirl;
+        float2 outward = float2(-tip.w,tip.z)*clamp(side/width,-1.0,1.0)+tip.zw*(tangent+fan);
+        outward *= rsqrt(max(dot(outward,outward),0.001));
+        float ramp = smoothstep(-0.024,0.061,u)*(1.0-smoothstep(0.126,0.69,u));
+        float a = strength*visible*ramp*saturate(0.80+0.22*n+0.08*h+0.27*seaPush+0.29*localSea);
+        float peak = exp2(-1.32*q*q);
+        float keel = a*exp2(-0.84*q*q);
+        if(keel>outWave.braid) outWave.sprayAt=float2(0.92*back-drift*0.61,side*1.64);
+        outWave.braid=max(outWave.braid,keel);
+        outWave.sprayWeight=max(outWave.sprayWeight,a*(peak+0.3*exp2(-0.23*q*q)));
+        float drop = exp2(-1.35*(q-1.64)*(q-1.64));
+        float hollow = exp2(-1.34*(q+1.35)*(q+1.35));
+        float face = 1.94*q*peak - 0.57*(q-1.64)*drop - 0.42*(q+1.35)*hollow;
+        outWave.high += a*(0.069+0.021*beam)*(peak-0.28*drop-0.19*hollow);
+        outWave.slope -= a*0.168*face*outward;
+        outWave.face += a*(face + 0.23*peak)*(1.04+0.28*h);
+        outWave.shade += a*(0.56*drop+0.83*hollow);
+        outWave.crest = max(outWave.crest,a*exp2(-0.89*(q+0.16)*(q+0.16))*(1.0-smoothstep(0.10,0.396+lean*0.127,u))*saturate(0.15+0.54*localSea+0.55*seaPush+0.17*froth));
+    }
+    return outWave;
+}
+float3 ScfaWaveLight(float3 c, ScfaLift wave, float2 sun)
+{
+    float lit=clamp(0.46*wave.face-1.82*dot(sun,wave.slope), -0.64,0.72);
+    // Reflect the incident light without adding a second sky colour to the face.
+    float y=dot(c,float3(0.2126,0.7152,0.0722));
+    float white=(0.045+0.13*saturate(y))*max(lit,0.0);
+    return c*(1.0+0.21*lit-0.16*saturate(wave.shade))+white;
+}
+
 float3 ScfaWaterGridPosition(float2 uv, float elevation)
 {
     // (a margin around the screen: the lifted water is seen further in than where its flat surface is, so a grid that ends at the screen edge leaves gaps there)
@@ -2579,7 +2947,11 @@ float3 ScfaWaterGridPosition(float2 uv, float elevation)
     float3 p = a + d * t;
     p.xz = clamp(p.xz, float2(0.0, 0.0), waterGridParams.zw);
     float4 ripple = ScfaWaterRipple(p.xz);
-    p.y = elevation + ripple.z * ripple.w * waterGridParams2.x;
+    ScfaLift bow = ScfaAtHull(p.xz,elevation,0.0,ripple);
+    float longWave = ripple.z*ripple.w;
+    float limit = lerp(0.069,0.026,bow.touch);
+    float touch = longWave*limit*rsqrt(limit*limit+longWave*longWave);
+    p.y = elevation + (lerp(longWave,touch,bow.wet) + bow.high)*waterGridParams2.x;
     return p;
 }
 
@@ -2587,6 +2959,33 @@ float3 ScfaWaterGridPosition(float2 uv, float elevation)
     // What goes after the alpha line of the pixel shader, in the shipped water and in the detailed one: the mask
     // diagnostics (ren_WaterMaskDebug, waterGridParams2.z is set by BindWaterGrid) and the owner clip of the grid.
     constexpr const char* kMaskTailHlsl =
+      "\n    float filterWidth=max(length(ddx(hullUv)),length(ddy(hullUv)));"
+      "\n    if(scfaLip.wet>0.001 || scfaLip.sprayWeight>0.001) {"
+      "\n      float3 shade=returnPixels.rgb;"
+      "\n      float hot=max(0.0,dot(shade,float3(0.27,0.57,0.16))-0.245);"
+      "\n      shade*=1.0-scfaLip.touch*(0.25*hot/(0.15+hot));"
+      "\n      shade*=1.0-saturate(0.072*scfaLip.touch+0.038*scfaLip.shade*scfaLip.wet);"
+      "\n      float localLight=dot(shade,float3(0.2126,0.7152,0.0722));"
+      "\n      float wash=saturate(0.35*scfaLip.braid+0.15*abs(scfaLip.face)+0.12*scfaLip.waterline);"
+      "\n      float3 wetTone=lerp(shade,(localLight*1.24+0.018).xxx,wash);"
+      "\n      [branch] if(scfaLip.braid>0.002 && filterWidth<0.032 && waterSimParams2.z>0.0){"
+      "\n          float2 foamAt=ScfaTurn(hullUv)+float2(-0.22,0.31)*waterBowParams.w;"
+      "\n          float2 tearAt=ScfaTurn(scfaLip.sprayAt);"
+      "\n          float2 small=ScfaTurn(tearAt)*0.16+float2(0.011,-0.073)*waterBowParams.w;"
+      "\n          float2 "
+      "whorl=tex2Dlod(NormalSampler1,float4(small,0,max(0.0,log2(51.0*max(filterWidth,0.001))))).xy-0.5;"
+      "\n          float clump=ScfaFoamGrain(foamAt+whorl*0.048,3.20,filterWidth);"
+      "\n          float wipe=ScfaFoamGrain(tearAt+whorl*0.114,9.6,filterWidth);"
+      "\n          float fleck=ScfaFoamGrain(ScfaTurn(tearAt)+0.061*whorl+0.016*wipe,20.7,filterWidth);"
+      "\n          float grain=ScfaFoamGrain(ScfaTurn(tearAt*float2(1.26,1.61))+0.034*whorl,27.4,filterWidth);"
+      "\n          float high=saturate(scfaLip.crest+0.28*abs(scfaLip.face));"
+      "\n          float "
+      "froth=smoothstep(-0.023,0.58,0.58*clump+0.65*wipe+0.47*fleck+0.43*grain+0.29*whorl.x+0.26*whorl.y+0.20*high);"
+      "\n          float coverage=scfaLip.braid*(1.0-smoothstep(0.013,0.032,filterWidth));"
+      "\n          wetTone=lerp(wetTone,0.23*shade+(0.54+0.3*localLight),coverage*0.52*froth);"
+      "\n      }"
+      "\n      returnPixels.rgb=wetTone;"
+      "\n    }"
       "\n    if (waterGridParams2.z > 0.5 && waterGridParams2.z < 1.5 && mask > 0.01) { returnPixels.rgb = "
       "float3(1.0, 0.0, 1.0); returnPixels.a = 1.0; }"
       "\n    if (waterGridParams2.z > 1.5 && waterGridParams2.z < 2.5) { returnPixels.rgb = lerp(returnPixels.rgb, "
@@ -2640,7 +3039,13 @@ float3 ScfaWaterGridPosition(float2 uv, float elevation)
       "\n    // the tilt the waves add to the normal is limited: a steep one (a hull's hump, a splash) swings the "
       "reflection and the refraction across the"
       "\n    // screen and paints the hull's colours around the ship in smears"
+      "\n    float2 hullUv=ScfaRestSurface(inV.mViewVec,WaterElevation,ViewPosition);\n    ScfaLift scfaLip = "
+      "ScfaAtHull(hullUv,WaterElevation,max(length(ddx(hullUv)),length(ddy(hullUv))),ScfaWaterRipple(hullUv));\n    "
+      "waveCrest *= 1.0-0.45*scfaLip.touch;"
+      "\n    simRipple.xy = lerp(simRipple.xy, (0.60*simRipple.xy+0.23*scfaLip.slope),scfaLip.touch) + "
+      "0.81*scfaLip.slope;"
       "\n    float2 scfaBend = ScfaWaterBend(simRipple);"
+      "\n    scfaBend *= (1.0 - 0.35*scfaLip.touch);"
       "\n    N = normalize(N + float3(scfaBend.x, 0.0, scfaBend.y));"
       "\n    // sharper highlights, and a slow, large scale undulation from two low frequency reads of the shipped "
       "normal maps (noise: no lattice)"
@@ -2665,7 +3070,7 @@ float3 ScfaWaterGridPosition(float2 uv, float elevation)
       "\n    float2 scfaRippleAt = ViewPosition.xz - inV.mViewVec.xz;"
       "\n    float4 simRipple = ScfaWaterRipple(scfaRippleAt);"
       "\n    simRipple = ScfaWaterRippleSeen(simRipple, scfaRippleAt, ddx(scfaRippleAt), ddy(scfaRippleAt));"
-      "\n    waveCrest = saturate(waveCrest + simRipple.w * saturate(abs(simRipple.z) * waterSimParams2.z));"
+      "\n    waveCrest = saturate(waveCrest + ScfaWaveCrest(simRipple));"
     );
     // the vertex shader: the projected grid (the input uv is the screen position of the vertex) or the flat quad
     const std::size_t elevationAt = text.find(elevation);
@@ -2690,9 +3095,12 @@ float3 ScfaWaterGridPosition(float2 uv, float elevation)
       const std::size_t at = text.find(crestMix) + crestMix.size();
       text.insert(
         at,
+        "\n    water = ScfaWaveLight(water, scfaLip, (SunDirection.y<0.0?-SunDirection:SunDirection).xz);"
         "\n    if (waterSimParams2.z > 0.0) {"
         "\n        float scfaFoam = ScfaWaterFoam(ViewPosition.xz - inV.mViewVec.xz);"
-        "\n        float scfaFoamAmount = ScfaFoamAmount(scfaFoam, ViewPosition.xz - inV.mViewVec.xz, sum.a);"
+        "\n        float breakWater=scfaLip.braid*saturate(0.26+0.47*scfaLip.crest+0.61*scfaLip.sprayWeight);"
+        "\n        float aerated=ScfaFoamAmount(scfaFoam+0.22*breakWater, scfaRippleAt, sum.a);"
+        "\n        float scfaFoamAmount=aerated*saturate(1.0-0.18*scfaLip.wet-0.59*scfaLip.touch+0.23*breakWater);"
         "\n        float3 scfaFoamColor = float3(0.95, 0.98, 1.0) * (0.8 + 0.2 * saturate(dot(N, SunDirection)));"
         "\n        water = lerp(water, scfaFoamColor, scfaFoamAmount * 0.92);"
         "\n    }"
@@ -2776,20 +3184,33 @@ float3 ScfaWaterGridPosition(float2 uv, float elevation)
       normalAt + normal.size(),
       "\n    float4 simRipple = ScfaWaterRipple(worldPos.xz);"
       "\n    simRipple = ScfaWaterRippleSeen(simRipple, worldPos.xz, ddx(worldPos.xz), ddy(worldPos.xz));"
+      "\n    float2 hullUv=ScfaRestSurface(inV.mViewVec,WaterElevation,ViewPosition);\n    ScfaLift scfaLip = "
+      "ScfaAtHull(hullUv,WaterElevation,max(length(ddx(hullUv)),length(ddy(hullUv))),simRipple);"
+      "\n    simRipple.xy = lerp(simRipple.xy, (0.70*simRipple.xy+0.3*scfaLip.slope),scfaLip.touch) + "
+      "0.81*scfaLip.slope;"
       "\n    float2 scfaBend = ScfaWaterBend(simRipple);"
+      "\n    scfaBend *= (1.0 - 0.35*scfaLip.touch);"
       "\n    float2 scfaExcessSlope = scfaBend * (0.8 / max(N.y, 0.0001));"
       "\n    N = normalize(N + float3(scfaBend.x, 0.0, scfaBend.y));"
       "\n    float scfaCalm = ScfaWaterCalm(ddx(worldPos.xz), ddy(worldPos.xz));"
       "\n    N = normalize(float3(N.x * scfaCalm, N.y, N.z * scfaCalm));"
       "\n    scfaExcessSlope *= scfaCalm;"
-      "\n    waveCrest = saturate(waveCrest + simRipple.w * saturate(abs(simRipple.z) * waterSimParams2.z));"
+      "\n    waveCrest = saturate(waveCrest + "
+      "ScfaWaveCrest(simRipple))*(1.0-0.14*scfaLip.wet-0.66*scfaLip.touch)+0.09*scfaLip.crest;"
     );
+    const std::string bend = "refractionScale * N.xz * OneOverW";
+    if (const auto at = text.find(bend); at != std::string::npos) {
+      text.replace(at, bend.size(), "refractionScale * N.xz * OneOverW * (1.0 - 0.76*scfaLip.touch)");
+    }
     // the foam of the simulation over the colour of the water
     text.insert(
       text.find(crestMix) + crestMix.size(),
+      "\n    water = ScfaWaveLight(water, scfaLip, (SunDirection.y<0.0?-SunDirection:SunDirection).xz);"
       "\n    if (waterSimParams2.z > 0.0) {"
       "\n        float scfaFoam = ScfaWaterFoam(worldPos.xz);"
-      "\n        float scfaFoamAmount = ScfaFoamAmount(scfaFoam, worldPos.xz, W0.a + W1.a + W2.a + W3.a);"
+      "\n        float breakWater=scfaLip.braid*saturate(0.26+0.47*scfaLip.crest+0.61*scfaLip.sprayWeight);"
+      "\n        float aerated=ScfaFoamAmount(scfaFoam+0.22*breakWater, worldPos.xz, W0.a + W1.a + W2.a + W3.a);"
+      "\n        float scfaFoamAmount=aerated*saturate(1.0-0.18*scfaLip.wet-0.59*scfaLip.touch+0.23*breakWater);"
       "\n        float3 scfaFoamColor = float3(0.95, 0.98, 1.0) * (0.8 + 0.2 * saturate(dot(N, SunDirection)));"
       "\n        water = lerp(water, scfaFoamColor, scfaFoamAmount * 0.92);"
       "\n    }"

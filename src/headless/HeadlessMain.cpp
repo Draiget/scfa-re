@@ -27,6 +27,7 @@
 #include <print>
 #include <string>
 #include <system_error>
+#include <vector>
 
 #include "scfa/core/diagnostics/CrashHooks.h"
 #include "scfa/core/utils/Global.h"
@@ -48,6 +49,7 @@
 #include "platform/X87Precision.h"
 #include "headless/ReplayLaunchCheck.h"
 #include "headless/HeadlessMain.h"
+#include "headless/LiveOptions.h"
 #include "headless/ReplayRunner.h"
 #include "moho/net/RejoinKey.h"
 #include "moho/path/FlowField.h"
@@ -158,17 +160,30 @@ namespace
     void Destroy() override {}
   };
 
+  /** This program's command line, for the readers it shares with a live player in the game's own process. */
+  [[nodiscard]] scfa::headless::ArgReader CommandLineArgs()
+  {
+    return [](const char* const name, const std::size_t count, std::vector<std::string>* const values) {
+      fa::vector<fa::string> given;
+      if (!moho::CFG_GetArgOption(name, static_cast<std::uint32_t>(count), values != nullptr ? &given : nullptr)) {
+        return false;
+      }
+      if (values != nullptr) {
+        values->clear();
+        for (const fa::string& value : given) {
+          values->emplace_back(value.c_str());
+        }
+      }
+      return true;
+    };
+  }
+
   [[nodiscard]] bool ReadOption(
     const char* const name,
     std::string& value
   )
   {
-    fa::vector<fa::string> args;
-    if (!moho::CFG_GetArgOption(name, 1, &args) || args.empty()) {
-      return false;
-    }
-    value = args[0].c_str();
-    return true;
+    return scfa::headless::ReadTextOption(CommandLineArgs(), name, value);
   }
 
   [[nodiscard]] bool ReadIntOption(
@@ -177,18 +192,7 @@ namespace
     bool& bad
   )
   {
-    std::string text;
-    if (!ReadOption(name, text)) {
-      return false;
-    }
-    char* end = nullptr;
-    const long parsed = std::strtol(text.c_str(), &end, 10);
-    if (end == text.c_str() || *end != '\0') {
-      bad = true;
-      return false;
-    }
-    value = static_cast<int>(parsed);
-    return true;
+    return scfa::headless::ReadNumberOption(CommandLineArgs(), name, value, bad);
   }
 
   void PrintUsage()
@@ -366,7 +370,8 @@ namespace
       "                            seat (the first sends a save) with the key in /rejoinkeyfile (issue #725);\n"
       "                            --live-takeover-seconds <s>: a carried player that was given its seat and\n"
       "                            holds the game up that long is ejected from it and stays carried (default\n"
-      "                            120, 0: never)\n"
+      "                            120, 0: never); --live-parent <pid>, not on Windows: this program ends when\n"
+      "                            that process, which started it, does (issue #720)\n"
       "  --make-seat-key           no game: makes a seat key in the file /rejoinkeyfile names and prints its\n"
       "                            public half, for a match file's MatchSeatKeys (issue #725)\n"
       "  --checksum-period <n>     sim_ChecksumPeriod for this run (default: "
@@ -459,57 +464,9 @@ int HEADLESS_Main(
       std::println(stderr, "[{}] --live-match: this build has no live lockstep mode", gLabel);
       return kExitBadInput;
     }
-    bad = !ReadIntOption("--live-uid", options.live.uid, bad) || bad;
-    (void)ReadOption("--live-signal-dir", options.live.signalDir);
-    (void)ReadOption("--live-bind", options.live.bindAddress);
-    (void)ReadOption("--live-tunnel", options.live.tunnel);
-    (void)ReadOption("--live-ice-servers", options.live.iceServersPath);
-    options.live.forceRelay = moho::CFG_GetArgOption("--live-relay", 0, nullptr);
-    if (std::string seconds; ReadOption("--live-connect-seconds", seconds)) {
-      options.live.connectSeconds = std::atof(seconds.c_str());
-    }
-    (void)ReadOption("--orders", options.live.ordersPath);
-    (void)ReadOption("--order-log", options.live.orderLogPath);
-    (void)ReadOption("--beat-log", options.live.beatLogPath);
-    (void)ReadOption("--link-log", options.live.linkLogPath);
-    (void)ReadIntOption("--stop-beat", options.live.stopBeat, bad);
-    (void)ReadOption("--record", options.live.recordPath);
-    (void)ReadOption("--live-carried-orders", options.live.carriedOrdersPath);
-    (void)ReadIntOption("--live-quit-beat", options.live.quitBeat, bad);
-    (void)ReadIntOption("--live-beat-work-ms", options.live.beatWorkMs, bad);
-    (void)ReadIntOption("--live-host-alter-beat", options.live.hostAlterBeat, bad);
-    (void)ReadIntOption("--live-alter-state-beat", options.live.alterStateBeat, bad);
-    (void)ReadOption("--live-host-listen", options.live.hostListen);
-    options.live.ownSeat = moho::CFG_GetArgOption("--live-own-seat", 0, nullptr);
-    if (std::string seconds; ReadOption("--live-wait-players", seconds)) {
-      options.live.waitPlayersSeconds = std::atof(seconds.c_str());
-    }
-    // The own seat's player is a game window that joins at --live-host-listen and gives the orders itself.
-    if (options.live.ownSeat && options.live.hostListen.empty()) {
-      std::println(stderr, "[{}] --live-own-seat needs --live-host-listen, where this player's game joins", gLabel);
+    if (const auto read = scfa::headless::ReadLiveOptions(CommandLineArgs(), options.live, bad); !read) {
+      std::println(stderr, "[{}] {}", gLabel, read.error());
       return kExitBadInput;
-    }
-    if (options.live.ownSeat && moho::CFG_GetArgOption("--orders", 0, nullptr)) {
-      std::println(stderr, "[{}] --live-own-seat and --orders: this player's game gives its orders", gLabel);
-      return kExitBadInput;
-    }
-    (void)ReadIntOption("--live-takeover-port", options.live.takeoverPort, bad);
-    (void)ReadOption("--live-takeover-from", options.live.takeoverFrom);
-    if (std::string seconds; ReadOption("--live-takeover-seconds", seconds)) {
-      options.live.takeoverSeconds = std::atof(seconds.c_str());
-    }
-    (void)ReadOption("--live-host-digests", options.live.hostDigests);
-    options.live.hostBeatClock = moho::CFG_GetArgOption("--live-host-beat-clock", 0, nullptr);
-    if (fa::vector<fa::string> leave; moho::CFG_GetArgOption("--live-carried-leave", 2, &leave) && leave.size() == 2) {
-      options.live.carriedLeaveUid = std::atoi(leave[0].c_str());
-      options.live.carriedLeaveBeat = std::atoi(leave[1].c_str());
-    }
-    if (std::string seconds; ReadOption("--live-carried-gone-seconds", seconds)) {
-      options.live.carriedGoneSeconds = std::atof(seconds.c_str());
-    }
-    options.live.keepEjected = moho::CFG_GetArgOption("--live-keep-ejected", 0, nullptr);
-    if (std::string seconds; ReadOption("--live-eject-seconds", seconds)) {
-      options.live.ejectSeconds = std::atof(seconds.c_str());
     }
   }
   (void)ReadOption("--digests", options.digestPath);
@@ -585,8 +542,9 @@ int HEADLESS_Main(
   }
 #if !SCFA_PLATFORM_WINDOWS
   // The replay viewer's preparer (moho/sim/ReplayTimeline.cpp) ends with the game that started it;
-  // on Windows the game's job object does that.
-  if (int parent = 0; ReadIntOption("--keyframe-parent", parent, bad)) {
+  // on Windows the game's job object does that. Added in our engine implementation (issue #720): so does the
+  // simulating program of a game with carried players (online/SimulatingProgram.cpp).
+  if (int parent = 0; ReadIntOption("--keyframe-parent", parent, bad) || ReadIntOption("--live-parent", parent, bad)) {
     platform::posix::ExitWithParent(parent);
   }
 #endif

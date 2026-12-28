@@ -27,6 +27,7 @@ add_executable(scfa_lua_tests EXCLUDE_FROM_ALL
   LuaMissionLogTests.cpp
   LuaNotifyTests.cpp
   LuaLoadingScreenTests.cpp
+  LuaClientArmiesTests.cpp
   LuaGlassLevelTests.cpp
   LuaHotbuildSetsTests.cpp
   LuaKeyBindingsTests.cpp
@@ -73,6 +74,7 @@ add_executable(scfa_lua_tests EXCLUDE_FROM_ALL
   LuaLobbyRoomTests.cpp
   LuaRoomAlertsTests.cpp
   LuaLobbyGlassTests.cpp
+  LuaGlassDialogTests.cpp
   LuaLobbyEntryTests.cpp
   LuaLobbySeatTests.cpp
   LuaLobbyKickTests.cpp
@@ -101,6 +103,7 @@ add_executable(scfa_lua_tests EXCLUDE_FROM_ALL
   LuaLobbyInstantAssistTests.cpp
   LuaLobbyHandicapTests.cpp
   LuaLobbyCarriedPlayersTests.cpp
+  LuaAutolobbyCarriedPlayersTests.cpp
   LuaLobbyServerModsTests.cpp
   LuaLobbySpectatorDelayTests.cpp
   LuaMarkerPlateTests.cpp

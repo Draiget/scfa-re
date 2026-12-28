@@ -19,6 +19,7 @@
 #include "moho/render/PostRenderer.h"
 #include "moho/render/EffectCover.h"
 #include "moho/render/HdrRenderer.h"
+#include "moho/render/ScreenCover.h"
 #include "moho/render/RenderScale.h"
 #include "moho/render/SmaaRenderer.h"
 #include "moho/render/SkySim.h"
@@ -1989,12 +1990,26 @@ void moho::WRenViewport::RenderWorldView(
     (grassActive || weatherActive || moho::AmbientOcclusionRenderer::Get().IsActive() ||
      moho::BounceLight::Get().IsActive() || moho::SkySim::Get().HasCloudShadows()) &&
     ground.KeepTerrain();
+  // Added in our engine implementation (ren_HdrUiRect): the interface drawn in the world, marked where it can be.
+  const auto beginInterface = [this](const auto& addTo) {
+    moho::HdrRenderer& hdr = moho::HdrRenderer::Get();
+    if (!hdr.TakesCover()) {
+      hdr.BeginInterface();
+      return;
+    }
+    moho::ScreenCover cover(&mCam->viewProjection.r[0].x, &mCam->inverseView.r[3].x);
+    addTo(cover);
+    hdr.BeginInterface(&cover);
+  };
+  const auto coverRanges = [this](moho::ScreenCover& cover) {
+    mRangeRenderer.CoverInView(cover);
+  };
   const moho::RangeFieldView rangeView{mCam, mScreenPos.x, mScreenPos.y, mScreenSize.x, mScreenSize.y};
   if (drawRanges && !rangesLate) {
     const scfa::gal::RenderProfileScope profileRanges("Ranges");
     // Added in our engine implementation (ren_Hdr): the rings keep the 8-bit picture's
     // colours (HdrRenderer).
-    moho::HdrRenderer::Get().BeginInterface();
+    beginInterface(coverRanges);
     mRangeRenderer.RenderInView(
       rangeSession, rangeCamera, static_cast<unsigned int>(head), moho::REN_GetSimDeltaSeconds(), rangeView
     );
@@ -2262,7 +2277,7 @@ void moho::WRenViewport::RenderWorldView(
       SetViewportToLocalScreen();
     }
     const moho::GroundInterface::DepthScope belowGrass;
-    moho::HdrRenderer::Get().BeginInterface();
+    beginInterface(coverRanges);
     mRangeRenderer.RenderInView(
       rangeSession, rangeCamera, static_cast<unsigned int>(head), moho::REN_GetSimDeltaSeconds(), rangeView
     );
@@ -2331,8 +2346,16 @@ void moho::WRenViewport::RenderWorldView(
   moho::CWldSession* const renderSession = moho::WLD_GetActiveSession();
   // Added in our engine implementation (ren_Hdr): the interface drawn here keeps the 8-bit picture's
   // colours (HdrRenderer).
-  moho::HdrRenderer::Get().BeginInterface();
-  if (moho::ren_PlayableBoundary && renderSession != nullptr && worldView->mView != nullptr) {
+  const bool drawBoundary = moho::ren_PlayableBoundary && renderSession != nullptr && worldView->mView != nullptr;
+  beginInterface([&](moho::ScreenCover& cover) {
+    if (drawBoundary) {
+      moho::CoverPlayableBoundary(*renderSession, cover);
+    }
+    if (moho::ren_Ui) {
+      moho::CoverWorldUi(renderSession, *mCam, moho::REN_GetSimDeltaSeconds(), cover);
+    }
+  });
+  if (drawBoundary) {
     moho::RenderPlayableBoundary(static_cast<unsigned int>(head), mBoundaryRenderer, *renderSession, *mCam);
   }
 

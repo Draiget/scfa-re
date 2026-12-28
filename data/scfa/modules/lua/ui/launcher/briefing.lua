@@ -92,15 +92,15 @@ function Build(host, map, onBack, onLaunch)
     back.HandleEvent = function() return true end
     local page = Group(back)
     local side = low and 10 or 36
-    if Look.Metal() and Frame.Has('holo', 'uef') then -- the launcher's own window
+    if Look.Metal() and Frame.Has('holo_full', 'uef') then -- the launcher's own window
         local window = Group(back)
-        LayoutHelpers.FillParentFixedBorder(window, back, low and 4 or 14)
+        LayoutHelpers.FillParentFixedBorder(window, back, Theme.WindowMargin)
         Theme.SizeFromEdges(window)
         window.Depth:Set(function() return back.Depth() + 1 end)
         window:DisableHitTest()
-        Frame.Attach(window, 'holo', 'uef', 0)
+        Frame.Attach(window, 'holo_full', 'uef', 0)
         page.Depth:Set(function() return back.Depth() + 4 end)
-        side = low and 22 or 50
+        side = low and 22 or 40
     end
     LayoutHelpers.FillParentFixedBorder(page, back, side)
     Theme.SizeFromEdges(page)

@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-28",
   "previous": "2026.12.005",
-  "commit": "79a65f8e191da2616a9fbbc0292eb9bc17933653",
+  "commit": "ce90a61c3ea51e43bdfb93a92e20f27d341ec9f0",
   "areas": [
     {
       "name": "Speed",
@@ -50,6 +50,41 @@
           "text": "Large games with many patrolling engineers run a little faster.",
           "commits": [
             "1e9fe8bbe"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Large games no longer stutter for a moment when units get an order for a large area.",
+          "commits": [
+            "5acf6a733"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "HDR lighting takes less of the graphics card's time while few range rings and selected units are in view.",
+          "commits": [
+            "692677af9"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Ray-traced ambient light, bounce light and the lamps take less of the graphics card's time.",
+          "commits": [
+            "2def1cb93"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Sun shafts and height fog take less of the graphics card's time.",
+          "commits": [
+            "001fd63b0"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Shadows take less of the processor's time where many units are in view.",
+          "commits": [
+            "571413723"
           ]
         }
       ]
@@ -344,6 +379,33 @@
           "commits": [
             "e43ff2f70"
           ]
+        },
+        {
+          "type": "fixed",
+          "text": "In games with AIs, the Connectivity window and the dialog for quiet players show each player's own faction, colour and defeat, no longer an AI's.",
+          "commits": [
+            "606f6f30d"
+          ],
+          "pulls": [
+            1301
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "The launcher and lobby fill the whole screen, and with Remastered look on, the lobby's exit question matches it.",
+          "commits": [
+            "19aba2759"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "On phones and high-resolution displays, a new profile keeps the interface size of the display, and the Profile Manager fits on small screens.",
+          "commits": [
+            "6c13f484e"
+          ],
+          "pulls": [
+            1296
+          ]
         }
       ]
     },
@@ -487,6 +549,33 @@
           "text": "The lobby list reaches our servers by the same route as FAF, and the account menu shows which route is in use.",
           "commits": [
             "4b4a51c3b"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "With FAF's next release, a custom game with Random Map starts again: the lobby kept choosing another map every two seconds.",
+          "commits": [
+            "a406b0f06"
+          ],
+          "pulls": [
+            1300
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "On Android, and wherever the game runs without the FAF client: downloaded mods no longer disappear after a restart when the game isn't in English. Those that were lost come back.",
+          "commits": [
+            "ba8c6735d"
+          ],
+          "pulls": [
+            1302
+          ]
+        },
+        {
+          "type": "new",
+          "text": "The launcher's account and FAF server menus are short and tick the server and connection in use.",
+          "commits": [
+            "5078afdc9"
           ]
         }
       ]
@@ -636,6 +725,16 @@
           "pulls": [
             1288
           ]
+        },
+        {
+          "type": "fixed",
+          "text": "Waves break around the bows of moving ships, wakes build up with speed, and foam on the shore breaks into patches.",
+          "commits": [
+            "ce90a61c3"
+          ],
+          "pulls": [
+            1283
+          ]
         }
       ]
     },
@@ -694,6 +793,26 @@
           ],
           "pulls": [
             1249
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "The game clock on the server dashboard no longer runs on while a game is paused.",
+          "commits": [
+            "4d90b2454"
+          ],
+          "pulls": [
+            1299
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "After a game with carried players, you can play the next one without restarting the game.",
+          "commits": [
+            "5fcb211b2"
+          ],
+          "pulls": [
+            717
           ]
         }
       ]
@@ -761,6 +880,34 @@
           ],
           "pulls": [
             1177
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "New console variable `ren_HdrUiRect` limits the marking of the interface in an HDR frame to the pixels it can cover.",
+          "commits": [
+            "692677af9"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "New console variable `ren_LightLayerQuads` lets four neighbouring pixels share the reads of the light layer.",
+          "commits": [
+            "2def1cb93"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "New console variable `ren_AtmosphereQuads` lets four neighbouring pixels share the reads of the height fog.",
+          "commits": [
+            "001fd63b0"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "New console variable `ren_ShadowTileOnce` leaves a unit out of the coarser shadow tiles when a finer one holds its whole shadow.",
+          "commits": [
+            "571413723"
           ]
         }
       ]

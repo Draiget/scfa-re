@@ -70,6 +70,12 @@ namespace moho
   /** Mounts the maps that are in the app's cache (Android, FetchedFiles.h), which FAF's init file doesn't know. */
   void LIBRARY_MountFetchedMaps();
 
+  /**
+   * At the start, after the init file: the maps and mods an earlier version put where no start looks for them, back
+   * among the player's and mounted (fetched::BringBack). Not with a FAF client's vault, which never had that fault.
+   */
+  void LIBRARY_BringBackVault();
+
   /** Stops the library's downloads and searches (LauncherLibrary.cpp), before the service they sign in with goes. */
   void LIBRARY_Shutdown();
 

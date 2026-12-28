@@ -8,6 +8,8 @@
 #include <memory>
 #include <utility>
 
+#include "moho/render/ScreenCover.h"
+
 namespace scfa::gal
 {
   class Device;
@@ -101,10 +103,14 @@ namespace moho
 
     /**
      * Brackets an interface pass drawn in the world (range rings; playable boundary and `RenUI`): `BeginInterface`
-     * copies the float frame into the head (free while the view runs; `EndView` overwrites it).
+     * copies the float frame into the head (free while the view runs; `EndView` overwrites it). With `cover`, what the
+     * pass can draw at most, only the pixels it may touch are copied, marked and cut, and none when it covers nothing.
      */
-    void BeginInterface();
+    void BeginInterface(const ScreenCover* cover = nullptr);
     void EndInterface();
+
+    /** Added in our engine implementation (`ren_HdrUiRect`): whether a cover given to `BeginInterface` is used now. */
+    [[nodiscard]] bool TakesCover() const noexcept;
 
     /**
      * Cuts the interface's pixels (the mask's) to 1 again, from the frame as it is now. Called before the fog of war:
@@ -156,6 +162,8 @@ namespace moho
   private:
     [[nodiscard]] bool IsSupported();
     [[nodiscard]] bool EnsureTargets(int width, int height);
+    /** Whether this view's interface passes are marked at all. */
+    [[nodiscard]] bool MarksInterface() const noexcept;
     /** Meters the float frame and eases the automatic exposure; whether `mExposure` holds it for this frame. */
     [[nodiscard]] bool
     MeterExposure(scfa::gal::RenderTarget* scene, scfa::gal::RenderTarget* mask, const float view[4], bool area);
@@ -165,6 +173,7 @@ namespace moho
 
     scfa::gal::Device* mDevice = nullptr;
     bool mSupported = false;
+    bool mCoverSupported = false; // ren_HdrUiRect: Direct3D 12 and Vulkan
     std::shared_ptr<scfa::gal::GpuProgram> mProgram;
     std::shared_ptr<scfa::gal::GpuProgram> mMaskProgram;
     std::shared_ptr<scfa::gal::GpuProgram> mClampProgram;
@@ -205,6 +214,8 @@ namespace moho
     bool mInterfaceBegun = false;
     std::uint32_t mInterfaceDraws = 0U; // the frame's draws when the interface pass began
     bool mMaskReady = false;            // this view's mask is written
+    ScreenRect mInterfaceRect;          // ren_HdrUiRect: the pixels the interface pass may touch; empty: every one
+    ScreenRect mMaskRect;               // and those of all this view's passes so far; empty: every one
     int mHead = -1;
     bool mInView = false;
     bool mMapped = false; // TakeMapped
