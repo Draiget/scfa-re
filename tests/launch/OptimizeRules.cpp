@@ -1558,7 +1558,7 @@ namespace
   {
     constexpr const char* kList = "tests/launch/CMakeLists.txt";
     constexpr const char* kUnseen = "the memory job no longer runs it, and stays green";
-    static const std::regex native(R"(/(CompileProgramTests|GateTests|X87RegistersTests)\.cpp$)");
+    static const std::regex native(R"(/(CompileProgramTests|GateTests|SourceGateTests|X87RegistersTests)\.cpp$)");
     static const std::regex test(R"(\bTEST(?:_F)?\(\s*(\w+),\s*(\w+)\s*\))");
     static const std::regex name(R"(\n  (\w+\.\w+)(?=\n))");
     Breaches breaches;

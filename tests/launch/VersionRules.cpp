@@ -209,7 +209,7 @@ namespace
        "a tool by its row, compared with the digest there"},
       {R"(tools/netcompare/Dockerfile|android/map_java\.py)", "a library by its row, with its digest"},
       {R"(tools/(deploy/deploy-remote\.ps1|provision/cloud-init\.sh\.tmpl))", "asks a server of ours how it is"},
-      {R"(\.github/scripts/faf_game_version\.py|scripts/perf/vault_scan\.py|tools/(parity-data|replay-parity|server-shadow)/\w+\.py|\.github/workflows/parity-prewarm\.yml)",
+      {R"(cmake/gates/Check\.cmake|scripts/perf/vault_scan\.py|tools/(parity-data|replay-parity|server-shadow)/\w+\.py|\.github/workflows/parity-prewarm\.yml)",
        "replays and data of FAF, which people play and nobody builds with"},
       {R"(cmake/launch/systems/linux\.cmake|tools/ui-textures/render\.py)", "tells people what to install"},
     };

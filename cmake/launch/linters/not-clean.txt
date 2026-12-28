@@ -46,9 +46,6 @@ actionlint .github/workflows/nightly-release.yml
 actionlint .github/workflows/parity-prewarm.yml
 actionlint .github/workflows/replay-check.yml
 actionlint .github/workflows/replay-parity.yml
-ruff .github/scripts/faf_game_version.py
-ruff .github/scripts/platform_macros.py
-ruff .github/scripts/shared_fields.py
 ruff docs/network/launcherlink/sync_doc.py
 ruff scripts/effects/dds_format_census.py
 ruff scripts/effects/fx_compat_check.py
@@ -196,11 +193,6 @@ ruff tools/ui-vec/vecpack.py
 ruff tools/waterfall/make_streak.py
 ruff tools/waterrec.py
 ruff tools/watersimlab.py
-ruff-format .github/scripts/faf_game_version.py
-ruff-format .github/scripts/platform_macros.py
-ruff-format .github/scripts/shared_fields.py
-ruff-format .github/scripts/test_platform_macros.py
-ruff-format .github/scripts/test_shared_fields.py
 ruff-format scripts/effects/dds_format_census.py
 ruff-format scripts/effects/fx_compat_check.py
 ruff-format scripts/effects/make_bonetex_meshfx.py

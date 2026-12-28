@@ -35,8 +35,13 @@ function(scfa_gate target)
 endfunction()
 
 set(_scfa_gates_sources
+  "${PROJECT_SOURCE_DIR}/cmake/gates/FafGameVersion.cpp"
   "${PROJECT_SOURCE_DIR}/cmake/gates/Gates.cpp"
+  "${PROJECT_SOURCE_DIR}/cmake/gates/LicenseLine.cpp"
   "${PROJECT_SOURCE_DIR}/cmake/gates/MathCalls.cpp"
+  "${PROJECT_SOURCE_DIR}/cmake/gates/PlatformMacros.cpp"
+  "${PROJECT_SOURCE_DIR}/cmake/gates/SharedFields.cpp"
+  "${PROJECT_SOURCE_DIR}/cmake/gates/SourceLines.cpp"
   "${PROJECT_SOURCE_DIR}/cmake/gates/X87Includes.cpp"
   "${PROJECT_SOURCE_DIR}/src/scfa/core/algorithms/SHA256.cpp")
 if(SCFA_PLATFORM_ANDROID)
@@ -54,7 +59,12 @@ if(SCFA_PLATFORM_ANDROID)
     BUILD_BYPRODUCTS "${SCFA_GATES_PROGRAM}")
   ExternalProject_Add_StepDependencies(scfa_gates build ${_scfa_gates_sources}
     "${PROJECT_SOURCE_DIR}/cmake/gates/CMakeLists.txt"
+    "${PROJECT_SOURCE_DIR}/cmake/gates/FafGameVersion.h"
+    "${PROJECT_SOURCE_DIR}/cmake/gates/LicenseLine.h"
     "${PROJECT_SOURCE_DIR}/cmake/gates/MathCalls.h"
+    "${PROJECT_SOURCE_DIR}/cmake/gates/PlatformMacros.h"
+    "${PROJECT_SOURCE_DIR}/cmake/gates/SharedFields.h"
+    "${PROJECT_SOURCE_DIR}/cmake/gates/SourceLines.h"
     "${PROJECT_SOURCE_DIR}/cmake/gates/System.h"
     "${PROJECT_SOURCE_DIR}/cmake/gates/X87Includes.h"
     "${PROJECT_SOURCE_DIR}/src/scfa/core/algorithms/SHA256.h")

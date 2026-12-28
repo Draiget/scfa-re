@@ -29,11 +29,17 @@ add_executable(scfa_launch_tests EXCLUDE_FROM_ALL
   "${CMAKE_CURRENT_LIST_DIR}/SharedCacheRules.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/SkipRules.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/ThreadRules.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/SourceGateTests.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/ToolRules.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/UpdateRules.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/VersionRules.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/X87RegistersTests.cpp"
+  "${PROJECT_SOURCE_DIR}/cmake/gates/FafGameVersion.cpp"
+  "${PROJECT_SOURCE_DIR}/cmake/gates/LicenseLine.cpp"
   "${PROJECT_SOURCE_DIR}/cmake/gates/MathCalls.cpp"
+  "${PROJECT_SOURCE_DIR}/cmake/gates/PlatformMacros.cpp"
+  "${PROJECT_SOURCE_DIR}/cmake/gates/SharedFields.cpp"
+  "${PROJECT_SOURCE_DIR}/cmake/gates/SourceLines.cpp"
   "${PROJECT_SOURCE_DIR}/cmake/gates/X87Includes.cpp"
   "${PROJECT_SOURCE_DIR}/src/online/Json.cpp"
   "${PROJECT_SOURCE_DIR}/src/scfa/core/algorithms/SHA256.cpp")
@@ -112,6 +118,25 @@ set(_scfa_native
   MathCalls.AFunctionHasOneNameOnEachSystem
   MathCalls.OfAMachOObject
   MathCalls.OfAnElfObjectWithAProfile
+  PlatformMacros.TheCompilersMacrosAreRefused
+  PlatformMacros.ACommentNamesWhatOnlyOneSystemHas
+  PlatformMacros.TheNamesOfBeforeAreRefusedWithTheNewOne
+  PlatformMacros.OurMacrosAndOtherLinesPass
+  PlatformMacros.CoversTheProjectsCodeButTheHeader
+  SharedFields.DirectWritesAreRefused
+  SharedFields.TheHelperReadsAndDeclarationsPass
+  SharedFields.CoversTheSimulationButTheHelper
+  SourceLines.EveryTrackedFileIsReadAndNamedWithItsLines
+  SourceLines.NothingToLookAtIsNoPass
+  SourceLines.ARuleThatSeesNothingStopsTheCheck
+  SourceLines.OnlyTheAddedLinesOfAChangeCount
+  SourceLines.ACommitIsNoOptionAndNoCommand
+  SourceLines.AFindIsToldAsACompilerOrGitHubWritesIt
+  LicenseLine.StandsAmongTheFirstLines
+  LicenseLine.CoversEachCAndCppFileOfTheProject
+  LicenseLine.NamesEachFileWithoutIt
+  FafGameVersion.ReadsTheRangeAndTheVersion
+  FafGameVersion.ABranchAheadOfTheEngineIsRefused
   X87Includes.StayInTheirLayers
   X87Includes.EachSourceIsReadAndNoneMayBeMissing
   X87Registers.OfTheWrongShotAreFound
