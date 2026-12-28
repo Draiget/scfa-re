@@ -784,14 +784,9 @@ type startOpts struct {
 	queuedAt time.Time
 }
 
-// create starts an operator's lobby now: its folder, match file, token, and the server pinned to its CPUs.
-func (m *manager) create(req CreateRequest) (*Lobby, int, error) {
-	l, code, _, err := m.start(req, startOpts{side: "operator"})
-	return l, code, err
-}
-
-// start starts a lobby on its side, or says why not; waiting is set when it fails for want of capacity (it may wait in
-// the queue). One start at a time, so the placement it checks is the one it gets.
+// start starts a lobby on its side now (its folder, match file, token, and the server pinned to its CPUs), or says why
+// not; waiting is set when it fails for want of capacity (it may wait in the queue). One start at a time, so the
+// placement it checks is the one it gets.
 func (m *manager) start(req CreateRequest, o startOpts) (*Lobby, int, string, error) {
 	m.startMu.Lock()
 	defer m.startMu.Unlock()
