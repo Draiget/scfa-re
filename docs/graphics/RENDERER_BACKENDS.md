@@ -265,6 +265,7 @@ If a crash on those still shows up, the log names the HRESULT and the step.
 | `SCFA_IMAGECODEC_DIRECTXTEX=1` | Direct3D 12 and Vulkan: textures decode and encode with DirectXTex even when `d3dx11_43.dll` is installed, the route players without the DirectX runtime take (issue #318) |
 | `SCFA_IMAGECODEC_OWN_DDS=1` | Direct3D 12 and Vulkan: DDS files are always written by the engine, not D3DX11, which exercises on Windows the route Wine takes |
 | `SCFA_GAL_NO_BC=1` | Vulkan: the device is made without BC textures, and BC1 to BC3 textures decode on the CPU, the route a GPU without them takes |
+| `SCFA_GAL_SAMPLER_LIMIT=16` | Vulkan: the device is taken as one that allows a shader stage only so many samplers, as MoltenVK does; the effects' descriptor sets then come from update-after-bind pools |
 | `SCFA_GAL_VULKAN_11=1` | Vulkan: the device is used as one with Vulkan 1.1 alone, the route an older driver takes |
 | `SCFA_GAL_DUMP_DIR`, `SCFA_GAL_DUMP_SECONDS` | Writes the back buffer as BMP every N seconds; for a picture of a resolution of its own what the window gets, bars included |
 | `SCFA_GAL_DUMP_MS` | With `SCFA_GAL_DUMP_DIR`: an interval in milliseconds instead (clips of a moving effect); the files are then numbered 0, 1, 2, ... |

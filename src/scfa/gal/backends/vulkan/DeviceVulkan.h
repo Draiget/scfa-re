@@ -588,6 +588,7 @@ namespace scfa::gal
     std::vector<vulkan::Allocation> mReleasedMemory;
 
     VkDescriptorSetLayout mTextureLayout = VK_NULL_HANDLE;
+    bool mAfterBindPools = false; ///< mTextureLayout's sets need update-after-bind pools (CreateLayouts)
     VkDescriptorSetLayout mConstantLayout = VK_NULL_HANDLE;
     VkPipelineLayout mPipelineLayout = VK_NULL_HANDLE;
     // Added in our engine implementation (ren_VulkanDynamicConstants): set 1 as a dynamic uniform buffer,
