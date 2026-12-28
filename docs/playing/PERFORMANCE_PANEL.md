@@ -18,6 +18,8 @@ It opens small, with the numbers alone. The arrow in its corner opens the large 
 
 In the console: `ren_PerformancePanelLarge` and `ren_PerformancePanelTab`.
 
+The panel speaks the language that the game is set to. This page and the JSON of `ren_PerformanceDump` use the English words. All words stand in `src/moho/render/PerformanceWords.cpp`, each beside its English.
+
 ## For scripts and agents
 
 During a game, `ren_PerformanceDump <file>` writes one JSON reading. Relative paths start at the game's working

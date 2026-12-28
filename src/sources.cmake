@@ -809,6 +809,7 @@ set(SCFA_ENGINE_SOURCES
   moho/render/PerformancePanel.cpp
   moho/render/PerformanceNetwork.cpp
   moho/render/PerformanceReading.cpp
+  moho/render/PerformanceWords.cpp
   moho/mesh/MeshBoneEffectPatch.cpp
   moho/mesh/MeshBoneTextureSwitch.cpp
   moho/mesh/HardwareMeshBatch.cpp
