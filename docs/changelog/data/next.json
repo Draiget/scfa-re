@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-28",
   "previous": "2026.12.005",
-  "commit": "cac83a589070013d1f2ae507c708150ff9826337",
+  "commit": "179142edcd4312c95e3fac5570a66bb8bbf2d78f",
   "areas": [
     {
       "name": "Speed",
@@ -92,6 +92,16 @@
           "text": "Big battles with Dynamic Lights on run faster.",
           "commits": [
             "0868bd1d0"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Very large battles draw their particle effects together instead of in thousands of small pieces.",
+          "commits": [
+            "179142edc"
+          ],
+          "pulls": [
+            1328
           ]
         }
       ]
@@ -482,6 +492,16 @@
           ],
           "pulls": [
             1320
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "After the camera circled in a mission's cutscene, it turns back the short way instead of unwinding every round.",
+          "commits": [
+            "340480b17"
+          ],
+          "pulls": [
+            1333
           ]
         }
       ]
@@ -1277,6 +1297,16 @@
           ],
           "pulls": [
             1330
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "A full disk no longer costs you your settings: when the new file can't be written, the game keeps the old one.",
+          "commits": [
+            "ba3002dbc"
+          ],
+          "pulls": [
+            1321
           ]
         }
       ]
