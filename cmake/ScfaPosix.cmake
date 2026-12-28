@@ -488,11 +488,7 @@ if(TARGET scfa_netlink)
     INCLUDE_DIRECTORIES "${SCFA_DEPENDENCIES_DIR}/libjuice/src;${SCFA_DEPENDENCIES_DIR}/libjuice/include/juice")
   target_link_libraries(scfa_netlink_tests PRIVATE scfa_netlink scfa_codegen gtest)
   # On this address, as a firewall can drop what comes to all addresses, and on macOS asks the user first.
-  set(_scfa_netlink_arguments --bind 127.0.0.1)
-  if(SCFA_PLATFORM_MACOS) # no data channel opens there: https://github.com/Draiget/scfa-re/issues/963
-    list(APPEND _scfa_netlink_arguments "--gtest_filter=-*WebRtc*:*.TheDataChannelThreadIsPlacedAtItsFirstCallback")
-  endif()
-  add_test(NAME netlink COMMAND scfa_netlink_tests ${_scfa_netlink_arguments})
+  add_test(NAME netlink COMMAND scfa_netlink_tests --bind 127.0.0.1)
   # The program's one thread for delayed copies is placed by the first test that uses it, so each of these has a process
   # of its own; in the run of all they skip.
   foreach(_scfa_alone DelayedCopyCloseFromAnotherThreadWaitsForThePlacer DelayedCopyPlacerClosingItsOwnLinkSkipsTheSend)
