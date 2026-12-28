@@ -223,6 +223,19 @@ scfa_tool(ALL yamlfmt RELEASE 0.21.0
   SHA256 macos-arm64 4b417ecb94339d57e4c122ecc948c1a00fe328b5853266de9806e652a92858fa
   SHA256 windows-arm64 c1e64d1c72ca8986bc5b8c8edd4ec89f0627804e7e08f8de9f4b484cb5cad897
   SHA256 windows-x64 07f80ce5d741eb4b0a9380ac78a19c7cb5bd44e2a9a47a5a04839e3ba54dd463)
+scfa_tool(ALL typescript RELEASE 7.1.2
+  FREE "builds or checks, and is in nothing that a player gets"
+  NEWEST npm:typescript
+  URL linux-arm64 https://registry.npmjs.org/@typescript/typescript-linux-arm64/-/typescript-linux-arm64-<release>.tgz
+  URL linux-x64 https://registry.npmjs.org/@typescript/typescript-linux-x64/-/typescript-linux-x64-<release>.tgz
+  URL macos-arm64 https://registry.npmjs.org/@typescript/typescript-darwin-arm64/-/typescript-darwin-arm64-<release>.tgz
+  URL windows-arm64 https://registry.npmjs.org/@typescript/typescript-win32-arm64/-/typescript-win32-arm64-<release>.tgz
+  URL windows-x64 https://registry.npmjs.org/@typescript/typescript-win32-x64/-/typescript-win32-x64-<release>.tgz
+  SHA256 linux-arm64 4a04ab4ee5df406b2de7fa09e8c32bdb6992d759cb7d646e176e19bbd8f2d7ea
+  SHA256 linux-x64 aebf2043dea481bfe914e5c5243c3cd988ab3b390a412340de0f96583938e866
+  SHA256 macos-arm64 2b7fe05be9042551561fe37c9e5e9056d2dd44682593e236246a99c45698e673
+  SHA256 windows-arm64 48b913856b0a9dc61c41e755db47c19b41d32b39eb07200617aee8ee173b4646
+  SHA256 windows-x64 8b337c0f12bdd65c6377bee8a9457e0f9ad5684d738601af0557de550f4b6b66)
 scfa_tool(ALL PSScriptAnalyzer RELEASE 1.25.0
   FREE "builds or checks, and is in nothing that a player gets"
   NEWEST github:PowerShell/PSScriptAnalyzer

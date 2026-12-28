@@ -13,6 +13,7 @@ Nothing looked at them ([#871](https://github.com/Draiget/scfa-re/issues/871)), 
 - **New language:** a file in [`linters`](../../cmake/launch/linters), with its programs, their digests and settings. One that no program should look at: [`nothing.cmake`](../../cmake/launch/linters/nothing.cmake), with the reason.
 - **Old findings:** in a file of [`not-clean.txt`](../../cmake/launch/linters/not-clean.txt) only changed lines count. The list only gets shorter.
 - **Workflow YAML** is laid out by yamlfmt: [`programs`](../../cmake/launch/linters/programs).
+- **JavaScript of the workflows** passes TypeScript's type check, with the types in comments: [`javascript.cmake`](../../cmake/launch/linters/javascript.cmake). What it uses of GitHub and Node stands in [`types.d.ts`](../../.github/scripts/types.d.ts).
 - **CMake and batch files** have no good linter: [`tests/launch`](../../tests/launch) has rules for the faults we had.
 
 ## Example
