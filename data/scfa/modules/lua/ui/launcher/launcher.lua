@@ -4303,7 +4303,7 @@ function Launcher:WatchOnOwnFiles(path, wanted, onStatus)
         local state = FafGameFiles_State()
         while state.state == 'working' do
             local total = state.total or 0
-            Say(T('Game version %s: %s', key, tostring(state.step)) .. (total > 0 and
+            Say(T('Game version %s: %s', key, EngineSays(state.step)) .. (total > 0 and
                 string.format(' (%d %%)', math.floor(100 * (state.received or 0) / total)) or ''))
             WaitSeconds(0.25)
             state = FafGameFiles_State()

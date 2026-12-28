@@ -324,7 +324,7 @@ local function Get(of, answer, asked, wanted, show)
     end
     local id, why = of.comm:FetchFromPeer(of.HostID(), asked)
     if not id then
-        return false, tostring(why)
+        return false, Lang.EngineSays(why)
     end
     local state = MapFetch.Wait(id, function(now)
         if not wanted() then
@@ -336,7 +336,8 @@ local function Get(of, answer, asked, wanted, show)
     if state and state.state == 'done' then
         return true
     end
-    return false, state and Text(state.message) or T('no answer')
+    WARN('scfa-re lobby: the host\'s ' .. asked.kind .. ' didn\'t come: ' .. tostring(state and state.message))
+    return false, state and Text(state.message) and Lang.EngineSays(Text(state.message)) or T('no answer')
 end
 
 --- Whether this player's host gives files.
@@ -353,7 +354,7 @@ function GetMap(of, file, folder, show, wanted)
         return false, T("the host didn't answer")
     elseif answer.why then
         local reason = Text(answer.why)
-        return false, (reason and T(reason)) or T("the host can't give it")
+        return false, (reason and Lang.EngineSays(T(reason))) or T("the host can't give it")
     end
     local kib = Kib(answer.kib)
     if not kib then
@@ -394,7 +395,7 @@ local function Listed(answer, missing)
         local mod = byUid[uid]
         local name = mod and Name(mod.name) or Name(uid)
         if not mod or mod.why or not Kib(mod.kib) then
-            return nil, T("the host can't give %s: %s", name, mod and Text(mod.why) or T('no answer'))
+            return nil, T("the host can't give %s: %s", name, mod and Text(mod.why) and Lang.EngineSays(Text(mod.why)) or T('no answer'))
         end
         table.insert(list, { uid = uid, name = name, title = Text(mod.name) or '', kib = mod.kib })
     end
@@ -431,7 +432,7 @@ end
 
 --- The mods didn't come: another try, or the lobby goes on without this player, or without the mods.
 local function Failed(this, why)
-    this.working, this.text = false, T("The sim mods of this game didn't come: %s", tostring(why))
+    this.working, this.text = false, T("The sim mods of this game didn't come: %s", Lang.EngineSays(why))
     WARN('scfa-re lobby: ' .. this.text)
     this.of.Refresh()
     this.of.Ask(this.text, T('Try again'), function()
@@ -470,7 +471,7 @@ local function Load(this, answer, list)
             if not Wanted() then
                 return
             elseif not got then
-                return Failed(this, mod.name .. ': ' .. tostring(why))
+                return Failed(this, mod.name .. ': ' .. Lang.EngineSays(why))
             end
             LOG('scfa-re lobby: the sim mod ' .. mod.name .. ' is here')
         end
@@ -502,7 +503,7 @@ GetMods = function(this)
         local list, why = nil, T("the host didn't answer")
         if answer and answer.why then
             local reason = Text(answer.why)
-            why = (reason and T(reason)) or T("the host can't give it")
+            why = (reason and Lang.EngineSays(T(reason))) or T("the host can't give it")
         elseif answer then
             list, why = Listed(answer, missing)
         end

@@ -712,6 +712,22 @@ namespace
       "Die FAF-API hat mit HTTP 500: a server's words geantwortet"
     );
     EXPECT_EQ(Str("return Say('This game is full.')"), "Dieses Spiel ist voll.");
+    EXPECT_EQ(
+      Str(
+        "return Say(\"the map didn't download: the server answered HTTP 503 (gave up after 5 tries; what came is "
+        "kept)\")"
+      ),
+      "die Karte wurde nicht heruntergeladen: der Server hat mit HTTP 503 geantwortet (nach 5 Versuchen aufgegeben; "
+      "das "
+      "Geladene bleibt erhalten)"
+    );
+    EXPECT_EQ(
+      Str("return Say(\"units.nx2: can't write the download beside its file\")"),
+      "units.nx2: der Download kann nicht gespeichert werden"
+    );
+    // Another player's game may send any text as a reason: one that repeats itself isn't followed to its end.
+    EXPECT_TRUE(Bool("local text = string.rep('No save: ', 20000) .. 'x' return Say(text) == text"));
+    EXPECT_EQ(Str("return Say('downloading a.nx2 (2 of 9)')"), "a.nx2 wird heruntergeladen (2 von 9)");
 
     // Every sentence of the engine's files that ends as one is known, and every known one is still in them.
     std::string sources;
@@ -818,6 +834,8 @@ namespace
           "online/FafServerSession.cpp",
           "online/FafVault.cpp",
           "online/HostedGame.cpp",
+          "online/LanFiles.cpp",
+          "update/ResumableDownload.cpp",
           "online/PhoneShare.cpp"}) {
       for (const std::string& text : Literals(ReadFile(SourceDir() / file))) {
         sources += std::regex_replace(text, std::regex(R"x(\\")x"), "\"") + "\n";
@@ -826,7 +844,7 @@ namespace
     // Made of three pieces there, with the word for either kind of map between them.
     sources += "was not made:\nwas not downloaded:\nwas made as\nwas downloaded as\n";
     // The reason follows only when there is one.
-    sources += "FAF's chat refused the sign-in:\nFAF signed this session out:\n";
+    sources += "FAF's chat refused the sign-in:\nFAF signed this session out:\ndoesn't run here (it is Java\n";
     // Without regard to case: the option list writes "Instant Assist", the engine "Instant assist".
     const auto Lower = [](std::string text) {
       std::ranges::transform(text, text.begin(), [](const unsigned char c) {

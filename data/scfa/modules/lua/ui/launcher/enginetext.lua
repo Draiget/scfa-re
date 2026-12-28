@@ -232,6 +232,13 @@ for _, text in {
     Mark("No APK is ready to share yet"),
     Mark("the network didn't start"),
     Mark("The game doesn't run on FAF's game files: start it once from FAF's client"),
+    -- a download, and the files a lobby's host gives
+    Mark("can't write the download beside its file (is the disk full?)"),
+    Mark("can't write the download beside its file"),
+    Mark("the server sent another part than asked for"),
+    Mark("the server has less than the part holds (HTTP 416)"),
+    Mark("stopped"),
+    Mark("the host gives more than it said"),
 } do
     known[text] = true
 end
@@ -256,6 +263,36 @@ local patterns = {
     -- what a download adds to its step
     { "^(.+); waiting: (.+)$", Mark("%s; waiting: %s") },
     { "^(.+): (%d+) %% %((.+) of (.+)%)$", Mark("%s: %s %% (%s of %s)") },
+    -- a download, its steps, and the files a lobby's host gives
+    { "^(.+) %(gave up after (.+) tries; what came is kept%)$",
+        Mark("%s (gave up after %s tries; what came is kept)") },
+    { "^the answer broke off at (.+) of (.+) bytes$", Mark("the answer broke off at %s of %s bytes") },
+    { "^the server sent more than (.+) bytes$", Mark("the server sent more than %s bytes") },
+    { "^checking (.+)'s signature$", Mark("checking %s's signature") },
+    { "^asking FAF for (.+)'s latest file list$", Mark("asking FAF for %s's latest file list") },
+    { "^asking FAF for (.+)'s file list$", Mark("asking FAF for %s's file list") },
+    { "^installing (.+)'s files$", Mark("installing %s's files") },
+    { "^checking (.+) %((.+) of (.+)%)$", Mark("checking %s (%s of %s)") },
+    { "^downloading (.+) %((.+) of (.+)%)$", Mark("downloading %s (%s of %s)") },
+    { "^downloading (.+)$", Mark("downloading %s") },
+    { "^Adoptium can't be asked for Java: (.+)$", Mark("Adoptium can't be asked for Java: %s") },
+    { "^Adoptium's answer about Java isn't readable: (.+)$", Mark("Adoptium's answer about Java isn't readable: %s") },
+    { "^Java (.+) didn't download: (.+)$", Mark("Java %s didn't download: %s") },
+    { "^Java (.+) came down damaged %(its SHA%-256 doesn't match Adoptium's%)$",
+        Mark("Java %s came down damaged (its SHA-256 doesn't match Adoptium's)") },
+    { "^the Java downloaded into (.+) doesn't run here %(it is Java (.+)%)$",
+        Mark("the Java downloaded into %s doesn't run here (it is Java %s)") },
+    { "^the Java downloaded into (.+) doesn't run here$", Mark("the Java downloaded into %s doesn't run here") },
+    { "^FAF's map generator exited with code (.+)$", Mark("FAF's map generator exited with code %s") },
+    { "^the host's computer can't be reached: (.+)$", Mark("the host's computer can't be reached: %s") },
+    { "^the host's computer answered HTTP (.+)$", Mark("the host's computer answered HTTP %s") },
+    { "^the host's answer broke off: (.+)$", Mark("the host's answer broke off: %s") },
+    { "^the host's (.+) is more than (.+) MB$", Mark("the host's %s is more than %s MB") },
+    { "^the host doesn't give (.+)$", Mark("the host doesn't give %s") },
+    { "^it is larger than (.+) MB$", Mark("it is larger than %s MB") },
+    { "^it has more than (.+) files and folders$", Mark("it has more than %s files and folders") },
+    { "^it is another mod than the host said %((.+), (.+)%)$", Mark("it is another mod than the host said (%s, %s)") },
+    { "^it is another map %((.+)%)$", Mark("it is another map (%s)") },
     { '^(.+) asks to save the game%.$', Mark('%s asks to save the game.') },
     { '^(.+) asks to save the game and rehost it without the players who dropped out%.$',
         Mark('%s asks to save the game and rehost it without the players who dropped out.') },
@@ -398,12 +435,14 @@ local patterns = {
     { "^No Forged Alliance game files in (.+)$", Mark("No Forged Alliance game files in %s") },
     { "^port (.+) can't be opened: another program or a second copy of the game may share on it$",
         Mark("port %s can't be opened: another program or a second copy of the game may share on it") },
+    -- why one of several files didn't download
+    { "^([^%s:]+%.%w+): (.+)$", Mark("%s: %s") },
 }
 Mark('%s by %s')
 
 --- The engine's `text` in the player's language; a text it doesn't know (a system error) stays as it is.
 function Say(text)
-    if type(text) ~= 'string' then
+    if type(text) ~= 'string' or string.len(text) > 1000 then -- the engine says nothing that long
         return text
     end
     if known[text] or options[text] then
