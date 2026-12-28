@@ -454,7 +454,7 @@ if(NOT SCFA_SERVER_MODE)
   list(REMOVE_ITEM _scfa_headless_sources ${SCFA_HEADLESS_SERVER_SOURCES})
 endif()
 
-add_executable(headless ${_scfa_headless_sources})
+add_executable(headless ${_scfa_headless_sources} ${SCFA_HEADLESS_RECORDING_SOURCES})
 
 # The game has the replay player too: `/replaykeyframes` (moho/sim/ReplayTimeline.cpp).
 set(_scfa_main_replay_player ${_scfa_headless_sources})
@@ -538,7 +538,7 @@ endif()
 # to simulate for carried players. It uses the game's links (src/netlink), so it is a program of its own and headless
 # keeps its import check. Built only when asked for by name.
 if(SCFA_SERVER_MODE)
-  add_executable(headless_live EXCLUDE_FROM_ALL ${SCFA_HEADLESS_SOURCES}
+  add_executable(headless_live EXCLUDE_FROM_ALL ${SCFA_HEADLESS_SOURCES} ${SCFA_HEADLESS_RECORDING_SOURCES}
     headless/ReplayTargetAudit.cpp
     server/SeatIntake.cpp
     server/RoomRelay.cpp

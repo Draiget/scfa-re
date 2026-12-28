@@ -1084,7 +1084,7 @@ The last line it prints is `VERDICT ended=<True|False> mismatches=<n> crash=<Tru
 
 | Switch | Default | What it does |
 |---|---|---|
-| `--replay file` | — | The `.scfareplay` to play (required) |
+| `--replay file` | — | The recording to play (required): a `.scfareplay`, or a `.fafreplay` as FAF's vault hands it out |
 | `--focus army` | −1 | The army whose view the sim builds, 0-based; −1 is an observer, as when watching a replay. The sim starts with that focus, as a player's game does with the player's own army |
 | `--digests file` | — | Writes `beat md5` for every beat the sim checksums |
 | `--tick-times file` | — | Writes each beat's time on the sim thread in microseconds, one per line, and prints the mean, p50, p95, p99 and maximum beat time; when off, a beat pays one atomic load |
