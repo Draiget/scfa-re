@@ -336,6 +336,7 @@ if(TARGET scfa_mbedtls OR EXISTS "${SCFA_DEPENDENCIES_DIR}/mbedtls/library/ssl_t
     "${PROJECT_SOURCE_DIR}/tests/online/HostedGameTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/online/SimulatingProgramTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/online/LiveOptionsTests.cpp" "${PROJECT_SOURCE_DIR}/src/headless/LiveOptions.cpp"
+    "${PROJECT_SOURCE_DIR}/tests/online/ReplayFileTests.cpp" "${PROJECT_SOURCE_DIR}/src/headless/ReplayFile.cpp"
     "${PROJECT_SOURCE_DIR}/tests/online/HostReachTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/online/UpdateRulesTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/online/MapGeneratorTests.cpp" "${PROJECT_SOURCE_DIR}/src/moho/app/MapGenerator.cpp"
@@ -434,7 +435,7 @@ target_link_libraries(scfa-sim-link PRIVATE scfa_sim)
 # Windows x64 build's `_x64`.
 include("${PROJECT_SOURCE_DIR}/src/headless/sources.cmake")
 set(_scfa_headless_files "")
-foreach(_src IN LISTS SCFA_HEADLESS_SOURCES)
+foreach(_src IN LISTS SCFA_HEADLESS_SOURCES SCFA_HEADLESS_RECORDING_SOURCES)
   list(APPEND _scfa_headless_files "${PROJECT_SOURCE_DIR}/src/${_src}")
 endforeach()
 add_executable(headless ${_scfa_headless_files}
@@ -945,6 +946,7 @@ set_tests_properties(path_reached_nodes PROPERTIES TIMEOUT 300 LABELS "Sim")
 # Same-walk retries for attached entities: a parked parent ends the child's retries at once (issue #672). Sleeping
 # tasks, and what wakes an idle steering (sim_SteeringSleep).
 add_executable(scfa_task_stage_tests EXCLUDE_FROM_ALL
+  "${PROJECT_SOURCE_DIR}/tests/sim/EndedOrderTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/sim/SteeringSleepTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/sim/TaskStageTests.cpp"
 )
@@ -1150,6 +1152,19 @@ add_executable(scfa_touch_tests EXCLUDE_FROM_ALL ${_scfa_touch_test_sources}
 target_include_directories(scfa_touch_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_link_libraries(scfa_touch_tests PRIVATE scfa_codegen gtest_main)
 add_test(NAME touch_controls COMMAND scfa_touch_tests)
+
+# The map's weather and time of day, a storm's lightning and a lobby's weather options, as tests/CMakeLists.txt builds
+# them on Windows; pure C++, so CI's Linux job runs them.
+file(GLOB _scfa_environment_test_sources "${_scfa_root_pattern}/tests/environment/*.cpp")
+add_executable(scfa_environment_tests EXCLUDE_FROM_ALL ${_scfa_environment_test_sources}
+  "${PROJECT_SOURCE_DIR}/src/moho/render/environment/EnvironmentModel.cpp"
+  "${PROJECT_SOURCE_DIR}/src/moho/render/environment/EnvironmentSpec.cpp"
+  "${PROJECT_SOURCE_DIR}/src/moho/render/environment/LobbyEnvironment.cpp"
+  "${PROJECT_SOURCE_DIR}/src/moho/render/environment/LowGround.cpp"
+  "${PROJECT_SOURCE_DIR}/src/moho/render/lightning/LightningModel.cpp")
+target_include_directories(scfa_environment_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_link_libraries(scfa_environment_tests PRIVATE scfa_codegen gtest_main)
+add_test(NAME environment_model COMMAND scfa_environment_tests)
 
 file(GLOB _scfa_container_test_sources "${_scfa_root_pattern}/tests/containers/*.cpp")
 add_executable(scfa_container_tests EXCLUDE_FROM_ALL ${_scfa_container_test_sources})

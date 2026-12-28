@@ -888,8 +888,10 @@ set_target_properties(scfa_intel_grid_deferred_tests PROPERTIES FOLDER "Tests/Si
 add_test(NAME intel_grid_deferred COMMAND scfa_intel_grid_deferred_tests)
 set_tests_properties(intel_grid_deferred PROPERTIES TIMEOUT 60 LABELS "Sim")
 
-# Same-walk retries for attached entities, sleeping tasks, and what wakes an idle steering (sim_SteeringSleep).
-add_executable(scfa_task_stage_tests EXCLUDE_FROM_ALL sim/SteeringSleepTests.cpp sim/TaskStageTests.cpp)
+# Same-walk retries for attached entities, sleeping tasks, and what wakes an idle steering (sim_SteeringSleep),
+# and tasks whose order a script ended in their own step.
+add_executable(scfa_task_stage_tests EXCLUDE_FROM_ALL sim/EndedOrderTests.cpp sim/SteeringSleepTests.cpp
+  sim/TaskStageTests.cpp)
 target_link_libraries(scfa_task_stage_tests PRIVATE scfa_engine gtest_main)
 set_target_properties(scfa_task_stage_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME task_stage COMMAND scfa_task_stage_tests)
@@ -1115,13 +1117,21 @@ add_test(NAME modern_lighting_patch COMMAND scfa_modern_lighting_tests)
 
 # The map environment's arithmetic (src/moho/render/environment/EnvironmentModel, docs/modding/MAP_ENVIRONMENT.md):
 # the hour from game time, the light at an hour, weather programmes, fog at dawn, exposure at night; and the weather's
-# time, which stands in a pause (src/moho/render/WeatherClock.h). Pure C++.
+# time, which stands in a pause (src/moho/render/WeatherClock.h); a storm's strikes and the shape of a bolt
+# (src/moho/render/lightning/LightningModel); what a lobby's weather options mean (LobbyEnvironment); and which views
+# hold no water (LowGround). Pure C++.
 #
 #   cmake --build --preset clang-x64-release --target scfa_environment_tests
 add_executable(scfa_environment_tests EXCLUDE_FROM_ALL environment/EnvironmentModelTests.cpp
+               environment/LightningTests.cpp
+               environment/LobbyEnvironmentTests.cpp
+               environment/LowGroundTests.cpp
                environment/WeatherClockTests.cpp
                ${CMAKE_SOURCE_DIR}/src/moho/render/environment/EnvironmentModel.cpp
-               ${CMAKE_SOURCE_DIR}/src/moho/render/environment/EnvironmentSpec.cpp)
+               ${CMAKE_SOURCE_DIR}/src/moho/render/environment/EnvironmentSpec.cpp
+               ${CMAKE_SOURCE_DIR}/src/moho/render/environment/LobbyEnvironment.cpp
+               ${CMAKE_SOURCE_DIR}/src/moho/render/environment/LowGround.cpp
+               ${CMAKE_SOURCE_DIR}/src/moho/render/lightning/LightningModel.cpp)
 target_include_directories(scfa_environment_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
 target_compile_features(scfa_environment_tests PRIVATE cxx_std_20)
 target_link_libraries(scfa_environment_tests PRIVATE gtest_main)
@@ -1539,6 +1549,7 @@ if(SCFA_PLATFORM_WINDOWS)
     online/LauncherHandoffTests.cpp online/DiscordPresenceTests.cpp online/HostedGameTests.cpp online/UpdateRulesTests.cpp
     online/SimulatingProgramTests.cpp
     online/LiveOptionsTests.cpp ${CMAKE_SOURCE_DIR}/src/headless/LiveOptions.cpp
+    online/ReplayFileTests.cpp ${CMAKE_SOURCE_DIR}/src/headless/ReplayFile.cpp
     online/HostReachTests.cpp online/MapGeneratorTests.cpp ${CMAKE_SOURCE_DIR}/src/moho/app/MapGenerator.cpp
     online/FetchedFilesTests.cpp ${CMAKE_SOURCE_DIR}/src/moho/app/FetchedFiles.cpp
     online/KeptReplaysTests.cpp ${CMAKE_SOURCE_DIR}/src/moho/app/KeptReplays.cpp

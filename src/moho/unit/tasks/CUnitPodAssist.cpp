@@ -74,7 +74,7 @@ namespace
     const bool isSiloBuild
   )
   {
-    (void)moho::CUnitRepairTask::Allocate(AsDispatchImpl(task->mDispatchTask), targetUnit, isSiloBuild);
+    moho::CUnitRepairTask::Allocate(AsDispatchImpl(task->mDispatchTask), targetUnit, isSiloBuild);
   }
 
   void DispatchReclaimTask(
@@ -346,13 +346,17 @@ namespace moho
       return 0;
     }
 
-    case TASKSTATE_Processing:
+    case TASKSTATE_Processing: {
       // On the bone: hand the pod to the host and release the height hold.
+      const bool* const destroyed = mDestroyFlag;
       host->AiTransport->TransportAttachUnit(unit);
       unit->UnitMotion->SetFacing(moho::math::Vector3f{0.0f, 0.0f, 0.0f});
       unit->UnitMotion->mHeight = scfa::pInf;
-      mTaskState = NextTaskState(mTaskState);
+      if (!IsTaskDestroyed(destroyed)) {
+        mTaskState = NextTaskState(mTaskState);
+      }
       return 1;
+    }
 
     case TASKSTATE_Complete:
       // Docked. Idle here until something gives the pod new work.
@@ -369,6 +373,9 @@ namespace moho
    */
   void CUnitPodAssist::Kill()
   {
+    // Added in our engine implementation: a pod that dies here loses its orders at once, and this task with them.
+    Unit* const pod = mUnit;
+    const bool* const destroyed = mDestroyFlag;
     if (mUnit->IsMobile()) {
       Unit* const creatorUnit = mUnit->GetCreator();
       if (creatorUnit == nullptr || creatorUnit->IsDead()) {
@@ -392,12 +399,14 @@ namespace moho
         }
       }
 
-      if (mUnit->UnitMotion != nullptr) {
-        mUnit->UnitMotion->Stop(nullptr);
-        mUnit->UnitMotion->mHeight = scfa::pInf;
+      if (pod->UnitMotion != nullptr) {
+        pod->UnitMotion->Stop(nullptr);
+        pod->UnitMotion->mHeight = scfa::pInf;
       }
 
-      mTaskState = TASKSTATE_Preparing;
+      if (!IsTaskDestroyed(destroyed)) {
+        mTaskState = TASKSTATE_Preparing;
+      }
     }
   }
 
@@ -456,7 +465,11 @@ namespace moho
       return false;
     }
 
+    const bool* const destroyed = mDestroyFlag;
     Kill();
+    if (IsTaskDestroyed(destroyed)) {
+      return true;
+    }
     if (bestTargetUnit->AiSiloBuild != nullptr && bestTargetUnit->IsUnitState(UNITSTATE_SiloBuildingAmmo)) {
       DispatchRepairTask(this, bestTargetUnit, true);
       return true;
@@ -481,6 +494,7 @@ namespace moho
       return false;
     }
 
+    const bool* const destroyed = mDestroyFlag;
     Unit* const assistTargetUnit = mAssistTarget.GetObjectPtr();
     if (assistTargetUnit == nullptr) {
       return false;
@@ -488,6 +502,9 @@ namespace moho
 
     if (assistTargetUnit->IsUnitState(UNITSTATE_Enhancing)) {
       Kill();
+      if (IsTaskDestroyed(destroyed)) {
+        return true;
+      }
       DispatchRepairTask(this, assistTargetUnit, false);
       return true;
     }
@@ -502,6 +519,9 @@ namespace moho
       focusUnit != nullptr && focusUnit->AiSiloBuild != nullptr && focusUnit->IsUnitState(UNITSTATE_SiloBuildingAmmo)
     ) {
       Kill();
+      if (IsTaskDestroyed(destroyed)) {
+        return true;
+      }
       DispatchRepairTask(this, focusUnit, true);
       return true;
     }
@@ -514,12 +534,18 @@ namespace moho
       assistTargetUnit->IsUnitState(UNITSTATE_Building)
     ) {
       Kill();
+      if (IsTaskDestroyed(destroyed)) {
+        return true;
+      }
       DispatchRepairTask(this, focusUnit, false);
       return true;
     }
 
     if (assistTargetUnit->IsUnitState(UNITSTATE_Reclaiming)) {
       Kill();
+      if (IsTaskDestroyed(destroyed)) {
+        return true;
+      }
       DispatchReclaimTask(this, focusEntity);
       return true;
     }

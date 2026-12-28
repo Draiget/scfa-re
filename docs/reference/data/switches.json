@@ -6167,6 +6167,32 @@
   },
   {
    "names": [
+    "ren_Lightning"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "`ren_Weather` storms: 1 bolts strike the map and light the land, at the same places for every player and replay; 0 a storm is heavy rain alone, with no flash",
+   "group": "Renderer and graphics card"
+  },
+  {
+   "names": [
+    "ren_LobbyEnvironment"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`, and Options > Video > Host's weather and time",
+   "applies": "live",
+   "text": "1 shows the weather and the time of day the lobby's host picked for everyone ([LOBBY_WEATHER.md](../playing/LOBBY_WEATHER.md)), whatever `ren_Weather` and `ren_DayNight` say; 0 keeps the player's own",
+   "group": "Renderer and graphics card"
+  },
+  {
+   "names": [
     "ren_WeatherAmount"
    ],
    "kind": "console variable",
@@ -10240,7 +10266,7 @@
    "default": "—",
    "startup": "",
    "applies": "",
-   "text": "The `.scfareplay` to play (required)"
+   "text": "The recording to play (required): a `.scfareplay`, or a `.fafreplay` as FAF's vault hands it out"
   },
   {
    "names": [

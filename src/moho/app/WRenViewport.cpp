@@ -1980,6 +1980,9 @@ void moho::WRenViewport::RenderWorldView(
     );
   moho::Weather& weather = moho::Weather::Get();
   const bool weatherActive = terrain != nullptr && weather.IsActive();
+  if (weatherActive) {
+    weather.FollowStorm(*mCam, worldView->mView->CameraGetZoom());
+  }
   // Added in our engine implementation (ren_GroundInterface): with a pass on that draws over the ground, the rings
   // wait until all of them are done.
   moho::GroundInterface& ground = moho::GroundInterface::Get();
@@ -2319,8 +2322,8 @@ void moho::WRenViewport::RenderWorldView(
       mScreenSize.y
     );
   }
-  // Added in our engine implementation (ren_Weather): the rain on the water, then the falling rain or snow,
-  // in front of the fog.
+  // Added in our engine implementation (ren_Weather): the rain on the water, then the falling rain or snow
+  // and the lightning, in front of the fog.
   if (weatherActive) {
     weather.RenderWaterRain(*mCam);
     weather.RenderPrecipitation(
@@ -2332,6 +2335,7 @@ void moho::WRenViewport::RenderWorldView(
       mScreenSize.y,
       mPrimBatcher.get()
     );
+    weather.RenderLightning(*mCam, worldView->mView->CameraGetZoom(), mScreenSize.x, mScreenSize.y, mPrimBatcher.get());
   }
 
   // The playable-boundary pass and the UI selection pass, in that order,

@@ -112,6 +112,7 @@ add_executable(scfa_lua_tests EXCLUDE_FROM_ALL
   LuaAutolobbyCarriedPlayersTests.cpp
   LuaLobbyServerModsTests.cpp
   LuaLobbySpectatorDelayTests.cpp
+  LuaLobbyWeatherTests.cpp
   LuaMarkerPlateTests.cpp
   LuaSignsTests.cpp
   LuaLobbyLanFilesTests.cpp

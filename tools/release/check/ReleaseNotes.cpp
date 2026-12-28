@@ -15,11 +15,6 @@ namespace scfa::release::notes
   {
     constexpr std::string_view kProject = "https://github.com/Draiget/scfa-re";
 
-    // GitHub refuses a page of more than 125,000 letters. What changed comes first and may take half; the list of
-    // commits takes what that and the rest leave.
-    constexpr std::size_t kMost = 120'000;
-    constexpr std::size_t kMostOfTheRest = 10'000;
-
     constexpr std::string_view kLuaApi = "Lua API and mods";
     constexpr std::string_view kRemark = "note";
 
@@ -113,6 +108,28 @@ namespace scfa::release::notes
         }
       }
       return text + ".";
+    }
+
+    /** Where each change and each commit is: the page itself lists no commits. */
+    std::string Links(
+      const Release& release
+    )
+    {
+      // GitHub's comparison shows 250 commits at most; the list up to the tag goes on, the newest first.
+      const bool compared = release.commits.size() <= 250;
+      const std::string commits = std::format(
+        "[All commits since {} ({})]({}/{})",
+        release.previous,
+        release.commits.size(),
+        kProject,
+        compared ? std::format("compare/{}...{}", release.previous, release.tag) : "commits/" + release.tag
+      );
+      if (!release.isRelease) { // only a release has a page in the changelog
+        return commits;
+      }
+      return std::format(
+        "[Each change with its commit]({}/blob/master/docs/changelog/{}.md) · {}", kProject, release.tag, commits
+      );
     }
 
     std::string TestedVersions(
@@ -396,29 +413,19 @@ namespace scfa::release::notes
     return Joined(lines);
   }
 
-  Page ReleasePage(
+  std::string ReleasePage(
     const Release& release
   )
   {
-    Words commits; // the newest first
-    for (const Commit& commit : release.commits | std::views::reverse) {
-      Add(commits, Lines(std::format("- {} ({})", commit.subject, commit.hash)));
-    }
-    const std::string changed = Stripped(release.changed);
-    const std::size_t most = kMost - kMostOfTheRest - std::min(Letters(changed), kMost - kMostOfTheRest);
-    std::size_t letters = 0;
-    const auto cut = std::ranges::find_if(commits, [&](const std::string& line) {
-      letters += Letters(line) + 1;
-      return letters > most;
-    });
-
     const std::string from = std::format("[`{}`]({}/commit/{})", release.commit.substr(0, 7), kProject, release.commit);
     Words lines{
       release.isRelease
         ? std::format("Release {}, built from master at {}.", release.tag, from)
         : std::format("A nightly build of master at {}. It has had no testing beyond the checks below.", from),
       "",
-      changed,
+      Stripped(release.changed),
+      "",
+      Links(release),
       "",
       "## Checks",
       "",
@@ -431,14 +438,7 @@ namespace scfa::release::notes
     if (!release.note.empty()) {
       Add(lines, {release.note, ""});
     }
-    Add(lines, {std::format("## Changes since {} ({})", release.previous, commits.size()), ""});
-    Add(lines, cut == commits.begin() ? Words{"No commits."} : Words(commits.begin(), cut));
-    const auto listed = static_cast<std::size_t>(cut - commits.begin());
-    if (listed < commits.size()) {
-      Add(lines, {"", std::format("{} more in the comparison below.", commits.size() - listed)});
-    }
-    Add(lines, {"", std::format("All changes: {}/compare/{}...{}", kProject, release.previous, release.tag), ""});
     Add(lines, InstallLines(release));
-    return {Joined(lines), commits.size(), listed};
+    return Joined(lines);
   }
 } // namespace scfa::release::notes

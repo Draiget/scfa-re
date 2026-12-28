@@ -511,6 +511,8 @@ Every performance change has a switch that brings back the original path, and bo
 | `ren_DayNightMinutes` | 0 | `/con` | live | Minutes of game time a whole day and night take, 2 to 1440; 0 takes the map's, or 30 |
 | `ren_DayNightStep` | 0.25 | `/con` | live | The sun's direction moves in steps of this many degrees (0.02 to 5), since the fog's shafts and the hills' shadows are worked out again for each new direction; its colour changes every frame |
 | `ren_MapEnvironment` | 1 | `/con` | live | 1 takes the fog and the exposure a map's environment file or its scripts ask for, where `ren_Atmosphere` and `ren_Hdr` are on; 0 keeps the player's own. The map's hours and weather are taken only with `ren_DayNight` and `ren_Weather 4` or `5` |
+| `ren_Lightning` | 1 | `/con` | live | `ren_Weather` storms: 1 bolts strike the map and light the land, at the same places for every player and replay; 0 a storm is heavy rain alone, with no flash |
+| `ren_LobbyEnvironment` | 1 | `/con`, and Options > Video > Host's weather and time | live | 1 shows the weather and the time of day the lobby's host picked for everyone ([LOBBY_WEATHER.md](../playing/LOBBY_WEATHER.md)), whatever `ren_Weather` and `ren_DayNight` say; 0 keeps the player's own |
 | `ren_WeatherAmount` | 1 | `/con` | live | `ren_Weather`: how many drops or flakes fall, 0.1 to 3 |
 | `ren_WeatherWetDark` | 0.24 | `/con` | live | `ren_Weather` rain: how much darker fully wet ground is, 0 (as dry) to 0.8. The wettest stretches of land go half as far again, the driest half as far |
 | `ren_WeatherWetColour` | 0.2 | `/con` | live | `ren_Weather` rain, not on Direct3D 9: how much deeper the colour of wet ground is, 0 (as dry) to 1. Grey ground stays grey |
@@ -1082,11 +1084,11 @@ The profile alone was measured on the code before the change, with a profile rec
 
 Wall time against the plain preset was measured with an earlier profile only, both running on a shared machine: 18.8 % lower on those 8 replays, and 6.8 % lower on 3 it wasn't recorded from (26975290, 26953273, 27034831), with no mismatch on any of them.
 
-The last line it prints is `VERDICT ended=<True|False> mismatches=<n> crash=<True|False>`, the verdict the replay tools read (`tools/replay-parity/replayfile.py`). `ended` is the sim's Lua `Sync.GameEnded`, which the game reports to FAF; the run itself stops at the sim's game-over beat (a victory, or the end of the recorded commands). A replay that is refused before its first beat (bad input, exit code 4; the `ERROR` line above says why) prints `VERDICT ended=False not-played crash=False`: nothing was compared, so the line has no mismatch count.
+The last line it prints is `VERDICT ended=<True|False> mismatches=<n> crash=<True|False>`, the verdict the replay tools read (`tools/replays/Course.cpp`). `ended` is the sim's Lua `Sync.GameEnded`, which the game reports to FAF; the run itself stops at the sim's game-over beat (a victory, or the end of the recorded commands). A replay that is refused before its first beat (bad input, exit code 4; the `ERROR` line above says why) prints `VERDICT ended=False not-played crash=False`: nothing was compared, so the line has no mismatch count.
 
 | Switch | Default | What it does |
 |---|---|---|
-| `--replay file` | — | The `.scfareplay` to play (required) |
+| `--replay file` | — | The recording to play (required): a `.scfareplay`, or a `.fafreplay` as FAF's vault hands it out |
 | `--focus army` | −1 | The army whose view the sim builds, 0-based; −1 is an observer, as when watching a replay. The sim starts with that focus, as a player's game does with the player's own army |
 | `--digests file` | — | Writes `beat md5` for every beat the sim checksums |
 | `--tick-times file` | — | Writes each beat's time on the sim thread in microseconds, one per line, and prints the mean, p50, p95, p99 and maximum beat time; when off, a beat pays one atomic load |

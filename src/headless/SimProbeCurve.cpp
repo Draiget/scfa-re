@@ -202,3 +202,12 @@ bool scfa::headless::PROBE_CurveStale(
     curve.logicalCpus != static_cast<int>(std::thread::hardware_concurrency()) ||
     nowUnix - curve.unixTime > kStaleSeconds || nowUnix < curve.unixTime;
 }
+
+bool scfa::headless::PROBE_WorkersChanged(
+  const SProbeWorkers& measured,
+  const SProbeWorkers& game
+)
+{
+  return (measured.sim >= 0 && measured.sim != game.sim) ||
+    (measured.collections >= 0 && measured.collections != game.collections);
+}

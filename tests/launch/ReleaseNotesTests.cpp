@@ -356,15 +356,17 @@ namespace
   )
   {
     notes::Release release = Built();
-    const notes::Page nightly = notes::ReleasePage(release);
-    EXPECT_TRUE(nightly.text.starts_with(
+    const std::string nightly = notes::ReleasePage(release);
+    EXPECT_TRUE(nightly.starts_with(
       "A nightly build of master at [`0123456`](https://github.com/Draiget/scfa-re/commit/" + release.commit +
-      "). It has had no testing beyond the checks below.\n\n## What changed\n\nNothing.\n\n## Checks\n\n"
-      "Built by hand: no parity run is tied to this build.\n\n## Changes since 2026.12.004 (2)\n\n"
-      "- fix: newer (abc1234)\n- fix: older (abc1234)\n\nAll changes: "
-    )) << nightly.text;
-    EXPECT_TRUE(nightly.text.ends_with("\nSHA-256:\n\n```\n0  scfa-engine-2026.12.005-x64.zip\n```\n"));
-    EXPECT_FALSE(nightly.text.contains("Android"));
+      "). It has had no testing beyond the checks below.\n\n## What changed\n\nNothing.\n\n[All commits since "
+      "2026.12.004 (2)]"
+      "(https://github.com/Draiget/scfa-re/compare/2026.12.004...2026.12.005)\n\n## Checks\n\n"
+      "Built by hand: no parity run is tied to this build.\n\n## Install\n"
+    )) << nightly;
+    EXPECT_TRUE(nightly.ends_with("\nSHA-256:\n\n```\n0  scfa-engine-2026.12.005-x64.zip\n```\n"));
+    EXPECT_FALSE(nightly.contains("Android"));
+    EXPECT_FALSE(nightly.contains("fix: newer")); // the links above lead to the commits
 
     release.isRelease = true;
     release.note = "A word of ours; and another.";
@@ -375,8 +377,12 @@ namespace
     release.list = Json(
       R"({"faf_game_versions": {"tested": [3841], "replay_checked": [3835, 3841], "oldest": 3600, "latest": 3842}})"
     );
-    const std::string text = notes::ReleasePage(release).text;
+    const std::string text = notes::ReleasePage(release);
     EXPECT_TRUE(text.starts_with("Release 2026.12.005, built from master at [`0123456`]"));
+    EXPECT_TRUE(text.contains(
+      "\n\n[Each change with its commit](https://github.com/Draiget/scfa-re/blob/master/docs/changelog/2026.12.005.md) "
+      "· [All commits since 2026.12.004 (2)](https://github.com/Draiget/scfa-re/compare/2026.12.004...2026.12.005)\n\n"
+    )) << text;
     EXPECT_TRUE(text.contains(
       "\nPassed the [replay parity run](https://run) on Linux x64: 2 pass, 3 expected desync, 1 not-run. What is "
     )) << text;
@@ -387,7 +393,7 @@ namespace
 
     release.report = Json(R"({"counts": {"desync": 2}, "regressions": [28139736, 5]})");
     EXPECT_TRUE(
-      notes::ReleasePage(release).text.contains(
+      notes::ReleasePage(release).contains(
         "\n**Built despite new failures in** the [replay parity run](https://run) on Linux x64: 2 desync. New "
         "failures: "
         "28139736, 5. What is "
@@ -399,19 +405,18 @@ namespace
 
   TEST(
     ReleasePages,
-    AListOfCommitsThatGitHubWouldRefuseIsCut
+    ThePageStaysShortEnoughForGitHub
   )
   {
     notes::Release release = Built();
-    release.commits.assign(300, CommitOf("fix: " + std::string(987, 'x'), "")); // 1,005 letters a line with its end
-    release.changed = std::string(10'000, 'y');
-    const notes::Page page = notes::ReleasePage(release);
-    EXPECT_EQ(page.commits, 300u);
-    EXPECT_EQ(page.listed, 99u); // of 100,000 letters
-    EXPECT_TRUE(page.text.contains("\n\n201 more in the comparison below.\n\nAll changes: "));
-    EXPECT_LT(notes::Letters(page.text), 125'000u);
-    release.commits.clear();
-    EXPECT_TRUE(notes::ReleasePage(release).text.contains("(0)\n\nNo commits.\n\nAll changes: "));
+    release.commits.assign(300, CommitOf("fix: " + std::string(987, 'x'), "")); // as text alone it would be refused
+    release.changed = std::string(notes::kMostOfChanges, 'y');
+    const std::string page = notes::ReleasePage(release);
+    // More than GitHub's comparison shows.
+    EXPECT_TRUE(
+      page.contains("[All commits since 2026.12.004 (300)](https://github.com/Draiget/scfa-re/commits/2026.12.005)\n")
+    );
+    EXPECT_LT(notes::Letters(page), 125'000u);
   }
 
   const std::vector<notes::Commit> kForFaf{

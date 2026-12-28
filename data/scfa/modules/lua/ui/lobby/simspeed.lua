@@ -42,8 +42,9 @@ function Progress()
     return string.format('step %d of %d', state.step + 1, state.steps)
 end
 
---- Starts the probe when this PC has no fresh curve (none, another build or CPU, or 30 days old), or always with
---- `force`. Once a session, unless a game's start or the lobby's map load stopped it. True when it started.
+--- Starts the probe when this PC has no fresh curve (none, another build, CPU or number of worker threads, or 30 days
+--- old), or always with `force`. Once a session, unless a game's start or the lobby's map load stopped it. True when
+--- it started.
 function MaybeStart(force)
     local state = State()
     if not state or state.running then

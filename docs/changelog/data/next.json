@@ -1,8 +1,8 @@
 {
   "version": "next",
-  "date": "2026-12-28",
+  "date": "2026-12-29",
   "previous": "2026.12.005",
-  "commit": "18d6768624df31236cae154d038d0ab8a46fe58c",
+  "commit": "c2e836436ebb4d69ca66f2ba0f1f0ca1c64c64e7",
   "areas": [
     {
       "name": "Speed",
@@ -172,6 +172,13 @@
           "text": "Fixed a rare crash when a script kept using values of a script thread that had been stopped.",
           "commits": [
             "0f6bb1670"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Fixed a possible crash or desync when a unit refuses an order, such as boarding a full transport.",
+          "commits": [
+            "31889b40b"
           ]
         }
       ]
@@ -750,6 +757,13 @@
           "commits": [
             "b78c0a47e"
           ]
+        },
+        {
+          "type": "new",
+          "text": "The lobby host can pick the weather and time of day for everyone: none, rain, snow, storms, or changing weather.",
+          "commits": [
+            "648081cd0"
+          ]
         }
       ]
     },
@@ -1017,6 +1031,13 @@
           "text": "Tufts of grass, small stones and patches of snow no longer blink in and out.",
           "commits": [
             "1f7217327"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "Thunderstorms have real lightning: branching bolts that light up the land and shine in the water.",
+          "commits": [
+            "c2e836436"
           ]
         }
       ]
