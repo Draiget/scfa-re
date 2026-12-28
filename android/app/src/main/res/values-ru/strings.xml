@@ -54,10 +54,10 @@
     <string name="storage_app_folder">По умолчанию (внутри)</string>
     <string name="storage_app_folder_hint">Хранит файлы игры, моды и реплеи. Удаляется при удалении приложения.</string>
     <string name="storage_reset_title">Переключить на папку по умолчанию?</string>
-    <string name="storage_reset_message">Файлы игры в общей папке не будут удалены. Вы сможете снова выбрать общую папку позже.</string>
+    <string name="storage_reset_message">Файлы игры в общей папке останутся там, как и реплеи, сохранения, моды и карты: игра не увидит их, пока вы снова не выберете эту папку.</string>
     <string name="storage_reset_confirm">Переключить</string>
     <string name="storage_switch_title">Сменить папку данных?</string>
-    <string name="storage_switch_message">Переключить на %1$s? Файлы игры в текущей папке не будут перемещены или удалены, вы сможете переключиться обратно позже.</string>
+    <string name="storage_switch_message">Переключить на %1$s? Файлы игры в текущей папке останутся там, как и реплеи, сохранения, моды и карты: игра не увидит их, пока вы не переключитесь обратно.</string>
     <string name="storage_grant_access">Выдать доступ</string>
     <string name="storage_permission_needed">Для выбранной папки нужен доступ ко всем файлам</string>
     <string name="storage_permission_title">Доступ ко всем файлам</string>

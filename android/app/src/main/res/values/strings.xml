@@ -54,10 +54,10 @@
     <string name="storage_app_folder">Default (internal)</string>
     <string name="storage_app_folder_hint">Stores game files, mods &amp; replays. Deleted if you uninstall the app.</string>
     <string name="storage_reset_title">Switch to default folder?</string>
-    <string name="storage_reset_message">Game files already in the shared folder will not be deleted. You can select the shared folder again later.</string>
+    <string name="storage_reset_message">The game files in the shared folder stay there, and so do your replays, saved games, mods and maps: the game doesn\'t show them until you choose that folder again.</string>
     <string name="storage_reset_confirm">Switch</string>
     <string name="storage_switch_title">Switch data folder?</string>
-    <string name="storage_switch_message">Switch to %1$s? Game files in the current folder will not be moved or deleted, and you can switch back later.</string>
+    <string name="storage_switch_message">Switch to %1$s? The game files in the current folder stay there, and so do your replays, saved games, mods and maps: the game doesn\'t show them until you switch back.</string>
     <string name="storage_grant_access">Grant access</string>
     <string name="storage_permission_needed">All files access is required for the selected folder</string>
     <string name="storage_permission_title">All files access</string>
