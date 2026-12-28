@@ -227,6 +227,8 @@ Each package carries an `INSTALL.txt` with the steps.
 
 If the game crashes, it writes `scfa_crash_<date>.txt` next to the exe, beside the log from `/log`.
 
+To report a problem in a FAF Develop game, fill in the [FAF Develop report](https://github.com/Draiget/scfa-re/issues/new?template=faf-develop.yml).
+
 ## Report multiplayer connection problems
 
 1. **Open the network panel** with **Ctrl+Shift+F11**, in the lobby or in the game. In the launcher's lobby, a click on the network line above the player list opens it too. In a player-to-player game started from the launcher, the panel lists every other player: whether the link is up, direct or relayed, its round trip, loss and resends. In a game on our server it shows the link to the server. The Log tab has the latest network log lines.

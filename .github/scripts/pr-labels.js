@@ -256,3 +256,5 @@ module.exports = async ({ github, context, core }) => {
 };
 module.exports.wantedLabels = wantedLabels;
 module.exports.diffLabels = diffLabels;
+module.exports.syncLabels = syncLabels;
+module.exports.KNOWN = KNOWN;
