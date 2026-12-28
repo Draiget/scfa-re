@@ -516,6 +516,7 @@ target_include_directories(scfa_vulkan_frame_failure_tests PRIVATE
 target_link_libraries(scfa_vulkan_frame_failure_tests PRIVATE gtest_main)
 add_test(NAME vulkan_frame_failure COMMAND scfa_vulkan_frame_failure_tests)
 
+add_subdirectory(src/platform/sdl/scripted-input/device)
 add_library(scfa_client_objs OBJECT ${_scfa_client_files})
 if(SCFA_PLATFORM_MACOS)
   # Cmd+Q or a logout (issue #881). On its own, as Apple's BOOL is another type than that of the POSIX <Windows.h>.
@@ -541,7 +542,7 @@ foreach(_src IN LISTS SCFA_EVENT_TABLE_SOURCES)
 endforeach()
 add_dependencies(scfa_client_objs scfa_client_dxc scfa_client_imaging scfa_ffmpeg_build)
 # The in-game launcher's FAF sign-in and lobby (moho/app/OnlineLauncher.cpp; scfa_online, cmake/ScfaPosix.cmake).
-target_link_libraries(scfa_client_objs PUBLIC scfa_online scfa_update)
+target_link_libraries(scfa_client_objs PUBLIC scfa_online scfa_update scfa_scripted_mouse_source)
 target_link_libraries(scfa_client_objs PUBLIC scfa_sim_settings scfa_zlib scfa_monocypher scfa_zstd
   FAudio-static SDL3::SDL3-static scfa_imgui_sdl  # FAudio names its static target FAudio-static, with no alias
   scfa_freetype scfa_msdfgen scfa_lunasvg scfa_meshoptimizer scfa_ffmpeg scfa_netlink)
@@ -570,6 +571,7 @@ target_link_libraries(scfa_mouse_button_state_tests PRIVATE SDL3::Headers gtest_
 set_target_properties(scfa_mouse_button_state_tests PROPERTIES FOLDER "Tests/Shell")
 add_test(NAME mouse_button_state COMMAND scfa_mouse_button_state_tests)
 set_tests_properties(mouse_button_state PROPERTIES LABELS "Shell")
+add_subdirectory("${PROJECT_SOURCE_DIR}/tests/shell/scripted-input" "${CMAKE_BINARY_DIR}/tests/scripted-input")
 
 # Which ways to close the game ask first (src/platform/shell/QuitRequest.h, issue #881): header-only, no window.
 add_executable(scfa_quit_request_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/shell/QuitRequestTests.cpp")
@@ -696,10 +698,16 @@ set_tests_properties(set_focus_raise PROPERTIES LABELS "Shell")
 # at (RefreshRate.h beside it, issue #1190): Apple events and stand-ins inside the process, no window and no
 # application object.
 if(SCFA_PLATFORM_MACOS)
+  # Apple's BOOL differs from the one supplied with the engine. Both test programs use this one receiver.
+  add_library(scfa_mac_quit_application OBJECT EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/shell/MacQuitApplication.cpp")
+  target_include_directories(scfa_mac_quit_application PRIVATE "${PROJECT_SOURCE_DIR}/src")
+  target_link_libraries(scfa_mac_quit_application PRIVATE scfa_codegen scfa_mac_quit)
+  scfa_ours(scfa_mac_quit_application)
+  set_target_properties(scfa_mac_quit_application PROPERTIES FOLDER "Tests/Shell")
   add_executable(scfa_mac_quit_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/shell/MacQuitTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/shell/MacRefreshRateTests.cpp")
   target_include_directories(scfa_mac_quit_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
-  target_link_libraries(scfa_mac_quit_tests PRIVATE scfa_mac_quit gtest_main)
+  target_link_libraries(scfa_mac_quit_tests PRIVATE scfa_mac_quit scfa_mac_quit_application gtest_main)
   set_target_properties(scfa_mac_quit_tests PROPERTIES FOLDER "Tests/Shell")
   add_test(NAME mac_quit COMMAND scfa_mac_quit_tests)
   set_tests_properties(mac_quit PROPERTIES LABELS "Shell")
@@ -1031,10 +1039,14 @@ endif()
 # A player's quit arrives in the game (src/platform/sdl/WindowSdl.cpp, issue #881), and a Linux desktop finds the entry of
 # the game's window: SDL's dummy driver, no window.
 add_executable(scfa_quit_queue_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/shell/QuitQueueTests.cpp"
-  "${PROJECT_SOURCE_DIR}/tests/shell/DesktopAppIdTests.cpp")
+  "${PROJECT_SOURCE_DIR}/tests/shell/DesktopAppIdTests.cpp" "${PROJECT_SOURCE_DIR}/tests/shell/WindowScriptTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/shell/scripted-input/ToolModifierReleaseTests.cpp")
 target_include_directories(scfa_quit_queue_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_link_libraries(scfa_quit_queue_tests PRIVATE
-  scfa_sim scfa_client_objs scfa_client_dxc scfa_client_imaging scfa_directxtex_linux gtest_main)
+  scfa_sim scfa_client_objs scfa_client_dxc scfa_client_imaging scfa_directxtex_linux gtest_main scfa_dummy_mouse_capture)
+if(SCFA_PLATFORM_MACOS)
+  target_link_libraries(scfa_quit_queue_tests PRIVATE scfa_mac_quit_application)
+endif()
 set_target_properties(scfa_quit_queue_tests PROPERTIES FOLDER "Tests/Shell")
 add_test(NAME quit_queue COMMAND scfa_quit_queue_tests)
 set_tests_properties(quit_queue PROPERTIES LABELS "Shell")
@@ -1043,7 +1055,7 @@ if(SCFA_PLATFORM_MACOS) # MoltenVK comes with the client
   # the window layer, the loader and what these two call, so that a workflow builds it in minutes. What they name of the
   # renderer the linker drops, as no code of this program reaches it.
   set(_scfa_library_sources platform/posix/FpEnvPosix.cpp platform/posix/SystemPosix.cpp platform/posix/Win32Shim.cpp
-    platform/posix/Win32WindowPosix.cpp platform/posix/WindowSdlPosix.cpp platform/sdl/TestInput.cpp
+    platform/posix/Win32WindowPosix.cpp platform/posix/WindowSdlPosix.cpp ${SCFA_SCRIPTED_INPUT_SOURCES}
     platform/sdl/TouchSdl.cpp platform/sdl/WindowSdl.cpp scfa/core/containers/String.cpp scfa/core/utils/Global.cpp
     scfa/core/utils/Logging.cpp scfa/gal/backends/vulkan/Vulkan11.cpp scfa/gal/backends/vulkan/VulkanLoader.cpp
     legacy/containers/SlabAllocator.cpp legacy/containers/String.cpp)
@@ -1054,7 +1066,8 @@ if(SCFA_PLATFORM_MACOS) # MoltenVK comes with the client
     "${PROJECT_SOURCE_DIR}/src" "${SCFA_DEPENDENCIES_DIR}/vulkan/include"
     "${SCFA_DEPENDENCIES_DIR}/DirectX-Headers/include/directx")
   target_compile_options(scfa_vulkan_library_tests PRIVATE -Wno-nonportable-include-path)
-  target_link_libraries(scfa_vulkan_library_tests PRIVATE scfa_sim_settings scfa_mac_quit SDL3::SDL3-static gtest_main)
+  target_link_libraries(scfa_vulkan_library_tests PRIVATE scfa_sim_settings scfa_mac_quit
+    scfa_scripted_mouse_source SDL3::SDL3-static gtest_main)
   add_dependencies(scfa_vulkan_library_tests scfa_moltenvk)
   set_target_properties(scfa_vulkan_library_tests PROPERTIES FOLDER "Tests/Vulkan")
   add_test(NAME vulkan_library COMMAND scfa_vulkan_library_tests)

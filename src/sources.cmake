@@ -7,6 +7,7 @@
 # Paths are relative to src/. ${SCFA_DEPENDENCIES_DIR} is the dependencies/
 # tree (FX11's sources compile into the engine directly).
 
+include("${CMAKE_CURRENT_LIST_DIR}/platform/sdl/scripted-input/sources.cmake")
 set(SCFA_ENGINE_SOURCES
   scfa/core/algorithms/Cluster.cpp
   scfa/core/algorithms/MD5.cpp
@@ -1321,7 +1322,7 @@ set(SCFA_ENGINE_SOURCES
   platform/Processors.cpp
   platform/sdl/WindowSdl.cpp
   platform/sdl/ToolWindow.cpp
-  platform/sdl/TestInput.cpp
+  ${SCFA_SCRIPTED_INPUT_SOURCES}
   platform/sdl/MemorySdl.cpp
   platform/sdl/PowerSdl.cpp
   platform/windows/ProcessorsWindows.cpp

@@ -132,7 +132,8 @@ target_include_directories(scfa_engine PUBLIC
 target_link_libraries(scfa_engine PUBLIC scfa_codegen)
 # The application shell (src/platform/shell) over SDL3, and the developer windows' Dear ImGui
 # (issues #407, #412).
-target_link_libraries(scfa_engine PUBLIC SDL3::SDL3-static scfa_imgui_sdl)
+add_subdirectory(platform/sdl/scripted-input/device)
+target_link_libraries(scfa_engine PUBLIC SDL3::SDL3-static scfa_imgui_sdl scfa_scripted_mouse_source)
 # The game's own peer links (moho/net/NetlinkPeers.cpp, native mode, issue #274; client only).
 target_link_libraries(scfa_engine PUBLIC scfa_netlink)
 # The in-game launcher's FAF sign-in and lobby (moho/app/OnlineLauncher.cpp, a client file).

@@ -5,11 +5,13 @@
 // sends carries a marker, and the capturing target keeps only those, so engine logging in the same process can't
 // change a result.
 
+#include "moho/app/TestInputLogTarget.h"
 #include "scfa/core/utils/Global.h"
 #include "scfa/core/utils/Logging.h"
 
 #include <gtest/gtest.h>
 
+#include <atomic>
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
@@ -19,6 +21,7 @@
 #include <regex>
 #include <sstream>
 #include <string>
+#include <string_view>
 #include <thread>
 #include <utility>
 #include <vector>
@@ -26,6 +29,17 @@
 namespace
 {
   constexpr const char* kMarker = "[logtest]";
+  constexpr char kTestInputLifecycleLine[] = "[logtest] scripted input target lifetime";
+  thread_local int tTestInputLifecycleReceipts = 0;
+
+  void CountTestInputLifecycleLine(
+    const char* line
+  )
+  {
+    if (std::string_view(line) == kTestInputLifecycleLine) {
+      ++tTestInputLifecycleReceipts;
+    }
+  }
 
   struct Seen
   {
@@ -138,6 +152,62 @@ namespace
     return out.str();
   }
 } // namespace
+
+TEST(
+  Logging,
+  TestInputLogTargetReceivesLinesOnlyWhileRegistered
+)
+{
+  using Target = moho::TestInputLogTarget<&CountTestInputLifecycleLine>;
+  tTestInputLifecycleReceipts = 0;
+  Target target;
+  const fa::string line(kTestInputLifecycleLine);
+
+  scfa::LogMessage(scfa::LogSeverity::Info, line);
+  ASSERT_EQ(tTestInputLifecycleReceipts, 0);
+  {
+    const Target::Registration registration(target);
+    scfa::LogMessage(scfa::LogSeverity::Debug, line);
+    EXPECT_EQ(tTestInputLifecycleReceipts, 1);
+  }
+  scfa::LogMessage(scfa::LogSeverity::Info, line);
+  ASSERT_EQ(tTestInputLifecycleReceipts, 1);
+
+  EXPECT_THROW(
+    {
+      const Target::Registration registration(target);
+      scfa::LogMessage(scfa::LogSeverity::Info, line);
+      EXPECT_EQ(tTestInputLifecycleReceipts, 2);
+      throw ShortError{};
+    },
+    ShortError
+  );
+  scfa::LogMessage(scfa::LogSeverity::Info, line);
+  EXPECT_EQ(tTestInputLifecycleReceipts, 2);
+}
+
+TEST(
+  Logging,
+  AWarningSeesTheRegisteredTargetAcrossThreads
+)
+{
+  using Target = moho::TestInputLogTarget<&CountTestInputLifecycleLine>;
+  Target target;
+  std::atomic<bool> ready{false};
+  int received = 0;
+  // Race detector workload. Only the logger's lock should publish the ring to the sender.
+  // A racy read can still deliver the warning, so a receipt alone cannot prove synchronization.
+  std::thread sender([&] {
+    ready.wait(false, std::memory_order_relaxed);
+    scfa::LogMessage(scfa::LogSeverity::Warn, fa::string(kTestInputLifecycleLine));
+    received = tTestInputLifecycleReceipts;
+  });
+  const Target::Registration registration(target);
+  ready.store(true, std::memory_order_relaxed);
+  ready.notify_one();
+  sender.join();
+  EXPECT_EQ(received, 1);
+}
 
 TEST(
   Logging,
