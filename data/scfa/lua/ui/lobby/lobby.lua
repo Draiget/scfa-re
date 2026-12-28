@@ -2550,15 +2550,21 @@ do
     end
 end
 
--- What the engine says in the lobby (enginetext.lua) shows in the player's language: its lines in the chat, why a launch
--- was refused, why this player is out. Last in this file: every wrapper above gets the translated words.
+-- What the engine says in the lobby (enginetext.lua) shows in the player's language: its lines in the chat, which no
+-- player wrote, and why this player is out. Last in this file: every wrapper above gets the translated words.
 do
+    local chat = rawget(getfenv(1), 'AddChatText')
+    if type(chat) == 'function' then
+        AddChatText = function(text, playerID, scrollToBottom)
+            return chat(playerID == nil and ScfaSaid(text) or text, playerID, scrollToBottom)
+        end
+    end
     local setup = rawget(getfenv(1), 'InitLobbyComm')
     if type(setup) == 'function' then
         InitLobbyComm = function(...)
             setup(unpack(arg))
             local comm = lobbyComm
-            for _, event in { 'SystemMessage', 'LaunchFailed', 'ConnectionFailed', 'Ejected' } do
+            for _, event in { 'ConnectionFailed', 'Ejected' } do
                 local shown = comm and comm[event]
                 if shown then
                     comm[event] = function(self, text)

@@ -137,8 +137,8 @@ local function Parts(win)
         end)
     end
 
-    --- A switch with its words, its middle at y; a click calls `onSwitch(on)` with the other state. `wide` cuts the
-    --- words. Returns Set(on), SetText(text) and SetHidden(hidden).
+    --- A switch with its words, its middle at y; a click calls `onSwitch(on)` with the other state. `wide` is
+    --- their room: longer words get smaller, then are cut. Returns Set(on), SetText(text) and SetHidden(hidden).
     function win.Switch(x, y, label, onSwitch, wide)
         local looks, on, hidden = {}, false, false
         for i, state in { true, false } do
@@ -152,9 +152,14 @@ local function Parts(win)
             end)
         end
         local words = canvas.Text(fixed, x + 56, y + 5, label, 15.5, 'ffe6f0f2')
-        if wide then
-            canvas.Fit(words, wide)
+        local function Words(text)
+            words:SetText(text)
+            if wide then
+                canvas.Fit(words, wide)
+                win.Fit(words, text, wide)
+            end
         end
+        Words(label)
         local function Paint()
             looks[1]:SetHidden(hidden or not on)
             looks[2]:SetHidden(hidden or on)
@@ -175,7 +180,7 @@ local function Parts(win)
         return {
             area = area,
             Set = function(state) on = state and true or false Paint() end,
-            SetText = function(text) area._scfaLabel = text win.Fit(words, text, wide or 1000) end,
+            SetText = function(text) area._scfaLabel = text Words(text) end,
             SetHidden = function(state) hidden = state and true or false Paint() end,
         }
     end

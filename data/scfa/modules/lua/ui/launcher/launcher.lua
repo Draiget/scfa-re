@@ -241,6 +241,12 @@ local function ProfileForLogin(login)
     LOG('LAUNCHER: made the profile ' .. login .. ' from ' .. tostring(profile.Name) .. ' (that one is ' .. owner .. '\'s)')
 end
 
+--- What the engine says (enginetext.lua) in the player's language. Not a local: the page's functions are full of them.
+function EngineSays(text)
+    local says = import('/scfa/modules/lua/ui/launcher/enginetext.lua')
+    return says.Say and says.Say(text) or text
+end
+
 local ModName = GameCards.ModName
 local ModFiles = GameCards.ModFiles
 local SearchFirst = GameCards.SearchFirst
@@ -1268,7 +1274,7 @@ local function RefreshOnline(launcher)
         else
             view.pageNote:SetText('')
             Theme.SetText(view.signHead, waiting and T('Asking FAF') or T('Sign in to FAF'))
-            view.signText:SetText(status.message ~= '' and status.message or
+            view.signText:SetText(status.message ~= '' and EngineSays(status.message) or
                 T("Your browser opens FAF's page; the game signs in once you approve."))
             Theme.SetText(view.signCode, '')
             Theme.SetText(view.signUrl, '')
@@ -1402,13 +1408,13 @@ local function RefreshOnline(launcher)
     elseif launcher.hosted then
         footer = T('You stay connected to the lobby. Switching games requires confirmation.')
     elseif status.match == 'preparing' or status.match == 'running' then
-        footer = status.matchMessage ~= '' and status.matchMessage or T('Starting the game')
+        footer = status.matchMessage ~= '' and EngineSays(status.matchMessage) or T('Starting the game')
         footerColor = C.accent
     elseif launcher.modInstall then
         footer = launcher.modInstall.message
         footerColor = C.accent
     elseif status.match == 'failed' and status.matchMessage ~= '' then
-        footer = status.matchMessage
+        footer = EngineSays(status.matchMessage)
         footerColor = C.bad
     elseif launcher.lastError then
         footer = launcher.lastError
@@ -1572,12 +1578,12 @@ function OpenWaitingBox(launcher, summary)
             if joining then
                 Theme.SetVisible(loader, true)
                 Say(big, 'big', T('Joining your game'), C.accent)
-                Say(detail, 'detail', (status.matchMessage ~= '' and status.matchMessage or
+                Say(detail, 'detail', (status.matchMessage ~= '' and EngineSays(status.matchMessage) or
                     T('Connecting to the game server')) .. '.', C.muted)
             else
                 Theme.SetVisible(loader, false)
                 Say(big, 'big', T('Couldn\'t join your game'), C.bad)
-                Say(detail, 'detail', status.match == 'failed' and status.matchMessage or tostring(launcher.lastError),
+                Say(detail, 'detail', status.match == 'failed' and EngineSays(status.matchMessage) or tostring(launcher.lastError),
                     C.muted)
                 hide:SetLabel(T('Close'))
             end
@@ -3989,7 +3995,7 @@ function Launcher:WatchLiveReplay(uid)
     local function Status(text, bad)
         if not Active() then return end
         if bad then view:CancelLive() end
-        view.liveMessage, view.liveError = text, bad
+        view.liveMessage, view.liveError = bad and EngineSays(text) or text, bad
         view:ShowDetails()
     end
     -- Check the loaded game files before downloading a map or any sim mods. Connect checks

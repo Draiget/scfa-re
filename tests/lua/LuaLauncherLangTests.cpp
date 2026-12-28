@@ -655,6 +655,16 @@ namespace
       "ihnen zu spielen): Ann"
     );
 
+    EXPECT_EQ(
+      Str("return Say('Downloading the map the_100%_map: 45 % (1.2 MB of 3.4 MB); waiting: 10 s')"),
+      "Karte the_100%_map wird heruntergeladen: 45 % (1.2 MB von 3.4 MB); Wartezeit: 10 s"
+    );
+    EXPECT_EQ(
+      Str("return Say(\"The map /maps/a.v0001/a_scenario.lua isn't on this computer, or can't be read.\")"),
+      "Die Karte /maps/a.v0001/a_scenario.lua ist nicht auf diesem Computer oder kann nicht gelesen werden."
+    );
+    EXPECT_EQ(Str("return Say(\"can't use C:/a: b: denied\")"), "C:/a: b kann nicht verwendet werden: denied");
+
     // Every sentence of the engine's files that ends as one is known, and every known one is still in them.
     std::string sources;
     for (const char* file :
@@ -664,7 +674,12 @@ namespace
           "moho/net/CarryPlan.cpp",
           "moho/net/MatchLobbyCarry.cpp",
           "moho/net/MatchLobby.cpp",
+          "moho/net/LaunchInfoBuilder.cpp",
           "moho/app/SimulateStart.cpp",
+          "moho/app/ServerRoomUi.cpp",
+          "moho/app/OnlineLauncher.cpp",
+          "online/SimulatingProgram.cpp",
+          "online/FafAuth.cpp",
           "server/ServerMain.cpp"}) {
       const std::string source = ReadFile(SourceDir() / file);
       ASSERT_FALSE(source.empty()) << file;
@@ -675,11 +690,17 @@ namespace
         const bool sentence = text.size() > 8 && text[0] >= 'A' && text[0] <= 'Z' && text.ends_with(".") &&
           text.find(' ') != std::string::npos && !text.starts_with("ScfaSave_") &&
           !text.starts_with("Multiplayer save:");
-        const bool logs = std::string(file) == "server/ServerMain.cpp" ||
-          std::string(file) == "moho/net/MatchLobby.cpp" ||
-          std::string(file) == "moho/app/SimulateStart.cpp"; // most of their sentences are for the log
+        const std::set<std::string> players{
+          "moho/net/SessionSave.cpp",
+          "server/ServerSaveVote.h",
+          "moho/net/CarryPlan.cpp",
+          "moho/net/MatchLobbyCarry.cpp",
+          "moho/net/LaunchInfoBuilder.cpp"
+        };
+        const bool logs = !players.contains(file); // most of the others' sentences are for the log
         const bool shown = sentence && !scripts.contains(text) && !text.starts_with("CLobby.") &&
-          !text.starts_with("LOBBY:") && (!logs || text.find("low-field pathing") != std::string::npos);
+          !text.starts_with("LOBBY:") && !text.starts_with("LaunchGame:") &&
+          (!logs || text.find("low-field pathing") != std::string::npos);
         const bool reason = std::string(file) == "moho/net/CarryChoice.cpp" && text.find(' ') != std::string::npos &&
           text != "the fastest PCs simulate and carry the others"; // that game isn't simulated by every PC
         if (shown || reason) {
@@ -688,20 +709,32 @@ namespace
         }
       }
       // What a refusal is set to there, whole or up to what follows it.
-      static const std::regex refusal(R"x(\b(refused|reason|error) = "([^"]+)"( \+)?)x");
-      for (auto it = std::sregex_iterator(source.begin(), source.end(), refusal); it != std::sregex_iterator(); ++it) {
-        // A word alone is a key of FAF's own texts (HostLeft); the server's other errors are for who starts it.
-        const std::string text = (*it)[2].str() + ((*it)[3].matched ? "x" : "");
-        if (
-          text.find(' ') == std::string::npos ||
-          (std::string(file) == "server/ServerMain.cpp" && (*it)[1].str() != "refused")
-        ) {
-          continue;
+      static const std::regex refusal(R"x(\b(refused|reason|error|matchMessage) = "([^"]+)"( \+)?)x");
+      static const std::regex given(R"x((SetMessage|unexpected)\("([^"]+)"( \+)?)x");
+      const std::string name = file;
+      for (const std::regex& kind : {refusal, given}) {
+        for (auto it = std::sregex_iterator(source.begin(), source.end(), kind); it != std::sregex_iterator(); ++it) {
+          const std::string by = (*it)[1].str();
+          const std::string said = (*it)[2].str();
+          // A word alone is a key of FAF's own texts (HostLeft). The server's other errors are for who starts it, and
+          // of the launcher's only the whole sentences are for the player as they are. Beside a sign-in code the
+          // launcher writes its own words instead of "Approve ...".
+          if (
+            said.find(' ') == std::string::npos || (name == "server/ServerMain.cpp" && by != "refused") ||
+            (name == "moho/app/OnlineLauncher.cpp" && by != "matchMessage" && !said.ends_with(".")) ||
+            (name == "moho/app/ServerRoomUi.cpp" && by == "error") ||
+            (name == "online/FafAuth.cpp" && (by != "SetMessage" || said == "Approve "))
+          ) {
+            continue;
+          }
+          const std::string text = said + ((*it)[3].matched ? "x: x" : "");
+          state.GetGlobals().SetString("said", text.c_str());
+          EXPECT_TRUE(Bool("return Say(said) ~= said")) << file << ": " << text;
         }
-        state.GetGlobals().SetString("said", text.c_str());
-        EXPECT_TRUE(Bool("return Say(said) ~= said")) << file << ": " << text;
       }
     }
+    // Made of three pieces there, with the word for either kind of map between them.
+    sources += "was not made:\nwas not downloaded:\n";
     // Without regard to case: the option list writes "Instant Assist", the engine "Instant assist".
     const auto Lower = [](std::string text) {
       std::ranges::transform(text, text.begin(), [](const unsigned char c) {
@@ -722,6 +755,7 @@ namespace
         std::string part = rest.substr(0, at);
         part.erase(0, part.find_first_not_of(' ') == std::string::npos ? part.size() : part.find_first_not_of(' '));
         part.erase(part.find_last_not_of(' ') + 1);
+        part = std::regex_replace(part, std::regex("%%"), "%");
         EXPECT_NE(sources.find(Lower(part)), std::string::npos)
           << use.where << ": the engine no longer says \"" << part << "\"";
         rest = at == std::string::npos ? "" : rest.substr(at + 2);

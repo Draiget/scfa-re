@@ -53,6 +53,8 @@ namespace
         function WARN(text)
           if string.find(tostring(text), 'carried players', 1, true) then table.insert(warnings, tostring(text)) end
         end
+        chat = {}
+        function AddChatText(text, playerID) table.insert(chat, text) end
         bars = 0
         made = 0
         told = {}
@@ -79,8 +81,7 @@ namespace
             GetCarryPlan = NativeGetCarryPlan,
             SetCarriedPlayers = NativeSetCarriedPlayers,
             IsHost = NativeIsHost,
-            SystemMessage = function(self, text) said = text end,
-            LaunchFailed = function(self, reason) failed = reason end,
+            SystemMessage = function(self, text) AddChatText(text) end,
             Ejected = function(self, reason) out = reason end,
           }
         end
@@ -132,11 +133,11 @@ namespace
       }
       InitLobbyComm()
       lobbyComm:SystemMessage('Simulating: Ann. Carried: Bob by Ann.')
-      lobbyComm:LaunchFailed('This game has no address for the PC that simulates for it.')
+      AddChatText('Every PC simulates this game: ha.', '20')
       lobbyComm:Ejected('KickedByHost')
     )");
-    EXPECT_EQ(Str("return said"), "de:Simulating: Ann. Carried: Bob by Ann.");
-    EXPECT_EQ(Str("return failed"), "de:This game has no address for the PC that simulates for it.");
+    EXPECT_EQ(Str("return chat[1]"), "de:Simulating: Ann. Carried: Bob by Ann.");
+    EXPECT_EQ(Str("return chat[2]"), "Every PC simulates this game: ha."); // a player wrote it
     EXPECT_EQ(Str("return out"), "KickedByHost"); // one of FAF's own keys, which FAF's lobby translates
   }
 

@@ -486,6 +486,12 @@ end
 
 local kDifficultyNames = { Mark('Easy'), Mark('Medium'), Mark('Hard') }
 
+--- What the engine says (enginetext.lua) in the player's language.
+function EngineSays(text)
+    local says = import('/scfa/modules/lua/ui/launcher/enginetext.lua')
+    return says.Say and says.Say(text) or text
+end
+
 function Build(launcher, page)
     local view = { missions = nil, results = {}, jobs = {}, thumbJobs = {}, tab = 'mission', open = {}, own = {},
         liveGames = {}, allObjectives = false }
@@ -1532,11 +1538,11 @@ function Build(launcher, page)
         if launcher.hosted then
             line, color = T('You stay connected to the lobby. Switching games requires confirmation.'), C.accent
         elseif status.match == 'preparing' or status.match == 'running' then
-            line, color = status.matchMessage ~= '' and status.matchMessage or T('Starting the game'), C.accent
+            line, color = status.matchMessage ~= '' and EngineSays(status.matchMessage) or T('Starting the game'), C.accent
         elseif launcher.modInstall then
             line, color = launcher.modInstall.message, C.accent
         elseif status.match == 'failed' and (status.matchMessage or '') ~= '' then
-            line, color = status.matchMessage, C.bad
+            line, color = EngineSays(status.matchMessage), C.bad
         elseif launcher.lastError then
             line, color = launcher.lastError, C.bad
         elseif line == '' and self.failure and not self.missions then

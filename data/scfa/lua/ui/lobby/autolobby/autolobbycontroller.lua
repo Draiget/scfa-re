@@ -42,7 +42,7 @@ do
             local key = tostring(reasonKey or '')
             local text = (type(engineStrings) == 'table' and engineStrings[key]) or key
             local ok, localized = pcall(LOC, text)
-            text = ScfaSaid(ok and localized or text)
+            text = ok and localized or text
             if text == '' then
                 text = T('the engine gave no reason')
             end
@@ -50,12 +50,13 @@ do
         end
 
         Communications.LaunchFailed = function(self, reasonKey)
-            local reason = ReasonText(reasonKey)
-            WARN('LOBBY: the matchmaker game could not start: ' .. reason)
+            local said = ReasonText(reasonKey)
+            local reason = ScfaSaid(said)
+            WARN('LOBBY: the matchmaker game could not start: ' .. said)
             self.ScfaLaunchFailure = reason
-            fafLaunchFailed(self, reasonKey)
+            fafLaunchFailed(self, ScfaSaid(reasonKey))
             if rawget(_G, 'FafOnline_MatchProblem') then
-                pcall(FafOnline_MatchProblem, reason)
+                pcall(FafOnline_MatchProblem, said) -- logged there; the launcher translates it as it shows it
             end
             -- FAF's own file shows the reason and keeps the status Failed when it marks the launch failed (issue #712)
             if self.ScfaFailureDialog or rawget(self, 'LaunchFailure') ~= nil then
