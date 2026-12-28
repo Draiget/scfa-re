@@ -1774,23 +1774,17 @@ void moho::USER_EnsureDocumentDirectories()
     scfa::STR_Utf8ToWide(moho::Loc(moho::USER_GetLuaState(), "<LOC Engine0020>My Games").c_str());
   documentPath.append(L"\\");
   documentPath.append(myGamesName);
-  if (::CreateDirectoryW(documentPath.c_str(), nullptr) == FALSE && ::GetLastError() != ERROR_ALREADY_EXISTS) {
-    scfa::Warnf("Could not create document path: %s", reinterpret_cast<const char*>(documentPath.c_str()));
-  }
+  USER_CreateFolder(documentPath);
 
   const std::wstring companyNameWide = scfa::STR_Utf8ToWide(APP_GetCompanyName().c_str());
   documentPath.append(L"\\");
   documentPath.append(companyNameWide);
-  if (::CreateDirectoryW(documentPath.c_str(), nullptr) == FALSE && ::GetLastError() != ERROR_ALREADY_EXISTS) {
-    scfa::Warnf("Could not create document path: %s", reinterpret_cast<const char*>(documentPath.c_str()));
-  }
+  USER_CreateFolder(documentPath);
 
   const std::wstring productNameWide = scfa::STR_Utf8ToWide(APP_GetProductName().c_str());
   documentPath.append(L"\\");
   documentPath.append(productNameWide);
-  if (::CreateDirectoryW(documentPath.c_str(), nullptr) == FALSE && ::GetLastError() != ERROR_ALREADY_EXISTS) {
-    scfa::Warnf("Could not create document path: %s", reinterpret_cast<const char*>(documentPath.c_str()));
-  }
+  USER_CreateFolder(documentPath);
 }
 
 /** `<Documents>\\<games>\\<Company>\\<Product>\\`; nothing without a Documents folder. */
