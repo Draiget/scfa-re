@@ -882,15 +882,6 @@ void func_OnCommandDragEnd(moho::SMauiEventData* eventData, std::int32_t command
 // there).
 [[maybe_unused]] static void func_OnCommandDragBegin(LuaPlus::LuaState* state);
 
-struct SBuildDragStep
-{
-  float mX;
-  float mZ;
-  float mXStep;
-  float mZStep;
-  std::int32_t mStepCount;
-};
-
 /**
  * Returns the currently active dragger lane from global dragger sentinel
  * links, or null when no dragger is active.

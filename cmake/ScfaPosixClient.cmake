@@ -743,7 +743,8 @@ add_test(NAME user_command_queue COMMAND scfa_user_command_queue_tests)
 # Linux job runs it.
 add_executable(scfa_build_placement_tests EXCLUDE_FROM_ALL
   "${PROJECT_SOURCE_DIR}/tests/sim/BuildPlacementTests.cpp"
-  "${PROJECT_SOURCE_DIR}/tests/sim/BuildSnapTests.cpp")
+  "${PROJECT_SOURCE_DIR}/tests/sim/BuildSnapTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/ui/BuildDragLineTests.cpp")
 target_include_directories(scfa_build_placement_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_link_libraries(scfa_build_placement_tests PRIVATE
   scfa_sim scfa_client_objs scfa_client_dxc scfa_client_imaging scfa_directxtex_linux gtest_main)

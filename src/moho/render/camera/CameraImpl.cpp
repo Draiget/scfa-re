@@ -2637,10 +2637,10 @@ int moho::cfunc_CameraImplMoveToRegionL(
     transitionSeconds = static_cast<float>(lua_tonumber(rawState, 3));
   }
 
-  const std::int16_t startXCell = static_cast<std::int16_t>(static_cast<int>(regionRect.x0 - 0.5f));
-  const std::int16_t startZCell = static_cast<std::int16_t>(static_cast<int>(regionRect.z0 - 0.5f));
-  const std::int16_t endXCell = static_cast<std::int16_t>(static_cast<int>(regionRect.x1 - 0.5f));
-  const std::int16_t endZCell = static_cast<std::int16_t>(static_cast<int>(regionRect.z1 - 0.5f));
+  const std::int16_t startXCell = static_cast<std::int16_t>(std::lrintf(regionRect.x0 - 0.5f));
+  const std::int16_t startZCell = static_cast<std::int16_t>(std::lrintf(regionRect.z0 - 0.5f));
+  const std::int16_t endXCell = static_cast<std::int16_t>(std::lrintf(regionRect.x1 - 0.5f));
+  const std::int16_t endZCell = static_cast<std::int16_t>(std::lrintf(regionRect.z1 - 0.5f));
 
   const float startX = static_cast<float>(startXCell) + 0.5f;
   const float startZ = static_cast<float>(startZCell) + 0.5f;
