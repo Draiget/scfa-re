@@ -30,6 +30,7 @@
 
 namespace
 {
+  thread_local bool tLastBuilderTrackingChanged = false;
   constexpr float kHalfScale = 0.5f;
   constexpr float kQuarterScale = 0.25f;
   constexpr float kPiRadians = 3.1415927f;
@@ -484,10 +485,13 @@ namespace moho
     }
 
     const bool isTracking = (trackingResult & kTrackingResultHeadingMotion) != 0u;
-    if (isTracking != mTrackingScriptActive && POSE_InJob()) {
-      // Added in our engine implementation (sim_ParallelPose): IsPoseJobQuiet queued this update as one
-      // without a script call.
-      scfa::Die("sim_ParallelPose: builder arm would call Lua inside a pose job");
+    const bool inJob = POSE_InJob();
+    if (inJob) {
+      if (isTracking != mTrackingScriptActive && (trackingModeFlags & kTrackingModeWorldSpace) != 0u) {
+        scfa::Die("sim_ParallelPose: builder arm would call Lua inside a pose job");
+      }
+      tLastBuilderTrackingChanged = (isTracking != mTrackingScriptActive);
+      return (trackingResult & kTrackingResultOutsideTolerance) == 0u;
     }
     if (isTracking) {
       if (!mTrackingScriptActive) {
@@ -519,13 +523,22 @@ namespace moho
       return false;
     }
 
-    const moho::math::Vector3f aimTarget =
-      jobInputs != nullptr ? moho::math::Vector3f::ZERO : unit->AiBuilder->BuilderGetAimTarget();
+    const moho::math::Vector3f aimTarget = jobInputs != nullptr
+      ? (jobInputs->mHasBuilderAim ? jobInputs->mBuilderAim : moho::math::Vector3f::ZERO)
+      : unit->AiBuilder->BuilderGetAimTarget();
     // A 12-byte memcmp against `Vector3<float>::ZERO` --
     // `moho::math::Vector3f::operator==` -- so a `-0` lane counts as a target.
     if (!(aimTarget == moho::math::Vector3f::ZERO)) {
       moho::math::Vector3f direction{};
       (void)ComputeDirectionToReferenceBone(&direction, aimTarget);
+      if (jobInputs != nullptr) {
+        const bool wasTracking = mTrackingScriptActive;
+        mOnTarget = TrackAimDirection(direction, 0u, false);
+        const bool trackingChanged = tLastBuilderTrackingChanged;
+        const bool isTracking = trackingChanged ? !wasTracking : wasTracking;
+        POSE_RecordBuilderCommit(this, mOnTarget, isTracking, trackingChanged);
+        return true;
+      }
       mOnTarget = TrackAimDirection(direction, 0u, false);
 
       if (unit->AiBuilder != nullptr) {
@@ -587,8 +600,9 @@ namespace moho
       return kPoseWriteNone;
     }
 
-    const moho::math::Vector3f aimTarget =
-      jobInputs != nullptr ? moho::math::Vector3f::ZERO : unit->AiBuilder->BuilderGetAimTarget();
+    const moho::math::Vector3f aimTarget = jobInputs != nullptr
+      ? (jobInputs->mHasBuilderAim ? jobInputs->mBuilderAim : moho::math::Vector3f::ZERO)
+      : unit->AiBuilder->BuilderGetAimTarget();
     if (!(aimTarget == moho::math::Vector3f::ZERO)) {
       return kPoseWriteUnknown;
     }
@@ -647,8 +661,9 @@ namespace moho
       return kPoseWriteNone;
     }
 
-    const moho::math::Vector3f aimTarget =
-      jobInputs != nullptr ? moho::math::Vector3f::ZERO : unit->AiBuilder->BuilderGetAimTarget();
+    const moho::math::Vector3f aimTarget = jobInputs != nullptr
+      ? (jobInputs->mHasBuilderAim ? jobInputs->mBuilderAim : moho::math::Vector3f::ZERO)
+      : unit->AiBuilder->BuilderGetAimTarget();
     if (!(aimTarget == moho::math::Vector3f::ZERO)) {
       return kPoseWriteUnknown;
     }

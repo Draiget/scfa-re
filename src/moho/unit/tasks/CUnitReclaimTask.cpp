@@ -1,6 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "moho/unit/tasks/CUnitReclaimTask.h"
+#include "moho/animation/PoseJobs.h"
 #include <utility>
 #include "moho/misc/EconomyRequestRelease.h"
 
@@ -501,6 +502,7 @@ namespace moho
       }
 
       if (IAiBuilder* const builder = mUnit->AiBuilder; builder != nullptr && rawDistance > 1.0f) {
+        POSE_WaitFor(mUnit->AniActor);
         if (!builder->BuilderGetOnTarget()) {
           return 1;
         }
@@ -557,6 +559,7 @@ namespace moho
 
     case TASKSTATE_Processing: {
       if (IAiBuilder* const builder = mUnit->AiBuilder; builder != nullptr && rawDistance > 1.0f) {
+        POSE_WaitFor(mUnit->AniActor);
         if (!builder->BuilderGetOnTarget()) {
           return 1;
         }

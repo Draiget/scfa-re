@@ -32,6 +32,7 @@
 #include "moho/sim/SimThreadRole.h"
 #include "moho/sim/SimWorkerPool.h"
 #include "moho/unit/CUnitMotion.h"
+#include "moho/sim/SimBlockLane.h"
 #include "moho/unit/core/Unit.h"
 
 namespace moho
@@ -67,6 +68,24 @@ namespace moho
     &sim_ParallelPoseQuietAim
   );
 
+#if SCFA_ARCH_64BIT
+  bool sim_ParallelPoseBinaryLane = true;
+  TConVar<bool> gTConVar_sim_ParallelPoseBinaryLane(
+    "sim_ParallelPoseBinaryLane",
+    "64-bit, with sim_ParallelPose: also queue 11-bone pose updates on sim workers by taking their "
+    "SimBlockLane block on the sim thread at queue time (same block order, same poses).",
+    &sim_ParallelPoseBinaryLane
+  );
+#endif
+
+  bool sim_ParallelPoseBuilderArm = true;
+  TConVar<bool> gTConVar_sim_ParallelPoseBuilderArm(
+    "sim_ParallelPoseBuilderArm",
+    "With sim_ParallelPoseQuietAim: also queue units with active builder arms and commit "
+    "BuilderSetOnTarget / EventSetSignaled / tracking scripts on the sim thread.",
+    &sim_ParallelPoseBuilderArm
+  );
+
   namespace
   {
     // Pose jobs held at once; at this many the stream is finished and started again. A heavy
@@ -76,17 +95,34 @@ namespace moho
     // Actor -> ticket table, open addressing; twice the job capacity keeps probes short.
     constexpr std::size_t kTableSize = kJobCapacity * 2u;
 
+    constexpr std::uint32_t kPoseJobMaxBuilders = 2u;
+
+    struct SPoseJobBuilderCommit
+    {
+      CBuilderArmManipulator* mManipulator = nullptr;
+      bool mOnTarget = false;
+      bool mIsTracking = false;
+      bool mTrackingChanged = false;
+      bool mCommitted = false;
+    };
+
     struct SPoseJob
     {
       CAniActor* mActor = nullptr;
       VTransform mTransform{};
       SPoseJobInputs mInputs{};
+#if SCFA_ARCH_64BIT
+      void* mLaneBlock = nullptr;
+#endif
+      std::uint32_t mBuilderCommitCount = 0;
+      SPoseJobBuilderCommit mBuilderCommits[kPoseJobMaxBuilders]{};
     };
 
     struct STicketEntry
     {
       const CAniActor* mActor = nullptr;
       std::int32_t mTicket = 0;
+      std::uint32_t mJobIdx = 0;
     };
 
     struct SPoseJobs
@@ -95,6 +131,7 @@ namespace moho
       std::size_t mJobCount = 0;
       std::vector<STicketEntry> mTable = std::vector<STicketEntry>(kTableSize);
       std::vector<std::size_t> mUsedSlots; // table entries to clear
+      std::vector<std::size_t> mBuilderJobIndices;
       bool mGateSet = false;
 
       std::uint64_t mQueued = 0;
@@ -116,6 +153,10 @@ namespace moho
     }
 
     thread_local const SPoseJobInputs* tJobInputs = nullptr;
+    thread_local SPoseJob* tCurrentJob = nullptr;
+#if SCFA_ARCH_64BIT
+    thread_local void* tBinaryLaneBlock = nullptr;
+#endif
 
     [[nodiscard]] std::size_t SlotOf(
       const CAniActor* const actor
@@ -142,21 +183,54 @@ namespace moho
 
     void RememberTicket(
       const CAniActor* const actor,
-      const std::int32_t ticket
+      const std::int32_t ticket,
+      const std::uint32_t jobIdx
     )
     {
       for (std::size_t slot = SlotOf(actor);; slot = (slot + 1u) & (kTableSize - 1u)) {
         STicketEntry& entry = sPoseJobs.mTable[slot];
         if (entry.mActor == actor) {
           entry.mTicket = ticket;
+          entry.mJobIdx = jobIdx;
           return;
         }
         if (entry.mActor == nullptr) {
           entry.mActor = actor;
           entry.mTicket = ticket;
+          entry.mJobIdx = jobIdx;
           sPoseJobs.mUsedSlots.push_back(slot);
           return;
         }
+      }
+    }
+
+    void CommitBuilderJob(
+      SPoseJob& job
+    )
+    {
+      const std::uint32_t count = job.mBuilderCommitCount;
+      SPoseJobBuilderCommit local[kPoseJobMaxBuilders]{};
+      std::uint32_t localCount = 0;
+      for (std::uint32_t i = 0; i < count; ++i) {
+        SPoseJobBuilderCommit& c = job.mBuilderCommits[i];
+        if (!c.mCommitted && c.mManipulator != nullptr) {
+          c.mCommitted = true;
+          local[localCount++] = c;
+        }
+      }
+      job.mBuilderCommitCount = 0;
+      for (std::uint32_t i = 0; i < localCount; ++i) {
+        const SPoseJobBuilderCommit& c = local[i];
+        CBuilderArmManipulator* const manip = c.mManipulator;
+        Unit* const unit = manip->mGoalUnit.GetObjectPtr();
+        if (c.mTrackingChanged && unit != nullptr) {
+          unit->RunScript(c.mIsTracking ? "OnStartBuilderTracking" : "OnStopBuilderTracking");
+          manip->mTrackingScriptActive = c.mIsTracking;
+        }
+        if (unit != nullptr && unit->AiBuilder != nullptr) {
+          unit->AiBuilder->BuilderSetOnTarget(c.mOnTarget);
+        }
+        manip->EventSetSignaled(c.mOnTarget);
       }
     }
 
@@ -164,9 +238,20 @@ namespace moho
       void* const context
     )
     {
-      const SPoseJob& job = *static_cast<const SPoseJob*>(context);
+      SPoseJob& job = *static_cast<SPoseJob*>(context);
+      job.mBuilderCommitCount = 0;
       tJobInputs = &job.mInputs;
+      tCurrentJob = &job;
+#if SCFA_ARCH_64BIT
+      tBinaryLaneBlock = job.mLaneBlock;
+#endif
       job.mActor->UpdateManipulators(job.mTransform);
+#if SCFA_ARCH_64BIT
+      if (tBinaryLaneBlock != nullptr) {
+        scfa::Die("sim_ParallelPoseBinaryLane: preallocated 11-bone block was not consumed");
+      }
+#endif
+      tCurrentJob = nullptr;
       tJobInputs = nullptr;
     }
 
@@ -185,6 +270,34 @@ namespace moho
         LUA_SetCallGate(nullptr);
         sPoseJobs.mGateSet = false;
       }
+      if (!sPoseJobs.mBuilderJobIndices.empty()) {
+        std::vector<SPoseJobBuilderCommit> pending;
+        pending.reserve(sPoseJobs.mBuilderJobIndices.size());
+        for (const std::size_t idx : sPoseJobs.mBuilderJobIndices) {
+          SPoseJob& job = sPoseJobs.mJobs[idx];
+          for (std::uint32_t i = 0; i < job.mBuilderCommitCount; ++i) {
+            SPoseJobBuilderCommit& c = job.mBuilderCommits[i];
+            if (!c.mCommitted && c.mManipulator != nullptr) {
+              c.mCommitted = true;
+              pending.push_back(c);
+            }
+          }
+          job.mBuilderCommitCount = 0;
+        }
+        sPoseJobs.mBuilderJobIndices.clear();
+        for (const SPoseJobBuilderCommit& c : pending) {
+          CBuilderArmManipulator* const manip = c.mManipulator;
+          Unit* const unit = manip->mGoalUnit.GetObjectPtr();
+          if (c.mTrackingChanged && unit != nullptr) {
+            unit->RunScript(c.mIsTracking ? "OnStartBuilderTracking" : "OnStopBuilderTracking");
+            manip->mTrackingScriptActive = c.mIsTracking;
+          }
+          if (unit != nullptr && unit->AiBuilder != nullptr) {
+            unit->AiBuilder->BuilderSetOnTarget(c.mOnTarget);
+          }
+          manip->EventSetSignaled(c.mOnTarget);
+        }
+      }
     }
 
     /// Lua reaches engine state only through C functions and finalizers: queued pose updates finish first. A collection
@@ -198,6 +311,10 @@ namespace moho
         return;
       }
       if (!LUA_IsLibraryCFunction(function)) {
+        if (!sPoseJobs.mBuilderJobIndices.empty()) {
+          CloseStream();
+          return;
+        }
         const std::uint64_t taken = TakenBySimThread();
         CSimJobStream::Get().FinishAll();
         sPoseJobs.mGateTaken += TakenBySimThread() - taken;
@@ -223,6 +340,12 @@ namespace moho
     // storage manipulator, the one reader of the army economy inputs; its aim manipulators.
     const Unit* sQueueUnit = nullptr;
     bool sSawStorage = false;
+    bool sQueueHasBuilderAim = false;
+    std::uint32_t sQueueBuilderCount = 0;
+    moho::math::Vector3f sQueueBuilderAim{};
+#if SCFA_ARCH_64BIT
+    bool sQueueBinaryLane = false;
+#endif
     std::uint32_t sAimCount = 0;
     SPoseJobAim sAims[kPoseJobMaxAims]{};
 
@@ -255,7 +378,23 @@ namespace moho
         return true;
       }
       if (type == &typeid(CBuilderArmManipulator)) {
-        return static_cast<const CBuilderArmManipulator&>(manipulator).IsPoseJobQuiet(*sQueueUnit);
+        const auto& builder = static_cast<const CBuilderArmManipulator&>(manipulator);
+        if (
+          sim_ParallelPoseBuilderArm && builder.mGoalUnit.GetObjectPtr() == sQueueUnit &&
+          sQueueUnit->AiBuilder != nullptr && !sQueueUnit->IsDead()
+        ) {
+          const moho::math::Vector3f aim = sQueueUnit->AiBuilder->BuilderGetAimTarget();
+          if (!(aim == moho::math::Vector3f::ZERO)) {
+            if (sQueueBuilderCount >= kPoseJobMaxBuilders) {
+              return false;
+            }
+            ++sQueueBuilderCount;
+            sQueueHasBuilderAim = true;
+            sQueueBuilderAim = aim;
+            return true;
+          }
+        }
+        return builder.IsPoseJobQuiet(*sQueueUnit);
       }
       return IsOwnPoseManipulator(manipulator);
     }
@@ -266,12 +405,19 @@ namespace moho
     {
       sQueueUnit = &unit;
       sSawStorage = false;
-      // An 11-bone pose update takes a number from the sim thread's list in the sim's order (see SimBlockLane).
+      sQueueHasBuilderAim = false;
+      sQueueBuilderCount = 0;
+      sQueueBuilderAim = moho::math::Vector3f::ZERO;
+      // An 11-bone pose update allocates from the sim thread's block list in the sim's order (see SimBlockLane).
 #if SCFA_ARCH_64BIT
       // sim_PoseLaneMirror: the unit's copy of the actor's lane flag (a line the motion tick already read), not the
       // pose's bone array, on the sim thread before every pose job.
+      sQueueBinaryLane = false;
       if (sim_PoseLaneMirror ? unit.mPoseInBinaryLane : unit.AniActor->mPoseInBinaryLane) {
-        return false;
+        if (!sim_ParallelPoseBinaryLane) {
+          return false;
+        }
+        sQueueBinaryLane = true;
       }
 #else
       if (
@@ -336,6 +482,8 @@ namespace moho
       inputs.mBeingBuilt = unit.IsBeingBuilt();
       inputs.mDead = unit.IsDead();
       inputs.mStunned = unit.mUnitVarDat.mStunTicks != 0;
+      inputs.mHasBuilderAim = sQueueHasBuilderAim;
+      inputs.mBuilderAim = sQueueBuilderAim;
       inputs.mAimCount = sAimCount;
       for (std::uint32_t i = 0; i < sAimCount; ++i) {
         inputs.mAims[i] = sAims[i];
@@ -389,6 +537,34 @@ namespace moho
   bool POSE_InJob() noexcept
   {
     return tJobInputs != nullptr;
+  }
+
+#if SCFA_ARCH_64BIT
+  void* POSE_TakeBinaryLaneBlock() noexcept
+  {
+    void* const block = tBinaryLaneBlock;
+    tBinaryLaneBlock = nullptr;
+    return block;
+  }
+#endif
+
+  void POSE_RecordBuilderCommit(
+    CBuilderArmManipulator* const manipulator,
+    const bool onTarget,
+    const bool isTracking,
+    const bool trackingChanged
+  ) noexcept
+  {
+    SPoseJob* const job = tCurrentJob;
+    if (job == nullptr || job->mBuilderCommitCount >= kPoseJobMaxBuilders) {
+      return;
+    }
+    SPoseJobBuilderCommit& c = job->mBuilderCommits[job->mBuilderCommitCount++];
+    c.mManipulator = manipulator;
+    c.mOnTarget = onTarget;
+    c.mIsTracking = isTracking;
+    c.mTrackingChanged = trackingChanged;
+    c.mCommitted = false;
   }
 
   void POSE_UpdateManipulators(
@@ -450,19 +626,31 @@ namespace moho
     }
     POSE_WaitFor(actor); // an earlier update of this actor still queued (not expected within a stage)
 
-    SPoseJob& job = sPoseJobs.mJobs[sPoseJobs.mJobCount];
+    const std::size_t jobIdx = sPoseJobs.mJobCount;
+    SPoseJob& job = sPoseJobs.mJobs[jobIdx];
     job.mActor = actor;
     job.mTransform = unit.mPendingTransform;
+#if SCFA_ARCH_64BIT
+    job.mLaneBlock = (sQueueBinaryLane && actor->mPoseInBinaryLane) ? SimBlockLane::Allocate() : nullptr;
+#endif
+    job.mBuilderCommitCount = 0;
     CaptureInputs(unit, job.mInputs);
 
     const std::int32_t ticket = stream.Enqueue(&RunPoseJob, &job);
     if (ticket == CSimJobStream::kRanInline) {
       ++sPoseJobs.mInline;
+      if (job.mBuilderCommitCount != 0u) {
+        CommitBuilderJob(job);
+        job.mBuilderCommitCount = 0;
+      }
       return;
+    }
+    if (sQueueHasBuilderAim && !(sQueueBuilderAim == moho::math::Vector3f::ZERO)) {
+      sPoseJobs.mBuilderJobIndices.push_back(jobIdx);
     }
     ++sPoseJobs.mJobCount;
     ++sPoseJobs.mQueued;
-    RememberTicket(actor, ticket);
+    RememberTicket(actor, ticket, static_cast<std::uint32_t>(jobIdx));
     if (!sPoseJobs.mGateSet) {
       LUA_SetCallGate(&PoseJobsGate);
       sPoseJobs.mGateSet = true;
@@ -482,6 +670,10 @@ namespace moho
       const std::uint64_t taken = TakenBySimThread();
       CSimJobStream::Get().Finish(entry->mTicket);
       sPoseJobs.mReaderTaken += TakenBySimThread() - taken;
+      SPoseJob& job = sPoseJobs.mJobs[entry->mJobIdx];
+      if (job.mBuilderCommitCount != 0u) {
+        CommitBuilderJob(job);
+      }
     }
   }
 

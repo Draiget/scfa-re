@@ -105,6 +105,10 @@ namespace moho
     CAniPoseBone* mParent;
   };
 
+#if SCFA_ARCH_64BIT
+  [[nodiscard]] void* POSE_TakeBinaryLaneBlock() noexcept;
+#endif
+
   struct CAniPoseBoneArray
   {
   public:
