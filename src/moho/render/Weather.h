@@ -39,9 +39,11 @@ namespace moho
 
   extern int ren_Weather;
 
-  /** The terrain effect was built with the ground's snow pass (`TWeatherSnow`, WeatherSnow.h); the effect loader sets
-   * it. */
-  void SetSnowGroundBuilt(bool built);
+  /**
+   * The terrain effect was built with the ground's snow pass (`TWeatherSnow`, WeatherSnow.h), and with the one that
+   * shares its noises (`quads`: `TWeatherSnowLean`); the effect loader sets it.
+   */
+  void SetSnowGroundBuilt(bool built, bool quads);
   [[nodiscard]] bool SnowGroundBuilt();
 
   class Weather

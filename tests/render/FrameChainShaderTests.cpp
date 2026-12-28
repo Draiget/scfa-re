@@ -3,7 +3,7 @@
 // Host tests of the cheaper forms of the full-view passes: the engine's HLSL runs on a software Direct3D 11 device
 // (WARP) once as it was and once as the switch makes it, over the same made-up frame, and the two pictures are
 // compared. ren_SkySimRows, ren_AtmospherePack, ren_AtmosphereQuads, ren_HdrUiCut, ren_HdrUiRect, ren_OutputDirect,
-// ren_TaaTiles, ren_WeatherSurfaceTiles.
+// ren_TaaTiles, ren_WeatherSurfaceTiles, ren_WeatherSnowQuads.
 
 #define NOMINMAX
 #include <d3d11.h>
@@ -1764,5 +1764,210 @@ TEST(
     }
     // a step of the layers is one display level, one of the added light two
     EXPECT_LT(off.largest, 3.1f);
+  }
+}
+
+// --- the snow on the ground ---------------------------------------------------------------------------------------
+namespace
+{
+  /** What the ground's snow reads of terrain.fx, made up: a mesh of a grid's triangles over hills, a normal map with
+   * ripples, a shadow with soft edges. The view is `View.x` wide and `View.y` high at one unit from the eye. */
+  constexpr char kSnowGround[] = R"hlsl(
+#pragma pack_matrix(row_major)
+float4x4 ViewProjection;
+float4 Grid;       // the corner, the size of a cell, cells across
+float4 EyeWater;   // the eye, the water's height
+float4 SunUp;      // the direction to the sun, 1 for a normal map
+float4 SunLight;   // its colour, the multiplier
+float4 SkyLight;   // the ambience
+float4 ShadowLight; // the shadow's fill
+#define CameraPosition EyeWater.xyz
+#define WaterElevation EyeWater.w
+#define SunDirection SunUp.xyz
+#define SunColor SunLight.rgb
+#define LightingMultiplier SunLight.w
+#define SunAmbience SkyLight.rgb
+#define ShadowFillColor ShadowLight.rgb
+#define ShadowsEnabled 1
+#define NormalSampler 0
+struct VS_OUTPUT
+{
+    float4 mPos : SV_Position;
+    float4 mTexWT : TEXCOORD0;
+    float4 mTexSS : TEXCOORD1;
+    float4 mShadow : TEXCOORD2;
+};
+float4 SampleScreen(int unused, float4 at)
+{
+    const float3 n = normalize(float3(0.2 * sin(at.x * 2.1) + 0.05 * sin(at.y * 9.0), 1.0, 0.2 * cos(at.y * 1.7)));
+    return float4(SunUp.w > 0.5 ? n * 0.5 + 0.5 : 0.5, 1.0);
+}
+float ComputeShadow(float4 at)
+{
+    return saturate(sin(at.x * 0.4) * cos(at.y * 0.3) * 4.0 + 2.5);
+}
+VS_OUTPUT GroundVS(uint id : SV_VertexID)
+{
+    const uint across = (uint)Grid.w;
+    const uint cell = id / 6u;
+    const uint corner = id % 6u;
+    const uint2 step = uint2(corner == 2u || corner == 4u || corner == 5u, corner == 1u || corner == 2u || corner == 4u);
+    const uint2 node = uint2(cell % across, cell / across) + step;
+    float2 at = Grid.xy + Grid.z * float2(node);
+    // every 16 rows an upright wall: two rows at one place, the second higher
+    at.y -= node.y % 16u == 8u ? Grid.z : 0.0;
+    const float height = 2.0 * float((node.y + 8u) / 16u) + 6.0 +
+        4.0 * sin(at.x * 0.05) * cos(at.y * 0.07) + 0.3 * sin(at.x * 0.9) * sin(at.y * 0.7);
+    VS_OUTPUT vertex;
+    vertex.mPos = mul(float4(at.x, height, at.y, 1.0), ViewProjection);
+    vertex.mTexWT = float4(at, height, 1.0);
+    vertex.mTexSS = float4(at, 0.0, 1.0);
+    vertex.mShadow = float4(at, 0.0, 1.0);
+    return vertex;
+}
+)hlsl";
+
+  struct SnowCase
+  {
+    const char* name;
+    float away;  // from the eye to the ground looked at
+    float pitch; // down
+    float pixel; // its width at one unit from the eye
+    float snow;
+    bool map = true;
+    float water = 0.0f;
+    float curve = 0.0f;
+    float limit = 0.6f; // levels of 255
+  };
+
+  /** What the HDR pass's curve (`packed` as WeatherSnowParams.w) shows of a picture; the picture itself without one. */
+  [[nodiscard]] std::vector<Colour> Developed(
+    std::vector<Colour> picture,
+    const float packed
+  )
+  {
+    if (packed > 0.5f) {
+      const auto shown = [film = packed < 2000.0f, knee = packed - std::floor(packed)](const float c) {
+        const float light = std::pow(std::max(c, 0.0f), 2.2f);
+        const float y = 1.1f * light;
+        const float span = 1.0f - knee;
+        const float out = film ? y * (2.51f * y + 0.03f) / (y * (2.43f * y + 0.59f) + 0.14f)
+                               : std::min(light, knee) + span * (1.0f - std::exp(-std::max(light - knee, 0.0f) / span));
+        return std::pow(std::clamp(out, 0.0f, 1.0f), 1.0f / 2.2f);
+      };
+      for (Colour& pixel : picture) {
+        pixel.r = shown(pixel.r);
+        pixel.g = shown(pixel.g);
+        pixel.b = shown(pixel.b);
+      }
+    }
+    return picture;
+  }
+
+  /** The snow's text without the techniques, which only the effect layers read. */
+  [[nodiscard]] std::string WithoutTechnique(
+    const std::string_view source
+  )
+  {
+    return std::string(source.substr(0U, source.find("\ntechnique ")));
+  }
+} // namespace
+
+// The snow drawn from noises a block of pixels shares is the snow that works out every noise at every pixel, close to
+// the ground and far from it, thawing, along water, without a normal map, on a 4K screen's pixels and larger ones.
+TEST(
+  WeatherSnowQuads,
+  SamePicture
+)
+{
+  using namespace DirectX;
+  Gpu& gpu = TheGpu();
+  ASSERT_NE(gpu.device, nullptr);
+  const std::string source = kSnowGround + WithoutTechnique(moho::kWeatherSnowSource) + moho::kQuadShareShaderHelpers +
+    WithoutTechnique(moho::kWeatherSnowLeanSource) +
+    "\nfloat4 WholePS(VS_OUTPUT input) : SV_Target { return WeatherSnowPS(input); }"
+    "\nfloat4 QuadsPS(VS_OUTPUT input) : SV_Target { return WeatherSnowLeanPS(input); }";
+  constexpr float kFine = 0.00033f; // 3840 pixels across the game's view
+  const SnowCase cases[] = {
+    {"at the ground", 8.0f, 0.8f, kFine, 1.0f},
+    {"close", 23.5f, 0.9f, kFine, 1.0f, true, 0.0f, 0.0f, 2.5f},
+    {"close, thawing", 23.5f, 0.9f, kFine, 0.45f},
+    {"close, 1080 rows", 23.5f, 0.9f, 2.0f * kFine, 0.8f, true, 0.0f, 0.0f, 2.5f},
+    {"mid", 70.0f, 1.0f, kFine, 1.0f},
+    {"mid, thawing", 70.0f, 1.0f, kFine, 0.5f},
+    {"mid, falling", 70.0f, 1.0f, kFine, 0.35f},
+    {"mid, no normal map", 70.0f, 1.0f, kFine, 0.8f, false},
+    {"mid, water", 70.0f, 1.0f, kFine, 0.9f, true, 16.4f},
+    {"mid, film curve", 70.0f, 1.0f, kFine, 1.0f, true, 0.0f, 1100.0f},
+    {"mid, roll-off", 70.0f, 1.0f, kFine, 1.0f, true, 0.0f, 2100.7f},
+    {"mid, 1440 rows", 70.0f, 1.0f, 1.5f * kFine, 0.7f},
+    {"mid, 1080 rows", 70.0f, 1.0f, 2.0f * kFine, 0.7f},
+    {"half far", 130.0f, 1.1f, kFine, 0.7f},
+    {"far", 235.0f, 1.2f, kFine, 0.7f},
+    {"far, 1080 rows", 235.0f, 1.2f, 2.0f * kFine, 0.5f},
+    {"strategic", 550.0f, 1.45f, kFine, 0.6f},
+    {"strategic, 1080 rows", 550.0f, 1.45f, 2.0f * kFine, 0.6f},
+    {"low, close", 23.5f, 0.2f, kFine, 1.0f, true, 0.0f, 0.0f, 2.5f},
+    {"low", 70.0f, 0.2f, kFine, 1.0f},
+    {"low, thawing", 70.0f, 0.2f, kFine, 0.6f},
+    {"low, no normal map", 70.0f, 0.2f, kFine, 1.0f, false},
+    {"low, 1080 rows", 70.0f, 0.2f, 2.0f * kFine, 0.8f},
+    {"low, far", 235.0f, 0.2f, kFine, 0.8f},
+  };
+  constexpr std::uint32_t kCells = 160U;
+  constexpr float kAt[3] = {417.3f, 6.0f + 2.0f * static_cast<float>(kCells / 32U), 288.9f};
+  for (const SnowCase& now : cases) {
+    SCOPED_TRACE(now.name);
+    const XMVECTOR towards =
+      XMVectorSet(0.4f * std::cos(now.pitch), -std::sin(now.pitch), 0.9165f * std::cos(now.pitch), 0.0f);
+    const XMVECTOR eye = XMVectorSubtract(XMVectorSet(kAt[0], kAt[1], kAt[2], 1.0f), XMVectorScale(towards, now.away));
+    const XMMATRIX view = XMMatrixLookToLH(eye, towards, XMVectorSet(0.0f, 1.0f, 0.0f, 0.0f));
+    const XMMATRIX projection = XMMatrixPerspectiveLH(
+      now.pixel * static_cast<float>(kWidth), now.pixel * static_cast<float>(kHeight), 1.0f, 3000.0f
+    );
+    const float wide = 2.0f * now.away * now.pixel * static_cast<float>(kWidth) / std::sin(now.pitch) + 20.0f;
+    const float cell = std::max(1.0f, wide / static_cast<float>(kCells));
+    const float corner = 0.5f * cell * static_cast<float>(kCells);
+    XMFLOAT3 at{};
+    XMStoreFloat3(&at, eye);
+    Bindings bindings;
+    Append(bindings.constants, XMMatrixMultiply(view, projection));
+    Append(bindings.constants, {kAt[0] - corner, kAt[2] - corner, cell, static_cast<float>(kCells)});
+    Append(bindings.constants, {at.x, at.y, at.z, now.water});
+    Append(bindings.constants, {0.48f, 0.64f, 0.6f, now.map ? 1.0f : 0.0f});
+    Append(bindings.constants, {1.35f, 1.2f, 1.0f, 1.3f});
+    Append(bindings.constants, {0.1f, 0.12f, 0.16f, 0.0f});
+    Append(bindings.constants, {0.2f, 0.22f, 0.3f, 0.0f});
+    Append(bindings.constants, {0.0f, now.snow, 0.0f, 0.0f});    // WeatherGround
+    Append(bindings.constants, {0.0f, 0.866f, 0.5f, now.curve}); // WeatherSnowParams
+    Append(bindings.constants, {1.0f, 0.98f, 0.95f, 0.0f});      // WeatherSnowTint
+    bindings.vertices = 6U * kCells * kCells;
+    const std::vector<Colour> bare(
+      static_cast<std::size_t>(kTargetWidth * kTargetHeight), Colour{0.15f, 0.12f, 0.08f, 0.0f}
+    );
+    const std::vector<Colour> whole =
+      Developed(gpu.Draw(source, "GroundVS", "WholePS", bindings, bare, Blend::Alpha), now.curve);
+    const std::vector<Colour> quads =
+      Developed(gpu.Draw(source, "GroundVS", "QuadsPS", bindings, bare, Blend::Alpha), now.curve);
+    ASSERT_EQ(whole.size(), bare.size());
+    ASSERT_EQ(quads.size(), bare.size());
+    const WeatherOff snowed = CompareWeather(Developed(bare, now.curve), whole);
+    const WeatherOff off = CompareWeather(whole, quads);
+    double total = 0.0;
+    for (std::size_t i = 0U; i < whole.size(); ++i) {
+      total += std::fabs(whole[i].g - quads[i].g);
+    }
+    std::printf(
+      "%-22s pixels with snow %5d of %d, largest difference %.3f of 255, %d over half, mean %.4f\n",
+      now.name,
+      snowed.pixels,
+      kWidth * kHeight,
+      off.largest,
+      off.pixels,
+      255.0 * total / static_cast<double>(kWidth * kHeight)
+    );
+    EXPECT_GT(snowed.pixels, 300);
+    EXPECT_LT(off.largest, now.limit);
+    EXPECT_LT(off.pixels, kWidth * kHeight / 500); // the glitter's sharp points alone
   }
 }

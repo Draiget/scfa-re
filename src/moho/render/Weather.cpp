@@ -54,6 +54,7 @@ namespace moho
   float ren_WeatherPuddles = 1.0f;
   float ren_WeatherSnowOnUnits = -1.0f;
   int ren_WeatherSurfaceTiles = 1;
+  int ren_WeatherSnowQuads = 1;
 
   namespace
   {
@@ -120,6 +121,13 @@ namespace moho
       "their snow only in the 16x16 tiles that have any (default); 0 works on every pixel of the view, with twelve "
       "slopes for each on a unit. The picture is the same.",
       &ren_WeatherSurfaceTiles
+    );
+    TConVar<int> gTConVar_ren_WeatherSnowQuads(
+      "ren_WeatherSnowQuads",
+      "ren_Weather snow on the ground, Direct3D 12 and Vulkan: 1 each pixel works out two of the snow's eight slow "
+      "noises and 2x2 blocks of pixels share them, and what shows nowhere is left out (default); 0 every pixel works "
+      "out everything. The picture is the same.",
+      &ren_WeatherSnowQuads
     );
 
     struct WeatherConstants
@@ -220,13 +228,16 @@ namespace moho
     }
 
     bool gSnowGroundBuilt = false;
+    bool gSnowQuadsBuilt = false; // with TWeatherSnowLean
   } // namespace
 
   void SetSnowGroundBuilt(
-    const bool built
+    const bool built,
+    const bool quads
   )
   {
     gSnowGroundBuilt = built;
+    gSnowQuadsBuilt = quads;
   }
 
   bool SnowGroundBuilt()
@@ -747,7 +758,10 @@ namespace moho
       const float tint[] = {day[0], day[1], day[2], 0.0f};
       vars.snowTint.mEffectVariable->SetFloatArray(4U, tint);
     }
-    terrainMesh.CondDrawTerrainTechnique({fa::string("TWeatherSnow"), camera.projection, camera.view});
+    const bool quads = gSnowQuadsBuilt && ren_WeatherSnowQuads > 0;
+    terrainMesh.CondDrawTerrainTechnique(
+      {fa::string(quads ? "TWeatherSnowLean" : "TWeatherSnow"), camera.projection, camera.view}
+    );
     mGroundSnowDrawn = true;
   }
 

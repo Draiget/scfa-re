@@ -49,6 +49,7 @@
 #include "moho/particles/ParticleLowRes.h"
 #include "moho/render/d3d/CD3DDevice.h"
 #include "moho/render/ID3DTextureSheet.h"
+#include "moho/render/QuadShare.h"
 #include "moho/render/Weather.h"
 #include "moho/render/WeatherD3D9.h"
 #include "moho/render/WeatherSnow.h"
@@ -1763,12 +1764,23 @@ technique EditorMeshFill
           : withWaterDetail ? waterMerged
                             : mergedBuffer;
         bool snowTessAppended = false;
+        // the snow from noises shared by blocks of pixels (ren_WeatherSnowQuads) needs shader model 6
+        const bool snowQuads = snowAppend &&
+          (deviceContext->mDeviceType == scfa::gal::DeviceApi::Direct3D12 ||
+           deviceContext->mDeviceType == scfa::gal::DeviceApi::Vulkan);
         if (snowAppend) {
           if (WeatherSnowFits(std::string_view(source.data(), source.Size()))) {
             source = AppendSource(source, kWeatherSnowSource, sizeof(kWeatherSnowSource) - 1u);
+            if (snowQuads) {
+              source = AppendSource(source, kQuadShareShaderHelpers, sizeof(kQuadShareShaderHelpers) - 1u);
+              source = AppendSource(source, kWeatherSnowLeanSource, sizeof(kWeatherSnowLeanSource) - 1u);
+            }
             // the tessellated build also gets the snow's tessellated twin, when terrain_tess.fx has what it reads
             if (withTerrainTess && WeatherSnowTessFits(std::string_view(source.data(), source.Size()))) {
               source = AppendSource(source, kWeatherSnowTessSource, sizeof(kWeatherSnowTessSource) - 1u);
+              if (snowQuads) {
+                source = AppendSource(source, kWeatherSnowLeanTessSource, sizeof(kWeatherSnowLeanTessSource) - 1u);
+              }
               snowTessAppended = true;
               scfa::Logf("Weather: %s gets the snow pass for tessellated ground too", effectFilePath);
             }
@@ -1785,6 +1797,9 @@ technique EditorMeshFill
             sizeof(snowVariant),
             ".snow%08x",
             fnv1a(std::string_view(kWeatherSnowSource, sizeof(kWeatherSnowSource) - 1u)) ^
+              (snowQuads
+                 ? fnv1a(std::string(kQuadShareShaderHelpers) + kWeatherSnowLeanSource + kWeatherSnowLeanTessSource)
+                 : 0U) ^
               (snowTessAppended ? fnv1a(std::string_view(kWeatherSnowTessSource, sizeof(kWeatherSnowTessSource) - 1u))
                                 : 0U)
           );
@@ -1858,7 +1873,8 @@ technique EditorMeshFill
         }
         if (std::strcmp(mName.c_str(), "terrain") == 0) {
           SetSnowGroundBuilt(
-            snowAppend || std::string_view(weatherSource).find("TWeatherSnow") != std::string_view::npos
+            snowAppend || std::string_view(weatherSource).find("TWeatherSnow") != std::string_view::npos,
+            snowAppend && snowQuads
           );
         }
       };
