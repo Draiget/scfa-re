@@ -109,6 +109,7 @@ namespace
     CHECK(Count(text, "ScfaWaterPath(refractionPos, scfaSurfaceZ, scfaEye)") == 1);
     CHECK(Count(text, "ScfaCaustic(scfaBed.xz, scfaVerticalDepth, scfaFoot)") == 1);
     CHECK(Count(text, "sunReflection *= (1.0 - ssrHit.a) * scfaShadow;") == 1);
+    CHECK(Count(text, "refractedPixels.rgb *= ScfaWaterShade(scfaShadow, waterDepth);") == 1);
     // the shadow map is read under the name the effect layer knows as a lighting shadow lookup, so the cascade atlas
     // applies to the water
     CHECK(Count(text, "texture ShadowTexture;") == 1);
@@ -258,6 +259,7 @@ namespace
     CHECK(Count(text, "reflections = lerp(reflections, ssrHit.rgb, ssrHit.a);") == 1);
     CHECK(Count(text, "WaterHdCausticGain * 4.0 * waterAbsorbParams.z * shallow") == 1);
     CHECK(Count(text, "step(0.0, L.y) * (1.0 - ssrHit.a) * scfaShadow;") == 1);
+    CHECK(Count(text, "refractedPixels.rgb *= ScfaWaterShade(scfaShadow, waterDepth);") == 1);
     CHECK(Count(text, "if (WaterHdEnabled > 0.5 && waterSsrParams2.y < 0.5) {") == 1);
     std::string again = text;
     CHECK(!moho::water::PatchWaterDetailReflections(again).patched);

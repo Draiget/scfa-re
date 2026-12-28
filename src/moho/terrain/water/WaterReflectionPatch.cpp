@@ -103,6 +103,13 @@ float ScfaHullLight(float3 p, float extent, float close, float2 ripple)
     return lerp(c,lerp(1.0,shade,0.60+0.25*close),saturate(extent));
 }
 
+// What is left of the light in the water where its surface is in shade. The bed under clear, shallow water has a shadow
+// of its own: with this one on top a unit that wades cast two.
+float ScfaWaterShade(float lit, float depth)
+{
+    return lerp(1.0 - waterShadowParams.x * smoothstep(0.1, 0.6, depth), 1.0, lit);
+}
+
 // The debug views 10 to 13 of ren_WaterSSRDebug: what the shadow map holds at the water point (G, R, the distance to the caster, the coordinate).
 float3 ScfaWaterShadowDebug(float3 position, float mode)
 {
@@ -446,7 +453,7 @@ float4 ScfaWaterReflection(float3 position, float3 view, float3 normal, float2 s
     const std::size_t unitSunAt = text.find(unitSun);
     text.insert(unitSunAt + unitSun.size(), "\n\tsunReflection *= (1.0 - ssrHit.a) * scfaShadow;");
     // the transmitted light is darker where a unit, a building or a tree shades the surface
-    text.insert(text.find(waterMix), "refractedPixels.rgb *= lerp(1.0 - waterShadowParams.x, 1.0, scfaShadow);\n    ");
+    text.insert(text.find(waterMix), "refractedPixels.rgb *= ScfaWaterShade(scfaShadow, waterDepth);\n    ");
     const std::size_t mixAt = text.find(mixLine);
     text.insert(
       mixAt + mixLine.size(),
@@ -534,7 +541,7 @@ float4 ScfaWaterReflection(float3 position, float3 view, float3 normal, float2 s
           "\n    const float scfaShadow = ScfaWaterShadow(worldPos);"
           "\n    const float4 ssrHit = ScfaWaterReflection(worldPos, viewVector, N, screenPos);"
           "\n    reflections = lerp(reflections, ssrHit.rgb, ssrHit.a);"
-          "\n    refractedPixels.rgb *= lerp(1.0 - waterShadowParams.x, 1.0, scfaShadow);"
+          "\n    refractedPixels.rgb *= ScfaWaterShade(scfaShadow, waterDepth);"
       ) ||
       !replace(
         "const float sunVisible = waterTexture.r * (1.0 - saturate(unitReflections.a * 4.0)) * step(0.0, L.y);",

@@ -2223,7 +2223,7 @@ technique EditorMeshFill
             const water::ReflectionPatchResult patch = water::PatchWaterReflections(reflected);
             if (patch.patched) {
               text = std::move(reflected);
-              tags += ".waterssr2";
+              tags += ".waterssr3";
               scfa::Logf(
                 "Water: %s patched, the water reflects and shades the scene around it", effectBaseName.c_str()
               );
@@ -2325,7 +2325,7 @@ technique EditorMeshFill
               }
             }
             // What the water shows of the scene: the detailed water takes the reflections and the shade too.
-            if (waterVariant.contains(".waterssr2")) {
+            if (waterVariant.contains(".waterssr3")) {
               const water::ReflectionPatchResult patch = water::PatchWaterDetailReflections(waterDetailText);
               if (patch.patched) {
                 scfa::Logf("Water: water_hd.fx patched, the detailed water reflects the scene around it");
