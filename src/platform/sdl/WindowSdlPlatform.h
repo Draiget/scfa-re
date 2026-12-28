@@ -9,6 +9,7 @@
 // src/platform/posix/WindowSdlPosix.cpp implement it; the shared file holds nothing that only one
 // system needs.
 
+union SDL_Event;
 struct SDL_KeyboardEvent;
 struct SDL_Rect;
 struct SDL_Window;
@@ -78,7 +79,7 @@ namespace platform::window::sdl
 
   // Sees each SDL event (an SDL_Event*) before it is translated; true takes it from the engine.
   // The developer windows' Dear ImGui (src/platform/sdl/ToolWindow.cpp) sets it.
-  using ToolEventHook = bool (*)(const void* sdlEvent);
+  using ToolEventHook = bool (*)(SDL_Event& event);
   void SetToolEventHook(ToolEventHook hook);
   // For those windows: the key of an event as the engine gets it, its Windows virtual-key code (0 for a key without
   // one), and the modifiers held.
@@ -96,6 +97,10 @@ namespace platform::window::sdl
   void NameNextSave(const char* utf8Name);
   // For the touch host: a short buzz where the device can (a phone's vibration); nothing elsewhere.
   void Buzz();
+  // Clears and detaches the platform IME editor when ending text input (Android's ScfaTextEdit).
+  void ClearTextInput();
+  // Replaces the platform IME editor with a fresh session for the next text field (Android's ScfaTextEdit).
+  void PrepareTextInput(bool showNow, int inputType, int x, int y, int width, int height);
   // For the touch host: the screen's short side in millimetres; 0 where the system can't say.
   [[nodiscard]] float ScreenMillimetres();
   // The modifier keys the player holds now, an SDL_Keymod; asked on Windows alone (WindowSdl.cpp's gCarriedModifiers),

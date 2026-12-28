@@ -230,17 +230,28 @@ def main():
     shards = spread(shards, min(args.jobs, args.max_shards), args.slots)
 
     plan = {
-        "settings": dict({k: getattr(args, k) for k in ("which", "sample", "seed", "slots", "budget_minutes", "fill",
-                                                        "batch", "replays_of")},
-                         after=len(settled),
-                         # The FAF game version the corpus holds (corpus/<version>.tsv.gz): the release's
-                         # "tested on" line and release.json read it (tools/release/release_manifest.py).
-                         game_version=os.path.basename(args.corpus).split(".")[0]),
-        "shards": [{"shard": n, "bucket": b, "load_s": round(x["load"]),
-                    "replays": sorted(x["items"], key=lambda r: -r["est"])} for n, (b, x) in enumerate(shards)],
+        "settings": dict(
+            {
+                k: getattr(args, k)
+                for k in ("which", "sample", "seed", "slots", "budget_minutes", "fill", "batch", "replays_of")
+            },
+            after=len(settled),
+            # The FAF game version the corpus holds (corpus/<version>.tsv.gz): the release's
+            # "tested on" line and release.json read it (tools/release/check/Manifest.h).
+            game_version=os.path.basename(args.corpus).split(".")[0],
+        ),
+        "shards": [
+            {
+                "shard": n,
+                "bucket": b,
+                "load_s": round(x["load"]),
+                "replays": sorted(x["items"], key=lambda r: -r["est"]),
+            }
+            for n, (b, x) in enumerate(shards)
+        ],
         "unsupported": unsupported,
         "not_scheduled": [{"id": r["id"], "why": "too long for one job"} for r in too_long]
-                         + [{"id": r["id"], "why": "past --max-shards"} for r in dropped],
+        + [{"id": r["id"], "why": "past --max-shards"} for r in dropped],
     }
     with open(args.out, "w", encoding="utf-8") as f:
         json.dump(plan, f, indent=1)

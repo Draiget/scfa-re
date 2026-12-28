@@ -123,6 +123,9 @@ namespace
   constexpr const char* kCameraImplRevertRotationHelpText = "Camera:RevertRotation()";
   constexpr const char* kCameraImplMoveToName = "MoveTo";
   constexpr const char* kCameraImplMoveToHelpText = "Camera:MoveTo(position, orientationHPR, zoom, seconds)";
+  constexpr const char* kCameraImplMoveToPositionHelpText =
+    "Camera:MoveToPosition(position, [seconds], [zoom], [heading], [pitch]) - moves there and keeps the zoom, heading "
+    "and pitch that aren't given. Engine addition.";
   constexpr const char* kCameraImplMoveToRegionName = "MoveToRegion";
   constexpr const char* kCameraImplMoveToRegionHelpText = "Camera:MoveTo(region[,seconds])";
   constexpr const char* kCameraImplGetZoomName = "GetZoom";
@@ -2818,6 +2821,67 @@ int moho::cfunc_CameraImplSetTargetZoomL(
   return 0;
 }
 
+namespace
+{
+  /**
+   * Added in our engine implementation: moves the camera to a position and keeps the zoom, heading and pitch that the
+   * script leaves out or gives as nil.
+   */
+  int cfunc_CameraImplMoveToPosition(
+    lua_State* const luaContext
+  )
+  {
+    LuaPlus::LuaState* const state = moho::SCR_ResolveBindingState(luaContext);
+    lua_State* const rawState = state->m_state;
+    const int argumentCount = lua_gettop(rawState);
+    if (argumentCount < 2 || argumentCount > 6) {
+      LuaPlus::LuaState::Error(
+        state,
+        "%s\n  accepts %d to %d arguments, but received %d",
+        kCameraImplMoveToPositionHelpText,
+        2,
+        6,
+        argumentCount
+      );
+    }
+    const LuaPlus::LuaObject cameraObject(LuaPlus::LuaStackObject(state, 1));
+    moho::CameraImpl* const camera = moho::SCR_FromLua_CameraImpl(cameraObject, state);
+    const LuaPlus::LuaObject positionObject(LuaPlus::LuaStackObject(state, 2));
+    const auto position = moho::SCR_FromLuaCopy<moho::math::Vector3f>(positionObject);
+
+    const auto numberOr = [&](const int argument, const float kept) {
+      if (argument > argumentCount || lua_type(rawState, argument) == LUA_TNIL) {
+        return kept;
+      }
+      return static_cast<float>(LuaPlus::LuaStackObject(state, argument).GetNumber());
+    };
+    const float seconds = numberOr(3, 0.0f);
+    const float zoom = numberOr(4, camera->CameraGetTargetZoom());
+    const float heading = numberOr(5, camera->mHeading);
+    const float pitch = numberOr(6, camera->mFarPitch);
+    if (
+      std::isfinite(position.x) && std::isfinite(position.y) && std::isfinite(position.z) && std::isfinite(seconds) &&
+      std::isfinite(zoom) && std::isfinite(heading) && std::isfinite(pitch)
+    ) {
+      camera->TargetManual(position, heading, pitch, zoom, seconds);
+    }
+    return 0;
+  }
+} // namespace
+
+moho::CScrLuaInitForm* moho::func_CameraImplMoveToPosition_LuaFuncDef()
+{
+  static CScrLuaBinder binder(
+    moho::SCR_UserLuaInitSet(),
+    "MoveToPosition",
+    &cfunc_CameraImplMoveToPosition,
+    &CScrLuaMetatableFactory<CameraImpl>::Instance(),
+    kCameraImplLuaClassName,
+    kCameraImplMoveToPositionHelpText
+  );
+  return &binder;
+}
+
 /**
  * Publishes Lua binder metadata for `CameraImpl:MoveTo`.
  */
@@ -3875,6 +3939,7 @@ namespace
       (void)::moho::func_CameraImplSetZoom_LuaFuncDef();
       (void)::moho::func_CameraImplSetTargetZoom_LuaFuncDef();
       (void)::moho::func_CameraImplMoveTo_LuaFuncDef();
+      (void)::moho::func_CameraImplMoveToPosition_LuaFuncDef(); // Added in our engine implementation
       (void)::moho::func_CameraImplGetMinZoom_LuaFuncDef();
       (void)::moho::func_CameraImplSetMaxZoomMult_LuaFuncDef();
       (void)::moho::func_CameraImplSetAccMode_LuaFuncDef();

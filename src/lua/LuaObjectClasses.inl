@@ -2361,11 +2361,9 @@ int32_t LuaObject::ToStrLen()
  */
 int32_t LuaObject::ToInteger() const
 {
-  TObject numericValue{};
-  if (m_object.tt == LUA_TNUMBER || luaV_tonumber(&m_object, &numericValue) != 0) {
-    return static_cast<int32_t>(m_object.value.n);
-  }
-  return 0;
+  TObject parsed{}; // holds the number when this value is a text
+  const TObject* const number = luaV_tonumber(&m_object, &parsed);
+  return number != nullptr ? static_cast<int32_t>(number->value.n) : 0;
 }
 
 /**
@@ -2374,11 +2372,9 @@ int32_t LuaObject::ToInteger() const
  */
 double LuaObject::ToNumber() const
 {
-  TObject numericValue{};
-  if (m_object.tt == LUA_TNUMBER || luaV_tonumber(&m_object, &numericValue) != 0) {
-    return static_cast<double>(platform::NanFromPc(m_object.value.n));
-  }
-  return 0.0;
+  TObject parsed{}; // holds the number when this value is a text
+  const TObject* const number = luaV_tonumber(&m_object, &parsed);
+  return number != nullptr ? static_cast<double>(platform::NanFromPc(number->value.n)) : 0.0;
 }
 
 /**

@@ -391,14 +391,16 @@ do
                     end
                     -- A feature is listed after the entry it names (a neighbour from FAF's file or another feature,
                     -- which is placed first when it is part of this list too). One that names none, or whose
-                    -- neighbour is not on this tab, goes after the Graphics API entry, in the order the features
-                    -- were registered, each after the last one placed that way.
+                    -- neighbour is not on this tab, goes after the Graphics API entry (after the card's, where
+                    -- there is one renderer to choose), in the order the features were registered, each after the
+                    -- last one placed that way.
                     local fallbackKey = 'graphics_api'
                     local function Place(feature)
                         if not optionItemMap[feature.key] then
                             local position = (feature.after ~= '' and PositionAfter(feature.after))
                             if not position then
                                 position = PositionAfter(fallbackKey) or PositionAfter('graphics_api')
+                                    or PositionAfter('graphics_adapter')
                                     or (table.getn(video.items) + 1)
                                 fallbackKey = feature.key
                             end

@@ -1,0 +1,913 @@
+// scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
+// How new particles get into the pooled buffers and from there to the card (ParticleRenderBuckets.cpp,
+// SParticleBuffer.cpp, CWorldParticles.cpp): no particle is lost, doubled, changed or kept alive, and the gathered
+// draws of ren_ParticleBatch send what the draws buffer by buffer send. The engine's own functions run, on a device in
+// main memory (tests/gal/RecordingDevice.h).
+
+#include <gtest/gtest.h>
+
+#include <algorithm>
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <cstring>
+#include <memory>
+#include <numeric>
+#include <stdexcept>
+#include <string>
+#include <utility>
+#include <vector>
+
+#include "../gal/RecordingDevice.h"
+#include "moho/particles/CWorldParticles.h"
+#include "moho/particles/ParticleEffectPatch.h"
+#include "moho/particles/ParticleRenderBuckets.h"
+#include "moho/particles/ParticleRenderWorkItem.h"
+#include "moho/particles/SWorldParticle.h"
+#include "moho/render/SParticleBuffer.h"
+#include "moho/render/d3d/CD3DDevice.h"
+#include "moho/render/d3d/CD3DEffectTechnique.h"
+#include "scfa/gal/GpuDriven.h"
+
+namespace moho
+{
+  extern int ren_ParticleLinearUpload;
+  extern int ren_ParticleBatch;
+  extern int ren_ParticleVertices;
+  extern bool ren_LargeParticlePools;
+  extern float efx_ParticleWaterSurface;
+} // namespace moho
+
+namespace
+{
+  using namespace moho;
+  using scfa::gal::MohoD3DLockFlags;
+  using scfa::gal::recording::IndexedDraw;
+  using scfa::gal::recording::RecordingDevice;
+
+  constexpr int kBufferSize = 200; // what CWorldParticles gives its buffers; TheWorldsOwnBuffers... checks it
+  constexpr std::size_t kInstance = sizeof(ParticleBuffer::Instanced);
+  constexpr std::uint32_t kInstanceFormat = 19U; // the vertex format of ParticleBuffer
+  constexpr float kLife = 100.0f;
+  const std::string kLongTag = "a-type-tag-too-long-for-the-string-itself-"; // so that a lost one leaks
+
+  using InstanceBytes = std::vector<std::uint8_t>;
+
+  /** A particle whose every value differs from the others', so that two swapped ones show. */
+  [[nodiscard]] SWorldParticle Particle(
+    const int id,
+    const float life = kLife
+  )
+  {
+    SWorldParticle particle;
+    particle.mPos = {static_cast<float>(id), 3.0f, 4.0f};
+    particle.mDir = {5.0f, 6.0f, 7.0f};
+    particle.mAccel = {8.0f, 9.0f, 10.0f};
+    particle.mBeginSize = 1.0f;
+    particle.mEndSize = 2.0f;
+    particle.mAngle = 11.0f;
+    particle.mRotationCurve = 12.0f;
+    particle.mLifetime = life;
+    particle.mFramerate = 13.0f;
+    particle.mValue1 = 14.0f;
+    particle.mTextureSelection = 15.0f;
+    particle.mRampSelection = 16.0f;
+    particle.mValue3 = 17.0f;
+    particle.mResistance = 2.0f;
+    return particle;
+  }
+
+  /** What the vertex shader reads for `Particle(id)`, in the order of its vertex format, put in at `frame`. */
+  [[nodiscard]] InstanceBytes Expected(
+    const int id,
+    const float frame
+  )
+  {
+    const std::array<float, 23> values{
+      static_cast<float>(id),
+      3.0f, // position
+      4.0f,
+      11.0f, // angle
+      1.0f,  // size at its birth
+      0.01f, // and what is added per frame
+      5.0f,  // velocity
+      6.0f,
+      7.0f,
+      12.0f, // rotation curve
+      8.0f,  // acceleration
+      9.0f,
+      10.0f,
+      frame, // birth
+      kLife,
+      13.0f, // frame rate
+      14.0f,
+      15.0f, // texture and ramp
+      16.0f,
+      17.0f,
+      2.0f, // resistance, 1 / it, 1 / its square
+      0.5f,
+      0.25f
+    };
+    static_assert(sizeof(values) == kInstance);
+    InstanceBytes bytes(kInstance);
+    std::memcpy(bytes.data(), values.data(), kInstance);
+    return bytes;
+  }
+
+  [[nodiscard]] int IdOf(
+    const std::uint8_t* const instance
+  )
+  {
+    float id = 0.0f;
+    std::memcpy(&id, instance, sizeof(id));
+    return static_cast<int>(id);
+  }
+
+  [[nodiscard]] std::vector<int> Sequence(
+    const int first,
+    const int count
+  )
+  {
+    std::vector<int> ids(static_cast<std::size_t>(count));
+    std::iota(ids.begin(), ids.end(), first);
+    return ids;
+  }
+
+  /** A pool of `buffers` buffers and buckets that take from it. */
+  class Pool
+  {
+  public:
+    explicit Pool(
+      const int buffers
+    )
+    {
+      for (int index = 0; index < buffers; ++index) {
+        ParticleBuffer& buffer = *mBuffers.emplace_back(std::make_unique<ParticleBuffer>());
+        buffer.mMaxParticles = kBufferSize;
+        mWorld.ReleaseParticleBuffer(&buffer);
+      }
+    }
+
+    ~Pool()
+    {
+      for (const auto& bucket : mBuckets) {
+        DestroyParticleRenderBucket(*bucket);
+      }
+    }
+
+    Pool(const Pool&) = delete;
+    Pool& operator=(const Pool&) = delete;
+
+    [[nodiscard]] SParticleRenderBucket& Bucket()
+    {
+      SParticleRenderBucket& bucket = *mBuckets.emplace_back(std::make_unique<SParticleRenderBucket>());
+      bucket.owner = &mWorld;
+      bucket.tag.assign_owned("Test");
+      return bucket;
+    }
+
+    /** How many buffers no bucket holds. */
+    [[nodiscard]] std::size_t Free()
+    {
+      std::vector<ParticleBuffer*> taken;
+      while (ParticleBuffer* const buffer = mWorld.AcquireParticleBuffer()) {
+        taken.push_back(buffer);
+      }
+      const std::size_t count = taken.size();
+      while (!taken.empty()) {
+        mWorld.ReleaseParticleBuffer(taken.back());
+        taken.pop_back();
+      }
+      return count;
+    }
+
+    /** The buffer taken next. */
+    [[nodiscard]] ParticleBuffer& Next()
+    {
+      return *mBuffers.back();
+    }
+
+  private:
+    std::vector<std::unique_ptr<ParticleBuffer>> mBuffers;
+    CWorldParticles mWorld;
+    std::vector<std::unique_ptr<SParticleRenderBucket>> mBuckets;
+  };
+
+  /** Lets `count` particles with ids from `first` wait in the bucket; `texture` is both of their textures. */
+  void AddPending(
+    SParticleRenderBucket& bucket,
+    const int count,
+    const int first = 1,
+    CParticleTexture* const texture = nullptr,
+    const float life = kLife
+  )
+  {
+    for (int index = 0; index < count; ++index) {
+      SWorldParticle particle = Particle(first + index, life);
+      if (texture != nullptr) {
+        particle.mTexture.reset(texture);
+        particle.mRampTexture.reset(texture);
+      }
+      particle.mTypeTag.assign_owned(kLongTag.c_str());
+      bucket.pendingParticles.push_back(particle);
+    }
+  }
+
+  [[nodiscard]] const ParticleBuffer& BufferOf(
+    const SParticleRenderWorkItem& item
+  )
+  {
+    return *static_cast<const ParticleBuffer*>(item.mParticleBuffer);
+  }
+
+  /** The ids of everything that was put into the bucket's buffers, oldest first. */
+  [[nodiscard]] std::vector<int> UploadedIds(
+    const SParticleRenderBucket& bucket
+  )
+  {
+    std::vector<int> ids;
+    for (const SParticleRenderWorkItem* const item : bucket.activeWorkItems) {
+      for (std::uint32_t index = 0; index < item->mRenderStartIndex; ++index) {
+        ids.push_back(IdOf(BufferOf(*item).Instances()[index].data));
+      }
+    }
+    return ids;
+  }
+
+  /** A texture that says when it is deleted. */
+  class LoggedTexture final : public CParticleTexture
+  {
+  public:
+    LoggedTexture(
+      const int id,
+      std::vector<int>& deleted
+    )
+      : CParticleTexture("")
+      , mId(id)
+      , mDeleted(deleted)
+    {}
+
+    ~LoggedTexture() override
+    {
+      mDeleted.push_back(mId);
+    }
+
+  private:
+    int mId;
+    std::vector<int>& mDeleted;
+  };
+
+  /** Puts the recording device in place, and the switches back afterwards. */
+  class ParticleTest : public testing::Test
+  {
+  protected:
+    void SetUp() override
+    {
+      device = new RecordingDevice();
+      scfa::gal::Device::Install(device);
+      ren_ParticleBatch = 0;
+      ren_ParticleVertices = 0;
+    }
+
+    void TearDown() override
+    {
+      scfa::gal::Device::DestroyInstance();
+      ren_ParticleLinearUpload = mLinear;
+      ren_ParticleBatch = mBatch;
+      ren_ParticleVertices = mVertices;
+      SetParticleVerticesReady(false);
+    }
+
+    /** Calls `call` each time a buffer is used for the first time, with how many were before it. */
+    template <class Call>
+    void OnNewBuffer(
+      Call call
+    )
+    {
+      device->beforeVertexFormat = [call, buffers = 0](const std::uint32_t formatCode) mutable {
+        if (formatCode == kInstanceFormat) {
+          call(buffers++);
+        }
+      };
+    }
+
+    RecordingDevice* device = nullptr; // Device's instance owns it
+
+  private:
+    const int mLinear = ren_ParticleLinearUpload;
+    const int mBatch = ren_ParticleBatch;
+    const int mVertices = ren_ParticleVertices;
+  };
+
+  /** Each test runs with `ren_ParticleLinearUpload` off and on: both give the same buffers. */
+  class ParticleUpload : public ParticleTest, public testing::WithParamInterface<int>
+  {
+  protected:
+    void SetUp() override
+    {
+      ParticleTest::SetUp();
+      ren_ParticleLinearUpload = GetParam();
+    }
+  };
+
+  INSTANTIATE_TEST_SUITE_P(
+    LinearUpload,
+    ParticleUpload,
+    testing::Values(0, 1),
+    [](const testing::TestParamInfo<int>& info) {
+      return info.param != 0 ? "On" : "Off";
+    }
+  );
+
+  TEST_P(
+    ParticleUpload,
+    EveryParticleLandsOnceInOrderWithAllItsValues
+  )
+  {
+    for (const int before : {0, 1, 199, 200}) {
+      for (const int added : {0, 1, 199, 200, 201, 399, 400, 401, 1000, 4000}) {
+        SCOPED_TRACE(std::to_string(added) + " particles behind " + std::to_string(before));
+        Pool pool(32);
+        SParticleRenderBucket& bucket = pool.Bucket();
+        AddPending(bucket, before, 10000);
+        ASSERT_TRUE(EnsureAndFillParticleBucketWorkItems(bucket, 0.0f));
+        AddPending(bucket, added);
+        ASSERT_TRUE(EnsureAndFillParticleBucketWorkItems(bucket, 7.0f));
+
+        EXPECT_TRUE(bucket.pendingParticles.empty());
+        EXPECT_EQ(bucket.activeWorkItems.size(), static_cast<std::size_t>((before + added + 199) / 200));
+        int seen = 0;
+        for (const SParticleRenderWorkItem* const item : bucket.activeWorkItems) {
+          ASSERT_EQ(item->mIntervals.size(), item->mRenderStartIndex);
+          for (std::uint32_t index = 0; index < item->mRenderStartIndex; ++index, ++seen) {
+            const bool old = seen < before;
+            const float frame = old ? 0.0f : 7.0f;
+            const std::uint8_t* const instance = BufferOf(*item).Instances()[index].data;
+            ASSERT_EQ(
+              InstanceBytes(instance, instance + kInstance), Expected(old ? 10000 + seen : seen - before + 1, frame)
+            ) << "particle "
+              << seen;
+            EXPECT_EQ(item->mIntervals[index].beginFrame, frame);
+            EXPECT_EQ(item->mIntervals[index].lifeFrames, kLife);
+          }
+        }
+        EXPECT_EQ(seen, before + added);
+      }
+    }
+  }
+
+  TEST_P(
+    ParticleUpload,
+    AParticleWithoutResistanceGetsNoInfinity
+  )
+  {
+    Pool pool(1);
+    SParticleRenderBucket& bucket = pool.Bucket();
+    AddPending(bucket, 1);
+    bucket.pendingParticles[0].mResistance = 0.0f;
+    ASSERT_TRUE(EnsureAndFillParticleBucketWorkItems(bucket, 0.0f));
+    float drag[3] = {-1.0f, -1.0f, -1.0f};
+    std::memcpy(drag, BufferOf(*bucket.activeWorkItems[0]).Instances()[0].data + 20 * sizeof(float), sizeof(drag));
+    EXPECT_EQ(drag[0], 0.0f);
+    EXPECT_EQ(drag[1], 0.0f);
+    EXPECT_EQ(drag[2], 0.0f);
+  }
+
+  TEST_P(
+    ParticleUpload,
+    TexturesAreLetGoWithTheBatchThatNeededThem
+  )
+  {
+    CountedPtr_CParticleTexture texture;
+    texture.reset(new CParticleTexture(""));
+    Pool pool(3);
+    SParticleRenderBucket& bucket = pool.Bucket();
+    AddPending(bucket, 401, 1, texture.tex);
+    std::vector<int> references;
+    OnNewBuffer([&](int) {
+      references.push_back(texture.tex->mRefCount);
+    });
+    ASSERT_TRUE(EnsureAndFillParticleBucketWorkItems(bucket, 7.0f));
+    EXPECT_EQ(references, (std::vector<int>{803, 403, 3})); // two of each waiting particle, and this test's
+    EXPECT_EQ(texture.tex->mRefCount, 1);
+  }
+
+  TEST_P(
+    ParticleUpload,
+    EachTexturesLastReferenceDeletesItOnce
+  )
+  {
+    std::vector<int> deleted;
+    Pool pool(3);
+    SParticleRenderBucket& bucket = pool.Bucket();
+    AddPending(bucket, 401);
+    for (int index = 0; index < 401; ++index) {
+      bucket.pendingParticles[index].mTexture.reset(new LoggedTexture(2 * index, deleted));
+      bucket.pendingParticles[index].mRampTexture.reset(new LoggedTexture(2 * index + 1, deleted));
+    }
+    std::vector<std::size_t> deletedBefore;
+    OnNewBuffer([&](int) {
+      deletedBefore.push_back(deleted.size());
+    });
+    ASSERT_TRUE(EnsureAndFillParticleBucketWorkItems(bucket, 7.0f));
+    EXPECT_EQ(deletedBefore, (std::vector<std::size_t>{0, 400, 800}));
+    std::sort(deleted.begin(), deleted.end());
+    EXPECT_EQ(deleted, Sequence(0, 802));
+  }
+
+  TEST_P(
+    ParticleUpload,
+    WithoutAFreeBufferTheRestIsDropped
+  )
+  {
+    CountedPtr_CParticleTexture texture;
+    texture.reset(new CParticleTexture(""));
+    Pool pool(1);
+    SParticleRenderBucket& bucket = pool.Bucket();
+    AddPending(bucket, 401, 1, texture.tex);
+    EXPECT_FALSE(EnsureAndFillParticleBucketWorkItems(bucket, 7.0f));
+    EXPECT_EQ(UploadedIds(bucket), Sequence(1, 200));
+    EXPECT_TRUE(bucket.pendingParticles.empty());
+    EXPECT_EQ(texture.tex->mRefCount, 1);
+  }
+
+  TEST_P(
+    ParticleUpload,
+    ABufferIsFreeAgainOnlyWithItsLastParticle
+  )
+  {
+    Pool pool(1);
+    SParticleRenderBucket& bucket = pool.Bucket();
+    AddPending(bucket, 199, 1, nullptr, 1.0f);
+    AddPending(bucket, 1, 200);
+    ASSERT_TRUE(EnsureAndFillParticleBucketWorkItems(bucket, 0.0f));
+    PruneExpiredParticleBucketWorkItems(bucket, 10.0f);
+    ASSERT_EQ(bucket.activeWorkItems.size(), 1U);
+    EXPECT_EQ(bucket.activeWorkItems[0]->mIntervalCursor, 199U);
+
+    // One particle still lives in it, so a new one finds no room.
+    AddPending(bucket, 1, 9000);
+    EXPECT_FALSE(EnsureAndFillParticleBucketWorkItems(bucket, 10.0f));
+    EXPECT_EQ(UploadedIds(bucket), Sequence(1, 200));
+    EXPECT_EQ(pool.Free(), 0U);
+
+    PruneExpiredParticleBucketWorkItems(bucket, kLife);
+    EXPECT_TRUE(bucket.activeWorkItems.empty());
+    EXPECT_EQ(pool.Free(), 1U);
+    AddPending(bucket, 1, 9000);
+    EXPECT_TRUE(EnsureAndFillParticleBucketWorkItems(bucket, kLife));
+    EXPECT_EQ(UploadedIds(bucket), (std::vector<int>{9000}));
+  }
+
+  TEST_P(
+    ParticleUpload,
+    ABufferThatCannotBeWrittenDropsWhatWaitsAndHoldsNothing
+  )
+  {
+    CountedPtr_CParticleTexture texture;
+    texture.reset(new CParticleTexture(""));
+    Pool pool(3);
+    SParticleRenderBucket& bucket = pool.Bucket();
+    AddPending(bucket, 1);
+    ASSERT_TRUE(EnsureAndFillParticleBucketWorkItems(bucket, 0.0f));
+    AddPending(bucket, 401, 2, texture.tex);
+    pool.Next().Reset(); // as on a device reset, and then there is no device to make its buffers on
+    scfa::gal::Device::DestroyInstance();
+    EXPECT_TRUE(EnsureAndFillParticleBucketWorkItems(bucket, 7.0f));
+    EXPECT_TRUE(bucket.pendingParticles.empty());
+    EXPECT_EQ(texture.tex->mRefCount, 1);
+    ASSERT_EQ(bucket.activeWorkItems.size(), 1U);
+    EXPECT_TRUE(bucket.activeWorkItems[0]->mIntervals.empty());
+    EXPECT_EQ(bucket.activeWorkItems[0]->mRenderStartIndex, 0U);
+    PruneExpiredParticleBucketWorkItems(bucket, 8.0f);
+    EXPECT_EQ(pool.Free(), 3U);
+  }
+
+  TEST_P(
+    ParticleUpload,
+    ALaterBufferThatCannotBeWrittenKeepsTheFirstBatch
+  )
+  {
+    CountedPtr_CParticleTexture texture;
+    texture.reset(new CParticleTexture(""));
+    Pool pool(3);
+    SParticleRenderBucket& bucket = pool.Bucket();
+    ASSERT_NE(pool.Next().Lock(1), nullptr); // the first buffer is ready, the others can't be without a device
+    scfa::gal::Device::DestroyInstance();
+    AddPending(bucket, 401, 1, texture.tex);
+    EXPECT_TRUE(EnsureAndFillParticleBucketWorkItems(bucket, 7.0f));
+    ASSERT_EQ(bucket.activeWorkItems.size(), 2U);
+    EXPECT_EQ(UploadedIds(bucket), Sequence(1, 200));
+    EXPECT_TRUE(bucket.activeWorkItems[1]->mIntervals.empty());
+    EXPECT_TRUE(bucket.pendingParticles.empty());
+    EXPECT_EQ(texture.tex->mRefCount, 1);
+  }
+
+  TEST_P(
+    ParticleUpload,
+    AfterAnErrorOnlyWhatIsNotUploadedWaitsWithItsOwnTexturesAndTag
+  )
+  {
+    std::vector<int> deleted;
+    Pool pool(3);
+    SParticleRenderBucket& bucket = pool.Bucket();
+    AddPending(bucket, 401);
+    std::vector<const CParticleTexture*> textures;
+    for (int index = 0; index < 401; ++index) {
+      SWorldParticle& particle = bucket.pendingParticles[index];
+      particle.mTexture.reset(new LoggedTexture(2 * index, deleted));
+      particle.mRampTexture.reset(new LoggedTexture(2 * index + 1, deleted));
+      particle.mTypeTag.assign_owned((kLongTag + std::to_string(index)).c_str());
+      textures.push_back(particle.mTexture.tex);
+      textures.push_back(particle.mRampTexture.tex);
+    }
+    OnNewBuffer([](const int buffersBefore) {
+      if (buffersBefore == 1) {
+        throw std::runtime_error("no memory on the card");
+      }
+    });
+    EXPECT_THROW((void)EnsureAndFillParticleBucketWorkItems(bucket, 7.0f), std::runtime_error);
+
+    EXPECT_EQ(deleted.size(), 400U);
+    ASSERT_EQ(bucket.pendingParticles.size(), 201U);
+    for (int index = 0; index < 201; ++index) {
+      const SWorldParticle& particle = bucket.pendingParticles[index];
+      EXPECT_EQ(particle.mPos.x, static_cast<float>(201 + index));
+      EXPECT_EQ(particle.mInterop, 0.0f);
+      EXPECT_EQ(particle.mTexture.tex, textures[400 + 2 * index]);
+      EXPECT_EQ(particle.mRampTexture.tex, textures[401 + 2 * index]);
+      EXPECT_EQ(std::string(particle.mTypeTag.c_str()), kLongTag + std::to_string(200 + index));
+    }
+
+    // The next frame takes them, in the item that got nothing.
+    ASSERT_TRUE(EnsureAndFillParticleBucketWorkItems(bucket, 8.0f));
+    EXPECT_EQ(UploadedIds(bucket), Sequence(1, 401));
+    std::sort(deleted.begin(), deleted.end());
+    EXPECT_EQ(deleted, Sequence(0, 802));
+  }
+
+  /** The particles of one draw, one behind the other, whichever way it hands them to the card. */
+  [[nodiscard]] InstanceBytes DrawnParticles(
+    const IndexedDraw& draw
+  )
+  {
+    const auto buffer = [&draw](const std::size_t stream) -> const std::vector<std::uint8_t>& {
+      return static_cast<const scfa::gal::recording::RecordedVertexBuffer&>(*draw.streams[stream].buffer).bytes;
+    };
+    const bool asVertices = draw.formatCode == kParticleVerticesFormat;
+    const std::size_t count = asVertices ? draw.vertexCount / 4U : static_cast<std::size_t>(draw.streams[0].frequency);
+    const std::size_t step = asVertices ? ParticleVertices::kRecord : kInstance;
+    const std::size_t start = asVertices
+      ? ParticleVertices::kLead + static_cast<std::size_t>(draw.streams[0].startVertex) * ParticleVertices::kStride
+      : static_cast<std::size_t>(draw.streams[1].startVertex) * kInstance;
+    const std::vector<std::uint8_t>& from = buffer(asVertices ? 0U : 1U);
+    EXPECT_EQ(draw.indexCount, asVertices ? 6U * count : 6U);
+    InstanceBytes particles;
+    particles.reserve(count * kInstance);
+    for (std::size_t index = 0; index < count; ++index) {
+      const std::size_t at = start + index * step;
+      if (at + kInstance > from.size()) {
+        ADD_FAILURE() << "the draw reads behind the end of its buffer";
+        return particles;
+      }
+      particles.insert(particles.end(), from.begin() + at, from.begin() + at + kInstance);
+    }
+    return particles;
+  }
+
+  [[nodiscard]] std::vector<int> IdsOf(
+    const InstanceBytes& particles
+  )
+  {
+    std::vector<int> ids;
+    for (std::size_t at = 0; at < particles.size(); at += kInstance) {
+      ids.push_back(IdOf(particles.data() + at));
+    }
+    return ids;
+  }
+
+  /** Adds an effect that has the techniques, and what each draw sent. */
+  class ParticleDraw : public ParticleTest
+  {
+  protected:
+    void SetUp() override
+    {
+      ParticleTest::SetUp();
+      device->keepContents = false;
+      device->onDraw = [this](const IndexedDraw& draw) {
+        const InstanceBytes particles = DrawnParticles(draw);
+        sent.insert(sent.end(), particles.begin(), particles.end());
+        techniques.push_back(draw.technique);
+      };
+      effect.mName.assign_owned("particle");
+      effect.mEffect = std::make_shared<scfa::gal::recording::RecordedEffect>(*device);
+      (void)effect.mTechniques.insert(CD3DEffect::Technique(fa::string("Test_ALPHABLEND_XV")));
+      (void)D3D_GetDevice()->SetCurEffect(&effect);
+    }
+
+    void TearDown() override
+    {
+      (void)D3D_GetDevice()->SetCurEffect(nullptr);
+      effect.mCurrentTechnique.reset();
+      effect.mEffect.reset();
+      ParticleTest::TearDown();
+    }
+
+    /** What drawing the prepared buckets sends to the card, with `batch` as `ren_ParticleBatch`. */
+    [[nodiscard]] InstanceBytes Draw(
+      const std::vector<SParticleRenderBucket*>& buckets,
+      const int batch
+    )
+    {
+      ren_ParticleBatch = batch;
+      sent.clear();
+      techniques.clear();
+      for (SParticleRenderBucket* const bucket : buckets) {
+        if (!bucket->activeWorkItems.empty()) {
+          DrawParticleBucket(*bucket, ParticleDrawPass::Normal);
+        }
+      }
+      return std::move(sent);
+    }
+
+    /** A frame's uploads, as `CWorldParticles::RenderEffects` does them. */
+    static void Prepare(
+      const std::vector<SParticleRenderBucket*>& buckets,
+      const int batch,
+      const float frame
+    )
+    {
+      ren_ParticleBatch = batch;
+      for (SParticleRenderBucket* const bucket : buckets) {
+        PrepareParticleBucketAhead(*bucket, frame);
+      }
+      GatherParticleBucketsAhead();
+    }
+
+    CD3DEffect effect;
+    InstanceBytes sent;
+    std::vector<std::string> techniques; // of the draws
+  };
+
+  TEST_F(
+    ParticleDraw,
+    ABuffersNewParticlesGoBehindTheOnesTheCardHas
+  )
+  {
+    Pool pool(2);
+    SParticleRenderBucket& bucket = pool.Bucket();
+    AddPending(bucket, 50);
+    ASSERT_TRUE(PrepareParticleBucket(bucket, 0.0f));
+    EXPECT_EQ(IdsOf(Draw({&bucket}, 0)), Sequence(1, 50));
+    EXPECT_EQ(IdsOf(Draw({&bucket}, 0)), Sequence(1, 50));
+    AddPending(bucket, 30, 51);
+    ASSERT_TRUE(PrepareParticleBucket(bucket, 1.0f));
+    EXPECT_EQ(IdsOf(Draw({&bucket}, 0)), Sequence(1, 80));
+
+    // The quad's own buffer is the first one, the instances' the second.
+    ASSERT_EQ(device->vertexBuffers.size(), 2U);
+    const auto& locks = device->vertexBuffers[1]->locks;
+    ASSERT_EQ(locks.size(), 2U) << "the second draw had nothing new to send";
+    EXPECT_EQ(locks[0].offset, 0U);
+    EXPECT_EQ(locks[0].size, 50U * kInstance);
+    EXPECT_EQ(locks[0].flags, MohoD3DLockFlags::Discard);
+    EXPECT_EQ(locks[1].offset, 50U * kInstance);
+    EXPECT_EQ(locks[1].size, 30U * kInstance);
+    EXPECT_EQ(locks[1].flags, MohoD3DLockFlags::NoOverwrite);
+  }
+
+  TEST_F(
+    ParticleDraw,
+    ExpiredParticlesAreNotDrawnAndTheNewestBufferGoesFirst
+  )
+  {
+    Pool pool(3);
+    SParticleRenderBucket& bucket = pool.Bucket();
+    AddPending(bucket, 50, 1, nullptr, 5.0f);
+    AddPending(bucket, 351, 51);
+    ASSERT_TRUE(PrepareParticleBucket(bucket, 0.0f));
+    ASSERT_TRUE(PrepareParticleBucket(bucket, 5.0f));
+    std::vector<int> expected{401};
+    for (const auto& [first, count] : {std::pair{201, 200}, std::pair{51, 150}}) {
+      const std::vector<int> ids = Sequence(first, count);
+      expected.insert(expected.end(), ids.begin(), ids.end());
+    }
+    EXPECT_EQ(IdsOf(Draw({&bucket}, 0)), expected);
+    EXPECT_EQ(techniques, (std::vector<std::string>(3, "Test_ALPHABLEND")));
+    Prepare({&bucket}, 1, 5.0f);
+    EXPECT_EQ(IdsOf(Draw({&bucket}, 1)), expected);
+    EXPECT_EQ(techniques, (std::vector<std::string>{"Test_ALPHABLEND"})); // one draw for the three
+  }
+
+  /** `ren_ParticleBatch`, and whether its particles are drawn as plain vertices (`ren_ParticleVertices`). */
+  class GatheredDraw : public ParticleDraw, public testing::WithParamInterface<std::pair<int, int>>
+  {};
+
+  INSTANTIATE_TEST_SUITE_P(
+    Ways,
+    GatheredDraw,
+    testing::Values(std::pair{1, 0}, std::pair{2, 0}, std::pair{1, 1}, std::pair{2, 1}),
+    [](const testing::TestParamInfo<std::pair<int, int>>& info) {
+      return "Batch" + std::to_string(info.param.first) + (info.param.second != 0 ? "Vertices" : "Instances");
+    }
+  );
+
+  // Five buckets over 120 frames: they gain and lose particles, stand still, run dry and come back, and the store is
+  // full every few frames. After each frame's gathered draws the same state is drawn buffer by buffer.
+  TEST_P(
+    GatheredDraw,
+    EachFrameSendsWhatTheBuffersSend
+  )
+  {
+    const auto [batch, vertices] = GetParam();
+    ren_ParticleVertices = vertices;
+    SetParticleVerticesReady(true);
+    Pool pool(500);
+    std::vector<SParticleRenderBucket*> buckets;
+    for (int index = 0; index < 5; ++index) {
+      buckets.push_back(&pool.Bucket());
+    }
+    int id = 1;
+    std::size_t gatheredDraws = 0;
+    for (int frame = 0; frame < 120; ++frame) {
+      SCOPED_TRACE("frame " + std::to_string(frame));
+      for (int index = 0; index < 5; ++index) {
+        const int added = (frame + index) % 7 == 0 ? 0 : index == 4 && frame % 40 > 15 ? 0 : 60 + 677 * index;
+        const float life = static_cast<float>(1 + (frame * 5 + index * 3) % 9);
+        AddPending(*buckets[index], added, id, nullptr, life);
+        id += added;
+      }
+      Prepare(buckets, batch, static_cast<float>(frame));
+      const InstanceBytes gathered = Draw(buckets, batch);
+      gatheredDraws += techniques.size();
+      // A run of plain vertices is one draw per 0x4000 quads, as far as 16-bit indices reach.
+      const std::size_t further = vertices != 0 ? gathered.size() / kInstance / 0x4000U : 0U;
+      EXPECT_LE(techniques.size(), 5U + further) << "a bucket was not drawn at once";
+      for (const std::string& technique : techniques) {
+        EXPECT_EQ(technique, vertices != 0 ? "Test_ALPHABLEND_XV" : "Test_ALPHABLEND");
+      }
+      const InstanceBytes single = Draw(buckets, 0);
+      ASSERT_EQ(gathered.size(), single.size());
+      ASSERT_TRUE(gathered == single);
+    }
+    EXPECT_GT(gatheredDraws, 400U);
+  }
+
+  TEST_F(
+    ParticleDraw,
+    AGatheredRunIsWrittenOnlyWhenItsBucketChanged
+  )
+  {
+    Pool pool(8);
+    std::vector<SParticleRenderBucket*> buckets{&pool.Bucket(), &pool.Bucket()};
+    AddPending(*buckets[0], 300, 1);
+    AddPending(*buckets[1], 100, 1000, nullptr, 5.0f);
+    AddPending(*buckets[1], 100, 1100);
+    const auto written = [&](const float frame) {
+      Prepare(buckets, 1, frame);
+      std::vector<std::size_t> sizes;
+      for (const auto& buffer : device->vertexBuffers) {
+        if (buffer->bytes.size() > kInstance * kBufferSize) { // the store's
+          for (const auto& lock : buffer->locks) {
+            sizes.push_back(lock.size / kInstance);
+          }
+          buffer->locks.clear();
+        }
+      }
+      return sizes;
+    };
+    EXPECT_EQ(written(0.0f), (std::vector<std::size_t>{500}));
+    EXPECT_EQ(written(1.0f), (std::vector<std::size_t>{}));
+    AddPending(*buckets[0], 10, 301);
+    EXPECT_EQ(written(2.0f), (std::vector<std::size_t>{310}));
+    EXPECT_EQ(written(5.0f), (std::vector<std::size_t>{100})) << "half of the second bucket has expired";
+    EXPECT_EQ(IdsOf(Draw({buckets[1]}, 1)), Sequence(1100, 100));
+  }
+
+  TEST_F(
+    ParticleDraw,
+    MoreParticlesThanTheStoreHoldsAreStillAllDrawn
+  )
+  {
+    constexpr int kParticles = 0x40000 + 1000;
+    Pool pool(kParticles / kBufferSize + 1);
+    SParticleRenderBucket& bucket = pool.Bucket();
+    AddPending(bucket, kParticles);
+    Prepare({&bucket}, 1, 0.0f);
+    const InstanceBytes drawn = Draw({&bucket}, 1);
+    EXPECT_EQ(techniques.size(), bucket.activeWorkItems.size()) << "buffer by buffer";
+    std::vector<int> ids = IdsOf(drawn);
+    std::sort(ids.begin(), ids.end());
+    EXPECT_TRUE(ids == Sequence(1, kParticles));
+  }
+
+  TEST_F(
+    ParticleDraw,
+    TheAutomaticSettingFollowsWhatTheDeviceIsVerifiedFor
+  )
+  {
+    ren_ParticleBatch = -1;
+    EXPECT_FALSE(ParticleBatchActive());
+    device->verifiedPaths = scfa::gal::kGpuPathParticleBatch;
+    EXPECT_TRUE(ParticleBatchActive());
+  }
+
+  /** The game's own world of particles, with the effect among the device's. */
+  class WorldParticles : public ParticleDraw
+  {
+  protected:
+    void SetUp() override
+    {
+      ParticleDraw::SetUp();
+      ren_LargeParticlePools = false;
+      efx_ParticleWaterSurface = 0.0f;
+      D3D_GetDevice()->mResources.mEffects.push_back(&effect);
+    }
+
+    void TearDown() override
+    {
+      sWorldParticles.ClearRenderBuckets();
+      DestroyWorldParticlesSingleton();
+      DestroySharedTrailQuadIndexSheet();
+      D3D_GetDevice()->mResources.mEffects.clear();
+      ren_LargeParticlePools = mLargePools;
+      efx_ParticleWaterSurface = mWaterSurface;
+      ParticleDraw::TearDown();
+    }
+
+    static void Add(
+      const int count,
+      const int first,
+      const float sortOrder,
+      const int blendMode
+    )
+    {
+      for (int index = 0; index < count; ++index) {
+        SWorldParticle particle = Particle(first + index);
+        particle.mSortOrder = sortOrder;
+        particle.mBlendMode = static_cast<SWorldParticle::BlendMode>(blendMode);
+        particle.mTypeTag.assign_owned("Test");
+        sWorldParticles.AddWorldParticle(particle, nullptr);
+      }
+    }
+
+  private:
+    const bool mLargePools = ren_LargeParticlePools;
+    const float mWaterSurface = efx_ParticleWaterSurface;
+  };
+
+  TEST_F(
+    WorldParticles,
+    EachPassDrawsItsOwnParticlesWithBothWays
+  )
+  {
+    for (const int batch : {0, 1}) {
+      SCOPED_TRACE("ren_ParticleBatch " + std::to_string(batch));
+      sWorldParticles.ClearRenderBuckets();
+      ren_ParticleBatch = batch;
+      Add(3, 1, -1.0f, 0);  // under the water
+      Add(3, 101, 1.0f, 3); // above it
+      Add(3, 201, 2.0f, 0); // above it, in front of those
+      Add(3, 301, 1.0f, 5); // these bend what is behind them
+      Add(2, 104, 1.0f, 3);
+      const auto drawn = [&](const auto& pass) {
+        sent.clear();
+        techniques.clear();
+        pass();
+        return std::pair{IdsOf(sent), techniques};
+      };
+      using Drawn = std::pair<std::vector<int>, std::vector<std::string>>;
+      EXPECT_EQ(
+        drawn([] {
+        (void)sWorldParticles.RenderEffects(nullptr, 1, 0, 1, 0.0f);
+      }),
+        (Drawn{{1, 2, 3}, {"Test_ALPHABLEND"}})
+      );
+      EXPECT_EQ(
+        drawn([] {
+        (void)sWorldParticles.RenderEffects(nullptr, 0, 0, 1, 0.0f);
+      }),
+        (Drawn{{101, 102, 103, 104, 105, 201, 202, 203}, {"Test_ADD", "Test_ALPHABLEND"}})
+      );
+      EXPECT_EQ(
+        drawn([] {
+        sWorldParticles.RenderRefractingEffects(nullptr, 1, 0.0f, {});
+      }),
+        (Drawn{{301, 302, 303}, {"Test_REFRACT"}})
+      );
+    }
+  }
+
+  TEST_F(
+    WorldParticles,
+    TheWorldsOwnBuffersHoldTwoHundredEach
+  )
+  {
+    Add(1, 1, 1.0f, 0);
+    ASSERT_FALSE(sWorldParticles.PooledBuffers().empty());
+    for (const ParticleBuffer* const buffer : sWorldParticles.PooledBuffers()) {
+      ASSERT_EQ(buffer->Size(), kBufferSize);
+    }
+  }
+} // namespace

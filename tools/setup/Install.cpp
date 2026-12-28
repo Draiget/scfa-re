@@ -24,7 +24,7 @@ namespace scfa::setup
   {
     using scfa::online::JsonNode;
 
-    /** The release's own release.json, kept with its signature next to the exe (tools/release/release_manifest.py). */
+    /** The release's own release.json, kept with its signature next to the exe (tools/release/check/Manifest.h). */
     constexpr char kReleaseManifestName[] = "release.json";
 
     /** The names of FAF's faf-uid program an older setup put next to the engine and recorded in extras. */

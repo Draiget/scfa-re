@@ -50,6 +50,12 @@ namespace moho
   [[nodiscard]] std::string ONLINE_ApiBase();
   /** The chosen FAF server's content server (mods, map pictures): https://content.faforever.com or the test one. */
   [[nodiscard]] std::string ONLINE_ContentBase();
+  /** A link to FAF's content server as the chosen server's addresses reach it (scfa::update::ContentUrlOn). */
+  [[nodiscard]] std::string ONLINE_ContentUrl(const std::string& url);
+  /** A link to any of FAF's services, the same way (scfa::update::ServiceUrlOn). */
+  [[nodiscard]] std::string ONLINE_ServiceUrl(const std::string& url);
+  /** Whether FAF is reached through its relay in Russia, not at its usual addresses. */
+  [[nodiscard]] bool ONLINE_ThroughRelay();
   /** The chosen FAF server's replay host: https://replay.faforever.com or the test one. */
   [[nodiscard]] std::string ONLINE_ReplayBase();
   /** The chosen FAF server's website, whose news the launcher shows: https://direct.faforever.com or the test one. */
@@ -63,6 +69,12 @@ namespace moho
 
   /** Mounts the maps that are in the app's cache (Android, FetchedFiles.h), which FAF's init file doesn't know. */
   void LIBRARY_MountFetchedMaps();
+
+  /**
+   * At the start, after the init file: the maps and mods an earlier version put where no start looks for them, back
+   * among the player's and mounted (fetched::BringBack). Not with a FAF client's vault, which never had that fault.
+   */
+  void LIBRARY_BringBackVault();
 
   /** Stops the library's downloads and searches (LauncherLibrary.cpp), before the service they sign in with goes. */
   void LIBRARY_Shutdown();

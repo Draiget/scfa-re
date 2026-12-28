@@ -76,6 +76,7 @@ Folder: [`modding/`](modding/). What a mod or a map can use that the original ga
 |---|---|---|
 | [Fonts and text scale for mods](modding/MOD_FONTS.md) | `MOD_FONTS.md` | Loading a mod's own font and following the interface's text scale. <sub>guide</sub> |
 | [Water bodies: lakes at their own levels](modding/WATER_BODIES.md) | `WATER_BODIES.md` | Lakes, pools and rivers at their own water levels, set in a map's scenario file. <sub>guide</sub> |
+| [Interface events](modding/INTERFACE_EVENTS.md) | `INTERFACE_EVENTS.md` | Functions the engine calls in the interface's scripts: another army is viewed, a modifier key goes down or up. <sub>guide</sub> |
 | [Peer features](modding/PEER_FEATURES.md) | `PEER_FEATURES.md` | Features that need every player on this engine: which they are, how players learn what the others have, how to add one. <sub>design</sub> |
 | [Rivers: sloped water, flow and falls](modding/RIVERS.md) | `RIVERS.md` | A map's water body as a river: a surface that follows a centreline downhill, a flow direction, and falls. <sub>design</sub> |
 | [Map environment: time of day, weather, fog and exposure](modding/MAP_ENVIRONMENT.md) | `MAP_ENVIRONMENT.md` | The hour of the day, the weather, the fog and the exposure a map's environment file or its scripts set, and what the player's options allow of it. <sub>guide</sub> |
@@ -138,6 +139,7 @@ Folder: [`development/`](development/). Getting a build, how the engine is put t
 | [From nothing to your first pull request, fast](development/DEVELOPING.md) | `DEVELOPING.md` | From an empty machine to a first pull request, with the smallest command that proves each step. <sub>guide</sub> |
 | [How to build right](development/BUILDING.md) | `BUILDING.md` | Which build command to use, which settings may change and which may not. <sub>guide</sub> |
 | [Architecture](development/ARCHITECTURE.md) | `ARCHITECTURE.md` | How the engine is put together, in diagrams, with links into the detail pages. <sub>design</sub> |
+| [Scripted input](development/SCRIPTED_INPUT.md) | `SCRIPTED_INPUT.md` | How to drive a client, detect a refused action and verify its effect. <sub>design</sub> |
 | [The launch commands: decisions and reasons](development/COMMANDS.md) | `COMMANDS.md` | The launch commands: what was decided about each, why, and what a change needs. <sub>design</sub> |
 | [Toolchains](development/TOOLCHAINS.md) | `TOOLCHAINS.md` | Where every tool's version is set, for each system. <sub>reference</sub> |
 | [PR replay check](development/PR_REPLAY_CHECK.md) | `PR_REPLAY_CHECK.md` | The replays to play before a pull request that can change the simulation, and how to read the result. <sub>guide</sub> |

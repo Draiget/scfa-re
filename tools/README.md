@@ -20,6 +20,7 @@ Development tools for the engine. The main one is **mpemu**, a Go multiplayer te
 | `cmd/server-scenario` | Runs a dedicated-server scenario (`scenarios/server/*.yaml`, `kind: server`) on Linux: the server with remote seats played by `scfa_server_probe` and the rest by AIs, seats killed and started again, then each seat's decode and frame-check counts and a headless playback of the server's replay. Build with `GOOS=linux go build ./cmd/server-scenario`; usage in its doc comment |
 | `scenarios/` | YAML scenarios for mpemu; `scenarios/server/` holds those for `cmd/server-scenario` |
 | `fontfuzz/` | `scfa_fontfuzz`: fuzzes what a mod's font goes through, the structure check, the cook and the atlas that comes back. Build it with `-DSCFA_FONTFUZZ_SANITIZE=ON` in its own build folder |
+| `netmodel/` (C++) | `scfa_netmodel`: predicts beat and view times, freezes and the order delay each setup needs from a network's latency, jitter and loss, and checks itself against `netbench` runs; tests: `scfa_netmodel_tests`. See [docs/measurements/NETWORK_MEASUREMENTS.md](../docs/measurements/NETWORK_MEASUREMENTS.md#the-model) |
 | `difffuzz/` | Differential fuzzing of pure leaf functions, retail against recovered, and `scfa_math_dump`, the same functions compared across Windows and Linux; see [difffuzz/README.md](difffuzz/README.md) |
 | `sfd-inspect/` | Independent SFD diagnostics and parser tests; see [sfd-inspect/README.md](sfd-inspect/README.md) |
 

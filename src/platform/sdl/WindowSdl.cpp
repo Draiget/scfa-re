@@ -26,14 +26,19 @@
 
 #include "scfa/core/utils/Logging.h"
 #include "platform/DisplayModes.h"
+#include "platform/PrivateClipboard.h"
 #include "platform/RefreshRate.h"
 #include "platform/sdl/MouseButtonState.h"
 #include "platform/sdl/TestInput.h"
 #include "platform/sdl/TouchSdl.h"
+#include "platform/sdl/VirtualKey.h"
 #include "platform/sdl/WindowSdlPlatform.h"
+#include "platform/sdl/scripted-input/Dispatch.h"
 
 namespace
 {
+  using platform::window::sdl::VirtualKeyOf;
+
   bool gInitialized = false;
   unsigned gDisplaysVersion = 0u;       // DisplaysVersion
   unsigned gWindowDisplaysVersion = 0u; // WindowDisplaysVersion
@@ -46,6 +51,7 @@ namespace
   std::deque<platform::window::Event> gQueued;
   platform::window::EventFilter gEventFilter = nullptr;
   platform::window::sdl::ToolEventHook gToolEventHook = nullptr;
+  platform::window::sdl::ToolEventHook gBeforeTranslation = nullptr;
   // Added in our engine implementation: platform::window::EventsTakenCount.
   std::atomic<std::uint64_t> gEventsTaken{0U};
   std::atomic<int> gOwnDialogs{0}; // platform::window::OwnDialog
@@ -73,148 +79,6 @@ namespace
   [[nodiscard]] bool TypesOnScreenKeyboard()
   {
     return SDL_HasScreenKeyboardSupport();
-  }
-
-  // --- Keys: SDL's key codes (the layout's) to Windows virtual-key codes ----------------------
-
-  [[nodiscard]] int VirtualKeyOf(
-    const SDL_Keycode key
-  )
-  {
-    if (key >= SDLK_A && key <= SDLK_Z) {
-      return 'A' + static_cast<int>(key - SDLK_A);
-    }
-    if (key >= SDLK_0 && key <= SDLK_9) {
-      return '0' + static_cast<int>(key - SDLK_0);
-    }
-    if (key >= SDLK_F1 && key <= SDLK_F12) {
-      return VK_F1 + static_cast<int>(key - SDLK_F1);
-    }
-    if (key >= SDLK_F13 && key <= SDLK_F24) {
-      return VK_F13 + static_cast<int>(key - SDLK_F13);
-    }
-    switch (key) {
-    case SDLK_BACKSPACE:
-      return VK_BACK;
-    case SDLK_TAB:
-      return VK_TAB;
-    case SDLK_CLEAR:
-      return VK_CLEAR;
-    case SDLK_RETURN:
-      return VK_RETURN;
-    case SDLK_PAUSE:
-      return VK_PAUSE;
-    case SDLK_CAPSLOCK:
-      return VK_CAPITAL;
-    case SDLK_ESCAPE:
-      return VK_ESCAPE;
-    case SDLK_SPACE:
-      return VK_SPACE;
-    case SDLK_PAGEUP:
-      return VK_PRIOR;
-    case SDLK_PAGEDOWN:
-      return VK_NEXT;
-    case SDLK_END:
-      return VK_END;
-    case SDLK_HOME:
-      return VK_HOME;
-    case SDLK_LEFT:
-      return VK_LEFT;
-    case SDLK_UP:
-      return VK_UP;
-    case SDLK_RIGHT:
-      return VK_RIGHT;
-    case SDLK_DOWN:
-      return VK_DOWN;
-    case SDLK_SELECT:
-      return VK_SELECT;
-    case SDLK_EXECUTE:
-      return VK_EXECUTE;
-    case SDLK_PRINTSCREEN:
-      return VK_SNAPSHOT;
-    case SDLK_INSERT:
-      return VK_INSERT;
-    case SDLK_DELETE:
-      return VK_DELETE;
-    case SDLK_HELP:
-      return VK_HELP;
-    case SDLK_LGUI:
-      return VK_LWIN;
-    case SDLK_RGUI:
-      return VK_RWIN;
-    case SDLK_APPLICATION:
-      return VK_APPS;
-    case SDLK_KP_0:
-      return VK_NUMPAD0;
-    case SDLK_KP_1:
-      return VK_NUMPAD1;
-    case SDLK_KP_2:
-      return VK_NUMPAD2;
-    case SDLK_KP_3:
-      return VK_NUMPAD3;
-    case SDLK_KP_4:
-      return VK_NUMPAD4;
-    case SDLK_KP_5:
-      return VK_NUMPAD5;
-    case SDLK_KP_6:
-      return VK_NUMPAD6;
-    case SDLK_KP_7:
-      return VK_NUMPAD7;
-    case SDLK_KP_8:
-      return VK_NUMPAD8;
-    case SDLK_KP_9:
-      return VK_NUMPAD9;
-    case SDLK_KP_MULTIPLY:
-      return VK_MULTIPLY;
-    case SDLK_KP_PLUS:
-      return VK_ADD;
-    case SDLK_KP_MINUS:
-      return VK_SUBTRACT;
-    case SDLK_KP_PERIOD:
-      return VK_DECIMAL;
-    case SDLK_KP_DIVIDE:
-      return VK_DIVIDE;
-    case SDLK_KP_ENTER:
-      return VK_RETURN;
-    case SDLK_NUMLOCKCLEAR:
-      return VK_NUMLOCK;
-    case SDLK_SCROLLLOCK:
-      return VK_SCROLL;
-    case SDLK_LSHIFT:
-    case SDLK_RSHIFT:
-      return VK_SHIFT;
-    case SDLK_LCTRL:
-    case SDLK_RCTRL:
-      return VK_CONTROL;
-    case SDLK_LALT:
-    case SDLK_RALT:
-      return VK_MENU;
-    case SDLK_SEMICOLON:
-      return VK_OEM_1;
-    case SDLK_EQUALS:
-    case SDLK_PLUS:
-      return VK_OEM_PLUS;
-    case SDLK_COMMA:
-      return VK_OEM_COMMA;
-    case SDLK_MINUS:
-      return VK_OEM_MINUS;
-    case SDLK_PERIOD:
-      return VK_OEM_PERIOD;
-    case SDLK_SLASH:
-      return VK_OEM_2;
-    case SDLK_GRAVE:
-      return VK_OEM_3;
-    case SDLK_LEFTBRACKET:
-      return VK_OEM_4;
-    case SDLK_BACKSLASH:
-      return VK_OEM_5;
-    case SDLK_RIGHTBRACKET:
-      return VK_OEM_6;
-    case SDLK_APOSTROPHE:
-      return VK_OEM_7;
-    default:
-      return 0;
-    }
   }
 
   // The left/right virtual key GetKeyState also answers for a modifier (Windows keeps both).
@@ -548,7 +412,7 @@ namespace
     case SDL_EVENT_KEY_DOWN:
     case SDL_EVENT_KEY_UP: {
       const bool down = source.type == SDL_EVENT_KEY_DOWN;
-      const int virtualKey = VirtualKeyOf(source.key.key);
+      const int virtualKey = VirtualKeyOf(source.key.key, source.key.scancode);
       SetModifierKeyState(source.key.key, down);
       if (virtualKey == 0) {
         return false;
@@ -624,6 +488,47 @@ namespace
     return true;
   }
 
+  // A refused release never becomes another input action. Only the matching
+  // compatibility polls are reset, leaving a physical key on the other side down.
+  void CancelPolledModifier(
+    SDL_WindowID,
+    const SDL_Keycode key,
+    const SDL_Scancode scancode,
+    SDL_Keymod
+  )
+  {
+    SetModifierKeyState(key, false);
+    platform::window::sdl::OnKey(VirtualKeyOf(key, scancode), false);
+  }
+
+  bool DispatchScriptEvent(
+    SDL_Event& source
+  )
+  {
+    namespace steps = platform::window::test::steps;
+    auto& script = *steps::Receiving();
+    steps::RestoreModifiers(script, source);
+    if (gToolEventHook && gToolEventHook(source)) {
+      return true;
+    }
+    if (source.type == SDL_EVENT_KEY_DOWN || source.type == SDL_EVENT_KEY_UP) {
+      steps::ObservePolledModifier(script, source.key, CancelPolledModifier);
+    } else if (source.type == SDL_EVENT_MOUSE_BUTTON_DOWN || source.type == SDL_EVENT_MOUSE_BUTTON_UP) {
+      steps::ObserveButton(script, source.button, [](const Uint8 button) {
+        platform::window::sdl::OnKey(kButtonKeys[button], false);
+      });
+    }
+    return false;
+  }
+
+  // Ordinary sessions keep the same single hook check and direct route to the tools.
+  void SelectDispatch(
+    platform::window::test::steps::InputState* const script
+  )
+  {
+    gBeforeTranslation = script ? DispatchScriptEvent : gToolEventHook;
+  }
+
   // The next event for the engine, before the filter sees it.
   [[nodiscard]] bool NextEvent(
     platform::window::Event& event
@@ -641,7 +546,7 @@ namespace
       return got;
     };
     while (poll()) {
-      if (gToolEventHook != nullptr && gToolEventHook(&source)) {
+      if (gBeforeTranslation != nullptr && gBeforeTranslation(source)) {
         continue;
       }
       if (gTranslateTouch && platform::window::touch::OnEvent(&source)) {
@@ -672,6 +577,7 @@ namespace platform::window::sdl
   )
   {
     gToolEventHook = hook;
+    SelectDispatch(test::steps::Receiving());
   }
 
   int EngineKeyOf(
@@ -680,7 +586,7 @@ namespace platform::window::sdl
   )
   {
     modifiers = ModifiersOf(key.mod);
-    return VirtualKeyOf(key.key);
+    return VirtualKeyOf(key.key, key.scancode);
   }
 
   void QueueEvent(
@@ -754,23 +660,6 @@ namespace platform::window::sdl
     return density > 0.0f ? static_cast<int>(std::lround(static_cast<float>(pixels) / density)) : pixels;
   }
 
-  bool KeyOfVirtualKey(
-    const int virtualKey,
-    unsigned int& keycode,
-    int& scancode
-  )
-  {
-    for (int code = 0; code < SDL_SCANCODE_COUNT; ++code) {
-      const SDL_Keycode key = SDL_GetKeyFromScancode(static_cast<SDL_Scancode>(code), SDL_KMOD_NONE, true);
-      if (key != SDLK_UNKNOWN && VirtualKeyOf(key) == virtualKey) {
-        keycode = key;
-        scancode = code;
-        return true;
-      }
-    }
-    return false;
-  }
-
   void QueueQuitRequest()
   {
     SDL_Event event{};
@@ -807,6 +696,7 @@ namespace platform::window
       SDL_GetCurrentVideoDriver()
     );
     sdl::OnInit();
+    test::steps::SetDispatchSelector(SelectDispatch);
     // No pointer hovers on a touch screen until a mouse moves.
     gTranslateTouch = !SDL_GetHintBoolean(SDL_HINT_TOUCH_MOUSE_EVENTS, true);
     gFingerPointer = gTranslateTouch;
@@ -828,6 +718,8 @@ namespace platform::window
     gQueued.clear();
     gFinger = FingerPointer{};
     HideSplash();
+    test::steps::SetDispatchSelector(nullptr);
+    SelectDispatch(nullptr);
     sdl::OnShutdown();
     SDL_Quit();
     gInitialized = false;
@@ -1495,29 +1387,16 @@ namespace platform::window
       SDL_DestroyProperties(properties);
     }
 
-    // A test script's answer for the next pick (platform/sdl/TestInput.h), in place of the dialog.
-    struct FolderPickAnswer
-    {
-      bool pending = false;
-      bool chosen = false;
-      std::string path;
-    };
-    std::mutex gFolderPickAnswerMutex;
-    FolderPickAnswer gFolderPickAnswer;
-
     // The test script's answer, once: the path, or nothing for a cancel. No value: the dialog is to ask.
     std::optional<std::string> TakeTestAnswer(
       const char* const dialog
     )
     {
-      std::lock_guard<std::mutex> lock(gFolderPickAnswerMutex);
-      if (!gFolderPickAnswer.pending) {
-        return std::nullopt;
+      auto answer = test::TakeFolderPickAnswer();
+      if (answer) {
+        scfa::Logf("%s answered by the test script: %s", dialog, answer->empty() ? "cancel" : answer->c_str());
       }
-      gFolderPickAnswer.pending = false;
-      const std::string path = gFolderPickAnswer.chosen ? gFolderPickAnswer.path : std::string();
-      scfa::Logf("%s answered by the test script: %s", dialog, path.empty() ? "cancel" : path.c_str());
-      return path;
+      return answer;
     }
 
     // One file dialog in flight: SDL reads the filter until it answers.
@@ -1686,12 +1565,20 @@ namespace platform::window
     const char* const utf8Text
   )
   {
-    return gInitialized && utf8Text != nullptr && SDL_SetClipboardText(utf8Text);
+    return gInitialized && WriteWindowClipboard(utf8Text, [utf8Text] {
+      return SDL_SetClipboardText(utf8Text);
+    });
   }
 
   std::string GetClipboardText()
   {
-    if (!gInitialized || !SDL_HasClipboardText()) {
+    if (!gInitialized) {
+      return {};
+    }
+    if (const char* const text = PrivateClipboardText()) {
+      return text;
+    }
+    if (!SDL_HasClipboardText()) {
       return {};
     }
     char* const text = SDL_GetClipboardText();
@@ -1735,17 +1622,6 @@ namespace platform::window
     // the box took messages in its own loop
     NoteEventsTaken();
     return shown && chosen == 1;
-  }
-
-  void sdl::AnswerNextFolderPick(
-    const bool chosen,
-    const char* const utf8Path
-  )
-  {
-    std::lock_guard<std::mutex> lock(gFolderPickAnswerMutex);
-    gFolderPickAnswer.pending = true;
-    gFolderPickAnswer.chosen = chosen;
-    gFolderPickAnswer.path = utf8Path != nullptr ? utf8Path : "";
   }
 
   bool GetSecondaryDisplayBounds(
@@ -2138,6 +2014,24 @@ namespace platform::window
     }
   }
 
+  constexpr int kAndroidPlainTextNoSuggestions = 0x00080001; // TYPE_CLASS_TEXT | TYPE_TEXT_FLAG_NO_SUGGESTIONS
+
+  void StartScreenTextInput(
+    SDL_Window* const sdlWindow
+  )
+  {
+    const SDL_PropertiesID props = SDL_CreateProperties();
+    if (props == 0) {
+      (void)SDL_StartTextInput(sdlWindow);
+      return;
+    }
+    (void)SDL_SetBooleanProperty(props, SDL_PROP_TEXTINPUT_AUTOCORRECT_BOOLEAN, false);
+    (void)SDL_SetBooleanProperty(props, SDL_PROP_TEXTINPUT_MULTILINE_BOOLEAN, false);
+    (void)SDL_SetNumberProperty(props, SDL_PROP_TEXTINPUT_ANDROID_INPUTTYPE_NUMBER, kAndroidPlainTextNoSuggestions);
+    (void)SDL_StartTextInputWithProperties(sdlWindow, props);
+    SDL_DestroyProperties(props);
+  }
+
   void SetTyping(
     const Handle window,
     const bool typing,
@@ -2149,16 +2043,38 @@ namespace platform::window
     }
     SDL_Window* const sdlWindow = AsWindow(window);
     if (!typing) {
-      if (SDL_TextInputActive(sdlWindow)) {
+      if (SDL_TextInputActive(sdlWindow) || SDL_ScreenKeyboardShown(sdlWindow)) {
         (void)SDL_StopTextInput(sdlWindow);
+        sdl::ClearTextInput();
       }
     } else if (picked) {
-      (void)SDL_StartTextInput(sdlWindow);
+      SDL_Rect area{};
+      (void)SDL_GetTextInputArea(sdlWindow, &area, nullptr);
+      const bool shown = SDL_ScreenKeyboardShown(sdlWindow);
+      sdl::PrepareTextInput(shown, kAndroidPlainTextNoSuggestions, area.x, area.y, area.w, area.h);
+      StartScreenTextInput(sdlWindow);
     } else if (!SDL_TextInputActive(sdlWindow)) {
       // SDL shows the keyboard on the screen when text input starts, unless told otherwise.
       (void)SDL_SetHint(SDL_HINT_ENABLE_SCREEN_KEYBOARD, "0");
-      (void)SDL_StartTextInput(sdlWindow);
+      StartScreenTextInput(sdlWindow);
       (void)SDL_ResetHint(SDL_HINT_ENABLE_SCREEN_KEYBOARD);
+    }
+  }
+
+  void ResetTyping(
+    const Handle window
+  )
+  {
+    if (!gInitialized || window == nullptr || !TypesOnScreenKeyboard()) {
+      return;
+    }
+    SDL_Window* const sdlWindow = AsWindow(window);
+    if (SDL_ScreenKeyboardShown(sdlWindow)) {
+      SDL_Rect area{};
+      (void)SDL_GetTextInputArea(sdlWindow, &area, nullptr);
+      sdl::PrepareTextInput(true, kAndroidPlainTextNoSuggestions, area.x, area.y, area.w, area.h);
+    } else if (SDL_TextInputActive(sdlWindow)) {
+      sdl::ClearTextInput();
     }
   }
 } // namespace platform::window

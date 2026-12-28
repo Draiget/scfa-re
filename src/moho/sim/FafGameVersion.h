@@ -81,7 +81,11 @@ namespace moho
     /// Fix of our own: an order's places must be numbers, and an interface message brings a script only units its
     /// sender may order. Recorded like the unit rule fixes (`EPeerFeature::OrderChecks`).
     OrderChecks = 15,
-    Count = 16,
+    /// Fixes of our own that change the balance: slowed units, late hits, weapons' choice of target, the Stop order of
+    /// missile launchers, animation lengths, shared capture progress (docs/reference/SWITCHES.md lists them). On only
+    /// by `sim_FixBalance`.
+    BalanceFixes = 16,
+    Count = 17,
   };
 
   /// `SScfaSimFixInfo::mFirstGameVersion` of a fix no FAF release carries yet: on only by its switch.
@@ -228,6 +232,10 @@ namespace moho
    * know go to `unknown`, comma-separated; an empty text is no fixes.
    */
   [[nodiscard]] std::uint32_t SCFA_ParseSimFixNames(std::string_view text, std::string& unknown);
+
+  /// Added in our engine implementation (#1173): what a launch plays with and this build doesn't have, by the names
+  /// of `SCFA_SimFixNames`, comma-separated: its game will desync here. Empty when nothing is missing.
+  [[nodiscard]] std::string SCFA_MissingSimFixes(std::string_view scenarioInfoText);
 
   /**
    * Added in our engine implementation (#712): the fixes a new game this client starts with `options` (the launch's

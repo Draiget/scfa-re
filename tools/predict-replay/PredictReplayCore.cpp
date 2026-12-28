@@ -23,12 +23,15 @@
 #include <utility>
 #include <vector>
 
+#include "remote/client/DisplayClock.h"
 #include "remote/wire/PathLane.h"
 
 namespace scfa::predict_replay
 {
   namespace
   {
+    using remote::client::CDisplayClock;
+    using remote::client::CGameTick;
     using remote::client::CInterpBuffer;
     using remote::client::COwnUnitPredictor;
     using remote::client::EBeatKind;
@@ -956,11 +959,6 @@ namespace scfa::predict_replay
 
     // --- Replay simulation state -------------------------------------------------------------
 
-    struct SQueuedStamp
-    {
-      SBeatStamp stamp;
-    };
-
     struct SScheduledView
     {
       std::size_t beatIndex = 0;
@@ -1029,7 +1027,7 @@ namespace scfa::predict_replay
     {
       bool hasPrev = false;
       SSynthTransform prevShown;
-      std::int32_t prevDisplayBeat = 0;
+      std::int32_t prevGameTick = 0;
       double prevStepX = 0.0;
       double prevStepZ = 0.0;
       double prevStepLen = 0.0;
@@ -1041,6 +1039,7 @@ namespace scfa::predict_replay
       double prevTruthStepLen = 0.0;
       bool hasOpenEpisode = false;
       std::size_t openEpisodeIdx = 0;
+      std::int32_t openEpisodeTick = 0; // the game tick of its last bad tick
       std::optional<SReactProbe> moveProbe;
       std::optional<SReactProbe> stopProbe;
     };
@@ -1111,14 +1110,19 @@ namespace scfa::predict_replay
       const double baseZ,
       const double dirX,
       const double dirZ,
+      const std::unordered_map<std::int32_t, bool>& tickedByBeat,
       const std::int32_t lastBeat
     ) noexcept
     {
       double maxAlong = 0.0;
       STruthPoint prev{};
       bool havePrev = false;
-      const std::int32_t endBeat = std::min(lastBeat, execBeat + 25);
-      for (std::int32_t b = execBeat; b <= endBeat; ++b) {
+      std::int32_t ticks = 0; // since `execBeat`; a pause right after the Stop is no rest
+      for (std::int32_t b = execBeat; b <= lastBeat && ticks <= 25; ++b) {
+        const auto it = tickedByBeat.find(b);
+        if (it != tickedByBeat.end() && !it->second) {
+          continue;
+        }
         STruthPoint cur;
         if (!SampleTruthInt(timeline, id, b, cur)) {
           break;
@@ -1128,12 +1132,13 @@ namespace scfa::predict_replay
         maxAlong = std::max(maxAlong, along);
         if (havePrev) {
           const double step = std::hypot(cur.at.px - prev.at.px, cur.at.pz - prev.at.pz);
-          if (b > execBeat + 1 && step < kStopRestSpeed) {
+          if (ticks > 1 && step < kStopRestSpeed) {
             return along;
           }
         }
         prev = cur;
         havePrev = true;
+        ++ticks;
       }
       return maxAlong;
     }
@@ -1657,7 +1662,6 @@ namespace scfa::predict_replay
     std::vector<std::array<float, 2>> pathCornersScratch;
 
     std::int32_t lastDeliveredBeat = -1;
-    bool lastDeliveredTicked = true;
     std::deque<std::int32_t> sentAtShown;
     std::deque<std::int32_t> recentLeads;
     std::int32_t leadHeld = -1;
@@ -1686,9 +1690,8 @@ namespace scfa::predict_replay
     CInterpBuffer buffer;
     buffer.Configure(cfg.interpConfig);
     buffer.SetBeatSeconds(beatSec);
-    std::deque<SQueuedStamp> queue;
 
-    const auto applyView = [&](const SScheduledView& sv) -> SBeatStamp {
+    const auto applyView = [&](const SScheduledView& sv) {
       const STraceBeat& b = trace.beats[sv.beatIndex];
       for (const STraceUnitState& u : b.units) {
         SPredictMotion motion;
@@ -1727,9 +1730,6 @@ namespace scfa::predict_replay
       }
       predictor.EndServerBeat(b.beat, b.ticked);
       lastDeliveredBeat = b.beat;
-      lastDeliveredTicked = b.ticked;
-      return leadZero ? SBeatStamp{EBeatKind::Real, b.beat, b.beat, true, 0}
-                      : buffer.OnView(b.beat, sv.serverSec, sv.arrivalSec);
     };
 
     const auto applySend = [&](const SScheduledSend& ss, const double nowSec) {
@@ -1850,7 +1850,7 @@ namespace scfa::predict_replay
                   probe.dirX = tr.prevStepX / len;
                   probe.dirZ = tr.prevStepZ / len;
                   probe.truthStopAlong = ComputeTruthStopAlong(
-                    truth, id, ss.execBeat, probe.baseX, probe.baseZ, probe.dirX, probe.dirZ, lastBeat
+                    truth, id, ss.execBeat, probe.baseX, probe.baseZ, probe.dirX, probe.dirZ, tickedByBeat, lastBeat
                   );
                   tr.stopProbe = probe;
                 }
@@ -1881,7 +1881,9 @@ namespace scfa::predict_replay
       }
     };
 
-    const auto renderDisplayTick = [&](const SBeatStamp& stamp, const double nowSec) {
+    // `nowSec` is game time: the clock less what the game has stood.
+    const auto renderDisplayTick = [&](const CDisplayClock::SItem& item, const double nowSec) {
+      const SBeatStamp& stamp = item.stamp;
       const std::int32_t displayBeat = stamp.kind == EBeatKind::Synthesized ? stamp.beat + stamp.ahead : stamp.beat;
       std::int32_t lead = 0;
       if (!leadZero) {
@@ -1925,7 +1927,7 @@ namespace scfa::predict_replay
         currentShown[id] = cur;
       }
 
-      if (!stamp.advanced) {
+      if (!item.game.advanced) {
         return;
       }
 
@@ -1971,7 +1973,7 @@ namespace scfa::predict_replay
           stepLen = std::hypot(stepX, stepZ);
           step3D = Dist3D(cur, tr.prevShown);
           dYaw = std::abs(WrapAngleDeg(curYaw - tr.prevYawDeg));
-          dBeats = std::max(1.0, static_cast<double>(displayBeat - tr.prevDisplayBeat));
+          dBeats = std::max(1.0, static_cast<double>(item.game.tick - tr.prevGameTick));
         }
         const double velX = stepX / dBeats;
         const double velZ = stepZ / dBeats;
@@ -2169,10 +2171,7 @@ namespace scfa::predict_replay
             const auto cmdIt = lastUnitCmd.find(id);
             const SLastUnitCmd lc = cmdIt != lastUnitCmd.end() ? cmdIt->second : SLastUnitCmd{};
             const bool hasPath = deliveredHasPath.contains(id) && deliveredHasPath[id];
-            if (
-              tr.hasOpenEpisode &&
-              displayBeat - result.episodes[tr.openEpisodeIdx].beatEnd <= std::max(0, cfg.windowBeats)
-            ) {
+            if (tr.hasOpenEpisode && item.game.tick - tr.openEpisodeTick <= std::max(0, cfg.windowBeats)) {
               SAnomalyEpisode& ep = result.episodes[tr.openEpisodeIdx];
               ep.beatEnd = displayBeat;
               ep.severity += tickSeverity;
@@ -2208,6 +2207,7 @@ namespace scfa::predict_replay
               tr.hasOpenEpisode = true;
               result.episodes.push_back(ep);
             }
+            tr.openEpisodeTick = item.game.tick;
           }
         }
 
@@ -2232,7 +2232,7 @@ namespace scfa::predict_replay
         }
 
         tr.prevShown = cur;
-        tr.prevDisplayBeat = displayBeat;
+        tr.prevGameTick = item.game.tick;
         tr.prevStepX = stepX;
         tr.prevStepZ = stepZ;
         tr.prevStepLen = stepLen;
@@ -2254,8 +2254,10 @@ namespace scfa::predict_replay
     std::size_t nextView = 0;
     std::size_t nextSend = 0;
     std::size_t nextAnswer = 0;
+    double stood = 0.0; // seconds the game has stood on the screen
 
     if (leadZero) {
+      CGameTick gameTicks;
       // Exact zero-latency diagnostic mode: deliver each view and command at its beat with displayBeat == newestReal,
       // lead == 0 (bypassing CInterpBuffer depth).
       while (nextView < views.size() || nextSend < sends.size() || nextAnswer < answers.size()) {
@@ -2270,11 +2272,17 @@ namespace scfa::predict_replay
           nextSec = std::min(nextSec, answers[nextAnswer].arrivalSec);
         }
         while (nextView < views.size() && views[nextView].arrivalSec <= nextSec) {
-          const SBeatStamp stamp = applyView(views[nextView++]);
-          renderDisplayTick(stamp, nextSec);
+          const SScheduledView& sv = views[nextView++];
+          applyView(sv);
+          const bool ticked = trace.beats[sv.beatIndex].ticked;
+          gameTicks.OnView(sv.beat, ticked, -1);
+          const SBeatStamp stamp{EBeatKind::Real, sv.beat, sv.beat, true, 0};
+          const CGameTick::SStamp game = gameTicks.Stamp(stamp.tick, stamp.advanced);
+          stood += game.advanced ? 0.0 : beatSec;
+          renderDisplayTick(CDisplayClock::SItem{stamp, game, sv.serverSec, ticked}, nextSec - stood);
         }
         while (nextSend < sends.size() && sends[nextSend].sendSec <= nextSec) {
-          applySend(sends[nextSend++], nextSec);
+          applySend(sends[nextSend++], nextSec - stood);
         }
         while (nextAnswer < answers.size() && answers[nextAnswer].arrivalSec <= nextSec) {
           applyAnswer(answers[nextAnswer++]);
@@ -2288,66 +2296,33 @@ namespace scfa::predict_replay
       }
       end += beatSec * 0.5;
       bool started = false;
-      std::int32_t gameTick = 0;
-      bool lastBeatWasTick = true;
-      double timeSinceLastTick = 0.0;
-
-      const auto takeStamp = [&](const SBeatStamp& stamp) {
-        gameTick = stamp.tick;
-        lastBeatWasTick = stamp.advanced;
-        buffer.OnTaken(stamp, now);
-        renderDisplayTick(stamp, now);
+      CDisplayClock display{buffer};
+      const auto take = [&](const CDisplayClock::SItem& item) {
+        renderDisplayTick(item, now - stood);
       };
 
       while (now <= end) {
         while (nextView < views.size() && views[nextView].arrivalSec <= now) {
-          queue.push_back(SQueuedStamp{applyView(views[nextView++])});
+          const SScheduledView& sv = views[nextView++];
+          applyView(sv);
+          display.OnView(sv.beat, sv.serverSec, sv.arrivalSec, trace.beats[sv.beatIndex].ticked);
         }
         while (nextSend < sends.size() && sends[nextSend].sendSec <= now) {
-          applySend(sends[nextSend++], now);
+          applySend(sends[nextSend++], now - stood);
         }
         while (nextAnswer < answers.size() && answers[nextAnswer].arrivalSec <= now) {
           applyAnswer(answers[nextAnswer++]);
         }
 
         if (!started) {
-          if (!queue.empty() && !buffer.HoldStart()) {
-            takeStamp(queue.front().stamp);
-            queue.pop_front();
-            started = true;
-            timeSinceLastTick = 0.0;
-          }
-          now += frameSec;
-          continue;
-        }
-
-        const double speed = buffer.Skew(now);
-        const double pace = buffer.ServerPace();
-        const double rate = std::clamp(std::pow(kSkewBase, -speed), 1.0 / kSkewMax, kSkewMax) * pace;
-        if (!lastBeatWasTick) {
-          timeSinceLastTick = 1.0;
+          started = display.Start(now, true, take);
         } else {
-          timeSinceLastTick += rate * frameSec / beatSec;
+          const double speed = buffer.Skew(now);
+          const double pace = buffer.ServerPace();
+          const double rate = std::clamp(std::pow(kSkewBase, -speed), 1.0 / kSkewMax, kSkewMax) * pace;
+          (void)display.Frame(now, rate * frameSec / beatSec, take);
         }
-        const std::int32_t tickAtFrameStart = gameTick;
-        const std::int32_t targetTick = gameTick + static_cast<std::int32_t>(std::floor(timeSinceLastTick));
-        for (int applied = 0; applied < 100; ++applied) {
-          if (gameTick >= targetTick) {
-            break;
-          }
-          if (queue.empty()) {
-            if (const std::optional<SBeatStamp> made = buffer.OnUnderrun(now, lastDeliveredTicked); made) {
-              queue.push_back(SQueuedStamp{*made});
-            } else {
-              break;
-            }
-          }
-          const SQueuedStamp qs = queue.front();
-          queue.pop_front();
-          takeStamp(qs.stamp);
-        }
-        const double remainder = timeSinceLastTick - static_cast<double>(gameTick - tickAtFrameStart);
-        timeSinceLastTick = std::clamp(remainder, 0.0, 1.0);
+        stood += display.Standing() ? frameSec : 0.0;
         now += frameSec;
       }
     }

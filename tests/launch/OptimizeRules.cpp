@@ -187,6 +187,7 @@ namespace
          R"(-Wall|-W(undef-prefix|error=undef-prefix).*|-Wno-nonportable-include-path)",
          "for the two libraries that read Microsoft's headers, which the strict rows stop at"},
         {R"(src/CMakeLists\.txt)", R"(-Wno-everything)", "one file reads FFmpeg's headers, which are full of warnings"},
+        {R"(cmake/ScfaGates\.cmake)", R"(/EHsc)", "a program for the build alone, which reports by exceptions"},
         {R"(tests/.*)", R"(.*)", "a test names what it looks for, and nobody plays it"},
       };
       std::vector<Elsewhere> made;
@@ -1558,7 +1559,9 @@ namespace
   {
     constexpr const char* kList = "tests/launch/CMakeLists.txt";
     constexpr const char* kUnseen = "the memory job no longer runs it, and stays green";
-    static const std::regex native(R"(/(CompileProgramTests|GateTests|X87RegistersTests)\.cpp$)");
+    static const std::regex native(
+      R"(/(CompileProgramTests|GateTests|ReleaseCheckTests|SourceGateTests|X87RegistersTests)\.cpp$)"
+    );
     static const std::regex test(R"(\bTEST(?:_F)?\(\s*(\w+),\s*(\w+)\s*\))");
     static const std::regex name(R"(\n  (\w+\.\w+)(?=\n))");
     Breaches breaches;

@@ -15777,7 +15777,7 @@
    "state": "user",
    "class": null,
    "name": "DecreaseBuildCountInQueue",
-   "help": "DecreaseBuildCountInQueue(queueIndex, count)",
+   "help": "DecreaseBuildCountInQueue(queueIndex, count, [factory]) - the factory on show, or the given one (engine addition)",
    "origin": "game",
    "arguments": [
     {
@@ -18075,7 +18075,7 @@
    "state": "user",
    "class": null,
    "name": "FafOnline_Server",
-   "help": "table FafOnline_Server() - the FAF server played on (name, title) and the servers there are, each with the account its kept sign-in is for.",
+   "help": "table FafOnline_Server() - the FAF server played on (name, title) and the servers there are, each with the account its kept sign-in is for. A name with '-ru' is the same server through FAF's relay in Russia.",
    "origin": "scfa-re",
    "since": "2026.11.016",
    "arguments": [],
@@ -18223,7 +18223,7 @@
    "state": "user",
    "class": null,
    "name": "FafOnline_SetServer",
-   "help": "bool, string FafOnline_SetServer(name) - plays on FAF's main or test server from now on.",
+   "help": "bool, string FafOnline_SetServer(name) - plays on FAF's main or test server from now on ('main', 'test'), or on it through FAF's relay in Russia ('main-ru', 'test-ru').",
    "origin": "scfa-re",
    "since": "2026.11.016",
    "arguments": [
@@ -18658,6 +18658,28 @@
   {
    "state": "user",
    "class": null,
+   "name": "GetConsoleVariable",
+   "help": "value GetConsoleVariable(name) - a console variable's value, a number or a boolean; nil when there is none of that name. Engine addition.",
+   "origin": "scfa-re",
+   "since": "next release",
+   "arguments": [
+    {
+     "name": "name",
+     "type": "string",
+     "text": "the variable's name, as in the console"
+    }
+   ],
+   "returns": [
+    {
+     "name": "value"
+    }
+   ],
+   "signature": "notes",
+   "file": "src/moho/sim/UserLuaQueries.cpp"
+  },
+  {
+   "state": "user",
+   "class": null,
    "name": "GetCurrentUIState",
    "help": "state GetCurrentUIState() - returns 'splash', 'frontend' or 'game' depending on the current state of the ui",
    "origin": "game",
@@ -18787,6 +18809,29 @@
    "text": "Describes what is drawn now: the hour, the light, the weather, and the factors on the player's fog, haze and exposure.",
    "example": "local now = GetEnvironment()\nif now.night and now.weather == 'storm' then\n    LOG('a stormy night, hour ' .. now.hour)\nend",
    "file": "src/moho/render/environment/EnvironmentUserLua.cpp"
+  },
+  {
+   "state": "user",
+   "class": null,
+   "name": "GetFactoryQueue",
+   "help": "queue GetFactoryQueue(unit) - what a factory has queued, as a list of { id, count }, without showing it; empty when it has nothing. Engine addition.",
+   "origin": "scfa-re",
+   "since": "next release",
+   "arguments": [
+    {
+     "name": "unit",
+     "type": "UserUnit",
+     "text": "the factory"
+    }
+   ],
+   "returns": [
+    {
+     "name": "queue"
+    }
+   ],
+   "signature": "notes",
+   "text": "`GetCurrentFactoryForQueueDisplay` and `SetCurrentFactoryForQueueDisplay` keep answering for the factory on show.",
+   "file": "src/moho/sim/UserLuaQueries.cpp"
   },
   {
    "state": "user",
@@ -19265,7 +19310,7 @@
    "state": "user",
    "class": null,
    "name": "GetRolloverInfo",
-   "help": "rolloverInfo GetRolloverInfo()",
+   "help": "rolloverInfo GetRolloverInfo([unit]) - the details of the unit under the mouse. Engine addition: with a unit of the player or an ally (of anyone for an observer), its details; nil for other units.",
    "origin": "game",
    "arguments": [],
    "returns": [
@@ -19459,6 +19504,33 @@
   {
    "state": "user",
    "class": null,
+   "name": "GetSurfaceHeight",
+   "help": "number GetSurfaceHeight(x, z) - the height of the ground or of the water above it; nil outside a game. Engine addition.",
+   "origin": "scfa-re",
+   "since": "next release",
+   "arguments": [
+    {
+     "name": "x",
+     "type": "number",
+     "text": "the place's x on the map"
+    },
+    {
+     "name": "z",
+     "type": "number",
+     "text": "the place's z on the map"
+    }
+   ],
+   "returns": [
+    {
+     "type": "number"
+    }
+   ],
+   "signature": "notes",
+   "file": "src/moho/sim/UserLuaQueries.cpp"
+  },
+  {
+   "state": "user",
+   "class": null,
    "name": "GetSystemTime",
    "help": "string GetSystemTime() - returns a formatted string displaying the System time",
    "origin": "game",
@@ -19485,6 +19557,33 @@
    ],
    "signature": "faf",
    "file": "src/moho/sim/UserLuaSession.cpp"
+  },
+  {
+   "state": "user",
+   "class": null,
+   "name": "GetTerrainHeight",
+   "help": "number GetTerrainHeight(x, z) - the ground's height at a place of the map, under any water; nil outside a game. Engine addition.",
+   "origin": "scfa-re",
+   "since": "next release",
+   "arguments": [
+    {
+     "name": "x",
+     "type": "number",
+     "text": "the place's x on the map"
+    },
+    {
+     "name": "z",
+     "type": "number",
+     "text": "the place's z on the map"
+    }
+   ],
+   "returns": [
+    {
+     "type": "number"
+    }
+   ],
+   "signature": "notes",
+   "file": "src/moho/sim/UserLuaQueries.cpp"
   },
   {
    "state": "user",
@@ -19607,6 +19706,39 @@
    ],
    "signature": "faf",
    "file": "src/moho/sim/UserLuaUnits.cpp"
+  },
+  {
+   "state": "user",
+   "class": null,
+   "name": "GetUnitsByCategory",
+   "help": "units GetUnitsByCategory(expression, onlyIdle = false, onlyInView = false) - the player's own units of a category, without selecting them; an empty table when there are none. Engine addition.",
+   "origin": "scfa-re",
+   "since": "next release",
+   "arguments": [
+    {
+     "name": "expression",
+     "type": "string",
+     "text": "category names: a space between two asks for both, a comma for either, such as `LAND MOBILE, NAVAL`"
+    },
+    {
+     "name": "onlyIdle",
+     "type": "boolean",
+     "text": "true for units without orders only"
+    },
+    {
+     "name": "onlyInView",
+     "type": "boolean",
+     "text": "true for units on the screen only"
+    }
+   ],
+   "returns": [
+    {
+     "name": "units"
+    }
+   ],
+   "signature": "notes",
+   "text": "The units are those `UISelectionByCategory` would select; the selection stays as it is.",
+   "file": "src/moho/sim/UserCommandLuaFunctions.cpp"
   },
   {
    "state": "user",
@@ -20323,7 +20455,7 @@
    "state": "user",
    "class": null,
    "name": "IncreaseBuildCountInQueue",
-   "help": "DecreaseBuildCountInQueue(queueIndex, count)",
+   "help": "IncreaseBuildCountInQueue(queueIndex, count, [factory]) - the factory on show, or the given one (engine addition)",
    "origin": "game",
    "arguments": [
     {
@@ -20867,6 +20999,45 @@
   {
    "state": "user",
    "class": null,
+   "name": "IssueBlueprintCommandToUnits",
+   "help": "IssueBlueprintCommandToUnits(units, command, blueprintId, count, clear = false) - IssueBlueprintCommand for these units of the player; the selection stays as it is. Engine addition.",
+   "origin": "scfa-re",
+   "since": "next release",
+   "arguments": [
+    {
+     "name": "units",
+     "type": "UserUnit[]",
+     "text": "units of the player's army; others are left out"
+    },
+    {
+     "name": "command",
+     "type": "string",
+     "text": "the order, such as `UNITCOMMAND_BuildFactory`"
+    },
+    {
+     "name": "blueprintId",
+     "type": "string",
+     "text": "what to build"
+    },
+    {
+     "name": "count",
+     "type": "number",
+     "text": "how many"
+    },
+    {
+     "name": "clear",
+     "type": "boolean",
+     "text": "true to drop the orders they have"
+    }
+   ],
+   "returns": [],
+   "signature": "notes",
+   "text": "FAF's Lua has a function of the same name that selects the units for a moment; it can keep the engine's when there is one.",
+   "file": "src/moho/sim/UserCommandLuaFunctions.cpp"
+  },
+  {
+   "state": "user",
+   "class": null,
    "name": "IssueCommand",
    "help": "IssueCommand(command,[string],[clear])",
    "origin": "game",
@@ -20894,7 +21065,7 @@
    "state": "user",
    "class": null,
    "name": "IssueDockCommand",
-   "help": "IssueDockCommand(clear)",
+   "help": "IssueDockCommand(clear, [units]) - sends the selected aircraft, or the given ones of the player (engine addition), to repair",
    "origin": "game",
    "arguments": [
     {
@@ -21097,6 +21268,39 @@
   {
    "state": "user",
    "class": null,
+   "name": "MoveItemInBuildQueue",
+   "help": "boolean MoveItemInBuildQueue(from, to, [factory]) - moves an item of the queue of the factory on show, or of the given one, to another item's place; the unit in production stays first. False when nothing was sent. Engine addition.",
+   "origin": "scfa-re",
+   "since": "next release",
+   "arguments": [
+    {
+     "name": "from",
+     "type": "integer",
+     "text": "the item to move, from 1"
+    },
+    {
+     "name": "to",
+     "type": "integer",
+     "text": "the item whose place it takes, from 1"
+    },
+    {
+     "name": "factory",
+     "type": "UserUnit",
+     "text": "a factory in place of the one on show"
+    }
+   ],
+   "returns": [
+    {
+     "type": "boolean"
+    }
+   ],
+   "signature": "notes",
+   "text": "An item is a run of orders for one unit type, a row of `GetFactoryQueue`. The unit in production keeps its progress and stays first: an item moved to row 1 comes right behind it, and when row 1 is moved, only the orders after that unit go. The move is sent as orders that the original game knows, so it works in games with other players on it. False in a replay, for a factory of another army, for rows that hold an upgrade, and when nothing would change.",
+   "file": "src/moho/sim/UserLuaUnits.cpp"
+  },
+  {
+   "state": "user",
+   "class": null,
    "name": "OpenURL",
    "help": "OpenURL(string) - open the default browser window to the specified URL",
    "origin": "game",
@@ -21240,7 +21444,7 @@
    "state": "user",
    "class": null,
    "name": "PostDragger",
-   "help": "PostDragger(originFrame, keycode, dragger)\nMake 'dragger' the active dragger from a particular frame. You can pass nil to cancel the current dragger.",
+   "help": "PostDragger(originFrame, keycode, dragger, [owner])\nMake 'dragger' the active dragger from a particular frame. You can pass nil to cancel the current dragger. The drag ends without a callback when the control 'owner' is destroyed.",
    "origin": "game",
    "arguments": [
     {
@@ -21605,6 +21809,29 @@
   {
    "state": "user",
    "class": null,
+   "name": "ScfaAndroid_OpenGameFiles",
+   "help": "bool, string ScfaAndroid_OpenGameFiles() - requests reopening Android's Game files setup screen after the game exits.",
+   "origin": "scfa-re",
+   "since": "next release",
+   "arguments": [],
+   "returns": [
+    {
+     "name": "ok",
+     "type": "boolean",
+     "text": "true when the app accepted the restart request"
+    },
+    {
+     "name": "why",
+     "type": "string",
+     "text": "the reason when it did not; nil otherwise"
+    }
+   ],
+   "signature": "notes",
+   "file": "src/moho/app/NetworkTray.cpp"
+  },
+  {
+   "state": "user",
+   "class": null,
    "name": "ScfaDisk_FileInfo",
    "help": "FileInfo|false ScfaDisk_FileInfo(path) - the engine's DiskGetFileInfo, never cached.",
    "origin": "game",
@@ -21902,14 +22129,14 @@
    "state": "user",
    "class": null,
    "name": "ScfaPhoneShare_State",
-   "help": "table ScfaPhoneShare_State() - {running, apkOnly, stopped, port, pin, phone, sent, filesSent, total, files, hasApk, apkSize, apkSent, apkDownloaded, announcing, addresses}.",
+   "help": "table ScfaPhoneShare_State() - {running, apkOnly, stopped, port, pin, phone, sent, filesSent, total, files, hasApk, apkSize, apkSent, apkDownloaded, activeDownloads, idleSeconds, finished, cancelled, hasPlan, plannedTotal, plannedFiles, announcing, addresses}.",
    "origin": "scfa-re",
    "since": "2026.12.004",
    "arguments": [],
    "returns": [
     {
      "type": "table",
-     "text": "`running`, `stopped`, `port`, `pin`, `phone`, `sent`, `filesSent`, `total`, `files`, `announcing` and `addresses`"
+     "text": "`running`, `apkOnly`, `stopped`, `port`, `pin`, `phone`, `sent`, `filesSent`, `total`, `files`, `hasApk`, `apkSize`, `apkSent`, `apkDownloaded`, `activeDownloads`, `idleSeconds`, `finished`, `cancelled`, `hasPlan`, `plannedTotal`, `plannedFiles`, `announcing` and `addresses`"
     }
    ],
    "signature": "notes",
@@ -22018,6 +22245,22 @@
    ],
    "signature": "notes",
    "file": "src/moho/app/LauncherProfile.cpp"
+  },
+  {
+   "state": "user",
+   "class": null,
+   "name": "ScfaRenderers",
+   "help": "table ScfaRenderers() - the graphics_api values this build can start, such as {'d3d9', 'd3d11', 'd3d12', 'vulkan'}.",
+   "origin": "scfa-re",
+   "since": "next release",
+   "arguments": [],
+   "returns": [
+    {
+     "type": "table"
+    }
+   ],
+   "signature": "help",
+   "file": "src/moho/app/RendererChoice.cpp"
   },
   {
    "state": "user",
@@ -25497,6 +25740,25 @@
   {
    "state": "user",
    "class": "CMauiControl",
+   "name": "SetKeepHidden",
+   "help": "Control:SetKeepHidden(keep) - true: showing the parent leaves this control hidden when a script hid it, and showing this control while its parent is hidden lets it appear together with the parent",
+   "origin": "scfa-re",
+   "since": "next release",
+   "arguments": [
+    {
+     "name": "keep",
+     "type": "boolean",
+     "text": "true to stay hidden when the parent is shown"
+    }
+   ],
+   "returns": [],
+   "signature": "notes",
+   "text": "`Show` on a parent shows its children too, also one the script has hidden itself. With this set, such a child stays hidden until `Show` is called on the child.",
+   "file": "src/moho/ui/CMauiControl.cpp"
+  },
+  {
+   "state": "user",
+   "class": "CMauiControl",
    "name": "SetName",
    "help": "SetName(string)",
    "origin": "game",
@@ -27588,6 +27850,25 @@
   {
    "state": "user",
    "class": "CUIWorldView",
+   "name": "SetIgnoreUnits",
+   "help": "SetIgnoreUnits(bool) - while it is on, no unit counts as under the cursor in this view, so orders go to the ground. Engine addition.",
+   "origin": "scfa-re",
+   "since": "next release",
+   "arguments": [
+    {
+     "name": "ignore",
+     "type": "boolean",
+     "text": "true while units under the cursor don't count"
+    }
+   ],
+   "returns": [],
+   "signature": "notes",
+   "text": "For orders that go to the ground on purpose, such as a forced move, in place of a small `ui_SelectTolerance`.",
+   "file": "src/moho/ui/CUIWorldViewEvents.cpp"
+  },
+  {
+   "state": "user",
+   "class": "CUIWorldView",
    "name": "ShowConvertToPatrolCursor",
    "help": "bool moho.UIWorldView:ShowConvertToPatrolCursor()",
    "origin": "game",
@@ -27811,6 +28092,45 @@
    ],
    "returns": [],
    "signature": "faf",
+   "file": "src/moho/render/camera/CameraImpl.cpp"
+  },
+  {
+   "state": "user",
+   "class": "CameraImpl",
+   "name": "MoveToPosition",
+   "help": "Camera:MoveToPosition(position, [seconds], [zoom], [heading], [pitch]) - moves there and keeps the zoom, heading and pitch that aren't given. Engine addition.",
+   "origin": "scfa-re",
+   "since": "next release",
+   "arguments": [
+    {
+     "name": "position",
+     "type": "Vector",
+     "text": "the place to look at"
+    },
+    {
+     "name": "seconds",
+     "type": "number",
+     "text": "how long the move takes; 0 or left out: at once"
+    },
+    {
+     "name": "zoom",
+     "type": "number",
+     "text": "the new zoom"
+    },
+    {
+     "name": "heading",
+     "type": "number",
+     "text": "the new heading, in radians"
+    },
+    {
+     "name": "pitch",
+     "type": "number",
+     "text": "the new pitch, in radians"
+    }
+   ],
+   "returns": [],
+   "signature": "notes",
+   "text": "What is nil or left out stays as it is.",
    "file": "src/moho/render/camera/CameraImpl.cpp"
   },
   {
@@ -28515,6 +28835,22 @@
   {
    "state": "user",
    "class": "UserUnit",
+   "name": "GetRegenRate",
+   "help": "number UserUnit:GetRegenRate() - the health the unit gets back each second; nil for an enemy's unit. Engine addition.",
+   "origin": "scfa-re",
+   "since": "next release",
+   "arguments": [],
+   "returns": [
+    {
+     "type": "number"
+    }
+   ],
+   "signature": "help",
+   "file": "src/moho/unit/core/UserUnitLua.cpp"
+  },
+  {
+   "state": "user",
+   "class": "UserUnit",
    "name": "GetSelectionSets",
    "help": "table GetSelectionSets() -- get table of all selection sets unit belongs to",
    "origin": "game",
@@ -28660,6 +28996,22 @@
     }
    ],
    "signature": "faf",
+   "file": "src/moho/unit/core/UserUnitLua.cpp"
+  },
+  {
+   "state": "user",
+   "class": "UserUnit",
+   "name": "IsCapturable",
+   "help": "boolean UserUnit:IsCapturable() - whether the unit can be captured now. Engine addition.",
+   "origin": "scfa-re",
+   "since": "next release",
+   "arguments": [],
+   "returns": [
+    {
+     "type": "boolean"
+    }
+   ],
+   "signature": "help",
    "file": "src/moho/unit/core/UserUnitLua.cpp"
   },
   {

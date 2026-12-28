@@ -51,12 +51,13 @@ std::uint64_t moho::PeerBuildMask() noexcept
     PeerFeatureBit(EPeerFeature::SimFixRecord) | PeerFeatureBit(EPeerFeature::QueueOverReclaim) |
     PeerFeatureBit(EPeerFeature::QueueOverDying) | PeerFeatureBit(EPeerFeature::ResourceBonus) |
     PeerFeatureBit(EPeerFeature::BuildFromReach) | PeerFeatureBit(EPeerFeature::UnitRuleFixes) |
-    PeerFeatureBit(EPeerFeature::OrderChecks);
+    PeerFeatureBit(EPeerFeature::OrderChecks) | PeerFeatureBit(EPeerFeature::BalanceFixes);
 #else
   return PeerFeatureBit(EPeerFeature::InstantAssist) | PeerFeatureBit(EPeerFeature::SimFixRecord) |
     PeerFeatureBit(EPeerFeature::QueueOverReclaim) | PeerFeatureBit(EPeerFeature::QueueOverDying) |
     PeerFeatureBit(EPeerFeature::ResourceBonus) | PeerFeatureBit(EPeerFeature::BuildFromReach) |
-    PeerFeatureBit(EPeerFeature::UnitRuleFixes) | PeerFeatureBit(EPeerFeature::OrderChecks);
+    PeerFeatureBit(EPeerFeature::UnitRuleFixes) | PeerFeatureBit(EPeerFeature::OrderChecks) |
+    PeerFeatureBit(EPeerFeature::BalanceFixes);
 #endif
 }
 
@@ -70,6 +71,9 @@ std::uint32_t moho::SimFixesPeerLacks(
   }
   if ((announced & PeerFeatureBit(EPeerFeature::OrderChecks)) == 0u) {
     lacks |= std::uint32_t{1} << std::to_underlying(EScfaSimFix::OrderChecks);
+  }
+  if ((announced & PeerFeatureBit(EPeerFeature::BalanceFixes)) == 0u) {
+    lacks |= std::uint32_t{1} << std::to_underlying(EScfaSimFix::BalanceFixes);
   }
   return lacks;
 }
@@ -121,6 +125,8 @@ const char* moho::PeerFeatureName(
     return "UnitRuleFixes";
   case EPeerFeature::OrderChecks:
     return "OrderChecks";
+  case EPeerFeature::BalanceFixes:
+    return "BalanceFixes";
   }
   return nullptr;
 }

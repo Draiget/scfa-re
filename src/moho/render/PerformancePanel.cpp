@@ -19,11 +19,13 @@
 #include <utility>
 #include <vector>
 
+#include "lua/LuaObject.h"
 #include "moho/app/FetchedFiles.h"
 #include "moho/console/CConCommand.h"
 #include "moho/console/CConFunc.h"
 #include "moho/core/PaceLog.h"
 #include "moho/core/Thread.h"
+#include "moho/misc/StartupHelpers.h"
 #include "moho/render/DynamicResolution.h"
 #include "moho/render/FrameLimiter.h"
 #include "moho/render/PerformanceJson.h"
@@ -181,6 +183,7 @@ namespace moho::perfpanel
       &SetStyle
     );
 
+    Words sSay; ///< the interface's language
     History sHistory;
     std::vector<Row> sRows;
     std::vector<Pair> sPairs;
@@ -888,14 +891,25 @@ namespace moho::perfpanel
       std::optional<Writer> mWriter;
     };
 
+    /** The interface's language, as the profile has it: "us", "de"; empty before it is known. */
+    [[nodiscard]] std::string InterfaceLanguage()
+    {
+      LuaPlus::LuaState* const state = USER_GetLuaState();
+      if (state == nullptr) {
+        return {};
+      }
+      const LuaPlus::LuaObject language = state->GetGlobal("__language");
+      return language.IsString() ? language.GetString() : "";
+    }
+
     /** The widest of these texts: a column of this width does not move when a number in it changes. */
     [[nodiscard]] float Widest(
       const Canvas& canvas,
-      const std::initializer_list<const char*> texts
+      const std::initializer_list<std::string> texts
     )
     {
       float most = 0.0f;
-      for (const char* const text : texts) {
+      for (const std::string& text : texts) {
         most = std::max(most, canvas.Text().Width(text));
       }
       return std::ceil(most);
@@ -909,8 +923,13 @@ namespace moho::perfpanel
     )
     {
       const Writer& writer = canvas.Text();
-      const float labels[2] = {Widest(canvas, {"Limited by", "Sim speed"}), Widest(canvas, {"VRAM", "GPU"})};
-      const float numbers[2] = {Widest(canvas, {"FPS limit", "0 000"}), Widest(canvas, {"00 000"})};
+      const float labels[2] = {
+        Widest(canvas, {sSay("1% low"), sSay("Limited by"), sSay("Sim speed"), sSay("Paused at"), sSay("Ended at")}),
+        Widest(canvas, {"VRAM", "GPU"})
+      };
+      const float numbers[2] = {
+        Widest(canvas, {sSay("FPS limit"), sSay("V-Sync"), "0 000"}), Widest(canvas, {"00 000"})
+      };
       const float units[2] = {Widest(canvas, {"%"}), Widest(canvas, {"MB", "%"})};
       const float half[2] = {
         labels[0] + canvas.gap + numbers[0] + canvas.gap + units[0],
@@ -992,16 +1011,21 @@ namespace moho::perfpanel
       const float between = canvas.Pixels(9.0f); // from one group to the next, with a line in the middle
 
       // ---- columns ----
-      const float labels = Widest(canvas, {"Displayed FPS", "Wait for display", "3D resolution"});
+      // Of all pages: the columns stay where they are when another one opens.
+      float labels = 0.0f;
+      for (const Word& label : Labels()) {
+        labels = std::max(labels, Widest(canvas, {sSay(label.english)}));
+      }
       const float numbers = Widest(canvas, {"000 000"});
       const float units = Widest(canvas, {"MB", "ms", "%"});
-      const float wholes = Widest(canvas, {"/ 000 000", "00.0 / 00 cores", "00.0 / 00.0 ms"});
+      const float wholes =
+        Widest(canvas, {"/ 000 000", sSay.Filled("{1} / {2} cores", {"00.0", "00"}), "00.0 / 00.0 ms"});
       const float bar = canvas.Pixels(54.0f);
       const float base = canvas.pad + labels + canvas.wide + numbers + canvas.gap + units + canvas.pad;
       const Shape shape = ChooseShape(canvas.ScreenWidth(), base, bar + canvas.wide, canvas.wide + wholes);
       float all = 0.0f; // the tabs, each with the room behind it
       for (std::size_t index = 0; index < kPages; ++index) {
-        all += writer.Width(NameOf(static_cast<Page>(index))) + canvas.wide;
+        all += writer.Width(sSay(NameOf(static_cast<Page>(index)))) + canvas.wide;
       }
       const float columns =
         base + (shape.bars ? bar + canvas.wide : 0.0f) + (shape.wholes ? canvas.wide + wholes : 0.0f);
@@ -1046,7 +1070,7 @@ namespace moho::perfpanel
         if (!fits && !open) {
           continue;
         }
-        const std::string name = fits ? NameOf(page) : std::string(NameOf(page)) + " \u00bb";
+        const std::string name = fits ? sSay(NameOf(page)) : sSay(NameOf(page)) + " \u00bb";
         const float end = x + writer.Width(name);
         if (open) {
           canvas.Fill(x, line - canvas.thick + canvas.hair, end, line + canvas.hair, sStyle.glow);
@@ -1405,11 +1429,12 @@ namespace moho::perfpanel
       return;
     }
     if (sRows.empty()) {
-      sPairs = BuildCompact(*sReading);
+      sSay = Words(InterfaceLanguage());
+      sPairs = BuildCompact(*sReading, sSay);
     }
     if (const Page page = OpenPage(); sRows.empty() || page != sShownPage) {
       sShownPage = page; // a chosen tab is there at once, not with the next change of the numbers
-      sRows = BuildRows(*sReading, page);
+      sRows = BuildRows(*sReading, page, sSay);
     }
 
     Canvas canvas(*batcher, screenWidth);

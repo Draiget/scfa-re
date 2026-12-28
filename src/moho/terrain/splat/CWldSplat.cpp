@@ -574,8 +574,9 @@ namespace moho
         }
       }
     }
-    // Added in our engine implementation: a game on our server gives splats no end tick and relies on these handles. A
-    // splat with an end tick of its own keeps it, so an ordinary game does not change.
+    // Added in our engine implementation: a game on our server relies on these handles for a splat that came with no
+    // end tick (its end was past this client's clock). A splat with an end tick of its own keeps it, so an ordinary
+    // game does not change.
     for (auto* splatIt = mSplats.begin(); left != 0U && splatIt != mSplats.end(); ++splatIt) {
       CWldSplat* const splat = *splatIt;
       if (splat->mRemoveTick <= 0 && take(splat->mDecalHandle)) {

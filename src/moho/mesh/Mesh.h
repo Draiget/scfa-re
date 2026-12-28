@@ -45,6 +45,7 @@ namespace moho
   class ID3DRenderTarget;
   class ID3DDepthStencil;
   class Shadow;
+  struct ShadowTileCovered;
   struct ShaderVar;
   enum EEntityType : std::uint32_t;
   struct Vector4f;
@@ -837,6 +838,10 @@ namespace moho
       const GeomCamera3& camera,
       const std::vector<SavedBucket>& saved
     );
+
+    /// Added in our engine implementation (ren_ShadowTileOnce): takes the instances whose shadow a finer tile holds
+    /// out of `meshes`.
+    void LeaveOutCovered(const ShadowTileCovered& covered);
 
     /**
      * Renders one mesh instance with one thumbnail camera into the caller- provided color/depth targets: clears + binds

@@ -7,6 +7,7 @@
 # Paths are relative to src/. ${SCFA_DEPENDENCIES_DIR} is the dependencies/
 # tree (FX11's sources compile into the engine directly).
 
+include("${CMAKE_CURRENT_LIST_DIR}/platform/sdl/scripted-input/sources.cmake")
 set(SCFA_ENGINE_SOURCES
   scfa/core/algorithms/Cluster.cpp
   scfa/core/algorithms/MD5.cpp
@@ -491,6 +492,7 @@ set(SCFA_ENGINE_SOURCES
   moho/sim/UserLuaUi.cpp
   moho/sim/UserLuaSession.cpp
   moho/sim/UserLuaArmies.cpp
+  moho/sim/UserLuaQueries.cpp
   moho/app/WRefEditDialog.cpp
   moho/sim/UserCommandIssue.cpp
   moho/ui/UserQueueReorder.cpp
@@ -539,6 +541,7 @@ set(SCFA_ENGINE_SOURCES
   moho/sim/SimDriverNetworkStats.cpp
   moho/sim/SimWorkerOrder.cpp
   moho/sim/SimWorkerPool.cpp
+  moho/sim/DesyncDump.cpp
   moho/sim/DesyncRecorder.cpp
   moho/sim/DesyncTelemetry.cpp
   moho/sim/CrashUpload.cpp
@@ -807,6 +810,7 @@ set(SCFA_ENGINE_SOURCES
   moho/render/PerformancePanel.cpp
   moho/render/PerformanceNetwork.cpp
   moho/render/PerformanceReading.cpp
+  moho/render/PerformanceWords.cpp
   moho/mesh/MeshBoneEffectPatch.cpp
   moho/mesh/MeshBoneTextureSwitch.cpp
   moho/mesh/HardwareMeshBatch.cpp
@@ -1105,6 +1109,7 @@ set(SCFA_ENGINE_SOURCES
   moho/ui/CScriptLazyVar.cpp
   moho/ui/UiLazyVar.cpp
   moho/ui/UiFactoryQueue.cpp
+  moho/ui/UiGameEvents.cpp
   moho/unit/core/IUnit.cpp
   moho/ui/CMauiControlTypeInfo.cpp
   moho/ui/EMauiEventTypeTypeInfo.cpp
@@ -1262,6 +1267,7 @@ set(SCFA_ENGINE_SOURCES
   moho/app/LanShare.cpp
   moho/app/LauncherPhoneShare.cpp
   moho/app/LauncherProfile.cpp
+  moho/app/RendererChoice.cpp
   moho/app/LauncherUpdates.cpp
   moho/app/MapGenerator.cpp
   moho/app/ModFolder.cpp
@@ -1319,7 +1325,7 @@ set(SCFA_ENGINE_SOURCES
   platform/Processors.cpp
   platform/sdl/WindowSdl.cpp
   platform/sdl/ToolWindow.cpp
-  platform/sdl/TestInput.cpp
+  ${SCFA_SCRIPTED_INPUT_SOURCES}
   platform/sdl/MemorySdl.cpp
   platform/sdl/PowerSdl.cpp
   platform/windows/ProcessorsWindows.cpp

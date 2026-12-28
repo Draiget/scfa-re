@@ -18,7 +18,7 @@ cbuffer WreckGroundConstants : register(b0)
     float4 Sun;       // towards the sun; 1 when SunOnGround is there
     float4 SunLight;  // the sun's light on a surface that faces it; cells along a scorch's side
     float4 SkyLight;  // the light in shadow
-    float4 Ground;    // snow height, piece half length limit, minimum half length in pixels, piece scale
+    float4 Ground;    // snow height, piece half length limit, minimum half length in pixels
 };
 
 struct Wreck
@@ -26,13 +26,13 @@ struct Wreck
     float2 at;      // middle on the ground, xz
     float heat;     // 1 as it is made, 0 once cold
     float seed;     // 0..1
-    float4 shape;   // scorch radius and strength, or piece scatter: half spans, angle, count
+    float4 shape;   // scorch radius and strength, or piece scatter: half spans, angle, half length
 };
 
 StructuredBuffer<Wreck> Wrecks : register(t0);
 
 #define SCORCH_REACH 2.1
-#define PIECE_VERTS 60
+#define PIECES_PER_GROUP 4u
 
 struct ScorchVertex
 {
@@ -134,36 +134,32 @@ struct PieceVertex
     float4 position : SV_Position;
     float3 fromEye : TEXCOORD0;
     float3 local : TEXCOORD1;               // on the piece, -1..1
-    nointerpolation float2 piece : TEXCOORD2; // heat, seed
+    nointerpolation float3 piece : TEXCOORD2; // heat, seed, relative half length
 };
 
 // A torn piece of plate: a thin bent bar whose corners are pulled about, lying on the ground.
 PieceVertex PieceVS(uint vertex : SV_VertexID, uint instance : SV_InstanceID)
 {
+    // The two bent top faces come first. At a distance we submit just these same twelve vertices.
     static const uint3 kQuad[10] = { // corners: x step 0..2, y 0..1, z 0..1, packed as x + 3y + 6z; a, then a's two neighbours
-        uint3(0, 1, 6), uint3(1, 2, 7), uint3(3, 9, 4), uint3(4, 10, 5), uint3(0, 3, 1), uint3(1, 4, 2),
+        uint3(3, 9, 4), uint3(4, 10, 5), uint3(0, 1, 6), uint3(1, 2, 7), uint3(0, 3, 1), uint3(1, 4, 2),
         uint3(6, 7, 9), uint3(7, 8, 10), uint3(0, 6, 3), uint3(2, 5, 8)};
-    const uint each = (uint)SkyLight.w;
-    const Wreck wreck = Wrecks[(uint)Field.w + instance / each];
-    const uint number = instance % each;
+    const Wreck wreck = Wrecks[(uint)Field.w + instance / PIECES_PER_GROUP];
+    const uint number = instance % PIECES_PER_GROUP;
     PieceVertex result;
     result.position = float4(0.0, 0.0, -2.0, 1.0);
     result.fromEye = 0.0;
     result.local = 0.0;
     result.piece = 0.0;
-    if ((float)number >= wreck.shape.w) {
-        return result;
-    }
     const float own = Hash(float3(number, wreck.seed * 173.0, 3.0));
     const float4 pick = float4(Hash(float3(number, wreck.seed * 91.0, 5.0)), Hash(float3(number, wreck.seed * 57.0, 7.0)),
                                Hash(float3(number, wreck.seed * 131.0, 9.0)), Hash(float3(number, wreck.seed * 37.0, 11.0)));
-    // Small fragments travel farther. Scatter in the hull's own axes, with a different turn for each wreck.
-    const float large = pick.x * pick.x;
-    const float2 halfSpan = wreck.shape.xy;
-    const float size = min(Ground.y, Ground.w * sqrt(halfSpan.x * halfSpan.y)) * lerp(0.32, 1.0, large);
+    const float size = wreck.shape.w * lerp(0.74, 1.0, pick.x);
+    const float large = size / Ground.y;
+    // Scatter along the hull's own axes, leaving the heaviest plates near the sides.
     float2 way;
-    sincos(wreck.seed * 6.2831853 + (float)number * 2.399963 + (pick.y - 0.5) * 1.7, way.y, way.x);
-    const float2 offset = way * halfSpan * lerp(1.64, 0.95, pick.x) * lerp(0.80, 1.14, pick.z);
+    sincos(wreck.seed * 6.2831853 + (float)number * 2.399963 + (pick.y - 0.5) * 1.25, way.y, way.x);
+    const float2 offset = way * wreck.shape.xy * (lerp(1.23, 1.98, pick.z) - 0.17 * large);
     float2 axis;
     sincos(wreck.shape.z, axis.y, axis.x);
     const float2 xz = wreck.at + axis * offset.x + float2(-axis.y, axis.x) * offset.y;
@@ -183,7 +179,11 @@ PieceVertex PieceVS(uint vertex : SV_VertexID, uint instance : SV_InstanceID)
     result.local = local;
     const float3 pull = float3(Hash(float3(index, own * 71.0, 1.0)), Hash(float3(index, own * 83.0, 2.0)), Hash(float3(index, own * 59.0, 4.0))) - 0.5;
     // Thin strips and bent plates, with a torn end. Keep the middle low enough to touch the ground.
-    float3 shape = local * float3(1.0, 0.07 + 0.07 * pick.w, lerp(0.22, 0.62, pick.y)) + pull * float3(0.45, 0.09, 0.36);
+    float3 shape = local * float3(1.0, 0.07 + 0.07 * pick.w, lerp(0.25, 0.67, pick.y)) + pull * float3(0.45, 0.09, 0.36);
+    // Taper one end and shear one corner back, keeping the top and sides joined.
+    const float tip = max(local.x, 0.0);
+    shape.z *= 1.0 - tip * (0.10 + 0.45 * own);
+    shape.x -= 0.48 * tip * max(0.0, local.z * (pick.w * 2.0 - 1.0));
     shape.y += abs(local.x) * (pick.z - 0.28) * 0.4 + shape.z * (pick.w - 0.5) * 0.65;
     float2 r;
     sincos(own * 6.2831853, r.y, r.x);
@@ -191,7 +191,7 @@ PieceVertex PieceVS(uint vertex : SV_VertexID, uint instance : SV_InstanceID)
     const float3 world = centre + shape * visibleSize;
     result.position = mul(float4(world, 1.0), ViewProjection);
     result.fromEye = world - Eye.xyz;
-    result.piece = float2(saturate(wreck.heat * 1.7 - 0.7 - 0.35 * (1.0 - large) * own), own);
+    result.piece = float3(saturate(wreck.heat * 1.7 - 0.7 - 0.35 * (1.0 - large) * own), own, large);
     return result;
 }
 
@@ -201,15 +201,18 @@ float4 PiecePS(PieceVertex input) : SV_Target
     const float3 toEye = -normalize(input.fromEye);
     normal = dot(normal, toEye) < 0.0 ? -normal : normal;
     const float seed = input.piece.y;
-    const float3 p = input.local * 3.0 + seed * 50.0;
-    const float worn = Noise(p.xz * 1.7 + p.y, 5.0) * 0.6 + Noise(p.xz * 5.0 + p.y, 9.0) * 0.4;
-    // A dark oxidised face, with bare steel catching the light at a broken edge.
-    const float edge = smoothstep(0.72, 1.0, input.local.x) * smoothstep(0.27, 0.68, worn);
-    float3 albedo = lerp(float3(0.025, 0.024, 0.023), float3(0.11, 0.106, 0.10), smoothstep(0.26, 0.73, worn));
-    albedo = lerp(albedo, float3(0.19, 0.20, 0.22), edge);
+    // Wider patches of exposed metal and short streaks along the tear. Keep contrast in shadow.
+    const float2 p = input.local.xz + seed * 31.0;
+    const float worn = Noise(p * 1.9 + input.local.y, 5.0) * 0.65 + Noise(p * float2(3.0, 9.0), 9.0) * 0.35;
+    // A small chip exposes proportionally more bare metal than a broad panel.
+    const float rim = max(input.local.x, abs(input.local.z) * 0.88);
+    const float edge = smoothstep(0.48 + 0.20 * input.piece.z, 1.0, rim) * smoothstep(0.22, 0.65, worn);
+    const float3 steel = lerp(float3(0.20, 0.22, 0.24), float3(0.24, 0.21, 0.18), seed);
+    float3 albedo = lerp(float3(0.043, 0.042, 0.04), steel, smoothstep(0.22, 0.72, worn));
+    albedo = lerp(albedo, float3(0.35, 0.37, 0.39), edge);
     const float sun = SunAt(int2(input.position.xy), ViewRect, Sun.w);
     const float3 light = SkyLight.rgb * (0.7 + 0.3 * normal.y) + SunLight.rgb * (sun * saturate(dot(normal, Sun.xyz)));
-    const float shine = pow(saturate(dot(normal, normalize(Sun.xyz + toEye))), 24.0) * sun * edge;
+    const float shine = pow(saturate(dot(normal, normalize(Sun.xyz + toEye))), 14.0) * sun * edge;
     float3 colour = albedo * light + SunLight.rgb * shine * 0.14;
     // glows from one torn end inwards
     const float hot = saturate(input.piece.x * 1.6 - (1.0 - input.local.x) * 0.45 - worn * 0.4);

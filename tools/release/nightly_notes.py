@@ -132,7 +132,7 @@ def newer_processor_lines(tag, sums):
 
 
 def tested_line():
-    """The FAF game versions the release was tested on, from zips/release.json (tools/release/release_manifest.py)."""
+    """The FAF game versions the release was tested on, from zips/release.json (tools/release/check/Manifest.h)."""
     if not os.path.isfile("zips/release.json"):
         return None
     with open("zips/release.json", encoding="utf-8") as f:

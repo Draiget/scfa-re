@@ -12,14 +12,21 @@ Prints what the file holds: samples, own units, contacts, commands per minute by
   - a contact with its health while not in sight now (no 0x08);
   - a known fake (0x20) without a blueprint;
   - a command out of beat order;
-  - an own unit whose id doesn't carry the focus army.
+  - an own unit whose id doesn't carry the focus army;
+  - from version 5: a wreck or rock that turned up after the start, away from everything the team sees, or one gone
+    that wasn't known;
+  - the economy or a ping of an army that isn't an ally, or the target of another team's nuke;
+  - a game without fog of war, whose player saw the whole map;
+  - no end line: the recording was cut short.
 
 Pairing views with decisions: a command's "b" is the beat it ran in, and a line holds the commands up to its
 own beat, so its view already shows them running. The view a command was decided on is an earlier line's.
 
-Row layouts (format versions 3 and 4):
+Version 5 adds what the team sees and shares; its fields are listed in src/headless/BotTeamView.h.
+
+Row layouts (format versions 3 to 5):
   own:      [id, bp, x, y, z, health, maxHealth, fraction, busy, workProgress, state]
-            state (version 4, only when something in it is set) is an object; its fields are listed
+            state (from version 4, only when something in it is set) is an object; its fields are listed
             in src/headless/BotObservation.h.
   contacts: [id, bp|null, icon|null, generic, x, y, z, reconFlags, health|null, maxHealth|null, army|null]
             generic is the generic icon's class: structure, land, naval, air or other.
@@ -39,6 +46,8 @@ RECON_LOS_EVER = 0x10
 RECON_KNOWN_FAKE = 0x20
 SHOWN_MAP_WIDE = 0x100  # not a recon flag: the writer's mark for visibility mode MapPlayableRect
 BLIP_KIND = 3
+VISION_CELLS = 64  # "vision", "water" and the sensors are that many rows of that many bits
+START_BEATS = 10  # the first sample from here on still tells of the map's own props, known without having been seen
 
 # Contact row columns.
 C_ID, C_BP, C_ICON, C_GENERIC, C_X, C_Y, C_Z, C_FLAGS, C_HEALTH, C_MAXHEALTH, C_ARMY = range(11)
@@ -66,8 +75,8 @@ def read(path):
                 samples.append(record)
     if header is None:
         raise SystemExit(f"{path}: no header line")
-    if header.get("version") not in (3, 4):
-        raise SystemExit(f"{path}: format version {header.get('version')}, this reader reads 3 and 4")
+    if header.get("version") not in (3, 4, 5):
+        raise SystemExit(f"{path}: format version {header.get('version')}, this reader reads 3 to 5")
     return header, samples, end
 
 
@@ -95,9 +104,59 @@ def mobile_blueprints(directory):
     return result
 
 
+def seen(vision, size, x, z):
+    """Whether the team sees some of the vision cell that holds (x, z), which the file rounds to a tenth."""
+    for dx in (-0.05, 0.05):
+        for dz in (-0.05, 0.05):
+            column = min(max(int((x + dx) * VISION_CELLS / size[0]), 0), VISION_CELLS - 1)
+            row = min(max(int((z + dz) * VISION_CELLS / size[1]), 0), VISION_CELLS - 1)
+            bits = int(vision[row * VISION_CELLS // 4 : (row + 1) * VISION_CELLS // 4], 16)
+            if bits >> (VISION_CELLS - 1 - column) & 1:
+                return True
+    return False
+
+
+def check_team(header, samples):
+    """Version 5: every wreck written after the start, or gone, was in the team's sight; only the team tells."""
+    problems = []
+    known, size, sight, team, started = {}, None, {}, [], False
+    for sample in samples:
+        beat = sample["beat"]
+        size, team = sample.get("size", size), sample.get("team", team)
+        sight.update((key, sample[key]) for key in ("vision", "water") if key in sample)
+        if sample.get("fog") is False:
+            problems.append(f"beat {beat}: no fog of war, the player saw the whole map")
+        told = {int(army) for army in sample.get("allies", {})} | {ping[0] for ping in sample.get("pings", [])}
+        if not told <= set(team) - {header["army"]}:
+            problems.append(f"beat {beat}: armies {sorted(told)} tell something, the team is {team}")
+        problems.extend(
+            f"beat {beat}: the target of army {launch[0]}'s nuke, the team is {team}"
+            for launch in sample.get("nuke", [])
+            if len(launch) > 1 and launch[0] not in team
+        )
+        if len(sight) < 2:
+            problems.append(f"beat {beat}: no vision yet")
+            continue
+        props = sample.get("props", {})
+        rows = [(prop[0], prop, "new") for prop in props.get("add", []) if started]
+        started = started or beat >= START_BEATS
+        for prop_id in props.get("gone", []):
+            if prop_id in known:
+                rows.append((prop_id, known.pop(prop_id), "gone"))
+            else:
+                problems.append(f"beat {beat}: prop {prop_id} is gone, never known")
+        for prop_id, prop, what in rows:
+            if not seen(sight["water" if len(prop) > 4 else "vision"], size, prop[1], prop[2]):
+                problems.append(f"beat {beat}: prop {prop_id} {what} at {prop[1]}, {prop[2]}, out of the team's sight")
+        known.update((prop[0], prop) for prop in props.get("add", []))
+    return problems
+
+
 def check(header, samples, end, mobile):
     army = header["army"]
-    problems = []
+    problems = check_team(header, samples) if header["version"] >= 5 else []
+    if end is None:
+        problems.append("no end line: the recording was cut short")
     last_beat = -1
     for sample in samples:
         beat = sample["beat"]
@@ -156,6 +215,19 @@ def summary(header, samples, end):
     ]
     if states:
         lines.insert(3, f"own-unit state fields: {dict(states.most_common())}")
+    if header["version"] >= 5:
+        props = [s["props"] for s in samples if "props" in s]
+        last_start = next((s["beat"] for s in samples if s["beat"] >= START_BEATS), 0)
+        start = sum(len(s["props"].get("add", [])) for s in samples if s["beat"] <= last_start and "props" in s)
+        lines.insert(
+            3,
+            f"props: {start} at the start, {sum(len(p.get('add', [])) for p in props) - start} added or changed later, "
+            f"{sum(len(p.get('gone', [])) for p in props)} gone; vision changed in "
+            f"{sum('vision' in s for s in samples)} samples, radar in {sum('radar' in s for s in samples)}, sonar in "
+            f"{sum('sonar' in s for s in samples)}; allies' economy in {sum('allies' in s for s in samples)}; "
+            f"nuke launches {sum(len(s.get('nuke', [])) for s in samples)}; "
+            f"pings {sum(len(s.get('pings', [])) for s in samples)}",
+        )
     for name, count in by_type.most_common(15):
         lines.append(f"  {name}: {count}")
     return "\n".join(lines)

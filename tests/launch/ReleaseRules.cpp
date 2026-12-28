@@ -16,6 +16,7 @@ namespace
   constexpr const char* kAndroid = "cmake/launch/release/android.cmake";
   constexpr const char* kMac = "cmake/launch/release/macos.cmake";
   constexpr const char* kTypeface = "the interface would show another typeface and say nothing";
+  constexpr const char* kLicences = "the licences of the libraries ask for their text with each copy of the game";
   constexpr const char* kNightly = ".github/workflows/nightly-release.yml";
   constexpr const char* kSlower =
     "the game that people download would be built with other settings than those that are tested and fastest, and "
@@ -30,7 +31,7 @@ namespace
     {kRelease,
      "scfa_package",
      "scfa_run",
-     {"tools/release/check_version.py", "--tag", "${tag}", "${programs}"},
+     {"tools/release/Release.cmake", "version", "${tag}", "${programs}"},
      "a game that does not report its release never updates itself"},
     {kRelease,
      "scfa_release_processors",
@@ -81,7 +82,7 @@ namespace
     {kWindows,
      "scfa_release_pack",
      "scfa_run",
-     {"tools/release/check_embedded_data.py", "--data", "data/scfa"},
+     {"tools/release/Release.cmake", "embedded-data"},
      "the game could hold other data than the sources"},
     {kLinux,
      "scfa_release_pack",
@@ -91,13 +92,21 @@ namespace
     {kLinux,
      "scfa_release_pack",
      "scfa_run",
-     {"tools/release/linux/elf_glibc_versions.py", "--report"},
+     {"tools/release/Release.cmake", "glibc", "report"},
      "the installer would not start on the oldest systems that players have"},
     {kAndroid,
      "scfa_release_pack",
      "scfa_release_has",
      {"lib/arm64-v8a/libscfa_client.so", "lib/arm64-v8a/libdxcompiler.so", "assets/engine/scfa-lua.nx2"},
      "Gradle packs what it finds, and does not say what it did not find"},
+    {kWindows, "scfa_release_pack", "scfa_release_has_licences", {"${folder}/licenses", "windows"}, kLicences},
+    {kLinux, "scfa_release_pack", "scfa_release_has_licences", {"${folder}/licenses", "linux"}, kLicences},
+    {kAndroid, "scfa_release_pack", "scfa_release_has_licences", {"${folder}/assets/licenses", "android"}, kLicences},
+    {kMac,
+     "scfa_release_pack",
+     "scfa_release_has_licences",
+     {"${folder}/${app}.app/Contents/Resources/licenses", "macos"},
+     kLicences},
     {kAndroid, "scfa_release_pack", "scfa_release_has_typeface", {"assets/engine/scfa-ui.nx2"}, kTypeface},
     {kLinux, "scfa_release_pack", "scfa_release_has_typeface", {"scfa-ui.nx2"}, kTypeface},
     {kMac, "scfa_release_pack", "scfa_release_has_typeface", {"${app}.app/Contents/Resources/scfa-ui.nx2"}, kTypeface},

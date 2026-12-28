@@ -130,14 +130,16 @@ namespace scfa::headless
       nullptr; // with `keyframeEvery`: files by the beat they restore, across runs
     bool tearDown =
       false; // shut the session down at the end, as `WLD_Teardown`, instead of leaving it to the process exit
-    int checksumPeriod = 0;   // when > 0: `sim_ChecksumPeriod` for this run (0 = the default)
-    int replayLead = -1;      // when >= 0: `sim_ReplayLead` for this run
-    int paceMs = 0;           // when > 0: one beat per this many ms, as a live game plays (0 = as fast as it can)
-    int timeoutMinutes = 180; // wall-clock limit for the whole run
+    bool playMissingFixes = false; // play a recording with sim fixes this build doesn't have; else it is refused
+    int checksumPeriod = 0;        // when > 0: `sim_ChecksumPeriod` for this run (0 = the default)
+    int replayLead = -1;           // when >= 0: `sim_ReplayLead` for this run
+    int paceMs = 0;                // when > 0: one beat per this many ms, as a live game plays (0 = as fast as it can)
+    int timeoutMinutes = 180;      // wall-clock limit for the whole run
     // Added in our engine implementation (the game's sim-speed probe, issue #779, headless/SimProbe.h):
     moho::CWldSessionLoaderImpl* loader = nullptr;             // when set: loads the map with it, not the game's loader
     const std::atomic<bool>* stop = nullptr;                   // when set: the run ends at the first beat it reads true
     std::vector<moho::SSimLoadRecord>* loadTraceOut = nullptr; // when set: the load records, as `loadTracePath` writes
+    std::string language; // issue #720: the session's language, for a `loader` whose loads don't set one
   };
 
   struct SReplayResult

@@ -1,8 +1,8 @@
 {
   "version": "next",
-  "date": "2026-12-27",
+  "date": "2026-12-28",
   "previous": "2026.12.005",
-  "commit": "1e9fe8bbe3f31dcd89c3a334860b8154b26c4ad5",
+  "commit": "e079670b39ae7bb7fbf5682c65d46c56105b7d0f",
   "areas": [
     {
       "name": "Speed",
@@ -51,6 +51,41 @@
           "commits": [
             "1e9fe8bbe"
           ]
+        },
+        {
+          "type": "faster",
+          "text": "Large games no longer stutter for a moment when units get an order for a large area.",
+          "commits": [
+            "5acf6a733"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "HDR lighting takes less of the graphics card's time while few range rings and selected units are in view.",
+          "commits": [
+            "692677af9"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Ray-traced ambient light, bounce light and the lamps take less of the graphics card's time.",
+          "commits": [
+            "2def1cb93"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Sun shafts and height fog take less of the graphics card's time.",
+          "commits": [
+            "001fd63b0"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Shadows take less of the processor's time where many units are in view.",
+          "commits": [
+            "571413723"
+          ]
         }
       ]
     },
@@ -79,6 +114,33 @@
           "text": "Messages that take another player's units without asking are ignored in new games, once every player's game has this check.",
           "commits": [
             "b36e07ccd"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Tanks ordered together with large aircraft keep close formation, and nobody can teleport outside the playable area.",
+          "commits": [
+            "cbe1e30f3"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "A damaged model or animation file in a mod no longer crashes the game; the log names the file instead.",
+          "commits": [
+            "e25f3da51"
+          ],
+          "pulls": [
+            1000
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "A mod script that returns a number as text no longer gives each player another value, which caused a desync.",
+          "commits": [
+            "14acac435"
+          ],
+          "pulls": [
+            993
           ]
         }
       ]
@@ -323,6 +385,87 @@
           "commits": [
             "49d0f9228"
           ]
+        },
+        {
+          "type": "fixed",
+          "text": "A second press on pause while the game is already pausing is ignored, and a hosted map is found when its folder name ends with a version.",
+          "commits": [
+            "5742c320e"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "A factory's queue shows the right units at once after you drag an entry to another place.",
+          "commits": [
+            "e43ff2f70"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "In games with AIs, the Connectivity window and the dialog for quiet players show each player's own faction, colour and defeat, no longer an AI's.",
+          "commits": [
+            "606f6f30d"
+          ],
+          "pulls": [
+            1301
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "The launcher and lobby fill the whole screen, and with Remastered look on, the lobby's exit question matches it.",
+          "commits": [
+            "19aba2759"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "On phones and high-resolution displays, a new profile keeps the interface size of the display, and the Profile Manager fits on small screens.",
+          "commits": [
+            "6c13f484e"
+          ],
+          "pulls": [
+            1296
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "The score table's frame grows and shrinks with the UI scale when you change it during a match.",
+          "commits": [
+            "9e96188e3"
+          ],
+          "pulls": [
+            1207
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "The log window no longer opens outside the screen after a monitor was disconnected.",
+          "commits": [
+            "afa902cdb"
+          ],
+          "pulls": [
+            1286
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Keys such as ü, ß and # on keyboards of other languages work in the game and in the key settings.",
+          "commits": [
+            "53a6ce3d2"
+          ],
+          "pulls": [
+            1200
+          ]
+        },
+        {
+          "type": "new",
+          "text": "The performance panel is in your language now, no longer in English only.",
+          "commits": [
+            "9e97a666c"
+          ],
+          "pulls": [
+            1223
+          ]
         }
       ]
     },
@@ -443,6 +586,67 @@
           "commits": [
             "7165b7918"
           ]
+        },
+        {
+          "type": "fixed",
+          "text": "In games on a game server, the game clock no longer runs on while the game is paused",
+          "commits": [
+            "f247d0018"
+          ],
+          "pulls": [
+            1284
+          ]
+        },
+        {
+          "type": "new",
+          "text": "The launcher can reach FAF through its relay in Russia, for networks where FAF hangs. It is the same server, account and games.",
+          "commits": [
+            "ad873cf8f"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "The lobby list reaches our servers by the same route as FAF, and the account menu shows which route is in use.",
+          "commits": [
+            "4b4a51c3b"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "With FAF's next release, a custom game with Random Map starts again: the lobby kept choosing another map every two seconds.",
+          "commits": [
+            "a406b0f06"
+          ],
+          "pulls": [
+            1300
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "On Android, and wherever the game runs without the FAF client: downloaded mods no longer disappear after a restart when the game isn't in English. Those that were lost come back.",
+          "commits": [
+            "ba8c6735d"
+          ],
+          "pulls": [
+            1302
+          ]
+        },
+        {
+          "type": "new",
+          "text": "The launcher's account and FAF server menus are short and tick the server and connection in use.",
+          "commits": [
+            "5078afdc9"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "Android: scan a QR code to copy the game from your PC, keep the files in a folder of your own, and check and repair them with one tap.",
+          "commits": [
+            "e079670b3"
+          ],
+          "pulls": [
+            1293
+          ]
         }
       ]
     },
@@ -551,6 +755,76 @@
           "pulls": [
             1267
           ]
+        },
+        {
+          "type": "fixed",
+          "text": "Small wrecks leave visible pieces of torn metal that thin out as you zoom away.",
+          "commits": [
+            "c2339ed15"
+          ],
+          "pulls": [
+            1280
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "The first group of units destroyed on Direct3D 12 causes a shorter pause.",
+          "commits": [
+            "c2339ed15"
+          ],
+          "pulls": [
+            1280
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "HDR lighting now also works with a Render resolution below 100 percent.",
+          "commits": [
+            "ea99962ab"
+          ],
+          "pulls": [
+            1288
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Grass no longer covers ground decals with a Render resolution below 100 percent.",
+          "commits": [
+            "ea99962ab"
+          ],
+          "pulls": [
+            1288
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Waves break around the bows of moving ships, wakes build up with speed, and foam on the shore breaks into patches.",
+          "commits": [
+            "ce90a61c3"
+          ],
+          "pulls": [
+            1283
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Compiled shaders are kept for the next start even when the disk was full or the file was in use for a moment.",
+          "commits": [
+            "c6bdb03c3"
+          ],
+          "pulls": [
+            1013
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "On Linux, macOS and Android, Direct3D is no longer offered, and a game set to it starts again.",
+          "commits": [
+            "f2ebd408f"
+          ],
+          "pulls": [
+            1184
+          ]
         }
       ]
     },
@@ -610,6 +884,26 @@
           "pulls": [
             1249
           ]
+        },
+        {
+          "type": "fixed",
+          "text": "The game clock on the server dashboard no longer runs on while a game is paused.",
+          "commits": [
+            "4d90b2454"
+          ],
+          "pulls": [
+            1299
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "After a game with carried players, you can play the next one without restarting the game.",
+          "commits": [
+            "5fcb211b2"
+          ],
+          "pulls": [
+            717
+          ]
         }
       ]
     },
@@ -655,7 +949,7 @@
       "entries": [
         {
           "type": "new",
-          "text": "**10 new Lua functions** for mods and interface scripts: `CLobby:FetchFromPeer`, `CMauiControl:SetDrawApart`, `FafGameFiles_InstallMod`, `FafLibrary_BugReportInfo`, `FafLibrary_SendBugReport`, `FafLibrary_ShowBugReports`, `ScfaLanShare_Give`, `ScfaLanShare_State` and 2 more. [What each one does](https://github.com/Draiget/scfa-re/blob/master/docs/reference/lua-added.md).",
+          "text": "**24 new Lua functions** for mods and interface scripts: `CameraImpl:MoveToPosition`, `CLobby:FetchFromPeer`, `CMauiControl:SetDrawApart`, `CMauiControl:SetKeepHidden`, `CUIWorldView:SetIgnoreUnits`, `FafGameFiles_InstallMod`, `FafLibrary_BugReportInfo`, `FafLibrary_SendBugReport` and 16 more. [What each one does](https://github.com/Draiget/scfa-re/blob/master/docs/reference/lua-added.md).",
           "made": "lua"
         },
         {
@@ -676,6 +970,34 @@
           ],
           "pulls": [
             1177
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "New console variable `ren_HdrUiRect` limits the marking of the interface in an HDR frame to the pixels it can cover.",
+          "commits": [
+            "692677af9"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "New console variable `ren_LightLayerQuads` lets four neighbouring pixels share the reads of the light layer.",
+          "commits": [
+            "2def1cb93"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "New console variable `ren_AtmosphereQuads` lets four neighbouring pixels share the reads of the height fog.",
+          "commits": [
+            "001fd63b0"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "New console variable `ren_ShadowTileOnce` leaves a unit out of the coarser shadow tiles when a finer one holds its whole shadow.",
+          "commits": [
+            "571413723"
           ]
         }
       ]
@@ -812,6 +1134,16 @@
           ],
           "pulls": [
             1265
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "A game set up for two monitors starts properly on one when the second is not connected.",
+          "commits": [
+            "daac56613"
+          ],
+          "pulls": [
+            1043
           ]
         }
       ]

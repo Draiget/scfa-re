@@ -1,12 +1,14 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "moho/net/CClientManagerImpl.h"
+#include "moho/sim/EmbeddedSim.h"
 #include "moho/sim/SimDriver.h"
 #include "moho/sim/SimKeyframe.h"
 #include "moho/sim/SimSpeedTrace.h"
 #include "moho/sim/CWldSessionPrivate.h"
 #include "moho/core/PaceLog.h"
 #include "moho/ui/CUIWorldMesh.h"
+#include "moho/ui/UiGameEvents.h"
 #include "moho/sim/CBackgroundTaskControl.h"
 #include "moho/sim/CWldMap.h"
 #include "moho/sim/STIMap.h"
@@ -192,13 +194,15 @@ namespace moho
 
     // Added in our engine implementation (issues #216, #218): the desync dump's header names the
     // map, the game mods and the session kind; telemetry is sent for live multiplayer games
-    // only.
-    CDesyncRecorder::SetSessionInfo(
-      mMapName.c_str(),
-      sessionLaunchInfo != nullptr ? sessionLaunchInfo->mGameMods.c_str() : "",
-      IsReplay,
-      IsMultiplayer
-    );
+    // only. Issue #720: beside an embedded player the recorder is that player's, which has the sim.
+    if (!SIM_EmbeddedRuns()) {
+      CDesyncRecorder::SetSessionInfo(
+        mMapName.c_str(),
+        sessionLaunchInfo != nullptr ? sessionLaunchInfo->mGameMods.c_str() : "",
+        IsReplay,
+        IsMultiplayer
+      );
+    }
 
     if (const LaunchInfoBase* const launchInfo = sessionLaunchInfo.get(); launchInfo != nullptr) {
       // One null army slot per launch-info army: the run has to exist before
@@ -825,8 +829,21 @@ namespace moho
     }
   }
 
+  bool CWldSession::IsPausedOrPausing() const noexcept
+  {
+    if (IsReplay) {
+      return mReplayIsPaused != 0u;
+    }
+    return (mRequestingPauseState != 0u ? mRequestingPause : mSessionPauseStateA) != 0u;
+  }
+
   void CWldSession::RequestPause()
   {
+    // Added in our engine implementation: a paused game takes no second request.
+    if (IsPausedOrPausing()) {
+      return;
+    }
+
     std::int32_t commandCookie = 0;
     ISTIDriver* const simDriver = sSimDriver.get();
     if (IsReplay) {
@@ -1525,6 +1542,7 @@ namespace moho
 
     // A focus-army change moves the listener, and the outgoing selection belongs
     // to an army we may no longer be allowed to see - so it is dropped wholesale.
+    const int previousFocusArmy = FocusArmy;
     if (beat.mFocusArmy != FocusArmy) {
       FocusArmy = beat.mFocusArmy;
       USER_GetSound()->SetListenerArmy(ArmyAtIndexOrNull(userArmies, FocusArmy));
@@ -1570,6 +1588,13 @@ namespace moho
     {
       const scfa::gal::CpuProfileScope profileSyncTable("BeatSyncTable");
       HandSyncToUi(beat);
+    }
+    if (previousFocusArmy != FocusArmy) {
+      UI_CallGameEvent(mState, "OnFocusArmyChanged", [&](lua_State* const luaState) {
+        lua_pushnumber(luaState, static_cast<float>(previousFocusArmy < 0 ? -1 : previousFocusArmy + 1));
+        lua_pushnumber(luaState, static_cast<float>(FocusArmy < 0 ? -1 : FocusArmy + 1));
+        return 2;
+      });
     }
     {
       const scfa::gal::CpuProfileScope profileOnSync("BeatOnSync");

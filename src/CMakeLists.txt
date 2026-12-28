@@ -132,7 +132,8 @@ target_include_directories(scfa_engine PUBLIC
 target_link_libraries(scfa_engine PUBLIC scfa_codegen)
 # The application shell (src/platform/shell) over SDL3, and the developer windows' Dear ImGui
 # (issues #407, #412).
-target_link_libraries(scfa_engine PUBLIC SDL3::SDL3-static scfa_imgui_sdl)
+add_subdirectory(platform/sdl/scripted-input/device)
+target_link_libraries(scfa_engine PUBLIC SDL3::SDL3-static scfa_imgui_sdl scfa_scripted_mouse_source)
 # The game's own peer links (moho/net/NetlinkPeers.cpp, native mode, issue #274; client only).
 target_link_libraries(scfa_engine PUBLIC scfa_netlink)
 # The in-game launcher's FAF sign-in and lobby (moho/app/OnlineLauncher.cpp, a client file).
@@ -458,7 +459,9 @@ add_executable(headless ${_scfa_headless_sources})
 # The game has the replay player too: `/replaykeyframes` (moho/sim/ReplayTimeline.cpp).
 set(_scfa_main_replay_player ${_scfa_headless_sources})
 list(REMOVE_ITEM _scfa_main_replay_player headless/HeadlessEntry.cpp)
-target_sources(scfa_main PRIVATE ${_scfa_main_replay_player} headless/GameEntry.cpp)
+# SimulateInGame.cpp: a simulating PC's part on threads of the game (net_CarryInProcess), empty without
+# SCFA_HEADLESS_LIVE.
+target_sources(scfa_main PRIVATE ${_scfa_main_replay_player} headless/GameEntry.cpp headless/SimulateInGame.cpp)
 if(SCFA_TARGET_ARCH STREQUAL "x64")
   set_target_properties(headless PROPERTIES OUTPUT_NAME headless_x64)
 endif()
@@ -551,6 +554,27 @@ if(SCFA_SERVER_MODE)
     set_target_properties(headless_live PROPERTIES OUTPUT_NAME headless_live_x64)
   endif()
 endif()
+
+# --- The simulation's calls of the system's math ---------------------------------------------
+# As in cmake/ScfaPosix.cmake: neither the game nor another program with the simulation is built while its objects call
+# sin, cos and the like of Windows outside the list. The list is the other systems' too, where the same call would be the
+# one that leaves the others' game. clang-cl takes no intermediate code, which most objects are, and clang does.
+include("${PROJECT_SOURCE_DIR}/cmake/ScfaGates.cmake")
+include("${PROJECT_SOURCE_DIR}/cmake/ScfaMathCheck.cmake")
+get_filename_component(_scfa_llvm_bin "${CMAKE_CXX_COMPILER}" DIRECTORY)
+# MatrixPortable.cpp is an object of each program (scfa_sim, above): the check has one of its own.
+add_library(scfa_sim_matrix_checked OBJECT EXCLUDE_FROM_ALL "${CMAKE_CURRENT_SOURCE_DIR}/scfa/gal/MatrixPortable.cpp")
+target_link_libraries(scfa_sim_matrix_checked PRIVATE scfa_sim_settings)
+set(_scfa_checked_objects ${_scfa_sim_objects} "$<TARGET_OBJECTS:scfa_sim_matrix_checked>")
+scfa_math_check(scfa_sim_libm_gate "${_scfa_llvm_bin}/llvm-nm.exe" "${_scfa_llvm_bin}/llvm-objdump.exe"
+  "${_scfa_llvm_bin}/clang.exe" _scfa_checked_objects)
+set(_scfa_programs "")
+foreach(_scfa_program headless scfa_main server headless_live) # each alone: nobody builds headless for the others
+  if(TARGET ${_scfa_program})
+    list(APPEND _scfa_programs ${_scfa_program})
+  endif()
+endforeach()
+scfa_need_math_check(scfa_sim_libm_gate ${_scfa_programs})
 
 # --- scfa_server_probe (docs/servers/CLIENT_SERVER.md) -----------------------------------------
 # Real-socket player stand-in for automated server-mode and `--predict` testing on Windows (same sources as Linux

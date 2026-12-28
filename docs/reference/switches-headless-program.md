@@ -9,7 +9,7 @@ Each switch with the first sentence of its row. The whole row, with its measurem
 | `--any-mod-version` | A replay's header names each sim mod by uid and by folder, and the game loads whatever that folder holds<br><sub>Default: off</sub> |
 | `--blueprint-order file` | Writes `ordinal blueprint-id` for every blueprint in the order the game rules loaded them, to compare the load order between platforms |
 | `--bone-stats file` | For every unit the sim publishes a pose for, counts the bones whose local transform changed since the unit's previous beat (exactly, and beyond 0.001 units / 0.0001 in a quaternion component) |
-| `--bot-obs file`<br>`--bot-obs-every n` | With `--focus <army>`: training data for a bot that plays as that army's player (`src/headless/BotObservation.h`)<br><sub>Default: —, 10</sub> |
+| `--bot-obs file`<br>`--bot-obs-every n` | Server-mode build, with `--focus <army>`: training data for a bot that plays as that army's player (`src/headless/BotObservation.h`)<br><sub>Default: —, 10</sub> |
 | `--changeset-check` | Server-mode build; not with `--oracle-check` (both observe the sync walk)<br><sub>Default: off</sub> |
 | `--checksum-period n` | `sim_ChecksumPeriod` for this run<br><sub>Default: the game's (50)</sub> |
 | `--command-check` | Server-mode build. Every command message the sim's decoder receives is also decoded by a second decoder into a `CMarshaller` (the sending half a remote client uses) and the message it builds is compared with the ...<br><sub>Default: off</sub> |
@@ -44,6 +44,7 @@ Each switch with the first sentence of its row. The whole row, with its measurem
 | `--pace <ms>` | One beat per this many ms, as a live game plays (100 is speed 0), to run games side by side<br><sub>Default: off</sub> |
 | `--parallel-views` | With `--view-frames` or `--view-bench`: every army's view (its rebuilt packet, then its frame, oracle filter and id map; `src/remote/ViewPackets.h`, `ViewFrames.h`) is built on the sim's workers (`/simworkers`), one ...<br><sub>Default: off</sub> |
 | `--path-spelling file` | Linux only. Writes one line, `asked<TAB>on disk`, for each path the shim found on disk only by ignoring case (each pair once) |
+| `--play-missing-fixes` | Plays a recording that needs sim fixes or flow-field pathing this build doesn't have |
 | `--pose-budget-kbps <n>` | With `--seats-listen` or `--view-bench`: as the server's `--pose-budget-kbps`<br><sub>Default: 0 (none)</sub> |
 | `--pose-camera <x,z,half>` | With `--view-bench --focus <army>`: that army's client reports a top-down camera over the square (as `scfa_server_probe --camera-at`), which orders its pose lane under `--pose-budget-kbps`<br><sub>Default: none</sub> |
 | `--pose-check` | With `--seats-listen`: each view's pose lane is applied to a copy of what its client holds (a whole unit replaces its bones, a change adds to them), and every held unit the view doesn't owe a pose is compared with the ...<br><sub>Default: off</sub> |

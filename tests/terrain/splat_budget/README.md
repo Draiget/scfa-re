@@ -38,7 +38,7 @@ Coverage:
   default/invalid views leaving backoff untouched, and thread-local isolation.
 - A view's budget snapshot remaining fixed until the next prepare call.
 - `CDecalManager::RemoveDecals`: a removal id ends a splat without an end tick
-  (a game on our server) and leaves one with an end tick alone.
+  (as a game on our server may send) and leaves one with an end tick alone.
 
 These are native budget/container tests, not end-to-end terrain collector or
 atlas tests. Restart and sparse-output scenarios call the production budget

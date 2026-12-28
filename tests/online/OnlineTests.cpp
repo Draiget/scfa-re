@@ -1504,6 +1504,11 @@ TEST(
   EXPECT_EQ(page.totalPages, 7);
   EXPECT_EQ(page.totalRecords, 201);
   EXPECT_EQ(scfa::online::ReplayDownloadUrl("https://replay.example", "12345"), "https://replay.example/12345");
+  EXPECT_EQ(
+    scfa::online::ReplayFileUrl("https://c.example", "28260512"),
+    "https://c.example/replays/0/28/26/5/28260512.fafreplay"
+  );
+  EXPECT_EQ(scfa::online::ReplayFileUrl("https://c.example", "../1"), "");
 
   scfa::online::ModQuery mods;
   mods.name = "supreme economy";

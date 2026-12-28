@@ -328,6 +328,8 @@ end
 --- peer-to-peer lobby always goes ahead. Until the server answers, the lobby keeps running (its ping thread walks
 --- gameInfo.PlayerOptions:pairs() every second), so on a game server the host's game info is made whole again as soon
 --- as the launch is sent, as a joiner's lobby rebuilds the host's flat game info (GameInfo.CreateGameInfo).
+--- Each hook of TryLaunch in this file hands on all it gets: FAF's lobby calls it again by itself once a random map is
+--- chosen, and says so in its second argument (FAForever/fa#7524).
 do
     local function RestoreGameInfo()
         if gameInfo and gameInfo.PlayerOptions and gameInfo.PlayerOptions.pairs == nil then
@@ -339,8 +341,8 @@ do
         if type(launch) ~= 'function' then
             error('TryLaunch is not a function here')
         end
-        TryLaunch = function(skipNoObserversCheck)
-            launch(skipNoObserversCheck)
+        TryLaunch = function(...)
+            launch(unpack(arg))
             if rawget(_G, 'ServerLobbySession') then
                 local restored, why = pcall(RestoreGameInfo)
                 if not restored then
@@ -403,7 +405,7 @@ do
         if type(launch) ~= 'function' then
             error('TryLaunch is not a function here')
         end
-        TryLaunch = function(skipNoObserversCheck)
+        TryLaunch = function(...)
             local options = gameInfo and gameInfo.GameOptions
             local peers = lobbyComm and lobbyComm.GetPeers and lobbyComm:GetPeers() or {}
             for _, option in simOptions do
@@ -414,7 +416,7 @@ do
                     return
                 end
             end
-            launch(skipNoObserversCheck)
+            launch(unpack(arg))
         end
     end)
     if not wrapped then
@@ -1228,14 +1230,14 @@ do
 
     if type(TryLaunch) == 'function' and LanShare() then
         local launch = TryLaunch
-        TryLaunch = function(skipNoObserversCheck)
+        TryLaunch = function(...)
             local names = LanShare().Waiting(ThisLobby(), gameInfo.GameMods or {})
             if table.getn(names) > 0 then
                 local T = import('/scfa/modules/lua/ui/launcher/lang.lua').T
                 AddChatText(T('The game waits for the sim mods of %s.', table.concat(names, ', ')))
                 return
             end
-            launch(skipNoObserversCheck)
+            launch(unpack(arg))
         end
     end
 
@@ -1433,13 +1435,13 @@ do
         if type(tryLaunch) ~= 'function' then
             error('TryLaunch is not a function here')
         end
-        TryLaunch = function(skipNoObserversCheck)
+        TryLaunch = function(...)
             local r = rotation
             if r and lobbyComm == r.room and r.advertised then
                 RestoreTitle(r)
                 r.held = true
             end
-            tryLaunch(skipNoObserversCheck)
+            tryLaunch(unpack(arg))
         end
         launchGuarded = true
     end)
@@ -1615,7 +1617,7 @@ do
         end
 
         local tryLaunch = TryLaunch
-        TryLaunch = function(skipNoObserversCheck)
+        TryLaunch = function(...)
             if Restore.Active() then
                 local wrong = Restore.Check(L)
                 if not wrong then
@@ -1628,7 +1630,7 @@ do
                     return
                 end
             end
-            tryLaunch(skipNoObserversCheck)
+            tryLaunch(unpack(arg))
         end
 
         -- Test switches, once the host's lobby is up (FAF's UpdateGame runs then). Restore.Start keeps the save's
@@ -2507,7 +2509,7 @@ do
         end
 
         local launch = TryLaunch
-        TryLaunch = function(skipNoObserversCheck)
+        TryLaunch = function(...)
             if IsOn() then
                 local peers = lobbyComm and lobbyComm.GetPeers and lobbyComm:GetPeers() or {}
                 local missing = ScfaPlayersWithout('ResourceBonus', peers)
@@ -2517,7 +2519,7 @@ do
                     return
                 end
             end
-            launch(skipNoObserversCheck)
+            launch(unpack(arg))
         end
 
         if ScfaLobbyApi then

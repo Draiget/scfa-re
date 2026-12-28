@@ -83,6 +83,9 @@ namespace moho
     UnitRuleFixes = 19,
     /// Every build since the order checks: this client's sim has `EScfaSimFix::OrderChecks`, recorded in the same way.
     OrderChecks = 20,
+    /// Every build since the balance fixes: this client's sim has `EScfaSimFix::BalanceFixes`. A host that switches
+    /// them on (`sim_FixBalance`) plays without them when a player's build doesn't announce this.
+    BalanceFixes = 21,
   };
 
   /// The feature's name as the lobby script sees it in `CLobby.GetPeers`' `features` table; nullptr for a bit this

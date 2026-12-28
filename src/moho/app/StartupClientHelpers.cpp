@@ -15,6 +15,7 @@
 #include "platform/PictureSizes.h"
 #include "platform/Window.h"
 #include "moho/movie/sfd/IndependentSfdBackend.h"
+#include "moho/misc/CommandLineWords.h"
 #include "moho/misc/StartupHelpers.h"
 #include "moho/app/CScApp.h"
 #include "moho/app/DefaultSize.h"
@@ -519,7 +520,9 @@ int moho::cfunc_GetCommandLineArgL(
   }
 
   fa::vector<fa::string> optionValues;
-  const bool foundOption = CFG_GetArgOption(optionText, static_cast<std::uint32_t>(requestedArgCount), &optionValues);
+  // Changed in our engine implementation: the next option is no value, so `/clan /country` has no clan.
+  const bool foundOption = CFG_GetArgOption(optionText, static_cast<std::uint32_t>(requestedArgCount), &optionValues) &&
+    (requestedArgCount != 1 || optionValues.empty() || !IsOptionWord(optionValues[0].c_str()));
 
   LuaPlus::LuaObject result(state);
   if (foundOption) {
@@ -1790,11 +1793,10 @@ void moho::USER_EnsureDocumentDirectories()
   }
 }
 
-/**
- * Returns user documents path suffix:
- * `<Documents>\\My Games\\<Company>\\<Product>\\`.
- */
-fa::string moho::USER_GetAppDocDir()
+/** `<Documents>\\<games>\\<Company>\\<Product>\\`; nothing without a Documents folder. */
+static fa::string ProductDocDir(
+  const std::string_view games
+)
 {
   fa::string outDir;
 
@@ -1805,13 +1807,27 @@ fa::string moho::USER_GetAppDocDir()
 
   outDir = scfa::STR_WideToUtf8(documentsPath);
   outDir.push_back('\\');
-  (void)outDir.append(moho::Loc(moho::USER_GetLuaState(), "<LOC Engine0020>My Games").view());
+  (void)outDir.append(games);
   outDir.push_back('\\');
-  (void)outDir.append(APP_GetCompanyName().view());
+  (void)outDir.append(moho::APP_GetCompanyName().view());
   outDir.push_back('\\');
-  (void)outDir.append(APP_GetProductName().view());
+  (void)outDir.append(moho::APP_GetProductName().view());
   outDir.push_back('\\');
   return outDir;
+}
+
+/**
+ * Returns user documents path suffix:
+ * `<Documents>\\My Games\\<Company>\\<Product>\\`.
+ */
+fa::string moho::USER_GetAppDocDir()
+{
+  return ProductDocDir(moho::Loc(moho::USER_GetLuaState(), "<LOC Engine0020>My Games").view());
+}
+
+fa::string moho::USER_GetVaultDir()
+{
+  return ProductDocDir("My Games");
 }
 
 /**

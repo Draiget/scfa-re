@@ -615,7 +615,7 @@ table FafOnline_Server()
 
 *Interface · since 2026.11.016 · [source](../../../src/moho/app/OnlineLauncher.cpp)*
 
-The FAF server played on (name, title) and the servers there are, each with the account its kept sign-in is for.
+The FAF server played on (name, title) and the servers there are, each with the account its kept sign-in is for. A name with '-ru' is the same server through FAF's relay in Russia.
 
 **Returns**
 
@@ -716,7 +716,7 @@ boolean, string FafOnline_SetServer( string name )
 
 *Interface · since 2026.11.016 · [source](../../../src/moho/app/OnlineLauncher.cpp)*
 
-Plays on FAF's main or test server from now on.
+Plays on FAF's main or test server from now on ('main', 'test'), or on it through FAF's relay in Russia ('main-ru', 'test-ru').
 
 **Arguments**
 

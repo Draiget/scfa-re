@@ -44,14 +44,14 @@ class ReleaseWorkflow(unittest.TestCase):
 
     def test_the_packages_are_checked_before_they_are_signed(self):
         release = jobs()["release"]
-        for script in ("tools/release/check_version.py", "tools/release/check_embedded_data.py"):
-            check = release.index(script)
-            self.assertLess(check, release.index("release-sign"), script)
-            self.assertLess(check, release.index("gh release create"), script)
+        for name in ("unproved", "version", "embedded-data"):
+            check = release.index("run: cmake -P tools/release/Release.cmake %s " % name)
+            self.assertLess(check, release.index("release-sign"), name)
+            self.assertLess(check, release.index("gh release create"), name)
 
     def test_the_windows_packages_are_compared_with_the_engine_data(self):
         # Issue #700: the data is in the exe, so no loose copy that could differ lies beside it.
-        self.assertIn("--data data/scfa zips/scfa-engine-*-x64*.zip zips/scfa-engine-*-x86*.zip", jobs()["release"])
+        self.assertIn("embedded-data zips/scfa-engine-*-x64*.zip zips/scfa-engine-*-x86*.zip", jobs()["release"])
 
     def test_only_the_mac_job_may_fail(self):
         # Without its app a release is still one for everybody else; without another package it is none.

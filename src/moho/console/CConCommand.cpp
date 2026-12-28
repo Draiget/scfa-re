@@ -749,7 +749,8 @@ void moho::RegisterConCommand(
 }
 
 /**
- * Removes one command from the global map and warns when the key is unknown.
+ * Removes one command from the global map and warns when the key is unknown. A command that was refused as a duplicate
+ * leaves the entry of the first one.
  */
 void moho::UnregisterConCommand(
   CConCommand& command
@@ -769,7 +770,9 @@ void moho::UnregisterConCommand(
     return;
   }
 
-  registry.commandsByName.erase(it);
+  if (it->second == &command) {
+    registry.commandsByName.erase(it);
+  }
 }
 
 /**
@@ -927,6 +930,9 @@ namespace
 {
   // Added in our engine implementation: constant-initialised, so static initialisation order can't reset it.
   moho::UnknownCommandHandler gUnknownCommandHandler = nullptr;
+
+  // Aliases and Lua can re-enter the void dispatcher. A receipt observes only failures on this thread.
+  constinit thread_local std::uint64_t tDispatchFailures = 0;
 } // namespace
 
 void moho::CON_SetUnknownCommandHandler(
@@ -978,9 +984,11 @@ void moho::ExecuteConsoleCommandText(
 )
 {
   if (commandText == nullptr || commandText[0] == '\0') {
+    ++tDispatchFailures;
     return;
   }
 
+  bool dispatched = false;
   fa::string pending(commandText);
   while (!pending.empty()) {
     fa::vector<fa::string> parsedTokens;
@@ -988,12 +996,14 @@ void moho::ExecuteConsoleCommandText(
     CON_ParseCommand(pending.c_str(), parsedTokens, remainder);
 
     if (!parsedTokens.empty()) {
+      dispatched = true;
       CConCommand* const command = CON_FindCommand(parsedTokens[0].c_str());
       if (command != nullptr) {
         // A failing command is logged and the chain carries on (runtime_error).
         try {
           command->Handle(parsedTokens);
         } catch (const fa::runtime_error& error) {
+          ++tDispatchFailures;
           scfa::Warnf("Failed to run console command %s: %s", commandText, error.what());
         }
       } else {
@@ -1011,6 +1021,7 @@ void moho::ExecuteConsoleCommandText(
           gUnknownCommandHandler == nullptr || ::GetCurrentThreadId() != THREAD_GetMainThreadId() ||
           !gUnknownCommandHandler(parsedTokens)
         ) {
+          ++tDispatchFailures;
           CON_Printf("No such console command \"%s\"", parsedTokens[0].c_str());
         }
       }
@@ -1020,6 +1031,9 @@ void moho::ExecuteConsoleCommandText(
       break;
     }
     pending = remainder;
+  }
+  if (!dispatched) {
+    ++tDispatchFailures;
   }
 }
 
@@ -1031,6 +1045,25 @@ void moho::CON_Execute(
 )
 {
   ExecuteConsoleCommandText(commandText);
+}
+
+void moho::CON_ExecuteLuaChunk(
+  const char* const scriptText,
+  LuaPlus::LuaState* const state
+)
+{
+  if (scriptText == nullptr || scriptText[0] == '\0' || !SCR_LuaDoString(scriptText, state)) {
+    ++tDispatchFailures;
+  }
+}
+
+bool moho::CON_TryExecute(
+  const char* commandText
+)
+{
+  const auto before = tDispatchFailures;
+  ExecuteConsoleCommandText(commandText);
+  return before == tDispatchFailures;
 }
 
 /**

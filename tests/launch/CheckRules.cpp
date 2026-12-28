@@ -470,7 +470,7 @@ namespace
       SCOPED_TRACE(file + (": " + to));
       ExpectFound(JobsWithAnotherCondition, Planted(Checkout(), file, from, to), file, part);
     };
-    const char* const small = ".github/workflows/netmodel.yml";
+    const char* const small = ".github/workflows/simspeed.yml";
     const char* const parts = ".github/workflows/x87-reference.yml";
     const char* const trusted = ".github/workflows/docs.yml";
     const std::string own = "\n    if: " + condition + "\n";
