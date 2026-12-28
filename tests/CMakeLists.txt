@@ -1009,12 +1009,16 @@ add_subdirectory(vulkan)
 #
 #   cmake --build --preset clang-x64-release --target scfa_water_tests
 add_executable(scfa_water_tests EXCLUDE_FROM_ALL water/WaterEffectPatchTests.cpp
+               water/WaterNoiseTests.cpp
                ${CMAKE_SOURCE_DIR}/src/moho/terrain/water/WaterEffectPatch.cpp
                ${CMAKE_SOURCE_DIR}/src/moho/terrain/water/WaterReflectionPatch.cpp)
 target_include_directories(scfa_water_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
 target_compile_definitions(scfa_water_tests PRIVATE SCFA_WATER_HD_FX="${CMAKE_SOURCE_DIR}/data/scfa/effects/water_hd.fx")
 target_compile_features(scfa_water_tests PRIVATE cxx_std_20)
 target_link_libraries(scfa_water_tests PRIVATE gtest_main)
+if(SCFA_PLATFORM_WINDOWS)
+  target_link_libraries(scfa_water_tests PRIVATE d3d11 d3dcompiler) # WaterNoiseTests.cpp runs its HLSL
+endif()
 
 add_test(NAME water_effect_patch COMMAND scfa_water_tests)
 

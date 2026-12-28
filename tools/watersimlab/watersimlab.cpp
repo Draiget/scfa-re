@@ -35,6 +35,7 @@
 #include "../../src/moho/terrain/water/WaterHull.h"
 #include "../../src/moho/terrain/water/WaterImpact.h"
 #include "../../src/moho/terrain/water/WaterSimParams.h"
+#include "../../src/moho/terrain/water/WaterWaves.h"
 #include "../../src/moho/terrain/water/WaterSourceGate.h"
 #include "../../src/moho/terrain/water/WaterSourceMask.h"
 
@@ -53,6 +54,7 @@ namespace
   {
     float a[4], b[4], c[4], d[4], e[4], f[4], g[4]; // g: the domain table (zero: no domains)
     moho::water::WaterSourceMask mask;
+    moho::water::WaveTable waves; // of the seed in d[2]
   };
 
   std::string ReadFile(
@@ -1052,6 +1054,7 @@ void LookCS(uint3 id : SV_DispatchThreadID)
     k.d[0] = half;
     k.d[1] = openSea ? 0.0f : 0.01f * static_cast<float>(args.shoreWave);
     k.d[2] = static_cast<float>(args.seed);                                        // half extent, shore wave factor
+    k.waves = moho::water::MakeWaveTable(k.d[2]);
     k.d[3] = moho::water::kCapillary * 0.01f * static_cast<float>(args.capillary); // dispersion
     k.e[0] = static_cast<float>(hw);
     k.e[1] = static_cast<float>(hh);
