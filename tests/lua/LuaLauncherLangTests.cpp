@@ -454,7 +454,8 @@ namespace
     }
 
     for (const LangSpec& spec : kLanguages) {
-      const std::string modExpr = std::string("langModules['/scfa/modules/lua/ui/launcher/lang/") + spec.code + ".lua']";
+      const std::string modExpr =
+        std::string("langModules['/scfa/modules/lua/ui/launcher/lang/") + spec.code + ".lua']";
       Run("keys = {} for key in " + modExpr + ".Strings do table.insert(keys, key) end");
       std::map<std::string, std::vector<std::string>> table;
       const int count = static_cast<int>(Num("return table.getn(keys)"));
@@ -463,9 +464,13 @@ namespace
         const std::string key = Str("return keys[" + index + "]");
         std::vector<std::string>& forms = table[key];
         if (Bool("return type(" + modExpr + ".Strings[keys[" + index + "]]) == 'table'")) {
-          EXPECT_EQ(Num("return table.getn(" + modExpr + ".Strings[keys[" + index + "]])"), static_cast<double>(spec.pluralForms))
-            << spec.code << ": " << key;
-          const int formCount = static_cast<int>(Num("return table.getn(" + modExpr + ".Strings[keys[" + index + "]])"));
+          EXPECT_EQ(
+            Num("return table.getn(" + modExpr + ".Strings[keys[" + index + "]])"),
+            static_cast<double>(spec.pluralForms)
+          ) << spec.code
+            << ": " << key;
+          const int formCount =
+            static_cast<int>(Num("return table.getn(" + modExpr + ".Strings[keys[" + index + "]])"));
           for (int form = 1; form <= formCount; ++form) {
             forms.push_back(
               Str("return " + modExpr + ".Strings[keys[" + index + "]][" + std::to_string(form) + "] or ''")
@@ -495,8 +500,8 @@ namespace
           }
           if (use.plural && spec.pluralForms > 0) {
             EXPECT_EQ(found->second.size(), static_cast<std::size_t>(spec.pluralForms))
-              << spec.code << " " << use.where << ": N() key \"" << text << "\" must be a table of "
-              << spec.pluralForms << " forms";
+              << spec.code << " " << use.where << ": N() key \"" << text << "\" must be a table of " << spec.pluralForms
+              << " forms";
           }
           if (!checked.insert(text).second) {
             continue;

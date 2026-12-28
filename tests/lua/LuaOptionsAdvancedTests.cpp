@@ -331,7 +331,9 @@ namespace
     EXPECT_EQ(Str("return tips.options_hdr.description"), Str("return help.Translated('hdr')"));
     EXPECT_NE(Str("return tips.options_hdr.description"), "English tip");
     EXPECT_EQ(Str("return tips.options_hdr.title"), Str("return help.Title('hdr')"));
-    EXPECT_EQ(Str("return tips.options_factory_preorders.description"), Str("return help.Translated('factory_preorders')"));
+    EXPECT_EQ(
+      Str("return tips.options_factory_preorders.description"), Str("return help.Translated('factory_preorders')")
+    );
     EXPECT_EQ(Str("return tips.options_custom_tip_row.description"), "Custom tip"); // no French text: its tip
     EXPECT_EQ(Str("return tips.options_vsync.description"), "FAF's own text");
   }
@@ -367,13 +369,9 @@ namespace
       Bool("local text = Tooltips.options_splat_budget_tier.description return text ~= '' and text ~= english")
     );
     EXPECT_EQ(
-      Str("return Tooltips.options_replay_keyframe_budget.title"),
-      Str("return help.Title('replay_keyframe_budget')")
+      Str("return Tooltips.options_replay_keyframe_budget.title"), Str("return help.Title('replay_keyframe_budget')")
     );
-    EXPECT_EQ(
-      Str("return Tooltips.options_secondary_adapter.title"),
-      "<LOC OPTIONS_0147>Secondary Adapter"
-    );
+    EXPECT_EQ(Str("return Tooltips.options_secondary_adapter.title"), "<LOC OPTIONS_0147>Secondary Adapter");
     // without the help module: the entry's own text
     Run("helpBroken = true");
     EXPECT_EQ(Str("return Tooltips.options_display_monitor.title"), "Display");
