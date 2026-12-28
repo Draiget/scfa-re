@@ -38,7 +38,9 @@ add_executable(scfa_core_tests EXCLUDE_FROM_ALL
   ListReadAheadTests.cpp
   ThreadWorkTests.cpp
   LoaderLiftWindowsTests.cpp
+  ToolSampleTests.cpp
 )
+target_compile_definitions(scfa_core_tests PRIVATE "SCFA_SAMPLES_DIR=\"${PROJECT_SOURCE_DIR}/tests/samples\"")
 target_link_libraries(scfa_core_tests PRIVATE scfa_engine gtest_main)
 set_target_properties(scfa_core_tests PROPERTIES FOLDER "Tests/Core")
 add_test(NAME core COMMAND scfa_core_tests)

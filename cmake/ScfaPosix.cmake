@@ -338,6 +338,7 @@ if(TARGET scfa_mbedtls OR EXISTS "${SCFA_DEPENDENCIES_DIR}/mbedtls/library/ssl_t
     "${PROJECT_SOURCE_DIR}/tests/online/SteamLinkTests.cpp" "${PROJECT_SOURCE_DIR}/tests/online/LanFilesTests.cpp" "${PROJECT_SOURCE_DIR}/tests/online/PhoneShareTests.cpp"
     "${PROJECT_SOURCE_DIR}/src/moho/app/SharedMods.cpp" "${PROJECT_SOURCE_DIR}/tests/online/QrCodeTests.cpp")
   target_include_directories(scfa_online_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
+  target_compile_definitions(scfa_online_tests PRIVATE "SCFA_SAMPLES_DIR=\"${PROJECT_SOURCE_DIR}/tests/samples\"")
   target_link_libraries(scfa_online_tests PRIVATE scfa_online scfa_update scfa_mbedtls gtest_main scfa_zlib scfa_zstd)
   # The Steam client's library and overlay, as stand-ins the Steam status loads (issue #560, SteamLinkTests.cpp).
   add_library(scfa_fake_steamclient MODULE EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/online/FakeSteamClient.cpp")
@@ -1130,6 +1131,7 @@ file(GLOB _scfa_core_test_sources "${_scfa_root_pattern}/tests/core/*.cpp")
 add_executable(scfa_core_tests EXCLUDE_FROM_ALL ${_scfa_core_test_sources}
   "${PROJECT_SOURCE_DIR}/src/moho/app/BugReport.cpp" "${PROJECT_SOURCE_DIR}/src/online/Zip.cpp"
   "${PROJECT_SOURCE_DIR}/src/update/Utf8Path.cpp")
+target_compile_definitions(scfa_core_tests PRIVATE "SCFA_SAMPLES_DIR=\"${PROJECT_SOURCE_DIR}/tests/samples\"")
 target_link_libraries(scfa_core_tests PRIVATE scfa_sim gtest_main)
 add_test(NAME core COMMAND scfa_core_tests)
 # A first use is over once another test had it: these start a program of their own.

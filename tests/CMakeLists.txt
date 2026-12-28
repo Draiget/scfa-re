@@ -1533,7 +1533,8 @@ if(SCFA_PLATFORM_WINDOWS)
     ${CMAKE_SOURCE_DIR}/src/moho/app/LauncherPaths.cpp ${CMAKE_SOURCE_DIR}/src/moho/app/SharedMods.cpp
     ${CMAKE_SOURCE_DIR}/src/moho/misc/GameFilesUpdate.cpp)
   target_compile_options(scfa_online_tests PRIVATE /EHsc)
-  target_compile_definitions(scfa_online_tests PRIVATE _CRT_SECURE_NO_WARNINGS)
+  target_compile_definitions(scfa_online_tests PRIVATE _CRT_SECURE_NO_WARNINGS
+    "SCFA_SAMPLES_DIR=\"${CMAKE_SOURCE_DIR}/tests/samples\"")
   target_link_libraries(scfa_online_tests PRIVATE scfa_online scfa_update scfa_mbedtls gtest_main scfa_zlib scfa_zstd)
   # The Steam client's library and overlay, as stand-ins the Steam status loads (issue #560, SteamLinkTests.cpp).
   add_library(scfa_fake_steamclient MODULE EXCLUDE_FROM_ALL online/FakeSteamClient.cpp)

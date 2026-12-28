@@ -541,6 +541,7 @@ set(SCFA_ENGINE_SOURCES
   moho/sim/SimDriverNetworkStats.cpp
   moho/sim/SimWorkerOrder.cpp
   moho/sim/SimWorkerPool.cpp
+  moho/sim/DesyncDump.cpp
   moho/sim/DesyncRecorder.cpp
   moho/sim/DesyncTelemetry.cpp
   moho/sim/CrashUpload.cpp

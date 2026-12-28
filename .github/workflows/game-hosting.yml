@@ -1,8 +1,8 @@
 name: Game hosting services
 
 # The Go side of game hosting: the control service (an operator's control plane, its master link and provisioning),
-# server-host and the signed-request package; and desync-diff, the receiver of desync dumps, crash reports and bug
-# reports. They need no engine build; the tests run against fake hosts, a fake master and fake cloud APIs. The control
+# server-host and the signed-request package; desync-diff, the receiver of desync dumps, crash reports and bug
+# reports; and the programs that are tested with the engine's samples (tests/samples). They need no engine build; the tests run against fake hosts, a fake master and fake cloud APIs. The control
 # service's tests run twice: on the in-memory cache, and on Redis, which is what it runs on wherever it provisions
 # machines.
 on:
@@ -13,6 +13,9 @@ on:
       - "tools/cmd/control-service/**"
       - "tools/cmd/server-host/**"
       - "tools/cmd/desync-diff/**"
+      - "tools/handoff/**"
+      - "tools/netfuzz/**"
+      - "tests/samples/**"
       - "tools/opsig/**"
       - "tools/provision/**"
       - "tools/oidcmock/**"
@@ -63,10 +66,10 @@ jobs:
           key: ${{ steps.go.outputs.key }}-${{ hashFiles('tools/go.mod', 'tools/go.sum') }}
       - name: Vet
         working-directory: tools
-        run: go vet ./cmd/control-service/ ./cmd/server-host/ ./cmd/desync-diff/ ./opsig/
+        run: go vet ./cmd/control-service/ ./cmd/server-host/ ./cmd/desync-diff/ ./opsig/ ./handoff/ ./netfuzz/
       - name: Tests
         working-directory: tools
-        run: go test -count=1 ./cmd/control-service/ ./cmd/server-host/ ./cmd/desync-diff/ ./opsig/
+        run: go test -count=1 ./cmd/control-service/ ./cmd/server-host/ ./cmd/desync-diff/ ./opsig/ ./handoff/ ./netfuzz/
       - name: Control service tests on Redis
         working-directory: tools
         env:
