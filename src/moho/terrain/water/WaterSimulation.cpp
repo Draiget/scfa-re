@@ -35,6 +35,7 @@
 #include "scfa/gal/RenderTarget.hpp"
 #include "scfa/gal/RenderTargetContext.hpp"
 #include "moho/console/CConCommand.h"
+#include "moho/render/RenderFeatures.h"
 #include "moho/render/camera/GeomCamera3.h"
 #include "moho/misc/ID3DDeviceResources.h"
 #include "moho/render/d3d/CD3DDevice.h"
@@ -54,6 +55,7 @@ namespace moho::water
   int ren_WaterSim = 1;
   static int ren_WaterSimShowFoam = 1;
   static int ren_WaterSimHullWaves = 1;
+  static int ren_WaterParticleWakes = 0;
   static int ren_WaterSimStrength = 100;
   static int ren_WaterGrid = 1;
   static int ren_WaterDisplace = 100;
@@ -95,6 +97,11 @@ namespace moho::water
     "ren_WaterSimHullWaves",
     "Moving units push the water at the bow and leave a wake (default 1). 0 stops new waves from hulls.",
     &ren_WaterSimHullWaves
+  );
+  static TConVar<int> gTConVar_ren_WaterParticleWakes(
+    "ren_WaterParticleWakes",
+    "Direct3D 9 only: start the propeller wash at the stern. 0 (default) keeps the original wakes.",
+    &ren_WaterParticleWakes
   );
   static TConVar<int> gTConVar_ren_WaterSimTest(
     "ren_WaterSimTest",
@@ -1432,9 +1439,12 @@ float4 SimCopyPS(float4 position : SV_Position) : SV_Target
 
     s.bows.boats.clear();
     s.bows.fade = 0;
-    // Without the simulation (an API without compute, or it failed) the ships keep their stock wakes.
-    const bool enable =
-      ren_WaterSim != 0 && ren_WaterSimHullWaves != 0 && s.waterEnabled && !s.loggedRefusal && !s.failed;
+    // Direct3D 9 can draw the particles without a wave simulation. On the other APIs a failed
+    // simulation must still leave the stock wakes alone.
+    const bool particlesOnly = render::ActiveApiKnown() && render::ActiveApi() == render::Api::D3D9;
+    const bool enable = particlesOnly
+      ? ren_WaterParticleWakes != 0 && ActiveMapWater(RenderMap(), s.waterElevation)
+      : ren_WaterSim != 0 && ren_WaterSimHullWaves != 0 && s.waterEnabled && !s.loggedRefusal && !s.failed;
     if (enable) {
       s.bows.fade = CentreWaterWindow(s, camera);
       s.bows.x = s.centreX;
@@ -1446,6 +1456,9 @@ float4 SimCopyPS(float4 position : SV_Position) : SV_Target
     // The emitter has its own visibility test. It never reads the renderer's
     // camera, hull collection or settings from a worker.
     gWakeParticleFade.store(enable ? s.bows.fade : -1.f, std::memory_order_relaxed);
+    if (particlesOnly) {
+      s.bows.fade = 0.f; // The mesh feed has no bow waves to collect on this API.
+    }
     return true;
   }
 

@@ -131,6 +131,31 @@ namespace
 
   TEST(
     VisualPresetRegistry,
+    PropellerWashIsOptInOnDirect3D9Only
+  )
+  {
+    const auto* const wash = FindFeature("water_particle_wakes");
+    ASSERT_NE(wash, nullptr);
+    EXPECT_EQ(wash->console, "ren_WaterParticleWakes");
+    EXPECT_TRUE(wash->numericKeys);
+    EXPECT_FALSE(wash->needsRestart);
+    ASSERT_EQ(wash->states.size(), 2U);
+    EXPECT_EQ(wash->states[0].key, "1");
+    EXPECT_EQ(wash->states[0].value, "1");
+    EXPECT_EQ(wash->states[1].key, "0");
+    EXPECT_EQ(wash->states[1].value, "0");
+    for (const auto api : {Api::D3D9, Api::D3D10, Api::D3D11, Api::D3D12, Api::Vulkan}) {
+      EXPECT_EQ(Supported(*wash, api), api == Api::D3D9);
+    }
+    for (const auto preset :
+         {VisualPreset::Original, VisualPreset::Balanced, VisualPreset::Enhanced, VisualPreset::High}) {
+      EXPECT_EQ(FeaturePresetLevel(*wash, Api::D3D9, preset), 1);
+      EXPECT_EQ(PresetStateKey(wash->key, preset), nullptr);
+    }
+  }
+
+  TEST(
+    VisualPresetRegistry,
     FoamAndWakesFollowWaterSimulationAndKeepTheOldLook
   )
   {

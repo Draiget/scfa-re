@@ -1450,6 +1450,28 @@
       "high": "1",
       "enhanced": "1"
      }
+    },
+    {
+     "key": "water_particle_wakes",
+     "from": "registry",
+     "title": "Propeller wash",
+     "tip": "Start the white wake at the stern of moving ships. Off keeps the original wakes.",
+     "console": "ren_WaterParticleWakes",
+     "states": [
+      {
+       "text": "On",
+       "key": "1"
+      },
+      {
+       "text": "Off",
+       "key": "0"
+      }
+     ],
+     "default": "0",
+     "renderers": [
+      "D3D9"
+     ],
+     "file": "src/moho/render/VisualPresetFeatures.cpp"
     }
    ]
   },
