@@ -2415,9 +2415,9 @@ do
         end
         bonuses[player.PlayerName] = percent > 0 and percent or nil
         Share(bonuses)
-        -- Everyone reads it, also players who were ready already.
-        PublicChat(percent > 0 and ScfaT('%s now has +%d%% income.', player.PlayerName, percent) or
-            ScfaT('%s now has the normal income.', player.PlayerName))
+        -- Everyone reads it, also players who were ready already: in English, as their language may be another.
+        PublicChat(percent > 0 and string.format('%s now has +%d%% income.', player.PlayerName, percent) or
+            string.format('%s now has the normal income.', player.PlayerName))
         UpdateGame()
     end
 
