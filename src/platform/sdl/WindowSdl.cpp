@@ -68,6 +68,19 @@ namespace
     float deltaY = 0.0f;
     bool finger = false; // a finger's motion (the touch host), with SDL's own mode off: no mouse to hold
   } gRelativeMouse;
+  SDL_Window* gStillHeldBy = nullptr; // the window system would not let the mouse go; it is asked again
+
+  // Lets the mouse go in `window`, or remembers that it is still held there.
+  void LetMouseGo(
+    SDL_Window* const window
+  )
+  {
+    if (SDL_SetWindowRelativeMouseMode(window, false)) {
+      gStillHeldBy = nullptr;
+    } else if (std::exchange(gStillHeldBy, window) != window) {
+      scfa::Warnf("The window system does not let the mouse go yet: %s", SDL_GetError());
+    }
+  }
 
   [[nodiscard]] SDL_Window* AsWindow(
     void* const handle
@@ -611,6 +624,9 @@ namespace
         return true;
       }
     }
+    if (gStillHeldBy != nullptr) {
+      LetMouseGo(gStillHeldBy);
+    }
     return PopQueued(event);
   }
 } // namespace
@@ -755,6 +771,7 @@ namespace platform::window
       return;
     }
     (void)SetRelativeMouseMode(false);
+    gStillHeldBy = nullptr;
     for (SDL_Window* const window : gWindows) {
       sdl::OnWindowDestroyed(window);
       SDL_DestroyWindow(window);
@@ -891,6 +908,9 @@ namespace platform::window
     if (window == gRelativeMouse.window) {
       (void)SetRelativeMouseMode(false);
     }
+    if (window == gStillHeldBy) {
+      gStillHeldBy = nullptr; // SDL itself asks once more, when the next window gets the keyboard
+    }
     void* const native = sdl::IsChild(AsWindow(window)) ? sdl::NativeHandleOf(AsWindow(window)) : nullptr;
     for (auto it = gWindows.begin(); it != gWindows.end(); ++it) {
       if (*it == window) {
@@ -944,9 +964,8 @@ namespace platform::window
       if (gRelativeMouse.window != nullptr) {
         // SDL accepts a window-local warp in relative mode, including on Wayland.
         SDL_WarpMouseInWindow(gRelativeMouse.window, gRelativeMouse.anchorX, gRelativeMouse.anchorY);
-        const bool released = SDL_SetWindowRelativeMouseMode(gRelativeMouse.window, false);
+        LetMouseGo(gRelativeMouse.window);
         gRelativeMouse = {};
-        return released;
       }
       return true;
     }
@@ -972,6 +991,9 @@ namespace platform::window
       return false;
     }
     gRelativeMouse = {window, x, y, 0.0f, 0.0f};
+    if (window == gStillHeldBy) {
+      gStillHeldBy = nullptr; // the new drag goes on with it
+    }
     return true;
   }
 

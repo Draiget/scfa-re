@@ -206,7 +206,8 @@ namespace platform::window
   // Uses window-local input, including on Wayland where desktop cursor positions are unavailable.
   [[nodiscard]] bool GetMousePosition(Handle window, int& x, int& y);
 
-  // Continuous camera-drag input on the focused window; no desktop cursor warping.
+  // Continuous camera-drag input on the focused window; no desktop cursor warping. When the window system refuses to
+  // let the mouse go, PollEvent asks it again: the drag is over all the same.
   [[nodiscard]] bool SetRelativeMouseMode(bool enabled);
   // Consume motion in client pixels, retaining fractional pixels for the next sample.
   [[nodiscard]] bool GetRelativeMouseDelta(int& x, int& y);
