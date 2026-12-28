@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2026-12-28 · up to [`5714137`](https://github.com/Draiget/scfa-re/commit/5714137231b550e0967f7f890b8f4cecd072efd8) · changes since [2026.12.005](2026.12.005.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.005...master)
+On master, in no release yet. Last change 2026-12-28 · up to [`fa7be92`](https://github.com/Draiget/scfa-re/commit/fa7be92be4caedfabbb775e81c2e3b35ffba3fa3) · changes since [2026.12.005](2026.12.005.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.005...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 25 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 1 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 16 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 65
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 25 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 1 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 16 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 66
 
 ## Speed
 
@@ -109,6 +109,7 @@ On master, in no release yet. Last change 2026-12-28 · up to [`5714137`](https:
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> In games on our servers tracks, footprints and scorch marks fade again, and the game no longer takes more and more memory the longer it runs. [#1233](https://github.com/Draiget/scfa-re/pull/1233) <a href="https://github.com/Draiget/scfa-re/commit/e3c598c86" title="Commit e3c598c"><img src="badges/commit.svg" alt="commit e3c598c" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Cheats work in a game on our servers when the lobby has them enabled. [#1249](https://github.com/Draiget/scfa-re/pull/1249) <a href="https://github.com/Draiget/scfa-re/commit/df5f992c9" title="Commit df5f992"><img src="badges/commit.svg" alt="commit df5f992" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> The game clock on the server dashboard no longer runs on while a game is paused. [#1299](https://github.com/Draiget/scfa-re/pull/1299) <a href="https://github.com/Draiget/scfa-re/commit/4d90b2454" title="Commit 4d90b24"><img src="badges/commit.svg" alt="commit 4d90b24" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> After a game with carried players, you can play the next one without restarting the game. [#717](https://github.com/Draiget/scfa-re/pull/717) <a href="https://github.com/Draiget/scfa-re/commit/5fcb211b2" title="Commit 5fcb211"><img src="badges/commit.svg" alt="commit 5fcb211" height="14" align="absmiddle"></a>
 
 ## Crash and desync reports
 

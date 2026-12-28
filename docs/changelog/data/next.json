@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-28",
   "previous": "2026.12.005",
-  "commit": "5714137231b550e0967f7f890b8f4cecd072efd8",
+  "commit": "fa7be92be4caedfabbb775e81c2e3b35ffba3fa3",
   "areas": [
     {
       "name": "Speed",
@@ -769,6 +769,16 @@
           ],
           "pulls": [
             1299
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "After a game with carried players, you can play the next one without restarting the game.",
+          "commits": [
+            "5fcb211b2"
+          ],
+          "pulls": [
+            717
           ]
         }
       ]
