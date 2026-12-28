@@ -85,10 +85,13 @@ set_target_properties(scfa_vulkan_cache_tests PROPERTIES FOLDER "Tests/Vulkan")
 add_test(NAME vulkan_pipeline_cache COMMAND scfa_vulkan_cache_tests)
 set_tests_properties(vulkan_pipeline_cache PROPERTIES LABELS "Vulkan" TIMEOUT 120)
 
-# When the pipeline cache's file is written (PipelineCacheSchedule.h): header-only, no SDK.
-add_executable(scfa_vulkan_cache_schedule_tests EXCLUDE_FROM_ALL PipelineCacheScheduleTests.cpp)
+# When the pipeline cache's file is written (PipelineCacheSchedule.h) and how (SnapshotFile.h): header-only, no SDK.
+add_executable(scfa_vulkan_cache_schedule_tests EXCLUDE_FROM_ALL PipelineCacheScheduleTests.cpp SnapshotFileTests.cpp)
 target_include_directories(scfa_vulkan_cache_schedule_tests PRIVATE ${CMAKE_CURRENT_LIST_DIR}/../../src)
 target_link_libraries(scfa_vulkan_cache_schedule_tests PRIVATE gtest_main)
+if(MSVC)
+  target_compile_options(scfa_vulkan_cache_schedule_tests PRIVATE /EHsc)
+endif()
 set_target_properties(scfa_vulkan_cache_schedule_tests PROPERTIES FOLDER "Tests/Vulkan")
 add_test(NAME vulkan_pipeline_cache_schedule COMMAND scfa_vulkan_cache_schedule_tests)
 set_tests_properties(vulkan_pipeline_cache_schedule PROPERTIES LABELS "Vulkan" TIMEOUT 120)

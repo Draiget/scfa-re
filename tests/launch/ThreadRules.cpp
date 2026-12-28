@@ -668,7 +668,6 @@ namespace
      "std::thread(",
      Work::Loader,
      "Close waits for it at the end"},
-    {"src/scfa/gal/backends/d3d12/PipelineCacheD3D12.cpp", "std::thread(", Work::Loader, "keeps its creator's class"},
     {"src/scfa/gal/backends/vulkan/DeviceVulkan.cpp", "return std::async(", Work::Loader, "a frame may wait for it"},
     {"src/scfa/gal/effects/EffectRuntime.cpp",
      "std::thread(",
