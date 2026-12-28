@@ -108,7 +108,7 @@ foreach(_pair "WINDOWS;X86;x86-sse2;CLANG_CL;PLAY;-e" "WINDOWS;X64;x86-64-v3;CLA
   endif()
 endforeach()
 # a computer is recognised by what its system says, and a newer one than all rows takes the newest row
-foreach(_told "MACOS;ARM64;apple-m1;Apple M1 Pro" "MACOS;ARM64;apple-m4;Apple M4 Max" "MACOS;ARM64;apple-m6;Apple M11"
+foreach(_told "MACOS;ARM64;apple-m1;Apple M1 Pro" "MACOS;ARM64;apple-m4;Apple M4 Max" "MACOS;ARM64;apple-m5;Apple M11"
     "MACOS;ARM64;apple-m1;VirtualApple @ 2.50GHz processor" "WINDOWS;X64;x86-64;0 2 3 6 10" "WINDOWS;X64;x86-64-v2;10 36 37 38"
     "WINDOWS;X64;x86-64-v3;10 36 37 38 40" "WINDOWS;X64;x86-64;10 40" "WINDOWS;X86;x86-sse2;10 36 37 38 40"
     "LINUX;X64;x86-64;fpu sse sse2 avx2"

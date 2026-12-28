@@ -188,11 +188,19 @@ if(SCFA_ARCH_ARM64 OR SCFA_PROCESSOR_USED STREQUAL "x86-64-v3")
     message(FATAL_ERROR "cmake/ScfaApplySettings.cmake no longer sees a fused operation of this compiler")
   endif()
 endif()
-# A processor that the compiler knows and cmake/settings does not: nobody would get a game for it.
+# A processor that the compiler knows and cmake/settings does not: nobody would get a game for it. And the other way
+# round: a row whose option this compiler refuses.
 if(SCFA_PLATFORM_MACOS)
   execute_process(COMMAND "${CMAKE_CXX_COMPILER}" --print-supported-cpus OUTPUT_VARIABLE _scfa_known ERROR_VARIABLE _scfa_known)
   string(REGEX MATCHALL "apple-m[0-9]+" _scfa_known "${_scfa_known}")
   list(REMOVE_DUPLICATES _scfa_known)
+  set(_scfa_refused ${_scfa_rows})
+  list(FILTER _scfa_refused INCLUDE REGEX "^apple-m[0-9]+$")
+  list(REMOVE_ITEM _scfa_refused ${_scfa_known})
+  if(_scfa_refused AND SCFA_RELEASED)
+    message(FATAL_ERROR "The compiler does not know ${_scfa_refused}: cmake/settings/processors.cmake has to say \"-- <reason>\" "
+      "for MACOS there, without RELEASE_MACOS, until it does.")
+  endif()
   list(REMOVE_ITEM _scfa_known ${_scfa_rows})
   if(_scfa_known)
     set(_scfa_stops NOTICE)
@@ -201,7 +209,7 @@ if(SCFA_PLATFORM_MACOS)
       set(_scfa_stops FATAL_ERROR)
       set(_scfa_note "")
     endif()
-    message(${_scfa_stops} "${_scfa_note}The compiler knows ${_scfa_known}: add a row to cmake/settings/processors.cmake "
+    message(${_scfa_stops} "${_scfa_note}The compiler knows ${_scfa_known}: give it a row for MACOS in cmake/settings/processors.cmake "
       "(docs/development/BUILDING.md, \"Processors\").")
   endif()
 endif()
