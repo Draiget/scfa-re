@@ -1454,7 +1454,7 @@ add_subdirectory(shell/scripted-input)
 # The shell's mouse events from window-system events: wheel positions on the screen, as
 # WM_MOUSEWHEEL's (src/platform/shell/mouse.h). Shell.cpp is a client file, in scfa_engine here;
 # the Linux client links it into the client alone.
-add_executable(scfa_shell_mouse_tests EXCLUDE_FROM_ALL shell/ShellMouseEventTests.cpp
+add_executable(scfa_shell_mouse_tests EXCLUDE_FROM_ALL shell/ShellMouseEventTests.cpp shell/ShellInputTests.cpp
   shell/ShellQuitTests.cpp shell/WindowScriptTests.cpp shell/scripted-input/ToolModifierReleaseTests.cpp)
 target_link_libraries(scfa_shell_mouse_tests PRIVATE scfa_engine gtest_main scfa_dummy_mouse_capture)
 set_target_properties(scfa_shell_mouse_tests PROPERTIES FOLDER "Tests/Shell")
