@@ -13,6 +13,7 @@
 #include <cstdint>
 #include <cstring>
 #include <memory>
+#include <new>
 #include <numeric>
 #include <stdexcept>
 #include <string>
@@ -28,6 +29,7 @@
 #include "moho/render/SParticleBuffer.h"
 #include "moho/render/d3d/CD3DDevice.h"
 #include "moho/render/d3d/CD3DEffectTechnique.h"
+#include "scfa/gal/Error.hpp"
 #include "scfa/gal/GpuDriven.h"
 
 namespace moho
@@ -785,21 +787,257 @@ namespace
     EXPECT_EQ(IdsOf(Draw({buckets[1]}, 1)), Sequence(1100, 100));
   }
 
-  TEST_F(
-    ParticleDraw,
-    MoreParticlesThanTheStoreHoldsAreStillAllDrawn
+  TEST_P(
+    GatheredDraw,
+    TwoPassesOverTheOldLimitShareOneRound
   )
   {
-    constexpr int kParticles = 0x40000 + 1000;
-    Pool pool(kParticles / kBufferSize + 1);
+    const auto [batch, vertices] = GetParam();
+    ren_ParticleVertices = vertices;
+    SetParticleVerticesReady(true);
+    constexpr int kPerPass = 132000;
+    Pool pool(2 * kPerPass / kBufferSize);
+    SParticleRenderBucket& first = pool.Bucket();
+    SParticleRenderBucket& second = pool.Bucket();
+    AddPending(first, kPerPass);
+    AddPending(second, kPerPass, kPerPass + 1);
+    Prepare({&first}, batch, 0.0f);
+    Prepare({&second}, batch, 0.0f);
+    // Going back to the first pass must leave the second pass in place.
+    Prepare({&first}, batch, 1.0f);
+    const InstanceBytes gathered = Draw({&first, &second}, batch);
+    EXPECT_EQ(techniques.size(), vertices ? 18U : 2U);
+    EXPECT_EQ(gathered.size(), 2U * kPerPass * kInstance);
+    EXPECT_TRUE(gathered == Draw({&first, &second}, 0));
+  }
+
+  TEST_F(
+    ParticleDraw,
+    FailedGrowthLeavesTheEarlierPassUsable
+  )
+  {
+    Pool pool(1400);
+    SParticleRenderBucket& first = pool.Bucket();
+    SParticleRenderBucket& second = pool.Bucket();
+    AddPending(first, 1000);
+    Prepare({&first}, 1, 0.0f);
+    int attempts = 0;
+    device->allowVertexBuffer = [&](const std::uint32_t count) {
+      if (count > 0x40000U) {
+        ++attempts;
+        throw std::bad_alloc{};
+      }
+      return true;
+    };
+    AddPending(second, 262000, 1001);
+    Prepare({&second}, 1, 0.0f);
+    Prepare({&second}, 1, 1.0f);
+    EXPECT_EQ(attempts, 1);
+    const InstanceBytes gathered = Draw({&first, &second}, 1);
+    EXPECT_EQ(techniques.size(), 1U + second.activeWorkItems.size());
+    EXPECT_TRUE(gathered == Draw({&first, &second}, 0));
+  }
+
+  TEST_F(
+    ParticleDraw,
+    SmallerGatherCanRecoverImmediatelyAfterFirstAllocationFails
+  )
+  {
+    Pool pool(610);
     SParticleRenderBucket& bucket = pool.Bucket();
-    AddPending(bucket, kParticles);
+    int attempts = 0;
+    device->allowVertexBuffer = [&](const std::uint32_t count) {
+      return count <= kBufferSize || ++attempts != 1;
+    };
+    AddPending(bucket, 120000, 1, nullptr, 1.0f);
     Prepare({&bucket}, 1, 0.0f);
+    AddPending(bucket, 1000, 120001);
+    Prepare({&bucket}, 1, 2.0f);
+    EXPECT_EQ(attempts, 2);
+    const InstanceBytes recovered = Draw({&bucket}, 1);
+    EXPECT_EQ(techniques.size(), 1U);
+    EXPECT_EQ(recovered.size(), 1000U * kInstance);
+    EXPECT_TRUE(recovered == Draw({&bucket}, 0));
+  }
+
+  TEST_F(
+    ParticleDraw,
+    SameSizeRetriesAfterABoundedPause
+  )
+  {
+    Pool pool(8);
+    SParticleRenderBucket& bucket = pool.Bucket();
+    int attempts = 0;
+    device->allowVertexBuffer = [&](const std::uint32_t count) {
+      if (count > kBufferSize && ++attempts == 1) {
+        throw scfa::gal::OutOfMemory{};
+      }
+      return true;
+    };
+    AddPending(bucket, 1000);
+    for (int pass = 0; pass < 16; ++pass) {
+      Prepare({&bucket}, 1, 0.0f);
+    }
+    EXPECT_EQ(attempts, 1);
+    const InstanceBytes fallback = Draw({&bucket}, 1);
+    EXPECT_EQ(techniques.size(), bucket.activeWorkItems.size());
+    EXPECT_TRUE(fallback == Draw({&bucket}, 0));
+    for (int pass = 0; pass < 64; ++pass) {
+      Prepare({&bucket}, 1, 0.0f);
+    }
+    EXPECT_EQ(attempts, 2);
+    EXPECT_TRUE(fallback == Draw({&bucket}, 1));
+    EXPECT_EQ(techniques.size(), 1U);
+  }
+
+  TEST_F(
+    ParticleDraw,
+    ALastingShortageIsTriedLessAndLessOften
+  )
+  {
+    Pool pool(8);
+    SParticleRenderBucket& bucket = pool.Bucket();
+    int attempts = 0;
+    bool refuse = true;
+    device->allowVertexBuffer = [&](const std::uint32_t count) {
+      if (count > kBufferSize && refuse) {
+        ++attempts;
+        throw scfa::gal::OutOfMemory{};
+      }
+      return true;
+    };
+    AddPending(bucket, 1000);
+    for (int pass = 0; pass < 1000; ++pass) {
+      Prepare({&bucket}, 1, 0.0f);
+    }
+    EXPECT_EQ(attempts, 5); // after 64, 128, 256 and 512 more gathers
+    refuse = false;
+    for (int pass = 0; pass < 1024; ++pass) {
+      Prepare({&bucket}, 1, 0.0f);
+    }
+    const InstanceBytes recovered = Draw({&bucket}, 1);
+    EXPECT_EQ(techniques.size(), 1U);
+    EXPECT_TRUE(recovered == Draw({&bucket}, 0));
+  }
+
+  TEST_P(
+    GatheredDraw,
+    FailedUploadFallsBackWithoutPublishingPartialRuns
+  )
+  {
+    const auto [batch, vertices] = GetParam();
+    ren_ParticleVertices = vertices;
+    SetParticleVerticesReady(true);
+    Pool pool(20);
+    SParticleRenderBucket& first = pool.Bucket();
+    SParticleRenderBucket& second = pool.Bucket();
+    SParticleRenderBucket& third = pool.Bucket();
+    AddPending(first, 600);
+    Prepare({&first}, batch, 0.0f);
+    const auto buffer = device->vertexBuffers.back();
+    ASSERT_GT(buffer->bytes.size(), kInstance * kBufferSize);
+    buffer->onUnlock = [] {
+      throw scfa::gal::OutOfMemory{};
+    };
+    AddPending(second, 1000, 601);
+    AddPending(third, 400, 1601);
+    ASSERT_NO_THROW(Prepare({&second, &third}, batch, 0.0f));
+    const std::vector<SParticleRenderBucket*> buckets{&first, &second, &third};
+    const InstanceBytes fallback = Draw(buckets, batch);
+    EXPECT_EQ(techniques.size(), 10U);
+    EXPECT_TRUE(fallback == Draw(buckets, 0));
+    for (int pass = 0; pass < 65; ++pass) {
+      Prepare(buckets, batch, 1.0f);
+    }
+    EXPECT_TRUE(fallback == Draw(buckets, batch));
+    EXPECT_EQ(techniques.size(), 3U);
+  }
+
+  TEST_F(
+    ParticleDraw,
+    LockFailureDiscardsTheBatchAndLeavesTheNextPassClean
+  )
+  {
+    Pool pool(1320);
+    SParticleRenderBucket& first = pool.Bucket();
+    SParticleRenderBucket& second = pool.Bucket();
+    AddPending(first, 262200);
+    Prepare({&first}, 1, 0.0f);
+    device->vertexBuffers.back()->onLock = [] {
+      throw std::bad_alloc{};
+    };
+    AddPending(second, 800, 262201);
+    ASSERT_NO_THROW(Prepare({&second}, 1, 1.0f));
+    const InstanceBytes fallback = Draw({&first, &second}, 1);
+    EXPECT_EQ(techniques.size(), first.activeWorkItems.size() + second.activeWorkItems.size());
+    EXPECT_TRUE(fallback == Draw({&first, &second}, 0));
+    for (int pass = 0; pass < 65; ++pass) {
+      Prepare({&first}, 1, 1.0f);
+    }
+    EXPECT_TRUE(fallback == Draw({&first, &second}, 1));
+    EXPECT_EQ(techniques.size(), 5U);
+  }
+
+  TEST_F(
+    ParticleDraw,
+    OtherDeviceErrorsPropagateAndClearThePendingPass
+  )
+  {
+    Pool pool(12);
+    SParticleRenderBucket& first = pool.Bucket();
+    SParticleRenderBucket& second = pool.Bucket();
+    AddPending(first, 600);
+    device->allowVertexBuffer = [](const std::uint32_t count) {
+      if (count > kBufferSize) {
+        throw scfa::gal::Error{};
+      }
+      return true;
+    };
+    EXPECT_THROW(Prepare({&first}, 1, 0.0f), scfa::gal::Error);
+    device->allowVertexBuffer = {};
+    AddPending(second, 800, 601);
+    Prepare({&second}, 1, 1.0f);
+    const auto buffer = device->vertexBuffers.back();
+    ASSERT_GT(buffer->bytes.size(), kInstance * kBufferSize);
+    const InstanceBytes mixed = Draw({&first, &second}, 1);
+    EXPECT_EQ(techniques.size(), 4U);
+    EXPECT_TRUE(mixed == Draw({&first, &second}, 0));
+    buffer->onUnlock = [] {
+      throw scfa::gal::Error{};
+    };
+    EXPECT_THROW(Prepare({&first}, 1, 1.0f), scfa::gal::Error);
+    const InstanceBytes after = Draw({&first, &second}, 1);
+    EXPECT_EQ(techniques.size(), 7U);
+    EXPECT_TRUE(after == mixed);
+  }
+
+  TEST_F(
+    ParticleDraw,
+    AFullPoolFitsAndAnExtraBufferStillDraws
+  )
+  {
+    constexpr int kBuffers = CWorldParticles::kLargePooledParticleBufferCount;
+    Pool pool(kBuffers + 1);
+    SParticleRenderBucket& bucket = pool.Bucket();
+    // Fill in pieces to keep the pending list small even on x86.
+    for (int first = 0; first < kBuffers; first += 128) {
+      AddPending(bucket, 128 * kBufferSize, first * kBufferSize + 1);
+      ASSERT_TRUE(PrepareParticleBucket(bucket, 0.0f));
+    }
+    Prepare({&bucket}, 1, 0.0f);
+    {
+      const InstanceBytes gathered = Draw({&bucket}, 1);
+      EXPECT_EQ(techniques.size(), 1U);
+      EXPECT_EQ(gathered.size(), kBuffers * kBufferSize * kInstance);
+      EXPECT_TRUE(gathered == Draw({&bucket}, 0));
+    }
+
+    AddPending(bucket, 1, kBuffers * kBufferSize + 1);
+    Prepare({&bucket}, 1, 1.0f);
     const InstanceBytes drawn = Draw({&bucket}, 1);
     EXPECT_EQ(techniques.size(), bucket.activeWorkItems.size()) << "buffer by buffer";
-    std::vector<int> ids = IdsOf(drawn);
-    std::sort(ids.begin(), ids.end());
-    EXPECT_TRUE(ids == Sequence(1, kParticles));
+    EXPECT_EQ(drawn.size(), (kBuffers * kBufferSize + 1) * kInstance);
+    EXPECT_TRUE(drawn == Draw({&bucket}, 0));
   }
 
   TEST_F(

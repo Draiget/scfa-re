@@ -1537,7 +1537,7 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
   void DeviceD3D12::Submit(
     const bool wait
   )
-  {
+  try {
     FlushBarriers();
     const std::uint64_t serial = ++mSubmittedSerial;
     ExecuteRecorded(serial, "command list close");
@@ -1555,6 +1555,11 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
     // frame slot comes round again and its last submission has completed.
     CheckHresult("DeviceD3D12.cpp", __LINE__, mList->Reset(mFrames[mFrameIndex].allocator.Get(), nullptr));
     BindFrameState();
+  } catch (const OutOfMemory& error) {
+    // The list is closed by now: whoever can do without one upload can't draw on, so this is no OutOfMemory to them.
+    throw Error(error);
+  } catch (const std::bad_alloc&) {
+    throw Error("DeviceD3D12.cpp", __LINE__, "out of memory while submitting");
   }
 
   void DeviceD3D12::ExecuteRecorded(

@@ -82,6 +82,10 @@ namespace moho
   class CWorldParticles
   {
   public:
+    // The gather buffer can cover at most one copy of the large particle pool.
+    static constexpr int kLargePooledParticleBufferCount = 4096;
+    static constexpr int kParticleBufferCapacity = 200;
+
     /**
      * Initializes global world-particle pool/map sentinel lanes and key scratch
      * storage.

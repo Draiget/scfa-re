@@ -60,6 +60,9 @@ namespace scfa::gal::recording
       const MohoD3DLockFlags lockFlags
     ) override
     {
+      if (onLock) {
+        onLock();
+      }
       const std::size_t length = size != 0U ? size : bytes.size() - offset;
       if (locked || offset > bytes.size() || length > bytes.size() - offset) {
         throw std::logic_error("a vertex buffer was locked twice or outside its size");
@@ -78,7 +81,13 @@ namespace scfa::gal::recording
         throw std::logic_error("a vertex buffer was unlocked without a lock");
       }
       locked = false;
+      if (onUnlock) {
+        onUnlock();
+      }
     }
+
+    std::function<void()> onLock;
+    std::function<void()> onUnlock;
 
     static constexpr std::uint8_t kUnwritten = 0xCD;
 
@@ -179,6 +188,7 @@ namespace scfa::gal::recording
     std::vector<IndexedDraw> draws;
     std::vector<std::shared_ptr<RecordedVertexBuffer>> vertexBuffers; // all that were made, in order
     std::string technique;                                            // the one that is drawing
+    std::function<bool(std::uint32_t)> allowVertexBuffer;             // called with the requested vertex count
     std::function<void(std::uint32_t)> beforeVertexFormat;            // called with the format's code
     std::uint32_t verifiedPaths = 0U;
 
@@ -261,6 +271,9 @@ namespace scfa::gal::recording
       const VertexBufferContext* const context
     ) override
     {
+      if (allowVertexBuffer && !allowVertexBuffer(context->vertexCount_)) {
+        return {};
+      }
       return vertexBuffers.emplace_back(std::make_shared<RecordedVertexBuffer>(*context));
     }
     std::shared_ptr<IndexBuffer> CreateIndexBuffer(
