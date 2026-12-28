@@ -1067,8 +1067,8 @@ CScrLuaInitForm* moho::func_UnitTestCommandCaps_LuaFuncDef()
 }
 
 /**
- * Resolves `(unit, toggleCapName)` and returns whether that toggle capability
- * bit is present in the owning blueprint.
+ * Resolves `(unit, toggleCapName)` and returns whether the unit has that toggle now (in games without
+ * `EScfaSimFix::UnitRuleFixes`: whether its blueprint has it).
  */
 int moho::cfunc_UnitTestToggleCapsL(
   LuaPlus::LuaState* const state
@@ -1091,7 +1091,9 @@ int moho::cfunc_UnitTestToggleCapsL(
 
   const RUnitBlueprint* const blueprint = unit->GetBlueprint();
   const bool hasCapability =
-    (static_cast<std::uint32_t>(blueprint->General.ToggleCaps) & static_cast<std::uint32_t>(toggleCap)) != 0u;
+    ((SCFA_IsSimFixActive(EScfaSimFix::UnitRuleFixes) ? std::as_const(*unit).GetAttributes().toggleCapsMask
+                                                      : static_cast<std::uint32_t>(blueprint->General.ToggleCaps)) &
+     static_cast<std::uint32_t>(toggleCap)) != 0u;
   lua_pushboolean(rawState, hasCapability ? 1 : 0);
   (void)lua_gettop(rawState);
   return 1;
