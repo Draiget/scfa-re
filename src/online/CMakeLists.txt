@@ -18,6 +18,7 @@ add_library(scfa_online STATIC
   HostedGame.cpp
   HostReach.cpp
   Json.cpp
+  MasterRooms.cpp
   LanFiles.cpp
   LaunchArgs.cpp
   LauncherHandoff.cpp

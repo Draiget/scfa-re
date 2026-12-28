@@ -471,7 +471,7 @@ namespace
      "src/online/FafAuth.cpp mThreads.emplace_back( | src/online/FafChat.cpp mThread = std::thread( | "
      "src/online/FafServerSession.cpp mThread = std::thread( | src/online/HostReach.cpp std::thread( | "
      "src/online/HostedGame.cpp game->mThread = std::thread( | src/online/LauncherHandoff.cpp mReader = std::thread( "
-     "| "
+     "| src/online/MasterRooms.cpp mThread = std::thread( | "
      "src/online/PhoneShare.cpp connection.thread = std::thread( | src/online/PhoneShare.cpp impl->acceptThread = "
      "std::thread( | src/online/PhoneShare.cpp impl->announceThread = std::thread( | src/online/ReplayRelay.cpp "
      "mThread = std::thread( | src/online/ReplayRelay.cpp keeper = std::thread( | src/online/ReplayRelay.cpp mThread "
@@ -479,7 +479,7 @@ namespace
      "std::thread(",
      Work::Network,
      "no placement call at its start",
-     12},
+     13},
     {"src/online/", "", Work::Network, "callable handed in by the caller; its function owns placement", 1},
     {"src/online/", "", Work::Loader, "no placement call at its start", 1},
     {"src/moho/app/",

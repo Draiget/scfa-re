@@ -48,6 +48,16 @@ The host's router has to let UDP port 27300 through to the host's PC. The game a
 
 The host's game joins its server once this is known, and stays 5 seconds longer on a warning so it can be read. A router that takes only permanent UPnP leases gets one; the game removes it when hosting ends, but a game that crashes leaves it on the router until the router restarts or the port is mapped again. A game behind a carrier-grade NAT can't be hosted this way; issue #802 tracks hole punching for that case.
 
+## Rooms
+
+A room is where players gather before their game has a server. It lives on a room server, a master server that also chooses which operator's machines take a game ([MASTER_LINK.md](MASTER_LINK.md)). The launcher follows one when it knows its address: the first line of `room-server.txt` in the game's data folder, or the environment variable `SCFA_ONLINE_ROOMS`. The builds name none yet, so without that file the launcher shows nothing of rooms.
+
+- **Making one:** "Room" in the Create game window, with the map, the number of players, a region that has servers now and, if wanted, a join code. The room has the game version of its owner, and only players with the same one can join.
+- **Joining one:** rooms stand in the games list beside the other server games.
+- **In the room:** its window shows who is there and who is ready. The owner starts the game when everyone is. When no server can take it yet, the window says why and the room stays open.
+- **To the game:** the room server gives each player their own join line, and the launcher connects with it by itself (`src/online/MasterRooms.cpp`, `PollRoom` in `src/moho/app/OnlineLauncher.cpp`). When that fails, "Join again" uses the same line.
+- **Leaving:** closing the game or starting another one leaves an open room. A player whose launcher stops asking is taken out after about 90 seconds, so nobody waits for a player who is gone.
+
 ## Own units on the client
 
 A server-mode client runs no simulation. A view of beat `B` leaves the server, crosses the network, and waits in the view buffer (`src/remote/client/InterpBuffer.h`), which keeps the display a few beats behind the newest view so a late view doesn't freeze the picture. An order goes to the server and is applied at a later beat. Without prediction, a click moves a unit only after the round trip, the server's beat, the unit's own start (a commander turns on the spot first) and the buffer's depth (measured below: 0.7 s on a LAN, 1 s at 100 ms each way).
