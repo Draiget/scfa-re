@@ -25,7 +25,8 @@
  *    Call that set K.
  * 3. An unmarked object with a count is named by K, so it is marked again. Those are found first, all of them, against
  *    K's counts alone; only then does marking go on from them and from the roots.
- * 4. The weak-table clears, the userdata set aside and their marks, as the shipped mark orders them.
+ * 4. The weak-table clears, the userdata set aside and their marks, as the shipped mark orders them. After both
+ * markings `KeepDroppedValues` asks for locals of dropped coroutines that functions use.
  * 5. The sweep asks only what lost its mark, what is new and what its header kept: everything else is marked, and stays
  *    where it is. New survivors are linked in front and get their slots in the array, those gone leave holes. The
  *    collectors free what goes together, and `ArenaFreeGathered` leaves the allocator's free lists as one free after
@@ -273,6 +274,8 @@ namespace gc_update
   [[clang::no_destroy]] std::vector<Bits> sFunctions;
   [[clang::no_destroy]] std::vector<Bits> sObjectChildren;
   [[clang::no_destroy]] std::vector<Bits> sStaticChildren;
+  [[clang::no_destroy]] std::vector<lua_State*> sDropped; // threads without a mark that have open upvalues
+  [[clang::no_destroy]] std::vector<Bits> sKeptOfDropped; // their upvalues and values marked by this collection
   [[clang::no_destroy]] std::vector<Bits> sAside; // the userdata this collection finalizes, in order; for AskAhead only
   [[clang::no_destroy]] std::vector<Bits> sHeld;
   [[clang::no_destroy]] std::vector<WeakTable> sWeak;
@@ -3007,6 +3010,83 @@ namespace gc_update
     now.Lap("mark");
   }
 
+  /// NamedUpvalues::MarkValues with the counts in place of notes: whether a list names an upvalue. `search` once, after
+  /// the first marking; later marks only take threads away. In the thread list's order, as the shipped mark goes: that
+  /// is the order they are closed in, and so the one of the object list.
+  void KeepDroppedValues(
+    Collection& now,
+    const bool search
+  )
+  {
+    if (search) {
+      sDropped.clear();
+      sKeptOfDropped.clear();
+      const auto ask = [](const Bits bits) {
+        if (bits != 0u && !Marked(bits) && !KeptBySweep(ObjectOf(bits)) && ObjectOf(bits)->th.openupval != nullptr) {
+          sDropped.push_back(&ObjectOf(bits)->th);
+        }
+      };
+      std::ranges::for_each(sViews[sweep_boundaries::kListThreads].fresh, ask);
+      const std::vector<Bits>& threads = sKept[sweep_boundaries::kListThreads].slots;
+      std::for_each(threads.rbegin(), threads.rend(), ask); // the last slot is the first on the list
+    }
+    Participant& first = sParticipants[0];
+    for (std::size_t marked = 1u; marked != 0u;) {
+      marked = 0;
+      for (lua_State* const thread : sDropped) {
+        if (KeptBySweep(valtogco(thread))) {
+          continue;
+        }
+        for (GCObject* object = thread->openupval; object != nullptr; object = object->gch.next) {
+          if (EntryOf(lua::PointerBits(object)).count == 0u) {
+            continue;
+          }
+          if (const Bits edge = EdgeOf(*object->uv.v); edge != 0u && Claim(first, edge, kParentUnknown)) {
+            first.unknown.push_back(edge);
+            sKeptOfDropped.push_back(edge);
+            ++marked;
+          }
+        }
+      }
+      if (marked != 0u) {
+        MarkRound(now, marked * 8u, [](Participant&) {
+          return false;
+        });
+      }
+    }
+  }
+
+  /// NamedUpvalues::Close, after the last marking: from here on they are objects like any other.
+  void CloseDropped(
+    Collection& now
+  )
+  {
+    Participant& first = sParticipants[0];
+    std::size_t closed = 0;
+    for (lua_State* const thread : sDropped) {
+      if (KeptBySweep(valtogco(thread))) {
+        continue;
+      }
+      NamedUpvalues::CloseOf(thread, [](const GCObject* const object) {
+        return EntryOf(lua::PointerBits(object)).count != 0u;
+      }, [&](GCObject* const object) {
+        luaC_link(now.state, object, LUA_TUPVALUE);
+        const Bits edge = lua::PointerBits(object) | kEdgeUpvalue;
+        if (Claim(first, edge, kParentUnknown)) {
+          first.unknown.push_back(edge);
+          sKeptOfDropped.push_back(edge);
+          ++closed;
+        }
+      });
+    }
+    sDropped.clear();
+    if (closed != 0u) {
+      MarkRound(now, closed, [](Participant&) {
+        return false;
+      });
+    }
+  }
+
   // ---- the lists: what stays and what goes
 
   // New objects per part: few enough that what is read to split them still lies in the cache when it is freed.
@@ -3649,6 +3729,8 @@ namespace gc_update
     ClearWeakValues(now);
     now.Lap("weak 1");
     const std::size_t deadBytes = SetAside(now);
+    KeepDroppedValues(now, false);
+    CloseDropped(now);
     now.Lap("set aside");
     ClearWeakRest(now);
     now.Lap("weak 2");
@@ -3723,7 +3805,7 @@ namespace gc_update
     Gather(sStaticChildren, &Participant::staticChildren);
     Gather(sHeld, &Participant::held);
     Gather(sUnknown, &Participant::unknown);
-    if (now.full == nullptr) {
+    if (now.full == nullptr || !sUnknown.empty()) {
       Gather(sRecent, &Participant::recent);
     } else {
       for (Participant& p : sParticipants) {
@@ -3902,6 +3984,7 @@ namespace gc_update
       sViews[sweep_boundaries::kListUserdata].Repair(pool, g, sweep_boundaries::kListUserdata);
       sViews[sweep_boundaries::kListThreads].Repair(pool, g, sweep_boundaries::kListThreads);
       MarkFromRoots(now);
+      KeepDroppedValues(now, true);
     } catch (const std::exception& error) {
       ++sFailures;
       if (sFailures <= 10) {
@@ -4279,7 +4362,11 @@ namespace gc_update
         firstWrong = wrong++ == 0u ? index : firstWrong;
       }
       const bool marked = TestBit(sMarks, index);
-      const bool parentless = entry.parent == kParentNone || (entry.parent == kParentUnknown && (searched || !marked));
+      // The search takes containers of K alone. What a dropped coroutine's function named may have none there: then it
+      // loses its mark at the next collection's start, and gets it back.
+      const bool parentless = entry.parent == kParentNone ||
+        (entry.parent == kParentUnknown &&
+         (!marked || (searched && !std::ranges::contains(sKeptOfDropped, index, IndexOf))));
       orphans += marked == parentless ? 1u : 0u;
     }
     if (wrong != 0u || orphans != 0u || strangers != 0u) {

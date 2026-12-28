@@ -61,11 +61,11 @@ namespace
           first = text;
         }
       }
-      lostUpvalues += text.contains("[GCCHECK-THREAD] ") ? 1 : 0;
+      outliving += text.contains("[GCCHECK-THREAD] ") ? 1 : 0;
     }
 
     int differences = 0;
-    int lostUpvalues = 0; // of freed threads
+    int outliving = 0; // functions that keep locals of dropped coroutines
     std::string first;
 
   private:
@@ -197,7 +197,7 @@ namespace
       });
       sim.join();
       first = log.first;
-      lostUpvalues = log.lostUpvalues;
+      outliving = log.outliving;
       return log.differences;
     }
 
@@ -253,7 +253,7 @@ namespace
     }
 
     std::string first; // the first difference
-    int lostUpvalues = 0;
+    int outliving = 0; // functions that keep locals of dropped coroutines
 
   private:
     const int mWorkers = moho::sim_Workers;
@@ -1208,38 +1208,348 @@ namespace
     ) << first;
   }
 
-  // A function outlives the coroutine whose local it uses: the sweep that frees the coroutine frees the local too, with
-  // every collector. The check names the function and doesn't count it as a difference.
-  TEST_F(
-    LuaGcUpdate,
-    AFreedCoroutinesLocalIsNamed
+  // Functions that use locals of coroutines dropped while they wait: the local and its value stay for them, whatever
+  // the value is, and go with the last of them. What no function uses goes with its coroutine.
+  constexpr const char* kDropped = R"(
+    kept, seen = {}, {}
+    local function weakKeys() return setmetatable({}, { __mode = 'k' }) end
+    local function drop(body) coroutine.resume(coroutine.create(body)) end
+    local function chain(name, n, order) -- each holds the function that uses the next one's local
+      local use, body = {}, {}
+      for k = 1, 3 do
+        local i = k -- the functions would share k
+        body[i] = function()
+          local held = use[i - 1] or { n }
+          use[i] = function() return i == 1 and held[1] or held() end
+          coroutine.yield()
+        end
+      end
+      local threads = {}
+      for i = 1, 3 do threads[order[i]] = coroutine.create(body[order[i]]) end
+      for i = 1, 3 do coroutine.resume(threads[i]) end
+      kept[name] = use[3]
+    end
+    function make(n)
+      kept, seen = {}, { used = weakKeys(), unused = weakKeys(), late = weakKeys(), finalized = weakKeys() }
+      drop(function()
+        local t, s, f, v = { n, { n } }, 'text ' .. n, function() return { n } end, n
+        seen.used[t] = true
+        kept.table = function() return t[1] + t[2][1] end
+        kept.set = function(new) t = new end
+        kept.string = function() return s end
+        kept.called = function() return f()[1] end
+        kept.add = function() v = v + 1 end
+        kept.number = function() return v end
+        coroutine.yield()
+      end)
+      drop(function()
+        local t = { n }
+        seen.unused[t] = true
+        local function own() return t end
+        coroutine.yield()
+      end)
+      drop(function()
+        local u = counted
+        counted = nil
+        kept.userdata = function() return u end
+        coroutine.yield()
+      end)
+      drop(function() -- only the metatable of a userdata that nobody holds has the function
+        local t = { n }
+        seen.finalized[t] = true
+        last.use = function() return t end
+        last = nil
+        coroutine.yield()
+      end)
+      chain('up', n, { 1, 2, 3 })
+      chain('down', n, { 3, 2, 1 })
+      waiting = coroutine.create(function()
+        local t = { n }
+        seen.late[t] = true
+        lateUse = function() return t end
+        coroutine.yield()
+      end)
+      coroutine.resume(waiting)
+    end
+    local function churn() for i = 1, 300 do local t = { { i }, 'some ' .. i, function() return i end } end end
+    function check(n, first)
+      churn()
+      assert(kept.string() == 'text ' .. n)
+      assert(kept.called() == n and kept.up() == n and kept.down() == n)
+      assert(kept.userdata())
+      assert(next(seen.unused) == nil)
+      if first then
+        assert(kept.table() == 2 * n and next(seen.used)[1] == n)
+        assert(next(seen.finalized)[1] == n) -- its finalizer has run just now
+        kept.set({ n + 1, { n + 2 } })
+        assert(next(seen.late)[1] == n and lateUse()[1] == n)
+        lateUse = nil -- the function goes first, then the coroutine: nothing may remember it
+      else
+        assert(kept.table() == 2 * n + 3 and next(seen.used) == nil)
+        assert(next(seen.finalized) == nil)
+        assert(next(seen.late)[1] == n)
+        waiting = nil
+      end
+      kept.add()
+      assert(kept.number() == n + (first and 1 or 2))
+      churn()
+    end
+  )";
+
+  /// Plays kDropped, `heap` gets its size after every collection.
+  void PlayDropped(
+    LuaState& state,
+    std::vector<int>& heap
   )
   {
-    for (const int workers : {0, 3}) {
-      moho::sim_Workers = workers;
-      const int differences = Compared([](LuaState& state) {
-        Run(state, kProgram);
-        Run(state, "for i = 1, 4 do round(100) end");
-        for (int turn = 0; turn < 3; ++turn) {
-          Run(state, R"(
-            coroutine.resume(coroutine.create(function()
-              local used = {}
-              kept = function() return used end
-              coroutine.yield()
-            end))
-            coroutine.resume(coroutine.create(function()
-              local unused = {}
-              local function own() return unused end -- goes with its coroutine: nothing to name
-              coroutine.yield()
-            end))
-          )");
-          Run(state, "collectgarbage()");
-          Run(state, "kept = nil collectgarbage()"); // before anyone reads the freed local
-        }
-      });
-      EXPECT_EQ(differences, 0) << first;
-      EXPECT_EQ(lostUpvalues, 3);
+    const auto run = [&state](const std::string& source) {
+      lua_State* const lua = state.GetCState();
+      ASSERT_EQ(luaL_loadbuffer(lua, source.c_str(), source.size(), "=test"), 0) << lua_tostring(lua, -1);
+      ASSERT_EQ(LuaCallProtected(lua, 0, 0), 0) << lua_tostring(lua, -1);
+    };
+    const auto collect = [&] {
+      run("collectgarbage()");
+      heap.push_back(static_cast<int>(state.GetCState()->l_G->nblocks));
+      run("collectgarbage(1000000)"); // none on the way
+    };
+    const auto finalized = [](const int id) {
+      return std::ranges::count(sFinalized, id);
+    };
+    sFinalized.clear();
+    run(kDropped);
+    collect();
+    for (int turn = 1; turn <= 40 && !testing::Test::HasFatalFailure(); ++turn) {
+      const std::string n = std::to_string(turn);
+      {
+        LuaObject counted;
+        static_cast<Counted*>(counted.AssignNewUserData(&state, &CountedType::Instance()).mObj)->id = turn;
+        state.GetGlobals().SetObject("counted", counted);
+        LuaObject dropped;
+        static_cast<Counted*>(dropped.AssignNewUserData(&state, &CountedType::Instance()).mObj)->id = -turn;
+        LuaObject metatable;
+        metatable.AssignNewTable(&state, 0, 0);
+        dropped.SetMetaTable(metatable);
+        state.GetGlobals().SetObject("last", metatable);
+      }
+      run("make(" + n + ")");
+      if (turn == 40) {
+        break; // the closing state finds them all
+      }
+      collect();
+      EXPECT_EQ(finalized(-turn), 1);
+      run("check(" + n + ", true)");
+      collect();
+      run("check(" + n + ", false)");
+      collect();
+      run("assert(next(seen.late) == nil)");
+      if (turn % 3 != 0) {
+        run("kept = {}");
+        EXPECT_EQ(finalized(turn), 0);
+        collect();
+        EXPECT_EQ(finalized(turn), 1);
+      } // else they go together with the next turn's coroutines
     }
+  }
+
+  // Functions that use locals of coroutines, and through them other functions: some coroutines are dropped at once,
+  // some later, some run to their end. `sum` goes over what the functions still find.
+  constexpr const char* kDroppedAtRandom = R"(
+    local seed = 4321
+    local function rnd(n) seed = math.mod(seed * 1103 + 12289, 1048573) return math.mod(seed, n) + 1 end
+    functions, threads, sum = {}, {}, 0
+    for i = 1, 60 do functions[i] = 0 end
+    for i = 1, 20 do threads[i] = false end
+    local function value(of, depth) if type(of) == 'function' then return of(depth) end return of end
+    local function start(a, b, slot)
+      local thread = coroutine.create(function()
+        local one, two = functions[a], { functions[b], 'text ' .. a }
+        functions[slot] = function(depth, new)
+          if depth == 0 then return slot end
+          if new then two = { new, 'new' } end
+          return math.mod(value(one, depth - 1) * 31 + value(two[1], depth - 1) + string.len(two[2]), 1000003)
+        end
+        coroutine.yield()
+        one = b
+      end)
+      coroutine.resume(thread)
+      return thread
+    end
+    function step(n)
+      for i = 1, n do
+        local what = rnd(8)
+        if what <= 3 then start(rnd(60), rnd(60), rnd(60))
+        elseif what <= 5 then threads[rnd(20)] = start(rnd(60), rnd(60), rnd(60))
+        elseif what == 6 then local at = rnd(20) if threads[at] then coroutine.resume(threads[at]) end
+        elseif what == 7 then local f = functions[rnd(60)] if f ~= 0 then f(1, rnd(1000)) end
+        else functions[rnd(60)] = 0 end
+      end
+      collectgarbage()
+      for i = 1, 60 do sum = math.mod(sum * 7 + value(functions[i], 4), 1000003) end
+    end
+  )";
+
+  /// The collectors a sim has.
+  struct SCollector
+  {
+    const char* name;
+    int workers;
+    bool sideMarks;
+    bool update;
+  };
+  constexpr SCollector kCollectors[] = {
+    {"header marks", 0, false, false},
+    {"side marks", 0, true, false},
+    {"parallel mark", 3, true, false},
+    {"updated marks", 3, true, true}
+  };
+
+  struct LuaGcDroppedCoroutines : LuaGcUpdate
+  {
+    void SetUp() override
+    { // on 32-bit as well
+      moho::lua_GcCheck = true;
+      moho::lua_GcUpdate = true;
+    }
+  };
+
+  TEST_F(
+    LuaGcDroppedCoroutines,
+    TheirLocalsStayForTheFunctionsThatUseThem
+  )
+  {
+    EXPECT_EQ(
+      Compared([](LuaState& state) {
+      Run(
+        state,
+        "coroutine.resume(coroutine.create(function() local t = {} own = function() return t end own = nil "
+        "coroutine.yield() end)) collectgarbage() collectgarbage()"
+      );
+    }),
+      0
+    ) << first;
+    EXPECT_EQ(outliving, 0) << "no function was left to use it";
+    std::vector<int> plain;
+    int lines = 0; // the check writes 200 at most
+    for (const SCollector& way : kCollectors) {
+      SCOPED_TRACE(way.name);
+      moho::sim_Workers = way.workers;
+      moho::lua_GcWorkers = 0;
+      moho::lua_GcSideMarks = way.sideMarks;
+      moho::lua_GcUpdate = way.update;
+      for (const bool check : {true, false}) {
+        moho::lua_GcCheck = check;
+        std::vector<int> heap;
+        EXPECT_EQ(
+          Compared([&heap](LuaState& state) {
+          PlayDropped(state, heap);
+        }),
+          0
+        ) << first;
+        EXPECT_GT(heap.size(), 140u);
+        lines += outliving;
+        plain = plain.empty() ? heap : plain;
+        EXPECT_TRUE(Same(plain, heap));
+      }
+    }
+    EXPECT_GT(lines, 100);
+  }
+
+  TEST_F(
+    LuaGcDroppedCoroutines,
+    TheirLocalsStayInARandomProgram
+  )
+  {
+    moho::lua_GcWorkers = 0;
+    std::vector<int> plain;
+    for (const SCollector& way : kCollectors) {
+      SCOPED_TRACE(way.name);
+      moho::sim_Workers = way.workers;
+      moho::lua_GcSideMarks = way.sideMarks;
+      moho::lua_GcUpdate = way.update;
+      std::vector<int> found;
+      EXPECT_EQ(
+        Compared([&found](LuaState& state) {
+        Run(state, kDroppedAtRandom);
+        for (int turn = 0; turn < 600; ++turn) {
+          Run(state, "step(" + std::to_string(turn % 7 * 5 + 1) + ")");
+          found.push_back(static_cast<int>(state.GetCState()->l_G->nblocks));
+          found.push_back(static_cast<int>(state.GetGlobal("sum").GetNumber()));
+        }
+      }),
+        0
+      ) << first;
+      plain = plain.empty() ? found : plain;
+      EXPECT_TRUE(Same(plain, found));
+    }
+  }
+
+  // Several coroutines dropped at once, some older than the last collections and some new: their locals, numbers here,
+  // come to the heap's object list in the order the shipped mark gives. Later frees go in that order.
+  TEST_F(
+    LuaGcDroppedCoroutines,
+    TheirLocalsAreListedInOneOrder
+  )
+  {
+    moho::lua_GcWorkers = 0;
+    std::vector<int> plain;
+    for (const SCollector& way : kCollectors) {
+      SCOPED_TRACE(way.name);
+      moho::sim_Workers = way.workers;
+      moho::lua_GcSideMarks = way.sideMarks;
+      moho::lua_GcUpdate = way.update;
+      for (const bool check : {true, false}) {
+        moho::lua_GcCheck = check;
+        std::vector<int> listed;
+        EXPECT_EQ(
+          Compared([&listed](LuaState& state) {
+          Run(state, R"(
+            threads, functions, made = {}, {}, 0
+            function start(name)
+              local thread = coroutine.create(function()
+                made = made + 3
+                local a, b, unused = made, made + 1, -made
+                local function own() return unused end
+                functions[name] = function() a = a + 0 return b end
+                coroutine.yield()
+              end)
+              coroutine.resume(thread)
+              threads[name] = thread
+            end
+          )");
+          for (int turn = 0; turn < 12; ++turn) {
+            Run(state, "for i = 1, 9 do start('old' .. i) end collectgarbage()");
+            Run(state, "for i = 10, 14 do start('old' .. i) end collectgarbage() collectgarbage()");
+            Run(state, "coroutine.resume(threads.old3) threads.old3 = nil threads.old7 = nil functions.old7 = nil");
+            Run(state, "collectgarbage()"); // holes among the old ones
+            Run(state, "for i = 1, 6 do start('new' .. i) end threads = { threads.old5, threads.new2 }");
+            Run(state, "collectgarbage()");
+            for (const GCObject* object = state.GetCState()->l_G->rootgc; object != nullptr;
+                 object = object->gch.next) {
+              if (object->gch.tt == LUA_TUPVALUE && object->uv.value.tt == LUA_TNUMBER) {
+                listed.push_back(static_cast<int>(object->uv.value.value.n));
+              }
+            }
+            Run(state, "threads = {} collectgarbage() functions = {}");
+          }
+        }),
+          0
+        ) << first;
+        EXPECT_GT(listed.size(), 12u * 30u);
+        plain = plain.empty() ? listed : plain;
+        EXPECT_TRUE(Same(plain, listed));
+      }
+    }
+  }
+
+  // The incremental collector has Lua 5.1's rule, which asks once: here for chains and functions found late as well.
+  TEST_F(
+    LuaGcDroppedCoroutines,
+    TheIncrementalCollectorKeepsThemToo
+  )
+  {
+    LuaState state(LuaState::LIB_BASE, true);
+    std::vector<int> heap;
+    PlayDropped(state, heap);
   }
 
   // Sims one after the other in one process: each state is made on a helper thread, played on a sim thread of its own

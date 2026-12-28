@@ -1261,6 +1261,8 @@ namespace side_marks
       if (upvalue != nullptr && upvalue->marked == 0) {
         MarkValue(st, upvalue->value);
         upvalue->marked = 1u;
+      } else if (upvalue != nullptr && NamedUpvalues::IsOpen(upvalue)) {
+        st->named->Note(upvalue);
       }
     }
   }

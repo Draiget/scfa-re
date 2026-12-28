@@ -102,6 +102,7 @@ namespace gc_reference
     };
     std::vector<Weak> weakTables; // in the order the walk found them
     std::size_t unknown = 0;      // edges to objects on no list (should not happen)
+    std::vector<std::pair<GCObject*, GCObject*>> open; // upvalues on a thread's list, with that thread
 
     void Mark(
       GCObject* const object
@@ -276,13 +277,36 @@ namespace gc_reference
       }
     }
 
+    [[nodiscard]] bool Reached(
+      const GCObject* const object
+    ) const noexcept
+    {
+      const std::int64_t index = IndexOf(snapshot, object);
+      return index >= 0 && reached[static_cast<std::size_t>(index)] != 0u;
+    }
+
+    [[nodiscard]] bool Dropped(
+      const GCObject* const thread
+    ) const noexcept
+    {
+      return !Reached(thread) && (Before(thread) & 0xF9u) == 0u;
+    }
+
+    /// Until nothing is left, the values of the upvalues that outlive their threads included.
     void Drain()
     {
-      while (!pending.empty()) {
-        GCObject* const object = pending.back();
-        pending.pop_back();
-        Traverse(object);
-      }
+      do {
+        while (!pending.empty()) {
+          GCObject* const object = pending.back();
+          pending.pop_back();
+          Traverse(object);
+        }
+        for (const auto& [upvalue, thread] : open) {
+          if (Reached(upvalue) && Dropped(thread)) { // a function names it, so it outlives its thread
+            MarkValue(*upvalue->uv.v);
+          }
+        }
+      } while (!pending.empty());
     }
   };
 
@@ -290,6 +314,8 @@ namespace gc_reference
   {
     std::vector<std::uint8_t> keep;   // by snapshot index: what the shipped collector keeps; an open upvalue: is named
     std::vector<GCObject*> separated; // the userdata it sets aside, sorted
+    std::vector<GCObject*> outliving; // the open upvalues of dropped threads that a function names, last closed first
+    std::vector<GCObject*> unnamed;   // and the others
     struct WeakSlot
     {
       const TObject* value; // held something before
@@ -310,8 +336,15 @@ namespace gc_reference
   {
     Snapshot& snapshot = sSnapshot;
     global_State* const g = state->l_G;
-    Walk walk{snapshot, g, {}, {}, {}, 0};
+    Walk walk{snapshot, g, {}, {}, {}, 0, {}};
     walk.reached.assign(snapshot.objects.size(), 0u);
+    for (GCObject* thread = g->rootgc1; thread != nullptr; thread = thread->gch.next) {
+      if (thread->gch.tt == LUA_TTHREAD) {
+        for (GCObject* upvalue = thread->th.openupval; upvalue != nullptr; upvalue = upvalue->gch.next) {
+          walk.open.emplace_back(upvalue, thread);
+        }
+      }
+    }
 
     // A collection inside a finalizer: the rest of the last one's still wait, marked, so nothing goes on from them yet.
     for (GCObject* waiting = g->tmudata; waiting != nullptr; waiting = waiting->gch.next) {
@@ -463,6 +496,14 @@ namespace gc_reference
       reference.keep[index] = walk.reached[index] != 0u || byHeader ? 1u : 0u;
     }
     reference.unknown = walk.unknown;
+    reference.outliving.clear();
+    reference.unnamed.clear();
+    for (const auto& [upvalue, thread] : walk.open) {
+      if (walk.Dropped(thread)) {
+        (walk.Reached(upvalue) ? reference.outliving : reference.unnamed).push_back(upvalue);
+      }
+    }
+    std::reverse(reference.outliving.begin(), reference.outliving.end());
   }
 
   /**
@@ -575,24 +616,25 @@ namespace gc_reference
     }
   }
 
-  /// Names the functions among `living` that still use one of the sorted `lost` upvalues of threads freed just now.
-  void ReportLostUpvalues(
-    const std::vector<GCObject*>& lost,
+  /// Names the functions among `living` that use one of the `upvalues` of threads freed just now.
+  void ReportOutliving(
+    std::vector<GCObject*> upvalues,
     const std::vector<GCObject*>& living
   )
   {
+    std::sort(upvalues.begin(), upvalues.end()); // host order: searched, never walked
     static int sReported = 0;
     for (const GCObject* const object : living) {
       if (object->gch.tt != LUA_TFUNCTION) {
         continue;
       }
       const LClosure& function = object->cl.l;
-      const auto used = std::count_if(function.upvals, function.upvals + function.nupvalues, [&lost](UpVal* const uv) {
-        return std::binary_search(lost.begin(), lost.end(), valtogco(uv)); // the pointer only: its block is free
+      const auto used = std::count_if(function.upvals, function.upvals + function.nupvalues, [&](UpVal* const uv) {
+        return std::binary_search(upvalues.begin(), upvalues.end(), valtogco(uv));
       });
       if (used != 0 && ++sReported <= 200) {
         scfa::Warnf(
-          "[GCCHECK-THREAD] collection %ld: a function of %s:%d still uses %td upvalues of freed threads",
+          "[GCCHECK-THREAD] collection %ld: a function of %s:%d keeps %td locals of dropped coroutines",
           sSnapshot.collection,
           function.p != nullptr && function.p->source != nullptr ? &function.p->source->str[0] : "?",
           function.p != nullptr ? function.p->lineDefined : 0,
@@ -618,7 +660,8 @@ namespace gc_reference
       return reference.keep[static_cast<std::size_t>(IndexOf(snapshot, object))] != 0u &&
         !std::binary_search(reference.separated.begin(), reference.separated.end(), object);
     };
-    // Behind the main thread come the open upvalues: a freed thread's go to a list, a living one's stay with it.
+    // Behind the main thread come the open upvalues: a freed thread's go or come to a list, a living one's stay with
+    // it.
     const auto lists = std::find(snapshot.order.begin(), snapshot.order.end(), valtogco(g->mainthread));
     std::vector<GCObject*> expected;
     std::copy_if(snapshot.order.begin(), lists, std::back_inserter(expected), kept);
@@ -637,25 +680,30 @@ namespace gc_reference
     std::copy_if(open.begin(), open.end(), std::back_inserter(lost), [&](GCObject* const object) {
       return object != valtogco(g->mainthread) && kept(object) && !std::binary_search(now.begin(), now.end(), object);
     });
-    // A freed thread closes its upvalues, and the same sweep frees them though a function may use them: every collector
-    // here does so. Not one's own difference, unless no thread went.
-    const bool threadsWent = std::any_of(snapshot.order.begin(), lists, [&](GCObject* const object) {
-      return object->gch.tt == LUA_TTHREAD && !kept(object);
+    const auto stayed = std::ranges::count_if(reference.unnamed, [&now](GCObject* const object) {
+      return std::binary_search(now.begin(), now.end(), object);
     });
-    if (!lost.empty() && threadsWent) {
-      ReportLostUpvalues(lost, expected);
+    if (!reference.outliving.empty()) {
+      ReportOutliving(reference.outliving, expected);
     }
-    if ((found != expected || (!lost.empty() && !threadsWent)) && snapshot.reported++ <= 200) {
+    // They were closed thread by thread as the list has the threads, and stand in front of all other objects.
+    const bool inFront =
+      std::ranges::all_of(reference.outliving, [object = g->rootgc](GCObject* const upvalue) mutable {
+      return object != nullptr && std::exchange(object, object->gch.next) == upvalue;
+    });
+    if ((found != expected || !lost.empty() || stayed != 0 || !inFront) && snapshot.reported++ <= 200) {
       const auto [here, there] = std::ranges::mismatch(found, expected);
       scfa::Warnf(
         "[GCCHECK] collection %ld: %zu objects on the lists after the sweep, the reference has %zu (first difference: "
-        "%p, not %p); %zu upvalues of living threads are gone",
+        "%p, not %p); %zu upvalues that functions use are gone, %td that nothing uses stayed%s",
         snapshot.collection,
         found.size(),
         expected.size(),
         here != found.end() ? static_cast<void*>(*here) : nullptr,
         there != expected.end() ? static_cast<void*>(*there) : nullptr,
-        threadsWent ? std::size_t{0} : lost.size()
+        lost.size(),
+        stayed,
+        inFront ? "" : ", those kept are not in their order"
       );
     }
   }

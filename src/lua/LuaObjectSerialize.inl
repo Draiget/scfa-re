@@ -1011,6 +1011,7 @@ void lua_State::MemberDeserialize(
     UnlinkUpvalueFromRootList(this, upvalueObject);
 
     upvalue->v = &stack[upvalueStackIndex];
+    upvalue->marked = lua::igc::NewObjectMark(l_G, 1u); // Added in our engine implementation: as luaF_findupval's
     *openUpvalueInsert = upvalueObject;
     openUpvalueInsert = &upvalueObject->gch.next;
 

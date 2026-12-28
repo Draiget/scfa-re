@@ -143,9 +143,9 @@ target_compile_definitions(scfa_lua_tests PRIVATE
   "SCFA_TEST_LUA_DIR=\"${CMAKE_CURRENT_LIST_DIR}\"")
 set_target_properties(scfa_lua_tests PROPERTIES FOLDER "Tests/Lua")
 include("${PROJECT_SOURCE_DIR}/cmake/ScfaTestParts.cmake")
-add_test(NAME lua COMMAND scfa_lua_tests "--gtest_filter=-LuaGcThreads.*:LuaGcUpdate.*")
+add_test(NAME lua COMMAND scfa_lua_tests "--gtest_filter=-LuaGcThreads.*:LuaGcUpdate.*:LuaGcDroppedCoroutines.*")
 # The collector that updates its marks: about five minutes, four threads each.
-scfa_add_test_in_parts(lua_gc 5 scfa_lua_tests "--gtest_filter=LuaGcUpdate.*")
+scfa_add_test_in_parts(lua_gc 5 scfa_lua_tests "--gtest_filter=LuaGcUpdate.*:LuaGcDroppedCoroutines.*")
 # The sim's worker threads and the collector's bit arrays stay once a thread collected as the sim's: a program of its own.
 add_test(NAME lua_gc_threads COMMAND scfa_lua_tests --gtest_filter=LuaGcThreads.* --gtest_fail_if_no_test_selected)
 set_tests_properties(lua lua_gc_threads lua_gc_1 lua_gc_2 lua_gc_3 lua_gc_4 lua_gc_5 PROPERTIES LABELS "Lua")

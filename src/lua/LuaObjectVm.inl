@@ -2402,8 +2402,23 @@ static size_t MarkWithSideMarks(
 {
   using namespace side_marks;
   GCState st{};
+  NamedUpvalues named;
   st.g = state->l_G;
   st.L = state;
+  st.named = &named;
+  const auto kept = [](const GCObject* const object) {
+    return (object->gch.marked & 0xF9u) != 0u || Test(object);
+  };
+  const auto propagate = [&st, &named, &kept] {
+    do {
+      Propagate(&st);
+    } while (named.MarkValues(st.g, kept, [&st](const TObject& value) {
+      const bool isNew =
+        value.tt >= LUA_TSTRING && value.value.p != nullptr && !Test(static_cast<GCObject*>(value.value.p));
+      MarkValue(&st, value);
+      return isNew;
+    }));
+  };
   GcDetailLaps lap; // SCFA_LUAGC_TIMING only
   lists::Begin(st.g); // lua_GcCleanLists
   if (lists::sActive) {
@@ -2420,7 +2435,7 @@ static size_t MarkWithSideMarks(
   MarkRoot(&st, state);
   lap("root");
   root_prefetch::Report(); // SCFA_LUAGC_TIMING only
-  Propagate(&st);
+  propagate();
   lap("propagate");
 
   ClearTableValues(st.wkv);
@@ -2472,7 +2487,11 @@ static size_t MarkWithSideMarks(
     udata->gch.marked |= 0x01u; // stays until its finalizer runs: one of the others may collect
     Gray(&st, udata);
   }
-  Propagate(&st);
+  propagate();
+  named.Close(kept, [state](GCObject* const object) {
+    luaC_link(state, object, LUA_TUPVALUE);
+    object->gch.marked = 1u;
+  });
   lap("propagate");
 
   ClearTableKeys(weakKeyValueTables);
@@ -2509,8 +2528,10 @@ static size_t mark(
   constexpr lu_byte kMarkedBit = 0x01;
 
   GCState st{};
+  NamedUpvalues named; // Added in our engine implementation
   st.g = state->l_G;
   st.L = state;
+  st.named = &named;
 
   // Changed in our engine implementation (lua_ParallelMark): decided once, so a switch
   // flipped mid-collection cannot mix the paths.
@@ -2522,6 +2543,23 @@ static size_t mark(
   // This collection's weak tables, local to it: the user VM collects on the main thread while
   // the sim VM marks, so the two cannot share one set (see parallel_mark::WeakSets).
   parallel_mark::WeakSets weakSets;
+
+  // Added in our engine implementation: locals of dropped coroutines that functions use, see NamedUpvalues.
+  const auto kept = [](const GCObject* const object) {
+    return (object->gch.marked & 0xF9u) != 0u;
+  };
+  const auto markNamed = [&] {
+    while (named.MarkValues(st.g, kept, [&st](const TObject& value) {
+      auto* const object = value.tt >= LUA_TSTRING ? static_cast<GCObject*>(value.value.p) : nullptr;
+      if (object == nullptr || (object->gch.marked & 0x11u) != 0u) {
+        return false;
+      }
+      reallymarkobject(&st, object);
+      return true;
+    })) {
+      PropagateMarksForCollection(&st, parallel, weakSets);
+    }
+  };
 
   GcDetailLaps lap; // SCFA_LUAGC_TIMING only
 
@@ -2557,6 +2595,7 @@ static size_t mark(
     }
   }
 
+  markNamed();
   std::vector<Table*>
     weakKeyValueVector; // Changed in our engine implementation: lua_ParallelMark (the wkv tables of the first pass)
   if (parallel) {
@@ -2632,6 +2671,11 @@ static size_t mark(
   if (verify) {
     gc_verify::CompareReference(weakSets.tables, weakBefore);
   }
+  markNamed();
+  named.Close(kept, [state](GCObject* const object) {
+    luaC_link(state, object, LUA_TUPVALUE);
+    object->gch.marked = 1u;
+  });
 
   if (parallel) { // Changed in our engine implementation: lua_ParallelMark
     using namespace parallel_weak;

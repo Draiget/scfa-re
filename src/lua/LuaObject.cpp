@@ -86,6 +86,8 @@ using namespace LuaPlus;
 
 extern "C" int luaG_checkcode(const Proto* f);
 
+#include "LuaGcNamedUpvalues.inl" // Added in our engine implementation
+
 // A second copy used to live here with the same two addresses and the wrong
 // allocator - `std::realloc` and the CRT's `_free_crt` rather than the engine's
 // `realloc_0` / `free_crt`. It was unreferenced, but it is exactly the pairing

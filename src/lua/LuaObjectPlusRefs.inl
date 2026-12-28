@@ -19,6 +19,8 @@ void TakeReference(
   CollectObjects(g, ref.objects);
   ReadMarks(ref.objects, ref.before);
   GCState st{};
+  NamedUpvalues named;
+  st.named = &named;
   seed(st);
   propagatemarks(&st);
   ReadMarks(ref.objects, ref.serial);
@@ -308,6 +310,7 @@ namespace
     {
       std::vector<GCObject*> gray;     // claimed, not yet traversed
       std::vector<lua_State*> threads; // threads whose stacks were marked; finished later on the sim thread
+      std::vector<UpVal*> named;       // open upvalues of its functions, see NamedUpvalues
       GCObject* wk = nullptr;
       GCObject* wv = nullptr;
       GCObject* wkv = nullptr;
@@ -560,6 +563,11 @@ namespace
           marked.compare_exchange_strong(expected, static_cast<lu_byte>(1u), std::memory_order_relaxed)
         ) {
           MarkValue(lists, upvalue->value);
+        } else if (
+          NamedUpvalues::IsOpen(upvalue) && (marked.load(std::memory_order_relaxed) & NamedUpvalues::kNamed) == 0u &&
+          (marked.fetch_or(NamedUpvalues::kNamed, std::memory_order_relaxed) & NamedUpvalues::kNamed) == 0u
+        ) {
+          lists.named.push_back(upvalue);
         }
       }
     }
@@ -977,6 +985,8 @@ namespace
         }
         weakSets.removedKeys.insert(weakSets.removedKeys.end(), lists.removedKeys.begin(), lists.removedKeys.end());
         lists.removedKeys.clear();
+        st->named->noted.insert(st->named->noted.end(), lists.named.begin(), lists.named.end());
+        lists.named.clear();
         for (lua_State* const thread : lists.threads) {
           FinishThreadStack(thread);
           if (thread->l_G->userGCFunction != nullptr) {
