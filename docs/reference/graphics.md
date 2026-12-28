@@ -2,7 +2,7 @@
 
 # Graphics features
 
-What this engine adds to the picture of the 2007 game, as the 52 rows it adds to Options > Video. Nearly every row turns one feature on or off or sets its level. All of it is drawing only: none changes what happens in a game, so players with different settings play together and replays stay the same.
+What this engine adds to the picture of the 2007 game, as the 53 rows it adds to Options > Video. Nearly every row turns one feature on or off or sets its level. All of it is drawing only: none changes what happens in a game, so players with different settings play together and replays stay the same.
 
 - **Graphics preset** sets every row at once: Low is the picture of the original game, Ultra turns every addition on. [What each preset sets](#what-each-preset-sets) is the table at the end.
 - A row exists only on the renderers that can draw it (Direct3D 11, Direct3D 12, Vulkan; Direct3D 9 keeps the original picture with a few additions). The default in **bold** is the one a new profile starts with on a strong graphics card; the engine sorts cards into four classes and a weaker one can start lower. Without a driver for the card the processor draws the picture, and the game starts lower still.
@@ -95,6 +95,7 @@ What this engine adds to the picture of the 2007 game, as the 52 rows it adds to
 | Grass<br>`grass_tufts` | Direct3D 12 and Vulkan: tufts of grass on grassy ground when the camera is close, coloured from the ground and stirring in the wind; farther off, the grassy ground is shaded as a meadow of lush and dry patches, so grass reads from high up. None on decals, cliffs, water or under units.<br><sub>Choices: On, **Off** · Switch: `ren_Grass` · On: Direct3D 12, Vulkan</sub> |
 | Weather<br>`weather` | Direct3D 9, 12 and Vulkan: rain, snow or a storm on any map, seen only by you. Wet ground and snow build up over a minute. Fades out when zoomed far out so units stay easy to see. "From the map" shows the weather set by the author of the map; "Changing" lets rain come and go by itself.<br><sub>Choices: Rain, Snow, Storm, From the map, Changing, **Off** · Switch: `ren_Weather`</sub> |
 | Day and night<br>`day_night` | The sun rises, sets and leaves a moonlit night during the game. From the map: only on maps whose author set a day. Always: on every map. Seen only by you; it never affects the game, and every player and replay sees the same hour.<br><sub>Choices: Always, From the map, **Off** · Switch: `ren_DayNight` · On: Direct3D 9, Direct3D 11, Direct3D 12, Vulkan</sub> |
+| Host's weather and time<br>`lobby_look` | In a game whose host picked the weather or the time of day for everyone: On shows the host's choice, Off your own Weather and Day and night. It is only a look and never affects the game.<br><sub>Choices: **On**, Off · Switch: `ren_LobbyEnvironment` · On: Direct3D 9, Direct3D 11, Direct3D 12, Vulkan</sub> |
 
 ## Edges and sharpness
 

@@ -1607,6 +1607,31 @@
       "Vulkan"
      ],
      "file": "src/moho/render/VisualPresetFeatures.cpp"
+    },
+    {
+     "key": "lobby_look",
+     "from": "registry",
+     "title": "Host's weather and time",
+     "tip": "In a game whose host picked the weather or the time of day for everyone: On shows the host's choice, Off your own Weather and Day and night. It is only a look and never affects the game.",
+     "console": "ren_LobbyEnvironment",
+     "states": [
+      {
+       "text": "On",
+       "key": "1"
+      },
+      {
+       "text": "Off",
+       "key": "0"
+      }
+     ],
+     "default": "1",
+     "renderers": [
+      "D3D9",
+      "D3D11",
+      "D3D12",
+      "Vulkan"
+     ],
+     "file": "src/moho/render/VisualPresetFeatures.cpp"
     }
    ]
   },
