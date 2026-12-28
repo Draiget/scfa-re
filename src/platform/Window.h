@@ -118,6 +118,12 @@ namespace platform::window
   // -1 keeps a coordinate or a dimension. x, y: the screen position, or for a child window its
   // position in the parent's client area.
   void SetBounds(Handle window, int x, int y, int width, int height);
+  /**
+   * @brief The smallest client area that the player can drag a window to. A size that the game sets is never enlarged
+   * to it: while a window is smaller, its own size is the smallest.
+   * @param width,height In window units, so that it holds on each display the window is dragged to.
+   */
+  void SetMinimumSize(Handle window, int width, int height);
   void Maximize(Handle window);
   void Minimize(Handle window);
   void Restore(Handle window);

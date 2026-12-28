@@ -1032,6 +1032,30 @@ namespace platform::window
     }
   }
 
+  // What SetMinimumSize asked for, on the window itself: SDL's own smallest size can be less for a while.
+  static constexpr const char* kSmallestWidthProperty = "scfa.window.smallest_width";
+  static constexpr const char* kSmallestHeightProperty = "scfa.window.smallest_height";
+
+  /** Tells SDL the smallest size a player can drag to, but no larger than <width> x <height>: SDL enlarges to it. */
+  static void LimitDragging(
+    SDL_Window* const window,
+    const int width,
+    const int height
+  )
+  {
+    const SDL_PropertiesID properties = SDL_GetWindowProperties(window);
+    const int smallestWidth =
+      std::min(static_cast<int>(SDL_GetNumberProperty(properties, kSmallestWidthProperty, 0)), width);
+    const int smallestHeight =
+      std::min(static_cast<int>(SDL_GetNumberProperty(properties, kSmallestHeightProperty, 0)), height);
+    int nowWidth = 0;
+    int nowHeight = 0;
+    (void)SDL_GetWindowMinimumSize(window, &nowWidth, &nowHeight);
+    if (smallestWidth != nowWidth || smallestHeight != nowHeight) {
+      (void)SDL_SetWindowMinimumSize(window, std::max(smallestWidth, 0), std::max(smallestHeight, 0));
+    }
+  }
+
   void SetBounds(
     const Handle window,
     const int x,
@@ -1057,14 +1081,31 @@ namespace platform::window
       int currentWidth = 0;
       int currentHeight = 0;
       (void)SDL_GetWindowSize(AsWindow(window), &currentWidth, &currentHeight);
-      (void)SDL_SetWindowSize(
-        AsWindow(window),
-        width != -1 ? sdl::PixelsToWindowUnits(AsWindow(window), width) : currentWidth,
-        height != -1 ? sdl::PixelsToWindowUnits(AsWindow(window), height) : currentHeight
-      );
+      const int newWidth = width != -1 ? sdl::PixelsToWindowUnits(AsWindow(window), width) : currentWidth;
+      const int newHeight = height != -1 ? sdl::PixelsToWindowUnits(AsWindow(window), height) : currentHeight;
+      LimitDragging(AsWindow(window), std::min(newWidth, currentWidth), std::min(newHeight, currentHeight));
+      (void)SDL_SetWindowSize(AsWindow(window), newWidth, newHeight);
+      LimitDragging(AsWindow(window), newWidth, newHeight);
     }
     (void)SDL_SyncWindow(AsWindow(window));
     sdl::OnWindowRectChanged(AsWindow(window));
+  }
+
+  void SetMinimumSize(
+    const Handle window,
+    const int width,
+    const int height
+  )
+  {
+    int currentWidth = 0;
+    int currentHeight = 0;
+    if (window == nullptr || !SDL_GetWindowSize(AsWindow(window), &currentWidth, &currentHeight)) {
+      return;
+    }
+    const SDL_PropertiesID properties = SDL_GetWindowProperties(AsWindow(window));
+    (void)SDL_SetNumberProperty(properties, kSmallestWidthProperty, width);
+    (void)SDL_SetNumberProperty(properties, kSmallestHeightProperty, height);
+    LimitDragging(AsWindow(window), currentWidth, currentHeight);
   }
 
   void Maximize(
