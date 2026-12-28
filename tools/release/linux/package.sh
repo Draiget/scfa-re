@@ -31,7 +31,7 @@ install -m 0755 "$build/scfa_client" "$stage/ForgedAlliance"
 install -m 0755 "$root/dependencies/dxc-linux/lib/libdxcompiler.so" "$root/dependencies/dxc-linux/lib/libdxil.so" "$stage/"
 cp -r "$root/data/scfa" "$stage/"
 install -m 0644 "$build/scfa-lua.nx2" "$stage/"
-cp -r "$build/licenses" "$stage/" # cmake/ScfaLicences.cmake
+cp -R "$build/licenses" "$stage/" # cmake/ScfaLicences.cmake
 # The interface textures, when the build could draw them (it needs Chrome, which the container lacks).
 if [ -f "$build/scfa-ui.nx2" ]; then install -m 0644 "$build/scfa-ui.nx2" "$stage/"; fi
 install -m 0755 "$here/scfa-launch" "$stage/scfa-launch"

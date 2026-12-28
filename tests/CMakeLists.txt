@@ -121,7 +121,7 @@ target_link_libraries(scfa_juice_gather PRIVATE scfa_juice scfa_codegen)
 # relayed-candidate pairing rule (RelayPairingTests.cpp); its probe reads
 # libjuice's internal headers, which only that C file sees.
 add_executable(scfa_netlink_tests EXCLUDE_FROM_ALL netlink/NetlinkTests.cpp netlink/RelayPairingTests.cpp
-  netlink/GameCountersTests.cpp netlink/ThreadPlacerTests.cpp netlink/RelayPairingProbe.c)
+  netlink/GameCountersTests.cpp netlink/ThreadPlacerTests.cpp netlink/DelayedSenderTests.cpp netlink/RelayPairingProbe.c)
 set_source_files_properties(netlink/RelayPairingProbe.c PROPERTIES
   INCLUDE_DIRECTORIES "${SCFA_DEPENDENCIES_DIR}/libjuice/src;${SCFA_DEPENDENCIES_DIR}/libjuice/include/juice"
   COMPILE_DEFINITIONS "WIN32_LEAN_AND_MEAN;NOMINMAX;_CRT_SECURE_NO_WARNINGS")
@@ -284,7 +284,9 @@ set_tests_properties(ray_points PROPERTIES LABELS "Render")
 # packs its points and puts them on the frame, on a software Direct3D 11 device (WARP) against the separate passes
 # (src/moho/render/LightLayerPlan.h, LightLayerShader.h), and the points read once for four pixels against every pixel
 # reading them (ren_LightLayerQuads, QuadShare.h).
-add_executable(scfa_light_layer_tests EXCLUDE_FROM_ALL render/LightLayerPlanTests.cpp render/LightLayerTests.cpp)
+# LightFieldHistoryTests.cpp: how the light field averages what its random shadow rays find (LightFieldHistory.h).
+add_executable(scfa_light_layer_tests EXCLUDE_FROM_ALL render/LightLayerPlanTests.cpp render/LightLayerTests.cpp
+               render/LightFieldHistoryTests.cpp)
 target_include_directories(scfa_light_layer_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
 target_compile_features(scfa_light_layer_tests PRIVATE cxx_std_20)
 target_link_libraries(scfa_light_layer_tests PRIVATE gtest_main d3d11 d3dcompiler)
@@ -508,7 +510,7 @@ if(EXISTS "${_scfa_sim_math_golden}")
     COMMAND "$<TARGET_FILE:scfa_sim_math_tests>" ${_scfa_sim_math_args}
     COMMENT "Checking the simulation's arithmetic against tests/sim_math/golden.txt"
     VERBATIM)
-  add_test(NAME sim_math COMMAND "$<TARGET_FILE:scfa_sim_math_tests>" ${_scfa_sim_math_args})
+  add_test(NAME sim_math COMMAND scfa_sim_math_tests ${_scfa_sim_math_args})
   set_tests_properties(sim_math PROPERTIES LABELS "Existing")
 endif()
 
@@ -540,7 +542,7 @@ if(EXISTS "${_scfa_math_types_golden}")
     COMMAND "$<TARGET_FILE:scfa_math_types_tests>" "${_scfa_math_types_golden}"
     COMMENT "Checking the geometry types against tests/math_types/golden.txt"
     VERBATIM)
-  add_test(NAME math_types COMMAND "$<TARGET_FILE:scfa_math_types_tests>" "${_scfa_math_types_golden}")
+  add_test(NAME math_types COMMAND scfa_math_types_tests "${_scfa_math_types_golden}")
   set_tests_properties(math_types PROPERTIES LABELS "Existing")
 endif()
 
@@ -1088,6 +1090,7 @@ add_test(NAME shadow_filter_patch COMMAND scfa_shadow_tests)
 #
 #   cmake --build --preset clang-x64-release --target scfa_modern_lighting_tests
 add_executable(scfa_modern_lighting_tests EXCLUDE_FROM_ALL lighting/ModernLightingPatchTests.cpp lighting/SkyIrradianceTests.cpp
+               lighting/GroundSheenTests.cpp
                ${CMAKE_SOURCE_DIR}/src/moho/render/lighting/ModernLightingPatch.cpp
                ${CMAKE_SOURCE_DIR}/src/moho/render/lighting/SkyIrradiance.cpp
                ${CMAKE_SOURCE_DIR}/src/moho/render/lights/LightTexture.cpp
@@ -1098,6 +1101,9 @@ add_executable(scfa_modern_lighting_tests EXCLUDE_FROM_ALL lighting/ModernLighti
 target_include_directories(scfa_modern_lighting_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
 target_compile_features(scfa_modern_lighting_tests PRIVATE cxx_std_20)
 target_link_libraries(scfa_modern_lighting_tests PRIVATE gtest_main)
+if(SCFA_PLATFORM_WINDOWS)
+  target_link_libraries(scfa_modern_lighting_tests PRIVATE d3d11 d3dcompiler) # GroundSheenTests.cpp runs its HLSL
+endif()
 
 add_test(NAME modern_lighting_patch COMMAND scfa_modern_lighting_tests)
 

@@ -243,7 +243,7 @@ scfa_tool(ALL java RELEASE 17
   UNASKED "the one that a computer brings, whose release nobody here knows"
   UNCHECKED "a computer brings its own, and nothing here downloads one")
 # What the app is compiled with, and the newest Android whose changes of behaviour it takes (compileSdk and targetSdk).
-scfa_tool(ANDROID sdk RELEASE 35
+scfa_tool(ANDROID sdk RELEASE 37.2
   FREE "the app around the game"
   NEWEST android-sdk
   NOTES https://developer.android.com/about/versions
@@ -574,6 +574,16 @@ scfa_library(xz RELEASE 5.8.5
   URL https://github.com/tukaani-project/xz/releases/download/v<release>/xz-<release>.tar.gz
   FOLDER xz-<release>
   SHA256 any 7393bd41ebac79c9817547f27b599a55db5574978f5902453f5a9e6665fec789)
+# Gradle fetches it for the app (android/app/build.gradle.kts).
+scfa_library(zxing RELEASE 3.6.0
+  FREE "Android: reads a QR code on the setup page, no file of the game"
+  NEWEST github:zxing/zxing
+  TAG zxing/zxing zxing-<release>
+  LICENSE "Apache-2.0"
+  UNTOLD "the app holds the text of this licence already, as dxc-spirv-tools-LICENSE.txt"
+  FOR "Android: the setup page's scanner of the code that a computer shows"
+  URL https://repo1.maven.org/maven2/com/google/zxing/core/<release>/core-<release>.jar
+  SHA256 any 79f35eddfe9d72b3a0c84324a712d6fd4c14263e34cff15cb2ab1f3fad6e5392)
 scfa_library(DirectXTex RELEASE dec2026
   PROOF "each picture of the original game has to be read as before"
   NEWEST github:microsoft/DirectXTex

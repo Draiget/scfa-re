@@ -541,6 +541,14 @@ namespace
     SetField(L, "apkSent", static_cast<double>(state.apkSent));
     SetBool(L, "apkDownloaded", state.apkDownloaded);
     SetBool(L, "announcing", state.announcing);
+    SetField(L, "activeDownloads", static_cast<double>(state.activeDownloads));
+    SetField(L, "idleSeconds", static_cast<double>(state.idleSeconds));
+    SetBool(L, "finished", state.finished);
+    SetBool(L, "cancelled", state.cancelled);
+    SetBool(L, "hasPlan", state.hasPlan);
+    SetField(L, "plannedTotal", static_cast<double>(state.plannedTotal));
+    SetField(L, "plannedSent", static_cast<double>(state.plannedSent));
+    SetField(L, "plannedFiles", static_cast<double>(state.plannedFiles));
     SetStrings(L, "addresses", state.running ? scfa::online::PhoneShareAddresses() : std::vector<std::string>());
     return 1;
   }
@@ -691,7 +699,8 @@ namespace
       nullptr,
       "<global>",
       "table ScfaPhoneShare_State() - {running, apkOnly, stopped, port, pin, phone, sent, filesSent, total, files, "
-      "hasApk, apkSize, apkSent, apkDownloaded, announcing, addresses}."
+      "hasApk, apkSize, apkSent, apkDownloaded, activeDownloads, idleSeconds, finished, cancelled, hasPlan, "
+      "plannedTotal, plannedSent, plannedFiles, announcing, addresses}."
     );
     static moho::CScrLuaBinder qr(
       moho::SCR_UserLuaInitSet(),

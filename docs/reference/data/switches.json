@@ -4073,7 +4073,7 @@
    "default": "0",
    "startup": "`/con`, and Options > Video > Sun shafts and height fog (off until the player turns it on)",
    "applies": "live",
-   "text": "Direct3D 12 and Vulkan: height fog over the low ground and water, lit by the map's sun and ambient colours, darker where hills shade it (sun shafts). Once per map and sun direction a compute pass bakes, per cell (up to 1024 across), the height above which the sun reaches: the highest of the ground there and of every point towards the sun less the sun's rise to it, so a point in the air is in a hill's shadow by one read. Each frame a half-resolution compute pass after the water marches `ren_AtmosphereSteps` jittered samples from the camera to the scene's depth (the water's surface, or `ren_AtmosphereReach` for the sky) through the layer where the fog is, starting `ren_AtmosphereClear` times the camera's distance to its focus from the camera and coming in over one focus distance (aerial perspective: the ground being looked at stays clear, the distance and the valleys get the haze): density `ren_AtmosphereDensity` at the base (the map's low ground, where a fifth of its heights lie under, or the water if higher), thinning by e every `ren_AtmosphereFogHeight` units of height, cut off 6 of those above; the light it scatters towards the camera is the ambient plus the sun's by a Henyey-Greenstein phase (g 0.4) where the sun reaches. A composite blurs it over 4x4 samples weighted by depth and blends it over the colour (alpha untouched), at most `ren_AtmosphereMax` of a pixel, so units stay visible. 0 off. `ren_AtmosphereDensity` / `ren_AtmosphereFogHeight` / `ren_AtmosphereShafts` / `ren_AtmosphereMax` / `ren_AtmosphereClear` / `ren_AtmosphereReach` / `ren_AtmosphereSteps` (0.012 / 8 / 1 / 0.3 / 0.75 / 600 / 16)",
+   "text": "Direct3D 12 and Vulkan: height fog over the low ground and water, lit by the map's sun and ambient colours, darker where hills shade it (sun shafts). Once per map and sun direction a compute pass bakes, per cell (up to 1024 across), the height above which the sun reaches: the highest of the ground there and of every point towards the sun less the sun's rise to it, so a point in the air is in a hill's shadow by one read. Each frame a half-resolution compute pass after the water marches `ren_AtmosphereSteps` jittered samples from the camera to the scene's depth (the water's surface, or `ren_AtmosphereReach` for the sky) through the layer where the fog is, starting `ren_AtmosphereClear` times the camera's distance to its focus from the camera and coming in over one focus distance (aerial perspective: the ground being looked at stays clear, the distance and the valleys get the haze): density `ren_AtmosphereDensity` at the base (the map's low ground, where a fifth of its heights lie under, or the water if higher), thinning by e every `ren_AtmosphereFogHeight` units of height, cut off 6 of those above; the light it scatters towards the camera is the ambient plus the sun's by a Henyey-Greenstein phase (g 0.4) where the sun reaches. In an HDR picture (`ren_Hdr`) that light keeps its colour but gets no brighter than the sky at the horizon behind it, nor than white, so fog towards a low sun does not wash the land out. A composite blurs it over 4x4 samples weighted by depth and blends it over the colour (alpha untouched), at most `ren_AtmosphereMax` of a pixel, so units stay visible. 0 off. `ren_AtmosphereDensity` / `ren_AtmosphereFogHeight` / `ren_AtmosphereShafts` / `ren_AtmosphereMax` / `ren_AtmosphereClear` / `ren_AtmosphereReach` / `ren_AtmosphereSteps` (0.012 / 8 / 1 / 0.3 / 0.75 / 600 / 16)",
    "group": "Sky, fog and weather"
   },
   {
@@ -4375,6 +4375,19 @@
    "startup": "`/con`",
    "applies": "live",
    "text": "With `ren_Hdr`, the same lights: the brightness of the lit ground (display value, 1 white) at which a light may add half of what `ren_DynLightsRelative` allows, 0.2 to 4. Sand in the sun lit at 0.6 then gets at most about 1.5 times as bright under any number of lights instead of 1.8, dark ground hardly less than before. The lamps of `ren_DynamicLights` keep to it as well, in their own pass and in the one of `ren_LightLayer`. 0 turns it off; without the HDR picture it does nothing",
+   "group": "Light, HDR and colour"
+  },
+  {
+   "names": [
+    "ren_DynLightsNight"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "The same lights by night: how bright a light may make the dark ground, against the ground's own look at noon, 0 to 2. Fades in through dusk, nothing by day. 0 holds a light to the dark ground's own brightness",
    "group": "Light, HDR and colour"
   },
   {

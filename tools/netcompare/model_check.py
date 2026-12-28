@@ -159,22 +159,38 @@ def main():
     ap.add_argument('runs')
     ap.add_argument('--netmodel', required=True)
     ap.add_argument('--shell', default='bash -s')
-    ap.add_argument('--netem-table', default='/usr/lib/x86_64-linux-gnu/tc/paretonormal.dist',
-                    help="netem's paretonormal table where scfa_netmodel runs (iproute2's tc/paretonormal.dist)")
+    ap.add_argument(
+        '--netem-table',
+        default='/usr/lib/x86_64-linux-gnu/tc/paretonormal.dist',
+        help="netem's paretonormal table where scfa_netmodel runs (iproute2's tc/paretonormal.dist)",
+    )
     ap.add_argument('--out')
-    ap.add_argument('--server-gc', action='store_true',
-                    help='replay the collections of each client-server game (servergclist, from its beat logs). Off by '
-                         'default: it explains the 150 ms game without loss, whose every freeze falls on one, but '
-                         'raises the lossy games 1.3-1.6 times, where the freezes of the lab fall on collections no more '
-                         'often than by chance')
-    ap.add_argument('--mean-view', action='store_true',
-                    help='give the model one mean view size for the whole game. By default it gets the game view size '
-                         'minute by minute (viewlist, from the probe logs): views grow from about 5 to 57 KB/s a player over 10 minutes, '
-                         'and with that 25 of 31 client-server games came within 2 times against 22 of 30')
-    ap.add_argument('--display', help='scfa_netbench where scfa_netmodel runs: client-server freezes from the client display code '
-                    'over the views the model draws beat by beat')
-    ap.add_argument('--server-tick', type=float, default=None,
-                    help='the server tick time T_s (ms); by default measured on the clean run A-r0-sv')
+    ap.add_argument(
+        '--server-gc',
+        action='store_true',
+        help='replay the collections of each client-server game (servergclist, from its beat logs). Off by '
+        'default: it explains the 150 ms game without loss, whose every freeze falls on one, but '
+        'raises the lossy games 1.3-1.6 times, where the freezes of the lab fall on collections no more '
+        'often than by chance',
+    )
+    ap.add_argument(
+        '--mean-view',
+        action='store_true',
+        help='give the model one mean view size for the whole game. By default it gets the game view size '
+        'minute by minute (viewlist, from the probe logs): views grow from about 5 to 57 KB/s a player '
+        'over 10 minutes, and with that 25 of 31 client-server games came within 2 times against 22 of 30',
+    )
+    ap.add_argument(
+        '--display',
+        help='scfa_netbench where scfa_netmodel runs: client-server freezes from the client display code '
+        'over the views the model draws beat by beat',
+    )
+    ap.add_argument(
+        '--server-tick',
+        type=float,
+        default=None,
+        help='the server tick time T_s (ms); by default measured on the clean run A-r0-sv',
+    )
     a = ap.parse_args()
     cases = []
     for tag in sorted(os.listdir(a.runs)):

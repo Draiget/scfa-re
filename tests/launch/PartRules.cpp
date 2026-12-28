@@ -337,7 +337,7 @@ TEST(
   const std::string work = Work("unbuilt");
   EXPECT_EQ(
     rules::Prints("\"-DWORK=" + work + "\" " + Script("unbuilt.cmake")),
-    "one;/b/one_tests;two;/b/two_tests;three;/b/three_tests;four;/b/four_tests\n"
+    "one;/b/one_tests;two;/b/two_tests;three;/b/three_tests;four;/b/four_tests;five;/b/five_tests\n"
   );
 }
 

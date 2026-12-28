@@ -6,6 +6,8 @@
 #include <algorithm>
 #include <cmath>
 #include <cstring>
+#include <span>
+#include <string>
 #include <vector>
 
 #include "scfa/core/utils/Logging.h"
@@ -18,6 +20,7 @@
 #include "moho/console/CConCommand.h"
 #include "moho/render/camera/GeomCamera3.h"
 #include "moho/render/lights/LightCollector.h"
+#include "moho/render/lights/LightFieldHistory.h"
 #include "moho/render/lights/LightFeeds.h"
 #include "moho/render/shadow/ShadowFilter.h"
 #include "moho/sim/STIMap.h"
@@ -97,10 +100,10 @@ namespace moho::lights
       float map[4];    // unused, unused, water elevation of the sea, water on (a sea or water bodies)
       float absorb[4]; // light absorbed per world unit of water, per colour channel
       float sun[4];    // unit vector towards the sun, 1 when it is above the horizon
-      float misc[4]; // frame seed, occluder count, temporal blend of the visibility (1: history not usable), shadows on
-      float hist[4]; // window shift in cells since the previous frame (x, z), 1 when the history is usable
-      float water[4]; // water bodies (the variant with SCFA_WATER_LEVELS): the word offset of the level table, blocks
-                      // in x, blocks in z
+      float misc[4];   // frame seed, occluder count, frames the visibility is averaged over at most, shadows on
+      float hist[4];   // window shift in cells since the previous frame (x, z), 1 when the history is usable
+      float water[4];  // water bodies (the variant with SCFA_WATER_LEVELS): the word offset of the level table, blocks
+                       // in x, blocks in z
     };
 
     // One source for the three programs: the compute pass, the fullscreen vertex shader and the copy into the atlas.
@@ -113,7 +116,7 @@ cbuffer FieldConstants : register(b0)
     float4 gMap;      // unused, unused, water elevation, water on
     float4 gAbsorb;   // absorption per world unit of water, per channel
     float4 gSun;      // towards the sun, 1 when it is up
-    float4 gMisc;     // frame seed, caster count, visibility blend, shadows on
+    float4 gMisc;     // frame seed, caster count, frames averaged at most, shadows on
     float4 gHist;     // window shift in cells (x, z), history usable
 #if SCFA_WATER_LEVELS
     float4 gWater;    // water bodies: the word offset of the level table behind the heights, blocks in x, blocks in z
@@ -123,9 +126,9 @@ cbuffer FieldConstants : register(b0)
 StructuredBuffer<float4> Lights : register(t0);   // three float4 per light, the data layout of LightGrid.h
 StructuredBuffer<uint> Heights : register(t1);    // the map's raw uint16 heights, two to a word
 StructuredBuffer<float4> Casters : register(t2);  // four float4 per shadow caster: centre, then three axes with 1 / length squared in w
-StructuredBuffer<float> VisPrev : register(t3);
+StructuredBuffer<uint> VisPrev : register(t3);     // KeepFieldVisibility's word per cell
 RWStructuredBuffer<float4> Field : register(u0);
-RWStructuredBuffer<float> VisCur : register(u1);
+RWStructuredBuffer<uint> VisCur : register(u1);
 
 #define CHUNK 1024
 groupshared uint sList[CHUNK];
@@ -409,6 +412,7 @@ void FieldCS(uint3 gid : SV_GroupID, uint3 tid : SV_GroupThreadID, uint index : 
     // Shadows: each reservoir's light is tested against the casters near the tile (in chunks, so no list is cut); the mean transmittance of the
     // samples estimates how much of the light of the cell the casters take (importance sampled: the lights come with probability ~ their light).
     float vis = 1.0;
+    uint kept = 0u;
     if (shadows)
     {
         float3 pToLight[SAMPLES];
@@ -487,15 +491,18 @@ void FieldCS(uint3 gid : SV_GroupID, uint3 tid : SV_GroupThreadID, uint index : 
         }
         vis = used > 0.0 ? sum / used : 1.0;
         // the shadow, not the light, is averaged over time: the lights of the cell are exact every frame
-        float prev = vis;
+        uint before = 0u;
+        bool known = false;
         int2 old = (int2)cell + (int2)gHist.xy;
         if (gHist.z > 0.5 && old.x >= 0 && old.y >= 0 && old.x < (int)cells && old.y < (int)cells)
         {
-            prev = VisPrev[(layer * cells + (uint)old.y) * cells + (uint)old.x];
+            before = VisPrev[(layer * cells + (uint)old.y) * cells + (uint)old.x];
+            known = true;
         }
-        vis = lerp(prev, vis, gMisc.z);
+        kept = KeepFieldVisibility(before, known, vis, W, gMisc.z);
+        vis = FieldKeptVisibility(kept);
     }
-    VisCur[cellId] = vis;
+    VisCur[cellId] = kept;
     uint at = cellId * 3;
     Field[at] = float4(E * vis, layer == 0 ? ground : (layer == 1 ? surface : 0.0));
     Field[at + 1] = float4(D * vis, W * vis);
@@ -531,6 +538,14 @@ float4 FieldCopyPS(float4 position : SV_Position) : SV_Target
 }
 )HLSL";
 
+    /** The programs' text; `levels`: for a map with water bodies. */
+    [[nodiscard]] std::string FieldSource(
+      const bool levels
+    )
+    {
+      return std::string(levels ? "#define SCFA_WATER_LEVELS 1\n" : "") + kFieldHistorySource + kSource;
+    }
+
     struct State
     {
       FieldFrame frame;
@@ -542,6 +557,8 @@ float4 FieldCopyPS(float4 position : SV_Position) : SV_Target
       std::shared_ptr<GpuBuffer> visBuffer[2]; // the visibility of the previous frame and of this one
       std::uint32_t cells = 0U; // cells per side of the buffers and the atlas that exist (CellsForLevel of the level)
       std::uint32_t frameIndex = 0U;
+      std::vector<float> lastCasters; // the casters of the last frame, to see whether one moved
+      int settling = 0;               // frames left of the short average after one did
       float lastOriginX = 0.0f;
       float lastOriginZ = 0.0f;
       float lastCellSize = 0.0f;
@@ -606,14 +623,15 @@ float4 FieldCopyPS(float4 position : SV_Position) : SV_Target
       if (s.compute == nullptr || s.copy == nullptr) {
         GpuProgramDesc desc;
         desc.name = "LightFieldCompute";
-        desc.source = kSource;
-        desc.sourceBytes = sizeof(kSource) - 1U;
+        const std::string source = FieldSource(false);
+        desc.source = source.c_str();
+        desc.sourceBytes = source.size();
         desc.computeEntry = "FieldCS";
         s.compute = device.CreateGpuProgram(desc);
         GpuProgramDesc draw;
         draw.name = "LightFieldCopy";
-        draw.source = kSource;
-        draw.sourceBytes = sizeof(kSource) - 1U;
+        draw.source = source.c_str();
+        draw.sourceBytes = source.size();
         draw.vertexEntry = "FieldVS";
         draw.pixelEntry = "FieldCopyPS";
         draw.blend = GpuBlend::Opaque;
@@ -817,7 +835,7 @@ float4 FieldCopyPS(float4 position : SV_Position) : SV_Target
       if (s.levelsProgramFailed) {
         return false;
       }
-      static const std::string source = std::string("#define SCFA_WATER_LEVELS 1\n") + kSource;
+      const std::string source = FieldSource(true);
       GpuProgramDesc desc;
       desc.name = "LightFieldComputeLevels";
       desc.source = source.c_str();
@@ -937,13 +955,24 @@ float4 FieldCopyPS(float4 position : SV_Position) : SV_Target
     const float shiftZ = sameScale ? std::round((originZ - s.lastOriginZ) / cellSize) : 0.0f;
     const bool usable =
       sameScale && std::fabs(shiftX) < static_cast<float>(kCells) && std::fabs(shiftZ) < static_cast<float>(kCells);
+    // Whether any unit or building in view moved since the last frame.
+    const std::size_t casterFloats =
+      std::min(image.occluders.size(), static_cast<std::size_t>(casterCount) * kOccluderTexels * 4U);
+    const std::span<const float> casters(image.occluders.data(), casterFloats);
+    const bool still = std::ranges::equal(casters, s.lastCasters);
+    if (!still) {
+      s.lastCasters.assign(casters.begin(), casters.end());
+      s.settling = kFieldFramesSettling;
+    } else if (s.settling > 0) {
+      --s.settling;
+    }
     ++s.frameIndex;
     const std::uint32_t cur = s.frameIndex & 1U;
 
     FieldConstants constants{};
     constants.misc[0] = static_cast<float>(s.frameIndex);
     constants.misc[1] = static_cast<float>(casterCount);
-    constants.misc[2] = usable ? 0.25f : 1.0f;
+    constants.misc[2] = s.settling > 0 ? kFieldFramesMoving : kFieldFramesStill;
     constants.misc[3] = casterCount > 0U ? 1.0f : 0.0f;
     constants.hist[0] = shiftX;
     constants.hist[1] = shiftZ;

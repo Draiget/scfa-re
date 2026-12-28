@@ -45,7 +45,9 @@ on:
       - "**/*.cmake"
       - ".github/workflows/linux-client.yml"
       - ".github/workflows/check-files.yml" # runs the rules for each pull request; without it only this job has them
+      - ".github/workflows/nightly-release.yml" # scfa_launch_tests looks at the steps of a release
       - ".github/workflows/x87-reference.yml" # scfa_x87_workflow_tests reads it
+      - "tools/docs/changelog.py" # its headings are compared with those of a release's notes
   pull_request:
     paths: *paths
   workflow_dispatch:

@@ -35,6 +35,7 @@
 #include "scfa/gal/RenderTarget.hpp"
 #include "scfa/gal/RenderTargetContext.hpp"
 #include "moho/console/CConCommand.h"
+#include "moho/render/RenderFeatures.h"
 #include "moho/render/camera/GeomCamera3.h"
 #include "moho/misc/ID3DDeviceResources.h"
 #include "moho/render/d3d/CD3DDevice.h"
@@ -54,6 +55,7 @@ namespace moho::water
   int ren_WaterSim = 1;
   static int ren_WaterSimShowFoam = 1;
   static int ren_WaterSimHullWaves = 1;
+  static int ren_WaterParticleWakes = 0;
   static int ren_WaterSimStrength = 100;
   static int ren_WaterGrid = 1;
   static int ren_WaterDisplace = 100;
@@ -95,6 +97,11 @@ namespace moho::water
     "ren_WaterSimHullWaves",
     "Moving units push the water at the bow and leave a wake (default 1). 0 stops new waves from hulls.",
     &ren_WaterSimHullWaves
+  );
+  static TConVar<int> gTConVar_ren_WaterParticleWakes(
+    "ren_WaterParticleWakes",
+    "Direct3D 9 only: start the propeller wash at the stern. 0 (default) keeps the original wakes.",
+    &ren_WaterParticleWakes
   );
   static TConVar<int> gTConVar_ren_WaterSimTest(
     "ren_WaterSimTest",
@@ -1048,6 +1055,58 @@ float4 SimCopyPS(float4 position : SV_Position) : SV_Target
       return false;
     }
 
+    // The mesh feed needs the same surface hit as the wave window. Keep the last centre on a miss,
+    // but return no close detail there.
+    float CentreWaterWindow(
+      State& s,
+      const GeomCamera3& camera
+    )
+    {
+      const GeomLine3 ray =
+        camera.Unproject(moho::math::Vector2f(camera.viewport.r[3].z * 0.5f, camera.viewport.r[3].w * 0.5f));
+      float distance = 0.f;
+      if (s.hasBodies && ren_WaterDomains != 0 && s.field != nullptr) {
+        const auto ground = [&s](const float x, const float z) {
+          const float gx = std::min(std::max(x, 0.0f), static_cast<float>(s.field->Width() - 1));
+          const float gz = std::min(std::max(z, 0.0f), static_cast<float>(s.field->Height() - 1));
+          return s.field->GetElevation(gx, gz);
+        };
+        const auto water = [&s](const float x, const float z, float& level) {
+          level = s.map->GetWaterElevationAt(x, z);
+          return level != kWaterBodyNoWater;
+        };
+        WaterWindowCentre(
+          ray.pos.x,
+          ray.pos.y,
+          ray.pos.z,
+          ray.dir.x,
+          ray.dir.y,
+          ray.dir.z,
+          6000.f,
+          8.f,
+          ground,
+          water,
+          s.centreX,
+          s.centreZ,
+          &distance
+        );
+      } else if (ray.dir.y < -0.01f) {
+        const float t = (s.waterElevation - ray.pos.y) / ray.dir.y;
+        if (t > 0.f && t < 6000.f) {
+          distance = t;
+          s.centreX = ray.pos.x + t * ray.dir.x;
+          s.centreZ = ray.pos.z + t * ray.dir.z;
+        }
+      }
+      const float level = ray.pos.y + distance * ray.dir.y;
+      const float eye = std::fabs(camera.inverseView.r[3].y - level);
+      if (!(eye < 94.f && ray.dir.y < -0.10f && distance > 0.f && distance < 123.f)) {
+        return 0.f;
+      }
+      const float close = std::clamp((89.f - distance) / 46.f, 0.f, 1.f);
+      return close * close * (3.f - 2.f * close);
+    }
+
     void BindOff(
       State& s
     )
@@ -1370,31 +1429,36 @@ float4 SimCopyPS(float4 position : SV_Position) : SV_Target
       return false;
     }
     s.frameServed = true;
+    float elevation = 0.0f;
+    const STIMap* const map = RenderMap();
+    s.map = map;
+    s.hasBodies = map != nullptr && map->HasWaterBodies();
+    s.waterEnabled = ren_WaterSim != 0 && ActiveMapWater(map, elevation);
+    s.waterElevation = elevation;
+    s.field = map != nullptr ? map->GetHeightField() : nullptr;
+
     s.bows.boats.clear();
     s.bows.fade = 0;
-    // Without the simulation (an API without compute, or it failed) the ships keep their stock wakes.
-    const bool enable =
-      ren_WaterSim != 0 && ren_WaterSimHullWaves != 0 && s.waterEnabled && !s.loggedRefusal && !s.failed;
+    // Direct3D 9 can draw the particles without a wave simulation. On the other APIs a failed
+    // simulation must still leave the stock wakes alone.
+    const bool particlesOnly = render::ActiveApiKnown() && render::ActiveApi() == render::Api::D3D9;
+    const bool enable = particlesOnly
+      ? ren_WaterParticleWakes != 0 && ActiveMapWater(RenderMap(), s.waterElevation)
+      : ren_WaterSim != 0 && ren_WaterSimHullWaves != 0 && s.waterEnabled && !s.loggedRefusal && !s.failed;
     if (enable) {
-      const float eye = std::fabs(camera.inverseView.r[3].y - s.waterElevation);
-      if (eye < 94.f) {
-        const GeomLine3 ray =
-          camera.Unproject(moho::math::Vector2f(camera.viewport.r[3].z * 0.5f, camera.viewport.r[3].w * 0.5f));
-        if (ray.dir.y < -0.10f) {
-          const float t = (s.waterElevation - ray.pos.y) / ray.dir.y;
-          if (t > 0.f && t < 123.f) {
-            s.bows.x = ray.pos.x + t * ray.dir.x;
-            s.bows.z = ray.pos.z + t * ray.dir.z;
-            const float close = std::clamp((89.f - t) / 46.f, 0.f, 1.f);
-            s.bows.fade = close * close * (3.f - 2.f * close);
-          }
-        }
-      }
+      s.bows.fade = CentreWaterWindow(s, camera);
+      s.bows.x = s.centreX;
+      s.bows.z = s.centreZ;
+    } else if (s.waterEnabled && !s.loggedRefusal && !s.failed) {
+      CentreWaterWindow(s, camera); // waves still follow the camera with hull waves switched off
     }
 
     // The emitter has its own visibility test. It never reads the renderer's
     // camera, hull collection or settings from a worker.
     gWakeParticleFade.store(enable ? s.bows.fade : -1.f, std::memory_order_relaxed);
+    if (particlesOnly) {
+      s.bows.fade = 0.f; // The mesh feed has no bow waves to collect on this API.
+    }
     return true;
   }
 
@@ -1639,13 +1703,8 @@ float4 SimCopyPS(float4 position : SV_Position) : SV_Target
   )
   {
     State& s = GetState();
-    float elevation = 0.0f;
-    const STIMap* const map = RenderMap();
-    s.map = map;
-    s.hasBodies = map != nullptr && map->HasWaterBodies();
-    s.waterEnabled = ren_WaterSim != 0 && ActiveMapWater(map, elevation);
-    s.waterElevation = elevation;
-    s.field = map != nullptr ? map->GetHeightField() : nullptr;
+    const STIMap* const map = s.map;
+    const float elevation = s.waterElevation;
     // The sim's events (SimWaterEvents.h) come in while this runs, and only then: off with the simulation or where it
     // is not available (nothing queues), taken here once a frame and worked in below, by a world view.
     EnableSimWaterEvents(ren_WaterSim != 0 && !s.loggedRefusal);
@@ -1874,48 +1933,8 @@ float4 SimCopyPS(float4 position : SV_Position) : SV_Target
     }
     );
 
-    // the window follows the point of the water the middle of the view looks at
-    const float w = camera.viewport.r[3].z;
-    const float h = camera.viewport.r[3].w;
-    const GeomLine3 ray = camera.Unproject(moho::math::Vector2f(w * 0.5f, h * 0.5f));
-    float centreX = s.centreX;
-    float centreZ = s.centreZ;
-    if (s.hasBodies && ren_WaterDomains != 0 && s.field != nullptr) {
-      // several levels: follow the ray down to the first surface of any water (WaterDomains.h)
-      float cx = centreX;
-      float cz = centreZ;
-      if (
-        WaterWindowCentre(
-          ray.pos.x,
-          ray.pos.y,
-          ray.pos.z,
-          ray.dir.x,
-          ray.dir.y,
-          ray.dir.z,
-          6000.0f,
-          8.0f,
-          [&s](const float x, const float z) {
-        const float gx = std::min(std::max(x, 0.0f), static_cast<float>(s.field->Width() - 1));
-        const float gz = std::min(std::max(z, 0.0f), static_cast<float>(s.field->Height() - 1));
-        return s.field->GetElevation(gx, gz);
-      },
-          [](const float x, const float z, float& level) {
-        return SimLevelAt(x, z, level);
-      },
-          cx,
-          cz
-        )
-      ) {
-        centreX = cx;
-        centreZ = cz;
-      }
-    } else if (ray.dir.y < -0.01f) {
-      const float t = (elevation - ray.pos.y) / ray.dir.y;
-      if (t > 0.0f && t < 6000.0f) {
-        centreX = ray.pos.x + ray.dir.x * t;
-        centreZ = ray.pos.z + ray.dir.z * t;
-      }
-    }
+    const float centreX = s.centreX;
+    const float centreZ = s.centreZ;
     const float tileWorld = static_cast<float>(kTile) * kCell;
     const int originX =
       static_cast<int>(std::floor(centreX / tileWorld)) * static_cast<int>(kTile) - static_cast<int>(kN / 2U);
@@ -2254,8 +2273,6 @@ float4 SimCopyPS(float4 position : SV_Position) : SV_Target
     }
     device->ClearTarget(&saved);
     device->SetViewport(&savedViewport);
-    s.centreX = centreX;
-    s.centreZ = centreZ;
     // (the sources of a frame that runs no step wait for the next one: a frame shorter than a step must not lose the
     // volume a body pushed in it)
     if (steps > 0) {

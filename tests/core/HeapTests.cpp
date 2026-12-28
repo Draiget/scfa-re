@@ -5,6 +5,7 @@
 // message to the die handler. The hook records only on the test's own thread while a test arms it, into a fixed
 // array, so it never allocates itself.
 
+#include "lua/LuaArena.h"
 #include "scfa/core/utils/Global.h"
 #include "platform/PlatformDefines.h"
 
@@ -26,6 +27,7 @@
 #include <stdexcept>
 #include <string>
 #include <thread>
+#include <vector>
 
 namespace
 {
@@ -369,6 +371,69 @@ TEST(
   done = true;
   other.join();
   EXPECT_EQ(gSpoiledBlocks.load(), 0) << "two threads had the same block";
+}
+#endif
+
+#if SCFA_ARCH_64BIT
+// Freed blocks wait on their thread's own lists, which go to the other threads when it ends. A thread that only frees
+// gives them back too: fewer here than it would hand over while it runs.
+TEST(
+  Heap,
+  AThreadThatOnlyFreesGivesItsBlocksToTheOthers
+)
+{
+#if __has_feature(thread_sanitizer)
+  GTEST_SKIP() << "cannot work here: ThreadSanitizer brings its own new and delete (src/scfa/core/utils/Global.cpp)";
+#endif
+  if (kWatched) {
+    GTEST_SKIP() << "a build with AddressSanitizer has no block pool";
+  }
+  constexpr std::size_t kBytes = 3800;
+  std::array<void*, 7> given{};
+  for (void*& block : given) {
+    block = ::operator new(kBytes);
+  }
+  std::thread([&given] {
+    for (void* const block : given) {
+      ::operator delete(block);
+    }
+  }).join();
+
+  std::vector<void*> taken(1000);
+  for (void*& block : taken) {
+    block = ::operator new(kBytes);
+  }
+  const auto back = std::ranges::count_if(given, [&taken](const void* const block) {
+    return std::ranges::contains(taken, block);
+  });
+  EXPECT_EQ(back, std::ssize(given));
+  for (void* const block : taken) {
+    ::operator delete(block);
+  }
+}
+
+TEST(
+  Heap,
+  AThreadThatOnlyFreesGivesItsLuaBlocksToTheOthers
+)
+{
+  constexpr std::size_t kBytes = 3000;
+  std::array<void*, 3> given{};
+  for (void*& block : given) {
+    block = lua::ArenaAllocate(kBytes);
+    ASSERT_NE(block, nullptr);
+  }
+  const lua::ArenaUsage before = lua::ArenaReadUsage();
+  std::size_t sizeClass = 0;
+  while (before.classBytes[sizeClass] < kBytes) {
+    ++sizeClass;
+  }
+  std::thread([&given] {
+    for (void* const block : given) {
+      lua::ArenaFree(block);
+    }
+  }).join();
+  EXPECT_EQ(lua::ArenaReadUsage().classFreeBlocks[sizeClass], before.classFreeBlocks[sizeClass] + given.size());
 }
 #endif
 
