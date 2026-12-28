@@ -1090,6 +1090,7 @@ add_test(NAME shadow_filter_patch COMMAND scfa_shadow_tests)
 #
 #   cmake --build --preset clang-x64-release --target scfa_modern_lighting_tests
 add_executable(scfa_modern_lighting_tests EXCLUDE_FROM_ALL lighting/ModernLightingPatchTests.cpp lighting/SkyIrradianceTests.cpp
+               lighting/GroundSheenTests.cpp
                ${CMAKE_SOURCE_DIR}/src/moho/render/lighting/ModernLightingPatch.cpp
                ${CMAKE_SOURCE_DIR}/src/moho/render/lighting/SkyIrradiance.cpp
                ${CMAKE_SOURCE_DIR}/src/moho/render/lights/LightTexture.cpp
@@ -1100,6 +1101,9 @@ add_executable(scfa_modern_lighting_tests EXCLUDE_FROM_ALL lighting/ModernLighti
 target_include_directories(scfa_modern_lighting_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
 target_compile_features(scfa_modern_lighting_tests PRIVATE cxx_std_20)
 target_link_libraries(scfa_modern_lighting_tests PRIVATE gtest_main)
+if(SCFA_PLATFORM_WINDOWS)
+  target_link_libraries(scfa_modern_lighting_tests PRIVATE d3d11 d3dcompiler) # GroundSheenTests.cpp runs its HLSL
+endif()
 
 add_test(NAME modern_lighting_patch COMMAND scfa_modern_lighting_tests)
 
