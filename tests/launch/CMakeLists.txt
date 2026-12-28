@@ -44,6 +44,7 @@ add_executable(scfa_launch_tests EXCLUDE_FROM_ALL
   "${CMAKE_CURRENT_LIST_DIR}/SourceGateTests.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/ToolRules.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/UpdateRules.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/UploadRules.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/VersionRules.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/X87RegistersTests.cpp"
   "${PROJECT_SOURCE_DIR}/cmake/gates/FafGameVersion.cpp"
@@ -295,6 +296,11 @@ set_tests_properties(kept_edits PROPERTIES LABELS "Launch")
 # What the job of each night makes of the answers of servers.
 add_test(NAME tool_updates COMMAND "${CMAKE_COMMAND}" -P "${CMAKE_CURRENT_LIST_DIR}/tool-updates.cmake")
 set_tests_properties(tool_updates PROPERTIES LABELS "Launch")
+
+# What a failed job on GitHub keeps, with the real ctest on three small tests. It writes some kB, into its own folder.
+add_test(NAME red_job COMMAND "${CMAKE_COMMAND}" "-DWORK=${CMAKE_BINARY_DIR}/red-job-test"
+  -P "${CMAKE_CURRENT_LIST_DIR}/red-job.cmake")
+set_tests_properties(red_job PROPERTIES LABELS "Launch")
 
 # A build tool that is missing or too old is fetched, from a folder in place of a server.
 add_test(NAME bring_tools COMMAND "${CMAKE_COMMAND}" "-DWORK=${CMAKE_BINARY_DIR}/bring-tools-test"

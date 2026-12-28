@@ -112,7 +112,7 @@ jobs:
         with:
           name: headless
           path: build/linux-clang-x64-release/headless
-          retention-days: 7
+          retention-days: 7 # for the checks: the shards of this run take it, also those of another attempt
 
   plan:
     if: github.repository == 'Draiget/scfa-re'
@@ -178,7 +178,7 @@ jobs:
         with:
           name: plan
           path: plan.json
-          retention-days: 30
+          retention-days: 30 # a record: which replays were played
 
   run:
     if: github.repository == 'Draiget/scfa-re'
@@ -270,7 +270,7 @@ jobs:
         with:
           name: results-${{ matrix.shard }}
           path: results
-          retention-days: 30
+          retention-days: 30 # a trace: each game that was played
 
   report:
     needs: [plan, run]
@@ -328,7 +328,7 @@ jobs:
         with:
           name: report
           path: report
-          retention-days: 90
+          retention-days: 90 # a record: releases and later runs are compared with it
 
   # A desync never fails the run (report --no-fail), so a failed job in the nightly is CI's: a lost
   # runner, a timeout, a cache or network error. Nightly retry re-runs the failed jobs once this run

@@ -9,6 +9,7 @@ on:
   push:
     branches: [master]
     paths: &paths
+      - ".github/actions/**"
       - "src/**"
       - "tests/**"
       - "tools/linux/**"
@@ -86,13 +87,17 @@ jobs:
           key: deps-${{ hashFiles('cmake/settings/tools.cmake') }}
           restore-keys: deps-
       - run: cmake --preset linux-clang-x64-release-plain -DSCFA_LINUX_CLIENT=ON
-      - run: cmake --build --preset linux-clang-x64-release-plain --target scfa_tests
+      - name: Build
+        shell: bash # stops at a command that fails before a pipe, too
+        run: |
+          mkdir -p build/linux-clang-x64-release-plain/red
+          cmake --build --preset linux-clang-x64-release-plain --target scfa_tests |& tee build/linux-clang-x64-release-plain/red/build.txt
       # Tests apply our changes to the effect files of the game (tests/StockEffects.h). They are not ours, so they stay out
       # of the repository and of each upload.
       - run: |
           cmake "-DFOLDER=$RUNNER_TEMP/effects" -P cmake/ScfaStockEffects.cmake
           echo "SCFA_STOCK_FX_DIR=$RUNNER_TEMP/effects" >> "$GITHUB_ENV"
-      - run: ctest --test-dir build/linux-clang-x64-release-plain --output-on-failure --no-tests=error -j 4 --timeout 600
+      - run: ctest --test-dir build/linux-clang-x64-release-plain --output-on-failure --no-tests=error -j 4 --timeout 600 --output-log "$PWD/build/linux-clang-x64-release-plain/red/tests.txt"
         env:
           SCFA_CCACHE_NEEDED: 1 # toolchain.sh installed it, so the test of the compiler cache has to run
       # What this build knows about which file reaches which program and which test. A build of master keeps it for
@@ -103,14 +108,21 @@ jobs:
         with:
           name: plan-graph-linux-x64
           path: build/plan/graphs/linux-x64.json
-          retention-days: 30
+          retention-days: 30 # for the checks: change-plan.yml takes the newest one of master
       # What a build makes is ignored by git, or `git add .` puts it into somebody's commit.
       - run: |
           left=$(git ls-files -o --directory --exclude-per-directory=.gitignore)
           test -z "$left" || { echo "Not in .gitignore: $left"; exit 1; }
+      - if: failure()
+        uses: $/.github/actions/red-job
+        with:
+          build: build/linux-clang-x64-release-plain
+          name: linux-client-tests
+          again: ./scfa test release
 
   # The client as people get it: with the profile, ThinLTO and direct virtual calls.
   released-client:
+    cache-mode: write # the client's size, from master's runs
     if: github.repository == 'Draiget/scfa-re' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-26.04
     container: ubuntu:22.04@sha256:f8094bc50f643efc04935a4bc01e4050c7e117cfaefc6653c8215aa876f7762f
@@ -120,6 +132,20 @@ jobs:
       - *toolchain
       - *downloads
       - run: cmake --preset linux-clang-x64-release -DSCFA_LINUX_CLIENT=ON
-      - run: cmake --build --preset linux-clang-x64-release --target scfa_client
+      - name: Build
+        shell: bash
+        run: |
+          mkdir -p build/linux-clang-x64-release/red
+          cmake --build --preset linux-clang-x64-release --target scfa_client |& tee build/linux-clang-x64-release/red/build.txt
       # The oldest glibc that players have, the row LINUX oldest-glibc of cmake/settings/tools.cmake.
       - run: cmake -P tools/release/Release.cmake glibc report build/linux-clang-x64-release/scfa_client
+      - uses: $/.github/actions/client-size
+        with:
+          name: linux-x64
+          files: build/linux-clang-x64-release/scfa_client
+      - if: failure()
+        uses: $/.github/actions/red-job
+        with:
+          build: build/linux-clang-x64-release
+          name: linux-client-released
+          again: cmake --preset linux-clang-x64-release -DSCFA_LINUX_CLIENT=ON && cmake --build --preset linux-clang-x64-release --target scfa_client

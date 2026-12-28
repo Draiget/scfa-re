@@ -882,6 +882,8 @@ scfa_image(linux-check-tumbleweed RELEASE opensuse/tumbleweed:latest@sha256:132a
 
 scfa_workflow_writes(ANY "install -y --no-install-recommends git ca-certificates zstd"
   "a container has neither git for the checkout nor zstd for the caches, and before the checkout there is no file")
+scfa_workflow_writes(ANY "apt-get install -y --no-install-recommends gdb"
+  "it reads the stack of a test that crashed, on whichever system the job has, and nothing is built with it")
 scfa_workflow_writes(command "brew install fish"
   "it types the command in this shell, whichever version people have, and nothing is built with it")
 scfa_workflow_writes(command "apt-get install -y fish zsh"

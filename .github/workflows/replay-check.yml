@@ -158,7 +158,7 @@ jobs:
           path: |
             plan.json
             plan-sets.json
-          retention-days: 7
+          retention-days: 7 # a record: which replays were played, with which switches
 
   # The core set's replays, maps and M28AI versions, the FAF game files and the encrypted retail
   # archives, in one artifact: the caches are saved on Linux runners and do not restore on Windows
@@ -217,7 +217,7 @@ jobs:
         with:
           name: data
           path: stage
-          retention-days: 1
+          retention-days: 1 # a hand-over: the play jobs read it
 
   # The same for the replay-sets job: SETS_GAME_VERSION's core replays and game files.
   data-sets:
@@ -274,7 +274,7 @@ jobs:
         with:
           name: data-sets
           path: stage
-          retention-days: 1
+          retention-days: 1 # a hand-over: the job `replay-sets` reads it
 
   # What plays the recorded games, for the jobs on Windows: `plan` builds the one for Linux. Of this workflow's commit,
   # as the job that plays has the key and takes nothing from the pull request but the game.
@@ -321,7 +321,7 @@ jobs:
         with:
           name: headless-linux-x64
           path: out/headless
-          retention-days: 3
+          retention-days: 3 # for the checks: the play jobs of this run take it, also those of another attempt
 
   build-windows:
     needs: plan
@@ -361,7 +361,7 @@ jobs:
         with:
           name: headless-${{ matrix.platform }}
           path: out
-          retention-days: 3
+          retention-days: 3 # for the checks: the play jobs of this run take it, also those of another attempt
 
   # The x86 headless for tests/replay_sets: no inlining and no folding, each function hooked by the
   # recorder (tools/retail-recorder/README.md, SCFA_CALL_HASH_BUILD in CMakeLists.txt). Built with no
@@ -389,7 +389,7 @@ jobs:
         with:
           name: headless-call-hash
           path: out
-          retention-days: 3
+          retention-days: 3 # for the checks: the play jobs of this run take it, also those of another attempt
 
   # tests/replay_sets: the stored per-function call hashes of the original game, on the core set.
   # A failure here names the function that changed, where a checksum only names the beat. The
@@ -454,7 +454,7 @@ jobs:
             tools/retail-recorder/bisect/*.report
             tools/retail-recorder/bisect/*.console
             tools/retail-recorder/bisect/*.log
-          retention-days: 30
+          retention-days: 30 # a trace: which function changed
 
   play:
     needs: [plan, data, build-linux, build-windows, replays-windows]
@@ -536,7 +536,7 @@ jobs:
         with:
           name: results-${{ matrix.platform }}-${{ matrix.flags.name }}-${{ matrix.shard }}
           path: results
-          retention-days: 30
+          retention-days: 30 # a trace: each game that was played
 
   # One report per build and flag set; a desync, crash, early stop or error in any fails it.
   report:
@@ -573,4 +573,4 @@ jobs:
         with:
           name: report-${{ matrix.platform }}-${{ matrix.flags.name }}
           path: report
-          retention-days: 90
+          retention-days: 90 # a record: the verdict of each replay

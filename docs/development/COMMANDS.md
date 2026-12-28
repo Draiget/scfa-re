@@ -316,6 +316,18 @@ It has 10 GB for the whole repository, and what was not read for longest goes fi
 | **No program that a build made is stored** | the replay check played with the `headless` of before a change, as its key left out a file that the sources are made from | the same rule; a check builds what it tests |
 | **What a build reads is in its path filter,** also outside the folders of the sources | a change is checked by nobody | `ActionsCacheRules.WhatABuildReadsIsInItsFilter` reads the files' names from `cmake/` |
 
+## What a red check keeps
+
+The summary of a run that failed names the first failures and the command that repeats them at home. Below it stands an archive `red-<job>` for 14 days: the log of each step, the output of each failed test alone in `tests/`, the stacks of one that crashed, and what the machine was.
+
+| Decision | Reason | To change it |
+|---|---|---|
+| **The last step of each job that builds or tests is [`red-job`](../../.github/actions/red-job/action.yml),** with `if: failure()` | 70 runs that failed in three days left nothing but the log of the whole job | `UploadRules.ARedJobKeepsWhatItKnew`; [`ScfaRedJob.cmake`](../../cmake/ScfaRedJob.cmake) writes it, and the test `red_job` reads what it writes. A new step puts what it prints into `<build>/red/<step>.txt` |
+| **A crashed test starts once more under gdb** | the first crash leaves no stack in the container; one that does not come again leaves none either | the part with `STACKS` in that file |
+| **Each upload says whom it is for,** in a word behind its days: a trace, a hand-over, a record, or for the checks. A hand-over to a later job is kept for one day | 80 GB were kept that nobody came back for | `UploadRules.EachUploadSaysWhomItIsFor` |
+| **The Android app is kept only from a run that somebody started by hand** | releases have it | Actions, Android client, Run workflow |
+| **A pull request sees by how much the client grows,** in the summary of the Linux and the Android client | nobody saw it before the release | [`client-size`](../../.github/actions/client-size/action.yml) compares with master's last build and fails nothing |
+
 ## Cleaning
 
 | Decision | Reason | To change it |
@@ -479,6 +491,7 @@ Each rule prints what breaks without it. `ScriptRules.TheGuidesNameEachRule` fai
 | `ReplayTool.AKnownDesyncHidesNoOther` | a recorded game with a known desync passes only while it differs at the known beat; another desync of the same game fails the check |
 | `LogRules.NoMessageIsForTheDebuggerAlone` | what the engine has to say goes through its log: a message for an attached debugger alone is in no player's log |
 | `SkipRules.TheGamesEffectFilesAreNeverMissedInSilence` | a test that needs the game's effect files is skipped without them and never passed, and the Linux workflow has the files |
+| `UploadRules.EachUploadSaysWhomItIsFor`, `ARedJobKeepsWhatItKnew` | GitHub [keeps](#what-a-red-check-keeps) what somebody reads, for as long as they need it, and a job that fails leaves more than its log |
 | `LintRules.NothingIsLeftOutWithoutAWord`, `TheWorkflowHasNoListOfItsOwn`, `EachProgramHasItsDigest` | each file that git tracks has somebody who looks at it, with programs that nobody can exchange; one that is missing or crashes never counts as passed |
 | `LintRules.NoCheckIsSwitchedOffForAllFiles`, `EachCheckThatIsOffHasItsReason` | no setting hides what the [linters](../rules/every-script-passes-its-linter.md) are there to find |
 | `Programs.FormattingAPartKeepsTheRest` | in a file with old findings `format` changes your lines and no other, each at its place |

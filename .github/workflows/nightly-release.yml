@@ -220,7 +220,7 @@ jobs:
         with:
           name: fa-lua
           path: data/fa-lua
-          retention-days: 7
+          retention-days: 7 # a record: a release that stopped is finished from it, days later too
 
   build:
     needs: [plan, fa-lua]
@@ -274,7 +274,7 @@ jobs:
             tmp/release/scfa-engine-*.zip
             tmp/release/scfa-re-setup.exe
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 7 # a record: a release that stopped is finished from it, days later too
 
   # The interface's textures (scfa-ui.nx2) for the Linux package: Chrome draws them, which its container lacks (issue
   # #898). The other systems' jobs have Chrome and draw their own.
@@ -302,7 +302,7 @@ jobs:
           name: ui-textures
           path: build/ui-textures/scfa-ui.nx2
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 7 # a record: a release that stopped is finished from it, days later too
 
   # The native Linux engine (the Linux client, SCFA_LINUX_CLIENT, issue #255) with the pinned toolchain
   # (cmake/settings/tools.cmake) and the headers SDL3 builds its X11,
@@ -363,14 +363,14 @@ jobs:
             tmp/release/scfa-engine-*.tar.gz
             tmp/release/scfa-re-setup-linux
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 7 # a record: a release that stopped is finished from it, days later too
       - if: matrix.everybody
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-tools
           path: tmp/release/scfa-release-sign
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 7 # a record: a release that stopped is finished from it, days later too
 
   # The Android app (android/): the arm64 client with the pinned NDK, as in Android client, then its APK, signed with the
   # project's release key so that each release installs over the one before. The key is the PKCS12 keystore as base64
@@ -479,7 +479,7 @@ jobs:
           name: zip-${{ matrix.name }}
           path: tmp/release/scfa-engine-*.apk
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 7 # a record: a release that stopped is finished from it, days later too
 
   # The Linux download loads on the distributions it is for, each in its own container image
   # (tools/release/linux/check-package.sh): the oldest supported and current ones.
@@ -553,7 +553,7 @@ jobs:
           name: zip-${{ matrix.name }}
           path: tmp/release/scfa-engine-*.zip
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 7 # a record: a release that stopped is finished from it, days later too
 
   check-linux:
     if: github.repository == 'Draiget/scfa-re'
@@ -679,7 +679,7 @@ jobs:
             notes.md
             player-notes.md
             zips/faf-notes.*
-          retention-days: 7
+          retention-days: 7 # a record: a release that stopped is finished from it, days later too
       - if: github.event_name == 'workflow_run' || inputs.publish
         env:
           GH_TOKEN: ${{ github.token }}
