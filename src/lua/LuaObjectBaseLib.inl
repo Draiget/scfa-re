@@ -1577,6 +1577,7 @@ namespace moho
   unsigned int gLuaGcUpdateListSegments = 1280u;
   std::atomic<std::size_t> gLuaGcUpdateBytes{0};
   std::atomic<int> gLuaGcUpdateHoldUs{0};
+  std::atomic<int> gLuaGcUpdateHoldGiveBackUs{0};
   std::atomic<int> gLuaGcUpdateTidyFails{0};
 
   TConVar<bool> gTConVar_lua_GcUpdate(
