@@ -206,17 +206,20 @@ namespace
      "sh",
      // A call with an option, an address, a variable or a line's end after it; else `curl` is the name of a package.
      // One of this computer's own servers has nothing to do with a network.
-     R"((^| |/)curl(\.exe)? (?!--retry [1-9][0-9]* --retry-all-errors )(?!.{0,80}//127\.0\.0\.1)(-|\\|"?(https?:|\$))\S*)",
+     R"((^| |/)curl(\.exe)? (?!--retry [1-9][0-9]* --retry-all-errors --speed-limit 1 --speed-time 300 )(?!.{0,80}//127\.0\.0\.1)(-|\\|"?(https?:|\$))\S*)",
      "",
-     "one answer of an overloaded server, as GitHub's 504, stops a build that has nothing wrong",
-     "Write `curl --retry 5 --retry-all-errors` and the other options after it. There is no limit on the time",
+     "one answer of an overloaded server, as GitHub's 504, stops a build that has nothing wrong, and a server that "
+     "goes silent holds it for hours",
+     "Write `curl --retry 5 --retry-all-errors --speed-limit 1 --speed-time 300` and the other options after it: 300 "
+     "seconds of silence end a call. There is no limit on the time",
      "curl -fsSL -o x https://a.b/c"},
     {R"(.*\.(ya?ml|psm?1))",
      "sh",
      R"((^| )([Ii]nvoke-([Ww]eb[Rr]equest|[Rr]est[Mm]ethod)|iwr|irm) \S+)",
      "",
      "it does not ask again when the connection breaks, and one break stops a build that has nothing wrong",
-     "Write `curl.exe --retry 5 --retry-all-errors -fsSL -o <file> <url>` and look at $LASTEXITCODE",
+     "Write `curl.exe --retry 5 --retry-all-errors --speed-limit 1 --speed-time 300 -fsSL -o <file> <url>` and look at "
+     "$LASTEXITCODE",
      "Invoke-WebRequest https://a.b/c -OutFile x"},
   };
 
