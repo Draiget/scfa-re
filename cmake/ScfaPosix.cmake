@@ -701,6 +701,8 @@ add_executable(scfa_win32_shim_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tes
   "${PROJECT_SOURCE_DIR}/tests/linux/LauncherPathsTests.cpp"
   # A hidden program of the game ends with the game (issue #720).
   "${PROJECT_SOURCE_DIR}/tests/linux/ExitWithParentTests.cpp"
+  # A folder that can't be made is named in full.
+  "${PROJECT_SOURCE_DIR}/tests/prefs/CreateFolderTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/online/LauncherPathTextTests.cpp"
   "${PROJECT_SOURCE_DIR}/src/moho/app/LauncherPaths.cpp" "${PROJECT_SOURCE_DIR}/src/update/Utf8Path.cpp"
   # FAF game files staged by the launcher, put in place at the next start.

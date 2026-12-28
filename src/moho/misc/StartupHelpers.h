@@ -869,6 +869,9 @@ namespace moho
    */
   void USER_EnsureDocumentDirectories();
 
+  /** Creates the one folder `path`. One that is there already is fine; another failure is warned about. */
+  void USER_CreateFolder(const std::wstring& path);
+
   /**
    * Returns `<USER_GetAppDocDir()> + "savegames\\"`.
    */
