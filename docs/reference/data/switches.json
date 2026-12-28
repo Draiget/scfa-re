@@ -4379,6 +4379,19 @@
   },
   {
    "names": [
+    "ren_DynLightsNight"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "The same lights by night: how bright a light may make the dark ground, against the ground's own look at noon, 0 to 2. Fades in through dusk, nothing by day. 0 holds a light to the dark ground's own brightness",
+   "group": "Light, HDR and colour"
+  },
+  {
+   "names": [
     "ren_TerrainWaterLevels"
    ],
    "kind": "console variable",

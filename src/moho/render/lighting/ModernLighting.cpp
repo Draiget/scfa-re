@@ -287,6 +287,11 @@ namespace moho::lighting
     (std::strcmp(effect, "terrain") == 0 ? gTerrain : gMesh).patched = patched;
   }
 
+  bool ModernGroundLit()
+  {
+    return ModernLightingWanted() && gTerrain.patched;
+  }
+
   bool ApplyModernLightingLive()
   {
     CD3DDevice* const device = D3D_GetDevice();
@@ -353,7 +358,7 @@ namespace moho::lighting
     std::array<float, 3>& left
   )
   {
-    if (!ModernLightingWanted() || !gTerrain.patched) {
+    if (!ModernGroundLit()) {
       return false;
     }
     // As ScfaModernGround and ScfaGroundSky (ModernLightingPatch.cpp) light ground that faces up, with nothing over it.

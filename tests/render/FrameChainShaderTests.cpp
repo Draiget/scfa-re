@@ -29,6 +29,8 @@
 #include "moho/render/SkyRows.h"
 #include "moho/render/SkySimShader.h"
 #include "moho/render/TemporalAAShader.h"
+#include "moho/render/WeatherSnow.h"
+#include "moho/render/lights/GroundOverShader.h"
 
 using Microsoft::WRL::ComPtr;
 
@@ -860,6 +862,180 @@ TEST(
       EXPECT_GT(most, 0.3f);
       EXPECT_LT(darkest, 1.0f / 255.0f);
     }
+  }
+}
+
+// --- the lights on the ground -------------------------------------------------------------------------------------
+
+namespace
+{
+  /** As the ground of a map lights itself. */
+  constexpr const char* kGroundOver = "c = DynLightsOver(c, own, light, own * dynGroundBright.yzw);";
+
+  /** Grey ground of `own` colour that shows `lit`, under a warm light of each strength, drawn by the lines `over`. */
+  [[nodiscard]] std::vector<Colour> LitGround(
+    const float own,
+    const float lit,
+    const std::vector<float>& strengths,
+    const float noon,
+    const std::string& over = kGroundOver,
+    const std::vector<float>& more = {}
+  )
+  {
+    std::vector<Colour> points;
+    for (const float strength : strengths) {
+      points.push_back({own, lit, strength, 0.0f});
+    }
+    points.resize(64U, Colour{own, lit, 0.0f, 0.0f});
+    const Buffer in = TheGpu().MakeBuffer(16U, points.size(), points.data());
+    const Buffer out = TheGpu().MakeBuffer(16U, points.size());
+    const std::string source = std::string(moho::lights::kGroundOverSource) + SCFA_WEATHER_SNOW_DISPLAY_HLSL + R"hlsl(
+StructuredBuffer<float4> Points : register(t0);
+RWStructuredBuffer<float4> Lit : register(u0);
+float4 WeatherSnowParams;
+float3 DynLightTerrainFew(float3 p, float3 n) { return p; }
+float3 Over(float3 c, float3 own, float3 light)
+{
+    const float cavity = 1.0;
+    const float3 p = light;
+    const float3 n = 0.0;
+    )hlsl" +
+      over + R"hlsl(
+    return c;
+}
+[numthreads(8, 8, 1)]
+void GroundCS(uint3 id : SV_DispatchThreadID)
+{
+    const float4 at = Points[id.y * 8 + id.x];
+    Lit[id.y * 8 + id.x] = float4(Over(at.yyy, at.xxx, at.z * float3(1.0, 0.6, 0.3)), 1.0);
+}
+)hlsl";
+    Bindings bindings;
+    bindings.constants = {2.0f, 0.7f, 1.6f, 0.8f, 1.0f / 0.49f, noon, noon, noon};
+    bindings.constants.insert(bindings.constants.end(), more.begin(), more.end());
+    bindings.reads[0] = in.read.Get();
+    bindings.writes[0] = out.write.Get();
+    TheGpu().Dispatch(source, "GroundCS", bindings, 8, 8);
+    std::vector<Colour> result = TheGpu().Read<Colour>(out);
+    result.resize(strengths.size());
+    return result;
+  }
+} // namespace
+
+// A light takes dark ground up to its look at noon, more the stronger it is, and goes no further; bright ground a
+// little over half way only, still falling off from the light's middle and in a softer colour. By day it adds what it
+// always did, so sand in the sun stays sand.
+TEST(
+  FrameChainShaderTests,
+  LightsShowTheGroundAtNightAsByDay
+)
+{
+  ASSERT_NE(TheGpu().device, nullptr);
+  struct Ground
+  {
+    float own;
+    float limit;   // of its look at noon, which is its own colour times 1.4
+    float falloff; // how bright it may be beside the middle of a flash, against the middle
+    float green;   // of the light's red there; the light itself has 0.6
+  };
+  const std::vector<float> strengths{0.0f, 0.05f, 0.2f, 0.6f, 2.0f, 50.0f};
+  for (const Ground& ground : {Ground{0.25f, 0.92f, 1.0f, 0.62f}, Ground{0.43f, 0.63f, 0.93f, 0.71f}}) { // grass, sand
+    const float noon = 1.4f * ground.own;
+    const float most = ground.limit * noon;
+    const std::vector<Colour> night = LitGround(ground.own, 0.06f, strengths, 1.4f);
+    const std::vector<Colour> held = LitGround(ground.own, 0.06f, strengths, 0.0f);
+    ASSERT_EQ(night.size(), strengths.size());
+    EXPECT_FLOAT_EQ(night[0].r, 0.06f);
+    for (std::size_t i = 1; i < night.size(); ++i) {
+      EXPECT_GT(night[i].r, night[i - 1].r);
+      EXPECT_LE(night[i].r, 1.01f * most);
+      EXPECT_NEAR((night[i].g - 0.06f) / (night[i].r - 0.06f), ground.green, 0.02f);
+    }
+    EXPECT_LT(night[1].r, 0.4f * most); // a faint light: the ground stays night
+    EXPECT_GT(night[1].r, held[1].r);
+    EXPECT_GT(night[2].r, 0.45f * most); // a light in the middle of a fight
+    EXPECT_GT(night[5].r, 0.95f * most); // a flash
+    EXPECT_LE(night[4].r, ground.falloff * night[5].r);
+    EXPECT_LT(held.back().r, 0.23f); // what the dark ground's own brightness allows
+  }
+  const std::vector<Colour> sand = LitGround(0.6f, 0.84f, strengths, 0.0f);
+  const std::vector<Colour> sandNoon = LitGround(0.6f, 0.84f, strengths, 1.4f);
+  for (std::size_t i = 0; i < sand.size(); ++i) {
+    EXPECT_FLOAT_EQ(sand[i].r, sandNoon[i].r);
+  }
+  // through dusk, as the night's share of that look grows, nothing jumps
+  for (const float own : {0.25f, 0.43f, 0.9f}) {
+    float last = 0.0f;
+    for (int step = 0; step <= 40; ++step) {
+      const float share = static_cast<float>(step) / 40.0f;
+      const std::vector<Colour> dusk = LitGround(own, 1.4f * own * (1.0f - 0.8f * share), {0.4f}, 1.4f * share);
+      EXPECT_TRUE(step == 0 || std::abs(dusk[0].r - last) < 0.05f) << own << " " << share;
+      last = dusk[0].r;
+    }
+  }
+}
+
+// Snow by night: a light takes it a little over half way up to the look the snow pass gives it at noon. The lines are
+// the snow pass's own.
+TEST(
+  FrameChainShaderTests,
+  LightsShowSnowAtNightWellBelowNoon
+)
+{
+  ASSERT_NE(TheGpu().device, nullptr);
+  const std::string_view source(moho::kWeatherSnowSource);
+  const std::size_t from = source.find("#ifdef SCFA_DYN_LIGHTS_TERRAIN");
+  ASSERT_NE(from, std::string_view::npos);
+  const std::size_t to = source.find("#endif", from);
+  const std::string over =
+    "\n#define SCFA_DYN_LIGHTS_TERRAIN 1\n" + std::string(source.substr(from, to - from)) + "#endif\n";
+  const std::vector<float> strengths{0.0f, 0.05f, 0.6f, 50.0f};
+  for (const float curve : {0.0f, 1100.0f, 2100.7f}) { // no HDR curve, the filmic one, the roll-off
+    const std::vector<float> more{0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, curve};
+    const std::array<float, 3> noon = moho::WeatherSnowDisplay({0.9f, 0.92f, 0.95f}, curve);
+    const float shown = 0.57f * std::max({noon[0], noon[1], noon[2]}); // the room goes by the brightest colour
+    const std::vector<Colour> night = LitGround(0.0f, 0.06f, strengths, 1.31f, over, more);
+    EXPECT_FLOAT_EQ(night[0].r, 0.06f);
+    EXPECT_LT(night[1].r, 0.4f * shown);
+    EXPECT_GT(night[2].r, 0.6f * shown);
+    EXPECT_LT(night[2].r, 0.9f * shown);
+    EXPECT_LE(night[3].r, shown + 0.001f) << curve;
+    EXPECT_NEAR((night[3].g - 0.06f) / (night[3].r - 0.06f), 0.715f, 0.01f);
+    // by day, and with ren_DynLightsNight 0, as it always was
+    const std::vector<Colour> held = LitGround(0.0f, 0.06f, strengths, 0.0f, over, more);
+    EXPECT_LT(held[3].r, 0.23f);
+    EXPECT_GT(night[3].r, 2.0f * held[3].r);
+    EXPECT_NEAR((held[3].g - 0.06f) / (held[3].r - 0.06f), 0.613f, 0.01f);
+  }
+}
+
+// A composite that does not hand its own colour out, under modern lighting: that lighting adds the map's light up in
+// linear light, so by night the division by the classic sum gives a colour several times too bright.
+TEST(
+  FrameChainShaderTests,
+  LightsShowAModernCompositeAtNightAsByDay
+)
+{
+  ASSERT_NE(TheGpu().device, nullptr);
+  constexpr float kNoonSum = 1.4f; // the classic sums, by noon and by night
+  const auto picture = [](const float own, const float light) {
+    return std::pow(std::pow(own, 2.2f) * light, 1.0f / 2.2f);
+  };
+  const std::string over = "const float3 mine = DynLightsOwnColour(c, own); "
+                           "c = DynLightsOver(c, mine, light, mine * dynGroundBright.yzw);";
+  const std::vector<float> strengths{0.0f, 0.6f, 50.0f};
+  const float noon = picture(0.35f, 2.0f);
+  const float dark = picture(0.35f, 0.02f);
+  const float back = noon / (dark * kNoonSum);
+  const std::vector<Colour> night = LitGround(0.1f, dark, strengths, kNoonSum, over, {back, back, back, 1.0f});
+  EXPECT_FLOAT_EQ(night[0].r, dark);
+  EXPECT_GT(night[1].r, 0.45f * noon);
+  EXPECT_LE(night[2].r, noon + 0.001f);
+  // by day the division stays as it is
+  const std::vector<Colour> day = LitGround(1.2f, noon, strengths, 0.0f, over, {0.0f, 0.0f, 0.0f, 0.0f});
+  const std::vector<Colour> plain = LitGround(noon / 1.2f, noon, strengths, 0.0f);
+  for (std::size_t i = 0; i < day.size(); ++i) {
+    EXPECT_NEAR(day[i].r, plain[i].r, 1.0e-5f);
   }
 }
 

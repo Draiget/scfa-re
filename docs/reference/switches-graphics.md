@@ -85,6 +85,7 @@ Each switch with the first sentence of its row. The whole row, with its measurem
 | `ren_DynLightsGain` | Strength of every light of the frame in percent (0 to 1000)<br><sub>Default: 100 · At start: `/con` · Applies: live</sub> |
 | `ren_DynLightsGround` | Dynamic Lights on the ground: how bright a light makes it, times the ground's own colour<br><sub>Default: 2 · At start: `/con` · Applies: live</sub> |
 | `ren_DynLightsMode` | 1 the irradiance field, 0 the light grid with a loop per pixel<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
+| `ren_DynLightsNight` | The same lights by night: how bright a light may make the dark ground, against the ground's own look at noon, 0 to 2<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `ren_DynLightsRelative` | Dynamic Lights on the ground, and the screen-space lights of `ren_DynamicLights`: how much brighter than its lit colour a light may make the ground (0.8: up to 1.8 times; ground darker than 0.2 counts as 0.2, so a flash ...<br><sub>Default: 0.8 · At start: `/con` · Applies: live</sub> |
 | `ren_DynLightsRoom` | Dynamic Lights on the ground: the share of the room between the lit ground and white that a light may fill, 0 to 1<br><sub>Default: 0.7 · At start: `/con` · Applies: live</sub> |
 | `ren_DynLightsShadows`<br>`ren_DynLightsFieldShadows`<br>`ren_DynLightsSunShadows` | Shadows of the units and buildings (grid path / field) and the terrain's shadow of the sun in the field<br><sub>Default: 1 / 1 / 1 · At start: `/con` · Applies: live</sub> |

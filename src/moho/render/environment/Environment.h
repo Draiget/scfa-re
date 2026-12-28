@@ -90,18 +90,31 @@ namespace moho
      */
     [[nodiscard]] const float* DisplayTint() const noexcept
     {
-      return mDisplayTint;
+      return mLook.displayTint;
     }
     /** The same in linear light, for what adds the map's sky texture's light up that way. */
     /** Level ground's light now against the map's own, per colour, as the lighting in use adds it; 1 by day. */
     [[nodiscard]] const float* GroundShare() const noexcept
     {
-      return mGroundShare;
+      return mLook.groundShare;
     }
 
     [[nodiscard]] const float* LightTint() const noexcept
     {
-      return mLightTint;
+      return mLook.lightTint;
+    }
+    /**
+     * Noon's light on open level ground, per colour, by how far the night has come: what a light in the dark may show
+     * the ground by, times the ground's own colour. 0, 0, 0 by day.
+     */
+    [[nodiscard]] const float* NightGround() const noexcept
+    {
+      return mLook.nightGround;
+    }
+    /** How far the night has come in that: 0 by day, 1 once the ground shows half of noon's brightness or less. */
+    [[nodiscard]] float NightShare() const noexcept
+    {
+      return mLook.nightShare;
     }
     /**
      * The water's own sun at this hour: `direction` turned as the hour turned the map's sun, `colour` dimmed and
@@ -176,9 +189,7 @@ namespace moho
     float mHaze = 1.0f;
     float mExposureGain = 1.0f;
     float mExposureKey = 1.0f;
-    float mDisplayTint[3]{1.0f, 1.0f, 1.0f};
-    float mLightTint[3]{1.0f, 1.0f, 1.0f};
-    float mGroundShare[3]{1.0f, 1.0f, 1.0f};
+    environment::HourLook mLook;
     // The map's own sun and the hour's, both of length 1, and the hour's colour against the map's.
     float mMapSun[3]{0.0f, 1.0f, 0.0f};
     float mHourSun[3]{0.0f, 1.0f, 0.0f};
