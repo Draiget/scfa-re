@@ -32,6 +32,7 @@ add_executable(scfa_core_tests EXCLUDE_FROM_ALL
   CpuBudgetTests.cpp
   ThreadPlacementTests.cpp
   NetworkPanelScaleTests.cpp
+  NetlinkAdapterTests.cpp
   BackgroundRuleTests.cpp
   FirstUseSettingsTests.cpp
   HitMarkOverlapsTests.cpp

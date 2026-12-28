@@ -102,7 +102,7 @@ namespace moho
     )
     {
       if (view.mode.empty()) {
-        return "Network: the launcher's ICE adapter runs the links";
+        return view.adapterLinks ? "Network: the launcher's ICE adapter runs the links" : "Network: no ICE links";
       }
       int up = 0;
       int relayed = 0;
