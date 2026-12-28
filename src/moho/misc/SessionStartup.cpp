@@ -233,7 +233,13 @@ namespace moho
       return fa::auto_ptr<scfa::Stream>(nullptr);
     }
 
-    const fa::string replayPath = VCR_ReplayTarget(name);
+    fa::string replayPath;
+    try { // Added in our engine implementation: without a folder for it the game isn't recorded, but it is played
+      replayPath = VCR_ReplayTarget(name);
+    } catch (const std::runtime_error& error) {
+      scfa::Warnf("This game is not recorded: %s", error.what());
+      return fa::auto_ptr<scfa::Stream>(nullptr);
+    }
 
     std::unique_ptr<scfa::Stream> replayStream =
       moho::VCR_OpenLinkStreamURI(replayPath.c_str(), ELinkStreamMode::Write);
@@ -945,17 +951,11 @@ namespace moho
     lua_State* const rawState = state->m_state;
     moho::SCR_ExpectExactArgs(state, 3, kInternalSaveGameHelpText);
 
-    const fa::string saveGameDirectory = USER_GetSaveGameDir();
-    MakeFolder(saveGameDirectory.to_std());
-
     const LuaPlus::LuaStackObject savePathArg(state, 1);
     const char* const savePath = lua_tostring(rawState, 1);
     if (savePath == nullptr) {
       savePathArg.TypeError("string");
     }
-
-    const fa::string saveTargetDirectory = FILE_Dir(savePath);
-    MakeFolder(saveTargetDirectory.to_std());
 
     ISTIDriver* const driver = WLD_GetDriver();
     if (driver == nullptr) {
@@ -971,19 +971,30 @@ namespace moho
     const LuaPlus::LuaStackObject completionArg(state, 3);
     const LuaPlus::LuaObject completionCallback(completionArg);
 
-    auto* const request = new CSaveGameRequestImpl(savePath, sessionName, completionCallback);
+    // Changed in our engine implementation: a file that can't be written fails as one that fails later does. As an
+    // error of this function it left the dialog of the save on the screen, which only the callback takes away.
+    std::unique_ptr<CSaveGameRequestImpl> request;
+    try {
+      MakeFolder(USER_GetSaveGameDir().to_std());
+      MakeFolder(FILE_Dir(savePath).to_std());
+      request = std::make_unique<CSaveGameRequestImpl>(savePath, sessionName, completionCallback);
 
-    CWldSession* const session = WLD_GetActiveSession();
-    const std::shared_ptr<SSessionSaveData> saveData =
-      session != nullptr ? session->GetSaveData() : std::shared_ptr<SSessionSaveData>{};
+      CWldSession* const session = WLD_GetActiveSession();
+      const std::shared_ptr<SSessionSaveData> saveData =
+        session != nullptr ? session->GetSaveData() : std::shared_ptr<SSessionSaveData>{};
 
-    scfa::WriteArchive* const archive = request->GetArchive();
-    scfa::WriteRawPointer(
-      archive, MakeSessionSaveDataRef(saveData.get()), scfa::TrackedPointerState::Shared, NullOwnerRef()
-    );
-    archive->EndSection(false);
+      scfa::WriteArchive* const archive = request->GetArchive();
+      scfa::WriteRawPointer(
+        archive, MakeSessionSaveDataRef(saveData.get()), scfa::TrackedPointerState::Shared, NullOwnerRef()
+      );
+      archive->EndSection(false);
+    } catch (const std::exception& error) {
+      scfa::Warnf("SAVE: %s", error.what());
+      LuaPlus::LuaFunction<void>{completionCallback}(false, fa::string(error.what()));
+      return 0;
+    }
 
-    driver->RequestSaveGame(request);
+    driver->RequestSaveGame(request.release());
     return 0;
   }
 
