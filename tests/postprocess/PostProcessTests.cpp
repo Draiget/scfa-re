@@ -748,6 +748,8 @@ TEST(
     {moho::kSkySimShaderSource, sizeof(moho::kSkySimShaderSource) - 1U, "SkyPS", "ps_5_0"},
     {moho::kSkySimShaderSource, sizeof(moho::kSkySimShaderSource) - 1U, "HorizonCS", "cs_5_0"},
     {moho::kAtmosphereShaderSource, sizeof(moho::kAtmosphereShaderSource) - 1U, "AtmosphereCS", "cs_5_0"},
+    {moho::kAtmosphereShaderSource, sizeof(moho::kAtmosphereShaderSource) - 1U, "SunBoundsCS", "cs_5_0"},
+    {moho::kAtmosphereShaderSource, sizeof(moho::kAtmosphereShaderSource) - 1U, "AtmospherePackedTilesCS", "cs_5_0"},
     {moho::kAtmosphereShaderSource, sizeof(moho::kAtmosphereShaderSource) - 1U, "FroxelCS", "cs_5_0"},
     {moho::kAtmosphereShaderSource, sizeof(moho::kAtmosphereShaderSource) - 1U, "FroxelIntegrateCS", "cs_5_0"},
     {moho::kAtmosphereShaderSource, sizeof(moho::kAtmosphereShaderSource) - 1U, "FroxelApplyCS", "cs_5_0"},

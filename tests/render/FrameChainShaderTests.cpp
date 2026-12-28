@@ -2,9 +2,9 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // Host tests of the cheaper forms of the full-view passes: the engine's HLSL runs on a software Direct3D 11 device
 // (WARP) once as it was and once as the switch makes it, over the same made-up frame, and the two pictures are
-// compared. ren_SkySimRows, ren_AtmospherePack, ren_AtmosphereQuads, ren_HdrUiCut, ren_HdrUiRect, ren_OutputDirect,
-// ren_TaaTiles, ren_WeatherSurfaceTiles, ren_WeatherSnowQuads, ren_GrassCullView, ren_GrassCarpetFar,
-// ren_GrassDecalCopies, ren_GrassFrameDirect.
+// compared. ren_SkySimRows, ren_AtmospherePack, ren_AtmosphereQuads, ren_AtmosphereSunTiles, ren_HdrUiCut,
+// ren_HdrUiRect, ren_OutputDirect, ren_TaaTiles, ren_WeatherSurfaceTiles, ren_WeatherSnowQuads, ren_GrassCullView,
+// ren_GrassCarpetFar, ren_GrassDecalCopies, ren_GrassFrameDirect.
 
 #define NOMINMAX
 #include <d3d11.h>
@@ -21,6 +21,7 @@
 #include <map>
 #include <sstream>
 #include <string>
+#include <tuple>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -716,8 +717,26 @@ namespace
       march.reads[3] = horizon.read.Get();
       march.reads[6] = depthRead.Get();
       march.writes[0] = terms.write.Get();
+      Buffer bounds;
+      if (std::string(compute).find("Tiles") != std::string::npos) {
+        bounds = Bounds();
+        march.reads[0] = bounds.read.Get();
+      }
       TheGpu().Dispatch(moho::kAtmosphereShaderSource, compute, march, kAcross, kDown);
       return terms;
+    }
+
+    /** The highest and the lowest sun height of each tile (ren_AtmosphereSunTiles). */
+    [[nodiscard]] Buffer Bounds() const
+    {
+      const int across = (static_cast<int>(bindings.constants[48]) + 7) / 8;
+      const int down = (static_cast<int>(bindings.constants[49]) + 7) / 8;
+      const Buffer bounds = TheGpu().MakeBuffer(8U, static_cast<std::size_t>(across * down));
+      Bindings bake = bindings;
+      bake.reads[2] = sun.read.Get();
+      bake.writes[1] = bounds.write.Get();
+      TheGpu().Dispatch(moho::kAtmosphereShaderSource, "SunBoundsCS", bake, across, down);
+      return bounds;
     }
 
     /** The blend `pixel` of `terms`, with the view at (`left`, `top`) of the target. */
@@ -803,6 +822,119 @@ TEST(
   EXPECT_GT(foggy, kWidth * kHeight / 4);
   EXPECT_GT(most - least, 0.05f);
   EXPECT_LT(worst, 1.0e-5f);
+}
+
+// Packed samples shared by the four pixels of a block: the fog of packed samples that every pixel gathers alone, up to
+// the rounding of the sums, and that of the wide samples to well under a step of an 8-bit picture.
+TEST(
+  FrameChainShaderTests,
+  PackedFogInQuadsIsTheSameFog
+)
+{
+  ASSERT_NE(TheGpu().device, nullptr);
+  const FogScene fog;
+  const Buffer terms = fog.Terms("AtmospherePackedCS", 12U, 1);
+  const auto blended = [&](const Buffer& from, const char* const pixel) {
+    return fog.Blended(from, pixel, kLeft + 1, kTop + 1);
+  };
+  const std::vector<Colour> shared = blended(terms, "AtmosphereCompositePackedInQuadsPS");
+  const std::vector<Colour> alone = blended(terms, "AtmosphereCompositePackedPS");
+  const std::vector<Colour> wide = blended(fog.Terms("AtmosphereCS", 16U, 2), "AtmosphereCompositePS");
+  ASSERT_FALSE(shared.empty());
+  ASSERT_EQ(alone.size(), shared.size());
+  ASSERT_EQ(wide.size(), shared.size());
+  float sharing = 0.0f;
+  float packing = 0.0f;
+  int foggy = 0;
+  for (std::size_t i = 0; i < shared.size(); ++i) {
+    sharing = std::max(sharing, Difference(Added(alone[i]), Added(shared[i])));
+    packing = std::max(packing, Difference(Added(wide[i]), Added(shared[i])));
+    foggy += wide[i].a > 0.05f ? 1 : 0;
+  }
+  std::printf("packed fog in quads: %.4f of 255 from alone, %.4f of 255 from wide\n", sharing * 255, packing * 255);
+  EXPECT_GT(foggy, kWidth * kHeight / 4);
+  EXPECT_LT(sharing, 1.0e-5f);
+  EXPECT_LT(packing, 0.25f / 255.0f);
+}
+
+// Sun heights looked up only where the tiles' highest and lowest leave a step open give the same samples, bit for bit:
+// for patches of light and shade, for hills, on a map whose last tiles are cut, and with the sun down.
+TEST(
+  FrameChainShaderTests,
+  FogByTilesIsTheSameFog
+)
+{
+  ASSERT_NE(TheGpu().device, nullptr);
+  struct Case
+  {
+    const char* name;
+    float hills;    // height of smooth hills in place of the patches, 0: the patches
+    float cells[2]; // of the sun-height grid
+    float added;    // to every sun height
+  };
+  for (const Case& test :
+       {Case{"patches", 0.0f, {32.0f, 32.0f}, 0.0f},
+        Case{"hills", 18.0f, {32.0f, 32.0f}, 0.0f},
+        Case{"cut tiles", 18.0f, {30.0f, 27.0f}, 0.0f},
+        Case{"sun down", 0.0f, {32.0f, 32.0f}, 1.0e6f}}) {
+    FogScene fog;
+    std::vector<float> heights(32U * 32U);
+    for (std::size_t i = 0; i < heights.size(); ++i) {
+      const auto x = static_cast<float>(i % static_cast<std::size_t>(test.cells[0]));
+      const auto z = static_cast<float>(i / static_cast<std::size_t>(test.cells[0]));
+      heights[i] = test.added +
+        (test.hills > 0.0f ? test.hills * (0.5f + 0.5f * std::sin(x * 0.31f) * std::cos(z * 0.23f))
+                           : Noise(static_cast<std::uint32_t>(i)) * 12.0f);
+    }
+    fog.sun = TheGpu().MakeBuffer(4U, heights.size(), heights.data());
+    fog.bindings.constants[48] = test.cells[0];
+    fog.bindings.constants[49] = test.cells[1];
+    for (const auto& [plain, tiled, stride, each] :
+         {std::tuple{"AtmosphereCS", "AtmosphereTilesCS", 16U, 2},
+          std::tuple{"AtmospherePackedCS", "AtmospherePackedTilesCS", 12U, 1}}) {
+      const auto every = TheGpu().Read<std::uint32_t>(fog.Terms(plain, stride, each));
+      const auto byTiles = TheGpu().Read<std::uint32_t>(fog.Terms(tiled, stride, each));
+      ASSERT_EQ(every.size(), byTiles.size());
+      int different = 0;
+      for (std::size_t i = 0; i < every.size(); ++i) {
+        different += every[i] != byTiles[i] ? 1 : 0;
+      }
+      EXPECT_EQ(different, 0) << test.name << ", " << tiled;
+    }
+    // the sun's part shows: without it the samples are others
+    const auto lit = TheGpu().Read<std::uint32_t>(fog.Terms("AtmosphereCS", 16U, 2));
+    fog.bindings.constants[31] = 0.0f;
+    const auto dark = TheGpu().Read<std::uint32_t>(fog.Terms("AtmosphereCS", 16U, 2));
+    EXPECT_EQ(lit == dark, test.added > 0.0f) << test.name;
+  }
+}
+
+// Where the pass is left out as empty, drawing it changes no pixel; just inside either limit it still shows.
+TEST(
+  FrameChainShaderTests,
+  FogLeftOutIsEmpty
+)
+{
+  ASSERT_NE(TheGpu().device, nullptr);
+  const auto touched = [](const float hazeMost, const float start, const float top, const float reach) {
+    FogScene fog;
+    std::vector<float>& c = fog.bindings.constants;
+    c[63] = hazeMost;
+    c[52] = start;
+    c[43] = top;
+    c[27] = reach;
+    int pixels = 0;
+    for (const Colour& v : fog.Blended(fog.Terms("AtmosphereCS", 16U, 2), "AtmosphereCompositePS")) {
+      pixels += Difference(v, {0.0f, 0.0f, 0.0f, 0.0f}) > 0.0f ? 1 : 0;
+    }
+    return std::pair{pixels, moho::AtmosphereShows(c[60], hazeMost, start, kEye[1], top, reach)};
+  };
+  EXPECT_EQ(touched(0.0f, 100.0f, 40.0f, 100.0f), (std::pair{0, false}));        // the clear zone is all it reaches
+  EXPECT_EQ(touched(0.0f, 5.0f, kEye[1] - 30.0f, 30.0f), (std::pair{0, false})); // the layer lies too deep
+  for (const auto& [pixels, shows] : {touched(0.0f, 5.0f, 40.0f, 100.0f), touched(0.5f, 100.0f, 40.0f, 100.0f)}) {
+    EXPECT_GT(pixels, 100);
+    EXPECT_TRUE(shows);
+  }
 }
 
 // Whatever way the view looks past a low sun, fog in an HDR view is no brighter than the sky at its horizon, and the
