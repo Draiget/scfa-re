@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2026-12-28 · up to [`7199ba1`](https://github.com/Draiget/scfa-re/commit/7199ba14c47460cac64128cb4a8edf39e6022f08) · changes since [2026.12.005](2026.12.005.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.005...master)
+On master, in no release yet. Last change 2026-12-28 · up to [`18d6768`](https://github.com/Draiget/scfa-re/commit/18d6768624df31236cae154d038d0ab8a46fe58c) · changes since [2026.12.005](2026.12.005.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.005...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 35 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 1 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 19 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 98
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 35 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 1 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 19 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 99
 
 ## Speed
 
@@ -74,6 +74,7 @@ On master, in no release yet. Last change 2026-12-28 · up to [`7199ba1`](https:
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> After the camera circled in a mission's cutscene, it turns back the short way instead of unwinding every round. [#1333](https://github.com/Draiget/scfa-re/pull/1333) <a href="https://github.com/Draiget/scfa-re/commit/340480b17" title="Commit 340480b"><img src="badges/commit.svg" alt="commit 340480b" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> A line of buildings drawn with the mouse no longer shifts when you release the button: the preview shows where each building will go. <a href="https://github.com/Draiget/scfa-re/commit/ece413428" title="Commit ece4134"><img src="badges/commit.svg" alt="commit ece4134" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> The patch notes no longer open with an empty list of versions, and the buttons above them (Balance, Bug fixes and so on) go to their section. <a href="https://github.com/Draiget/scfa-re/commit/bd835d488" title="Commit bd835d4"><img src="badges/commit.svg" alt="commit bd835d4" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> The performance panel's CPU number is now the load of your whole processor, with the cores that the game itself uses shown behind it. <a href="https://github.com/Draiget/scfa-re/commit/18d676862" title="Commit 18d6768"><img src="badges/commit.svg" alt="commit 18d6768" height="14" align="absmiddle"></a>
 
 ## Launcher
 

@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-28",
   "previous": "2026.12.005",
-  "commit": "7199ba14c47460cac64128cb4a8edf39e6022f08",
+  "commit": "18d6768624df31236cae154d038d0ab8a46fe58c",
   "areas": [
     {
       "name": "Speed",
@@ -537,6 +537,13 @@
           "text": "The patch notes no longer open with an empty list of versions, and the buttons above them (Balance, Bug fixes and so on) go to their section.",
           "commits": [
             "bd835d488"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "The performance panel's CPU number is now the load of your whole processor, with the cores that the game itself uses shown behind it.",
+          "commits": [
+            "18d676862"
           ]
         }
       ]
