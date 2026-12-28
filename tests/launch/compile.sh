@@ -50,6 +50,15 @@ while IFS='|' read -r name first second read compiled _; do
   try "$name" "$(printf '%b' "$first")" "$(printf '%b' "$second")" "$read" "$compiled"
 done < "$here/compile-cases.txt"
 
+# Only here as well: clang-cl gets the files themselves, so there each value of the counter is right.
+only_text() {
+  try "$1" "$2" "$2"
+}
+only_text "the counter" '#if __COUNTER__ == 0'
+only_text "the counter in two pieces" '#define C __COUNT ## ER__'
+only_text "the counter in three pieces" '#define C __ ## COUNTER ## __'
+only_text "words like the counter" '#ifndef COUNTERS__ // ENCOUNTER POINTER__'
+
 # header <case> <lines of the header a.h>: a source that includes it. Only here, as clang-cl's text does not say where a
 # file ends.
 header() {

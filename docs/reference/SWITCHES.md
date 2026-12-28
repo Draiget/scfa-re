@@ -1229,7 +1229,7 @@ That holds also for debugging, the checks of memory and races, and, on macOS and
 
 The cache holds the engine and its dependencies, on Linux also the files of FFmpeg, which its own `make` compiles; on macOS FFmpeg and DXC come from the [shared cache](#shared-cache).
 
-**What must be equal for a hit:** the compiler with its libraries and configuration files (their content, not their time), the version of the macOS SDK, the options, the text of the source and of all that it includes as it was written, with every space and comment. The build gives ccache every setting that decides this, so neither a configuration file of ccache made for other projects nor a variable changes it. The compiler's configuration files are those that the last configure found. Seen from the build folder, the files must have the same names: a build folder directly in `build/` finds what another one there has compiled.
+**What must be equal for a hit:** the compiler with its libraries and configuration files (their content, not their time), the version of the macOS SDK, the options, the text of the source and of all that it includes as it was written, with every space and comment. The build gives ccache every setting that decides this, so neither a configuration file of ccache made for other projects nor a variable changes it. clang's configuration files are looked for and read at each compile, in the folders that it names itself; with one that leads to another file (`@more.cfg`) or names a profile or a plugin, each source is compiled without the cache. Seen from the build folder, the files must have the same names: a build folder directly in `build/` finds what another one there has compiled.
 
 **A cache that cannot be used stops no build.** The configure compiles an empty source through ccache. When that fails, the build goes on without a cache, and one line of the configure gives the reason: `No compiler cache: …`. Other reasons are that ccache is not installed, is switched off in its configuration, or is older than `SCFA_CCACHE_OLDEST` in [`ScfaFindCcache.cmake`](../../cmake/ScfaFindCcache.cmake): it would ignore a setting that it does not know, without a word. A checkout with a colon in its path gets no cache either, because ccache divides lists of paths there. When ccache fails later, in the middle of a build, that source is compiled without it.
 
@@ -1258,8 +1258,9 @@ The cache holds the engine and its dependencies, on Linux also the files of FFmp
 
 - `__DATE__`, `__TIME__` and `__TIMESTAMP__` are not defined on macOS and Linux, and a source that uses one does not compile: an object from the cache would keep the time of its first compile. On Windows such a source is compiled every time.
 - A source with `#embed` or `.incbin`, also in a header that it reads, is compiled every time and never kept: the digest has the name of the embedded file and not what is in it. The compiler of the text cannot open such a file and fails, and then the source is compiled without the cache.
+- On macOS and Linux a source that names `__COUNTER__`, also in a header or in pieces for `##`, is compiled every time: the text has the result of each condition in its place, so a condition that read the counter does not read it again, and every later value would be another.
 
-**Variables that change an object:** clang takes options from `CCC_OVERRIDE_OPTIONS`, `RC_DEBUG_OPTIONS` and `RC_DEBUG_PREFIX_MAP`, where ccache does not look. With one of them everything is compiled without the cache.
+**Variables that change an object:** clang takes options from `CCC_OVERRIDE_OPTIONS`, `RC_DEBUG_OPTIONS` and `RC_DEBUG_PREFIX_MAP`, and with `CLANG_NO_DEFAULT_CONFIG` it reads no configuration file; ccache does not look there. With one of them everything is compiled without the cache.
 
 **A build for others** is made without the cache: the `macos-clang-arm64-*` presets leave it off, and `-DSCFA_COMPILER_CACHE=OFF` turns it off anywhere. Where the cache is and how large it may grow are settings of ccache (`ccache --show-config`).
 
@@ -1285,7 +1286,7 @@ The compiler can open only the files on [a list](../../cmake/ScfaCompileFiles.js
 | a junction or symbolic link on the way to a file is turned to another folder while the compiler runs, and turned back | the object of the other files is kept | nothing. To refuse every junction would take the cache from a checkout that stands behind one |
 | a program writes into a file with its times held still ([`FILE_BASIC_INFO`](https://learn.microsoft.com/en-us/windows/win32/api/winbase/ns-winbase-file_basic_info)), and writes the old bytes back | the same | nothing. Git and editors do not do so |
 
-The line ends of a header count only when they are those of the source: with others the object is right, but for the checksum of that header in the debug information. The third check alone would miss a file that was changed for a moment, as `git stash` and `git stash pop` do: it has its old text again.
+The text has the line ends of the source alone, and the checksum in the debug information is of the header as it is on the drive. So the digest also says of each file which line ends it has. The third check alone would miss a file that was changed for a moment, as `git stash` and `git stash pop` do: it has its old text again.
 
 | Shown on | How | Result |
 |---|---|---|
@@ -1298,6 +1299,10 @@ The line ends of a header count only when they are those of the source: with oth
 - [`compiler-cache.cmake`](../../tests/launch/compiler-cache.cmake), the test `compiler_cache`, takes a small source through the real ccache and compiler on each system.
 - [`CompileProgramTests.cpp`](../../tests/launch/CompileProgramTests.cpp) asks the program for Windows the [same cases](../../tests/launch/compile-cases.txt) as the script, and changes files between its steps, all in memory.
 - To change it, all these tests have to pass. A way to build whose objects differ goes without the cache, as the one for coverage.
+
+### Two builds in one folder
+
+The commands of `scfa` wait for each other. An editor or `cmake --build` does not, and then two compilers can write the same object while ccache reads it from the folder, to keep it under the name of one of the two texts. On macOS and Linux each compile writes the object and the list of its files under a name of its own, and gives them the right one at the end. On Windows the debug information names the object, so there one compile waits for the other: `<object>.lock` is there as long as a compile works on it, and Windows deletes it with the process.
 
 ### ccache and clang-cl
 

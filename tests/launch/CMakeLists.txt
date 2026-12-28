@@ -133,6 +133,9 @@ set(_scfa_native
   CompileProgram.KeepsNothingThatDependsOnAFileThatNobodyReads
   CompileProgram.AMistakeIsTheCompilersToTell
   CompileProgram.TakesALongCommandFromAFile
+  CompileProgram.TheEndsOfTheLinesCount
+  CompileProgram.TheConfigurationFilesCount
+  CompileProgram.OneAtATimeWritesAnObject
   MathGate.LooksAtNothingTwice
   MathGate.LooksAtTheChangedObjectAloneAndRefusesItsCall
   MathGate.SeesOtherBytesOfTheSameSize

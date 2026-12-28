@@ -89,9 +89,9 @@ namespace
      "a clang from a package of LLVM keeps its code in these libraries, so an update of them alone changes objects"},
     {kCache,
      "",
-     "string",
-     {"REGEX", "MATCHALL", "Configuration file: *"},
-     "clang takes options from a configuration file, which is in no command"},
+     "execute_process",
+     {"${_scfa_program}", "${_scfa_words}"},
+     "nobody would know where clang looks for a configuration file, whose options are in no command"},
     {kCache,
      "",
      "list",
@@ -152,6 +152,7 @@ namespace
       "${CMAKE_BINARY_DIR}",
       "${_scfa_files}",
       "${SCFA_CCACHE}",
+      "${_scfa_configurations}",
       "${_scfa_ccache_settings}"},
      "without ScfaCompile.sh a header that is saved during a compile leaves the object of its new text under the name "
      "of the old one. Without the settings the developer's own configuration decides"},
@@ -190,6 +191,28 @@ namespace
     {kCompile,
      "",
      "sh",
+     {"*__COU|UNTER__*", "embeds=1"},
+     "the text has the result of each condition in its place, so a condition that read __COUNTER__ does not count "
+     "again, "
+     "and the object would have other values than the compiler's own"},
+    {kCompile,
+     "",
+     "sh",
+     {"SCFA_COMPILE_CONFIGURED=$(configured);"},
+     "clang takes options from a configuration file, which is in no command, and an object would be found without them"},
+    {kCompile,
+     "",
+     "sh",
+     {"now=$(configured)", "$SCFA_COMPILE_CONFIGURED"},
+     "a configuration file that was changed during a compile would leave its object under the old name"},
+    {kCompile,
+     "",
+     "sh",
+     {"own=$object.$$"},
+     "two builds in one folder would write the same object, and the one's could be kept under the name of the other"},
+    {kCompile,
+     "",
+     "sh",
      {"packings=0"},
      "a header that leaves another #pragma pack would pass with the cache, and clang refuses it without one"},
     {kCompile,
@@ -221,7 +244,7 @@ namespace
     {kCompile,
      "",
      "sh",
-     {"-fprofile-remapping-file=*)", "--ccache-skip"},
+     {"-fprofile-remapping-file=*", "--ccache-skip"},
      "ccache refuses the option, and every object of the Android game would be compiled without the cache"},
     {"cmake/ScfaPgoNames.cmake",
      "scfa_pgo_profile",
@@ -254,6 +277,11 @@ namespace
      "sh",
      {"$digest", "$SCFA_COMPILE_TEXT"},
      "ScfaCompile.sh would not know which text names the object, and would keep none"},
+    {kPreprocess,
+     "",
+     "sh",
+     {"$digest$SCFA_COMPILE_CONFIGURED"},
+     "an object would be found under the same name with other options in clang's configuration files"},
     {kPreprocess,
      "",
      "sh",
@@ -295,7 +323,11 @@ namespace
     {kCache,
      "",
      "set",
-     {"CMAKE_${_scfa_language}_COMPILER_LAUNCHER", "${_scfa_program}", "${SCFA_CCACHE}", "${_scfa_ccache_settings}"},
+     {"CMAKE_${_scfa_language}_COMPILER_LAUNCHER",
+      "${_scfa_program}",
+      "${SCFA_CCACHE}",
+      "${_scfa_configurations}",
+      "${_scfa_ccache_settings}"},
      "without the program ccache refuses every source, and a header that is saved during a compile leaves the object "
      "of "
      "its new text under the name of the old one"},
@@ -818,6 +850,10 @@ namespace
         "asm(\".in\" \"cbin x\");\nnot kept\n" + "an embedded file in two lines:\n" + got +
         "asm(\".in\"\n  \"cbin x\");\nnot kept\n" + "literals of another word:\n" + got +
         "puts(\".inc\" \"luded\");\nkept\n" + //
+        "the counter:\n" + got + "#if __COUNTER__ == 0\nnot kept\n" + "the counter in two pieces:\n" + got +
+        "#define C __COUNT ## ER__\nnot kept\n" + "the counter in three pieces:\n" + got +
+        "#define C __ ## COUNTER ## __\nnot kept\n" + "words like the counter:\n" + got +
+        "#ifndef COUNTERS__ // ENCOUNTER POINTER__\nkept\n" + //
         header("a header that packs", "1", "#pragma pack(2)", "not kept") +
         header("one that puts it back", "1", "#pragma pack(push, 2)\n#pragma pack(pop)", "kept") +
         header("one that puts it back to none", "1", "#pragma pack(2)\n#pragma pack()", "kept") +
