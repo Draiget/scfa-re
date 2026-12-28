@@ -23,6 +23,18 @@ public class PcShareTest {
         assertTrue("again, after a transfer that broke off", out.isFile());
     }
 
+    @Test public void othersLeavesOutTheComputerThatDidntAnswerAndOnesElsewhere() {
+        PcShare.Pc asked = new PcShare.Pc("PC", "192.0.2.42", PcShare.PORT);
+        PcShare.Pc otherPort = new PcShare.Pc("PC", "192.0.2.42", 40000);
+        PcShare.Pc other = new PcShare.Pc("Laptop", "192.0.2.5", PcShare.PORT);
+        PcShare.Pc elsewhere = new PcShare.Pc("Server", "203.0.113.8", PcShare.PORT);
+        java.util.function.Predicate<String> local = host -> host.startsWith("192.0.2.");
+        assertEquals(java.util.Arrays.asList(otherPort, other), PcShare.others(
+            java.util.Arrays.asList(asked, otherPort, other, elsewhere), "192.0.2.42", PcShare.PORT, local));
+        assertTrue(PcShare.others(java.util.Collections.singletonList(asked), "192.0.2.42", PcShare.PORT, local)
+            .isEmpty());
+    }
+
     @Test public void parseQrAcceptsShareUrlsAndRejectsOthers() {
         PcShare.QrTarget http = PcShare.parseQr("http://192.168.1.42:53318/?pin=123456");
         assertNotNull(http);

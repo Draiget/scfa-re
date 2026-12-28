@@ -507,6 +507,101 @@ public class GameFilesVerifyTest {
         assertEquals(0, result.fafIssueCount());
     }
 
+    @Test public void verifyHomeAgainstOfferTakesFafPackagesOfAnotherVersionForWhole() throws IOException {
+        File home = folder.newFolder("offer-other-faf");
+        File faGamedata = new File(home, "fa/gamedata");
+        File fafGamedata = new File(home, "faf/gamedata");
+        File fafBin = new File(home, "faf/bin");
+        assertTrue(faGamedata.mkdirs());
+        assertTrue(fafGamedata.mkdirs());
+        assertTrue(fafBin.mkdirs());
+        File unitsScd = new File(faGamedata, "units.scd");
+        writeZip(unitsScd, "u.lua", "return 1\n", ZipEntry.DEFLATED);
+        File luaNx2 = new File(fafGamedata, "lua.nx2");
+        writeZip(luaNx2, "init.lua", "ABCDEFGHIJKLMNOPQRSTUVWX", ZipEntry.STORED);
+        Files.write(new File(fafBin, "init_faf.lua").toPath(), "-- init\n".getBytes(StandardCharsets.UTF_8));
+        writeFaPath(new File(home, "faf"), home, "3840");
+
+        PcShare.Offer older = new PcShare.Offer("PC", "127.0.0.1", PcShare.PORT, "sess-older",
+            java.util.Arrays.asList(
+                new PcShare.Shared("1", "fa/gamedata/units.scd", unitsScd.length()),
+                new PcShare.Shared("2", "faf/gamedata/lua.nx2", luaNx2.length() + 77L),
+                new PcShare.Shared("3", "faf/bin/init_faf.lua", 9L)));
+        GameFiles.VerifyResult healthy = GameFiles.verifyHomeAgainstOffer(home, older, null, new AtomicBoolean(false));
+        assertTrue(healthy.brokenPaths.toString(), healthy.isOk());
+        assertEquals(2, healthy.archivesChecked);
+
+        byte[] archive = Files.readAllBytes(luaNx2.toPath());
+        archive[indexOf(archive, "ABCDEFGH".getBytes(StandardCharsets.UTF_8))] ^= 0xFF;
+        Files.write(luaNx2.toPath(), archive);
+        GameFiles.VerifyResult damaged = GameFiles.verifyHomeAgainstOffer(home, older, null, new AtomicBoolean(false));
+        assertEquals(Collections.singletonList("faf/gamedata/lua.nx2"), damaged.brokenPaths);
+    }
+
+    @Test public void takeOutUnreadableNamesTheDamagedArchivesAndKeepsTheRest() throws IOException {
+        File part = folder.newFolder("fa-damaged.part");
+        assertTrue(new File(part, "gamedata").mkdirs());
+        assertTrue(new File(part, "maps").mkdirs());
+        writeZip(new File(part, "gamedata/units.scd"), "u.lua", "return 1\n", ZipEntry.DEFLATED);
+        Files.write(new File(part, "gamedata/broken.scd").toPath(), "no archive".getBytes(StandardCharsets.UTF_8));
+        assertTrue(new File(part, "maps/empty.zip").createNewFile());
+        Files.write(new File(part, "maps/readme.txt").toPath(), new byte[0]);
+
+        java.util.List<String> good = new java.util.ArrayList<>();
+        java.util.List<String> leftOut = GameFiles.takeOutUnreadable(part, java.util.Arrays.asList(
+            new PcShare.Shared("1", "fa/gamedata/units.scd", 1L),
+            new PcShare.Shared("2", "fa/gamedata/broken.scd", 10L),
+            new PcShare.Shared("3", "fa/maps/empty.zip", 0L),
+            new PcShare.Shared("4", "fa/maps/readme.txt", 0L)), good);
+        assertEquals(java.util.Arrays.asList("fa/gamedata/broken.scd", "fa/maps/empty.zip"), leftOut);
+        assertEquals(java.util.Arrays.asList("gamedata/units.scd", "maps/readme.txt"), good);
+        assertTrue(new File(part, "gamedata/units.scd").isFile());
+        assertFalse("mustn't go into place with the others", new File(part, "gamedata/broken.scd").exists());
+    }
+
+    @Test public void lastVerifyKeepsWhatAnImportDidntPutRight() {
+        java.util.Set<String> broken = java.util.Set.of("fa/gamedata/a.scd", "fa/gamedata/b.scd", "faf/gamedata/lua.nx2");
+        GameFiles.LastVerify found = new GameFiles.LastVerify(5L, 3, 1, broken);
+
+        GameFiles.LastVerify faIn = found.after(GameFiles.Kind.FA, Collections.emptyList());
+        assertEquals("FAF's repair hasn't run yet", java.util.Set.of("faf/gamedata/lua.nx2"), faIn.broken);
+        assertEquals(GameFiles.LastVerify.UNKNOWN, faIn.issues(GameFiles.Kind.FA));
+        assertEquals(1, faIn.issues(GameFiles.Kind.FAF));
+        assertNull("nothing is left of it", faIn.after(GameFiles.Kind.FAF, Collections.emptyList()));
+
+        GameFiles.LastVerify oneLeftOut = found.after(GameFiles.Kind.FA,
+            java.util.Arrays.asList("fa/gamedata/b.scd", "fa/maps/new.zip"));
+        assertEquals(1, oneLeftOut.issues(GameFiles.Kind.FA));
+        assertEquals(java.util.Set.of("fa/gamedata/b.scd", "faf/gamedata/lua.nx2"), oneLeftOut.broken);
+
+        GameFiles.LastVerify fafWhole = new GameFiles.LastVerify(5L, 1, 0, java.util.Set.of("fa/gamedata/a.scd"))
+            .after(GameFiles.Kind.FA, Collections.emptyList());
+        assertEquals("FAF's files are still verified", 0, fafWhole.issues(GameFiles.Kind.FAF));
+    }
+
+    @Test public void forgetPartsRemovesOnlyTheBrokenFilesDownloads() throws IOException {
+        File home = folder.newFolder("home-parts");
+        assertTrue(new File(home, "faf").mkdirs());
+        assertTrue(new File(home, "fa.part/gamedata").mkdirs());
+        assertTrue(new File(home, "faf.part/gamedata").mkdirs());
+        File faBroken = new File(home, "fa.part/gamedata/a.scd");
+        File faOther = new File(home, "fa.part/gamedata/b.scd");
+        File fafBroken = new File(home, "faf.part/gamedata/lua.nx2.part");
+        File fafOther = new File(home, "faf.part/gamedata/units.nx2");
+        for (File file : new File[] {faBroken, faOther, fafBroken, fafOther}) {
+            assertTrue(file.createNewFile());
+        }
+        GameFiles.forgetParts(home, java.util.Set.of("fa/gamedata/a.scd", "faf/gamedata/lua.nx2"));
+        assertFalse(faBroken.exists());
+        assertFalse(fafBroken.exists());
+        assertTrue(faOther.exists());
+        assertTrue(fafOther.exists());
+    }
+
+    private static void writeFaPath(File faf, File home, String version) throws IOException {
+        GameFiles.writeFaPath(new File(faf, "fa_path.lua"), new File(home, "fa"), Integer.parseInt(version), "test");
+    }
+
     private static void writeZip(File file, String entryName, String content, int method) throws IOException {
         try (ZipOutputStream out = new ZipOutputStream(new FileOutputStream(file))) {
             writeEntry(out, entryName, content, method);

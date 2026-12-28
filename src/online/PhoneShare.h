@@ -150,7 +150,7 @@ namespace scfa::online
     int activeDownloads = 0;
     /** Seconds since bytes were last sent (or a phone prepared a download); 0 when none yet. */
     int idleSeconds = 0;
-    /** True once the phone reported transfer completion (/done). */
+    /** True once the phone reported transfer completion (/done) and no other session is open. */
     bool finished = false;
     /** True once the phone reported transfer cancellation (/cancel). */
     bool cancelled = false;

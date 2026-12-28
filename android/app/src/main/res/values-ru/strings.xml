@@ -10,6 +10,8 @@
     <string name="fa_hint">Не найден</string>
     <string name="faf">Файлы игры FAF</string>
     <string name="faf_hint">Не найдены</string>
+    <string name="faf_download">Скачать файлы FAF (около 700 МБ)</string>
+    <string name="faf_update">Обновить файлы FAF</string>
     <string name="play">Играть</string>
     <string name="ready">Готово</string>
     <string name="downloading">Загрузка… %1$d %%</string>
@@ -22,6 +24,9 @@
     <string name="wrong_pin">неверный PIN, введите код с экрана компьютера</string>
     <string name="too_many_pins">слишком много неверных PIN-кодов, запустите раздачу на ПК заново</string>
     <string name="no_answer">%1$s не отвечает. Проверьте, что оба устройства в одной сети Wi-Fi, или нажмите «Другой адрес» на ПК, если показан VPN/виртуальный IP (например, 172.x).</string>
+    <string name="share_other_pc">%1$s не отвечает. Файлы игры раздаёт ещё %2$s (%3$s).\n\nВзять с него, с тем же PIN? Только если это ваш ПК.</string>
+    <string name="share_use_other">Взять с него</string>
+    <string name="share_files_left_out">Эти файлы повреждены на ПК, поэтому они пропущены:\n%1$s</string>
     <string name="share_title">Файлы игры с компьютера</string>
     <string name="share_take">Забрать файлы</string>
     <string name="share_take_mods">Только UI-моды</string>
@@ -118,8 +123,8 @@
     <string name="verify_pc_title">Проверка файлов с ПК</string>
     <string name="verify_start_button">Проверить</string>
     <string name="verify_connecting">Подключение к ПК…</string>
-    <string name="verify_pc_ok">Все файлы совпадают с ПК (проверено файлов: %1$d, архивов: %2$d, %3$s).</string>
-    <string name="verify_pc_ok_repaired">Все файлы совпадают с ПК (проверено файлов: %1$d, архивов: %2$d, %3$s). Путь fa_path.lua обновлён.</string>
+    <string name="verify_pc_ok">Все файлы в порядке (проверено файлов: %1$d, архивов: %2$d, %3$s).</string>
+    <string name="verify_pc_ok_repaired">Все файлы в порядке (проверено файлов: %1$d, архивов: %2$d, %3$s). Путь fa_path.lua обновлён.</string>
     <string name="verify_repair_button">Докачать (%1$s)</string>
     <string name="verify_repair_button_plain">Докачать</string>
     <string name="verify_pc_repair_hint">Нажмите «Докачать», чтобы загрузить с этого ПК только недостающие и повреждённые файлы.</string>

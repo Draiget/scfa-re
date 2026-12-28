@@ -1826,3 +1826,81 @@ TEST_F(
   EXPECT_TRUE(share.State().finished);
   EXPECT_FALSE(share.State().running);
 }
+
+TEST_F(
+  Share,
+  ANewSessionEndsTheAddresssOldOneThatSaidNothing
+)
+{
+  // The first try lost its Wi-Fi or had too little room, and the app never said that it ended.
+  Start();
+  const std::string first = Session();
+  EXPECT_EQ(Post(port, "/api/localsend/v2/plan?sessionId=" + first + "&bytes=1000&files=2").status, 200);
+  EXPECT_EQ(Get(port, "/api/localsend/v2/download?sessionId=" + first + "&fileId=0").status, 200);
+
+  const std::string second = Session();
+  EXPECT_FALSE(share.State().cancelled);
+  EXPECT_EQ(Post(port, "/api/localsend/v2/plan?sessionId=" + second + "&bytes=2000&files=3").status, 200);
+  EXPECT_EQ(share.State().plannedTotal, 2000u);
+  EXPECT_EQ(share.State().plannedFiles, 3);
+
+  EXPECT_EQ(Post(port, "/api/localsend/v2/done?sessionId=" + second).status, 200);
+  EXPECT_TRUE(share.State().finished);
+  EXPECT_FALSE(share.State().running);
+}
+
+TEST_F(
+  Share,
+  AnOldSessionsDownloadEndsWithItsConnection
+)
+{
+  // The computer still sends to the first try when the phone, back on its Wi-Fi, begins the second.
+  const std::uint64_t size = 64u << 20;
+  Write(folder / "long.sfd", "");
+  fs::resize_file(folder / "long.sfd", size);
+  settings.files.push_back({"fa/movies/long.sfd", folder / "long.sfd", size});
+  Start();
+  const auto wait = [](const auto& until) {
+    for (int i = 0; i < 200 && !until(); ++i) {
+      std::this_thread::sleep_for(std::chrono::milliseconds(50));
+    }
+    return until();
+  };
+  std::string second;
+  {
+    Connection stuck(port);
+    ASSERT_TRUE(stuck.Send(GetRequest("/api/localsend/v2/download?sessionId=" + Session() + "&fileId=2")));
+    ASSERT_TRUE(wait([&] {
+      return share.State().activeDownloads == 1;
+    }));
+    second = Session();
+    EXPECT_EQ(Post(port, "/api/localsend/v2/done?sessionId=" + second).status, 200);
+    EXPECT_FALSE(share.State().finished);
+    EXPECT_TRUE(share.State().running);
+  }
+  EXPECT_TRUE(wait([&] {
+    return !share.State().running;
+  }));
+  EXPECT_TRUE(share.State().finished);
+  EXPECT_EQ(share.State().stopped, "Transfer complete");
+}
+
+TEST_F(
+  Share,
+  AnotherPhoneOfTheSameAddressGoesOnWithItsSession
+)
+{
+  // Two phones behind a router have one address here: the second one's session mustn't end the first one's transfer.
+  Start();
+  const std::string first = Session();
+  const std::string second = Session();
+  EXPECT_EQ(Get(port, "/api/localsend/v2/download?sessionId=" + first + "&fileId=0").status, 200);
+
+  EXPECT_EQ(Post(port, "/api/localsend/v2/done?sessionId=" + second).status, 200);
+  EXPECT_TRUE(share.State().running);
+  EXPECT_FALSE(share.State().finished);
+
+  EXPECT_EQ(Post(port, "/api/localsend/v2/done?sessionId=" + first).status, 200);
+  EXPECT_TRUE(share.State().finished);
+  EXPECT_FALSE(share.State().running);
+}

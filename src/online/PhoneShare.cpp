@@ -541,6 +541,9 @@ struct scfa::online::PhoneShare::Impl
 
   struct SessionState
   {
+    std::string address;
+    /** Its address began a newer one: it ends with its last running download, unless its phone goes on with it. */
+    bool replaced = false;
     bool hasPlan = false;
     std::uint64_t plannedTotal = 0;
     int plannedFiles = 0;
@@ -570,6 +573,39 @@ struct scfa::online::PhoneShare::Impl
   std::atomic<bool> apkDownloaded{false};
   std::atomic<bool> announcing{false};
   std::atomic<std::int64_t> lastTransferMs{0};
+
+  /** Whether a phone said it has everything, and no other session is open or still downloads; `stateLock` is held. */
+  bool AllEnded() const
+  {
+    bool anyDone = false;
+    for (const auto& [_, session] : sessions) {
+      if (session.activeDownloads > 0 || (!session.done && !session.cancelled)) {
+        return false;
+      }
+      anyDone |= session.done;
+    }
+    return anyDone;
+  }
+
+  /** Counts a download of `session` that ended, whole or not. */
+  void EndDownload(
+    const std::string& session
+  )
+  {
+    bool ended = false;
+    {
+      std::lock_guard<std::mutex> guard(stateLock);
+      const auto it = sessions.find(session);
+      if (it == sessions.end() || --it->second.activeDownloads > 0) {
+        return;
+      }
+      it->second.cancelled |= it->second.replaced && !it->second.done;
+      ended = (it->second.replaced || it->second.done) && AllEnded();
+    }
+    if (ended) {
+      StopBySelf("Transfer complete");
+    }
+  }
 
   void StopBySelf(
     std::string why
@@ -960,7 +996,14 @@ struct scfa::online::PhoneShare::Impl
     const std::string session = RandomHex(16);
     {
       std::lock_guard<std::mutex> guard(stateLock);
-      sessions[session] = {};
+      // A phone that lost its connection, had too little room or was closed says nothing: its next try ends the last.
+      for (auto& [_, older] : sessions) {
+        if (older.address == connection.address && !older.done) {
+          older.replaced = true;
+          older.cancelled |= older.activeDownloads == 0;
+        }
+      }
+      sessions[session].address = connection.address;
       lastTransferMs = NowMs();
     }
     std::vector<std::pair<std::string, JsonNode>> files;
@@ -1008,6 +1051,7 @@ struct scfa::online::PhoneShare::Impl
           sessionId = it->first;
           it->second.done = false;
           it->second.cancelled = false;
+          it->second.replaced = false; // another phone of that address: a router can stand between it and this computer
         }
       }
     }
@@ -1079,33 +1123,26 @@ struct scfa::online::PhoneShare::Impl
     in.seekg(static_cast<std::streamoff>(from));
     struct ActiveGuard
     {
-      std::mutex& lock;
-      std::map<std::string, SessionState>& sessions;
+      Impl& share;
       const std::string& sessionId;
       ActiveGuard(
-        std::mutex& m,
-        std::map<std::string, SessionState>& s,
+        Impl& of,
         const std::string& id
       )
-        : lock(m)
-        , sessions(s)
+        : share(of)
         , sessionId(id)
       {
-        std::lock_guard<std::mutex> guard(lock);
-        if (auto it = sessions.find(sessionId); it != sessions.end()) {
-          ++it->second.activeDownloads;
-          it->second.done = false;
-          it->second.cancelled = false;
-        }
+        std::lock_guard<std::mutex> guard(share.stateLock);
+        SessionState& session = share.sessions[sessionId];
+        ++session.activeDownloads;
+        session.done = false;
+        session.cancelled = false;
       }
       ~ActiveGuard()
       {
-        std::lock_guard<std::mutex> guard(lock);
-        if (auto it = sessions.find(sessionId); it != sessions.end() && it->second.activeDownloads > 0) {
-          --it->second.activeDownloads;
-        }
+        share.EndDownload(sessionId);
       }
-    } activeGuard(stateLock, sessions, sessionId);
+    } activeGuard(*this, sessionId);
     lastTransferMs = NowMs();
     std::vector<char> chunk(kChunk);
     std::uint64_t left = file.size - from;
@@ -1186,6 +1223,7 @@ struct scfa::online::PhoneShare::Impl
         it->second.hasPlan = true;
         it->second.done = false;
         it->second.cancelled = false;
+        it->second.replaced = false;
       }
     }
     Answer(connection, 200, "OK", "text/plain", "ok\n");
@@ -1209,15 +1247,7 @@ struct scfa::online::PhoneShare::Impl
           open = true;
           it->second.done = done;
           it->second.cancelled = !done;
-          if (done) {
-            shouldStop = true;
-            for (const auto& [_, state] : sessions) {
-              if (state.activeDownloads > 0 || (!state.done && !state.cancelled)) {
-                shouldStop = false;
-                break;
-              }
-            }
-          }
+          shouldStop = done && AllEnded();
         }
       }
     }

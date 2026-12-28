@@ -10,6 +10,8 @@
     <string name="fa_hint">Not found</string>
     <string name="faf">FAF\'s game files</string>
     <string name="faf_hint">Not found</string>
+    <string name="faf_download">Download FAF\'s files (about 700 MB)</string>
+    <string name="faf_update">Update FAF\'s files</string>
     <string name="play">Play</string>
     <string name="ready">Ready</string>
     <string name="downloading">Downloading… %1$d %%</string>
@@ -22,6 +24,9 @@
     <string name="wrong_pin">wrong PIN, enter the one the computer shows</string>
     <string name="too_many_pins">too many wrong PINs, start sharing again on the computer</string>
     <string name="no_answer">%1$s doesn\'t answer. Check both devices are on the same Wi-Fi, or tap \"Other address\" on your PC if it shows a VPN/virtual IP (e.g. 172.x).</string>
+    <string name="share_other_pc">%1$s doesn\'t answer. %2$s (%3$s) shares game files too.\n\nTake it instead, with the same PIN? Only if it is your computer.</string>
+    <string name="share_use_other">Take it</string>
+    <string name="share_files_left_out">These files are damaged on the computer, so they were left out:\n%1$s</string>
     <string name="share_title">Game files from a computer</string>
     <string name="share_take">Take files</string>
     <string name="share_take_mods">UI mods only</string>
@@ -118,8 +123,8 @@
     <string name="verify_pc_title">Verify files with PC</string>
     <string name="verify_start_button">Verify</string>
     <string name="verify_connecting">Connecting to PC…</string>
-    <string name="verify_pc_ok">All files match PC (%1$d files checked, %2$d archives, %3$s).</string>
-    <string name="verify_pc_ok_repaired">All files match PC (%1$d files checked, %2$d archives, %3$s). Updated fa_path.lua for the current folder.</string>
+    <string name="verify_pc_ok">All files are fine (%1$d files checked, %2$d archives, %3$s).</string>
+    <string name="verify_pc_ok_repaired">All files are fine (%1$d files checked, %2$d archives, %3$s). Updated fa_path.lua for the current folder.</string>
     <string name="verify_repair_button">Repair (%1$s)</string>
     <string name="verify_repair_button_plain">Repair</string>
     <string name="verify_pc_repair_hint">Tap Repair to download only the missing or corrupted files from this PC.</string>

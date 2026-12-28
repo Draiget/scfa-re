@@ -291,6 +291,17 @@
                                 android:visibility="invisible" />
                         </LinearLayout>
 
+                        <Button
+                            android:id="@+id/faf_download"
+                            style="@style/Setup.Button"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:minHeight="38dp"
+                            android:text="@string/faf_download"
+                            android:textSize="12sp"
+                            android:visibility="gone" />
+
                         <LinearLayout
                             android:id="@+id/action_row"
                             android:layout_width="match_parent"

@@ -140,16 +140,6 @@ final class FafFiles {
                 return GameFiles.Result.of(GameFiles.Result.Status.CANCELLED);
             }
             GameFiles.finishFolder(faf);
-            File existingInit = new File(new File(faf, "bin"), "init_faf.lua");
-            File existingGamedata = new File(faf, "gamedata");
-            boolean forceInit = forcePaths != null
-                && (forcePaths.contains("faf/bin/init_faf.lua")
-                    || forcePaths.contains(".faforever/bin/init_faf.lua"));
-            boolean sameVersion = !forceInit
-                && !GameFiles.hasPendingImport(faf)
-                && existingGamedata.isDirectory()
-                && existingInit.isFile()
-                && Arrays.equals(GameFiles.readBytesOrNull(existingInit), initBytes);
 
             // Files another version's download left are that version's.
             File stamp = new File(part, ".version");
@@ -160,9 +150,7 @@ final class FafFiles {
             GameFiles.writeText(stamp, Integer.toString(version));
 
             // What each package weighs; a package this version doesn't publish is left out.
-            Map<String, Long> toDownload = new LinkedHashMap<>();
-            long total = 0;
-            long needed = 0;
+            Map<String, Long> published = new LinkedHashMap<>();
             for (String name : PACKAGES) {
                 long size;
                 try {
@@ -176,26 +164,24 @@ final class FafFiles {
                 if (cancelled.get()) {
                     return GameFiles.Result.of(GameFiles.Result.Status.CANCELLED);
                 }
-                boolean forced = forcePaths != null
-                    && (forcePaths.contains("faf/gamedata/" + name + ".nx2")
-                        || forcePaths.contains(".faforever/gamedata/" + name + ".nx2"));
-                if (sameVersion && !forced && GameFiles.isIntactFile(new File(existingGamedata, name + ".nx2"), size)) {
-                    continue;
-                }
-                toDownload.put(name, size);
-                File file = new File(gamedata, name + ".nx2");
-                if (forced) {
-                    file.delete();
-                    new File(file.getPath() + ".part").delete();
-                }
+                published.put(name, size);
+            }
+            Plan plan = plan(faf, version, initBytes, published, forcePaths);
+            Map<String, Long> toDownload = plan.packages;
+            long total = 0;
+            long needed = 0;
+            for (Map.Entry<String, Long> entry : toDownload.entrySet()) {
+                long size = entry.getValue();
+                File file = new File(gamedata, entry.getKey() + ".nx2");
                 total = size < 0 || total < 0 ? -1 : total + size;
                 if (!(file.isFile() && file.length() == size)) {
                     needed += Math.max(0, size - new File(file.getPath() + ".part").length());
                 }
             }
-            if (sameVersion && toDownload.isEmpty()) {
+            if (plan.inPlace && toDownload.isEmpty()) {
                 ensureFaPath(context, faf, version);
                 GameFiles.deleteTree(part);
+                GameFiles.imported(context, GameFiles.Kind.FAF, List.of());
                 return GameFiles.Result.of(GameFiles.Result.Status.OK);
             }
             if (pc != null) {
@@ -250,7 +236,7 @@ final class FafFiles {
                 progress.copied(done, total, filesDone, filesTotal);
             }
 
-            if (sameVersion) {
+            if (plan.inPlace) {
                 List<String> relPaths = new ArrayList<>(toDownload.size());
                 for (String name : toDownload.keySet()) {
                     relPaths.add("gamedata/" + name + ".nx2");
@@ -258,6 +244,7 @@ final class FafFiles {
                 GameFiles.installRepairedFiles(part, faf, relPaths, cancelled);
                 ensureFaPath(context, faf, version);
                 GameFiles.deleteTree(part);
+                GameFiles.imported(context, GameFiles.Kind.FAF, List.of());
                 return GameFiles.Result.of(GameFiles.Result.Status.OK);
             }
 
@@ -265,7 +252,11 @@ final class FafFiles {
             GameFiles.makeFolder(init.getParentFile());
             GameFiles.writeBytes(init, initBytes);
             GameFiles.writeFaPath(new File(part, "fa_path.lua"), GameFiles.fa(context), version, client);
-            return GameFiles.put(part, faf, cancelled);
+            GameFiles.Result result = GameFiles.put(part, faf, cancelled);
+            if (result.status == GameFiles.Result.Status.OK) {
+                GameFiles.imported(context, GameFiles.Kind.FAF, List.of());
+            }
+            return result;
         } catch (PcShare.Cancelled e) {
             return GameFiles.Result.of(GameFiles.Result.Status.CANCELLED);
         } catch (IOException | RuntimeException e) {
@@ -273,10 +264,46 @@ final class FafFiles {
         }
     }
 
+    /** What a download has to get. */
+    static final class Plan {
+        /** `packages` replace those of the same version one by one; else they are all of it, and go in together. */
+        final boolean inPlace;
+        /** Their names and sizes. */
+        final Map<String, Long> packages;
+
+        Plan(boolean inPlace, Map<String, Long> packages) {
+            this.inPlace = inPlace;
+            this.packages = packages;
+        }
+    }
+
+    /**
+     * What of `version`, whose packages are `published` and whose init file is `init`, `faf` lacks: only the packages
+     * that are missing, unreadable or among the `broken` ones when it holds that version already. fa_path.lua says
+     * which one it holds; the init file alone doesn't, as FAF seldom changes it.
+     */
+    static Plan plan(File faf, int version, byte[] init, Map<String, Long> published, Set<String> broken) {
+        File gamedata = new File(faf, "gamedata");
+        Map<String, Long> stale = new LinkedHashMap<>();
+        for (Map.Entry<String, Long> entry : published.entrySet()) {
+            String path = "gamedata/" + entry.getKey() + ".nx2";
+            if (GameFiles.isBrokenFaf(broken, path) || !GameFiles.isIntactFile(new File(faf, path), entry.getValue())) {
+                stale.put(entry.getKey(), entry.getValue());
+            }
+        }
+        String installed = ReplayRequest.version(GameFiles.readTextOrEmpty(new File(faf, "fa_path.lua")));
+        // Without a version to read, packages that all have this one's sizes are this one's.
+        boolean sameVersion = installed.equals(Integer.toString(version)) || (installed.isEmpty() && stale.isEmpty());
+        boolean inPlace = sameVersion && !GameFiles.hasPendingImport(faf) && gamedata.isDirectory()
+            && !GameFiles.isBrokenFaf(broken, "bin/init_faf.lua")
+            && Arrays.equals(GameFiles.readBytesOrNull(new File(faf, "bin/init_faf.lua")), init);
+        return new Plan(inPlace, inPlace ? stale : published);
+    }
+
     private void ensureFaPath(Context context, File faf, int version) throws IOException {
         File faPath = new File(faf, "fa_path.lua");
-        if (!faPath.isFile() || faPath.length() == 0
-            || GameFiles.parseFaPath(GameFiles.readTextOrEmpty(faPath)) == null) {
+        String text = GameFiles.readTextOrEmpty(faPath);
+        if (GameFiles.parseFaPath(text) == null || ReplayRequest.version(text).isEmpty()) {
             GameFiles.writeFaPath(faPath, GameFiles.fa(context), version, client);
         } else {
             GameFiles.repairFaPathIfNeeded(GameFiles.home(context));

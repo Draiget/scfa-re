@@ -24,9 +24,11 @@ import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.Enumeration;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -67,10 +69,9 @@ final class GameFiles {
     private static final String KEY_HOME_PATH = "home_path";
     private static final String KEY_VERIFY_HOME = "verify_home";
     private static final String KEY_VERIFY_TIME = "verify_time";
-    private static final String KEY_VERIFY_OK = "verify_ok";
-    private static final String KEY_VERIFY_ISSUES = "verify_issues";
     private static final String KEY_VERIFY_FA_ISSUES = "verify_fa_issues";
     private static final String KEY_VERIFY_FAF_ISSUES = "verify_faf_issues";
+    private static final String KEY_VERIFY_BROKEN = "verify_broken";
     private static final Pattern FA_PATH_LINE = Pattern.compile("(?m)^(fa_path\\s*=\\s*)\"((?:\\\\.|[^\"\\\\])*)\"");
 
     // How unpackArchive ended: FaUnpack::End's numbers (src/update/FaArchive.h).
@@ -98,7 +99,7 @@ final class GameFiles {
         final Status status;
         /**
          * NO_ROOM: the bytes still needed; FAILED, GONE: the reason; ENCRYPTED: the file that needs a password; OK of
-         * receiveMods: the mods left out, a line each with why.
+         * receiveMods: the mods left out, a line each with why; OK of receive: the files left out, a line each.
          */
         final long bytes;
         final String reason;
@@ -167,36 +168,34 @@ final class GameFiles {
         }
 
         int faIssueCount() {
-            return countIssuePrefixes("fa/");
+            return issues(Kind.FA);
         }
 
         int fafIssueCount() {
-            return countIssuePrefixes(FAF_DIR + "/", LEGACY_FAF_DIR + "/");
+            return issues(Kind.FAF);
         }
 
-        private int countIssuePrefixes(String... prefixes) {
+        private int issues(Kind kind) {
             int count = 0;
             for (String path : brokenPaths) {
-                if (startsWithAny(path, prefixes)) {
-                    count++;
-                }
+                count += isOf(kind, path) ? 1 : 0;
             }
             for (String path : missingItems) {
-                if (startsWithAny(path, prefixes)) {
-                    count++;
-                }
+                count += isOf(kind, path) ? 1 : 0;
             }
             return count;
         }
+    }
 
-        private static boolean startsWithAny(String value, String... prefixes) {
-            for (String prefix : prefixes) {
-                if (value.startsWith(prefix)) {
-                    return true;
-                }
-            }
-            return false;
-        }
+    /** Whether `path`, as a verification names it (its folder first), is one of `kind`'s files. */
+    private static boolean isOf(Kind kind, String path) {
+        return kind == Kind.FA ? path.startsWith("fa/")
+            : path.startsWith(FAF_DIR + "/") || path.startsWith(LEGACY_FAF_DIR + "/");
+    }
+
+    /** Whether a verification found `path` of FAF's data folder damaged. */
+    static boolean isBrokenFaf(Set<String> broken, String path) {
+        return broken != null && (broken.contains(FAF_DIR + "/" + path) || broken.contains(LEGACY_FAF_DIR + "/" + path));
     }
 
     /** A copy's or a download's progress, from 0 to `total` bytes (-1: the total isn't known). */
@@ -789,19 +788,46 @@ final class GameFiles {
         finish(folder);
     }
 
+    /** What the last verification found, less what imports have put right since. */
     static final class LastVerify {
+        /** The issues of a kind whose files an import has changed since. */
+        static final int UNKNOWN = -1;
+
         final long timeMs;
-        final boolean ok;
-        final int issues;
         final int faIssues;
         final int fafIssues;
+        /**
+         * The damaged files. Size and header don't show the damage, so an import takes them for whole: it has to fetch
+         * them because they are listed here, also when the repair broke off and goes on after a restart.
+         */
+        final Set<String> broken;
 
-        LastVerify(long timeMs, boolean ok, int issues, int faIssues, int fafIssues) {
+        LastVerify(long timeMs, int faIssues, int fafIssues, Set<String> broken) {
             this.timeMs = timeMs;
-            this.ok = ok;
-            this.issues = issues;
             this.faIssues = faIssues;
             this.fafIssues = fafIssues;
+            this.broken = broken;
+        }
+
+        int issues(Kind kind) {
+            return kind == Kind.FA ? faIssues : fafIssues;
+        }
+
+        /** What stays of it once an import of `kind` is in but for the files `leftOut`; null: nothing. */
+        LastVerify after(Kind kind, Collection<String> leftOut) {
+            Set<String> still = new HashSet<>();
+            int ofKind = 0;
+            for (String path : broken) {
+                boolean kinds = isOf(kind, path);
+                if (!kinds || leftOut.contains(path)) {
+                    still.add(path);
+                    ofKind += kinds ? 1 : 0;
+                }
+            }
+            int issues = ofKind > 0 ? ofKind : UNKNOWN;
+            int fa = kind == Kind.FA ? issues : faIssues;
+            int faf = kind == Kind.FAF ? issues : fafIssues;
+            return fa == UNKNOWN && faf == UNKNOWN ? null : new LastVerify(timeMs, fa, faf, still);
         }
     }
 
@@ -809,17 +835,35 @@ final class GameFiles {
         if (context == null || result == null || result.cancelled) {
             return;
         }
-        int faIssues = result.faIssueCount();
-        int fafIssues = result.fafIssueCount();
-        int issues = result.brokenPaths.size() + result.missingItems.size();
+        save(context, new LastVerify(System.currentTimeMillis(), result.faIssueCount(), result.fafIssueCount(),
+            new HashSet<>(result.brokenPaths)));
+    }
+
+    private static void save(Context context, LastVerify verify) {
         context.getSharedPreferences(STORAGE_PREFS, Context.MODE_PRIVATE).edit()
             .putString(KEY_VERIFY_HOME, home(context).getPath())
-            .putLong(KEY_VERIFY_TIME, System.currentTimeMillis())
-            .putBoolean(KEY_VERIFY_OK, result.isOk())
-            .putInt(KEY_VERIFY_ISSUES, issues)
-            .putInt(KEY_VERIFY_FA_ISSUES, faIssues)
-            .putInt(KEY_VERIFY_FAF_ISSUES, fafIssues)
+            .putLong(KEY_VERIFY_TIME, verify.timeMs)
+            .putInt(KEY_VERIFY_FA_ISSUES, verify.faIssues)
+            .putInt(KEY_VERIFY_FAF_ISSUES, verify.fafIssues)
+            .putStringSet(KEY_VERIFY_BROKEN, verify.broken)
             .apply();
+    }
+
+    /** An import of `kind` is in: what the last verification found wrong with it is put right, but for `leftOut`. */
+    static void imported(Context context, Kind kind, Collection<String> leftOut) {
+        LastVerify last = lastVerify(context);
+        LastVerify left = last != null ? last.after(kind, leftOut) : null;
+        if (left != null) {
+            save(context, left);
+        } else {
+            clearLastVerify(context);
+        }
+    }
+
+    /** The files the last verification found damaged and no import has replaced since. */
+    static Set<String> brokenFiles(Context context) {
+        LastVerify last = lastVerify(context);
+        return last != null ? last.broken : Collections.emptySet();
     }
 
     static LastVerify lastVerify(Context context) {
@@ -832,11 +876,8 @@ final class GameFiles {
         if (timeMs <= 0 || !home(context).getPath().equals(savedHome)) {
             return null;
         }
-        boolean ok = prefs.getBoolean(KEY_VERIFY_OK, false);
-        int issues = prefs.getInt(KEY_VERIFY_ISSUES, 0);
-        int faIssues = prefs.getInt(KEY_VERIFY_FA_ISSUES, ok ? 0 : issues);
-        int fafIssues = prefs.getInt(KEY_VERIFY_FAF_ISSUES, 0);
-        return new LastVerify(timeMs, ok, issues, faIssues, fafIssues);
+        return new LastVerify(timeMs, prefs.getInt(KEY_VERIFY_FA_ISSUES, 0), prefs.getInt(KEY_VERIFY_FAF_ISSUES, 0),
+            new HashSet<>(prefs.getStringSet(KEY_VERIFY_BROKEN, Collections.emptySet())));
     }
 
     static void clearLastVerify(Context context) {
@@ -846,10 +887,9 @@ final class GameFiles {
         context.getSharedPreferences(STORAGE_PREFS, Context.MODE_PRIVATE).edit()
             .remove(KEY_VERIFY_HOME)
             .remove(KEY_VERIFY_TIME)
-            .remove(KEY_VERIFY_OK)
-            .remove(KEY_VERIFY_ISSUES)
             .remove(KEY_VERIFY_FA_ISSUES)
             .remove(KEY_VERIFY_FAF_ISSUES)
+            .remove(KEY_VERIFY_BROKEN)
             .apply();
     }
 
@@ -873,6 +913,7 @@ final class GameFiles {
     /**
      * Verifies a local install against the file list advertised by a PC share: detects missing files (including
      * non-archives), size mismatches, invalid {@code fa_path.lua}, and full CRC32 corruption inside matching archives.
+     * FAF's packages come from FAF, and the computer may have another version of them: only their CRC32 counts.
      */
     static VerifyResult verifyHomeAgainstOffer(File home, PcShare.Offer offer, Progress progress,
                                                AtomicBoolean cancelled) {
@@ -915,6 +956,7 @@ final class GameFiles {
             }
             filesChecked++;
             boolean isInitFaf = "faf/bin/init_faf.lua".equals(shared.name);
+            boolean isFafPackage = shared.name.startsWith("faf/") && isZipArchiveName(target.getName());
             if (!target.isFile()) {
                 missingItems.add(displayPath);
                 repairBytes += Math.max(0L, shared.size);
@@ -925,7 +967,7 @@ final class GameFiles {
                     brokenPaths.add(displayPath);
                     repairBytes += Math.max(0L, shared.size);
                 }
-            } else if (!target.canRead() || target.length() != shared.size) {
+            } else if (!target.canRead() || (!isFafPackage && target.length() != shared.size)) {
                 brokenPaths.add(displayPath);
                 repairBytes += Math.max(0L, shared.size);
             } else if (isZipArchiveName(target.getName())) {
@@ -1203,17 +1245,11 @@ final class GameFiles {
             List<PcShare.Shared> neededFiles = plan.neededFiles;
             if (incremental && neededFiles.isEmpty()) {
                 deleteTree(part(fa));
+                imported(context, Kind.FA, List.of());
                 return Result.of(Result.Status.OK);
             }
 
             File part = partFrom(context, "computer " + offer.name);
-            if (forcePaths != null && !forcePaths.isEmpty()) {
-                for (PcShare.Shared file : neededFiles) {
-                    if (forcePaths.contains(file.name)) {
-                        new File(part, file.name.substring(3)).delete();
-                    }
-                }
-            }
 
             long total = 0;
             long needed = 0;
@@ -1231,26 +1267,53 @@ final class GameFiles {
             int filesTotal = neededFiles.size();
             PcShare.fetch(offer, neededFiles, file -> new File(part, file.name.substring(3)),
                 (bytes, filesDone) -> progress.copied(bytes, all, filesDone, filesTotal), cancelled);
+            List<String> relPaths = new ArrayList<>(neededFiles.size());
+            List<String> leftOut = takeOutUnreadable(part, neededFiles, relPaths);
             if (incremental) {
-                List<String> relPaths = new ArrayList<>(neededFiles.size());
-                for (PcShare.Shared file : neededFiles) {
-                    String rel = file.name.substring(3);
-                    File fetched = new File(part, rel);
-                    if (isZipArchiveName(fetched.getName()) && !isValidZipHeader(fetched)) {
-                        fetched.delete();
-                        throw new IOException(fetched.getName() + " came incomplete");
-                    }
-                    relPaths.add(rel);
-                }
                 installRepairedFiles(part, fa, relPaths, cancelled);
                 deleteTree(part);
-                return Result.of(Result.Status.OK);
+            } else if (put(part, fa, cancelled).status != Result.Status.OK) {
+                return Result.of(Result.Status.CANCELLED);
             }
-            return put(part, fa, cancelled);
+            imported(context, Kind.FA, leftOut);
+            return new Result(Result.Status.OK, 0, String.join("\n", leftOut));
         } catch (PcShare.Cancelled e) {
             return Result.of(Result.Status.CANCELLED);
         } catch (IOException | RuntimeException e) {
             return Result.failed(String.valueOf(e.getMessage()));
+        }
+    }
+
+    /**
+     * Removes the archives among `files` that don't open from `part` and names them. Each has all of the computer's
+     * bytes (PcShare.fetch), so the computer's own copy is damaged and another try would bring the same: they must not
+     * hold up the others, whose paths go into `good`.
+     */
+    static List<String> takeOutUnreadable(File part, List<PcShare.Shared> files, List<String> good) {
+        List<String> leftOut = new ArrayList<>();
+        for (PcShare.Shared file : files) {
+            String path = file.name.substring(3);
+            File fetched = new File(part, path);
+            if (isZipArchiveName(path) && !isValidZipHeader(fetched)) {
+                fetched.delete();
+                leftOut.add(file.name);
+            } else {
+                good.add(path);
+            }
+        }
+        return leftOut;
+    }
+
+    /**
+     * Removes what stopped imports into `home` hold of the files `broken`, as a repair begins: it takes them anew. One
+     * that goes on after it broke off keeps what it got.
+     */
+    static void forgetParts(File home, Set<String> broken) {
+        for (String path : broken) {
+            File folder = isOf(Kind.FA, path) ? new File(home, "fa") : fafDirForHome(home);
+            File file = new File(part(folder), path.substring(path.indexOf('/') + 1));
+            file.delete();
+            new File(file.getPath() + ".part").delete();
         }
     }
 

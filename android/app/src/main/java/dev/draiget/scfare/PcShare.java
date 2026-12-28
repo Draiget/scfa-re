@@ -47,6 +47,7 @@ import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -681,6 +682,17 @@ final class PcShare {
             }
         }
         return found.get();
+    }
+
+    /** The ones of `found` whose address is `local` (isLocal) and that aren't the one at `host` and `port`. */
+    static List<Pc> others(List<Pc> found, String host, int port, Predicate<String> local) {
+        List<Pc> others = new ArrayList<>();
+        for (Pc pc : found) {
+            if (local.test(pc.host) && !(pc.host.equals(host) && pc.port == port)) {
+                others.add(pc);
+            }
+        }
+        return others;
     }
 
     /** The computer a link from its page names (scfare://share?host=&port=&pin=&name=), or null. */

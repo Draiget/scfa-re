@@ -43,11 +43,11 @@ import java.net.SocketTimeoutException;
 import java.text.SimpleDateFormat;
 import java.util.Collections;
 import java.util.Date;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -76,6 +76,8 @@ public class SetupActivity extends Activity {
     private final AtomicBoolean cancelled = new AtomicBoolean();
     private volatile List<PcShare.Pc> lastFoundPcs = Collections.emptyList();
     private volatile PcShare.Offer activeOffer;
+    /** The question whether to take another computer (agreed), while it shows. */
+    private Dialog question;
     private boolean pcTransferActive;
     private boolean verifyingActive;
     private boolean hasCamera;
@@ -119,6 +121,7 @@ public class SetupActivity extends Activity {
         Button pcChoose = findViewById(R.id.pc_choose);
         pcChoose.setOnClickListener(view -> askComputer(false));
         findViewById(R.id.verify_files).setOnClickListener(view -> askComputer(true));
+        findViewById(R.id.faf_download).setOnClickListener(view -> download());
         hasCamera = getPackageManager().hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY);
         View scanQr = findViewById(R.id.pc_scan_qr);
         scanQr.setVisibility(hasCamera ? View.VISIBLE : View.GONE);
@@ -543,24 +546,28 @@ public class SetupActivity extends Activity {
         refreshFreeSpace();
         findViewById(R.id.again).setVisibility(ready() ? View.VISIBLE : View.INVISIBLE);
         if (!busy) {
-            GameFiles.LastVerify last = GameFiles.lastVerify(this);
             for (GameFiles.Kind kind : GameFiles.Kind.values()) {
-                boolean ready = GameFiles.ready(this, kind);
-                if (ready && last != null) {
-                    String stamp = new SimpleDateFormat("dd.MM HH:mm", Locale.getDefault())
-                        .format(new Date(last.timeMs));
-                    int kindIssues = kind == GameFiles.Kind.FA ? last.faIssues : last.fafIssues;
-                    if (kindIssues == 0) {
-                        say(kind, getString(R.string.verify_last_ok, stamp), R.color.good);
-                    } else {
-                        say(kind, getString(R.string.verify_last_issues, kindIssues, stamp), R.color.bad);
-                    }
-                    continue;
-                }
-                say(kind, getText(ready ? R.string.ready : hint(kind)), ready ? R.color.good : R.color.muted);
+                sayState(kind);
             }
         }
         update();
+    }
+
+    /** `kind`'s row says whether its files are there, and what the last verification of them found. */
+    private void sayState(GameFiles.Kind kind) {
+        boolean ready = GameFiles.ready(this, kind);
+        GameFiles.LastVerify last = ready ? GameFiles.lastVerify(this) : null;
+        int issues = last != null ? last.issues(kind) : GameFiles.LastVerify.UNKNOWN;
+        if (issues == GameFiles.LastVerify.UNKNOWN) {
+            say(kind, getText(ready ? R.string.ready : hint(kind)), ready ? R.color.good : R.color.muted);
+            return;
+        }
+        String stamp = new SimpleDateFormat("dd.MM HH:mm", Locale.getDefault()).format(new Date(last.timeMs));
+        if (issues == 0) {
+            say(kind, getString(R.string.verify_last_ok, stamp), R.color.good);
+        } else {
+            say(kind, getString(R.string.verify_last_issues, issues, stamp), R.color.bad);
+        }
     }
 
     private void refreshFreeSpace() {
@@ -589,6 +596,16 @@ public class SetupActivity extends Activity {
             return null;
         }
         return new PcShare.Pc(host, host, port);
+    }
+
+    /** FAF's newest game files from FAF's servers alone, for a phone that has Forged Alliance's and no computer near. */
+    private void download() {
+        if (busy || !GameFiles.storageAccessible(this)) {
+            return;
+        }
+        Set<String> broken = GameFiles.brokenFiles(this);
+        run(GameFiles.Kind.FAF, R.string.downloading, R.string.download_failed,
+            progress -> fromFaf(null, broken, progress), null);
     }
 
     /** FAF's newest game files, each package from the computer's share `pc` when it has FAF's (null: none). */
@@ -787,9 +804,11 @@ public class SetupActivity extends Activity {
                       Runnable updateTakeButtons) {
         looking.setText(pcs.isEmpty() ? R.string.share_searching : R.string.share_tap_pc);
         String current = address.getText().toString().trim();
-        if (!manualAddress[0] && (current.isEmpty() || current.equals(autoFilled[0])) && pcs.size() == 1) {
-            PcShare.Pc only = pcs.get(0);
-            String endpoint = only.host + ":" + only.port;
+        PcShare.Pc only = pcs.size() == 1 ? pcs.get(0) : null;
+        String endpoint = only != null ? only.host + ":" + only.port : "";
+        // An address with a PIN entered for it stays, also when its computer goes and another is the only one left.
+        if (only != null && !manualAddress[0] && (current.isEmpty() || current.equals(endpoint)
+            || (current.equals(autoFilled[0]) && pin.getText().length() == 0))) {
             autoFilled[0] = endpoint;
             selectedPcLabel[0] = only.name;
             manualMode[0] = false;
@@ -815,7 +834,7 @@ public class SetupActivity extends Activity {
         found.removeAllViews();
         for (int i = 0; i < pcs.size(); i++) {
             PcShare.Pc pc = pcs.get(i);
-            String endpoint = pc.host + ":" + pc.port;
+            String where = pc.host + ":" + pc.port;
             LinearLayout row = new LinearLayout(this);
             row.setOrientation(LinearLayout.VERTICAL);
             row.setBackgroundResource(R.drawable.pc_item);
@@ -840,7 +859,7 @@ public class SetupActivity extends Activity {
             row.addView(name);
 
             TextView host = new TextView(this);
-            host.setText(endpoint);
+            host.setText(where);
             host.setTextColor(getColor(R.color.muted));
             host.setTextSize(11);
             host.setPadding(0, dp(2), 0, 0);
@@ -848,13 +867,13 @@ public class SetupActivity extends Activity {
 
             row.setOnClickListener(view -> {
                 settingAddress[0] = true;
-                address.setText(endpoint);
+                address.setText(where);
                 settingAddress[0] = false;
                 manualAddress[0] = true;
                 manualMode[0] = false;
                 selectedPcLabel[0] = pc.name;
                 syncAddressVisibility.run();
-                highlightSelected(found, endpoint);
+                highlightSelected(found, where);
                 problem.setVisibility(View.GONE);
                 updateTakeButtons.run();
                 pin.requestFocus();
@@ -924,27 +943,31 @@ public class SetupActivity extends Activity {
      * the computer that has FAF's newest): the kind that isn't on the phone yet, or both again when both are. The UI
      * mods come first: they are small, so they are in even when the transfer breaks off later. What can't be had of them
      * is said and holds up nothing else, unless the computer is gone. Without `withMods` they stay there, which is said.
+     * The files the last verification found damaged come again too, also when their repair broke off.
      */
     private void receive(String host, int port, String pin, boolean withMods) {
         boolean again = ready();
         receive(host, port, pin, withMods,
             again || !GameFiles.ready(this, GameFiles.Kind.FA),
             again || !GameFiles.ready(this, GameFiles.Kind.FAF),
-            false, null, null);
+            null);
     }
 
+    /** `verified`: the verification's session, for the repair it leads to; null asks the computer. */
     private void receive(String host, int port, String pin, boolean withMods, boolean fa, boolean faf,
-                         boolean repairMode, PcShare.Offer existingOffer, Set<String> forceRepairPaths) {
+                         PcShare.Offer verified) {
         if (busy) {
             return;
         }
         pcTransferActive = true;
+        Set<String> broken = GameFiles.brokenFiles(this);
         AtomicReference<PcShare.Offer> offer = new AtomicReference<>();
-        Job fafJob = progress -> fromFaf(offer.get(), forceRepairPaths, progress);
+        Job fafJob = progress -> fromFaf(offer.get(), broken, progress);
         Job first = progress -> {
-            if (existingOffer != null) {
-                offer.set(existingOffer);
-                activeOffer = existingOffer;
+            if (verified != null) {
+                offer.set(verified);
+                activeOffer = verified;
+                GameFiles.forgetParts(GameFiles.home(this), broken);
             } else {
                 GameFiles.Result asked = ask(host, port, pin, offer);
                 if (asked != null) {
@@ -960,7 +983,7 @@ public class SetupActivity extends Activity {
                     modsFiles++;
                 }
             }
-            GameFiles.ReceivePlan faPlan = fa ? GameFiles.planReceive(this, offer.get(), forceRepairPaths) : null;
+            GameFiles.ReceivePlan faPlan = fa ? GameFiles.planReceive(this, offer.get(), broken) : null;
             long faBytes = faPlan != null ? faPlan.totalBytes() : (fa ? -1L : 0L);
             int faFiles = faPlan != null ? faPlan.fileCount() : 0;
             offer.get().setPlanned(modsBytes + Math.max(0L, faBytes), modsFiles + Math.max(0, faFiles));
@@ -976,7 +999,7 @@ public class SetupActivity extends Activity {
                 }
             }
             if (!withMods) {
-                if (!repairMode && offer.get().hasMods()) {
+                if (verified == null && offer.get().hasMods()) {
                     runOnUiThread(() -> tell(getString(R.string.share_mods_stay)));
                 }
             } else if (!offer.get().mods().isEmpty()) {
@@ -986,8 +1009,14 @@ public class SetupActivity extends Activity {
                 }
                 runOnUiThread(() -> sayLeftOut(mods));
             }
-            return fa ? GameFiles.receive(this, offer.get(), faPlan, forceRepairPaths, progress, cancelled)
-                : fafJob.run(progress);
+            if (!fa) {
+                return fafJob.run(progress);
+            }
+            GameFiles.Result files = GameFiles.receive(this, offer.get(), faPlan, broken, progress, cancelled);
+            if (files.status == GameFiles.Result.Status.OK && !files.reason.isEmpty()) {
+                runOnUiThread(() -> tell(getString(R.string.share_files_left_out, files.reason)));
+            }
+            return files;
         };
         if (fa) {
             run(GameFiles.Kind.FA, R.string.receiving, R.string.receive_failed, first,
@@ -1005,7 +1034,7 @@ public class SetupActivity extends Activity {
         }
         pcTransferActive = true;
         AtomicReference<GameFiles.Result> mods = new AtomicReference<>();
-        run(GameFiles.Kind.FA, R.string.receiving, R.string.receive_failed, false, progress -> {
+        run(GameFiles.Kind.FA, R.string.receiving, R.string.receive_failed, progress -> {
             AtomicReference<PcShare.Offer> offer = new AtomicReference<>();
             GameFiles.Result asked = ask(host, port, pin, offer);
             if (asked != null) {
@@ -1056,7 +1085,11 @@ public class SetupActivity extends Activity {
         }
     }
 
-    /** What the computer gives for `pin` into `offer`; how it failed, or null when it didn't. */
+    /**
+     * What the computer gives for `pin` into `offer`; how it failed, or null when it didn't. When it doesn't answer (the
+     * QR code can name an address of its VPN), another one that shares gets the PIN only once the player agreed: anyone
+     * on the network can announce a computer, take any PIN and give files of their own.
+     */
     private GameFiles.Result ask(String host, int port, String pin, AtomicReference<PcShare.Offer> offer) {
         try {
             PcShare.Offer prepared = PcShare.prepare(host, port, pin);
@@ -1074,36 +1107,17 @@ public class SetupActivity extends Activity {
                 return GameFiles.Result.of(GameFiles.Result.Status.CANCELLED);
             }
             if (PcShare.isLocal(host)) {
-                List<PcShare.Pc> candidates = lastFoundPcs;
-                boolean hasOther = false;
-                for (PcShare.Pc pc : candidates) {
-                    if (!(pc.host.equals(host) && pc.port == port)) {
-                        hasOther = true;
-                        break;
+                List<PcShare.Pc> others = PcShare.others(lastFoundPcs, host, port, PcShare::isLocal);
+                if (others.isEmpty()) {
+                    List<PcShare.Pc> found = PcShare.discoverOnce(this, 2_500L, cancelled);
+                    if (!found.isEmpty()) {
+                        lastFoundPcs = found;
                     }
+                    others = PcShare.others(found, host, port, PcShare::isLocal);
                 }
-                if (!hasOther) {
-                    candidates = PcShare.discoverOnce(this, 2_500L, cancelled);
-                    if (!candidates.isEmpty()) {
-                        lastFoundPcs = candidates;
-                    }
-                }
-                for (PcShare.Pc candidate : candidates) {
-                    if (cancelled.get()) {
-                        return GameFiles.Result.of(GameFiles.Result.Status.CANCELLED);
-                    }
-                    if (!PcShare.isLocal(candidate.host)
-                        || (candidate.host.equals(host) && candidate.port == port)) {
-                        continue;
-                    }
-                    try {
-                        PcShare.Offer fallbackOffer = PcShare.prepare(candidate.host, candidate.port, pin);
-                        offer.set(fallbackOffer);
-                        activeOffer = fallbackOffer;
-                        return null;
-                    } catch (IOException ignored) {
-                        // WrongPin / network failures on another discovered PC are intentionally ignored so we keep
-                        // trying candidates without masking the original unreachable-host error.
+                for (PcShare.Pc other : others) {
+                    if (agreed(host + ":" + port, other)) {
+                        return ask(other.host, other.port, pin, offer);
                     }
                 }
             }
@@ -1119,6 +1133,28 @@ public class SetupActivity extends Activity {
         }
     }
 
+    /** Asks the player, on a job's thread, whether to take `other` for the computer at `missing`, and waits for it. */
+    private boolean agreed(String missing, PcShare.Pc other) {
+        CompletableFuture<Boolean> answer = new CompletableFuture<>();
+        runOnUiThread(() -> {
+            if (cancelled.get() || isFinishing() || isDestroyed()) {
+                answer.complete(false);
+                return;
+            }
+            question = new AlertDialog.Builder(this)
+                .setTitle(R.string.share_title)
+                .setMessage(getString(R.string.share_other_pc, missing, other.name, other.host + ":" + other.port))
+                .setPositiveButton(R.string.share_use_other, (shown, which) -> answer.complete(true))
+                .setNegativeButton(android.R.string.cancel, null)
+                .setOnDismissListener(shown -> {
+                    question = null;
+                    answer.complete(false); // unless a button did already
+                })
+                .show();
+        });
+        return answer.join() && !cancelled.get();
+    }
+
     private int dp(int units) {
         return Math.round(units * getResources().getDisplayMetrics().density);
     }
@@ -1132,10 +1168,6 @@ public class SetupActivity extends Activity {
      * runs once it went well.
      */
     private void run(GameFiles.Kind kind, int working, int failed, Job job, Runnable then) {
-        run(kind, working, failed, true, job, then);
-    }
-
-    private void run(GameFiles.Kind kind, int working, int failed, boolean clearVerify, Job job, Runnable then) {
         ProgressBar bar = progress(kind);
         TextView status = status(kind);
         busy = true;
@@ -1166,7 +1198,7 @@ public class SetupActivity extends Activity {
             synchronized (GameFiles.IMPORT) {
                 result = job.run(progress);
             }
-            runOnUiThread(() -> done(kind, failed, clearVerify, result, then));
+            runOnUiThread(() -> done(kind, failed, result, then));
         }, "setup " + kind).start();
     }
 
@@ -1210,30 +1242,19 @@ public class SetupActivity extends Activity {
         };
     }
 
-    private void done(GameFiles.Kind kind, int failed, boolean clearVerify, GameFiles.Result result, Runnable then) {
+    private void done(GameFiles.Kind kind, int failed, GameFiles.Result result, Runnable then) {
         if (isFinishing() || isDestroyed()) {
             return; // stopped with the page (stopImport), and no other import after this one either
         }
         busy = false;
         progress(kind).setVisibility(ProgressBar.INVISIBLE);
         switch (result.status) {
-            case OK -> {
-                if (clearVerify) {
-                    GameFiles.clearLastVerify(this);
-                    say(kind, getText(R.string.ready), R.color.good);
-                } else {
-                    refreshStorageAndStatuses();
-                }
-            }
+            case OK, CANCELLED -> sayState(kind);
             case NOT_GAME_FOLDER -> say(kind, getText(R.string.not_fa), R.color.bad);
             case ENCRYPTED -> say(kind, getText(R.string.encrypted), R.color.bad);
             case NO_ROOM -> say(kind, getString(R.string.no_room, Formatter.formatShortFileSize(this, result.bytes)),
                 R.color.bad);
             case FAILED, GONE -> say(kind, getString(failed, result.reason), R.color.bad);
-            case CANCELLED -> {
-                boolean isReady = GameFiles.ready(this, kind);
-                say(kind, getText(isReady ? R.string.ready : hint(kind)), isReady ? R.color.good : R.color.muted);
-            }
         }
         findViewById(R.id.again).setVisibility(ready() ? View.VISIBLE : View.INVISIBLE);
         if (result.status == GameFiles.Result.Status.OK && then != null) {
@@ -1490,21 +1511,20 @@ public class SetupActivity extends Activity {
             ? getString(R.string.verify_repair_button, Formatter.formatShortFileSize(this, result.repairBytes))
             : getString(R.string.verify_repair_button_plain);
 
+        // The verdict stays until the files are in (GameFiles.imported): a repair that breaks off goes on by its list.
         boolean[] repairing = {false};
         new AlertDialog.Builder(this)
             .setTitle(R.string.verify_title)
             .setMessage(message.toString())
             .setPositiveButton(repairLabel, (shown, which) -> {
                 repairing[0] = true;
-                GameFiles.clearLastVerify(this);
                 boolean repairFa = result.hasFaIssues();
                 boolean repairFaf = result.hasFafIssues();
                 if (!repairFa && !repairFaf) {
                     repairFa = true;
                     repairFaf = true;
                 }
-                receive(offer.host(), offer.port(), pin, false, repairFa, repairFaf, true, offer,
-                    new HashSet<>(result.brokenPaths));
+                receive(offer.host(), offer.port(), pin, false, repairFa, repairFaf, offer);
             })
             .setNegativeButton(android.R.string.cancel, (shown, which) -> {
                 if (!repairing[0]) {
@@ -1535,6 +1555,9 @@ public class SetupActivity extends Activity {
             pcTransferActive = false;
             verifyingActive = false;
             cancelled.set(true);
+            if (question != null) {
+                question.dismiss(); // the job's thread waits for its answer
+            }
             PcShare.Offer ended = activeOffer;
             activeOffer = null;
             if (ended != null) {
@@ -1586,6 +1609,9 @@ public class SetupActivity extends Activity {
             verify.setVisibility(showVerify ? View.VISIBLE : View.GONE);
             verify.setEnabled(!busy);
         }
+        Button faf = findViewById(R.id.faf_download);
+        faf.setVisibility(!busy && GameFiles.ready(this, GameFiles.Kind.FA) ? View.VISIBLE : View.GONE);
+        faf.setText(isReady ? R.string.faf_update : R.string.faf_download);
         TextView heading = findViewById(R.id.files_heading);
         if (heading != null) {
             if (busy && verifyingActive) {
