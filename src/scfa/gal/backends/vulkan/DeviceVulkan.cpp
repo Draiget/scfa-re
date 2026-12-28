@@ -2191,6 +2191,13 @@ namespace scfa::gal
         error.GetFile(),
         error.GetLine()
       );
+    } catch (const std::bad_alloc&) {
+      if (!mSetUp) {
+        throw;
+      }
+      scfa::Die(
+        "Vulkan: out of memory while carrying a pass into the next command buffer, so the game cannot continue."
+      );
     }
     CollectCompleted();
     if (!present) {

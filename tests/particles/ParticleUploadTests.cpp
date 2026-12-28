@@ -890,6 +890,36 @@ namespace
     EXPECT_EQ(techniques.size(), 1U);
   }
 
+  TEST_F(
+    ParticleDraw,
+    ALastingShortageIsTriedLessAndLessOften
+  )
+  {
+    Pool pool(8);
+    SParticleRenderBucket& bucket = pool.Bucket();
+    int attempts = 0;
+    bool refuse = true;
+    device->allowVertexBuffer = [&](const std::uint32_t count) {
+      if (count > kBufferSize && refuse) {
+        ++attempts;
+        throw scfa::gal::OutOfMemory{};
+      }
+      return true;
+    };
+    AddPending(bucket, 1000);
+    for (int pass = 0; pass < 1000; ++pass) {
+      Prepare({&bucket}, 1, 0.0f);
+    }
+    EXPECT_EQ(attempts, 5); // after 64, 128, 256 and 512 more gathers
+    refuse = false;
+    for (int pass = 0; pass < 1024; ++pass) {
+      Prepare({&bucket}, 1, 0.0f);
+    }
+    const InstanceBytes recovered = Draw({&bucket}, 1);
+    EXPECT_EQ(techniques.size(), 1U);
+    EXPECT_TRUE(recovered == Draw({&bucket}, 0));
+  }
+
   TEST_P(
     GatheredDraw,
     FailedUploadFallsBackWithoutPublishingPartialRuns

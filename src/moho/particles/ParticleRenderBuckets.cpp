@@ -780,6 +780,8 @@ namespace moho
       static constexpr std::uint32_t kLargest =
         CWorldParticles::kLargePooledParticleBufferCount * CWorldParticles::kParticleBufferCapacity;
       static constexpr std::uint32_t kStride = sizeof(ParticleBuffer::Instanced);
+      static constexpr std::uint32_t kFirstPause = 64U;     // gathers between a failure and the next try
+      static constexpr std::uint32_t kLongestPause = 4096U; // where the pause stops doubling
       static constexpr std::uint32_t kDrawn = 32U; // gathers after which a bucket nobody asked for needs no room
 
       scfa::gal::Device* device = nullptr;
@@ -787,6 +789,8 @@ namespace moho
       std::uint32_t capacity = 0U;
       std::uint32_t failedSize = 0U;
       std::uint32_t failedAt = 0U;
+      std::uint32_t pause = 0U;              // how long the last failure waits
+      std::uint32_t nextPause = kFirstPause; // doubles with each failure in a row
       std::uint32_t next = 0U;
       std::uint32_t round = 1U;
       bool asVertices = false; // the buffer holds what `vertices` draws, not instances
@@ -808,6 +812,8 @@ namespace moho
       {
         failedSize = size;
         failedAt = gathers;
+        pause = nextPause;
+        nextPause = std::min(nextPause * 2U, kLongestPause);
         scfa::Warnf("particle batch: out of memory gathering %u particles, drawing per buffer", size);
       }
 
@@ -854,7 +860,7 @@ namespace moho
         while (wanted < live) {
           wanted = std::min(wanted + kSmallest, kLargest);
         }
-        if (failedSize != 0U && wanted >= failedSize && gathers - failedAt < 64U) {
+        if (failedSize != 0U && wanted >= failedSize && gathers - failedAt < pause) {
           if (live > capacity) {
             return false;
           }
@@ -1089,6 +1095,9 @@ namespace moho
       }
       // Only the prefix ending at next is drawable. Unlock may itself allocate the upload.
       store.next += written;
+      if (total != 0U && store.failedSize == 0U) {
+        store.nextPause = ParticleGatherStore::kFirstPause;
+      }
       return true;
     }
 
@@ -1228,6 +1237,7 @@ namespace moho
     if (sParticleGather.buckets.empty()) {
       // The last bucket of a world: the buffer goes too, and the next world makes one of its own size.
       sParticleGather.ResetBuffer();
+      sParticleGather.nextPause = ParticleGatherStore::kFirstPause;
     }
   }
 
