@@ -509,8 +509,7 @@ namespace
 
   // A closing socket can outlive the account that opened it. Keep the one-viewer limit
   // across sign-out and server changes without joining its HTTP or WebSocket work here.
-  // The program can stand at its end when it waits for this thread:
-  // https://github.com/Draiget/scfa-re/issues/913
+  // Stopped before the end by `ONLINE_JoinThreads`.
   std::future<void> gClosingViewer;
 
   struct Service
@@ -5996,4 +5995,14 @@ void moho::ONLINE_Shutdown()
     moho::CFG_ClearLaunchArgs();
   }
   gService.reset();
+}
+
+void moho::ONLINE_JoinThreads()
+{
+#if !SCFA_PLATFORM_ANDROID // a phone is only ever shared to
+  moho::PHONESHARE_Shutdown();
+#endif
+  if (gClosingViewer.valid()) {
+    gClosingViewer.wait();
+  }
 }

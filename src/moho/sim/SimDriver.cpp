@@ -2295,6 +2295,7 @@ DWORD CSimDriver::PerformNextEvent(
  * Factory that transfers stream/client ownership into a new CSimDriver instance.
  */
 void (*moho::gStopBackgroundSim)() = nullptr;
+void (*moho::gStopSpeedPredictions)() = nullptr;
 
 ISTIDriver* moho::SIM_CreateDriver(
   CClientManagerImpl* clientManager,

@@ -82,13 +82,16 @@
 #include "moho/render/FrameLimiter.h"
 #include "moho/render/PerformanceHooks.h"
 #include "moho/render/RenderFeatures.h"
+#include "moho/render/font/MsdfFontRegistry.h"
 #include "moho/render/lighting/ModernLighting.h"
+#include "moho/render/lights/LightFeeds.h"
 #include "moho/render/lights/WreckGlowPatch.h"
 #include "moho/task/CTaskThread.h"
 #include "moho/terrain/water/WaterSimulation.h"
 #include "moho/ui/IUIManager.h"
 #include "moho/render/textures/UiTexturePrefetch.h"
 #include "moho/ui/UiWorldShapes.h"
+#include "netlink/Link.h"
 #include "platform/Power.h"
 #include "platform/RefreshRate.h"
 #include "platform/Window.h"
@@ -1907,6 +1910,21 @@ void CScApp::Destroy()
   moho::UI_Exit();
   moho::GetWldSessionLoader()->Finalize();
   moho::DestroyMovieManagerSingleton();
+  // Added in our engine implementation (issue #913): no thread of the game's own is at work when the static objects go.
+  // These use the device; the compile of an effect takes seconds, for which no window should stand still.
+  if (moho::lights::EffectsCompileInBackground()) {
+    for (WSupComFrame* const window : {supcomFrame, frame}) {
+      if (window != nullptr) {
+        (void)window->Show(false);
+      }
+    }
+  }
+  moho::lights::StopLightThreads();
+  moho::MSDF_ShutdownFontRegistry();
+#if SCFA_SERVER_MODE
+  scfa::remote::StopServerSessionThreads(); // after the lobby and the game, which use its link
+#endif
+  scfa::netlink::StopDelayedSends();
   moho::D3D_Exit();
   moho::WIN_SetMainWindow(nullptr);
   moho::ren_Viewport = nullptr;
@@ -1922,6 +1940,12 @@ void CScApp::Destroy()
   }
 
   ::ClipCursor(nullptr);
+
+  // Added in our engine implementation (issue #913): what may wait for the network or an estimate, without a window.
+  if (moho::gStopSpeedPredictions != nullptr) {
+    moho::gStopSpeedPredictions();
+  }
+  moho::ONLINE_JoinThreads();
 }
 
 namespace

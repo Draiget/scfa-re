@@ -678,6 +678,9 @@ namespace moho
    */
   extern void (*gStopBackgroundSim)();
 
+  /** Added in our engine implementation: when set, called at the end of the game to end the speed predictions. */
+  extern void (*gStopSpeedPredictions)();
+
   /**
    * Factory that transfers stream/client ownership and returns a new `CSimDriver`.
    */
