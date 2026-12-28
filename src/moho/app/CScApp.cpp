@@ -63,6 +63,7 @@
 #include "moho/app/BugReport.h"
 #include "moho/app/CWaitHandleSet.h"
 #include "moho/app/OnlineLauncher.h"
+#include "moho/app/RendererChoice.h"
 #include "moho/app/SteamStatus.h"
 #include "moho/app/WinApp.h"
 #include "moho/app/WindowSize.h"
@@ -1977,30 +1978,32 @@ namespace
     if (!moho::gAppRenderers.empty()) {
       return moho::gAppRenderers;
     }
-    const auto explicitApi = [](const DeviceApi api) {
-#if SCFA_PLATFORM_POSIX
-      // Vulkan is the POSIX clients' only renderer (cmake/ScfaPosixClient.cmake): no Direct3D 9 to fall back to.
-      return std::vector<DeviceApi>{api};
-#else
-      return (api == DeviceApi::Direct3D9) ? std::vector<DeviceApi>{api}
-                                           : std::vector<DeviceApi>{api, DeviceApi::Direct3D9};
-#endif
+    // A renderer this build doesn't have counts as Automatic: a profile from another system, or an old switch, must not
+    // keep the game from starting.
+    const auto notBuilt = [logChoice](const std::string_view name) {
+      if (logChoice) {
+        scfa::Warnf("renderer: this build has no %.*s; taking Automatic", static_cast<int>(name.size()), name.data());
+      }
+      return moho::AutomaticRenderers();
     };
     if (moho::CFG_GetArgOption("/D3D10", 0, nullptr)) {
+#if SCFA_PLATFORM_WINDOWS
       return {DeviceApi::Direct3D10};
+#else
+      return notBuilt("d3d10");
+#endif
     }
-    static constexpr std::pair<const char*, DeviceApi> kSwitches[] = {
-      {"/d3d9", DeviceApi::Direct3D9},
-      {"/d3d11", DeviceApi::Direct3D11},
-      {"/d3d12", DeviceApi::Direct3D12},
-      {"/vulkan", DeviceApi::Vulkan},
-    };
-    for (const auto& [name, api] : kSwitches) {
-      if (moho::CFG_GetArgOption(name, 0, nullptr)) {
+    for (const moho::Renderer& known : moho::kWindowsRenderers) {
+      const std::string name = "/" + std::string(known.key);
+      if (moho::CFG_GetArgOption(name.c_str(), 0, nullptr)) {
+        const DeviceApi api = moho::RendererByKey(moho::kRenderers, known.key);
+        if (api == DeviceApi::Unset) {
+          return notBuilt(known.key);
+        }
         if (logChoice) {
           scfa::Logf("renderer: %s from the command line", DeviceApiLogName(api));
         }
-        return explicitApi(api);
+        return moho::RenderersForChoice(moho::kRenderers, api);
       }
     }
 
@@ -2008,29 +2011,10 @@ namespace
     if (logChoice) {
       scfa::Logf("graphics_api option: %s", option.empty() ? "(unset)" : option.c_str());
     }
-    static constexpr std::pair<const char*, DeviceApi> kOptions[] = {
-      {"d3d9", DeviceApi::Direct3D9},
-      {"d3d11", DeviceApi::Direct3D11},
-      {"d3d12", DeviceApi::Direct3D12},
-      {"vulkan", DeviceApi::Vulkan},
-    };
-    for (const auto& [name, api] : kOptions) {
-      if (option == name) {
-        return explicitApi(api);
-      }
+    if (const DeviceApi api = moho::RendererByKey(moho::kRenderers, option.view()); api != DeviceApi::Unset) {
+      return moho::RenderersForChoice(moho::kRenderers, api);
     }
-#if SCFA_PLATFORM_POSIX
-    // The Linux and macOS clients build the Vulkan renderer alone (cmake/ScfaPosixClient.cmake).
-    return {DeviceApi::Vulkan};
-#elif SCFA_ARCH_X86
-    // The 32-bit build starts Direct3D 11 first: Direct3D 12 there faults the
-    // GPU (an SM MMU fault, "device hung") on NVIDIA's 32-bit driver after
-    // minutes of play, which the x64 build of the same code does not. It
-    // stays available with /d3d12 or graphics_api = d3d12.
-    return {DeviceApi::Direct3D11, DeviceApi::Vulkan, DeviceApi::Direct3D12, DeviceApi::Direct3D9};
-#else
-    return {DeviceApi::Direct3D12, DeviceApi::Vulkan, DeviceApi::Direct3D11, DeviceApi::Direct3D9};
-#endif
+    return option.empty() || option == "auto" ? moho::AutomaticRenderers() : notBuilt(option.view());
   }
 
   bool ren_PrepareDeviceEarly = true;
@@ -2175,8 +2159,8 @@ namespace
       const fa::string secondaryAdapter = moho::OPTIONS_GetString("secondary_adapter");
       const fa::string configuredPrimaryAdapter = moho::OPTIONS_GetString("primary_adapter");
       // How many heads this start makes (moho::HeadsMadeAtStartup): the one count startup, SC_PrimaryAdapter and
-      // the options list all read as "one head" — the kept second adapter decides it only here, where the heads
-      // are made; afterwards the live head count is that same number.
+      // the options list all read as "one head" — the kept second adapter and the displays there decide it only here,
+      // where the heads are made; afterwards the live head count is that same number.
       const bool secondAdapterKept = !IsDisabledAdapterToken(secondaryAdapter);
       const bool secondDisplayThere = platform::window::ListDisplays().size() >= 2;
       // Where the display keeps its mode with one head, the kept old default (`1024,768,60`) is borderless at
@@ -2214,7 +2198,7 @@ namespace
         // Added in our engine implementation (issue #566): one head; the second adapter needs a
         // full-screen mode of its own.
         SetUpBorderlessHead(*primaryHead);
-      } else if (!IsDisabledAdapterToken(secondaryAdapter) && !IsWindowedAdapterToken(primaryAdapter)) {
+      } else if (secondHead && !IsWindowedAdapterToken(primaryAdapter)) {
         context.AddHead(scfa::gal::Head{});
         primaryHead = &context.GetHead(0); // AddHead may move the heads
         scfa::gal::Head& secondaryHead = context.GetHead(1);

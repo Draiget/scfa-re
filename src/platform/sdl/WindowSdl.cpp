@@ -412,7 +412,7 @@ namespace
     case SDL_EVENT_KEY_DOWN:
     case SDL_EVENT_KEY_UP: {
       const bool down = source.type == SDL_EVENT_KEY_DOWN;
-      const int virtualKey = VirtualKeyOf(source.key.key);
+      const int virtualKey = VirtualKeyOf(source.key.key, source.key.scancode);
       SetModifierKeyState(source.key.key, down);
       if (virtualKey == 0) {
         return false;
@@ -493,12 +493,12 @@ namespace
   void CancelPolledModifier(
     SDL_WindowID,
     const SDL_Keycode key,
-    SDL_Scancode,
+    const SDL_Scancode scancode,
     SDL_Keymod
   )
   {
     SetModifierKeyState(key, false);
-    platform::window::sdl::OnKey(VirtualKeyOf(key), false);
+    platform::window::sdl::OnKey(VirtualKeyOf(key, scancode), false);
   }
 
   bool DispatchScriptEvent(
@@ -586,7 +586,7 @@ namespace platform::window::sdl
   )
   {
     modifiers = ModifiersOf(key.mod);
-    return VirtualKeyOf(key.key);
+    return VirtualKeyOf(key.key, key.scancode);
   }
 
   void QueueEvent(

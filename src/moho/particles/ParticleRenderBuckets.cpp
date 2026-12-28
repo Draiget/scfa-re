@@ -957,8 +957,11 @@ namespace moho
     {
       scfa::gal::Device* const device = scfa::gal::Device::GetInstance();
       if (device != sParticleGather.device) {
+        // The buckets of the coming draws are no device's: without them the first frame would draw buffer by buffer.
+        std::vector<const SParticleRenderBucket*> ahead = std::move(sParticleGather.ahead);
         sParticleGather = ParticleGatherStore{};
         sParticleGather.device = device;
+        sParticleGather.ahead = std::move(ahead);
       }
       if (device == nullptr) {
         return nullptr;

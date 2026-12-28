@@ -2,7 +2,7 @@
 
 # Lua: Global functions (interface)
 
-25 functions this engine adds or changes. [All of them](../lua-added.md) · [the reference](../README.md)
+26 functions this engine adds or changes. [All of them](../lua-added.md) · [the reference](../README.md)
 
 ## GetConsoleVariable
 
@@ -421,6 +421,20 @@ ResetEnvironment()
 Takes back everything SetEnvironment asked on this side.
 
 Takes back everything the interface's scripts asked with `SetEnvironment`.
+
+## ScfaRenderers
+
+```lua
+table ScfaRenderers()
+```
+
+*Interface · since next release · [source](../../../src/moho/app/RendererChoice.cpp)*
+
+The graphics_api values this build can start, such as {'d3d9', 'd3d11', 'd3d12', 'vulkan'}.
+
+**Returns**
+
+1. `table`
 
 ## SelectCargoUnits
 

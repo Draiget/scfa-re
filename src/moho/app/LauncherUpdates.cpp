@@ -375,7 +375,7 @@ namespace
   // ---------------------------------------------------------------------------------------------------------------
   // Updates.
 
-  /** The package this build installs from: release.json's `package` names (tools/release/release_manifest.py). */
+  /** The package this build installs from: release.json's `package` names (tools/release/check/Manifest.h). */
   const char* PackageSystem()
   {
 #if SCFA_PLATFORM_WINDOWS && SCFA_ARCH_64BIT

@@ -44,6 +44,7 @@ Each switch with the first sentence of its row. The whole row, with its measurem
 | `--pace <ms>` | One beat per this many ms, as a live game plays (100 is speed 0), to run games side by side<br><sub>Default: off</sub> |
 | `--parallel-views` | With `--view-frames` or `--view-bench`: every army's view (its rebuilt packet, then its frame, oracle filter and id map; `src/remote/ViewPackets.h`, `ViewFrames.h`) is built on the sim's workers (`/simworkers`), one ...<br><sub>Default: off</sub> |
 | `--path-spelling file` | Linux only. Writes one line, `asked<TAB>on disk`, for each path the shim found on disk only by ignoring case (each pair once) |
+| `--play-missing-fixes` | Plays a recording that needs sim fixes or flow-field pathing this build doesn't have |
 | `--pose-budget-kbps <n>` | With `--seats-listen` or `--view-bench`: as the server's `--pose-budget-kbps`<br><sub>Default: 0 (none)</sub> |
 | `--pose-camera <x,z,half>` | With `--view-bench --focus <army>`: that army's client reports a top-down camera over the square (as `scfa_server_probe --camera-at`), which orders its pose lane under `--pose-budget-kbps`<br><sub>Default: none</sub> |
 | `--pose-check` | With `--seats-listen`: each view's pose lane is applied to a copy of what its client holds (a whole unit replaces its bones, a change adds to them), and every held unit the view doesn't owe a pose is compared with the ...<br><sub>Default: off</sub> |

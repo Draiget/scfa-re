@@ -277,7 +277,7 @@ namespace
              number,
              "the oldest glibc: " + line.substr(0, 100),
              "a check asks for another one than the game that players get",
-             std::string("Leave it to tools/release/linux/elf_glibc_versions.py, or name the row") + kOneFile}
+             std::string("Leave it to tools/release/Release.cmake, or name the row") + kOneFile}
           );
         }
       }
@@ -931,7 +931,7 @@ namespace
       "neither a digest nor"
     );
     without(
-      "UNCHECKED \"rustup fetches it, and compares it with the digests in Rust's own list\"", "UNCHECKED \"later\""
+      "UNCHECKED \"the SDK manager of Google fetches it and compares its own list of digests\"", "UNCHECKED \"later\""
     );
     without(ValueOf(ToolsOf(Checkout()), "ALL redis"), "redis:7");
   }

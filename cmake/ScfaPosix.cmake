@@ -338,6 +338,7 @@ if(TARGET scfa_mbedtls OR EXISTS "${SCFA_DEPENDENCIES_DIR}/mbedtls/library/ssl_t
     "${PROJECT_SOURCE_DIR}/tests/online/SteamLinkTests.cpp" "${PROJECT_SOURCE_DIR}/tests/online/LanFilesTests.cpp" "${PROJECT_SOURCE_DIR}/tests/online/PhoneShareTests.cpp"
     "${PROJECT_SOURCE_DIR}/src/moho/app/SharedMods.cpp" "${PROJECT_SOURCE_DIR}/tests/online/QrCodeTests.cpp")
   target_include_directories(scfa_online_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
+  target_compile_definitions(scfa_online_tests PRIVATE "SCFA_SAMPLES_DIR=\"${PROJECT_SOURCE_DIR}/tests/samples\"")
   target_link_libraries(scfa_online_tests PRIVATE scfa_online scfa_update scfa_mbedtls gtest_main scfa_zlib scfa_zstd)
   # The Steam client's library and overlay, as stand-ins the Steam status loads (issue #560, SteamLinkTests.cpp).
   add_library(scfa_fake_steamclient MODULE EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/online/FakeSteamClient.cpp")
@@ -737,6 +738,8 @@ if(NOT SCFA_PLATFORM_ANDROID)
   add_subdirectory("${PROJECT_SOURCE_DIR}/tests/launch" "${CMAKE_BINARY_DIR}/launch-tests")
   # The planner of `scfa check --plan`.
   add_subdirectory("${PROJECT_SOURCE_DIR}/tests/plan" "${CMAKE_BINARY_DIR}/plan-tests")
+  # The network model.
+  add_subdirectory("${PROJECT_SOURCE_DIR}/tests/netmodel" "${CMAKE_BINARY_DIR}/netmodel-tests")
 endif()
 # Two CNetUDPConnectors in one process over loopback sockets and through peer transports, as
 # Windows runs them (tests/CMakeLists.txt).
@@ -757,42 +760,21 @@ target_link_libraries(scfa_netbench PRIVATE scfa_sim scfa_netchannel scfa_monocy
 target_compile_definitions(scfa_netbench PRIVATE SCFA_SERVER_MODE=1)
 
 # The libm gate: the scfa_sim objects call no host libm transcendental outside tests/linux/libm_allowlist.txt; neither
-# headless nor the client is built while one does. nm, objdump and the compiler are of one release, as only they read
-# ThinLTO's objects, and a failure of one fails the gate:
+# headless nor the client is built while one does:
 # https://github.com/Draiget/scfa-re/blob/master/cmake/gates/MathCalls.h
-# The objects go in a file, as on a Windows host their list is longer than a command line may be: one file per
-# configuration, without the precompiled header, which TARGET_OBJECTS lists and no nm reads.
 include(ScfaGates)
+include(ScfaMathCheck)
 set(_scfa_libm_gate_inputs "$<TARGET_OBJECTS:scfa_sim>")
 if(NOT SCFA_ARCH_X87 OR SCFA_SOFT_X87) # the software x87 where the simulation runs it
   list(APPEND _scfa_libm_gate_inputs "$<TARGET_OBJECTS:scfa_x87_soft>")
 endif()
-if(NOT CMAKE_NM OR NOT CMAKE_OBJDUMP)
-  message(FATAL_ERROR "The libm gate needs nm and objdump of the compiler's release (CMAKE_NM '${CMAKE_NM}', "
-                      "CMAKE_OBJDUMP '${CMAKE_OBJDUMP}').")
-endif()
-# What the gate has to refuse, compiled as the simulation is and linked into nothing.
-add_library(scfa_libm_gate_planted OBJECT EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/linux/LibmGatePlanted.cpp")
-target_link_libraries(scfa_libm_gate_planted PRIVATE scfa_sim_settings)
-set(_scfa_libm_gate_objects "$<FILTER:${_scfa_libm_gate_inputs},EXCLUDE,\\.pch$>")
-set(_scfa_libm_gate_list "${CMAKE_BINARY_DIR}/scfa_sim_objects-$<CONFIG>.rsp")
-file(GENERATE OUTPUT "${_scfa_libm_gate_list}" CONTENT "$<JOIN:${_scfa_libm_gate_objects},\n>\nend\n")
-set(_scfa_libm_gate_allowed "${PROJECT_SOURCE_DIR}/tests/linux/libm_allowlist.txt")
-scfa_gate(scfa_sim_libm_gate
-  COMMENT "Checking scfa_sim's libm transcendental calls against tests/linux/libm_allowlist.txt"
-  COMMAND "${SCFA_GATES_PROGRAM}" math-calls "nm=${CMAKE_NM}" "objdump=${CMAKE_OBJDUMP}"
-          "compiler=${CMAKE_CXX_COMPILER}" "target=${CMAKE_CXX_COMPILER_TARGET}" "allowed=${_scfa_libm_gate_allowed}"
-          "planted=$<TARGET_OBJECTS:scfa_libm_gate_planted>" "objects=${_scfa_libm_gate_list}"
-          "facts=${CMAKE_BINARY_DIR}/gates/math-calls-$<CONFIG>.txt"
-  DEPENDS ${SCFA_GATES_NEEDS} "${CMAKE_NM}" "${CMAKE_OBJDUMP}" "${CMAKE_CXX_COMPILER}" "${_scfa_libm_gate_allowed}"
-          "${_scfa_libm_gate_list}" "$<TARGET_OBJECTS:scfa_libm_gate_planted>" "${_scfa_libm_gate_objects}")
+scfa_math_check(scfa_sim_libm_gate "${CMAKE_NM}" "${CMAKE_OBJDUMP}" "${CMAKE_CXX_COMPILER}" _scfa_libm_gate_inputs)
 set(_scfa_programs "")
 foreach(_scfa_program headless scfa_client server) # each alone: nobody builds headless for the other two
   if(TARGET ${_scfa_program})
     list(APPEND _scfa_programs ${_scfa_program})
   endif()
 endforeach()
-include(ScfaMathCheck)
 scfa_need_math_check(scfa_sim_libm_gate ${_scfa_programs})
 
 # The software x87's objects (legacy/math/x87) call nothing but the compiler's own support: a
@@ -1080,7 +1062,7 @@ _scfa_linux_portable_test(scfa_device_class_tests device_class
   tests/render/DeviceClassTests.cpp src/moho/render/DeviceClass.cpp src/moho/render/VisualPreset.cpp)
 # The sizes nobody chose, the 3D picture's share of the window, and who may give the display another mode.
 _scfa_linux_portable_test(scfa_display_tests display
-  tests/shell/DefaultSizeTests.cpp tests/platform/DisplayModeRuleTests.cpp tests/platform/DisplayModesTests.cpp)
+  tests/shell/DefaultSizeTests.cpp tests/shell/WindowPlaceTests.cpp tests/shell/RendererChoiceTests.cpp tests/platform/DisplayModeRuleTests.cpp tests/platform/DisplayModesTests.cpp)
 target_compile_definitions(scfa_display_tests PRIVATE SCFA_TEST_SRC_DIR="${PROJECT_SOURCE_DIR}/src")
 _scfa_linux_portable_test(scfa_scripted_decal_tests scripted_decal_placement tests/scripted_decal/PlacementTests.cpp)
 _scfa_linux_portable_test(scfa_effect_scan_tests effect_scan tests/effect_scan/EffectScanTests.cpp)
@@ -1130,6 +1112,7 @@ file(GLOB _scfa_core_test_sources "${_scfa_root_pattern}/tests/core/*.cpp")
 add_executable(scfa_core_tests EXCLUDE_FROM_ALL ${_scfa_core_test_sources}
   "${PROJECT_SOURCE_DIR}/src/moho/app/BugReport.cpp" "${PROJECT_SOURCE_DIR}/src/online/Zip.cpp"
   "${PROJECT_SOURCE_DIR}/src/update/Utf8Path.cpp")
+target_compile_definitions(scfa_core_tests PRIVATE "SCFA_SAMPLES_DIR=\"${PROJECT_SOURCE_DIR}/tests/samples\"")
 target_link_libraries(scfa_core_tests PRIVATE scfa_sim gtest_main)
 add_test(NAME core COMMAND scfa_core_tests)
 # A first use is over once another test had it: these start a program of their own.

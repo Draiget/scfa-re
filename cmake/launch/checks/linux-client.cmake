@@ -8,5 +8,5 @@ scfa_check_run(ctest --test-dir "${SCFA_CHECK_BUILD}" --output-on-failure --no-t
 scfa_check_command(check --plan --graph "linux-x64=${SCFA_CHECK_BUILD}" FOR "./scfa check --plan --graph")
 scfa_check_configure(linux-clang-x64-release -DSCFA_LINUX_CLIENT=ON)
 scfa_check_build(linux-clang-x64-release --target scfa_client)
-scfa_check_run(python3 tools/release/linux/elf_glibc_versions.py --report "${SCFA_CHECK_BUILD}/scfa_client")
+scfa_check_run(cmake -P tools/release/Release.cmake glibc report "${SCFA_CHECK_BUILD}/scfa_client")
 scfa_check_only_on_github("here the checkout can have new files of your own" "git ls-files -o")

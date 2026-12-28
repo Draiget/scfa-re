@@ -104,6 +104,15 @@ if(SCFA_FETCH_DEPENDENCIES)
   endif()
   include(ScfaDependencies)
 endif()
+# The licences that the package holds.
+include(ScfaLicences)
+if(SCFA_PLATFORM_MACOS)
+  scfa_write_licences(macos)
+elseif(SCFA_PLATFORM_ANDROID)
+  scfa_write_licences(android)
+else()
+  scfa_write_licences(linux)
+endif()
 
 # SDL3, static. Its X11, Wayland, audio and input backends load their system libraries at run time.
 set(SDL_SHARED OFF CACHE BOOL "" FORCE)
@@ -244,7 +253,9 @@ add_executable(scfa_performance_reading_tests EXCLUDE_FROM_ALL
   "${PROJECT_SOURCE_DIR}/tests/render/PerformanceHooksTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/render/PerformanceJsonTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/render/DisplayedFramesTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/render/PerformanceWordsTests.cpp"
   "${PROJECT_SOURCE_DIR}/src/moho/render/PerformanceReading.cpp"
+  "${PROJECT_SOURCE_DIR}/src/moho/render/PerformanceWords.cpp"
   "${PROJECT_SOURCE_DIR}/src/moho/render/PerformanceNetwork.cpp"
   "${PROJECT_SOURCE_DIR}/src/moho/render/PerformanceJson.cpp"
   "${PROJECT_SOURCE_DIR}/src/netlink/Json.cpp"
@@ -573,6 +584,14 @@ add_test(NAME mouse_button_state COMMAND scfa_mouse_button_state_tests)
 set_tests_properties(mouse_button_state PROPERTIES LABELS "Shell")
 add_subdirectory("${PROJECT_SOURCE_DIR}/tests/shell/scripted-input" "${CMAKE_BINARY_DIR}/tests/scripted-input")
 
+# The code of each key that types a sign, on keyboards of several languages (src/platform/sdl/TypingKeys.h).
+add_executable(scfa_typing_keys_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/shell/TypingKeysTests.cpp")
+target_include_directories(scfa_typing_keys_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_link_libraries(scfa_typing_keys_tests PRIVATE SDL3::Headers gtest_main)
+set_target_properties(scfa_typing_keys_tests PROPERTIES FOLDER "Tests/Shell")
+add_test(NAME typing_keys COMMAND scfa_typing_keys_tests)
+set_tests_properties(typing_keys PROPERTIES LABELS "Shell")
+
 # Which ways to close the game ask first (src/platform/shell/QuitRequest.h, issue #881): header-only, no window.
 add_executable(scfa_quit_request_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/shell/QuitRequestTests.cpp")
 target_include_directories(scfa_quit_request_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
@@ -744,6 +763,15 @@ if(NOT SCFA_PLATFORM_ANDROID)
   add_test(NAME simulate_in_game COMMAND scfa_simulate_in_game_tests)
   set_tests_properties(simulate_in_game PROPERTIES LABELS "Startup")
 endif()
+# New particles on their way into the pooled buffers and to the card (tests/particles, as Windows runs it).
+add_executable(scfa_particle_upload_tests EXCLUDE_FROM_ALL
+  "${PROJECT_SOURCE_DIR}/tests/particles/ParticleUploadTests.cpp")
+target_include_directories(scfa_particle_upload_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_link_libraries(scfa_particle_upload_tests PRIVATE
+  scfa_sim scfa_client_objs scfa_client_dxc scfa_client_imaging scfa_directxtex_linux gtest_main)
+set_target_properties(scfa_particle_upload_tests PROPERTIES FOLDER "Tests/Render")
+add_test(NAME particle_upload COMMAND scfa_particle_upload_tests)
+set_tests_properties(particle_upload PROPERTIES LABELS "Render")
 # Allied intel range-ring profile classification and unit-mode filtering (moho/render/RangeRenderer.h).
 add_executable(scfa_allied_range_filter_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/render/AlliedRangeFilterTests.cpp")
 target_include_directories(scfa_allied_range_filter_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")

@@ -136,7 +136,7 @@ function(note_command line)
     list(APPEND uses ANDROID)
   elseif(line MATCHES " --preset (clang|windows)-")
     list(APPEND uses SYSTEM:windows)
-  elseif(line MATCHES " -P cmake/ScfaCheckPresets\\.cmake$") # the presets of this system
+  elseif(line MATCHES " -P (cmake/(ScfaCheckPresets\\.cmake$|gates/Check\\.cmake )|tools/release/Release\\.cmake )") # presets, or a program
     list(APPEND uses TOOLCHAIN)
   endif()
   get_property(needs GLOBAL PROPERTY NEEDS)
@@ -318,7 +318,7 @@ endfunction()
 # Sets <out> to the commands of the workflow's <text>: from each `run`, those that start a program of ours or a tool
 # that builds or tests, else the whole of it as one.
 function(commands_of out text)
-  set(programs "^(cmake|ctest|python|python3|node|go|cargo|bash|sh|pwsh|powershell|[.]/[^ ]+|bin/[^ ]+|build/[^ ]+)( |$)")
+  set(programs "^(cmake|ctest|python|python3|node|go|bash|sh|pwsh|powershell|[.]/[^ ]+|bin/[^ ]+|build/[^ ]+)( |$)")
   string(REGEX REPLACE "\\\\\n *" "" text "${text}")
   # Letters that a list would take as its own.
   string(REPLACE ";" "<semicolon>" text "${text}")

@@ -541,6 +541,7 @@ set(SCFA_ENGINE_SOURCES
   moho/sim/SimDriverNetworkStats.cpp
   moho/sim/SimWorkerOrder.cpp
   moho/sim/SimWorkerPool.cpp
+  moho/sim/DesyncDump.cpp
   moho/sim/DesyncRecorder.cpp
   moho/sim/DesyncTelemetry.cpp
   moho/sim/CrashUpload.cpp
@@ -809,6 +810,7 @@ set(SCFA_ENGINE_SOURCES
   moho/render/PerformancePanel.cpp
   moho/render/PerformanceNetwork.cpp
   moho/render/PerformanceReading.cpp
+  moho/render/PerformanceWords.cpp
   moho/mesh/MeshBoneEffectPatch.cpp
   moho/mesh/MeshBoneTextureSwitch.cpp
   moho/mesh/HardwareMeshBatch.cpp
@@ -1265,6 +1267,7 @@ set(SCFA_ENGINE_SOURCES
   moho/app/LanShare.cpp
   moho/app/LauncherPhoneShare.cpp
   moho/app/LauncherProfile.cpp
+  moho/app/RendererChoice.cpp
   moho/app/LauncherUpdates.cpp
   moho/app/MapGenerator.cpp
   moho/app/ModFolder.cpp

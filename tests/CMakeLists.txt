@@ -1479,9 +1479,17 @@ set_target_properties(scfa_mouse_button_state_tests PROPERTIES FOLDER "Tests/She
 add_test(NAME mouse_button_state COMMAND scfa_mouse_button_state_tests)
 set_tests_properties(mouse_button_state PROPERTIES LABELS "Shell")
 
+# The code of each key that types a sign, on keyboards of several languages (src/platform/sdl/TypingKeys.h).
+add_executable(scfa_typing_keys_tests EXCLUDE_FROM_ALL shell/TypingKeysTests.cpp)
+target_include_directories(scfa_typing_keys_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_link_libraries(scfa_typing_keys_tests PRIVATE SDL3::Headers gtest_main)
+set_target_properties(scfa_typing_keys_tests PROPERTIES FOLDER "Tests/Shell")
+add_test(NAME typing_keys COMMAND scfa_typing_keys_tests)
+set_tests_properties(typing_keys PROPERTIES LABELS "Shell")
+
 # The sizes nobody chose, the 3D picture's share of the window, and who may give the display another mode: header-only
 # code, and the sources themselves. No window.
-add_executable(scfa_display_tests EXCLUDE_FROM_ALL shell/DefaultSizeTests.cpp platform/DisplayModeRuleTests.cpp
+add_executable(scfa_display_tests EXCLUDE_FROM_ALL shell/DefaultSizeTests.cpp shell/WindowPlaceTests.cpp shell/RendererChoiceTests.cpp platform/DisplayModeRuleTests.cpp
   platform/DisplayModesTests.cpp)
 target_include_directories(scfa_display_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_compile_definitions(scfa_display_tests PRIVATE SCFA_TEST_SRC_DIR="${PROJECT_SOURCE_DIR}/src")
@@ -1525,7 +1533,8 @@ if(SCFA_PLATFORM_WINDOWS)
     ${CMAKE_SOURCE_DIR}/src/moho/app/LauncherPaths.cpp ${CMAKE_SOURCE_DIR}/src/moho/app/SharedMods.cpp
     ${CMAKE_SOURCE_DIR}/src/moho/misc/GameFilesUpdate.cpp)
   target_compile_options(scfa_online_tests PRIVATE /EHsc)
-  target_compile_definitions(scfa_online_tests PRIVATE _CRT_SECURE_NO_WARNINGS)
+  target_compile_definitions(scfa_online_tests PRIVATE _CRT_SECURE_NO_WARNINGS
+    "SCFA_SAMPLES_DIR=\"${CMAKE_SOURCE_DIR}/tests/samples\"")
   target_link_libraries(scfa_online_tests PRIVATE scfa_online scfa_update scfa_mbedtls gtest_main scfa_zlib scfa_zstd)
   # The Steam client's library and overlay, as stand-ins the Steam status loads (issue #560, SteamLinkTests.cpp).
   add_library(scfa_fake_steamclient MODULE EXCLUDE_FROM_ALL online/FakeSteamClient.cpp)
@@ -1549,6 +1558,8 @@ endif()
 add_subdirectory(launch)
 # The planner of `scfa check --plan`.
 add_subdirectory(plan)
+# The network model.
+add_subdirectory(netmodel)
 
 # The UI's own pictures (moho/ui/UiArt.cpp, the in-game launcher): icons from SVG elements, rounded boxes, the PNG
 # bytes and the table the texture loader reads them from.
@@ -1628,6 +1639,14 @@ target_link_libraries(scfa_particle_tests PRIVATE gtest_main)
 set_target_properties(scfa_particle_tests PROPERTIES FOLDER "Tests/Render")
 add_test(NAME particle_effect_patch COMMAND scfa_particle_tests)
 set_tests_properties(particle_effect_patch PROPERTIES LABELS "Render")
+
+# Added in our engine implementation: new particles on their way into the pooled buffers and to the card, by the
+# engine's own functions on a graphics device in main memory (tests/gal/RecordingDevice.h).
+add_executable(scfa_particle_upload_tests EXCLUDE_FROM_ALL particles/ParticleUploadTests.cpp)
+target_link_libraries(scfa_particle_upload_tests PRIVATE scfa_engine gtest_main)
+set_target_properties(scfa_particle_upload_tests PROPERTIES FOLDER "Tests/Render")
+add_test(NAME particle_upload COMMAND scfa_particle_upload_tests)
+set_tests_properties(particle_upload PROPERTIES LABELS "Render")
 
 # Added in our engine implementation: the bright-effect patches of particle.fx, mesh.fx and frame.fx
 # (src/moho/render/EffectCoverPatch): pure text, no engine objects. SCFA_STOCK_FX_DIR (a folder with FAF's effect
@@ -1731,8 +1750,9 @@ endif()
 list(TRANSFORM _scfa_processors PREPEND "${CMAKE_SOURCE_DIR}/src/platform/")
 add_executable(scfa_performance_reading_tests EXCLUDE_FROM_ALL render/PerformanceReadingTests.cpp
   render/PerformanceNetworkTests.cpp render/PerformanceHooksTests.cpp render/PerformanceJsonTests.cpp
-  render/DisplayedFramesTests.cpp
+  render/DisplayedFramesTests.cpp render/PerformanceWordsTests.cpp
   ${CMAKE_SOURCE_DIR}/src/moho/render/PerformanceReading.cpp
+  ${CMAKE_SOURCE_DIR}/src/moho/render/PerformanceWords.cpp
   ${CMAKE_SOURCE_DIR}/src/moho/render/PerformanceNetwork.cpp
   ${CMAKE_SOURCE_DIR}/src/moho/render/PerformanceJson.cpp ${CMAKE_SOURCE_DIR}/src/netlink/Json.cpp
   ${CMAKE_SOURCE_DIR}/src/platform/Processors.cpp ${_scfa_processors})

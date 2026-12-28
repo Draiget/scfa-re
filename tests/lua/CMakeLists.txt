@@ -14,6 +14,8 @@ add_executable(scfa_lua_tests EXCLUDE_FROM_ALL
   LuaMetatableTests.cpp
   LuaOrdersHookTests.cpp
   LuaConstructionHookTests.cpp
+  LuaScoreHookTests.cpp
+  LuaRendererOptionTests.cpp
   LuaSpecialGridTests.cpp
   LuaParserTests.cpp
   LuaBaseLibTests.cpp

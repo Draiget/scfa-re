@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-28",
   "previous": "2026.12.005",
-  "commit": "ce90a61c3ea51e43bdfb93a92e20f27d341ec9f0",
+  "commit": "b3fd2eddbfe92394e2302b6f82d22dae8fed58ad",
   "areas": [
     {
       "name": "Speed",
@@ -121,6 +121,26 @@
           "text": "Tanks ordered together with large aircraft keep close formation, and nobody can teleport outside the playable area.",
           "commits": [
             "cbe1e30f3"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "A damaged model or animation file in a mod no longer crashes the game; the log names the file instead.",
+          "commits": [
+            "e25f3da51"
+          ],
+          "pulls": [
+            1000
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "A mod script that returns a number as text no longer gives each player another value, which caused a desync.",
+          "commits": [
+            "14acac435"
+          ],
+          "pulls": [
+            993
           ]
         }
       ]
@@ -405,6 +425,46 @@
           ],
           "pulls": [
             1296
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "The score table's frame grows and shrinks with the UI scale when you change it during a match.",
+          "commits": [
+            "9e96188e3"
+          ],
+          "pulls": [
+            1207
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "The log window no longer opens outside the screen after a monitor was disconnected.",
+          "commits": [
+            "afa902cdb"
+          ],
+          "pulls": [
+            1286
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Keys such as ü, ß and # on keyboards of other languages work in the game and in the key settings.",
+          "commits": [
+            "53a6ce3d2"
+          ],
+          "pulls": [
+            1200
+          ]
+        },
+        {
+          "type": "new",
+          "text": "The performance panel is in your language now, no longer in English only.",
+          "commits": [
+            "9e97a666c"
+          ],
+          "pulls": [
+            1223
           ]
         }
       ]
@@ -735,6 +795,26 @@
           "pulls": [
             1283
           ]
+        },
+        {
+          "type": "fixed",
+          "text": "Compiled shaders are kept for the next start even when the disk was full or the file was in use for a moment.",
+          "commits": [
+            "c6bdb03c3"
+          ],
+          "pulls": [
+            1013
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "On Linux, macOS and Android, Direct3D is no longer offered, and a game set to it starts again.",
+          "commits": [
+            "f2ebd408f"
+          ],
+          "pulls": [
+            1184
+          ]
         }
       ]
     },
@@ -859,7 +939,7 @@
       "entries": [
         {
           "type": "new",
-          "text": "**22 new Lua functions** for mods and interface scripts: `CameraImpl:MoveToPosition`, `CLobby:FetchFromPeer`, `CMauiControl:SetDrawApart`, `CMauiControl:SetKeepHidden`, `CUIWorldView:SetIgnoreUnits`, `FafGameFiles_InstallMod`, `FafLibrary_BugReportInfo`, `FafLibrary_SendBugReport` and 14 more. [What each one does](https://github.com/Draiget/scfa-re/blob/master/docs/reference/lua-added.md).",
+          "text": "**23 new Lua functions** for mods and interface scripts: `CameraImpl:MoveToPosition`, `CLobby:FetchFromPeer`, `CMauiControl:SetDrawApart`, `CMauiControl:SetKeepHidden`, `CUIWorldView:SetIgnoreUnits`, `FafGameFiles_InstallMod`, `FafLibrary_BugReportInfo`, `FafLibrary_SendBugReport` and 15 more. [What each one does](https://github.com/Draiget/scfa-re/blob/master/docs/reference/lua-added.md).",
           "made": "lua"
         },
         {
@@ -1044,6 +1124,16 @@
           ],
           "pulls": [
             1265
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "A game set up for two monitors starts properly on one when the second is not connected.",
+          "commits": [
+            "daac56613"
+          ],
+          "pulls": [
+            1043
           ]
         }
       ]

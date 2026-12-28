@@ -187,6 +187,7 @@ Interface: the player's side: the screen, the launcher, the lobby, replays. UI m
 | [`ResetEnvironment`](lua/globals-interface.md#resetenvironment) | Takes back everything SetEnvironment asked on this side. | 2026.12.005 |
 | `RestartSession` | Restart the current mission/skirmish/etc |  |
 | `SavePreferences` | Takes no arguments |  |
+| [`ScfaRenderers`](lua/globals-interface.md#scfarenderers) | The graphics_api values this build can start, such as {'d3d9', 'd3d11', 'd3d12', 'vulkan'}.<br><sub>Returns: `table`</sub> | next release |
 | [`SelectCargoUnits`](lua/globals-interface.md#selectcargounits) | Arguments: `unitList: table`, `addToCurSel: boolean` (optional) | 2026.11.016 |
 | `SelectUnits` | Select the specified units<br><sub>Arguments: `units: UserUnit[]` (optional)</sub> |  |
 | `SessionCanRestart` | Return true iff the active session can be restarted.<br><sub>Returns: `boolean`</sub> |  |
