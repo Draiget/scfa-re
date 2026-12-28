@@ -357,7 +357,8 @@ namespace
   )
   {
     static const std::regex joint(R"x("\s*\n\s*")x");
-    static const std::regex literal(R"x("((?:[^"\\\n]|\\.)*)")x");
+    // A run of plain characters is one step: Windows' library recurses for each, and long texts end its stack.
+    static const std::regex literal(R"x("([^"\\\n]*(?:\\.[^"\\\n]*)*)")x");
     const std::string joined = std::regex_replace(source, joint, "");
     std::vector<std::string> found;
     for (auto it = std::sregex_iterator(joined.begin(), joined.end(), literal); it != std::sregex_iterator(); ++it) {
@@ -622,7 +623,7 @@ namespace
   )
   {
     static const std::regex joint(R"x("\s*\n\s*")x");
-    static const std::regex wrapped(R"x(std::string\(\s*("(?:[^"\\\n]|\\.)*")\s*\))x");
+    static const std::regex wrapped(R"x(std::string\(\s*("[^"\\\n]*(?:\\.[^"\\\n]*)*")\s*\))x"); // as in Literals
     static const std::regex start(
       R"x((\bunexpected\(|\b(?:AbortMatch|MapNotHad|Fail)\(\s*s,|\bfail\(|\b(?:why|partyNote|matchMessage) =|\breturn|\?|:)\s*(?="))x"
     );
