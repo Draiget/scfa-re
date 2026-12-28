@@ -785,7 +785,8 @@ namespace moho
       scfa::gal::Device* device = nullptr;
       std::shared_ptr<scfa::gal::VertexBuffer> buffer;
       std::uint32_t capacity = 0U;
-      std::uint32_t limit = kLargest;
+      std::uint32_t failedSize = 0U;
+      std::uint32_t failedAt = 0U;
       std::uint32_t next = 0U;
       std::uint32_t round = 1U;
       bool asVertices = false; // the buffer holds what `vertices` draws, not instances
@@ -799,6 +800,16 @@ namespace moho
       std::vector<ParticleBuffer::Instanced> fresh;
       std::uint64_t compared = 0U;
       std::uint64_t differed = 0U;
+
+      // A smaller allocation can work immediately, even if the first allocation of the world failed.
+      void BackOff(
+        const std::uint32_t size
+      )
+      {
+        failedSize = size;
+        failedAt = gathers;
+        scfa::Warnf("particle batch: out of memory gathering %u particles, drawing per buffer", size);
+      }
 
       /** Whether `count` more instances fit behind the last run. */
       [[nodiscard]] bool Fits(
@@ -823,12 +834,12 @@ namespace moho
             live += GatherParticleRanges(*bucket, nullptr);
           }
         }
-        if (live > limit) {
+        if (live > kLargest) {
           if (!std::exchange(saidOverfull, true)) {
             scfa::Logf(
               "particle batch: %llu particles are live and the gather limit is %u; drawing the excess per buffer",
               static_cast<unsigned long long>(live),
-              limit
+              kLargest
             );
           }
           return false;
@@ -843,7 +854,12 @@ namespace moho
         while (wanted < live) {
           wanted = std::min(wanted + kSmallest, kLargest);
         }
-        wanted = std::min(wanted, limit);
+        if (failedSize != 0U && wanted >= failedSize && gathers - failedAt < 64U) {
+          if (live > capacity) {
+            return false;
+          }
+          wanted = capacity;
+        }
         if (wanted > capacity) {
           scfa::gal::VertexBufferContext context{};
           context.type_ = 3U;
@@ -853,15 +869,15 @@ namespace moho
           std::shared_ptr<scfa::gal::VertexBuffer> replacement;
           try {
             replacement = device->CreateVertexBuffer(&context);
-          } catch (const scfa::gal::Error& error) {
-            scfa::Warnf("particle batch: could not allocate %u particles: %s", wanted, error.what());
-          } catch (const std::bad_alloc&) {
-            scfa::Warnf("particle batch: out of memory allocating %u particles", wanted);
-          }
+          } catch (const scfa::gal::OutOfMemory&) {
+            // A missing replacement below keeps the earlier passes and pauses further growth.
+          } catch (const std::bad_alloc&) {}
           if (!replacement) {
-            // Keep the previous runs usable. Do not retry a failed growth on every draw in this world.
-            limit = wanted > kNormal ? std::max(kNormal, capacity) : capacity;
+            BackOff(wanted);
             return false;
+          }
+          if (wanted >= failedSize) {
+            failedSize = 0U;
           }
           if (wanted > kNormal) {
             scfa::Logf(
@@ -906,17 +922,24 @@ namespace moho
           return;
         }
         asVertices = wanted;
-        ForgetRuns();
         ResetBuffer();
       }
 
       void ResetBuffer()
       {
+        ForgetRuns();
         buffer.reset();
         capacity = 0U;
-        limit = kLargest;
+        failedSize = 0U;
         saidOverfull = false;
-        next = 0U;
+      }
+
+      void FailedUpload()
+      {
+        // The backend may still hold a lock or an incomplete copy. Retire it along with every tentative run.
+        const auto size = capacity;
+        ResetBuffer();
+        BackOff(size);
       }
     };
 
@@ -1034,10 +1057,14 @@ namespace moho
       // Buckets with nothing to draw need no memory: their runs are empty ones.
       std::uint8_t* locked = nullptr;
       if (total != 0U) {
+        if (ren_ParticleBatch == 2) {
+          store.written.resize(store.capacity);
+        }
         locked = static_cast<std::uint8_t*>(store.buffer->Lock(
           store.Lead() + store.next * store.Step(), total * store.Step(), scfa::gal::MohoD3DLockFlags::None
         ));
         if (locked == nullptr) {
+          store.FailedUpload();
           return false;
         }
       }
@@ -1053,7 +1080,6 @@ namespace moho
         gathered.round = store.round;
         gathered.mirrored = ren_ParticleBatch == 2 && gathered.count != 0U;
         if (gathered.mirrored) {
-          store.written.resize(store.capacity);
           (void)GatherParticleRanges(*buckets[index], store.written.data() + gathered.first);
         }
         written += gathered.count;
@@ -1061,6 +1087,7 @@ namespace moho
       if (locked != nullptr) {
         store.buffer->Unlock();
       }
+      // Only the prefix ending at next is drawable. Unlock may itself allocate the upload.
       store.next += written;
       return true;
     }
@@ -1116,6 +1143,9 @@ namespace moho
       if (found == store->buckets.end() || !GatheredRunCurrent(*store, found->second, bucket)) {
         return false;
       }
+      if (found->second.first + found->second.count > store->next) {
+        return false;
+      }
       if (found->second.count == 0U) {
         return true;
       }
@@ -1155,7 +1185,17 @@ namespace moho
     ParticleGatherStore* const store = CurrentGatherStore();
     if (store != nullptr && !sParticleGather.ahead.empty()) {
       ++store->gathers;
-      (void)WriteGatheredRuns(*store, sParticleGather.ahead.data(), sParticleGather.ahead.size());
+      try {
+        (void)WriteGatheredRuns(*store, sParticleGather.ahead.data(), sParticleGather.ahead.size());
+      } catch (const scfa::gal::OutOfMemory&) {
+        store->FailedUpload();
+      } catch (const std::bad_alloc&) {
+        store->FailedUpload();
+      } catch (...) {
+        store->ResetBuffer();
+        store->ahead.clear();
+        throw;
+      }
     }
     sParticleGather.ahead.clear();
   }
