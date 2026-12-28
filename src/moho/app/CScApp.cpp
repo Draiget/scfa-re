@@ -1508,7 +1508,8 @@ bool CScApp::Init()
   if (!AppInitCommonServices()) {
     return false;
   }
-  moho::LIBRARY_MountFetchedMaps(); // Added in our engine implementation
+  moho::LIBRARY_BringBackVault(); // Added in our engine implementation, as is the next
+  moho::LIBRARY_MountFetchedMaps();
 
   ApplyEarlyStartupConvars(); // Added in our engine implementation
 
