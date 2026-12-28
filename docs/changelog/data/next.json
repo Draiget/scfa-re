@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-28",
   "previous": "2026.12.005",
-  "commit": "179142edcd4312c95e3fac5570a66bb8bbf2d78f",
+  "commit": "ece413428c84bf6ffb7cca85eca2f82dd8e80eb2",
   "areas": [
     {
       "name": "Speed",
@@ -502,6 +502,13 @@
           ],
           "pulls": [
             1333
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "A line of buildings drawn with the mouse no longer shifts when you release the button: the preview shows where each building will go.",
+          "commits": [
+            "ece413428"
           ]
         }
       ]

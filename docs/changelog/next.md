@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2026-12-28 · up to [`179142e`](https://github.com/Draiget/scfa-re/commit/179142edcd4312c95e3fac5570a66bb8bbf2d78f) · changes since [2026.12.005](2026.12.005.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.005...master)
+On master, in no release yet. Last change 2026-12-28 · up to [`ece4134`](https://github.com/Draiget/scfa-re/commit/ece413428c84bf6ffb7cca85eca2f82dd8e80eb2) · changes since [2026.12.005](2026.12.005.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.005...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 32 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 1 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 18 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 90
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 32 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 1 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 18 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 91
 
 ## Speed
 
@@ -69,6 +69,7 @@ On master, in no release yet. Last change 2026-12-28 · up to [`179142e`](https:
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Keys such as ü, ß and # on keyboards of other languages work in the game and in the key settings. [#1200](https://github.com/Draiget/scfa-re/pull/1200) <a href="https://github.com/Draiget/scfa-re/commit/53a6ce3d2" title="Commit 53a6ce3"><img src="badges/commit.svg" alt="commit 53a6ce3" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> An enemy that you only see on radar no longer has its icon drawn above others just because it is an important unit. [#1320](https://github.com/Draiget/scfa-re/pull/1320) <a href="https://github.com/Draiget/scfa-re/commit/2a0fbf025" title="Commit 2a0fbf0"><img src="badges/commit.svg" alt="commit 2a0fbf0" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> After the camera circled in a mission's cutscene, it turns back the short way instead of unwinding every round. [#1333](https://github.com/Draiget/scfa-re/pull/1333) <a href="https://github.com/Draiget/scfa-re/commit/340480b17" title="Commit 340480b"><img src="badges/commit.svg" alt="commit 340480b" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> A line of buildings drawn with the mouse no longer shifts when you release the button: the preview shows where each building will go. <a href="https://github.com/Draiget/scfa-re/commit/ece413428" title="Commit ece4134"><img src="badges/commit.svg" alt="commit ece4134" height="14" align="absmiddle"></a>
 
 ## Launcher
 
