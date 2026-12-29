@@ -218,7 +218,9 @@ namespace
       "p50/p95/p99\n  --load-trace <file>       with the beat order of --tick-times: units, entities and Lua heap "
       "every 10 beats, "
       "the 70-tick collections and the driver's dispatch time per beat (issue #779)\n  --sync-keys <file>        write "
-      "every top-level Lua Sync key seen, with beat counts\n  "
+      "every top-level Lua Sync key seen, with beat counts\n"
+      "  --lua-bad-calls <plan>   call every engine function of the sim's Lua with bad values, report crashes and\n"
+      "                            endless calls (tools/lua-badcalls)\n  "
       "--sync-dump <file>        write each beat's Lua Sync bytes (tools/sync-routing/compare.py)\n  --sync-allies "
       "<file>      write each army's allies on the first beat and when they change\n                            "
       "(tools/sync-routing/policy_gen.py)\n  --lua-routing-dump <pre>  with --lua-routing: each view's Sync bytes, to "
@@ -514,6 +516,7 @@ int HEADLESS_Main(
     bad = true;
   }
   (void)ReadOption("--sync-writers", options.syncWritersPath);
+  (void)ReadOption("--lua-bad-calls", options.luaBadCallsPath);
   (void)ReadOption("--wire-stats", options.wireStatsPath);
   (void)ReadOption("--state-digests", options.stateDigestPath);
   (void)ReadOption("--bot-obs", options.botObsPath);

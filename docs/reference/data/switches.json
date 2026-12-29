@@ -11048,6 +11048,18 @@
   },
   {
    "names": [
+    "--lua-bad-calls plan"
+   ],
+   "kind": "start-up flag",
+   "area": "Headless program",
+   "section": "headless",
+   "default": "—",
+   "startup": "",
+   "applies": "",
+   "text": "Plays to the plan's beat, then calls every engine function a simulation script can reach with bad values and writes the calls that crash, never end or take all the memory; the program ends there. The plan comes from `tools/lua-badcalls/badcalls.py` ([README](../../tools/lua-badcalls/README.md)). On Linux each group of calls runs in a copy of the process"
+  },
+  {
+   "names": [
     "--fpu-report"
    ],
    "kind": "start-up flag",
