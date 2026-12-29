@@ -926,13 +926,42 @@ TEST(
     ": TRUE\n"
     "  No profile is stored for this processor and appleclang-21: the release is built without one.\n"
     "Not released: beside /stored is no .matches, so nothing tells whether it still fits. "
-    "scfa profile --store writes both.\n"
+    "scfa profile --store --released writes both.\n"
     "  ends with 1\n"
+    "  90 % of the functions of /stored are found. At least 50 % are needed.\n"
     "  50 % of the functions of /stored are found. At least 50 % are needed.\n"
+    "  The profile has aged, below 90 %: the game takes some percent more time than with a new one. "
+    "How to record it: docs/reference/SWITCHES.md, \"Your own profile\".\n"
     "  49 % of the functions of /stored are found. At least 50 % are needed.\n"
-    "Not released: the profile has to be recorded again, with scfa profile and profile --store.\n"
+    "Not released: the profile has to be recorded again, with scfa profile and profile --store --released.\n"
     "  ends with 1\n"
+    "  89 % of the functions of /stored are found. At least 50 % are needed.\n"
+    "  The profile has aged, below 90 %: the game takes some percent more time than with a new one. "
+    "How to record it: docs/reference/SWITCHES.md, \"Your own profile\".\n"
+    "::warning title=The game's profile::89 % of the functions of /stored are found. The profile has aged, below 90 %: "
+    "the game takes some percent more time than with a new one. "
+    "How to record it: docs/reference/SWITCHES.md, \"Your own profile\".\n"
   );
+}
+
+TEST(
+  Programs,
+  AStoredProfileGetsTheNameThatAReleaseReads
+)
+{
+  std::string told;
+  for (const auto& [own, released] : std::vector<std::pair<std::string, std::string>>{
+         {"linux-x86-64-v3", "linux-x64"},
+         {"windows-x64", "windows-x64"},
+         {"windows-x86", "windows-x86"},
+         {"macos-apple-m4", "macos-arm64"}
+       }) {
+    for (const std::string& name : {own + "-clang-23", released}) {
+      told += "  cmake/pgo/headless-" + name + ".profdata\n  cmake/pgo/headless-" + name + ".matches\n";
+    }
+    told += "a release takes headless-" + released + ".profdata\n";
+  }
+  EXPECT_EQ(Case("store"), told);
 }
 
 // CMake's cache does not name a compiler that a toolchain file sets, and `profile` then found no llvm-profdata.
@@ -941,7 +970,17 @@ TEST(
   TheCountsAreReadByTheToolBesideTheCompiler
 )
 {
-  EXPECT_EQ(Case("recorder"), "<appleclang-21> </llvm/bin/clang++>\n<> <>\n/llvm/bin/llvm-profdata\n");
+  EXPECT_EQ(
+    Case("recorder"),
+    "<appleclang-21> </llvm/bin/clang++>\n<> <>\n/llvm/bin/llvm-profdata\n"
+    "915\n0\n"
+    "| Profile | Seconds of each round | Median |\n|---|---|---|\n"
+    "| stored | 91.5 100.0 90.0 | 91.5 |\n| own | 88.0 80.0 83.1 | 83.1 |\n\n"
+    "The own profile takes 9.1 % less time than the stored one.\n"
+    "| Profile | Seconds of each round | Median |\n|---|---|---|\n"
+    "| stored | 91.5 | 91.5 |\n| own | 92.0 | 92.0 |\n\n"
+    "The own profile takes 0.5 % more time than the stored one.\n"
+  );
 }
 
 TEST(

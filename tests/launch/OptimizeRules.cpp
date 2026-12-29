@@ -1059,6 +1059,92 @@ namespace
     ExpectFound(ProfilesNobodyCanCompare, texts, profile, beside);
   }
 
+  constexpr const char* kTools = "cmake/settings/tools.cmake";
+
+  /** Each profile that a release takes and that another major version of LLVM recorded than the one that builds it. */
+  Breaches ProfilesOfAnotherCompiler(
+    const Texts& texts
+  )
+  {
+    static const std::regex row(R"(\nscfa_tool\(([A-Z]+) llvm RELEASE ([0-9]+)\.)");
+    static const std::regex system(R"(-(windows|linux|macos)[-.])");
+    static const std::regex other(R"(clang-[0-9]+\.matches$)");
+    static const std::regex recorded(R"(LLVM version ([0-9]+)\.)");
+    std::map<std::string, std::string, std::less<>> compilers;
+    const std::string& tools = texts.at(kTools);
+    for (std::sregex_iterator it(tools.begin(), tools.end(), row), end; it != end; ++it) {
+      compilers.emplace((*it)[1], (*it)[2]);
+    }
+    Breaches breaches;
+    for (const auto& [file, text] : texts) {
+      // one for another compiler has that one in its name (scfa_processor_profile_name)
+      if (!file.starts_with("cmake/pgo/") || !file.ends_with(".matches") || std::regex_search(file, other)) {
+        continue;
+      }
+      std::smatch named;
+      std::smatch by;
+      std::string wanted;
+      if (std::regex_search(file, named, system)) {
+        std::string upper = named[1];
+        std::ranges::transform(upper, upper.begin(), [](const unsigned char letter) {
+          return static_cast<char>(std::toupper(letter));
+        });
+        if (const auto compiler = compilers.find(upper); compiler != compilers.end()) {
+          wanted = compiler->second;
+        }
+      }
+      if (wanted.empty() || !std::regex_search(text, by, recorded) || by[1] != wanted) {
+        breaches.push_back(
+          {file,
+           1,
+           wanted.empty() ? "for a system whose compiler " + std::string(kTools) + " does not name"
+                          : "not recorded by LLVM " + wanted + ", which builds this system's game",
+           "another major version splits and inlines functions otherwise, so part of the counts fits nothing and the "
+           "game "
+           "gets slower without a word",
+           "Record it again with the new compiler, `scfa profile` and `profile --store --released`, in the pull "
+           "request that "
+           "raises it"}
+        );
+      }
+    }
+    return breaches;
+  }
+
+  TEST(
+    OptimizeRules,
+    EachStoredProfileIsOfTheCompilerThatBuildsTheGame
+  )
+  {
+    Texts texts;
+    Read(texts, "cmake/pgo");
+    Read(texts, "cmake/settings");
+    const Breaches breaches = ProfilesOfAnotherCompiler(texts);
+    EXPECT_TRUE(breaches.empty()) << Tell(breaches);
+    // a raised compiler, for each system by itself
+    for (const auto& [system, profile] : std::map<std::string, std::string>{
+           {"WINDOWS", "cmake/pgo/headless-windows-x64.matches"},
+           {"LINUX", "cmake/pgo/headless-linux-x64.matches"},
+           {"MACOS", "cmake/pgo/headless-macos-arm64.matches"}
+         }) {
+      Texts planted = texts;
+      std::string& tools = planted[kTools];
+      const std::string start = "scfa_tool(" + system + " llvm RELEASE ";
+      ASSERT_NE(tools.find(start), std::string::npos) << system;
+      tools.insert(tools.find(start) + start.size(), "9");
+      ExpectFound(ProfilesOfAnotherCompiler, planted, profile, "not recorded by LLVM 9");
+      EXPECT_EQ(ProfilesOfAnotherCompiler(planted).size(), system == "WINDOWS" ? 2u : 1u) << system;
+    }
+    Texts planted = texts;
+    planted["cmake/pgo/headless-linux-x64.matches"] = "1 src/a.cpp\n";
+    ExpectFound(ProfilesOfAnotherCompiler, planted, "cmake/pgo/headless-linux-x64.matches", "not recorded by LLVM");
+    planted = texts;
+    planted["cmake/pgo/headless-macos-apple-m4-appleclang-21.matches"] = "# LLVM version 21.0.0.\n";
+    EXPECT_TRUE(ProfilesOfAnotherCompiler(planted).empty()) << "one that is only for another compiler";
+    planted["cmake/pgo/headless-beos-x64.matches"] = "# LLVM version 23.1.7.\n";
+    ExpectFound(ProfilesOfAnotherCompiler, planted, "cmake/pgo/headless-beos-x64.matches", "does not name");
+  }
+
   constexpr const char* kKnownFaults = "cmake/settings/memory-ignored.txt";
   constexpr const char* kPassesOver = "-fsanitize-ignorelist=<source>/cmake/settings/memory-ignored.txt";
 

@@ -27,6 +27,7 @@ Thanks for helping. This engine has one job above all others: play every game ex
 - **PR sim impact**: checks the PR description from the base branch.
 - **Parity prewarm**: fills the replay cache and uses protected game data.
 - **Playtest labels**: labels the FAF Develop reports of the upstream issues.
+- **Record profiles**: plays recorded games for the profiles that releases take, with protected game data.
 - **Replay check**: needs the replay label or a maintainer's manual run and protected game data.
 - **Replay parity**: uses the upstream replay cache and protected game data.
 - **Scam comments**: hides comments on upstream issues and pull requests.
