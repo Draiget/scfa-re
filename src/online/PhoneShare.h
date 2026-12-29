@@ -102,7 +102,10 @@ namespace scfa::online
     std::string alias;
     /** Six digits; empty draws one. */
     std::string pin;
-    /** 0 takes any free port (the tests). */
+    /**
+     * Fixed, so that a player can open it in a firewall that asks for numbers. One that is taken gives way to any free
+     * one, which State, the QR code and the announcements name. 0 takes any free port (the tests).
+     */
     std::uint16_t port = kPhoneSharePort;
     /** Where the server listens: on every network, or on 127.0.0.1 alone (the tests, which so need no firewall rule).
      */

@@ -1044,18 +1044,21 @@ TEST_F(
 
 TEST_F(
   Share,
-  APortInUseIsAnError
+  ATakenPortGivesWayToAFreeOne
 )
 {
   Start();
+  const std::uint16_t taken = port;
   PhoneShare second;
   PhoneShareSettings same = settings;
-  same.port = port;
+  same.port = taken;
   const auto started = second.Start(same);
-  ASSERT_FALSE(started.has_value());
-  EXPECT_NE(started.error().find("can't be opened"), std::string::npos) << started.error();
-  EXPECT_FALSE(second.State().running);
-  // The first one still answers.
+  ASSERT_TRUE(started.has_value()) << started.error();
+  EXPECT_TRUE(second.State().running);
+  EXPECT_NE(second.State().port, taken);
+  // Both answer, each on its own port.
+  EXPECT_FALSE(Session().empty());
+  port = second.State().port;
   EXPECT_FALSE(Session().empty());
 }
 
