@@ -713,7 +713,7 @@ int CScriptObject::TaskTick()
   LuaPlus::LuaObject taskTickCallback;
   FindScript(&taskTickCallback, "TaskTick");
   if (!taskTickCallback) {
-    return 0;
+    return -1; // the task ends: 0 would run it again at once, without end
   }
 
   LuaPlus::LuaFunction<int> taskTick{taskTickCallback};

@@ -467,7 +467,7 @@ int moho::cfunc_UnitGetWeaponL(
   const int weaponIndex = fa::TruncateToInt(lua_tonumber(rawState, 2)) - 1;
   CAiAttackerImpl* attacker = unit->AiAttacker;
   const int attackerWeaponCount = attacker ? attacker->GetWeaponCount() : 0;
-  if (weaponIndex >= attackerWeaponCount) {
+  if (weaponIndex >= attackerWeaponCount || (weaponIndex < 0 && attacker != nullptr)) {
     attacker = unit->AiAttacker;
     const int maxWeaponCount = attacker ? attacker->GetWeaponCount() : 0;
     LuaPlus::LuaState::Error(state, kUnitGetWeaponInvalidIndexError, weaponIndex + 1, maxWeaponCount);
@@ -2890,6 +2890,24 @@ CScrLuaInitForm* moho::func_UnitCanPathTo_LuaFuncDef()
   return &binder;
 }
 
+namespace
+{
+  /**
+   * The answer of `CanPathTo` and `CanPathToRect` for a unit that can't get there, as a building never can: `false` and
+   * the unit's own position.
+   */
+  [[nodiscard]] int PushNoPath(
+    LuaPlus::LuaState* const state,
+    const moho::Unit& unit
+  )
+  {
+    lua_pushboolean(state->m_state, 0);
+    LuaPlus::LuaObject positionObject = SCR_ToLua<moho::math::Vector3f>(state, unit.GetPosition());
+    positionObject.PushStack(state);
+    return 2;
+  }
+} // namespace
+
 /**
  * Resolves one unit and one destination argument (unit or position), then
  * returns `(canPath, targetPos)` for navigator pathing to that footprint.
@@ -2920,14 +2938,11 @@ int moho::cfunc_UnitCanPathToL(
   );
 
   const SCoordsVec2 worldPosition2D{destinationPosition.x, destinationPosition.z};
-  if (footprint.FitsAt(worldPosition2D, *unit->SimulationRef->mOGrid) == static_cast<EOccupancyCaps>(0)) {
-    lua_pushboolean(rawState, 0);
-    (void)lua_gettop(rawState);
-
-    const moho::math::Vector3f unitPosition = unit->GetPosition();
-    LuaPlus::LuaObject positionObject = SCR_ToLua<moho::math::Vector3f>(state, unitPosition);
-    positionObject.PushStack(state);
-    return 2;
+  if (
+    unit->AiNavigator == nullptr ||
+    footprint.FitsAt(worldPosition2D, *unit->SimulationRef->mOGrid) == static_cast<EOccupancyCaps>(0)
+  ) {
+    return PushNoPath(state, *unit);
   }
 
   const float footprintWidthHalf = static_cast<float>(footprint.mSizeX) * 0.5f;
@@ -2970,6 +2985,9 @@ int moho::cfunc_UnitCanPathToRectL(
 
   const LuaPlus::LuaObject maxCornerObject(LuaPlus::LuaStackObject(state, 3));
   const moho::math::Vector3f maxCorner = SCR_FromLuaCopy<moho::math::Vector3f>(maxCornerObject);
+  if (unit->AiNavigator == nullptr) {
+    return PushNoPath(state, *unit);
+  }
 
   SAiNavigatorGoal goal{};
   goal.minX = fa::FloorToIntX87(minCorner.x);

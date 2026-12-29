@@ -209,6 +209,10 @@ namespace moho
     const char* functionName
   );
 
+  /// Added in our engine implementation: the most build orders one script call may give. More than this never fitted
+  /// the memory of a 32-bit game, and a script's infinite count is over two billion.
+  inline constexpr int kMaxBuildOrdersPerCall = 10'000'000;
+
   /**
    * One pending allied-upgrade notification: the pre-upgrade (source) and
    * post-upgrade (destination) unit ids. Accumulated in the Sim's allied

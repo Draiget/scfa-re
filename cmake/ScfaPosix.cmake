@@ -1036,9 +1036,10 @@ set_target_properties(scfa_build_reach_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME build_reach COMMAND scfa_build_reach_tests)
 set_tests_properties(build_reach PROPERTIES TIMEOUT 60 LABELS "Sim")
 
-# Added in our engine implementation: the walk along a chain of assisting units, and which orders have a real place.
+# Added in our engine implementation: the walk along a chain of assisting units, and which orders have a real place,
+# and numbers only a faulty script gives.
 add_executable(scfa_unit_rule_fix_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/OrderPlacesTests.cpp"
-  "${PROJECT_SOURCE_DIR}/tests/sim/UnitRuleFixTests.cpp")
+  "${PROJECT_SOURCE_DIR}/tests/sim/UnitRuleFixTests.cpp" "${PROJECT_SOURCE_DIR}/tests/sim/BadValueTests.cpp")
 target_link_libraries(scfa_unit_rule_fix_tests PRIVATE scfa_sim gtest_main)
 set_target_properties(scfa_unit_rule_fix_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME unit_rule_fixes COMMAND scfa_unit_rule_fix_tests)
