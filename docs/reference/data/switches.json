@@ -4663,6 +4663,19 @@
   },
   {
    "names": [
+    "ren_DecalTrim"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "when the view moves",
+   "text": "Ground decals are drawn with the ground's own triangles, in whole tiles of up to 16 units that touch the decal's bounding box. 1 leaves out the triangles that lie wholly outside the decal's turned square, where it shows nothing; on three of the game's maps tiles of 4 to 16 units cover about 2 to 9 times the area of the squares. The picture is the same. 0 draws them all, as shipped. Counters `decal.triangles`, `decal.dropped` under `SCFA_GPU_PROFILE`",
+   "group": "Terrain and props"
+  },
+  {
+   "names": [
     "ren_TerrainStrataSkip"
    ],
    "kind": "console variable",
