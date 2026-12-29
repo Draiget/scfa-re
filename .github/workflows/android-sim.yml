@@ -79,6 +79,7 @@ jobs:
         shell: bash
         run: |
           {
+            sudo install -d -m 1777 /data/local/tmp # Android's folder for temporary files
             build/android-x64-release/scfa-linux-toolchain-check
             build/android-x64-release/scfa_sim_math_tests tests/sim_math/golden.txt
             build/android-x64-release/scfa_x87_soft_tests
@@ -91,7 +92,6 @@ jobs:
             build/android-x64-release/scfa_sim_block_lane_tests
             build/android-x64-release/scfa_task_stage_tests
             build/android-x64-release/scfa_sync_walk_chunks_tests
-            sudo install -d -m 1777 /data/local/tmp # Android's folder for temporary files
             build/android-x64-release/scfa_lua_tests
           } |& tee build/android-x64-release/red/tests.txt
       - if: matrix.abi == 'arm64'
