@@ -3,8 +3,10 @@
 #pragma once
 #include "platform/PlatformDefines.h"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <vector>
 
@@ -36,16 +38,14 @@ namespace moho
     {
       if (!ptr)
         return false;
-      const char* p = static_cast<const char*>(ptr);
-      for (const void* chunk : m_chunks) {
-        const char* start = FirstBlock(const_cast<void*>(chunk));
-        const char* end = start + (Stride() * m_nextCapacity);
-
-        if (p >= start && p < end) {
-          return true;
-        }
+      // The chunks lie sorted by address: only the last one that starts at or before `ptr` can hold it.
+      const auto after = std::upper_bound(m_chunks.begin(), m_chunks.end(), ptr, std::less<const void*>{});
+      if (after == m_chunks.begin()) {
+        return false;
       }
-      return false;
+      const char* const p = static_cast<const char*>(ptr);
+      const char* const start = FirstBlock(*(after - 1));
+      return p >= start && p < start + Stride() * m_nextCapacity;
     }
 
   private:
@@ -72,7 +72,7 @@ namespace moho
     std::size_t m_blockSize;
     std::size_t m_nextCapacity;
     FreeNode* m_freeList;
-    std::vector<void*> m_chunks;
+    std::vector<void*> m_chunks; // sorted by address
   };
 
   class MultiMemoryPool

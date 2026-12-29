@@ -90,7 +90,7 @@ namespace moho
     if (chunk == nullptr) {
       return nullptr;
     }
-    m_chunks.push_back(chunk);
+    m_chunks.insert(std::upper_bound(m_chunks.begin(), m_chunks.end(), chunk, std::less<const void*>{}), chunk);
 
     char* current_block = FirstBlock(chunk);
     for (std::size_t i = 0; i < capacity; ++i) {
