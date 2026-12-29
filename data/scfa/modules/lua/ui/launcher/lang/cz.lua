@@ -382,6 +382,7 @@ Strings = {
     ["the router didn't open UDP port %d by itself: unless you forwarded it to this PC, players can't join"] = 'router neotevřel UDP port %d automaticky: pokud ho nepřesměrujete na toto PC, hráči se nepřipojí',
     ["the router hasn't answered yet: unless UDP port %d is forwarded to this PC, players can't join"] = 'router zatím neodpověděl: pokud není UDP port %d přesměrován na toto PC, hráči se nepřipojí',
     ['opening the port by the game is off (net_PortMapping 0): forward UDP port %d to this PC'] = 'automatické otevírání portu je vypnuté (net_PortMapping 0): přesměrujte UDP port %d na toto PC',
+    ["your network lets nobody in by itself, but the game gets most players through; if someone still can't join, host the game on our servers instead"] = 'vaše síť sama nikoho nepustí dovnitř, ale hra většinu hráčů propojí; pokud se někdo přesto nepřipojí, založte hru na našich serverech',
     ['Your game on our server has ended.'] = 'Vaše hra na našem serveru skončila.',
     ['Request cancelled.'] = 'Požadavek zrušen.',
     ['Our server: %s'] = 'Náš server: %s',
