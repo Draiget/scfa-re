@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2026-12-29 · up to [`a39c688`](https://github.com/Draiget/scfa-re/commit/a39c6884b3b2a76b7b0817780aa801e050de9160) · changes since [2026.12.006](2026.12.006.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.006...master)
+On master, in no release yet. Last change 2026-12-29 · up to [`b294bcd`](https://github.com/Draiget/scfa-re/commit/b294bcdaf506c61d65d434c7ae9b193ccb00fa9b) · changes since [2026.12.006](2026.12.006.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.006...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 10 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 14 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 17
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 10 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 15 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 18
 
 ## Speed
 
@@ -22,6 +22,7 @@ On master, in no release yet. Last change 2026-12-29 · up to [`a39c688`](https:
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Deep water costs less on slower graphics cards while no ship or unit is in it. <a href="https://github.com/Draiget/scfa-re/commit/aac50136c" title="Commit aac5013"><img src="badges/commit.svg" alt="commit aac5013" height="14" align="absmiddle"></a>
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Smoothing edges with FXAA costs a little less on slower graphics cards and looks the same. <a href="https://github.com/Draiget/scfa-re/commit/6ff31b139" title="Commit 6ff31b1"><img src="badges/commit.svg" alt="commit 6ff31b1" height="14" align="absmiddle"></a>
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Fog of war costs less when many units stand on one spot. [#1342](https://github.com/Draiget/scfa-re/pull/1342) <a href="https://github.com/Draiget/scfa-re/commit/a39c6884b" title="Commit a39c688"><img src="badges/commit.svg" alt="commit a39c688" height="14" align="absmiddle"></a>
+- <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Snow costs the graphics card less when Modern lighting is off. [#1352](https://github.com/Draiget/scfa-re/pull/1352) <a href="https://github.com/Draiget/scfa-re/commit/02342017a" title="Commit 0234201"><img src="badges/commit.svg" alt="commit 0234201" height="14" align="absmiddle"></a>
 
 ## Gameplay
 
@@ -41,6 +42,7 @@ On master, in no release yet. Last change 2026-12-29 · up to [`a39c688`](https:
 - <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> Joining a game with a join code from the list of server games works now. [#853](https://github.com/Draiget/scfa-re/pull/853) <a href="https://github.com/Draiget/scfa-re/commit/805ee23b2" title="Commit 805ee23"><img src="badges/commit.svg" alt="commit 805ee23" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> The launcher now notices when a phone finishes downloading the app after the download was interrupted and resumed. [#1065](https://github.com/Draiget/scfa-re/pull/1065) <a href="https://github.com/Draiget/scfa-re/commit/5bd8dc89f" title="Commit 5bd8dc8"><img src="badges/commit.svg" alt="commit 5bd8dc8" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> A game hosted On my PC no longer claims that players can join while another router is in the way. [#802](https://github.com/Draiget/scfa-re/pull/802) <a href="https://github.com/Draiget/scfa-re/commit/302bfa45c" title="Commit 302bfa4"><img src="badges/commit.svg" alt="commit 302bfa4" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> On Linux you can host a game on your own PC with the downloaded package, and "On my PC" no longer shows up where it cannot work. [#830](https://github.com/Draiget/scfa-re/pull/830) <a href="https://github.com/Draiget/scfa-re/commit/c06a071b6" title="Commit c06a071"><img src="badges/commit.svg" alt="commit c06a071" height="14" align="absmiddle"></a>
 
 ## Replays
 
@@ -69,7 +71,7 @@ On master, in no release yet. Last change 2026-12-29 · up to [`a39c688`](https:
 
 ## Lua API and mods
 
-- <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> **6 new Lua functions** for mods and interface scripts: `FafOnline_BringToFront`, `FafOnline_MakeRoom`, `FafOnline_Room`, `FafOnline_RoomDo`, `ScfaAndroid_SetAppLanguage`, `ScfaAndroid_StartupLanguage`. [What each one does](https://github.com/Draiget/scfa-re/blob/master/docs/reference/lua-added.md).
+- <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> **7 new Lua functions** for mods and interface scripts: `FafOnline_BringToFront`, `FafOnline_CanHostServerGame`, `FafOnline_MakeRoom`, `FafOnline_Room`, `FafOnline_RoomDo`, `ScfaAndroid_SetAppLanguage`, `ScfaAndroid_StartupLanguage`. [What each one does](https://github.com/Draiget/scfa-re/blob/master/docs/reference/lua-added.md).
 
 ## Other changes
 

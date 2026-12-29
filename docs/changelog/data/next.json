@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-29",
   "previous": "2026.12.006",
-  "commit": "a39c6884b3b2a76b7b0817780aa801e050de9160",
+  "commit": "b294bcdaf506c61d65d434c7ae9b193ccb00fa9b",
   "areas": [
     {
       "name": "Speed",
@@ -106,6 +106,16 @@
           ],
           "pulls": [
             1342
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Snow costs the graphics card less when Modern lighting is off.",
+          "commits": [
+            "02342017a"
+          ],
+          "pulls": [
+            1352
           ]
         }
       ]
@@ -212,6 +222,16 @@
           ],
           "pulls": [
             853
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "On Linux you can host a game on your own PC with the downloaded package, and \"On my PC\" no longer shows up where it cannot work.",
+          "commits": [
+            "c06a071b6"
+          ],
+          "pulls": [
+            830
           ]
         }
       ]
@@ -347,7 +367,7 @@
       "entries": [
         {
           "type": "new",
-          "text": "**6 new Lua functions** for mods and interface scripts: `FafOnline_BringToFront`, `FafOnline_MakeRoom`, `FafOnline_Room`, `FafOnline_RoomDo`, `ScfaAndroid_SetAppLanguage`, `ScfaAndroid_StartupLanguage`. [What each one does](https://github.com/Draiget/scfa-re/blob/master/docs/reference/lua-added.md).",
+          "text": "**7 new Lua functions** for mods and interface scripts: `FafOnline_BringToFront`, `FafOnline_CanHostServerGame`, `FafOnline_MakeRoom`, `FafOnline_Room`, `FafOnline_RoomDo`, `ScfaAndroid_SetAppLanguage`, `ScfaAndroid_StartupLanguage`. [What each one does](https://github.com/Draiget/scfa-re/blob/master/docs/reference/lua-added.md).",
           "made": "lua"
         }
       ]
@@ -394,6 +414,7 @@
     "fc916f9eb",
     "1b7a6338c",
     "9fbfac7be",
-    "2d90a84b2"
+    "2d90a84b2",
+    "0cd8005b5"
   ]
 }
