@@ -108,9 +108,9 @@ namespace
     )");
     LoadModule("Rejoin", SCFA_GAME_UI_LUA_DIR "/rejoinglass.lua");
     EXPECT_EQ(
-      Str("local _, words = Rejoin.Words('transfer', 0.426) return words"), "Step 1 of 3: receiving the game, 42%"
+      Str("local _, words = Rejoin.Words('transfer', 0.426) return words"), "Step 1 of 2: receiving the game, 42%"
     );
-    EXPECT_EQ(Str("local _, words = Rejoin.Words('catchingUp', -1) return words"), "Step 3 of 3: catching up");
+    EXPECT_EQ(Str("local _, words = Rejoin.Words('catchingUp', -1) return words"), "Catching up");
     EXPECT_TRUE(Bool("local from, long = Rejoin.Light(0.25, 9) return from == 0 and long == 0.25"));
     EXPECT_TRUE(Bool("local from, long = Rejoin.Light(1.2, 9) return from == 0 and long == 1"));
     // Without one a short piece runs along the bar and never past its ends.

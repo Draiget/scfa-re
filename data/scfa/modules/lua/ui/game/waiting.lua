@@ -56,20 +56,21 @@ function StageText(client, since, T, Clock)
     if IsSilent(client) then
         return T('No answer for %s', Clock(client.rejoinSilent))
     elseif client.rejoinStage == 'transfer' then
-        return percent and T('Step 1 of 3: receiving the game, %d%%', percent) or T('Step 1 of 3: receiving the game')
+        return percent and T('Step 1 of 2: receiving the game, %d%%', percent) or T('Step 1 of 2: receiving the game')
     elseif client.rejoinStage == 'loading' then
-        return T('Step 2 of 3: loading the map, %s', Clock(since))
+        return T('Step 2 of 2: loading the map, %s', Clock(since))
     end
-    return percent and T('Step 3 of 3: catching up, %d%%', percent) or T('Step 3 of 3: catching up')
+    return percent and T('Catching up, %d%%', percent) or T('Catching up')
 end
 
---- How far a player is on the way back, 0 to 1, over all three steps; the map's loading has no measure.
+--- How far a player is on the way back, 0 to 1, over both steps; the map's loading has no measure. Only
+--- a game that got no save, or can't load it, plays the recording after that.
 function Share(client)
     local progress = math.max(0, math.min(1, client.rejoinProgress or 0))
     if client.rejoinStage == 'transfer' then
-        return progress / 3
+        return progress / 2
     elseif client.rejoinStage == 'loading' then
-        return 1 / 3
+        return 1 / 2
     end
-    return (2 + progress) / 3
+    return (1 + progress) / 2
 end

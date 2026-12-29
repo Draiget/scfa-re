@@ -34,16 +34,16 @@ function Words(stage, progress)
     if stage == 'connecting' then
         return T('Going back to your match'), T('Asking the other players for your seat')
     elseif stage == 'transfer' then
-        return T('Going back to your match'), percent and T('Step 1 of 3: receiving the game, %d%%', percent) or
-            T('Step 1 of 3: receiving the game')
+        return T('Going back to your match'), percent and T('Step 1 of 2: receiving the game, %d%%', percent) or
+            T('Step 1 of 2: receiving the game')
     elseif stage == 'loading' then
-        return T('Going back to your match'), T('Step 2 of 3: loading the map')
+        return T('Going back to your match'), T('Step 2 of 2: loading the map')
     elseif stage == 'spectating' then
         return LOC('<LOC rejoin_0014>Waiting for the game: spectators watch it with a delay'),
             LOC('<LOC rejoin_0015>It starts here by itself.')
     end
-    return T('Going back to your match'), percent and T('Step 3 of 3: catching up, %d%%', percent) or
-        T('Step 3 of 3: catching up')
+    return T('Going back to your match'), percent and T('Catching up, %d%%', percent) or
+        T('Catching up')
 end
 
 --- Where the light is on the bar after `seconds` of a stage: its start and its length as shares of the bar. Without a

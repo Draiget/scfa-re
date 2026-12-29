@@ -116,10 +116,10 @@ namespace
   )
   {
     Run(R"(
-      assert(Said(Player('transfer', 9, 0, 0.456)) == 'Step 1 of 3: receiving the game, 45%')
-      assert(Said(Player('transfer', 9, 0)) == 'Step 1 of 3: receiving the game')
-      assert(Said(Player('loading', 9, 0), 12) == 'Step 2 of 3: loading the map, 12s')
-      assert(Said(Player('catchingUp', 9, 0, 1)) == 'Step 3 of 3: catching up, 100%')
+      assert(Said(Player('transfer', 9, 0, 0.456)) == 'Step 1 of 2: receiving the game, 45%')
+      assert(Said(Player('transfer', 9, 0)) == 'Step 1 of 2: receiving the game')
+      assert(Said(Player('loading', 9, 0), 12) == 'Step 2 of 2: loading the map, 12s')
+      assert(Said(Player('catchingUp', 9, 0, 1)) == 'Catching up, 100%')
       assert(Said(Player('catchingUp', 9, 8, 0.5)) == 'No answer for 8s')
       local last = 0
       for _, client in { Player('transfer', 9), Player('transfer', 9, 0, 1), Player('loading', 9),
