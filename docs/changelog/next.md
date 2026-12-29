@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2026-12-29 · up to [`8d75b76`](https://github.com/Draiget/scfa-re/commit/8d75b769b08663690442ec68ba67d7a09623ad06) · changes since [2026.12.006](2026.12.006.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.006...master)
+On master, in no release yet. Last change 2026-12-29 · up to [`c196dcd`](https://github.com/Draiget/scfa-re/commit/c196dcdff9c0e4754b494d770c76da4302b63d6d) · changes since [2026.12.006](2026.12.006.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.006...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 12 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 29 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 22
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 12 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 29 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 23
 
 ## Speed
 
@@ -41,6 +41,7 @@ On master, in no release yet. Last change 2026-12-29 · up to [`8d75b76`](https:
 ## Gameplay
 
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Saving twice in quick succession no longer loses the first save or writes an incomplete one. [#1336](https://github.com/Draiget/scfa-re/pull/1336) <a href="https://github.com/Draiget/scfa-re/commit/666dfd056" title="Commit 666dfd0"><img src="badges/commit.svg" alt="commit 666dfd0" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> The game now also starts and plays when the system refuses some of its worker threads. [#1358](https://github.com/Draiget/scfa-re/pull/1358) <a href="https://github.com/Draiget/scfa-re/commit/c196dcdff" title="Commit c196dcd"><img src="badges/commit.svg" alt="commit c196dcd" height="14" align="absmiddle"></a>
 
 ## Interface
 
