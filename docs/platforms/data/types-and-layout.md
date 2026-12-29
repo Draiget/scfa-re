@@ -7,7 +7,7 @@
 - **Use:** types with their size in the name, such as `std::int32_t`, and the [names of our own](../../../src/platform/PlatformDefines.h) for systems and processors.
 - **Never:** `long`, `size_t` or a pointer in what is stored, sent or hashed; a macro of one compiler.
 - **Why:** `long` has 4 bytes on Windows and 8 elsewhere, and a pointer 4 or 8. `char` has a sign everywhere by [a setting](../../../cmake/settings/exact.cmake).
-- **Check:** [`PlatformMacros.h`](../../../cmake/gates/PlatformMacros.h) refuses a compiler's macro. Nothing refuses a `long`: [#1087](https://github.com/Draiget/scfa-re/issues/1087).
+- **Check:** [`PlatformMacros.h`](../../../cmake/gates/PlatformMacros.h) refuses a compiler's macro, and [`platforms.py check`](../../../tools/docs/platforms.py) a new `long` without a mark.
 
 <!-- Below: made by tools/docs/platforms.py from the marks in the code. Change a mark and run `render`, don't edit. -->
 

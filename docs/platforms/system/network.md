@@ -7,7 +7,7 @@
 - **Use:** [`platform::net`](../../../src/platform/Net.h) for a socket, and [`platform::http`](../../../src/platform/Http.h) for a web server.
 - **Never:** a socket of the system, or a decision by the time at which something came.
 - **Why:** the systems number their errors differently and tell in another order that a socket is ready.
-- **Check:** nothing refuses a socket of the system yet: [#1087](https://github.com/Draiget/scfa-re/issues/1087).
+- **Check:** [`platforms.py check`](../../../tools/docs/platforms.py) refuses a new socket of the system without a mark.
 
 <!-- Below: made by tools/docs/platforms.py from the marks in the code. Change a mark and run `render`, don't edit. -->
 

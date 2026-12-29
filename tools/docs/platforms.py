@@ -111,12 +111,24 @@ RAW = {
         "platform::ReadFloat, ReadInt, ReadUnsigned or ReadNumber of src/platform/NumberText.h, strcmp for an order",
         {"src/lua/LuaObjectIoLib.inl": ("fscanf", "only the start-up file has the library io")},
     ),
+    "system/window-and-input": (
+        re.compile(
+            r"\b(?:SDL_[A-Z]\w+|GetAsyncKeyState|GetKey(?:board)?State|[GS]etCursorPos|CreateWindow(?:Ex)?[AW]?"
+            r"|PeekMessage[AW]?|GetForegroundWindow|GetSystemMetrics)\s*\("
+        ),
+        "a command, which goes to every player",
+        {},
+    ),
 }
 # What a class allows where nothing of the simulation follows from it, which no program can see: {class: (the raw form,
 # what to write)}. Each file has its count as for the branches: a new one needs a mark.
 # In the programs around the simulation most texts are an option or a port, so what RAW refuses is counted there.
 AROUND = {"data/text-and-numbers": ("src/headless/", "src/moho/app/", "src/remote/", "src/server/")}
 COUNTED = {
+    "data/types-and-layout": (
+        re.compile(r"(?<!long )\blong\b(?! (?:long|double)\b)"),
+        "a type with its size in the name",
+    ),
     "data/text-and-numbers": (
         re.compile(r"(?<![\w.>])(?:std::)?(?:ato[fil]|strto(?:[dfl]|ld|ul)|v?s?scanf|sto(?:[ifdl]|ul|ld))\s*\("),
         "platform::ReadFloat, ReadInt, ReadUnsigned or ReadNumber",
@@ -142,6 +154,13 @@ COUNTED = {
     "order/containers-and-sorting": (
         re.compile(r"\bstd::(?:ranges::)?(?:sort|partial_sort|partial_sort_copy|nth_element|hash)\b"),
         "fa::sort, or an order that leaves no two items equal",
+    ),
+    "system/network": (
+        re.compile(
+            r"(?<![\w.>])(?:socket|WSASocket[AW]?|WSAStartup|getaddrinfo|GetAddrInfoW|gethostbyname"
+            r"|inet_(?:addr|ntoa|pton|ntop)|recvfrom|sendto|WSA(?:Recv|Send)(?:From|To)?)\s*\("
+        ),
+        "platform::net or platform::http",
     ),
     "system/files-and-paths": (
         re.compile(r"\b(?:FindFirstFile\w*|(?:recursive_)?directory_iterator|opendir|readdir|scandir)\b"),

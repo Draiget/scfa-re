@@ -142,6 +142,14 @@ class Branches(unittest.TestCase):
             self.assertIn("docs/platforms/data/text-and-numbers.md", fault)
             self.assertEqual(platforms.problems(tree(**{"src/moho/render/Window.cpp": code})), [])
 
+    def test_the_simulation_asks_for_no_window_and_no_key(self):
+        for word in ("SDL_GetWindowSize", "GetAsyncKeyState", "GetCursorPos", "GetSystemMetrics"):
+            code = "int a = %s(b);\n" % word
+            (fault,) = platforms.problems(tree(more=code))
+            self.assertIn("src/moho/unit/B.cpp:1: `%s`" % word, fault)
+            self.assertIn("docs/platforms/system/window-and-input.md", fault)
+            self.assertEqual(platforms.problems(tree(**{"src/moho/render/Window.cpp": code})), [])
+
     def test_what_only_looks_like_a_raw_form_stays(self):
         code = (
             "// atoi(text) has a long\n/**\n * strtod(text, end) of Windows\n */\n"
@@ -334,7 +342,13 @@ TConVar<bool> gOther("ui_Fast", "Draws.", &ui_Fast);
 
     def test_each_raw_form_that_is_counted(self):
         for kind, line in (
+            ("data/types-and-layout", "long count = 1;"),
+            ("data/types-and-layout", "auto a = static_cast<unsigned long>(b);"),
+            ("math/conversions", "int a = static_cast<int>(std::floor(b));"),
+            ("math/conversions", "a = static_cast<std::int32_t>(std::ceil(b * 0.5f));"),
             ("math/simd", "a = _mm_add_ps(a, b);"),
+            ("system/network", "const int fd = ::socket(AF_INET, SOCK_DGRAM, 0);"),
+            ("system/network", "WSARecvFrom(a, &b, 1, &c, &d, e, f, g, nullptr);"),
             ("math/simd", "a = vaddq_f32(a, b);"),
             ("math/simd", "a = vld1q_f32(p);"),
             ("math/math-library", "std::random_device device;"),
@@ -346,6 +360,8 @@ TConVar<bool> gOther("ui_Fast", "Draws.", &ui_Fast);
             ("system/time", "const auto t = GetTickCount64();"),
             ("system/time", "t = std::time(nullptr);"),
             ("system/time", "scfa::time::Timer timer;"),
+            (None, "long long a; unsigned long long b; long double c; bool long_ago; round(a);"),
+            (None, "int a = fa::FloorToIntX87(b); int c = static_cast<int>(d); link.socket(); mSocket(a);"),
             (None, "std::stable_sort(a, b); fa::sort(a, b); value_f32 = visit_all(s32);"),
         ):
             found = platforms.counted(tree(sim=line + "\n"), {})
