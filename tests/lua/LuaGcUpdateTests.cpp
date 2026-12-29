@@ -1148,6 +1148,40 @@ namespace
     }
   }
 
+  // What a function remembers of its reads of globals (lua_GlobalCache) goes with it, once, also when lua_GcCheck has
+  // tried the sweep before. A function in its place reads its own.
+  TEST_F(
+    LuaGcUpdate,
+    ASweepAfterTheStepFreesWhatFunctionsRemember
+  )
+  {
+    std::vector<int> read[std::size(kSweepWays)];
+    for (std::size_t way = 0; way < std::size(kSweepWays); ++way) {
+      moho::lua_GcSweepAfter = kSweepWays[way].after;
+      moho::lua_GcWorkers = kSweepWays[way].collectors;
+      moho::lua_GcCheck = kSweepWays[way].check;
+      EXPECT_EQ(
+        Compared([&](LuaState& state) {
+        StepEnds(state);
+        for (int turn = 0; turn < 200; ++turn) {
+          Run(state, "first = " + std::to_string(turn) + " second = first + 1");
+          for (int made = 0; made < 1 + turn % 5; ++made) {
+            Run(state, "local function sum() return first + second end for i = 1, 90 do total = sum() + i end");
+          }
+          read[way].push_back(state.GetGlobal("total").GetInteger());
+          Run(state, "first, second = nil, nil collectgarbage()");
+          for (int step = 0; step < turn % 4; ++step) {
+            StepEnds(state);
+          }
+        }
+      }),
+        0
+      ) << first;
+      EXPECT_EQ(read[way].back(), 199 + 200 + 90);
+      EXPECT_TRUE(Same(read[0], read[way])) << way;
+    }
+  }
+
   // Until the sweep is over the heap's limit is lower than the true one. A collection comes neither at it nor later
   // than at the true one.
   TEST_F(
@@ -2373,7 +2407,7 @@ namespace
     EXPECT_TRUE(Same(heap[0], heap[2]));
   }
 
-  // Without workers a table names the buffer its list is in by a number that comes round again after 127 of them. Two
+  // Without workers a table names the buffer its list is in by a number that comes round again (kTableListBuffers). Two
   // heaps have those numbers in common: a table of the one that was not collected meanwhile must not find the other's.
   TEST_F(
     LuaGcUpdate,
@@ -2390,7 +2424,7 @@ namespace
       // Lists of one entry each, so that every other place in the other heap's buffer is the start of one.
       Run(kept, "for i = 1, 3000 do held = { held or {}, math.mod(i, 3) == 0 and {} or nil } end collectgarbage()");
       Run(state, "for i = 1, 30000 do chain = { chain or {} } end collectgarbage()");
-      for (int buffer = 0; buffer < 127; ++buffer) {
+      for (int buffer = 0; buffer < kTableListBuffers; ++buffer) {
         std::thread([&] {
           Run(small, "collectgarbage()"); // makes the sim's next collection start another buffer
         }).join();

@@ -206,6 +206,7 @@ void luaF_freeproto(
   Proto* const proto
 )
 {
+  global_reads::Free(proto); // Added in our engine implementation: lua_GlobalCache
   luaM_freearray<Instruction>(state, proto->code, static_cast<lu_mem>(proto->sizecode));
   luaM_freearray<Proto*>(state, proto->p, static_cast<lu_mem>(proto->sizep));
   luaM_freearray<TObject>(state, proto->k, static_cast<lu_mem>(proto->sizek));
@@ -436,6 +437,9 @@ Proto* luaF_newproto(
   proto->numparams = 0;
   proto->is_vararg = 0;
   proto->maxstacksize = 0;
+#if SCFA_ARCH_64BIT          // lua_GlobalCache
+  global_reads::Init(proto); // Added in our engine implementation: lua_GlobalCache
+#else
   proto->reserved0 = 0;
   proto->reserved1 = 0;
   proto->reserved2 = 0;
@@ -444,6 +448,7 @@ Proto* luaF_newproto(
   proto->reserved5 = 0;
   proto->reserved6 = 0;
   proto->reserved7 = 0;
+#endif
   proto->reserved8 = 0;
   return proto;
 }
@@ -2924,6 +2929,7 @@ void luaC_collectgarbage(
 
   checkSizes(state, deadmem);
   gc_update::LimitAfter(state->l_G, deadmem); // Added in our engine implementation: lua_GcSweepAfter
+  global_reads::Forget(state->l_G); // Added in our engine implementation: lua_GlobalCache
   luaC_callGCTM(state);
   timer.Lap(lua::GcTimer::kFinalize);
 }
@@ -3169,6 +3175,7 @@ int lua_setmetatable(
   if (object->tt == LUA_TTABLE) {
     Table* const table = static_cast<Table*>(object->value.p);
     table->metatable = newMetatable;
+    global_reads::NoteChanged(state->l_G, table); // Added in our engine implementation: lua_GlobalCache
     LuaTableWritten(table);          // lua_GcCleanLists: the metatable is one of the table's edges
     LuaGcBarrierTable(state, table); // Added in our engine implementation
     applied = 1;
@@ -3495,6 +3502,7 @@ void f_luaopen(
   globalState->allocationTrackingEnabled = 0;
   globalState->hookmask = 0;
   globalState->allowhook = 1;
+  global_reads::Start(globalState); // Added in our engine implementation: lua_GlobalCache
   globalState->incrementalGc = 0u; // Added in our engine implementation: the shipped collector until asked otherwise
   globalState->basehookcount = 0;
   globalState->hookcount = 0;

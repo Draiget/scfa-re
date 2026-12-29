@@ -280,6 +280,8 @@ namespace moho
   extern bool lua_InlineNext;      // LuaObjectBaseLib.inl
   extern bool lua_FastBuiltins;    // LuaObjectBaseLib.inl
   extern bool lua_FastTableLength; // LuaObjectBaseLib.inl
+  extern bool lua_GlobalCache;     // LuaObjectBaseLib.inl
+  extern bool lua_GlobalCacheCheck;
 } // namespace moho
 
 namespace
@@ -389,6 +391,7 @@ int _errorfb(lua_State* L, int level);
 [[noreturn]] void luaG_runerror(lua_State* L, const char* format, ...);
 void luaV_concat(lua_State* L, int total, int last);
 int luaV_tostring(lua_State* L, TObject* obj);
+const TObject* luaV_index(lua_State* L, const TObject* t, const TObject* key, int loop);
 int luaV_equalval(lua_State* L, const TObject* left, const TObject* right);
 int luaV_lessthan(lua_State* L, const TObject* left, const TObject* right);
 Proto* luaF_newproto(lua_State* L);
@@ -653,6 +656,8 @@ extern "C++" {
 // instruction the lean interpreter noted for it; does nothing unless the check mode is on.
 void LuaLeanCheckFrame(const CallInfo* ci, const char* where);
 } // extern "C++"
+
+#include "LuaGlobalCache.inl" // Added in our engine implementation: lua_GlobalCache
 
 #include "LuaObjectApi.inl"
 

@@ -57,6 +57,7 @@ SCFA_LEAN_FUNCTION(Default);
 SCFA_LEAN_FUNCTION(ShortGetUpval);
 SCFA_LEAN_FUNCTION(ShortGetGlobal);
 SCFA_LEAN_FUNCTION(NextGetGlobal);
+SCFA_LEAN_FUNCTION(NoteGetGlobal);
 SCFA_LEAN_FUNCTION(ShortGetTable);
 SCFA_LEAN_FUNCTION(NextGetTable);
 SCFA_LEAN_FUNCTION(ShortSetTable);
@@ -202,12 +203,15 @@ SCFA_LEAN_NEXT();
   return moho::lua_LeanIndex ? LuaLeanIndexString(L, t, key, &next) : nullptr;
 }
 
+// A global: `Short` takes it from the node that an earlier read remembered (lua_GlobalCache, LuaGlobalCache.inl),
+// `Next` looks it up, and every so often `Note` has the function remember where.
 SCFA_LEAN_SHORT(
   GetGlobal
 )
+const Proto* const proto = cl->p;
 const TObject* const value =
-  luaH_getstr(static_cast<Table*>(cl->g.value.p), static_cast<TString*>(k[LuaGetArgBx(i)].value.p));
-if (value->tt == LUA_TNIL) {
+  global_reads::Find(L->l_G, proto, proto->globalEnv, static_cast<Table*>(cl->g.value.p), LuaGetArgBx(i));
+if (value == nullptr) {
   SCFA_LEAN_GO_NEXT(GetGlobal);
 }
 *ra = *value;
@@ -217,12 +221,27 @@ SCFA_LEAN_NEXT();
 SCFA_LEAN_NEXT_STEP(
   GetGlobal
 )
-const TObject* const value = LeanNextIndex(L, &cl->g, &k[LuaGetArgBx(i)]);
-if (value == nullptr) [[unlikely]] {
-  SCFA_LEAN_SHARED(GetGlobal);
+if (--cl->p->globalWait == 0u) [[unlikely]] {
+  [[clang::musttail]] return LeanTailNoteGetGlobal(SCFA_LEAN_ARGS);
+}
+const TObject* const key = &k[LuaGetArgBx(i)];
+const TObject* value = luaH_getstr(static_cast<Table*>(cl->g.value.p), static_cast<TString*>(key->value.p));
+if (value->tt == LUA_TNIL) {
+  value = LeanNextIndex(L, &cl->g, key);
+  if (value == nullptr) [[unlikely]] {
+    SCFA_LEAN_SHARED(GetGlobal);
+  }
 }
 *ra = *value;
 SCFA_LEAN_NEXT();
+}
+
+SCFA_LEAN_FUNCTION(
+  NoteGetGlobal
+)
+{
+  global_reads::Note(L, cl, LuaGetArgBx(i));
+  [[clang::musttail]] return LeanTailNextGetGlobal(SCFA_LEAN_ARGS);
 }
 
 SCFA_LEAN_SHORT(

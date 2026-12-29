@@ -55,6 +55,7 @@ add_executable(scfa_lua_tests EXCLUDE_FROM_ALL
   LuaCrashDumpTests.cpp
   LuaScriptWatchTests.cpp
   LuaTailDispatchTests.cpp
+  LuaGlobalCacheTests.cpp
   LuaLauncherUpdatesTests.cpp
   LuaLauncherWidgetsTests.cpp
   LuaCountryTipTests.cpp

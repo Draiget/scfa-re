@@ -1443,6 +1443,8 @@ namespace
   {
     if (object->tt == LUA_TTABLE) {
       static_cast<Table*>(object->value.p)->metatable = &metatableObject->h;
+      // Added in our engine implementation: lua_GlobalCache
+      global_reads::NoteChanged(state->l_G, static_cast<Table*>(object->value.p));
       LuaTableWritten(static_cast<Table*>(object->value.p)); // Added in our engine implementation: lua_GcCleanLists
       LuaGcBarrierTable(state, static_cast<Table*>(object->value.p)); // Added in our engine implementation
       return;

@@ -566,7 +566,7 @@ namespace side_marks
     {
       h->gcListLow = static_cast<lu_byte>(offset & 0xFFu);
       h->gcListHigh = static_cast<std::uint16_t>(offset >> 8);
-      h->gcFlags = static_cast<lu_byte>(sNextGeneration << 1); // clean, listed in the new buffer
+      h->gcFlags = static_cast<lu_byte>(sNextGeneration << 1); // clean, listed in the new buffer; clears bit 7
     }
 
     [[nodiscard]] inline std::uint32_t Encode(
@@ -769,7 +769,7 @@ namespace side_marks
       const bool stale = sStale.exchange(false, std::memory_order_relaxed) || another;
       sCompacting = stale || sGeneration == 0u || sCurrent.size() > 2u * sLiveLast + 65536u;
       if (sCompacting) {
-        sNextGeneration = static_cast<lu_byte>(sGeneration % 127u + 1u);
+        sNextGeneration = static_cast<lu_byte>(sGeneration % kTableListBuffers + 1u);
         sNext.clear();
         sNext.reserve(sLiveLast + sLiveLast / 8u + 4096u);
       } else {
@@ -955,7 +955,10 @@ namespace side_marks
     {
       const lu_byte flags = h->gcFlags;
       const std::uint32_t offset = Offset(h);
-      if ((flags & kDirty) == 0u && (flags >> 1) == sGeneration && sGeneration != 0u && offset != kInvalid) {
+      if (
+        (flags & kDirty) == 0u && ((flags >> 1) & kTableListBuffers) == sGeneration && sGeneration != 0u &&
+        offset != kInvalid
+      ) {
         if (offset == kEmpty) {
           ++sCounts.empty;
           if (sCheck) {

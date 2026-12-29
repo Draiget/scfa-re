@@ -648,6 +648,8 @@ TObject* newkey(
   const TObject* const key
 )
 {
+  // Added in our engine implementation (lua_GlobalCache): a node may get another key or go to another place.
+  global_reads::NoteChanged(state->l_G, table);
   Node* mainPosition = luaH_mainposition(table, key);
   if (mainPosition->i_val.tt != LUA_TNIL) {
     const TObject occupantKey = mainPosition->Key();

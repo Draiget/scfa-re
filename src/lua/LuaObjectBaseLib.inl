@@ -1378,6 +1378,28 @@ namespace moho
   );
 
   /**
+   * Added in our engine implementation: `lua_GlobalCache`, with `lua_TailDispatch`. A script function remembers the
+   * node each global it reads was found in, and the next read takes the value from there (LuaGlobalCache.inl).
+   */
+  bool lua_GlobalCache = true;
+
+  TConVar<bool> gTConVar_lua_GlobalCache(
+    "lua_GlobalCache",
+    "With lua_TailDispatch, a script function remembers where it found each global it reads (the same values, fewer "
+    "lookups).",
+    &lua_GlobalCache
+  );
+
+  /// Added in our engine implementation: a test mode of lua_GlobalCache.
+  bool lua_GlobalCacheCheck = false;
+
+  TConVar<bool> gTConVar_lua_GlobalCacheCheck(
+    "lua_GlobalCacheCheck",
+    "Compares each value lua_GlobalCache remembers with the full lookup: LUAGLOBALS lines in the log.",
+    &lua_GlobalCacheCheck
+  );
+
+  /**
    * Added in our engine implementation: `lua_LeanCCall`, with `lua_LeanInterpreter`. A call of a C
    * function that needs no larger call-info array or stack opens its frame in the interpreter
    * (luaD_precall's steps: the frame, the call hook, the invocation count, the call gate and the

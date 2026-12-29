@@ -303,6 +303,30 @@
   },
   {
    "names": [
+    "lua_GlobalCache"
+   ],
+   "kind": "console variable",
+   "area": "Lua",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live (next collection)",
+   "text": "With `lua_TailDispatch`, x64 and ARM64: a script function remembers, for each global it reads, the table node the value was found in (in its environment, or in the `__index` table behind it, where a script file has the shared globals), and the next read takes the value from there instead of looking the name up again. A new key, new nodes or another metatable for one of these tables and every collection make all functions of that Lua state look again; a function for which that happens all the time waits longer and longer before it remembers again, until the next collection; a nil value and one found further away always take the lookup, and a function that reads only such ones asks ever more seldom (after 1 to 32 reads) whether it can remember them. The same values; 4 bytes per constant of the functions in use, not counted as Lua memory"
+  },
+  {
+   "names": [
+    "lua_GlobalCacheCheck"
+   ],
+   "kind": "console variable",
+   "area": "Lua",
+   "section": "Switches",
+   "default": "0",
+   "startup": "`/con`",
+   "applies": "live (next collection)",
+   "text": "Test mode for `lua_GlobalCache`: every value it remembers is compared with the full lookup at each read, logging `LUAGLOBALS mismatch` lines and `LUAGLOBALS checks=` counts. Set it from the start"
+  },
+  {
+   "names": [
     "lua_FastFactoryLookup"
    ],
    "kind": "console variable",
