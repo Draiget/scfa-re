@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """The list of what differs between systems, processors, compilers and libraries, made from the marks in the code.
 
-    platforms.py render [--check]    the tables and the map in docs/platforms/, and the count of unmarked branches
-    platforms.py check               that, and whether each mark is whole and each new branch has one
+    platforms.py render [--check]    the tables and the map in docs/platforms/, and the count of what has no mark
+    platforms.py check               that, and whether each mark is whole and each new branch or raw form has one
 
 A mark is a comment at the one owner of a difference:
 
@@ -84,6 +84,11 @@ RAW = {
             ),
         },
     ),
+    "math/math-library": (
+        re.compile(r"(?<![\w.>])(?:s?rand(?:_r)?|[dlm]rand48)\s*\("),
+        "Random in a script and CRandomStream in the engine",
+        {},
+    ),
     "data/text-and-numbers": (
         re.compile(
             r"(?<![\w.>])_?(?:ato[fil]|strto(?:[dfl]|ld|ul)|wcsto(?:[dfl]|ld|ul)|_wto[fil]|v?[fs]?w?scanf(?:_s)?"
@@ -93,6 +98,43 @@ RAW = {
         {"src/lua/LuaObjectIoLib.inl": ("fscanf", "only the start-up file has the library io")},
     ),
 }
+# What a class allows where nothing of the simulation follows from it, which no program can see: {class: (the raw form,
+# what to write)}. Each file has its count as for the branches: a new one needs a mark.
+# In the programs around the simulation most texts are an option or a port, so what RAW refuses is counted there.
+AROUND = {"data/text-and-numbers": ("src/headless/", "src/moho/app/", "src/remote/", "src/server/")}
+COUNTED = {
+    "data/text-and-numbers": (
+        re.compile(r"(?<![\w.>])(?:std::)?(?:ato[fil]|strto(?:[dfl]|ld|ul)|v?s?scanf|sto(?:[ifdl]|ul|ld))\s*\("),
+        "platform::ReadFloat, ReadInt, ReadUnsigned or ReadNumber",
+    ),
+    "math/math-library": (
+        re.compile(
+            r"\bstd::(?:random_device|mt19937(?:_64)?|minstd_rand0?|default_random_engine|\w+_distribution|shuffle)\b"
+        ),
+        "Random in a script and CRandomStream in the engine",
+    ),
+    "math/simd": (
+        re.compile(r"\b_mm(?:256|512)?_\w+\s*\(|\bv(?:ld|st)[1-4]q?_\w+\s*\(|\bv\w+q?_[fsu](?:8|16|32|64)\s*\("),
+        "moho::math::simd",
+    ),
+    "order/containers-and-sorting": (
+        re.compile(r"\bstd::(?:ranges::)?(?:sort|partial_sort|partial_sort_copy|nth_element|hash)\b"),
+        "fa::sort, or an order that leaves no two items equal",
+    ),
+    "system/files-and-paths": (
+        re.compile(r"\b(?:FindFirstFile\w*|(?:recursive_)?directory_iterator|opendir|readdir|scandir)\b"),
+        "the engine's own file functions",
+    ),
+    "system/time": (
+        re.compile(
+            r"\b(?:steady_clock|system_clock|high_resolution_clock|QueryPerformanceCounter|GetTickCount(?:64)?"
+            r"|timeGetTime|GetSystemTime\w*|GetLocalTime|clock_gettime|gettimeofday|__rdtsc)\b|\bstd::time\s*\("
+            r"|\btime::(?:Timer|GetCycle|GetSystemTimer)\b"
+        ),
+        "the number of the tick",
+    ),
+}
+BRANCHES = "branches"
 
 
 class Mark:
@@ -334,16 +376,48 @@ def owners(texts):
     }
 
 
-def branches(texts, marks):
-    """The unmarked branches of the simulation's folders: {file: [line]}."""
+def uncounted(text, marks, kind):
+    """The lines of a kind that no mark stands for: the branches, or the raw forms of a class."""
+    if kind == BRANCHES:
+        return unmarked(text, marks)
+    form = COUNTED[kind][0]
+    if not form.search(text):
+        return []
+    lines = text.split("\n")
+    reaches = [(mark.line, reach(lines, mark)) for mark in marks if mark.equal or (mark.place or [""])[0] == kind]
+    return [
+        number
+        for number, line in enumerate(lines, 1)
+        if not COMMENT.match(line)
+        and form.search(line.split("//")[0])
+        and not any(from_line <= number <= to for from_line, to in reaches)
+    ]
+
+
+def counted(texts, marks):
+    """What has no mark in the simulation's files: {kind: {file: [line]}}."""
     of_the_simulation = simulation(texts)
-    found = {}
-    for name, text in texts.items():
-        if name.startswith("src/") and name.endswith(CODE) and of_the_simulation(name):
-            lines = unmarked(text, marks.get(name, []))
+    files = [name for name in texts if name.startswith("src/") and name.endswith(CODE) and of_the_simulation(name)]
+    found = {kind: {} for kind in (BRANCHES, *COUNTED)}
+    for kind, places in found.items():
+        for name in [name for name in texts if name.startswith(AROUND[kind])] if kind in AROUND else files:
+            lines = uncounted(texts[name], marks.get(name, []), kind)
             if lines:
-                found[name] = lines
+                places[name] = lines
     return found
+
+
+def stored(text, kind):
+    """The counts of a kind in a text of COUNTS, or None when it has none yet."""
+    table = json.loads(text)
+    return table[BRANCHES] if kind == BRANCHES else table.get("raw", {}).get(kind)
+
+
+def what(kind, count):
+    """The name of what is counted, and what to do about a new one."""
+    if kind == BRANCHES:
+        return "%d branches for a platform have" % count, "Give the new one a mark"
+    return "%d raw forms of %s have" % (count, kind), "Write %s, or give the new one a mark" % COUNTED[kind][1]
 
 
 def raw_forms(texts):
@@ -374,23 +448,28 @@ def raw_forms(texts):
     return found
 
 
-def known(texts, found):
+def known(texts, kind, found):
     """The count that each file may have. A file that moved keeps that of its old place."""
-    if COUNTS not in texts:  # the first time, or it was deleted: `raised` compares with the commit before
+    counts = stored(texts[COUNTS], kind) if COUNTS in texts else None
+    if counts is None:  # the first time, or it was deleted: `raised` compares with the commit before
         return {name: len(lines) for name, lines in found.items()}
-    counts = json.loads(texts[COUNTS])["branches"]
     gone = {os.path.basename(name): count for name, count in counts.items() if name not in texts}
     return {name: counts.get(name, gone.get(os.path.basename(name), 0)) for name in found}
 
 
 def raised(texts, before):
-    """The files with more unmarked branches than the commit before had: [text]. `before(path)` is a text of it."""
-    old = before(COUNTS)
-    if old is None:
+    """The files with more that has no mark than the commit before had: [text]. `before(path)` is a text of it."""
+    counts = before(COUNTS)
+    if counts is None:
         return []
-    old, marks = json.loads(old)["branches"], owners(texts)
-    found = []
-    for name, lines in branches(texts, marks).items():
+    now = counted(texts, owners(texts))
+    return [text for kind, found in now.items() for text in raised_of(texts, before, kind, found, counts)]
+
+
+def raised_of(texts, before, kind, now, counts):
+    """`raised` for one kind."""
+    old, found = stored(counts, kind) or {}, []
+    for name, lines in now.items():
         if len(lines) <= old.get(name, 0):
             continue
         places = (
@@ -398,15 +477,16 @@ def raised(texts, before):
             if before(name) is not None
             else [other for other in old if other not in texts and os.path.basename(other) == os.path.basename(name)]
         )
+        about, instead = what(kind, len(lines))
         # What this program did not count yet, such as a folder that became the simulation's, is not new either.
         had = [
-            max(old.get(place, 0), len(unmarked(before(place) or "", marks_of(before(place) or ""))))
+            max(old.get(place, 0), len(uncounted(before(place) or "", marks_of(before(place) or ""), kind)))
             for place in places
         ]
         if len(lines) > max(had, default=0):
             found.append(
-                "%s: %d branches for a platform have no mark, and the commit before has %d. Give the new one a mark, "
-                "and leave %s to `platforms.py render`: %s" % (name, len(lines), max(had, default=0), COUNTS, RULE)
+                "%s: %s no mark, and the commit before has %d. %s, and leave %s to `platforms.py render`: %s"
+                % (name, about, max(had, default=0), instead, COUNTS, RULE)
             )
     return found
 
@@ -481,7 +561,7 @@ def sections(name, marks, tests):
     return "\n".join(out).rstrip("\n") + "\n"
 
 
-def the_map(texts, marks, tests, counts):
+def the_map(texts, marks, tests, counts, raw):
     """The lower part of the README."""
     out = [MADE, "", "## Classes", "", "| Layer | Class | Places | Gaps |", "|---|---|---:|---:|"]
     for layer, title, names in LAYERS:
@@ -534,22 +614,40 @@ def the_map(texts, marks, tests, counts):
         folder = "/".join(parts[: 3 if parts[1] in ("moho", "legacy") else 2])
         folders[folder] = folders.get(folder, 0) + count
     out += ["| `%s` | %d |" % (folder, count) for folder, count in sorted(folders.items())]
-    out += ["| **all** | **%d** |" % sum(counts.values()), ""]
+    out += [
+        "| **all** | **%d** |" % sum(counts.values()),
+        "",
+        "## Raw forms without a mark",
+        "",
+        (
+            "What a class forbids in a decision, in the simulation's files: a clock for a measurement is no fault, and "
+            "no program can tell. So each file has [its count](branches.json) here, too, and a new one needs a mark. "
+            "For texts and numbers it counts the programs around the simulation: its own files may have none."
+        ),
+        "",
+        "| Class | Places |",
+        "|---|---:|",
+    ]
+    out += ["| [`%s`](%s.md) | %d |" % (kind, kind, sum(files.values())) for kind, files in sorted(raw.items())]
+    out += [""]
     return "\n".join(out)
 
 
 def pages(texts):
     """Every file of docs/platforms/ as it has to be: {path: text}."""
     marks, tests = owners(texts), Tests(texts)
-    found = branches(texts, marks)
-    may = known(texts, found)
-    counts = {name: min(len(lines), may[name]) for name, lines in found.items() if may[name]}
+    counts = {}
+    for kind, found in counted(texts, marks).items():
+        may = known(texts, kind, found)
+        counts[kind] = {name: min(len(lines), may[name]) for name, lines in sorted(found.items()) if may[name]}
+    unmarked_branches = counts.pop(BRANCHES)
     made = {
         COUNTS: json.dumps(
             {
-                "about": "The branches without a mark in each file of the simulation: tools/docs/platforms.py render "
-                "lowers a count, and nothing raises one.",
-                "branches": dict(sorted(counts.items())),
+                "about": "The branches and the raw forms without a mark in each file of the simulation: "
+                "tools/docs/platforms.py render lowers a count, and nothing raises one.",
+                BRANCHES: unmarked_branches,
+                "raw": counts,
             },
             indent=1,
         )
@@ -560,7 +658,7 @@ def pages(texts):
         upper = texts.get(page, "").split(MADE)[0].rstrip("\n")
         made[page] = upper + "\n\n" + sections(name, marks, tests)
     upper = texts.get(MAP, "").split(MADE)[0].rstrip("\n")
-    made[MAP] = upper + "\n\n" + the_map(texts, marks, tests, counts)
+    made[MAP] = upper + "\n\n" + the_map(texts, marks, tests, unmarked_branches, counts)
     return made
 
 
@@ -628,14 +726,15 @@ def problems(texts):
         missing = [word for word in STANDARD if "\n- **%s:** " % word not in upper]
         if missing:
             found.append("%s: its standard does not say %s" % (page, ", ".join("**%s:**" % word for word in missing)))
-    now = branches(texts, marks)
-    may = known(texts, now)
-    for name, lines in now.items():
-        if len(lines) > may[name]:
-            found.append(
-                "%s: %d branches for a platform have no mark, and %d are known. Lines %s. Give the new one a mark: %s"
-                % (name, len(lines), may[name], ", ".join(map(str, lines)), RULE)
-            )
+    for kind, now in counted(texts, marks).items():
+        may = known(texts, kind, now)
+        for name, lines in now.items():
+            if len(lines) > may[name]:
+                about, instead = what(kind, len(lines))
+                found.append(
+                    "%s: %s no mark, and %d are known. Lines %s. %s: %s"
+                    % (name, about, may[name], ", ".join(map(str, lines)), instead, RULE)
+                )
     return found + raw_forms(texts)
 
 
@@ -675,7 +774,7 @@ def render(check):
         if before:
             found += raised(texts, before)
         else:
-            print("There is no origin/master here to compare the counts of unmarked branches with.")
+            print("There is no origin/master here to compare the counts of what has no mark with.")
         # A branch that went is no fault of a change: the next `render` lowers its count, in both files.
         old = [name for name in old if name != COUNTS and without_counts(texts.get(name)) != without_counts(made[name])]
         found += ["%s is out of step with the marks: run `platforms.py render`" % name for name in old]

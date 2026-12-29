@@ -74,3 +74,16 @@ The marks name 43 tests.
 | `src/moho/unit` | 77 |
 | `src/scfa` | 10 |
 | **all** | **728** |
+
+## Raw forms without a mark
+
+What a class forbids in a decision, in the simulation's files: a clock for a measurement is no fault, and no program can tell. So each file has [its count](branches.json) here, too, and a new one needs a mark. For texts and numbers it counts the programs around the simulation: its own files may have none.
+
+| Class | Places |
+|---|---:|
+| [`data/text-and-numbers`](data/text-and-numbers.md) | 87 |
+| [`math/math-library`](math/math-library.md) | 6 |
+| [`math/simd`](math/simd.md) | 44 |
+| [`order/containers-and-sorting`](order/containers-and-sorting.md) | 50 |
+| [`system/files-and-paths`](system/files-and-paths.md) | 7 |
+| [`system/time`](system/time.md) | 135 |

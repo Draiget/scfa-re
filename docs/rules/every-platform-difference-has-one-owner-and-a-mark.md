@@ -37,7 +37,8 @@ A mark stands for the `#if`, function or block that begins behind it.
 [`platforms.py check`](../../tools/docs/platforms.py), in [`check-files.yml`](../../.github/workflows/check-files.yml), refuses
 
 - a mark that is not whole, or a second owner,
-- a new `#if` for a platform in the simulation without a mark: the known ones are [counted](../platforms/branches.json), and no change may have more than the commit before it.
+- a new `#if` for a platform in the simulation without a mark: the known ones are [counted](../platforms/branches.json), and no change may have more than the commit before it,
+- a new clock, `std::sort`, processor intrinsic or list of files in the simulation without a mark. These are counted in the same way, since many of them only measure or write a log.
 
 Whether a mark tells the truth is for the reviewer.
 

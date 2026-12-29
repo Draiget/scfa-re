@@ -160,6 +160,12 @@ class Branches(unittest.TestCase):
         )
         self.assertIn(":2: `setlocale`", fault)
 
+    def test_random_numbers_of_the_system_are_refused(self):
+        for line in ("int a = std::rand();\n", "srand(7);\n"):
+            (fault,) = platforms.problems(tree(**{"src/moho/sim/A.cpp": line}))
+            self.assertIn("CRandomStream", fault)
+        self.assertEqual(platforms.problems(tree(**{"src/moho/sim/A.cpp": "int a = Brand(1) + math_rand(2);\n"})), [])
+
     def test_what_reads_the_same_texts_is_looked_at_too(self):
         for name in ("src/moho/net/Lobby.cpp", "src/scfa/core/reflection/Types.cpp"):
             (fault,) = platforms.problems(tree(**{name: "int uid = std::atoi(text);\n"}))
@@ -223,6 +229,60 @@ class Branches(unittest.TestCase):
         before["src/moho/task/T.cpp"] = "#ifdef _WIN32\n#endif\n"
         self.assertEqual(platforms.raised(before, before.get), [])
         self.assertEqual(platforms.raised(tree(), {}.get), [])
+
+    def test_a_new_raw_form_needs_a_mark(self):
+        clock = "auto now = std::chrono::steady_clock::now();\n"
+        place = platforms.ADDRESS + "system/time.md#minus"
+        kind = "system/time"
+        # Without a count of its kind each file has what it has; the commit before then says what is new.
+        first = tree(sim=clock)
+        self.assertEqual(platforms.problems(first), [])
+        self.assertEqual(json.loads(platforms.pages(first)[platforms.COUNTS])["raw"][kind], {"src/moho/sim/A.cpp": 1})
+        known = {platforms.COUNTS: json.dumps({"branches": {}, "raw": {kind: {"src/moho/sim/A.cpp": 1}}})}
+        (text,) = platforms.problems(tree(sim=clock + clock, **known))
+        self.assertIn("src/moho/sim/A.cpp: 2 raw forms of system/time have no mark, and 1 are known. Lines 1, 2.", text)
+        self.assertIn("Write the number of the tick, or give the new one a mark", text)
+        for good in ("// " + clock, "// GUARDED(sim-parity): " + place + "\n" + clock, "f(); // steady_clock\n"):
+            self.assertEqual(platforms.counted(tree(sim=clock + good, **known), {})["math/simd"], {})
+            texts = tree(sim=clock + good, **known)
+            found = platforms.counted(texts, platforms.owners(texts))[kind]
+            self.assertEqual(found, {"src/moho/sim/A.cpp": [1]}, good)
+        other = tree(sim=clock + "// GUARDED(sim-parity): " + PLACE + "\n" + clock, **known)
+        self.assertEqual(len(platforms.counted(other, platforms.owners(other))[kind]["src/moho/sim/A.cpp"]), 2)
+
+    def test_a_raised_count_of_a_raw_form_is_found_in_the_commit_before(self):
+        clock = "auto now = std::chrono::steady_clock::now();\n"
+        before, after = tree(sim=clock), tree(sim=clock + clock)
+        (text,) = platforms.raised(after, before.get)
+        self.assertIn("2 raw forms of system/time have no mark, and the commit before has 1", text)
+        self.assertEqual(platforms.raised(before, before.get), [])
+
+    def test_the_programs_around_the_simulation_are_counted_for_their_texts(self):
+        line = "const int uid = std::atoi(text.c_str());\n"
+        texts = tree(sim=line, **{"src/server/S.cpp": line + "platform::ReadInt(text);\n", "src/editor/E.cpp": line})
+        self.assertEqual(platforms.counted(texts, {})["data/text-and-numbers"], {"src/server/S.cpp": [1]})
+        self.assertIn("src/moho/sim/A.cpp:1: `atoi`", platforms.raw_forms(texts)[0])
+        time = tree(**{"src/server/S.cpp": "auto now = std::chrono::steady_clock::now();\n"})
+        self.assertEqual(platforms.counted(time, {})["system/time"], {})
+
+    def test_each_raw_form_that_is_counted(self):
+        for kind, line in (
+            ("math/simd", "a = _mm_add_ps(a, b);"),
+            ("math/simd", "a = vaddq_f32(a, b);"),
+            ("math/simd", "a = vld1q_f32(p);"),
+            ("math/math-library", "std::random_device device;"),
+            ("math/math-library", "std::uniform_int_distribution<int> any(1, 6);"),
+            ("order/containers-and-sorting", "std::sort(a.begin(), a.end());"),
+            ("order/containers-and-sorting", "std::nth_element(a, b, c);"),
+            ("system/files-and-paths", "for (auto& f : std::filesystem::directory_iterator(p))"),
+            ("system/files-and-paths", "FindFirstFileW(a, &b);"),
+            ("system/time", "const auto t = GetTickCount64();"),
+            ("system/time", "t = std::time(nullptr);"),
+            ("system/time", "scfa::time::Timer timer;"),
+            (None, "std::stable_sort(a, b); fa::sort(a, b); value_f32 = visit_all(s32);"),
+        ):
+            found = platforms.counted(tree(sim=line + "\n"), {})
+            self.assertEqual([name for name in platforms.COUNTED if found[name]], [kind] if kind else [], line)
 
     def test_a_file_that_moved_keeps_its_count(self):
         texts = tree(**{"src/moho/unit/A.cpp": tree()["src/moho/sim/A.cpp"]})
