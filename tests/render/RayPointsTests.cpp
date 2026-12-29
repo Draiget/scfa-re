@@ -22,6 +22,7 @@
 #include <gtest/gtest.h>
 
 #include "moho/render/AmbientOcclusionShader.h"
+#include "moho/render/QuadShare.h"
 #include "moho/render/RayPoints.h"
 #include "moho/render/RayPointsShader.h"
 #include "moho/render/RayRoofsShader.h"
@@ -175,12 +176,16 @@ float TracedOcclusion(float3 center, float3 normal, float spin, float distance)
     std::vector<float> light; // of the view's pixels, 1 for the sky
     std::vector<float> high;  // how far above the ground they are, -1 for the sky
     Constants constants;
+    int left = kLeft; // the view's place in the target
+    int top = kTop;
   };
 
   /** The boxes on ground with `hills`, seen from `distance` times the usual one. */
   [[nodiscard]] Scene MakeScene(
     const float hills = 0.0f,
-    const float distance = 1.0f
+    const float distance = 1.0f,
+    const int left = kLeft,
+    const int top = kTop
   )
   {
     const Point eye{kLookAt.x + kBack.x * distance, kLookAt.y + kBack.y * distance, kLookAt.z + kBack.z * distance};
@@ -197,7 +202,9 @@ float TracedOcclusion(float3 center, float3 normal, float spin, float distance)
     const XMMATRIX inverse = XMMatrixInverse(nullptr, XMMatrixMultiply(turned, projection));
 
     Scene scene;
-    scene.depth.assign(static_cast<std::size_t>((kWidth + kLeft) * (kHeight + kTop)), 1.0f);
+    scene.left = left;
+    scene.top = top;
+    scene.depth.assign(static_cast<std::size_t>((kWidth + scene.left) * (kHeight + scene.top)), 1.0f);
     scene.light.assign(static_cast<std::size_t>(kWidth * kHeight), 1.0f);
     scene.high.assign(scene.light.size(), -1.0f);
     for (int y = 0; y < kHeight; ++y) {
@@ -218,7 +225,7 @@ float TracedOcclusion(float3 center, float3 normal, float spin, float distance)
             XMVectorSet(ray.x * along, ray.y * along, ray.z * along, 1.0f), XMMatrixMultiply(turned, projection)
           )
         );
-        scene.depth[static_cast<std::size_t>((y + kTop) * (kWidth + kLeft) + x + kLeft)] = clip.z;
+        scene.depth[static_cast<std::size_t>((y + scene.top) * (kWidth + scene.left) + x + scene.left)] = clip.z;
         const auto pixel = static_cast<std::size_t>(y * kWidth + x);
         scene.light[pixel] = LightAt(at);
         scene.high[pixel] = std::max(at.y, 0.0f);
@@ -226,7 +233,7 @@ float TracedOcclusion(float3 center, float3 normal, float spin, float distance)
     }
     XMStoreFloat4x4(reinterpret_cast<XMFLOAT4X4*>(scene.constants.inverseViewProjection), inverse);
     XMStoreFloat4x4(reinterpret_cast<XMFLOAT4X4*>(scene.constants.viewProjection), XMMatrixMultiply(view, projection));
-    const float rect[4] = {kLeft, kTop, kWidth, kHeight};
+    const float rect[4] = {static_cast<float>(scene.left), static_cast<float>(scene.top), kWidth, kHeight};
     std::copy(std::begin(rect), std::end(rect), scene.constants.viewRect);
     scene.constants.eye[0] = eye.x;
     scene.constants.eye[1] = eye.y;
@@ -251,6 +258,8 @@ float TracedOcclusion(float3 center, float3 normal, float spin, float distance)
     Programs coarse;
     Programs fineCut; // with the reads and lookups the switches leave out
     Programs coarseCut;
+    Programs standard; // the kernel that reads the screen's depth, and the same with the blur in blocks (ren_AoQuads)
+    Programs quads;
     bool ready = false;
 
     Runner()
@@ -265,7 +274,11 @@ float TracedOcclusion(float3 center, float3 normal, float spin, float distance)
         return;
       }
       ready = Build(false, false, fine) && Build(true, false, coarse) && Build(false, true, fineCut) &&
-        Build(true, true, coarseCut);
+        Build(true, true, coarseCut) && Compile(moho::kAmbientOcclusionShaderSource, "AoCompositePS", standard) &&
+        Compile(std::string("#define SCFA_AO_QUADS 1\n") + moho::kQuadShareShaderHelpers +
+                  moho::kAmbientOcclusionShaderSource,
+                "AoCompositeInQuadsPS",
+                quads);
     }
 
     [[nodiscard]] bool Build(
@@ -293,6 +306,15 @@ float TracedOcclusion(float3 center, float3 normal, float spin, float distance)
         (cut ? std::string("#define SCFA_RAY_ROOFS 1\n#define SCFA_AO_READ_ONCE 1\n") + moho::kRayRoofsShaderHelpers
              : std::string()) +
         (points ? std::string("#define SCFA_RAY_POINTS 1\n") + moho::kRayPointsShaderHelpers : std::string()) + body;
+      return Compile(source, "AoCompositePS", programs);
+    }
+
+    [[nodiscard]] bool Compile(
+      const std::string& source,
+      const char* const composite,
+      Programs& programs
+    )
+    {
       const auto compile = [&source](const char* const entry, const char* const profile) {
         ComPtr<ID3DBlob> code;
         ComPtr<ID3DBlob> errors;
@@ -310,7 +332,7 @@ float TracedOcclusion(float3 center, float3 normal, float spin, float distance)
       };
       const ComPtr<ID3DBlob> compute = compile("AoCS", "cs_5_0");
       const ComPtr<ID3DBlob> vertex = compile("AoCompositeVS", "vs_5_0");
-      const ComPtr<ID3DBlob> pixel = compile("AoCompositePS", "ps_5_0");
+      const ComPtr<ID3DBlob> pixel = compile(composite, "ps_5_0");
       if (compute == nullptr || vertex == nullptr || pixel == nullptr) {
         return false;
       }
@@ -327,11 +349,12 @@ float TracedOcclusion(float3 center, float3 normal, float spin, float distance)
       const std::uint32_t step,
       const std::uint32_t placeX = 0U,
       const std::uint32_t placeY = 0U,
-      const bool cut = false
+      const bool cut = false,
+      const Programs* const own = nullptr
     )
     {
       const bool points = step > 2U;
-      const Programs& programs = points ? (cut ? coarseCut : coarse) : (cut ? fineCut : fine);
+      const Programs& programs = own != nullptr ? *own : points ? (cut ? coarseCut : coarse) : (cut ? fineCut : fine);
       const std::uint32_t across = moho::RayPointsAlong(kWidth, step);
       const std::uint32_t down = moho::RayPointsAlong(kHeight, step);
       Constants constants = scene.constants;
@@ -345,8 +368,8 @@ float TracedOcclusion(float3 center, float3 normal, float spin, float distance)
       }
 
       D3D11_TEXTURE2D_DESC depthDesc{};
-      depthDesc.Width = kWidth + kLeft;
-      depthDesc.Height = kHeight + kTop;
+      depthDesc.Width = kWidth + scene.left;
+      depthDesc.Height = kHeight + scene.top;
       depthDesc.MipLevels = 1;
       depthDesc.ArraySize = 1;
       depthDesc.Format = DXGI_FORMAT_R32_FLOAT;
@@ -402,7 +425,9 @@ float TracedOcclusion(float3 center, float3 normal, float spin, float distance)
       device->CreateTexture2D(&frameDesc, nullptr, &frame);
       device->CreateRenderTargetView(frame.Get(), nullptr, &frameWrite);
       context->OMSetRenderTargets(1, frameWrite.GetAddressOf(), nullptr);
-      const D3D11_VIEWPORT viewport{kLeft, kTop, kWidth, kHeight, 0.0f, 1.0f};
+      const D3D11_VIEWPORT viewport{
+        static_cast<float>(scene.left), static_cast<float>(scene.top), kWidth, kHeight, 0.0f, 1.0f
+      };
       context->RSSetViewports(1, &viewport);
       context->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
       context->VSSetShader(programs.vertex.Get(), nullptr, 0U);
@@ -426,10 +451,10 @@ float TracedOcclusion(float3 center, float3 normal, float spin, float distance)
       light.reserve(static_cast<std::size_t>(kWidth * kHeight));
       for (int y = 0; y < kHeight; ++y) {
         const auto* const row = reinterpret_cast<const float*>(
-          static_cast<const std::uint8_t*>(mapped.pData) + static_cast<std::size_t>(y + kTop) * mapped.RowPitch
+          static_cast<const std::uint8_t*>(mapped.pData) + static_cast<std::size_t>(y + scene.top) * mapped.RowPitch
         );
         for (int x = 0; x < kWidth; ++x) {
-          light.push_back(row[(x + kLeft) * 4]);
+          light.push_back(row[(x + scene.left) * 4]);
         }
       }
       context->Unmap(staging.Get(), 0U);
@@ -565,6 +590,41 @@ TEST(
       }
       std::printf("step %u, gone at %.0f: at most %.8f apart\n", step, fadeEnd, worst);
       EXPECT_LE(worst, 1.0e-5f);
+    }
+  }
+}
+
+// The kernel that reads the screen's depth: the blur whose pixels share their reads gives the same light, at the view's
+// odd right and lower edges too.
+TEST(
+  StandardOcclusion,
+  GivesTheSameLightWithTheBlurInBlocks
+)
+{
+  Runner runner;
+  ASSERT_TRUE(runner.ready);
+  for (const float hills : {0.0f, 6.0f}) {
+    for (const float distance : {1.0f, 3.0f}) {
+      Scene scene = MakeScene(hills, distance, 6, 4);
+      scene.constants.rayParams[0] = 0.0f;
+      scene.constants.sunShare = 0.75f;
+      const float sun[4] = {0.48f, 0.64f, 0.6f, 0.35f};
+      std::copy(std::begin(sun), std::end(sun), scene.constants.sun);
+      scene.constants.contact[0] = 1.5f;
+      scene.constants.contact[1] = 0.25f;
+      const std::vector<float> before = runner.Draw(scene, 2U, 0U, 0U, false, &runner.standard);
+      const std::vector<float> after = runner.Draw(scene, 2U, 0U, 0U, false, &runner.quads);
+      ASSERT_EQ(before.size(), after.size());
+      int shaded = 0;
+      float worst = 0.0f;
+      for (std::size_t pixel = 0; pixel < before.size(); ++pixel) {
+        ASSERT_TRUE(std::isfinite(before[pixel]) && std::isfinite(after[pixel])) << pixel;
+        shaded += before[pixel] < 0.95f ? 1 : 0;
+        worst = std::max(worst, std::abs(before[pixel] - after[pixel]));
+      }
+      std::printf("hills %.0f, distance %.0f: %d pixels shaded, at most %.8f apart\n", hills, distance, shaded, worst);
+      EXPECT_GT(shaded, 100);
+      EXPECT_LE(worst, 1.0e-4f);
     }
   }
 }

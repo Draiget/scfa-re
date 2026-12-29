@@ -4627,6 +4627,19 @@
   },
   {
    "names": [
+    "ren_AoQuads"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "`ren_Ao`: the blur that puts the half-size occlusion on the frame reads 4x4 samples, the same for a block of 2x2 pixels. 1: each pixel of the block reads four of them and they trade their sums, 0 each reads all sixteen. The picture is the same; a view at an odd place takes the old way",
+   "group": "Ambient occlusion"
+  },
+  {
+   "names": [
     "ren_AoReadOnce"
    ],
    "kind": "console variable",
