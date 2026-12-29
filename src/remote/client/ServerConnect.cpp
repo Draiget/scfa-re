@@ -370,7 +370,16 @@ namespace scfa::remote
       {
         const std::scoped_lock lock(mLock);
         mSaid.Note(message);
+        mSaidLeaving =
+          mSaidLeaving || (!message.empty() && message[0] == static_cast<std::uint8_t>(net::ESeatMessage::Leaving));
         (void)mLink.SendReliable(message.data(), message.size());
+      }
+
+      /** Issue #720: the server was told that this player leaves for good. */
+      [[nodiscard]] bool SaidLeaving() const
+      {
+        const std::scoped_lock lock(mLock);
+        return mSaidLeaving;
       }
 
       /** Issue #721: an order, only over session `session` of the link. */
@@ -801,6 +810,7 @@ namespace scfa::remote
       bool mReconnecting = false;
       std::uint64_t mReconnectFromUs = 0;
       client::CSaidToHost mSaid; // issue #720
+      bool mSaidLeaving = false;
       // Issue #721.
       STwoHosts mHosts;
       bool mHasSecondHost = false;
@@ -890,6 +900,7 @@ namespace scfa::remote
       std::int32_t uid;
       net::CClientLink link;
       CLinkRelayChannel channel;
+      bool carried = false; // `SServerConnectRequest::carried`
       std::atomic<bool> stopCover{false};
       std::thread stallCover;
     };
@@ -942,6 +953,7 @@ namespace scfa::remote
     )
     {
       sSession = std::make_unique<SServerSession>(request.uid, net::MakeToken(request.token), server);
+      sSession->carried = request.carried;
       sSessionPlayerName = request.playerName;
       // SCFA_SERVER_LOCAL_ADDRESS (a test hook, unset for players): the client's socket on that one address (IPv4, or
       // IPv6 in brackets) instead of every address, for a test machine that drops what any-address sockets send.
@@ -1242,9 +1254,22 @@ namespace scfa::remote
 
   void StopServerSessionThreads()
   {
-    if (sSession != nullptr) {
-      sSession->StopThreads();
+    if (sSession == nullptr) {
+      return;
     }
+    // Issue #720: a carried game closed while its map loads has no driver yet that says so, and the others would wait
+    // for this player to load. A game server keeps the seat instead: who closed a stuck load may start the game again.
+    CLinkRelayChannel& channel = sSession->channel;
+    if (sSession->carried && channel.Up() && !channel.SaidLeaving()) {
+      const std::uint8_t leaving = static_cast<std::uint8_t>(net::ESeatMessage::Leaving);
+      channel.SendGameMessage(std::span<const std::uint8_t>(&leaving, 1u));
+      const auto until = std::chrono::steady_clock::now() + std::chrono::milliseconds(300);
+      while (channel.Up() && channel.UnackedBytes() > 0 && std::chrono::steady_clock::now() < until) {
+        channel.KeepAlive();
+        std::this_thread::sleep_for(std::chrono::milliseconds(5));
+      }
+    }
+    sSession->StopThreads();
   }
 
   void EndServerSession(

@@ -44,6 +44,8 @@ namespace scfa::remote
     // Issue #721: the players whose PCs `endpoint` and `fallback` are, for messages. Empty: their addresses.
     std::string hostName;
     std::string fallbackName;
+    // Issue #720: the server is a simulating PC of a game without a game server.
+    bool carried = false;
   };
 
   enum class EServerConnectArgs
@@ -121,7 +123,10 @@ namespace scfa::remote
    */
   void EndServerSession(int flushMs = 300);
 
-  /** At the end of the game: the session stays for what still points at it, but nothing keeps its link up any more. */
+  /**
+   * At the end of the program: a carried game's host hears that the player leaves, if nothing said so yet. The session
+   * stays for what still points at it, but nothing keeps its link up any more.
+   */
   void StopServerSessionThreads();
 
   /**
