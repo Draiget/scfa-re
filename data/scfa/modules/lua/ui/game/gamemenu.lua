@@ -11,6 +11,7 @@ local Theme = import('/scfa/modules/lua/ui/launcher/theme.lua')
 local Look = import('/scfa/modules/lua/ui/launcher/look.lua')
 local Widgets = import('/scfa/modules/lua/ui/launcher/widgets.lua')
 local Anim = import('/scfa/modules/lua/ui/launcher/anim.lua')
+local WindowSpot = import('/scfa/modules/lua/ui/game/windowspot.lua')
 local T = import('/scfa/modules/lua/ui/launcher/lang.lua').T
 local C = Theme.Colors
 local Scale = Theme.Scale
@@ -335,7 +336,7 @@ local function OpenGlass(opts)
     local root = Layer()
     Anim.Attach(root)
     local w, h, left, top = Glass.Place()
-    local spot = { left = Scale(left), top = Scale(top) }
+    local spot = WindowSpot.New(w, h, left, top)
     local cover = Widgets.Modal(root, w, h, {
         see = true,
         bare = true,
@@ -382,8 +383,8 @@ local function OpenGlass(opts)
         header = function() return panel.Top() + math.floor(64 * 0.8 * LayoutHelpers.GetPixelScaleFactor()) end,
         minWidth = minWidth,
         minHeight = minHeight,
-        onPlace = function(newLeft, newTop)
-            spot.left, spot.top = newLeft - root.Left(), newTop - root.Top()
+        onPlace = function(newLeft, newTop, newWidth, newHeight)
+            WindowSpot.Move(spot, root, newLeft, newTop, newWidth, newHeight)
             dialog.Fit()
         end,
         onDone = function()
@@ -391,6 +392,10 @@ local function OpenGlass(opts)
                 LayoutHelpers.InvScaleNumber(panel.Width()), LayoutHelpers.InvScaleNumber(panel.Height()))
         end,
     })
+    dialog.Refit = function()
+        WindowSpot.Fit(spot, root, panel)
+        dialog.Fit()
+    end
     -- The bare panel takes no clicks of its own: the edges and the title band go to the mover, under the window's
     -- controls.
     catcher.Depth:Set(function() return panel.Depth() + 1 end)
@@ -441,8 +446,7 @@ function OpenOptions(tab, opts)
     local frameWidth, frameHeight = Widgets.FrameUnits()
     local low = Theme.Low() and not (Look.Metal() and frameWidth >= kOptionsMinWidth and frameHeight >= kOptionsMinHeight)
     local w, h, left, top = OptionsPlace()
-    -- In pixels from here on: where the dialog rests, which a move or a resize changes.
-    local spot = { left = Scale(left), top = Scale(top) }
+    local spot = WindowSpot.New(w, h, left, top)
     -- The design's notched glass window with its title, when its pieces are there (scfa-ui.nx2) and the look is Metal.
     local skin = CurrentSkin()
     local glass = not low and Look.Metal() and Frame.Has('holo', skin)
@@ -520,8 +524,7 @@ function OpenOptions(tab, opts)
             minHeight = kOptionsMinHeight,
             onPlace = function(newLeft, newTop, newWidth, newHeight)
                 local resized = newWidth ~= spot.width or newHeight ~= spot.height
-                spot.width, spot.height = newWidth, newHeight
-                spot.left, spot.top = newLeft - root.Left(), newTop - root.Top()
+                WindowSpot.Move(spot, root, newLeft, newTop, newWidth, newHeight)
                 if resized and view and view.Refresh then
                     pcall(view.Refresh, view)
                 end
@@ -536,6 +539,16 @@ function OpenOptions(tab, opts)
                 SavePreferences()
             end,
         })
+    end
+    dialog.Refit = function()
+        if low then
+            Widgets.FitModal(panel, w, h)
+        else
+            WindowSpot.Fit(spot, root, panel)
+        end
+        if view and view.Refresh then
+            pcall(view.Refresh, view)
+        end
     end
     -- The page repaints as the launcher's pages do (a few times a second).
     local since = 0
@@ -576,6 +589,14 @@ end
 --- The options dialog on screen, or false.
 function CurrentOptions()
     return currentOptions
+end
+
+--- The interface has another scale, or the game's window another size (uiscale.lua): the options on screen stay on it.
+function RefitOptions()
+    local options = CurrentOptions()
+    if options and options.Refit and not options.closed and not IsDestroyed(options.cover) then
+        options.Refit()
+    end
 end
 
 --- Opens the options on screen again, in another look, the way they were opened: over the Profile Manager still

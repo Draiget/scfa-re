@@ -1572,6 +1572,12 @@ function MenuCoverBoxes()
     return CoverBoxes(true)
 end
 
+--- A dialog's panel as large as asked, in units, and no larger than the screen leaves it.
+function FitModal(panel, width, height)
+    local roomWide, roomHigh = FrameUnits()
+    LayoutHelpers.SetDimensions(panel, math.min(width, roomWide - 16), math.min(height, roomHigh - 16))
+end
+
 --- A dimmed cover over the whole screen that takes every click, with a bracketed panel in its middle, no larger than the
 --- screen leaves it. opts.see: no dimming, and the screen around the panel keeps its clicks; opts.place(panel, rise):
 --- where the panel rests (see Anim.DialogIn); opts.bare: the panel draws nothing of its own, for a caller that draws its
@@ -1604,8 +1610,7 @@ function Modal(root, width, height, opts)
         end
     end
     local panel = opts.bare and Group(cover) or Theme.Panel(cover, C.panel, C.lineStrong, 'pop')
-    local roomWide, roomHigh = FrameUnits()
-    LayoutHelpers.SetDimensions(panel, math.min(width, roomWide - 16), math.min(height, roomHigh - 16))
+    FitModal(panel, width, height)
     LayoutHelpers.AtCenterIn(panel, root)
     panel.Depth:Set(function() return cover.Depth() + 1 end)
     if not opts.bare then

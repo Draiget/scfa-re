@@ -683,4 +683,96 @@ namespace
     Run("dlg:OnDestroy() dlg:OnDestroy()");
     EXPECT_FALSE(Bool("return ScfaIsOpen()"));
   }
+
+  // The options window (game/windowspot.lua) on a picture of 2560 by 1536 pixels.
+  constexpr const char* kSpot = R"(
+    local baseImport = import
+    function import(path)
+      local module = baseImport(path)
+      if path == '/lua/maui/layouthelpers.lua' then
+        module.InvScaleNumber = function(number) return math.ceil(number / layout) end
+      end
+      return module
+    end
+    function Pixels(value)
+      return setmetatable({ Set = function(self, to) self.value = to end, value = value },
+        { __call = function(self) return self.value end })
+    end
+    root = { Left = Pixels(0), Top = Pixels(0), Width = Pixels(2560), Height = Pixels(1536) }
+    panel = { Left = Pixels(0), Top = Pixels(0), Width = Pixels(0), Height = Pixels(0) }
+    function Rests()
+      return panel.Left() .. ' ' .. panel.Top() .. ' ' .. panel.Width() .. ' ' .. panel.Height()
+    end
+  )";
+
+  TEST_F(
+    LuaUiScale,
+    TheOptionsWindowStaysOnTheScreenAtALargerScale
+  )
+  {
+    Run(kSpot);
+    Run(TextOf("/../game/windowspot.lua"));
+    // In the middle at 125 %, then larger about it.
+    Run("layout = 1.25 spot = New(832, 576, 608, 326) Fit(spot, root, panel)");
+    EXPECT_EQ(Str("return Rests()"), "760 407 1040 720");
+    Run("layout = 2 Fit(spot, root, panel)");
+    EXPECT_EQ(Str("return Rests()"), "448 191 1664 1152");
+    // As large as the screen at most, and back to its own size.
+    Run("layout = 3 Fit(spot, root, panel)");
+    EXPECT_EQ(Str("return Rests()"), "32 0 2496 1536");
+    Run("layout = 1.25 Fit(spot, root, panel)");
+    EXPECT_EQ(Str("return Rests()"), "760 408 1040 720");
+    // The player put it into the lower right corner: it grows from there.
+    Run("Move(spot, root, 1520, 816, 1040, 720) layout = 2 Fit(spot, root, panel)");
+    EXPECT_EQ(Str("return Rests()"), "896 384 1664 1152");
+    // And resized it: that size counts from then on.
+    Run("Move(spot, root, 0, 0, 1800, 1000) layout = 1 Fit(spot, root, panel)");
+    EXPECT_EQ(Str("return Rests()"), "450 250 900 500");
+    // A smaller window of the game.
+    Run("root.Width, root.Height = Pixels(860), Pixels(410) Fit(spot, root, panel)");
+    EXPECT_EQ(Str("return Rests()"), "0 0 860 410");
+  }
+
+  TEST_F(
+    LuaUiScale,
+    TheOpenOptionsWindowHearsOfEachNewScaleAndWindowSize
+  )
+  {
+    Run(R"(
+      fitted, laid = 0, 0
+      local baseImport = import
+      function import(path)
+        if path == '/lua/ui/uiutil.lua' then
+          return { currentLayout = 'bottom' }
+        elseif path == '/lua/ui/game/gamemain.lua' then
+          return { SetLayout = function() laid = laid + 1 end }
+        end
+        return baseImport(path)
+      end
+      function GetNumRootFrames() return 1 end
+      function GetFrame()
+        return { ApplyFunction = function() end, Width = function() return 2560 end, Height = function() return 1536 end }
+      end
+      function GetSelectedUnits() end
+      function WorldIsLoading() return false end
+      active = true
+      BeginScreen(false)
+    )");
+    // Nothing of the game's menu is loaded yet.
+    Run("Apply(1)");
+    EXPECT_EQ(Num("return laid"), 1.0);
+    // After the HUD's layout pass, which goes over the whole interface.
+    Run(R"(
+      __modules = { ['/scfa/modules/lua/ui/game/gamemenu.lua'] = {
+        RefitOptions = function() fitted = fitted + 1 laidBefore = laid end } }
+      Apply(2)
+    )");
+    EXPECT_EQ(Num("return fitted"), 1.0);
+    EXPECT_EQ(Num("return laidBefore"), 2.0);
+    // The window's size changed and its scale didn't, then both did.
+    Run("options.ui_scale = 2 OnWindowResized()");
+    EXPECT_EQ(Num("return fitted"), 2.0);
+    Run("options.ui_scale = 1.5 OnWindowResized()");
+    EXPECT_EQ(Num("return fitted"), 3.0);
+  }
 } // namespace
