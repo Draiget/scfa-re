@@ -28,6 +28,7 @@
 #include "moho/particles/ParticleRenderBuckets.h"
 #include "moho/particles/ParticleRenderWorkItem.h"
 #include "moho/particles/SWorldParticle.h"
+#include "moho/particles/SWorldTrail.h"
 #include "moho/render/SParticleBuffer.h"
 #include "moho/render/ScreenCover.h"
 #include "moho/render/d3d/CD3DDevice.h"
@@ -41,6 +42,7 @@ namespace moho
   extern int ren_ParticleBatch;
   extern int ren_ParticleVertices;
   extern bool ren_LargeParticlePools;
+  extern bool ren_TrailBatch;
   extern float efx_ParticleWaterSurface;
 } // namespace moho
 
@@ -54,6 +56,8 @@ namespace
   constexpr int kBufferSize = 200; // what CWorldParticles gives its buffers; TheWorldsOwnBuffers... checks it
   constexpr std::size_t kInstance = sizeof(ParticleBuffer::Instanced);
   constexpr std::uint32_t kInstanceFormat = 19U; // the vertex format of ParticleBuffer
+  constexpr std::uint32_t kTrailFormat = 12U;    // and of a trail
+  constexpr std::uint32_t kTrailVertex = 13U * sizeof(float);
   constexpr float kLife = 100.0f;
   const std::string kLongTag = "a-type-tag-too-long-for-the-string-itself-"; // so that a lost one leaks
 
@@ -271,6 +275,7 @@ namespace
     {
       device = new RecordingDevice();
       scfa::gal::Device::Install(device);
+      device->strides[kTrailFormat] = kTrailVertex; // the engine keeps a format from one test to the next
       ren_ParticleBatch = 0;
       ren_ParticleVertices = 0;
     }
@@ -1150,6 +1155,157 @@ namespace
     for (const ParticleBuffer* const buffer : sWorldParticles.PooledBuffers()) {
       ASSERT_EQ(buffer->Size(), kBufferSize);
     }
+  }
+
+  /** The game's trails, on its own buffers of a hundred segments each: `ren_TrailBatch` and what the card gets. */
+  class WorldTrails : public WorldParticles
+  {
+  protected:
+    void SetUp() override
+    {
+      WorldParticles::SetUp();
+      ren_LargeParticlePools = true; // 400 buffers
+      device->onDraw = [this](const IndexedDraw& draw) {
+        Take(draw);
+      };
+    }
+
+    void TearDown() override
+    {
+      WorldParticles::TearDown();
+      ren_TrailBatch = mBatch;
+    }
+
+    /** Trail segments with ids from `first`: the id is where they start. */
+    void Add(
+      const int count,
+      const int first,
+      const float life = kLife
+    )
+    {
+      for (int index = 0; index < count; ++index) {
+        SWorldTrail trail;
+        trail.mStartPos = {static_cast<float>(first + index), 2.0f, 3.0f};
+        trail.mEndPos = {static_cast<float>(first + index), 4.0f, 5.0f};
+        trail.mLifetime = life;
+        trail.mTypeTag = "TPolyTrail";
+        sWorldParticles.AddTrail(trail, &mBucket);
+      }
+    }
+
+    /** The ids of the segments drawn in a frame, in the order the card draws them. */
+    [[nodiscard]] const std::vector<int>& Draw(
+      const float frame
+    )
+    {
+      ids.clear();
+      drawCalls = 0;
+      (void)RenderTrailBucket(*mBucket, frame, false); // false when all have faded
+      return ids;
+    }
+
+    std::vector<int> ids;
+    int drawCalls = 0;
+
+  private:
+    void Take(
+      const IndexedDraw& draw
+    )
+    {
+      ++drawCalls;
+      const auto& vertices = static_cast<const scfa::gal::recording::RecordedVertexBuffer&>(*draw.streams[0].buffer);
+      const auto& indices = static_cast<const scfa::gal::recording::RecordedIndexBuffer&>(*draw.indices);
+      ASSERT_LE(draw.startIndex + draw.indexCount, indices.words.size());
+      for (std::uint32_t at = draw.startIndex; at < draw.startIndex + draw.indexCount; at += 6U) {
+        const auto corner = static_cast<std::uint16_t>(indices.words[at]);
+        ASSERT_LT(corner + 3U, draw.vertexCount);
+        const std::size_t from = (static_cast<std::size_t>(draw.baseVertex) + corner) * kTrailVertex;
+        ASSERT_LE(from + 4U * kTrailVertex, vertices.bytes.size());
+        const int id = IdOf(vertices.bytes.data() + from);
+        for (std::size_t other = 1; other < 4U; ++other) {
+          ASSERT_EQ(IdOf(vertices.bytes.data() + from + other * kTrailVertex), id);
+        }
+        ids.push_back(id);
+      }
+    }
+
+    STrailRenderBucket* mBucket = nullptr;
+    const bool mBatch = ren_TrailBatch;
+  };
+
+  TEST_F(
+    WorldTrails,
+    MoreThanOneSheetOfSegmentsIsDrawnInTheSameOrder
+  )
+  {
+    ren_TrailBatch = true;
+    Add(250, 1, 5.0f); // these go first, and leave the third buffer half used
+    Add(150, 251);
+    const std::vector<int> few = Draw(0.0f);
+    EXPECT_EQ(few.size(), 400U);
+    EXPECT_EQ(drawCalls, 1);
+    Add(33000, 401); // the sheet grows, and two more follow
+    std::vector<int> gathered = Draw(1.0f);
+    EXPECT_EQ(gathered.size(), 33400U);
+    EXPECT_EQ(drawCalls, 3); // of 16,384 segments at most
+    ren_TrailBatch = false;
+    EXPECT_TRUE(Draw(1.0f) == gathered);
+    EXPECT_EQ(drawCalls, 334);
+
+    ren_TrailBatch = true;
+    gathered = Draw(20.0f);
+    EXPECT_EQ(gathered.size(), 33150U) << "the short-lived ones are gone";
+    ren_TrailBatch = false;
+    EXPECT_TRUE(Draw(20.0f) == gathered);
+  }
+
+  TEST_F(
+    WorldTrails,
+    SwitchedOnLaterItWaitsForTheTrailsWithoutACopy
+  )
+  {
+    ren_TrailBatch = false;
+    Add(150, 1, 5.0f);
+    EXPECT_EQ(Draw(0.0f).size(), 150U);
+    EXPECT_EQ(drawCalls, 2);
+
+    ren_TrailBatch = true;
+    Add(250, 151);
+    std::vector<int> drawn = Draw(1.0f);
+    std::sort(drawn.begin(), drawn.end());
+    EXPECT_EQ(drawn, Sequence(1, 400));
+    EXPECT_EQ(drawCalls, 4) << "a buffer that was begun before has no copy to gather from";
+
+    drawn = Draw(20.0f);
+    std::sort(drawn.begin(), drawn.end());
+    EXPECT_EQ(drawn, Sequence(151, 250));
+    EXPECT_EQ(drawCalls, 3) << "the second buffer still holds later segments";
+
+    drawn = Draw(200.0f + kLife);
+    EXPECT_TRUE(drawn.empty());
+    Add(250, 401);
+    drawn = Draw(201.0f + kLife);
+    std::sort(drawn.begin(), drawn.end());
+    EXPECT_EQ(drawn, Sequence(401, 250));
+    EXPECT_EQ(drawCalls, 1);
+  }
+
+  TEST_F(
+    WorldTrails,
+    GatheredTrailsComeBackAfterTheirSheetsAreLost
+  )
+  {
+    ren_TrailBatch = true;
+    Add(300, 1);
+    const std::vector<int> before = Draw(0.0f);
+    ASSERT_EQ(before.size(), 300U);
+    // A change of resolution: every buffer that is written at run time starts again empty.
+    for (const auto& buffer : device->vertexBuffers) {
+      buffer->bytes.assign(buffer->bytes.size(), scfa::gal::recording::RecordedVertexBuffer::kUnwritten);
+    }
+    ClearAllGatheredTrails();
+    EXPECT_EQ(Draw(0.0f), before);
+    EXPECT_EQ(drawCalls, 1);
   }
 } // namespace
 

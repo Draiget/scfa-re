@@ -1681,7 +1681,8 @@ set_tests_properties(particle_effect_patch PROPERTIES LABELS "Render")
 
 # Added in our engine implementation: new particles on their way into the pooled buffers and to the card, by the
 # engine's own functions on a graphics device in main memory (tests/gal/RecordingDevice.h).
-add_executable(scfa_particle_upload_tests EXCLUDE_FROM_ALL particles/ParticleUploadTests.cpp)
+add_executable(scfa_particle_upload_tests EXCLUDE_FROM_ALL particles/ParticleUploadTests.cpp
+               particles/TrailGatherTests.cpp)
 target_link_libraries(scfa_particle_upload_tests PRIVATE scfa_engine gtest_main)
 set_target_properties(scfa_particle_upload_tests PROPERTIES FOLDER "Tests/Render")
 add_test(NAME particle_upload COMMAND scfa_particle_upload_tests)

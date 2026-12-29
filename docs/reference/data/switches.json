@@ -7392,6 +7392,19 @@
   },
   {
    "names": [
+    "ren_FogClusterEps"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "0",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "With `ren_FogCover`: circles of vision that nearly cover each other are drawn as one, whose radius may grow by this many map units (at most 5 %). 0 keeps the exact edge of sight. At 1 the edge can lie up to a unit further out, and moves by that much from beat to beat where units stand on top of each other; nothing seen gets hidden. For very large stacked groups: with 1000 fighters the fog's own pass took 0.11-0.17 ms of the graphics card's time instead of 0.51-1.50 (TITAN RTX, 1080p)",
+   "group": "Renderer and graphics card"
+  },
+  {
+   "names": [
     "ren_CacheFogFootprint"
    ],
    "kind": "console variable",
@@ -7450,6 +7463,19 @@
    "startup": "`/con`",
    "applies": "first world particle (startup)",
    "text": "Particle and trail-segment render-buffer pools of 4096 and 400 buffers (FAF FA-Binary-Patches #165); 0 keeps the original 400 and 100, which run out in big fights and drop particles (\"Particle cap exceeded\") and trail segments",
+   "group": "Renderer and graphics card"
+  },
+  {
+   "names": [
+    "ren_TrailBatch"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "0",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "1: trails of one kind are gathered into one buffer and drawn together, up to 16,384 pieces a draw, instead of one draw for each buffer of up to 100. The order they are drawn in stays. With 1000 fighters in view a frame has 511 draws instead of 626 and the trails take about 0.1 ms less of the frame thread, but the frame as a whole was not measurably faster (TITAN RTX and GTX 1060, 1080p), so it is off. Switched on during a game, it starts for a kind of trail once those drawn before have faded",
    "group": "Renderer and graphics card"
   },
   {
