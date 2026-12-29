@@ -1091,8 +1091,9 @@ namespace moho
       // NDC to whole pixels, Y flipped, same mapping the resource splats use.
       const float inverseClipW = 1.0f / clipW;
       const float anchorScreenX = std::floor(((clipX * inverseClipW) - -1.0f) * aux.mViewportWidth * 0.5f);
-      const float anchorScreenY =
-        std::floor(((((clipY * inverseClipW) - -1.0f) * (-0.0f - aux.mViewportHeight)) * 0.5f) + aux.mViewportHeight);
+      const float anchorScreenY = std::floor(
+        ((((clipY * inverseClipW) - -1.0f) * platform::Minus(aux.mViewportHeight)) * 0.5f) + aux.mViewportHeight
+      );
 
       const float halfBarWidth = barWidth * 0.5f;
       const float barLeft = anchorScreenX - halfBarWidth;

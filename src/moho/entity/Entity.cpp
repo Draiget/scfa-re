@@ -590,9 +590,9 @@ namespace
 
     // Float addition does not associate; a near-cancelling lane (a factory-held
     // unit's yaw/tilt residual) otherwise lands on a different tiny value.
-    const float negChildX = -childX;
-    const float negChildY = -childY;
-    const float negChildZ = -childZ;
+    const float negChildX = platform::Minus(childX);
+    const float negChildY = platform::Minus(childY);
+    const float negChildZ = platform::Minus(childZ);
     const float outW = (((parentW * childW) + (parentX * childX)) + (parentY * childY)) + (parentZ * childZ);
     const float outX = (((parentY * negChildZ) + (parentW * negChildX)) + (parentX * childW)) + (parentZ * childY);
     const float outY = (((parentZ * negChildX) + (parentW * negChildY)) + (parentY * childW)) + (parentX * childZ);
@@ -604,9 +604,9 @@ namespace
     out.orient_.z = outZ;
 
     const moho::math::Vector3f negChildPos{
-      -childLocalTransform.pos_.x,
-      -childLocalTransform.pos_.y,
-      -childLocalTransform.pos_.z,
+      platform::Minus(childLocalTransform.pos_.x),
+      platform::Minus(childLocalTransform.pos_.y),
+      platform::Minus(childLocalTransform.pos_.z),
     };
 
     moho::math::Vector3f rotatedNegChildPos{};
