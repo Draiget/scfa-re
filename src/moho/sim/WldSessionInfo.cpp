@@ -15,6 +15,7 @@
 #include "moho/net/IClientManager.h"
 #include "moho/sim/CWldMap.h"
 #include "moho/sim/RRuleGameRules.h"
+#include "moho/sim/SimWorkerPool.h"
 
 namespace moho
 {
@@ -244,8 +245,10 @@ namespace moho
 
       fa::thread* worker = nullptr;
       if (mCallback.mEntryPoint && mCallback.mScenario) {
-        worker = new fa::thread([this]() {
-          RunWorkerThread();
+        CSimWorkerPool::StartNeededThread([this, &worker] {
+          worker = new fa::thread([this]() {
+            RunWorkerThread();
+          });
         });
       }
 

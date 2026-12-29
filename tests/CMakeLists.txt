@@ -754,7 +754,8 @@ if(SCFA_WORKER_ORDER_CHECK)
 endif()
 
 # Added in our engine implementation: the Lua collections' own worker pool (lua_GcWorkers), and the client's.
-add_executable(scfa_collector_pool_tests EXCLUDE_FROM_ALL sim/CollectorPoolTests.cpp sim/UserWorkerPoolTests.cpp)
+add_executable(scfa_collector_pool_tests EXCLUDE_FROM_ALL sim/CollectorPoolTests.cpp sim/UserWorkerPoolTests.cpp
+  sim/WorkerPoolStartTests.cpp)
 target_link_libraries(scfa_collector_pool_tests PRIVATE scfa_engine gtest_main)
 set_target_properties(scfa_collector_pool_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME collector_pool COMMAND scfa_collector_pool_tests)

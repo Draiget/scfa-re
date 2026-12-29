@@ -168,4 +168,14 @@ TEST(
   EXPECT_TRUE(PROBE_WorkersChanged({4, 8}, {4, 4})); // six CPUs: fewer threads for the Lua collections
   EXPECT_TRUE(PROBE_WorkersChanged({0, 0}, {4, 8}));
   EXPECT_FALSE(PROBE_WorkersChanged({}, {4, 8})); // measured by a build that didn't store them
+
+  // The system gave 1 of 4 and 2 of 8 threads.
+  EXPECT_FALSE(PROBE_WorkersChanged({1, 2, 4, 8}, {4, 8, 4, 8, false})); // a new start of the game: not asked yet
+  EXPECT_FALSE(PROBE_WorkersChanged({1, 2, 4, 8}, {1, 2, 4, 8, true}));
+  EXPECT_TRUE(PROBE_WorkersChanged({1, 2, 4, 8}, {4, 8, 4, 8, true})); // it gives all of them now
+  EXPECT_TRUE(PROBE_WorkersChanged({4, 8, 4, 8}, {3, 8, 4, 8, true}));
+  EXPECT_TRUE(PROBE_WorkersChanged({1, 2, 4, 8}, {2, 8, 2, 8, false})); // another setting
+  EXPECT_TRUE(PROBE_WorkersChanged({1, 2, 4, 8}, {4, 4, 4, 4, false}));
+  EXPECT_FALSE(PROBE_WorkersChanged({4, 8}, {4, 8, 4, 8, false})); // stored before the asked counts were
+  EXPECT_TRUE(PROBE_WorkersChanged({4, 8}, {2, 8, 2, 8, false}));
 }

@@ -31,6 +31,7 @@
 #include <mutex>
 #include <string>
 #include <string_view>
+#include <system_error>
 #include <thread>
 #include <utility>
 #include <vector>
@@ -689,6 +690,8 @@ namespace
       // Beside the curve and not in its text: other players' builds refuse a text with another field.
       prefs->SetInteger("SimProbeWorkers", workers.sim);
       prefs->SetInteger("SimProbeGcWorkers", workers.collections);
+      prefs->SetInteger("SimProbeWorkersAsked", workers.askedSim);
+      prefs->SetInteger("SimProbeGcWorkersAsked", workers.askedCollections);
       // Played games refined the old curve; the new one starts over (headless/SimProbeLua.cpp).
       prefs->SetString("SimProbePlayed", fa::string());
     }
@@ -745,7 +748,13 @@ bool scfa::headless::PROBE_Start(
   gStep.store(-1);
   gStartedAt.store(std::chrono::steady_clock::now().time_since_epoch().count());
   gRunning.store(true);
-  gProbe.thread = std::thread(ProbeMain, curvePath);
+  try {
+    gProbe.thread = std::thread(ProbeMain, curvePath);
+  } catch (const std::system_error& error) {
+    gRunning.store(false);
+    scfa::Warnf("simprobe: not started, the system gave no thread for it: %s", error.what());
+    return false;
+  }
   return true;
 }
 
@@ -770,12 +779,21 @@ void scfa::headless::PROBE_StopAndWait()
 scfa::headless::SProbeWorkers scfa::headless::PROBE_GameWorkers()
 {
   if (!moho::CSimWorkerPool::ParallelEnabled()) {
-    return {0, 0};
+    return {0, 0, 0, 0};
   }
-  const unsigned int sim = moho::CSimWorkerPool::Get().WantedWorkerCount();
+  const moho::CSimWorkerPool& workers = moho::CSimWorkerPool::Get();
+  const moho::CSimWorkerPool& collector = moho::CSimWorkerPool::GetCollector();
+  const unsigned int sim = workers.WantedWorkerCount();
+  const unsigned int asked = workers.AskedWorkerCount();
   // The collections run on their own pool when that has more threads than the sim workers.
-  const unsigned int collections = std::max(sim, moho::CSimWorkerPool::GetCollector().WantedWorkerCount());
-  return {static_cast<int>(sim), static_cast<int>(collections)};
+  const bool ownPool = collector.AskedWorkerCount() > asked;
+  return {
+    static_cast<int>(sim),
+    static_cast<int>(std::max(sim, collector.WantedWorkerCount())),
+    static_cast<int>(asked),
+    static_cast<int>(std::max(asked, collector.AskedWorkerCount())),
+    workers.CountIsKnown() && (!ownPool || collector.CountIsKnown())
+  };
 }
 
 bool scfa::headless::PROBE_Running()

@@ -94,7 +94,12 @@ namespace
       return {};
     }
     const std::lock_guard<std::recursive_mutex> lock(moho::USER_PreferencesLock()); // #247
-    return {prefs->GetInteger("SimProbeWorkers", -1), prefs->GetInteger("SimProbeGcWorkers", -1)};
+    return {
+      prefs->GetInteger("SimProbeWorkers", -1),
+      prefs->GetInteger("SimProbeGcWorkers", -1),
+      prefs->GetInteger("SimProbeWorkersAsked", -1),
+      prefs->GetInteger("SimProbeGcWorkersAsked", -1)
+    };
   }
 
   /** The played games' correction (SimProbePlayed: "count|factor"); none before a game, or after the probe ran. */

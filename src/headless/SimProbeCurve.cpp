@@ -208,6 +208,9 @@ bool scfa::headless::PROBE_WorkersChanged(
   const SProbeWorkers& game
 )
 {
-  return (measured.sim >= 0 && measured.sim != game.sim) ||
-    (measured.collections >= 0 && measured.collections != game.collections);
+  const auto changed = [&game](const int had, const int hadAsked, const int has, const int asks) {
+    return had >= 0 && ((hadAsked >= 0 ? hadAsked : had) != (asks >= 0 ? asks : has) || (game.given && had != has));
+  };
+  return changed(measured.sim, measured.askedSim, game.sim, game.askedSim) ||
+    changed(measured.collections, measured.askedCollections, game.collections, game.askedCollections);
 }

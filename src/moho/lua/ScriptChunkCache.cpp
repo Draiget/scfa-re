@@ -15,6 +15,7 @@
 #include <memory>
 #include <mutex>
 #include <string>
+#include <system_error>
 #include <thread>
 #include <unordered_map>
 #include <vector>
@@ -257,9 +258,14 @@ namespace
       if (now) {
         Write(Path(), kept);
       } else {
-        mWriter = std::thread([path = Path(), kept = std::move(kept)] {
-          Write(path, kept);
-        });
+        try {
+          mWriter = std::thread([path = Path(), kept = std::move(kept)] {
+            Write(path, kept);
+          });
+        } catch (const std::system_error&) { // no thread now: the next save, or the one at the end, writes them
+          const std::lock_guard<std::mutex> lock(mMutex);
+          mCompiledAny = true;
+        }
       }
     }
 
@@ -556,10 +562,16 @@ namespace
           mStopping = false;
           // More than compiling needs: on files nobody has opened yet, they mostly wait for the virus scanner.
           const unsigned count = std::clamp(std::thread::hardware_concurrency() / 2U, 1U, 8U);
-          for (unsigned index = 0; index < count; ++index) {
-            mHelpers.emplace_back([this] {
-              Run();
-            });
+          try {
+            for (unsigned index = 0; index < count; ++index) {
+              mHelpers.emplace_back([this] {
+                Run();
+              });
+            }
+          } catch (const std::system_error&) { // fewer helpers; with none the loader compiles every script itself
+            if (mHelpers.empty()) {
+              mQueue.clear();
+            }
           }
         }
       }

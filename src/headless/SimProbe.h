@@ -69,12 +69,17 @@ namespace scfa::headless
   {
     int sim = -1; // -1: not known, a build that didn't store it measured the curve
     int collections = -1;
+    // What the settings asked for when the system gave the numbers above; -1: not known, and taken for the same.
+    int askedSim = -1;
+    int askedCollections = -1;
+    bool given = true; // false: nothing was asked of the system yet, and it may give fewer
   };
 
-  /** What a game started here now would have. */
+  /** What a game started here now would have: what the pools got, or what they will ask for. */
   [[nodiscard]] SProbeWorkers PROBE_GameWorkers();
 
-  /** Whether a curve measured with `measured` doesn't stand for a game with `game`; a count not known fits. */
+  /** Whether a curve measured with `measured` doesn't stand for a game with `game`; a count not known fits. A PC that
+   *  gave fewer threads than asked keeps its curve as long as the settings ask for the same and it gives no others. */
   [[nodiscard]] bool PROBE_WorkersChanged(const SProbeWorkers& measured, const SProbeWorkers& game);
 
   /** What the probe does now, for the UI. */
