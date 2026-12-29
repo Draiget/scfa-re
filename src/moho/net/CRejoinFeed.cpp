@@ -2703,8 +2703,8 @@ fa::auto_ptr<SWldSessionInfo> moho::REJOIN_PollSetup(
     });
     if (silentPeer || now >= setup.deadline) {
       return refuse(
-        "Not every player answered. The game may be over, a player may have left it, or the players may not allow "
-        "coming back to a game."
+        "Not every player answered. The game may be over, another player's game may have closed or crashed too, or "
+        "the players may not allow coming back to a game."
       );
     }
     return fa::auto_ptr<SWldSessionInfo>();

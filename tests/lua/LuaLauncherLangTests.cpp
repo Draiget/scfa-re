@@ -847,6 +847,7 @@ namespace
           "online/ControlService.cpp",
           "online/FafChat.cpp",
           "online/FafServerSession.cpp",
+          "online/FafServerSession.h",
           "online/FafVault.cpp",
           "online/HostedGame.cpp",
           "online/LanFiles.cpp",
