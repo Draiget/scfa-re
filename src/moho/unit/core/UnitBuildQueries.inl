@@ -264,7 +264,7 @@ void Unit::SetMesh(
 #if SCFA_ARCH_64BIT
   // Added in our engine implementation (sim_PoseDeltaRest): the pose and its use count in one block (see
   // CAniActor::UpdateManipulators).
-  if (sim_PoseDeltaRest && (skeleton == nullptr || skeleton->mBones.size() != CAniPoseBoneArray::kBinaryLaneBones)) {
+  if (sim_PoseDeltaRest) {
     varDat.mSharedPose = std::make_shared<CAniPose>(skeleton, GetUniformScale());
   } else
 #endif
@@ -283,9 +283,6 @@ void Unit::SetMesh(
 
   CAniActor* const oldActor = AniActor;
   AniActor = newActor;
-#if SCFA_ARCH_64BIT
-  NotePoseLane(); // Added in our engine implementation (sim_PoseLaneMirror)
-#endif
   if (oldActor != nullptr) {
     delete oldActor; // its own operator delete: the actor may sit in the unit's part block (sim_UnitParts)
   }
@@ -305,9 +302,6 @@ void Unit::SetPoses(
   varDat.mPriorSharedPose = priorSharedPose;
 
   AniActor->AssignPoses(sharedPose, priorSharedPose);
-#if SCFA_ARCH_64BIT
-  NotePoseLane(); // Added in our engine implementation (sim_PoseLaneMirror)
-#endif
 }
 
 /**

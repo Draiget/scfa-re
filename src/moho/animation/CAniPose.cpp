@@ -1118,7 +1118,9 @@ namespace moho
     if (gSimExactArchive.load(std::memory_order_relaxed)) {
       std::uint64_t saved = 0;
       archive->ReadUInt64(&saved);
+#if !SCFA_ARCH_64BIT
       SIM_NoteKeyframeBlock(saved, bonesBegin);
+#endif
     }
   }
 
@@ -1139,7 +1141,11 @@ namespace moho
     // Added in our engine implementation (replay keyframes): see
     // SIM_NoteKeyframeBlock.
     if (gSimExactArchive.load(std::memory_order_relaxed)) {
+#if SCFA_ARCH_64BIT
+      archive->WriteUInt64(0u); // it returns no number to the list (SimBlockLane)
+#else
       archive->WriteUInt64(reinterpret_cast<std::uintptr_t>(mBones.begin()));
+#endif
     }
   }
 } // namespace moho

@@ -17,8 +17,8 @@
 // batches block the sim thread, and its workers have pose jobs to run during the next tick, so these
 // threads are their own.
 //
-// The sim thread never takes a job itself, even while it waits: what it allocates and frees decides
-// the addresses later sim objects get, and this work must not touch that.
+// The sim thread never takes a job itself, even while it waits: storage it allocates can take a number
+// from the sim's list (moho/sim/SimBlockLane.h), and this work must not touch that.
 
 namespace scfa::remote
 {

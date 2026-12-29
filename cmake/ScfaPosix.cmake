@@ -694,10 +694,18 @@ add_test(NAME allied_range_rings COMMAND scfa_allied_range_rings_tests)
 add_executable(scfa_default_skeleton_archive_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/DefaultSkeletonArchiveTests.cpp")
 target_link_libraries(scfa_default_skeleton_archive_tests PRIVATE scfa_sim gtest_main)
 add_test(NAME default_skeleton_archive COMMAND scfa_default_skeleton_archive_tests)
+# Which formation counts as the one a unit remembers never depends on a thread.
+add_executable(scfa_sim_block_lane_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/SimBlockLaneTests.cpp")
+target_link_libraries(scfa_sim_block_lane_tests PRIVATE scfa_sim gtest_main)
+add_test(NAME sim_block_lane COMMAND scfa_sim_block_lane_tests)
 # A pose update reuses the pose it retired earlier once the client let go of it (sim_PoseSpare).
 add_executable(scfa_pose_spare_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/PoseSpareTests.cpp")
 target_link_libraries(scfa_pose_spare_tests PRIVATE scfa_sim gtest_main)
 add_test(NAME pose_spare COMMAND scfa_pose_spare_tests)
+# A builder arm with a target turns on a worker only when no script needs to run (sim_ParallelPoseBuilderArm).
+add_executable(scfa_builder_arm_job_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/BuilderArmJobTests.cpp")
+target_link_libraries(scfa_builder_arm_job_tests PRIVATE scfa_sim gtest_main)
+add_test(NAME builder_arm_job COMMAND scfa_builder_arm_job_tests)
 # The game's TCP stream (launcher link's link, a live replay's stream) over loopback sockets, as Windows
 # runs it.
 add_executable(scfa_tcp_stream_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/net/TcpStreamTests.cpp")

@@ -1947,8 +1947,7 @@ namespace moho
 
       Unit* const other = candidate->IsUnit();
       const bool formationDiffers = unit->IsUnitState(UNITSTATE_Attacking) || other->IsUnitState(UNITSTATE_Attacking) ||
-        unit->mInfoCache.mFormationLayer == nullptr ||
-        unit->mInfoCache.mFormationLayer != other->mInfoCache.mFormationLayer;
+        !unit->mInfoCache.HasFormation() || unit->mInfoCache.FormationKey() != other->mInfoCache.FormationKey();
       if (!formationDiffers || func_IsSourceUnit(mode, *unit, other)) {
         continue;
       }

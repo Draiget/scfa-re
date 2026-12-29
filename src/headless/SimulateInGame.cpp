@@ -61,8 +61,8 @@ namespace
       , mClientName(std::exchange(moho::sReplayLocalClientName, nullptr))
       , mSimCreated(std::exchange(moho::sSimCreatedRenderHook, nullptr))
 #if SCFA_ARCH_64BIT
-      // The sim's block free list is game state: this game's starts empty, as on every other simulating PC.
-      , mFreeBlocks(moho::SimBlockLane::TakeFreeBlocks())
+      // The sim's list of numbers is game state: this game's starts empty, as on every other simulating PC.
+      , mFreeNumbers(moho::SimBlockLane::TakeFreeNumbers())
 #endif
     {
       moho::SIM_SetIssueWhilePaused(false);
@@ -74,7 +74,7 @@ namespace
       scfa::headless::LIVE_Forget();
       moho::EFFECT_SetSimLifetimeOnly(false);
 #if SCFA_ARCH_64BIT
-      moho::SimBlockLane::SetFreeBlocks(std::move(mFreeBlocks));
+      moho::SimBlockLane::SetFreeNumbers(std::move(mFreeNumbers));
 #endif
       moho::sSimCreatedRenderHook = mSimCreated;
       moho::sReplayLocalClientName = mClientName;
@@ -93,7 +93,7 @@ namespace
     moho::ReplayLocalClientNameHook mClientName;
     moho::SimCreatedRenderHook mSimCreated;
 #if SCFA_ARCH_64BIT
-    std::vector<void*> mFreeBlocks;
+    std::vector<moho::SimBlockLane::Number> mFreeNumbers;
 #endif
   };
 
