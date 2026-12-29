@@ -1004,6 +1004,9 @@ void moho::ExecuteConsoleCommandText(
         // A failing command is logged and the chain carries on (runtime_error).
         try {
           command->Handle(parsedTokens);
+          if (command->mSetNote != nullptr && parsedTokens.size() > 1) {
+            CON_Printf("%s", command->mSetNote);
+          }
         } catch (const fa::runtime_error& error) {
           ++tDispatchFailures;
           scfa::Warnf("Failed to run console command %s: %s", commandText, error.what());

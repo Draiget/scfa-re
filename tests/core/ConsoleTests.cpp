@@ -519,6 +519,23 @@ TEST_F(
 
 TEST_F(
   Console,
+  AVariableThatARunningGameDoesNotFollowSaysSoWhenItIsSet
+)
+{
+  ConsoleLines console;
+  const std::string note = "from the next lobby or skirmish";
+  moho::CON_Execute("path_FlowField");
+  EXPECT_FALSE(console.Has(note)) << "asking for the value sets nothing";
+  moho::CON_Execute("path_FlowField 0");
+  EXPECT_TRUE(console.Has(note));
+
+  console.mLines.clear();
+  moho::CON_Execute("con_TestVar 42");
+  EXPECT_TRUE(console.mLines.empty()) << "a variable without a note stays silent, as in the original game";
+}
+
+TEST_F(
+  Console,
   ChainsRunInOrderAndSurviveUnknownAndFailingCommands
 )
 {

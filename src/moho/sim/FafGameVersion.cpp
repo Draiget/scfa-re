@@ -115,7 +115,8 @@ namespace moho
       "path_FlowField",
       "Experimental flow-field pathing for the next game you host, join or start (0 off, 1 on). Every player of a "
       "game must have the same value: the lobby will not start a game otherwise.",
-      &path_FlowField
+      &path_FlowField,
+      "path_FlowField counts from the next lobby or skirmish you open; a game that runs keeps its pathing."
     );
     TConVar<int> gTConVar_sim_FixFlowFieldPathing(
       "sim_FixFlowFieldPathing",
