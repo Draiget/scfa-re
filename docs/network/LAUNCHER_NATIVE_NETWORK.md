@@ -61,6 +61,7 @@ In FAF both files are `ForgedAlliance.exe`, and the x86 build is 32-bit like the
 | numeric file version | `2026.11.1.0` for that tag; `0.0.0.0` for other builds | `1.5.0.1` |
 | `FafGameVersion` | the FAF game version the build is made for: the newest one whose engine patches it carries, for example `3841`. The engine reads the game version it plays from the game data's `/lua/version.lua`, so nothing patches the exe. Game data newer than this needs engine patches the build lacks: the game logs that it may desync and the in-game launcher shows a notice, so a client should not start this build for it | absent |
 | `FafTestedGameVersions` | the FAF game versions the build's replay parity checks play, ascending and comma-separated, for example `3835,3840` | absent |
+| `ScfaNativeNetwork` | `gpgnet`: the exe takes `/gpgnet` together with `/nativenet` ([LEGACY_GPGNET.md](LEGACY_GPGNET.md)) | absent |
 
 A launcher checks `ProductName` only, under the string table `040904b0`. On Windows it is `VerQueryValue` with `\StringFileInfo\040904b0\ProductName` (JNA's `Version` in Java). A launcher that also runs on Linux, where the game runs under Wine, reads it from the file's resource section instead.
 

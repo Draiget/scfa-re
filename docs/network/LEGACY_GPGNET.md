@@ -4,9 +4,11 @@ FAF's Java client starts the original game with `/gpgnet 127.0.0.1:<port>`: the 
 
 In this mode the game's own network ([LAUNCHER_NATIVE_NETWORK.md](LAUNCHER_NATIVE_NETWORK.md)) is off: the adapter, not the engine, decides how fast and how reliably the game's packets travel. The game says so in the lobby (see [The notice](#the-notice)).
 
+The client can also start the game with `/nativenet` beside `/gpgnet`: its ICE adapter setting "Built into the game" (FAForever/downlords-faf-client#3627). It then runs no adapter. It serves GPGNet itself and passes the lobby server's messages on, and the game runs the peer links ([LAUNCHER_NATIVE_NETWORK.md](LAUNCHER_NATIVE_NETWORK.md)). The client offers it for an exe whose version resource has `ScfaNativeNetwork` = `gpgnet`. The notice isn't shown then, and a game started that way can return to its match after a crash (`/rejoin`).
+
 ## Who may start the game this way
 
-The startup check (`src/moho/app/OutsideLaunch.h`) takes a `/gpgnet` start for any featured mod and from any build of ours: an official release, a test build, or one built locally. The start has to run through the adapter only, so not with `/scfahandoff` (a launcher takes one way or the other), `/nativenet`, `/rejoin` or `/connectserver`. Otherwise it shows the reason and the game ends.
+The startup check (`src/moho/app/OutsideLaunch.h`) takes a `/gpgnet` start for any featured mod and from any build of ours: an official release, a test build, or one built locally. It can't be combined with `/scfahandoff` (a launcher takes one way or the other) or `/connectserver`, nor with `/rejoin` unless `/nativenet` is there too: the adapter can't take a returning game. Otherwise it shows the reason and the game ends.
 
 A build says in its version resource what the wrapper below hands to it: `ScfaLegacyGpgNet` lists the featured mods (`faf,fafbeta,fafdevelop`), and `FafOldestGameVersion` and `FafGameVersion` are the oldest and newest FAF game versions it plays. The engine itself takes any featured mod. `ScfaOutsideLaunch` stays `handoff-signed`, as clients compare that value whole.
 
@@ -44,7 +46,7 @@ Each start is one line in `scfa-faf-wrap.log` beside the wrapper, with the reaso
 - `/gpgnet` is answered by `CFG_GetArgOption` only after the startup check allowed it (`CFG_SetLegacyGpgNetAllowed`), so FAF's lobby script sees it through `HasCommandLineArg` as in the original game.
 - Startup (`src/moho/app/CScApp.cpp`, `StartLegacyGpgNetFromCommandLine`) attaches the launcher link to the adapter's socket (`LAUNCHLINK_AttachSocket`) and starts FAF's `/lua/multiplayer/gpgnet.lua` screen.
 - The link (`src/moho/net/LauncherLink.cpp`) connects and reads on a thread of its own, and writes each of the game's commands whole under a lock of its own. The framing is GPGNet's (`NET_EncodeSocketCommand`, `NET_ReadSocketCommand` in `src/moho/net/Common.cpp`): the name's length and bytes, the argument count, then each argument's type byte and value, little-endian.
-- The adapter's commands go to the lobby as in the original game: `CreateLobby`, `HostGame`, `JoinGame` and `ConnectToPeer` with the adapter's local addresses, and so on. Native-mode handling (`NATIVENET_HandleCommand`) stays off, as the game wasn't started with `/nativenet`.
+- The adapter's commands go to the lobby as in the original game: `CreateLobby`, `HostGame`, `JoinGame` and `ConnectToPeer` with the adapter's local addresses, and so on. Native-mode handling (`NATIVENET_HandleCommand`) stays off unless the game was started with `/nativenet`.
 - The adapter closing the socket queues `ConnectionShutdown`; a read error queues `CommunicationError`. Both are logged with `GPGNET:`.
 - The live replay goes to the client's replay server through `/savereplay gpgnet://...`, unchanged.
 
@@ -60,7 +62,7 @@ The engine sets the Lua global `ScfaLegacyAdapterLink` for this start. The lobby
 - The client's option to run the game with FAF's debugger attaches that to the wrapper and not to the game. The engine writes crash reports of its own.
 - The setting belongs to one Windows account. Setup sets and clears it for the account that runs it: another account that uses the same engine folder clears it by hand before the engine is removed.
 - Only FAF's Java client. FAF's Rust client has no part in setup.
-- No return to a match after a crash (`/rejoin`).
+- No return to a match after a crash (`/rejoin`) over an adapter, only with "Built into the game".
 - The game's own network, its network panel and tray icon aren't used; the adapter's own window and tray icon are FAF's.
 - Peer links are the adapter's: their latency, relays and reconnects are as good as the adapter in use (FAF's Java adapter today).
 
