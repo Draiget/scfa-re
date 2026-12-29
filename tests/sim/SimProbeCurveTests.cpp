@@ -212,3 +212,23 @@ TEST(
   EXPECT_FALSE(PROBE_WorkersChanged({4, 8}, {4, 8, 4, 8, false})); // stored before the asked counts were
   EXPECT_TRUE(PROBE_WorkersChanged({4, 8}, {2, 8, 2, 8, false}));
 }
+
+TEST(
+  SimProbeCurve,
+  AGamesWorkersAreWhatItsPoolsGave
+)
+{
+  using scfa::headless::PROBE_WorkersOf;
+  const auto same = [](const scfa::headless::SProbeWorkers& a, const scfa::headless::SProbeWorkers& b) {
+    return a.sim == b.sim && a.collections == b.collections && a.askedSim == b.askedSim &&
+      a.askedCollections == b.askedCollections && a.given == b.given;
+  };
+  EXPECT_TRUE(same(PROBE_WorkersOf({4, 4, true}, {8, 8, true}), {4, 8, 4, 8, true}));
+  EXPECT_TRUE(same(PROBE_WorkersOf({4, 2, true}, {8, 3, true}), {2, 3, 4, 8, true}));
+  EXPECT_TRUE(same(PROBE_WorkersOf({4, 4, false}, {8, 8, false}), {4, 8, 4, 8, false})); // no game yet
+  EXPECT_TRUE(same(PROBE_WorkersOf({4, 4, true}, {8, 8, false}), {4, 8, 4, 8, false}));  // no collection yet
+  EXPECT_TRUE(same(PROBE_WorkersOf({8, 5, true}, {4, 4, false}), {5, 5, 8, 8, true}));  // they run on the sim's workers
+  EXPECT_TRUE(same(PROBE_WorkersOf({8, 2, true}, {4, 4, false}), {2, 4, 8, 8, false})); // on their own, as those are 2
+  // No sim worker: the collections use no thread, and their pool is never asked for one.
+  EXPECT_TRUE(same(PROBE_WorkersOf({4, 0, true}, {8, 8, false}), {0, 0, 4, 8, true}));
+}

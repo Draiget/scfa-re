@@ -3040,14 +3040,15 @@ namespace
         return kExitBadInput;
       } else {
         liveReplay = std::make_unique<scfa::server::CLiveReplaySender>(replayLog, &ControlNowUs, spectatorDelay, *to);
-        liveReplay->Start();
-        Say(
-          "Live replay to %s:%d%s, %.0f s behind the game",
-          to->host.c_str(),
-          static_cast<int>(to->port),
-          to->path.c_str(),
-          spectatorDelay
-        );
+        if (liveReplay->Start()) {
+          Say(
+            "Live replay to %s:%d%s, %.0f s behind the game",
+            to->host.c_str(),
+            static_cast<int>(to->port),
+            to->path.c_str(),
+            spectatorDelay
+          );
+        }
       }
     }
     if (observeGiven) {

@@ -124,8 +124,10 @@ namespace moho
 
   TConVar<int> gTConVar_sim_WorkerStartLimit(
     "sim_WorkerStartLimit",
-    "Debug: every worker pool acts as if the system refused each thread past this many (-1 = no limit). Set it "
-    "before the pools start; results are identical with any value.",
+    "Debug: every worker pool acts as if the system refused each thread past this many (-1 = no limit), and with 0 the "
+    "threads that read ahead, encode the normal map, move keyframe files, send the live replay and serve observers are "
+    "refused too. "
+    "Set it before they start; results are identical with any value.",
     &sim_WorkerStartLimit
   );
 

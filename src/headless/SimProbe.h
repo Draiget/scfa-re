@@ -90,6 +90,17 @@ namespace scfa::headless
     bool given = true; // false: nothing was asked of the system yet, and it may give fewer
   };
 
+  /** One worker pool: the threads its setting asks for, those it has or will ask for, and whether it asked yet. */
+  struct SProbePool
+  {
+    unsigned int asked = 0;
+    unsigned int has = 0;
+    bool known = false;
+  };
+
+  /** What a sim with these pools runs with. */
+  [[nodiscard]] SProbeWorkers PROBE_WorkersOf(const SProbePool& sim, const SProbePool& collector);
+
   /** What a game started here now would have: what the pools got, or what they will ask for. */
   [[nodiscard]] SProbeWorkers PROBE_GameWorkers();
 
