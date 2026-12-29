@@ -109,8 +109,16 @@ jobs:
             echo "No tools/release/faf/$tag.md at $sha: commit the notes for FAF before making FAF Develop release $tag, or tick auto_changelog." | tee -a "$GITHUB_STEP_SUMMARY"
             exit 1
           fi
-          # The newest release or nightly the commit descends from.
-          previous=$(git tag --merged "$sha" --sort=-creatordate | head -n 1)
+          # The newest release or nightly the commit descends from. One made beside master counts too: only its
+          # changelog is not behind the commit, so the commit before the tag's is.
+          previous=
+          for name in $(git tag --sort=-creatordate); do
+            if git merge-base --is-ancestor "$name" "$sha" ||
+              { git merge-base --is-ancestor "$name~1" "$sha" && ! git merge-base --is-ancestor "$sha" "$name"; }; then
+              previous=$name
+              break
+            fi
+          done
           # Master did not move since the last nightly (or release): that one already holds this commit.
           skip=false
           if [ "$RELEASE" = true ]; then
