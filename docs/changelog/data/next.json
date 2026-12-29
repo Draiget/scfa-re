@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-30",
   "previous": "2026.12.006",
-  "commit": "42cffede252bc137f389dc80526dabe4a5fb3653",
+  "commit": "f68aa033d8ab85f9472ca79ccdd7525186957b10",
   "areas": [
     {
       "name": "Speed",
@@ -239,6 +239,13 @@
           ],
           "pulls": [
             1349
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Games with LOUD's AI and many units simulate a little faster.",
+          "commits": [
+            "f68aa033d"
           ]
         }
       ]
@@ -734,6 +741,13 @@
           ],
           "pulls": [
             1349
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "New console variable `sim_AroundPointUnitList` (1): `GetUnitsAroundPoint` and `GetNumUnitsAroundPoint` with a very large radius walk the unit list instead of the grid. The results are the same.",
+          "commits": [
+            "f68aa033d"
           ]
         }
       ]
