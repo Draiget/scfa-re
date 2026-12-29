@@ -5,6 +5,8 @@
 // A small HTTP/1.1 server on 127.0.0.1 for scfa-re-setup's tests: one connection at a time, each answered by the
 // test's handler and closed. It stands in for FAF's sign-in, FAF's API and content server, and GitHub's releases.
 
+#include <gtest/gtest.h>
+
 #include <atomic>
 #include <cctype>
 #include <chrono>
@@ -19,6 +21,26 @@
 
 namespace scfa::setup::test
 {
+  /**
+   * A listener on a free port of 127.0.0.1. A busy computer refuses one now and then; a link with port 0 would then
+   * lead to whatever answers at port 80.
+   */
+  inline scfa::online::link::SocketHandle ListenLocal()
+  {
+    namespace net = scfa::online::link;
+    (void)net::SocketsInit();
+    for (int tried = 0; tried < 50; ++tried) {
+      net::SocketHandle listener = net::ListenTcp("127.0.0.1", 0);
+      if (listener != net::kInvalidSocket && net::LocalPort(listener) != 0) {
+        return listener;
+      }
+      net::CloseSocket(listener);
+      std::this_thread::sleep_for(std::chrono::milliseconds(20));
+    }
+    ADD_FAILURE() << "no port to listen on (error " << net::LastSocketError() << ")";
+    return net::kInvalidSocket;
+  }
+
   struct Request
   {
     std::string method;
@@ -56,8 +78,7 @@ namespace scfa::setup::test
       : mHandler(std::move(handler))
     {
       namespace net = scfa::online::link;
-      (void)net::SocketsInit();
-      mListener = net::ListenTcp("127.0.0.1", 0);
+      mListener = ListenLocal();
       mPort = net::LocalPort(mListener);
       mThread = std::thread([this] {
         for (;;) {

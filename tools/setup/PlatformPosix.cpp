@@ -11,12 +11,14 @@
 #if SCFA_PLATFORM_POSIX
 
 #include <sys/statvfs.h>
+#include <termios.h>
 #include <unistd.h>
 
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
+#include <iostream>
 #include <iterator>
 #include <system_error>
 #include <thread>
@@ -500,6 +502,28 @@ namespace scfa::setup
     }
 #endif
     return {}; // GOG has no Linux build of Forged Alliance; a Wine prefix's copy is named with --fa-dir
+  }
+
+  std::string ReadHidden(
+    const std::string& question
+  )
+  {
+    std::printf("%s", question.c_str());
+    std::fflush(stdout);
+    termios shown{};
+    const bool console = ::tcgetattr(STDIN_FILENO, &shown) == 0;
+    if (console) {
+      termios hidden = shown;
+      hidden.c_lflag &= ~static_cast<tcflag_t>(ECHO);
+      ::tcsetattr(STDIN_FILENO, TCSAFLUSH, &hidden);
+    }
+    std::string line;
+    std::getline(std::cin, line);
+    if (console) {
+      ::tcsetattr(STDIN_FILENO, TCSAFLUSH, &shown);
+    }
+    std::printf("\n");
+    return line;
   }
 
   std::filesystem::path DocumentsFolder()

@@ -690,6 +690,8 @@ namespace
     {"src/server/LiveReplaySender.cpp", "mThread = std::thread(", Work::Network, "PlaceNetworkThread()"},
     {"src/server/ObserverListener.cpp", "mThread = std::thread(", Work::Network, "PlaceNetworkThread()"},
     {"src/server/ServerNet.cpp", "mThread = std::thread(", Work::Network, "PlaceNetworkThread()"},
+    {"src/steampipe/Game.cpp", "workers.emplace_back(", Work::Network, "only in setup, where no game runs"},
+    {"src/steampipe/Session.cpp", "mReader = std::thread(", Work::Network, "only in setup, where no game runs"},
   };
 
   /** The functions that place the calling thread; the last two are the names of a placer that was handed in. */
