@@ -28,6 +28,9 @@ namespace
     match.source = 1;
     match.keyFile = "C:/Users/\xD0\x98\xD0\xB3\xD1\x80\xD0\xBE\xD0\xBA/seat.key";
     match.args = {"/numgames", "12", "/nativenet"};
+    match.aliveUnix = 1798500900;
+    match.waitLimit = 120;
+    match.awayUsed = 45;
     match.peers = {{4243, "Host", 0, false, true}, {9223372036854775807, "Third", 2, true, false}};
     return match;
   }
@@ -77,6 +80,18 @@ TEST(
   EXPECT_FALSE(scfa::online::ReadRunningMatchText("{\"format\":1,\"kind\":\"other\",\"key\":\"a\"}"));
   EXPECT_FALSE(scfa::online::ReadRunningMatchText("{\"format\":1,\"kind\":\"server\"}"));
   EXPECT_TRUE(scfa::online::ReadRunningMatchText("{\"format\":1,\"kind\":\"server\",\"key\":\"a\"}"));
+}
+
+TEST(
+  RunningMatch,
+  AMatchWithoutTheOptionWaitsFiveMinutes
+)
+{
+  const auto match = scfa::online::ReadRunningMatchText("{\"format\":1,\"kind\":\"peers\",\"key\":\"a\"}");
+  ASSERT_TRUE(match);
+  EXPECT_EQ(match->waitLimit, 300);
+  EXPECT_EQ(match->awayUsed, 0);
+  EXPECT_EQ(match->aliveUnix, 0);
 }
 
 TEST(

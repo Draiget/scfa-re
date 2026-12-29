@@ -26,6 +26,9 @@ namespace scfa::online
     bool operator==(const RunningMatchPeer&) const = default;
   };
 
+  /** The match's option for how long a player may be away, in seconds as text; 300 in a match without it. */
+  inline constexpr const char* kRejoinWaitOption = "ScfaRejoinWait";
+
   /** What a restarted game needs to know of the match it fell out of. */
   struct RunningMatch
   {
@@ -48,6 +51,9 @@ namespace scfa::online
     std::string keyFile;           ///< Peers: where the game wrote the seat's private key (/rejoinkeyfile)
     std::vector<std::string> args; ///< Peers: the match's switches (BuildLaunchArgs)
     std::vector<RunningMatchPeer> peers;
+    std::int64_t aliveUnix = 0; ///< Peers: when the player was last known to play it; 0: not yet
+    int waitLimit = 300;        ///< Peers: the seconds a player may be away in all (kRejoinWaitOption); 0: no such rule
+    int awayUsed = 0;           ///< Peers: the seconds used up by the absences the player came back from
 
     /** True once the game itself said that every player's engine takes a returning player. */
     [[nodiscard]] bool CanReturn() const;

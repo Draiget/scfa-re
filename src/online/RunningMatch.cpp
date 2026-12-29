@@ -85,6 +85,9 @@ namespace scfa::online
         peers.push_back(JsonObject(std::move(entry)));
       }
       members.emplace_back("peers", JsonArray(std::move(peers)));
+      members.emplace_back("alive", Whole(match.aliveUnix));
+      members.emplace_back("wait", Whole(match.waitLimit));
+      members.emplace_back("away", Whole(match.awayUsed));
     }
     return ToJson(JsonObject(std::move(members)));
   }
@@ -119,6 +122,9 @@ namespace scfa::online
     match.login = root->String("login");
     match.source = static_cast<int>(WholeOf(*root, "source", -1));
     match.keyFile = root->String("key_file");
+    match.aliveUnix = WholeOf(*root, "alive", match.aliveUnix);
+    match.waitLimit = static_cast<int>(WholeOf(*root, "wait", match.waitLimit));
+    match.awayUsed = static_cast<int>(WholeOf(*root, "away", match.awayUsed));
     if (const JsonNode* const args = root->Get("args"); args != nullptr && args->kind == JsonNode::Kind::Array) {
       for (const JsonNode& arg : args->items) {
         match.args.push_back(arg.text);
