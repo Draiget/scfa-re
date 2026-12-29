@@ -17,6 +17,7 @@
 #include <vector>
 
 #include "online/LanFiles.h"
+#include "online/ReturnPlan.h"
 
 namespace moho
 {
@@ -44,6 +45,17 @@ namespace moho
    * the master server's list shows the new map from its next renewal on.
    */
   void ONLINE_HostedMapChanged(const std::string& scenario);
+
+  // For the way back to a match (PeerReturn.cpp).
+
+  /** What the launcher's FAF connection knows of `match`; `keyThere` is left to the caller. */
+  [[nodiscard]] scfa::online::ReturnFacts ONLINE_ReturnFacts(const scfa::online::RunningMatch& match);
+  /** Asks FAF for `match` back and for its ICE servers; ONLINE_Frame then starts the way back. */
+  [[nodiscard]] std::expected<void, std::string> ONLINE_BeginReturn(const scfa::online::RunningMatch& match);
+  /** The match is no longer returned to: its file, its key and what the launcher noted of it go. */
+  void ONLINE_ForgetReturn(const scfa::online::RunningMatch& match);
+  /** PEERRETURN_SetupFailed's. */
+  [[nodiscard]] bool ONLINE_ReturnFailed(const std::string& why);
 
   // For the launcher's replays and mods (LauncherLibrary.cpp).
 

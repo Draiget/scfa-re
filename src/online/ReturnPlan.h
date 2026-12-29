@@ -1,0 +1,81 @@
+// scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
+#pragma once
+
+// Added in our engine implementation: how a player comes back to a FAF match whose games link to each other directly,
+// as far as it can be said without the game (moho/app/PeerReturn.h does it): whether there is a way back, the
+// restarted game's switches, and what its launcher link is told in place of a lobby.
+
+#include <cstdint>
+#include <filesystem>
+#include <optional>
+#include <string>
+#include <utility>
+#include <vector>
+
+#include "online/RunningMatch.h"
+#include "online/link/LinkWire.h"
+
+namespace scfa::online
+{
+  enum class ReturnStage
+  {
+    None,      ///< no match of this player to return to
+    Waiting,   ///< the seat waits for the player
+    Returning, ///< on the way back
+    Ended,     ///< the match is over
+    Refused,   ///< the match runs, and the player can't come back
+  };
+
+  /** What is known of the match now. */
+  struct ReturnFacts
+  {
+    std::string account;     ///< the signed-in player's FAF id; empty while signing in
+    bool gamesKnown = false; ///< FAF has sent its list of games to this sign-in
+    bool playing = false;    ///< the list has the match as a running game
+    bool keyThere = false;   ///< the seat's private key is on this computer
+    bool returning = false;  ///< this game is on its way back to it, or in it again
+    std::string refused;     ///< why the other players, or FAF, won't have the player back; empty: nobody said so
+    std::string failed;      ///< why the last try to come back failed, when another one may work
+  };
+
+  struct ReturnAnswer
+  {
+    ReturnStage stage = ReturnStage::None;
+    std::string why; ///< Ended, Refused: a sentence for the player; Waiting: why the last try failed, if any
+  };
+
+  [[nodiscard]] ReturnAnswer DecideReturn(const RunningMatch& match, const ReturnFacts& facts);
+
+  /** What the returning game does otherwise than the first time. */
+  struct ReturnLocal
+  {
+    std::uint16_t replayPort = 0; ///< this start's replay relay; 0: no /savereplay
+    bool forceRelay = false;      ///< the new ICE session's forceRelay
+  };
+
+  /** The match's switches for the restarted game: its own again, with /rejoin and this start's replay port. */
+  [[nodiscard]] std::vector<std::string> BuildReturnArgs(const RunningMatch& match, const ReturnLocal& local);
+  /** /rejoin's list of players, "<FAF id>=<place in the order stream>,...": the first sends the recording. */
+  [[nodiscard]] std::string ReturnPeers(const RunningMatch& match);
+  /**
+   * What the game's launcher link gets at once: the ICE servers, who the player is, and the links the lobby once
+   * named. The host's comes first, as JoinGame drops the links made before it.
+   */
+  [[nodiscard]] std::vector<link::LinkMessage>
+  ReturnLinkMessages(const RunningMatch& match, const std::string& iceServersJson);
+
+  /** The players' places from the game's RejoinOffer ("<own>", "<id>=<place>,..."); nothing for another text. */
+  struct SeatPlaces
+  {
+    int own = -1;
+    std::vector<std::pair<std::int64_t, int>> players;
+  };
+  [[nodiscard]] std::optional<SeatPlaces> ReadRejoinOffer(const link::LinkMessage& message);
+
+  /** The private key of `player`'s seat in match `uid` (/rejoinkeyfile), in `folder`: one file for each match. */
+  [[nodiscard]] std::filesystem::path
+  SeatKeyFile(const std::filesystem::path& folder, const std::string& uid, const std::string& player);
+  /** Removes the keys of matches long over: every key file in `folder` older than a day but `keep`. */
+  void DropOldSeatKeys(const std::filesystem::path& folder, const std::filesystem::path& keep);
+} // namespace scfa::online

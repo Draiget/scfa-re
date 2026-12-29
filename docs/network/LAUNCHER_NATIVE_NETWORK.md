@@ -28,9 +28,25 @@ Link states are in the game log (`NETLINK: peer …`).
 
 ## When the game crashes in a match
 
-The game can come back to its match (issue #275), with `/rejoinoffer /rejoinkeyfile <file> /con net_PeerFeatures=1;net_RejoinAccept=1`. Each game writes a new seat key to that file as it begins (`CPeerFeatures::Announce`), and a game restarted with `/rejoin` reads it back to prove its seat; only the public half goes to the other players. The game offers a return (`RejoinOffer`) only when every player's engine announced it can take one. With these on, a player who drops and never comes back is ejected as in the original game.
+The player starts the game again and comes back to the match (issue #275). This works in every FAF match the game itself runs, whether from its in-game launcher or handed over by a FAF client, as long as every player's engine takes a returning player. It is on by default; `net_LauncherRejoin 0` turns it off.
 
-Returning needs whoever holds the player's lobby connection to remember the game's `JoinGame` and `ConnectToPeer` and replay them to the returning game, since the server sends them once. That was the FAF client's GPGNet listener; with the handoff the game holds the connection itself and dies with it. A handed-over game therefore can't come back after its own crash yet; the other players still wait for it as in the original game, and play on without it.
+**While the match runs.** The game's launcher starts the match with `/rejoinoffer /rejoinkeyfile <file>` and sets `net_PeerFeatures` and `net_RejoinAccept` to 1 for that match only. Both go back to what they were when it ends. As the match begins, the game writes a new private key for its seat to that file (`seat_<game>_<player>.key` in the launcher's data folder, one per match); only the public half goes to the other players. Once every player's engine has announced that it takes a returning player, the game names everyone's place in the order stream (`RejoinOffer`). With the original game or an older build of ours in the match that never happens, and a lost player is handled as in the original game.
+
+From the start of the match the launcher keeps a small file, `running_match.json` beside the preferences (`src/online/RunningMatch.h`): FAF's game number, the player, the seat's place and key file, the match's switches, and who the lobby server named in `JoinGame` and `ConnectToPeer`. The server sends those once, so the file is what a restarted game has of them. The file goes when the match ends, when the player leaves it, or when the player gives the seat up. After a crash it is still there.
+
+**The way back** (`src/moho/app/PeerReturn.h`, decided in `src/online/ReturnPlan.h`):
+
+1. The restarted game signs in to FAF's lobby server and waits for its list of games. A match that is no longer listed as playing is over.
+2. It sends `restore_game_session` with the game's number. FAF's server keeps the seat of a player whose connection was lost for as long as the game runs, and passes that game's messages to the new connection from then on. It answers only when it refuses (`game_restore_failed`).
+3. It asks FAF's API for ICE servers again, as for any match, and gives its own launcher link `IceServers`, `CreateLobby`, then the remembered `JoinGame` and `ConnectToPeer`, each link in the role it had. The game never reports `Idle` or `Lobby`: the server would take the running match for a lobby again.
+4. Each side of a link starts it again. The player who offered it first offers again; the other answers a new offer at any time, so a returning player who used to answer waits for the next offer, which comes within about ten seconds of the last one failing.
+5. The game takes its seat (`/rejoin`): it proves the seat with its key to every other player, gets the match's recording and a save from the first of them, and catches up.
+
+It fails, with the reason shown, when a player voted the seat out, the key is gone, FAF no longer counts the player as part of the match, or a player doesn't answer within a minute. Only the last can work on another try. The save loads only in the build that made it, so an update between the crash and the return closes the way back.
+
+The lobby server hears of the match's end only at its proper end. A return that failed says nothing to it, since `GameState Ended` takes the player out of the match for good.
+
+**The replay.** The returned game writes the whole match from its first beat, taking the beats before the return from the recording it got, and sends that to FAF's replay service as a new stream. The stream that broke off at the crash is the shorter one.
 
 ## Telling our exe from the original
 
@@ -140,3 +156,5 @@ No ICE adapter, no GPGNet listener and no message relay for our exe; the origina
 ## Testing
 
 `tests/online/LauncherHandoffTests.cpp` plays a client's side of the handoff. Peer links are covered by `tests/net` and by the multiplayer rig (`tools/seat`, mpemu), which drives test builds.
+
+A crash and a return are covered by `tests/online/ReturnPlanTests.cpp` and, with real games, by the scenarios `2p-return-launcher`, `2p-return-launcher-host`, `3p-return-launcher` and `4p-return-launcher-host` in `tools/scenarios`: a game is killed and started again with nothing about the match on its command line, against a stand-in lobby that gives the seat back as FAF's server does.

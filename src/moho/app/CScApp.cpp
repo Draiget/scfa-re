@@ -67,6 +67,7 @@
 #include "moho/app/CWaitHandleSet.h"
 #include "moho/app/OnlineLauncher.h"
 #include "moho/app/OwnServer.h"
+#include "moho/app/PeerReturn.h"
 #include "moho/app/RendererChoice.h"
 #include "moho/app/SteamStatus.h"
 #include "moho/app/WinApp.h"
@@ -1906,8 +1907,10 @@ void CScApp::Main()
     } else if (failed) {
       scfa::Warnf("REJOIN: refused: %s", failureReason.c_str());
       moho::UI_UpdateRejoinScreen("", -1.0f);
-      moho::WIN_OkBox("Ack!", scfa::STR_Printf("Unable to rejoin the game.\n\n%s", failureReason.c_str()).c_str());
-      (void)moho::UI_StartSplashScreens();
+      if (!moho::PEERRETURN_SetupFailed(failureReason.c_str())) {
+        moho::WIN_OkBox("Ack!", scfa::STR_Printf("Unable to rejoin the game.\n\n%s", failureReason.c_str()).c_str());
+        (void)moho::UI_StartSplashScreens();
+      }
     } else {
       const float progress = moho::REJOIN_SetupProgress();
       moho::UI_UpdateRejoinScreen(progress >= 0.0f ? "transfer" : "connecting", progress);

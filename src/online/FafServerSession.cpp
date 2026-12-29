@@ -153,6 +153,8 @@ namespace scfa::online
 
     /// The request_id of a game_host or game_join, which FAF's message broker names when it refuses the message.
     constexpr const char* kGameRequestId = "scfa-game";
+    /// restore_game_session's own, so that its refusal is told from a game_join's.
+    constexpr const char* kRestoreRequestId = "scfa-restore";
 
     FafGame ReadGame(
       const JsonNode& node
@@ -361,6 +363,7 @@ namespace scfa::online
     mAuthSent = false;
     mKicked = false;
     mGameListReady = false;
+    mAllGamesKnown = false;
     mState = State::Connecting;
     {
       std::lock_guard<std::mutex> lock(mLock);
@@ -462,6 +465,55 @@ namespace scfa::online
       members.emplace_back("password", JsonString(password));
     }
     return Send(JsonObject(std::move(members)));
+  }
+
+  std::expected<void, std::string> FafServerSession::RestoreGame(
+    const std::string& uid
+  )
+  {
+    return Send(JsonObject({
+      {"command", JsonString("restore_game_session")},
+      {"request_id", JsonString(kRestoreRequestId)},
+      {"game_id", JsonDigits(uid)},
+    }));
+  }
+
+  std::string FafServerSession::RestoreRefusal(
+    const JsonNode& message
+  )
+  {
+    const std::string command = message.String("command");
+    if (command == "notice") { // the lobby server's way: a plain notice, known only by its text
+      const std::string text = message.String("text");
+      for (const char* const refusal :
+           {"The game you were connected to no longer exists",
+            "The game you were connected to is no longer available",
+            "You are not part of this game"}) {
+        if (text.starts_with(refusal)) {
+          return text;
+        }
+      }
+      return {};
+    }
+    if (command == "failed_message" && message.String("request_id") == kRestoreRequestId) {
+      const std::string why = message.String("message");
+      return why.empty() ? command : why;
+    }
+    if (command != "game_restore_failed") {
+      return {};
+    }
+    const std::string reason = message.String("reason");
+    for (const auto& [known, text] : {
+           std::pair<const char*, const char*>{"game_not_found", "FAF no longer runs this match."},
+           {"not_in_game", "FAF no longer counts you as a player of this match."},
+           {"player_ended", "The match is over for you: your game had told FAF its result."},
+           {"player_not_ready", "FAF isn't ready to take you back yet. Try again in a moment."},
+         }) {
+      if (reason == known) {
+        return text;
+      }
+    }
+    return "FAF didn't take you back into the match" + (reason.empty() ? std::string(".") : ": " + reason + ".");
   }
 
   void FafServerSession::Run(
@@ -678,6 +730,7 @@ namespace scfa::online
         for (const JsonNode& item : list->items) {
           apply(item);
         }
+        mAllGamesKnown = true;
       } else if (!apply(message)) {
         return;
       }

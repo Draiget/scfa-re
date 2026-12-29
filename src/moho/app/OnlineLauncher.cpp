@@ -39,6 +39,7 @@
 #include "moho/app/LanShare.h"
 #include "moho/app/LauncherPaths.h"
 #include "moho/app/NetworkTray.h"
+#include "moho/app/PeerReturn.h"
 #include "moho/app/SteamStatus.h"
 #include "moho/audio/AudioEngine.h"
 #include "moho/audio/IUserSoundManager.h"
@@ -48,7 +49,9 @@
 #include "moho/lua/CScrLuaInitForm.h"
 #include "moho/lua/CScrLuaObjectFactory.h"
 #include "moho/misc/StartupHelpers.h"
+#include "moho/net/CRejoinFeed.h"
 #include "moho/net/LauncherLink.h"
+#include "moho/net/NetConVars.h"
 #include "moho/net/NetlinkPeers.h"
 #include "moho/net/Common.h"
 #include "moho/net/NetConVars.h"
@@ -711,6 +714,23 @@ namespace
     /// (LAUNCHLINK_AttachInProcess).
     std::shared_ptr<GameLink> link;
     std::unique_ptr<ReplayRelay> relay;
+
+    /// The match in the file the way back is found by (PeerReturn.h): written once the game runs, gone at its proper
+    /// end. In a match the player came back to, the one they came back with.
+    std::optional<scfa::online::RunningMatch> remembered;
+    std::uint64_t notesSeen = 0;        ///< the link's notes the file holds
+    std::vector<std::string> matchArgs; ///< the match's switches, for the file
+    std::string seatKeyFile;            ///< /rejoinkeyfile of this match; empty: no way back (net_LauncherRejoin 0)
+    bool returning = false;             ///< this match is one the player comes back to, or has come back to
+    /// Why the last try to come back to a match (FAF's number) failed, and whether another one can't help.
+    std::string returnFailedUid;
+    std::string returnFailedWhy;
+    bool returnRefused = false;
+    /// The console variables a match with a way back changes, as they were before it.
+    std::vector<std::pair<std::int32_t*, std::int32_t>> varsBefore;
+    bool autotestReturn = false; ///< SCFA_ONLINE_AUTOTEST=return: comes back to the remembered match by itself
+    std::string autotestReturnSaid;
+
     std::unique_ptr<LiveReplayViewer> liveViewer;
     std::future<void> viewerTokenRead;
     std::chrono::steady_clock::time_point liveDeadline;
@@ -827,6 +847,9 @@ namespace
           autotestMapFolder.resize(autotestMapFolder.size() - 6);
         }
         LogLine(("autotest: get the map " + autotestMapFolder + " as a match does, then quit").c_str());
+      } else if (test == "return") {
+        autotestReturn = true;
+        LogLine("autotest: come back to the remembered match");
       } else if (test.starts_with("join:")) {
         autotestMap = "join";
         autotestJoin = true;
@@ -1012,12 +1035,159 @@ namespace
     (void)moho::SCR_LuaDoString("import('/scfa/modules/lua/ui/lobby/reload.lua').ForgetLobby()", state);
   }
 
+  /**
+   * The match lets a player who fell out of it come back, when every player's game does. Announcing what a game
+   * supports also turns the shared saves on (net_SessionSave): those stay as the player has them without this.
+   */
+  void OpenWayBack(
+    Service& s
+  )
+  {
+    if (!s.varsBefore.empty()) {
+      return;
+    }
+    const auto set = [&s](std::int32_t& variable, const std::int32_t value) {
+      s.varsBefore.emplace_back(&variable, variable);
+      variable = value;
+    };
+    if (moho::net_PeerFeatures == 0) {
+      set(moho::net_SessionSave, 0);
+    }
+    set(moho::net_PeerFeatures, 1);
+    set(moho::net_RejoinAccept, 1);
+  }
+
+  void CloseWayBack(
+    Service& s
+  )
+  {
+    for (const auto& [variable, before] : s.varsBefore) {
+      *variable = before;
+    }
+    s.varsBefore.clear();
+    s.seatKeyFile.clear();
+    s.matchArgs.clear();
+    s.returning = false;
+    s.remembered.reset();
+  }
+
+  /** The match ended as matches do: nothing is left to come back to. */
+  void ForgetMatch(
+    Service& s
+  )
+  {
+    if (s.remembered) {
+      scfa::online::ForgetRunningMatch(moho::PEERRETURN_MatchFile());
+      s.remembered.reset();
+      LogLine(("match " + s.launch.uid + ": over, no way back is kept").c_str());
+    }
+    if (!s.seatKeyFile.empty()) {
+      std::error_code ignored;
+      std::filesystem::remove(moho::PathFromUtf8(s.seatKeyFile), ignored);
+    }
+  }
+
+  /** Each frame of a match: the file for the way back follows what the game's link has heard, from the start on. */
+  void RememberMatch(
+    Service& s
+  )
+  {
+    if (s.match != MatchState::Running || s.serverGame || !s.link || s.seatKeyFile.empty()) {
+      return;
+    }
+    const std::uint64_t revision = s.link->NotesRevision();
+    if (revision == s.notesSeen) {
+      return;
+    }
+    s.notesSeen = revision;
+    const scfa::online::GameLinkNotes notes = s.link->Notes();
+    if (notes.over) {
+      ForgetMatch(s);
+      return;
+    }
+    if (!notes.launched) {
+      return;
+    }
+    if (!s.remembered) {
+      scfa::online::RunningMatch match;
+      match.kind = scfa::online::RunningMatch::Kind::Peers;
+      match.key = s.launch.uid;
+      match.account = s.haveMe ? s.me.id : s.lobby.PlayerId();
+      match.login = s.haveMe ? s.me.login : s.auth.UserName();
+      match.map = s.matchMap;
+      for (const FafGame& game : s.lobby.Games()) {
+        if (game.uid == s.launch.uid) {
+          match.title = game.title;
+          match.map = game.mapname; // the host may have changed it in the lobby
+        }
+      }
+      match.startedUnix =
+        std::chrono::duration_cast<std::chrono::seconds>(std::chrono::system_clock::now().time_since_epoch()).count();
+      match.featuredMod = s.launch.featuredMod;
+      match.keyFile = s.seatKeyFile;
+      match.args = s.matchArgs;
+      s.remembered = std::move(match);
+    }
+    s.remembered->source = notes.source;
+    s.remembered->peers = notes.peers;
+    if (const auto saved = scfa::online::SaveRunningMatch(moho::PEERRETURN_MatchFile(), *s.remembered); !saved) {
+      LogLine(("match " + s.launch.uid + ": the way back isn't kept: " + saved.error()).c_str());
+      return;
+    }
+    LogLine(("match " + s.launch.uid + ": the way back is kept" +
+             (s.remembered->CanReturn() ? " (seat " + std::to_string(s.remembered->source) + ", players " +
+                  scfa::online::ReturnPeers(*s.remembered) + ")"
+                                        : std::string(", not open yet")))
+              .c_str());
+  }
+
+  /**
+   * The way back ended before the player was in the match again. FAF hears nothing, unlike AbortMatch: told that the
+   * game ended, it would take the player out of the match for good.
+   */
+  void AbortReturn(
+    Service& s,
+    std::string why,
+    const bool forGood
+  )
+  {
+    s.lobby.SetGameHandler({});
+    moho::REJOIN_CancelSetup();
+    const bool screenUp = moho::LAUNCHLINK_GetPtr() != nullptr;
+    if (screenUp) {
+      moho::LAUNCHLINK_Shutdown();
+    }
+    moho::CFG_ClearLaunchArgs();
+    if (s.link) {
+      s.link->Stop();
+      s.link.reset();
+    }
+    if (s.relay) {
+      s.relay->Stop();
+      s.relay.reset();
+    }
+    CloseWayBack(s);
+    s.returnFailedUid = s.launch.uid;
+    s.returnFailedWhy = why;
+    s.returnRefused = forGood;
+    Fail(s, "You couldn't get back into the match: " + why);
+    if (screenUp) {
+      (void)moho::UI_StartFrontEnd();
+    }
+  }
+
   /** A start that failed half way: everything it began goes, and FAF hears the game is over for this player. */
   void AbortMatch(
     Service& s,
     std::string why
   )
   {
+    if (s.returning) {
+      AbortReturn(s, std::move(why), false);
+      return;
+    }
+    ForgetMatch(s);
+    CloseWayBack(s);
     s.lobby.SetGameHandler({});
     if (moho::LAUNCHLINK_GetPtr()) {
       moho::LAUNCHLINK_Shutdown();
@@ -1062,7 +1232,7 @@ namespace
       LogLine(why.c_str()); // the match is over already (or none: the map test)
       return false;
     }
-    if (s.launch.gameType == "matchmaker") {
+    if (s.launch.gameType == "matchmaker" || s.returning) {
       AbortMatch(s, why);
       return false;
     }
@@ -1232,6 +1402,40 @@ namespace
     return true;
   }
 
+  /** Gets the match's ICE servers, off this thread: iceReady says when. */
+  void AskIceServers(
+    Service& s
+  )
+  {
+    s.iceReady = false;
+    if (s.iceThread.joinable()) {
+      s.iceThread.join();
+    }
+    // Each match asks for its own session; a failed ask must not hand over the last match's TURN servers.
+    s.iceJson = "[]";
+    s.forceRelay = false;
+    s.iceThread = std::thread([&s, uid = s.launch.uid] {
+      // A fresh access token for the API (it lasts an hour), then the game's ICE session (CoturnService.java).
+      const auto token = s.Tokens()();
+      platform::http::Call call;
+      call.url = s.auth.Endpoints().apiUrl + "/ice/session/game/" + uid;
+      call.headers = "Accept: application/json\r\nAuthorization: Bearer " + (token ? *token : std::string()) + "\r\n";
+      long status = 0;
+      std::string body;
+      if (const auto sent = platform::http::Request(call, status, body); sent && status == 200) {
+        if (const auto session = ParseJson(body)) {
+          s.iceJson = body; // the game takes the session object as it is (docs/network/LAUNCHER_NATIVE_NETWORK.md)
+          s.forceRelay = session->Bool("forceRelay");
+        }
+      } else {
+        LogLine(
+          ("no ICE session for game " + uid + " (" + std::to_string(status) + "); the game links without TURN").c_str()
+        );
+      }
+      s.iceReady = true;
+    });
+  }
+
   /** game_launch: the game's files must be the ones this process has mounted; then its ICE servers, off this thread. */
   void BeginLaunch(
     Service& s,
@@ -1262,51 +1466,22 @@ namespace
     if (!BeginMatchMap(s)) {
       return;
     }
-    s.iceReady = false;
-    if (s.iceThread.joinable()) {
-      s.iceThread.join();
-    }
-    // Each match asks for its own session; a failed ask must not hand over the last match's TURN servers.
-    s.iceJson = "[]";
-    s.forceRelay = false;
-    s.iceThread = std::thread([&s, uid = s.launch.uid] {
-      // A fresh access token for the API (it lasts an hour), then the game's ICE session (CoturnService.java).
-      const auto token = s.Tokens()();
-      platform::http::Call call;
-      call.url = s.auth.Endpoints().apiUrl + "/ice/session/game/" + uid;
-      call.headers = "Accept: application/json\r\nAuthorization: Bearer " + (token ? *token : std::string()) + "\r\n";
-      long status = 0;
-      std::string body;
-      if (const auto sent = platform::http::Request(call, status, body); sent && status == 200) {
-        if (const auto session = ParseJson(body)) {
-          s.iceJson = body; // the game takes the session object as it is (docs/network/LAUNCHER_NATIVE_NETWORK.md)
-          s.forceRelay = session->Bool("forceRelay");
-        }
-      } else {
-        LogLine(
-          ("no ICE session for game " + uid + " (" + std::to_string(status) + "); the game links without TURN").c_str()
-        );
-      }
-      s.iceReady = true;
-    });
+    AskIceServers(s);
   }
 
-  /** On the main thread: the match's switches, its launcher link side and replay relay, then FAF's launcher link lobby.
-   */
-  void StartMatch(
+  /** Where the game's messages go: FAF's lobby. */
+  GameLink::ToLobby MessagesToLobby(
     Service& s
   )
   {
-    s.link = std::make_shared<GameLink>();
-    s.link->SetLog(LogLine);
-    GameLinkSettings link;
-    link.login = s.haveMe ? s.me.login : s.auth.UserName();
-    link.playerId = s.haveMe ? platform::ReadInt(s.me.id.c_str()) : 0;
-    link.initMode = s.launch.initMode;
-    link.iceServersJson = s.iceJson;
-    s.link->Start(link, [&s](const JsonNode& message) {
+    return [&s](const JsonNode& message) {
       (void)s.lobby.Send(message);
-    }, [](const scfa::online::link::LinkMessage& message) {
+    };
+  }
+
+  GameLink::ToGame MessagesToGame()
+  {
+    return [](const scfa::online::link::LinkMessage& message) {
       fa::vector<moho::SNetCommandArg> args;
       for (const scfa::online::link::LinkArg& arg : message.args) {
         if (arg.kind == scfa::online::link::LinkArg::Kind::Int) {
@@ -1316,13 +1491,26 @@ namespace
         }
       }
       moho::LAUNCHLINK_FromLauncher(message.command.c_str(), args);
-    });
+    };
+  }
+
+  /** The lobby's messages for the game go to the match's link from now on. */
+  void TakeLobbyGameMessages(
+    Service& s
+  )
+  {
     s.lobby.SetGameHandler([weak = std::weak_ptr<GameLink>(s.link)](const JsonNode& message) {
       if (const std::shared_ptr<GameLink> game = weak.lock()) {
         game->FromLobby(message); // the lobby's thread: the match may have ended meanwhile
       }
     });
+  }
 
+  /** The relay of the match's replay to FAF; its port for the game's /savereplay, 0 without one. */
+  std::uint16_t StartReplayRelay(
+    Service& s
+  )
+  {
     ReplayRelaySettings relaySettings;
     const FafServerSessionSettings lobbySettings = GameLobbySettings(); // the chosen server's
     relaySettings.userServiceUrl = lobbySettings.userServiceUrl;
@@ -1350,14 +1538,14 @@ namespace
     if (replayPort) {
       s.relay->Start(s.Tokens());
     }
+    return replayPort ? *replayPort : std::uint16_t{0};
+  }
 
-    LaunchLocal local;
-    local.replayPort = replayPort ? *replayPort : 0;
-    local.initFile = s.realInit;
-    local.forceRelay = s.forceRelay;
-    moho::CFG_SetLaunchArgs(BuildLaunchArgs(s.launch, s.haveMe ? &s.me : nullptr, local));
-
-    // The game's launcher link, with this launcher as its other end in this process (no socket).
+  /** The game's launcher link, with this launcher as its other end in this process (no socket). */
+  std::expected<void, std::string> AttachGameLink(
+    Service& s
+  )
+  {
     try {
       moho::LAUNCHLINK_AttachInProcess(
         [weak = std::weak_ptr<GameLink>(s.link)](const char* const name, const fa::vector<moho::SNetCommandArg>& args) {
@@ -1376,7 +1564,47 @@ namespace
       }
       );
     } catch (const std::exception& exception) {
-      AbortMatch(s, std::string("the game's launcher link: ") + exception.what());
+      return std::unexpected(std::string("the game's launcher link: ") + exception.what());
+    }
+    return {};
+  }
+
+  /** On the main thread: the match's switches, its launcher link side and replay relay, then FAF's launcher link lobby.
+   */
+  void StartMatch(
+    Service& s
+  )
+  {
+    s.link = std::make_shared<GameLink>();
+    s.link->SetLog(LogLine);
+    GameLinkSettings link;
+    link.login = s.haveMe ? s.me.login : s.auth.UserName();
+    link.playerId = s.haveMe ? std::atoi(s.me.id.c_str()) : 0;
+    link.initMode = s.launch.initMode;
+    link.iceServersJson = s.iceJson;
+    s.link->Start(link, MessagesToLobby(s), MessagesToGame());
+    TakeLobbyGameMessages(s);
+
+    CloseWayBack(s);
+    s.notesSeen = 0;
+    if (moho::net_LauncherRejoin != 0) {
+      const std::filesystem::path folder = DataFolder();
+      const std::filesystem::path key = scfa::online::SeatKeyFile(folder, s.launch.uid, std::to_string(link.playerId));
+      scfa::online::DropOldSeatKeys(folder, key);
+      s.seatKeyFile = moho::PathToUtf8(key);
+      OpenWayBack(s);
+    }
+
+    LaunchLocal local;
+    local.replayPort = StartReplayRelay(s);
+    local.initFile = s.realInit;
+    local.forceRelay = s.forceRelay;
+    local.seatKeyFile = s.seatKeyFile;
+    s.matchArgs = BuildLaunchArgs(s.launch, s.haveMe ? &s.me : nullptr, local);
+    moho::CFG_SetLaunchArgs(s.matchArgs);
+
+    if (const auto attached = AttachGameLink(s); !attached) {
+      AbortMatch(s, attached.error());
       return;
     }
     LuaPlus::LuaState* const state = moho::USER_GetLuaState();
@@ -1393,6 +1621,37 @@ namespace
     s.match = MatchState::Running;
     s.matchMessage = "In the game";
     LogLine(("match " + s.launch.uid + " started in this process").c_str());
+  }
+
+  /**
+   * On the main thread: into the running match again. The game asks the other players' games for its seat
+   * (REJOIN_BeginSetup); the program's frame starts the session once they have sent it (REJOIN_PollSetup).
+   */
+  void StartReturn(
+    Service& s
+  )
+  {
+    const scfa::online::RunningMatch match = *s.remembered;
+    scfa::online::ReturnLocal local;
+    local.replayPort = StartReplayRelay(s);
+    local.forceRelay = s.forceRelay;
+    s.matchArgs = scfa::online::BuildReturnArgs(match, local);
+    moho::CFG_SetLaunchArgs(s.matchArgs);
+    OpenWayBack(s);
+    if (const auto attached = AttachGameLink(s); !attached) {
+      AbortReturn(s, attached.error(), false);
+      return;
+    }
+    s.link->SendReturn(match, s.iceJson);
+    const auto begun = moho::REJOIN_BeginSetup(scfa::online::ReturnPeers(match).c_str(), match.source, 0);
+    if (!begun) {
+      AbortReturn(s, begun.error().c_str(), false);
+      return;
+    }
+    (void)moho::UI_StartRejoinScreen();
+    s.match = MatchState::Running;
+    s.matchMessage = "Coming back to the match";
+    LogLine(("match " + match.key + ": asking the other players for seat " + std::to_string(match.source)).c_str());
   }
 
   /** On the main thread, once no session runs: the match's pieces go, and the launcher opens again. */
@@ -1424,6 +1683,8 @@ namespace
       }
       return;
     }
+    ForgetMatch(s);
+    CloseWayBack(s);
     s.lobby.SetGameHandler({});
     SendGameEnded(s);
     moho::LAUNCHLINK_Shutdown();
@@ -1453,6 +1714,34 @@ namespace
       // defaults).
       moho::CON_Execute("ren_Oblivion false");
       moho::CON_Execute("ren_Ui true");
+    }
+  }
+
+  /** SCFA_ONLINE_AUTOTEST=return (a test hook): takes the way back as the launcher's button does, once it is open. */
+  void PollReturnTest(
+    Service& s
+  )
+  {
+    if (!s.autotestReturn || s.lobby.GetState() != FafServerSession::State::SignedIn || !s.lobby.AllGamesKnown()) {
+      return;
+    }
+    const auto match = scfa::online::LoadRunningMatch(moho::PEERRETURN_MatchFile());
+    if (!match) {
+      return;
+    }
+    const moho::SReturnState state = moho::PEERRETURN_State(*match);
+    const char* const names[] = {"none", "waiting", "returning", "ended", "refused"};
+    std::string text = std::string(names[static_cast<int>(state.stage)]) + (state.why.empty() ? "" : ": " + state.why);
+    if (text != s.autotestReturnSaid) {
+      LogLine(("autotest: match " + match->key + " " + text).c_str());
+      s.autotestReturnSaid = std::move(text);
+    }
+    if (
+      state.stage == moho::SReturnState::EStage::Waiting && s.returnFailedUid.empty() && s.match == MatchState::Idle
+    ) {
+      const auto begun = moho::PEERRETURN_Begin(*match);
+      LogLine(begun ? "autotest: coming back" : ("autotest: can't come back: " + begun.error()).c_str());
+      s.autotestReturn = begun.has_value();
     }
   }
 
@@ -5613,6 +5902,7 @@ void moho::ONLINE_Frame()
     static const bool autotest = TestSetting(SCFA_ENV("ONLINE_AUTOTEST")).starts_with("host:") ||
       TestSetting(SCFA_ENV("ONLINE_AUTOTEST")).starts_with("join:") ||
       TestSetting(SCFA_ENV("ONLINE_AUTOTEST")).starts_with("map:") ||
+      TestSetting(SCFA_ENV("ONLINE_AUTOTEST")) == "return" ||
       TestSetting(SCFA_ENV("ONLINE_AUTOTEST")).starts_with("server:");
     // A launcher's handoff (`/scfahandoff`, answered only when the startup check allowed it) starts it too.
     static const bool handoff = moho::CFG_GetArgOption("/scfahandoff", 2, nullptr);
@@ -5838,6 +6128,11 @@ void moho::ONLINE_Frame()
       s.partyMembers.clear();
       s.partyNote = "You were removed from the party.";
       LogLine("party: removed from the party");
+    } else if (std::string back = FafServerSession::RestoreRefusal(message); !back.empty()) {
+      LogLine(("FAF won't give the match back: " + back).c_str());
+      if (s.returning && (s.match == MatchState::Preparing || moho::REJOIN_SetupPending())) {
+        AbortReturn(s, std::move(back), message.String("reason") != "player_not_ready");
+      }
     } else if (std::string why = FafServerSession::GameRefusal(message); !why.empty()) {
       s.refusal = std::move(why);
       LogLine(("FAF refused: " + s.refusal).c_str());
@@ -5879,9 +6174,15 @@ void moho::ONLINE_Frame()
       if (s.iceThread.joinable()) {
         s.iceThread.join();
       }
-      StartMatch(s);
+      if (s.returning) {
+        StartReturn(s);
+      } else {
+        StartMatch(s);
+      }
     }
   }
+  RememberMatch(s);
+  PollReturnTest(s);
   if (s.match == MatchState::Ending && moho::WLD_GetActiveSession() == nullptr) {
     FinishMatch(s);
   }
@@ -6072,6 +6373,10 @@ bool moho::ONLINE_ReturnToLauncherInsteadOfQuitting()
   if (s.match != MatchState::Running) {
     return false;
   }
+  if (moho::REJOIN_SetupPending()) {
+    AbortReturn(s, "you left before the other players had answered.", false);
+    return true;
+  }
   s.match = MatchState::Ending;
   s.endedFromLobby = moho::WLD_GetActiveSession() == nullptr;
   if (!s.endedFromLobby) {
@@ -6085,6 +6390,111 @@ bool moho::ONLINE_ReturnToLauncherInsteadOfQuitting()
       state
     );
   }
+  return true;
+}
+
+scfa::online::ReturnFacts moho::ONLINE_ReturnFacts(
+  const scfa::online::RunningMatch& match
+)
+{
+  scfa::online::ReturnFacts facts;
+  if (!gService) {
+    return facts;
+  }
+  const Service& s = *gService;
+  facts.account = s.lobby.GetState() == FafServerSession::State::SignedIn ? s.lobby.PlayerId() : std::string();
+  facts.gamesKnown = s.lobby.AllGamesKnown();
+  for (const FafGame& game : s.lobby.Games()) {
+    facts.playing = facts.playing || (game.uid == match.key && game.state == "playing");
+  }
+  facts.returning = s.returning && s.launch.uid == match.key &&
+    (s.match == MatchState::Preparing || s.match == MatchState::Running || s.match == MatchState::Ending);
+  if (s.returnFailedUid == match.key) {
+    (s.returnRefused ? facts.refused : facts.failed) = s.returnFailedWhy;
+  }
+  return facts;
+}
+
+std::expected<void, std::string> moho::ONLINE_BeginReturn(
+  const scfa::online::RunningMatch& match
+)
+{
+  Service& s = TheService();
+  if (s.lobby.GetState() != FafServerSession::State::SignedIn || !s.lobby.AllGamesKnown()) {
+    return std::unexpected(std::string("The game isn't connected to FAF yet."));
+  }
+  if (s.match != MatchState::Idle && s.match != MatchState::Failed) {
+    return std::unexpected(std::string("Another match runs in this game."));
+  }
+  const std::string wanted = "init_" + match.featuredMod + ".lua";
+  if (!s.realInit.empty() && Lower(PathToUtf8(PathFromUtf8(s.realInit).filename())) != Lower(wanted)) {
+    return std::unexpected(
+      "This match uses FAF's " + match.featuredMod + " files. Start the game with /init " + wanted +
+      " to go back to it."
+    );
+  }
+  ForgetLastAnswer(s);
+  s.returnFailedUid.clear();
+  s.returnFailedWhy.clear();
+  s.returnRefused = false;
+  s.launch = GameLaunch{};
+  s.launch.uid = match.key;
+  s.launch.featuredMod = match.featuredMod;
+  s.launch.mapName = match.map;
+  s.match = MatchState::Preparing;
+  s.matchMessage = "Coming back to the match";
+  s.matchProblem.clear();
+  s.serverGame = false;
+  s.returning = true;
+  s.remembered = match;
+  s.seatKeyFile = match.keyFile;
+  s.notesSeen = 0;
+
+  // The link first: the other players' games keep asking for a new connection, and the first of it may come at once.
+  s.link = std::make_shared<GameLink>();
+  s.link->SetLog(LogLine);
+  GameLinkSettings link;
+  link.login = match.login;
+  link.playerId = std::atoi(match.account.c_str());
+  s.link->StartReturn(link, match, MessagesToLobby(s), MessagesToGame());
+  TakeLobbyGameMessages(s);
+  if (const auto asked = s.lobby.RestoreGame(match.key); !asked) {
+    AbortReturn(s, asked.error(), false);
+    return std::unexpected(asked.error());
+  }
+  LogLine(("match " + match.key + ": asked FAF for the way back").c_str());
+  if (!BeginMatchMap(s)) {
+    return std::unexpected(s.matchMessage);
+  }
+  AskIceServers(s);
+  return {};
+}
+
+void moho::ONLINE_ForgetReturn(
+  const scfa::online::RunningMatch& match
+)
+{
+  if (gService && gService->returning && gService->launch.uid == match.key) {
+    return; // the player is on the way back, or in the match
+  }
+  scfa::online::ForgetRunningMatch(PEERRETURN_MatchFile());
+  if (!match.keyFile.empty()) {
+    std::error_code ignored;
+    std::filesystem::remove(PathFromUtf8(match.keyFile), ignored);
+  }
+  if (gService && gService->returnFailedUid == match.key) {
+    gService->returnFailedUid.clear();
+  }
+}
+
+bool moho::ONLINE_ReturnFailed(
+  const std::string& why
+)
+{
+  if (!gService || !gService->returning) {
+    return false;
+  }
+  AbortReturn(*gService, why, REJOIN_SeatRefused());
   return true;
 }
 
@@ -6164,6 +6574,10 @@ void moho::ONLINE_Shutdown()
   if (gService && gService->match != MatchState::Idle && gService->match != MatchState::Failed) {
     gService->lobby.SetGameHandler({});
     moho::CFG_ClearLaunchArgs();
+    if (!gService->returning || moho::WLD_GetActiveSession() != nullptr) {
+      ForgetMatch(*gService); // the player closed the game in the match, and left it with that
+    }
+    CloseWayBack(*gService);
   }
   gService.reset();
 }
