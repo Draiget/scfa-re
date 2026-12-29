@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-29",
   "previous": "2026.12.006",
-  "commit": "f15e679cdaec5c53bcdc2541b912dc226e8ae080",
+  "commit": "282a5695ecf224f6c65986c57d19b4bafb6f92ba",
   "areas": [
     {
       "name": "Speed",
@@ -517,6 +517,13 @@
           "text": "The game's process no longer stays behind now and then after you quit.",
           "commits": [
             "896a15aab"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "The installer no longer stops with \"HTTP 403\" when GitHub limits your network: it gets the release another way, and if that fails too it says what to do.",
+          "commits": [
+            "282a5695e"
           ]
         }
       ]
