@@ -213,7 +213,7 @@ retentry: // resuming: the frame is already set up
 
 lean_hook: // LuaExecute's line and count hooks, for the instruction just fetched (only while one is set)
   if constexpr (kWatched) {
-    if (lua::script_watch::detail::gStopWanted.load(std::memory_order_relaxed)) {
+    if (lua::script_watch::StopWanted()) {
       SCFA_LEAN_SAVEPC();
       lua::script_watch::Stop(L); // an error, or nothing
     }

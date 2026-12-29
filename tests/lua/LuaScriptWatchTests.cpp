@@ -5,6 +5,7 @@
 
 #include "LuaTestSupport.h"
 
+#include "lua/LuaPrimitives.h"
 #include "lua/LuaScriptWatch.h"
 #include "platform/ThreadUsage.h"
 
@@ -98,7 +99,7 @@ namespace
     ExpectStopped("local a = 1\nrepeat a = a * 1 until a == 2", 2);
     ExpectStopped("\n\nfor i = 1, 2, 0.00000001 do end", 3);
     ExpectStopped("local t = {}\nwhile true do t.x = 1 t[1] = t.x end", 2);
-    ExpectStopped("local function f(x) return x end\nwhile true do\nf(1) end", 3);
+    ExpectStopped("\nlocal function f(x) return x end while true do f(1) end", 2);
     ExpectStopped("local function f() return 1 end local function g()\nreturn g() end\ng()", 2);
     ExpectStopped("while true do local s = 'a' .. 'b' end", 1);
     ExpectStopped("while true do type(1) end", 1); // an engine function that the interpreter runs in place
@@ -124,6 +125,45 @@ namespace
   )
   {
     ExpectStopped("local function f()\nwhile true do end end\nwhile true do pcall(f) end", 3);
+  }
+
+  TEST_F(
+    LuaScriptWatch,
+    AThreadThatLoadsAGameIsWatchedBesideTheInterface
+  )
+  {
+    for (const bool tail : {false, true}) {
+      moho::lua_TailDispatch = tail;
+      const std::uint32_t before = lua::script_watch::Stops();
+      std::string error;
+      std::uint32_t loadingStops = 0;
+      bool watchedAfter = true;
+      std::thread loading([&] {
+        const std::string source = "local a = 1\nwhile true do a = a + 1 end";
+        LuaPlus::LuaState other(LuaPlus::LuaState::LIB_BASE);
+        lua_State* const loader = other.GetCState();
+        {
+          const lua::script_watch::LoadingScope scope(loader);
+          const std::uint32_t loadingBefore = lua::script_watch::Stops();
+          if (
+            luaL_loadbuffer(loader, source.c_str(), source.size(), "=test") == 0 && LuaCallProtected(loader, 0, 0) != 0
+          ) {
+            error = lua_tostring(loader, -1);
+          }
+          loadingStops = lua::script_watch::Stops() - loadingBefore;
+        }
+        watchedAfter = lua::script_watch::Watching(loader);
+      });
+      // Long enough to run beside the loop above, and in many short calls: none of them is ended for it.
+      for (int round = 0; round < 200; ++round) {
+        EXPECT_EQ(Num("local n = 0 for i = 1, 20000 do n = n + 1 end return n"), 20000.0);
+      }
+      loading.join();
+      EXPECT_TRUE(Contains(error, "test(2): stopped")) << error;
+      EXPECT_EQ(loadingStops, 1u);
+      EXPECT_FALSE(watchedAfter);
+      EXPECT_EQ(lua::script_watch::Stops(), before);
+    }
   }
 
   TEST_F(

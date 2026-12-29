@@ -118,7 +118,7 @@ static constexpr auto kLeanTailWatchedTargets = [] {
   targets[kOpTailCall] = &LeanTailWatchedCall;
   return targets;
 }();
-static const void* gLeanTailWatched = nullptr; // set by LuaExecuteWatched, on the interface's thread
+static constinit thread_local const void* gLeanTailWatched = nullptr; // set by LuaExecuteWatched
 
 #define SCFA_LEAN_NEXT()                                                                                               \
   do {                                                                                                                 \

@@ -42,9 +42,7 @@ namespace lua::script_watch
 {
   namespace detail
   {
-    constinit SPlace gPlace;
-    constinit std::atomic<bool> gStopWanted{false};
-    constinit thread_local bool tIsScriptThread = false;
+    constinit thread_local SThread* tThread = nullptr;
   } // namespace detail
 
   namespace
@@ -75,22 +73,39 @@ namespace lua::script_watch
       void* stop = nullptr;
     };
 
-    std::mutex sMutex; // the tables, and which way they point
-    std::array<STable, 4> sTables;
-    std::size_t sTableCount = 0;
-    std::atomic<std::uint64_t> sStopCall{0}; // the call that has to end
-    std::atomic<std::uint32_t> sStops{0};
-    std::atomic<std::uint32_t> sStrikes{0};
-    std::atomic<Clock::rep> sLastStop{0};
-    std::atomic<Clock::rep> sWatchedSince{0};
+    struct SWatched : detail::SThread
+    {
+      std::mutex mutex; // the tables, and which way they point
+      std::array<STable, 4> tables;
+      std::size_t tableCount = 0;
+      std::atomic<std::uint64_t> stopCall{0}; // the call that has to end
+      std::uint64_t said = 0;                 // the last call that was ended; the thread's own
+      std::atomic<std::uint32_t> stops{0};
+      std::atomic<std::uint32_t> strikes{0};
+      std::atomic<Clock::rep> lastStop{0};
+      std::atomic<Clock::rep> watchedSince{0};
+      bool loads = false; // builds a game's interface, which is allowed its longer time from start to end
+    };
 
-    // Under sMutex.
+    [[clang::no_destroy]] SWatched sInterface; // its watcher looks until the program is gone
+    SWatched sLoading;                         // of the one LoadingScope there is at a time
+    std::atomic<bool> sInterfaceIsWatched{false};
+    std::atomic<bool> sLoadingIsWatched{false};
+
+    /** This thread's, which has to be watched. */
+    [[nodiscard]] SWatched& ThisThread() noexcept
+    {
+      return static_cast<SWatched&>(*detail::tThread);
+    }
+
+    // Under its mutex.
     void PointTables(
+      SWatched& thread,
       const bool toStop
     ) noexcept
     {
-      for (std::size_t index = 0; index < sTableCount; ++index) {
-        STable& table = sTables[index];
+      for (std::size_t index = 0; index < thread.tableCount; ++index) {
+        STable& table = thread.tables[index];
         for (int code = 0; code < kJumpTableSize; ++code) {
           std::atomic_ref<void*>(table.live[code])
             .store(toStop ? table.stop : table.plain[code], std::memory_order_relaxed);
@@ -99,87 +114,33 @@ namespace lua::script_watch
     }
 
     void WantStop(
+      SWatched& thread,
       const std::uint64_t call
     )
     {
-      const std::lock_guard lock(sMutex);
-      sStopCall.store(call, std::memory_order_relaxed);
-      detail::gStopWanted.store(true, std::memory_order_release);
-      PointTables(true);
+      const std::lock_guard lock(thread.mutex);
+      thread.stopCall.store(call, std::memory_order_relaxed);
+      thread.stopWanted.store(true, std::memory_order_release);
+      PointTables(thread, true);
     }
 
-    [[nodiscard]] double Limit()
+    [[nodiscard]] double Limit(
+      SWatched& thread
+    )
     {
       const double seconds = moho::ui_ScriptSeconds;
       const auto now = Clock::now().time_since_epoch().count();
-      if (now - sWatchedSince.load(std::memory_order_relaxed) < Clock::duration(kStartTime).count()) {
+      if (
+        thread.loads || now - thread.watchedSince.load(std::memory_order_relaxed) < Clock::duration(kStartTime).count()
+      ) {
         return seconds * kStartFactor;
       }
-      if (now - sLastStop.load(std::memory_order_relaxed) > Clock::duration(kStrikeTime).count()) {
-        sStrikes.store(0, std::memory_order_relaxed);
+      if (now - thread.lastStop.load(std::memory_order_relaxed) > Clock::duration(kStrikeTime).count()) {
+        thread.strikes.store(0, std::memory_order_relaxed);
       }
-      const double halved = seconds / static_cast<double>(1u << sStrikes.load(std::memory_order_relaxed));
+      const double halved = seconds / static_cast<double>(1u << thread.strikes.load(std::memory_order_relaxed));
       return std::max(halved, std::min(seconds, kLeastSeconds));
     }
-
-    /** The thread that looks: it only adds up time and points the jump tables, and never touches a Lua state. */
-    class Watcher
-    {
-    public:
-      explicit Watcher(
-        platform::ThreadClock clock
-      )
-        : mClock(std::move(clock))
-        , mThread([this] {
-          Run();
-        })
-      {}
-
-      ~Watcher()
-      {
-        {
-          const std::lock_guard lock(mStopMutex);
-          mStop = true;
-        }
-        mWake.notify_all();
-        mThread.join();
-      }
-
-      Watcher(const Watcher&) = delete;
-      Watcher& operator=(const Watcher&) = delete;
-
-    private:
-      void Run()
-      {
-        std::uint64_t call = 0;
-        double busy = 0.0;
-        double cpuBefore = mClock.Seconds();
-        std::unique_lock lock(mStopMutex);
-        while (!mWake.wait_for(lock, kLook, [this] {
-          return mStop;
-        })) {
-          const double cpu = mClock.Seconds();
-          const double spent = std::clamp(cpu - cpuBefore, 0.0, kMostPerLook);
-          cpuBefore = cpu;
-          const std::uint64_t callNow = detail::gPlace.call.load(std::memory_order_relaxed);
-          if (detail::gPlace.depth.load(std::memory_order_relaxed) == 0 || callNow != call) {
-            call = callNow;
-            busy = 0.0;
-            continue;
-          }
-          busy += detail::gPlace.inEngineFunction.load(std::memory_order_relaxed) ? spent * kEngineShare : spent;
-          if (moho::ui_ScriptSeconds > 0.0f && busy > Limit()) {
-            WantStop(call); // again at each look, as long as this call goes on
-          }
-        }
-      }
-
-      platform::ThreadClock mClock;
-      std::mutex mStopMutex;
-      std::condition_variable mWake;
-      bool mStop = false;
-      std::thread mThread; // last: it uses the rest
-    };
 
     /** Where the script is and who called it, one line each. */
     [[nodiscard]] std::string Places(
@@ -205,22 +166,107 @@ namespace lua::script_watch
     }
   } // namespace
 
+  /** The thread that looks: it only adds up time and points the jump tables, and never touches a Lua state. */
+  class Watcher
+  {
+  public:
+    /** Looks at the thread that makes it, whose record is `thread`. */
+    explicit Watcher(
+      SWatched& thread
+    )
+      : mWatched(thread)
+      , mClock(platform::ThreadClock::OfThisThread())
+      , mThread([this] {
+        Run();
+      })
+    {}
+
+    ~Watcher()
+    {
+      {
+        const std::lock_guard lock(mStopMutex);
+        mStop = true;
+      }
+      mWake.notify_all();
+      mThread.join();
+    }
+
+    Watcher(const Watcher&) = delete;
+    Watcher& operator=(const Watcher&) = delete;
+
+  private:
+    void Run()
+    {
+      std::uint64_t call = 0;
+      double busy = 0.0;
+      double cpuBefore = mClock.Seconds();
+      std::unique_lock lock(mStopMutex);
+      while (!mWake.wait_for(lock, kLook, [this] {
+        return mStop;
+      })) {
+        const double cpu = mClock.Seconds();
+        const double spent = std::clamp(cpu - cpuBefore, 0.0, kMostPerLook);
+        cpuBefore = cpu;
+        const std::uint64_t callNow = mWatched.call.load(std::memory_order_relaxed);
+        if (mWatched.depth.load(std::memory_order_relaxed) == 0 || callNow != call) {
+          call = callNow;
+          busy = 0.0;
+          continue;
+        }
+        busy += mWatched.inEngineFunction.load(std::memory_order_relaxed) ? spent * kEngineShare : spent;
+        if (moho::ui_ScriptSeconds > 0.0f && busy > Limit(mWatched)) {
+          WantStop(mWatched, call); // again at each look, as long as this call goes on
+        }
+      }
+    }
+
+    SWatched& mWatched;
+    platform::ThreadClock mClock;
+    std::mutex mStopMutex;
+    std::condition_variable mWake;
+    bool mStop = false;
+    std::thread mThread; // last: it uses the rest
+  };
+
   void WatchThisThread()
   {
-    static const std::unique_ptr<Watcher> sWatcher = [] {
-      detail::tIsScriptThread = true;
-      return std::make_unique<Watcher>(platform::ThreadClock::OfThisThread());
+    [[clang::no_destroy]] static const std::unique_ptr<Watcher> sWatcher = [] {
+      detail::tThread = &sInterface;
+      sInterfaceIsWatched.store(true);
+      return std::make_unique<Watcher>(sInterface);
     }();
+  }
+
+  LoadingScope::LoadingScope(
+    lua_State* const state
+  )
+  {
+    if (detail::tThread != nullptr || !sInterfaceIsWatched.load() || sLoadingIsWatched.exchange(true)) {
+      return;
+    }
+    sLoading.loads = true;
+    detail::tThread = &sLoading;
+    mWatcher = std::make_unique<Watcher>(sLoading);
+    Watch(state);
+  }
+
+  LoadingScope::~LoadingScope()
+  {
+    if (mWatcher) {
+      mWatcher.reset();
+      detail::tThread = nullptr;
+      sLoadingIsWatched.store(false);
+    }
   }
 
   void Watch(
     lua_State* const state
   )
   {
-    if (state == nullptr || !detail::tIsScriptThread) {
+    if (state == nullptr || detail::tThread == nullptr) {
       return;
     }
-    sWatchedSince.store(Clock::now().time_since_epoch().count(), std::memory_order_relaxed);
+    ThisThread().watchedSince.store(Clock::now().time_since_epoch().count(), std::memory_order_relaxed);
     state->l_G->hookmask |= kWatchedBit;
   }
 
@@ -228,7 +274,7 @@ namespace lua::script_watch
     const lua_State* const state
   ) noexcept
   {
-    return (state->l_G->hookmask & kWatchedBit) != 0 && detail::tIsScriptThread && moho::ui_ScriptSeconds > 0.0f;
+    return (state->l_G->hookmask & kWatchedBit) != 0 && detail::tThread != nullptr && moho::ui_ScriptSeconds > 0.0f;
   }
 
   void* const* JumpTable(
@@ -236,21 +282,22 @@ namespace lua::script_watch
     void* const stop
   )
   {
-    // Only the interface's thread adds a table, and it is the one that asks, so it looks without the lock.
-    for (std::size_t index = 0; index < sTableCount; ++index) {
-      if (sTables[index].plain == plain) {
-        return sTables[index].live.data();
+    // Only the watched thread adds a table, and it is the one that asks, so it looks without the lock.
+    SWatched& thread = ThisThread();
+    for (std::size_t index = 0; index < thread.tableCount; ++index) {
+      if (thread.tables[index].plain == plain) {
+        return thread.tables[index].live.data();
       }
     }
-    const std::lock_guard lock(sMutex);
-    if (sTableCount == sTables.size()) {
+    const std::lock_guard lock(thread.mutex);
+    if (thread.tableCount == thread.tables.size()) {
       return plain; // not watched, which no form of the interpreter comes to
     }
-    STable& table = sTables[sTableCount];
+    STable& table = thread.tables[thread.tableCount];
     std::copy_n(plain, kJumpTableSize, table.live.begin());
     table.plain = plain;
     table.stop = stop;
-    ++sTableCount;
+    ++thread.tableCount;
     return table.live.data();
   }
 
@@ -258,27 +305,30 @@ namespace lua::script_watch
     lua_State* const state
   )
   {
-    static std::uint64_t sSaid = 0; // the interface's thread alone gets here
-    const std::uint64_t call = detail::gPlace.call.load(std::memory_order_relaxed);
+    SWatched& thread = ThisThread();
+    const std::uint64_t call = thread.call.load(std::memory_order_relaxed);
     bool ends = false;
     {
-      const std::lock_guard lock(sMutex);
-      ends = detail::gStopWanted.load(std::memory_order_acquire) && sStopCall.load(std::memory_order_relaxed) == call;
+      const std::lock_guard lock(thread.mutex);
+      ends =
+        thread.stopWanted.load(std::memory_order_acquire) && thread.stopCall.load(std::memory_order_relaxed) == call;
       // The first error leaves whoever catches it time to clean up. A second in the same call was caught inside a loop,
       // which would start the same again for ever: from then on every step fails until the whole call is over.
-      if (!ends || call != sSaid) {
-        detail::gStopWanted.store(false, std::memory_order_relaxed);
-        PointTables(false);
+      if (!ends || call != thread.said) {
+        thread.stopWanted.store(false, std::memory_order_relaxed);
+        PointTables(thread, false);
       }
     }
     if (!ends) {
       return; // that call came back by itself in the meantime
     }
-    if (call != sSaid) {
-      sSaid = call;
-      sStops.fetch_add(1, std::memory_order_relaxed);
-      sStrikes.store(std::min(sStrikes.load(std::memory_order_relaxed) + 1u, kMostStrikes), std::memory_order_relaxed);
-      sLastStop.store(Clock::now().time_since_epoch().count(), std::memory_order_relaxed);
+    if (call != thread.said) {
+      thread.said = call;
+      thread.stops.fetch_add(1, std::memory_order_relaxed);
+      thread.strikes.store(
+        std::min(thread.strikes.load(std::memory_order_relaxed) + 1u, kMostStrikes), std::memory_order_relaxed
+      );
+      thread.lastStop.store(Clock::now().time_since_epoch().count(), std::memory_order_relaxed);
       // Here too, because a script can catch the error and say nothing.
       scfa::Warnf(
         "An interface script did not come back and was stopped (ui_ScriptSeconds %g). It was at:%s",
@@ -291,6 +341,6 @@ namespace lua::script_watch
 
   std::uint32_t Stops() noexcept
   {
-    return sStops.load(std::memory_order_relaxed);
+    return detail::tThread != nullptr ? ThisThread().stops.load(std::memory_order_relaxed) : 0;
   }
 } // namespace lua::script_watch
