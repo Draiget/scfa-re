@@ -21,7 +21,7 @@ All players compute the whole game, and one other bit on one computer ends it fo
 | Math | [Conversions](math/conversions.md) | 2 | 1 |
 | Math | [SIMD](math/simd.md) | 1 | 1 |
 | Data | [Types and layout](data/types-and-layout.md) | 2 | 2 |
-| Data | [Text and numbers](data/text-and-numbers.md) | 1 | 2 |
+| Data | [Text and numbers](data/text-and-numbers.md) | 3 | 0 |
 | Order | [Containers and sorting](order/containers-and-sorting.md) | 3 | 2 |
 | Order | [Threads and memory](order/threads-and-memory.md) | 2 | 0 |
 | System | [Files and paths](system/files-and-paths.md) | 2 | 0 |
@@ -31,17 +31,17 @@ All players compute the whole game, and one other bit on one computer ends it fo
 
 ## Where GitHub runs the tests
 
-The marks name 30 tests.
+The marks name 34 tests.
 
 | System | Tests |
 |---|---:|
-| Linux x64 | 30 |
-| Android x64 | 18 |
-| ARM64 with Android's C library | 18 |
-| Windows x64 | 2 |
+| Linux x64 | 34 |
+| Android x64 | 22 |
+| ARM64 with Android's C library | 22 |
+| Windows x64 | 9 |
 | Windows x64 on demand | 3 |
 | Windows x86 on demand | 3 |
-| macOS ARM64 | 27 |
+| macOS ARM64 | 31 |
 
 ## Branches without a mark
 
@@ -52,7 +52,7 @@ The marks name 30 tests.
 | `src/legacy/containers` | 3 |
 | `src/legacy/math` | 61 |
 | `src/legacy/thread` | 27 |
-| `src/lua` | 54 |
+| `src/lua` | 53 |
 | `src/moho/ai` | 47 |
 | `src/moho/animation` | 89 |
 | `src/moho/app` | 1 |
@@ -73,4 +73,4 @@ The marks name 30 tests.
 | `src/moho/task` | 33 |
 | `src/moho/unit` | 77 |
 | `src/scfa` | 10 |
-| **all** | **730** |
+| **all** | **729** |

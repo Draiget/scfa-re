@@ -104,6 +104,7 @@
 #include "moho/unit/tasks/CFireWeaponTask.h"
 #include "String.h"
 #include "lua/LuaObject.h"
+#include "platform/NumberText.h"
 
 using namespace scfa;
 
@@ -628,7 +629,9 @@ namespace
       unsigned long* const value
     ) override
     {
-      (*mCachedStream) >> *value;
+      auto read = static_cast<std::uint32_t>(*value); // 32 bits, as in the binary archive
+      (*mCachedStream) >> read;
+      *value = read;
     }
 
     /**
@@ -638,7 +641,9 @@ namespace
       long* const value
     ) override
     {
-      (*mCachedStream) >> *value;
+      auto read = static_cast<std::int32_t>(*value); // 32 bits, as in the binary archive
+      (*mCachedStream) >> read;
+      *value = read;
     }
 
     /**
@@ -750,10 +755,7 @@ namespace
         return; // the archive ended: the old value stays
       }
       if (token != "1.#INF") {
-        std::istringstream parser(token);
-        float onPc = 0.0f; // which a text that is no number gives
-        parser >> onPc;
-        *value = platform::NanFromPc(onPc);
+        *value = platform::ReadFloat(token.c_str()); // 0 for a text that is no number
       } else {
         *value = std::numeric_limits<float>::infinity();
       }

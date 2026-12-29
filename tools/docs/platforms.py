@@ -23,6 +23,7 @@ docs/rules/every-platform-difference-has-one-owner-and-a-mark.md.
 from __future__ import annotations
 
 import argparse
+import fnmatch
 import functools
 import json
 import os
@@ -67,6 +68,31 @@ BRANCH = re.compile(
     r"|__ANDROID__|_M_(?:IX86|X64|AMD64|ARM64|ARM)|__x86_64__|__i386__|__aarch64__|__arm|__clang__|_MSC_VER|__GNUC__"
     r"|__GLIBC|_LIBCPP|__LP64__|INTPTR_MAX|__SIZEOF_|__SSE|__AVX|__FMA)"
 )
+# What a class forbids in the simulation's files and in those that read the same texts: {class: (the raw form, what to
+# write, {file: (the one that it may have, why)})}.
+READERS = ("src/moho/net/", "src/scfa/core/containers/", "src/scfa/core/reflection/")
+RAW = {
+    "math/rounding": (
+        re.compile(r"\b(?:SetX87PrecisionControl|HoldCLocale|_controlfp(?:_s)?|_mm_setcsr|fesetround)\s*\("),
+        "platform::SetUpSimulationThread at the start of a thread",
+        {
+            "src/moho/sim/CArmyStats.cpp": ("SetX87PrecisionControl", "a window that asks for a folder may change it"),
+            "src/moho/net/LauncherLink.cpp": ("SetX87PrecisionControl", "Windows' shell may change it"),
+            "src/moho/sim/CWldSessionLoaderImpl.cpp": (
+                "SetX87PrecisionControl",
+                "the main thread loads itself when the loading is interlocked",
+            ),
+        },
+    ),
+    "data/text-and-numbers": (
+        re.compile(
+            r"(?<![\w.>])_?(?:ato[fil]|strto(?:[dfl]|ld|ul)|wcsto(?:[dfl]|ld|ul)|_wto[fil]|v?[fs]?w?scanf(?:_s)?"
+            r"|sto(?:[ifdl]|ul|ld)|setlocale|strcoll|strxfrm|wcscoll|localeconv)\s*\("
+        ),
+        "platform::ReadFloat, ReadInt, ReadUnsigned or ReadNumber of src/platform/NumberText.h, strcmp for an order",
+        {"src/lua/LuaObjectIoLib.inl": ("fscanf", "only the start-up file has the library io")},
+    ),
+}
 
 
 class Mark:
@@ -221,13 +247,22 @@ class Tests:
         windows = self.texts.get(".github/workflows/windows-commands.yml", "")
         macos = self.texts.get(".github/workflows/macos-vulkan.yml", "")
         found = set()
+
+        def starts(place, program):
+            """Whether a line of the Android workflow starts this test of the program: a filter can leave it out."""
+            for rest in re.findall(place + re.escape(program) + r"(?![\w-])([^\n]*)", android):
+                chosen = re.search(r"--gtest_filter='?([^'\s-]*)", rest)
+                if not chosen or any(fnmatch.fnmatchcase(test, each) for each in chosen[1].split(":")):
+                    return True
+            return False
+
         for program, where in self.programs(self.files[test]).items():
             word = re.escape(program) + r"(?![\w-])"
             if any(name != "tests/CMakeLists.txt" for name in where):  # that one is the Windows build's
                 found.add("Linux x64")
-            if re.search("android-x64-release/" + word, android):
+            if starts("android-x64-release/", program):
                 found.add("Android x64")
-            if re.search(r"\bbin/" + word, android):
+            if starts(r"\bbin/", program):
                 found.add("ARM64 with Android's C library")
             if re.search(r"--target[^\n]* " + word, windows):
                 found.add("Windows x64")
@@ -308,6 +343,34 @@ def branches(texts, marks):
             lines = unmarked(text, marks.get(name, []))
             if lines:
                 found[name] = lines
+    return found
+
+
+def raw_forms(texts):
+    """The raw forms of a class in the simulation's files, outside of comments: [text]."""
+    of_the_simulation = simulation(texts)
+    found = []
+    for page, (form, instead, allowed) in RAW.items():
+        used = set()
+        for name, text in texts.items():
+            if not (name.startswith("src/") and name.endswith(CODE) and form.search(text)):
+                continue
+            if not (name.startswith(READERS) or of_the_simulation(name)):
+                continue
+            for number, line in enumerate(text.split("\n"), 1):
+                word = None if COMMENT.match(line) else form.search(line.split("//")[0])
+                if word and name in allowed and allowed[name][0] == word[0].rstrip("( "):
+                    used.add(name)
+                elif word:
+                    found.append(
+                        "%s:%d: `%s` gives another result on another system. Write %s: %s%s.md"
+                        % (name, number, word[0].rstrip("( "), instead, FOLDER, page)
+                    )
+        found += [
+            "%s: it has no raw form of %s any more. Take it out of RAW in tools/docs/platforms.py" % (name, page)
+            for name in sorted(set(allowed) - used)
+            if name in texts
+        ]
     return found
 
 
@@ -573,7 +636,7 @@ def problems(texts):
                 "%s: %d branches for a platform have no mark, and %d are known. Lines %s. Give the new one a mark: %s"
                 % (name, len(lines), may[name], ", ".join(map(str, lines)), RULE)
             )
-    return found
+    return found + raw_forms(texts)
 
 
 def commit_before():

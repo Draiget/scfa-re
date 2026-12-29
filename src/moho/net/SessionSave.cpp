@@ -58,6 +58,7 @@
 #include "moho/sim/SimKeyframe.h"
 #include "moho/sim/UserArmy.h"
 #include "moho/sim/WldSessionInfo.h"
+#include "platform/NumberText.h"
 
 namespace moho
 {
@@ -3163,7 +3164,7 @@ namespace
     const char* const host = lua_tostring(L, 1);
     const char* const id = lua_tostring(L, 2);
     std::string why = "ScfaSave_Fetch(hostId, id) takes two strings.";
-    const bool ok = host != nullptr && id != nullptr && SESSIONSAVE_StartFetch(std::atoi(host), id, why);
+    const bool ok = host != nullptr && id != nullptr && SESSIONSAVE_StartFetch(platform::ReadInt(host), id, why);
     lua_pushboolean(L, ok ? 1 : 0);
     lua_pushstring(L, ok ? "" : why.c_str());
     return 2;

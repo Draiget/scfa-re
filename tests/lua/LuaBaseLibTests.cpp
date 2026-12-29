@@ -63,6 +63,9 @@ namespace
     EXPECT_EQ(Num("return tonumber('zz', 36)"), 1295.0);
     EXPECT_EQ(Num("return tonumber('777', 8)"), 511.0);
     EXPECT_EQ(Num("return tonumber(' 11 ', 2)"), 3.0);
+    // Beyond 32 bits it is the largest that they hold, also where a long has 64 (src/platform/NumberText.h).
+    EXPECT_EQ(Num("return tonumber('-1', 16)"), 4294967296.0);
+    EXPECT_EQ(Num("return tonumber('FFFFFFFFF', 16)"), 4294967296.0);
     EXPECT_TRUE(Run("return tonumber('8', 8)").IsNil());
     EXPECT_TRUE(Run("return tonumber('12', 2)").IsNil());
     EXPECT_TRUE(Contains(ErrorOf("return tonumber('1', 1)"), "base out of range"));
@@ -234,6 +237,22 @@ namespace
       return result;
     }
   };
+
+  // Another locale would change the point of every number and the order of texts, in the simulation as well.
+  TEST_F(
+    LuaBaseLibOsio,
+    TheLocaleStaysThatOfC
+  )
+  {
+    for (const char* const taken : {"", "'', 'numeric'", "'C'", "'POSIX', 'collate'", "''"}) {
+      EXPECT_TRUE(Check((std::string("return os.setlocale(") + taken + ") == 'C'").c_str())) << taken;
+    }
+    for (const char* const other : {"de_DE.UTF-8", "German_Germany.1252", "de-DE", "C.UTF-8", ".UTF8"}) {
+      EXPECT_TRUE(Check((std::string("return os.setlocale('") + other + "') == nil").c_str())) << other;
+    }
+    EXPECT_TRUE(Check("return not pcall(os.setlocale, 'C', 'letters')"));
+    EXPECT_TRUE(Check("return tostring(1.5) == '1.5' and tonumber('1.5') == 1.5 and tonumber('1,5') == nil"));
+  }
 
   TEST_F(
     LuaBaseLibOsio,

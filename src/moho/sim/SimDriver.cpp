@@ -10,7 +10,7 @@
 #include "moho/core/PaceLog.h"
 #include "moho/core/ThreadPlacement.h"
 #include "legacy/math/X87Math.h"
-#include "platform/X87Precision.h"
+#include "platform/SimulationThread.h"
 
 #include <chrono>
 #include <algorithm>
@@ -1323,7 +1323,7 @@ void CSimDriver::ThreadCreateSim()
 
   // The sim runs at reduced x87 precision so its arithmetic is bit-identical
   // on every machine in the game.
-  platform::SetX87PrecisionControl(_PC_24);
+  platform::SetUpSimulationThread();
   TIME_SetTimeBarColor(kSimThreadTimeBarColor);
 
   // A throwing Sim::Create is logged and leaves `mSim` empty, which parks the

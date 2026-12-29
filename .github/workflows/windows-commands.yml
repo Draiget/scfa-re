@@ -35,6 +35,10 @@ on:
       - "scripts/stackdump.cpp"
       - "src/platform/windows/KeyboardRead.h"
       - "tests/platform/KeyboardReadTests.cpp"
+      - "src/platform/NanSign.h"
+      - "src/platform/NumberText.h"
+      - "tests/platform/NanSignTests.cpp"
+      - "tests/platform/NumberTextTests.cpp"
       - "src/legacy/math/**"
       - "tests/sim_math/X87BlockTests.cpp"
       - "tools/x87-registers/**"
@@ -78,7 +82,7 @@ jobs:
           ccache: "true"
       - run: cmake -P tests/launch/on-windows.cmake
       - run: cmake --preset windows-x64-test
-      - run: cmake --build --preset windows-x64-test --target scfa_launch_tests scfa_keyframe_file_tests scfa_test_watch_tests scfa_test_end_tests scfa_keyboard_read_tests scfa_speed_tests
+      - run: cmake --build --preset windows-x64-test --target scfa_launch_tests scfa_keyframe_file_tests scfa_test_watch_tests scfa_test_end_tests scfa_keyboard_read_tests scfa_speed_tests scfa_nan_sign_tests
       - run: ctest --test-dir build/windows-x64-test --output-on-failure --no-tests=error -j 4 -R "^launch_"
       - run: ctest --test-dir build/windows-x64-test --output-on-failure --no-tests=error -R "^engine_objects$"
       - run: ctest --test-dir build/windows-x64-test --output-on-failure --no-tests=error -R "^release_notes$"
@@ -97,10 +101,12 @@ jobs:
         env:
           SCFA_CCACHE_NEEDED: 1
       - run: ctest --test-dir build/windows-x64-test --output-on-failure --no-tests=error -R "^clean_cache$"
+      # The texts of numbers, against Windows' own functions: the other systems are held to the same table.
+      - run: ctest --test-dir build/windows-x64-test --output-on-failure --no-tests=error -R "^nan_sign$"
       # When `scfa` leaves CMake out, with git, paths and file times as Windows has them.
       - run: ctest --test-dir build/windows-x64-test --output-on-failure --no-tests=error -R "^configured$"
       - run: cmake --preset clang-x86-release
       # scfa_difffuzz compares our mathematics with the original game's. Nobody has the original here, so it is only built:
       # a source it takes that was renamed or lost a function fails.
-      - run: cmake --build --preset clang-x86-release --target scfa_x87_block_tests scfa_difffuzz
-      - run: ctest --test-dir build/clang-x86-release --output-on-failure --no-tests=error -R "^x87_block$"
+      - run: cmake --build --preset clang-x86-release --target scfa_x87_block_tests scfa_nan_sign_tests scfa_difffuzz
+      - run: ctest --test-dir build/clang-x86-release --output-on-failure --no-tests=error -R "^x87_block$|^nan_sign$"

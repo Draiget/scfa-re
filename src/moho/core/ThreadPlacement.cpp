@@ -33,6 +33,7 @@
 #if SCFA_PLATFORM_POSIX
 #include "platform/posix/SystemPosix.h"
 #endif
+#include "platform/NumberText.h"
 
 namespace moho
 {
@@ -266,7 +267,7 @@ namespace moho
       if (mode < 0) {
         fa::vector<fa::string> args;
         const int resolved = CFG_GetArgOption("/threadplacement", 1u, &args) && !args.empty()
-          ? static_cast<int>(std::strtol(args[0].c_str(), nullptr, 10))
+          ? platform::ReadInt(args[0].c_str())
           : kDefaultThreadPlacement;
         if (setting.compare_exchange_strong(mode, resolved, std::memory_order_acq_rel, std::memory_order_acquire)) {
           mode = resolved;
@@ -306,14 +307,14 @@ namespace moho
     const unsigned long bitCount = sizeof(DWORD_PTR) * 8u;
     while (*cursor != '\0') {
       char* end = nullptr;
-      const unsigned long first = std::strtoul(cursor, &end, 10);
+      const unsigned long first = platform::ReadUnsigned(cursor, &end);
       if (end == cursor) {
         return false;
       }
       unsigned long last = first;
       cursor = end;
       if (*cursor == '-') {
-        last = std::strtoul(cursor + 1, &end, 10);
+        last = platform::ReadUnsigned(cursor + 1, &end);
         if (end == cursor + 1) {
           return false;
         }

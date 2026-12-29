@@ -39,6 +39,7 @@
 #include "remote/net/Handshake.h"
 #include "remote/net/RoomSignals.h"
 #include "remote/net/UdpSocket.h"
+#include "platform/NumberText.h"
 
 namespace scfa
 {
@@ -114,11 +115,11 @@ namespace scfa::remote
       return EServerConnectArgs::Invalid;
     }
     std::string uid;
-    if (!ReadOneArg("/serveruid", uid) || std::atoi(uid.c_str()) <= 0) {
+    if (!ReadOneArg("/serveruid", uid) || platform::ReadInt(uid.c_str()) <= 0) {
       error = "/connectserver needs /serveruid with the player's id, which the token was made for.";
       return EServerConnectArgs::Invalid;
     }
-    if (auto made = MakeServerConnectRequest(endpoint, token, std::atoi(uid.c_str()), request); !made) {
+    if (auto made = MakeServerConnectRequest(endpoint, token, platform::ReadInt(uid.c_str()), request); !made) {
       error = made.error();
       return EServerConnectArgs::Invalid;
     }

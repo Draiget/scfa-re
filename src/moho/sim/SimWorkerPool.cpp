@@ -20,7 +20,9 @@
 
 #include "legacy/math/X87Block.h"
 #include "platform/FpControl.h"
+#include "platform/SimulationThread.h"
 #include "platform/SpinPause.h"
+#include "platform/NumberText.h"
 
 #include "scfa/core/utils/Global.h"
 #include "scfa/core/utils/Logging.h"
@@ -51,7 +53,7 @@ namespace moho
     {
       fa::vector<fa::string> args;
       if (CFG_GetArgOption("/simworkers", 1u, &args) && !args.empty()) {
-        return static_cast<int>(std::max(0L, std::strtol(args[0].c_str(), nullptr, 10)));
+        return std::max(0, platform::ReadInt(args[0].c_str()));
       }
       // Kept in `sim_Workers` until it is set again, so from the OS now; the clamp then sees the same count.
       const unsigned int cpus = ProcessCpusNow();
@@ -351,6 +353,7 @@ namespace moho
       std::snprintf(name, sizeof(name), collector ? "SimGcWorker %u" : "SimWorker %u", index);
       scfa::SetThreadName(0xFFFFFFFFu, name);
       PlaceCurrentThread(placement);
+      platform::SetUpSimulationThread(); // each job sets the rounding of its own dispatcher besides
 
       // `seenGeneration` is the generation current when this thread was started, so a pool that
       // was resized wakes it only for jobs dispatched after that.

@@ -1,6 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "String.h"
+#include "platform/NumberText.h"
 
 #include <utility>
 #include <cstdarg>
@@ -610,7 +611,7 @@ int scfa::STR_ParseUInt32(
   if (_strnicmp(str, "0x", 2) == 0) {
     return STR_Xtoi(&str[2]);
   }
-  return atoi(str);
+  return platform::ReadInt(str);
 }
 
 int scfa::STR_Xtoi(

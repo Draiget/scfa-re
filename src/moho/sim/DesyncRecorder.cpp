@@ -37,6 +37,7 @@
 #include "moho/sim/FafGameVersion.h"
 #include "moho/sim/Sim.h"
 #include "moho/sim/SimWorkerPool.h"
+#include "platform/NumberText.h"
 
 namespace moho
 {
@@ -856,11 +857,11 @@ namespace moho
       }
       fa::vector<fa::string> args;
       if (CFG_GetArgOption("/desynctestbeat", 1u, &args) && !args.empty()) {
-        sim_DesyncTestNudgeBeat = std::atoi(args[0].c_str());
+        sim_DesyncTestNudgeBeat = platform::ReadInt(args[0].c_str());
       }
       args.clear();
       if (CFG_GetArgOption("/desyncdumpbeat", 1u, &args) && !args.empty()) {
-        sim_DesyncDumpBeat = std::atoi(args[0].c_str());
+        sim_DesyncDumpBeat = platform::ReadInt(args[0].c_str());
       }
     }
 

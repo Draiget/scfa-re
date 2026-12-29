@@ -29,6 +29,7 @@
 #include "moho/misc/CDiskWatch.h"
 #include "moho/misc/FileWaitHandleSet.h"
 #include "moho/misc/StartupHelpers.h"
+#include "platform/NumberText.h"
 
 namespace moho
 {
@@ -59,7 +60,7 @@ namespace moho
     if (current < 0) {
       fa::vector<fa::string> args;
       const int seed = CFG_GetArgOption("/enumorderfuzz", 1u, &args) && !args.empty()
-        ? static_cast<int>(std::max(0L, std::strtol(args[0].c_str(), nullptr, 10)))
+        ? std::max(0, platform::ReadInt(args[0].c_str()))
         : 0;
       if (setting.compare_exchange_strong(current, seed, std::memory_order_acq_rel, std::memory_order_acquire)) {
         current = seed;

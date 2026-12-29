@@ -34,8 +34,9 @@ add_test(NAME command_line_quote COMMAND scfa_command_line_quote_tests)
 set_tests_properties(command_line_quote PROPERTIES LABELS "Platform")
 
 # The bits of a NaN are a PC's on every machine (src/platform/NanSign.h, issue #978), and nothing in the engine goes
-# round that; Linux, macOS and Android run the same file (cmake/ScfaPosix.cmake).
-add_executable(scfa_nan_sign_tests EXCLUDE_FROM_ALL platform/NanSignTests.cpp)
+# round that. Beside it: numbers become texts and texts numbers as on Windows (src/platform/NumberText.h). Linux, macOS
+# and Android run the same files (cmake/ScfaPosix.cmake).
+add_executable(scfa_nan_sign_tests EXCLUDE_FROM_ALL platform/NanSignTests.cpp platform/NumberTextTests.cpp)
 target_include_directories(scfa_nan_sign_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(scfa_nan_sign_tests PRIVATE gtest_main)
 target_compile_definitions(scfa_nan_sign_tests PRIVATE "SCFA_NAN_SIGN_SOURCE_DIR=\"${PROJECT_SOURCE_DIR}\"")
@@ -925,9 +926,10 @@ set_tests_properties(intel_grid_deferred PROPERTIES TIMEOUT 60 LABELS "Sim")
 
 # Same-walk retries for attached entities, sleeping tasks, and what wakes an idle steering (sim_SteeringSleep),
 # tasks whose order a script ended in their own step, which shields a damage asks (their scripts can change the list),
-# the records of the effects (sim_EffectSteps), and when an effect makes its textures (sim_EffectInputsOnDemand).
+# the records of the effects (sim_EffectSteps), when an effect makes its textures (sim_EffectInputsOnDemand), and the
+# text of a simulation setting (issue #1087).
 add_executable(scfa_task_stage_tests EXCLUDE_FROM_ALL sim/EffectInputsTests.cpp sim/EffectStepsTests.cpp sim/EndedOrderTests.cpp
-  sim/ShieldDamageTests.cpp sim/SteeringSleepTests.cpp sim/TaskStageTests.cpp)
+  sim/ShieldDamageTests.cpp sim/SimConVarTextTests.cpp sim/SteeringSleepTests.cpp sim/TaskStageTests.cpp)
 target_link_libraries(scfa_task_stage_tests PRIVATE scfa_engine gtest_main)
 set_target_properties(scfa_task_stage_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME task_stage COMMAND scfa_task_stage_tests)

@@ -28,7 +28,6 @@
   "src/lua/LuaGcUpdate.inl": 2,
   "src/lua/LuaMemAccounting.cpp": 1,
   "src/lua/LuaMemAccounting.h": 1,
-  "src/lua/LuaNumberText.h": 1,
   "src/lua/LuaObject.cpp": 3,
   "src/lua/LuaObjectClasses.inl": 1,
   "src/lua/LuaObjectCode.inl": 1,

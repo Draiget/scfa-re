@@ -863,4 +863,5 @@ namespace moho
 
 #include "UnitInterface.inl"
 #include "platform/NanSign.h"
+#include "platform/NumberText.h"
 #include <utility>

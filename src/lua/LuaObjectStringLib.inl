@@ -591,10 +591,8 @@ int str_format_helper(
     case 'f':
     case 'g':
     case 'G':
-      // Plan WPL.17: the Windows CRT's NaN text (LuaNumberText.h).
-      (void)lua::FormatNumberLikeWindowsCrt(
-        item, sizeof(item), form, static_cast<double>(ScriptNumber(state, argumentIndex))
-      );
+      // The NaN text of Windows (platform/NumberText.h).
+      (void)platform::WriteNumber(item, sizeof(item), form, static_cast<double>(ScriptNumber(state, argumentIndex)));
       break;
 
     case 'q':

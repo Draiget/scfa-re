@@ -66,6 +66,7 @@
 #if SCFA_PLATFORM_POSIX
 #include "platform/posix/SystemPosix.h"
 #endif
+#include "platform/NumberText.h"
 
 namespace moho
 {
@@ -247,7 +248,7 @@ namespace moho
       std::error_code ignored;
       std::vector<std::filesystem::path> leftovers;
       for (const auto& entry : std::filesystem::directory_iterator(KeyframeRoot(), ignored)) {
-        const unsigned long owner = std::strtoul(entry.path().filename().string().c_str(), nullptr, 10);
+        const unsigned long owner = platform::ReadUnsigned(entry.path().filename().string().c_str());
         bool running = false;
         if (owner != 0u && owner != self) {
 #if !SCFA_PLATFORM_WINDOWS
@@ -464,7 +465,7 @@ namespace moho
         } else if (entry.path().extension() == ".zst") {
           // Compressed by the hidden process: keyframe_<tick>.bin.zst, its tick in its name.
           SPreparedKeyframe found;
-          found.tick = std::atoi(entry.path().filename().string().c_str() + std::strlen("keyframe_"));
+          found.tick = platform::ReadInt(entry.path().filename().string().c_str() + std::strlen("keyframe_"));
           const std::filesystem::path target = to / entry.path().filename();
           found.bytes = static_cast<std::uint64_t>(std::filesystem::file_size(entry.path(), ignored));
           std::error_code renameFailed;

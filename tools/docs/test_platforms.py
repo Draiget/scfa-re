@@ -128,6 +128,43 @@ class Branches(unittest.TestCase):
         for name in ("src/moho/task/Window.cpp", "src/moho/task/Bar.h", "src/platform/Any.cpp", "src/server/Room.cpp"):
             self.assertEqual(self.found(**{name: branch}), [], name)
 
+    def test_a_raw_form_is_refused_in_the_simulation_alone(self):
+        for line, word in (
+            ("  const int cap = std::atoi(text);", "atoi"),
+            ("  return static_cast<float>(::atof (text));", "atof"),
+            ('  if (::sscanf_s(text, "%f", &value) == 1) {', "sscanf_s"),
+            ("  std::setlocale(LC_ALL, name);", "setlocale"),
+            ("  const unsigned long pid = std::strtoul(text, nullptr, 10);", "strtoul"),
+        ):
+            code = "int a;\n%s\n" % line
+            (fault,) = platforms.problems(tree(more=code))
+            self.assertIn("src/moho/unit/B.cpp:2: `%s` gives another result" % word, fault)
+            self.assertIn("docs/platforms/data/text-and-numbers.md", fault)
+            self.assertEqual(platforms.problems(tree(**{"src/moho/render/Window.cpp": code})), [])
+
+    def test_what_only_looks_like_a_raw_form_stays(self):
+        code = (
+            "// atoi(text) has a long\n/**\n * strtod(text, end) of Windows\n */\n"
+            "int a = 1; // as atoi(text)\nauto b = std::strtoll(text, &end, 10);\nint c = platform::ReadInt(text);\n"
+            "list.atoi(text);\nMyatoi(text);\nint atoi = 1;\n"
+        )
+        self.assertEqual(platforms.problems(tree(more=code)), [])
+
+    def test_a_file_that_may_have_it_has_it(self):
+        name = "src/lua/LuaObjectIoLib.inl"
+        self.assertEqual(platforms.problems(tree(**{name: 'std::fscanf(file, "%lf", &value);\n'})), [])
+        (fault,) = platforms.problems(tree(**{name: "int a;\n"}))
+        self.assertIn("Take it out of RAW", fault)
+        (fault,) = platforms.problems(
+            tree(**{name: 'std::fscanf(file, "%lf", &value);\nstd::setlocale(LC_ALL, name);\n'})
+        )
+        self.assertIn(":2: `setlocale`", fault)
+
+    def test_what_reads_the_same_texts_is_looked_at_too(self):
+        for name in ("src/moho/net/Lobby.cpp", "src/scfa/core/reflection/Types.cpp"):
+            (fault,) = platforms.problems(tree(**{name: "int uid = std::atoi(text);\n"}))
+            self.assertIn(name + ":1: `atoi`", fault)
+
     def test_one_more_in_a_file_that_has_some_is_refused(self):
         (text,) = self.found(sim="#if SCFA_ARCH_X64\n#elif SCFA_ARCH_ARM64\n#endif\n#if SCFA_PLATFORM_LINUX\n#endif\n")
         self.assertIn("3 branches", text)
@@ -227,6 +264,12 @@ class Pages(unittest.TestCase):
             "on macOS ARM64; `Lost.IsNowhere` on no system |",
             page,
         )
+
+    def test_a_filter_leaves_a_test_out(self):
+        for chosen, runs in (("Other.*:Sign.Minus*", True), ("Other.*", False)):
+            android = "run: bin/scfa_sign_tests --gtest_filter='%s'\n" % chosen
+            tests = platforms.Tests(tree(**{".github/workflows/android-sim.yml": android}))
+            self.assertEqual("ARM64 with Android's C library" in tests.systems("Sign.MinusKeepsIt"), runs)
 
     def test_code_in_a_comment_is_shown_as_it_stands(self):
         page = self.page()

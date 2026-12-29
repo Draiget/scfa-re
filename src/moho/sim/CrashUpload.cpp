@@ -19,6 +19,7 @@
 #include "scfa/core/utils/Logging.h"
 #include "moho/misc/StartupHelpers.h"
 #include "moho/sim/DesyncTelemetry.h"
+#include "platform/NumberText.h"
 
 namespace moho
 {
@@ -119,7 +120,7 @@ namespace moho
         if (digits == at || digits - at > 6) {
           return false;
         }
-        const std::size_t length = static_cast<std::size_t>(std::stoul(std::string(symbol.substr(at, digits - at))));
+        const std::size_t length = platform::ReadUnsigned(std::string(symbol.substr(at, digits - at)).c_str());
         if (length == 0 || digits + length > symbol.size()) {
           return false;
         }

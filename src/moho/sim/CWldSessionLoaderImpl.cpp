@@ -30,6 +30,7 @@
 #include "moho/sim/Sim.h"
 #include "moho/sim/SimWorkerPool.h"
 #include "lua/LuaCrashDump.h"
+#include "platform/SimulationThread.h"
 
 namespace moho
 {
@@ -166,7 +167,7 @@ namespace moho
         CSimWorkerPool::StartNeededThread([this, scenario, loadControl] {
           mThread = std::thread([this, scenario, loadControl] {
             scfa::SetThreadName(0xFFFFFFFFu, "Map load");
-            platform::SetX87PrecisionControl(_PC_24); // as the loader thread, see WorldSessionUserLoad
+            platform::SetUpSimulationThread();
             try {
               mLoaded = mMap->MapLoad(scenario->mMapName.c_str(), scenario->mState, false, *loadControl);
             } catch (...) {
@@ -230,8 +231,8 @@ namespace moho
         return;
       }
 
-      // Loader threads run with the same reduced x87 precision the sim uses, so
-      // map geometry loaded here rounds identically to the way it is simulated.
+      // The same reduced x87 precision the sim uses, so map geometry loaded here rounds identically to the way it is
+      // simulated. A loader thread has it already; the main thread of an interlocked load has it from here.
       platform::SetX87PrecisionControl(_PC_24);
       if (!background) {
         gEarlySimScenario.store(nullptr, std::memory_order_release); // a scenario at a freed one's address isn't ready

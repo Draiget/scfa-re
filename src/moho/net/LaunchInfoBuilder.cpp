@@ -17,6 +17,7 @@
 #include "moho/sim/CWldSession.h"
 #include "moho/sim/RRuleGameRules.h"
 #include "moho/sim/SSTICommandSource.h"
+#include "platform/NumberText.h"
 
 // Added in our engine implementation: see LaunchInfoBuilder.h. The body is the
 // launch-info half of `CMatchLobby::LaunchGame`. `CLaunchRoster` repeats the
@@ -43,7 +44,7 @@ namespace moho
     )
     {
       const char* const ownerIdStr = ownerIdObject.GetString();
-      return std::atoi(ownerIdStr ? ownerIdStr : "");
+      return platform::ReadInt(ownerIdStr ? ownerIdStr : "");
     }
 
     [[nodiscard]] SLaunchCarried* FindCarried(
@@ -393,7 +394,7 @@ namespace moho
       const LuaPlus::LuaObject timeoutObj = gameOptions["Timeouts"];
       if (timeoutObj.IsString()) {
         const char* const timeoutStr = timeoutObj.GetString();
-        timeouts = std::atoi(timeoutStr ? timeoutStr : "");
+        timeouts = platform::ReadInt(timeoutStr ? timeoutStr : "");
       }
     }
 

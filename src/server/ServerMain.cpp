@@ -126,6 +126,7 @@
 #include "server/LinkSpeed.h"
 #include "server/SpeedWatch.h"
 #include "update/Utf8Path.h"
+#include "platform/NumberText.h"
 
 namespace
 {
@@ -468,7 +469,7 @@ namespace
       const LuaPlus::LuaObject key = it.GetKey();
       const LuaPlus::LuaObject value = it.GetValue();
       if (key.IsString() && value.IsString()) {
-        tokens[std::atoi(key.GetString())] = value.GetString();
+        tokens[platform::ReadInt(key.GetString())] = value.GetString();
       }
     }
     return tokens;
@@ -553,7 +554,7 @@ namespace
       const LuaPlus::LuaObject human = value["Human"];
       player.human = human.IsBoolean() && human.GetBoolean();
       if (const LuaPlus::LuaObject owner = value["OwnerID"]; player.human && owner.IsString()) {
-        player.uid = static_cast<std::int32_t>(std::atoi(owner.GetString()));
+        player.uid = static_cast<std::int32_t>(platform::ReadInt(owner.GetString()));
       }
       players.push_back(player);
       it.Next();
@@ -591,7 +592,7 @@ namespace
         }
         const LuaPlus::LuaObject owner = player["OwnerID"];
         facts.humans.push_back(
-          owner.IsString() ? std::atoi(owner.GetString())
+          owner.IsString() ? platform::ReadInt(owner.GetString())
                            : (owner.IsNumber() ? static_cast<std::int32_t>(owner.GetNumber()) : -1)
         );
       }
@@ -3840,7 +3841,7 @@ namespace
               const std::size_t comma = std::min(request.results.find(',', start), request.results.size());
               const std::string pair = request.results.substr(start, comma - start);
               const std::size_t equals = pair.find('=');
-              const int army = equals == std::string::npos ? 0 : std::atoi(pair.substr(0, equals).c_str());
+              const int army = equals == std::string::npos ? 0 : platform::ReadInt(pair.substr(0, equals).c_str());
               const std::string outcome = equals == std::string::npos ? std::string() : pair.substr(equals + 1);
               if (
                 army < 1 || static_cast<std::size_t>(army) > end.players.size() ||

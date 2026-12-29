@@ -40,6 +40,7 @@
 #include "moho/misc/StartupHelpers.h"
 #include "moho/sim/CrashUpload.h"
 #include "moho/sim/DesyncRecorder.h"
+#include "platform/NumberText.h"
 
 namespace moho
 {
@@ -177,7 +178,7 @@ namespace moho
         out.mPath = "/";
       }
       if (const std::size_t colon = hostPort.rfind(':'); colon != std::string::npos) { // host names and IPv4 only
-        out.mPort = std::atoi(hostPort.c_str() + colon + 1);
+        out.mPort = platform::ReadInt(hostPort.c_str() + colon + 1);
         hostPort.resize(colon);
       }
       out.mHost = hostPort;
@@ -388,7 +389,7 @@ namespace moho
             char reply[64] = {};
             const ssize_t got = ::recv(fd, reply, sizeof(reply) - 1u, 0);
             if (got > 12 && std::strncmp(reply, "HTTP/1.", 7) == 0) {
-              status = std::atoi(reply + 9);
+              status = platform::ReadInt(reply + 9);
             }
           }
         }
@@ -449,7 +450,7 @@ namespace moho
       const std::size_t prefix = name.compare(0, sizeof(kOldOutboxPrefix) - 1u, kOldOutboxPrefix) == 0
         ? sizeof(kOldOutboxPrefix) - 1u
         : sizeof(kOutboxPrefix) - 1u;
-      const unsigned long pid = std::strtoul(name.c_str() + prefix, nullptr, 10);
+      const unsigned long pid = platform::ReadUnsigned(name.c_str() + prefix);
       if (pid == 0u || pid == self) {
         return false;
       }
@@ -742,7 +743,7 @@ namespace moho
         while (std::getline(file, line)) {
           const std::size_t tab = line.find('\t');
           if (tab != std::string::npos && tab > 0) {
-            entries.push_back(SOutboxEntry{std::atoi(line.c_str()), line.substr(tab + 1u)});
+            entries.push_back(SOutboxEntry{platform::ReadInt(line.c_str()), line.substr(tab + 1u)});
           }
         }
         return entries;

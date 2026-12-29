@@ -63,6 +63,7 @@
 #include "moho/task/CTaskThread.h"
 #include "lua/LuaCrashDump.h"
 #include "platform/CacheFolder.h"
+#include "platform/NumberText.h"
 
 extern int __argc;
 extern char** __argv;
@@ -1828,9 +1829,9 @@ bool moho::CFG_ParseResolutionTriple(
     return false;
   }
 
-  outResolution->width = std::atoi(tokens[0].c_str());
-  outResolution->height = std::atoi(tokens[1].c_str());
-  outResolution->framesPerSecond = std::atoi(tokens[2].c_str());
+  outResolution->width = platform::ReadInt(tokens[0].c_str());
+  outResolution->height = platform::ReadInt(tokens[1].c_str());
+  outResolution->framesPerSecond = platform::ReadInt(tokens[2].c_str());
   return true;
 }
 

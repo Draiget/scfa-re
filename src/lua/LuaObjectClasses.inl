@@ -1974,9 +1974,7 @@ LuaObject LuaObject::Lookup(
     }
 
     char* parseEnd = nullptr;
-    // GUARDED(sim-parity):
-    // https://github.com/Draiget/scfa-re/blob/master/docs/platforms/data/text-and-numbers.md#text-that-becomes-a-number
-    const double parsedValue = std::strtod(text, &parseEnd);
+    const double parsedValue = platform::ReadNumber(text, &parseEnd);
     if (parseEnd == text || parseEnd == nullptr || *parseEnd != '\0') {
       return false;
     }

@@ -39,7 +39,7 @@
 #include "moho/sim/SimBlockLane.h"
 #include "moho/sim/SimDriver.h"
 #include "online/SimulatingProgram.h"
-#include "platform/X87Precision.h"
+#include "platform/SimulationThread.h"
 #include "scfa/core/utils/Global.h"
 #include "scfa/core/utils/Logging.h"
 #include "update/Utf8Path.h"
@@ -209,7 +209,7 @@ namespace
 
     void Run()
     {
-      platform::SetX87PrecisionControl(_PC_24); // as the simulating program's main thread
+      platform::SetUpSimulationThread();
       scfa::SetThreadName(0xFFFFFFFFu, "Simulating part");
       // The class the program's main thread has, without its core: that one is the window's main thread's.
       moho::PlaceNetworkThread();

@@ -617,14 +617,21 @@ int io_difftime(
   return 1;
 }
 
-constexpr int kLuaLocaleCategories[] = {LC_ALL, LC_COLLATE, LC_CTYPE, LC_MONETARY, LC_NUMERIC, LC_TIME};
-
 constexpr const char* const kLuaLocaleCategoryNames[] =
   {"all", "collate", "ctype", "monetary", "numeric", "time", nullptr};
 
 /**
- * Applies/query one locale category from optional arg-2 selector and pushes
- * the CRT `setlocale` result string.
+ * Added in our engine implementation: the locale stays "C", so only that one, "POSIX" and "" (this computer's own) are
+ * taken, and any other gives nil, as one that is not installed. Only the game's start-up file has this function.
+ *
+ * GUARDED(sim-parity): the locale of the program is the C locale.
+ * - **Place:** https://github.com/Draiget/scfa-re/blob/master/docs/platforms/data/text-and-numbers.md#locale
+ * - **Differs:** each system has its own locales and names for them. The one that is set decides the decimal point of
+ *   every number and the order of letters, in the simulation too.
+ * - **Right:** the C locale, in which every program starts.
+ * - **Use:** platform::SetUpSimulationThread for a new thread that loads or computes for the simulation.
+ * - **Never:** setlocale; strcoll, which follows it.
+ * - **Test:** LuaBaseLibOsio.TheLocaleStaysThatOfC, NumberText.AThreadOfTheSimulationHasTheCLocale
  */
 int io_setloc(
   lua_State* const state
@@ -643,8 +650,9 @@ int io_setloc(
     luaL_argerror(state, 2, "invalid option");
   }
 
-  const char* const localeResult = std::setlocale(kLuaLocaleCategories[categoryIndex], locale);
-  lua_pushstring(state, localeResult);
+  const bool taken =
+    locale == nullptr || *locale == '\0' || std::strcmp(locale, "C") == 0 || std::strcmp(locale, "POSIX") == 0;
+  lua_pushstring(state, taken ? "C" : nullptr);
   return 1;
 }
 
@@ -946,9 +954,9 @@ int LuaWriteToFile(
     if (lua_type(state, firstArgumentIndex) == LUA_TNUMBER) {
       if (writeSucceeded != 0) {
         const double value = platform::NanToPc(static_cast<double>(lua_tonumber(state, firstArgumentIndex)));
-        // Plan WPL.17: the Windows CRT's NaN text (LuaNumberText.h).
+        // The NaN text of Windows (platform/NumberText.h).
         char rendered[64];
-        (void)lua::FormatNumberLikeWindowsCrt(rendered, sizeof(rendered), "%.14g", value);
+        (void)platform::WriteNumber(rendered, sizeof(rendered), "%.14g", value);
         writeSucceeded = std::fputs(rendered, stream) >= 0 ? 1 : 0;
       }
     } else if (lua_type(state, firstArgumentIndex) == LUA_TSTRING) {

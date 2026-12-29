@@ -2,6 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "legacy/math/X87Math.h"
 #include "moho/sim/SimLuaPrivate.h"
+#include "platform/NumberText.h"
 
 namespace
 {
@@ -1716,7 +1717,7 @@ int moho::cfunc_GetEntityByIdL(
     entityIdText = "";
   }
 
-  const EntId entityId = static_cast<EntId>(std::atoi(entityIdText));
+  const EntId entityId = static_cast<EntId>(platform::ReadInt(entityIdText));
   Entity* const entity = FindEntityById(sim ? sim->mEntityDB : nullptr, entityId);
   if (entity == nullptr) {
     lua_pushnil(rawState);
@@ -1772,7 +1773,7 @@ int moho::cfunc_GetUnitByIdSimL(
     entityIdText = "";
   }
 
-  const EntId entityId = static_cast<EntId>(std::atoi(entityIdText));
+  const EntId entityId = static_cast<EntId>(platform::ReadInt(entityIdText));
   Entity* const entity = FindEntityById(sim ? sim->mEntityDB : nullptr, entityId);
   Unit* const unit = entity ? entity->IsUnit() : nullptr;
   if (unit == nullptr) {

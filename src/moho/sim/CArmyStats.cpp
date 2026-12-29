@@ -46,6 +46,7 @@
 #include "legacy/algorithms/Sort.h"
 #include "legacy/thread/Mutex.h"
 #include "platform/NanSign.h"
+#include "platform/NumberText.h"
 
 namespace
 {
@@ -75,15 +76,7 @@ namespace
     default: {
       fa::string value;
       item->SetValueCopy(&value);
-      // GUARDED(sim-parity): the simulation reads a number from a text with atof.
-      // - **Place:**
-      //   https://github.com/Draiget/scfa-re/blob/master/docs/platforms/data/text-and-numbers.md#text-that-becomes-a-number
-      // - **Differs:** the spellings of a NaN that a library knows, and the decimal point of its locale.
-      // - **Right:** what Windows reads in the C locale.
-      // - **Use:** lua::ParseNumberLikeWindowsCrt
-      // - **Never:** std::atof or std::strtof in one more place.
-      // - **Gap:** https://github.com/Draiget/scfa-re/issues/1087
-      return platform::NanFromPc(static_cast<float>(std::atof(value.c_str())));
+      return platform::ReadFloat(value.c_str());
     }
     }
   }
@@ -419,7 +412,7 @@ namespace moho
     // and so the table's pairs() order.
     for (const auto& entry : BlueprintStatsInOrdinalOrder(mBlueprintStats)) {
       const RUnitBlueprint* const blueprint = entry.first;
-      const fa::string value = scfa::STR_Printf("%.2f", entry.second);
+      const std::string value = platform::NumberText("%.2f", entry.second);
       blueprints.SetString(blueprint->mBlueprintId.c_str(), value.c_str());
     }
 

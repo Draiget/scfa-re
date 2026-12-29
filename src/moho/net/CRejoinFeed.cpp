@@ -53,6 +53,7 @@
 #include "moho/sim/SimKeyframe.h"
 #include "moho/sim/WldSessionInfo.h"
 #include "netlink/EngineLinks.h"
+#include "platform/NumberText.h"
 
 using namespace moho;
 
@@ -2340,7 +2341,7 @@ static std::expected<void, fa::string> BeginSetup(
       return refuse("A peer is not written address:port=source.");
     }
     auto peer = std::make_unique<SSetupPeer>();
-    peer->source = std::atoi(entry.c_str() + equals + 1);
+    peer->source = platform::ReadInt(entry.c_str() + equals + 1);
     // In native mode the launcher knows players, not the addresses the game gives their links.
     std::string address = entry.substr(0, equals);
     if (!address.empty() && address.find_first_not_of("0123456789") == std::string::npos) {
