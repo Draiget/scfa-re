@@ -23,6 +23,7 @@
 #include <utility>
 
 #include "scfa/core/diagnostics/BuildInfo.h"
+#include "scfa/core/profiling/Profiler.h"
 #include "scfa/core/streams/MemBufferStream.h"
 #include "scfa/core/utils/Logging.h"
 #include "lua/LuaObject.h"
@@ -763,6 +764,7 @@ namespace scfa::remote::client
     const bool ticked
   )
   {
+    SCFA_PROFILE_ZONE_NAMED("NetworkSimDriver::FeedPredictor");
     const std::int32_t army = packet.mFocusArmy;
     if (army != mPredictArmy) {
       // Another army in focus (an observer's switch, a defeat): none of the old one's units are led any more.
@@ -888,6 +890,7 @@ namespace scfa::remote::client
     const std::vector<SHostedEffectSpan>& effectSpans
   )
   {
+    SCFA_PROFILE_ZONE_NAMED("NetworkSimDriver::PredictOwnUnits");
     ConfigurePredictor();
     // Helper: rebase any buffered effect spans even when `mPredictArmy < 0` (e.g. observer switch) or when a unit died
     // or switched armies after its view arrived, falling back to transforms carried directly in `packet`.
@@ -1740,6 +1743,7 @@ namespace scfa::remote::client
     const std::vector<std::uint8_t>& message
   )
   {
+    SCFA_PROFILE_ZONE_NAMED("NetworkSimDriver::Take");
     if (message.empty()) {
       return;
     }
@@ -1827,6 +1831,7 @@ namespace scfa::remote::client
         ++mViewsBad;
         return;
       }
+      mViews->QueueDecode(view.beat, view.own, view.team);
       SPendingView pending;
       pending.message = message;
       pending.beat = view.beat;
@@ -2006,6 +2011,9 @@ namespace scfa::remote::client
   {
     // In order: a view waits for its beat's `LuaSync`, unless the next beat's view is here (none is coming then).
     while (!mPendingViews.empty() && (mPendingViews.front().haveLua || mPendingViews.size() > 1u)) {
+      if (mViews && !mViews->IsDecodeReady(mPendingViews.front().beat)) {
+        break;
+      }
       SPendingView pending = std::move(mPendingViews.front());
       mPendingViews.pop_front();
       SViewMessage view;
@@ -2217,6 +2225,7 @@ namespace scfa::remote::client
 
   void CNetworkSimDriver::Dispatch()
   {
+    SCFA_PROFILE_ZONE_NAMED("NetworkSimDriver::Dispatch");
     std::vector<std::uint8_t> message;
     // Issue #529: commands sent on a lost channel and not answered yet get no answer: they leave the pairing.
     if (const std::uint32_t reconnects = ServerSessionReconnects(); reconnects != mReconnectsSeen) {
@@ -2231,6 +2240,7 @@ namespace scfa::remote::client
     while (TakeServerGameMessage(message)) {
       Take(message);
     }
+    ReleaseViews();
     NoteServerQuiet();
   }
 
@@ -2270,6 +2280,7 @@ namespace scfa::remote::client
 
   bool CNetworkSimDriver::HasSyncData()
   {
+    SCFA_PROFILE_ZONE_NAMED("NetworkSimDriver::HasSyncData");
     // Plan WP10.9: the session asks when its clock reached its next tick (`CWldSession::SessionFrame`).
     if (!mPackets.empty()) {
       if (mStanding) {
@@ -2304,6 +2315,7 @@ namespace scfa::remote::client
     moho::SSyncData*& outSyncData
   )
   {
+    SCFA_PROFILE_ZONE_NAMED("NetworkSimDriver::GetSyncData");
     // Never blocks: the session asks only after `HasSyncData`.
     outSyncData = nullptr;
     if (!mPackets.empty()) {
@@ -2399,6 +2411,7 @@ namespace scfa::remote::client
     const fa::vector<moho::GeomCamera3>& cameras
   )
   {
+    SCFA_PROFILE_ZONE_NAMED("NetworkSimDriver::SetGeomCams");
     // Plan WP9.3: the hosted effects see what the session's cameras see, as a lockstep sim's effects see the cameras
     // this call gives its sync filter.
     {

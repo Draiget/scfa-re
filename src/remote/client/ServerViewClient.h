@@ -148,6 +148,21 @@ namespace scfa::remote::client
     /** One view into `packet`'s entity lanes (a fresh packet: nothing else to start from), and its army and grid lanes.
      */
     bool Apply(const SViewMessage& view, moho::SSyncData& packet);
+
+    /**
+     * Queues decoding and merging of one view's own and team frames on a background thread (strict FIFO order).
+     * Must be matched with `Apply` for the same beat in arrival order.
+     */
+    void QueueDecode(std::uint32_t beat, std::span<const std::uint8_t> own, std::span<const std::uint8_t> team);
+
+    /**
+     * Whether `beat` can be passed to `Apply` without waiting on the async decode worker (either no decoder is
+     * active, the decoded result for `beat` is already queued, or the worker is completely idle).
+     */
+    [[nodiscard]] bool IsDecodeReady(std::uint32_t beat) const noexcept;
+
+    /** Joins the background decode thread if running. */
+    void StopDecoder() noexcept;
     /**
      * A `SessionTables` message (plan WP11 step 4): the sounds, names, deposits and terrain edits the views after it
      * name. A reset forgets the tables: the server sends every record again from the first.
@@ -200,7 +215,7 @@ namespace scfa::remote::client
     }
     [[nodiscard]] std::uint64_t BlipsLeftOut() const noexcept
     {
-      return mMerger.BlipsLeftOut();
+      return mDecoder != nullptr ? mAsyncBlipsLeftOut : mMerger.BlipsLeftOut();
     }
     /**
      * Plan WP9.3: each view's effects lane, applied after its frames: entities checked against the frame shown (or the
@@ -281,5 +296,8 @@ namespace scfa::remote::client
     // The sim's loops as this client plays them: a handle of its own for each (the user side keeps the cue in it).
     std::unordered_map<std::uint32_t, moho::HSound*> mLoops;
     std::vector<std::pair<std::uint32_t, moho::HSound*>> mStoppedLoops; // freed some beats after their stop
+    struct SAsyncDecoder;
+    std::unique_ptr<SAsyncDecoder> mDecoder;
+    std::uint64_t mAsyncBlipsLeftOut = 0; // cached from the decode thread on the main thread
   };
 } // namespace scfa::remote::client

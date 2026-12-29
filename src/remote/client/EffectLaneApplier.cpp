@@ -203,7 +203,9 @@ namespace scfa::remote::client
       mLast.droppedWhole += mLive.size();
       mLive.clear();
     }
-    if (mHorizon != 0u) {
+    // `mHorizon` is hundreds of beats (e.g. 600): sweep periodically instead of walking every live effect each beat
+    // (delays expiry by at most 15 beats for `mHorizon >= 64`).
+    if (mHorizon != 0u && (mHorizon < 64u || (mLanes & 15u) == 0u)) {
       std::erase_if(mLive, [this](const auto& entry) {
         const bool old = mLanes - entry.second.lane > mHorizon;
         mLast.agedOut += old ? 1u : 0u;

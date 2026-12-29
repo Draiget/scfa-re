@@ -4,12 +4,14 @@
 // CHostedEffectManager.h) over a host and follow targets (EffectHost.h), and the server-mode client's follow target
 // (remote/client/EffectHosting.h). No window, no GPU: emitters without textures, beams without a camera.
 
+#include <chrono>
 #include <cmath>
 #include <cstdint>
 #include <initializer_list>
 #include <limits>
 #include <memory>
 #include <string>
+#include <thread>
 #include <utility>
 #include <vector>
 
@@ -2238,6 +2240,118 @@ TEST(
   EXPECT_EQ(packet.mAddDecals[1].mStartTick, 0u);
   EXPECT_EQ(packet.mAddDecals[2].mStartTick, 0u);
   EXPECT_EQ(packet.mAddDecals[3].mStartTick, 0u);
+}
+
+TEST(
+  ServerViewClient,
+  AsyncDecodeAppliesQueuedBeatsAndDoesNotDeadlockOnUnqueuedBeat
+)
+{
+  using scfa::remote::client::CServerViewClient;
+  using scfa::remote::client::SServerGameInfo;
+  using scfa::remote::client::SViewMessage;
+  using scfa::remote::wire::BitWriter;
+  using scfa::remote::wire::SViewFrame;
+
+  CStubRules rules;
+  SServerGameInfo info;
+  info.mapSizeX = 1024.0f;
+  info.mapSizeZ = 1024.0f;
+  info.army = 5;
+  CServerViewClient views(rules, info);
+
+  scfa::remote::wire::SFrameCodec codec;
+  codec.position = scfa::remote::wire::SPositionQuantizer::ForMap(info.mapSizeX, info.mapSizeZ);
+
+  scfa::remote::wire::SEntityRecord ownUnit;
+  ownUnit.id = 0x00500001u;
+  ownUnit.isUnit = false;
+  SViewFrame own1;
+  own1.frameId = 1u;
+  own1.beat = 1u;
+  own1.entities.push_back(ownUnit);
+  BitWriter writer1;
+  ASSERT_TRUE(scfa::remote::wire::EncodeFrame(own1, nullptr, codec, writer1));
+
+  // Team frame carries a blip for army 5 (kind 3, army byte 5) which must be dropped by CViewFrameMerger.
+  scfa::remote::wire::SEntityRecord ownBlip;
+  ownBlip.id = 0x30500004u;
+  ownBlip.isUnit = false;
+  SViewFrame team1;
+  team1.frameId = 1u;
+  team1.beat = 1u;
+  team1.entities.push_back(ownBlip);
+  BitWriter teamWriter1;
+  ASSERT_TRUE(scfa::remote::wire::EncodeFrame(team1, nullptr, codec, teamWriter1));
+
+  SViewFrame own2 = own1;
+  own2.frameId = 2u;
+  own2.beat = 2u;
+  BitWriter writer2;
+  ASSERT_TRUE(scfa::remote::wire::EncodeFrame(own2, &own1, codec, writer2));
+
+  // Before any async decoder is started, IsDecodeReady always returns true.
+  EXPECT_TRUE(views.IsDecodeReady(1u));
+
+  views.QueueDecode(1u, writer1.Bytes(), teamWriter1.Bytes());
+  views.QueueDecode(2u, writer2.Bytes(), {});
+
+  const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(2);
+  while (!views.IsDecodeReady(1u) && std::chrono::steady_clock::now() < deadline) {
+    std::this_thread::yield();
+  }
+  EXPECT_TRUE(views.IsDecodeReady(1u));
+
+  SViewMessage view1;
+  view1.beat = 1u;
+  view1.own = writer1.Bytes();
+  view1.team = teamWriter1.Bytes();
+  moho::SSyncData packet1;
+  EXPECT_TRUE(views.Apply(view1, packet1));
+  EXPECT_EQ(views.BlipsLeftOut(), 1u);
+
+  SViewMessage view2;
+  view2.beat = 2u;
+  view2.own = writer2.Bytes();
+  moho::SSyncData packet2;
+  EXPECT_TRUE(views.Apply(view2, packet2));
+  EXPECT_EQ(views.BlipsLeftOut(), 1u);
+
+  // Calling Apply without a matching QueueDecode must fail promptly instead of deadlocking.
+  EXPECT_TRUE(views.IsDecodeReady(99u));
+  SViewMessage missing;
+  missing.beat = 99u;
+  missing.own = writer2.Bytes();
+  moho::SSyncData packet3;
+  EXPECT_FALSE(views.Apply(missing, packet3));
+
+  // Queue a newer beat (4) while requesting an older unqueued beat (3): Apply(3) must fail without
+  // discarding beat 4 from the result queue, so beat 4 still applies cleanly afterwards.
+  SViewFrame own4 = own2;
+  own4.frameId = 4u;
+  own4.beat = 4u;
+  BitWriter writer4;
+  ASSERT_TRUE(scfa::remote::wire::EncodeFrame(own4, &own2, codec, writer4));
+  views.QueueDecode(4u, writer4.Bytes(), {});
+  const auto deadline4 = std::chrono::steady_clock::now() + std::chrono::seconds(2);
+  while (!views.IsDecodeReady(4u) && std::chrono::steady_clock::now() < deadline4) {
+    std::this_thread::yield();
+  }
+  EXPECT_TRUE(views.IsDecodeReady(4u));
+
+  SViewMessage skipped;
+  skipped.beat = 3u;
+  skipped.own = writer2.Bytes();
+  moho::SSyncData packetSkipped;
+  EXPECT_FALSE(views.Apply(skipped, packetSkipped));
+
+  SViewMessage view4;
+  view4.beat = 4u;
+  view4.own = writer4.Bytes();
+  moho::SSyncData packet4;
+  EXPECT_TRUE(views.Apply(view4, packet4));
+
+  views.StopDecoder();
 }
 
 TEST(

@@ -112,11 +112,11 @@ namespace scfa::remote::client
     double largestStep = 0.0;
     // Changes whose position the sim reached without a step of motion (`SEntityRecord::jumped`): shown at once.
     std::uint64_t jumps = 0;
-    std::uint64_t unitJumps = 0;           // of them on units (a unit is rarely warped: few should be)
-    double maxOrientationError = 0.0;      // shown versus packet, degrees between the two rotations
-    double decodeSeconds = 0.0;            // DecodeFrame
-    double deltaSeconds = 0.0;             // ComputeFrameDelta against the frame shown
-    double rebuildSeconds = 0.0;           // the packet's entity lanes
+    std::uint64_t unitJumps = 0;      // of them on units (a unit is rarely warped: few should be)
+    double maxOrientationError = 0.0; // shown versus packet, degrees between the two rotations
+    double decodeSeconds = 0.0;       // DecodeFrame
+    double deltaSeconds = 0.0;        // ComputeFrameDelta against the frame shown
+    double rebuildSeconds = 0.0;      // the packet's entity lanes
   };
 
   class CSyncRebuilder
@@ -172,6 +172,13 @@ namespace scfa::remote::client
     {
       return mHasShown ? &mShown : nullptr;
     }
+    /** Whether `id` is in the last frame shown (including orphaned and unmade records): O(1) lookup in `mHeld`. */
+    [[nodiscard]] bool HasEntity(
+      const std::uint32_t id
+    ) const noexcept
+    {
+      return mHasShown && mHeld.contains(id);
+    }
 
   private:
     bool SwapInFrame(
@@ -183,12 +190,12 @@ namespace scfa::remote::client
 
     struct SHeldEntity
     {
-      bool live = false; // in the session's id map (not orphaned)
-      bool seen = false; // made live from a frame, so `data` holds its last state (an orphan made unseen has none)
+      bool live = false;   // in the session's id map (not orphaned)
+      bool seen = false;   // made live from a frame, so `data` holds its last state (an orphan made unseen has none)
       bool unmade = false; // a unit this client has no blueprint for: not made, and not tried again while it lasts
       moho::SSTIEntityVariableData data{};
-      std::shared_ptr<moho::Stats<moho::StatItem>> stats;   // a unit's stats tree (the client's own)
-      std::unique_ptr<moho::SSTIUnitVariableData> unit;     // a unit's data as last given to the session
+      std::shared_ptr<moho::Stats<moho::StatItem>> stats; // a unit's stats tree (the client's own)
+      std::unique_ptr<moho::SSTIUnitVariableData> unit;   // a unit's data as last given to the session
       // With `SetNoSim`, plan WP8.3: the unit's current pose, the client's own (each beat with bones a new copy, the
       // old one becoming the prior pose, as `CAniActor` steps), the skeleton it was made with, and whether last
       // beat moved it (the next beat without bones gives the session prior == current).
@@ -223,7 +230,11 @@ namespace scfa::remote::client
     [[nodiscard]] std::shared_ptr<const SAnimBinding> Binding(std::uint32_t name, const moho::CAniSkel& skeleton);
 
     /** A frame's unit detail into a unit's data, with the client's own blueprints and names. */
-    void UnpackUnitDetail(const wire::SUnitDetail& detail, moho::SSTIUnitVariableData& data);
+    void UnpackUnitDetail(
+      const wire::SUnitDetail& detail,
+      moho::SSTIUnitVariableData& data,
+      std::uint32_t fields = wire::kUnitFields
+    );
 
     /** Every field but the poses (checks against the packet). */
     [[nodiscard]] bool SameUnitData(const moho::SSTIUnitVariableData& a, const moho::SSTIUnitVariableData& b) const;
@@ -359,23 +370,24 @@ namespace scfa::remote::client
     std::vector<const moho::REntityBlueprint*> mBlueprints;
     std::vector<moho::RMeshBlueprint*> mMeshes;
     std::vector<SMeshResource> mMeshResources;
-    wire::CSessionTableReaders* mSession = nullptr;          // takes the terrain edits
+    wire::CSessionTableReaders* mSession = nullptr; // takes the terrain edits
     // Plan WP8.5: animations bound to skeletons, by skeleton and session name.
     std::map<std::pair<const void*, std::uint32_t>, std::shared_ptr<const SAnimBinding>> mBindings;
     bool mNoSim = false;                                     // `SetNoSim`
     const std::vector<wire::SUnitPose>* mPoseLane = nullptr; // `SetPoseLane`
     moho::RRuleGameRules* mRules = nullptr;
-    std::vector<moho::CSndParams*> mSounds;              // by sound id, resolved on first use
-    std::vector<SUnderlay> mUnderlays;                   // by name id
-    std::shared_ptr<moho::CSimResources> mResources;     // the client's deposits (WP11.2)
-    std::shared_ptr<moho::CHeightField> mTerrain;        // the client's copy of the sim's heights (WP11.2)
-    std::shared_ptr<moho::CHeightField> mSimTerrain;     // the sim's, for the check (a counted reference)
-    int mTerrainEditsLogged = 0;                         // ApplyTerrain logs the first few edits
+    std::vector<moho::CSndParams*> mSounds;          // by sound id, resolved on first use
+    std::vector<SUnderlay> mUnderlays;               // by name id
+    std::shared_ptr<moho::CSimResources> mResources; // the client's deposits (WP11.2)
+    std::shared_ptr<moho::CHeightField> mTerrain;    // the client's copy of the sim's heights (WP11.2)
+    std::shared_ptr<moho::CHeightField> mSimTerrain; // the sim's, for the check (a counted reference)
+    int mTerrainEditsLogged = 0;                     // ApplyTerrain logs the first few edits
     std::size_t mDepositsApplied = 0;
     wire::SViewFrame mShown;
     bool mHasShown = false;
     std::unordered_map<std::uint32_t, SHeldEntity> mHeld;
-    std::vector<std::uint32_t> mUnsettled; // held entities whose last transform isn't their current one, ascending
+    std::vector<std::uint32_t> mUnsettled;  // held entities whose last transform isn't their current one, ascending
+    std::vector<std::uint32_t> mPoseMoving; // held units with `poseMoving == true`, ascending
     SRebuildStats mStats;
   };
 } // namespace scfa::remote::client

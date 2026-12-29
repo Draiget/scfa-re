@@ -4,6 +4,8 @@
 
 #include <utility>
 
+#include "scfa/core/profiling/Profiler.h"
+
 // Added in our engine implementation, server mode: see ViewMerge.h.
 
 namespace scfa::remote::client
@@ -60,7 +62,11 @@ namespace scfa::remote::client
     wire::SViewFrame& merged
   )
   {
-    const wire::SViewFrame* const ownFrame = mOwn.Decode(own, codec);
+    const wire::SViewFrame* ownFrame = nullptr;
+    {
+      SCFA_PROFILE_ZONE_NAMED("Merge::DecodeOwn");
+      ownFrame = mOwn.Decode(own, codec);
+    }
     if (ownFrame == nullptr) {
       return false;
     }
@@ -69,15 +75,23 @@ namespace scfa::remote::client
         mTeam = CClientFrameWindow{}; // cut from the team: what it held of the team's view goes
         mHasTeam = false;
       }
+      SCFA_PROFILE_ZONE_NAMED("Merge::MergeOwnOnly");
       Merge(*ownFrame, nullptr, mArmy, merged, mBlipsLeftOut);
       return true;
     }
-    const wire::SViewFrame* const teamFrame = mTeam.Decode(team, codec);
+    const wire::SViewFrame* teamFrame = nullptr;
+    {
+      SCFA_PROFILE_ZONE_NAMED("Merge::DecodeTeam");
+      teamFrame = mTeam.Decode(team, codec);
+    }
     if (teamFrame == nullptr) {
       return false;
     }
     mHasTeam = true;
-    Merge(*ownFrame, teamFrame, mArmy, merged, mBlipsLeftOut);
+    {
+      SCFA_PROFILE_ZONE_NAMED("Merge::MergeOwnAndTeam");
+      Merge(*ownFrame, teamFrame, mArmy, merged, mBlipsLeftOut);
+    }
     return true;
   }
 } // namespace scfa::remote::client

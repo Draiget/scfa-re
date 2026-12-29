@@ -278,10 +278,13 @@ namespace moho
   )
   {
     ResetActiveEmittersStat();
+    const bool hasFollows = !mFollows.empty();
     for (IEffect* const effect : mActiveEffects.owners_safe()) {
-      const auto found = mFollows.find(effect);
-      const IEffectFollowTarget* const start = found != mFollows.end() ? found->second.start.get() : nullptr;
-      const IEffectFollowTarget* const end = found != mFollows.end() ? found->second.end.get() : nullptr;
+      const auto found = hasFollows ? mFollows.find(effect) : mFollows.end();
+      const IEffectFollowTarget* const start =
+        (hasFollows && found != mFollows.end()) ? found->second.start.get() : nullptr;
+      const IEffectFollowTarget* const end =
+        (hasFollows && found != mFollows.end()) ? found->second.end.get() : nullptr;
       const bool tracked = start != nullptr || end != nullptr;
       if (tracked && before) {
         before(start, end);
