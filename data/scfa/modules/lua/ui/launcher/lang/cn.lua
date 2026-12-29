@@ -3021,4 +3021,7 @@ Strings = {
     ['The save of the game could not be read.'] = '无法读取游戏存档。',
     ['You couldn\'t get back into the match: %s'] = '无法返回对局：%s',
     ['This match uses FAF\'s %s files. Start the game with /init %s to go back to it.'] = '这场对局使用 FAF 的 %s 文件。请用 /init %s 启动游戏以返回对局。',
+    ['%s lost the connection. The match goes on, and the seat is kept for %s.'] = '%s 失去了连接。对局继续进行，席位再保留 %s。',
+    ['%s is on the way back.'] = '%s 正在返回对局。',
+    ['%s didn\'t come back in time. The match goes on without them.'] = '%s 未能及时返回。对局将在没有该玩家的情况下继续。',
 }

@@ -173,6 +173,10 @@ namespace moho
    */
   void UI_NoteServerGameQuiet(bool quiet);
 
+  /// Added in our engine implementation: `/lua/ui/uimain.lua:OnServerPlayerAway(name, what, seconds)`: in a game on a
+  /// game server another player fell out ("lost", the seat is kept for `seconds`), is "returning", "back" or "gone".
+  void UI_NoteServerPlayerAway(const char* name, const char* what, int seconds);
+
   /// Added in our engine implementation (issue #796): `/lua/ui/uimain.lua:OnServerFocusRefused(asked, kept)`, armies
   /// numbered from 1: the game server kept the player on `kept` when they asked to watch `asked`.
   void UI_NoteServerFocusRefused(int askedArmy, int keptArmy);

@@ -276,6 +276,33 @@ if not rawget(getfenv(1), 'OnServerHostsDiffer') then
     end
 end
 
+-- In a game on a game server the match goes on without a player who fell out of it, so no dialog opens: the others read
+-- a line about it. `what` is 'lost' (the seat is kept for `seconds`), 'returning', 'back' or 'gone'.
+if not rawget(getfenv(1), 'OnServerPlayerAway') then
+    function OnServerPlayerAway(name, what, seconds)
+        local T = import('/scfa/modules/lua/ui/launcher/lang.lua').T
+        local text
+        if what == 'lost' then
+            text = T('%s lost the connection. The match goes on, and the seat is kept for %s.', name,
+                string.format('%d:%02d', math.floor(seconds / 60), math.mod(seconds, 60)))
+        elseif what == 'returning' then
+            text = T('%s is on the way back.', name)
+        elseif what == 'back' then
+            text = T('%s is back in the game!', name)
+        else
+            text = T('%s didn\'t come back in time. The match goes on without them.', name)
+        end
+        LOG('Server game: told the player: ' .. text)
+        import('/lua/ui/game/textdisplay.lua').PrintToScreen({
+            text = text,
+            size = 18,
+            color = 'ffffd700',
+            duration = 8,
+            location = 'centertop',
+        })
+    end
+end
+
 -- Issue #190: in a game on a game server, the engine calls this with true once the server has sent nothing for 3 s,
 -- and with false when it is heard from again. A server sends a player's score history (Sync.ScoreAccum) when that
 -- player's game is over: their defeat in a game whose defeated players leave, or the game's end. Then the score screen

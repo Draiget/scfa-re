@@ -3199,4 +3199,7 @@ Strings = {
     ['The save of the game could not be read.'] = 'Не удалось прочитать сохранение игры.',
     ['You couldn\'t get back into the match: %s'] = 'Не получилось вернуться в катку: %s',
     ['This match uses FAF\'s %s files. Start the game with /init %s to go back to it.'] = 'Эта катка использует файлы FAF %s. Чтобы вернуться в неё, запустите игру с /init %s.',
+    ['%s lost the connection. The match goes on, and the seat is kept for %s.'] = '%s: связь потеряна. Игра продолжается, место держим ещё %s.',
+    ['%s is on the way back.'] = '%s возвращается в игру.',
+    ['%s didn\'t come back in time. The match goes on without them.'] = '%s: время на возвращение вышло. Игра продолжается без этого игрока.',
 }

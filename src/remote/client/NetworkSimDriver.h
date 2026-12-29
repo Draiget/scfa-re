@@ -323,6 +323,7 @@ namespace scfa::remote::client
     const moho::CHeightField* mSeedHeights = nullptr; // copied into the view client when it is made
     std::uint64_t mTablesBad = 0;
     std::uint64_t mRosters = 0;
+    wire::SRoster mRosterTold; // the last one: what the player was told about others who fell out
     std::uint64_t mRostersBad = 0;
     std::uint64_t mChatSent = 0;
     std::uint64_t mChatReceived = 0;

@@ -866,6 +866,7 @@ namespace scfa::server
       seat.lost = true;
       seat.lostAtUs = nowUs;
       seat.away = {}; // another player, whose time is their own
+      seat.playedEver = false;
       seat.away.Lost(nowUs);
       seat.substituted = true; // its next join is a return: launch info, game info and a whole view then (OnJoined)
       seat.rosterOwed = true;
@@ -1049,6 +1050,13 @@ namespace scfa::server
         entry.quiet = QuietToldToOthersMs(mLinks.SilentUs(uid, nowUs - mStartUs));
       }
       entry.connected = !seat.gone;
+      if (!seat.gone && seat.playedEver && (seat.lost || seat.away.OnTheWayBack())) {
+        entry.away = seat.lost ? remote::wire::SRosterEntry::EAway::Lost : remote::wire::SRosterEntry::EAway::Returning;
+        const double limit = mReconnectSeconds.load(std::memory_order_relaxed);
+        const double left = CountsAway() ? seat.away.LeftSeconds(limit, nowUs)
+                                         : limit - static_cast<double>(nowUs - seat.lostAtUs) * 1e-6;
+        entry.awaySeconds = static_cast<std::uint32_t>(std::clamp(left, 0.0, 86400.0));
+      }
       // Issue #797 follow-up: how long the oldest view it hasn't confirmed has waited, as `Seats` says, in whole
       // milliseconds: every player's network stats show whose link lags or stalls.
       if (!seat.gone && !seat.lost) {
@@ -1196,6 +1204,7 @@ namespace scfa::server
     SSeat& seat
   )
   {
+    seat.playedEver = seat.playedEver || !mLobby.Open();
     if (!seat.away.Away()) {
       return;
     }

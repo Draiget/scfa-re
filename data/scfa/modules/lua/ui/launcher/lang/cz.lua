@@ -3035,4 +3035,7 @@ Strings = {
     ['The save of the game could not be read.'] = 'Uloženou hru se nepodařilo přečíst.',
     ['You couldn\'t get back into the match: %s'] = 'Do zápasu se nepodařilo vrátit: %s',
     ['This match uses FAF\'s %s files. Start the game with /init %s to go back to it.'] = 'Tento zápas používá soubory FAF %s. Pro návrat spusťte hru s /init %s.',
+    ['%s lost the connection. The match goes on, and the seat is kept for %s.'] = '%s: spojení ztraceno. Hra pokračuje a místo zůstává volné ještě %s.',
+    ['%s is on the way back.'] = '%s se vrací.',
+    ['%s didn\'t come back in time. The match goes on without them.'] = '%s: návrat se nestihl včas. Hra pokračuje bez tohoto hráče.',
 }

@@ -478,6 +478,7 @@ namespace scfa::server
       std::uint64_t heardAtUs = 0;    // its channel's last word
       CAwayTime away;                 // from the match, not from its lobby
       bool awayTooLong = false;       // gone for that
+      bool playedEver = false;        // this player's game was in the match: the others are told when it falls out
       std::uint64_t lastResyncUs = 0; // its last view sent whole on a `ViewMismatch`
       std::uint64_t bytesSeen = 0;    // its channel's count; a new channel starts again
       bool lobbyAway = false;         // plan WPR.50: quiet in the lobby

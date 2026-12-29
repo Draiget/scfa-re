@@ -2018,6 +2018,13 @@ namespace scfa::remote::client
       mClientManager.ApplyRoster(*roster, [this](const int index, const scfa::MemBuffer<const char> data) {
         SendChat(index, data);
       });
+      for (const SAwayNotice& notice : AwayNotices(mRosterTold, *roster)) {
+        static constexpr const char* kNames[] = {"lost", "returning", "back", "gone"};
+        const char* const what = kNames[static_cast<std::size_t>(notice.kind)];
+        scfa::Logf("Server session: %s is %s (%u s kept).", notice.name.c_str(), what, notice.seconds);
+        moho::UI_NoteServerPlayerAway(notice.name.c_str(), what, static_cast<int>(notice.seconds));
+      }
+      mRosterTold = *roster;
       if (mRosters == 1u) {
         scfa::Logf(
           "server driver: roster from the server, %zu clients, this one %d",

@@ -43,6 +43,9 @@ namespace
           if path == '/lua/ui/game/textdisplay.lua' then
             return {PrintToScreen = function(data) table.insert(printed, data) end}
           end
+          if path == '/scfa/modules/lua/ui/launcher/lang.lua' then
+            return {T = function(text, ...) return string.format(text, unpack(arg)) end}
+          end
           error('unexpected import ' .. path)
         end
       )");
@@ -107,4 +110,24 @@ TEST_F(
   EXPECT_TRUE(scfa_lua_tests::Contains(text, "The one on Player 3's PC differs")) << text;
   EXPECT_FALSE(scfa_lua_tests::Contains(text, "LOC")) << text;
   EXPECT_EQ(Str("return printed[1].location"), "centertop");
+}
+
+TEST_F(
+  LuaServerFocusNotice,
+  ALineSaysWhatHappensToAPlayerWhoFellOut
+)
+{
+  Run(R"(
+    OnServerPlayerAway('Dostya', 'lost', 285)
+    OnServerPlayerAway('Dostya', 'returning', 0)
+    OnServerPlayerAway('Dostya', 'back', 0)
+    OnServerPlayerAway('100% Dostya', 'gone', 0)
+  )");
+  ASSERT_EQ(Num("return table.getn(printed)"), 4.0);
+  EXPECT_EQ(
+    Str("return printed[1].text"), "Dostya lost the connection. The match goes on, and the seat is kept for 4:45."
+  );
+  EXPECT_EQ(Str("return printed[2].text"), "Dostya is on the way back.");
+  EXPECT_EQ(Str("return printed[3].text"), "Dostya is back in the game!");
+  EXPECT_EQ(Str("return printed[4].text"), "100% Dostya didn't come back in time. The match goes on without them.");
 }

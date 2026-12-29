@@ -3036,4 +3036,7 @@ Strings = {
     ['The save of the game could not be read.'] = 'La sauvegarde de la partie n\'a pas pu être lue.',
     ['You couldn\'t get back into the match: %s'] = 'Impossible de revenir dans la partie : %s',
     ['This match uses FAF\'s %s files. Start the game with /init %s to go back to it.'] = 'Cette partie utilise les fichiers FAF %s. Lancez le jeu avec /init %s pour y revenir.',
+    ['%s lost the connection. The match goes on, and the seat is kept for %s.'] = '%s a perdu la connexion. La partie continue et sa place est gardée pendant %s.',
+    ['%s is on the way back.'] = '%s est en train de revenir.',
+    ['%s didn\'t come back in time. The match goes on without them.'] = '%s n\'est pas revenu à temps. La partie continue sans ce joueur.',
 }

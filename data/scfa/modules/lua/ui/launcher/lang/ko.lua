@@ -3021,4 +3021,7 @@ Strings = {
     ['The save of the game could not be read.'] = '게임 저장 파일을 읽을 수 없습니다.',
     ['You couldn\'t get back into the match: %s'] = '경기로 돌아가지 못했습니다: %s',
     ['This match uses FAF\'s %s files. Start the game with /init %s to go back to it.'] = '이 경기는 FAF의 %s 파일을 사용합니다. 돌아가려면 /init %s 옵션으로 게임을 시작하세요.',
+    ['%s lost the connection. The match goes on, and the seat is kept for %s.'] = '%s 님의 연결이 끊어졌습니다. 게임은 계속되며 자리는 %s 동안 유지됩니다.',
+    ['%s is on the way back.'] = '%s 님이 돌아오는 중입니다.',
+    ['%s didn\'t come back in time. The match goes on without them.'] = '%s 님이 제시간에 돌아오지 못했습니다. 게임은 이 플레이어 없이 계속됩니다.',
 }
