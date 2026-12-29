@@ -324,6 +324,28 @@ namespace
       panel:ShowGame(game, { loadedMod = 'faf' })
       Seats(0)
 
+      -- The match this player fell out of: Return, its facts and who plays, no seats and no table's titles.
+      local plainImport = import
+      function import(path)
+        if path == '/scfa/modules/lua/ui/launcher/returnmatch.lua' then
+          return { About = function() return 'about' end, SeatText = function() return 'waits', 'good' end,
+            RanOut = function() return false end,
+            Facts = function() return { { 'Game time', '2:19' }, { 'Players', '2' }, { 'Featured mod', 'x' }, { '', '' } } end,
+            DetailLines = function(_, beside) return { { 'Bob', beside and 'You dropped' or 'no facts' } } end }
+        end
+        return plainImport(path)
+      end
+      local function Label(button) button.SetLabel = function(self, words) self.label = words end end
+      Label(panel.join)
+      panel:ShowGame({ key = 'left:7', source = 'faf', left = { stage = 'waiting' }, title = 'Mine', map = 'scmp_009',
+        host = '', players = 2, maxPlayers = 2, featuredMod = '', state = 'playing', joinable = true }, { loadedMod = 'faf' })
+      assert(panel.join.label == 'Return' and panel.giveUp.visible and panel.observe.visible == false)
+      assert(not panel.headsShown and table.getn(panel:RosterLines()) == 1 and panel:RosterLines()[1][2] == 'You dropped')
+      game.state = 'open'
+      panel:ShowGame(game, { loadedMod = 'faf' })
+      assert(panel.join.label == 'Join' and not panel.giveUp.visible and panel.observe.visible and panel.headsShown)
+      import = plainImport
+
       -- Elsewhere (Campaign) the open seats stay one line.
       local plain = gamecards.DetailsPanel(Control(), launcher)
       plain.roster.Height:Set(600)

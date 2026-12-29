@@ -107,11 +107,24 @@ function Item(match)
         host = match.host or '', state = 'playing', joinable = true, why = '' }
 end
 
---- The lines of the details panel: { left, right, color, header }.
-function DetailLines(match)
-    local lines = { { T('Game time'), Clock(match.gameSeconds), C.text } }
-    if (match.host or '') ~= '' then
-        table.insert(lines, { T('Server'), match.host, C.muted })
+--- The four facts beside the map of the details panel: { name, value }.
+function Facts(match)
+    local mod = match.featuredMod or ''
+    local players = table.getn(match.players or {})
+    local named = (match.host or '') ~= ''
+    return { { T('Game time'), Clock(match.gameSeconds) }, { T('Players'), players > 0 and tostring(players) or '-' },
+        { T('Featured mod'), import('/scfa/modules/lua/ui/launcher/gamecards.lua').ModName(mod ~= '' and mod or 'faf') },
+        { named and T('Server') or '', named and match.host or '' } }
+end
+
+--- The lines of the details panel: { left, right, color, header }. `beside`: its Facts stand beside the map.
+function DetailLines(match, beside)
+    local lines = {}
+    if not beside then
+        table.insert(lines, { T('Game time'), Clock(match.gameSeconds), C.text })
+        if (match.host or '') ~= '' then
+            table.insert(lines, { T('Server'), match.host, C.muted })
+        end
     end
     for _, player in match.players or {} do
         local me = IsMe(player)
@@ -429,25 +442,34 @@ function Entry(content, cell, launcher, mode, inset)
     local back = Theme.Button(entry, T('Return'), function() launcher:ReturnToMatch() end, 'primary',
         { height = (row or low) and 28 or 34 })
     back.Depth:Set(function() return entry.Depth() + 40 end)
-    local frame, heading, seat
+    local frame, heading, seat, kind
     local title = Theme.Cell(entry, (row or low) and 14 or 15, C.text, true)
     if row then
         LayoutHelpers.AtRightIn(back, entry, 6)
         LayoutHelpers.AtVerticalCenterIn(back, entry)
+        -- As the other rows stand (launcher.lua MakeRow): how it runs, the map, and two lines beside them.
+        kind = Theme.Icon(entry, 'server', 18, C.accent, 2)
+        LayoutHelpers.AtLeftIn(kind, entry, 10)
+        LayoutHelpers.AtVerticalCenterIn(kind, entry)
         if inset > 0 then
             frame = Theme.Panel(entry, C.field, C.line)
-            LayoutHelpers.AtLeftTopIn(frame, entry, 8, 3)
+            LayoutHelpers.AtLeftIn(frame, entry, 38)
+            LayoutHelpers.AtVerticalCenterIn(frame, entry)
             LayoutHelpers.SetDimensions(frame, 32, 32)
         end
-        title.Left:Set(function() return entry.Left() + inset + Scale(10) end)
-        title.Right:Set(function() return entry.Left() + inset + math.floor((entry.Width() - inset) * 0.42) end)
+        heading = Theme.Cell(entry, low and 10 or 12, C.warn, true)
+        for _, line in { title, heading } do
+            line.Left:Set(function() return entry.Left() + Scale(38) + inset end)
+            line.Right:Set(function() return entry.Left() + math.floor(entry.Width() * 0.42) end)
+        end
+        LayoutHelpers.AtTopIn(title, entry, low and 4 or 7)
+        LayoutHelpers.AtBottomIn(heading, entry, low and 4 or 7)
         seat = Theme.Cell(entry, 13, C.text, true)
         seat.Left:Set(function() return title.Right() + Scale(14) end)
         seat.Right:Set(function() return back.Left() - Scale(14) end)
-        LayoutHelpers.AtVerticalCenterIn(title, entry)
         LayoutHelpers.AtVerticalCenterIn(seat, entry)
     else
-        local edge = low and 6 or 10
+        local edge = low and 6 or 14
         frame = Theme.Panel(entry, C.field, C.line)
         LayoutHelpers.AtLeftTopIn(frame, entry, edge, edge)
         frame.Bottom:Set(function() return entry.Bottom() - Scale(edge) end)
@@ -468,11 +490,12 @@ function Entry(content, cell, launcher, mode, inset)
         else
             heading = Theme.Cell(entry, 11, C.warn, true)
             Beside(heading)
-            LayoutHelpers.AtTopIn(heading, entry, 10)
-            LayoutHelpers.AtTopIn(title, entry, 26)
+            LayoutHelpers.AtTopIn(heading, entry, 13)
+            LayoutHelpers.AtTopIn(title, entry, 30)
             seat = Theme.Paragraph(entry, 13, C.text)
             Beside(seat)
             seat.maxLines = 2
+            entry.wraps = true
             seat.Top:Set(function() return title.Bottom() + Scale(4) end)
         end
     end
@@ -486,6 +509,9 @@ function Entry(content, cell, launcher, mode, inset)
             frame:SetMap(match.map)
         end
         Theme.SetText(title, Title(match))
+        if kind then
+            kind:SetIcon(match.kind == 'server' and 'server' or 'p2p', match.kind == 'server' and C.accent or C.subtle)
+        end
         if heading then
             Theme.SetText(heading, T('Your game is still running') .. '  ' .. Clock(match.gameSeconds))
         end
@@ -495,7 +521,7 @@ function Entry(content, cell, launcher, mode, inset)
         end
         if self.said ~= text or self.saidColor ~= color then
             self.said, self.saidColor = text, color
-            if heading then
+            if self.wraps then
                 seat:SetText(text, color)
             else
                 Theme.SetText(seat, text)

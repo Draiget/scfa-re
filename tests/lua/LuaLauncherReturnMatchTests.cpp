@@ -285,6 +285,14 @@ namespace
       local lines = DetailLines(NewMatch())
       assert(lines[1][2] == '14:32' and lines[3][2] == 'You dropped' and lines[5][2] == 'Left the game' and
         lines[6][2] == '')
+      -- Custom games has the first ones beside the map.
+      modules['/scfa/modules/lua/ui/launcher/gamecards.lua'] = { ModName = function(id) return id end }
+      lines = DetailLines(NewMatch(), true)
+      assert(table.getn(lines) == 4 and lines[1][2] == 'You dropped')
+      local facts = Facts(NewMatch())
+      assert(facts[1][2] == '14:32' and facts[2][2] == '4' and facts[3][2] == 'faf' and facts[4][2] == 'ru-1')
+      facts = Facts(NewMatch({ kind = 'peers', host = false, players = {}, featuredMod = 'coop' }))
+      assert(facts[2][2] == '-' and facts[3][2] == 'coop' and facts[4][1] == '' and facts[4][2] == '')
       local item = Item(NewMatch({ title = '' }))
       assert(item.key == 'left:ru-1/5' and item.title == 'm' and item.source == 'server')
     )");

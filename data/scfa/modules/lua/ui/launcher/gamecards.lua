@@ -1126,7 +1126,7 @@ function DetailsPanel(parent, launcher, opts)
         local why = WhyNotJoinable(game, status)
         local busy = status.match == 'preparing' or (status.match == 'running' and not launcher.hosted)
         local server = game.source == 'server'
-        if showcase and not server then
+        if showcase and not server and not left then
             local parts = { game.ratingMin == nil and game.ratingMax == nil and T('Any rating') or
                 T('Rating %s', RangeText(game)) }
             if game.state ~= 'open' then
@@ -1143,13 +1143,16 @@ function DetailsPanel(parent, launcher, opts)
         end
         Theme.SetText(meta, metaText)
         if showcase then
-            join:SetLabel(server and T('Take a seat') or T('Join'))
+            join:SetLabel(left and T('Return') or server and T('Take a seat') or T('Join'))
             local facts = { { T('Players'), Seats(game) .. ' / ' .. (game.maxPlayers or 0) },
                 { OnNamedServer(game) and T('Server') or T('Host'), game.host or '' },
                 { T('Featured mod'), ModName((game.featuredMod or '') ~= '' and game.featuredMod or 'faf') },
                 { T('Sim mods'), (game.simMods or 0) > 0 and tostring(game.simMods) or T('None') } }
             if server and (game.region or '') ~= '' then -- our servers run no sim mods
                 facts[4] = { T('Region'), game.region }
+            end
+            if left then
+                facts = import('/scfa/modules/lua/ui/launcher/returnmatch.lua').Facts(left)
             end
             for i, row in factRows do
                 Theme.SetText(row.name, facts[i][1])
@@ -1181,7 +1184,7 @@ function DetailsPanel(parent, launcher, opts)
             end
         end
         local showBar = table.getn(rated) >= 2
-        local showHeads = game.source ~= 'server' -- our servers don't tell who sits where
+        local showHeads = game.source ~= 'server' and not left -- our servers don't tell who sits where
         if panel.barShown ~= showBar or panel.headsShown ~= showHeads then
             panel.barShown, panel.headsShown = showBar, showHeads
             PlaceRoster()
@@ -1231,7 +1234,7 @@ function DetailsPanel(parent, launcher, opts)
             end
         end
         if left then
-            lines = import('/scfa/modules/lua/ui/launcher/returnmatch.lua').DetailLines(left)
+            lines = import('/scfa/modules/lua/ui/launcher/returnmatch.lua').DetailLines(left, showcase)
         elseif game.source == 'server' then
             table.insert(lines, { T('Seats taken'), T('%d of %d', game.players, game.maxPlayers), C.text })
             -- The download each player needs (the server's MatchRules.MinConnectionKBps), so a player can tell
