@@ -30,6 +30,7 @@
 #include "moho/render/GrassCoverBounds.h"
 #include "moho/render/GrassCoverShader.h"
 #include "moho/render/HdrShader.h"
+#include "moho/render/FxaaShader.h"
 #include "moho/render/PostShader.h"
 #include "moho/render/QuadShare.h"
 #include "moho/render/SkyRows.h"
@@ -1539,6 +1540,69 @@ TEST(
 }
 
 // --- the finished picture -----------------------------------------------------------------------------------------
+
+// FXAA straight into the frame copy and sharpening from there: the picture and the glow amount are those of the two
+// passes that each read a copy of the window.
+TEST(
+  FrameChainShaderTests,
+  FxaaIntoTheFrameCopyIsFxaaIntoTheWindow
+)
+{
+  ASSERT_NE(TheGpu().device, nullptr);
+  const std::vector<Colour> window = Rounded(MakePicture(5U));
+  const auto read = [](const std::vector<Colour>& picture) {
+    return TheGpu().MakeTexture(DXGI_FORMAT_R32G32B32A32_FLOAT, sizeof(Colour), picture.data());
+  };
+  const std::string fxaa = moho::kFxaaShaderSource;
+  const std::string post = moho::kPostShaderSource;
+  Bindings smooth;
+  Append(smooth.constants, {1.0f / kTargetWidth, 1.0f / kTargetHeight, kTargetWidth, kTargetHeight});
+  const ComPtr<ID3D11ShaderResourceView> windowRead = read(window);
+  smooth.reads[4] = windowRead.Get();
+  // The copy of an earlier frame lies under the new one: nothing of it may stay.
+  const std::vector<Colour> copy = TheGpu().Draw(fxaa, "FxaaVS", "FxaaPS", smooth, Filled({1.0f, 0.0f, 1.0f, 0.9f}));
+  std::vector<Colour> smoothed = TheGpu().Draw(fxaa, "FxaaVS", "FxaaPS", smooth, window);
+  ASSERT_EQ(copy.size(), window.size());
+  ASSERT_EQ(smoothed.size(), window.size());
+  float changed = 0.0f;
+  for (int y = 0; y < kHeight; ++y) {
+    for (int x = 0; x < kWidth; ++x) {
+      const std::size_t i = Place(x, y);
+      EXPECT_EQ(copy[i].a, window[i].a) << x << " " << y;
+      changed = std::max(changed, Difference(smoothed[i], window[i]));
+      smoothed[i].a = window[i].a; // the pass into the window writes colour only
+    }
+  }
+  EXPECT_GT(changed, 4.0f / 255.0f); // there was something to smooth
+
+  Bindings sharpen;
+  Append(sharpen.constants, {1.0f / kTargetWidth, 1.0f / kTargetHeight, kTargetWidth, kTargetHeight});
+  Append(sharpen.constants, {0.5f, 0.25f, 0.15f, 0.0f});
+  Append(
+    sharpen.constants,
+    {(kLeft + 0.5f) / kTargetWidth,
+     (kTop + 0.5f) / kTargetHeight,
+     (kLeft + kWidth - 0.5f) / kTargetWidth,
+     (kTop + kHeight - 0.5f) / kTargetHeight}
+  );
+  const ComPtr<ID3D11ShaderResourceView> smoothedRead = read(smoothed);
+  sharpen.reads[4] = smoothedRead.Get();
+  const std::vector<Colour> want = TheGpu().Draw(post, "PostVS", "PostPS", sharpen, smoothed);
+  const ComPtr<ID3D11ShaderResourceView> copyRead = read(copy);
+  sharpen.reads[4] = copyRead.Get();
+  const std::vector<Colour> got =
+    TheGpu().Draw("#define POST_DIRECT 1\n" + post, "PostVS", "PostPS", sharpen, smoothed);
+  ASSERT_EQ(want.size(), window.size());
+  ASSERT_EQ(got.size(), window.size());
+  for (int y = 1; y < kHeight - 1; ++y) { // at the view's edge the window has other neighbours beside it
+    for (int x = 1; x < kWidth - 1; ++x) {
+      const std::size_t i = Place(x, y);
+      Colour old = want[i];
+      old.a = window[i].a;
+      EXPECT_LT(Difference(got[i], old), 0.1f / 255.0f) << x << " " << y;
+    }
+  }
+}
 
 // Sharpening and grading of a copy that holds the picture inside the view only: the same picture as from a copy of the
 // window, the glow amount beside it, and nothing read from beside the view.

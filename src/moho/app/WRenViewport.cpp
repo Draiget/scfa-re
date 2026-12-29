@@ -1775,7 +1775,44 @@ void moho::WRenViewport::RenderWorldViewPostEffects(
     device->SetRenderTarget2(mHead, false, 0, 1.0f, 0);
     device->SetViewport(&viewPos, &viewSize, viewMinZ, viewMaxZ);
   }
-  if (moho::FxaaRenderer& fxaa = moho::FxaaRenderer::Get(); !temporal && fxaa.IsActive()) {
+  if (
+    moho::FxaaRenderer& fxaa = moho::FxaaRenderer::Get();
+    !temporal && !inFrameCopy && fxaa.IsActive() && fxaa.RendersWhole() && moho::PostRenderer::Get().TakesDirect()
+  ) {
+    // Added in our engine implementation (ren_OutputDirect): the smoothed picture goes straight into the frame copy,
+    // which sharpening and grading then read, so the head is copied for neither.
+    const scfa::gal::RenderProfileScope profile("Fxaa");
+    moho::math::Vector2i viewPos{};
+    moho::math::Vector2i viewSize{};
+    float viewMinZ = 0.0f;
+    float viewMaxZ = 1.0f;
+    device->GetView(&viewPos, &viewSize, &viewMinZ, &viewMaxZ);
+    std::shared_ptr<moho::ID3DRenderTarget> headTarget{};
+    device->GetWriterLock1(headTarget, mHead);
+    moho::ID3DRenderTarget::SurfaceHandle head{};
+    if (headTarget) {
+      (void)headTarget->GetSurface(head);
+    }
+    if (head) {
+      {
+        const moho::HeadTargetSwap copyInHead(device->mRenderTargetLocks[mHead], mPrimaryTargetLocks[mHead]);
+        device->SetRenderTarget2(mHead, false, 0, 1.0f, 0);
+        device->SetViewport(&viewPos, &viewSize, viewMinZ, viewMaxZ);
+        fxaa.RenderWhole(
+          *head,
+          device->GetHeadWidth(static_cast<unsigned int>(mHead)),
+          device->GetHeadHeight(static_cast<unsigned int>(mHead))
+        );
+      }
+      device->SetRenderTarget2(mHead, false, 0, 1.0f, 0);
+      device->SetViewport(&viewPos, &viewSize, viewMinZ, viewMaxZ);
+      direct = true;
+      directView[0] = viewPos.x;
+      directView[1] = viewPos.y;
+      directView[2] = viewSize.x;
+      directView[3] = viewSize.y;
+    }
+  } else if (!temporal && fxaa.IsActive()) {
     overHeadCopy("Fxaa", [&](scfa::gal::RenderTarget& copy, const int width, const int height) {
       fxaa.Render(copy, width, height);
     });
