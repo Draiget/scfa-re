@@ -24,7 +24,7 @@ A long takes four bytes in a file.
 | **Right** | 4 bytes, as the original game's files. |
 | **Use** | ReadLong, ReadULong, WriteLong and WriteULong. |
 | **Never** | as many bytes as sizeof(long) says. |
-| **Test** | [`ScfaBinaryArchive.PrimitivesHaveTheirDocumentedBytes`](../../../tests/core/ArchiveTests.cpp), [`ScfaBinaryArchive.PrimitivesReadBack`](../../../tests/core/ArchiveTests.cpp). GitHub runs each on Linux x64 |
+| **Test** | [`ScfaBinaryArchive.PrimitivesHaveTheirDocumentedBytes`](../../../tests/core/ArchiveTests.cpp), [`ScfaBinaryArchive.PrimitivesReadBack`](../../../tests/core/ArchiveTests.cpp). GitHub runs each on Linux x64, macOS ARM64 |
 
 ### Names of systems and processors
 

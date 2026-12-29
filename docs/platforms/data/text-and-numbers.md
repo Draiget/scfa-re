@@ -24,7 +24,7 @@ A NaN reads and prints as on Windows.
 | **Right** | Windows' text and value. |
 | **Use** | lua::FormatNumberLikeWindowsCrt, lua::ParseNumberLikeWindowsCrt |
 | **Never** | snprintf with %g, or strtod, for a number of a script. |
-| **Test** | [`LuaNanSign.TextAndBytesOfANumberAreThoseOfAPc`](../../../tests/lua/LuaNanSignTests.cpp). GitHub runs it on Linux x64, Android x64, ARM64 with Android's C library |
+| **Test** | [`LuaNanSign.TextAndBytesOfANumberAreThoseOfAPc`](../../../tests/lua/LuaNanSignTests.cpp). GitHub runs it on Linux x64, Android x64, ARM64 with Android's C library, macOS ARM64 |
 
 ## Gaps
 

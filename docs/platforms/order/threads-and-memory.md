@@ -24,7 +24,7 @@ Whether a unit's formation is "the same" as one that is gone does not depend on 
 | **Right** | the 32-bit game's answer. |
 | **Use** | moho::SimBlockLane's numbers. |
 | **Never** | a comparison with the address of an object that may be gone. |
-| **Test** | [`BlockLane.TheNextFormationCountsAsTheOneFreedLast`](../../../tests/sim/SimBlockLaneTests.cpp). GitHub runs it on Linux x64, Android x64, ARM64 with Android's C library |
+| **Test** | [`BlockLane.TheNextFormationCountsAsTheOneFreedLast`](../../../tests/sim/SimBlockLaneTests.cpp). GitHub runs it on Linux x64, Android x64, ARM64 with Android's C library, macOS ARM64 |
 
 ### Work on several threads
 
@@ -37,7 +37,7 @@ The result does not depend on the number of threads.
 | **Right** | the result of one thread. |
 | **Use** | moho::CSimWorkerPool and moho::CSimJobStream: a job writes only what is its own, and the results are taken in the order of the items. |
 | **Never** | a std::thread of its own for the simulation. |
-| **Test** | [`WorkerPoolCounts.AnyNumberOfHelpersInEitherPoolGivesTheSerialResult`](../../../tests/sim/WorkerPoolStartTests.cpp), [`SimJobStream.EveryJobRunsOnceWithFinishFinishAllAndCloseAmongTheJobs`](../../../tests/sim/JobStreamTests.cpp). GitHub runs `WorkerPoolCounts.AnyNumberOfHelpersInEitherPoolGivesTheSerialResult` on Linux x64; `SimJobStream.EveryJobRunsOnceWithFinishFinishAllAndCloseAmongTheJobs` on Linux x64, Android x64, ARM64 with Android's C library |
+| **Test** | [`WorkerPoolCounts.AnyNumberOfHelpersInEitherPoolGivesTheSerialResult`](../../../tests/sim/WorkerPoolStartTests.cpp), [`SimJobStream.EveryJobRunsOnceWithFinishFinishAllAndCloseAmongTheJobs`](../../../tests/sim/JobStreamTests.cpp). GitHub runs `WorkerPoolCounts.AnyNumberOfHelpersInEitherPoolGivesTheSerialResult` on Linux x64, macOS ARM64; `SimJobStream.EveryJobRunsOnceWithFinishFinishAllAndCloseAmongTheJobs` on Linux x64, Android x64, ARM64 with Android's C library, macOS ARM64 |
 
 ## Gaps
 

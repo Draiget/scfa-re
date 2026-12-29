@@ -41,7 +41,7 @@ The marks name 29 tests.
 | Windows x64 | 2 |
 | Windows x64 on demand | 3 |
 | Windows x86 on demand | 3 |
-| macOS ARM64 | 0 |
+| macOS ARM64 | 27 |
 
 ## Branches without a mark
 

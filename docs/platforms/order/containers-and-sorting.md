@@ -24,7 +24,7 @@ Items that compare equal come out in one order.
 | **Right** | the order of the original game's library. |
 | **Use** | fa::sort |
 | **Never** | std::sort in the simulation, unless no two items can be equal. |
-| **Test** | [`FaSort.KeyedSortIsAPermutationInKeyOrder`](../../../tests/containers/LegacyAlgorithmTests.cpp); which equal item comes first only recorded games show. GitHub runs it on Linux x64 |
+| **Test** | [`FaSort.KeyedSortIsAPermutationInKeyOrder`](../../../tests/containers/LegacyAlgorithmTests.cpp); which equal item comes first only recorded games show. GitHub runs it on Linux x64, macOS ARM64 |
 
 ### Start of static objects
 
@@ -50,7 +50,7 @@ A walk over a hash map visits the same items in the same order.
 | **Right** | the original game's library. |
 | **Use** | fa::hash\_map and fa::hash\_set |
 | **Never** | std::unordered\_map where the simulation walks it. |
-| **Test** | [`FaHashValue.IsTheParkMillerStep`](../../../tests/containers/LegacyHashMapTests.cpp), [`FaHashValue.CompareHashesIntegersAndPointersWithTheSeed`](../../../tests/containers/LegacyHashMapTests.cpp). GitHub runs each on Linux x64 |
+| **Test** | [`FaHashValue.IsTheParkMillerStep`](../../../tests/containers/LegacyHashMapTests.cpp), [`FaHashValue.CompareHashesIntegersAndPointersWithTheSeed`](../../../tests/containers/LegacyHashMapTests.cpp). GitHub runs each on Linux x64, macOS ARM64 |
 
 ## Gaps
 

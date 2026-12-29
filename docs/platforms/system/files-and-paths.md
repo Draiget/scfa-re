@@ -24,7 +24,7 @@ A file is found whatever the case of its name.
 | **Right** | the file that Windows finds. |
 | **Use** | the engine's file functions, which come here. |
 | **Never** | open or std::filesystem with a name out of a script or a map. |
-| **Test** | [`VfsMixedCase.ListsEveryFileOfTheMod`](../../../tests/linux/VfsMixedCaseTests.cpp). GitHub runs it on Linux x64 |
+| **Test** | [`VfsMixedCase.ListsEveryFileOfTheMod`](../../../tests/linux/VfsMixedCaseTests.cpp). GitHub runs it on Linux x64, macOS ARM64 |
 
 ### Order of a folder
 
@@ -37,7 +37,7 @@ The files of a folder come in one order.
 | **Right** | that of NTFS. |
 | **Use** | scfa::STR\_FileNameOrderLess on each list of files. |
 | **Never** | a list of files as the system gives it. |
-| **Test** | [`ScfaString.FileNameOrderIsCaseInsensitiveWithACaseTieBreak`](../../../tests/containers/ScfaStringTests.cpp). GitHub runs it on Linux x64 |
+| **Test** | [`ScfaString.FileNameOrderIsCaseInsensitiveWithACaseTieBreak`](../../../tests/containers/ScfaStringTests.cpp). GitHub runs it on Linux x64, macOS ARM64 |
 
 ## Gaps
 
