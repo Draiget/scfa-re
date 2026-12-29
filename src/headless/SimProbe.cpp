@@ -55,6 +55,7 @@ namespace
 
   std::atomic<bool> gRunning{false};
   std::atomic<bool> gStop{false};
+  std::atomic<bool> gHeld{false}; // PROBE_Hold
   std::mutex gThreadLock;
   std::atomic<int> gStep{-1};
   std::atomic<int> gFinished{0};
@@ -695,7 +696,10 @@ namespace
     &StartFromConsole
   );
 
-  const bool sHookRegistered = (moho::gStopBackgroundSim = &scfa::headless::PROBE_StopAndWait, true);
+  const bool sHooksRegistered =
+    (moho::gStopBackgroundSim = &scfa::headless::PROBE_StopAndWait,
+     moho::gHoldBackgroundSim = &scfa::headless::PROBE_Hold,
+     true);
 } // namespace
 
 bool scfa::headless::PROBE_Start(
@@ -704,6 +708,10 @@ bool scfa::headless::PROBE_Start(
 {
   const std::lock_guard<std::mutex> lock(gThreadLock);
   if (gRunning.load()) {
+    return false;
+  }
+  if (gHeld.load()) {
+    scfa::Logf("simprobe: not started, the player is on the way back into a match");
     return false;
   }
   if (moho::Sim::sInstance != nullptr || moho::SIM_EmbeddedRuns()) { // a game's sim: one sim at a time in the process
@@ -752,6 +760,18 @@ void scfa::headless::PROBE_StopAndWait()
       "simprobe: the stop took %.0f ms",
       std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - asked).count()
     );
+  }
+}
+
+void scfa::headless::PROBE_Hold(
+  const bool hold
+)
+{
+  const std::lock_guard<std::mutex> lock(gThreadLock);
+  gHeld.store(hold);
+  if (hold && gRunning.load()) {
+    gStop.store(true);
+    scfa::Logf("simprobe: stopping, the player is on the way back into a match");
   }
 }
 

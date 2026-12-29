@@ -60,6 +60,7 @@
 #include "moho/net/NetConVars.h"
 #include "moho/sim/CWldSession.h"
 #include "moho/sim/CWldSessionLoaderImpl.h"
+#include "moho/sim/EmbeddedSim.h"
 #include "moho/sim/FafGameVersion.h"
 #include "moho/sim/ISTIDriver.h"
 #include "moho/sim/SimDriver.h"
@@ -1083,10 +1084,23 @@ namespace
     set(moho::net_RejoinAccept, 1);
   }
 
+  /** The PC's speed test doesn't run while the player comes back: the match waits, and counts the seconds. */
+  void HoldSpeedTest(
+    const bool hold
+  )
+  {
+    if (moho::gHoldBackgroundSim != nullptr) {
+      moho::gHoldBackgroundSim(hold);
+    }
+  }
+
   void CloseWayBack(
     Service& s
   )
   {
+    if (s.returning) {
+      HoldSpeedTest(false);
+    }
     for (const auto& [variable, before] : s.varsBefore) {
       *variable = before;
     }
@@ -6899,6 +6913,7 @@ std::expected<void, std::string> moho::ONLINE_BeginReturn(
   s.matchProblem.clear();
   s.serverGame = false;
   s.returning = true;
+  HoldSpeedTest(true);
   s.remembered = match;
   s.remembered->put = false; // asked about again after the next crash
   s.seatKeyFile = match.keyFile;

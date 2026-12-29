@@ -9,7 +9,8 @@
 // no world session and no window, the way headless plays a replay, while the menu or the lobby keeps running. It
 // loads the map with a session loader of its own, which shares process-wide load state with the game's loader, so the
 // two never load at once: it doesn't start while a session or a map load of the game's runs, and a game that starts
-// or a map the lobby prefetches stops it first (`gStopBackgroundSim`), as does the app's shutdown.
+// or a map the lobby prefetches stops it first (`gStopBackgroundSim`), as does the app's shutdown. While a player is on
+// the way back into a match it neither runs nor starts (`gHoldBackgroundSim`): the match waits for that player.
 //
 // The result is this PC's curve: the mean dispatch time of the regular beats at each unit step and a line through the
 // collections' times over the Lua heap. It goes to the log (`simprobe:` lines), to the curve file when one is named
@@ -129,6 +130,9 @@ namespace scfa::headless
 
   /** Asks a running probe to stop at its next beat and waits until its thread has ended. */
   void PROBE_StopAndWait();
+
+  /** While held a running probe ends at its next beat, not waited for, and none starts (`gHoldBackgroundSim`). */
+  void PROBE_Hold(bool hold);
 
   /** Whether a probe runs now. */
   [[nodiscard]] bool PROBE_Running();
