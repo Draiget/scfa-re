@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2026-12-29 · up to [`6ff31b1`](https://github.com/Draiget/scfa-re/commit/6ff31b139e3a19bdec9f3713c541ddd49692981d) · changes since [2026.12.006](2026.12.006.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.006...master)
+On master, in no release yet. Last change 2026-12-29 · up to [`66b884d`](https://github.com/Draiget/scfa-re/commit/66b884dc639da423b6182e5a835a2525e84fb76f) · changes since [2026.12.006](2026.12.006.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.006...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 8 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 13 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 16
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 8 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 13 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 17
 
 ## Speed
 
@@ -62,6 +62,7 @@ On master, in no release yet. Last change 2026-12-29 · up to [`6ff31b1`](https:
 ## Linux, macOS and Android
 
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Generated maps now show up on Android phones with 16 KB memory pages. <a href="https://github.com/Draiget/scfa-re/commit/71fbd832e" title="Commit 71fbd83"><img src="badges/commit.svg" alt="commit 71fbd83" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> On Linux, the download now has the pictures of the Remastered UI look, so the option changes the interface. [#898](https://github.com/Draiget/scfa-re/pull/898) <a href="https://github.com/Draiget/scfa-re/commit/139e31e23" title="Commit 139e31e"><img src="badges/commit.svg" alt="commit 139e31e" height="14" align="absmiddle"></a>
 
 ## Lua API and mods
 

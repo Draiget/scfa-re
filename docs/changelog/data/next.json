@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-29",
   "previous": "2026.12.006",
-  "commit": "6ff31b139e3a19bdec9f3713c541ddd49692981d",
+  "commit": "66b884dc639da423b6182e5a835a2525e84fb76f",
   "areas": [
     {
       "name": "Speed",
@@ -299,6 +299,16 @@
           "commits": [
             "71fbd832e"
           ]
+        },
+        {
+          "type": "fixed",
+          "text": "On Linux, the download now has the pictures of the Remastered UI look, so the option changes the interface.",
+          "commits": [
+            "139e31e23"
+          ],
+          "pulls": [
+            898
+          ]
         }
       ]
     },
@@ -338,5 +348,22 @@
         }
       ]
     }
+  ],
+  "no_entry": [
+    "15333d81b",
+    "dc886206f",
+    "18227833a",
+    "e931b5642",
+    "c04fe97c5",
+    "c2e8168b2",
+    "f76b06cae",
+    "9ac0ae340",
+    "338a36cd1",
+    "aa5d71e23",
+    "3ace31541",
+    "fc916f9eb",
+    "1b7a6338c",
+    "9fbfac7be",
+    "2d90a84b2"
   ]
 }
