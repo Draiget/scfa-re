@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-30",
   "previous": "2026.12.006",
-  "commit": "7df043cef1966a42028202c45594d1d4318f43b4",
+  "commit": "884286ab3aacb00d2987aa397e029f16eb90da0b",
   "areas": [
     {
       "name": "Speed",
@@ -274,6 +274,13 @@
           ],
           "pulls": [
             1361
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Games on a game server no longer stop a mod's script half way when it asks for pictures.",
+          "commits": [
+            "45ceb110a"
           ]
         }
       ]

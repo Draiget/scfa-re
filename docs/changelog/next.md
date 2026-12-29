@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2026-12-30 · up to [`7df043c`](https://github.com/Draiget/scfa-re/commit/7df043cef1966a42028202c45594d1d4318f43b4) · changes since [2026.12.006](2026.12.006.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.006...master)
+On master, in no release yet. Last change 2026-12-30 · up to [`884286a`](https://github.com/Draiget/scfa-re/commit/884286ab3aacb00d2987aa397e029f16eb90da0b) · changes since [2026.12.006](2026.12.006.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.006...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 20 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 1 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 31 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 33
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 20 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 1 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 31 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 34
 
 ## Speed
 
@@ -44,6 +44,7 @@ On master, in no release yet. Last change 2026-12-30 · up to [`7df043c`](https:
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Saving twice in quick succession no longer loses the first save or writes an incomplete one. [#1336](https://github.com/Draiget/scfa-re/pull/1336) <a href="https://github.com/Draiget/scfa-re/commit/666dfd056" title="Commit 666dfd0"><img src="badges/commit.svg" alt="commit 666dfd0" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> The game now also starts and plays when the system refuses some of its worker threads. [#1358](https://github.com/Draiget/scfa-re/pull/1358) <a href="https://github.com/Draiget/scfa-re/commit/c196dcdff" title="Commit c196dcd"><img src="badges/commit.svg" alt="commit c196dcd" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Mod scripts that compute numbers far out of range get the same results as in the original game, so such games no longer desync between the two. [#1361](https://github.com/Draiget/scfa-re/pull/1361) <a href="https://github.com/Draiget/scfa-re/commit/5888fa291" title="Commit 5888fa2"><img src="badges/commit.svg" alt="commit 5888fa2" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Games on a game server no longer stop a mod's script half way when it asks for pictures. <a href="https://github.com/Draiget/scfa-re/commit/45ceb110a" title="Commit 45ceb11"><img src="badges/commit.svg" alt="commit 45ceb11" height="14" align="absmiddle"></a>
 
 ## Interface
 
