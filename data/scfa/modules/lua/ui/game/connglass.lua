@@ -387,7 +387,9 @@ local function Paint(dialog, clients)
                     return '<path d="' .. P.Box(ex, y + 12, 96, 36, 6) .. '" fill="#04080a" fill-opacity=".5" stroke="#' ..
                         T.dim .. '" stroke-opacity=".4"/>'
                 end)
-                c.Fit(c.Text(list, ex + 48, y + 35, LangUI.T('in %s', Clock(unlock - away)), 13, Argb(T.dim), false,
+                -- What the time is for stands above it: the wait's own time is beside this box.
+                c.Fit(c.Text(list, ex + 48, y + 27, LangUI.T('Eject'), 12, Argb(T.dim), false, 'middle'), 88)
+                c.Fit(c.Text(list, ex + 48, y + 42, LangUI.T('in %s', Clock(unlock - away)), 13, Argb(T.soft), false,
                     'middle'), 88)
             end
         end
