@@ -267,7 +267,7 @@ if not rawget(getfenv(1), 'OnServerHostsDiffer') then
     function OnServerHostsDiffer(host, other)
         LOG('Server game: the view from ' .. tostring(host) .. ' differs from what ' .. tostring(other) .. ' holds')
         import('/lua/ui/game/textdisplay.lua').PrintToScreen({
-            text = LOCF("<LOC server_game_0003>What you see comes from %s's PC, and %s's PC runs a different game. One of the two is out of sync.", host, other),
+            text = LOCF("<LOC server_game_0003>You see the game of %s's PC. The one on %s's PC differs: one of the two is out of sync.", host, other),
             size = 18,
             color = 'ffffd700',
             duration = 12,

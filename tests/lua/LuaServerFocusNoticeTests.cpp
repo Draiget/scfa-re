@@ -103,8 +103,8 @@ TEST_F(
   Run("OnServerHostsDiffer('Player 2', 'Player 3')");
   ASSERT_EQ(Num("return table.getn(printed)"), 1.0);
   const std::string text = Str("return printed[1].text");
-  EXPECT_TRUE(scfa_lua_tests::Contains(text, "comes from Player 2's PC")) << text;
-  EXPECT_TRUE(scfa_lua_tests::Contains(text, "Player 3's PC runs a different game")) << text;
+  EXPECT_TRUE(scfa_lua_tests::Contains(text, "the game of Player 2's PC")) << text;
+  EXPECT_TRUE(scfa_lua_tests::Contains(text, "The one on Player 3's PC differs")) << text;
   EXPECT_FALSE(scfa_lua_tests::Contains(text, "LOC")) << text;
   EXPECT_EQ(Str("return printed[1].location"), "centertop");
 }
