@@ -16215,7 +16215,7 @@
    "name": "FafGameFiles_InstallMod",
    "help": "bool, string FafGameFiles_InstallMod(mod) - downloads and installs an add-on featured mod's latest files alongside the loaded FAF game files (FafGameFiles_State).",
    "origin": "scfa-re",
-   "since": "next release",
+   "since": "2026.12.006",
    "arguments": [
     {
      "name": "mod",
@@ -16389,7 +16389,7 @@
    "name": "FafLibrary_BugReportInfo",
    "help": "table FafLibrary_BugReportInfo() - what a bug report attaches: {files, sends, crash, offer}.",
    "origin": "scfa-re",
-   "since": "next release",
+   "since": "2026.12.006",
    "arguments": [],
    "returns": [
     {
@@ -17020,7 +17020,7 @@
    "name": "FafLibrary_SendBugReport",
    "help": "number, string FafLibrary_SendBugReport{what=, contact=, player=, attach=} - sends a bug report with the logs and the last crashes to this engine's developers.",
    "origin": "scfa-re",
-   "since": "next release",
+   "since": "2026.12.006",
    "arguments": [
     {
      "name": "report",
@@ -17049,7 +17049,7 @@
    "name": "FafLibrary_ShowBugReports",
    "help": "bool FafLibrary_ShowBugReports() - opens the folder of the bug reports that weren't sent.",
    "origin": "scfa-re",
-   "since": "next release",
+   "since": "2026.12.006",
    "arguments": [],
    "returns": [
     {
@@ -18661,7 +18661,7 @@
    "name": "GetConsoleVariable",
    "help": "value GetConsoleVariable(name) - a console variable's value, a number or a boolean; nil when there is none of that name. Engine addition.",
    "origin": "scfa-re",
-   "since": "next release",
+   "since": "2026.12.006",
    "arguments": [
     {
      "name": "name",
@@ -18816,7 +18816,7 @@
    "name": "GetFactoryQueue",
    "help": "queue GetFactoryQueue(unit) - what a factory has queued, as a list of { id, count }, without showing it; empty when it has nothing. Engine addition.",
    "origin": "scfa-re",
-   "since": "next release",
+   "since": "2026.12.006",
    "arguments": [
     {
      "name": "unit",
@@ -19507,7 +19507,7 @@
    "name": "GetSurfaceHeight",
    "help": "number GetSurfaceHeight(x, z) - the height of the ground or of the water above it; nil outside a game. Engine addition.",
    "origin": "scfa-re",
-   "since": "next release",
+   "since": "2026.12.006",
    "arguments": [
     {
      "name": "x",
@@ -19564,7 +19564,7 @@
    "name": "GetTerrainHeight",
    "help": "number GetTerrainHeight(x, z) - the ground's height at a place of the map, under any water; nil outside a game. Engine addition.",
    "origin": "scfa-re",
-   "since": "next release",
+   "since": "2026.12.006",
    "arguments": [
     {
      "name": "x",
@@ -19713,7 +19713,7 @@
    "name": "GetUnitsByCategory",
    "help": "units GetUnitsByCategory(expression, onlyIdle = false, onlyInView = false) - the player's own units of a category, without selecting them; an empty table when there are none. Engine addition.",
    "origin": "scfa-re",
-   "since": "next release",
+   "since": "2026.12.006",
    "arguments": [
     {
      "name": "expression",
@@ -21002,7 +21002,7 @@
    "name": "IssueBlueprintCommandToUnits",
    "help": "IssueBlueprintCommandToUnits(units, command, blueprintId, count, clear = false) - IssueBlueprintCommand for these units of the player; the selection stays as it is. Engine addition.",
    "origin": "scfa-re",
-   "since": "next release",
+   "since": "2026.12.006",
    "arguments": [
     {
      "name": "units",
@@ -21271,7 +21271,7 @@
    "name": "MoveItemInBuildQueue",
    "help": "boolean MoveItemInBuildQueue(from, to, [factory]) - moves an item of the queue of the factory on show, or of the given one, to another item's place; the unit in production stays first. False when nothing was sent. Engine addition.",
    "origin": "scfa-re",
-   "since": "next release",
+   "since": "2026.12.006",
    "arguments": [
     {
      "name": "from",
@@ -21812,7 +21812,7 @@
    "name": "ScfaAndroid_OpenGameFiles",
    "help": "bool, string ScfaAndroid_OpenGameFiles() - requests reopening Android's Game files setup screen after the game exits.",
    "origin": "scfa-re",
-   "since": "next release",
+   "since": "2026.12.006",
    "arguments": [],
    "returns": [
     {
@@ -21854,7 +21854,7 @@
    "name": "ScfaLanShare_Give",
    "help": "ScfaLanShare_Give(kind, files) - gives players on this network the map ('map') or sim mods ('mods') whose folders hold these files, {id = file}, instead of what was given of that kind (ScfaLanShare_State).",
    "origin": "scfa-re",
-   "since": "next release",
+   "since": "2026.12.006",
    "arguments": [
     {
      "name": "kind",
@@ -21877,7 +21877,7 @@
    "name": "ScfaLanShare_State",
    "help": "table|nil ScfaLanShare_State(kind) - {state = 'packing', 'ready' or 'stopped', why, port, key, kib = {id = its files' KiB}, names = {id = a mod's name}, refused = {id = why}}; nil while nothing of that kind is given.",
    "origin": "scfa-re",
-   "since": "next release",
+   "since": "2026.12.006",
    "arguments": [
     {
      "name": "kind",
@@ -21900,7 +21900,7 @@
    "name": "ScfaLanShare_Stop",
    "help": "ScfaLanShare_Stop() - gives nothing any more; a transfer under way ends.",
    "origin": "scfa-re",
-   "since": "next release",
+   "since": "2026.12.006",
    "arguments": [],
    "returns": [],
    "signature": "help",
@@ -22252,7 +22252,7 @@
    "name": "ScfaRenderers",
    "help": "table ScfaRenderers() - the graphics_api values this build can start, such as {'d3d9', 'd3d11', 'd3d12', 'vulkan'}.",
    "origin": "scfa-re",
-   "since": "next release",
+   "since": "2026.12.006",
    "arguments": [],
    "returns": [
     {
@@ -24086,7 +24086,7 @@
    "name": "Touch_SetMenuBoxes",
    "help": "Touch_SetMenuBoxes(left, top, right, bottom, ...) - screen-pixel boxes of open in-game dialogs and panels whose touch gestures use menu fingers (tap, slider drag, scroll/fling) instead of game fingers.",
    "origin": "scfa-re",
-   "since": "next release",
+   "since": "2026.12.006",
    "arguments": [
     {
      "name": "left"
@@ -24594,7 +24594,7 @@
    "name": "FetchFromPeer",
    "help": "id|nil, why = CLobby.FetchFromPeer(self, uid, {kind = 'map' or 'mod', port, key, file, name, title, kib}) - gets a map or sim mod that this player gives on the local network (ScfaLanShare_Give); a job for FafLibrary_Job.",
    "origin": "scfa-re",
-   "since": "next release",
+   "since": "2026.12.006",
    "arguments": [
     {
      "name": "uid",
@@ -25692,7 +25692,7 @@
    "name": "SetDrawApart",
    "help": "Control:SetDrawApart(apart) - true: a new draw begins with this control. For one that changes often, so that what is drawn before it can stay the last frame's (ui_DrawApart)",
    "origin": "scfa-re",
-   "since": "next release",
+   "since": "2026.12.006",
    "arguments": [
     {
      "name": "apart"
@@ -25743,7 +25743,7 @@
    "name": "SetKeepHidden",
    "help": "Control:SetKeepHidden(keep) - true: showing the parent leaves this control hidden when a script hid it, and showing this control while its parent is hidden lets it appear together with the parent",
    "origin": "scfa-re",
-   "since": "next release",
+   "since": "2026.12.006",
    "arguments": [
     {
      "name": "keep",
@@ -27853,7 +27853,7 @@
    "name": "SetIgnoreUnits",
    "help": "SetIgnoreUnits(bool) - while it is on, no unit counts as under the cursor in this view, so orders go to the ground. Engine addition.",
    "origin": "scfa-re",
-   "since": "next release",
+   "since": "2026.12.006",
    "arguments": [
     {
      "name": "ignore",
@@ -28100,7 +28100,7 @@
    "name": "MoveToPosition",
    "help": "Camera:MoveToPosition(position, [seconds], [zoom], [heading], [pitch]) - moves there and keeps the zoom, heading and pitch that aren't given. Engine addition.",
    "origin": "scfa-re",
-   "since": "next release",
+   "since": "2026.12.006",
    "arguments": [
     {
      "name": "position",
@@ -28838,7 +28838,7 @@
    "name": "GetRegenRate",
    "help": "number UserUnit:GetRegenRate() - the health the unit gets back each second; nil for an enemy's unit. Engine addition.",
    "origin": "scfa-re",
-   "since": "next release",
+   "since": "2026.12.006",
    "arguments": [],
    "returns": [
     {
@@ -29004,7 +29004,7 @@
    "name": "IsCapturable",
    "help": "boolean UserUnit:IsCapturable() - whether the unit can be captured now. Engine addition.",
    "origin": "scfa-re",
-   "since": "next release",
+   "since": "2026.12.006",
    "arguments": [],
    "returns": [
     {
