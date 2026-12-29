@@ -784,7 +784,7 @@ namespace
   /** Plan WP15.1: a tournament's rules, the match file's `MatchRules` table; each unset unless the match sets it. */
   struct SMatchRules
   {
-    std::optional<double> reconnectSeconds;     // the reconnect window (`--reconnect-seconds`)
+    std::optional<double> reconnectSeconds;     // how long a player may be away (`--reconnect-seconds`)
     std::optional<double> awayPauseSeconds;     // each player's pause while away (`--away-pause-seconds`)
     std::optional<double> lobbyAwaySeconds;     // the logical host's succession (`--lobby-away-seconds`)
     std::optional<double> observerDelaySeconds; // plan WP13.1: how far behind observers watch; unset, the lobby option
@@ -1585,8 +1585,9 @@ namespace
       Say("Can't host: %s", end.error.c_str());
       return kExitBadInput;
     }
-    if (!reconnectGiven && matchRules.reconnectSeconds) {
-      netConfig.reconnectSeconds = *matchRules.reconnectSeconds;
+    netConfig.absencesAddUp = true;
+    if (!reconnectGiven) {
+      netConfig.reconnectSeconds = scfa::server::RejoinWaitSeconds(config["GameOptions"], matchRules.reconnectSeconds);
     }
     if (!awayPauseGiven && matchRules.awayPauseSeconds) {
       awayPauseSeconds = *matchRules.awayPauseSeconds;
@@ -1967,6 +1968,9 @@ namespace
           seats += std::string(first ? "" : ",") + "{\"uid\":" + std::to_string(seat.uid) +
             ",\"name\":" + scfa::server::JsonString(seat.name) + ",\"joined\":" + flag(seat.joined) +
             ",\"loaded\":" + flag(seat.loaded) + ",\"lost\":" + flag(seat.lost) + ",\"gone\":" + flag(seat.gone) +
+            (seat.returnSeconds
+               ? ",\"return_seconds\":" + std::to_string(static_cast<std::int64_t>(*seat.returnSeconds))
+               : std::string()) +
             ",\"away\":" + flag(seat.away) + ",\"ping_ms\":" + std::to_string(seat.pingMs) +
             ",\"ready\":" + scfa::server::JsonString(seat.ready) + ",\"slot\":" + std::to_string(seat.lobbySlot) +
             ",\"country\":" + scfa::server::JsonString(seat.country) +
@@ -3081,6 +3085,13 @@ namespace
     // served from, header included, each byte the spectators' delay late.
     const double spectatorDelay =
       scfa::server::SpectatorDelaySeconds(config["GameOptions"], matchRules.observerDelaySeconds);
+    if (net) {
+      const double wait = reconnectGiven
+        ? netConfig.reconnectSeconds
+        : scfa::server::RejoinWaitSeconds(config["GameOptions"], matchRules.reconnectSeconds);
+      net->SetReconnectSeconds(wait);
+      Say("A player may be away for %.0f s in all", wait);
+    }
     std::string observeText;
     std::string liveText;
     const bool observeGiven = ReadOption("--observe", observeText);

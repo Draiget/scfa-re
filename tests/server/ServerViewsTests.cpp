@@ -1060,3 +1060,16 @@ TEST_F(
   (void)checksIn8Beats(*a);
   EXPECT_EQ(checksIn8Beats(*a), 4u);
 }
+
+// A player's game opens the Connectivity dialog once another player was silent for more than 5000 ms. The server's game
+// waits for nobody, so a seat kept for a player who lost the link must never open it, however long it is kept.
+TEST(
+  RosterTest,
+  ASeatKeptForAPlayerNeverOpensTheOthersConnectivityDialog
+)
+{
+  EXPECT_EQ(scfa::server::QuietToldToOthersMs(0u), 0.0f);
+  EXPECT_EQ(scfa::server::QuietToldToOthersMs(3'200'000u), 3200.0f) << "the network panel shows a stall";
+  EXPECT_EQ(scfa::server::QuietToldToOthersMs(5'001'000u), 5000.0f);
+  EXPECT_EQ(scfa::server::QuietToldToOthersMs(300'000'000u), 5000.0f);
+}

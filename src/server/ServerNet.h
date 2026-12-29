@@ -19,6 +19,7 @@
 #include "remote/SeatRoster.h"
 #include "remote/net/GameLinks.h"
 #include "remote/net/MeetingFiles.h"
+#include "server/AwayTime.h"
 #include "server/RoomRelay.h"
 #include "server/SeatIntake.h"
 #include "server/ViewTail.h"
@@ -52,6 +53,12 @@ namespace scfa::server
      * waits for that window however long it loads. The server ends when there is no window any more. 0: none.
      */
     std::int32_t hostUid = 0;
+    /**
+     * Added in our engine implementation: the server program's rule. `reconnectSeconds` is then the most a player may
+     * be away from the match in all (AwayTime.h), and `SetReconnectSeconds` gives the match's own once it launches.
+     * Else, and in the lobby, each absence has that time for itself.
+     */
+    bool absencesAddUp = false;
     /** Views wait for a player who hasn't joined yet; off when nobody's expected, as they'd pile up. */
     bool holdViewsForJoin = true;
     /**
@@ -137,6 +144,19 @@ namespace scfa::server
      */
     std::string meetingFolder;
   };
+
+  /**
+   * Added in our engine implementation: how long a player has been silent, as the others are told. Past 5 s their game
+   * opens the Connectivity dialog, which says the game waits for that player; a server's game goes on without them.
+   */
+  [[nodiscard]] constexpr float QuietToldToOthersMs(
+    const std::uint64_t silentUs
+  ) noexcept
+  {
+    constexpr std::uint64_t kDialogOpensPastMs = 5000u;
+    const std::uint64_t silentMs = silentUs / 1000u;
+    return static_cast<float>(silentMs < kDialogOpensPastMs ? silentMs : kDialogOpensPastMs);
+  }
 
   /** Plan WP10.13: `srv_ViewCompression` (docs/reference/SWITCHES.md), the zstd level of each player's stream; 0 off.
    */
@@ -249,6 +269,14 @@ namespace scfa::server
      */
     [[nodiscard]] std::vector<SPresence> TakeLobbyPresence();
     /** At launch (plan WPR.51): the relay takes nothing more. From any thread. */
+    /** How long a player may be away from the match (`reconnectSeconds`), from the options it launches with. */
+    void SetReconnectSeconds(
+      const double seconds
+    ) noexcept
+    {
+      mReconnectSeconds.store(seconds, std::memory_order_relaxed);
+    }
+
     void CloseLobby() noexcept
     {
       mCloseLobby.store(true, std::memory_order_relaxed);
@@ -263,6 +291,7 @@ namespace scfa::server
       bool loaded = false;
       bool lost = false;
       bool gone = false;
+      std::optional<double> returnSeconds; // in the match: what is left of the time its player may be away
       // Issue #720, on a host of carried players: it has a link here and plays from this host's views (not only
       // taking its checks, issue #721).
       bool playsHere = false;
@@ -446,6 +475,9 @@ namespace scfa::server
       std::uint64_t resumeWaitSinceUs = 0;
       bool checksOnly = false;
       std::uint64_t lostAtUs = 0;
+      std::uint64_t heardAtUs = 0;    // its channel's last word
+      CAwayTime away;                 // from the match, not from its lobby
+      bool awayTooLong = false;       // gone for that
       std::uint64_t lastResyncUs = 0; // its last view sent whole on a `ViewMismatch`
       std::uint64_t bytesSeen = 0;    // its channel's count; a new channel starts again
       bool lobbyAway = false;         // plan WPR.50: quiet in the lobby
@@ -483,6 +515,12 @@ namespace scfa::server
     /** The seat's verdicts so far, queued for `TakeJudged`. */
     void NoteJudged(std::int32_t uid, const SSeat& seat);
     void Tick(std::uint64_t nowUs);
+    /** Whether absences add up now: in the match, with `absencesAddUp`. */
+    [[nodiscard]] bool CountsAway() const noexcept;
+    /** The seats' absences: who has been away for too long is out of the game. */
+    void WatchAbsences(std::uint64_t nowUs);
+    /** The player's game says something that only a game in the match says. */
+    void NotePlaying(SSeat& seat);
     void Remove(std::int32_t uid, SSeat& seat, const std::string& why);
     /**
      * While the lobby is open, a participant out of it (the host turned them away, or they left) keeps their seat:
@@ -614,6 +652,7 @@ namespace scfa::server
     CRoomRelay mLobby;                     // on the network thread
     std::vector<std::uint8_t> mLobbyFrame; // the frame being relayed
     std::atomic<bool> mCloseLobby{false};
+    std::atomic<double> mReconnectSeconds{0.0};
     std::atomic<std::int32_t> mLobbyHost{0};
     std::uint64_t mLobbyUndelivered = 0;          // relayed to a participant with no channel
     std::vector<SMatchLobbyMessage> mLobbyIn;     // for the host; under mNewsLock

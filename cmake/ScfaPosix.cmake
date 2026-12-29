@@ -571,6 +571,7 @@ add_executable(scfa_seat_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/ser
   "${PROJECT_SOURCE_DIR}/tests/server/SaveVoteTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/server/RecoveryTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/server/HostedLaunchTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/server/AwayTimeTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/server/ServerViewsTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/server/StandingGameTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/server/FirstBeatWaitTests.cpp"

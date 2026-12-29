@@ -99,6 +99,16 @@ A room is where players gather before their game has a server. It lives on a roo
 - **To the game:** the room server gives each player their own join line, and the launcher connects with it by itself (`src/online/MasterRooms.cpp`, `PollRoom` in `src/moho/app/OnlineLauncher.cpp`). When that fails, "Join again" uses the same line.
 - **Leaving:** closing the game or starting another one leaves an open room. A player whose launcher stops asking is taken out after about 90 seconds, so nobody waits for a player who is gone.
 
+## Back into a game after a crash
+
+When a player's game crashes, or its connection is gone for good, the server keeps their seat. A player may be away from a match for 5 minutes in all (`src/server/AwayTime.h`): the clock runs from the last word of the player's game until they play again, so receiving the game and loading it count too, and another crash goes on with what is left. The host sets the time with the lobby option `ScfaRejoinWait`; a tournament's `ReconnectSeconds` comes before it. When the time is used up, the server ejects the player and a return is refused with that reason. A player who is on the way back at that moment gets one more minute, once. The others play on, and the player's units carry on with their last orders. The others' network panel shows the player as quiet; the Connectivity dialog stays closed, because nobody waits for them.
+
+- **What the game remembers:** from the session's first frame the launcher keeps the match in `running_match.json` beside the game's preferences (`src/online/RunningMatch.h`). A proper end removes the file: the game is over, the player left, or the server ended the game. A crash leaves it. While a window plays the match it holds `running_match.json.lock`, so a second window never offers a match that still runs in the first.
+- **What the next start does:** it looks the match up in the servers' list by its key (`src/online/ServerReturn.h`). While the seat waits, one window asks "Return to the game", "Not now" or "Give up seat", and takes the crash report along. The question says how long the match still waits. After "Not now" the match stays in the top bar and as the first entry of the games list, whatever the sorting, the filters and the search say, with the same countdown. When the match has ended or the seat is given up, the window says so once.
+- **Ended** is said only after the server's host answered without the game for four seconds. While no list has come, nothing is said.
+- **Not offered:** games hosted on a player's own PC and games started from a room. The launcher can't get their join line again after a restart.
+- **Given up** is remembered on the player's PC. The server isn't told and gives the seat up when its time runs out.
+
 ## Own units on the client
 
 A server-mode client runs no simulation. A view of beat `B` leaves the server, crosses the network, and waits in the view buffer (`src/remote/client/InterpBuffer.h`), which keeps the display a few beats behind the newest view so a late view doesn't freeze the picture. An order goes to the server and is applied at a later beat. Without prediction, a click moves a unit only after the round trip, the server's beat, the unit's own start (a commander turns on the spot first) and the buffer's depth (measured below: 0.7 s on a LAN, 1 s at 100 ms each way).

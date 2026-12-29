@@ -77,7 +77,42 @@ namespace scfa::server
     }
   } // namespace
 
+  namespace
+  {
+    /** A lobby option of 0 to 86400 seconds, as text or a number; nothing for any other value. */
+    [[nodiscard]] std::optional<double> SecondsOption(
+      const LuaPlus::LuaObject& gameOptions,
+      const char* const key
+    )
+    {
+      double seconds = -1.0;
+      if (gameOptions.IsTable()) {
+        const LuaPlus::LuaObject value = gameOptions[key];
+        if (value.IsNumber()) {
+          seconds = value.GetNumber();
+        } else if (value.IsString()) {
+          const char* const text = value.GetString();
+          char* end = nullptr;
+          seconds = std::strtod(text, &end);
+          if (end == text || *end != '\0') {
+            seconds = -1.0;
+          }
+        }
+      }
+      return seconds >= 0.0 && seconds <= 86400.0 ? std::optional(seconds) : std::nullopt;
+    }
+  } // namespace
+
   double SpectatorDelaySeconds(
+    const LuaPlus::LuaObject& gameOptions,
+    const std::optional<double> matchRule
+  )
+  {
+    return matchRule ? *matchRule
+                     : SecondsOption(gameOptions, kSpectatorDelayOption).value_or(kDefaultSpectatorDelaySeconds);
+  }
+
+  double RejoinWaitSeconds(
     const LuaPlus::LuaObject& gameOptions,
     const std::optional<double> matchRule
   )
@@ -85,21 +120,8 @@ namespace scfa::server
     if (matchRule) {
       return *matchRule;
     }
-    double seconds = -1.0;
-    if (gameOptions.IsTable()) {
-      const LuaPlus::LuaObject value = gameOptions[kSpectatorDelayOption];
-      if (value.IsNumber()) {
-        seconds = value.GetNumber();
-      } else if (value.IsString()) {
-        const char* const text = value.GetString();
-        char* end = nullptr;
-        seconds = std::strtod(text, &end);
-        if (end == text || *end != '\0') {
-          seconds = -1.0;
-        }
-      }
-    }
-    return seconds >= 0.0 && seconds <= 86400.0 ? seconds : kDefaultSpectatorDelaySeconds;
+    const double wait = SecondsOption(gameOptions, kRejoinWaitOption).value_or(kDefaultRejoinWaitSeconds);
+    return wait > 0.0 ? wait : SecondsOption(gameOptions, "DisconnectionDelay02").value_or(90.0);
   }
 
   void TakeRecordedSpectatorDelay(
