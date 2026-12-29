@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-29",
   "previous": "2026.12.006",
-  "commit": "cf46c0d610c376fccf4824ebf7797c16b369385e",
+  "commit": "87f8d13dccd0de281c6fe7dbce89f31150999437",
   "areas": [
     {
       "name": "Speed",
@@ -409,6 +409,16 @@
           "text": "The CPU score in FAF's own lobby is on FAF's scale again after playing with this engine, so it can be roughly compared with other players' scores.",
           "commits": [
             "cf46c0d61"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "The lobby's slowdown forecast now says \"first slowdown in minute 12 to 20\": the two minutes are when it may start, not when it starts and ends.",
+          "commits": [
+            "87f8d13dc"
+          ],
+          "pulls": [
+            779
           ]
         }
       ]
