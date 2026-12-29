@@ -557,6 +557,7 @@ namespace scfa::remote
       void AskToGoOn()
       {
         mResumeOwed = false;
+        mAskedToGoOn = false;
         mWentOnAfter.reset();
         if (mHostsDiffered || !mHeldSettled || !mHeldBeats.CanResume()) {
           scfa::Logf(
@@ -567,6 +568,7 @@ namespace scfa::remote
           );
           return;
         }
+        mAskedToGoOn = true;
         mWentOnAfter = mHeldBeats.View();
         scfa::Logf(
           "Server session: asks the new host to go on after beat %llu (tables %llu, Lua %llu)",
@@ -735,7 +737,7 @@ namespace scfa::remote
           scfa::Logf(
             "Server session: back with the server after %.1f s; %s",
             static_cast<double>(now - mReconnectFromUs) / 1e6,
-            mWentOnAfter ? "asked it to go on from the views held" : "the next view comes whole"
+            std::exchange(mAskedToGoOn, false) ? "asked it to go on from the views held" : "the next view comes whole"
           );
         } else if (mReconnecting && state != net::CClientLink::EState::Connecting) {
           mReconnecting = false;
@@ -813,6 +815,7 @@ namespace scfa::remote
       bool mHeldSettled = true;                  // the frames held are what the host sent, as far as its checks tell
       bool mResumeOwed = false;                  // `ResumeViews` goes out once the link is connected
       std::optional<std::uint64_t> mWentOnAfter; // asked to go on after this beat's view; until the next view comes
+      bool mAskedToGoOn = false;                 // the link that connects now goes to a host that was asked so
       bool mClosed = false;
       CSecondHostRule mSecondHostRule;
       std::uint64_t mSilenceCheckedUs = 0;    // when `ChangeHostIfSilent` last ran
