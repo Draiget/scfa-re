@@ -716,6 +716,7 @@ namespace moho
   )
   {
     steps.Compact();
+    steps.BeginWalk();
     const CEffectWorld world(*this);
     const bool noCameras = world.Cameras().empty();
     const std::uint32_t curTick = world.CurTick();

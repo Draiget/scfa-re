@@ -2,6 +2,8 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "moho/effects/rendering/EffectSteps.h"
 
+#include <algorithm>
+#include <functional>
 #include <typeinfo>
 #include <utility>
 
@@ -39,43 +41,25 @@ namespace moho
   bool sim_EffectStepsTarget = true;
   TConVar<bool> gTConVar_sim_EffectStepsTarget(
     "sim_EffectStepsTarget",
-    "64-bit, with sim_EffectStepsAttached: the record of an emitter on an entity or a beam following one keeps its own "
-    "link to the entity, so its step on the record reads the entity but not the effect (same effects).",
+    "64-bit, with sim_EffectStepsAttached: the record of an emitter on an entity or a beam following one names the "
+    "entity itself, so its step on the record reads the entity but not the effect (same effects).",
     &sim_EffectStepsTarget
   );
 
   namespace
   {
-    /// The record's own link to the effect's attachment entity (main thread only, as every weak link).
-    void SetStepTarget(
-      CEffectSteps::SStep& step,
-      const IEffect* const effect
+    /// The place of an entity's address among the 4,096 bits of CEffectSteps::mGoneBits.
+    [[nodiscard]] std::size_t GoneBit(
+      const Entity* const entity
     ) noexcept
     {
-      if (effect != nullptr && sim_EffectStepsTarget) {
-        step.mTarget = static_cast<const CEffectImpl*>(effect)->mEntityInfo.TargetWeakLink();
-      } else if (step.mTarget.ownerLinkSlot != nullptr) {
-        step.mTarget.UnlinkFromOwnerChain();
-      }
+      return (static_cast<std::uint64_t>(reinterpret_cast<std::uintptr_t>(entity)) * 0x9E3779B97F4A7C15ull) >> 52;
     }
 
-    /// The entity a record step tests: the record's own link, or the effect's when the switch was off at its read.
-    [[nodiscard]] const Entity* StepTarget(
-      const CEffectSteps::SStep& step
-    ) noexcept
-    {
-      if (step.mTarget.ownerLinkSlot != nullptr) {
-        return step.mTarget.GetObjectPtr();
-      }
-      return static_cast<const CEffectImpl*>(step.mEffect)->mEntityInfo.GetAttachTargetEntity();
-    }
-  } // namespace
-
-  namespace
-  {
     struct SOwner
     {
       const IEffectManager* mManager = nullptr;
+      const Sim* mSim = nullptr;
       CEffectSteps* mSteps = nullptr;
     };
     // The sim's manager, normally one; a short array, looked up by manager.
@@ -113,7 +97,7 @@ namespace moho
     if (CEffectSteps* const steps = Of(manager); steps != nullptr) {
       return *steps;
     }
-    sOwners.push_back({manager, new CEffectSteps()});
+    sOwners.push_back({manager, manager->GetSim(), new CEffectSteps()});
     return *sOwners.back().mSteps;
   }
 
@@ -132,6 +116,62 @@ namespace moho
         return;
       }
     }
+  }
+
+  void CEffectSteps::EntityGone(
+    const Sim* const sim,
+    const Entity* const entity
+  )
+  {
+    // By the sim alone: at a sim's end its effect manager can be gone before its entities.
+    for (const SOwner& owner : sOwners) {
+      if (owner.mSim == sim) {
+        owner.mSteps->NoteGone(entity);
+      }
+    }
+  }
+
+  void CEffectSteps::NoteGone(
+    const Entity* const entity
+  )
+  {
+    mGoneNext.push_back(entity);
+    if (mWalking) {
+      mGone.insert(std::ranges::upper_bound(mGone, entity, std::less<const Entity*>{}), entity);
+      const std::size_t bit = GoneBit(entity);
+      mGoneBits[bit / 64u] |= std::uint64_t{1u} << (bit % 64u);
+    }
+  }
+
+  void CEffectSteps::BeginWalk()
+  {
+    mGone.swap(mGoneNext);
+    mGoneNext.clear();
+    std::ranges::sort(mGone, std::less<const Entity*>{});
+    mGoneBits.fill(0u);
+    for (const Entity* const entity : mGone) {
+      const std::size_t bit = GoneBit(entity);
+      mGoneBits[bit / 64u] |= std::uint64_t{1u} << (bit % 64u);
+    }
+  }
+
+  bool CEffectSteps::IsGone(
+    const Entity* const entity
+  ) const noexcept
+  {
+    const std::size_t bit = GoneBit(entity);
+    return ((mGoneBits[bit / 64u] >> (bit % 64u)) & 1u) != 0u &&
+      std::ranges::binary_search(mGone, entity, std::less<const Entity*>{});
+  }
+
+  Entity* CEffectSteps::StepTarget(
+    const SStep& step
+  ) const noexcept
+  {
+    if (step.mTarget != nullptr && !IsGone(step.mTarget)) {
+      return step.mTarget;
+    }
+    return static_cast<const CEffectImpl*>(step.mEffect)->mEntityInfo.GetAttachTargetEntity();
   }
 
   void CEffectSteps::Append(
@@ -179,7 +219,7 @@ namespace moho
     TakeBack(step);
     step.mEffect = nullptr;
     step.mKind = kUnread;
-    SetStepTarget(step, nullptr);
+    step.mTarget = nullptr;
     ++mEmpty;
     mIndices[effect->mStepSlot] = std::exchange(mFreeSlot, effect->mStepSlot);
     effect->mStepSlot = kNoSlot;
@@ -236,8 +276,9 @@ namespace moho
       // An emitter's type and list link, its parameters, its attachment and its life.
       static constexpr std::size_t kLines[] = {0u, 64u, 128u, 192u, 384u, 448u};
       CWalkMemo::Load(step.mEffect, kLines);
-    } else if (step.mTarget.ownerLinkSlot != nullptr) {
-      __builtin_prefetch(&step.mTarget.GetObjectPtr()->DestroyQueuedFlag, 0, 2);
+    } else if (step.mTarget != nullptr) {
+      // The address alone, as the entity can be gone.
+      __builtin_prefetch(&step.mTarget->DestroyQueuedFlag, 0, 2);
     }
   }
 
@@ -285,9 +326,11 @@ namespace moho
   ) noexcept
   {
     ReadKind(step, curTick);
-    // A record that steps on its entity keeps its own link to it; the others hold none.
+    // A record that steps on its entity names it; the others name none.
     const bool onEntity = step.mKind == kEmitterAttached || step.mKind == kBeamFollow;
-    SetStepTarget(step, onEntity ? step.mEffect : nullptr);
+    step.mTarget = onEntity && sim_EffectStepsTarget
+      ? static_cast<const CEffectImpl*>(step.mEffect)->mEntityInfo.GetAttachTargetEntity()
+      : nullptr;
   }
 
   void CEffectSteps::ReadKind(
@@ -440,7 +483,7 @@ namespace moho
       // CEfxBeam::Update's tests: an invalid source ends the beam, and a source that does not update beams makes it
       // no longer new. Otherwise it only writes the endpoints, which nothing reads until a camera draws the beam, and
       // its next full step writes them again from the entities.
-      Entity* const entity = const_cast<Entity*>(StepTarget(step)); // the type tests are non-const virtuals
+      Entity* const entity = StepTarget(step);
       if (entity == nullptr || entity->DestroyQueuedFlag != 0u) {
         return false;
       }

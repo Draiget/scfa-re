@@ -1067,7 +1067,7 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "live",
-   "text": "Walks over effects and decals note their order and load what came next in the last step (same order)"
+   "text": "Walks over effects and decals note their order and load what came next in the last step; the walk over the effect records loads what the next ones will read (same order)"
   },
   {
    "names": [
@@ -1211,7 +1211,7 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "live",
-   "text": "64-bit, with `sim_EffectStepsAttached`: the record of an emitter on an entity or a beam following one keeps its own link to the entity, so its step on the record reads the entity but not the effect"
+   "text": "64-bit, with `sim_EffectStepsAttached`: the record of an emitter on an entity or a beam following one names the entity itself (each step the manager learns which entities are gone), so its step on the record reads the entity but not the effect"
   },
   {
    "names": [

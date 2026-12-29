@@ -5,6 +5,7 @@
 #include "moho/sim/SimSharedField.h"
 #include "moho/sim/SimThreadRole.h"
 #include "moho/lua/ScrLuaUserData.h"
+#include "moho/effects/rendering/EffectSteps.h"
 #include "moho/entity/EntityPrivate.h"
 #include "moho/entity/EntityMemoryManager.h"
 #include "moho/entity/EntityPool.h"
@@ -1111,6 +1112,7 @@ namespace moho
     if (SimulationRef != nullptr && SimulationRef->mEntityDB != nullptr) {
       (void)SimulationRef->mEntityDB->ReleaseId(static_cast<std::uint32_t>(id_));
     }
+    CEffectSteps::EntityGone(SimulationRef, this); // Added in our engine implementation (sim_EffectStepsTarget)
 
     delete mMotor;
     mMotor = nullptr;
