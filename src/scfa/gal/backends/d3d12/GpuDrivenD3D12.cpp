@@ -777,7 +777,7 @@ namespace scfa::gal
         );
         if (depth->ShaderView().ptr != 0U) {
           view = depth->ShaderView();
-          Transition(depth->Resource(), kTextureRead);
+          Transition(depth->Resource(), DepthReadState(*depth));
         }
       }
       D3D12_CPU_DESCRIPTOR_HANDLE destination = cpu;
@@ -844,7 +844,11 @@ namespace scfa::gal
     if (call.indirectArgs != nullptr) {
       Transition(static_cast<GpuBufferD3D12*>(call.indirectArgs)->Resource(), D3D12_RESOURCE_STATE_INDIRECT_ARGUMENT);
     }
-    BindTargets();
+    const GpuProgramDesc& state = program->mDesc;
+    BindTargets(
+      state.inheritDepthStencil ? WritesDepth(mCurrent.depthStencil)
+                                : (state.depthTest && state.depthWrite) || state.stencil.enable
+    );
     ID3D12PipelineState* const pipeline = GpuPipelineFor(*program);
     if (pipeline == nullptr) {
       return;

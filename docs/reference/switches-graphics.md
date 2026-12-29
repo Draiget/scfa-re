@@ -316,6 +316,7 @@ Each switch with the first sentence of its row. The whole row, with its measurem
 
 | Switch | What it does |
 |---|---|
+| `d3d_DepthShared` | Direct3D 12: 1 a draw that doesn't write depth (light, haze, cloud shadows, particles, snow on units) uses a read-only view of the depth target once a shader has read it, so the card doesn't change the target's layout ...<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `d3d_DrawThread` | Direct3D 12: 1 writes the device's commands (draws, state, copies, barriers, ray-tracing builds) into a stream that a second thread replays into the command list, in the same order, while the frame thread prepares the ...<br><sub>Default: 0 · At start: `/con` · Applies: between frames</sub> |
 | `d3d_PipelineCache` | Direct3D 12 and Vulkan pipeline states kept on disk (`pipelines-d3d12.bin`, `pipelines-vulkan.bin` in the shader cache directory; a Vulkan file from another device or driver is dropped by its header), so a later session ...<br><sub>Default: 1 · At start: `/nopipelinecache` turns it off before the device is created · Applies: live</sub> |
 | `d3d_PlacedResources` | Direct3D 12 places file textures and static buffers in 64 MB heaps created ahead of time instead of giving each its own committed resource, which costs a driver allocation and a paging-fence wait (1-2 ms each; 40% of a ...<br><sub>Default: 1 · At start: `/con` · Applies: at each texture or buffer creation</sub> |

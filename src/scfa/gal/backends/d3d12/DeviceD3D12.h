@@ -348,7 +348,11 @@ namespace scfa::gal
     [[nodiscard]] ProgramState& StateFor(effects::EffectProgram& program);
     [[nodiscard]] ID3D12PipelineState* PipelineFor(const BoundPass& pass, D3D12_PRIMITIVE_TOPOLOGY_TYPE topologyType);
     [[nodiscard]] bool PrepareDraw(std::uint32_t topologyToken);
-    void BindTargets();
+    /** Whether a draw with this state can change the depth-stencil target. */
+    [[nodiscard]] static bool WritesDepth(const effects::DepthStencilDesc& state) noexcept;
+    /** The state a depth target takes for shaders to read it. */
+    [[nodiscard]] static D3D12_RESOURCE_STATES DepthReadState(const DepthStencilTargetD3D12& depth) noexcept;
+    void BindTargets(bool writesDepth = true);
     [[nodiscard]] D3D12_GPU_DESCRIPTOR_HANDLE AllocateTable(std::uint32_t count, D3D12_CPU_DESCRIPTOR_HANDLE& cpu);
     [[nodiscard]] D3D12_GPU_DESCRIPTOR_HANDLE SamplerTable(const std::vector<effects::SamplerDesc>& samplers);
     void TransitionSampled(const std::vector<effects::TextureBinding>& bindings);

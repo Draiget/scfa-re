@@ -1753,6 +1753,9 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
     ) {
       return;
     }
+    if (((resource.state | state) & D3D12_RESOURCE_STATE_DEPTH_WRITE) != 0) {
+      SCFA_PROFILE_COUNT("d3d12.depth.layouts", 1);
+    }
     D3D12_RESOURCE_BARRIER barrier{};
     barrier.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
     barrier.Transition.pResource = resource.resource.Get();
@@ -2627,8 +2630,15 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
     depthDesc.ViewDimension = D3D12_DSV_DIMENSION_TEXTURE2D;
     const D3D12_CPU_DESCRIPTOR_HANDLE depthView = mDsvPool.Allocate();
     mDevice->CreateDepthStencilView(resource.resource.Get(), &depthDesc, depthView);
+    D3D12_CPU_DESCRIPTOR_HANDLE readOnlyView{};
     D3D12_CPU_DESCRIPTOR_HANDLE shaderView{};
     if (sampled) {
+      depthDesc.Flags = D3D12_DSV_FLAG_READ_ONLY_DEPTH;
+      if (formats.depthView == DXGI_FORMAT_D24_UNORM_S8_UINT) {
+        depthDesc.Flags |= D3D12_DSV_FLAG_READ_ONLY_STENCIL;
+      }
+      readOnlyView = mDsvPool.Allocate();
+      mDevice->CreateDepthStencilView(resource.resource.Get(), &depthDesc, readOnlyView);
       D3D12_SHADER_RESOURCE_VIEW_DESC view{};
       view.Format = formats.shaderView;
       view.ViewDimension = D3D12_SRV_DIMENSION_TEXTURE2D;
@@ -2638,7 +2648,7 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
       mDevice->CreateShaderResourceView(resource.resource.Get(), &view, shaderView);
     }
     return std::shared_ptr<DepthStencilTarget>(
-      new DepthStencilTargetD3D12(*context, std::move(resource), depthView, shaderView, formats.depthView)
+      new DepthStencilTargetD3D12(*context, std::move(resource), depthView, readOnlyView, shaderView, formats.depthView)
     );
   }
 
@@ -3593,7 +3603,24 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
     }
   }
 
-  void DeviceD3D12::BindTargets()
+  bool DeviceD3D12::WritesDepth(
+    const effects::DepthStencilDesc& state
+  ) noexcept
+  {
+    return (state.depthEnable && state.depthWrite) || state.stencilEnable;
+  }
+
+  D3D12_RESOURCE_STATES DeviceD3D12::DepthReadState(
+    const DepthStencilTargetD3D12& depth
+  ) noexcept
+  {
+    return gD3D12DepthShared > 0 && depth.ReadOnlyView().ptr != 0U ? kShaderRead | D3D12_RESOURCE_STATE_DEPTH_READ
+                                                                   : kShaderRead;
+  }
+
+  void DeviceD3D12::BindTargets(
+    const bool writesDepth
+  )
   {
     D3D12_CPU_DESCRIPTOR_HANDLE renderTarget{};
     D3D12_CPU_DESCRIPTOR_HANDLE depthStencil{};
@@ -3609,8 +3636,14 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
     }
     if (outputContext_.depthStencil != nullptr) {
       auto* const depth = static_cast<DepthStencilTargetD3D12*>(outputContext_.depthStencil.get());
-      Transition(depth->Resource(), D3D12_RESOURCE_STATE_DEPTH_WRITE);
-      depthStencil = depth->DepthView();
+      // Moving the depth between drawing and reading costs the card time over the whole target, so a draw that leaves
+      // it as it is draws with it as the last reader left it (gD3D12DepthShared).
+      if (!writesDepth && (depth->Resource().state & D3D12_RESOURCE_STATE_DEPTH_READ) != 0) {
+        depthStencil = depth->ReadOnlyView();
+      } else {
+        Transition(depth->Resource(), D3D12_RESOURCE_STATE_DEPTH_WRITE);
+        depthStencil = depth->DepthView();
+      }
       if (width == 0U) {
         width = depth->GetContext()->width_;
         height = depth->GetContext()->height_;
@@ -4085,7 +4118,7 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
       } else if (binding.depthStencil != nullptr) {
         auto* const depth = static_cast<DepthStencilTargetD3D12*>(binding.depthStencil.get());
         if (depth->ShaderView().ptr != 0U && depth->DepthView().ptr != mBoundDepthStencil.ptr) {
-          Transition(depth->Resource(), kShaderRead);
+          Transition(depth->Resource(), DepthReadState(*depth));
         }
       }
     }
@@ -4578,7 +4611,7 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
         mViewport.MaxZ
       );
     }
-    BindTargets();
+    BindTargets(WritesDepth(mPass.state.depthStencil));
     if (mPass.sampled != nullptr) {
       TransitionSampled(*mPass.sampled);
     }

@@ -99,6 +99,14 @@ namespace moho
       "every call as the device makes it. Taken up between frames.",
       &scfa::gal::gD3D12StateFilter
     );
+
+    /** Added in our engine implementation: `d3d_DepthShared` (see scfa/gal/PlacedResources.h). */
+    TConVar<int> gTConVar_d3d_DepthShared(
+      "d3d_DepthShared",
+      "Direct3D 12: 1 (default) a draw that doesn't write depth leaves the depth target readable for shaders, 0 every "
+      "draw takes it back.",
+      &scfa::gal::gD3D12DepthShared
+    );
 #endif
 
     /** Added in our engine implementation: `ren_AsyncPipelines` (see scfa/gal/PipelineDefer.h). */
