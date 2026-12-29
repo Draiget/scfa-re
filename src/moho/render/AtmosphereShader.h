@@ -22,7 +22,8 @@
 // The opacity is capped (Ambient.w), so the fog never hides units.
 // `ren_AtmospherePack`: `AtmospherePackedCS` keeps the same terms as four 16-bit floats and the distance, 12 bytes a
 // sample instead of 32, and `AtmosphereCompositePackedPS` blurs them with one read a sample instead of two
-// (`AtmosphereCompositePackedInQuadsPS` where the pixels of a 2x2 block share the samples).
+// (`AtmosphereCompositePackedInQuadsPS` where the pixels of a 2x2 block share the samples,
+// `AtmosphereCompositePackedByRowsPS` with `ren_LightFuse`).
 // Both write their terms through `AddHaze`, which adds the distance haze: land well beyond the camera's focus
 // fades towards the computed sky's colour just over the horizon in its direction (`HorizonLight`, SkySim.h), behind
 // the fog, up to Haze.w; the sky itself is left alone.
@@ -794,6 +795,62 @@ float4 AtmosphereCompositePackedInQuadsPS(float4 position : SV_Position) : SV_Ta
     const float4 total = QuadTotal(sums, turn);
     const float2 upright = weight4.xy + QuadUnder(weight4.zwzw, turn).xy;
     const float weight = upright.x + QuadBeside(upright.yyyy, turn).x;
+    const float4 sum = total / weight;
+    if (sum.a <= 1.0e-4) {
+        discard;
+    }
+    return float4(clamp(sum.rgb / sum.a, 0.0, HazeColor.w), sum.a);
+}
+
+// exp(-0.5 * d * d) for a pixel's own two columns (or rows) of samples, then for those two seen from the pixel beside
+// it: from the block's first pixel they lie 1 and 0 samples away, from its second 0.5 and 1.5.
+float4 RowWeights(uint place, int base, int2 cells, int count)
+{
+    float4 weights = place == 0u ? float4(0.60653066, 1.0, 0.32465247, 0.88249690)
+                                 : float4(0.88249690, 0.32465247, 0.60653066, 0.13533528);
+    [branch]
+    if (base < 1 || base > count - 3) { // the view's edge: a sample past it is the last one again
+        const float2 at = float(base) + float2(place, place ^ 1u) * 0.5;
+        const float4 d = at.xxyy - float2(cells).xyxy;
+        weights = exp(-0.5 * d * d);
+    }
+    return weights;
+}
+
+// ren_LightFuse: AtmosphereCompositePackedInQuadsPS with the weights of the view's inside known beforehand, and whole
+// rows traded across a block before they are added up, so a sum changes hands three times in place of six. The sample
+// the block lies in always counts, so the others need no least weight.
+float4 AtmosphereCompositePackedByRowsPS(float4 position : SV_Position) : SV_Target
+{
+    const int2 size = int2(BufferSize.xy);
+    const uint2 place = uint2(position.xy) & 1u;
+    const float2 turn = QuadTurn(place);
+    const int2 base = (int2(position.xy) - int2(ViewRect.xy)) >> 1;
+    const int2 nearest = clamp(base, int2(0, 0), size - 1);
+    const float reference = PackedTermsIn[nearest.y * size.x + nearest.x].distance;
+    const float perUnit = 1.0 / (min(reference, 1.0e6) * 0.03 + 0.05);
+
+    const int2 first = base - 1 + int2(place) * 2;
+    const int2 columns = clamp(first.x + int2(0, 1), 0, size.x - 1);
+    const int2 rows = clamp(first.y + int2(0, 1), 0, size.y - 1);
+    const float4 dx = RowWeights(place.x, base.x, columns, size.x);
+    const float4 dy = RowWeights(place.y, base.y, rows, size.y);
+
+    float4 row[2]; // all four samples of this pixel's two rows, for its own column
+    float2 rowWeights = 0.0;
+    [unroll]
+    for (uint y = 0; y < 2; ++y) {
+        const PackedTerm left = PackedTermsIn[rows[y] * size.x + columns.x];
+        const PackedTerm right = PackedTermsIn[rows[y] * size.x + columns.y];
+        const float4 a = UnpackedTerm(left);
+        const float4 b = UnpackedTerm(right);
+        const float2 near = saturate(1.0 - abs(float2(left.distance, right.distance) - reference) * perUnit);
+        const float4 w = dx * near.xyxy;
+        row[y] = a * w.x + b * w.y + QuadBeside(a * w.z + b * w.w, turn);
+        rowWeights[y] = w.x + w.y + QuadBeside((w.z + w.w).xxxx, turn).x;
+    }
+    const float4 total = row[0] * dy.x + row[1] * dy.y + QuadUnder(row[0] * dy.z + row[1] * dy.w, turn);
+    const float weight = dot(rowWeights, dy.xy) + QuadUnder(dot(rowWeights, dy.zw).xxxx, turn).x;
     const float4 sum = total / weight;
     if (sum.a <= 1.0e-4) {
         discard;

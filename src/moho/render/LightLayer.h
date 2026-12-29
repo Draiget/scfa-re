@@ -33,6 +33,7 @@ namespace moho
   extern int ren_LightLayer;
   extern int ren_LightCopySkip;
   extern int ren_LightLayerQuads;
+  extern int ren_LightFuse;
 
   class LightLayer
   {
@@ -59,6 +60,9 @@ namespace moho
 
     /** The bounce call came. True when it has light of the earlier calls to draw. */
     [[nodiscard]] bool BounceCame();
+
+    /** Asked after the ambient light's call: a later call of the view draws the layer, as far as it can know. */
+    [[nodiscard]] bool WillDraw();
 
     /** Ambient light is in the layer and not on the frame yet. */
     [[nodiscard]] bool HoldsAmbient() const noexcept
@@ -91,9 +95,18 @@ namespace moho
 
     /**
      * Puts the layer on the bound colour target. `frame`, a copy of it, is needed only with lamps in the layer; without
-     * one their light is left out.
+     * one their light is left out. `lampsFollow`: their own pass comes after it, so the clouds' shadows, which lie on
+     * all light, wait for a draw after both.
      */
-    void Draw(const GeomCamera3& camera, int x, int y, int width, int height, scfa::gal::RenderTarget* frame);
+    void Draw(
+      const GeomCamera3& camera,
+      int x,
+      int y,
+      int width,
+      int height,
+      scfa::gal::RenderTarget* frame,
+      bool lampsFollow = false
+    );
 
   private:
     /** The bounce call comes after this one, as far as the layer can know. */
@@ -102,6 +115,9 @@ namespace moho
     /** The view's grid and a buffer for its points. */
     [[nodiscard]] bool Start(const GeomCamera3& camera, int x, int y, int width, int height);
 
+    /** ren_LightFuse: finds the cells without light, for a draw with these constants; null when it can't. */
+    [[nodiscard]] scfa::gal::GpuBuffer* FindOpenCells(const void* constants, std::uint32_t constantBytes);
+
     scfa::gal::Device* mDevice = nullptr;
     bool mSupported = false;
     std::shared_ptr<scfa::gal::GpuProgram> mSurface;
@@ -109,6 +125,14 @@ namespace moho
     std::shared_ptr<scfa::gal::GpuProgram> mOver;
     std::shared_ptr<scfa::gal::GpuProgram> mFactorInQuads; // ren_LightLayerQuads: the two with the points read once
     std::shared_ptr<scfa::gal::GpuProgram> mOverInQuads;
+    // ren_LightFuse: which cells between the points no light reaches, and the four above that ask it and take the
+    // clouds' shadows along
+    std::shared_ptr<scfa::gal::GpuProgram> mOpen;
+    std::shared_ptr<scfa::gal::GpuProgram> mFactorFused;
+    std::shared_ptr<scfa::gal::GpuProgram> mOverFused;
+    std::shared_ptr<scfa::gal::GpuProgram> mFactorFusedInQuads;
+    std::shared_ptr<scfa::gal::GpuProgram> mOverFusedInQuads;
+    RayPointBuffer mOpenCells;
     LightLayerPass mPass;
     RayPointGrid mGrid;
     RayPointBuffer mBuffer;

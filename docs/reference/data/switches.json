@@ -4809,6 +4809,19 @@
   },
   {
    "names": [
+    "ren_LightFuse"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "2",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "The passes that put `ren_LightLayer`'s light, the clouds' shadows and the fog on the frame. 1: the light's pass also puts the shadows of `ren_CloudShadows` on the frame, which spares them a full-size blend of their own, and the fog's blur (`ren_AtmosphereQuads` with `ren_AtmospherePack`) trades whole rows between the pixels of a 2x2 block, three trades in place of six. 2: also, a small compute pass marks where none of the 4x4 points around a pixel takes or gives light (open ground), and the light's pass skips those pixels. The picture is the same but for the rounding of the sums. The clouds keep their own blend where the light's pass doesn't draw, where the lamps draw after it, and in an 8-bit frame without lamps in view, where the light would stop at white before the shadows. 0: as before",
+   "group": "Renderer and graphics card"
+  },
+  {
+   "names": [
     "ren_RayRoofs"
    ],
    "kind": "console variable",

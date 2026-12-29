@@ -1077,6 +1077,41 @@ TEST(
   EXPECT_LT(packing, 0.25f / 255.0f);
 }
 
+// The fog whose rows are traded whole (ren_LightFuse) is that of the pixels that trade every sum, also in the columns
+// and rows at the view's edge, where samples past it are its last ones again.
+TEST(
+  FrameChainShaderTests,
+  PackedFogByRowsIsTheSameFog
+)
+{
+  ASSERT_NE(TheGpu().device, nullptr);
+  const FogScene fog;
+  const Buffer terms = fog.Terms("AtmospherePackedCS", 12U, 1);
+  const std::vector<Colour> every = fog.Blended(terms, "AtmosphereCompositePackedInQuadsPS", kLeft + 1, kTop + 1);
+  const std::vector<Colour> rows = fog.Blended(terms, "AtmosphereCompositePackedByRowsPS", kLeft + 1, kTop + 1);
+  ASSERT_FALSE(rows.empty());
+  ASSERT_EQ(every.size(), rows.size());
+  float inside = 0.0f;
+  float edge = 0.0f;
+  int foggy = 0;
+  int foggyEdge = 0;
+  for (int y = 0; y < kHeight; ++y) {
+    for (int x = 0; x < kWidth; ++x) {
+      const std::size_t at = Place(x, y) + kTargetWidth + 1U;
+      const bool atEdge = x < 4 || y < 4 || x >= kWidth - 4 || y >= kHeight - 4;
+      float& worst = atEdge ? edge : inside;
+      worst = std::max(worst, Difference(Added(every[at]), Added(rows[at])));
+      (atEdge ? foggyEdge : foggy) += every[at].a > 0.05f ? 1 : 0;
+    }
+  }
+  std::printf("packed fog by rows: %.4f of 255 apart, %.4f at the edge\n", inside * 255, edge * 255);
+  EXPECT_GT(foggy, kWidth * kHeight / 4);
+  EXPECT_GT(foggyEdge, kWidth);
+  // Every sample beyond an edge used to count for a ten-thousandth, which could tint a pixel by half a step.
+  EXPECT_LT(inside, 0.5f / 255.0f);
+  EXPECT_LT(edge, 0.5f / 255.0f);
+}
+
 // Sun heights looked up only where the tiles' highest and lowest leave a step open give the same samples, bit for bit:
 // for patches of light and shade, for hills, on a map whose last tiles are cut, and with the sun down.
 TEST(

@@ -362,6 +362,7 @@ Each switch with the first sentence of its row. The whole row, with its measurem
 | `ren_HiddenUnitsBias` | How far behind the ground, in world units along the view, a unit must be before `ren_HiddenUnits` draws it (plus 0.4 % of its distance)<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `ren_LargeParticlePools` | Particle and trail-segment render-buffer pools of 4096 and 400 buffers (FAF FA-Binary-Patches #165)<br><sub>Default: 1 · At start: `/con` · Applies: first world particle (startup)</sub> |
 | `ren_LightCopySkip` | Copies of the frame made for the light passes<br><sub>Default: 2 · At start: `/con` · Applies: live</sub> |
+| `ren_LightFuse` | The passes that put `ren_LightLayer`'s light, the clouds' shadows and the fog on the frame<br><sub>Default: 2 · At start: `/con` · Applies: live</sub> |
 | `ren_LightLayer` | `ren_RayAo`, `ren_DynamicLights` and `ren_RayBounce`: how the light of those that are on reaches the frame<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `ren_LightLayerQuads` | The pass of `ren_LightLayer` that puts the light on the frame: a pixel takes it from the 4x4 points around it, and the four pixels of a 2x2 block have the same sixteen<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `ren_Lightning` | `ren_Weather` storms: 1 bolts strike the map and light the land, at the same places for every player and replay<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |

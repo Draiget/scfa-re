@@ -20,6 +20,7 @@
 #include "moho/render/LightLayerShader.h"
 #include "moho/render/QuadShare.h"
 #include "moho/render/RayPointsShader.h"
+#include "moho/render/SkySim.h"
 #include "moho/render/camera/EyeRelative.h"
 #include "moho/render/camera/GeomCamera3.h"
 
@@ -29,6 +30,7 @@ namespace moho
   int ren_LightLayer = 1;
   int ren_LightCopySkip = 2;
   int ren_LightLayerQuads = 1;
+  int ren_LightFuse = 2;
 
   extern bool ren_Terrain;
 
@@ -56,6 +58,14 @@ namespace moho
       "quarter; 0 every pixel reads all sixteen, as before. The picture is the same. Only for a view and points at "
       "even pixels; others are drawn as with 0.",
       &ren_LightLayerQuads
+    );
+
+    TConVar<int> gTConVar_ren_LightFuse(
+      "ren_LightFuse",
+      "Less work for full-size passes at the same picture: 1 the pass of ren_LightLayer puts the clouds' shadows on "
+      "the frame too, and the fog of ren_Atmosphere is blurred with fewer steps; 2 (the default) also leaves out "
+      "ground no light reaches, found by a small pass before it; 0 as before.",
+      &ren_LightFuse
     );
 
     /** Must match the cbuffer in LightLayerShader.h. */
@@ -152,6 +162,28 @@ namespace moho
         draw.name = "LightLayerOverInQuads";
         draw.pixelEntry = "LayerOverInQuadsPS";
         mOverInQuads = device->CreateGpuProgram(draw);
+
+        const std::string fused = source + kLightLayerFusedShaderSource;
+        surface.name = "LightLayerOpen";
+        surface.source = fused.c_str();
+        surface.sourceBytes = fused.size();
+        surface.computeEntry = "LayerOpenCS";
+        mOpen = device->CreateGpuProgram(surface);
+        draw.source = fused.c_str();
+        draw.sourceBytes = fused.size();
+        draw.name = "LightLayerOverFused";
+        draw.pixelEntry = "LayerOverFusedPS";
+        mOverFused = device->CreateGpuProgram(draw);
+        draw.name = "LightLayerOverFusedInQuads";
+        draw.pixelEntry = "LayerOverFusedInQuadsPS";
+        mOverFusedInQuads = device->CreateGpuProgram(draw);
+        draw.blend = scfa::gal::GpuBlend::MultiplyDouble;
+        draw.name = "LightLayerFactorFused";
+        draw.pixelEntry = "LayerFactorFusedPS";
+        mFactorFused = device->CreateGpuProgram(draw);
+        draw.name = "LightLayerFactorFusedInQuads";
+        draw.pixelEntry = "LayerFactorFusedInQuadsPS";
+        mFactorFusedInQuads = device->CreateGpuProgram(draw);
       }
       mSupported = mSurface != nullptr && mFactor != nullptr && mOver != nullptr;
       if (mSupported) {
@@ -225,6 +257,11 @@ namespace moho
     return true;
   }
 
+  bool LightLayer::WillDraw()
+  {
+    return mPass.HoldsAmbient() || (BounceFollows() && Wanted() && DynamicLights::Get().JoinsLayer());
+  }
+
   bool LightLayer::NeedsFrameCopy(
     const GeomCamera3& camera,
     const int width,
@@ -255,12 +292,12 @@ namespace moho
     const int height
   )
   {
-    const LightLayerOwner owner = mPass.Owner();
+    const bool lampsFollow = mPass.Owner() == LightLayerOwner::Bounce && DynamicLights::Get().JoinsLayer();
     if (mPass.HoldsAmbient()) {
-      Draw(camera, x, y, width, height, nullptr);
+      Draw(camera, x, y, width, height, nullptr, lampsFollow);
     }
     mPass.Finish();
-    if (owner == LightLayerOwner::Bounce && DynamicLights::Get().JoinsLayer()) {
+    if (lampsFollow) {
       DynamicLights::Get().Render(camera, x, y, width, height); // no copy of the frame here: blended onto it
     }
   }
@@ -299,11 +336,12 @@ namespace moho
     const int y,
     const int width,
     const int height,
-    scfa::gal::RenderTarget* const frame
+    scfa::gal::RenderTarget* const frame,
+    const bool lampsFollow
   )
   {
     mPass.Finish();
-    const LayerConstants constants = ConstantsFor(camera, mGrid, x, y, width, height);
+    LayerConstants constants = ConstantsFor(camera, mGrid, x, y, width, height);
     scfa::gal::GpuDrawCall draw{};
     const bool inQuads =
       ren_LightLayerQuads > 0 && mOverInQuads != nullptr && mFactorInQuads != nullptr &&
@@ -312,13 +350,60 @@ namespace moho
       );
     draw.program =
       (frame != nullptr) ? (inQuads ? mOverInQuads : mOver).get() : (inQuads ? mFactorInQuads : mFactor).get();
+    const scfa::gal::RenderProfileScope scope("LightLayer"); // render profile: the layer put on the frame
+    // Added in our engine implementation (ren_LightFuse): the same light, the clouds' shadows in the same draw.
+    scfa::gal::GpuProgram* const fused =
+      (frame != nullptr ? (inQuads ? mOverFusedInQuads : mOverFused) : (inQuads ? mFactorFusedInQuads : mFactorFused))
+        .get();
+    if (ren_LightFuse > 0 && fused != nullptr) {
+      scfa::gal::GpuBuffer* const open = FindOpenCells(&constants, sizeof(constants));
+      // An 8-bit target cuts the light at white before the clouds' shadows, which a blend can't do in one draw.
+      scfa::gal::GpuBuffer* const clouds = (!lampsFollow && (frame != nullptr || HdrRenderer::Get().InView()))
+        ? SkySim::Get().TakeCloudShadows(x, y, width, height)
+        : nullptr;
+      if (open != nullptr || clouds != nullptr) {
+        draw.program = fused;
+        draw.bindings.readBuffers[1] = open;
+        draw.bindings.readBuffers[2] = clouds;
+        constants.params[1] = clouds != nullptr ? 1.0f : 0.0f;
+        constants.params[2] = open != nullptr ? 1.0f : 0.0f;
+      }
+    }
     draw.bindings.constants = &constants;
     draw.bindings.constantBytes = sizeof(constants);
     draw.bindings.readBuffers[0] = mPoints;
     draw.bindings.targets[0] = frame;
     draw.vertexCountPerInstance = 3U;
     draw.instanceCount = 1U;
-    const scfa::gal::RenderProfileScope scope("LightLayer"); // render profile: the layer put on the frame
     mDevice->DrawGpuProgram(draw);
+  }
+
+  scfa::gal::GpuBuffer* LightLayer::FindOpenCells(
+    const void* const constants,
+    const std::uint32_t constantBytes
+  )
+  {
+    if (ren_LightFuse <= 1 || mOpen == nullptr) {
+      mOpenCells.Rest();
+      return nullptr;
+    }
+    const std::uint32_t across = LayerOpenBlocks(mGrid.across, kLayerOpenAcross);
+    const std::uint32_t down = LayerOpenBlocks(mGrid.down, kLayerOpenDown);
+    scfa::gal::GpuBuffer* const cells =
+      mOpenCells.Use(*mDevice, "LightLayerOpen", sizeof(std::uint32_t), across * down);
+    if (cells == nullptr) {
+      return nullptr;
+    }
+    scfa::gal::GpuDispatch dispatch{};
+    dispatch.program = mOpen.get();
+    dispatch.bindings.constants = constants;
+    dispatch.bindings.constantBytes = constantBytes;
+    dispatch.bindings.readBuffers[0] = mPoints;
+    dispatch.bindings.writeBuffers[1] = cells;
+    dispatch.groupsX = (across + 7U) / 8U;
+    dispatch.groupsY = (down + 7U) / 8U;
+    const scfa::gal::RenderProfileScope scope("LayerOpen"); // render profile: the cells without light
+    mDevice->DispatchGpuProgram(dispatch);
+    return cells;
   }
 } // namespace moho

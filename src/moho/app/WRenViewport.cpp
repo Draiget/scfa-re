@@ -2195,6 +2195,16 @@ void moho::WRenViewport::RenderWorldView(
       shadowReach > 0.0f ? &mShadowRenderer : nullptr
     );
   }
+  // Added in our engine implementation (ren_LightFuse): the clouds' shadows are worked out before the light layer is
+  // drawn, which puts them on the frame along with its light; without it they are drawn after the lights, below.
+  const moho::Shadow* const cloudShadowMap =
+    (moho::ren_Shadows && moho::shadow_Fidelity != 0 && mShadowRenderer.mShadowCameraValid) ? &mShadowRenderer
+                                                                                            : nullptr;
+  const bool sunKept =
+    terrain != nullptr && (grassActive || moho::WreckGround::Get().IsActive() || moho::HitMarks::Get().IsActive());
+  if (terrain != nullptr && moho::ren_LightFuse > 0 && moho::LightLayer::Get().WillDraw()) {
+    moho::SkySim::Get().PrepareCloudShadows(*mCam, cloudShadowMap, sunKept);
+  }
   // Added in our engine implementation (ren_DynamicLights): light from explosions, weapons and engines on the
   // ground and the opaque meshes, from the same depth, before effects and water draw over it.
   if (moho::DynamicLights& lights = moho::DynamicLights::Get(); lights.IsActive()) {
@@ -2265,12 +2275,7 @@ void moho::WRenViewport::RenderWorldView(
   // Added in our engine implementation (ren_Clouds): the clouds' shadows on the opaque scene, before effects and water,
   // and before the grass, whose colour is the shaded ground's and whose stones' own shadows are fainter under a cloud.
   if (terrain != nullptr) {
-    moho::SkySim::Get().RenderCloudShadows(
-      *mCam,
-      (moho::ren_Shadows && moho::shadow_Fidelity != 0 && mShadowRenderer.mShadowCameraValid) ? &mShadowRenderer
-                                                                                              : nullptr,
-      grassActive || moho::WreckGround::Get().IsActive() || moho::HitMarks::Get().IsActive()
-    );
+    moho::SkySim::Get().RenderCloudShadows(*mCam, cloudShadowMap, sunKept);
   }
   // Added in our engine implementation (ren_HitMarks): the craters and burnt ground of hits on lying snow, under the
   // wrecks'. Those on the ground are drawn with it (RenderCompositeTerrain).
