@@ -2464,6 +2464,8 @@ namespace moho
           continue;
         }
 
+        // GUARDED(sim-parity):
+        // https://github.com/Draiget/scfa-re/blob/master/docs/platforms/data/text-and-numbers.md#text-that-becomes-a-number
         if (key == "width") {
           width = static_cast<float>(std::atof(value->c_str()));
         } else if (key == "texture") {

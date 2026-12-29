@@ -1,0 +1,42 @@
+# SIMD
+
+> Four numbers at once give the bits of one after another.
+
+## Standard
+
+- **Use:** [`moho::math::simd`](../../../src/moho/math/Simd.h).
+- **Never:** intrinsics of one processor, a fused product and sum, an estimate, or a sum across the lanes.
+- **Why:** each of these rounds in another way than the plain expression, or exists on one processor only.
+- **Check:** nothing refuses the raw form yet: [#1087](https://github.com/Draiget/scfa-re/issues/1087).
+
+<!-- Below: made by tools/docs/platforms.py from the marks in the code. Change a mark and run `render`, don't edit. -->
+
+## Places
+
+### Four lanes
+
+Four numbers at once give the bits of one after another.
+
+| | |
+|---|---|
+| **Place** | [`Simd.h`](../../../src/moho/math/Simd.h) |
+| **Differs** | SSE2 on x86 and x86-64, NEON on ARM64, plain floats elsewhere. |
+| **Right** | the scalar expression's bits, NaN included. |
+| **Use** | moho::math::simd |
+| **Never** | a fused product and sum, an estimate of a reciprocal or root, or a sum across the lanes. |
+| **Test** | [`MathTypes.SimdMatchesScalar`](../../../tests/math_types/MathTypesTests.cpp), [`NanSign.TheSizesOfFourLanesAreThoseOfOne`](../../../tests/platform/NanSignTests.cpp). GitHub runs `MathTypes.SimdMatchesScalar` on Linux x64; `NanSign.TheSizesOfFourLanesAreThoseOfOne` on Linux x64, Android x64, ARM64 with Android's C library |
+
+## Gaps
+
+### Intrinsics beside the owner
+
+Intrinsics of one processor stand beside moho::math::simd.
+
+| | |
+|---|---|
+| **Place** | [`STIMap.cpp`](../../../src/moho/sim/STIMap.cpp), [`CAnimationManipulator.cpp`](../../../src/moho/animation/CAnimationManipulator.cpp), [`VMatrix4.h`](../../../src/moho/math/VMatrix4.h), [`Vector4f.h`](../../../src/moho/math/Vector4f.h) |
+| **Differs** | SSE2 on x86-64, the scalar loop elsewhere. Both are meant to give the same bits, and no test compares them. |
+| **Right** | the scalar loop's bits. |
+| **Use** | moho::math::simd |
+| **Never** | \_mm\_ functions in one more place. |
+| **Gap** | [#1087](https://github.com/Draiget/scfa-re/issues/1087) |

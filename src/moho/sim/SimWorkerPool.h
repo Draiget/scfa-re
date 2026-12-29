@@ -126,6 +126,18 @@ namespace moho
   /// more than the `started` a pool has. A thread that only helps, outside the pools, asks with 0.
   void CheckWorkerStartLimit(std::size_t started);
 
+  /**
+   * GUARDED(sim-parity): the result does not depend on the number of threads.
+   * - **Place:**
+   *   https://github.com/Draiget/scfa-re/blob/master/docs/platforms/order/threads-and-memory.md#work-on-several-threads
+   * - **Differs:** each computer has another number of cores, and a thread stops at another moment in each run.
+   * - **Right:** the result of one thread.
+   * - **Use:** moho::CSimWorkerPool and moho::CSimJobStream: a job writes only what is its own, and the results are
+   *   taken in the order of the items.
+   * - **Never:** a std::thread of its own for the simulation.
+   * - **Test:** WorkerPoolCounts.AnyNumberOfHelpersInEitherPoolGivesTheSerialResult,
+   *   SimJobStream.EveryJobRunsOnceWithFinishFinishAllAndCloseAmongTheJobs
+   */
   class CSimWorkerPool
   {
   public:

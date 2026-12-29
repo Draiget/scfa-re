@@ -1831,6 +1831,8 @@ namespace moho
 
     fa::string value;
     SetValueCopy(&value);
+    // GUARDED(sim-parity):
+    // https://github.com/Draiget/scfa-re/blob/master/docs/platforms/data/text-and-numbers.md#text-that-becomes-a-number
     return platform::NanFromPc(static_cast<float>(std::atof(value.c_str())));
   }
 

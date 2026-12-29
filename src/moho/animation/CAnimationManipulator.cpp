@@ -79,6 +79,8 @@ namespace moho
   );
 } // namespace moho
 
+// GUARDED(sim-parity):
+// https://github.com/Draiget/scfa-re/blob/master/docs/platforms/math/simd.md#intrinsics-beside-the-owner
 #if SCFA_ARCH_X64
 namespace
 {

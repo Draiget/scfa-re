@@ -27,6 +27,17 @@ namespace scfa
  * cited per type.
  */
 
+/**
+ * GUARDED(sim-parity): the memory of the scripts is counted in the sizes of the 32-bit game.
+ * - **Place:**
+ *   https://github.com/Draiget/scfa-re/blob/master/docs/platforms/data/types-and-layout.md#size-of-a-scripts-object
+ * - **Differs:** an object with a pointer is larger with 64 bits, so a collection would start at another moment, and
+ *   weak tables would lose their entries at another beat.
+ * - **Right:** the 32-bit sizes.
+ * - **Use:** the luaM_ functions, with both sizes.
+ * - **Never:** an allocation of the scripts that is counted by its real size.
+ * - **Gap:** https://github.com/Draiget/scfa-re/issues/1087
+ */
 namespace lua
 {
   /**

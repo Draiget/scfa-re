@@ -790,6 +790,15 @@ int math_asin(
 constexpr float kLuaRandomScale = 3.0518509447574615e-05f;
 
 /**
+ * GUARDED(sim-parity): the simulation draws from its own random numbers.
+ * - **Place:** https://github.com/Draiget/scfa-re/blob/master/docs/platforms/math/math-library.md#random-numbers
+ * - **Differs:** each system's rand has its own sequence, and this function uses it.
+ * - **Right:** the simulation's stream, which is saved and compared.
+ * - **Use:** Random in a script. The game's own lua/system/config.lua puts it in the place of math.random.
+ * - **Never:** math.random in a state of the simulation that did not load that file.
+ * - **Gap:** https://github.com/Draiget/scfa-re/issues/1087
+ */
+/**
  * Lua's three-form `math.random`: no argument yields the raw [0,1) sample, one argument `u` yields an integer in [1,u],
  * and two arguments `l,u` yield an integer in [l,u].
  */

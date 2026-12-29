@@ -642,6 +642,16 @@ namespace
 
 #if SCFA_ARCH_X64
   /**
+   * GUARDED(sim-parity): intrinsics of one processor stand beside moho::math::simd.
+   * - **Place:** https://github.com/Draiget/scfa-re/blob/master/docs/platforms/math/simd.md#intrinsics-beside-the-owner
+   * - **Differs:** SSE2 on x86-64, the scalar loop elsewhere. Both are meant to give the same bits, and no test
+   *   compares them.
+   * - **Right:** the scalar loop's bits.
+   * - **Use:** moho::math::simd
+   * - **Never:** _mm_ functions in one more place.
+   * - **Gap:** https://github.com/Draiget/scfa-re/issues/1087
+   */
+  /**
    * The largest plane distance of the samples `x0..x1` of a row, at least `best`: four at a time, each with
    * PlaneDistanceAbs's operations in its order, so the result has the same bits.
    */

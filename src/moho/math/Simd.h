@@ -29,6 +29,15 @@
 #include <arm_neon.h>
 #endif
 
+/**
+ * GUARDED(sim-parity): four numbers at once give the bits of one after another.
+ * - **Place:** https://github.com/Draiget/scfa-re/blob/master/docs/platforms/math/simd.md#four-lanes
+ * - **Differs:** SSE2 on x86 and x86-64, NEON on ARM64, plain floats elsewhere.
+ * - **Right:** the scalar expression's bits, NaN included.
+ * - **Use:** moho::math::simd
+ * - **Never:** a fused product and sum, an estimate of a reciprocal or root, or a sum across the lanes.
+ * - **Test:** MathTypes.SimdMatchesScalar, NanSign.TheSizesOfFourLanesAreThoseOfOne
+ */
 namespace moho::math::simd
 {
 #if SCFA_ARCH_X86 || SCFA_ARCH_X64

@@ -172,6 +172,8 @@ namespace
     const fa::string* token
   ) noexcept
   {
+    // GUARDED(sim-parity):
+    // https://github.com/Draiget/scfa-re/blob/master/docs/platforms/data/text-and-numbers.md#text-that-becomes-a-number
     return static_cast<float>(std::atof(TokenDataOrEmpty(token)));
   }
 

@@ -14,6 +14,8 @@
 // SSE2 is the baseline of both x86 targets (/arch:SSE2 on x86). Elsewhere (ARM64) the scalar
 // kernels below run: the same IEEE multiplies and adds in the same order per lane, so the same
 // bits, which the compiler vectorizes itself.
+// GUARDED(sim-parity):
+// https://github.com/Draiget/scfa-re/blob/master/docs/platforms/math/simd.md#intrinsics-beside-the-owner
 #ifndef MOHO_USE_SSE2
 #if SCFA_ARCH_X86 || SCFA_ARCH_X64
 #define MOHO_USE_SSE2 1

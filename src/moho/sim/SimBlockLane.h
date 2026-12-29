@@ -18,6 +18,17 @@
 namespace moho
 {
   /**
+   * GUARDED(sim-parity): whether a unit's formation is "the same" as one that is gone does not depend on memory.
+   * - **Place:**
+   *   https://github.com/Draiget/scfa-re/blob/master/docs/platforms/order/threads-and-memory.md#memory-that-comes-back
+   * - **Differs:** the 32-bit game compares addresses, and its allocator gives a freed one out again. Every other
+   *   allocator does so in its own way.
+   * - **Right:** the 32-bit game's answer.
+   * - **Use:** moho::SimBlockLane's numbers.
+   * - **Never:** a comparison with the address of an object that may be gone.
+   * - **Test:** BlockLane.TheNextFormationCountsAsTheOneFreedLast
+   */
+  /**
    * x64 only: which formation is "the same" as one a unit remembers. Each formation and projectile has a number, from a
    * list on the sim thread that hands out the last returned number first. 11-bone pose arrays, `unsigned int` storage
    * and visible decal storage take numbers from it too.

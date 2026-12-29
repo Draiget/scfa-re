@@ -31,6 +31,7 @@ namespace
       Read(all, ".github/scripts", std::regex(R"(.*\.(js|py))"));
       Read(all, "tests/launch", std::regex(R"(.*\.(cpp|h))"));
       Read(all, "tests", std::regex(R"(.*/CMakeLists\.txt)"));
+      Read(all, "tools/docs", std::regex(R"(.*\.py)"));
       return all;
     }();
     return texts;

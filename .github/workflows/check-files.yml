@@ -37,6 +37,12 @@ jobs:
       - run: cmake -P cmake/launch/check-files.cmake
       # The real files with a mistake for each file, command and need, in memory: every one has to be found.
       - run: cmake -DPROVE=ON -P cmake/launch/check-files.cmake
+      # Each place where a platform could change a result has its mark, and docs/platforms the tables of the marks.
+      - uses: $/.github/actions/python
+      - run: python tools/docs/platforms.py check
+        env:
+          # No branch without a mark may come to those that this commit has.
+          BASE_COMMIT: ${{ github.event.pull_request.base.sha || github.event.before }}
       # Changes that weaken a check, and ordinary ones: pr-guards.yml has to decide each rightly.
       - run: node .github/scripts/pr-guards.js
       # Comments that spread malware, and ordinary ones: scam-comments.yml has to tell them apart.

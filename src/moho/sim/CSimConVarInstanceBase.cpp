@@ -31,6 +31,8 @@ namespace
     if (token == nullptr) {
       return 0.0f;
     }
+    // GUARDED(sim-parity):
+    // https://github.com/Draiget/scfa-re/blob/master/docs/platforms/data/text-and-numbers.md#text-that-becomes-a-number
     return platform::NanFromPc(static_cast<float>(std::atof(token->c_str())));
   }
 

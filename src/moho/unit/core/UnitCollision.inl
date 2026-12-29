@@ -183,6 +183,8 @@ void Unit::InitializeArmor()
       continue;
     }
 
+    // GUARDED(sim-parity):
+    // https://github.com/Draiget/scfa-re/blob/master/docs/platforms/data/text-and-numbers.md#text-that-becomes-a-number
     const float armorMultiplier = platform::NanFromPc(static_cast<float>(std::atof(definitionCursor)));
     ArmorMultipliers[damageTypeName] = armorMultiplier;
   }

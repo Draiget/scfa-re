@@ -130,6 +130,14 @@
    ]
   },
   {
+   "title": "Platforms",
+   "folder": "platforms",
+   "about": "Where the system, the processor, the compiler or a library could change a result of the simulation, and the one way to write each such place.",
+   "pages": [
+    {"file": "platforms/README.md", "title": "What differs between platforms", "kind": "reference", "about": "Each difference by class, with its owner in the code, the right result, its test, and the gaps."}
+   ]
+  },
+  {
    "title": "Project rules",
    "folder": "rules",
    "about": "The rules the build, the commands and the checks follow, one page for each.",

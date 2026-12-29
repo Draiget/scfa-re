@@ -61,6 +61,7 @@ One file in [`docs/rules`](docs/rules) for each, and **its name is the rule**, s
 - [Every command serves every system or says why](docs/rules/every-command-serves-every-system-or-says-why.md)
 - [Every default key is on a small keyboard](docs/rules/every-default-key-is-on-a-small-keyboard.md)
 - [Every gain stays and the cause is cured](docs/rules/every-gain-stays-and-the-cause-is-cured.md)
+- **[Every platform difference has one owner and a mark](docs/rules/every-platform-difference-has-one-owner-and-a-mark.md)**: where a system, processor, compiler or library could change a result. [The list](docs/platforms/README.md).
 - [Every possible optimization is on by default](docs/rules/every-possible-optimization-is-on-by-default.md)
 - [Every program fails early, loudly and never stalls](docs/rules/every-program-fails-early-loudly-and-never-stalls.md)
 - [Every raise brings its new abilities](docs/rules/every-raise-brings-its-new-abilities.md)

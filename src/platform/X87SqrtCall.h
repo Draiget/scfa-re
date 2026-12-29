@@ -5,6 +5,16 @@
 #include <math.h>
 
 /**
+ * GUARDED(sim-parity): a square root of the 32-bit build rounds as the x87 control word says.
+ * - **Place:** https://github.com/Draiget/scfa-re/blob/master/docs/platforms/math/rounding.md#square-root-on-x86
+ * - **Differs:** the compiler puts the SSE instruction in place of the call, and that one does not read the control
+ *   word.
+ * - **Right:** the call.
+ * - **Use:** std::sqrt; cmake/settings/exact.cmake gives this header to every file.
+ * - **Never:** an option that brings the instruction back.
+ * - **Test:** cmake/ScfaCheckSettings.cmake, at each build
+ */
+/**
  * Force-included into every x86 engine translation unit (src/CMakeLists.txt).
  *
  * The simulation runs with the x87 precision-control field at `_PC_24`
