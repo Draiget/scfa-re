@@ -8,6 +8,7 @@
 #include "online/SteamNetwork.h"
 
 #include <chrono>
+#include <cstdlib>
 #include <functional>
 #include <memory>
 #include <mutex>
@@ -58,6 +59,16 @@ namespace
     }
   };
 
+  /** An account of this process's own: each is a fixed port (FakeSteamNetworking.h), and ctest runs the parts of this
+   * program side by side (cmake/ScfaTestParts.cmake). */
+  [[nodiscard]] int AccountOfPart(
+    const int number
+  )
+  {
+    const char* const part = std::getenv("GTEST_SHARD_INDEX");
+    return number + 10 * (part != nullptr ? std::atoi(part) : 0);
+  }
+
   class SteamNetworkTest : public ::testing::Test
   {
   protected:
@@ -69,8 +80,8 @@ namespace
     }
 
     // Before the networks: they outlive every call into them.
-    Networking steamA{101};
-    Networking steamB{102};
+    Networking steamA{AccountOfPart(101)};
+    Networking steamB{AccountOfPart(102)};
     Received atA;
     Received atB;
     SteamNetwork a;
@@ -167,7 +178,7 @@ namespace
     FollowsTheRelaysAndTheAccount
   )
   {
-    Networking steam{103};
+    Networking steam{AccountOfPart(103)};
     steam.relay = 3; // on the way
     SteamNetwork network;
     EXPECT_EQ(network.GetState(), SteamNetwork::State::Off);
