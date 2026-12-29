@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-29",
   "previous": "2026.12.006",
-  "commit": "23d5467d235048b9f37e5ec0fda642c4d862956b",
+  "commit": "cf46c0d610c376fccf4824ebf7797c16b369385e",
   "areas": [
     {
       "name": "Speed",
@@ -402,6 +402,13 @@
           ],
           "pulls": [
             1345
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "The CPU score in FAF's own lobby is on FAF's scale again after playing with this engine, so it can be roughly compared with other players' scores.",
+          "commits": [
+            "cf46c0d61"
           ]
         }
       ]

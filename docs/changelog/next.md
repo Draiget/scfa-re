@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2026-12-29 · up to [`23d5467`](https://github.com/Draiget/scfa-re/commit/23d5467d235048b9f37e5ec0fda642c4d862956b) · changes since [2026.12.006](2026.12.006.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.006...master)
+On master, in no release yet. Last change 2026-12-29 · up to [`cf46c0d`](https://github.com/Draiget/scfa-re/commit/cf46c0d610c376fccf4824ebf7797c16b369385e) · changes since [2026.12.006](2026.12.006.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.006...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 13 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 29 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 25
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 13 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 29 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 26
 
 ## Speed
 
@@ -63,6 +63,7 @@ On master, in no release yet. Last change 2026-12-29 · up to [`23d5467`](https:
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> A game hosted On my PC no longer claims that players can join while another router is in the way. [#802](https://github.com/Draiget/scfa-re/pull/802) <a href="https://github.com/Draiget/scfa-re/commit/302bfa45c" title="Commit 302bfa4"><img src="badges/commit.svg" alt="commit 302bfa4" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> On Linux you can host a game on your own PC with the downloaded package, and "On my PC" no longer shows up where it cannot work. [#830](https://github.com/Draiget/scfa-re/pull/830) <a href="https://github.com/Draiget/scfa-re/commit/c06a071b6" title="Commit c06a071"><img src="badges/commit.svg" alt="commit c06a071" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Sharing the game's files to a phone also starts on computers where Windows or another program holds its usual port. [#1345](https://github.com/Draiget/scfa-re/pull/1345) <a href="https://github.com/Draiget/scfa-re/commit/94698195d" title="Commit 9469819"><img src="badges/commit.svg" alt="commit 9469819" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> The CPU score in FAF's own lobby is on FAF's scale again after playing with this engine, so it can be roughly compared with other players' scores. <a href="https://github.com/Draiget/scfa-re/commit/cf46c0d61" title="Commit cf46c0d"><img src="badges/commit.svg" alt="commit cf46c0d" height="14" align="absmiddle"></a>
 
 ## Replays
 
