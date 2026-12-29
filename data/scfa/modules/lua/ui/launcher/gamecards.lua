@@ -993,7 +993,7 @@ function DetailsPanel(parent, launcher, opts)
         about = Theme.Paragraph(panel, 12, C.muted)
         about.Left:Set(content.Left)
         about.Right:Set(content.Right)
-        about.maxLines = low and 2 or 5
+        about.maxLines = low and 4 or 5
         about.Bottom:Set(function() return content.Bottom() end)
         about.Top:Set(function() return about.Bottom() - about.Height() end)
     else
