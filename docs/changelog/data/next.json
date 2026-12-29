@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-29",
   "previous": "2026.12.006",
-  "commit": "ed4384619e576bb9f49dc433c9e474da4dde07a4",
+  "commit": "924973ebe559c8ca5f44a14595153f6cac853039",
   "areas": [
     {
       "name": "Speed",
@@ -209,6 +209,16 @@
           ],
           "pulls": [
             1357
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Long games on a dedicated server or as a carried player stutter far less as the forests break up: showing each server update costs a third of the time, and the game needs about 400 MB less memory.",
+          "commits": [
+            "5807a6d0b"
+          ],
+          "pulls": [
+            721
           ]
         }
       ]
@@ -429,6 +439,16 @@
           ],
           "pulls": [
             802
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "In a game with carried players, a pause can be ended again: when any player asks to go on, the game goes on for everyone.",
+          "commits": [
+            "924973ebe"
+          ],
+          "pulls": [
+            717
           ]
         }
       ]

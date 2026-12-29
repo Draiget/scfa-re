@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2026-12-29 · up to [`ed43846`](https://github.com/Draiget/scfa-re/commit/ed4384619e576bb9f49dc433c9e474da4dde07a4) · changes since [2026.12.006](2026.12.006.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.006...master)
+On master, in no release yet. Last change 2026-12-29 · up to [`924973e`](https://github.com/Draiget/scfa-re/commit/924973ebe559c8ca5f44a14595153f6cac853039) · changes since [2026.12.006](2026.12.006.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.006...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 11 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 27 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 18
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 11 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 28 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 19
 
 ## Speed
 
@@ -35,6 +35,7 @@ On master, in no release yet. Last change 2026-12-29 · up to [`ed43846`](https:
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Very large battles simulate a little faster. <a href="https://github.com/Draiget/scfa-re/commit/30fbd1249" title="Commit 30fbd12"><img src="badges/commit.svg" alt="commit 30fbd12" height="14" align="absmiddle"></a>
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Much higher frame rates on Android phones and tablets with an Adreno graphics chip and the Turnip driver. [#1356](https://github.com/Draiget/scfa-re/pull/1356) <a href="https://github.com/Draiget/scfa-re/commit/7340c7f4e" title="Commit 7340c7f"><img src="badges/commit.svg" alt="commit 7340c7f" height="14" align="absmiddle"></a>
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Fast scaling on Android works together with colour grading, for a much higher frame rate on large screens. [#1357](https://github.com/Draiget/scfa-re/pull/1357) <a href="https://github.com/Draiget/scfa-re/commit/b60fc6659" title="Commit b60fc66"><img src="badges/commit.svg" alt="commit b60fc66" height="14" align="absmiddle"></a>
+- <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Long games on a dedicated server or as a carried player stutter far less as the forests break up: showing each server update costs a third of the time, and the game needs about 400 MB less memory. [#721](https://github.com/Draiget/scfa-re/pull/721) <a href="https://github.com/Draiget/scfa-re/commit/5807a6d0b" title="Commit 5807a6d"><img src="badges/commit.svg" alt="commit 5807a6d" height="14" align="absmiddle"></a>
 
 ## Gameplay
 
@@ -75,6 +76,7 @@ On master, in no release yet. Last change 2026-12-29 · up to [`ed43846`](https:
 
 - <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> Games you host on your own PC can now be joined on most home networks without router settings. [#802](https://github.com/Draiget/scfa-re/pull/802) <a href="https://github.com/Draiget/scfa-re/commit/ed07e0816" title="Commit ed07e08"><img src="badges/commit.svg" alt="commit ed07e08" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> On a game server, groups of gunships are drawn closer to where they really are. <a href="https://github.com/Draiget/scfa-re/commit/973294729" title="Commit 9732947"><img src="badges/commit.svg" alt="commit 9732947" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> In a game with carried players, a pause can be ended again: when any player asks to go on, the game goes on for everyone. [#717](https://github.com/Draiget/scfa-re/pull/717) <a href="https://github.com/Draiget/scfa-re/commit/924973ebe" title="Commit 924973e"><img src="badges/commit.svg" alt="commit 924973e" height="14" align="absmiddle"></a>
 
 ## Linux, macOS and Android
 
