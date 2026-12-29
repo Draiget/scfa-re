@@ -35,8 +35,12 @@ do
                 return fafQuestion(proceed, cancel)
             end
             local label, button = Restart.Button(proceed)
+            local langOk, Lang = pcall(import, '/scfa/modules/lua/ui/launcher/lang.lua')
+            local prompt = (langOk and type(Lang) == 'table' and Lang.T)
+                and Lang.T('Some of these changes take effect only after the game starts again.')
+                or 'Some of these changes take effect only after the game starts again.'
             import('/lua/ui/uiutil.lua').QuickDialog(GetFrame(0),
-                'Some of these changes take effect only after the game starts again.', label, button,
+                prompt, label, button,
                 '<LOC _Cancel>', cancel, nil, nil, true, { escapeButton = 2, enterButton = 1, worldCover = false })
         end
     end

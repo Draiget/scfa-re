@@ -145,6 +145,8 @@ namespace moho::perfpanel
     {"V-Sync",
      {"V-Sync", "V-Sync", "V-Sync", "V-Sync", "V-Sync", "V-Sync", "V-Sync", "垂直同步", "垂直同步", "V-Sync", "V-Sync"}},
     // Behind a number.
+    {"game {1} cores",
+     {"игра: {1} ядра", "Spiel: {1} Kerne", "jeu : {1} cœurs", "gra: {1} rdzenia", "juego: {1} núcleos", "gioco: {1} core", "hra: {1} jádra", "游戏 {1} 核", "遊戲 {1} 核", "게임 {1} 코어", "ойын: {1} ядро"}},
     {"{1} / {2} cores",
      {"{1} из {2} ядер", "{1} / {2} Kerne", "{1} / {2} cœurs", "{1} z {2} rdzeni", "{1} / {2} núcleos", "{1} / {2} core", "{1} z {2} jader", "{1} / {2} 核", "{1} / {2} 核", "{1} / {2} 코어", "{1} / {2} ядро"}},
     {"in 10 s",

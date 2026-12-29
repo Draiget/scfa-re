@@ -40,8 +40,16 @@ local function CopyTable(source)
     return copy
 end
 
-local function Text(value)
-    return LOC(value or '')
+function Text(value)
+    local s = value or ''
+    if string.sub(s, 1, 5) == '<LOC ' then
+        return LOC(s)
+    end
+    local translated = T(s)
+    if translated ~= s then
+        return translated
+    end
+    return LOC(s)
 end
 
 --- An option's help in the player's language: FAF's tooltip (options_<key>, translated by the game's own LOC), else
@@ -661,6 +669,16 @@ function Build(launcher, page)
 
     Model(view)
 
+    --- The benchmark's rows under Video: only in the launcher, and not from a lobby, as it starts a game of its own.
+    local function AddBenchmark(entries)
+        if launcher.StartBenchmark and not launcher.hosted then
+            table.insert(entries, { kind = 'header', title = T('Benchmark') })
+            table.insert(entries, { kind = 'benchmark', title = T('Measure the frame rate'), button = T('Start'),
+                about = T('Two battles of a fixed size with your video options, about a minute. ' ..
+                    'Then it shows the frame rate and what holds it back.') })
+        end
+    end
+
     --- The rows: the tab's items, or every item whose title matches the search (with its tab's name).
     function view:Entries()
         local entries = {}
@@ -709,12 +727,18 @@ function Build(launcher, page)
                     end
                 end
             end
+            if string.find(string.lower(T('Benchmark') .. ' ' .. T('Measure the frame rate')), filter, 1, true) then
+                AddBenchmark(entries)
+            end
             return entries
         end
         local section = self.data[self.tab]
         for _, item in section and section.items or {} do
             table.insert(entries, item.type == 'header' and { kind = 'header', title = Text(item.title) } or
                 { kind = 'item', item = item })
+        end
+        if self.tab == 'video' then
+            AddBenchmark(entries)
         end
         return entries
     end
@@ -954,6 +978,13 @@ function Build(launcher, page)
                         view:Paint()
                     end
                 end
+            elseif entry and entry.kind == 'benchmark' then
+                if view:Changed() > 0 then -- it would measure the options as they were
+                    view.fileSaid = { kind = 'benchmark', text = T('Apply or revert your changes first.'), bad = true }
+                    view:Paint()
+                else
+                    launcher:StartBenchmark()
+                end
             elseif entry and entry.kind == 'android_logs' then
                 local ok, why = ScfaLogs_Share()
                 view.fileSaid = { kind = 'android_logs',
@@ -1024,7 +1055,7 @@ function Build(launcher, page)
             local kind = entry and entry.kind
             local item = entry and entry.item
             local isFile = kind == 'export' or kind == 'import'
-            local isAction = isFile or kind == 'android_files' or kind == 'android_logs'
+            local isAction = isFile or kind == 'android_files' or kind == 'android_logs' or kind == 'benchmark'
             Theme.SetVisible(row.back, kind == 'item' or kind == 'profile' or kind == 'manage' or isAction)
             Theme.SetVisible(row.title, kind == 'item' or kind == 'profile' or kind == 'manage' or isAction)
             Theme.SetVisible(row.about, kind == 'item' or isAction)

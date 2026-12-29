@@ -11,12 +11,13 @@
 
 /**
  * The page of a nightly or a release: what changed, entry by entry with its type, the replay checks that it passed,
- * each commit, how to install it, and the digests of its files. Beside it player-notes.md, the short list that FAF
- * Develop's changelog shows (https://github.com/Draiget/scfa-re/issues/323).
+ * links to every commit, how to install it, and the digests of its files. Beside it player-notes.md, the short list
+ * that FAF Develop's changelog shows (https://github.com/Draiget/scfa-re/issues/323).
  */
 namespace scfa::release::notes
 {
-  inline constexpr std::size_t kMostOfChanges = 60'000; ///< of the letters of a page
+  /** Letters that the list of changes may take: GitHub refuses a page of more than 125,000, and the rest is short. */
+  inline constexpr std::size_t kMostOfChanges = 100'000;
 
   struct Entry
   {
@@ -79,13 +80,6 @@ namespace scfa::release::notes
   /** player-notes.md. */
   [[nodiscard]] std::string PlayerPage(const std::string& tag, const std::string& previous, const Words& notes);
 
-  struct Page
-  {
-    std::string text;
-    std::size_t commits = 0;
-    std::size_t listed = 0; ///< of them, as GitHub refuses a page that is too long
-  };
-
   /** notes.md. */
-  [[nodiscard]] Page ReleasePage(const Release& release);
+  [[nodiscard]] std::string ReleasePage(const Release& release);
 } // namespace scfa::release::notes

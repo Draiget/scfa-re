@@ -11,6 +11,7 @@
 #include <functional>
 #include <memory>
 #include <mutex>
+#include <numeric>
 #include <semaphore>
 #include <string>
 #include <string_view>
@@ -181,6 +182,16 @@ namespace
                                        << (at.in2 != other.end() ? *at.in2 : -1);
   }
 
+  /** Waits for the thread between two collections to give all memory back. */
+  [[nodiscard]] bool MemoryIsGone()
+  {
+    const auto end = std::chrono::steady_clock::now() + std::chrono::seconds(20);
+    while (moho::LuaGcUpdateGetStats().memory != 0u && std::chrono::steady_clock::now() < end) {
+      std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    }
+    return moho::LuaGcUpdateGetStats().memory == 0u;
+  }
+
   struct LuaGcUpdate : testing::Test
   {
     /** Runs `body(state)` as the sim, with workers, every collection compared; returns the differences. */
@@ -211,6 +222,19 @@ namespace
       ASSERT_EQ(LuaCallProtected(lua, 0, 0), 0) << lua_tostring(lua, -1);
     }
 
+    /// Small collections until memory went back `times` times. A fixed number of them isn't enough: while the thread
+    /// between them gets no core, each can mark a whole table again, and then it counts as a large one.
+    void CollectUntilGivenBack(
+      LuaState& state,
+      const long times
+    ) const
+    {
+      for (int i = 0; i < 1000 && Stats().giveBacks < times; ++i) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(5));
+        Run(state, "collectgarbage()");
+      }
+    }
+
     void SetUp() override
     {
 #if INTPTR_MAX == INT32_MAX
@@ -220,6 +244,7 @@ namespace
       moho::lua_GcWorkers = 0;
       moho::lua_GcCheck = true;
       moho::lua_GcUpdate = true;
+      EXPECT_TRUE(MemoryIsGone()); // else the last test's large collections still count for this one's give-backs
       mStart = moho::LuaGcUpdateGetStats();
       sFinalized.clear();
       sOnFinalize = nullptr;
@@ -235,6 +260,7 @@ namespace
       moho::gLuaGcUpdateListSegments = mSegments;
       moho::gLuaGcUpdateBytes = 0;
       moho::gLuaGcUpdateHoldUs = 0;
+      moho::gLuaGcUpdateHoldGiveBackUs = 0;
       moho::gLuaGcUpdateTidyFails = 0;
     }
 
@@ -248,7 +274,11 @@ namespace
         now.spreads - mStart.spreads,
         now.rereads - mStart.rereads,
         now.checked - mStart.checked,
-        now.unchecked - mStart.unchecked
+        now.unchecked - mStart.unchecked,
+        now.memory,
+        now.scratch,
+        now.room,
+        now.giveBacks - mStart.giveBacks
       };
     }
 
@@ -654,16 +684,6 @@ namespace
     EXPECT_GT(Stats().checked, 40);
   }
 
-  /** Waits for the thread between two collections to give all memory back. */
-  [[nodiscard]] bool MemoryIsGone()
-  {
-    const auto end = std::chrono::steady_clock::now() + std::chrono::seconds(20);
-    while (moho::LuaGcUpdateGetStats().memory != 0u && std::chrono::steady_clock::now() < end) {
-      std::this_thread::sleep_for(std::chrono::milliseconds(1));
-    }
-    return moho::LuaGcUpdateGetStats().memory == 0u;
-  }
-
   /** The memory beside the heap once the thread that makes it ready has stopped. */
   [[nodiscard]] std::size_t SettledMemory()
   {
@@ -761,6 +781,222 @@ namespace
     }),
       0
     ) << first;
+  }
+
+  // What only a large collection needed goes back once it was idle for some collections, and the next large one gets it
+  // again.
+  TEST_F(
+    LuaGcUpdate,
+    ALargeCollectionsScratchMemoryGoesBack
+  )
+  {
+    EXPECT_EQ(
+      Compared([this](LuaState& state) {
+      Run(state, kProgram);
+      Run(state, "all = {} for i = 1, 60000 do all[i] = { { i } } end for i = 1, 3 do round(100) end");
+      const std::size_t settled = Stats().scratch - Stats().room;
+      for (int again = 1; again <= 3; ++again) {
+        Run(state, "do local some = {} for i = 1, 400000 do some[i] = { i } end end round(100)");
+        const std::size_t large = Stats().scratch - Stats().room;
+        EXPECT_GT(large, settled * 2u);
+        EXPECT_EQ(Stats().giveBacks, again - 1);
+        for (int i = 0; i < 12; ++i) {
+          Run(state, "round(100)");
+        }
+        CollectUntilGivenBack(state, again);
+        EXPECT_EQ(Stats().giveBacks, again);
+        EXPECT_EQ(Stats().room, std::size_t{2} << 20); // the least: one block
+        // Not against `settled`: that is up to how many threads took part in the first collections.
+        EXPECT_LT(Stats().scratch - Stats().room, large / 2u);
+      }
+      EXPECT_LE(Stats().fullMarks, 1);
+      Run(state, "for i = 1, 60000 do assert(all[i][1][1] == i) end");
+    }),
+      0
+    ) << first;
+    EXPECT_EQ(Stats().failures, 0);
+    EXPECT_GT(Stats().checked, 40);
+  }
+
+  // A large collection that comes before everything went back keeps what is left for the next large ones; it goes back
+  // when again none of the next collections needs it.
+  TEST_F(
+    LuaGcUpdate,
+    ALargeCollectionStopsTheMemoryFromGoingBack
+  )
+  {
+    int met = 0; // turns whose memory was still going back when the large one came
+    EXPECT_EQ(
+      Compared([this, &met](LuaState& state) {
+      const auto waitFor = [](const auto& happens) {
+        const auto end = std::chrono::steady_clock::now() + std::chrono::seconds(20);
+        while (!happens() && std::chrono::steady_clock::now() < end) {
+          std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        }
+      };
+      const char* const large = "do local some = {} for i = 1, 80000 do some[i] = { i } end end collectgarbage()";
+      Run(state, kProgram);
+      Run(state, "all = {} for i = 1, 20000 do all[i] = { { i } } end for i = 1, 3 do collectgarbage() end");
+      moho::lua_GcCheck = false; // it would wait for the thread
+      for (int turn = 0; turn < 6; ++turn) {
+        Run(state, large);
+        const long before = Stats().giveBacks;
+        const std::size_t all = Stats().scratch;
+        moho::gLuaGcUpdateHoldGiveBackUs = 200000;
+        Run(state, "for i = 1, 8 do collectgarbage() end");
+        if (turn % 2 != 0) {
+          waitFor([&] {
+            return Stats().scratch < all * 3u / 4u;
+          });
+        }
+        Run(state, large);
+        const std::size_t left = Stats().scratch;
+        moho::gLuaGcUpdateHoldGiveBackUs = 0;
+        const bool stopped = Stats().giveBacks == before;
+        const long wanted = before + (stopped ? 1 : 2); // it had ended already: the second large one's comes too
+        if (stopped) {
+          ++met;
+          for (int i = 0; i < 5; ++i) {
+            Run(state, "collectgarbage()");
+            std::this_thread::sleep_for(std::chrono::milliseconds(20)); // enough for all of it
+          }
+          EXPECT_EQ(Stats().giveBacks, before);
+          EXPECT_GE(Stats().scratch, left);
+        }
+        Run(state, "for i = 1, 8 do collectgarbage() end");
+        CollectUntilGivenBack(state, wanted);
+        EXPECT_EQ(Stats().giveBacks, wanted);
+      }
+      Run(state, "for i = 1, 20000 do assert(all[i][1][1] == i) end");
+    }),
+      0
+    ) << first;
+    EXPECT_EQ(Stats().failures, 0);
+    EXPECT_GE(met, 3);
+  }
+
+  // The next collection, the end of the heap, another heap's collections and the switch, each while the thread gives a
+  // large collection's scratch memory back.
+  // ThreadSanitizer alone sees a hand-over without the wait: a plain build passes with it.
+  TEST_F(
+    LuaGcUpdate,
+    TheScratchMemoryGoesBackWhileOthersWantIt
+  )
+  {
+    std::array<int, 4> met{}; // turns of each kind whose memory was still going back when the other one came
+    const auto enough = [&met](const int turns) { // a busy machine misses many
+      return std::ranges::min(met) > 0 && std::accumulate(met.begin(), met.end(), 0) >= turns;
+    };
+    EXPECT_EQ(
+      Compared([this, &met, &enough](LuaState& state) {
+      Run(state, kProgram);
+      Run(state, "all = {} for i = 1, 20000 do all[i] = { { i } } end");
+      const char* const large = "do local some = {} for i = 1, 80000 do some[i] = { i } end end collectgarbage()";
+      for (int turn = 0; turn < 64 || (turn < 128 && !enough(16)); ++turn) {
+        moho::lua_GcCheck = false; // it would wait for the thread
+        std::unique_ptr<LuaState> closes;
+        if (turn % 4 == 1) {
+          closes = std::make_unique<LuaState>(LuaState::LIB_BASE);
+          Run(*closes, "all = {} for i = 1, 60000 do all[i] = { { i } } end"); // the larger heap
+        }
+        LuaState& heap = closes != nullptr ? *closes : state;
+        Run(heap, "for i = 1, 3 do collectgarbage() end");
+        Run(heap, large);
+        const long start = Stats().collections;
+        const long before = Stats().giveBacks;
+        moho::gLuaGcUpdateHoldGiveBackUs = 2000;
+        for (int i = 0; i < 20 && Stats().collections < start + 8; ++i) {
+          moho::gLuaGcUpdateHoldUs = i >= 7 ? turn / 4 % 4 * 60 : 0;
+          Run(heap, "collectgarbage()");
+        }
+        const std::size_t scratch = Stats().scratch;
+        const auto end = std::chrono::steady_clock::now() + std::chrono::milliseconds(50);
+        while (Stats().scratch >= scratch && std::chrono::steady_clock::now() < end) {} // now it is at the next piece
+        const int kind = turn % 4;
+        met[static_cast<std::size_t>(kind)] += Stats().scratch < scratch && Stats().giveBacks == before ? 1 : 0;
+        switch (kind) {
+        case 0:
+          Run(state, "collectgarbage()");
+          break;
+        case 1:
+          closes.reset();
+          break;
+        case 2: {
+          LuaState small(LuaState::LIB_BASE);
+          Run(small, "some = { {} } for i = 1, 3 do collectgarbage() end");
+          break;
+        }
+        default:
+          moho::lua_GcUpdate = false;
+          Run(state, "round(50)");
+          moho::lua_GcUpdate = true;
+        }
+        moho::gLuaGcUpdateHoldUs = 0;
+        moho::gLuaGcUpdateHoldGiveBackUs = 0;
+        moho::lua_GcCheck = true;
+        Run(state, "for i = 1, 4 do round(100) end");
+        if (kind == 0) {
+          CollectUntilGivenBack(state, before + 1); // the next large collection would call it off
+          EXPECT_EQ(Stats().giveBacks, before + 1);
+        }
+        EXPECT_LE(Stats().giveBacks, before + 1);
+      }
+      Run(state, "for i = 1, 20000 do assert(all[i][1][1] == i) end");
+    }),
+      0
+    ) << first;
+    EXPECT_EQ(Stats().failures, 0);
+    EXPECT_GE(Stats().giveBacks, 16); // the others were cut off
+    EXPECT_TRUE(enough(8)) << "met " << testing::PrintToString(met);
+    EXPECT_GT(Stats().checked, 100);
+  }
+
+  // The memory of a collection with many finalizers goes back while those of a later one still run.
+  // ThreadSanitizer alone sees it when that takes a list the finalizers' loop reads: a plain build passes with it.
+  TEST_F(
+    LuaGcUpdate,
+    TheScratchMemoryGoesBackWhileFinalizersRun
+  )
+  {
+    int met = 0; // collections whose finalizers saw it go
+    EXPECT_EQ(
+      Compared([this, &met](LuaState& state) {
+      const auto drop = [&state](const int count) {
+        for (int id = 1; id <= count; ++id) {
+          LuaObject userdata;
+          static_cast<Counted*>(userdata.AssignNewUserData(&state, &CountedType::Instance()).mObj)->id = id;
+        }
+      };
+      Run(state, "all = {} for i = 1, 300 do all[i] = { { i } } end for i = 1, 3 do collectgarbage() end");
+      moho::lua_GcCheck = false; // it would wait for the thread
+      for (int turn = 0; turn < 3; ++turn) {
+        drop(20000);
+        Run(state, "collectgarbage()");
+        const long before = Stats().giveBacks;
+        for (int i = 0; i < 12; ++i) {
+          drop(200);
+          sFinalized.clear();
+          const long start = Stats().giveBacks;
+          sOnFinalize = [&](const int id) {
+            const auto end = std::chrono::steady_clock::now() + std::chrono::milliseconds(id == 100 ? 100 : 0);
+            do {
+              std::this_thread::sleep_for(std::chrono::microseconds(50));
+            } while (Stats().giveBacks == before && std::chrono::steady_clock::now() < end);
+          };
+          Run(state, "collectgarbage()");
+          sOnFinalize = nullptr;
+          EXPECT_EQ(sFinalized.size(), 200u);
+          met += Stats().giveBacks != start ? 1 : 0;
+        }
+        CollectUntilGivenBack(state, before + 1);
+        EXPECT_EQ(Stats().giveBacks, before + 1);
+      }
+      Run(state, "for i = 1, 300 do assert(all[i][1][1] == i) end");
+    }),
+      0
+    ) << first;
+    EXPECT_EQ(Stats().failures, 0);
+    EXPECT_GE(met, 2);
   }
 
   // The memory beside the heap goes with the heap and with the switch, whatever the thread that frees it is doing, and
@@ -1958,18 +2194,22 @@ namespace
       Run(state, "all = {} for i = 1, 100000 do all[i] = { { i } } end collectgarbage()");
       const std::size_t memory = SettledMemory();
       const moho::SLuaGcUpdateStats before = Stats();
-      EXPECT_GT(memory, 0u);
+      const std::size_t most = memory + (std::size_t{2} << 20); // each thread that marks begins a list of its own
+      EXPECT_GT(memory, most / 2u);
       {
         LuaState small(LuaState::LIB_BASE);
         Run(small, "some = { {} } collectgarbage()");
       }
-      EXPECT_EQ(SettledMemory(), memory);
+      const std::size_t kept = SettledMemory();
+      EXPECT_GE(kept, memory);
+      EXPECT_LE(kept, most);
       Run(state, "collectgarbage()");
       EXPECT_EQ(Stats().collections, before.collections);
       Run(state, "collectgarbage()"); // everything, into the memory that stands ready
       EXPECT_EQ(Stats().collections, before.collections + 1);
       EXPECT_EQ(Stats().fullMarks, before.fullMarks + 1);
-      EXPECT_EQ(moho::LuaGcUpdateGetStats().memory, memory);
+      EXPECT_GE(Stats().memory, memory);
+      EXPECT_LE(Stats().memory, most);
       Run(state, "collectgarbage()");
       EXPECT_EQ(Stats().fullMarks, before.fullMarks + 1);
     }),

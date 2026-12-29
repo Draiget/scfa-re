@@ -19,6 +19,10 @@ local Scale = Theme.Scale
 local kToastSeconds = 6
 local kMaxToasts = 3
 local kKeep = 30
+-- A match found: how often its chime plays, and the seconds from one to the next. The match starts by itself, and a
+-- player who waited a while for it looks elsewhere.
+local kMatchChimes = 3
+local kChimeSeconds = 1.5
 -- The notices worth a Windows notification while another app is in front: the ones the player answers. Update and
 -- game-file notices stay in the launcher; their text can hold file names and error details.
 local kDesktopKinds = { match = true, party = true, message = true, mention = true, friend = true, room = true,
@@ -310,12 +314,20 @@ function Notifier:PollMatch()
     else
         found = info.state == 'found' and self.matchState ~= 'found' and self.matchState ~= nil
     end
+    local now = GetSystemTimeSeconds()
     if found then
-        if Enabled('scfa_menu_match_sound') then
-            MatchFoundSound()
+        self.chimes = Enabled('scfa_menu_match_sound') and kMatchChimes or 0
+        self.chimeAt = now
+        if rawget(_G, 'FafOnline_BringToFront') then
+            FafOnline_BringToFront()
         end
         self:Add('match', T('Match found'), T('In %s: the game is starting.', tostring(info.matched or T('the matchmaker'))),
             function() self.launcher:ShowPage('matchmaking') end)
+    end
+    if (self.chimes or 0) > 0 and now >= self.chimeAt then
+        self.chimes = self.chimes - 1
+        self.chimeAt = now + kChimeSeconds
+        MatchFoundSound()
     end
     self.matchState = info.state or 'idle'
 end

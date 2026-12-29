@@ -9,6 +9,7 @@
 #include <cmath>
 #include <cstdlib>
 #include <exception>
+#include <expected>
 #include <filesystem>
 #include <future>
 #include <initializer_list>
@@ -44,6 +45,7 @@
 #include "moho/ui/UiShape.h"
 #include "remote/client/ServerConnect.h"
 #include "remote/client/ServerLaneMeter.h"
+#include "platform/GiveWay.h"
 #include "platform/Platform.h"
 #include "platform/ProcessUsage.h"
 #include "platform/Processors.h"
@@ -63,7 +65,8 @@ namespace moho::perfpanel
   static TConVar<bool> gTConVar_ren_PerformancePanel(
     "ren_PerformancePanel",
     "The performance panel (also the key for the frames per second): FPS and its 1% low, the simulation's speed, the "
-    "game's own use of CPU, GPU and memory, and what limits the frame rate. Default 0.",
+    "processor's load and the game's part of it, the game's use of GPU and memory, and what limits the frame rate. "
+    "Default 0.",
     &ren_PerformancePanel
   );
 
@@ -241,22 +244,18 @@ namespace moho::perfpanel
       return session != nullptr && WLD_GetFrameAction() == EWldFrameAction::Playing ? session : nullptr;
     }
 
-    void WriteDump(
+    /// Below the frame, which does not wait for it. It may wait for the lock of the log: the caller writes there.
+    [[nodiscard]] std::expected<void, std::string> WriteDump(
       const std::filesystem::path& path,
       const Reading& reading
     )
     {
-      const std::string name = PathToUtf8(path);
+      const auto giveWay = platform::GiveWay();
       try {
-        if (const auto written = fetched::WriteWhole(path, ToJson(reading)); !written) {
-          ReportDump("cannot write ", name + " (" + written.error() + ")");
-          return;
-        }
+        return fetched::WriteWhole(path, ToJson(reading));
       } catch (const std::exception& error) {
-        ReportDump("cannot write ", name + " (" + error.what() + ")");
-        return;
+        return std::unexpected(std::string(error.what()));
       }
-      ReportDump("wrote ", name);
     }
 
     [[nodiscard]] bool WriterAvailable()
@@ -1120,8 +1119,13 @@ namespace moho::perfpanel
       }
       const float numbers = Widest(canvas, {"000 000"});
       const float units = Widest(canvas, {"MB", "ms", "%"});
-      const float wholes =
-        Widest(canvas, {"/ 000 000", sSay.Filled("{1} / {2} cores", {"00.0", "00"}), "00.0 / 00.0 ms"});
+      const float wholes = Widest(
+        canvas,
+        {"/ 000 000",
+         sSay.Filled("{1} / {2} cores", {"00.0", "00"}),
+         sSay.Filled("game {1} cores", {"00.0"}),
+         "00.0 / 00.0 ms"}
+      );
       const float bar = canvas.Pixels(54.0f);
       const float base = canvas.pad + labels + canvas.wide + numbers + canvas.gap + units + canvas.pad;
       const Shape shape = ChooseShape(canvas.ScreenWidth(), base, bar + canvas.wide, canvas.wide + wholes);
@@ -1530,9 +1534,7 @@ namespace moho::perfpanel
       }
       sHistory.Add(steps, now);
       if (shown || ready) {
-        const float shortest = FrameLimiterShortestFrameMs();
-        sReading =
-          sHistory.Read(now, shortest > 0.0f ? 1000.0 / static_cast<double>(shortest) : 0.0, sCores, ReadScene());
+        sReading = sHistory.Read(now, static_cast<double>(FrameLimitFps()), sCores, ReadScene());
         sRows.clear();
       }
     }
@@ -1545,8 +1547,13 @@ namespace moho::perfpanel
       }
       try {
         sWriting = std::async(std::launch::async, [path, reading = std::move(reading)] {
-          (void)::SetThreadPriority(::GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL); // no frame waits for it
-          WriteDump(path, reading);
+          const auto written = WriteDump(path, reading);
+          const std::string name = PathToUtf8(path);
+          if (written) {
+            ReportDump("wrote ", name);
+          } else {
+            ReportDump("cannot write ", name + " (" + written.error() + ")");
+          }
         });
       } catch (const std::exception& error) {
         ReportDump("could not start writing ", PathToUtf8(path) + " (" + error.what() + ")");

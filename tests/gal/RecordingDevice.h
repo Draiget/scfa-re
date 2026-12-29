@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <cstring>
 #include <functional>
+#include <map>
 #include <memory>
 #include <stdexcept>
 #include <string>
@@ -160,6 +161,9 @@ namespace scfa::gal::recording
     std::uint32_t formatCode = 0;
     std::uint32_t vertexCount = 0;
     std::uint32_t indexCount = 0;
+    std::uint32_t startIndex = 0;
+    std::int32_t baseVertex = 0;
+    std::shared_ptr<IndexBuffer> indices;
     Stream streams[2];
     std::vector<std::uint8_t> contents[2]; // the streams' buffers as they were at the draw
 
@@ -191,6 +195,7 @@ namespace scfa::gal::recording
     std::function<bool(std::uint32_t)> allowVertexBuffer;             // called with the requested vertex count
     std::function<void(std::uint32_t)> beforeVertexFormat;            // called with the format's code
     std::uint32_t verifiedPaths = 0U;
+    std::map<std::uint32_t, std::uint32_t> strides; // bytes a vertex, of the formats with one stream that a test needs
 
     void* GetLog() override
     {
@@ -265,7 +270,11 @@ namespace scfa::gal::recording
       if (beforeVertexFormat) {
         beforeVertexFormat(formatCode);
       }
-      return std::make_shared<RecordedVertexFormat>(formatCode);
+      auto format = std::make_shared<RecordedVertexFormat>(formatCode);
+      if (const auto known = strides.find(formatCode); known != strides.end()) {
+        format->streamStrides_.push_back(known->second);
+      }
+      return format;
     }
     std::shared_ptr<VertexBuffer> CreateVertexBuffer(
       const VertexBufferContext* const context
@@ -412,9 +421,11 @@ namespace scfa::gal::recording
       mBound.streams[streamSlot] = {std::move(vertexBuffer), streamFrequencyToken, startVertex};
     }
     void SetBufferIndices(
-      std::shared_ptr<IndexBuffer>
+      std::shared_ptr<IndexBuffer> indexBuffer
     ) override
-    {}
+    {
+      mBound.indices = std::move(indexBuffer);
+    }
     void SetFogState(
       bool,
       const Matrix*,
@@ -440,6 +451,8 @@ namespace scfa::gal::recording
       draw.technique = technique;
       draw.vertexCount = context->vertexCount_;
       draw.indexCount = context->indexCount_;
+      draw.startIndex = context->startIndex_;
+      draw.baseVertex = context->baseVertexIndex_;
       for (std::size_t stream = 0; stream < std::size(draw.streams); ++stream) {
         if (draw.streams[stream].buffer == nullptr) {
           continue;

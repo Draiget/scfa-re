@@ -31,10 +31,10 @@ import java.util.zip.ZipFile;
 /**
  * FAF's game files from FAF's own servers, for a phone without FAF's client and without a sign-in: the game version FAF
  * released last (FAForever/fa's latest release, once FAF's updater has its files), its packages and its init file as
- * FAF's updater publishes them (tools/parity-data/common.py: {@code <package>.<version>.nx2}, {@code
+ * FAF's updater publishes them (tools/replays/Faf.cpp: {@code <package>.<version>.nx2}, {@code
  * init_faf_<version>.lua}), put into FAF's data folder in FAF's own layout (bin/init_faf.lua, gamedata/, fa_path.lua),
  * as scfa-re-setup lays them out on a computer (tools/cmd/scfa-re-setup/gamefiles.go). One request at a time, a second
- * apart, as tools/parity-data asks of FAF's servers. A package a computer's share has at FAF's size comes from the
+ * apart, as tools/replays asks of FAF's servers. A package a computer's share has at FAF's size comes from the
  * computer instead (PcShare), unpaced.
  */
 final class FafFiles {
@@ -46,7 +46,7 @@ final class FafFiles {
     private static final Pattern VERSION = Pattern.compile("\\d{4,6}");
     /** Lower versions tried when FAF's updater doesn't have the latest release's files yet: a deploy lags its tag. */
     private static final int LOWER_TRIES = 5;
-    /** The packages FAF's init file mounts (tools/parity-data/prewarm.py); a version may leave out all but two. */
+    /** The packages FAF's init file mounts (tools/replays/Prewarm.cpp); a version may leave out all but two. */
     private static final String[] PACKAGES = {"effects", "env", "etc", "loc", "lua", "meshes", "mods", "projectiles",
         "textures", "units"};
     private static final Set<String> REQUIRED = Set.of("lua", "units");

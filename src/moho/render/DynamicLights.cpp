@@ -448,7 +448,9 @@ namespace moho
     const float now = static_cast<float>(tick);
     for (const SWorldParticle& particle : batch.mParticles) {
       const bool light = std::string_view(particle.mTypeTag.c_str()) == "TLight";
-      if (!light && particle.mBlendMode != SWorldParticle::BlendMode::Mode3) {
+      const bool glows = particle.mBlendMode == SWorldParticle::BlendMode::Mode2 ||
+        particle.mBlendMode == SWorldParticle::BlendMode::Mode3;
+      if (!light && !glows) {
         continue;
       }
       const float position[3] = {particle.mPos.x, particle.mPos.y, particle.mPos.z};

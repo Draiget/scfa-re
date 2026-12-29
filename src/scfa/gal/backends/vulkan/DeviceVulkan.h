@@ -49,6 +49,8 @@
 #include "scfa/gal/FitPass.h"
 #include "scfa/gal/OutputContext.hpp"
 #include "scfa/gal/PipelineBuildWatch.h"
+#include "scfa/gal/PipelineDefer.h"
+#include "scfa/gal/PipelineWaits.h"
 #include "scfa/gal/PipelineList.h"
 #include "scfa/gal/backends/common/BackgroundWorker.h"
 #include "scfa/gal/backends/common/PipelineMemo.h"
@@ -500,13 +502,16 @@ namespace scfa::gal
     [[nodiscard]] std::string PipelineKey(const PipelineInputs& inputs) const;
     /** The pipeline `inputs` describe, ready to build; `pass` has their shaders and program. */
     [[nodiscard]] std::shared_ptr<PipelineJob> MakePipelineJob(const PipelineInputs& inputs, const BoundPass& pass);
-    [[nodiscard]] std::future<VkPipeline> BuildInBackground(std::shared_ptr<PipelineJob> job);
+    [[nodiscard]] PipelineBuild<VkPipeline> BuildInBackground(std::shared_ptr<PipelineJob> job, EPipelineNeed need);
     /** Added in our engine implementation (ren_PipelineList): `inputs` with the shaders of `pass`, for any device. */
     [[nodiscard]] ListedPipeline DescribePipeline(const PipelineInputs& inputs, const BoundPass& pass) const;
     /** Added in our engine implementation: blames a build that takes the process's memory (PipelineBuildWatch.h). */
     void WatchPipelineBuilds();
     /** Added in our engine implementation (ren_PipelineList): starts the next listed builds, once a frame. */
     void BuildListedPipelines();
+    /** Makes the listed builds as urgent as this thread, which waits: the driver lets some builds in only one by one.
+     */
+    void HurryListedPipelines();
     /** Whether the device can draw to `format`, or there is none. */
     [[nodiscard]] bool CanDrawTo(VkFormat format, VkFormatFeatureFlags feature) const;
     [[nodiscard]] bool PrepareDraw(std::uint32_t topologyToken, bool indexed);
@@ -588,6 +593,7 @@ namespace scfa::gal
     std::vector<vulkan::Allocation> mReleasedMemory;
 
     VkDescriptorSetLayout mTextureLayout = VK_NULL_HANDLE;
+    bool mAfterBindPools = false; ///< mTextureLayout's sets need update-after-bind pools (CreateLayouts)
     VkDescriptorSetLayout mConstantLayout = VK_NULL_HANDLE;
     VkPipelineLayout mPipelineLayout = VK_NULL_HANDLE;
     // Added in our engine implementation (ren_VulkanDynamicConstants): set 1 as a dynamic uniform buffer,
@@ -608,7 +614,7 @@ namespace scfa::gal
     std::unordered_map<std::string, VkPipeline> mPipelines;
     // Added in our engine implementation (ren_AsyncPipelines, scfa/gal/PipelineDefer.h): pipelines building on
     // worker threads, by key.
-    std::unordered_map<std::string, std::future<VkPipeline>> mPendingPipelines;
+    std::unordered_map<std::string, PipelineBuild<VkPipeline>> mPendingPipelines;
     void CollectPendingPipelines() noexcept;
     // Added in our engine implementation (ren_PipelineList, scfa/gal/PipelineList.h): the listed pipelines' builds
     // have their own places, so that they never keep a draw's from starting.
@@ -617,7 +623,7 @@ namespace scfa::gal
     std::mutex mOneBuild; // kOnePipelineAtATime
     std::chrono::steady_clock::time_point mBuildsWatched{};
     std::int32_t mListFidelity = -1; // what mPipelineList was sorted for
-    std::unordered_map<std::string, std::future<VkPipeline>> mListedPipelines;
+    std::unordered_map<std::string, PipelineBuild<VkPipeline>> mListedPipelines;
     std::unordered_map<std::string, std::weak_ptr<effects::EffectProgram>> mListPrograms; // by the effect's file name
     std::chrono::steady_clock::time_point mListStarted{};
     std::uint32_t mListedBuilds = 0;               // since mListStarted
@@ -821,5 +827,6 @@ namespace scfa::gal
     DWORD mLastDumpTick = 0;
     std::uint32_t mSkippedDraws = 0;
     bool mPipelineDeferred = false; // PipelineFor's last null was a deferral
+    PipelineWaits mPipelineWaits;   // ren_PipelineWaitLog
   };
 } // namespace scfa::gal

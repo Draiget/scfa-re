@@ -240,6 +240,22 @@ namespace moho::render
         RegisterFeature(feature);
       }
       {
+        // The player's own say over what a lobby's host picked (docs/playing/LOBBY_WEATHER.md); no preset sets it.
+        Feature feature;
+        feature.key = "lobby_look";
+        feature.title = "Host's weather and time";
+        feature.tip =
+          "In a game whose host picked the weather or the time of day for everyone: On shows the host's choice, Off "
+          "your own Weather and Day and night. It is only a look and never affects the game.";
+        feature.console = "ren_LobbyEnvironment";
+        feature.after = "day_night";
+        feature.numericKeys = true;
+        feature.states = {{"<LOC _On>", "1", "1"}, {"<LOC _Off>", "0", "0"}};
+        feature.defaultLevel = 0;
+        SupportOn(feature, true, true, true, true, "");
+        RegisterFeature(feature);
+      }
+      {
         Feature feature;
         feature.key = "hdr_bloom";
         feature.title = "HDR bloom";

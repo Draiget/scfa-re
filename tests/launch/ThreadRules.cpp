@@ -471,15 +471,14 @@ namespace
      "src/online/FafAuth.cpp mThreads.emplace_back( | src/online/FafChat.cpp mThread = std::thread( | "
      "src/online/FafServerSession.cpp mThread = std::thread( | src/online/HostReach.cpp std::thread( | "
      "src/online/HostedGame.cpp game->mThread = std::thread( | src/online/LauncherHandoff.cpp mReader = std::thread( "
-     "| "
+     "| src/online/MasterRooms.cpp mThread = std::thread( | "
      "src/online/PhoneShare.cpp connection.thread = std::thread( | src/online/PhoneShare.cpp impl->acceptThread = "
      "std::thread( | src/online/PhoneShare.cpp impl->announceThread = std::thread( | src/online/ReplayRelay.cpp "
      "mThread = std::thread( | src/online/ReplayRelay.cpp keeper = std::thread( | src/online/ReplayRelay.cpp mThread "
-     "= "
-     "std::thread(",
+     "= std::thread( | src/online/SeatMeeting.cpp meeting->mThread = std::thread(",
      Work::Network,
      "no placement call at its start",
-     12},
+     14},
     {"src/online/", "", Work::Network, "callable handed in by the caller; its function owns placement", 1},
     {"src/online/", "", Work::Loader, "no placement call at its start", 1},
     {"src/moho/app/",
@@ -526,7 +525,10 @@ namespace
      "sets only its name; no placement call"},
     {"src/moho/lua/ScriptChunkCache.cpp", "mWriter = std::thread(", Work::Loader, "a frame may wait for it"},
     {"src/moho/lua/ScriptChunkCache.cpp", "mHelpers.emplace_back(", Work::Loader, "the loading of a map waits for it"},
-    {"src/moho/mesh/MeshAutoLod.cpp", "running = std::async(", Work::Loader, "keeps its creator's class"},
+    {"src/moho/mesh/MeshAutoLod.cpp",
+     "running = std::async(",
+     Work::Loader,
+     "GiveWay(platform::GiveWay::Thread::OfThisAsync)"},
     {"src/moho/misc/ListReadAhead.cpp", "readers.emplace_back(", Work::Loader, "its caller waits for it"},
     {"src/moho/misc/ListReadAhead.cpp", "std::thread(", Work::Loader, "nobody waits for it"},
     {"src/moho/movie/sfd/IndependentSfdBackend.cpp",
@@ -541,11 +543,15 @@ namespace
      "workers[static_cast<std::size_t>(face)] = std::thread(",
      Work::Loader,
      "its caller waits for it"},
-    {"src/moho/render/HitMarks.cpp", "mListsComing = std::async(", Work::Loader, "keeps its creator's class"},
-    {"src/moho/render/PerformancePanel.cpp",
-     "sWriting = std::async(",
+    {"src/moho/render/HitMarks.cpp",
+     "mListsComing = std::async(",
      Work::Loader,
-     "SetThreadPriority(::GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL)"},
+     "GiveWay(platform::GiveWay::Thread::OfThisAsync)"},
+    {"src/moho/render/PerformancePanel.cpp", "sWriting = std::async(", Work::Loader, "GiveWay()"},
+    {"src/moho/render/VisionRenderer.cpp",
+     "mReducing = std::async(",
+     Work::Frame,
+     "SetThreadWork(platform::posix::ThreadWork::Frame) outside Windows"},
     {"src/moho/render/font/MsdfFontCook.cpp", "pool.emplace_back(", Work::Loader, "its caller waits for it"},
     {"src/moho/render/font/MsdfFontRegistry.cpp",
      "registry.mThread = std::thread(",
@@ -554,12 +560,12 @@ namespace
     {"src/moho/render/lights/LightFeeds.cpp",
      "gWarmup.threads.emplace_back(",
      Work::Loader,
-     "keeps its creator's class"},
+     "keeps its creator's class: it looks up files, under a lock that a frame may wait for"},
     {"src/moho/render/lights/LightTextureCache.cpp",
      "gWorker.thread = std::thread(",
      Work::Loader,
-     "keeps its creator's class"},
-    {"src/moho/render/textures/UiTexturePrefetch.cpp", "std::thread(", Work::Loader, "keeps its creator's class"},
+     "a decode takes under a millisecond: below the frame, it made no frame shorter"},
+    {"src/moho/render/textures/UiTexturePrefetch.cpp", "std::thread(", Work::Loader, "writes a short list once"},
     {"src/moho/resource/ResourceManager.cpp",
      "std::thread(",
      Work::Loader,
@@ -572,8 +578,11 @@ namespace
      "mThread = std::thread(",
      Work::Loader,
      "the loading of a map waits for it"},
-    {"src/moho/sim/DesyncRecorder.cpp", "mImpl->mThread = std::thread(", Work::Loader, "keeps its creator's class"},
-    {"src/moho/sim/DesyncTelemetry.cpp", "std::thread(", Work::Loader, "keeps its creator's class"},
+    {"src/moho/sim/DesyncRecorder.cpp",
+     "mImpl->mThread = std::thread(",
+     Work::Loader,
+     "the simulation takes the lock of its queue, and the end of the game waits for it"},
+    {"src/moho/sim/DesyncTelemetry.cpp", "std::thread(", Work::Loader, "mostly waits for the network"},
     {"src/moho/sim/RRuleGameRules.cpp",
      "state.prepareThread = std::thread(",
      Work::Loader,
@@ -643,7 +652,7 @@ namespace
      "HANDLE thread = ::CreateThread(",
      Work::Loader,
      "its caller waits for it"},
-    {"src/scfa/core/utils/BackgroundLogFile.cpp", "mWriter = std::thread(", Work::Loader, "keeps its creator's class"},
+    {"src/scfa/core/utils/BackgroundLogFile.cpp", "mWriter = std::thread(", Work::Loader, "who logs may wait for it"},
     {"src/scfa/gal/backends/common/BackgroundWorker.h",
      "mThread = std::thread(",
      Work::Loader,
@@ -665,8 +674,15 @@ namespace
     {"src/scfa/gal/backends/d3d12/PipelineCacheD3D12.cpp",
      "std::thread(",
      Work::Loader,
-     "Close waits for it at the end"},
-    {"src/scfa/gal/backends/vulkan/DeviceVulkan.cpp", "return std::async(", Work::Loader, "a frame may wait for it"},
+     "a frame that stores a pipeline may wait for it, and Close does at the end"},
+    {"src/scfa/gal/PipelineDefer.h",
+     "auto result = std::async(",
+     Work::Loader,
+     "the frame or the loading screen that waits lifts it (PipelineBuild::Hurry)"},
+    {"src/scfa/gal/PipelineDefer.h",
+     "auto result = std::async(",
+     Work::Frame,
+     "SetThreadWork(platform::posix::ThreadWork::Frame) outside Windows"},
     {"src/scfa/gal/effects/EffectRuntime.cpp",
      "std::thread(",
      Work::Loader,
@@ -682,6 +698,7 @@ namespace
     "SetThreadWork",
     "PlaceNetworkThread",
     "SetThreadPriority",
+    "GiveWay",
     "PlaceThisThreadOnce",
     "placeThisThread"
   };
@@ -700,7 +717,9 @@ namespace
       {std::regex(R"(PlaceNetworkThread|PlaceThisThreadOnce|placeThisThread|SetThreadPriority\(.*, 2\))"),
        Work::Network},
       {std::regex(R"(SetThreadPriority\(.*THREAD_PRIORITY_(TIME_CRITICAL|HIGHEST))"), Work::Frame},
-      {std::regex(R"(SetThreadPriority\(.*(PRIORITY_BELOW_NORMAL|PRIORITY_IDLE|MODE_BACKGROUND_BEGIN))"), Work::Loader}
+      {std::regex(R"(SetThreadWork\(platform::posix::ThreadWork::Frame)"), Work::Frame},
+      {std::regex(R"(SetThreadPriority\(.*(PRIORITY_BELOW_NORMAL|PRIORITY_IDLE|MODE_BACKGROUND_BEGIN))"), Work::Loader},
+      {std::regex(R"(GiveWay\()"), Work::Loader}
     };
     return std::ranges::any_of(calls, [&](const auto& known) {
       return known.second == work && std::regex_search(call, known.first);
@@ -718,9 +737,12 @@ namespace
       if (!part.found || !found.empty())
         continue;
       const auto& tokens = all.at(part.file);
-      for (std::size_t at = part.begin; at + 1 < part.end && at + 1 < tokens.size(); ++at)
-        if (kPlacements.contains(tokens[at].text) && tokens[at + 1].text == "(")
+      for (std::size_t at = part.begin; at + 1 < part.end && at + 1 < tokens.size(); ++at) {
+        // A GiveWay may also be declared, or be in a std::optional, so any use but its own names counts.
+        const bool lives = tokens[at].text == "GiveWay" && !tokens[at + 1].text.starts_with(':');
+        if (kPlacements.contains(tokens[at].text) && (lives || tokens[at + 1].text == "("))
           found.insert(tokens[at].text);
+      }
     }
     return found;
   }
@@ -747,7 +769,7 @@ namespace
   /**
    * Every thread start in src has its row in kThreadStarts, and what the row says of its place is what stands there:
    * - a part of the last field that begins with a placement function is a call, which the thread's function makes at
-   * its start and which fits the row's work; ` on Windows` behind it says that only Windows compiles the call;
+   * its start and which fits the row's work; ` on Windows` or ` outside Windows` behind it says who compiles the call;
    * - without a call the field is the reason, and the thread's function calls no placement function.
    * A thread that others lift (platform::LoaderLift) takes its place before it says who it is.
    * Folder rows are checked by count and by words over the folder's files that have no row of their own.
@@ -865,10 +887,19 @@ namespace
           if (!fromOutside && !kPlacements.contains(function))
             continue; // a reason
           named.insert(function);
-          static const std::string onWindows = " on Windows";
-          const bool saysWindows = part.ends_with(onWindows);
-          if (saysWindows)
-            part.erase(part.size() - onWindows.size());
+          unsigned expected = SystemsOf(texts.at(file), start.line);
+          const unsigned starts = expected;
+          std::string who = " on every system";
+          for (const auto& [words, systems] : std::initializer_list<std::pair<std::string, unsigned>>{
+                 {" on Windows", kWindows}, {" outside Windows", ~kWindows}
+               }) {
+            if (part.ends_with(words)) {
+              part.erase(part.size() - words.size());
+              expected &= systems;
+              who = words;
+              break;
+            }
+          }
           if (!Fits(part, row->work)) {
             add(
               file,
@@ -899,17 +930,16 @@ namespace
             );
             continue;
           }
-          const unsigned starts = SystemsOf(texts.at(file), start.line);
           const unsigned calls = starts & SystemsOf(texts.at(call.file), call.line);
-          if (calls != (saysWindows ? starts & kWindows : starts) || (saysWindows && calls == starts)) {
+          if (calls != expected || (expected != starts && calls == starts)) {
             add(
               file,
               start.line,
-              "row for `" + std::string(row->snippet) + "` asks for `" + part + "` " +
-                (saysWindows ? "on Windows" : "on every system") + ", but the systems that compile the call are others",
+              "row for `" + std::string(row->snippet) + "` asks for `" + part + "`" + who +
+                ", but the systems that compile the call are others",
               "the thread keeps its creator's class where the call is left out, and the table hides it",
-              "Make the call on every system that starts the thread, or write ` on Windows` behind it in the row where "
-              "only Windows makes it"
+              "Make the call on every system that starts the thread, or write ` on Windows` or ` outside Windows` "
+              "behind it in the row where only those make it"
             );
           }
         }
@@ -1388,6 +1418,19 @@ private:
       "src/headless/SimProbe.cpp",
       "on Windows, but the systems that compile the call are others"
     );
+    for (const char* const systems : {"#if SCFA_PLATFORM_MACOS", "#if 1"}) {
+      ExpectFound(
+        ThreadStartsPlaced,
+        Planted(
+          Engine(),
+          "src/scfa/gal/PipelineDefer.h",
+          "#if SCFA_PLATFORM_POSIX // Windows keeps",
+          std::string(systems) + " // Windows keeps"
+        ),
+        "src/scfa/gal/PipelineDefer.h",
+        "outside Windows, but the systems that compile the call are others"
+      );
+    }
 
     ExpectFound(
       ThreadStartsPlaced,

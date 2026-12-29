@@ -101,10 +101,13 @@ namespace moho::lights
       float absorb[4]; // light absorbed per world unit of water, per colour channel
       float sun[4];    // unit vector towards the sun, 1 when it is above the horizon
       float misc[4];   // frame seed, occluder count, frames the visibility is averaged over at most, shadows on
-      float hist[4];   // window shift in cells since the previous frame (x, z), 1 when the history is usable
-      float water[4];  // water bodies (the variant with SCFA_WATER_LEVELS): the word offset of the level table, blocks
-                       // in x, blocks in z
+      float hist[4];  // window shift in cells since the previous frame (x, z), 1 when the history is usable, what to do
+                      // with the sun of the cells it knows (SunWork)
+      float water[4]; // water bodies (the variant with SCFA_WATER_LEVELS): the word offset of the level table, blocks
+                      // in x, blocks in z
     };
+
+    constexpr std::uint32_t kSunLayers = 2U; // sea bed and surface: the ones the sun's shadow is read from
 
     // One source for the three programs: the compute pass, the fullscreen vertex shader and the copy into the atlas.
     constexpr char kSource[] = R"HLSL(
@@ -117,7 +120,7 @@ cbuffer FieldConstants : register(b0)
     float4 gAbsorb;   // absorption per world unit of water, per channel
     float4 gSun;      // towards the sun, 1 when it is up
     float4 gMisc;     // frame seed, caster count, frames averaged at most, shadows on
-    float4 gHist;     // window shift in cells (x, z), history usable
+    float4 gHist;     // window shift in cells (x, z), history usable, the known sun: 0 march it anew, 1 keep it, 2 an eighth of the tiles anew
 #if SCFA_WATER_LEVELS
     float4 gWater;    // water bodies: the word offset of the level table behind the heights, blocks in x, blocks in z
 #endif
@@ -126,13 +129,14 @@ cbuffer FieldConstants : register(b0)
 StructuredBuffer<float4> Lights : register(t0);   // three float4 per light, the data layout of LightGrid.h
 StructuredBuffer<uint> Heights : register(t1);    // the map's raw uint16 heights, two to a word
 StructuredBuffer<float4> Casters : register(t2);  // four float4 per shadow caster: centre, then three axes with 1 / length squared in w
-StructuredBuffer<uint> VisPrev : register(t3);     // KeepFieldVisibility's word per cell
+StructuredBuffer<uint> VisPrev : register(t3);     // KeepFieldVisibility's word per cell, then the sun visibility of the two lowest layers
 RWStructuredBuffer<float4> Field : register(u0);
 RWStructuredBuffer<uint> VisCur : register(u1);
 
 #define CHUNK 1024
 groupshared uint sList[CHUNK];
 groupshared uint sCount;
+groupshared uint sAnyRay; // whether a cell of the tile tests its lights against the casters
 
 #define SAMPLES 4
 
@@ -141,11 +145,6 @@ uint Hash(uint v)
     uint state = v * 747796405u + 2891336453u;
     uint word = ((state >> ((state >> 28u) + 4u)) ^ state) * 277803737u;
     return (word >> 22u) ^ word;
-}
-
-float Rand(uint seed)
-{
-    return (float)(Hash(seed) & 0xFFFFFFu) * (1.0 / 16777216.0);
 }
 
 // How much of the light a caster (the ellipsoid in its box) takes from the cell: the length of the ray inside it, soft.
@@ -326,10 +325,23 @@ void FieldCS(uint3 gid : SV_GroupID, uint3 tid : SV_GroupThreadID, uint index : 
     float W = 0.0;
     uint cellId = (layer * cells + cell.y) * cells + cell.x;
     bool shadows = gMisc.w > 0.5;
+    // The last frame's cell at this place. The tile's place in the world, not in the window, says whose turn it is: the window moves.
+    uint frame = (uint)gMisc.x;
+    uint2 tile = (uint2)((int2)round(tileMin / (8.0 * cs)));
+    int2 old = (int2)cell + (int2)gHist.xy;
+    bool known = gHist.z > 0.5 && old.x >= 0 && old.y >= 0 && old.x < (int)cells && old.y < (int)cells;
+    uint oldAt = known ? (uint)old.y * cells + (uint)old.x : 0u;
+    uint before = known && shadows ? VisPrev[layer * cells * cells + oldAt] : 0u;
+    // Every other tile tests its lights in a frame, the rest keep what they found unless their light changed (FieldTestsNow).
+    bool turn = ((tile.x + tile.y + layer + frame) & 1u) == 0u;
+    if (index == 0)
+    {
+        sAnyRay = 0;
+    }
     // SAMPLES reservoirs: each ends up holding one light, chosen with probability (luminance x attenuation) / sum: the shadow rays go to those
     uint sel[SAMPLES];
     float wsum = 0.0;
-    uint seed = Hash(cellId * 2654435761u + (uint)gMisc.x * 40503u);
+    uint seed = Hash(cellId * 2654435761u + frame * 40503u);
     [unroll] for (uint j0 = 0; j0 < SAMPLES; ++j0)
     {
         sel[j0] = 0xFFFFFFFFu;
@@ -396,9 +408,11 @@ void FieldCS(uint3 gid : SV_GroupID, uint3 tid : SV_GroupThreadID, uint index : 
                 if (shadows && lum > 0.0)
                 {
                     wsum += lum;
+                    uint2 drawn = uint2(Hash(seed + li * 977u), Hash(seed + li * 977u + 7919u));
+                    float4 pick = float4(drawn & 0xFFFFu, drawn >> 16) * (1.0 / 65536.0);
                     [unroll] for (uint j1 = 0; j1 < SAMPLES; ++j1)
                     {
-                        if (Rand(seed + li * 977u + j1 * 7919u) * wsum < lum)
+                        if (pick[j1] * wsum < lum)
                         {
                             sel[j1] = li;
                         }
@@ -415,6 +429,7 @@ void FieldCS(uint3 gid : SV_GroupID, uint3 tid : SV_GroupThreadID, uint index : 
     uint kept = 0u;
     if (shadows)
     {
+        bool test = FieldTestsNow(before, W, turn);
         float3 pToLight[SAMPLES];
         float len[SAMPLES];
         float trans[SAMPLES];
@@ -423,7 +438,7 @@ void FieldCS(uint3 gid : SV_GroupID, uint3 tid : SV_GroupThreadID, uint index : 
             trans[j2] = 1.0;
             pToLight[j2] = float3(0, 0, 0);
             len[j2] = 0.0;
-            if (sel[j2] != 0xFFFFFFFFu)
+            if (test && sel[j2] != 0xFFFFFFFFu)
             {
                 float4 a = Lights[sel[j2] * 3];
                 float4 c = Lights[sel[j2] * 3 + 2];
@@ -432,6 +447,8 @@ void FieldCS(uint3 gid : SV_GroupID, uint3 tid : SV_GroupThreadID, uint index : 
                 float t = saturate(dot(p - a.xyz, seg) / max(dot(seg, seg), 0.0001));
                 pToLight[j2] = a.xyz + seg * t - p;
                 len[j2] = length(pToLight[j2]);
+                uint was;
+                InterlockedOr(sAnyRay, 1u, was);
             }
         }
         uint casters = (uint)gMisc.y;
@@ -443,7 +460,7 @@ void FieldCS(uint3 gid : SV_GroupID, uint3 tid : SV_GroupThreadID, uint index : 
             }
             GroupMemoryBarrierWithGroupSync();
             uint clast = min(cb + CHUNK, casters);
-            for (uint ci = cb + index; ci < clast; ci += 64)
+            for (uint ci = sAnyRay != 0u ? cb + index : clast; ci < clast; ci += 64)
             {
                 float4 cc = Casters[ci * 4];
                 float4 b0 = Casters[ci * 4 + 1];
@@ -491,15 +508,7 @@ void FieldCS(uint3 gid : SV_GroupID, uint3 tid : SV_GroupThreadID, uint index : 
         }
         vis = used > 0.0 ? sum / used : 1.0;
         // the shadow, not the light, is averaged over time: the lights of the cell are exact every frame
-        uint before = 0u;
-        bool known = false;
-        int2 old = (int2)cell + (int2)gHist.xy;
-        if (gHist.z > 0.5 && old.x >= 0 && old.y >= 0 && old.x < (int)cells && old.y < (int)cells)
-        {
-            before = VisPrev[(layer * cells + (uint)old.y) * cells + (uint)old.x];
-            known = true;
-        }
-        kept = KeepFieldVisibility(before, known, vis, W, gMisc.z);
+        kept = test ? KeepFieldVisibility(before, known, vis, W, gMisc.z) : FieldUntested(before, W);
         vis = FieldKeptVisibility(kept);
     }
     VisCur[cellId] = kept;
@@ -509,7 +518,22 @@ void FieldCS(uint3 gid : SV_GroupID, uint3 tid : SV_GroupThreadID, uint index : 
     float sunVis = 1.0;
     if (gSun.w > 0.5 && layer < 2)
     {
-        sunVis = gSun.w > 2.5 ? 0.0 : (gSun.w > 1.5 ? (((gid.x + gid.y) & 1u) != 0u ? 0.2 : 1.0) : SunVisCell(p)); // 2: checker, 3: no sun anywhere (debug)
+        // The march over the ground is the same until the sun or the ground changes: only the cells new in the window need it.
+        bool keep = known && FieldKeepsSun(gHist.w, tile, frame);
+        uint sunLayer = (uint)gDims.y + layer;
+        [branch] if (gSun.w > 1.5)
+        {
+            sunVis = gSun.w > 2.5 ? 0.0 : (((gid.x + gid.y) & 1u) != 0u ? 0.2 : 1.0); // 2: checker, 3: no sun anywhere (debug)
+        }
+        else if (keep)
+        {
+            sunVis = asfloat(VisPrev[sunLayer * cells * cells + oldAt]);
+        }
+        else
+        {
+            sunVis = SunVisCell(p);
+        }
+        VisCur[(sunLayer * cells + cell.y) * cells + cell.x] = asuint(sunVis);
     }
 #if SCFA_WATER_LEVELS
     Field[at + 2] = float4(sunVis, level, 0.0, 0.0);
@@ -563,6 +587,9 @@ float4 FieldCopyPS(float4 position : SV_Position) : SV_Target
       float lastOriginZ = 0.0f;
       float lastCellSize = 0.0f;
       bool historyValid = false;
+      FieldConstants last{}; // of the last frame that ran, and how many lights it had
+      std::uint32_t lastLights = 0U;
+      SunRefresh sunRefresh;
       std::shared_ptr<GpuProgram> compute;
       std::shared_ptr<GpuProgram> computeLevels; // the same pass for a map with water bodies, made when one is played
       bool levelsProgramFailed = false;
@@ -665,7 +692,7 @@ float4 FieldCopyPS(float4 position : SV_Position) : SV_Target
         GpuBufferDesc vis;
         vis.name = "LightFieldVisibility";
         vis.stride = 4U;
-        vis.capacity = kCells * kCells * kLayers;
+        vis.capacity = kCells * kCells * (kLayers + kSunLayers);
         vis.shaderWrite = true;
         s.visBuffer[0] = device.CreateGpuBuffer(vis);
         s.visBuffer[1] = device.CreateGpuBuffer(vis);
@@ -881,6 +908,7 @@ float4 FieldCopyPS(float4 position : SV_Position) : SV_Target
       terrain.width != s.heightWidth || terrain.height != s.heightHeight
     ) {
       s.heightAge = 0U;
+      s.sunRefresh.left = kSunRefreshFrames;
       const std::size_t samples = static_cast<std::size_t>(terrain.width) * terrain.height;
       const std::uint32_t heightWords = static_cast<std::uint32_t>((samples + 1U) / 2U);
       s.levelOffset = heightWords;
@@ -966,11 +994,7 @@ float4 FieldCopyPS(float4 position : SV_Position) : SV_Target
     } else if (s.settling > 0) {
       --s.settling;
     }
-    ++s.frameIndex;
-    const std::uint32_t cur = s.frameIndex & 1U;
-
     FieldConstants constants{};
-    constants.misc[0] = static_cast<float>(s.frameIndex);
     constants.misc[1] = static_cast<float>(casterCount);
     constants.misc[2] = s.settling > 0 ? kFieldFramesMoving : kFieldFramesStill;
     constants.misc[3] = casterCount > 0U ? 1.0f : 0.0f;
@@ -1001,11 +1025,32 @@ float4 FieldCopyPS(float4 position : SV_Position) : SV_Target
       ? (ren_DynLightsSunShadows >= 2 ? static_cast<float>(ren_DynLightsSunShadows) : 1.0f)
       : 0.0f; // 2: a checker, to see that the sun term reaches the shaders
 
+    const auto same = [](const float (&now)[4], const float (&before)[4]) {
+      return std::ranges::equal(now, before);
+    };
+    const bool sameGround = same(constants.dims, s.last.dims) && same(constants.map, s.last.map) &&
+      same(constants.water, s.last.water) && constants.sun[3] == s.last.sun[3];
+    const float sunTurned = constants.sun[0] * s.last.sun[0] + constants.sun[1] * s.last.sun[1] +
+      constants.sun[2] * s.last.sun[2]; // the cosine of the angle
+    const SunWork sunWork = s.sunRefresh.Next(sameGround, !same(constants.sun, s.last.sun), sunTurned);
+    constants.hist[3] = static_cast<float>(sunWork);
+
+    // No light in this frame or the last, the same window and the same sun: the field holds what it would be given.
+    const bool unchanged = usable && lightCount == 0U && s.lastLights == 0U && sunWork == SunWork::Keep &&
+      same(constants.origin, s.last.origin);
+    if (!unchanged) {
+      ++s.frameIndex;
+    }
+    const std::uint32_t cur = s.frameIndex & 1U;
+    constants.misc[0] = static_cast<float>(s.frameIndex);
+    s.last = constants;
+    s.lastLights = lightCount;
+
     OutputContext saved;
     device->GetContext(&saved);
     D3DVIEWPORT9 savedViewport{};
     device->GetViewport(&savedViewport);
-    {
+    if (!unchanged) {
       const RenderProfileScope profile("LightField");
       GpuDispatch dispatch;
       dispatch.program = (levelsOn ? s.computeLevels : s.compute).get();

@@ -3,8 +3,6 @@
 // The weather's time (src/moho/render/WeatherClock.h): it stands in a pause, goes on from there without a jump, and
 // weather chosen during a pause still comes in.
 
-#include <algorithm>
-
 #include <gtest/gtest.h>
 
 #include "moho/render/WeatherClock.h"
@@ -21,18 +19,18 @@ namespace
     int kind = WeatherClock::kSnow;
     float ramp = 60.0f;
     bool paused = false;
-    float brightest = 0.0f; // the strongest flash seen in the last Play
+    float stepped = 0.0f; // what Step() came to in the last Play
 
     void Play(
       const double seconds,
       const double frame = 1.0 / 60.0
     )
     {
-      brightest = 0.0f;
+      stepped = 0.0f;
       for (double left = seconds; left > 1.0e-9; left -= frame) {
         now += frame;
         clock.Advance(now, paused, kind, ramp);
-        brightest = std::max(brightest, clock.Flash());
+        stepped += clock.Step();
       }
     }
   };
@@ -105,26 +103,21 @@ namespace
 
   TEST(
     WeatherClock,
-    FlashFadesInAPauseAndNoNewOneComes
+    StepRunsOnInAPause
   )
   {
+    // What fades by itself (a bolt of lightning) goes by it, so it fades in a pause too.
     Player player;
     player.kind = WeatherClock::kStorm;
-    while (player.clock.Flash() < 1.0f) {
-      ASSERT_LT(player.now, 1010.0);
-      player.Play(1.0 / 60.0);
-    }
+    player.Play(3.0);
+    EXPECT_NEAR(player.stepped, 3.0f, 0.03f); // the first frame has no time
     player.paused = true;
-    player.Play(0.5);
-    EXPECT_EQ(player.clock.Flash(), 0.0f);
-    player.Play(60.0);
-    EXPECT_EQ(player.brightest, 0.0f);
-    // The wait for the next one stood too: 5 to 14 seconds of the running game.
-    player.paused = false;
-    player.Play(4.9);
-    EXPECT_EQ(player.brightest, 0.0f);
-    player.Play(9.2);
-    EXPECT_EQ(player.brightest, 1.0f);
+    player.Play(2.0);
+    EXPECT_NEAR(player.stepped, 2.0f, 0.03f);
+    player.clock.Advance(player.now, true, player.kind, player.ramp);
+    EXPECT_EQ(player.clock.Step(), 0.0f); // the same moment again
+    player.clock.Reset();
+    EXPECT_EQ(player.clock.Step(), 0.0f);
   }
 
   TEST(
