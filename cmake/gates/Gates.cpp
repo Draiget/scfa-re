@@ -29,6 +29,7 @@
 #include <algorithm>
 #include <array>
 #include <atomic>
+#include <chrono>
 #include <cstdio>
 #include <cstdlib>
 #include <exception>
@@ -58,6 +59,23 @@ namespace
   using scfa::gates::Failure;
   using scfa::gates::Words;
 
+  /// Windows refuses to open, move or delete a file while a virus scanner reads it, which it does for a moment after
+  /// each new one: takes `step` again for up to 2 seconds, until it says that it was not refused.
+  template <typename Step>
+  void WhenFree(
+    const Step& step
+  )
+  {
+#ifdef _WIN32
+    constexpr int kTries = 40;
+#else
+    constexpr int kTries = 0; // no other system refuses a reader's file
+#endif
+    for (int tries = 0; !step() && tries < kTries; ++tries) {
+      std::this_thread::sleep_for(std::chrono::milliseconds(50));
+    }
+  }
+
   class HostSystem final : public scfa::gates::System
   {
   public:
@@ -65,7 +83,13 @@ namespace
       const std::string& path
     ) override
     {
-      std::ifstream file(path, std::ios::binary | std::ios::ate);
+      std::ifstream file;
+      WhenFree([&] {
+        file.clear();
+        file.open(path, std::ios::binary | std::ios::ate);
+        std::error_code error;
+        return file || !std::filesystem::exists(path, error);
+      });
       if (!file) {
         return std::nullopt;
       }
@@ -92,7 +116,10 @@ namespace
       file.close();
       std::error_code error;
       if (file) {
-        std::filesystem::rename(own, path, error);
+        WhenFree([&] {
+          std::filesystem::rename(own, path, error);
+          return error != std::errc::permission_denied;
+        });
       }
       if (!file || error) {
         Remove(own);
@@ -105,7 +132,10 @@ namespace
     ) override
     {
       std::error_code error;
-      std::filesystem::remove(path, error);
+      WhenFree([&] {
+        std::filesystem::remove(path, error);
+        return error != std::errc::permission_denied;
+      });
       if (error) {
         throw Failure(std::format("{} cannot be deleted: {}", path, error.message()));
       }
