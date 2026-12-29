@@ -699,6 +699,26 @@ jobs:
           gh release create "$TAG" zips/scfa-engine-*.zip zips/scfa-engine-*.tar.gz "${apk[@]}" zips/main*.exe zips/scfa-re-setup* zips/SHA256SUMS.txt zips/release.json* zips/faf-notes.* player-notes.md --target "$SHA" --latest \
             --title "$title" --notes-file notes.md
           gh release view "$TAG" --json tagName,isPrerelease,url | tee -a "$GITHUB_STEP_SUMMARY"
+      # A release made beside master has its commit on a branch release/<tag>, which nothing needs once the tag holds
+      # that commit. A branch that holds anything else stays, and trouble here doesn't fail a release that is out.
+      - if: inputs.publish && inputs.release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ needs.plan.outputs.sha }}
+          TAG: ${{ needs.plan.outputs.tag }}
+        run: |
+          refs="repos/$GITHUB_REPOSITORY/git"
+          branch=$(gh api "$refs/ref/heads/release/$TAG" --jq .object.sha 2>/dev/null) || branch=
+          tagged=$(gh api "$refs/ref/tags/$TAG" --jq .object.sha 2>/dev/null) || tagged=
+          if [ -z "$branch" ]; then
+            echo "No branch release/$TAG to delete."
+          elif [ "$branch" != "$SHA" ] || [ "$tagged" != "$SHA" ]; then
+            echo "::warning::The branch release/$TAG stays: it or the tag isn't at the released commit $SHA"
+          elif gh api -X DELETE "$refs/refs/heads/release/$TAG"; then
+            echo "Deleted the branch release/$TAG: the tag holds its commit." | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::warning::The branch release/$TAG could not be deleted"
+          fi
 
   # The docs follow what went out: the Docs workflow writes a release's changelog page and its number into every Lua
   # function that is new in it, brings the other generated pages in step, and builds the website.
