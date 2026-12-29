@@ -697,14 +697,16 @@ technique LRComposite
   )
   {
     std::vector<EffectAdditions> order;
-    for (int dropped = 1; dropped <= 4; ++dropped) {
-      // bit 0 the merged techniques, 1 the cover, 2 the vertices, 3 the low resolution
-      for (int parts = 1; parts < 16; ++parts) {
-        const EffectAdditions out{(parts & 8) != 0, (parts & 4) != 0, (parts & 2) != 0, (parts & 1) != 0};
+    for (int dropped = 1; dropped <= 5; ++dropped) {
+      // bit 0 the polygons, 1 the merged techniques, 2 the cover, 3 the vertices, 4 the low resolution
+      for (int parts = 1; parts < 32; ++parts) {
+        const EffectAdditions out{
+          (parts & 16) != 0, (parts & 8) != 0, (parts & 4) != 0, (parts & 2) != 0, (parts & 1) != 0
+        };
         if (
-          int{out.lowResolution} + int{out.vertices} + int{out.cover} + int{out.merge} != dropped ||
+          int{out.lowResolution} + int{out.vertices} + int{out.cover} + int{out.merge} + int{out.trim} != dropped ||
           (out.lowResolution && !wanted.lowResolution) || (out.vertices && !wanted.vertices) ||
-          (out.cover && !wanted.cover) || (out.merge && !wanted.merge)
+          (out.cover && !wanted.cover) || (out.merge && !wanted.merge) || (out.trim && !wanted.trim)
         ) {
           continue; // drops another number of parts, or one that was not there
         }
@@ -713,7 +715,8 @@ technique LRComposite
             wanted.lowResolution && !out.lowResolution,
             wanted.vertices && !out.vertices,
             wanted.cover && !out.cover,
-            wanted.merge && !out.merge
+            wanted.merge && !out.merge,
+            wanted.trim && !out.trim
           }
         );
       }

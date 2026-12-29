@@ -1750,6 +1750,16 @@ add_custom_command(TARGET scfa_particle_merge_tests POST_BUILD
 add_test(NAME particle_merge COMMAND scfa_particle_merge_tests)
 set_tests_properties(particle_merge PROPERTIES LABELS "Render")
 
+# Added in our engine implementation: particles drawn as polygons round what shows of their texture (ren_ParticleTrim,
+# src/moho/particles/ParticleTrim.h): that nothing of a texture is cut off, which techniques take part, and one picture
+# drawn as squares and as polygons on WARP. SCFA_STOCK_FX_DIR as above.
+add_executable(scfa_particle_trim_tests EXCLUDE_FROM_ALL particles/ParticleTrimTests.cpp
+               particles/ParticleTrimShaderTests.cpp)
+target_link_libraries(scfa_particle_trim_tests PRIVATE scfa_engine gtest_main)
+set_target_properties(scfa_particle_trim_tests PROPERTIES FOLDER "Tests/Render")
+add_test(NAME particle_trim COMMAND scfa_particle_trim_tests)
+set_tests_properties(particle_trim PROPERTIES LABELS "Render")
+
 # Added in our engine implementation: new particles on their way into the pooled buffers and to the card, by the
 # engine's own functions on a graphics device in main memory (tests/gal/RecordingDevice.h).
 add_executable(scfa_particle_upload_tests EXCLUDE_FROM_ALL particles/ParticleUploadTests.cpp

@@ -35,6 +35,7 @@
 #include "moho/misc/ID3DDeviceResources.h"
 #include "moho/particles/CWorldParticles.h"
 #include "moho/particles/ParticleRenderBuckets.h"
+#include "moho/particles/ParticleTrim.h"
 #include "moho/particles/SWorldBeam.h"
 #include "moho/resource/CParticleTexture.h"
 
@@ -424,6 +425,41 @@ namespace moho
     variable.mEffectVariable->SetVectorArray(runCount / 2U, runs);
     device->SelectTechnique(technique);
     return true;
+  }
+
+  ShaderVar& GetParticleShapesShaderVar()
+  {
+    static ShaderVar shaderVar{};
+    static const bool initialized = RegisterShaderVar("ScfaTrimHulls", &shaderVar, "particle") != nullptr;
+    (void)initialized;
+    return shaderVar;
+  }
+
+  bool SetParticleShapes(
+    const float* const shapes,
+    const std::uint32_t count
+  )
+  {
+    ShaderVar& variable = GetParticleShapesShaderVar();
+    if (!variable.Exists()) {
+      return false;
+    }
+    variable.mEffectVariable->SetVectorArray(count * particletrim::kVectors, shapes);
+    return true;
+  }
+
+  void SetParticleTrimView(
+    const float width,
+    const float height
+  )
+  {
+    static ShaderVar variable{};
+    static const bool initialized = RegisterShaderVar("ScfaTrimView", &variable, "particle") != nullptr;
+    (void)initialized;
+    if (variable.Exists()) {
+      const float half[4] = {0.5f * width, 0.5f * height, 0.0f, 0.0f};
+      variable.mEffectVariable->SetVector(half);
+    }
   }
 
   /**

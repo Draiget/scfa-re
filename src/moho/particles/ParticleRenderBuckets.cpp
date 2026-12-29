@@ -26,6 +26,7 @@
 #include "moho/particles/ParticleLowRes.h"
 #include "moho/particles/ParticleMerge.h"
 #include "moho/particles/ParticleRenderWorkItem.h"
+#include "moho/particles/ParticleTrim.h"
 #include "moho/particles/SWorldBeam.h"
 #include "moho/particles/SWorldParticle.h"
 #include "moho/particles/SWorldTrail.h"
@@ -40,6 +41,7 @@
 #include "moho/render/ScreenCover.h"
 #include "moho/render/SParticleBuffer.h"
 #include "scfa/gal/Device.hpp"
+#include "scfa/gal/DeviceContext.hpp"
 #include "scfa/gal/Effect.hpp"
 #include "scfa/gal/Error.hpp"
 #include "scfa/gal/VertexBuffer.hpp"
@@ -408,6 +410,39 @@ namespace moho
     }
   } // namespace
 
+  void ParticleFrames::Note(
+    const SWorldParticle& particle
+  ) noexcept
+  {
+    if (
+      state == State::Unlike ||
+      (state == State::Alike && particle.mValue1 == width && particle.mValue3 == height &&
+       particle.mTextureSelection == strip)
+    ) {
+      return;
+    }
+    // How many of `size` a texture has; 0 when it isn't a whole number.
+    const auto countOf = [](const float size) {
+      const float count = size > 0.0F ? std::round(1.0F / size) : 0.0F;
+      const bool whole = count >= 1.0F && count <= static_cast<float>(particletrim::kMostFrames) &&
+        std::fabs(count * size - 1.0F) < 1.0e-4F;
+      return static_cast<std::uint16_t>(whole ? count : 0.0F);
+    };
+    const particletrim::Frames these{countOf(particle.mValue1), countOf(particle.mValue3)};
+    const float place = particle.mTextureSelection * static_cast<float>(these.down);
+    const bool known = these.across != 0U && these.down != 0U && std::fabs(place - std::round(place)) < 1.0e-3F &&
+      place > -0.5F && place < static_cast<float>(these.down) - 0.5F;
+    if (!known || (state == State::Alike && these != frames)) {
+      state = State::Unlike;
+      return;
+    }
+    width = particle.mValue1;
+    height = particle.mValue3;
+    strip = particle.mTextureSelection;
+    frames = these;
+    state = State::Alike;
+  }
+
   void ForgetParticleEstimate(const ParticleBuffer& particleBuffer);
   void GatheredParticlesChanged(const SParticleRenderBucket& bucket);
   void ForgetGatheredParticles(const SParticleRenderBucket& bucket);
@@ -491,7 +526,8 @@ namespace moho
       SParticleRenderWorkItem& workItem,
       const float frameDelta,
       ParticlePendingCursor& pending,
-      const bool refracting
+      const bool refracting,
+      ParticleFrames& frames
     )
     {
       auto& pendingParticles = pending.particles;
@@ -548,6 +584,7 @@ namespace moho
       for (std::size_t index = 0U; index < maxUploadCount; ++index) {
         SWorldParticle& particle = pendingParticles[pending.consumed + index];
         particle.mInterop += frameDelta;
+        frames.Note(particle);
         if (bufferShadow != nullptr) {
           StoreShadow(*bufferShadow, firstInstance + index, particle);
         }
@@ -725,13 +762,16 @@ namespace moho
     if (!bucket.pendingParticles.empty()) {
       GatheredParticlesChanged(bucket); // Added in our engine implementation
     }
+    if (bucket.activeWorkItems.empty()) {
+      bucket.frames = {};
+    }
     ParticlePendingCursor pending{bucket.pendingParticles, ren_ParticleLinearUpload > 0};
     const bool refracting = bucket.blendMode == kRefractingBlendMode;
     const std::size_t workItemCount = bucket.activeWorkItems.size();
     if (workItemCount != 0U) {
       SParticleRenderWorkItem* const tailWorkItem = bucket.activeWorkItems.back();
       if (tailWorkItem != nullptr) {
-        UploadPendingParticleRangeIntoWorkItem(*tailWorkItem, frameDelta, pending, refracting);
+        UploadPendingParticleRangeIntoWorkItem(*tailWorkItem, frameDelta, pending, refracting, bucket.frames);
       }
     }
 
@@ -751,7 +791,7 @@ namespace moho
 
       bucket.activeWorkItems.push_back(newWorkItem);
 
-      UploadPendingParticleRangeIntoWorkItem(*newWorkItem, frameDelta, pending, refracting);
+      UploadPendingParticleRangeIntoWorkItem(*newWorkItem, frameDelta, pending, refracting, bucket.frames);
     }
 
     return true;
@@ -811,6 +851,37 @@ namespace moho
     return device != nullptr && (device->GetGpuDrivenFeatures() & scfa::gal::kGpuFeatureEffectTextureList) != 0U;
   }
 
+  int ren_ParticleTrim = 0;
+
+  TConVar<int> gTConVar_ren_ParticleTrim(
+    "ren_ParticleTrim",
+    "Draw gathered particles (ren_ParticleBatch) as polygons of up to eight corners round the part of their texture "
+    "that shows, in place of whole squares, so the card shades fewer empty pixels. The picture stays the same. 0 (the "
+    "default) never, 1 with Direct3D 11, 12 and Vulkan. The polygons are worked out in the background as textures "
+    "come up; until then, and where the texture fills its square, the square is drawn. Turning it on in a game builds "
+    "the particle effect anew, with the shaders for it.",
+    &ren_ParticleTrim
+  );
+
+  bool ParticleTrimWanted()
+  {
+    if (ren_ParticleTrim <= 0 || ParticleAdditionsDisabled() || !ParticleBatchActive() || ParticleVerticesWanted()) {
+      return false;
+    }
+    scfa::gal::Device* const device = scfa::gal::Device::GetInstance();
+    const scfa::gal::DeviceContext* const context = device != nullptr ? device->GetDeviceContext() : nullptr;
+    return context != nullptr && scfa::gal::UsesD3D10EffectDialect(context->mDeviceType);
+  }
+
+  void BindParticleTrimView()
+  {
+    if (ParticleTrimWanted() && particletrim::TechniquesBuilt()) {
+      D3DVIEWPORT9 viewport{};
+      scfa::gal::Device::GetInstance()->GetViewport(&viewport);
+      SetParticleTrimView(static_cast<float>(viewport.Width), static_cast<float>(viewport.Height));
+    }
+  }
+
   namespace
   {
     /**
@@ -831,6 +902,12 @@ namespace moho
       std::uint32_t variantOf = 0U;
       std::int32_t family = -1;
       std::uint32_t flags = 0U;
+      // `ren_ParticleTrim`: its technique, as looked up for `shownOf`, and the shape of its texture; none yet: nullptr.
+      std::uint32_t shownOf = 0U;
+      particletrim::Shown shown = particletrim::Shown::Unknown;
+      bool animated = false;
+      particletrim::Frames frames;
+      const particletrim::Shape* shape = nullptr;
     };
 
     /** Added in our engine implementation (`ren_ParticleMerge`): buckets that are drawn together. */
@@ -1099,6 +1176,7 @@ namespace moho
         sParticleGather.device = device;
         sParticleGather.ahead = std::move(ahead);
         sParticleGather.candidates = std::move(candidates);
+        ReleaseParticlePolygon();
       }
       if (device == nullptr) {
         return nullptr;
@@ -1333,6 +1411,45 @@ namespace moho
     }
 
     /**
+     * Added in our engine implementation (`ren_ParticleTrim`): what the bucket's particles are drawn as; nullptr for
+     * the square, also while their texture's shape is being worked out.
+     */
+    [[nodiscard]] const particletrim::Shape* ShapeOf(
+      GatheredParticles& gathered,
+      const SParticleRenderBucket& bucket
+    )
+    {
+      const std::uint32_t key =
+        1U + 2U * particletrim::BuiltVersion() + (effectcover::UsesTwin(bucket.blendMode) ? 1U : 0U);
+      if (gathered.shownOf != key) {
+        const particletrim::Technique* const technique =
+          particletrim::FindTechnique(bucket.TechniqueName(ParticleTechnique::Plain));
+        gathered.shownOf = key;
+        gathered.shown = technique != nullptr ? technique->shown : particletrim::Shown::Unknown;
+        gathered.animated = technique != nullptr && technique->animated;
+        gathered.shape = nullptr;
+      }
+      if (
+        gathered.shown == particletrim::Shown::Unknown || bucket.texture0 == nullptr ||
+        (gathered.animated && bucket.frames.state != ParticleFrames::State::Alike)
+      ) {
+        return nullptr;
+      }
+      const particletrim::Frames frames = gathered.animated ? bucket.frames.frames : particletrim::Frames{};
+      if (gathered.shape == nullptr || gathered.frames != frames) {
+        const RD3DTextureResource& sheet = *bucket.texture0;
+        gathered.frames = frames;
+        // The levels it lacks are known once it is made, by its first draw.
+        gathered.shape = sheet.IsOnCard()
+          ? particletrim::FindShapeOf(
+              sheet.mContext.location_.c_str(), gathered.shown, frames, sheet.mContext.reserved0x44_ & 0x1FU
+            )
+          : nullptr;
+      }
+      return gathered.shape != nullptr && gathered.shape->Trims() ? gathered.shape : nullptr;
+    }
+
+    /**
      * Added in our engine implementation (`ren_ParticleMerge`): draws the buckets of `draw` at once, from the runs of
      * the last gather. False when they aren't all there: each then draws on its own.
      */
@@ -1344,6 +1461,11 @@ namespace moho
       const GatheredParticles* start = nullptr;
       ParticleBuffer* quad = nullptr;
       std::uint32_t next = 0U;
+      const bool trims = ParticleTrimWanted() && particletrim::TechniquesBuilt();
+      constexpr std::size_t kShapeFloats = std::size_t{4U} * particletrim::kVectors;
+      std::array<float, kShapeFloats * particlemerge::kMaxRuns> shapes; // of the runs, when it trims
+      std::uint32_t run = 0U;
+      ParticleMesh mesh = ParticleMesh::Square;
       for (std::uint32_t index = draw.first; index < draw.end; ++index) {
         const std::uint32_t count = store.candidates[index].count;
         if (count == 0U) {
@@ -1358,6 +1480,11 @@ namespace moho
           return false;
         }
         next = found->second.first + count;
+        if (trims) {
+          const particletrim::Shape* const shape = ShapeOf(found->second, bucket);
+          particletrim::WriteShape(shape, shapes.data() + kShapeFloats * run++);
+          mesh = shape != nullptr ? ParticleMesh::Polygon : mesh;
+        }
         if (start == nullptr) {
           start = &found->second;
           for (const SParticleRenderWorkItem* const workItem : bucket.activeWorkItems) {
@@ -1385,13 +1512,16 @@ namespace moho
       if (!SelectMergedParticleTechnique(technique.c_str(), draw.table.data(), particlemerge::kMaxRuns)) {
         return false;
       }
+      if (mesh == ParticleMesh::Polygon && !SetParticleShapes(shapes.data(), run)) {
+        mesh = ParticleMesh::Square;
+      }
       store.device->SetEffectTextureList(textures.data(), draw.textures);
       // While the driver builds the merged pipeline on another thread the draw is left out, and the buckets draw on
       // their own.
       const std::uint32_t waited = scfa::gal::gDeferredDraws;
       {
         const scfa::gal::PipelineDeferScope mayWait;
-        quad->RenderInstances(store.buffer, static_cast<int>(draw.count), static_cast<int>(start->first));
+        quad->RenderInstances(store.buffer, static_cast<int>(draw.count), static_cast<int>(start->first), mesh);
       }
       store.device->SetEffectTextureList(nullptr, 0U);
       return scfa::gal::gDeferredDraws == waited;
@@ -1442,9 +1572,17 @@ namespace moho
       for (const SParticleRenderWorkItem* const workItem : bucket.activeWorkItems) {
         if (workItem != nullptr && workItem->mParticleBuffer != nullptr) {
           (void)bucket.SelectTechnique(ParticleTechnique::Plain);
+          ParticleMesh mesh = ParticleMesh::Square;
+          if (ParticleTrimWanted() && particletrim::TechniquesBuilt()) {
+            if (const particletrim::Shape* const shape = ShapeOf(found->second, bucket); shape != nullptr) {
+              std::array<float, std::size_t{4U} * particletrim::kVectors> floats;
+              particletrim::WriteShape(shape, floats.data());
+              mesh = SetParticleShapes(floats.data(), 1U) ? ParticleMesh::Polygon : mesh;
+            }
+          }
           static_cast<ParticleBuffer*>(workItem->mParticleBuffer)
             ->RenderInstances(
-              store->buffer, static_cast<int>(found->second.count), static_cast<int>(found->second.first)
+              store->buffer, static_cast<int>(found->second.count), static_cast<int>(found->second.first), mesh
             );
           return true;
         }
@@ -1536,6 +1674,7 @@ namespace moho
       // The last bucket of a world: the buffer goes too, and the next world makes one of its own size.
       sParticleGather.ResetBuffer();
       sParticleGather.nextPause = ParticleGatherStore::kFirstPause;
+      ReleaseParticlePolygon();
     }
   }
 

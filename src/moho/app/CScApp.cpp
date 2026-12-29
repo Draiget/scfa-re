@@ -74,6 +74,7 @@
 #include "moho/core/PaceLog.h"
 #include "moho/core/ThreadPlacement.h"
 #include "moho/math/MathReflection.h"
+#include "moho/particles/ParticleTrim.h"
 #include "moho/render/RCamManager.h"
 #include "moho/render/d3d/CD3DDevice.h"
 #include "moho/render/WRenViewport.h"
@@ -2031,6 +2032,7 @@ void CScApp::Destroy()
     }
   }
   moho::lights::StopLightThreads();
+  moho::particletrim::StopShapes();
   moho::MSDF_ShutdownFontRegistry();
 #if SCFA_SERVER_MODE
   scfa::remote::StopServerSessionThreads(); // after the lobby and the game, which use its link

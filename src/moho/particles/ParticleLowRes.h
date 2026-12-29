@@ -82,6 +82,9 @@ namespace moho
     /** The same for the techniques that draw several buckets at once (ParticleMergeWanted). */
     [[nodiscard]] bool MergeWanted();
 
+    /** The same for the vertex shaders that draw particles as polygons (ParticleTrimWanted). */
+    [[nodiscard]] bool TrimWanted();
+
     /** Each frame. */
     bool ApplyLive();
 

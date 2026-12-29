@@ -48,6 +48,7 @@
 #include "moho/particles/ParticleEffectPatch.h"
 #include "moho/particles/ParticleLowRes.h"
 #include "moho/particles/ParticleMerge.h"
+#include "moho/particles/ParticleTrim.h"
 #include "moho/render/d3d/CD3DDevice.h"
 #include "moho/render/ID3DTextureSheet.h"
 #include "moho/render/QuadShare.h"
@@ -1593,8 +1594,11 @@ technique EditorMeshFill
       //     above have theirs too; frame.fx gets the bloom pass that stops short of white. Used while ren_Hdr draws.
       //   - ParticleMerge.h (`ren_ParticleMerge`): the techniques that draw several buckets of particles at once, made
       //     from the ones that are there by then.
+      //   - ParticleTrim.h (`ren_ParticleTrim`): the vertex shaders that draw particles as polygons, before the merged
+      //     techniques, which are written from them.
       EffectAdditions built;
       particlemerge::Techniques merged;
+      std::vector<particletrim::Technique> trimmed;
       const bool particleEffect = std::strcmp(effectBaseName.c_str(), "particle") == 0;
       const bool frameEffect = std::strcmp(effectBaseName.c_str(), "frame") == 0;
       // ren_GroundSlopeRelief: frame.fx gets a second pass for the ground's normals on slopes (GroundSlopePatch.h).
@@ -1622,6 +1626,7 @@ technique EditorMeshFill
           SetParticleVerticesReady(built.vertices);
           effectcover::SetTwinsBuilt(built.cover);
           particlemerge::SetBuiltTechniques(merged);
+          particletrim::SetBuiltTechniques(trimmed);
         } else if (frameEffect) {
           effectcover::SetBloomRoomBuilt(built.cover);
         }
@@ -1629,6 +1634,7 @@ technique EditorMeshFill
       const auto assembleAdditions = [&](const EffectAdditions& wanted) {
         built = {};
         merged = {};
+        trimmed.clear();
         mergedBuffer = bareBuffer;
         std::string text(bareBuffer.GetPtr(compatByteCount, 0U), bareBuffer.Size() - compatByteCount);
         if (wanted.lowResolution) {
@@ -1660,6 +1666,14 @@ technique EditorMeshFill
             scfa::Warnf("Bright effects: %s not patched: %s", effectBaseName.c_str(), patch.error.c_str());
           }
         }
+        if (wanted.trim) {
+          built.trim = particletrim::AddParticleTrim(text, wanted.merge ? particlemerge::kMaxRuns : 1U, trimmed);
+          scfa::Logf(
+            "ParticleTrim: %s has %zu techniques whose particles may be polygons",
+            effectBaseName.c_str(),
+            trimmed.size()
+          );
+        }
         if (wanted.merge) {
           built.merge = particlemerge::AddMergedParticleTechniques(text, merged);
           scfa::Logf(
@@ -1687,7 +1701,8 @@ technique EditorMeshFill
             particleEffect && particlelowres::PatchWanted(),
             particleEffect && particlelowres::VerticesWanted(),
             effectcover::Wanted(),
-            particleEffect && particlelowres::MergeWanted()
+            particleEffect && particlelowres::MergeWanted(),
+            particleEffect && particlelowres::TrimWanted()
           }
         );
       } else {
@@ -1841,8 +1856,8 @@ technique EditorMeshFill
           const fa::string cachePath = cacheDirectory + "/" + mName + terrainLevelVariant.c_str() +
             shadowVariant.c_str() + lightVariant.c_str() + (built.lowResolution ? ".lowres" : "") +
             (built.vertices ? ".vertices" : "") + (built.cover ? (frameEffect ? ".bloomroom1" : ".cover1") : "") +
-            (built.merge ? ".merged" : "") + waterVariant.c_str() + weatherVariant + snowVariant + extraVariant +
-            textVariant + variant + engineVersion;
+            (built.merge ? ".merged" : "") + (built.trim ? ".trim1" : "") + waterVariant.c_str() + weatherVariant +
+            snowVariant + extraVariant + textVariant + variant + engineVersion;
           SDiskFileInfo cacheInfo{};
           const bool useCachePayload = waitHandleSet->GetFileInfo(cachePath.c_str(), &cacheInfo, false);
           const scfa::gal::EffectContext context(useCachePayload, mFile.c_str(), cachePath.c_str(), text, effectMacros);
@@ -2457,13 +2472,14 @@ technique EditorMeshFill
               return had && !has ? what : "";
             };
             scfa::Warnf(
-              "%s: %s; building it without%s%s%s%s",
+              "%s: %s; building it without%s%s%s%s%s",
               effectFilePath,
               exception.what(),
               dropped(wanted.lowResolution, less.lowResolution, " [low-resolution and soft particles]"),
               dropped(wanted.vertices, less.vertices, " [particles as plain vertices]"),
               dropped(wanted.cover, less.cover, " [effects that cover bright ground]"),
-              dropped(wanted.merge, less.merge, " [particle buckets in one draw]")
+              dropped(wanted.merge, less.merge, " [particle buckets in one draw]"),
+              dropped(wanted.trim, less.trim, " [particles as polygons]")
             );
             assembleAdditions(less);
           }

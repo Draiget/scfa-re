@@ -43,23 +43,30 @@ WORLD_OUTPUT WorldVS(float2 Corner : POSITION0, float4 Pos: POSITION1, float2 Si
 	WORLD_OUTPUT Out = (WORLD_OUTPUT)0;
 	float t = time - inTime.x;
 	float lifetime = inTime.y;
+	float framerate = inTime.z;
+	float framesize = inTime.w;
 	if( t < lifetime )
 	{
 		float3 pos = Pos.xyz + Moved(Velocity.xyz, Acceleration, dragCoeff, t, 1 == DragEnabled);
-		float turned = Pos.w + Velocity.w * t;
-		float2 quad = float2(Corner.x * cos(turned) - Corner.y * sin(turned),
-			Corner.x * sin(turned) + Corner.y * cos(turned));
+		float rotcos, rotsin;
+		sincos(Pos.w + Velocity.w * t, rotsin, rotcos);
+		float2 rotatedquad;
+		rotatedquad.x = Corner.x * rotcos - Corner.y * rotsin;
+		rotatedquad.y = Corner.x * rotsin + Corner.y * rotcos;
 		// Billboard the quads.
 		if( inFlat )
-			pos += float3(quad.x, 0, quad.y) * (Size.x + (Size.y * t));
+			pos += float3(rotatedquad.x, 0, rotatedquad.y) * (Size.x + (Size.y * t));
 		else
-			pos += (quad.x * InverseViewMatrix[0].xyz + quad.y * InverseViewMatrix[1].xyz) * (Size.x + (Size.y * t));
+			pos += (rotatedquad.x * InverseViewMatrix[0].xyz + rotatedquad.y * InverseViewMatrix[1].xyz) * (Size.x + (Size.y * t));
 		Out.mPos = mul(float4(pos, 1), WorldToProjection);
 		Out.mTex0 = (Corner.xy + 1) * 0.5;
 		if( inAnimTexture )
 		{
-			Out.mTex0.x = (Out.mTex0.x + floor(inTime.z * t)) * inTime.w;
-			Out.mTex0.y = Out.mTex0.y * inTexOffset.z + inTexOffset.x;
+			float frame = floor(framerate * t);
+			Out.mTex0.x *= framesize;
+			Out.mTex0.x += framesize * frame;
+			Out.mTex0.y *= inTexOffset.z;
+			Out.mTex0.y += inTexOffset.x;
 		}
 		Out.mTex1 = float2(t / lifetime, inTexOffset.y);
 	}
@@ -73,19 +80,25 @@ WORLD_OUTPUT WorldVSAlign(float2 Corner : POSITION0, float4 Pos: POSITION1, floa
 	WORLD_OUTPUT Out = (WORLD_OUTPUT)0;
 	{
 		float t = time - inTime.x;
+		float framerate = inTime.z;
+		float framesize = inTime.w;
 		float3 pos = Pos.xyz;
 		if( !nomovement )
 			pos += Moved(Velocity.xyz, Acceleration, dragCoeff, t, 1 == DragEnabled);
 		pos = mul( float4(pos, 1), ViewMatrix );
-		float3 along = normalize(mul(Velocity.xyz, (float3x3)ViewMatrix));
-		float3 across = normalize(cross(float3(0, 0, 1), along));
-		pos += (across * Corner.x + along * Corner.y) * (Size.x + (Size.y * t));
+		float3 viewspacedirection = normalize(mul(Velocity.xyz, (float3x3)ViewMatrix));
+		float3 xoffset = cross(float3(0, 0, 1), viewspacedirection);
+		xoffset = normalize(xoffset) * Corner.x * (Size.x + (Size.y * t));
+		pos += xoffset + viewspacedirection * Corner.y * (Size.x + (Size.y * t));
 		Out.mPos = mul(float4(pos, 1), Projection);
 		Out.mTex0 = (Corner.xy + 1) * 0.5;
 		if( inAnimTexture )
 		{
-			Out.mTex0.x = (Out.mTex0.x + floor(inTime.z * t)) * inTime.w;
-			Out.mTex0.y = Out.mTex0.y * inTexOffset.z + inTexOffset.x;
+			float frame = floor(framerate * t);
+			Out.mTex0.x *= framesize;
+			Out.mTex0.x += framesize * frame;
+			Out.mTex0.y *= inTexOffset.z;
+			Out.mTex0.y += inTexOffset.x;
 		}
 		Out.mTex1 = float2(t / inTime.y, inTexOffset.y);
 	}

@@ -77,7 +77,7 @@ SCFA_MERGED_OUTPUT ScfaMergedVS(
 	float packed = ScfaMergeRun(run).y;
 	uint flags = (uint)packed >> 12;
 	scfaMergeDrag = (int)(flags & 1);
-	bool animated = (flags & 2) != 0;
+@TRIM@	bool animated = (flags & 2) != 0;
 	bool second = (flags & 4) != 0;
 
 	WORLD_OUTPUT particle;
@@ -117,27 +117,6 @@ SCFA_MERGED_OUTPUT ScfaMergedVS(
       std::vector<std::string> pixelShaders;
       std::size_t pixelCall = 0U; // where the pixel shader goes
     };
-
-    [[nodiscard]] std::string WithoutComments(
-      const std::string_view source
-    )
-    {
-      std::string out;
-      out.reserve(source.size());
-      for (std::size_t at = 0U; at < source.size(); ++at) {
-        const std::string_view two = source.substr(at, 2U);
-        if (two == "//") {
-          at = std::min(source.find('\n', at), source.size());
-          out += '\n';
-        } else if (two == "/*") {
-          at = std::min(source.find("*/", at + 2U), source.size() - 1U) + 1U;
-          out += ' ';
-        } else {
-          out += source[at];
-        }
-      }
-      return out;
-    }
 
     /** The identifier that ends at `end` in `from`. */
     [[nodiscard]] std::string_view WordBefore(
@@ -218,7 +197,7 @@ SCFA_MERGED_OUTPUT ScfaMergedVS(
       )
         : mSource(source)
         , mTechniques(techniques)
-        , mPlain(WithoutComments(source))
+        , mPlain(text::WithoutComments(source))
       {}
 
       bool Run();
@@ -487,6 +466,9 @@ SCFA_MERGED_OUTPUT ScfaMergedVS(
       }
       constexpr std::string_view kMark = "@TO_MERGED@";
       shader.replace(shader.find(kMark), kMark.size(), members);
+      constexpr std::string_view kTrim = "@TRIM@"; // ParticleTrim.h: the shapes lie in the order of the runs
+      const bool trims = text::ContainsIdentifier(mPlain, "scfaTrimRun");
+      shader.replace(shader.find(kTrim), kTrim.size(), trims ? "\tscfaTrimRun = run;\n" : "");
       return code + shader;
     }
 

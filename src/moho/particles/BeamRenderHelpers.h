@@ -182,6 +182,18 @@ namespace moho
   [[nodiscard]] ShaderVar& GetParticleMergeRunsShaderVar();
 
   /**
+   * Added in our engine implementation (`ren_ParticleTrim`): hands the effect the shapes of the next draw's particles
+   * (particletrim::WriteShape), one for each of its runs. False when it has no place for them.
+   */
+  bool SetParticleShapes(const float* shapes, std::uint32_t count);
+
+  /** The shader variable those go to. */
+  [[nodiscard]] ShaderVar& GetParticleShapesShaderVar();
+
+  /** The size of the viewport the particles are drawn into, which decides on their shapes. */
+  void SetParticleTrimView(float width, float height);
+
+  /**
    * Resolves beam textures into one bucket key and appends the beam payload
    * into the matching texture/blend bucket.
    */

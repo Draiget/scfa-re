@@ -22,6 +22,9 @@ namespace scfa::gal::effects::text
   /** Collapses runs of whitespace to one space and trims both ends. */
   [[nodiscard]] std::string Squeeze(std::string_view text);
 
+  /** `source` with its comments taken out: a line's break stays, a block becomes a space. */
+  [[nodiscard]] std::string WithoutComments(std::string_view source);
+
   [[nodiscard]] bool IsIdentifierChar(char c) noexcept;
 
   /** True when `text` starts with the identifier `word` (not a longer identifier). */

@@ -838,6 +838,9 @@ set(SCFA_ENGINE_SOURCES
   moho/particles/ParticleLowRes.cpp
   moho/particles/ParticleMerge.cpp
   moho/particles/ParticleMergePatch.cpp
+  moho/particles/ParticleTrim.cpp
+  moho/particles/ParticleTrimCache.cpp
+  moho/particles/ParticleTrimPatch.cpp
   moho/particles/SWorldBeam.cpp
   moho/render/EmitterTypeTypeInfo.cpp
   moho/effects/rendering/IEffect.cpp
