@@ -60,6 +60,7 @@ namespace scfa::gal
     /**
      * Upscales `source` (texels of the scaled colour target) into `dest` (pixels of head `head`'s back buffer), then
      * sharpens when `sharpness` > 0. The engine's bound targets and viewport are put back.
+     * @param fast In PrepareFastScale's one pass, which grades the picture by `grade` too; the usual passes don't.
      */
     bool Resolve(
       Device& device,
@@ -68,7 +69,7 @@ namespace scfa::gal
       const RenderScaleRect& dest,
       float sharpness,
       bool fast = false,
-      const RenderScaleGrade& grade = {}
+      const ColourGradeValues& grade = {}
     );
 
     /** Frees the targets and programs (a device reset or exit, or the scale turned off). */

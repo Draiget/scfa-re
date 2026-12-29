@@ -212,9 +212,8 @@ namespace moho
 
     scfa::gal::RenderScalePass& pass = scfa::gal::RenderScalePass::Instance();
 #if SCFA_PLATFORM_ANDROID // ren_RenderScaleFast, over light post settings only (CanUseFastScale)
-    frame.fast = scfa::gal::CanUseFastScale(
-                   ren_RenderScaleFast, ren_Taa, ren_Fxaa, ren_Grade, ren_Sharpen, ren_RenderScaleSharpness
-                 ) &&
+    frame.fast =
+      scfa::gal::CanUseFastScale(ren_RenderScaleFast, ren_Taa, ren_Fxaa, ren_Sharpen, ren_RenderScaleSharpness) &&
       pass.PrepareFastScale(*galDevice);
 #endif
     if (!pass.Prepare(
@@ -383,7 +382,7 @@ namespace moho
     }
     // The blur behind the interface's glass, while the world's own picture is all that is needed for it: once the
     // screen is begun, it is drawn to its end. Only where nothing else works on the whole screen in between (Fast
-    // scaling), and for one view over all of it.
+    // scaling), and for one view over all of it. The blur then has the world's colours from before the colour grade.
     if (frame.fast && frame.views.size() == 1U) {
       const ScaledWorldFrame::View& view = frame.views.front();
       const HeadState& state = gHeads[frame.head];
@@ -396,9 +395,6 @@ namespace moho
       }
     }
     scfa::gal::RenderScalePass& pass = scfa::gal::RenderScalePass::Instance();
-    const scfa::gal::RenderScaleGrade grade = frame.fast
-      ? scfa::gal::BuildRenderScaleGrade(ren_Grade, ren_GradeVibrance, ren_GradeContrast, ren_GradeColour)
-      : scfa::gal::RenderScaleGrade{};
     for (const ScaledWorldFrame::View& view : frame.views) {
       (void)pass.Resolve(
         device,
@@ -407,7 +403,7 @@ namespace moho
         view.dest,
         frame.fast ? ren_Sharpen : sharpness,
         frame.fast,
-        grade
+        REN_ColourGrade()
       );
     }
     frame.views.clear();

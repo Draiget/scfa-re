@@ -720,40 +720,39 @@ TEST(
   EXPECT_FLOAT_EQ(RenderScaleFactorFor(REN_BackdropScaleFor(true, 1.0f, 0.5f)), 0.5f);
 }
 
-// Fast scaling stands in only for the light settings it replaces: FXAA or none, Sharpening Low or off, no TAA,
-// colour grading off/standard/film (0..2), and not the diagnostic sharpness. Any scale below 1 may use it: a player
-// who picks a small one wants speed.
+// Fast scaling stands in only for the light settings it replaces: FXAA or none, Sharpening Low or off, no TAA, and
+// not the diagnostic sharpness. The pass grades the colours itself, so the grade doesn't matter. Any scale below 1 may
+// use it: a player who picks a small one wants speed.
 TEST(
   RenderScale,
   FastScaleOnlyOverLightPostSettings
 )
 {
-  EXPECT_TRUE(CanUseFastScale(true, 0, 1, 0, 0.25f, 0.6f));
-  EXPECT_TRUE(CanUseFastScale(true, 0, 0, 0, 0, 0));
-  EXPECT_TRUE(CanUseFastScale(true, 0, 1, 1, 0.25f, 0.6f));
-  EXPECT_TRUE(CanUseFastScale(true, 0, 1, 2, 0.25f, 0.6f));
-  EXPECT_FALSE(CanUseFastScale(false, 0, 1, 0, 0.25f, 0.6f));
-  EXPECT_FALSE(CanUseFastScale(true, 1, 1, 0, 0.25f, 0.6f));
-  EXPECT_FALSE(CanUseFastScale(true, 0, 2, 0, 0.25f, 0.6f));
-  EXPECT_FALSE(CanUseFastScale(true, 0, 1, -1, 0.25f, 0.6f));
-  EXPECT_FALSE(CanUseFastScale(true, 0, 1, 3, 0.25f, 0.6f));
-  EXPECT_FALSE(CanUseFastScale(true, 0, 1, 0, 0.5f, 0.6f));
-  EXPECT_FALSE(CanUseFastScale(true, 0, 1, 0, 0.25f, -1.0f));
+  EXPECT_TRUE(CanUseFastScale(true, 0, 1, 0.25f, 0.6f));
+  EXPECT_TRUE(CanUseFastScale(true, 0, 0, 0, 0));
+  EXPECT_FALSE(CanUseFastScale(false, 0, 1, 0.25f, 0.6f));
+  EXPECT_FALSE(CanUseFastScale(true, 1, 1, 0.25f, 0.6f));
+  EXPECT_FALSE(CanUseFastScale(true, 0, 2, 0.25f, 0.6f));
+  EXPECT_FALSE(CanUseFastScale(true, 0, 1, 0.5f, 0.6f));
+  EXPECT_FALSE(CanUseFastScale(true, 0, 1, 0.25f, -1.0f));
+}
 
-  const RenderScaleGrade off = BuildRenderScaleGrade(0, 0.25f, 0.15f, 0.85f);
-  EXPECT_FLOAT_EQ(off.vibrance, 0.0f);
-  EXPECT_FLOAT_EQ(off.contrast, 0.0f);
-  EXPECT_FLOAT_EQ(off.filmColour, 0.0f);
-
-  const RenderScaleGrade standard = BuildRenderScaleGrade(1, 0.25f, 0.15f, 0.85f);
-  EXPECT_FLOAT_EQ(standard.vibrance, 0.25f);
-  EXPECT_FLOAT_EQ(standard.contrast, 0.15f);
-  EXPECT_FLOAT_EQ(standard.filmColour, 0.0f);
-
-  const RenderScaleGrade film = BuildRenderScaleGrade(2, 0.25f, 0.15f, 0.85f);
-  EXPECT_FLOAT_EQ(film.vibrance, -0.25f);
-  EXPECT_FLOAT_EQ(film.contrast, 0.15f);
-  EXPECT_FLOAT_EQ(film.filmColour, 0.85f);
+// What the console's values make of the grade, for this pass and moho's PostRenderer alike.
+TEST(
+  RenderScale,
+  GradeValues
+)
+{
+  const auto expect = [](const ColourGradeValues& got, const float vibrance, const float contrast, const float film) {
+    EXPECT_FLOAT_EQ(got.vibrance, vibrance);
+    EXPECT_FLOAT_EQ(got.contrast, contrast);
+    EXPECT_FLOAT_EQ(got.film, film);
+  };
+  expect(ColourGradeFor(0, 0.25f, 0.15f, 0.85f), 0.0f, 0.0f, 0.0f);
+  expect(ColourGradeFor(1, 0.25f, 0.15f, 0.85f), 0.25f, 0.15f, 0.0f);
+  expect(ColourGradeFor(2, 0.25f, 0.15f, 0.85f), -0.25f, 0.15f, 0.85f);
+  expect(ColourGradeFor(1, 5.0f, -1.0f, 0.85f), 1.0f, 0.0f, 0.0f); // kept within what the shader takes
+  expect(ColourGradeFor(2, 0.25f, 2.0f, 0.0f), -0.25f, 1.0f, 0.01f);
 }
 
 class RenderScaleShaders : public ::testing::Test
@@ -879,8 +878,8 @@ TEST_F(
   }
 }
 
-// Inline grading in FastScalePS matches PostShader.h's vibrance, contrast and film curves while leaving alpha
-// untouched.
+// The one pass grades the picture as the usual passes' last one does (ColourGrade.h), and leaves alpha, the glow,
+// alone.
 TEST_F(
   RenderScaleShaders,
   FastScaleGradingMatchesPost
@@ -908,7 +907,7 @@ TEST_F(
   auto input = runner.Upload(in);
   const RenderScaleRect rect{0, 0, 4, 4};
 
-  auto expectedGrade = [&](const RenderScaleGrade& g) {
+  auto expectedGrade = [&](const ColourGradeValues& g) {
     float c[3] = {rgb[0], rgb[1], rgb[2]};
     if (g.vibrance != 0.0f || g.contrast != 0.0f) {
       const float luma = c[0] * 0.299f + c[1] * 0.587f + c[2] * 0.114f;
@@ -919,11 +918,11 @@ TEST_F(
         ch = ch + (ch * ch * (3.0f - 2.0f * ch) - ch) * g.contrast;
       }
     }
-    if (g.filmColour > 0.0f) {
+    if (g.film > 0.0f) {
       const float grey = c[0] * 0.2126f + c[1] * 0.7152f + c[2] * 0.0722f;
       const float t = std::clamp((std::fabs(grey * 2.0f - 1.0f) - 0.5f) / 0.5f, 0.0f, 1.0f);
       const float nearEnds = t * t * (3.0f - 2.0f * t);
-      const float scale = g.filmColour * (1.0f - nearEnds / 3.0f);
+      const float scale = g.film * (1.0f - nearEnds / 3.0f);
       const float lift = 0.015f * std::clamp(grey * 40.0f, 0.0f, 1.0f);
       for (float& ch : c) {
         ch = grey + (ch - grey) * scale;
@@ -934,14 +933,14 @@ TEST_F(
   };
 
   for (const int mode : {1, 2}) {
-    const RenderScaleGrade g = BuildRenderScaleGrade(mode, 0.25f, 0.15f, 0.85f);
+    const ColourGradeValues g = ColourGradeFor(mode, 0.25f, 0.15f, 0.85f);
     auto output = runner.Upload(MakeImage(4, 4, 0.0f));
     auto block = BuildRenderScaleConstants(rect, rect, 0.0f);
     block.params[1] = 1.0f / in.width;
     block.params[2] = 1.0f / in.height;
     block.grade[0] = g.vibrance;
     block.grade[1] = g.contrast;
-    block.grade[2] = g.filmColour;
+    block.grade[2] = g.film;
     runner.Draw(runner.fast.Get(), input, output, block, rect);
     const Image result = runner.Read(output);
     const auto want = expectedGrade(g);

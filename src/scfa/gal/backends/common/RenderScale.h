@@ -7,6 +7,8 @@
 #include <cstdint>
 #include <string>
 
+#include "scfa/gal/backends/common/ColourGrade.h"
+
 // Added in our engine implementation: render scale. The 3D world is drawn into a target that is a fraction of the
 // window and then upscaled into the back buffer before the interface, which is drawn at native resolution
 // (docs/graphics/RENDERER_BACKENDS.md, "Render scale"). This header holds the quality table, the pure arithmetic around
@@ -182,46 +184,18 @@ namespace scfa::gal
 
   /**
    * Whether ren_RenderScaleFast's one pass may stand in for the upscale, its sharpening, FXAA and Post, at any scale
-   * below 1: switched on, no TAA, FXAA or no post-process anti-aliasing (not SMAA), colour grading off/on/film (0..2),
-   * Sharpening Low (0.25) or off, and not the diagnostic sharpness (< 0).
+   * below 1: switched on, no TAA, FXAA or no post-process anti-aliasing (not SMAA), Sharpening Low (0.25) or off, and
+   * not the diagnostic sharpness (< 0). The pass grades the picture itself.
    */
   [[nodiscard]] inline bool CanUseFastScale(
     bool enabled,
     int taa,
     int aa,
-    int grade,
     float sharpen,
     float scaleSharpness
   ) noexcept
   {
-    return enabled && taa == 0 && (aa == 0 || aa == 1) && (grade >= 0 && grade <= 2) && sharpen >= 0.0f &&
-      sharpen <= 0.25f && scaleSharpness >= 0.0f;
-  }
-
-  /** Colour-grading parameters folded into FastScalePS (matching PostRenderer / PostShader.h). */
-  struct RenderScaleGrade
-  {
-    float vibrance = 0.0f;
-    float contrast = 0.0f;
-    float filmColour = 0.0f;
-  };
-
-  /** Maps `ren_Grade` (0 off, 1 standard, 2 film) and its sliders onto the shader constants FastScalePS reads. */
-  [[nodiscard]] inline RenderScaleGrade BuildRenderScaleGrade(
-    const int mode,
-    const float vibrance,
-    const float contrast,
-    const float filmColour
-  ) noexcept
-  {
-    constexpr float kFilmVibrance = -0.25f;
-    const bool grade = mode == 1 || mode == 2;
-    const bool film = mode == 2;
-    RenderScaleGrade out{};
-    out.vibrance = film ? kFilmVibrance : (grade ? std::clamp(vibrance, -1.0f, 1.0f) : 0.0f);
-    out.contrast = grade ? std::clamp(contrast, 0.0f, 1.0f) : 0.0f;
-    out.filmColour = film ? std::clamp(filmColour, 0.01f, 1.5f) : 0.0f;
-    return out;
+    return enabled && taa == 0 && (aa == 0 || aa == 1) && sharpen >= 0.0f && sharpen <= 0.25f && scaleSharpness >= 0.0f;
   }
 
   /** Size of the scaled target for a window extent: rounded up, at least 1. */
@@ -278,7 +252,7 @@ namespace scfa::gal
     float source[4]; ///< texels of the scaled target: x, y, width, height of the region that is upscaled
     float dest[4];   ///< pixels of the back buffer: x, y, width, height of the region it fills
     float params[4]; ///< sharpness 0..1, then for FastScalePS 1 / the scaled target's width and height, 0
-    float grade[4];  ///< FastScalePS colour grading: vibrance, contrast, film colour (0: not film), 0
+    float grade[4];  ///< for FastScalePS: ColourGradeValues, 0
   };
   static_assert(sizeof(RenderScaleConstants) == 64, "four float4");
 
@@ -314,7 +288,7 @@ cbuffer ScaleConstants : register(b0)
     float4 uSource; // texels of the scaled target: x, y, width, height
     float4 uDest;   // back buffer pixels: x, y, width, height
     float4 uParams; // sharpness; for FastScalePS also 1 / the scaled target's width and height
-    float4 uGrade;  // FastScalePS colour grading: vibrance, contrast, film colour (0: not film), 0
+    float4 uGrade;  // for FastScalePS: ColourGrade's vibrance, contrast and film
 };
 #ifndef SCALE_TEXTURE_REG
 #define SCALE_TEXTURE_REG t4
@@ -455,10 +429,9 @@ float4 SharpenPS(ScaleVertex v) : SV_Target0
 )hlsl";
 
   // ren_RenderScaleFast's pass, after kRenderScaleSource: one bilinear sample of the scaled world, clamped to this
-  // view's texels. With sharpening the phase between texel centres is eased, which steepens edges without ringing.
-  // When uGrade is non-zero, applies the same vibrance, S-curve contrast and optional film grade as PostShader.h
-  // inline so presets with ren_Grade 1 or 2 stay on the single-pass fast path without a full-screen post copy.
-  inline constexpr char kFastScaleSource[] = R"hlsl(
+  // view's texels, and the colour grade. With sharpening the phase between texel centres is eased, which steepens edges
+  // without ringing.
+  inline constexpr char kFastScaleSource[] = SCFA_COLOUR_GRADE_HLSL R"hlsl(
 SamplerState FastSampler : register(s0);
 float4 FastScalePS(ScaleVertex v) : SV_Target0
 {
@@ -469,21 +442,8 @@ float4 FastScalePS(ScaleVertex v) : SV_Target0
     texel += (eased - phase) * saturate(2.0 * uParams.x);
     float2 bounded = clamp(texel, uSource.xy, uSource.xy + uSource.zw - 1.0);
     float2 uv = (bounded + 0.5) * uParams.yz;
-    const float4 picture = scfa_scene.SampleLevel(FastSampler, uv, 0); // alpha too: the glow that bloom reads
-    float3 colour = picture.rgb;
-    if (uGrade.x != 0.0 || uGrade.y != 0.0) {
-        const float luma = dot(colour, float3(0.299, 0.587, 0.114));
-        const float saturation = max(max(colour.r, colour.g), colour.b) - min(min(colour.r, colour.g), colour.b);
-        colour = saturate(lerp(luma.xxx, colour, 1.0 + uGrade.x * (1.0 - saturation)));
-        colour = lerp(colour, colour * colour * (3.0 - 2.0 * colour), uGrade.y);
-    }
-    if (uGrade.z > 0.0) {
-        const float grey = dot(colour, float3(0.2126, 0.7152, 0.0722));
-        const float nearEnds = smoothstep(0.5, 1.0, abs(grey * 2.0 - 1.0));
-        colour = lerp(grey.xxx, colour, uGrade.z * (1.0 - nearEnds / 3.0));
-        colour = saturate(colour + (1.0 - colour) * (0.015 * saturate(grey * 40.0)));
-    }
-    return float4(colour, picture.a);
+    const float4 scene = scfa_scene.SampleLevel(FastSampler, uv, 0);
+    return float4(ColourGrade(scene.rgb, uGrade.x, uGrade.y, uGrade.z), scene.a); // alpha: the glow that bloom reads
 }
 )hlsl";
 
