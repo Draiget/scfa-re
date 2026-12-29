@@ -66,11 +66,20 @@ namespace scfa::online
   /** The file's text read back; the error for text of another format or without a match's key. */
   [[nodiscard]] std::expected<RunningMatch, std::string> ReadRunningMatchText(const std::string& text);
 
-  /** Writes the file whole or not at all: a crash while writing leaves the previous one. */
+  // The game that writes the file holds a lock beside it until it forgets the match, lets it go, or ends in any way. A
+  // second window of the game sees no match while the first one plays it, and can't write over it.
+
+  /** Writes the file whole or not at all, and holds the match; the error when another window plays one. */
   [[nodiscard]] std::expected<void, std::string>
   SaveRunningMatch(const std::filesystem::path& file, const RunningMatch& match);
-  /** The file's match; nothing when there is no file or it can't be read. */
+  /** The file's match; nothing when there is no file, it can't be read, or another window plays the match. */
   [[nodiscard]] std::optional<RunningMatch> LoadRunningMatch(const std::filesystem::path& file);
-  /** The match ended properly, or the player gave the seat up. */
+  /** The match ended properly, or the player gave the seat up. Another window's match stays. */
   void ForgetRunningMatch(const std::filesystem::path& file);
+  /** "Not now": the match is shown from now on, but not asked about again. */
+  void PutRunningMatch(const std::filesystem::path& file);
+  /** This game doesn't play the match any more, but the way back stays open: the file stays, the lock goes. */
+  void LetRunningMatchGo(const std::filesystem::path& file);
+  /** The file whose lock says that a game still plays the match. */
+  [[nodiscard]] std::filesystem::path RunningMatchLockFile(const std::filesystem::path& file);
 } // namespace scfa::online

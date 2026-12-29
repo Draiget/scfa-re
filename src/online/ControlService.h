@@ -8,10 +8,12 @@
 // with the player's FAF access token (accept_access_tokens).
 
 #include <atomic>
+#include <chrono>
 #include <expected>
 #include <functional>
 #include <map>
 #include <mutex>
+#include <optional>
 #include <string>
 #include <thread>
 #include <vector>
@@ -52,6 +54,20 @@ namespace scfa::online
     /** The viewer's own join line (`you.join`) or watch line (`you.watch`), when the lobby has a seat for them. */
     std::string join;
     std::string watch;
+    // Added in our engine implementation: the viewer's own seat in the game that runs, for the way back after a crash.
+    bool seatLost = false; ///< the server lost the player's link and keeps the seat for a while (`you.lost`)
+    bool seatGone = false; ///< the seat was given up: nobody comes back to it (`you.gone`)
+    /** When the server gives a lost seat up (`you.return_seconds` from now); nothing from a server that doesn't say. */
+    std::optional<std::chrono::steady_clock::time_point> seatUntil;
+    int gameSeconds = 0; ///< the game's own clock (`tick`); 0 before the game or from an older server
+    /** Added in our engine implementation: the players as the running game's server has them (`status.seats`). */
+    struct Player
+    {
+      std::string name;
+      bool lost = false;
+      bool gone = false;
+    };
+    std::vector<Player> players;
   };
 
   /**
@@ -166,6 +182,11 @@ namespace scfa::online
     }
     [[nodiscard]] std::string Message() const;
     [[nodiscard]] std::vector<ServerRoom> Lobbies() const;
+    /** Added in our engine implementation: the service's whole list came on the connection that is open now. */
+    [[nodiscard]] bool Listed() const noexcept
+    {
+      return mListed.load() && GetState() == State::Live;
+    }
     /**
      * Added in our engine implementation: the service's game hosts by name, as its stream last told them;
      * empty before it opened.
@@ -231,6 +252,7 @@ namespace scfa::online
     std::thread mThread;
     std::atomic<State> mState{State::Stopped};
     std::atomic<bool> mStop{false};
+    std::atomic<bool> mListed{false};
     bool mQuietUntilLive = false;
     bool mEverLive = false; // the Run thread's own
     mutable std::mutex mLock;

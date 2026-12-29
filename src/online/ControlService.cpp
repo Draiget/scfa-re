@@ -50,6 +50,25 @@ namespace scfa::online
     if (const JsonNode* const you = node.Get("you"); you != nullptr && you->kind == JsonNode::Kind::Object) {
       lobby.join = you->String("join");
       lobby.watch = you->String("watch");
+      lobby.seatLost = you->Bool("lost");
+      lobby.seatGone = you->Bool("gone");
+      if (
+        const JsonNode* const left = you->Get("return_seconds");
+        left != nullptr && left->kind == JsonNode::Kind::Number && lobby.seatLost
+      ) {
+        lobby.seatUntil = std::chrono::steady_clock::now() +
+          std::chrono::milliseconds(static_cast<int>(std::clamp(you->Number("return_seconds"), 0.0, 86400.0) * 1000.0));
+      }
+    }
+    lobby.gameSeconds = static_cast<int>(std::clamp(node.Number("tick"), 0.0, 1e9) / 10.0);
+    if (const JsonNode* const status = node.Get("status"); status != nullptr) {
+      if (
+        const JsonNode* const seats = status->Get("seats"); seats != nullptr && seats->kind == JsonNode::Kind::Array
+      ) {
+        for (const JsonNode& item : seats->items) {
+          lobby.players.push_back({item.String("name"), item.Bool("lost"), item.Bool("gone")});
+        }
+      }
     }
     return lobby;
   }
@@ -218,6 +237,7 @@ namespace scfa::online
           }
         }
       }
+      mListed = true;
     } else if (name == "lobby") {
       ServerRoom lobby = ReadServerLobby(*parsed);
       if (!lobby.key.empty()) {
@@ -281,6 +301,7 @@ namespace scfa::online
         continue;
       }
       mEverLive = true;
+      mListed = false; // until its snapshot
       mState = State::Live;
       SetMessage("following " + mBaseUrl);
       // Server-Sent Events: "event:" and "data:" lines, a blank line ends one; ":" lines keep the stream open.

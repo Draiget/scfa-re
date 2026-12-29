@@ -15,6 +15,7 @@
 #include <future>
 #include <cstdlib>
 #include <cstring>
+#include <ctime>
 #include <exception>
 #include <expected>
 #include <filesystem>
@@ -83,6 +84,8 @@
 #include "online/LauncherHandoff.h"
 #include "online/MasterRooms.h"
 #include "online/ReplayRelay.h"
+#include "online/RunningMatch.h"
+#include "online/ServerReturn.h"
 #include "platform/PlatformDefines.h"
 #include "platform/Process.h"
 #include "platform/SecretStore.h"
@@ -748,6 +751,22 @@ namespace
     /// FAF.
     bool serverGame = false;
     std::string serverGameKey; ///< its lobby, <host>/<id>
+    /** The match the player is in, or fell out of (online/RunningMatch.h). */
+    struct MatchMemory
+    {
+      // The server game that runs.
+      bool seen = false;     ///< its session began, and it was written down when the servers' list can give it back
+      bool over = false;     ///< its session said that the game is over
+      bool linkLost = false; ///< nothing came from its server lately: the seat waits there, however the session ends
+      // The match left behind.
+      std::optional<RunningMatch> left; ///< the file's, as read last
+      std::chrono::steady_clock::time_point readAt{};
+      scfa::online::ServerReturnWatch watch;
+      bool returning = false;        ///< the player goes back to it now
+      bool answered = false;         ///< the player answered: not asked again while this game runs
+      std::set<std::string> givenUp; ///< the keys of the games whose seat the player gave up
+    };
+    MatchMemory memory;
     std::string fixedToken;    ///< SCFA_ONLINE_ACCESS_TOKEN_FILE's, a test hook
     /**
      * A launcher's handoff (`/scfahandoff`, online/LauncherHandoff.h): the player's FAF sign-in comes from it, and the
@@ -1240,6 +1259,8 @@ namespace
       s.relay->Stop();
       s.relay.reset();
     }
+    WaitForMatchWrite(s);
+    scfa::online::LetRunningMatchGo(moho::PEERRETURN_MatchFile()); // the way back stays open
     CloseWayBack(s);
     s.returnFailedUid = s.launch.uid;
     s.returnFailedWhy = why;
@@ -1729,6 +1750,28 @@ namespace
     LogLine(("match " + match.key + ": asking the other players for seat " + std::to_string(match.source)).c_str());
   }
 
+  /**
+   * The server game's session is gone. A player who left it, or saw its end, has no seat to come back to; one whose
+   * link was cut has, so that match stays on file: shown, not asked about.
+   */
+  void CloseServerMatch(
+    Service& s
+  )
+  {
+    if (s.memory.seen && !s.memory.over) {
+      const std::filesystem::path file = moho::PEERRETURN_MatchFile();
+      if (s.memory.linkLost) {
+        PutRunningMatch(file);
+        LetRunningMatchGo(file);
+      } else {
+        ForgetRunningMatch(file);
+      }
+    }
+    s.memory.seen = false;
+    s.memory.left.reset();
+    s.memory.readAt = {};
+  }
+
   /** On the main thread, once no session runs: the match's pieces go, and the launcher opens again. */
   void FinishMatch(
     Service& s
@@ -1743,12 +1786,13 @@ namespace
       s.serverGame = false;
       s.match = MatchState::Idle;
       s.matchMessage.clear();
-      if (gServerRequest) {
+      if (const bool cut = s.memory.seen && s.memory.linkLost; gServerRequest && !cut) {
         const std::lock_guard<std::mutex> lock(gServerRequest->lock);
         if (gServerRequest->lobbyKey == s.serverGameKey) {
           gServerRequest->left = true;
         }
       }
+      CloseServerMatch(s);
       LogLine(("server game " + s.serverGameKey + " ended; back to the launcher").c_str());
       if (s.endedFromLobby) {
         (void)moho::UI_StartFrontEnd();
@@ -3714,6 +3758,9 @@ namespace
         return "You left this game: the server took you out of it.";
       }
     }
+    if (TheService().memory.givenUp.contains(lobby.key)) {
+      return "You gave up your seat in this game.";
+    }
     return {};
   }
 
@@ -4082,6 +4129,57 @@ namespace
   }
 #endif
 
+  /**
+   * Each frame of a server game's session: the match is on file from its first one, so that a start after a crash can
+   * offer it, until the game is over.
+   */
+  void RememberServerMatch(
+    Service& s,
+    const moho::CWldSession& session
+  )
+  {
+#if SCFA_SERVER_MODE
+    Service::MatchMemory& memory = s.memory;
+    if (!memory.seen) {
+      memory.seen = true;
+      memory.over = false;
+      const std::string& key = s.serverGameKey;
+      // Only our servers' list gives a join line for a game that runs. A game on a player's own PC, which may have
+      // crashed with this one, and a room's have none.
+      if (key.find('/') != std::string::npos && !key.starts_with(kPlayerGameKey) && !key.starts_with(kRoomKey)) {
+        const std::filesystem::path file = moho::PEERRETURN_MatchFile();
+        RunningMatch match;
+        match.key = key;
+        match.account = s.haveMe ? s.me.id : std::string();
+        match.startedUnix =
+          std::chrono::duration_cast<std::chrono::seconds>(std::chrono::system_clock::now().time_since_epoch()).count();
+        for (const auto& control : s.controls) {
+          for (const ServerRoom& lobby : control->Lobbies()) {
+            if (lobby.key == key) {
+              match.title = lobby.name;
+              match.map = lobby.map;
+            }
+          }
+        }
+        if (const auto before = LoadRunningMatch(file); before && before->key == key) {
+          match.startedUnix = before->startedUnix; // back in the same match
+        }
+        if (const auto saved = SaveRunningMatch(file, match); !saved) {
+          LogLine(("server game " + key + ": no way back after a crash: " + saved.error()).c_str());
+        }
+      }
+    }
+    if (!memory.over && session.IsGameOver != 0) {
+      memory.over = true;
+      ForgetRunningMatch(moho::PEERRETURN_MatchFile());
+    }
+    memory.linkLost = !scfa::remote::ServerSessionUp() || scfa::remote::ServerSessionQuietUs() > 3'000'000u;
+#else
+    (void)s;
+    (void)session;
+#endif
+  }
+
   void PollServerGame(
     Service& s
   )
@@ -4121,6 +4219,12 @@ namespace
         LogLine(("server game " + s.serverGameKey + ": " + error).c_str());
         return;
       }
+    }
+    if (
+      const moho::CWldSession* const session = moho::WLD_GetActiveSession();
+      session != nullptr && (s.match == MatchState::Running || s.match == MatchState::Ending)
+    ) {
+      RememberServerMatch(s, *session);
     }
     if (s.match != MatchState::Running) {
       return;
@@ -4685,6 +4789,245 @@ namespace
     const char* const code = lua_gettop(L) >= 2 && lua_isstring(L, 2) ? lua_tostring(L, 2) : nullptr;
     PushResult(L, JoinServerGame(TheService(), key != nullptr ? key : "", code != nullptr ? code : ""));
     return 2;
+  }
+
+  /** The match the player fell out of, as the launcher shows it. */
+  struct LeftMatch
+  {
+    RunningMatch match;
+    const char* stage = "checking"; ///< checking, waiting, returning, ended, refused
+    std::string why;
+    double secondsLeft = -1.0;
+    std::optional<ServerRoom> room; ///< Server: the match in the servers' list
+  };
+
+  /** A match older than this is over on every server, and its file is dropped unseen. */
+  constexpr std::chrono::hours kMatchKept{12};
+
+  /** The file's match, read again every 2 s: another window that crashed leaves one behind too. */
+  const std::optional<RunningMatch>& LeftOnFile(
+    Service& s
+  )
+  {
+    Service::MatchMemory& memory = s.memory;
+    const auto now = std::chrono::steady_clock::now();
+    if (memory.readAt == std::chrono::steady_clock::time_point{} || now - memory.readAt > std::chrono::seconds(2)) {
+      memory.readAt = now;
+      const std::filesystem::path file = moho::PEERRETURN_MatchFile();
+      memory.left = LoadRunningMatch(file);
+      if (memory.left) {
+        const auto unixNow =
+          std::chrono::duration_cast<std::chrono::seconds>(std::chrono::system_clock::now().time_since_epoch());
+        if (unixNow.count() - memory.left->startedUnix > std::chrono::seconds(kMatchKept).count()) {
+          ForgetRunningMatch(file);
+          memory.left.reset();
+        }
+      }
+    }
+    return memory.left;
+  }
+
+  /** The player is done with the match left behind. */
+  void DropLeftMatch(
+    Service& s
+  )
+  {
+    ForgetRunningMatch(moho::PEERRETURN_MatchFile());
+    s.memory.left.reset();
+  }
+
+  std::optional<LeftMatch> LookAtLeftMatch(
+    Service& s
+  )
+  {
+    // Not in a match, and not on the way to another one.
+    const bool idle = s.match == MatchState::Idle || s.match == MatchState::Failed;
+    const bool returning = s.memory.returning && s.match == MatchState::Preparing;
+    if (!idle && !returning) {
+      return std::nullopt;
+    }
+    s.memory.returning = returning;
+    const FafAuth::State signIn = s.auth.GetState();
+    if (!s.SignedIn() && signIn != FafAuth::State::Working) {
+      return std::nullopt; // nobody to give a seat back to
+    }
+    const std::optional<RunningMatch>& file = LeftOnFile(s);
+    if (!file || (s.haveMe && !file->account.empty() && file->account != s.me.id)) {
+      return std::nullopt;
+    }
+    LeftMatch left;
+    left.match = *file;
+    if (left.match.kind == RunningMatch::Kind::Peers) {
+      if (!s.haveMe) {
+        return left;
+      }
+      moho::SReturnState state = moho::PEERRETURN_State(left.match);
+      left.why = std::move(state.why);
+      left.secondsLeft = state.secondsLeft;
+      switch (state.stage) {
+      case moho::SReturnState::EStage::None:
+        return std::nullopt;
+      case moho::SReturnState::EStage::Waiting:
+        left.stage = "waiting";
+        break;
+      case moho::SReturnState::EStage::Returning:
+        left.stage = "returning";
+        break;
+      case moho::SReturnState::EStage::Ended:
+        left.stage = "ended";
+        break;
+      case moho::SReturnState::EStage::Refused:
+        left.stage = "refused";
+        break;
+      }
+      return left;
+    }
+    std::vector<scfa::online::ServerListing> listings;
+    for (const auto& control : s.controls) {
+      listings.push_back({control->Listed(), control->Lobbies(), control->Hosts()});
+    }
+    const auto now = std::chrono::steady_clock::now();
+    scfa::online::ServerReturn view = s.memory.watch.Look(left.match, listings, now);
+    if (returning) {
+      left.stage = "returning";
+    } else if (view.stage == scfa::online::ServerReturn::Stage::Waiting) {
+      left.stage = "waiting"; // the join line is this account's own, whoever the file names
+      left.secondsLeft = scfa::online::SeatSecondsLeft(*view.room, now);
+    } else if (!s.haveMe) {
+      return left; // whose match it is comes with FAF's lobby
+    } else if (view.stage == scfa::online::ServerReturn::Stage::Ended) {
+      left.stage = "ended";
+    } else if (view.stage == scfa::online::ServerReturn::Stage::Refused) {
+      left.stage = "refused";
+    }
+    left.why = std::move(view.why);
+    left.room = std::move(view.room);
+    return left;
+  }
+
+  /**
+   * table|nil FafOnline_RunningMatch(): the match the player's game crashed in: kind (server, peers), key, title, map,
+   * startedUnix, featuredMod, ask (the player wasn't asked yet), stage (checking, waiting, returning, ended, refused),
+   * why, secondsLeft (nil when nobody knows), gameSeconds, players = {{name, ai, lost, gone}}, host (our servers).
+   */
+  int RunningMatchBody(
+    lua_State* const L
+  )
+  {
+    Service& s = TheService();
+    std::optional<LeftMatch> left = LookAtLeftMatch(s);
+    const std::string_view stage = left ? left->stage : "";
+    if (left && left->match.put && (stage == "ended" || stage == "refused")) {
+      DropLeftMatch(s); // put off, and now there is nothing to come back to
+      left.reset();
+    }
+    if (!left) {
+      lua_pushnil(L);
+      return 1;
+    }
+    const RunningMatch& match = left->match;
+    lua_newtable(L);
+    SetField(L, "kind", match.kind == RunningMatch::Kind::Server ? "server" : "peers");
+    SetField(L, "key", match.key);
+    SetField(L, "title", match.title);
+    SetField(L, "map", match.map);
+    SetField(L, "startedUnix", static_cast<double>(match.startedUnix));
+    SetField(L, "featuredMod", match.featuredMod);
+    SetBool(L, "ask", !match.put && !s.memory.answered && stage != "checking" && stage != "returning");
+    SetField(L, "stage", left->stage);
+    SetField(L, "why", left->why);
+    if (left->secondsLeft >= 0.0) {
+      SetField(L, "secondsLeft", left->secondsLeft);
+    }
+    const auto player = [L](const int index, const std::string& name, const bool ai, const bool lost, const bool gone) {
+      lua_newtable(L);
+      SetField(L, "name", name);
+      SetBool(L, "ai", ai);
+      SetBool(L, "lost", lost);
+      SetBool(L, "gone", gone);
+      lua_rawseti(L, -2, index);
+    };
+    int index = 0;
+    lua_pushstring(L, "players");
+    lua_newtable(L);
+    if (left->room) {
+      for (const ServerSeat& seat : left->room->seats) {
+        const auto& players = left->room->players;
+        const auto state = std::find_if(players.begin(), players.end(), [&seat](const ServerRoom::Player& one) {
+          return one.name == seat.name;
+        });
+        const bool known = seat.kind != "ai" && state != players.end();
+        player(++index, seat.name, seat.kind == "ai", known && state->lost, known && state->gone);
+      }
+    } else {
+      for (const scfa::online::RunningMatchPeer& peer : match.peers) {
+        player(++index, peer.login, false, false, false);
+      }
+    }
+    lua_rawset(L, -3);
+    // Without the server's own clock: how long ago the match began.
+    double gameSeconds = std::max(0.0, static_cast<double>(std::time(nullptr) - match.startedUnix));
+    if (left->room) {
+      SetField(L, "host", left->room->host);
+      if (left->room->gameSeconds > 0) {
+        gameSeconds = static_cast<double>(left->room->gameSeconds);
+      }
+    }
+    SetField(L, "gameSeconds", gameSeconds);
+    return 1;
+  }
+
+  /** ok, why = FafOnline_ReturnToMatch(): takes the player's seat in that match again. */
+  int ReturnToMatchBody(
+    lua_State* const L
+  )
+  {
+    Service& s = TheService();
+    std::optional<LeftMatch> left = LookAtLeftMatch(s);
+    std::expected<void, std::string> begun;
+    if (!left) {
+      begun = std::unexpected(std::string("there is no game to return to"));
+    } else if (left->match.kind == RunningMatch::Kind::Peers) {
+      left->match.put = false; // asked about again after the next crash
+      begun = moho::PEERRETURN_Begin(left->match);
+    } else {
+      begun = JoinServerGame(s, left->match.key, "");
+    }
+    s.memory.answered = true;
+    s.memory.returning = begun.has_value();
+    PushResult(L, begun);
+    return 2;
+  }
+
+  /** FafOnline_PutRunningMatch(): "Not now": the match is shown from now on, but not asked about. */
+  int PutRunningMatchBody(
+    lua_State* const L
+  )
+  {
+    (void)L;
+    Service& s = TheService();
+    PutRunningMatch(moho::PEERRETURN_MatchFile());
+    s.memory.answered = true;
+    s.memory.readAt = {};
+    return 0;
+  }
+
+  /** FafOnline_GiveUpRunningMatch(): the player won't return, or has read that the match is over. */
+  int GiveUpRunningMatchBody(
+    lua_State* const L
+  )
+  {
+    (void)L;
+    Service& s = TheService();
+    if (const std::optional<RunningMatch>& match = LeftOnFile(s); match) {
+      if (match->kind == RunningMatch::Kind::Peers) {
+        moho::PEERRETURN_GiveUp(*match);
+      } else {
+        s.memory.givenUp.insert(match->key);
+      }
+    }
+    DropLeftMatch(s);
+    return 0;
   }
 
   /**
@@ -5498,6 +5841,38 @@ namespace
       nullptr,
       "<global>",
       "bool, string FafOnline_JoinServer(key, [code]) - joins a game on our servers or a player's, or says why not."
+    );
+    static CScrLuaBinder runningMatch(
+      moho::SCR_UserLuaInitSet(),
+      "FafOnline_RunningMatch",
+      &Binding<&RunningMatchBody>,
+      nullptr,
+      "<global>",
+      "table|nil FafOnline_RunningMatch() - the match the player's game crashed in, and whether they can return to it."
+    );
+    static CScrLuaBinder returnToMatch(
+      moho::SCR_UserLuaInitSet(),
+      "FafOnline_ReturnToMatch",
+      &Binding<&ReturnToMatchBody>,
+      nullptr,
+      "<global>",
+      "bool, string FafOnline_ReturnToMatch() - goes back to that match, or says why not."
+    );
+    static CScrLuaBinder putRunningMatch(
+      moho::SCR_UserLuaInitSet(),
+      "FafOnline_PutRunningMatch",
+      &Binding<&PutRunningMatchBody>,
+      nullptr,
+      "<global>",
+      "FafOnline_PutRunningMatch() - not now: the match stays on screen but isn't asked about again."
+    );
+    static CScrLuaBinder giveUpRunningMatch(
+      moho::SCR_UserLuaInitSet(),
+      "FafOnline_GiveUpRunningMatch",
+      &Binding<&GiveUpRunningMatchBody>,
+      nullptr,
+      "<global>",
+      "FafOnline_GiveUpRunningMatch() - the player won't return to that match."
     );
     static CScrLuaBinder hostServerGame(
       moho::SCR_UserLuaInitSet(),
@@ -6651,6 +7026,7 @@ void moho::ONLINE_Shutdown()
   moho::LIBRARY_Shutdown();
   moho::UPDATES_Shutdown();
   if (gService && gService->match != MatchState::Idle && gService->match != MatchState::Failed) {
+    CloseServerMatch(*gService); // the player closed the game: they left, unless the server was gone before
     gService->lobby.SetGameHandler({});
     moho::CFG_ClearLaunchArgs();
     if (!gService->returning || moho::WLD_GetActiveSession() != nullptr) {

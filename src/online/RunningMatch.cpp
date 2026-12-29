@@ -4,13 +4,18 @@
 #include "online/RunningMatch.h"
 
 #include <algorithm>
+#include <chrono>
 #include <cstdlib>
 #include <fstream>
 #include <iterator>
+#include <map>
+#include <mutex>
 #include <system_error>
+#include <thread>
 #include <utility>
 
 #include "online/Json.h"
+#include "platform/FileLock.h"
 
 namespace scfa::online
 {
@@ -38,7 +43,85 @@ namespace scfa::online
       }
       return std::strtoll(member->text.c_str(), nullptr, 10);
     }
+
+    /** The matches this game plays, each by its file (one in a game; several in the tests). */
+    struct HeldMatches
+    {
+      std::mutex lock;
+      std::map<std::filesystem::path, platform::FileLock> files;
+    };
+
+    HeldMatches& Held()
+    {
+      static HeldMatches held;
+      return held;
+    }
+
+    /** Whether another window of the game plays the file's match. The caller holds `held.lock`. */
+    bool PlayedElsewhere(
+      const HeldMatches& held,
+      const std::filesystem::path& file
+    )
+    {
+      if (held.files.contains(file)) {
+        return false;
+      }
+      const std::filesystem::path lock = RunningMatchLockFile(file);
+      std::error_code ignored;
+      return std::filesystem::exists(lock, ignored) && !platform::FileLock::Take(lock);
+    }
+
+    std::expected<void, std::string> WriteMatch(
+      const std::filesystem::path& file,
+      const RunningMatch& match
+    )
+    {
+      std::error_code error;
+      std::filesystem::path part = file;
+      part += ".part";
+      {
+        std::ofstream out(part, std::ios::binary | std::ios::trunc);
+        out << RunningMatchText(match);
+        out.close();
+        if (!out) {
+          std::filesystem::remove(part, error);
+          return std::unexpected(std::string("the file can't be written"));
+        }
+      }
+      std::filesystem::rename(part, file, error); // replaces the previous one
+      if (error) {
+        const std::string why = error.message();
+        std::filesystem::remove(part, error);
+        return std::unexpected(why);
+      }
+      return {};
+    }
+
+    std::optional<RunningMatch> ReadMatch(
+      const std::filesystem::path& file
+    )
+    {
+      std::ifstream in(file, std::ios::binary);
+      if (!in) {
+        return std::nullopt;
+      }
+      const std::string text{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+      auto match = ReadRunningMatchText(text);
+      if (!match) {
+        return std::nullopt;
+      }
+      return std::move(*match);
+    }
   } // namespace
+
+  std::filesystem::path RunningMatchLockFile(
+    const std::filesystem::path& file
+  )
+  {
+    std::filesystem::path lock = file;
+    lock += ".lock";
+    return lock;
+  }
 
   bool RunningMatch::CanReturn() const
   {
@@ -149,49 +232,71 @@ namespace scfa::online
     const RunningMatch& match
   )
   {
-    std::error_code error;
-    std::filesystem::create_directories(file.parent_path(), error);
-    std::filesystem::path part = file;
-    part += ".part";
-    {
-      std::ofstream out(part, std::ios::binary | std::ios::trunc);
-      out << RunningMatchText(match);
-      out.close();
-      if (!out) {
-        std::filesystem::remove(part, error);
-        return std::unexpected(std::string("the file can't be written"));
+    std::error_code ignored;
+    std::filesystem::create_directories(file.parent_path(), ignored);
+    HeldMatches& held = Held();
+    const std::scoped_lock guard(held.lock);
+    if (!held.files.contains(file)) {
+      auto lock = platform::FileLock::Take(RunningMatchLockFile(file));
+      for (int again = 0; !lock && again < 5; ++again) { // another window may only be looking (PlayedElsewhere)
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+        lock = platform::FileLock::Take(RunningMatchLockFile(file));
       }
+      if (!lock) {
+        return std::unexpected(std::string("another window of the game plays a match"));
+      }
+      held.files.emplace(file, std::move(*lock));
     }
-    std::filesystem::rename(part, file, error); // replaces the previous one
-    if (error) {
-      const std::string why = error.message();
-      std::filesystem::remove(part, error);
-      return std::unexpected(why);
-    }
-    return {};
+    return WriteMatch(file, match);
   }
 
   std::optional<RunningMatch> LoadRunningMatch(
     const std::filesystem::path& file
   )
   {
-    std::ifstream in(file, std::ios::binary);
-    if (!in) {
+    HeldMatches& held = Held();
+    const std::scoped_lock guard(held.lock);
+    if (PlayedElsewhere(held, file)) {
       return std::nullopt;
     }
-    const std::string text{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
-    auto match = ReadRunningMatchText(text);
-    if (!match) {
-      return std::nullopt;
-    }
-    return std::move(*match);
+    return ReadMatch(file);
   }
 
   void ForgetRunningMatch(
     const std::filesystem::path& file
   )
   {
+    HeldMatches& held = Held();
+    const std::scoped_lock guard(held.lock);
+    if (PlayedElsewhere(held, file)) {
+      return;
+    }
     std::error_code ignored;
     std::filesystem::remove(file, ignored);
+    held.files.erase(file);
+  }
+
+  void PutRunningMatch(
+    const std::filesystem::path& file
+  )
+  {
+    HeldMatches& held = Held();
+    const std::scoped_lock guard(held.lock);
+    if (PlayedElsewhere(held, file)) {
+      return;
+    }
+    if (auto match = ReadMatch(file); match && !match->put) {
+      match->put = true;
+      (void)WriteMatch(file, *match); // at worst it asks once more
+    }
+  }
+
+  void LetRunningMatchGo(
+    const std::filesystem::path& file
+  )
+  {
+    HeldMatches& held = Held();
+    const std::scoped_lock guard(held.lock);
+    held.files.erase(file);
   }
 } // namespace scfa::online

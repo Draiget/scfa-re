@@ -9,6 +9,7 @@
 #include <string>
 
 #include "online/RunningMatch.h"
+#include "platform/FileLock.h"
 
 namespace
 {
@@ -116,4 +117,68 @@ TEST(
   scfa::online::RunningMatch server;
   server.key = "abc";
   EXPECT_TRUE(server.CanReturn());
+}
+
+TEST(
+  RunningMatch,
+  AnotherWindowsMatchIsLeftAlone
+)
+{
+  const auto file = TestFile("window");
+  ASSERT_TRUE(scfa::online::SaveRunningMatch(file, PeerMatch()));
+  scfa::online::LetRunningMatchGo(file);
+  {
+    // The lock as another window of the game holds it while it plays.
+    const auto other = platform::FileLock::Take(scfa::online::RunningMatchLockFile(file));
+    ASSERT_TRUE(other);
+    EXPECT_FALSE(scfa::online::LoadRunningMatch(file));
+    EXPECT_FALSE(scfa::online::SaveRunningMatch(file, PeerMatch()));
+    scfa::online::PutRunningMatch(file);
+    scfa::online::ForgetRunningMatch(file);
+    EXPECT_TRUE(std::filesystem::exists(file));
+  }
+  // The other window is gone without forgetting its match: it crashed.
+  const auto left = scfa::online::LoadRunningMatch(file);
+  ASSERT_TRUE(left);
+  EXPECT_FALSE(left->put);
+}
+
+TEST(
+  RunningMatch,
+  AMatchIsHeldUntilItIsLetGo
+)
+{
+  const auto file = TestFile("held");
+  const auto lock = scfa::online::RunningMatchLockFile(file);
+  ASSERT_TRUE(scfa::online::SaveRunningMatch(file, PeerMatch()));
+  EXPECT_FALSE(platform::FileLock::Take(lock));
+  EXPECT_TRUE(scfa::online::LoadRunningMatch(file)); // this window's own
+  ASSERT_TRUE(scfa::online::SaveRunningMatch(file, PeerMatch()));
+  scfa::online::LetRunningMatchGo(file);
+  EXPECT_TRUE(platform::FileLock::Take(lock));
+  EXPECT_TRUE(std::filesystem::exists(file));
+
+  ASSERT_TRUE(scfa::online::SaveRunningMatch(file, PeerMatch()));
+  scfa::online::ForgetRunningMatch(file);
+  EXPECT_TRUE(platform::FileLock::Take(lock));
+  EXPECT_FALSE(std::filesystem::exists(file));
+}
+
+TEST(
+  RunningMatch,
+  NotNowIsRemembered
+)
+{
+  const auto file = TestFile("put");
+  scfa::online::PutRunningMatch(file); // nothing there
+  EXPECT_FALSE(std::filesystem::exists(file));
+  ASSERT_TRUE(scfa::online::SaveRunningMatch(file, PeerMatch()));
+  scfa::online::LetRunningMatchGo(file);
+  scfa::online::PutRunningMatch(file);
+  auto expected = PeerMatch();
+  expected.put = true;
+  const auto match = scfa::online::LoadRunningMatch(file);
+  ASSERT_TRUE(match);
+  EXPECT_EQ(*match, expected);
+  EXPECT_TRUE(platform::FileLock::Take(scfa::online::RunningMatchLockFile(file))); // putting it off holds nothing
 }
