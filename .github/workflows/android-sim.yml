@@ -141,6 +141,7 @@ jobs:
         run: |
           chmod +x bin/*
           mkdir -p bin/red
+          sudo install -d -m 1777 /data/local/tmp # Android's folder for temporary files
           {
             bin/scfa-linux-toolchain-check
             bin/scfa_sim_math_tests tests/sim_math/golden.txt
