@@ -1422,10 +1422,10 @@ namespace moho
   );
 
   /**
-   * Added in our engine implementation: `lua_InlineNext`, with `lua_ThreadedDispatch` or `lua_LeanInterpreter`: a
-   * generic `for` over a table takes `next`'s step itself (LuaInlineNextCall).
+   * Added in our engine implementation: `lua_InlineNext`: a generic `for` over a table takes `next`'s step itself
+   * (LuaInlineNextCall). On where games have been played with it: not on ARM64.
    */
-  bool lua_InlineNext = true;
+  bool lua_InlineNext = SCFA_ARCH_X64 != 0 || SCFA_ARCH_X86 != 0;
 
   TConVar<bool> gTConVar_lua_InlineNext(
     "lua_InlineNext",
@@ -1435,10 +1435,10 @@ namespace moho
   );
 
   /**
-   * Added in our engine implementation: `lua_FastBuiltins`, with `lua_LeanInterpreter`: a call of the built-in type,
-   * next, math.floor or math.abs is made in place, without a call frame (LuaInlineBuiltinCall).
+   * Added in our engine implementation: `lua_FastBuiltins`: type, next, math.floor and math.abs run in place, without a
+   * call frame (LuaInlineBuiltinCall). On where games have been played with it: not on ARM64.
    */
-  bool lua_FastBuiltins = true;
+  bool lua_FastBuiltins = SCFA_ARCH_X64 != 0 || SCFA_ARCH_X86 != 0;
 
   TConVar<bool> gTConVar_lua_FastBuiltins(
     "lua_FastBuiltins",
