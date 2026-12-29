@@ -163,6 +163,7 @@ type Seat struct {
 	bridge   *jarBridge
 	channel  *handoff.Channel // a handed-over game's handoff (handoff.go)
 	tokens   func() string    // its player's sign-ins to the stand-in lobby
+	returns  int              // how often its player came back to the match
 
 	// Native mode: what the lobby server said about the peers, and whether the
 	// next game to connect is one coming back (native.go).

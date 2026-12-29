@@ -142,6 +142,14 @@ func (s *Seat) matchFileEnv() string {
 	return "SCFA_ONLINE_RUNNING_MATCH=" + filepath.Join(s.cfg.RunDir, fmt.Sprintf("running-match-%d.json", s.cfg.UID))
 }
 
+// returnLog names the log of a player's nth return to the match: game-2-rejoin.log, game-2-rejoin2.log.
+func returnLog(uid, n int) string {
+	if n > 1 {
+		return fmt.Sprintf("game-%d-rejoin%d.log", uid, n)
+	}
+	return fmt.Sprintf("game-%d-rejoin.log", uid)
+}
+
 // rejoinHandoff starts the game again as a player does after a crash: from its icon, with nothing about the match on
 // the command line. It signs in to the lobby (with a token in a file, in place of the kept sign-in), finds its match
 // in the file its first start wrote, and takes the way back as the launcher's button does (SCFA_ONLINE_AUTOTEST).
@@ -149,6 +157,10 @@ func (s *Seat) rejoinHandoff() error {
 	c, uid := s.cfg, s.cfg.UID
 	s.mu.Lock()
 	tokens := s.tokens
+	if tokens != nil {
+		s.returns++
+	}
+	log := returnLog(uid, s.returns)
 	s.mu.Unlock()
 	if tokens == nil {
 		return fmt.Errorf("player %d was never started", uid)
@@ -160,7 +172,7 @@ func (s *Seat) rejoinHandoff() error {
 	args := c.launchArgs(nil)
 	for i := range args {
 		if args[i] == "/log" && i+1 < len(args) {
-			args[i+1] = filepath.Join(c.RunDir, fmt.Sprintf("game-%d-rejoin.log", uid))
+			args[i+1] = filepath.Join(c.RunDir, log)
 		}
 	}
 	env := append(c.Handoff.Lobby.Env(), s.matchFileEnv(),

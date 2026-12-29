@@ -183,6 +183,9 @@ func TestHandoffRejoinStartsTheGameAsAPlayerDoes(t *testing.T) {
 	if !strings.Contains(second, "game-5-rejoin.log") || !strings.Contains(second, "/title five") {
 		t.Fatalf("second start %s", second)
 	}
+	if returnLog(5, 1) != "game-5-rejoin.log" || returnLog(5, 2) != "game-5-rejoin2.log" {
+		t.Fatal("a second return writes over the first one's log")
+	}
 	env := starts[1]["env"].([]string)
 	tokenFile := ""
 	for _, kv := range env { // the last one wins
