@@ -506,7 +506,8 @@ namespace scfa::remote::client
       return SendServerGameMessage(message);
     };
     (void)mClientManager.CreateLocalClient(playerName, clientIndex, uid, sourceId);
-    mClientManager.SetLoadedHandler([] {
+    mClientManager.SetLoadedHandler([this] {
+      mInterp.OnLoaded();
       const std::uint8_t loaded = static_cast<std::uint8_t>(net::ESeatMessage::Loaded);
       (void)SendServerGameMessage(std::span<const std::uint8_t>(&loaded, 1u));
       scfa::Logf("server driver: loaded; told the server");
