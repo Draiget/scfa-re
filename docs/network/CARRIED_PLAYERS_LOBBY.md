@@ -118,7 +118,7 @@ The simulating program writes the game's replay where the game would have writte
 
 Every game also knows a second simulating PC and goes on with it when its own has been silent for `net_ServerFallbackSeconds`.
 
-A simulating program says that it is ready for the first beat once its own game and every player it carries have come to it and said that they have loaded, or after 180 seconds. A player that comes while the game waits gets it from its start. The lockstep game starts when every simulating program is ready, so the first beat waits for every player as a P2P game does.
+A simulating program says that it is ready for the first beat once its own game and every player it carries have come to it and said that they have loaded, or after 180 seconds. A player that comes while the game waits gets it from its start, and those who have loaded see the notice that the game waits for other players; it names nobody, as such a game isn't told which of the others still load. The lockstep game starts when every simulating program is ready, so the first beat waits for every player as a P2P game does.
 
 ## When something ends
 

@@ -2038,6 +2038,7 @@ namespace scfa::remote::client
   )
   {
     ++mViewsTaken;
+    mClientManager.NoteView(view.beat);
     // Plan WP10.10: this view's bytes by lane, for the network panel and the summary.
     std::array<std::uint64_t, kServerLaneCount> laneBytes{};
     laneBytes[static_cast<std::size_t>(EServerLane::Entities)] = view.own.size() + view.team.size();
