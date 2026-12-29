@@ -3998,6 +3998,32 @@
   },
   {
    "names": [
+    "ren_PipelineHurry"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "when a build starts",
+   "text": "Vulkan on macOS, with `ren_AsyncPipelines`: the thread that builds a pipeline which a draw lacks asks for the class of the frame. Builds from the list of the last games that are under way are lifted to it when a draw lacks a pipeline or the loading screen waits for them. A new thread is below the simulation there, so on a fully busy processor what is drawn for the first time could come later. `0` leaves all of them below, to compare with `ren_PipelineWaitLog`; a load that waits for the list can take longer then. The other systems start these threads as urgent as the simulation, so it changes nothing there",
+   "group": "Renderer and graphics card"
+  },
+  {
+   "names": [
+    "ren_PipelineWaitLog"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "0",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "Direct3D 12 and Vulkan, with `ren_AsyncPipelines`: `1` writes a line to the log for each pipeline that kept a draw out of the picture: the time from the first frame that lacked it to the first that drew with it, how many there were so far, their average and the longest. A draw that nobody asked for during more than a second and 30 frames was out of view: that time isn't counted, and the line says how often it happened. Turned off and on again, it counts anew. To measure in a battle, start a replay with `/nopipelinecache`, `ren_PipelineList 0` and `wld_GraphicsWait 0`: otherwise most pipelines are there before the first step of the game. The longest waits come at the end of the load and hide the others in the average, so turn the log on once the game runs. The system or the driver may keep compiled shaders of its own, so play each setting several times, in turns, and leave out the first run",
+   "group": "Renderer and graphics card"
+  },
+  {
+   "names": [
     "ren_PipelineList"
    ],
    "kind": "console variable",

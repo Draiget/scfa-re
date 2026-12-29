@@ -16,6 +16,7 @@
 #include "scfa/gal/PipelineDefer.h"
 #include "scfa/gal/PipelineDiskCache.h"
 #include "scfa/gal/PipelineList.h"
+#include "scfa/gal/PipelineWaits.h"
 #include "scfa/gal/PlacedResources.h"
 #include "moho/console/CConCommand.h"
 #include "moho/render/ProjectileIconRenderer.h"
@@ -118,6 +119,22 @@ namespace moho
       "frame, and past that 16 build at once (1, the default): a longer frame instead of a black one and units "
       "popping in; 0 lets those draws wait for workers as any other.",
       &scfa::gal::gPipelineSettle
+    );
+
+    /** Added in our engine implementation: `ren_PipelineHurry` (see scfa/gal/PipelineDefer.h). */
+    TConVar<bool> gTConVar_ren_PipelineHurry(
+      "ren_PipelineHurry",
+      "Vulkan on macOS: the build of a pipeline that a draw lacks is as urgent as the frame (1, the default), or below "
+      "the simulation, as a new thread is there (0). Read when a build starts.",
+      &scfa::gal::gPipelineHurry
+    );
+
+    /** Added in our engine implementation: `ren_PipelineWaitLog` (see scfa/gal/PipelineWaits.h). */
+    TConVar<bool> gTConVar_ren_PipelineWaitLog(
+      "ren_PipelineWaitLog",
+      "Direct3D 12 and Vulkan: 1 writes to the log how long each pipeline kept a draw out of the picture, from the "
+      "first frame that lacked it to the first that drew with it, with the average so far; 0 (the default) nothing.",
+      &scfa::gal::gPipelineWaitLog
     );
 
     /** Added in our engine implementation: `ren_PipelineList` (see scfa/gal/PipelineList.h). */
