@@ -475,14 +475,20 @@ namespace moho
       why = "Every PC simulates this game: its players are not the ones the host's choice was made for.";
       return ECarryLaunch::Plain;
     }
-    const std::int32_t uid = mLobby.localUid;
-    const auto token = mPlan.tokens.find(uid);
-    if (token == mPlan.tokens.end() || token->second.empty()) {
+    SCarryPlan plan = mPlan;
+    LuaPlus::LuaObject match = config;
+    std::int32_t uid = mLobby.localUid;
+    if (uid == 0 && plan.simulating.size() == 1u && !plan.Carries()) {
+      match = WithLonePlayersId(config, plan); // a skirmish lobby's player
+      uid = plan.simulating.front().uid;
+    }
+    const auto token = plan.tokens.find(uid);
+    if (token == plan.tokens.end() || token->second.empty()) {
       why = "This game was told no seat for its player in a game with carried players.";
       return ECarryLaunch::Failed;
     }
-    const auto endpoint = [this, uid](const std::int32_t host) -> std::string {
-      const std::uint16_t port = mPlan.PortOf(host);
+    const auto endpoint = [this, uid, &plan](const std::int32_t host) -> std::string {
+      const std::uint16_t port = plan.PortOf(host);
       if (host == uid) {
         return SIMULATE_OwnEndpoint(port, false);
       }
@@ -492,11 +498,11 @@ namespace moho
     SSimulateLaunch launch;
     launch.uid = uid;
     launch.token = token->second;
-    launch.simulating = mPlan.Simulates(uid);
-    launch.tunnel = mPlan.tunnel;
-    launch.hostUid = mPlan.HostOf(uid);
+    launch.simulating = plan.Simulates(uid);
+    launch.tunnel = plan.tunnel;
+    launch.hostUid = plan.HostOf(uid);
     launch.join = endpoint(launch.hostUid);
-    if (const std::int32_t second = mPlan.SecondHostOf(uid); second != 0 && second != uid) {
+    if (const std::int32_t second = plan.SecondHostOf(uid); second != 0 && second != uid) {
       launch.secondUid = second;
       launch.fallback = endpoint(second);
     }
@@ -520,9 +526,9 @@ namespace moho
       return true;
     };
     if (launch.simulating) {
-      launch.listen = SIMULATE_OwnEndpoint(mPlan.PortOf(uid), true);
-      launch.matchText = CarryMatchText(config, mLobby.hostedTime, mPlan);
-      for (const SCarryPlanHost& host : mPlan.simulating) {
+      launch.listen = SIMULATE_OwnEndpoint(plan.PortOf(uid), true);
+      launch.matchText = CarryMatchText(match, mLobby.hostedTime, plan);
+      for (const SCarryPlanHost& host : plan.simulating) {
         if (host.uid != uid && !keepLink(host.uid, "simulates too")) {
           return ECarryLaunch::Failed;
         }
@@ -535,8 +541,8 @@ namespace moho
       // PC's to each carried one. A carried PC closes its other links as it launches, so the link of a simulating PC
       // that serves it neither first nor second may be gone by now: the launch goes on without it.
       if (launch.simulating) {
-        for (const SCarryAssignment& entry : mPlan.carried) {
-          const bool serves = mPlan.HostOf(entry.uid) == uid || mPlan.SecondHostOf(entry.uid) == uid;
+        for (const SCarryAssignment& entry : plan.carried) {
+          const bool serves = plan.HostOf(entry.uid) == uid || plan.SecondHostOf(entry.uid) == uid;
           if (!keepLink(entry.uid, "is carried")) {
             if (serves) {
               return ECarryLaunch::Failed;

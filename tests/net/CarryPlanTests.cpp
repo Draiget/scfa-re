@@ -597,6 +597,36 @@ TEST(
   EXPECT_NE(text.find("MatchTokens = {['11']='aa',['13']='cc',}\n"), std::string::npos) << text;
 }
 
+// The only player of a skirmish lobby has the id 0, which a simulating program takes for nobody.
+TEST(
+  CarryMatch,
+  ASkirmishsOnlyPlayerHasAnIdInItsMatchFile
+)
+{
+  LuaPlus::LuaObject config = NewTable();
+  LuaPlus::LuaObject players = NewTable();
+  for (int slot = 1; slot <= 2; ++slot) {
+    LuaPlus::LuaObject player = NewTable();
+    player.SetString("OwnerID", "0"); // the computer player has its host's
+    player.SetBoolean("Human", slot == 1);
+    players.SetObject(slot, player);
+  }
+  config.SetObject("PlayerOptions", players);
+  SCarryPlan plan;
+  plan.simulating = {{0, 27351}};
+  plan.tokens = {{0, "aa"}};
+
+  const LuaPlus::LuaObject match = moho::WithLonePlayersId(config, plan);
+  EXPECT_EQ(plan.HostOf(1), 1);
+  EXPECT_EQ(plan.PortOf(1), 27351);
+  EXPECT_EQ(
+    moho::LuaSourceText(match),
+    "{['PlayerOptions']={[1]={['Human']=true,['OwnerID']='1',},[2]={['Human']=false,['OwnerID']='1',},},}"
+  );
+  EXPECT_NE(moho::CarryMatchText(match, 1, plan).find("MatchTokens = {['1']='aa',}\n"), std::string::npos);
+  EXPECT_NE(moho::LuaSourceText(config).find("['OwnerID']='0'"), std::string::npos) << "the lobby's own stays";
+}
+
 namespace
 {
   struct Counted final : moho::IMessageReceiver
