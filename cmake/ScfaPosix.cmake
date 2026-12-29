@@ -1256,7 +1256,7 @@ add_test(NAME core_first_report_name COMMAND scfa_core_tests
 add_executable(scfa_netcore_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/netcore/NetCoreTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/netcore/NetStampTests.cpp")
 target_link_libraries(scfa_netcore_tests PRIVATE scfa_sim gtest_main)
-add_test(NAME netcore COMMAND scfa_netcore_tests /rejoinkeyfile "${CMAKE_CURRENT_BINARY_DIR}/rejoin_test_seat.key")
+add_test(NAME netcore COMMAND scfa_netcore_tests /rejoinoffer /rejoinkeyfile "${CMAKE_CURRENT_BINARY_DIR}/rejoin_test_seat.key")
 
 # The touch controls' gestures and the touch scheme Griff's rules (issue #480), as tests/CMakeLists.txt builds them on
 # Windows; no engine, SDL or system needed, so CI's Linux job runs them.

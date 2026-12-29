@@ -374,19 +374,25 @@ void CPeerFeatures::OfferRejoinToLauncher(
   CClientManagerImpl& manager
 )
 {
-  // A game coming back makes none: its launcher has one from the first start.
+  if (manager.mLocalClient == nullptr || (manager.mRejoinFeed != nullptr && manager.mRejoinFeed->CatchingUp())) {
+    return;
+  }
+  const int players =
+    1 + static_cast<int>(std::ranges::count_if(manager.mClients, [&manager](const CClientBase* const client) {
+    return IsOtherPlayer(manager, client);
+  }));
+  // With no other player left there is nobody to come back to.
   if (
-    mRejoinOffered || !EveryoneSupports(manager, EPeerFeature::Rejoin) ||
-    !CFG_GetArgOption(scfa::StrArg{"/rejoinoffer"}, 0u, nullptr) ||
-    CFG_GetArgOption(scfa::StrArg{"/rejoin"}, 0u, nullptr)
+    players == mRejoinOffered || players < 2 || !CFG_GetArgOption(scfa::StrArg{"/rejoinoffer"}, 0u, nullptr) ||
+    !EveryoneSupports(manager, EPeerFeature::Rejoin)
   ) {
     return;
   }
-  mRejoinOffered = true;
+  mRejoinOffered = players;
 
   fa::string seats;
   for (const CClientBase* const client : manager.mClients) {
-    if (client != nullptr) {
+    if (client == manager.mLocalClient || IsOtherPlayer(manager, client)) {
       if (!seats.empty()) {
         seats = seats + ",";
       }

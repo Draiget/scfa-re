@@ -8,6 +8,7 @@
 #include "moho/net/CClientManagerImpl.h"
 #include "moho/net/CMessage.h"
 #include "moho/net/CMessageStream.h"
+#include "moho/net/CNetClient.h"
 #include "moho/net/Common.h"
 #include "moho/net/EClientMsg.h"
 #include "moho/net/ECmdStreamOp.h"
@@ -29,6 +30,7 @@
 #include <stdexcept>
 #include <string>
 #include <utility>
+#include <vector>
 
 namespace
 {
@@ -50,6 +52,21 @@ namespace
 
   class QuietUi final : public moho::IClientMgrUIInterface
   {};
+
+  // Keeps what a launcher is told about coming back.
+  class OfferUi final : public moho::IClientMgrUIInterface
+  {
+  public:
+    std::vector<std::string> offers;
+
+    void NoteRejoinOffer(
+      const fa::string& localSource,
+      const fa::string& seats
+    ) override
+    {
+      offers.push_back(Str(localSource) + ": " + Str(seats));
+    }
+  };
 
   // A link that counts what is sent over it.
   class CountingLink final : public moho::INetConnection
@@ -294,6 +311,50 @@ TEST(
   std::unique_ptr<moho::CClientManagerImpl> server(moho::CLIENT_CreateClientManager(0, nullptr, 0, false));
   EXPECT_TRUE(server->mPeerFeatures->EveryoneSupports(*server, feature));
   EXPECT_FALSE(server->mPeerFeatures->EveryPlayerSupports(*server, feature));
+}
+
+// Added for the way back after a crash (issue #275): the launcher only knows who still plays from the game, as FAF's
+// server doesn't tell it who left a running match. A returning game that asks one who has left waits for nothing.
+TEST(
+  NetCore,
+  TheLauncherHearsWhoStillPlaysWheneverSomeoneLeaves
+)
+{
+  if (!moho::CFG_GetArgOption("/rejoinoffer", 0, nullptr)) {
+    GTEST_SKIP() << "run with /rejoinoffer, as ctest does";
+  }
+  CountingLink links[2];
+  OfferUi ui;
+  const std::unique_ptr<moho::CClientManagerImpl> manager(moho::CLIENT_CreateClientManager(3, nullptr, 0, true));
+  manager->mInterface = &ui;
+  manager->CreateNetClient("first", 0, 101, 0, &links[0]);
+  manager->CreateLocalClient("local", 1, 102, 1);
+  manager->CreateNetClient("last", 2, 103, 2, &links[1]);
+  const auto announce = [&manager](const int client) {
+    moho::CMessage message(moho::EClientMsg::CLIMSG_PeerFeatures);
+    moho::CMessageStream stream(message);
+    moho::WritePeerAnnouncement(stream, moho::PeerFeatureBit(moho::EPeerFeature::Rejoin));
+    manager->mPeerFeatures->Receive(*manager, static_cast<moho::CNetClient&>(*manager->mClients[client]), message);
+  };
+
+  announce(0);
+  EXPECT_TRUE(ui.offers.empty()); // the last player's engine may not take anyone back
+  announce(2);
+  EXPECT_EQ(ui.offers, (std::vector<std::string>{"1: 101=0,102=1,103=2"}));
+  manager->mPeerFeatures->OfferRejoinToLauncher(*manager);
+  EXPECT_EQ(ui.offers.size(), 1u); // nothing new
+
+  manager->mClients[0]->mEjectPending = true;
+  manager->mPeerFeatures->OfferRejoinToLauncher(*manager);
+  ASSERT_EQ(ui.offers.size(), 2u);
+  EXPECT_EQ(ui.offers.back(), "1: 102=1,103=2");
+  manager->mClients[0]->mEjected = true;
+  manager->mPeerFeatures->OfferRejoinToLauncher(*manager);
+  EXPECT_EQ(ui.offers.size(), 2u); // the same player, now out for good
+
+  manager->mClients[2]->mEjected = true;
+  manager->mPeerFeatures->OfferRejoinToLauncher(*manager);
+  EXPECT_EQ(ui.offers.size(), 2u); // nobody is left to come back to
 }
 
 // A player who leaves closes every link. The others then send no more beats, and the player's own game still has to

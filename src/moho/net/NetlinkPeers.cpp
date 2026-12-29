@@ -323,6 +323,12 @@ namespace moho
         mLocalId = id;
       }
 
+      std::int64_t LocalId()
+      {
+        std::lock_guard lock(mMutex);
+        return mLocalId;
+      }
+
       // The launcher's IceServers: a list of {urls, username, credential}, or
       // the API's session object holding one under "servers" or "iceServers".
       void SetIceServers(
@@ -703,6 +709,11 @@ namespace moho
   )
   {
     return Links().Reconnect(id, choice);
+  }
+
+  std::int64_t NETLINK_LocalId()
+  {
+    return Links().LocalId();
   }
 
   SNetlinkSnapshot NETLINK_GetSnapshot()

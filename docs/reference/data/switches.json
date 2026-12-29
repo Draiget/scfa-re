@@ -10083,7 +10083,7 @@
    "default": "off",
    "startup": "startup flag",
    "applies": "next game",
-   "text": "A launcher passes this to hear `RejoinOffer <own source> <playerId=source,...> <seconds>` over GPGNet once every player has announced rejoin (#275), which is what it needs to start the game with `/rejoin` after a crash. The seconds are how long the match waits for one player, all absences together (the lobby option `ScfaRejoinWait`); 0: no such limit, the disconnection delay decides."
+   "text": "A launcher passes this to hear `RejoinOffer <own source> <playerId=source,...> <seconds>` over GPGNet once every player has announced rejoin (#275), which is what it needs to start the game with `/rejoin` after a crash. The seconds are how long the match waits for one player, all absences together (the lobby option `ScfaRejoinWait`); 0: no such limit, the disconnection delay decides. The game sends it again, naming only the players still in the match, whenever one leaves, and a game started with `/rejoin` sends it once it is back in play."
   },
   {
    "names": [

@@ -86,6 +86,9 @@ namespace moho
   class CLauncherLink;
   struct SNetCommandArg;
 
+  // This player's own id, from the launcher's CreateLobby; 0 before that. Any thread.
+  [[nodiscard]] std::int64_t NETLINK_LocalId();
+
   // Closes every link (launcher link shut down).
   void NETLINK_Shutdown();
   // Ends the WebRTC library's threads. Once, when the program ends, after NETLINK_Shutdown.

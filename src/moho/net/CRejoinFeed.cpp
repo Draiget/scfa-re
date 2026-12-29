@@ -12,6 +12,7 @@
 #include <cstring>
 #include <filesystem>
 #include <mutex>
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -38,6 +39,7 @@
 #include "INetConnector.h"
 #include "IMessageReceiver.h"
 #include "NetConVars.h"
+#include "NetlinkPeers.h"
 #include "PeerFeatures.h"
 #include "NetMessageRanges.h"
 #include "moho/misc/CSaveGameRequestImpl.h"
@@ -1034,6 +1036,7 @@ namespace
     ) override
     {
       mHeard = true;
+      mConnected = mConnected || message->GetType().raw() == std::to_underlying(EMatchLobbyMsg::LOBMSG_ConnMade);
       constexpr std::size_t kMessageCost = 64u; // a held message costs more than its bytes
       mTaken += static_cast<std::size_t>(message->mBuff.Size()) + kMessageCost;
       if (mTaken > kMaxPeerBytes) {
@@ -1079,6 +1082,10 @@ namespace
       }
       if (IsPeerMessage(*message, EPeerMessageKind::TakeoverRoster)) {
         mRoster.assign(message->mBuff.start_ + 3 + kKindBytes, message->mBuff.start_ + 3 + message->GetMessageSize());
+        return;
+      }
+      if (IsPeerMessage(*message, EPeerMessageKind::RejoinLeft)) {
+        mLeft.assign(message->mBuff.start_ + 3 + kKindBytes, message->mBuff.start_ + 3 + message->GetMessageSize());
         return;
       }
       if (IsPeerMessage(*message, EPeerMessageKind::RejoinInfo)) {
@@ -1128,6 +1135,15 @@ namespace
     {
       return mRefused;
     }
+    /// Whether this peer said that the client on that seat has left the game. An older build never says.
+    [[nodiscard]] bool SaysLeft(
+      const int seat
+    ) const
+    {
+      return std::ranges::contains(mLeft, seat, [](const char byte) {
+        return static_cast<int>(static_cast<std::uint8_t>(byte));
+      });
+    }
     /// It sent more than any game holds.
     [[nodiscard]] bool TooMuch() const
     {
@@ -1147,6 +1163,11 @@ namespace
     {
       return mRefusal;
     }
+    /// Its link has come up.
+    [[nodiscard]] bool Connected() const
+    {
+      return mConnected;
+    }
     [[nodiscard]] bool Heard() const
     {
       return mHeard;
@@ -1164,6 +1185,7 @@ namespace
     std::vector<char> mRecording;
     std::vector<char> mKeyframe;
     std::vector<char> mRoster;
+    std::vector<char> mLeft;
     std::vector<CMessage> mHeld;
     std::int32_t mRecordingSize{0};
     std::size_t mTaken{0};
@@ -1171,6 +1193,7 @@ namespace
     bool mReported{false};
     bool mRefused{false};
     bool mHeard{false};
+    bool mConnected{false};
     ERejoinRefusal mRefusal{ERejoinRefusal::Key};
     INetConnection* mLink{nullptr};
     int mLocalSource{-1};
@@ -1615,6 +1638,17 @@ namespace
       }
       SendBacklogBytes(peer, static_cast<std::uint8_t>(client->GetIndex()), bytes.data(), bytes.size());
     }
+
+    // Its launcher may still count on a player who has left meanwhile, and nobody would answer for that one.
+    CMessage left(EClientMsg::CLIMSG_PeerFeatures);
+    CMessageStream leftStream(left);
+    leftStream.Write(std::to_underlying(EPeerMessageKind::RejoinLeft));
+    for (const CClientBase* const client : manager.mClients) {
+      if (client != &peer && (client->mEjected || client->mEjectPending)) {
+        leftStream.Write(static_cast<std::uint8_t>(client->GetIndex()));
+      }
+    }
+    peer.Process(left);
 
     CMessage info(EClientMsg::CLIMSG_PeerFeatures);
     CMessageStream infoStream(info);
@@ -2254,6 +2288,9 @@ namespace
   struct SSetupPeer
   {
     int source{-1};
+    // Who it is, when the launcher named a player rather than an address.
+    std::optional<std::int32_t> player;
+    bool asked{false};
     u_long address{0};
     u_short port{0};
     INetConnection* link{nullptr};
@@ -2262,7 +2299,7 @@ namespace
 
   struct SSetup
   {
-    // The first holds the recording this client asks for.
+    // Once one is asked, the first holds the recording this client asks for.
     std::vector<std::unique_ptr<SSetupPeer>> list;
     INetConnector* connector{nullptr};
     int localSource{0};
@@ -2288,6 +2325,71 @@ namespace
     }
     sSetup->connector->Destroy();
     sSetup.reset();
+  }
+
+  /**
+   * Asks each peer for the seat as its link comes up, the first of them also for the recording: a player who has left
+   * the game since never answers, and must not be the one who was asked for that.
+   */
+  void AskPeers(
+    SSetup& setup
+  )
+  {
+    auto& list = setup.list;
+    for (std::size_t index = 0; index < list.size(); ++index) {
+      if (list[index]->asked || !list[index]->receiver.Connected()) {
+        continue;
+      }
+      const bool first = std::ranges::none_of(list, &SSetupPeer::asked);
+      SSetupPeer& peer = *list[index];
+      peer.asked = true;
+
+      CMessage request(EClientMsg::CLIMSG_PeerFeatures);
+      CMessageStream stream(request);
+      stream.Write(std::to_underlying(EPeerMessageKind::RejoinInfo));
+      if (setup.takeover) {
+        stream.Write(first ? kTakeoverWithRecording : kTakeoverWithoutRecording);
+        stream.Write(static_cast<std::uint8_t>(setup.localSource));
+      } else {
+        stream.Write(first ? kRequestWithRecording : kRequestWithoutRecording);
+      }
+      const std::string buildId = net_RejoinKeyframes != 0 ? KeyframeBuildId() : std::string{};
+      stream.Write(buildId.c_str(), buildId.size() + 1u);
+      NetDataSpan span{
+        reinterpret_cast<std::uint8_t*>(request.mBuff.start_),
+        reinterpret_cast<std::uint8_t*>(request.mBuff.end_),
+      };
+      peer.link->Write(&span);
+      if (first) {
+        std::swap(list[0], list[index]);
+      }
+    }
+  }
+
+  /// Takes a peer that hasn't reported off the list when all the others have, and each says it has left the game.
+  void DropPeersThatLeft(
+    SSetup& setup
+  )
+  {
+    auto& list = setup.list;
+    for (std::size_t index = 1; index < list.size();) {
+      SSetupPeer& peer = *list[index];
+      // Another silent one counts only if the player with the recording says that one has left too.
+      const bool left =
+        !peer.receiver.Reported() && std::ranges::all_of(list, [&](const std::unique_ptr<SSetupPeer>& other) {
+        return other.get() == &peer ||
+          (other->receiver.Reported() ? other->receiver.SaysLeft(peer.source)
+                                      : list.front()->receiver.SaysLeft(other->source));
+      });
+      if (!left) {
+        ++index;
+        continue;
+      }
+      scfa::Logf("REJOIN: the player of seat %d has left the game; going on without that answer", peer.source);
+      peer.receiver.RemoveAllLinkages();
+      peer.link->ScheduleDestroy();
+      list.erase(list.begin() + static_cast<std::ptrdiff_t>(index));
+    }
   }
 } // namespace
 
@@ -2356,7 +2458,9 @@ static std::expected<void, fa::string> BeginSetup(
     // In native mode the launcher knows players, not the addresses the game gives their links.
     std::string address = entry.substr(0, equals);
     if (!address.empty() && address.find_first_not_of("0123456789") == std::string::npos) {
-      address = scfa::netlink::EngineAddressText(std::atoll(address.c_str()));
+      const std::int64_t player = std::atoll(address.c_str());
+      peer->player = static_cast<std::int32_t>(player);
+      address = scfa::netlink::EngineAddressText(player);
     }
     if (!NET_GetAddrInfo(address.c_str(), 0, false, peer->address, peer->port) || peer->port == 0) {
       return refuse("A peer's address could not be read.");
@@ -2374,8 +2478,8 @@ static std::expected<void, fa::string> BeginSetup(
   }
 
   // Nothing is known about the game until the first peer has said it.
-  for (std::size_t index = 0; index < setup->list.size(); ++index) {
-    SSetupPeer& peer = *setup->list[index];
+  for (const auto& entry : setup->list) {
+    SSetupPeer& peer = *entry;
     peer.link = setup->connector->Connect(peer.address, peer.port);
     // A peer of another build sends no save, and keeps to its own 32 packets.
     WidenRejoinLink(peer.link);
@@ -2384,23 +2488,6 @@ static std::expected<void, fa::string> BeginSetup(
     dispatcher->PushReceiver(MSGTYPE_SimBase, MSGTYPE_SimEnd, &peer.receiver);
     dispatcher->PushReceiver(MSGTYPE_ClientBase, MSGTYPE_ClientEnd, &peer.receiver);
     dispatcher->PushReceiver(MSGTYPE_MatchLobbyBase, MSGTYPE_MatchLobbyEnd, &peer.receiver);
-
-    CMessage request(EClientMsg::CLIMSG_PeerFeatures);
-    CMessageStream stream(request);
-    stream.Write(std::to_underlying(EPeerMessageKind::RejoinInfo));
-    if (setup->takeover) {
-      stream.Write(index == 0 ? kTakeoverWithRecording : kTakeoverWithoutRecording);
-      stream.Write(static_cast<std::uint8_t>(localSource));
-    } else {
-      stream.Write(index == 0 ? kRequestWithRecording : kRequestWithoutRecording);
-    }
-    const std::string buildId = net_RejoinKeyframes != 0 ? KeyframeBuildId() : std::string{};
-    stream.Write(buildId.c_str(), buildId.size() + 1u);
-    NetDataSpan span{
-      reinterpret_cast<std::uint8_t*>(request.mBuff.start_),
-      reinterpret_cast<std::uint8_t*>(request.mBuff.end_),
-    };
-    peer.link->Write(&span);
   }
 
   constexpr std::chrono::seconds kWait{90};
@@ -2455,6 +2542,9 @@ fa::auto_ptr<SWldSessionInfo> moho::REJOIN_PollSetup(
     setup.reportedAt = now;
     CMessage report = MakeStatusMessage(ERejoinStage::Transfer, list.front()->receiver.RecordingProgress());
     for (const auto& peer : list) {
+      if (!peer->asked) {
+        continue;
+      }
       NetDataSpan span{
         reinterpret_cast<std::uint8_t*>(report.mBuff.start_),
         reinterpret_cast<std::uint8_t*>(report.mBuff.end_),
@@ -2464,6 +2554,11 @@ fa::auto_ptr<SWldSessionInfo> moho::REJOIN_PollSetup(
   }
 
   connector->Pull();
+  AskPeers(setup);
+  // Who has left a game with carried players comes with its roster.
+  if (!setup.takeover) {
+    DropPeersThatLeft(setup);
+  }
   connector->Push();
   bool complete = true;
   for (const auto& peer : list) {
@@ -2716,14 +2811,20 @@ fa::auto_ptr<SWldSessionInfo> moho::REJOIN_PollSetup(
         peer = entry.get();
       }
     }
+    // The players' own ids, as the lobby would have given them; the launcher knows the players by them.
     if (client == localSource) {
-      manager->CreateLocalClient(name, client, client, static_cast<std::uint32_t>(client));
+      const std::int64_t own = list.front()->player ? NETLINK_LocalId() : 0;
+      manager->CreateLocalClient(
+        name, client, own != 0 ? static_cast<std::int32_t>(own) : client, static_cast<std::uint32_t>(client)
+      );
     } else if (peer != nullptr) {
       auto* const dispatcher = static_cast<CMessageDispatcher*>(peer->link);
       dispatcher->RemoveReceiver(MSGTYPE_SimBase, MSGTYPE_SimEnd, &peer->receiver);
       dispatcher->RemoveReceiver(MSGTYPE_ClientBase, MSGTYPE_ClientEnd, &peer->receiver);
       dispatcher->RemoveReceiver(MSGTYPE_MatchLobbyBase, MSGTYPE_MatchLobbyEnd, &peer->receiver);
-      manager->CreateNetClient(name, client, client, static_cast<std::uint32_t>(client), peer->link);
+      manager->CreateNetClient(
+        name, client, peer->player.value_or(client), static_cast<std::uint32_t>(client), peer->link
+      );
     } else {
       manager->CreateNullClient(name, client, client, static_cast<std::uint32_t>(client));
     }

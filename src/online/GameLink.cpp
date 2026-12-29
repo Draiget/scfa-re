@@ -5,6 +5,7 @@
 
 #include "online/GameLink.h"
 
+#include <algorithm>
 #include <cmath>
 
 #include "online/ReturnPlan.h"
@@ -211,6 +212,12 @@ namespace scfa::online
     } else if (const auto places = ReadRejoinOffer(message)) {
       mNotes.source = places->own;
       mPlaces = places->players;
+      // The lobby server says nothing about a player who leaves a running match, but the game does.
+      if (!mPlaces.empty()) {
+        std::erase_if(mNotes.peers, [this](const RunningMatchPeer& peer) {
+          return !std::ranges::contains(mPlaces, peer.id, &std::pair<std::int64_t, int>::first);
+        });
+      }
       for (RunningMatchPeer& peer : mNotes.peers) {
         for (const auto& [id, place] : mPlaces) {
           if (id == peer.id) {

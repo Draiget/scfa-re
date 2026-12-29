@@ -64,7 +64,7 @@ namespace scfa::online
       if (arg == "/rejoin") {
         return 3;
       }
-      return arg == "/nativenetrelay" || arg == "/rejoinoffer" ? 0 : -1;
+      return arg == "/nativenetrelay" ? 0 : -1;
     }
   } // namespace
 

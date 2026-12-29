@@ -157,6 +157,8 @@ namespace moho
     TakeoverAdmit = 13,
     /// Issue #725, to the player taking the seat, with the save: `CClientManagerImpl::WriteTakeoverRoster`.
     TakeoverRoster = 14,
+    /// To a client taking its seat back, before `RejoinInfo`: the clients that have left the game, one `uint8` each.
+    RejoinLeft = 15,
   };
 
   /// Why a client can't have its seat back. Sent as a byte, so values never change.
@@ -282,6 +284,13 @@ namespace moho
      */
     float NoteAway(int clientIndex, bool away, float quietSeconds, std::chrono::steady_clock::time_point now);
 
+    /**
+     * Once every player has announced rejoin: tells a launcher that asked (`/rejoinoffer`) who plays on which seat, and
+     * again when one of them leaves. A client taking its seat back tells it once it is back in play. Each beat calls
+     * it.
+     */
+    void OfferRejoinToLauncher(CClientManagerImpl& manager);
+
     /// What this client announces, for this session's switches.
     [[nodiscard]] static std::uint64_t LocalMask(const CClientManagerImpl& manager);
 
@@ -309,12 +318,10 @@ namespace moho
 
     void SendKeyTo(CClientManagerImpl& manager, CNetClient& peer);
 
-    /// Once every player has announced rejoin: tells a launcher that asked (`/rejoinoffer`).
-    void OfferRejoinToLauncher(CClientManagerImpl& manager);
-
     std::vector<SPeer> mPeers;
     /// The features `Announce` has told the peers; none with net_PeerFeatures off.
     std::uint64_t mAnnouncedMask{0};
-    bool mRejoinOffered{false};
+    /// How many players the launcher was last told of, this one included. They only ever get fewer.
+    int mRejoinOffered{0};
   };
 } // namespace moho

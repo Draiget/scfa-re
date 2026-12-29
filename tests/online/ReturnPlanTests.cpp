@@ -282,6 +282,7 @@ TEST(
     "/numgames",
     "12",
     "/nativenet",
+    "/rejoinoffer",
     "/rejoinkeyfile",
     "C:/keys/seat_51_2.key",
     "/savereplay",
@@ -458,6 +459,12 @@ TEST(
   EXPECT_TRUE(std::ranges::none_of(ends.lobby, [](const std::string& sent) {
     return sent.starts_with("RejoinOffer");
   }));
+
+  // Al left the running match: only the game tells. A return doesn't wait for an answer from that player.
+  link.FromGame({"RejoinOffer", {LinkArg::Str("1"), LinkArg::Str("2=1,3=2"), LinkArg::Str("300")}});
+  notes = link.Notes();
+  ASSERT_EQ(notes.peers.size(), 1u);
+  EXPECT_EQ(notes.peers[0], (RunningMatchPeer{3, "Cy", 2, true, false}));
 
   // Connected again by the lobby: the seat is still known.
   link.FromLobby(Json(R"({"command":"ConnectToPeer","target":"game","args":["Cy",3,true]})"));
