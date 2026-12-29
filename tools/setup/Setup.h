@@ -129,6 +129,8 @@ namespace scfa::setup
   {
     /** GitHub's API for this repository's releases. */
     std::string githubApi = "https://api.github.com/repos/Draiget/scfa-re";
+    /** The same releases' download links, which answer when the API refuses (it allows few calls per network). */
+    std::string githubDownloads = "https://github.com/Draiget/scfa-re/releases";
     /** The key a release.json's signature must check against. */
     moho::Ed25519Key releaseKey = moho::kReleaseSigningKey;
     /** How patient downloads are. */
