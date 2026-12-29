@@ -131,6 +131,9 @@ namespace moho
     std::shared_ptr<scfa::gal::GpuBuffer> mSkyView;
     std::shared_ptr<scfa::gal::GpuBuffer> mNoise;
     std::shared_ptr<scfa::gal::GpuBuffer> mHorizon;
-    bool mHorizonValid = false; // mHorizon holds the sky of a frame the computed sky was drawn in
+    std::vector<std::uint8_t> mHorizonFor; // the constants it was worked out with, without the camera and the time
+    float mHorizonPlace[2]{};              // where the camera stood on the map then, km
+    float mHorizonSeconds = 0.0f;          // and the clouds' time
+    bool mHorizonValid = false;            // mHorizon holds the sky of a frame the computed sky was drawn in
   };
 } // namespace moho

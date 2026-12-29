@@ -6120,6 +6120,19 @@
   },
   {
    "names": [
+    "ren_SkySimHorizonEvery"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "50",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "`ren_SkySim`: the colours of the horizon all round, which the distance haze of `ren_Atmosphere` takes, are worked out again every this many milliseconds of game time while clouds move over it, and at once when the light changes or the camera moves by a unit; without clouds they stay until the light changes. 0 works them out every frame",
+   "group": "Sky, fog and weather"
+  },
+  {
+   "names": [
     "ren_SkySimRows"
    ],
    "kind": "console variable",

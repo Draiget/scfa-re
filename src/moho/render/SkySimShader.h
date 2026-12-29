@@ -13,8 +13,8 @@
 //  - `MultiScatterCS` (once per device): the light that reaches a point after scattering more than once, per height
 //    and sun zenith angle, as the geometric series of the second order (Hillaire's isotropic approximation).
 //  - `SkyViewCS` (when the sun moves): the sky's light per view zenith angle and azimuth from the sun, marched once.
-//  - `HorizonCS` (each frame the sky is drawn): the sky just over the horizon in 32 directions, as `SkyPS` shows it,
-//    for the atmosphere's distance haze.
+//  - `HorizonCS` (when the light changes, every 50 ms under clouds): the sky just over the horizon in 32
+//    directions, as `SkyPS` shows it, for the atmosphere's distance haze.
 //  - `SkyVS`/`SkyPS`: per pixel, the sky-view table along the pixel's direction, the sun's disc, a brightness that
 //    puts the zenith at the map's own sky colour, and a tint towards the map's sky and horizon colours.
 // Tables are structured buffers of float4 read with manual bilinear filtering.

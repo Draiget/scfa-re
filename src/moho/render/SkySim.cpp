@@ -7,6 +7,8 @@
 #include <cmath>
 #include <cstdint>
 #include <cstring>
+#include <iterator>
+#include <span>
 #include <string>
 
 #include "scfa/core/utils/Logging.h"
@@ -108,6 +110,13 @@ namespace moho
       "ren_Clouds: 1 (the default) marches the clouds at half resolution and blends them up (a quarter of the cost), "
       "0 marches every pixel.",
       &ren_CloudsHalf
+    );
+    int ren_SkySimHorizonEvery = 50;
+    TConVar<int> gTConVar_ren_SkySimHorizonEvery(
+      "ren_SkySimHorizonEvery",
+      "ren_SkySim: the colours of the horizon for the distance haze are worked out again every this many milliseconds "
+      "while clouds move over it (50 the default, 0 every frame), and at once when the light or the place changes.",
+      &ren_SkySimHorizonEvery
     );
     TConVar<int> gTConVar_ren_CloudsQuads(
       "ren_CloudsQuads",
@@ -388,6 +397,7 @@ namespace moho
         mSkyView = table("SkySimSkyView", kSkyViewWidth * kSkyViewHeight);
         mNoise = table("SkySimNoise", kNoiseSize * kNoiseSize * kNoiseSize);
         mHorizon = table("SkySimHorizon", kHorizonBins);
+        mHorizonFor.clear();
       }
       mSupported = mTransmittanceProgram != nullptr && mMultiScatterProgram != nullptr && mSkyViewProgram != nullptr &&
         mSkyProgram != nullptr && mNoiseProgram != nullptr && mCloudsProgram != nullptr && mTransmittance != nullptr &&
@@ -573,9 +583,24 @@ namespace moho
     const auto* const bytes = reinterpret_cast<const std::uint8_t*>(&constants);
     mLastConstants.assign(bytes, bytes + sizeof(constants));
 
-    // The horizon all round, for the atmosphere's distance haze: one small dispatch with the same constants.
-    mHorizonValid = false;
-    if (mHorizonProgram != nullptr && mHorizon != nullptr) {
+    // The horizon all round, for the atmosphere's distance haze: one small dispatch with the same constants. Without
+    // clouds it stays as it is until the light changes; clouds drift slowly over it, and look different from elsewhere.
+    mHorizonValid = mHorizonProgram != nullptr && mHorizon != nullptr;
+    SkySimConstants look = constants;
+    look.inverseViewProjection = {};
+    std::fill(std::begin(look.viewRect), std::end(look.viewRect), 0.0f);
+    look.output[2] = 0.0f;
+    std::fill_n(look.world, 3, 0.0f);
+    const auto* const lookBytes = reinterpret_cast<const std::uint8_t*>(&look);
+    const bool sameLook = std::ranges::equal(mHorizonFor, std::span(lookBytes, sizeof(look)));
+    const float moved = std::hypot(constants.world[0] - mHorizonPlace[0], constants.world[1] - mHorizonPlace[1]);
+    const float since = std::fabs(constants.output[2] - mHorizonSeconds) * 1000.0f;
+    const bool sameClouds = moved < kKilometresPerUnit && since < static_cast<float>(ren_SkySimHorizonEvery);
+    const bool kept = sameLook && (ren_Clouds == 0 || (ren_SkySimHorizonEvery > 0 && sameClouds));
+    if (mHorizonValid && !kept) {
+      mHorizonFor.assign(lookBytes, lookBytes + sizeof(look));
+      std::copy_n(constants.world, 2, mHorizonPlace);
+      mHorizonSeconds = constants.output[2];
       scfa::gal::GpuDispatch horizon{};
       horizon.program = mHorizonProgram.get();
       horizon.bindings.constants = &constants;
@@ -587,7 +612,6 @@ namespace moho
       horizon.groupsX = 1U;
       horizon.groupsY = 1U;
       mDevice->DispatchGpuProgram(horizon);
-      mHorizonValid = true;
     }
 
     mHidden = ren_SkySimHidden == 0 && ren_Terrain && ren_TerrainSurface && terrain->mMap != nullptr &&
