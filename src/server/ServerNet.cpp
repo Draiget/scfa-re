@@ -365,6 +365,11 @@ namespace scfa::server
           }
         }
       }
+      if (!seat.loaded && !seat.gone && mConfig.resumeBeats == 0u) {
+        for (const SQueuedMessage& queued : mViewSending) {
+          seat.untilLoaded.push_back(queued.bytes);
+        }
+      }
       if (seat.resumeWait && mNowUs - seat.resumeWaitSinceUs > kResumeWaitUs) {
         // It said nothing about what it holds: a whole view, as a returning player gets.
         seat.resumeWait = false;
@@ -388,16 +393,26 @@ namespace scfa::server
       if (seat.gone || seat.lost) {
         continue;
       }
-      const auto sendStart = [&] {
-        for (const std::vector<std::uint8_t>& message : startMessages) {
+      std::size_t first = 0;
+      if (seat.viewBroken && !seat.loaded && !startMessages.empty() && !seat.untilLoaded.empty()) {
+        // The game stands at its first beat until this player has loaded, so no other view comes. A new window starts
+        // from the launch; a game that is still there leaves out the beats it has.
+        const std::uint8_t reset[] = {static_cast<std::uint8_t>(remote::net::ESeatMessage::SessionTables), 0u, 1u};
+        bool tables = false;
+        for (const std::vector<std::uint8_t>& message : seat.untilLoaded) {
+          if (!message.empty() && message[0] == reset[0] && !std::exchange(tables, true)) {
+            (void)mLinks.SendReliable(uid, reset, sizeof(reset));
+          }
           (void)mLinks.SendReliable(uid, message.data(), message.size());
         }
-        if (!startMessages.empty()) {
-          seat.startSent = true;
-          seat.rosterOwed = true; // its game starts again: the roster with the rest
-        }
-      };
-      std::size_t first = 0;
+        seat.viewBroken = false;
+        seat.viewBytesQueued = 0; // a new channel; its acked prefix starts again
+        seat.viewEnds.clear();
+        seat.startSent = true;
+        seat.rosterOwed = true;
+        Say(seat.name + " loads the game again from the launch");
+        continue;
+      }
       if (seat.viewBroken) {
         // Back from a lost connection: what's encoded against frames it no longer holds goes nowhere, up to a fresh
         // view.
@@ -419,16 +434,15 @@ namespace scfa::server
             }
           }
           queue.insert(queue.begin(), std::make_move_iterator(kept.begin()), std::make_move_iterator(kept.end()));
-          // The game waits for this player to load, so no beat and no view comes before its game has its launch.
-          if (!seat.loaded && !seat.startAhead && !startMessages.empty()) {
-            sendStart();
-            seat.startAhead = true;
-          }
           continue;
         }
         seat.viewBroken = false;
-        if (!std::exchange(seat.startAhead, false)) {
-          sendStart();
+        for (const std::vector<std::uint8_t>& message : startMessages) {
+          (void)mLinks.SendReliable(uid, message.data(), message.size());
+        }
+        if (!startMessages.empty()) {
+          seat.startSent = true;
+          seat.rosterOwed = true; // its game starts again: the roster with the rest
         }
         // Plan WP14.1: the fresh view's beat's `LuaSync` (with the UI's state sent again) and later ones may be queued
         // ahead of it when the views' pipeline is late; they aren't deltas, and the client holds a beat's Lua lane
@@ -1402,7 +1416,6 @@ namespace scfa::server
     }
     if (returning) {
       seat.viewBroken = true;
-      seat.startAhead = false;
       seat.resumeWait = mayResume;
       seat.resumeWaitSinceUs = mNowUs;
       if (!mayResume) {
@@ -1480,6 +1493,7 @@ namespace scfa::server
     case remote::net::ESeatMessage::Loaded:
       if (!seat.loaded) {
         seat.loaded = true;
+        seat.untilLoaded = {};
         JudgeContent(uid, seat); // plan WP2.6: one with no report counts once the server's content is known
         JudgeMods(uid, seat);
         if (seat.gone) {

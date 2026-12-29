@@ -1827,6 +1827,11 @@ namespace scfa::remote::client
         ++mViewsBad;
         return;
       }
+      // While this game loads the server may send everything from the launch again (the link broke): held already.
+      if (!mClientManager.HasLoaded() && mNewestView && view.beat <= *mNewestView) {
+        return;
+      }
+      mNewestView = view.beat;
       SPendingView pending;
       pending.message = message;
       pending.beat = view.beat;

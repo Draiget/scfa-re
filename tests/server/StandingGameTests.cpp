@@ -479,28 +479,31 @@ namespace
     EXPECT_EQ(Issued(), 0);
   }
 
-  // The game waits for a player whose window crashed while it loaded, and no beat brings a view: the new window's game
-  // needs its launch at once, or both wait for each other.
+  // The game stands at its first beat until this player has loaded, and no other view comes: a new window needs the
+  // launch and that beat's view again, or both wait for each other.
   TEST_F(
     StandingGameWithLink,
-    APlayerWhoComesBackBeforeItsGameWasLoadedIsLaunchedWithoutAView
+    APlayerWhoComesBackBeforeItsGameWasLoadedGetsAllFromTheLaunchAgain
   )
   {
-    for (const std::uint32_t kept : {0u, 100u}) {
-      SCOPED_TRACE(kept);
-      ASSERT_NO_FATAL_FAILURE(Join(kept, false));
-      Queue(EKind::LaunchInfo);
-      PumpFor(kQuiet);
-      EXPECT_EQ(LaunchesAndViews(), "L");
-      ASSERT_NO_FATAL_FAILURE(ComeBack(std::nullopt));
-      EXPECT_EQ(LaunchesAndViews(), "L");
-      Queue(EKind::View, true);
-      PumpFor(kQuiet);
-      EXPECT_EQ(LaunchesAndViews(), "V") << "launched once on this link";
-      ASSERT_NO_FATAL_FAILURE(ComeBack(std::nullopt));
-      EXPECT_EQ(LaunchesAndViews(), "L") << "and once more on the next";
-      mNet->Stop();
-    }
+    ASSERT_NO_FATAL_FAILURE(Join(0u, false));
+    Queue(EKind::LaunchInfo);
+    PumpFor(kQuiet);
+    EXPECT_EQ(LaunchesAndViews(), "L");
+    ASSERT_NO_FATAL_FAILURE(ComeBack(std::nullopt));
+    EXPECT_EQ(LaunchesAndViews(), "L") << "lost before the first beat";
+    Queue(EKind::View, true);
+    PumpFor(kQuiet);
+    EXPECT_EQ(LaunchesAndViews(), "V") << "the first beat, as to any player";
+    ASSERT_NO_FATAL_FAILURE(ComeBack(std::nullopt));
+    EXPECT_EQ(LaunchesAndViews(), "LV") << "lost after it";
+    ASSERT_NO_FATAL_FAILURE(ComeBack(std::nullopt));
+    EXPECT_EQ(LaunchesAndViews(), "LV") << "and once more";
+    const auto loaded = static_cast<std::uint8_t>(EKind::Loaded);
+    ASSERT_TRUE(mLink->SendReliable(&loaded, 1u));
+    PumpFor(kQuiet);
+    ASSERT_NO_FATAL_FAILURE(ComeBack(std::nullopt));
+    EXPECT_EQ(LaunchesAndViews(), "") << "loaded: the whole view comes with the next beat";
   }
 
   // Once its game was loaded the beats go on without it, and its launch comes with the whole view.
