@@ -10,6 +10,10 @@
 #include <future>
 #include <vector>
 
+#include "platform/PlatformDefines.h"
+#if SCFA_PLATFORM_POSIX
+#include "platform/posix/SystemPosix.h"
+#endif
 #include "scfa/core/containers/FastVector.h"
 #include "scfa/core/utils/Logging.h"
 #include "scfa/gal/Device.hpp"
@@ -141,7 +145,7 @@ namespace
   public:
     [[nodiscard]] static GpuVisionCaster& Get()
     {
-      static GpuVisionCaster sCaster;
+      [[clang::no_destroy]] static GpuVisionCaster sCaster;
       return sCaster;
     }
 
@@ -371,6 +375,9 @@ namespace
     constexpr std::size_t kInlineMost = 128U;
     if (mEmitters.size() > kInlineMost && moho::CUserWorkerPool::ConfiguredWorkerCount() != 0U) {
       mReducing = std::async(std::launch::async, [this, clusterEps] {
+#if SCFA_PLATFORM_POSIX // the frame waits for it, and on macOS a new thread stands below the simulation
+        platform::posix::SetThreadWork(platform::posix::ThreadWork::Frame);
+#endif
         mCover.Reduce(mEmitters, mNeeded, mMerged, clusterEps);
       });
     } else {
