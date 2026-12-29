@@ -212,6 +212,16 @@ namespace scfa::server
     mLobby.Close();
   }
 
+  void CServerNet::AwaitLoad(
+    const std::int32_t uid
+  )
+  {
+    if (const auto found = mSeats.find(uid); found != mSeats.end()) {
+      found->second.loaded = false;
+      found->second.loadAwaited = true;
+    }
+  }
+
   std::expected<void, std::string> CServerNet::Start()
   {
     if (auto opened = mLinks.Open(mConfig.listen); !opened) {
@@ -337,7 +347,15 @@ namespace scfa::server
 
   void CServerNet::SendViews()
   {
+    const bool endLoadWait = mEndLoadWait.load(std::memory_order_relaxed);
     for (auto& [uid, seat] : mSeats) {
+      if (endLoadWait && std::exchange(seat.loadAwaited, false) && !seat.loaded) {
+        seat.loaded = true;
+        seat.untilLoaded = {};
+        if (seat.viewBroken && !seat.lost) {
+          SendWholeView(uid); // it is back, and nothing was sent to it yet
+        }
+      }
       if (const remote::net::ChannelStats* const stats = mLinks.StatsOf(uid); stats != nullptr) {
         seat.bytesSeen = stats->bytesSent < seat.bytesSeen ? 0u : seat.bytesSeen;
         mBytesSent.fetch_add(stats->bytesSent - seat.bytesSeen, std::memory_order_relaxed);
@@ -365,7 +383,7 @@ namespace scfa::server
           }
         }
       }
-      if (!seat.loaded && !seat.gone && mConfig.resumeBeats == 0u) {
+      if (!seat.loaded && !seat.gone && (mConfig.resumeBeats == 0u || seat.loadAwaited)) {
         for (const SQueuedMessage& queued : mViewSending) {
           seat.untilLoaded.push_back(queued.bytes);
         }
@@ -1408,7 +1426,8 @@ namespace scfa::server
     if (returning && seat.lobbyAway && mLobby.Open()) {
       NoteLobbyPresence(uid, seat, false);
     }
-    const bool mayResume = returning && mConfig.resumeBeats != 0u;
+    const bool fromLaunch = seat.loadAwaited && !seat.loaded; // all that was queued to it, not a view of its own
+    const bool mayResume = returning && mConfig.resumeBeats != 0u && !fromLaunch;
     seat.checksOnly = false;
     seat.tail.StopSkipping();
     if (mayResume) {
@@ -1418,7 +1437,9 @@ namespace scfa::server
       seat.viewBroken = true;
       seat.resumeWait = mayResume;
       seat.resumeWaitSinceUs = mNowUs;
-      if (!mayResume) {
+      if (fromLaunch) {
+        seat.tail.Clear();
+      } else if (!mayResume) {
         SendWholeView(uid);
       }
       if (wasLost) {
@@ -1429,9 +1450,9 @@ namespace scfa::server
     seat.address = from.Text();
     Say(
       seat.name + (returning ? " is back, from " : " joined, from ") + from.Text() +
-      (mayResume     ? ""
-         : returning ? "; their view comes whole with the next beat"
-                     : "")
+      (mayResume || fromLaunch ? ""
+         : returning           ? "; their view comes whole with the next beat"
+                               : "")
     );
   }
 

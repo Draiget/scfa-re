@@ -212,7 +212,9 @@ namespace
     /** `kept`: the beats of views kept for a player who comes back (`resumeBeats`). */
     void Join(
       const std::uint32_t kept,
-      const bool asksForBeats
+      const bool asksForBeats,
+      const bool awaited = false,
+      const bool launched = true
     )
     {
       scfa::server::SServerNetConfig config;
@@ -224,6 +226,13 @@ namespace
         mNet->Intake().SetBeatRequest([this] {
           mManager->RequestBeat();
         });
+      }
+      if (awaited) { // as a simulating program does for its own players
+        mNet->PrepareRecovery();
+        mNet->AwaitLoad(kCarriedUid);
+        if (launched) {
+          Queue(EKind::LaunchInfo);
+        }
       }
       ASSERT_TRUE(mNet->Start().has_value());
       mLink = std::make_unique<scfa::remote::net::CClientLink>(
@@ -504,6 +513,57 @@ namespace
     PumpFor(kQuiet);
     ASSERT_NO_FATAL_FAILURE(ComeBack(std::nullopt));
     EXPECT_EQ(LaunchesAndViews(), "") << "loaded: the whole view comes with the next beat";
+  }
+
+  // A simulating program's first beat waits for its players too. It keeps views for players who come from another host,
+  // which is no way to load a game.
+  TEST_F(
+    StandingGameWithLink,
+    TheFirstBeatOfASimulatingPlayerWaitsForItsPlayersToLoad
+  )
+  {
+    ASSERT_NO_FATAL_FAILURE(Join(100u, false, true));
+    ASSERT_EQ(mNet->Seats().size(), 1u);
+    EXPECT_FALSE(mNet->Seats()[0].loaded);
+    Queue(EKind::View, true);
+    PumpFor(kQuiet);
+    EXPECT_EQ(LaunchesAndViews(), "LV");
+    ASSERT_NO_FATAL_FAILURE(ComeBack(std::nullopt));
+    EXPECT_EQ(LaunchesAndViews(), "LV") << "a new window, while the game stands";
+    EXPECT_TRUE(mNet->TakeReturned().empty()) << "no beat comes to make a whole view of";
+    const auto loaded = static_cast<std::uint8_t>(EKind::Loaded);
+    ASSERT_TRUE(mLink->SendReliable(&loaded, 1u));
+    PumpFor(kQuiet);
+    EXPECT_TRUE(mNet->Seats()[0].loaded);
+    ASSERT_NO_FATAL_FAILURE(ComeBack(std::nullopt));
+    EXPECT_EQ(mNet->TakeReturned(), std::vector<std::int32_t>{kCarriedUid}) << "loaded: its view comes whole";
+  }
+
+  TEST_F(
+    StandingGameWithLink,
+    AGameThatBeginsWithoutAPlayerGivesThemAWholeViewLater
+  )
+  {
+    ASSERT_NO_FATAL_FAILURE(Join(100u, false, true));
+    mNet->EndLoadWait();
+    PumpFor(kQuiet);
+    EXPECT_TRUE(mNet->Seats()[0].loaded) << "nobody waits for it any more";
+    ASSERT_NO_FATAL_FAILURE(ComeBack(std::nullopt));
+    EXPECT_EQ(mNet->TakeReturned(), std::vector<std::int32_t>{kCarriedUid});
+  }
+
+  // The wait can end between a new window's join and the messages for it.
+  TEST_F(
+    StandingGameWithLink,
+    AGameThatBeginsAsAPlayerComesBackGivesThemAWholeView
+  )
+  {
+    ASSERT_NO_FATAL_FAILURE(Join(100u, false, true, false));
+    ASSERT_NO_FATAL_FAILURE(ComeBack(std::nullopt));
+    EXPECT_TRUE(mNet->TakeReturned().empty()) << "it waits for the launch";
+    mNet->EndLoadWait();
+    PumpFor(kQuiet);
+    EXPECT_EQ(mNet->TakeReturned(), std::vector<std::int32_t>{kCarriedUid});
   }
 
   // Once its game was loaded the beats go on without it, and its launch comes with the whole view.

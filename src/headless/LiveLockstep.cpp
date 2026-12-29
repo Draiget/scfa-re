@@ -1307,6 +1307,13 @@ namespace scfa::headless
     // Every seat starts as a player who was in the game and is away: whoever comes gets the start messages and a
     // whole view then, whether it is this player's from the first beat or another host's that lost its host.
     hosting->net->PrepareRecovery();
+    if (live.options.waitPlayersSeconds > 0.0) {
+      for (const SCarried* const player : served) {
+        if (player == &own || (player->hostUid != player->uid && player->hostClient == live.clientIndex)) {
+          hosting->net->AwaitLoad(player->uid); // LIVE_PlayersLoaded
+        }
+      }
+    }
     if (auto started = hosting->net->Start(); !started) {
       return std::unexpected("--live-host-listen " + live.options.hostListen + ": " + started.error());
     }
@@ -2048,12 +2055,16 @@ namespace scfa::headless
     SHosting& hosting = *live.hosting;
     const double waited = SecondsSince(hosting.since);
     std::string missing;
-    for (const server::CServerNet::SSeatState& seat : hosting.net->Seats()) {
+    const std::vector<server::CServerNet::SSeatState> seats = hosting.net->Seats();
+    if (seats.empty() && waited < live.options.waitPlayersSeconds) {
+      return false; // its thread hasn't looked at them yet
+    }
+    for (const server::CServerNet::SSeatState& seat : seats) {
       bool mine = hosting.ownSeat && seat.uid == live.options.uid;
       for (const SCarried& carried : live.carried) {
         mine = mine || (carried.uid == seat.uid && carried.hostClient == live.clientIndex);
       }
-      if (mine && !seat.loaded) {
+      if (mine && !seat.loaded && !seat.gone) {
         missing += (missing.empty() ? "" : ", ") + std::to_string(seat.uid);
       }
     }
@@ -2064,6 +2075,7 @@ namespace scfa::headless
     }
     if (waited >= live.options.waitPlayersSeconds) {
       Say("LIVE: ready for the first beat without player(s) {}: waited {:.0f} s for them", missing, waited);
+      hosting.net->EndLoadWait();
       std::fflush(stdout);
       return true;
     }

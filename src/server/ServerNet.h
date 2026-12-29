@@ -168,6 +168,16 @@ namespace scfa::server
      * map long ago: each seat counts as lost from the start (the reconnect window applies).
      */
     void PrepareRecovery();
+    /**
+     * After `PrepareRecovery`: the game stands at its first beat until this player has loaded it, so it gets everything
+     * from the launch on, as often as it joins before that. Before `Start`.
+     */
+    void AwaitLoad(std::int32_t uid);
+    /** The game begins without those who have not loaded yet: they get a whole view like anyone who comes back. */
+    void EndLoadWait() noexcept
+    {
+      mEndLoadWait.store(true, std::memory_order_relaxed);
+    }
     [[nodiscard]] std::expected<void, std::string> Start();
     /** Stops the thread; no seat is touched after this returns. */
     void Stop();
@@ -423,9 +433,10 @@ namespace scfa::server
       bool gone = false;
       // A returning player has lost the frames the next one is encoded against, so it waits for a fresh one (WP14.1).
       bool viewBroken = false;
-      // All that was queued to it until its game has loaded, for a new window after a crash (not with `resumeBeats`:
-      // such a host's game gives a beat for it).
+      // All that was queued to it until its game has loaded, for a new window after a crash. With `resumeBeats` only
+      // while the game waits for it (`AwaitLoad`): afterwards such a host's game gives a beat for it.
       std::vector<std::vector<std::uint8_t>> untilLoaded;
+      bool loadAwaited = false;
       // Issue #721 (`resumeBeats`): the view messages nobody took; a player that just joined and may yet say what it
       // holds (`ResumeViews`); one that wants only the checks (`WatchViews`).
       CViewTail tail;
@@ -498,6 +509,7 @@ namespace scfa::server
     std::map<std::int32_t, SSeat> mSeats;
     std::thread mThread;
     std::atomic<bool> mStop{false};
+    std::atomic<bool> mEndLoadWait{false};
     std::atomic<bool> mNobodyCame{false};
     std::atomic<bool> mEveryoneGone{false};
     std::atomic<std::int32_t> mBeat{-1};
