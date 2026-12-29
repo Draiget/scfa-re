@@ -2,7 +2,7 @@
 
 # Lua: `ScfaAndroid_` functions
 
-1 function this engine adds or changes. [All of them](../lua-added.md) · [the reference](../README.md)
+3 functions this engine adds or changes. [All of them](../lua-added.md) · [the reference](../README.md)
 
 ## ScfaAndroid_OpenGameFiles
 
@@ -18,3 +18,37 @@ Requests reopening Android's Game files setup screen after the game exits.
 
 1. `boolean` **ok**: true when the app accepted the restart request
 2. `string` **why**: the reason when it did not; nil otherwise
+
+## ScfaAndroid_SetAppLanguage
+
+```lua
+bool, string ScfaAndroid_SetAppLanguage( string code )
+```
+
+*Interface · since next release · [source](../../../src/moho/app/NetworkTray.cpp)*
+
+Updates Android's per-app locale to match the game language.
+
+**Arguments**
+
+1. `string` **code**
+
+**Returns**
+
+1. `bool`
+2. `string`
+
+## ScfaAndroid_StartupLanguage
+
+```lua
+string, bool ScfaAndroid_StartupLanguage()
+```
+
+*Interface · since next release · [source](../../../src/moho/app/NetworkTray.cpp)*
+
+Returns Android UI language code and whether setup explicitly overrode it.
+
+**Returns**
+
+1. `string`
+2. `bool`

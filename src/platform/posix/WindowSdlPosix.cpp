@@ -269,6 +269,67 @@ namespace
     return called && taken;
   }
 
+  bool StartupLanguageHook(
+    std::string& code,
+    bool& forced
+  )
+  {
+    code.clear();
+    forced = false;
+    bool got = false;
+    const bool called = CallActivity(
+      "startupLanguage",
+      "()Ljava/lang/String;",
+      [&](JNIEnv* const env, const jobject activity, const jmethodID method) {
+      auto* const value = static_cast<jstring>(env->CallObjectMethod(activity, method));
+      if (value == nullptr || env->ExceptionCheck() == JNI_TRUE) {
+        if (value != nullptr) {
+          env->DeleteLocalRef(value);
+        }
+        return;
+      }
+      const char* const utf = env->GetStringUTFChars(value, nullptr);
+      if (utf != nullptr) {
+        std::string text(utf);
+        env->ReleaseStringUTFChars(value, utf);
+        if (!text.empty() && text[0] == '!') {
+          forced = true;
+          text.erase(0, 1);
+        }
+        if (!text.empty()) {
+          code = std::move(text);
+          got = true;
+        }
+      }
+      env->DeleteLocalRef(value);
+    }
+    );
+    return called && got;
+  }
+
+  bool SetAppLanguageHook(
+    const char* const code
+  )
+  {
+    bool taken = false;
+    const bool called = CallActivity(
+      "setAppLanguage",
+      "(Ljava/lang/String;)Z",
+      [&taken, code](JNIEnv* const env, const jobject activity, const jmethodID method) {
+      jstring value = env->NewStringUTF(code != nullptr ? code : "");
+      if (value == nullptr || env->ExceptionCheck() == JNI_TRUE) {
+        if (value != nullptr) {
+          env->DeleteLocalRef(value);
+        }
+        return;
+      }
+      taken = env->CallBooleanMethod(activity, method, value) == JNI_TRUE;
+      env->DeleteLocalRef(value);
+    }
+    );
+    return called && taken;
+  }
+
   /** The launcher's worker owns the Java Process until it exits, even when the game closes during generation. */
   std::expected<int, std::string> GenerateMapHook(
     const std::string& jar,
@@ -429,6 +490,8 @@ namespace platform::window::sdl
     platform::process::gOpenInBrowserHook = &OpenInBrowserHook;
     platform::process::gShareLogsHook = &ShareLogsHook;
     platform::process::gOpenGameFilesHook = &OpenGameFilesHook;
+    platform::process::gStartupLanguageHook = &StartupLanguageHook;
+    platform::process::gSetAppLanguageHook = &SetAppLanguageHook;
     platform::process::gGenerateMapHook = &GenerateMapHook;
     (void)SDL_AddEventWatch(&OnLeaving, nullptr);
     platform::background::Set(platform::background::Need::Moment); // the engine's own start, until its first frame

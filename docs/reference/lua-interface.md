@@ -2,7 +2,7 @@
 
 # Lua functions: interface
 
-Interface: the player's side: the screen, the launcher, the lobby, replays. UI mods call these. 717 functions, 242 of them added by this engine ([only those](lua-added.md)). The text beside a function is the engine's own help line, the one the console command `LUADOC` prints, without the call it starts with. The small line under it has the arguments and what the function returns, with types where they are known: for the game's functions from FAF's annotated engine Lua, for the others from the help line's call or the notes kept for them. A method is called on its object (`unit:GetArmy()`), which is not listed as an argument. The name of a function this engine added or changed leads to its own section: its call with types, each argument and return value, and an example where one is written.
+Interface: the player's side: the screen, the launcher, the lobby, replays. UI mods call these. 723 functions, 248 of them added by this engine ([only those](lua-added.md)). The text beside a function is the engine's own help line, the one the console command `LUADOC` prints, without the call it starts with. The small line under it has the arguments and what the function returns, with types where they are known: for the game's functions from FAF's annotated engine Lua, for the others from the help line's call or the notes kept for them. A method is called on its object (`unit:GetArmy()`), which is not listed as an argument. The name of a function this engine added or changed leads to its own section: its call with types, each argument and return value, and an example where one is written.
 
 ## Global functions
 
@@ -659,6 +659,7 @@ Interface: the player's side: the screen, the launcher, the lobby, replays. UI m
 | [`FafOnline_BringToFront`](lua/FafOnline.md#fafonline_bringtofront) | Brings the game's window up, or has its taskbar entry flash. | next release |
 | [`FafOnline_CancelServerRequest`](lua/FafOnline.md#fafonline_cancelserverrequest) | Cancels the player's request for a game on our servers.<br><sub>Returns: `ok: boolean`, `why: string`</sub> | 2026.11.016 |
 | [`FafOnline_CancelSignIn`](lua/FafOnline.md#fafonline_cancelsignin) | Stops waiting for the browser's approval. | 2026.11.016 |
+| [`FafOnline_CanHostServerGame`](lua/FafOnline.md#fafonline_canhostservergame) | Whether this game can start a server on this computer, or why not.<br><sub>Returns: `bool`, `string`</sub> | next release |
 | [`FafOnline_Contacts`](lua/FafOnline.md#fafonline_contacts) | Friends and foes: online ones with login, country, clan and rating, others by id.<br><sub>Returns: `table`</sub> | 2026.11.016 |
 | [`FafOnline_DesktopNotice`](lua/FafOnline.md#fafonline_desktopnotice) | Show a launcher notification while another application has focus.<br><sub>Arguments: `title: string`, `text: string`</sub> | 2026.12.004 |
 | [`FafOnline_FeaturedModFiles`](lua/FafOnline.md#fafonline_featuredmodfiles) | Whether the game can play on that featured mod (with a restart).<br><sub>Arguments: `mod: string` · Returns: `ok: boolean`, `why: string`</sub> | 2026.11.016 |
@@ -749,6 +750,16 @@ Interface: the player's side: the screen, the launcher, the lobby, replays. UI m
 | Function | Help | Added |
 |---|---|---|
 | [`ScfaAndroid_OpenGameFiles`](lua/ScfaAndroid.md#scfaandroid_opengamefiles) | Requests reopening Android's Game files setup screen after the game exits.<br><sub>Returns: `ok: boolean`, `why: string`</sub> | 2026.12.006 |
+| [`ScfaAndroid_SetAppLanguage`](lua/ScfaAndroid.md#scfaandroid_setapplanguage) | Updates Android's per-app locale to match the game language.<br><sub>Arguments: `code: string` · Returns: `bool`, `string`</sub> | next release |
+| [`ScfaAndroid_StartupLanguage`](lua/ScfaAndroid.md#scfaandroid_startuplanguage) | Returns Android UI language code and whether setup explicitly overrode it.<br><sub>Returns: `string`, `bool`</sub> | next release |
+
+## `ScfaBenchmark_` functions
+
+| Function | Help | Added |
+|---|---|---|
+| [`ScfaBenchmark_Measure`](lua/ScfaBenchmark.md#scfabenchmark_measure) | True begins to count frames; false ends that and returns { frames, seconds, fps, lowFps (what 99 % of the frames reach), longestMs, cardWait (the share of the time spent waiting for the graphics card, below 0 when not measured), worldShare, limit = 'card', 'processor', 'display' or 'unknown', hidden (the window was minimized or the game held meanwhile, so the numbers say nothing), renderer, card }, or nothing when no frames were being counted.<br><sub>Arguments: `on: boolean` · Returns: `table`</sub> | next release |
+| [`ScfaBenchmark_Start`](lua/ScfaBenchmark.md#scfabenchmark_start) | A benchmark begins: until ScfaBenchmark_Stop or the game's end there is no frame rate limit and no vertical sync, and the render resolution doesn't follow the frame rate. False without a renderer.<br><sub>Returns: `bool`</sub> | next release |
+| [`ScfaBenchmark_Stop`](lua/ScfaBenchmark.md#scfabenchmark_stop) | The benchmark ends: the player's frame rate limit and vertical sync are back. | next release |
 
 ## `ScfaDisk_` functions
 

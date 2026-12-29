@@ -153,6 +153,9 @@ TEST(
   };
   EXPECT_EQ(urgencyOfBuild(EPipelineNeed::Now), UrgencyOfRole(moho::EThreadRole::Main));
   EXPECT_LE(urgencyOfBuild(EPipelineNeed::Ahead), UrgencyOfPriority(THREAD_PRIORITY_BELOW_NORMAL));
+  scfa::gal::gPipelineHurry = false; // ren_PipelineHurry 0
+  EXPECT_LE(urgencyOfBuild(EPipelineNeed::Now), UrgencyOfPriority(THREAD_PRIORITY_BELOW_NORMAL));
+  scfa::gal::gPipelineHurry = true;
 }
 
 #if !SCFA_PLATFORM_MACOS // scheduling policies and nice values
@@ -623,7 +626,12 @@ TEST(
     });
     begun.wait();
     const int frame = PriorityOf(::pthread_mach_thread_np(::pthread_self()));
-    EXPECT_LE(PriorityOf(builder), frame);
+    const int ahead = PriorityOf(builder);
+    EXPECT_LE(ahead, frame);
+    scfa::gal::gPipelineHurry = false; // ren_PipelineHurry 0
+    build.Hurry();
+    EXPECT_EQ(PriorityOf(builder), ahead);
+    scfa::gal::gPipelineHurry = true;
     build.Hurry();
     build.Hurry();
     EXPECT_EQ(PriorityOf(builder), frame);

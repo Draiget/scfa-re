@@ -1354,6 +1354,7 @@ namespace
       Say("Can't host: %s", end.error.c_str());
       return kExitBadInput;
     }
+    (void)ReadOption("--meeting-folder", netConfig.meetingFolder);
     const bool joinSecondsGiven = ReadOption("--join-seconds", text);
     if (joinSecondsGiven) {
       netConfig.joinSeconds = std::atof(text.c_str());

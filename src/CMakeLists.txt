@@ -165,6 +165,8 @@ set_property(SOURCE
 
 scfa_options_for(_scfa_options compile event-tables)
 set_property(SOURCE ${SCFA_EVENT_TABLE_SOURCES} APPEND PROPERTY COMPILE_OPTIONS ${_scfa_options})
+scfa_options_for(_scfa_options compile interpreter)
+set_property(SOURCE ${SCFA_INTERPRETER_SOURCES} APPEND PROPERTY COMPILE_OPTIONS ${_scfa_options})
 
 set_property(SOURCE scfa/gal/effects/ShaderCompiler.cpp
   APPEND PROPERTY INCLUDE_DIRECTORIES "${SCFA_DEPENDENCIES_DIR}/dxc/inc")

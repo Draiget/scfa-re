@@ -77,6 +77,7 @@ namespace moho
     std::uint32_t mShadowAcross = 0U;
     std::uint32_t mShadowDown = 0U;
     std::shared_ptr<scfa::gal::GpuProgram> mComposite;
+    std::shared_ptr<scfa::gal::GpuProgram> mQuadComposite; // the same with a quarter of the reads (ren_AoQuads)
     RayPointBuffer mTerms;
     RayKernels mKernels; // the traced occlusion's
     std::shared_ptr<scfa::gal::GpuProgram> mPointComposite;

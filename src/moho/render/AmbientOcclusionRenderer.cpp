@@ -26,6 +26,7 @@
 #include "scfa/gal/AmbientOcclusionPass.h"
 #include "moho/render/AmbientOcclusion.h"
 #include "moho/render/AmbientOcclusionShader.h"
+#include "moho/render/QuadShare.h"
 #include "moho/render/lights/LightField.h"
 #include "moho/render/shadow/ShadowFilter.h"
 #include "moho/render/BoundDepthSupport.h"
@@ -141,6 +142,13 @@ namespace moho
     &ren_RayAoLift
   );
 
+  int ren_AoQuads = 1;
+  TConVar<int> gTConVar_ren_AoQuads(
+    "ren_AoQuads",
+    "Standard ambient occlusion on Direct3D 11, 12 and Vulkan: 1 (the default) the four pixels of a block share the "
+    "reads of its blur, 0 each reads all of them. The picture is the same.",
+    &ren_AoQuads
+  );
   int ren_AoReadOnce = 1;
   TConVar<int> gTConVar_ren_AoReadOnce(
     "ren_AoReadOnce",
@@ -254,6 +262,13 @@ namespace moho
         composite.depthWrite = false;
         composite.cullBackFaces = false;
         mComposite = device->CreateGpuProgram(composite);
+        const std::string inQuads =
+          std::string("#define SCFA_AO_QUADS 1\n") + kQuadShareShaderHelpers + kAmbientOcclusionShaderSource;
+        composite.name = "AmbientOcclusionInQuads";
+        composite.source = inQuads.c_str();
+        composite.sourceBytes = inQuads.size();
+        composite.pixelEntry = "AoCompositeInQuadsPS";
+        mQuadComposite = device->CreateGpuProgram(composite);
       }
       mSupported = mCompute != nullptr && mComposite != nullptr;
       if (mSupported) {
@@ -660,7 +675,8 @@ namespace moho
     }
 
     scfa::gal::GpuDrawCall draw{};
-    draw.program = coarse ? mPointComposite.get() : mComposite.get();
+    const bool inQuads = ren_AoQuads > 0 && mQuadComposite != nullptr && QuadsShareSamples(x, y, 2, 0, 0);
+    draw.program = coarse ? mPointComposite.get() : inQuads ? mQuadComposite.get() : mComposite.get();
     draw.bindings.constants = &constants;
     draw.bindings.constantBytes = sizeof(constants);
     draw.bindings.readBuffers[0] = terms;

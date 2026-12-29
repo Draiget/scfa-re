@@ -101,6 +101,12 @@ namespace scfa::remote
    */
   [[nodiscard]] bool BeginServerSession(const SServerConnectRequest& request, std::string& error);
   [[nodiscard]] EServerSessionStart PollServerSession(bool (*startLobbyUi)(), std::string& error);
+  /**
+   * Added in our engine implementation (issue #802): while that start waits for a server a player hosts: the STUN
+   * servers its socket asks and where else the server may be reached; what the STUN servers saw. Each frame.
+   */
+  [[nodiscard]] std::vector<net::SEndpoint>
+  MeetServerSession(const std::vector<net::SEndpoint>& stunServers, const std::vector<net::SEndpoint>& host);
 
   /** A server session was started in this process (from the command line or a launcher's `JoinServer`). */
   [[nodiscard]] bool ServerSessionStarted();

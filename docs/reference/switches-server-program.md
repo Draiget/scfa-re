@@ -27,6 +27,7 @@ Each switch with the first sentence of its row. The whole row, with its measurem
 | `--lobby-away-seconds <n>` | In the lobby: a participant heard nothing from for this long counts as away<br><sub>Default: 6</sub> |
 | `--lobby-seconds <n>` | With `--listen`: a lobby before the game, open at most this long<br><sub>Default: 0</sub> |
 | `--match <file>` | The match to play<br><sub>Default: required</sub> |
+| `--meeting-folder <dir>` | With `--listen`: the game that started this server leaves STUN servers and the addresses of joining players in this folder, and the server leaves the outside address of its port there<br><sub>Default: off</sub> |
 | `--nftables-out <file>` | Writes an nftables ruleset for the `--listen` port from the match's `MatchAddresses` (IPv4 and IPv6 addresses; an IPv6 one lists its /64, as an IPv6 host picks new addresses inside it) (`src/server/Nftables.h`), for the ...<br><sub>Default: off</sub> |
 | `--no-command-records` | With `--listen`, each player's view carries the command records of their army's units as its eighth lane (`src/remote/wire/CommandLane.h`): the records a lockstep client focused on that army gets in its beat (each ...<br><sub>Default: off (the lane goes)</sub> |
 | `--no-congestion-control`<br>`--congestion-delay-ms <ms>` | Each player's channel keeps a congestion window on its reliable stream (`ChannelConfig::congestionControl`) with a queue target (`congestionDelayTargetUs`): it grows fast while the round trip stays within the target (or ...<br><sub>Default: on, 50</sub> |

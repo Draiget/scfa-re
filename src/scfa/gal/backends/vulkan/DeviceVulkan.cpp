@@ -5211,8 +5211,15 @@ namespace scfa::gal
     }
 
     std::string key = PipelineKey(inputs);
+    // A draw that has to wait for its pipeline is left out of this frame.
+    const auto leaveOut = [&] {
+      mPipelineDeferred = true;
+      NotePipelineMissing(mPipelineWaits, key);
+      return VkPipeline{VK_NULL_HANDLE};
+    };
     auto found = mPipelines.find(key);
     if (found != mPipelines.end()) {
+      NotePipelineBuilt(mPipelineWaits, key, found->second != VK_NULL_HANDLE, "Vulkan");
       mPipelineMemo.Store(inputs, found->second);
       return found->second;
     }
@@ -5228,8 +5235,7 @@ namespace scfa::gal
       if (pending->second.wait_for(std::chrono::seconds(0)) != std::future_status::ready) {
         HurryListedPipelines();
         if (defer) {
-          mPipelineDeferred = true;
-          return VK_NULL_HANDLE;
+          return leaveOut();
         }
       }
       const PipelineSettleTimer settleTimer; // ren_PipelineSettle: a wait for the worker counts
@@ -5238,6 +5244,7 @@ namespace scfa::gal
       }
       const VkPipeline built = TakeBuiltPipeline(pending->second);
       builds->erase(pending);
+      NotePipelineBuilt(mPipelineWaits, key, built != VK_NULL_HANDLE, "Vulkan");
       mPipelines.emplace(std::move(key), built);
       return built;
     }
@@ -5245,8 +5252,7 @@ namespace scfa::gal
       CollectFinishedPipelines(mPendingPipelines, mPipelines); // finished builds free their slots
     }
     if (defer && mPendingPipelines.size() >= MaxPendingPipelines()) {
-      mPipelineDeferred = true;
-      return VK_NULL_HANDLE; // the workers are busy: asked again next frame
+      return leaveOut(); // the workers are busy: asked again next frame
     }
 
     std::shared_ptr<PipelineJob> job = MakePipelineJob(inputs, pass);
@@ -5255,12 +5261,12 @@ namespace scfa::gal
     }
     HurryListedPipelines();
     if (defer) {
-      mPendingPipelines.emplace(std::move(key), BuildInBackground(std::move(job), EPipelineNeed::Now));
-      mPipelineDeferred = true;
-      return VK_NULL_HANDLE;
+      mPendingPipelines.emplace(key, BuildInBackground(std::move(job), EPipelineNeed::Now));
+      return leaveOut();
     }
     const PipelineSettleTimer settleTimer; // ren_PipelineSettle: an in-place build counts
     const VkPipeline pipeline = job->Build(mDevice, mPipelineCache, mBuildWatch, mSlowestBuildMs);
+    NotePipelineBuilt(mPipelineWaits, key, pipeline != VK_NULL_HANDLE, "Vulkan");
     mPipelines.emplace(std::move(key), pipeline);
     return pipeline;
   }

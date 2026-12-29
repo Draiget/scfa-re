@@ -72,8 +72,9 @@ namespace moho
 
   TConVar<int> gTConVar_ren_OutputDirect(
     "ren_OutputDirect",
-    "ren_Taa: 1 (the default) hands the picture from the HDR tone curve to the anti-aliasing and from there to "
-    "sharpening and grading without copying the window's picture in between; 0 copies it before each.",
+    "1 (the default) hands the picture from the anti-aliasing (ren_Taa, or FXAA) to sharpening and grading, and with "
+    "ren_Taa from the HDR tone curve to the anti-aliasing, without copying the window's picture; 0 copies it before "
+    "each.",
     &ren_OutputDirect
   );
 

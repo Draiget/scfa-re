@@ -29,6 +29,8 @@ namespace moho
     std::uint8_t unknown04_0F[0x0C]{};
     std::uint32_t maxSegments = 0U;
     void* mappedVertexData = nullptr;
+    void* cpuVertices = nullptr;        // ren_TrailBatch: our own copy of the vertices
+    std::uint64_t writeGeneration = 0U; // Bumped on every upload into cpuVertices (prevents ABA cache hits)
   };
 
   /**
@@ -260,6 +262,8 @@ namespace moho
    * pending trail payload lanes, and active work-item lanes.
    */
   void DestroyTrailRenderBucket(STrailRenderBucket& bucket);
+  void ForgetGatheredTrails(const STrailRenderBucket& bucket);
+  void ClearAllGatheredTrails();
 
   /**
    * Advances active particle work items to the target frame and compacts the

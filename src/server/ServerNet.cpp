@@ -17,6 +17,7 @@
 #include "remote/SaveVoteMessages.h"
 #include "remote/ServerClient.h"
 #include "remote/net/Datagram.h"
+#include "update/Utf8Path.h"
 
 #if SCFA_PLATFORM_WINDOWS
 #ifndef WIN32_LEAN_AND_MEAN
@@ -164,6 +165,9 @@ namespace scfa::server
   {
     mLobby.SetControl(config.lobbyControl);
     mLinks.SetCompression(config.viewCompression); // plan WP10.13
+    if (!config.meetingFolder.empty()) {
+      mMeeting.emplace(moho::PathFromUtf8(config.meetingFolder));
+    }
   }
 
   CServerNet::~CServerNet()
@@ -233,6 +237,23 @@ namespace scfa::server
     }
   }
 
+  void CServerNet::TickMeeting(
+    const std::uint64_t nowUs
+  )
+  {
+    if (!mMeeting) {
+      return;
+    }
+    if (mCloseLobby.load(std::memory_order_relaxed)) {
+      // The game has its players: their channels keep the way open from here on.
+      mLinks.SetStunServers({});
+      mLinks.SetComingPlayers({});
+      mMeeting.reset();
+      return;
+    }
+    mMeeting->Tick(nowUs, mLinks);
+  }
+
   void CServerNet::Run()
   {
     moho::PlaceNetworkThread();
@@ -250,6 +271,7 @@ namespace scfa::server
       if (mLobby.Open() && mCloseLobby.load(std::memory_order_relaxed)) {
         mLobby.Close();
       }
+      TickMeeting(mNowUs);
       mLinks.Pump(mNowUs - mStartUs, *this);
       if (!mContentKnown) {
         {

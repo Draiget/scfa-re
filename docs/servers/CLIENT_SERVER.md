@@ -19,7 +19,7 @@ A player-hosted game runs the whole simulation on the host player's machine, so 
 
 ### Hosting on your own PC
 
-In the launcher's Create game window, "On my PC" (shown when a master server answers and the game was built with server mode) hosts a game this way (`src/online/HostedGame.cpp`, `FafOnline_HostServerGame`):
+In the launcher's Create game window, "On my PC" (shown when a master server answers, the game was built with server mode and the server program is beside it, which it is not in the Windows x86 package, nor on Android) hosts a game this way (`src/online/HostedGame.cpp`, `FafOnline_HostServerGame`):
 
 1. The game writes a match file into its data folder (`hosted/match.lua`): the host in seat 1 with a host's powers in the lobby (`MatchLobbyControl = 'player'`), one open seat per other player, each with its own random token.
 2. It asks the router to forward UDP port 27300 to this PC (`src/online/PortMapping.cpp`, on libplum: PCP, which includes NAT-PMP, then UPnP-IGD). It then starts `server_x64.exe` (`server` on Linux) from its own folder as a child process, on the game files it has loaded, which are FAF's usual ones (on another featured mod's the game goes to them first), listening on UDP port 27300 over IPv4 and IPv6. The server's output goes to `hosted/server.out`. Closing the game ends the server.
@@ -37,16 +37,43 @@ The seats stay as the game was opened with. A game opened for two players takes 
 
 When the lobby's time runs out without a launch, the players who are in start on the picked map, or on the one the game was opened on when they are too many for it. A game that goes on from a save is played on the save's map.
 
-The host's router has to let UDP port 27300 through to the host's PC. The game asks it to (`net_PortMapping`); a router with UPnP or NAT-PMP turned off needs a port forward made by hand. While the game server starts, the launcher's footer says what the check found (`FafOnline_HostedGame().reach`, `reachCause` and `reachPort`, worded in the player's language), and the log has an `ONLINE: hosted game:` line for each answer:
+Players reach the host's PC in one of two ways: the router forwards UDP port 27300 to it, or the two games [meet through both routers](#meeting-through-both-routers). The game asks the router for the forward (`net_PortMapping`); one with UPnP or NAT-PMP turned off needs a port forward made by hand. While the game server starts, the launcher's footer says what the check found (`FafOnline_HostedGame().reach`, `reachCause` and `reachPort`, worded in the player's language), and the log has an `ONLINE: hosted game:` line for each answer:
 
 | `reach` | What it means |
 |---|---|
 | `open` | the router forwards the port, or the PC has a public address itself (a firewall on the PC can still block players: nothing outside sends to the port to check) |
+| `through` | nothing forwards the port, but the network keeps one outside address for the server's socket, whoever it sends to: most players get in by the meeting below |
 | `closed` | the router didn't open the port itself; a forward made by hand still works, and the line says so |
 | `behind` | the router forwards it, but its outside address is a private one (another router in front), a carrier-grade NAT one (the 100.64/10 range, shared between the provider's customers) or not the one the STUN servers see: a forward on the home router doesn't help; the line points to a game on our servers |
 | `unknown` | nothing answered |
 
-The host's game joins its server once this is known, and stays 5 seconds longer on a warning so it can be read. A router that takes only permanent UPnP leases gets one; the game removes it when hosting ends, but a game that crashes leaves it on the router until the router restarts or the port is mapped again. A game behind a carrier-grade NAT can't be hosted this way; issue #802 tracks hole punching for that case.
+The host's game joins its server once this is known, and stays 5 seconds longer on a warning so it can be read. A router that takes only permanent UPnP leases gets one; the game removes it when hosting ends, but a game that crashes leaves it on the router until the router restarts or the port is mapped again.
+
+#### Meeting through both routers
+
+A router lets datagrams in as answers to what a PC behind it sent out. So a game that nobody forwards a port for can still be joined when the host's server and the joining game send to each other's outside address at the same time (UDP hole punching). `net_ServerPunch` (on by default) does this for games hosted on a player's PC, over the sockets the game uses anyway:
+
+1. The server asks two STUN servers from its own port where it is seen from outside, over IPv4 and IPv6. The hosting game passes the answers to the master server with the listing. It and its server talk through two small files in the `hosted` folder (`src/remote/net/MeetingFiles.h`).
+2. The joining game asks the same STUN servers from the socket it connects with, and sends the answers with its claim of a seat. The claim answers where the server is seen. Players behind the same outside address as the host also get the server's address inside that network.
+3. The master server hands the joining player's address to the host with the next renewal of the listing, which comes every 2 seconds while the port isn't open. The server then sends that address a small datagram every 0.2 seconds until the player is in, 300 at most (a player might name somebody else's address, so the master server also takes only 32 addresses of each player for a game), while the player's game tries every address it knows. The first that answers is used for the game.
+
+The listed address is tried as well, so a forwarded port works as before. Nothing of the game passes through the master server, and there is no relay. Players are told only the addresses of a host whose seat they took, and the host only those of players who took a seat. A server takes no more part in this once its lobby is closed.
+
+It doesn't work in every network:
+
+| Host's network | Joining player's network | Result |
+|---|---|---|
+| port forwarded | any | listed address |
+| one outside address for every destination (most home routers, many carrier-grade NATs) | the same kind | meets |
+| another outside port for every destination (some carrier-grade NATs and company networks) | reachable from outside | meets |
+| one outside address for every destination | another outside port for every destination | no connection over IPv4 |
+| another outside port for every destination | not reachable from outside | no connection over IPv4 |
+| a provider's shared address | the same shared address, behind another home router | meets only if the provider's NAT hands its own customers' datagrams back, as RFC 4787 asks of it |
+| any with IPv6 | any with IPv6 | meets over IPv6 |
+
+When no way opens within 15 seconds, the joining player reads that the host's PC can't be reached and what the host can do. The joining game's log then names the addresses it was seen at and the ones it tried. A player whose outside address changes during the game comes back in only if the host's port is open.
+
+`tools/meeting-test/run.sh` plays these cases in network namespaces with simulated routers and the real control service; it needs Linux and root in a container.
 
 ## Rooms
 

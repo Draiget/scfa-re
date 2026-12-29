@@ -259,6 +259,7 @@ endif()
 list(TRANSFORM _scfa_panel_processors PREPEND "${PROJECT_SOURCE_DIR}/src/platform/")
 add_executable(scfa_performance_reading_tests EXCLUDE_FROM_ALL
   "${PROJECT_SOURCE_DIR}/tests/render/PerformanceReadingTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/render/FrameTimesTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/render/PerformanceNetworkTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/render/PerformanceHooksTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/render/PerformanceJsonTests.cpp"
@@ -681,6 +682,7 @@ if(SCFA_PLATFORM_LINUX AND NOT SCFA_PLATFORM_ANDROID) # glibc's symbol versions
 endif()
 scfa_check_start_order(scfa_client)
 scfa_check_memory_functions(scfa_client)
+scfa_check_handler_sizes(scfa_client)
 
 # The interface's 32-bit picture atlas (moho/render/d3d/CD3DTextureBatcher.cpp, ren_UiRgbaAtlas), linked as the client is,
 # with no device: its pixels and UV rectangles on the CPU.
@@ -779,7 +781,8 @@ if(NOT SCFA_PLATFORM_ANDROID)
 endif()
 # New particles on their way into the pooled buffers and to the card (tests/particles, as Windows runs it).
 add_executable(scfa_particle_upload_tests EXCLUDE_FROM_ALL
-  "${PROJECT_SOURCE_DIR}/tests/particles/ParticleUploadTests.cpp")
+  "${PROJECT_SOURCE_DIR}/tests/particles/ParticleUploadTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/particles/TrailGatherTests.cpp")
 target_include_directories(scfa_particle_upload_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_link_libraries(scfa_particle_upload_tests PRIVATE
   scfa_sim scfa_client_objs scfa_client_dxc scfa_client_imaging scfa_directxtex_linux gtest_main)

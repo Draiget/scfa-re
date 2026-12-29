@@ -82,7 +82,7 @@ endfunction()
 # Sets <out> to the profile that <build> was configured with, as it was before the names were fitted to this checkout, and
 # to "" when it has none.
 function(scfa_pgo_profile_of out build)
-  file(STRINGS "${build}/CMakeCache.txt" line REGEX "^SCFA_PGO_PROFILE_STORED:INTERNAL=")
+  file(STRINGS "${build}/CMakeCache.txt" line ENCODING UTF-8 REGEX "^SCFA_PGO_PROFILE_STORED:INTERNAL=")
   if(line STREQUAL "") # else a profile that does not fit would pass for none
     message(FATAL_ERROR "${build} does not say which profile it uses: SCFA_PGO_PROFILE_STORED of cmake/ScfaApplySettings.cmake")
   endif()

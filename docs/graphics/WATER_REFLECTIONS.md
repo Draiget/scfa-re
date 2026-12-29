@@ -54,6 +54,8 @@ The detailed water (`ren_WaterDetail`, the default on Direct3D 12 and Vulkan at 
   at most 1025 samples across; on a larger map each is the highest ground around it). Each reading becomes its own point in the world. What is more than half a unit above the bed (more from 100 units away on, where the terrain is drawn coarser) and under the surface, a unit, a wreck, a rock or a submarine, makes the water over it darker by up to `ren_WaterUnitShapes` percent, the more
   the less of its own colour comes through: a dark shape at any depth, nothing in the shallows (where its colours show).
   Deeper than 3 units four more readings beside the first soften its outline, and below 8 units the shape fades towards 60 % of it.
+  Before its water is drawn, a view goes through its meshes (`NoteMeshesUnderWater`): when none of them reaches below the water where it stands, no pixel looks for a shape. A unit whose shape is missing:
+  `ren_WaterUnitShapesSkip 0` looks always.
 - **Caustics.** For the bed point seen through the water (rebuilt from the thickness) `ScfaCaustic` takes the sun ray's entry point on the surface (the bed point
   shifted up-sun by the refracted sun direction times the depth), shifts it by the wave simulation's slope there (refraction), multiplies a smooth analytic web
   (`ScfaCausticWeb`: an iterated sine warp of two layers of different scale and heading, a slow noise warp, no texture lookups, mean 1) by a focus term from the

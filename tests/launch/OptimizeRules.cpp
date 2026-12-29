@@ -769,6 +769,7 @@ namespace
     "only emulators run it",
     "part of -O3",
     "the compiler does it for ELF programs only",
+    "the interpreter is one large function there",
     "the next row, a Debug build links with /INCREMENTAL, which excludes it",
     "the profile is its own",
     "the row before does it",

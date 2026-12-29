@@ -785,6 +785,19 @@ function ScfaTranslateRows(data)
                         end
                         item.title = own or item.scfaOwnTitle
                     end
+                    if item.key == 'selectedlanguage' then
+                        item.scfaOwnTitle = item.scfaOwnTitle or item.title
+                        local translate = rawget(_G, 'LOC')
+                        local okLoc, localized = pcall(function()
+                            return translate and translate(item.scfaOwnTitle) or item.scfaOwnTitle
+                        end)
+                        local shown = okLoc and type(localized) == 'string' and localized or item.scfaOwnTitle
+                        if not string.find(string.lower(shown), 'language', 1, true) then
+                            item.title = 'Language / ' .. shown
+                        else
+                            item.title = item.scfaOwnTitle
+                        end
+                    end
                     local tipKey = 'options_' .. item.key
                     scfaTipRows[item.key] = item
                     if tooltips and rawget(tooltips, tipKey) == nil

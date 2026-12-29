@@ -12,6 +12,7 @@
 #include <string>
 #include <vector>
 
+#include "moho/render/FrameRateRules.h"
 #include "moho/render/PerformanceNetwork.h"
 #include "moho/render/PerformanceWords.h"
 #include "platform/Processors.h"
@@ -182,15 +183,9 @@ namespace moho::perfpanel
    */
   [[nodiscard]] Graph TimesGraph(const std::vector<float>& longest, double target, double late, double tooLate);
 
-  /** What keeps the frame rate from being higher. */
-  enum class Limit : std::uint8_t
-  {
-    Unknown,
-    FrameLimit, ///< the frame rate limit
-    Display,    ///< vertical sync
-    Gpu,        ///< the graphics card
-    Cpu,        ///< the frame thread of the game
-  };
+  using framerate::Limit;
+  using framerate::LimitOf;
+  using framerate::OnePercentLow;
 
   /** The numbers of the panel. An empty one is not known and is left out. */
   struct Reading
@@ -290,15 +285,6 @@ namespace moho::perfpanel
     double mStood = 0.0;            ///< seconds of all pauses that are over
     double mLastStep = -1.0;        ///< Usage::at's clock: up to where steps are counted
   };
-
-  /**
-   * The frame rate that 99 % of `frames` reach: 1000 / the 99th percentile of their times (nearest rank).
-   * Empty below 100 frames, where 1 % is less than one frame.
-   */
-  [[nodiscard]] std::optional<double> OnePercentLow(std::vector<float> frameMs);
-
-  /** What held the frame thread for most of its waiting time. */
-  [[nodiscard]] Limit LimitOf(double frameMs, double limitWaitMs, double displayWaitMs, double cardWaitMs) noexcept;
 
   /** One row: a label, a bar, a number with its unit, and the whole that it is a part of. */
   struct Row

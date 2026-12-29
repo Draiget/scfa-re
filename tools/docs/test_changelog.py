@@ -217,7 +217,7 @@ class AfterARebase(unittest.TestCase):
             },
             {"name": "Interface", "entries": [{"type": "new", "text": "A panel.", "commits": ["f00f00f00"]}]},
         ]
-        made = changelog.carried(kept, fresh)
+        made = changelog.carried(kept, fresh, ["a1b2c3d4e5", "new1new1n", "f00f00f00"])
         self.assertEqual(
             [(area["name"], [(entry["text"], entry.get("commits")) for entry in area["entries"]]) for area in made],
             [
@@ -232,6 +232,60 @@ class AfterARebase(unittest.TestCase):
                 ("Interface", [("A panel.", ["f00f00f00"])]),
             ],
         )
+
+    def test_an_entry_given_to_a_commit_without_a_note_stays(self):
+        kept = [{"name": "Speed", "entries": [{"type": "faster", "text": "By --note.", "commits": ["a1b2c3d4e"]}]}]
+        self.assertEqual(changelog.carried(kept, [], ["a1b2c3d4e5"]), kept)
+
+
+class Unanswered(unittest.TestCase):
+    def waiting(self, message, files=("cmake/a.cmake",), **data):
+        data = dict({"areas": []}, **data)
+        return [why for _, _, why in changelog.unanswered(data, [("a1b2c3d4e", message, list(files))])]
+
+    def test_a_commit_without_a_note_waits_for_an_answer(self):
+        self.assertEqual(self.waiting("fix(release): the package has its textures"), ["no note"])
+        self.assertEqual(self.waiting("Some words of a contributor"), ["no note"])
+
+    def test_none_and_the_quiet_types_need_no_answer(self):
+        self.assertEqual(self.waiting("fix(ui): a\n\nPlayer-Note: none"), [])
+        self.assertEqual(self.waiting("docs(changelog): a", ["docs/changelog/next.md"]), [])
+
+    def test_a_quiet_type_that_changes_the_game_waits(self):
+        self.assertEqual(self.waiting("test(sim): a", ["tests/a.cpp", "src/a.cpp"]), ["no note"])
+
+    def test_a_note_that_a_bad_merge_of_the_data_lost_is_named(self):
+        message = "fix(ui): a\n\nPlayer-Note: [changed] It waits."
+        self.assertEqual(self.waiting(message), ["its note is not in the data"])
+        there = [{"name": "Interface", "entries": [{"type": "changed", "text": "It waits.", "commits": ["b2"]}]}]
+        self.assertEqual(self.waiting(message, areas=there), [])
+
+    def test_an_entry_with_its_hash_or_no_entry_answers_it(self):
+        reworded = [{"name": "Interface", "entries": [{"type": "new", "text": "Reworded.", "commits": ["a1b2c3d"]}]}]
+        self.assertEqual(self.waiting("feat(ui): a\n\nPlayer-Note: A.", areas=reworded), [])
+        self.assertEqual(self.waiting("build: a", no_entry=["a1b2c3d4e5"]), [])
+
+
+class Answers(unittest.TestCase):
+    COMMITS = (
+        ("a1b2c3d4e", "fix(linux): the package has its textures (#7)\n\nLong words.", []),
+        ("b2c3d4e5f", "build: a", []),
+    )
+
+    def test_a_note_becomes_the_entry_the_commit_would_have_made(self):
+        data = {"previous": "2026.12.004", "areas": []}
+        changelog.answer(data, self.COMMITS, [("a1b2c3d", "The menu has its pictures.")], ["b2c3d4e"])
+        self.assertEqual(
+            area(data["areas"], "Linux, macOS and Android"),
+            [{"type": "fixed", "text": "The menu has its pictures.", "commits": ["a1b2c3d4e"], "pulls": [7]}],
+        )
+        self.assertEqual(data["no_entry"], ["b2c3d4e5f"])
+        self.assertEqual(changelog.unanswered(data, self.COMMITS), [])
+
+    def test_a_commit_that_is_not_there_or_an_empty_note_stops_it(self):
+        for notes, no_entry in (([], ["fffffff"]), ([], [""]), ([("a1b2c3d", "none")], [])):
+            with self.assertRaises(SystemExit):
+                changelog.answer({"previous": "2026.12.004", "areas": []}, self.COMMITS, notes, no_entry)
 
 
 class NotReleasedYet(unittest.TestCase):

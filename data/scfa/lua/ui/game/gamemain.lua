@@ -157,6 +157,11 @@ local function MenuBattle()
     local options = SessionGetScenarioInfo().Options or {}
     return options.ScfaMenuBattle == true or options.ScfaMenuBattle == 'true'
 end
+--- The benchmark's own game (game option ScfaBenchmark, /scfa/modules/lua/ui/game/benchmark.lua): no HUD either.
+local function Benchmark()
+    local options = SessionGetScenarioInfo().Options or {}
+    return options.ScfaBenchmark == true or options.ScfaBenchmark == 'true'
+end
 --- The battle's HUD hidden (HideGameUI toggles: only while it shows). FAF builds and expands the HUD as the game
 --- starts running, and its opening animations show parts again after that, so the battle asks for a few seconds.
 --- `again`: each group is hidden even when it is, as a window resize shows panels inside a hidden group (the orders).
@@ -364,10 +369,10 @@ function CreateUI(isReplay)
     local menuBattle = not isReplay and MenuBattle()
     local touchScreen = rawget(_G, 'Touch_Screen') and Touch_Screen()
     if touchScreen and rawget(_G, 'Touch_SetFingers') then
-        Touch_SetFingers(menuBattle)
+        Touch_SetFingers(menuBattle or Benchmark())
     end
     touchCreateUI(isReplay)
-    if menuBattle or not touchScreen or not rawget(_G, 'Griff_Box') then
+    if menuBattle or not touchScreen or not rawget(_G, 'Griff_Box') or Benchmark() then
         return
     end
     local ok, why = pcall(function()
@@ -387,12 +392,26 @@ end
 local simSpeedCreateUI = CreateUI
 function CreateUI(isReplay)
     simSpeedCreateUI(isReplay)
-    if isReplay or MenuBattle() then
+    if isReplay or MenuBattle() or Benchmark() then
         return
     end
     local ok, why = pcall(function() import('/scfa/modules/lua/ui/lobby/simspeed.lua').NoteGame() end)
     if not ok then
         WARN('sim speed: ' .. tostring(why))
+    end
+end
+
+-- ============================================================================
+-- The benchmark: its caption, camera and result over a game without a HUD.
+-- ============================================================================
+local benchmarkCreateUI = CreateUI
+function CreateUI(isReplay)
+    benchmarkCreateUI(isReplay)
+    if not isReplay and Benchmark() then
+        local ok, why = pcall(function() import('/scfa/modules/lua/ui/game/benchmark.lua').Open() end)
+        if not ok then
+            WARN('BENCHMARK: ' .. tostring(why))
+        end
     end
 end
 
@@ -432,7 +451,7 @@ end
 local phoneOnFirstUpdate = OnFirstUpdate
 function OnFirstUpdate()
     phoneOnFirstUpdate()
-    if MenuBattle() then
+    if MenuBattle() or Benchmark() then
         return
     end
     local ok, low = pcall(function()
@@ -468,7 +487,7 @@ end
 -- The updated look's panels slide back in when the interface returns (panelmotion.lua).
 local motionHideGameUI = HideGameUI
 function HideGameUI(state)
-    if gameParent and gameUIHidden and not MenuBattle() then
+    if gameParent and gameUIHidden and not MenuBattle() and not Benchmark() then
         import('/scfa/modules/lua/ui/game/panelmotion.lua').Return(function() motionHideGameUI(state) end)
     else
         motionHideGameUI(state)
