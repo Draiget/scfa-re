@@ -925,8 +925,8 @@ set_tests_properties(intel_grid_deferred PROPERTIES TIMEOUT 60 LABELS "Sim")
 
 # Same-walk retries for attached entities, sleeping tasks, and what wakes an idle steering (sim_SteeringSleep),
 # tasks whose order a script ended in their own step, which shields a damage asks (their scripts can change the list),
-# and the records of the effects (sim_EffectSteps).
-add_executable(scfa_task_stage_tests EXCLUDE_FROM_ALL sim/EffectStepsTests.cpp sim/EndedOrderTests.cpp
+# the records of the effects (sim_EffectSteps), and when an effect makes its textures (sim_EffectInputsOnDemand).
+add_executable(scfa_task_stage_tests EXCLUDE_FROM_ALL sim/EffectInputsTests.cpp sim/EffectStepsTests.cpp sim/EndedOrderTests.cpp
   sim/ShieldDamageTests.cpp sim/SteeringSleepTests.cpp sim/TaskStageTests.cpp)
 target_link_libraries(scfa_task_stage_tests PRIVATE scfa_engine gtest_main)
 set_target_properties(scfa_task_stage_tests PROPERTIES FOLDER "Tests/Sim")

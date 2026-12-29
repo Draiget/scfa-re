@@ -120,7 +120,7 @@ namespace moho
     )
     {
       if (sim_WalkMemo) {
-        static constexpr std::size_t kLines[] = {0u, 64u, 128u, 192u, 384u, 2048u};
+        static constexpr std::size_t kLines[] = {0u, 64u, 128u, 192u, 384u, 448u};
         CWalkMemo::Load(memo.Visit(effect, 8u), kLines);
       }
     }

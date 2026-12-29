@@ -1227,6 +1227,18 @@
   },
   {
    "names": [
+    "sim_EffectInputsOnDemand"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "An emitter or trail makes its textures, their names and its curves when a camera first draws it, or a script or a save reads them, instead of when it is created; headless and the server never need them (same effects)"
+  },
+  {
+   "names": [
     "sim_UnitFlagLists"
    ],
    "kind": "console variable",
