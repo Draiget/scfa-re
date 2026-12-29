@@ -303,6 +303,10 @@ endif()
 
 scfa_options_for(_scfa_sim_options compile own ours)
 target_compile_options(scfa_sim_settings INTERFACE ${_scfa_sim_options})
+scfa_options_for(_scfa_options compile interpreter)
+foreach(_src IN LISTS SCFA_INTERPRETER_SOURCES)
+  set_property(SOURCE "${PROJECT_SOURCE_DIR}/src/${_src}" APPEND PROPERTY COMPILE_OPTIONS ${_scfa_options})
+endforeach()
 target_compile_definitions(scfa_sim_settings INTERFACE $<$<BOOL:${SCFA_PLATFORM_MACOS}>:SCFA_NATIVE_DIALECT=1>)
 
 include(ScfaPrecompiledHeaders)

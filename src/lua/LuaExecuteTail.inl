@@ -15,7 +15,9 @@ extern "C++" {
     [[maybe_unused]] TObject *const k, [[maybe_unused]] LClosure *const cl, [[maybe_unused]] const void *dispatch,     \
     [[maybe_unused]] Instruction i
 #define SCFA_LEAN_ARGS L, pc, base, k, cl, dispatch, i
-#define SCFA_LEAN_FUNCTION(name) [[clang::preserve_none]] static TObject* LeanTail##name(SCFA_LEAN_PARAMS)
+// Never one inside another: a rare handler in a short one makes that keep values on the C stack.
+#define SCFA_LEAN_FUNCTION(name)                                                                                       \
+  [[clang::preserve_none, gnu::noinline]] static TObject* LeanTail##name(SCFA_LEAN_PARAMS)
 
 SCFA_LEAN_FUNCTION(Move);
 SCFA_LEAN_FUNCTION(LoadK);
