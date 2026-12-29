@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-29",
   "previous": "2026.12.006",
-  "commit": "e929a605e4699ad4a9be6b9b9e59f6e24ae8cf88",
+  "commit": "b60fc66592ce816d28f024e4a336b7d8abd090e2",
   "areas": [
     {
       "name": "Speed",
@@ -189,6 +189,26 @@
           "text": "Very large battles simulate a little faster.",
           "commits": [
             "30fbd1249"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Much higher frame rates on Android phones and tablets with an Adreno graphics chip and the Turnip driver.",
+          "commits": [
+            "7340c7f4e"
+          ],
+          "pulls": [
+            1356
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Fast scaling on Android works together with colour grading, for a much higher frame rate on large screens.",
+          "commits": [
+            "b60fc6659"
+          ],
+          "pulls": [
+            1357
           ]
         }
       ]

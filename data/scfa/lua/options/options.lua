@@ -846,9 +846,10 @@ do
             type = 'toggle',
             default = 1,
             tip = 'With Render resolution on Automatic or below 100 %: one pass brings the world to the screen in '
-                .. 'place of the upscale, its sharpening and FXAA, much faster on a large screen such as a tablet\'s. '
+                .. 'place of the upscale, its sharpening, the colour grading\'s and FXAA, much faster on a large screen '
+                .. 'such as a tablet\'s. '
                 .. 'The picture is a little softer and FXAA is left out; the interface stays sharp. SMAA, temporal '
-                .. 'anti-aliasing, colour grading or Sharpening above Low keep the usual passes.',
+                .. 'anti-aliasing or Sharpening above Low keep the usual passes.',
             set = function(key, value, startup)
                 ConExecute('ren_RenderScaleFast ' .. (tonumber(value) == 1 and '1' or '0'))
             end,

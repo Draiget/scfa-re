@@ -225,6 +225,15 @@ namespace moho
       &scfa::gal::gVulkanScaledPresent
     );
 
+    /** Added in our engine implementation: `ren_VulkanFences` (see scfa/gal/backends/vulkan/SubmissionTracker.h). */
+    TConVar<int> gTConVar_ren_VulkanFences(
+      "ren_VulkanFences",
+      "Vulkan: how the game learns which of its submissions the graphics card is done with. A fence for each (1), one "
+      "timeline semaphore (0), or fences only with a driver that waits for the card whenever the semaphore is looked "
+      "at, Mesa Turnip of Adreno phones (-1, the default). Read when the device is made.",
+      &scfa::gal::gVulkanFences
+    );
+
     /** Added in our engine implementation: `ren_VulkanPreciseBarriers` (see scfa/gal/PlacedResources.h). */
     TConVar<bool> gTConVar_ren_VulkanPreciseBarriers(
       "ren_VulkanPreciseBarriers",

@@ -6,11 +6,13 @@
 // engine, so the registrations are the shipped ones.
 
 #include <algorithm>
+#include <cstdlib>
 #include <string>
 #include <gtest/gtest.h>
 
 #include "moho/render/DeviceClass.h"
 #include "moho/render/RenderFeatures.h"
+#include "scfa/gal/backends/common/RenderScale.h"
 
 using moho::render::Api;
 using moho::render::DeviceClass;
@@ -249,5 +251,32 @@ namespace
     EXPECT_EQ(waterSim->console, "ren_WaterSim");
     EXPECT_FALSE(Supported(*waterSim, Api::D3D9));
     EXPECT_TRUE(Supported(*waterSim, Api::Vulkan));
+  }
+
+  // Medium, what a phone starts on, may use Fast scaling: a pass of the preset that rules it out costs a phone much of
+  // its frame rate, as the colour grade did for a while.
+  TEST(
+    VisualPresetRegistry,
+    MediumLeavesFastScalingOn
+  )
+  {
+    const auto value = [](const char* const key) {
+      const moho::render::Feature* const feature = FindFeature(key);
+      const char* const want = PresetStateKey(key, VisualPreset::Balanced);
+      if (feature != nullptr && want != nullptr) {
+        for (const moho::render::FeatureState& state : feature->states) {
+          if (state.key == want) {
+            return static_cast<float>(std::atof(state.value.c_str()));
+          }
+        }
+      }
+      ADD_FAILURE() << key;
+      return -1.0f;
+    };
+    EXPECT_TRUE(
+      scfa::gal::CanUseFastScale(
+        true, static_cast<int>(value("taa")), static_cast<int>(value("fxaa_on")), value("sharpen_level"), 0.6f
+      )
+    );
   }
 } // namespace

@@ -508,7 +508,7 @@ namespace scfa::gal
   void DeviceVulkan::Shutdown() noexcept
   {
     if (mDevice != VK_NULL_HANDLE) {
-      Vk().vkDeviceWaitIdle(mDevice);
+      WaitIdle();
     }
     ReleaseGpuDrivenObjects();
     ReleaseRayTracingObjects();
@@ -527,7 +527,6 @@ namespace scfa::gal
     mCursor.Destroy();
     if (mDevice != VK_NULL_HANDLE) {
       mReleaser.Stop();
-      mSubmittedSerial = ~0ULL >> 1U; // everything retired below is complete
       for (Garbage& garbage : mGarbage) {
         garbage.serial = 0U;
       }
@@ -603,9 +602,7 @@ namespace scfa::gal
       if (mDynamicConstantLayout != VK_NULL_HANDLE) {
         Vk().vkDestroyDescriptorSetLayout(mDevice, mDynamicConstantLayout, nullptr);
       }
-      if (mTimeline != VK_NULL_HANDLE) {
-        Vk().vkDestroySemaphore(mDevice, mTimeline, nullptr);
-      }
+      mSubmissions.Destroy();
       mUpload.Release();
       mMemory.Release();
       Vk().vkDestroyDevice(mDevice, nullptr);
@@ -856,6 +853,7 @@ namespace scfa::gal
     properties2.pNext = &driver;
     Vk().vkGetPhysicalDeviceProperties2(mPhysical, &properties2);
     mDriverName = std::string(driver.driverName) + " " + driver.driverInfo;
+    mDriverId = driver.driverID;
   }
 
   void DeviceVulkan::CreateLogicalDevice()
@@ -1056,14 +1054,11 @@ namespace scfa::gal
     }
     Vk().vkGetDeviceQueue(mDevice, mQueueFamily, 0U, &mQueue);
 
-    VkSemaphoreTypeCreateInfo timelineType{};
-    timelineType.sType = VK_STRUCTURE_TYPE_SEMAPHORE_TYPE_CREATE_INFO;
-    timelineType.semaphoreType = VK_SEMAPHORE_TYPE_TIMELINE;
-    timelineType.initialValue = 0U;
-    VkSemaphoreCreateInfo semaphore{};
-    semaphore.sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO;
-    semaphore.pNext = &timelineType;
-    CheckVk("DeviceVulkan.cpp", __LINE__, Vk().vkCreateSemaphore(mDevice, &semaphore, nullptr, &mTimeline));
+    const bool withFences = vulkan::TracksWithFences(gVulkanFences, mDriverId);
+    CheckVk("DeviceVulkan.cpp", __LINE__, mSubmissions.Create(mDevice, withFences));
+    if (withFences) {
+      scfa::Logf("Vulkan: a fence tells of each submission's end (ren_VulkanFences %d)", gVulkanFences);
+    }
 
     mMemory.Initialize(mPhysical, mDevice);
     mUpload.Initialize(mMemory, mDevice);
@@ -1434,7 +1429,7 @@ namespace scfa::gal
       scfa::Warnf(
         "Vulkan: creating the swap chain failed (%s); trying again without the old one", vulkan::ResultName(result)
       );
-      Vk().vkDeviceWaitIdle(mDevice);
+      WaitIdle();
       DestroySwapChain(swapChain, true);
       createWithModes();
     }
@@ -1610,7 +1605,7 @@ namespace scfa::gal
     }
     // The presentation engine may still read the old images, and CreateSwapChain replaces the semaphores the
     // last presents wait on. A resize is rare: wait for the device.
-    Vk().vkDeviceWaitIdle(mDevice);
+    WaitIdle();
     CollectAll();
     const VkExtent2D before = swapChain.extent;
     const VkExtent2D window = WindowExtent(static_cast<std::size_t>(&swapChain - mSwapChains.data()), before);
@@ -2171,13 +2166,6 @@ namespace scfa::gal
         signals.push_back(semaphore);
       }
     }
-    const std::uint64_t serial = ++mSubmittedSerial;
-    VkSemaphoreSubmitInfo timeline{};
-    timeline.sType = VK_STRUCTURE_TYPE_SEMAPHORE_SUBMIT_INFO;
-    timeline.semaphore = mTimeline;
-    timeline.value = serial;
-    timeline.stageMask = VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT;
-    signals.push_back(timeline);
 
     VkCommandBufferSubmitInfo commands[2]{};
     std::uint32_t commandCount = 0U;
@@ -2193,16 +2181,14 @@ namespace scfa::gal
     submit.pWaitSemaphoreInfos = waits.data();
     submit.commandBufferInfoCount = commandCount;
     submit.pCommandBufferInfos = commands;
-    submit.signalSemaphoreInfoCount = static_cast<std::uint32_t>(signals.size());
-    submit.pSignalSemaphoreInfos = signals.data();
-    CheckFrame(__LINE__, Vk().vkQueueSubmit2(mQueue, 1U, &submit, VK_NULL_HANDLE), "submitting");
-    frame.serial = serial;
+    CheckFrame(__LINE__, mSubmissions.Submit(mQueue, submit, std::move(signals)), "submitting");
+    frame.serial = mSubmissions.Submitted();
     // Waited once; later submissions of the frame need not wait again.
     for (SwapChain& swapChain : mSwapChains) {
       swapChain.acquireWaitPending = false;
     }
     if (wait) {
-      WaitForSerial(serial);
+      WaitForSerial(frame.serial);
     }
     // ren_VulkanDynamicConstants changes only between frames, before the carried pass takes its set.
     if (present) {
@@ -2242,15 +2228,12 @@ namespace scfa::gal
     const std::uint64_t serial
   )
   {
-    if (serial == 0U) {
-      return;
-    }
-    VkSemaphoreWaitInfo info{};
-    info.sType = VK_STRUCTURE_TYPE_SEMAPHORE_WAIT_INFO;
-    info.semaphoreCount = 1U;
-    info.pSemaphores = &mTimeline;
-    info.pValues = &serial;
-    CheckFrame(__LINE__, Vk().vkWaitSemaphores(mDevice, &info, ~0ULL), "waiting for a submission");
+    CheckFrame(__LINE__, mSubmissions.Wait(serial), "waiting for a submission");
+  }
+
+  void DeviceVulkan::WaitIdle()
+  {
+    static_cast<void>(mSubmissions.WaitIdle());
   }
 
   void DeviceVulkan::DestroyGarbage(
@@ -2272,8 +2255,7 @@ namespace scfa::gal
   {
     std::vector<Garbage> released;
     std::vector<VkDeviceMemory> emptied; // blocks nothing lies in any more
-    std::uint64_t completed = 0U;
-    Vk().vkGetSemaphoreCounterValue(mDevice, mTimeline, &completed);
+    const std::uint64_t completed = mSubmissions.Completed();
     mUpload.Retire(completed);
     std::size_t kept = 0U;
     for (std::size_t index = 0U; index < mGarbage.size(); ++index) {
@@ -2335,10 +2317,20 @@ namespace scfa::gal
     try {
       return mMemory.Allocate(requirements, required, linear);
     } catch (const Error&) {
-      // The memory of what the thread still destroys may be all that is missing.
-      CollectAll();
+      CollectForMemory();
       return mMemory.Allocate(requirements, required, linear);
     }
+  }
+
+  void DeviceVulkan::CollectForMemory()
+  {
+    // The memory of what the thread still destroys may be all that is missing. With fences, what the GPU is done with
+    // is known only once it was waited for.
+    if (mSubmissions.WithFences()) {
+      const std::lock_guard<std::recursive_mutex> lock(mMutex);
+      WaitForSerial(mSubmissions.Submitted());
+    }
+    CollectAll();
   }
 
   void DeviceVulkan::CollectAll()
@@ -2462,9 +2454,21 @@ namespace scfa::gal
     sinceSubmit += mUpload.TakeAllocatedBytes();
     if (sinceSubmit > (96ULL << 20U) && !mPreparingDraw) {
       sinceSubmit = 0U;
+      // With fences only a wait tells that earlier copies are done, and a level that loads in one frame waits for
+      // nothing else: without this one its upload memory would grow to the limit below. In a battle the frames' own
+      // waits give it back, long before there is so much.
+      if (mSubmissions.WithFences() && mSubmissions.Submitted() != 0U && mUpload.BusyBytes() > (192ULL << 20U)) {
+        WaitForSerial(mSubmissions.Submitted() - 1U);
+      }
       Submit(mUpload.BusyBytes() > (384ULL << 20U), false);
     }
-    return mUpload.Allocate(bytes, std::max<VkDeviceSize>(alignment, 16U), RecordingSerial());
+    const VkDeviceSize aligned = std::max<VkDeviceSize>(alignment, 16U);
+    try {
+      return mUpload.Allocate(bytes, aligned, RecordingSerial());
+    } catch (const Error&) {
+      CollectForMemory();
+      return mUpload.Allocate(bytes, aligned, RecordingSerial());
+    }
   }
 
   vulkan::TrackedBuffer DeviceVulkan::CreateDeviceBuffer(
@@ -3943,7 +3947,7 @@ namespace scfa::gal
     scfa::Logf("Vulkan: Reset requested");
 
     ReleaseRenderTargets();
-    Vk().vkDeviceWaitIdle(mDevice);
+    WaitIdle();
     CollectAll();
     for (std::size_t headIndex = 0U; headIndex < mSwapChains.size(); ++headIndex) {
       if (!rebuild[headIndex]) {
@@ -3995,7 +3999,7 @@ namespace scfa::gal
       RebindSwapChainImages(headIndex);
     }
     Submit(true, false);
-    Vk().vkDeviceWaitIdle(mDevice);
+    WaitIdle();
     CollectAll();
     DestroySwapChain(swapChain, false);
   }

@@ -6059,7 +6059,7 @@
    "default": "1",
    "startup": "`/con`, and Options > Video > Fast scaling",
    "applies": "live",
-   "text": "Android only. With a world drawn smaller than the view (`ren_RenderScale` 0, Automatic, or below 1), one bilinear pass brings the scaled world to the screen, clamped to the view's texels, in place of the upscale, its sharpening, FXAA and the `ren_Sharpen`/`ren_Grade` pass and their copies of the whole view; `ren_Sharpen` (at most Low, 0.25) eases the phase between texel centres instead. Only while `ren_Fxaa` is 0 or 1, `ren_Sharpen` is 0 to 0.25, `ren_Taa` and `ren_Grade` are off and `ren_RenderScaleSharpness` is not negative (`CanUseFastScale`); any other setting, or a device that can't make the program, keeps the usual passes. The log names the passes at each change (`Render scale: one pass (Fast scaling), world WxH, screen WxH`). 0: the usual passes",
+   "text": "Android only. With a world drawn smaller than the view (`ren_RenderScale` 0, Automatic, or below 1), one bilinear pass brings the scaled world to the screen, clamped to the view's texels, in place of the upscale, its sharpening, FXAA and the `ren_Sharpen`/`ren_Grade` pass and their copies of the whole view; `ren_Sharpen` (at most Low, 0.25) eases the phase between texel centres instead, and the pass applies `ren_Grade` itself. Measured with that grade on a Xiaomi Pad 5 (Adreno 640, Turnip, 1280x800 brought to 2560x1600): 24.4 frames per second with the usual passes, 42.2 with the one (#1357). Only while `ren_Fxaa` is 0 or 1, `ren_Sharpen` is 0 to 0.25, `ren_Taa` is off and `ren_RenderScaleSharpness` is not negative (`CanUseFastScale`); any other setting, or a device that can't make the program, keeps the usual passes. The log names the passes at each change (`Render scale: one pass (Fast scaling), world WxH, screen WxH`). 0: the usual passes",
    "group": "Sharpness and frame rate"
   },
   {
@@ -6782,6 +6782,19 @@
    "applies": "live",
    "text": "Glow level, on the weakest colour channel, below which `ren_BloomWide` spreads nothing, ramped in up to twice the value: the bloom's glow also holds a faint copy of the whole scene (the map's bloom bias), which spread wide would haze the picture, and strongly coloured glow (green build ghosts and markers) keeps only the original bloom while near-white glow (lights, explosion cores, the map border) spreads. 0 to 0.5",
    "group": "Light, HDR and colour"
+  },
+  {
+   "names": [
+    "ren_VulkanFences"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "-1",
+   "startup": "`/con`",
+   "applies": "when the device is made",
+   "text": "Vulkan: how the game learns which of its submissions the graphics card is done with, and so which memory it may use again. 0: one timeline semaphore, whose counter is read several times a frame. 1: a fence for each submission; nothing is ever read, and what is done is what the frame had to wait for anyway, so memory comes back up to two frames later. -1: fences with Mesa's Turnip, the open driver for the Adreno graphics chips of phones, and the semaphore with every other driver. Turnip's releases up to 26.2 read the counter by waiting for no time, which the phone's kernel driver takes as waiting until the card has nothing left to do. Measured on a Xiaomi Pad 5 (Adreno 640, a 26.3 development build of Turnip, 2560x1600): 14.8 to 24.4 frames per second with about 92 units on Seton's Clutch, 11.4 to 22.1 with about 227 (#1356). The log says when fences are used (`Vulkan: a fence tells of each submission's end`)",
+   "group": "Renderer and graphics card"
   },
   {
    "names": [
