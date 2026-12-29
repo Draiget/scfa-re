@@ -369,7 +369,8 @@ namespace moho
       void AddPeer(
         const std::int64_t id,
         const std::string& login,
-        const bool offerer
+        const bool offerer,
+        const bool comingBack = false
       )
       {
         RemovePeer(id);
@@ -390,7 +391,9 @@ namespace moho
           options.consentFromRequests = mNative && net_NativeNetConsent != 0;
           options.aliveFromData = mNative && net_NativeNetAlive != 0;
           options.steamWanted = mSteamGame;
-          options.steamFromPeer = id == mHostId;
+          // A host coming back told every player its Steam account before, so it takes the game's mode from any of
+          // them.
+          options.steamFromPeer = id == mHostId || (comingBack && mHostId == 0);
         }
         options.steam = STEAM_Network();
         options.remoteId = id;
@@ -814,6 +817,9 @@ namespace moho
     }
     if (command == "CreateLobby" && isNumber(3)) {
       Links().SetLocalId(IntArg(args[3]));
+      if (comingBack) {
+        Links().BeginGame(false); // whoever hosts: a host coming back gets no HostGame
+      }
       return comingBack;
     }
     if (command == "HostGame") {
@@ -835,7 +841,7 @@ namespace moho
     if (command == "ConnectToPeer" && args.size() == 3 && isString(0) && isNumber(1) && isNumber(2)) {
       const std::int64_t id = IntArg(args[1]);
       const std::string login = StrArg(args[0]);
-      Links().AddPeer(id, login, IntArg(args[2]) != 0);
+      Links().AddPeer(id, login, IntArg(args[2]) != 0, comingBack);
       toShipped(id, login);
       return comingBack;
     }
