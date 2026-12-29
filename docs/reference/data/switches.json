@@ -4941,6 +4941,19 @@
   },
   {
    "names": [
+    "ren_WaterSimDryTiles"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "The wave simulation (`ren_WaterSim`): 1 leaves out the parts of its window that are land all over, which never change, and does not make the picture of the waves again while they are the same; 0 works through all of it. The water is the same; a map with water bodies is always simulated whole",
+   "group": "Water"
+  },
+  {
+   "names": [
     "ren_WaterOcean"
    ],
    "kind": "console variable",
