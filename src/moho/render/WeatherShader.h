@@ -70,8 +70,10 @@ StructuredBuffer<uint> TerrainHeights : register(t1); // two 16-bit samples per 
 RWStructuredBuffer<uint2> FieldInfoOut : register(u1);
 StructuredBuffer<uint2> FieldInfo : register(t2);
 // What SurfaceMarksCS leaves: for each 16x16 tile of the view 1 when it has something to draw, then for each pixel the
-// slope the depth shows there where it stands over the ground (PackSlope), else 0.
+// slope the depth shows there where it stands over the ground (PackSlope, an odd number), else 0, or kNothingHere where
+// nothing is to be drawn either.
 StructuredBuffer<uint> SurfaceMarks : register(t3);
+static const uint kNothingHere = 2u;
 static const float kPi = 3.14159265;
 
 #ifdef __spirv__
@@ -615,13 +617,17 @@ float FoliageAt(int2 pixel, float3 p, int2 last)
     const int2 first = int2(ViewRect.xy);
     const int2 l = clamp(pixel - int2(2, 0), first, last);
     const int2 r = clamp(pixel + int2(2, 0), first, last);
-    const int2 u = clamp(pixel - int2(0, 2), first, last);
-    const int2 d = clamp(pixel + int2(0, 2), first, last);
     const float3 left = ScenePosition(l, SceneDepth.Load(int3(l, 0)));
     const float3 right = ScenePosition(r, SceneDepth.Load(int3(r, 0)));
+    const float bendX = length((left + right) * 0.5 - p) / (length(right - left) + 1.0e-4);
+    // one flat axis is enough, and open ground is flat along the first
+    [branch] if (bendX <= 0.15) {
+        return 0.0;
+    }
+    const int2 u = clamp(pixel - int2(0, 2), first, last);
+    const int2 d = clamp(pixel + int2(0, 2), first, last);
     const float3 up = ScenePosition(u, SceneDepth.Load(int3(u, 0)));
     const float3 down = ScenePosition(d, SceneDepth.Load(int3(d, 0)));
-    const float bendX = length((left + right) * 0.5 - p) / (length(right - left) + 1.0e-4);
     const float bendY = length((up + down) * 0.5 - p) / (length(down - up) + 1.0e-4);
     const float bend = min(bendX, bendY);
     [branch] if (bend <= 0.15) {
@@ -671,7 +677,7 @@ float3 RoundedNormal(int2 pixel, float depth, float3 p, float3 n, int2 low, int2
         const int2 at = clamp(pixel + int2(round(kRound[k] * reach)), low, last);
         if (marked) {
             const uint slope = SurfaceMarks[SlopePlace(uint2(at - low))];
-            [branch] if (slope != 0u) {
+            [branch] if ((slope & 1u) != 0u) {
                 const float3 q = ScenePosition(at, SceneDepth.Load(int3(at, 0)));
                 precise const float away = length(q - p);
                 if (away < near) {
@@ -722,11 +728,11 @@ float GroundShare(float3 p, float over)
     return saturate(1.0 - (over - lerp(0.2, 0.4, bandFar)) / lerp(0.4, 2.0, bandFar));
 }
 
-// Whether the ground's own snow pass drew all there is to draw on a pixel with this share of ground: nothing is wet, and
-// no tree inside the ground band has to be told from the ground.
+// Whether the ground's own snow pass drew all there is to draw on a pixel with this share of ground: nothing is wet.
+// Where trees draw no snow of their own (Box.w 0), one inside the ground band has still to be told from the ground.
 bool GroundIsDone(bool inside, float ground)
 {
-    return inside && ground >= 1.0 && Box.y >= 1.0 && Box.w >= 0.5 && SunColor.w <= 0.0;
+    return inside && ground >= 1.0 && Box.y >= 1.0 && SunColor.w <= 0.0;
 }
 
 groupshared uint gTileMark;
@@ -741,6 +747,7 @@ void SurfaceMarksCS(uint3 id : SV_DispatchThreadID, uint3 tile : SV_GroupID, uin
     GroupMemoryBarrierWithGroupSync();
     if (id.x < (uint)ViewRect.z && id.y < (uint)ViewRect.w) {
         const int2 low = int2(ViewRect.xy);
+        const int2 last = int2(ViewRect.xy + ViewRect.zw) - 1;
         const int2 pixel = low + int2(id.xy);
         const float depth = SceneDepth.Load(int3(pixel, 0));
         uint slope = 0u;
@@ -750,14 +757,19 @@ void SurfaceMarksCS(uint3 id : SV_DispatchThreadID, uint3 tile : SV_GroupID, uin
             const float3 p = ScenePosition(pixel, depth);
             precise const float over = p.y - FieldHeightAt(p.xz);
             [branch] if (over > 0.1) {
-                slope = PackSlope(DepthNormal(pixel, depth, p, low, int2(ViewRect.xy + ViewRect.zw) - 1));
+                slope = PackSlope(DepthNormal(pixel, depth, p, low, last));
             }
             const bool inside = OnMap(p);
-            const bool bare = p.y < Box.x + 0.05 || GroundIsDone(inside, inside ? GroundShare(p, over) : 1.0);
             // past 300 units the cold haze begins
-            draws = draws || !bare || length(Eye.xyz - p) > 300.0;
+            draws = draws || length(Eye.xyz - p) > 300.0;
+            [branch] if (!draws && p.y >= Box.x + 0.05) {
+                draws = !GroundIsDone(inside, inside ? GroundShare(p, over) : 1.0);
+                [branch] if (!draws && Box.w < 0.5) {
+                    draws = FoliageAt(pixel, p, last) > 0.0;
+                }
+            }
         }
-        SurfaceOut[SlopePlace(id.xy)] = slope;
+        SurfaceOut[SlopePlace(id.xy)] = draws || slope != 0u ? slope : kNothingHere;
         if (draws) {
             InterlockedOr(gTileMark, 1u);
         }
@@ -797,7 +809,7 @@ void SurfacePixel(uint2 id, const bool marked)
         // shows as facets); units keep the depth's, which is worked out only where it counts.
         float3 n = float3(0.0, 1.0, 0.0);
         float4 fieldInfo = float4(0.0, 1.0, 0.0, 0.0);
-        [branch] if (!marked || (!dry && !GroundIsDone(inside, ground))) {
+        [branch] if (!marked || (!dry && (Box.w < 0.5 || !GroundIsDone(inside, ground)))) {
             if (inside) {
                 fieldInfo = FieldInfoAt(p.xz);
                 n = fieldInfo.xyz;
@@ -810,7 +822,7 @@ void SurfacePixel(uint2 id, const bool marked)
                 float3 shown;
                 // The streams down wet sides count their columns by the slope from the map's corner, which makes much
                 // of its last bits: they get it as the depth shows it.
-                [branch] if (slope != 0u && SunColor.w <= 0.0) {
+                [branch] if ((slope & 1u) != 0u && SunColor.w <= 0.0) {
                     shown = UnpackSlope(slope);
                 } else {
                     shown = DepthNormal(pixel, depth, p, int2(ViewRect.xy), last);
@@ -1003,7 +1015,8 @@ void SurfaceCS(uint3 id : SV_DispatchThreadID)
     SurfacePixel(id.xy, false);
 }
 
-// SurfaceCS in the marked tiles; the others keep what the buffer held, and SurfaceTilesVS leaves them out.
+// SurfaceCS in the marked tiles, but for the pixels where the marks found nothing to draw; the other tiles keep what the
+// buffer held, and SurfaceTilesVS leaves them out.
 [numthreads(8, 8, 1)]
 void SurfaceMarkedCS(uint3 id : SV_DispatchThreadID)
 {
@@ -1011,6 +1024,12 @@ void SurfaceMarkedCS(uint3 id : SV_DispatchThreadID)
         return;
     }
     if (SurfaceMarks[(id.y >> 4) * SurfaceTiles().x + (id.x >> 4)] == 0u) {
+        return;
+    }
+    [branch] if (SurfaceMarks[SlopePlace(id.xy)] == kNothingHere) {
+        const uint index = id.y * (uint)ViewRect.z + id.x;
+        SurfaceOut[index * 2] = 0u;
+        SurfaceOut[index * 2 + 1] = PackColor(float4(0.0, 0.0, 0.0, 1.0));
         return;
     }
     SurfacePixel(id.xy, true);
