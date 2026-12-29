@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2026-12-29 · up to [`eff5e18`](https://github.com/Draiget/scfa-re/commit/eff5e1885aeaba9268871296bf23f7cb28bbfc89) · changes since [2026.12.006](2026.12.006.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.006...master)
+On master, in no release yet. Last change 2026-12-29 · up to [`e929a60`](https://github.com/Draiget/scfa-re/commit/e929a605e4699ad4a9be6b9b9e59f6e24ae8cf88) · changes since [2026.12.006](2026.12.006.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.006...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 11 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 21 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 18
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 11 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 25 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 18
 
 ## Speed
 
@@ -29,6 +29,10 @@ On master, in no release yet. Last change 2026-12-29 · up to [`eff5e18`](https:
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Views without water in them cost less graphics card and processor time. <a href="https://github.com/Draiget/scfa-re/commit/f3fd6291b" title="Commit f3fd629"><img src="badges/commit.svg" alt="commit f3fd629" height="14" align="absmiddle"></a>
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> The computed sky costs less on fast graphics cards. <a href="https://github.com/Draiget/scfa-re/commit/219fedead" title="Commit 219fede"><img src="badges/commit.svg" alt="commit 219fede" height="14" align="absmiddle"></a>
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Large armies no longer make a frame longer each time the fog of war is updated. <a href="https://github.com/Draiget/scfa-re/commit/493b741f7" title="Commit 493b741"><img src="badges/commit.svg" alt="commit 493b741" height="14" align="absmiddle"></a>
+- <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> The game takes less memory once a large game has loaded. <a href="https://github.com/Draiget/scfa-re/commit/5360fed36" title="Commit 5360fed"><img src="badges/commit.svg" alt="commit 5360fed" height="14" align="absmiddle"></a>
+- <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Large battles simulate a little faster when many shots land at once. <a href="https://github.com/Draiget/scfa-re/commit/46d9f1fe3" title="Commit 46d9f1f"><img src="badges/commit.svg" alt="commit 46d9f1f" height="14" align="absmiddle"></a>
+- <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Large battles with many explosions and trails simulate a little faster. <a href="https://github.com/Draiget/scfa-re/commit/b40da59b2" title="Commit b40da59"><img src="badges/commit.svg" alt="commit b40da59" height="14" align="absmiddle"></a>
+- <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Very large battles simulate a little faster. <a href="https://github.com/Draiget/scfa-re/commit/30fbd1249" title="Commit 30fbd12"><img src="badges/commit.svg" alt="commit 30fbd12" height="14" align="absmiddle"></a>
 
 ## Gameplay
 

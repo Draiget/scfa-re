@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-29",
   "previous": "2026.12.006",
-  "commit": "eff5e1885aeaba9268871296bf23f7cb28bbfc89",
+  "commit": "e929a605e4699ad4a9be6b9b9e59f6e24ae8cf88",
   "areas": [
     {
       "name": "Speed",
@@ -161,6 +161,34 @@
           "text": "Large armies no longer make a frame longer each time the fog of war is updated.",
           "commits": [
             "493b741f7"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "The game takes less memory once a large game has loaded.",
+          "commits": [
+            "5360fed36"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Large battles simulate a little faster when many shots land at once.",
+          "commits": [
+            "46d9f1fe3"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Large battles with many explosions and trails simulate a little faster.",
+          "commits": [
+            "b40da59b2"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Very large battles simulate a little faster.",
+          "commits": [
+            "30fbd1249"
           ]
         }
       ]
@@ -470,6 +498,7 @@
     "1b7a6338c",
     "9fbfac7be",
     "2d90a84b2",
-    "0cd8005b5"
+    "0cd8005b5",
+    "3b1666688"
   ]
 }
