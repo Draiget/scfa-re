@@ -2272,6 +2272,19 @@ namespace
   };
 
   std::unique_ptr<SSetup> sSetup;
+  bool sSeatRefused = false; // REJOIN_SeatRefused's, of the last setup
+
+  void EndSetup()
+  {
+    // The receivers let go of the links first, as the lobby does (CMatchLobby::~CMatchLobby): from Destroy on, the
+    // connector's thread deletes the links, and with them their linkages to the receivers, which sSetup.reset() would
+    // unlink on this thread with no lock in common.
+    for (const auto& peer : sSetup->list) {
+      peer->receiver.RemoveAllLinkages();
+    }
+    sSetup->connector->Destroy();
+    sSetup.reset();
+  }
 } // namespace
 
 [[nodiscard]] static std::expected<void, fa::string>
@@ -2318,6 +2331,7 @@ static std::expected<void, fa::string> BeginSetup(
   }
 
   sRejoinStart = std::chrono::steady_clock::now();
+  sSeatRefused = false;
   auto setup = std::make_unique<SSetup>();
   setup->localSource = localSource;
   setup->peers = peers;
@@ -2396,6 +2410,18 @@ bool moho::REJOIN_SetupPending()
   return sSetup != nullptr;
 }
 
+bool moho::REJOIN_SeatRefused()
+{
+  return sSeatRefused;
+}
+
+void moho::REJOIN_CancelSetup()
+{
+  if (sSetup != nullptr) {
+    EndSetup();
+  }
+}
+
 float moho::REJOIN_SetupProgress()
 {
   return sSetup != nullptr ? sSetup->list.front()->receiver.RecordingProgress() : -1.0f;
@@ -2415,14 +2441,7 @@ fa::auto_ptr<SWldSessionInfo> moho::REJOIN_PollSetup(
       *failureReason = reason;
     }
     *failed = true;
-    // The receivers let go of the links first, as the lobby does (CMatchLobby::~CMatchLobby): from Destroy on, the
-    // connector's thread deletes the links, and with them their linkages to the receivers, which sSetup.reset() would
-    // unlink on this thread with no lock in common.
-    for (const auto& peer : list) {
-      peer->receiver.RemoveAllLinkages();
-    }
-    connector->Destroy();
-    sSetup.reset();
+    EndSetup();
     return fa::auto_ptr<SWldSessionInfo>();
   };
 
@@ -2448,6 +2467,7 @@ fa::auto_ptr<SWldSessionInfo> moho::REJOIN_PollSetup(
       return refuse("A player does not let that seat be taken: it is not kept for a carried player, or it is taken.");
     }
     if (peer->receiver.Refused()) {
+      sSeatRefused = true;
       return refuse(
         peer->receiver.Refusal() == ERejoinRefusal::Ejected
           ? "A player voted to eject you, so you cannot take your seat back."

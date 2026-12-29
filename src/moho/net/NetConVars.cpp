@@ -42,6 +42,7 @@ namespace moho
   int32_t net_LobbyPeerFeatures = 1;
   // Read as peers' messages arrive (issue #275).
   int32_t net_RejoinAccept = 0;
+  int32_t net_LauncherRejoin = 1; // Read when the in-game launcher starts a FAF match.
   // Read when a save vote starts and when peers announce (issue #575). Needs net_PeerFeatures.
   int32_t net_SessionSave = 1;
   int32_t net_SessionSaveTestAsk = 0;
@@ -563,6 +564,15 @@ namespace moho
       "1: a peer whose link is lost keeps its seat until ejected, and may take it back by restarting with /rejoin; "
       "0 (default) as the original game.",
       &net_RejoinAccept
+    );
+
+    TConVar<int32_t> gTConVar_net_LauncherRejoin(
+      "net_LauncherRejoin",
+      "1 (default): in a FAF match started from the game's own launcher a player whose game crashed can come back, "
+      "when "
+      "every player's engine lets them (net_PeerFeatures and net_RejoinAccept are on for that match); 0: only what "
+      "those two say.",
+      &net_LauncherRejoin
     );
 
     TConVar<int32_t> gTConVar_net_SessionSave(

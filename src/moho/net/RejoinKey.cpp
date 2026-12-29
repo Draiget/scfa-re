@@ -3,9 +3,9 @@
 #include "moho/net/RejoinKey.h"
 
 #include <algorithm>
-#include <cstdio>
 #include <cstring>
 #include <filesystem>
+#include <fstream>
 #include <random>
 #include <string>
 #include <system_error>
@@ -83,18 +83,12 @@ namespace moho
     std::array<std::uint8_t, kSeedBytes> seed{};
     FillRandom(seed.data(), seed.size());
 
-    const std::filesystem::path keyFile = KeyFilePath();
-    const std::string path = DISK_PathText(keyFile);
-    std::FILE* const file = platform::OpenFile(keyFile, "wb");
-    if (file == nullptr) {
-      scfa::Warnf("REJOIN: cannot write the seat's key to %s; this seat cannot rejoin", path.c_str());
-      crypto_wipe(seed.data(), seed.size());
-      return false;
-    }
-    const bool written = std::fwrite(seed.data(), seed.size(), 1u, file) == 1u;
-    const bool closed = std::fclose(file) == 0;
-    if (!written || !closed) {
-      scfa::Warnf("REJOIN: cannot write the seat's key to %s; this seat cannot rejoin", path.c_str());
+    const std::filesystem::path path = KeyFilePath();
+    std::ofstream file(path, std::ios::binary | std::ios::trunc);
+    file.write(reinterpret_cast<const char*>(seed.data()), static_cast<std::streamsize>(seed.size()));
+    file.close();
+    if (!file) {
+      scfa::Warnf("REJOIN: cannot write the seat's key to %s; this seat cannot rejoin", DISK_PathText(path).c_str());
       crypto_wipe(seed.data(), seed.size());
       return false;
     }
@@ -105,18 +99,15 @@ namespace moho
   bool REJOIN_LoadKey()
   {
     sHasKey = false;
-    const std::filesystem::path keyFile = KeyFilePath();
-    const std::string path = DISK_PathText(keyFile);
-    std::FILE* const file = platform::OpenFile(keyFile, "rb");
-    if (file == nullptr) {
-      scfa::Warnf("REJOIN: this computer has no key for that seat (%s)", path.c_str());
+    const std::filesystem::path path = KeyFilePath();
+    std::ifstream file(path, std::ios::binary);
+    if (!file) {
+      scfa::Warnf("REJOIN: this computer has no key for that seat (%s)", DISK_PathText(path).c_str());
       return false;
     }
     std::array<std::uint8_t, kSeedBytes> seed{};
-    const bool read = std::fread(seed.data(), seed.size(), 1u, file) == 1u;
-    std::fclose(file);
-    if (!read) {
-      scfa::Warnf("REJOIN: the seat's key file %s is damaged", path.c_str());
+    if (!file.read(reinterpret_cast<char*>(seed.data()), static_cast<std::streamsize>(seed.size()))) {
+      scfa::Warnf("REJOIN: the seat's key file %s is damaged", DISK_PathText(path).c_str());
       return false;
     }
     UseSeed(seed);

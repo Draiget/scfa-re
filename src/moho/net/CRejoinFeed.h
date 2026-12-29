@@ -250,6 +250,13 @@ namespace moho
   /// Whether `REJOIN_BeginSetup` has started something `REJOIN_PollSetup` hasn't finished.
   [[nodiscard]] bool REJOIN_SetupPending();
 
+  /// Whether the last setup failed because a player won't give the seat (a vote, the wrong key): trying again won't
+  /// help.
+  [[nodiscard]] bool REJOIN_SeatRefused();
+
+  /// Ends a pending setup, as its failure would: the player doesn't wait for it any more.
+  void REJOIN_CancelSetup();
+
   /// How much of the recording has come, 0 to 1, or negative before its size is known.
   [[nodiscard]] float REJOIN_SetupProgress();
 
