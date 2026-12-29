@@ -32,6 +32,10 @@ namespace
       Read(all, "tests/launch", std::regex(R"(.*\.(cpp|h))"));
       Read(all, "tests", std::regex(R"(.*/CMakeLists\.txt)"));
       Read(all, "tools/docs", std::regex(R"(.*\.py)"));
+      for (const char* const part : {"README.md", "tests", "tools"}) {
+        Read(all, part, std::regex(R"(.*\.md)"));
+      }
+      Read(all, "CMakePresets.json");
       return all;
     }();
     return texts;
@@ -540,6 +544,174 @@ namespace
     Texts silent = Guides();
     silent[guard] = std::regex_replace(silent[guard], std::regex(file), "a rule");
     ExpectFound(RulesWithoutAGuard, silent, file, "names it");
+  }
+
+  // ---- Copies ----
+
+  /** The values that change with the project, each with its source. */
+  std::map<std::string, std::string> ValuesOfSources(
+    const Texts& texts
+  )
+  {
+    static const std::regex preset(R"re("name" *: *"([\w-]+)")re");
+    static const std::regex a_switch(R"(scfa_switch\(\w+ (SCFA_\w+))");
+    static const std::regex program(R"(add_executable\((scfa_\w+_tests)\b)");
+    static const std::regex version(R"([^\w.](\d+\.\d+(\.\d+)+))");
+    std::map<std::string, std::string> values;
+    const auto take = [&](const std::string& text, const std::regex& form, const std::string& source) {
+      for (std::sregex_iterator at(text.begin(), text.end(), form), end; at != end; ++at) {
+        values.try_emplace((*at)[1], source);
+      }
+    };
+    take(texts.at("CMakePresets.json"), preset, "the presets, CMakePresets.json");
+    take(texts.at("cmake/settings/modes.cmake"), a_switch, "the switches of a build, cmake/settings/modes.cmake");
+    take(texts.at("cmake/settings/tools.cmake"), version, "the versions, cmake/settings/tools.cmake");
+    for (const auto& [file, text] : texts) {
+      if (file.ends_with(".cmake") || file.ends_with("CMakeLists.txt")) {
+        take(text, program, "the test programs, add_executable in CMake's files");
+      }
+    }
+    return values;
+  }
+
+  /** What a line says itself: without links and their texts, and without code that has a blank, which one types. */
+  std::string OwnWords(
+    const std::string& line
+  )
+  {
+    static const std::regex link(R"(\[[^\]]*\]\([^)]*\))");
+    std::string rest;
+    for (std::size_t at = 0; at < line.size();) { // backticks belong together in pairs, from the left
+      const std::size_t from = line.find('`', at);
+      const std::size_t to = from == std::string::npos ? from : line.find('`', from + 1);
+      if (to == std::string::npos) {
+        rest += line.substr(at);
+        break;
+      }
+      rest += line.substr(at, from - at);
+      const std::string code = line.substr(from, to - from + 1);
+      rest += code.contains(' ') ? " " : code;
+      at = to + 1;
+    }
+    return std::regex_replace(rest, link, " ");
+  }
+
+  /** Paragraphs, lists and tables with three values of one source. */
+  Breaches CopiesOfSources(
+    const Texts& texts
+  )
+  {
+    constexpr std::size_t kMany = 3; // one or two are named because the text speaks of just these
+    static const std::regex of_a_day("docs/(changelog|measurements)/.*");
+    static const std::regex word(R"([\w.-]*\w)");
+    const std::map<std::string, std::string> values = ValuesOfSources(texts);
+    Breaches breaches;
+    for (const auto& [file, text] : texts) {
+      if (!file.ends_with(".md") || std::regex_match(file, of_a_day)) {
+        continue;
+      }
+      std::map<std::string, std::set<std::string>> found; // in the block so far, by its source
+      int begin = 0;
+      const auto close = [&] {
+        for (const auto& [source, names] : found) {
+          if (names.size() < kMany) {
+            continue;
+          }
+          std::string list;
+          for (const std::string& name : names) {
+            list += (list.empty() ? "" : ", ") + name;
+          }
+          breaches.push_back(
+            {file,
+             begin,
+             "a copy of " + source + ": " + list,
+             "it is wrong after the next change there, and readers believe it",
+             "Link the source and leave the list out. docs/rules/a-document-links-what-changes.md says how"}
+          );
+        }
+        found.clear();
+        begin = 0;
+      };
+      bool pasted = false; // a block of commands
+      for (const auto& [number, line] : Lines(text)) {
+        const std::size_t first = line.find_first_not_of(" \t");
+        const bool fence = first != std::string::npos && line.compare(first, 3, "```") == 0;
+        pasted = pasted != fence;
+        if (pasted || fence || first == std::string::npos) {
+          close();
+          continue;
+        }
+        begin = begin == 0 ? number : begin;
+        const std::string own = OwnWords(line);
+        for (std::sregex_iterator at(own.begin(), own.end(), word), end; at != end; ++at) {
+          if (const auto value = values.find(at->str()); value != values.end()) {
+            found[value->second].insert(value->first);
+          }
+        }
+      }
+      close();
+    }
+    return breaches;
+  }
+
+  TEST(
+    GuideRules,
+    NoDocumentRepeatsASource
+  )
+  {
+    ExpectKept([](const Texts&) {
+      return CopiesOfSources(Guides());
+    });
+  }
+
+  TEST(
+    GuideRules,
+    NoDocumentRepeatsASource_FindsEachKindAndNoLink
+  )
+  {
+    const std::string file = "docs/development/BUILDING.md";
+    std::map<std::string, std::vector<std::string>> kinds;
+    for (const auto& [value, source] : ValuesOfSources(Guides())) {
+      kinds[source].push_back(value);
+    }
+    ASSERT_EQ(kinds.size(), 4U) << "a source is written in another form now";
+    const auto& presets = kinds["the presets, CMakePresets.json"];
+    ASSERT_GE(presets.size(), 3U);
+    const std::string list = "\n\nBuild " + presets[0] + ", " + presets[1] + " or " + presets[2] + ".\n";
+    ExpectFound(CopiesOfSources, Planted(Guides(), file, "", list), file, "a copy of the presets");
+    const auto found = [&](const std::string& text) {
+      Texts one{{file, "# A guide\n\n" + text + "\n"}};
+      for (const auto& [name, source] : Guides()) {
+        if (!name.ends_with(".md")) {
+          one.emplace(name, source);
+        }
+      }
+      return CopiesOfSources(one);
+    };
+    for (const auto& [source, names] : kinds) {
+      ASSERT_GE(names.size(), 3U) << source;
+      const std::string& a = names[0];
+      const std::string& b = names[1];
+      const std::string& c = names[2];
+      for (const std::string& copy :
+           {"It has `" + a + "`, `" + b + "` and " + c + ".",
+            "| " + a + " | x |\n| `" + b + "` | x |\n| " + c + " | x |",
+            "- " + a + "\n- " + b + "\n- `" + c + "`"}) {
+        const Breaches breaches = found(copy);
+        ASSERT_EQ(breaches.size(), 1U) << copy;
+        EXPECT_EQ(breaches[0].line, 3);
+        EXPECT_TRUE(breaches[0].what.contains(source)) << breaches[0].what;
+      }
+      const std::string link = "](https://example.org)";
+      for (const std::string& fine :
+           {"It has `" + a + "` and " + b + ", and again " + a + ".",
+            a + " and " + b + ".\n\nThen " + c + ".",
+            "[`" + a + "`" + link + ", [" + b + link + ", [`" + c + "`" + link,
+            "`cmake --preset " + a + "`, `cmake --preset " + b + "`, `cmake --preset " + c + "`",
+            "```\n" + a + "\n" + b + "\n" + c + "\n```"}) {
+        EXPECT_TRUE(found(fine).empty()) << fine;
+      }
+    }
   }
 
   // ---- The form ----
