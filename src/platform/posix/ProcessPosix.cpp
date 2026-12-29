@@ -293,6 +293,15 @@ namespace platform::process
 #endif
   }
 
+  bool CanStart(
+    const std::string& program
+  )
+  {
+    struct stat info{};
+    return CanStartPrograms() && ::stat(program.c_str(), &info) == 0 && S_ISREG(info.st_mode) &&
+      ::access(program.c_str(), X_OK) == 0;
+  }
+
   std::expected<void, std::string> Start(
     const std::string& program,
     const std::vector<std::string>& args

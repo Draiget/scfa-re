@@ -368,6 +368,7 @@ Strings = {
     ["the router didn't open UDP port %d by itself: unless you forwarded it to this PC, players can't join"] = '路由器未自動開啟 UDP 連接埠 %d：除非您已手動將其轉發至這台電腦，否則玩家無法加入',
     ["the router hasn't answered yet: unless UDP port %d is forwarded to this PC, players can't join"] = '路由器尚未回應：除非 UDP 連接埠 %d 已轉發至這台電腦，否則玩家無法加入',
     ['opening the port by the game is off (net_PortMapping 0): forward UDP port %d to this PC'] = '遊戲自動開啟連接埠功能已關閉（net_PortMapping 0）：請手動將 UDP 連接埠 %d 轉發至這台電腦',
+    ["your network lets nobody in by itself, but the game gets most players through; if someone still can't join, host the game on our servers instead"] = '你的網路本身不允許任何人連入，但遊戲能讓大多數玩家連上；如果仍有人無法加入，請改在我們的伺服器上建立對戰',
     ['Your game on our server has ended.'] = '您在我們伺服器上的對戰已結束。',
     ['Request cancelled.'] = '請求已取消。',
     ['Our server: %s'] = '伺服器：%s',

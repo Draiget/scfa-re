@@ -19,6 +19,7 @@
 #include <cstdio>
 #include <limits>
 #include <map>
+#include <numeric>
 #include <sstream>
 #include <string>
 #include <tuple>
@@ -2135,14 +2136,18 @@ TEST(
     // tip a stored number to its next step, and no further.
     const std::vector<std::uint32_t> all = gpu.Read<std::uint32_t>(whole);
     const std::vector<std::uint32_t> some = gpu.Read<std::uint32_t>(part);
+    std::vector<int> shows(static_cast<std::size_t>(kTiles), 0);
     int missed = 0;
     int steps = 0;
     int tipped = 0;
     for (int y = 0; y < kHeight; ++y) {
       for (int x = 0; x < kWidth; ++x) {
         const auto at = static_cast<std::size_t>((y * kWidth + x) * 2);
-        if (marked[static_cast<std::size_t>(y / 16 * kTilesAcross + x / 16)] == 0U) {
-          missed += (all[at] >> 24U) != 0U || (all[at + 1U] & 0xFFFFFFU) != 0U ? 1 : 0;
+        const auto tile = static_cast<std::size_t>(y / 16 * kTilesAcross + x / 16);
+        const bool drew = (all[at] >> 24U) != 0U || (all[at + 1U] & 0xFFFFFFU) != 0U;
+        shows[tile] |= drew ? 1 : 0;
+        if (marked[tile] == 0U) {
+          missed += drew ? 1 : 0;
           continue;
         }
         int furthest = 0;
@@ -2157,13 +2162,16 @@ TEST(
         tipped += furthest > 0 ? 1 : 0;
       }
     }
+    const int idle = tiles - std::accumulate(shows.begin(), shows.end(), 0);
     const WeatherOff changed = CompareWeather(frame, expected);
     const WeatherOff off = CompareWeather(expected, drawn);
     std::printf(
-      "%-32s tiles %3d of %d, pixels with weather %5d, %3d a step off, largest difference %.3f of 255, %d over half\n",
+      "%-32s tiles %3d of %d, %3d for nothing, pixels with weather %5d, %3d a step off, largest difference %.3f of "
+      "255, %d over half\n",
       now.name,
       tiles,
       kTiles,
+      idle,
       changed.pixels,
       tipped,
       off.largest,
@@ -2174,6 +2182,10 @@ TEST(
     EXPECT_LT(tipped, kWidth * kHeight / 100);
     if (now.onUnits > 0.0f) {
       EXPECT_GT(changed.pixels, 300);
+    }
+    // bare ground gets no mark, also where a tree has to be told from it first
+    if (now.propsCarry < 1.0f) {
+      EXPECT_LT(idle, 3);
     }
     // a step of the layers is one display level, one of the added light two
     EXPECT_LT(off.largest, 3.1f);

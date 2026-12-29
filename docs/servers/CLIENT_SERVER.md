@@ -19,7 +19,7 @@ A player-hosted game runs the whole simulation on the host player's machine, so 
 
 ### Hosting on your own PC
 
-In the launcher's Create game window, "On my PC" (shown when a master server answers and the game was built with server mode) hosts a game this way (`src/online/HostedGame.cpp`, `FafOnline_HostServerGame`):
+In the launcher's Create game window, "On my PC" (shown when a master server answers, the game was built with server mode and the server program is beside it, which it is not in the Windows x86 package, nor on Android) hosts a game this way (`src/online/HostedGame.cpp`, `FafOnline_HostServerGame`):
 
 1. The game writes a match file into its data folder (`hosted/match.lua`): the host in seat 1 with a host's powers in the lobby (`MatchLobbyControl = 'player'`), one open seat per other player, each with its own random token.
 2. It asks the router to forward UDP port 27300 to this PC (`src/online/PortMapping.cpp`, on libplum: PCP, which includes NAT-PMP, then UPnP-IGD). It then starts `server_x64.exe` (`server` on Linux) from its own folder as a child process, on the game files it has loaded, which are FAF's usual ones (on another featured mod's the game goes to them first), listening on UDP port 27300 over IPv4 and IPv6. The server's output goes to `hosted/server.out`. Closing the game ends the server.

@@ -4302,6 +4302,40 @@ namespace
     return 2;
   }
 
+#if SCFA_SERVER_MODE
+  /** Where the server program of a game this player hosts belongs: beside the game's own. */
+  [[nodiscard]] std::expected<std::string, std::string> ServerProgramPath()
+  {
+    const auto program = platform::process::CurrentProgram();
+    if (!program) {
+      return std::unexpected(program.error());
+    }
+    return moho::PathToUtf8(moho::PathFromUtf8(*program).parent_path() / kServerProgram);
+  }
+#endif
+
+  /**
+   * ok, why = FafOnline_CanHostServerGame(): whether this game can start a server here at all: it was built with server
+   * mode, the server program is beside it, and the system lets a game start programs.
+   */
+  int CanHostServerGameBody(
+    lua_State* const L
+  )
+  {
+#if SCFA_SERVER_MODE
+    const auto program = ServerProgramPath();
+    std::string why = program ? scfa::online::WhyNoServer(*program) : program.error();
+    if (!why.empty()) {
+      PushResult(L, std::unexpected(std::move(why)));
+      return 2;
+    }
+    PushResult(L, {});
+#else
+    PushResult(L, std::unexpected(std::string("no server mode")));
+#endif
+    return 2;
+  }
+
   /**
    * ok, why = FafOnline_HostServerGame{name, map, scenario, seats, code, port}: starts the server program beside the
    * game with a game this player hosts (seat 1, a host's powers in the lobby).
@@ -4350,12 +4384,12 @@ namespace
     }
     spec.hostUid = std::atoi(s.me.id.c_str());
     spec.hostName = s.me.login;
-    const auto program = platform::process::CurrentProgram();
+    const auto program = ServerProgramPath();
     if (!program) {
       PushResult(L, std::unexpected(program.error()));
       return 2;
     }
-    spec.serverProgram = moho::PathToUtf8(moho::PathFromUtf8(*program).parent_path() / kServerProgram);
+    spec.serverProgram = *program;
     if (!s.realInit.empty()) {
       spec.engineArgs = {"/init", s.realInit};
     }
@@ -5083,6 +5117,14 @@ namespace
       "<global>",
       "bool, string FafOnline_HostServerGame{name, map, scenario, seats, code, port} - hosts a game on a server this "
       "game starts, listed on the master server."
+    );
+    static CScrLuaBinder canHostServerGame(
+      moho::SCR_UserLuaInitSet(),
+      "FafOnline_CanHostServerGame",
+      &Binding<&CanHostServerGameBody>,
+      nullptr,
+      "<global>",
+      "bool, string FafOnline_CanHostServerGame() - whether this game can start a server on this computer, or why not."
     );
     static CScrLuaBinder hostedGame(
       moho::SCR_UserLuaInitSet(),

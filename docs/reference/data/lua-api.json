@@ -17256,6 +17256,25 @@
   {
    "state": "user",
    "class": null,
+   "name": "FafOnline_CanHostServerGame",
+   "help": "bool, string FafOnline_CanHostServerGame() - whether this game can start a server on this computer, or why not.",
+   "origin": "scfa-re",
+   "since": "next release",
+   "arguments": [],
+   "returns": [
+    {
+     "type": "bool"
+    },
+    {
+     "type": "string"
+    }
+   ],
+   "signature": "help",
+   "file": "src/moho/app/OnlineLauncher.cpp"
+  },
+  {
+   "state": "user",
+   "class": null,
    "name": "FafOnline_CancelServerRequest",
    "help": "bool, string FafOnline_CancelServerRequest() - cancels the player's request for a game on our servers.",
    "origin": "scfa-re",

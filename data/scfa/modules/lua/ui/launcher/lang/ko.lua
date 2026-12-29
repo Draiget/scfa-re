@@ -368,6 +368,7 @@ Strings = {
     ["the router didn't open UDP port %d by itself: unless you forwarded it to this PC, players can't join"] = '공유기가 UDP 포트 %d를 자동으로 열지 못했습니다: 직접 포워딩하지 않으면 참가할 수 없습니다',
     ["the router hasn't answered yet: unless UDP port %d is forwarded to this PC, players can't join"] = '공유기가 아직 응답하지 않았습니다: UDP 포트 %d가 이 PC로 포워딩되지 않으면 참가할 수 없습니다',
     ['opening the port by the game is off (net_PortMapping 0): forward UDP port %d to this PC'] = '게임의 포트 자동 열기가 꺼져 있습니다(net_PortMapping 0): UDP 포트 %d를 이 PC로 포워딩하세요',
+    ["your network lets nobody in by itself, but the game gets most players through; if someone still can't join, host the game on our servers instead"] = '네트워크 자체는 아무도 들여보내지 않지만 게임이 대부분의 플레이어를 연결합니다; 그래도 참가하지 못하는 사람이 있으면 자체 서버에서 호스팅하세요',
     ['Your game on our server has ended.'] = '서버의 게임이 종료되었습니다.',
     ['Request cancelled.'] = '요청이 취소되었습니다.',
     ['Our server: %s'] = '서버: %s',

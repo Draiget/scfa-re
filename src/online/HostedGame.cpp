@@ -175,16 +175,30 @@ namespace scfa::online
     return args;
   }
 
+  std::string WhyNoServer(
+    const std::string& program
+  )
+  {
+    std::error_code error;
+    if (program.empty() || !std::filesystem::is_regular_file(moho::PathFromUtf8(program), error)) {
+      return "no server program at " + program;
+    }
+    if (!platform::process::CanStart(program)) {
+      return "this system doesn't let the game start " + program;
+    }
+    return {};
+  }
+
   std::expected<std::unique_ptr<HostedGame>, std::string> HostedGame::Start(
     const HostedGameSpec& spec,
     ControlServiceClient* const control
   )
   {
+    if (std::string why = WhyNoServer(spec.serverProgram); !why.empty()) {
+      return std::unexpected(std::move(why));
+    }
     const std::filesystem::path program = moho::PathFromUtf8(spec.serverProgram);
     std::error_code error;
-    if (spec.serverProgram.empty() || !std::filesystem::exists(program, error)) {
-      return std::unexpected("no server program at " + spec.serverProgram);
-    }
     if (spec.scenarioFile.empty() || spec.hostUid <= 0 || spec.port == 0u) {
       return std::unexpected(std::string("a hosted game needs a map, the player's FAF id and a port"));
     }

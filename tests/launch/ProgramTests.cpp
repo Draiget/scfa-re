@@ -1155,6 +1155,22 @@ TEST(
   );
 }
 
+// Each build of the Mac app compiled the whole game again: https://github.com/Draiget/scfa-re/issues/848
+TEST(
+  Programs,
+  APackageKeepsTheObjectsOfTheSameCompiler
+)
+{
+  EXPECT_EQ(
+    Case("objects"),
+    "the first: --fresh, the settings go\nthe same again: , the settings go\n"
+    "with another setting: , the settings go\nanother compiler, and configure stops: --fresh, the settings go\n"
+    "the first compiler, after that: --fresh, the settings go\nthe same: , the settings go\n"
+    "a release: --fresh, the settings go\nthe same after a release: --fresh, the settings go\n"
+    "it cannot be asked: --fresh, the settings go\nagain: --fresh, the settings go\n"
+  );
+}
+
 // Only Ninja's files say in which order a program is linked, and without them nobody can compare.
 TEST(
   Programs,
