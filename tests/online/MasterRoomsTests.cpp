@@ -45,6 +45,12 @@ namespace
       mAnswers[call] = answer;
     }
 
+    /** No call is answered as long as the caller keeps this. */
+    std::unique_lock<std::mutex> Hold()
+    {
+      return std::unique_lock<std::mutex>(mLock);
+    }
+
     std::vector<std::string> Calls() const
     {
       const std::lock_guard<std::mutex> lock(mLock);
@@ -145,8 +151,11 @@ TEST(
   const std::string open = R"({"ok":true,"room":)" + RoomText("open", R"("member":true,"yours":true,)") + "}";
   master.Set("POST /api/v1/rooms", open);
   master.Set("GET /api/v1/rooms/ab12", open);
-  rooms.Make({"Evening", "scmp_009", "eu", "", 3841, 4});
-  EXPECT_TRUE(rooms.Look().busy);
+  {
+    const std::unique_lock<std::mutex> unanswered = master.Hold();
+    rooms.Make({"Evening", "scmp_009", "eu", "", 3841, 4});
+    EXPECT_TRUE(rooms.Look().busy);
+  }
   ASSERT_TRUE(Soon([&] {
     const auto view = rooms.Look();
     return view.own && !view.busy;
