@@ -1523,6 +1523,31 @@ namespace
     Check(one.State() == CClientLink::EState::Lost && one.Reconnects() == atLoss, "no move after it");
   }
 
+  // The link's own thread read its time just before the game's thread moved the link, and pumps just after it.
+  void AMoveOutlivesAPumpWithAnOlderTime()
+  {
+    CServerLinks first;
+    CServerLinks second;
+    Check(first.Open(kLoopbackAnyPort).has_value(), "the first server binds");
+    Check(second.Open(kLoopbackAnyPort).has_value(), "the second server binds");
+    first.AddPlayer(1, MakeToken("one"));
+    second.AddPlayer(1, MakeToken("one"));
+    CEvents events;
+    std::uint64_t nowUs = 1000u;
+
+    CClientLink one(1, MakeToken("one"), first.Local());
+    one.SetReconnectWindow(60'000'000u);
+    Check(one.Open().has_value(), "a client opens");
+    const auto joined = [&one] {
+      return one.State() == CClientLink::EState::Connected;
+    };
+    Check(RunUntil(first, events, {&one}, nowUs, 2'000'000u, joined), "joins the first");
+    one.MoveTo(second.Local(), nowUs + 50u);
+    one.Pump(nowUs);
+    Check(one.State() == CClientLink::EState::Connecting, "the move isn't given up at once");
+    Check(RunUntil(second, events, {&one}, nowUs, 2'000'000u, joined), "joins the second");
+  }
+
   void ReconnectsAfterAnAddressChange()
   {
     CServerLinks server; // the usual 10 s timeout on both ends: the change is found well before it
@@ -1652,6 +1677,14 @@ TEST(
 )
 {
   MovesToAnotherServerAndGivesUpWhenBothAreGone();
+}
+
+TEST(
+  GameLinkReconnect,
+  AMoveOutlivesAPumpWithAnOlderTime
+)
+{
+  AMoveOutlivesAPumpWithAnOlderTime();
 }
 TEST(
   GameLinkReconnect,

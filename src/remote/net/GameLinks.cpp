@@ -684,6 +684,9 @@ namespace scfa::remote::net
       return;
     }
     mServer = server;
+    // The pump thread may hold a time read before this one: from here on the link's clock is no older than the window's
+    // start, or the window would count as over at once.
+    mLastPumpUs = std::max(mLastPumpUs, nowUs);
     // The window to get a session back runs from the first loss, so going from one silent server to another and
     // back ends as a lost link. Without a window the link keeps trying, as it does for one server.
     if (mReconnectWindowUs != 0u && mReconnectSinceUs == 0u) {
