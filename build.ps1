@@ -253,7 +253,7 @@ function Copy-Build([hashtable]$t, [string]$destDir, [string]$exeName) {
         try { Copy-Item $luaArchive $destDir -Force -ErrorAction Stop }
         catch { Write-Warning "$(Join-Path $destDir 'scfa-lua.nx2') not replaced (in use by a running game)." }
     }
-    # scfa-ui.nx2: the engine's interface textures, when the build made them (cmake/ScfaUiTextures.cmake).
+    # scfa-ui.nx2: the typeface and the logo of the engine's interface (cmake/ScfaUiArchive.cmake).
     $uiArchive = Join-Path $src 'scfa-ui.nx2'
     if (Test-Path $uiArchive) {
         try { Copy-Item $uiArchive $destDir -Force -ErrorAction Stop }

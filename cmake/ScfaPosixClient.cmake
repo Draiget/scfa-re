@@ -154,6 +154,16 @@ if(APPLE)
 else()
   list(APPEND _scfa_client_files "${PROJECT_SOURCE_DIR}/src/platform/linux/ProcessorsLinux.cpp")
 endif()
+# What each system gives a game while a match runs (src/platform/speed/Speed.h).
+if(SCFA_PLATFORM_MACOS)
+  set(_scfa_speed_files "${PROJECT_SOURCE_DIR}/src/platform/macos/SpeedMacos.cpp")
+elseif(SCFA_PLATFORM_ANDROID)
+  set(_scfa_speed_files "${PROJECT_SOURCE_DIR}/src/platform/android/SpeedAndroid.cpp")
+else()
+  set(_scfa_speed_files "${PROJECT_SOURCE_DIR}/src/platform/linux/SpeedLinux.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/linux/SystemBus.cpp")
+endif()
+list(APPEND _scfa_client_files ${_scfa_speed_files})
 # The XACT engine on FAudio's FACT (issue #258).
 list(APPEND _scfa_client_files "${PROJECT_SOURCE_DIR}/src/platform/posix/XactOverFact.cpp")
 # The POSIX half of the SDL3 window layer (src/platform/sdl, platform/Window.h, issues #256 and #407);
@@ -184,6 +194,29 @@ add_subdirectory("${PROJECT_SOURCE_DIR}/cmake/deps/freetype" "${CMAKE_BINARY_DIR
 add_subdirectory("${PROJECT_SOURCE_DIR}/cmake/deps/msdfgen" "${CMAKE_BINARY_DIR}/deps/msdfgen")
 # The interface's vector panels (moho/ui/UiArt.cpp): lunasvg with its plutovg.
 add_subdirectory("${PROJECT_SOURCE_DIR}/cmake/deps/lunasvg" "${CMAKE_BINARY_DIR}/deps/lunasvg")
+
+# What the client asks of the system while a match runs: the rule and its keeper, and on Linux the system's services
+# with a stand-in for the library of GameMode. With LD_LIBRARY_PATH on the folder of the real one, the same program asks
+# the real daemon.
+add_executable(scfa_speed_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/speed/SpeedKeeperTests.cpp"
+  "${PROJECT_SOURCE_DIR}/src/platform/speed/SpeedKeeper.cpp")
+target_include_directories(scfa_speed_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_compile_options(scfa_speed_tests PRIVATE "SHELL:-include platform/PlatformDefines.h")
+target_link_libraries(scfa_speed_tests PRIVATE scfa_codegen gtest_main)
+if(SCFA_PLATFORM_LINUX AND NOT SCFA_PLATFORM_ANDROID) # GameMode
+  target_sources(scfa_speed_tests PRIVATE ${_scfa_speed_files} "${PROJECT_SOURCE_DIR}/tests/speed/SpeedLinuxTests.cpp")
+  add_library(scfa_stand_in_game_mode SHARED EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/speed/StandInGameMode.cpp")
+  target_link_libraries(scfa_stand_in_game_mode PRIVATE scfa_codegen)
+  set_target_properties(scfa_stand_in_game_mode PROPERTIES OUTPUT_NAME gamemode SUFFIX ".so.0" FOLDER "Tests/Platform"
+    LIBRARY_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/tests/stand-in-game-mode")
+  add_dependencies(scfa_speed_tests scfa_stand_in_game_mode)
+  target_link_libraries(scfa_speed_tests PRIVATE ${CMAKE_DL_LIBS})
+  target_link_options(scfa_speed_tests PRIVATE "LINKER:--enable-new-dtags"
+    "LINKER:-rpath,${CMAKE_CURRENT_BINARY_DIR}/tests/stand-in-game-mode")
+endif()
+set_target_properties(scfa_speed_tests PROPERTIES FOLDER "Tests/Platform")
+add_test(NAME speed COMMAND scfa_speed_tests)
+set_tests_properties(speed PROPERTIES LABELS "Platform")
 # Coarser triangle lists for models (moho/mesh/MeshAutoLod.cpp).
 add_subdirectory("${PROJECT_SOURCE_DIR}/cmake/deps/meshoptimizer" "${CMAKE_BINARY_DIR}/deps/meshoptimizer")
 # Its tests (pictures, the glass behind panels), built from the two sources they cover; the Linux client job runs them
@@ -705,15 +738,20 @@ if(SCFA_PLATFORM_ANDROID)
   # The setup page's import of Forged Alliance's files from a zip, rar, 7z or tar (src/update/FaArchiveAndroid.cpp):
   # libarchive with XZ Utils' decoders for 7z's LZMA, in a library of its own, libscfa_import.so, which the page loads
   # without the game's. The app packs both, so building scfa_client builds it too (android-client.yml, the app's build).
+  # Beside it the same files from Steam (src/steampipe/SteamAndroid.cpp, issue #1355).
   add_subdirectory("${PROJECT_SOURCE_DIR}/cmake/deps/xz" "${CMAKE_BINARY_DIR}/deps/xz" EXCLUDE_FROM_ALL)
   add_subdirectory("${PROJECT_SOURCE_DIR}/cmake/deps/libarchive" "${CMAKE_BINARY_DIR}/deps/libarchive" EXCLUDE_FROM_ALL)
+  if(NOT TARGET scfa_steampipe) # after scfa_lzma, which it adds itself where nothing else has
+    add_subdirectory("${PROJECT_SOURCE_DIR}/src/steampipe" "${CMAKE_BINARY_DIR}/steampipe" EXCLUDE_FROM_ALL)
+  endif()
+  # Utf8Path.cpp, which both parts need, comes with scfa_online, through scfa_steampipe.
   add_library(scfa_import SHARED EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/src/update/FaArchiveAndroid.cpp"
-    "${PROJECT_SOURCE_DIR}/src/update/FaArchive.cpp" "${PROJECT_SOURCE_DIR}/src/update/Utf8Path.cpp")
+    "${PROJECT_SOURCE_DIR}/src/update/FaArchive.cpp" "${PROJECT_SOURCE_DIR}/src/steampipe/SteamAndroid.cpp")
   target_include_directories(scfa_import PRIVATE "${PROJECT_SOURCE_DIR}/src")
-  target_link_libraries(scfa_import PRIVATE scfa_archive scfa_codegen)
+  target_link_libraries(scfa_import PRIVATE scfa_archive scfa_steampipe scfa_codegen)
   scfa_ours(scfa_import)
-  # Only its Java entry point shows: its own copy of libc++, libarchive's and liblzma's names stay inside, where the
-  # game's library, in the same process once a game starts, can't bind to them.
+  # Only its Java entry points show: its own copy of libc++ and its libraries' names stay inside, where the game's
+  # library, in the same process once a game starts, can't bind to them.
   set_target_properties(scfa_import PROPERTIES CXX_VISIBILITY_PRESET hidden VISIBILITY_INLINES_HIDDEN ON)
   target_link_options(scfa_import PRIVATE -Wl,--exclude-libs,ALL)
   add_dependencies(scfa_client scfa_import)
@@ -845,8 +883,8 @@ add_custom_command(TARGET scfa_client POST_BUILD
 # scfa-lua.nx2, FAF UI Lua that scfa-re ships until FAF releases it (cmake/ScfaLuaArchive.cmake).
 include("${PROJECT_SOURCE_DIR}/cmake/ScfaLuaArchive.cmake")
 scfa_stage_fa_lua_archive(scfa_client "${CMAKE_CURRENT_BINARY_DIR}")
-# scfa-ui.nx2, the textures of the engine's own interface (cmake/ScfaUiTextures.cmake).
-include("${PROJECT_SOURCE_DIR}/cmake/ScfaUiTextures.cmake")
+# scfa-ui.nx2, the typeface and the logo of the engine's own interface (cmake/ScfaUiArchive.cmake).
+include("${PROJECT_SOURCE_DIR}/cmake/ScfaUiArchive.cmake")
 scfa_stage_ui_archive(scfa_client "${CMAKE_CURRENT_BINARY_DIR}")
 if(SCFA_PLATFORM_MACOS OR SCFA_PLATFORM_ANDROID) # no build of DXC ships for either
   # The shader compiler: DXC (dxc-source) built with DXC's own
@@ -1060,7 +1098,7 @@ if(SCFA_PLATFORM_MACOS)
     MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_BINARY_DIR}/generated/ClientInfo.plist")
   # The engine reads its files beside its program, in the bundle. They stay in the build folder, where the programs
   # built next to the client look for them too, and the bundle links to them. A link leads nowhere until its file is
-  # there: scfa-ui.nx2 is optional, `server`, which the launcher starts to host a game, is a target of its own,
+  # there: `server`, which the launcher starts to host a game, is a target of its own,
   # headless_live simulates carried players (cmake/ScfaPosix.cmake), and faf-uid is the player's. What the game writes
   # goes to the build folder too (platform/ProgramFolder.h).
   set(_scfa_client_links)
@@ -1094,7 +1132,8 @@ endif()
 # A player's quit arrives in the game (src/platform/sdl/WindowSdl.cpp, issue #881), and a Linux desktop finds the entry of
 # the game's window: SDL's dummy driver, no window.
 add_executable(scfa_quit_queue_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/shell/QuitQueueTests.cpp"
-  "${PROJECT_SOURCE_DIR}/tests/shell/DesktopAppIdTests.cpp" "${PROJECT_SOURCE_DIR}/tests/shell/ShellInputTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/shell/DesktopAppIdTests.cpp" "${PROJECT_SOURCE_DIR}/tests/shell/PlayerLeftTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/shell/ShellInputTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/shell/WindowScriptTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/shell/scripted-input/ToolModifierReleaseTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/shell/RelativeMouseReleaseTests.cpp")

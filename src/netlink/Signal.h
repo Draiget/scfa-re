@@ -58,7 +58,24 @@ namespace scfa::netlink
     // "norelay"), for the receiver to follow on this attempt. Sent only to a peer
     // whose ufrag shows it runs our engine: the Java adapter rejects unknown fields.
     std::string fafPath;
+    // Ours only, and only to a peer whose ufrag shows it runs our engine, as fafPath: the sender can carry the game
+    // over Steam (LinkOptions::steam) and takes a SteamSignal.
+    bool fafSteam = false;
   };
+
+  // Steam beside the ICE link: JSON text through iceMsg like a CandidatesMessage, with a "steam" member. Only to a peer
+  // that showed it takes one (CandidatesMessage::fafSteam, or a SteamSignal of its own).
+  struct SteamSignal
+  {
+    bool want = false;      // the sender's game runs over Steam
+    std::string address;    // the sender's Steam ID; empty while it doesn't want Steam
+    std::string publicKey;  // KeyMarkFor's text: keys for game channels that start on Steam; empty: none
+    bool haveYours = false; // the sender knows the receiver's address already
+    bool iceKeys = false;   // the sender's new game connections use ICE's keys for good, so the receiver's have to
+  };
+  std::string ToJson(const SteamSignal& signal, std::int64_t srcId, std::int64_t destId);
+  // None when the text is no such signal.
+  [[nodiscard]] std::optional<SteamSignal> SteamSignalFromJson(std::string_view text);
 
   // Jackson's output for the records: fields in declaration order, nothing
   // else (the Java side rejects unknown fields).

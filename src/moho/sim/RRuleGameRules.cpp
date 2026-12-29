@@ -23,6 +23,7 @@
 #include <utility>
 
 #include <cfloat>
+#include <system_error>
 
 #include "legacy/thread/Mutex.h"
 #include "../resource/RResId.h"
@@ -61,6 +62,7 @@
 #include "moho/resource/blueprints/RUnitBlueprint.h"
 #include "moho/sim/BlueprintLoaderContext.h"
 #include "moho/sim/CBackgroundTaskControl.h"
+#include "moho/sim/SimWorkerPool.h"
 #include "lua/LuaCrashDump.h"
 
 namespace moho
@@ -1012,38 +1014,44 @@ namespace moho
       return;
     }
     state.preparing = true;
-    state.prepareThread = std::thread([gameMods] {
-      scfa::SetThreadName(0xFFFFFFFFu, "Rules ahead");
-      platform::SetX87PrecisionControl(_PC_24); // as the loader thread that builds them otherwise
-      const auto start = std::chrono::steady_clock::now();
-      RRuleGameRules* built = nullptr;
-      try {
-        const ScriptChunkCacheBatch scriptChunks;
-        const CZipFileReadScope archives;
-        built = RRuleGameRules::Create(gameMods, nullptr);
-      } catch (const std::exception& error) {
-        scfa::Warnf("RULE: building the rules ahead failed: %s", error.what());
-      }
-      KeptRules& kept = Kept();
-      RRuleGameRules* dropped = nullptr;
-      {
-        const std::lock_guard<std::mutex> done(kept.lock);
-        if (built != nullptr && kept.enabled && kept.kept == nullptr) {
-          kept.kept = built;
-          kept.keptMods = gameMods;
-        } else {
-          dropped = built;
+    try {
+      CheckWorkerStartLimit(0u);
+      state.prepareThread = std::thread([gameMods] {
+        scfa::SetThreadName(0xFFFFFFFFu, "Rules ahead");
+        platform::SetX87PrecisionControl(_PC_24); // as the loader thread that builds them otherwise
+        const auto start = std::chrono::steady_clock::now();
+        RRuleGameRules* built = nullptr;
+        try {
+          const ScriptChunkCacheBatch scriptChunks;
+          const CZipFileReadScope archives;
+          built = RRuleGameRules::Create(gameMods, nullptr);
+        } catch (const std::exception& error) {
+          scfa::Warnf("RULE: building the rules ahead failed: %s", error.what());
         }
-        kept.preparing = false;
-      }
-      kept.ready.notify_all();
-      scfa::Logf(
-        "RULE: rules built ahead in %.2f s%s",
-        std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count(),
-        dropped != nullptr ? " (not kept)" : ""
-      );
-      delete dropped;
-    });
+        KeptRules& kept = Kept();
+        RRuleGameRules* dropped = nullptr;
+        {
+          const std::lock_guard<std::mutex> done(kept.lock);
+          if (built != nullptr && kept.enabled && kept.kept == nullptr) {
+            kept.kept = built;
+            kept.keptMods = gameMods;
+          } else {
+            dropped = built;
+          }
+          kept.preparing = false;
+        }
+        kept.ready.notify_all();
+        scfa::Logf(
+          "RULE: rules built ahead in %.2f s%s",
+          std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count(),
+          dropped != nullptr ? " (not kept)" : ""
+        );
+        delete dropped;
+      });
+    } catch (const std::system_error& error) { // the load builds them itself
+      state.preparing = false;
+      scfa::Warnf("RULE: no thread to build the rules ahead: %s", error.what());
+    }
   }
 
   void RULE_FinishPreparingKept()

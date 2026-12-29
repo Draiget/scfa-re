@@ -89,14 +89,7 @@ namespace moho
       return buf;
     }
 
-    [[nodiscard]] bool Relayed(
-      const SNetlinkPeerInfo& p
-    )
-    {
-      return p.connected && (p.localType == "relay" || p.remoteType == "relay");
-    }
-
-    // "Network (native): 2 up, 1 relayed, 1 lost": the tooltip and the menu's first line.
+    // "Network (native): 2 up, 1 over Steam, 1 relayed, 1 lost": the tooltip and the menu's first line.
     [[nodiscard]] std::string StatusText(
       const SNetlinkSnapshot& view
     )
@@ -105,17 +98,20 @@ namespace moho
         return view.adapterLinks ? "Network: the launcher's ICE adapter runs the links" : "Network: no ICE links";
       }
       int up = 0;
+      int steam = 0;
       int relayed = 0;
       int lost = 0;
       for (const SNetlinkPeerInfo& p : view.peers) {
         up += p.connected ? 1 : 0;
-        relayed += Relayed(p) ? 1 : 0;
+        steam += p.connected && p.onSteam ? 1 : 0;
+        relayed += p.Relayed() && !p.onSteam ? 1 : 0;
         lost += p.connected ? 0 : 1;
       }
       if (view.peers.empty()) {
         return "Network (" + view.mode + "): no peers yet";
       }
-      return "Network (" + view.mode + "): " + std::to_string(up) + " up, " + std::to_string(relayed) + " relayed, " +
+      return "Network (" + view.mode + "): " + std::to_string(up) + " up, " +
+        (steam > 0 ? std::to_string(steam) + " over Steam, " : std::string()) + std::to_string(relayed) + " relayed, " +
         std::to_string(lost) + " lost";
     }
 

@@ -125,6 +125,7 @@ for _, text in {
     Mark("leave the game first"),
     Mark("this game took its FAF sign-in from the program that started it; sign out there"),
     Mark("not in FAF's lobby"),
+    Mark("Steam isn't connected"),
     Mark("not connected to FAF's lobby"),
     Mark("not signed in to FAF"),
     Mark("sign in to FAF first"),

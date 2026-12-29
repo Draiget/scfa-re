@@ -730,10 +730,11 @@ namespace
       return;
     }
     // The data is scfa.nx2, which the executable carries (issue #700, scfa/core/utils/EmbeddedFiles.h), or the `scfa`
-    // folder (data/scfa in the repository) and scfa-ui.nx2 (the interface textures, cmake/ScfaUiTextures.cmake) next to
-    // it. In a development build the folder replaces the carried data; a release build keeps its own, so files an older
-    // package left there can't mix with it. Never both: a hook removed from the folder would still be found in the
-    // archive. An executable without the data (Linux, macOS, Android) uses the loose files.
+    // folder (data/scfa in the repository) and scfa-ui.nx2 (the interface's typeface and logo,
+    // cmake/ScfaUiArchive.cmake) next to it. In a development build the folder replaces the carried data; a release
+    // build keeps its own, so files an older package left there can't mix with it. Never both: a hook removed from the
+    // folder would still be found in the archive. An executable without the data (Linux, macOS, Android) uses the loose
+    // files.
     std::error_code error;
     const std::filesystem::path folder = executableDirectory / L"scfa";
     const std::filesystem::path textures = executableDirectory / L"scfa-ui.nx2";

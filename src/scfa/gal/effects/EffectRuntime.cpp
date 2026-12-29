@@ -21,6 +21,7 @@
 #include <utility>
 
 #include "RayTracedShadows.h"
+#include "ShaderWorkers.h"
 #include "ShadowCascades.h"
 #include "SpirvReflect.h"
 #include "scfa/core/utils/LocalCache.h"
@@ -141,67 +142,17 @@ namespace scfa::gal::effects
     }
 
     /**
-     * Added in our engine implementation (`ren_BackgroundShaders`): the threads that prepare
-     * shaders ahead of use. Below-normal priority, so they take only time the game leaves
-     * idle; a quarter of the cores, 1 to 4, or half of them where pipelines build one at a time
-     * (kOnePipelineAtATime) and leave the others free. Started on the first job and never stopped (the
-     * object is leaked so no static destructor runs under a waiting worker at exit).
+     * Added in our engine implementation (`ren_BackgroundShaders`): the threads that prepare shaders ahead of use. A
+     * quarter of the cores, 1 to 4, or half of them where pipelines build one at a time and leave the others free.
      */
-    class ShaderWorkers
+    ShaderWorkers& Workers()
     {
-    public:
-      static ShaderWorkers& Instance()
-      {
-        static ShaderWorkers* const workers = new ShaderWorkers();
-        return *workers;
-      }
-
-      void Submit(
-        const ShaderTurn turn,
-        ShaderJobQueue::Job job
-      )
-      {
-        {
-          const std::lock_guard<std::mutex> lock(mMutex);
-          mJobs.Push(turn, std::move(job));
-        }
-        std::call_once(mStarted, [this] {
-          const unsigned count =
-            std::clamp(std::thread::hardware_concurrency() / (kOnePipelineAtATime ? 2U : 4U), 1U, 4U);
-          for (unsigned index = 0U; index < count; ++index) {
-            std::thread([this] {
-              Run();
-            }).detach();
-          }
-        });
-        mWake.notify_one();
-      }
-
-    private:
-      void Run()
-      {
-        scfa::SetThreadName(0xFFFFFFFFu, "Shaders ahead");
-        ::SetThreadPriority(::GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL);
-        for (;;) {
-          ShaderJobQueue::Job job;
-          {
-            std::unique_lock<std::mutex> lock(mMutex);
-            mWake.wait(lock, [this] {
-              return !mJobs.Empty();
-            });
-            job = mJobs.Pop();
-          }
-          RunShaderJob(job, [](const char* const what) {
-            scfa::Logf("effects: a shader job ended with an exception: %s", what);
-          });
-        }
-      }
-
-      std::mutex mMutex;
-      std::condition_variable mWake;
-      ShaderJobQueue mJobs;
-      std::once_flag mStarted;
-    };
+      // Stopped before the end by `StopShaderWorkers`.
+      [[clang::no_destroy]] static ShaderWorkers workers(
+        std::clamp(std::thread::hardware_concurrency() / (kOnePipelineAtATime ? 2U : 4U), 1U, 4U)
+      );
+      return workers;
+    }
 
     std::atomic<void (*)(std::uint32_t entry)> gPrepareFault{nullptr}; // EffectProgram::SetPrepareFaultForTests
 
@@ -219,6 +170,11 @@ namespace scfa::gal::effects
   } // namespace
 
   bool gBackgroundShaders = true;
+
+  void StopShaderWorkers()
+  {
+    Workers().Stop();
+  }
 
   void Fnv1a64::Add(
     const void* const data,
@@ -631,14 +587,14 @@ namespace scfa::gal::effects
   )
   {
     const std::weak_ptr<EffectProgram> weak = program;
-    ShaderWorkers::Instance().Submit(ShaderTurn::CacheRead, [weak] {
+    Workers().Submit(ShaderTurn::CacheRead, [weak] {
       const std::shared_ptr<EffectProgram> self = weak.lock();
       if (self == nullptr) {
         return;
       }
       std::uint32_t read = 0U;
       std::uint32_t missing = 0U;
-      for (std::uint32_t entry = 0U; entry < self->mCompiled.size(); ++entry) {
+      for (std::uint32_t entry = 0U; entry < self->mCompiled.size() && !Workers().Stopping(); ++entry) {
         // One that throws doesn't keep the rest from being read: each would cost the draw that needs it first a wait.
         RunShaderJob([&] {
           if (!self->Claim(entry)) {
@@ -697,7 +653,7 @@ namespace scfa::gal::effects
     const ShaderTurn turn
   )
   {
-    ShaderWorkers::Instance().Submit(turn, [program, entry] {
+    Workers().Submit(turn, [program, entry] {
       if (const std::shared_ptr<EffectProgram> owner = program.lock(); owner != nullptr && owner->Claim(entry)) {
         owner->Prepare(entry, PrepareMode::Background);
       }

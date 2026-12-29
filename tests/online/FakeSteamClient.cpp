@@ -4,6 +4,7 @@
 // The stand-in steamclient of SteamLinkTests.cpp (FakeSteamClient.h).
 
 #include "FakeSteamClient.h"
+#include "FakeSteamNetworking.h"
 
 #include "online/SteamInterfaces.h"
 #include "platform/PlatformDefines.h"
@@ -82,6 +83,36 @@ namespace
   };
 
   FakeApps gApps;
+
+  /** The networking of the account SCFA_FAKE_STEAM_ID names (1 to 99), or the first free one with "auto"; null without
+   * it. */
+  fakesteam::Networking* Net()
+  {
+    static fakesteam::Networking* const net = []() -> fakesteam::Networking* {
+      char number[32];
+      ReadEnv("SCFA_FAKE_STEAM_ID", number);
+      // For the process, as Steam's own.
+      if (std::strcmp(number, "auto") != 0) {
+        const int account = std::atoi(number);
+        if (account <= 0) {
+          return nullptr;
+        }
+        auto* const networking = new fakesteam::Networking(account);
+        networking->hasty = false; // for whole games, which stand still for seconds while they load
+        return networking;
+      }
+      for (int account = 1; account < 100; ++account) {
+        auto* const networking = new fakesteam::Networking(account);
+        if (networking->Bound()) {
+          networking->hasty = false;
+          return networking;
+        }
+        delete networking;
+      }
+      return nullptr;
+    }();
+    return net;
+  }
 
   class FakeClient final : public ISteamClient
   {
@@ -183,9 +214,15 @@ namespace
     void* GetISteamGenericInterface(
       HSteamUser,
       HSteamPipe,
-      const char*
+      const char* const version
     ) override
     {
+      if (std::strcmp(version, kNetworkingSocketsVersion) == 0) {
+        return static_cast<ISteamNetworkingSockets*>(Net());
+      }
+      if (std::strcmp(version, kNetworkingUtilsVersion) == 0) {
+        return static_cast<ISteamNetworkingUtils*>(Net());
+      }
       return nullptr;
     }
     void* GetISteamUserStats(

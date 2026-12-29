@@ -609,11 +609,11 @@ TEST(
       continue; // its file asks for Xcode's tools first
     }
 #endif
-    const std::string words = std::string("build dev ") + program + " -DSCFA_UI_TEXTURES=OFF";
+    const std::string words = std::string("build dev ") + program + " -DSCFA_PCH=OFF";
     const std::string said = rules::Prints("-DSCFA_HOST=" + std::string(host) + script + "--dry-run " + words);
     const std::string preset = std::string(host) + "-dev";
     EXPECT_TRUE(said.contains(" --target " + std::string(target) + "\n")) << host << " " << words << ": " << said;
-    EXPECT_TRUE(said.contains("-DSCFA_UI_TEXTURES=OFF")) << host << " " << words << ": " << said;
+    EXPECT_TRUE(said.contains("-DSCFA_PCH=OFF")) << host << " " << words << ": " << said;
     EXPECT_TRUE(said.contains("build/" + preset + "/" + file + "\n")) << host << " " << words << ": " << said;
   }
   const std::string editor = rules::Prints("-DSCFA_HOST=linux-x64" + script + "--dry-run build dev editor");
@@ -630,12 +630,18 @@ TEST(
 {
   const std::string script =
     std::string(kNoPrograms) + "-P \"" + (rules::kSource / "cmake/launch/scfa.cmake").generic_string() + "\" -- ";
-  constexpr std::array<std::array<const char*, 2>, 5> kCases{{
+  constexpr std::array<std::array<const char*, 2>, 10> kCases{{
     {"--dry-run perf release", "Write: "},
     {"--dry-run build dev OFF", "OFF"},
     {"--dry-run play debug /windowed 1920 1080 --processor any", "--processor"},
     {"--dry-run package OFF", "OFF"},
     {"--dry-run package game --target linux-x64 --processor OFF", "OFF"},
+    // A match on a server of one's own (issue #977).
+    {"--dry-run play dev server --ais 16", "0 to 15 computer players"},
+    {"--dry-run play dev server --ais many", "0 to 15 computer players"},
+    {"--dry-run play dev game --ais 2", "Write: "},
+    {"--dry-run play dev --map scmp_009", "Write: "},
+    {"--dry-run play dev game server", "Write: "},
   }};
   for (const auto& [words, answer] : kCases) {
     const std::string said = rules::Prints(script + words);

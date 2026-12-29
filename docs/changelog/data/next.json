@@ -1,8 +1,8 @@
 {
   "version": "next",
-  "date": "2026-12-29",
+  "date": "2026-12-30",
   "previous": "2026.12.006",
-  "commit": "b75a8cb7c265e5373eec881d6d18c7017e648d50",
+  "commit": "cdc77f5fc805399839d2f8cdcaf82420dd71a65a",
   "areas": [
     {
       "name": "Speed",
@@ -348,6 +348,40 @@
           "commits": [
             "23d5467d2"
           ]
+        },
+        {
+          "type": "new",
+          "text": "The launcher's Custom games page has a new look, more filters and sort orders, seats you can click to join, and each team's chance to win when you hover over a game.",
+          "commits": [
+            "4aac1a691"
+          ]
+        },
+        {
+          "type": "changed",
+          "text": "Updated UI visuals: the Pause and Repeat buttons of the build queue are in your faction's colour",
+          "commits": [
+            "ed5583108"
+          ],
+          "pulls": [
+            960
+          ]
+        },
+        {
+          "type": "new",
+          "text": "Touch controls, Griff Enhanced: tap a build icon several times quickly to go through its building's tech levels, for example from the tech 3 power generator to tech 2 and tech 1.",
+          "commits": [
+            "1e182ab69"
+          ],
+          "pulls": [
+            1362
+          ]
+        },
+        {
+          "type": "new",
+          "text": "Co-op missions and Maps page games can be hosted over Steam, and the lobby shows who is linked over Steam.",
+          "commits": [
+            "cdc77f5fc"
+          ]
         }
       ]
     },
@@ -512,6 +546,16 @@
           "pulls": [
             1355
           ]
+        },
+        {
+          "type": "fixed",
+          "text": "Closing the game in its first seconds after a new installation no longer crashes now and then.",
+          "commits": [
+            "6b5514cd2"
+          ],
+          "pulls": [
+            913
+          ]
         }
       ]
     },
@@ -543,6 +587,27 @@
           ],
           "pulls": [
             717
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Score and Yes now open the score screen right after a match against other players is won or lost. Before, nothing happened when you pressed them within the first seconds, or while other teams were still playing.",
+          "commits": [
+            "de7cfadc2"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "When you host a game on FAF you can now choose Steam: players who also have Steam running and a build with this feature are connected through it, and everyone else directly as before.",
+          "commits": [
+            "f664366e2"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Players in Russia can host a game on their own PC even when their router does not open the port by itself, as elsewhere.",
+          "commits": [
+            "8031c4dfb"
           ]
         }
       ]
@@ -576,6 +641,23 @@
           "pulls": [
             1334
           ]
+        },
+        {
+          "type": "new",
+          "text": "On Android you can now download Forged Alliance's files straight from Steam with your own account, without a computer.",
+          "commits": [
+            "653ad6f1d"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "While a match runs, the game asks Windows, Linux or Android for full speed, also when you switch to another window.",
+          "commits": [
+            "b50b95d41"
+          ],
+          "pulls": [
+            931
+          ]
         }
       ]
     },
@@ -584,7 +666,7 @@
       "entries": [
         {
           "type": "new",
-          "text": "**10 new Lua functions** for mods and interface scripts: `FafOnline_BringToFront`, `FafOnline_CanHostServerGame`, `FafOnline_MakeRoom`, `FafOnline_Room`, `FafOnline_RoomDo`, `ScfaAndroid_SetAppLanguage`, `ScfaAndroid_StartupLanguage`, `ScfaBenchmark_Measure` and 2 more. [What each one does](https://github.com/Draiget/scfa-re/blob/master/docs/reference/lua-added.md).",
+          "text": "**12 new Lua functions** for mods and interface scripts: `FafOnline_BringToFront`, `FafOnline_CanHostServerGame`, `FafOnline_MakeRoom`, `FafOnline_Room`, `FafOnline_RoomDo`, `FafOnline_SteamState`, `ScfaAndroid_SetAppLanguage`, `ScfaAndroid_StartupLanguage` and 4 more. [What each one does](https://github.com/Draiget/scfa-re/blob/master/docs/reference/lua-added.md).",
           "made": "lua"
         },
         {
@@ -639,6 +721,13 @@
           "commits": [
             "282a5695e"
           ]
+        },
+        {
+          "type": "new",
+          "text": "If you own Forged Alliance on Steam but don't have it installed, setup can now download it for you, also on Linux and a Mac.",
+          "commits": [
+            "cde8cffa5"
+          ]
         }
       ]
     }
@@ -662,6 +751,7 @@
     "0cd8005b5",
     "3b1666688",
     "ed4384619",
-    "6ee9c793c"
+    "6ee9c793c",
+    "6fdee97a3"
   ]
 }

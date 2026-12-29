@@ -215,6 +215,12 @@ namespace scfa::gal::effects
    */
   extern bool gBackgroundShaders;
 
+  /**
+   * Added in our engine implementation (issue #913): ends the threads of PrepareInBackground, once the shader that each
+   * compiles is done. After it nothing is prepared ahead. The end of the program would take the compiler from them.
+   */
+  void StopShaderWorkers();
+
   /** Keys the shader cache: FNV-1a, 64-bit. */
   class Fnv1a64
   {

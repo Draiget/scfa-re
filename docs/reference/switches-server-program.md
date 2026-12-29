@@ -34,6 +34,7 @@ Each switch with the first sentence of its row. The whole row, with its measurem
 | `--no-effect-ops` | With `--listen`, the sim's effect operations (`src/moho/effects/rendering/EffectOps.h`) are recorded and each beat's go in every player's view as its seventh lane, the effects lane (`src/remote/wire/EffectLane.h`), ...<br><sub>Default: off (the effects lane goes)</sub> |
 | `--observe <ip:port>` | Observers watch the game as a live replay: a game opened with `/replay gpgnet://<server>:<port>/<token>` gets the server's replay, each byte the spectators' delay after the server wrote it: ...<br><sub>Default: off</sub> |
 | `--out <dir>` | Where `game.scfareplay`, `result.json` and `server.log` go<br><sub>Default: required</sub> |
+| `--parent <process id>` | Linux and macOS: end when that process, which started this one, is gone, also after a crash (#977)<br><sub>Default: none</sub> |
 | `--per-player-views` | With `--listen`: every player gets a view of their own, even with `TeamLock` locked<br><sub>Default: off</sub> |
 | `--pose-budget-kbps <n>` | Each player's pose lane within n KB/s (n × 1024 / 10 bytes a beat)<br><sub>Default: 0 (none)</sub> |
 | `--pose-tracks <0\|1>` | 1, the players' clients play the units' animations from the pose lane's tracks and the lane carries only the bones that playback gets wrong<br><sub>Default: 1 (`srv_PoseTracks`)</sub> |

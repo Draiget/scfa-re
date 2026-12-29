@@ -424,10 +424,9 @@ namespace
         scfa::Logf("The player is back in the app at %s", clock);
       } else {
         scfa::Logf("The player left the app at %s: %s", clock, GoesOnText());
-        // The touch layer takes it from SDL's queue, behind the touches that wait there: a finger that came down before
-        // the player left is let go of, too. SDL_PushEvent would call this watcher again.
-        if (SDL_PeepEvents(event, 1, SDL_ADDEVENT, SDL_EVENT_FIRST, SDL_EVENT_LAST) != 1) {
-          scfa::Warnf("The touch controls didn't hear of it: %s", SDL_GetError());
+        platform::window::touch::PlayerLeft();
+        if (platform::background::gPlayerLeft != nullptr) {
+          platform::background::gPlayerLeft();
         }
       }
     }
@@ -915,6 +914,8 @@ void platform::background::Set(
     env->CallVoidMethod(activity, method, static_cast<jint>(need));
   });
 }
+
+void (*platform::background::gPlayerLeft)() = nullptr;
 
 bool platform::background::PlayerIsHere() noexcept
 {

@@ -2,7 +2,7 @@
 
 # Lua: `FafOnline_` functions
 
-55 functions this engine adds or changes. [All of them](../lua-added.md) · [the reference](../README.md)
+56 functions this engine adds or changes. [All of them](../lua-added.md) · [the reference](../README.md)
 
 ## FafOnline_Avatar
 
@@ -167,7 +167,7 @@ boolean, string FafOnline_Host( table options )
 
 *Interface · since 2026.11.016 · [source](../../../src/moho/app/OnlineLauncher.cpp)*
 
-Hosts a P2P game on FAF.
+Hosts a P2P game on FAF; with steam, players who have Steam too are linked over it.
 
 **Arguments**
 
@@ -855,6 +855,20 @@ The in-game launcher's FAF sign-in, lobby and match state. Absent on the origina
 **Returns**
 
 1. `table`: `signIn`, `login`, `lobby`, `server`, `match`, `matchGame`, `matchMessage`, `notice`, `loadedMod` and more
+
+## FafOnline_SteamState
+
+```lua
+string FafOnline_SteamState()
+```
+
+*Interface · since next release · [source](../../../src/moho/app/OnlineLauncher.cpp)*
+
+'ready', 'starting', 'failed' or 'off': whether a game can run over Steam now.
+
+**Returns**
+
+1. `string`
 
 ## FafOnline_StopHostedGame
 

@@ -560,14 +560,19 @@ namespace moho
       }
     }
 
-    /** With `sCompressLock` held. */
+    /** With `sCompressLock` held. Without the thread its work waits in the queues, and the next file asks again. */
     void StartFileThread()
     {
       if (sCompressThread == nullptr) {
         sCompressStop.store(false);
-        CSimWorkerPool::StartNeededThread([] {
-          sCompressThread = new std::thread(&CompressThreadMain);
-        });
+        try {
+          CSimWorkerPool::StartNeededThread([] {
+            CheckWorkerStartLimit(0u);
+            sCompressThread = new std::thread(&CompressThreadMain);
+          });
+        } catch (const std::system_error& error) {
+          scfa::Warnf("Replay timeline: no thread for the keyframes' files now (%s)", error.what());
+        }
       }
     }
 
@@ -720,6 +725,14 @@ namespace moho
         scfa::Logf("Replay timeline: no keyframes prepared ahead: no /init to give the hidden process");
         return;
       }
+      {
+        const std::lock_guard<std::mutex> lock(sCompressLock);
+        StartFileThread();
+        if (sCompressThread == nullptr) {
+          scfa::Logf("Replay timeline: no keyframes prepared ahead: no thread to take them in");
+          return;
+        }
+      }
       const std::filesystem::path self(exePath);
       std::error_code ignored;
       const std::filesystem::path directory = PrepareDirectory();
@@ -842,7 +855,6 @@ namespace moho
         sPrepareScanFrom = directory;
         sPrepareScanTo = KeyframeDirectory();
         sPrepareScanning = true;
-        StartFileThread();
         sCompressWake.notify_one();
       }
       scfa::Logf("Replay timeline: preparing keyframes ahead with a hidden %s", self.string().c_str());

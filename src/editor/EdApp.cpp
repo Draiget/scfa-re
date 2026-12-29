@@ -98,6 +98,7 @@
 #include "scfa/core/diagnostics/CrashHooks.h"
 #include "scfa/core/diagnostics/CrashReport.h"
 #include "scfa/core/utils/BackgroundLogFile.h"
+#include "scfa/gal/effects/EffectRuntime.h"
 #include "scfa/core/utils/Global.h"
 #include "moho/app/UserWorkerPool.h"
 #include "editor/doc/EdLookMoods.h"
@@ -17705,6 +17706,7 @@ namespace scfa::editor
     } catch (const std::exception& error) {
       scfa::Die("Unhandled C++ error:\n\n%s", error.what());
     }
+    scfa::gal::effects::StopShaderWorkers();
     scfa::StopBackgroundLog();
     return exitCode;
   }

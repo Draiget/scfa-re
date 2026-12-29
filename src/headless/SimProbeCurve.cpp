@@ -250,6 +250,23 @@ bool scfa::headless::PROBE_CurveStale(
     nowUnix - curve.unixTime > kStaleSeconds || nowUnix < curve.unixTime;
 }
 
+scfa::headless::SProbeWorkers scfa::headless::PROBE_WorkersOf(
+  const SProbePool& sim,
+  const SProbePool& collector
+)
+{
+  // The collections run on their own pool while that has, or will ask for, more threads than there are sim workers.
+  // Without a sim worker they use no thread (GetActiveGcPool), and their own pool is never asked for any.
+  const bool ownPool = sim.has != 0u && collector.has > sim.has;
+  return {
+    static_cast<int>(sim.has),
+    sim.has == 0u ? 0 : static_cast<int>(std::max(sim.has, collector.has)),
+    static_cast<int>(sim.asked),
+    static_cast<int>(std::max(sim.asked, collector.asked)),
+    sim.known && (!ownPool || collector.known)
+  };
+}
+
 bool scfa::headless::PROBE_WorkersChanged(
   const SProbeWorkers& measured,
   const SProbeWorkers& game

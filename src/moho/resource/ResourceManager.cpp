@@ -6,6 +6,7 @@
 #include <cctype>
 #include <chrono>
 #include <exception>
+#include <system_error>
 #include <thread>
 #include <vector>
 
@@ -20,6 +21,7 @@
 #include "moho/resource/CResourceWatcher.h"
 #include "moho/resource/ResourceFactory.h"
 #include "moho/serialization/PrefetchHandleBase.h"
+#include "moho/sim/SimWorkerPool.h"
 #include <mutex>
 #include "legacy/thread/Mutex.h"
 #include "legacy/thread/Thread.h"
@@ -538,10 +540,17 @@ namespace moho
       if (soon.started) {
         soon.queued.notify_all();
       } else {
-        soon.started = true;
-        std::thread([this] {
-          PrefetchSoonThread();
-        }).detach();
+        try {
+          CheckWorkerStartLimit(0u);
+          std::thread([this] {
+            PrefetchSoonThread();
+          }).detach();
+          soon.started = true; // it waits for `mLock`, held here
+        } catch (const std::system_error&) {
+          // Read here instead, as callers wait for it; the next one asks again.
+          soon.queue.pop_back();
+          PreloadLocked(prefetch, lock);
+        }
       }
     }
     return PrefetchHandleBase(prefetch);
@@ -584,9 +593,16 @@ namespace moho
       if (mPrefetchThread) {
         mPrefetchQueued.notify_all();
       } else {
-        mPrefetchThread.reset(new fa::thread([this]() {
-          PrefetchThread();
-        }));
+        try {
+          CheckWorkerStartLimit(0u);
+          mPrefetchThread.reset(new fa::thread([this]() {
+            PrefetchThread();
+          }));
+        } catch (const std::system_error&) {
+          // As in PrefetchResourceSoon.
+          mPrefetchQueue.pop_back();
+          PreloadLocked(prefetch, lock);
+        }
       }
     }
 

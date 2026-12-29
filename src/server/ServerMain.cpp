@@ -101,6 +101,9 @@
 #include "moho/sim/WldSessionInfo.h"
 #include "platform/FpControl.h"
 #include "platform/X87Precision.h"
+#if SCFA_PLATFORM_POSIX
+#include "platform/posix/SystemPosix.h"
+#endif
 #include "remote/net/UdpSocket.h"
 #include "remote/ContentTables.h"
 #include "server/ArmyBoard.h"
@@ -142,7 +145,8 @@ namespace
     "[--map <scenario>]] [--cpus <list>] [--full-effects] "
     "[--speed <n>] "
     "[--stop-beat <n>] [--timeout <minutes>] [--status-minutes <n>] "
-    "[--warn-beat-ms <n>] [--listen <ip:port>] [--join-seconds <n>] [--reconnect-seconds <n>] [--lead-ms <n>] "
+    "[--warn-beat-ms <n>] [--listen <ip:port>] [--parent <process id>] [--join-seconds <n>] [--reconnect-seconds <n>] "
+    "[--lead-ms <n>] "
     "[--view-threads <n>] [--per-player-views] [--team-views] [--away-pause-seconds <n>] [--defeated-view "
     "observe|disconnect] [--lobby-seconds <n> [--start-when-ready <seconds>] [--host-maps <dir>]] "
     "[--lobby-away-seconds <n>] "
@@ -1349,7 +1353,18 @@ namespace
     const float leadMs = ReadOption("--lead-ms", text) ? static_cast<float>(std::atof(text.c_str())) : kDefaultLeadMs;
     scfa::server::SServerNetConfig netConfig;
     const bool listening = ReadOption("--listen", text);
-    if (listening && !scfa::remote::net::ParseEndpoint(text, netConfig.listen)) {
+    // Issue #977: port 0 has the system choose one, which the line "Listening on" names. No player's address has it, so
+    // the endpoint's own rule refuses it.
+    const bool anyPort = listening && text.ends_with(":0");
+    if (anyPort) {
+      text.back() = '1';
+    }
+    const bool understood = !listening || scfa::remote::net::ParseEndpoint(text, netConfig.listen);
+    if (anyPort) {
+      text.back() = '0';
+      netConfig.listen.port = 0;
+    }
+    if (!understood) {
       end.error = "--listen takes <ip:port>, not " + text;
       Say("Can't host: %s", end.error.c_str());
       return kExitBadInput;
@@ -1602,8 +1617,8 @@ namespace
     }
     // Plan WPR.45: the kernel's half of the allowlist, for the deployment to load before the port opens (Nftables.h).
     if (std::string nftablesPath; ReadOption("--nftables-out", nftablesPath)) {
-      if (!listening) {
-        end.error = "--nftables-out needs --listen, whose port the ruleset guards";
+      if (!listening || anyPort) {
+        end.error = "--nftables-out needs --listen with a port, which the ruleset guards";
         Say("Can't host: %s", end.error.c_str());
         return kExitBadInput;
       }
@@ -3025,14 +3040,15 @@ namespace
         return kExitBadInput;
       } else {
         liveReplay = std::make_unique<scfa::server::CLiveReplaySender>(replayLog, &ControlNowUs, spectatorDelay, *to);
-        liveReplay->Start();
-        Say(
-          "Live replay to %s:%d%s, %.0f s behind the game",
-          to->host.c_str(),
-          static_cast<int>(to->port),
-          to->path.c_str(),
-          spectatorDelay
-        );
+        if (liveReplay->Start()) {
+          Say(
+            "Live replay to %s:%d%s, %.0f s behind the game",
+            to->host.c_str(),
+            static_cast<int>(to->port),
+            to->path.c_str(),
+            spectatorDelay
+          );
+        }
       }
     }
     if (observeGiven) {
@@ -4431,6 +4447,13 @@ int main(
   moho::APP_InitializeIdentity();
   moho::PLAT_Init();
   platform::UseBaselineCrtMath(); // the same C runtime math results on every processor
+
+#if SCFA_PLATFORM_POSIX // Windows: the game's job object does it (Process.h, Child)
+  // Issue #977: the game that started this server ends it with itself, also when it crashes.
+  if (std::string parent; ReadOption("--parent", parent)) {
+    platform::posix::ExitWithParent(std::atoi(parent.c_str()));
+  }
+#endif
 
   std::string matchPath;
   std::string outDir;

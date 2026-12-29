@@ -1,5 +1,5 @@
 -- Remastered UI look (Options > Interface): the battle panels' plates, brackets and edge clamps drawn as vector
--- pictures from the design (vector.lua, after tools/ui-textures/design/screens.js) instead of textures. While the
+-- pictures from the design (vector.lua) instead of textures. While the
 -- option is on and the engine draws SVG, a plate texture the game sets on a bitmap (/game/<folder>/... below) is
 -- swapped for a clear one of the same size, so the game's layout keeps every size and place, and the pieces of one
 -- plate under one parent are drawn as one picture over the rectangle they cover, at its pixel size. The game's own
@@ -43,15 +43,6 @@ local Parts = {
     ['bracket-left-energy'] = false,
     ['bracket-right-energy'] = false,
 }
-
--- On unless the profile option scfa_ui_vector_panels is false (then the cut textures, as before), read once.
-local trial = nil
-function Trial()
-    if trial == nil then
-        trial = import('/lua/user/prefs.lua').GetOption('scfa_ui_vector_panels') ~= false
-    end
-    return trial
-end
 
 local kUnits = 0.8 -- the design's pixels are screen pixels at UI scale 1.25
 local kTolerance = 2 -- pieces this close in screen pixels belong to one plate
@@ -491,34 +482,41 @@ end
 
 --- The texture to draw on `control` in place of `texture`, or nil to keep it: a clear one while `texture` is a plate
 --- drawn here; the control then belongs to its plate's picture until it is given a texture that isn't one.
--- A control's own drawing from the design (tools/ui-textures/extract.py: /scfa/svg/<skin>/game/...svg), drawn at the
+-- A control's own drawing from the design (/scfa/svg/game/...svg, its colours those of the skin's faction), drawn at the
 -- pixels it covers on the screen and laid out at the texture's size; nil when the design has none for it.
 local drawings = {}
-local function ControlPicture(texture)
-    -- the path inside a skin's folder: /textures/ui/<skin>/game/... or the remastered set's /remaster/<skin>/game/...
-    local lower = string.lower(texture)
-    local _, _, rest = string.find(lower, '/textures/ui/remaster/[^/]+(/.+)%.dds$')
-    if not rest then
-        _, _, rest = string.find(lower, '/textures/ui/[^/]+(/.+)%.dds$')
+-- The design's mass and energy buttons are one size in all their states and factions; the game's are not.
+local kSizes = { mass = { 72, 60 }, energy = { 56, 56 } }
+local function DrawnSize(rest, texture)
+    local _, _, button = string.find(rest, '^/game/resources/(%a+)_btn_%a+$')
+    local size = button and kSizes[button]
+    if size then
+        return size[1], size[2]
     end
+    return GetTextureDimensions(texture)
+end
+local function ControlPicture(texture)
+    -- the path inside a skin's folder: /textures/ui/<skin>/game/...
+    local _, _, rest = string.find(string.lower(texture), '/textures/ui/[^/]+(/.+)%.dds$')
     if not rest then
         return nil
     end
-    local skin = import('/lua/ui/uiutil.lua').GetCurrentSkinName() or 'uef'
-    local file = '/scfa/svg/' .. skin .. rest .. '.svg'
+    local file = '/scfa/svg' .. rest .. '.svg'
     if drawings[file] == nil then
         drawings[file] = DiskGetFileInfo(file) and true or false
     end
     if not drawings[file] then
         return nil
     end
-    local w, h = GetTextureDimensions(texture)
+    local w, h = DrawnSize(rest, texture)
     if not w or not h or w < 1 or h < 1 then
         return nil
     end
+    local skin = import('/lua/ui/uiutil.lua').GetCurrentSkinName()
+    local faction = import('/scfa/modules/lua/ui/remaster/frame.lua').Faction(skin)
     local scale = import('/lua/maui/layouthelpers.lua').GetPixelScaleFactor()
     local pw, ph = math.max(1, math.floor(w * scale + 0.5)), math.max(1, math.floor(h * scale + 0.5))
-    return ScfaUi_Svg(pw + 2, ph + 2, { { file = file, inset = 1 } }, w, h)
+    return ScfaUi_Svg(pw + 2, ph + 2, { { file = file, faction = faction, inset = 1 } }, w, h)
 end
 
 -- A ping's picture (pingart.lua) or a small sign's (signs.lua) at the pixels its texture covers, laid out at the texture's size; nil for others.
@@ -557,7 +555,7 @@ end
 function Swap(control, texture)
     local kind, folder = Part(texture)
     local was = rawget(control, '_scfaChrome')
-    if kind == nil and Remaster.Enabled() and rawget(_G, 'ScfaUi_Svg') and Trial() then
+    if kind == nil and Remaster.Enabled() and rawget(_G, 'ScfaUi_Svg') then
         local drawn = PingPicture(texture) or ControlPicture(texture)
         if drawn then
             if was then
@@ -566,8 +564,7 @@ function Swap(control, texture)
             return drawn
         end
     end
-    if kind == nil or not Remaster.Enabled() or not rawget(_G, 'ScfaUi_Svg') or not Vector.Has('c_economy') or
-        not Trial() then
+    if kind == nil or not Remaster.Enabled() or not rawget(_G, 'ScfaUi_Svg') or not Vector.Has('c_economy') then
         if was then
             Leave(control, was)
         end

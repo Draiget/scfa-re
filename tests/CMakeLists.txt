@@ -43,6 +43,17 @@ set_target_properties(scfa_nan_sign_tests PROPERTIES FOLDER "Tests/Platform")
 add_test(NAME nan_sign COMMAND scfa_nan_sign_tests)
 set_tests_properties(nan_sign PROPERTIES LABELS "Platform")
 
+# What the client asks of Windows while a match runs (src/platform/speed, issue #931): the rule, its keeper, and each
+# request read back from Windows.
+add_executable(scfa_speed_tests EXCLUDE_FROM_ALL speed/SpeedKeeperTests.cpp speed/SpeedWindowsTests.cpp
+  ${CMAKE_SOURCE_DIR}/src/platform/speed/SpeedKeeper.cpp ${CMAKE_SOURCE_DIR}/src/platform/windows/SpeedWindows.cpp)
+target_include_directories(scfa_speed_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(scfa_speed_tests PRIVATE gtest_main)
+target_compile_options(scfa_speed_tests PRIVATE /EHsc) # as the engine, whose thread start can throw
+set_target_properties(scfa_speed_tests PROPERTIES FOLDER "Tests/Platform")
+add_test(NAME speed COMMAND scfa_speed_tests)
+set_tests_properties(speed PROPERTIES LABELS "Platform")
+
 # platform::net (issue #259): loopback sockets and the socket events the lockstep transport
 # waits on; Linux runs the same file on NetPosix.cpp (cmake/ScfaPosix.cmake).
 add_executable(scfa_platform_net_tests EXCLUDE_FROM_ALL net/PlatformNetTests.cpp)
@@ -121,7 +132,7 @@ target_link_libraries(scfa_juice_gather PRIVATE scfa_juice scfa_codegen)
 # relayed-candidate pairing rule (RelayPairingTests.cpp); its probe reads
 # libjuice's internal headers, which only that C file sees.
 add_executable(scfa_netlink_tests EXCLUDE_FROM_ALL netlink/NetlinkTests.cpp netlink/RelayPairingTests.cpp
-  netlink/GameCountersTests.cpp netlink/ThreadPlacerTests.cpp netlink/DelayedSenderTests.cpp netlink/RelayPairingProbe.c)
+  netlink/SteamPathTests.cpp netlink/GameCountersTests.cpp netlink/ThreadPlacerTests.cpp netlink/DelayedSenderTests.cpp netlink/RelayPairingProbe.c)
 set_source_files_properties(netlink/RelayPairingProbe.c PROPERTIES
   INCLUDE_DIRECTORIES "${SCFA_DEPENDENCIES_DIR}/libjuice/src;${SCFA_DEPENDENCIES_DIR}/libjuice/include/juice"
   COMPILE_DEFINITIONS "WIN32_LEAN_AND_MEAN;NOMINMAX;_CRT_SECURE_NO_WARNINGS")
@@ -1584,6 +1595,7 @@ if(SCFA_PLATFORM_WINDOWS)
     online/FetchedFilesTests.cpp ${CMAKE_SOURCE_DIR}/src/moho/app/FetchedFiles.cpp
     online/KeptReplaysTests.cpp ${CMAKE_SOURCE_DIR}/src/moho/app/KeptReplays.cpp
     online/GameFilesUpdateTests.cpp online/ResumableDownloadTests.cpp online/SteamLinkTests.cpp
+    online/SteamNetworkTests.cpp
     online/LanFilesTests.cpp online/PhoneShareTests.cpp online/QrCodeTests.cpp
     ${CMAKE_SOURCE_DIR}/src/moho/app/LauncherPaths.cpp ${CMAKE_SOURCE_DIR}/src/moho/app/SharedMods.cpp
     ${CMAKE_SOURCE_DIR}/src/moho/misc/GameFilesUpdate.cpp)
@@ -1598,6 +1610,9 @@ if(SCFA_PLATFORM_WINDOWS)
     target_include_directories(${_fake} PRIVATE "${CMAKE_SOURCE_DIR}/src")
     set_target_properties(${_fake} PROPERTIES FOLDER "Tests/Online")
   endforeach()
+  target_link_libraries(scfa_fake_steamclient PRIVATE ws2_32) # its networking (FakeSteamNetworking.h)
+  target_compile_definitions(scfa_fake_steamclient PRIVATE _CRT_SECURE_NO_WARNINGS)
+  target_link_libraries(scfa_online_tests PRIVATE ws2_32)
   add_dependencies(scfa_online_tests scfa_fake_steamclient scfa_fake_steamoverlay)
   target_compile_definitions(scfa_online_tests PRIVATE
     "SCFA_FAKE_STEAMCLIENT=\"$<TARGET_FILE:scfa_fake_steamclient>\""
@@ -1632,7 +1647,7 @@ set_tests_properties(ui_art PROPERTIES LABELS "UI")
 # (moho/ui/UiLazyVar.h).
 add_executable(
   scfa_ui_shape_tests EXCLUDE_FROM_ALL ui/UiShapeTests.cpp ui/UiShapeLuaTests.cpp ui/UiTransitionTests.cpp
-  ui/UiRgbaAtlasTests.cpp ui/UiVecPackTests.cpp ui/UiVecSvgTests.cpp ui/UiRasterCacheTests.cpp ui/UiBusyTests.cpp
+  ui/UiRgbaAtlasTests.cpp ui/UiVecPackTests.cpp ui/UiVecSvgTests.cpp ui/UiDrawingsTests.cpp ui/UiRasterCacheTests.cpp ui/UiBusyTests.cpp
   ui/UiTexturePrefetchTests.cpp ui/UnitBarsTests.cpp ui/RangeFieldTests.cpp
   ui/UiKeptBlocksTests.cpp
   ui/UiFrameListTests.cpp
@@ -1640,6 +1655,7 @@ add_executable(
   ui/UiLazyVarTests.cpp
 )
 target_link_libraries(scfa_ui_shape_tests PRIVATE scfa_engine gtest_main)
+target_compile_definitions(scfa_ui_shape_tests PRIVATE SCFA_DRAWINGS_DIR="${PROJECT_SOURCE_DIR}/data/scfa/svg")
 set_target_properties(scfa_ui_shape_tests PROPERTIES FOLDER "Tests/UI")
 add_test(NAME ui_shape COMMAND scfa_ui_shape_tests)
 set_tests_properties(ui_shape PROPERTIES LABELS "UI")

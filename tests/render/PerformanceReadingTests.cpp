@@ -879,6 +879,13 @@ namespace
     EXPECT_EQ(far->whole, "relay, 0.0 % lost");
     EXPECT_EQ(near->state, State::VeryLow) << "a short way that loses packets is a bad one";
     EXPECT_EQ(Find(rows, "Longest ping")->number, "200");
+    // A link over Steam says so, also where Steam relays it, and before its first packets were counted.
+    reading.scene.players[1].steam = true;
+    reading.scene.players[2].steam = true;
+    reading.scene.players[2].lossPercent = -1.0;
+    const std::vector<Row> overSteam = BuildRows(reading, Page::Network);
+    EXPECT_EQ(Find(overSteam, "Near")->whole, "Steam, 5.0 % lost");
+    EXPECT_EQ(Find(overSteam, "Far")->whole, "Steam");
     const Row* const graph = Find(rows, "Last 10 s");
     ASSERT_NE(graph, nullptr);
     EXPECT_EQ(graph->graph->columns[2].state, State::VeryLow);

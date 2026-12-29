@@ -56,6 +56,7 @@ A recorded game that is equal in one kind and differs in the other shows a fault
 | `scfa fetch` | brings the build tools and libraries that this checkout names | before a journey without a network; else every command does it by itself | the tools in the cache that all checkouts share, and their folders | `scfa fetch` | `build` |
 | **Play** | | | | | |
 | `scfa play release` | builds the game and starts it on FAF's files | you want to play, or, with `dev`, to see your change in the game | the game in `build/<system>-play`, with a log of each game | `scfa play release /windowed 1920 1080` | `debug` when it fails, `perf` when it is slow |
+| `scfa play dev server` | builds the game and its server, and starts a match in which the server runs the simulation | you changed the server, or what a player sees of a server's game. It needs no sign-in and no lobby; `--map` and `--ais` choose the match | as `play`; the game's log names the server's output | `scfa play dev server --map scmp_009 --ais 3` | `play release game` with other players |
 | **Change the engine** | | | | | |
 | `scfa build release` | builds, and starts nothing | only to know whether it compiles: `scfa build dev`; `play` builds by itself | the same folder as `play` | `scfa build release` | `test` |
 | `scfa test release` | builds the tests and runs them | after each change, with `dev`; before a push `check` runs `release` | `build/<system>-test`, or `-dev`, with the log of the tests | `scfa test release -R sim_math` | `format` |
@@ -183,7 +184,6 @@ Each command and each cache, for each system and processor that the engine is bu
 | compiler cache of `profile` | no: a recorded profile names each source by its whole path there ([why](../../cmake/ScfaPgoNames.cmake)) | yes | yes | - | - | - |
 | linker cache | yes | yes | yes | - | - | - |
 | downloads | yes | yes | yes | yes | yes | yes |
-| interface pictures | yes | yes | yes | yes | yes | yes |
 | recorded profile | yes | yes | yes | - | - | - |
 | saved points | yes | yes | yes | - | - | - |
 | FFmpeg | no: there it is compiled with the engine, and comes from the compiler cache ([the movies](../graphics/SCFA_SFD_COMPATIBILITY.md)) | yes | yes | no: as Windows x64 | no: only packages are built for Android, each in a folder of its own ([where](../../cmake/ScfaPosixClient.cmake)) | no: as Android ARM64 |
@@ -414,7 +414,7 @@ What stays as it is: PowerShell hands the arguments of a `.cmd` file to `cmd`, w
 | **What root installs is fetched into a folder of `mktemp -d`** | anyone can make a file in `/tmp` first, and change it between the check of its digest and `sudo install`: another user's program then ran as root | [`toolchain.sh`](../../tools/linux/toolchain.sh); `LinuxRules.RootInstallsNothingFromAFolderOfEverybody` finds a fixed name |
 | **The key ring of a former run goes before apt is called** | it can hold more keys than LLVM's, and apt would install what they have signed | [`toolchain.sh`](../../tools/linux/toolchain.sh), `LinuxRules.AptBelievesNoKeyOfAFormerRun` |
 | **A newer `ccache` of the user stays** | the script replaced any other version, newer ones too | the comparison in [`toolchain.sh`](../../tools/linux/toolchain.sh) |
-| **A container's limits decide the number of jobs,** those of both versions of control groups | a container has fewer threads and less memory than its computer, and the system ends a build that takes more | `scfa_cgroup_limits` in [`linux.cmake`](../../cmake/launch/systems/linux.cmake), and `group_limits` in [`render.py`](../../tools/ui-textures/render.py) with its test in `test_render.py` |
+| **A container's limits decide the number of jobs,** those of both versions of control groups | a container has fewer threads and less memory than its computer, and the system ends a build that takes more | `scfa_cgroup_limits` in [`linux.cmake`](../../cmake/launch/systems/linux.cmake) |
 | **`/proc` tells who uses a build folder,** also for a game of another user, whose command alone can be read | `clean` deleted the program of a game that root had started | [`linux-programs.sh`](../../cmake/launch/systems/linux-programs.sh) |
 | **A folder of start files goes when no game uses it:** none has a lock on it, and no command that runs names it | each version of FAF's files left one for good. A game that started itself again has no lock any more, so both have to be asked | the end of [`scfa-launch`](../../tools/release/linux/scfa-launch) |
 | **The debugger's terminal gets each option as it is,** a line end at its end too | the shell takes that away in `$(...)`, and the game got another option | [`linux-terminal.sh`](../../cmake/launch/systems/linux-terminal.sh) |
@@ -502,7 +502,7 @@ Each rule prints what breaks without it. `ScriptRules.TheGuidesNameEachRule` fai
 | `Programs.FormattingAPartKeepsTheRest` | in a file with old findings `format` changes your lines and no other, each at its place |
 | `LinkerCacheRules.IsBoundedAndKnownToTheCommands` | the linker's cache cannot fill the disk, and `clean` knows it |
 | `SharedCacheRules.EveryEntryHasADigestInItsName`, `EveryDownloadHasItsDigest`, `NothingThatKeepsItRightIsLeftOut`, `ItsStepsAreInTheOrderThatKeepsItRight`, `OnlyItsOwnFunctionsChangeIt` | an entry of the [shared cache](../reference/SWITCHES.md#shared-cache) is what its name says, or is made again |
-| `SharedCacheRules.WhatACheckoutTakesItNotes`, `GitLeavesThePatchesAsTheyAre`, `EachFileThatDrawsThePicturesCounts` | `clean unused` keeps what a checkout uses, and a changed source gets an entry of its own |
+| `SharedCacheRules.WhatACheckoutTakesItNotes`, `GitLeavesThePatchesAsTheyAre` | `clean unused` keeps what a checkout uses, and a changed source gets an entry of its own |
 | `SharedCacheRules.GitLeavesOutEveryDownload` | `git status` shows your changes and nothing that the configure downloaded; a new download needs its line in [`.gitignore`](../../.gitignore) |
 | `CompilerCacheRules.NothingThatDecidesAnObjectIsLeftOut`, `EveryScriptOfACompileCounts`, `TheCompilerGetsTheTextThatNamesTheObject`, `TheObjectOfTheTextIsTheOneOfTheFiles` | the [compiler cache](../reference/SWITCHES.md#compiler-cache) never gives an object of other sources |
 | `CompileProgram.KeepsWhatTheScriptKeeps`, `EveryWordAndEveryByteCounts`, `AnOptionThatOnlyTheCompilerGetsCounts`, `KeepsNothingWhenAFileChangedForAMoment`, `KeepsNothingThatDependsOnAFileThatNobodyReads` | the same on Windows, where the program [`ScfaCompile.h`](../../cmake/ScfaCompile.h) stands before ccache: it never gives an object of other sources or options |

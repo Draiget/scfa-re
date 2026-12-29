@@ -110,6 +110,7 @@ local kLinkLabels = {
     direct = Mark('direct'),
     linked = Mark('linked'),
     relay = Mark('relay'),
+    steam = 'Steam',
     failed = Mark('failed'),
     linking = Mark('linking'),
 }
@@ -676,6 +677,9 @@ function LobbyView:LinkOf(player)
         for _, link in links.peers do
             if link.id == tostring(player.OwnerID) or (link.login ~= '' and link.login == player.PlayerName) then
                 if link.connected then
+                    if link.path == 'steam' then
+                        return 'steam', C.good, link
+                    end
                     if link.path == 'relayed' then
                         return 'relay', C.warn, link
                     end
@@ -3436,8 +3440,10 @@ function LobbyView:SetClassic(classic)
 end
 
 --- The network the game runs on, on the players' heading line: this computer for a skirmish; for a game with others
---- P2P with how many links are direct and relayed (the game's own links), or FAF's own count of linked peers when
---- an ICE adapter makes the links. A link that changes to relayed, to linked or to failed is told in the chat.
+--- P2P, or Steam for a game hosted over it, with how many links are over Steam, direct and relayed (the game's own
+--- links), or FAF's own count of linked peers when an ICE adapter makes the links. The chat tells when a link turns
+--- relayed or direct, leaves Steam and is back there, or fails; not that a joining player's link goes to Steam, which
+--- the ordinary link beside it often comes up before.
 function LobbyView:RefreshNetwork(info)
     local api = self.api
     if api.IsSinglePlayer() then
@@ -3445,13 +3451,16 @@ function LobbyView:RefreshNetwork(info)
         Theme.SetColor(self.networkNote, C.muted)
         return
     end
-    local direct, relayed, linked, linking, failed = 0, 0, 0, 0, 0
+    local direct, relayed, linked, linking, failed, steam = 0, 0, 0, 0, 0, 0
     self.linkStates = self.linkStates or {}
+    self.linkPaths = self.linkPaths or {}
     for _, player in info.PlayerOptions:pairs() do
         if player.Human and player.OwnerID ~= api.LocalPlayerID() then
             local text = self:LinkOf(player)
             if text == 'direct' then
                 direct = direct + 1
+            elseif text == 'steam' then
+                steam = steam + 1
             elseif text == 'linked' then
                 linked = linked + 1 -- an ICE adapter's link: whether it is relayed isn't known here
             elseif text == 'relay' then
@@ -3464,10 +3473,28 @@ function LobbyView:RefreshNetwork(info)
             local before = self.linkStates[player.OwnerID]
             if before ~= text then
                 self.linkStates[player.OwnerID] = text
+                -- The path the link had last, whatever was between: a link that leaves Steam is down for a moment.
+                local path = self.linkPaths[player.OwnerID] or {}
+                self.linkPaths[player.OwnerID] = path
+                local last = path.last
+                if text == 'direct' or text == 'relay' or text == 'steam' then
+                    path.last = text
+                end
                 if text == 'relay' then
-                    self:AddChat(nil, T('%s is linked through a relay (no direct path was found)', player.PlayerName))
-                elseif text == 'direct' and before == 'relay' then
-                    self:AddChat(nil, T('%s is linked directly now', player.PlayerName))
+                    if last ~= 'relay' then
+                        self:AddChat(nil, T('%s is linked through a relay (no direct path was found)', player.PlayerName))
+                    end
+                    path.leftSteam = path.leftSteam or last == 'steam'
+                elseif text == 'steam' then
+                    if path.leftSteam or last == 'relay' then
+                        self:AddChat(nil, T('%s is linked over Steam now', player.PlayerName))
+                    end
+                    path.leftSteam = false
+                elseif text == 'direct' then
+                    if last == 'relay' or last == 'steam' then
+                        self:AddChat(nil, T('%s is linked directly now', player.PlayerName))
+                    end
+                    path.leftSteam = path.leftSteam or last == 'steam'
                 elseif text == 'failed' then
                     self:AddChat(nil, T('The link to %s failed. Ctrl+Shift+F11 opens the network panel: click the player there for Reconnect or Relay only',
                         player.PlayerName))
@@ -3484,10 +3511,13 @@ function LobbyView:RefreshNetwork(info)
         Theme.SetColor(self.networkNote, C.muted)
         return
     end
-    if direct + relayed + linked + linking + failed == 0 then
-        text = T('P2P  -  waiting for players')
+    if direct + relayed + linked + linking + failed + steam == 0 then
+        text = self.links and self.links.steam and T('Steam  -  waiting for players') or T('P2P  -  waiting for players')
     else
         local parts = {}
+        if steam > 0 then
+            table.insert(parts, T('%d over Steam', steam))
+        end
         if direct > 0 then
             table.insert(parts, T('%d direct', direct))
         end
@@ -3503,7 +3533,8 @@ function LobbyView:RefreshNetwork(info)
         if failed > 0 then
             table.insert(parts, T('%d failed', failed))
         end
-        text = T('P2P  -  %s', table.concat(parts, ', '))
+        local list = table.concat(parts, ', ')
+        text = self.links and self.links.steam and T('Steam  -  %s', list) or T('P2P  -  %s', list)
     end
     Theme.SetText(self.networkNote, text)
     Theme.SetColor(self.networkNote, failed > 0 and C.bad or (relayed > 0 and C.warn or C.muted))
@@ -3846,7 +3877,7 @@ function Create(api, before)
     current = false
     before = before or {}
     local view = setmetatable({ api = api, chat = before.chat or {}, side = typing and 'chat' or before.side,
-        depth = before.depth, unread = before.unread, linkStates = before.linkStates, alertState = before.alertState,
+        depth = before.depth, unread = before.unread, linkStates = before.linkStates, linkPaths = before.linkPaths, alertState = before.alertState,
         launchWhySaid = before.launchWhySaid, restoreLine = before.restoreLine }, LobbyView)
     if field then
         Anim.Quiet(0.5) -- what was on screen already does not come in a second time

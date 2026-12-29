@@ -86,6 +86,9 @@ namespace moho
   // Issue #274: in native mode, 1 offers a WebRTC data channel to peers that are
   // our builds too (#239). Read when a link starts.
   int32_t net_NativeNetWebRtc = 0;
+  // In native mode, the game's links over Steam (netlink/SidePath.h): 1 when the host chose it, 2 in every game (also
+  // /steamlinks), 0 never. Read when a link starts.
+  int32_t net_Steam = 1;
   // Issue #240: in native mode, with peers running our build, game datagrams go
   // on a redundant lane that repeats each up to this many times until acked;
   // 0 sends them plainly. Read when a link starts.
@@ -234,6 +237,13 @@ namespace moho
       "In native mode, 1: move game datagrams onto a WebRTC data channel with peers running our build; 0 (default): "
       "ICE only.",
       &net_NativeNetWebRtc
+    );
+
+    TConVar<int32_t> gTConVar_net_Steam(
+      "net_Steam",
+      "In native mode, links over Steam with players on our build who have Steam too: 1 (default) in a game its host "
+      "runs over Steam, 2 in every game (/steamlinks), 0 never. The other links stay on ICE.",
+      &net_Steam
     );
 
     TConVar<int32_t> gTConVar_net_LogBeatWaitMs(

@@ -609,7 +609,7 @@ namespace platform::http
       }
       text += "\r\nUser-Agent: " + Agent(call.userAgent) + "\r\n";
       if (upgradeHeaders.empty()) {
-        text += "Connection: close\r\n";
+        text += call.keepConnection ? "Connection: keep-alive\r\n" : "Connection: close\r\n";
       } else {
         text += upgradeHeaders;
       }
@@ -940,6 +940,14 @@ namespace platform::http
     long long left = -1;
     std::string pending; ///< body bytes read with the head, handed out first
     int idleTimeoutMs = -1;
+    bool keeps = false; ///< the connection stays after the answer (Call::keepConnection)
+    std::string server; ///< whom the connection goes to
+
+    /** Whether the answer's body has come to its end, as its own length says it. */
+    [[nodiscard]] bool Ended() const
+    {
+      return pending.empty() && (head.chunked ? chunks.step == ChunkDecoder::Step::Done : left == 0);
+    }
   };
 
   Stream::Stream()
@@ -955,29 +963,58 @@ namespace platform::http
     const Call& call
   )
   {
-    Close();
     // Redirects are followed, up to 5, as Request does (a GitHub release's file answers with one to its storage).
     Call current = call;
+    bool mayReuse = call.keepConnection && call.body.empty();
     for (int hop = 0;; ++hop) {
       Target target;
       if (!Crack(current.url, target)) {
+        Close();
         return std::unexpected("not a link: " + current.url);
       }
-      auto connection = std::make_shared<Connection>();
+      const std::string server = (target.secure ? "https://" : "http://") + target.host + ":" + target.port;
+      std::shared_ptr<Connection> connection;
+      if (mayReuse) {
+        std::lock_guard<std::mutex> lock(mState->lock);
+        if (mState->connection && mState->keeps && mState->server == server && mState->Ended()) {
+          connection = mState->connection;
+        }
+      }
+      const bool reused = connection != nullptr;
+      if (!reused) {
+        Close();
+        connection = std::make_shared<Connection>();
+      }
       {
         std::lock_guard<std::mutex> lock(mState->lock);
+        if (reused && mState->connection != connection) {
+          return std::unexpected("closed");
+        }
         mState->connection = connection; // published first, so Close from another thread can end a slow answer
         mState->idleTimeoutMs = call.idleTimeoutMs > 0 ? call.idleTimeoutMs : -1;
+        mState->keeps = call.keepConnection;
+        mState->server = server;
       }
-      if (auto opened = connection->Open(target); !opened) {
-        return std::unexpected(opened.error());
+      if (!reused) {
+        if (auto opened = connection->Open(target); !opened) {
+          return std::unexpected(opened.error());
+        }
       }
       const std::string request = RequestText(current, target, {}) + current.body;
-      if (!connection->WriteAll(request.data(), request.size())) {
-        return std::unexpected("sending to " + target.host + " failed");
-      }
-      auto head = ReadHead(*connection, target.host);
+      const bool sent = connection->WriteAll(request.data(), request.size());
+      auto head = sent
+        ? ReadHead(*connection, target.host)
+        : std::expected<ResponseHead, std::string>(std::unexpected("sending to " + target.host + " failed"));
       if (!head) {
+        if (reused) {
+          // The server may have closed it while nobody asked for anything: once more, on a new one. Not when Close
+          // ended it.
+          std::lock_guard<std::mutex> lock(mState->lock);
+          if (mState->connection == connection) {
+            mayReuse = false;
+            continue;
+          }
+        }
         return std::unexpected(head.error());
       }
       const bool redirect =
@@ -1006,6 +1043,9 @@ namespace platform::http
       std::lock_guard<std::mutex> lock(mState->lock);
       connection = mState->connection;
       idle = mState->idleTimeoutMs;
+      if (connection && mState->Ended()) {
+        return std::string(); // a server needn't close to say so
+      }
     }
     if (!connection) {
       return std::unexpected("not open");

@@ -75,7 +75,9 @@ set(_scfa_client_only_patterns
   "^platform/(shell|sdl)/"
   # The touch controls' gestures (issue #480).
   "^platform/touch/"
-  "^platform/windows/WindowSdlWindows\\.cpp$")
+  # What the client asks of the system while a match runs (issue #931).
+  "^platform/speed/"
+  "^platform/windows/(WindowSdl|Speed)Windows\\.cpp$")
 
 set(_scfa_sim_patterns
   # Decals the sim creates and expires (CDecalBuffer::CleanupTick runs on

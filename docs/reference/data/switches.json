@@ -515,7 +515,7 @@
    "default": "-1",
    "startup": "`/con`",
    "applies": "when a pool starts its threads",
-   "text": "Debug only: every worker pool acts as if the system refused each thread past this many; 0 refuses all of them. A pool that gets fewer threads than it asked for goes on with those it has, writes a warning to the log and asks again when its own setting changes, or after its threads made room for one the game can't do without. Results are identical with any value"
+   "text": "Debug only: every worker pool acts as if the system refused each thread past this many; 0 refuses all of them, and also the threads that read the game rules and resources ahead, encode a map's normal map, move the keyframe files, send the live replay and serve a server's observers (such a server then ends at its start). A pool that gets fewer threads than it asked for goes on with those it has, writes a warning to the log and asks again when its own setting changes, or after its threads made room for one the game can't do without. Results are identical with any value"
   },
   {
    "names": [
@@ -1968,6 +1968,18 @@
    "startup": "`/con`",
    "applies": "live",
    "text": "A frame that `sc_FrameTimeClamp` released late gives that time back to the next frame, at most half the cap, so the cap's rate holds on average"
+  },
+  {
+   "names": [
+    "sc_AskForSpeed"
+   ],
+   "kind": "console variable",
+   "area": "Loading and memory",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/askforspeed 0` or `/con`",
+   "applies": "live",
+   "text": "While a match or a replay loads or runs, and the player is in its window or other computers wait for this one, the game asks the system for what it gives a game. Windows: full speed and the 1 ms timer also behind another window, and a computer that stays awake. Linux: GameMode, or without it the performance power profile. Android: the state of the game. Nothing is asked of a computer that saves power, and everything is given back when the match is over. The log lines start with `System:` and name what is held"
   },
   {
    "names": [
@@ -7025,7 +7037,7 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "next UI pass",
-   "text": "A bitmap showing a picture the interface drew from one of the design's SVG files (`ScfaUi_Svg` with one file layer) draws that file from the vector pack (`/scfa/vec/scfa-vec.bin`) on the GPU, at any size and scale, instead of the texture drawn on the CPU; a picture the interface's Lua writes as SVG (panel frames, pings, glass) is compiled when it is made and drawn the same way. What the vector format can't hold (a kept aspect ratio that doesn't fit, gradients over 4 stops, nested clips) stays a texture. A picture drawn this way gets its texture's pixels only when something reads them (a tinted or tiled bitmap, an alpha hit test, the GPU text pass off), so most are never drawn on the CPU; when one is, it is drawn from the same vector form with the GPU's arithmetic. 0 shows the textures, drawn when Lua asks for them",
+   "text": "A bitmap showing a picture the interface drew from one of the design's SVG files (`ScfaUi_Svg` with one file layer) draws that file on the GPU, at any size and scale, instead of the texture drawn on the CPU; the files (`data/scfa/svg`) are compiled when the look first shows one of a faction; a picture the interface's Lua writes as SVG (panel frames, pings, glass) is compiled when it is made and drawn the same way. What the vector format can't hold (a kept aspect ratio that doesn't fit, gradients over 4 stops, nested clips) stays a texture. A picture drawn this way gets its texture's pixels only when something reads them (a tinted or tiled bitmap, an alpha hit test, the GPU text pass off), so most are never drawn on the CPU; when one is, it is drawn from the same vector form with the GPU's arithmetic. 0 shows the textures, drawn when Lua asks for them",
    "group": "Interface drawing"
   },
   {
@@ -9019,6 +9031,18 @@
   },
   {
    "names": [
+    "net_Steam"
+   ],
+   "kind": "console variable",
+   "area": "Network",
+   "section": "Options in a network game",
+   "default": "",
+   "startup": "",
+   "applies": "",
+   "text": "[NetlinkPeers.cpp](../../src/moho/net/NetlinkPeers.cpp)"
+  },
+  {
+   "names": [
     "wld_FrameClockNetwork"
    ],
    "kind": "console variable",
@@ -9883,6 +9907,18 @@
   },
   {
    "names": [
+    "net_Steam"
+   ],
+   "kind": "console variable",
+   "area": "Network",
+   "section": "Network transport",
+   "default": "1",
+   "startup": "`/con` or `/steamlinks` (2)",
+   "applies": "next link",
+   "text": "In native mode, the game's links over Steam between players on our build who both have Steam: 1 in games their host runs over Steam, 2 in every game, 0 never. Other links stay on ICE, which also takes over when Steam fails ([LAUNCHER_NATIVE_NETWORK.md](../network/LAUNCHER_NATIVE_NETWORK.md#steam-links))"
+  },
+  {
+   "names": [
     "net_NativeNetRedundancy"
    ],
    "kind": "console variable",
@@ -9975,7 +10011,7 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "next hosted game",
-   "text": "1: a server game hosted on this PC asks two public STUN servers (`stun.l.google.com:19302`, `stun.cloudflare.com:3478`) for its outside address, lists that address and tells a second router or a carrier-grade NAT from a forwarded port; 0: no STUN request, the master fills in the address (#802)"
+   "text": "1: a server game hosted on this PC asks public STUN servers (`stun.l.google.com:19302`, `stun.cloudflare.com:3478`, and ours, `faf-ru1.draiget.dev:3478`, whose answer counts only when fewer than two others answer) for its outside address, lists that address and tells a second router or a carrier-grade NAT from a forwarded port; 0: no STUN request, the master fills in the address (#802)"
   },
   {
    "names": [
@@ -10384,7 +10420,7 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "live",
-   "text": "The in-game launcher joins games on our servers: a game it lists with the player's seat, one it asked our control service to make (Create game, Our server), or another player's such game with an open seat, which it claims as it joins. The control services it follows are the lines of `control-services.txt` in the game's online data folder, or, without that file, our master server at `https://scfare-master.draiget.dev` (builds before it named `https://c2s-scfa.draiget.dev`, which stays) (until it answers once, the launcher shows nothing of it); an empty file follows none. 0: it only lists them, saying why it won't join, and a launcher's GPGNet `JoinServer` is refused (`/connectserver` on the command line still joins). Create game there is for 2 or more players (players against players; the AI may take the map's other spots), and a window follows the request: its place in the server's queue, what it waits for, Cancel request and Hide. In the game's lobby, Launch stays greyed while fewer than 2 human players are in (AIs don't count); hovering it says how many more are needed. In such a game the channel opens without stopping the frames: a host name in the join line is looked up on a thread of its own (up to 15 s), then up to 15 s for the server's answer, FAF's lobby screen runs as the server signals it, and when the game or the lobby ends, or the connection is lost before the game, the session's pieces go (the lobby task, the channel, after its last message) and the launcher opens again; the next game may be any"
+   "text": "The in-game launcher joins games on our servers: a game it lists with the player's seat, one it asked our control service to make (Host game, Our server), or another player's such game with an open seat, which it claims as it joins. The control services it follows are the lines of `control-services.txt` in the game's online data folder, or, without that file, our master server at `https://scfare-master.draiget.dev` (builds before it named `https://c2s-scfa.draiget.dev`, which stays) (until it answers once, the launcher shows nothing of it); an empty file follows none. 0: it only lists them, saying why it won't join, and a launcher's GPGNet `JoinServer` is refused (`/connectserver` on the command line still joins). Host game there is for 2 or more players (players against players; the AI may take the map's other spots), and a window follows the request: its place in the server's queue, what it waits for, Cancel request and Hide. In the game's lobby, Launch stays greyed while fewer than 2 human players are in (AIs don't count); hovering it says how many more are needed. In such a game the channel opens without stopping the frames: a host name in the join line is looked up on a thread of its own (up to 15 s), then up to 15 s for the server's answer, FAF's lobby screen runs as the server signals it, and when the game or the lobby ends, or the connection is lost before the game, the session's pieces go (the lobby task, the channel, after its last message) and the launcher opens again; the next game may be any"
   },
   {
    "names": [
@@ -10433,6 +10469,18 @@
    "startup": "command line",
    "applies": "startup only",
    "text": "With `/connectserver`, for a game carried by a simulating player (#721): the second simulating player that serves this one, as `a.b.c.d:port` or `[ipv6]:port` (an address only: no host name is looked up). The game goes on with it when its host has been silent for `net_ServerFallbackSeconds`, with the same token and uid, and gets a whole view from it. When neither answers within `net_ServerReconnect` seconds of the first loss, the link is lost as with one server. Orders given between a host's last message and the change are not sent again"
+  },
+  {
+   "names": [
+    "/ownserver map AIs"
+   ],
+   "kind": "start-up flag",
+   "area": "Server",
+   "section": "Server mode",
+   "default": "—",
+   "startup": "command line",
+   "applies": "startup only",
+   "text": "A match against computer players on a server of this game's own (#977), as `/ownserver scmp_009 1`: the map's folder name, and 0 to 15 computer players, who stand together against the player; a map with too few starting points for them and the player is refused. The game starts the server program beside itself for this computer alone, at a port that the system chooses, and joins it, without a sign-in, a master server or a lobby. The server ends with the game, also after a crash. When it fails, also during the match, the game says why and ends. `scfa play dev server` starts the game so. On Windows, Linux and macOS, where the server program is beside the game. Not with `/connectserver`, `/simulate`, `/rejoin`, `/perf` or a lockstep start"
   },
   {
    "names": [
@@ -12024,7 +12072,7 @@
    "default": "off",
    "startup": "",
    "applies": "",
-   "text": "Take players over UDP. Each human player needs a token in `MatchTokens`. `a.b.c.d:port` takes IPv4 players on that address (`0.0.0.0` on all); `[ipv6]:port` takes IPv6 players on that address, and `[::]:port` takes both IPv4 and IPv6 players on every address (a dual-stack socket; IPv4 only on a system without IPv6). Listening on all addresses, the server answers each player from the address the player sent to, so a machine with several addresses works (Linux)"
+   "text": "Take players over UDP. Each human player needs a token in `MatchTokens`. `a.b.c.d:port` takes IPv4 players on that address (`0.0.0.0` on all); `[ipv6]:port` takes IPv6 players on that address, and `[::]:port` takes both IPv4 and IPv6 players on every address (a dual-stack socket; IPv4 only on a system without IPv6). Listening on all addresses, the server answers each player from the address the player sent to, so a machine with several addresses works (Linux). Port 0: the system chooses one, and the line `Listening on` in the output names it"
   },
   {
    "names": [
@@ -12037,6 +12085,18 @@
    "startup": "",
    "applies": "",
    "text": "With `--listen`: the game that started this server leaves STUN servers and the addresses of joining players in this folder, and the server leaves the outside address of its port there; it sends to those players so that their datagrams get through the host's router (#802, [CLIENT_SERVER.md](../servers/CLIENT_SERVER.md#meeting-through-both-routers)). The game sets it for a game hosted on a player's PC"
+  },
+  {
+   "names": [
+    "--parent <process id>"
+   ],
+   "kind": "start-up flag",
+   "area": "Server program",
+   "section": "server",
+   "default": "none",
+   "startup": "",
+   "applies": "",
+   "text": "Linux and macOS: end when that process, which started this one, is gone, also after a crash (#977). A game on macOS gives its own number to the server that it starts for its player; Windows and Linux end such a server without it"
   },
   {
    "names": [

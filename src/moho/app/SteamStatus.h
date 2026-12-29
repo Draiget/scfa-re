@@ -14,6 +14,14 @@
  * SCFA_STEAM_OVERLAY_LIBRARY a stand-in overlay).
  */
 
+#include <memory>
+#include <string>
+
+namespace scfa::netlink
+{
+  class ISidePathSource;
+}
+
 namespace moho
 {
   /** Leaves Steam alone in this process: the map editor, which runs the game's app inside it, isn't the game. */
@@ -24,6 +32,15 @@ namespace moho
 
   /** Each frame (CScApp::Main); works once a second: the option turned on or off, Steam's messages, a retry. */
   void STEAM_Frame();
+
+  /**
+   * The connections to other players over Steam (online/SteamNetwork.h) for the game's links; null with /nosteam, in
+   * test runs without a stand-in and with net_Steam 0. Any thread, as what it returns.
+   */
+  [[nodiscard]] std::shared_ptr<scfa::netlink::ISidePathSource> STEAM_Network();
+
+  /** "ready", "starting", "failed" or "off": whether a game can run over Steam now. Starts Steam's networking. */
+  [[nodiscard]] std::string STEAM_NetworkState();
 
   /** At exit (CScApp::Destroy): Steam no longer shows the game. */
   void STEAM_Stop();

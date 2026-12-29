@@ -16,6 +16,7 @@
 #include <iterator>
 #include <mutex>
 #include <sstream>
+#include <system_error>
 #include <thread>
 #include <vector>
 
@@ -539,10 +540,13 @@ namespace moho
       void StartLocked()
       {
         if (!mStarted) {
-          mStarted = true;
-          std::thread([this] {
-            Run();
-          }).detach();
+          try {
+            std::thread([this] {
+              Run();
+            }).detach();
+            mStarted = true;
+          } catch (const std::system_error&) { // the reports wait; the next one asks again
+          }
         }
       }
 

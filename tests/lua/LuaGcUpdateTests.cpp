@@ -254,6 +254,7 @@ namespace
     {
       moho::sim_Workers = mWorkers;
       moho::lua_GcWorkers = mCollectors;
+      moho::sim_WorkerStartLimit = -1;
       moho::lua_GcCheck = mCheck;
       moho::lua_GcUpdate = mUpdate;
       moho::lua_GcSideMarks = mSideMarks;
@@ -2091,6 +2092,7 @@ namespace
       int collectors;
       bool update;
       bool sideMarks;
+      int startLimit = -1; // the collectors' pool starts in part with 3
     };
     constexpr int kCount = 40;
     std::vector<std::string> seen;
@@ -2101,7 +2103,10 @@ namespace
           Mode{2, 0, true, true},
           Mode{4, 0, true, true},
           Mode{4, 8, false, true},
-          Mode{4, 8, true, true}}) {
+          Mode{4, 8, true, true},
+          Mode{2, 7, false, true, 3},
+          Mode{2, 7, true, true, 3}}) {
+      moho::sim_WorkerStartLimit = mode.startLimit;
       moho::sim_Workers = mode.workers;
       moho::lua_GcWorkers = mode.collectors;
       moho::lua_GcUpdate = mode.update;
@@ -2169,6 +2174,12 @@ namespace
         sOnFinalize = nullptr;
       });
       EXPECT_EQ(differences, 0) << first;
+      if (
+        const auto& pool = moho::CSimWorkerPool::GetCollector();
+        mode.startLimit >= 0 && pool.AskedWorkerCount() > static_cast<unsigned int>(mode.startLimit)
+      ) {
+        EXPECT_EQ(pool.WorkerCount(), static_cast<unsigned int>(mode.startLimit)) << "no pool started in part";
+      }
       seen.push_back(record);
     }
     EXPECT_TRUE(seen[0].contains("vb-")) << "no finalizer found a weak table that kept a waiting userdata";

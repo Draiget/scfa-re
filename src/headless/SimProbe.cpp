@@ -760,19 +760,10 @@ scfa::headless::SProbeWorkers scfa::headless::PROBE_GameWorkers()
   if (!moho::CSimWorkerPool::ParallelEnabled()) {
     return {0, 0, 0, 0};
   }
-  const moho::CSimWorkerPool& workers = moho::CSimWorkerPool::Get();
-  const moho::CSimWorkerPool& collector = moho::CSimWorkerPool::GetCollector();
-  const unsigned int sim = workers.WantedWorkerCount();
-  const unsigned int asked = workers.AskedWorkerCount();
-  // The collections run on their own pool when that has more threads than the sim workers.
-  const bool ownPool = collector.AskedWorkerCount() > asked;
-  return {
-    static_cast<int>(sim),
-    static_cast<int>(std::max(sim, collector.WantedWorkerCount())),
-    static_cast<int>(asked),
-    static_cast<int>(std::max(asked, collector.AskedWorkerCount())),
-    workers.CountIsKnown() && (!ownPool || collector.CountIsKnown())
+  const auto read = [](const moho::CSimWorkerPool& pool) {
+    return SProbePool{pool.AskedWorkerCount(), pool.WantedWorkerCount(), pool.CountIsKnown()};
   };
+  return PROBE_WorkersOf(read(moho::CSimWorkerPool::Get()), read(moho::CSimWorkerPool::GetCollector()));
 }
 
 bool scfa::headless::PROBE_Running()

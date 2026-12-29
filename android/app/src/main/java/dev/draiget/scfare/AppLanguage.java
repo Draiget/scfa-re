@@ -12,17 +12,17 @@ import java.util.Locale;
  * Unknown Android locales or game codes fall back to English (US).
  */
 enum AppLanguage {
-    US("US", "en", "EN", "English"),
-    RU("RU", "ru", "RU", "Русский"),
-    DE("DE", "de", "DE", "Deutsch"),
-    FR("FR", "fr", "FR", "Français"),
-    ES("ES", "es", "ES", "Español"),
-    IT("IT", "it", "IT", "Italiano"),
-    PL("PL", "pl", "PL", "Polski"),
-    CZ("CZ", "cs", "CZ", "Čeština"),
-    CN("CN", "zh-CN", "CN", "简体中文"),
-    TW("TW", "zh-TW", "TW", "繁體中文"),
-    KO("KO", "ko", "KO", "한국어");
+    US("US", "en", "EN", "English", "english"),
+    RU("RU", "ru", "RU", "Русский", "russian"),
+    DE("DE", "de", "DE", "Deutsch", "german"),
+    FR("FR", "fr", "FR", "Français", "french"),
+    ES("ES", "es", "ES", "Español", "spanish"),
+    IT("IT", "it", "IT", "Italiano", "italian"),
+    PL("PL", "pl", "PL", "Polski", "polish"),
+    CZ("CZ", "cs", "CZ", "Čeština", "czech"),
+    CN("CN", "zh-CN", "CN", "简体中文", "english"),
+    TW("TW", "zh-TW", "TW", "繁體中文", "tchinese"),
+    KO("KO", "ko", "KO", "한국어", "english");
 
     private static final String PREFS = "start";
     private static final String KEY_PENDING_GAME_LANG = "pending_game_lang";
@@ -31,12 +31,15 @@ enum AppLanguage {
     final String bcp47Tag;
     final String shortLabel;
     final String nativeName;
+    /** Steam's name of it, for Forged Alliance's texts and speech there; English for one Steam has none in. */
+    final String steamName;
 
-    AppLanguage(String gameCode, String bcp47Tag, String shortLabel, String nativeName) {
+    AppLanguage(String gameCode, String bcp47Tag, String shortLabel, String nativeName, String steamName) {
         this.gameCode = gameCode;
         this.bcp47Tag = bcp47Tag;
         this.shortLabel = shortLabel;
         this.nativeName = nativeName;
+        this.steamName = steamName;
     }
 
     /** Maps a game localization code (or common BCP-47 alias) to a supported language, falling back to {@link #US}. */

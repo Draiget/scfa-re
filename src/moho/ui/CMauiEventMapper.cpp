@@ -19,7 +19,7 @@ moho::CMauiEventMapper::~CMauiEventMapper()
 {
   gMouseOverControl.ResetFromObject(nullptr);
   // The in-game launcher's switch to a game's lobby (CUIManager:: SetNewLuaState destroys the frames) does that when
-  // the mouse stays still after Create game.
+  // the mouse stays still after Host game.
   if (sMouseCaptureOwner == this) {
     if (sMouseIsCaptured != 0) {
       (void)::ReleaseCapture();

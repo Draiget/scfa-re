@@ -38,6 +38,7 @@
 #include "moho/app/LanShare.h"
 #include "moho/app/LauncherPaths.h"
 #include "moho/app/NetworkTray.h"
+#include "moho/app/SteamStatus.h"
 #include "moho/audio/AudioEngine.h"
 #include "moho/audio/IUserSoundManager.h"
 #include "moho/console/CConCommand.h"
@@ -47,6 +48,7 @@
 #include "moho/lua/CScrLuaObjectFactory.h"
 #include "moho/misc/StartupHelpers.h"
 #include "moho/net/LauncherLink.h"
+#include "moho/net/NetlinkPeers.h"
 #include "moho/net/Common.h"
 #include "moho/sim/CWldSession.h"
 #include "moho/sim/CWldSessionLoaderImpl.h"
@@ -472,9 +474,9 @@ namespace
   bool net_StunCheck = true;
   moho::TConVar<bool> gTConVar_net_StunCheck(
     "net_StunCheck",
-    "1 (default): a server game hosted on this computer asks two public STUN servers (Google's and Cloudflare's) "
-    "which outside address it has, to list that address and to tell a second router or the provider's shared address "
-    "from a forwarded port; 0: not asked, the master server fills in the address. Read when hosting starts.",
+    "1 (default): a server game hosted on this computer asks public STUN servers (Google's, Cloudflare's and "
+    "ours) which outside address it has, to list that address and to tell a second router or the provider's shared "
+    "address from a forwarded port; 0: not asked, the master server fills in the address. Read when hosting starts.",
     &net_StunCheck
   );
   bool net_ServerPunch = true;
@@ -486,6 +488,8 @@ namespace
     "Hosting needs net_StunCheck 1 for it. Read when hosting or joining starts.",
     &net_ServerPunch
   );
+  // Google's doesn't answer in Russia, and one answer alone can't tell whether players get through: ours is the spare.
+  constexpr const char* kSpareStunServer = "faf-ru1.draiget.dev:3478";
   constexpr const char* kStunServers[] = {"stun.l.google.com:19302", "stun.cloudflare.com:3478"};
   std::chrono::steady_clock::time_point gHostedJoinSince;
 
@@ -544,14 +548,6 @@ namespace
   [[maybe_unused]] constexpr const char* kRoomKey = "room/";
   /// The game this player hosts, joined over the loopback address.
   [[maybe_unused]] constexpr const char* kOwnGameKey = "player/own";
-  /// The server program beside the game's own.
-#if SCFA_PLATFORM_WINDOWS && SCFA_ARCH_X64
-  [[maybe_unused]] constexpr const char* kServerProgram = "server_x64.exe";
-#elif SCFA_PLATFORM_WINDOWS
-  [[maybe_unused]] constexpr const char* kServerProgram = "server.exe";
-#else
-  [[maybe_unused]] constexpr const char* kServerProgram = "server";
-#endif
 
   // A closing socket can outlive the account that opened it. Keep the one-viewer limit
   // across sign-out and server changes without joining its HTTP or WebSocket work here.
@@ -756,7 +752,7 @@ namespace
     bool autotestMapShown = false; ///< map:<folder>:shown: as a match being prepared
     std::string autotestShown;     ///< the last match message it logged
     bool autotestJoin = false;
-    bool autotestServer = false; ///< server:<map>:<seconds>[:game]: Create game on our server, through the dialog
+    bool autotestServer = false; ///< server:<map>:<seconds>[:game]: Host game on our server, through the dialog
     /// The dialog's place for it: "server" (Client-Server), or "own" (pc:<map>:<seconds>[:game], On my PC)
     std::string autotestPlace = "server";
     bool autotestThenPreview = false; ///< ...:then-preview: a single-player session (the unit preview) after it
@@ -781,15 +777,8 @@ namespace
                 .c_str());
       returnInit = ReturnInit();
       fa::vector<fa::string> init;
-      if (moho::CFG_GetArgOption("/init", 1, &init) && !init.empty()) {
-        // The file the game loaded, not the bare name: the x64 exe in bin_x64 finds `/init init_faf.lua` in FAF's
-        // bin folder beside it (DISK_SetupDataAndSearchPaths), and every featured mod's init file, fa_path.lua and
-        // the replays folder are looked up from there (#518).
-        const std::filesystem::path loaded = moho::DISK_GetDataPathScriptFile();
-        realInit = moho::PathToUtf8(loaded.empty() ? moho::CFG_GetArgPath("/init") : loaded);
-      } else {
-        // Started without /init (the exe run directly): the init file the default data-path script ran.
-        realInit = InitFromDataPathScript();
+      realInit = moho::ONLINE_LoadedInitFile();
+      if (!moho::CFG_GetArgOption("/init", 1, &init) || init.empty()) {
         LogLine(
           realInit.empty() ? "no /init, and the data-path script runs no FAF init file"
                            : ("no /init; the data-path script runs " + realInit).c_str()
@@ -1086,13 +1075,15 @@ namespace
     }
   }
 
-  /** Asks FAF to host `request`, keeping its map for the game_launch that follows. */
+  /** Asks FAF to host `request`, keeping its map for the game_launch that follows; `steam`: its links go over Steam. */
   std::expected<void, std::string> HostOnFaf(
     Service& s,
-    const FafHostRequest& request
+    const FafHostRequest& request,
+    const bool steam = false
   )
   {
     ForgetLastAnswer(s);
+    moho::NETLINK_HostOnSteam(steam);
     auto sent = s.lobby.HostGame(request);
     s.hostedMap = sent ? request.mapname : std::string();
     return sent;
@@ -1106,6 +1097,7 @@ namespace
   )
   {
     ForgetLastAnswer(s);
+    moho::NETLINK_HostOnSteam(false);
     s.hostedMap.clear();
     return s.lobby.JoinGame(uid, password);
   }
@@ -1243,6 +1235,9 @@ namespace
       return;
     }
     s.launch = ReadGameLaunch(message);
+    if (s.launch.initMode != 0) {
+      moho::NETLINK_HostOnSteam(false); // a match: not the game this player asked FAF to host, if FAF refused that one
+    }
     const std::string wanted = "init_" + s.launch.featuredMod + ".lua";
     if (!s.realInit.empty() && Lower(moho::PathToUtf8(moho::PathFromUtf8(s.realInit).filename())) != Lower(wanted)) {
       // Swapping the mounted game files inside a running game is WP8; until then the game starts again on them.
@@ -4302,18 +4297,6 @@ namespace
     return 2;
   }
 
-#if SCFA_SERVER_MODE
-  /** Where the server program of a game this player hosts belongs: beside the game's own. */
-  [[nodiscard]] std::expected<std::string, std::string> ServerProgramPath()
-  {
-    const auto program = platform::process::CurrentProgram();
-    if (!program) {
-      return std::unexpected(program.error());
-    }
-    return moho::PathToUtf8(moho::PathFromUtf8(*program).parent_path() / kServerProgram);
-  }
-#endif
-
   /**
    * ok, why = FafOnline_CanHostServerGame(): whether this game can start a server here at all: it was built with server
    * mode, the server program is beside it, and the system lets a game start programs.
@@ -4323,7 +4306,7 @@ namespace
   )
   {
 #if SCFA_SERVER_MODE
-    const auto program = ServerProgramPath();
+    const auto program = scfa::online::ServerProgramPath();
     std::string why = program ? scfa::online::WhyNoServer(*program) : program.error();
     if (!why.empty()) {
       PushResult(L, std::unexpected(std::move(why)));
@@ -4384,7 +4367,7 @@ namespace
     }
     spec.hostUid = std::atoi(s.me.id.c_str());
     spec.hostName = s.me.login;
-    const auto program = ServerProgramPath();
+    const auto program = scfa::online::ServerProgramPath();
     if (!program) {
       PushResult(L, std::unexpected(program.error()));
       return 2;
@@ -4404,6 +4387,7 @@ namespace
     spec.portMapping = net_PortMapping;
     if (net_StunCheck) {
       spec.stunServers.assign(std::begin(kStunServers), std::end(kStunServers));
+      spec.spareStun = kSpareStunServer;
     }
     spec.meeting = net_ServerPunch;
     spec.log = [](const char* const line) {
@@ -4617,7 +4601,16 @@ namespace
     return 2;
   }
 
-  /** ok, why = FafOnline_Host{title=, map=, mod=, password=, visibility=} */
+  /** state = FafOnline_SteamState(): 'ready', 'starting', 'failed' or 'off', for a game over Steam. */
+  int SteamStateBody(
+    lua_State* const L
+  )
+  {
+    lua_pushstring(L, moho::STEAM_NetworkState().c_str());
+    return 1;
+  }
+
+  /** ok, why = FafOnline_Host{title=, map=, mod=, password=, visibility=, steam=} */
   int HostBody(
     lua_State* const L
   )
@@ -4640,8 +4633,12 @@ namespace
     request.ratingMin = TableNumber(L, 1, "ratingMin");
     request.ratingMax = TableNumber(L, 1, "ratingMax");
     request.enforceRatingRange = TableBool(L, 1, "enforceRating");
+    const bool steam = TableBool(L, 1, "steam");
+    const std::string steamState = steam ? moho::STEAM_NetworkState() : std::string();
     if (request.mapname.empty()) {
       PushResult(L, std::unexpected(std::string("no map")));
+    } else if (steam && (steamState == "off" || steamState == "failed")) {
+      PushResult(L, std::unexpected(std::string("Steam isn't connected")));
     } else if (s.lobby.GetState() != FafServerSession::State::SignedIn) {
       PushResult(L, std::unexpected(std::string("not in FAF's lobby")));
     } else if (s.match != MatchState::Idle && s.match != MatchState::Failed) {
@@ -4649,7 +4646,7 @@ namespace
     } else if (const auto usable = CheckFeaturedMod(s, request.featuredMod); !usable) {
       PushResult(L, usable);
     } else {
-      PushResult(L, HostOnFaf(s, request));
+      PushResult(L, HostOnFaf(s, request, steam));
     }
     return 2;
   }
@@ -5180,8 +5177,17 @@ namespace
       &Binding<&HostBody>,
       nullptr,
       "<global>",
-      "bool, string FafOnline_Host{title, map, mod, password, visibility, ratingMin, ratingMax, enforceRating} - hosts "
-      "a P2P game on FAF."
+      "bool, string FafOnline_Host{title, map, mod, password, visibility, ratingMin, ratingMax, enforceRating, steam} "
+      "- "
+      "hosts a P2P game on FAF; with steam, players who have Steam too are linked over it."
+    );
+    static CScrLuaBinder steamState(
+      moho::SCR_UserLuaInitSet(),
+      "FafOnline_SteamState",
+      &Binding<&SteamStateBody>,
+      nullptr,
+      "<global>",
+      "string FafOnline_SteamState() - 'ready', 'starting', 'failed' or 'off': whether a game can run over Steam now."
     );
     static CScrLuaBinder takeDiscordJoin(
       moho::SCR_UserLuaInitSet(),
@@ -5220,7 +5226,7 @@ namespace
 
   /**
    * Each frame with a launcher's handoff: once in FAF's lobby, the game it asked for (a join, a game to host, a
-   * matchmaker search), as the launcher's own Join, Create game and Search do; then what happens to it.
+   * matchmaker search), as the launcher's own Join, Host game and Search do; then what happens to it.
    */
   void RunHandoff(
     Service& s
@@ -5526,6 +5532,20 @@ void moho::ONLINE_HostedMapChanged(
 #else
   (void)scenario;
 #endif
+}
+
+std::string moho::ONLINE_LoadedInitFile()
+{
+  fa::vector<fa::string> init;
+  if (!moho::CFG_GetArgOption("/init", 1, &init) || init.empty()) {
+    // Started without /init (the exe run directly): the init file the default data-path script ran.
+    return InitFromDataPathScript();
+  }
+  // The file the game loaded, not the bare name: the x64 exe in bin_x64 finds `/init init_faf.lua` in FAF's bin folder
+  // beside it (DISK_SetupDataAndSearchPaths), and every featured mod's init file, fa_path.lua and the replays folder
+  // are looked up from there (#518).
+  const std::filesystem::path loaded = moho::DISK_GetDataPathScriptFile();
+  return moho::PathToUtf8(loaded.empty() ? moho::CFG_GetArgPath("/init") : loaded);
 }
 
 bool moho::ONLINE_Asking()
@@ -5889,7 +5909,7 @@ void moho::ONLINE_Frame()
         }
       }
     } else if (s.autotestStep == 0 && s.autotestServer) {
-      // Our server or On my PC: the launcher's Create game dialog, that place, the seats, the map, Create (launcher.lua
+      // Our server or On my PC: the launcher's Host game dialog, that place, the seats, the map, Create (launcher.lua
       // TestServerHost), tried every 2 s until the control service's lobbies are live; the launcher joins by itself.
       if (s.match != MatchState::Idle) {
         s.autotestStep = 1;

@@ -612,7 +612,8 @@ namespace moho::perfpanel
           if (link != links.peers.end() && link->connected) {
             player.lossPercent = link->received > 0 ? link->lossPercent : -1.0;
             player.resends = link->resends;
-            player.relayed = link->localType == "relay" || link->remoteType == "relay";
+            player.relayed = link->Relayed();
+            player.steam = link->onSteam;
           }
           player.behind = std::max(0, peer.mBehind);
         }

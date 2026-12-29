@@ -187,6 +187,9 @@ TEST(
   EXPECT_NE(Refused("build dev moon"), "");
   EXPECT_NE(Refused("fly"), "");
   EXPECT_EQ(Refused("test dev server -R x"), "");
+  // A match on a server of one's own (issue #977).
+  EXPECT_EQ(Refused("play dev server --ais 0"), "");
+  EXPECT_EQ(Refused("play dev server --ais 15 --map scmp_009"), "");
 }
 
 // "Only these again: ..." stands under a build that failed, so it has to be a line that runs and makes the same build.
@@ -384,7 +387,7 @@ TEST(
   EXPECT_TRUE(forty.contains("40 of 134") && forty.contains("30 more")) << forty;
 
   for (const std::string words :
-       {"build foo", "test dev moon", "perf release", "play dev server", "test replays dev"}) {
+       {"build foo", "test dev moon", "perf release", "play dev editor", "test replays dev"}) {
     const std::string said = Refused(words);
     EXPECT_LE(Lines(said), 3) << said;
     EXPECT_LE(said.size(), 400U) << said;

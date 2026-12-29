@@ -10,6 +10,7 @@ import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.graphics.Insets;
 import android.graphics.Typeface;
+import android.net.ConnectivityManager;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Environment;
@@ -53,7 +54,8 @@ import java.util.concurrent.atomic.AtomicReference;
 /**
  * The app's first page. On the first start it lets the player pick the data folder (app folder or a shared folder that
  * survives reinstalls) and sync Forged Alliance's files, FAF's game files and UI mods over Wi-Fi from a computer running
- * scfa-re (PcShare), chosen here or via its QR code.
+ * scfa-re (PcShare), chosen here or via its QR code. Without a computer, Forged Alliance's files come from Steam
+ * (SteamDialog) and FAF's from FAF.
  * Every start after that goes on into the game at once. The app icon's menu brings the page back (GameFilesActivity) to
  * verify files, switch storage, or sync again.
  */
@@ -81,6 +83,9 @@ public class SetupActivity extends Activity {
     /** The question whether to take another computer (agreed), while it shows. */
     private Dialog question;
     private boolean pcTransferActive;
+    /** The sign-in to Steam, while it shows, and the download it led to, while that runs. */
+    private SteamDialog steamSignIn;
+    private SteamDownload steam;
     private boolean verifyingActive;
     private boolean hasCamera;
     private String appliedLocales;
@@ -128,6 +133,7 @@ public class SetupActivity extends Activity {
         pcChoose.setOnClickListener(view -> askComputer(false));
         findViewById(R.id.verify_files).setOnClickListener(view -> askComputer(true));
         findViewById(R.id.faf_download).setOnClickListener(view -> download());
+        findViewById(R.id.steam_download).setOnClickListener(view -> signInToSteam());
         hasCamera = getPackageManager().hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY);
         View scanQr = findViewById(R.id.pc_scan_qr);
         scanQr.setVisibility(hasCamera ? View.VISIBLE : View.GONE);
@@ -155,6 +161,7 @@ public class SetupActivity extends Activity {
             view.setEnabled(false);
             ((Button) view).setText(R.string.cancelling);
             cancelled.set(true);
+            stopSteam();
         });
         findViewById(R.id.lang_toggle).setOnClickListener(view -> {
             if (!busy) {
@@ -754,6 +761,62 @@ public class SetupActivity extends Activity {
         }
     }
 
+    /** Forged Alliance's files with the player's own Steam account, then FAF's from FAF: no computer is needed. */
+    private void signInToSteam() {
+        if (busy || !GameFiles.storageAccessible(this)) {
+            return;
+        }
+        closeSteamSignIn();
+        try {
+            steamSignIn = new SteamDialog(this, this::downloadFromSteam);
+        } catch (UnsatisfiedLinkError e) {
+            tell(getString(R.string.download_failed, String.valueOf(e.getMessage())));
+            return;
+        }
+        steamSignIn.show();
+    }
+
+    private void closeSteamSignIn() {
+        if (steamSignIn != null) {
+            steamSignIn.close();
+            steamSignIn = null;
+        }
+    }
+
+    private void downloadFromSteam(SteamDownload signedIn) {
+        steamSignIn = null;
+        steam = signedIn;
+        boolean faf = wanted(GameFiles.Kind.FAF);
+        String language = AppLanguage.current(this).steamName;
+        GameFiles.Progress checking = throttledProgress(progress(GameFiles.Kind.FA), status(GameFiles.Kind.FA),
+            R.string.verifying);
+        run(GameFiles.Kind.FA, R.string.downloading, WHOLE_REASON, progress -> {
+            try (signedIn) {
+                return GameFiles.fromSteam(this, signedIn, language, this::metered, this::agreedToSize, checking,
+                    progress, cancelled);
+            }
+        }, faf ? this::download : null);
+    }
+
+    /** Whether the network in use may cost by the amount, as mobile data does. Android says so of no network too. */
+    private boolean metered() {
+        ConnectivityManager networks = getSystemService(ConnectivityManager.class);
+        return networks.getActiveNetwork() != null && networks.isActiveNetworkMetered();
+    }
+
+    private boolean agreedToSize(long bytes, boolean metered) {
+        String size = Formatter.formatShortFileSize(this, bytes);
+        return agreed(R.string.steam_title,
+            getString(metered ? R.string.steam_size_metered : R.string.steam_size, size), R.string.steam_start);
+    }
+
+    /** Ends what the download from Steam waits for, on a thread of its own: closing the connection takes a moment. */
+    private void stopSteam() {
+        if (steam != null) {
+            new Thread(steam::stop, "stop steam").start();
+        }
+    }
+
     /**
      * Asks which computer to take the files from: the ones that share on this network, as they announce themselves,
      * or an address entered by hand; and the PIN the computer's screen shows. With a transfer that didn't end, its
@@ -1048,6 +1111,7 @@ public class SetupActivity extends Activity {
             return;
         }
         setIntent(new Intent()); // once: not again when the page is made anew
+        closeSteamSignIn();
         if (!GameFiles.storageAccessible(this)) {
             tell(getString(R.string.storage_permission_needed));
             return;
@@ -1276,6 +1340,13 @@ public class SetupActivity extends Activity {
 
     /** Asks the player, on a job's thread, whether to take `other` for the computer at `missing`, and waits for it. */
     private boolean agreed(String missing, PcShare.Pc other) {
+        return agreed(R.string.share_title,
+            getString(R.string.share_other_pc, missing, other.name, other.host + ":" + other.port),
+            R.string.share_use_other);
+    }
+
+    /** Asks the player, on a job's thread, and waits for the answer: true for the button `yes`. */
+    private boolean agreed(int title, String message, int yes) {
         CompletableFuture<Boolean> answer = new CompletableFuture<>();
         runOnUiThread(() -> {
             if (cancelled.get() || isFinishing() || isDestroyed()) {
@@ -1283,9 +1354,9 @@ public class SetupActivity extends Activity {
                 return;
             }
             question = new AlertDialog.Builder(this)
-                .setTitle(R.string.share_title)
-                .setMessage(getString(R.string.share_other_pc, missing, other.name, other.host + ":" + other.port))
-                .setPositiveButton(R.string.share_use_other, (shown, which) -> answer.complete(true))
+                .setTitle(title)
+                .setMessage(message)
+                .setPositiveButton(yes, (shown, which) -> answer.complete(true))
                 .setNegativeButton(android.R.string.cancel, null)
                 .setOnDismissListener(shown -> {
                     question = null;
@@ -1299,6 +1370,9 @@ public class SetupActivity extends Activity {
     private int dp(int units) {
         return Math.round(units * getResources().getDisplayMetrics().density);
     }
+
+    /** run's `failed` for a job whose reasons are whole sentences. */
+    private static final int WHOLE_REASON = 0;
 
     private interface Job {
         GameFiles.Result run(GameFiles.Progress progress);
@@ -1316,7 +1390,8 @@ public class SetupActivity extends Activity {
         Button cancelBtn = findViewById(R.id.cancel_transfer);
         cancelBtn.setEnabled(true);
         cancelBtn.setText(R.string.cancel_transfer);
-        if (!askedNotifications
+        // Not while the player is in Steam's app: Android shows no question over that, nor another one after it.
+        if (!askedNotifications && !KeepRunning.inBackground()
             && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)
                 != PackageManager.PERMISSION_GRANTED) {
             askedNotifications = true;
@@ -1324,9 +1399,8 @@ public class SetupActivity extends Activity {
         }
         bar.setIndeterminate(true); // until the job knows how much there is
         bar.setVisibility(ProgressBar.VISIBLE);
-        String initialLabel = working == R.string.downloading
-            ? getString(R.string.checking_faf)
-            : getString(working, 0);
+        String initialLabel = working != R.string.downloading ? getString(working, 0)
+            : getString(kind == GameFiles.Kind.FAF ? R.string.checking_faf : R.string.steam_planning);
         say(kind, initialLabel, R.color.muted);
         KeepRunning.progress(this, initialLabel, -1);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
@@ -1388,6 +1462,7 @@ public class SetupActivity extends Activity {
             return; // stopped with the page (stopImport), and no other import after this one either
         }
         busy = false;
+        steam = null; // its job has closed it
         progress(kind).setVisibility(ProgressBar.INVISIBLE);
         switch (result.status) {
             case OK, CANCELLED -> sayState(kind);
@@ -1395,7 +1470,8 @@ public class SetupActivity extends Activity {
             case ENCRYPTED -> say(kind, getText(R.string.encrypted), R.color.bad);
             case NO_ROOM -> say(kind, getString(R.string.no_room, Formatter.formatShortFileSize(this, result.bytes)),
                 R.color.bad);
-            case FAILED, GONE -> say(kind, getString(failed, result.reason), R.color.bad);
+            case FAILED, GONE -> say(kind, failed == WHOLE_REASON ? result.reason : getString(failed, result.reason),
+                R.color.bad);
         }
         findViewById(R.id.again).setVisibility(ready() ? View.VISIBLE : View.INVISIBLE);
         if (result.status == GameFiles.Result.Status.OK && then != null) {
@@ -1506,6 +1582,7 @@ public class SetupActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        closeSteamSignIn();
         stopImport();
         pages--;
         super.onDestroy();
@@ -1704,6 +1781,7 @@ public class SetupActivity extends Activity {
             pcTransferActive = false;
             verifyingActive = false;
             cancelled.set(true);
+            stopSteam();
             if (question != null) {
                 question.dismiss(); // the job's thread waits for its answer
             }
@@ -1761,12 +1839,17 @@ public class SetupActivity extends Activity {
         Button faf = findViewById(R.id.faf_download);
         faf.setVisibility(!busy && GameFiles.ready(this, GameFiles.Kind.FA) ? View.VISIBLE : View.GONE);
         faf.setText(isReady ? R.string.faf_update : R.string.faf_download);
+        View steamDownload = findViewById(R.id.steam_download);
+        steamDownload.setVisibility(GameFiles.ready(this, GameFiles.Kind.FA) ? View.GONE : View.VISIBLE);
+        steamDownload.setEnabled(canUseStorage);
         TextView heading = findViewById(R.id.files_heading);
         if (heading != null) {
             if (busy && verifyingActive) {
                 heading.setText(R.string.verifying_files_heading);
             } else if (busy && pcTransferActive) {
                 heading.setText(R.string.transferring_from_pc);
+            } else if (busy && steam != null) {
+                heading.setText(R.string.steam_downloading);
             } else {
                 heading.setText(R.string.required_files);
             }

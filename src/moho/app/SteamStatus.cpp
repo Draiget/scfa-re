@@ -6,8 +6,12 @@
 
 #include "scfa/core/utils/Logging.h"
 #include "lua/LuaObject.h"
+#include "moho/core/ThreadPlacement.h"
 #include "moho/misc/StartupHelpers.h"
+#include "moho/net/NetConVars.h"
+#include "online/SteamInterfaces.h"
 #include "online/SteamLink.h"
+#include "online/SteamNetwork.h"
 #include "platform/EnvNames.h"
 
 #include <chrono>
@@ -31,6 +35,9 @@ namespace moho
 
     struct SteamService
     {
+      /** Shared with the game's links, which may still hold it when this ends; made with `link`. */
+      std::shared_ptr<scfa::online::SteamNetwork> network;
+      std::mutex networkMutex; ///< `network` alone: links ask for it from their own threads
       std::unique_ptr<SteamLink> link;
       bool disabled = false; ///< /nosteam or a test run: nothing for this run
       bool overlayTried = false;
@@ -105,8 +112,30 @@ namespace moho
       if (!s.link) {
         s.link = std::make_unique<SteamLink>(scfa::online::kForgedAllianceSteamAppId);
         s.link->SetLog(&LogLine);
+        auto network = std::make_shared<scfa::online::SteamNetwork>();
+        network->SetCallbacks(&LogLine, [] {
+          PlaceNetworkThread();
+        });
+        s.link->SetBeforeRelease([network] {
+          network->Detach();
+        });
+        const std::lock_guard lock(s.networkMutex);
+        s.network = std::move(network);
       }
       return *s.link;
+    }
+
+    /** Steam's networking of a connected client, for the game's links. */
+    void AttachNetwork(
+      SteamLink& link,
+      scfa::online::SteamNetwork& network
+    )
+    {
+      namespace steamapi = scfa::online::steamapi;
+      (void)network.Attach(
+        static_cast<steamapi::ISteamNetworkingSockets*>(link.Interface(steamapi::kNetworkingSocketsVersion)),
+        static_cast<steamapi::ISteamNetworkingUtils*>(link.Interface(steamapi::kNetworkingUtilsVersion))
+      );
     }
 
     /** One try at the connection; the overlay with the first that works, while no device exists. */
@@ -121,7 +150,11 @@ namespace moho
       if (!files.has_value()) {
         return;
       }
-      if (link.Connect(*files) == SteamLink::State::Connected && loadOverlay && !s.overlayTried) {
+      if (link.Connect(*files) != SteamLink::State::Connected) {
+        return;
+      }
+      AttachNetwork(link, *s.network);
+      if (loadOverlay && !s.overlayTried) {
         s.overlayTried = true;
         (void)link.LoadOverlay(*files);
       }
@@ -138,8 +171,10 @@ namespace moho
         return; // no Steam running: nothing that could wait
       }
       SteamLink& link = Link(s);
-      s.retry = std::async(std::launch::async, [&link, files = *files] {
-        (void)link.Connect(files);
+      s.retry = std::async(std::launch::async, [&link, network = s.network, files = *files] {
+        if (link.Connect(files) == SteamLink::State::Connected) {
+          AttachNetwork(link, *network);
+        }
       });
     }
 
@@ -253,6 +288,28 @@ namespace moho
     }
   }
 
+  std::shared_ptr<scfa::netlink::ISidePathSource> STEAM_Network()
+  {
+    if (net_Steam == 0) {
+      return nullptr;
+    }
+    SteamService& s = Service();
+    const std::lock_guard lock(s.networkMutex);
+    return s.network;
+  }
+
+  std::string STEAM_NetworkState()
+  {
+    using scfa::online::SteamNetwork;
+    std::shared_ptr<SteamNetwork> network;
+    if (net_Steam != 0) {
+      SteamService& s = Service();
+      const std::lock_guard lock(s.networkMutex);
+      network = s.network;
+    }
+    return scfa::online::SteamNetworkStateName(network ? network->GetState() : SteamNetwork::State::Off);
+  }
+
   void STEAM_Stop()
   {
     SteamService& s = Service();
@@ -261,5 +318,11 @@ namespace moho
       s.link->Disconnect();
     }
     s.disabled = true; // no reconnect from a frame after this
+    s.link.reset();
+    std::shared_ptr<scfa::online::SteamNetwork> network; // ends its thread, unless a link still holds it
+    {
+      const std::lock_guard lock(s.networkMutex);
+      network = std::move(s.network);
+    }
   }
 } // namespace moho

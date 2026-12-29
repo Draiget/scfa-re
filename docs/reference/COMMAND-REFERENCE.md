@@ -56,8 +56,7 @@ Group:     Set up this computer
 For:       A new machine, and a build that stopped in its first step.
 Runs:      Nothing that builds or changes anything. It looks for the programs,
            counts the hardware threads and the memory, measures the caches,
-           asks the toolchain file of the profile play about the compiler and
-           tools/ui-textures about what draws the interface's textures, and
+           asks the toolchain file of the profile play about the compiler, and
            looks for the game's files.
 Arguments: None.
 Example:   scfa health
@@ -177,10 +176,10 @@ Exit:      0 when all that was asked for is up to date, 1 when something was
 Systems: Linux, macOS, Windows
 
 ```text
-play dev|release|debug [game] [--processor <row>] [game options]: builds the game and starts it on FAF's files
+play dev|release|debug [game|server] [--processor <row>] [--map <map>] [--ais <number>] [game options]: builds the game and starts it on FAF's files
 
 Group:     Play
-For:       Playing this checkout's engine, or trying a change in the game.
+For:       Playing this checkout's engine, or trying a change in the game or in its server.
 Runs:      The search for the game's files (Forged Alliance, FAF's data folder
            and the vault), the build of the game and of the server that it
            starts for games on your own computer, and the game.
@@ -191,8 +190,15 @@ Arguments: dev      for daily work, to try a change: optimized, without
                     judge the speed
            debug    not optimized, so slow: to look for a fault. `debug`
                     starts the same build in a debugger
-           Behind it the game's. This command adds only what finds the game's files and
-           names the log, no option for the simulation, the network or speed:
+           server   starts a match at once in which a server on this computer
+                    runs the simulation, against computer players. It needs no
+                    sign-in, no lobby and no network: the server takes this
+                    game alone, on a free port, and ends with it. With --map,
+                    a map's folder name (scmp_019, Finn's Revenge, for two, by default), and --ais,
+                    0 to 15 computer players (default 1), as many as the map
+                    has starting points for beside yours
+           Behind it the game's. This command adds only what finds the game's files,
+           names the log and starts that server, no option for the simulation, the network or speed:
            the game's defaults are the set to play with. Which options are
            safe with other players, and when to add one:
            docs/reference/SWITCHES.md, "Options in a network game".
@@ -205,6 +211,7 @@ Arguments: dev      for daily work, to try a change: optimized, without
            SCFA_DATA_DIR and SCFA_VAULT_PATH; on Windows only SCFA_DATA_DIR,
            because FAF's client names the others in its fa_path.lua.
 Example:   scfa play release /windowed 1920 1080
+           scfa play dev server --map scmp_009 --ais 3
 Time:      Long in a new folder, where everything is built first; later only
            what changed. Ends when the game does.
 Results:   In build/<os>-<arch>-play, -dev or -debug: the programs of the game and its server,

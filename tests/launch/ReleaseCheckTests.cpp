@@ -227,20 +227,20 @@ namespace
       {"lua/options.lua", "-- a hook\nlocal x = 1\n"}, {"water_hd.fx", "float4 main()\n"}, {"streak.dds", "DDS \0\n\1"s}
     };
     data::Files carried = own;
-    carried["textures/ui/panel.dds"] = "DDS";
+    carried["fonts/Face.ttf"] = "face";
     EXPECT_EQ(data::Problems(carried, own), Words{});
     carried["lua/options.lua"] = "-- a hook\r\nlocal x = 1\r\n"; // from a checkout on Windows
     EXPECT_EQ(data::Problems(carried, own), Words{});
     carried["lua/options.lua"] = "-- an older hook\n";
     carried.erase("water_hd.fx");
-    carried.erase("textures/ui/panel.dds");
+    carried.erase("fonts/Face.ttf");
     carried["textures/unit.dds"] = "DDS";
     EXPECT_EQ(
       data::Problems(carried, own),
       (Words{
         "holds another lua/options.lua than the commit",
         "lacks water_hd.fx",
-        "has no interface textures (textures/ui/)",
+        "has not the interface's typeface (fonts/)",
       })
     );
   }

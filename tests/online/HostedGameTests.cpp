@@ -20,6 +20,7 @@
 #include <optional>
 #include <set>
 #include <string>
+#include <string_view>
 #include <thread>
 #include <vector>
 
@@ -170,6 +171,61 @@ TEST(
   ASSERT_GE(meetingArgs.size(), 12u);
   EXPECT_EQ(meetingArgs[8], "--meeting-folder");
   EXPECT_EQ(meetingArgs[9], spec.folder);
+}
+
+// Issue #977: `/ownserver`, a match of the player alone on a server that no other computer reaches.
+TEST(
+  HostedGame,
+  AnOwnTryHasOneSeatComputerPlayersAndNoLobby
+)
+{
+  HostedGameSpec spec = Spec();
+  spec.ownTry = true;
+  spec.ais = 3;
+  const auto seats = scfa::online::MakeHostedSeats(spec);
+  ASSERT_EQ(seats.size(), 1u);
+  EXPECT_EQ(seats[0].uid, 4242);
+
+  const auto count = [](const std::string& text, const std::string& part) {
+    int found = 0;
+    for (std::size_t at = text.find(part); at != std::string::npos; at = text.find(part, at + 1)) {
+      ++found;
+    }
+    return found;
+  };
+  const std::string match = scfa::online::HostedMatchFile(spec, seats, 77u);
+  EXPECT_EQ(match.find("MatchLobbyControl"), std::string::npos) << "nobody waits in a lobby";
+  EXPECT_EQ(match.find("MinPlayers"), std::string::npos);
+  EXPECT_EQ(count(match, "Human = true"), 1);
+  EXPECT_EQ(count(match, "Human = false, AIPersonality = "), 3);
+  EXPECT_EQ(count(match, "Team = 2,"), 3) << "the computer players stand together";
+  for (const char* const spot : {"StartSpot = 1,", "StartSpot = 2,", "StartSpot = 3,", "StartSpot = 4,"}) {
+    EXPECT_EQ(count(match, spot), 1) << spot;
+  }
+  EXPECT_EQ(count(match, "Victory = 'demoralization'"), 1);
+  spec.ais = 0;
+  const std::string alone = scfa::online::HostedMatchFile(spec, seats, 77u);
+  EXPECT_EQ(count(alone, "Human = false"), 0);
+  EXPECT_EQ(count(alone, "Victory = 'sandbox'"), 1) << "else it ends at once: nobody is left to beat";
+  spec.ais = 40;
+  EXPECT_EQ(count(scfa::online::HostedMatchFile(spec, seats, 77u), "Human = false"), 15);
+
+  const auto args = scfa::online::HostedServerArgs(spec, "m.lua");
+  ASSERT_GE(args.size(), 8u);
+  EXPECT_EQ(args[5], "127.0.0.1:0") << "this computer alone, at a port that the system chooses";
+  EXPECT_EQ(args[7], "0") << "no lobby";
+}
+
+TEST(
+  HostedGame,
+  TheAddressIsReadFromTheServersOwnLine
+)
+{
+  EXPECT_EQ(
+    scfa::online::ListeningAt("[12:00:01] Listening on 127.0.0.1:49731, 1 seats, waiting 120 s"), "127.0.0.1:49731"
+  );
+  EXPECT_EQ(scfa::online::ListeningAt("Listening on 127.0.0.1:49"), "") << "the line is still being written";
+  EXPECT_EQ(scfa::online::ListeningAt("Lobby open for 60 s"), "");
 }
 
 TEST(
@@ -462,6 +518,12 @@ TEST(
   spec.serverProgram = moho::PathToUtf8(program);
   spec.folder = moho::PathToUtf8(folder);
   spec.stunServers = {"127.0.0.1:9"}; // nobody answers there: the check takes its whole time
+  spec.spareStun = "127.0.0.1:10";
+  static std::atomic<bool> askedSpare;
+  askedSpare = false;
+  spec.log = [](const char* const line) {
+    askedSpare = askedSpare || std::string_view(line).starts_with("STUN 127.0.0.1:10:");
+  };
   spec.meeting = true;
   master.SetPeers(R"({"11":["198.51.100.2:51000","[fd00::8]:51000"],"12":["198.51.100.3:52000"]})");
   auto started = scfa::online::HostedGame::Start(spec, &control);
@@ -493,7 +555,8 @@ TEST(
   ) << "the private address is not one to send to";
   const auto ask = asked();
   ASSERT_TRUE(ask.has_value());
-  ASSERT_EQ(ask->stunServers.size(), 1u);
+  EXPECT_TRUE(askedSpare);
+  ASSERT_EQ(ask->stunServers.size(), 1u) << "what the spare one saw is told to nobody";
   EXPECT_EQ(ask->stunServers[0].Text(), "127.0.0.1:9");
   EXPECT_EQ(ask->players[0].Text(), "198.51.100.2:51000");
   master.SetPeers("{}"); // they are in, or gave up
@@ -558,8 +621,9 @@ TEST(
 
 // The real server program through HostedGame, for a run that has one (the CI's test run doesn't): SCFA_HOSTED_SERVER
 // (the program), SCFA_HOSTED_INIT (the game's init file), SCFA_HOSTED_SCENARIO, SCFA_HOSTED_FOLDER, SCFA_HOSTED_PORT,
-// SCFA_HOSTED_SECONDS (how long the server may run). It waits for the lobby, writes the host's and the open seat's join
-// lines to <folder>/joins.txt for players to take (tools/server-probe), then waits for the server's end.
+// SCFA_HOSTED_SECONDS (how long the server may run), SCFA_HOSTED_OWN_TRY=1 for the server of `/ownserver` (#977).
+// It waits for the lobby, writes the host's and the open seat's join lines to <folder>/joins.txt for players to take
+// (tools/server-probe), then waits for the server's end.
 TEST(
   HostedGame,
   RealServerOpensItsLobbyAndEnds
@@ -587,6 +651,7 @@ TEST(
   spec.port = static_cast<std::uint16_t>(std::atoi(setting("SCFA_HOSTED_PORT", "27311").c_str()));
   spec.publicHost = "127.0.0.1";
   spec.lobbyMinutes = 2;
+  spec.ownTry = setting("SCFA_HOSTED_OWN_TRY", "0") == "1";
   const int seconds = std::atoi(setting("SCFA_HOSTED_SECONDS", "120").c_str());
   auto started = scfa::online::HostedGame::Start(spec, nullptr);
   ASSERT_TRUE(started.has_value()) << started.error();

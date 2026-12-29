@@ -88,6 +88,15 @@ namespace scfa::online
     /** Gives the pipe back, so Steam no longer shows the game. */
     void Disconnect();
 
+    /**
+     * An interface of the connected Steam client by its version name, for this pipe and user (Steam's networking);
+     * null when not connected or unknown to it. Good until the connection ends: SetBeforeRelease.
+     */
+    [[nodiscard]] void* Interface(const char* version);
+
+    /** Called just before the pipe and user are given back, when Steam closes or on Disconnect. */
+    void SetBeforeRelease(std::function<void()> beforeRelease);
+
     [[nodiscard]] State GetState() const
     {
       return state_;
@@ -108,6 +117,7 @@ namespace scfa::online
 
     std::uint32_t appId_;
     std::function<void(const char*)> log_;
+    std::function<void()> beforeRelease_;
     State state_ = State::Off;
     bool overlayLoaded_ = false;
     bool overlayOpen_ = false;

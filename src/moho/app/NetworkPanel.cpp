@@ -746,6 +746,9 @@ namespace moho
     const SNetlinkPeerInfo& p
   )
   {
+    if (p.onSteam) {
+      return p.steamRelayed ? "Steam (Valve's relays)" : "Steam (direct)";
+    }
     if (!p.connected || p.localType.empty()) {
       return "-";
     }

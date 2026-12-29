@@ -8,6 +8,8 @@
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
     <!-- FAF's sign-in, its vaults and the games online. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Whether a download from Steam would use mobile data (SetupActivity.metered). -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- KeepRunning: what the player left behind goes on, with the screen off too. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />

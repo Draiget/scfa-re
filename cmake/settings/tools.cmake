@@ -162,7 +162,7 @@ scfa_tool(ALL python RELEASE 3.15.3
   JUDGED PSF-2026-54 "a second answer behind the first one: urllib.request, which our scripts call, closes after each"
   JUDGED PSF-2026-56 "in ssl.get_server_certificate, which nothing here calls"
   # The builds of Python that uv installs. The jobs take theirs with actions/setup-python, which compares no digest: it only
-  # runs scripts there, and what draws the pictures is pillow and numpy, which have digests.
+  # runs scripts there.
   URL linux-x64 https://github.com/astral-sh/python-build-standalone/releases/download/20261215/cpython-<release>+20261215-x86_64-unknown-linux-gnu-install_only_stripped.tar.gz
   URL linux-arm64 https://github.com/astral-sh/python-build-standalone/releases/download/20261215/cpython-<release>+20261215-aarch64-unknown-linux-gnu-install_only_stripped.tar.gz
   URL macos-arm64 https://github.com/astral-sh/python-build-standalone/releases/download/20261215/cpython-<release>+20261215-aarch64-apple-darwin-install_only_stripped.tar.gz
@@ -184,20 +184,6 @@ scfa_tool(ALL node RELEASE 26.15.1
   URL linux-x64 https://nodejs.org/dist/v<release>/node-v<release>-linux-x64.tar.xz
   FOLDER linux-x64 node-v<release>-linux-x64/bin
   SHA256 linux-x64 382e7f8a496c242fcfa2063d23d7904cb5b0629a6cb059e26548f047511e41ae)
-# These two draw the pictures of the interface (tools/ui-textures), so they decide the bytes of scfa-ui.nx2.
-scfa_tool(ALL pillow RELEASE 13.0.0
-  FREE "draws the pictures of our own interface"
-  NEWEST pypi:pillow
-  JUDGED GHSA-rr9w-vmjp-9cg9 "in ImageMath, which nothing here calls"
-  SHA256 pypi-linux-x64 8f36aa77f74b14a2103622b196402c71330e4e7cf4122ee45c854e9a01e0eecf
-  SHA256 pypi-macos-arm64 04a63720f79e22fd54d897c233a68314c50ca0603360f54ce2bd5db8f0f43782
-  SHA256 pypi-windows-x64 d4737f50d23ddd11d6685faacbb9252887dde0bc7997127757247983d74399d6)
-scfa_tool(ALL numpy RELEASE 2.5.5
-  FREE "draws the pictures of our own interface"
-  NEWEST pypi:numpy
-  SHA256 pypi-linux-x64 9c3e1ac3cd5d3329f4d38709ff4c21f0621bbe8779c094d6de8ec8347246fcdc
-  SHA256 pypi-macos-arm64 d0c7c0dfabdcb7cde080b7c9ef301c7533e90110198b39965141a903c7dddcf8
-  SHA256 pypi-windows-x64 ae9cfe4e985139c5f2db69d4310de7348bd0abc02cfdc06991c4419065f6fdca)
 # Each release formats some lines in another way, so `scfa format` and the workflow take the same one.
 scfa_tool(ALL clang-format RELEASE 23.1.8
   FREE "builds or checks, and is in nothing that a player gets"
@@ -578,12 +564,12 @@ scfa_library(libarchive RELEASE 3.8.12
   FOLDER libarchive-<release>
   SHA256 any 6f7a14d9988277aa115ef9b6c83a4aaae8e0ff0aa5861ed1e743dbd81f4d7454)
 scfa_library(xz RELEASE 5.8.5
-  FREE "Android: unpacks what the app has downloaded by its digest"
+  FREE "setup and Android: unpacks what they have downloaded by its digest"
   NEWEST github:tukaani-project/xz
   LICENSE "0BSD"
-  TEXT android xz/COPYING
-  TEXT android xz/COPYING.0BSD
-  FOR "Android: the decoders of 7z and tar.xz for libarchive"
+  TEXT all xz/COPYING
+  TEXT all xz/COPYING.0BSD
+  FOR "unpacks the game's files from Steam; on Android also 7z and tar.xz, for libarchive"
   URL https://github.com/tukaani-project/xz/releases/download/v<release>/xz-<release>.tar.gz
   FOLDER xz-<release>
   SHA256 any 7393bd41ebac79c9817547f27b599a55db5574978f5902453f5a9e6665fec789)
