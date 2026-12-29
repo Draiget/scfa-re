@@ -116,6 +116,8 @@ namespace platform::process
 
   /** Added in our engine implementation: whether Start can start programs on this system (an app can't). */
   [[nodiscard]] bool CanStartPrograms() noexcept;
+  /** Added in our engine implementation: whether `program` is a file that Start and Child::Spawn can start here. */
+  [[nodiscard]] bool CanStart(const std::string& program);
 
   /**
    * Added in our engine implementation (docs/servers/CLIENT_SERVER.md "The master server"): a program this one runs

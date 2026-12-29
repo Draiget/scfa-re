@@ -2,7 +2,7 @@
 
 # Lua: `FafOnline_` functions
 
-54 functions this engine adds or changes. [All of them](../lua-added.md) · [the reference](../README.md)
+55 functions this engine adds or changes. [All of them](../lua-added.md) · [the reference](../README.md)
 
 ## FafOnline_Avatar
 
@@ -57,6 +57,21 @@ FafOnline_CancelSignIn()
 *Interface · since 2026.11.016 · [source](../../../src/moho/app/OnlineLauncher.cpp)*
 
 Stops waiting for the browser's approval.
+
+## FafOnline_CanHostServerGame
+
+```lua
+bool, string FafOnline_CanHostServerGame()
+```
+
+*Interface · since next release · [source](../../../src/moho/app/OnlineLauncher.cpp)*
+
+Whether this game can start a server on this computer, or why not.
+
+**Returns**
+
+1. `bool`
+2. `string`
 
 ## FafOnline_Contacts
 

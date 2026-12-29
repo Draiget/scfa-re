@@ -184,6 +184,33 @@ TEST(
   EXPECT_NE(started.error().find("no server program"), std::string::npos);
 }
 
+// Issue #830: the launcher offers "On my PC" only where the server program is there and can be started.
+TEST(
+  HostedGame,
+  AServerIsAFileThatThisSystemStarts
+)
+{
+  const std::filesystem::path folder = std::filesystem::temp_directory_path() / "scfa-hosted-can-start";
+  std::error_code error;
+  std::filesystem::remove_all(folder, error);
+  std::filesystem::create_directories(folder / "server");
+  const auto why = [](const std::filesystem::path& program) {
+    return scfa::online::WhyNoServer(moho::PathToUtf8(program));
+  };
+  EXPECT_NE(scfa::online::WhyNoServer(""), "");
+  EXPECT_NE(why(folder / "none").find("no server program"), std::string::npos);
+  EXPECT_NE(why(folder / "server").find("no server program"), std::string::npos) << "a folder of that name";
+  const std::filesystem::path program = folder / "program";
+  std::ofstream(program, std::ios::binary) << "#!/bin/sh\n";
+#if !SCFA_PLATFORM_WINDOWS // it has no right to run a file
+  std::filesystem::permissions(program, std::filesystem::perms::owner_read | std::filesystem::perms::owner_write);
+  EXPECT_NE(why(program).find("doesn't let the game start"), std::string::npos);
+  std::filesystem::permissions(program, std::filesystem::perms::owner_exec, std::filesystem::perm_options::add);
+#endif
+  EXPECT_EQ(why(program), "");
+  std::filesystem::remove_all(folder, error);
+}
+
 // Issue #833: the game's folder and the data folder named with letters outside ASCII, "ü" and "я" together, so that
 // any single-byte code page lacks one. A stand-in server opens its match file and output folder and says its lobby is
 // open only when both arrived as written.

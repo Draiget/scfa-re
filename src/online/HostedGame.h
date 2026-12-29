@@ -85,6 +85,9 @@ namespace scfa::online
   /** The server's arguments for `spec`: its match, output folder, address and lobby time, then the engine switches. */
   [[nodiscard]] std::vector<std::string> HostedServerArgs(const HostedGameSpec& spec, const std::string& matchPath);
 
+  /** Why this computer can host no game with the server program `program` (UTF-8 path); empty: it can. */
+  [[nodiscard]] std::string WhyNoServer(const std::string& program);
+
   class HostedGame
   {
   public:

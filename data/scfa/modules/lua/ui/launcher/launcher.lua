@@ -1807,8 +1807,14 @@ local function OpenHostDialog(launcher)
     if canServer then
         table.insert(places, { 'server', T('Client-Server') })
     end
-    if canServer and rawget(_G, 'FafOnline_HostServerGame') then
-        table.insert(places, { 'own', T('On my PC') })
+    if canServer and rawget(_G, 'FafOnline_CanHostServerGame') then
+        -- Not in every package, and not on a phone: https://github.com/Draiget/scfa-re/issues/830
+        local ok, why = FafOnline_CanHostServerGame()
+        if ok then
+            table.insert(places, { 'own', T('On my PC') })
+        else
+            LOG('LAUNCHER: no game can be hosted on this PC: ' .. tostring(why))
+        end
     end
     -- 'room': players gather in it on the room server (roombox.lua), and the game gets a server when it starts.
     local roomServer = status.rooms == 'live' and RoomBox.Now() or nil
