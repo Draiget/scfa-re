@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-29",
   "previous": "2026.12.006",
-  "commit": "87f8d13dccd0de281c6fe7dbce89f31150999437",
+  "commit": "b75a8cb7c265e5373eec881d6d18c7017e648d50",
   "areas": [
     {
       "name": "Speed",
@@ -229,6 +229,16 @@
           ],
           "pulls": [
             1350
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Games with many units simulate faster, and one way in which players' games could fall out of sync is closed.",
+          "commits": [
+            "b75a8cb7c"
+          ],
+          "pulls": [
+            1349
           ]
         }
       ]
@@ -585,6 +595,16 @@
           ],
           "pulls": [
             1341
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "New console variables `sim_ParallelPoseBinaryLane` and `sim_ParallelPoseBuilderArm` (both 1) let units with 11-bone poses and turning builder arms update on the sim workers. `sim_PoseLaneMirror` is gone.",
+          "commits": [
+            "b75a8cb7c"
+          ],
+          "pulls": [
+            1349
           ]
         }
       ]

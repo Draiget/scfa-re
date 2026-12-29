@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2026-12-29 · up to [`87f8d13`](https://github.com/Draiget/scfa-re/commit/87f8d13dccd0de281c6fe7dbce89f31150999437) · changes since [2026.12.006](2026.12.006.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.006...master)
+On master, in no release yet. Last change 2026-12-29 · up to [`b75a8cb`](https://github.com/Draiget/scfa-re/commit/b75a8cb7c265e5373eec881d6d18c7017e648d50) · changes since [2026.12.006](2026.12.006.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.006...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 13 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 29 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 27
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 13 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 31 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 27
 
 ## Speed
 
@@ -37,6 +37,7 @@ On master, in no release yet. Last change 2026-12-29 · up to [`87f8d13`](https:
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Fast scaling on Android works together with colour grading, for a much higher frame rate on large screens. [#1357](https://github.com/Draiget/scfa-re/pull/1357) <a href="https://github.com/Draiget/scfa-re/commit/b60fc6659" title="Commit b60fc66"><img src="badges/commit.svg" alt="commit b60fc66" height="14" align="absmiddle"></a>
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Long games on a dedicated server or as a carried player stutter far less as the forests break up: showing each server update costs a third of the time, and the game needs about 400 MB less memory. [#721](https://github.com/Draiget/scfa-re/pull/721) <a href="https://github.com/Draiget/scfa-re/commit/5807a6d0b" title="Commit 5807a6d"><img src="badges/commit.svg" alt="commit 5807a6d" height="14" align="absmiddle"></a>
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Games with mods load faster, most of all the first time after a mod was installed or updated. [#1350](https://github.com/Draiget/scfa-re/pull/1350) <a href="https://github.com/Draiget/scfa-re/commit/966e9f3ef" title="Commit 966e9f3"><img src="badges/commit.svg" alt="commit 966e9f3" height="14" align="absmiddle"></a>
+- <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Games with many units simulate faster, and one way in which players' games could fall out of sync is closed. [#1349](https://github.com/Draiget/scfa-re/pull/1349) <a href="https://github.com/Draiget/scfa-re/commit/b75a8cb7c" title="Commit b75a8cb"><img src="badges/commit.svg" alt="commit b75a8cb" height="14" align="absmiddle"></a>
 
 ## Gameplay
 
@@ -96,6 +97,7 @@ On master, in no release yet. Last change 2026-12-29 · up to [`87f8d13`](https:
 ## Lua API and mods
 
 - <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> **10 new Lua functions** for mods and interface scripts: `FafOnline_BringToFront`, `FafOnline_CanHostServerGame`, `FafOnline_MakeRoom`, `FafOnline_Room`, `FafOnline_RoomDo`, `ScfaAndroid_SetAppLanguage`, `ScfaAndroid_StartupLanguage`, `ScfaBenchmark_Measure` and 2 more. [What each one does](https://github.com/Draiget/scfa-re/blob/master/docs/reference/lua-added.md).
+- <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> New console variables `sim_ParallelPoseBinaryLane` and `sim_ParallelPoseBuilderArm` (both 1) let units with 11-bone poses and turning builder arms update on the sim workers. `sim_PoseLaneMirror` is gone. [#1349](https://github.com/Draiget/scfa-re/pull/1349) <a href="https://github.com/Draiget/scfa-re/commit/b75a8cb7c" title="Commit b75a8cb"><img src="badges/commit.svg" alt="commit b75a8cb" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> ScfaNet_Links().links is 'none' when neither the game nor a launcher's adapter runs ICE links, as in a LAN game; it was 'adapter' then. [#1341](https://github.com/Draiget/scfa-re/pull/1341) <a href="https://github.com/Draiget/scfa-re/commit/f564d8acf" title="Commit f564d8a"><img src="badges/commit.svg" alt="commit f564d8a" height="14" align="absmiddle"></a>
 
 ## Other changes
