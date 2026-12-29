@@ -705,15 +705,20 @@ if(SCFA_PLATFORM_ANDROID)
   # The setup page's import of Forged Alliance's files from a zip, rar, 7z or tar (src/update/FaArchiveAndroid.cpp):
   # libarchive with XZ Utils' decoders for 7z's LZMA, in a library of its own, libscfa_import.so, which the page loads
   # without the game's. The app packs both, so building scfa_client builds it too (android-client.yml, the app's build).
+  # Beside it the same files from Steam (src/steampipe/SteamAndroid.cpp, issue #1355).
   add_subdirectory("${PROJECT_SOURCE_DIR}/cmake/deps/xz" "${CMAKE_BINARY_DIR}/deps/xz" EXCLUDE_FROM_ALL)
   add_subdirectory("${PROJECT_SOURCE_DIR}/cmake/deps/libarchive" "${CMAKE_BINARY_DIR}/deps/libarchive" EXCLUDE_FROM_ALL)
+  if(NOT TARGET scfa_steampipe) # after scfa_lzma, which it adds itself where nothing else has
+    add_subdirectory("${PROJECT_SOURCE_DIR}/src/steampipe" "${CMAKE_BINARY_DIR}/steampipe" EXCLUDE_FROM_ALL)
+  endif()
+  # Utf8Path.cpp, which both parts need, comes with scfa_online, through scfa_steampipe.
   add_library(scfa_import SHARED EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/src/update/FaArchiveAndroid.cpp"
-    "${PROJECT_SOURCE_DIR}/src/update/FaArchive.cpp" "${PROJECT_SOURCE_DIR}/src/update/Utf8Path.cpp")
+    "${PROJECT_SOURCE_DIR}/src/update/FaArchive.cpp" "${PROJECT_SOURCE_DIR}/src/steampipe/SteamAndroid.cpp")
   target_include_directories(scfa_import PRIVATE "${PROJECT_SOURCE_DIR}/src")
-  target_link_libraries(scfa_import PRIVATE scfa_archive scfa_codegen)
+  target_link_libraries(scfa_import PRIVATE scfa_archive scfa_steampipe scfa_codegen)
   scfa_ours(scfa_import)
-  # Only its Java entry point shows: its own copy of libc++, libarchive's and liblzma's names stay inside, where the
-  # game's library, in the same process once a game starts, can't bind to them.
+  # Only its Java entry points show: its own copy of libc++ and its libraries' names stay inside, where the game's
+  # library, in the same process once a game starts, can't bind to them.
   set_target_properties(scfa_import PROPERTIES CXX_VISIBILITY_PRESET hidden VISIBILITY_INLINES_HIDDEN ON)
   target_link_options(scfa_import PRIVATE -Wl,--exclude-libs,ALL)
   add_dependencies(scfa_client scfa_import)
