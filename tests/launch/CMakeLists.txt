@@ -305,6 +305,11 @@ add_test(NAME red_job COMMAND "${CMAKE_COMMAND}" "-DWORK=${CMAKE_BINARY_DIR}/red
   -P "${CMAKE_CURRENT_LIST_DIR}/red-job.cmake")
 set_tests_properties(red_job PROPERTIES LABELS "Launch")
 
+# Which entries of GitHub's cache go. It writes some kB, into its own folder.
+add_test(NAME cache_entries COMMAND "${CMAKE_COMMAND}" "-DWORK=${CMAKE_BINARY_DIR}/cache-entries-test"
+  -P "${CMAKE_CURRENT_LIST_DIR}/cache-entries.cmake")
+set_tests_properties(cache_entries PROPERTIES LABELS "Launch")
+
 # A build tool that is missing or too old is fetched, from a folder in place of a server.
 add_test(NAME bring_tools COMMAND "${CMAKE_COMMAND}" "-DWORK=${CMAKE_BINARY_DIR}/bring-tools-test"
   -P "${CMAKE_CURRENT_LIST_DIR}/bring-tools.cmake")
