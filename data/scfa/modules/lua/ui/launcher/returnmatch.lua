@@ -205,8 +205,10 @@ function Said(match, crashed)
     elseif match.stage == 'refused' and match.kind == 'server' then
         return { which = 'refused', heading = T('The match went on without you'), text = EngineSays(match.why), note = '' }
     elseif match.stage == 'refused' then
+        -- Only the refusal that is about somebody's engine (ReturnPlan.cpp) needs the rule; a vote or a lost key doesn't.
+        local engine = string.find(match.why or '', 'has the original game or an older version', 1, true)
         return { which = 'refused', heading = T("This match can't take you back"), text = EngineSays(match.why),
-            note = T('Returning works on our servers, and between players who all use this engine.'),
+            note = engine and T('Returning works on our servers, and between players who all use this engine.') or '',
             main = rawget(_G, 'FafOnline_LiveReplay') and T('Watch live') or nil, mainDoes = 'live' }
     elseif RanOut(match) then
         return { which = 'late', heading = T('The match went on without you'), text = T('The time to return has run out'),

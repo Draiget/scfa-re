@@ -198,6 +198,13 @@ namespace
       match = NewMatch({ kind = 'peers', key = '7', stage = 'refused', why = 'no' })
       launcher:Refresh()
       assert(cover.which == 'refused' and not cover.buttons.main, 'no live stream in this engine')
+      local vote = Said(NewMatch({ kind = 'peers', key = '7', stage = 'refused',
+        why = 'A player voted to eject you, so you cannot take your seat back.' }))
+      assert(vote.note == '', 'a vote is not about the engine')
+      local old = Said(NewMatch({ kind = 'peers', key = '7', stage = 'refused',
+        why = "You can't come back to this match: a player has the original game or an older version, or the match " ..
+          "hadn't started for everyone yet." }))
+      assert(old.note ~= '', 'the rule for somebody on another engine')
       cover.Close() assert(gaveUp)
     )");
   }
