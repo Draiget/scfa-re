@@ -11,6 +11,7 @@ namespace scfa::gal
 
 namespace moho
 {
+  class CHeightField;
   struct GeomCamera3;
   class Shadow;
 } // namespace moho
@@ -26,9 +27,21 @@ namespace moho::water
   // are shader constants set every frame, so all of them change at once in a running game.
   [[nodiscard]] bool ReflectionPatchWanted(scfa::gal::DeviceApi api);
 
+  // The size of the wind's waves, 0.1 to 1 of the full swell (ren_WaterWaveSize).
+  [[nodiscard]] float WaterWaveSize();
+
+  // How much of what stands on the water it mirrors when seen from above, 0 to 0.7 (ren_WaterMirror).
+  [[nodiscard]] float WaterMirrorShare();
+
   // Once per frame right before the water is drawn, with the world's colour and depth targets bound: copies the scene
-  // depth, binds it and the parameters to the water effect.
-  void BindWaterReflections(scfa::gal::Device* device, const moho::GeomCamera3& camera, const moho::Shadow* shadow);
+  // depth, binds it and the parameters to the water effect. `ground`: the map's heights, for the units under deep
+  // water.
+  void BindWaterReflections(
+    scfa::gal::Device* device,
+    const moho::GeomCamera3& camera,
+    const moho::Shadow* shadow,
+    moho::CHeightField* ground
+  );
 
   // Frees the GPU resources (a device reset, shutdown).
   void ReleaseWaterReflections();

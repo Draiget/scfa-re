@@ -9,12 +9,14 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <memory>
 #include <new>
 #include <numeric>
+#include <random>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -28,6 +30,7 @@
 #include "moho/particles/SWorldParticle.h"
 #include "moho/particles/SWorldTrail.h"
 #include "moho/render/SParticleBuffer.h"
+#include "moho/render/ScreenCover.h"
 #include "moho/render/d3d/CD3DDevice.h"
 #include "moho/render/d3d/CD3DEffectTechnique.h"
 #include "scfa/gal/Error.hpp"
@@ -1305,3 +1308,145 @@ namespace
     EXPECT_EQ(drawCalls, 1);
   }
 } // namespace
+
+// ren_RefractionCopyRect: the frame is copied only where refracting particles are drawn, so every corner of every quad
+// the vertex shader makes has to lie in the rectangle, for particles of all ages, with and without drag.
+TEST_F(
+  ParticleTest,
+  RefractingParticlesStayInsideTheirCover
+)
+{
+  constexpr int kWidth = 3840;
+  constexpr int kHeight = 2160;
+  // looks along z from 100 behind the origin
+  constexpr float kToClip[16] = {1.2f, 0, 0, 0, 0, 2.1f, 0, 0, 0, 0, 1, 1, 0, 0, 0, 100};
+  constexpr float kEye[3] = {0.0f, 0.0f, -100.0f};
+  std::mt19937 random(5U);
+  const auto dice = [&random](const float low, const float high) {
+    return std::uniform_real_distribution<float>(low, high)(random);
+  };
+  int corners = 0;
+  int outside = 0;
+  int cut = 0;
+  int empty = 0;
+  int views = 0;
+  for (int round = 0; round < 60; ++round) {
+    Pool pool(3);
+    SParticleRenderBucket& bucket = pool.Bucket();
+    bucket.blendMode = 5;
+    bucket.tag.assign_owned(round % 3 == 0 ? "TRampFlat" : "TRamp");
+    bucket.dragEnabled = round % 2 == 0;
+    const bool flat = round % 3 == 0;
+    std::vector<SWorldParticle> made;
+    const float place[3] = {dice(-150.0f, 150.0f), dice(-90.0f, 90.0f), dice(-60.0f, 200.0f)};
+    // Four times new particles, the first of which are gone by the last: buffers go back and are taken again.
+    for (int wave = 0; wave < 4; ++wave) {
+      const float tick = static_cast<float>(wave) * 40.0f;
+      const int count = wave == 1 ? 150 : 90;
+      for (int index = 0; index < count; ++index) {
+        SWorldParticle particle = Particle(made.empty() ? 1 : static_cast<int>(made.size()) + 1, dice(5.0f, 70.0f));
+        particle.mPos = {place[0] + dice(-5.0f, 5.0f), place[1] + dice(-5.0f, 5.0f), place[2] + dice(-5.0f, 5.0f)};
+        particle.mDir = {dice(-0.3f, 0.3f), dice(-0.3f, 0.3f), dice(-0.3f, 0.3f)};
+        particle.mAccel = {dice(-0.01f, 0.01f), dice(-0.01f, 0.01f), dice(-0.01f, 0.01f)};
+        particle.mResistance = index % 9 == 0 ? 0.0f : std::pow(10.0f, dice(-3.0f, 0.5f));
+        particle.mInterop = dice(0.0f, 1.0f);
+        particle.mBeginSize = dice(0.0f, 3.0f);
+        particle.mEndSize = dice(0.0f, 6.0f);
+        bucket.pendingParticles.push_back(particle);
+        particle.mInterop += tick; // as the upload does
+        made.push_back(particle);
+      }
+      (void)PrepareParticleBucket(bucket, tick);
+      ASSERT_TRUE(bucket.pendingParticles.empty());
+      for (const float time : {tick + 0.4f, tick + 13.7f, tick + 39.9f}) {
+        ScreenCover cover(kToClip, kEye);
+        CoverRefractingBucket(bucket, time, cover);
+        const ScreenRect rect = cover.Pixels(0, 0, kWidth, kHeight);
+        ++views;
+        empty += rect.Empty() ? 1 : 0;
+        cut += !rect.Empty() && !(rect == ScreenRect{0, 0, kWidth, kHeight}) ? 1 : 0;
+        for (const SWorldParticle& p : made) {
+          const double t = static_cast<double>(time) - p.mInterop;
+          if (t / p.mLifetime >= 1.0) {
+            continue;
+          }
+          const double drag = p.mResistance;
+          const double inverse = drag != 0.0 ? 1.0 / drag : 0.0;
+          const auto middle = [&](const double from, const double speed, const double push) {
+            return bucket.dragEnabled
+              ? (inverse * inverse * push - inverse * speed) * (std::exp(-drag * t) - 1.0) + inverse * push * t + from
+              : from + speed * t + 0.5 * push * t * t;
+          };
+          const double size = p.mBeginSize + (p.mEndSize - p.mBeginSize) / p.mLifetime * t;
+          const double turn = dice(0.0f, 6.28f);
+          for (int corner = 0; corner < 4; ++corner) {
+            const double angle = turn + corner * 1.5707963267948966;
+            const double across = std::cos(angle) * 1.4142135623730951 * size;
+            const double other = std::sin(angle) * 1.4142135623730951 * size;
+            const double x = middle(p.mPos.x, p.mDir.x, p.mAccel.x) + across;
+            const double y = middle(p.mPos.y, p.mDir.y, p.mAccel.y) + (flat ? 0.0 : other);
+            const double w = middle(p.mPos.z, p.mDir.z, p.mAccel.z) + (flat ? other : 0.0) + 100.0;
+            const double right = x * kToClip[0] / w;
+            const double up = y * kToClip[5] / w;
+            if (w <= 0.0 || std::fabs(right) > 1.0 || std::fabs(up) > 1.0) {
+              continue;
+            }
+            ++corners;
+            const double pixelX = (right * 0.5 + 0.5) * kWidth;
+            const double pixelY = (0.5 - up * 0.5) * kHeight;
+            outside += pixelX < rect.left || pixelX > rect.right || pixelY < rect.top || pixelY > rect.bottom ? 1 : 0;
+          }
+        }
+      }
+    }
+  }
+  EXPECT_EQ(outside, 0);
+  EXPECT_GT(corners, 100000);
+  EXPECT_GT(cut, views / 4);
+  EXPECT_GT(empty, 10);
+}
+
+TEST_F(
+  ParticleTest,
+  RefractingParticlesCoverNothingWithoutAnyAndAllWhenUnknown
+)
+{
+  constexpr float kToClip[16] = {1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 100};
+  constexpr float kEye[3] = {0.0f, 0.0f, -100.0f};
+  const auto coverOf = [&](SParticleRenderBucket& bucket, const float time) {
+    ScreenCover cover(kToClip, kEye);
+    CoverRefractingBucket(bucket, time, cover);
+    return cover;
+  };
+  Pool pool(2);
+  SParticleRenderBucket& bucket = pool.Bucket();
+  bucket.blendMode = 5;
+  bucket.tag.assign_owned("TRamp");
+  EXPECT_TRUE(coverOf(bucket, 0.0f).Pixels(0, 0, 100, 100).Empty());
+
+  SWorldParticle particle = Particle(1, 10.0f);
+  particle.mPos = {0.0f, 0.0f, 0.0f};
+  particle.mDir = {0.0f, 0.0f, 0.0f};
+  particle.mAccel = {0.0f, 0.0f, 0.0f};
+  particle.mInterop = 0.0f;
+  particle.mBeginSize = 1.0f;
+  particle.mEndSize = 1.0f;
+  bucket.pendingParticles.push_back(particle);
+  ASSERT_TRUE(PrepareParticleBucket(bucket, 0.0f));
+  EXPECT_FALSE(coverOf(bucket, 5.0f).IsWholeView());
+  EXPECT_FALSE(coverOf(bucket, 5.0f).Pixels(0, 0, 100, 100).Empty());
+  EXPECT_TRUE(coverOf(bucket, 10.5f).Pixels(0, 0, 100, 100).Empty());
+
+  // the estimate of the low-resolution path dropping its copies leaves these alone
+  ReleaseParticleEstimates();
+  EXPECT_FALSE(coverOf(bucket, 5.0f).IsWholeView());
+
+  bucket.tag.assign_owned("TRampAlign"); // reads the frame at a place that isn't its own
+  EXPECT_TRUE(coverOf(bucket, 5.0f).IsWholeView());
+
+  SParticleRenderBucket& unknown = pool.Bucket();
+  unknown.tag.assign_owned("TRamp"); // drawn another way, so nothing was kept of its particles
+  AddPending(unknown, 3);
+  ASSERT_TRUE(PrepareParticleBucket(unknown, 0.0f));
+  EXPECT_TRUE(coverOf(unknown, 5.0f).IsWholeView());
+}

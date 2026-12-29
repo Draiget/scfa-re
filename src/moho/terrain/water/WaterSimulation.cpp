@@ -9,6 +9,7 @@
 #include "moho/terrain/water/WaterHull.h"
 #include "moho/terrain/water/WaterImpact.h"
 #include "moho/terrain/water/WaterMeshFeed.h"
+#include "moho/terrain/water/WaterReflections.h"
 #include "moho/terrain/water/WaterShaderCommon.h"
 #include "moho/terrain/water/WaterSimParams.h"
 #include "moho/terrain/water/WaterSourceGate.h"
@@ -192,6 +193,12 @@ namespace moho::water
     "How strongly impacts and explosions push the water, in percent of the tuned splash (default 100).",
     &ren_WaterSimImpact
   );
+  // The height of the wind's swell, 1 for ren_WaterSwell 100 at the full wave size. The ocean has its own waves.
+  static float WindSwell()
+  {
+    return 0.01f * static_cast<float>(ren_WaterSwell) * (OceanActive() ? 1.0f : WaterWaveSize());
+  }
+
   static TConVar<int> gTConVar_ren_WaterSwell(
     "ren_WaterSwell",
     "The wind sea: height of the constant swell that lifts the water and breaks on the beaches, in percent (default "
@@ -280,7 +287,7 @@ namespace moho::water
       float c[4]; // wave speed term, damping per step, centre x, z (world)
       float d[4]; // half extent (world), shore wave height factor, sea seed
       float e[4]; // map height samples x, z, water level in raw height units, 1 when the land mask is on
-      float f[4]; // time (s), swell scale, foam kept per step, shore surf
+      float f[4]; // time (s), swell scale, foam kept per step, the full swell over it
       float g[4]; // blocks x, z of the domain table, 1 when the domains are on, source mask enabled
       WaterSourceMask mask;
       WaveTable waves;
@@ -294,7 +301,7 @@ cbuffer SimConstants : register(b0)
     float4 sC;
     float4 sD;
     float4 sE;
-    float4 sF;   // time (s), swell scale, foam kept per step, shore surf
+    float4 sF;   // time (s), swell scale, foam kept per step, the full swell over it
     float4 sG;   // domain blocks x, z, domains enabled, source mask enabled
     uint4 sBatches[8];
     float4 sWind;            // the waves of the seed (WaterWaves.h): the wind's direction x, z
@@ -679,10 +686,10 @@ void SimCS(uint3 gid : SV_GroupID, uint3 tid : SV_GroupThreadID, uint index : SV
     // the beach by depth, not by neighbours on land: a yes / no ring of one cell made the surf a hard band of square blocks. The depth fades the
     // surf out over the shallows (about 0.3 units of water); the neighbours still count for the cells right at the edge.
     float shore = max(max(max(max(WallF(L, domW), WallF(R, domW)), max(WallF(U, domW), WallF(D, domW))), 0.6 * ring2), 1.0 - smoothstep(0.0, 0.12, groundDepth));
-    float crest = saturate(ScfaSwellHeight(wpos, sF.x) * sF.y * 6.0 + 0.1);
+    float crest = saturate(ScfaSwellHeight(wpos, sF.x) * sF.y * sF.w * 6.0 + 0.1);
     // Follow the same groups as the breakers. A withdrawing wave leaves patches instead of a line at every depth edge.
     float wash = 1.0 - 0.72 * shoreWaveSurf * (1.0 - shoreWaveSegment);
-    foam += wash * shore * calm * (saturate(hn * 5.0 - 0.1) * 0.008 + crest * crest * 0.006 * sF.w);
+    foam += wash * shore * calm * (saturate(hn * 5.0 - 0.1) * 0.008 + crest * crest * 0.006);
     // (waves make foam only where they are steep: a ship's V is waves, not foam; the foam of a ship is thrown by its own sources)
     foam += saturate((hn - 0.55) * 5.0) * 0.004;
     // the surface that is thrown about makes foam (a splash, a wake), the one that only heaves does not: by its speed
@@ -2036,9 +2043,9 @@ float4 SimCopyPS(float4 position : SV_Position) : SV_Target
       constants.d[3] = kCapillary * 0.01f * static_cast<float>(std::max(ren_WaterSimCapillary, 0));
       constants.f[0] = s.time;
       // (the ocean, when it runs, replaces the simulation's own swell in the lift)
-      constants.f[1] = OceanActive() ? 0.0f : 0.01f * static_cast<float>(ren_WaterSwell);
-      constants.f[2] = kFoamKept; // foam kept per step: gone in a couple of seconds
-      constants.f[3] = 1.0f;      // surf at the beach
+      constants.f[1] = OceanActive() ? 0.0f : WindSwell();
+      constants.f[2] = kFoamKept;              // foam kept per step: gone in a couple of seconds
+      constants.f[3] = 1.0f / WaterWaveSize(); // the beach's surf goes by the full swell
       constants.e[0] = static_cast<float>(s.heightWidth);
       constants.e[1] = static_cast<float>(s.heightHeight);
       constants.e[2] = (elevation - kLandMargin) * 128.0f; // raw height units (1 / 128 world unit)
@@ -2355,10 +2362,7 @@ float4 SimCopyPS(float4 position : SV_Position) : SV_Target
     s.vars.gridParams.mEffectVariable->SetVector(params);
     if (s.vars.gridParams2.Exists()) {
       const float params2[4] = {
-        0.01f * static_cast<float>(ren_WaterDisplace),
-        0.01f * static_cast<float>(ren_WaterSwell),
-        static_cast<float>(ren_WaterMaskDebug),
-        0.0f
+        0.01f * static_cast<float>(ren_WaterDisplace), WindSwell(), static_cast<float>(ren_WaterMaskDebug), 0.0f
       };
       s.vars.gridParams2.mEffectVariable->SetVector(params2);
     }
@@ -2455,10 +2459,7 @@ float4 SimCopyPS(float4 position : SV_Position) : SV_Target
     s.vars.gridParams.mEffectVariable->SetVector(params);
     if (s.vars.gridParams2.Exists()) {
       const float params2[4] = {
-        0.01f * static_cast<float>(ren_WaterDisplace),
-        0.01f * static_cast<float>(ren_WaterSwell),
-        static_cast<float>(ren_WaterMaskDebug),
-        0.0f
+        0.01f * static_cast<float>(ren_WaterDisplace), WindSwell(), static_cast<float>(ren_WaterMaskDebug), 0.0f
       };
       s.vars.gridParams2.mEffectVariable->SetVector(params2);
     }

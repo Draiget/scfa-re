@@ -3,7 +3,9 @@ scfa_check_setup("apt-get install" "toolchain.sh --client")
 scfa_check_needs(SYSTEM linux TOOLCHAIN)
 scfa_check_configure(linux-clang-x64-release-plain -DSCFA_LINUX_CLIENT=ON)
 scfa_check_build(linux-clang-x64-release-plain --target scfa_tests)
-scfa_check_run(ctest --test-dir "${SCFA_CHECK_BUILD}" --output-on-failure --no-tests=error
+scfa_check_run(cmake "-DFOLDER=${SCFA_ROOT}/${SCFA_CHECK_BUILD}/effects" -P cmake/ScfaStockEffects.cmake)
+scfa_check_run(cmake -E env "SCFA_STOCK_FX_DIR=${SCFA_ROOT}/${SCFA_CHECK_BUILD}/effects"
+  ctest --test-dir "${SCFA_CHECK_BUILD}" --output-on-failure --no-tests=error
   --parallel "${SCFA_CHECK_JOBS}" --timeout 1000000000) # no limit, see testPresets in CMakePresets.json
 scfa_check_command(check --plan --graph "linux-x64=${SCFA_CHECK_BUILD}" FOR "./scfa check --plan --graph")
 scfa_check_configure(linux-clang-x64-release -DSCFA_LINUX_CLIENT=ON)

@@ -72,6 +72,7 @@ namespace moho
     std::uint32_t gLastFrame = 0U;
     std::uint32_t gCallsSinceFrame = 0U;
     float gShare = 1.0f;
+    float gCeiling = 1.0f; // of the display that gShare was chosen for, the first one that asked in this frame
 
     // The shares since the last report.
     struct Shares
@@ -100,6 +101,7 @@ namespace moho
     if (!(targetFps > 0.0f) || pacing.gpuWaitMs < 0.0f) {
       gController.Reset();
       gShare = ceiling;
+      gCeiling = ceiling;
       return ceiling;
     }
     // One decision for each presented frame, however many times a frame asks.
@@ -112,6 +114,7 @@ namespace moho
       settings.floor = ren_RenderScaleFpsFloor >= 0.5f ? std::min(ren_RenderScaleFpsFloor, 1.0f) : 0.5f;
       settings.ceiling = ceiling;
       gShare = gController.Frame(settings, pacing.frameMs, pacing.gpuWaitMs);
+      gCeiling = ceiling;
       if (!REN_BackdropActive()) { // the log is about the games played
         gShares.sum += gShare;
         ++gShares.frames;
@@ -122,11 +125,11 @@ namespace moho
       gCallsSinceFrame = kStaleCalls;
       gController.Reset();
       gShare = ceiling;
+      gCeiling = ceiling;
       return ceiling;
     }
-    gShare = std::clamp(gShare, std::min(0.5f, ceiling), ceiling);
     SCFA_PROFILE_COUNT("ren.renderscale.percent", gShare * 100.0f + 0.5f);
-    return gShare;
+    return scfa::gal::DynamicResolutionShareFor(gShare, gCeiling, ceiling, 0.5f);
   }
 
   std::string REN_DynamicRenderScaleReport()

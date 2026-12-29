@@ -15,11 +15,17 @@
 #include <chrono>
 #include <cstdint>
 #include <future>
+#include <memory>
+#include <mutex>
 #include <string>
 #include <unordered_map>
 #include <utility>
 
+#include "platform/LoaderLift.h"
 #include "platform/PlatformDefines.h"
+#if SCFA_PLATFORM_POSIX
+#include "platform/posix/SystemPosix.h"
+#endif
 
 namespace scfa::gal
 {
@@ -44,6 +50,9 @@ namespace scfa::gal
 
   /** Whether the pipelines known from earlier games (PipelineList.h) are still being built ahead (render thread). */
   inline bool gPipelineListBuilding = false;
+
+  /** Whether the loading screen stays until those are built (render thread). */
+  inline bool gPipelineListAwaited = false;
 
   /**
    * `ren_PipelineSettle`: 1 (the default) builds missing pipelines in place for a few frames after the world's
@@ -140,6 +149,86 @@ namespace scfa::gal
       !(PipelinesSettling() && gPipelineSettleSpentUs < kPipelineSettleBudgetUs);
   }
 
+  /** Who waits for a pipeline that a worker builds. */
+  enum class EPipelineNeed
+  {
+    Now,   ///< a draw of this frame, which is left out until the pipeline is there
+    Ahead, ///< nobody yet: the last games used it
+  };
+
+  /** The thread at work on a pipeline that nobody needed yet. A draw that comes to miss it makes it urgent. */
+  class PipelineWorker
+  {
+  public:
+    /// The worker's first call.
+    void Begin()
+    {
+      const std::lock_guard<std::mutex> guard(mLock);
+      mThread = platform::LoaderId::Current();
+      mBegun = true;
+    }
+
+    /// Makes the build as urgent as the calling thread until it is done; a thread that has not run yet at the next
+    /// call.
+    void Hurry()
+    {
+      const std::lock_guard<std::mutex> guard(mLock);
+      if (mBegun && !mLift) {
+        mLift = std::make_unique<platform::LoaderLift>(mThread);
+      }
+    }
+
+  private:
+    std::mutex mLock;
+    platform::LoaderId mThread;
+    std::unique_ptr<platform::LoaderLift> mLift;
+    bool mBegun = false;
+  };
+
+  /** A pipeline that BuildOnWorker makes. */
+  template <class Handle>
+  struct PipelineBuild : std::future<Handle>
+  {
+    std::shared_ptr<PipelineWorker> worker; ///< none when the build was urgent from the start
+
+    /// A draw misses the pipeline. Each frame that does, or waits for it, says so again.
+    void Hurry()
+    {
+      if (worker) {
+        worker->Hurry();
+      }
+    }
+  };
+
+  /**
+   * @brief Runs `build` on a thread of its own.
+   *
+   * One that is needed now is as urgent as the frame. A new thread is not so by itself on macOS: it starts in the class
+   * of the loaders, below the simulation, whose workers keep every core busy in a large battle (issue #1059).
+   */
+  template <class Build>
+  [[nodiscard]] auto BuildOnWorker(
+    const EPipelineNeed need,
+    Build build
+  ) -> PipelineBuild<decltype(build())>
+  {
+    if (need == EPipelineNeed::Ahead) {
+      auto worker = std::make_shared<PipelineWorker>();
+      auto result = std::async(std::launch::async, [worker, build = std::move(build)]() mutable {
+        worker->Begin();
+        return build();
+      });
+      return {std::move(result), std::move(worker)};
+    }
+    auto result = std::async(std::launch::async, [build = std::move(build)]() mutable {
+#if SCFA_PLATFORM_POSIX // Windows keeps the pipelines' threads and the simulation at the same priority
+      platform::posix::SetThreadWork(platform::posix::ThreadWork::Frame);
+#endif
+      return build();
+    });
+    return {std::move(result), nullptr};
+  }
+
   /** A finished build's pipeline; a null one when the build threw (it is then kept as a failure, like one the driver
    * refused), so a worker's exception never reaches the draw that takes it. */
   template <class Handle>
@@ -158,9 +247,9 @@ namespace scfa::gal
    * Moves every finished build from `pending` into `built`. A build stays in `pending` until a draw asks for its key
    * again.
    */
-  template <class Handle>
+  template <class Build, class Handle>
   void CollectFinishedPipelines(
-    std::unordered_map<std::string, std::future<Handle>>& pending,
+    std::unordered_map<std::string, Build>& pending,
     std::unordered_map<std::string, Handle>& built
   )
   {

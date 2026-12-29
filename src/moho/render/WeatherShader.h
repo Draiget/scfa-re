@@ -19,6 +19,10 @@
 //    surface.
 //  - `SurfaceCompositeVS`/`PS` puts the layers over the frame and adds the reflected light in one draw (premultiplied
 //    blending; alpha untouched); `SurfaceSpecularPS` only adds light, for the rain on the water.
+//  - `SurfaceMarksCS`, `SurfaceMarkedCS` and `SurfaceTilesVS` are the same surface while snow lies
+//    (`ren_WeatherSurfaceTiles`): the first keeps the slope of what stands over the ground, once a pixel, and marks the
+//    16x16 tiles that have anything to draw; the others work on the marked tiles alone. Not while a strike lights the
+//    land.
 // The scene depth is the depth target bound when the dispatch runs (`readBoundDepth`), at t6; on Vulkan binding 10.
 
 #include "moho/render/ExactNoise.h"
@@ -47,7 +51,9 @@ cbuffer WeatherConstants : register(b0)
     float4 ShadowCascades[9];        // the effects' scfa_ShadowCascades (scfa/gal/effects/ShadowCascades.h)
     float4 MapSun;                   // SurfaceCS: the map's sun colour and lighting multiplier, as the terrain gets them
     float4 MapAmbience;              // SurfaceCS: the map's sun ambience, then how hard rain falls now (0..1)
-    float4 DayTint;                  // the hour's light against the map's own, for the snow, the puddles and the drops
+    // The hour's light against the map's own, for the snow, the puddles and the drops, then how much snow units carry
+    // (SurfaceCS, 0 none, 1 as much as the ground)
+    float4 DayTint;
     // SurfaceCS, wet ground: how much it darkens, how much deeper its colour gets (-1 without SceneColour), the sheen
     // of rough ground, and how far puddles spread
     float4 WetLook;
@@ -63,6 +69,9 @@ StructuredBuffer<uint> TerrainHeights : register(t1); // two 16-bit samples per 
 // it, as half floats; built by FieldInfoCS when the heightfield changes.
 RWStructuredBuffer<uint2> FieldInfoOut : register(u1);
 StructuredBuffer<uint2> FieldInfo : register(t2);
+// What SurfaceMarksCS leaves: for each 16x16 tile of the view 1 when it has something to draw, then for each pixel the
+// slope the depth shows there where it stands over the ground (PackSlope), else 0.
+StructuredBuffer<uint> SurfaceMarks : register(t3);
 static const float kPi = 3.14159265;
 
 #ifdef __spirv__
@@ -211,7 +220,10 @@ float FieldHeightAt(float2 xz)
     const float2 base = floor(xz);
     const float2 f = xz - base;
     const int2 c = int2(base);
-    return lerp(lerp(FieldHeight(c), FieldHeight(c + int2(1, 0)), f.x), lerp(FieldHeight(c + int2(0, 1)), FieldHeight(c + int2(1, 1)), f.x), f.y);
+    const float over = lerp(FieldHeight(c), FieldHeight(c + int2(1, 0)), f.x);
+    const float under = lerp(FieldHeight(c + int2(0, 1)), FieldHeight(c + int2(1, 1)), f.x);
+    precise const float height = lerp(over, under, f.y);
+    return height;
 }
 
 uint2 FieldInfoSize()
@@ -259,11 +271,17 @@ float4 FieldInfoAt(float2 xz)
 }
 
 
+// Where the pixel's surface lies. Precise, as is all that a slope is worked out from: the last bit decides whether an
+// upright face looks up or down, and the passes that need its slope must agree on it, however the driver rounds the
+// rest.
 float3 ScenePosition(int2 pixel, float depth)
 {
-    const float2 local = (float2(pixel) + 0.5 - ViewRect.xy) / ViewRect.zw;
-    const float4 world = mul(float4(local.x * 2.0 - 1.0, 1.0 - local.y * 2.0, depth, 1.0), InverseViewProjection);
-    return world.xyz / world.w + Eye.xyz;
+    precise const float2 local = (float2(pixel) + 0.5 - ViewRect.xy) / ViewRect.zw;
+    precise const float2 at = float2(local.x * 2.0 - 1.0, 1.0 - local.y * 2.0);
+    precise const float4 world = at.x * InverseViewProjection[0] + at.y * InverseViewProjection[1] +
+        depth * InverseViewProjection[2] + InverseViewProjection[3];
+    precise const float3 p = world.xyz / world.w + Eye.xyz;
+    return p;
 }
 
 float Noise2(float2 p)
@@ -308,6 +326,35 @@ uint PackColor(float4 c)
 float4 UnpackColor(uint v)
 {
     return float4(v & 0xFF, (v >> 8) & 0xFF, (v >> 16) & 0xFF, v >> 24) / 255.0;
+}
+
+// A direction that looks up or level, in 31 bits over a set lowest one, so it is never 0: its place on the upper half
+// of an octahedron, turned by an eighth so the half fills the square.
+uint PackSlope(float3 n)
+{
+    const float2 e = n.xz / (abs(n.x) + abs(n.y) + abs(n.z));
+    const uint2 v = (uint2)round(saturate(float2(e.x + e.y, e.x - e.y) * 0.5 + 0.5) * float2(32767.0, 65535.0));
+    return 1u | (v.x << 1) | (v.y << 16);
+}
+
+float3 UnpackSlope(uint v)
+{
+    const float2 r = float2((v >> 1) & 0x7FFF, v >> 16) / float2(32767.0, 65535.0) * 2.0 - 1.0;
+    const float2 e = float2(r.x + r.y, r.x - r.y) * 0.5;
+    return normalize(float3(e.x, max(1.0 - abs(e.x) - abs(e.y), 0.0), e.y));
+}
+
+// How many 16x16 tiles the view has across and down.
+uint2 SurfaceTiles()
+{
+    return (uint2(ViewRect.zw) + 15u) >> 4;
+}
+
+// Where SurfaceMarks holds the slope of the view's pixel `local`: behind the tiles.
+uint SlopePlace(uint2 local)
+{
+    const uint2 tiles = SurfaceTiles();
+    return tiles.x * tiles.y + local.y * (uint)ViewRect.z + local.x;
 }
 
 // Layer `rgb` over what is kept so far with opacity `a`.
@@ -587,7 +634,8 @@ float FoliageAt(int2 pixel, float3 p, int2 last)
     return saturate((bend - 0.15) / 0.25) * saturate((max(side, level) - 0.12) / 0.2);
 }
 
-// The slope the depth shows at a pixel, from the nearer of each pair of neighbours, turned to look up.
+// The slope the depth shows at a pixel, from the nearer of each pair of neighbours, turned to look up. At the view's
+// border the only neighbour counts: the missing one would give no slope at all.
 float3 DepthNormal(int2 pixel, float depth, float3 p, int2 low, int2 last)
 {
     const int2 left = int2(max(pixel.x - 1, low.x), pixel.y);
@@ -598,19 +646,22 @@ float3 DepthNormal(int2 pixel, float depth, float3 p, int2 low, int2 last)
     const float dr = SceneDepth.Load(int3(right, 0));
     const float du = SceneDepth.Load(int3(up, 0));
     const float dd = SceneDepth.Load(int3(down, 0));
-    const float3 px = abs(dr - depth) < abs(dl - depth) ? ScenePosition(right, dr) - p : p - ScenePosition(left, dl);
-    const float3 py = abs(dd - depth) < abs(du - depth) ? ScenePosition(down, dd) - p : p - ScenePosition(up, du);
-    const float3 n = normalize(cross(py, px));
+    const bool toRight = pixel.x < last.x && (pixel.x <= low.x || abs(dr - depth) < abs(dl - depth));
+    const bool toDown = pixel.y < last.y && (pixel.y <= low.y || abs(dd - depth) < abs(du - depth));
+    const float3 px = toRight ? ScenePosition(right, dr) - p : p - ScenePosition(left, dl);
+    const float3 py = toDown ? ScenePosition(down, dd) - p : p - ScenePosition(up, du);
+    precise const float3 n = normalize(cross(py, px));
     return n.y < 0.0 ? -n : n;
 }
 
 // The slope of a unit, tree or rock averaged over about a third of a world unit round the pixel: snow rounds a corner,
 // and lies across the large flat faces of a simple model instead of on some of them whole. An outline's own pixels,
-// whose slope the depth can't tell, go by the surface beside them.
-float3 RoundedNormal(int2 pixel, float depth, float3 p, float3 n, int2 low, int2 last)
+// whose slope the depth can't tell, go by the surface beside them. `marked`: the slopes come from SurfaceMarks.
+float3 RoundedNormal(int2 pixel, float depth, float3 p, float3 n, int2 low, int2 last, const bool marked)
 {
-    const float across = length(ScenePosition(pixel + int2(1, 0), depth) - p); // the size of a pixel there
-    const float reach = clamp(0.35 / max(across, 1.0e-4), 2.0, 16.0);
+    precise const float across = length(ScenePosition(pixel + int2(1, 0), depth) - p); // the size of a pixel there
+    precise const float reach = clamp(0.35 / max(across, 1.0e-4), 2.0, 16.0);
+    precise const float near = reach * across * 2.5;
     static const float2 kRound[12] = {float2(1.0, 0.1), float2(0.42, 0.91), float2(-0.58, 0.82),
                                       float2(-1.0, -0.1), float2(-0.42, -0.91), float2(0.58, -0.82),
                                       float2(0.44, 0.33), float2(-0.07, 0.55), float2(-0.51, 0.21),
@@ -618,10 +669,23 @@ float3 RoundedNormal(int2 pixel, float depth, float3 p, float3 n, int2 low, int2
     float3 sum = n * 0.5;
     [unroll] for (int k = 0; k < 12; ++k) {
         const int2 at = clamp(pixel + int2(round(kRound[k] * reach)), low, last);
-        const float there = SceneDepth.Load(int3(at, 0));
-        const float3 q = ScenePosition(at, there);
-        [branch] if (length(q - p) < reach * across * 2.5 && q.y - FieldHeightAt(q.xz) > 0.1) {
-            sum += DepthNormal(at, there, q, low, last);
+        if (marked) {
+            const uint slope = SurfaceMarks[SlopePlace(uint2(at - low))];
+            [branch] if (slope != 0u) {
+                const float3 q = ScenePosition(at, SceneDepth.Load(int3(at, 0)));
+                precise const float away = length(q - p);
+                if (away < near) {
+                    sum += UnpackSlope(slope);
+                }
+            }
+        } else {
+            const float there = SceneDepth.Load(int3(at, 0));
+            const float3 q = ScenePosition(at, there);
+            precise const float away = length(q - p);
+            precise const float over = q.y - FieldHeightAt(q.xz);
+            [branch] if (away < near && over > 0.1) {
+                sum += DepthNormal(at, there, q, low, last);
+            }
         }
     }
     return normalize(sum);
@@ -642,12 +706,72 @@ float StrikeLight(float3 p, float3 n)
     return light;
 }
 
-[numthreads(8, 8, 1)]
-void SurfaceCS(uint3 id : SV_DispatchThreadID)
+// The place lies on the map, whose heightfield knows the ground there.
+bool OnMap(float3 p)
 {
-    if (id.x >= (uint)ViewRect.z || id.y >= (uint)ViewRect.w) {
-        return;
+    return p.x >= 0.0 && p.z >= 0.0 && p.x <= Grid.x - 1.0 && p.z <= Grid.y - 1.0;
+}
+
+// How much of a point on the map, `over` above its heightfield, is ground (1) and not a unit, tree or rock (0). Ground
+// is what lies in a band over the heightfield. Near the eye the terrain follows the heightfield closely (tessellated
+// relief and snow move it by under 0.3), so the band is narrow there and a factory's low deck counts as a unit top;
+// farther out the coarser terrain mesh strays further from the heightfield.
+float GroundShare(float3 p, float over)
+{
+    const float bandFar = saturate((length(Eye.xyz - p) - 60.0) / 190.0);
+    return saturate(1.0 - (over - lerp(0.2, 0.4, bandFar)) / lerp(0.4, 2.0, bandFar));
+}
+
+// Whether the ground's own snow pass drew all there is to draw on a pixel with this share of ground: nothing is wet, and
+// no tree inside the ground band has to be told from the ground.
+bool GroundIsDone(bool inside, float ground)
+{
+    return inside && ground >= 1.0 && Box.y >= 1.0 && Box.w >= 0.5 && SunColor.w <= 0.0;
+}
+
+groupshared uint gTileMark;
+
+// What SurfaceMarks holds, before SurfaceMarkedCS reads it.
+[numthreads(16, 16, 1)]
+void SurfaceMarksCS(uint3 id : SV_DispatchThreadID, uint3 tile : SV_GroupID, uint member : SV_GroupIndex)
+{
+    if (member == 0u) {
+        gTileMark = 0u;
     }
+    GroupMemoryBarrierWithGroupSync();
+    if (id.x < (uint)ViewRect.z && id.y < (uint)ViewRect.w) {
+        const int2 low = int2(ViewRect.xy);
+        const int2 pixel = low + int2(id.xy);
+        const float depth = SceneDepth.Load(int3(pixel, 0));
+        uint slope = 0u;
+        // the rain's dimmer light and the lightning's flash lie over every pixel
+        bool draws = SkyTint.w > 0.0 || Sun.w > 0.0;
+        if (depth > 0.0 && depth < 1.0) {
+            const float3 p = ScenePosition(pixel, depth);
+            precise const float over = p.y - FieldHeightAt(p.xz);
+            [branch] if (over > 0.1) {
+                slope = PackSlope(DepthNormal(pixel, depth, p, low, int2(ViewRect.xy + ViewRect.zw) - 1));
+            }
+            const bool inside = OnMap(p);
+            const bool bare = p.y < Box.x + 0.05 || GroundIsDone(inside, inside ? GroundShare(p, over) : 1.0);
+            // past 300 units the cold haze begins
+            draws = draws || !bare || length(Eye.xyz - p) > 300.0;
+        }
+        SurfaceOut[SlopePlace(id.xy)] = slope;
+        if (draws) {
+            InterlockedOr(gTileMark, 1u);
+        }
+    }
+    GroupMemoryBarrierWithGroupSync();
+    if (member == 0u) {
+        SurfaceOut[tile.y * SurfaceTiles().x + tile.x] = gTileMark;
+    }
+}
+
+// The layers and the added light of the view's pixel `id`. `marked`: SurfaceMarks is there to read, and what can't show
+// is not worked out; the picture is the same.
+void SurfacePixel(uint2 id, const bool marked)
+{
     const int2 pixel = int2(ViewRect.xy) + int2(id.xy);
     const int2 last = int2(ViewRect.xy + ViewRect.zw) - 1;
     const float depth = SceneDepth.Load(int3(pixel, 0));
@@ -665,32 +789,43 @@ void SurfaceCS(uint3 id : SV_DispatchThreadID)
 #endif
     if (!sky) {
         const float3 p = ScenePosition(pixel, depth);
-        const bool inside = p.x >= 0.0 && p.z >= 0.0 && p.x <= Grid.x - 1.0 && p.z <= Grid.y - 1.0;
-        // Ground is what lies in a band over the heightfield. Near the eye the terrain follows the heightfield closely
-        // (tessellated relief and snow move it by under 0.3), so the band is narrow there and a factory's low deck
-        // counts as a unit top; farther out the coarser terrain mesh strays further from the heightfield.
-        const float bandFar = saturate((length(Eye.xyz - p) - 60.0) / 190.0);
-        const float ground = inside
-          ? saturate(1.0 - (p.y - FieldHeightAt(p.xz) - lerp(0.2, 0.4, bandFar)) / lerp(0.4, 2.0, bandFar))
-          : 1.0;
+        const bool inside = OnMap(p);
+        const float ground = inside ? GroundShare(p, p.y - FieldHeightAt(p.xz)) : 1.0;
+        // Water (the sea, lakes) is drawn after this pass, and shows the bed through it: nothing below its surface.
+        const bool dry = p.y < Box.x + 0.05;
         // Ground takes its slope from the heightfield (smooth across the terrain mesh's triangles, which the depth
         // shows as facets); units keep the depth's, which is worked out only where it counts.
-        const float4 fieldInfo = inside ? FieldInfoAt(p.xz) : float4(0.0, 1.0, 0.0, 0.0);
-        float3 n = fieldInfo.xyz;
-        [branch] if (!inside || ground < 1.0) {
-            n = DepthNormal(pixel, depth, p, int2(ViewRect.xy), last);
+        float3 n = float3(0.0, 1.0, 0.0);
+        float4 fieldInfo = float4(0.0, 1.0, 0.0, 0.0);
+        [branch] if (!marked || (!dry && !GroundIsDone(inside, ground))) {
             if (inside) {
-                n = normalize(lerp(n, fieldInfo.xyz, ground));
+                fieldInfo = FieldInfoAt(p.xz);
+                n = fieldInfo.xyz;
+            }
+            [branch] if (!inside || ground < 1.0) {
+                uint slope = 0u;
+                if (marked) {
+                    slope = SurfaceMarks[SlopePlace(id)];
+                }
+                float3 shown;
+                // The streams down wet sides count their columns by the slope from the map's corner, which makes much
+                // of its last bits: they get it as the depth shows it.
+                [branch] if (slope != 0u && SunColor.w <= 0.0) {
+                    shown = UnpackSlope(slope);
+                } else {
+                    shown = DepthNormal(pixel, depth, p, int2(ViewRect.xy), last);
+                }
+                n = inside ? normalize(lerp(shown, fieldInfo.xyz, ground)) : shown;
             }
         }
         const float facing = saturate(n.y);
 #ifndef WEATHER_RAIN_ALONE
-        [branch] if (Strikes[0].w > 0.0) {
-            strike = StrikeLight(p, n);
+        if (!marked) {
+            [branch] if (Strikes[0].w > 0.0) {
+                strike = StrikeLight(p, n);
+            }
         }
 #endif
-        // Water (the sea, lakes) is drawn after this pass, and shows the bed through it: nothing below its surface.
-        const bool dry = p.y < Box.x + 0.05;
         const float3 view = normalize(Eye.xyz - p);
         const float distance = length(Eye.xyz - p);
 
@@ -749,51 +884,78 @@ void SurfaceCS(uint3 id : SV_DispatchThreadID)
         // pass thaws sunlit ground a little first), so its top never keeps snow after the ground next to it is bare. On
         // units it covers only what faces nearly straight up (roofs, decks, tops), more of them as the snow deepens.
         // Foliage near the ground (a far pine's crown lies inside the ground band) is still a tree: the ground pass
-        // paints only the terrain, so those pixels get their snow here. Smooth terrain measures near 0.
+        // paints only the terrain, so those pixels get their snow here. Smooth terrain measures near 0. Box.w 1: trees
+        // and rocks draw their own snow.
         float foliageHere = 0.0;
-        [branch] if (snow > 0.0 && !dry) {
+        [branch] if (snow > 0.0 && !dry && Box.w < 0.5) {
             foliageHere = FoliageAt(pixel, p, last);
         }
         const float groundDrawn = inside ? ground * (1.0 - foliageHere) * Box.y : 0.0;
         if (snow > 0.0 && !dry && groundDrawn < 1.0) {
             const float drift = SnowDrift(p.xz);
             const float onUnit = max(1.0 - ground, foliageHere);
-            float lies = facing;
-            [branch] if (inside && onUnit > 0.05 && foliageHere < 0.95) {
-                n = normalize(lerp(n, RoundedNormal(pixel, depth, p, n, int2(ViewRect.xy), last), onUnit * (1.0 - foliageHere)));
-                // a ragged edge: the snow breaks off here and there before the slope does
-                lies = saturate(n.y) + (Noise2(p.xz / 0.4 + p.y * 1.3) * 0.6 + Noise2(p.xz / 0.13 - p.y * 2.1) * 0.4 - 0.5) * 0.24 * onUnit;
-            }
-            const float edge = lerp(lerp(1.12, 0.5, snow), lerp(1.0, 0.5, snow), onUnit) + (drift - 0.5) * 0.18;
+            // A unit stays readable: with less snow (DayTint.w) only its level tops take any, thinly.
+            const float hull = onUnit * (1.0 - foliageHere);
+            const float unitEdge = lerp(1.0, lerp(0.88, 0.5, DayTint.w), snow);
+            const float unitSnow = saturate(DayTint.w * 4.0) * lerp(0.65, 1.0, DayTint.w);
+            const float edge = lerp(lerp(1.12, 0.5, snow), unitEdge, onUnit) + (drift - 0.5) * 0.18;
             const float melt = 1.0 - snow;
-            // the ground's bare bank just above the water (Box.x), as the ground pass leaves it; units keep theirs
-            const float shore = saturate(1.0 - (p.y - Box.x - 0.05) / 1.2) * (1.0 - onUnit);
+            // the ground's bare strip along the water (Box.x), as the ground pass leaves it; units keep theirs
+            const float bank = p.y - Box.x - 0.05;
+            const float tilt = sqrt(saturate(1.0 - fieldInfo.y * fieldInfo.y)) / max(fieldInfo.y, 0.05);
+            const float shore = saturate(1.0 - bank / clamp(3.5 * tilt, 0.2, 1.2)) * (1.0 - onUnit);
             const float patches = saturate((drift * 0.85 + 0.3 - melt * 1.15 - 0.12 * melt * onUnit - shore * 1.3) / 0.2);
-            // Trees: needles give no clean upward faces, so on foliage the snow follows the upward share of the
-            // surface and clumps along the branches (a world-space noise), more of them as the snow deepens; the sides
-            // and undersides stay dark green.
-            const float foliage = foliageHere;
-            const float clumps = Noise2(p.xz / 0.55 + p.y * 1.7) * 0.6 + Noise2(p.xz / 0.21 - p.y * 2.3 + 5.0) * 0.4;
-            const float branchEdge = lerp(0.72, 0.4, snow) + (drift - 0.5) * 0.12;
-            const float onBranch = saturate((facing * 0.35 + clumps * 0.65 - branchEdge) / 0.1);
-            const float cover = lerp(saturate((lies - edge) / lerp(0.08, 0.24, onUnit)), onBranch, foliage) * patches * (1.0 - groundDrawn);
-            // Lit as the ground pass (TWeatherSnow) lights snow, from the map's own light and shadow fill, against the
-            // light level ground gets in the open sun: a sunlit roof is as white as the snow beside it, one in a taller
-            // unit's shadow as blue-grey as shaded ground snow. Written as what the HDR pass's curve turns into that
-            // colour (Box.z).
-            const float wrap = lerp(0.1, 0.25, saturate(1.0 - distance / 140.0));
-            const float3 sky = MapAmbience.rgb * float3(0.86, 0.93, 1.07);
-            // a tree's crown inside the ground band reads its own shadow, as a unit does
-            const float sunSeen = lerp(MeshSunSeen(p, n), 1.0, ground * (1.0 - foliageHere));
-            const float lit = saturate((dot(n, Sun.xyz) + wrap) / (1.0 + wrap));
-            float3 light = MapSun.rgb * lit * sunSeen + sky;
-            light = MapSun.w * light + ShadowParams.yzw * (1.0 - light);
-            const float openLit = saturate((Sun.y + wrap) / (1.0 + wrap));
-            float3 openSun = MapSun.rgb * openLit + sky;
-            openSun = MapSun.w * openSun + ShadowParams.yzw * (1.0 - openSun); // the fill too, as the light above
-            const float3 relative = min(light / max(openSun, 0.05), 1.15);
-            const float3 snowLight = WeatherSnowDisplay(float3(0.9, 0.92, 0.95) * relative * DayTint.rgb, Box.z);
-            Layer(add, keep, snowLight, cover);
+            // the most snow the slope could leave here
+            const float most = patches * (1.0 - groundDrawn) * lerp(1.0, unitSnow, hull);
+            [branch] if (!marked || most > 0.0) {
+                float lies = facing;
+                [branch] if (inside && onUnit > 0.05 && foliageHere < 0.95) {
+                    const float3 rounded = RoundedNormal(pixel, depth, p, n, int2(ViewRect.xy), last, marked);
+                    n = normalize(lerp(n, rounded, onUnit * (1.0 - foliageHere)));
+                    lies = saturate(n.y);
+                    // a ragged edge: the snow breaks off here and there before the slope does. It moves the edge by less
+                    // than 0.12, so a slope farther off stays bare whatever the noise is.
+                    [branch] if (!marked || foliageHere > 0.0 || lies + 0.1201 * onUnit > edge) {
+                        const float ragged =
+                            Noise2(p.xz / 0.4 + p.y * 1.3) * 0.6 + Noise2(p.xz / 0.13 - p.y * 2.1) * 0.4;
+                        lies += (ragged - 0.5) * 0.24 * onUnit;
+                    }
+                }
+                // Trees: needles give no clean upward faces, so on foliage the snow follows the upward share of the
+                // surface and clumps along the branches (a world-space noise), more of them as the snow deepens; the
+                // sides and undersides stay dark green.
+                const float foliage = foliageHere;
+                float onBranch = 0.0;
+                [branch] if (!marked || foliage > 0.0) {
+                    const float clumps =
+                        Noise2(p.xz / 0.55 + p.y * 1.7) * 0.6 + Noise2(p.xz / 0.21 - p.y * 2.3 + 5.0) * 0.4;
+                    const float branchEdge = lerp(0.72, 0.4, snow) + (drift - 0.5) * 0.12;
+                    onBranch = saturate((facing * 0.35 + clumps * 0.65 - branchEdge) / 0.1);
+                }
+                const float cover = lerp(saturate((lies - edge) / lerp(0.08, 0.24, onUnit)), onBranch, foliage) *
+                    patches * (1.0 - groundDrawn) * lerp(1.0, unitSnow, hull);
+                // Lit as the ground pass (TWeatherSnow) lights snow, from the map's own light and shadow fill, against
+                // the light level ground gets in the open sun: a sunlit roof is as white as the snow beside it, one in a
+                // taller unit's shadow as blue-grey as shaded ground snow. Written as what the HDR pass's curve turns
+                // into that colour (Box.z).
+                [branch] if (!marked || cover > 0.0) {
+                    const float wrap = lerp(0.1, 0.25, saturate(1.0 - distance / 140.0));
+                    const float3 sky = MapAmbience.rgb * float3(0.86, 0.93, 1.07);
+                    // a tree's crown inside the ground band reads its own shadow, as a unit does
+                    const float sunSeen = lerp(MeshSunSeen(p, n), 1.0, ground * (1.0 - foliageHere));
+                    const float lit = saturate((dot(n, Sun.xyz) + wrap) / (1.0 + wrap));
+                    float3 light = MapSun.rgb * lit * sunSeen + sky;
+                    light = MapSun.w * light + ShadowParams.yzw * (1.0 - light);
+                    const float openLit = saturate((Sun.y + wrap) / (1.0 + wrap));
+                    float3 openSun = MapSun.rgb * openLit + sky;
+                    // the fill too, as the light above
+                    openSun = MapSun.w * openSun + ShadowParams.yzw * (1.0 - openSun);
+                    const float3 relative = min(light / max(openSun, 0.05), 1.15);
+                    const float3 snowLight =
+                        WeatherSnowDisplay(float3(0.9, 0.92, 0.95) * relative * DayTint.rgb, Box.z);
+                    Layer(add, keep, snowLight, cover);
+                }
+            }
         }
         // A cold haze while it snows: the air in front of far land, growing with the distance, so the strategic view
         // reads as a winter day and not as a painted floor.
@@ -830,6 +992,28 @@ void SurfaceCS(uint3 id : SV_DispatchThreadID)
     SurfaceOut[index * 2] = PackColor(float4(blended, opacity));
     // The added light, in halves (0 to 2).
     SurfaceOut[index * 2 + 1] = PackColor(float4(saturate(spec * 0.5), 1.0));
+}
+
+[numthreads(8, 8, 1)]
+void SurfaceCS(uint3 id : SV_DispatchThreadID)
+{
+    if (id.x >= (uint)ViewRect.z || id.y >= (uint)ViewRect.w) {
+        return;
+    }
+    SurfacePixel(id.xy, false);
+}
+
+// SurfaceCS in the marked tiles; the others keep what the buffer held, and SurfaceTilesVS leaves them out.
+[numthreads(8, 8, 1)]
+void SurfaceMarkedCS(uint3 id : SV_DispatchThreadID)
+{
+    if (id.x >= (uint)ViewRect.z || id.y >= (uint)ViewRect.w) {
+        return;
+    }
+    if (SurfaceMarks[(id.y >> 4) * SurfaceTiles().x + (id.x >> 4)] == 0u) {
+        return;
+    }
+    SurfacePixel(id.xy, true);
 }
 
 // After the water: where a pixel's view ray meets the water's surface (Box.x) before the scene behind it, the rain's
@@ -911,6 +1095,21 @@ float4 SurfaceSpecularPS(float4 position : SV_Position) : SV_Target
         discard;
     }
     return float4(light, 1.0);
+}
+
+// Six vertices for each tile of the view, off the screen for the tiles without a mark.
+float4 SurfaceTilesVS(uint vertexId : SV_VertexID) : SV_Position
+{
+    static const uint2 kCorners[6] = {uint2(0, 0), uint2(1, 0), uint2(0, 1), uint2(0, 1), uint2(1, 0), uint2(1, 1)};
+    const uint across = SurfaceTiles().x;
+    const uint place = vertexId / 6u;
+    float4 position = float4(2.0, 2.0, 2.0, 1.0);
+    if (SurfaceMarks[place] != 0u) {
+        const uint2 corner = uint2(place % across, place / across) + kCorners[vertexId % 6u];
+        const float2 at = min(float2(corner * 16u), ViewRect.zw) / ViewRect.zw;
+        position = float4(at * float2(2.0, -2.0) + float2(-1.0, 1.0), 0.0, 1.0);
+    }
+    return position;
 }
 )hlsl";
 } // namespace moho

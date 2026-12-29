@@ -142,6 +142,7 @@ Folder: [`development/`](development/). Getting a build, how the engine is put t
 | [Architecture](development/ARCHITECTURE.md) | `ARCHITECTURE.md` | How the engine is put together, in diagrams, with links into the detail pages. <sub>design</sub> |
 | [Scripted input](development/SCRIPTED_INPUT.md) | `SCRIPTED_INPUT.md` | How to drive a client, detect a refused action and verify its effect. <sub>design</sub> |
 | [The launch commands: decisions and reasons](development/COMMANDS.md) | `COMMANDS.md` | The launch commands: what was decided about each, why, and what a change needs. <sub>design</sub> |
+| [Scripts beside the command](development/SCRIPTS.md) | `SCRIPTS.md` | The scripts that are no command of scfa: what each does, who starts it, and why it stays. <sub>reference</sub> |
 | [Toolchains](development/TOOLCHAINS.md) | `TOOLCHAINS.md` | Where every tool's version is set, for each system. <sub>reference</sub> |
 | [PR replay check](development/PR_REPLAY_CHECK.md) | `PR_REPLAY_CHECK.md` | The replays to play before a pull request that can change the simulation, and how to read the result. <sub>guide</sub> |
 | [Retail replay parity](development/RETAIL_REPLAY_PARITY.md) | `RETAIL_REPLAY_PARITY.md` | How replays are checked bit for bit against the original game, and the latest results. <sub>report</sub> |

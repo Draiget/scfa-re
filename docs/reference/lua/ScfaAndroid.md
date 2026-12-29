@@ -10,7 +10,7 @@
 boolean, string ScfaAndroid_OpenGameFiles()
 ```
 
-*Interface · since next release · [source](../../../src/moho/app/NetworkTray.cpp)*
+*Interface · since 2026.12.006 · [source](../../../src/moho/app/NetworkTray.cpp)*
 
 Requests reopening Android's Game files setup screen after the game exits.
 

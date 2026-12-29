@@ -32,7 +32,8 @@ install -m 0755 "$root/dependencies/dxc-linux/lib/libdxcompiler.so" "$root/depen
 cp -r "$root/data/scfa" "$stage/"
 install -m 0644 "$build/scfa-lua.nx2" "$stage/"
 cp -R "$build/licenses" "$stage/" # cmake/ScfaLicences.cmake
-# The interface textures, when the build could draw them (it needs Chrome, which the container lacks).
+# The interface textures, when the build could draw them (it needs Chrome) or got them (SCFA_UI_TEXTURES_FILE, as in a
+# release, whose container has no Chrome). check-package.sh lets no release go without them.
 if [ -f "$build/scfa-ui.nx2" ]; then install -m 0644 "$build/scfa-ui.nx2" "$stage/"; fi
 install -m 0755 "$here/scfa-launch" "$stage/scfa-launch"
 # The picture of setup's entries in the menu and on the desktop, and of the game's window. As it is: the build's container

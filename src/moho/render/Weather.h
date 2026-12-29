@@ -39,9 +39,11 @@ namespace moho
 
   extern int ren_Weather;
 
-  /** The terrain effect was built with the ground's snow pass (`TWeatherSnow`, WeatherSnow.h); the effect loader sets
-   * it. */
-  void SetSnowGroundBuilt(bool built);
+  /**
+   * The terrain effect was built with the ground's snow pass (`TWeatherSnow`, WeatherSnow.h), and with the one that
+   * shares its noises (`quads`: `TWeatherSnowLean`); the effect loader sets it.
+   */
+  void SetSnowGroundBuilt(bool built, bool quads);
   [[nodiscard]] bool SnowGroundBuilt();
 
   class Weather
@@ -131,6 +133,11 @@ namespace moho
     [[nodiscard]] bool IsSupported();
     /** Moves the weather on by this frame's time, once per frame. */
     void Advance();
+    /**
+     * The program of `ren_WeatherSurfaceTiles` that marks the tiles with something to draw, run for this frame's
+     * surface; false when the whole view has to be worked out instead.
+     */
+    [[nodiscard]] bool MarkTiles(const void* constants, std::uint32_t constantBytes, int width, int height);
     /** The map's heights packed two per element, uploaded when the heightfield changes; false when there is none. */
     void PrepareHeights();
 
@@ -144,6 +151,12 @@ namespace moho
     std::shared_ptr<scfa::gal::GpuProgram> mComposite;
     std::shared_ptr<scfa::gal::GpuProgram> mSpecular; // the wet surface's reflected light, added
     std::shared_ptr<scfa::gal::GpuProgram> mPrecipitation;
+    // ren_WeatherSurfaceTiles: what stands over the ground and the tiles to draw, the surface there, and its one draw
+    std::shared_ptr<scfa::gal::GpuProgram> mMarkTiles;
+    std::shared_ptr<scfa::gal::GpuProgram> mSurfaceMarked;
+    std::shared_ptr<scfa::gal::GpuProgram> mTiles;
+    std::shared_ptr<scfa::gal::GpuBuffer> mMarks;
+    std::uint32_t mMarksCapacity = 0U;
     std::shared_ptr<scfa::gal::GpuBuffer> mSurfaceBuffer;
     std::uint32_t mSurfaceCapacity = 0U;
     alignas(16) std::uint8_t mLastSurface[608]{}; // this frame's surface constants, for RenderWaterRain

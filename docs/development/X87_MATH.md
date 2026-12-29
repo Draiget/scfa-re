@@ -470,7 +470,7 @@ The coefficients and steps were changed by every power of two up to 2^61, and ea
 |---|---|---:|
 | `sinf`, `cosf`, `tanf`, `round_to_int`, `exp`, `ln`, `log10`, `asin`, `acos` | every `float`, the stored result | 4,294,967,296 |
 | `ln_quotient_by_10` | `ln_quotient(x, 10)` for every `float` x, the stored result. 10 is the only base the simulation passes | 4,294,967,296 |
-| `pow_of_10` | `pow(10, y)` for every `float` y, the stored result. The x87 routine takes doubles, and only Lua's `math.pow` calls it. [`SimDriver.cpp`](https://github.com/Draiget/scfa-re/blob/master/src/moho/sim/SimDriver.cpp) raises 10 to a `float` too, but with two of them `fa::pow` is `fa::powf`: the C library, not x87 math | 4,294,967,296 |
+| `pow_of_10` | `pow(10, y)` for every `float` y, the stored result. The x87 routine takes doubles. Lua's `math.pow` calls it, and [`SimDriver.cpp`](https://github.com/Draiget/scfa-re/blob/master/src/moho/sim/SimDriver.cpp) for the length of a beat on the clock | 4,294,967,296 |
 | `pow_squared`, `pow_square_root` | `pow(x, 2)` and `pow(x, 0.5)` for every `float` x, the stored result. Lua scripts may pass `pow` any arguments | 4,294,967,296 |
 | `atan2f_over_1` | `atan2f(y, 1)` for every `float` y, the stored result: `atanf` | 4,294,967,296 |
 | `fsin`, `fcos`, `fptan` | every 24-bit operand from 2^-298, the smallest product of two floats, to 2^63, where the instruction stops; the 64-bit register | 6,056,574,976 |

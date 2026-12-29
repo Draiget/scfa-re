@@ -48,9 +48,7 @@
 
 namespace
 {
-  /** The one share; Lua calls it on the game's thread only, and its own threads end in Stop (or at exit). */
-  // The program can stand at its end when it waits for this thread:
-  // https://github.com/Draiget/scfa-re/issues/913
+  // The one share; Lua calls it on the game's thread only. Stopped before the end by `PHONESHARE_Shutdown`.
   scfa::online::PhoneShare gShare;
   bool gApkOnly = false;
 
@@ -122,7 +120,7 @@ namespace
     std::string error;
     std::uint64_t verifiedSize = 0;
 
-    ~ApkTask()
+    void Stop()
     {
       {
         std::lock_guard<std::mutex> guard(lock);
@@ -133,6 +131,11 @@ namespace
       if (worker.joinable()) {
         worker.join();
       }
+    }
+
+    ~ApkTask()
+    {
+      Stop();
     }
 
     void Set(
@@ -157,8 +160,7 @@ namespace
     }
   };
 
-  // The program can stand at its end when it waits for this thread:
-  // https://github.com/Draiget/scfa-re/issues/913
+  // Stopped before the end by `PHONESHARE_Shutdown`.
   ApkTask gApk;
 
   std::uint64_t FileSizeOrZero(
@@ -747,5 +749,11 @@ namespace
 
   PhoneShareLuaFuncDefBootstrap gPhoneShareLuaFuncDefBootstrap;
 } // namespace
+
+void moho::PHONESHARE_Shutdown()
+{
+  gShare.Stop();
+  gApk.Stop();
+}
 
 #endif // !SCFA_PLATFORM_ANDROID

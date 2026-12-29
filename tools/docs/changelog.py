@@ -83,9 +83,14 @@ def git_ok(*args):
 
 
 def previous_release(sha):
-    """The newest YYYY.MM.NNN tag (not a nightly) that `sha` descends from, or None."""
-    for tag in git("tag", "--merged", sha, "--sort=-creatordate").split():
-        if RELEASE_TAG_RE.match(tag):
+    """The newest YYYY.MM.NNN tag (not a nightly) that `sha` descends from, or None. A release made beside master counts
+    too: only its changelog is not part of `sha`, so the commit before the tag's is."""
+    merged = git("tag", "--merged", sha).split()
+    for tag in git("tag", "--sort=-creatordate").split():
+        if not RELEASE_TAG_RE.match(tag):
+            continue
+        beside = git_ok("merge-base", "--is-ancestor", tag + "~1", sha)
+        if tag in merged or (beside and not git_ok("merge-base", "--is-ancestor", sha, tag)):
             return tag
     return None
 

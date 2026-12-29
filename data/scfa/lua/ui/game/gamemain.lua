@@ -6,6 +6,11 @@
 -- carry the timeline itself (issue #327, /lua/ui/game/replay_timeline.lua); its own
 -- CreateUI then makes the bar, so this doesn't.
 
+-- Issue #1186: at the start of a match FAF set the shortest frame from its Frametime option, or to 100 frames a second,
+-- whatever the display could do. Frame Rate Limit alone decides now, before a match and in it.
+function AdjustFrameRate()
+end
+
 -- Issue #477: in a replay, a pause the pause button didn't ask for (FAF's desync dialog calls
 -- SessionRequestPause, so does the chat's /pause) stops only this viewer and never shows up as
 -- Sync.PausedBy, the one way the button learns of a pause. The button then showed the other state

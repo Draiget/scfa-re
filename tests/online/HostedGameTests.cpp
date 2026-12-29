@@ -128,6 +128,9 @@ TEST(
   HostedGameSpec behindRouter = spec;
   behindRouter.publicHost.clear();
   EXPECT_EQ(scfa::online::PublicAddress(behindRouter), ":27311") << "the master fills in the address";
+  HostedGameSpec ipv6 = spec;
+  ipv6.publicHost = "2001:db8::1";
+  EXPECT_EQ(scfa::online::PublicAddress(ipv6), "[2001:db8::1]:27311");
   const auto args = scfa::online::HostedServerArgs(spec, "m.lua");
   ASSERT_GE(args.size(), 10u);
   EXPECT_EQ(args[0], "--match");

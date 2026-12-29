@@ -26,8 +26,9 @@ that did not pass with its beat and notes, the games that had split live, the on
 time model that fits this run. report.md also goes to the summary of a job at GitHub.
 
 --after merges an earlier run's results under this run's. --expected lists failures that are no fault of this engine:
-such a replay gets the verdict expected-<verdict> and does not count. Fails when any other replay desynced, crashed,
-stopped early, ran out of time, could not be got ready or got no result from its shard. With --no-fail it never does:
+such a replay gets the verdict expected-<verdict> and does not count. A desync there names its "beat", the first
+mismatch, and one at another beat is new; "any" is for a game whose beat is another at each run. Fails when any other
+replay desynced, crashed, stopped early, ran out of time, could not be got ready or got no result from its shard. With --no-fail it never does:
 the report is the result, and `regressions` in report.json says what is new.)";
 
     constexpr std::array kOptions = {
@@ -104,6 +105,55 @@ the report is the result, and `regressions` in report.json says what is new.)";
         Shown(one.Get("map")),
         Left(detail, 160)
       );
+    }
+
+    /** Failure when a desync that is expected has no beat: it would hide every other desync of its game. */
+    void CheckExpected(
+      const JsonNode& expected
+    )
+    {
+      for (const auto& [id, entry] : expected.members) {
+        const JsonNode* const beat = entry.Get("beat");
+        const bool isBeat = beat != nullptr && beat->kind == JsonNode::Kind::Number && beat->number >= 0 &&
+          beat->number == std::floor(beat->number);
+        if (entry.String("verdict") == "desync" && !isBeat && entry.String("beat") != "any") {
+          throw Failure(
+            std::format(
+              "replay {} is expected to desync without its \"beat\": the first mismatch, a whole number from 0, or "
+              "\"any\" where it is another at each run",
+              id
+            )
+          );
+        }
+      }
+    }
+
+    /** Whether the failure <one> is the one that is listed. The notes of a desync at another beat name both. */
+    bool IsKnown(
+      JsonNode& one,
+      const JsonNode* listed
+    )
+    {
+      const std::string verdict = one.String("verdict");
+      if (listed == nullptr || listed->String("verdict") != verdict) {
+        return false;
+      }
+      if (verdict != "desync" || listed->String("beat") == "any") {
+        return true;
+      }
+      const JsonNode* const first = one.Get("first_beat");
+      const long long beat = WholeIn(*listed, "beat");
+      if (first != nullptr && first->kind == JsonNode::Kind::Number && first->number == static_cast<double>(beat)) {
+        return true;
+      }
+      std::vector<JsonNode> notes = {
+        online::JsonString(std::format("the known desync is at beat {}, this one at {}", beat, Shown(first)))
+      };
+      if (const JsonNode* const all = one.Get("notes"); all != nullptr) {
+        notes.append_range(all->items);
+      }
+      Set(one, "notes", online::JsonArray(std::move(notes)));
+      return false;
     }
 
     /** By id, as every list of the report is. */
@@ -240,6 +290,7 @@ the report is the result, and `regressions` in report.json says what is new.)";
     const std::string& title
   )
   {
+    CheckExpected(expected);
     // Of each replay the last result, and one for each that has none.
     std::map<long long, JsonNode> last;
     for (JsonNode& one : results) {
@@ -276,7 +327,7 @@ the report is the result, and `regressions` in report.json says what is new.)";
       std::string verdict = one.String("verdict");
       const JsonNode* const known_ = expected.Get(std::to_string(id));
       if (std::ranges::contains(kFailures, verdict)) {
-        if (known_ != nullptr && known_->String("verdict") == verdict) {
+        if (IsKnown(one, known_)) {
           // A verdict of its own, so that nothing counts it as a desync of ours.
           verdict = kExpected + verdict;
           Set(one, "verdict", online::JsonString(verdict));

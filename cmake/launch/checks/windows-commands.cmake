@@ -16,5 +16,5 @@ scfa_check_run(ctest --test-dir "${SCFA_CHECK_BUILD}" --output-on-failure --no-t
 scfa_check_run(ctest --test-dir "${SCFA_CHECK_BUILD}" --output-on-failure --no-tests=error -R "^configured$")
 scfa_check_run(ctest --test-dir "${SCFA_CHECK_BUILD}" --output-on-failure --no-tests=error -R "^clean_cache$")
 scfa_check_run(cmake --preset clang-x86-release)
-scfa_check_run(cmake --build --preset clang-x86-release --target scfa_x87_block_tests)
+scfa_check_run(cmake --build --preset clang-x86-release --target scfa_x87_block_tests scfa_difffuzz)
 scfa_check_run(ctest --test-dir build/clang-x86-release --output-on-failure --no-tests=error -R "^x87_block$")

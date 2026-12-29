@@ -46,7 +46,7 @@ namespace scfa::netlink
     )
     {
       std::lock_guard lock(mMutex);
-      if (owner.mClosed) {
+      if (owner.mClosed || mStop) {
         return;
       }
       // The placer travels with its item: Close takes both out of the queue.
@@ -79,7 +79,8 @@ namespace scfa::netlink
       });
     }
 
-    ~DelayedSender()
+    // For good, at the end of the program: what still waits is not sent.
+    void Stop()
     {
       {
         std::lock_guard lock(mMutex);
@@ -89,6 +90,11 @@ namespace scfa::netlink
       if (mThread.joinable()) {
         mThread.join();
       }
+    }
+
+    ~DelayedSender()
+    {
+      Stop();
     }
 
   private:

@@ -109,6 +109,7 @@ K.WaveColumn = 4      -- the wave's columns (units)
 
 local bar = false
 local status = false
+local ended = false
 local watcher = false
 local hidden = false
 
@@ -446,6 +447,57 @@ local function CreateStatus(parent, anchor)
             FlatPanel.SetVisible(cancel, true)
         end
     end
+
+    panel:SetShown(false)
+    return panel
+end
+
+-- Leaves the replay the way the score screen does: back to the program that started it, or to the main menu.
+local function Leave()
+    if HasCommandLineArg('/gpgnet') then
+        import('/lua/ui/dialogs/eschandler.lua').SafeQuit()
+    else
+        ExitGame()
+    end
+end
+
+-- The panel at the replay's end, in the place of the "Going to" one: nothing moves any more, which looks like a pause.
+local function CreateEnded(parent, anchor)
+    local glass = Frame.Has('card', Skin())
+    local pal = Palette()
+    local panel = FlatPanel.FlatPanel(parent, "ReplayEnded", glass)
+    LayoutHelpers.SetDimensions(panel, 380, 38)
+    LayoutHelpers.AtHorizontalCenterIn(panel, parent)
+    panel.Bottom:Set(function() return anchor.Top() - Scale(8) end)
+    panel.Depth:Set(K.BarDepth + 20)
+    if glass then
+        Frame.Attach(panel, 'card', Skin(), 0)
+    end
+
+    local title = UIUtil.CreateText(panel, "The replay has ended", 13, UIUtil.bodyFont)
+    title:SetColor(glass and 'ffffffff' or UIUtil.fontColor())
+    LayoutHelpers.AtLeftIn(title, panel, 12)
+    LayoutHelpers.AtVerticalCenterIn(title, panel)
+    title.Depth:Set(function() return panel.Depth() + 3 end)
+
+    local function Choice(text, width, onClick)
+        local button
+        if glass then
+            button = Button(panel, width, nil, nil, nil)
+            button.mLabel = Text(button, text, 10, pal.text)
+            LayoutHelpers.AtCenterIn(button.mLabel, button)
+        else
+            button = FlatTextButton(panel, text, 12)
+        end
+        LayoutHelpers.AtVerticalCenterIn(button, panel)
+        button.Depth:Set(function() return panel.Depth() + 3 end)
+        button.OnClick = onClick
+        return button
+    end
+    local leave = Choice("Leave", 58, Leave)
+    LayoutHelpers.AtRightIn(leave, panel, 8)
+    local again = Choice("Watch again", 86, function() Seek(0) end)
+    again.Right:Set(function() return leave.Left() - Scale(6) end)
 
     panel:SetShown(false)
     return panel
@@ -1344,6 +1396,7 @@ function Create(keepMoments)
     restLine.Left:Set(function() return bar.Left() + bar.Width() / 2 end)
 
     status = CreateStatus(parent, bar)
+    ended = CreateEnded(parent, bar)
 
     -- Its own control, as a hidden bar has to be able to come back.
     watcher = Group(parent, "ReplayTimelineWatcher")
@@ -1360,6 +1413,8 @@ function Create(keepMoments)
     watcher.OnFrame = function(self, delta)
         Events.Poll()
         local progress = ReplaySeekProgress()
+        -- the recording has played to its end: the bar stays and says so, until the replay is moved back
+        local over = SessionIsGameOver() and not progress
         local tick = GameTick()
         local playhead = progress and progress.targetTick or tick
         if tick > state.playedTick then
@@ -1438,7 +1493,7 @@ function Create(keepMoments)
         if type(intro) ~= 'number' then
             intro = K.ShowSeconds
         end
-        state.away = not (state.keep or intro < 0 or state.played < intro or near or inside or state.want or
+        state.away = not (over or state.keep or intro < 0 or state.played < intro or near or inside or state.want or
             progress ~= nil or scrubber:IsDragging())
 
         -- SetHidden shows every child again, so it runs only on a change, and the view's parts follow it; the engine
@@ -1552,12 +1607,17 @@ function Create(keepMoments)
         if progress then
             status:Update(progress, delta)
         end
+        ended:Fade(over and not hidden, delta, K.FadeSeconds)
     end
     bar.OnDestroy = function()
         HideCard()
         if status then
             status:Destroy()
             status = false
+        end
+        if ended then
+            ended:Destroy()
+            ended = false
         end
         if watcher then
             watcher:Destroy()
@@ -1628,6 +1688,7 @@ function ViewState()
         pin = bar.mPin and { bar.mPin.Left(), bar.mPin.Top(), bar.mPin.Right(), bar.mPin.Bottom() },
         totalRect = bar.mTotal and { bar.mTotal.Left(), bar.mTotal.Right() },
         groove = bar.mScrubber and { bar.mScrubber.Left(), bar.mScrubber.Right() },
+        ended = ended and not ended:IsHidden() or false,
         concealed = ScrubberState(), near = bar.mState.near, grid = table.concat(grid, ' ') }
 end
 

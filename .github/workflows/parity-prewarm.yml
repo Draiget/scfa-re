@@ -180,7 +180,7 @@ jobs:
         with:
           name: index-b${{ matrix.bucket }}
           path: cache/replays/index.jsonl
-          retention-days: 3
+          retention-days: 1 # a hand-over: the job `assets` joins them
 
   # The top and retail maps (stripped), the M28AI versions the ready replays need, and every
   # bucket's index in one file for `scfa_replays plan`.

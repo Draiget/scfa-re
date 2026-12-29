@@ -37,6 +37,10 @@ if [ ! -s "$unpack/scfa-re.png" ]; then
   echo "check-package: FAILED: scfa-re.png, the picture of setup's entries, is missing" >&2
   failed=1
 fi
+if [ ! -s "$unpack/scfa-ui.nx2" ]; then
+  echo "check-package: FAILED: scfa-ui.nx2, the interface's textures, is missing" >&2
+  failed=1
+fi
 for image in "${images[@]}"; do
   echo "--- $image"
   # MSYS (Git Bash) would rewrite the container paths into Windows ones.
