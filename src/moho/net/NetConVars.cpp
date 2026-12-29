@@ -142,6 +142,9 @@ namespace moho
   int32_t net_CarryInProcess = 0;
   // 1: a game's simulating program outlives a crash of the game's window and starts a new one (headless/GameWindow.h).
   int32_t net_KeepSimulating = 1;
+  // The lobby host's switch for a game that carries nobody: 1 lets every PC simulate it in a program beside its window
+  // (MakeCarryPlan, ECarryReason::OwnPrograms). Read by the host's lobby whenever a player comes or goes.
+  int32_t net_OwnPrograms = 0;
   // Issue #529: in a server game, 1 reads the link to the server and acknowledges on a thread of its own, so
   // acknowledgements don't wait for the game's frame or a view's decoding (they made the server's resends slower as
   // the game grew); 0 moves the link from the game's thread only. Read when the session connects.
@@ -461,6 +464,15 @@ namespace moho
       "simulation goes on and starts a new window, which joins the game again; 0, it ends with the window. Windows; "
       "over the lobby's links only when the engine makes them itself, not behind a launcher's adapter. Next game.",
       &net_KeepSimulating
+    );
+
+    TConVar<int32_t> gTConVar_net_OwnPrograms(
+      "net_OwnPrograms",
+      "As a lobby's host, or alone against the computer: 1 simulates a game that carries nobody in a program beside "
+      "each player's window, so it outlives a crash of the window (net_KeepSimulating); every player must run this "
+      "engine, and none may play behind a launcher's adapter. 0 (default): in the game itself. Read while the lobby "
+      "is open.",
+      &net_OwnPrograms
     );
 
     TConVar<int32_t> gTConVar_net_ServerLinkThread(

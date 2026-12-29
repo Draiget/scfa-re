@@ -57,6 +57,10 @@ When the simulation can't run in the process, the log says why and the game star
 
 The plan message comes before the host's launch on the same link, so a player's game always launches by the plan the host's game launched by.
 
+### A game that carries nobody
+
+With `net_OwnPrograms 1` the host's game also makes a plan when nobody is carried: every PC simulates, each in a program beside its window, as the simulating PCs of a game with carried players do (off by default). It is for the protection [below](#when-the-window-crashes), and works alone against the computer too. The host makes such a plan only when every player's game says that it knows one (a flag in its offer; a game from before it has none and would refuse the plan) and can simulate. A lobby on relayed links needs one thing more of each: that its simulating program can [link to the others itself](#links-of-the-programs-own). Behind a launcher's ICE adapter it can't, and a game with cheats or observers is simulated in the games themselves too.
+
 ## What the lobby shows
 
 - **The option.** Carried Players (Off, On) is a game option of the lobby, with the other options of the game. Only the host's choice counts: the host's game passes it to the engine, and the engine makes the plan. Off is the default.

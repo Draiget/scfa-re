@@ -71,6 +71,8 @@ for _, text in {
     Mark("too few PCs can simulate"),
     Mark("a player's game is linked through a relay"),
     Mark("a game with observers has no carried players yet"),
+    Mark("each in a program beside its window"),
+    Mark("a game with cheats is simulated in the game itself"),
     Mark("its players are not the ones the host's choice was made for"),
     -- why a game with carried players doesn't start
     Mark("This game was told no seat for its player in a game with carried players."),

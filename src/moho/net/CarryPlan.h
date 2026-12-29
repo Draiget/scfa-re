@@ -33,6 +33,8 @@ namespace moho
     bool canSimulate = false;           // its game can start a simulating program
     bool relayed = false;               // its lobby links run through a relay: its address there isn't its PC's
     bool overLinks = false;             // its game can send and take a game's datagrams over its lobby links
+    bool ownPrograms = false;           // its game knows a plan that carries nobody (ECarryReason::OwnPrograms)
+    bool programLinks = false;          // over the lobby links, its simulating program also links to others itself
 
     bool operator==(const SCarryOffer&) const = default;
   };
@@ -66,12 +68,17 @@ namespace moho
     std::uint32_t id = 0; // counts up with every plan the host makes
     ECarryReason reason = ECarryReason::ModeOff;
     std::vector<SCarryPlanHost> simulating;     // fastest first; empty in a plain P2P game
-    std::vector<SCarryAssignment> carried;      // by uid; empty in a plain P2P game
+    std::vector<SCarryAssignment> carried;      // by uid; empty in a plain P2P game and with OwnPrograms
     std::map<std::int32_t, std::string> tokens; // each player's token for its seat, as far as this game is told
     bool tunnel = false; // issue #720: the PCs reach each other over the lobby's links, not at addresses of their own
 
-    /** Some players are carried: the game is not a plain P2P one. */
+    /** Programs beside the games simulate it: the game is not a plain P2P one. */
     [[nodiscard]] bool Active() const noexcept
+    {
+      return !simulating.empty();
+    }
+    /** Some players are carried. */
+    [[nodiscard]] bool Carries() const noexcept
     {
       return !carried.empty();
     }
@@ -89,7 +96,8 @@ namespace moho
   /**
    * The host's plan for `players` (the host's own game among them): `ChooseCarryPlan` over what they announced, with a
    * token for every player from `makeToken`. A player that can't run the simulating program is never chosen to
-   * simulate; when that leaves too few, the game is a plain P2P one.
+   * simulate; when that leaves too few, the game is a plain P2P one. A game that carries nobody is one too, unless
+   * `rules.ownPrograms` asks for a program on every PC and every PC can do that.
    */
   [[nodiscard]] SCarryPlan MakeCarryPlan(
     std::span<const SCarryLobbyPlayer> players,

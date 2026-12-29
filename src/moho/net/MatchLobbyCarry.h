@@ -89,6 +89,7 @@ namespace moho
     std::map<std::int32_t, SCarryOffer> mOffers; // by player, as each one's game told this game
     std::vector<SCarryLobbyPlayer> mPlannedFor;  // the host: what the last plan was made from
     bool mPlannedEnabled = false;
+    bool mPlannedOwnPrograms = false;
     bool mHostChoice = false; // the host: the lobby's game option turned the mode on
     bool mPlanned = false;
     SCarryPlan mPlan;

@@ -6,6 +6,7 @@
 #include <cstdlib>
 #include <random>
 #include <set>
+#include <string_view>
 
 #include "CMessage.h"
 #include "CMessageStream.h"
@@ -16,6 +17,7 @@
 #include "MatchLobbyMsg.h"
 #include "MatchLobbyPeerFeatures.h"
 #include "NetConVars.h"
+#include "NetlinkPeers.h"
 #include "PeerFeatures.h"
 #include "SPeer.h"
 #include "lua/LuaObject.h"
@@ -84,6 +86,16 @@ namespace moho
         return static_cast<std::int32_t>(owner.GetNumber());
       }
       return owner.IsString() ? platform::ReadInt(owner.GetString()) : 0;
+    }
+
+    /** The lobby's option CheatsEnabled, read as `BuildLaunchInfo` reads it. */
+    [[nodiscard]] bool CheatsOn(
+      const LuaPlus::LuaObject& config
+    )
+    {
+      const LuaPlus::LuaObject options = config["GameOptions"];
+      const LuaPlus::LuaObject cheats = options.IsTable() ? options["CheatsEnabled"] : LuaPlus::LuaObject();
+      return cheats.IsString() && std::string_view(cheats.GetString()) == "true";
     }
 
     /** The human players of a lobby's game config; `observers` says whether it has any observer. */
@@ -161,6 +173,8 @@ namespace moho
     mOwnOffer.port = static_cast<std::uint16_t>(std::clamp(net_CarryPort, 0, 65535));
     mOwnOffer.relayed = LinksRelayed();
     mOwnOffer.overLinks = true;
+    mOwnOffer.ownPrograms = true;
+    mOwnOffer.programLinks = net_KeepSimulating != 0 && NATIVENET_GetSetup().has_value();
   }
 
   void CMatchLobbyCarry::PeerEstablished(
@@ -274,15 +288,18 @@ namespace moho
     }
     std::vector<SCarryLobbyPlayer> players = Players();
     const bool enabled = net_CarriedPlayers != 0 || mHostChoice;
-    if (mPlanned && enabled == mPlannedEnabled && players == mPlannedFor) {
+    const bool ownPrograms = net_OwnPrograms != 0;
+    if (mPlanned && enabled == mPlannedEnabled && ownPrograms == mPlannedOwnPrograms && players == mPlannedFor) {
       return;
     }
     SCarryRules rules;
     rules.enabled = enabled;
     rules.tunnel = net_CarryTunnel;
+    rules.ownPrograms = ownPrograms;
     SCarryPlan plan = MakeCarryPlan(players, rules, mPlan.id + 1u, &MakeToken);
     mPlanned = true;
     mPlannedEnabled = enabled;
+    mPlannedOwnPrograms = ownPrograms;
     mPlannedFor = std::move(players);
     for (const SPeer* const peer : mLobby.peers.owners()) {
       if (
@@ -329,7 +346,10 @@ namespace moho
   {
     // The players read it in the lobby's chat when it says something new: who simulates, that nobody is carried any
     // more, or, when the host turns the mode on or off, why every PC simulates.
-    const bool turned = (plan.reason == ECarryReason::ModeOff) != (mPlan.reason == ECarryReason::ModeOff);
+    const auto isOff = [](const SCarryPlan& one) {
+      return one.reason == ECarryReason::ModeOff || one.reason == ECarryReason::OwnPrograms;
+    };
+    const bool turned = isOff(plan) != isOff(mPlan);
     const bool said = plan.Active() || mPlan.Active() || turned;
     const bool same =
       plan.simulating == mPlan.simulating && plan.carried == mPlan.carried && plan.reason == mPlan.reason;
@@ -353,8 +373,8 @@ namespace moho
   {
     LuaPlus::LuaObject out;
     out.AssignNewTable(state, 0, 0);
-    out.SetBoolean("active", mPlan.Active());
-    out.SetBoolean("on", mPlan.reason != ECarryReason::ModeOff);
+    out.SetBoolean("active", mPlan.Carries());
+    out.SetBoolean("on", mPlan.reason != ECarryReason::ModeOff && mPlan.reason != ECarryReason::OwnPrograms);
     out.SetBoolean("overLinks", mPlan.tunnel);
     out.SetString("reason", CarryReasonText(mPlan.reason));
     const std::string text = CarryPlanText(mPlan, [](const std::int32_t uid, void* const context) {
@@ -364,7 +384,7 @@ namespace moho
     // By player id as the lobby's script holds it, a string.
     LuaPlus::LuaObject players;
     players.AssignNewTable(state, 0, 0);
-    if (mPlan.Active()) {
+    if (mPlan.Carries()) {
       for (const SCarryPlanHost& host : mPlan.simulating) {
         LuaPlus::LuaObject row;
         row.AssignNewTable(state, 0, 0);
@@ -412,6 +432,11 @@ namespace moho
     }
     if (observers) {
       why = "Every PC simulates this game: a game with observers has no carried players yet.";
+      return ECarryLaunch::Plain;
+    }
+    if (!mPlan.Carries() && CheatsOn(config)) {
+      // A simulating program refuses the commands that make and move units, which such a game is played for.
+      why = "Every PC simulates this game: a game with cheats is simulated in the game itself.";
       return ECarryLaunch::Plain;
     }
     if (humans != planned) {
