@@ -65,6 +65,7 @@ include(ScfaApplySettings)
 include(ScfaCompilerCache) # after them: it lets the compiler open the profile that they chose
 include(ScfaCodegen)
 include(ScfaMemoryFunctions)
+include(ScfaHandlerSizes)
 # Not for Android, which counts as Linux here: its NDK brings a library of its own, for the phone's processor, and nobody
 # has stripped that one.
 if(SCFA_PLATFORM_LINUX AND NOT SCFA_PLATFORM_ANDROID)
@@ -463,6 +464,7 @@ target_link_libraries(headless PRIVATE scfa_netchannel scfa_monocypher)
 target_link_libraries(headless PRIVATE scfa_sim)
 scfa_check_start_order(headless)
 scfa_check_memory_functions(headless)
+scfa_check_handler_sizes(headless)
 target_compile_definitions(headless PRIVATE SCFA_SERVER_MODE=1)
 scfa_check_nan_sign(headless)
 # Issue #529: headless as one player of a live lockstep game (`--live-match`, src/headless/LiveLockstep.cpp) links
@@ -539,6 +541,7 @@ target_link_libraries(server PRIVATE scfa_sim scfa_netchannel scfa_monocypher)
 scfa_check_nan_sign(server)
 scfa_check_start_order(server)
 scfa_check_memory_functions(server)
+scfa_check_handler_sizes(server)
 target_compile_definitions(server PRIVATE SCFA_SERVER_MODE=1)
 
 add_executable(scfa_server_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/server/SpeedWatchTests.cpp"

@@ -682,6 +682,7 @@ if(SCFA_PLATFORM_LINUX AND NOT SCFA_PLATFORM_ANDROID) # glibc's symbol versions
 endif()
 scfa_check_start_order(scfa_client)
 scfa_check_memory_functions(scfa_client)
+scfa_check_handler_sizes(scfa_client)
 
 # The interface's 32-bit picture atlas (moho/render/d3d/CD3DTextureBatcher.cpp, ren_UiRgbaAtlas), linked as the client is,
 # with no device: its pixels and UV rectangles on the CPU.
