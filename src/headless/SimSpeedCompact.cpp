@@ -5,9 +5,11 @@
 #include <algorithm>
 #include <bit>
 #include <cmath>
+#include <cstdlib>
 #include <cstring>
 #include <limits>
 #include <numeric>
+#include <sstream>
 #include <stdexcept>
 #include <type_traits>
 #include <utility>
@@ -22,21 +24,34 @@ namespace
   constexpr std::uint32_t kMaxBeats = 1'000'000u;
   constexpr std::size_t kMedianBeats = 24; // the median a client's speed comes from
   constexpr std::size_t kHeldBeats = static_cast<std::size_t>(kSimSpeedSlowBeats);
-  constexpr std::size_t kReach = kHeldBeats + kMedianBeats - 2; // beats before a beat that its held time depends on
+  // Beats before a beat that its held time rests on: the 99 before it, and the 23 before those that the oldest one's
+  // median rests on. So a stretch's times rest on up to two stretches before it, and neighbours share beats: their
+  // ranges are each true, but they aren't independent.
+  constexpr std::size_t kReach = kHeldBeats + kMedianBeats - 2;
+  static_assert(kReach == 122);
   constexpr std::size_t kSlowestGroups = 16;
   constexpr std::size_t kSlowestShare = 25; // the groups cover 1 beat in this many
   constexpr std::size_t kCollectionGroups = 24;
   constexpr double kHeapStepKb = 16.0;
   constexpr double kNoBound = std::numeric_limits<double>::infinity();
-  // Ranges are widened by this share before a question counts as answered: more than all rounding between the file, the
-  // curves and the exact calculation (each step below 1e-7), and than the 1e-9 dB in the engine's speed rule.
+  // Ranges are widened by this share before a question counts as answered. It has to be more than all rounding between
+  // a range and the exact calculation, each as a share of the time:
+  // - a reference game's ratio is a float made from a power of two; another PC's C library may give the next float;
+  // - fewer than 40 roundings of doubles: the typical curve 5, times the ratio 6, the PC's curve 6, their ratio 12, the
+  //   exact beat 7, the products with the ratio and this margin 3 and less; no term is negative, so none grows;
+  // - the engine's speed rule moves its line by 1e-9 dB, and rounds a logarithm.
+  // Together 1.2e-7. It costs 0.0000043 dB of a range's width, against 0.003 dB for a step of the file.
   constexpr double kSlack = 1.0e-6;
+  constexpr double kRounding = 0x1p-23 + 40.0 * 0x1p-53 + 1.1e-9 * 0.2302585092994046; // the last: dB to a share
+  static_assert(kSlack > 8.0 * kRounding);
 
   // ---- numbers in the file: a time is a 16-bit step on a scale of 1024 steps per doubling, 0 ms, or no bound
 
   constexpr int kStepsPerDoubling = 1024;
   constexpr int kStepOfOne = 32768;
   constexpr std::uint16_t kEndlessCode = 65535u;
+  constexpr double kOneStep = 1.001;           // more than one step up
+  constexpr double kMostRatio = 1.25 * 0x1p20; // the reference file's highest ratio is 2^20.25, its lowest 1 over it
 
   [[nodiscard]] double Decode(
     const std::uint16_t code
@@ -367,12 +382,20 @@ namespace
   )
   {
     const std::size_t beats = game.ratio.size();
-    const float maxUnits = *std::max_element(game.units.begin(), game.units.end());
-    const float minUnits = *std::min_element(game.units.begin(), game.units.end());
+    const auto real = [](const float value) {
+      return value >= 0.0f && std::isfinite(value);
+    };
     if (
-      beats < kHeldBeats || beats > kMaxBeats || !(minUnits >= 0.0f) ||
-      !(maxUnits < static_cast<float>(CellEdges().back())) || game.id.size() > 255 || game.players < 0 ||
-      game.players > 255
+      !std::all_of(game.ratio.begin(), game.ratio.end(), real) ||
+      !std::all_of(game.units.begin(), game.units.end(), real) ||
+      !std::all_of(game.heapKb.begin(), game.heapKb.end(), real)
+    ) {
+      return false;
+    }
+    const float maxUnits = *std::max_element(game.units.begin(), game.units.end());
+    if (
+      beats < kHeldBeats || beats > kMaxBeats || !(maxUnits < static_cast<float>(CellEdges().back())) ||
+      game.id.size() > 255 || game.players < 0 || game.players > 255
     ) {
       return false;
     }
@@ -456,6 +479,7 @@ namespace
     ByteReader& in,
     const std::size_t atMost,
     const std::uint32_t beats,
+    const double maxUnits,
     std::vector<SSimSpeedBeatGroup>& out
   )
   {
@@ -472,10 +496,53 @@ namespace
       group.units = in.Get<std::uint16_t>();
       group.heapKb = in.Get<std::uint16_t>() * kHeapStepKb;
       sum += group.beats;
-      if (!in.mOk || group.beats == 0u || sum > beats || code == kEndlessCode) {
+      if (
+        !in.mOk || group.beats == 0u || sum > beats || code == kEndlessCode ||
+        group.units > std::floor(maxUnits + 0.5) || (!out.empty() && group.ms > out.back().ms * kOneStep)
+      ) {
         return false;
       }
       out.push_back(group);
+    }
+    return true;
+  }
+
+  [[nodiscard]] std::size_t BeatsIn(
+    const std::vector<SSimSpeedBeatGroup>& groups
+  )
+  {
+    return std::accumulate(
+      groups.begin(), groups.end(), std::size_t{0}, [](const std::size_t sum, const SSimSpeedBeatGroup& group) {
+      return sum + group.beats;
+    }
+    );
+  }
+
+  /** Whether the numbers can be one game's: what follows from how PutGame makes them. */
+  [[nodiscard]] bool Consistent(
+    const SSimSpeedCompactGame& game
+  )
+  {
+    const std::size_t collected = BeatsIn(game.collections);
+    const std::size_t plain = game.beats - std::min<std::size_t>(collected, game.beats);
+    if (
+      plain == 0 || BeatsIn(game.slowest) != std::min(plain, std::max<std::size_t>(1, game.beats / kSlowestShare)) ||
+      (game.playedRatio != 0.0 && !(game.playedRatio >= 1.0 / kMostRatio && game.playedRatio <= kMostRatio))
+    ) {
+      return false;
+    }
+    const std::size_t lastCell = CellOf(game.maxUnits);
+    for (std::size_t k = 0; k < game.stretches.size(); ++k) {
+      const SSimSpeedStretch& s = game.stretches[k];
+      // A held time is the lowest median of 100 beats, one of them in this stretch and the rest in it or the one
+      // before.
+      const double least = k == 0 ? s.medianLow : std::min(game.stretches[k - 1].medianLow, s.medianLow);
+      if (
+        s.lastCell > lastCell || s.heldLow < least || (k == 0 && s.heldLow != least) || s.heldLow > s.medianHigh ||
+        s.heldHigh > s.medianHigh || (collected == 0 && s.medianHigh == kNoBound)
+      ) {
+        return false;
+      }
     }
     return true;
   }
@@ -524,8 +591,8 @@ namespace
       }
       game.stretches.push_back(s);
     }
-    return GetGroups(in, kSlowestGroups, game.beats, game.slowest) &&
-      GetGroups(in, kCollectionGroups, game.beats, game.collections) && !game.slowest.empty();
+    return GetGroups(in, kSlowestGroups, game.beats, game.maxUnits, game.slowest) &&
+      GetGroups(in, kCollectionGroups, game.beats, game.maxUnits, game.collections) && Consistent(game);
   }
 
   // ---- asking it
@@ -574,7 +641,7 @@ namespace
     std::array<double, kSimSpeedCompactCells> high{};
   };
 
-  /** Whether `a` takes at least as long as `b` on every beat of any game. */
+  /** Whether `a` takes at least as long as `b` on every beat of any game, as the exact calculation rounds them. */
   [[nodiscard]] bool SlowerThroughout(
     const SPc& a,
     const SPc& b
@@ -585,12 +652,17 @@ namespace
     if (gcA < gcB || perByteA < perByteB) {
       return false;
     }
+    if (a.curve.SamePieces(b.curve)) {
+      return true;
+    }
+    // Between two bends each is a straight line, so the order at the ends holds between them; the margin is for lines
+    // so near each other that rounding could put them the other way round on some beat.
     std::vector<double> units = a.curve.Knots();
     units.insert(units.end(), b.curve.Knots().begin(), b.curve.Knots().end());
     units.push_back(0.0);
     units.push_back(CellEdges().back());
     return std::all_of(units.begin(), units.end(), [&](const double u) {
-      return a.curve(u) >= b.curve(u);
+      return a.curve(u) * (1.0 - kSlack) >= b.curve(u) * (1.0 + kSlack);
     });
   }
 
@@ -767,9 +839,17 @@ namespace
     {
       const auto [base, perByte] = pc.curve.CollectionLine();
       const auto [thanBase, thanPerByte] = than.curve.CollectionLine();
-      return RatiosIn(pc, k).second * (1.0 + kSlack) <= RatiosIn(than, k).first * (1.0 - kSlack) &&
-        base + perByte * leastHeap <= thanBase + thanPerByte * leastHeap &&
-        base + perByte * mostHeap <= thanBase + thanPerByte * mostHeap;
+      if (RatiosIn(pc, k).second * (1.0 + kSlack) > RatiosIn(than, k).first * (1.0 - kSlack)) {
+        return false;
+      }
+      if (base <= thanBase && perByte <= thanPerByte) {
+        return true;
+      }
+      // A line's fixed part can be below 0, so its rounding is a share of its parts, not of their sum.
+      const double margin =
+        kSlack * (std::abs(base) + std::abs(thanBase) + (std::abs(perByte) + std::abs(thanPerByte)) * mostHeap);
+      return base + perByte * leastHeap + margin <= thanBase + thanPerByte * leastHeap &&
+        base + perByte * mostHeap + margin <= thanBase + thanPerByte * mostHeap;
     }
 
     /** Stretch `k` from the original beats, as SIMSPEED_Predict works them out. */
@@ -828,6 +908,8 @@ namespace
           }
         }
       }
+      const double leastMedian = mGame.stretches[k].medianLow * mLow[k];
+      const double mostMedian = Times(mGame.stretches[k].medianHigh, mHigh[k]);
       std::array<int, kSimSpeedCompactBeats + kHeldBeats> speeds{};
       std::size_t slowFor = 0;
       std::vector<std::size_t> candidates; // for the highest speed of the last 100 beats
@@ -847,6 +929,9 @@ namespace
         }
         if (t < begin) {
           continue;
+        }
+        if (medians[i] < leastMedian || medians[i] > mostMedian) {
+          throw std::runtime_error("the compact file doesn't hold its reference games");
         }
         ++out.beatsAt[static_cast<std::size_t>(speed - kSimSpeedMinSpeed)];
         if (t + 1 >= kHeldBeats) {
@@ -1079,6 +1164,32 @@ namespace
     std::size_t mIndex = 0;
   };
 
+  [[nodiscard]] bool SameButEstimates(
+    const SSimSpeedPrediction& a,
+    const SSimSpeedPrediction& b
+  )
+  {
+    return a.speed == b.speed && a.share == b.share && a.fromMinute == b.fromMinute && a.toMinute == b.toMinute &&
+      a.lowest == b.lowest && a.belowShare == b.belowShare && a.slowAt == b.slowAt && a.beyond == b.beyond;
+  }
+
+  [[nodiscard]] bool SameButEstimates(
+    const SSimSpeedGamePrediction& a,
+    const SSimSpeedGamePrediction& b
+  )
+  {
+    return a.games == b.games && SameButEstimates(a.game, b.game) &&
+      std::equal(
+             a.players.begin(),
+             a.players.end(),
+             b.players.begin(),
+             b.players.end(),
+             [](const SSimSpeedPrediction& x, const SSimSpeedPrediction& y) {
+      return SameButEstimates(x, y);
+    }
+      );
+  }
+
   [[nodiscard]] bool Usable(
     const SProbeCurve* const curve
   )
@@ -1114,7 +1225,9 @@ std::string scfa::headless::SIMSPEED_MakeCompact(
   file.mBytes.assign(kMagic, sizeof(kMagic));
   file.Put(kSimSpeedCompactVersion);
   file.Put(Crc(body.mBytes.data(), body.mBytes.size(), false));
-  return file.mBytes + body.mBytes;
+  file.mBytes += body.mBytes;
+  SSimSpeedCompact read;
+  return SIMSPEED_ReadCompact(file.mBytes, read) ? file.mBytes : std::string{};
 }
 
 bool scfa::headless::SIMSPEED_ReadCompact(
@@ -1186,6 +1299,35 @@ const scfa::headless::SSimSpeedReference& scfa::headless::SimSpeedOriginals::Gam
   return game;
 }
 
+bool scfa::headless::SimSpeedOriginals::SameGames(
+  const SSimSpeedCompact& compact
+) const
+{
+  if (compact.games.size() != mSpans.size()) {
+    return false;
+  }
+  for (std::size_t i = 0; i < mSpans.size(); ++i) {
+    std::istringstream line(mText.substr(mSpans[i].first, mText.find('\n', mSpans[i].first) - mSpans[i].first));
+    std::string key;
+    std::string id;
+    int players = 0;
+    int ai = 0;
+    std::string mapSize; // read as the reference file's reader does
+    int unitCap = 0;
+    int loadEvery = 0;
+    std::uint32_t beats = 0;
+    const SSimSpeedReference& head = compact.heads[i];
+    if (
+      !(line >> key >> id >> players >> ai >> mapSize >> unitCap >> loadEvery >> beats) || head.id != id ||
+      head.players != players || head.ai != (ai == 1) || head.mapSize != std::strtod(mapSize.c_str(), nullptr) ||
+      compact.games[i].beats != beats
+    ) {
+      return false;
+    }
+  }
+  return true;
+}
+
 scfa::headless::SSimSpeedHeldRange scfa::headless::SIMSPEED_HeldRange(
   const SSimSpeedCompactGame& game,
   const std::vector<const SProbeCurve*>& curves
@@ -1218,6 +1360,7 @@ scfa::headless::SSimSpeedGamePrediction scfa::headless::SIMSPEED_PredictCompact(
   const std::vector<SSimSpeedPick> picked = SIMSPEED_Pick(compact.heads, game, referenceCount);
   out.references = std::min(referenceCount, compact.heads.size());
   out.games = picked.size();
+  out.estimates = true;
   std::vector<SPc> pcs;
   std::vector<std::size_t> owners; // the curve index of each PC
   for (std::size_t i = 0; i < curves.size(); ++i) {
@@ -1325,8 +1468,10 @@ const scfa::headless::SSimSpeedCompact* scfa::headless::SimSpeedReferences::Comp
       mProblem = "the compact file is damaged or of another version";
     } else if (SIMSPEED_SourceSum(mText) != mCompact.source) {
       mProblem = "the compact file was made from other reference games";
+    } else if (mOriginals.emplace(std::move(mText)); !mOriginals->SameGames(mCompact)) {
+      mProblem = "the compact file holds other games than the reference file";
+      mText = std::string(); // mOriginals has it, for the reference games themselves
     } else {
-      mOriginals.emplace(std::move(mText));
       mText = std::string();
     }
   }
@@ -1360,6 +1505,37 @@ scfa::headless::SSimSpeedGamePrediction scfa::headless::SimSpeedReferences::Pred
     } catch (const std::runtime_error& e) {
       const std::lock_guard<std::mutex> lock(mLock);
       mProblem = e.what();
+    }
+  }
+  return SIMSPEED_Predict(Original(), curves, game);
+}
+
+std::optional<scfa::headless::SSimSpeedGamePrediction> scfa::headless::SimSpeedReferences::Exact(
+  const SSimSpeedGamePrediction& quick,
+  const std::vector<const SProbeCurve*>& curves,
+  const SSimSpeedGame& game,
+  const std::function<bool()>& stop
+)
+{
+  const auto giveUp = [this](const std::string& why) {
+    const std::lock_guard<std::mutex> lock(mLock);
+    mProblem = why;
+  };
+  if (const SSimSpeedCompact* const form = Compact(true); form != nullptr) {
+    SSimSpeedPicked picked;
+    picked.games = SIMSPEED_Pick(form->heads, game, 10);
+    picked.references = std::min<std::size_t>(10, form->heads.size());
+    picked.game = [this](const std::size_t index) -> const SSimSpeedReference& {
+      return mOriginals->Game(index);
+    };
+    try {
+      std::optional<SSimSpeedGamePrediction> exact = SIMSPEED_PredictPicked(picked, curves, game, stop);
+      if (exact && !SameButEstimates(quick, *exact)) {
+        giveUp("the compact file answered otherwise than its reference games");
+      }
+      return exact;
+    } catch (const std::runtime_error& e) {
+      giveUp(e.what());
     }
   }
   return SIMSPEED_Predict(Original(), curves, game);

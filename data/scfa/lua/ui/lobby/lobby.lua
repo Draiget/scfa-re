@@ -1878,7 +1878,7 @@ end
 --- Engine addition (issue #779): the sim speed replaces FAF's CPU score in this screen and in ours
 --- (/scfa/modules/lua/ui/lobby/simspeed.lua). FAF's CPUBenchmark message carries this PC's value as Result and its probe
 --- curve as Curve; the host passes every curve on as Curves, as it passes the values on as Benchmarks. The slot shows
---- the estimated speed the game runs at, or the range it can drop through ("-1..+0"), over a bar that fills with the
+--- the estimated middle speed of the game, or the range it can drop through ("-1..+0"), over a bar that fills with the
 --- share of reference games that keep the speed, and its tooltip says how likely, when and for how long it drops. The
 --- benchmark button measures again. FAF's Lua benchmark never runs. Without the probe (another engine), nothing here
 --- changes.
@@ -1904,11 +1904,12 @@ do
                     WARN('scfa-re lobby sim speed: ' .. tostring(result))
                 end
                 -- The engine works the prediction out on its own thread: the slots show "..." and refresh once it is
-                -- ready.
-                if prediction and prediction.pending and not watching then
+                -- ready, and once more when figures that were estimates at first are exact.
+                if prediction and (prediction.pending or prediction.finishing) and not watching then
                     watching = true
+                    local finishing = prediction.finishing
                     ForkThread(function()
-                        while SimSpeed.Busy() do
+                        while SimSpeed.Busy(finishing) do
                             WaitSeconds(0.2)
                         end
                         watching = false

@@ -1974,8 +1974,8 @@ Strings = {
     ['Your lobby is still open.'] = '你的大厅仍然打开着。',
 
     -- In-game, glass, replay, lobby options, and engine LOC strings
-    [' (around minute %d)'] = '（约第 %d 分钟）',
-    [' (minute %d to %d)'] = '（第 %d 至 %d 分钟）',
+    [' (first slowdown around minute %d)'] = '（首次变慢约在第 %d 分钟）',
+    [' (first slowdown in minute %d to %d)'] = '（首次变慢在第 %d 至 %d 分钟）',
     [' and '] = ' 和 ',
     ['%d of %d set'] = '已设置 %d / %d',
     ['%d yes · %d no · %d to answer'] = '%d 同意 · %d 反对 · %d 待回应',
@@ -2088,7 +2088,7 @@ Strings = {
     ['Esc keeps the old one'] = '按 Esc 保留原按键',
     ['Estimate: %s for the whole game.'] = '估算：全程 %s。',
     ['Estimate: %s, at times down to %s.'] = '估算：%s，有时可能降至 %s。',
-    ['Estimate: %s, dropping as low as %s %s; below +0 for about %d%% of the game.'] = '估算：%s，最低可能降至 %s%s；约 %d%% 的对局时间低于 +0。',
+    ['Estimate: %s, dropping as low as %s; below +0 for about %d%% of the game, starting %s.'] = '估算：%s，最低可能降至 %s；约 %d%% 的对局时间低于 +0，始于%s。',
     ['Estimate: %s; below +0 for about %d%% of the game, starting %s.'] = '估算：%s；约 %d%% 的对局时间低于 +0，始于%s。',
     ['Every PC simulates the game, as in the original game.'] = '与原版游戏一样，由每台电脑各自模拟。',
     ['Every player has the normal income.'] = '所有玩家均保持正常收入。',

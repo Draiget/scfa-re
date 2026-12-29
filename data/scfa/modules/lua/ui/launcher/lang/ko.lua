@@ -1974,8 +1974,8 @@ Strings = {
     ['Your lobby is still open.'] = '로비는 여전히 열려 있습니다.',
 
     -- In-game, glass, replay, lobby options, and engine LOC strings
-    [' (around minute %d)'] = ' (%d분경)',
-    [' (minute %d to %d)'] = ' (%d~%d분)',
+    [' (first slowdown around minute %d)'] = ' (첫 속도 저하: %d분경)',
+    [' (first slowdown in minute %d to %d)'] = ' (첫 속도 저하: %d~%d분)',
     [' and '] = ' 및 ',
     ['%d of %d set'] = '%d / %d 설정됨',
     ['%d yes · %d no · %d to answer'] = '찬성 %d · 반대 %d · 미응답 %d',
@@ -2088,7 +2088,7 @@ Strings = {
     ['Esc keeps the old one'] = 'Esc는 기존 값 유지',
     ['Estimate: %s for the whole game.'] = '추정치: 게임 내내 %s.',
     ['Estimate: %s, at times down to %s.'] = '추정치: %s, 일시적으로 %s까지 저하.',
-    ['Estimate: %s, dropping as low as %s %s; below +0 for about %d%% of the game.'] = '추정치: %s, 최저 %s(%s)까지 저하. 게임의 약 %d%% 동안 +0 미만.',
+    ['Estimate: %s, dropping as low as %s; below +0 for about %d%% of the game, starting %s.'] = '추정치: %s, 최저 %s까지 저하. 게임의 약 %d%% 동안 +0 미만(시작: %s).',
     ['Estimate: %s; below +0 for about %d%% of the game, starting %s.'] = '추정치: %s. 게임의 약 %d%% 동안 +0 미만(시작: %s).',
     ['Every PC simulates the game, as in the original game.'] = '기존 게임처럼 모든 PC가 게임을 시뮬레이션합니다.',
     ['Every player has the normal income.'] = '모든 플레이어의 수입이 기본값입니다.',

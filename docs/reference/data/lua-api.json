@@ -22794,14 +22794,18 @@
    "state": "user",
    "class": null,
    "name": "ScfaSimSpeed_Busy",
-   "help": "bool ScfaSimSpeed_Busy() - a sim-speed prediction is being made; ask ScfaSimSpeed_Predict again when it is done.",
+   "help": "bool, bool ScfaSimSpeed_Busy() - a sim-speed prediction is being made; and one is being made or finished. Ask ScfaSimSpeed_Predict again when it is done.",
    "origin": "scfa-re",
    "since": "2026.12.005",
    "arguments": [],
    "returns": [
     {
      "type": "boolean",
-     "text": "true while a prediction is being made"
+     "text": "true while a prediction is still to come, but not while only its estimates are being replaced"
+    },
+    {
+     "type": "boolean",
+     "text": "true while anything is being worked out, the exact figures included"
     }
    ],
    "signature": "notes",
@@ -22842,7 +22846,7 @@
    "returns": [
     {
      "type": "table",
-     "text": "the prediction; nil without reference games"
+     "text": "the prediction, or `pending` while it is being made; `estimates` is true while its `throughput` and `p99` are only near the exact ones (`ui_SimSpeedCompact`), and `finishing` while those are still to come; nil without reference games"
     }
    ],
    "signature": "notes",

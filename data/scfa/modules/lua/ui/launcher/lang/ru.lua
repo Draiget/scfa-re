@@ -2152,8 +2152,8 @@ Strings = {
     ['Your lobby is still open.'] = 'Ваше лобби всё ещё открыто.',
 
     -- In-game, glass, replay, lobby options, and engine LOC strings
-    [' (around minute %d)'] = ' (около %d-й минуты)',
-    [' (minute %d to %d)'] = ' (с %d-й по %d-ю минуту)',
+    [' (first slowdown around minute %d)'] = ' (первое замедление около %d-й минуты)',
+    [' (first slowdown in minute %d to %d)'] = ' (первое замедление между %d-й и %d-й минутой)',
     [' and '] = ' и ',
     ['%d of %d set'] = 'задано %d из %d',
     ['%d yes · %d no · %d to answer'] = '%d за · %d против · %d не ответили',
@@ -2266,7 +2266,7 @@ Strings = {
     ['Esc keeps the old one'] = 'Esc — оставить прежнюю',
     ['Estimate: %s for the whole game.'] = 'Оценка: %s всю игру.',
     ['Estimate: %s, at times down to %s.'] = 'Оценка: %s, временами до %s.',
-    ['Estimate: %s, dropping as low as %s %s; below +0 for about %d%% of the game.'] = 'Оценка: %s, с просадками до %s %s; ниже +0 около %d%% игры.',
+    ['Estimate: %s, dropping as low as %s; below +0 for about %d%% of the game, starting %s.'] = 'Оценка: %s, с просадками до %s; ниже +0 около %d%% игры, начиная %s.',
     ['Estimate: %s; below +0 for about %d%% of the game, starting %s.'] = 'Оценка: %s; ниже +0 около %d%% игры, начиная %s.',
     ['Every PC simulates the game, as in the original game.'] = 'Каждый ПК симулирует игру, как в оригинальной игре.',
     ['Every player has the normal income.'] = 'У всех игроков обычный доход.',

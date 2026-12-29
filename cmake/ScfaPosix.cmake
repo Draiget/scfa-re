@@ -918,6 +918,7 @@ set_tests_properties(keyframe_file PROPERTIES LABELS "Sim")
 add_executable(scfa_sim_speed_predict_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/SimSpeedPredictTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/sim/SimSpeedCompactTests.cpp" "${PROJECT_SOURCE_DIR}/src/headless/SimSpeedCompact.cpp"
   "${PROJECT_SOURCE_DIR}/tests/sim/SimSpeedReportTests.cpp" "${PROJECT_SOURCE_DIR}/src/headless/SimSpeedReport.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/sim/SimSpeedWorkerTests.cpp" "${PROJECT_SOURCE_DIR}/src/headless/SimSpeedWorker.cpp"
   "${PROJECT_SOURCE_DIR}/src/headless/SimSpeedPredict.cpp" "${PROJECT_SOURCE_DIR}/src/headless/SimProbeCurve.cpp")
 target_compile_definitions(scfa_sim_speed_predict_tests PRIVATE SCFA_SIMSPEED_DATA="${PROJECT_SOURCE_DIR}/data/scfa/simspeed")
 target_link_libraries(scfa_sim_speed_predict_tests PRIVATE scfa_sim gtest_main)

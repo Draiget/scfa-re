@@ -1985,8 +1985,8 @@ Strings = {
     ['Your lobby is still open.'] = 'Tu sala sigue abierta.',
 
     -- In-game, glass, replay, lobby options, and engine LOC strings
-    [' (around minute %d)'] = ' (alrededor del minuto %d)',
-    [' (minute %d to %d)'] = ' (del minuto %d al %d)',
+    [' (first slowdown around minute %d)'] = ' (primera ralentización alrededor del minuto %d)',
+    [' (first slowdown in minute %d to %d)'] = ' (primera ralentización entre los minutos %d y %d)',
     [' and '] = ' y ',
     ['%d of %d set'] = '%d de %d definido',
     ['%d yes · %d no · %d to answer'] = '%d sí · %d no · %d por responder',
@@ -2099,7 +2099,7 @@ Strings = {
     ['Esc keeps the old one'] = 'Esc mantiene la anterior',
     ['Estimate: %s for the whole game.'] = 'Estimación: %s para toda la partida.',
     ['Estimate: %s, at times down to %s.'] = 'Estimación: %s, a veces bajando a %s.',
-    ['Estimate: %s, dropping as low as %s %s; below +0 for about %d%% of the game.'] = 'Estimación: %s, bajando hasta %s %s; por debajo de +0 durante aprox. %d%% de la partida.',
+    ['Estimate: %s, dropping as low as %s; below +0 for about %d%% of the game, starting %s.'] = 'Estimación: %s, bajando hasta %s; por debajo de +0 durante aprox. %d%% de la partida, desde %s.',
     ['Estimate: %s; below +0 for about %d%% of the game, starting %s.'] = 'Estimación: %s; por debajo de +0 durante aprox. %d%% de la partida, desde %s.',
     ['Every PC simulates the game, as in the original game.'] = 'Cada PC simula la partida, como en el juego original.',
     ['Every player has the normal income.'] = 'Todos los jugadores tienen los ingresos normales.',

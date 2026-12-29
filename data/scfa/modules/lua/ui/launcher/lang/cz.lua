@@ -1988,8 +1988,8 @@ Strings = {
     ['Your lobby is still open.'] = 'Vaše lobby je stále otevřené.',
 
     -- In-game, glass, replay, lobby options, and engine LOC strings
-    [' (around minute %d)'] = ' (kolem %d. minuty)',
-    [' (minute %d to %d)'] = ' (%d. až %d. minuta)',
+    [' (first slowdown around minute %d)'] = ' (první zpomalení kolem %d. minuty)',
+    [' (first slowdown in minute %d to %d)'] = ' (první zpomalení mezi %d. a %d. minutou)',
     [' and '] = ' a ',
     ['%d of %d set'] = '%d z %d nastaveno',
     ['%d yes · %d no · %d to answer'] = '%d ano · %d ne · %d zbývá',
@@ -2102,7 +2102,7 @@ Strings = {
     ['Esc keeps the old one'] = 'Esc ponechá původní',
     ['Estimate: %s for the whole game.'] = 'Odhad: %s po celou hru.',
     ['Estimate: %s, at times down to %s.'] = 'Odhad: %s, občas pokles až na %s.',
-    ['Estimate: %s, dropping as low as %s %s; below +0 for about %d%% of the game.'] = 'Odhad: %s, s poklesem až na %s %s; pod +0 přibližně %d%% hry.',
+    ['Estimate: %s, dropping as low as %s; below +0 for about %d%% of the game, starting %s.'] = 'Odhad: %s, s poklesem až na %s; pod +0 přibližně %d%% hry, od %s.',
     ['Estimate: %s; below +0 for about %d%% of the game, starting %s.'] = 'Odhad: %s; pod +0 přibližně %d%% hry, od %s.',
     ['Every PC simulates the game, as in the original game.'] = 'Hru simuluje každé PC, jako v původní hře.',
     ['Every player has the normal income.'] = 'Všichni hráči mají běžný příjem.',
