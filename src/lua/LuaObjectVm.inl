@@ -1348,8 +1348,7 @@ retentry: // resuming: the frame is already set up
           ReportMissingUpvalue(*cl, pc - 1, true);
           break;
         }
-        *cl->upvals[upIndex]->v = *ra;
-        LuaGcBarrierValue(L, valtogco(cl->upvals[upIndex]), *ra); // Added in our engine implementation
+        LuaSetUpvalue(L, cl->upvals[upIndex], *ra);
         break;
       }
 
@@ -1834,9 +1833,8 @@ retentry: // resuming: the frame is already set up
           const int index = LuaGetArgB(*pc);
           closure->l.upvals[up] =
             (LuaGetOpcode(*pc) == kOpGetUpval) ? cl->upvals[index] : luaF_findupval(L, base + index);
-          LuaGcBarrierObject(
-            L, valtogco(closure), valtogco(closure->l.upvals[up])
-          ); // Added in our engine implementation
+          // Added in our engine implementation
+          LuaGcBarrierNewFunction(L, valtogco(closure), valtogco(closure->l.upvals[up]));
         }
 
         ra->tt = static_cast<int>(closure->l.tt);
@@ -3167,6 +3165,14 @@ extern "C" void LuaTableFirstWrite(
   gc_update::NoteWritten(table); // lua_GcUpdate
 }
 
+/// Added in our engine implementation (lua_GcUpdate): LuaRuntimeTypes.h. A call of its own, as most stores are none.
+extern "C++" [[gnu::noinline]] void LuaContainerWritten(
+  const GCObject* const object
+) noexcept
+{
+  gc_update::NoteWritten(object);
+}
+
 /**
  * Allocates a C closure sized for `nelems` upvalues, links it for collection, and records the upvalue count. The
  * function pointer itself is filled in by the caller.
@@ -3939,8 +3945,7 @@ LuaObject& LuaObject::operator=(
 
   if (m_state) {
     MOHO_ASSERT_NOT_SIM_WORKER("LuaObject used-object list");
-    *m_prev = m_next;
-    m_next->m_prev = m_prev;
+    lua::object_links::Unlink(*this);
     m_object.tt = LUA_TNIL;
   }
 
@@ -3964,8 +3969,7 @@ LuaObject& LuaObject::operator=(
 {
   if (m_state) {
     MOHO_ASSERT_NOT_SIM_WORKER("LuaObject used-object list");
-    *m_prev = m_next;
-    m_next->m_prev = m_prev;
+    lua::object_links::Unlink(*this);
     m_object.tt = LUA_TNIL;
   }
 
@@ -3982,8 +3986,7 @@ LuaObject::~LuaObject()
 {
   if (m_state) {
     MOHO_ASSERT_NOT_SIM_WORKER("LuaObject used-object list");
-    *m_prev = m_next;
-    m_next->m_prev = m_prev;
+    lua::object_links::Unlink(*this);
     m_object.tt = LUA_TNIL;
   }
 }

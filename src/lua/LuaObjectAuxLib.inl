@@ -865,6 +865,7 @@ const char* lua_tostring(
   }
 
   const char* result = nullptr;
+  LuaNoteUpvalueWritten(state, idx); // Added in our engine implementation
   if (luaV_tostring(state, object) != 0) {
     result = static_cast<const TString*>(object->value.p)->str;
   }

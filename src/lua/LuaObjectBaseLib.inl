@@ -951,8 +951,7 @@ void RebindToState(
   }
 
   if (object.m_state) {
-    *object.m_prev = object.m_next;
-    object.m_next->m_prev = object.m_prev;
+    lua::object_links::Unlink(object);
     object.m_object.tt = LUA_TNIL;
   }
 

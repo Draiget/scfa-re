@@ -6,6 +6,7 @@
 #include <array>
 #include <bit>
 #include <chrono>
+#include <unordered_map>
 #include <unordered_set>
 #include <vector>
 #include <thread>
@@ -45,6 +46,7 @@
 #include "LuaGcLinkLog.h"
 #include "LuaMemAccounting.h"
 #include "LuaNumberText.h"
+#include "LuaObjectLinks.h"
 #include "platform/NanSign.h"
 #include "platform/ProcessUsage.h"
 #include "platform/SpinPause.h"

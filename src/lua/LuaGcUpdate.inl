@@ -11,20 +11,21 @@
  * - a mark bit per object, set for what the last collection kept through a reference;
  * - the edge lists: every strong reference a marked container held when it was last read (its default metatable left
  *   out, as that is a root);
- * - per object, its parent (the container or root it was marked through) and its count (how often it stands in the
- *   lists of marked containers);
+ * - per object, its parent (the container or root it was marked through), its count (how often it stands in the lists
+ *   of marked containers) and whether a LuaObject names it;
  * - the three object lists as arrays, the weak tables, and the slots `t[k] = nil` emptied whose key is an object.
  *
  * One collection:
- * 1. Containers that may have changed are read again: tables and userdata the write hooks reported, and always every
- *    thread, function, upvalue and prototype. Only the edges that differ from the old list change a count. A child
- *    whose edge to its parent is gone loses its parent; so do the children of roots that are gone and what was held for
- *    a finalizer.
+ * 1. Containers that may have changed are read again: what the write hooks reported, every thread, and the functions
+ *    that named an upvalue still open. Only the edges that differ from the old list change a count. A child whose edge
+ *    to its parent is gone loses its parent; so do the children of roots that are gone and what was held for a
+ *    finalizer. Of the LuaObjects only the new ones are read, those before `sMarker` in their list; the others tell
+ *    when their value goes (LuaObjectLinks.h).
  * 2. What hangs below such a child loses its mark, and its list leaves the counts. A parent is always marked before its
  *    child, so parents never form a ring, and everything still marked hangs on a chain of references that exist now.
  *    Call that set K.
- * 3. An unmarked object with a count is named by K, so it is marked again. Those are found first, all of them, against
- *    K's counts alone; only then does marking go on from them and from the roots.
+ * 3. An unmarked object with a count, or that a LuaObject names, is marked again. Those are found first, all of
+ *    them, against K's counts alone; only then does marking go on from them and from the roots.
  * 4. The weak-table clears, the userdata set aside and their marks, as the shipped mark orders them. After both
  * markings `KeepDroppedValues` asks for locals of dropped coroutines that functions use.
  * 5. The sweep asks only what lost its mark, what is new and what its header kept: everything else is marked, and stays
@@ -229,18 +230,18 @@ namespace gc_update
   ) Participant
   {
     Vector<Bits> gray;
-    Vector<Bits> lost;           // children without a parent
-    Vector<Bits> undecided;      // lost their mark (edges)
-    Vector<Named> named;         // new edges to something unmarked
-    Vector<Named> rescued;       // of those two, what K names
-    Vector<Bits> unknown;        // marked with kParentUnknown
-    Vector<Bits> recent;         // containers marked in this collection
-    Vector<Bits> objectChildren; // marked through a LuaObject
+    Vector<Bits> lost;      // children without a parent
+    Vector<Bits> undecided; // lost their mark (edges)
+    Vector<Named> named;    // new edges to something unmarked
+    Vector<Named> rescued;  // of those two, what K names
+    Vector<Bits> unknown;   // marked with kParentUnknown
+    Vector<Bits> recent;    // containers marked in this collection
+    Vector<Bits> twice;     // named by one more LuaObject
     Vector<Bits> staticChildren;
     Vector<Bits> held;
-    Vector<Bits> functions;   // functions, upvalues and prototypes read for the first time
-    Vector<Bits> weakWritten; // weak tables a clear took a strong edge from
-    Vector<Bits> shrink;      // threads whose stack is to be trimmed
+    Vector<Bits> functions;                                          // functions that name an open upvalue
+    Vector<Bits> weakWritten;                                        // weak tables a clear took a strong edge from
+    Vector<Bits> shrink;                                             // threads whose stack is to be trimmed
     std::array<Vector<Bits>, sweep_boundaries::kListCount> suspects; // unmarked, by the list they are on
     Vector<Bits> strings;                                            // the same, strings
     Vector<Bits> byHeader;
@@ -295,10 +296,11 @@ namespace gc_update
   bool sSweeping = false; // a sweep that did not reach its end leaves it set: the arrays are not the lists
   std::uint64_t sEpoch = 0;
 
-  std::uint64_t* sMarks = nullptr;   // kRangeBits bits each
-  std::uint64_t* sWritten = nullptr; // reported by the hooks since the last collection
-  std::uint64_t* sMode = nullptr;    // tables that serve as a metatable
-  std::uint64_t* sNew = nullptr;     // the background job's: containers marked in the last collection
+  std::uint64_t* sMarks = nullptr;    // kRangeBits bits each
+  std::uint64_t* sWritten = nullptr;  // reported by the hooks since the last collection
+  std::uint64_t* sMode = nullptr;     // tables that serve as a metatable
+  std::uint64_t* sNew = nullptr;      // the background job's: containers marked in the last collection
+  std::uint64_t* sByObject = nullptr; // what a LuaObject names
   std::size_t sWordsUsed = 0;
   std::atomic<std::size_t> sChunksReady{0};  // of the side tables, from the first one: in memory
   std::atomic<std::size_t> sChunksWanted{0}; // what the heap needs, and some more
@@ -331,7 +333,9 @@ namespace gc_update
   [[clang::no_destroy]] Vector<Bits> sUnknown; // what the background job has to find a parent for
   [[clang::no_destroy]] Vector<Bits> sRecent;
   [[clang::no_destroy]] Vector<Bits> sFunctions;
-  [[clang::no_destroy]] Vector<Bits> sObjectChildren;
+  [[clang::no_destroy]] Vector<Bits> sGone; // what LuaObjects named that have gone since the last collection
+  [[clang::no_destroy]] std::unordered_map<Bits, std::uint32_t> sTwice; // how many more LuaObjects name it; few
+  std::mutex sTwiceLock;
   [[clang::no_destroy]] Vector<Bits> sStaticChildren;
   [[clang::no_destroy]] Vector<lua_State*> sDropped; // threads without a mark that have open upvalues
   [[clang::no_destroy]] Vector<Bits> sKeptOfDropped; // their upvalues and values marked by this collection
@@ -344,6 +348,9 @@ namespace gc_update
   Ref sMainList = kNoList;                           // the main thread's edges: it is walked, but not marked
   Table* sDefaultMetatables[2] = {nullptr, nullptr}; // a table's and a userdata's
   std::array<LuaObject*, kSentinels> sSentinels{};   // empty LuaObjects that split the root state's list
+  LuaObject* sMarker = nullptr;                      // one more: what stands before it is new
+  std::atomic<const LuaState*> sObjectsOf{nullptr};  // the root state whose LuaObjects are signed; only compared
+  std::atomic<const bool*> sCollector{nullptr};      // the thread that signed them, as its `sActive`; only compared
   // LuaGcUpdateGetStats
   std::atomic<long> sCollections{0};
   std::atomic<long> sFullMarks{0};
@@ -1056,9 +1063,11 @@ namespace gc_update
       return; // a root of its own, with sMainList
     }
     Entry& entry = EntryOf(bits);
-    const auto claim = [&p, bits](const Bits edge) {
+    bool open = false;
+    const auto claim = [&p, &open, bits](const Bits edge) {
       p.counts.Add(edge, 1);
       (void)Claim(p, edge, bits);
+      open = open || ((edge & kEdgeUpvalue) != 0u && !Marked(edge));
     };
     if (entry.list != kNoList) {
       EachEdge(entry.list, claim);
@@ -1069,10 +1078,11 @@ namespace gc_update
       if (object->u.metatable == nullptr || object->u.metatable == sDefaultMetatables[1]) {
         return; // its one reference is a root
       }
-    } else if (type != LUA_TTABLE && type != LUA_TTHREAD) {
-      p.functions.push_back(bits);
     }
     entry.list = ReadContainer(g, p, object, claim);
+    if (open) {
+      p.functions.push_back(bits); // no store tells when the upvalue closes
+    }
     if (type == LUA_TTHREAD) {
       ClearThreadTail(p, &object->th);
     }
@@ -1311,6 +1321,7 @@ namespace gc_update
     std::size_t undecided = 0;
     std::size_t rescued = 0;
     std::size_t written = 0;
+    std::size_t gone = 0;  // LuaObjects read before
     std::size_t fresh = 0; // new objects the sweep split
     std::size_t walked = 0;
     std::size_t freed = 0;
@@ -1522,12 +1533,17 @@ namespace gc_update
     const Bits bits = lua::PointerBits(object);
     const Ref old = list;
     ListWriter writer(p, object->gch.tt == LUA_TTHREAD ? bits | 1u : bits);
+    bool open = false;
     ReadInto(g, p, object, [&](const Bits edge) {
       writer.Add(edge);
       if ((edge & kEdgeUpvalue) != 0u && !Marked(edge)) {
         p.named.push_back(Named{edge, bits}); // open at the last collection, perhaps closed since
+        open = true;
       }
     });
+    if (open) {
+      p.functions.push_back(bits);
+    }
     if (writer.TakeBackIfSame(old)) {
       return;
     }
@@ -1536,11 +1552,13 @@ namespace gc_update
     DropList(old);
   }
 
-  /// Whether a function, upvalue or prototype still has exactly the edges of its list.
+  /// Whether a function, upvalue or prototype still has exactly the edges of its list. `open(edge)`: an upvalue without
+  /// a mark.
+  template <class Open>
   [[nodiscard]] bool SameEdges(
-    Participant& p,
     GCObject* const object,
-    Ref list
+    Ref list,
+    Open&& open
   )
   {
     std::uint32_t at = 0;
@@ -1553,7 +1571,7 @@ namespace gc_update
       same = same && list > kEmptyList && ListAt(list)[kListHeader + at] == edge;
       ++at;
       if ((edge & kEdgeUpvalue) != 0u && !Marked(edge)) {
-        p.named.push_back(Named{edge, lua::PointerBits(object)}); // see Reread
+        open(edge);
       }
     });
     if (!same) {
@@ -1690,6 +1708,14 @@ namespace gc_update
     Reread(g, p, object, EntryOf(bits).list);
   }
 
+  /// Whether the write hooks reported `bits` since the last collection (its slots may be gone).
+  [[nodiscard]] inline bool WasWritten(
+    const Bits bits
+  ) noexcept
+  {
+    return TestBit(sWritten, IndexOf(bits));
+  }
+
   // ---- the root state's LuaObjects
 
   [[nodiscard]] LuaState* RootStateOf(
@@ -1698,6 +1724,19 @@ namespace gc_update
   {
     auto* const root = static_cast<LuaState*>(g->mainthread->stateUserData);
     return g->userGCFunction != nullptr && root != nullptr && root == root->m_rootState ? root : nullptr;
+  }
+
+  /// Another back link; the sign stays.
+  void SetBackLink(
+    LuaObject& object,
+    LuaObject** const link
+  ) noexcept
+  {
+    const bool isSigned = lua::object_links::IsSigned(object);
+    object.m_prev = link;
+    if (isSigned) {
+      lua::object_links::Sign(object);
+    }
   }
 
   void LinkSentinel(
@@ -1709,7 +1748,7 @@ namespace gc_update
     sentinel->m_next = next;
     sentinel->m_prev = link;
     *link = sentinel;
-    next->m_prev = &sentinel->m_next;
+    SetBackLink(*next, &sentinel->m_next);
   }
 
   void UnlinkSentinel(
@@ -1717,8 +1756,9 @@ namespace gc_update
   ) noexcept
   {
     if (sentinel->m_state != nullptr) {
-      *sentinel->m_prev = sentinel->m_next;
-      sentinel->m_next->m_prev = sentinel->m_prev;
+      LuaObject** const link = lua::object_links::BackLink(*sentinel);
+      *link = sentinel->m_next;
+      SetBackLink(*sentinel->m_next, link);
       sentinel->m_next = nullptr;
       sentinel->m_prev = nullptr;
       sentinel->m_state = nullptr;
@@ -1734,7 +1774,68 @@ namespace gc_update
     }
   }
 
-  /// The list of LuaObjects cut at the sentinels, walked in pieces.
+  /// Leaves the marker and the sentinels in another state's list, which may be another thread's by now, for that state
+  /// to reset when it closes. They are few: a process has one sim, and heaps collected in turn never get here.
+  void LeaveObjectsOfAnother(
+    const LuaState* const root
+  ) noexcept
+  {
+    if (root != sObjectsOf.load(std::memory_order_relaxed)) {
+      sSentinels.fill(nullptr);
+      sMarker = nullptr;
+    }
+  }
+
+  /// lua::object_links::UnlinkSigned. Only the collecting thread writes the list: another one, or no room for the list,
+  /// leaves the kept data unknown. A collection of another heap may miss that, as it keeps nothing of this one.
+  void NoteObjectGone(
+    const LuaObject& object
+  ) noexcept
+  {
+    if (!sValid.load(std::memory_order_relaxed) || object.m_state != sObjectsOf.load(std::memory_order_relaxed)) {
+      return;
+    }
+    if (sCollector.load(std::memory_order_relaxed) != &sActive) {
+      Invalidate();
+      return;
+    }
+    if (const Bits edge = EdgeOf(object.m_object); edge != 0u) {
+      try {
+        sGone.push_back(edge);
+      } catch (const std::bad_alloc&) {
+        sValid.store(false, std::memory_order_relaxed);
+      }
+    }
+  }
+
+  /// A second LuaObject that names something is rare: those are counted in a table of their own, one thread at a time.
+  void CountTwice()
+  {
+    for (Participant& p : sParticipants) {
+      for (const Bits object : p.twice) {
+        ++sTwice[object];
+      }
+      p.twice.clear();
+    }
+  }
+
+  /// Whether another LuaObject still names what one that has gone named.
+  [[nodiscard]] bool StillNamed(
+    const Bits object
+  )
+  {
+    if (const auto more = sTwice.find(object); more != sTwice.end()) {
+      const std::lock_guard lock(sTwiceLock);
+      if (more->second != 0u) {
+        --more->second;
+        return true;
+      }
+    }
+    ClearBit(sByObject, IndexOf(object));
+    return false;
+  }
+
+  /// The list of LuaObjects, or the new ones of it, cut at the sentinels and walked in pieces.
   struct RootWalk
   {
     LuaState* root = nullptr;
@@ -1749,11 +1850,14 @@ namespace gc_update
     Vector<Piece> pieces;
     static constexpr std::size_t kNoted = 128u;
 
+    /// `onlyNew`: what stands before `sMarker`.
     void Plan(
-      const global_State* const g
+      const global_State* const g,
+      const bool onlyNew
     )
     {
       root = RootStateOf(g);
+      LeaveObjectsOfAnother(root);
       for (Piece& piece : pieces) {
         piece.edges.clear();
         piece.every.clear();
@@ -1761,6 +1865,12 @@ namespace gc_update
       }
       if (root == nullptr) {
         pieces.clear();
+        return;
+      }
+      if (onlyNew) {
+        pieces.resize(1u);
+        pieces.front().first = root->m_headObject.m_next;
+        pieces.front().stop = sMarker;
         return;
       }
       // The sentinels still in this list, in list order (sSentinels is kept so).
@@ -1782,19 +1892,49 @@ namespace gc_update
     }
 
     void Run(
+      Participant& p,
       const std::size_t index
     )
     {
       Piece& piece = pieces[index];
       for (LuaObject* node = piece.first; node != piece.stop; node = node->m_next) {
-        __builtin_prefetch(node->m_next);
+        __builtin_prefetch(node->m_next, 1);
         if (const Bits edge = EdgeOf(node->m_object); edge != 0u) {
           piece.edges.push_back(edge);
+          if (!SetBit(sByObject, IndexOf(edge))) {
+            p.twice.push_back(edge & kAddress);
+          }
         }
+        lua::object_links::Sign(*node);
         if (++piece.nodes % kNoted == 0u) {
           piece.every.push_back(node);
         }
       }
+    }
+
+    [[nodiscard]] std::size_t Nodes() const noexcept
+    {
+      std::size_t nodes = 0;
+      for (const Piece& piece : pieces) {
+        nodes += piece.nodes;
+      }
+      return nodes;
+    }
+
+    /// The next LuaObject stands before `sMarker`.
+    void PlaceMarker()
+    {
+      sObjectsOf.store(root, std::memory_order_relaxed);
+      sCollector.store(&sActive, std::memory_order_relaxed);
+      if (root == nullptr) {
+        return;
+      }
+      if (sMarker == nullptr) {
+        sMarker = new LuaObject(); // never deleted, as the sentinels
+      }
+      UnlinkSentinel(sMarker);
+      sMarker->m_state = root;
+      LinkSentinel(sMarker, &root->m_headObject.m_next);
     }
 
     /// Places the sentinels evenly again when the longest piece has grown to twice its share.
@@ -2749,6 +2889,7 @@ namespace gc_update
   {
     GiveBack(sMode, kRangeBits / 8u);
     GiveBack(sNew, kRangeBits / 8u);
+    GiveBack(sByObject, kRangeBits / 8u);
   }
 
   [[nodiscard]] bool AllocateTables()
@@ -2768,7 +2909,11 @@ namespace gc_update
     }
     sMode = TakeMemory<std::uint64_t>(kRangeBits / 8u);
     sNew = TakeMemory<std::uint64_t>(kRangeBits / 8u);
-    if (sMarks == nullptr || sWritten == nullptr || sMode == nullptr || sNew == nullptr || sWrittenList == nullptr) {
+    sByObject = TakeMemory<std::uint64_t>(kRangeBits / 8u);
+    if (
+      sMarks == nullptr || sWritten == nullptr || sMode == nullptr || sNew == nullptr || sByObject == nullptr ||
+      sWrittenList == nullptr
+    ) {
       GiveBackTables();
       return false;
     }
@@ -2830,7 +2975,7 @@ namespace gc_update
       (visit(vectors), ...);
     };
     const auto participant = [&](Participant& p) {
-      each(p.gray, p.lost, p.undecided, p.named, p.rescued, p.unknown, p.recent, p.objectChildren, p.staticChildren);
+      each(p.gray, p.lost, p.undecided, p.named, p.rescued, p.unknown, p.recent, p.twice, p.staticChildren);
       each(p.held, p.functions, p.weakWritten, p.shrink, p.strings, p.byHeader, p.weak, p.weakKept, p.weakKeys);
       each(p.weakLater, p.modes, p.removed, p.removedKept, p.dying, p.leaving, p.added, p.before, p.after);
       for (Vector<Bits>& suspects : p.suspects) {
@@ -2853,8 +2998,8 @@ namespace gc_update
     for (RootWalk::Piece& piece : sRootWalk.pieces) {
       each(piece.edges, piece.every);
     }
-    // Not `sAside`: the sim's thread reads it (`AskAhead`) while this one gives the others back.
-    each(sUndecided, sUnknown, sRecent, sFunctions, sObjectChildren, sStaticChildren, sKeptOfDropped, sHeld);
+    // Not `sAside` and `sGone`: the sim's thread uses them while this one gives the others back.
+    each(sUndecided, sUnknown, sRecent, sFunctions, sStaticChildren, sKeptOfDropped, sHeld);
     each(sWeak, sModes, sRemoved, sStringsByHeader, sStringSuspects, sPool);
   }
 
@@ -2937,7 +3082,7 @@ namespace gc_update
       ((kept = std::remove_reference_t<decltype(kept)>()), ...); // `= {}` would keep a vector's memory
     };
     empty(sFreeSegments, sParticipants, sTidier, sKept, sStringsByHeader, sStringSuspects, sSuspects, sUndecided);
-    empty(sUnknown, sRecent, sFunctions, sObjectChildren, sStaticChildren, sAside, sHeld, sWeak, sModes, sRemoved);
+    empty(sUnknown, sRecent, sFunctions, sGone, sTwice, sStaticChildren, sAside, sHeld, sWeak, sModes, sRemoved);
     empty(sPool, sRootWalk, sSweepParts, sGathered, sGatherMore);
     for (ListView& view : sViews) {
       empty(view.fresh);
@@ -2980,7 +3125,7 @@ namespace gc_update
       }
     });
     sChunksWritten = sChunksUsed;
-    for (std::uint64_t* const words : {sMode, sNew}) {
+    for (std::uint64_t* const words : {sMode, sNew, sByObject}) {
       std::memset(words, 0, sWordsUsed * sizeof(std::uint64_t));
     }
     // Another heap's hook may be at its own objects' bits, and set one of them when these marks were that heap's: the
@@ -3006,7 +3151,8 @@ namespace gc_update
     sUnknown.clear();
     sRecent.clear();
     sFunctions.clear();
-    sObjectChildren.clear();
+    sGone.clear();
+    sTwice.clear();
     sStaticChildren.clear();
     sHeld.clear();
     sWeak.clear();
@@ -3067,7 +3213,7 @@ namespace gc_update
     for (KeptList& kept : sKept) {
       kept.asked = kept.slots.size();
     }
-    sRootWalk.Plan(g);
+    sRootWalk.Plan(g, true);
 
     // The fixed roots.
     EachStaticRoot(now, [](const Bits edge) {
@@ -3096,17 +3242,11 @@ namespace gc_update
     Counter held{sHeld.size(), 1024u, {}};
     Counter unknown{sUnknown.size(), 1024u, {}};
     BigTables big;
-    const std::size_t work =
-      now.written * 4u + sFunctions.size() + threads.size() * 8u + sObjectChildren.size() + sHeld.size();
+    const std::size_t work = now.written * 4u + sFunctions.size() + threads.size() * 8u + sGone.size() + sHeld.size();
     ForAll(now, work, [&](Participant& p) {
       // The long pieces of work first, so that no thread is left with one at the end.
-      pieces.Run([](const std::size_t index) {
-        sRootWalk.Run(index);
-        for (const Bits edge : sRootWalk.pieces[index].edges) {
-          if (Entry& entry = EntryOf(edge); LoadParent(entry) == kParentObject) {
-            StoreParent(entry, kParentObject | kSeen);
-          }
-        }
+      pieces.Run([&p](const std::size_t index) {
+        sRootWalk.Run(p, index);
       });
       threadNext.Run([&](const std::size_t index) {
         if (index == threads.size()) {
@@ -3128,9 +3268,19 @@ namespace gc_update
         if (index + 8u < sFunctions.size()) {
           __builtin_prefetch(ObjectOf(sFunctions[index + 8u]));
         }
-        GCObject* const object = ObjectOf(sFunctions[index]);
-        if (Ref& list = EntryOf(sFunctions[index]).list; !SameEdges(p, object, list)) {
-          Reread(g, p, object, list);
+        const Bits bits = sFunctions[index];
+        if (WasWritten(bits)) {
+          return; // read with the written ones
+        }
+        bool open = false;
+        const bool same = SameEdges(ObjectOf(bits), EntryOf(bits).list, [&](const Bits edge) {
+          p.named.push_back(Named{edge, bits}); // see Reread
+          open = true;
+        });
+        if (!same) {
+          Reread(g, p, ObjectOf(bits), EntryOf(bits).list);
+        } else if (open) {
+          p.functions.push_back(bits);
         }
       });
       const auto orphan = [&p](const Bits edge, const Bits parent) {
@@ -3150,6 +3300,9 @@ namespace gc_update
     });
     sHeld.clear();
     sUnknown.clear();
+    sFunctions.clear(); // those with an open upvalue are in the participants' lists
+    CountTwice();
+    now.gone = sGone.size();
     now.Lap("reread");
     for (const Participant& p : sParticipants) {
       if (p.modeChanged) {
@@ -3158,21 +3311,23 @@ namespace gc_update
     }
 
     // Step 2: a child without a parent takes the mark from all below it.
-    Counter objectChildren{sObjectChildren.size(), 1024u, {}};
+    Counter gone{sGone.size(), 256u, {}}; // after the new LuaObjects are known: one may name the same
     Shared shared;
     shared.Fill(&Participant::lost);
-    const std::size_t below = sObjectChildren.size() + shared.pool.size() * 8u;
+    const std::size_t below = sGone.size() * 2u + shared.pool.size() * 8u;
     while (shared.NextRound()) {
       ForAll(now, shared.Work(below), [&](Participant& p) {
-        objectChildren.Run([&](const std::size_t index) {
-          Entry& entry = EntryOf(sObjectChildren[index]);
-          const Bits parent = LoadParent(entry);
-          if (parent == (kParentObject | kSeen)) {
-            StoreParent(entry, kParentObject);
-            p.objectChildren.push_back(sObjectChildren[index]);
-          } else if (parent == kParentObject) {
+        gone.Run([&](const std::size_t index) {
+          if (index + 8u < sGone.size()) {
+            __builtin_prefetch(&EntryOf(sGone[index + 8u]), 1);
+          }
+          const Bits edge = sGone[index];
+          if (StillNamed(edge & kAddress)) {
+            return;
+          }
+          if (Entry& entry = EntryOf(edge); LoadParent(entry) == kParentObject) {
             StoreParent(entry, kParentNone);
-            p.lost.push_back(sObjectChildren[index]);
+            p.lost.push_back(edge);
           }
         });
         Participate(p, p.lost, shared, [](Participant&) {
@@ -3195,8 +3350,10 @@ namespace gc_update
         p.counts.Flush();
       });
     }
-    sObjectChildren.clear();
-    Gather(sObjectChildren, &Participant::objectChildren);
+    sGone.clear();
+    std::erase_if(sTwice, [](const auto& more) {
+      return more.second == 0u;
+    });
     Gather(sUndecided, &Participant::undecided);
     now.undecided = sUndecided.size();
     now.Lap("take back");
@@ -3218,14 +3375,18 @@ namespace gc_update
       Counter namedNext{named.size(), 256u, {}};
       ForAll(now, sUndecided.size() + named.size(), [&](Participant& p) {
         const auto ask = [&p, mainBits](const Bits edge, const Bits owner) {
-          if (Marked(edge) || EntryOf(edge).count == 0u) {
+          if (Marked(edge)) {
+            return;
+          }
+          const bool byObject = TestBit(sByObject, IndexOf(edge));
+          if (!byObject && EntryOf(edge).count == 0u) {
             return;
           }
           if ((edge & kEdgeUpvalue) != 0u && ObjectOf(edge)->gch.marked != 0u) {
             return; // open
           }
           const bool known = owner != 0u && (owner == mainBits || Marked(owner));
-          p.rescued.push_back(Named{edge, known ? owner : kParentUnknown});
+          p.rescued.push_back(Named{edge, known ? owner : byObject ? kParentObject : kParentUnknown});
         };
         lostNext.Run([&](const std::size_t index) {
           if (index + 16u < sUndecided.size()) {
@@ -3248,7 +3409,7 @@ namespace gc_update
         (void)Claim(first, edge, mainBits);
       });
       ClearThreadTail(first, &object->th);
-      sRootWalk.Plan(g);
+      sRootWalk.Plan(g, false);
     }
 
     Participant& first = sParticipants[0];
@@ -3268,12 +3429,10 @@ namespace gc_update
       std::size_t end = 0;
       if (pieces.Take(begin, end)) { // first: a root is a parent that needs no search
         if (now.full != nullptr) {
-          sRootWalk.Run(begin);
+          sRootWalk.Run(p, begin);
         }
         for (const Bits edge : sRootWalk.pieces[begin].edges) {
-          if (Claim(p, edge, kParentObject)) {
-            p.objectChildren.push_back(edge);
-          }
+          (void)Claim(p, edge, kParentObject);
         }
         return true;
       }
@@ -3287,7 +3446,11 @@ namespace gc_update
       }
       return false;
     });
-    sRootWalk.Balance();
+    if (now.full != nullptr) {
+      CountTwice();
+      sRootWalk.Balance();
+    }
+    sRootWalk.PlaceMarker();
     now.Lap("mark");
   }
 
@@ -3856,14 +4019,6 @@ namespace gc_update
     }
   }
 
-  /// Whether the write hooks reported `bits` since the last collection (its slots may be gone).
-  [[nodiscard]] inline bool WasWritten(
-    const Bits bits
-  ) noexcept
-  {
-    return TestBit(sWritten, IndexOf(bits));
-  }
-
   /// Tables of many slots to clear, in ranges for whoever has time.
   class WeakRanges
   {
@@ -4152,7 +4307,6 @@ namespace gc_update
     std::erase_if(sModes, [](const WeakTable& mode) {
       return !Marked(mode.table);
     });
-    Gather(sObjectChildren, &Participant::objectChildren);
     Gather(sStaticChildren, &Participant::staticChildren);
     Gather(sHeld, &Participant::held);
     Gather(sUnknown, &Participant::unknown);
@@ -4311,6 +4465,11 @@ namespace gc_update
       sDefaultMetatables[0] != DefaultTableMetatable(g) || sDefaultMetatables[1] != DefaultUserdataMetatable(g)
     ) {
       unknown = "default metatable";
+    } else if (
+      const LuaState* const root = RootStateOf(g); root != sObjectsOf.load(std::memory_order_relaxed) ||
+      (root != nullptr && (sMarker == nullptr || sMarker->m_state != root))
+    ) {
+      unknown = "another list of LuaObjects";
     }
     sSweeping = false;
     sLinkedElsewhere = lua::gc_log::gLinkedElsewhere.exchange(false, std::memory_order_relaxed);
@@ -4484,7 +4643,8 @@ namespace gc_update
     }
     using namespace sweep_boundaries;
     scfa::Logf(
-      "[LUAGC-V] n=%ld fresh=%zu freed=%zu coroutines=%zu written=%zu undecided=%zu rescued=%zu searched=%zu "
+      "[LUAGC-V] n=%ld fresh=%zu freed=%zu coroutines=%zu written=%zu newObjects=%zu gone=%zu twice=%zu undecided=%zu "
+      "rescued=%zu searched=%zu "
       "walked=%zu functions=%zu "
       "weak=%zu removed=%zu segments=%u free=%zu words=%zu dropped=%zu entriesMB=%zu listsMB=%zu arraysMB=%zu "
       "bitsMB=%zu vectorsMB=%zu givebacks=%zu "
@@ -4494,6 +4654,9 @@ namespace gc_update
       now.freed,
       now.freedThreads,
       now.written,
+      sRootWalk.Nodes(),
+      now.gone,
+      sTwice.size(),
       now.undecided,
       now.rescued,
       sUnknown.size(),
@@ -4697,6 +4860,49 @@ namespace gc_update
       }
     }
 
+    // What no store reported: the lists of functions, prototypes and upvalues against the objects, and what the
+    // LuaObjects name against `sByObject` and `sTwice`.
+    std::size_t unreported = 0;
+    for (GCObject* object = g->rootgc; object != nullptr; object = object->gch.next) {
+      const Bits bits = lua::PointerBits(object);
+      if (object->gch.tt != LUA_TTABLE && Marked(bits) && !WasWritten(bits)) {
+        unreported += SameEdges(object, EntryOf(bits).list, [](Bits) {}) ? 0u : 1u;
+      }
+    }
+    std::unordered_map<Bits, std::uint32_t> named;
+    if (LuaState* const root = RootStateOf(g); root != nullptr) {
+      const LuaObject* const tail = reinterpret_cast<const LuaObject*>(&root->m_tailObject);
+      for (const LuaObject* node = sMarker; node != tail; node = node->m_next) { // the older ones: finalizers made new
+        if (const Bits edge = EdgeOf(node->m_object); edge != 0u) {
+          ++named[edge & kAddress];
+        }
+      }
+      for (const Bits edge : sGone) {
+        ++named[edge & kAddress];
+      }
+    }
+    std::size_t misnamed = 0;
+    for (const auto& [object, times] : named) {
+      const auto more = sTwice.find(object);
+      misnamed +=
+        TestBit(sByObject, IndexOf(object)) && times == 1u + (more != sTwice.end() ? more->second : 0u) ? 0u : 1u;
+    }
+    std::size_t byObject = 0;
+    for (std::size_t word = 0; word < sWordsUsed; ++word) {
+      byObject += static_cast<std::size_t>(std::popcount(sByObject[word]));
+    }
+    if (unreported != 0u || misnamed != 0u || byObject != named.size()) {
+      scfa::Warnf(
+        "[GCCHECK] lua_GcUpdate: %zu functions, prototypes or upvalues changed unreported; LuaObjects name %zu "
+        "objects, "
+        "%zu noted, %zu another number of times",
+        unreported,
+        named.size(),
+        byObject,
+        misnamed
+      );
+    }
+
     Vector<std::uint32_t> counts(sWordsUsed * 64u);
     std::size_t strangers = 0; // lists of what isn't marked
     for (std::uint32_t segment = 1; segment < sSegmentCount; ++segment) {
@@ -4755,6 +4961,10 @@ namespace gc_update
     const GCObject*
   ) noexcept
   {}
+  inline void NoteObjectGone(
+    const LuaObject&
+  ) noexcept
+  {}
   inline void Invalidate() noexcept {}
   inline void ObjectsGoUnseen(
     const global_State*
@@ -4793,6 +5003,15 @@ namespace gc_update
   {}
 #endif
 } // namespace gc_update
+
+[[gnu::noinline]] void lua::object_links::UnlinkSigned(
+  LuaObject& object
+) noexcept
+{
+  gc_update::NoteObjectGone(object);
+  *BackLink(object) = object.m_next;
+  object.m_next->m_prev = object.m_prev; // with the sign
+}
 
 moho::SLuaGcUpdateStats moho::LuaGcUpdateGetStats() noexcept
 {

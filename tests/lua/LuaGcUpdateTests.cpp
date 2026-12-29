@@ -2789,6 +2789,469 @@ namespace
     EXPECT_EQ(Stats().failures, 0);
   }
 
+  // A LuaObject read by one collection and changed before the next: what it named goes, what it names now stays.
+  TEST_F(
+    LuaGcUpdate,
+    EveryWayToChangeALuaObjectIsSeen
+  )
+  {
+    struct Way
+    {
+      const char* name;
+      bool keeps; // it names the table `fresh` afterwards
+      std::function<void(LuaState&, LuaObject&)> change;
+    };
+    const Way ways[] = {
+      {"AssignNil",
+       false,
+       [](LuaState& state, LuaObject& object) {
+      object.AssignNil(&state);
+    }},
+      {"AssignInteger",
+       false,
+       [](LuaState& state, LuaObject& object) {
+      object.AssignInteger(&state, 3);
+    }},
+      {"AssignNumber",
+       false,
+       [](LuaState& state, LuaObject& object) {
+      object.AssignNumber(&state, 3.5);
+    }},
+      {"AssignBoolean",
+       false,
+       [](LuaState& state, LuaObject& object) {
+      object.AssignBoolean(&state, true);
+    }},
+      {"AssignString",
+       false,
+       [](LuaState& state, LuaObject& object) {
+      object.AssignString(&state, "a text that nobody else has");
+    }},
+      {"AssignString of null",
+       false,
+       [](LuaState& state, LuaObject& object) {
+      object.AssignString(&state, nullptr);
+    }},
+      {"AssignLightUserData",
+       false,
+       [](LuaState& state, LuaObject& object) {
+      object.AssignLightUserData(&state, &state);
+    }},
+      {"AssignNewTable",
+       false,
+       [](LuaState& state, LuaObject& object) {
+      object.AssignNewTable(&state, 0, 0);
+    }},
+      {"AssignNewUserData",
+       false,
+       [](LuaState& state, LuaObject& object) {
+      (void)object.AssignNewUserData(&state, &CountedType::Instance());
+    }},
+      {"AssignThread",
+       false,
+       [](LuaState& state, LuaObject& object) {
+      LuaState thread(&state);
+      object.AssignThread(&thread);
+    }},
+      {"AssignTObject",
+       true,
+       [](LuaState& state, LuaObject& object) {
+      LuaObject fresh = state.GetGlobal("fresh");
+      object.AssignTObject(&state, &fresh.m_object);
+    }},
+      {"operator=",
+       true,
+       [](LuaState& state, LuaObject& object) {
+      object = state.GetGlobal("fresh");
+    }},
+      {"a stack object",
+       true,
+       [](LuaState& state, LuaObject& object) {
+      lua_State* const lua = state.GetCState();
+      lua_getglobal(lua, "fresh");
+      object = LuaPlus::LuaStackObject(&state, -1);
+      lua_settop(lua, -2);
+    }},
+      {"Reset",
+       false,
+       [](LuaState&, LuaObject& object) {
+      object.Reset();
+    }},
+      {"gone and made again", true, [](LuaState& state, LuaObject& object) {
+      object.~LuaObject();
+      new (&object) LuaObject(state.GetGlobal("fresh"));
+    }}
+    };
+    EXPECT_EQ(
+      Compared([&](LuaState& state) {
+      Run(state, "watch = setmetatable({}, { __mode = 'v' })");
+      for (const Way& way : ways) {
+        SCOPED_TRACE(way.name);
+        for (const bool second : {false, true}) { // whether another LuaObject names the old value too
+          Run(state, "old = { inner = {} } watch.old = old.inner fresh = { inner = {} } watch.fresh = fresh.inner");
+          LuaObject object = state.GetGlobal("old");
+          LuaObject other = second ? object : LuaObject();
+          Run(state, "old = nil collectgarbage() collectgarbage()");
+          Run(state, "assert(watch.old)");
+          way.change(state, object);
+          Run(state, "fresh = nil collectgarbage()");
+          Run(state, second ? "assert(watch.old)" : "assert(watch.old == nil)");
+          Run(state, way.keeps ? "assert(watch.fresh)" : "assert(watch.fresh == nil)");
+          if (object.m_state != nullptr && object.m_object.tt == LUA_TSTRING) {
+            EXPECT_STREQ(object.GetString(), "a text that nobody else has");
+          }
+          other = LuaObject();
+          Run(state, "collectgarbage() assert(watch.old == nil)");
+          Run(state, way.keeps ? "assert(watch.fresh)" : "");
+        }
+      }
+    }),
+      0
+    ) << first;
+    EXPECT_EQ(Stats().checked, Stats().collections);
+    EXPECT_EQ(Stats().fullMarks, 1);
+  }
+
+  // A number becomes a text in the LuaObject itself: `ToString` and `ToStrLen` store the new text there.
+  TEST_F(
+    LuaGcUpdate,
+    ANumberThatBecomesATextInALuaObjectIsKept
+  )
+  {
+    EXPECT_EQ(
+      Compared([](LuaState& state) {
+      LuaObject first;
+      LuaObject second;
+      first.AssignNumber(&state, 123456.0);
+      second.AssignNumber(&state, 654321.0);
+      Run(state, "collectgarbage() collectgarbage()");
+      EXPECT_STREQ(first.ToString(), "123456");
+      EXPECT_EQ(second.ToStrLen(), 6);
+      Run(state, "collectgarbage() for i = 1, 2000 do local s = 'x' .. i end collectgarbage()");
+      EXPECT_STREQ(first.GetString(), "123456");
+      EXPECT_STREQ(second.GetString(), "654321");
+    }),
+      0
+    ) << first;
+    EXPECT_EQ(Stats().checked, Stats().collections);
+  }
+
+  // Many LuaObjects come, go, move and share values between two collections.
+  TEST_F(
+    LuaGcUpdate,
+    LuaObjectsInAnyOrderKeepWhatTheyName
+  )
+  {
+    EXPECT_EQ(
+      Compared([](LuaState& state) {
+      Run(state, "all = {} for i = 1, 300 do all[i] = { i, { i } } end");
+      std::vector<std::unique_ptr<LuaObject>> held(500);
+      unsigned seed = 7;
+      const auto random = [&seed](const unsigned below) {
+        seed = seed * 1103515245u + 12345u;
+        return (seed >> 8) % below;
+      };
+      for (int round = 0; round < 60; ++round) {
+        for (int change = 0; change < 150; ++change) {
+          std::unique_ptr<LuaObject>& slot = held[random(500u)];
+          const std::unique_ptr<LuaObject>& other = held[random(500u)];
+          switch (random(5u)) {
+          case 0:
+            slot.reset();
+            break;
+          case 1:
+            slot = other != nullptr ? std::make_unique<LuaObject>(*other) : nullptr;
+            break;
+          case 2:
+            if (slot != nullptr && other != nullptr) {
+              *slot = *other;
+            }
+            break;
+          case 3:
+            if (slot != nullptr) {
+              slot->AssignInteger(&state, change);
+            }
+            break;
+          default:
+            slot = std::make_unique<LuaObject>(state.GetGlobal("all")[static_cast<int>(random(300u)) + 1]);
+          }
+        }
+        Run(
+          state, "for i = 1, 300, " + std::to_string(round % 7 + 2) + " do all[i] = { i, { i } } end collectgarbage()"
+        );
+        for (const std::unique_ptr<LuaObject>& object : held) {
+          if (object != nullptr && object->IsTable()) {
+            EXPECT_EQ((*object)[2][1].GetInteger(), (*object)[1].GetInteger());
+          }
+        }
+      }
+    }),
+      0
+    ) << first;
+    EXPECT_EQ(Stats().checked, Stats().collections);
+    EXPECT_LE(Stats().fullMarks, 1);
+  }
+
+  /// The list of `state`'s LuaObjects.
+  std::vector<const LuaObject*> ObjectsOf(
+    const LuaState& state
+  )
+  {
+    std::vector<const LuaObject*> list;
+    for (const LuaObject* node = state.m_headObject.m_next; node->m_next != nullptr; node = node->m_next) {
+      list.push_back(node);
+    }
+    return list;
+  }
+
+  // The kept marks stay the larger heap's, so nothing new comes into either list, however often the two take turns.
+  TEST_F(
+    LuaGcUpdate,
+    TwoHeapsInTurnKeepTheirListsOfLuaObjects
+  )
+  {
+    EXPECT_EQ(
+      Compared([this](LuaState& state) {
+      LuaState second(LuaState::LIB_BASE);
+      std::vector<LuaObject> held(20000);
+      for (std::size_t index = 0; index < held.size(); ++index) {
+        held[index].AssignNewTable(index % 2u == 0u ? &state : &second, 0, 0);
+      }
+      Run(second, "for i = 1, 3 do collectgarbage() end");
+      Run(state, "large = {} for i = 1, 20000 do large[i] = { i } end for i = 1, 3 do collectgarbage() end");
+      const std::vector<const LuaObject*> before = ObjectsOf(state);
+      const std::vector<const LuaObject*> beforeSecond = ObjectsOf(second);
+      const long marks = Stats().fullMarks;
+      for (int turn = 0; turn < 50; ++turn) {
+        Run(second, "collectgarbage()");
+        Run(state, "collectgarbage()");
+      }
+      EXPECT_TRUE(ObjectsOf(state) == before);
+      EXPECT_TRUE(ObjectsOf(second) == beforeSecond);
+      EXPECT_EQ(Stats().fullMarks, marks);
+    }),
+      0
+    ) << first;
+  }
+
+  // The other state may be in use on a thread of its own by then: nothing is taken out of its list of LuaObjects,
+  // neither the marker nor what splits a long list.
+  TEST_F(
+    LuaGcUpdate,
+    AnotherStatesLuaObjectsStayAsTheyAre
+  )
+  {
+    EXPECT_EQ(
+      Compared([](LuaState& state) {
+      LuaState second(LuaState::LIB_BASE);
+      std::vector<LuaObject> held(20000);
+      for (std::size_t index = 0; index < held.size(); ++index) {
+        held[index].AssignNewTable(index % 2u == 0u ? &state : &second, 0, 0);
+      }
+      Run(second, "for i = 1, 10 do collectgarbage() end");
+      const std::vector<const LuaObject*> before = ObjectsOf(second);
+      EXPECT_GT(before.size(), held.size() / 2u + 1u); // the marker and the others are in it
+      Run(state, "for i = 1, 10 do collectgarbage() end");
+      EXPECT_GT(ObjectsOf(state).size(), held.size() / 2u + 1u);
+      EXPECT_TRUE(ObjectsOf(second) == before);
+      Run(second, "for i = 1, 10 do collectgarbage() end");
+      held.clear();
+      Run(second, "for i = 1, 10 do collectgarbage() end");
+      Run(state, "for i = 1, 10 do collectgarbage() end");
+    }),
+      0
+    ) << first;
+    EXPECT_EQ(Stats().fullMarks, 4); // each time the kept marks change hands
+    EXPECT_EQ(Stats().failures, 0);
+  }
+
+  /// Runs `use(second, held)` and then closes `second` on another thread, while this one, which collected `second`
+  /// before, collects `state`. The two share only relaxed atomics up to then: the race build must see each write to the
+  /// same word.
+  template <class Run, class Use>
+  void UseCollectedStateElsewhere(
+    LuaState& state,
+    Run&& run,
+    Use&& use
+  )
+  {
+    run(state, "all = {} for i = 1, 20000 do all[i] = { i } end");
+    for (int round = 0; round < 3; ++round) {
+      auto second = std::make_unique<LuaState>(LuaState::LIB_BASE);
+      std::vector<LuaObject> held(4000);
+      for (LuaObject& object : held) {
+        object.AssignNewTable(second.get(), 0, 0);
+      }
+      run(*second, "for i = 1, 10 do collectgarbage() end"); // the kept marks are this one's
+      std::atomic<bool> used{false};
+      std::atomic<bool> collected{false};
+      std::thread other([&] {
+        use(held);
+        used.store(true, std::memory_order_relaxed);
+        while (!collected.load(std::memory_order_relaxed)) {
+          std::this_thread::yield();
+        }
+        second.reset();
+      });
+      while (!used.load(std::memory_order_relaxed)) {
+        std::this_thread::yield();
+      }
+      run(state, "for i = 1, 4 do all[i] = { i } collectgarbage() end");
+      collected.store(true, std::memory_order_relaxed);
+      run(state, "for i = 1, 20 do all[i] = { i } collectgarbage() end");
+      other.join();
+    }
+  }
+
+  // The collection leaves the list of the other state's LuaObjects alone, where that thread puts one in front.
+  TEST_F(
+    LuaGcUpdate,
+    ACollectedStatesListIsAnotherThreads
+  )
+  {
+    EXPECT_EQ(
+      Compared([](LuaState& state) {
+      UseCollectedStateElsewhere(state, Run, [](std::vector<LuaObject>& held) {
+        const LuaObject added(held[2000]);
+      });
+    }),
+      0
+    ) << first;
+    EXPECT_GE(Stats().fullMarks, 6);
+    EXPECT_EQ(Stats().failures, 0);
+  }
+
+  // That thread tells no collection what its LuaObjects named.
+  TEST_F(
+    LuaGcUpdate,
+    ACollectedStatesObjectsGoOnAnotherThread
+  )
+  {
+    EXPECT_EQ(
+      Compared([](LuaState& state) {
+      UseCollectedStateElsewhere(state, Run, [](std::vector<LuaObject>& held) {
+        for (std::size_t index = 1000; index < 3000; ++index) {
+          held[index].Reset();
+        }
+      });
+    }),
+      0
+    ) << first;
+    EXPECT_GE(Stats().fullMarks, 6);
+    EXPECT_EQ(Stats().failures, 0);
+  }
+
+  // Another thread than the one that collected lets LuaObjects go: what they named is not listed, so the next
+  // collection marks everything.
+  TEST_F(
+    LuaGcUpdate,
+    WhatAnotherThreadLetsGoIsMarkedInFull
+  )
+  {
+    EXPECT_EQ(
+      Compared([this](LuaState& state) {
+      std::vector<LuaObject> held(300);
+      for (LuaObject& object : held) {
+        object.AssignNewTable(&state, 0, 0);
+      }
+      Run(state, "collectgarbage() collectgarbage() collectgarbage()");
+      const long marks = Stats().fullMarks;
+      std::thread([&held] {
+        for (std::size_t index = 0; index < held.size(); index += 2u) {
+          held[index].Reset();
+        }
+      }).join();
+      Run(state, "collectgarbage() collectgarbage()");
+      EXPECT_EQ(Stats().fullMarks, marks + 1);
+      for (std::size_t index = 1; index < held.size(); index += 4u) {
+        held[index].Reset();
+      }
+      Run(state, "collectgarbage()");
+      EXPECT_EQ(Stats().fullMarks, marks + 1);
+    }),
+      0
+    ) << first;
+  }
+
+  /// A C function whose upvalue is a number until `lua_tostring` or `lua_strlen` makes a text of it, in place.
+  template <class Convert>
+  void PushNumberKeeper(
+    lua_State* const lua,
+    const double number,
+    const char* const name,
+    Convert
+  )
+  {
+    lua_pushnumber(lua, number);
+    lua_pushcclosure(lua, [](lua_State* const L) {
+      Convert{}(L);
+      lua_pushvalue(L, lua_upvalueindex(1));
+      return 1;
+    }, 1);
+    lua_setglobal(lua, name);
+  }
+
+  // `lua_tostring` and `lua_strlen` store the text into a C function's upvalue, which no barrier sees.
+  TEST_F(
+    LuaGcUpdate,
+    ANumberThatBecomesATextInAnUpvalueIsKept
+  )
+  {
+    EXPECT_EQ(
+      Compared([](LuaState& state) {
+      lua_State* const lua = state.GetCState();
+      PushNumberKeeper(lua, 123456.0, "byText", [](lua_State* const L) {
+        (void)lua_tostring(L, lua_upvalueindex(1));
+      });
+      PushNumberKeeper(lua, 654321.0, "byLength", [](lua_State* const L) {
+        (void)lua_strlen(L, lua_upvalueindex(1));
+      });
+      Run(state, "collectgarbage() collectgarbage()");
+      Run(state, "byText() byLength()");
+      Run(state, "collectgarbage() for i = 1, 2000 do local s = 'x' .. i end collectgarbage()");
+      Run(state, "local text = byText() assert(type(text) == 'string' and text == '123' .. '456')");
+      Run(state, "local text = byLength() assert(type(text) == 'string' and text == '654' .. '321')");
+    }),
+      0
+    ) << first;
+    EXPECT_EQ(Stats().checked, Stats().collections);
+  }
+
+  // The function is not written when its upvalue closes, and the value moves from the coroutine's stack into it.
+  TEST_F(
+    LuaGcUpdate,
+    AnUpvalueThatClosesLaterIsFollowed
+  )
+  {
+    EXPECT_EQ(
+      Compared([](LuaState& state) {
+      Run(state, R"(
+        gets = {} threads = {}
+        for i = 1, 40 do
+          local n = i -- the loop's own variable is one for all
+          threads[i] = coroutine.create(function()
+            local value = { { n } }
+            gets[i] = function() return value end
+            for r = 1, math.mod(n, 5) + 1 do coroutine.yield() end
+            value = { { -n } }
+          end)
+          coroutine.resume(threads[i])
+        end
+        for r = 1, 8 do
+          collectgarbage()
+          for i = 1, 40 do coroutine.resume(threads[i]) end
+          if r == 4 then for i = 1, 40, 3 do threads[i] = coroutine.create(function() end) end end
+          collectgarbage() collectgarbage()
+          for i = 1, 40 do local v = gets[i]()[1][1] assert(v == i or v == -i) end
+        end
+        gets = {} collectgarbage()
+      )");
+    }),
+      0
+    ) << first;
+    EXPECT_EQ(Stats().checked, Stats().collections);
+  }
+
   // What the comparison is for: a store the hook does not see leaves an object out of the marks.
   TEST_F(
     LuaGcUpdate,

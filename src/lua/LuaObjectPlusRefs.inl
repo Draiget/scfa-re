@@ -230,7 +230,7 @@ void CheckLuaObjectList(
       }
       return;
     }
-    if (node->m_prev != expectedPrev) {
+    if (lua::object_links::BackLink(*node) != expectedPrev) {
       if (Report()) {
         scfa::Warnf(
           "[GCVERIFY] collection %ld: LuaObject %p at %zu has a bad back-link",

@@ -614,6 +614,7 @@ void luaL_pushresult(
     return static_cast<TString*>(object->value.p)->len;
   }
 
+  LuaNoteUpvalueWritten(state, idx); // Added in our engine implementation
   if (luaV_tostring(state, object) == 0) {
     return 0;
   }
