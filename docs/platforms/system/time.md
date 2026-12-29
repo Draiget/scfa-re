@@ -7,13 +7,25 @@
 - **Use:** the number of the tick; `GetGameTick` in a script.
 - **Never:** a clock of the system in a decision of the simulation.
 - **Why:** every computer has its own, and each run another. [Nothing local reaches the simulation](../../../CONTRIBUTING.md#sim-parity-the-rule-that-decides-most-reviews).
-- **Check:** nothing refuses the raw form yet: [#1087](https://github.com/Draiget/scfa-re/issues/1087).
+- **Check:** [`platforms.py check`](../../../tools/docs/platforms.py) refuses a new use of a clock without a mark, in the engine's code. A script can still ask for the time of the computer.
 
 <!-- Below: made by tools/docs/platforms.py from the marks in the code. Change a mark and run `render`, don't edit. -->
 
 ## Places
 
-None yet.
+### Clock of the engine
+
+What measures, waits or draws asks this clock, and nothing of the game follows from it.
+
+| | |
+|---|---|
+| **Place** | [`Timer.h`](../../../src/scfa/core/time/Timer.h) |
+| **Simulation** | it cannot reach it |
+| **Differs** | each system has clocks of its own, with other steps, and some go back when the time is set. |
+| **Right** | a clock that only goes forward. |
+| **Use** | scfa::time::Timer. In a file of the simulation the line with this address stands before it. |
+| **Never** | a decision of the simulation by it: the number of the tick says how late it is in the game. |
+| **Test** | [`ScfaTimer.GetCycleNeverGoesBack`](../../../tests/core/UtilTests.cpp). GitHub runs it on Linux x64, macOS ARM64 |
 
 ## Gaps
 

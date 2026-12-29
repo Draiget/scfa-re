@@ -58,7 +58,7 @@
   "src/moho/animation/CAniPoseTypeInfo.cpp": 1,
   "src/moho/animation/CAniSkel.cpp": 2,
   "src/moho/animation/CAniSkel.h": 1,
-  "src/moho/animation/CAnimationManipulator.cpp": 6,
+  "src/moho/animation/CAnimationManipulator.cpp": 5,
   "src/moho/animation/CAnimationManipulator.h": 1,
   "src/moho/animation/CRotateManipulator.cpp": 1,
   "src/moho/animation/CSlideManipulator.cpp": 1,

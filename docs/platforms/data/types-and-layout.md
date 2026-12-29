@@ -13,6 +13,19 @@
 
 ## Places
 
+### Hash of a whole number
+
+A key gets the hash of a 32-bit long.
+
+| | |
+|---|---|
+| **Place** | [`HashMap.h`](../../../src/legacy/containers/HashMap.h) |
+| **Differs** | long has 64 bits on Linux, macOS and Android, so a whole number would get another hash there, and a walk another order. |
+| **Right** | the hash of 32 bits. |
+| **Use** | fa::hash\_value, which takes a std::int32\_t. |
+| **Never** | a hash of a long or of std::size\_t. |
+| **Test** | [`FaHashValue.AWholeNumberHasTheHashOf32Bits`](../../../tests/containers/LegacyHashMapTests.cpp). GitHub runs it on Linux x64, macOS ARM64 |
+
 ### Long in a file
 
 A long takes four bytes in a file.
@@ -40,21 +53,6 @@ One set of names says for which system and processor the engine is built.
 | **Never** | \_WIN32, \_\_linux\_\_, \_\_APPLE\_\_ or \_\_aarch64\_\_ elsewhere. |
 | **Test** | [`PlatformMacros.TheCompilersMacrosAreRefused`](../../../tests/launch/SourceGateTests.cpp). GitHub runs it on Linux x64, Windows x64 |
 
-## Gaps
-
-### Hash of a whole number
-
-A key gets the hash of a 32-bit long.
-
-| | |
-|---|---|
-| **Place** | [`HashMap.h`](../../../src/legacy/containers/HashMap.h) |
-| **Differs** | long has 64 bits on Linux, macOS and Android, so a whole number gets another hash there, and a walk another order. |
-| **Right** | the hash of 32 bits. |
-| **Use** | a key whose own hash\_value goes through std::int32\_t, as SOCellPos. |
-| **Never** | a whole number as the key of a map that the simulation walks. |
-| **Gap** | [#1087](https://github.com/Draiget/scfa-re/issues/1087) |
-
 ### Size of a scripts object
 
 The memory of the scripts is counted in the sizes of the 32-bit game.
@@ -66,4 +64,8 @@ The memory of the scripts is counted in the sizes of the 32-bit game.
 | **Right** | the 32-bit sizes. |
 | **Use** | the luaM\_ functions, with both sizes. |
 | **Never** | an allocation of the scripts that is counted by its real size. |
-| **Gap** | [#1087](https://github.com/Draiget/scfa-re/issues/1087) |
+| **Test** | [`LuaGc.MemoryIsCountedInTheSizesOf32Bits`](../../../tests/lua/LuaGcTests.cpp). GitHub runs it on Linux x64, Android x64, macOS ARM64 |
+
+## Gaps
+
+None known.

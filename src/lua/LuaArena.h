@@ -45,7 +45,7 @@ namespace lua
    * - **Right:** the bits of the other systems.
    * - **Use:** lua::PointerBits, lua::PointerFromBits
    * - **Never:** a cast of the pointer.
-   * - **Gap:** https://github.com/Draiget/scfa-re/issues/1087
+   * - **Test:** LuaGc.APointerIsTheSame32BitsBothWays
    */
   [[nodiscard]] inline std::uint32_t PointerBits(
     const void* const pointer

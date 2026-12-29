@@ -17,31 +17,31 @@ All players compute the whole game, and one other bit on one computer ends it fo
 |---|---|---:|---:|
 | Math | [Rounding](math/rounding.md) | 4 | 0 |
 | Math | [NaN and zero](math/nan-and-zero.md) | 3 | 0 |
-| Math | [Math library](math/math-library.md) | 3 | 1 |
+| Math | [Math library](math/math-library.md) | 4 | 0 |
 | Math | [Conversions](math/conversions.md) | 2 | 1 |
-| Math | [SIMD](math/simd.md) | 1 | 1 |
-| Data | [Types and layout](data/types-and-layout.md) | 2 | 2 |
+| Math | [SIMD](math/simd.md) | 2 | 0 |
+| Data | [Types and layout](data/types-and-layout.md) | 4 | 0 |
 | Data | [Text and numbers](data/text-and-numbers.md) | 3 | 0 |
-| Order | [Containers and sorting](order/containers-and-sorting.md) | 3 | 2 |
+| Order | [Containers and sorting](order/containers-and-sorting.md) | 5 | 0 |
 | Order | [Threads and memory](order/threads-and-memory.md) | 2 | 0 |
 | System | [Files and paths](system/files-and-paths.md) | 2 | 0 |
-| System | [Time](system/time.md) | 0 | 1 |
+| System | [Time](system/time.md) | 1 | 1 |
 | System | [Window and input](system/window-and-input.md) | 0 | 0 |
 | Build | [The compiler's options](../../cmake/settings/exact.cmake) | | |
 
 ## Where GitHub runs the tests
 
-The marks name 34 tests.
+The marks name 43 tests.
 
 | System | Tests |
 |---|---:|
-| Linux x64 | 34 |
-| Android x64 | 22 |
-| ARM64 with Android's C library | 22 |
+| Linux x64 | 43 |
+| Android x64 | 26 |
+| ARM64 with Android's C library | 23 |
 | Windows x64 | 9 |
 | Windows x64 on demand | 3 |
 | Windows x86 on demand | 3 |
-| macOS ARM64 | 31 |
+| macOS ARM64 | 39 |
 
 ## Branches without a mark
 
@@ -54,7 +54,7 @@ The marks name 34 tests.
 | `src/legacy/thread` | 27 |
 | `src/lua` | 53 |
 | `src/moho/ai` | 47 |
-| `src/moho/animation` | 89 |
+| `src/moho/animation` | 88 |
 | `src/moho/app` | 1 |
 | `src/moho/collision` | 10 |
 | `src/moho/console` | 1 |
@@ -73,4 +73,4 @@ The marks name 34 tests.
 | `src/moho/task` | 33 |
 | `src/moho/unit` | 77 |
 | `src/scfa` | 10 |
-| **all** | **729** |
+| **all** | **728** |

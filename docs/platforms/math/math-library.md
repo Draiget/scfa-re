@@ -7,7 +7,7 @@
 - **Use:** the functions of [`X87Math.h`](../../../src/legacy/math/X87Math.h), such as `fa::sinf`; `Random` in a script.
 - **Never:** `std::sin`, `std::pow`, `std::rand` and their neighbours in the simulation.
 - **Why:** the library of each system, and each version of it, rounds them in its own way ([#1069](https://github.com/Draiget/scfa-re/issues/1069)).
-- **Check:** [`MathCalls.h`](../../../cmake/gates/MathCalls.h) stops a build whose simulation calls one that is not in the [reviewed list](../../../tests/linux/libm_allowlist.txt).
+- **Check:** [`MathCalls.h`](../../../cmake/gates/MathCalls.h) stops a build whose simulation calls one that is not in the [reviewed list](../../../tests/linux/libm_allowlist.txt). `python tools/docs/platforms.py check` refuses `rand` in the simulation's files, and a new `std::random_device`, engine or distribution there without a mark.
 
 <!-- Below: made by tools/docs/platforms.py from the marks in the code. Change a mark and run `render`, don't edit. -->
 
@@ -39,6 +39,19 @@ The functions of the Windows library take the same way on every processor.
 | **Never** | a new program without it. |
 | **Test** | [`CrtMathPath.BaselinePathAfterUseBaselineCrtMath`](../../../tests/sim_math/CrtMathPathTests.cpp), which only Windows x64 can fail. GitHub runs it on Linux x64, Android x64, ARM64 with Android's C library, Windows x64 on demand, Windows x86 on demand, macOS ARM64 |
 
+### Random numbers
+
+The simulation draws from its own random numbers.
+
+| | |
+|---|---|
+| **Place** | [`LuaObjectTableMathLib.inl`](../../../src/lua/LuaObjectTableMathLib.inl) |
+| **Differs** | each system's rand has its own sequence, so this function has that of Windows. It starts anew on each thread and is in no saved game. |
+| **Right** | the simulation's stream, which is saved and compared. |
+| **Use** | Random in a script. The game's own lua/system/config.lua puts it in the place of math.random. In the engine CRandomStream. |
+| **Never** | std::rand, std::random\_device; math.random in a state of the simulation that did not load that file. |
+| **Test** | [`LuaMathLib.RandomHasTheSequenceOfWindows`](../../../tests/lua/LuaMathLibTests.cpp). GitHub runs it on Linux x64, Android x64, macOS ARM64 |
+
 ### Sine power and the like
 
 The simulation computes sine, power, logarithm and the like itself.
@@ -54,15 +67,4 @@ The simulation computes sine, power, logarithm and the like itself.
 
 ## Gaps
 
-### Random numbers
-
-The simulation draws from its own random numbers.
-
-| | |
-|---|---|
-| **Place** | [`LuaObjectTableMathLib.inl`](../../../src/lua/LuaObjectTableMathLib.inl) |
-| **Differs** | each system's rand has its own sequence, and this function uses it. |
-| **Right** | the simulation's stream, which is saved and compared. |
-| **Use** | Random in a script. The game's own lua/system/config.lua puts it in the place of math.random. |
-| **Never** | math.random in a state of the simulation that did not load that file. |
-| **Gap** | [#1087](https://github.com/Draiget/scfa-re/issues/1087) |
+None known.

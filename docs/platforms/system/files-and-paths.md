@@ -7,7 +7,7 @@
 - **Use:** the engine's own file functions.
 - **Never:** `open`, `std::filesystem` or a list of files as the system gives it, for the files of the game, of a map or of a mod.
 - **Why:** Linux and Android take the case of a name seriously, and only NTFS sorts a folder. The order in which files are read decides which of two wins.
-- **Check:** nothing refuses the raw form yet: [#1087](https://github.com/Draiget/scfa-re/issues/1087). The setting `res_EnumOrderFuzz` shuffles each list, to find code that relies on the order.
+- **Check:** [`platforms.py check`](../../../tools/docs/platforms.py) refuses a new list of files as the system gives it without a mark. Nothing refuses `open`. The setting `res_EnumOrderFuzz` shuffles each list, to find code that relies on the order.
 
 <!-- Below: made by tools/docs/platforms.py from the marks in the code. Change a mark and run `render`, don't edit. -->
 

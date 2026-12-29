@@ -7,7 +7,7 @@
 - **Use:** [`NumberText.h`](../../../src/platform/NumberText.h): `ReadFloat`, `ReadInt`, `ReadUnsigned` and `NumberText`, or `ReadNumber` and `WriteNumber` for the numbers of scripts; `strcmp` for the order of two texts; `scfa::STR_CompareNoCase` for texts without regard to case.
 - **Never:** `atof`, `strtod`, `atoi`, `strtol`, `std::stoi` or `sscanf`; `snprintf` with a number that a script reads; `setlocale`, `strcoll`.
 - **Why:** the text of a NaN, the decimal point and the order of letters are the library's and the locale's. A `long` has 32 bits on Windows and 64 elsewhere, so `atoi("5000000000")` is 2147483647 there and 705032704 on Linux.
-- **Check:** `python tools/docs/platforms.py check` refuses each of these functions but `snprintf` in the simulation's files, the lobby's and the reflected types'.
+- **Check:** `python tools/docs/platforms.py check` refuses each of these functions but `snprintf` in the simulation's files, the lobby's and the reflected types', and a new one in the programs around the simulation.
 
 <!-- Below: made by tools/docs/platforms.py from the marks in the code. Change a mark and run `render`, don't edit. -->
 
