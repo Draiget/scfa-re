@@ -40,6 +40,7 @@ on:
       - 'data/scfa/lua/**'
       - 'data/scfa/modules/lua/**'
       - 'data/scfa/effects/water_hd.fx'
+      - 'data/scfa/simspeed/**'
       - 'data/fa-lua/**'
   schedule:
     - cron: '30 1 * * *'
