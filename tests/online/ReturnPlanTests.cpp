@@ -82,7 +82,8 @@ namespace
     GameLink::ToLobby ToLobby()
     {
       return [this](const JsonNode& message) {
-        lobby.push_back(message.String("command") + " " + message.Get("args")->items.front().text);
+        const std::vector<JsonNode>& args = message.Get("args")->items;
+        lobby.push_back(message.String("command") + (args.empty() ? "" : " " + args.front().text));
       };
     }
 
