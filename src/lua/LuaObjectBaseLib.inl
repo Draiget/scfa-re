@@ -1422,9 +1422,9 @@ namespace moho
 
   /**
    * Added in our engine implementation: `lua_InlineNext`: a generic `for` over a table takes `next`'s step itself
-   * (LuaInlineNextCall). On where games have been played with it: not on ARM64.
+   * (LuaInlineNextCall).
    */
-  bool lua_InlineNext = SCFA_ARCH_X64 != 0 || SCFA_ARCH_X86 != 0;
+  bool lua_InlineNext = true;
 
   TConVar<bool> gTConVar_lua_InlineNext(
     "lua_InlineNext",
@@ -1435,9 +1435,9 @@ namespace moho
 
   /**
    * Added in our engine implementation: `lua_FastBuiltins`: type, next, math.floor and math.abs run in place, without a
-   * call frame (LuaInlineBuiltinCall). On where games have been played with it: not on ARM64.
+   * call frame (LuaInlineBuiltinCall).
    */
-  bool lua_FastBuiltins = SCFA_ARCH_X64 != 0 || SCFA_ARCH_X86 != 0;
+  bool lua_FastBuiltins = true;
 
   TConVar<bool> gTConVar_lua_FastBuiltins(
     "lua_FastBuiltins",
@@ -1448,9 +1448,9 @@ namespace moho
 
   /**
    * Added in our engine implementation: `lua_TailDispatch`, with `lua_LeanInterpreter`: a function for each instruction
-   * instead of one loop (LuaExecuteTail.inl). On where games have been played with it: not on ARM64.
+   * instead of one loop (LuaExecuteTail.inl). 32-bit x86 has only the loop.
    */
-  bool lua_TailDispatch = SCFA_ARCH_X64 != 0;
+  bool lua_TailDispatch = SCFA_ARCH_X86 == 0;
 
   TConVar<bool> gTConVar_lua_TailDispatch(
     "lua_TailDispatch",
