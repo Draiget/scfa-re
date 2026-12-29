@@ -163,6 +163,27 @@ TEST(
 
 TEST(
   ServerReturn,
+  AGameOnAnotherPlayersPcTakesItsPlayersBackWhileItIsListed
+)
+{
+  ServerListing listing = Listing({});
+  scfa::online::PlayerGame game;
+  game.id = "g7";
+  game.state = "lobby";
+  listing.games.push_back(game);
+  ServerReturnWatch watch;
+  EXPECT_EQ(watch.Look(Match("player/g7"), {listing}, kStart).stage, Stage::Unknown); // the list is behind
+  listing.games.front().state = "playing";
+  EXPECT_EQ(watch.Look(Match("player/g7"), {listing}, kStart).stage, Stage::Waiting);
+  EXPECT_EQ(watch.Look(Match("eu-1/g7"), {listing}, kStart).stage, Stage::Unknown); // another kind of match
+  // Its host's PC is gone: over, once every service has told its list for a while.
+  EXPECT_EQ(watch.Look(Match("player/g7"), {Listing({}), ServerListing{}}, kStart + 9s).stage, Stage::Unknown);
+  EXPECT_EQ(watch.Look(Match("player/g7"), {Listing({})}, kStart + 10s).stage, Stage::Unknown);
+  EXPECT_EQ(watch.Look(Match("player/g7"), {Listing({})}, kStart + 14s).stage, Stage::Ended);
+}
+
+TEST(
+  ServerReturn,
   TheListSaysHowLongTheSeatIsKept
 )
 {

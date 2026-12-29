@@ -4,6 +4,7 @@
 #include "online/ServerReturn.h"
 
 #include <algorithm>
+#include <cstring>
 #include <utility>
 
 namespace scfa::online
@@ -58,9 +59,28 @@ namespace scfa::online
         }
       }
     }
+    const bool onPlayersPc = match.key.starts_with(kPlayerGameKey);
+    for (const ServerListing& listing : listings) {
+      for (const PlayerGame& game : listing.games) {
+        if (onPlayersPc && game.id == match.key.substr(std::strlen(kPlayerGameKey))) {
+          mMissingSince.reset();
+          ServerReturn view; // "lobby": the list is behind the match, which is on file from its first moment only
+          if (listing.known && game.state == "playing") {
+            view.stage = ServerReturn::Stage::Waiting;
+          }
+          return view;
+        }
+      }
+    }
     // Only its own host can say that the match is over; one that doesn't answer may still run it.
     const std::string hostName = match.key.substr(0, match.key.find('/'));
-    const bool hostAnswers = std::any_of(listings.begin(), listings.end(), [&hostName](const ServerListing& listing) {
+    const bool everyListKnown =
+      !listings.empty() && std::all_of(listings.begin(), listings.end(), [](const ServerListing& listing) {
+      return listing.known;
+    });
+    const bool hostAnswers = onPlayersPc
+      ? everyListKnown
+      : std::any_of(listings.begin(), listings.end(), [&hostName](const ServerListing& listing) {
       return listing.known &&
         std::any_of(listing.hosts.begin(), listing.hosts.end(), [&hostName](const ServerHost& host) {
         return host.name == hostName && host.reachable;

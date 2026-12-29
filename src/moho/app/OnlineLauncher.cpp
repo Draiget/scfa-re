@@ -561,7 +561,7 @@ namespace
   }
 #endif
   /// A player-hosted game's lobby key in the games list: this, then the master server's id for it.
-  [[maybe_unused]] constexpr const char* kPlayerGameKey = "player/";
+  using scfa::online::kPlayerGameKey;
   /** A room of the master server in the lists of server games: this and the room's id. */
   [[maybe_unused]] constexpr const char* kRoomKey = "room/";
   /// The game this player hosts, joined over the loopback address.
@@ -3997,7 +3997,10 @@ namespace
       if (control == nullptr) {
         return std::unexpected(std::string("that game isn't listed any more"));
       }
-      if (game->state != "lobby") {
+      // The service keeps the seat for the player who claimed it, and gives them the same join line again.
+      const std::optional<RunningMatch>& left = s.memory.left;
+      const bool back = left && left->key == key && s.haveMe && left->account == s.me.id;
+      if (game->state != "lobby" && !back) {
         return std::unexpected(std::string("that game has started"));
       }
       // One request to the master; its own time limit bounds the wait (the launcher shows "joining" meanwhile).
@@ -4158,9 +4161,9 @@ namespace
       memory.seen = true;
       memory.over = false;
       const std::string& key = s.serverGameKey;
-      // Only our servers' list gives a join line for a game that runs. A game on a player's own PC, which may have
-      // crashed with this one, and a room's have none.
-      if (key.find('/') != std::string::npos && !key.starts_with(kPlayerGameKey) && !key.starts_with(kRoomKey)) {
+      // Our servers' list gives the player's join line also while the game runs, and so does the list of games on
+      // players' PCs. A room's gives none, and the server on this PC ends with this game.
+      if (key.find('/') != std::string::npos && key != kOwnGameKey && !key.starts_with(kRoomKey)) {
         const std::filesystem::path file = moho::PEERRETURN_MatchFile();
         RunningMatch match;
         match.key = key;
@@ -4172,6 +4175,12 @@ namespace
             if (lobby.key == key) {
               match.title = lobby.name;
               match.map = lobby.map;
+            }
+          }
+          for (const PlayerGame& game : control->PlayerGames()) {
+            if (kPlayerGameKey + game.id == key) {
+              match.title = game.name;
+              match.map = game.map;
             }
           }
         }
@@ -4898,7 +4907,7 @@ namespace
     }
     std::vector<scfa::online::ServerListing> listings;
     for (const auto& control : s.controls) {
-      listings.push_back({control->Listed(), control->Lobbies(), control->Hosts()});
+      listings.push_back({control->Listed(), control->Lobbies(), control->Hosts(), control->PlayerGames()});
     }
     const auto now = std::chrono::steady_clock::now();
     scfa::online::ServerReturn view = s.memory.watch.Look(left.match, listings, now);
