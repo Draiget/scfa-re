@@ -31,11 +31,11 @@ All players compute the whole game, and one other bit on one computer ends it fo
 
 ## Where GitHub runs the tests
 
-The marks name 29 tests.
+The marks name 30 tests.
 
 | System | Tests |
 |---|---:|
-| Linux x64 | 29 |
+| Linux x64 | 30 |
 | Android x64 | 18 |
 | ARM64 with Android's C library | 18 |
 | Windows x64 | 2 |

@@ -839,7 +839,7 @@ namespace moho
       return; // the tree keeps its entry too
     }
     ++mVersion;
-    mEntries.insert(mEntries.begin() + static_cast<std::ptrdiff_t>(place), SEntry{id, entity});
+    mEntries.insert(mEntries.begin() + static_cast<std::ptrdiff_t>(place), SEntry{id, kOrdinalUnread, entity});
   }
 
   void CEntityFlatList::Assign(
@@ -849,7 +849,15 @@ namespace moho
   {
     if (const std::size_t place = PlaceOf(id); place < mEntries.size() && mEntries[place].mId == id) {
       mEntries[place].mEntity = entity;
+      mEntries[place].mOrdinal = kOrdinalUnread;
     }
+  }
+
+  std::uint32_t CEntityFlatList::ReadOrdinal(
+    const Entity* const entity
+  ) noexcept
+  {
+    return entity != nullptr && entity->BluePrint != nullptr ? entity->BluePrint->mBlueprintOrdinal : kOrdinalUnread;
   }
 
   void CEntityFlatList::Erase(

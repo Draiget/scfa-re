@@ -2353,6 +2353,104 @@ namespace moho
     return false;
   }
 
+  namespace
+  {
+    /// The grid rect of the square around a circle, with an effectively unbounded vertical extent.
+    [[nodiscard]] CollisionDBRect AroundPointRect(
+      const moho::math::Vector3f& center,
+      const float radius
+    )
+    {
+      const moho::math::AxisAlignedBox3f queryBounds{
+        moho::math::Vector3f{center.x - radius, -10000.0f, center.z - radius},
+        moho::math::Vector3f{center.x + radius, 10000.0f, center.z + radius},
+      };
+      CollisionDBRect rect{};
+      (void)func_AABoxToRect(&rect, queryBounds);
+      return rect;
+    }
+  } // namespace
+
+// GUARDED(sim-parity): equal results, shown by OccupationManagerGather.AroundPointCellsHoldTheUnitsAGatherFinds
+#if SCFA_ARCH_64BIT
+  bool COGRID_AroundPointCells(
+    const EntityOccupationManager& grid,
+    const moho::math::Vector3f& center,
+    const float radius,
+    SAroundPointCells& cells
+  )
+  {
+    cells.mGrid = &grid;
+    return PatrolWalkRect(
+      grid, AroundPointRect(center, radius), cells.mStartX, cells.mStartZ, cells.mCountX, cells.mCountZ
+    );
+  }
+
+  std::size_t SAroundPointCells::CountWithUnits(
+    const std::size_t limit
+  ) const noexcept
+  {
+    std::size_t count = 0u;
+    const std::vector<std::uint64_t>& bits = mGrid->mOccupiedBits[0];
+    for (int row = 0; row < mCountZ && count < limit; ++row) {
+      const int first = mStartX + ((mStartZ + row) << mGrid->mGridWidthShift);
+      const int end = first + mCountX;
+      for (int word = first >> 6; (word << 6) < end; ++word) {
+        std::uint64_t cells = bits[static_cast<std::size_t>(word)];
+        const int wordStart = word << 6;
+        if (wordStart < first) {
+          cells &= ~0ull << (first - wordStart);
+        }
+        if (end - wordStart < 64) {
+          cells &= (1ull << (end - wordStart)) - 1u;
+        }
+        count += static_cast<std::size_t>(std::popcount(cells));
+      }
+    }
+    return count;
+  }
+#else
+  bool COGRID_AroundPointCells(
+    const EntityOccupationManager&,
+    const moho::math::Vector3f&,
+    float,
+    SAroundPointCells&
+  )
+  {
+    return false;
+  }
+
+  std::size_t SAroundPointCells::CountWithUnits(
+    std::size_t
+  ) const noexcept
+  {
+    return 0u;
+  }
+#endif
+
+  bool SAroundPointCells::HoldUnit(
+    const CollisionShapeBase& shape
+  ) const noexcept
+  {
+    if (shape.mSpatialGrid != mGrid || (shape.mBucketFlags & 0x100u) == 0u) {
+      return false;
+    }
+    // Cell by cell, as Add links them: a unit past the map's edge has cells that wrap into other rows.
+    for (int row = 0; row < static_cast<int>(shape.mHeight); ++row) {
+      for (int col = 0; col < static_cast<int>(shape.mWidth); ++col) {
+        const int cell = (static_cast<int>(shape.mStartX) + col +
+                          ((static_cast<int>(shape.mStartZ) + row) << mGrid->mGridWidthShift)) &
+          mGrid->mLastIndex;
+        const int x = (cell & (mGrid->mWidth - 1)) - mStartX;
+        const int z = (cell >> mGrid->mGridWidthShift) - mStartZ;
+        if (x >= 0 && x < mCountX && z >= 0 && z < mCountZ) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
   /**
    * Collects entities of `type` whose XZ distance to `center` is within `radius` into `outResults` (one
    * `CollisionResult` per hit, `sourceEntity` set).
@@ -2368,15 +2466,7 @@ namespace moho
   {
     const float radiusSquared = radius * radius;
 
-    // AABB around the query centre with an effectively unbounded vertical
-    // extent.
-    const moho::math::AxisAlignedBox3f queryBounds{
-      moho::math::Vector3f{center.x - radius, -10000.0f, center.z - radius},
-      moho::math::Vector3f{center.x + radius, 10000.0f, center.z + radius},
-    };
-
-    CollisionDBRect gatherRect{};
-    (void)func_AABoxToRect(&gatherRect, queryBounds);
+    const CollisionDBRect gatherRect = AroundPointRect(center, radius);
 
     GatherScratch<Entity*, kGatherInlineCapacity, kGatherBinaryCapacity> gatherScratch{};
     scfa::core::FastVectorInline<Entity*>& gatheredEntities = gatherScratch.Get();

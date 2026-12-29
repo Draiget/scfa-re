@@ -1359,6 +1359,30 @@
   },
   {
    "names": [
+    "sim_AroundPointUnitList"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "A brain's `GetUnitsAroundPoint` and `GetNumUnitsAroundPoint` go through the units of the category instead of the grid's cells when the radius is 100 or more and covers so many cells that this is less work, as with a radius of the whole map (64-bit; same results)"
+  },
+  {
+   "names": [
+    "sim_AroundPointUnitListCheck"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "0",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "Debug only: runs both ways of `sim_AroundPointUnitList` and logs `AROUNDPOINT mismatch` when their units or counts differ, and `AROUNDPOINT checked` with the number of searches"
+  },
+  {
+   "names": [
     "sim_BusyAttachHint"
    ],
    "kind": "console variable",

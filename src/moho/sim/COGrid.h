@@ -420,6 +420,32 @@ namespace moho
   );
 
   /**
+   * Added in our engine implementation (`sim_AroundPointUnitList`): the cells `EntitiesAroundPoint` walks, to ask of
+   * one unit whether that gather would find it in them (its distance is a test of its own).
+   */
+  struct SAroundPointCells
+  {
+    const EntityOccupationManager* mGrid;
+    int mStartX;
+    int mStartZ;
+    int mCountX;
+    int mCountZ;
+
+    [[nodiscard]] bool HoldUnit(const CollisionShapeBase& shape) const noexcept;
+    /// How many of the cells hold units, counted up to about `limit`.
+    [[nodiscard]] std::size_t CountWithUnits(std::size_t limit) const noexcept;
+  };
+
+  /// False when there are no cells, or the walk wraps at the grid's edge, and on x86, whose grid keeps no bit for a
+  /// cell with units: only the gather itself can answer then.
+  [[nodiscard]] bool COGRID_AroundPointCells(
+    const EntityOccupationManager& grid,
+    const moho::math::Vector3f& center,
+    float radius,
+    SAroundPointCells& cells
+  );
+
+  /**
    * Coarse AABB spatial query: gathers unmarked unit entities whose cached collision AABB overlaps `box` and appends
    * one CollisionResult (sourceEntity = entity) per hit into `into`.
    */
