@@ -1259,7 +1259,7 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "live",
-   "text": "In the game client, only the focus army's recon records (the ones `ReconBlip::SyncInterface` sends) keep their units' pose handles; every other army's records keep only the 11-bone poses every build holds, as headless and the server do. Never changes the game. Off: every army's records keep them. After the focus army changes, a unit it remembers but cannot see shows its rest pose until it is seen again"
+   "text": "In the game client, only the focus army's recon records (the ones `ReconBlip::SyncInterface` sends) keep their units' pose handles; every other army's records keep none (x86: only 11-bone poses), as headless and the server do. Never changes the game. Off: every army's records keep them. After the focus army changes, a unit it remembers but cannot see shows its rest pose until it is seen again"
   },
   {
    "names": [
@@ -1332,18 +1332,6 @@
    "startup": "`/con`",
    "applies": "read at the first unit",
    "text": "64-bit: every unit starts on a cache line and its part block on the first line after it, so the members each tick reads take as few lines as their layout allows (same results)"
-  },
-  {
-   "names": [
-    "sim_PoseLaneMirror"
-   ],
-   "kind": "console variable",
-   "area": "Simulation",
-   "section": "Switches",
-   "default": "1",
-   "startup": "`/con`",
-   "applies": "live",
-   "text": "64-bit: a unit keeps a copy of its animation actor's pose-lane flag beside the actor pointer, so the sync and the recon refresh decide whether to hold client pose handles without reading the actor; with `sim_SyncUnitDeltaCheck` every use compares the copy with the actor and logs `POSELANE mismatch` (same results)"
   },
   {
    "names": [
@@ -2315,7 +2303,7 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "live",
-   "text": "A unit's bone pose update (its manipulators) runs on sim workers when every enabled manipulator is Rotate, Slide, Slave, Animation or Storage, none has a Lua waiter and the pose does not have exactly 11 bones (each takes a number, on x86 memory, in the sim's order, see Reused addresses in [Retail replay parity](../development/RETAIL_REPLAY_PARITY.md)); the inputs those read from the unit and its army (orientation, velocity, being built, storage) are copied when the job is queued. A reader of the pose waits for that unit's job; any engine call from Lua waits for all of them, a Lua collection and the end of task stage A close the batch. Other units update on the sim thread in their usual place (needs `sim_Workers` > 0)"
+   "text": "A unit's bone pose update (its manipulators) runs on sim workers when every enabled manipulator is Rotate, Slide, Slave, Animation or Storage, none has a Lua waiter and, on x86, the pose does not have exactly 11 bones (those allocate in the sim's order there, see Reused addresses in [Retail replay parity](../development/RETAIL_REPLAY_PARITY.md)); the inputs those read from the unit and its army (orientation, velocity, being built, storage) are copied when the job is queued. A reader of the pose waits for that unit's job; any engine call from Lua waits for all of them, a Lua collection and the end of task stage A close the batch. Other units update on the sim thread in their usual place (needs `sim_Workers` > 0)"
   },
   {
    "names": [
@@ -2439,6 +2427,18 @@
   },
   {
    "names": [
+    "sim_ParallelPoseBinaryLane"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "64-bit, with `sim_ParallelPose`: units with a pose of exactly 11 bones are queued too. The number such an update takes from the sim's list (`SimBlockLane`) is taken on the sim thread in the unit's turn, also when the update is skipped as steady or asleep, so every later formation gets the number it got before. 0 updates these units on the sim thread in their usual place. Same poses"
+  },
+  {
+   "names": [
     "sim_ReplayLead"
    ],
    "kind": "console variable",
@@ -2483,7 +2483,7 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "live",
-   "text": "Reuses `CAniPose` double-buffer in-place when unique and not of exactly 11 bones, instead of allocating a new pose for the tick; how often that applies in a game has not been measured ([Simulation bottlenecks](../measurements/RESEARCH_PERF_BOTTLENECKS.md)); bit-for-bit checksum identical to retail"
+   "text": "Reuses `CAniPose` double-buffer in-place when unique (x86: and not of exactly 11 bones), instead of allocating a new pose for the tick; how often that applies in a game has not been measured ([Simulation bottlenecks](../measurements/RESEARCH_PERF_BOTTLENECKS.md)); bit-for-bit checksum identical to retail"
   },
   {
    "names": [
@@ -2495,7 +2495,7 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "live",
-   "text": "64-bit: when someone else still holds the pose a unit's update retires (a client's sync data, a recon record), so that `sim_RecyclePose` cannot reuse it, the update writes the new pose into the pose retired one update earlier, once that one has no other holder, instead of allocating and copying a new pose; a pose is never written while anyone else holds it. The spare is released when the unit falls asleep (`sim_PoseSleep`) or gets new poses; a unit that stays awake keeps it (peak memory on an 8,000-unit scene with client data kept: 808 MB with the spare, 804 and 813 MB without); not for 11-bone poses; never saved (same results)"
+   "text": "64-bit: when someone else still holds the pose a unit's update retires (a client's sync data, a recon record), so that `sim_RecyclePose` cannot reuse it, the update writes the new pose into the pose retired one update earlier, once that one has no other holder, instead of allocating and copying a new pose; a pose is never written while anyone else holds it. The spare is released when the unit falls asleep (`sim_PoseSleep`) or gets new poses; a unit that stays awake keeps it (peak memory on an 8,000-unit scene with client data kept: 808 MB with the spare, 804 and 813 MB without); never saved (same results)"
   },
   {
    "names": [
@@ -2531,7 +2531,7 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "live",
-   "text": "64-bit: a pose keeps the set of bones written since it was last at rest, and a unit's new pose puts only those back to rest and marks only them and the bones below them for a rebuild (all bones when the unit moved); a bone written by a manipulator marks the bones below it from the skeleton's list instead of reading every later bone; new poses are allocated together with their use count. Skeletons of more than 64 bones, or with a parent after its child, and 11-bone poses keep the original steps (same results)"
+   "text": "64-bit: a pose keeps the set of bones written since it was last at rest, and a unit's new pose puts only those back to rest and marks only them and the bones below them for a rebuild (all bones when the unit moved); a bone written by a manipulator marks the bones below it from the skeleton's list instead of reading every later bone; new poses are allocated together with their use count. Skeletons of more than 64 bones, or with a parent after its child, keep the original steps (same results)"
   },
   {
    "names": [
@@ -2543,7 +2543,7 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "live",
-   "text": "64-bit: a unit's pose update is skipped when it would give the pose of the last one and the prior pose already holds it: the world transform is unchanged, nothing wrote either pose since, the enabled manipulators are the ones the last update ran, and each is an aim or builder arm manipulator without a live target, an animation, a storage, a slide, a slave or a rotate manipulator (not following a bone), a foot plant whose ground under the foot is unchanged, a collision detector whose watched bones would cross nothing, or a thrust manipulator whose turn would keep its orientation, that would change nothing (time, signal, angles, weapon and builder flags, offset, speed, rotation, notified flags, orientation) and write what it wrote last time. A bone-entity manipulator, 11-bone poses and the bone-stats hooks take the full update (same results)"
+   "text": "64-bit: a unit's pose update is skipped when it would give the pose of the last one and the prior pose already holds it: the world transform is unchanged, nothing wrote either pose since, the enabled manipulators are the ones the last update ran, and each is an aim or builder arm manipulator without a live target, an animation, a storage, a slide, a slave or a rotate manipulator (not following a bone), a foot plant whose ground under the foot is unchanged, a collision detector whose watched bones would cross nothing, or a thrust manipulator whose turn would keep its orientation, that would change nothing (time, signal, angles, weapon and builder flags, offset, speed, rotation, notified flags, orientation) and write what it wrote last time. A bone-entity manipulator and the bone-stats hooks take the full update (same results)"
   },
   {
    "names": [
@@ -11188,7 +11188,7 @@
    "default": "off",
    "startup": "",
    "applies": "",
-   "text": "Headless leaves out what only a client reads: a model's vertices and indices once its bounds and skeleton are computed (`RScmResource::DropGeometry`), the blueprint copy in the session's Lua state, the rules' own blueprint tables once the sim has its copy, every file read from an archive (`CZipFile::SetKeepEntryData`; it is read again when asked again), everything an effect does but run out its lifetime (`EFFECT_SetLifetimeOnly`: no particles, no curves, no position history on the entity it follows), the mesh and pose handles the sync blocks and recon records keep for a client (`POSE_SetKeepClientHandles`; those of 11-bone poses stay, as on x86 when those are freed is sim state), and the decoding of Lua `Sync` tables that cannot name `GameEnded`. This keeps them all, to compare memory or results. The game always keeps them."
+   "text": "Headless leaves out what only a client reads: a model's vertices and indices once its bounds and skeleton are computed (`RScmResource::DropGeometry`), the blueprint copy in the session's Lua state, the rules' own blueprint tables once the sim has its copy, every file read from an archive (`CZipFile::SetKeepEntryData`; it is read again when asked again), everything an effect does but run out its lifetime (`EFFECT_SetLifetimeOnly`: no particles, no curves, no position history on the entity it follows), the mesh and pose handles the sync blocks and recon records keep for a client (`POSE_SetKeepClientHandles`; on x86 those of 11-bone poses stay, as when those are freed is sim state there), and the decoding of Lua `Sync` tables that cannot name `GameEnded`. This keeps them all, to compare memory or results. The game always keeps them."
   },
   {
    "names": [

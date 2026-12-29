@@ -10,7 +10,6 @@ namespace moho
 {
   class CAimManipulator;
   class CAniActor;
-  class CBuilderArmManipulator;
   class IAniManipulator;
   class Unit;
 
@@ -55,19 +54,9 @@ namespace moho
     double mMaxStorageMass = 0.0;   // economy.MaxStorageOf(ECON_MASS)
     float mStoredEnergy = 0.0f;     // economy.mStored.ENERGY
     float mStoredMass = 0.0f;       // economy.mStored.MASS
-    bool mHasBuilderAim = false;
-    moho::math::Vector3f mBuilderAim{}; // AiBuilder->BuilderGetAimTarget()
     std::uint32_t mAimCount = 0;
     SPoseJobAim mAims[kPoseJobMaxAims]{};
   };
-
-  /// Records a deferred `CBuilderArmManipulator` commit from a worker pose job.
-  void POSE_RecordBuilderCommit(
-    CBuilderArmManipulator* manipulator,
-    bool onTarget,
-    bool isTracking,
-    bool trackingChanged
-  ) noexcept;
 
   /// The copied inputs of `unit`'s pose job while the calling thread runs it; null otherwise.
   [[nodiscard]] const SPoseJobInputs* POSE_JobInputsFor(const Unit* unit) noexcept;

@@ -105,10 +105,6 @@ namespace moho
     CAniPoseBone* mParent;
   };
 
-#if SCFA_ARCH_64BIT
-  [[nodiscard]] void* POSE_TakeBinaryLaneBlock() noexcept;
-#endif
-
   struct CAniPoseBoneArray
   {
   public:
@@ -206,7 +202,7 @@ namespace moho
     {
 #if SCFA_ARCH_64BIT
       if (count == kBinaryLaneBones) {
-        SimBlockLane::Skip(); // it takes the number the next formation would get
+        SimBlockLane::SkipForPoseArray(); // it takes the number the next formation would get
       }
 #endif
       return new CAniPoseBone[count];

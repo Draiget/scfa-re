@@ -68,6 +68,33 @@ namespace moho
       }
     }
 
+    /// Added in our engine implementation: pose arrays this thread makes while one exists take no number, as the pose
+    /// update that makes them has taken it already (`POSE_UpdateManipulators`).
+    class CNumberTaken
+    {
+    public:
+      CNumberTaken() noexcept
+      {
+        tNumberTaken = true;
+      }
+
+      ~CNumberTaken()
+      {
+        tNumberTaken = false;
+      }
+
+      CNumberTaken(const CNumberTaken&) = delete;
+      CNumberTaken& operator=(const CNumberTaken&) = delete;
+    };
+
+    /// `Skip` for an 11-bone pose array.
+    static void SkipForPoseArray() noexcept
+    {
+      if (!tNumberTaken) {
+        Skip();
+      }
+    }
+
     /// Drops the last returned number: something that is never compared took it (an 11-bone pose array, a table array).
     static void Skip() noexcept
     {
@@ -236,6 +263,8 @@ namespace moho
     }
 
   private:
+    static inline thread_local bool tNumberTaken = false;
+
     /// In front of an object; keeps the object's alignment.
     static constexpr std::size_t kHeaderBytes = __STDCPP_DEFAULT_NEW_ALIGNMENT__;
     static_assert(kHeaderBytes >= sizeof(Number));

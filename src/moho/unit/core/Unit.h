@@ -515,9 +515,6 @@ namespace moho
   /// Added in our engine implementation (sim_QueueHint): the unit's queue hint byte decides whether its queues
   /// are read (Unit.cpp).
   extern bool sim_QueueHint;
-  /// Added in our engine implementation (sim_PoseLaneMirror): units keep a copy of their actor's
-  /// pose-lane flag (Unit.cpp).
-  extern bool sim_PoseLaneMirror;
   /// For packet readers other than the game's own session (headless tools, the dedicated server).
   void BlockSyncUnitDelta() noexcept;
   [[nodiscard]] bool SyncUnitDeltaBlocked() noexcept;
@@ -1343,11 +1340,6 @@ namespace moho
     bool ConsumptionActive;
     bool ProductionActive;
 #if SCFA_ARCH_64BIT
-    /// Added in our engine implementation (sim_PoseLaneMirror): `AniActor->mPoseInBinaryLane`, kept beside
-    /// `AniActor` (padding before ResourceConsumed) so the sync and the recon refresh decide whether to hold client
-    /// pose handles without reading the actor. Only a new actor, SetPoses and a load change the actor's value (a
-    /// pose update copies the pose it replaces), and each of them calls NotePoseLane.
-    bool mPoseInBinaryLane = false;
     /// Added in our engine implementation (sim_QueueHint), in the same padding: bit 1, the command queue may need a
     /// sync refresh; bit 2, the factory queue may be dirty; bit 4, the command queue may hold commands. Every write
     /// of the queue's refresh flag (which follows every change of its commands) sets bit 1 and sets bit 4 exactly as
@@ -1435,11 +1427,6 @@ namespace moho
     std::int32_t CaptorCount;
 #if SCFA_ARCH_64BIT
   public:
-    /// Added in our engine implementation (sim_PoseLaneMirror): copies `AniActor->mPoseInBinaryLane`
-    /// (false without an actor).
-    void NotePoseLane() noexcept;
-    /// `POSE_HoldClientHandles(*AniActor)` (AniActor not null) from the unit's own copy of the actor's lane flag.
-    [[nodiscard]] bool HoldsClientPoseHandles() const noexcept;
     /// Added in our engine implementation (sim_QueueHint): the command queue wrote its refresh flag; `hasCommands`
     /// is what it holds now.
     void NoteQueueChanged(bool hasCommands) noexcept;

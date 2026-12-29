@@ -896,10 +896,6 @@ namespace moho
       archive->ReadPointerOwned(&actor, &ownerRef);
       CAniActor* const prior = AniActor;
       AniActor = actor;
-#if SCFA_ARCH_64BIT
-      NotePoseLane(); // Added in our engine implementation (sim_PoseLaneMirror): the loaded actor's poses are read by
-                      // now
-#endif
       delete prior;
     }
 

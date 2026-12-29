@@ -370,7 +370,7 @@ namespace moho
     , mPriorPose(priorPose)
   {
     // 64-bit: the lane flag follows every assignment of mPose, this one too (the 32-bit check reads the pose itself,
-    // so it was right from the start); Unit::NotePoseLane copies it right after.
+    // so it was right from the start).
     RememberPoseLane();
   }
 
@@ -622,9 +622,9 @@ namespace moho
 #if SCFA_ARCH_64BIT
     // Added in our engine implementation (sim_PoseSteadySkip): when this update would give the pose the last one
     // gave, and the prior pose already holds that pose too, the swap, the copy, the reset and the manipulators
-    // would leave every pose, manipulator and weapon field as it is: none of it runs. Not for an 11-bone pose
-    // (each update has to take a number from SimBlockLane), nor while a tool's hook watches every update.
-    const bool trackSteady = sim_PoseSteadySkip && !mPoseInBinaryLane;
+    // would leave every pose, manipulator and weapon field as it is: none of it runs. Not while a tool's hook watches
+    // every update.
+    const bool trackSteady = sim_PoseSteadySkip;
     const bool steady = trackSteady && IsSteadyPoseStep(worldTransform);
     if (steady && mPriorPoseMatches && gAniBoneWriteHook == nullptr && gAniPoseUpdatedHook == nullptr) {
       if (sim_PoseSleep && mPoseWatched) {
@@ -678,10 +678,13 @@ namespace moho
 #if SCFA_ARCH_64BIT
     bool reused = false; // Added in our engine implementation (sim_PoseSpareCheck)
 #endif
-    if (
-      sim_RecyclePose && mPose != nullptr && mPose.use_count() == 1 &&
-      mPose->mBones.size() != CAniPoseBoneArray::kBinaryLaneBones
-    ) {
+#if SCFA_ARCH_64BIT
+    const bool recyclable = true;
+#else
+    // The memory of an 11-bone pose's array decides the address of a later formation.
+    const bool recyclable = mPose == nullptr || mPose->mBones.size() != CAniPoseBoneArray::kBinaryLaneBones;
+#endif
+    if (sim_RecyclePose && recyclable && mPose != nullptr && mPose.use_count() == 1) {
       started =
         mPose->StartFromRest(*mPriorPose, worldTransform); // Added in our engine implementation (sim_PoseRestStart)
       if (!started) {
@@ -693,20 +696,19 @@ namespace moho
 #endif
     } else {
 #if SCFA_ARCH_64BIT
-      const bool laneBones = mPriorPose->mBones.size() == CAniPoseBoneArray::kBinaryLaneBones;
+      const SimBlockLane::CNumberTaken numberTaken; // by POSE_UpdateManipulators, for an 11-bone pose
       // Added in our engine implementation (sim_PoseSpare): someone else (a client's sync data, a recon record) still
       // holds the pose retired now, so the pose retired an update earlier is overwritten as above when it is free;
-      // the one retired now waits its turn. Not for an 11-bone pose (as above).
-      if (sim_PoseSpare && !laneBones && TakeSparePose()) {
+      // the one retired now waits its turn.
+      if (sim_PoseSpare && TakeSparePose()) {
         started = mPose->StartFromRest(*mPriorPose, worldTransform);
         if (!started) {
           mPose->OverwritePose(*mPriorPose);
         }
         reused = true;
-      } else if (sim_PoseDeltaRest && !laneBones) {
+      } else if (sim_PoseDeltaRest) {
         // Added in our engine implementation (sim_PoseDeltaRest): the pose and its use count in one block, so the
-        // recycle test above reads the pose's own first line instead of a separate count block. Not for an
-        // 11-bone pose (as above).
+        // recycle test above reads the pose's own first line instead of a separate count block.
         mPose = std::make_shared<CAniPose>(*mPriorPose);
       } else {
         mPose.reset(new CAniPose(*mPriorPose));
@@ -723,6 +725,7 @@ namespace moho
     }
 #if SCFA_ARCH_64BIT
     if (sim_PoseSpareCheck && reused) {
+      const SimBlockLane::CNumberTaken numberTaken; // the check changes no list
       std::size_t bone = 0u;
       if (const char* const what = ReusedPoseDifference(worldTransform, &bone); what != nullptr) {
         static std::atomic<int> sReported{0};
@@ -961,7 +964,8 @@ namespace moho
   ) noexcept
   {
 #if SCFA_ARCH_64BIT
-    return gKeepClientPoseHandles || actor.mPoseInBinaryLane;
+    (void)actor;
+    return gKeepClientPoseHandles;
 #else
     return gKeepClientPoseHandles ||
       (actor.mPose.get() != nullptr && actor.mPose->mBones.size() == CAniPoseBoneArray::kBinaryLaneBones);

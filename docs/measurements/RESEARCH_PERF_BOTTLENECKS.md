@@ -8,7 +8,7 @@ Where a sim tick's time went in October 2026, and what four speed-up experiments
 
 | Experiment | Result | On master |
 |---|---|---|
-| Reusing the pose object in place (`sim_RecyclePose`) | Same checksums, 5.3 MB lower peak memory, no clear speed change | Yes, on by default (PR #30), not for 11-bone poses |
+| Reusing the pose object in place (`sim_RecyclePose`) | Same checksums, 5.3 MB lower peak memory, no clear speed change | Yes, on by default (PR #30); on x86 not for 11-bone poses |
 | Pose updates on sim workers (`sim_ParallelPose`) | Crash in Lua | Yes, on by default, in a narrower form that keeps Lua on the sim thread |
 | Army ticks on sim workers (`sim_ParallelArmies`) | Desync at beat 500 | No |
 | Packed spatial grid cells and SIMD overlap tests (`sim_PackedOgrid`, `sim_SimdAABB`) | Under 0.1 % change in match time | No |
@@ -47,7 +47,7 @@ The crash and the desync below were not reproduced for this page. Their causes a
 - **Result in PR #27 (D3D12)**: every checksum matched over the whole replay. Peak working set went from 1767.94 MB to 1762.60 MB. Time went from 334.1 s to 338.9 s, which the author put down to measurement noise of about 1 %, and they suggested CPU caches and fast small-block allocators as the reason for no gain (not measured). They rolled the change back to keep the code minimal and kept it as a candidate for later memory work.
 - **Result in PR #30 (D3D9, on a later base)**: same replay, 308.01 s to 300.12 s (2.6 % less). The renderer and base differ, and the two results point in opposite directions, so neither settles the speed effect.
 - **How often it applies**: not measured since. An earlier trial (documented in `99a471490`) argued that the reuse "can never apply" in a real game, because every enemy army that sees a unit holds its poses through a recon blip, and sync and the user side hold them too. Its pose copy cost did not change. PR #27 instead describes the allocations as eliminated. The two accounts conflict for the game, and only a hit count would settle it. Headless now drops those handles, so poses stay unique there (`7bab2c935`). The game keeps them.
-- **Status**: on by default. Poses of exactly 11 bones are still allocated new (the `kBinaryLaneBones` check in `CAniActor::UpdateManipulators`), because each new one takes the number (on x86 the memory) that the next formation would get, and the sim can observe that (see Reused addresses in [Retail replay parity](../development/RETAIL_REPLAY_PARITY.md)).
+- **Status**: on by default. On x86, poses of exactly 11 bones are still allocated new (the `kBinaryLaneBones` check in `CAniActor::UpdateManipulators`), because when one is freed decides which memory block the next formation gets, and the sim can observe that. On x64 the order is kept by numbers instead (see Reused addresses in [Retail replay parity](../development/RETAIL_REPLAY_PARITY.md)).
 
 ### Pose updates on sim workers (`sim_ParallelPose`)
 
