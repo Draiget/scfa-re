@@ -13,6 +13,7 @@
 #include "moho/terrain/water/WaterSimParams.h"
 #include "moho/terrain/water/WaterSourceGate.h"
 #include "moho/terrain/water/WaterSourceMask.h"
+#include "moho/terrain/water/WaterWaves.h"
 
 #include <algorithm>
 #include <chrono>
@@ -282,6 +283,7 @@ namespace moho::water
       float f[4]; // time (s), swell scale, foam kept per step, shore surf
       float g[4]; // blocks x, z of the domain table, 1 when the domains are on, source mask enabled
       WaterSourceMask mask;
+      WaveTable waves;
     };
 
     constexpr char kSource[] = R"HLSL(
@@ -295,6 +297,10 @@ cbuffer SimConstants : register(b0)
     float4 sF;   // time (s), swell scale, foam kept per step, shore surf
     float4 sG;   // domain blocks x, z, domains enabled, source mask enabled
     uint4 sBatches[8];
+    float4 sWind;            // the waves of the seed (WaterWaves.h): the wind's direction x, z
+    float4 sShoreWaves[10];  // direction x, z times the wave number, angular speed, phase
+    float4 sShoreHeights[3]; // height, four waves to a row
+    float4 sSwellWaves[6];   // direction x, z, angular speed, phase
 };
 
 StructuredBuffer<float4> Cur : register(t0);     // height, last height, foam, 1 on land
@@ -606,27 +612,20 @@ void SimCS(uint3 gid : SV_GroupID, uint3 tid : SV_GroupThreadID, uint index : SV
         float seed = sD.z;
         float target = 0.0;
 
-        float windAngle = 6.2832 * ScfaNoiseCorner(float2(seed, 91.7));
         // the crests are not straight: the position the waves are read at is pushed about by slow noise (a fraction of a wave length)
         float2 wq = wpos + (float2(ScfaNoise2(wpos * 0.022 + float2(seed, 3.1) + float2(0.013, 0.0) * t), ScfaNoise2(wpos * 0.022 + float2(seed + 17.3, 8.9) + float2(0.0, 0.011) * t)) - 0.5) * 16.0;
         // three fields of patches, shared by the waves (where the sea is rough and where it is calm; they drift along the wind)
-        float2 windDir = float2(cos(windAngle), sin(windAngle));
+        float2 windDir = sWind.xy;
         float p0 = smoothstep(0.30, 0.75, ScfaNoise2((wpos - windDir * 1.2 * t) * 0.035 + float2(7.3, 2.9 + seed)));
         float p1 = smoothstep(0.30, 0.75, ScfaNoise2((wpos - windDir * 0.9 * t) * 0.055 + float2(14.6, 5.8 + seed)));
         float p2 = smoothstep(0.30, 0.75, ScfaNoise2((wpos - windDir * 1.6 * t) * 0.085 + float2(21.9, 8.7 + seed)));
         [unroll] for (int i = 0; i < 10; ++i)
         {
-            float fi = (float)i;
-            float heading = windAngle + (ScfaNoiseCorner(float2(seed + 13.1, fi * 5.3 + 1.0)) - 0.5) * 3.2;
-            float u = ScfaNoiseCorner(float2(seed + 29.9, fi * 7.1 + 2.0));
-            float lambda = 8.0 + 52.0 * u * u;                                        // many short waves, a few long ones
-            float k = 6.2832 / lambda;
-            float omega = sqrt(3.2 * k);                                             // deep-water dispersion, about 3.5 units a second at 24
-            float2 dir = float2(cos(heading), sin(heading));
-            float th = k * dot(dir, wq) - omega * t + 6.2832 * ScfaNoiseCorner(float2(seed + 41.3, fi * 3.9 + 3.0));
+            float4 wave = sShoreWaves[i];
+            float th = dot(wave.xy, wq) - wave.z * t + wave.w;
             float s = 0.5 + 0.5 * saturate((sin(th) + 0.28 * sin(2.0 * th + 1.0)) * 0.9);
             float patch = (i % 3 == 0) ? p0 : ((i % 3 == 1) ? p1 : p2);
-            float amp = 0.052 * sD.y * calm * pow(lambda / 24.0, 0.8) * (0.55 + 0.9 * ScfaNoiseCorner(float2(seed + 53.7, fi * 2.3 + 4.0)));
+            float amp = sD.y * calm * sShoreHeights[i / 4][i % 4];
             target += amp * (0.2 + 0.8 * patch) * (1.6 * pow(s, 2.2) - 0.55);
         }
         target *= 1.0 - 0.9 * wSurf;
@@ -716,10 +715,11 @@ float3 ScfaNoiseSlope(float2 p)
     float2 f = p - i;
     float2 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
     float2 du = 30.0 * f * f * (f * (f - 2.0) + 1.0);
-    float a = ScfaNoiseCorner(i);
-    float b = ScfaNoiseCorner(i + float2(1.0, 0.0)) - a;
-    float c = ScfaNoiseCorner(i + float2(0.0, 1.0)) - a;
-    float d = ScfaNoiseCorner(i + float2(1.0, 1.0)) - a - b - c;
+    float4 h = ScfaNoiseCorners(i);
+    float a = h.x;
+    float b = h.y - a;
+    float c = h.z - a;
+    float d = h.w - a - b - c;
     return float3(a + b * u.x + c * u.y + d * u.x * u.y, du * float2(b + d * u.y, c + d * u.x));
 }
 
@@ -732,21 +732,19 @@ static const float kOceanLength[6] = { 58.0, 37.0, 24.0, 16.0, 10.5, 7.0 };
 // A wave with fewer than three or so cells to its length is left out: `cell` is the size of a texel of the result.
 float3 ScfaOceanSwell(float2 p, float t, float seed, float cell)
 {
-    float windAngle = 6.2832 * ScfaNoiseCorner(float2(seed, 91.7));
     float3 r = float3(0.0, 0.0, 0.0);
     [unroll] for (int i = 0; i < 6; ++i)
     {
         float fi = (float)i;
         float lambda = kOceanLength[i];
-        float heading = windAngle + (ScfaNoiseCorner(float2(seed + 5.1, fi * 3.7 + 1.0)) - 0.5) * 1.5;
-        float2 dir = float2(cos(heading), sin(heading));
+        float4 wave = sSwellWaves[i];
+        float2 dir = wave.xy;
         float k = 6.2832 / lambda;
-        float omega = sqrt(3.2 * k);
         // turned by its own angle, so the noise's cells don't line up from wave to wave
         float2 turned = float2(dot(p, dir), dot(p, float2(-dir.y, dir.x)));
         float3 broad = ScfaNoiseSlope(turned / (lambda * 5.5) + float2(fi * 17.3 + seed, 5.1));
         float3 fine = ScfaNoiseSlope(turned / (lambda * 2.6) + float2(9.7, fi * 13.1 + seed));
-        float th = k * dot(dir, p) - omega * t + 6.2832 * (ScfaNoiseCorner(float2(seed + 9.9, fi * 5.3 + 2.0)) + 1.5 * broad.x + 0.45 * fine.x);
+        float th = k * dot(dir, p) - wave.z * t + wave.w + 6.2832 * (1.5 * broad.x + 0.45 * fine.x);
         // how fast the bent phase runs, along the wave and across it
         float2 run = float2(k, 0.0) + 6.2832 * (1.5 * broad.yz / (lambda * 5.5) + 0.45 * fine.yz / (lambda * 2.6));
         // the sets the waves run in: some stretches nearly calm, others half again as high
@@ -1291,7 +1289,7 @@ float4 SimCopyPS(float4 position : SV_Position) : SV_Target
     }
   } // namespace
 
-  // the seed: the player's, else one from the map (its size and sea level), as a number the shader can hash
+  // the seed: the player's, else one from the map (its size and sea level), as a number
   float WaterSeedValue(
     const std::uint32_t width,
     const std::uint32_t height,
@@ -1307,26 +1305,6 @@ float4 SimCopyPS(float4 position : SV_Position) : SV_Target
     h *= 0x846ca68bu;
     h ^= h >> 16;
     return 1.0f + static_cast<float>(h % 997u);
-  }
-
-  // ScfaNoiseCorner of WaterShaderCommon.h on the CPU (the same float hash), for the heading of the wind the shader
-  // draws from the seed
-  static float WaterHashCorner(
-    const float ix,
-    const float iy
-  )
-  {
-    const auto frac = [](const float v) {
-      return v - std::floor(v);
-    };
-    float p3x = frac(ix * 0.1031f);
-    float p3y = frac(iy * 0.1031f);
-    float p3z = frac(ix * 0.1031f);
-    const float d = p3x * (p3y + 33.33f) + p3y * (p3z + 33.33f) + p3z * (p3x + 33.33f);
-    p3x += d;
-    p3y += d;
-    p3z += d;
-    return frac((p3x + p3y) * p3z);
   }
 
   std::size_t SimSourceRoom()
@@ -1795,9 +1773,8 @@ float4 SimCopyPS(float4 position : SV_Position) : SV_Target
       landMask = s.heights != nullptr && s.heightWidth == hw && s.heightHeight == hh;
       // The distance to the shore, once per map: the buildings that flatten ground a little do not move the coast.
       const float shoreLevel = (elevation - kLandMargin) * 128.0f;
-      // the heading the shader draws its waves along, from the seed (the same hash): the fetch of the wind is measured
-      // against it
-      const float windAngle = 6.2832f * WaterHashCorner(WaterSeedValue(hw, hh, elevation), 91.7f);
+      // the heading the shader draws its waves along, from the seed: the fetch of the wind is measured against it
+      const float windAngle = WindAngle(WaterSeedValue(hw, hh, elevation));
       // a map with water bodies: the fields are made per water, and the buffer ends with the table of the waters
       // (WaterDomains.h); the generation of the bodies says when they changed
       const bool wantDomains = s.hasBodies && ren_WaterDomains != 0 && map != nullptr && hw >= 3U && hh >= 3U;
@@ -2084,6 +2061,7 @@ float4 SimCopyPS(float4 position : SV_Position) : SV_Target
         }
       }
       constants.d[2] = WaterSeedValue(s.heightWidth, s.heightHeight, elevation);
+      constants.waves = MakeWaveTable(constants.d[2]);
       constants.d[1] = shoreField ? 0.01f * static_cast<float>(std::max(ren_WaterShoreWave, 0))
                                   : 0.0f; // the shore waves need the distance to the shore
       for (int step = 0; step < steps; ++step) {
@@ -2265,7 +2243,7 @@ float4 SimCopyPS(float4 position : SV_Position) : SV_Target
         *device,
         s.time,
         oceanSeed,
-        6.2832f * WaterHashCorner(oceanSeed, 91.7f),
+        WindAngle(oceanSeed),
         std::isfinite(eyeY) ? eyeY - elevation : 0.0f,
         centreX,
         centreZ
@@ -2733,10 +2711,7 @@ float ScfaBowGrain(float2 x)
     float2 mid=(p.x>p.y)?float2(1,0):float2(0,1);
     float2 q=p-mid+t, r=p-0.577350269;
     float3 d=max(0.0,0.5-float3(dot(p,p),dot(q,q),dot(r,r)));
-    float3 ix=cell.x+float3(0,mid.x,1), iy=cell.y+float3(0,mid.y,1);
-    float3 h=frac(ix*0.10317+iy*0.17389);
-    h=frac((h*h+ix*0.00043+iy*0.00057)*(33.417+h));
-    float3 a=4.0*frac(h*31.751)-2.0;
+    float3 a=4.0*ScfaTriangleCorners(cell,mid)-2.0;
     float3 gx=1.0-abs(a);
     float3 gy=sign(a)*(1.0-abs(gx));
     float3 g=gx*float3(p.x,q.x,r.x)+gy*float3(p.y,q.y,r.y);
@@ -3142,7 +3117,7 @@ float3 ScfaWaterGridPosition(float2 uv, float elevation)
     }
     text.insert(
       text.find(vertexShader),
-      std::string(kDeclarations) + kWaterNoiseHlsl + kWaterGradientNoiseHlsl + kWaterFoamLookHlsl
+      std::string(kWaterNoiseHlsl) + kWaterGradientNoiseHlsl + kDeclarations + kWaterFoamLookHlsl
     );
     source = std::move(text);
     result.patched = true;

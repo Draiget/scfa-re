@@ -110,3 +110,16 @@ cos scfa::remote::wire::ApplyOrientationReckoning(scfa::remote::wire::SEntityRec
 cosf scfa::remote::client::(anonymous namespace)::Alignment(float, scfa::remote::client::SSteerTarget const&, float)
 sinf scfa::remote::client::(anonymous namespace)::Alignment(float, scfa::remote::client::SSteerTarget const&, float)
 expf exp(float)
+
+# Not inlined with AddressSanitizer on Windows: parts of functions of the lines above. The sim driver's clocks
+# (ApplySharedStart, GetSyncData), the labels of RDebugWeapons::Tick, the camera's projection
+# (VEC_D3DProjectionMatrixFOV) and the client's prediction. Only those call them, and the other systems still name them.
+powf (anonymous namespace)::SkewDisplayFactor(float)
+powf (anonymous namespace)::TickMs(int)
+cosf (anonymous namespace)::BuildWeaponLabelOffset(float, float)
+sinf (anonymous namespace)::BuildWeaponLabelOffset(float, float)
+tanf (anonymous namespace)::BuildD3DProjectionMatrixFov(float, float, float, float, float)
+cosf scfa::remote::client::(anonymous namespace)::AboutUp(float)
+sinf scfa::remote::client::(anonymous namespace)::AboutUp(float)
+cosf scfa::remote::client::(anonymous namespace)::Along(float)
+sinf scfa::remote::client::(anonymous namespace)::Along(float)

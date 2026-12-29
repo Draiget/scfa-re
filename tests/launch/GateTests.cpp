@@ -461,6 +461,9 @@ namespace
             "moho::CClientManagerImpl &)",
             "(anonymous namespace)::ApplySharedStart((anonymous namespace)::SkewClock&, int, int, "
             "moho::CClientManagerImpl&)"},
+           // the number of a file loses its leading zeros
+           {"void __cdecl `anonymous namespace'::Start(struct 0x2F5CD22::SkewClock &)",
+            "(anonymous namespace)::Start((anonymous namespace)::SkewClock&)"},
            {"public: float __thiscall A::Raw(struct A::SUnit const &, unsigned __int64)const ",
             "A::Raw(A::SUnit const&, unsigned long) const"},
            {"class B<enum E, void (__cdecl *)(int)> __cdecl f<class C>(void)", "f<C>()"},

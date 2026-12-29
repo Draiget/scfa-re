@@ -804,9 +804,10 @@ void moho::REN_DebugStuff(
   moho::NETPANEL_Draw(primBatcher, widthF, heightF);
   // Added in our engine implementation (ren_GeometryDebug): the geometry debug view's panel, under the economy bar.
   moho::geomdebug::Draw(primBatcher, 12.0f, heightF * 0.30f, std::max(1.0f, heightF / 1080.0f));
-  // Added in our engine implementation (ren_PerformancePanel): between the economy and the score, on the first display.
+  // Added in our engine implementation (ren_PerformancePanel): between the economy and the score or where the player
+  // has put it, on the first display.
   if (head == 0) {
-    moho::perfpanel::Draw(primBatcher, widthF);
+    moho::perfpanel::Draw(primBatcher, widthF, heightF);
   }
 
   // Flush the accumulated debug geometry.

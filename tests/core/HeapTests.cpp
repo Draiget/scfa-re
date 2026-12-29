@@ -435,6 +435,37 @@ TEST(
   }).join();
   EXPECT_EQ(lua::ArenaReadUsage().classFreeBlocks[sizeClass], before.classFreeBlocks[sizeClass] + given.size());
 }
+
+// The same when it frees them all at once, as the collector's threads gather them.
+TEST(
+  Heap,
+  AThreadThatOnlyFreesGatheredLuaBlocksGivesThemToTheOthers
+)
+{
+  constexpr std::size_t kBytes = 3000;
+  std::array<void*, 3> given{};
+  for (void*& block : given) {
+    block = lua::ArenaAllocate(kBytes);
+    ASSERT_NE(block, nullptr);
+  }
+  const lua::ArenaUsage before = lua::ArenaReadUsage();
+  std::size_t sizeClass = 0;
+  while (before.classBytes[sizeClass] < kBytes) {
+    ++sizeClass;
+  }
+  std::thread([&given] {
+    alignas(8) std::array<std::byte, lua::ArenaFreeMemory::kLeast> room{};
+    lua::ArenaFreeMemory memory{room.data(), room.data() + room.size(), [](lua::ArenaFreeMemory&) noexcept {
+      return false;
+    }};
+    lua::ArenaFreeList list;
+    for (void* const block : given) {
+      list.Add(block, memory);
+    }
+    lua::ArenaFreeGathered(&list, 1u);
+  }).join();
+  EXPECT_EQ(lua::ArenaReadUsage().classFreeBlocks[sizeClass], before.classFreeBlocks[sizeClass] + given.size());
+}
 #endif
 
 TEST(

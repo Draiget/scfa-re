@@ -92,7 +92,7 @@ jobs:
       - run: |
           cmake --preset clang-x64-release
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          cmake --build --preset clang-x64-release --target scfa_setup_tests scfa_re_setup scfa_release_sign
+          cmake --build --preset clang-x64-release --target scfa_setup_tests scfa_re_setup scfa_faf_wrap scfa_release_sign
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: setup tests
         run: |-

@@ -145,7 +145,10 @@ namespace platform::process
     {
       return mExitCode;
     }
-    /** Asks it to end (Windows: ends it; POSIX: SIGTERM) and waits up to `wait` for it, then ends it outright. */
+    /** The system's number for it. */
+    [[nodiscard]] long long Id() const;
+    /** Asks it to end (Windows: ends it; POSIX: SIGTERM) and waits up to `wait` for it, then ends it outright. It has
+     * ended when this returns: its files are free. */
     void Stop(std::chrono::milliseconds wait);
 
   private:

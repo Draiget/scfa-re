@@ -228,6 +228,7 @@ namespace
         ActiveFollowers = function()
           return env.Running()
         end
+        Driver = function() return capturedDriver end
       )");
     }
   };
@@ -976,6 +977,59 @@ namespace
     EXPECT_GT(Num("return afterTwo"), Num("return afterOne"));
     EXPECT_EQ(Num("return aliveAfterJump"), 0.0);
     EXPECT_FLOAT_EQ(Num("return afterJump"), Num("return jumpedPos"));
+  }
+
+  // The lobby opened FAF's new patch notes while its room was still being built: the room took the motion over, and the
+  // list of versions, its rows still clear, stayed empty.
+  TEST_F(
+    LuaLauncherWidgets,
+    RowsThatFadeInArriveWhenAnotherScreenTakesTheMotion
+  )
+  {
+    InstallRealAnimFling();
+    Run(R"(
+      function IsDestroyed(control) return control.destroyed == true end
+      threads = {}
+      function ForkThread(run) table.insert(threads, run) end
+      function WaitSeconds() end
+      function Rows()
+        local rows = {}
+        for i = 1, 5 do
+          rows[i] = Control()
+          rows[i].SetAlpha = function(self, alpha) self.alpha = alpha end
+        end
+        realAnim.RowsIn(rows, 14)
+        return rows
+      end
+      local function Screen()
+        local root = Control()
+        root:Place(0, 0, 1920, 1080)
+        return root
+      end
+      function Alphas(rows)
+        local text = ''
+        for _, row in rows do text = text .. row.alpha .. ' ' end
+        return text
+      end
+
+      moved = Rows()
+      StepAnim(0.05)
+      realAnim.Attach(Screen()) -- the room's
+      for i = 1, 20 do StepAnim(0.05) end
+
+      -- A window over the screen, closed while its rows fade in: they are at their end, and the screen has the motion.
+      under = realAnim.Attached()
+      realAnim.AttachOver(Screen())
+      closed = Rows()
+      local driver = Driver()
+      driver.destroyed = true
+      driver:OnDestroy()
+      for _, run in threads do run() end
+    )");
+    EXPECT_EQ(Str("return Alphas(moved)"), "1 1 1 1 1 ");
+    EXPECT_EQ(Str("return Alphas(closed)"), "1 1 1 1 1 ");
+    EXPECT_EQ(Num("return realAnim.Running()"), 0.0);
+    EXPECT_TRUE(Bool("return realAnim.Attached() == under"));
   }
 
   TEST_F(

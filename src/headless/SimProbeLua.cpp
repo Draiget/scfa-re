@@ -82,6 +82,17 @@ namespace
     return std::string(prefs->GetString("SimProbeCurve", fa::string()).c_str());
   }
 
+  /** The threads the stored curve was measured with. */
+  [[nodiscard]] scfa::headless::SProbeWorkers StoredWorkers()
+  {
+    moho::IUserPrefs* const prefs = moho::USER_GetPreferences();
+    if (prefs == nullptr) {
+      return {};
+    }
+    const std::lock_guard<std::recursive_mutex> lock(moho::USER_PreferencesLock()); // #247
+    return {prefs->GetInteger("SimProbeWorkers", -1), prefs->GetInteger("SimProbeGcWorkers", -1)};
+  }
+
   /** The played games' correction (SimProbePlayed: "count|factor"); none before a game, or after the probe ran. */
   [[nodiscard]] scfa::headless::SSimSpeedCorrection StoredCorrection()
   {
@@ -137,7 +148,7 @@ namespace
   /**
    * table = ScfaSimProbe_State(): { running, step (from 0, -1 while loading), steps, elapsed (s), finished (runs ended
    * in this process), outcome ("done", "stopped", "failed" or ""), curve (this PC's curve text, or nil), stale (no
-   * usable curve, or one from another build, CPU or CPU count, or older than 30 days) }.
+   * usable curve, or one from another build, CPU, CPU count or number of worker threads, or older than 30 days) }.
    */
   int StateBody(
     lua_State* const L
@@ -165,6 +176,7 @@ namespace
       L,
       "stale",
       !parsed || scfa::headless::PROBE_CurveStale(curve, static_cast<std::int64_t>(std::time(nullptr))) ||
+        scfa::headless::PROBE_WorkersChanged(StoredWorkers(), scfa::headless::PROBE_GameWorkers()) ||
         scfa::headless::SIMSPEED_CorrectionDrifted(correction)
     );
     return 1;

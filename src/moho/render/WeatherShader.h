@@ -20,6 +20,7 @@
 //    `SurfaceSpecularPS` adds the reflected light.
 // The scene depth is the depth target bound when the dispatch runs (`readBoundDepth`), at t6; on Vulkan binding 10.
 
+#include "moho/render/ExactNoise.h"
 #include "moho/render/SunShadowHlsl.h"
 #include "moho/render/WeatherSnowTone.h"
 
@@ -274,26 +275,17 @@ float Noise2(float2 p)
     return lerp(lerp(a, b, w.x), lerp(d, e, w.x), w.y);
 }
 
-// The ground snow pass's hash and gradient noise (WeatherSnow.h), so the drift here is the same at the same place.
-float SnowHash(float2 c)
-{
-    float3 q = frac(c.xyx * 0.1031);
-    q += dot(q, q.yzx + 33.33);
-    return frac((q.x + q.y) * q.z);
-}
-
+)hlsl" SCFA_EXACT_NOISE_HLSL R"hlsl(
+// The ground snow pass's gradient noise (WeatherSnow.h), so the drift here is the same at the same place.
 float SnowGradientNoise(float2 p)
 {
     const float2 cell = floor(p);
     const float2 f = p - cell;
     const float2 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
-    float corner[4];
-    [unroll] for (int i = 0; i < 4; ++i) {
-        const float2 o = float2(i & 1, i >> 1);
-        const float angle = SnowHash(cell + o) * 6.2831853;
-        corner[i] = dot(float2(cos(angle), sin(angle)), f - o);
-    }
-    return lerp(lerp(corner[0], corner[1], u.x), lerp(corner[2], corner[3], u.x), u.y) * 1.4;
+    const float4 a = 4.0 * ExactCorners(cell) - 2.0;
+    const float4 g = (1.0 - abs(a)) * (f.x - float4(0, 1, 0, 1)) +
+        max(1.0 - abs(a - 1.0), -2.0 - a) * (f.y - float4(0, 0, 1, 1));
+    return lerp(lerp(g.x, g.y, u.x), lerp(g.z, g.w, u.x), u.y) * 1.715;
 }
 
 float SnowDrift(float2 xz)

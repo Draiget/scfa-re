@@ -1,8 +1,8 @@
 {
   "version": "next",
-  "date": "2026-12-28",
+  "date": "2026-12-29",
   "previous": "2026.12.005",
-  "commit": "179142edcd4312c95e3fac5570a66bb8bbf2d78f",
+  "commit": "31889b40b95b86303f0df5c8ea2308161f8c14e5",
   "areas": [
     {
       "name": "Speed",
@@ -103,6 +103,13 @@
           "pulls": [
             1328
           ]
+        },
+        {
+          "type": "faster",
+          "text": "Large games stutter less: the regular clean-up of the game's script memory is much shorter.",
+          "commits": [
+            "b8869b002"
+          ]
         }
       ]
     },
@@ -158,6 +165,20 @@
           ],
           "pulls": [
             993
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Fixed a rare crash when a script kept using values of a script thread that had been stopped.",
+          "commits": [
+            "0f6bb1670"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Fixed a possible crash or desync when a unit refuses an order, such as boarding a full transport.",
+          "commits": [
+            "31889b40b"
           ]
         }
       ]
@@ -502,6 +523,34 @@
           ],
           "pulls": [
             1333
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "A line of buildings drawn with the mouse no longer shifts when you release the button: the preview shows where each building will go.",
+          "commits": [
+            "ece413428"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "The performance panel can be dragged by the dots beside its arrow and stays where you put it, also after a restart; double-click the dots to put it back.",
+          "commits": [
+            "46de35ede"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "The patch notes no longer open with an empty list of versions, and the buttons above them (Balance, Bug fixes and so on) go to their section.",
+          "commits": [
+            "bd835d488"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "The performance panel's CPU number is now the load of your whole processor, with the cores that the game itself uses shown behind it.",
+          "commits": [
+            "18d676862"
           ]
         }
       ]
@@ -948,6 +997,34 @@
           "pulls": [
             1319
           ]
+        },
+        {
+          "type": "fixed",
+          "text": "Rain and snow now stand still while the game is paused.",
+          "commits": [
+            "5b192730c"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Waves and foam no longer jump for a moment every few seconds.",
+          "commits": [
+            "df641f12f"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Units standing in shallow water no longer cast two shadows.",
+          "commits": [
+            "12c771c7e"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Tufts of grass, small stones and patches of snow no longer blink in and out.",
+          "commits": [
+            "1f7217327"
+          ]
         }
       ]
     },
@@ -1142,6 +1219,13 @@
           "pulls": [
             1319
           ]
+        },
+        {
+          "type": "new",
+          "text": "The console command `ren_PerformancePanelReset` puts the performance panel back to its own place.",
+          "commits": [
+            "46de35ede"
+          ]
         }
       ]
     },
@@ -1307,6 +1391,20 @@
           ],
           "pulls": [
             1321
+          ]
+        },
+        {
+          "type": "new",
+          "text": "The installer can set up FAF's own client to start this engine for FAF, FAF Beta and FAF Develop games and replays.",
+          "commits": [
+            "4025f2d74"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Changing the game's language no longer makes another folder in Documents: replays and saved games stay in \"My Games\", and the ones from the other folders are brought there.",
+          "commits": [
+            "7199ba14c"
           ]
         }
       ]

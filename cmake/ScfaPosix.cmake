@@ -238,6 +238,13 @@ target_sources(scfa_sim PRIVATE "${PROJECT_SOURCE_DIR}/src/platform/posix/Win32S
 # The system services the shim and the diagnostics read, per system (/proc on Linux, Mach on macOS).
 target_sources(scfa_sim PRIVATE "${PROJECT_SOURCE_DIR}/src/platform/posix/SystemPosix.cpp"
   "${PROJECT_SOURCE_DIR}/src/platform/posix/LoaderLift.cpp")
+# What this process uses and how much memory the computer has (platform/ProcessUsage.h), for the client's panel and the
+# Lua collector. Android has the Linux kernel, so the same one. Windows has its own in src/sources.cmake.
+if(SCFA_PLATFORM_MACOS)
+  target_sources(scfa_sim PRIVATE "${PROJECT_SOURCE_DIR}/src/platform/macos/ProcessUsageMacos.cpp")
+else()
+  target_sources(scfa_sim PRIVATE "${PROJECT_SOURCE_DIR}/src/platform/linux/ProcessUsageLinux.cpp")
+endif()
 if(SCFA_PLATFORM_MACOS) # the Trash
   target_link_libraries(scfa_sim PUBLIC "$<LINK_LIBRARY:FRAMEWORK,Foundation,CoreFoundation>" objc)
 endif()
@@ -329,6 +336,7 @@ if(TARGET scfa_mbedtls OR EXISTS "${SCFA_DEPENDENCIES_DIR}/mbedtls/library/ssl_t
     "${PROJECT_SOURCE_DIR}/tests/online/HostedGameTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/online/SimulatingProgramTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/online/LiveOptionsTests.cpp" "${PROJECT_SOURCE_DIR}/src/headless/LiveOptions.cpp"
+    "${PROJECT_SOURCE_DIR}/tests/online/ReplayFileTests.cpp" "${PROJECT_SOURCE_DIR}/src/headless/ReplayFile.cpp"
     "${PROJECT_SOURCE_DIR}/tests/online/HostReachTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/online/UpdateRulesTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/online/MapGeneratorTests.cpp" "${PROJECT_SOURCE_DIR}/src/moho/app/MapGenerator.cpp"
@@ -427,7 +435,7 @@ target_link_libraries(scfa-sim-link PRIVATE scfa_sim)
 # Windows x64 build's `_x64`.
 include("${PROJECT_SOURCE_DIR}/src/headless/sources.cmake")
 set(_scfa_headless_files "")
-foreach(_src IN LISTS SCFA_HEADLESS_SOURCES)
+foreach(_src IN LISTS SCFA_HEADLESS_SOURCES SCFA_HEADLESS_RECORDING_SOURCES)
   list(APPEND _scfa_headless_files "${PROJECT_SOURCE_DIR}/src/${_src}")
 endforeach()
 add_executable(headless ${_scfa_headless_files}
@@ -938,6 +946,7 @@ set_tests_properties(path_reached_nodes PROPERTIES TIMEOUT 300 LABELS "Sim")
 # Same-walk retries for attached entities: a parked parent ends the child's retries at once (issue #672). Sleeping
 # tasks, and what wakes an idle steering (sim_SteeringSleep).
 add_executable(scfa_task_stage_tests EXCLUDE_FROM_ALL
+  "${PROJECT_SOURCE_DIR}/tests/sim/EndedOrderTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/sim/SteeringSleepTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/sim/TaskStageTests.cpp"
 )
@@ -1195,7 +1204,10 @@ target_compile_definitions(scfa_lua_tests PRIVATE
   "SCFA_HOOK_LUA_DIR=\"${PROJECT_SOURCE_DIR}/data/scfa/lua\""
   "SCFA_FA_LUA_DIR=\"${PROJECT_SOURCE_DIR}/data/fa-lua\""
   "SCFA_TEST_LUA_DIR=\"${PROJECT_SOURCE_DIR}/tests/lua\"")
-add_test(NAME lua COMMAND scfa_lua_tests --gtest_filter=-LuaGcThreads.*)
+include("${PROJECT_SOURCE_DIR}/cmake/ScfaTestParts.cmake")
+add_test(NAME lua COMMAND scfa_lua_tests "--gtest_filter=-LuaGcThreads.*:LuaGcUpdate.*:LuaGcDroppedCoroutines.*")
+# The collector that updates its marks: about five minutes, four threads each.
+scfa_add_test_in_parts(lua_gc 5 scfa_lua_tests "--gtest_filter=LuaGcUpdate.*:LuaGcDroppedCoroutines.*")
 # The sim's worker threads and the collector's bit arrays stay once a thread collected as the sim's: a program of its own.
 add_test(NAME lua_gc_threads COMMAND scfa_lua_tests --gtest_filter=LuaGcThreads.* --gtest_fail_if_no_test_selected)
 

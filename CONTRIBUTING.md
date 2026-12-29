@@ -25,6 +25,7 @@ Thanks for helping. This engine has one job above all others: play every game ex
 - **PR labels**: sets labels on upstream pull requests.
 - **PR sim impact**: checks the PR description from the base branch.
 - **Parity prewarm**: fills the replay cache and uses protected game data.
+- **Playtest labels**: labels the FAF Develop reports of the upstream issues.
 - **Replay check**: needs the replay label or a maintainer's manual run and protected game data.
 - **Replay parity**: uses the upstream replay cache and protected game data.
 - **Scam comments**: hides comments on upstream issues and pull requests.
@@ -275,4 +276,6 @@ The [changelog](docs/changelog/README.md) lists each note with a type: **new** f
 
 ## Reporting bugs
 
-Open an issue with what you did, what happened, what retail does instead, the build (x86/x64, renderer) and, if you can, a replay ID or a short video. For a desync, the replay ID and the beat it desyncs at are the most useful things you can give.
+For a problem in a game with the game type FAF Develop, use the [FAF Develop report](https://github.com/Draiget/scfa-re/issues/new?template=faf-develop.yml) form: it asks for the replay ID, the game log and the build, and labels the issue.
+
+For anything else, open an issue with what you did, what happened, what retail does instead, the build (x86/x64, renderer) and, if you can, a replay ID or a short video. For a desync, the replay ID and the beat it desyncs at are the most useful things you can give.

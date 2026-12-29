@@ -195,10 +195,24 @@ namespace
     return scfa::headless::ReadNumberOption(CommandLineArgs(), name, value, bad);
   }
 
+  /** A path as UTF-8 text, with the letters that the system's code page doesn't have. */
+  [[nodiscard]] bool ReadPathOption(
+    const char* const name,
+    std::string& value
+  )
+  {
+    if (!ReadOption(name, value)) {
+      return false;
+    }
+    value = moho::DISK_PathText(moho::CFG_GetArgPath(name));
+    return true;
+  }
+
   void PrintUsage()
   {
     std::println(
-      "usage: headless --replay <file.scfareplay> /init <init.lua> [options]\n  --focus <army|-1>         army whose "
+      "usage: headless --replay <file.scfareplay or .fafreplay> /init <init.lua> [options]\n  --focus <army|-1>        "
+      " army whose "
       "view the sim builds (0-based; -1 observer, default)\n  --digests <file>          write \"beat md5\" for every "
       "checksummed beat\n  --tick-times <file>       write each beat's sim-thread time in microseconds; prints "
       "p50/p95/p99\n  --load-trace <file>       with the beat order of --tick-times: units, entities and Lua heap "
@@ -450,7 +464,7 @@ int HEADLESS_Main(
   // Issue #529: one player of a live lockstep game (LiveLockstep.h).
   const bool liveGame = ReadOption("--live-match", options.live.matchPath);
   if (
-    (!ReadOption("--replay", options.replayPath) && !liveRejoin && !liveGame) ||
+    (!ReadPathOption("--replay", options.replayPath) && !liveRejoin && !liveGame) ||
     !moho::CFG_GetArgOption("/init", 1, nullptr)
   ) {
     PrintUsage();

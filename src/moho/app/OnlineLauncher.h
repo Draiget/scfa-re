@@ -76,6 +76,12 @@ namespace moho
    */
   void LIBRARY_BringBackVault();
 
+  /**
+   * At the start, after LIBRARY_BringBackVault: the player's replays and saved games from the folders that earlier
+   * versions named in the game's language (fetched::BringSaves).
+   */
+  void LIBRARY_BringBackSaves();
+
   /** Stops the library's downloads and searches (LauncherLibrary.cpp), before the service they sign in with goes. */
   void LIBRARY_Shutdown();
 

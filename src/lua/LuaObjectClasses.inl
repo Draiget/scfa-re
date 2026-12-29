@@ -1494,7 +1494,8 @@ namespace
 
     if (object->tt == LUA_TUSERDATA) {
       static_cast<Udata*>(object->value.p)->metatable = &metatableObject->h;
-      // Added in our engine implementation: Lua 5.1's luaC_objbarrier on the userdata.
+      // Added in our engine implementation: lua_GcUpdate's hook, and Lua 5.1's luaC_objbarrier on the userdata.
+      gc_update::NoteUserdataWritten(state->l_G, static_cast<GCObject*>(object->value.p));
       LuaGcBarrierObject(state, static_cast<GCObject*>(object->value.p), metatableObject);
       return;
     }

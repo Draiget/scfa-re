@@ -341,7 +341,7 @@ namespace
     CHECK(Count(text, "if (waterRiverParams.w > 0.5)") >= 2);
     // the foam pattern the white water calls exists exactly once (the simulation patch's, or the one this patch adds)
     CHECK(Count(text, "float ScfaFoamAmount(") == 1);
-    CHECK(Count(text, "float ScfaNoiseCorner(") == 1);
+    CHECK(Count(text, "float4 ScfaNoiseCorners(") == 1);
     CHECK(Count(text, "float ScfaGradNoise(") == 1);
     // order: the variables before the vertex shaders, the functions before the pixel shader that calls them, and after
     // the pattern and the samplers they read
@@ -387,7 +387,7 @@ namespace
     );
     text.insert(
       text.find("VS_OUTPUT WaterVS("),
-      "float ScfaNoiseCorner(float2 i) { return 0.0; }\nfloat ScfaGradNoise(float2 p) { return 0.0; }\n"
+      "float4 ScfaNoiseCorners(float2 f) { return 0.0; }\nfloat ScfaGradNoise(float2 p) { return 0.0; }\n"
       "float ScfaFoamAmount(float foam, float2 xz, float sumA) { return 0.0; }\n"
     );
     return text;

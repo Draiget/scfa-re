@@ -11,6 +11,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <mutex>
+#include <tuple>
 #include <vector>
 
 #if SCFA_PLATFORM_WINDOWS
@@ -218,6 +219,14 @@ namespace
 #endif
   }
 
+  /// A call of its own: with its branch in TakeSpans, that would lose its counts in the stored profile.
+  [[gnu::noinline]] void ReportGrowth() noexcept
+  {
+    if (const auto grown = lua::gArenaGrown.load(std::memory_order_acquire); grown != nullptr) {
+      grown(gCommittedBytes);
+    }
+  }
+
   [[nodiscard]] bool CommitThrough(
     const std::size_t endBytes
   ) noexcept
@@ -249,6 +258,7 @@ namespace
 #endif
 #endif
     gCommittedBytes += commit;
+    ReportGrowth();
     return endBytes <= gCommittedBytes;
   }
 
@@ -566,6 +576,7 @@ namespace
 
 namespace lua
 {
+  constinit std::atomic<void (*)(std::size_t) noexcept> gArenaGrown{nullptr};
   void ArenaReserve() noexcept
   {
     std::call_once(gReserveOnce, &Reserve);
@@ -657,6 +668,156 @@ namespace lua
       }
     } else if (lists.count[sizeClass] >= 2u * BatchBlocks(sizeClass)) {
       ReturnBatch(lists, sizeClass);
+    }
+  }
+
+  namespace
+  {
+    [[nodiscard]] inline FreeBlock* BlockAt(
+      const std::uint32_t offset
+    ) noexcept
+    {
+      return reinterpret_cast<FreeBlock*>(gBase + offset);
+    }
+  } // namespace
+
+  void ArenaFreeList::Add(
+    void* const block,
+    ArenaFreeMemory& memory
+  ) noexcept
+  {
+    static_assert(std::tuple_size_v<decltype(mSmall)> == kClassCount);
+    if (block == nullptr) {
+      return;
+    }
+    const auto offset = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(block) - gBase);
+    const std::uint8_t sizeClass = gSpanClass[offset / kSpanBytes];
+    Blocks& blocks = sizeClass == kLargeStart ? mLarge : mSmall[sizeClass];
+    const std::size_t at = blocks.count % std::tuple_size_v<decltype(Chunk::blocks)>;
+    if (at == 0u) {
+      if (static_cast<std::size_t>(memory.end - memory.next) < sizeof(Chunk) && !memory.more(memory)) {
+        return;
+      }
+      Chunk* const chunk = new (memory.next) Chunk;
+      memory.next += sizeof(Chunk);
+      chunk->next = nullptr;
+      (blocks.last != nullptr ? blocks.last->next : blocks.first) = chunk;
+      blocks.last = chunk;
+    }
+    if (blocks.count != 0u && sizeClass != kLargeStart) {
+      static_cast<FreeBlock*>(block)->next = BlockAt(blocks.newest);
+    }
+    blocks.last->blocks[at] = offset;
+    blocks.newest = offset;
+    ++blocks.count;
+  }
+
+  void ArenaFreeGathered(
+    ArenaFreeList* const lists,
+    const std::size_t count
+  ) noexcept
+  {
+    constexpr std::size_t kPerChunk = std::tuple_size_v<decltype(ArenaFreeList::Chunk::blocks)>;
+    ThreadLists& mine = tLists;
+    for (std::uint32_t sizeClass = 0; sizeClass < kClassCount; ++sizeClass) {
+      // Each block already links to the one before it in its list; the lists link here.
+      FreeBlock* head = mine.head[sizeClass];
+      FreeBlock* before = head;
+      std::size_t total = 0;
+      for (std::size_t list = 0; list < count; ++list) {
+        const ArenaFreeList::Blocks& blocks = lists[list].mSmall[sizeClass];
+        if (blocks.count != 0u) {
+          BlockAt(blocks.first->blocks[0])->next = before;
+          before = BlockAt(blocks.newest);
+          total += blocks.count;
+        }
+      }
+      if (total == 0u) {
+        continue;
+      }
+      std::size_t list = 0;
+      std::size_t listStart = 0;
+      std::size_t chunkStart = 0;
+      const ArenaFreeList::Chunk* chunk = lists[0].mSmall[sizeClass].first;
+      const auto blockAt = [&](const std::size_t index) { // asked for in rising order
+        while (index - listStart >= lists[list].mSmall[sizeClass].count) {
+          listStart += lists[list].mSmall[sizeClass].count;
+          chunkStart = listStart;
+          chunk = lists[++list].mSmall[sizeClass].first;
+        }
+        for (; index - chunkStart >= kPerChunk; chunkStart += kPerChunk) {
+          chunk = chunk->next;
+        }
+        return BlockAt(chunk->blocks[index - chunkStart]);
+      };
+
+      // Whenever the thread's list reaches two batches, its first batch goes to the shared list, as ReturnBatch does
+      // it.
+      const std::uint32_t batch = BatchBlocks(sizeClass);
+      std::size_t held = mine.count[sizeClass];
+      FreeBlock* newest = nullptr;
+      FreeBlock* oldest = nullptr;
+      std::size_t at = 0;
+      for (;;) {
+        const std::size_t fills = held + 1u >= 2u * batch ? 1u : 2u * batch - held;
+        if (total - at < fills) {
+          break;
+        }
+        const std::size_t end = at + fills;
+        FreeBlock* last = nullptr;
+        if (fills >= batch) {
+          last = blockAt(end - batch);
+        } else { // it also takes blocks that were on the list before
+          last = head;
+          for (std::size_t index = fills + 1u; index < batch; ++index) {
+            last = last->next;
+          }
+        }
+        FreeBlock* const first = blockAt(end - 1u);
+        head = last->next;
+        last->next = nullptr;
+        first->nextBatch = newest;
+        newest = first;
+        oldest = oldest == nullptr ? first : oldest;
+        held = held + fills - batch;
+        at = end;
+        if (at < total) {
+          blockAt(at)->next = head;
+        }
+      }
+      if (at < total) {
+        head = before;
+        held += total - at;
+      }
+      mine.head[sizeClass] = head;
+      mine.count[sizeClass] = static_cast<std::uint32_t>(held);
+      if (newest != nullptr) {
+        GlobalClassLists& global = gGlobal[sizeClass];
+        const std::lock_guard<std::mutex> guard(global.lock);
+        oldest->nextBatch = global.batches;
+        global.batches = newest;
+      }
+      for (std::size_t index = 0; index < count; ++index) {
+        lists[index].mSmall[sizeClass] = {};
+      }
+    }
+    for (std::size_t list = 0; list < count; ++list) {
+      std::size_t left = lists[list].mLarge.count;
+      for (const ArenaFreeList::Chunk* chunk = lists[list].mLarge.first; left != 0u; chunk = chunk->next) {
+        const std::size_t here = std::min(left, kPerChunk);
+        for (std::size_t index = 0; index < here; ++index) {
+          ArenaFree(BlockAt(chunk->blocks[index]));
+        }
+        left -= here;
+      }
+      lists[list].mLarge = {};
+    }
+    if (mine.state != ThreadState::Listed) [[unlikely]] { // as in ArenaFree
+      if (mine.state == ThreadState::New) {
+        Register(mine);
+      } else {
+        ReturnAll(mine);
+      }
     }
   }
 

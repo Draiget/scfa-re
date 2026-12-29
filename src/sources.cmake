@@ -328,6 +328,7 @@ set(SCFA_ENGINE_SOURCES
   lua/LuaCrashDump.cpp
   lua/LuaMemAccounting.cpp
   lua/LuaArena.cpp
+  lua/LuaGcLinkLog.cpp
   lua/LuaGcEventLog.cpp
   moho/serialization/PrefetchHandleBase.cpp
   moho/serialization/PrefetchHandleBaseTypeInfo.cpp

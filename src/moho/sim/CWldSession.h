@@ -353,6 +353,9 @@ namespace moho
     /** Added in our engine implementation: whether the game is paused, or this client has just asked for a pause. */
     [[nodiscard]] bool IsPausedOrPausing() const noexcept;
 
+    /** Added in our engine implementation: its steps stand, in a pause or after the game's end, when none comes. */
+    [[nodiscard]] bool IsStanding() const noexcept;
+
     /**
      * Applies session resume request state and notifies registered pause listeners.
      */

@@ -695,15 +695,18 @@ namespace moho::perfpanel
       const Words& say
     )
     {
-      if (reading.cpuShare) {
-        rows.push_back(
-          {.label = "CPU",
-           .number = Whole(*reading.cpuShare * 100.0),
-           .unit = "%",
-           .whole = say.Filled("{1} / {2} cores", {Tenths(*reading.cpuCores), Whole(reading.cores)}),
-           .share = reading.cpuShare}
-        );
+      // The load of the whole processor, as the system's own monitor shows it. A game fills few of many cores, and its
+      // share of them all alone reads as if the processor had nothing to do.
+      const std::optional<double> share = reading.allShare ? reading.allShare : reading.cpuShare;
+      if (!share) {
+        return;
       }
+      Row row{.label = "CPU", .number = Whole(*share * 100.0), .unit = "%", .share = share};
+      if (reading.cpuCores) {
+        row.whole = reading.allShare ? say.Filled("game {1} cores", {Tenths(*reading.cpuCores)})
+                                     : say.Filled("{1} / {2} cores", {Tenths(*reading.cpuCores), Whole(reading.cores)});
+      }
+      rows.push_back(std::move(row));
     }
 
     void AddCard(

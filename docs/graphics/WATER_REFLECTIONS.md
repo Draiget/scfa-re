@@ -18,7 +18,7 @@ them change in a running game. With every switch at 0 the shipped look is what i
 Options > Video has an entry for the reflections and one for the caustics (shown only by an engine that has the command, like Water Quality). Files in
 `src/moho/terrain/water/`: `WaterReflectionPatch.{h,cpp}` (pure text: the HLSL and the patch of `water2.fx`, no engine headers, host tested) and
 `WaterReflections.{h,cpp}` (console variables, the copy of the scene depth, the per-frame binding). The effect chain is the simulation patch, then the Water
-Quality filter, then this one (`CD3DEffectTechnique.cpp`; the cache name carries `.waterssr2`); a source a patch does not recognise is left without it, and a patched
+Quality filter, then this one (`CD3DEffectTechnique.cpp`; the cache name carries `.waterssr3`); a source a patch does not recognise is left without it, and a patched
 source the backend rejects falls back to the shipped effect.
 
 The detailed water (`ren_WaterDetail`, the default on Direct3D 12 and Vulkan at high fidelity, `data/scfa/effects/water_hd.fx`) has its own depth tint, caustics and sheen. It takes the reflections of the scene and the shade of units from the same functions and the strength of its caustics from `ren_WaterCaustics` (`PatchWaterDetailReflections`); the thickness and sheen switches act on FAF's water only. A detailed water that does not compile with these additions is built without them. While `ren_WaterSSRDebug` is on, FAF's water draws, which has the debug views.

@@ -530,6 +530,8 @@ extern "C" void traverselclosure(
         }
       }
       upvalue->marked = 1u;
+    } else if (upvalue != nullptr && NamedUpvalues::IsOpen(upvalue)) {
+      st->named->Note(upvalue); // Added in our engine implementation
     }
   }
 }

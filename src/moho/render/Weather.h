@@ -6,16 +6,18 @@
 //
 // `ren_Weather`: rain, snow and storms drawn by the client on any map (WeatherShader.h): falling drops or flakes in
 // a box round the camera, wet ground with puddles, snow on upward-facing ground, lightning flashes and dimmer light
-// in rain. Wetness and snow build up and fade over `ren_WeatherRampSeconds` of wall-clock time. Nothing here reads
-// or changes the sim: its randomness comes from the particle index and the wall clock. Direct3D 12 and Vulkan with
-// compute, or depth-tested geometry on Direct3D 9. Off by default. `ren_Weather` 4 and 5 take the kind from the map
-// environment (Environment.h): the map's or its scripts' weather, or weather that changes by itself.
+// in rain. Wetness and snow build up and fade over `ren_WeatherRampSeconds` of wall-clock time, and all of it stands
+// while the game is paused (WeatherClock.h). Nothing here changes the sim: its randomness comes from the particle index
+// and the wall clock. Direct3D 12 and Vulkan with compute, or depth-tested geometry on Direct3D 9. Off by default.
+// `ren_Weather` 4 and 5 take the kind from the map environment (Environment.h): the map's or its scripts' weather, or
+// weather that changes by itself.
 
 #include <array>
 #include <cstdint>
 #include <memory>
-#include <random>
 #include <vector>
+
+#include "moho/render/WeatherClock.h"
 
 namespace scfa::gal
 {
@@ -50,19 +52,19 @@ namespace moho
     // How much snow lies, 0 to 1 (it builds up and melts over ren_WeatherRampSeconds).
     [[nodiscard]] float SnowCover() const noexcept
     {
-      return mSnow;
+      return mClock.Snow();
     }
 
     /** Wet ground is drawn from the frame's own colours this frame: `RenderSurface` wants the frame. */
     [[nodiscard]] bool WantsFrame() const noexcept
     {
-      return mWetness > 0.0f && !mUseQuads;
+      return mClock.Wetness() > 0.0f && !mUseQuads;
     }
 
     /** How much rain or snow is in the air now, 0 to 1, coming and going over a few seconds. */
     [[nodiscard]] float Falling() const noexcept
     {
-      return mFalling;
+      return mClock.Falling();
     }
 
     /**
@@ -74,7 +76,7 @@ namespace moho
     // How far lying snow stands over the ground at most, in world units (WeatherSnowDepthAt in WeatherSnow.h).
     [[nodiscard]] float SnowHeight() const noexcept
     {
-      return mSnow * 0.155f;
+      return mClock.Snow() * 0.155f;
     }
 
     /**
@@ -120,7 +122,7 @@ namespace moho
 
   private:
     [[nodiscard]] bool IsSupported();
-    /** Advances wetness, snow cover and the flash to the wall clock, once per frame. */
+    /** Moves the weather on by this frame's time, once per frame. */
     void Advance();
     /** The map's heights packed two per element, uploaded when the heightfield changes; false when there is none. */
     void PrepareHeights();
@@ -146,14 +148,6 @@ namespace moho
     std::int32_t mFieldWidth = 1;
     std::int32_t mFieldHeight = 1;
 
-    // State on the wall clock.
-    double mLastSeconds = -1.0;
-    double mSeconds = 0.0; // since the first frame with weather, for the particles
-    float mWetness = 0.0f;
-    float mSnow = 0.0f;
-    float mFlash = 0.0f;
-    float mFalling = 0.0f;
-    double mNextFlash = 0.0;
-    std::mt19937 mRandom{20261130U};
+    WeatherClock mClock;
   };
 } // namespace moho

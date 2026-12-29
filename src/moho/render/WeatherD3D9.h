@@ -117,14 +117,23 @@ technique TWeatherFall
     }
 }
 
+// x modulo 4093, exact for whole x up to 2^24 however a driver rounds: the rings' hash counts in whole numbers.
+float3 WeatherWhole3(float3 x)
+{
+    x -= 4093.0 * floor(x * (1.0 / 4093.0));
+    x += 4093.0 * step(x, -0.5);
+    return x - 4093.0 * step(4093.0, x);
+}
+
 // A depth-tested patch of the water plane. Each half-unit cell hosts an expanding ring.
 float4 WeatherWater; // eye xz, time, opacity
 float4 WeatherRainPS(float2 xz : TEXCOORD0) : COLOR
 {
     float2 cell = floor(xz * 2.0);
-    float3 hash = frac(cell.xyx * float3(0.1031, 0.1030, 0.0973));
-    hash += dot(hash, hash.yzx + 33.33);
-    float3 r = frac((hash.xxy + hash.yzz) * hash.zyx);
+    float3 hash = WeatherWhole3(cell.xyx + float3(0.0, 1009.0, 2003.0));
+    hash = WeatherWhole3(hash * 2503.0 + hash.yzx);
+    hash = WeatherWhole3(hash * hash + hash.yzx * 7.0);
+    float3 r = WeatherWhole3(hash * hash + hash.yzx * 5.0) * (1.0 / 4093.0);
     float t = frac(WeatherWater.z * 2.4 + r.z);
     float2 d = frac(2.0 * xz) - (0.35 + 0.3 * r.xy);
     float radius = length(d);

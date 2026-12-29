@@ -69,7 +69,6 @@
 #include "lua/LuaTableIterator.h"
 #include "moho/app/WinApp.h"
 #include "moho/app/AppRuntimeTypes.h"
-#include "moho/client/Localization.h"
 #include "moho/console/CConCommand.h"
 #include "moho/lua/CScrLuaBinder.h"
 #include "moho/lua/CScrLuaObjectFactory.h"
@@ -1784,10 +1783,11 @@ void moho::USER_EnsureDocumentDirectories()
   TryMakeFolder(folder.to_std());
 }
 
-/** `<Documents>\\<games>\\<Company>\\<Product>\\`; nothing without a Documents folder. */
-static fa::string ProductDocDir(
-  const std::string_view games
-)
+/**
+ * `<Documents>\\My Games\\<Company>\\<Product>\\`; nothing without a Documents folder. Changed in our engine
+ * implementation: "My Games" in every language, where a name in the game's own made another folder for each.
+ */
+fa::string moho::USER_GetAppDocDir()
 {
   fa::string outDir;
 
@@ -1797,28 +1797,12 @@ static fa::string ProductDocDir(
   }
 
   outDir = scfa::STR_WideToUtf8(documentsPath);
-  outDir.push_back('\\');
-  (void)outDir.append(games);
-  outDir.push_back('\\');
+  (void)outDir.append("\\My Games\\");
   (void)outDir.append(moho::APP_GetCompanyName().view());
   outDir.push_back('\\');
   (void)outDir.append(moho::APP_GetProductName().view());
   outDir.push_back('\\');
   return outDir;
-}
-
-/**
- * Returns user documents path suffix:
- * `<Documents>\\My Games\\<Company>\\<Product>\\`.
- */
-fa::string moho::USER_GetAppDocDir()
-{
-  return ProductDocDir(moho::Loc(moho::USER_GetLuaState(), "<LOC Engine0020>My Games").view());
-}
-
-fa::string moho::USER_GetVaultDir()
-{
-  return ProductDocDir("My Games");
 }
 
 /**

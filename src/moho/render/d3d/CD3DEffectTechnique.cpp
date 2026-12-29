@@ -2157,7 +2157,7 @@ technique EditorMeshFill
             const water::SimPatchResult patch = water::PatchWaterSimulation(simmed);
             if (patch.patched) {
               text = std::move(simmed);
-              tags += ".watersim1";
+              tags += ".watersim2";
               scfa::Logf("Water: %s patched, the water follows the wave simulation", effectBaseName.c_str());
             } else {
               scfa::Warnf(
@@ -2223,7 +2223,7 @@ technique EditorMeshFill
             const water::ReflectionPatchResult patch = water::PatchWaterReflections(reflected);
             if (patch.patched) {
               text = std::move(reflected);
-              tags += ".waterssr2";
+              tags += ".waterssr3";
               scfa::Logf(
                 "Water: %s patched, the water reflects and shades the scene around it", effectBaseName.c_str()
               );
@@ -2288,7 +2288,7 @@ technique EditorMeshFill
             waterDetailText.assign(waterDetail.GetPtr(0U, 0U), waterDetail.Size());
             // The detailed water is drawn by WaterHdPS, not by the HighFidelityPS the wave simulation patched: where
             // water2.fx has the simulation, WaterHdPS gets the same ripples, foam and owner clip.
-            if (waterVariant.find(".watersim1") != std::string::npos) {
+            if (waterVariant.find(".watersim2") != std::string::npos) {
               const water::SimPatchResult patch = water::PatchWaterDetail(waterDetailText);
               if (patch.patched) {
                 scfa::Logf("Water: water_hd.fx patched, the detailed water follows the wave simulation");
@@ -2325,7 +2325,7 @@ technique EditorMeshFill
               }
             }
             // What the water shows of the scene: the detailed water takes the reflections and the shade too.
-            if (waterVariant.contains(".waterssr2")) {
+            if (waterVariant.contains(".waterssr3")) {
               const water::ReflectionPatchResult patch = water::PatchWaterDetailReflections(waterDetailText);
               if (patch.patched) {
                 scfa::Logf("Water: water_hd.fx patched, the detailed water reflects the scene around it");

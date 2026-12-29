@@ -11,6 +11,7 @@
 // it melts off slopes and sunlit ground first and stays longest in hollows and shade, along a line a slow drift moves.
 #include <string_view>
 
+#include "moho/render/ExactNoise.h"
 #include "moho/render/WeatherSnowTone.h"
 
 namespace moho
@@ -62,12 +63,11 @@ float4 WeatherSnowParams;
 // The hour's light against the map's own, a colour: the snow is a display colour and takes the day from it.
 float4 WeatherSnowTint = float4(1, 1, 1, 0);
 
-// A hash of a lattice point, 0..1.
+)FX" SCFA_EXACT_NOISE_HLSL R"FX(
+// A random number of a lattice point (whole numbers), 0..1.
 float WeatherHash(float2 c)
 {
-    float3 q = frac(c.xyx * 0.1031);
-    q += dot(q, q.yzx + 33.33);
-    return frac((q.x + q.y) * q.z);
+    return ExactCorners(c).x;
 }
 
 // Smooth lattice noise, 0..1: each corner its own hash, blended with a smooth step.
@@ -76,18 +76,17 @@ float WeatherNoise(float2 p)
     float2 cell = floor(p);
     float2 f = p - cell;
     float2 w = f * f * (3.0 - 2.0 * f);
-    float a = WeatherHash(cell);
-    float b = WeatherHash(cell + float2(1, 0));
-    float c = WeatherHash(cell + float2(0, 1));
-    float d = WeatherHash(cell + float2(1, 1));
-    return lerp(lerp(a, b, w.x), lerp(c, d, w.x), w.y);
+    float4 h = ExactCorners(cell);
+    return lerp(lerp(h.x, h.y, w.x), lerp(h.z, h.w, w.x), w.y);
 }
 
-// Gradient noise, about -1..1: a random slope at each lattice point, so it has no square cells to show.
-float2 WeatherGradient(float2 c)
+// Gradient noise, about -1..1: a random slope at each lattice point, so it has no square cells to show. The slopes (x of
+// the four corners, then y) lie all round a square on its tip: as good as a circle here, without a sine.
+void WeatherGradients(float2 cell, out float4 gx, out float4 gy)
 {
-    float angle = WeatherHash(c) * 6.2831853;
-    return float2(cos(angle), sin(angle));
+    float4 a = 4.0 * ExactCorners(cell) - 2.0;
+    gx = 1.0 - abs(a);
+    gy = max(1.0 - abs(a - 1.0), -2.0 - a);
 }
 
 float WeatherGradientNoise(float2 p)
@@ -95,11 +94,10 @@ float WeatherGradientNoise(float2 p)
     float2 cell = floor(p);
     float2 f = p - cell;
     float2 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
-    float a = dot(WeatherGradient(cell), f);
-    float b = dot(WeatherGradient(cell + float2(1, 0)), f - float2(1, 0));
-    float c = dot(WeatherGradient(cell + float2(0, 1)), f - float2(0, 1));
-    float d = dot(WeatherGradient(cell + float2(1, 1)), f - float2(1, 1));
-    return lerp(lerp(a, b, u.x), lerp(c, d, u.x), u.y) * 1.4;
+    float4 gx, gy;
+    WeatherGradients(cell, gx, gy);
+    float4 g = gx * (f.x - float4(0, 1, 0, 1)) + gy * (f.y - float4(0, 0, 1, 1));
+    return lerp(lerp(g.x, g.y, u.x), lerp(g.z, g.w, u.x), u.y) * 1.715;
 }
 
 // WeatherGradientNoise with its slope (d/dp) worked out alongside, so the snow's normal needs one evaluation and not
@@ -110,18 +108,13 @@ float WeatherGradientNoiseD(float2 p, out float2 slope)
     float2 f = p - cell;
     float2 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
     float2 du = 30.0 * f * f * (f * (f - 2.0) + 1.0);
-    float2 ga = WeatherGradient(cell);
-    float2 gb = WeatherGradient(cell + float2(1, 0));
-    float2 gc = WeatherGradient(cell + float2(0, 1));
-    float2 gd = WeatherGradient(cell + float2(1, 1));
-    float a = dot(ga, f);
-    float b = dot(gb, f - float2(1, 0));
-    float c = dot(gc, f - float2(0, 1));
-    float d = dot(gd, f - float2(1, 1));
-    float k = a - b - c + d;
-    slope = (ga + u.x * (gb - ga) + u.y * (gc - ga) + u.x * u.y * (ga - gb - gc + gd) +
-             du * float2(b - a + k * u.y, c - a + k * u.x)) * 1.4;
-    return (a + (b - a) * u.x + (c - a) * u.y + k * u.x * u.y) * 1.4;
+    float4 gx, gy;
+    WeatherGradients(cell, gx, gy);
+    float4 g = gx * (f.x - float4(0, 1, 0, 1)) + gy * (f.y - float4(0, 0, 1, 1));
+    float4 weight = float4((1.0 - u.x) * (1.0 - u.y), u.x * (1.0 - u.y), (1.0 - u.x) * u.y, u.x * u.y);
+    float k = g.x - g.y - g.z + g.w;
+    slope = (float2(dot(gx, weight), dot(gy, weight)) + du * float2(g.y - g.x + k * u.y, g.z - g.x + k * u.x)) * 1.715;
+    return dot(g, weight) * 1.715;
 }
 
 // How much of a pattern repeating every `period` world units shows in the slope when a pixel covers `grainScale` units:

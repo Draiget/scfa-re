@@ -2,6 +2,8 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
+#include "moho/render/ExactNoise.h"
+
 // Added in our engine implementation.
 //
 // HLSL for `ren_Grass` (GrassCover): tufts of grass blades near the camera, one instanced draw whose instance list a
@@ -116,11 +118,24 @@ Texture2D<float> SceneDepth : register(t6);
 #define PLANT_CARDS 6
 #define PLANT_STEPS 4
 
+)hlsl" SCFA_EXACT_NOISE_HLSL R"hlsl(
+// Whole numbers too, for places that are no lattice: takes multiples of 0.01.
+uint2 GrassBits(float2 p)
+{
+    uint2 v = asuint(int2(floor(p * 100.0 + 0.5))) * 1664525u + 1013904223u;
+    v.x += v.y * 1664525u;
+    v.y += v.x * 1664525u;
+    v ^= v >> 16u;
+    v.x += v.y * 1664525u;
+    v.y += v.x * 1664525u;
+    v ^= v >> 16u;
+    v.x += v.y * 1664525u; // the x half has a faint pattern without this
+    return uint2(v.x ^ (v.x >> 16u), v.y);
+}
+
 float GrassHash(float2 p)
 {
-    p = frac(p * float2(0.1031, 0.1030));
-    p += dot(p, p.yx + 33.33);
-    return frac((p.x + p.y) * p.x);
+    return float(GrassBits(p).y >> 8u) * (1.0 / 16777216.0);
 }
 
 // Smooth value noise over the ground (0..1), for the meadow's patches.
@@ -129,8 +144,8 @@ float GrassPatchNoise(float2 p)
     const float2 i = floor(p);
     const float2 f = p - i;
     const float2 u = f * f * (3.0 - 2.0 * f);
-    return lerp(lerp(GrassHash(i), GrassHash(i + float2(1, 0)), u.x),
-                lerp(GrassHash(i + float2(0, 1)), GrassHash(i + float2(1, 1)), u.x), u.y);
+    const float4 h = ExactCorners(i);
+    return lerp(lerp(h.x, h.y, u.x), lerp(h.z, h.w, u.x), u.y);
 }
 
 // The sim's heightfield, every Rings.w-th sample (one per world unit at 1), raw heights in 1/128 units.
@@ -840,9 +855,8 @@ uint GrassPackFactor(float3 f, float amount)
 // Four numbers of a cell's own, each 0..1
 float4 GrassHash4(float2 p)
 {
-    float4 q = frac(p.xyxy * float4(0.1031, 0.1030, 0.0973, 0.1099));
-    q += dot(q, q.wzxy + 33.33);
-    return frac((q.xxyz + q.yzzw) * q.zywx);
+    const uint2 v = GrassBits(p);
+    return float4(v.x >> 16u, v.x & 65535u, v.y >> 16u, v.y & 65535u) * (1.0 / 65536.0);
 }
 
 // One blade seen from above: how light it is `from` its middle, lying along `way` and `reach` long each side, its

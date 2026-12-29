@@ -734,7 +734,7 @@ namespace
       Output("ctest --test-dir \"" SCFA_TEST_BUILD "\" --show-only=json-v1 -R \"^launch_[0-9]+$\"");
     EXPECT_EQ(PartsLeftOut(said), "") << said;
     // The others in parts (cmake/ScfaTestParts.cmake). Not every build has their programs.
-    for (const std::string name : {"math_dump", "online"}) {
+    for (const std::string name : {"math_dump", "online", "lua_gc"}) {
       const std::string of =
         Output("ctest --test-dir \"" SCFA_TEST_BUILD "\" --show-only=json-v1 -R \"^" + name + "_[0-9]+$\"");
       if (of.contains("\"" + name + "_")) {

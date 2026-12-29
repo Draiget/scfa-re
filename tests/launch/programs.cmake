@@ -1432,6 +1432,12 @@ elseif(CASE STREQUAL "math") # which builds wait for the check of the math funct
     _message("counts, ${SCFA_MODE}")
     scfa_need_math_check(check headless scfa_client)
   endforeach()
+  unset(SCFA_PGO_GENERATE)
+  set(SCFA_CALL_HASH_BUILD ON)
+  foreach(SCFA_PLATFORM_WINDOWS ON OFF)
+    _message("hashes calls, Windows ${SCFA_PLATFORM_WINDOWS}")
+    scfa_need_math_check(check headless scfa_client)
+  endforeach()
 
 elseif(CASE STREQUAL "minimums") # which versions are new enough, and which of several folders a build takes
   include("${SCFA_ROOT}/cmake/ScfaTools.cmake")

@@ -1570,6 +1570,23 @@ namespace moho
   );
 
   /**
+   * Added in our engine implementation: `lua_GcUpdate`, see LuaGcSwitches.h and LuaGcUpdate.inl. Live (next
+   * collection).
+   */
+  bool lua_GcUpdate = true;
+  unsigned int gLuaGcUpdateListSegments = 1280u;
+  std::atomic<std::size_t> gLuaGcUpdateBytes{0};
+  std::atomic<int> gLuaGcUpdateHoldUs{0};
+  std::atomic<int> gLuaGcUpdateTidyFails{0};
+
+  TConVar<bool> gTConVar_lua_GcUpdate(
+    "lua_GcUpdate",
+    "64-bit, with sim workers: a sim Lua collection updates the last collection's marks instead of marking the heap "
+    "again (same objects kept, same frees and order).",
+    &lua_GcUpdate
+  );
+
+  /**
    * Added in our engine implementation: `lua_GcSideMarks`, see LuaGcSwitches.h and
    * LuaGcSideMarks.inl. Live (next collection).
    */

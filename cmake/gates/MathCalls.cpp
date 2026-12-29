@@ -228,7 +228,8 @@ namespace scfa::gates::math
       ReplaceEach(name, "`anonymous namespace'", "(anonymous namespace)");
       for (std::size_t at = name.find("0x"); at != std::string::npos; at = name.find("0x", at + 1)) {
         const std::size_t end = name.find_first_not_of("0123456789ABCDEFabcdef", at + 2);
-        if (end == at + 10 && name.compare(end, 2, "::") == 0) {
+        // the number has no leading zeros, so it can be shorter than eight digits
+        if (end > at + 2 && end <= at + 10 && name.compare(end, 2, "::") == 0) {
           name.replace(at, end - at, "(anonymous namespace)");
         }
       }

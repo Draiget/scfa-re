@@ -6,6 +6,8 @@
 #include <string_view>
 #include <utility>
 
+#include "moho/render/ExactNoise.h"
+
 // The text of the water pixel shader's reflection, thickness, caustic, sheen and shadow additions
 // (docs/graphics/WATER_REFLECTIONS.md). Pure text in, text out; the engine side that fills the parameters is
 // WaterReflections.cpp.
@@ -103,6 +105,13 @@ float ScfaHullLight(float3 p, float extent, float close, float2 ripple)
     return lerp(c,lerp(1.0,shade,0.60+0.25*close),saturate(extent));
 }
 
+// What is left of the light in the water where its surface is in shade. The bed under clear, shallow water has a shadow
+// of its own: with this one on top a unit that wades cast two.
+float ScfaWaterShade(float lit, float depth)
+{
+    return lerp(1.0 - waterShadowParams.x * smoothstep(0.1, 0.6, depth), 1.0, lit);
+}
+
 // The debug views 10 to 13 of ren_WaterSSRDebug: what the shadow map holds at the water point (G, R, the distance to the caster, the coordinate).
 float3 ScfaWaterShadowDebug(float3 position, float mode)
 {
@@ -130,7 +139,8 @@ float3 ScfaCausticWaves(float2 xz)
 #endif
 }
 
-// ---- CAUSTIC WEB BEGIN (tools/watersimlab caustic compiles this text as it is) ----
+)HLSL" SCFA_EXACT_NOISE_HLSL R"HLSL(
+// ---- CAUSTIC WEB BEGIN (tools/watersimlab caustic compiles this text as it is, after ExactNoise.h) ----
 // A smooth, bounded web of bright lines (an iterated warp of sines; no texture lookups, so nothing to alias but its own lines). One layer repeats
 // every 10 units and evolves with `t` (radians of its slowest clock).
 float ScfaCausticLayer(float2 xz, float t)
@@ -150,23 +160,13 @@ float ScfaCausticLayer(float2 xz, float t)
     return c2 * c * 2.03;
 }
 
-float ScfaCausticHash(float2 p)
-{
-    p = frac(p * float2(123.34, 456.21));
-    p += dot(p, p + 45.32);
-    return frac(p.x * p.y);
-}
-
 float ScfaCausticNoise(float2 p)
 {
     float2 i = floor(p);
     float2 f = frac(p);
     f = f * f * (3.0 - 2.0 * f);
-    float a = ScfaCausticHash(i);
-    float b = ScfaCausticHash(i + float2(1.0, 0.0));
-    float c = ScfaCausticHash(i + float2(0.0, 1.0));
-    float d = ScfaCausticHash(i + float2(1.0, 1.0));
-    return lerp(lerp(a, b, f.x), lerp(c, d, f.x), f.y);
+    float4 h = ExactCorners(i);
+    return lerp(lerp(h.x, h.y, f.x), lerp(h.z, h.w, f.x), f.y);
 }
 
 // Two layers of different scale and heading (1.37 times finer, turned by 37 degrees), the position warped by a slow noise: a single layer repeats
@@ -446,7 +446,7 @@ float4 ScfaWaterReflection(float3 position, float3 view, float3 normal, float2 s
     const std::size_t unitSunAt = text.find(unitSun);
     text.insert(unitSunAt + unitSun.size(), "\n\tsunReflection *= (1.0 - ssrHit.a) * scfaShadow;");
     // the transmitted light is darker where a unit, a building or a tree shades the surface
-    text.insert(text.find(waterMix), "refractedPixels.rgb *= lerp(1.0 - waterShadowParams.x, 1.0, scfaShadow);\n    ");
+    text.insert(text.find(waterMix), "refractedPixels.rgb *= ScfaWaterShade(scfaShadow, waterDepth);\n    ");
     const std::size_t mixAt = text.find(mixLine);
     text.insert(
       mixAt + mixLine.size(),
@@ -534,7 +534,7 @@ float4 ScfaWaterReflection(float3 position, float3 view, float3 normal, float2 s
           "\n    const float scfaShadow = ScfaWaterShadow(worldPos);"
           "\n    const float4 ssrHit = ScfaWaterReflection(worldPos, viewVector, N, screenPos);"
           "\n    reflections = lerp(reflections, ssrHit.rgb, ssrHit.a);"
-          "\n    refractedPixels.rgb *= lerp(1.0 - waterShadowParams.x, 1.0, scfaShadow);"
+          "\n    refractedPixels.rgb *= ScfaWaterShade(scfaShadow, waterDepth);"
       ) ||
       !replace(
         "const float sunVisible = waterTexture.r * (1.0 - saturate(unitReflections.a * 4.0)) * step(0.0, L.y);",

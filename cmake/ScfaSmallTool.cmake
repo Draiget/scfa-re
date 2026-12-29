@@ -4,6 +4,7 @@
 #   scfa_small_tool()   builds one.
 
 # Engine addition: https://github.com/Draiget/scfa-re/issues/941
+include("${CMAKE_CURRENT_LIST_DIR}/ScfaPolicy.cmake" NO_POLICY_SCOPE)
 
 # scfa_small_tool(<out> <target> <source> <build>)
 #
