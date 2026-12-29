@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2026-12-30 · up to [`6ba1030`](https://github.com/Draiget/scfa-re/commit/6ba103005af7b8fa940de3ab378add73ae1e738b) · changes since [2026.12.006](2026.12.006.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.006...master)
+On master, in no release yet. Last change 2026-12-30 · up to [`8e64bfb`](https://github.com/Draiget/scfa-re/commit/8e64bfb2f5980654a8507a00775fdc709197e514) · changes since [2026.12.006](2026.12.006.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.006...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 20 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 1 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 31 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 30
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 20 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 1 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 31 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 31
 
 ## Speed
 
@@ -59,6 +59,7 @@ On master, in no release yet. Last change 2026-12-30 · up to [`6ba1030`](https:
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> On Linux and Mac, the mouse no longer stays caught when the system is slow to let it go after a camera drag. <a href="https://github.com/Draiget/scfa-re/commit/49db72e9a" title="Commit 49db72e"><img src="badges/commit.svg" alt="commit 49db72e" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> On Android, the touch controls start fresh after you come back from another app: a lit Box or Plus button is off again. [#1339](https://github.com/Draiget/scfa-re/pull/1339) <a href="https://github.com/Draiget/scfa-re/commit/c4c180728" title="Commit c4c1807"><img src="badges/commit.svg" alt="commit c4c1807" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> The Connectivity window no longer claims that a LAN game runs through the launcher's ICE adapter. [#1341](https://github.com/Draiget/scfa-re/pull/1341) <a href="https://github.com/Draiget/scfa-re/commit/f564d8acf" title="Commit f564d8a"><img src="badges/commit.svg" alt="commit f564d8a" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Touch controls: a route no longer orders the units to guard or assist a unit that one of its waypoints lies on. [#1363](https://github.com/Draiget/scfa-re/pull/1363) <a href="https://github.com/Draiget/scfa-re/commit/8e64bfb2f" title="Commit 8e64bfb"><img src="badges/commit.svg" alt="commit 8e64bfb" height="14" align="absmiddle"></a>
 
 ## Launcher
 
