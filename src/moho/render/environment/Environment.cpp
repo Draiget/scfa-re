@@ -26,6 +26,7 @@ namespace moho
   float ren_DayNightMinutes = 0.0f;
   float ren_DayNightStep = 0.25f;
   int ren_MapEnvironment = 1;
+  int ren_LobbyEnvironment = 1;
 
   namespace
   {
@@ -61,6 +62,22 @@ namespace moho
       "(docs/modding/MAP_ENVIRONMENT.md), where ren_Atmosphere and ren_Hdr are on; 0 keeps the player's own.",
       &ren_MapEnvironment
     );
+    TConVar<int> gTConVar_ren_LobbyEnvironment(
+      "ren_LobbyEnvironment",
+      "1 (the default) shows the weather and the time of day the lobby's host picked for everyone "
+      "(docs/playing/LOBBY_WEATHER.md), whatever ren_Weather and ren_DayNight say; 0 keeps the player's own.",
+      &ren_LobbyEnvironment
+    );
+
+    /** A game option's text, as the lobby sent it; empty when the game has none. */
+    [[nodiscard]] std::string OptionText(
+      const LuaPlus::LuaObject& options,
+      const char* const key
+    )
+    {
+      const LuaPlus::LuaObject value = options[key];
+      return value.IsString() ? std::string(value.GetString()) : std::string();
+    }
 
     // What the terrain's getters read: the terrain whose light is replaced, and the light. Written by BeginFrame.
     std::atomic<const IWldTerrainRes*> gTarget{nullptr};
@@ -255,6 +272,38 @@ namespace moho
     );
   }
 
+  void Environment::ReadLobby(
+    const CWldSession& session
+  )
+  {
+    mLobby = environment::LobbyLook{};
+    const LuaPlus::LuaObject scenario = session.GetScenarioInfo();
+    if (!scenario.IsTable()) {
+      return;
+    }
+    const LuaPlus::LuaObject options = scenario["Options"];
+    if (!options.IsTable()) {
+      return;
+    }
+    const std::string weather = OptionText(options, "ScfaWeather");
+    const std::string weatherMinutes = OptionText(options, "ScfaWeatherMinutes");
+    const std::string time = OptionText(options, "ScfaTimeOfDay");
+    const std::string dayMinutes = OptionText(options, "ScfaDayMinutes");
+    const std::string seed = OptionText(options, "ScfaWeatherSeed");
+    mLobby = environment::ReadLobbyLook({weather, weatherMinutes, time, dayMinutes, seed});
+    if (mLobby.weather != environment::LobbyWeather::Own || mLobby.time != environment::LobbyTime::Own) {
+      scfa::Logf(
+        "Environment: the lobby's host picked weather '%.32s' (every %.0f minutes) and time of day '%.32s' (a day "
+        "takes %.0f)%s",
+        weather.c_str(),
+        mLobby.weatherMinutes,
+        time.c_str(),
+        mLobby.dayMinutes,
+        ren_LobbyEnvironment != 0 ? "" : "; this player keeps their own"
+      );
+    }
+  }
+
   void Environment::StartSession(
     CWldSession& session
   )
@@ -268,6 +317,7 @@ namespace moho
       mUserOf = nullptr;
     }
     mSkyValid = false;
+    ReadLobby(session);
     LoadMapFile(session);
   }
 
@@ -290,6 +340,9 @@ namespace moho
       mMapWeather = environment::WeatherNow{};
       mChangingWeather = environment::WeatherNow{};
       mWeatherAsked = false;
+      mHostWeather = environment::LobbyWeather::Own;
+      mHostNow = environment::WeatherNow{};
+      mLobby = environment::LobbyLook{};
       Publish(nullptr, nullptr);
       return;
     }
@@ -307,15 +360,28 @@ namespace moho
     asked = environment::Merge(asked, mUser);
     mAsked = asked;
 
+    // What the lobby's host picked goes before the player's options, the map and the sim's scripts.
+    const environment::LobbyLook lobby = ren_LobbyEnvironment != 0 ? mLobby : environment::LobbyLook{};
+    const bool hostTime = lobby.time == environment::LobbyTime::Held || lobby.time == environment::LobbyTime::Cycle;
+    const int dayNight = hostTime ? 2 : lobby.time == environment::LobbyTime::Map ? 1 : ren_DayNight;
+
     // The time of day: the player's option decides whether it runs, the map and scripts how.
     const bool held = ren_DayNightHour >= 0.0f;
     const bool timeAsked = (asked.given & environment::kTimeFields) != 0U;
-    mTimeOn = held || ren_DayNight >= 2 || (ren_DayNight == 1 && timeAsked);
+    mTimeOn = held || dayNight >= 2 || (dayNight == 1 && timeAsked);
     environment::Spec day = asked;
-    if ((asked.given & environment::kFogDawn) == 0U && ren_DayNight >= 2) {
+    if (hostTime) {
+      // The host's hours, with the map's own colours of dusk and night.
+      day.cycle = lobby.time == environment::LobbyTime::Cycle ? 1U : 0U;
+      day.hour = lobby.hour;
+      day.dayMinutes = lobby.dayMinutes;
+      day.dayShare = environment::Spec{}.dayShare;
+      day = environment::Merge(day, mUser);
+    }
+    if ((asked.given & environment::kFogDawn) == 0U && dayNight >= 2) {
       day.fogDawn = 2.5f; // a day nobody wrote has some mist at sunrise
     }
-    if (ren_DayNightMinutes > 0.0f) {
+    if (ren_DayNightMinutes > 0.0f && !hostTime) {
       day.dayMinutes = std::clamp(ren_DayNightMinutes, 2.0f, 1440.0f);
     }
     if (ren_MapEnvironment == 0) {
@@ -332,13 +398,14 @@ namespace moho
     } else {
       mHour = mTimeOn ? environment::HourAt(day, mGameSeconds) : 12.0f;
     }
-    const int mode = mTimeOn ? (held ? 3 : ren_DayNight) : 0;
+    const int mode = mTimeOn ? (held ? 3 : hostTime ? 4 : dayNight) : 0;
     if (mode != mLoggedMode) {
       mLoggedMode = mode;
       scfa::Logf(
         "Environment: day and night %s (hour %.1f, a day takes %.0f minutes of game time)",
         mode == 0     ? "off"
           : mode == 3 ? "held at an hour"
+          : mode == 4 ? "as the lobby's host picked"
           : mode == 1 ? "as the map gives it"
                       : "on every map",
         mHour,
@@ -394,6 +461,14 @@ namespace moho
     mMapWeather = mWeatherAsked ? environment::WeatherAt(asked, mGameSeconds) : environment::WeatherNow{};
     mChangingWeather = environment::ChangingWeatherAt(mSeed, mGameSeconds);
     mWeatherRamp = asked.weatherRamp;
+    mHostWeather = lobby.weather;
+    if (lobby.weather == environment::LobbyWeather::Fixed || lobby.weather == environment::LobbyWeather::Changing) {
+      const bool scripted = (mUser.given & (environment::kWeather | environment::kProgramme)) != 0U;
+      mHostNow = scripted ? environment::WeatherAt(mUser, mGameSeconds)
+        : lobby.weather == environment::LobbyWeather::Fixed
+        ? environment::WeatherNow{lobby.kind, 1.0f}
+        : environment::TurnsAt(WeatherSeed(), lobby.turns, lobby.weatherMinutes, mGameSeconds);
+    }
 
     // The fog and the exposure.
     mFogDensity = mTimeOn ? environment::FogDensityAt(day, mHour) : day.fogDensity;
@@ -437,10 +512,21 @@ namespace moho
     std::copy(turned, turned + 3, direction);
   }
 
-  int Environment::WeatherKind(
+  int Environment::WeatherOption(
     const int option
   ) const noexcept
   {
+    return mHostWeather == environment::LobbyWeather::Map ? kWeatherFromMap : option;
+  }
+
+  int Environment::WeatherKind(
+    const int own
+  ) const noexcept
+  {
+    if (mHostWeather == environment::LobbyWeather::Fixed || mHostWeather == environment::LobbyWeather::Changing) {
+      return static_cast<int>(mHostNow.kind);
+    }
+    const int option = WeatherOption(own);
     if (option <= 0) {
       return 0;
     }
@@ -453,10 +539,25 @@ namespace moho
     return option >= kWeatherChanging ? static_cast<int>(mChangingWeather.kind) : 0;
   }
 
-  float Environment::WeatherAmount(
-    const int option
+  bool Environment::WeatherMayCome(
+    const int own
   ) const noexcept
   {
+    if (mHostWeather == environment::LobbyWeather::Fixed || mHostWeather == environment::LobbyWeather::Changing) {
+      return mHostWeather == environment::LobbyWeather::Changing;
+    }
+    const int option = WeatherOption(own);
+    return option >= kWeatherChanging || (option >= kWeatherFromMap && mWeatherAsked);
+  }
+
+  float Environment::WeatherAmount(
+    const int own
+  ) const noexcept
+  {
+    if (mHostWeather == environment::LobbyWeather::Fixed || mHostWeather == environment::LobbyWeather::Changing) {
+      return mHostNow.amount;
+    }
+    const int option = WeatherOption(own);
     if (option < kWeatherFromMap) {
       return 1.0f;
     }
@@ -471,7 +572,9 @@ namespace moho
     const float own
   ) const noexcept
   {
-    return option >= kWeatherFromMap && mWeatherAsked && (mAsked.given & environment::kWeatherRamp) != 0U ? mWeatherRamp
-                                                                                                          : own;
+    // A host's own weather comes and goes at the player's pace, the map's at the map's.
+    const bool maps = mHostWeather == environment::LobbyWeather::Map ||
+      (mHostWeather == environment::LobbyWeather::Own && option >= kWeatherFromMap);
+    return maps && mWeatherAsked && (mAsked.given & environment::kWeatherRamp) != 0U ? mWeatherRamp : own;
   }
 } // namespace moho

@@ -59,7 +59,7 @@ Programs that need data or a server are not run by ctest: `scfa_terrain_check --
 
 `scfa test release replays` gets a few recorded games and the data they need, plays them all at once, and compares every beat's checksum with the players'.
 
-`replay_playback` (`tests/replay/ReplayPlaybackTests.cpp`) plays recorded games through headless and fails on any checksum mismatch, crash, or a playback that stops before the game-over beat. It needs the game data and is skipped without it:
+`replay_playback` (`tests/replay/ReplayPlaybackTests.cpp`) plays recorded games through headless and fails on any checksum mismatch, crash, or a playback that stops before the game-over beat. Each of its cases is a test of its own, and `ctest` lists it as skipped without the game data:
 
 ```bash
 SCFA_REPLAY_DATA=<folder with replays/ and faf/bin/> SCFA_REPLAY_INIT=init_replay.lua SCFA_REPLAY_IDS=26930624,26902315 scfa test release -R replay_playback

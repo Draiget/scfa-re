@@ -344,9 +344,8 @@ namespace
       ? notes::ChangesIn(LoadJson(read))
       : notes::ChangesOf(own.tag, options.GetOr("since", ""), notes::ReadLog(Load(options.Get("changes"))));
     own.changed = notes::WhatChanged(changes, notes::kMostOfChanges);
-    const notes::Page page = notes::ReleasePage(own);
-    Save(options.Get("out"), page.text);
-    std::cout << page.commits << " commits since " << own.previous << ", " << page.listed << " listed\n";
+    Save(options.Get("out"), notes::ReleasePage(own));
+    std::cout << own.commits.size() << " commits since " << own.previous << '\n';
     return kRight;
   }
 

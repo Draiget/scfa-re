@@ -28,11 +28,13 @@ llvm="/usr/lib/llvm-${llvm%%.*}/bin"
 stage="$(mktemp -d)/pkg"
 mkdir -p "$stage" "$out"
 install -m 0755 "$build/scfa_client" "$stage/ForgedAlliance"
+install -m 0755 "$build/server" "$stage/server" # the game starts it to host a game On my PC
 install -m 0755 "$root/dependencies/dxc-linux/lib/libdxcompiler.so" "$root/dependencies/dxc-linux/lib/libdxil.so" "$stage/"
 cp -r "$root/data/scfa" "$stage/"
 install -m 0644 "$build/scfa-lua.nx2" "$stage/"
 cp -R "$build/licenses" "$stage/" # cmake/ScfaLicences.cmake
-# The interface textures, when the build could draw them (it needs Chrome, which the container lacks).
+# The interface textures, when the build could draw them (it needs Chrome) or got them (SCFA_UI_TEXTURES_FILE, as in a
+# release, whose container has no Chrome). check-package.sh lets no release go without them.
 if [ -f "$build/scfa-ui.nx2" ]; then install -m 0644 "$build/scfa-ui.nx2" "$stage/"; fi
 install -m 0755 "$here/scfa-launch" "$stage/scfa-launch"
 # The picture of setup's entries in the menu and on the desktop, and of the game's window. As it is: the build's container
@@ -45,9 +47,9 @@ today=$(date +%F)
   cat "$root/tools/release/INSTALL_linux-x64.txt"
 } > "$stage/INSTALL.txt"
 
-# The engine itself must not need more than that.
-cmake -P "$root/tools/release/Release.cmake" glibc report "$stage/ForgedAlliance"
-"$llvm/llvm-readelf" -d "$stage/ForgedAlliance" | grep NEEDED
+# The engine and its server must not need more than that.
+cmake -P "$root/tools/release/Release.cmake" glibc report "$stage/ForgedAlliance" "$stage/server"
+"$llvm/llvm-readelf" -d "$stage/ForgedAlliance" "$stage/server" | grep NEEDED
 
 # DXC: its few newer glibc functions come from the compat library when glibc lacks them.
 "$llvm/clang" -O2 -fPIC -shared -fno-builtin -Wall -Werror -Wl,-z,defs -Wl,--as-needed \
@@ -78,6 +80,6 @@ done
 
 find "$stage" -type d -exec chmod 0755 {} +
 find "$stage" -type f -exec chmod 0644 {} +
-chmod 0755 "$stage/ForgedAlliance" "$stage/scfa-launch" "$stage"/*.so
+chmod 0755 "$stage/ForgedAlliance" "$stage/server" "$stage/scfa-launch" "$stage"/*.so
 tar --sort=name --owner=0 --group=0 --numeric-owner -czf "$out/scfa-engine-$tag-linux-x64$suffix.tar.gz" -C "$stage" .
 echo "package: $out/scfa-engine-$tag-linux-x64$suffix.tar.gz"

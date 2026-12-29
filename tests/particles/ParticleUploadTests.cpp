@@ -9,12 +9,14 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <memory>
 #include <new>
 #include <numeric>
+#include <random>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -26,7 +28,9 @@
 #include "moho/particles/ParticleRenderBuckets.h"
 #include "moho/particles/ParticleRenderWorkItem.h"
 #include "moho/particles/SWorldParticle.h"
+#include "moho/particles/SWorldTrail.h"
 #include "moho/render/SParticleBuffer.h"
+#include "moho/render/ScreenCover.h"
 #include "moho/render/d3d/CD3DDevice.h"
 #include "moho/render/d3d/CD3DEffectTechnique.h"
 #include "scfa/gal/Error.hpp"
@@ -38,6 +42,7 @@ namespace moho
   extern int ren_ParticleBatch;
   extern int ren_ParticleVertices;
   extern bool ren_LargeParticlePools;
+  extern bool ren_TrailBatch;
   extern float efx_ParticleWaterSurface;
 } // namespace moho
 
@@ -51,6 +56,8 @@ namespace
   constexpr int kBufferSize = 200; // what CWorldParticles gives its buffers; TheWorldsOwnBuffers... checks it
   constexpr std::size_t kInstance = sizeof(ParticleBuffer::Instanced);
   constexpr std::uint32_t kInstanceFormat = 19U; // the vertex format of ParticleBuffer
+  constexpr std::uint32_t kTrailFormat = 12U;    // and of a trail
+  constexpr std::uint32_t kTrailVertex = 13U * sizeof(float);
   constexpr float kLife = 100.0f;
   const std::string kLongTag = "a-type-tag-too-long-for-the-string-itself-"; // so that a lost one leaks
 
@@ -268,6 +275,7 @@ namespace
     {
       device = new RecordingDevice();
       scfa::gal::Device::Install(device);
+      device->strides[kTrailFormat] = kTrailVertex; // the engine keeps a format from one test to the next
       ren_ParticleBatch = 0;
       ren_ParticleVertices = 0;
     }
@@ -1148,4 +1156,297 @@ namespace
       ASSERT_EQ(buffer->Size(), kBufferSize);
     }
   }
+
+  /** The game's trails, on its own buffers of a hundred segments each: `ren_TrailBatch` and what the card gets. */
+  class WorldTrails : public WorldParticles
+  {
+  protected:
+    void SetUp() override
+    {
+      WorldParticles::SetUp();
+      ren_LargeParticlePools = true; // 400 buffers
+      device->onDraw = [this](const IndexedDraw& draw) {
+        Take(draw);
+      };
+    }
+
+    void TearDown() override
+    {
+      WorldParticles::TearDown();
+      ren_TrailBatch = mBatch;
+    }
+
+    /** Trail segments with ids from `first`: the id is where they start. */
+    void Add(
+      const int count,
+      const int first,
+      const float life = kLife
+    )
+    {
+      for (int index = 0; index < count; ++index) {
+        SWorldTrail trail;
+        trail.mStartPos = {static_cast<float>(first + index), 2.0f, 3.0f};
+        trail.mEndPos = {static_cast<float>(first + index), 4.0f, 5.0f};
+        trail.mLifetime = life;
+        trail.mTypeTag = "TPolyTrail";
+        sWorldParticles.AddTrail(trail, &mBucket);
+      }
+    }
+
+    /** The ids of the segments drawn in a frame, in the order the card draws them. */
+    [[nodiscard]] const std::vector<int>& Draw(
+      const float frame
+    )
+    {
+      ids.clear();
+      drawCalls = 0;
+      (void)RenderTrailBucket(*mBucket, frame, false); // false when all have faded
+      return ids;
+    }
+
+    std::vector<int> ids;
+    int drawCalls = 0;
+
+  private:
+    void Take(
+      const IndexedDraw& draw
+    )
+    {
+      ++drawCalls;
+      const auto& vertices = static_cast<const scfa::gal::recording::RecordedVertexBuffer&>(*draw.streams[0].buffer);
+      const auto& indices = static_cast<const scfa::gal::recording::RecordedIndexBuffer&>(*draw.indices);
+      ASSERT_LE(draw.startIndex + draw.indexCount, indices.words.size());
+      for (std::uint32_t at = draw.startIndex; at < draw.startIndex + draw.indexCount; at += 6U) {
+        const auto corner = static_cast<std::uint16_t>(indices.words[at]);
+        ASSERT_LT(corner + 3U, draw.vertexCount);
+        const std::size_t from = (static_cast<std::size_t>(draw.baseVertex) + corner) * kTrailVertex;
+        ASSERT_LE(from + 4U * kTrailVertex, vertices.bytes.size());
+        const int id = IdOf(vertices.bytes.data() + from);
+        for (std::size_t other = 1; other < 4U; ++other) {
+          ASSERT_EQ(IdOf(vertices.bytes.data() + from + other * kTrailVertex), id);
+        }
+        ids.push_back(id);
+      }
+    }
+
+    STrailRenderBucket* mBucket = nullptr;
+    const bool mBatch = ren_TrailBatch;
+  };
+
+  TEST_F(
+    WorldTrails,
+    MoreThanOneSheetOfSegmentsIsDrawnInTheSameOrder
+  )
+  {
+    ren_TrailBatch = true;
+    Add(250, 1, 5.0f); // these go first, and leave the third buffer half used
+    Add(150, 251);
+    const std::vector<int> few = Draw(0.0f);
+    EXPECT_EQ(few.size(), 400U);
+    EXPECT_EQ(drawCalls, 1);
+    Add(33000, 401); // the sheet grows, and two more follow
+    std::vector<int> gathered = Draw(1.0f);
+    EXPECT_EQ(gathered.size(), 33400U);
+    EXPECT_EQ(drawCalls, 3); // of 16,384 segments at most
+    ren_TrailBatch = false;
+    EXPECT_TRUE(Draw(1.0f) == gathered);
+    EXPECT_EQ(drawCalls, 334);
+
+    ren_TrailBatch = true;
+    gathered = Draw(20.0f);
+    EXPECT_EQ(gathered.size(), 33150U) << "the short-lived ones are gone";
+    ren_TrailBatch = false;
+    EXPECT_TRUE(Draw(20.0f) == gathered);
+  }
+
+  TEST_F(
+    WorldTrails,
+    SwitchedOnLaterItWaitsForTheTrailsWithoutACopy
+  )
+  {
+    ren_TrailBatch = false;
+    Add(150, 1, 5.0f);
+    EXPECT_EQ(Draw(0.0f).size(), 150U);
+    EXPECT_EQ(drawCalls, 2);
+
+    ren_TrailBatch = true;
+    Add(250, 151);
+    std::vector<int> drawn = Draw(1.0f);
+    std::sort(drawn.begin(), drawn.end());
+    EXPECT_EQ(drawn, Sequence(1, 400));
+    EXPECT_EQ(drawCalls, 4) << "a buffer that was begun before has no copy to gather from";
+
+    drawn = Draw(20.0f);
+    std::sort(drawn.begin(), drawn.end());
+    EXPECT_EQ(drawn, Sequence(151, 250));
+    EXPECT_EQ(drawCalls, 3) << "the second buffer still holds later segments";
+
+    drawn = Draw(200.0f + kLife);
+    EXPECT_TRUE(drawn.empty());
+    Add(250, 401);
+    drawn = Draw(201.0f + kLife);
+    std::sort(drawn.begin(), drawn.end());
+    EXPECT_EQ(drawn, Sequence(401, 250));
+    EXPECT_EQ(drawCalls, 1);
+  }
+
+  TEST_F(
+    WorldTrails,
+    GatheredTrailsComeBackAfterTheirSheetsAreLost
+  )
+  {
+    ren_TrailBatch = true;
+    Add(300, 1);
+    const std::vector<int> before = Draw(0.0f);
+    ASSERT_EQ(before.size(), 300U);
+    // A change of resolution: every buffer that is written at run time starts again empty.
+    for (const auto& buffer : device->vertexBuffers) {
+      buffer->bytes.assign(buffer->bytes.size(), scfa::gal::recording::RecordedVertexBuffer::kUnwritten);
+    }
+    ClearAllGatheredTrails();
+    EXPECT_EQ(Draw(0.0f), before);
+    EXPECT_EQ(drawCalls, 1);
+  }
 } // namespace
+
+// ren_RefractionCopyRect: the frame is copied only where refracting particles are drawn, so every corner of every quad
+// the vertex shader makes has to lie in the rectangle, for particles of all ages, with and without drag.
+TEST_F(
+  ParticleTest,
+  RefractingParticlesStayInsideTheirCover
+)
+{
+  constexpr int kWidth = 3840;
+  constexpr int kHeight = 2160;
+  // looks along z from 100 behind the origin
+  constexpr float kToClip[16] = {1.2f, 0, 0, 0, 0, 2.1f, 0, 0, 0, 0, 1, 1, 0, 0, 0, 100};
+  constexpr float kEye[3] = {0.0f, 0.0f, -100.0f};
+  std::mt19937 random(5U);
+  const auto dice = [&random](const float low, const float high) {
+    return std::uniform_real_distribution<float>(low, high)(random);
+  };
+  int corners = 0;
+  int outside = 0;
+  int cut = 0;
+  int empty = 0;
+  int views = 0;
+  for (int round = 0; round < 60; ++round) {
+    Pool pool(3);
+    SParticleRenderBucket& bucket = pool.Bucket();
+    bucket.blendMode = 5;
+    bucket.tag.assign_owned(round % 3 == 0 ? "TRampFlat" : "TRamp");
+    bucket.dragEnabled = round % 2 == 0;
+    const bool flat = round % 3 == 0;
+    std::vector<SWorldParticle> made;
+    const float place[3] = {dice(-150.0f, 150.0f), dice(-90.0f, 90.0f), dice(-60.0f, 200.0f)};
+    // Four times new particles, the first of which are gone by the last: buffers go back and are taken again.
+    for (int wave = 0; wave < 4; ++wave) {
+      const float tick = static_cast<float>(wave) * 40.0f;
+      const int count = wave == 1 ? 150 : 90;
+      for (int index = 0; index < count; ++index) {
+        SWorldParticle particle = Particle(made.empty() ? 1 : static_cast<int>(made.size()) + 1, dice(5.0f, 70.0f));
+        particle.mPos = {place[0] + dice(-5.0f, 5.0f), place[1] + dice(-5.0f, 5.0f), place[2] + dice(-5.0f, 5.0f)};
+        particle.mDir = {dice(-0.3f, 0.3f), dice(-0.3f, 0.3f), dice(-0.3f, 0.3f)};
+        particle.mAccel = {dice(-0.01f, 0.01f), dice(-0.01f, 0.01f), dice(-0.01f, 0.01f)};
+        particle.mResistance = index % 9 == 0 ? 0.0f : std::pow(10.0f, dice(-3.0f, 0.5f));
+        particle.mInterop = dice(0.0f, 1.0f);
+        particle.mBeginSize = dice(0.0f, 3.0f);
+        particle.mEndSize = dice(0.0f, 6.0f);
+        bucket.pendingParticles.push_back(particle);
+        particle.mInterop += tick; // as the upload does
+        made.push_back(particle);
+      }
+      (void)PrepareParticleBucket(bucket, tick);
+      ASSERT_TRUE(bucket.pendingParticles.empty());
+      for (const float time : {tick + 0.4f, tick + 13.7f, tick + 39.9f}) {
+        ScreenCover cover(kToClip, kEye);
+        CoverRefractingBucket(bucket, time, cover);
+        const ScreenRect rect = cover.Pixels(0, 0, kWidth, kHeight);
+        ++views;
+        empty += rect.Empty() ? 1 : 0;
+        cut += !rect.Empty() && !(rect == ScreenRect{0, 0, kWidth, kHeight}) ? 1 : 0;
+        for (const SWorldParticle& p : made) {
+          const double t = static_cast<double>(time) - p.mInterop;
+          if (t / p.mLifetime >= 1.0) {
+            continue;
+          }
+          const double drag = p.mResistance;
+          const double inverse = drag != 0.0 ? 1.0 / drag : 0.0;
+          const auto middle = [&](const double from, const double speed, const double push) {
+            return bucket.dragEnabled
+              ? (inverse * inverse * push - inverse * speed) * (std::exp(-drag * t) - 1.0) + inverse * push * t + from
+              : from + speed * t + 0.5 * push * t * t;
+          };
+          const double size = p.mBeginSize + (p.mEndSize - p.mBeginSize) / p.mLifetime * t;
+          const double turn = dice(0.0f, 6.28f);
+          for (int corner = 0; corner < 4; ++corner) {
+            const double angle = turn + corner * 1.5707963267948966;
+            const double across = std::cos(angle) * 1.4142135623730951 * size;
+            const double other = std::sin(angle) * 1.4142135623730951 * size;
+            const double x = middle(p.mPos.x, p.mDir.x, p.mAccel.x) + across;
+            const double y = middle(p.mPos.y, p.mDir.y, p.mAccel.y) + (flat ? 0.0 : other);
+            const double w = middle(p.mPos.z, p.mDir.z, p.mAccel.z) + (flat ? other : 0.0) + 100.0;
+            const double right = x * kToClip[0] / w;
+            const double up = y * kToClip[5] / w;
+            if (w <= 0.0 || std::fabs(right) > 1.0 || std::fabs(up) > 1.0) {
+              continue;
+            }
+            ++corners;
+            const double pixelX = (right * 0.5 + 0.5) * kWidth;
+            const double pixelY = (0.5 - up * 0.5) * kHeight;
+            outside += pixelX < rect.left || pixelX > rect.right || pixelY < rect.top || pixelY > rect.bottom ? 1 : 0;
+          }
+        }
+      }
+    }
+  }
+  EXPECT_EQ(outside, 0);
+  EXPECT_GT(corners, 100000);
+  EXPECT_GT(cut, views / 4);
+  EXPECT_GT(empty, 10);
+}
+
+TEST_F(
+  ParticleTest,
+  RefractingParticlesCoverNothingWithoutAnyAndAllWhenUnknown
+)
+{
+  constexpr float kToClip[16] = {1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 100};
+  constexpr float kEye[3] = {0.0f, 0.0f, -100.0f};
+  const auto coverOf = [&](SParticleRenderBucket& bucket, const float time) {
+    ScreenCover cover(kToClip, kEye);
+    CoverRefractingBucket(bucket, time, cover);
+    return cover;
+  };
+  Pool pool(2);
+  SParticleRenderBucket& bucket = pool.Bucket();
+  bucket.blendMode = 5;
+  bucket.tag.assign_owned("TRamp");
+  EXPECT_TRUE(coverOf(bucket, 0.0f).Pixels(0, 0, 100, 100).Empty());
+
+  SWorldParticle particle = Particle(1, 10.0f);
+  particle.mPos = {0.0f, 0.0f, 0.0f};
+  particle.mDir = {0.0f, 0.0f, 0.0f};
+  particle.mAccel = {0.0f, 0.0f, 0.0f};
+  particle.mInterop = 0.0f;
+  particle.mBeginSize = 1.0f;
+  particle.mEndSize = 1.0f;
+  bucket.pendingParticles.push_back(particle);
+  ASSERT_TRUE(PrepareParticleBucket(bucket, 0.0f));
+  EXPECT_FALSE(coverOf(bucket, 5.0f).IsWholeView());
+  EXPECT_FALSE(coverOf(bucket, 5.0f).Pixels(0, 0, 100, 100).Empty());
+  EXPECT_TRUE(coverOf(bucket, 10.5f).Pixels(0, 0, 100, 100).Empty());
+
+  // the estimate of the low-resolution path dropping its copies leaves these alone
+  ReleaseParticleEstimates();
+  EXPECT_FALSE(coverOf(bucket, 5.0f).IsWholeView());
+
+  bucket.tag.assign_owned("TRampAlign"); // reads the frame at a place that isn't its own
+  EXPECT_TRUE(coverOf(bucket, 5.0f).IsWholeView());
+
+  SParticleRenderBucket& unknown = pool.Bucket();
+  unknown.tag.assign_owned("TRamp"); // drawn another way, so nothing was kept of its particles
+  AddPending(unknown, 3);
+  ASSERT_TRUE(PrepareParticleBucket(unknown, 0.0f));
+  EXPECT_TRUE(coverOf(unknown, 5.0f).IsWholeView());
+}

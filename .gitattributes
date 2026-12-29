@@ -11,6 +11,8 @@ android/gradlew text eol=lf
 cmake/launch/posix-path.cmake text eol=lf
 launch/macos/*.command text eol=lf
 /scfa text eol=lf
+# shellcheck reads its settings as a script.
+.shellcheckrc text eol=lf
 tools/release/linux/scfa-launch text eol=lf
 
 # Its content is in the names of entries of GitHub's cache. The job that deletes replaced ones runs on Linux, and makes

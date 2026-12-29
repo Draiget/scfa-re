@@ -5,12 +5,12 @@
 // Added in our engine implementation.
 //
 // The weather's time (Weather.h): how far what falls has fallen, how wet the ground is and how much snow lies, how
-// much is in the air, and the lightning. It runs in real seconds, whatever the speed of the game, and stands while the
-// game is paused. Pure arithmetic, so tests/environment/WeatherClockTests.cpp can run it without a game.
+// much is in the air. It runs in real seconds, whatever the speed of the game, and stands while the game is paused; a
+// storm's lightning has a time of its own (lightning/LightningModel.h). Pure arithmetic, so
+// tests/environment/WeatherClockTests.cpp can run it without a game.
 
 #include <algorithm>
 #include <cmath>
-#include <random>
 
 namespace moho
 {
@@ -26,7 +26,7 @@ namespace moho
     void Reset() noexcept
     {
       mLast = -1.0;
-      mUntilFlash = kFirstFlash;
+      mStep = 0.0f;
       mFalling = 0.0f;
       mKind = kNone;
       mChanging = false;
@@ -34,7 +34,7 @@ namespace moho
 
     /**
      * Moves to the wall clock's `now`, once per frame, with weather `kind` that builds up over `ramp` seconds. In a
-     * pause a flash still fades, and weather chosen meanwhile still comes in; the rest stands.
+     * pause weather chosen meanwhile still comes in; the rest stands.
      */
     void Advance(
       const double now,
@@ -47,21 +47,18 @@ namespace moho
         mLast = now;
       }
       const double elapsed = std::clamp(now - mLast, 0.0, kLongestFrame);
+      mStep = static_cast<float>(elapsed);
       if (elapsed <= 0.0) {
         return; // the first frame, or the second view of one
       }
       mLast = now;
-      const auto step = static_cast<float>(elapsed);
-
-      mFlash = std::max(0.0f, mFlash - step * 5.0f);
       if (!paused) {
         mSeconds += elapsed;
-        Lightning(elapsed, kind);
       }
       mChanging = paused && (mChanging || kind != mKind);
       mKind = kind;
       if (!paused || mChanging) {
-        Build(step, kind, ramp);
+        Build(mStep, kind, ramp);
         mChanging = mChanging && !Settled(kind);
       }
     }
@@ -88,14 +85,14 @@ namespace moho
       return mFalling;
     }
 
-    [[nodiscard]] float Flash() const noexcept
+    /** Seconds of the wall clock the last Advance moved on by, in a pause too: what fades by itself goes by it. */
+    [[nodiscard]] float Step() const noexcept
     {
-      return mFlash;
+      return mStep;
     }
 
   private:
     static constexpr double kLongestFrame = 0.25;
-    static constexpr double kFirstFlash = 3.0;
 
     [[nodiscard]] static float WetGoal(
       const int kind
@@ -116,20 +113,6 @@ namespace moho
     ) noexcept
     {
       return kind != kNone ? 1.0f : 0.0f;
-    }
-
-    /** Lightning: a flash every 5 to 14 seconds in a storm. */
-    void Lightning(
-      const double elapsed,
-      const int kind
-    )
-    {
-      mUntilFlash = std::max(0.0, mUntilFlash - elapsed);
-      if (kind == kStorm && mUntilFlash <= 0.0) {
-        mFlash = 1.0f;
-        std::uniform_real_distribution<double> gap(5.0, 14.0);
-        mUntilFlash = gap(mRandom);
-      }
     }
 
     /** What lies builds up over `ramp` seconds and goes over twice that; what is in the air takes a few seconds. */
@@ -156,13 +139,11 @@ namespace moho
 
     double mLast = -1.0; // the wall clock at the last frame, or -1 before the first
     double mSeconds = 0.0;
-    double mUntilFlash = kFirstFlash;
     float mWetness = 0.0f;
     float mSnow = 0.0f;
     float mFalling = 0.0f;
-    float mFlash = 0.0f;
+    float mStep = 0.0f;
     int mKind = kNone;
     bool mChanging = false; // the weather was changed in this pause and is still coming in
-    std::mt19937 mRandom{20261130U};
   };
 } // namespace moho

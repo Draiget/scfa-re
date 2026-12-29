@@ -416,7 +416,7 @@ namespace
     const double k,
     const std::vector<int>& repeated,
     const double seconds,
-    const unsigned int workers
+    const scfa::headless::SProbeWorkers& workers
   )
   {
     std::FILE* const file = std::fopen(path.c_str(), "w");
@@ -426,8 +426,9 @@ namespace
     }
     std::fprintf(
       file,
-      "{\"format\": 1, \"cpu\": null, \"workers\": %u, \"source\": \"game\", \"seconds\": %.2f,\n",
-      workers,
+      "{\"format\": 1, \"cpu\": null, \"workers\": %d, \"gcWorkers\": %d, \"source\": \"game\", \"seconds\": %.2f,\n",
+      workers.sim,
+      workers.collections,
       seconds
     );
     std::fprintf(file, " \"steps\": [");
@@ -583,7 +584,7 @@ namespace
     SProbeParts parts;
     ERunEnd end = PlayProbe(replay, start, parts);
     // A retry only repairs individual steps and can fail, leaving the first run intact.
-    const unsigned int workers = moho::CSimWorkerPool::Get().WorkerCount();
+    const scfa::headless::SProbeWorkers workers = scfa::headless::PROBE_GameWorkers();
     const double firstRun = secondsSince();
     std::vector<int> disturbed;
     if (end == ERunEnd::Done) {
@@ -649,13 +650,15 @@ namespace
       sweep += x.sweepMs;
     }
     scfa::Logf(
-      "simprobe: done in %.1f s%s, %u workers, %zu collections (mark %.1f ms, sweep %.1f ms), G(H) = %.3f + %.3e H ms, "
+      "simprobe: done in %.1f s%s, %d workers, %zu collections with %d (mark %.1f ms, sweep %.1f ms), G(H) = %.3f + "
+      "%.3e H ms, "
       "%.3f ms at "
       "%d units: CPUBenchmark %d",
       seconds,
       end == ERunEnd::Limit ? " (the time limit)" : "",
-      workers,
+      workers.sim,
       collections.size(),
+      workers.collections,
       mark,
       sweep,
       c,
@@ -683,6 +686,9 @@ namespace
       // The lobby's value (issue #779): it replaces FAF's CPU score, in the same preference and lobby message.
       prefs->SetString("SimProbeCurve", fa::string(scfa::headless::PROBE_FormatCurve(curve).c_str()));
       prefs->SetInteger("CPUBenchmark", score);
+      // Beside the curve and not in its text: other players' builds refuse a text with another field.
+      prefs->SetInteger("SimProbeWorkers", workers.sim);
+      prefs->SetInteger("SimProbeGcWorkers", workers.collections);
       // Played games refined the old curve; the new one starts over (headless/SimProbeLua.cpp).
       prefs->SetString("SimProbePlayed", fa::string());
     }
@@ -759,6 +765,17 @@ void scfa::headless::PROBE_StopAndWait()
       std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - asked).count()
     );
   }
+}
+
+scfa::headless::SProbeWorkers scfa::headless::PROBE_GameWorkers()
+{
+  if (!moho::CSimWorkerPool::ParallelEnabled()) {
+    return {0, 0};
+  }
+  const unsigned int sim = moho::CSimWorkerPool::Get().WantedWorkerCount();
+  // The collections run on their own pool when that has more threads than the sim workers.
+  const unsigned int collections = std::max(sim, moho::CSimWorkerPool::GetCollector().WantedWorkerCount());
+  return {static_cast<int>(sim), static_cast<int>(collections)};
 }
 
 bool scfa::headless::PROBE_Running()

@@ -155,3 +155,17 @@ TEST(
   other.logicalCpus = curve.logicalCpus + 2;
   EXPECT_TRUE(scfa::headless::PROBE_CurveStale(other, curve.unixTime));
 }
+
+TEST(
+  SimProbeCurve,
+  StaleWhenAGameHasAnotherNumberOfWorkers
+)
+{
+  using scfa::headless::PROBE_WorkersChanged;
+  EXPECT_FALSE(PROBE_WorkersChanged({4, 8}, {4, 8}));
+  EXPECT_FALSE(PROBE_WorkersChanged({0, 0}, {0, 0}));
+  EXPECT_TRUE(PROBE_WorkersChanged({4, 8}, {0, 0})); // the game may now use two CPUs only
+  EXPECT_TRUE(PROBE_WorkersChanged({4, 8}, {4, 4})); // six CPUs: fewer threads for the Lua collections
+  EXPECT_TRUE(PROBE_WorkersChanged({0, 0}, {4, 8}));
+  EXPECT_FALSE(PROBE_WorkersChanged({}, {4, 8})); // measured by a build that didn't store them
+}

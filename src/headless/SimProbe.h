@@ -13,12 +13,13 @@
 //
 // The result is this PC's curve: the mean dispatch time of the regular beats at each unit step and a line through the
 // collections' times over the Lua heap. It goes to the log (`simprobe:` lines), to the curve file when one is named
-// (the format tools/simspeed/probe.py writes, which predict.py reads), and to two preferences: `SimProbeCurve`, the
-// whole curve as text (PROBE_FormatCurve), and `CPUBenchmark`, the regular beat at 5,000 probe units in tenths of a
-// ms, which the lobby sends to the other players. Steps and collections are measured as probe.py measures them
-// (headless/SimProbeMeasure.h). The probe takes at most kSimProbeLimitSeconds: a PC that needs longer gets a curve of
-// the steps it passed by then. A step that another program disturbed is measured again when a second run of the whole
-// workload still fits.
+// (the format tools/simspeed/probe.py writes, which predict.py reads), and to the preferences: `SimProbeCurve`, the
+// whole curve as text (PROBE_FormatCurve), `CPUBenchmark`, the regular beat at 5,000 probe units in tenths of a ms,
+// which the lobby sends to the other players, and `SimProbeWorkers` and `SimProbeGcWorkers`, the threads it ran with
+// (SProbeWorkers): as many as a game here has, since more would measure another game than the one that is played.
+// Steps and collections are measured as probe.py measures them (headless/SimProbeMeasure.h). The probe takes at most
+// kSimProbeLimitSeconds: a PC that needs longer gets a curve of the steps it passed by then. A step that another
+// program disturbed is measured again when a second run of the whole workload still fits.
 
 #include <cstdint>
 #include <vector>
@@ -62,6 +63,19 @@ namespace scfa::headless
 
   /** Whether a stored curve should be measured again here: another build, CPU or CPU count, or older than 30 days. */
   [[nodiscard]] bool PROBE_CurveStale(const SProbeCurve& curve, std::int64_t nowUnix);
+
+  /** The threads a sim runs with besides its own: the sim workers, and those of its Lua collections. */
+  struct SProbeWorkers
+  {
+    int sim = -1; // -1: not known, a build that didn't store it measured the curve
+    int collections = -1;
+  };
+
+  /** What a game started here now would have. */
+  [[nodiscard]] SProbeWorkers PROBE_GameWorkers();
+
+  /** Whether a curve measured with `measured` doesn't stand for a game with `game`; a count not known fits. */
+  [[nodiscard]] bool PROBE_WorkersChanged(const SProbeWorkers& measured, const SProbeWorkers& game);
 
   /** What the probe does now, for the UI. */
   struct SProbeState

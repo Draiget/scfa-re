@@ -8,6 +8,7 @@ local Group = import('/lua/maui/group.lua').Group
 local Theme = import('/scfa/modules/lua/ui/launcher/theme.lua')
 local Lang = import('/scfa/modules/lua/ui/launcher/lang.lua')
 local T = Lang.T
+EngineSays = Lang.EngineSays
 local N = Lang.N
 local Mark = Lang.Mark
 local Widgets = import('/scfa/modules/lua/ui/launcher/widgets.lua')
@@ -502,7 +503,7 @@ function Build(launcher, page)
             end
             local job, why = FafLibrary_InstallMod({ url = item.downloadUrl, uid = item.uid, name = item.name })
             if not job then
-                self.status, self.statusColor = T("Can't install it: %s", tostring(why)), C.bad
+                self.status, self.statusColor = T("Can't install it: %s", EngineSays(why)), C.bad
             else
                 self.installJob = job
                 self.installing = item
@@ -535,7 +536,7 @@ function Build(launcher, page)
                 self.selected = nil
             end
         else
-            self.status, self.statusColor = T("Can't remove it: %s", tostring(why)), C.bad
+            self.status, self.statusColor = T("Can't remove it: %s", EngineSays(why)), C.bad
         end
         self:Refresh()
     end
@@ -574,7 +575,7 @@ function Build(launcher, page)
                     LOG('LAUNCHER: mod vault page ' .. self.vaultPage .. ' of ' .. self.vaultPages .. ', ' ..
                         table.getn(job.items) .. ' mods')
                 else
-                    self.status = T('The search failed: %s', tostring(job and job.message or T('no answer')))
+                    self.status = T('The search failed: %s', EngineSays(job and job.message or T('no answer')))
                     self.statusColor = C.bad
                     WARN('LAUNCHER: ' .. self.status)
                 end
@@ -597,7 +598,7 @@ function Build(launcher, page)
                         C.good
                     LOG('LAUNCHER: mod installed: ' .. item.name .. ' in ' .. tostring(job.path))
                 else
-                    self.status = T('The install failed: %s', tostring(job and job.message or T('no answer')))
+                    self.status = T('The install failed: %s', EngineSays(job and job.message or T('no answer')))
                     self.statusColor = C.bad
                     WARN('LAUNCHER: ' .. self.status)
                 end

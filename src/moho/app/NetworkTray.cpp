@@ -761,6 +761,41 @@ namespace
     return 2;
   }
 
+  int StartupLanguageBody(
+    lua_State* const L
+  )
+  {
+    const auto result = platform::process::StartupLanguage();
+    if (!result) {
+      lua_pushnil(L);
+      lua_pushboolean(L, 0);
+      return 2;
+    }
+    lua_pushlstring(L, result->code.data(), result->code.size());
+    lua_pushboolean(L, result->forced ? 1 : 0);
+    return 2;
+  }
+
+  int SetAppLanguageBody(
+    lua_State* const L
+  )
+  {
+    const char* const code = lua_tostring(L, 1);
+    if (code == nullptr) {
+      lua_pushboolean(L, 0);
+      lua_pushstring(L, "expected string language code");
+      return 2;
+    }
+    const auto updated = platform::process::SetAppLanguage(code);
+    lua_pushboolean(L, updated ? 1 : 0);
+    if (updated) {
+      lua_pushnil(L);
+    } else {
+      lua_pushstring(L, updated.error().c_str());
+    }
+    return 2;
+  }
+
   template <int (*Body)(lua_State*)>
   int Binding(
     lua_State* const luaContext
@@ -788,6 +823,23 @@ namespace
       "<global>",
       "bool, string ScfaAndroid_OpenGameFiles() - requests reopening Android's Game files setup screen after the game "
       "exits."
+    );
+    static moho::CScrLuaBinder startupLanguage(
+      moho::SCR_UserLuaInitSet(),
+      "ScfaAndroid_StartupLanguage",
+      &Binding<&StartupLanguageBody>,
+      nullptr,
+      "<global>",
+      "string, bool ScfaAndroid_StartupLanguage() - returns Android UI language code and whether setup explicitly "
+      "overrode it."
+    );
+    static moho::CScrLuaBinder setAppLanguage(
+      moho::SCR_UserLuaInitSet(),
+      "ScfaAndroid_SetAppLanguage",
+      &Binding<&SetAppLanguageBody>,
+      nullptr,
+      "<global>",
+      "bool, string ScfaAndroid_SetAppLanguage(code) - updates Android's per-app locale to match the game language."
     );
   }
 

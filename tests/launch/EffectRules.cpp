@@ -28,7 +28,25 @@ namespace
     "a 32-bit game on a Mac with Apple silicon could compute with a wrong register, and its player would leave the "
     "others' game";
 
+  constexpr const char* kHandlers =
+    "the compiler could copy the instructions of the Lua interpreter into each other: the game runs as before, only "
+    "slower";
+
   const std::vector<Need> kNeeds{
+    {"cmake/ScfaHandlerSizes.cmake",
+     "scfa_check_handler_sizes",
+     "add_custom_command",
+     {"TARGET", "${program}", "POST_BUILD"},
+     kHandlers},
+    {"cmake/ScfaHandlerSizes.cmake",
+     "scfa_check_handler_sizes",
+     "set_property",
+     {"LINK_DEPENDS", "${script}"},
+     "after an edit there a program that is linked already would not be looked at again"},
+    {"cmake/ScfaHandlerSizes.cmake", "", "if", {"size", "GREATER", "most"}, kHandlers},
+    {"cmake/ScfaPosix.cmake", "", "scfa_check_handler_sizes", {"headless"}, kHandlers},
+    {"cmake/ScfaPosix.cmake", "", "scfa_check_handler_sizes", {"server"}, kHandlers},
+    {"cmake/ScfaPosixClient.cmake", "", "scfa_check_handler_sizes", {"scfa_client"}, kHandlers},
     {"cmake/ScfaX87Registers.cmake",
      "scfa_check_x87_registers",
      "add_custom_command",

@@ -189,55 +189,6 @@ namespace moho::perfpanel
     mLastStep = -1.0;
   }
 
-  std::optional<double> OnePercentLow(
-    std::vector<float> frameMs
-  )
-  {
-    constexpr std::size_t kFewest = 100;
-    if (frameMs.size() < kFewest) {
-      return std::nullopt;
-    }
-    const std::size_t rank = (frameMs.size() * 99 + 99) / 100 - 1;
-    const auto slow = frameMs.begin() + static_cast<std::ptrdiff_t>(rank);
-    std::nth_element(frameMs.begin(), slow, frameMs.end());
-    return *slow > 0.0f ? std::optional<double>(1000.0 / static_cast<double>(*slow)) : std::nullopt;
-  }
-
-  namespace
-  {
-    /**
-     * Less waiting than this is no limit but the ends of the work: the rule of the dynamic resolution, which asks the
-     * same question (scfa/gal/backends/common/DynamicResolution.h).
-     */
-    double Noticed(
-      const double frameMs
-    ) noexcept
-    {
-      return std::max(0.5, 0.12 * frameMs);
-    }
-  } // namespace
-
-  Limit LimitOf(
-    const double frameMs,
-    const double limitWaitMs,
-    const double displayWaitMs,
-    const double cardWaitMs
-  ) noexcept
-  {
-    if (!(frameMs > 0.0)) {
-      return Limit::Unknown;
-    }
-    const double noticed = Noticed(frameMs);
-    const double most = std::max({limitWaitMs, displayWaitMs, cardWaitMs});
-    if (most <= noticed) {
-      return Limit::Cpu;
-    }
-    if (most == limitWaitMs) {
-      return Limit::FrameLimit;
-    }
-    return most == cardWaitMs ? Limit::Gpu : Limit::Display;
-  }
-
   Reading History::Read(
     const double now,
     const double frameLimit,
@@ -695,15 +646,18 @@ namespace moho::perfpanel
       const Words& say
     )
     {
-      if (reading.cpuShare) {
-        rows.push_back(
-          {.label = "CPU",
-           .number = Whole(*reading.cpuShare * 100.0),
-           .unit = "%",
-           .whole = say.Filled("{1} / {2} cores", {Tenths(*reading.cpuCores), Whole(reading.cores)}),
-           .share = reading.cpuShare}
-        );
+      // The load of the whole processor, as the system's own monitor shows it. A game fills few of many cores, and its
+      // share of them all alone reads as if the processor had nothing to do.
+      const std::optional<double> share = reading.allShare ? reading.allShare : reading.cpuShare;
+      if (!share) {
+        return;
       }
+      Row row{.label = "CPU", .number = Whole(*share * 100.0), .unit = "%", .share = share};
+      if (reading.cpuCores) {
+        row.whole = reading.allShare ? say.Filled("game {1} cores", {Tenths(*reading.cpuCores)})
+                                     : say.Filled("{1} / {2} cores", {Tenths(*reading.cpuCores), Whole(reading.cores)});
+      }
+      rows.push_back(std::move(row));
     }
 
     void AddCard(

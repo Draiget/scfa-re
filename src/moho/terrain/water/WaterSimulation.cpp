@@ -9,10 +9,12 @@
 #include "moho/terrain/water/WaterHull.h"
 #include "moho/terrain/water/WaterImpact.h"
 #include "moho/terrain/water/WaterMeshFeed.h"
+#include "moho/terrain/water/WaterReflections.h"
 #include "moho/terrain/water/WaterShaderCommon.h"
 #include "moho/terrain/water/WaterSimParams.h"
 #include "moho/terrain/water/WaterSourceGate.h"
 #include "moho/terrain/water/WaterSourceMask.h"
+#include "moho/terrain/water/WaterDryTiles.h"
 #include "moho/terrain/water/WaterWaves.h"
 
 #include <algorithm>
@@ -98,6 +100,13 @@ namespace moho::water
     "ren_WaterSimHullWaves",
     "Moving units push the water at the bow and leave a wake (default 1). 0 stops new waves from hulls.",
     &ren_WaterSimHullWaves
+  );
+  int ren_WaterSimDryTiles = 1;
+  static TConVar<int> gTConVar_ren_WaterSimDryTiles(
+    "ren_WaterSimDryTiles",
+    "The wave simulation leaves out the parts of its window that are land all over, and what did not change since the "
+    "last frame: 1 (the default) on, 0 off. The water is the same.",
+    &ren_WaterSimDryTiles
   );
   static TConVar<int> gTConVar_ren_WaterParticleWakes(
     "ren_WaterParticleWakes",
@@ -192,6 +201,12 @@ namespace moho::water
     "How strongly impacts and explosions push the water, in percent of the tuned splash (default 100).",
     &ren_WaterSimImpact
   );
+  // The height of the wind's swell, 1 for ren_WaterSwell 100 at the full wave size. The ocean has its own waves.
+  static float WindSwell()
+  {
+    return 0.01f * static_cast<float>(ren_WaterSwell) * (OceanActive() ? 1.0f : WaterWaveSize());
+  }
+
   static TConVar<int> gTConVar_ren_WaterSwell(
     "ren_WaterSwell",
     "The wind sea: height of the constant swell that lifts the water and breaks on the beaches, in percent (default "
@@ -280,11 +295,14 @@ namespace moho::water
       float c[4]; // wave speed term, damping per step, centre x, z (world)
       float d[4]; // half extent (world), shore wave height factor, sea seed
       float e[4]; // map height samples x, z, water level in raw height units, 1 when the land mask is on
-      float f[4]; // time (s), swell scale, foam kept per step, shore surf
+      float f[4]; // time (s), swell scale, foam kept per step, the full swell over it
       float g[4]; // blocks x, z of the domain table, 1 when the domains are on, source mask enabled
       WaterSourceMask mask;
       WaveTable waves;
+      WaterDryTiles::Bits dry; // the tiles a step leaves out
     };
+    static_assert(sizeof(SimConstants) <= kGpuMaxConstantBytes);
+    static_assert(WaterDryTiles::kSide * kTile == kN && WaterDryTiles::kUnits == kTile * kCell);
 
     constexpr char kSource[] = R"HLSL(
 cbuffer SimConstants : register(b0)
@@ -294,13 +312,14 @@ cbuffer SimConstants : register(b0)
     float4 sC;
     float4 sD;
     float4 sE;
-    float4 sF;   // time (s), swell scale, foam kept per step, shore surf
+    float4 sF;   // time (s), swell scale, foam kept per step, the full swell over it
     float4 sG;   // domain blocks x, z, domains enabled, source mask enabled
     uint4 sBatches[8];
     float4 sWind;            // the waves of the seed (WaterWaves.h): the wind's direction x, z
     float4 sShoreWaves[10];  // direction x, z times the wave number, angular speed, phase
     float4 sShoreHeights[3]; // height, four waves to a row
     float4 sSwellWaves[6];   // direction x, z, angular speed, phase
+    uint4 sDry[128];         // a bit per tile: land all over, and this buffer holds it already (WaterDryTiles.h)
 };
 
 StructuredBuffer<float4> Cur : register(t0);     // height, last height, foam, 1 on land
@@ -440,6 +459,10 @@ float HeightAt(int2 c, int n, float fallback, float domW)
 [numthreads(8, 8, 1)]
 void SimCS(uint3 gid : SV_GroupID, uint3 tid : SV_GroupThreadID, uint index : SV_GroupIndex)
 {
+    if ((sDry[gid.y][gid.x >> 5] >> (gid.x & 31u)) & 1u)
+    {
+        return;
+    }
     int n = (int)sB.y;
     int2 cell = int2(gid.xy * 8 + tid.xy);
     int2 o = int2(sA.xy);
@@ -679,10 +702,10 @@ void SimCS(uint3 gid : SV_GroupID, uint3 tid : SV_GroupThreadID, uint index : SV
     // the beach by depth, not by neighbours on land: a yes / no ring of one cell made the surf a hard band of square blocks. The depth fades the
     // surf out over the shallows (about 0.3 units of water); the neighbours still count for the cells right at the edge.
     float shore = max(max(max(max(WallF(L, domW), WallF(R, domW)), max(WallF(U, domW), WallF(D, domW))), 0.6 * ring2), 1.0 - smoothstep(0.0, 0.12, groundDepth));
-    float crest = saturate(ScfaSwellHeight(wpos, sF.x) * sF.y * 6.0 + 0.1);
+    float crest = saturate(ScfaSwellHeight(wpos, sF.x) * sF.y * sF.w * 6.0 + 0.1);
     // Follow the same groups as the breakers. A withdrawing wave leaves patches instead of a line at every depth edge.
     float wash = 1.0 - 0.72 * shoreWaveSurf * (1.0 - shoreWaveSegment);
-    foam += wash * shore * calm * (saturate(hn * 5.0 - 0.1) * 0.008 + crest * crest * 0.006 * sF.w);
+    foam += wash * shore * calm * (saturate(hn * 5.0 - 0.1) * 0.008 + crest * crest * 0.006);
     // (waves make foam only where they are steep: a ship's V is waves, not foam; the foam of a ship is thrown by its own sources)
     foam += saturate((hn - 0.55) * 5.0) * 0.004;
     // the surface that is thrown about makes foam (a splash, a wake), the one that only heaves does not: by its speed
@@ -702,10 +725,28 @@ void SimCS(uint3 gid : SV_GroupID, uint3 tid : SV_GroupThreadID, uint index : SV
     Nxt[idx] = float4(hn, cur.x, foam, domW);
 }
 
-float4 SimVS(uint id : SV_VertexID) : SV_Position
+// The result, a strip for each row of tiles: from the first of its tiles that sDry does not name to the last.
+float4 SimVS(uint id : SV_VertexID, uint row : SV_InstanceID) : SV_Position
 {
-    float2 uv = float2((id << 1) & 2, id & 2);
-    return float4(uv * 2.0 - 1.0, 0.0, 1.0);
+    uint4 drawn = ~sDry[row];
+    uint first = 128u;
+    uint last = 0u;
+    [unroll] for (uint word = 0u; word < 4u; ++word)
+    {
+        if (drawn[word] != 0u)
+        {
+            first = min(first, word * 32u + (uint)firstbitlow(drawn[word]));
+            last = max(last, word * 32u + (uint)firstbithigh(drawn[word]) + 1u);
+        }
+    }
+    if (last == 0u)
+    {
+        return float4(0.0, 0.0, 0.0, 1.0);
+    }
+    bool right = id == 1u || id == 2u || id == 4u;
+    bool lower = id == 2u || id == 4u || id == 5u;
+    float2 at = float2(right ? last : first, row + (lower ? 1u : 0u)) / 64.0;
+    return float4(at.x - 1.0, 1.0 - at.y, 0.0, 1.0);
 }
 
 // Noise and its slope (value, d/dx, d/dy), smooth to the second derivative: what is lit by it shows no line at a cell's edge.
@@ -955,6 +996,11 @@ float4 SimCopyPS(float4 position : SV_Position) : SV_Target
       float centreX = 0.0f;
       float centreZ = 0.0f;
       std::uint32_t current = 0U;
+      WaterDryTiles dryTiles;
+      bool resultHeld = false; // the texture is the result of the state as it is, with no swell in it
+      float dryLevel = 0.0f;   // the water level (raw height units) they were looked up for
+      std::uint32_t dryWidth = 0U;
+      std::uint32_t dryHeight = 0U;
       float accumulator = 0.0f;
       std::chrono::steady_clock::time_point last{};
       bool haveLast = false;
@@ -1191,11 +1237,15 @@ float4 SimCopyPS(float4 position : SV_Position) : SV_Target
         const std::vector<float> zeros(static_cast<std::size_t>(kN) * kN * 4U, 0.0f);
         device.UpdateGpuBuffer(*s.state[0], 0U, kN * kN, zeros.data());
         device.UpdateGpuBuffer(*s.state[1], 0U, kN * kN, zeros.data());
+        s.dryTiles.Reset();
+        s.resultHeld = false;
         s.hasHistory = false;
       }
       if (s.texture == nullptr) {
         const RenderTargetContext context(kN, kN, kFormat);
         s.texture = device.CreateRenderTarget(&context);
+        s.dryTiles.ResetPicture();
+        s.resultHeld = false;
         if (s.texture == nullptr) {
           scfa::Warnf("Water simulation disabled: no %ux%u RGBA16F render target", kN, kN);
           s.failed = true;
@@ -1765,6 +1815,9 @@ float4 SimCopyPS(float4 position : SV_Position) : SV_Target
           }
           device->UpdateGpuBuffer(*s.heights, 0U, words, packed.data());
           s.heightRevision = revision;
+          s.dryTiles.Rebuild([raw, hw](const int x, const int z) {
+            return raw[static_cast<std::size_t>(z) * hw + static_cast<std::size_t>(x)];
+          }, static_cast<int>(hw), static_cast<int>(hh), s.dryLevel);
           s.heightWidth = hw;
           s.heightHeight = hh;
           scfa::Logf("Water simulation: land mask of %ux%u height samples uploaded", hw, hh);
@@ -2036,9 +2089,9 @@ float4 SimCopyPS(float4 position : SV_Position) : SV_Target
       constants.d[3] = kCapillary * 0.01f * static_cast<float>(std::max(ren_WaterSimCapillary, 0));
       constants.f[0] = s.time;
       // (the ocean, when it runs, replaces the simulation's own swell in the lift)
-      constants.f[1] = OceanActive() ? 0.0f : 0.01f * static_cast<float>(ren_WaterSwell);
-      constants.f[2] = kFoamKept; // foam kept per step: gone in a couple of seconds
-      constants.f[3] = 1.0f;      // surf at the beach
+      constants.f[1] = OceanActive() ? 0.0f : WindSwell();
+      constants.f[2] = kFoamKept;              // foam kept per step: gone in a couple of seconds
+      constants.f[3] = 1.0f / WaterWaveSize(); // the beach's surf goes by the full swell
       constants.e[0] = static_cast<float>(s.heightWidth);
       constants.e[1] = static_cast<float>(s.heightHeight);
       constants.e[2] = (elevation - kLandMargin) * 128.0f; // raw height units (1 / 128 world unit)
@@ -2074,6 +2127,32 @@ float4 SimCopyPS(float4 position : SV_Position) : SV_Target
         constants.a[2] = static_cast<float>(step == 0 ? s.originX : originX);
         constants.a[3] = static_cast<float>(step == 0 ? s.originZ : originZ);
         constants.b[2] = static_cast<float>(sourceCount);
+        // Added in our engine implementation (ren_WaterSimDryTiles): land all over never changes. Water bodies have a
+        // level a block, so their map is simulated whole.
+        if (ren_WaterSimDryTiles > 0 && landMask && !s.domainsOn) {
+          if (s.dryLevel != constants.e[2] || s.dryWidth != s.heightWidth || s.dryHeight != s.heightHeight) {
+            s.dryTiles.Reset();
+            s.dryLevel = constants.e[2];
+            s.dryWidth = s.heightWidth;
+            s.dryHeight = s.heightHeight;
+          }
+          const std::uint16_t* const raw = s.field->data;
+          constants.dry = s.dryTiles.Step(
+            [raw, across = s.heightWidth](const int x, const int z) {
+            return raw[static_cast<std::size_t>(z) * across + static_cast<std::size_t>(x)];
+          },
+            static_cast<int>(s.heightWidth),
+            static_cast<int>(s.heightHeight),
+            s.dryLevel,
+            originX / static_cast<int>(kTile),
+            originZ / static_cast<int>(kTile),
+            s.current ^ 1U,
+            s.heightRevision == HeightFieldRevision(s.field)
+          );
+        } else {
+          constants.dry = {};
+          s.dryTiles.Reset();
+        }
         GpuDispatch dispatch;
         dispatch.program = (s.domainsOn ? s.stepDomains : s.step).get();
         dispatch.bindings.constants = &constants;
@@ -2086,7 +2165,9 @@ float4 SimCopyPS(float4 position : SV_Position) : SV_Target
         dispatch.groupsX = kN / kTile;
         dispatch.groupsY = kN / kTile;
         dispatch.groupsZ = 1U;
-        device->DispatchGpuProgram(dispatch);
+        if (!WaterDryTiles::All(constants.dry)) {
+          device->DispatchGpuProgram(dispatch);
+        }
         s.current ^= 1U;
         if (step == 0) {
           s.pending.clear();
@@ -2209,14 +2290,6 @@ float4 SimCopyPS(float4 position : SV_Position) : SV_Target
       }
 
       // the result: slope and height of the current state
-      const std::shared_ptr<DepthStencilTarget> noDepth;
-      const OutputContext target(s.texture, noDepth);
-      device->ClearTarget(&target);
-      D3DVIEWPORT9 viewport{};
-      viewport.Width = kN;
-      viewport.Height = kN;
-      viewport.MaxZ = 1.0f;
-      device->SetViewport(&viewport);
       constants.b[2] = 0.0f;
       GpuDrawCall call;
       call.program = s.copy.get();
@@ -2226,15 +2299,45 @@ float4 SimCopyPS(float4 position : SV_Position) : SV_Target
       call.bindings.readBuffers[3] = shoreField ? s.shore.get() : s.sources.get();
       constants.a[0] = static_cast<float>(s.originX);
       constants.a[1] = static_cast<float>(s.originZ);
+      const float heldCell = s.outCell;
+      const int heldOriginX = s.outOriginX;
+      const int heldOriginZ = s.outOriginZ;
       s.outCell = ResultCell(s.outCell, camera, elevation, centreX, centreZ, s.heightWidth, s.heightHeight);
       s.outOriginX = static_cast<int>(std::floor(centreX / s.outCell)) - static_cast<int>(kN / 2U);
       s.outOriginZ = static_cast<int>(std::floor(centreZ / s.outCell)) - static_cast<int>(kN / 2U);
       constants.a[2] = static_cast<float>(s.outOriginX);
       constants.a[3] = static_cast<float>(s.outOriginZ);
       constants.b[3] = s.outCell;
-      call.vertexCountPerInstance = 3U;
-      call.instanceCount = 1U;
-      device->DrawGpuProgram(call);
+      call.vertexCountPerInstance = 6U;
+      call.instanceCount = kN / kTile;
+      // Without a swell the result is the state alone: the same until a step or another window, and nothing at all
+      // over land. With larger cells it is laid out in another way, which only a window of land doesn't show.
+      const bool leaveOut = ren_WaterSimDryTiles > 0;
+      const bool swell = constants.f[1] > 0.0f;
+      const bool wide = s.outCell > kCell;
+      const bool sameWindow =
+        s.outCell == heldCell && (!wide || (s.outOriginX == heldOriginX && s.outOriginZ == heldOriginZ));
+      const bool held = leaveOut && s.resultHeld && steps == 0 && !swell && sameWindow;
+      s.resultHeld = !swell;
+      if (!held) {
+        if (leaveOut && (!wide || (!swell && s.dryTiles.AllLand(s.current)))) {
+          constants.dry = s.dryTiles.Picture(s.current);
+        } else {
+          constants.dry = {};
+          s.dryTiles.ResetPicture();
+        }
+        if (!WaterDryTiles::All(constants.dry)) {
+          const std::shared_ptr<DepthStencilTarget> noDepth;
+          const OutputContext target(s.texture, noDepth);
+          device->ClearTarget(&target);
+          D3DVIEWPORT9 viewport{};
+          viewport.Width = kN;
+          viewport.Height = kN;
+          viewport.MaxZ = 1.0f;
+          device->SetViewport(&viewport);
+          device->DrawGpuProgram(call);
+        }
+      }
     }
     {
       const float oceanSeed = WaterSeedValue(s.heightWidth, s.heightHeight, elevation);
@@ -2355,10 +2458,7 @@ float4 SimCopyPS(float4 position : SV_Position) : SV_Target
     s.vars.gridParams.mEffectVariable->SetVector(params);
     if (s.vars.gridParams2.Exists()) {
       const float params2[4] = {
-        0.01f * static_cast<float>(ren_WaterDisplace),
-        0.01f * static_cast<float>(ren_WaterSwell),
-        static_cast<float>(ren_WaterMaskDebug),
-        0.0f
+        0.01f * static_cast<float>(ren_WaterDisplace), WindSwell(), static_cast<float>(ren_WaterMaskDebug), 0.0f
       };
       s.vars.gridParams2.mEffectVariable->SetVector(params2);
     }
@@ -2455,10 +2555,7 @@ float4 SimCopyPS(float4 position : SV_Position) : SV_Target
     s.vars.gridParams.mEffectVariable->SetVector(params);
     if (s.vars.gridParams2.Exists()) {
       const float params2[4] = {
-        0.01f * static_cast<float>(ren_WaterDisplace),
-        0.01f * static_cast<float>(ren_WaterSwell),
-        static_cast<float>(ren_WaterMaskDebug),
-        0.0f
+        0.01f * static_cast<float>(ren_WaterDisplace), WindSwell(), static_cast<float>(ren_WaterMaskDebug), 0.0f
       };
       s.vars.gridParams2.mEffectVariable->SetVector(params2);
     }

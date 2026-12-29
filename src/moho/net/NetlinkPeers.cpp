@@ -626,6 +626,11 @@ namespace moho
     Links().Shutdown();
   }
 
+  void NETLINK_EndLibrary()
+  {
+    scfa::netlink::EndWebRtcLibrary();
+  }
+
   bool NETLINK_ReconnectPeer(
     const std::int64_t id,
     const scfa::netlink::PathChoice* const choice
