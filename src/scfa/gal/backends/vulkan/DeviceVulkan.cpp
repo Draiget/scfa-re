@@ -528,6 +528,7 @@ namespace scfa::gal
     if (mDevice != VK_NULL_HANDLE) {
       mReleaser.Stop();
       mSubmittedSerial = ~0ULL >> 1U; // everything retired below is complete
+      mCompletedSerial = mSubmittedSerial;
       for (Garbage& garbage : mGarbage) {
         garbage.serial = 0U;
       }
@@ -605,7 +606,20 @@ namespace scfa::gal
       }
       if (mTimeline != VK_NULL_HANDLE) {
         Vk().vkDestroySemaphore(mDevice, mTimeline, nullptr);
+        mTimeline = VK_NULL_HANDLE;
       }
+      for (const PendingFence& entry : mPendingFences) {
+        if (entry.fence != VK_NULL_HANDLE) {
+          Vk().vkDestroyFence(mDevice, entry.fence, nullptr);
+        }
+      }
+      mPendingFences.clear();
+      for (const VkFence fence : mFreeFences) {
+        if (fence != VK_NULL_HANDLE) {
+          Vk().vkDestroyFence(mDevice, fence, nullptr);
+        }
+      }
+      mFreeFences.clear();
       mUpload.Release();
       mMemory.Release();
       Vk().vkDestroyDevice(mDevice, nullptr);
@@ -1056,14 +1070,24 @@ namespace scfa::gal
     }
     Vk().vkGetDeviceQueue(mDevice, mQueueFamily, 0U, &mQueue);
 
-    VkSemaphoreTypeCreateInfo timelineType{};
-    timelineType.sType = VK_STRUCTURE_TYPE_SEMAPHORE_TYPE_CREATE_INFO;
-    timelineType.semaphoreType = VK_SEMAPHORE_TYPE_TIMELINE;
-    timelineType.initialValue = 0U;
-    VkSemaphoreCreateInfo semaphore{};
-    semaphore.sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO;
-    semaphore.pNext = &timelineType;
-    CheckVk("DeviceVulkan.cpp", __LINE__, Vk().vkCreateSemaphore(mDevice, &semaphore, nullptr, &mTimeline));
+#if SCFA_PLATFORM_ANDROID // Qualcomm Adreno (KGSL / Turnip) stalls on zero-timeout timeline semaphore polls
+    mUseFenceSync = mProperties.vendorID == kPciVendorQualcomm;
+    if (mUseFenceSync) {
+      scfa::Logf("Vulkan: using VkFence submission tracking on Adreno");
+    }
+#else
+    mUseFenceSync = false;
+#endif
+    if (!mUseFenceSync) {
+      VkSemaphoreTypeCreateInfo timelineType{};
+      timelineType.sType = VK_STRUCTURE_TYPE_SEMAPHORE_TYPE_CREATE_INFO;
+      timelineType.semaphoreType = VK_SEMAPHORE_TYPE_TIMELINE;
+      timelineType.initialValue = 0U;
+      VkSemaphoreCreateInfo semaphore{};
+      semaphore.sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO;
+      semaphore.pNext = &timelineType;
+      CheckVk("DeviceVulkan.cpp", __LINE__, Vk().vkCreateSemaphore(mDevice, &semaphore, nullptr, &mTimeline));
+    }
 
     mMemory.Initialize(mPhysical, mDevice);
     mUpload.Initialize(mMemory, mDevice);
@@ -1435,6 +1459,7 @@ namespace scfa::gal
         "Vulkan: creating the swap chain failed (%s); trying again without the old one", vulkan::ResultName(result)
       );
       Vk().vkDeviceWaitIdle(mDevice);
+      ReclaimPendingFencesAfterIdle();
       DestroySwapChain(swapChain, true);
       createWithModes();
     }
@@ -1611,6 +1636,7 @@ namespace scfa::gal
     // The presentation engine may still read the old images, and CreateSwapChain replaces the semaphores the
     // last presents wait on. A resize is rare: wait for the device.
     Vk().vkDeviceWaitIdle(mDevice);
+    ReclaimPendingFencesAfterIdle();
     CollectAll();
     const VkExtent2D before = swapChain.extent;
     const VkExtent2D window = WindowExtent(static_cast<std::size_t>(&swapChain - mSwapChains.data()), before);
@@ -2172,12 +2198,24 @@ namespace scfa::gal
       }
     }
     const std::uint64_t serial = ++mSubmittedSerial;
-    VkSemaphoreSubmitInfo timeline{};
-    timeline.sType = VK_STRUCTURE_TYPE_SEMAPHORE_SUBMIT_INFO;
-    timeline.semaphore = mTimeline;
-    timeline.value = serial;
-    timeline.stageMask = VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT;
-    signals.push_back(timeline);
+    VkFence submitFence = VK_NULL_HANDLE;
+    if (mUseFenceSync) {
+      if (!mFreeFences.empty()) {
+        submitFence = mFreeFences.back();
+        mFreeFences.pop_back();
+      } else {
+        VkFenceCreateInfo fenceInfo{};
+        fenceInfo.sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO;
+        CheckFrame(__LINE__, Vk().vkCreateFence(mDevice, &fenceInfo, nullptr, &submitFence), "creating a fence");
+      }
+    } else {
+      VkSemaphoreSubmitInfo timeline{};
+      timeline.sType = VK_STRUCTURE_TYPE_SEMAPHORE_SUBMIT_INFO;
+      timeline.semaphore = mTimeline;
+      timeline.value = serial;
+      timeline.stageMask = VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT;
+      signals.push_back(timeline);
+    }
 
     VkCommandBufferSubmitInfo commands[2]{};
     std::uint32_t commandCount = 0U;
@@ -2195,7 +2233,10 @@ namespace scfa::gal
     submit.pCommandBufferInfos = commands;
     submit.signalSemaphoreInfoCount = static_cast<std::uint32_t>(signals.size());
     submit.pSignalSemaphoreInfos = signals.data();
-    CheckFrame(__LINE__, Vk().vkQueueSubmit2(mQueue, 1U, &submit, VK_NULL_HANDLE), "submitting");
+    CheckFrame(__LINE__, Vk().vkQueueSubmit2(mQueue, 1U, &submit, submitFence), "submitting");
+    if (mUseFenceSync) {
+      mPendingFences.push_back({serial, submitFence});
+    }
     frame.serial = serial;
     // Waited once; later submissions of the frame need not wait again.
     for (SwapChain& swapChain : mSwapChains) {
@@ -2245,12 +2286,72 @@ namespace scfa::gal
     if (serial == 0U) {
       return;
     }
+    if (mUseFenceSync) {
+      if (serial <= mCompletedSerial || mPendingFences.empty()) {
+        return;
+      }
+      std::size_t target = mPendingFences.size() - 1U;
+      for (std::size_t i = 0U; i < mPendingFences.size(); ++i) {
+        if (mPendingFences[i].serial >= serial) {
+          target = i;
+          break;
+        }
+      }
+      std::vector<VkFence> fences;
+      fences.reserve(target + 1U);
+      for (std::size_t i = 0U; i <= target; ++i) {
+        fences.push_back(mPendingFences[i].fence);
+      }
+      CheckFrame(
+        __LINE__,
+        Vk().vkWaitForFences(mDevice, static_cast<std::uint32_t>(fences.size()), fences.data(), VK_TRUE, ~0ULL),
+        "waiting for a submission"
+      );
+      mCompletedSerial = std::max(mCompletedSerial, mPendingFences[target].serial);
+      CheckFrame(
+        __LINE__,
+        Vk().vkResetFences(mDevice, static_cast<std::uint32_t>(fences.size()), fences.data()),
+        "resetting fences"
+      );
+      mFreeFences.insert(mFreeFences.end(), fences.begin(), fences.end());
+      mPendingFences.erase(mPendingFences.begin(), mPendingFences.begin() + static_cast<std::ptrdiff_t>(target + 1U));
+      return;
+    }
     VkSemaphoreWaitInfo info{};
     info.sType = VK_STRUCTURE_TYPE_SEMAPHORE_WAIT_INFO;
     info.semaphoreCount = 1U;
     info.pSemaphores = &mTimeline;
     info.pValues = &serial;
     CheckFrame(__LINE__, Vk().vkWaitSemaphores(mDevice, &info, ~0ULL), "waiting for a submission");
+  }
+
+  std::uint64_t DeviceVulkan::CompletedSerial() const noexcept
+  {
+    if (mUseFenceSync) {
+      return mCompletedSerial;
+    }
+    std::uint64_t completed = 0U;
+    Vk().vkGetSemaphoreCounterValue(mDevice, mTimeline, &completed);
+    return completed;
+  }
+
+  void DeviceVulkan::ReclaimPendingFencesAfterIdle() noexcept
+  {
+    if (!mUseFenceSync) {
+      return;
+    }
+    if (!mPendingFences.empty()) {
+      std::vector<VkFence> fences;
+      fences.reserve(mPendingFences.size());
+      for (const PendingFence& entry : mPendingFences) {
+        mCompletedSerial = std::max(mCompletedSerial, entry.serial);
+        fences.push_back(entry.fence);
+      }
+      Vk().vkResetFences(mDevice, static_cast<std::uint32_t>(fences.size()), fences.data());
+      mFreeFences.insert(mFreeFences.end(), fences.begin(), fences.end());
+      mPendingFences.clear();
+    }
+    mCompletedSerial = std::max(mCompletedSerial, mSubmittedSerial);
   }
 
   void DeviceVulkan::DestroyGarbage(
@@ -2272,8 +2373,7 @@ namespace scfa::gal
   {
     std::vector<Garbage> released;
     std::vector<VkDeviceMemory> emptied; // blocks nothing lies in any more
-    std::uint64_t completed = 0U;
-    Vk().vkGetSemaphoreCounterValue(mDevice, mTimeline, &completed);
+    const std::uint64_t completed = CompletedSerial();
     mUpload.Retire(completed);
     std::size_t kept = 0U;
     for (std::size_t index = 0U; index < mGarbage.size(); ++index) {
@@ -2336,6 +2436,9 @@ namespace scfa::gal
       return mMemory.Allocate(requirements, required, linear);
     } catch (const Error&) {
       // The memory of what the thread still destroys may be all that is missing.
+      if (mUseFenceSync && !mPendingFences.empty()) {
+        WaitForSerial(mSubmittedSerial);
+      }
       CollectAll();
       return mMemory.Allocate(requirements, required, linear);
     }
@@ -3944,6 +4047,7 @@ namespace scfa::gal
 
     ReleaseRenderTargets();
     Vk().vkDeviceWaitIdle(mDevice);
+    ReclaimPendingFencesAfterIdle();
     CollectAll();
     for (std::size_t headIndex = 0U; headIndex < mSwapChains.size(); ++headIndex) {
       if (!rebuild[headIndex]) {
@@ -3996,6 +4100,7 @@ namespace scfa::gal
     }
     Submit(true, false);
     Vk().vkDeviceWaitIdle(mDevice);
+    ReclaimPendingFencesAfterIdle();
     CollectAll();
     DestroySwapChain(swapChain, false);
   }

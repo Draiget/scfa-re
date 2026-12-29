@@ -66,6 +66,8 @@ namespace scfa::gal
    * the CPU font cook until it has been checked there.
    */
   constexpr std::uint32_t kPciVendorNvidia = 0x10DEU;
+  /** PCI vendor id of Qualcomm Adreno GPUs. */
+  constexpr std::uint32_t kPciVendorQualcomm = 0x5143U;
 
   /**
    * The engine's GPU-driven render paths, as `Device::GetGpuDrivenVerified()`

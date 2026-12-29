@@ -425,6 +425,8 @@ namespace scfa::gal
     [[nodiscard]] VkCommandBuffer WorkAhead(bool wait);
     void Submit(bool wait, bool present);
     void WaitForSerial(std::uint64_t serial);
+    [[nodiscard]] std::uint64_t CompletedSerial() const noexcept;
+    void ReclaimPendingFencesAfterIdle() noexcept;
     void CollectCompleted();
     /** Memory for an image or a buffer; what waits for the release thread is given back before it fails. */
     [[nodiscard]] vulkan::Allocation
@@ -561,7 +563,16 @@ namespace scfa::gal
     std::uint32_t mQueueFamily = 0;
     VkQueue mQueue = VK_NULL_HANDLE;
     VkSemaphore mTimeline = VK_NULL_HANDLE;
-    std::uint64_t mSubmittedSerial = 0;
+    bool mUseFenceSync = false;
+    struct PendingFence
+    {
+      std::uint64_t serial = 0U;
+      VkFence fence = VK_NULL_HANDLE;
+    };
+    std::vector<PendingFence> mPendingFences;
+    std::vector<VkFence> mFreeFences;
+    std::uint64_t mSubmittedSerial = 0U;
+    std::uint64_t mCompletedSerial = 0U;
     bool mAnisotropy = false;
     bool mBlockCompression = false; // BC textures; without, BC1 to BC3 decode on the CPU (CreateTexture)
     bool mWireframeSupported = false;
