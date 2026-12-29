@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-29",
   "previous": "2026.12.006",
-  "commit": "805ee23b24e19e1ff668167165c3cd209a07a9a1",
+  "commit": "b692e3ab9f30df173ffeaf52137e035f1292ae97",
   "areas": [
     {
       "name": "Speed",
@@ -47,6 +47,20 @@
           "text": "Dynamic Lights cost next to nothing while no light is in view, and less in battle on slower cards.",
           "commits": [
             "7b2869075"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "On a PC with a full processor, the picture stutters less while craters are sorted.",
+          "commits": [
+            "7107cdabd"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "The 32-bit Windows game needs about a tenth less processor time to calculate a battle.",
+          "commits": [
+            "b692e3ab9"
           ]
         }
       ]
@@ -101,6 +115,13 @@
           "text": "Slow touchpad scrolling works, and text fields no longer lose their first letter after a hotkey.",
           "commits": [
             "e037e5f0b"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "On Linux and Mac, the mouse no longer stays caught when the system is slow to let it go after a camera drag.",
+          "commits": [
+            "49db72e9a"
           ]
         }
       ]
@@ -212,6 +233,37 @@
           "pulls": [
             1193
           ]
+        },
+        {
+          "type": "new",
+          "text": "Forests no longer vanish all at once when you zoom out; the last trees go one after another.",
+          "commits": [
+            "08024499a"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Network",
+      "entries": [
+        {
+          "type": "fixed",
+          "text": "On a game server, groups of gunships are drawn closer to where they really are.",
+          "commits": [
+            "973294729"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Linux, macOS and Android",
+      "entries": [
+        {
+          "type": "fixed",
+          "text": "Generated maps now show up on Android phones with 16 KB memory pages.",
+          "commits": [
+            "71fbd832e"
+          ]
         }
       ]
     },
@@ -233,6 +285,20 @@
           "text": "The Frametime slider is gone; the frame rate limit alone sets the frame rate, following your display by default.",
           "commits": [
             "1839c7c1a"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "On a Mac, the window can no longer be dragged too small, and the mouse lock works on Retina displays.",
+          "commits": [
+            "f5f9a1fa0"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "The game's process no longer stays behind now and then after you quit.",
+          "commits": [
+            "896a15aab"
           ]
         }
       ]
