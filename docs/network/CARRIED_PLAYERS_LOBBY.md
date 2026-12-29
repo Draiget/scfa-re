@@ -69,7 +69,11 @@ With the lobby's game option Crash Protection, or with `net_OwnPrograms 1`, the 
 | 3 to 5 minutes | 0.17, 0.19 | 440, 430 MB | 0.34 | 1,410 MB |
 | 5 to 6:40 minutes | 0.28, 0.29 | 520, 500 MB | 0.60 | 1,520 MB |
 
-Two games with the second program and one without; the memory is that at the end of the part. The window doesn't get cheaper by it: it used 0.41 and 0.34 cores over the last five minutes, against 0.39 for the game in one program, because it reads the simulation's views. Its memory was 1,580 and 2,170 MB at the end. The PC's graphics card had other work, so frame times were not compared. Longer and larger games are not measured.
+Two games with the second program and one without; the memory is that at the end of the part. The numbers for one program are those of a replay of the first game, not of a game played the same way. A later pair of runs gave 0.33 cores for the two programs together and 0.33 for one, 1,710 against 1,550 MB, and the same frame rate.
+
+**What serving the window adds:** about 0.11 cores and 100 MB of these. The simulation of the first game alone, without a window to serve, used 0.08 cores over the last five minutes and 412 MB at the end; the second program used 0.19 cores and 516 MB. So for each step of the simulation (a tenth of a second) about 11 ms of processor time go into the window's views, in a program that is idle for most of the step.
+
+The window doesn't get cheaper by it: it used 0.41 and 0.34 cores over the last five minutes, against 0.39 for the game in one program, because it reads the simulation's views. Its memory was 1,580 and 2,170 MB at the end. The PC's graphics card had other work, so frame times were not compared. Longer and larger games are not measured.
 
 ## What the lobby shows
 
@@ -129,6 +133,7 @@ The simulating program watches the process of its player's window (`src/headless
 
 - After three windows in a row that ended within a minute, no other is started and the player leaves the game.
 - The crashed window writes its crash report but doesn't show the crash dialog, which would hold the new window back until somebody closed it. It shows it when no other window would come.
+- A carried player has no program on their PC, so nothing starts a new window there: when their game crashes, they are out after 30 seconds, as in a P2P game.
 - A window that hangs is not noticed. Closing it when Windows asks about a program that doesn't answer counts as a crash (Windows then ends it with the code 0xCFFFFFFF), so a new window comes. Ending it in the Task Manager ends the game for its player.
 - In a game over the lobby's links the program needs [links of its own](#links-of-the-programs-own) to every player that still simulates, because the lobby's links end with the window's process. When one of them is missing, the program ends too, and its log says which player was reached through the window only. The carried players it played for go on with their second host.
 - A crash while the game still loads counts too: the new window loads it from the beginning, and the others wait as they would have waited for the first.
@@ -158,6 +163,7 @@ Where the engine makes the lobby's links itself (`net_NativeNet`), a simulating 
 - A link that nobody answers within the connect limit (`--live-connect-seconds`) is closed: that player's program makes none, because its game is older or has `net_KeepSimulating 0`.
 - After a crash nobody passes on the messages that make a link, so one that is lost then isn't made again: that player is put out like one whose PC is gone.
 - The new window after a crash has no lobby, so it knows no second host.
+- These links have been played on one PC only, between two games with real windows. Between two homes, over a relay of the launcher and with relay-only on they have not been played yet.
 
 ## From the command line
 
