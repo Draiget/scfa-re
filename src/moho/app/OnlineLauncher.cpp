@@ -4983,12 +4983,11 @@ namespace
   )
   {
     Service& s = TheService();
-    std::optional<LeftMatch> left = LookAtLeftMatch(s);
+    const std::optional<LeftMatch> left = LookAtLeftMatch(s);
     std::expected<void, std::string> begun;
     if (!left) {
       begun = std::unexpected(std::string("there is no game to return to"));
     } else if (left->match.kind == RunningMatch::Kind::Peers) {
-      left->match.put = false; // asked about again after the next crash
       begun = moho::PEERRETURN_Begin(left->match);
     } else {
       begun = JoinServerGame(s, left->match.key, "");
@@ -6898,6 +6897,7 @@ std::expected<void, std::string> moho::ONLINE_BeginReturn(
   s.serverGame = false;
   s.returning = true;
   s.remembered = match;
+  s.remembered->put = false; // asked about again after the next crash
   s.seatKeyFile = match.keyFile;
   s.notesSeen = 0;
 
