@@ -5416,10 +5416,36 @@
    "kind": "console variable",
    "area": "Graphics",
    "section": "Switches",
+   "default": "2",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "A view that can't show water draws neither the water nor its reflections. 2 asks where the ground is under the water, and lets the water show past it as far as the drawn ground, the grid of the surface and the waves can carry it. 1 is the wider check: any ground lower than 8 units over the water counts (more on wide maps, 1 % of the distance to the map's far corner); 2 falls back to it with `ren_WaterOcean`, without `ren_ShoreTessCell` and while the terrain's mesh runs out of room. The picture is the same; the first 8 views of a map, a map with water bodies and the map editor always draw them. 0 draws them in every view",
+   "group": "Water"
+  },
+  {
+   "names": [
+    "ren_WaterSimRest"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
    "default": "1",
    "startup": "`/con`",
    "applies": "live",
-   "text": "A view in which no ground is lower than 8 units over the water (more on wide maps, 1 % of the distance to the map's far corner) draws neither the water nor its reflections. The picture is the same; the first 8 views of a map, a map with water bodies and the map editor always draw them. 0 draws them in every view",
+   "text": "The waves of `ren_WaterSim` rest while no view shows water (`ren_WaterSkipUnseen`): they run on for 2 seconds of game time, then for 8 more without new wakes and splashes so the foam fades, then stand still; in a paused game they stand at once. The first frame that shows water again goes on from there; a ship under way starts its wake anew. Of two big views the one that shows water has the waves around it. 0 runs them all the time, around the first view",
+   "group": "Water"
+  },
+  {
+   "names": [
+    "ren_WaterDepthShared"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "The water reads the depth of the ground from the depth target itself where the renderer can keep it bound while shaders read it (Direct3D 12, `d3d_DepthShared` 2), as no pass of the water writes depth. The picture is the same. 0 copies the depth every frame, as Vulkan and Direct3D 11 do",
    "group": "Water"
   },
   {

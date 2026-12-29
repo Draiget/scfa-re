@@ -1062,7 +1062,7 @@ add_subdirectory(vulkan)
 #
 #   cmake --build --preset clang-x64-release --target scfa_water_tests
 add_executable(scfa_water_tests EXCLUDE_FROM_ALL water/WaterEffectPatchTests.cpp
-               water/BedHeightsTests.cpp water/UnderWaterTests.cpp
+               water/BedHeightsTests.cpp water/UnderWaterTests.cpp water/WaterInViewTests.cpp
                water/WaterNoiseTests.cpp
                ${CMAKE_SOURCE_DIR}/src/moho/terrain/water/WaterEffectPatch.cpp
                ${CMAKE_SOURCE_DIR}/src/moho/terrain/water/WaterReflectionPatch.cpp)

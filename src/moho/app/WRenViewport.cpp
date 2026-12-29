@@ -2115,7 +2115,11 @@ void moho::WRenViewport::RenderWorldView(
   }
   // FAF: the wave simulation of the water, before RenderWater reads it: the hulls and bodies of the batch push it first
   // once a frame, for the first world view of it (split screen and a second monitor draw more than one)
-  if (moho::water::ClaimWaterFrame(*mCam)) {
+  // Added in our engine implementation (ren_WaterSkipUnseen, ren_WaterSimRest): the waves, the reflections and the
+  // water are for a view that can show some of it.
+  const moho::IWldTerrainRes* const waterRes = moho::REN_GetTerrainRes();
+  const bool waterSeen = moho::water::WaterInView(*mCam, waterRes != nullptr ? waterRes->mMap : nullptr);
+  if (moho::water::ClaimWaterFrame(*mCam, waterSeen)) {
     {
       const scfa::gal::RenderProfileScope profileWaterFeed(
         "WaterFeed"
@@ -2138,10 +2142,6 @@ void moho::WRenViewport::RenderWorldView(
     }
   }
 
-  // Added in our engine implementation (ren_WaterSkipUnseen): the reflections and the water are for a view that can
-  // show some of it.
-  const moho::IWldTerrainRes* const waterRes = moho::REN_GetTerrainRes();
-  const bool waterSeen = moho::water::WaterInView(*mCam, waterRes != nullptr ? waterRes->mMap : nullptr);
   if (waterSeen) {
     const scfa::gal::RenderProfileScope profileReflections("Reflections");
     RenderReflections();
@@ -3228,6 +3228,7 @@ void moho::WRenViewport::RenderWater(
     mPrimaryTargetLocks[head],
     scaledReflection.color ? scaledReflection.color : mSecondaryTargetLocks[head]
   );
+  moho::water::UnbindSceneDepth();
 }
 
 /**
