@@ -722,6 +722,7 @@ namespace moho
     dispatch.bindings.readBoundDepth = true;
     dispatch.groupsX = across;
     dispatch.groupsY = down;
+    const scfa::gal::RenderProfileScope profile("WeatherSurfaceMarks"); // render profile: what there is to draw
     mDevice->DispatchGpuProgram(dispatch);
     return true;
   }
@@ -906,7 +907,10 @@ namespace moho
     dispatch.bindings.readBoundDepth = true;
     dispatch.groupsX = (static_cast<std::uint32_t>(width) + 7U) / 8U;
     dispatch.groupsY = (static_cast<std::uint32_t>(height) + 7U) / 8U;
-    mDevice->DispatchGpuProgram(dispatch);
+    {
+      const scfa::gal::RenderProfileScope profileLook("WeatherSurfaceLook"); // render profile: the layers of each pixel
+      mDevice->DispatchGpuProgram(dispatch);
+    }
 
     scfa::gal::GpuDrawCall draw{};
     draw.program = mComposite.get();
@@ -921,6 +925,7 @@ namespace moho
       draw.bindings.readBuffers[3] = mMarks.get();
       draw.vertexCountPerInstance = 6U * TilesAcross(width) * TilesAcross(height);
     }
+    const scfa::gal::RenderProfileScope profileDraw("WeatherSurfaceDraw"); // render profile: them over the frame
     mDevice->DrawGpuProgram(draw);
   }
 
