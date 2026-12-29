@@ -31,6 +31,9 @@ namespace platform::process
     [[nodiscard]] static std::expected<std::unique_ptr<WatchedProgram>, std::string>
     Start(const std::string& program, const std::vector<std::string>& args);
 
+    /** The running program's own id, which another program watches it by. */
+    [[nodiscard]] static unsigned long OwnId();
+
     ~WatchedProgram();
     WatchedProgram(const WatchedProgram&) = delete;
     WatchedProgram& operator=(const WatchedProgram&) = delete;

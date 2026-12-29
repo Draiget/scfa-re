@@ -18,6 +18,8 @@
 
 #include <shellapi.h>
 
+#include <algorithm>
+#include <atomic>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -341,10 +343,37 @@ namespace scfa::diag
 
   } // namespace
 
+  namespace
+  {
+    std::atomic<HANDLE> sProgramThatGoesOn{nullptr}; // never closed: the crash handler may read it at any time
+    std::atomic<ULONGLONG> sDialogLeftOutFrom{0};
+
+    [[nodiscard]] bool ANewWindowComes()
+    {
+      const HANDLE program = sProgramThatGoesOn.load();
+      return program != nullptr && ::GetTickCount64() >= sDialogLeftOutFrom.load() &&
+        ::WaitForSingleObject(program, 0) == WAIT_TIMEOUT;
+    }
+  } // namespace
+
+  void LeaveCrashDialogOut(
+    const unsigned long programId,
+    const double seconds
+  )
+  {
+    sDialogLeftOutFrom.store(::GetTickCount64() + static_cast<ULONGLONG>(std::max(seconds, 0.0) * 1000.0));
+    sProgramThatGoesOn.store(programId != 0 ? ::OpenProcess(SYNCHRONIZE, FALSE, programId) : nullptr);
+  }
+
   void ShowCrashReportDialog(
     const char* const reportPath
   )
   {
+    if (ANewWindowComes()) {
+      // Windows' own report would hold this process as well, and with it the new window.
+      (void)::SetErrorMode(::GetErrorMode() | SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX);
+      return;
+    }
     // Unattended runs (test scripts): SCFA_CRASH_NO_DIALOG=1 keeps the report
     // and minidump but lets the process end instead of waiting on the dialog.
     if (

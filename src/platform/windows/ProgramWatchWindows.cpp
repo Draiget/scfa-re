@@ -98,6 +98,11 @@ namespace platform::process
     return watched;
   }
 
+  unsigned long WatchedProgram::OwnId()
+  {
+    return ::GetCurrentProcessId();
+  }
+
   bool WatchedProgram::Running()
   {
     SNative& native = *mNative;

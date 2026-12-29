@@ -9,8 +9,9 @@
 #include <vector>
 
 // Added in our engine implementation (net_KeepSimulating, docs/network/CARRIED_PLAYERS_LOBBY.md "When the window
-// crashes"): the window of the game that a simulating program simulates for. The program outlives a window that
-// crashed, goes on simulating, and starts a new one, which joins it as the first did and is shown the whole game.
+// crashes"): the window of the game that a program beside it simulates: a simulating program, or the server of a game
+// the player hosts. The program outlives a window that crashed, goes on simulating, and starts a new one, which joins
+// it as the first did and is shown the whole game.
 
 namespace platform::process
 {
@@ -35,9 +36,31 @@ namespace scfa::headless
       return mQuick < kMostQuick;
     }
 
+    /** How long the next window has to live for a crash of it to get another one. */
+    [[nodiscard]] double NextMustLive() const noexcept
+    {
+      return mQuick + 1 < kMostQuick ? 0.0 : kQuickSeconds;
+    }
+
   private:
     int mQuick = 0;
   };
+
+  /**
+   * Whether a window that ended with `code` crashed: an exception's code has the top bits of an error, and abort()
+   * gives 3. Anything else is an end someone asked for: closed (0), ended by the launcher or the task manager (1), by
+   * Ctrl+C or with the sign-out.
+   */
+  [[nodiscard]] constexpr bool WindowCrashed(
+    const std::uint32_t code
+  ) noexcept
+  {
+    constexpr std::uint32_t kAborted = 3;
+    constexpr std::uint32_t kErrorBits = 0xC0000000;
+    constexpr std::uint32_t kControlC = 0xC000013A;
+    constexpr std::uint32_t kNoStartAtSignOut = 0xC000026B;
+    return code == kAborted || ((code & kErrorBits) >= 0x80000000 && code != kControlC && code != kNoStartAtSignOut);
+  }
 
   class CGameWindow
   {
@@ -55,7 +78,7 @@ namespace scfa::headless
     {
       None,
       Restarted, // it crashed, and a new one was started
-      Gone,      // it was closed, or no new one can be had: the player has left
+      Gone,      // it was closed or ended, or no new one can be had: the player has left
     };
 
     struct SNews

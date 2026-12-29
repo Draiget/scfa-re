@@ -121,6 +121,7 @@
 #include "server/ServerRecovery.h"
 #include "server/ServerSaveVote.h"
 #include "server/ServerViews.h"
+#include "headless/GameWindow.h"
 #include "remote/SpeedLimit.h"
 #include "remote/SyncRouting.h"
 #include "server/LinkSpeed.h"
@@ -151,7 +152,7 @@ namespace
     "[--lead-ms <n>] "
     "[--view-threads <n>] [--per-player-views] [--team-views] [--away-pause-seconds <n>] [--defeated-view "
     "observe|disconnect] [--lobby-seconds <n> [--start-when-ready <seconds>] [--host-maps <dir>]] "
-    "[--lobby-away-seconds <n>] "
+    "[--lobby-away-seconds <n>] [--window <process id> --window-start <file>] "
     "[--stats-every <beats>] [--pose-budget-kbps <n>] [--no-effect-ops | --effect-ops-all] [--no-command-records] "
     "[--view-audit] [--no-congestion-control | --congestion-delay-ms <ms>] [--link-stats <s>] [--reorder-persist <n>] "
     "[--timeout-copy-ms <ms>] "
@@ -355,6 +356,61 @@ namespace
   {
     gStopSignal = signalNumber;
   }
+
+  /**
+   * `--window`: the window of the player who hosts this server on their PC. Once the game was launched, the server
+   * outlives a crash of it and starts a new one, which takes the host's seat again; it ends when the window was closed.
+   */
+  class CHostWindow
+  {
+  public:
+    CHostWindow(
+      const unsigned long id,
+      std::string startFile
+    )
+      : mWindow(id, std::move(startFile))
+      , mThread([this] {
+        Run();
+      })
+    {}
+
+    ~CHostWindow()
+    {
+      mEnd.store(true);
+      mThread.join();
+    }
+
+    CHostWindow(const CHostWindow&) = delete;
+    CHostWindow& operator=(const CHostWindow&) = delete;
+
+    void GameLaunched() noexcept
+    {
+      mLaunched.store(true);
+    }
+
+  private:
+    void Run()
+    {
+      using ENews = scfa::headless::CGameWindow::ENews;
+      while (!mEnd.load()) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(250));
+        const auto news = mWindow.Look(mLaunched.load() ? std::string() : "its game was not launched yet");
+        if (news.what == ENews::None) {
+          continue;
+        }
+        Say("Host: %s", news.text.c_str());
+        if (news.what == ENews::Gone) {
+          gStopSignal = SIGTERM;
+          return;
+        }
+      }
+    }
+
+    scfa::headless::CGameWindow mWindow;
+    std::atomic<bool> mLaunched{false};
+    std::atomic<bool> mEnd{false};
+    std::thread mThread; // last: it uses the rest
+  };
 
   /** Counts the engine's warnings, as the console shows a number and leaves the text to the log. */
   class CLogWarningCounter final : public scfa::LogTarget
@@ -1366,6 +1422,10 @@ namespace
       return kExitBadInput;
     }
     (void)ReadOption("--meeting-folder", netConfig.meetingFolder);
+    std::unique_ptr<CHostWindow> hostWindow;
+    if (std::string startFile; ReadOption("--window", text) && ReadOption("--window-start", startFile)) {
+      hostWindow = std::make_unique<CHostWindow>(platform::ReadUnsigned(text.c_str()), startFile);
+    }
     const bool joinSecondsGiven = ReadOption("--join-seconds", text);
     if (joinSecondsGiven) {
       netConfig.joinSeconds = std::atof(text.c_str());
@@ -2752,6 +2812,9 @@ namespace
     };
 
     Say("Loading the map");
+    if (hostWindow) {
+      hostWindow->GameLaunched();
+    }
     // Added in our engine implementation (issue #779): a sim-speed probe gives up its sim before this game's loads.
     if (moho::gStopBackgroundSim != nullptr) {
       moho::gStopBackgroundSim();

@@ -31,6 +31,7 @@
 #include <vector>
 
 #include "scfa/core/diagnostics/BuildInfo.h"
+#include "scfa/core/diagnostics/CrashReport.h"
 #include "scfa/core/utils/Logging.h"
 #include "lua/LuaObject.h"
 #include "moho/app/AppRuntimeTypes.h"
@@ -50,6 +51,7 @@
 #include "moho/net/LauncherLink.h"
 #include "moho/net/NetlinkPeers.h"
 #include "moho/net/Common.h"
+#include "moho/net/NetConVars.h"
 #include "moho/sim/CWldSession.h"
 #include "moho/sim/CWldSessionLoaderImpl.h"
 #include "moho/sim/FafGameVersion.h"
@@ -3666,7 +3668,11 @@ namespace
       return;
     }
     if (!gHostedJoinPending) {
-      gHostedGame->SetPlaying(s.serverGame && moho::WLD_GetActiveSession() != nullptr);
+      const bool isPlaying = s.serverGame && moho::WLD_GetActiveSession() != nullptr;
+      if (isPlaying != gHostedGame->Playing()) {
+        scfa::diag::LeaveCrashDialogOut(isPlaying ? gHostedGame->ServerThatGoesOn() : 0); // a new window comes instead
+      }
+      gHostedGame->SetPlaying(isPlaying);
       return;
     }
     if (!gHostedGame->Running()) {
@@ -4391,6 +4397,23 @@ namespace
       spec.spareStun = kSpareStunServer;
     }
     spec.meeting = net_ServerPunch;
+    if (
+      const auto own = platform::process::CurrentProgram();
+      own && moho::net_KeepSimulating != 0 && platform::process::Child::kMayOutlive
+    ) {
+      spec.window = platform::process::CurrentProcessId();
+      spec.windowProgram = *own;
+      spec.windowArgs = platform::process::CurrentArgs();
+      if (!s.realInit.empty()) { // the files this game is on by now, which the server gets too
+        const auto init = std::ranges::find_if(spec.windowArgs, [](const std::string& word) {
+          return Lower(word) == "/init";
+        });
+        if (init != spec.windowArgs.end()) {
+          spec.windowArgs.erase(init, std::ranges::next(init, 2, spec.windowArgs.end()));
+        }
+        spec.windowArgs.insert(spec.windowArgs.end(), {"/init", s.realInit});
+      }
+    }
     spec.log = [](const char* const line) {
       LogLine((std::string("hosted game: ") + line).c_str());
     };

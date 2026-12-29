@@ -46,6 +46,7 @@
 #include "remote/client/ServerConnect.h"
 #include "remote/net/CarryTunnel.h"
 #include "scfa/core/containers/String.h"
+#include "scfa/core/diagnostics/CrashReport.h"
 #include "scfa/core/utils/Logging.h"
 #include "update/Utf8Path.h"
 
@@ -635,6 +636,9 @@ namespace
     scfa::Logf(
       "SIMULATE: started %s for player %d; it serves at %s.", spec.program.c_str(), spec.uid, spec.listen.c_str()
     );
+    if (spec.window != 0) {
+      scfa::diag::LeaveCrashDialogOut(static_cast<unsigned long>((*program)->ProgramId()));
+    }
     return std::unique_ptr<scfa::online::ISimulatingPart>(std::move(*program));
   }
 
@@ -712,6 +716,10 @@ std::string moho::SIMULATE_OwnEndpoint(
 
 moho::ESimulateStart moho::SIMULATE_StartFromCommandLine()
 {
+  // A window that a program started after a crash (headless/GameWindow.cpp): `/keptby <process id> <seconds>`.
+  if (fa::vector<fa::string> kept; moho::CFG_GetArgOption("/keptby", 2, &kept) && kept.size() == 2) {
+    scfa::diag::LeaveCrashDialogOut(platform::ReadUnsigned(kept[0].c_str()), platform::ReadFloat(kept[1].c_str()));
+  }
   std::string match;
   if (!ReadArg("/simulate", match)) {
     return ESimulateStart::NotRequested;

@@ -542,6 +542,7 @@ add_executable(server
   "${PROJECT_SOURCE_DIR}/src/server/EffectOpRouter.cpp"
   "${PROJECT_SOURCE_DIR}/src/server/EffectOpRecorder.cpp"
   "${PROJECT_SOURCE_DIR}/src/server/RecoveryFeed.cpp"
+  "${PROJECT_SOURCE_DIR}/src/headless/GameWindow.cpp"
   "${PROJECT_SOURCE_DIR}/src/headless/SessionLoad.cpp"
   "${PROJECT_SOURCE_DIR}/src/headless/ReplayLuaState.cpp"
   "${PROJECT_SOURCE_DIR}/src/headless/StateDigest.cpp"

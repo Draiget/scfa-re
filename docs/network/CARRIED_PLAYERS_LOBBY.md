@@ -59,21 +59,23 @@ The plan message comes before the host's launch on the same link, so a player's 
 
 ### A game that carries nobody
 
-With `net_OwnPrograms 1` the host's game also makes a plan when nobody is carried: every PC simulates, each in a program beside its window, as the simulating PCs of a game with carried players do (off by default). It is for the protection [below](#when-the-window-crashes), and works alone against the computer too. The host makes such a plan only when every player's game says that it knows one (a flag in its offer; a game from before it has none and would refuse the plan) and can simulate. A lobby on relayed links needs one thing more of each: that its simulating program can [link to the others itself](#links-of-the-programs-own). Behind a launcher's ICE adapter it can't, and a game with cheats or observers is simulated in the games themselves too.
+With the lobby's game option Crash Protection, or with `net_OwnPrograms 1`, the host's game also makes a plan when nobody is carried: every PC simulates, each in a program beside its window, as the simulating PCs of a game with carried players do (off by default). It is for the protection [below](#when-the-window-crashes), and works alone against the computer too. The host makes such a plan only when every player's game says that it knows one (a flag in its offer; a game from before it has none and would refuse the plan) and can simulate. A lobby on relayed links needs one thing more of each: that its simulating program can [link to the others itself](#links-of-the-programs-own). Behind a launcher's ICE adapter it can't, and a game with cheats or observers is simulated in the games themselves too.
 
 ## What the lobby shows
 
 - **The option.** Carried Players (Off, On) is a game option of the lobby, with the other options of the game. Only the host's choice counts: the host's game passes it to the engine, and the engine makes the plan. Off is the default.
+- **Crash Protection.** A second game option (Off, On; off by default), for [a game that carries nobody](#a-game-that-carries-nobody). The host's game passes it to the engine in the same way.
 - **The chat.** One line whenever the plan changes: who simulates and who is carried by whom, or that every PC simulates again. When the host turns the mode on and the game stays as any other, the line says why (every PC is fast enough, a player's game can't play the mode, too few players).
 - **The sim speed column.** In FAF's lobby screen a simulating player's speed is green and a carried player's cell says `carried`. In this engine's own lobby screen a carried player's cell says `carried`. A carried PC's speed doesn't count for the game's speed, so the word stands in its place.
 - **The column's tip.** It says the player's part: `Simulates the game and carries <names>`, or that the player is carried and by whom. While the mode is on and nobody is carried, it says why every PC simulates.
-- **Where it does nothing.** In a lobby on a game server, where the server simulates, and in a lobby that restores a save, the mode stays off whatever the option says. A game server's own list of settings doesn't have the option.
+- **Where it does nothing.** In a lobby on a game server, where the server simulates, and in a lobby that restores a save, both options do nothing. A game server's own list of settings doesn't have them.
 
-For the lobby's script (`data/scfa/lua/ui/lobby/lobby.lua` uses all three):
+For the lobby's script (`data/scfa/lua/ui/lobby/lobby.lua` uses all four):
 
 | Name | What |
 |---|---|
 | `CLobby:SetCarriedPlayers(on)` | The host's choice for this lobby. Other players' games ignore it. The game option's key is `ScfaCarriedPlayers` (`Off`, `On`) |
+| `CLobby:SetOwnPrograms(on)` | The host's choice of a program for each player's simulation. The game option's key is `ScfaOwnPrograms` (`Off`, `On`) |
 | `CLobby:GetCarryPlan()` | The last plan: `on` (the host turned the mode on), `active` (some players are carried), `text` (the chat's line), `reason`, `overLinks`, and `players` by player id: `{ simulates = true, carries = { ids } }` or `{ carriedBy = id }`. `players` is empty while every PC simulates |
 | `CarryPlanChanged(self)` | Called on the lobby object, when it has such a function, each time the plan changes |
 
@@ -113,10 +115,11 @@ A simulating program says that it is ready for the first beat once its own game 
 
 ### When the window crashes
 
-The simulating program watches the process of its player's window (`src/headless/GameWindow.h`). A window that ends with exit code 0 was closed, and its player leaves the game. With any other code the program starts the game's exe again with the arguments of the crashed one, without those that began its session (`/simulate`, `/hostgame`, `/gpgnet`, `/savereplay` and the like), and lets it join at the same address. The new window's log is `<name>.window.log`, so the crashed one's stays.
+The simulating program watches the process of its player's window (`src/headless/GameWindow.h`). A window that was closed, or that the player's launcher or the Task Manager ended, means that its player leaves the game. After a crash (the exit code is an exception's, or the one of `abort()`) the program starts the game's exe again with the arguments of the crashed one, without those that began its session (`/simulate`, `/hostgame`, `/gpgnet`, `/savereplay` and the like), and lets it join at the same address. The new window's log is `<name>.window.log`, so the crashed one's stays.
 
 - After three windows in a row that ended within a minute, no other is started and the player leaves the game.
-- A window that hangs is not noticed. Ending it in the Task Manager brings a new one.
+- The crashed window writes its crash report but doesn't show the crash dialog, which would hold the new window back until somebody closed it. It shows it when no other window would come.
+- A window that hangs is not noticed, and ending it in the Task Manager ends the game for its player.
 - In a game over the lobby's links the program needs [links of its own](#links-of-the-programs-own) to every player that still simulates, because the lobby's links end with the window's process. When one of them is missing, the program ends too, and its log says which player was reached through the window only. The carried players it played for go on with their second host.
 - With `net_CarryInProcess 1` the program is the window's own process and ends with it. On Linux and macOS it ends with the window as well: they don't tell a program how another one that isn't its child ended.
 - FAF's client watches the process it started. The new window has no link to it, so it reports no result; the other players' games do.

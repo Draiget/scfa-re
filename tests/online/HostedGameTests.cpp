@@ -171,6 +171,14 @@ TEST(
   ASSERT_GE(meetingArgs.size(), 12u);
   EXPECT_EQ(meetingArgs[8], "--meeting-folder");
   EXPECT_EQ(meetingArgs[9], spec.folder);
+  // net_KeepSimulating: the server outlives a crash of the host's window.
+  HostedGameSpec kept = spec;
+  kept.window = 4321;
+  const auto keptArgs = scfa::online::HostedServerArgs(kept, "m.lua");
+  ASSERT_EQ(keptArgs.size(), args.size() + 4);
+  EXPECT_EQ(keptArgs[8], "--window");
+  EXPECT_EQ(keptArgs[9], "4321");
+  EXPECT_EQ(keptArgs[10], "--window-start");
 }
 
 // Issue #977: `/ownserver`, a match of the player alone on a server that no other computer reaches.

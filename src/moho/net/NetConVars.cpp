@@ -460,8 +460,9 @@ namespace moho
 
     TConVar<int32_t> gTConVar_net_KeepSimulating(
       "net_KeepSimulating",
-      "In a game whose simulation runs in a program of its own: 1 (default), when the game's window crashes, the "
-      "simulation goes on and starts a new window, which joins the game again; 0, it ends with the window. Windows; "
+      "In a game whose simulation runs in a program of its own, a server this PC hosts included: 1 (default), when the "
+      "game's window crashes, the simulation goes on and starts a new window, which joins the game again; 0, it ends "
+      "with the window. Windows; "
       "over the lobby's links only when the engine makes them itself, not behind a launcher's adapter. Next game.",
       &net_KeepSimulating
     );

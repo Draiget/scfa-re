@@ -110,6 +110,11 @@ namespace scfa::online
     ~SimulatingProgram() override;
 
     [[nodiscard]] bool Running() override;
+    /** The system's number for it. */
+    [[nodiscard]] unsigned long ProgramId() const
+    {
+      return static_cast<unsigned long>(mProgram->Id());
+    }
     /** As the program's output says. */
     [[nodiscard]] bool Serving() override;
     [[nodiscard]] std::string OutputFile() const override;

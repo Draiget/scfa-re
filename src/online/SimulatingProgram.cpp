@@ -115,36 +115,13 @@ namespace scfa::online
   {
     // What began the crashed window's session, each with whatever values follow it. The new window has its session from
     // the seat, and a launcher's link (/gpgnet) belonged to the old process.
-    constexpr std::array<std::string_view, 30> kSession{
-      "/connectserver",
-      "/servertoken",
-      "/serveruid",
-      "/fallbackserver",
-      "/simulate",
-      "/simulatelisten",
-      "/simulatesignal",
-      "/simulatebind",
-      "/simulateout",
-      "/simulateprogram",
-      "/simulateinprocess",
-      "/hostgame",
-      "/joingame",
-      "/replay",
-      "/replayid",
-      "/savereplay",
-      "/load",
-      "/scenario",
-      "/map",
-      "/gpgnet",
-      "/nativenet",
-      "/scfahandoff",
-      "/rejoin",
-      "/rejoinkeyfile",
-      "/gameoptions",
-      "/crashtest",
-      "/crashtestdelay",
-      "/testinput",
-      "/scfa_resume",
+    constexpr std::array<std::string_view, 31> kSession{
+      "/keptby",          "/connectserver",     "/servertoken",    "/serveruid",    "/fallbackserver",
+      "/simulate",        "/simulatelisten",    "/simulatesignal", "/simulatebind", "/simulateout",
+      "/simulateprogram", "/simulateinprocess", "/hostgame",       "/joingame",     "/replay",
+      "/replayid",        "/savereplay",        "/load",           "/scenario",     "/map",
+      "/gpgnet",          "/nativenet",         "/scfahandoff",    "/rejoin",       "/rejoinkeyfile",
+      "/gameoptions",     "/crashtest",         "/crashtestdelay", "/testinput",    "/scfa_resume",
       "/scfa_watch_test",
     };
     std::string text = program;

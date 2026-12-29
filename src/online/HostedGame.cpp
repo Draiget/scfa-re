@@ -12,6 +12,7 @@
 #include "online/ControlService.h"
 #include "online/Json.h"
 #include "online/SeatMeeting.h"
+#include "online/SimulatingProgram.h"
 #include "update/Utf8Path.h"
 
 // Added in our engine implementation: see HostedGame.h.
@@ -67,6 +68,13 @@ namespace scfa::online
       }
       out.push_back('\'');
       return out;
+    }
+
+    [[nodiscard]] std::string WindowStartFile(
+      const HostedGameSpec& spec
+    )
+    {
+      return moho::PathToUtf8(moho::PathFromUtf8(spec.folder) / "window.txt");
     }
   } // namespace
 
@@ -207,6 +215,12 @@ namespace scfa::online
       args.push_back("--host-maps");
       args.push_back(spec.mapsFolder);
     }
+    if (spec.window != 0) {
+      args.push_back("--window");
+      args.push_back(std::to_string(spec.window));
+      args.push_back("--window-start");
+      args.push_back(WindowStartFile(spec));
+    }
     args.insert(args.end(), spec.engineArgs.begin(), spec.engineArgs.end());
     return args;
   }
@@ -283,12 +297,26 @@ namespace scfa::online
         return std::unexpected("unwritable: " + matchPath);
       }
     }
+    if (spec.window != 0) {
+      const HostedSeat& host = game->mSeats.front();
+      std::ofstream file(moho::PathFromUtf8(WindowStartFile(spec)), std::ios::binary | std::ios::trunc);
+      file << WindowStartText(
+        spec.windowProgram, spec.windowArgs, {"127.0.0.1:" + std::to_string(spec.port), host.token, host.uid, {}}
+      );
+      if (!file) {
+        return std::unexpected("unwritable: " + WindowStartFile(spec));
+      }
+    }
     if (spec.portMapping) {
       // Asked before the server starts: the router answers within seconds, and the first listing waits for it.
       game->mMapping = PortMapping::Start(spec.port);
     }
     auto server = platform::process::Child::Spawn(
-      spec.serverProgram, HostedServerArgs(spec, matchPath), moho::PathToUtf8(program.parent_path()), game->LogFile()
+      spec.serverProgram,
+      HostedServerArgs(spec, matchPath),
+      moho::PathToUtf8(program.parent_path()),
+      game->LogFile(),
+      spec.window != 0
     );
     if (!server) {
       return std::unexpected(server.error());
@@ -482,6 +510,12 @@ namespace scfa::online
   {
     std::lock_guard<std::mutex> lock(mServerLock);
     return mServer && mServer->Running();
+  }
+
+  unsigned long HostedGame::ServerThatGoesOn()
+  {
+    std::lock_guard<std::mutex> lock(mServerLock);
+    return mSpec.window != 0 && mServer ? static_cast<unsigned long>(mServer->Id()) : 0;
   }
 
   bool HostedGame::LobbyOpen()

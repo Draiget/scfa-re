@@ -129,6 +129,36 @@ TEST(
 
 TEST(
   GameWindow,
+  OnlyACrashBringsANewWindow
+)
+{
+  using scfa::headless::WindowCrashed;
+  for (const std::uint32_t crash :
+       {0xC0000005u, 0xC00000FDu, 0xC0000374u, 0xC0000409u, 0xE06D7363u, 0x80000003u, 0x887A0005u, 3u}) {
+    EXPECT_TRUE(WindowCrashed(crash)) << std::hex << crash;
+  }
+  // Closed, ended by the launcher or the task manager, by Ctrl+C, by a debugger, with the sign-out.
+  for (const std::uint32_t end : {0u, 1u, 0xC000013Au, 0x40010004u, 0xC000026Bu}) {
+    EXPECT_FALSE(WindowCrashed(end)) << std::hex << end;
+  }
+}
+
+TEST(
+  GameWindow,
+  TheLastNewWindowShowsItsCrashWhileNoOtherWouldCome
+)
+{
+  CWindowRestarts restarts;
+  EXPECT_TRUE(restarts.Again(5.0));
+  EXPECT_EQ(restarts.NextMustLive(), 0.0); // whenever that one crashes, another comes
+  EXPECT_TRUE(restarts.Again(5.0));
+  EXPECT_EQ(restarts.NextMustLive(), CWindowRestarts::kQuickSeconds);
+  EXPECT_TRUE(restarts.Again(CWindowRestarts::kQuickSeconds));
+  EXPECT_EQ(restarts.NextMustLive(), 0.0);
+}
+
+TEST(
+  GameWindow,
   TheSimulatingProgramIsToldTheWindow
 )
 {
@@ -159,6 +189,8 @@ TEST(
 #if SCFA_PLATFORM_WINDOWS
 namespace
 {
+  constexpr int kAborted = 3; // what abort() ends a program with
+
   class GameWindowRuns : public ::testing::Test
   {
   protected:
@@ -234,7 +266,7 @@ TEST_F(
   ACrashedWindowGetsANewOneAndAClosedOneEndsTheGame
 )
 {
-  const auto first = Window(7);
+  const auto first = Window(kAborted);
   ASSERT_NE(first, nullptr);
   CGameWindow window(static_cast<unsigned long>(first->Id()), StartFile(0));
   EXPECT_EQ(window.Look().what, CGameWindow::ENews::None);
@@ -248,10 +280,24 @@ TEST_F(
 
 TEST_F(
   GameWindowRuns,
+  AWindowEndedByTheLauncherEndsTheGame
+)
+{
+  const auto first = Window(1);
+  ASSERT_NE(first, nullptr);
+  CGameWindow window(static_cast<unsigned long>(first->Id()), StartFile(0));
+  EndWindow();
+  const CGameWindow::SNews news = Next(window);
+  EXPECT_EQ(news.what, CGameWindow::ENews::Gone);
+  EXPECT_NE(news.text.find("ended (0x1)"), std::string::npos) << news.text;
+}
+
+TEST_F(
+  GameWindowRuns,
   AWindowTheGameCantDoWithoutEndsIt
 )
 {
-  const auto first = Window(7);
+  const auto first = Window(kAborted);
   ASSERT_NE(first, nullptr);
   CGameWindow window(static_cast<unsigned long>(first->Id()), StartFile(0));
   const std::string why = "player 12 was reached through it only";
@@ -267,9 +313,9 @@ TEST_F(
   WindowsThatCrashAtOnceEndTheGame
 )
 {
-  const auto first = Window(7);
+  const auto first = Window(kAborted);
   ASSERT_NE(first, nullptr);
-  CGameWindow window(static_cast<unsigned long>(first->Id()), StartFile(9));
+  CGameWindow window(static_cast<unsigned long>(first->Id()), StartFile(kAborted));
   EndWindow();
   int started = 0;
   CGameWindow::SNews news = Next(window);
@@ -285,7 +331,7 @@ TEST_F(
   AWindowNoOneCanStartAgainEndsTheGame
 )
 {
-  const auto first = Window(7);
+  const auto first = Window(kAborted);
   ASSERT_NE(first, nullptr);
   CGameWindow window(static_cast<unsigned long>(first->Id()), moho::PathToUtf8(mFolder / "none.txt"));
   EndWindow();

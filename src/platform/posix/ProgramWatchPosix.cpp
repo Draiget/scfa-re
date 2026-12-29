@@ -5,6 +5,8 @@
 
 #include "platform/ProgramWatch.h"
 
+#include <unistd.h>
+
 namespace platform::process
 {
   std::expected<std::unique_ptr<WatchedProgram>, std::string> WatchedProgram::Of(
@@ -20,6 +22,11 @@ namespace platform::process
   )
   {
     return std::unexpected("this system doesn't tell how another program ended");
+  }
+
+  unsigned long WatchedProgram::OwnId()
+  {
+    return static_cast<unsigned long>(::getpid());
   }
 
   struct WatchedProgram::SNative

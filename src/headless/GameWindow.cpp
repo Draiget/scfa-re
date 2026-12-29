@@ -61,8 +61,12 @@ namespace scfa::headless
     }
     const std::uint32_t code = mWindow->ExitCode();
     mWindow.reset();
-    if (code == 0) {
-      return {ENews::Gone, "the game's window was closed"};
+    if (!WindowCrashed(code)) {
+      return {
+        ENews::Gone,
+        code == 0 ? std::string("the game's window was closed")
+                  : std::format("the game's window was ended ({:#x})", code)
+      };
     }
     if (!cantGoOn.empty()) {
       return {ENews::Gone, std::format("the game's window ended with {:#x}, and {}", code, cantGoOn)};
@@ -81,6 +85,10 @@ namespace scfa::headless
     }
     const std::string program = words.front();
     words.erase(words.begin());
+    // The new window leaves its crash dialog out while a crash of it gets another one (SIMULATE_NoteKeptWindow).
+    words.push_back("/keptby");
+    words.push_back(std::to_string(platform::process::WatchedProgram::OwnId()));
+    words.push_back(std::format("{:.0f}", mRestarts.NextMustLive()));
     auto next = platform::process::WatchedProgram::Start(program, words);
     if (!next) {
       return {ENews::Gone, std::format("the game's window ended with {:#x}; {}", code, next.error())};

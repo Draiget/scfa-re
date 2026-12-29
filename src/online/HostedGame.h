@@ -71,6 +71,11 @@ namespace scfa::online
     /// nothing then.
     bool ownTry = false;
     int ais = 1; ///< 0 to 15
+    /// net_KeepSimulating: this game's process, whose crash the server outlives once the game runs, and what starts a
+    /// new window in its place: the program and its arguments, without a session. 0: the server ends with the game.
+    unsigned long window = 0;
+    std::string windowProgram;
+    std::vector<std::string> windowArgs;
     /// Where the game's findings about the network go (the launcher's log); none: nowhere.
     void (*log)(const char* line) = nullptr;
   };
@@ -131,6 +136,8 @@ namespace scfa::online
     [[nodiscard]] bool Running();
     /** What the server's program ended with, once `Running` says that it did; -1: none. */
     [[nodiscard]] int ExitCode() const;
+    /** The process of a server that goes on when this game's window crashes; 0: it ends with it. */
+    [[nodiscard]] unsigned long ServerThatGoesOn();
     /** The server's lobby is open, or its port in an own try (its log says so): the host can join. */
     [[nodiscard]] bool LobbyOpen();
     /** The server's output. */
@@ -145,6 +152,10 @@ namespace scfa::online
     ) noexcept
     {
       mPlaying.store(playing);
+    }
+    [[nodiscard]] bool Playing() const noexcept
+    {
+      return mPlaying.load();
     }
     /** The game is on another map now (its folder's name): the listing shows it from the next renewal on. */
     void SetMap(std::string mapId);

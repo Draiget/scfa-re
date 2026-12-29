@@ -133,6 +133,13 @@ namespace scfa::diag
   void ShowCrashReportDialog(const char* reportPath);
 
   /**
+   * Added in our engine implementation (net_KeepSimulating): from `seconds` on, while the program with this process id
+   * runs, a crash ends the game without the dialog: that program starts a new window as soon as this process is gone.
+   * The report is written all the same. 0 for the id: the dialog comes again.
+   */
+  void LeaveCrashDialogOut(unsigned long programId, double seconds = 0.0);
+
+  /**
    * Added in our engine implementation (dedicated-server plan WPR.12): the
    * dialog the fatal path shows after writing the report and the minidump.
    * CrashReportDialog.cpp sets it to ShowCrashReportDialog during static
