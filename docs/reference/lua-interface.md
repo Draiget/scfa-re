@@ -2,7 +2,7 @@
 
 # Lua functions: interface
 
-Interface: the player's side: the screen, the launcher, the lobby, replays. UI mods call these. 713 functions, 238 of them added by this engine ([only those](lua-added.md)). The text beside a function is the engine's own help line, the one the console command `LUADOC` prints, without the call it starts with. The small line under it has the arguments and what the function returns, with types where they are known: for the game's functions from FAF's annotated engine Lua, for the others from the help line's call or the notes kept for them. A method is called on its object (`unit:GetArmy()`), which is not listed as an argument. The name of a function this engine added or changed leads to its own section: its call with types, each argument and return value, and an example where one is written.
+Interface: the player's side: the screen, the launcher, the lobby, replays. UI mods call these. 717 functions, 242 of them added by this engine ([only those](lua-added.md)). The text beside a function is the engine's own help line, the one the console command `LUADOC` prints, without the call it starts with. The small line under it has the arguments and what the function returns, with types where they are known: for the game's functions from FAF's annotated engine Lua, for the others from the help line's call or the notes kept for them. A method is called on its object (`unit:GetArmy()`), which is not listed as an argument. The name of a function this engine added or changed leads to its own section: its call with types, each argument and return value, and an example where one is written.
 
 ## Global functions
 
@@ -656,6 +656,7 @@ Interface: the player's side: the screen, the launcher, the lobby, replays. UI m
 | Function | Help | Added |
 |---|---|---|
 | [`FafOnline_Avatar`](lua/FafOnline.md#fafonline_avatar) | The address of the picture FAF gave a player and its tip; nothing without.<br><sub>Arguments: `login: string` · Returns: `url: string`, `tip: string`</sub> | 2026.12.005 |
+| [`FafOnline_BringToFront`](lua/FafOnline.md#fafonline_bringtofront) | Brings the game's window up, or has its taskbar entry flash. | next release |
 | [`FafOnline_CancelServerRequest`](lua/FafOnline.md#fafonline_cancelserverrequest) | Cancels the player's request for a game on our servers.<br><sub>Returns: `ok: boolean`, `why: string`</sub> | 2026.11.016 |
 | [`FafOnline_CancelSignIn`](lua/FafOnline.md#fafonline_cancelsignin) | Stops waiting for the browser's approval. | 2026.11.016 |
 | [`FafOnline_Contacts`](lua/FafOnline.md#fafonline_contacts) | Friends and foes: online ones with login, country, clan and rating, others by id.<br><sub>Returns: `table`</sub> | 2026.11.016 |
@@ -670,6 +671,7 @@ Interface: the player's side: the screen, the launcher, the lobby, replays. UI m
 | [`FafOnline_Join`](lua/FafOnline.md#fafonline_join) | Asks FAF to join that game; the match starts in this game.<br><sub>Arguments: `uid: string`, `password: string` (optional) · Returns: `ok: boolean`, `why: string`</sub> | 2026.11.016 |
 | [`FafOnline_JoinServer`](lua/FafOnline.md#fafonline_joinserver) | Joins a game on our servers or a player's, or says why not.<br><sub>Arguments: `key: string`, `code: string` (optional) · Returns: `ok: boolean`, `why: string`</sub> | 2026.11.016 |
 | [`FafOnline_LiveReplay`](lua/FafOnline.md#fafonline_livereplay) | Check, start, poll or cancel a live replay.<br><sub>Arguments: `uid: string` (optional), `checkOnly: boolean` (optional) · Returns: `ok: boolean`, `why: string`</sub> | 2026.12.005 |
+| [`FafOnline_MakeRoom`](lua/FafOnline.md#fafonline_makeroom) | A room in which players gather for a game on our servers.<br><sub>Arguments: a table with `name`, `map`, `region`, `players`, `code` · Returns: `bool`, `string`</sub> | next release |
 | [`FafOnline_MatchProblem`](lua/FafOnline.md#fafonline_matchproblem) | The match's lobby couldn't start the game: logged, and the launcher shows it.<br><sub>Arguments: `text: string`</sub> | 2026.12.004 |
 | [`FafOnline_OpenSignInPage`](lua/FafOnline.md#fafonline_opensigninpage) | Hands FAF's sign-in page to the browser (again). | 2026.11.016 |
 | [`FafOnline_Party`](lua/FafOnline.md#fafonline_party) | This player's matchmaker party: owner, members, invites.<br><sub>Returns: `table`</sub> | 2026.11.016 |
@@ -689,6 +691,8 @@ Interface: the player's side: the screen, the launcher, the lobby, replays. UI m
 | [`FafOnline_RetryLobby`](lua/FafOnline.md#fafonline_retrylobby) | Connects to FAF's lobby again now, when the connection failed.<br><sub>Returns: `boolean`</sub> | 2026.11.016 |
 | [`FafOnline_ReturnFromReplayFiles`](lua/FafOnline.md#fafonline_returnfromreplayfiles) | On a replay's own game files: starts the game again on the files it was first started on; quit this one after.<br><sub>Returns: `ok: boolean`, `why: string`</sub> | 2026.11.016 |
 | [`FafOnline_ReturnInit`](lua/FafOnline.md#fafonline_returninit) | On a replay's own game files, the init file the game goes back to; else nil.<br><sub>Returns: `string`</sub> | 2026.11.016 |
+| [`FafOnline_Room`](lua/FafOnline.md#fafonline_room) | The room server's regions and the room this player is in, or nil without a room server.<br><sub>Returns: `table`</sub> | next release |
+| [`FafOnline_RoomDo`](lua/FafOnline.md#fafonline_roomdo) | In the player's room: 'ready', 'notready', 'start', 'leave' or 'forget'.<br><sub>Arguments: `what: string`</sub> | next release |
 | [`FafOnline_Search`](lua/FafOnline.md#fafonline_search) | Starts or stops searching in a matchmaker queue.<br><sub>Arguments: `queue: string`, `on: boolean` · Returns: `ok: boolean`, `why: string`</sub> | 2026.11.016 |
 | [`FafOnline_Server`](lua/FafOnline.md#fafonline_server) | The FAF server played on (name, title) and the servers there are, each with the account its kept sign-in is for. A name with '-ru' is the same server through FAF's relay in Russia.<br><sub>Returns: `table`</sub> | 2026.11.016 |
 | [`FafOnline_ServerGames`](lua/FafOnline.md#fafonline_servergames) | The games on our servers, from the control services in control-services.txt.<br><sub>Returns: `table`</sub> | 2026.11.016 |

@@ -2,7 +2,7 @@
 
 # Lua functions this engine adds
 
-249 of the engine's 1493 Lua functions are not in the original game or in FAF's patches to it: mods and FAF's Lua can call them only on scfa-re. A script that must also run on FAF's game checks first, for example `if rawget(_G, 'GetRenderFeatures') then ... end`, or for a method `if unit.SetSelectionBracketPositionOverride then ... end`.
+253 of the engine's 1497 Lua functions are not in the original game or in FAF's patches to it: mods and FAF's Lua can call them only on scfa-re. A script that must also run on FAF's game checks first, for example `if rawget(_G, 'GetRenderFeatures') then ... end`, or for a method `if unit.SetSelectionBracketPositionOverride then ... end`.
 
 *Since* is the first release that has the function; *next release* means it is on master and not in a release yet. The full lists, with the game's own functions: [simulation](lua-sim.md), [interface](lua-interface.md), [both](lua-both.md), [start-up](lua-startup.md).
 
@@ -33,7 +33,7 @@ The game's rules: units, armies, AI. Mods that change gameplay call these.
 |---|---|---|
 | [`UnitWeapon:SetWeaponBusy`](lua/UnitWeapon.md#unitweaponsetweaponbusy) | Arguments: `busy: boolean` | 2026.12.005 |
 
-## Interface (238)
+## Interface (242)
 
 The player's side: the screen, the launcher, the lobby, replays. UI mods call these.
 
@@ -190,6 +190,7 @@ The player's side: the screen, the launcher, the lobby, replays. UI mods call th
 | Function | What it does | Since |
 |---|---|---|
 | [`FafOnline_Avatar`](lua/FafOnline.md#fafonline_avatar) | The address of the picture FAF gave a player and its tip; nothing without.<br><sub>Arguments: `login: string` · Returns: `url: string`, `tip: string`</sub> | 2026.12.005 |
+| [`FafOnline_BringToFront`](lua/FafOnline.md#fafonline_bringtofront) | Brings the game's window up, or has its taskbar entry flash. | next release |
 | [`FafOnline_CancelServerRequest`](lua/FafOnline.md#fafonline_cancelserverrequest) | Cancels the player's request for a game on our servers.<br><sub>Returns: `ok: boolean`, `why: string`</sub> | 2026.11.016 |
 | [`FafOnline_CancelSignIn`](lua/FafOnline.md#fafonline_cancelsignin) | Stops waiting for the browser's approval. | 2026.11.016 |
 | [`FafOnline_Contacts`](lua/FafOnline.md#fafonline_contacts) | Friends and foes: online ones with login, country, clan and rating, others by id.<br><sub>Returns: `table`</sub> | 2026.11.016 |
@@ -204,6 +205,7 @@ The player's side: the screen, the launcher, the lobby, replays. UI mods call th
 | [`FafOnline_Join`](lua/FafOnline.md#fafonline_join) | Asks FAF to join that game; the match starts in this game.<br><sub>Arguments: `uid: string`, `password: string` (optional) · Returns: `ok: boolean`, `why: string`</sub> | 2026.11.016 |
 | [`FafOnline_JoinServer`](lua/FafOnline.md#fafonline_joinserver) | Joins a game on our servers or a player's, or says why not.<br><sub>Arguments: `key: string`, `code: string` (optional) · Returns: `ok: boolean`, `why: string`</sub> | 2026.11.016 |
 | [`FafOnline_LiveReplay`](lua/FafOnline.md#fafonline_livereplay) | Check, start, poll or cancel a live replay.<br><sub>Arguments: `uid: string` (optional), `checkOnly: boolean` (optional) · Returns: `ok: boolean`, `why: string`</sub> | 2026.12.005 |
+| [`FafOnline_MakeRoom`](lua/FafOnline.md#fafonline_makeroom) | A room in which players gather for a game on our servers.<br><sub>Arguments: a table with `name`, `map`, `region`, `players`, `code` · Returns: `bool`, `string`</sub> | next release |
 | [`FafOnline_MatchProblem`](lua/FafOnline.md#fafonline_matchproblem) | The match's lobby couldn't start the game: logged, and the launcher shows it.<br><sub>Arguments: `text: string`</sub> | 2026.12.004 |
 | [`FafOnline_OpenSignInPage`](lua/FafOnline.md#fafonline_opensigninpage) | Hands FAF's sign-in page to the browser (again). | 2026.11.016 |
 | [`FafOnline_Party`](lua/FafOnline.md#fafonline_party) | This player's matchmaker party: owner, members, invites.<br><sub>Returns: `table`</sub> | 2026.11.016 |
@@ -223,6 +225,8 @@ The player's side: the screen, the launcher, the lobby, replays. UI mods call th
 | [`FafOnline_RetryLobby`](lua/FafOnline.md#fafonline_retrylobby) | Connects to FAF's lobby again now, when the connection failed.<br><sub>Returns: `boolean`</sub> | 2026.11.016 |
 | [`FafOnline_ReturnFromReplayFiles`](lua/FafOnline.md#fafonline_returnfromreplayfiles) | On a replay's own game files: starts the game again on the files it was first started on; quit this one after.<br><sub>Returns: `ok: boolean`, `why: string`</sub> | 2026.11.016 |
 | [`FafOnline_ReturnInit`](lua/FafOnline.md#fafonline_returninit) | On a replay's own game files, the init file the game goes back to; else nil.<br><sub>Returns: `string`</sub> | 2026.11.016 |
+| [`FafOnline_Room`](lua/FafOnline.md#fafonline_room) | The room server's regions and the room this player is in, or nil without a room server.<br><sub>Returns: `table`</sub> | next release |
+| [`FafOnline_RoomDo`](lua/FafOnline.md#fafonline_roomdo) | In the player's room: 'ready', 'notready', 'start', 'leave' or 'forget'.<br><sub>Arguments: `what: string`</sub> | next release |
 | [`FafOnline_Search`](lua/FafOnline.md#fafonline_search) | Starts or stops searching in a matchmaker queue.<br><sub>Arguments: `queue: string`, `on: boolean` · Returns: `ok: boolean`, `why: string`</sub> | 2026.11.016 |
 | [`FafOnline_Server`](lua/FafOnline.md#fafonline_server) | The FAF server played on (name, title) and the servers there are, each with the account its kept sign-in is for. A name with '-ru' is the same server through FAF's relay in Russia.<br><sub>Returns: `table`</sub> | 2026.11.016 |
 | [`FafOnline_ServerGames`](lua/FafOnline.md#fafonline_servergames) | The games on our servers, from the control services in control-services.txt.<br><sub>Returns: `table`</sub> | 2026.11.016 |

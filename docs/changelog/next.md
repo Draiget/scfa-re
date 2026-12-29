@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2026-12-29 · up to [`7de3d49`](https://github.com/Draiget/scfa-re/commit/7de3d496cb1bd8a9dc89f288010d654414768b79) · changes since [2026.12.006](2026.12.006.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.006...master)
+On master, in no release yet. Last change 2026-12-29 · up to [`805ee23`](https://github.com/Draiget/scfa-re/commit/805ee23b24e19e1ff668167165c3cd209a07a9a1) · changes since [2026.12.006](2026.12.006.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.006...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 2 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 6 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 3
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 7 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 6 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 11
 
 ## Speed
 
@@ -15,6 +15,28 @@ On master, in no release yet. Last change 2026-12-29 · up to [`7de3d49`](https:
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Heat haze and HDR cost the graphics card less at high resolutions, with the same picture. <a href="https://github.com/Draiget/scfa-re/commit/6c570792a" title="Commit 6c57079"><img src="badges/commit.svg" alt="commit 6c57079" height="14" align="absmiddle"></a>
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Dynamic Lights cost next to nothing while no light is in view, and less in battle on slower cards. <a href="https://github.com/Draiget/scfa-re/commit/7b2869075" title="Commit 7b28690"><img src="badges/commit.svg" alt="commit 7b28690" height="14" align="absmiddle"></a>
 
+## Gameplay
+
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Saving twice in quick succession no longer loses the first save or writes an incomplete one. [#1336](https://github.com/Draiget/scfa-re/pull/1336) <a href="https://github.com/Draiget/scfa-re/commit/666dfd056" title="Commit 666dfd0"><img src="badges/commit.svg" alt="commit 666dfd0" height="14" align="absmiddle"></a>
+
+## Interface
+
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Bold text in the launcher is spaced correctly on Linux and macOS. [#893](https://github.com/Draiget/scfa-re/pull/893) <a href="https://github.com/Draiget/scfa-re/commit/4bf5480e1" title="Commit 4bf5480"><img src="badges/commit.svg" alt="commit 4bf5480" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> A drag is no longer cut off when another part of the interface closes. [#1269](https://github.com/Draiget/scfa-re/pull/1269) <a href="https://github.com/Draiget/scfa-re/commit/06ede008e" title="Commit 06ede00"><img src="badges/commit.svg" alt="commit 06ede00" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Keys and mouse buttons no longer stick when you press several quickly or change the keyboard layout. <a href="https://github.com/Draiget/scfa-re/commit/5a2e9bf60" title="Commit 5a2e9bf"><img src="badges/commit.svg" alt="commit 5a2e9bf" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Slow touchpad scrolling works, and text fields no longer lose their first letter after a hotkey. <a href="https://github.com/Draiget/scfa-re/commit/e037e5f0b" title="Commit e037e5f"><img src="badges/commit.svg" alt="commit e037e5f" height="14" align="absmiddle"></a>
+
+## Launcher
+
+- <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> When a match is found, the launcher chimes three times, comes forward if it can and flashes in the taskbar. [#784](https://github.com/Draiget/scfa-re/pull/784) <a href="https://github.com/Draiget/scfa-re/commit/e48a35b3a" title="Commit e48a35b"><img src="badges/commit.svg" alt="commit e48a35b" height="14" align="absmiddle"></a>
+- <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> Joining a game with a join code from the list of server games works now. [#853](https://github.com/Draiget/scfa-re/pull/853) <a href="https://github.com/Draiget/scfa-re/commit/805ee23b2" title="Commit 805ee23"><img src="badges/commit.svg" alt="commit 805ee23" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> The launcher now notices when a phone finishes downloading the app after the download was interrupted and resumed. [#1065](https://github.com/Draiget/scfa-re/pull/1065) <a href="https://github.com/Draiget/scfa-re/commit/5bd8dc89f" title="Commit 5bd8dc8"><img src="badges/commit.svg" alt="commit 5bd8dc8" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> A game hosted On my PC no longer claims that players can join while another router is in the way. [#802](https://github.com/Draiget/scfa-re/pull/802) <a href="https://github.com/Draiget/scfa-re/commit/302bfa45c" title="Commit 302bfa4"><img src="badges/commit.svg" alt="commit 302bfa4" height="14" align="absmiddle"></a>
+
+## Replays
+
+- <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> At the end of a replay a panel says that it has ended and lets you watch it again or leave. [#897](https://github.com/Draiget/scfa-re/pull/897) <a href="https://github.com/Draiget/scfa-re/commit/0522eb3f8" title="Commit 0522eb3"><img src="badges/commit.svg" alt="commit 0522eb3" height="14" align="absmiddle"></a>
+
 ## Graphics
 
 - <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> Modern lighting now lights trees and rocks too, and the ground shows its cracks and hollows. <a href="https://github.com/Draiget/scfa-re/commit/dc1d2d617" title="Commit dc1d2d6"><img src="badges/commit.svg" alt="commit dc1d2d6" height="14" align="absmiddle"></a>
@@ -22,5 +44,14 @@ On master, in no release yet. Last change 2026-12-29 · up to [`7de3d49`](https:
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Dynamic Lights: Aeon disruptor and quantum shots and more Seraphim cannons now light the ground around them. <a href="https://github.com/Draiget/scfa-re/commit/cad40bc3e" title="Commit cad40bc"><img src="badges/commit.svg" alt="commit cad40bc" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Ground depth: hillsides and rock faces show their cracks and ripples instead of looking smeared. <a href="https://github.com/Draiget/scfa-re/commit/7008bc2f5" title="Commit 7008bc2"><img src="badges/commit.svg" alt="commit 7008bc2" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Snow: trees, rocks and grass turn white with the ground, and units keep their shape and team colours. <a href="https://github.com/Draiget/scfa-re/commit/e07feef1f" title="Commit e07feef"><img src="badges/commit.svg" alt="commit e07feef" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> The 3D view on a second display is drawn at the size that Render resolution asks for. [#1193](https://github.com/Draiget/scfa-re/pull/1193) <a href="https://github.com/Draiget/scfa-re/commit/f5d02ea91" title="Commit f5d02ea"><img src="badges/commit.svg" alt="commit f5d02ea" height="14" align="absmiddle"></a>
+
+## Lua API and mods
+
+- <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> **4 new Lua functions** for mods and interface scripts: `FafOnline_BringToFront`, `FafOnline_MakeRoom`, `FafOnline_Room`, `FafOnline_RoomDo`. [What each one does](https://github.com/Draiget/scfa-re/blob/master/docs/reference/lua-added.md).
+
+## Other changes
+
+- <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> The Frametime slider is gone; the frame rate limit alone sets the frame rate, following your display by default. <a href="https://github.com/Draiget/scfa-re/commit/1839c7c1a" title="Commit 1839c7c"><img src="badges/commit.svg" alt="commit 1839c7c" height="14" align="absmiddle"></a>
 
 [All versions](README.md)
