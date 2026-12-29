@@ -248,7 +248,7 @@
    "kind": "console variable",
    "area": "Lua",
    "section": "Switches",
-   "default": "0",
+   "default": "x64: 1; ARM64: 0; x86: never used",
    "startup": "`/con`",
    "applies": "live (next Lua call)",
    "text": "With `lua_LeanInterpreter`, in builds whose compiler has `musttail` and `preserve_none` (x64 and ARM64, not x86): each instruction's handler is a function of its own that jumps to the next one's, instead of a part of one large function. The same steps and results. `lua_LeanInterpreterCheck` turns it off"

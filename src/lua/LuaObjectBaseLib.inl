@@ -1449,9 +1449,9 @@ namespace moho
 
   /**
    * Added in our engine implementation: `lua_TailDispatch`, with `lua_LeanInterpreter`: a function for each instruction
-   * instead of one loop (LuaExecuteTail.inl).
+   * instead of one loop (LuaExecuteTail.inl). On where games have been played with it: not on ARM64.
    */
-  bool lua_TailDispatch = false;
+  bool lua_TailDispatch = SCFA_ARCH_X64 != 0;
 
   TConVar<bool> gTConVar_lua_TailDispatch(
     "lua_TailDispatch",
