@@ -752,7 +752,7 @@ function Build(launcher, page)
     view.facts = Theme.Cell(card, 12, C.muted)
     view.facts.Top:Set(function() return view.name.Bottom() + Scale(low and 2 or 4) end)
     view.story = Theme.Paragraph(card, 13, C.muted)
-    view.hostButton = Theme.Button(detail, T('Host this mission'), function() view:Host() end, 'primary',
+    view.hostButton = Theme.Button(detail, T('Host this mission'), function() view:AskPlace() end, 'primary',
         { icon = 'users', height = low and 36 or 40 })
     view.hostButton.Width:Set(function() return view.hostButton.Right() - view.hostButton.Left() end)
     -- Added in our engine implementation: the mission alone and offline (Launcher:PlayCoopAlone), beside Host.
@@ -1175,13 +1175,26 @@ function Build(launcher, page)
         self:Paint()
     end
 
-    --- Hosts the chosen mission. A map that isn't on this computer is downloaded first, and the mission is hosted once
-    --- it is in.
-    function view:Host()
+    --- With Steam running, asks how the players are linked first, in the host dialog's words; else hosts at once.
+    function view:AskPlace()
+        if not launcher:CanHostOverSteam() then
+            self:Host()
+            return
+        end
+        Widgets.Dropdown(self.hostButton, { { T('On FAF P2P'), key = 'faf' }, { T('On Steam'), key = 'steam' } },
+            function(item)
+                self:Host(item.key == 'steam')
+            end)
+    end
+
+    --- Hosts the chosen mission, its players linked over Steam with `steam`. A map that isn't on this computer is
+    --- downloaded first, and the mission is hosted once it is in.
+    function view:Host(steam)
         local mission = self.chosen
         if not mission or (mission.folder or '') == '' then
             return
         end
+        self.overSteam = steam and true or nil -- the last pick, for a mission whose map is still coming too
         -- An older error would stand in the status line over this host's own progress or error.
         launcher.lastError = false
         if self.mapFetch then
@@ -1247,7 +1260,7 @@ function Build(launcher, page)
 
     function view:HostNow(mission)
         local ok, why = launcher:HostRequest({ title = mission.name, map = mission.folder, mod = 'coop',
-            visibility = self.visibility or 'public' })
+            visibility = self.visibility or 'public', steam = self.overSteam })
         self.statusText = ok and T('Hosting %s...', mission.name) or EngineSays(why)
         self.statusColor = ok and C.accent or C.bad
         LOG('LAUNCHER: co-op: host ' .. mission.name .. ' (' .. mission.folder .. '): ' .. tostring(ok) ..

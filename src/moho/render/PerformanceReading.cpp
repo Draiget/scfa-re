@@ -1153,7 +1153,9 @@ namespace moho::perfpanel
             row.whole = say.Filled("{1} % lost", {Tenths(player.lossPercent)});
             row.state = std::max(row.state, LossState(player.lossPercent));
           }
-          if (player.relayed) {
+          if (player.steam) {
+            row.whole = row.whole.empty() ? "Steam" : say.Filled("Steam, {1}", {row.whole});
+          } else if (player.relayed) {
             row.whole = say.Filled("relay, {1}", {row.whole});
           }
           rows.push_back(std::move(row));

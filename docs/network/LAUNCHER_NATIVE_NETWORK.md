@@ -63,7 +63,7 @@ A launcher checks `ProductName` only, under the string table `040904b0`. On Wind
 
 ## Steam links
 
-A player who hosts on FAF with **On Steam** in the host dialog runs the game's links over Steam: `ISteamNetworkingSockets` of the running Steam client, as Forged Alliance (app 9420), between the players' Steam accounts. The packets go through Valve's relays, or straight to the other player when Steam finds a way and both accounts allow it. The choice shows only while the game is connected to Steam (`steam_Status`). The Maps and Co-op pages, which offer no other place either, always host over the ordinary links.
+A player who hosts on FAF with **On Steam** in the host dialog runs the game's links over Steam: `ISteamNetworkingSockets` of the running Steam client, as Forged Alliance (app 9420), between the players' Steam accounts. The packets go through Valve's relays, or straight to the other player when Steam finds a way and both accounts allow it. The choice shows only while the game is connected to Steam (`steam_Status`). **Host a game** on the Maps page opens the same dialog on the chosen map; **Host this mission** on the Co-op page asks for P2P or Steam. The players' line in the lobby, the in-game network window, the performance panel (Shift+F11), the network panel and the tray icon name the links that run over Steam.
 
 - **The game is an ordinary FAF game**: it stands in FAF's list and anyone can join. Two players are linked over Steam when both run a build with it and both have Steam; every other pair is linked as without it. A joining player's game learns the mode from the host's link, and from no other player's.
 - **ICE stays beside it.** The ICE link is made as always. It carries the signalling, and the game when Steam doesn't connect or fails later; then the game moves to ICE and back once Steam is there again. So the players of a Steam game still learn each other's addresses, and also each other's Steam accounts.
@@ -114,7 +114,7 @@ Each end of a link filters candidates by its own attempt history, the peer's inc
 
 ## Tray icon
 
-With no adapter there is no adapter tray icon either, so the game shows one while it runs its own links (#321, `src/moho/app/NetworkTray.cpp`, switch `net_TrayIcon`). It comes with the first link setup (native mode), or with the first launcher notice that arrives while another app is in front (a Windows notification needs the icon), and goes when the launcher link shuts down or the game exits. Its tooltip counts links up, relayed and lost. A click opens its menu:
+With no adapter there is no adapter tray icon either, so the game shows one while it runs its own links (#321, `src/moho/app/NetworkTray.cpp`, switch `net_TrayIcon`). It comes with the first link setup (native mode), or with the first launcher notice that arrives while another app is in front (a Windows notification needs the icon), and goes when the launcher link shuts down or the game exits. Its tooltip counts links up, relayed and lost, and those over Steam when there are any (one that Steam relays counts there, not as relayed). A click opens its menu:
 
 - one line per peer: state, path and round trip, as on the panel;
 - **Network panel**: shows or hides the panel, as Ctrl+Shift+F11 does;

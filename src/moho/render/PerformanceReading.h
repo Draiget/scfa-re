@@ -70,6 +70,7 @@ namespace moho::perfpanel
     double pingMs = -1.0;      ///< there and back; below 0: not known
     double lossPercent = -1.0; ///< of the packets from there; below 0: not known
     bool relayed = false;      ///< the packets go by way of a relay server
+    bool steam = false;        ///< the link runs over Steam, relayed there or not
     int behind = 0;            ///< steps that this player's computer trails ours
     std::uint64_t resends = 0; ///< packets sent to it again, since the game's start
   };

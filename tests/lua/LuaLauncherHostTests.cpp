@@ -207,6 +207,64 @@ namespace
     EXPECT_EQ(Num("return calls"), 0); // no server was asked for
   }
 
+  // The Maps page opens the dialog on its map, whatever the map filters of the last time were.
+  TEST_F(
+    LuaLauncherHost,
+    TheDialogOpensOnTheMapItIsAskedFor
+  )
+  {
+    Run(R"(
+      function DiskFindFiles() return { '/maps/raid.v0002/raid_scenario.lua', scenario } end
+      function FafOnline_SteamState() return 'ready' end
+      function FafOnline_Host(request) sent = request return true end
+      prefs = { scfa_host_map = scenario, scfa_host_map_players = 8 } -- the stand-in maps have 4 start spots
+      launcher = NewLauncher({ page = 'maps', Refresh = noop })
+      SetCurrent(launcher)
+      launcher:OpenHostDialog({ map = 'Raid.v0002', title = 'My game on Raid', onHosted = function() told = true end })
+      dialog = launcher.hostDialog)");
+    EXPECT_EQ(Str("return dialog.mapList.selectedKey"), "/maps/raid.v0002/raid_scenario.lua");
+    EXPECT_EQ(Num("return table.getn(dialog.mapList.items)"), 2.0);
+    EXPECT_EQ(Num("return prefs.scfa_host_map_players"), 8.0) << "the player's own filter stays for the next time";
+    Run(R"(
+      for _, choice in dialog.whereChoices do
+        if choice.value == 'steam' then choice.onPick(choice) end
+      end
+      dialog.createButton.onClick())");
+    EXPECT_TRUE(Bool("return told and sent.steam == true and sent.title == 'My game on Raid'"));
+    EXPECT_TRUE(Bool("return prefs.scfa_host_title == nil")) << "the title was for this map alone";
+    // A map that isn't listed: none is chosen, not the one of the last game.
+    Run("prefs = { scfa_host_map = scenario } launcher:OpenHostDialog({ map = 'gone' })");
+    EXPECT_TRUE(Bool("return launcher.hostDialog.mapList.selectedKey == nil"));
+  }
+
+  // After a new start on another mod's files Steam may connect later than FAF does.
+  TEST_F(
+    LuaLauncherHost,
+    AGameOverSteamWaitsForSteamAfterANewStart
+  )
+  {
+    Run(R"(
+      now, steam = 10, 'off'
+      function GetSystemTimeSeconds() return now end
+      function FafOnline_SteamState() return steam end
+      function FafOnline_Host(request) sent = request return true end
+      function Again()
+        sent = nil
+        launcher = NewLauncher({ page = 'online', resumeSince = 0,
+          resume = { kind = 'host', map = 'm', mod = 'coop', title = 'Landing', steam = true } })
+      end
+      Again()
+      launcher:Resume({ lobby = 'signedin', match = 'idle' }))");
+    EXPECT_TRUE(Bool("return sent == nil and launcher.resume ~= false"));
+    Run("steam = 'starting' launcher:Resume({ lobby = 'signedin', match = 'idle' })");
+    EXPECT_TRUE(Bool("return sent ~= nil and sent.steam == true and launcher.resume == false"));
+    // Without Steam it is asked for in the end: the engine's answer says why there is no game.
+    Run("steam = 'off' Again() launcher:Resume({ lobby = 'signedin', match = 'idle' }) now = 31");
+    EXPECT_TRUE(Bool("return sent == nil"));
+    Run("launcher:Resume({ lobby = 'signedin', match = 'idle' })");
+    EXPECT_TRUE(Bool("return sent ~= nil"));
+  }
+
   // Their row stands beside the dialog's title, and in German it covered the title.
   TEST_F(
     LuaLauncherHost,
