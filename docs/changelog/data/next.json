@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-29",
   "previous": "2026.12.006",
-  "commit": "b35bbe2f4b5d16ab77734a0512fae1003f9f1790",
+  "commit": "eff5e1885aeaba9268871296bf23f7cb28bbfc89",
   "areas": [
     {
       "name": "Speed",
@@ -126,6 +126,41 @@
           ],
           "pulls": [
             1348
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Standard ambient occlusion costs less on slower graphics cards and looks the same.",
+          "commits": [
+            "793d9cbae"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Moving water costs the graphics card less on maps with much land.",
+          "commits": [
+            "8db456bca"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Views without water in them cost less graphics card and processor time.",
+          "commits": [
+            "f3fd6291b"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "The computed sky costs less on fast graphics cards.",
+          "commits": [
+            "219fedead"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Large armies no longer make a frame longer each time the fog of war is updated.",
+          "commits": [
+            "493b741f7"
           ]
         }
       ]
