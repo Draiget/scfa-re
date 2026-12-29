@@ -1429,6 +1429,11 @@ void CSimDriver::ThreadRun()
   while (!mStopSimThread) {
     mClientManager->DoBeat();
 
+    // Added in our engine implementation (issue #717): an order that a seat put into the stream, not this driver.
+    if (mClientManager->TakeBeatRequest() && mFirstCommandCycleTime == 0) {
+      mFirstCommandCycleTime = mTimer.ElapsedCycles();
+    }
+
     // Added in our engine implementation (issue #275): a client catching up
     // issues nothing, and then goes on from the beat the recording reached.
     int nextIssueBeat = mNextIssueBeat;

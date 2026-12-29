@@ -468,6 +468,8 @@ namespace scfa::server
      * their channel goes, and they may join again until the lobby closes, as in a lockstep lobby.
      */
     void Reopen(std::int32_t uid, SSeat& seat, const std::string& why);
+    /** The player's next view goes whole (`TakeReturned`), at a beat that is asked for if the game stands. */
+    void SendWholeView(std::int32_t uid);
     void LogLinkStats(std::uint64_t nowUs);
     void Say(std::string line);
     void SendViews();

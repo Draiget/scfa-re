@@ -559,6 +559,7 @@ add_executable(scfa_seat_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/ser
   "${PROJECT_SOURCE_DIR}/tests/server/RecoveryTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/server/HostedLaunchTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/server/ServerViewsTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/server/StandingGameTests.cpp"
   "${PROJECT_SOURCE_DIR}/src/server/ServerNet.cpp"
   "${PROJECT_SOURCE_DIR}/src/server/ServerViews.cpp"
   "${PROJECT_SOURCE_DIR}/src/server/EffectOpEncoder.cpp"

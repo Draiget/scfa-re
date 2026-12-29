@@ -552,6 +552,8 @@ namespace moho
     }
 
   private:
+    friend struct SimDriverTestAccess; // tests/server/StandingGameTests.cpp
+
     /**
      * Runs one dispatch beat, then executes sync publication and sim-rate sampling.
      */

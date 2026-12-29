@@ -369,8 +369,7 @@ namespace scfa::server
         // It said nothing about what it holds: a whole view, as a returning player gets.
         seat.resumeWait = false;
         seat.tail.Clear();
-        const std::scoped_lock lock(mNewsLock);
-        mReturned.push_back(uid);
+        SendWholeView(uid);
       }
       if (mConfig.resumeBeats != 0u && !seat.gone && (seat.lost || seat.resumeWait || seat.checksOnly)) {
         // Issue #721: nobody takes these views here, but a player coming from another host may go on from them.
@@ -1273,6 +1272,17 @@ namespace scfa::server
     return lines;
   }
 
+  void CServerNet::SendWholeView(
+    const std::int32_t uid
+  )
+  {
+    {
+      const std::scoped_lock lock(mNewsLock);
+      mReturned.push_back(uid);
+    }
+    mIntake.RequestBeat();
+  }
+
   std::vector<std::int32_t> CServerNet::TakeReturned()
   {
     const std::scoped_lock lock(mNewsLock);
@@ -1384,11 +1394,11 @@ namespace scfa::server
       seat.viewBroken = true;
       seat.resumeWait = mayResume;
       seat.resumeWaitSinceUs = mNowUs;
-      const std::scoped_lock lock(mNewsLock);
       if (!mayResume) {
-        mReturned.push_back(uid);
+        SendWholeView(uid);
       }
       if (wasLost) {
+        const std::scoped_lock lock(mNewsLock);
         mPresence.push_back(SPresence{uid, false});
       }
     }
@@ -1508,10 +1518,7 @@ namespace scfa::server
       std::vector<std::vector<std::uint8_t>> lacking;
       if (!reader.Ok() || !seat.tail.Resume(heldView, heldTables, heldLua, lacking)) {
         seat.tail.Clear();
-        {
-          const std::scoped_lock lock(mNewsLock);
-          mReturned.push_back(uid);
-        }
+        SendWholeView(uid);
         Say(
           seat.name + " holds views up to beat " + std::to_string(heldView) +
           ", which this host no longer has the next of; their view comes whole with the next beat"
@@ -1541,10 +1548,7 @@ namespace scfa::server
       }
       seat.lastResyncUs = mNowUs;
       seat.viewBroken = true;
-      {
-        const std::scoped_lock lock(mNewsLock);
-        mReturned.push_back(uid);
-      }
+      SendWholeView(uid);
       Say(seat.name + "'s view didn't match the server's check; it gets it whole with the next beat");
       return;
     case remote::net::ESeatMessage::Lobby: {
