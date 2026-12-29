@@ -1691,7 +1691,7 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "live",
-   "text": "64-bit: the per-tick decal walk visits only decals whose visibility can still change. A decal leaves the walk once its army flags hold every bit a visit could set and its shown/hidden state matches the focus army; all decals come back, in their order, when the alliances, the army list or the focus army change. The walk's output (decals shown, decals hidden) is the same, in the same order"
+   "text": "64-bit: the per-tick decal walk visits only decals whose visibility can still change. A decal leaves the walk once its shown/hidden state matches the focus army and either its army flags hold every bit a visit could set or (for a splat past its 10-tick grace window) no visit can set any more army bits; all decals come back, in their order, when the alliances, the army list or the focus army change. The walk's output (decals shown, decals hidden) is the same, in the same order"
   },
   {
    "names": [
