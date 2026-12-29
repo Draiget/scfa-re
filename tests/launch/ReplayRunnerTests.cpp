@@ -19,6 +19,7 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <chrono>
 #include <format>
 #include <memory>
@@ -102,6 +103,7 @@ namespace
     }
 
     /** What the games came to, as <id> <verdict>. */
+    // In the order of their numbers: games that play at the same time end in any order.
     std::string Results()
     {
       home.Refresh();
@@ -109,6 +111,7 @@ namespace
       for (const Ran& game : home.Games()) {
         results.push_back(std::format("{} {}", game.replay, game.verdict));
       }
+      std::ranges::sort(results);
       return Join(results, ", ");
     }
 
