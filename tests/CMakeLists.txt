@@ -314,9 +314,9 @@ set_tests_properties(light_layer PROPERTIES LABELS "Render")
 # src/moho/render/ScreenCover.h), and the real HLSL of the sky, the height fog, the interface's mark in an HDR frame, the
 # anti-aliasing and the sharpening on a software Direct3D 11 device (WARP), each drawn the old way and the new one
 # (ren_SkySimRows, ren_AtmospherePack, ren_AtmosphereQuads, ren_HdrUiCut, ren_HdrUiRect, ren_TaaTiles, ren_OutputDirect,
-# ren_WeatherSurfaceTiles, ren_WeatherSnowQuads, ren_GrassCullView, ren_GrassCarpetFar, ren_GrassDecalCopies, ren_LightFuse).
-# LeanBloomTests.cpp: frame.fx's bloom against the engine's (ren_BloomLean); SCFA_STOCK_FX_DIR (a
-# folder with FAF's effect files) runs the game's own frame.fx as well.
+# ren_WeatherSurfaceTiles, ren_WeatherSnowQuads, ren_GrassCullView, ren_GrassCarpetFar, ren_GrassDecalCopies, ren_LightFuse),
+# and what ren_AoProbe reads. LeanBloomTests.cpp: frame.fx's bloom against the
+# engine's (ren_BloomLean); SCFA_STOCK_FX_DIR (a folder with FAF's effect files) runs the game's own frame.fx as well.
 add_executable(scfa_frame_chain_tests EXCLUDE_FROM_ALL render/SkyRowsTests.cpp render/ScreenCoverTests.cpp
   render/FrameChainShaderTests.cpp render/LeanBloomTests.cpp ${CMAKE_SOURCE_DIR}/src/moho/render/EffectCoverPatch.cpp)
 target_include_directories(scfa_frame_chain_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)

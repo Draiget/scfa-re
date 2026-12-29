@@ -4874,6 +4874,19 @@
   },
   {
    "names": [
+    "ren_AoProbe"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "0",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "For measuring only: with it the picture is wrong. It tells what the standard kernel of `ren_Ao` (`AoKernel` in the render profile) waits for. 1: its samples lie one pixel from their point instead of up to `ren_AoRadius` away, as many reads as ever; a clearly shorter `AoKernel` means reads far apart are slow. 2: it reads one depth a point and ends, so what is left is the pass itself. Neither changes the ray-traced occlusion (`ren_RayAo`), and 1 changes nothing where GTAO replaces the kernel",
+   "group": "Ambient occlusion"
+  },
+  {
+   "names": [
     "ren_Ao"
    ],
    "kind": "console variable",

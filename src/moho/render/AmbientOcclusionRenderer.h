@@ -56,6 +56,9 @@ namespace moho
     /** Re-bakes terrain shadows when the map's heightfield or the sun changed; false when there are none. */
     [[nodiscard]] bool PrepareTerrainShadows(const float sun[3]);
 
+    /** `ren_AoProbe`: the standard kernel as the measurement wants it, made when first asked for; null: as ever. */
+    [[nodiscard]] scfa::gal::GpuProgram* Probe();
+
     /** The pass that brings a coarser grid's points (ren_RayPoints) to the frame, made when a view first needs it. */
     [[nodiscard]] bool PreparePointComposite();
 
@@ -63,6 +66,8 @@ namespace moho
     bool mSupported = false;
     bool mGtaoPossible = false; // the GPU programs GTAO draws with exist (Direct3D 11, 12, Vulkan)
     std::shared_ptr<scfa::gal::GpuProgram> mCompute;
+    std::shared_ptr<scfa::gal::GpuProgram> mProbes[2];
+    bool mProbeTried[2] = {};
     std::string mRaySource; // the compute source, with SCFA_RAY_QUERY defined where the device traces rays (ren_RayAo)
     std::shared_ptr<scfa::gal::GpuProgram> mBake;
     std::shared_ptr<scfa::gal::GpuBuffer> mHeights;

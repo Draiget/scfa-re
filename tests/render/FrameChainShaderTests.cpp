@@ -5,10 +5,11 @@
 // compared. ren_SkySimRows, ren_CloudsSkipEmpty, ren_CloudsQuads, ren_AtmospherePack, ren_AtmosphereQuads,
 // ren_AtmosphereSunTiles, ren_HdrUiCut, ren_HdrUiRect, ren_OutputDirect, ren_TaaTiles, ren_WeatherSurfaceTiles,
 // ren_WeatherSnowQuads, ren_GrassCullView, ren_GrassCarpetFar, ren_GrassDecalCopies, ren_GrassFrameDirect,
-// ren_ShadingRate.
+// ren_ShadingRate, and what ren_AoProbe measures with.
 
 #define NOMINMAX
 #include <d3d11.h>
+#include <d3d11shader.h>
 #include <d3dcompiler.h>
 #include <wrl/client.h>
 #include <DirectXMath.h>
@@ -30,6 +31,7 @@
 
 #include <gtest/gtest.h>
 
+#include "moho/render/AmbientOcclusionShader.h"
 #include "moho/render/AtmosphereShader.h"
 #include "moho/render/GrassCoverBounds.h"
 #include "moho/render/GrassCoverShader.h"
@@ -3069,4 +3071,78 @@ TEST(
   EXPECT_GT(marked, old.size() / 10U);
   EXPECT_LT(marked, old.size());
   EXPECT_LE(worst, 1.0e-4f);
+}
+
+// ren_AoProbe: 1 reads as many depths as the occlusion's kernel does, all within four pixels of the point; 2 reads one
+// and leaves every point unoccluded at its own distance.
+TEST(
+  FrameChainShaderTests,
+  TheOcclusionProbesReadWhatTheySay
+)
+{
+  ASSERT_NE(TheGpu().device, nullptr);
+  const std::string plain = moho::kAmbientOcclusionShaderSource;
+  const std::string close = "#define SCFA_AO_PROBE 1\n" + plain;
+  const std::string one = "#define SCFA_AO_PROBE 2\n" + plain;
+  const auto reads = [](const std::string& source) {
+    const ComPtr<ID3DBlob> code = Gpu::Compile(source, "AoCS", "cs_5_0");
+    ComPtr<ID3D11ShaderReflection> reflection;
+    D3DReflect(code->GetBufferPointer(), code->GetBufferSize(), IID_PPV_ARGS(&reflection));
+    D3D11_SHADER_DESC shader{};
+    reflection->GetDesc(&shader);
+    return shader.TextureLoadInstructions;
+  };
+  EXPECT_GT(reads(plain), 12U); // the kernel's samples alone
+  EXPECT_EQ(reads(close), reads(plain));
+  EXPECT_EQ(reads(one), 1U);
+
+  constexpr int kAcross = (kWidth + 1) / 2;
+  constexpr int kDown = (kHeight + 1) / 2;
+  constexpr int kPointX = 52; // the point looked at
+  constexpr int kPointY = 30;
+  // Rough ground straight ahead, 20 units a depth of 1; `changed` moves what lies five pixels and more from the point.
+  const auto depths = [](const bool changed) {
+    std::vector<float> depth;
+    for (int y = 0; y < kTargetHeight; ++y) {
+      for (int x = 0; x < kTargetWidth; ++x) {
+        const bool beyond = std::abs(x - kLeft - 2 * kPointX) > 4 || std::abs(y - kTop - 2 * kPointY) > 4;
+        const auto noise = static_cast<float>((x * 73 + y * 151 + x * y * 7) % 97) / 97.0f;
+        depth.push_back(0.5f + 0.02f * noise - (changed && beyond ? 0.03f : 0.0f));
+      }
+    }
+    return depth;
+  };
+  Bindings bindings;
+  bindings.constants.assign(148U, 0.0f); // AoConstants of AmbientOcclusionRenderer.cpp
+  const auto set = [&bindings](const std::size_t first, const std::initializer_list<float> values) {
+    std::copy(values.begin(), values.end(), bindings.constants.begin() + static_cast<std::ptrdiff_t>(first));
+  };
+  set(0U, {10.0f, 0.0f, 0.0f, 0.0f, 0.0f, 6.0f, 0.0f, 0.0f, 0.0f, 0.0f, 20.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f});
+  set(16U, {kLeft, kTop, kWidth, kHeight, kAcross, kDown, 1.0f / kAcross, 1.0f / kDown});
+  set(24U, {kEye[0], kEye[1], kEye[2], 0.0f, 2.0f, 1.0f, 50.0f, 0.1f, 100.0f, 200.0f, 0.0f, 0.75f});
+  const auto run = [&](const std::string& source, const std::vector<float>& depth) {
+    const ComPtr<ID3D11ShaderResourceView> read =
+      TheGpu().MakeTexture(DXGI_FORMAT_R32_FLOAT, sizeof(float), depth.data());
+    const Buffer terms = TheGpu().MakeBuffer(8U, static_cast<std::size_t>(kAcross) * kDown * 3U);
+    bindings.reads[6] = read.Get();
+    bindings.writes[0] = terms.write.Get();
+    TheGpu().Dispatch(source, "AoCS", bindings, kAcross, kDown);
+    return TheGpu().Read<DirectX::XMFLOAT2>(terms);
+  };
+  constexpr std::size_t kPoint = static_cast<std::size_t>(kPointY) * kAcross + kPointX;
+  const std::vector<float> ground = depths(false);
+  const std::vector<float> moved = depths(true);
+  EXPECT_GT(std::abs(run(plain, ground)[kPoint].x - run(plain, moved)[kPoint].x), 0.01f); // the kernel looks further
+  EXPECT_EQ(run(close, ground)[kPoint].x, run(close, moved)[kPoint].x);
+  EXPECT_LT(run(close, ground)[kPoint].x, 1.0f); // and the near samples do occlude
+
+  const std::vector<DirectX::XMFLOAT2> kernel = run(plain, ground);
+  const std::vector<DirectX::XMFLOAT2> single = run(one, ground);
+  constexpr std::size_t kPoints = static_cast<std::size_t>(kAcross) * kDown;
+  for (std::size_t i = 0; i < kPoints; ++i) {
+    ASSERT_EQ(single[i].x, 1.0f) << i;
+    ASSERT_NEAR(single[i].y, kernel[i].y, 1.0e-3f) << i;
+    ASSERT_NEAR(single[kPoints + 2U * i].x, kernel[kPoints + 2U * i].x, 1.0e-3f) << i;
+    ASSERT_EQ(single[kPoints + 2U * i + 1U].y, single[i].y) << i;
+  }
 }
