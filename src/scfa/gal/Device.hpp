@@ -422,6 +422,13 @@ namespace scfa::gal
      */
     virtual bool CopyDepthStencil(DepthStencilTarget& destination, DepthStencilTarget& source);
 
+    /** Added in our engine implementation: whether a draw that writes no depth may sample the depth target it tests
+     *  against; else it needs a copy. */
+    [[nodiscard]] virtual bool SamplesBoundDepth() const noexcept
+    {
+      return false;
+    }
+
     /**
      * Added in our engine implementation: the owner won't lock this static buffer again, so a backend that keeps a CPU
      * copy of it can free that. Nothing here.

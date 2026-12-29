@@ -197,6 +197,7 @@ namespace scfa::gal
     void CopyLockedRangeOnly(VertexBuffer& buffer) override;
     void CopyLockedRangeOnly(IndexBuffer& buffer) override;
     bool CopyDepthStencil(DepthStencilTarget& destination, DepthStencilTarget& source) override;
+    bool SamplesBoundDepth() const noexcept override;
     bool CopyVertexBufferRegion(
       VertexBuffer& destination,
       std::uint32_t destinationOffset,

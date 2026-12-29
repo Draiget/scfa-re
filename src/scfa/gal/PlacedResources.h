@@ -103,8 +103,8 @@ namespace scfa::gal
   /**
    * Added in our engine implementation: a Direct3D 12 draw that leaves the depth target as it is draws with a read-only
    * view of it while shaders can read it, so passes that read the depth and passes that only test against it follow
-   * each other without the card changing its layout in between. Console variable `d3d_DepthShared` (moho), read at each
-   * use.
+   * each other without the card changing its layout in between. 2: such a draw may also sample the depth it tests
+   * against (Device::SamplesBoundDepth). Console variable `d3d_DepthShared` (moho), read at each use.
    */
   extern int gD3D12DepthShared;
 } // namespace scfa::gal

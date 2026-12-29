@@ -268,9 +268,9 @@ namespace moho
       std::uint32_t sceneCopyHeight = 0U;
       std::uint32_t sceneCopyFormat = 0U;
       bool copyFailed = false;
-      bool sceneCopyFresh = false;                   // sceneCopy holds the scene depth of this RenderEffects call
+      bool sceneCopyFresh = false;                    // sceneCopy holds the scene depth of this RenderEffects call
       std::weak_ptr<scfa::gal::Effect> checkedEffect; // the effect whose techniques were looked up last
-      bool checkedOk = false;                        // and whether it has the passes of the patch
+      bool checkedOk = false;                         // and whether it has the passes of the patch
       std::uint32_t lowWidth = 0U;
       std::uint32_t lowHeight = 0U;
       std::uint32_t accumFormat = 0U;
@@ -593,7 +593,16 @@ namespace moho
       );
     }
 
-    // The soft particles keep the copy bound from the first bucket that needs it to the end of the call, whatever the
+    // What the shaders read as the scene depth: the copy, or the depth target itself where a draw may read it (the
+    // particle pass writes no depth).
+    std::shared_ptr<scfa::gal::DepthStencilTarget> SceneDepth(
+      const State& state
+    )
+    {
+      return state.device->SamplesBoundDepth() ? state.saved.depthStencil : state.sceneCopy;
+    }
+
+    // The soft particles keep it bound from the first bucket that needs it to the end of the call, whatever the
     // low-resolution passes do.
     void BindSceneDepth(
       State& state,
@@ -603,17 +612,20 @@ namespace moho
       Variables& vars = GetVariables();
       if (vars.sceneDepth.Exists()) {
         vars.sceneDepth.mEffectVariable->SetDepthStencil(
-          bind || state.softBound ? state.sceneCopy : std::shared_ptr<scfa::gal::DepthStencilTarget>()
+          bind || state.softBound ? SceneDepth(state) : std::shared_ptr<scfa::gal::DepthStencilTarget>()
         );
       }
     }
 
-    // A sampled copy of the scene depth: the depth buffer itself stays a depth output (sampling it would move it
-    // between states for every run).
+    // A sampled copy of the scene depth where the depth buffer itself has to stay a depth output (sampling it would
+    // move it between states for every run).
     bool CopySceneDepth(
       State& state
     )
     {
+      if (state.device->SamplesBoundDepth()) {
+        return true;
+      }
       if (state.sceneCopyFresh) {
         return true; // the soft particles took it already in this call; the particle pass writes no depth
       }

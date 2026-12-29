@@ -8636,10 +8636,10 @@
    "kind": "console variable",
    "area": "Graphics",
    "section": "Switches",
-   "default": "1",
+   "default": "2",
    "startup": "`/con`",
    "applies": "live",
-   "text": "Direct3D 12: 1 a draw that doesn't write depth (light, haze, cloud shadows, particles, snow on units) uses a read-only view of the depth target once a shader has read it, so the card doesn't change the target's layout back and forth between such passes; 0 every draw takes it back for writing. The picture is the same",
+   "text": "Direct3D 12: 1 a draw that doesn't write depth (light, haze, cloud shadows, particles, snow on units) uses a read-only view of the depth target once a shader has read it, so the card doesn't change the target's layout back and forth between such passes; 2 soft particles also read it directly instead of a copy; 0 every draw takes it back for writing. The picture is the same",
    "group": "Renderer and graphics card"
   },
   {
