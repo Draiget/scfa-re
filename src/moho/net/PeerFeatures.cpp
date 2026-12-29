@@ -42,6 +42,16 @@ namespace
   {
     return client != nullptr && client != manager.mLocalClient && !client->mEjected && !client->mEjectPending;
   }
+
+  /// The players still in the game, this one included.
+  [[nodiscard]] int CountPlayers(
+    const CClientManagerImpl& manager
+  )
+  {
+    return 1 + static_cast<int>(std::ranges::count_if(manager.mClients, [&manager](const CClientBase* const client) {
+      return IsOtherPlayer(manager, client);
+    }));
+  }
 } // namespace
 
 std::uint64_t moho::PeerBuildMask() noexcept
@@ -377,10 +387,7 @@ void CPeerFeatures::OfferRejoinToLauncher(
   if (manager.mLocalClient == nullptr || (manager.mRejoinFeed != nullptr && manager.mRejoinFeed->CatchingUp())) {
     return;
   }
-  const int players =
-    1 + static_cast<int>(std::ranges::count_if(manager.mClients, [&manager](const CClientBase* const client) {
-    return IsOtherPlayer(manager, client);
-  }));
+  const int players = CountPlayers(manager);
   // With no other player left there is nobody to come back to.
   if (
     players == mRejoinOffered || players < 2 || !CFG_GetArgOption(scfa::StrArg{"/rejoinoffer"}, 0u, nullptr) ||
@@ -405,6 +412,26 @@ void CPeerFeatures::OfferRejoinToLauncher(
     manager.mLocalClient->GetIndex(),
     seats.c_str()
   );
+}
+
+void CPeerFeatures::NotePlayersLeft(
+  CClientManagerImpl& manager
+)
+{
+  const int players = CountPlayers(manager);
+  if (players < mPlayers) {
+    for (CClientBase* const client : manager.mClients) {
+      auto* const peer = dynamic_cast<CNetClient*>(client);
+      if (
+        peer != nullptr && IsOtherPlayer(manager, peer) &&
+        mPeers[static_cast<std::size_t>(peer->GetIndex())].rejoin.stage == ERejoinStage::Transfer
+      ) {
+        REJOIN_SendLeft(manager, *peer);
+      }
+    }
+  }
+  mPlayers = players;
+  OfferRejoinToLauncher(manager);
 }
 
 void CPeerFeatures::NoteRejoinEjected(

@@ -247,6 +247,12 @@ namespace moho
   [[nodiscard]] std::expected<void, fa::string>
   REJOIN_BeginTakeover(const char* peers, std::vector<STakeoverSeat> seats, int localSeat, unsigned short localPort);
 
+  /**
+   * Added in our engine implementation (issue #275): tells `peer`, on its way back, which players have left the game.
+   * Its launcher may still count on one of them, and nobody would answer for that one.
+   */
+  void REJOIN_SendLeft(const CClientManagerImpl& manager, CNetClient& peer);
+
   /// Whether `REJOIN_BeginSetup` has started something `REJOIN_PollSetup` hasn't finished.
   [[nodiscard]] bool REJOIN_SetupPending();
 

@@ -345,8 +345,20 @@ TEST(
   manager->mPeerFeatures->OfferRejoinToLauncher(*manager);
   EXPECT_EQ(ui.offers.size(), 1u); // nothing new
 
+  // The last player is on the way back while the first leaves: that one hears it too, once.
+  manager->mPeerFeatures->NotePlayersLeft(*manager);
+  moho::CMessage status(moho::EClientMsg::CLIMSG_PeerFeatures);
+  moho::CMessageStream statusStream(status);
+  statusStream.Write(std::to_underlying(moho::EPeerMessageKind::RejoinProgress));
+  statusStream.Write(std::to_underlying(moho::ERejoinStage::Transfer));
+  statusStream.Write(0.5f);
+  manager->mPeerFeatures->Receive(*manager, static_cast<moho::CNetClient&>(*manager->mClients[2]), status);
+  const int before = links[1].writes;
   manager->mClients[0]->mEjectPending = true;
-  manager->mPeerFeatures->OfferRejoinToLauncher(*manager);
+  manager->mPeerFeatures->NotePlayersLeft(*manager);
+  EXPECT_EQ(links[1].writes, before + 1);
+  manager->mPeerFeatures->NotePlayersLeft(*manager);
+  EXPECT_EQ(links[1].writes, before + 1);
   ASSERT_EQ(ui.offers.size(), 2u);
   EXPECT_EQ(ui.offers.back(), "1: 102=1,103=2");
   manager->mClients[0]->mEjected = true;

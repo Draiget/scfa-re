@@ -1643,16 +1643,7 @@ namespace
       SendBacklogBytes(peer, static_cast<std::uint8_t>(client->GetIndex()), bytes.data(), bytes.size());
     }
 
-    // Its launcher may still count on a player who has left meanwhile, and nobody would answer for that one.
-    CMessage left(EClientMsg::CLIMSG_PeerFeatures);
-    CMessageStream leftStream(left);
-    leftStream.Write(std::to_underlying(EPeerMessageKind::RejoinLeft));
-    for (const CClientBase* const client : manager.mClients) {
-      if (client != &peer && (client->mEjected || client->mEjectPending)) {
-        leftStream.Write(static_cast<std::uint8_t>(client->GetIndex()));
-      }
-    }
-    peer.Process(left);
+    REJOIN_SendLeft(manager, peer);
 
     CMessage info(EClientMsg::CLIMSG_PeerFeatures);
     CMessageStream infoStream(info);
@@ -2396,6 +2387,22 @@ namespace
     }
   }
 } // namespace
+
+void moho::REJOIN_SendLeft(
+  const CClientManagerImpl& manager,
+  CNetClient& peer
+)
+{
+  CMessage left(EClientMsg::CLIMSG_PeerFeatures);
+  CMessageStream stream(left);
+  stream.Write(std::to_underlying(EPeerMessageKind::RejoinLeft));
+  for (const CClientBase* const client : manager.mClients) {
+    if (client != &peer && (client->mEjected || client->mEjectPending)) {
+      stream.Write(static_cast<std::uint8_t>(client->GetIndex()));
+    }
+  }
+  peer.Process(left);
+}
 
 [[nodiscard]] static std::expected<void, fa::string>
 BeginSetup(const char* peers, int localSource, unsigned short localPort, std::vector<STakeoverSeat>* takeoverSeats);

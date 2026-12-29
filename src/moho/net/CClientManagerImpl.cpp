@@ -1756,7 +1756,7 @@ void CClientManagerImpl::DoBeat()
   ) {
     REJOIN_ServeRestartedPeers(*this);
   }
-  mPeerFeatures->OfferRejoinToLauncher(*this);
+  mPeerFeatures->NotePlayersLeft(*this);
 
   if (mWeAreReady && !mEveryoneIsReady) {
     bool everyoneReady = true;

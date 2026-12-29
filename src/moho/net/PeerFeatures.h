@@ -157,7 +157,8 @@ namespace moho
     TakeoverAdmit = 13,
     /// Issue #725, to the player taking the seat, with the save: `CClientManagerImpl::WriteTakeoverRoster`.
     TakeoverRoster = 14,
-    /// To a client taking its seat back, before `RejoinInfo`: the clients that have left the game, one `uint8` each.
+    /// To a client taking its seat back, before `RejoinInfo` and whenever one more leaves: the clients that have left
+    /// the game, one `uint8` each.
     RejoinLeft = 15,
   };
 
@@ -291,6 +292,9 @@ namespace moho
      */
     void OfferRejoinToLauncher(CClientManagerImpl& manager);
 
+    /// Each beat: whoever has to hear that a player has left does, a client on its way back and the launcher.
+    void NotePlayersLeft(CClientManagerImpl& manager);
+
     /// What this client announces, for this session's switches.
     [[nodiscard]] static std::uint64_t LocalMask(const CClientManagerImpl& manager);
 
@@ -323,5 +327,7 @@ namespace moho
     std::uint64_t mAnnouncedMask{0};
     /// How many players the launcher was last told of, this one included. They only ever get fewer.
     int mRejoinOffered{0};
+    /// How many there were when `NotePlayersLeft` last looked.
+    int mPlayers{0};
   };
 } // namespace moho
