@@ -65,10 +65,12 @@ namespace moho
       const std::uint16_t* const upper = fine.highest.data() + static_cast<std::size_t>(z * 2) * fine.across;
       const std::uint16_t* const lower = z * 2 + 1 < fine.down ? upper + fine.across : upper;
       std::uint16_t* const out = wide.highest.data() + static_cast<std::size_t>(z) * wide.across;
-      for (int x = 0; x < wide.across; ++x) {
-        const int left = x * 2;
-        const int right = std::min(left + 1, fine.across - 1);
-        out[x] = std::max(std::max(upper[left], upper[right]), std::max(lower[left], lower[right]));
+      const int pairs = fine.across / 2;
+      for (int x = 0; x < pairs; ++x) {
+        out[x] = std::max(std::max(upper[x * 2], upper[x * 2 + 1]), std::max(lower[x * 2], lower[x * 2 + 1]));
+      }
+      if (pairs < wide.across) { // an odd last square stands alone
+        out[pairs] = std::max(upper[pairs * 2], lower[pairs * 2]);
       }
     }
     for (std::size_t which = 0U; which < levels.size(); ++which) {
@@ -77,16 +79,18 @@ namespace moho
       // Cell n holds the squares n - 1 and n each way, so a changed row shows in its own cells and the next ones.
       for (int row = from >> shift; row <= (to >> shift) + 1; ++row) {
         std::uint16_t* const out = halves.data() + level.first + static_cast<std::size_t>(row) * level.stride;
-        std::fill_n(out, level.stride, std::uint16_t{0U});
-        for (int z = std::max(row - 1, 0); z <= std::min(row, level.down - 1); ++z) {
-          const std::uint16_t* const in = level.highest.data() + static_cast<std::size_t>(z) * level.across;
-          for (int x = 0; x < level.across; ++x) {
-            out[x] = std::max(out[x], in[x]);
-          }
-          for (int x = 0; x < level.across; ++x) {
-            out[x + 1] = std::max(out[x + 1], in[x]);
-          }
+        const auto squares = [&level](const int z) {
+          return level.highest.data() + static_cast<std::size_t>(z) * static_cast<std::size_t>(level.across);
+        };
+        const std::uint16_t* const above = squares(std::max(row - 1, 0));
+        const std::uint16_t* const below = squares(std::min(row, level.down - 1));
+        const int last = level.across - 1;
+        out[0] = std::max(above[0], below[0]);
+        for (int x = 1; x <= last; ++x) {
+          out[x] = std::max(std::max(above[x - 1], above[x]), std::max(below[x - 1], below[x]));
         }
+        out[last + 1] = std::max(above[last], below[last]);
+        std::fill(out + last + 2, out + level.stride, std::uint16_t{0U});
       }
     }
   }
