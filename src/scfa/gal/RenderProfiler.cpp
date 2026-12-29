@@ -221,6 +221,7 @@ namespace scfa::gal
     if (region < mRegionCount) {
       mRegions[region].gpuMilliseconds += milliseconds;
       mRegions[region].maxGpuMilliseconds = std::max(mRegions[region].maxGpuMilliseconds, milliseconds);
+      mRegions[region].gpuFrameTimes.Add(mGpuFramesSeen, milliseconds);
       ++mRegions[region].gpuSamples;
     }
   }
@@ -255,6 +256,7 @@ namespace scfa::gal
   {
     mGpuFrameMilliseconds += milliseconds;
     ++mGpuFrames;
+    ++mGpuFramesSeen;
     if (gFrameCounters.on) {
       gFrameCounters.gpuMs += milliseconds;
       ++gFrameCounters.gpuFrames;
@@ -416,7 +418,7 @@ namespace scfa::gal
         scfa::Logf(
           "  pass %-22s %6.2f calls  CPU %7.3f ms  GPU %7.3f ms per frame, %7.1f draws, %8.1f KB, slowest GPU %7.3f "
           "ms, "
-          "CPU %7.3f ms",
+          "CPU %7.3f ms, middle GPU %7.3f ms",
           totals.name,
           static_cast<double>(totals.calls) / frames,
           TicksToMilliseconds(totals.cpuTicks) / frames,
@@ -424,7 +426,8 @@ namespace scfa::gal
           static_cast<double>(totals.draws) / frames,
           static_cast<double>(totals.uploadBytes) / frames / 1024.0,
           totals.maxGpuMilliseconds,
-          TicksToMilliseconds(totals.maxCallTicks)
+          TicksToMilliseconds(totals.maxCallTicks),
+          totals.gpuFrameTimes.Middle()
         );
         if (totals.statisticsSamples != 0U) {
           // Averaged over the calls measured, then per frame like the GPU time.
@@ -443,6 +446,7 @@ namespace scfa::gal
       totals.gpuMilliseconds = 0.0;
       totals.maxGpuMilliseconds = 0.0;
       totals.gpuSamples = 0U;
+      totals.gpuFrameTimes.Clear();
       totals.draws = 0U;
       totals.uploadBytes = 0U;
       totals.pixels = 0U;

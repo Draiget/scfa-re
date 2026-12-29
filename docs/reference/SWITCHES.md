@@ -1637,7 +1637,7 @@ It holds no player names, FAF user ids, paths or orders. The game log says `sims
 
 Off by default.
 
-- `SCFA_GPU_PROFILE=<frames>` (environment) logs a profile block every `<frames>` frames: per render pass the calls, CPU and GPU ms per frame (`pass` lines). The interface has its own lines.
+- `SCFA_GPU_PROFILE=<frames>` (environment) logs a profile block every `<frames>` frames: per render pass the calls, CPU and GPU ms per frame (`pass` lines). `GPU` is the mean and `middle GPU` the middle frame: in a window the desktop is drawn on the same card, and its turns, a few ms each, fall into some frames of whatever pass runs then, so compare passes by the middle. The interface has its own lines.
 
   `cpu` lines are CPU time outside the render passes, per frame, per call and the slowest call: `UiTick` (the UI's frame update), `UiOnFrame` (the controls' frame callbacks, inside `UiTick`), `UiStatsBuild` (building `__EngineStats`), `UiGc` (UI Lua collection), `UiBeat`, `UiDepth` (the depth walk before drawing), `UiMouseEvent` and `UiHitTest`, and `UiSelection` (one selection change's script).
 
