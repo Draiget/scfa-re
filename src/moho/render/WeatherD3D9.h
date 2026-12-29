@@ -117,6 +117,36 @@ technique TWeatherFall
     }
 }
 
+// A bolt's ribbons and round glows (Lightning.cpp RenderQuads), added: v says which a quad is. 0.25: the channel, 0.75:
+// the soft ribbon along it, 1 to 2: a round glow, whose up is v - 1.
+float4 WeatherBoltPS(float4 color : COLOR0, float2 uv : TEXCOORD0) : COLOR
+{
+    float across = 2.0 * uv.x - 1.0;
+    float up = uv.y > 0.9 ? 2.0 * uv.y - 3.0 : 0.0;
+    float d = 3.0 * sqrt(across * across + 1e-6);
+    float edge = saturate(1.0 - d / 3.0);
+    float soft = saturate(1.0 - across * across - up * up);
+    float3 glow = float3(0.42, 0.52, 1.0);
+    float hot = saturate(1.0 - d / 1.7);
+    float3 core = lerp(glow, float3(0.93, 0.95, 1.0), saturate(color.a * 1.6));
+    float3 channel = core * hot * hot * 3.6 + glow * edge * edge * 0.7;
+    float3 light = uv.y < 0.5 ? channel : glow * soft * soft * 0.42;
+    return float4(saturate(light), color.a);
+}
+
+technique TWeatherBolt
+{
+    pass P0
+    {
+        AlphaState( AlphaBlend_SrcAlpha_One_Write_RGB )
+        DepthState( Depth_Enable_LessEqual_Write_None )
+        RasterizerState( Rasterizer_Cull_None )
+        AlphaTestEnable = false;
+        VertexShader = compile vs_1_1 PrimBatcherVS();
+        PixelShader = compile ps_2_a WeatherBoltPS();
+    }
+}
+
 // x modulo 4093, exact for whole x up to 2^24 however a driver rounds: the rings' hash counts in whole numbers.
 float3 WeatherWhole3(float3 x)
 {

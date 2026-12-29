@@ -3168,9 +3168,9 @@ namespace moho
     moho::math::Vector3f bodyLocalImpulse{};
     MultQuadVec(&bodyLocalImpulse, &body.mWorldImpulse, &bodyConjugateOrientation);
     const moho::math::Vector3f dampingTerm{
-      -(body.mInvInertiaTensor.x * bodyLocalImpulse.x),
-      -(body.mInvInertiaTensor.y * bodyLocalImpulse.y),
-      -(body.mInvInertiaTensor.z * bodyLocalImpulse.z)
+      platform::Minus(body.mInvInertiaTensor.x * bodyLocalImpulse.x),
+      platform::Minus(body.mInvInertiaTensor.y * bodyLocalImpulse.y),
+      platform::Minus(body.mInvInertiaTensor.z * bodyLocalImpulse.z)
     };
 
     const float movementDamping = CalcAirMovementDampingFactor(controlVector);

@@ -33,6 +33,7 @@
 #include "moho/sim/DesyncRecorder.h"
 #include "moho/sim/DesyncTelemetry.h"
 #include "moho/sim/SimBeatTimes.h"
+#include "moho/sim/SimDriver.h"
 #include "moho/sim/SimSpeedTrace.h"
 #include "scfa/core/utils/Logging.h"
 
@@ -80,6 +81,17 @@ namespace
     }
     const std::lock_guard<std::recursive_mutex> lock(moho::USER_PreferencesLock()); // #247
     return std::string(prefs->GetString("SimProbeCurve", fa::string()).c_str());
+  }
+
+  /** The threads the stored curve was measured with. */
+  [[nodiscard]] scfa::headless::SProbeWorkers StoredWorkers()
+  {
+    moho::IUserPrefs* const prefs = moho::USER_GetPreferences();
+    if (prefs == nullptr) {
+      return {};
+    }
+    const std::lock_guard<std::recursive_mutex> lock(moho::USER_PreferencesLock()); // #247
+    return {prefs->GetInteger("SimProbeWorkers", -1), prefs->GetInteger("SimProbeGcWorkers", -1)};
   }
 
   /** The played games' correction (SimProbePlayed: "count|factor"); none before a game, or after the probe ran. */
@@ -137,7 +149,7 @@ namespace
   /**
    * table = ScfaSimProbe_State(): { running, step (from 0, -1 while loading), steps, elapsed (s), finished (runs ended
    * in this process), outcome ("done", "stopped", "failed" or ""), curve (this PC's curve text, or nil), stale (no
-   * usable curve, or one from another build, CPU or CPU count, or older than 30 days) }.
+   * usable curve, or one from another build, CPU, CPU count or number of worker threads, or older than 30 days) }.
    */
   int StateBody(
     lua_State* const L
@@ -165,6 +177,7 @@ namespace
       L,
       "stale",
       !parsed || scfa::headless::PROBE_CurveStale(curve, static_cast<std::int64_t>(std::time(nullptr))) ||
+        scfa::headless::PROBE_WorkersChanged(StoredWorkers(), scfa::headless::PROBE_GameWorkers()) ||
         scfa::headless::SIMSPEED_CorrectionDrifted(correction)
     );
     return 1;
@@ -311,7 +324,7 @@ namespace
     bool mStopping = false;
     std::thread mThread;
 
-    ~SPredictWorker()
+    void Stop()
     {
       {
         const std::lock_guard<std::mutex> lock(mLock);
@@ -321,6 +334,11 @@ namespace
       if (mThread.joinable()) {
         mThread.join();
       }
+    }
+
+    ~SPredictWorker()
+    {
+      Stop();
     }
 
     /** Asks for `job`; the newest ask replaces one not started yet. Caller holds mLock. */
@@ -393,8 +411,7 @@ namespace
 
   SPredictWorker& PredictWorker()
   {
-    // The program can stand at its end when it waits for this thread:
-    // https://github.com/Draiget/scfa-re/issues/913
+    // Stopped before the end by `gStopSpeedPredictions`.
     static SPredictWorker worker;
     return worker;
   }
@@ -728,6 +745,9 @@ namespace
     {
       RegisterSimProbeBindings();
       moho::net_CarryMeasuredSpeed = &MeasuredSpeedPermille;
+      moho::gStopSpeedPredictions = [] {
+        PredictWorker().Stop();
+      };
     }
   };
 

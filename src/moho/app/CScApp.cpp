@@ -58,6 +58,7 @@
 #include "moho/misc/CDiskWatch.h"
 #include "moho/net/CRejoinFeed.h"
 #include "moho/net/LauncherLink.h"
+#include "moho/net/NetlinkPeers.h"
 #include "moho/net/Common.h"
 #include "moho/app/BackgroundRule.h"
 #include "moho/app/BugReport.h"
@@ -77,17 +78,21 @@
 #include "moho/sim/CWldSessionLoaderImpl.h"
 #include "moho/sim/SimDriver.h"
 #include "moho/render/Backdrop.h"
+#include "moho/render/Benchmark.h"
 #include "moho/render/DynamicResolution.h"
 #include "moho/render/FrameLimiter.h"
 #include "moho/render/PerformanceHooks.h"
 #include "moho/render/RenderFeatures.h"
+#include "moho/render/font/MsdfFontRegistry.h"
 #include "moho/render/lighting/ModernLighting.h"
+#include "moho/render/lights/LightFeeds.h"
 #include "moho/render/lights/WreckGlowPatch.h"
 #include "moho/task/CTaskThread.h"
 #include "moho/terrain/water/WaterSimulation.h"
 #include "moho/ui/IUIManager.h"
 #include "moho/render/textures/UiTexturePrefetch.h"
 #include "moho/ui/UiWorldShapes.h"
+#include "netlink/Link.h"
 #include "platform/Power.h"
 #include "platform/RefreshRate.h"
 #include "platform/Window.h"
@@ -1509,7 +1514,8 @@ bool CScApp::Init()
   if (!AppInitCommonServices()) {
     return false;
   }
-  moho::LIBRARY_BringBackVault(); // Added in our engine implementation, as is the next
+  moho::LIBRARY_BringBackVault(); // Added in our engine implementation, as are the next two
+  moho::LIBRARY_BringBackSaves();
   moho::LIBRARY_MountFetchedMaps();
 
   ApplyEarlyStartupConvars(); // Added in our engine implementation
@@ -1699,6 +1705,9 @@ void CScApp::Main()
 
     curTime.Reset();
   }
+
+  // Added in our engine implementation
+  moho::REN_BenchmarkFrame(moho::WLD_GetActiveSession() != nullptr, isMinimized != 0, frameSeconds);
 
   // Added in our engine implementation: a minute's frame and sim times in the log, for stutter reports.
   if (std::string pace = moho::PACE_Frame(moho::WLD_GetActiveSession() != nullptr, frameSeconds); !pace.empty()) {
@@ -1899,11 +1908,27 @@ void CScApp::Destroy()
   moho::ONLINE_Shutdown(); // Added in our engine implementation (in-game launcher), before launcher link goes
   moho::SIMULATE_Stop();   // Added in our engine implementation (issue #720): this PC's simulating program ends too
   moho::LAUNCHLINK_Shutdown();
+  moho::NETLINK_EndLibrary();          // Added in our engine implementation (issue #916)
   moho::STEAM_Stop();                  // Added in our engine implementation (issue #560)
   moho::ui_texture_prefetch::OnExit(); // Added in our engine implementation (ui_TexturePrefetch)
   moho::UI_Exit();
   moho::GetWldSessionLoader()->Finalize();
   moho::DestroyMovieManagerSingleton();
+  // Added in our engine implementation (issue #913): no thread of the game's own is at work when the static objects go.
+  // These use the device; the compile of an effect takes seconds, for which no window should stand still.
+  if (moho::lights::EffectsCompileInBackground()) {
+    for (WSupComFrame* const window : {supcomFrame, frame}) {
+      if (window != nullptr) {
+        (void)window->Show(false);
+      }
+    }
+  }
+  moho::lights::StopLightThreads();
+  moho::MSDF_ShutdownFontRegistry();
+#if SCFA_SERVER_MODE
+  scfa::remote::StopServerSessionThreads(); // after the lobby and the game, which use its link
+#endif
+  scfa::netlink::StopDelayedSends();
   moho::D3D_Exit();
   moho::WIN_SetMainWindow(nullptr);
   moho::ren_Viewport = nullptr;
@@ -1919,6 +1944,12 @@ void CScApp::Destroy()
   }
 
   ::ClipCursor(nullptr);
+
+  // Added in our engine implementation (issue #913): what may wait for the network or an estimate, without a window.
+  if (moho::gStopSpeedPredictions != nullptr) {
+    moho::gStopSpeedPredictions();
+  }
+  moho::ONLINE_JoinThreads();
 }
 
 namespace

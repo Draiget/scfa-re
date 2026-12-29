@@ -81,21 +81,22 @@ unset(ENV{PARITY_RUN})
 # A nightly: what came since the nightly before it.
 set(ENV{TAG} 2019.11.016-nightly)
 unset(ENV{RELEASE})
-expect("a nightly" 0 "1 player notes since 2019\\.11\\.015-nightly.*1 commits since 2019\\.11\\.015-nightly, 1 listed"
+expect("a nightly" 0 "1 player notes since 2019\\.11\\.015-nightly.*1 commits since 2019\\.11\\.015-nightly"
   notes zips notes.md player-notes.md)
 expect_in(player-notes.md "## scfa-re 2019.11.016-nightly\n\n- The fourth.\n")
 expect_in(notes.md "A nightly build of master"
   "## What changed since 2019.11.015-nightly\n\n### Gameplay\n\n- ![Changed]"
-  "One\; two \"three\" $x \\y.\n" "## Changes since 2019.11.015-nightly (1)\n\n- fix(sim): four (#4) (")
+  "\n[All commits since 2019.11.015-nightly (1)](https://github.com/Draiget/scfa-re/compare/2019.11.015-nightly...2019.11.016-nightly)\n\n## Checks\n"
+  "One\; two \"three\" $x \\y.\n")
 
 # A release: its list goes back to the release before it, and that of the commits to the nightly.
 set(ENV{TAG} 2019.11.016)
 set(ENV{RELEASE} true)
 expect("a release" 0 "1 commits since" notes zips notes.md player-notes.md)
 expect_in(notes.md "Release 2019.11.016, built" "## What changed since 2019.11.014\n\n### Gameplay\n" "Only in our copy"
-  "## Changes since 2019.11.015-nightly (1)\n")
+  " · [All commits since 2019.11.015-nightly (1)](")
 set(ENV{PREVIOUS} 2019.11.014)
-expect("a release after a release" 0 "2 commits since 2019\\.11\\.014, 2 listed" notes zips notes.md player-notes.md)
+expect("a release after a release" 0 "2 commits since 2019\\.11\\.014" notes zips notes.md player-notes.md)
 expect_in(player-notes.md "- Only in our copy of FAF's Lua.\n- The fourth.\n") # the oldest first
 
 # The draft for FAF goes back to the last release that went there, with each letter as it was written.
@@ -122,6 +123,22 @@ if(NOT CMAKE_HOST_WIN32) # CMake starts no script by its name there
   expect("a release that GitHub knows" 0 "1 notes for FAF since 2019\\.11\\.014"
     faf-draft sha=HEAD tag=2019.11.016 out=asked.md)
 endif()
+
+# A release made beside master, with its changelog alone on top of a commit of master, is behind the commits after that
+# one. The commit it was made from is not after it, and neither is the release itself.
+git(branch master-goes-on)
+commit(tools/release/faf/2019.11.017.md "docs(changelog): 2019.11.017")
+git(tag 2019.11.017)
+git(switch -q master-goes-on)
+expect("the commit under a release" 0 "2 notes for FAF since 2019\\.11\\.013|1 notes for FAF since 2019\\.11\\.014"
+  faf-draft sha=HEAD tag=2019.11.018 out=under.md)
+commit(five "feat(ui): five\n\nPlayer-Note: The fifth.")
+file(MAKE_DIRECTORY "${WORK}/tools/release/faf")
+commit(tools/release/faf/2019.11.017.md "docs(changelog): 2019.11.017 on master")
+expect("after a release beside master" 0 "1 notes for FAF since 2019\\.11\\.017"
+  faf-draft sha=HEAD tag=2019.11.018 out=after.md)
+expect("the release beside master itself" 0 "notes for FAF since 2019\\.11\\.017"
+  faf-draft sha=2019.11.017 tag=2019.11.018 out=itself.md)
 
 expect("the files for FAF" 0 "faf-notes\\.json: 1 summary and 1 listed notes for FAF"
   faf-notes tag=2019.11.016 in=draft.md out=zips/faf-notes.json markdown=zips/faf-notes.md)

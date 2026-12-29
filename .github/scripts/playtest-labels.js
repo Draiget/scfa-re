@@ -8,6 +8,7 @@
 const { KNOWN, syncLabels } = require('./pr-labels.js');
 
 // The question, then the label of each answer; null: none.
+/** @type {Record<string, Record<string, string | null>>} */
 const ANSWERS = {
   'What kind of problem is it?': {
     Desync: 'parity: desync',
@@ -18,9 +19,12 @@ const ANSWERS = {
   },
   'Which build is it?': { '64-bit (x64)': 'arch: x64', '32-bit (x86)': 'arch: x86', "I can't tell": null },
 };
-const DECIDED = new Set(Object.values(ANSWERS).flatMap((labels) => Object.values(labels)).filter(Boolean));
+const DECIDED = new Set(Object.values(ANSWERS).flatMap((labels) => Object.values(labels)).filter((label) => label !== null));
 
-/** The labels for the text of a report, or null when it wasn't made with the form. */
+/**
+ * The labels for the text of a report, or null when it wasn't made with the form.
+ * @param {string | null | undefined} body
+ */
 function wantedLabels(body) {
   // GitHub writes each question as a heading, with the answer below it.
   const lines = (body ?? '').split(/\r?\n/).map((line) => line.trim());
@@ -29,13 +33,15 @@ function wantedLabels(body) {
     const at = lines.indexOf(`### ${question}`);
     if (at < 0) return null;
     const answer = lines.slice(at + 1).find((line) => line !== '');
-    if (Object.hasOwn(labels, answer ?? '') && labels[answer]) want.add(labels[answer]);
+    const label = answer !== undefined && Object.hasOwn(labels, answer) ? labels[answer] : null;
+    if (label) want.add(label);
   }
   return want;
 }
 
-module.exports = async ({ github, context, core }) => {
-  const repo = { owner: context.repo.owner, repo: context.repo.repo };
+/** @param {Run<IssueContext>} run */
+async function run({ github, context, core }) {
+  const { repo } = context;
   const number = context.payload.issue.number;
   // Read again: the event can be older than the latest edit.
   const { data: issue } = await github.rest.issues.get({ ...repo, issue_number: number });
@@ -45,7 +51,8 @@ module.exports = async ({ github, context, core }) => {
     return;
   }
   await syncLabels({ github, core, repo, number, want, decide: DECIDED });
-};
+}
+module.exports = run;
 
 async function test() {
   const fs = require('fs');
@@ -61,7 +68,12 @@ async function test() {
   }
   for (const name of [...DECIDED, 'bug']) assert(KNOWN.has(name), `"${name}" is not in .github/labels.json`);
 
+  /**
+   * @param {string} kind
+   * @param {string} build
+   */
   const report = (kind, build) => `### What kind of problem is it?\n\n${kind}\n\n### What happened?\n\nVisual\n\n### Which build is it?\n\n${build}\n\n### Other files\n\n_No response_`;
+  /** @param {string | null} body */
   const labels = (body) => { const want = wantedLabels(body); return want && [...want]; };
   assert.deepStrictEqual(labels(report('Desync', '64-bit (x64)')), ['parity: desync', 'arch: x64']);
   assert.deepStrictEqual(labels(report('Crash or freeze', '32-bit (x86)').replaceAll('\n', '\r\n')), ['crash', 'arch: x86']);
@@ -71,7 +83,9 @@ async function test() {
   assert.strictEqual(labels(null), null);
 
   // A whole run: the kind was changed from a crash to a desync, and a maintainer had removed the build's label.
-  const run = async (body) => {
+  /** @param {string} body */
+  const changesOf = async (body) => {
+    /** @type {string[]} */
     const changes = [];
     const issues = {
       get: async () => ({ data: { body } }),
@@ -80,15 +94,18 @@ async function test() {
         { event: 'labeled', label: { name: 'crash' }, actor: { type: 'Bot' } },
         { event: 'unlabeled', label: { name: 'arch: x64' }, actor: { type: 'User', login: 'someone' } },
       ],
+      /** @param {{ issue_number: number, labels: string[] }} ask */
       addLabels: async ({ issue_number: number, labels: names }) => changes.push(`${number} + ${names}`),
+      /** @param {{ issue_number: number, name: string }} ask */
       removeLabel: async ({ issue_number: number, name }) => changes.push(`${number} - ${name}`),
     };
     const context = { repo: { owner: 'o', repo: 'r' }, payload: { issue: { number: 7, body: 'old' } } };
-    await module.exports({ github: { rest: { issues }, paginate: async (list) => list }, context, core: { info() {} } });
+    const standIn = { github: { rest: { issues }, paginate: async (/** @type {unknown[]} */ list) => list }, context, core: { info() {} } };
+    await run(/** @type {any} */ (standIn));
     return changes;
   };
-  assert.deepStrictEqual(await run(report('Desync', '64-bit (x64)')), ['7 + parity: desync', '7 - crash']);
-  assert.deepStrictEqual(await run('Written without the form'), []);
+  assert.deepStrictEqual(await changesOf(report('Desync', '64-bit (x64)')), ['7 + parity: desync', '7 - crash']);
+  assert.deepStrictEqual(await changesOf('Written without the form'), []);
   console.log('playtest-labels.js: the form and the labels fit');
 }
 

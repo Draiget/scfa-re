@@ -326,7 +326,9 @@ namespace moho::lights
       const bool isLight = particle.mTypeTag.view() == std::string_view("TLight");
       const int blend = static_cast<int>(particle.mBlendMode);
       const bool census = CensusEnabled();
-      const bool additive = blend == 3 || blend == 4;
+      // 2 adds the sprite to what is darker than it and takes from what is brighter: disruptor and quantum shots glow
+      // by it over the dark
+      const bool additive = blend >= 2 && blend <= 4;
       const bool alphaBlend =
         blend == 0; // a flame drawn with alpha blending lights when its ramp is hot, see FillColour
       if (!isLight && !additive && !alphaBlend && !census) {
