@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2026-12-29 · up to [`b692e3a`](https://github.com/Draiget/scfa-re/commit/b692e3ab9f30df173ffeaf52137e035f1292ae97) · changes since [2026.12.006](2026.12.006.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.006...master)
+On master, in no release yet. Last change 2026-12-29 · up to [`6ff31b1`](https://github.com/Draiget/scfa-re/commit/6ff31b139e3a19bdec9f3713c541ddd49692981d) · changes since [2026.12.006](2026.12.006.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.006...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 8 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 8 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 16
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 8 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 13 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 16
 
 ## Speed
 
@@ -16,6 +16,11 @@ On master, in no release yet. Last change 2026-12-29 · up to [`b692e3a`](https:
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Dynamic Lights cost next to nothing while no light is in view, and less in battle on slower cards. <a href="https://github.com/Draiget/scfa-re/commit/7b2869075" title="Commit 7b28690"><img src="badges/commit.svg" alt="commit 7b28690" height="14" align="absmiddle"></a>
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> On a PC with a full processor, the picture stutters less while craters are sorted. <a href="https://github.com/Draiget/scfa-re/commit/7107cdabd" title="Commit 7107cda"><img src="badges/commit.svg" alt="commit 7107cda" height="14" align="absmiddle"></a>
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> The 32-bit Windows game needs about a tenth less processor time to calculate a battle. <a href="https://github.com/Draiget/scfa-re/commit/b692e3ab9" title="Commit b692e3a"><img src="badges/commit.svg" alt="commit b692e3a" height="14" align="absmiddle"></a>
+- <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Fog and haze cost a little less on graphics cards with ray tracing and look the same. <a href="https://github.com/Draiget/scfa-re/commit/aa70a6572" title="Commit aa70a65"><img src="badges/commit.svg" alt="commit aa70a65" height="14" align="absmiddle"></a>
+- <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Clouds and their shadows cost less graphics card time. <a href="https://github.com/Draiget/scfa-re/commit/d3f802fdc" title="Commit d3f802f"><img src="badges/commit.svg" alt="commit d3f802f" height="14" align="absmiddle"></a>
+- <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Views with clouds in the sky cost a little less graphics card time. <a href="https://github.com/Draiget/scfa-re/commit/d176fef75" title="Commit d176fef"><img src="badges/commit.svg" alt="commit d176fef" height="14" align="absmiddle"></a>
+- <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Deep water costs less on slower graphics cards while no ship or unit is in it. <a href="https://github.com/Draiget/scfa-re/commit/aac50136c" title="Commit aac5013"><img src="badges/commit.svg" alt="commit aac5013" height="14" align="absmiddle"></a>
+- <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Smoothing edges with FXAA costs a little less on slower graphics cards and looks the same. <a href="https://github.com/Draiget/scfa-re/commit/6ff31b139" title="Commit 6ff31b1"><img src="badges/commit.svg" alt="commit 6ff31b1" height="14" align="absmiddle"></a>
 
 ## Gameplay
 

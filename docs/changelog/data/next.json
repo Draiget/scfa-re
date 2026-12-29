@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-29",
   "previous": "2026.12.006",
-  "commit": "b692e3ab9f30df173ffeaf52137e035f1292ae97",
+  "commit": "6ff31b139e3a19bdec9f3713c541ddd49692981d",
   "areas": [
     {
       "name": "Speed",
@@ -61,6 +61,41 @@
           "text": "The 32-bit Windows game needs about a tenth less processor time to calculate a battle.",
           "commits": [
             "b692e3ab9"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Fog and haze cost a little less on graphics cards with ray tracing and look the same.",
+          "commits": [
+            "aa70a6572"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Clouds and their shadows cost less graphics card time.",
+          "commits": [
+            "d3f802fdc"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Views with clouds in the sky cost a little less graphics card time.",
+          "commits": [
+            "d176fef75"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Deep water costs less on slower graphics cards while no ship or unit is in it.",
+          "commits": [
+            "aac50136c"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Smoothing edges with FXAA costs a little less on slower graphics cards and looks the same.",
+          "commits": [
+            "6ff31b139"
           ]
         }
       ]
