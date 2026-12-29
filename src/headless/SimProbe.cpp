@@ -528,13 +528,13 @@ namespace
     const moho::ReplayLocalClientNameHook clientName = std::exchange(moho::sReplayLocalClientName, nullptr);
     const moho::SimCreatedRenderHook simCreated = std::exchange(moho::sSimCreatedRenderHook, nullptr);
 #if SCFA_ARCH_64BIT
-    // The sim's block free list is game state: the next game in this process must find it as its peers do, not
-    // holding the probe's blocks. The probe's sim starts from an empty list; what it leaves is freed.
-    std::vector<void*> freeBlocks = moho::SimBlockLane::TakeFreeBlocks();
+    // The sim's list of numbers is game state: the next game in this process must find it as its peers do, not
+    // holding the probe's numbers. The probe's sim starts from an empty list; what it leaves is dropped.
+    std::vector<moho::SimBlockLane::Number> freeNumbers = moho::SimBlockLane::TakeFreeNumbers();
 #endif
     const scfa::headless::SReplayResult result = scfa::headless::RunReplay(options);
 #if SCFA_ARCH_64BIT
-    moho::SimBlockLane::SetFreeBlocks(std::move(freeBlocks));
+    moho::SimBlockLane::SetFreeNumbers(std::move(freeNumbers));
 #endif
     moho::sReplayLocalClientName = clientName;
     moho::sSimCreatedRenderHook = simCreated;

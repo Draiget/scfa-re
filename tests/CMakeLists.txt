@@ -719,6 +719,13 @@ set_target_properties(scfa_default_skeleton_archive_tests PROPERTIES FOLDER "Tes
 add_test(NAME default_skeleton_archive COMMAND scfa_default_skeleton_archive_tests)
 set_tests_properties(default_skeleton_archive PROPERTIES LABELS "Sim")
 
+# Added in our engine implementation: which formation counts as the one a unit remembers never depends on a thread.
+add_executable(scfa_sim_block_lane_tests EXCLUDE_FROM_ALL sim/SimBlockLaneTests.cpp)
+target_link_libraries(scfa_sim_block_lane_tests PRIVATE scfa_engine gtest_main)
+set_target_properties(scfa_sim_block_lane_tests PROPERTIES FOLDER "Tests/Sim")
+add_test(NAME sim_block_lane COMMAND scfa_sim_block_lane_tests)
+set_tests_properties(sim_block_lane PROPERTIES LABELS "Sim")
+
 # Added in our engine implementation: a pose update reuses the pose it retired earlier once the client let go of it
 # (sim_PoseSpare).
 add_executable(scfa_pose_spare_tests EXCLUDE_FROM_ALL sim/PoseSpareTests.cpp)

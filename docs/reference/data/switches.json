@@ -1859,7 +1859,7 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "next game",
-   "text": "The sim's Lua state (core and sim bindings, then the rules' blueprints) is built on a helper thread once the session's own copy is done, alongside `SessionInit.lua` and the map load, and `Sim::Sim` takes it instead of building it; the sim is bound to it afterwards (the bindings do not read it). A state no sim takes is dropped with its rules. On x64 a game that starts with blocks left on the sim's free list (`SimBlockLane`) by an earlier game in the same process builds the state on the sim thread as before, as a table array sized there can pass one of them."
+   "text": "The sim's Lua state (core and sim bindings, then the rules' blueprints) is built on a helper thread once the session's own copy is done, alongside `SessionInit.lua` and the map load, and `Sim::Sim` takes it instead of building it; the sim is bound to it afterwards (the bindings do not read it). A state no sim takes is dropped with its rules."
   },
   {
    "names": [
@@ -2315,7 +2315,7 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "live",
-   "text": "A unit's bone pose update (its manipulators) runs on sim workers when every enabled manipulator is Rotate, Slide, Slave, Animation or Storage, none has a Lua waiter and the pose does not have exactly 11 bones (those allocate in the sim's order, see Reused addresses in [Retail replay parity](../development/RETAIL_REPLAY_PARITY.md)); the inputs those read from the unit and its army (orientation, velocity, being built, storage) are copied when the job is queued. A reader of the pose waits for that unit's job; any engine call from Lua waits for all of them, a Lua collection and the end of task stage A close the batch. Other units update on the sim thread in their usual place (needs `sim_Workers` > 0)"
+   "text": "A unit's bone pose update (its manipulators) runs on sim workers when every enabled manipulator is Rotate, Slide, Slave, Animation or Storage, none has a Lua waiter and the pose does not have exactly 11 bones (each takes a number, on x86 memory, in the sim's order, see Reused addresses in [Retail replay parity](../development/RETAIL_REPLAY_PARITY.md)); the inputs those read from the unit and its army (orientation, velocity, being built, storage) are copied when the job is queued. A reader of the pose waits for that unit's job; any engine call from Lua waits for all of them, a Lua collection and the end of task stage A close the batch. Other units update on the sim thread in their usual place (needs `sim_Workers` > 0)"
   },
   {
    "names": [
@@ -11188,7 +11188,7 @@
    "default": "off",
    "startup": "",
    "applies": "",
-   "text": "Headless leaves out what only a client reads: a model's vertices and indices once its bounds and skeleton are computed (`RScmResource::DropGeometry`), the blueprint copy in the session's Lua state, the rules' own blueprint tables once the sim has its copy, every file read from an archive (`CZipFile::SetKeepEntryData`; it is read again when asked again), everything an effect does but run out its lifetime (`EFFECT_SetLifetimeOnly`: no particles, no curves, no position history on the entity it follows), the mesh and pose handles the sync blocks and recon records keep for a client (`POSE_SetKeepClientHandles`; those of 11-bone poses stay, as when those are freed is sim state), and the decoding of Lua `Sync` tables that cannot name `GameEnded`. This keeps them all, to compare memory or results. The game always keeps them."
+   "text": "Headless leaves out what only a client reads: a model's vertices and indices once its bounds and skeleton are computed (`RScmResource::DropGeometry`), the blueprint copy in the session's Lua state, the rules' own blueprint tables once the sim has its copy, every file read from an archive (`CZipFile::SetKeepEntryData`; it is read again when asked again), everything an effect does but run out its lifetime (`EFFECT_SetLifetimeOnly`: no particles, no curves, no position history on the entity it follows), the mesh and pose handles the sync blocks and recon records keep for a client (`POSE_SetKeepClientHandles`; those of 11-bone poses stay, as on x86 when those are freed is sim state), and the decoding of Lua `Sync` tables that cannot name `GameEnded`. This keeps them all, to compare memory or results. The game always keeps them."
   },
   {
    "names": [

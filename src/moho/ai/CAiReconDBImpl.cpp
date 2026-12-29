@@ -464,7 +464,7 @@ namespace moho
   /// Added in our engine implementation: the game client reads one army's recon records, the focus army's
   /// (`ReconBlip::SyncInterface`), so only those keep their units' pose handles. Every other army's record takes a
   /// pose handle only for the poses every build holds (11 bones, `POSE_HoldClientHandles`), whose frees decide later
-  /// blocks; the others' handles would only be counted up and down each step for a record nobody reads.
+  /// addresses on x86; the others' handles would only be counted up and down each step for a record nobody reads.
   bool sim_ReconPosesFocusOnly = true;
   TConVar<bool> gTConVar_sim_ReconPosesFocusOnly(
     "sim_ReconPosesFocusOnly",
@@ -1603,7 +1603,7 @@ void CAiReconDBImpl::ApplyRefreshFixups(
 {
   if (fixups.mByBlip) {
     fixups.mByBlip = false;
-    // Only a binary-lane pose's place in the order is visible (the lane's next block): those go last, in map order.
+    // Poses of 11 bones go last, in map order.
     static std::vector<SRefreshFixups::SReleasedHandles*> sInOrder;
     sInOrder.clear();
     const std::size_t chunks = (RefreshWalk().size() + SRefreshFixups::kChunk - 1u) / SRefreshFixups::kChunk;

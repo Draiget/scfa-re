@@ -34,7 +34,7 @@ namespace moho
   void POSE_SetKeepClientHandles(bool keep) noexcept;
   /**
    * Whether `actor`'s poses are held for a client. Those of 11 bones always are, as each update
-   * has to take a new block from `SimBlockLane`, which decides the block the next formation gets.
+   * has to take a number from `SimBlockLane`, which decides the number the next formation gets.
    */
   [[nodiscard]] bool POSE_HoldClientHandles(const CAniActor& actor) noexcept;
   /** The mesh handles of the recon records, which no sim code reads. */

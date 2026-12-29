@@ -30,6 +30,7 @@
 #include "moho/lua/CScrLuaObjectFactory.h"
 #include "moho/misc/WeakPtr.h"
 #include "moho/math/Vector3.h"
+#include "moho/sim/SimBlockLane.h"
 
 namespace moho
 {
@@ -183,7 +184,36 @@ namespace moho
     // `moho/unit/core/SInfoCacheReflection.cpp`.
     static scfa::RType* sType;
 
+    /// The formation the unit had at its last refresh, to be compared with another unit's; empty for none. On x64 the
+    /// pointer does not tell: a game that was loaded has none for a formation freed since (SimBlockLane).
+    [[nodiscard]] auto FormationKey() const noexcept
+    {
+#if SCFA_ARCH_64BIT
+      return mFormationNumber;
+#else
+      return mFormationLayer;
+#endif
+    }
+
+    /// Whether the unit had a formation at its last refresh.
+    [[nodiscard]] bool HasFormation() const noexcept
+    {
+      return FormationKey() != decltype(FormationKey()){};
+    }
+
+#if SCFA_ARCH_64BIT
+    /// Whether `mFormationLayer` can be read: a formation can be freed before the unit's next refresh.
+    [[nodiscard]] bool FormationIsAlive() const noexcept
+    {
+      return mFormationLayer != nullptr && SimBlockLane::NumberOf(mFormationLayer) == mFormationNumber;
+    }
+#endif
+
     CFormationInstance* mFormationLayer;
+#if SCFA_ARCH_64BIT
+    /// Added in our engine implementation: `mFormationLayer`'s number in SimBlockLane, 0 without a formation.
+    std::uint64_t mFormationNumber = 0u;
+#endif
     WeakPtr<Unit> mFormationLeadRef;
     float mFormationTopSpeed;
     float mFormationDistanceMetric;
@@ -1184,8 +1214,8 @@ namespace moho
     IFormationInstance* GetFormation() const;
 
     /**
-     * Returns true when both units are not attacking and share the same
-     * non-null formation-layer pointer in `SInfoCache`.
+     * Returns true when both units are not attacking and share a formation
+     * (`SInfoCache::FormationKey`).
      */
     [[nodiscard]]
     bool IsSameFormationLayerWith(const Unit* other) const;

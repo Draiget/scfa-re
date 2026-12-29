@@ -623,7 +623,7 @@ namespace moho
     // Added in our engine implementation (sim_PoseSteadySkip): when this update would give the pose the last one
     // gave, and the prior pose already holds that pose too, the swap, the copy, the reset and the manipulators
     // would leave every pose, manipulator and weapon field as it is: none of it runs. Not for an 11-bone pose
-    // (each update has to take a new block from SimBlockLane), nor while a tool's hook watches every update.
+    // (each update has to take a number from SimBlockLane), nor while a tool's hook watches every update.
     const bool trackSteady = sim_PoseSteadySkip && !mPoseInBinaryLane;
     const bool steady = trackSteady && IsSteadyPoseStep(worldTransform);
     if (steady && mPriorPoseMatches && gAniBoneWriteHook == nullptr && gAniPoseUpdatedHook == nullptr) {

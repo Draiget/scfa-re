@@ -297,12 +297,11 @@ namespace
       return false;
     }
 
-    const CFormationInstance* const firstFormation = first.mInfoCache.mFormationLayer;
-    if (!firstFormation) {
+    if (!first.mInfoCache.HasFormation()) {
       return false;
     }
 
-    return firstFormation == second.mInfoCache.mFormationLayer;
+    return first.mInfoCache.FormationKey() == second.mInfoCache.FormationKey();
   }
 
   [[nodiscard]] moho::math::Vector3f ResolvePathProbePosition(

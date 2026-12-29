@@ -202,16 +202,7 @@ namespace moho
     {
 #if SCFA_ARCH_64BIT
       if (count == kBinaryLaneBones) {
-        static_assert(sizeof(CAniPoseBone) * kBinaryLaneBones <= SimBlockLane::kBlockBytes);
-        void* const block = SimBlockLane::Allocate();
-        if (block == nullptr) {
-          throw std::bad_alloc();
-        }
-        auto* const bones = static_cast<CAniPoseBone*>(block);
-        for (std::size_t i = 0; i < count; ++i) {
-          ::new (static_cast<void*>(bones + i)) CAniPoseBone;
-        }
-        return bones;
+        SimBlockLane::Skip(); // it takes the number the next formation would get
       }
 #endif
       return new CAniPoseBone[count];
@@ -256,12 +247,6 @@ namespace moho
     /// Frees the heap buffer `mBegin` points at, by way of the capacity it was allocated with.
     void FreeHeapBones() noexcept
     {
-#if SCFA_ARCH_64BIT
-      if (capacity() == kBinaryLaneBones) {
-        ::operator delete(mBegin);
-        return;
-      }
-#endif
       delete[] mBegin;
     }
 

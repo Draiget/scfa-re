@@ -400,7 +400,7 @@ void CDecalBuffer::CleanupTick()
     expired.swap(first->second);
     mStartTickBuckets.erase(first);
 #if SCFA_ARCH_64BIT
-    // The set is sorted by pointer, and each release can grow the id set's words, whose storage takes blocks
+    // The set is sorted by pointer, and each release can grow the id set's words, whose storage takes numbers
     // (`SimBlockLane`).
     std::vector<CDecalHandle*> ordered(expired.begin(), expired.end());
     std::sort(ordered.begin(), ordered.end(), [](const CDecalHandle* const lhs, const CDecalHandle* const rhs) {
