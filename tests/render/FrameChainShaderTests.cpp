@@ -5,7 +5,7 @@
 // compared. ren_SkySimRows, ren_CloudsSkipEmpty, ren_CloudsQuads, ren_AtmospherePack, ren_AtmosphereQuads,
 // ren_AtmosphereSunTiles, ren_HdrUiCut, ren_HdrUiRect, ren_OutputDirect, ren_TaaTiles, ren_WeatherSurfaceTiles,
 // ren_WeatherSnowQuads, ren_GrassCullView, ren_GrassCarpetFar, ren_GrassDecalCopies, ren_GrassFrameDirect,
-// ren_ShadingRate, and what ren_AoProbe measures with.
+// ren_ShadingRate, ren_FxaaQuads, and what ren_AoProbe measures with.
 
 #define NOMINMAX
 #include <d3d11.h>
@@ -599,6 +599,34 @@ namespace
     TheGpu().Dispatch(kSky, "NoiseCellsCS", make, 128, 128, 16U);
     return noise;
   }
+
+  // --- views of a target ---------------------------------------------------------------------------------------------
+
+  /** A view in the target: where it starts and how large it is. */
+  struct PostView
+  {
+    int left, top, width, height;
+  };
+
+  /** The largest difference of two pictures over the whole target, in steps of 255. */
+  [[nodiscard]] float StepsApart(
+    const std::vector<Colour>& a,
+    const std::vector<Colour>& b
+  )
+  {
+    if (a.size() != b.size() || a.empty()) {
+      return 1.0e9f;
+    }
+    float worst = 0.0f;
+    for (std::size_t i = 0; i < a.size(); ++i) {
+      worst = std::max(worst, Difference(a[i], b[i]));
+    }
+    return worst * 255.0f;
+  }
+
+  // A whole window (even origin), a view of a split screen at an odd place, one at an even place with odd sides.
+  constexpr PostView kPostViews[] =
+    {{0, 0, kTargetWidth, kTargetHeight}, {kLeft, kTop, kWidth, kHeight}, {6, 4, 201, 97}};
 } // namespace
 
 // Under the sky's rows the shader gives exactly the black that is filled there, and some of the view lies there.
@@ -3144,5 +3172,70 @@ TEST(
     ASSERT_NEAR(single[i].y, kernel[i].y, 1.0e-3f) << i;
     ASSERT_NEAR(single[kPoints + 2U * i].x, kernel[kPoints + 2U * i].x, 1.0e-3f) << i;
     ASSERT_EQ(single[kPoints + 2U * i + 1U].y, single[i].y) << i;
+  }
+}
+
+// ren_FxaaQuads: a block's four pixels sharing the reads that look for an edge smooth the picture as if each did all of
+// them, over soft shapes, over noise around the least contrast that counts, and over sharp shapes full of ties.
+TEST(
+  FrameChainShaderTests,
+  FxaaInBlocksIsFxaaPixelByPixel
+)
+{
+  ASSERT_NE(TheGpu().device, nullptr);
+  std::vector<Colour> faint = MakePicture(6U);
+  std::vector<Colour> sharp = faint;
+  for (int y = 0; y < kTargetHeight; ++y) {
+    for (int x = 0; x < kTargetWidth; ++x) {
+      const auto at = static_cast<std::size_t>(y * kTargetWidth + x);
+      const float grain = 0.45f + 0.11f * Noise(static_cast<std::uint32_t>(at) + 77U);
+      faint[at] = {grain, grain, grain, faint[at].a};
+      const bool lit = (x + y / 3) % 17 < 6 || (x - 60) * (x - 60) + (y - 50) * (y - 50) < 900 || (x ^ y) % 13 == 0;
+      sharp[at] = lit ? Colour{1.0f, 0.8f, 0.2f, 0.4f} : Colour{0.1f, 0.2f, 0.3f, 0.0f};
+    }
+  }
+  const std::string plain = moho::kFxaaShaderSource;
+  const std::string blocks = std::string("#define FXAA_QUADS 1\n") + moho::kQuadShareShaderHelpers + plain;
+  const std::pair<const char*, std::vector<Colour>> pictures[] = {
+    {"soft", Rounded(MakePicture(5U))}, {"faint", Rounded(faint)}, {"sharp", Rounded(sharp)}
+  };
+  for (const auto& [name, picture] : pictures) {
+    const ComPtr<ID3D11ShaderResourceView> read =
+      TheGpu().MakeTexture(DXGI_FORMAT_R32G32B32A32_FLOAT, sizeof(Colour), picture.data());
+    for (const PostView& view : kPostViews) {
+      if (!moho::QuadsShareSamples(view.left, view.top, 2, 0, 0)) {
+        continue; // such a view keeps the plain pass
+      }
+      Bindings bindings;
+      bindings.left = view.left;
+      bindings.top = view.top;
+      bindings.reads[4] = read.Get();
+      Append(bindings.constants, {1.0f / kTargetWidth, 1.0f / kTargetHeight, kTargetWidth, kTargetHeight});
+      const auto draw = [&](const std::string& source) {
+        return TheGpu().Draw(source, "FxaaVS", "FxaaPS", bindings, picture, Blend::None, 0, view.height, 0, view.width);
+      };
+      const std::vector<Colour> each = draw(plain);
+      const std::vector<Colour> shared = draw(blocks);
+      ASSERT_EQ(each.size(), picture.size());
+      ASSERT_EQ(shared.size(), picture.size());
+      std::size_t smoothed = 0U;
+      std::size_t apart = 0U;
+      for (std::size_t i = 0; i < each.size(); ++i) {
+        smoothed += Difference(each[i], picture[i]) > 0.5f / 255.0f ? 1U : 0U;
+        apart += Difference(each[i], shared[i]) > 0.5f / 255.0f ? 1U : 0U;
+      }
+      std::printf(
+        "%s, view at %d %d: %zu of %zu pixels smoothed, largest difference %.4f steps, %zu pixels over half a step\n",
+        name,
+        view.left,
+        view.top,
+        smoothed,
+        static_cast<std::size_t>(view.width) * static_cast<std::size_t>(view.height),
+        StepsApart(shared, each),
+        apart
+      );
+      EXPECT_GT(smoothed, 1000U) << name;
+      EXPECT_LT(StepsApart(shared, each), 1.0f) << name << " at " << view.left;
+    }
   }
 }

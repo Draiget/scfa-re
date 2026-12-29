@@ -4271,6 +4271,19 @@
   },
   {
    "names": [
+    "ren_FxaaQuads"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1 (0 on Android)",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "FXAA (`ren_Fxaa` 1): a pixel is compared with the four beside it, and most lie at no edge and are done. 1: each pixel of a block of 2x2 reads itself and the two outside the block, and has the other two from its neighbours; 0 each reads all five. Pixels at an edge read those two after all. The picture is the same; a view that starts at an odd pixel takes the old way",
+   "group": "Sharpness and frame rate"
+  },
+  {
+   "names": [
     "ren_RenderScale"
    ],
    "kind": "console variable",
