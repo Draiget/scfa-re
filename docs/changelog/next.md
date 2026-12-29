@@ -2,7 +2,7 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2026-12-29 · up to [`924973e`](https://github.com/Draiget/scfa-re/commit/924973ebe559c8ca5f44a14595153f6cac853039) · changes since [2026.12.006](2026.12.006.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.006...master)
+On master, in no release yet. Last change 2026-12-29 · up to [`f15e679`](https://github.com/Draiget/scfa-re/commit/f15e679cdaec5c53bcdc2541b912dc226e8ae080) · changes since [2026.12.006](2026.12.006.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.006...master)
 
 <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 11 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 28 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 19
 
