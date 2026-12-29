@@ -614,6 +614,7 @@ namespace
     }
     const fa::string& failureReason = begun.error();
     scfa::Warnf("REJOIN: refused: %s", failureReason.c_str());
+    moho::LAUNCHLINK_ReportRejoinFailed(true, failureReason);
     moho::WIN_OkBox("Ack!", scfa::STR_Printf("Unable to rejoin the game.\n\n%s", failureReason.c_str()).c_str());
     if (moho::CFG_LegacyGpgNetAllowed() && gShellApp != nullptr) {
       gShellApp->ExitMainLoop(); // back to the FAF client, which gives the match up
@@ -1928,9 +1929,10 @@ void CScApp::Main()
       scfa::Warnf("REJOIN: refused: %s", failureReason.c_str());
       moho::UI_UpdateRejoinScreen("", -1.0f);
       if (!moho::PEERRETURN_SetupFailed(failureReason.c_str())) {
+        moho::LAUNCHLINK_ReportRejoinFailed(moho::REJOIN_SeatRefused(), failureReason);
         moho::WIN_OkBox("Ack!", scfa::STR_Printf("Unable to rejoin the game.\n\n%s", failureReason.c_str()).c_str());
         if (moho::CFG_LegacyGpgNetAllowed() && gShellApp != nullptr) {
-          gShellApp->ExitMainLoop(); // back to the FAF client, which gives the match up
+          gShellApp->ExitMainLoop(); // back to the FAF client, which gives the match up or tries again
         } else {
           (void)moho::UI_StartSplashScreens();
         }

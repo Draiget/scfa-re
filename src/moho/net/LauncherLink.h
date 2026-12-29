@@ -418,6 +418,12 @@ namespace moho
   void LAUNCHLINK_ReportRejoinOffer(const fa::string& localSource, const fa::string& seats, int waitSeconds);
 
   /**
+   * Added in our engine implementation (issue #275): tells the launcher that started the game with `/rejoin` that it
+   * didn't get into the match, and whether another try can't help.
+   */
+  void LAUNCHLINK_ReportRejoinFailed(bool forGood, const fa::string& reason);
+
+  /**
    * Changed in our engine implementation: creates the process-global launcher link with the in-game launcher as its
    * other end, with no socket. The legacy launch's GPGNet socket is LAUNCHLINK_AttachSocket.
    */

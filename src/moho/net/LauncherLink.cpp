@@ -360,6 +360,28 @@ void moho::LAUNCHLINK_ReportRejoinOffer(
 }
 
 /**
+ * Added in our engine implementation (issue #275).
+ */
+void moho::LAUNCHLINK_ReportRejoinFailed(
+  const bool forGood,
+  const fa::string& reason
+)
+{
+  const std::shared_ptr<CLauncherLink> active = LAUNCHLINK_GetPtr();
+  if (!active) {
+    return;
+  }
+  const SNetCommandArg forGoodArg(fa::string(forGood ? "1" : "0"));
+  const SNetCommandArg reasonArg(reason);
+  try {
+    active->WriteCommandWith2Args("RejoinFailed", &forGoodArg, &reasonArg);
+  } catch (const std::exception& exception) {
+    // The launcher has gone, or isn't connected yet: without the message it takes the failure for a final one.
+    scfa::Warnf("GPGNET: RejoinFailed wasn't sent: %s", exception.what());
+  }
+}
+
+/**
  * Creates the process-global launcher link interface. The in-game launcher, which holds the player's FAF lobby
  * connection, takes what the game sends (`toLauncher`) and hands it the lobby's messages (LAUNCHLINK_FromLauncher).
  */
