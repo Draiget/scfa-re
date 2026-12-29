@@ -16,6 +16,7 @@
 #include "moho/particles/SWorldParticle.h"
 #include "moho/resource/CParticleTexture.h"
 #include "moho/math/Vector3.h"
+#include "moho/render/d3d/ShaderVar.h"
 
 namespace moho
 {
@@ -170,6 +171,15 @@ namespace moho
    * into the caller slot, deleting the old sheet when replaced.
    */
   void RecreateBeamParticleVertexSheet(CD3DVertexSheet*& vertexSheet, CD3DVertexFormat* vertexFormat);
+
+  /**
+   * Added in our engine implementation (`ren_ParticleMerge`): selects a merged technique and hands it the draw's runs,
+   * two floats each (particlemerge::Group::table). False when the effect has no place for them.
+   */
+  bool SelectMergedParticleTechnique(const char* technique, const float* runs, std::uint32_t runCount);
+
+  /** The shader variable those go to. */
+  [[nodiscard]] ShaderVar& GetParticleMergeRunsShaderVar();
 
   /**
    * Resolves beam textures into one bucket key and appends the beam payload

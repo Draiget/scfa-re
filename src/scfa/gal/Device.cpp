@@ -469,6 +469,11 @@ namespace scfa::gal
     VertexBuffer&
   )
   {}
+  void Device::SetEffectTextureList(
+    const std::shared_ptr<Texture>*,
+    std::uint32_t
+  )
+  {}
   void Device::PrepareToRead(
     RenderTarget&
   )

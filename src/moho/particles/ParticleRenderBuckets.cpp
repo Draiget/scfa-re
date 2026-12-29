@@ -4,6 +4,7 @@
 
 #include <utility>
 #include <algorithm>
+#include <array>
 #include <bit>
 #include <cmath>
 #include <cstddef>
@@ -23,22 +24,29 @@
 #include "moho/particles/CWorldParticles.h"
 #include "moho/particles/ParticleEffectPatch.h"
 #include "moho/particles/ParticleLowRes.h"
+#include "moho/particles/ParticleMerge.h"
 #include "moho/particles/ParticleRenderWorkItem.h"
 #include "moho/particles/SWorldBeam.h"
 #include "moho/particles/SWorldParticle.h"
 #include "moho/particles/SWorldTrail.h"
 #include "moho/particles/TrailGather.h"
+#include "moho/render/EffectCover.h"
+#include "moho/render/ID3DTextureSheet.h"
 #include "moho/render/d3d/CD3DDevice.h"
+#include "moho/render/d3d/CD3DEffectTechnique.h"
+#include "moho/render/d3d/RD3DTextureResource.h"
 #include "moho/render/ID3DVertexSheet.h"
 #include "moho/render/ID3DVertexStream.h"
 #include "moho/render/ScreenCover.h"
 #include "moho/render/SParticleBuffer.h"
 #include "scfa/gal/Device.hpp"
+#include "scfa/gal/Effect.hpp"
 #include "scfa/gal/Error.hpp"
 #include "scfa/gal/VertexBuffer.hpp"
 #include "scfa/gal/VertexBufferContext.hpp"
 #include "moho/console/CConCommand.h"
 #include "scfa/gal/GpuDriven.h"
+#include "scfa/gal/PipelineDefer.h"
 #include "moho/render/GpuPathSettings.h"
 
 namespace
@@ -783,6 +791,26 @@ namespace moho
       !ParticleAdditionsDisabled();
   }
 
+  int ren_ParticleMerge = 1;
+
+  TConVar<int> gTConVar_ren_ParticleMerge(
+    "ren_ParticleMerge",
+    "Draw gathered particle buckets (ren_ParticleBatch) that follow one another and blend alike with one instanced "
+    "draw, which looks each bucket's textures up in a list: the same particles in the same order. 1 (the default) with "
+    "Direct3D 12, 0 never. 2 is as 1, with a count of buckets and draws in the log now and then. Turning it on in a "
+    "game builds the particle effect anew, with the shaders for it.",
+    &ren_ParticleMerge
+  );
+
+  bool ParticleMergeWanted()
+  {
+    if (ren_ParticleMerge <= 0 || ParticleAdditionsDisabled() || !ParticleBatchActive() || ParticleVerticesWanted()) {
+      return false;
+    }
+    const scfa::gal::Device* const device = scfa::gal::Device::GetInstance();
+    return device != nullptr && (device->GetGpuDrivenFeatures() & scfa::gal::kGpuFeatureEffectTextureList) != 0U;
+  }
+
   namespace
   {
     /**
@@ -797,6 +825,18 @@ namespace moho
       std::uint32_t round = 0U; // the store's round the run was written in; 0 for none
       std::uint32_t asked = 0U; // the store's gather that last asked for the run
       bool mirrored = false;    // `ren_ParticleBatch 2`: the store's `written` holds this run too
+      // `ren_ParticleMerge`: the draw the bucket shares since the store's last gather, counted from 1; 0 for its own.
+      std::uint32_t shared = 0U;
+      // And its technique among the merged ones, as looked up for `variantOf` (VariantKey).
+      std::uint32_t variantOf = 0U;
+      std::int32_t family = -1;
+      std::uint32_t flags = 0U;
+    };
+
+    /** Added in our engine implementation (`ren_ParticleMerge`): buckets that are drawn together. */
+    struct SharedDraw : particlemerge::Group
+    {
+      bool drawn = false;
     };
 
     std::uint32_t GatherParticleRanges(
@@ -833,9 +873,18 @@ namespace moho
       bool asVertices = false; // the buffer holds what `vertices` draws, not instances
       ParticleVertices vertices;
       std::unordered_map<const SParticleRenderBucket*, GatheredParticles> buckets;
-      std::vector<const SParticleRenderBucket*> ahead; // the buckets the coming draws are of
-      std::uint32_t gathers = 0U;                      // GatherParticleBucketsAhead calls so far
-      bool saidOverfull = false;                       // it is in the log that not every run fits
+      std::vector<const SParticleRenderBucket*> ahead;    // the buckets the coming draws are of
+      std::vector<particlemerge::Candidate> candidates;   // `ren_ParticleMerge`: the same, as the grouping sees them;
+                                                          // kept for the draws, until the next bucket comes
+      std::vector<const SParticleRenderBucket*> gathered; // the buckets of the last gather, in their order
+      std::vector<SharedDraw> shared;                     // and those of its draws that are of several of them
+      const scfa::gal::Effect* mergedEffect = nullptr;    // what `mergedStates` was asked of, and at which build
+      std::uint32_t mergedVersion = 0U;
+      std::vector<scfa::gal::Effect::TechniqueState> mergedStates; // of BuiltTechniques().families
+      std::uint64_t talliedBuckets = 0U;                           // `ren_ParticleMerge 2`
+      std::uint64_t talliedDraws = 0U;
+      std::uint32_t gathers = 0U; // GatherParticleBucketsAhead calls so far
+      bool saidOverfull = false;  // it is in the log that not every run fits
       // `ren_ParticleBatch 2` only: what was written to the buffer, at the same places, and the tally of its compares.
       std::vector<ParticleBuffer::Instanced> written;
       std::vector<ParticleBuffer::Instanced> fresh;
@@ -1045,9 +1094,11 @@ namespace moho
       if (device != sParticleGather.device) {
         // The buckets of the coming draws are no device's: without them the first frame would draw buffer by buffer.
         std::vector<const SParticleRenderBucket*> ahead = std::move(sParticleGather.ahead);
+        std::vector<particlemerge::Candidate> candidates = std::move(sParticleGather.candidates);
         sParticleGather = ParticleGatherStore{};
         sParticleGather.device = device;
         sParticleGather.ahead = std::move(ahead);
+        sParticleGather.candidates = std::move(candidates);
       }
       if (device == nullptr) {
         return nullptr;
@@ -1173,6 +1224,179 @@ namespace moho
       }
     }
 
+    /** Added in our engine implementation: brings `mergedStates` up to date with the effect that draws. */
+    void FollowMergedTechniques(
+      ParticleGatherStore& store
+    )
+    {
+      using State = scfa::gal::Effect::TechniqueState;
+      const std::vector<std::string>& families = particlemerge::BuiltTechniques().families;
+      CD3DEffect* const current = D3D_GetDevice()->GetCurEffect();
+      const std::shared_ptr<scfa::gal::Effect> effect = current != nullptr ? current->GetBaseEffect() : nullptr;
+      if (
+        effect.get() != store.mergedEffect || particlemerge::BuiltVersion() != store.mergedVersion ||
+        families.size() != store.mergedStates.size()
+      ) {
+        store.mergedEffect = effect.get();
+        store.mergedVersion = particlemerge::BuiltVersion();
+        store.mergedStates.assign(families.size(), effect != nullptr ? State::Preparing : State::Missing);
+      }
+      for (std::size_t family = 0U; family < families.size(); ++family) {
+        if (store.mergedStates[family] == State::Preparing) {
+          store.mergedStates[family] = effect->CheckTechnique(families[family].c_str());
+        }
+      }
+    }
+
+    /** Added in our engine implementation: fills in what the grouping needs to know of a bucket about to be drawn. */
+    void DescribeCandidate(
+      ParticleGatherStore& store,
+      const SParticleRenderBucket& bucket,
+      particlemerge::Candidate& candidate
+    )
+    {
+      GatheredParticles& gathered = store.buckets[&bucket];
+      gathered.shared = 0U;
+      // The technique's name is put together only when the effect or the choice of its twin has changed.
+      const std::uint32_t key =
+        1U + 2U * particlemerge::BuiltVersion() + (effectcover::UsesTwin(bucket.blendMode) ? 1U : 0U);
+      if (gathered.variantOf != key) {
+        const particlemerge::Variant* const variant =
+          particlemerge::BuiltTechniques().Find(bucket.TechniqueName(ParticleTechnique::Plain));
+        // Buckets with this tag are drawn alone in one of the passes (RenderParticleBucket).
+        const bool shares = variant != nullptr && bucket.tag.compare(0U, bucket.tag.size(), "TLight", 6U) != 0;
+        gathered.variantOf = key;
+        gathered.family = shares ? variant->family : -1;
+        gathered.flags = shares ? variant->flags | (bucket.dragEnabled ? particlemerge::kDrag : 0U) : 0U;
+      }
+      const bool ready = gathered.family >= 0 &&
+        store.mergedStates[static_cast<std::size_t>(gathered.family)] == scfa::gal::Effect::TechniqueState::Ready;
+      candidate.family = ready ? gathered.family : -1;
+      candidate.flags = gathered.flags;
+      candidate.texture0 = bucket.texture0.get();
+      candidate.texture1 = bucket.texture1.get();
+      candidate.count = GatherParticleRanges(bucket, nullptr);
+    }
+
+    /**
+     * Added in our engine implementation (`ren_ParticleMerge`): which of the coming draws take several buckets. Their
+     * runs have to lie one behind the other: where they don't, all of them are to be written again.
+     */
+    void PlanSharedDraws(
+      ParticleGatherStore& store
+    )
+    {
+      if (!ParticleMergeWanted() || store.asVertices || particlemerge::BuiltTechniques().families.empty()) {
+        return;
+      }
+      FollowMergedTechniques(store);
+      for (std::size_t index = 0U; index < store.ahead.size(); ++index) {
+        DescribeCandidate(store, *store.ahead[index], store.candidates[index]);
+      }
+      std::uint32_t end = 0U;
+      for (std::uint32_t first = 0U; first < store.ahead.size(); first = end) {
+        SharedDraw& draw = store.shared.emplace_back();
+        particlemerge::MakeGroup(store.candidates, first, draw);
+        end = draw.end;
+        store.talliedBuckets += draw.runs;
+        store.talliedDraws += draw.runs != 0U ? 1U : 0U;
+        if (draw.runs < 2U) {
+          store.shared.pop_back();
+          continue;
+        }
+        bool together = true;
+        std::uint32_t next = 0U;
+        for (std::uint32_t index = first, run = 0U; index < end; ++index) {
+          const std::uint32_t count = store.candidates[index].count;
+          if (count == 0U) {
+            continue;
+          }
+          GatheredParticles& gathered = store.buckets[store.ahead[index]];
+          gathered.shared = static_cast<std::uint32_t>(store.shared.size());
+          together = together && gathered.round == store.round && gathered.count == count &&
+            (run++ == 0U || gathered.first == next);
+          next = gathered.first + count;
+        }
+        for (std::uint32_t index = first; index < end && !together; ++index) {
+          store.buckets[store.ahead[index]].round = 0U;
+        }
+      }
+      if (ren_ParticleMerge == 2 && store.gathers % 1024U == 0U) {
+        scfa::Logf(
+          "ParticleMerge: %llu buckets in %llu draws since the last count",
+          static_cast<unsigned long long>(store.talliedBuckets),
+          static_cast<unsigned long long>(store.talliedDraws)
+        );
+        store.talliedBuckets = 0U;
+        store.talliedDraws = 0U;
+      }
+    }
+
+    /**
+     * Added in our engine implementation (`ren_ParticleMerge`): draws the buckets of `draw` at once, from the runs of
+     * the last gather. False when they aren't all there: each then draws on its own.
+     */
+    bool DrawSharedBuckets(
+      ParticleGatherStore& store,
+      const SharedDraw& draw
+    )
+    {
+      const GatheredParticles* start = nullptr;
+      ParticleBuffer* quad = nullptr;
+      std::uint32_t next = 0U;
+      for (std::uint32_t index = draw.first; index < draw.end; ++index) {
+        const std::uint32_t count = store.candidates[index].count;
+        if (count == 0U) {
+          continue;
+        }
+        const SParticleRenderBucket& bucket = *store.gathered[index];
+        const auto found = store.buckets.find(&bucket);
+        if (
+          found == store.buckets.end() || !GatheredRunCurrent(store, found->second, bucket) ||
+          found->second.count != count || (start != nullptr && found->second.first != next)
+        ) {
+          return false;
+        }
+        next = found->second.first + count;
+        if (start == nullptr) {
+          start = &found->second;
+          for (const SParticleRenderWorkItem* const workItem : bucket.activeWorkItems) {
+            if (quad == nullptr && workItem != nullptr) {
+              quad = static_cast<ParticleBuffer*>(workItem->mParticleBuffer);
+            }
+          }
+        }
+        if (ren_ParticleBatch == 2 && found->second.mirrored) {
+          CheckGatheredRun(store, found->second, bucket);
+        }
+      }
+      if (start == nullptr || quad == nullptr || next > store.next) {
+        return false;
+      }
+      std::array<ID3DTextureSheet::TextureHandle, particlemerge::kMaxTextures> textures;
+      for (std::uint32_t index = 0U; index < draw.textures; ++index) {
+        const SParticleRenderBucket& from = *store.gathered[draw.sources[index].candidate];
+        const CParticleTexture::TextureResourceHandle& sheet = draw.sources[index].ramp ? from.texture1 : from.texture0;
+        if (sheet != nullptr) {
+          (void)sheet->GetTexture(textures[index]);
+        }
+      }
+      const std::string& technique = particlemerge::BuiltTechniques().families[static_cast<std::size_t>(draw.family)];
+      if (!SelectMergedParticleTechnique(technique.c_str(), draw.table.data(), particlemerge::kMaxRuns)) {
+        return false;
+      }
+      store.device->SetEffectTextureList(textures.data(), draw.textures);
+      // While the driver builds the merged pipeline on another thread the draw is left out, and the buckets draw on
+      // their own.
+      const std::uint32_t waited = scfa::gal::gDeferredDraws;
+      {
+        const scfa::gal::PipelineDeferScope mayWait;
+        quad->RenderInstances(store.buffer, static_cast<int>(draw.count), static_cast<int>(start->first));
+      }
+      store.device->SetEffectTextureList(nullptr, 0U);
+      return scfa::gal::gDeferredDraws == waited;
+    }
+
     /**
      * Added in our engine implementation (`ren_ParticleBatch`): `DrawParticleBucket`'s per-buffer draws as one, from
      * the run `GatherParticleBucketsAhead` wrote. False without a current run: the caller draws buffer by buffer.
@@ -1195,6 +1419,19 @@ namespace moho
       if (found->second.count == 0U) {
         return true;
       }
+      if (
+        found->second.shared != 0U && found->second.shared <= store->shared.size() &&
+        found->second.asked == store->gathers
+      ) {
+        // The first bucket draws for all of them; one of the others whose first didn't come draws itself.
+        SharedDraw& draw = store->shared[found->second.shared - 1U];
+        if (store->gathered[draw.sources[0].candidate] == &bucket) {
+          draw.drawn = DrawSharedBuckets(*store, draw);
+        }
+        if (draw.drawn) {
+          return true;
+        }
+      }
       if (ren_ParticleBatch == 2 && found->second.mirrored) {
         CheckGatheredRun(*store, found->second, bucket);
       }
@@ -1216,22 +1453,33 @@ namespace moho
     }
   } // namespace
 
-  void PrepareParticleBucketAhead(
+  bool PrepareParticleBucketAhead(
     SParticleRenderBucket& bucket,
-    const float frameValue
+    const float frameValue,
+    const bool joins
   )
   {
-    if (PrepareParticleBucket(bucket, frameValue)) {
-      sParticleGather.ahead.push_back(&bucket);
+    if (!PrepareParticleBucket(bucket, frameValue)) {
+      return false;
     }
+    if (sParticleGather.ahead.empty()) {
+      sParticleGather.candidates.clear();
+      sParticleGather.shared.clear();
+    }
+    sParticleGather.ahead.push_back(&bucket);
+    sParticleGather.candidates.emplace_back().joins = joins;
+    return true;
   }
 
   void GatherParticleBucketsAhead()
   {
     ParticleGatherStore* const store = CurrentGatherStore();
+    sParticleGather.shared.clear();
+    sParticleGather.gathered.clear();
     if (store != nullptr && !sParticleGather.ahead.empty()) {
       ++store->gathers;
       try {
+        PlanSharedDraws(*store);
         (void)WriteGatheredRuns(*store, sParticleGather.ahead.data(), sParticleGather.ahead.size());
       } catch (const scfa::gal::OutOfMemory&) {
         store->FailedUpload();
@@ -1240,10 +1488,11 @@ namespace moho
       } catch (...) {
         store->ResetBuffer();
         store->ahead.clear();
+        store->shared.clear();
         throw;
       }
     }
-    sParticleGather.ahead.clear();
+    std::swap(sParticleGather.ahead, sParticleGather.gathered);
   }
 
   /**
@@ -1269,8 +1518,20 @@ namespace moho
     const SParticleRenderBucket& bucket
   )
   {
-    sParticleGather.buckets.erase(&bucket);
-    std::erase(sParticleGather.ahead, &bucket);
+    ParticleGatherStore& store = sParticleGather;
+    store.buckets.erase(&bucket);
+    store.shared.clear(); // it may be in one of them: until the next gather every bucket draws itself
+    for (std::size_t index = store.ahead.size(); index > 0U; --index) {
+      const auto at = static_cast<std::ptrdiff_t>(index - 1U);
+      if (store.ahead[index - 1U] != &bucket) {
+        continue;
+      }
+      if (index < store.ahead.size()) {
+        store.candidates[index].joins = store.candidates[index].joins && store.candidates[index - 1U].joins;
+      }
+      store.ahead.erase(store.ahead.begin() + at);
+      store.candidates.erase(store.candidates.begin() + at);
+    }
     if (sParticleGather.buckets.empty()) {
       // The last bucket of a world: the buffer goes too, and the next world makes one of its own size.
       sParticleGather.ResetBuffer();

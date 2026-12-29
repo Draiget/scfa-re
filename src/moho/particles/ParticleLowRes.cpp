@@ -399,9 +399,10 @@ namespace moho
     // second, smaller view does not drop the patch and a resize to a big window takes it again.
     bool sViewportMeasured = false;
     std::uint64_t sBigViewportUntil = 0U;
-    // What the particle effect in use was built for: the last answers of PatchWanted and VerticesWanted.
+    // What the particle effect in use was built for: the last answers of PatchWanted, VerticesWanted and MergeWanted.
     bool sBuiltWanted = false;
     bool sBuiltVertices = false;
+    bool sBuiltMerge = false;
 
     [[nodiscard]] bool ViewportCanTakeLowRes()
     {
@@ -804,11 +805,18 @@ namespace moho
       return sBuiltVertices;
     }
 
+    bool MergeWanted()
+    {
+      sBuiltMerge = ParticleMergeWanted();
+      return sBuiltMerge;
+    }
+
     bool ApplyLive()
     {
       const bool wanted = PatchWantedNow();
       const bool vertices = ParticleVerticesWanted(); // turned off, their techniques may stay: nothing selects them
-      if (wanted == sBuiltWanted && (!vertices || sBuiltVertices)) {
+      const bool merge = ParticleMergeWanted();
+      if (wanted == sBuiltWanted && (!vertices || sBuiltVertices) && (!merge || sBuiltMerge)) {
         return false;
       }
       scfa::gal::Device* const galDevice = scfa::gal::Device::GetInstance();
@@ -820,6 +828,7 @@ namespace moho
       }
       sBuiltWanted = wanted; // set first: a failed rebuild must not repeat every frame
       sBuiltVertices = vertices;
+      sBuiltMerge = merge;
       const auto started = std::chrono::steady_clock::now();
       const bool rebuilt = static_cast<CD3DDeviceResources*>(resources)->ReloadEffectNamed("particle");
       scfa::Logf(

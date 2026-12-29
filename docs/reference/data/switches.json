@@ -7383,6 +7383,19 @@
   },
   {
    "names": [
+    "ren_ParticleMerge"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "Direct3D 12: gathered particle buckets (`ren_ParticleBatch`) that follow one another and have the same blend, depth and raster state are drawn with one instanced draw instead of one each. The shaders find each particle's bucket by its number in the draw, and with it the bucket's two textures in a list of up to 48, its drag flag and its technique, so the same particles are blended in the same order; one draw takes up to 64 buckets. particle.fx gets a merged technique for each such state, written from its own shaders as it is built; until these are compiled the buckets are drawn one by one. Lights (`TLight...`), refracting particles, the buckets the two-resolution path (`ren_ParticleLowRes`) may take, and techniques of a mod whose shaders take other parameters keep their own draws. Without gathered particles, with `ren_ParticleVertices` and with the other backends nothing changes. Turning it on in a game builds the effect anew. 0 draws bucket by bucket. 2 is as 1, with the number of buckets and draws in the log now and then (`ParticleMerge:`)",
+   "group": "Particles and effects"
+  },
+  {
+   "names": [
     "ren_ParticleLowRes"
    ],
    "kind": "console variable",

@@ -20,6 +20,7 @@
 // Selected with /d3d12; any failure in `Setup` throws a gal Error and
 // CScApp::CreateDevice falls back to Direct3D 9.
 
+#include <array>
 #include <atomic>
 #include <chrono>
 #include <cstdint>
@@ -194,6 +195,7 @@ namespace scfa::gal
     void ReleaseBufferCopy(VertexBuffer& buffer) override;
     void ReleaseBufferCopy(IndexBuffer& buffer) override;
     void CopyWrittenOnly(VertexBuffer& buffer) override;
+    void SetEffectTextureList(const std::shared_ptr<Texture>* textures, std::uint32_t count) override;
     void CopyLockedRangeOnly(VertexBuffer& buffer) override;
     void CopyLockedRangeOnly(IndexBuffer& buffer) override;
     bool CopyDepthStencil(DepthStencilTarget& destination, DepthStencilTarget& source) override;
@@ -303,7 +305,8 @@ namespace scfa::gal
       std::uint64_t tableEpoch = 0;
       D3D12_GPU_DESCRIPTOR_HANDLE samplers{};
       const std::vector<effects::TextureBinding>* sampled =
-        nullptr; // what the texture table holds, in the effect's state
+        nullptr;              // what the texture table holds, in the effect's state
+      bool readsList = false; // its shaders read the effect's texture array (SetEffectTextureList)
       std::uint32_t techniqueIndex = 0;
       std::uint32_t passIndex = 0;
       const char* technique = ""; // diagnostics
@@ -357,6 +360,8 @@ namespace scfa::gal
     [[nodiscard]] D3D12_GPU_DESCRIPTOR_HANDLE AllocateTable(std::uint32_t count, D3D12_CPU_DESCRIPTOR_HANDLE& cpu);
     [[nodiscard]] D3D12_GPU_DESCRIPTOR_HANDLE SamplerTable(const std::vector<effects::SamplerDesc>& samplers);
     void TransitionSampled(const std::vector<effects::TextureBinding>& bindings);
+    /** Writes the registers from `written` on of the table at `cpu`: null views, and the texture list where asked. */
+    void WriteTableRest(D3D12_CPU_DESCRIPTOR_HANDLE cpu, std::uint32_t written, bool list);
     void ResetState();
     void Trace(const char* format, ...);
     void LogDebugMessages();
@@ -537,6 +542,9 @@ namespace scfa::gal
     bool mWireframe = false;
     D3DVIEWPORT9 mViewport{};
     std::uint32_t mBoundFormat = 0xFFFFFFFFU;
+    std::array<std::shared_ptr<Texture>, effects::kTextureListSize> mTextureList; // SetEffectTextureList
+    std::uint32_t mTextureListCount = 0U;
+    std::uint64_t mTextureListVersion = 0U; // of its last call
     struct StreamBinding
     {
       std::shared_ptr<VertexBuffer> buffer;

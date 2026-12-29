@@ -6,6 +6,7 @@
 #include "legacy/containers/Vector.h"
 #include <cstddef>
 #include <cstdint>
+#include <string>
 
 #include "moho/resource/CParticleTexture.h"
 
@@ -66,6 +67,9 @@ namespace moho
      * suffix as the active technique. False when that has no `Vertices` version, as a mod's effect may lack some.
      */
     bool SelectTechnique(ParticleTechnique version) const;
+
+    /** Added in our engine implementation: the name of the technique the above selects. */
+    [[nodiscard]] std::string TechniqueName(ParticleTechnique version) const;
 
     bool dragEnabled = false; // SWorldParticle::mDragEnabled
     CParticleTexture::TextureResourceHandle texture0;
@@ -182,10 +186,18 @@ namespace moho
   [[nodiscard]] bool ParticleVerticesWanted();
 
   /**
-   * Added in our engine implementation (`ren_ParticleBatch`): `PrepareParticleBucket`, for a bucket about to be drawn;
-   * `GatherParticleBucketsAhead` then writes the gathered runs of all of them at once, before their draws.
+   * Added in our engine implementation: whether neighbouring gathered buckets of one kind are drawn together
+   * (`ren_ParticleMerge`), as far as the effect has the techniques for it (ParticleMerge.h).
    */
-  void PrepareParticleBucketAhead(SParticleRenderBucket& bucket, float frameValue);
+  [[nodiscard]] bool ParticleMergeWanted();
+
+  /**
+   * Added in our engine implementation (`ren_ParticleBatch`): `PrepareParticleBucket`, for a bucket about to be drawn;
+   * `GatherParticleBucketsAhead` then writes the gathered runs of all of them at once, before their draws. `joins` is
+   * false where something else may be drawn between the last one and this (`ren_ParticleMerge`). False: nothing to
+   * draw.
+   */
+  bool PrepareParticleBucketAhead(SParticleRenderBucket& bucket, float frameValue, bool joins = true);
   void GatherParticleBucketsAhead();
 
   /**

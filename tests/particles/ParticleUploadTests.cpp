@@ -24,7 +24,10 @@
 
 #include "../gal/RecordingDevice.h"
 #include "moho/particles/CWorldParticles.h"
+#include "moho/particles/BeamRenderHelpers.h"
 #include "moho/particles/ParticleEffectPatch.h"
+#include "moho/particles/ParticleMerge.h"
+#include "scfa/gal/PipelineDefer.h"
 #include "moho/particles/ParticleRenderBuckets.h"
 #include "moho/particles/ParticleRenderWorkItem.h"
 #include "moho/particles/SWorldParticle.h"
@@ -33,6 +36,8 @@
 #include "moho/render/ScreenCover.h"
 #include "moho/render/d3d/CD3DDevice.h"
 #include "moho/render/d3d/CD3DEffectTechnique.h"
+#include "moho/render/d3d/RD3DTextureResource.h"
+#include "moho/render/d3d/ShaderVar.h"
 #include "scfa/gal/Error.hpp"
 #include "scfa/gal/GpuDriven.h"
 
@@ -40,10 +45,13 @@ namespace moho
 {
   extern int ren_ParticleLinearUpload;
   extern int ren_ParticleBatch;
+  extern int ren_ParticleMerge;
   extern int ren_ParticleVertices;
   extern bool ren_LargeParticlePools;
   extern bool ren_TrailBatch;
   extern float efx_ParticleWaterSurface;
+
+  void ForgetGatheredParticles(const SParticleRenderBucket& bucket);
 } // namespace moho
 
 namespace
@@ -1057,6 +1065,267 @@ namespace
     EXPECT_FALSE(ParticleBatchActive());
     device->verifiedPaths = scfa::gal::kGpuPathParticleBatch;
     EXPECT_TRUE(ParticleBatchActive());
+  }
+
+  /** A texture sheet with a texture of its own that nobody may use. */
+  class NamedSheet final : public RD3DTextureResource
+  {
+  public:
+    NamedSheet()
+      : RD3DTextureResource("")
+    {}
+
+    [[nodiscard]] scfa::gal::Texture* Address()
+    {
+      return reinterpret_cast<scfa::gal::Texture*>(&mPlace);
+    }
+
+    TextureHandle& GetTexture(
+      TextureHandle& outTexture
+    ) override
+    {
+      outTexture = TextureHandle(std::shared_ptr<void>(), Address());
+      return outTexture;
+    }
+
+  private:
+    void* mPlace = nullptr;
+  };
+
+  /** `ren_ParticleMerge` on a device that can do it, with merged techniques for two blends of the tag Test. */
+  class MergedDraw : public ParticleDraw
+  {
+  protected:
+    void SetUp() override
+    {
+      ParticleDraw::SetUp();
+      device->features = scfa::gal::kGpuFeatureEffectTextureList;
+      device->onDraw = [this](const IndexedDraw& draw) {
+        if (building && scfa::gal::gPipelineDeferDepth > 0) {
+          ++scfa::gal::gDeferredDraws;
+          techniques.emplace_back("left out");
+          return;
+        }
+        const InstanceBytes particles = DrawnParticles(draw);
+        sent.insert(sent.end(), particles.begin(), particles.end());
+        techniques.push_back(draw.technique);
+        if (draw.technique.starts_with("Merged")) {
+          CheckTable(draw);
+        } else {
+          EXPECT_TRUE(draw.textureList.empty()) << "the list is only there for the merged draws";
+        }
+      };
+      auto recorded = std::make_shared<scfa::gal::recording::RecordedEffect>(*device);
+      recorded->variables["ScfaMergeRuns"] = runs;
+      recorded->state = scfa::gal::Effect::TechniqueState::Ready;
+      effect.mEffect = recorded;
+      drawing = recorded.get();
+      D3D_GetDevice()->mResources.mEffects.push_back(&effect);
+      GetParticleMergeRunsShaderVar().mEffectLink.ResetFromObject(nullptr);
+      particlemerge::SetBuiltTechniques(
+        {{{"Test_ALPHABLEND", 0, 0U}, {"Test_ADD", 1, 16U}, {"Test_PREMODALPHA", 1, 32U}}, {"MergedAlpha", "MergedAdd"}}
+      );
+      ren_ParticleMerge = 1;
+    }
+
+    void TearDown() override
+    {
+      particlemerge::SetBuiltTechniques({});
+      GetParticleMergeRunsShaderVar().mEffectLink.ResetFromObject(nullptr);
+      GetParticleMergeRunsShaderVar().mEffectVariable.reset();
+      D3D_GetDevice()->mResources.mEffects.clear();
+      ren_ParticleMerge = mMerge;
+      ParticleDraw::TearDown();
+    }
+
+    /** Finds each particle's bucket by its id, and compares what the shaders would look up with it. */
+    void CheckTable(
+      const IndexedDraw& draw
+    )
+    {
+      const std::vector<int> ids = IdsOf(DrawnParticles(draw));
+      ASSERT_EQ(runs->values.size(), 2U * particlemerge::kMaxRuns);
+      std::size_t run = 0;
+      for (std::size_t instance = 0; instance < ids.size(); ++instance) {
+        while (run + 1U < particlemerge::kMaxRuns && runs->values[2U * run + 2U] <= static_cast<float>(instance)) {
+          ++run;
+        }
+        const SParticleRenderBucket& bucket = *bucketOf[static_cast<std::size_t>(ids[instance])];
+        const auto packed = static_cast<std::uint32_t>(runs->values[2U * run + 1U]);
+        ASSERT_LT(packed % 64U, draw.textureList.size());
+        ASSERT_LT(packed / 64U % 64U, draw.textureList.size());
+        scfa::gal::Texture* const first = static_cast<NamedSheet&>(*bucket.texture0).Address();
+        scfa::gal::Texture* const second = static_cast<NamedSheet&>(*bucket.texture1).Address();
+        ASSERT_EQ(draw.textureList[packed % 64U].get(), first);
+        ASSERT_EQ(draw.textureList[packed / 64U % 64U].get(), second);
+        ASSERT_EQ((packed >> 12U & particlemerge::kDrag) != 0U, bucket.dragEnabled);
+        ASSERT_EQ(packed >> 16U, static_cast<std::uint32_t>(bucket.blendMode == 0 ? 0 : bucket.blendMode == 3 ? 1 : 2));
+      }
+    }
+
+    [[nodiscard]] SParticleRenderBucket& Bucket(
+      Pool& pool,
+      const int blendMode,
+      const int texture0,
+      const int texture1,
+      const bool drag = false
+    )
+    {
+      SParticleRenderBucket& bucket = pool.Bucket();
+      bucket.blendMode = static_cast<decltype(bucket.blendMode)>(blendMode);
+      bucket.texture0 = sheets[static_cast<std::size_t>(texture0)];
+      bucket.texture1 = sheets[static_cast<std::size_t>(texture1)];
+      bucket.dragEnabled = drag;
+      return bucket;
+    }
+
+    void Fill(
+      SParticleRenderBucket& bucket,
+      const int count,
+      const float life = kLife
+    )
+    {
+      AddPending(bucket, count, static_cast<int>(bucketOf.size()), nullptr, life);
+      bucketOf.insert(bucketOf.end(), static_cast<std::size_t>(count), &bucket);
+    }
+
+    std::shared_ptr<scfa::gal::recording::RecordedVectors> runs =
+      std::make_shared<scfa::gal::recording::RecordedVectors>();
+    scfa::gal::recording::RecordedEffect* drawing = nullptr;
+    std::vector<std::shared_ptr<NamedSheet>> sheets{
+      std::make_shared<NamedSheet>(),
+      std::make_shared<NamedSheet>(),
+      std::make_shared<NamedSheet>()
+    };
+    std::vector<const SParticleRenderBucket*> bucketOf; // by a particle's id
+    bool building = false;                              // draws that may wait for their pipeline have to
+
+  private:
+    const int mMerge = ren_ParticleMerge;
+  };
+
+  TEST_F(
+    MergedDraw,
+    EachFrameSendsWhatTheBuffersSend
+  )
+  {
+    for (const int batch : {1, 2}) {
+      Pool pool(300);
+      std::vector<SParticleRenderBucket*> buckets;
+      for (const auto& [blend, first, second, drag] :
+           {std::array{0, 0, 1, 0},
+            std::array{0, 0, 2, 1},
+            std::array{0, 1, 1, 0},
+            std::array{3, 1, 2, 0},
+            std::array{4, 2, 0, 1},
+            std::array{0, 2, 1, 0}}) {
+        buckets.push_back(&Bucket(pool, blend, first, second, drag != 0));
+      }
+      std::size_t most = 0;
+      for (int frame = 0; frame < 60; ++frame) {
+        SCOPED_TRACE("frame " + std::to_string(frame));
+        for (int index = 0; index < 6; ++index) {
+          const int added = (frame + index) % 5 == 0 || (index == 1 && frame % 20 > 8) ? 0 : 30 + 97 * index;
+          Fill(*buckets[index], added, static_cast<float>(1 + (frame * 5 + index * 3) % 7));
+        }
+        Prepare(buckets, batch, static_cast<float>(frame));
+        const InstanceBytes merged = Draw(buckets, batch);
+        ASSERT_FALSE(HasFailure());
+        EXPECT_LE(techniques.size(), 3U);
+        most = std::max(most, techniques.size());
+        const InstanceBytes single = Draw(buckets, 0);
+        ASSERT_TRUE(merged == single);
+      }
+      EXPECT_EQ(most, 3U);
+    }
+  }
+
+  TEST_F(
+    MergedDraw,
+    BucketsDrawThemselvesWhereTheyCannotShare
+  )
+  {
+    Pool pool(8);
+    std::vector<SParticleRenderBucket*> buckets;
+    for (int index = 0; index < 3; ++index) {
+      buckets.push_back(&Bucket(pool, 0, index, 0));
+      Fill(*buckets.back(), 10);
+    }
+    const std::vector<std::string> each(3, "Test_ALPHABLEND");
+    const std::vector<std::string> together{"MergedAlpha"};
+    const auto drawn = [&] {
+      Prepare(buckets, 1, 1.0f);
+      EXPECT_EQ(Draw(buckets, 1).size(), 30U * kInstance);
+      return techniques;
+    };
+    using State = scfa::gal::Effect::TechniqueState;
+    drawing->state = State::Preparing;
+    EXPECT_EQ(drawn(), each) << "the shaders are still being compiled";
+    drawing->state = State::Ready;
+    building = true;
+    EXPECT_EQ(drawn(), (std::vector<std::string>{"left out", each[0], each[0], each[0]})) << "its pipeline is built";
+    building = false;
+    EXPECT_EQ(drawn(), together);
+    ren_ParticleMerge = 0;
+    EXPECT_EQ(drawn(), each);
+    ren_ParticleMerge = 1;
+    device->features = 0U;
+    EXPECT_EQ(drawn(), each) << "no texture list on this device";
+    device->features = scfa::gal::kGpuFeatureEffectTextureList;
+    ren_ParticleVertices = 1;
+    SetParticleVerticesReady(true);
+    EXPECT_EQ(drawn(), std::vector<std::string>(3, "Test_ALPHABLEND_XV"));
+    ren_ParticleVertices = 0;
+    EXPECT_EQ(drawn(), together);
+    particlemerge::SetBuiltTechniques({}); // the effect was built anew, without them
+    EXPECT_EQ(drawn(), each);
+  }
+
+  TEST_F(
+    MergedDraw,
+    ABucketThatIsGoneTakesNoOtherAlong
+  )
+  {
+    Pool pool(8);
+    std::vector<SParticleRenderBucket*> buckets;
+    for (int index = 0; index < 4; ++index) {
+      buckets.push_back(&Bucket(pool, 0, index % 3, 0));
+      Fill(*buckets.back(), 10);
+    }
+    Prepare(buckets, 1, 1.0f);
+    ForgetGatheredParticles(*buckets[0]);
+    buckets.erase(buckets.begin());
+    EXPECT_EQ(Draw(buckets, 1).size(), 30U * kInstance);
+    EXPECT_EQ(techniques, std::vector<std::string>(3, "Test_ALPHABLEND"));
+    Prepare(buckets, 1, 2.0f);
+    EXPECT_EQ(Draw(buckets, 1).size(), 30U * kInstance);
+    EXPECT_EQ(techniques, (std::vector<std::string>{"MergedAlpha"}));
+
+    // Without the first of the draw the others go on their own.
+    const std::vector<SParticleRenderBucket*> rest{buckets[1], buckets[2]};
+    Prepare(buckets, 1, 3.0f);
+    EXPECT_EQ(Draw(rest, 1).size(), 20U * kInstance);
+    EXPECT_EQ(techniques, std::vector<std::string>(2, "Test_ALPHABLEND"));
+  }
+
+  TEST_F(
+    MergedDraw,
+    ABucketThatDoesNotJoinBeginsAnotherDraw
+  )
+  {
+    Pool pool(8);
+    std::vector<SParticleRenderBucket*> buckets;
+    for (int index = 0; index < 4; ++index) {
+      buckets.push_back(&Bucket(pool, 0, index % 3, 0));
+      Fill(*buckets.back(), 10);
+    }
+    ren_ParticleBatch = 1;
+    for (std::size_t index = 0; index < buckets.size(); ++index) {
+      EXPECT_TRUE(PrepareParticleBucketAhead(*buckets[index], 1.0f, index != 2U));
+    }
+    GatherParticleBucketsAhead();
+    EXPECT_EQ(Draw(buckets, 1).size(), 40U * kInstance);
+    EXPECT_EQ(techniques, std::vector<std::string>(2, "MergedAlpha"));
   }
 
   /** The game's own world of particles, with the effect among the device's. */

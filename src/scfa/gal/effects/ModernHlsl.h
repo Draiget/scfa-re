@@ -106,6 +106,9 @@ namespace scfa::gal::effects
   {
     std::string hlsl;
     std::vector<TextureSlot> textures; // register t<slot>
+    // Added in our engine implementation: how many textures the effect's texture array has, on the registers from
+    // kTextureListSlot on (Device::SetEffectTextureList); 0 without one.
+    std::uint32_t textureList = 0;
     // Samplers sit on register s<i> for EffectDescription::samplers[i].
     std::vector<ShaderEntry> entries;
     ConstantLayout constants;
@@ -115,6 +118,10 @@ namespace scfa::gal::effects
   /** Registers the generated views and samplers stay below. */
   inline constexpr std::uint32_t kMaxTextureSlots = 64;
   inline constexpr std::uint32_t kMaxSamplerSlots = 64;
+
+  /** Added in our engine implementation: the registers of an effect's texture array, the last of the views'. */
+  inline constexpr std::uint32_t kTextureListSlot = 16;
+  inline constexpr std::uint32_t kTextureListSize = kMaxTextureSlots - kTextureListSlot;
 
   /**
    * Generates the HLSL for `source` (the text `description` was parsed from)

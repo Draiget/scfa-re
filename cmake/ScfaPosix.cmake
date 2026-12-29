@@ -1127,6 +1127,12 @@ foreach(_scfa_source WaterEffectPatchTests RiverFlowTests WaterBankTests)
 endforeach()
 _scfa_linux_portable_test(scfa_particle_tests particle_effect_patch tests/particles/ParticleEffectPatchTests.cpp
   src/moho/particles/ParticleEffectPatch.cpp)
+_scfa_linux_portable_test(scfa_particle_merge_tests particle_merge tests/particles/ParticleMergeTests.cpp
+  src/moho/particles/ParticleMerge.cpp src/moho/particles/ParticleMergePatch.cpp
+  src/moho/particles/ParticleEffectPatch.cpp src/moho/render/EffectCoverPatch.cpp src/scfa/gal/effects/EffectText.cpp)
+target_include_directories(scfa_particle_merge_tests PRIVATE "${PROJECT_SOURCE_DIR}/src/platform/posix/win32")
+target_compile_options(scfa_particle_merge_tests PRIVATE "SHELL:-include platform/PlatformDefines.h"
+  "SHELL:-include Windows.h")
 target_include_directories(scfa_particle_tests PRIVATE "${PROJECT_SOURCE_DIR}/src/platform/posix/win32")
 target_compile_options(scfa_particle_tests PRIVATE "SHELL:-include platform/PlatformDefines.h" "SHELL:-include Windows.h")
 # These two count their checks themselves (scfa_add_tests_target in cmake/ScfaTests.cmake), so they are no GoogleTest programs.

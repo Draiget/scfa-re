@@ -836,6 +836,8 @@ set(SCFA_ENGINE_SOURCES
   moho/particles/CParticleTextureCountedPtr.cpp
   moho/particles/ParticleEffectPatch.cpp
   moho/particles/ParticleLowRes.cpp
+  moho/particles/ParticleMerge.cpp
+  moho/particles/ParticleMergePatch.cpp
   moho/particles/SWorldBeam.cpp
   moho/render/EmitterTypeTypeInfo.cpp
   moho/effects/rendering/IEffect.cpp

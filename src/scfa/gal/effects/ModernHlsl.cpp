@@ -963,6 +963,7 @@ float4 tex3Dlod(scfa_sampler s, float4 uv) { return s.t3.SampleLevel(s.s, uv.xyz
     struct TextureViews
     {
       std::vector<std::vector<TextureDimension>> samplerDimensions;
+      std::string list; // the texture array's name; empty without one
     };
 
     /// Texture views and sampler registers.
@@ -999,6 +1000,20 @@ float4 tex3Dlod(scfa_sampler s, float4 uv) { return s.t3.SampleLevel(s.s, uv.xyz
           const std::uint32_t slot = static_cast<std::uint32_t>(modern.textures.size());
           modern.textures.push_back(TextureSlot{parameter.name, dimension, slot});
         }
+      }
+      // Added in our engine implementation: `texture list[48];`, which the shaders read by number.
+      for (const Parameter& parameter : description.parameters) {
+        if (parameter.parameterClass != ParameterClass::Texture || parameter.elements == 0U) {
+          continue;
+        }
+        if (
+          modern.textureList != 0U || parameter.elements > kTextureListSize || modern.textures.size() > kTextureListSlot
+        ) {
+          modern.notes.push_back("no registers for the texture array " + parameter.name);
+          continue;
+        }
+        modern.textureList = parameter.elements;
+        views.list = parameter.name;
       }
       if (modern.textures.size() > kMaxTextureSlots) {
         modern.notes.push_back("more texture views than the register budget");
@@ -1254,6 +1269,10 @@ float4 tex3Dlod(scfa_sampler s, float4 uv) { return s.t3.SampleLevel(s.s, uv.xyz
       });
       if (parameter != description.parameters.end()) {
         if (parameter->parameterClass == ParameterClass::Texture) {
+          if (parameter->elements != 0U && parameter->name == textureViews.list) {
+            body += "Texture2D " + parameter->name + "[" + std::to_string(parameter->elements) + "] : register(t" +
+              std::to_string(kTextureListSlot) + ");\n";
+          }
           for (const TextureSlot& slot : modern.textures) {
             if (slot.parameter == parameter->name) {
               char declaration[256]{};

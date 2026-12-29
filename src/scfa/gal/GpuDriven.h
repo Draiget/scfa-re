@@ -64,6 +64,9 @@ namespace scfa::gal
     kGpuFeatureShadingRates = 1U << 8U,
     /// The same with one colour for a block of 4x4 pixels; else 2x2 is the largest.
     kGpuFeatureLargeShadingRates = 1U << 9U,
+    /** `Device::SetEffectTextureList`: an effect's shaders pick their textures from a list by number (added in our
+     *  engine implementation, ren_ParticleMerge). */
+    kGpuFeatureEffectTextureList = 1U << 10U,
   };
 
   /**

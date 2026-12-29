@@ -450,6 +450,13 @@ namespace scfa::gal
     virtual void CopyWrittenOnly(VertexBuffer& buffer);
 
     /**
+     * Added in our engine implementation (ren_ParticleMerge; GpuDrivenFeature::kGpuFeatureEffectTextureList): the 2D
+     * textures of the texture array that effect passes bound from now on declare, at most effects::kTextureListSize.
+     * The device holds them until the next call. Nothing here.
+     */
+    virtual void SetEffectTextureList(const std::shared_ptr<Texture>* textures, std::uint32_t count);
+
+    /**
      * Added in our engine implementation (ui_GlassFromWorld): `target` is drawn, and a later draw reads it. A backend
      * that changes the target for that does so now: in the later draw's turn it would end the pass that draw is in, and
      * a GPU that draws in tiles writes out and reads back the whole picture for it. Nothing here.

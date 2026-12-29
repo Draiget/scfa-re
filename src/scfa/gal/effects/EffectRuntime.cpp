@@ -812,6 +812,37 @@ namespace scfa::gal
     return false;
   }
 
+  Effect::TechniqueState ProgramEffect::CheckTechnique(
+    const char* const name
+  )
+  {
+    const auto& techniques = mProgram->Description().techniques;
+    const auto found = std::find_if(techniques.begin(), techniques.end(), [name](const effects::Technique& technique) {
+      return name != nullptr && technique.name == name;
+    });
+    if (found == techniques.end()) {
+      return TechniqueState::Missing;
+    }
+    const auto technique = static_cast<std::uint32_t>(found - techniques.begin());
+    TechniqueState state = TechniqueState::Ready;
+    for (std::uint32_t pass = 0U; pass < found->passes.size(); ++pass) {
+      const effects::PassEntries& entries = mProgram->Entries(technique, pass);
+      for (const std::int32_t entry : {entries.vertex, entries.hull, entries.domain, entries.pixel}) {
+        if (entry < 0) {
+          continue;
+        }
+        const effects::CompiledEntry* const shader = mProgram->PreparedShader(static_cast<std::uint32_t>(entry));
+        if (shader == nullptr) {
+          effects::EffectProgram::PrepareSoon(mProgram, static_cast<std::uint32_t>(entry));
+          state = TechniqueState::Preparing;
+        } else if (!shader->succeeded) {
+          return TechniqueState::Missing;
+        }
+      }
+    }
+    return state;
+  }
+
   // ---------------------------------------------------------------------------
   // ProgramEffectTechnique
 

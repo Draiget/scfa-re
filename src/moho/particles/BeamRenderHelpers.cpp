@@ -42,7 +42,7 @@ namespace moho
 {
   extern bool ren_Beams;
   extern bool efx_BeamCullAtDraw; // CEfxBeam.cpp
-}
+} // namespace moho
 
 namespace
 {
@@ -370,17 +370,7 @@ namespace moho
     BindBeamTextureShaderVar(GetParticleTexture0ShaderVar(), texture0);
     BindBeamTextureShaderVar(GetParticleTexture1ShaderVar(), texture1);
 
-    std::string techniqueName(tag.data(), tag.size());
-    techniqueName += ResolveParticleTechniqueSuffix(blendMode, true, kParticleSelectTechniqueWithDragAssertLine);
-    if (version == ParticleTechnique::LowResolution) {
-      techniqueName += "_LR";
-    } else if (version == ParticleTechnique::Vertices) {
-      techniqueName += "_XV";
-    }
-    if (effectcover::UsesTwin(blendMode)) {
-      techniqueName += effectcover::kTwinSuffix;
-    }
-
+    const std::string techniqueName = TechniqueName(version);
     CD3DDevice* const device = D3D_GetDevice();
     if (device == nullptr) {
       return false;
@@ -392,6 +382,47 @@ namespace moho
       }
     }
     device->SelectTechnique(techniqueName.c_str());
+    return true;
+  }
+
+  std::string SParticleRenderBucket::TechniqueName(
+    const ParticleTechnique version
+  ) const
+  {
+    std::string name(tag.data(), tag.size());
+    name += ResolveParticleTechniqueSuffix(blendMode, true, kParticleSelectTechniqueWithDragAssertLine);
+    if (version == ParticleTechnique::LowResolution) {
+      name += "_LR";
+    } else if (version == ParticleTechnique::Vertices) {
+      name += "_XV";
+    }
+    if (effectcover::UsesTwin(blendMode)) {
+      name += effectcover::kTwinSuffix;
+    }
+    return name;
+  }
+
+  ShaderVar& GetParticleMergeRunsShaderVar()
+  {
+    static ShaderVar shaderVar{};
+    static const bool initialized = RegisterShaderVar("ScfaMergeRuns", &shaderVar, "particle") != nullptr;
+    (void)initialized;
+    return shaderVar;
+  }
+
+  bool SelectMergedParticleTechnique(
+    const char* const technique,
+    const float* const runs,
+    const std::uint32_t runCount
+  )
+  {
+    CD3DDevice* const device = D3D_GetDevice();
+    ShaderVar& variable = GetParticleMergeRunsShaderVar();
+    if (device == nullptr || !variable.Exists()) {
+      return false;
+    }
+    variable.mEffectVariable->SetVectorArray(runCount / 2U, runs);
+    device->SelectTechnique(technique);
     return true;
   }
 

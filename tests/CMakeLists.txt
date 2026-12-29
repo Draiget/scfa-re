@@ -1733,6 +1733,23 @@ set_target_properties(scfa_particle_tests PROPERTIES FOLDER "Tests/Render")
 add_test(NAME particle_effect_patch COMMAND scfa_particle_tests)
 set_tests_properties(particle_effect_patch PROPERTIES LABELS "Render")
 
+# Added in our engine implementation: particle buckets that share a draw (ren_ParticleMerge,
+# src/moho/particles/ParticleMerge.h): which ones join and in what order, the shaders made for them, and one picture
+# drawn bucket by bucket and merged on a software Direct3D 11 device (WARP). SCFA_STOCK_FX_DIR (a folder with FAF's
+# particle.fx) runs them on the real file too.
+add_executable(scfa_particle_merge_tests EXCLUDE_FROM_ALL particles/ParticleMergeTests.cpp
+               particles/ParticleMergeShaderTests.cpp)
+target_link_libraries(scfa_particle_merge_tests PRIVATE scfa_engine gtest_main) # Direct3D 11 comes with the engine
+set_target_properties(scfa_particle_merge_tests PROPERTIES FOLDER "Tests/Render")
+add_custom_command(TARGET scfa_particle_merge_tests POST_BUILD
+  COMMAND "${CMAKE_COMMAND}" -E copy_if_different
+          "${SCFA_DEPENDENCIES_DIR}/dxc/bin/${SCFA_TARGET_ARCH}/dxcompiler.dll"
+          "${SCFA_DEPENDENCIES_DIR}/dxc/bin/${SCFA_TARGET_ARCH}/dxil.dll"
+          "$<TARGET_FILE_DIR:scfa_particle_merge_tests>"
+  VERBATIM)
+add_test(NAME particle_merge COMMAND scfa_particle_merge_tests)
+set_tests_properties(particle_merge PROPERTIES LABELS "Render")
+
 # Added in our engine implementation: new particles on their way into the pooled buffers and to the card, by the
 # engine's own functions on a graphics device in main memory (tests/gal/RecordingDevice.h).
 add_executable(scfa_particle_upload_tests EXCLUDE_FROM_ALL particles/ParticleUploadTests.cpp

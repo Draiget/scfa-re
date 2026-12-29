@@ -737,6 +737,26 @@ technique10 T { pass P0 { PixelShader = compile ps_4_0 PS(); } }
 
 TEST(
   GalModernHlsl,
+  ATextureArrayIsAListBehindTheOtherViews
+)
+{
+  Generated generated = Generate(R"fx(
+texture One;
+texture Many[48];
+sampler2D S = sampler_state { Texture = <One>; };
+float4 PS( float2 uv : TEXCOORD0 ) : COLOR0
+{
+    return tex2D(S, uv) + Many[NonUniformResourceIndex((uint)uv.x)].Sample(scfa_smp_S, uv);
+}
+technique10 T { pass P0 { PixelShader = compile ps_4_0 PS(); } }
+)fx");
+  EXPECT_EQ(generated.modern.textureList, kTextureListSize);
+  EXPECT_TRUE(Contains(generated.modern.hlsl, "Texture2D Many[48] : register(t16);"));
+  EXPECT_EQ(generated.modern.textures.size(), 1U) << "the list has no parameter to set";
+}
+
+TEST(
+  GalModernHlsl,
   RegisterBudgetOverflowIsNoted
 )
 {

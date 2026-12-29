@@ -871,6 +871,12 @@ namespace moho
     // and send their gathered copies to the card first, all uploads before all draws. Not those the two-resolution
     // path may take: it draws them buffer by buffer.
     if (moho::ParticleBatchActive()) {
+      // `ren_ParticleMerge`: what may share a draw with the bucket before it. The layer at the surface is drawn below
+      // it and above it, so it stays apart from the layers that are drawn once; a bucket left to the two-resolution
+      // path draws between its neighbours; and the soft particles' depth is made ready by the first bucket of a draw.
+      bool joins = false;
+      bool lastSoft = false;
+      float lastLayer = 0.0f;
       for (const auto& [bucketKey, bucket] : mParticleBuckets) {
         if (!renderAboveSurface && bucketKey.sortScalar > waterSurface) {
           break;
@@ -878,8 +884,17 @@ namespace moho
         if (bucket == nullptr || (renderAboveSurface && bucketKey.sortScalar < waterSurface)) {
           continue;
         }
-        if (!particlePass || !moho::particlelowres::MayTakeBucket(*bucket)) {
-          moho::PrepareParticleBucketAhead(*bucket, static_cast<float>(tick));
+        const float layer = bucketKey.sortScalar;
+        const bool soft = particlePass && ParticleLowResEligible(*bucket);
+        if (particlePass && moho::particlelowres::MayTakeBucket(*bucket)) {
+          joins = false;
+        } else if (
+          const bool alike = (layer == waterSurface) == (lastLayer == waterSurface) && (lastSoft || !soft);
+          moho::PrepareParticleBucketAhead(*bucket, static_cast<float>(tick), joins && alike)
+        ) {
+          joins = true;
+          lastSoft = soft;
+          lastLayer = layer;
         }
       }
       moho::GatherParticleBucketsAhead();

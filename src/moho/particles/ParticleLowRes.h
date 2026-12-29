@@ -79,6 +79,9 @@ namespace moho
     /** Whether particle.fx should be built with the techniques of `ren_ParticleVertices`. */
     [[nodiscard]] bool VerticesWanted();
 
+    /** The same for the techniques that draw several buckets at once (ParticleMergeWanted). */
+    [[nodiscard]] bool MergeWanted();
+
     /** Each frame. */
     bool ApplyLive();
 
