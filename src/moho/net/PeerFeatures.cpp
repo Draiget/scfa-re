@@ -226,8 +226,13 @@ void CPeerFeatures::Announce(
   if (net_PeerFeatures == 0) {
     return;
   }
-  // Saved before a peer can hear of it. A client restarted with /rejoin already holds its key.
-  if ((LocalMask(manager) & PeerFeatureBit(EPeerFeature::Rejoin)) != 0u && manager.mRejoinFeed == nullptr) {
+  // Saved before a peer can hear of it. A client restarted with /rejoin already holds its key. A game without other
+  // players' computers (the menu's own games, a replay) has no seat to come back to, and may run while a match's key
+  // is in use: it leaves the key alone.
+  const bool hasPeers = std::ranges::any_of(manager.mClients, [](CClientBase* const client) {
+    return dynamic_cast<CNetClient*>(client) != nullptr;
+  });
+  if (hasPeers && (LocalMask(manager) & PeerFeatureBit(EPeerFeature::Rejoin)) != 0u && manager.mRejoinFeed == nullptr) {
     (void)REJOIN_CreateKey();
   }
   for (CClientBase* const client : manager.mClients) {

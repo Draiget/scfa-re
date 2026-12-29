@@ -11,7 +11,9 @@
 #include "moho/net/Common.h"
 #include "moho/net/EClientMsg.h"
 #include "moho/net/ECmdStreamOp.h"
+#include "moho/net/IClientMgrUIInterface.h"
 #include "moho/net/INetConnection.h"
+#include "moho/net/NetConVars.h"
 #include "moho/net/PeerFeatures.h"
 #include "moho/net/RejoinKey.h"
 #include "moho/misc/StartupHelpers.h"
@@ -45,6 +47,9 @@ namespace
     moho::ENetworkPlayerStateToStr(state, out);
     return out.c_str();
   }
+
+  class QuietUi final : public moho::IClientMgrUIInterface
+  {};
 
   // A link that counts what is sent over it.
   class CountingLink final : public moho::INetConnection
@@ -471,5 +476,46 @@ TEST(
   std::filesystem::resize_file(file, 10u, ignored); // damaged
   EXPECT_FALSE(moho::REJOIN_LoadKey());
   EXPECT_FALSE(moho::REJOIN_HasKey());
+  std::filesystem::remove(file, ignored);
+}
+
+// A match's seat key is the one its players were given: a game with nobody else in it (the menu's speed test, its
+// battle, a replay) runs in the same program while the player is on the way back, and must not make another.
+TEST(
+  NetCore,
+  AGameWithoutOtherPlayersLeavesTheSeatKeyAlone
+)
+{
+  fa::vector<fa::string> args;
+  if (!moho::CFG_GetArgOption("/rejoinkeyfile", 1, &args) || args.empty()) {
+    GTEST_SKIP() << "run with /rejoinkeyfile <file>, as ctest does";
+  }
+  const std::filesystem::path file(args[0].c_str());
+  const std::int32_t features = std::exchange(moho::net_PeerFeatures, 1);
+  const std::int32_t rejoin = std::exchange(moho::net_RejoinAccept, 1);
+  ASSERT_TRUE(moho::REJOIN_CreateKey());
+  const moho::SRejoinPublicKey key = moho::REJOIN_PublicKey();
+
+  QuietUi ui;
+  const std::unique_ptr<moho::CClientManagerImpl> alone(moho::CLIENT_CreateClientManager(1, nullptr, 0, true));
+  alone->mInterface = &ui;
+  alone->CreateLocalClient("local", 0, 1, 0);
+  alone->mPeerFeatures->Announce(*alone);
+  EXPECT_EQ(moho::REJOIN_PublicKey(), key);
+  EXPECT_TRUE(moho::REJOIN_LoadKey());
+  EXPECT_EQ(moho::REJOIN_PublicKey(), key) << "the file holds another key";
+
+  // With another player it is a match of its own, and that one gets its own key. Left alive on purpose, as its link.
+  auto* const link = new CountingLink();
+  moho::CClientManagerImpl* const match = moho::CLIENT_CreateClientManager(2, nullptr, 0, true);
+  match->mInterface = new QuietUi();
+  match->CreateLocalClient("local", 0, 1, 0);
+  match->CreateNetClient("remote", 1, 2, 1, link);
+  match->mPeerFeatures->Announce(*match);
+  EXPECT_NE(moho::REJOIN_PublicKey(), key);
+
+  moho::net_PeerFeatures = features;
+  moho::net_RejoinAccept = rejoin;
+  std::error_code ignored;
   std::filesystem::remove(file, ignored);
 }
