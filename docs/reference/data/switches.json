@@ -123,6 +123,18 @@
   },
   {
    "names": [
+    "lua_GcSetFinalizers"
+   ],
+   "kind": "console variable",
+   "area": "Lua",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live (next collection)",
+   "text": "With `lua_GcUpdate`: a script's unit category sets (`categories.LAND * categories.MOBILE`) are the only userdata that die in great numbers, 20,900 per collection in a game against AIs, and their finalizer runs no script and only gives a block of memory back. When a collection finalizes nothing else, and 512 or more, its threads share that work. The same blocks are freed; those that may hold a number of `SimBlockLane` are freed on the sim thread, in the order of the finalizers. With any other userdata among them they go one by one as before"
+  },
+  {
+   "names": [
     "lua_GcVerify"
    ],
    "kind": "console variable",

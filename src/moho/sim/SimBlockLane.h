@@ -169,6 +169,15 @@ namespace moho
       } catch (...) {}
     }
 
+    /// Whether `NoteStorageFreed` has anything to do for `storage`: it may hold a number. Any thread, while the sim's
+    /// thread neither takes nor returns one.
+    [[nodiscard]] static bool MayHoldNumber(
+      const void* const storage
+    ) noexcept
+    {
+      return HeldFilterSlot(storage) != 0u;
+    }
+
     static void NoteStorageFreed(
       const void* const storage
     ) noexcept

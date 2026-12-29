@@ -2437,6 +2437,7 @@ static size_t luaC_separateudata(
 extern "C++" namespace gc_update
 {
   void AskAhead(const global_State* g, std::size_t index) noexcept; // LuaGcUpdate.inl
+  bool FinalizeSets(lua_State * state);
 }
 
 /**
@@ -2448,6 +2449,10 @@ static void luaC_callGCTM(
 )
 {
   constexpr lu_byte kClearFinaliserBits = 0xFC;
+
+  if (gc_update::FinalizeSets(state)) { // Added in our engine implementation: lua_GcSetFinalizers
+    return;
+  }
 
   global_State* const globalState = state->l_G;
   const lu_byte savedAllowHook = globalState->allowhook;

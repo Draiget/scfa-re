@@ -1625,6 +1625,17 @@ namespace moho
     &lua_GcUpdate
   );
 
+  /// Added in our engine implementation: `lua_GcSetFinalizers`, see LuaGcSwitches.h. Live (next collection).
+  bool lua_GcSetFinalizers = true;
+  std::atomic<std::size_t> gLuaGcSetsFinalized{0};
+
+  TConVar<bool> gTConVar_lua_GcSetFinalizers(
+    "lua_GcSetFinalizers",
+    "With lua_GcUpdate: a sim Lua collection's threads give the memory of the dead unit category sets back together "
+    "(same blocks, same order where it counts).",
+    &lua_GcSetFinalizers
+  );
+
   /**
    * Added in our engine implementation: `lua_GcSideMarks`, see LuaGcSwitches.h and
    * LuaGcSideMarks.inl. Live (next collection).

@@ -24,6 +24,9 @@
 #include "LuaTestSupport.h"
 #include "lua/LuaGcSwitches.h"
 #include "lua/LuaRuntimeTypes.h"
+#include "moho/entity/EntityCategoryReflection.h"
+#include "moho/entity/EntityCategoryTypeInfo.h"
+#include "moho/sim/SimBlockLane.h"
 #include "moho/sim/SimThreadRole.h"
 #include "moho/sim/SimWorkerPool.h"
 #include "scfa/core/reflection/Reflection.h"
@@ -110,6 +113,17 @@ namespace
       return instance;
     }
   };
+
+#if SCFA_ARCH_64BIT
+  /// The type of the sim's unit category sets. It outlives every state, as in the game.
+  moho::EntityCategoryTypeInfo& SetType()
+  {
+    static moho::EntityCategoryTypeInfo type;
+    static const bool ready = (type.Init(), true);
+    (void)ready;
+    return type;
+  }
+#endif
 
   // A program that changes its heap in every way a script can, then collects; the numbers come from its own generator.
   // It uses objects as keys, and when a table with such keys grows depends on their addresses, which no two states have
@@ -257,6 +271,7 @@ namespace
       moho::sim_WorkerStartLimit = -1;
       moho::lua_GcCheck = mCheck;
       moho::lua_GcUpdate = mUpdate;
+      moho::lua_GcSetFinalizers = mSets;
       moho::lua_GcSideMarks = mSideMarks;
       moho::gLuaGcUpdateListSegments = mSegments;
       moho::gLuaGcUpdateBytes = 0;
@@ -291,6 +306,7 @@ namespace
     const int mCollectors = moho::lua_GcWorkers;
     const bool mCheck = moho::lua_GcCheck;
     const bool mUpdate = moho::lua_GcUpdate;
+    const bool mSets = moho::lua_GcSetFinalizers;
     const bool mSideMarks = moho::lua_GcSideMarks;
     const unsigned mSegments = moho::gLuaGcUpdateListSegments;
     moho::SLuaGcUpdateStats mStart{};
@@ -535,6 +551,194 @@ namespace
     EXPECT_FALSE(order[0].empty());
     EXPECT_EQ(order[0], order[1]);
   }
+
+#if SCFA_ARCH_64BIT
+  // The sim's unit category sets are finalized together: the same list of userdata, and the numbers their storages held
+  // come back in the same order. With one other userdata among them they go one by one, that one in its turn.
+  TEST_F(
+    LuaGcUpdate,
+    SetsOfUnitTypesAreFinalizedTogether
+  )
+  {
+    struct Way
+    {
+      bool update;
+      bool together;
+      int collectors;
+    };
+    constexpr Way kWays[] = {{false, true, 0}, {true, false, 0}, {true, true, 0}, {true, true, 8}};
+    for (const bool mixed : {false, true}) {
+      std::vector<int> results[std::size(kWays)];
+      for (std::size_t way = 0; way < std::size(kWays); ++way) {
+        moho::lua_GcUpdate = kWays[way].update;
+        moho::lua_GcSetFinalizers = kWays[way].together;
+        moho::lua_GcWorkers = kWays[way].collectors;
+        sFinalized.clear();
+        const std::size_t before = moho::gLuaGcSetsFinalized.load();
+        std::vector<int>& result = results[way];
+        EXPECT_EQ(
+          Compared([&](LuaState& state) {
+          (void)moho::SimBlockLane::TakeFreeNumbers();
+          const moho::SimBlockLane::Number first = moho::SimBlockLane::Take(); // a new one: later ones are above it
+          std::vector<LuaObject> held(701);
+          for (int id = 1; id <= 12000; ++id) {
+            LuaObject userdata;
+            if (mixed && id % 1000 == 77) {
+              static_cast<Counted*>(userdata.AssignNewUserData(&state, &CountedType::Instance()).mObj)->id = id;
+            } else {
+              auto* const set =
+                static_cast<moho::EntityCategorySet*>(userdata.AssignNewUserData(&state, &SetType()).mObj);
+              constexpr std::size_t kWords[] = {1u, 40u, 200u, 210u, 2u, 230u, 195u};
+              set->mBits.mFirstWordIndex = static_cast<unsigned int>(id);
+              set->mBits.mWords.Resize(kWords[static_cast<std::size_t>(id) % std::size(kWords)], 0u);
+            }
+            if (id % 5 == 0) {
+              held[static_cast<std::size_t>(id * 31) % held.size()] = userdata;
+            }
+            if (id % 3000 == 0) {
+              Run(state, "collectgarbage()");
+              for (const moho::SimBlockLane::Number number : moho::SimBlockLane::FreeNumbers()) {
+                result.push_back(static_cast<int>(number - first));
+              }
+              for (const moho::SimBlockLane::HeldNumber& number : moho::SimBlockLane::HeldNumbers()) {
+                if (number.number > first) {
+                  result.push_back(static_cast<int>(number.number - first));
+                }
+              }
+              for (const GCObject* object = state.GetCState()->l_G->rootudata; object != nullptr;
+                   object = object->gch.next) {
+                if (object->u.type == &SetType()) {
+                  const auto* const set = reinterpret_cast<const moho::EntityCategorySet*>(&object->u + 1);
+                  result.push_back(static_cast<int>(set->mBits.mFirstWordIndex));
+                  result.push_back(static_cast<int>(set->mBits.WordCount())); // 0 once finalized
+                } else {
+                  result.push_back(reinterpret_cast<const Counted*>(&object->u + 1)->id);
+                }
+              }
+            }
+          }
+          held.clear();
+          Run(state, "collectgarbage() collectgarbage()");
+        }),
+          0
+        ) << first;
+        result.insert(result.end(), sFinalized.begin(), sFinalized.end());
+        const std::size_t together = moho::gLuaGcSetsFinalized.load() - before;
+        if (kWays[way].update && kWays[way].together && !mixed) {
+          EXPECT_GT(together, 6000u);
+        } else if (!kWays[way].together || !kWays[way].update) {
+          EXPECT_EQ(together, 0u);
+        }
+        EXPECT_EQ(sFinalized.size(), mixed ? 12u : 0u);
+        EXPECT_GT(result.size(), 6000u);
+        EXPECT_TRUE(Same(results[0], result)) << "way " << way << (mixed ? ", mixed" : "");
+      }
+    }
+  }
+#endif
+
+#if SCFA_ARCH_64BIT
+  // A dead set stays a key of a weak table until the collection after its finalizer, and a script that walks the table
+  // may read it: it is an empty set, not one that points at the memory it gave back.
+  TEST_F(
+    LuaGcUpdate,
+    AFinalizedSetThatIsStillAKeyIsEmpty
+  )
+  {
+    std::vector<int> results[2];
+    for (const bool together : {false, true}) {
+      moho::lua_GcSetFinalizers = together;
+      const std::size_t before = moho::gLuaGcSetsFinalized.load();
+      EXPECT_EQ(
+        Compared([&](LuaState& state) {
+        // Beside a heap of only these sets the first collection would call for a second one at once.
+        Run(state, "ballast = {} for i = 1, 20000 do ballast[i] = { i } end");
+        Run(state, "keyed = setmetatable({}, { __mode = 'k' }) collectgarbage()");
+        LuaObject keyed = state.GetGlobal("keyed");
+        for (int id = 1; id <= 600; ++id) {
+          LuaObject userdata;
+          auto* const set = static_cast<moho::EntityCategorySet*>(userdata.AssignNewUserData(&state, &SetType()).mObj);
+          set->mBits.mFirstWordIndex = static_cast<unsigned int>(id);
+          set->mBits.mWords.Resize(id % 3 == 0 ? 2u : id % 3 == 1 ? 40u : 200u, 0xFFFFFFFFu);
+          LuaObject value;
+          value.AssignInteger(&state, id);
+          keyed.SetObject(userdata, value);
+        }
+        Run(state, R"(
+          local function count() local n = 0 for key in keyed do n = n + 1 end return n end
+          assert(count() == 600)
+          collectgarbage()
+          assert(count() == 600)
+          walked = {} for key in keyed do table.insert(walked, key) end
+        )");
+        LuaObject walked = state.GetGlobal("walked");
+        std::vector<int> found;
+        for (int index = 1; index <= 600; ++index) {
+          const LuaObject key = walked.GetByIndex(index);
+          const auto* const set =
+            static_cast<const moho::EntityCategorySet*>(static_cast<Udata*>(key.m_object.value.p)->Payload());
+          int bits = 0;
+          for (unsigned int bit = 0; bit < 64u; ++bit) {
+            bits += set->mBits.Contains(set->mBits.mFirstWordIndex * 32u + bit) ? 1 : 0;
+          }
+          found.push_back(static_cast<int>(set->mBits.mFirstWordIndex) * 1000 + bits);
+          EXPECT_EQ(set->mBits.WordCount(), 0u);
+        }
+        std::ranges::sort(found); // a slot depends on the key's address
+        results[together ? 1 : 0] = found;
+      }),
+        0
+      ) << first;
+      EXPECT_EQ(moho::gLuaGcSetsFinalized.load() - before, together ? 600u : 0u);
+    }
+    EXPECT_EQ(results[0].size(), 600u);
+    EXPECT_TRUE(Same(results[0], results[1]));
+  }
+
+  // The interface's state collects on its own thread, and its finalizers come through the same place.
+  TEST_F(
+    LuaGcUpdate,
+    AnotherStateFinalizesWhileTheSimsSetsGo
+  )
+  {
+    moho::lua_GcWorkers = 8;
+    std::atomic<bool> done{false};
+    std::atomic<int> rounds{0};
+    std::thread other([&] {
+      LuaState state(LuaState::LIB_BASE);
+      while (!done.load()) {
+        for (int id = 0; id < 20; ++id) {
+          LuaObject userdata;
+          (void)userdata.AssignNewUserData(&state, &CountedType::Instance());
+        }
+        Run(state, "collectgarbage()");
+        ++rounds;
+      }
+    });
+    const std::size_t before = moho::gLuaGcSetsFinalized.load();
+    EXPECT_EQ(
+      Compared([&](LuaState& state) {
+      Run(state, "collectgarbage()");
+      for (int round = 0; round < 3; ++round) {
+        for (int id = 1; id <= 12000; ++id) {
+          LuaObject userdata;
+          auto* const set = static_cast<moho::EntityCategorySet*>(userdata.AssignNewUserData(&state, &SetType()).mObj);
+          set->mBits.mWords.Resize(static_cast<std::size_t>(id % 230 + 1), 0u);
+        }
+        const int seen = rounds.load();
+        while (rounds.load() < seen + 2) {
+          std::this_thread::yield();
+        }
+        Run(state, "collectgarbage()");
+      }
+    }),
+      0
+    ) << first;
+    done.store(true);
+    other.join();
+    EXPECT_GT(moho::gLuaGcSetsFinalized.load() - before, 30000u);
+  }
+#endif
 
   // A finalizer that changes the heap and collects while others still wait for theirs.
   TEST_F(
