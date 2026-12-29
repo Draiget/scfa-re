@@ -52,7 +52,7 @@ namespace moho
   // keep every player waiting for minutes after a long game.
   int32_t net_RejoinSendRate = 1048576;
   // Read when a restarted client asks for the game and when a peer answers.
-  // Off, or between different builds, the client replays the recording instead.
+  // Off, the client replays the recording instead. Only a player on the same build can give the save.
   int32_t net_RejoinKeyframes = 1;
   // Every player waits while the save is made; 0 writes it through the plain archive.
   int32_t net_RejoinFastSave = 1;

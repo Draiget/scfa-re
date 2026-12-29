@@ -213,15 +213,20 @@ TEST(
   moho::SPeerAnnouncement read;
   ASSERT_TRUE(moho::ReadPeerAnnouncement(payload, size, read));
   EXPECT_EQ(read.mask, mask);
-  EXPECT_EQ(read.build.size(), size - 11u); // the name and its NUL follow the 10 fixed bytes
+  EXPECT_EQ(read.build.size(), size - 12u); // the name, its NUL and the word size follow the 10 fixed bytes
+  EXPECT_EQ(read.bits, sizeof(void*) * 8u);
 
   EXPECT_FALSE(moho::ReadPeerAnnouncement(payload, 9u, read));
   std::string other(payload, size);
   other[0] = static_cast<char>(moho::EPeerMessageKind::RejoinKey);
   EXPECT_FALSE(moho::ReadPeerAnnouncement(other.data(), other.size(), read));
-  // A name without its NUL (a later format's fields would follow it) stops at the payload's end.
+  // An older build doesn't say its word size.
   ASSERT_TRUE(moho::ReadPeerAnnouncement(payload, size - 1u, read));
-  EXPECT_EQ(read.build.size(), size - 11u);
+  EXPECT_EQ(read.build.size(), size - 12u);
+  EXPECT_EQ(read.bits, 0u);
+  // A name without its NUL stops at the payload's end.
+  ASSERT_TRUE(moho::ReadPeerAnnouncement(payload, size - 2u, read));
+  EXPECT_EQ(read.build.size(), size - 12u);
 }
 
 // The names the lobby script reads in CLobby.GetPeers' `features`: one per known bit, none for a bit this build
@@ -417,6 +422,46 @@ TEST(
   EXPECT_TRUE(remote.HoldsSeat(lost));
   EXPECT_FALSE(remote.mEjectPending);
   EXPECT_FALSE(remote.HoldsSeat(goodbye));
+}
+
+// A save only loads in the build that wrote it. Where nobody else plays a player's build, that seat isn't kept and that
+// player's launcher hears of no way back; the others' seats are kept as ever.
+TEST(
+  NetCore,
+  ASeatIsKeptOnlyForAPlayerWhoseBuildSomeoneElsePlays
+)
+{
+  const RejoinOn rejoin;
+  CountingLink links[2];
+  OfferUi ui;
+  const std::unique_ptr<moho::CClientManagerImpl> manager(moho::CLIENT_CreateClientManager(3, nullptr, 0, true));
+  manager->mInterface = &ui;
+  manager->CreateLocalClient("local", 0, 101, 0);
+  manager->CreateNetClient("same", 1, 102, 1, &links[0]);
+  manager->CreateNetClient("other", 2, 103, 2, &links[1]);
+  const auto announce = [&manager](const int client, const bool sameBits) {
+    moho::CMessage message(moho::EClientMsg::CLIMSG_PeerFeatures);
+    moho::CMessageStream stream(message);
+    moho::WritePeerAnnouncement(stream, moho::PeerFeatureBit(moho::EPeerFeature::Rejoin));
+    if (!sameBits) {
+      message.mBuff[message.mBuff.Size() - 1u] = 16;
+    }
+    manager->mPeerFeatures->Receive(*manager, static_cast<moho::CNetClient&>(*manager->mClients[client]), message);
+  };
+  announce(1, true);
+  announce(2, false);
+
+  moho::CMessage lost(moho::EMatchLobbyMsg::LOBMSG_ConnLostErrored);
+  EXPECT_TRUE(static_cast<moho::CNetClient&>(*manager->mClients[1]).HoldsSeat(lost));
+  EXPECT_FALSE(static_cast<moho::CNetClient&>(*manager->mClients[2]).HoldsSeat(lost));
+  EXPECT_TRUE(manager->mPeerFeatures->CanComeBack(*manager, 0));
+  manager->mClients[1]->mEjected = true;
+  EXPECT_FALSE(manager->mPeerFeatures->CanComeBack(*manager, 0)); // the one who plays this build has left
+  const std::int32_t keyframes = std::exchange(moho::net_RejoinKeyframes, 0);
+  EXPECT_TRUE(
+    manager->mPeerFeatures->CanComeBack(*manager, 0)
+  ); // without saves the game is played again from the start
+  moho::net_RejoinKeyframes = keyframes;
 }
 
 // A player who leaves closes every link. The others then send no more beats, and the player's own game still has to

@@ -5,6 +5,7 @@
 #include <utility>
 #include <algorithm>
 #include <cstring>
+#include <string_view>
 
 #include "CClientManagerImpl.h"
 #include "CMessage.h"
@@ -28,6 +29,7 @@ namespace
   // kind, format, mask. A build name follows; a later format adds fields after it.
   constexpr std::uint8_t kAnnounceFormat = 1;
   constexpr std::size_t kAnnounceFixedBytes = 2u + sizeof(std::uint64_t);
+  constexpr std::uint8_t kBuildBits = sizeof(void*) * 8u;
 
   // Loading a large map shows no progress for a while, so this is generous.
   constexpr std::chrono::seconds kRejoinSilenceSeconds{60};
@@ -154,6 +156,7 @@ void moho::WritePeerAnnouncement(
   stream.Write(kAnnounceFormat);
   stream.Write(mask);
   stream.Write(build, std::strlen(build) + 1u);
+  stream.Write(kBuildBits);
 }
 
 bool moho::ReadPeerAnnouncement(
@@ -169,6 +172,7 @@ bool moho::ReadPeerAnnouncement(
   const char* const build = payload + kAnnounceFixedBytes;
   const std::size_t buildBytes = size - kAnnounceFixedBytes;
   out.build.assign(build, strnlen(build, buildBytes));
+  out.bits = out.build.size() + 1u < buildBytes ? static_cast<std::uint8_t>(build[out.build.size() + 1u]) : 0u;
   return true;
 }
 
@@ -391,7 +395,7 @@ void CPeerFeatures::OfferRejoinToLauncher(
   // With no other player left there is nobody to come back to.
   if (
     players == mRejoinOffered || players < 2 || !CFG_GetArgOption(scfa::StrArg{"/rejoinoffer"}, 0u, nullptr) ||
-    !EveryoneSupports(manager, EPeerFeature::Rejoin)
+    !CanComeBack(manager, manager.mLocalClient->GetIndex())
   ) {
     return;
   }
@@ -716,4 +720,30 @@ bool CPeerFeatures::EveryoneSupports(
     }
   }
   return true;
+}
+
+bool CPeerFeatures::CanComeBack(
+  CClientManagerImpl& manager,
+  const int clientIndex
+) const
+{
+  if (!EveryoneSupports(manager, EPeerFeature::Rejoin)) {
+    return false;
+  }
+  // Without saves the returning client plays the recording from the start, which any build can.
+  if (net_RejoinKeyframes == 0) {
+    return true;
+  }
+  const auto buildOf = [&](const CClientBase* const client) -> std::pair<std::string_view, int> {
+    if (client == manager.mLocalClient) {
+      return {scfa::diag::BuildCommitShort(), kBuildBits};
+    }
+    const SPeerAnnouncement& announcement = mPeers[static_cast<std::size_t>(client->GetIndex())].announcement;
+    return {announcement.build, announcement.bits};
+  };
+  const auto build = buildOf(manager.mClients[static_cast<std::size_t>(clientIndex)]);
+  return std::ranges::any_of(manager.mClients, [&](const CClientBase* const client) {
+    return client != nullptr && client->GetIndex() != clientIndex &&
+      (client == manager.mLocalClient || IsOtherPlayer(manager, client)) && buildOf(client) == build;
+  });
 }

@@ -104,6 +104,7 @@ namespace moho
   {
     std::uint64_t mask{0};
     std::string build;
+    std::uint8_t bits{0}; ///< 32 or 64; 0 from a build that doesn't say
   };
 
   [[nodiscard]] constexpr std::uint64_t PeerFeatureBit(
@@ -120,7 +121,7 @@ namespace moho
   /// `announced` doesn't have. A game with that player leaves them out of its record.
   [[nodiscard]] std::uint32_t SimFixesPeerLacks(std::uint64_t announced) noexcept;
 
-  /// Writes the announcement payload, with this build's name.
+  /// Writes the announcement payload, with this build's name and word size.
   void WritePeerAnnouncement(CMessageStream& stream, std::uint64_t mask);
 
   /// False when the payload is not an announcement.
@@ -171,6 +172,8 @@ namespace moho
     Ejected = 1,
     /// Issue #725: the seat it asked for is not one kept for a carried player, or another player is taking it.
     Seat = 2,
+    /// It asked this client for a save, and only a client on the same build can load one. It may ask again without.
+    Build = 3,
   };
 
   /// Where a client taking its seat back has got. Sent as a byte, so values never change.
@@ -241,6 +244,12 @@ namespace moho
     /// game's (its players are a roster with no announcements, so `EveryoneSupports` would find no one to ask). With
     /// others in the game, only once this client has announced the feature to them too: every player has it, or none.
     [[nodiscard]] bool EveryPlayerSupports(CClientManagerImpl& manager, EPeerFeature feature) const;
+
+    /**
+     * Whether `clientIndex` could take its seat back: every client in the game lets it, and one of the others plays the
+     * same build, as only that one's save can be loaded.
+     */
+    [[nodiscard]] bool CanComeBack(CClientManagerImpl& manager, int clientIndex) const;
 
     /// This client's link to `clientIndex` was lost, and the seat is held.
     void NoteRejoinLost(int clientIndex);

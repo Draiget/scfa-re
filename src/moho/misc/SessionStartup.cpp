@@ -896,7 +896,7 @@ namespace moho
         if (
           rejoin.stage == ERejoinStage::None && static_cast<IClient*>(client) != localClient &&
           static_cast<float>(client->GetStatusMetricB()) > kQuietMilliseconds &&
-          clientManager->mPeerFeatures->EveryoneSupports(*clientManager, EPeerFeature::Rejoin)
+          clientManager->mPeerFeatures->CanComeBack(*clientManager, static_cast<int>(clientIndex))
         ) {
           rejoin.stage = ERejoinStage::Lost;
         }

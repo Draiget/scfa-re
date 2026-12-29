@@ -178,7 +178,7 @@ bool CNetClient::HoldsSeat(
   // left, as in any game. Only a link that was lost keeps the seat for them.
   if (
     message.GetType().raw() != std::to_underlying(EMatchLobbyMsg::LOBMSG_ConnLostErrored) ||
-    !mManager->mPeerFeatures->EveryoneSupports(*mManager, EPeerFeature::Rejoin)
+    !mManager->mPeerFeatures->CanComeBack(*mManager, mIndex)
   ) {
     return false;
   }

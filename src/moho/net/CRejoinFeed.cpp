@@ -1067,6 +1067,7 @@ namespace
         IsPeerMessage(*message, EPeerMessageKind::RejoinChallenge) &&
         message->GetMessageSize() >= static_cast<int>(kKindBytes + sizeof(SRejoinNonce)) && mLink != nullptr
       ) {
+        mTakesRequest = true;
         SRejoinNonce nonce{};
         std::memcpy(nonce.data(), message->mBuff.start_ + 3 + kKindBytes, nonce.size());
         CMessage proof = MakeProofMessage(nonce, mLocalSource, mPeerSource);
@@ -1081,6 +1082,10 @@ namespace
         mRefused = true;
         if (message->GetMessageSize() > static_cast<int>(kKindBytes)) {
           mRefusal = static_cast<ERejoinRefusal>(message->mBuff.start_[3 + kKindBytes]);
+        }
+        if (mRefusal == ERejoinRefusal::Build) {
+          mRefused = false;
+          mOtherBuild = true;
         }
         return;
       }
@@ -1139,6 +1144,16 @@ namespace
     {
       return mRefused;
     }
+    /// It plays another build, whose save this client can't load.
+    [[nodiscard]] bool OtherBuild() const
+    {
+      return mOtherBuild;
+    }
+    /// What it was asked for is coming, once this client has proved the seat.
+    [[nodiscard]] bool TakesRequest() const
+    {
+      return mTakesRequest;
+    }
     /// Whether this peer said that the client on that seat has left the game. An older build never says.
     [[nodiscard]] bool SaysLeft(
       const int seat
@@ -1196,6 +1211,8 @@ namespace
     bool mTooMuch{false};
     bool mReported{false};
     bool mRefused{false};
+    bool mOtherBuild{false};
+    bool mTakesRequest{false};
     bool mHeard{false};
     bool mConnected{false};
     ERejoinRefusal mRefusal{ERejoinRefusal::Key};
@@ -1842,11 +1859,18 @@ namespace
       const std::string id(message.mBuff.start_ + idOffset, strnlen(message.mBuff.start_ + idOffset, idBytes));
       const bool wantRecording = value == kRequestWithRecording || value == kTakeoverWithRecording;
       const bool wantKeyframe = wantRecording && net_RejoinKeyframes != 0 && id == KeyframeBuildId();
-      if (takeover && wantRecording && !wantKeyframe) {
-        scfa::Warnf(
-          "TAKEOVER: seat %d was asked for by another build, which can't load this one's save", mSeat->GetIndex()
+      if (wantRecording && !wantKeyframe && (takeover || !id.empty())) {
+        // The link stays: the client asks another player for the save, and this one again for the rest.
+        scfa::Logf(
+          "REJOIN: seat %d was asked for by build %.40s, which can't load a save of this one",
+          mSeat->GetIndex(),
+          id.c_str()
         );
-        Refuse(ERejoinRefusal::Seat);
+        if (takeover) {
+          mSeat = nullptr;
+          mTakeover = false;
+        }
+        WriteRefusal(*mLink, ERejoinRefusal::Build);
         return;
       }
       mServe = SPendingServe{mSeat, wantRecording, wantKeyframe, takeover};
@@ -2286,6 +2310,10 @@ namespace
     // Who it is, when the launcher named a player rather than an address.
     std::optional<std::int32_t> player;
     bool asked{false};
+    // Asked for the recording and the save too.
+    bool givesGame{false};
+    // Its save doesn't fit this build: it is asked for the rest only.
+    bool otherBuild{false};
     u_long address{0};
     u_short port{0};
     INetConnection* link{nullptr};
@@ -2294,7 +2322,7 @@ namespace
 
   struct SSetup
   {
-    // Once one is asked, the first holds the recording this client asks for.
+    // The one that gives the game, once it is asked for it, is the first; until then one who can answer.
     std::vector<std::unique_ptr<SSetupPeer>> list;
     INetConnector* connector{nullptr};
     int localSource{0};
@@ -2323,8 +2351,9 @@ namespace
   }
 
   /**
-   * Asks each peer for the seat as its link comes up, the first of them also for the recording: a player who has left
-   * the game since never answers, and must not be the one who was asked for that.
+   * Asks each peer for the seat as its link comes up, one of them also for the recording and the save: a player who has
+   * left the game since never answers, and must not be the one who was asked for that. The others are asked once that
+   * one agrees, as one of them has to give the game instead when it plays another build.
    */
   void AskPeers(
     SSetup& setup
@@ -2332,12 +2361,23 @@ namespace
   {
     auto& list = setup.list;
     for (std::size_t index = 0; index < list.size(); ++index) {
-      if (list[index]->asked || !list[index]->receiver.Connected()) {
+      SSetupPeer& peer = *list[index];
+      if (peer.receiver.OtherBuild() && !peer.otherBuild) {
+        scfa::Logf("REJOIN: the player of seat %d plays another build, so the save comes from another", peer.source);
+        peer.otherBuild = true;
+        peer.givesGame = false;
+        peer.asked = false;
+      }
+      if (peer.asked || !peer.receiver.Connected()) {
         continue;
       }
-      const bool first = std::ranges::none_of(list, &SSetupPeer::asked);
-      SSetupPeer& peer = *list[index];
+      const auto giver = std::ranges::find_if(list, &SSetupPeer::givesGame);
+      const bool first = !peer.otherBuild && giver == list.end();
+      if (!first && !peer.otherBuild && !(*giver)->receiver.TakesRequest()) {
+        continue;
+      }
       peer.asked = true;
+      peer.givesGame = first;
 
       CMessage request(EClientMsg::CLIMSG_PeerFeatures);
       CMessageStream stream(request);
@@ -2355,7 +2395,7 @@ namespace
         reinterpret_cast<std::uint8_t*>(request.mBuff.end_),
       };
       peer.link->Write(&span);
-      if (first) {
+      if (first || !list.front()->receiver.Connected()) {
         std::swap(list[0], list[index]);
       }
     }
@@ -2571,6 +2611,12 @@ fa::auto_ptr<SWldSessionInfo> moho::REJOIN_PollSetup(
     DropPeersThatLeft(setup);
   }
   connector->Push();
+  if (std::ranges::all_of(list, &SSetupPeer::otherBuild)) {
+    sSeatRefused = true;
+    return refuse(
+      "Nobody else in the match plays the same version of the game as you, so you can't go on from their game."
+    );
+  }
   bool complete = true;
   for (const auto& peer : list) {
     if (peer->receiver.Refused() && peer->receiver.Refusal() == ERejoinRefusal::Seat) {
@@ -2681,7 +2727,7 @@ fa::auto_ptr<SWldSessionInfo> moho::REJOIN_PollSetup(
     }
   } else if (net_RejoinKeyframes != 0) {
     scfa::Warnf("REJOIN: no save of the game came from the peer");
-    return refuse("No save of the game came from the other player. Their game may be a different build.");
+    return refuse("No save of the game came from the other player.");
   }
 
   if (setup.takeover) {
