@@ -1223,6 +1223,10 @@ namespace
         client->mLatestAckReceived[peerIndex] = cutBeat;
       }
     }
+    // Another client may have held more or fewer of the old stream's beats, so its hash starts again at the cut.
+    if (manager.mStreamCheck != nullptr) {
+      manager.mStreamCheck->RestartStream(peer.GetIndex());
+    }
     scfa::Logf(
       "REJOIN: client %d's old stream cut at beat %d, %d beats dropped", peer.GetIndex(), cutBeat, held - cutBeat
     );
@@ -2724,6 +2728,8 @@ fa::auto_ptr<SWldSessionInfo> moho::REJOIN_PollSetup(
       manager->CreateNullClient(name, client, client, static_cast<std::uint32_t>(client));
     }
   }
+  // As for a taken-over seat: no player's order stream is held from the game's start, so there is nothing to compare.
+  manager->mStreamCheck.reset();
   manager->mRejoinFeed =
     std::make_unique<CRejoinFeed>(*manager, std::move(recording), 0, true, list.front()->source, skipBeats);
   for (const auto& peer : list) {

@@ -69,6 +69,12 @@ namespace moho
     void ResetStream(int sender);
 
     /**
+     * Issue #275: `sender` came back after a crash and its stream goes on from a beat every client agreed on. The hash
+     * starts again there, reports of earlier beats no longer count, and what was found out about `sender` stays.
+     */
+    void RestartStream(int sender);
+
+    /**
      * `sender`'s stream reached `queuedBeat` (the message just appended was its `CMDST_Advance`). Returns the hash to
      * put in this boundary's ack, and checks the reports that were waiting for this client to get here.
      */

@@ -1578,6 +1578,42 @@ namespace
     EXPECT_TRUE(other.Diverged());
   }
 
+  // A player back after a crash (issue #275): two clients that held different ends of the old stream agree again from
+  // the cut on, late reports of the old one don't count, and what was proven before stays.
+  void TestStreamCheckAfterAReturn()
+  {
+    const CMessage advance = CommandMessage(ECmdStreamOp::CMDST_Advance, Bytes{}.I32(1).data);
+    CommandStreamCheck here(3, false);
+    CommandStreamCheck there(3, false);
+    CommandStreamCheck::AckDigest old{};
+    for (std::uint32_t beat = 1; beat <= 3; ++beat) {
+      here.Append(0, advance);
+      old = here.NoteBoundary(0, beat);
+      if (beat <= 2) {
+        there.Append(0, advance);
+        (void)there.NoteBoundary(0, beat);
+      }
+    }
+    here.RestartStream(0); // both cut the old stream at beat 2
+    there.RestartStream(0);
+    there.NoteReport(1, 0, 1, old); // on its way since before the cut
+    for (std::uint32_t beat = 3; beat <= 4; ++beat) {
+      here.Append(0, advance);
+      there.Append(0, advance);
+      there.NoteReport(1, 0, beat, here.NoteBoundary(0, beat));
+      (void)there.NoteBoundary(0, beat);
+    }
+    EXPECT_FALSE(there.Diverged());
+
+    // Different orders after the return are still found, and another return doesn't wipe that.
+    there.NoteReport(0, 0, 4, old);
+    EXPECT_TRUE(there.ProvenAltered(0));
+    there.RestartStream(0);
+    EXPECT_TRUE(there.ProvenAltered(0));
+    EXPECT_FALSE(there.ProvenAltered(1));
+    there.RestartStream(7); // no such seat
+  }
+
   // Three client managers wired together in memory: player m's manager has its
   // local client at index m and a CNetClient for each other player, whose
   // connection hands what it writes to that player's manager.
@@ -2827,6 +2863,13 @@ TEST(
 )
 {
   TestStreamCheckFalseReportProvesNothing();
+}
+TEST(
+  Existing_NetRobustness,
+  StreamCheckAfterAReturn
+)
+{
+  TestStreamCheckAfterAReturn();
 }
 TEST(
   Existing_NetRobustness,
