@@ -108,6 +108,20 @@ namespace
 
   TEST_F(
     LuaBadArguments,
+    ATextTooLongForAnyGameIsNotRepeated
+  )
+  {
+    EXPECT_TRUE(Contains(ErrorOf("string.rep(string.rep('x', 70000), 1000000000)"), "resulting string too large"));
+    EXPECT_TRUE(Contains(ErrorOf("string.rep('xy', 2147483520)"), "resulting string too large"));
+    EXPECT_TRUE(Contains(ErrorOf("string.rep('x', 2147483520)"), "resulting string too large"));
+    EXPECT_EQ(Str("return string.rep('x', 1 / 0) .. string.rep('x', -1 / 0)"), ""); // as in the original game
+    EXPECT_EQ(Num("return string.len(string.rep('x', 1000000))"), 1000000.0);
+    EXPECT_EQ(Str("return string.rep('', 2147483647)"), "");
+    EXPECT_EQ(Str("return string.rep('ab', -1) .. string.rep('ab', 0) .. string.rep('ab', 3)"), "ababab");
+  }
+
+  TEST_F(
+    LuaBadArguments,
     UnpackOfAnEndlessSpanIsAnError
   )
   {

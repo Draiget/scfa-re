@@ -11,7 +11,18 @@ int str_rep(
 {
   size_t textLength = 0u;
   const char* const text = luaL_checklstring(state, 1, &textLength);
-  const int repeatCount = fa::TruncateToInt(luaL_checknumber(state, 2));
+  const int repeatCount = fa::TruncateToInt(luaL_checknumber(state, 2)); // an endless count is no text
+
+  // Changed in our engine implementation: a string that a 32-bit game's memory has no room for is refused, not built
+  // until the memory is full; no text at all is ready at once.
+  constexpr unsigned int kLongestText = 0x10000000u; // 256 MB
+  if (repeatCount <= 0 || textLength == 0u) {
+    lua_pushlstring(state, "", 0u);
+    return 1;
+  }
+  if (textLength > kLongestText / static_cast<unsigned int>(repeatCount)) {
+    return luaL_error(state, "resulting string too large");
+  }
 
   luaL_Buffer buffer{};
   luaL_buffinit(state, &buffer);
