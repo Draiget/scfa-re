@@ -896,9 +896,9 @@ add_test(NAME intel_grid_deferred COMMAND scfa_intel_grid_deferred_tests)
 set_tests_properties(intel_grid_deferred PROPERTIES TIMEOUT 60 LABELS "Sim")
 
 # Same-walk retries for attached entities, sleeping tasks, and what wakes an idle steering (sim_SteeringSleep),
-# and tasks whose order a script ended in their own step.
-add_executable(scfa_task_stage_tests EXCLUDE_FROM_ALL sim/EndedOrderTests.cpp sim/SteeringSleepTests.cpp
-  sim/TaskStageTests.cpp)
+# tasks whose order a script ended in their own step, and which shields a damage asks (their scripts can change the list).
+add_executable(scfa_task_stage_tests EXCLUDE_FROM_ALL sim/EndedOrderTests.cpp sim/ShieldDamageTests.cpp
+  sim/SteeringSleepTests.cpp sim/TaskStageTests.cpp)
 target_link_libraries(scfa_task_stage_tests PRIVATE scfa_engine gtest_main)
 set_target_properties(scfa_task_stage_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME task_stage COMMAND scfa_task_stage_tests)

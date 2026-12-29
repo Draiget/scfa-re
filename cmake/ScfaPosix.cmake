@@ -957,6 +957,7 @@ set_tests_properties(path_reached_nodes PROPERTIES TIMEOUT 300 LABELS "Sim")
 # tasks, and what wakes an idle steering (sim_SteeringSleep).
 add_executable(scfa_task_stage_tests EXCLUDE_FROM_ALL
   "${PROJECT_SOURCE_DIR}/tests/sim/EndedOrderTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/sim/ShieldDamageTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/sim/SteeringSleepTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/sim/TaskStageTests.cpp"
 )
