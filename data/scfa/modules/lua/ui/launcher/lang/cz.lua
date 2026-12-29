@@ -3026,6 +3026,7 @@ Strings = {
     ['Another match runs in this game.'] = 'V této hře už běží jiný zápas.',
     ['Coming back to the match'] = 'Návrat do zápasu',
     ['you left before the other players had answered.'] = 'odešli jste dřív, než ostatní hráči odpověděli.',
+    ['your game ended before you had caught up.'] = 'vaše hra skončila dřív, než jste dohnali ostatní.',
     ['FAF no longer runs this match.'] = 'FAF už tento zápas nevede.',
     ['FAF no longer counts you as a player of this match.'] = 'FAF vás už nepočítá mezi hráče tohoto zápasu.',
     ['The match is over for you: your game had told FAF its result.'] = 'Zápas pro vás skončil: vaše hra už FAF sdělila výsledek.',

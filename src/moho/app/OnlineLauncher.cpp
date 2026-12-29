@@ -731,6 +731,7 @@ namespace
     bool returning = false;             ///< this match is one the player comes back to, or has come back to
     bool playing = false;               ///< false on the way back, until the player plays the match again
     bool waitRead = false;              ///< `remembered` has the match's kRejoinWaitOption
+    bool gameRan = false;               ///< this match's game has loaded or run (GameIsGone)
     std::chrono::steady_clock::time_point aliveNoted;
     std::future<void> matchWrite; ///< the file's last write by KeepMatchAlive, off the game's thread
     /// Why the last try to come back to a match (FAF's number) failed, and whether another one can't help.
@@ -1110,6 +1111,7 @@ namespace
     s.returning = false;
     s.playing = false;
     s.waitRead = false;
+    s.gameRan = false;
     s.remembered.reset();
   }
 
@@ -1848,6 +1850,31 @@ namespace
       moho::CON_Execute("ren_Oblivion false");
       moho::CON_Execute("ren_Ui true");
     }
+  }
+
+  /**
+   * A FAF match whose game ended by another way than the launcher's exit (the console's quit, a load that failed) ends
+   * here too: its switches and its file must not reach the next game of this process.
+   */
+  void NoticeGameGone(
+    Service& s
+  )
+  {
+    if (s.match != MatchState::Running || s.serverGame) {
+      return;
+    }
+    const bool runs =
+      moho::WLD_GetActiveSession() != nullptr || moho::WLD_GetFrameAction() != moho::EWldFrameAction::Inactive;
+    if (!scfa::online::GameIsGone(s.gameRan, runs)) {
+      return;
+    }
+    LogLine(("match " + s.launch.uid + ": its game is gone without the launcher's exit").c_str());
+    if (s.returning && !s.playing) {
+      AbortReturn(s, "your game ended before you had caught up.", false);
+      return;
+    }
+    s.endedFromLobby = false;
+    FinishMatch(s);
   }
 
   /** SCFA_ONLINE_AUTOTEST=return (a test hook): takes the way back as the launcher's button does, once it is open. */
@@ -6657,6 +6684,7 @@ void moho::ONLINE_Frame()
       }
     }
   }
+  NoticeGameGone(s);
   RememberMatch(s);
   PollReturnTest(s);
   if (s.match == MatchState::Ending && moho::WLD_GetActiveSession() == nullptr) {

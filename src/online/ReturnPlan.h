@@ -59,6 +59,9 @@ namespace scfa::online
 
   [[nodiscard]] ReturnAnswer DecideReturn(const RunningMatch& match, const ReturnFacts& facts);
 
+  /** Asked each frame of a match: its game has run and is gone. `ran` is the match's own note of the first half. */
+  [[nodiscard]] bool GameIsGone(bool& ran, bool runs);
+
   /** What the returning game does otherwise than the first time. */
   struct ReturnLocal
   {

@@ -3012,6 +3012,7 @@ Strings = {
     ['Another match runs in this game.'] = '이 게임에서 이미 다른 경기가 진행 중입니다.',
     ['Coming back to the match'] = '경기로 돌아가는 중',
     ['you left before the other players had answered.'] = '다른 플레이어가 응답하기 전에 나갔습니다.',
+    ['your game ended before you had caught up.'] = '진행 상황을 따라잡기 전에 게임이 종료되었습니다.',
     ['FAF no longer runs this match.'] = 'FAF에서 이 경기가 더 이상 진행되지 않습니다.',
     ['FAF no longer counts you as a player of this match.'] = 'FAF에서 더 이상 이 경기의 플레이어로 인정하지 않습니다.',
     ['The match is over for you: your game had told FAF its result.'] = '이 경기는 끝났습니다. 게임이 이미 FAF에 결과를 알렸습니다.',

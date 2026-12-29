@@ -3190,6 +3190,7 @@ Strings = {
     ['Another match runs in this game.'] = 'В этой игре уже идёт другая катка.',
     ['Coming back to the match'] = 'Возвращаемся в катку',
     ['you left before the other players had answered.'] = 'вы вышли раньше, чем ответили остальные игроки.',
+    ['your game ended before you had caught up.'] = 'игра закончилась раньше, чем вы догнали остальных.',
     ['FAF no longer runs this match.'] = 'FAF больше не ведёт эту катку.',
     ['FAF no longer counts you as a player of this match.'] = 'FAF больше не считает вас игроком этой катки.',
     ['The match is over for you: your game had told FAF its result.'] = 'Для вас катка закончилась: ваша игра уже передала FAF результат.',

@@ -99,6 +99,15 @@ namespace scfa::online
     match.aliveUnix = now;
   }
 
+  bool GameIsGone(
+    bool& ran,
+    const bool runs
+  )
+  {
+    ran = ran || runs;
+    return ran && !runs;
+  }
+
   ReturnAnswer DecideReturn(
     const RunningMatch& match,
     const ReturnFacts& facts

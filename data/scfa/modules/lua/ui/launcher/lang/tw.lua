@@ -3012,6 +3012,7 @@ Strings = {
     ['Another match runs in this game.'] = '此遊戲中已有另一場對局正在進行。',
     ['Coming back to the match'] = '正在返回對局',
     ['you left before the other players had answered.'] = '您在其他玩家回應之前離開了。',
+    ['your game ended before you had caught up.'] = '您的遊戲在追上進度之前就結束了。',
     ['FAF no longer runs this match.'] = 'FAF 已不再執行這場對局。',
     ['FAF no longer counts you as a player of this match.'] = 'FAF 已不再將您視為這場對局的玩家。',
     ['The match is over for you: your game had told FAF its result.'] = '對您而言對局已結束：您的遊戲已向 FAF 回報了結果。',

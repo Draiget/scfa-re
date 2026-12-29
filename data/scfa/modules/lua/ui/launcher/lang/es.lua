@@ -3023,6 +3023,7 @@ Strings = {
     ['Another match runs in this game.'] = 'En este juego ya hay otra partida en curso.',
     ['Coming back to the match'] = 'Volviendo a la partida',
     ['you left before the other players had answered.'] = 'saliste antes de que respondieran los demás jugadores.',
+    ['your game ended before you had caught up.'] = 'tu partida terminó antes de que te pusieras al día.',
     ['FAF no longer runs this match.'] = 'FAF ya no lleva esta partida.',
     ['FAF no longer counts you as a player of this match.'] = 'FAF ya no te cuenta como jugador de esta partida.',
     ['The match is over for you: your game had told FAF its result.'] = 'La partida ha terminado para ti: tu juego ya había comunicado el resultado a FAF.',

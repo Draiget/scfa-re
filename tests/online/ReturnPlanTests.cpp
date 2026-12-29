@@ -517,6 +517,18 @@ TEST(
 }
 
 TEST(
+  ReturnPlan,
+  AMatchsGameIsGoneOnlyOnceItHasRun
+)
+{
+  bool ran = false;
+  EXPECT_FALSE(GameIsGone(ran, false)); // still in the lobby
+  EXPECT_FALSE(GameIsGone(ran, true));
+  EXPECT_FALSE(GameIsGone(ran, true));
+  EXPECT_TRUE(GameIsGone(ran, false));
+}
+
+TEST(
   OnlineFafLobby,
   ARefusedReturnIsToldFromEverythingElse
 )

@@ -198,6 +198,7 @@ for _, text in {
     Mark("Another match runs in this game."),
     Mark("Coming back to the match"),
     Mark("you left before the other players had answered."),
+    Mark("your game ended before you had caught up."),
     Mark("FAF no longer runs this match."),
     Mark("FAF no longer counts you as a player of this match."),
     Mark("The match is over for you: your game had told FAF its result."),
