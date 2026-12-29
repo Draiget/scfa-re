@@ -642,6 +642,7 @@ namespace moho
   SNetlinkSnapshot NETLINK_GetSnapshot()
   {
     SNetlinkSnapshot out = Links().Snapshot();
+    out.adapterLinks = out.mode.empty() && LAUNCHLINK_Active();
     std::lock_guard lock(gLogLinesMutex);
     if (gLogLines != nullptr) {
       out.log = gLogLines->Lines();

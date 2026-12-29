@@ -1,9 +1,10 @@
 -- Remastered UI look (Options > Interface): FAF's Connectivity window as the design draws it (social.js connectivity()):
--- the game's mode (peer to peer or a game server), who runs its links (this game's own ICE or a launcher's adapter) and
--- the lane's encryption; then every client with its sign and name, its ping in green, yellow or red (FAF's 200 and
--- 400 ms), how long a quiet one has said nothing (after 3 s), its link's loss, resends, data, path and lane as the F11
--- network panel counts them (ScfaNet_Links), whether its links are its own game's (it announced NativeLinks) or an
--- outside adapter's, and whether it is connected or defeated. Twice a second. Close, Esc or Enter leaves it.
+-- the game's mode (peer to peer or a game server), who runs its links (this game's own ICE, a launcher's adapter, or no
+-- ICE in the LAN and alone) and the lane's encryption; then every client with its sign and name, its ping in green,
+-- yellow or red (FAF's 200 and 400 ms), how long a quiet one has said nothing (after 3 s), its link's loss, resends,
+-- data, path and lane as the F11 network panel counts them (ScfaNet_Links), whether its links are its own game's (it
+-- announced NativeLinks) or an outside adapter's, and whether it is connected or defeated. Twice a second. Close, Esc or
+-- Enter leaves it.
 
 local Bitmap = import('/lua/maui/bitmap.lua').Bitmap
 local Group = import('/lua/maui/group.lua').Group
@@ -248,7 +249,8 @@ function Open(clients, onClose)
         local server = links.mode == 'server'
         chips[1]:SetText(server and LangUI.T('Game server') or links.mode and LangUI.T('Peer to peer') or '–')
         chips[2]:SetText(server and LangUI.T('The server') or links.links == 'native' and LangUI.T('Native ICE (this game)') or
-            links.links == 'adapter' and LangUI.T('ICE adapter (launcher)') or '–')
+            links.links == 'adapter' and LangUI.T('ICE adapter (launcher)') or
+            links.links == 'none' and LangUI.T('Direct, no ICE') or '–')
         -- the links' lanes: all encrypted, all plain, or some of each
         local enc, plain = 0, 0
         for _, p in links.peers or {} do
@@ -268,7 +270,8 @@ function Open(clients, onClose)
                 if links.native and links.native[i] == nil then
                     native = client['local'] and links.links == 'native'
                 end
-                row.ice:SetText((server or not links.links) and '–' or (native and LangUI.T('Native') or LangUI.T('External')))
+                row.ice:SetText((server or not links.links or links.links == 'none') and '–' or
+                    (native and LangUI.T('Native') or LangUI.T('External')))
                 row.ice:SetColor(native and Argb(T.glow) or Argb(T.soft))
                 if peer and peer.received > 0 and peer.loss >= 0 then
                     row.loss:SetText(string.format(peer.loss < 1 and '%.2f %%' or '%.1f %%', peer.loss))

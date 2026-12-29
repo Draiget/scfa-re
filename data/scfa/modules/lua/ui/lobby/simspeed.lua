@@ -2,8 +2,10 @@
 -- (/scfa/modules/lua/ui/room/roomview.lua) and FAF's classic one (the hook in /scfa/lua/ui/lobby/lobby.lua).
 --
 -- The engine measures this PC with the sim-speed probe, a short sim on a thread of its own (ScfaSimProbe_Start), and
--- keeps the result, the probe curve, in the preferences: SimProbeCurve, with CPUBenchmark holding its regular beat at
--- 5,000 units in tenths of a ms. The lobby sends both in FAF's CPUBenchmark message (Result and Curve). From every
+-- keeps the result, the probe curve, in the preferences: SimProbeCurve, with CPUBenchmark holding the curve on the scale
+-- of FAF's own CPU score. The lobby sends both in FAF's CPUBenchmark message (Curve and Result): FAF's
+-- own lobby draws the score in its CPU bar, and both add it to an observer's name; nothing here is worked out from it.
+-- From every
 -- player's curve and the recorded reference games closest to the one being set up, ScfaSimSpeed_Predict estimates what
 -- the slot shows: the speed the game settles on, the lowest speed it can drop to, game time per real time, the p99
 -- beat, the share of reference games in which the speed falls below +0, and when and for how long that happens.
@@ -97,14 +99,10 @@ function Wait(onTick)
     return state.finished > before and state.outcome == 'done'
 end
 
---- The local player's value as FAF's lobby stores it: CPUBenchmark, the regular beat at 5,000 probe units in tenths
---- of a ms, when the curve behind it is usable.
+--- This PC's value for FAF's CPU bar: its curve on the scale of FAF's CPU score, or nil without a usable curve.
 function LocalValue()
-    if not LocalCurve() then
-        return nil
-    end
-    local value = GetPreference('CPUBenchmark')
-    return type(value) == 'number' and value or nil
+    local state = State()
+    return state and state.cpuScore or nil
 end
 
 --- Keeps a player's curve text; longer than the engine accepts (4,096 characters), it is dropped. True when it changed.

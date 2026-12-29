@@ -507,6 +507,18 @@
   },
   {
    "names": [
+    "sim_WorkerStartLimit"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "-1",
+   "startup": "`/con`",
+   "applies": "when a pool starts its threads",
+   "text": "Debug only: every worker pool acts as if the system refused each thread past this many; 0 refuses all of them. A pool that gets fewer threads than it asked for goes on with those it has, writes a warning to the log and asks again when its own setting changes, or after its threads made room for one the game can't do without. Results are identical with any value"
+  },
+  {
+   "names": [
     "sim_WorkerOrderCheck"
    ],
    "kind": "console variable",

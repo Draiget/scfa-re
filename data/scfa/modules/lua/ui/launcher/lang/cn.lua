@@ -2059,6 +2059,7 @@ Strings = {
     ['Diagnostic info'] = '诊断信息',
     ['Diplomacy'] = '外交',
     ['Direct'] = '直连',
+    ['Direct, no ICE'] = '直连，无 ICE',
     ['Don’t tell me again for this replay'] = '此录像不再提示',
     ['Don’t tell me any more'] = '不再提示',
     ['Dropped out'] = '已掉线',

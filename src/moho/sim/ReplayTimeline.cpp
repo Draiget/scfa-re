@@ -565,7 +565,9 @@ namespace moho
     {
       if (sCompressThread == nullptr) {
         sCompressStop.store(false);
-        sCompressThread = new std::thread(&CompressThreadMain);
+        CSimWorkerPool::StartNeededThread([] {
+          sCompressThread = new std::thread(&CompressThreadMain);
+        });
       }
     }
 

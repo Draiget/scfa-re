@@ -2059,6 +2059,7 @@ Strings = {
     ['Diagnostic info'] = '진단 정보',
     ['Diplomacy'] = '외교',
     ['Direct'] = '직접',
+    ['Direct, no ICE'] = '직접 연결, ICE 없음',
     ['Don’t tell me again for this replay'] = '이 리플레이에서 다시 표시하지 않기',
     ['Don’t tell me any more'] = '더 이상 표시하지 않기',
     ['Dropped out'] = '이탈',

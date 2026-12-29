@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-29",
   "previous": "2026.12.006",
-  "commit": "282a5695ecf224f6c65986c57d19b4bafb6f92ba",
+  "commit": "cf46c0d610c376fccf4824ebf7797c16b369385e",
   "areas": [
     {
       "name": "Speed",
@@ -220,6 +220,16 @@
           "pulls": [
             721
           ]
+        },
+        {
+          "type": "faster",
+          "text": "Games with mods load faster, most of all the first time after a mod was installed or updated.",
+          "commits": [
+            "966e9f3ef"
+          ],
+          "pulls": [
+            1350
+          ]
         }
       ]
     },
@@ -234,6 +244,16 @@
           ],
           "pulls": [
             1336
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "The game now also starts and plays when the system refuses some of its worker threads.",
+          "commits": [
+            "c196dcdff"
+          ],
+          "pulls": [
+            1358
           ]
         }
       ]
@@ -280,6 +300,43 @@
           "text": "On Linux and Mac, the mouse no longer stays caught when the system is slow to let it go after a camera drag.",
           "commits": [
             "49db72e9a"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "On Android, the touch controls start fresh after you come back from another app: a lit Box or Plus button is off again.",
+          "commits": [
+            "c4c180728"
+          ],
+          "pulls": [
+            1339
+          ]
+        },
+        {
+          "type": "new",
+          "text": "Touch controls: a building draft holds 500 plans instead of 30.",
+          "commits": [
+            "63a8bfccf"
+          ],
+          "pulls": [
+            1353
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "The Connectivity window no longer claims that a LAN game runs through the launcher's ICE adapter.",
+          "commits": [
+            "f564d8acf"
+          ],
+          "pulls": [
+            1341
+          ]
+        },
+        {
+          "type": "new",
+          "text": "The loading screen's map now shows each player's start number and faction, and the player list shows the same marks.",
+          "commits": [
+            "23d5467d2"
           ]
         }
       ]
@@ -335,6 +392,23 @@
           ],
           "pulls": [
             830
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Sharing the game's files to a phone also starts on computers where Windows or another program holds its usual port.",
+          "commits": [
+            "94698195d"
+          ],
+          "pulls": [
+            1345
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "The CPU score in FAF's own lobby is on FAF's scale again after playing with this engine, so it can be roughly compared with other players' scores.",
+          "commits": [
+            "cf46c0d61"
           ]
         }
       ]
@@ -492,6 +566,16 @@
           "type": "new",
           "text": "**10 new Lua functions** for mods and interface scripts: `FafOnline_BringToFront`, `FafOnline_CanHostServerGame`, `FafOnline_MakeRoom`, `FafOnline_Room`, `FafOnline_RoomDo`, `ScfaAndroid_SetAppLanguage`, `ScfaAndroid_StartupLanguage`, `ScfaBenchmark_Measure` and 2 more. [What each one does](https://github.com/Draiget/scfa-re/blob/master/docs/reference/lua-added.md).",
           "made": "lua"
+        },
+        {
+          "type": "fixed",
+          "text": "ScfaNet_Links().links is 'none' when neither the game nor a launcher's adapter runs ICE links, as in a LAN game; it was 'adapter' then.",
+          "commits": [
+            "f564d8acf"
+          ],
+          "pulls": [
+            1341
+          ]
         }
       ]
     },

@@ -24,6 +24,7 @@
 #include <functional>
 #include <limits>
 #include <new>
+#include <system_error>
 #include <utility>
 #include <vector>
 
@@ -56,6 +57,7 @@
 #include "moho/sim/NumaNodeSearch.h"
 #include "moho/sim/SimArchiveMode.h"
 #include "moho/sim/SimKeyframe.h"
+#include "moho/sim/SimWorkerPool.h"
 #include "legacy/thread/Mutex.h"
 #include "legacy/thread/Thread.h"
 #include "platform/NanSign.h"
@@ -830,8 +832,10 @@ CSimDriver::CSimDriver(
   mMarshaller.reset(new CMarshaller(mClientManager.get()));
   mMarshaller->SetCommandSource(mCommandSourceId);
 
-  mCreateSimThread = new fa::thread([this]() {
-    ThreadCreateSim();
+  CSimWorkerPool::StartNeededThread([this] {
+    mCreateSimThread = new fa::thread([this]() {
+      ThreadCreateSim();
+    });
   });
 }
 
@@ -1347,9 +1351,18 @@ void CSimDriver::ThreadCreateSim()
 
   fa::mutex::scoped_lock lock(mLock);
 
-  mSimThread = new fa::thread([this]() {
-    ThreadRun();
-  });
+  // No game runs without this thread, but any runs without the workers: they make room for it.
+  try {
+    CSimWorkerPool::StartNeededThread([this] {
+      mSimThread = new fa::thread([this]() {
+        ThreadRun();
+      });
+    });
+  } catch (const std::system_error& error) {
+    scfa::Warnf("The game can't start, the system gave no thread that issues its beats: %s", error.what());
+    SetStateAndNotify(EDriverState::Failed);
+    return;
+  }
 
   // The opening sync: the frame machine waits on it before it will leave
   // Initialize.
