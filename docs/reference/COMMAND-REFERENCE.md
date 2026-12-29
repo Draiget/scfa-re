@@ -56,8 +56,7 @@ Group:     Set up this computer
 For:       A new machine, and a build that stopped in its first step.
 Runs:      Nothing that builds or changes anything. It looks for the programs,
            counts the hardware threads and the memory, measures the caches,
-           asks the toolchain file of the profile play about the compiler and
-           tools/ui-textures about what draws the interface's textures, and
+           asks the toolchain file of the profile play about the compiler, and
            looks for the game's files.
 Arguments: None.
 Example:   scfa health

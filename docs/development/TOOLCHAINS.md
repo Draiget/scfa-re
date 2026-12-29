@@ -148,6 +148,7 @@ Four parts of the simulation have no version, as they are our own code, and stan
 | Test in [`ToolRules.cpp`](../../tests/launch/ToolRules.cpp) | Fails when |
 |---|---|
 | `VersionsStandInOneFile` | a version stands in a second place; a workflow installs a package, a compiler or a list of dependencies by hand, or uses an action without its commit |
+| `TheBuildStartsNoProgramWithoutAReason` | the build looks for a program, or starts one, that has no row with its reason in `kPrograms`: whoever builds the game would have to install it |
 | `WorkflowsWriteNoOption` | a workflow gives a build an option that belongs to [`cmake/settings`](../../cmake/settings) |
 | `Programs.ABuildTakesTheFirstToolThatIsNewEnough` | a folder that is too old hides a newer one, a release candidate counts as its release, or a package with the version of a release is made with another tool than `RELEASE` |
 | `Programs.ABuildFindsTheXcodeWithItsCompiler` | a Mac has an Xcode that is new enough, and a build takes the active one that is too old ([#827](https://github.com/Draiget/scfa-re/issues/827)) |

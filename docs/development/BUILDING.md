@@ -42,13 +42,12 @@ A command builds with a preset of [`CMakePresets.json`](../../CMakePresets.json)
 
 ## Settings you may change
 
-Give a CMake option once to `build`, as in `scfa build release -DSCFA_UI_TEXTURES=OFF`; the build folder keeps it. A variable of the environment holds for one run, or for all when your shell sets it.
+Give a CMake option once to `build`, as in `scfa build release -DSCFA_PCH=OFF`; the build folder keeps it. A variable of the environment holds for one run, or for all when your shell sets it.
 
 | Setting | Default | What for | Change it when | Price |
 |---|---|---|---|---|
 | `SCFA_CACHE_DIR`, option or variable | the system's folder for caches, see [Shared cache](../reference/SWITCHES.md#shared-cache) | downloads and slow steps that all checkouts share | another disk is larger or faster | `OFF` shares nothing: every checkout downloads and makes all of it again |
 | `SCFA_COMPILER_CACHE`, option | `OFF`; `ON` in the presets of the commands | the same objects without compiling them again, through [ccache](../reference/SWITCHES.md#compiler-cache) | you look for a fault of the cache itself | without it every checkout compiles everything |
-| `SCFA_UI_TEXTURES`, option | `AUTO` | the pictures of _Updated UI visuals_ | `ON` to have the configure stop when something for them is missing, `OFF` to leave them out | `OFF`: the game has none to show |
 | `SCFA_PCH`, option | `ENGINE` | the precompiled header of the engine's sources | `STD` or `OFF` to find a source that lacks an `#include` | the build takes longer |
 | `SCFA_SIM_ALONE`, option, Windows | `OFF` | a build folder for `headless` and the server alone: they compile the sources they link and not the client's too | you work on the server or the simulation and do not need the game from that folder. Give it to a folder of its own (`cmake --preset <name> -B build/<folder> -DSCFA_SIM_ALONE=ON`), and compare that folder with a usual one before you trust it: `scfa check --plan --same <usual folder>=<folder>` | that folder does not build the game, and no command or workflow uses it yet |
 | `SCFA_PROFILE`, `SCFA_PGO_PROFILE`, options | on in the presets of games; the file is chosen by itself | a faster game, optimized with counts of recorded games: [which file a build takes](../reference/SWITCHES.md#your-own-profile) | `-DSCFA_PGO_PROFILE=<file>` to compare two profiles, `-DSCFA_PROFILE=OFF` to measure without | without one the game is slower |

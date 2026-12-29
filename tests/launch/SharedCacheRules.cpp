@@ -18,7 +18,7 @@ namespace
   constexpr const char* kLock = "cmake/ScfaLock.cmake";
   constexpr const char* kWrite = "cmake/ScfaWriteFile.cmake";
   constexpr const char* kClient = "cmake/ScfaPosixClient.cmake";
-  constexpr const char* kPictures = "cmake/ScfaUiTextures.cmake";
+  constexpr const char* kInterface = "cmake/ScfaUiArchive.cmake";
 
   const std::vector<Need> kNeeds{
     // ---- An entry is what it says ----
@@ -269,11 +269,11 @@ namespace
      "set",
      {"SCFA_DEPENDENCIES_ONLY", "exo2"},
      "nothing else brings it to the clients of Linux, macOS and Android"},
-    {kPictures,
+    {kInterface,
      "",
      "message",
      {"FATAL_ERROR", "${_face}*"},
-     "a file of it that is missing would be left out of scfa-ui.nx2 without a word"},
+     "without it the build stops at a file that it cannot copy, and does not say how to get it"},
   };
 
   TEST(
@@ -876,7 +876,10 @@ namespace
   )
   {
     ExpectFound(
-      EntriesThatNobodyNotes, Planted(Checkout(), kPictures, "", "\nscfa_download(a b c)\n"), kPictures, "scfa_download"
+      EntriesThatNobodyNotes,
+      Planted(Checkout(), kInterface, "", "\nscfa_download(a b c)\n"),
+      kInterface,
+      "scfa_download"
     );
   }
 
@@ -1214,7 +1217,7 @@ namespace
     WhateverABuiltPartIsMadeWithCounts
   )
   {
-    ASSERT_GE(OnceCalls(Checkout()).size(), 3U) << "FFmpeg, DXC and the interface textures";
+    ASSERT_GE(OnceCalls(Checkout()).size(), 2U) << "FFmpeg and DXC";
     ExpectKept(ToolsThatDoNotCount);
   }
 
@@ -1233,78 +1236,5 @@ namespace
     plant("ASK \"${CMAKE_LINKER}\" -v\n    ASK \"${SCFA_MAKE}\"", "ASK \"${SCFA_MAKE}\"", "${CMAKE_LINKER}");
     plant("set(_scfa_macos_tools \"${CMAKE_C_COMPILER}\"", "set(_scfa_macos_tools", "${CMAKE_C_COMPILER}");
     plant("\"${CMAKE_NM}\")\nforeach", "\"${CMAKE_STRIP_EXECUTABLE}\")\nforeach", "${CMAKE_STRIP_EXECUTABLE}");
-  }
-
-  /** Each file that draws the interface textures is one of the inputs that ScfaUiTextures.cmake lists. */
-  Breaches PicturesFilesThatDoNotCount(
-    const Texts& texts
-  )
-  {
-    const std::string folder = "tools/ui-textures/";
-    std::vector<std::regex> counted;
-    int line = 1;
-    for (const Command& command : CommandsOf(texts, R"(cmake/ScfaUiTextures\.cmake)")) {
-      if (command.name == "file" && command.At(0) == "GLOB" && command.At(1) == "_scfa_ui_inputs") {
-        line = command.line;
-        for (const Word& word : command.words) {
-          std::string pattern = std::regex_replace(word.text, std::regex(R"(^\$\{_scfa_ui_pattern\}/)"), folder);
-          if (!pattern.starts_with(folder)) {
-            continue;
-          }
-          pattern = std::regex_replace(pattern, std::regex(R"([.+])"), "[$&]");
-          counted.emplace_back(
-            std::regex_replace(pattern, std::regex(R"(\*)"), "[^/]*").insert(0, "^") + "$", std::regex::nosubs
-          );
-        }
-      }
-    }
-    // Not the text about them, their tests, and what Python and the system leave there.
-    static const std::regex others(R"(.*(\.md|\.txt|/test_[^/]*|\.pyc|/\.[^/]*))");
-    Breaches breaches;
-    for (const auto& [file, text] : texts) {
-      if (
-        file.starts_with(folder) && !std::regex_match(file, others) &&
-        std::ranges::none_of(counted, [&](const std::regex& pattern) {
-        return std::regex_match(file, pattern);
-      })
-      ) {
-        breaches.push_back(
-          {kPictures,
-           line,
-           file + " is not in _scfa_ui_inputs",
-           "after a change of it the old pictures stay, here and in every other checkout",
-           "Add its folder to the file(GLOB _scfa_ui_inputs ...)"}
-        );
-      }
-    }
-    return breaches;
-  }
-
-  Texts WithPictures()
-  {
-    Texts texts = Checkout();
-    Read(texts, "tools/ui-textures", std::regex(".*"));
-    return texts;
-  }
-
-  TEST(
-    SharedCacheRules,
-    EachFileThatDrawsThePicturesCounts
-  )
-  {
-    const Texts texts = WithPictures();
-    ASSERT_TRUE(texts.contains("tools/ui-textures/build.py"));
-    const Breaches breaches = PicturesFilesThatDoNotCount(texts);
-    EXPECT_TRUE(breaches.empty()) << Tell(breaches);
-  }
-
-  TEST(
-    SharedCacheRules,
-    EachFileThatDrawsThePicturesCounts_FindsANewFolder
-  )
-  {
-    Texts planted = WithPictures();
-    planted["tools/ui-textures/icons/new.svg"];
-    ExpectFound(PicturesFilesThatDoNotCount, planted, kPictures, "icons/new.svg");
   }
 } // namespace

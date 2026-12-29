@@ -1,5 +1,5 @@
 -- The frames of Remastered UI look (Options > Interface) as vector drawings: each frame is written as SVG from the
--- design's parts (tools/ui-textures/design/kit.js and metal.js: box, notched, tube, glass, wash, bracket, hbtn) at
+-- design's parts (box, notched, tube, glass, wash, bracket, hbtn) at
 -- the size of the control it frames, and the engine draws it at that pixel size (ScfaUi_Svg), so it is sharp at any
 -- size and UI scale and nothing of a neighbour comes with it. frame.lua uses this when the engine has ScfaUi_Svg.
 
@@ -318,7 +318,7 @@ local function Defs(T)
 end
 
 -- Each frame: its padding (design pixels around the control for glow and shadow) and its drawing of the control's
--- rectangle X, Y, W, H. The same drawings as tools/ui-textures/maps/frames.json.
+-- rectangle X, Y, W, H.
 local Kinds = {
     tl = { pad = 24, draw = function(T, X, Y, W, H)
         local d = Box(X, Y, W, H, 14)

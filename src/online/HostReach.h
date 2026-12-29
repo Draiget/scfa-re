@@ -92,6 +92,11 @@ namespace scfa::online
    * and saw the same. Only then can a player send to what a STUN server saw.
    */
   [[nodiscard]] bool OneOutsideAddress(const std::vector<SStunAnswer>& stun);
+  /**
+   * `stun` with `spare`'s answer left out when two others answered: a player whose VPN lets some countries' addresses
+   * around it is seen there at another address, which would count as a network that players can't get through.
+   */
+  [[nodiscard]] std::vector<SStunAnswer> WithoutUnneededSpare(std::vector<SStunAnswer> stun, const std::string& spare);
   /** `reach`, said as `Meeting` when nothing lets players in but `OneOutsideAddress` holds. */
   [[nodiscard]] SHostReach WithMeeting(SHostReach reach, const std::vector<SStunAnswer>& stun);
   /** "host:port", an IPv6 `host` in brackets, as join lines and the master server read it. */

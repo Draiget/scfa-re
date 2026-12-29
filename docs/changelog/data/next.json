@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-30",
   "previous": "2026.12.006",
-  "commit": "1b61c118d1aaf33d36f3fd08f59b39f90685585f",
+  "commit": "ed5583108190a7946de184362454f01d7a9a5ca2",
   "areas": [
     {
       "name": "Speed",
@@ -355,6 +355,16 @@
           "commits": [
             "4aac1a691"
           ]
+        },
+        {
+          "type": "changed",
+          "text": "Updated UI visuals: the Pause and Repeat buttons of the build queue are in your faction's colour",
+          "commits": [
+            "ed5583108"
+          ],
+          "pulls": [
+            960
+          ]
         }
       ]
     },
@@ -575,6 +585,13 @@
           "commits": [
             "f664366e2"
           ]
+        },
+        {
+          "type": "fixed",
+          "text": "Players in Russia can host a game on their own PC even when their router does not open the port by itself, as elsewhere.",
+          "commits": [
+            "8031c4dfb"
+          ]
         }
       ]
     },
@@ -632,7 +649,7 @@
       "entries": [
         {
           "type": "new",
-          "text": "**11 new Lua functions** for mods and interface scripts: `FafOnline_BringToFront`, `FafOnline_CanHostServerGame`, `FafOnline_MakeRoom`, `FafOnline_Room`, `FafOnline_RoomDo`, `FafOnline_SteamState`, `ScfaAndroid_SetAppLanguage`, `ScfaAndroid_StartupLanguage` and 3 more. [What each one does](https://github.com/Draiget/scfa-re/blob/master/docs/reference/lua-added.md).",
+          "text": "**12 new Lua functions** for mods and interface scripts: `FafOnline_BringToFront`, `FafOnline_CanHostServerGame`, `FafOnline_MakeRoom`, `FafOnline_Room`, `FafOnline_RoomDo`, `FafOnline_SteamState`, `ScfaAndroid_SetAppLanguage`, `ScfaAndroid_StartupLanguage` and 4 more. [What each one does](https://github.com/Draiget/scfa-re/blob/master/docs/reference/lua-added.md).",
           "made": "lua"
         },
         {

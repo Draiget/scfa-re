@@ -221,7 +221,7 @@ A new release downloads while you're in the launcher and installs when you close
 <details>
 <summary><b>Install by hand</b></summary>
 
-- **Windows x64:** unzip `scfa-engine-<version>-x64.zip` into `C:\ProgramData\FAForever\bin_x64` (create the folder; it sits next to FAF's `bin` folder) and start it from there. The engine's own Lua, effects and interface textures are inside the exe; a `scfa` folder or `scfa-ui.nx2` an older package left there is no longer used and can be deleted:
+- **Windows x64:** unzip `scfa-engine-<version>-x64.zip` into `C:\ProgramData\FAForever\bin_x64` (create the folder; it sits next to FAF's `bin` folder) and start it from there. The engine's own Lua, effects and interface files are inside the exe; a `scfa` folder or `scfa-ui.nx2` an older package left there is no longer used and can be deleted:
 
   ```
   main_x64.exe /init init_faf.lua /nobugreport /log C:\ProgramData\FAForever\logs\main_x64.log
@@ -438,10 +438,10 @@ For work on the engine, each task is [one command](#one-command-for-each-task). 
 xcode-select --install
 ```
 
-Then, with [Homebrew](https://brew.sh), the tools of the build. `ccache` keeps what was compiled for the next build. `numpy` and `pillow`, with Chrome or Chromium, draw the pictures of "Updated UI visuals"; the game works without them.
+Then, with [Homebrew](https://brew.sh), the tools of the build. `ccache` keeps what was compiled for the next build.
 
 ```sh
-brew install cmake ninja ccache numpy pillow
+brew install cmake ninja ccache
 ```
 
 **2. Get the code and make the command yours,** once. `path` makes `scfa` work in every folder, without the `./` in front. It puts one small program into a folder of yours and says whether you need a new terminal.

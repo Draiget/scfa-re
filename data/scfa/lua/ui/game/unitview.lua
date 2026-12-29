@@ -227,7 +227,7 @@ do
     end
     -- The title band's middle below the panel's top: the frame's top line lands 10 design pixels less 3 screen pixels
     -- down (measured at UI scale 1 and 1.5), the band below it is 23 tall (vector.lua Unit). And where the bars' fill
-    -- has its middle, as a share of the bar's height (tools/ui-textures: the fill starts 3 of 20 pixels down, ends 2 up).
+    -- has its middle, as a share of the bar's height (the drawing's fill starts 3 of 20 pixels down, ends 2 up).
     local function BandMiddle(px)
         return 21.5 * px - 2
     end

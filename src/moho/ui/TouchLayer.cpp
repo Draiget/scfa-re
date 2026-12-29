@@ -2409,7 +2409,7 @@ namespace
       return event.button.which == SDL_TOUCH_MOUSEID && LayerWanted();
     case SDL_EVENT_MOUSE_WHEEL:
       return event.wheel.which == SDL_TOUCH_MOUSEID && LayerWanted();
-    // Android's, which the app's watcher puts into the queue (src/platform/posix/WindowSdlPosix.cpp, OnLeaving).
+    // Android's, by host::PlayerLeft: a finger that came down before the player left is let go of, too.
     case SDL_EVENT_DID_ENTER_BACKGROUND:
       if (gLayer != nullptr) {
         gLayer->Release();

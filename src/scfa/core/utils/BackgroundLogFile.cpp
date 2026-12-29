@@ -9,6 +9,7 @@
 #include <streambuf>
 #include <string>
 #include <string_view>
+#include <system_error>
 #include <thread>
 
 #include "scfa/core/utils/LogTextQueue.h"
@@ -32,9 +33,13 @@ namespace scfa
         : mFile(file)
       {
         (void)std::setvbuf(mFile, mFileBuffer, _IOFBF, sizeof(mFileBuffer)); // else the first write allocates one
-        mWriter = std::thread([this] {
-          WriterLoop();
-        });
+        try {
+          mWriter = std::thread([this] {
+            WriterLoop();
+          });
+        } catch (const std::system_error&) {
+          mStop = true; // each flush writes on the thread that logged
+        }
       }
 
       ~BackgroundFileBuf() override

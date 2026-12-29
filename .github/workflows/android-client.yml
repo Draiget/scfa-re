@@ -14,9 +14,7 @@ on:
       - "cmake/**"
       - "data/**"
       - "tools/fa-lua/**"
-      - "tools/ui-textures/**" # scfa-ui.nx2, which the app packages (cmake/ScfaUiTextures.cmake)
-      - "tools/ui-vec/**"
-      - "docs/images/logo.png"
+      - "docs/images/logo.png" # in scfa-ui.nx2, which the app packages (cmake/ScfaUiArchive.cmake)
       - "docs/reference/SWITCHES.md" # the switch names every build generates a header from
       - "android/**"
       - "dependencies/**"
@@ -51,16 +49,12 @@ jobs:
           filter: tree:0
       - id: needs
         uses: $/.github/actions/android-build
-        with:
-          packages: pillow numpy
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: dependencies/.downloads
           key: deps-${{ hashFiles('cmake/settings/tools.cmake') }}
           restore-keys: deps-
-      # The app's interface (the remastered look, the Modern launcher's faces) is in scfa-ui.nx2: without its tools the
-      # configure stops instead of making an APK without it.
-      - run: cmake --preset android-arm64-release -DSCFA_POSIX_CLIENT=ON -DSCFA_UI_TEXTURES=ON
+      - run: cmake --preset android-arm64-release -DSCFA_POSIX_CLIENT=ON
       # libscfa_client.so, libdxcompiler.so, the scfa folder, scfa-lua.nx2 and scfa-ui.nx2: what the app packages.
       - name: Build
         shell: bash # stops at a command that fails before a pipe, too
@@ -140,4 +134,4 @@ jobs:
         with:
           build: build/android-arm64-release
           name: android-client
-          again: cmake --preset android-arm64-release -DSCFA_POSIX_CLIENT=ON -DSCFA_UI_TEXTURES=ON && cmake --build --preset android-arm64-release --target scfa_client && (cd android && ./gradlew assembleRelease testReleaseUnitTest)
+          again: cmake --preset android-arm64-release -DSCFA_POSIX_CLIENT=ON && cmake --build --preset android-arm64-release --target scfa_client && (cd android && ./gradlew assembleRelease testReleaseUnitTest)

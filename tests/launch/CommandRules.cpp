@@ -1704,9 +1704,7 @@ namespace
     }
 
     // What the shared cache holds besides. A step that somebody adds has no name here and is asked for by its target's.
-    const std::map<std::string, std::string> names{
-      {"scfa_ffmpeg_build", "FFmpeg"}, {"scfa_dxc_build", "DXC"}, {"scfa_ui_archive", "interface pictures"}
-    };
+    const std::map<std::string, std::string> names{{"scfa_ffmpeg_build", "FFmpeg"}, {"scfa_dxc_build", "DXC"}};
     for (const auto& [target, where] : SystemsOfCalls(texts, systems, "scfa_build_once")) {
       const auto name = names.find(target);
       std::vector<std::string>& row = has[name == names.end() ? "`" + target + "`" : name->second];
@@ -2003,8 +2001,6 @@ namespace
     plant(fast, "  LINUX -fprofile-generate -fcov", "  LINUX -fprofile-generate -fold", "`profile` on Linux x64");
     plant(fast, "  MACOS -fprofile-generate -fcov", "  MACOS -fprofile-generate -fold", "`profile` on macOS ARM64");
     // The shared step for some systems only, and something in the cache that nobody has written down.
-    const char* const pictures = "cmake/ScfaUiTextures.cmake";
-    plant(pictures, "  scfa_build_once(", "  if(NOT WIN32)\n  scfa_build_once(", "interface pictures on Windows x64");
     const char* const points = "cmake/launch/stretch.cmake";
     const std::string start = "function(scfa_store_points folder)\n";
     plant(points, start, start + "  if(CMAKE_HOST_WIN32)\n    return()\n  endif()\n", "saved points on Windows x64");

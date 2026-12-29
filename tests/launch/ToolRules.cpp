@@ -4,6 +4,8 @@
 // A version of a tool stands in cmake/settings/tools.cmake, and an option of a build in the other files of
 // cmake/settings. These rules find each second place. docs/development/TOOLCHAINS.md says why there is none and how a
 // version is raised.
+#include <ranges>
+
 #include "Versions.h"
 
 namespace
@@ -777,6 +779,144 @@ namespace
     }
     const std::string other = "      - uses: actions/checkout@" + std::string(40, 'a');
     ExpectFoundAtTheEnd(VersionsElsewhere, kReplays, other, "another version of actions/checkout");
+  }
+
+  /** The programs that a build may start by name, and what for. Its own compiler and CMake come from the toolchain. */
+  const std::map<std::string, std::string> kPrograms{
+    {"ccache", "keeps the compiled code"},
+    {"chmod", "the shared cache belongs to one user"},
+    {"clang", "the compiler of the build computer"},
+    {"clang++", "the compiler, asked for its version and its libraries"},
+    {"clang-cl", "the compiler, asked for its version"},
+    {"cmd", "Windows' own, which makes a junction when the game starts"},
+    {"codesign", "macOS starts no changed program without a new signature"},
+    {"configure", "FFmpeg's own first step"},
+    {"curl", "the workflow that asks for known faults of the tools"},
+    {"df", "the free disk space of a workflow that failed"},
+    {"find", "files in the shared cache that another user can change"},
+    {"gdb", "the threads of a program that crashed in a workflow"},
+    {"getconf", "the version of glibc"},
+    {"gh", "the workflows that raise the tools"},
+    {"git", "the version of a build, the dependencies, their patches"},
+    {"grep", "the check of the sign of NaN on Linux"},
+    {"iconutil", "the icon of the Mac app"},
+    {"id", "the shared cache belongs to one user"},
+    {"ld", "Apple's linker, asked for its version"},
+    {"llvm-ar", "libraries of ThinLTO objects"},
+    {"llvm-objcopy", "a libc++ of the build's own on Linux"},
+    {"llvm-objdump", "the check of the x87 code"},
+    {"llvm-profdata", "the counts of recorded games"},
+    {"llvm-ranlib", "libraries of ThinLTO objects"},
+    {"llvm-symbolizer", "the check of the x87 code"},
+    {"ln", "a folder without spaces for FFmpeg's make"},
+    {"make", "FFmpeg's own build"},
+    {"powershell", "the memory of a Windows computer"},
+    {"python", "the server's rules for what a player may know"},
+    {"python3", "the server's rules for what a player may know, and DXC's own build"},
+    {"scfa-linux-toolchain-check", "the container of Linux builds"},
+    {"sh", "writes the file lists of a new FFmpeg, by hand"},
+    {"sips", "the icon of the Mac app"},
+    {"sudo", "installs a tool in a workflow"},
+    {"sysctl", "the memory of a Mac"},
+    {"test", "whether a lock is ours"},
+    {"xcrun", "finds Apple's tools"},
+    {"zstd", "unpacks a tool that the build brings"},
+  };
+
+  /** Programs of the build that kPrograms does not name. */
+  Breaches ProgramsWithoutAReason(
+    const Texts& texts
+  )
+  {
+    Breaches breaches;
+    const auto look = [&](const Command& command, std::string name) {
+      if (name.starts_with('$')) {
+        return; // what a variable has: the place that found it is looked at
+      }
+      name = name.substr(name.find_last_of('/') + 1);
+      name = name.substr(0, name.find(".exe"));
+      static const std::regex own(R"(scfa_\w+|sfd-inspect)"); // targets
+      if (name.empty() || std::regex_match(name, own) || kPrograms.contains(name)) {
+        return;
+      }
+      breaches.push_back(
+        {command.file,
+         command.line,
+         "the build starts " + name,
+         "whoever builds the game has to install it. A browser and two packages of Python were needed once, for "
+         "pictures "
+         "that the engine draws itself",
+         "Do it with what is there, or add a row with the reason to kPrograms in tests/launch/ToolRules.cpp"}
+      );
+    };
+    // `scfa` has its own list of what each command needs (cmake/launch/systems).
+    static const char* const files =
+      R"((cmake/(Scfa[^/]*|HeadlessImports|deps/.*|toolchains/.*)|src/.*|tests/.*|tools/.*)?(\.cmake|CMakeLists\.txt))";
+    static const std::set<std::string> options{
+      "NAMES",
+      "NAMES_PER_DIR",
+      "REQUIRED",
+      "NO_CACHE",
+      "NO_DEFAULT_PATH",
+      "HINTS",
+      "PATHS",
+      "DOC",
+      "VALIDATOR",
+      "OPTIONAL"
+    };
+    static const std::set<std::string> starts{
+      "execute_process", "add_custom_command", "add_custom_target", "add_test", "externalproject_add", "scfa_build_once"
+    };
+    for (const Command& command : CommandsOf(texts, files)) {
+      if (command.file.starts_with("tests/launch/")) {
+        continue; // stand-ins for programs
+      }
+      if (command.name == "find_program") {
+        bool isName = true;
+        for (const Word& word : command.words | std::views::drop(1)) {
+          isName = options.contains(word.text) ? word.text.starts_with("NAMES") : isName;
+          if (isName && !options.contains(word.text)) {
+            look(command, word.text);
+          }
+        }
+      } else if (command.name == "find_package" && command.At(0).starts_with("Python")) {
+        look(command, "Python with its packages");
+      } else if (starts.contains(command.name)) {
+        for (std::size_t i = 0; i + 1 < command.words.size(); ++i) {
+          const std::string& word = command.words[i].text;
+          if (word == "COMMAND" || word == "ASK") {
+            look(command, command.words[i + 1].text);
+          }
+        }
+      }
+    }
+    return breaches;
+  }
+
+  TEST(
+    ToolRules,
+    TheBuildStartsNoProgramWithoutAReason
+  )
+  {
+    ExpectKept(ProgramsWithoutAReason);
+  }
+
+  TEST(
+    ToolRules,
+    TheBuildStartsNoProgramWithoutAReason_FindsEach
+  )
+  {
+    const char* const file = "cmake/ScfaUiArchive.cmake";
+    for (const auto& [text, name] : std::vector<std::pair<std::string, std::string>>{
+           {"find_program(CHROME NAMES google-chrome chromium REQUIRED)", "google-chrome"},
+           {"find_program(CHROME NAMES google-chrome chromium REQUIRED)", "chromium"},
+           {"find_program(CHROME chrome HINTS /opt)", "chrome"},
+           {"find_package(Python3 COMPONENTS Interpreter)", "Python with its packages"},
+           {"execute_process(COMMAND node pack.js)", "node"},
+           {"add_custom_command(OUTPUT x COMMAND /usr/bin/magick a.svg)", "magick"},
+         }) {
+      ExpectFoundAtTheEnd(ProgramsWithoutAReason, file, text, "the build starts " + name);
+    }
   }
 
   TEST(

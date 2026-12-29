@@ -1,7 +1,6 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
-// Added in our engine implementation: see UiVecSvg.h. The steps follow tools/ui-vec/vecpack.py one for one, in
-// doubles, so both make the same pack from the same file.
+// Added in our engine implementation: see UiVecSvg.h. All in doubles, and rounded only when the pack is built.
 #include "moho/ui/UiVecSvg.h"
 
 #include <algorithm>
@@ -154,7 +153,7 @@ namespace moho
       return !s.empty() && MatchNumber(s, 0) == s.size();
     }
 
-    /** Every number in `text`, as the converter's NUM.findall. */
+    /** Every number in `text`. */
     std::vector<double> Numbers(
       const std::string_view text
     )
@@ -515,7 +514,7 @@ namespace moho
     {
       Matrix m = kIdentity;
       std::size_t i = 0;
-      // the converter's ([a-zA-Z]+)\s*\(([^)]*)\), found anywhere
+      // ([a-zA-Z]+)\s*\(([^)]*)\), found anywhere
       while (i < text.size()) {
         if (!std::isalpha(static_cast<unsigned char>(text[i]))) {
           ++i;
@@ -750,7 +749,7 @@ namespace moho
       return out;
     }
 
-    /** The converter's parse_path state: subpaths of segments, a move closing the one before. */
+    /** What a path has made so far: subpaths of segments, a move closing the one before. */
     struct PathBuilder
     {
       std::vector<Subpath> subpaths;

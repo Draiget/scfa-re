@@ -61,6 +61,9 @@ namespace scfa::online
     bool portMapping = false;
     /// Issue #802: STUN servers ("name:port") asked which outside address this computer has; none: not checked.
     std::vector<std::string> stunServers;
+    /// One more for that check alone, whose answer counts only while fewer than two others answer; empty: none. No
+    /// other player is told what it saw: around a VPN that may be the player's own address.
+    std::string spareStun;
     /// Issue #802: meet players the router lets nobody in for (SeatMeeting.h); needs `stunServers`.
     bool meeting = false;
     /// Issue #977: the player's own try of a server game, without other players: the server serves this computer alone,

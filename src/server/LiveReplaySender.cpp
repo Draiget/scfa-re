@@ -3,11 +3,13 @@
 #include "server/LiveReplaySender.h"
 #include "remote/net/TcpSocket.h"
 #include "moho/core/ThreadPlacement.h"
+#include "moho/sim/SimWorkerPool.h"
 
 #include <algorithm>
 #include <chrono>
 #include <cstdlib>
 #include <string_view>
+#include <system_error>
 #include <utility>
 
 // Added in our engine implementation, dedicated server: see LiveReplaySender.h.
@@ -106,11 +108,19 @@ namespace scfa::server
     Stop();
   }
 
-  void CLiveReplaySender::Start()
+  bool CLiveReplaySender::Start()
   {
-    mThread = std::thread([this] {
-      Run();
-    });
+    try {
+      moho::CheckWorkerStartLimit(0u);
+      mThread = std::thread([this] {
+        Run();
+      });
+      return true;
+    } catch (const std::system_error& error) {
+      Say(std::string("live replay: not sent, the system gave no thread for it (") + error.what() + ")");
+      mDone.store(true, std::memory_order_relaxed); // nothing the server has to wait for at the end
+      return false;
+    }
   }
 
   void CLiveReplaySender::Stop()

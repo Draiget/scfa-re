@@ -300,7 +300,7 @@ namespace
         tell(name, "lets a warning of the compiler pass", "Set \"SCFA_WARNINGS_AS_ERRORS\": \"ON\" in release-base");
       }
       // What is in the package. How it is compiled stands in the presets that it inherits, which the tests use too.
-      static const std::set<std::string> contents{"SCFA_POSIX_CLIENT", "SCFA_UI_TEXTURES"};
+      static const std::set<std::string> contents{"SCFA_POSIX_CLIENT"};
       if (const auto* const variables = preset.Get("cacheVariables")) {
         for (const auto& variable : variables->members) {
           if (!contents.contains(variable.first)) {
@@ -488,15 +488,11 @@ namespace
   constexpr const char* kPhone =
     "the phone installs an app over the last one only when both have the project's signature";
   constexpr const char* kWithout = "a release without this package is none for the players who need it";
-  constexpr const char* kPlain =
-    "the updated interface needs these pictures, and the container has no Chrome to draw them";
   constexpr const char* kNewest = "FAF takes main_x64.exe: one for newer processors would not start for the others";
 
   const std::vector<Step> kSteps{
     {"build", "--version $env:TAG --fa-lua build/fa-lua-refreshed", "", kDirty},
     {"build-linux", "--version \"$TAG\" --fa-lua build/fa-lua-refreshed", "", kDirty},
-    {"build-linux", "-DSCFA_UI_TEXTURES_FILE=build/ui-textures/scfa-ui.nx2", "", kPlain},
-    {"ui-textures", "-P tools/ui-textures/archive.cmake", "name: ui-textures", kPlain},
     {"build-android", "--version \"$TAG\" --fa-lua build/fa-lua-refreshed", "", kDirty},
     {"build-macos", "--version \"$TAG\" --fa-lua build/fa-lua-refreshed", "", kDirty},
     {"plan", ".words", "", "the packages of an older commit would be made with the words of this one"},
