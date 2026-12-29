@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-30",
   "previous": "2026.12.006",
-  "commit": "ed5583108190a7946de184362454f01d7a9a5ca2",
+  "commit": "cdc77f5fc805399839d2f8cdcaf82420dd71a65a",
   "areas": [
     {
       "name": "Speed",
@@ -364,6 +364,23 @@
           ],
           "pulls": [
             960
+          ]
+        },
+        {
+          "type": "new",
+          "text": "Touch controls, Griff Enhanced: tap a build icon several times quickly to go through its building's tech levels, for example from the tech 3 power generator to tech 2 and tech 1.",
+          "commits": [
+            "1e182ab69"
+          ],
+          "pulls": [
+            1362
+          ]
+        },
+        {
+          "type": "new",
+          "text": "Co-op missions and Maps page games can be hosted over Steam, and the lobby shows who is linked over Steam.",
+          "commits": [
+            "cdc77f5fc"
           ]
         }
       ]
