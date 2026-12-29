@@ -426,6 +426,9 @@ local patterns = {
     -- a room on the room server
     { "^It plays FAF's game version (.+); you have (.+)%.$", Mark("It plays FAF's game version %s; you have %s.") },
     { "^you are no longer in the room (.+)$", Mark("you are no longer in the room %s") },
+    { "^the master server answered (.+) with text that isn't JSON$",
+        Mark("the master server answered %s with text that isn't JSON") },
+    { "^the master server answered (.+)$", Mark("the master server answered %s") },
     -- FAF's map generator
     { "^the map was made by FAF's map generator (.+), and this game runs only its 1%.x versions$",
         Mark("the map was made by FAF's map generator %s, and this game runs only its 1.x versions") },
