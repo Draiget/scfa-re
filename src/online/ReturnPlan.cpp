@@ -108,6 +108,15 @@ namespace scfa::online
     return ran && !runs;
   }
 
+  bool GamesKnown(
+    const bool playing,
+    const double listAge
+  )
+  {
+    constexpr double kListsSettle = 5.0;
+    return listAge >= 0.0 && (playing || listAge >= kListsSettle);
+  }
+
   ReturnAnswer DecideReturn(
     const RunningMatch& match,
     const ReturnFacts& facts

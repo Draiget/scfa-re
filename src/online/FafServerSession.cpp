@@ -280,6 +280,11 @@ namespace scfa::online
     return mOpenGamesRevision;
   }
 
+  double FafServerSession::GameListAge() const
+  {
+    return AllGamesKnown() ? SteadySeconds() - mListAt.load() : -1.0;
+  }
+
   std::vector<FafGame> FafServerSession::Games(
     const bool openOnly
   ) const
@@ -368,6 +373,7 @@ namespace scfa::online
     {
       std::lock_guard<std::mutex> lock(mLock);
       mGames.clear();
+      mRestored.clear();
       ++mOpenGamesRevision;
       mMessages.clear();
       mCounts.clear();
@@ -471,10 +477,42 @@ namespace scfa::online
     const std::string& uid
   )
   {
-    return Send(JsonObject({
+    {
+      std::lock_guard<std::mutex> lock(mLock);
+      if (mRestored == uid) {
+        return {};
+      }
+      mRestored = uid; // before the refusal can come
+    }
+    auto sent = Send(JsonObject({
       {"command", JsonString("restore_game_session")},
       {"request_id", JsonString(kRestoreRequestId)},
       {"game_id", JsonDigits(uid)},
+    }));
+    if (!sent) {
+      std::lock_guard<std::mutex> lock(mLock);
+      mRestored.clear();
+    }
+    return sent;
+  }
+
+  std::string FafServerSession::RestoredGame() const
+  {
+    std::lock_guard<std::mutex> lock(mLock);
+    return mRestored;
+  }
+
+  void FafServerSession::EndGame()
+  {
+    {
+      std::lock_guard<std::mutex> lock(mLock);
+      mRestored.clear();
+    }
+    // The official client says so when its game process ends (FafServerAccessor.notifyGameEnded).
+    (void)Send(JsonObject({
+      {"command", JsonString("GameState")},
+      {"target", JsonString("game")},
+      {"args", JsonArray({JsonString("Ended")})},
     }));
   }
 
@@ -493,7 +531,7 @@ namespace scfa::online
           return text;
         }
       }
-      return {};
+      return text.starts_with("Can't reconnect to a game") ? kRestoreNotReady : std::string();
     }
     if (command == "failed_message" && message.String("request_id") == kRestoreRequestId) {
       const std::string why = message.String("message");
@@ -507,7 +545,7 @@ namespace scfa::online
            std::pair<const char*, const char*>{"game_not_found", "FAF no longer runs this match."},
            {"not_in_game", "FAF no longer counts you as a player of this match."},
            {"player_ended", "The match is over for you: your game had told FAF its result."},
-           {"player_not_ready", "FAF isn't ready to take you back yet. Try again in a moment."},
+           {"player_not_ready", kRestoreNotReady},
          }) {
       if (reason == known) {
         return text;
@@ -730,6 +768,7 @@ namespace scfa::online
         for (const JsonNode& item : list->items) {
           apply(item);
         }
+        mListAt = SteadySeconds();
         mAllGamesKnown = true;
       } else if (!apply(message)) {
         return;
@@ -767,7 +806,11 @@ namespace scfa::online
         mKicked = true;
       }
     }
+    const bool refused = !RestoreRefusal(message).empty();
     std::lock_guard<std::mutex> lock(mLock);
+    if (refused) {
+      mRestored.clear();
+    }
     mMessages.push_back(message);
     if (mMessages.size() > kMaxWaitingMessages) {
       mMessages.erase(mMessages.begin());

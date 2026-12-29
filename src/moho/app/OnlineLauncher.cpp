@@ -1047,12 +1047,7 @@ namespace
     Service& s
   )
   {
-    // The official client says so when its game process ends (FafServerAccessor.notifyGameEnded).
-    (void)s.lobby.Send(JsonObject({
-      {"command", JsonString("GameState")},
-      {"target", JsonString("game")},
-      {"args", JsonArray({JsonString("Ended")})},
-    }));
+    s.lobby.EndGame();
   }
 
   /** FAF's lobby reads its switches when it loads (lobby.lua's argv), so each game loads it and what holds it again. */
@@ -1251,8 +1246,8 @@ namespace
   }
 
   /**
-   * The way back ended before the player was in the match again. FAF hears nothing, unlike AbortMatch: told that the
-   * game ended, it would take the player out of the match for good.
+   * The way back ended before the player was in the match again. FAF hears of it only when it is `forGood`: told that
+   * the game ended, it takes the player out of the match, and until then it lets them into no other one.
    */
   void AbortReturn(
     Service& s,
@@ -1278,6 +1273,9 @@ namespace
     WaitForMatchWrite(s);
     scfa::online::LetRunningMatchGo(moho::PEERRETURN_MatchFile()); // the way back stays open
     CloseWayBack(s);
+    if (forGood && s.lobby.RestoredGame() == s.launch.uid) {
+      SendGameEnded(s);
+    }
     s.returnFailedUid = s.launch.uid;
     s.returnFailedWhy = why;
     s.returnRefused = forGood;
@@ -4918,7 +4916,9 @@ namespace
       case moho::SReturnState::EStage::None:
         return std::nullopt;
       case moho::SReturnState::EStage::Waiting:
-        left.stage = "waiting";
+        if (moho::ONLINE_ReturnFacts(left.match).gamesKnown) { // else still "checking"
+          left.stage = "waiting";
+        }
         break;
       case moho::SReturnState::EStage::Returning:
         left.stage = "returning";
@@ -4968,6 +4968,9 @@ namespace
     std::optional<LeftMatch> left = LookAtLeftMatch(s);
     const std::string_view stage = left ? left->stage : "";
     if (left && left->match.put && (stage == "ended" || stage == "refused")) {
+      if (left->match.kind == RunningMatch::Kind::Peers) {
+        moho::PEERRETURN_GiveUp(left->match);
+      }
       DropLeftMatch(s); // put off, and now there is nothing to come back to
       left.reset();
     }
@@ -6634,7 +6637,8 @@ void moho::ONLINE_Frame()
     } else if (std::string back = FafServerSession::RestoreRefusal(message); !back.empty()) {
       LogLine(("FAF won't give the match back: " + back).c_str());
       if (s.returning && (s.match == MatchState::Preparing || moho::REJOIN_SetupPending())) {
-        AbortReturn(s, std::move(back), message.String("reason") != "player_not_ready");
+        const bool forGood = back != FafServerSession::kRestoreNotReady;
+        AbortReturn(s, std::move(back), forGood);
       }
     } else if (std::string why = FafServerSession::GameRefusal(message); !why.empty()) {
       s.refusal = std::move(why);
@@ -6907,10 +6911,10 @@ scfa::online::ReturnFacts moho::ONLINE_ReturnFacts(
   }
   const Service& s = *gService;
   facts.account = s.lobby.GetState() == FafServerSession::State::SignedIn ? s.lobby.PlayerId() : std::string();
-  facts.gamesKnown = s.lobby.AllGamesKnown();
   for (const FafGame& game : s.lobby.Games()) {
     facts.playing = facts.playing || (game.uid == match.key && game.state == "playing");
   }
+  facts.gamesKnown = scfa::online::GamesKnown(facts.playing, s.lobby.GameListAge());
   facts.returning = s.returning && s.launch.uid == match.key &&
     (s.match == MatchState::Preparing || s.match == MatchState::Running || s.match == MatchState::Ending);
   if (s.returnFailedUid == match.key) {
@@ -6993,6 +6997,9 @@ void moho::ONLINE_ForgetReturn(
   }
   if (gService && gService->returnFailedUid == match.key) {
     gService->returnFailedUid.clear();
+  }
+  if (gService && gService->lobby.RestoredGame() == match.key) {
+    SendGameEnded(*gService); // a try to come back failed, and FAF counts the player in the match since
   }
 }
 

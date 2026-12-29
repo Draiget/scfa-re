@@ -528,6 +528,20 @@ TEST(
   EXPECT_TRUE(GameIsGone(ran, false));
 }
 
+// The first list can be the one without the match: that must not end the way back.
+TEST(
+  ReturnPlan,
+  OneListOfGamesDoesNotSayAMatchIsOver
+)
+{
+  using scfa::online::GamesKnown;
+  EXPECT_FALSE(GamesKnown(false, -1.0)); // no list yet
+  EXPECT_FALSE(GamesKnown(true, -1.0));
+  EXPECT_FALSE(GamesKnown(false, 0.1));
+  EXPECT_TRUE(GamesKnown(true, 0.1));
+  EXPECT_TRUE(GamesKnown(false, 6.0));
+}
+
 TEST(
   OnlineFafLobby,
   ARefusedReturnIsToldFromEverythingElse
@@ -539,7 +553,13 @@ TEST(
   EXPECT_NE(
     refusal(R"({"command":"game_restore_failed","reason":"game_not_found"})").find("no longer runs"), std::string::npos
   );
-  EXPECT_FALSE(refusal(R"({"command":"game_restore_failed","reason":"player_not_ready"})").empty());
+  EXPECT_EQ(
+    refusal(R"({"command":"game_restore_failed","reason":"player_not_ready"})"), FafServerSession::kRestoreNotReady
+  );
+  EXPECT_EQ(
+    refusal(R"({"command":"notice","style":"error","text":"Can't reconnect to a game while in state PLAYING"})"),
+    FafServerSession::kRestoreNotReady
+  );
   EXPECT_NE(
     refusal(R"({"command":"game_restore_failed","reason":"new_reason"})").find("new_reason"), std::string::npos
   );

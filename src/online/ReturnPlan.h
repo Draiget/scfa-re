@@ -57,6 +57,13 @@ namespace scfa::online
   /** The player plays again at `now`: the absence that ends is used up for good. */
   void EndAbsence(RunningMatch& match, std::int64_t now);
 
+  /**
+   * Whether FAF's lists of games tell if the match still runs. The lobby server and the game service each send one as
+   * the player signs in, and only one of them has the match: without it, the others get a few seconds after the last
+   * one (`listAge` in seconds, below 0 before the first).
+   */
+  [[nodiscard]] bool GamesKnown(bool playing, double listAge);
+
   [[nodiscard]] ReturnAnswer DecideReturn(const RunningMatch& match, const ReturnFacts& facts);
 
   /** Asked each frame of a match: its game has run and is gone. `ran` is the match's own note of the first half. */
