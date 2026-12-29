@@ -2550,6 +2550,92 @@ do
     end
 end
 
+--- Engine addition (weather and time of day, lobbyoptions.lua): the host's choice of how the game looks for everyone.
+--- It is only drawn, so nobody's game holds up the launch: the host is told once whose game can't show it (the peer
+--- feature LobbyWeather). FAF's own SetGameOptions sends the options, as any other's.
+--- The launch carries a number drawn for this game (ScfaWeatherSeed), so changing weather and lightning are the same for
+--- every player and in the replay, and not the same in each game on a map.
+do
+    local told, missingSince = {}, {}
+
+    local function Set()
+        local options = gameInfo and gameInfo.GameOptions
+        local weather = type(options) == 'table' and options.ScfaWeather or 'own'
+        local time = type(options) == 'table' and options.ScfaTimeOfDay or 'own'
+        return weather ~= 'own' or time ~= 'own', weather ~= 'own'
+    end
+
+    --- The connected players whose game doesn't show the host's weather and time of day.
+    function ScfaPlayersWithoutWeather()
+        local peers = lobbyComm and lobbyComm.GetPeers and lobbyComm:GetPeers() or {}
+        return ScfaPlayersWithout('LobbyWeather', peers)
+    end
+
+    --- Says in the host's chat whose game can't show the weather or the time that the host picked, each player once
+    --- while they are here. The room asks once a refresh (roomview.lua PaintWeather) for those who join later; their
+    --- game says what it can do a moment after it connects, so they count after five seconds. `atOnce`: now.
+    function ScfaTellWithoutWeather(atOnce)
+        local clock = rawget(_G, 'GetSystemTimeSeconds')
+        local now = clock and clock() or 0
+        local here, fresh, set = {}, {}, Set()
+        for _, name in ScfaPlayersWithoutWeather() do
+            here[name] = missingSince[name] or now
+            if set and not told[name] and (atOnce or now - here[name] >= 5) then
+                told[name] = true
+                table.insert(fresh, name)
+            end
+        end
+        missingSince = here
+        for name in told do
+            if not here[name] then
+                told[name] = nil
+            end
+        end
+        if table.getn(fresh) > 0 then
+            AddChatText("These players' games can't show the weather and time of day you picked. They play on as " ..
+                'always: ' .. table.concat(fresh, ', '))
+        end
+    end
+
+    local installed, problem = pcall(function()
+        for name, value in { TryLaunch = TryLaunch or false, SetGameOptions = SetGameOptions or false } do
+            if type(value) ~= 'function' then
+                error(name .. ' is not a function here')
+            end
+        end
+
+        local setGameOptions = SetGameOptions
+        SetGameOptions = function(options, ignoreRefresh)
+            setGameOptions(options, ignoreRefresh)
+            if type(options) ~= 'table' or (options.ScfaWeather == nil and options.ScfaTimeOfDay == nil) then
+                return
+            end
+            ScfaTellWithoutWeather(true)
+        end
+
+        local launch = TryLaunch
+        TryLaunch = function(...)
+            local _, weather = Set()
+            if weather then
+                -- math.random begins the same in each run of the game, so the clock joins in.
+                local clock = rawget(_G, 'GetSystemTimeSeconds')
+                local passed = clock and math.floor(clock() * 1000) or 0
+                gameInfo.GameOptions.ScfaWeatherSeed = string.format('%d',
+                    1 + math.mod(passed + math.random(1, 999999), 999999))
+            end
+            launch(unpack(arg))
+        end
+
+        if ScfaLobbyApi then
+            ScfaLobbyApi.PlayersWithoutWeather = ScfaPlayersWithoutWeather
+            ScfaLobbyApi.TellWithoutWeather = ScfaTellWithoutWeather
+        end
+    end)
+    if not installed then
+        WARN('scfa-re lobby (weather): not installed: ' .. tostring(problem))
+    end
+end
+
 -- What the engine says in the lobby (enginetext.lua) shows in the player's language: its lines in the chat, which no
 -- player wrote (a whisper has no player id either: "<<From Ann>> ..."), and why this player is out. Last in this file: every wrapper above gets the translated words.
 do

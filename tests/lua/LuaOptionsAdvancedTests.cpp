@@ -506,6 +506,7 @@ namespace
       "grass_tufts",
       "weather",
       "day_night",
+      "lobby_look",
       "fxaa_on",
       "taa",
       "sharpen_level",

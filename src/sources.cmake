@@ -1056,6 +1056,7 @@ set(SCFA_ENGINE_SOURCES
   moho/render/environment/EnvironmentModel.cpp
   moho/render/environment/EnvironmentSpec.cpp
   moho/render/environment/EnvironmentUserLua.cpp
+  moho/render/environment/LobbyEnvironment.cpp
   moho/render/WideBloomRenderer.cpp
   moho/render/UiBackdrop.cpp
   moho/render/BoxRenderer.cpp

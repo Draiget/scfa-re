@@ -1153,6 +1153,17 @@ target_include_directories(scfa_touch_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_link_libraries(scfa_touch_tests PRIVATE scfa_codegen gtest_main)
 add_test(NAME touch_controls COMMAND scfa_touch_tests)
 
+# The map's weather and time of day and a lobby's weather options, as tests/CMakeLists.txt builds
+# them on Windows; pure C++, so CI's Linux job runs them.
+file(GLOB _scfa_environment_test_sources "${_scfa_root_pattern}/tests/environment/*.cpp")
+add_executable(scfa_environment_tests EXCLUDE_FROM_ALL ${_scfa_environment_test_sources}
+  "${PROJECT_SOURCE_DIR}/src/moho/render/environment/EnvironmentModel.cpp"
+  "${PROJECT_SOURCE_DIR}/src/moho/render/environment/EnvironmentSpec.cpp"
+  "${PROJECT_SOURCE_DIR}/src/moho/render/environment/LobbyEnvironment.cpp")
+target_include_directories(scfa_environment_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_link_libraries(scfa_environment_tests PRIVATE scfa_codegen gtest_main)
+add_test(NAME environment_model COMMAND scfa_environment_tests)
+
 file(GLOB _scfa_container_test_sources "${_scfa_root_pattern}/tests/containers/*.cpp")
 add_executable(scfa_container_tests EXCLUDE_FROM_ALL ${_scfa_container_test_sources})
 target_link_libraries(scfa_container_tests PRIVATE scfa_sim gtest_main)

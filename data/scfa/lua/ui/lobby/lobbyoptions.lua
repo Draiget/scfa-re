@@ -111,6 +111,137 @@ if not rawget(_G, 'ServerProgramSettings') then table.insert(globalOpts, {
     },
 }) end
 
+-- Weather and time of day (docs/playing/LOBBY_WEATHER.md, src/moho/render/environment/LobbyEnvironment.h): how the game
+-- looks for everyone in it. Only drawn, never part of the sim, so a player whose game doesn't have it (the peer feature
+-- LobbyWeather) plays along and sees the map as it always was. The keys are what the engine reads: they never change.
+table.insert(globalOpts, {
+    default = 1,
+    label = "Weather",
+    help = "The weather everyone sees in this game. It is only a look: it never changes sight, speed or damage. A player can turn it off for themselves in Options > Video.",
+    key = 'ScfaWeather',
+    values = {
+        {
+            text = "Each player's own",
+            help = "Everyone sees the weather of their own video options.",
+            key = 'own',
+        },
+        {
+            text = "No weather",
+            help = "A clear sky all game, for everyone.",
+            key = 'clear',
+        },
+        {
+            text = "Rain",
+            help = "Rain all game: wet ground, puddles and rings on the water.",
+            key = 'rain',
+        },
+        {
+            text = "Snow",
+            help = "Snow all game. It covers the ground in the first minute.",
+            key = 'snow',
+        },
+        {
+            text = "Thunderstorm",
+            help = "Heavy rain with lightning all game. Lightning never hurts a unit.",
+            key = 'storm',
+        },
+        {
+            text = "Changing: clear and rain",
+            help = "Clear sky and rain take turns. Weather Changes Every says how often.",
+            key = 'changing_rain',
+        },
+        {
+            text = "Changing: clear and storms",
+            help = "Clear sky and thunderstorms take turns. Weather Changes Every says how often.",
+            key = 'changing_storm',
+        },
+        {
+            text = "Changing: clear, rain and storms",
+            help = "Clear sky, rain and thunderstorms take turns. Weather Changes Every says how often.",
+            key = 'changing',
+        },
+        {
+            text = "Changing: clear and snow",
+            help = "Clear sky and snow take turns. Weather Changes Every says how often.",
+            key = 'changing_snow',
+        },
+        {
+            text = "Changing: everything",
+            help = "Clear sky, rain, snow and thunderstorms take turns. Weather Changes Every says how often.",
+            key = 'changing_all',
+        },
+        {
+            text = "The map's own",
+            help = "The weather that the map's author made for it; a clear sky on a map without any.",
+            key = 'map',
+        },
+    },
+})
+local function MinuteValues(minutes, help)
+    local values = {}
+    for _, count in minutes do
+        table.insert(values, { text = count .. " minutes", help = string.format(help, count), key = tostring(count) })
+    end
+    return values
+end
+table.insert(globalOpts, {
+    default = 2,
+    label = "Weather Changes Every",
+    help = "For a Weather that is changing: how long each spell lasts.",
+    key = 'ScfaWeatherMinutes',
+    values = MinuteValues({ 2, 5, 10, 15, 20 }, "With changing weather, the next spell comes after %d minutes."),
+})
+table.insert(globalOpts, {
+    default = 1,
+    label = "Time of Day",
+    help = "The light everyone sees in this game. It is only a look: it never changes sight. A player can turn it off for themselves in Options > Video.",
+    key = 'ScfaTimeOfDay',
+    values = {
+        {
+            text = "Each player's own",
+            help = "Everyone sees the light of their own video options.",
+            key = 'own',
+        },
+        {
+            text = "Morning",
+            help = "A low warm sun all game.",
+            key = 'morning',
+        },
+        {
+            text = "Noon",
+            help = "The map's own sun all game.",
+            key = 'noon',
+        },
+        {
+            text = "Evening",
+            help = "A setting sun all game.",
+            key = 'evening',
+        },
+        {
+            text = "Night",
+            help = "Moonlight all game. Units stay easy to see.",
+            key = 'night',
+        },
+        {
+            text = "Day and night",
+            help = "The sun rises and sets while you play, from the morning on. Day and Night Take says how fast.",
+            key = 'cycle',
+        },
+        {
+            text = "The map's own",
+            help = "The hours that the map's author made for it; the map's own sun on a map without any.",
+            key = 'map',
+        },
+    },
+})
+table.insert(globalOpts, {
+    default = 3,
+    label = "Day and Night Take",
+    help = "For a Time of Day of Day and night: how long a whole day and night last.",
+    key = 'ScfaDayMinutes',
+    values = MinuteValues({ 10, 20, 30, 60 }, "With day and night, both together last %d minutes."),
+})
+
 -- Spectator delay (src/server/HostedLaunch.h, SpectatorDelaySeconds): how far behind the game the people watching it
 -- from outside are, so that nobody can tell a player what the enemy does now. The keys are seconds, as text. The game
 -- server sends the game to its spectators itself, so only a game on a server has the option: lobby.lua puts it in the
