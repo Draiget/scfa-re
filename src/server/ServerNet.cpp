@@ -901,7 +901,7 @@ namespace scfa::server
 
     const auto reconnectUs = static_cast<std::uint64_t>(mConfig.reconnectSeconds * 1e6);
     for (auto& [uid, seat] : mSeats) {
-      if (!seat.gone && seat.lost && nowUs - seat.lostAtUs >= reconnectUs) {
+      if (!seat.gone && seat.lost && uid != mConfig.hostUid && nowUs - seat.lostAtUs >= reconnectUs) {
         Remove(uid, seat, "didn't come back in time");
       }
     }
@@ -1438,8 +1438,9 @@ namespace scfa::server
       mPresence.push_back(SPresence{uid, true});
     }
     Say(
-      seat.name + " lost the connection: " + std::to_string(static_cast<int>(mConfig.reconnectSeconds)) +
-      " s to come back"
+      seat.name + " lost the connection: " +
+      (uid == mConfig.hostUid ? "their seat is kept"
+                              : std::to_string(static_cast<int>(mConfig.reconnectSeconds)) + " s to come back")
     );
     if (mLobby.Open() && !seat.lobbyAway) {
       NoteLobbyPresence(uid, seat, true);

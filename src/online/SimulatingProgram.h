@@ -64,6 +64,9 @@ namespace scfa::online
     std::string fallback; ///< a second simulating PC's address; empty: none
   };
 
+  /** `args` with `init` as the init file: the files a game is on can have changed since its start. */
+  [[nodiscard]] std::vector<std::string> WithInitFile(std::vector<std::string> args, const std::string& init);
+
   /**
    * net_KeepSimulating: how to start a window in place of one that crashed, one word a line: `program`, then the
    * arguments of the crashed one (`current`) without what began its session, then the seat it joins. Its log goes to a

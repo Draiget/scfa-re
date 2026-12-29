@@ -96,6 +96,9 @@ namespace scfa::headless
     /** The arguments in a start file's text, or nothing when it names no program. */
     [[nodiscard]] static std::vector<std::string> Words(const std::string& startText);
 
+    /** The player (`/serveruid`) whose seat a window started by `startFile` takes; 0: it names none. */
+    [[nodiscard]] static std::int32_t SeatOf(const std::string& startFile);
+
   private:
     using Clock = std::chrono::steady_clock;
 

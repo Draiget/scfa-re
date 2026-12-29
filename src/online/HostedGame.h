@@ -80,6 +80,12 @@ namespace scfa::online
     void (*log)(const char* line) = nullptr;
   };
 
+  /**
+   * net_KeepSimulating: fills in what a server needs to outlive a crash of this game's window. `init`: the init file
+   * whose files the game is on now; empty: as this game was started. Does nothing where a system can't.
+   */
+  void OutliveThisWindow(HostedGameSpec& spec, const std::string& init);
+
   struct HostedSeat
   {
     int seat = 0;         ///< 1 up; seat 1 is the host's
@@ -176,6 +182,9 @@ namespace scfa::online
     void AddMeeting(PlayerGame& listing) const;
     /** Issue #802: the players on their way, from the master's answer, left for the server. */
     void TakePlayers(const JsonNode& answer);
+
+    /** How the server starts a new window, which joins it at `address`; nothing without `HostedGameSpec::window`. */
+    [[nodiscard]] bool WriteWindowStart(const std::string& address) const;
 
     HostedGameSpec mSpec;
     ControlServiceClient* mControl = nullptr;

@@ -99,6 +99,34 @@ TEST(
 
 TEST(
   GameWindow,
+  ANewWindowGetsTheFilesTheGameIsOnByNow
+)
+{
+  using scfa::online::WithInitFile;
+  EXPECT_EQ(WithInitFile({"/Init", "faf.lua", "/nosound"}, "nomads.lua"), (Words{"/nosound", "/init", "nomads.lua"}));
+  EXPECT_EQ(WithInitFile({"/nosound"}, "faf.lua"), (Words{"/nosound", "/init", "faf.lua"}));
+  EXPECT_EQ(WithInitFile({"/init"}, "faf.lua"), (Words{"/init", "faf.lua"}));
+}
+
+TEST(
+  GameWindow,
+  TheStartFileSaysWhoseWindowItIs
+)
+{
+  const std::filesystem::path file = std::filesystem::temp_directory_path() / "scfa_window_seat_test.txt";
+  const auto seatOf = [&file](const std::string& text) {
+    std::ofstream(file, std::ios::binary | std::ios::trunc) << text;
+    return CGameWindow::SeatOf(moho::PathToUtf8(file));
+  };
+  EXPECT_EQ(seatOf(WindowStartText("game.exe", {"/nosound"}, kSeat)), kSeat.uid);
+  EXPECT_EQ(seatOf("game.exe\n/nosound"), 0);
+  EXPECT_EQ(seatOf("game.exe\n/serveruid"), 0);
+  std::filesystem::remove(file);
+  EXPECT_EQ(CGameWindow::SeatOf(moho::PathToUtf8(file)), 0);
+}
+
+TEST(
+  GameWindow,
   AWindowThatFailsAtOnceIsNotStartedForEver
 )
 {

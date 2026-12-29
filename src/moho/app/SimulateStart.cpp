@@ -570,11 +570,14 @@ namespace
       return;
     }
     const std::filesystem::path file = moho::PathFromUtf8(spec.folder) / "window.txt";
+    // The files mounted now, as the program gets them (EngineArgs).
+    std::vector<std::string> args = platform::process::CurrentArgs();
+    if (const std::vector<std::string> mounted = EngineArgs(); mounted.size() == 2) {
+      args = scfa::online::WithInitFile(std::move(args), mounted.back());
+    }
     // Over a tunnel the second host is reached through this process, which the new window comes after.
     const std::string start = scfa::online::WindowStartText(
-      *own,
-      platform::process::CurrentArgs(),
-      {seat.endpoint, seat.token, seat.uid, tunnelled ? std::string() : seat.fallback}
+      *own, args, {seat.endpoint, seat.token, seat.uid, tunnelled ? std::string() : seat.fallback}
     );
     if (!WriteFileFor(file, start)) {
       return;

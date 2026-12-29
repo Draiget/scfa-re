@@ -465,6 +465,7 @@ namespace
   // Stopped before the end by `ONLINE_Shutdown`.
   std::unique_ptr<scfa::online::HostedGame> gHostedGame;
   bool gHostedJoinPending = false;
+  bool gHostedLaunched = false; ///< its server launched the game here
 
   // Issue #802: how other players reach a game hosted here.
   bool net_PortMapping = true;
@@ -543,6 +544,9 @@ namespace
       gHostedGame.reset();
     }
     gHostedJoinPending = false;
+    if (std::exchange(gHostedLaunched, false)) {
+      scfa::diag::LeaveCrashDialogOut(0);
+    }
   }
 #endif
   /// A player-hosted game's lobby key in the games list: this, then the master server's id for it.
@@ -3668,11 +3672,12 @@ namespace
       return;
     }
     if (!gHostedJoinPending) {
-      const bool isPlaying = s.serverGame && moho::WLD_GetActiveSession() != nullptr;
-      if (isPlaying != gHostedGame->Playing()) {
-        scfa::diag::LeaveCrashDialogOut(isPlaying ? gHostedGame->ServerThatGoesOn() : 0); // a new window comes instead
+      // From the launch on, also while the map loads, a new window comes in place of the crash dialog.
+      if (const bool launched = s.serverGame && moho::SERVERROOM_Launched(); launched != gHostedLaunched) {
+        gHostedLaunched = launched;
+        scfa::diag::LeaveCrashDialogOut(launched ? gHostedGame->ServerThatGoesOn() : 0);
       }
-      gHostedGame->SetPlaying(isPlaying);
+      gHostedGame->SetPlaying(s.serverGame && moho::WLD_GetActiveSession() != nullptr);
       return;
     }
     if (!gHostedGame->Running()) {
@@ -4397,22 +4402,8 @@ namespace
       spec.spareStun = kSpareStunServer;
     }
     spec.meeting = net_ServerPunch;
-    if (
-      const auto own = platform::process::CurrentProgram();
-      own && moho::net_KeepSimulating != 0 && platform::process::Child::kMayOutlive
-    ) {
-      spec.window = platform::process::CurrentProcessId();
-      spec.windowProgram = *own;
-      spec.windowArgs = platform::process::CurrentArgs();
-      if (!s.realInit.empty()) { // the files this game is on by now, which the server gets too
-        const auto init = std::ranges::find_if(spec.windowArgs, [](const std::string& word) {
-          return Lower(word) == "/init";
-        });
-        if (init != spec.windowArgs.end()) {
-          spec.windowArgs.erase(init, std::ranges::next(init, 2, spec.windowArgs.end()));
-        }
-        spec.windowArgs.insert(spec.windowArgs.end(), {"/init", s.realInit});
-      }
+    if (moho::net_KeepSimulating != 0) {
+      scfa::online::OutliveThisWindow(spec, s.realInit); // on the files this game is on by now, as the server
     }
     spec.log = [](const char* const line) {
       LogLine((std::string("hosted game: ") + line).c_str());

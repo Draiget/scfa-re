@@ -3,6 +3,7 @@
 #include "headless/GameWindow.h"
 
 #include <algorithm>
+#include <charconv>
 #include <format>
 #include <fstream>
 #include <iterator>
@@ -41,6 +42,21 @@ namespace scfa::headless
       begin = end + 1;
     }
     return words;
+  }
+
+  std::int32_t CGameWindow::SeatOf(
+    const std::string& startFile
+  )
+  {
+    std::ifstream file(moho::PathFromUtf8(startFile), std::ios::binary);
+    const std::vector<std::string> words = Words(std::string(std::istreambuf_iterator<char>(file), {}));
+    const auto name = std::ranges::find(words, "/serveruid");
+    std::int32_t uid = 0;
+    if (name != words.end() && std::next(name) != words.end()) {
+      const std::string& text = *std::next(name);
+      (void)std::from_chars(text.data(), text.data() + text.size(), uid);
+    }
+    return uid;
   }
 
   CGameWindow::SNews CGameWindow::Look(

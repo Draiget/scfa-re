@@ -236,6 +236,44 @@ TEST(
   EXPECT_EQ(scfa::online::ListeningAt("Lobby open for 60 s"), "");
 }
 
+#if SCFA_PLATFORM_POSIX // the stand-in for the server is a shell script
+// net_KeepSimulating: the server of an own try chooses its port, and a new window has to find it there.
+TEST(
+  HostedGame,
+  TheNewWindowJoinsAnOwnTryAtThePortItsServerChose
+)
+{
+  HostedGameSpec spec = Spec();
+  spec.ownTry = true;
+  spec.port = 0;
+  spec.folder = (std::filesystem::temp_directory_path() / "scfa-own-try-window").string();
+  spec.window = 4321;
+  spec.windowProgram = "game.exe";
+  spec.windowArgs = {"/ownserver", "scmp_009", "1", "/nosound"};
+  std::filesystem::create_directories(spec.folder);
+  spec.serverProgram = spec.folder + "/server.sh";
+  std::ofstream(spec.serverProgram) << "#!/bin/sh\necho 'Listening on 127.0.0.1:49731, 1 seats'\nexec sleep 30\n";
+  std::filesystem::permissions(spec.serverProgram, std::filesystem::perms::owner_all);
+  const auto start = [&spec] {
+    std::ifstream file(spec.folder + "/window.txt", std::ios::binary);
+    return std::string(std::istreambuf_iterator<char>(file), {});
+  };
+
+  auto game = scfa::online::HostedGame::Start(spec, nullptr);
+  ASSERT_TRUE(game.has_value()) << game.error();
+  EXPECT_NE(start().find("\n/serveruid\n4242"), std::string::npos)
+    << "the server reads at its start whose window it is";
+  const auto giveUp = std::chrono::steady_clock::now() + std::chrono::seconds(20);
+  while (!(*game)->LobbyOpen() && std::chrono::steady_clock::now() < giveUp) {
+    std::this_thread::sleep_for(std::chrono::milliseconds(20));
+  }
+  const std::string text = start();
+  EXPECT_EQ(text.find("game.exe\n/nosound\n/connectserver\n127.0.0.1:49731\n/servertoken\n"), 0u) << text;
+  game->reset();
+  std::filesystem::remove_all(spec.folder);
+}
+#endif
+
 TEST(
   HostedGame,
   StartRefusesWithoutAServerProgram

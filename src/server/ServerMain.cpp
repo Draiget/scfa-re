@@ -1425,6 +1425,7 @@ namespace
     std::unique_ptr<CHostWindow> hostWindow;
     if (std::string startFile; ReadOption("--window", text) && ReadOption("--window-start", startFile)) {
       hostWindow = std::make_unique<CHostWindow>(platform::ReadUnsigned(text.c_str()), startFile);
+      netConfig.hostUid = scfa::headless::CGameWindow::SeatOf(startFile);
     }
     const bool joinSecondsGiven = ReadOption("--join-seconds", text);
     if (joinSecondsGiven) {

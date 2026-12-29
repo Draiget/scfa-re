@@ -8,6 +8,7 @@
 #include <filesystem>
 #include <fstream>
 #include <random>
+#include <utility>
 
 #include "online/ControlService.h"
 #include "online/Json.h"
@@ -225,6 +226,23 @@ namespace scfa::online
     return args;
   }
 
+  void OutliveThisWindow(
+    HostedGameSpec& spec,
+    const std::string& init
+  )
+  {
+    const auto own = platform::process::CurrentProgram();
+    if (!own || !platform::process::Child::kMayOutlive) {
+      return;
+    }
+    spec.window = platform::process::CurrentProcessId();
+    spec.windowProgram = *own;
+    spec.windowArgs = platform::process::CurrentArgs();
+    if (!init.empty()) {
+      spec.windowArgs = WithInitFile(std::move(spec.windowArgs), init);
+    }
+  }
+
   std::string ListeningAt(
     const std::string_view line
   )
@@ -297,15 +315,9 @@ namespace scfa::online
         return std::unexpected("unwritable: " + matchPath);
       }
     }
-    if (spec.window != 0) {
-      const HostedSeat& host = game->mSeats.front();
-      std::ofstream file(moho::PathFromUtf8(WindowStartFile(spec)), std::ios::binary | std::ios::trunc);
-      file << WindowStartText(
-        spec.windowProgram, spec.windowArgs, {"127.0.0.1:" + std::to_string(spec.port), host.token, host.uid, {}}
-      );
-      if (!file) {
-        return std::unexpected("unwritable: " + WindowStartFile(spec));
-      }
+    // An own try's port is known later (LobbyOpen); the server reads now whose window it is.
+    if (!game->WriteWindowStart("127.0.0.1:" + std::to_string(spec.port))) {
+      return std::unexpected("unwritable: " + WindowStartFile(spec));
     }
     if (spec.portMapping) {
       // Asked before the server starts: the router answers within seconds, and the first listing waits for it.
@@ -518,6 +530,19 @@ namespace scfa::online
     return mSpec.window != 0 && mServer ? static_cast<unsigned long>(mServer->Id()) : 0;
   }
 
+  bool HostedGame::WriteWindowStart(
+    const std::string& address
+  ) const
+  {
+    if (mSpec.window == 0) {
+      return true;
+    }
+    const HostedSeat& host = mSeats.front();
+    std::ofstream file(moho::PathFromUtf8(WindowStartFile(mSpec)), std::ios::binary | std::ios::trunc);
+    file << WindowStartText(mSpec.windowProgram, mSpec.windowArgs, {address, host.token, host.uid, {}});
+    return static_cast<bool>(file.flush());
+  }
+
   bool HostedGame::LobbyOpen()
   {
     // Read at most 4 times a second: the launcher asks every frame while the server loads.
@@ -531,6 +556,7 @@ namespace scfa::online
           mLobbyOpen = line.find("Lobby open for") != std::string::npos;
         } else if (const std::string address = ListeningAt(line); !address.empty()) {
           mHostJoin = HostedJoinLine(address, mSeats.front());
+          (void)WriteWindowStart(address);
           mLobbyOpen = true;
         }
       }

@@ -107,6 +107,24 @@ namespace scfa::online
     return args;
   }
 
+  std::vector<std::string> WithInitFile(
+    std::vector<std::string> args,
+    const std::string& init
+  )
+  {
+    const auto old = std::ranges::find_if(args, [](std::string word) {
+      std::ranges::transform(word, word.begin(), [](const unsigned char c) {
+        return static_cast<char>(std::tolower(c));
+      });
+      return word == "/init";
+    });
+    if (old != args.end()) {
+      args.erase(old, std::ranges::next(old, 2, args.end()));
+    }
+    args.insert(args.end(), {"/init", init});
+    return args;
+  }
+
   std::string WindowStartText(
     const std::string& program,
     const std::vector<std::string>& current,
