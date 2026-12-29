@@ -72,7 +72,7 @@ jobs:
       - if: matrix.system == 'linux-x64'
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
-          bash tools/linux/toolchain.sh
+          bash tools/linux/toolchain.sh --client # the headers that SDL needs for windows
       - if: matrix.system == 'windows-x64'
         uses: $/.github/actions/windows-build
       - if: matrix.system == 'macos-arm64'
