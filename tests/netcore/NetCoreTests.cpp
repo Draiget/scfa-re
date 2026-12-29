@@ -314,6 +314,25 @@ TEST(
   EXPECT_FALSE(server->mPeerFeatures->EveryPlayerSupports(*server, feature));
 }
 
+namespace
+{
+  /** A game that lets players come back, as the launcher starts one. The switch is off by default. */
+  class RejoinOn
+  {
+  public:
+    RejoinOn() = default;
+    ~RejoinOn()
+    {
+      moho::net_RejoinAccept = before_;
+    }
+    RejoinOn(const RejoinOn&) = delete;
+    RejoinOn& operator=(const RejoinOn&) = delete;
+
+  private:
+    std::int32_t before_ = std::exchange(moho::net_RejoinAccept, 1);
+  };
+} // namespace
+
 // Added for the way back after a crash (issue #275): the launcher only knows who still plays from the game, as FAF's
 // server doesn't tell it who left a running match. A returning game that asks one who has left waits for nothing.
 TEST(
@@ -324,6 +343,7 @@ TEST(
   if (!moho::CFG_GetArgOption("/rejoinoffer", 0, nullptr)) {
     GTEST_SKIP() << "run with /rejoinoffer, as ctest does";
   }
+  const RejoinOn rejoin;
   CountingLink links[2];
   OfferUi ui;
   const std::unique_ptr<moho::CClientManagerImpl> manager(moho::CLIENT_CreateClientManager(3, nullptr, 0, true));
@@ -377,6 +397,7 @@ TEST(
   OnlyALostLinkKeepsTheSeat
 )
 {
+  const RejoinOn rejoin;
   CountingLink link;
   OfferUi ui;
   const std::unique_ptr<moho::CClientManagerImpl> manager(moho::CLIENT_CreateClientManager(2, nullptr, 0, true));

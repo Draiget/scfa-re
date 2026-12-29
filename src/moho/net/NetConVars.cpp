@@ -727,6 +727,21 @@ namespace moho
     return net_NativeNet != 0 || CFG_GetArgOption("/nativenet", 0u, nullptr);
   }
 
+  // Here for the same reason: a game that comes back to its match sets up its clients in every build (CRejoinFeed.cpp).
+  static std::atomic<std::int64_t> sLocalPlayerId{0};
+
+  std::int64_t NETLINK_LocalId()
+  {
+    return sLocalPlayerId.load();
+  }
+
+  void NETLINK_SetLocalId(
+    const std::int64_t id
+  )
+  {
+    sLocalPlayerId.store(id);
+  }
+
   int32_t NET_AckDelayMs()
   {
     return NET_FastRetransmitEnabled() ? std::min(net_AckDelay, net_FastAckDelay) : net_AckDelay;

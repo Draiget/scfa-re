@@ -88,6 +88,7 @@ namespace moho
 
   // This player's own id, from the launcher's CreateLobby; 0 before that. Any thread.
   [[nodiscard]] std::int64_t NETLINK_LocalId();
+  void NETLINK_SetLocalId(std::int64_t id);
 
   // Closes every link (launcher link shut down).
   void NETLINK_Shutdown();

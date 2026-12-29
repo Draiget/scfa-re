@@ -315,20 +315,6 @@ namespace moho
         }
       }
 
-      void SetLocalId(
-        const std::int64_t id
-      )
-      {
-        std::lock_guard lock(mMutex);
-        mLocalId = id;
-      }
-
-      std::int64_t LocalId()
-      {
-        std::lock_guard lock(mMutex);
-        return mLocalId;
-      }
-
       // The launcher's IceServers: a list of {urls, username, credential}, or
       // the API's session object holding one under "servers" or "iceServers".
       void SetIceServers(
@@ -377,7 +363,7 @@ namespace moho
         nl::LinkOptions options;
         {
           std::lock_guard lock(mMutex);
-          options.localId = mLocalId;
+          options.localId = NETLINK_LocalId();
           options.iceServers = mIceServers;
           options.forceRelay = mForceRelay;
           options.bindAddress = mBindAddress;
@@ -634,7 +620,6 @@ namespace moho
       std::thread mTicker;
       bool mStop = false;
       std::weak_ptr<CLauncherLink> mLauncherLink;
-      std::int64_t mLocalId = 0;
       std::vector<nl::IceServer> mIceServers;
       std::string mIceServersText; // as the launcher sent them
       bool mForceRelay = false;
@@ -712,11 +697,6 @@ namespace moho
   )
   {
     return Links().Reconnect(id, choice);
-  }
-
-  std::int64_t NETLINK_LocalId()
-  {
-    return Links().LocalId();
   }
 
   SNetlinkSnapshot NETLINK_GetSnapshot()
@@ -816,7 +796,7 @@ namespace moho
       return true;
     }
     if (command == "CreateLobby" && isNumber(3)) {
-      Links().SetLocalId(IntArg(args[3]));
+      NETLINK_SetLocalId(IntArg(args[3]));
       if (comingBack) {
         Links().BeginGame(false); // whoever hosts: a host coming back gets no HostGame
       }
