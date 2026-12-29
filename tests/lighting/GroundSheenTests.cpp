@@ -27,14 +27,14 @@ namespace
 float3 SunDirection, SunColor, SunAmbience, ShadowFillColor; float LightingMultiplier;
 static float4 SpecularColor;
 // calculate the lit pixels
-float4 CalculateLighting(float3 inNormal, float3 viewDirection, float3 inAlbedo, float specAmount, float shadow, float ambientOcclusion)
+float4 CalculateLighting(float3 inNormal, float3 worldTerrain, float3 viewDirection, float3 inAlbedo, float specAmount, float shadow, float ambientOcclusion)
 {
     float4 color = 0; float3 light = 1;
     light = LightingMultiplier * light + ShadowFillColor * ( 1 - light );
     color.rgb = light * inAlbedo;
     return color;
 }
-struct VS_OUTPUT { float3 mViewDirection; };
+struct VS_OUTPUT { float3 mViewDirection; float4 mTexWT; };
 float3 PBR(VS_OUTPUT inV, float3 albedo, float3 n, float roughness, float waterDepth) {
     float3 v = normalize(-inV.mViewDirection);
     float facingSpecular = 0.04, shadow = 1, ambientOcclusion = 1;
@@ -63,9 +63,26 @@ RWStructuredBuffer<float> Out : register(u0);
 }
 )HLSL";
 
-  // What the highlight adds to the ground's own colour, as a share of the sun's light, for each of the cases.
-  [[nodiscard]] std::vector<float> Highlights(
-    const std::string& terrain
+  // A pixel of ground two units wide whose normals stay as they are, lean together, lean apart, lean together seen from
+  // the other side of the screen, and lean together as far as they can; then the second one with the effect off.
+  constexpr char kCreaseRun[] = R"HLSL(
+static const float4 Cases[6] = {
+    float4(0, 1, 1, 0), float4(-0.02, 1, 1, 0), float4(0.1, 1, 1, 0), float4(-0.02, -1, 1, 0), float4(-9, 1, 1, 0),
+    float4(-0.02, 1, 0, 0)
+};
+RWStructuredBuffer<float> Out : register(u0);
+[numthreads(6, 1, 1)] void Main(uint3 id : SV_DispatchThreadID)
+{
+    const float4 c = Cases[id.x];
+    Out[id.x] = ScfaCreaseSky(float2(2 * c.y, 0), float2(0, 2), float2(c.x * c.y, 0), float2(0, c.x), c.z);
+}
+)HLSL";
+
+  // What `run` writes for its six cases: with kRun, what the highlight adds to the ground's own colour as a share of
+  // the sun's light; with kCreaseRun, the share of the sky's light that is left.
+  [[nodiscard]] std::vector<float> RunCases(
+    const std::string& terrain,
+    const char* const run
   )
   {
     ComPtr<ID3D11Device> device;
@@ -79,7 +96,7 @@ RWStructuredBuffer<float> Out : register(u0);
       ADD_FAILURE() << "no software device";
       return {};
     }
-    const std::string source = terrain + kRun;
+    const std::string source = terrain + run;
     ComPtr<ID3DBlob> code;
     ComPtr<ID3DBlob> errors;
     const HRESULT compiled =
@@ -130,7 +147,7 @@ RWStructuredBuffer<float> Out : register(u0);
     std::string terrain = kTerrain;
     const moho::lighting::PatchResult patched = moho::lighting::PatchTerrainLighting(terrain);
     ASSERT_TRUE(patched.patched) << patched.error;
-    const std::vector<float> shine = Highlights(terrain);
+    const std::vector<float> shine = RunCases(terrain, kRun);
     ASSERT_EQ(shine.size(), 6U);
     // it once added 0.49 and 4.0 of the sun's light here, over sand whose own colour is 0.2
     EXPECT_LT(shine[0], 0.001f);
@@ -141,6 +158,24 @@ RWStructuredBuffer<float> Out : register(u0);
     EXPECT_LT(shine[4], 0.1f);
     // and none on a map that wants no shine on its ground
     EXPECT_LT(shine[5], 0.001f);
+  }
+
+  TEST(
+    GroundSheen,
+    HollowsSeeLessSkyThanRidges
+  )
+  {
+    std::string terrain = kTerrain;
+    const moho::lighting::PatchResult patched = moho::lighting::PatchTerrainLighting(terrain);
+    ASSERT_TRUE(patched.patched) << patched.error;
+    const std::vector<float> sky = RunCases(terrain, kCreaseRun);
+    ASSERT_EQ(sky.size(), 6U);
+    EXPECT_NEAR(sky[0], 1.0f, 0.0001f);
+    EXPECT_NEAR(sky[1], 0.76f, 0.001f);
+    EXPECT_NEAR(sky[2], 1.2f, 0.001f);
+    EXPECT_NEAR(sky[3], sky[1], 0.0001f);
+    EXPECT_NEAR(sky[4], 0.3f, 0.001f);
+    EXPECT_NEAR(sky[5], 1.0f, 0.0001f);
   }
 } // namespace
 #endif

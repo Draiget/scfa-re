@@ -1,6 +1,6 @@
 # Dynamic lights
 
-Status: **in the engine** (Options > Video > Dynamic Lights, Off by default). Lighting for explosions, muzzle flashes, beams, trails, projectiles, fire and glowing units, lit **in the shaders of the materials**: the ground, the decals, the meshes and the water are shaded by one irradiance field, with shadows. It replaces the binary patch [FA-DynamicLights](https://github.com/UnsilentMarLo/FA-DynamicLights) on the Direct3D 11, 12 and Vulkan backends. The lights are **render only**: they read effect records and never touch the simulation, so replay parity is unaffected. The field itself is described in [LIGHTING_V2.md](LIGHTING_V2.md).
+Status: **in the engine** (Options > Video > Dynamic Lights, Off by default). Lighting for explosions, muzzle flashes, beams, trails, projectiles, fire and glowing units, lit **in the shaders of the materials**: the ground, the decals, the meshes and the water are shaded by one irradiance field, with shadows. It replaces the binary patch FA-DynamicLights on the Direct3D 11, 12 and Vulkan backends. The lights are **render only**: they read effect records and never touch the simulation, so replay parity is unaffected. The field itself is described in [LIGHTING_V2.md](LIGHTING_V2.md).
 
 ## Two systems, one at a time
 

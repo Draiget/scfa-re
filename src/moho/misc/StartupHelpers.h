@@ -20,7 +20,6 @@
 
 struct lua_State;
 struct IDirectSoundBuffer;
-struct _GUID;
 
 namespace scfa::gal
 {

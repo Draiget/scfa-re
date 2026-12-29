@@ -5,7 +5,11 @@
 // saved points and of a plan. No game is played. It writes some kB into the folder for temporary files.
 
 // Engine addition: https://github.com/Draiget/scfa-re/issues/908
+#include "tools/replays/Api.h"
+#include "ReplayFakes.h"
+
 #include "tools/replays/Commands.h"
+#include "tools/replays/Export.h"
 #include "tools/replays/Plan.h"
 #include "tools/replays/Prewarm.h"
 #include "tools/replays/Report.h"
@@ -18,10 +22,10 @@
 
 #include <gtest/gtest.h>
 
-#include "zlib.h"
 #include "zstd.h"
 
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <cstdint>
 #include <cstdio>
@@ -42,130 +46,7 @@
 namespace
 {
   using namespace scfa::replays;
-
-  // ---- Made-up recordings ----
-
-  std::string Low(
-    std::uint32_t value,
-    int bytes = 4
-  )
-  {
-    std::string text;
-    for (int n = 0; n < bytes; ++n) {
-      text += static_cast<char>(value >> (8 * n));
-    }
-    return text;
-  }
-
-  /** A string of a table that the game wrote. */
-  std::string Told(
-    const std::string& text
-  )
-  {
-    return '\1' + text + '\0';
-  }
-
-  std::string Number(
-    float value
-  )
-  {
-    std::string text(5, '\0');
-    std::memcpy(text.data() + 1, &value, 4);
-    return text;
-  }
-
-  std::string Table(
-    const std::string& content
-  )
-  {
-    return '\4' + content + '\5';
-  }
-
-  std::string Sized(
-    const std::string& table
-  )
-  {
-    return Low(static_cast<std::uint32_t>(table.size())) + table;
-  }
-
-  std::string Message(
-    int kind,
-    const std::string& body
-  )
-  {
-    return static_cast<char>(kind) + Low(static_cast<std::uint32_t>(body.size() + 3), 2) + body;
-  }
-
-  std::string Beats(
-    std::uint32_t count
-  )
-  {
-    return Message(0, Low(count));
-  }
-
-  /** The player <source> had the checksum of 32 times <digit> at <beat>. */
-  std::string Checksum(
-    int source,
-    char digit,
-    std::uint32_t beat
-  )
-  {
-    const int half = std::stoi(std::string(1, digit), nullptr, 16);
-    return Message(1, std::string(1, static_cast<char>(source))) +
-      Message(3, std::string(16, static_cast<char>(half * 17)) + Low(beat));
-  }
-
-  /** The stream of a game of Somebody and Other on a_map: 1000 beats, or these messages. */
-  std::string Stream(
-    const std::string& messages = Beats(1000),
-    const std::string& mods = "",
-    const std::string& options = ""
-  )
-  {
-    using std::string_literals::operator""s;
-    const std::string army = Table(Told("Human") + "\3\1"s);
-    return "Supreme Commander v1.50.3841\0\r\n\0Replay v1.9\r\n/maps/A_Map/a_map_scenario.lua\0\r\n\x1a\0"s +
-      Sized(Table(mods)) + Sized(Table(Told("Options") + Table(options))) + "\2Somebody\0"s + Low(0) + "Other\0"s +
-      Low(0) + "\0\2"s + Sized(army) + "\0\xff"s + Sized(army) + "\1\xff"s + Low(7) + messages;
-  }
-
-  std::string Base64(
-    const std::string& bytes
-  )
-  {
-    constexpr std::string_view kLetters = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-    std::string text;
-    for (std::size_t at = 0; at < bytes.size(); at += 3) {
-      std::uint32_t three = 0;
-      for (std::size_t n = 0; n < 3; ++n) {
-        three = three << 8 | (at + n < bytes.size() ? static_cast<unsigned char>(bytes[at + n]) : 0);
-      }
-      for (std::size_t n = 0; n < 4; ++n) {
-        text += at + n <= bytes.size() ? kLetters[three >> (18 - 6 * n) & 63] : '=';
-      }
-    }
-    return text;
-  }
-
-  /** The file that FAF hands out. */
-  std::string Recording(
-    const std::string& stream = Stream(),
-    const std::string& mod = "faf"
-  )
-  {
-    uLongf size = compressBound(static_cast<uLong>(stream.size()));
-    std::string packed(size, '\0');
-    compress(
-      reinterpret_cast<Bytef*>(packed.data()), // zlib has unsigned bytes
-      &size,
-      reinterpret_cast<const Bytef*>(stream.data()),
-      static_cast<uLong>(stream.size())
-    );
-    packed.resize(size);
-    std::string length = Low(static_cast<std::uint32_t>(stream.size()));
-    std::ranges::reverse(length);
-    return std::format("{{\"featured_mod\": \"{}\", \"num_players\": 2}}\n", mod) + Base64(length + packed);
-  }
+  using namespace scfa::replays::fakes;
 
   void Unset(
     const char* variable
@@ -586,43 +467,6 @@ namespace
 
   // ---- Damaged recordings ----
 
-  /** Hands out made-up files in FAF's place. */
-  class StandInFaf : public Faf
-  {
-  public:
-    StandInFaf()
-      : Faf(0)
-    {}
-
-    /** By the end of the address: what comes at each request, the last again and again. Nothing breaks the connection.
-     */
-    std::map<std::string, std::deque<std::optional<std::string>>> answers;
-
-  protected:
-    int Ask(
-      const std::string& url,
-      const fs::path& to,
-      std::string& why
-    ) override
-    {
-      const auto found = answers.find(url.substr(url.rfind('/') + 1));
-      if (found == answers.end()) {
-        return 404;
-      }
-      auto& all = found->second;
-      const std::optional<std::string> answer = all.front();
-      if (all.size() > 1) {
-        all.pop_front();
-      }
-      if (!answer) {
-        why = "the connection broke";
-        return 0;
-      }
-      Save(to, *answer);
-      return 200;
-    }
-  };
-
   class PreparerWithoutMaps : public Preparer
   {
   public:
@@ -815,34 +659,6 @@ namespace
 
   // ---- Plans and reports ----
 
-  // corpus.py puts these games into the lists that `plan` reads, and parity.py plays them at home. One that is only in
-  // the program would leave the core set without a word.
-  TEST_F(
-    ReplayTool,
-    ThePythonFilesNameTheSameSets
-  )
-  {
-    for (const char* file : {"tools/parity-data/common.py", "tools/replay-parity/parity.py"}) {
-      const std::string text = Load(fs::path(SCFA_SOURCE_DIR) / file);
-      for (const auto& [name, set] : {std::pair{"\nCORE_SET = [", CoreSet()}, {"\nEXTENDED_SET = [", ExtendedSet()}}) {
-        const std::size_t begin = text.find(name);
-        ASSERT_NE(begin, std::string::npos) << file << name;
-        const std::size_t first = begin + std::string_view(name).size();
-        std::string listed;
-        std::ranges::copy_if(
-          text.substr(first, text.find(']', first) - first), std::back_inserter(listed), [](char letter) {
-          return letter == ',' || (letter >= '0' && letter <= '9');
-        }
-        );
-        std::string wanted;
-        for (const long long id : set) {
-          wanted += std::format("{}{}", wanted.empty() ? "" : ",", id);
-        }
-        EXPECT_EQ(listed, wanted) << file << name;
-      }
-    }
-  }
-
   // The sets that are drawn stay the same ones: a failure that is new then means a change of the engine.
   TEST_F(
     ReplayTool,
@@ -900,13 +716,336 @@ namespace
       R"([{"shard": 0, "replays": [{"id": 1}, {"id": 2}, {"id": 3}, {"id": 4}]}]})"
     );
     const JsonNode expected = *scfa::online::ParseJson(
-      R"({"2": {"verdict": "desync", "note": "known"}, "3": {"verdict": "desync", "note": "known"}})"
+      R"({"2": {"verdict": "desync", "beat": "any", "note": "known"}, )"
+      R"("3": {"verdict": "desync", "beat": 50, "note": "known"}})"
     );
     const Report report =
       Judge(plan, {result(1, "desync"), result(1, "pass"), result(2, "desync"), result(3, "crash")}, expected, "Title");
     EXPECT_EQ(report.regressions, (std::vector<long long>{3, 4}))
       << "Another verdict than the expected one, and a replay of which nobody heard:\n"
       << report.text;
+  }
+
+  // The list named only the game once, and any later desync of it passed.
+  TEST_F(
+    ReplayTool,
+    AKnownDesyncHidesNoOther
+  )
+  {
+    const JsonNode plan = *scfa::online::ParseJson(
+      R"({"settings": {"which": "core"}, "unsupported": [], "not_scheduled": [], "shards": []})"
+    );
+    const auto judge = [&](const std::string& entry, const std::string& result) {
+      const std::string listed = "{\"1\": {\"verdict\": \"desync\"" + entry + "}}";
+      return Judge(
+        plan, {*scfa::online::ParseJson(R"({"id": 1, )" + result + "}")}, *scfa::online::ParseJson(listed), "Title"
+      );
+    };
+    const std::string at500 = R"("verdict": "desync", "first_beat": 500, "notes": ["seen"])";
+    EXPECT_TRUE(judge(R"(, "beat": 500)", at500).regressions.empty());
+    EXPECT_TRUE(judge(R"(, "beat": "any")", at500).regressions.empty());
+    const Report other = judge(R"(, "beat": 39100)", at500);
+    EXPECT_EQ(other.regressions, std::vector<long long>{1});
+    EXPECT_TRUE(other.text.contains("the known desync is at beat 39100, this one at 500; seen")) << other.text;
+    EXPECT_EQ(judge(R"(, "beat": 0)", R"("verdict": "desync")").regressions, std::vector<long long>{1});
+    for (const char* const wrong :
+         {"", R"(, "beat": -1)", R"(, "beat": "50")", R"(, "beat": true)", R"(, "beat": 1.5)"}) {
+      EXPECT_THROW((void)judge(wrong, at500), Failure) << wrong;
+    }
+    for (const char* const version : {"3835", "3840", "3841"}) {
+      const fs::path list = fs::path(SCFA_SOURCE_DIR) / "tools/parity-data/expected" / (std::string(version) + ".json");
+      EXPECT_NO_THROW((void)Judge(plan, {}, LoadJson(list), "Title")) << version;
+    }
+  }
+
+  // ---- The report of a timed run ----
+
+  std::string Timed(
+    long long id,
+    const char* verdict,
+    double beat,
+    const char* map = "a_map"
+  )
+  {
+    return Written(Object(
+             {{"id", Whole(id)},
+              {"verdict", scfa::online::JsonString(verdict)},
+              {"players", Whole(2)},
+              {"map", scfa::online::JsonString(map)},
+              {"perf",
+               Object(
+                 {{"beats", Whole(1000)},
+                  {"sim_s", Real(beat * 10)},
+                  {"p50_ms", Real(beat)},
+                  {"cpu", scfa::online::JsonString("A processor")}}
+               )}}
+           )) +
+      "\n";
+  }
+
+  // Only what was played to its end counts, and a change is the one of the replays that both runs timed.
+  TEST_F(
+    ReplayTool,
+    ATimedRunIsComparedReplayByReplay
+  )
+  {
+    Save(folder / "run/results-0/results.jsonl", Timed(1, "pass", 2) + Timed(2, "desync", 900));
+    Save(folder / "run/results-1/results.jsonl", Timed(3, "pass", 4, "a, \"map\" <b>") + Timed(4, "pass", 70));
+    Save(folder / "before/results.jsonl", Timed(1, "pass", 4) + Timed(2, "pass", 1) + Timed(3, "pass", 5));
+    const auto report = [&](const Words& more) {
+      Words words = {"--results", TextOf(folder / "run"), "--out", TextOf(folder / "report"), "--label", "mine"};
+      words.append_range(more);
+      return PerfReportCommand(words);
+    };
+    ASSERT_EQ(report({}), 0);
+    EXPECT_NE(
+      Load(folder / "report/perf.md").find("| median beat (ms) (median of replays) | 4.00 |\n"), std::string::npos
+    );
+    ASSERT_EQ(report({"--base", TextOf(folder / "before")}), 0);
+    const std::string text = Load(folder / "report/perf.md");
+    EXPECT_NE(
+      text.find(
+        "| median beat (ms) (median of replays) | 3.00 | 4.50 | -35.0 % (2 replays, median of ratios) |\n"
+        "| p99 beat (ms) (median of replays) | - | - | - |\n"
+      ),
+      std::string::npos
+    ) << text;
+    EXPECT_NE(text.find("\nRunner CPUs: A processor (3)\n"), std::string::npos) << text;
+
+    const std::string table = Load(folder / "report/perf.csv");
+    EXPECT_NE(table.find("\r\n3,2,\"a, \"\"map\"\" <b>\",,pass,,100.0,40.0,2.5,1000,,4.0,,"), std::string::npos)
+      << table;
+    const std::string page = Load(folder / "report/perf.html");
+    EXPECT_NE(
+      page.find("<title>3: 4.00 ms (2 players, a, &quot;map&quot; &lt;b&gt;), base 5.00 (-20.0 %)<"), std::string::npos
+    );
+    EXPECT_EQ(LoadJson(folder / "report/perf.json").items.size(), 3u);
+
+    Save(folder / "nothing/results.jsonl", Timed(1, "crash", 2));
+    EXPECT_EQ(PerfReportCommand({"--results", TextOf(folder / "nothing"), "--out", TextOf(folder / "report")}), 0)
+      << "A run of which nothing was timed says so, and does not fail.";
+  }
+
+  // ---- The charts ----
+
+  TEST_F(
+    ReplayTool,
+    TheChartsShowEachReplayOfARunOnce
+  )
+  {
+    // Ten of each number of players and of each length, of which the first two did not pass.
+    std::vector<JsonNode> replays;
+    const auto add = [&](const char* verdict, long long players, long long minutes) {
+      replays.push_back(Object(
+        {{"verdict", scfa::online::JsonString(verdict)},
+         {"players", Whole(players)},
+         {"length", minutes == 0 ? JsonNode{} : Whole(minutes * 600)}}
+      ));
+    };
+    constexpr std::array<std::pair<int, int>, 7> kGroups = {
+      {{2, 9}, {3, 10}, {4, 20}, {7, 44}, {8, 45}, {11, 60}, {12, 90}}
+    };
+    for (const auto& [players, minutes] : kGroups) {
+      add("desync", players, minutes);
+      add("timeout", players, minutes);
+      for (int n = 0; n < 8; ++n) {
+        add("pass", players, minutes);
+      }
+    }
+    add("expected-desync", 2, 0);
+    add("error", 2, 0);
+    replays.push_back(Object(
+      {{"verdict", scfa::online::JsonString("error")}, {"why", scfa::online::JsonString("no result from shard 3")}}
+    ));
+    add("unsupported", 2, 9);
+    Save(folder / "report.json", Written(Object({{"replays", scfa::online::JsonArray(replays)}})));
+
+    const auto draw = [&](int causes) {
+      Save(
+        folder / "causes.json",
+        std::format(
+          R"({{"run": "1", "commit": "abc", "build": "x64", "dates": "today", "causes_as_of": "now", "desync_causes": )"
+          R"([{{"label": "Maps & more", "count": 5, "color": "blue"}}, {{"label": "Ours", "count": {}, "color": "aqua"}}]}})",
+          causes - 5
+        )
+      );
+      return ChartsCommand(
+        {"--report",
+         TextOf(folder / "report.json"),
+         "--data",
+         TextOf(folder / "causes.json"),
+         "--out",
+         TextOf(folder / "charts")}
+      );
+    };
+    EXPECT_THROW((void)draw(7), Failure) << "The causes don't add up to the desyncs.";
+    EXPECT_TRUE(NamesIn(folder / "charts").empty());
+    ASSERT_EQ(draw(8), 0);
+    EXPECT_EQ(
+      Join(NamesIn(folder / "charts"), " "),
+      "parity-breakdown-dark.svg parity-breakdown-light.svg parity-overview-dark.svg parity-overview-light.svg"
+    );
+    const std::string overview = Load(folder / "charts/parity-overview-light.svg");
+    for (const char* const part :
+         {"<title>56 of 72 vault replays match every recorded checksum (77.78 %)</title>",
+          ">Maps &amp; more: 5</text>",
+          ">8 with a differing checksum (11.11 %)</text>",
+          ">CI runner: 7 timeouts, 0 map extraction crashes, 1 maps not on FAF's server</text>"}) {
+      EXPECT_NE(overview.find(part), std::string::npos) << part << '\n' << overview;
+    }
+    const std::string breakdown = Load(folder / "charts/parity-breakdown-dark.svg");
+    for (const char* const part :
+         {"2 players: 27.3 % of 11; 3 players: 20.0 % of 10; ",
+          "Under 10 min: 20.0 % of 10; 10\xe2\x80\x93"
+          "20 min: 20.0 % of 10; ",
+          "90 min or more: 20.0 % of 10</desc>",
+          "also leave out 1 with no recorded length.</text>"}) {
+      EXPECT_NE(breakdown.find(part), std::string::npos) << part << '\n' << breakdown;
+    }
+  }
+
+  // ---- The corpus ----
+
+  /** Answers in FAF's place, and keeps what it was asked. */
+  class StandInApi : public Api
+  {
+  public:
+    explicit StandInApi(
+      const fs::path& tokens
+    )
+      : Api(tokens, 0)
+    {}
+
+    std::deque<Answer> answers;
+    std::vector<Request> asked;
+
+  protected:
+    Answer Send(
+      const Request& request
+    ) override
+    {
+      asked.push_back(request);
+      if (answers.empty()) {
+        return {500, "nobody expected this"};
+      }
+      const Answer answer = answers.front();
+      answers.pop_front();
+      return answer;
+    }
+  };
+
+  TEST_F(
+    ReplayTool,
+    ASignInWaitsForItsCodeAndIsKept
+  )
+  {
+    const fs::path tokens = folder / "keys/tokens.json";
+    StandInApi api(tokens);
+    api.answers = {
+      {200,
+       R"({"verification_uri": "https://a", "user_code": "AB", "device_code": "a+b", "expires_in": 60, "interval": 0})"},
+      {400, R"({"error": "authorization_pending"})"},
+      {200, R"({"access_token": "one", "refresh_token": "two", "expires_in": 100})"},
+    };
+    api.SignIn();
+    ASSERT_EQ(api.asked.size(), 3u);
+    EXPECT_NE(api.asked[2].form->find("device_code=a%2Bb&"), std::string::npos) << *api.asked[2].form;
+    const JsonNode kept = LoadJson(tokens);
+    EXPECT_EQ(kept.String("access_token") + kept.String("refresh_token"), "onetwo");
+    EXPECT_GT(WholeIn(kept, "expires_at"), 1'700'000'000);
+    EXPECT_EQ(Join(NamesIn(folder / "keys"), " "), "tokens.json");
+#if SCFA_PLATFORM_POSIX
+    EXPECT_EQ(fs::status(tokens).permissions(), fs::perms::owner_read | fs::perms::owner_write);
+#endif
+
+    api.answers = {
+      {200,
+       R"({"verification_uri": "https://a", "user_code": "AB", "device_code": "c", "expires_in": 60, "interval": 0})"},
+      {403, R"({"error": "access_denied"})"},
+    };
+    EXPECT_THROW(api.SignIn(), Failure);
+    EXPECT_EQ(LoadJson(tokens).String("access_token"), "one") << "One that is refused leaves the keys that there are.";
+  }
+
+  // A key lasts an hour, and an export asks for longer than that.
+  TEST_F(
+    ReplayTool,
+    AnExportRenewsItsKeyAndABuildListsWhatCanBePlayed
+  )
+  {
+    const fs::path tokens = folder / "tokens.json";
+    Save(tokens, R"({"access_token": "old", "refresh_token": "again"})");
+    const auto game = [](long long id, int players, int map) {
+      std::string all;
+      for (int n = 0; n < players; ++n) {
+        all += std::format(R"({}{{"id": "{}"}})", n == 0 ? "" : ", ", n);
+      }
+      return std::format(
+        R"({{"id": "{}", "attributes": {{"replayTicks": 5000, "validity": "VALID"}}, "relationships": )"
+        R"({{"playerStats": {{"data": [{}]}}, "mapVersion": {{"data": {}}}}}}})",
+        id,
+        all,
+        map == 0 ? "null" : std::format(R"({{"id": "{}"}})", map)
+      );
+    };
+    const auto page = [](int pages, const std::string& games) {
+      return Api::Answer{
+        200, std::format(R"({{"data": [{}], "meta": {{"page": {{"totalPages": {}}}}}}})", games, pages)
+      };
+    };
+    const long long core = CoreSet().front();
+    StandInApi api(tokens);
+    api.answers = {
+      page(2, game(9, 2, 1) + ", " + game(8, 4, 2) + ", " + game(7, 1, 2)),
+      {401, "{}"},
+      {200, R"({"access_token": "new", "refresh_token": "later", "expires_in": 3600})"},
+      page(
+        2, game(6, 2, 3) + ", " + game(5, 2, 0) + ", " + game(4, 8, 4) + ", " + game(3, 2, 2) + ", " + game(core, 1, 2)
+      ),
+      {200,
+       R"({"data": [{"id": "1", "attributes": {"folderName": "SCMP_001"}}, {"id": "2", "attributes": {"folderName": )"
+       R"("Often.v0001"}}, {"id": "3", "attributes": {"folderName": "neroxis_map_generator_1"}}, {"id": "4", )"
+       R"("attributes": {"folderName": "Once.v0001"}}]})"},
+    };
+    ExportGames(api, 3, core, folder / "export");
+    ASSERT_EQ(api.asked.size(), 5u);
+    EXPECT_NE(
+      api.asked[0].url.find("/game?filter=id=ge=3;id=le=26902315;featuredMod.technicalName==faf;"), std::string::npos
+    ) << api.asked[0].url;
+    EXPECT_NE(api.asked[0].url.find("&page%5Bsize%5D=100&page%5Bnumber%5D=1&"), std::string::npos) << api.asked[0].url;
+    EXPECT_NE(api.asked[2].form->find("&refresh_token=again"), std::string::npos);
+    EXPECT_EQ(api.asked[3].url, api.asked[1].url) << "The page that was refused is asked for again.";
+    EXPECT_EQ(api.asked[3].headers.front(), "Authorization: Bearer new");
+    EXPECT_NE(api.asked[4].url.find("filter=id=in=(1,2,3,4)&"), std::string::npos) << api.asked[4].url;
+    EXPECT_EQ(LoadJson(tokens).String("refresh_token"), "later");
+    EXPECT_TRUE(
+      Load(folder / "export/games.jsonl")
+        .starts_with("{\"id\": 9, \"ticks\": 5000, \"validity\": \"VALID\", \"players\": 2, \"mapVersion\": 1}\n")
+    );
+
+    Save(folder / "maps/scmp_001/scmp_001.scmap", "");
+    const fs::path corpus = folder / "corpus.tsv.gz";
+    const Words words = {
+      "build",
+      "--export",
+      TextOf(folder / "export"),
+      "--retail-maps",
+      TextOf(folder / "maps"),
+      "--top-maps",
+      "1",
+      "--out",
+      TextOf(corpus)
+    };
+    ASSERT_EQ(CorpusCommand(words), 0);
+    EXPECT_EQ(
+      Gunzip(Load(corpus)),
+      std::format(
+        "# id\tticks\tplayers\tmap\tmap_kind\n3\t5000\t2\toften.v0001\tcached\n4\t5000\t8\tonce.v0001\tdownload\n"
+        "8\t5000\t4\toften.v0001\tcached\n9\t5000\t2\tscmp_001\tretail\n{}\t5000\t1\toften.v0001\tcached\n",
+        core
+      )
+    );
+    EXPECT_EQ(ReadCorpus(corpus).size(), 5u);
   }
 
   // ---- The rest ----

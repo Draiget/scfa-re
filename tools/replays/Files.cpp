@@ -2,6 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "Files.h"
 
+#include "platform/Process.h"
 #include "scfa/core/algorithms/SHA256.h"
 
 #include "zlib.h"
@@ -99,6 +100,34 @@ namespace scfa::replays
   )
   {
     Write(path, bytes, std::ios::app);
+  }
+
+  void SaveSecret(
+    const fs::path& path,
+    std::string_view bytes
+  )
+  {
+    fs::path part = path;
+    part += ".part";
+    Save(part, ""); // nothing is in it until nobody else can open it
+    fs::permissions(part, fs::perms::owner_read | fs::perms::owner_write);
+    Save(part, bytes);
+    Replace(part, path);
+  }
+
+  fs::path InCheckout(
+    std::string_view path
+  )
+  {
+    if (const auto program = platform::process::CurrentProgram()) {
+      const fs::path own = PathOf(*program);
+      for (fs::path folder = own.parent_path(); folder != folder.parent_path(); folder = folder.parent_path()) {
+        if (fs::is_directory(folder / "tools" / "parity-data")) {
+          return folder / PathOf(path);
+        }
+      }
+    }
+    throw Failure(std::format("this program lies in no checkout, so say where {} is", path));
   }
 
   JsonNode LoadJson(
@@ -324,6 +353,7 @@ namespace scfa::replays
     do {
       path_ = fs::temp_directory_path() / PathOf(std::format("{}-{:08x}", name, chance()));
     } while (!fs::create_directories(path_));
+    fs::permissions(path_, fs::perms::owner_all); // on Windows each user has such a folder of his own
   }
 
   TemporaryFolder::~TemporaryFolder()

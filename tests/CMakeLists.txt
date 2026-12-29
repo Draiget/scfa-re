@@ -271,8 +271,10 @@ set_tests_properties(hidden_units PROPERTIES LABELS "Render")
 
 # Added in our engine implementation (ren_RayPoints): how many points the ray-traced passes trace over a view, and the
 # real HLSL that brings them to its pixels, on a software Direct3D 11 device (WARP) over boxes and hills placed by hand
-# (src/moho/render/RayPoints.h, RayPointsShader.h).
-add_executable(scfa_ray_points_tests EXCLUDE_FROM_ALL render/RayPointsGridTests.cpp render/RayPointsTests.cpp)
+# (src/moho/render/RayPoints.h, RayPointsShader.h). RayRoofsTests.cpp: the rays left out because nothing is in their way
+# (ren_RayRoofs, src/moho/render/RayRoofs.h) followed through every triangle of a scene.
+add_executable(scfa_ray_points_tests EXCLUDE_FROM_ALL render/RayPointsGridTests.cpp render/RayPointsTests.cpp
+               render/RayRoofsTests.cpp ${CMAKE_SOURCE_DIR}/src/moho/render/RayRoofs.cpp)
 target_include_directories(scfa_ray_points_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
 target_compile_features(scfa_ray_points_tests PRIVATE cxx_std_20)
 target_link_libraries(scfa_ray_points_tests PRIVATE gtest_main d3d11 d3dcompiler)
@@ -298,7 +300,8 @@ set_tests_properties(light_layer PROPERTIES LABELS "Render")
 # shows in (ren_SkySimRows, src/moho/render/SkyRows.h), which pixels of it shapes in the world cover (ren_HdrUiRect,
 # src/moho/render/ScreenCover.h), and the real HLSL of the sky, the height fog, the interface's mark in an HDR frame, the
 # anti-aliasing and the sharpening on a software Direct3D 11 device (WARP), each drawn the old way and the new one
-# (ren_SkySimRows, ren_AtmospherePack, ren_AtmosphereQuads, ren_HdrUiCut, ren_HdrUiRect, ren_TaaTiles, ren_OutputDirect).
+# (ren_SkySimRows, ren_AtmospherePack, ren_AtmosphereQuads, ren_HdrUiCut, ren_HdrUiRect, ren_TaaTiles, ren_OutputDirect,
+# ren_WeatherSurfaceTiles, ren_WeatherSnowQuads, ren_GrassCullView, ren_GrassCarpetFar, ren_GrassDecalCopies).
 add_executable(scfa_frame_chain_tests EXCLUDE_FROM_ALL render/SkyRowsTests.cpp render/ScreenCoverTests.cpp
   render/FrameChainShaderTests.cpp)
 target_include_directories(scfa_frame_chain_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
@@ -568,8 +571,9 @@ if(SCFA_SERVER_MODE)
 endif()
 add_dependencies(scfa_replay_playback_tests headless)
 set_target_properties(scfa_replay_playback_tests PROPERTIES FOLDER "Tests/Replay")
-add_test(NAME replay_playback COMMAND scfa_replay_playback_tests)
-set_tests_properties(replay_playback PROPERTIES LABELS "Replay" TIMEOUT 7200)
+include("${CMAKE_SOURCE_DIR}/cmake/ScfaTestParts.cmake")
+scfa_add_test_by_case(replay_playback scfa_replay_playback_tests
+  "${CMAKE_CURRENT_LIST_DIR}/replay/ReplayPlaybackTests.cpp" LABELS "Replay" TIMEOUT 7200)
 
 # docs/servers/CLIENT_SERVER.md: the server program runs on Windows too (a player's game hosts it), so its seats, control
 # channel, replay log, army board and TCP listeners are tested here as on Linux (cmake/ScfaPosix.cmake).
@@ -661,6 +665,9 @@ set_target_properties(scfa_terrain_check PROPERTIES FOLDER "Tests/Terrain")
 # difffuzz targets on the engine's objects.
 set(SCFA_MATH_DUMP_ENGINE scfa_engine)
 include("${CMAKE_SOURCE_DIR}/tools/difffuzz/dump.cmake")
+if(SCFA_ARCH_X86)
+  include("${CMAKE_SOURCE_DIR}/tools/difffuzz/difffuzz.cmake")
+endif()
 add_subdirectory(remote)
 
 add_subdirectory(memory)
@@ -1011,6 +1018,7 @@ add_subdirectory(vulkan)
 #
 #   cmake --build --preset clang-x64-release --target scfa_water_tests
 add_executable(scfa_water_tests EXCLUDE_FROM_ALL water/WaterEffectPatchTests.cpp
+               water/BedHeightsTests.cpp water/UnderWaterTests.cpp
                water/WaterNoiseTests.cpp
                ${CMAKE_SOURCE_DIR}/src/moho/terrain/water/WaterEffectPatch.cpp
                ${CMAKE_SOURCE_DIR}/src/moho/terrain/water/WaterReflectionPatch.cpp)
@@ -1081,6 +1089,8 @@ target_include_directories(scfa_light_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
 target_compile_features(scfa_light_tests PRIVATE cxx_std_20)
 
 add_test(NAME dynamic_lights COMMAND scfa_light_tests)
+add_test(NAME dynamic_lights_stock COMMAND scfa_light_tests --stock)
+set_tests_properties(dynamic_lights_stock PROPERTIES SKIP_RETURN_CODE 77) # tests/StockEffects.h
 
 # Shadow filter effect patch (src/moho/render/shadow): pure text in, text out. With SCFA_STOCK_FX_DIR set it patches FAF's stock effects.
 #
@@ -1092,6 +1102,8 @@ target_include_directories(scfa_shadow_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
 target_compile_features(scfa_shadow_tests PRIVATE cxx_std_20)
 
 add_test(NAME shadow_filter_patch COMMAND scfa_shadow_tests)
+add_test(NAME shadow_filter_stock COMMAND scfa_shadow_tests --stock)
+set_tests_properties(shadow_filter_stock PROPERTIES SKIP_RETURN_CODE 77) # tests/StockEffects.h
 
 # Modern lighting effect patch (src/moho/render/lighting): pure text in, text out. With SCFA_STOCK_FX_DIR set it patches FAF's
 # stock effects and checks that the shadow filter, water level and dynamic light patches still apply after it.
@@ -1117,13 +1129,21 @@ add_test(NAME modern_lighting_patch COMMAND scfa_modern_lighting_tests)
 
 # The map environment's arithmetic (src/moho/render/environment/EnvironmentModel, docs/modding/MAP_ENVIRONMENT.md):
 # the hour from game time, the light at an hour, weather programmes, fog at dawn, exposure at night; and the weather's
-# time, which stands in a pause (src/moho/render/WeatherClock.h). Pure C++.
+# time, which stands in a pause (src/moho/render/WeatherClock.h); a storm's strikes and the shape of a bolt
+# (src/moho/render/lightning/LightningModel); what a lobby's weather options mean (LobbyEnvironment); and which views
+# hold no water (LowGround). Pure C++.
 #
 #   cmake --build --preset clang-x64-release --target scfa_environment_tests
 add_executable(scfa_environment_tests EXCLUDE_FROM_ALL environment/EnvironmentModelTests.cpp
+               environment/LightningTests.cpp
+               environment/LobbyEnvironmentTests.cpp
+               environment/LowGroundTests.cpp
                environment/WeatherClockTests.cpp
                ${CMAKE_SOURCE_DIR}/src/moho/render/environment/EnvironmentModel.cpp
-               ${CMAKE_SOURCE_DIR}/src/moho/render/environment/EnvironmentSpec.cpp)
+               ${CMAKE_SOURCE_DIR}/src/moho/render/environment/EnvironmentSpec.cpp
+               ${CMAKE_SOURCE_DIR}/src/moho/render/environment/LobbyEnvironment.cpp
+               ${CMAKE_SOURCE_DIR}/src/moho/render/environment/LowGround.cpp
+               ${CMAKE_SOURCE_DIR}/src/moho/render/lightning/LightningModel.cpp)
 target_include_directories(scfa_environment_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
 target_compile_features(scfa_environment_tests PRIVATE cxx_std_20)
 target_link_libraries(scfa_environment_tests PRIVATE gtest_main)
@@ -1442,7 +1462,7 @@ add_subdirectory(shell/scripted-input)
 # The shell's mouse events from window-system events: wheel positions on the screen, as
 # WM_MOUSEWHEEL's (src/platform/shell/mouse.h). Shell.cpp is a client file, in scfa_engine here;
 # the Linux client links it into the client alone.
-add_executable(scfa_shell_mouse_tests EXCLUDE_FROM_ALL shell/ShellMouseEventTests.cpp
+add_executable(scfa_shell_mouse_tests EXCLUDE_FROM_ALL shell/ShellMouseEventTests.cpp shell/ShellInputTests.cpp
   shell/ShellQuitTests.cpp shell/WindowScriptTests.cpp shell/scripted-input/ToolModifierReleaseTests.cpp)
 target_link_libraries(scfa_shell_mouse_tests PRIVATE scfa_engine gtest_main scfa_dummy_mouse_capture)
 set_target_properties(scfa_shell_mouse_tests PROPERTIES FOLDER "Tests/Shell")
@@ -1541,7 +1561,8 @@ if(SCFA_PLATFORM_WINDOWS)
     online/LauncherHandoffTests.cpp online/DiscordPresenceTests.cpp online/HostedGameTests.cpp online/UpdateRulesTests.cpp
     online/SimulatingProgramTests.cpp
     online/LiveOptionsTests.cpp ${CMAKE_SOURCE_DIR}/src/headless/LiveOptions.cpp
-    online/HostReachTests.cpp online/MapGeneratorTests.cpp ${CMAKE_SOURCE_DIR}/src/moho/app/MapGenerator.cpp
+    online/ReplayFileTests.cpp ${CMAKE_SOURCE_DIR}/src/headless/ReplayFile.cpp
+    online/HostReachTests.cpp online/MasterRoomsTests.cpp online/MapGeneratorTests.cpp ${CMAKE_SOURCE_DIR}/src/moho/app/MapGenerator.cpp
     online/FetchedFilesTests.cpp ${CMAKE_SOURCE_DIR}/src/moho/app/FetchedFiles.cpp
     online/KeptReplaysTests.cpp ${CMAKE_SOURCE_DIR}/src/moho/app/KeptReplays.cpp
     online/GameFilesUpdateTests.cpp online/ResumableDownloadTests.cpp online/SteamLinkTests.cpp
@@ -1713,7 +1734,7 @@ set_tests_properties(prim_clip PROPERTIES LABELS "Render")
 
 # Coarser triangle lists generated for models (moho/mesh/MeshAutoLod.h): what they keep (bones, seams) and which one
 # a view picks.
-add_executable(scfa_mesh_auto_lod_tests EXCLUDE_FROM_ALL mesh/MeshAutoLodTests.cpp)
+add_executable(scfa_mesh_auto_lod_tests EXCLUDE_FROM_ALL mesh/MeshAutoLodTests.cpp mesh/FarTreeTests.cpp)
 target_link_libraries(scfa_mesh_auto_lod_tests PRIVATE scfa_engine gtest_main)
 set_target_properties(scfa_mesh_auto_lod_tests PROPERTIES FOLDER "Tests/Render")
 add_test(NAME mesh_auto_lod COMMAND scfa_mesh_auto_lod_tests)
@@ -1768,7 +1789,7 @@ endif()
 list(TRANSFORM _scfa_processors PREPEND "${CMAKE_SOURCE_DIR}/src/platform/")
 add_executable(scfa_performance_reading_tests EXCLUDE_FROM_ALL render/PerformanceReadingTests.cpp
   render/PerformanceNetworkTests.cpp render/PerformanceHooksTests.cpp render/PerformanceJsonTests.cpp
-  render/DisplayedFramesTests.cpp render/PerformanceWordsTests.cpp render/PerformancePlaceTests.cpp
+  render/DisplayedFramesTests.cpp render/PerformanceWordsTests.cpp render/PerformancePlaceTests.cpp render/FrameLimitTests.cpp
   ${CMAKE_SOURCE_DIR}/src/moho/render/PerformanceReading.cpp
   ${CMAKE_SOURCE_DIR}/src/moho/render/PerformanceWords.cpp
   ${CMAKE_SOURCE_DIR}/src/moho/render/PerformanceNetwork.cpp

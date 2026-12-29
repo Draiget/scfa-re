@@ -59,6 +59,7 @@ add_executable(scfa_lua_tests EXCLUDE_FROM_ALL
   LuaLauncherServersTests.cpp
   LuaLauncherPreloadTests.cpp
   LuaLauncherProfileFileTests.cpp
+  LuaLauncherRoomTests.cpp
   LuaLauncherNotifyTests.cpp
   LuaLauncherBugReportTests.cpp
   LuaLauncherSoftwareRendererTests.cpp
@@ -112,6 +113,7 @@ add_executable(scfa_lua_tests EXCLUDE_FROM_ALL
   LuaAutolobbyCarriedPlayersTests.cpp
   LuaLobbyServerModsTests.cpp
   LuaLobbySpectatorDelayTests.cpp
+  LuaLobbyWeatherTests.cpp
   LuaMarkerPlateTests.cpp
   LuaSignsTests.cpp
   LuaLobbyLanFilesTests.cpp

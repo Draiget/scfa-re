@@ -24,6 +24,7 @@
 #include "moho/render/AmbientOcclusionShader.h"
 #include "moho/render/RayPoints.h"
 #include "moho/render/RayPointsShader.h"
+#include "moho/render/RayRoofsShader.h"
 
 using Microsoft::WRL::ComPtr;
 
@@ -164,8 +165,9 @@ float TracedOcclusion(float3 center, float3 normal, float spin, float distance)
     float shadowCascades[36]{};
     float rayParams[4]{1.0f, 6.0f, 0.0f, 0.0f};
     float rayGrid[4]{};
+    float roofs[16]{};
   };
-  static_assert(sizeof(Constants) == 528);
+  static_assert(sizeof(Constants) == 592);
 
   struct Scene
   {
@@ -247,6 +249,8 @@ float TracedOcclusion(float3 center, float3 normal, float spin, float distance)
     ComPtr<ID3D11DeviceContext> context;
     Programs fine;
     Programs coarse;
+    Programs fineCut; // with the reads and lookups the switches leave out
+    Programs coarseCut;
     bool ready = false;
 
     Runner()
@@ -260,11 +264,13 @@ float TracedOcclusion(float3 center, float3 normal, float spin, float distance)
         std::printf("no WARP device\n");
         return;
       }
-      ready = Build(false, fine) && Build(true, coarse);
+      ready = Build(false, false, fine) && Build(true, false, coarse) && Build(false, true, fineCut) &&
+        Build(true, true, coarseCut);
     }
 
     [[nodiscard]] bool Build(
       const bool points,
+      const bool cut,
       Programs& programs
     )
     {
@@ -284,6 +290,8 @@ float TracedOcclusion(float3 center, float3 normal, float spin, float distance)
       }
       body.insert(entry, kLight);
       const std::string source =
+        (cut ? std::string("#define SCFA_RAY_ROOFS 1\n#define SCFA_AO_READ_ONCE 1\n") + moho::kRayRoofsShaderHelpers
+             : std::string()) +
         (points ? std::string("#define SCFA_RAY_POINTS 1\n") + moho::kRayPointsShaderHelpers : std::string()) + body;
       const auto compile = [&source](const char* const entry, const char* const profile) {
         ComPtr<ID3DBlob> code;
@@ -318,11 +326,12 @@ float TracedOcclusion(float3 center, float3 normal, float spin, float distance)
       const Scene& scene,
       const std::uint32_t step,
       const std::uint32_t placeX = 0U,
-      const std::uint32_t placeY = 0U
+      const std::uint32_t placeY = 0U,
+      const bool cut = false
     )
     {
       const bool points = step > 2U;
-      const Programs& programs = points ? coarse : fine;
+      const Programs& programs = points ? (cut ? coarseCut : coarse) : (cut ? fineCut : fine);
       const std::uint32_t across = moho::RayPointsAlong(kWidth, step);
       const std::uint32_t down = moho::RayPointsAlong(kHeight, step);
       Constants constants = scene.constants;
@@ -525,6 +534,37 @@ TEST(
         EXPECT_LT(errors.off, second.off);
         EXPECT_LT(errors.ground, second.ground * 2.0);
       }
+    }
+  }
+}
+
+// ren_AoReadOnce, and the sun's reach looked up only where something occludes (ren_RayRoofs).
+TEST(
+  RayPointsFilter,
+  GivesTheSameLightWithoutTheReadsLeftOut
+)
+{
+  Runner runner;
+  ASSERT_TRUE(runner.ready);
+  Scene scene = MakeScene(1.0f);
+  scene.constants.sunShare = 0.75f;
+  scene.constants.shadowParams[0] = 1.0f;
+  scene.constants.shadowMatrix[15] = 1.0f; // every point in the middle of a shadow map that isn't there: 0 reaches it
+  scene.constants.sun[1] = 1.0f;
+  for (const float fadeEnd : {1000.0f, 75.0f}) { // everywhere, and only on the nearer part of the view
+    scene.constants.fadeStart = fadeEnd - 5.0f;
+    scene.constants.fadeEnd = fadeEnd;
+    for (const std::uint32_t step : {2U, 3U, 4U}) {
+      const std::vector<float> before = runner.Draw(scene, step);
+      const std::vector<float> after = runner.Draw(scene, step, 0U, 0U, true);
+      ASSERT_EQ(before.size(), after.size());
+      float worst = 0.0f;
+      for (std::size_t pixel = 0; pixel < before.size(); ++pixel) {
+        ASSERT_TRUE(std::isfinite(after[pixel])) << pixel;
+        worst = std::max(worst, std::abs(before[pixel] - after[pixel]));
+      }
+      std::printf("step %u, gone at %.0f: at most %.8f apart\n", step, fadeEnd, worst);
+      EXPECT_LE(worst, 1.0e-5f);
     }
   }
 }

@@ -126,12 +126,28 @@ function(ask_git out)
   set(${out} "${answer}" PARENT_SCOPE)
 endfunction()
 
-# Sets <out> to the releases that <commit> has behind it, without the nightlies, the newest first.
+# Sets <out> to the releases that <commit> has behind it, without the nightlies, the newest first. One made beside
+# master counts too: only its changelog is not behind <commit>, so the commit before the tag's is.
 function(releases_before out commit)
-  ask_git(tags tag --merged "${commit}" --sort=-creatordate)
+  ask_git(merged tag --merged "${commit}")
+  string(REPLACE "\n" ";" merged "${merged}")
+  ask_git(tags tag --sort=-creatordate)
   string(REPLACE "\n" ";" tags "${tags}")
   list(FILTER tags INCLUDE REGEX "^[0-9][0-9][0-9][0-9]\\.[0-9][0-9]\\.[0-9][0-9][0-9]+$")
-  set(${out} "${tags}" PARENT_SCOPE)
+  set(before "")
+  foreach(tag IN LISTS tags)
+    if(NOT tag IN_LIST merged)
+      execute_process(COMMAND git merge-base --is-ancestor "${tag}~1" "${commit}" WORKING_DIRECTORY "${ROOT}"
+        RESULT_VARIABLE beside ERROR_QUIET)
+      execute_process(COMMAND git merge-base --is-ancestor "${commit}" "${tag}" WORKING_DIRECTORY "${ROOT}"
+        RESULT_VARIABLE later ERROR_QUIET)
+      if(NOT beside EQUAL 0 OR later EQUAL 0)
+        continue()
+      endif()
+    endif()
+    list(APPEND before "${tag}")
+  endforeach()
+  set(${out} "${before}" PARENT_SCOPE)
 endfunction()
 
 # Has Git write the commits since <previous>, or all when that is empty, up to <commit> into <file>, oldest first, for

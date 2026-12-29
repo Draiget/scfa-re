@@ -28,12 +28,14 @@ add_executable(scfa_launch_tests EXCLUDE_FROM_ALL
   "${CMAKE_CURRENT_LIST_DIR}/LineRules.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/LintRules.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/LinuxRules.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/LogRules.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/OptimizeRules.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/PartRules.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/ProgramTests.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/ReleaseCheckTests.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/ReleaseNotesTests.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/ReleaseRules.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/ReplayRunnerTests.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/ReplayToolTests.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/ScriptRules.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/SharedCacheRules.cpp"
@@ -42,6 +44,7 @@ add_executable(scfa_launch_tests EXCLUDE_FROM_ALL
   "${CMAKE_CURRENT_LIST_DIR}/SourceGateTests.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/ToolRules.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/UpdateRules.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/UploadRules.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/VersionRules.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/X87RegistersTests.cpp"
   "${PROJECT_SOURCE_DIR}/cmake/gates/FafGameVersion.cpp"
@@ -75,7 +78,7 @@ target_compile_definitions(scfa_launch_tests PRIVATE "SCFA_SOURCE_DIR=\"${PROJEC
   "SCFA_TEST_CMAKE=\"${CMAKE_COMMAND}\"" "SCFA_TEST_BUILD=\"${CMAKE_BINARY_DIR}\""
   "SCFA_TEST_HEADLESS=\"$<TARGET_FILE:scfa_test_headless>\"")
 
-# What ReplayToolTests.cpp starts in place of headless.
+# What ReplayToolTests.cpp and ReplayRunnerTests.cpp start in place of headless.
 add_executable(scfa_test_headless EXCLUDE_FROM_ALL "${CMAKE_CURRENT_LIST_DIR}/StandInHeadless.cpp")
 target_include_directories(scfa_test_headless PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_link_libraries(scfa_test_headless PRIVATE scfa_codegen) # the settings of every program in src and tools
@@ -130,6 +133,9 @@ set(_scfa_native
   CompileProgram.KeepsNothingThatDependsOnAFileThatNobodyReads
   CompileProgram.AMistakeIsTheCompilersToTell
   CompileProgram.TakesALongCommandFromAFile
+  CompileProgram.TheEndsOfTheLinesCount
+  CompileProgram.TheConfigurationFilesCount
+  CompileProgram.OneAtATimeWritesAnObject
   MathGate.LooksAtNothingTwice
   MathGate.LooksAtTheChangedObjectAloneAndRefusesItsCall
   MathGate.SeesOtherBytesOfTheSameSize
@@ -228,13 +234,28 @@ set(_scfa_native
   ReplayTool.AProgramHasEndedWhenItIsStopped
   ReplayTool.AGameThatDiffersIsStoppedAndLeavesNothing
   ReplayTool.ARecordingIsReadAndCut
-  ReplayTool.ThePythonFilesNameTheSameSets
   ReplayTool.ASeedDrawsTheReplaysThatItAlwaysDrew
   ReplayTool.ABinHoldsWhatItsJobHasTimeFor
   ReplayTool.AFailureThatIsExpectedDoesNotCount
+  ReplayTool.ATimedRunIsComparedReplayByReplay
+  ReplayTool.TheChartsShowEachReplayOfARunOnce
+  ReplayTool.ASignInWaitsForItsCodeAndIsKept
+  ReplayTool.AnExportRenewsItsKeyAndABuildListsWhatCanBePlayed
   ReplayTool.OptionsForTheEngineAreSplitAsAShellDoes
   ReplayTool.NoNameInAZipLeadsOutOfItsFolder
   ReplayTool.APlaceOfAPatternTakesWhatItNames
+  ReplayRunner.TheCoreSetIsPlayedFirstAndNothingTwice
+  ReplayRunner.AProgramReadsWhatAnotherWrites
+  ReplayRunner.PlaysThePoolAndStopsWhenItIsTold
+  ReplayRunner.KeepsWhatAnAnalysisOfADesyncNeeds
+  ReplayRunner.PausesWhenNoGameStarts
+  ReplayRunner.RecordsAGameOnceWhenItsFilesCannotBeKept
+  ReplayRunner.EndsTheGamesOfARunnerThatWasKilled
+  ReplayRunner.RunsInANewFolderUntilItIsTold
+  ReplayRunner.TheInitFileBringsMapsModAndHook
+  ReplayRunner.TakesFromTheVaultWhatCanBePlayed
+  ReplayRunner.ALostDownloadIsTriedAgain
+  ReplayRunner.TheScreenFitsItsWindow
 )
 set(_scfa_only "")
 if(SCFA_ASAN)
@@ -270,9 +291,19 @@ add_test(NAME lost_files COMMAND "${CMAKE_COMMAND}" "-DBUILD=${CMAKE_BINARY_DIR}
   "-DWORK=${CMAKE_BINARY_DIR}/lost-files-test" -P "${CMAKE_CURRENT_LIST_DIR}/lost-files.cmake")
 set_tests_properties(lost_files PROPERTIES LABELS "Launch")
 
+# Edits in the folder of a library outlive a new patch or release of it. A library of a few bytes, no download.
+add_test(NAME kept_edits COMMAND "${CMAKE_COMMAND}" "-DWORK=${CMAKE_BINARY_DIR}/kept-edits-test"
+  -P "${CMAKE_CURRENT_LIST_DIR}/kept-edits.cmake")
+set_tests_properties(kept_edits PROPERTIES LABELS "Launch")
+
 # What the job of each night makes of the answers of servers.
 add_test(NAME tool_updates COMMAND "${CMAKE_COMMAND}" -P "${CMAKE_CURRENT_LIST_DIR}/tool-updates.cmake")
 set_tests_properties(tool_updates PROPERTIES LABELS "Launch")
+
+# What a failed job on GitHub keeps, with the real ctest on three small tests. It writes some kB, into its own folder.
+add_test(NAME red_job COMMAND "${CMAKE_COMMAND}" "-DWORK=${CMAKE_BINARY_DIR}/red-job-test"
+  -P "${CMAKE_CURRENT_LIST_DIR}/red-job.cmake")
+set_tests_properties(red_job PROPERTIES LABELS "Launch")
 
 # A build tool that is missing or too old is fetched, from a folder in place of a server.
 add_test(NAME bring_tools COMMAND "${CMAKE_COMMAND}" "-DWORK=${CMAKE_BINARY_DIR}/bring-tools-test"

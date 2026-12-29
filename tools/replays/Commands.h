@@ -17,4 +17,8 @@ namespace scfa::replays
   int PackCommand(const Words& words);
   int StageCommand(const Words& words);
   int SetsCommand(const Words& words);
+  int RunnerCommand(const Words& words);
+  int PerfReportCommand(const Words& words);
+  int ChartsCommand(const Words& words);
+  int CorpusCommand(const Words& words);
 } // namespace scfa::replays

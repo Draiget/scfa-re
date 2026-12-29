@@ -29,6 +29,13 @@ namespace scfa::replays
   /** Writes <bytes> into the file and makes its folder. */
   void Save(const fs::path& path, std::string_view bytes);
   void Append(const fs::path& path, std::string_view bytes);
+  /**
+   * Save for what no other user of this computer may read, such as the keys of somebody's account. The old file stays
+   * whole until the new one is. On Windows the folder decides who reads it.
+   */
+  void SaveSecret(const fs::path& path, std::string_view bytes);
+  /** <path> in the checkout that this program lies in, from whatever folder it is started. */
+  [[nodiscard]] fs::path InCheckout(std::string_view path);
 
   [[nodiscard]] JsonNode LoadJson(const fs::path& path);
   /** The value on each line of the file. */
@@ -60,7 +67,7 @@ namespace scfa::replays
   void LinkTree(const fs::path& from, const fs::path& to);
   void CopyTree(const fs::path& from, const fs::path& to);
 
-  /** A new folder for files that nobody needs later; it goes with this object. */
+  /** A new folder for files that nobody needs later, open to this user alone; it goes with this object. */
   class TemporaryFolder
   {
   public:

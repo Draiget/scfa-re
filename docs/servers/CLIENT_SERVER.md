@@ -48,6 +48,16 @@ The host's router has to let UDP port 27300 through to the host's PC. The game a
 
 The host's game joins its server once this is known, and stays 5 seconds longer on a warning so it can be read. A router that takes only permanent UPnP leases gets one; the game removes it when hosting ends, but a game that crashes leaves it on the router until the router restarts or the port is mapped again. A game behind a carrier-grade NAT can't be hosted this way; issue #802 tracks hole punching for that case.
 
+## Rooms
+
+A room is where players gather before their game has a server. It lives on a room server, a master server that also chooses which operator's machines take a game ([MASTER_LINK.md](MASTER_LINK.md)). The launcher follows one when it knows its address: the first line of `room-server.txt` in the game's data folder, or the environment variable `SCFA_ONLINE_ROOMS`. The builds name none yet, so without that file the launcher shows nothing of rooms.
+
+- **Making one:** "Room" in the Create game window, with the map, the number of players, a region that has servers now and, if wanted, a join code. The room has the game version of its owner, and only players with the same one can join.
+- **Joining one:** rooms stand in the games list beside the other server games.
+- **In the room:** its window shows who is there and who is ready. The owner starts the game when everyone is. When no server can take it yet, the window says why and the room stays open.
+- **To the game:** the room server gives each player their own join line, and the launcher connects with it by itself (`src/online/MasterRooms.cpp`, `PollRoom` in `src/moho/app/OnlineLauncher.cpp`). When that fails, "Join again" uses the same line.
+- **Leaving:** closing the game or starting another one leaves an open room. A player whose launcher stops asking is taken out after about 90 seconds, so nobody waits for a player who is gone.
+
 ## Own units on the client
 
 A server-mode client runs no simulation. A view of beat `B` leaves the server, crosses the network, and waits in the view buffer (`src/remote/client/InterpBuffer.h`), which keeps the display a few beats behind the newest view so a late view doesn't freeze the picture. An order goes to the server and is applied at a later beat. Without prediction, a click moves a unit only after the round trip, the server's beat, the unit's own start (a commander turns on the spot first) and the buffer's depth (measured below: 0.7 s on a LAN, 1 s at 100 ms each way).
@@ -127,6 +137,10 @@ A server-mode client runs no simulation. A view of beat `B` leaves the server, c
   A Stop flies it at the place one second of its flight ahead of where the Stop found it, so it brakes into that place. Its speed is read from the last views that came. With one missing, the way between two is flown over the beats between them. After more than three missing beats (a link cut) it is shown where the newest view has it until the next one tells.
   - An aircraft is led only while it is under way on a plain move or a Stop of this client's. It gets its own share of the lead `K`, which starts once it flies at a quarter of its top speed. The share ends when it has come to rest, 12 beats after a Stop, or on an order the client doesn't predict.
 
+    Of a group sent by a plain move the client only guesses each aircraft's place. Once one has flown on the order for four steps, the rule read the other way round says where it flies: from its speed and how that changes comes the velocity it wants, which points to its place. At less than its top speed that velocity is also as long as the way there. The simulation holds an aircraft back before rising ground too, so the way counts only when a reading five beats older names the same place.
+
+    Its height goes on with the climb of its last step, a tenth less each beat.
+
     A formation move (what the game's click on a group sends once the formation has settled), an attack-move and a patrol are such orders. In a formation the aircraft flies at its place in the formation, which moves at the formation's pace. On an attack-move it circles what it meets. On a patrol it turns back before its point. While its share is 0 the aircraft isn't the predictor's at all, and the game draws it from the data as it draws a unit that is never led.
 
     From rest the sim holds an aircraft back for a second or more (a take-off, an aircraft at rest drifting to its place), so led from the click it started on screen and was drawn back 0.6 units; it starts as the data shows it.
@@ -135,7 +149,7 @@ A server-mode client runs no simulation. A view of beat `B` leaves the server, c
   The stop's prediction ends once the unit has had the time to brake from its full speed (10 beats at least), or as soon as the data shows the unit speeding up again. That is an order the client doesn't predict (an attack, a patrol, a queued move), a script, or a transport. From then on the unit follows the data, and the server's route when it gets one.
 - A unit standing on the end of the server's route has arrived and stays there. Before, a unit the data brought onto the end at full speed was drawn past it by the beats it is led, for one tick.
 - A group keeps its shape around the click: each unit's goal is the target plus its offset from the group's middle, pulled in to a radius of 2.5 units times the square root of the group's size. The server's formation then corrects the details. That goal is a guess: in modes 1 and 2 a land unit or ship already under way isn't steered at it and keeps its heading until the server's route comes, unless the client knows of something in the way. In mode 0 it is steered at from the click on, or a click on a moving group is answered late.
-- Land units stand on the terrain the client holds; other units keep the height in the data.
+- Land units stand on the terrain the client holds; other units keep the height in the data. Only a gunship that is led goes on with its climb, see above.
 - The body goes with them. A unit's mesh is drawn from its pose's bones, placed by the pose's own world transform. So each led unit gets copies of its poses placed where it is shown. The copies have the bones of the beat it is shown at when the view buffer already holds that view, else those of the newest view that has the unit. Its walk animation runs on the led beat as far as the data goes, and whatever sits on its bones (build and weapon beams, muzzles) starts from where it is drawn. In a game through 100 ms of lag each way, 98 % of the poses shown came from a view ahead of the display. A unit that stands still is led only while its bones move (an arm raised to build, a turret turning). Its first led pose blends on from the pose the screen showed before, so the bones the views ahead already hold are reached over one tick, not in one frame. The other end is the same: a unit no longer led stays in its led pose until the data's next pose, which blends on from it.
 - The legs go with them. A led unit stands at a place the data reaches beats later, so its bones can still stand while it walks on the screen, or still walk after it stopped. The sim plays a walking unit's `Display.AnimationWalk` at `AnimationWalkRate` times its speed over `MaxSpeed`, so the clip's time is the distance walked times `AnimationWalkRate / MaxSpeed`. The client keeps that time for the screen from the led steps and for the data from the views whose bones it shows.
 
@@ -278,6 +292,8 @@ The model and its corrections are tested without the engine in `tests/remote/Own
   - it brakes into a Stop as the server's does;
   - led into a pause it is held and flies on without a longer step;
   - a lost view doesn't throw it ahead;
+  - in a group it is led to the place it really flies at, with views lost, past the guessed place and held back by rising ground too;
+  - it is led down a slope;
   - on a patrol, an attack-move or a formation move, or with `net_ClientPredictAir` off, it isn't drawn by the predictor at all;
 - turn rate, stopping at the target and the pairing of answers with commands;
 - a Stop:

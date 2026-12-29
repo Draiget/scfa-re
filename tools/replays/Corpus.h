@@ -10,6 +10,7 @@
 #include <optional>
 #include <span>
 #include <string>
+#include <string_view>
 
 namespace scfa::replays
 {
@@ -22,6 +23,8 @@ namespace scfa::replays
     std::string map;
     std::string mapKind; ///< retail (the game ships it) or cached (one of the most played), else download
   };
+
+  constexpr std::string_view kGameColumns = "id\tticks\tplayers\tmap\tmap_kind"; ///< of the file, in its first line
 
   using Corpus = std::map<long long, Game>;
   [[nodiscard]] Corpus ReadCorpus(const fs::path& path);

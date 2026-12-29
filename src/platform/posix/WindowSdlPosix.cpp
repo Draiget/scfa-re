@@ -458,7 +458,11 @@ namespace platform::window::sdl
   )
   {
     // The Vulkan backend makes its surface from the SDL window here (VulkanSurface.cpp).
-    (void)SDL_SetBooleanProperty(properties, SDL_PROP_WINDOW_CREATE_VULKAN_BOOLEAN, true);
+    // SDL's dummy driver, which the tests take, has no Vulkan and would give no window.
+    const char* const driver = SDL_GetCurrentVideoDriver();
+    if (driver == nullptr || SDL_strcmp(driver, "dummy") != 0) {
+      (void)SDL_SetBooleanProperty(properties, SDL_PROP_WINDOW_CREATE_VULKAN_BOOLEAN, true);
+    }
 #if SCFA_PLATFORM_ANDROID // an app's one window is the whole screen
     // Full screen hides the system's bars over it; the game's head has the display's size (CScApp's SetUpHeads).
     (void)SDL_SetBooleanProperty(properties, SDL_PROP_WINDOW_CREATE_FULLSCREEN_BOOLEAN, true);

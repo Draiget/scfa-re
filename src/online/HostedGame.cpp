@@ -65,7 +65,7 @@ namespace scfa::online
     const HostedGameSpec& spec
   )
   {
-    return spec.publicHost + ":" + std::to_string(spec.port);
+    return JoinHostPort(spec.publicHost, spec.port);
   }
 
   std::vector<HostedSeat> MakeHostedSeats(
@@ -295,7 +295,7 @@ namespace scfa::online
     }
     SHostReach reach = DecideHostReach(mSpec.port, mSpec.publicHost, mSpec.portMapping, mapping, mStun);
     std::lock_guard<std::mutex> lock(mLock);
-    mListedAddress = reach.host + ":" + std::to_string(reach.port);
+    mListedAddress = JoinHostPort(reach.host, reach.port);
     mOpenLines.clear();
     for (std::size_t i = 1; i < mSeats.size(); ++i) {
       mOpenLines.push_back(HostedJoinLine(mListedAddress, mSeats[i]));
@@ -387,8 +387,12 @@ namespace scfa::online
         std::lock_guard<std::mutex> lock(mLock);
         listedPort = mReach.port;
       }
-      if (mapping.state == EPortMapping::Mapped && mapping.externalPort != 0u && mapping.externalPort != listedPort) {
-        mapping = SPortMappingResult{EPortMapping::Failed, {}, {}, 0}; // another port than the listing's: none for it
+      if (
+        mapping.state == EPortMapping::Mapped && mapping.externalPort != 0u && mapping.externalPort != listedPort &&
+        ClassifyAddress(mapping.externalHost) != EAddressKind::CarrierGrade
+      ) {
+        // Another port than the listing's: none for it. Behind a shared address the listing never has the router's.
+        mapping = SPortMappingResult{EPortMapping::Failed, {}, {}, 0};
       }
       SHostReach reach = DecideHostReach(listedPort, mSpec.publicHost, mSpec.portMapping, mapping, mStun);
       listing.region = mSpec.region;

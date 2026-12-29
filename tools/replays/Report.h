@@ -34,7 +34,8 @@ namespace scfa::replays
   /**
    * Judges a run.
    * @param results Of each replay the last one counts.
-   * @param expected Failures that are no fault of this engine, by id: {"<id>": {"verdict": ..., "note": ...}}.
+   * @param expected Failures that are no fault of this engine, by id: {"<id>": {"verdict": ..., "note": ...}}, a desync
+   *        with its "beat" too. Failure when one has none.
    */
   [[nodiscard]] Report
   Judge(const JsonNode& plan, std::vector<JsonNode> results, const JsonNode& expected, const std::string& title);

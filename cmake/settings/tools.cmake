@@ -223,6 +223,19 @@ scfa_tool(ALL yamlfmt RELEASE 0.21.0
   SHA256 macos-arm64 4b417ecb94339d57e4c122ecc948c1a00fe328b5853266de9806e652a92858fa
   SHA256 windows-arm64 c1e64d1c72ca8986bc5b8c8edd4ec89f0627804e7e08f8de9f4b484cb5cad897
   SHA256 windows-x64 07f80ce5d741eb4b0a9380ac78a19c7cb5bd44e2a9a47a5a04839e3ba54dd463)
+scfa_tool(ALL typescript RELEASE 7.1.2
+  FREE "builds or checks, and is in nothing that a player gets"
+  NEWEST npm:typescript
+  URL linux-arm64 https://registry.npmjs.org/@typescript/typescript-linux-arm64/-/typescript-linux-arm64-<release>.tgz
+  URL linux-x64 https://registry.npmjs.org/@typescript/typescript-linux-x64/-/typescript-linux-x64-<release>.tgz
+  URL macos-arm64 https://registry.npmjs.org/@typescript/typescript-darwin-arm64/-/typescript-darwin-arm64-<release>.tgz
+  URL windows-arm64 https://registry.npmjs.org/@typescript/typescript-win32-arm64/-/typescript-win32-arm64-<release>.tgz
+  URL windows-x64 https://registry.npmjs.org/@typescript/typescript-win32-x64/-/typescript-win32-x64-<release>.tgz
+  SHA256 linux-arm64 4a04ab4ee5df406b2de7fa09e8c32bdb6992d759cb7d646e176e19bbd8f2d7ea
+  SHA256 linux-x64 aebf2043dea481bfe914e5c5243c3cd988ab3b390a412340de0f96583938e866
+  SHA256 macos-arm64 2b7fe05be9042551561fe37c9e5e9056d2dd44682593e236246a99c45698e673
+  SHA256 windows-arm64 48b913856b0a9dc61c41e755db47c19b41d32b39eb07200617aee8ee173b4646
+  SHA256 windows-x64 8b337c0f12bdd65c6377bee8a9457e0f9ad5684d738601af0557de550f4b6b66)
 scfa_tool(ALL PSScriptAnalyzer RELEASE 1.25.0
   FREE "builds or checks, and is in nothing that a player gets"
   NEWEST github:PowerShell/PSScriptAnalyzer
@@ -742,20 +755,45 @@ scfa_library(faf-uid RELEASE 4.0.7
   URL https://github.com/FAForever/uid/releases/download/v<release>/faf-uid.exe
   FILE faf-uid-v<release>.exe
   SHA256 any b9ceaa71dad26c0eb8472c63d4dd27ab7328ffd941407c78d7bfddd90933c337)
-# FAF's map generator is a Java program, and Android has no Java. FoldCraftLauncher builds it, and keeps the files in its
-# repository.
-scfa_library(map-java RELEASE 9ec459d31140b5edb0b32124f6beacaa23fc26f1
+# The effect files that FAF's game brings, which our own changes are applied to when it starts. Tests do the same with
+# these copies (tests/StockEffects.h), so a raise shows whether each change still fits.
+scfa_library(faf-effects RELEASE 3841
+  FREE "builds or checks, and is in nothing that a player gets"
+  NEWEST github:FAForever/fa
+  LICENSE "of the original game"
+  UNTOLD "only the tests read them, and nothing of them is stored here"
+  UNASKED "texts that the tests read, not a program"
+  FOR "the tests of our changes to the game's effect files (cmake/ScfaStockEffects.cmake)"
+  URL mesh.fx https://raw.githubusercontent.com/FAForever/fa/<release>/effects/mesh.fx
+  FILE mesh.fx faf-<release>-mesh.fx
+  SHA256 mesh.fx d9739a0941b4511fd186048076fff7369c3cd91d3d23c717b6547f7d6ddf8e54
+  URL terrain.fx https://raw.githubusercontent.com/FAForever/fa/<release>/effects/terrain.fx
+  FILE terrain.fx faf-<release>-terrain.fx
+  SHA256 terrain.fx 047fccefa96e8a049829ef999dda2048aa193119adc409d7676426b24c99d2b5
+  URL water2.fx https://raw.githubusercontent.com/FAForever/fa/<release>/effects/water2.fx
+  FILE water2.fx faf-<release>-water2.fx
+  SHA256 water2.fx 7262435ea3106c7031e659559f1715f1893eb993e8d793d70ae26cbc7315c2df
+  URL particle.fx https://raw.githubusercontent.com/FAForever/fa/<release>/effects/particle.fx
+  FILE particle.fx faf-<release>-particle.fx
+  SHA256 particle.fx 0dd7cd7c0e418c7657063a3df1b0b997f2fcc127ac15efb21cb83665018a7c8f
+  URL frame.fx https://raw.githubusercontent.com/FAForever/fa/<release>/effects/frame.fx
+  FILE frame.fx faf-<release>-frame.fx
+  SHA256 frame.fx 7e5f74b49498ba938cc726c112d5d0c87ea1ddb8c225e42a2138623a38358387)
+# FAF's map generator is a Java program, and Android has no Java. MojoLauncher builds it for memory pages of
+# 16 KB, and keeps the files in its repository. This release is OpenJDK 25.0.5; FoldCraftLauncher has 25.0.6, for pages
+# of 4 KB alone.
+scfa_library(map-java RELEASE faac2844d29d8d1419bf8bd9e291317641dbca47
   PROOF "the maps that it makes have to be the same for every player of a match"
-  NEWEST commit:FCL-Team/FoldCraftLauncher:FCL/src/main/jreAssets/app_runtime/java/jre25
+  NEWEST commit:MojoLauncher/jre-download:components/jre-25
   LICENSE "GPL-2.0 with Classpath exception"
   UNTOLD "it brings its own notices, which android/map_java.py packs with it"
   FOR "Android: runs the map generator (android/map_java.py)"
-  URL universal https://raw.githubusercontent.com/FCL-Team/FoldCraftLauncher/<release>/FCL/src/main/jreAssets/app_runtime/java/jre25/universal.tar.xz
-  SHA256 universal 812ba03f24873b4ca566f6dfda611e3133088188f96efc9d4b49d7f63ede5b0a
-  URL bin-arm64 https://raw.githubusercontent.com/FCL-Team/FoldCraftLauncher/<release>/FCL/src/main/jreAssets/app_runtime/java/jre25/bin-arm64.tar.xz
-  SHA256 bin-arm64 b2b4355226ce51c9e2328c5e5329bf45765410a1fd8f97fb3ba7b716680cabda
-  URL bin-x86_64 https://raw.githubusercontent.com/FCL-Team/FoldCraftLauncher/<release>/FCL/src/main/jreAssets/app_runtime/java/jre25/bin-x86_64.tar.xz
-  SHA256 bin-x86_64 ca55e166844cd307a390be3d1ba03db2fedc4da43c16a7797d9089f88f807855)
+  URL universal https://raw.githubusercontent.com/MojoLauncher/jre-download/<release>/components/jre-25/universal.tar.xz
+  SHA256 universal b499d888d76a9c5d8fa16dad6515db3b3a706446c79d3bad5981f84cf09f3fab
+  URL bin-arm64 https://raw.githubusercontent.com/MojoLauncher/jre-download/<release>/components/jre-25/bin-arm64.tar.xz
+  SHA256 bin-arm64 d72f8a4a6d48b170ee26638aa3c31970518cbc2af809df1eed024c5882fb7e09
+  URL bin-x86_64 https://raw.githubusercontent.com/MojoLauncher/jre-download/<release>/components/jre-25/bin-x86_64.tar.xz
+  SHA256 bin-x86_64 36084873a2cecb700c396012c4d9aa92e83197668b8aef55b7d422e1859810f0)
 # The browser of whoever reads the website fetches it (tools/docs/website.py).
 scfa_library(mermaid RELEASE 13.0.0
   FREE "builds or checks, and is in nothing that a player gets"
@@ -859,6 +897,8 @@ scfa_image(linux-check-tumbleweed RELEASE opensuse/tumbleweed:latest@sha256:132a
 
 scfa_workflow_writes(ANY "install -y --no-install-recommends git ca-certificates zstd"
   "a container has neither git for the checkout nor zstd for the caches, and before the checkout there is no file")
+scfa_workflow_writes(ANY "apt-get install -y --no-install-recommends gdb"
+  "it reads the stack of a test that crashed, on whichever system the job has, and nothing is built with it")
 scfa_workflow_writes(command "brew install fish"
   "it types the command in this shell, whichever version people have, and nothing is built with it")
 scfa_workflow_writes(command "apt-get install -y fish zsh"

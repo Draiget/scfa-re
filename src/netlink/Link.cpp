@@ -175,8 +175,7 @@ namespace scfa::netlink
     // The one for every link of the program.
     DelayedSender& Delayed()
     {
-      // The program can stand at its end when it waits for this thread:
-      // https://github.com/Draiget/scfa-re/issues/913
+      // Stopped before the end by `StopDelayedSends`.
       static DelayedSender instance;
       return instance;
     }
@@ -1416,6 +1415,11 @@ namespace scfa::netlink
       std::memcpy(buf + 1, d.data(), d.size());
       SendFramed(buf, d.size() + 1);
     }
+  }
+
+  void StopDelayedSends()
+  {
+    Delayed().Stop();
   }
 
   WireTotals GetWireTotals()

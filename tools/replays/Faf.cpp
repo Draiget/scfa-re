@@ -21,20 +21,6 @@ namespace scfa::replays
     constexpr const char* kUserAgent = "scfa-re-parity-data/1.0 (+https://github.com/Draiget/scfa-re)";
     constexpr int kAttempts = 3;
 
-    /** Many folders of maps have a blank in their name. */
-    std::string Quoted(
-      std::string_view text
-    )
-    {
-      std::string quoted;
-      for (const char c : text) {
-        const bool plain = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') ||
-          std::string_view("_.-~/").contains(c);
-        quoted += plain ? std::string(1, c) : std::format("%{:02X}", static_cast<unsigned char>(c));
-      }
-      return quoted;
-    }
-
     std::string NameOf(
       int status
     )
@@ -53,6 +39,21 @@ namespace scfa::replays
   } // namespace
 
   // ---- Downloads ----
+
+  // Many folders of maps have a blank in their name.
+  std::string Quoted(
+    std::string_view text,
+    std::string_view safe
+  )
+  {
+    std::string quoted;
+    for (const char c : text) {
+      const bool plain = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') ||
+        std::string_view("_.-~").contains(c) || safe.contains(c);
+      quoted += plain ? std::string(1, c) : std::format("%{:02X}", static_cast<unsigned char>(c));
+    }
+    return quoted;
+  }
 
   std::string ProgramNamed(
     std::string_view name
@@ -91,6 +92,29 @@ namespace scfa::replays
     Bring(std::format("https://replay.faforever.com/{}", id), to);
   }
 
+  JsonNode Faf::HeadOf(
+    long long id
+  )
+  {
+    const TemporaryFolder folder("scfa-head");
+    std::string why;
+    const int status =
+      Ask(std::format("https://replay.faforever.com/{}", id), {"--range", "0-4095"}, folder / "head", why);
+    Pause();
+    if (status == 0) {
+      throw Failure(why);
+    }
+    if (status != 200 && status != 206) {
+      throw NotServed(status, std::format("HTTP {}", status));
+    }
+    const std::string head = Load(folder / "head");
+    auto json = online::ParseJson(head.substr(0, head.find('\n')));
+    if (!json) {
+      throw Unreadable(json.error());
+    }
+    return std::move(*json);
+  }
+
   void Faf::BringMap(
     const std::string& folder,
     const fs::path& to
@@ -124,32 +148,43 @@ namespace scfa::replays
 
   int Faf::Ask(
     const std::string& url,
+    const Words& more,
+    const fs::path& to,
+    std::string& why
+  )
+  {
+    return AskCurl(url, more, to, why);
+  }
+
+  int AskCurl(
+    const std::string& url,
+    const Words& more,
     const fs::path& to,
     std::string& why
   )
   {
     static const std::string curl = ProgramNamed("curl");
     // curl compares what came with the size that was announced, and gives up when nothing comes for five minutes.
-    const auto answer = platform::process::Run(
-      curl,
-      {"--silent",
-       "--show-error",
-       "--location",
-       "--connect-timeout",
-       "60",
-       "--speed-limit",
-       "1",
-       "--speed-time",
-       "300",
-       "--user-agent",
-       kUserAgent,
-       "--output",
-       TextOf(to),
-       "--write-out",
-       "%{http_code}",
-       url},
-      std::chrono::hours(2)
-    );
+    Words words = {
+      "--silent",
+      "--show-error",
+      "--location",
+      "--connect-timeout",
+      "60",
+      "--speed-limit",
+      "1",
+      "--speed-time",
+      "300",
+      "--user-agent",
+      kUserAgent,
+      "--output",
+      TextOf(to),
+      "--write-out",
+      "%{http_code}",
+    };
+    words.append_range(more);
+    words.push_back(url);
+    const auto answer = platform::process::Run(curl, words, std::chrono::hours(2));
     if (!answer) {
       why = answer.error();
       return 0;
@@ -173,7 +208,7 @@ namespace scfa::replays
     part += ".part";
     std::string why;
     for (int attempt = 0; attempt < kAttempts; ++attempt) {
-      const int status = Ask(url, part, why);
+      const int status = Ask(url, {}, part, why);
       if (status == 200) {
         Replace(part, to);
         Pause();
@@ -196,6 +231,30 @@ namespace scfa::replays
 
   // ---- Recordings ----
 
+  Heading HeadingOf(
+    const JsonNode& header
+  )
+  {
+    Heading heading;
+    heading.mod = header.String("featured_mod");
+    if (const JsonNode* const versions = header.Get("featured_mod_versions")) {
+      for (const auto& [name, version] : versions->members) {
+        if (version.kind == JsonNode::Kind::Number) {
+          heading.version = std::max(heading.version.value_or(0), static_cast<long long>(version.number));
+        }
+      }
+    }
+    if (const JsonNode* const players = header.Get("num_players"); players && players->kind == JsonNode::Kind::Number) {
+      heading.players = static_cast<long long>(players->number);
+    }
+    if (Says(header.Get("launched_at")) && Says(header.Get("game_end"))) {
+      heading.minutes = (header.Number("game_end") - header.Number("launched_at")) / 60;
+    }
+    const JsonNode* const complete = header.Get("complete");
+    heading.cutOff = complete != nullptr && complete->kind == JsonNode::Kind::Bool && !complete->boolean;
+    return heading;
+  }
+
   Recorded LookAt(
     const std::string& file,
     long long gameVersion
@@ -208,7 +267,8 @@ namespace scfa::replays
       if (!replay) {
         throw Failure(replay.error());
       }
-      featuredMod = replay->header.String("featured_mod");
+      recorded.heading = HeadingOf(replay->header);
+      featuredMod = recorded.heading.mod;
       recorded.stream = std::move(replay->stream);
       recorded.head = ReadHead(recorded.stream);
     } catch (const Failure& why) {

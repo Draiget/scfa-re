@@ -39,6 +39,13 @@ namespace scfa
 
       ~BackgroundFileBuf() override
       {
+        StopWriter();
+        std::fclose(mFile);
+      }
+
+      /** From here on each flush writes on the thread that logged. */
+      void StopWriter()
+      {
         {
           const std::lock_guard<std::mutex> guard(mWakeLock);
           mStop = true;
@@ -48,7 +55,6 @@ namespace scfa
           mWriter.join();
         }
         WritePendingNow();
-        std::fclose(mFile);
       }
 
       BackgroundFileBuf(const BackgroundFileBuf&) = delete;
@@ -89,19 +95,27 @@ namespace scfa
 
       int sync() override
       {
-        if (!log_Background) {
+        if (!log_Background || !AskWriter()) {
           WritePendingNow();
-          return 0;
         }
-        {
-          const std::lock_guard<std::mutex> guard(mWakeLock);
-          mFlushWanted = true;
-        }
-        mWake.notify_one();
         return 0;
       }
 
     private:
+      /** False once the writer has ended. */
+      bool AskWriter()
+      {
+        {
+          const std::lock_guard<std::mutex> guard(mWakeLock);
+          if (mStop) {
+            return false;
+          }
+          mFlushWanted = true;
+        }
+        mWake.notify_one();
+        return true;
+      }
+
       void Append(
         const char* const text,
         const std::size_t count
@@ -191,6 +205,13 @@ namespace scfa
     auto* const stream = new BackgroundLogStream(file);
     sStream = stream;
     return stream;
+  }
+
+  void StopBackgroundLog()
+  {
+    if (sStream != nullptr) {
+      sStream->mBuffer.StopWriter();
+    }
   }
 
   void FlushBackgroundLog() noexcept

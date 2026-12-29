@@ -38,22 +38,6 @@ namespace
     );
   }
 
-  /** What the Python program tests/launch/<file> prints. */
-  std::string PythonSays(
-    const std::string& file,
-    const std::string& arguments = ""
-  )
-  {
-#if SCFA_PLATFORM_WINDOWS
-    const std::string python = "python";
-#else
-    const std::string python = "python3";
-#endif
-    return rules::Prints(
-      "-E env " + python + " -B \"" + (rules::kSource / "tests/launch" / file).generic_string() + "\" " + arguments
-    );
-  }
-
   /** A server on this computer: the system accepts for it, and nobody ever answers. */
   class SilentServer
   {
@@ -273,8 +257,8 @@ TEST(
     Case("deletes"),
     logs + unknown + "README.md" + unknown + logs + " stays: it is not in cmake\n" + "README.md" + unknown +
       "README.md stays: somebody changed it meanwhile\n" + logs + unknown + "REMOVE_RECURSE " + logs +
-      "/build.txt\nREMOVE_RECURSE " + logs + "/endings.txt\nREMOVE_RECURSE " + logs + "/not-run.txt\nREMOVE_RECURSE " +
-      logs + "/tests.txt\nREMOVE_RECURSE " + logs + "\n"
+      "/build.txt\nREMOVE_RECURSE " + logs + "/endings.txt\nREMOVE_RECURSE " + logs + "/long.txt\nREMOVE_RECURSE " +
+      logs + "/not-run.txt\nREMOVE_RECURSE " + logs + "/tests.txt\nREMOVE_RECURSE " + logs + "\n"
   );
 }
 
@@ -754,20 +738,6 @@ TEST(
   }
 }
 
-#if SCFA_PLATFORM_WINDOWS // parity.py plays the games there alone
-TEST(
-  Programs,
-  ADownloadThatWasCutIsFetchedAgainByRetry
-)
-{
-  EXPECT_EQ(
-    PythonSays("replay_retry.py"),
-    "after the fetch: 1 unsupported unreadable, 2 unsupported M28AI\n"
-    "after a retry: 1 ready, 2 ready\n"
-  );
-}
-#endif
-
 // A stretch that the player did not mean would be searched for nothing, so each form gives the beats it says, and what
 // is no form, no beat or no stretch is refused before anything is built. `;` parts the words, as CMake does.
 TEST(
@@ -978,11 +948,22 @@ TEST(
   EXPECT_EQ(
     Case("share"),
     "100\n37\n0\n"
+    "[Beside /none.profdata is no .matches of its recording, or an empty one, so nothing tells whether it still fits "
+    "the code]\n"
+    "[]\n[]\n"
+    "[49 % of the functions of /a.profdata are found, and at least 50 % are needed: the others are compiled as if "
+    "nobody had measured them, so the game is slower than it could be]\n"
     "clang++|-DA=b c|-O2" +
       names + look + "/r/a.cpp\n" +                   //
       "clang++|-O2" + names + look + "a.cpp\n" +      //
       "clang++" + names + "|-O2" + look + "a.cpp\n" + //
-      "clang-cl|/nologo|/O2" + names + look + "a.cpp\n"
+      "clang-cl|/nologo|/O2" + names + "|-w|-fprofile-use=/new|-mllvm|-print-after=pgo-instr-use|-c|/Fox.obj|a.cpp\n" +
+      "TRUE FALSE FALSE\n"
+      "<digest> none\n"
+      "  keeps digest commit 70\nOFF OFF: 70\n"
+      "  keeps digest commit 70\nON OFF: 70\n"
+      "  keeps digest commit 70\nOFF ON: 70\n"
+      "ON ON: 70\n"
   );
 }
 
@@ -1026,6 +1007,10 @@ TEST(
   for (const char* const mode : {"PLAY", "RELEASE", "TEST", ""}) {
     all += "counts, " + std::string(mode) + "\n" + needed;
   }
+  all += "hashes calls, Windows ON\n  says: A build that hashes calls: the math calls of headless are not checked. It "
+         "is not for "
+         "playing\n  scfa_client;check\nhashes calls, Windows OFF\n" +
+    needed;
   EXPECT_EQ(Case("math"), all);
 }
 

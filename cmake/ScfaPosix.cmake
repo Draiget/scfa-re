@@ -237,7 +237,7 @@ target_sources(scfa_sim PRIVATE "${PROJECT_SOURCE_DIR}/src/scfa/gal/MatrixPortab
 target_sources(scfa_sim PRIVATE "${PROJECT_SOURCE_DIR}/src/platform/posix/Win32Shim.cpp")
 # The system services the shim and the diagnostics read, per system (/proc on Linux, Mach on macOS).
 target_sources(scfa_sim PRIVATE "${PROJECT_SOURCE_DIR}/src/platform/posix/SystemPosix.cpp"
-  "${PROJECT_SOURCE_DIR}/src/platform/posix/LoaderLift.cpp")
+  "${PROJECT_SOURCE_DIR}/src/platform/posix/GiveWay.cpp" "${PROJECT_SOURCE_DIR}/src/platform/posix/LoaderLift.cpp")
 # What this process uses and how much memory the computer has (platform/ProcessUsage.h), for the client's panel and the
 # Lua collector. Android has the Linux kernel, so the same one. Windows has its own in src/sources.cmake.
 if(SCFA_PLATFORM_MACOS)
@@ -336,7 +336,9 @@ if(TARGET scfa_mbedtls OR EXISTS "${SCFA_DEPENDENCIES_DIR}/mbedtls/library/ssl_t
     "${PROJECT_SOURCE_DIR}/tests/online/HostedGameTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/online/SimulatingProgramTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/online/LiveOptionsTests.cpp" "${PROJECT_SOURCE_DIR}/src/headless/LiveOptions.cpp"
+    "${PROJECT_SOURCE_DIR}/tests/online/ReplayFileTests.cpp" "${PROJECT_SOURCE_DIR}/src/headless/ReplayFile.cpp"
     "${PROJECT_SOURCE_DIR}/tests/online/HostReachTests.cpp"
+    "${PROJECT_SOURCE_DIR}/tests/online/MasterRoomsTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/online/UpdateRulesTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/online/MapGeneratorTests.cpp" "${PROJECT_SOURCE_DIR}/src/moho/app/MapGenerator.cpp"
     "${PROJECT_SOURCE_DIR}/tests/online/FetchedFilesTests.cpp" "${PROJECT_SOURCE_DIR}/src/moho/app/FetchedFiles.cpp"
@@ -434,7 +436,7 @@ target_link_libraries(scfa-sim-link PRIVATE scfa_sim)
 # Windows x64 build's `_x64`.
 include("${PROJECT_SOURCE_DIR}/src/headless/sources.cmake")
 set(_scfa_headless_files "")
-foreach(_src IN LISTS SCFA_HEADLESS_SOURCES)
+foreach(_src IN LISTS SCFA_HEADLESS_SOURCES SCFA_HEADLESS_RECORDING_SOURCES)
   list(APPEND _scfa_headless_files "${PROJECT_SOURCE_DIR}/src/${_src}")
 endforeach()
 add_executable(headless ${_scfa_headless_files}
@@ -487,11 +489,7 @@ if(TARGET scfa_netlink)
     INCLUDE_DIRECTORIES "${SCFA_DEPENDENCIES_DIR}/libjuice/src;${SCFA_DEPENDENCIES_DIR}/libjuice/include/juice")
   target_link_libraries(scfa_netlink_tests PRIVATE scfa_netlink scfa_codegen gtest)
   # On this address, as a firewall can drop what comes to all addresses, and on macOS asks the user first.
-  set(_scfa_netlink_arguments --bind 127.0.0.1)
-  if(SCFA_PLATFORM_MACOS) # no data channel opens there: https://github.com/Draiget/scfa-re/issues/963
-    list(APPEND _scfa_netlink_arguments "--gtest_filter=-*WebRtc*:*.TheDataChannelThreadIsPlacedAtItsFirstCallback")
-  endif()
-  add_test(NAME netlink COMMAND scfa_netlink_tests ${_scfa_netlink_arguments})
+  add_test(NAME netlink COMMAND scfa_netlink_tests --bind 127.0.0.1)
   # The program's one thread for delayed copies is placed by the first test that uses it, so each of these has a process
   # of its own; in the run of all they skip.
   foreach(_scfa_alone DelayedCopyCloseFromAnotherThreadWaitsForThePlacer DelayedCopyPlacerClosingItsOwnLinkSkipsTheSend)
@@ -1057,12 +1055,62 @@ _scfa_linux_portable_test(scfa_terrain_strata_tests terrain_strata_patch
   src/moho/render/lights/LightTexture.cpp src/moho/render/shadow/ShadowEffectPatch.cpp
   src/moho/render/lights/LightEffectPatch.cpp src/moho/terrain/water/TerrainWaterLevelPatch.cpp
   src/moho/terrain/water/WaterEffectPatch.cpp)
+# The other patches of the game's effect files, text in, text out, as Windows runs them (tests/CMakeLists.txt). The Linux
+# workflow has the game's files for them (tests/StockEffects.h).
+_scfa_linux_portable_test(scfa_terrain_decal_tests terrain_decal_patch
+  tests/terrain/TerrainDecalPatchTests.cpp
+  src/moho/terrain/TerrainDecalPatch.cpp src/moho/render/lighting/ModernLightingPatch.cpp
+  src/moho/render/lights/LightTexture.cpp src/moho/render/shadow/ShadowEffectPatch.cpp
+  src/moho/render/lights/LightEffectPatch.cpp src/moho/terrain/water/TerrainWaterLevelPatch.cpp
+  src/moho/terrain/water/WaterEffectPatch.cpp)
+_scfa_linux_portable_test(scfa_terrain_water_tests terrain_water_levels tests/water/TerrainWaterLevelTests.cpp
+  src/moho/terrain/water/TerrainWaterLevelPatch.cpp)
+_scfa_linux_portable_test(scfa_water_tests water_effect_patch tests/water/WaterEffectPatchTests.cpp
+  tests/water/WaterNoiseTests.cpp src/moho/terrain/water/WaterEffectPatch.cpp
+  src/moho/terrain/water/WaterReflectionPatch.cpp)
+_scfa_linux_portable_test(scfa_river_flow_tests river_flow tests/water/RiverFlowTests.cpp
+  src/moho/terrain/water/RiverFlowPatch.cpp)
+_scfa_linux_portable_test(scfa_water_bank_tests water_banks tests/water/WaterBankTests.cpp
+  src/moho/terrain/water/WaterBankGrowth.cpp src/moho/terrain/water/WaterBankPatch.cpp
+  src/moho/terrain/water/RiverFlowPatch.cpp)
+foreach(_scfa_source WaterEffectPatchTests RiverFlowTests WaterBankTests)
+  set_property(SOURCE "${PROJECT_SOURCE_DIR}/tests/water/${_scfa_source}.cpp" APPEND PROPERTY COMPILE_DEFINITIONS
+    SCFA_WATER_HD_FX="${PROJECT_SOURCE_DIR}/data/scfa/effects/water_hd.fx")
+endforeach()
+_scfa_linux_portable_test(scfa_particle_tests particle_effect_patch tests/particles/ParticleEffectPatchTests.cpp
+  src/moho/particles/ParticleEffectPatch.cpp)
+target_include_directories(scfa_particle_tests PRIVATE "${PROJECT_SOURCE_DIR}/src/platform/posix/win32")
+target_compile_options(scfa_particle_tests PRIVATE "SHELL:-include platform/PlatformDefines.h" "SHELL:-include Windows.h")
+# These two count their checks themselves (scfa_add_tests_target in cmake/ScfaTests.cmake), so they are no GoogleTest programs.
+set(_scfa_light_sources tests/lights/LightCollectorTests.cpp tests/lights/LightGridTests.cpp
+  tests/lights/LightEffectPatchTests.cpp tests/lights/LightTextureTests.cpp tests/lights/LightMeshEmissionTests.cpp
+  tests/lights/LightWaterLevelTests.cpp src/moho/render/lights/LightCollector.cpp
+  src/moho/render/lights/LightGrid.cpp src/moho/render/lights/LightEffectPatch.cpp
+  src/moho/render/lights/WreckGlowPatch.cpp src/moho/render/lights/LightTexture.cpp
+  src/moho/render/lights/LightMeshEmission.cpp src/moho/terrain/water/WaterEffectPatch.cpp)
+set(_scfa_shadow_sources tests/shadow/ShadowEffectPatchTests.cpp src/moho/render/shadow/ShadowEffectPatch.cpp
+  src/moho/render/lights/LightEffectPatch.cpp)
+foreach(_scfa_kind light shadow)
+  list(TRANSFORM _scfa_${_scfa_kind}_sources PREPEND "${PROJECT_SOURCE_DIR}/")
+  add_executable(scfa_${_scfa_kind}_tests EXCLUDE_FROM_ALL ${_scfa_${_scfa_kind}_sources})
+  target_include_directories(scfa_${_scfa_kind}_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
+  target_link_libraries(scfa_${_scfa_kind}_tests PRIVATE scfa_codegen)
+endforeach()
+add_test(NAME dynamic_lights COMMAND scfa_light_tests)
+add_test(NAME shadow_filter_patch COMMAND scfa_shadow_tests)
+add_test(NAME dynamic_lights_stock COMMAND scfa_light_tests --stock)
+add_test(NAME shadow_filter_stock COMMAND scfa_shadow_tests --stock)
+set_tests_properties(dynamic_lights_stock shadow_filter_stock PROPERTIES SKIP_RETURN_CODE 77)
 # Which call of a view draws the light layer (ren_LightLayer); its shaders run on Windows.
 _scfa_linux_portable_test(scfa_light_layer_tests light_layer tests/render/LightLayerPlanTests.cpp)
 # Which rows of a view the computed sky shows in (ren_SkySimRows) and the rectangle that holds the interface drawn in the
 # world (ren_HdrUiRect); the passes' shaders run on Windows.
 _scfa_linux_portable_test(scfa_frame_chain_tests frame_chain tests/render/SkyRowsTests.cpp
   tests/render/ScreenCoverTests.cpp)
+# The kept heights of the sea bed and which units reach under water (ren_WaterUnitShapes); the water's shaders run on
+# Windows.
+_scfa_linux_portable_test(scfa_water_shapes_tests water_shapes tests/water/BedHeightsTests.cpp
+  tests/water/UnderWaterTests.cpp)
 # The circles of vision the fog of war leaves out (ren_FogCover).
 _scfa_linux_portable_test(scfa_vision_cover_tests vision_cover tests/render/VisionCoverTests.cpp)
 # The /NUMA node search with the CPU counts large Linux hosts report (issue #639).
@@ -1152,6 +1200,19 @@ target_include_directories(scfa_touch_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_link_libraries(scfa_touch_tests PRIVATE scfa_codegen gtest_main)
 add_test(NAME touch_controls COMMAND scfa_touch_tests)
 
+# The map's weather and time of day, a storm's lightning and a lobby's weather options, as tests/CMakeLists.txt builds
+# them on Windows; pure C++, so CI's Linux job runs them.
+file(GLOB _scfa_environment_test_sources "${_scfa_root_pattern}/tests/environment/*.cpp")
+add_executable(scfa_environment_tests EXCLUDE_FROM_ALL ${_scfa_environment_test_sources}
+  "${PROJECT_SOURCE_DIR}/src/moho/render/environment/EnvironmentModel.cpp"
+  "${PROJECT_SOURCE_DIR}/src/moho/render/environment/EnvironmentSpec.cpp"
+  "${PROJECT_SOURCE_DIR}/src/moho/render/environment/LobbyEnvironment.cpp"
+  "${PROJECT_SOURCE_DIR}/src/moho/render/environment/LowGround.cpp"
+  "${PROJECT_SOURCE_DIR}/src/moho/render/lightning/LightningModel.cpp")
+target_include_directories(scfa_environment_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_link_libraries(scfa_environment_tests PRIVATE scfa_codegen gtest_main)
+add_test(NAME environment_model COMMAND scfa_environment_tests)
+
 file(GLOB _scfa_container_test_sources "${_scfa_root_pattern}/tests/containers/*.cpp")
 add_executable(scfa_container_tests EXCLUDE_FROM_ALL ${_scfa_container_test_sources})
 target_link_libraries(scfa_container_tests PRIVATE scfa_sim gtest_main)
@@ -1171,8 +1232,9 @@ target_include_directories(scfa_replay_playback_tests PRIVATE "${PROJECT_SOURCE_
 target_compile_definitions(scfa_replay_playback_tests PRIVATE SCFA_HEADLESS_EXE="$<TARGET_FILE:headless>" SCFA_HEADLESS_SERVER_MODE=1
   SCFA_REPLAY_ZOO_DIR="${PROJECT_SOURCE_DIR}/tests/replay/zoo")
 add_dependencies(scfa_replay_playback_tests headless)
-add_test(NAME replay_playback COMMAND scfa_replay_playback_tests)
-set_tests_properties(replay_playback PROPERTIES TIMEOUT 7200)
+include("${PROJECT_SOURCE_DIR}/cmake/ScfaTestParts.cmake")
+scfa_add_test_by_case(replay_playback scfa_replay_playback_tests
+  "${PROJECT_SOURCE_DIR}/tests/replay/ReplayPlaybackTests.cpp" TIMEOUT 7200)
 
 # The replay viewer's keyframe spacing (tests/replay/ReplayKeyframePacingTests.cpp, header only), which the Android
 # viewer uses; Windows builds it into scfa_replay_scan_tests.

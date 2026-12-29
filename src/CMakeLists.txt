@@ -238,30 +238,10 @@ target_link_options(scfa_main PRIVATE /MANIFEST:NO)
 target_link_options(scfa_main PRIVATE /DELAYLOAD:d3dx9_43.dll)
 target_link_libraries(scfa_main PRIVATE delayimp)
 
-# The static UCRT is the C runtime's math library, so its release decides
-# results the simulation depends on. UCRT 10.0.26100's x64 asin, acos, atan,
-# atan2 and pow (float and double) differ in the last bit, for 0.1-1% of
-# inputs, from every earlier release - and from ucrtbase.dll 10.0.22000, which
-# the MSVC build's replay parity was established against. Linked with 26100,
-# replay 26935800 desyncs at beat 2800. The library is therefore pinned to
-# SCFA_UCRT_LIB_VERSION (default 10.0.22000.0, whose math is bit-identical to
-# 19041's and 20348's); the headers stay those of SCFA_WINSDK_VERSION.
-set(_scfa_ucrt_default "10.0.22000.0")
-if(NOT EXISTS "${SCFA_WINSDK_DIR}/Lib/${_scfa_ucrt_default}/ucrt/${_scfa_sdk_arch}/libucrt.lib")
-  set(_scfa_ucrt_default "${SCFA_WINSDK_VERSION}")
-endif()
-set(SCFA_UCRT_LIB_VERSION "${_scfa_ucrt_default}" CACHE STRING
-    "Windows SDK version whose static UCRT (libucrt.lib) the engine links")
-set(_scfa_libucrt "${SCFA_WINSDK_DIR}/Lib/${SCFA_UCRT_LIB_VERSION}/ucrt/${_scfa_sdk_arch}/libucrt.lib")
-if(NOT EXISTS "${_scfa_libucrt}")
-  message(FATAL_ERROR "libucrt.lib not found: ${_scfa_libucrt} (SCFA_UCRT_LIB_VERSION)")
-endif()
-if(NOT SCFA_UCRT_LIB_VERSION STREQUAL "10.0.22000.0")
-  message(NOTICE "NOTE: Linking the UCRT of SDK ${SCFA_UCRT_LIB_VERSION}: install the Windows 10.0.22000 SDK "
-                  "for the C runtime math the simulation's replay parity was established with.")
-endif()
-# Debug links the debug flavour (libucrtd.lib) from the same SDK.
-set(_scfa_ucrt_dir "${SCFA_WINSDK_DIR}/Lib/${SCFA_UCRT_LIB_VERSION}/ucrt/${_scfa_sdk_arch}")
+# The C runtime of the SDK that the headers come from. Its sin, pow and the like may differ between releases, so the
+# simulation calls none of them but what tests/linux/libm_allowlist.txt lists. Debug links the debug flavour
+# (libucrtd.lib).
+set(_scfa_ucrt_dir "${SCFA_WINSDK_DIR}/Lib/${SCFA_WINSDK_VERSION}/ucrt/${_scfa_sdk_arch}")
 target_link_options(scfa_engine INTERFACE "/NODEFAULTLIB:libucrt$<$<CONFIG:Debug>:d>.lib")
 target_link_libraries(scfa_engine PUBLIC "${_scfa_ucrt_dir}/libucrt$<$<CONFIG:Debug>:d>.lib")
 
@@ -454,7 +434,7 @@ if(NOT SCFA_SERVER_MODE)
   list(REMOVE_ITEM _scfa_headless_sources ${SCFA_HEADLESS_SERVER_SOURCES})
 endif()
 
-add_executable(headless ${_scfa_headless_sources})
+add_executable(headless ${_scfa_headless_sources} ${SCFA_HEADLESS_RECORDING_SOURCES})
 
 # The game has the replay player too: `/replaykeyframes` (moho/sim/ReplayTimeline.cpp).
 set(_scfa_main_replay_player ${_scfa_headless_sources})
@@ -538,7 +518,7 @@ endif()
 # to simulate for carried players. It uses the game's links (src/netlink), so it is a program of its own and headless
 # keeps its import check. Built only when asked for by name.
 if(SCFA_SERVER_MODE)
-  add_executable(headless_live EXCLUDE_FROM_ALL ${SCFA_HEADLESS_SOURCES}
+  add_executable(headless_live EXCLUDE_FROM_ALL ${SCFA_HEADLESS_SOURCES} ${SCFA_HEADLESS_RECORDING_SOURCES}
     headless/ReplayTargetAudit.cpp
     server/SeatIntake.cpp
     server/RoomRelay.cpp
