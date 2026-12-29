@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-29",
   "previous": "2026.12.006",
-  "commit": "b294bcdaf506c61d65d434c7ae9b193ccb00fa9b",
+  "commit": "136141b81874f6425678083fcbd8e162912f1ab5",
   "areas": [
     {
       "name": "Speed",
@@ -116,6 +116,16 @@
           ],
           "pulls": [
             1352
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Long games run a little smoother: old marks on the ground no longer cost time every tick.",
+          "commits": [
+            "136141b81"
+          ],
+          "pulls": [
+            1348
           ]
         }
       ]

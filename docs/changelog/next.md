@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2026-12-29 · up to [`b294bcd`](https://github.com/Draiget/scfa-re/commit/b294bcdaf506c61d65d434c7ae9b193ccb00fa9b) · changes since [2026.12.006](2026.12.006.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.006...master)
+On master, in no release yet. Last change 2026-12-29 · up to [`136141b`](https://github.com/Draiget/scfa-re/commit/136141b81874f6425678083fcbd8e162912f1ab5) · changes since [2026.12.006](2026.12.006.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.006...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 10 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 15 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 18
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 10 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 16 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 18
 
 ## Speed
 
@@ -23,6 +23,7 @@ On master, in no release yet. Last change 2026-12-29 · up to [`b294bcd`](https:
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Smoothing edges with FXAA costs a little less on slower graphics cards and looks the same. <a href="https://github.com/Draiget/scfa-re/commit/6ff31b139" title="Commit 6ff31b1"><img src="badges/commit.svg" alt="commit 6ff31b1" height="14" align="absmiddle"></a>
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Fog of war costs less when many units stand on one spot. [#1342](https://github.com/Draiget/scfa-re/pull/1342) <a href="https://github.com/Draiget/scfa-re/commit/a39c6884b" title="Commit a39c688"><img src="badges/commit.svg" alt="commit a39c688" height="14" align="absmiddle"></a>
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Snow costs the graphics card less when Modern lighting is off. [#1352](https://github.com/Draiget/scfa-re/pull/1352) <a href="https://github.com/Draiget/scfa-re/commit/02342017a" title="Commit 0234201"><img src="badges/commit.svg" alt="commit 0234201" height="14" align="absmiddle"></a>
+- <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Long games run a little smoother: old marks on the ground no longer cost time every tick. [#1348](https://github.com/Draiget/scfa-re/pull/1348) <a href="https://github.com/Draiget/scfa-re/commit/136141b81" title="Commit 136141b"><img src="badges/commit.svg" alt="commit 136141b" height="14" align="absmiddle"></a>
 
 ## Gameplay
 
