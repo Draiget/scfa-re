@@ -5203,6 +5203,19 @@
   },
   {
    "names": [
+    "ren_WaterSkipUnseen"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "A view in which no ground is lower than 8 units over the water (more on wide maps, 1 % of the distance to the map's far corner) draws neither the water nor its reflections. The picture is the same; the first 8 views of a map, a map with water bodies and the map editor always draw them. 0 draws them in every view",
+   "group": "Water"
+  },
+  {
+   "names": [
     "ren_WaterUnitShapesSkip"
    ],
    "kind": "console variable",

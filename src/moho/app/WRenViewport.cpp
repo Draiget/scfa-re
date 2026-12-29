@@ -49,6 +49,7 @@
 #include "moho/terrain/water/WaterMeshFeed.h"
 #include "moho/terrain/water/WaterOcean.h"
 #include "moho/terrain/water/WaterQuality.h"
+#include "moho/terrain/water/WaterInView.h"
 #include "moho/terrain/water/WaterReflections.h"
 #include "moho/terrain/water/WaterSimulation.h"
 #include "moho/terrain/water/Waterfall.h"
@@ -2130,7 +2131,11 @@ void moho::WRenViewport::RenderWorldView(
     }
   }
 
-  {
+  // Added in our engine implementation (ren_WaterSkipUnseen): the reflections and the water are for a view that can
+  // show some of it.
+  const moho::IWldTerrainRes* const waterRes = moho::REN_GetTerrainRes();
+  const bool waterSeen = moho::water::WaterInView(*mCam, waterRes != nullptr ? waterRes->mMap : nullptr);
+  if (waterSeen) {
     const scfa::gal::RenderProfileScope profileReflections("Reflections");
     RenderReflections();
   }
@@ -2354,11 +2359,20 @@ void moho::WRenViewport::RenderWorldView(
 
   if (terrain != nullptr) {
     const scfa::gal::RenderProfileScope profileWater("Water");
-    RenderWaterMask(terrain);
-    RenderCopyForRefraction(false);
+    if (waterSeen) {
+      RenderWaterMask(terrain);
+      RenderCopyForRefraction(false);
+    }
     // Fog density tracks the camera zoom, it is not a constant.
     FogOn(worldView->mView->CameraGetZoom());
-    RenderWater(terrain);
+    if (waterSeen) {
+      RenderWater(terrain);
+    } else {
+      moho::CD3DDevice* const device = moho::D3D_GetDevice();
+      device->SetRenderTarget2(mHead, false, 0, 1.0f, 0);
+      SetViewportToLocalScreen();
+      device->SetColorWriteState(true, true);
+    }
   }
   // Added in our engine implementation (ren_Atmosphere): height fog lit by the sun over everything drawn so
   // far, water included, from the same depth (the water's surface is found from its height).

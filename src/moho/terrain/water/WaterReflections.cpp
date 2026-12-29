@@ -35,6 +35,8 @@
 #include "moho/terrain/water/BedHeights.h"
 #include "moho/terrain/water/UnderWater.h"
 #include "moho/terrain/water/WaterBodySurfaces.h"
+#include "moho/terrain/water/WaterInView.h"
+#include "moho/render/IEdRenderHook.h"
 
 namespace moho::water
 {
@@ -48,6 +50,7 @@ namespace moho::water
   static int ren_WaterDepthLook = -1;
   static int ren_WaterUnitShapes = -1;
   static int ren_WaterUnitShapesSkip = 1;
+  static int ren_WaterSkipUnseen = 1;
   static int ren_WaterMirror = -1;
   static int ren_WaterWaveSize = -1;
   static int ren_WaterCaustics = 50;
@@ -110,6 +113,12 @@ namespace moho::water
     "ren_WaterUnitShapes: 1 (the default) the water looks for units under it only while one in the view reaches below "
     "its surface, 0 always.",
     &ren_WaterUnitShapesSkip
+  );
+  static TConVar<int> gTConVar_ren_WaterSkipUnseen(
+    "ren_WaterSkipUnseen",
+    "1 (the default) a view that shows no water draws neither the water nor its reflections, 0 always. The picture is "
+    "the same.",
+    &ren_WaterSkipUnseen
   );
   static TConVar<int> gTConVar_ren_WaterMirror(
     "ren_WaterMirror",
@@ -522,6 +531,48 @@ namespace moho::water
       }
     }
     s.meshUnderWater = false;
+  }
+
+  bool WaterInView(
+    const GeomCamera3& camera,
+    const STIMap* const map
+  )
+  {
+    if (
+      ren_WaterSkipUnseen <= 0 || map == nullptr || !map->mHeightField || map->HasWaterBodies() || ed_Hook != nullptr
+    ) {
+      return true;
+    }
+    if (map->mWaterEnabled == 0U) {
+      return false;
+    }
+    // The first views of a map draw the water all the same: what it needs is made then, not in the frame in which the
+    // player first looks at the sea.
+    static std::weak_ptr<CHeightField> sGround;
+    static int sFirstViews = 0;
+    if (sGround.lock() != map->mHeightField) {
+      sGround = map->mHeightField;
+      sFirstViews = 8;
+    }
+    if (sFirstViews > 0) {
+      --sFirstViews;
+      return true;
+    }
+    const CHeightField& field = *map->mHeightField;
+    const float level = map->mWaterElevation;
+    const auto& eye = camera.inverseView.r[3];
+    const float farX = std::max(std::fabs(eye.x), std::fabs(eye.x - static_cast<float>(field.width)));
+    const float farZ = std::max(std::fabs(eye.z), std::fabs(eye.z - static_cast<float>(field.height)));
+    const float farthest = std::hypot(farX, eye.y - level, farZ);
+    const float wet = level + std::max(kWetMargin, kWetMarginByDistance * farthest);
+    return AnyWaterSeen([&field](const int tier, const int x, const int z) {
+      return field.GetTierBox(x, z, tier).Min.y;
+    }, [&camera, level](const float minX, const float minZ, const float maxX, const float maxZ) {
+      moho::math::AxisAlignedBox3f box{};
+      box.Min = {minX, level - kWaveReach, minZ};
+      box.Max = {maxX, level + kWaveReach, maxZ};
+      return camera.solid2.Intersects(box);
+    }, wet, field.width - 1, field.height - 1, static_cast<int>(field.mGrids.size()));
   }
 
   void BindWaterReflections(
