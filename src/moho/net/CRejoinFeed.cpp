@@ -1098,6 +1098,15 @@ namespace
         return;
       }
       if (IsPeerMessage(*message, EPeerMessageKind::RejoinInfo)) {
+        std::int32_t beat = 0;
+        if (message->GetMessageSize() >= static_cast<int>(kKindBytes + sizeof(beat))) {
+          std::memcpy(&beat, message->mBuff.start_ + 3 + kKindBytes, sizeof(beat));
+        }
+        // Below zero it is no report but a request like this client's own.
+        if (beat < 0) {
+          mReturning = true;
+          return;
+        }
         mReported = true;
       }
       mHeld.push_back(*message);
@@ -1148,6 +1157,11 @@ namespace
     [[nodiscard]] bool OtherBuild() const
     {
       return mOtherBuild;
+    }
+    /// It is on the way back into the match itself, and has nothing to give or to report.
+    [[nodiscard]] bool Returning() const
+    {
+      return mReturning;
     }
     /// What it was asked for is coming, once this client has proved the seat.
     [[nodiscard]] bool TakesRequest() const
@@ -1212,6 +1226,7 @@ namespace
     bool mReported{false};
     bool mRefused{false};
     bool mOtherBuild{false};
+    bool mReturning{false};
     bool mTakesRequest{false};
     bool mHeard{false};
     bool mConnected{false};
@@ -2368,6 +2383,10 @@ namespace
         peer.givesGame = false;
         peer.asked = false;
       }
+      if (peer.receiver.Returning()) {
+        peer.givesGame = false;
+        continue;
+      }
       if (peer.asked || !peer.receiver.Connected()) {
         continue;
       }
@@ -2615,6 +2634,23 @@ fa::auto_ptr<SWldSessionInfo> moho::REJOIN_PollSetup(
     sSeatRefused = true;
     return refuse(
       "Nobody else in the match plays the same version of the game as you, so you can't go on from their game."
+    );
+  }
+  // Its report never comes while this client isn't in the match either, unless the others say it has left.
+  if (
+    std::ranges::any_of(
+      list,
+      [](const auto& peer) {
+    return peer->receiver.Returning();
+  }
+    ) &&
+    std::ranges::all_of(list, [](const auto& peer) {
+    return peer->receiver.Returning() || peer->receiver.Reported();
+  })
+  ) {
+    return refuse(
+      "Another player of this match is on the way back too, and only one can come back at a time. Try again once the "
+      "match has stopped waiting for that player."
     );
   }
   bool complete = true;
