@@ -348,7 +348,7 @@ namespace scfa::netlink
     std::atomic<std::int64_t> mLastRttMicros{-1};
     std::atomic<bool> mConnected{false};
     std::string mRemoteUfrag;
-    bool mRemoteMarked = false;
+    std::atomic<bool> mRemoteMarked{false}; // read on the agent's receiving thread
     int mProbesSent = 0;
     Clock::time_point mNextProbe{};
     std::atomic<bool> mOurPeer{false};
