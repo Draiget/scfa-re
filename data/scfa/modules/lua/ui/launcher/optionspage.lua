@@ -52,6 +52,29 @@ function Text(value)
     return LOC(s)
 end
 
+-- Texts in capitals, kept: a search compares every option's texts with it at each letter typed.
+local capitals = {}
+local function Capitals(text)
+    local known = capitals[text]
+    if not known then
+        known = Lang.Upper(text)
+        capitals[text] = known
+    end
+    return known
+end
+
+--- Whether `text` holds what the player searches for, in any case.
+function Holds(text, query)
+    return string.find(Capitals(text), Lang.Upper(query), 1, true) ~= nil
+end
+
+--- Whether the title of `item` holds what the player searches for: the one it shows, or the English one, by which the
+--- changelog and other players name it.
+function TitleHolds(item, query)
+    local english = string.gsub(item.scfaOwnTitle or item.title or '', '^<LOC [^>]*>', '')
+    return Holds(Text(item.title), query) or Holds(english, query)
+end
+
 --- An option's help in the player's language: FAF's tooltip (options_<key>, translated by the game's own LOC), else
 --- its tip, else the launcher's own text for options FAF has none for (optionhelp.lua, per language).
 function Help(item)
@@ -682,7 +705,7 @@ function Build(launcher, page)
     --- The rows: the tab's items, or every item whose title matches the search (with its tab's name).
     function view:Entries()
         local entries = {}
-        local filter = string.lower(self.search.edit:GetText())
+        local filter = self.search.edit:GetText()
         if self.tab == 'files' and filter == '' then
             table.insert(entries, { kind = 'header', title = T('Game files and storage') })
             table.insert(entries, { kind = 'android_files', title = T('Open Game files'), button = T('Open'),
@@ -718,7 +741,7 @@ function Build(launcher, page)
                 local section = self.data[key]
                 local header = nil
                 for _, item in section.items do
-                    if item.type ~= 'header' and string.find(string.lower(Text(item.title)), filter, 1, true) then
+                    if item.type ~= 'header' and TitleHolds(item, filter) then
                         if not header then
                             header = { kind = 'header', title = Text(section.title) }
                             table.insert(entries, header)
@@ -727,7 +750,7 @@ function Build(launcher, page)
                     end
                 end
             end
-            if string.find(string.lower(T('Benchmark') .. ' ' .. T('Measure the frame rate')), filter, 1, true) then
+            if Holds(T('Benchmark') .. ' ' .. T('Measure the frame rate'), filter) then
                 AddBenchmark(entries)
             end
             return entries
