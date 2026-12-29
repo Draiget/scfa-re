@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-29",
   "previous": "2026.12.006",
-  "commit": "282a5695ecf224f6c65986c57d19b4bafb6f92ba",
+  "commit": "8d75b769b08663690442ec68ba67d7a09623ad06",
   "areas": [
     {
       "name": "Speed",
@@ -220,6 +220,16 @@
           "pulls": [
             721
           ]
+        },
+        {
+          "type": "faster",
+          "text": "Games with mods load faster, most of all the first time after a mod was installed or updated.",
+          "commits": [
+            "966e9f3ef"
+          ],
+          "pulls": [
+            1350
+          ]
         }
       ]
     },
@@ -281,6 +291,26 @@
           "commits": [
             "49db72e9a"
           ]
+        },
+        {
+          "type": "fixed",
+          "text": "On Android, the touch controls start fresh after you come back from another app: a lit Box or Plus button is off again.",
+          "commits": [
+            "c4c180728"
+          ],
+          "pulls": [
+            1339
+          ]
+        },
+        {
+          "type": "new",
+          "text": "Touch controls: a building draft holds 500 plans instead of 30.",
+          "commits": [
+            "63a8bfccf"
+          ],
+          "pulls": [
+            1353
+          ]
         }
       ]
     },
@@ -335,6 +365,16 @@
           ],
           "pulls": [
             830
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Sharing the game's files to a phone also starts on computers where Windows or another program holds its usual port.",
+          "commits": [
+            "94698195d"
+          ],
+          "pulls": [
+            1345
           ]
         }
       ]

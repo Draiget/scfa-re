@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2026-12-29 · up to [`282a569`](https://github.com/Draiget/scfa-re/commit/282a5695ecf224f6c65986c57d19b4bafb6f92ba) · changes since [2026.12.006](2026.12.006.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.006...master)
+On master, in no release yet. Last change 2026-12-29 · up to [`8d75b76`](https://github.com/Draiget/scfa-re/commit/8d75b769b08663690442ec68ba67d7a09623ad06) · changes since [2026.12.006](2026.12.006.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.006...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 11 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 28 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 20
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 12 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 29 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 22
 
 ## Speed
 
@@ -36,6 +36,7 @@ On master, in no release yet. Last change 2026-12-29 · up to [`282a569`](https:
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Much higher frame rates on Android phones and tablets with an Adreno graphics chip and the Turnip driver. [#1356](https://github.com/Draiget/scfa-re/pull/1356) <a href="https://github.com/Draiget/scfa-re/commit/7340c7f4e" title="Commit 7340c7f"><img src="badges/commit.svg" alt="commit 7340c7f" height="14" align="absmiddle"></a>
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Fast scaling on Android works together with colour grading, for a much higher frame rate on large screens. [#1357](https://github.com/Draiget/scfa-re/pull/1357) <a href="https://github.com/Draiget/scfa-re/commit/b60fc6659" title="Commit b60fc66"><img src="badges/commit.svg" alt="commit b60fc66" height="14" align="absmiddle"></a>
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Long games on a dedicated server or as a carried player stutter far less as the forests break up: showing each server update costs a third of the time, and the game needs about 400 MB less memory. [#721](https://github.com/Draiget/scfa-re/pull/721) <a href="https://github.com/Draiget/scfa-re/commit/5807a6d0b" title="Commit 5807a6d"><img src="badges/commit.svg" alt="commit 5807a6d" height="14" align="absmiddle"></a>
+- <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Games with mods load faster, most of all the first time after a mod was installed or updated. [#1350](https://github.com/Draiget/scfa-re/pull/1350) <a href="https://github.com/Draiget/scfa-re/commit/966e9f3ef" title="Commit 966e9f3"><img src="badges/commit.svg" alt="commit 966e9f3" height="14" align="absmiddle"></a>
 
 ## Gameplay
 
@@ -43,11 +44,13 @@ On master, in no release yet. Last change 2026-12-29 · up to [`282a569`](https:
 
 ## Interface
 
+- <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> Touch controls: a building draft holds 500 plans instead of 30. [#1353](https://github.com/Draiget/scfa-re/pull/1353) <a href="https://github.com/Draiget/scfa-re/commit/63a8bfccf" title="Commit 63a8bfc"><img src="badges/commit.svg" alt="commit 63a8bfc" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Bold text in the launcher is spaced correctly on Linux and macOS. [#893](https://github.com/Draiget/scfa-re/pull/893) <a href="https://github.com/Draiget/scfa-re/commit/4bf5480e1" title="Commit 4bf5480"><img src="badges/commit.svg" alt="commit 4bf5480" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> A drag is no longer cut off when another part of the interface closes. [#1269](https://github.com/Draiget/scfa-re/pull/1269) <a href="https://github.com/Draiget/scfa-re/commit/06ede008e" title="Commit 06ede00"><img src="badges/commit.svg" alt="commit 06ede00" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Keys and mouse buttons no longer stick when you press several quickly or change the keyboard layout. <a href="https://github.com/Draiget/scfa-re/commit/5a2e9bf60" title="Commit 5a2e9bf"><img src="badges/commit.svg" alt="commit 5a2e9bf" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Slow touchpad scrolling works, and text fields no longer lose their first letter after a hotkey. <a href="https://github.com/Draiget/scfa-re/commit/e037e5f0b" title="Commit e037e5f"><img src="badges/commit.svg" alt="commit e037e5f" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> On Linux and Mac, the mouse no longer stays caught when the system is slow to let it go after a camera drag. <a href="https://github.com/Draiget/scfa-re/commit/49db72e9a" title="Commit 49db72e"><img src="badges/commit.svg" alt="commit 49db72e" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> On Android, the touch controls start fresh after you come back from another app: a lit Box or Plus button is off again. [#1339](https://github.com/Draiget/scfa-re/pull/1339) <a href="https://github.com/Draiget/scfa-re/commit/c4c180728" title="Commit c4c1807"><img src="badges/commit.svg" alt="commit c4c1807" height="14" align="absmiddle"></a>
 
 ## Launcher
 
@@ -56,6 +59,7 @@ On master, in no release yet. Last change 2026-12-29 · up to [`282a569`](https:
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> The launcher now notices when a phone finishes downloading the app after the download was interrupted and resumed. [#1065](https://github.com/Draiget/scfa-re/pull/1065) <a href="https://github.com/Draiget/scfa-re/commit/5bd8dc89f" title="Commit 5bd8dc8"><img src="badges/commit.svg" alt="commit 5bd8dc8" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> A game hosted On my PC no longer claims that players can join while another router is in the way. [#802](https://github.com/Draiget/scfa-re/pull/802) <a href="https://github.com/Draiget/scfa-re/commit/302bfa45c" title="Commit 302bfa4"><img src="badges/commit.svg" alt="commit 302bfa4" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> On Linux you can host a game on your own PC with the downloaded package, and "On my PC" no longer shows up where it cannot work. [#830](https://github.com/Draiget/scfa-re/pull/830) <a href="https://github.com/Draiget/scfa-re/commit/c06a071b6" title="Commit c06a071"><img src="badges/commit.svg" alt="commit c06a071" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Sharing the game's files to a phone also starts on computers where Windows or another program holds its usual port. [#1345](https://github.com/Draiget/scfa-re/pull/1345) <a href="https://github.com/Draiget/scfa-re/commit/94698195d" title="Commit 9469819"><img src="badges/commit.svg" alt="commit 9469819" height="14" align="absmiddle"></a>
 
 ## Replays
 
