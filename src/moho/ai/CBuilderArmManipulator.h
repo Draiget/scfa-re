@@ -69,6 +69,12 @@ namespace moho
      */
     [[nodiscard]] bool IsPoseJobQuiet(const Unit& owner) const;
 
+    /**
+     * Added in our engine implementation (sim_ParallelPoseBuilderArm): whether the update of `owner`'s builder arm
+     * towards an aim target can run in a pose job: the script function it may call would do nothing, so none is called.
+     */
+    [[nodiscard]] bool IsPoseJobSilent(const Unit& owner) const;
+
     /// Added in our engine implementation (sim_PoseSteadySkip): `mPoseWriteKind` codes of this type: which
     /// watch bones the update turns (heading bone first, then pitch bone).
     static constexpr std::uint8_t kPoseWriteNone = 0u;

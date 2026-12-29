@@ -734,6 +734,14 @@ set_target_properties(scfa_pose_spare_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME pose_spare COMMAND scfa_pose_spare_tests)
 set_tests_properties(pose_spare PROPERTIES LABELS "Sim")
 
+# Added in our engine implementation: a builder arm with a target turns on a worker only when no script needs to run
+# (sim_ParallelPoseBuilderArm).
+add_executable(scfa_builder_arm_job_tests EXCLUDE_FROM_ALL sim/BuilderArmJobTests.cpp)
+target_link_libraries(scfa_builder_arm_job_tests PRIVATE scfa_engine gtest_main)
+set_target_properties(scfa_builder_arm_job_tests PROPERTIES FOLDER "Tests/Sim")
+add_test(NAME builder_arm_job COMMAND scfa_builder_arm_job_tests)
+set_tests_properties(builder_arm_job PROPERTIES LABELS "Sim")
+
 # Added in our engine implementation: client-side transport cargo drop
 # pre-orders.
 add_executable(scfa_transport_preorder_tests EXCLUDE_FROM_ALL sim/TransportPreOrdersTests.cpp)

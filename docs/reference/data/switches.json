@@ -2439,6 +2439,18 @@
   },
   {
    "names": [
+    "sim_ParallelPoseBuilderArm"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "With `sim_ParallelPoseQuietAim`: a unit whose builder arm has an aim target is queued too, on ticks where the script function the arm may call would do nothing: `OnStartBuilderTracking` while the arm rests, `OnStopBuilderTracking` while it turns. Nothing is a function that is missing or has an empty body, with no Lua collection due and no debug hook set; any other update runs on the sim thread in its usual place, script call included. Same poses"
+  },
+  {
+   "names": [
     "sim_ReplayLead"
    ],
    "kind": "console variable",

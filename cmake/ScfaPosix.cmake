@@ -702,6 +702,10 @@ add_test(NAME sim_block_lane COMMAND scfa_sim_block_lane_tests)
 add_executable(scfa_pose_spare_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/PoseSpareTests.cpp")
 target_link_libraries(scfa_pose_spare_tests PRIVATE scfa_sim gtest_main)
 add_test(NAME pose_spare COMMAND scfa_pose_spare_tests)
+# A builder arm with a target turns on a worker only when no script needs to run (sim_ParallelPoseBuilderArm).
+add_executable(scfa_builder_arm_job_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/BuilderArmJobTests.cpp")
+target_link_libraries(scfa_builder_arm_job_tests PRIVATE scfa_sim gtest_main)
+add_test(NAME builder_arm_job COMMAND scfa_builder_arm_job_tests)
 # The game's TCP stream (launcher link's link, a live replay's stream) over loopback sockets, as Windows
 # runs it.
 add_executable(scfa_tcp_stream_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/net/TcpStreamTests.cpp")

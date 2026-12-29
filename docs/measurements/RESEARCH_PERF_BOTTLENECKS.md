@@ -66,9 +66,13 @@ The crash and the desync below were not reproduced for this page. Their causes a
   ```
 
 - **Cause**: engineers and factories had started building. When a builder arm starts tracking, `TrackAimDirection` calls `unit->RunScript("OnStartBuilderTracking")`, and the Lua VM is single-threaded. A second problem: running the updates as a batch at the end of task stage A lets weapons and attached entities that tick later in that stage read old bone transforms.
-- **Status**: the trial was dropped. A later implementation (`4e71b4325`) is built to avoid both problems. Only units whose enabled manipulators are all Rotate, Slide, Slave, Animation or Storage, with no Lua waiter, are queued, so units with builder arm or aim manipulators stay on the sim thread. When last counted on 26954789, before 11-bone poses were also kept on the sim thread, 37.4M of 92.3M pose updates ran there, from these and any other units the filter keeps back.
+- **Status**: the trial was dropped. A later implementation (`4e71b4325`) is built to avoid both problems. At first only units whose enabled manipulators were all Rotate, Slide, Slave, Animation or Storage, with no Lua waiter, were queued. In that form, counted on 26954789, 37.4M of 92.3M pose updates ran on the sim thread, from units with builder arm or aim manipulators and any others the filter kept back. Since then more of them are queued:
 
-  A trial that queues these units on ticks with no target cut that to 13.4M, but has not shown a wall-time gain and is not merged. `GetBoneWorldTransform` and the pose accessors wait for that unit's job, and any engine call from Lua waits for all of them; not every direct read of `mPose` was audited for this page. When it landed, the x64 core and extended replay sets matched every checksum with it on, headless, as did one x86 replay.
+  - Units with an aim manipulator or a builder arm, on ticks where that has no target (`sim_ParallelPoseQuietAim`). In a trial this cut the 37.4M to 13.4M.
+  - Units with a builder arm that has a target, on ticks where the script function the arm may call is missing or empty (`sim_ParallelPoseBuilderArm`). Of the updates that only the arm kept on the sim thread, that is 58 % in 26943656 and 84 % in 28221755. In every other case the update and its script call run on the sim thread.
+  - On 64-bit builds, units with 11-bone poses (`sim_ParallelPoseBinaryLane`). On x86 they stay on the sim thread, because there the order in which their memory is taken can be observed by the sim.
+
+  Units with an aim manipulator that has a target stay on the sim thread. `GetBoneWorldTransform` and the pose accessors wait for that unit's job, and any engine call from Lua waits for all of them; not every direct read of `mPose` was audited for this page. When the first form landed, the x64 core and extended replay sets matched every checksum with it on, headless, as did one x86 replay.
 
   Replay 26954789 took 7.8 % less wall time in one off/on/on/off test (1307, 1152, 1134, 1173 s), and the two off runs differ by more than that gain. [Switches](../reference/SWITCHES.md) has the details.
 

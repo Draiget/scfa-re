@@ -77,6 +77,14 @@ namespace moho
   );
 #endif
 
+  bool sim_ParallelPoseBuilderArm = true;
+  TConVar<bool> gTConVar_sim_ParallelPoseBuilderArm(
+    "sim_ParallelPoseBuilderArm",
+    "With sim_ParallelPoseQuietAim, a unit whose builder arm has a target is queued too when the unit's script does "
+    "nothing as the arm starts or stops turning (same poses).",
+    &sim_ParallelPoseBuilderArm
+  );
+
   namespace
   {
     // Pose jobs held at once; at this many the stream is finished and started again. A heavy
@@ -230,9 +238,10 @@ namespace moho
     }
 
     // Set by the last CanQueue walk (sim thread only): the unit walked; whether the actor has a
-    // storage manipulator, the one reader of the army economy inputs; its aim manipulators.
+    // storage manipulator, the one reader of the army economy inputs; its aim manipulators; its builder's aim target.
     const Unit* sQueueUnit = nullptr;
     bool sSawStorage = false;
+    moho::math::Vector3f sBuilderAim{};
     std::uint32_t sAimCount = 0;
     SPoseJobAim sAims[kPoseJobMaxAims]{};
 
@@ -265,7 +274,14 @@ namespace moho
         return true;
       }
       if (type == &typeid(CBuilderArmManipulator)) {
-        return static_cast<const CBuilderArmManipulator&>(manipulator).IsPoseJobQuiet(*sQueueUnit);
+        const auto& arm = static_cast<const CBuilderArmManipulator&>(manipulator);
+        if (sim_ParallelPoseBuilderArm && sQueueUnit->AiBuilder != nullptr && !sQueueUnit->IsDead()) {
+          sBuilderAim = sQueueUnit->AiBuilder->BuilderGetAimTarget();
+          if (!(sBuilderAim == moho::math::Vector3f::ZERO)) {
+            return arm.IsPoseJobSilent(*sQueueUnit);
+          }
+        }
+        return arm.IsPoseJobQuiet(*sQueueUnit);
       }
       return IsOwnPoseManipulator(manipulator);
     }
@@ -276,6 +292,7 @@ namespace moho
     {
       sQueueUnit = &unit;
       sSawStorage = false;
+      sBuilderAim = moho::math::Vector3f::ZERO;
 #if SCFA_ARCH_64BIT
       if (!sim_ParallelPoseBinaryLane && unit.AniActor->mPoseInBinaryLane) {
         return false;
@@ -344,6 +361,7 @@ namespace moho
       inputs.mBeingBuilt = unit.IsBeingBuilt();
       inputs.mDead = unit.IsDead();
       inputs.mStunned = unit.mUnitVarDat.mStunTicks != 0;
+      inputs.mBuilderAim = sBuilderAim;
       inputs.mAimCount = sAimCount;
       for (std::uint32_t i = 0; i < sAimCount; ++i) {
         inputs.mAims[i] = sAims[i];
