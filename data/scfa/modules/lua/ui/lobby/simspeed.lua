@@ -63,6 +63,12 @@ function Progress()
     return string.format('step %d of %d', state.step + 1, state.steps)
 end
 
+-- A match waits for this player after a crash: its time runs, and the way back needs the PC's cores.
+local function MatchWaits()
+    local match = rawget(_G, 'FafOnline_RunningMatch') and FafOnline_RunningMatch()
+    return match and match.stage ~= 'ended' and match.stage ~= 'refused' or false
+end
+
 --- Starts the probe when this PC has no fresh curve (none, another build, CPU or number of worker threads, or 30 days
 --- old), or always with `force`. Once a session, unless a game's start or the lobby's map load stopped it. True when
 --- it started.
@@ -71,7 +77,7 @@ function MaybeStart(force)
     if not state or state.running then
         return false
     end
-    if not force and (not state.stale or (startedOnce and state.outcome ~= 'stopped')) then
+    if not force and (not state.stale or (startedOnce and state.outcome ~= 'stopped') or MatchWaits()) then
         return false
     end
     if ScfaSimProbe_Start() then

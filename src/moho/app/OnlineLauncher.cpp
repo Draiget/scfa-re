@@ -4984,6 +4984,9 @@ namespace
   {
     Service& s = TheService();
     const std::optional<LeftMatch> left = LookAtLeftMatch(s);
+    if (left && moho::gStopBackgroundSim != nullptr) {
+      moho::gStopBackgroundSim(); // the sim-speed probe would take the way back's time
+    }
     std::expected<void, std::string> begun;
     if (!left) {
       begun = std::unexpected(std::string("there is no game to return to"));
