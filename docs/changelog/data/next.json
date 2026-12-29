@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-30",
   "previous": "2026.12.006",
-  "commit": "1b61c118d1aaf33d36f3fd08f59b39f90685585f",
+  "commit": "8031c4dfb8745cc836284930cf3cc5a69cd288c7",
   "areas": [
     {
       "name": "Speed",
@@ -574,6 +574,13 @@
           "text": "When you host a game on FAF you can now choose Steam: players who also have Steam running and a build with this feature are connected through it, and everyone else directly as before.",
           "commits": [
             "f664366e2"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Players in Russia can host a game on their own PC even when their router does not open the port by itself, as elsewhere.",
+          "commits": [
+            "8031c4dfb"
           ]
         }
       ]

@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2026-12-30 · up to [`1b61c11`](https://github.com/Draiget/scfa-re/commit/1b61c118d1aaf33d36f3fd08f59b39f90685585f) · changes since [2026.12.006](2026.12.006.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.006...master)
+On master, in no release yet. Last change 2026-12-30 · up to [`8031c4d`](https://github.com/Draiget/scfa-re/commit/8031c4dfb8745cc836284930cf3cc5a69cd288c7) · changes since [2026.12.006](2026.12.006.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.006...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 18 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 31 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 29
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 18 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 31 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 30
 
 ## Speed
 
@@ -91,6 +91,7 @@ On master, in no release yet. Last change 2026-12-30 · up to [`1b61c11`](https:
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> On a game server, groups of gunships are drawn closer to where they really are. <a href="https://github.com/Draiget/scfa-re/commit/973294729" title="Commit 9732947"><img src="badges/commit.svg" alt="commit 9732947" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> In a game with carried players, a pause can be ended again: when any player asks to go on, the game goes on for everyone. [#717](https://github.com/Draiget/scfa-re/pull/717) <a href="https://github.com/Draiget/scfa-re/commit/924973ebe" title="Commit 924973e"><img src="badges/commit.svg" alt="commit 924973e" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Score and Yes now open the score screen right after a match against other players is won or lost. Before, nothing happened when you pressed them within the first seconds, or while other teams were still playing. <a href="https://github.com/Draiget/scfa-re/commit/de7cfadc2" title="Commit de7cfad"><img src="badges/commit.svg" alt="commit de7cfad" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Players in Russia can host a game on their own PC even when their router does not open the port by itself, as elsewhere. <a href="https://github.com/Draiget/scfa-re/commit/8031c4dfb" title="Commit 8031c4d"><img src="badges/commit.svg" alt="commit 8031c4d" height="14" align="absmiddle"></a>
 
 ## Linux, macOS and Android
 
