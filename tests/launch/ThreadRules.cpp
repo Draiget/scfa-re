@@ -512,7 +512,7 @@ namespace
      "gProbe.thread = std::thread(",
      Work::Loader,
      "SetThreadPriority(::GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL) on Windows"},
-    {"src/headless/SimProbeLua.cpp", "mThread = std::thread(", Work::Sim, "no placement call at its start"},
+    {"src/headless/SimSpeedWorker.cpp", "mThread = std::thread(", Work::Sim, "no placement call at its start"},
     {"src/moho/app/UserWorkerPool.cpp",
      "threads.emplace_back(",
      Work::Frame,
