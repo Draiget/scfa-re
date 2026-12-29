@@ -288,7 +288,7 @@ namespace moho
     }
     std::vector<SCarryLobbyPlayer> players = Players();
     const bool enabled = net_CarriedPlayers != 0 || mHostChoice;
-    const bool ownPrograms = net_OwnPrograms != 0;
+    const bool ownPrograms = net_OwnPrograms != 0 || mHostChoiceOwnPrograms;
     if (mPlanned && enabled == mPlannedEnabled && ownPrograms == mPlannedOwnPrograms && players == mPlannedFor) {
       return;
     }
@@ -530,6 +530,10 @@ namespace moho
     constexpr const char* kSetCarriedPlayersHelp =
       "CLobby.SetCarriedPlayers(self, on) - the lobby host's choice of a game in which only the fastest PCs simulate.";
 
+    constexpr const char* kSetOwnProgramsHelp =
+      "CLobby.SetOwnPrograms(self, on) - the lobby host's choice of a game that every PC simulates in a program of its "
+      "own.";
+
     /** `lobby:GetCarryPlan()`: the host's last plan, for the lobby's rows. */
     int GetCarryPlan(
       lua_State* const luaContext
@@ -557,7 +561,20 @@ namespace moho
       return 0;
     }
 
-    /// Registers the two methods with the user script state's `CLobby` when the program starts.
+    /** `lobby:SetOwnPrograms(on)`: the host's game option; other players' games ignore it. */
+    int SetOwnPrograms(
+      lua_State* const luaContext
+    )
+    {
+      LuaPlus::LuaState* const state = luaContext ? luaContext->stateUserData : nullptr;
+      SCR_ExpectExactArgs(state, 2, kSetOwnProgramsHelp);
+      const LuaPlus::LuaObject lobbyObject(LuaPlus::LuaStackObject(state, 1));
+      const CMatchLobby* const lobby = SCR_FromLua_CMatchLobby(lobbyObject, state);
+      lobby->mCarry->SetHostChoiceOwnPrograms(lua_toboolean(state->m_state, 2) != 0);
+      return 0;
+    }
+
+    /// Registers the methods with the user script state's `CLobby` when the program starts.
     struct SCarryLuaMethods
     {
       SCarryLuaMethods()
@@ -577,6 +594,14 @@ namespace moho
           &CScrLuaMetatableFactory<CMatchLobby>::Instance(),
           "CLobby",
           kSetCarriedPlayersHelp
+        );
+        static CScrLuaBinder setOwnPrograms(
+          SCR_UserLuaInitSet(),
+          "SetOwnPrograms",
+          &SetOwnPrograms,
+          &CScrLuaMetatableFactory<CMatchLobby>::Instance(),
+          "CLobby",
+          kSetOwnProgramsHelp
         );
       }
     };

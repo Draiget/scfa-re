@@ -2283,7 +2283,8 @@ do
             end
         end
 
-        --- The host's game tells the engine its option whenever it differs from what this lobby's engine was told.
+        --- The host's game tells the engine its two options, Carried Players and Crash Protection, whenever they differ
+        --- from what this lobby's engine was told.
         local function TellChoice()
             local comm = Lobby()
             if not comm or not Callable(comm.SetCarriedPlayers) or not comm:IsHost() then
@@ -2291,6 +2292,7 @@ do
             end
             local options = gameInfo and gameInfo.GameOptions
             local on = type(options) == 'table' and options.ScfaCarriedPlayers == 'On'
+            local own = type(options) == 'table' and options.ScfaOwnPrograms == 'On'
             -- Not for a game on a server, which simulates itself, or one restored from a save, which goes on as it
             -- was played.
             local restore = ScfaLobbyApi and ScfaLobbyApi.Restore
@@ -2299,11 +2301,15 @@ do
                 asked, restoring = pcall(restore.Active)
             end
             if rawget(_G, 'ServerLobbySession') or (asked and restoring) then
-                on = false
+                on, own = false, false
             end
             if comm.scfaCarryTold ~= on then
                 comm.scfaCarryTold = on
                 comm:SetCarriedPlayers(on)
+            end
+            if comm.scfaOwnProgramsTold ~= own and Callable(comm.SetOwnPrograms) then
+                comm.scfaOwnProgramsTold = own
+                comm:SetOwnPrograms(own)
             end
         end
 

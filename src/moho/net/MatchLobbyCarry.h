@@ -70,6 +70,15 @@ namespace moho
       mHostChoice = on;
     }
 
+    /** The host's game option Crash Protection: every PC simulates in a program of its own, also when nobody is
+     * carried. */
+    void SetHostChoiceOwnPrograms(
+      const bool on
+    ) noexcept
+    {
+      mHostChoiceOwnPrograms = on;
+    }
+
     /// The plan as the lobby's script reads it (`CLobby:GetCarryPlan`): `on`, `active`, `text`, `reason`, `overLinks`
     /// and `players`, by player id: `simulates` with the ids it `carries`, or `carriedBy`.
     [[nodiscard]] LuaPlus::LuaObject PlanToLua(LuaPlus::LuaState* state) const;
@@ -90,7 +99,8 @@ namespace moho
     std::vector<SCarryLobbyPlayer> mPlannedFor;  // the host: what the last plan was made from
     bool mPlannedEnabled = false;
     bool mPlannedOwnPrograms = false;
-    bool mHostChoice = false; // the host: the lobby's game option turned the mode on
+    bool mHostChoice = false;            // the host: the lobby's game option turned the mode on
+    bool mHostChoiceOwnPrograms = false; // the host: the game option Crash Protection, as net_OwnPrograms
     bool mPlanned = false;
     SCarryPlan mPlan;
     /// Link offers of other PCs' simulating programs that came while this game was still in its lobby: (from,

@@ -81,6 +81,7 @@ The player's side: the screen, the launcher, the lobby, replays. UI mods call th
 | [`CLobby:FetchFromPeer`](lua/CLobby.md#clobbyfetchfrompeer) | Gets a map or sim mod that this player gives on the local network (ScfaLanShare_Give); a job for FafLibrary_Job.<br><sub>Arguments: `uid: string`, `asked: table` · Returns: `id: number \| nil`, `why: string`</sub> | 2026.12.006 |
 | [`CLobby:GetCarryPlan`](lua/CLobby.md#clobbygetcarryplan) | Who simulates and who is carried in the game this lobby would launch.<br><sub>Returns: `table`</sub> | 2026.12.005 |
 | [`CLobby:SetCarriedPlayers`](lua/CLobby.md#clobbysetcarriedplayers) | The lobby host's choice of a game in which only the fastest PCs simulate.<br><sub>Arguments: `on: boolean`</sub> | 2026.12.005 |
+| [`CLobby:SetOwnPrograms`](lua/CLobby.md#clobbysetownprograms) | The lobby host's choice of a game that every PC simulates in a program of its own.<br><sub>Arguments: `on`</sub> | next release |
 
 ### CMauiBitmap
 

@@ -3521,7 +3521,7 @@
    "default": "5",
    "startup": "`/con`",
    "applies": "live",
-   "text": "How many seconds of processor time one call into an interface script may take before it is ended with an error that names the file and line, so a script that loops for ever no longer freezes the game. Time spent inside the engine's own functions counts a tenth, the first minute after the start allows six times as long, and each script ended within a minute of another halves the time, down to 1 second. 0 never ends one. Scripts of the simulation are never ended"
+   "text": "How many seconds of processor time one call into an interface script may take before it is ended with an error that names the file and line, so a script that loops for ever no longer freezes the game. Time spent inside the engine's own functions counts a tenth, the first minute after the start and the loading of a game allow six times as long, and each script ended within a minute of another halves the time, down to 1 second. 0 never ends one. Scripts of the simulation and the blueprint files of mods are never ended"
   },
   {
    "names": [
@@ -10311,7 +10311,7 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "next game",
-   "text": "On a simulating PC of a game with carried players: 1, when the game's window crashes, its simulating program goes on and starts a new window, which joins the game again; 0, the program ends with the window. Windows only; not with `net_CarryInProcess 1`, and in a game that travels over the lobby's links (`net_CarryTunnel`) only where the engine makes those links itself (`net_NativeNet`), not behind a launcher's adapter. After three windows in a row that lived under a minute the player leaves the game"
+   "text": "On a simulating PC of a game with carried players: 1, when the game's window crashes, its simulating program goes on and starts a new window, which joins the game again; so does the server of a game this PC hosts from the launcher, once the game runs. 0, the program ends with the window. Windows only; not with `net_CarryInProcess 1`, and in a game that travels over the lobby's links (`net_CarryTunnel`) only where the engine makes those links itself (`net_NativeNet`), not behind a launcher's adapter. After three windows in a row that lived under a minute the player leaves the game"
   },
   {
    "names": [
@@ -10321,7 +10321,7 @@
    "area": "Network",
    "section": "Network transport",
    "default": "0",
-   "startup": "`/con`",
+   "startup": "`/con`; the lobby's option Crash Protection",
    "applies": "next plan",
    "text": "As a lobby's host, or alone against the computer: 1 simulates a game that carries nobody in a program beside each player's window, so the game outlives a crash of the window (`net_KeepSimulating`). Only when every player's game knows it and can simulate, and not behind a launcher's adapter or with cheats or observers; else, and with 0, each game simulates itself as before"
   },
@@ -12241,6 +12241,18 @@
    "startup": "",
    "applies": "",
    "text": "With `--listen`: a lobby before the game, open at most this long. The match's first human player hosts it (the logical host); the server relays the lobby's messages and starts the game when the host's launch passes the match's check, or when the time is up. 0: no lobby, the game starts once the players are in"
+  },
+  {
+   "names": [
+    "--window <process id>"
+   ],
+   "kind": "start-up flag",
+   "area": "Server program",
+   "section": "server",
+   "default": "off",
+   "startup": "",
+   "applies": "",
+   "text": "With `--window-start <file>`, from the game of the player who hosts this server: when that process crashes after the launch, the server goes on and starts a new window by the file (one word a line: the program, then its arguments); when it was closed, or crashed in the lobby, the server ends. Windows"
   },
   {
    "names": [

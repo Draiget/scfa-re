@@ -312,6 +312,7 @@ Interface: the player's side: the screen, the launcher, the lobby, replays. UI m
 | `CLobby:MakeValidPlayerName` | Arguments: `peerId: UILobbyPeerId`, `origName: string` · Returns: `string` |  |
 | `CLobby:SendData` | Arguments: `peerId: UILobbyPeerId`, `data: UILobbyData` |  |
 | [`CLobby:SetCarriedPlayers`](lua/CLobby.md#clobbysetcarriedplayers) | The lobby host's choice of a game in which only the fastest PCs simulate.<br><sub>Arguments: `on: boolean`</sub> | 2026.12.005 |
+| [`CLobby:SetOwnPrograms`](lua/CLobby.md#clobbysetownprograms) | The lobby host's choice of a game that every PC simulates in a program of its own.<br><sub>Arguments: `on`</sub> | next release |
 
 ## CLuaWldUIProvider
 

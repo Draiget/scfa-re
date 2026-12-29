@@ -62,26 +62,13 @@ TEST(
 )
 {
   EXPECT_EQ(
-    Kept(
-      {"/simulate",
-       "m.lua",
-       "/simulatelisten",
-       "[::]:1",
-       "/windowed",
-       "1920",
-       "1080",
-       "/HostGame",
-       "udp",
-       "6112",
-       "me",
-       "my game",
-       "SCMP_009",
-       "/gpgnet",
-       "127.0.0.1:7237",
-       "/nosound",
-       "/savereplay",
-       "gpgnet://x/1/me.SCFAreplay"}
-    ),
+    Kept({"/simulate",  "m.lua",       "/simulatelisten",
+          "[::]:1",     "/windowed",   "1920",
+          "1080",       "/HostGame",   "udp",
+          "6112",       "me",          "my game",
+          "SCMP_009",   "/gpgnet",     "127.0.0.1:7237",
+          "/ownserver", "scmp_009",    "1",
+          "/nosound",   "/savereplay", "gpgnet://x/1/me.SCFAreplay"}),
     (Words{"/windowed", "1920", "1080", "/nosound"})
   );
 }

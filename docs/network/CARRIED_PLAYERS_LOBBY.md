@@ -61,6 +61,16 @@ The plan message comes before the host's launch on the same link, so a player's 
 
 With the lobby's game option Crash Protection, or with `net_OwnPrograms 1`, the host's game also makes a plan when nobody is carried: every PC simulates, each in a program beside its window, as the simulating PCs of a game with carried players do (off by default). It is for the protection [below](#when-the-window-crashes), and works alone against the computer too. The host makes such a plan only when every player's game says that it knows one (a flag in its offer; a game from before it has none and would refuse the plan) and can simulate. A lobby on relayed links needs one thing more of each: that its simulating program can [link to the others itself](#links-of-the-programs-own). Behind a launcher's ICE adapter it can't, and a game with cheats or observers is simulated in the games themselves too.
 
+**What it costs each PC:** about 0.2 processor cores and 500 MB of memory for the second program. Measured on one Windows PC with one player against seven computer players, seven minutes at normal speed, 30 frames a second:
+
+| Part of the game | Second program, cores | Second program, memory | The same game in one program, cores | Its memory |
+|---|---|---|---|---|
+| 1 to 3 minutes | 0.08, 0.09 | 400, 390 MB | 0.21 | 1,280 MB |
+| 3 to 5 minutes | 0.17, 0.19 | 440, 430 MB | 0.34 | 1,410 MB |
+| 5 to 6:40 minutes | 0.28, 0.29 | 520, 500 MB | 0.60 | 1,520 MB |
+
+Two games with the second program and one without; the memory is that at the end of the part. The window doesn't get cheaper by it: it used 0.41 and 0.34 cores over the last five minutes, against 0.39 for the game in one program, because it reads the simulation's views. Its memory was 1,580 and 2,170 MB at the end. The PC's graphics card had other work, so frame times were not compared. Longer and larger games are not measured.
+
 ## What the lobby shows
 
 - **The option.** Carried Players (Off, On) is a game option of the lobby, with the other options of the game. Only the host's choice counts: the host's game passes it to the engine, and the engine makes the plan. Off is the default.
@@ -121,6 +131,7 @@ The simulating program watches the process of its player's window (`src/headless
 - The crashed window writes its crash report but doesn't show the crash dialog, which would hold the new window back until somebody closed it. It shows it when no other window would come.
 - A window that hangs is not noticed, and ending it in the Task Manager ends the game for its player.
 - In a game over the lobby's links the program needs [links of its own](#links-of-the-programs-own) to every player that still simulates, because the lobby's links end with the window's process. When one of them is missing, the program ends too, and its log says which player was reached through the window only. The carried players it played for go on with their second host.
+- A crash while the game still loads counts too: the new window loads it from the beginning, and the others wait as they would have waited for the first.
 - With `net_CarryInProcess 1` the program is the window's own process and ends with it. On Linux and macOS it ends with the window as well: they don't tell a program how another one that isn't its child ended.
 - FAF's client watches the process it started. The new window has no link to it, so it reports no result; the other players' games do.
 
