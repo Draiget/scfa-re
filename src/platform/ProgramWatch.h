@@ -34,6 +34,13 @@ namespace platform::process
     /** The running program's own id, which another program watches it by. */
     [[nodiscard]] static unsigned long OwnId();
 
+    /**
+     * Tells others whether this program ends when the one it watches ends, and asks it of the program with this process
+     * id. Windows only: elsewhere no program runs on without its window, and nobody is told to.
+     */
+    static void SayEndsWithWatched(bool ends);
+    [[nodiscard]] static bool EndsWithWatched(unsigned long id);
+
     ~WatchedProgram();
     WatchedProgram(const WatchedProgram&) = delete;
     WatchedProgram& operator=(const WatchedProgram&) = delete;

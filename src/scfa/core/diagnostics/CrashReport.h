@@ -135,7 +135,8 @@ namespace scfa::diag
   /**
    * Added in our engine implementation (net_KeepSimulating): from `seconds` on, while the program with this process id
    * runs, a crash ends the game without the dialog: that program starts a new window as soon as this process is gone.
-   * The report is written all the same. 0 for the id: the dialog comes again.
+   * The dialog still comes when that program would end as well (WatchedProgram::EndsWithWatched). The report is written
+   * all the same. 0 for the id: the dialog comes again.
    */
   void LeaveCrashDialogOut(unsigned long programId, double seconds = 0.0);
 

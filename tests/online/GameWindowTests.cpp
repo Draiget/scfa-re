@@ -20,11 +20,13 @@
 #include "online/SimulatingProgram.h"
 #include "platform/PlatformDefines.h"
 #include "platform/Process.h"
+#include "platform/ProgramWatch.h"
 #include "update/Utf8Path.h"
 
 namespace
 {
   using scfa::headless::CGameWindow;
+  using platform::process::WatchedProgram;
   using scfa::headless::CWindowRestarts;
   using scfa::online::WindowSeat;
   using scfa::online::WindowStartText;
@@ -318,10 +320,28 @@ TEST_F(
   CGameWindow window(static_cast<unsigned long>(first->Id()), StartFile(0));
   const std::string why = "player 12 was reached through it only";
   EXPECT_EQ(window.Look(why).what, CGameWindow::ENews::None); // while it runs that doesn't matter
+  // The window reads this when it crashes: with nobody to start another one, it shows its crash dialog.
+  EXPECT_TRUE(WatchedProgram::EndsWithWatched(WatchedProgram::OwnId()));
   EndWindow();
   const CGameWindow::SNews news = Next(window, why);
   EXPECT_EQ(news.what, CGameWindow::ENews::Gone);
   EXPECT_NE(news.text.find(why), std::string::npos) << news.text;
+}
+
+TEST_F(
+  GameWindowRuns,
+  AWindowThatGetsAnotherOneIsToldSo
+)
+{
+  EXPECT_FALSE(WatchedProgram::EndsWithWatched(static_cast<unsigned long>(-4))); // no such program
+  const auto first = Window(0);
+  ASSERT_NE(first, nullptr);
+  CGameWindow window(static_cast<unsigned long>(first->Id()), StartFile(0));
+  WatchedProgram::SayEndsWithWatched(true); // as before the last link to a player came up
+  EXPECT_EQ(window.Look().what, CGameWindow::ENews::None);
+  EXPECT_FALSE(WatchedProgram::EndsWithWatched(WatchedProgram::OwnId()));
+  EndWindow();
+  EXPECT_EQ(Next(window).what, CGameWindow::ENews::Gone);
 }
 
 TEST_F(

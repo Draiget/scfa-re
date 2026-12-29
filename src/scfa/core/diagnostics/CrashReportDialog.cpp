@@ -27,6 +27,7 @@
 #include <cwchar>
 #include <iterator>
 
+#include "platform/ProgramWatch.h"
 #include "scfa/core/diagnostics/CrashReport.h"
 
 namespace scfa::diag
@@ -346,13 +347,15 @@ namespace scfa::diag
   namespace
   {
     std::atomic<HANDLE> sProgramThatGoesOn{nullptr}; // never closed: the crash handler may read it at any time
+    std::atomic<unsigned long> sProgramThatGoesOnId{0};
     std::atomic<ULONGLONG> sDialogLeftOutFrom{0};
 
     [[nodiscard]] bool ANewWindowComes()
     {
       const HANDLE program = sProgramThatGoesOn.load();
       return program != nullptr && ::GetTickCount64() >= sDialogLeftOutFrom.load() &&
-        ::WaitForSingleObject(program, 0) == WAIT_TIMEOUT;
+        ::WaitForSingleObject(program, 0) == WAIT_TIMEOUT &&
+        !platform::process::WatchedProgram::EndsWithWatched(sProgramThatGoesOnId.load());
     }
   } // namespace
 
@@ -362,6 +365,7 @@ namespace scfa::diag
   )
   {
     sDialogLeftOutFrom.store(::GetTickCount64() + static_cast<ULONGLONG>(std::max(seconds, 0.0) * 1000.0));
+    sProgramThatGoesOnId.store(programId);
     sProgramThatGoesOn.store(programId != 0 ? ::OpenProcess(SYNCHRONIZE, FALSE, programId) : nullptr);
   }
 

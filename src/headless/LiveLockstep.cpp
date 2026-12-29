@@ -3,6 +3,7 @@
 #include "headless/LiveLockstep.h"
 #include "headless/GameWindow.h"
 #include "platform/EnvNames.h"
+#include "platform/ProgramWatch.h"
 #include "moho/core/ThreadPlacement.h"
 
 #include <print>
@@ -980,6 +981,10 @@ namespace scfa::headless
         if (peer->link) {
           peer->link->Start();
         }
+      }
+      if (tunnelled && live->window) {
+        // A window that crashes while this program loads, before anything looks at it, shows its crash dialog.
+        platform::process::WatchedProgram::SayEndsWithWatched(true);
       }
       live->ticker = std::thread(TickerLoop, raw);
       if (tunnelled) {

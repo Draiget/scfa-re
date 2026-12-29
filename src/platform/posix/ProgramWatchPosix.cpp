@@ -29,6 +29,18 @@ namespace platform::process
     return static_cast<unsigned long>(::getpid());
   }
 
+  void WatchedProgram::SayEndsWithWatched(
+    const bool
+  )
+  {}
+
+  bool WatchedProgram::EndsWithWatched(
+    const unsigned long
+  )
+  {
+    return false;
+  }
+
   struct WatchedProgram::SNative
   {};
 

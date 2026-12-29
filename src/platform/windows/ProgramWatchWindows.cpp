@@ -30,6 +30,14 @@ namespace platform::process
     {
       return what + " (error " + std::to_string(::GetLastError()) + ")";
     }
+
+    // An event is set or not and goes with its program, so a crashed game can ask without waiting for an answer.
+    [[nodiscard]] std::wstring EndsWithWatchedName(
+      const unsigned long id
+    )
+    {
+      return L"Local\\scfa-ends-with-watched-" + std::to_wstring(id);
+    }
   } // namespace
 
   struct WatchedProgram::SNative
@@ -101,6 +109,29 @@ namespace platform::process
   unsigned long WatchedProgram::OwnId()
   {
     return ::GetCurrentProcessId();
+  }
+
+  void WatchedProgram::SayEndsWithWatched(
+    const bool ends
+  )
+  {
+    static const HANDLE event = ::CreateEventW(nullptr, TRUE, FALSE, EndsWithWatchedName(OwnId()).c_str());
+    if (event != nullptr) {
+      (void)(ends ? ::SetEvent(event) : ::ResetEvent(event));
+    }
+  }
+
+  bool WatchedProgram::EndsWithWatched(
+    const unsigned long id
+  )
+  {
+    const HANDLE event = ::OpenEventW(SYNCHRONIZE, FALSE, EndsWithWatchedName(id).c_str());
+    if (event == nullptr) {
+      return false;
+    }
+    const bool ends = ::WaitForSingleObject(event, 0) == WAIT_OBJECT_0;
+    ::CloseHandle(event);
+    return ends;
   }
 
   bool WatchedProgram::Running()

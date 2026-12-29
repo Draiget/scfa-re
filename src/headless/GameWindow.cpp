@@ -72,6 +72,7 @@ namespace scfa::headless
       return {};
     }
     mLookedAt = now;
+    platform::process::WatchedProgram::SayEndsWithWatched(!cantGoOn.empty()); // its crash dialog asks (CrashReport.h)
     if (mWindow->Running()) {
       return {};
     }
