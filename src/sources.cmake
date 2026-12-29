@@ -135,6 +135,7 @@ set(SCFA_ENGINE_SOURCES
   lua/LuaError.cpp
   lua/LuaObject.cpp
   lua/LuaParser.cpp
+  lua/LuaScriptWatch.cpp
   lua/LuaObjectTypeInfo.cpp
   lua/LuaRuntimeTypeInfo.cpp
   lua/LuaStateSerializer.cpp

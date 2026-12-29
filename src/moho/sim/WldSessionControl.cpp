@@ -3,6 +3,7 @@
 #include <mutex>
 
 #include "moho/net/CClientManagerImpl.h"
+#include "lua/LuaScriptWatch.h"
 #include "moho/net/CRejoinFeed.h"
 #include "moho/net/SessionSave.h"
 #include "moho/sim/CWldSessionPrivate.h"
@@ -1318,6 +1319,9 @@ namespace moho
       throw;
     }
 
+    if (session->mState != nullptr) {
+      lua::script_watch::Watch(session->mState->m_state); // ui_ScriptSeconds, in the game with a window
+    }
     gActiveWldSession = session;
     return session;
   }

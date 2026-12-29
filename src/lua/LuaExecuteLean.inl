@@ -94,12 +94,18 @@ template <typename SavePc>
  * (lua_ThreadedDispatch), arranged so the work around each instruction is smaller: - `pc`, `base`.
  * kHookTable (lua_LeanHookTable): the dispatch reads a table that sends every opcode to the hooks while one is set.
  * kResume: the frame runs already, go on at its savedpc. A form of its own, so that the loop stays as it is.
+ * kCheck with kResume, which nothing else combines, is the form for a watched state (LuaScriptWatch.h). It has no
+ * parameter of its own, because the stored profiles know the other forms by their names.
  */
-template <bool kCheck, bool kHookTable, bool kResume = false>
+template <bool kCheckOrWatched, bool kHookTable, bool kResumeOrWatched = false>
 TObject* LuaExecuteLean(
   lua_State* const L
 )
 {
+  constexpr bool kWatched = kCheckOrWatched && kResumeOrWatched;
+  constexpr bool kCheck = kCheckOrWatched && !kWatched;
+  constexpr bool kResume = kResumeOrWatched && !kWatched;
+
   global_State* const G = L->l_G;
   lua_State* const previousActiveThread = G->lstate;
 
@@ -146,6 +152,9 @@ TObject* LuaExecuteLean(
 #undef SCFA_LEAN_HOOK8
   };
 
+  // What the dispatch reads without a hook. A watched state's is a table that another thread can point at lean_hook.
+  void* const* const targets = kWatched ? lua::script_watch::JumpTable(kTargets, &&lean_hook) : kTargets;
+
   LClosure* cl = nullptr;
   void* const* dispatch = kTargets;
   const Instruction* pc = nullptr;
@@ -178,7 +187,7 @@ TObject* LuaExecuteLean(
 #define SCFA_LEAN_RELOAD()                                                                                             \
   do {                                                                                                                 \
     base = L->base;                                                                                                    \
-    dispatch = ((G->hookmask & (kHookMaskLine | kHookMaskCount)) != 0) ? kHookTargets : kTargets;                      \
+    dispatch = ((G->hookmask & (kHookMaskLine | kHookMaskCount)) != 0) ? kHookTargets : targets;                       \
   } while (false)
 
   if constexpr (kResume) {
@@ -203,6 +212,17 @@ retentry: // resuming: the frame is already set up
   SCFA_LEAN_NEXT();
 
 lean_hook: // LuaExecute's line and count hooks, for the instruction just fetched (only while one is set)
+  if constexpr (kWatched) {
+    if (lua::script_watch::detail::gStopWanted.load(std::memory_order_relaxed)) {
+      SCFA_LEAN_SAVEPC();
+      lua::script_watch::Stop(L); // an error, or nothing
+    }
+    if ((G->hookmask & (kHookMaskLine | kHookMaskCount)) == 0) {
+      SCFA_LEAN_RELOAD();
+      ra = base + LuaGetArgA(i);
+      goto* kTargets[LuaGetOpcode(i)];
+    }
+  }
   --G->hookcount;
   if (G->hookcount == 0 || (G->hookmask & kHookMaskLine) != 0) {
     L->ci->savedpc = pc - 1;

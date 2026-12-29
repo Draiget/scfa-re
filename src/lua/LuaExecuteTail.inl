@@ -4,6 +4,7 @@
 // which ends in a jump to the next one's. The interpreter's state is the arguments, so it stays in registers from one
 // handler to the next, and a handler that calls out keeps only what it needs itself. Included by LuaObjectVm.inl after
 // LuaExecuteLean.inl. A line or count hook makes the loop take over (LuaExecuteLean), until this call into Lua ends.
+// A watched state (LuaScriptWatch.h) runs the same functions from a jump table of its own.
 
 #if (SCFA_ARCH_X64 || SCFA_ARCH_ARM64) && __has_cpp_attribute(clang::preserve_none) &&                                 \
   __has_cpp_attribute(clang::musttail)
@@ -74,6 +75,8 @@ SCFA_LEAN_FUNCTION(ShortForLoop);
 SCFA_LEAN_FUNCTION(Hook);
 SCFA_LEAN_FUNCTION(CallEntry);
 SCFA_LEAN_FUNCTION(RetEntry);
+SCFA_LEAN_FUNCTION(WatchedCall);
+SCFA_LEAN_FUNCTION(WatchedStop);
 using LeanTailFunction = decltype(&LeanTailMove);
 
 static constexpr LeanTailFunction kLeanTailTargets[64] = {
@@ -91,7 +94,8 @@ static constexpr LeanTailFunction kLeanTailTargets[64] = {
   &LeanTailDefault,        &LeanTailDefault,       &LeanTailDefault,      &LeanTailDefault,  &LeanTailDefault,
   &LeanTailDefault,        &LeanTailDefault,       &LeanTailDefault,      &LeanTailDefault,
 };
-// Every instruction to the loop: what the dispatch reads while a line or count hook is set.
+// Every instruction to LeanTailHook: what the dispatch reads after each call while a line or count hook is set, and in
+// a watched state, where that function goes on with the watched table. So the other states test nothing more.
 static constexpr LeanTailFunction kLeanTailHookTargets[64] = {
   &LeanTailHook, &LeanTailHook, &LeanTailHook, &LeanTailHook, &LeanTailHook, &LeanTailHook, &LeanTailHook,
   &LeanTailHook, &LeanTailHook, &LeanTailHook, &LeanTailHook, &LeanTailHook, &LeanTailHook, &LeanTailHook,
@@ -104,6 +108,17 @@ static constexpr LeanTailFunction kLeanTailHookTargets[64] = {
   &LeanTailHook, &LeanTailHook, &LeanTailHook, &LeanTailHook, &LeanTailHook, &LeanTailHook, &LeanTailHook,
   &LeanTailHook,
 };
+static constexpr int kHookMaskNotPlain = kHookMaskLine | kHookMaskCount | lua::script_watch::kWatchedBit;
+
+// The watched table's plain form: a call of an engine function is noted for the thread that watches.
+static constexpr auto kLeanTailWatchedTargets = [] {
+  std::array<LeanTailFunction, lua::script_watch::kJumpTableSize> targets{};
+  std::copy_n(kLeanTailTargets, targets.size(), targets.begin());
+  targets[kOpCall] = &LeanTailWatchedCall;
+  targets[kOpTailCall] = &LeanTailWatchedCall;
+  return targets;
+}();
+static const void* gLeanTailWatched = nullptr; // set by LuaExecuteWatched, on the interface's thread
 
 #define SCFA_LEAN_NEXT()                                                                                               \
   do {                                                                                                                 \
@@ -113,7 +128,7 @@ static constexpr LeanTailFunction kLeanTailHookTargets[64] = {
 #define SCFA_LEAN_RELOAD()                                                                                             \
   do {                                                                                                                 \
     base = L->base;                                                                                                    \
-    dispatch = ((L->l_G->hookmask & (kHookMaskLine | kHookMaskCount)) != 0) ? kLeanTailHookTargets : kLeanTailTargets; \
+    dispatch = ((L->l_G->hookmask & kHookMaskNotPlain) != 0) ? kLeanTailHookTargets : kLeanTailTargets;                \
   } while (false)
 #define SCFA_LEAN_SAVEPC() (L->ci->savedpc = pc - 1)
 #define SCFA_LEAN_RB() (base + LuaGetArgB(i))
@@ -127,6 +142,7 @@ static constexpr LeanTailFunction kLeanTailHookTargets[64] = {
   SCFA_LEAN_FUNCTION(name)                                                                                             \
   {                                                                                                                    \
     [[maybe_unused]] constexpr bool kCheck = false;                                                                    \
+    [[maybe_unused]] constexpr bool kWatched = false;                                                                  \
     [[maybe_unused]] const global_State* const G = L->l_G;                                                             \
     [[maybe_unused]] const StkId ra = base + LuaGetArgA(i);
 #define SCFA_LEAN_ALSO(name)
@@ -440,7 +456,9 @@ SCFA_LEAN_SHORT(
   Return
 )
 CallInfo* const caller = L->ci - 1;
-if (L->openupval != nullptr || caller->state != kFrameCalling || L->l_G->hookmask != 0) [[unlikely]] {
+if (
+  L->openupval != nullptr || caller->state != kFrameCalling || (L->l_G->hookmask & ~lua::script_watch::kWatchedBit) != 0
+) [[unlikely]] {
   SCFA_LEAN_SHARED(Return);
 }
 const StkId end = (LuaGetArgB(i) != 0) ? ra + LuaGetArgB(i) - 1 : L->top;
@@ -491,8 +509,48 @@ SCFA_LEAN_FUNCTION(
   Hook
 )
 {
+  if ((L->l_G->hookmask & (kHookMaskLine | kHookMaskCount)) == 0) { // a watched state, back from a call
+    const bool watching = gLeanTailWatched != nullptr && lua::script_watch::Watching(L);
+    if (watching) {
+      lua::script_watch::InEngineFunction(false);
+    }
+    dispatch = watching ? gLeanTailWatched : kLeanTailTargets;
+    [[clang::musttail]] return static_cast<const LeanTailFunction*>(dispatch)[LuaGetOpcode(i)](SCFA_LEAN_ARGS);
+  }
   SCFA_LEAN_SAVEPC();
   return LuaExecuteLean<false, true, true>(L);
+}
+
+/// OP_CALL and OP_TAILCALL of a watched state. LeanTailHook runs after an engine function, but not after a built-in in
+/// place, which is therefore made here.
+SCFA_LEAN_FUNCTION(
+  WatchedCall
+)
+{
+  if (const StkId ra = base + LuaGetArgA(i); ra->tt == LUA_CFUNCTION) {
+    if (LuaGetArgB(i) != 0) {
+      L->top = ra + LuaGetArgB(i);
+    }
+    const int nresults = LuaGetArgC(i) - 1;
+    if (LuaInlineBuiltinCall(L, ra, nresults)) { // lua_FastBuiltins
+      if (nresults >= 0) {
+        L->top = L->ci->top;
+      }
+      SCFA_LEAN_NEXT();
+    }
+    lua::script_watch::InEngineFunction(true);
+  }
+  [[clang::musttail]] return kLeanTailTargets[LuaGetOpcode(i)](SCFA_LEAN_ARGS);
+}
+
+/// Every instruction of a watched state while a script has to end.
+SCFA_LEAN_FUNCTION(
+  WatchedStop
+)
+{
+  SCFA_LEAN_SAVEPC();
+  lua::script_watch::Stop(L); // an error, or nothing
+  [[clang::musttail]] return kLeanTailWatchedTargets[LuaGetOpcode(i)](SCFA_LEAN_ARGS);
 }
 
 /// A fresh call: the call hook sees it before the first instruction.
