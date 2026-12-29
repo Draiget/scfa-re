@@ -372,7 +372,7 @@ bool CDecalBuffer::IsDecalVisibleForArmy(
 bool moho::sim_DecalSettledSkip = true;
 TConVar<bool> gTConVar_sim_DecalSettledSkip(
   "sim_DecalSettledSkip",
-  "64-bit: the per-tick decal walk skips decals that hold every visibility bit a visit can set and whose focus state "
+  "64-bit: the per-tick decal walk skips decals to which a visit can add no visibility bit and whose focus state "
   "matches, until alliances, the army list or the focus army change (same sim).",
   &sim_DecalSettledSkip
 );
@@ -487,7 +487,8 @@ void CDecalBuffer::CleanupTick()
 #if SCFA_ARCH_64BIT
       if (sim_DecalSettledSkip) {
         // Every bit a visit can set: rotating army r (non-civilian, index < 32) sets the bit of each army allied
-        // with it. A decal holding all of them, whose focus state matches, is left as it is by every visit.
+        // with it. A decal holding all of them, or a splat past its first ticks, whose focus state matches, is left
+        // as it is by every visit.
         std::uint32_t reachable = 0u;
         for (std::size_t r = 0; r < armyCount && r < 32u; ++r) {
           const CArmyImpl* const observer = armiesBegin[r];
