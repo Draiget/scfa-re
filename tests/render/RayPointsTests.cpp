@@ -175,6 +175,7 @@ float TracedOcclusion(float3 center, float3 normal, float spin, float distance)
     std::vector<float> depth; // of the whole target
     std::vector<float> light; // of the view's pixels, 1 for the sky
     std::vector<float> high;  // how far above the ground they are, -1 for the sky
+    std::vector<float> gtao;  // GTAO's result (two numbers a pixel, shadowParams[2] says its size), or none
     Constants constants;
     int left = kLeft; // the view's place in the target
     int top = kTop;
@@ -383,6 +384,22 @@ float TracedOcclusion(float3 center, float3 normal, float spin, float distance)
       device->CreateTexture2D(&depthDesc, &depthData, &depth);
       device->CreateShaderResourceView(depth.Get(), nullptr, &depthRead);
 
+      // GTAO's result, of its own size.
+      ComPtr<ID3D11Texture2D> gtao;
+      ComPtr<ID3D11ShaderResourceView> gtaoRead;
+      if (!scene.gtao.empty()) {
+        const auto scale = static_cast<UINT>(constants.shadowParams[2]);
+        D3D11_TEXTURE2D_DESC gtaoDesc = depthDesc;
+        gtaoDesc.Width = (depthDesc.Width + scale - 1U) / scale;
+        gtaoDesc.Height = (depthDesc.Height + scale - 1U) / scale;
+        gtaoDesc.Format = DXGI_FORMAT_R32G32_FLOAT;
+        D3D11_SUBRESOURCE_DATA gtaoData{};
+        gtaoData.pSysMem = scene.gtao.data();
+        gtaoData.SysMemPitch = gtaoDesc.Width * 2U * sizeof(float);
+        device->CreateTexture2D(&gtaoDesc, &gtaoData, &gtao);
+        device->CreateShaderResourceView(gtao.Get(), nullptr, &gtaoRead);
+      }
+
       // The size the renderer asks for, filled with numbers that show where one is read that nothing wrote.
       const std::uint32_t stride = points ? 16U : 8U;
       const std::uint32_t elements = points ? moho::RayPointElements(across * down, step) : across * down * 4U;
@@ -412,6 +429,7 @@ float TracedOcclusion(float3 center, float3 normal, float spin, float distance)
       context->ClearState();
       context->CSSetShader(programs.compute.Get(), nullptr, 0U);
       context->CSSetConstantBuffers(0, 1, bound.GetAddressOf());
+      context->CSSetShaderResources(5, 1, gtaoRead.GetAddressOf());
       context->CSSetShaderResources(6, 1, depthRead.GetAddressOf());
       context->CSSetUnorderedAccessViews(0, 1, termsWrite.GetAddressOf(), nullptr);
       context->Dispatch((across + 7U) / 8U, (down + 7U) / 8U, 1U);
@@ -434,6 +452,7 @@ float TracedOcclusion(float3 center, float3 normal, float spin, float distance)
       context->PSSetShader(programs.pixel.Get(), nullptr, 0U);
       context->PSSetConstantBuffers(0, 1, bound.GetAddressOf());
       context->PSSetShaderResources(0, 1, termsRead.GetAddressOf());
+      context->PSSetShaderResources(5, 1, gtaoRead.GetAddressOf());
       context->Draw(3, 0);
 
       D3D11_TEXTURE2D_DESC readDesc = frameDesc;
@@ -625,6 +644,49 @@ TEST(
       std::printf("hills %.0f, distance %.0f: %d pixels shaded, at most %.8f apart\n", hills, distance, shaded, worst);
       EXPECT_GT(shaded, 100);
       EXPECT_LE(worst, 1.0e-4f);
+    }
+  }
+}
+
+// The same with GTAO's result handed over: at full size every pixel takes its own value of it, at half size the terms
+// do.
+TEST(
+  StandardOcclusion,
+  GivesTheSameLightWithTheBlurInBlocksOverGtao
+)
+{
+  Runner runner;
+  ASSERT_TRUE(runner.ready);
+  for (const int scale : {1, 2}) {
+    Scene scene = MakeScene(6.0f, 1.0f, 6, 4);
+    scene.constants.rayParams[0] = 0.0f;
+    scene.constants.shadowParams[1] = 1.0f;
+    scene.constants.shadowParams[2] = static_cast<float>(scale);
+    scene.constants.shadowParams[3] = 1.0f;
+    scene.constants.kernelOff = scale == 1 ? 1.0f : 0.0f;
+    const int across = (kWidth + scene.left + scale - 1) / scale;
+    const int down = (kHeight + scene.top + scale - 1) / scale;
+    for (int at = 0; at < across * down; ++at) { // another value for each pixel, none of them fully open
+      scene.gtao.push_back((0.35f + 0.6f * static_cast<float>(at * 37 % 101) / 101.0f) / 1.25f);
+      scene.gtao.push_back(0.0f);
+    }
+    const std::vector<float> before = runner.Draw(scene, 2U, 0U, 0U, false, &runner.standard);
+    const std::vector<float> after = runner.Draw(scene, 2U, 0U, 0U, false, &runner.quads);
+    ASSERT_EQ(before.size(), after.size());
+    float worst = 0.0f;
+    float apart = 0.0f; // how far two pixels of one block are from each other
+    int shaded = 0;
+    for (std::size_t pixel = 0; pixel < before.size(); ++pixel) {
+      ASSERT_TRUE(std::isfinite(before[pixel]) && std::isfinite(after[pixel])) << pixel;
+      worst = std::max(worst, std::abs(before[pixel] - after[pixel]));
+      apart = std::max(apart, pixel % 2U == 1U ? std::abs(after[pixel] - after[pixel - 1U]) : 0.0f);
+      shaded += before[pixel] < 0.95f ? 1 : 0;
+    }
+    std::printf("GTAO at 1/%d: %d pixels shaded, at most %.8f apart\n", scale, shaded, worst);
+    EXPECT_GT(shaded, 1000);
+    EXPECT_LE(worst, 1.0e-4f);
+    if (scale == 1) {
+      EXPECT_GT(apart, 0.2f); // each pixel's own value came through the blur
     }
   }
 }
