@@ -2,7 +2,7 @@
 
 # Lua functions this engine adds
 
-261 of the engine's 1505 Lua functions are not in the original game or in FAF's patches to it: mods and FAF's Lua can call them only on scfa-re. A script that must also run on FAF's game checks first, for example `if rawget(_G, 'GetRenderFeatures') then ... end`, or for a method `if unit.SetSelectionBracketPositionOverride then ... end`.
+262 of the engine's 1506 Lua functions are not in the original game or in FAF's patches to it: mods and FAF's Lua can call them only on scfa-re. A script that must also run on FAF's game checks first, for example `if rawget(_G, 'GetRenderFeatures') then ... end`, or for a method `if unit.SetSelectionBracketPositionOverride then ... end`.
 
 *Since* is the first release that has the function; *next release* means it is on master and not in a release yet. The full lists, with the game's own functions: [simulation](lua-sim.md), [interface](lua-interface.md), [both](lua-both.md), [start-up](lua-startup.md).
 
@@ -33,7 +33,7 @@ The game's rules: units, armies, AI. Mods that change gameplay call these.
 |---|---|---|
 | [`UnitWeapon:SetWeaponBusy`](lua/UnitWeapon.md#unitweaponsetweaponbusy) | Arguments: `busy: boolean` | 2026.12.005 |
 
-## Interface (250)
+## Interface (251)
 
 The player's side: the screen, the launcher, the lobby, replays. UI mods call these.
 
@@ -251,6 +251,7 @@ The player's side: the screen, the launcher, the lobby, replays. UI mods call th
 | Function | What it does | Since |
 |---|---|---|
 | [`Griff_Answer`](lua/Griff.md#griff_answer) | griff.lua's answer to the engine's question<br><sub>Arguments: `answer: number`</sub> | 2026.12.004 |
+| [`Griff_Attack`](lua/Griff.md#griff_attack) | What a route along these world places (x and z of each, from where it began to its end under the cursor) attacks: how many of its waypoints are walked, how many targets, whose x, y, z come into targets, and whether an attack-move to its end follows; nothing where it goes as drawn<br><sub>Arguments: `line`, `targets`</sub> | next release |
 | [`Griff_Box`](lua/Griff.md#griff_box) | The selection's units on the screen, for Griff's handle, and the map's view; count 0: nothing is selected<br><sub>Arguments: `count: number`, `middleX: number`, `middleY: number`, `left: number`, `top: number`, `right: number`, `bottom: number`, `viewLeft: number`, `viewTop: number`, `viewRight: number`, `viewBottom: number`</sub> | 2026.12.004 |
 | [`Griff_Draft`](lua/Griff.md#griff_draft) | Griff's draft opens with this building, or takes it for its next plans<br><sub>Arguments: `blueprintId: string`</sub> | 2026.12.004 |
 | [`Griff_DraftEnd`](lua/Griff.md#griff_draftend) | Griff's empty draft ends, as an order mode is armed | 2026.12.004 |
