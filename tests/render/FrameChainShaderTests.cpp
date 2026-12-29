@@ -4,7 +4,8 @@
 // (WARP) once as it was and once as the switch makes it, over the same made-up frame, and the two pictures are
 // compared. ren_SkySimRows, ren_CloudsSkipEmpty, ren_CloudsQuads, ren_AtmospherePack, ren_AtmosphereQuads,
 // ren_AtmosphereSunTiles, ren_HdrUiCut, ren_HdrUiRect, ren_OutputDirect, ren_TaaTiles, ren_WeatherSurfaceTiles,
-// ren_WeatherSnowQuads, ren_GrassCullView, ren_GrassCarpetFar, ren_GrassDecalCopies, ren_GrassFrameDirect.
+// ren_WeatherSnowQuads, ren_GrassCullView, ren_GrassCarpetFar, ren_GrassDecalCopies, ren_GrassFrameDirect,
+// ren_ShadingRate.
 
 #define NOMINMAX
 #include <d3d11.h>
@@ -14,6 +15,7 @@
 #include <DirectXPackedVector.h>
 
 #include <algorithm>
+#include <bit>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
@@ -23,6 +25,7 @@
 #include <sstream>
 #include <string>
 #include <tuple>
+#include <utility>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -34,6 +37,7 @@
 #include "moho/render/FxaaShader.h"
 #include "moho/render/PostShader.h"
 #include "moho/render/QuadShare.h"
+#include "moho/render/ShadingRateShader.h"
 #include "moho/render/SkyRows.h"
 #include "moho/render/SkySimShader.h"
 #include "moho/render/TemporalAAShader.h"
@@ -1762,6 +1766,138 @@ TEST(
         EXPECT_EQ(changed, 0);
       }
     }
+  }
+}
+
+// Which tiles ren_ShadingRate shades coarsely: those that show ground whole under snow alone. Not steep land, not the
+// strip at the water, not where a hole reaches down to it, and nothing beyond the map or in the sky.
+TEST(
+  FrameChainShaderTests,
+  OnlyGroundWholeUnderSnowIsShadedCoarsely
+)
+{
+  ASSERT_NE(TheGpu().device, nullptr);
+  using namespace DirectX;
+  constexpr float kFar = 90.0f;
+  constexpr int kSnowMap = 512;
+  constexpr float kWaves = 4.0f; // up to here the waves keep the shore bare
+  const Camera now(0.4f);
+  XMFLOAT4X4 rows{};
+  XMStoreFloat4x4(&rows, now.viewProjection);
+
+  // Where in the world a pixel of the view lies.
+  const auto worldAt = [&](const float x, const float y) {
+    XMFLOAT3 along{};
+    XMStoreFloat3(
+      &along,
+      XMVector3TransformCoord(XMVectorSet(x / kWidth * 2.0f - 1.0f, 1.0f - y / kHeight * 2.0f, 0.5f, 1.0f), now.inverse)
+    );
+    const float grow = kFar / (along.x * rows.m[0][3] + along.y * rows.m[1][3] + along.z * rows.m[2][3]);
+    return XMFLOAT3{kEye[0] + along.x * grow, kEye[1] + along.y * grow, kEye[2] + along.z * grow};
+  };
+  const auto land = [](const float low, const float rise) {
+    std::vector<std::uint16_t> heights(static_cast<std::size_t>(kSnowMap * kSnowMap));
+    for (std::size_t i = 0; i < heights.size(); ++i) {
+      heights[i] = static_cast<std::uint16_t>((low + rise * static_cast<float>(i % kSnowMap)) * 128.0f);
+    }
+    return heights;
+  };
+
+  // `side`: pixels a side of a tile; `shrink`: history pixels a drawn pixel (ren_RenderScale).
+  for (const auto& [side, shrink] : {std::pair{16, 1}, std::pair{8, 1}, std::pair{16, 2}}) {
+    const int tilesX = (kLeft + kWidth / shrink + side - 1) / side;
+    const int tilesY = (kTop + kHeight / shrink + side - 1) / side;
+    const std::uint32_t rowWords = static_cast<std::uint32_t>(tilesX + 3) / 4U;
+    const auto rates = [&](
+                         const std::vector<std::uint16_t>& snowed,
+                         const std::vector<float>& distances,
+                         const float map = kSnowMap,
+                         const float rate = 10.0f
+                       ) {
+      const Buffer distance = TheGpu().MakeBuffer(4U, distances.size(), distances.data());
+      const Buffer heights = TheGpu().MakeBuffer(4U, snowed.size() / 2U, snowed.data());
+      const Buffer out = TheGpu().MakeBuffer(4U, static_cast<std::size_t>(rowWords) * static_cast<std::size_t>(tilesY));
+      Bindings bindings;
+      std::vector<float>& c = bindings.constants;
+      Append(c, now.inverse);
+      Append(c, {rows.m[0][3], rows.m[1][3], rows.m[2][3], rows.m[3][3]});
+      Append(c, {kEye[0], kEye[1], kEye[2], rate});
+      Append(c, {kWidth, kHeight, kWidth - 1.0f, kHeight - 1.0f});
+      Append(c, {kLeft, kTop, static_cast<float>(kWidth / shrink), static_cast<float>(kHeight / shrink)});
+      Append(c, {kWaves, map, map, 0.0f});
+      Append(
+        c,
+        {std::bit_cast<float>(static_cast<std::uint32_t>(tilesX)),
+         std::bit_cast<float>(static_cast<std::uint32_t>(tilesY)),
+         std::bit_cast<float>(rowWords),
+         std::bit_cast<float>(static_cast<std::uint32_t>(side))}
+      );
+      bindings.reads[0] = distance.read.Get();
+      bindings.reads[1] = heights.read.Get();
+      bindings.writes[0] = out.write.Get();
+      TheGpu().Dispatch(moho::kShadingRateShaderSource, "ShadingRateCS", bindings, static_cast<int>(rowWords), tilesY);
+      std::vector<int> tiles;
+      for (const std::uint32_t word : TheGpu().Read<std::uint32_t>(out)) {
+        for (int i = 0; i < 4; ++i) {
+          tiles.push_back(static_cast<int>((word >> (i * 8)) & 0xFFU));
+        }
+      }
+      return tiles;
+    };
+    const auto place = [&](const int x, const int y) {
+      return static_cast<std::size_t>(y) * rowWords * 4U + static_cast<std::size_t>(x);
+    };
+    const auto coarse = [&](const std::vector<int>& tiles, const int rate = 10) {
+      int count = 0;
+      for (int y = 0; y < tilesY; ++y) {
+        for (int x = 0; x < tilesX; ++x) {
+          count += tiles[place(x, y)] == rate ? 1 : 0;
+        }
+      }
+      return count;
+    };
+
+    const std::vector<float> flat(static_cast<std::size_t>(kWidth * kHeight), kFar);
+    const int all = tilesX * tilesY;
+    EXPECT_EQ(coarse(rates(land(10.0f, 0.0f), flat)), all) << side << " " << shrink;
+    EXPECT_EQ(coarse(rates(land(10.0f, 0.0f), flat, kSnowMap, 5.0f), 5), all);
+    EXPECT_EQ(coarse(rates(land(10.0f, 0.4f), flat)), all);
+    EXPECT_EQ(coarse(rates(land(10.0f, 0.45f), flat)), 0) << "steep";
+    EXPECT_EQ(coarse(rates(land(3.0f, 0.0f), flat)), 0) << "at the water";
+    EXPECT_EQ(coarse(rates(land(10.0f, 0.0f), flat, 8.0f)), 0) << "beyond the map";
+    EXPECT_EQ(coarse(rates(land(10.0f, 0.0f), std::vector<float>(flat.size(), 2.0e6f))), 0) << "the sky";
+    EXPECT_EQ(coarse(rates(land(10.0f, 0.0f), std::vector<float>(flat.size(), 0.0f))), 0) << "nothing known";
+
+    // A hole keeps the tiles that show it fine, and those alone.
+    const int holeX = tilesX / 2;
+    const int holeY = tilesY / 2;
+    const XMFLOAT3 shown = worldAt(
+      ((static_cast<float>(holeX) + 0.5f) * static_cast<float>(side) - kLeft) * static_cast<float>(shrink),
+      ((static_cast<float>(holeY) + 0.5f) * static_cast<float>(side) - kTop) * static_cast<float>(shrink)
+    );
+    std::vector<std::uint16_t> holed = land(10.0f, 0.0f);
+    for (int z = -3; z <= 3; ++z) {
+      for (int x = -3; x <= 3; ++x) {
+        holed[static_cast<std::size_t>((static_cast<int>(shown.z) + z) * kSnowMap + static_cast<int>(shown.x) + x)] =
+          256U;
+      }
+    }
+    const std::vector<int> round = rates(holed, flat);
+    EXPECT_EQ(round[place(holeX, holeY)], 0) << side << " " << shrink;
+    EXPECT_GT(coarse(round), all / 2);
+
+    // One tile shows the sky: that one stays fine, its neighbours don't.
+    std::vector<float> gap = flat;
+    for (int y = 0; y < side * shrink; ++y) {
+      for (int x = 0; x < side * shrink; ++x) {
+        gap[static_cast<std::size_t>(
+          ((holeY * side - kTop) * shrink + y) * kWidth + (holeX * side - kLeft) * shrink + x
+        )] = 2.0e6f;
+      }
+    }
+    const std::vector<int> part = rates(land(10.0f, 0.0f), gap);
+    EXPECT_EQ(part[place(holeX, holeY)], 0);
+    EXPECT_EQ(coarse(part), all - 1);
   }
 }
 

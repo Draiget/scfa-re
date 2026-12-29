@@ -1038,6 +1038,7 @@ set(SCFA_ENGINE_SOURCES
   moho/render/GroundInterface.cpp
   moho/render/HiddenUnits.cpp
   moho/render/DynamicLights.cpp
+  moho/render/ShadingRate.cpp
   moho/render/TemporalAA.cpp
   moho/render/FrameLimiter.cpp
   moho/render/Backdrop.cpp

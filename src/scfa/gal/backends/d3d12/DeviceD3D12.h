@@ -185,6 +185,9 @@ namespace scfa::gal
     std::shared_ptr<GpuProgram> CreateGpuProgram(const GpuProgramDesc& desc) override;
     void DrawGpuProgram(const GpuDrawCall& call) override;
     void DispatchGpuProgram(const GpuDispatch& dispatch) override;
+    [[nodiscard]] std::uint32_t GetShadingRateTile() const override;
+    void SetShadingRates(GpuBuffer* rates, std::uint32_t tilesX, std::uint32_t tilesY, std::uint32_t rowBytes) override;
+    void SetCoarseShading(bool on) override;
     void BeginProfileRegion(std::uint32_t region) override;
     void EndProfileRegion(std::uint32_t region) override;
     bool ReadGpuBuffer(GpuBuffer& buffer, std::uint32_t firstElement, std::uint32_t count, void* out) override;
@@ -368,6 +371,8 @@ namespace scfa::gal
 
     // ---- ray tracing (RayTracingD3D12.cpp) -------------------------------------
     /** Checks for DXR 1.1 and shader model 6.5 (before the root signature, which then gains the scene). */
+    void CreateShadingRates();
+    void ReleaseShadingRates() noexcept;
     void CreateRayTracing();
     void ReleaseRayTracing() noexcept;
     [[nodiscard]] bool EnsureRayScratch(std::uint64_t bytes);
@@ -588,6 +593,16 @@ namespace scfa::gal
       std::uint64_t serial = 0U;
       RayRange range;
     };
+    // Added in our engine implementation: how coarsely the tiles of the target shade (SetShadingRates).
+    Microsoft::WRL::ComPtr<ID3D12GraphicsCommandList5> mRealList5;
+    d3d12::TrackedResource mRateImage;
+    std::uint32_t mRateImageX = 0U;
+    std::uint32_t mRateImageY = 0U;
+    std::uint32_t mRateTile = 0U;
+    bool mLargeRates = false; ///< blocks of 4x4 too
+    bool mRatesReady = false;
+    bool mCoarseShading = false;
+
     bool mRayQuery = false;
     Microsoft::WRL::ComPtr<ID3D12Device5> mDevice5;
     Microsoft::WRL::ComPtr<ID3D12GraphicsCommandList4> mRealList4;

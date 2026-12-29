@@ -85,6 +85,17 @@ namespace moho
       return mClock.Snow() * 0.155f;
     }
 
+    /** Where the snow covers the ground whole, but for steep land (WeatherSnowCoverAt). */
+    struct SnowedGround
+    {
+      scfa::gal::GpuBuffer* heights = nullptr; ///< the map's heights, two 16-bit samples a word; null: nowhere
+      std::int32_t width = 0;
+      std::int32_t height = 0;
+      float from = 0.0f; ///< how high over the strip the waves keep bare, world units
+    };
+    /** As the last frame drew it on `device`. */
+    [[nodiscard]] SnowedGround GroundUnderSnow(const scfa::gal::Device& device) const;
+
     /**
      * The snow on the ground (WeatherSnow.h), on the terrain mesh. Call it after the opaque meshes and before the
      * passes that light or shade the frame (ambient occlusion, dynamic lights, cloud shadows), so they fall on the
@@ -162,6 +173,7 @@ namespace moho
     alignas(16) std::uint8_t mLastSurface[608]{}; // this frame's surface constants, for RenderWaterRain
     bool mLastSurfaceValid = false;
     bool mGroundSnowDrawn = false; // this frame's ground snow pass drew, so RenderSurface leaves the ground to it
+    bool mGroundSnowed = false;    // the last view drew that pass (GroundUnderSnow)
     std::shared_ptr<scfa::gal::GpuBuffer> mHeights;
     std::shared_ptr<scfa::gal::GpuProgram> mFieldInfoProgram;
     std::shared_ptr<scfa::gal::GpuBuffer> mFieldInfo; // slope and hollowness per 2 units (WeatherShader.h FieldInfoCS)

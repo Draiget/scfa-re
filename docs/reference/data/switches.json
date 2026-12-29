@@ -4245,6 +4245,19 @@
   },
   {
    "names": [
+    "ren_ShadingRate"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "4",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "Direct3D 12 with `ren_Taa`, on graphics cards that shade by a picture of rates (variable-rate shading tier 2: GeForce RTX 20 and GTX 16 on, Radeon RX 6000 on; the log says \"coarser shading by tiles\"): ground that lies whole under snow, which hides all but a seventh of it, works out its layers, shadows and decals once for a block of pixels: 4 for blocks of 4x4 (2x2 where the card has no larger), 2 for 2x2, 0 for every pixel. A compute pass finds the tiles of 16x16 pixels (8x8 on some cards) that show such ground alone, from the map's heights: not on steep land, not in the strip at the water that stays bare, and only once the snow is nearly complete. The ground's normals, which give the snow its relief, the snow itself, edges, depth and everything that stands on the ground stay as fine as before. `ren_ShadingRateReport` logs how many tiles shade how",
+   "group": "Renderer and graphics card"
+  },
+  {
+   "names": [
     "ren_OutputDirect"
    ],
    "kind": "console variable",

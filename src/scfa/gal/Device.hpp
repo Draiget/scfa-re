@@ -382,6 +382,15 @@ namespace scfa::gal
     virtual void DrawGpuProgram(const GpuDrawCall& call);
     /** One compute dispatch (GpuDrivenFeature::kGpuFeatureCompute); no-op here. */
     virtual void DispatchGpuProgram(const GpuDispatch& dispatch);
+    /** Pixels a side of the tiles `SetShadingRates` works in (GpuDrivenFeature::kGpuFeatureShadingRates); 0 here. */
+    [[nodiscard]] virtual std::uint32_t GetShadingRateTile() const;
+    /**
+     * Takes how coarsely each tile of the target shades: one byte a tile, rows `rowBytes` (a multiple of 256) apart,
+     * 0 every pixel, 5 blocks of 2x2, 10 of 4x4 (kGpuFeatureLargeShadingRates). Null forgets them.
+     */
+    virtual void SetShadingRates(GpuBuffer* rates, std::uint32_t tilesX, std::uint32_t tilesY, std::uint32_t rowBytes);
+    /** Whether the draws from here on shade as coarsely as the last `SetShadingRates` says. */
+    virtual void SetCoarseShading(bool on);
     /**
      * Brackets one `RenderProfiler` region with GPU timestamps (GpuDrivenFeature::kGpuFeatureTimestamps); the backend
      * reports the times back to `RenderProfiler::AddGpuTime`. No-ops here.

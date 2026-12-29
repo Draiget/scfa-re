@@ -20,6 +20,7 @@
 #include "moho/render/PostRenderer.h"
 #include "moho/render/EffectCover.h"
 #include "moho/render/HdrRenderer.h"
+#include "moho/render/ShadingRate.h"
 #include "moho/render/ScreenCover.h"
 #include "moho/render/RenderScale.h"
 #include "moho/render/SmaaRenderer.h"
@@ -1874,6 +1875,7 @@ void moho::WRenViewport::RenderWorldView(
   // Added in our engine implementation (ren_Taa): the world passes of the first view draw with the camera
   // moved by this frame's sub-pixel offset; the view's overlay below draws with the unmoved one.
   moho::GeomCamera3* const unjitteredCamera = mCam;
+  moho::ShadingRate::Get().Drop(); // ren_ShadingRate: another view's tiles aren't this one's
   if (
     moho::TemporalAA& taa = moho::TemporalAA::Get();
     worldView == begin && !RenderAdditionsDisabled() && !taa.PreviewRender() && taa.IsActive()

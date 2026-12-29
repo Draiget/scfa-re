@@ -566,6 +566,7 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
     }
     mIndexBuffer.reset();
     mSwapChains.clear();
+    ReleaseShadingRates();
     ReleaseRayTracing();
     mReleaser.Stop();
     mGarbage.clear();
@@ -1148,6 +1149,7 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
 
     CreateDevice();
     CreateQueueAndFrames();
+    CreateShadingRates();
     CreateRayTracing();
     CreateRootSignature();
     mPipelineCache.Open(mDevice.Get(), effects::ShaderCacheDirectory());
@@ -1155,6 +1157,9 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
     CreateSwapChains(*context);
     CreateBuiltInPipelines();
     CreateGpuDrivenObjects();
+    if (mRateTile != 0U && (mGpuFeatures & kGpuFeatureCompute) != 0U) {
+      mGpuFeatures |= kGpuFeatureShadingRates | (mLargeRates ? kGpuFeatureLargeShadingRates : 0U);
+    }
     if (mRayQuery) {
       // An empty scene, so every effect draw has one to bind until the renderer hands its own.
       mGpuFeatures |= kGpuFeatureRayQuery;
@@ -1305,6 +1310,9 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
     mList->SetGraphicsRootSignature(mRootSignature.Get());
     mTargetsDirty = true;
     mFrameStateDirty = true;
+    if (mCoarseShading) {
+      mList->RSSetShadingRateImage(mRateImage.resource.Get()); // a new list shades every pixel until told
+    }
   }
 
   void DeviceD3D12::CheckDeviceHresult(

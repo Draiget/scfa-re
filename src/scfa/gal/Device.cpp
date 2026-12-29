@@ -407,6 +407,24 @@ namespace scfa::gal
   )
   {}
 
+  std::uint32_t Device::GetShadingRateTile() const
+  {
+    return 0U;
+  }
+
+  void Device::SetShadingRates(
+    GpuBuffer*,
+    std::uint32_t,
+    std::uint32_t,
+    std::uint32_t
+  )
+  {}
+
+  void Device::SetCoarseShading(
+    bool
+  )
+  {}
+
   void Device::BeginProfileRegion(
     std::uint32_t
   )

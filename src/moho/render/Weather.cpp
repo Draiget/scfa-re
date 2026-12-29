@@ -727,12 +727,30 @@ namespace moho
     return true;
   }
 
+  Weather::SnowedGround Weather::GroundUnderSnow(
+    const scfa::gal::Device& device
+  ) const
+  {
+    SnowedGround under{};
+    // Below this much snow there are gaps on level ground.
+    if (!mGroundSnowed || mDevice != &device || mHeights == nullptr || mClock.Snow() < 0.95f) {
+      return under;
+    }
+    IWldTerrainRes* const terrain = REN_GetTerrainRes();
+    under.heights = mHeights.get();
+    under.width = mFieldWidth;
+    under.height = mFieldHeight;
+    under.from = terrain != nullptr && terrain->IsWaterEnabled() ? terrain->GetWaterElevation() + 1.3f : -1.0e9f;
+    return under;
+  }
+
   void Weather::RenderGroundSnow(
     const GeomCamera3& camera,
     TerrainCommon& terrainMesh
   )
   {
     mGroundSnowDrawn = false;
+    mGroundSnowed = false;
     if (!mSupported || mClock.Snow() <= 0.0f || !gSnowGroundBuilt) {
       return;
     }
@@ -764,6 +782,7 @@ namespace moho
       {fa::string(quads ? "TWeatherSnowLean" : "TWeatherSnow"), camera.projection, camera.view}
     );
     mGroundSnowDrawn = true;
+    mGroundSnowed = true;
   }
 
   void Weather::RenderSurface(

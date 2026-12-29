@@ -59,6 +59,11 @@ namespace scfa::gal
     /** `GetTexture2D` may run on any thread: it decodes through the image codec, not the device (added in our engine
      *  implementation, ui_TexturePrefetch). */
     kGpuFeatureThreadedImageDecode = 1U << 7U,
+    /// Added in our engine implementation: `SetShadingRates`, `SetCoarseShading` (a picture of how many pixels each
+    /// tile of the target shades at once).
+    kGpuFeatureShadingRates = 1U << 8U,
+    /// The same with one colour for a block of 4x4 pixels; else 2x2 is the largest.
+    kGpuFeatureLargeShadingRates = 1U << 9U,
   };
 
   /**
