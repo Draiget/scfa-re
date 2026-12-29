@@ -19,7 +19,7 @@ A player-hosted game runs the whole simulation on the host player's machine, so 
 
 ### Hosting on your own PC
 
-In the launcher's Create game window, "On my PC" (shown when a master server answers, the game was built with server mode and the server program is beside it, which it is not in the Windows x86 package, nor on Android) hosts a game this way (`src/online/HostedGame.cpp`, `FafOnline_HostServerGame`):
+In the launcher's Host game window, "On my PC" (shown when a master server answers, the game was built with server mode and the server program is beside it, which it is not in the Windows x86 package, nor on Android) hosts a game this way (`src/online/HostedGame.cpp`, `FafOnline_HostServerGame`):
 
 1. The game writes a match file into its data folder (`hosted/match.lua`): the host in seat 1 with a host's powers in the lobby (`MatchLobbyControl = 'player'`), one open seat per other player, each with its own random token.
 2. It asks the router to forward UDP port 27300 to this PC (`src/online/PortMapping.cpp`, on libplum: PCP, which includes NAT-PMP, then UPnP-IGD). It then starts `server_x64.exe` (`server` on Linux) from its own folder as a child process, on the game files it has loaded, which are FAF's usual ones (on another featured mod's the game goes to them first), listening on UDP port 27300 over IPv4 and IPv6. The server's output goes to `hosted/server.out`. Closing the game ends the server.
@@ -48,6 +48,20 @@ Players reach the host's PC in one of two ways: the router forwards UDP port 273
 | `unknown` | nothing answered |
 
 The host's game joins its server once this is known, and stays 5 seconds longer on a warning so it can be read. A router that takes only permanent UPnP leases gets one; the game removes it when hosting ends, but a game that crashes leaves it on the router until the router restarts or the port is mapped again.
+
+#### A match with a server of your own
+
+`scfa play dev server` starts a match at once in which a server on the same computer runs the simulation, against computer players: to try a change in the server, or to look at what a player gets from one. The game's option `/ownserver <map> <AIs>` does it ([SWITCHES.md](../reference/SWITCHES.md)). It uses the same class as "On my PC" (`src/online/HostedGame.cpp`), with these differences:
+
+| | "On my PC" | `/ownserver` |
+|---|---|---|
+| Who can join | players whom the master server's list brings | this game alone: the server listens on 127.0.0.1 |
+| Port | UDP 27300 | one that the system chooses, so two such games can run at once |
+| Before the match | a lobby | nothing: the match starts when the game has joined |
+| Needs | a FAF sign-in and a master server that answers | neither |
+| Seats | open ones for other players | one, and up to 15 computer players. Without one the match has no winner and goes on until you leave |
+
+The server's match, output and recording are in a folder of the system's temporary files, which the game's log names (`OWNSERVER:`); the next such game removes those older than a day. The window stays black until the server has loaded the map, about ten seconds with the files on a fast disk. The server ends with the game, also when the game crashes: Windows and Linux see to it, and on macOS the server watches the game itself (`--parent`).
 
 #### Meeting through both routers
 
@@ -79,7 +93,7 @@ When no way opens within 15 seconds, the joining player reads that the host's PC
 
 A room is where players gather before their game has a server. It lives on a room server, a master server that also chooses which operator's machines take a game ([MASTER_LINK.md](MASTER_LINK.md)). The launcher follows one when it knows its address: the first line of `room-server.txt` in the game's data folder, or the environment variable `SCFA_ONLINE_ROOMS`. The builds name none yet, so without that file the launcher shows nothing of rooms.
 
-- **Making one:** "Room" in the Create game window, with the map, the number of players, a region that has servers now and, if wanted, a join code. The room has the game version of its owner, and only players with the same one can join.
+- **Making one:** "Room" in the Host game window, with the map, the number of players, a region that has servers now and, if wanted, a join code. The room has the game version of its owner, and only players with the same one can join.
 - **Joining one:** rooms stand in the games list beside the other server games.
 - **In the room:** its window shows who is there and who is ready. The owner starts the game when everyone is. When no server can take it yet, the window says why and the room stays open.
 - **To the game:** the room server gives each player their own join line, and the launcher connects with it by itself (`src/online/MasterRooms.cpp`, `PollRoom` in `src/moho/app/OnlineLauncher.cpp`). When that fails, "Join again" uses the same line.

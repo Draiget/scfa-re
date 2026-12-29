@@ -11,6 +11,7 @@
 scfa_flags(every FLAGS --dry-run --quiet --verbose --help -h)
 scfa_flags(build play debug perf test package FLAGS --target=<system>)
 scfa_flags(play package FLAGS --processor=<row>)
+scfa_flags(play FLAGS --map=<map> --ais=<number>)
 scfa_flags(package FLAGS --version=<tag> --fa-lua=<folder> --list)
 scfa_flags(build FLAGS --configure)
 scfa_flags(test FLAGS --rerun-failed --no-cpp --plan --all --from=<point> --to=<point> --around=<point> --for=<length>)

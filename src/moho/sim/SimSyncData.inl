@@ -712,14 +712,6 @@ void moho::SIM_PrepareLuaState(
   if (rules == nullptr || !sim_PrepareLuaStateEarly || SIM_EmbeddedRuns()) {
     return;
   }
-#if SCFA_ARCH_64BIT
-  // The list is empty until a sim frees a formation or projectile; one a previous game in this
-  // process left has the state built on the sim thread, as before.
-  if (!SimBlockLane::FreeBlocks().empty()) {
-    return;
-  }
-#endif
-
   PreparedSimLuaState& prepared = Prepared();
   const std::lock_guard<std::mutex> guard(prepared.lock);
   DiscardPreparedLocked(prepared);
@@ -802,6 +794,12 @@ Sim::Sim(
   , mSyncArmy(-1)
   , mDidSync(false)
 {
+#if SCFA_ARCH_64BIT
+  // Every game starts with an empty list, whatever this process played before. A keyframe being loaded has set it.
+  if (!gSimKeyframeRestoring.load()) {
+    SimBlockLane::SetFreeNumbers({});
+  }
+#endif
   mSyncReserveUnused = 0;
   mSyncSizes = SSyncSizes{};
   mContext.Reset();

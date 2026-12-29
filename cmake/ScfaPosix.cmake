@@ -107,7 +107,7 @@ add_test(NAME linux_toolchain COMMAND scfa-linux-toolchain-check)
 # and only in a build without the client, which then leaves scfa_online out.
 option(SCFA_FETCH_DEPENDENCIES "Fetch and patch dependencies/ at configure time" ON)
 if(SCFA_FETCH_DEPENDENCIES)
-  set(SCFA_DEPENDENCIES_ONLY zlib monocypher zstd googletest mbedtls libplum)
+  set(SCFA_DEPENDENCIES_ONLY zlib monocypher zstd googletest mbedtls libplum xz)
   include(ScfaDependencies)
 endif()
 # zlib, with the Windows builds' source list.
@@ -334,6 +334,10 @@ if(TARGET scfa_mbedtls OR EXISTS "${SCFA_DEPENDENCIES_DIR}/mbedtls/library/ssl_t
   add_subdirectory("${PROJECT_SOURCE_DIR}/src/online" "${CMAKE_BINARY_DIR}/online" EXCLUDE_FROM_ALL)
   # What the launcher and scfa-re-setup share (issue #648), and scfa-re-setup itself.
   add_subdirectory("${PROJECT_SOURCE_DIR}/src/update" "${CMAKE_BINARY_DIR}/update" EXCLUDE_FROM_ALL)
+  # Forged Alliance's files from Steam, for scfa-re-setup and the Android app (issue #1355).
+  if(NOT TARGET scfa_steampipe) # the Android client adds it for its import library (ScfaPosixClient.cmake)
+    add_subdirectory("${PROJECT_SOURCE_DIR}/src/steampipe" "${CMAKE_BINARY_DIR}/steampipe" EXCLUDE_FROM_ALL)
+  endif()
   add_subdirectory("${PROJECT_SOURCE_DIR}/tools/setup" "${CMAKE_BINARY_DIR}/setup")
   add_subdirectory("${PROJECT_SOURCE_DIR}/tools/release-sign" "${CMAKE_BINARY_DIR}/release-sign")
   add_executable(scfa_online_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/online/OnlineTests.cpp"
@@ -694,10 +698,18 @@ add_test(NAME allied_range_rings COMMAND scfa_allied_range_rings_tests)
 add_executable(scfa_default_skeleton_archive_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/DefaultSkeletonArchiveTests.cpp")
 target_link_libraries(scfa_default_skeleton_archive_tests PRIVATE scfa_sim gtest_main)
 add_test(NAME default_skeleton_archive COMMAND scfa_default_skeleton_archive_tests)
+# Which formation counts as the one a unit remembers never depends on a thread.
+add_executable(scfa_sim_block_lane_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/SimBlockLaneTests.cpp")
+target_link_libraries(scfa_sim_block_lane_tests PRIVATE scfa_sim gtest_main)
+add_test(NAME sim_block_lane COMMAND scfa_sim_block_lane_tests)
 # A pose update reuses the pose it retired earlier once the client let go of it (sim_PoseSpare).
 add_executable(scfa_pose_spare_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/PoseSpareTests.cpp")
 target_link_libraries(scfa_pose_spare_tests PRIVATE scfa_sim gtest_main)
 add_test(NAME pose_spare COMMAND scfa_pose_spare_tests)
+# A builder arm with a target turns on a worker only when no script needs to run (sim_ParallelPoseBuilderArm).
+add_executable(scfa_builder_arm_job_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/BuilderArmJobTests.cpp")
+target_link_libraries(scfa_builder_arm_job_tests PRIVATE scfa_sim gtest_main)
+add_test(NAME builder_arm_job COMMAND scfa_builder_arm_job_tests)
 # The game's TCP stream (launcher link's link, a live replay's stream) over loopback sockets, as Windows
 # runs it.
 add_executable(scfa_tcp_stream_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/net/TcpStreamTests.cpp")
@@ -918,6 +930,7 @@ set_tests_properties(keyframe_file PROPERTIES LABELS "Sim")
 add_executable(scfa_sim_speed_predict_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/SimSpeedPredictTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/sim/SimSpeedCompactTests.cpp" "${PROJECT_SOURCE_DIR}/src/headless/SimSpeedCompact.cpp"
   "${PROJECT_SOURCE_DIR}/tests/sim/SimSpeedReportTests.cpp" "${PROJECT_SOURCE_DIR}/src/headless/SimSpeedReport.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/sim/SimSpeedWorkerTests.cpp" "${PROJECT_SOURCE_DIR}/src/headless/SimSpeedWorker.cpp"
   "${PROJECT_SOURCE_DIR}/src/headless/SimSpeedPredict.cpp" "${PROJECT_SOURCE_DIR}/src/headless/SimProbeCurve.cpp")
 target_compile_definitions(scfa_sim_speed_predict_tests PRIVATE SCFA_SIMSPEED_DATA="${PROJECT_SOURCE_DIR}/data/scfa/simspeed")
 target_link_libraries(scfa_sim_speed_predict_tests PRIVATE scfa_sim gtest_main)
@@ -1188,10 +1201,11 @@ _scfa_linux_portable_test(scfa_vulkan_cache_schedule_tests vulkan_pipeline_cache
 
 scfa_glob_pattern(_scfa_root_pattern "${PROJECT_SOURCE_DIR}")
 file(GLOB _scfa_core_test_sources "${_scfa_root_pattern}/tests/core/*.cpp")
-# What a bug report packs (moho/app) is the client's; its source needs only the zip writer beside the sim.
+# What a bug report packs (moho/app) and the shader workers are the client's; their sources need only the zip writer
+# beside the sim.
 add_executable(scfa_core_tests EXCLUDE_FROM_ALL ${_scfa_core_test_sources}
   "${PROJECT_SOURCE_DIR}/src/moho/app/BugReport.cpp" "${PROJECT_SOURCE_DIR}/src/online/Zip.cpp"
-  "${PROJECT_SOURCE_DIR}/src/update/Utf8Path.cpp")
+  "${PROJECT_SOURCE_DIR}/src/update/Utf8Path.cpp" "${PROJECT_SOURCE_DIR}/src/scfa/gal/effects/ShaderWorkers.cpp")
 target_compile_definitions(scfa_core_tests PRIVATE "SCFA_SAMPLES_DIR=\"${PROJECT_SOURCE_DIR}/tests/samples\"")
 target_link_libraries(scfa_core_tests PRIVATE scfa_sim gtest_main)
 add_test(NAME core COMMAND scfa_core_tests)

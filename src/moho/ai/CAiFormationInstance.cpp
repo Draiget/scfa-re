@@ -1891,7 +1891,16 @@ namespace moho
   }
 
 #if SCFA_ARCH_64BIT
-  static_assert(sizeof(CAiFormationInstance) <= SimBlockLane::kBlockBytes);
+  namespace
+  {
+    /// Memory of freed formations, for the next ones only: a unit can still point to one (`SInfoCache`) and then reads
+    /// its number, which is 0 once it is freed.
+    struct SFormationMemory
+    {
+      std::mutex mLock;
+      std::vector<void*> mFree;
+    } sFormationMemory;
+  } // namespace
 #endif
 
   void* CAiFormationInstance::operator new(
@@ -1910,30 +1919,44 @@ namespace moho
   ) noexcept
   {
 #if SCFA_ARCH_64BIT
-    if (size == sizeof(CAiFormationInstance)) {
-      return SimBlockLane::Allocate();
+    void* block = nullptr;
+    {
+      const std::scoped_lock lock(sFormationMemory.mLock);
+      if (!sFormationMemory.mFree.empty()) {
+        block = sFormationMemory.mFree.back();
+        sFormationMemory.mFree.pop_back();
+      }
     }
-#endif
+    if (block == nullptr) {
+      block = SimBlockLane::AllocateObject(size);
+    }
+    if (block != nullptr) {
+      SimBlockLane::SetNumber(block, SimBlockLane::Take());
+    }
+    return block;
+#else
     return ::operator new(size, std::nothrow);
+#endif
   }
 
   void CAiFormationInstance::operator delete(
     void* const block,
-    const std::size_t size
+    const std::size_t
   ) noexcept
   {
     if (block == nullptr) {
       return;
     }
 #if SCFA_ARCH_64BIT
-    if (size == sizeof(CAiFormationInstance)) {
-      SimBlockLane::Free(block);
-      return;
-    }
+    SimBlockLane::Return(SimBlockLane::NumberOf(block));
+    SimBlockLane::SetNumber(block, SimBlockLane::kNone);
+    const std::scoped_lock lock(sFormationMemory.mLock);
+    try {
+      sFormationMemory.mFree.push_back(block);
+    } catch (...) {} // kept for good
 #else
-    (void)size;
-#endif
     ::operator delete(block);
+#endif
   }
 
   void CAiFormationInstance::operator delete(
@@ -2008,6 +2031,10 @@ namespace moho
       std::uint64_t saved = 0;
       archive->ReadUInt64(&saved);
       SIM_NoteKeyframeBlock(saved, this);
+#if SCFA_ARCH_64BIT
+      SimBlockLane::SetNumber(this, saved);
+      SimBlockLane::NoteUsed(saved);
+#endif
     }
   }
 
@@ -2035,7 +2062,11 @@ namespace moho
     // Added in our engine implementation (replay keyframes): see
     // SIM_NoteKeyframeBlock.
     if (gSimExactArchive.load(std::memory_order_relaxed)) {
+#if SCFA_ARCH_64BIT
+      archive->WriteUInt64(SimBlockLane::NumberOf(this));
+#else
       archive->WriteUInt64(reinterpret_cast<std::uintptr_t>(this));
+#endif
     }
   }
 

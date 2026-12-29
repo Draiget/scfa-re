@@ -3592,6 +3592,48 @@ bool moho::LUA_IsLibraryCFunction(
   return std::binary_search(sLibraryFunctions.begin(), sLibraryFunctions.end(), function, std::less<>{});
 }
 
+bool moho::LUA_MethodDoesNothing(
+  const LuaPlus::LuaObject& object,
+  const char* const name
+)
+{
+  lua_State* const state = object.m_state != nullptr ? object.GetActiveCState() : nullptr;
+  if (state == nullptr || object.m_object.tt != LUA_TTABLE || state->l_G->hookmask != 0u) {
+    return false;
+  }
+  // The call would start a collection that is due, and make the name's string when there is none.
+  TString* const key =
+    LuaGcThresholdReached(state->l_G) ? nullptr : const_cast<TString*>(FindInternedString(state, name));
+  if (key == nullptr) {
+    return false;
+  }
+
+  // The lookup of the call, as long as only tables stand for `__index`.
+  constexpr int kMaxTables = 16;
+  const auto* table = static_cast<Table*>(object.m_object.value.p);
+  for (int i = 0; i < kMaxTables; ++i) {
+    const TObject* const value = luaH_getstr(const_cast<Table*>(table), key);
+    if (value->tt == LUA_TFUNCTION) {
+      const Proto* const body = static_cast<const Closure*>(value->value.p)->l.p;
+      constexpr Instruction kOpcodeMask = 0x3Fu;
+      return body->is_vararg == 0u && body->sizecode > 0 && (body->code[0] & kOpcodeMask) == kLuaOpReturn;
+    }
+    if (value->tt != LUA_TNIL) {
+      return false;
+    }
+    Table* const metatable = table->metatable;
+    if (metatable == nullptr) {
+      return false;
+    }
+    const TObject* const index = luaH_getstr(metatable, state->l_G->tmname[kTmIndex]);
+    if (index->tt != LUA_TTABLE) {
+      return index->tt == LUA_TNIL; // no function by this name
+    }
+    table = static_cast<const Table*>(index->value.p);
+  }
+  return false;
+}
+
 extern "C" {
 int _errorfb(lua_State* L, int level);
 }

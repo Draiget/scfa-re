@@ -30,6 +30,7 @@
 #include "moho/lua/CScrLuaObjectFactory.h"
 #include "moho/misc/WeakPtr.h"
 #include "moho/math/Vector3.h"
+#include "moho/sim/SimBlockLane.h"
 
 namespace moho
 {
@@ -183,7 +184,36 @@ namespace moho
     // `moho/unit/core/SInfoCacheReflection.cpp`.
     static scfa::RType* sType;
 
+    /// The formation the unit had at its last refresh, to be compared with another unit's; empty for none. On x64 the
+    /// pointer does not tell: a game that was loaded has none for a formation freed since (SimBlockLane).
+    [[nodiscard]] auto FormationKey() const noexcept
+    {
+#if SCFA_ARCH_64BIT
+      return mFormationNumber;
+#else
+      return mFormationLayer;
+#endif
+    }
+
+    /// Whether the unit had a formation at its last refresh.
+    [[nodiscard]] bool HasFormation() const noexcept
+    {
+      return FormationKey() != decltype(FormationKey()){};
+    }
+
+#if SCFA_ARCH_64BIT
+    /// Whether `mFormationLayer` can be read: a formation can be freed before the unit's next refresh.
+    [[nodiscard]] bool FormationIsAlive() const noexcept
+    {
+      return mFormationLayer != nullptr && SimBlockLane::NumberOf(mFormationLayer) == mFormationNumber;
+    }
+#endif
+
     CFormationInstance* mFormationLayer;
+#if SCFA_ARCH_64BIT
+    /// Added in our engine implementation: `mFormationLayer`'s number in SimBlockLane, 0 without a formation.
+    std::uint64_t mFormationNumber = 0u;
+#endif
     WeakPtr<Unit> mFormationLeadRef;
     float mFormationTopSpeed;
     float mFormationDistanceMetric;
@@ -485,9 +515,6 @@ namespace moho
   /// Added in our engine implementation (sim_QueueHint): the unit's queue hint byte decides whether its queues
   /// are read (Unit.cpp).
   extern bool sim_QueueHint;
-  /// Added in our engine implementation (sim_PoseLaneMirror): units keep a copy of their actor's
-  /// pose-lane flag (Unit.cpp).
-  extern bool sim_PoseLaneMirror;
   /// For packet readers other than the game's own session (headless tools, the dedicated server).
   void BlockSyncUnitDelta() noexcept;
   [[nodiscard]] bool SyncUnitDeltaBlocked() noexcept;
@@ -1184,8 +1211,8 @@ namespace moho
     IFormationInstance* GetFormation() const;
 
     /**
-     * Returns true when both units are not attacking and share the same
-     * non-null formation-layer pointer in `SInfoCache`.
+     * Returns true when both units are not attacking and share a formation
+     * (`SInfoCache::FormationKey`).
      */
     [[nodiscard]]
     bool IsSameFormationLayerWith(const Unit* other) const;
@@ -1313,11 +1340,6 @@ namespace moho
     bool ConsumptionActive;
     bool ProductionActive;
 #if SCFA_ARCH_64BIT
-    /// Added in our engine implementation (sim_PoseLaneMirror): `AniActor->mPoseInBinaryLane`, kept beside
-    /// `AniActor` (padding before ResourceConsumed) so the sync and the recon refresh decide whether to hold client
-    /// pose handles without reading the actor. Only a new actor, SetPoses and a load change the actor's value (a
-    /// pose update copies the pose it replaces), and each of them calls NotePoseLane.
-    bool mPoseInBinaryLane = false;
     /// Added in our engine implementation (sim_QueueHint), in the same padding: bit 1, the command queue may need a
     /// sync refresh; bit 2, the factory queue may be dirty; bit 4, the command queue may hold commands. Every write
     /// of the queue's refresh flag (which follows every change of its commands) sets bit 1 and sets bit 4 exactly as
@@ -1405,11 +1427,6 @@ namespace moho
     std::int32_t CaptorCount;
 #if SCFA_ARCH_64BIT
   public:
-    /// Added in our engine implementation (sim_PoseLaneMirror): copies `AniActor->mPoseInBinaryLane`
-    /// (false without an actor).
-    void NotePoseLane() noexcept;
-    /// `POSE_HoldClientHandles(*AniActor)` (AniActor not null) from the unit's own copy of the actor's lane flag.
-    [[nodiscard]] bool HoldsClientPoseHandles() const noexcept;
     /// Added in our engine implementation (sim_QueueHint): the command queue wrote its refresh flag; `hasCommands`
     /// is what it holds now.
     void NoteQueueChanged(bool hasCommands) noexcept;

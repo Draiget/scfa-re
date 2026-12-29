@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-29",
   "previous": "2026.12.006",
-  "commit": "cf46c0d610c376fccf4824ebf7797c16b369385e",
+  "commit": "4aac1a6910fa0b345a72f782e82cc93f4d7a4908",
   "areas": [
     {
       "name": "Speed",
@@ -230,6 +230,16 @@
           "pulls": [
             1350
           ]
+        },
+        {
+          "type": "faster",
+          "text": "Games with many units simulate faster, and one way in which players' games could fall out of sync is closed.",
+          "commits": [
+            "b75a8cb7c"
+          ],
+          "pulls": [
+            1349
+          ]
         }
       ]
     },
@@ -338,6 +348,13 @@
           "commits": [
             "23d5467d2"
           ]
+        },
+        {
+          "type": "new",
+          "text": "The launcher's Custom games page has a new look, more filters and sort orders, seats you can click to join, and each team's chance to win when you hover over a game.",
+          "commits": [
+            "4aac1a691"
+          ]
         }
       ]
     },
@@ -409,6 +426,16 @@
           "text": "The CPU score in FAF's own lobby is on FAF's scale again after playing with this engine, so it can be roughly compared with other players' scores.",
           "commits": [
             "cf46c0d61"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "The lobby's slowdown forecast now says \"first slowdown in minute 12 to 20\": the two minutes are when it may start, not when it starts and ends.",
+          "commits": [
+            "87f8d13dc"
+          ],
+          "pulls": [
+            779
           ]
         }
       ]
@@ -492,6 +519,16 @@
           "pulls": [
             1355
           ]
+        },
+        {
+          "type": "fixed",
+          "text": "Closing the game in its first seconds after a new installation no longer crashes now and then.",
+          "commits": [
+            "6b5514cd2"
+          ],
+          "pulls": [
+            913
+          ]
         }
       ]
     },
@@ -523,6 +560,13 @@
           ],
           "pulls": [
             717
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Score and Yes now open the score screen right after a match against other players is won or lost. Before, nothing happened when you pressed them within the first seconds, or while other teams were still playing.",
+          "commits": [
+            "de7cfadc2"
           ]
         }
       ]
@@ -556,6 +600,23 @@
           "pulls": [
             1334
           ]
+        },
+        {
+          "type": "new",
+          "text": "On Android you can now download Forged Alliance's files straight from Steam with your own account, without a computer.",
+          "commits": [
+            "653ad6f1d"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "While a match runs, the game asks Windows, Linux or Android for full speed, also when you switch to another window.",
+          "commits": [
+            "b50b95d41"
+          ],
+          "pulls": [
+            931
+          ]
         }
       ]
     },
@@ -575,6 +636,16 @@
           ],
           "pulls": [
             1341
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "New console variables `sim_ParallelPoseBinaryLane` and `sim_ParallelPoseBuilderArm` (both 1) let units with 11-bone poses and turning builder arms update on the sim workers. `sim_PoseLaneMirror` is gone.",
+          "commits": [
+            "b75a8cb7c"
+          ],
+          "pulls": [
+            1349
           ]
         }
       ]
@@ -609,6 +680,13 @@
           "commits": [
             "282a5695e"
           ]
+        },
+        {
+          "type": "new",
+          "text": "If you own Forged Alliance on Steam but don't have it installed, setup can now download it for you, also on Linux and a Mac.",
+          "commits": [
+            "cde8cffa5"
+          ]
         }
       ]
     }
@@ -632,6 +710,7 @@
     "0cd8005b5",
     "3b1666688",
     "ed4384619",
-    "6ee9c793c"
+    "6ee9c793c",
+    "6fdee97a3"
   ]
 }

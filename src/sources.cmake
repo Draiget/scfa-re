@@ -87,6 +87,7 @@ set(SCFA_ENGINE_SOURCES
   scfa/gal/effects/ShaderCompiler.cpp
   scfa/gal/effects/EffectParameters.cpp
   scfa/gal/effects/EffectRuntime.cpp
+  scfa/gal/effects/ShaderWorkers.cpp
   scfa/gal/backends/common/D3dx11Texture.cpp
   scfa/gal/backends/common/ImageCodec.cpp
   scfa/gal/backends/common/ImageCodecDirectXTex.cpp
@@ -1285,6 +1286,7 @@ set(SCFA_ENGINE_SOURCES
   moho/app/MapGenerator.cpp
   moho/app/ModFolder.cpp
   moho/app/OnlineLauncher.cpp
+  moho/app/OwnServer.cpp
   moho/app/ProfileFile.cpp
   moho/app/SharedMods.cpp
   moho/app/SteamStatus.cpp
@@ -1341,6 +1343,8 @@ set(SCFA_ENGINE_SOURCES
   ${SCFA_SCRIPTED_INPUT_SOURCES}
   platform/sdl/MemorySdl.cpp
   platform/sdl/PowerSdl.cpp
+  platform/speed/SpeedKeeper.cpp
+  platform/windows/SpeedWindows.cpp
   platform/windows/ProcessorsWindows.cpp
   platform/windows/ProcessUsageWindows.cpp
   platform/windows/WindowSdlWindows.cpp

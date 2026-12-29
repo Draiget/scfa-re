@@ -107,7 +107,10 @@ scfa_cells(debug game HOW dev release debug WINDOWS yes LINUX yes MACOS yes
   ELSE "-- the debugger starts games on this computer only")
 scfa_cells(perf game HOW release WINDOWS yes LINUX yes MACOS yes ELSE "-- it measures games on this computer only")
 scfa_cells(perf game HOW dev debug ELSE "-- players do not have this build, so its times say nothing")
-scfa_cells(play debug perf server headless editor tools app replays scripts
+scfa_cells(play server HOW dev release debug WINDOWS yes LINUX yes MACOS yes
+  ELSE "-- a game with a server of its own starts on this computer only")
+scfa_cells(debug perf server HOW dev release debug ELSE "${_nothing}")
+scfa_cells(play debug perf headless editor tools app replays scripts
   HOW dev release debug ELSE "${_nothing}")
 scfa_cells(play debug perf game server headless editor tools app replays scripts
   HOW memory races coverage profile ELSE "-- it is a build of the tests")
@@ -133,7 +136,7 @@ scfa_tests_of(server FOLDERS remote server)
 scfa_tests_of(headless FOLDERS replay replay_sets)
 scfa_tests_of(game FOLDERS ao app audio console diagnostics dxgi effect_scan environment featab font gal image_codec
   lighting lights linux macos mesh movie online particles postprocess prefs profiling render render_math renderscale
-  scripted_decal shadow shell terrain touch tread_rotation ui view vulkan water)
+  scripted_decal shadow shell speed terrain touch tread_rotation ui view vulkan water)
 scfa_tests_of(editor FOLDERS editor)
 scfa_tests_of(tools FOLDERS launch netmodel plan release setup)
 # Tests that ctest runs and that are scripts, by the name of the test.

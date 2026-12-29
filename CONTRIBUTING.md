@@ -17,6 +17,7 @@ Thanks for helping. This engine has one job above all others: play every game ex
 - **Change plan**: needs the build graphs from upstream master.
 - **Commit titles**: checks titles using the pull request's base branch.
 - **Docs**: uses the site's deploy key and publishes to GitHub Pages.
+- **Cache entries**: deletes replaced entries of the upstream cache.
 - **Downloads for the cache**: fills and cleans the cache on upstream master.
 - **Format**: checks changed lines using the pull request's base branch.
 - **Guards**: reads and removes review labels on upstream pull requests.

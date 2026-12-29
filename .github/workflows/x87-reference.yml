@@ -44,6 +44,7 @@ on:
       - cmake/launch/commands/check.cmake
       - cmake/pgo/apple-to-ndk.txt
       - cmake/pgo/headless-macos-arm64.profdata
+      - cmake/settings/cache.cmake
       - cmake/settings/compatible.cmake
       - cmake/settings/diagnose.cmake
       - cmake/settings/dimensions.cmake

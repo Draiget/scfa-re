@@ -1,6 +1,6 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
-// The launcher's Create game dialog and its background battle, without a renderer or a real game server.
+// The launcher's Host game dialog and its background battle, without a renderer or a real game server.
 
 #include <fstream>
 #include <iterator>
@@ -815,7 +815,7 @@ namespace
     EXPECT_EQ(Num("return switches"), 1.0);
   }
 
-  // After a co-op game the Maps page and the Create game dialog host on FAF's usual files again.
+  // After a co-op game the Maps page and the Host game dialog host on FAF's usual files again.
   TEST_F(
     LuaLauncherHost,
     AMapOfThePlayersOwnIsNotHostedOnTheFilesOfCoop

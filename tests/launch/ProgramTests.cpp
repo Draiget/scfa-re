@@ -630,12 +630,18 @@ TEST(
 {
   const std::string script =
     std::string(kNoPrograms) + "-P \"" + (rules::kSource / "cmake/launch/scfa.cmake").generic_string() + "\" -- ";
-  constexpr std::array<std::array<const char*, 2>, 5> kCases{{
+  constexpr std::array<std::array<const char*, 2>, 10> kCases{{
     {"--dry-run perf release", "Write: "},
     {"--dry-run build dev OFF", "OFF"},
     {"--dry-run play debug /windowed 1920 1080 --processor any", "--processor"},
     {"--dry-run package OFF", "OFF"},
     {"--dry-run package game --target linux-x64 --processor OFF", "OFF"},
+    // A match on a server of one's own (issue #977).
+    {"--dry-run play dev server --ais 16", "0 to 15 computer players"},
+    {"--dry-run play dev server --ais many", "0 to 15 computer players"},
+    {"--dry-run play dev game --ais 2", "Write: "},
+    {"--dry-run play dev --map scmp_009", "Write: "},
+    {"--dry-run play dev game server", "Write: "},
   }};
   for (const auto& [words, answer] : kCases) {
     const std::string said = rules::Prints(script + words);

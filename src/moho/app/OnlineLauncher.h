@@ -155,6 +155,9 @@ namespace moho
   /** Ends the update and game files downloads (moho/app/LauncherUpdates.cpp). */
   void UPDATES_Shutdown();
 
+  /** The init file whose game files this game has: UTF-8 path; empty when it ran none of FAF's. */
+  [[nodiscard]] std::string ONLINE_LoadedInitFile();
+
   // What goes on once the player has left the app on a phone (moho/app/BackgroundRule.h), on the main thread.
 
   /**

@@ -149,6 +149,23 @@ namespace scfa::setup
       return count;
     }
 
+    /** Forged Alliance isn't there, and setup can bring it from Steam. */
+    Check SteamOffer(
+      System& s,
+      std::string detail
+    )
+    {
+      s.needGame = true;
+      return {
+        "Forged Alliance",
+        false,
+        true,
+        std::move(detail),
+        {"Setup can download it from Steam with an account that owns it; or stop here, install it from Steam or",
+         "GOG, or name its folder with --fa-dir DIR."}
+      };
+    }
+
     Check FaInstallCheck(
       System& s
     )
@@ -156,6 +173,9 @@ namespace scfa::setup
       const std::string name = "Forged Alliance";
       if (!s.faDir.empty()) {
         if (!IsFaInstall(s.faDir)) {
+          if (s.offerSteam) {
+            return SteamOffer(s, moho::PathToUtf8(s.faDir) + " (--fa-dir) has no gamedata folder");
+          }
           return {
             name,
             false,
@@ -189,11 +209,22 @@ namespace scfa::setup
         s.needFaPath = true;
         return {name, true, false, moho::PathToUtf8(s.faInstall) + " (" + where + ")", {}};
       }
+      if (IsFaInstall(SteamGameFolder(s))) {
+        s.faInstall = SteamGameFolder(s).lexically_normal();
+        s.needFaPath = true;
+        return {name, true, false, moho::PathToUtf8(s.faInstall) + " (from setup)", {}};
+      }
       Check c{name};
       c.detail = !recorded.empty()
         ? "fa_path.lua names " + recorded + ", which has no gamedata folder; none found in Steam or GOG"
         : "not found in Steam's or GOG's games";
-      c.fix = {"Install Forged Alliance from Steam or GOG, or name its folder with --fa-dir DIR."};
+      if (s.offerSteam) {
+        return SteamOffer(s, c.detail);
+      }
+      c.fix = {
+        "Install Forged Alliance from Steam or GOG, or name its folder with --fa-dir DIR.",
+        "Run setup with --steam to download it with a Steam account that owns it."
+      };
       return c;
     }
   } // namespace

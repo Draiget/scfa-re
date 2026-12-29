@@ -46,6 +46,8 @@ namespace scfa::setup
     bool noFafClient = false;
     bool uninstall = false;
     bool yes = false;
+    bool steam = false;
+    std::string steamLanguage;
 
     long waitPid = 0;
     std::string manifest;
@@ -78,6 +80,8 @@ namespace scfa::setup
     std::string needFiles;            ///< why setup downloads FAF's game files (they're missing), empty when there
     bool needFaPath = false;          ///< fa_path.lua doesn't name the Forged Alliance folder the checks found
     bool gameFilesOnly = false;       ///< no release package for this system (macOS): only FAF's game files
+    bool offerSteam = false;          ///< Forged Alliance may be downloaded from Steam when it isn't found
+    bool needGame = false;            ///< it wasn't found, and is to be downloaded
   };
 
   /** One line of the checks: ok, a warning the install can go on after, or a failure. */
@@ -146,6 +150,8 @@ namespace scfa::setup
     std::function<std::filesystem::path()> fafClientPrefs;
     /** Whether FAF's client runs; by default FafClientRunning. */
     std::function<bool()> fafClientRunning;
+    /** Brings Forged Alliance from Steam into a folder, in a language; by default with a sign-in at the console. */
+    std::function<std::expected<void, std::string>(const std::filesystem::path&, const std::string&)> steamDownload;
   };
 
   /** The hooks every step reads. */
@@ -344,6 +350,26 @@ namespace scfa::setup
   [[nodiscard]] std::expected<void, std::string>
   WriteFaPath(const System& system, const std::string& mod, int gameVersion);
 
+  // SteamFiles.cpp --------------------------------------------------------------------------------------------------
+
+  /** Forged Alliance from Steam when it wasn't found or --steam asks for it; afterwards faInstall names it. */
+  [[nodiscard]] std::expected<void, std::string> SteamStep(System& system, const Options& options);
+
+  /** Where the game from Steam goes unless --fa-dir or the player says otherwise. */
+  [[nodiscard]] std::filesystem::path SteamGameFolder(const System& system);
+
+  /**
+   * Has `download` fill `folder`: a game there already in place, a new one beside it (.part) and moved there once it
+   * is whole. A folder that holds anything else is left alone.
+   */
+  [[nodiscard]] std::expected<void, std::string> PlaceSteamGame(
+    const std::filesystem::path& folder,
+    const std::function<std::expected<void, std::string>(const std::filesystem::path&)>& download
+  );
+
+  /** `link` as a QR code for a console that shows colours and UTF-8. */
+  [[nodiscard]] std::string QrText(const std::string& link);
+
   // Platform (PlatformWindows.cpp, PlatformPosix.cpp) ---------------------------------------------------------------
 
   /** This computer and where the engine goes, from the options. */
@@ -385,6 +411,9 @@ namespace scfa::setup
 
   /** What to start, and how, after an install. */
   void AfterInstall(const System& system, bool shortcut);
+
+  /** A line typed at the console that isn't shown there, for a password. */
+  [[nodiscard]] std::string ReadHidden(const std::string& question);
 
   /** Waits for Enter when setup has a console window of its own (Windows, started by a double click). */
   void PauseIfOwnConsole();

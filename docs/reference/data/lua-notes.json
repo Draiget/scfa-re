@@ -842,7 +842,7 @@
     {"name": "game", "type": "table", "text": "`count`, `curves`, `players`, `ai`, `mapSize`, `requested` and `lag`"}
    ],
    "returns": [
-    {"type": "table", "text": "the prediction; nil without reference games"}
+    {"type": "table", "text": "the prediction, or `pending` while it is being made; `estimates` is true while its `throughput` and `p99` are only near the exact ones (`ui_SimSpeedCompact`), and `finishing` while those are still to come; nil without reference games"}
    ]
   },
   "user||ScfaUpdate_Start": {
@@ -1622,7 +1622,8 @@
   },
   "user||ScfaSimSpeed_Busy": {
    "returns": [
-    {"type": "boolean", "text": "true while a prediction is being made"}
+    {"type": "boolean", "text": "true while a prediction is still to come, but not while only its estimates are being replaced"},
+    {"type": "boolean", "text": "true while anything is being worked out, the exact figures included"}
    ]
   },
   "user||ScfaUi_GraphBars": {

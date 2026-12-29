@@ -10,6 +10,7 @@
 #include <mutex>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <thread>
 #include <vector>
 
@@ -62,6 +63,11 @@ namespace scfa::online
     std::vector<std::string> stunServers;
     /// Issue #802: meet players the router lets nobody in for (SeatMeeting.h); needs `stunServers`.
     bool meeting = false;
+    /// Issue #977: the player's own try of a server game, without other players: the server serves this computer alone,
+    /// at a port that the system chooses, the match has `ais` computer players and no lobby. `seats` and `port` say
+    /// nothing then.
+    bool ownTry = false;
+    int ais = 1; ///< 0 to 15
     /// Where the game's findings about the network go (the launcher's log); none: nowhere.
     void (*log)(const char* line) = nullptr;
   };
@@ -85,6 +91,10 @@ namespace scfa::online
   /** The server's arguments for `spec`: its match, output folder, address and lobby time, then the engine switches. */
   [[nodiscard]] std::vector<std::string> HostedServerArgs(const HostedGameSpec& spec, const std::string& matchPath);
 
+  /** The address in the server's line "Listening on <address:port>, ..." of `line`; empty: it is another line. */
+  [[nodiscard]] std::string ListeningAt(std::string_view line);
+  /** Where the server program of a game this player hosts belongs, beside the game's own: a UTF-8 path. */
+  [[nodiscard]] std::expected<std::string, std::string> ServerProgramPath();
   /** Why this computer can host no game with the server program `program` (UTF-8 path); empty: it can. */
   [[nodiscard]] std::string WhyNoServer(const std::string& program);
 
@@ -101,7 +111,7 @@ namespace scfa::online
     HostedGame(const HostedGame&) = delete;
     HostedGame& operator=(const HostedGame&) = delete;
 
-    /** The host's own join line, on the loopback address. */
+    /** The host's own join line, on the loopback address; of an own try only once `LobbyOpen` says so. */
     [[nodiscard]] const std::string& HostJoinLine() const noexcept
     {
       return mHostJoin;
@@ -116,10 +126,14 @@ namespace scfa::online
     [[nodiscard]] std::string ListingId() const;
     /** The server still runs. */
     [[nodiscard]] bool Running();
-    /** The server's lobby is open (its log says so): the host can join. */
+    /** What the server's program ended with, once `Running` says that it did; -1: none. */
+    [[nodiscard]] int ExitCode() const;
+    /** The server's lobby is open, or its port in an own try (its log says so): the host can join. */
     [[nodiscard]] bool LobbyOpen();
     /** The server's output. */
     [[nodiscard]] std::string LogFile() const;
+    /** The last line the server wrote that says something: why it ended, when it did. */
+    [[nodiscard]] std::string LastOutputLine() const;
     /** One line for the player: listed or not, seats claimed, the server's end. */
     [[nodiscard]] std::string Status() const;
     /** The game left its lobby (the listing says "playing" from the next heartbeat). */
@@ -152,7 +166,7 @@ namespace scfa::online
     HostedGameSpec mSpec;
     ControlServiceClient* mControl = nullptr;
     std::unique_ptr<platform::process::Child> mServer;
-    std::mutex mServerLock;
+    mutable std::mutex mServerLock;
     std::vector<HostedSeat> mSeats;
     std::string mHostJoin;
     std::unique_ptr<PortMapping> mMapping; // the router's forward of the server's port; none: not asked or can't

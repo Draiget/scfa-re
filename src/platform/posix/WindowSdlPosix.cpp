@@ -425,6 +425,9 @@ namespace
       } else {
         scfa::Logf("The player left the app at %s: %s", clock, GoesOnText());
         platform::window::touch::PlayerLeft();
+        if (platform::background::gPlayerLeft != nullptr) {
+          platform::background::gPlayerLeft();
+        }
       }
     }
     return true;
@@ -911,6 +914,8 @@ void platform::background::Set(
     env->CallVoidMethod(activity, method, static_cast<jint>(need));
   });
 }
+
+void (*platform::background::gPlayerLeft)() = nullptr;
 
 bool platform::background::PlayerIsHere() noexcept
 {

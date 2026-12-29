@@ -43,6 +43,17 @@ set_target_properties(scfa_nan_sign_tests PROPERTIES FOLDER "Tests/Platform")
 add_test(NAME nan_sign COMMAND scfa_nan_sign_tests)
 set_tests_properties(nan_sign PROPERTIES LABELS "Platform")
 
+# What the client asks of Windows while a match runs (src/platform/speed, issue #931): the rule, its keeper, and each
+# request read back from Windows.
+add_executable(scfa_speed_tests EXCLUDE_FROM_ALL speed/SpeedKeeperTests.cpp speed/SpeedWindowsTests.cpp
+  ${CMAKE_SOURCE_DIR}/src/platform/speed/SpeedKeeper.cpp ${CMAKE_SOURCE_DIR}/src/platform/windows/SpeedWindows.cpp)
+target_include_directories(scfa_speed_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(scfa_speed_tests PRIVATE gtest_main)
+target_compile_options(scfa_speed_tests PRIVATE /EHsc) # as the engine, whose thread start can throw
+set_target_properties(scfa_speed_tests PROPERTIES FOLDER "Tests/Platform")
+add_test(NAME speed COMMAND scfa_speed_tests)
+set_tests_properties(speed PROPERTIES LABELS "Platform")
+
 # platform::net (issue #259): loopback sockets and the socket events the lockstep transport
 # waits on; Linux runs the same file on NetPosix.cpp (cmake/ScfaPosix.cmake).
 add_executable(scfa_platform_net_tests EXCLUDE_FROM_ALL net/PlatformNetTests.cpp)
@@ -719,6 +730,13 @@ set_target_properties(scfa_default_skeleton_archive_tests PROPERTIES FOLDER "Tes
 add_test(NAME default_skeleton_archive COMMAND scfa_default_skeleton_archive_tests)
 set_tests_properties(default_skeleton_archive PROPERTIES LABELS "Sim")
 
+# Added in our engine implementation: which formation counts as the one a unit remembers never depends on a thread.
+add_executable(scfa_sim_block_lane_tests EXCLUDE_FROM_ALL sim/SimBlockLaneTests.cpp)
+target_link_libraries(scfa_sim_block_lane_tests PRIVATE scfa_engine gtest_main)
+set_target_properties(scfa_sim_block_lane_tests PROPERTIES FOLDER "Tests/Sim")
+add_test(NAME sim_block_lane COMMAND scfa_sim_block_lane_tests)
+set_tests_properties(sim_block_lane PROPERTIES LABELS "Sim")
+
 # Added in our engine implementation: a pose update reuses the pose it retired earlier once the client let go of it
 # (sim_PoseSpare).
 add_executable(scfa_pose_spare_tests EXCLUDE_FROM_ALL sim/PoseSpareTests.cpp)
@@ -726,6 +744,14 @@ target_link_libraries(scfa_pose_spare_tests PRIVATE scfa_engine gtest_main)
 set_target_properties(scfa_pose_spare_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME pose_spare COMMAND scfa_pose_spare_tests)
 set_tests_properties(pose_spare PROPERTIES LABELS "Sim")
+
+# Added in our engine implementation: a builder arm with a target turns on a worker only when no script needs to run
+# (sim_ParallelPoseBuilderArm).
+add_executable(scfa_builder_arm_job_tests EXCLUDE_FROM_ALL sim/BuilderArmJobTests.cpp)
+target_link_libraries(scfa_builder_arm_job_tests PRIVATE scfa_engine gtest_main)
+set_target_properties(scfa_builder_arm_job_tests PROPERTIES FOLDER "Tests/Sim")
+add_test(NAME builder_arm_job COMMAND scfa_builder_arm_job_tests)
+set_tests_properties(builder_arm_job PROPERTIES LABELS "Sim")
 
 # Added in our engine implementation: client-side transport cargo drop
 # pre-orders.
@@ -824,7 +850,7 @@ add_test(NAME keyframe_file COMMAND scfa_keyframe_file_tests)
 set_tests_properties(keyframe_file PROPERTIES LABELS "Sim")
 
 # Added in our engine implementation: the lobby's sim-speed prediction against tools/simspeed/lobby.py (issue #779).
-add_executable(scfa_sim_speed_predict_tests EXCLUDE_FROM_ALL sim/SimSpeedPredictTests.cpp sim/SimSpeedCompactTests.cpp sim/SimSpeedReportTests.cpp ${CMAKE_SOURCE_DIR}/src/headless/SimSpeedPredict.cpp ${CMAKE_SOURCE_DIR}/src/headless/SimSpeedCompact.cpp ${CMAKE_SOURCE_DIR}/src/headless/SimSpeedReport.cpp ${CMAKE_SOURCE_DIR}/src/headless/SimProbeCurve.cpp)
+add_executable(scfa_sim_speed_predict_tests EXCLUDE_FROM_ALL sim/SimSpeedPredictTests.cpp sim/SimSpeedCompactTests.cpp sim/SimSpeedReportTests.cpp sim/SimSpeedWorkerTests.cpp ${CMAKE_SOURCE_DIR}/src/headless/SimSpeedWorker.cpp ${CMAKE_SOURCE_DIR}/src/headless/SimSpeedPredict.cpp ${CMAKE_SOURCE_DIR}/src/headless/SimSpeedCompact.cpp ${CMAKE_SOURCE_DIR}/src/headless/SimSpeedReport.cpp ${CMAKE_SOURCE_DIR}/src/headless/SimProbeCurve.cpp)
 target_compile_definitions(scfa_sim_speed_predict_tests PRIVATE SCFA_SIMSPEED_DATA="${CMAKE_SOURCE_DIR}/data/scfa/simspeed")
 target_link_libraries(scfa_sim_speed_predict_tests PRIVATE scfa_engine gtest_main)
 set_target_properties(scfa_sim_speed_predict_tests PROPERTIES FOLDER "Tests/Sim")

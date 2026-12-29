@@ -4156,7 +4156,7 @@ namespace moho
     // (GetFormationVector returns zero) and a zero mFormationVec there is nothing to turn to whatever the
     // navigator's status, so the navigator is not read.
     IAiNavigator* const navigator = unit->AiNavigator;
-    const bool mayTurnToFormation = unit->mInfoCache.mFormationLayer != nullptr || !IsVector3fBinaryZero(mFormationVec);
+    const bool mayTurnToFormation = unit->mInfoCache.HasFormation() || !IsVector3fBinaryZero(mFormationVec);
     if (mayTurnToFormation && navigator != nullptr && navigator->GetStatus() == AINAVSTATUS_Idle) {
       moho::math::Vector3f formationVector = unit->GetFormationVector();
       if (IsVector3fBinaryZero(formationVector)) {

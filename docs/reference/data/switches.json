@@ -1259,7 +1259,7 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "live",
-   "text": "In the game client, only the focus army's recon records (the ones `ReconBlip::SyncInterface` sends) keep their units' pose handles; every other army's records keep only the 11-bone poses every build holds, as headless and the server do. Never changes the game. Off: every army's records keep them. After the focus army changes, a unit it remembers but cannot see shows its rest pose until it is seen again"
+   "text": "In the game client, only the focus army's recon records (the ones `ReconBlip::SyncInterface` sends) keep their units' pose handles; every other army's records keep none (x86: only 11-bone poses), as headless and the server do. Never changes the game. Off: every army's records keep them. After the focus army changes, a unit it remembers but cannot see shows its rest pose until it is seen again"
   },
   {
    "names": [
@@ -1332,18 +1332,6 @@
    "startup": "`/con`",
    "applies": "read at the first unit",
    "text": "64-bit: every unit starts on a cache line and its part block on the first line after it, so the members each tick reads take as few lines as their layout allows (same results)"
-  },
-  {
-   "names": [
-    "sim_PoseLaneMirror"
-   ],
-   "kind": "console variable",
-   "area": "Simulation",
-   "section": "Switches",
-   "default": "1",
-   "startup": "`/con`",
-   "applies": "live",
-   "text": "64-bit: a unit keeps a copy of its animation actor's pose-lane flag beside the actor pointer, so the sync and the recon refresh decide whether to hold client pose handles without reading the actor; with `sim_SyncUnitDeltaCheck` every use compares the copy with the actor and logs `POSELANE mismatch` (same results)"
   },
   {
    "names": [
@@ -1859,7 +1847,7 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "next game",
-   "text": "The sim's Lua state (core and sim bindings, then the rules' blueprints) is built on a helper thread once the session's own copy is done, alongside `SessionInit.lua` and the map load, and `Sim::Sim` takes it instead of building it; the sim is bound to it afterwards (the bindings do not read it). A state no sim takes is dropped with its rules. On x64 a game that starts with blocks left on the sim's free list (`SimBlockLane`) by an earlier game in the same process builds the state on the sim thread as before, as a table array sized there can pass one of them."
+   "text": "The sim's Lua state (core and sim bindings, then the rules' blueprints) is built on a helper thread once the session's own copy is done, alongside `SessionInit.lua` and the map load, and `Sim::Sim` takes it instead of building it; the sim is bound to it afterwards (the bindings do not read it). A state no sim takes is dropped with its rules."
   },
   {
    "names": [
@@ -1980,6 +1968,18 @@
    "startup": "`/con`",
    "applies": "live",
    "text": "A frame that `sc_FrameTimeClamp` released late gives that time back to the next frame, at most half the cap, so the cap's rate holds on average"
+  },
+  {
+   "names": [
+    "sc_AskForSpeed"
+   ],
+   "kind": "console variable",
+   "area": "Loading and memory",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/askforspeed 0` or `/con`",
+   "applies": "live",
+   "text": "While a match or a replay loads or runs, and the player is in its window or other computers wait for this one, the game asks the system for what it gives a game. Windows: full speed and the 1 ms timer also behind another window, and a computer that stays awake. Linux: GameMode, or without it the performance power profile. Android: the state of the game. Nothing is asked of a computer that saves power, and everything is given back when the match is over. The log lines start with `System:` and name what is held"
   },
   {
    "names": [
@@ -2315,7 +2315,7 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "live",
-   "text": "A unit's bone pose update (its manipulators) runs on sim workers when every enabled manipulator is Rotate, Slide, Slave, Animation or Storage, none has a Lua waiter and the pose does not have exactly 11 bones (those allocate in the sim's order, see Reused addresses in [Retail replay parity](../development/RETAIL_REPLAY_PARITY.md)); the inputs those read from the unit and its army (orientation, velocity, being built, storage) are copied when the job is queued. A reader of the pose waits for that unit's job; any engine call from Lua waits for all of them, a Lua collection and the end of task stage A close the batch. Other units update on the sim thread in their usual place (needs `sim_Workers` > 0)"
+   "text": "A unit's bone pose update (its manipulators) runs on sim workers when every enabled manipulator is Rotate, Slide, Slave, Animation or Storage, none has a Lua waiter and, on x86, the pose does not have exactly 11 bones (those allocate in the sim's order there, see Reused addresses in [Retail replay parity](../development/RETAIL_REPLAY_PARITY.md)); the inputs those read from the unit and its army (orientation, velocity, being built, storage) are copied when the job is queued. A reader of the pose waits for that unit's job; any engine call from Lua waits for all of them, a Lua collection and the end of task stage A close the batch. Other units update on the sim thread in their usual place (needs `sim_Workers` > 0)"
   },
   {
    "names": [
@@ -2439,6 +2439,30 @@
   },
   {
    "names": [
+    "sim_ParallelPoseBinaryLane"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "64-bit, with `sim_ParallelPose`: units with a pose of exactly 11 bones are queued too. The number such an update takes from the sim's list (`SimBlockLane`) is taken on the sim thread in the unit's turn, also when the update is skipped as steady or asleep, so every later formation gets the number it got before. 0 updates these units on the sim thread in their usual place. Same poses"
+  },
+  {
+   "names": [
+    "sim_ParallelPoseBuilderArm"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "With `sim_ParallelPoseQuietAim`: a unit whose builder arm has an aim target is queued too, on ticks where the script function the arm may call would do nothing: `OnStartBuilderTracking` while the arm rests, `OnStopBuilderTracking` while it turns. Nothing is a function that is missing or has an empty body, with no Lua collection due and no debug hook set; any other update runs on the sim thread in its usual place, script call included. Same poses"
+  },
+  {
+   "names": [
     "sim_ReplayLead"
    ],
    "kind": "console variable",
@@ -2483,7 +2507,7 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "live",
-   "text": "Reuses `CAniPose` double-buffer in-place when unique and not of exactly 11 bones, instead of allocating a new pose for the tick; how often that applies in a game has not been measured ([Simulation bottlenecks](../measurements/RESEARCH_PERF_BOTTLENECKS.md)); bit-for-bit checksum identical to retail"
+   "text": "Reuses `CAniPose` double-buffer in-place when unique (x86: and not of exactly 11 bones), instead of allocating a new pose for the tick; how often that applies in a game has not been measured ([Simulation bottlenecks](../measurements/RESEARCH_PERF_BOTTLENECKS.md)); bit-for-bit checksum identical to retail"
   },
   {
    "names": [
@@ -2495,7 +2519,7 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "live",
-   "text": "64-bit: when someone else still holds the pose a unit's update retires (a client's sync data, a recon record), so that `sim_RecyclePose` cannot reuse it, the update writes the new pose into the pose retired one update earlier, once that one has no other holder, instead of allocating and copying a new pose; a pose is never written while anyone else holds it. The spare is released when the unit falls asleep (`sim_PoseSleep`) or gets new poses; a unit that stays awake keeps it (peak memory on an 8,000-unit scene with client data kept: 808 MB with the spare, 804 and 813 MB without); not for 11-bone poses; never saved (same results)"
+   "text": "64-bit: when someone else still holds the pose a unit's update retires (a client's sync data, a recon record), so that `sim_RecyclePose` cannot reuse it, the update writes the new pose into the pose retired one update earlier, once that one has no other holder, instead of allocating and copying a new pose; a pose is never written while anyone else holds it. The spare is released when the unit falls asleep (`sim_PoseSleep`) or gets new poses; a unit that stays awake keeps it (peak memory on an 8,000-unit scene with client data kept: 808 MB with the spare, 804 and 813 MB without); never saved (same results)"
   },
   {
    "names": [
@@ -2531,7 +2555,7 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "live",
-   "text": "64-bit: a pose keeps the set of bones written since it was last at rest, and a unit's new pose puts only those back to rest and marks only them and the bones below them for a rebuild (all bones when the unit moved); a bone written by a manipulator marks the bones below it from the skeleton's list instead of reading every later bone; new poses are allocated together with their use count. Skeletons of more than 64 bones, or with a parent after its child, and 11-bone poses keep the original steps (same results)"
+   "text": "64-bit: a pose keeps the set of bones written since it was last at rest, and a unit's new pose puts only those back to rest and marks only them and the bones below them for a rebuild (all bones when the unit moved); a bone written by a manipulator marks the bones below it from the skeleton's list instead of reading every later bone; new poses are allocated together with their use count. Skeletons of more than 64 bones, or with a parent after its child, keep the original steps (same results)"
   },
   {
    "names": [
@@ -2543,7 +2567,7 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "live",
-   "text": "64-bit: a unit's pose update is skipped when it would give the pose of the last one and the prior pose already holds it: the world transform is unchanged, nothing wrote either pose since, the enabled manipulators are the ones the last update ran, and each is an aim or builder arm manipulator without a live target, an animation, a storage, a slide, a slave or a rotate manipulator (not following a bone), a foot plant whose ground under the foot is unchanged, a collision detector whose watched bones would cross nothing, or a thrust manipulator whose turn would keep its orientation, that would change nothing (time, signal, angles, weapon and builder flags, offset, speed, rotation, notified flags, orientation) and write what it wrote last time. A bone-entity manipulator, 11-bone poses and the bone-stats hooks take the full update (same results)"
+   "text": "64-bit: a unit's pose update is skipped when it would give the pose of the last one and the prior pose already holds it: the world transform is unchanged, nothing wrote either pose since, the enabled manipulators are the ones the last update ran, and each is an aim or builder arm manipulator without a live target, an animation, a storage, a slide, a slave or a rotate manipulator (not following a bone), a foot plant whose ground under the foot is unchanged, a collision detector whose watched bones would cross nothing, or a thrust manipulator whose turn would keep its orientation, that would change nothing (time, signal, angles, weapon and builder flags, offset, speed, rotation, notified flags, orientation) and write what it wrote last time. A bone-entity manipulator and the bone-stats hooks take the full update (same results)"
   },
   {
    "names": [
@@ -3065,7 +3089,7 @@
    "default": "0",
    "startup": "`/con`",
    "applies": "next prediction",
-   "text": "The lobby's sim-speed prediction (issue #779) reads `data/scfa/simspeed/reference.bin`, a compact form of its reference games. For each 10 game seconds that file holds a range the true value can't leave, on any PC. Only where a range leaves a question open are the original beats of `reference.txt` worked out. Speed, chance, times and share below +0 are the same as with 0; the slowest beats (p99) and the game time per real time are estimates (over 8,750 comparisons p99 was typically 0.6 to 4.6 % off and at most 24 %; the game time per real time typically up to 0.06 and at most 0.54). When the file is missing, damaged, of another version or made from another `reference.txt`, the log says so and the original is used"
+   "text": "The lobby's sim-speed prediction (issue #779) reads `data/scfa/simspeed/reference.bin`, a compact form of its reference games. For each 10 game seconds that file holds a range the true value can't leave, on any PC. Only where a range leaves a question open are the original beats of `reference.txt` worked out. Speed, chance, times and share below +0 are the same as with 0. The slowest beats (p99) and the game time per real time can't be read from the ranges: the tooltip leaves their line out until the same thread has worked them out from the original beats, which takes as long as the whole prediction does with 0. When the file is missing, damaged, of another version, made from another `reference.txt` or gives another answer than the original beats, the log says so and the original is used"
   },
   {
    "names": [
@@ -10372,7 +10396,7 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "live",
-   "text": "The in-game launcher joins games on our servers: a game it lists with the player's seat, one it asked our control service to make (Create game, Our server), or another player's such game with an open seat, which it claims as it joins. The control services it follows are the lines of `control-services.txt` in the game's online data folder, or, without that file, our master server at `https://scfare-master.draiget.dev` (builds before it named `https://c2s-scfa.draiget.dev`, which stays) (until it answers once, the launcher shows nothing of it); an empty file follows none. 0: it only lists them, saying why it won't join, and a launcher's GPGNet `JoinServer` is refused (`/connectserver` on the command line still joins). Create game there is for 2 or more players (players against players; the AI may take the map's other spots), and a window follows the request: its place in the server's queue, what it waits for, Cancel request and Hide. In the game's lobby, Launch stays greyed while fewer than 2 human players are in (AIs don't count); hovering it says how many more are needed. In such a game the channel opens without stopping the frames: a host name in the join line is looked up on a thread of its own (up to 15 s), then up to 15 s for the server's answer, FAF's lobby screen runs as the server signals it, and when the game or the lobby ends, or the connection is lost before the game, the session's pieces go (the lobby task, the channel, after its last message) and the launcher opens again; the next game may be any"
+   "text": "The in-game launcher joins games on our servers: a game it lists with the player's seat, one it asked our control service to make (Host game, Our server), or another player's such game with an open seat, which it claims as it joins. The control services it follows are the lines of `control-services.txt` in the game's online data folder, or, without that file, our master server at `https://scfare-master.draiget.dev` (builds before it named `https://c2s-scfa.draiget.dev`, which stays) (until it answers once, the launcher shows nothing of it); an empty file follows none. 0: it only lists them, saying why it won't join, and a launcher's GPGNet `JoinServer` is refused (`/connectserver` on the command line still joins). Host game there is for 2 or more players (players against players; the AI may take the map's other spots), and a window follows the request: its place in the server's queue, what it waits for, Cancel request and Hide. In the game's lobby, Launch stays greyed while fewer than 2 human players are in (AIs don't count); hovering it says how many more are needed. In such a game the channel opens without stopping the frames: a host name in the join line is looked up on a thread of its own (up to 15 s), then up to 15 s for the server's answer, FAF's lobby screen runs as the server signals it, and when the game or the lobby ends, or the connection is lost before the game, the session's pieces go (the lobby task, the channel, after its last message) and the launcher opens again; the next game may be any"
   },
   {
    "names": [
@@ -10421,6 +10445,18 @@
    "startup": "command line",
    "applies": "startup only",
    "text": "With `/connectserver`, for a game carried by a simulating player (#721): the second simulating player that serves this one, as `a.b.c.d:port` or `[ipv6]:port` (an address only: no host name is looked up). The game goes on with it when its host has been silent for `net_ServerFallbackSeconds`, with the same token and uid, and gets a whole view from it. When neither answers within `net_ServerReconnect` seconds of the first loss, the link is lost as with one server. Orders given between a host's last message and the change are not sent again"
+  },
+  {
+   "names": [
+    "/ownserver map AIs"
+   ],
+   "kind": "start-up flag",
+   "area": "Server",
+   "section": "Server mode",
+   "default": "—",
+   "startup": "command line",
+   "applies": "startup only",
+   "text": "A match against computer players on a server of this game's own (#977), as `/ownserver scmp_009 1`: the map's folder name, and 0 to 15 computer players, who stand together against the player; a map with too few starting points for them and the player is refused. The game starts the server program beside itself for this computer alone, at a port that the system chooses, and joins it, without a sign-in, a master server or a lobby. The server ends with the game, also after a crash. When it fails, also during the match, the game says why and ends. `scfa play dev server` starts the game so. On Windows, Linux and macOS, where the server program is beside the game. Not with `/connectserver`, `/simulate`, `/rejoin`, `/perf` or a lockstep start"
   },
   {
    "names": [
@@ -11188,7 +11224,7 @@
    "default": "off",
    "startup": "",
    "applies": "",
-   "text": "Headless leaves out what only a client reads: a model's vertices and indices once its bounds and skeleton are computed (`RScmResource::DropGeometry`), the blueprint copy in the session's Lua state, the rules' own blueprint tables once the sim has its copy, every file read from an archive (`CZipFile::SetKeepEntryData`; it is read again when asked again), everything an effect does but run out its lifetime (`EFFECT_SetLifetimeOnly`: no particles, no curves, no position history on the entity it follows), the mesh and pose handles the sync blocks and recon records keep for a client (`POSE_SetKeepClientHandles`; those of 11-bone poses stay, as when those are freed is sim state), and the decoding of Lua `Sync` tables that cannot name `GameEnded`. This keeps them all, to compare memory or results. The game always keeps them."
+   "text": "Headless leaves out what only a client reads: a model's vertices and indices once its bounds and skeleton are computed (`RScmResource::DropGeometry`), the blueprint copy in the session's Lua state, the rules' own blueprint tables once the sim has its copy, every file read from an archive (`CZipFile::SetKeepEntryData`; it is read again when asked again), everything an effect does but run out its lifetime (`EFFECT_SetLifetimeOnly`: no particles, no curves, no position history on the entity it follows), the mesh and pose handles the sync blocks and recon records keep for a client (`POSE_SetKeepClientHandles`; on x86 those of 11-bone poses stay, as when those are freed is sim state there), and the decoding of Lua `Sync` tables that cannot name `GameEnded`. This keeps them all, to compare memory or results. The game always keeps them."
   },
   {
    "names": [
@@ -12012,7 +12048,7 @@
    "default": "off",
    "startup": "",
    "applies": "",
-   "text": "Take players over UDP. Each human player needs a token in `MatchTokens`. `a.b.c.d:port` takes IPv4 players on that address (`0.0.0.0` on all); `[ipv6]:port` takes IPv6 players on that address, and `[::]:port` takes both IPv4 and IPv6 players on every address (a dual-stack socket; IPv4 only on a system without IPv6). Listening on all addresses, the server answers each player from the address the player sent to, so a machine with several addresses works (Linux)"
+   "text": "Take players over UDP. Each human player needs a token in `MatchTokens`. `a.b.c.d:port` takes IPv4 players on that address (`0.0.0.0` on all); `[ipv6]:port` takes IPv6 players on that address, and `[::]:port` takes both IPv4 and IPv6 players on every address (a dual-stack socket; IPv4 only on a system without IPv6). Listening on all addresses, the server answers each player from the address the player sent to, so a machine with several addresses works (Linux). Port 0: the system chooses one, and the line `Listening on` in the output names it"
   },
   {
    "names": [
@@ -12025,6 +12061,18 @@
    "startup": "",
    "applies": "",
    "text": "With `--listen`: the game that started this server leaves STUN servers and the addresses of joining players in this folder, and the server leaves the outside address of its port there; it sends to those players so that their datagrams get through the host's router (#802, [CLIENT_SERVER.md](../servers/CLIENT_SERVER.md#meeting-through-both-routers)). The game sets it for a game hosted on a player's PC"
+  },
+  {
+   "names": [
+    "--parent <process id>"
+   ],
+   "kind": "start-up flag",
+   "area": "Server program",
+   "section": "server",
+   "default": "none",
+   "startup": "",
+   "applies": "",
+   "text": "Linux and macOS: end when that process, which started this one, is gone, also after a crash (#977). A game on macOS gives its own number to the server that it starts for its player; Windows and Linux end such a server without it"
   },
   {
    "names": [

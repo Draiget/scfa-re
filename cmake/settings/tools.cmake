@@ -578,12 +578,12 @@ scfa_library(libarchive RELEASE 3.8.12
   FOLDER libarchive-<release>
   SHA256 any 6f7a14d9988277aa115ef9b6c83a4aaae8e0ff0aa5861ed1e743dbd81f4d7454)
 scfa_library(xz RELEASE 5.8.5
-  FREE "Android: unpacks what the app has downloaded by its digest"
+  FREE "setup and Android: unpacks what they have downloaded by its digest"
   NEWEST github:tukaani-project/xz
   LICENSE "0BSD"
-  TEXT android xz/COPYING
-  TEXT android xz/COPYING.0BSD
-  FOR "Android: the decoders of 7z and tar.xz for libarchive"
+  TEXT all xz/COPYING
+  TEXT all xz/COPYING.0BSD
+  FOR "unpacks the game's files from Steam; on Android also 7z and tar.xz, for libarchive"
   URL https://github.com/tukaani-project/xz/releases/download/v<release>/xz-<release>.tar.gz
   FOLDER xz-<release>
   SHA256 any 7393bd41ebac79c9817547f27b599a55db5574978f5902453f5a9e6665fec789)

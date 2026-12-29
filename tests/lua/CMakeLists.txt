@@ -19,6 +19,7 @@ add_executable(scfa_lua_tests EXCLUDE_FROM_ALL
   LuaSpecialGridTests.cpp
   LuaParserTests.cpp
   LuaBaseLibTests.cpp
+  LuaEmptyMethodTests.cpp
   LuaStringLibTests.cpp
   LuaTableLibTests.cpp
   LuaMathLibTests.cpp
@@ -69,6 +70,8 @@ add_executable(scfa_lua_tests EXCLUDE_FROM_ALL
   LuaLauncherOptionsLogTests.cpp
   LuaLauncherFriendsTests.cpp
   LuaLauncherGameSortTests.cpp
+  LuaLauncherGameCountTests.cpp
+  LuaLauncherGameFiltersTests.cpp
   LuaLauncherObserveTests.cpp
   LuaUiKitTests.cpp
   LuaUiScaleTests.cpp

@@ -1,8 +1,8 @@
 name: Linux client
 
 # The native Linux engine (SCFA_LINUX_CLIENT, issue #255) with the pinned toolchain, the same build as the
-# nightly release's build-linux job: scfa_client, then every GoogleTest program of the Linux build
-# (scfa_tests, cmake/ScfaTests.cmake) and ctest. Before this job nothing built the Linux client on a pull
+# nightly release's build-linux job but for the compiler cache, which a release never uses: scfa_client, then every
+# GoogleTest program of the Linux build (scfa_tests, cmake/ScfaTests.cmake) and ctest. Before this job nothing built the Linux client on a pull
 # request, so a change that broke it, or a Linux client fix with a test, was first built by the nightly.
 # A pull request's code runs here with a read-only token and no secrets, and only restores the cache.
 on:
@@ -66,6 +66,7 @@ concurrency:
 cache-mode: read
 jobs:
   build-and-test:
+    cache-mode: write # what it compiled, from master's runs
     if: github.repository == 'Draiget/scfa-re' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-26.04
     container: ubuntu:22.04@sha256:f8094bc50f643efc04935a4bc01e4050c7e117cfaefc6653c8215aa876f7762f
@@ -88,12 +89,18 @@ jobs:
           path: dependencies/.downloads
           key: deps-${{ hashFiles('cmake/settings/tools.cmake') }}
           restore-keys: deps-
-      - run: cmake --preset linux-clang-x64-release-plain -DSCFA_LINUX_CLIENT=ON
+      - uses: $/.github/actions/compiled-code
+        with:
+          job: client
+      - run: cmake --preset linux-clang-x64-release-plain -DSCFA_LINUX_CLIENT=ON -DSCFA_COMPILER_CACHE=ON
       - name: Build
         shell: bash # stops at a command that fails before a pipe, too
         run: |
           mkdir -p build/linux-clang-x64-release-plain/red
           cmake --build --preset linux-clang-x64-release-plain --target scfa_tests |& tee build/linux-clang-x64-release-plain/red/build.txt
+      - uses: $/.github/actions/keep-compiled-code
+        with:
+          job: client
       # Tests apply our changes to the effect files of the game (tests/StockEffects.h). They are not ours, so they stay out
       # of the repository and of each upload.
       - run: |
@@ -124,7 +131,7 @@ jobs:
 
   # The client as people get it: with the profile, ThinLTO and direct virtual calls.
   released-client:
-    cache-mode: write # the client's size, from master's runs
+    cache-mode: write # what it compiled and the client's size, from master's runs
     if: github.repository == 'Draiget/scfa-re' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-26.04
     container: ubuntu:22.04@sha256:f8094bc50f643efc04935a4bc01e4050c7e117cfaefc6653c8215aa876f7762f
@@ -133,12 +140,18 @@ jobs:
       - *checkout
       - *toolchain
       - *downloads
-      - run: cmake --preset linux-clang-x64-release -DSCFA_LINUX_CLIENT=ON
+      - uses: $/.github/actions/compiled-code
+        with:
+          job: released
+      - run: cmake --preset linux-clang-x64-release -DSCFA_LINUX_CLIENT=ON -DSCFA_COMPILER_CACHE=ON
       - name: Build
         shell: bash
         run: |
           mkdir -p build/linux-clang-x64-release/red
           cmake --build --preset linux-clang-x64-release --target scfa_client |& tee build/linux-clang-x64-release/red/build.txt
+      - uses: $/.github/actions/keep-compiled-code
+        with:
+          job: released
       # The oldest glibc that players have, the row LINUX oldest-glibc of cmake/settings/tools.cmake.
       - run: cmake -P tools/release/Release.cmake glibc report build/linux-clang-x64-release/scfa_client
       - uses: $/.github/actions/client-size

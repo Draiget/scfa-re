@@ -33,6 +33,7 @@ on:
       - "data/fa-lua/**"
       - "src/update/**"
       - "src/online/**"
+      - "src/steampipe/**"
       - "src/platform/**"
       - ".github/workflows/nightly-release.yml"
       - ".github/workflows/release-checks.yml"

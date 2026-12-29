@@ -15,6 +15,7 @@
 #include "scfa/core/diagnostics/CrashHooks.h"
 #include "scfa/core/diagnostics/CrashReport.h"
 #include "scfa/core/utils/BackgroundLogFile.h"
+#include "scfa/gal/effects/EffectRuntime.h"
 #include "scfa/core/utils/Global.h"
 #include "scfa/core/utils/Logging.h"
 #include "scfa/gal/Error.hpp"
@@ -136,6 +137,7 @@ namespace
       scfa::Die("Unhandled C++ error:\n\n%s", exception.what());
     }
     platform::window::Shutdown();
+    scfa::gal::effects::StopShaderWorkers();
     scfa::StopBackgroundLog();
     return exitCode;
   }

@@ -110,14 +110,18 @@
                 android:paddingEnd="14dp"
                 android:paddingBottom="10dp">
 
-                <!-- Main section: Wi-Fi PC transfer on the left, file status and actions on the right. -->
+                <!--
+                    Main section: Wi-Fi PC transfer and Steam on the left, file status and actions on the right. It is
+                    as high as the higher column, for which all in it has to be match_parent. The gaps that take what
+                    the other column is higher are a Space and the line a FrameLayout: a View would take the page's.
+                -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:baselineAligned="false"
                     android:orientation="horizontal">
 
-                    <!-- Left column: transfer or sync from PC over Wi-Fi. -->
+                    <!-- Left column: transfer or sync from PC over Wi-Fi, or a download from Steam. -->
                     <LinearLayout
                         android:layout_width="0dp"
                         android:layout_height="match_parent"
@@ -140,7 +144,7 @@
                             android:textColor="@color/muted"
                             android:textSize="11sp" />
 
-                        <View
+                        <Space
                             android:layout_width="0dp"
                             android:layout_height="0dp"
                             android:layout_weight="1"
@@ -180,19 +184,34 @@
                                 android:text="@string/pc_pin_button"
                                 android:textSize="12sp" />
                         </LinearLayout>
+
+                        <!-- Without a computer, until Forged Alliance's files are there. -->
+                        <Button
+                            android:id="@+id/steam_download"
+                            style="@style/Setup.Button"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:maxLines="2"
+                            android:minHeight="38dp"
+                            android:paddingStart="10dp"
+                            android:paddingEnd="10dp"
+                            android:text="@string/steam_download"
+                            android:textSize="12sp"
+                            android:visibility="gone" />
                     </LinearLayout>
 
-                    <View
+                    <FrameLayout
                         android:layout_width="1dp"
                         android:layout_height="match_parent"
                         android:layout_marginStart="14dp"
                         android:layout_marginEnd="14dp"
                         android:background="@color/line" />
 
-                    <!-- Right column: file statuses, progress bars, Verify and Play (no weighted spacer inside wrap_content!). -->
+                    <!-- Right column: file statuses, progress bars, Verify and Play. -->
                     <LinearLayout
                         android:layout_width="0dp"
-                        android:layout_height="wrap_content"
+                        android:layout_height="match_parent"
                         android:layout_weight="0.52"
                         android:orientation="vertical">
 
@@ -290,6 +309,11 @@
                                 android:progressDrawable="@drawable/progress"
                                 android:visibility="invisible" />
                         </LinearLayout>
+
+                        <Space
+                            android:layout_width="0dp"
+                            android:layout_height="0dp"
+                            android:layout_weight="1" />
 
                         <Button
                             android:id="@+id/faf_download"
