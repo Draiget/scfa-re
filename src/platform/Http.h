@@ -49,6 +49,12 @@ namespace platform::http
     bool followRedirects = true;
     /** Past any proxy of the system: for a computer on this network, which a proxy need not reach. */
     bool direct = false;
+    /**
+     * Stream only, without a body: when the stream's last answer came from the same server and was read to its end, its
+     * connection carries this request too, and stays for the next one. For many small downloads in a row, where a new
+     * connection each time takes longer than the bytes. Windows may reuse one without it, from another stream too.
+     */
+    bool keepConnection = false;
   };
 
   /**

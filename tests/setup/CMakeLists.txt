@@ -8,6 +8,7 @@ add_executable(scfa_setup_tests EXCLUDE_FROM_ALL
   "${CMAKE_CURRENT_LIST_DIR}/FaArchiveTests.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/FafClientTests.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/FafWrapTests.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/HttpKeepTests.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/HttpRedirectTests.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/SetupDesktopEntryTests.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/SetupGameFilesTests.cpp"

@@ -396,6 +396,17 @@ namespace platform::http
     HINTERNET request = nullptr;
     int idleTimeoutMs = 0;
     long long left = -1; ///< the body's bytes still to come, by its Content-Length; -1 without one
+    std::wstring server; ///< whom `connection` goes to
+
+    /** Ends the request alone. WinHTTP keeps its connection for the session's next one when the answer was read whole.
+     */
+    void DropRequest()
+    {
+      if (request != nullptr) {
+        ::WinHttpCloseHandle(request);
+        request = nullptr;
+      }
+    }
 
     void Drop()
     {
@@ -423,35 +434,45 @@ namespace platform::http
   {
     Call call = first;
     for (int hop = 0;; ++hop) {
-      Close();
       Target target;
       if (!Crack(call.url, target)) {
+        Close();
         return std::unexpected("not a link: " + call.url);
       }
-      HINTERNET session = ::WinHttpOpen(
-        Agent(call.userAgent).c_str(),
-        call.direct ? WINHTTP_ACCESS_TYPE_NO_PROXY : WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY,
-        WINHTTP_NO_PROXY_NAME,
-        WINHTTP_NO_PROXY_BYPASS,
-        0
-      );
-      HINTERNET connection = session != nullptr ? ::WinHttpConnect(session, target.host, target.port, 0) : nullptr;
-      HINTERNET request = connection != nullptr ? ::WinHttpOpenRequest(
-                                                    connection,
-                                                    Widen(call.method).c_str(),
-                                                    target.object.c_str(),
-                                                    nullptr,
-                                                    WINHTTP_NO_REFERER,
-                                                    WINHTTP_DEFAULT_ACCEPT_TYPES,
-                                                    target.secure ? WINHTTP_FLAG_SECURE : 0
-                                                  )
-                                                : nullptr;
+      const std::wstring server =
+        (target.secure ? L"https://" : L"http://") + std::wstring(target.host) + L":" + std::to_wstring(target.port);
+      HINTERNET request = nullptr;
       {
         // Published before the request goes out, so Close from another thread can end a slow answer too.
         std::lock_guard<std::mutex> lock(mState->lock);
-        mState->session = session;
-        mState->connection = connection;
-        mState->request = request;
+        if (call.keepConnection && mState->connection != nullptr && mState->server == server) {
+          mState->DropRequest();
+        } else {
+          mState->Drop();
+          mState->session = ::WinHttpOpen(
+            Agent(call.userAgent).c_str(),
+            call.direct ? WINHTTP_ACCESS_TYPE_NO_PROXY : WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY,
+            WINHTTP_NO_PROXY_NAME,
+            WINHTTP_NO_PROXY_BYPASS,
+            0
+          );
+          if (mState->session != nullptr) {
+            mState->connection = ::WinHttpConnect(mState->session, target.host, target.port, 0);
+          }
+          mState->server = server;
+        }
+        if (mState->connection != nullptr) {
+          mState->request = ::WinHttpOpenRequest(
+            mState->connection,
+            Widen(call.method).c_str(),
+            target.object.c_str(),
+            nullptr,
+            WINHTTP_NO_REFERER,
+            WINHTTP_DEFAULT_ACCEPT_TYPES,
+            target.secure ? WINHTTP_FLAG_SECURE : 0
+          );
+        }
+        request = mState->request;
         mState->idleTimeoutMs = call.idleTimeoutMs;
       }
       if (request != nullptr) {
