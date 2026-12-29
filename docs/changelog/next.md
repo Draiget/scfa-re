@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2026-12-29 · up to [`136141b`](https://github.com/Draiget/scfa-re/commit/136141b81874f6425678083fcbd8e162912f1ab5) · changes since [2026.12.006](2026.12.006.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.006...master)
+On master, in no release yet. Last change 2026-12-29 · up to [`b35bbe2`](https://github.com/Draiget/scfa-re/commit/b35bbe2f4b5d16ab77734a0512fae1003f9f1790) · changes since [2026.12.006](2026.12.006.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.006...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 10 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 16 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 18
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 11 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 16 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 18
 
 ## Speed
 
@@ -54,6 +54,7 @@ On master, in no release yet. Last change 2026-12-29 · up to [`136141b`](https:
 - <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> Modern lighting now lights trees and rocks too, and the ground shows its cracks and hollows. <a href="https://github.com/Draiget/scfa-re/commit/dc1d2d617" title="Commit dc1d2d6"><img src="badges/commit.svg" alt="commit dc1d2d6" height="14" align="absmiddle"></a>
 - <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> With modern lighting, water darkens with depth, shows units below as shapes, mirrors ships, and has smaller waves. <a href="https://github.com/Draiget/scfa-re/commit/91705adc8" title="Commit 91705ad"><img src="badges/commit.svg" alt="commit 91705ad" height="14" align="absmiddle"></a>
 - <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> Forests no longer vanish all at once when you zoom out; the last trees go one after another. <a href="https://github.com/Draiget/scfa-re/commit/08024499a" title="Commit 0802449"><img src="badges/commit.svg" alt="commit 0802449" height="14" align="absmiddle"></a>
+- <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> Options > Video has a benchmark: it measures the frame rate in the same two battles each time, says whether the graphics card or the processor holds it back, and compares with your last result. [#1355](https://github.com/Draiget/scfa-re/pull/1355) <a href="https://github.com/Draiget/scfa-re/commit/b35bbe2f4" title="Commit b35bbe2"><img src="badges/commit.svg" alt="commit b35bbe2" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Dynamic Lights: Aeon disruptor and quantum shots and more Seraphim cannons now light the ground around them. <a href="https://github.com/Draiget/scfa-re/commit/cad40bc3e" title="Commit cad40bc"><img src="badges/commit.svg" alt="commit cad40bc" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Ground depth: hillsides and rock faces show their cracks and ripples instead of looking smeared. <a href="https://github.com/Draiget/scfa-re/commit/7008bc2f5" title="Commit 7008bc2"><img src="badges/commit.svg" alt="commit 7008bc2" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Snow: trees, rocks and grass turn white with the ground, and units keep their shape and team colours. <a href="https://github.com/Draiget/scfa-re/commit/e07feef1f" title="Commit e07feef"><img src="badges/commit.svg" alt="commit e07feef" height="14" align="absmiddle"></a>
@@ -72,7 +73,7 @@ On master, in no release yet. Last change 2026-12-29 · up to [`136141b`](https:
 
 ## Lua API and mods
 
-- <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> **7 new Lua functions** for mods and interface scripts: `FafOnline_BringToFront`, `FafOnline_CanHostServerGame`, `FafOnline_MakeRoom`, `FafOnline_Room`, `FafOnline_RoomDo`, `ScfaAndroid_SetAppLanguage`, `ScfaAndroid_StartupLanguage`. [What each one does](https://github.com/Draiget/scfa-re/blob/master/docs/reference/lua-added.md).
+- <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> **10 new Lua functions** for mods and interface scripts: `FafOnline_BringToFront`, `FafOnline_CanHostServerGame`, `FafOnline_MakeRoom`, `FafOnline_Room`, `FafOnline_RoomDo`, `ScfaAndroid_SetAppLanguage`, `ScfaAndroid_StartupLanguage`, `ScfaBenchmark_Measure` and 2 more. [What each one does](https://github.com/Draiget/scfa-re/blob/master/docs/reference/lua-added.md).
 
 ## Other changes
 

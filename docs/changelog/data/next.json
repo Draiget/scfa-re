@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-29",
   "previous": "2026.12.006",
-  "commit": "136141b81874f6425678083fcbd8e162912f1ab5",
+  "commit": "b35bbe2f4b5d16ab77734a0512fae1003f9f1790",
   "areas": [
     {
       "name": "Speed",
@@ -315,6 +315,16 @@
           "commits": [
             "08024499a"
           ]
+        },
+        {
+          "type": "new",
+          "text": "Options > Video has a benchmark: it measures the frame rate in the same two battles each time, says whether the graphics card or the processor holds it back, and compares with your last result.",
+          "commits": [
+            "b35bbe2f4"
+          ],
+          "pulls": [
+            1355
+          ]
         }
       ]
     },
@@ -377,7 +387,7 @@
       "entries": [
         {
           "type": "new",
-          "text": "**7 new Lua functions** for mods and interface scripts: `FafOnline_BringToFront`, `FafOnline_CanHostServerGame`, `FafOnline_MakeRoom`, `FafOnline_Room`, `FafOnline_RoomDo`, `ScfaAndroid_SetAppLanguage`, `ScfaAndroid_StartupLanguage`. [What each one does](https://github.com/Draiget/scfa-re/blob/master/docs/reference/lua-added.md).",
+          "text": "**10 new Lua functions** for mods and interface scripts: `FafOnline_BringToFront`, `FafOnline_CanHostServerGame`, `FafOnline_MakeRoom`, `FafOnline_Room`, `FafOnline_RoomDo`, `ScfaAndroid_SetAppLanguage`, `ScfaAndroid_StartupLanguage`, `ScfaBenchmark_Measure` and 2 more. [What each one does](https://github.com/Draiget/scfa-re/blob/master/docs/reference/lua-added.md).",
           "made": "lua"
         }
       ]
