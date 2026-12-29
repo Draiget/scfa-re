@@ -1632,7 +1632,7 @@ int moho::cfunc_CAimManipulatorSetResetPoseTimeL(
   // `fmul` by the 10.0f constant under 24-bit precision control (a float
   // product), then `_ftol2` truncation. A double product truncates 0.3 * 10 to
   // 2 where the engine gets 3.
-  manipulator->SetResetPoseTime(static_cast<std::int32_t>(static_cast<float>(lua_tonumber(rawState, 2)) * 10.0f));
+  manipulator->SetResetPoseTime(fa::TruncateToInt(static_cast<float>(lua_tonumber(rawState, 2)) * 10.0f));
   return 0;
 }
 

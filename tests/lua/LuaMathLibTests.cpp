@@ -8,6 +8,7 @@
 #include <gtest/gtest.h>
 
 #include "LuaTestSupport.h"
+#include "moho/lua/SCR_Math.h"
 
 namespace
 {
@@ -33,6 +34,21 @@ namespace
     EXPECT_TRUE(
       Contains(ErrorOf("return math.floor('x')"), "bad argument #1 to `floor' (number expected, got string)")
     );
+  }
+
+  // The engine's own rounding, to a 32-bit integer on every system.
+  TEST_F(
+    LuaMathLib,
+    IRoundGivesTheSameOnEverySystem
+  )
+  {
+    lua_register(L(), "MATH_IRound", &moho::cfunc_MATH_IRound);
+    EXPECT_EQ(Num("return MATH_IRound(0.9)"), 1.0);
+    EXPECT_EQ(Num("return MATH_IRound(2.5)"), 2.0); // to the even one of two equally near
+    EXPECT_EQ(Num("return MATH_IRound(-3.5)"), -4.0);
+    for (const char* const number : {"3e9", "-3e9", "1/0", "0/0"}) {
+      EXPECT_EQ(Num(std::string("return MATH_IRound(") + number + ")"), -2147483648.0) << number;
+    }
   }
 
   TEST_F(

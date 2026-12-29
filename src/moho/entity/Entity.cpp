@@ -1,6 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "moho/unit/MotionPrepass.h"
+#include "legacy/math/X87Math.h"
 #include "moho/sim/SimSharedField.h"
 #include "moho/sim/SimThreadRole.h"
 #include "moho/lua/ScrLuaUserData.h"
@@ -3245,7 +3246,7 @@ namespace moho
         boneIdentifier.TypeError("integer");
       }
 
-      const int boneIndex = static_cast<int>(lua_tonumber(rawState, stackIndex));
+      const int boneIndex = fa::TruncateToInt(lua_tonumber(rawState, stackIndex));
       const int minBoneIndex = allowNilAndSpecialIndices ? -2 : 0;
       const int boneCount = entity->GetBoneCount();
       if (boneIndex < minBoneIndex || boneIndex >= boneCount) {

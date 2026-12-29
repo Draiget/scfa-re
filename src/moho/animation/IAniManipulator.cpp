@@ -12,6 +12,7 @@
 #include <new>
 #include <typeinfo>
 
+#include "legacy/math/X87Math.h"
 #include "scfa/core/containers/ArchiveSerialization.h"
 #include "scfa/core/containers/FastVector.h"
 #include "scfa/core/reflection/Reflection.h"
@@ -1157,7 +1158,7 @@ namespace moho
       precedenceArg.TypeError("integer");
     }
 
-    const int precedence = static_cast<int>(lua_tonumber(rawState, 2));
+    const int precedence = fa::TruncateToInt(lua_tonumber(rawState, 2));
 
     (void)ReinsertManipulatorAtPrecedence(manipulator, precedence);
 

@@ -2366,7 +2366,7 @@ int32_t LuaObject::ToInteger() const
 {
   TObject parsed{}; // holds the number when this value is a text
   const TObject* const number = luaV_tonumber(&m_object, &parsed);
-  return number != nullptr ? static_cast<int32_t>(number->value.n) : 0;
+  return number != nullptr ? fa::TruncateToInt(number->value.n) : 0;
 }
 
 /**
@@ -2419,7 +2419,7 @@ int32_t LuaObject::GetInteger() const
   if (m_object.tt != LUA_TNUMBER) {
     luaG_typeerror(m_state->m_state->l_G->lstate, &m_object, "get as int");
   }
-  return static_cast<int32_t>(m_object.value.n);
+  return fa::TruncateToInt(m_object.value.n);
 }
 
 namespace

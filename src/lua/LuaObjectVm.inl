@@ -105,7 +105,7 @@ void luaL_setn(
   lua_pushlstring(state, "n", 1u);
   lua_rawget(state, t);
 
-  int recorded = static_cast<int>(lua_tonumber(state, -1));
+  int recorded = fa::TruncateToInt(lua_tonumber(state, -1));
   if (recorded == 0 && lua_isnumber(state, -1) == 0) {
     recorded = -1;
   }
@@ -142,7 +142,7 @@ int luaL_getn(
   lua_pushlstring(state, "n", 1u);
   lua_rawget(state, t);
 
-  int recorded = static_cast<int>(lua_tonumber(state, -1));
+  int recorded = fa::TruncateToInt(lua_tonumber(state, -1));
   if (recorded == 0 && lua_isnumber(state, -1) == 0) {
     recorded = -1;
   }
@@ -156,7 +156,7 @@ int luaL_getn(
   lua_pushvalue(state, t);
   lua_rawget(state, -2);
 
-  recorded = static_cast<int>(lua_tonumber(state, -1));
+  recorded = fa::TruncateToInt(lua_tonumber(state, -1));
   if (recorded == 0 && lua_isnumber(state, -1) == 0) {
     recorded = -1;
   }
@@ -857,7 +857,7 @@ constexpr int kHookEventCount = 3;
   const float value
 ) noexcept
 {
-  return static_cast<std::int32_t>(static_cast<std::int64_t>(value));
+  return static_cast<std::int32_t>(fa::TruncateToInt64(value));
 }
 
 /**

@@ -12,8 +12,8 @@ int LuaTableConcat(
 {
   std::size_t separatorLength = 0;
   const char* const separator = luaL_optlstring(state, 2, "", &separatorLength);
-  int first = static_cast<int>(luaL_optnumber(state, 3, 1.0));
-  int last = static_cast<int>(luaL_optnumber(state, 4, 0.0));
+  int first = fa::TruncateToInt(luaL_optnumber(state, 3, 1.0));
+  int last = fa::TruncateToInt(luaL_optnumber(state, 4, 0.0));
 
   luaL_checktype(state, 1, LUA_TTABLE);
   if (last == 0) {
@@ -273,8 +273,9 @@ int LuaTableUnpack(
 {
   luaL_checktype(state, 1, LUA_TTABLE);
   const int length = lua_getn(state, 1);
+  // Not fa::TruncateToInt: from the original's 0x80000000 this would unpack 2^31 entries.
   int index = static_cast<int>(luaL_optnumber(state, 2, 1.0f));
-  const int last = static_cast<int>(luaL_optnumber(state, 3, static_cast<lua_Number>(length)));
+  const int last = fa::TruncateToInt(luaL_optnumber(state, 3, static_cast<lua_Number>(length)));
   if (last < index) {
     return 0;
   }
@@ -701,7 +702,7 @@ int math_ldexp(
   lua_State* const state
 )
 {
-  const int exponent = static_cast<int>(luaL_checknumber(state, 2));
+  const int exponent = fa::TruncateToInt(luaL_checknumber(state, 2));
   const lua_Number value = luaL_checknumber(state, 1);
   lua_pushnumber(state, static_cast<lua_Number>(LuaLdexpBridgeB(value, exponent)));
   return 1;
@@ -815,7 +816,7 @@ int math_random(
   }
 
   if (argumentCount == 1) {
-    const int upper = static_cast<int>(luaL_checknumber(state, 1));
+    const int upper = fa::TruncateToInt(luaL_checknumber(state, 1));
     if (upper < 1) {
       luaL_argerror(state, 1, "interval is empty");
     }
@@ -829,8 +830,8 @@ int math_random(
     luaL_error(state, "wrong number of arguments");
   }
 
-  const int lower = static_cast<int>(luaL_checknumber(state, 1));
-  const int upper = static_cast<int>(luaL_checknumber(state, 2));
+  const int lower = fa::TruncateToInt(luaL_checknumber(state, 1));
+  const int upper = fa::TruncateToInt(luaL_checknumber(state, 2));
   if (lower > upper) {
     luaL_argerror(state, 2, "interval is empty");
   }
@@ -884,7 +885,7 @@ int luaB_error(
   lua_State* const state
 )
 {
-  const int level = static_cast<int>(luaL_optnumber(state, 2, 1.0f));
+  const int level = fa::TruncateToInt(luaL_optnumber(state, 2, 1.0f));
   luaL_checkany(state, 1);
   if (lua_isstring(state, 1) != 0 && level != 0) {
     luaL_where(state, level);
@@ -995,7 +996,7 @@ void getfunc(
   }
 
   ::lua_Debug activationRecord{};
-  const int level = static_cast<int>(luaL_optnumber(state, 1, 1.0f));
+  const int level = fa::TruncateToInt(luaL_optnumber(state, 1, 1.0f));
   if (level < 0) {
     luaL_argerror(state, 1, "level must be non-negative");
   }

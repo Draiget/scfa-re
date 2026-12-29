@@ -12,6 +12,7 @@
 #include <utility>
 #include <vector>
 
+#include "legacy/math/X87Math.h"
 #include "scfa/core/containers/ArchiveSerialization.h"
 #include "scfa/core/containers/String.h"
 #include "scfa/core/reflection/SerializationError.h"
@@ -1041,7 +1042,7 @@ namespace moho
         boneArg.TypeError("integer");
       }
 
-      const int boneIndex = static_cast<int>(lua_tonumber(rawState, stackIndex));
+      const int boneIndex = fa::TruncateToInt(lua_tonumber(rawState, stackIndex));
       bool isInvalid = true;
       if (boneIndex >= -2) {
         const std::shared_ptr<const CAniSkel> skeleton = GetSkeleton();

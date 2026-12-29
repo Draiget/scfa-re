@@ -2238,10 +2238,10 @@ namespace moho
   {
     constexpr int kCollisionCellMaxValue = 0xFFFF;
 
-    int startX = static_cast<int>(rect.x0) >> 2;
-    int startZ = static_cast<int>(rect.z0) >> 2;
-    int endX = (static_cast<int>(rect.x1) + 3) >> 2;
-    int endZ = (static_cast<int>(rect.z1) + 3) >> 2;
+    int startX = fa::TruncateToInt(rect.x0) >> 2;
+    int startZ = fa::TruncateToInt(rect.z0) >> 2;
+    int endX = (fa::TruncateToInt(rect.x1) + 3) >> 2;
+    int endZ = (fa::TruncateToInt(rect.z1) + 3) >> 2;
 
     if (startX >= kCollisionCellMaxValue) {
       startX = kCollisionCellMaxValue;
