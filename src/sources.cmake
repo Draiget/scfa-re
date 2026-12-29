@@ -104,6 +104,7 @@ set(SCFA_ENGINE_SOURCES
   scfa/gal/backends/d3d12/PipelineCacheD3D12.cpp
   scfa/gal/effects/SpirvReflect.cpp
   scfa/gal/backends/vulkan/Vulkan11.cpp
+  scfa/gal/backends/vulkan/SubmissionTracker.cpp
   scfa/gal/backends/vulkan/VulkanLoader.cpp
   scfa/gal/backends/vulkan/VulkanSurface.cpp
   scfa/gal/backends/vulkan/VulkanCore.cpp
