@@ -762,6 +762,7 @@ scfa_library(faf-effects RELEASE 3841
   NEWEST github:FAForever/fa
   LICENSE "of the original game"
   UNTOLD "only the tests read them, and nothing of them is stored here"
+  UNASKED "texts that the tests read, not a program"
   FOR "the tests of our changes to the game's effect files (cmake/ScfaStockEffects.cmake)"
   URL mesh.fx https://raw.githubusercontent.com/FAForever/fa/<release>/effects/mesh.fx
   FILE mesh.fx faf-<release>-mesh.fx
