@@ -402,8 +402,7 @@ namespace scfa::gal
     if (mDevice == VK_NULL_HANDLE) {
       return;
     }
-    Vk().vkDeviceWaitIdle(mDevice);
-    ReclaimPendingFencesAfterIdle();
+    WaitIdle();
     for (auto& [formats, pipeline] : program.mPipelines) {
       static_cast<void>(formats);
       Vk().vkDestroyPipeline(mDevice, pipeline, nullptr);
@@ -1144,7 +1143,7 @@ namespace scfa::gal
 
   void DeviceVulkan::CollectProfileFrames()
   {
-    const std::uint64_t completed = CompletedSerial();
+    const std::uint64_t completed = mSubmissions.Completed();
     RenderProfiler& profiler = RenderProfiler::Get();
     std::vector<std::uint64_t> stamps;
     for (std::uint32_t index = 0U; index < kProfileFrames; ++index) {

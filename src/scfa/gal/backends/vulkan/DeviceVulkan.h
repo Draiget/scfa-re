@@ -14,7 +14,7 @@
 //     vertex inputs and the vertex-to-pixel interface are matched by HLSL
 //     semantic (Vulkan matches locations, which DXC numbers per shader);
 //   - dynamic rendering (Vulkan 1.3; Vulkan11.h on an older device),
-//     timeline-semaphore frame pacing,
+//     frame pacing by a timeline semaphore or fences (SubmissionTracker.h),
 //     kFramesInFlight frames of command pools and descriptor pools;
 //   - the window surface comes from VulkanSurface (the one platform unit).
 //
@@ -36,6 +36,7 @@
 #include <vector>
 
 #include "ResourcesVulkan.h"
+#include "SubmissionTracker.h"
 #include "VulkanCore.h"
 #include "VulkanPassClear.h"
 #include "GpuDrivenVulkan.h"
@@ -222,7 +223,7 @@ namespace scfa::gal
     }
     [[nodiscard]] std::uint64_t RecordingSerial() const noexcept
     {
-      return mSubmittedSerial + 1U;
+      return mSubmissions.Submitted() + 1U;
     }
     /** The image of swap chain `swapChain` the frame draws into. */
     [[nodiscard]] std::uint32_t AcquiredImage(std::uint32_t swapChain);
@@ -425,14 +426,16 @@ namespace scfa::gal
     [[nodiscard]] VkCommandBuffer WorkAhead(bool wait);
     void Submit(bool wait, bool present);
     void WaitForSerial(std::uint64_t serial);
-    [[nodiscard]] std::uint64_t CompletedSerial() const noexcept;
-    void ReclaimPendingFencesAfterIdle() noexcept;
+    /** vkDeviceWaitIdle; what was submitted counts as complete from then on. */
+    void WaitIdle();
     void CollectCompleted();
     /** Memory for an image or a buffer; what waits for the release thread is given back before it fails. */
     [[nodiscard]] vulkan::Allocation
     AllocateMemory(const VkMemoryRequirements& requirements, VkMemoryPropertyFlags required, bool linear);
     /** Everything the card is done with is gone and its memory free when this returns. */
     void CollectAll();
+    /** The same before an allocation that failed is tried again. */
+    void CollectForMemory();
     void DestroyGarbage(const Garbage& garbage) const noexcept;
     void AcquireNextImages();
 
@@ -562,17 +565,7 @@ namespace scfa::gal
     VkDevice mDevice = VK_NULL_HANDLE;
     std::uint32_t mQueueFamily = 0;
     VkQueue mQueue = VK_NULL_HANDLE;
-    VkSemaphore mTimeline = VK_NULL_HANDLE;
-    bool mUseFenceSync = false;
-    struct PendingFence
-    {
-      std::uint64_t serial = 0U;
-      VkFence fence = VK_NULL_HANDLE;
-    };
-    std::vector<PendingFence> mPendingFences;
-    std::vector<VkFence> mFreeFences;
-    std::uint64_t mSubmittedSerial = 0U;
-    std::uint64_t mCompletedSerial = 0U;
+    vulkan::SubmissionTracker mSubmissions;
     bool mAnisotropy = false;
     bool mBlockCompression = false; // BC textures; without, BC1 to BC3 decode on the CPU (CreateTexture)
     bool mWireframeSupported = false;
@@ -587,6 +580,7 @@ namespace scfa::gal
     PFN_vkGetDeviceFaultInfoEXT mDeviceFaultInfo = nullptr; // VK_EXT_device_fault enabled
     bool mSetUp = false;     // Setup is done: a failed frame ends the program (CheckFrame)
     std::string mDriverName; // VkPhysicalDeviceDriverProperties driverName + driverInfo
+    VkDriverId mDriverId{};  // and driverID
     VkFormat mDepthStencilFormat = VK_FORMAT_D24_UNORM_S8_UINT;
 
     vulkan::MemoryAllocator mMemory;
