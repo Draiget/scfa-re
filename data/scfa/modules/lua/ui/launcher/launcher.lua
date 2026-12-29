@@ -2712,6 +2712,7 @@ local kReachTexts = {
     notforwarded = Mark("the router didn't open UDP port %d by itself: unless you forwarded it to this PC, players can't join"),
     notyet = Mark("the router hasn't answered yet: unless UDP port %d is forwarded to this PC, players can't join"),
     off = Mark('opening the port by the game is off (net_PortMapping 0): forward UDP port %d to this PC'),
+    meeting = Mark("your network lets nobody in by itself, but the game gets most players through; if someone still can't join, host the game on our servers instead"),
 }
 
 --- The player's request for a game on our servers, for the footer: { text, color, active, cancelling }, or nil. Joins

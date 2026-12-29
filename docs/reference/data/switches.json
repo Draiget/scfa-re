@@ -9754,6 +9754,18 @@
   },
   {
    "names": [
+    "net_ServerPunch"
+   ],
+   "kind": "console variable",
+   "area": "Network",
+   "section": "Network transport",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "next hosted or joined game",
+   "text": "1: a server game hosted on a player's PC (\"On my PC\") can also be joined when no port is forwarded: its server and the joining game learn their outside addresses from two public STUN servers, the master server passes them on, and both send at once (hosting needs `net_StunCheck` 1 for it); 0: only the listed address is tried (#802, [CLIENT_SERVER.md](../servers/CLIENT_SERVER.md#meeting-through-both-routers))"
+  },
+  {
+   "names": [
     "net_StunCheck"
    ],
    "kind": "console variable",
@@ -11812,6 +11824,18 @@
    "startup": "",
    "applies": "",
    "text": "Take players over UDP. Each human player needs a token in `MatchTokens`. `a.b.c.d:port` takes IPv4 players on that address (`0.0.0.0` on all); `[ipv6]:port` takes IPv6 players on that address, and `[::]:port` takes both IPv4 and IPv6 players on every address (a dual-stack socket; IPv4 only on a system without IPv6). Listening on all addresses, the server answers each player from the address the player sent to, so a machine with several addresses works (Linux)"
+  },
+  {
+   "names": [
+    "--meeting-folder <dir>"
+   ],
+   "kind": "start-up flag",
+   "area": "Server program",
+   "section": "server",
+   "default": "off",
+   "startup": "",
+   "applies": "",
+   "text": "With `--listen`: the game that started this server leaves STUN servers and the addresses of joining players in this folder, and the server leaves the outside address of its port there; it sends to those players so that their datagrams get through the host's router (#802, [CLIENT_SERVER.md](../servers/CLIENT_SERVER.md#meeting-through-both-routers)). The game sets it for a game hosted on a player's PC"
   },
   {
    "names": [

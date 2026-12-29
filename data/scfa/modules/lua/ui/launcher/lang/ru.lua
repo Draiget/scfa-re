@@ -454,6 +454,8 @@ Strings = {
         'роутер ещё не ответил: если UDP-порт %d не проброшен на этот ПК, игроки не подключатся',
     ['opening the port by the game is off (net_PortMapping 0): forward UDP port %d to this PC'] =
         'открытие порта игрой выключено (net_PortMapping 0): пробросьте UDP-порт %d на этот ПК',
+    ["your network lets nobody in by itself, but the game gets most players through; if someone still can't join, host the game on our servers instead"] =
+        'ваша сеть сама никого не впускает, но игра проведёт большинство игроков; если кто-то всё равно не подключится, создайте игру на наших серверах',
     ['Your game on our server has ended.'] = 'Ваша игра на нашем сервере закончилась.',
     ['Request cancelled.'] = 'Запрос отменён.',
     ['Our server: %s'] = 'Наш сервер: %s',

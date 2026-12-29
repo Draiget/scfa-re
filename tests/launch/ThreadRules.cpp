@@ -475,11 +475,10 @@ namespace
      "src/online/PhoneShare.cpp connection.thread = std::thread( | src/online/PhoneShare.cpp impl->acceptThread = "
      "std::thread( | src/online/PhoneShare.cpp impl->announceThread = std::thread( | src/online/ReplayRelay.cpp "
      "mThread = std::thread( | src/online/ReplayRelay.cpp keeper = std::thread( | src/online/ReplayRelay.cpp mThread "
-     "= "
-     "std::thread(",
+     "= std::thread( | src/online/SeatMeeting.cpp meeting->mThread = std::thread(",
      Work::Network,
      "no placement call at its start",
-     13},
+     14},
     {"src/online/", "", Work::Network, "callable handed in by the caller; its function owns placement", 1},
     {"src/online/", "", Work::Loader, "no placement call at its start", 1},
     {"src/moho/app/",
