@@ -1303,7 +1303,35 @@ The cache holds the engine and its dependencies, on Linux also the files of FFmp
 | coverage | `tools/coverage/report.sh` tells llvm-cov which checkout it is (`-compilation-dir`) |
 | AddressSanitizer | The one difference between a build with the cache and one without: it names the source of a global variable as the command does, `../../src/…` with the cache and the whole path without. Both are the same file, and a report shows the line from the debug information. With the cache a report also gives the line of a temporary variable |
 
-**No precompiled header** is made with the cache on, because the compiler gets each source as one whole text (below). The objects are the same without it: 41 of 41 sources of the simulation gave the same bytes. On Windows the header also changes the order of the functions in an object, and without it an object can hold its own copy of a constructor of Microsoft's library. In five sources, built as `dev`, `release` and `debug`, none of 4,573 functions had another instruction. A source that is not in the cache takes 0.4 s more of processor time for that.
+**The precompiled header** (`SCFA_PCH`) is made with the cache on only on Windows, and there only the engine's own. On macOS and Linux the compiler gets each source as one whole text (below). The objects are the same without it: 41 of 41 sources of the simulation gave the same bytes.
+
+On Windows the compiler reads the files themselves, so [`ScfaCompile.h`](../../cmake/ScfaCompile.h) has to prove that the header was made of the same text as the one that names the object ([#1005](https://github.com/Draiget/scfa-re/issues/1005)):
+
+- When the header is made, its files are read before and after. Only when they gave the same text, and no file was written meanwhile, `<header>.text` notes the digest of that text, the digest of the files' bytes and the state of the header. Without this note every source that uses the header is compiled without the cache, and the build says so once, where it makes the header.
+- The text that names an object is always the whole one, with all that is in the header, and the header's own digest counts in the name: it holds the options that the header was made with.
+- Before a compile the header has to be the one of the note, and its files have to have the same bytes as when it was made. After it, the checks [below](#a-file-that-is-saved-during-a-compile) hold for the header and its files too.
+- The header's source stands above the objects in the build folder, where Ninja makes folders for the next ones while others compile. The times of these folders say nothing. They need not: the launcher keeps a file open beside the object, and Windows renames no folder with an open file in it or below it.
+- clang names the files of a precompiled header from the drive on, in the debug information too, and a debugger in another checkout would open the wrong ones. So the note has the name of the build folder as clang writes it, and the compiler gets the option that takes it away. The option counts nowhere: it is another one in each checkout, and the object is the same.
+
+Objects with the header and without it have the same code. 48 sources of the simulation, compiled as `dev` from the cache and without it, have 4,600 functions, and none has another instruction. 61 of them name another file in the text of an error, `src/…` in place of the whole path. Eight sources with the release options gave the same picture; there an object may also hold its own copy of a constructor of Microsoft's library.
+
+When another program changes the header behind the build, even by an attribute alone, it is no longer the one of the note. The objects stay right, but none is kept until the header is made again: delete `cmake_pch.cxx.pch` in the folder of `scfa_engine.dir`.
+
+The header itself is never kept: it has 37 MB, and one that is made again gives the same objects. SDL's own header names the folder of the checkout, so it stays off.
+
+A build of the whole game on Windows (preset `clang-x64-release-plain`, target `scfa_main`, 2,410 compiles), without the header and with it, one after the other on 4 processors of one server ([#1005](https://github.com/Draiget/scfa-re/issues/1005)). Other work runs there too, so the processor's time tells more than the clock:
+
+| Build | Processor seconds | Seconds | Processor's time beside a build without the cache |
+|---|---|---|---|
+| without the cache | 4,667 | 1,244 | 1 |
+| into an empty cache, without the header | 14,323 | 3,882 | 3.1 |
+| into an empty cache, with it | 9,523 | 2,651 | 2.0 |
+| one line more in `src/moho/unit/core/Unit.h` (336 sources), the rest from the cache, without the header | 5,356 | 1,578 | 1.1 |
+| the same, with it | 4,387 | 1,628 | 0.9 |
+
+A build that finds everything takes about half the time of one without the cache, as before. So filling the cache still costs a second build. Turn it off (`-DSCFA_COMPILER_CACHE=OFF`) for a checkout that is built only once.
+
+What is left beside the compile is mostly the two readings of the text. [#1005](https://github.com/Draiget/scfa-re/issues/1005) wanted to leave out the second one and trust the times of the files alone. It stays: a program can write to a file through a view of it in memory, and that moves no time.
 
 **The profile has a name from the build folder on,** `pgo/profile-<digest>.profdata`, when ccache gets it: ccache counts the folder of `-fprofile-use`, so a second checkout found none of 2,408 objects of `scfa test release` on Linux. The digest in the name says what is in the file. With ThinLTO an object also has the source's name as the command gives it, `../../src/…` with the cache, and numbers made from it. On Windows clang-cl writes the path of a source into names, so there the profile is given the paths that the compiler gets, and without the cache each checkout has its own. The object is the same byte for byte.
 
@@ -1318,7 +1346,7 @@ The cache holds the engine and its dependencies, on Linux also the files of FFmp
 **What a source must not do:**
 
 - `__DATE__`, `__TIME__` and `__TIMESTAMP__` are not defined on macOS and Linux, and a source that uses one does not compile: an object from the cache would keep the time of its first compile. On Windows such a source is compiled every time.
-- A source with `#embed` or `.incbin`, also in a header that it reads, is compiled every time and never kept: the digest has the name of the embedded file and not what is in it. The compiler of the text cannot open such a file and fails, and then the source is compiled without the cache.
+- A source with `#embed` or `.incbin`, also in a header that it reads, is compiled every time and never kept: the digest has the name of the embedded file and not what is in it. On Windows a line with the word `embed` behind a `#` counts as one, also in a comment; "embedded" does not. The compiler of the text cannot open such a file and fails, and then the source is compiled without the cache.
 - On macOS and Linux a source that names `__COUNTER__`, also in a header or in pieces for `##`, is compiled every time: the text has the result of each condition in its place, so a condition that read the counter does not read it again, and every later value would be another.
 
 **Variables that change an object:** clang takes options from `CCC_OVERRIDE_OPTIONS`, `RC_DEBUG_OPTIONS` and `RC_DEBUG_PREFIX_MAP`, and with `CLANG_NO_DEFAULT_CONFIG` it reads no configuration file; ccache does not look there. With one of them everything is compiled without the cache.
