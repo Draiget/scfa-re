@@ -1035,7 +1035,7 @@ static inline void LuaCountCCall(
       return false;
     }
     LuaCountCCall(closure);
-    const double value = static_cast<double>(ra[1].value.n);
+    const double value = static_cast<double>(platform::NanFromPc(ra[1].value.n)); // as luaL_checknumber gives it
     TObject* const pushed = L->top;
     pushed->value.n =
       platform::NanToPc(static_cast<float>((f == &math_floor) ? std::floor(value) : platform::Abs(value)));
