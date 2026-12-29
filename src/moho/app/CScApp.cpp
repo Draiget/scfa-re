@@ -30,6 +30,7 @@
 
 #include "scfa/core/containers/String.h"
 #include "scfa/core/diagnostics/FrameSampler.h"
+#include "scfa/core/diagnostics/FreezeWatch.h"
 #include "scfa/core/utils/Global.h"
 #include "scfa/gal/Device.hpp"
 #include "scfa/gal/DeviceContext.hpp"
@@ -1473,6 +1474,14 @@ namespace
     "stack and written to <dump>.<phase>.folded when it changes.",
     &scfa::diag::dbg_FrameSamplerPhase
   );
+
+  // Added in our engine implementation (FreezeWatch.h).
+  moho::TConVar<int> gTConVar_dbg_FreezeReportSeconds(
+    "dbg_FreezeReportSeconds",
+    "Windows: when the window doesn't respond for so many seconds in a match, what every thread does is written to "
+    "scfa_freeze_<time>.txt beside the exe; 0 turns it off.",
+    &scfa::diag::dbg_FreezeReportSeconds
+  );
 } // namespace
 
 /**
@@ -1743,6 +1752,12 @@ void CScApp::Main()
   PublishAllocatorHeapStats();
   UpdateAddressSpaceMonitor();
   moho::WIN_SetMainWindow(supcomFrame);
+  // Added in our engine implementation (dbg_FreezeReportSeconds)
+  scfa::diag::StartFreezeWatch();
+  scfa::diag::FreezeWatchFrame(
+    supcomFrame != nullptr ? reinterpret_cast<void*>(static_cast<std::uintptr_t>(supcomFrame->GetHandle())) : nullptr,
+    moho::WLD_GetActiveSession() != nullptr
+  );
 
   moho::ISTIDriver* const simDriver = moho::WLD_GetDriver();
   if (simDriver != nullptr) {
@@ -1984,6 +1999,7 @@ void CScApp::Destroy()
     scfa::Warnf("could not restore the screensaver");
   }
   SpeedKeeper().Stop(std::chrono::milliseconds(250)); // Added in our engine implementation (issue #931)
+  scfa::diag::StopFreezeWatch();                      // Added in our engine implementation (dbg_FreezeReportSeconds)
 
   // Added in our engine implementation (issue #779): the sim-speed probe's sim uses the loader, the sim's worker pool
   // and the preferences, which go below or with the statics after this.
