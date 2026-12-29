@@ -714,6 +714,14 @@ namespace
     );
     EXPECT_EQ(Str("return Say('This game is full.')"), "Dieses Spiel ist voll.");
     EXPECT_EQ(
+      Str("return Say('no host of region eu takes games now')"), "kein Server der Region eu nimmt zurzeit Spiele an"
+    );
+    EXPECT_EQ(
+      Str("return Say(\"the master server answered 502 with text that isn't JSON\")"),
+      "der Hauptserver hat mit 502 geantwortet, aber nicht mit JSON"
+    );
+    EXPECT_EQ(Str("return Say('the master server answered 502')"), "der Hauptserver hat mit 502 geantwortet");
+    EXPECT_EQ(
       Str(
         "return Say(\"the map didn't download: the server answered HTTP 503 (gave up after 5 tries; what came is "
         "kept)\")"
@@ -837,6 +845,7 @@ namespace
           "online/HostedGame.cpp",
           "online/LanFiles.cpp",
           "online/MasterRooms.cpp",
+          "../tools/cmd/control-service/masterlink.go",
           "update/ResumableDownload.cpp",
           "online/PhoneShare.cpp"}) {
       for (const std::string& text : Literals(ReadFile(SourceDir() / file))) {
