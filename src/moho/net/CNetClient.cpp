@@ -175,11 +175,13 @@ bool CNetClient::HoldsSeat(
 {
   // A restart of the peer replaces this link, and the Connectivity dialog can still eject it. With a retail client in
   // the game, nothing changes. A player who quits says goodbye, and that link ends cleanly (`LOBMSG_ConnLostEof`): they
-  // left, as in any game. Only a link that was lost keeps the seat for them.
-  if (
-    message.GetType().raw() != std::to_underlying(EMatchLobbyMsg::LOBMSG_ConnLostErrored) ||
-    !mManager->mPeerFeatures->CanComeBack(*mManager, mIndex)
-  ) {
+  // left, as in any game. Only a link that was lost keeps the seat for them, and one that a try to come back ends with
+  // before the player plays again: another try may work.
+  const std::uint8_t type = message.GetType().raw();
+  const bool lost = type == std::to_underlying(EMatchLobbyMsg::LOBMSG_ConnLostErrored);
+  const bool tryEnded = type == std::to_underlying(EMatchLobbyMsg::LOBMSG_ConnLostEof) && !mEjected && !mEjectPending &&
+    mManager->mAdmission.seat != mIndex && mManager->mPeerFeatures->ComingBack(mIndex);
+  if ((!lost && !tryEnded) || !mManager->mPeerFeatures->CanComeBack(*mManager, mIndex)) {
     return false;
   }
   mManager->mPeerFeatures->NoteRejoinLost(mIndex);

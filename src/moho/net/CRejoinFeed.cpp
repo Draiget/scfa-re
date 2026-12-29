@@ -2383,16 +2383,17 @@ namespace
         peer.givesGame = false;
         peer.asked = false;
       }
-      if (peer.receiver.Returning()) {
+      const bool returning = peer.receiver.Returning();
+      if (returning) {
         peer.givesGame = false;
-        continue;
       }
       if (peer.asked || !peer.receiver.Connected()) {
         continue;
       }
       const auto giver = std::ranges::find_if(list, &SSetupPeer::givesGame);
-      const bool first = !peer.otherBuild && giver == list.end();
-      if (!first && !peer.otherBuild && !(*giver)->receiver.TakesRequest()) {
+      const bool first = !peer.otherBuild && !returning && giver == list.end();
+      // One on the way back itself is asked too, as that is how it hears of this client.
+      if (!first && !peer.otherBuild && !returning && !(*giver)->receiver.TakesRequest()) {
         continue;
       }
       peer.asked = true;

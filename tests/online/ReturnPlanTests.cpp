@@ -475,6 +475,15 @@ TEST(
   link.FromLobby(Json(R"({"command":"DisconnectFromPeer","target":"game","args":[99]})"));
   EXPECT_EQ(link.NotesRevision(), before); // nothing for the file
   EXPECT_FALSE(link.Notes().over);
+
+  // An offer of the player's own seat alone: nobody in the match can give the game back any more.
+  link.FromGame({"RejoinOffer", {LinkArg::Str("1"), LinkArg::Str("2=1"), LinkArg::Str("300")}});
+  EXPECT_GT(link.NotesRevision(), before);
+  EXPECT_TRUE(link.Notes().peers.empty());
+  RunningMatch match = GuestsMatch();
+  EXPECT_TRUE(match.CanReturn());
+  match.peers = link.Notes().peers;
+  EXPECT_FALSE(match.CanReturn());
   link.FromGame({"GameEnded", {}});
   EXPECT_TRUE(link.Notes().over);
 }

@@ -396,7 +396,8 @@ TEST(
 }
 
 // A lost link keeps the player's seat for a return; a player who quits is out. Both also when the message waited for a
-// returning client to catch up, which asks the same question afterwards.
+// returning client to catch up, which asks the same question afterwards. A try to come back that fails closes its link
+// as a player who quits does, and must not cost the seat.
 TEST(
   NetCore,
   OnlyALostLinkKeepsTheSeat
@@ -422,6 +423,25 @@ TEST(
   EXPECT_TRUE(remote.HoldsSeat(lost));
   EXPECT_FALSE(remote.mEjectPending);
   EXPECT_FALSE(remote.HoldsSeat(goodbye));
+
+  const auto progress = [&](const moho::ERejoinStage stage) {
+    moho::CMessage status(moho::EClientMsg::CLIMSG_PeerFeatures);
+    moho::CMessageStream statusStream(status);
+    statusStream.Write(std::to_underlying(moho::EPeerMessageKind::RejoinProgress));
+    statusStream.Write(std::to_underlying(stage));
+    statusStream.Write(0.5f);
+    manager->mPeerFeatures->Receive(*manager, remote, status);
+  };
+  manager->mPeerFeatures->NoteRejoinStarted(1);
+  EXPECT_TRUE(remote.HoldsSeat(goodbye));
+  EXPECT_FALSE(remote.HoldsSeat(goodbye)); // that try is over
+  for (const auto stage : {moho::ERejoinStage::Transfer, moho::ERejoinStage::Loading, moho::ERejoinStage::CatchingUp}) {
+    progress(stage);
+    EXPECT_TRUE(remote.HoldsSeat(goodbye));
+  }
+  progress(moho::ERejoinStage::CatchingUp);
+  progress(moho::ERejoinStage::Back);
+  EXPECT_FALSE(remote.HoldsSeat(goodbye)); // plays again, and quits
 }
 
 // A save only loads in the build that wrote it. Where nobody else plays a player's build, that seat isn't kept and that
@@ -457,6 +477,14 @@ TEST(
   EXPECT_TRUE(manager->mPeerFeatures->CanComeBack(*manager, 0));
   manager->mClients[1]->mEjected = true;
   EXPECT_FALSE(manager->mPeerFeatures->CanComeBack(*manager, 0)); // the one who plays this build has left
+  // The launcher was told of the way back while that player was there, and now hears that there is none.
+  if (moho::CFG_GetArgOption("/rejoinoffer", 0, nullptr)) {
+    EXPECT_EQ(ui.offers, (std::vector<std::string>{"0: 101=0,102=1,103=2"}));
+    manager->mPeerFeatures->OfferRejoinToLauncher(*manager);
+    EXPECT_EQ(ui.offers.back(), "0: 101=0");
+    manager->mPeerFeatures->OfferRejoinToLauncher(*manager);
+    EXPECT_EQ(ui.offers.size(), 2u);
+  }
   const std::int32_t keyframes = std::exchange(moho::net_RejoinKeyframes, 0);
   EXPECT_TRUE(
     manager->mPeerFeatures->CanComeBack(*manager, 0)

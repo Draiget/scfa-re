@@ -253,6 +253,8 @@ namespace moho
 
     /// This client's link to `clientIndex` was lost, and the seat is held.
     void NoteRejoinLost(int clientIndex);
+    /// The client has taken its seat back and doesn't play again yet.
+    [[nodiscard]] bool ComingBack(int clientIndex) const;
 
     /// A client came back on a new link.
     void NoteRejoinStarted(int clientIndex);
@@ -296,8 +298,8 @@ namespace moho
 
     /**
      * Once every player has announced rejoin: tells a launcher that asked (`/rejoinoffer`) who plays on which seat, and
-     * again when one of them leaves. A client taking its seat back tells it once it is back in play. Each beat calls
-     * it.
+     * again when one of them leaves; without the others when no player is left who could give the game back. A client
+     * taking its seat back tells it once it is back in play. Each beat calls it.
      */
     void OfferRejoinToLauncher(CClientManagerImpl& manager);
 

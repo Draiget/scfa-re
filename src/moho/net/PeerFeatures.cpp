@@ -393,17 +393,19 @@ void CPeerFeatures::OfferRejoinToLauncher(
   }
   const int players = CountPlayers(manager);
   // With no other player left there is nobody to come back to.
-  if (
-    players == mRejoinOffered || players < 2 || !CFG_GetArgOption(scfa::StrArg{"/rejoinoffer"}, 0u, nullptr) ||
-    !CanComeBack(manager, manager.mLocalClient->GetIndex())
-  ) {
+  if (players == mRejoinOffered || players < 2 || !CFG_GetArgOption(scfa::StrArg{"/rejoinoffer"}, 0u, nullptr)) {
+    return;
+  }
+  const bool open = CanComeBack(manager, manager.mLocalClient->GetIndex());
+  if (!open && mRejoinOffered == 0) {
     return;
   }
   mRejoinOffered = players;
 
   fa::string seats;
   for (const CClientBase* const client : manager.mClients) {
-    if (client == manager.mLocalClient || IsOtherPlayer(manager, client)) {
+    // An offer of the player's own seat alone takes the last one back.
+    if (client == manager.mLocalClient || (open && IsOtherPlayer(manager, client))) {
       if (!seats.empty()) {
         seats = seats + ",";
       }
@@ -412,7 +414,8 @@ void CPeerFeatures::OfferRejoinToLauncher(
   }
   manager.mInterface->NoteRejoinOffer(scfa::STR_Printf("%d", manager.mLocalClient->GetIndex()), seats);
   scfa::Logf(
-    "REJOIN: told the launcher this client could come back: source %d, %s",
+    open ? "REJOIN: told the launcher this client could come back: source %d, %s"
+         : "REJOIN: told the launcher this client can't come back any more: source %d, %s",
     manager.mLocalClient->GetIndex(),
     seats.c_str()
   );
@@ -534,6 +537,17 @@ void CPeerFeatures::NoteRejoinLost(
   if (clientIndex >= 0 && static_cast<std::size_t>(clientIndex) < mPeers.size()) {
     mPeers[static_cast<std::size_t>(clientIndex)].rejoin = SRejoinStatus{ERejoinStage::Lost, -1.0f};
   }
+}
+
+bool CPeerFeatures::ComingBack(
+  const int clientIndex
+) const
+{
+  if (clientIndex < 0 || static_cast<std::size_t>(clientIndex) >= mPeers.size()) {
+    return false;
+  }
+  const ERejoinStage stage = mPeers[static_cast<std::size_t>(clientIndex)].rejoin.stage;
+  return stage == ERejoinStage::Transfer || stage == ERejoinStage::Loading || stage == ERejoinStage::CatchingUp;
 }
 
 void CPeerFeatures::NoteRejoinStarted(
