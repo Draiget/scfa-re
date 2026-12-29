@@ -490,7 +490,7 @@ SCFA_LEAN_FUNCTION(
 )
 {
   SCFA_LEAN_SAVEPC();
-  return LuaExecuteLean<false, true>(L, true);
+  return LuaExecuteLean<false, true, true>(L);
 }
 
 /// A fresh call: the call hook sees it before the first instruction.

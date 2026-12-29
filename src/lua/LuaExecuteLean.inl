@@ -93,12 +93,11 @@ template <typename SavePc>
  * Added in our engine implementation (lua_LeanInterpreter): luaV_execute's body with the handlers of LuaExecute<true>
  * (lua_ThreadedDispatch), arranged so the work around each instruction is smaller: - `pc`, `base`.
  * kHookTable (lua_LeanHookTable): the dispatch reads a table that sends every opcode to the hooks while one is set.
- * `resume`: the frame runs already, go on at its savedpc.
+ * kResume: the frame runs already, go on at its savedpc. A form of its own, so that the loop stays as it is.
  */
-template <bool kCheck, bool kHookTable>
+template <bool kCheck, bool kHookTable, bool kResume = false>
 TObject* LuaExecuteLean(
-  lua_State* const L,
-  const bool resume = false
+  lua_State* const L
 )
 {
   global_State* const G = L->l_G;
@@ -182,7 +181,7 @@ TObject* LuaExecuteLean(
     dispatch = ((G->hookmask & (kHookMaskLine | kHookMaskCount)) != 0) ? kHookTargets : kTargets;                      \
   } while (false)
 
-  if (resume) {
+  if constexpr (kResume) {
     goto retentry;
   }
 
