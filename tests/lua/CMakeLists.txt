@@ -133,6 +133,7 @@ add_executable(scfa_lua_tests EXCLUDE_FROM_ALL
   LuaAndroidLanguageTests.cpp
   LuaRegistryTests.cpp
   LuaRestrictionsTests.cpp
+  LuaScriptReadOnceTests.cpp
   ScrImportTests.cpp
   ScrMauiMovieTests.cpp
   ScrFromLuaTests.cpp
