@@ -6,6 +6,7 @@
 #include <utility>
 
 #include "moho/console/CConCommand.h"
+#include "moho/core/WalkMemo.h"
 #include "moho/effects/rendering/CEffectImpl.h"
 #include "moho/effects/rendering/CEffectManagerImpl.h"
 #include "moho/effects/rendering/CEfxBeam.h"
@@ -220,9 +221,29 @@ namespace moho
     }
   }
 
+  void CEffectSteps::LoadAhead(
+    const std::size_t index
+  ) const noexcept
+  {
+    const SStep& step = mSteps[index];
+    if (step.mEffect == nullptr) {
+      return;
+    }
+    const bool emitter = step.mKind == kEmitter || step.mKind == kEmitterAttached;
+    const bool ends = emitter && step.mLifetime >= 0.0f &&
+      (static_cast<float>(static_cast<int>(step.mLife)) + step.mTickCount) >= step.mLifetime;
+    if (ends || step.mKind == kUnread || step.mKind == kOther) {
+      // An emitter's type and list link, its parameters, its attachment and its life.
+      static constexpr std::size_t kLines[] = {0u, 64u, 128u, 192u, 384u, 448u};
+      CWalkMemo::Load(step.mEffect, kLines);
+    } else if (step.mTarget.ownerLinkSlot != nullptr) {
+      __builtin_prefetch(&step.mTarget.GetObjectPtr()->DestroyQueuedFlag, 0, 2);
+    }
+  }
+
   void CEffectSteps::Compact()
   {
-    if (mEmpty == 0u || mEmpty * 4u < mSteps.size()) {
+    if (mEmpty == 0u || mEmpty * 2u < mSteps.size()) {
       return;
     }
     std::size_t out = 0u;

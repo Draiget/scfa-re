@@ -733,7 +733,11 @@ namespace moho
     bool allOnWorkers = workers;
     steps.mWalking = true;
     const std::size_t walked = steps.Size();
+    constexpr std::size_t kAhead = 8u; // records
     for (std::size_t i = 0; i < walked; ++i) {
+      if (sim_WalkMemo && i + kAhead < walked) {
+        steps.LoadAhead(i + kAhead);
+      }
       CEffectSteps::SStep& step = steps.At(i);
       if (step.mEffect == nullptr) {
         continue;

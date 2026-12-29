@@ -85,7 +85,11 @@ namespace moho
     [[nodiscard]] bool StepOnRecord(SStep& step, bool noCameras, bool lifetimeOnly, std::uint32_t curTick) noexcept;
     void TakeBack(SStep& step) noexcept;
     void Read(SStep& step, std::uint32_t curTick) noexcept;
-    /// Drops the empty slots when they are a quarter of the table (between walks only).
+    /// Asks for what the step of the record at `index` will read: its entity, or its effect when that takes a full
+    /// step.
+    void LoadAhead(std::size_t index) const noexcept;
+    /// Drops the empty slots when they are half of the table (between walks only): moving a record relinks its entity
+    /// link, an empty slot costs the walk next to nothing.
     void Compact();
 
     [[nodiscard]] std::size_t Size() const noexcept

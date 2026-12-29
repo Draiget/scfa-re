@@ -96,7 +96,7 @@ Every performance change has a switch that brings back the original path, and bo
 | `sim_MotionLoadEarly` | 1 | `/con` | live | 64-bit: a unit asks for its motion state's cache lines at the start of its tick (same results); pays off together with `sim_MotionSleep` |
 | `sim_EntityFlatLists` | 1 | `/con` | live | Per-tick walks over all units and recon blips read flat lists instead of the entity-id tree (same order) |
 | `sim_SyncBuildOnce` | 1 | `/con` | live | Unit and entity records of a sync packet are written once, not as defaults first (same packet) |
-| `sim_WalkMemo` | 1 | `/con` | live | Walks over effects and decals note their order and load what came next in the last step (same order) |
+| `sim_WalkMemo` | 1 | `/con` | live | Walks over effects and decals note their order and load what came next in the last step; the walk over the effect records loads what the next ones will read (same order) |
 | `sim_ParallelSyncWalk` | 1 | `/con` | live | With `sim_ParallelSync`, what the sync walk does for each unit and hidden recon blip runs on sim workers (same packet) |
 | `sim_SyncWalkChunks` | 1 | `/con` | live | 64-bit, with `sim_ParallelSyncWalk` and `sim_DirtyEntityOrder`: one job on the sim workers refreshes the units' sync blocks and does their part of the sync walk, the sim thread only hands out the places of the records, and the workers write them, short ones too; a unit whose pose did not change keeps its pose handles (same packet) |
 | `sim_ParallelBlipRefresh` | 1 | `/con` | live | Recon blips are refreshed from their units on sim workers (when `sim_Workers` > 0); the result is the serial one |
