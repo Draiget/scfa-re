@@ -566,8 +566,10 @@ bool Unit::CanBuildFromCell(
   }
   const float dx = toX - from.x;
   const float dz = toZ - from.z;
-  // GUARDED(sim-parity): https://github.com/Draiget/scfa-re/blob/master/docs/platforms/math/conversions.md#plain-casts
-  const int steps = static_cast<int>(std::ceil(std::max(platform::Abs(dx), platform::Abs(dz))));
+  const int steps = fa::CeilToIntX87(std::max(platform::Abs(dx), platform::Abs(dz)));
+  if (steps < 0) { // further than an int counts, so the way leaves the map
+    return false;
+  }
   for (int step = 1; step <= steps; ++step) {
     const float along = static_cast<float>(step) / static_cast<float>(steps);
     const SOCellPos on{

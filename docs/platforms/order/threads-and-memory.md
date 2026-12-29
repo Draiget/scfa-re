@@ -13,6 +13,20 @@
 
 ## Places
 
+### Locks
+
+A lock lets one thread through at a time.
+
+| | |
+|---|---|
+| **Place** | [`Mutex.h`](../../../src/legacy/thread/Mutex.h), [`Condition.cpp`](../../../src/legacy/thread/Condition.cpp), [`Condition.h`](../../../src/legacy/thread/Condition.h), [`Mutex.cpp`](../../../src/legacy/thread/Mutex.cpp) |
+| **Simulation** | it cannot reach it |
+| **Differs** | Windows has the critical section, Linux, macOS and Android have the mutex of pthread. |
+| **Right** | the thread that holds a lock may take it again, and a wait gives back all that it holds. |
+| **Use** | fa::mutex, fa::recursive\_mutex and fa::condition in what the original game locks, std::mutex elsewhere. |
+| **Never** | a CRITICAL\_SECTION or a pthread\_mutex\_t of its own. |
+| **Test** | [`LegacyThread.MutexOwnerMayLockAgain`](../../../tests/containers/LegacyThreadTests.cpp), [`LegacyThread.RecursiveWaitReleasesEveryLevelAndRestoresThem`](../../../tests/containers/LegacyThreadTests.cpp). GitHub runs each on Linux x64, Windows x64, macOS ARM64 |
+
 ### Memory that comes back
 
 Whether a unit's formation is "the same" as one that is gone does not depend on memory.
@@ -24,7 +38,7 @@ Whether a unit's formation is "the same" as one that is gone does not depend on 
 | **Right** | the 32-bit game's answer. |
 | **Use** | moho::SimBlockLane's numbers. |
 | **Never** | a comparison with the address of an object that may be gone. |
-| **Test** | [`BlockLane.TheNextFormationCountsAsTheOneFreedLast`](../../../tests/sim/SimBlockLaneTests.cpp). GitHub runs it on Linux x64, Android x64, ARM64 with Android's C library, macOS ARM64 |
+| **Test** | [`BlockLane.TheNextFormationCountsAsTheOneFreedLast`](../../../tests/sim/SimBlockLaneTests.cpp). GitHub runs it on Linux x64, Android x64, ARM64 with Android's C library, Windows x64, macOS ARM64 |
 
 ### Work on several threads
 
@@ -37,7 +51,7 @@ The result does not depend on the number of threads.
 | **Right** | the result of one thread. |
 | **Use** | moho::CSimWorkerPool and moho::CSimJobStream: a job writes only what is its own, and the results are taken in the order of the items. |
 | **Never** | a std::thread of its own for the simulation. |
-| **Test** | [`WorkerPoolCounts.AnyNumberOfHelpersInEitherPoolGivesTheSerialResult`](../../../tests/sim/WorkerPoolStartTests.cpp), [`SimJobStream.EveryJobRunsOnceWithFinishFinishAllAndCloseAmongTheJobs`](../../../tests/sim/JobStreamTests.cpp). GitHub runs `WorkerPoolCounts.AnyNumberOfHelpersInEitherPoolGivesTheSerialResult` on Linux x64, macOS ARM64; `SimJobStream.EveryJobRunsOnceWithFinishFinishAllAndCloseAmongTheJobs` on Linux x64, Android x64, ARM64 with Android's C library, macOS ARM64 |
+| **Test** | [`WorkerPoolCounts.AnyNumberOfHelpersInEitherPoolGivesTheSerialResult`](../../../tests/sim/WorkerPoolStartTests.cpp), [`SimJobStream.EveryJobRunsOnceWithFinishFinishAllAndCloseAmongTheJobs`](../../../tests/sim/JobStreamTests.cpp). GitHub runs `WorkerPoolCounts.AnyNumberOfHelpersInEitherPoolGivesTheSerialResult` on Linux x64, Windows x64, macOS ARM64; `SimJobStream.EveryJobRunsOnceWithFinishFinishAllAndCloseAmongTheJobs` on Linux x64, Android x64, ARM64 with Android's C library, Windows x64, macOS ARM64 |
 
 ## Gaps
 

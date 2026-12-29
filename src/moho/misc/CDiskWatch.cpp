@@ -30,6 +30,16 @@ namespace moho
 
 using namespace moho;
 
+/**
+ * GUARDED(platform): all of this file: a change of a file in a folder is reported.
+ * - **Place:**
+ * https://github.com/Draiget/scfa-re/blob/master/docs/platforms/system/files-and-paths.md#changes-in-a-folder
+ * - **Differs:** Windows tells of changes by itself, elsewhere the folder is read again and compared.
+ * - **Right:** each file that was written, made or removed is reported once.
+ * - **Use:** moho::CDiskWatch, for the files that a mod's author changes while the game runs.
+ * - **Never:** a decision of the simulation by it.
+ * - **Test:** DiskWatch.ReportsAFileWrittenIntoAWatchedDirectory
+ */
 namespace
 {
   // Never destroyed: a static initialiser elsewhere can create the watch, and register

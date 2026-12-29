@@ -2027,6 +2027,7 @@ namespace moho
     if (!entryMapType) {
       return;
     }
+    // GUARDED(sim-parity): equal results, shown by SortedVectorMap.HoldsThePairsOfTheTreeInItsOrder.
 #if SCFA_ARCH_64BIT
     {
       // The stream holds the tree form; the cell keeps the same pairs, in the same key order, in its array.
@@ -2079,6 +2080,7 @@ namespace moho
     if (!entryMapType) {
       return;
     }
+    // GUARDED(sim-parity): equal results, shown by SortedVectorMap.HoldsThePairsOfTheTreeInItsOrder.
 #if SCFA_ARCH_64BIT
     {
       // Written in the tree form, so the stream is the one the tree wrote.

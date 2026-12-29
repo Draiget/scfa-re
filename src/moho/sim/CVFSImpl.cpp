@@ -290,7 +290,7 @@ namespace
   )
   {
     std::vector<SFoundEntry> found;
-#if SCFA_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS // system/files-and-paths#text-of-a-path
     _wfinddata64_t data{};
     const intptr_t handle = ::_wfindfirst64(scfa::STR_PathTextToWide(pattern).c_str(), &data);
     if (handle == -1) {
@@ -326,7 +326,7 @@ namespace
     }
 
     if (!ContainsWildcardCharacters(canonicalPattern)) {
-#if SCFA_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS // system/files-and-paths#text-of-a-path
       const DWORD attributes = ::GetFileAttributesW(scfa::STR_PathTextToWide(canonicalPattern.c_str()).c_str());
 #else
       const DWORD attributes = ::GetFileAttributesA(canonicalPattern.c_str());

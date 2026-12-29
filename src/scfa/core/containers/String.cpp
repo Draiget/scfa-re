@@ -8,7 +8,7 @@
 #include <cstring>
 #include <string_view>
 
-#if SCFA_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS // system/files-and-paths#text-of-a-path
 #include <Windows.h>
 #endif
 using namespace scfa;
@@ -243,7 +243,7 @@ std::wstring scfa::STR_Utf8ToWide(
   return builder;
 }
 
-#if SCFA_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS // system/files-and-paths#text-of-a-path
 std::wstring scfa::STR_PathTextToWide(
   StrArg str
 )

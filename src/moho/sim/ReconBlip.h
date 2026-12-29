@@ -91,6 +91,7 @@ namespace moho
     static scfa::RType* sType;
   };
 
+  // GUARDED(sim-parity): equal results, shown by ReconRecords.HoldTheRecordsOfTheVector.
 #if SCFA_ARCH_64BIT
   /**
    * Added in our engine implementation (64-bit): a blip's per-army records, held inside the blip for up to `kInline`
@@ -457,7 +458,7 @@ namespace moho
     /// the blip has no mask.
     [[nodiscard]] std::uint32_t KnownByArmies() noexcept
     {
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_ReconRefreshByBlip
       return std::atomic_ref(mKnownByArmies).load(std::memory_order_relaxed);
 #else
       return 0xFFFFFFFFu;
@@ -574,6 +575,7 @@ namespace moho
     // Changed in our engine implementation: the per-army records' vector and the fake flag next to the
     // source, as every army's refresh reads the three. The destructor empties the
     // members in between itself.
+    // GUARDED(sim-parity): equal results, shown by ReconRecords.HoldTheRecordsOfTheVector.
 #if SCFA_ARCH_64BIT
     CReconRecords mReconDat;
 #else

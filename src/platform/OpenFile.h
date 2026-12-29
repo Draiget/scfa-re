@@ -4,14 +4,19 @@
 
 #include "platform/PlatformDefines.h"
 
+#include <cstdint>
 #include <cstdio>
 #include <filesystem>
+#include <optional>
 #include <string>
 #include <system_error>
 #if SCFA_PLATFORM_WINDOWS
 #include <cstring>
 #include <cwchar>
+#include <io.h>
 #include <share.h>
+#else
+#include <sys/stat.h>
 #endif
 
 /**
@@ -85,5 +90,25 @@ namespace platform
     }
     return file;
 #endif
+  }
+
+  /** The bytes from here to the end of an open file; nothing for a pipe or a console. */
+  [[nodiscard]] inline std::optional<std::uint64_t> BytesLeft(
+    std::FILE* const file
+  )
+  {
+#if SCFA_PLATFORM_WINDOWS
+    const std::int64_t at = ::_ftelli64(file);
+    const std::int64_t size = ::_filelengthi64(::_fileno(file));
+#else
+    struct stat status{};
+    const std::int64_t at = ::ftello(file);
+    const std::int64_t size =
+      ::fstat(::fileno(file), &status) == 0 && S_ISREG(status.st_mode) ? static_cast<std::int64_t>(status.st_size) : -1;
+#endif
+    if (at < 0 || size < 0) {
+      return std::nullopt;
+    }
+    return size > at ? static_cast<std::uint64_t>(size - at) : 0u;
   }
 } // namespace platform

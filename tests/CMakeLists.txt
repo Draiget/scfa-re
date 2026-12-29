@@ -543,6 +543,15 @@ if(SCFA_ARCH_X86)
   scfa_check_x87_registers(scfa_x87_block_tests)
   add_test(NAME x87_block COMMAND scfa_x87_block_tests)
   set_tests_properties(x87_block PROPERTIES LABELS "Existing")
+else()
+  # The same edge cases of a float that becomes a whole number that the other systems run in scfa_x87_soft_tests. Their
+  # reference counts with 128 bits, which only a 64-bit program can.
+  add_executable(scfa_x87_integer_tests EXCLUDE_FROM_ALL x87_soft/X87IntegerTests.cpp)
+  target_include_directories(scfa_x87_integer_tests PRIVATE "${PROJECT_SOURCE_DIR}")
+  target_link_libraries(scfa_x87_integer_tests PRIVATE scfa_engine gtest_main)
+  set_target_properties(scfa_x87_integer_tests PROPERTIES FOLDER "Tests/Existing")
+  add_test(NAME x87_integer COMMAND scfa_x87_integer_tests)
+  set_tests_properties(x87_integer PROPERTIES LABELS "Existing")
 endif()
 
 # Golden tests of the engine's geometry types (tests/math_types): every vector,

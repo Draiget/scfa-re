@@ -5,6 +5,7 @@
 
 #include <bit>
 #include <cerrno>
+#include <cmath>
 #include <cstdint>
 #include <cstdlib>
 #include <format>
@@ -154,7 +155,11 @@ namespace
     for (const SReal& row : kReals) {
       SCOPED_TRACE(row.text);
       char* end = nullptr;
-      EXPECT_EQ(std::bit_cast<std::uint64_t>(platform::ReadNumber(row.text, &end)), row.bits);
+      // On x86 a double comes back in an x87 register, which makes a signaling NaN quiet, as the float below is on
+      // each.
+      const bool isNaN = std::isnan(std::bit_cast<double>(row.bits));
+      const std::uint64_t quiet = SCFA_ARCH_X86 && isNaN ? 0x0008000000000000ull : 0;
+      EXPECT_EQ(std::bit_cast<std::uint64_t>(platform::ReadNumber(row.text, &end)), row.bits | quiet);
       EXPECT_EQ(end - row.text, row.length);
       const float asFloat = static_cast<float>(std::bit_cast<double>(row.bits));
       EXPECT_EQ(

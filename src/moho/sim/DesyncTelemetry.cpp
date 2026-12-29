@@ -46,7 +46,7 @@ namespace moho
 {
   namespace
   {
-#if SCFA_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS // system/network#web-request
     constexpr const char kDefaultScheme[] = "https://";
 #else
     constexpr const char kDefaultScheme[] = "http://"; // no TLS library in the Linux build
@@ -194,7 +194,7 @@ namespace moho
       int mTimeoutMs = kTimeoutMs;
     };
 
-#if SCFA_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS // system/network#web-request
     /// WinHTTP, loaded at the first post: the import table stays as it is, so the headless exe's
     /// allowed-DLL check (cmake/HeadlessImports.cmake) still holds.
     struct SWinHttp
@@ -439,7 +439,7 @@ namespace moho
       if (pid == 0u || pid == self) {
         return false;
       }
-#if SCFA_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS // system/threads-and-programs#another-program
       const HANDLE process = ::OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
       if (process == nullptr) {
         return false;
@@ -464,7 +464,7 @@ namespace moho
       const std::string arch = scfa::diag::BuildArch();
       resource.Add("host.arch", std::string(arch == "x86" ? "x86" : "amd64"));
       resource.Add("faf.arch", arch);
-#if SCFA_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS // system/network#web-request
       resource.Add("os.type", std::string("windows"));
 #else
       resource.Add("os.type", std::string("linux"));
@@ -538,11 +538,7 @@ namespace moho
 
       void Run()
       {
-#if SCFA_PLATFORM_WINDOWS
         const unsigned long pid = ::GetCurrentProcessId();
-#else
-        const unsigned long pid = static_cast<unsigned long>(::getpid());
-#endif
         const std::filesystem::path folder = TELEMETRY_ReportFolder();
         const std::filesystem::path path = folder / (kOutboxPrefix + std::to_string(pid) + ".txt");
         std::vector<SOutboxEntry> outbox;

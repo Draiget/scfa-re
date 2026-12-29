@@ -24,14 +24,7 @@
 #include "moho/unit/CUnitCommand.h"
 #include "moho/unit/CUnitCommandQueue.h"
 #include "moho/unit/core/Unit.h"
-
-#ifdef _MSC_VER
-#include <string.h>
-#define MOHO_STRICMP _stricmp
-#else
-#include <strings.h>
-#define MOHO_STRICMP strcasecmp
-#endif
+#include "scfa/core/containers/String.h"
 
 namespace moho
 {
@@ -174,7 +167,7 @@ namespace moho
 
       const fa::string& bpId = unit->GetBlueprint()->mBlueprintId;
       const char* const bpIdData = (bpId.myRes < 0x10u) ? &bpId.bx.buf[0] : bpId.bx.ptr;
-      if (MOHO_STRICMP(bpIdData, blueprintId) == 0) {
+      if (scfa::STR_EqualsNoCase(bpIdData, blueprintId)) {
         ++count;
       }
     }
@@ -317,7 +310,7 @@ namespace moho
 
       const fa::string& bpId = unit->GetBlueprint()->mBlueprintId;
       const char* const bpIdData = (bpId.myRes < 0x10u) ? &bpId.bx.buf[0] : bpId.bx.ptr;
-      if (MOHO_STRICMP(bpIdData, blueprintId) != 0) {
+      if (!scfa::STR_EqualsNoCase(bpIdData, blueprintId)) {
         continue;
       }
 

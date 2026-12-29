@@ -19,30 +19,32 @@ All players compute the whole game, and one other bit on one computer ends it fo
 | Math | [Rounding](math/rounding.md) | 4 | 0 |
 | Math | [NaN and zero](math/nan-and-zero.md) | 3 | 0 |
 | Math | [Math library](math/math-library.md) | 4 | 0 |
-| Math | [Conversions](math/conversions.md) | 2 | 1 |
+| Math | [Conversions](math/conversions.md) | 2 | 0 |
 | Math | [SIMD](math/simd.md) | 2 | 0 |
 | Data | [Types and layout](data/types-and-layout.md) | 4 | 0 |
 | Data | [Text and numbers](data/text-and-numbers.md) | 3 | 0 |
 | Order | [Containers and sorting](order/containers-and-sorting.md) | 5 | 0 |
-| Order | [Threads and memory](order/threads-and-memory.md) | 2 | 0 |
-| System | [Files and paths](system/files-and-paths.md) | 3 | 0 |
-| System | [Time](system/time.md) | 2 | 1 |
+| Order | [Threads and memory](order/threads-and-memory.md) | 3 | 0 |
+| System | [Files and paths](system/files-and-paths.md) | 5 | 0 |
+| System | [Threads and programs](system/threads-and-programs.md) | 3 | 0 |
+| System | [Network](system/network.md) | 2 | 0 |
+| System | [Time](system/time.md) | 3 | 0 |
 | System | [Window and input](system/window-and-input.md) | 0 | 0 |
 | Build | [The compiler's options](../../cmake/settings/exact.cmake) | | |
 
 ## Where GitHub runs the tests
 
-The marks name 45 tests.
+The marks name 67 tests.
 
 | System | Tests |
 |---|---:|
-| Linux x64 | 45 |
-| Android x64 | 28 |
-| ARM64 with Android's C library | 25 |
-| Windows x64 | 11 |
+| Linux x64 | 65 |
+| Android x64 | 30 |
+| ARM64 with Android's C library | 26 |
+| Windows x64 | 60 |
 | Windows x64 on demand | 3 |
 | Windows x86 on demand | 3 |
-| macOS ARM64 | 41 |
+| macOS ARM64 | 56 |
 
 ## Branches without a mark
 
@@ -50,18 +52,7 @@ The marks name 45 tests.
 
 | Folder | Branches |
 |---|---:|
-| `src/legacy/containers` | 3 |
-| `src/legacy/thread` | 23 |
-| `src/lua` | 14 |
-| `src/moho/animation` | 2 |
-| `src/moho/app` | 1 |
-| `src/moho/core` | 14 |
-| `src/moho/entity` | 3 |
-| `src/moho/misc` | 28 |
-| `src/moho/net` | 2 |
-| `src/moho/sim` | 26 |
-| `src/scfa` | 5 |
-| **all** | **121** |
+| **all** | **0** |
 
 ## Raw forms without a mark
 
@@ -70,6 +61,7 @@ What a class forbids in a decision, in the simulation's files: a clock for a mea
 | Class | Places |
 |---|---:|
 | [`data/text-and-numbers`](data/text-and-numbers.md) | 87 |
+| [`math/conversions`](math/conversions.md) | 11 |
 | [`math/math-library`](math/math-library.md) | 6 |
 | [`math/simd`](math/simd.md) | 13 |
 | [`order/containers-and-sorting`](order/containers-and-sorting.md) | 49 |

@@ -24,7 +24,7 @@ The locale of the program is the C locale.
 | **Right** | the C locale, in which every program starts. |
 | **Use** | platform::SetUpSimulationThread for a new thread that loads or computes for the simulation. |
 | **Never** | setlocale; strcoll, which follows it. |
-| **Test** | [`LuaBaseLibOsio.TheLocaleStaysThatOfC`](../../../tests/lua/LuaBaseLibTests.cpp), [`NumberText.AThreadOfTheSimulationHasTheCLocale`](../../../tests/platform/NumberTextTests.cpp). GitHub runs `LuaBaseLibOsio.TheLocaleStaysThatOfC` on Linux x64, Android x64, ARM64 with Android's C library, macOS ARM64; `NumberText.AThreadOfTheSimulationHasTheCLocale` on Linux x64, Android x64, ARM64 with Android's C library, Windows x64, macOS ARM64 |
+| **Test** | [`LuaBaseLibOsio.TheLocaleStaysThatOfC`](../../../tests/lua/LuaBaseLibTests.cpp), [`NumberText.AThreadOfTheSimulationHasTheCLocale`](../../../tests/platform/NumberTextTests.cpp). GitHub runs each on Linux x64, Android x64, ARM64 with Android's C library, Windows x64, macOS ARM64 |
 
 ### Nan in a text
 
@@ -37,7 +37,7 @@ A NaN reads and prints as on Windows.
 | **Right** | Windows' text and value. |
 | **Use** | platform::WriteNumber and ReadNumber for a script's numbers, NumberText and ReadFloat for the engine's own |
 | **Never** | snprintf with %g for a number of a script; atof, strtod, strtof or sscanf. |
-| **Test** | [`LuaNanSign.TextAndBytesOfANumberAreThoseOfAPc`](../../../tests/lua/LuaNanSignTests.cpp), [`NumberText.ANaNIsReadAsOnWindows`](../../../tests/platform/NumberTextTests.cpp). GitHub runs `LuaNanSign.TextAndBytesOfANumberAreThoseOfAPc` on Linux x64, Android x64, ARM64 with Android's C library, macOS ARM64; `NumberText.ANaNIsReadAsOnWindows` on Linux x64, Android x64, ARM64 with Android's C library, Windows x64, macOS ARM64 |
+| **Test** | [`LuaNanSign.TextAndBytesOfANumberAreThoseOfAPc`](../../../tests/lua/LuaNanSignTests.cpp), [`NumberText.ANaNIsReadAsOnWindows`](../../../tests/platform/NumberTextTests.cpp). GitHub runs each on Linux x64, Android x64, ARM64 with Android's C library, Windows x64, macOS ARM64 |
 
 ### Whole number in a text
 

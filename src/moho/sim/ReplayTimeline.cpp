@@ -208,7 +208,7 @@ namespace moho
     {
       static const std::filesystem::path root = [] {
         std::error_code ignored;
-#if SCFA_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS // system/threads-and-programs#another-program
         wchar_t exePath[MAX_PATH] = {};
         (void)::GetModuleFileNameW(nullptr, exePath, MAX_PATH);
         const std::filesystem::path folder = std::filesystem::path(exePath).parent_path();
@@ -251,7 +251,7 @@ namespace moho
         const unsigned long owner = platform::ReadUnsigned(DISK_PathText(entry.path().filename()).c_str());
         bool running = false;
         if (owner != 0u && owner != self) {
-#if !SCFA_PLATFORM_WINDOWS
+#if !SCFA_PLATFORM_WINDOWS // system/threads-and-programs#another-program
           // The Linux client (issue #255): signal 0 only checks the process exists.
           running = ::kill(static_cast<pid_t>(owner), 0) == 0 || errno == EPERM;
 #else
@@ -630,7 +630,7 @@ namespace moho
      * It has to keep client data: without it, entities have no position history and emitters no curves, and the
      * viewer's sim crashes on the first trail in view after the load.
      */
-#if !SCFA_PLATFORM_WINDOWS
+#if !SCFA_PLATFORM_WINDOWS // system/threads-and-programs#another-program
     // The Linux client (issue #255): the hidden process's id; PR_SET_PDEATHSIG ends it with the game.
     pid_t sPreparePid = 0;
 #else
@@ -654,7 +654,7 @@ namespace moho
      */
     bool PreparationRuns()
     {
-#if !SCFA_PLATFORM_WINDOWS
+#if !SCFA_PLATFORM_WINDOWS // system/threads-and-programs#another-program
       if (sPreparePid <= 0) {
         return false;
       }
@@ -695,7 +695,7 @@ namespace moho
         sPrepareScanning = false;
       }
       if (PreparationRuns()) {
-#if !SCFA_PLATFORM_WINDOWS
+#if !SCFA_PLATFORM_WINDOWS // system/threads-and-programs#another-program
         (void)::kill(sPreparePid, SIGKILL);
 #else
         ::TerminateProcess(sPrepareProcess, 0u);
@@ -713,7 +713,8 @@ namespace moho
       if (!replay_PrepareKeyframes || replay_KeyframeEvery <= 0) {
         return;
       }
-#if SCFA_PLATFORM_ANDROID // an app starts no program of its own, and the client is a library in the app's process
+      // An app starts no program of its own there, and the client is a library in the app's process.
+#if SCFA_PLATFORM_ANDROID // system/threads-and-programs#another-program
       scfa::Logf("Replay timeline: no keyframes prepared ahead: Android starts no hidden process");
       return;
 #endif
@@ -745,7 +746,7 @@ namespace moho
       std::snprintf(first, sizeof(first), "%d", kFirstKeyframeTick);
       // The hidden process takes two sim workers of its own (HeadlessMain.cpp); none where the player's game has none.
       const bool noWorkers = !CSimWorkerPool::ParallelEnabled();
-#if SCFA_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS // system/threads-and-programs#another-program
       // Wide, each part read as its own text: the replay's path may be the code page's while the others are UTF-8.
       const auto ascii = [](const char* const text) {
         return std::wstring(text, text + std::strlen(text));
@@ -759,7 +760,7 @@ namespace moho
         (replay_KeyframeQuietDisk ? L" --keyframe-quiet" : L"") + (noWorkers ? L" /simworkers 0" : L"");
 #endif
 
-#if !SCFA_PLATFORM_WINDOWS
+#if !SCFA_PLATFORM_WINDOWS // system/threads-and-programs#another-program
       // The same arguments as the Windows command line, without a shell in between, so the death signal
       // reaches this exe itself. Lower priority, as BELOW_NORMAL_PRIORITY_CLASS.
       const std::string initText = DISK_PathText(init);
@@ -1324,7 +1325,8 @@ namespace moho
     if (tick < (sLastKeyframeTick == 0 ? kFirstKeyframeTick : sLastKeyframeTick + spacing)) {
       return;
     }
-#if SCFA_PLATFORM_ANDROID // no hidden process (StartKeyframePreparation): the viewer saves every keyframe itself
+    // No hidden process there (StartKeyframePreparation): the viewer saves every keyframe itself.
+#if SCFA_PLATFORM_ANDROID // system/threads-and-programs#another-program
     // At +10 the same ticks pass in a tenth of the time, and saving would stop the game far more than 5% of it. A move
     // back still finds a keyframe within kMaxHeldBeats.
     if (sLastSave.TooSoon(Clock::now(), tick - sLastKeyframeTick, kMaxHeldBeats)) {

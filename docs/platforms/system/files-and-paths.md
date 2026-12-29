@@ -26,6 +26,20 @@ A file is found whatever the case of its name.
 | **Never** | open or std::filesystem with a name out of a script or a map. |
 | **Test** | [`VfsMixedCase.ListsEveryFileOfTheMod`](../../../tests/linux/VfsMixedCaseTests.cpp). GitHub runs it on Linux x64, macOS ARM64 |
 
+### Changes in a folder
+
+A change of a file in a folder is reported.
+
+| | |
+|---|---|
+| **Place** | [`CDiskWatch.cpp`](../../../src/moho/misc/CDiskWatch.cpp) |
+| **Simulation** | it cannot reach it |
+| **Differs** | Windows tells of changes by itself, elsewhere the folder is read again and compared. |
+| **Right** | each file that was written, made or removed is reported once. |
+| **Use** | moho::CDiskWatch, for the files that a mod's author changes while the game runs. |
+| **Never** | a decision of the simulation by it. |
+| **Test** | [`DiskWatch.ReportsAFileWrittenIntoAWatchedDirectory`](../../../tests/core/DiskWatchTests.cpp). GitHub runs it on Linux x64, Windows x64, macOS ARM64 |
+
 ### Open a file
 
 Fopen takes the name as text, and Windows reads that text in the code page of the system.
@@ -51,7 +65,20 @@ The files of a folder come in one order.
 | **Right** | that of NTFS. |
 | **Use** | scfa::STR\_FileNameOrderLess on each list of files. |
 | **Never** | a list of files as the system gives it. |
-| **Test** | [`ScfaString.FileNameOrderIsCaseInsensitiveWithACaseTieBreak`](../../../tests/containers/ScfaStringTests.cpp). GitHub runs it on Linux x64, macOS ARM64 |
+| **Test** | [`ScfaString.FileNameOrderIsCaseInsensitiveWithACaseTieBreak`](../../../tests/containers/ScfaStringTests.cpp). GitHub runs it on Linux x64, Windows x64, macOS ARM64 |
+
+### Text of a path
+
+The text of a path is UTF-8 on every system.
+
+| | |
+|---|---|
+| **Place** | [`String.h`](../../../src/scfa/core/containers/String.h), [`LuaObjectIoLib.inl`](../../../src/lua/LuaObjectIoLib.inl), [`FileWaitHandleSet.cpp`](../../../src/moho/misc/FileWaitHandleSet.cpp), [`ListReadAhead.cpp`](../../../src/moho/misc/ListReadAhead.cpp), [`StartupHelpers.cpp`](../../../src/moho/misc/StartupHelpers.cpp), [`CVFSImpl.cpp`](../../../src/moho/sim/CVFSImpl.cpp), [`String.cpp`](../../../src/scfa/core/containers/String.cpp) |
+| **Differs** | Windows takes a path in 16-bit letters, or as text in its code page, which lacks most letters. Linux, macOS and Android take the bytes. |
+| **Right** | a file of any name is found. |
+| **Use** | moho::DISK\_PathText and moho::DISK\_PathFromText. scfa::STR\_PathTextToWide for a function of Windows. |
+| **Never** | path.string(), or a function of Windows whose name ends in A. |
+| **Test** | [`ScfaString.PathTextReadsUtf8ElseTheCodePage`](../../../tests/containers/ScfaStringTests.cpp), [`LuaBaseLibOsio.Utf8PathsOutsideTheCodePage`](../../../tests/lua/LuaBaseLibTests.cpp). GitHub runs `ScfaString.PathTextReadsUtf8ElseTheCodePage` on Linux x64, Windows x64, macOS ARM64; `LuaBaseLibOsio.Utf8PathsOutsideTheCodePage` on Linux x64, Android x64, ARM64 with Android's C library, Windows x64, macOS ARM64 |
 
 ## Gaps
 

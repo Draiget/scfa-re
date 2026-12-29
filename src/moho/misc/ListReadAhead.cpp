@@ -135,7 +135,7 @@ moho::SListFilesRead moho::UI_ReadListFiles(
 
 void moho::UI_StartListReadAhead()
 {
-#if SCFA_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS       // system/files-and-paths#text-of-a-path
   static bool sStarted = false; // the interface's thread alone starts the menu
   if (!ui_ListReadAhead || CFG_GetArgOption("/nolistreadahead", 0u, nullptr) || std::exchange(sStarted, true)) {
     return;

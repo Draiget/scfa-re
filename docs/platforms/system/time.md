@@ -7,11 +7,24 @@
 - **Use:** the number of the tick; `GetGameTick` in a script.
 - **Never:** a clock of the system in a decision of the simulation.
 - **Why:** every computer has its own, and each run another. [Nothing local reaches the simulation](../../../CONTRIBUTING.md#sim-parity-the-rule-that-decides-most-reviews).
-- **Check:** [`platforms.py check`](../../../tools/docs/platforms.py) refuses a new use of a clock without a mark, in the engine's code. A script can still ask for the time of the computer.
+- **Check:** [`platforms.py check`](../../../tools/docs/platforms.py) refuses a new use of a clock without a mark, in the engine's code. A script of the simulation can ask for the time of the computer: none of ours does.
 
 <!-- Below: made by tools/docs/platforms.py from the marks in the code. Change a mark and run `render`, don't edit. -->
 
 ## Places
+
+### Clock in a script
+
+A script of the simulation can read the clock, to measure.
+
+| | |
+|---|---|
+| **Place** | [`SimLuaGetters.cpp`](../../../src/moho/sim/SimLuaGetters.cpp) |
+| **Differs** | every computer, at every run. |
+| **Right** | nothing of the game follows from it. |
+| **Use** | it to print how long something took. |
+| **Never** | a decision by it: GetGameTick has the time of the game. |
+| **Test** | [`ClockRules.NoScriptOfOursReadsTheClockInTheSimulation`](../../../tests/launch/ClockRules.cpp). GitHub runs it on Linux x64, Windows x64 |
 
 ### Clock of the engine
 
@@ -25,7 +38,7 @@ What measures, waits or draws asks this clock, and nothing of the game follows f
 | **Right** | a clock that only goes forward. |
 | **Use** | scfa::time::Timer. In a file of the simulation the line with this address stands before it. |
 | **Never** | a decision of the simulation by it: the number of the tick says how late it is in the game. |
-| **Test** | [`ScfaTimer.GetCycleNeverGoesBack`](../../../tests/core/UtilTests.cpp). GitHub runs it on Linux x64, macOS ARM64 |
+| **Test** | [`ScfaTimer.GetCycleNeverGoesBack`](../../../tests/core/UtilTests.cpp). GitHub runs it on Linux x64, Windows x64, macOS ARM64 |
 
 ### Local time
 
@@ -43,15 +56,4 @@ The C library has one function for it on Windows and another elsewhere.
 
 ## Gaps
 
-### Clock in a script
-
-A script of the simulation can read the clock, to measure.
-
-| | |
-|---|---|
-| **Place** | [`SimLuaGetters.cpp`](../../../src/moho/sim/SimLuaGetters.cpp) |
-| **Differs** | every computer, at every run. |
-| **Right** | nothing of the game follows from it. |
-| **Use** | it to print how long something took. |
-| **Never** | a decision by it: GetGameTick has the time of the game. |
-| **Gap** | [#1087](https://github.com/Draiget/scfa-re/issues/1087) |
+None known.

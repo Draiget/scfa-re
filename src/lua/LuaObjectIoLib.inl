@@ -16,14 +16,14 @@ public:
   explicit LuaIoPath(
     const char* const path
   )
-#if SCFA_PLATFORM_POSIX
+#if SCFA_PLATFORM_POSIX // system/files-and-paths#text-of-a-path
     : mPath(platform::posix::NativePath(path))
 #else
     : mPath(scfa::STR_PathTextToWide(path))
 #endif
   {}
 
-#if SCFA_PLATFORM_POSIX
+#if SCFA_PLATFORM_POSIX // system/files-and-paths#text-of-a-path
   [[nodiscard]] const char* c_str() const noexcept
   {
     return mPath.c_str();
@@ -40,7 +40,7 @@ public:
     const char* const mode
   ) const
   {
-#if SCFA_PLATFORM_POSIX
+#if SCFA_PLATFORM_POSIX // system/files-and-paths#text-of-a-path
     return std::fopen(mPath.c_str(), mode);
 #else
     const std::wstring wideMode(mode, mode + std::strlen(mode));
@@ -49,7 +49,7 @@ public:
   }
 
 private:
-#if SCFA_PLATFORM_POSIX
+#if SCFA_PLATFORM_POSIX // system/files-and-paths#text-of-a-path
   std::string mPath;
 #else
   std::wstring mPath;
@@ -96,7 +96,7 @@ int LuaIoDir(
   lua_newtable(state);
 
   std::vector<std::string> names{};
-#if SCFA_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS // system/files-and-paths#text-of-a-path
   // The names as UTF-8, as io.open reads them (issue #833).
   _wfinddata64_t findData{};
   const intptr_t findHandle = ::_wfindfirst64(scfa::STR_PathTextToWide(wildcard).c_str(), &findData);
@@ -772,7 +772,7 @@ int io_execute(
  * Removes one filesystem path from Lua arg-1 and returns standard
  * io-library success/error tuple via `pushresult`.
  */
-#if SCFA_PLATFORM_POSIX
+#if SCFA_PLATFORM_POSIX // system/files-and-paths#text-of-a-path
 /**
  * Added in our engine implementation (issue #255): os.remove and os.rename as the MSVC CRT runs them. Its remove()
  * deletes files only (DeleteFile), where POSIX remove() also deletes an empty folder.
@@ -864,7 +864,7 @@ int io_tmpname(
   lua_State* const state
 )
 {
-#if SCFA_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS // system/files-and-paths#text-of-a-path
   char tempName[L_tmpnam]{};
   if (std::tmpnam(tempName) != tempName) {
     return luaL_error(state, "unable to generate a unique filename in `tmpname'");
@@ -893,7 +893,7 @@ int io_getenv(
 )
 {
   const char* const variableName = luaL_checklstring(state, 1, nullptr);
-#if SCFA_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS // system/files-and-paths#text-of-a-path
   // UTF-8, as the engine's other paths (issue #833).
   const wchar_t* const wideValue = ::_wgetenv(scfa::STR_Utf8ToWide(variableName).c_str());
   if (wideValue == nullptr) {

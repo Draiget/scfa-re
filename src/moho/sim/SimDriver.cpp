@@ -1423,7 +1423,8 @@ void CSimDriver::ThreadRun()
 {
   scfa::SetThreadName(kCurrentThreadId, "Issue");
   PlaceCurrentThread(EThreadRole::Issue);
-#if SCFA_PLATFORM_WINDOWS // PlaceCurrentThread sets it elsewhere
+  // PlaceCurrentThread sets it on the other systems.
+#if SCFA_PLATFORM_WINDOWS // system/threads-and-programs#urgency-of-a-thread
   (void)SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_HIGHEST);
 #endif
   TIME_SetTimeBarColor(kIssueThreadTimeBarColor);

@@ -14,12 +14,6 @@
 #include <string_view>
 
 #include "platform/NanSign.h"
-#include "platform/PlatformDefines.h"
-#if SCFA_PLATFORM_WINDOWS
-#include <io.h>
-#else
-#include <sys/stat.h>
-#endif
 
 #include "scfa/core/containers/String.h"
 
@@ -105,6 +99,7 @@
 #include "String.h"
 #include "lua/LuaObject.h"
 #include "platform/NumberText.h"
+#include "platform/OpenFile.h"
 
 using namespace scfa;
 
@@ -415,20 +410,8 @@ namespace
 
     std::uint64_t BytesLeft() override
     {
-#if SCFA_PLATFORM_WINDOWS
-      const std::int64_t at = _ftelli64(mCachedFile);
-      const std::int64_t size = _filelengthi64(_fileno(mCachedFile));
-#else
-      struct stat status{};
-      const std::int64_t at = ftello(mCachedFile);
-      const std::int64_t size = fstat(fileno(mCachedFile), &status) == 0 && S_ISREG(status.st_mode)
-        ? static_cast<std::int64_t>(status.st_size)
-        : -1;
-#endif
-      if (at < 0 || size < 0) {
-        return ReadArchive::BytesLeft();
-      }
-      return size > at ? static_cast<std::uint64_t>(size - at) : 0u;
+      const std::optional<std::uint64_t> left = platform::BytesLeft(mCachedFile);
+      return left ? *left : ReadArchive::BytesLeft();
     }
 
   private:

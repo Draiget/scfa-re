@@ -18,6 +18,7 @@ add_executable(scfa_lua_tests EXCLUDE_FROM_ALL
   LuaRendererOptionTests.cpp
   LuaSpecialGridTests.cpp
   LuaParserTests.cpp
+  LuaArenaBufferTests.cpp
   LuaBaseLibTests.cpp
   LuaEmptyMethodTests.cpp
   LuaStringLibTests.cpp

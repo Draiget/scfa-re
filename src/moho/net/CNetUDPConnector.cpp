@@ -11,8 +11,11 @@
 #include <cstdlib>
 #include <cstring>
 #include <ctime>
+#include <filesystem>
 #include <memory>
 #include <new>
+#include <string>
+#include <system_error>
 
 #include "legacy/thread/Mutex.h"
 #include "legacy/thread/Thread.h"
@@ -23,6 +26,7 @@
 #include "moho/containers/TDatList.h"
 #include "moho/core/Thread.h"
 #include "NetConVars.h"
+#include "platform/OpenFile.h"
 using namespace moho;
 
 namespace
@@ -788,48 +792,30 @@ void CNetUDPConnector::LogPacket(
 
   // Lazy open
   if (!mPacketLogFile) {
-#if SCFA_PLATFORM_WINDOWS
-    char* temp = nullptr;
-    size_t tempLen = 0;
-    if (_dupenv_s(&temp, &tempLen, "TEMP") != 0 || temp == nullptr) {
+    std::error_code error;
+    const std::filesystem::path folder = std::filesystem::temp_directory_path(error);
+    if (error) {
       net_LogPackets = 0;
-      scfa::Logf("NET: Can't find a place for the packet log -- %%TEMP%% not set!");
+      scfa::Logf("NET: Can't find a place for the packet log - no folder for temporary files.");
       return;
     }
-#else
-    // Added in our engine implementation (issue #259): POSIX has no %TEMP%; the log goes
-    // to $TMPDIR, or /tmp.
-    const char* const tmpDir = std::getenv("TMPDIR");
-    char* temp = ::strdup(tmpDir != nullptr && tmpDir[0] != '\0' ? tmpDir : "/tmp");
-    if (temp == nullptr) {
-      net_LogPackets = 0;
-      return;
-    }
-#endif
 
     char host[260] = {};
     if (gethostname(host, sizeof(host) - 1) == -1) {
-      free(temp);
       net_LogPackets = 0;
       scfa::Logf("NET: Can't determine a name for the packet log - gethostname() failed.");
       return;
     }
 
     const unsigned localPort = GetLocalPort();
-#if SCFA_PLATFORM_WINDOWS
-    const fa::string path = scfa::STR_Printf("%s\\%s-%u.pktlog", temp, host, localPort);
-#else
-    const fa::string path = scfa::STR_Printf("%s/%s-%u.pktlog", temp, host, localPort);
-#endif
-
-    const int openError = fopen_s(&mPacketLogFile, path.c_str(), "ab"); // errno_t
-    if (openError != 0 || !mPacketLogFile) {
-      free(temp);
+    const std::filesystem::path file = folder / scfa::STR_Printf("%s-%u.pktlog", host, localPort).c_str();
+    const std::string path = platform::PathText(file);
+    mPacketLogFile = platform::OpenFile(file, "ab");
+    if (!mPacketLogFile) {
       net_LogPackets = 0;
       scfa::Logf("NET: can\'t open packet log \"%s\" for logging.", path.c_str());
       return;
     }
-    free(temp);
 
     scfa::Logf("NET: Packet log \"%s\" active.", path.c_str());
 

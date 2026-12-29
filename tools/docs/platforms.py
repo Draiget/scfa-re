@@ -59,7 +59,7 @@ LAYERS = (
     ("math", "Math", ("rounding", "nan-and-zero", "math-library", "conversions", "simd")),
     ("data", "Data", ("types-and-layout", "text-and-numbers")),
     ("order", "Order", ("containers-and-sorting", "threads-and-memory")),
-    ("system", "System", ("files-and-paths", "time", "window-and-input")),
+    ("system", "System", ("files-and-paths", "threads-and-programs", "network", "time", "window-and-input")),
 )
 CLASSES = tuple("%s/%s" % (layer, name) for layer, _, names in LAYERS for name in names)
 STANDARD = ("Use", "Never", "Why", "Check")  # what the upper part of each page says
@@ -126,6 +126,14 @@ COUNTED = {
             r"\bstd::(?:random_device|mt19937(?:_64)?|minstd_rand0?|default_random_engine|\w+_distribution|shuffle)\b"
         ),
         "Random in a script and CRandomStream in the engine",
+    ),
+    "math/conversions": (
+        re.compile(
+            r"\bstatic_cast<\s*(?:std::)?"
+            r"(?:u?int(?:8|16|32|64)_t|unsigned(?: (?:int|long|char))?|int|long|short|size_t)\s*>"
+            r"\s*\(\s*(?:std::)?(?:floor|ceil|round|trunc|rint|nearbyint)f?\s*\("
+        ),
+        "fa::RoundToInt, FloorToIntX87, CeilToIntX87 or TruncateToInt of src/legacy/math/X87Math.h",
     ),
     "math/simd": (
         re.compile(r"\b_mm(?:256|512)?_\w+\s*\(|\bv(?:ld|st)[1-4]q?_\w+\s*\(|\bv\w+q?_[fsu](?:8|16|32|64)\s*\("),
@@ -356,6 +364,7 @@ class Tests:
         replays = self.texts.get(".github/workflows/replay-check.yml", "")
         windows = self.texts.get(".github/workflows/windows-commands.yml", "")
         macos = self.texts.get(".github/workflows/macos-vulkan.yml", "")
+        memory = self.texts.get(".github/workflows/asan.yml", "")  # each test that the Windows build has
         found = set()
 
         def starts(place, program):
@@ -374,7 +383,9 @@ class Tests:
                 found.add("Android x64")
             if starts(r"\bbin/", program):
                 found.add("ARM64 with Android's C library")
-            if re.search(r"--target[^\n]* " + word, windows):
+            if re.search(r"--target[^\n]* " + word, windows) or (
+                any(name.startswith("tests/") for name in where) and "scfa.cmd test memory" in memory
+            ):
                 found.add("Windows x64")
             if re.search(r"--target[^\n]* " + word, macos):
                 found.add("macOS ARM64")
@@ -618,7 +629,8 @@ def sections(name, marks, tests):
         for key, file, mark in rows:
             where = ", ".join(link(each, up) for each in [file, *sorted(others.get(key, set()) - {file})])
             heading = "### " + key[0].upper() + key[1:].replace("-", " ")
-            sentence = written(mark.sentence[0].upper() + mark.sentence[1:])
+            sentence = mark.sentence.removeprefix(WHOLE)
+            sentence = written(sentence[0].upper() + sentence[1:])
             out += [heading, "", sentence, "", "| | |", "|---|---|", "| **Place** | %s |" % where]
             if mark.kind == "platform":
                 out[-1] += "\n| **Simulation** | it cannot reach it |"

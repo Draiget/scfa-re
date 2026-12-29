@@ -26,6 +26,7 @@ namespace scfa::core
       T* const capacityEnd
     ) noexcept
     {
+      // GUARDED(sim-parity): equal results, shown by ScfaFastVectorLegacy.InlineOriginKeepsItsCapacityHeader.
 #if SCFA_ARCH_X86
       std::memcpy(static_cast<void*>(inlineOrigin), &capacityEnd, sizeof(capacityEnd));
 #else
@@ -39,6 +40,7 @@ namespace scfa::core
       T* const inlineOrigin
     ) noexcept
     {
+      // GUARDED(sim-parity): equal results, shown by ScfaFastVectorLegacy.InlineOriginKeepsItsCapacityHeader.
 #if SCFA_ARCH_X86
       T* capacityEnd = nullptr;
       std::memcpy(&capacityEnd, static_cast<const void*>(inlineOrigin), sizeof(capacityEnd));

@@ -404,13 +404,7 @@ namespace moho
     : mSkeleton(skeleton)
     , mScale(scale)
     , mLocalTransform(MakeIdentityPoseTransform())
-#if SCFA_ARCH_64BIT
     , mMaxOffset(scfa::nInf)
-    , mBones()
-#else
-    , mBones()
-    , mMaxOffset(scfa::nInf)
-#endif
   {
     InitializePoseBonesInlineStorage(*this);
 
@@ -485,13 +479,7 @@ namespace moho
     : mSkeleton()
     , mScale(0.0f)
     , mLocalTransform(MakeIdentityPoseTransform())
-#if SCFA_ARCH_64BIT
     , mMaxOffset(0.0f)
-    , mBones()
-#else
-    , mBones()
-    , mMaxOffset(0.0f)
-#endif
   {
     InitializePoseBonesInlineStorage(*this);
     OverwritePose(copy);

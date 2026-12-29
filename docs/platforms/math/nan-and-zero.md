@@ -37,7 +37,7 @@ Fmod and frexp of a zero give +0.
 | **Right** | +0, as the original game's library. |
 | **Use** | fa::fmod, fa::frexp |
 | **Never** | std::fmod or std::frexp in the simulation. |
-| **Test** | [`Existing_SimMath.GoldenParity`](../../../tests/sim_math/SimMathTests.cpp). GitHub runs it on Linux x64, Android x64, ARM64 with Android's C library, Windows x64 on demand, Windows x86 on demand, macOS ARM64 |
+| **Test** | [`Existing_SimMath.GoldenParity`](../../../tests/sim_math/SimMathTests.cpp). GitHub runs it on Linux x64, Android x64, ARM64 with Android's C library, Windows x64, Windows x64 on demand, Windows x86 on demand, macOS ARM64 |
 
 ### The sign of a nan
 
