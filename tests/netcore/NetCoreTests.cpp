@@ -2,18 +2,21 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // The network layer's small parts without a socket: moho/net/Common.h (the ping statistics, the names of player
 // states and protocols, dotted addresses), the peer features announcement and rejoin bookkeeping
-// (moho/net/PeerFeatures.h, issue #285) and the seat key that proves a rejoining player (moho/net/RejoinKey.h,
-// issue #275).
+// (moho/net/PeerFeatures.h, issue #285), the seat key that proves a rejoining player (moho/net/RejoinKey.h,
+// issue #275) and a player who leaves the game (CClientManagerImpl::Disconnect).
 
 #include "moho/net/CClientManagerImpl.h"
 #include "moho/net/CMessage.h"
 #include "moho/net/CMessageStream.h"
 #include "moho/net/Common.h"
 #include "moho/net/EClientMsg.h"
+#include "moho/net/ECmdStreamOp.h"
+#include "moho/net/INetConnection.h"
 #include "moho/net/PeerFeatures.h"
 #include "moho/net/RejoinKey.h"
 #include "moho/misc/StartupHelpers.h"
 #include "moho/sim/FafGameVersion.h"
+#include "scfa/core/streams/PipeStream.h"
 
 #include <gtest/gtest.h>
 
@@ -42,6 +45,46 @@ namespace
     moho::ENetworkPlayerStateToStr(state, out);
     return out.c_str();
   }
+
+  // A link that counts what is sent over it.
+  class CountingLink final : public moho::INetConnection
+  {
+  public:
+    int writes = 0;
+    int destroyRequests = 0;
+
+    u_long GetAddr() override
+    {
+      return 0x7F000001u;
+    }
+    u_short GetPort() override
+    {
+      return 7000;
+    }
+    float GetPing() override
+    {
+      return 0.0f;
+    }
+    float GetTime() override
+    {
+      return 0.0f;
+    }
+    void Write(
+      moho::NetDataSpan* const
+    ) override
+    {
+      ++writes;
+    }
+    void Close() override {}
+    fa::string ToString() override
+    {
+      return "counting";
+    }
+    void ScheduleDestroy() override
+    {
+      ++destroyRequests;
+    }
+  };
 } // namespace
 
 // The ping ring: 25 slots with one kept free, so it holds the newest 24 samples;
@@ -246,6 +289,65 @@ TEST(
   std::unique_ptr<moho::CClientManagerImpl> server(moho::CLIENT_CreateClientManager(0, nullptr, 0, false));
   EXPECT_TRUE(server->mPeerFeatures->EveryoneSupports(*server, feature));
   EXPECT_FALSE(server->mPeerFeatures->EveryPlayerSupports(*server, feature));
+}
+
+// A player who leaves closes every link. The others then send no more beats, and the player's own game still has to
+// reach the end that leaving asks for: the score screen waits for it. A paused game goes on first, as a paused sim runs
+// no tick and so sends no score.
+TEST(
+  NetCore,
+  LeavingEndsThePlayersOwnGame
+)
+{
+  CountingLink links[2];
+  const std::unique_ptr<moho::CClientManagerImpl> manager(moho::CLIENT_CreateClientManager(3, nullptr, 0, true));
+  manager->CreateNetClient("first", 0, 1, 0, &links[0]);
+  manager->CreateLocalClient("leaver", 1, 2, 1);
+  manager->CreateNetClient("last", 2, 3, 2, &links[1]);
+  const auto advance = [&manager](const std::size_t from) {
+    moho::CMessage message(moho::ECmdStreamOp::CMDST_Advance);
+    moho::CMessageStream stream(message, moho::CMessageStream::Access::kReadWrite);
+    stream.Write(std::int32_t{1});
+    manager->mClients[from]->moho::CClientBase::Process(message);
+  };
+
+  constexpr int kPlayed = 3;
+  for (int beat = 0; beat < kPlayed; ++beat) {
+    for (std::size_t client = 0; client < manager->mClients.size(); ++client) {
+      advance(client);
+    }
+  }
+  const int sent = links[0].writes + links[1].writes;
+  manager->Disconnect();
+  EXPECT_EQ(links[0].destroyRequests, 1);
+  EXPECT_EQ(links[1].destroyRequests, 1);
+  EXPECT_EQ(links[0].writes + links[1].writes, sent); // nobody is told to put anyone out of the game
+
+  advance(1); // the leaver's own beat, which nobody else answers
+  manager->DoBeat();
+  int available = 0;
+  manager->GetAvailableBeat(available);
+  ASSERT_EQ(available, kPlayed + 1);
+
+  moho::CommandSourceId lastEmitted = 0u;
+  scfa::PipeStream merged;
+  for (moho::CClientBase* const client : manager->mClients) {
+    client->UpdateState(kPlayed + 1, &lastEmitted, &merged);
+  }
+  merged.VirtFlush();
+  (void)merged.Close(scfa::Stream::ModeSend); // the reads below stop at the end instead of waiting for more
+  std::string end;
+  moho::CMessage message{};
+  while (message.ReadMessage(&merged)) {
+    const auto type = message.GetType().raw();
+    if (type == std::to_underlying(moho::ECmdStreamOp::CMDST_Resume)) {
+      end += "resume ";
+    } else if (type == std::to_underlying(moho::ECmdStreamOp::CMDST_EndGame)) {
+      end += "end ";
+    }
+    message.Clear();
+  }
+  EXPECT_EQ(end, "resume end ");
 }
 
 TEST(

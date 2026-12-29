@@ -1991,9 +1991,20 @@ void CClientManagerImpl::Disconnect()
   std::scoped_lock lock(mLock);
   for (CClientBase* const client : mClients) {
     if (client != nullptr && client != mLocalClient) {
-      client->Open();
+      client->Open(); // closes its link
     }
   }
+  // The players whose links are gone count as left, or our sim waits for their next beat and never reaches the end of
+  // the game below. After the links, so none of them hears of an eject.
+  for (CClientBase* const client : mClients) {
+    if (client != mLocalClient && dynamic_cast<CNetClient*>(client) != nullptr) {
+      client->Eject();
+    }
+  }
+
+  // Added in our engine implementation: a paused sim runs no tick, so it would not send the score at the end either.
+  CMessage resume{ECmdStreamOp::CMDST_Resume};
+  ProcessClients(resume);
 
   CMessage message{ECmdStreamOp::CMDST_EndGame};
   ProcessClients(message);
