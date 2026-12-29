@@ -150,6 +150,8 @@ namespace scfa::remote::client
 
   struct CServerViewClient::SAsyncDecoder
   {
+    static constexpr std::size_t kMaxSpareFrames = 4u;
+
     struct SJob
     {
       std::uint32_t beat = 0;
@@ -330,6 +332,7 @@ namespace scfa::remote::client
     job.team.assign(team.begin(), team.end());
     {
       const std::lock_guard<std::mutex> lock(mDecoder->mutex);
+      // shortcut: unbounded queue if the main thread stalls far behind a fast server; normal play drains every beat.
       mDecoder->jobs.push_back(std::move(job));
     }
     mDecoder->jobReady.notify_one();
@@ -419,9 +422,8 @@ namespace scfa::remote::client
         mPreviousIds.push_back(record.id);
       }
     }
-    constexpr std::size_t kMaxSpareFrames = 4u;
     const auto recycle = [&](wire::SViewFrame&& frame) {
-      if (frame.entities.capacity() != 0u && mDecoder->spareFrames.size() < kMaxSpareFrames) {
+      if (frame.entities.capacity() != 0u && mDecoder->spareFrames.size() < SAsyncDecoder::kMaxSpareFrames) {
         mDecoder->spareFrames.push_back(std::move(frame));
       }
     };
