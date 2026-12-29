@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-29",
   "previous": "2026.12.006",
-  "commit": "386d3d33ed2edeb7e0a3b6e96f1f884cd5b4ff93",
+  "commit": "4711fbd61789e2affd16df2f91c4b5b6f7b591d2",
   "areas": [
     {
       "name": "Speed",
@@ -512,6 +512,16 @@
           "pulls": [
             1355
           ]
+        },
+        {
+          "type": "fixed",
+          "text": "Closing the game in its first seconds after a new installation no longer crashes now and then.",
+          "commits": [
+            "6b5514cd2"
+          ],
+          "pulls": [
+            913
+          ]
         }
       ]
     },
@@ -582,6 +592,16 @@
           "text": "On Android you can now download Forged Alliance's files straight from Steam with your own account, without a computer.",
           "commits": [
             "653ad6f1d"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "While a match runs, the game asks Windows, Linux or Android for full speed, also when you switch to another window.",
+          "commits": [
+            "b50b95d41"
+          ],
+          "pulls": [
+            931
           ]
         }
       ]

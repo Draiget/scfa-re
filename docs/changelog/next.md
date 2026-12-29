@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2026-12-29 · up to [`386d3d3`](https://github.com/Draiget/scfa-re/commit/386d3d33ed2edeb7e0a3b6e96f1f884cd5b4ff93) · changes since [2026.12.006](2026.12.006.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.006...master)
+On master, in no release yet. Last change 2026-12-29 · up to [`4711fbd`](https://github.com/Draiget/scfa-re/commit/4711fbd61789e2affd16df2f91c4b5b6f7b591d2) · changes since [2026.12.006](2026.12.006.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.006...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 15 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 31 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 27
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 16 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 31 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 28
 
 ## Speed
 
@@ -81,6 +81,7 @@ On master, in no release yet. Last change 2026-12-29 · up to [`386d3d3`](https:
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Ground depth: hillsides and rock faces show their cracks and ripples instead of looking smeared. <a href="https://github.com/Draiget/scfa-re/commit/7008bc2f5" title="Commit 7008bc2"><img src="badges/commit.svg" alt="commit 7008bc2" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Snow: trees, rocks and grass turn white with the ground, and units keep their shape and team colours. <a href="https://github.com/Draiget/scfa-re/commit/e07feef1f" title="Commit e07feef"><img src="badges/commit.svg" alt="commit e07feef" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> The 3D view on a second display is drawn at the size that Render resolution asks for. [#1193](https://github.com/Draiget/scfa-re/pull/1193) <a href="https://github.com/Draiget/scfa-re/commit/f5d02ea91" title="Commit f5d02ea"><img src="badges/commit.svg" alt="commit f5d02ea" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Closing the game in its first seconds after a new installation no longer crashes now and then. [#913](https://github.com/Draiget/scfa-re/pull/913) <a href="https://github.com/Draiget/scfa-re/commit/6b5514cd2" title="Commit 6b5514c"><img src="badges/commit.svg" alt="commit 6b5514c" height="14" align="absmiddle"></a>
 
 ## Network
 
@@ -92,6 +93,7 @@ On master, in no release yet. Last change 2026-12-29 · up to [`386d3d3`](https:
 
 - <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> The launcher, the lobby, the options, the in-game windows and the Android app are now available in nine more languages, and the Android app has a language picker. [#1334](https://github.com/Draiget/scfa-re/pull/1334) <a href="https://github.com/Draiget/scfa-re/commit/b020c60ae" title="Commit b020c60"><img src="badges/commit.svg" alt="commit b020c60" height="14" align="absmiddle"></a>
 - <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> On Android you can now download Forged Alliance's files straight from Steam with your own account, without a computer. <a href="https://github.com/Draiget/scfa-re/commit/653ad6f1d" title="Commit 653ad6f"><img src="badges/commit.svg" alt="commit 653ad6f" height="14" align="absmiddle"></a>
+- <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> While a match runs, the game asks Windows, Linux or Android for full speed, also when you switch to another window. [#931](https://github.com/Draiget/scfa-re/pull/931) <a href="https://github.com/Draiget/scfa-re/commit/b50b95d41" title="Commit b50b95d"><img src="badges/commit.svg" alt="commit b50b95d" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Generated maps now show up on Android phones with 16 KB memory pages. <a href="https://github.com/Draiget/scfa-re/commit/71fbd832e" title="Commit 71fbd83"><img src="badges/commit.svg" alt="commit 71fbd83" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> On Linux, the download now has the pictures of the Remastered UI look, so the option changes the interface. [#898](https://github.com/Draiget/scfa-re/pull/898) <a href="https://github.com/Draiget/scfa-re/commit/139e31e23" title="Commit 139e31e"><img src="badges/commit.svg" alt="commit 139e31e" height="14" align="absmiddle"></a>
 
