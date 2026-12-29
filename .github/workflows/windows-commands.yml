@@ -78,7 +78,7 @@ jobs:
           ccache: "true"
       - run: cmake -P tests/launch/on-windows.cmake
       - run: cmake --preset windows-x64-test
-      - run: cmake --build --preset windows-x64-test --target scfa_launch_tests scfa_keyframe_file_tests scfa_test_watch_tests scfa_test_end_tests scfa_keyboard_read_tests
+      - run: cmake --build --preset windows-x64-test --target scfa_launch_tests scfa_keyframe_file_tests scfa_test_watch_tests scfa_test_end_tests scfa_keyboard_read_tests scfa_speed_tests
       - run: ctest --test-dir build/windows-x64-test --output-on-failure --no-tests=error -j 4 -R "^launch_"
       - run: ctest --test-dir build/windows-x64-test --output-on-failure --no-tests=error -R "^engine_objects$"
       - run: ctest --test-dir build/windows-x64-test --output-on-failure --no-tests=error -R "^release_notes$"
@@ -90,6 +90,8 @@ jobs:
       - run: ctest --test-dir build/windows-x64-test --output-on-failure --no-tests=error -R "^keyboard_read$"
         env:
           SCFA_KEYS_NEEDED: 1
+      # Windows says only since 2022 what a program asked of it, so this computer reads the requests back.
+      - run: ctest --test-dir build/windows-x64-test --output-on-failure --no-tests=error -R "^speed$"
       # Its link fails when an SSE register lives on over an x87 calculation (cmake/ScfaX87Registers.cmake).
       - run: ctest --test-dir build/windows-x64-test --output-on-failure --no-tests=error -R "^compiler_cache$"
         env:

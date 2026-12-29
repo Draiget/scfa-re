@@ -43,6 +43,17 @@ set_target_properties(scfa_nan_sign_tests PROPERTIES FOLDER "Tests/Platform")
 add_test(NAME nan_sign COMMAND scfa_nan_sign_tests)
 set_tests_properties(nan_sign PROPERTIES LABELS "Platform")
 
+# What the client asks of Windows while a match runs (src/platform/speed, issue #931): the rule, its keeper, and each
+# request read back from Windows.
+add_executable(scfa_speed_tests EXCLUDE_FROM_ALL speed/SpeedKeeperTests.cpp speed/SpeedWindowsTests.cpp
+  ${CMAKE_SOURCE_DIR}/src/platform/speed/SpeedKeeper.cpp ${CMAKE_SOURCE_DIR}/src/platform/windows/SpeedWindows.cpp)
+target_include_directories(scfa_speed_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(scfa_speed_tests PRIVATE gtest_main)
+target_compile_options(scfa_speed_tests PRIVATE /EHsc) # as the engine, whose thread start can throw
+set_target_properties(scfa_speed_tests PROPERTIES FOLDER "Tests/Platform")
+add_test(NAME speed COMMAND scfa_speed_tests)
+set_tests_properties(speed PROPERTIES LABELS "Platform")
+
 # platform::net (issue #259): loopback sockets and the socket events the lockstep transport
 # waits on; Linux runs the same file on NetPosix.cpp (cmake/ScfaPosix.cmake).
 add_executable(scfa_platform_net_tests EXCLUDE_FROM_ALL net/PlatformNetTests.cpp)

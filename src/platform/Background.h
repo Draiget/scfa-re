@@ -27,6 +27,8 @@ namespace platform::background
   void Set(Need need);
   /** Whether the player is in the app, on the main thread. */
   [[nodiscard]] bool PlayerIsHere() noexcept;
+  /** Called on the main thread when the player has left the app, before the system holds that thread. */
+  extern void (*gPlayerLeft)();
   /** Once: whether they came back from Reset graphics in the app icon's menu, on the main thread. */
   [[nodiscard]] bool TakeGraphicsReset();
 #endif

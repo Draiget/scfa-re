@@ -96,6 +96,7 @@
 #include "platform/Power.h"
 #include "platform/RefreshRate.h"
 #include "platform/Window.h"
+#include "platform/speed/SpeedKeeper.h"
 #if SCFA_SERVER_MODE
 #include "remote/client/OracleGolden.h"
 #include "remote/client/ServerConnect.h"
@@ -1633,9 +1634,17 @@ namespace
     &sc_FrameTimeCarry
   );
 
-#if SCFA_PLATFORM_ANDROID // a phone stops an app the player leaves (platform/Background.h)
-  /** Added in our engine implementation: says what would have to go on if the player left the app now. */
-  void TellWhatGoesOn()
+  bool sc_AskForSpeed = true;
+
+  moho::TConVar<bool> gTConVar_sc_AskForSpeed(
+    "sc_AskForSpeed",
+    "While a match or a replay runs, ask the system for the speed that it gives a game (1, the default), or not (0). "
+    "Read each frame. Also /askforspeed 0 on the command line.",
+    &sc_AskForSpeed
+  );
+
+  /** Added in our engine implementation: what the game and its launcher have under way now. */
+  [[nodiscard]] moho::UnderWay WhatIsUnderWay()
   {
     using moho::EWldFrameAction;
     const EWldFrameAction action = moho::WLD_GetFrameAction();
@@ -1643,7 +1652,11 @@ namespace
     const moho::CWldSession* const game = playing ? moho::WLD_GetActiveSession() : nullptr;
 
     moho::UnderWay underWay;
+#if SCFA_PLATFORM_ANDROID // a phone tells an app whether it is the one on the screen
     underWay.here = platform::background::PlayerIsHere();
+#else
+    underWay.here = platform::window::HasKeyboardFocus();
+#endif
     underWay.playing = playing;
     underWay.loading =
       action != EWldFrameAction::Playing && action != EWldFrameAction::Inactive && action != EWldFrameAction::Exit;
@@ -1654,7 +1667,50 @@ namespace
     underWay.network = withOthers && (game == nullptr || game->IsGameOver == 0);
     underWay.asking = moho::ONLINE_Asking();
     underWay.downloading = moho::LIBRARY_Downloading() || moho::UPDATES_Downloading();
+    return underWay;
+  }
 
+  /** Added in our engine implementation (issue #931): asks the system for speed, stopped by CScApp::Destroy. */
+  [[nodiscard]] platform::speed::Keeper& SpeedKeeper()
+  {
+    [[clang::no_destroy]] static platform::speed::Keeper keeper(
+      {.requests = platform::speed::SystemRequests(),
+       .savesPower = &platform::speed::SystemSavesPower,
+       .tell = [](const std::string& line) {
+      scfa::Logf("System: %s", line.c_str());
+    }}
+    );
+    return keeper;
+  }
+
+  void AskForSpeed(
+    const moho::UnderWay& underWay
+  )
+  {
+    static bool flagRead = false;
+    if (!std::exchange(flagRead, true)) {
+      fa::vector<fa::string> args;
+      if (moho::CFG_GetArgOption("/askforspeed", 1U, &args) && !args.empty()) {
+        sc_AskForSpeed = args[0] != "0";
+      }
+    }
+    platform::speed::Moment moment;
+    if (sc_AskForSpeed) {
+      moment.loading =
+        underWay.loading; // the launcher's battle too, which is only played behind it (REN_BackdropActive)
+      moment.playing = underWay.playing;
+      moment.here = underWay.here;
+      moment.others = underWay.network;
+    }
+    SpeedKeeper().Set(moment);
+  }
+
+#if SCFA_PLATFORM_ANDROID // a phone stops an app the player leaves (platform/Background.h)
+  /** Added in our engine implementation: says what would have to go on if the player left the app now. */
+  void TellWhatGoesOn(
+    const moho::UnderWay& underWay
+  )
+  {
     static moho::BackgroundRule rule;
     platform::background::Set(rule.NeedOf(underWay, moho::BackgroundRule::Clock::now()));
   }
@@ -1791,8 +1847,17 @@ void CScApp::Main()
 
   WaitForLiveReplay();
 
+  // Added in our engine implementation, both before the session's step, which loads for seconds with the window
+  // system's events read in it.
+  const moho::UnderWay underWay = WhatIsUnderWay();
+  AskForSpeed(underWay);
+#if SCFA_PLATFORM_ANDROID // no frame comes after the player left: the system holds the game's thread
+  platform::background::gPlayerLeft = [] {
+    AskForSpeed(WhatIsUnderWay());
+  };
+#endif
 #if SCFA_PLATFORM_ANDROID // a phone stops an app the player leaves (platform/Background.h)
-  TellWhatGoesOn(); // before the session's step, which loads for seconds with the window system's events read in it
+  TellWhatGoesOn(underWay);
   if (platform::background::TakeGraphicsReset()) {
     moho::CON_Execute("UI_Lua import('/lua/options/optionslogic.lua').ScfaResetGraphics()");
   }
@@ -1895,6 +1960,7 @@ void CScApp::Destroy()
   if (!::SystemParametersInfoW(SPI_SETSCREENSAVEACTIVE, usingScreensaver, nullptr, 0)) {
     scfa::Warnf("could not restore the screensaver");
   }
+  SpeedKeeper().Stop(std::chrono::milliseconds(250)); // Added in our engine implementation (issue #931)
 
   // Added in our engine implementation (issue #779): the sim-speed probe's sim uses the loader, the sim's worker pool
   // and the preferences, which go below or with the statics after this.

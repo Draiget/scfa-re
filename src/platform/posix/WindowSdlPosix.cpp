@@ -429,6 +429,9 @@ namespace
         if (SDL_PeepEvents(event, 1, SDL_ADDEVENT, SDL_EVENT_FIRST, SDL_EVENT_LAST) != 1) {
           scfa::Warnf("The touch controls didn't hear of it: %s", SDL_GetError());
         }
+        if (platform::background::gPlayerLeft != nullptr) {
+          platform::background::gPlayerLeft();
+        }
       }
     }
     return true;
@@ -915,6 +918,8 @@ void platform::background::Set(
     env->CallVoidMethod(activity, method, static_cast<jint>(need));
   });
 }
+
+void (*platform::background::gPlayerLeft)() = nullptr;
 
 bool platform::background::PlayerIsHere() noexcept
 {

@@ -1971,6 +1971,18 @@
   },
   {
    "names": [
+    "sc_AskForSpeed"
+   ],
+   "kind": "console variable",
+   "area": "Loading and memory",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/askforspeed 0` or `/con`",
+   "applies": "live",
+   "text": "While a match or a replay loads or runs, and the player is in its window or other computers wait for this one, the game asks the system for what it gives a game. Windows: full speed and the 1 ms timer also behind another window, and a computer that stays awake. Linux: GameMode, or without it the performance power profile. Android: the state of the game. Nothing is asked of a computer that saves power, and everything is given back when the match is over. The log lines start with `System:` and name what is held"
+  },
+  {
+   "names": [
     "sim_PathTraverseCache"
    ],
    "kind": "console variable",

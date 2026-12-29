@@ -1342,6 +1342,8 @@ set(SCFA_ENGINE_SOURCES
   ${SCFA_SCRIPTED_INPUT_SOURCES}
   platform/sdl/MemorySdl.cpp
   platform/sdl/PowerSdl.cpp
+  platform/speed/SpeedKeeper.cpp
+  platform/windows/SpeedWindows.cpp
   platform/windows/ProcessorsWindows.cpp
   platform/windows/ProcessUsageWindows.cpp
   platform/windows/WindowSdlWindows.cpp

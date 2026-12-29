@@ -1,0 +1,368 @@
+// scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
+// While a match runs, the client asks the system for the speed of a game (platform/speed, issue #931): the rule, and
+// the keeper with requests that stand in for a system's.
+
+#include <gtest/gtest.h>
+
+#include <atomic>
+#include <chrono>
+#include <condition_variable>
+#include <memory>
+#include <mutex>
+#include <string>
+#include <thread>
+#include <vector>
+
+#include "platform/speed/SpeedKeeper.h"
+
+namespace
+{
+  using namespace std::chrono_literals;
+  using platform::speed::Keeper;
+  using platform::speed::Moment;
+  using platform::speed::Need;
+  using platform::speed::NeedOf;
+  using platform::speed::Request;
+
+  constexpr Moment kPlaying{.playing = true, .here = true};
+  constexpr Moment kAwayFromOthers{.playing = true, .others = true};
+
+  /** What happened, in its order, from any thread. */
+  class Record
+  {
+  public:
+    void Add(
+      const std::string& what
+    )
+    {
+      const std::lock_guard<std::mutex> lock(mMutex);
+      mAll += what + "\n";
+      mChanged.notify_all();
+    }
+
+    /** Waits until `text` was added, at most ten seconds. */
+    [[nodiscard]] bool Has(
+      const std::string& text,
+      const std::chrono::milliseconds most = 10s
+    )
+    {
+      std::unique_lock<std::mutex> lock(mMutex);
+      return mChanged.wait_for(lock, most, [&] {
+        return mAll.contains(text);
+      });
+    }
+
+    [[nodiscard]] std::string All()
+    {
+      const std::lock_guard<std::mutex> lock(mMutex);
+      return mAll;
+    }
+
+  private:
+    std::mutex mMutex;
+    std::condition_variable mChanged;
+    std::string mAll;
+  };
+
+  struct StandIn final : Request
+  {
+    StandIn(
+      const char* const name,
+      const std::shared_ptr<Record>& record,
+      const bool gives = true
+    )
+      : name(name)
+      , record(record)
+      , gives(gives)
+    {}
+
+    const char* Name() const override
+    {
+      return name;
+    }
+
+    Answer Ask(
+      const Need& need
+    ) override
+    {
+      record->Add(std::string(name) + " asks" + (need.display ? " display" : "") + (need.others ? " others" : ""));
+      return {gives, gives ? "yes" : "no such service"};
+    }
+
+    void GiveBack() override
+    {
+      record->Add(std::string(name) + " gives back");
+    }
+
+    void Over() override
+    {
+      record->Add(std::string(name) + " has no match");
+    }
+
+    Answer Look() override
+    {
+      return stays->load() ? Answer{true, "yes"} : Answer{false, "somebody took it"};
+    }
+
+    const char* name;
+    std::shared_ptr<Record> record;
+    bool gives;
+    std::shared_ptr<std::atomic<bool>> stays = std::make_shared<std::atomic<bool>>(true);
+  };
+
+  /** A service that does not answer until the test lets it. */
+  struct Deaf final : Request
+  {
+    explicit Deaf(
+      const std::shared_ptr<Record>& record
+    )
+      : record(record)
+    {}
+
+    const char* Name() const override
+    {
+      return "deaf";
+    }
+
+    Answer Ask(
+      const Need&
+    ) override
+    {
+      record->Add("deaf asks");
+      (void)record->Has("let it go", 60s);
+      record->Add("deaf answers");
+      return {true, "late"};
+    }
+
+    void GiveBack() override
+    {
+      record->Add("deaf gives back");
+    }
+
+    Answer Look() override
+    {
+      return {true, "late"};
+    }
+
+    std::shared_ptr<Record> record;
+  };
+
+  template <class... Requests>
+  [[nodiscard]] Keeper::Setup SetupOf(
+    const std::shared_ptr<Record>& record,
+    std::unique_ptr<Requests>... requests
+  )
+  {
+    Keeper::Setup setup;
+    (setup.requests.push_back(std::move(requests)), ...);
+    setup.tell = [record](const std::string& line) {
+      record->Add("log: " + line);
+    };
+    setup.look = 20ms;
+    return setup;
+  }
+} // namespace
+
+TEST(
+  SpeedRule,
+  AMatchThatThePlayerOrOthersWaitForGetsSpeed
+)
+{
+  EXPECT_EQ(NeedOf(kPlaying), (Need{.speed = true, .display = true, .match = true}));
+  EXPECT_EQ(
+    NeedOf({.loading = true, .here = true}), (Need{.speed = true, .display = true, .loading = true, .match = true})
+  );
+  EXPECT_EQ(NeedOf(kAwayFromOthers), (Need{.speed = true, .others = true, .match = true}));
+}
+
+TEST(
+  SpeedRule,
+  NothingIsAskedOtherwise
+)
+{
+  EXPECT_EQ(NeedOf({.here = true}), Need{});
+  EXPECT_EQ(NeedOf({.here = true, .others = true}), Need{}) << "a lobby";
+  EXPECT_EQ(NeedOf({.playing = true}), Need{.match = true}) << "a replay behind another window";
+  EXPECT_EQ(NeedOf({.playing = true, .here = true, .others = true, .saving = true}), Need{.match = true});
+}
+
+TEST(
+  SpeedKeeper,
+  AsksOnceAndGivesBackOnce
+)
+{
+  const auto record = std::make_shared<Record>();
+  Keeper keeper(SetupOf(record, std::make_unique<StandIn>("one", record)));
+  keeper.Set({.here = true});
+  EXPECT_EQ(record->All(), "");
+  for (int frame = 0; frame < 100; ++frame) {
+    keeper.Set(kPlaying);
+  }
+  EXPECT_TRUE(record->Has("log: one: held, yes"));
+  std::this_thread::sleep_for(100ms); // some looks, which say nothing new
+  for (int frame = 0; frame < 100; ++frame) {
+    keeper.Set({.here = true});
+  }
+  EXPECT_TRUE(record->Has("log: one: given back"));
+  keeper.Stop(10s);
+  EXPECT_EQ(
+    record->All(), "one asks display\nlog: one: held, yes\none gives back\none has no match\nlog: one: given back\n"
+  );
+}
+
+TEST(
+  SpeedKeeper,
+  TellsARequestThatThePlayerLeftTheWindow
+)
+{
+  const auto record = std::make_shared<Record>();
+  Keeper keeper(SetupOf(record, std::make_unique<StandIn>("one", record)));
+  keeper.Set({.playing = true, .here = true, .others = true});
+  EXPECT_TRUE(record->Has("one asks display others"));
+  keeper.Set(kAwayFromOthers);
+  EXPECT_TRUE(record->Has("one asks others"));
+  EXPECT_FALSE(record->All().contains("gives back"));
+}
+
+// A request keeps in mind what the player ended until the match is over, not until another window is in front.
+TEST(
+  SpeedKeeper,
+  AMatchIsNotOverWhenThePlayerLeavesTheWindow
+)
+{
+  const auto record = std::make_shared<Record>();
+  Keeper keeper(SetupOf(record, std::make_unique<StandIn>("one", record)));
+  keeper.Set(kPlaying);
+  EXPECT_TRUE(record->Has("log: one: held, yes"));
+  keeper.Set({.playing = true});
+  EXPECT_TRUE(record->Has("log: one: given back"));
+  EXPECT_FALSE(record->All().contains("has no match"));
+  keeper.Set({.here = true});
+  EXPECT_TRUE(record->Has("one has no match"));
+}
+
+TEST(
+  SpeedKeeper,
+  WhatWasNotGivenIsNotGivenBack
+)
+{
+  const auto record = std::make_shared<Record>();
+  Keeper keeper(SetupOf(record, std::make_unique<StandIn>("one", record, false)));
+  keeper.Set(kPlaying);
+  EXPECT_TRUE(record->Has("log: one: not held, no such service"));
+  keeper.Set({});
+  keeper.Stop(10s);
+  EXPECT_FALSE(record->All().contains("gives back"));
+}
+
+TEST(
+  SpeedKeeper,
+  SaysThatSomebodyTookIt
+)
+{
+  const auto record = std::make_shared<Record>();
+  auto request = std::make_unique<StandIn>("one", record);
+  const std::shared_ptr<std::atomic<bool>> stays = request->stays;
+  Keeper keeper(SetupOf(record, std::move(request)));
+  keeper.Set(kPlaying);
+  EXPECT_TRUE(record->Has("held, yes"));
+  stays->store(false);
+  EXPECT_TRUE(record->Has("log: one: not held, somebody took it"));
+  keeper.Stop(10s);
+  EXPECT_FALSE(record->All().contains("gives back"));
+}
+
+TEST(
+  SpeedKeeper,
+  AServiceThatDoesNotAnswerHoldsUpNobody
+)
+{
+  const auto record = std::make_shared<Record>();
+  {
+    Keeper keeper(SetupOf(record, std::make_unique<Deaf>(record), std::make_unique<StandIn>("one", record)));
+    const auto start = std::chrono::steady_clock::now();
+    keeper.Set(kPlaying);
+    EXPECT_LT(std::chrono::steady_clock::now() - start, 5s);
+    EXPECT_TRUE(record->Has("deaf asks"));
+    EXPECT_TRUE(record->Has("log: one: held, yes"));
+    keeper.Stop(200ms);
+    EXPECT_LT(std::chrono::steady_clock::now() - start, 15s);
+    EXPECT_TRUE(record->Has("one gives back"));
+  }
+  record->Add("let it go");
+  EXPECT_TRUE(record->Has("deaf gives back")) << "the thread that was left behind ends in order";
+  EXPECT_FALSE(record->All().contains("log: deaf")) << "and says nothing after the end of the log";
+}
+
+TEST(
+  SpeedKeeper,
+  NothingIsAskedAfterTheEnd
+)
+{
+  const auto record = std::make_shared<Record>();
+  Keeper keeper(SetupOf(record, std::make_unique<StandIn>("one", record)));
+  keeper.Stop(10s);
+  keeper.Set(kPlaying);
+  EXPECT_FALSE(record->Has("asks", 100ms));
+}
+
+TEST(
+  SpeedKeeper,
+  AComputerThatSavesPowerIsAskedForNothing
+)
+{
+  const auto record = std::make_shared<Record>();
+  const auto saves = std::make_shared<std::atomic<bool>>(true);
+  Keeper::Setup setup = SetupOf(record, std::make_unique<StandIn>("one", record));
+  setup.saverWait = 60s;
+  setup.savesPower = [saves, record] {
+    record->Add("looks at the saver");
+    return saves->load();
+  };
+  Keeper keeper(std::move(setup));
+  keeper.Set({.here = true});
+  EXPECT_FALSE(record->Has("looks", 100ms)) << "outside a match nobody asks";
+
+  const auto frames = [&](const std::string& until) {
+    for (int frame = 0; frame < 1000 && !record->All().contains(until); ++frame) {
+      keeper.Set(kPlaying);
+      std::this_thread::sleep_for(10ms);
+    }
+    return record->All().contains(until);
+  };
+  keeper.Set(kPlaying);
+  EXPECT_TRUE(record->Has("looks at the saver"));
+  for (int frame = 0; frame < 20; ++frame) {
+    keeper.Set(kPlaying);
+    std::this_thread::sleep_for(5ms);
+  }
+  EXPECT_FALSE(record->All().contains("one asks"));
+  saves->store(false);
+  EXPECT_TRUE(frames("log: one: held"));
+  saves->store(true);
+  EXPECT_TRUE(frames("log: one: given back"));
+}
+
+TEST(
+  SpeedKeeper,
+  APowerSaverThatDoesNotAnswerIsNone
+)
+{
+  const auto record = std::make_shared<Record>();
+  Keeper::Setup setup = SetupOf(record, std::make_unique<StandIn>("one", record));
+  setup.saverWait = 50ms;
+  setup.savesPower = [record] {
+    (void)record->Has("let it go", 60s);
+    return true;
+  };
+  {
+    Keeper keeper(std::move(setup));
+    keeper.Set(kPlaying);
+    EXPECT_EQ(record->All(), "");
+    std::this_thread::sleep_for(100ms);
+    keeper.Set(kPlaying);
+    EXPECT_TRUE(record->Has("log: one: held, yes"));
+  }
+  record->Add("let it go");
+}
