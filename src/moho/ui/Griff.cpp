@@ -4421,8 +4421,8 @@ namespace
   struct RoutePoint
   {
     POINT glass{};
-    /// Where on the map the point was drawn, if the map has moved under the stroke since: its order is one for the
-    /// ground there, wherever the camera looks now.
+    /// Where on the map a waypoint before the route's end was drawn: its order is one for the ground there, whatever
+    /// stands on it and wherever the camera looks now. The end has none: it is a click on what is under the finger.
     std::optional<moho::math::Vector3f> place;
   };
 
@@ -4490,12 +4490,16 @@ namespace
         given.stroke == gStrokePlaces.stroke && gStrokePlaces.moved && !(MainMap(main) && OnSecondView(under, main));
       for (std::size_t at = 0; at + 1 < given.points.size(); ++at) {
         RoutePoint point = given.points[at];
-        const float x = static_cast<float>(point.glass.x);
-        const float y = static_cast<float>(point.glass.y);
-        if (moved) {
-          point.place = SurfaceThrough(gStrokePlaces.view, x, y);
+        MapView on;
+        if (!moved && !MapAt(point.glass.x, point.glass.y, on)) {
+          continue;
         }
-        if (moved ? moho::math::Vector3f::IsntNaN(*point.place) : OnMap(x, y)) {
+        point.place = SurfaceThrough(
+          moved ? gStrokePlaces.view : on.view->GetCamera()->CameraGetView(),
+          static_cast<float>(point.glass.x),
+          static_cast<float>(point.glass.y)
+        );
+        if (moho::math::Vector3f::IsntNaN(*point.place)) {
           gRoute.points.push_back(point);
         }
       }
@@ -4515,8 +4519,9 @@ namespace
     }
   }
 
-  /// The next waypoint: FAF's right click there, the first one replacing what the units were doing unless Plus counts,
-  /// the others appended (Shift, held to the route's end).
+  /// The next waypoint, a move of the route's kind to the ground there, or its end, FAF's right click where the finger
+  /// lifted: the first one replacing what the units were doing unless Plus counts, the others appended (Shift, held to
+  /// the route's end).
   void RouteStepTask(
     const Argument
   )
