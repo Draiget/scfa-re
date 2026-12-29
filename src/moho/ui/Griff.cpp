@@ -41,6 +41,7 @@
 
 #include <Windows.h>
 
+#include "moho/ui/GriffAttack.h"
 #include "moho/ui/GriffCameraClear.h"
 #include "moho/ui/GriffCamera.h"
 #include "moho/ui/GriffCrowd.h"
@@ -251,6 +252,8 @@ namespace
   /// kind.
   std::atomic<float> gAimLift{0};
   std::atomic<float> gPull{0};
+  /// How far beside a building a route's line still attacks it (moho::griff::attack). 0: no route does.
+  std::atomic<float> gAttackReach{0};
   std::atomic<bool> gDragsWaypoints{false};
   std::atomic<bool> gDrawsFromGroups{false};
   std::atomic<float> gCrowdReach{0};
@@ -912,6 +915,9 @@ namespace
   constexpr float kPlanFree = 8;
   constexpr std::size_t kDraftHead = 6;
   constexpr std::size_t kDraftItem = 8;
+
+  /// Under and over every place of a map, for what is asked of it by its places alone.
+  constexpr float kEveryHeight = 10000;
 
   /// A map's view and its place on the picture: plans are projected through its camera, a finger's place unprojected.
   struct MapView
@@ -4423,7 +4429,10 @@ namespace
     POINT glass{};
     /// Where on the map a waypoint before the route's end was drawn: its order is one for the ground there, whatever
     /// stands on it and wherever the camera looks now. The end has none: it is a click on what is under the finger.
-    std::optional<moho::math::Vector3f> place;
+    std::optional<moho::math::Vector3f> place = std::nullopt;
+    /// Of a route to the enemy (AttackOf): the unit attacked instead, and whether the place's order is an attack-move.
+    std::optional<int> target = std::nullopt;
+    bool attackMove = false;
   };
 
   struct Route
@@ -4436,6 +4445,10 @@ namespace
     bool patrol = false;
     /// FAF's attack-move was armed as it began (its orders panel's button): each waypoint is an attack-move.
     bool attackMove = false;
+    /// How many of its steps' tasks are still to come, one for each point the stroke gave.
+    std::size_t tasks = 0;
+    /// One of its orders was given: the next is appended to it.
+    bool ordered = false;
   };
 
   /// What the touch layer has given and the game's thread has not begun.
@@ -4453,6 +4466,228 @@ namespace
   bool gRouteHoldsShift = false;
   /// The watch over the route's orders, one undo for all of its clicks.
   int gRouteWatch = 0;
+
+  /// What a route's line makes of something these units may attack: the line meets it on the ground it takes, and
+  /// beside that as far as a finger is out by. Without its range (RangeFrom).
+  [[nodiscard]] moho::griff::attack::Target TargetFor(
+    moho::UserUnit& unit,
+    const MapView& map
+  )
+  {
+    const moho::math::Vector3f at = unit.GetInterpolatedPosition(0.0f);
+    const float pixel = map.view->GetCamera()->CameraGetView().viewport.ProjectViewportWidthRow2(at);
+    scfa::Rect2f skirt{};
+    (void)unit.GetSkirt(&skirt);
+    moho::griff::attack::Target target;
+    target.id = IdOf(unit);
+    target.at = {at.x, at.z};
+    target.meets =
+      (std::max)(0.0f, pixel) * gAttackReach.load() + (std::min)(skirt.x1 - skirt.x0, skirt.z1 - skirt.z0) / 2;
+    return target;
+  }
+
+  /// From how far the first of these units can fire at it.
+  [[nodiscard]] float RangeFrom(
+    const std::vector<moho::UserUnit*>& attackers,
+    const moho::UserUnit& unit
+  )
+  {
+    float range = 0;
+    for (const moho::UserUnit* const attacker : attackers) {
+      range = (std::max)(range, attacker->RangeOn(unit));
+    }
+    return range;
+  }
+
+  /// Griff Enhanced: what a route orders that ends at the enemy (GriffAttack.h), with FAF's cursor on its end; none
+  /// where it goes as drawn. `line`: where the stroke began, its waypoints and its end, on the main map.
+  [[nodiscard]] std::optional<moho::griff::attack::Plan> AttackOf(
+    const std::vector<moho::griff::attack::Place>& line,
+    const MapView& map
+  )
+  {
+    namespace attack = moho::griff::attack;
+    moho::CWldSession* const session = moho::WLD_GetActiveSession();
+    const moho::UserArmy* const army = session != nullptr ? session->GetFocusUserArmy() : nullptr;
+    if (gAttackReach.load() <= 0 || army == nullptr || line.size() < 2) {
+      return std::nullopt;
+    }
+    std::vector<moho::UserUnit*> attackers = SelectedUnits(*session);
+    std::erase_if(attackers, [](const moho::UserUnit* const unit) {
+      const moho::IUnit& bridge = *moho::GetIUnitBridge(unit);
+      return !bridge.IsMobile() || (bridge.GetAttributes().commandCapsMask & moho::RULEUCC_Attack) == 0;
+    });
+    if (attackers.empty()) {
+      return std::nullopt;
+    }
+    const auto isEnemys = [army](const moho::UserUnit& unit) {
+      return unit.mArmy != nullptr && army->IsEnemy(static_cast<std::uint32_t>(unit.mArmy->mArmyIndex));
+    };
+
+    attack::End end = attack::End::kGround;
+    std::optional<attack::Target> under;
+    moho::UserEntity* const hovered = session->CursorInfo().HoveredEntity();
+    moho::UserUnit* const unit = hovered != nullptr ? hovered->IsUserUnit() : nullptr;
+    if (unit == nullptr) {
+      // The ground, or a tree or a rock on it; but what FAF's right click there reclaims is meant.
+      moho::CommandModeData click{};
+      (void)func_GetRightMouseButtonAction(&click, &session->CursorInfo(), 0, session);
+      if (click.mCommandCaps != moho::RULEUCC_Move) {
+        return std::nullopt;
+      }
+    } else if (unit->mArmy == nullptr) {
+      return std::nullopt;
+    } else {
+      const bool friends = unit->mArmy == army || army->IsAlly(static_cast<std::uint32_t>(unit->mArmy->mArmyIndex));
+      const bool wall = unit->IsIdentified() && unit->IsInCategory("WALL");
+      under = TargetFor(*unit, map);
+      under->range = RangeFrom(attackers, *unit);
+      if (under->range <= 0) {
+        under.reset();
+      }
+      if (wall ? friends : !isEnemys(*unit) || !under.has_value()) {
+        return std::nullopt;
+      }
+      end = wall ? attack::End::kWall : attack::End::kEnemy;
+    }
+
+    float beside = 0;
+    moho::math::AxisAlignedBox3f around{
+      {line.front().x, -kEveryHeight, line.front().z}, {line.front().x, kEveryHeight, line.front().z}
+    };
+    const moho::GeomCamera3& camera = map.view->GetCamera()->CameraGetView();
+    for (const attack::Place& place : line) {
+      const float pixel = camera.viewport.ProjectViewportWidthRow2({place.x, SurfaceAt(place.x, place.z), place.z});
+      beside = (std::max)(beside, pixel * gAttackReach.load());
+      around.Min.x = (std::min)(around.Min.x, place.x);
+      around.Min.z = (std::min)(around.Min.z, place.z);
+      around.Max.x = (std::max)(around.Max.x, place.x);
+      around.Max.z = (std::max)(around.Max.z, place.z);
+    }
+    around.Min.x -= beside;
+    around.Min.z -= beside;
+    around.Max.x += beside;
+    around.Max.z += beside;
+    scfa::fastvector<moho::UserEntity*> found;
+    (void)session->GetEntitySpatialDbStorage()->CollectInBox(found, around);
+    std::vector<attack::Target> buildings;
+    for (moho::UserEntity* const entity : found) {
+      moho::UserUnit* const unit = entity->IsUserUnit();
+      // What is built onto another building, as its upgrade is, goes with it. A radar contact that nobody has seen yet
+      // is left out: the attacks shown would tell that it is a building.
+      if (
+        unit != nullptr && isEnemys(*unit) && unit->IsIdentified() && unit->IsInCategory("STRUCTURE") &&
+        !unit->IsInCategory("WALL") && unit->GetAttachmentParent() == nullptr && moho::UI_CursorPicks(*unit)
+      ) {
+        attack::Target target = TargetFor(*unit, map);
+        // The range is asked of each of the units, so only for what the line meets.
+        if (attack::MeetingOf(line, target.at).distance <= target.meets) {
+          target.range = RangeFrom(attackers, *unit);
+          buildings.push_back(target);
+        }
+      }
+    }
+    return attack::PlanOf(line, buildings, end, under);
+  }
+
+  constexpr char kAttackHelp[] =
+    "Griff_Attack(line, targets) - what a route along these world places (x and z of each, "
+    "from where it began to its end under the cursor) attacks: how many of its waypoints are "
+    "walked, how many targets, whose x, y, z come into targets, and whether an attack-move to "
+    "its end follows; nothing where it goes as drawn";
+
+  /// What the stroke that a finger draws attacks once it lifts, for the map to show (griffmap.lua).
+  int Attack(
+    lua_State* const lua
+  )
+  {
+    MapView map;
+    const moho::CWldSession* const session = moho::WLD_GetActiveSession();
+    if (!lua_istable(lua, 1) || !lua_istable(lua, 2) || session == nullptr || !MainMap(map)) {
+      return 0;
+    }
+    // As the lift decides it (BeginRouteTask): a route that ends on the second view goes as drawn.
+    const moho::math::Vector2f end = session->CursorInfo().mMouseScreenPos;
+    if (WorldViewAt(end.x, end.y) != map.view) {
+      return 0;
+    }
+    std::vector<float> numbers;
+    for (int at = 1;; ++at) {
+      lua_rawgeti(lua, 1, at);
+      const bool number = lua_isnumber(lua, -1) != 0;
+      numbers.push_back(static_cast<float>(lua_tonumber(lua, -1)));
+      lua_pop(lua, 1);
+      if (!number) {
+        break;
+      }
+    }
+    std::vector<moho::griff::attack::Place> line;
+    for (std::size_t at = 0; at + 2 < numbers.size(); at += 2) {
+      line.push_back({numbers[at], numbers[at + 1]});
+    }
+    const std::optional<moho::griff::attack::Plan> plan = AttackOf(line, map);
+    if (!plan.has_value()) {
+      return 0;
+    }
+    int at = 0;
+    for (const int id : plan->targets) {
+      const moho::math::Vector3f place = UnitOf(id)->GetInterpolatedPosition(0.0f);
+      for (const float lane : {place.x, place.y, place.z}) {
+        lua_pushnumber(lua, lane);
+        lua_rawseti(lua, 2, ++at);
+      }
+    }
+    lua_pushnumber(lua, static_cast<lua_Number>(plan->walked));
+    lua_pushnumber(lua, static_cast<lua_Number>(plan->targets.size()));
+    lua_pushboolean(lua, plan->goesOn ? 1 : 0);
+    return 3;
+  }
+
+  moho::CScrLuaBinder
+    gAttackBinder(moho::SCR_UserLuaInitSet(), "Griff_Attack", &Attack, nullptr, "<global>", kAttackHelp);
+
+  /// Griff Enhanced: the steps of the route that begins, where it ends at the enemy: its first waypoints, the attacks
+  /// and the attack-move to its end (AttackOf). `end` is the end's place on the picture, on the main map `map`.
+  void AttackOnRoute(
+    const MapView& map,
+    const POINT end
+  )
+  {
+    // What is under the end now: the finger's last move may not have come to the cursor.
+    const moho::math::Vector2f glass(static_cast<float>(end.x), static_cast<float>(end.y));
+    SetPull(gRoutePulls);
+    map.view->UpdateSelection(glass);
+    SetPull(0);
+    const moho::math::Vector3f ground = map.view->GetCamera()->CameraScreenToSurface(glass);
+    std::vector<moho::griff::attack::Place> line;
+    // Where the stroke began, which is no waypoint of its own.
+    if (gStrokePlaces.stroke == gRoute.stroke && !gStrokePlaces.places.empty()) {
+      line.push_back({gStrokePlaces.places.front().x, gStrokePlaces.places.front().z});
+    }
+    const std::size_t start = line.size();
+    for (const RoutePoint& point : gRoute.points) {
+      const moho::math::Vector3f& place = point.place.has_value() ? *point.place : ground;
+      if (!moho::math::Vector3f::IsntNaN(place)) {
+        return;
+      }
+      line.push_back({place.x, place.z});
+    }
+    if (start == 0) {
+      // The plan counts waypoints from the second point on.
+      line.insert(line.begin(), line.front());
+    }
+    const std::optional<moho::griff::attack::Plan> plan = AttackOf(line, map);
+    if (!plan.has_value()) {
+      return;
+    }
+    gRoute.points.resize(plan->walked);
+    for (const int id : plan->targets) {
+      gRoute.points.push_back(RoutePoint{.target = id});
+    }
+    if (plan->goesOn) {
+      gRoute.points.push_back(RoutePoint{.glass = end, .place = ground, .attackMove = true});
+    }
+  }
 
   /// What a route gives: a stroke that ends on a panel other than the minimap gives nothing, which a hint says; on its
   /// way, only what is on the map itself is a waypoint.
@@ -4483,6 +4718,8 @@ namespace
         return;
       }
       gRoute.rail = given.rail;
+      gRoute.stroke = given.stroke;
+      gRoute.tasks = given.points.size();
       gRoute.patrol = given.patrol && Ask(kOffersPatrol) == kYes;
       gRoute.attackMove = !gRoute.patrol && AttackMoveArmed();
       MapView main;
@@ -4512,6 +4749,9 @@ namespace
       }
       gRoutePulls = gPull.load() > 0 && !gRoute.patrol ? Ask(kPulls) : 0;
       SetPull(0);
+      if (!gRoute.patrol && !gRoute.attackMove && MainMap(main) && under == main.view) {
+        AttackOnRoute(main, end);
+      }
       gRouteWatch = WatchOrders(false);
     } catch (const std::exception& exception) {
       scfa::Warnf("Griff: %s", exception.what());
@@ -4521,17 +4761,12 @@ namespace
 
   /// The next waypoint, a move of the route's kind to the ground there, or its end, FAF's right click where the finger
   /// lifted: the first one replacing what the units were doing unless Plus counts, the others appended (Shift, held to
-  /// the route's end).
-  void RouteStepTask(
-    const Argument
-  )
+  /// the route's end). Of a route to the enemy the attack on the next target, or the attack-move to its end.
+  void RouteStep()
   {
-    if (gNextPoint >= gRoute.points.size()) {
-      return;
-    }
     const RoutePoint& next = gRoute.points[gNextPoint];
     const POINT point = next.glass;
-    const bool appended = gNextPoint > 0 || (gRoute.rail & kRailQueue) != 0;
+    const bool appended = gRoute.ordered || (gRoute.rail & kRailQueue) != 0;
     ++gNextPoint;
     try {
       if (gNextPoint == gRoute.points.size()) {
@@ -4541,9 +4776,16 @@ namespace
         HoldShift();
         gRouteHoldsShift = true;
       }
+      if (next.target.has_value()) {
+        // One that died since is no order, and the next is the first then.
+        moho::UserUnit* const target = UnitOf(*next.target);
+        gRoute.ordered = (target != nullptr && moho::UI_AttackOn(*target, appended)) || gRoute.ordered;
+        return;
+      }
+      gRoute.ordered = true;
       // A mode that FAF ended after a replacing order is armed again; where FAF offers no attack-move, a right click.
       if (next.place.has_value()) {
-        if (gRoute.patrol || gRoute.attackMove) {
+        if (gRoute.patrol || gRoute.attackMove || next.attackMove) {
           (void)(CommandModeArmed() || (gRoute.patrol ? ArmPatrol() : ArmAttackMove()));
         }
         moho::UI_OrderAt(next.place->x, next.place->y, next.place->z, appended);
@@ -4560,6 +4802,20 @@ namespace
     }
   }
 
+  /// A step a task, and in the last one what is left: a route to the enemy may have more steps than its stroke gave
+  /// waypoints.
+  void RouteStepTask(
+    const Argument
+  )
+  {
+    const std::size_t later = gRoute.tasks > 0 ? --gRoute.tasks : 0;
+    bool first = true;
+    while (gNextPoint < gRoute.points.size() && (first || later == 0)) {
+      first = false;
+      RouteStep();
+    }
+  }
+
   /// After the last waypoint's input: Shift as it was, and the route's orders are one undo.
   void EndRouteTask(
     const Argument
@@ -4568,6 +4824,15 @@ namespace
     if (gRouteHoldsShift) {
       ReleaseShift();
       gRouteHoldsShift = false;
+    }
+    // With Plus still held FAF keeps the patrol's or the attack-move's mode that the route armed, not the player: the
+    // next tap would be one too.
+    try {
+      if (gRoute.ordered && !gRoute.attackMove && gShiftHolders > 0 && CommandModeArmed()) {
+        moho::CON_Execute(kEndCommandMode);
+      }
+    } catch (const std::exception& exception) {
+      scfa::Warnf("Griff: %s", exception.what());
     }
     gRoute = Route{};
     gNextPoint = 0;
@@ -5937,6 +6202,7 @@ void moho::griff::input::SetGriff(
   gDepositReach.store(sizes.depositReach);
   gAimLift.store(sizes.aimLift);
   gPull.store(sizes.pull);
+  gAttackReach.store(sizes.attackReach);
   moho::griff::lasso::gLeastWidth.store(sizes.lasso);
   gDragsWaypoints.store(sizes.dragsWaypoints);
   gDrawsFromGroups.store(sizes.drawsFromGroups);

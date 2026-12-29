@@ -2338,6 +2338,35 @@ bool UserUnit::CanAttackTarget(
   return false;
 }
 
+/**
+ * Added in our engine implementation (issue #480): the weapons are matched to their blueprints as FindWeaponBy does.
+ */
+float UserUnit::RangeOn(
+  const UserEntity& target
+) const
+{
+  const std::uint32_t layer = target.mVariableData.mLayerMask;
+  const auto& live = mUnitVarDat.mWeaponInfo;
+  float range = 0.0f;
+  std::size_t at = 0;
+  for (const auto& blueprint : GetIUnitBridge(this)->GetBlueprint()->Weapons.WeaponBlueprints) {
+    if (blueprint.DummyWeapon != 0u) {
+      continue;
+    }
+    if (at >= live.size()) {
+      break;
+    }
+    const UnitWeaponInfo& weapon = live[at++];
+    if (
+      blueprint.ManualFire == 0u && (static_cast<std::uint32_t>(weapon.mLayer) & layer) != 0u &&
+      WeaponAllowsBlueprint(weapon, target.mParams.mBlueprint)
+    ) {
+      range = (std::max)(range, weapon.mMaxRadius);
+    }
+  }
+  return range;
+}
+
 namespace
 {
   /// Added in our engine implementation (`ui_QueueOverDying`): whether `predicate` picks one of the orders that wait
