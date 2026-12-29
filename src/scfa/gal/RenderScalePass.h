@@ -67,7 +67,8 @@ namespace scfa::gal
       const RenderScaleRect& source,
       const RenderScaleRect& dest,
       float sharpness,
-      bool fast = false
+      bool fast = false,
+      const RenderScaleGrade& grade = {}
     );
 
     /** Frees the targets and programs (a device reset or exit, or the scale turned off). */

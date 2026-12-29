@@ -396,6 +396,9 @@ namespace moho
       }
     }
     scfa::gal::RenderScalePass& pass = scfa::gal::RenderScalePass::Instance();
+    const scfa::gal::RenderScaleGrade grade = frame.fast
+      ? scfa::gal::BuildRenderScaleGrade(ren_Grade, ren_GradeVibrance, ren_GradeContrast, ren_GradeColour)
+      : scfa::gal::RenderScaleGrade{};
     for (const ScaledWorldFrame::View& view : frame.views) {
       (void)pass.Resolve(
         device,
@@ -403,7 +406,8 @@ namespace moho
         view.source,
         view.dest,
         frame.fast ? ren_Sharpen : sharpness,
-        frame.fast
+        frame.fast,
+        grade
       );
     }
     frame.views.clear();
