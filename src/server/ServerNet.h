@@ -418,6 +418,7 @@ namespace scfa::server
       bool gone = false;
       // A returning player has lost the frames the next one is encoded against, so it waits for a fresh one (WP14.1).
       bool viewBroken = false;
+      bool startAhead = false; // its launch went ahead of that view: its game had not loaded before it was lost
       // Issue #721 (`resumeBeats`): the view messages nobody took; a player that just joined and may yet say what it
       // holds (`ResumeViews`); one that wants only the checks (`WatchViews`).
       CViewTail tail;

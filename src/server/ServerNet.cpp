@@ -388,6 +388,15 @@ namespace scfa::server
       if (seat.gone || seat.lost) {
         continue;
       }
+      const auto sendStart = [&] {
+        for (const std::vector<std::uint8_t>& message : startMessages) {
+          (void)mLinks.SendReliable(uid, message.data(), message.size());
+        }
+        if (!startMessages.empty()) {
+          seat.startSent = true;
+          seat.rosterOwed = true; // its game starts again: the roster with the rest
+        }
+      };
       std::size_t first = 0;
       if (seat.viewBroken) {
         // Back from a lost connection: what's encoded against frames it no longer holds goes nowhere, up to a fresh
@@ -410,11 +419,16 @@ namespace scfa::server
             }
           }
           queue.insert(queue.begin(), std::make_move_iterator(kept.begin()), std::make_move_iterator(kept.end()));
+          // The game waits for this player to load, so no beat and no view comes before its game has its launch.
+          if (!seat.loaded && !seat.startAhead && !startMessages.empty()) {
+            sendStart();
+            seat.startAhead = true;
+          }
           continue;
         }
         seat.viewBroken = false;
-        for (const std::vector<std::uint8_t>& message : startMessages) {
-          (void)mLinks.SendReliable(uid, message.data(), message.size());
+        if (!std::exchange(seat.startAhead, false)) {
+          sendStart();
         }
         // Plan WP14.1: the fresh view's beat's `LuaSync` (with the UI's state sent again) and later ones may be queued
         // ahead of it when the views' pipeline is late; they aren't deltas, and the client holds a beat's Lua lane
@@ -428,10 +442,6 @@ namespace scfa::server
           ) {
             (void)mLinks.SendReliable(uid, bytes.data(), bytes.size());
           }
-        }
-        if (!startMessages.empty()) {
-          seat.startSent = true;
-          seat.rosterOwed = true; // its game starts again: the roster with the rest
         }
         // The session tables again from the first record, less those still to go after the fresh view in the queue.
         std::size_t queuedTables = 0;
@@ -1392,6 +1402,7 @@ namespace scfa::server
     }
     if (returning) {
       seat.viewBroken = true;
+      seat.startAhead = false;
       seat.resumeWait = mayResume;
       seat.resumeWaitSinceUs = mNowUs;
       if (!mayResume) {
