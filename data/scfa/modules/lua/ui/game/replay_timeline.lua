@@ -492,8 +492,12 @@ end
 local function CreateEnded(parent, anchor)
     local glass = Frame.Has('card', Skin())
     local pal = Palette()
+    local Wide, said = K.LangUI.WidthChars, K.LangUI.T("The replay has ended")
+    local leaveText, againText = K.LangUI.T("Leave"), K.LangUI.T("Watch again")
+    local leaveWidth = math.max(58, math.ceil(Wide(leaveText) * 5.7 + 23))
+    local againWidth = math.max(86, math.ceil(Wide(againText) * 5.7 + 23))
     local panel = FlatPanel.FlatPanel(parent, "ReplayEnded", glass)
-    LayoutHelpers.SetDimensions(panel, 380, 38)
+    LayoutHelpers.SetDimensions(panel, math.max(380, math.ceil(Wide(said) * 7.5) + leaveWidth + againWidth + 46), 38)
     LayoutHelpers.AtHorizontalCenterIn(panel, parent)
     panel.Bottom:Set(function() return anchor.Top() - Scale(8) end)
     panel.Depth:Set(K.BarDepth + 20)
@@ -501,7 +505,7 @@ local function CreateEnded(parent, anchor)
         Frame.Attach(panel, 'card', Skin(), 0)
     end
 
-    local title = UIUtil.CreateText(panel, "The replay has ended", 13, UIUtil.bodyFont)
+    local title = UIUtil.CreateText(panel, said, 13, UIUtil.bodyFont)
     title:SetColor(glass and 'ffffffff' or UIUtil.fontColor())
     LayoutHelpers.AtLeftIn(title, panel, 12)
     LayoutHelpers.AtVerticalCenterIn(title, panel)
@@ -521,9 +525,9 @@ local function CreateEnded(parent, anchor)
         button.OnClick = onClick
         return button
     end
-    local leave = Choice("Leave", 58, Leave)
+    local leave = Choice(leaveText, leaveWidth, Leave)
     LayoutHelpers.AtRightIn(leave, panel, 8)
-    local again = Choice("Watch again", 86, function() Seek(0) end)
+    local again = Choice(againText, againWidth, function() Seek(0) end)
     again.Right:Set(function() return leave.Left() - Scale(6) end)
 
     panel:SetShown(false)

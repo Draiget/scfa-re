@@ -2592,8 +2592,8 @@ do
             end
         end
         if table.getn(fresh) > 0 then
-            AddChatText("These players' games can't show the weather and time of day you picked. They play on as " ..
-                'always: ' .. table.concat(fresh, ', '))
+            AddChatText(ScfaT("These players' games can't show the weather and time of day you picked. They play on as " ..
+                'always: %s', table.concat(fresh, ', ')))
         end
     end
 
