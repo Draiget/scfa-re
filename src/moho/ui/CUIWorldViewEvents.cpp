@@ -59,6 +59,15 @@ namespace
       focusArmy->IsEnemy(static_cast<std::uint32_t>(entity.mArmy->mArmyIndex));
   }
 
+  /** Whether the player sees that this is a wall: a radar contact that nobody has seen yet doesn't say so. */
+  [[nodiscard]] bool IsKnownWall(
+    const moho::UserEntity& entity
+  )
+  {
+    const moho::UserUnit* const unit = entity.IsUserUnit();
+    return unit != nullptr && unit->IsIdentified() && entity.IsInCategory("WALL");
+  }
+
   /** Whether this pulls the cursor: an enemy's unit, but for a wall, which stands around what the finger means; or a
    * wreck, which FAF's script class for one tells from the map's trees and rocks. */
   [[nodiscard]] bool PullsCursor(
@@ -67,7 +76,7 @@ namespace
   )
   {
     if (entity.IsUserUnit() != nullptr) {
-      return sCursorPull.enemies && IsEnemys(entity, focusArmy) && !entity.IsInCategory("WALL");
+      return sCursorPull.enemies && IsEnemys(entity, focusArmy) && !IsKnownWall(entity);
     }
     const moho::REntityBlueprint* const blueprint = entity.mParams.mBlueprint;
     return sCursorPull.wrecks && blueprint != nullptr && blueprint->mScriptClass == "Wreckage";
@@ -2768,8 +2777,7 @@ void moho::CUIWorldView::UpdateSelection(
       if (bestCandidate == nullptr) {
         bestCandidate = nearestWithin(sCursorPull.reach, true);
       } else if (
-        sCursorPull.enemies && bestCandidate->IsInCategory("WALL") &&
-        IsEnemys(*bestCandidate, mWldSession->GetFocusUserArmy())
+        sCursorPull.enemies && IsKnownWall(*bestCandidate) && IsEnemys(*bestCandidate, mWldSession->GetFocusUserArmy())
       ) {
         // An enemy's wall under the finger leaves it to what the wall stands around.
         if (

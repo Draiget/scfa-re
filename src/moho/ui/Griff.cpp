@@ -4468,9 +4468,8 @@ namespace
   int gRouteWatch = 0;
 
   /// What a route's line makes of something these units may attack: the line meets it on the ground it takes, and
-  /// beside that as far as a finger is out by.
+  /// beside that as far as a finger is out by. Without its range (RangeFrom).
   [[nodiscard]] moho::griff::attack::Target TargetFor(
-    const std::vector<moho::UserUnit*>& attackers,
     moho::UserUnit& unit,
     const MapView& map
   )
@@ -4484,10 +4483,20 @@ namespace
     target.at = {at.x, at.z};
     target.meets =
       (std::max)(0.0f, pixel) * gAttackReach.load() + (std::min)(skirt.x1 - skirt.x0, skirt.z1 - skirt.z0) / 2;
-    for (const moho::UserUnit* const attacker : attackers) {
-      target.range = (std::max)(target.range, attacker->RangeOn(unit));
-    }
     return target;
+  }
+
+  /// From how far the first of these units can fire at it.
+  [[nodiscard]] float RangeFrom(
+    const std::vector<moho::UserUnit*>& attackers,
+    const moho::UserUnit& unit
+  )
+  {
+    float range = 0;
+    for (const moho::UserUnit* const attacker : attackers) {
+      range = (std::max)(range, attacker->RangeOn(unit));
+    }
+    return range;
   }
 
   /// Griff Enhanced: what a route orders that ends at the enemy (GriffAttack.h), with FAF's cursor on its end; none
@@ -4530,8 +4539,9 @@ namespace
       return std::nullopt;
     } else {
       const bool friends = unit->mArmy == army || army->IsAlly(static_cast<std::uint32_t>(unit->mArmy->mArmyIndex));
-      const bool wall = unit->IsInCategory("WALL");
-      under = TargetFor(attackers, *unit, map);
+      const bool wall = unit->IsIdentified() && unit->IsInCategory("WALL");
+      under = TargetFor(*unit, map);
+      under->range = RangeFrom(attackers, *unit);
       if (under->range <= 0) {
         under.reset();
       }
@@ -4563,12 +4573,18 @@ namespace
     std::vector<attack::Target> buildings;
     for (moho::UserEntity* const entity : found) {
       moho::UserUnit* const unit = entity->IsUserUnit();
-      // What is built onto another building, as its upgrade is, goes with it.
+      // What is built onto another building, as its upgrade is, goes with it. A radar contact that nobody has seen yet
+      // is left out: the attacks shown would tell that it is a building.
       if (
-        unit != nullptr && isEnemys(*unit) && unit->IsInCategory("STRUCTURE") && !unit->IsInCategory("WALL") &&
-        unit->GetAttachmentParent() == nullptr && moho::UI_CursorPicks(*unit)
+        unit != nullptr && isEnemys(*unit) && unit->IsIdentified() && unit->IsInCategory("STRUCTURE") &&
+        !unit->IsInCategory("WALL") && unit->GetAttachmentParent() == nullptr && moho::UI_CursorPicks(*unit)
       ) {
-        buildings.push_back(TargetFor(attackers, *unit, map));
+        attack::Target target = TargetFor(*unit, map);
+        // The range is asked of each of the units, so only for what the line meets.
+        if (attack::MeetingOf(line, target.at).distance <= target.meets) {
+          target.range = RangeFrom(attackers, *unit);
+          buildings.push_back(target);
+        }
       }
     }
     return attack::PlanOf(line, buildings, end, under);
@@ -4586,7 +4602,13 @@ namespace
   )
   {
     MapView map;
-    if (!lua_istable(lua, 1) || !lua_istable(lua, 2) || !MainMap(map)) {
+    const moho::CWldSession* const session = moho::WLD_GetActiveSession();
+    if (!lua_istable(lua, 1) || !lua_istable(lua, 2) || session == nullptr || !MainMap(map)) {
+      return 0;
+    }
+    // As the lift decides it (BeginRouteTask): a route that ends on the second view goes as drawn.
+    const moho::math::Vector2f end = session->CursorInfo().mMouseScreenPos;
+    if (WorldViewAt(end.x, end.y) != map.view) {
       return 0;
     }
     std::vector<float> numbers;
@@ -4802,6 +4824,15 @@ namespace
     if (gRouteHoldsShift) {
       ReleaseShift();
       gRouteHoldsShift = false;
+    }
+    // With Plus still held FAF keeps the patrol's or the attack-move's mode that the route armed, not the player: the
+    // next tap would be one too.
+    try {
+      if (gRoute.ordered && !gRoute.attackMove && gShiftHolders > 0 && CommandModeArmed()) {
+        moho::CON_Execute(kEndCommandMode);
+      }
+    } catch (const std::exception& exception) {
+      scfa::Warnf("Griff: %s", exception.what());
     }
     gRoute = Route{};
     gNextPoint = 0;
