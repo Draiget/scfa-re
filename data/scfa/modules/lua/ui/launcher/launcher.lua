@@ -1969,7 +1969,36 @@ local function OpenHostDialog(launcher)
     local frameWidth, frameHeight = FrameUnits()
     local low = Theme.Low()
     local at = low and kHostLow or kHostRoomy
-    local cover = Modal(launcher.root, math.min(low and 940 or 820, frameWidth - (low and 16 or 24)),
+    -- Where the game can run: on FAF (the players' games link to each other), or on one of our servers, which runs the
+    -- game and sends each player what their army sees. Our servers only when a control service of ours is set up.
+    local canServer = rawget(_G, 'FafOnline_RequestServerGame') ~= nil and (status.serverCount or 0) > 0
+    -- 'own': a server this game starts on the player's own computer, listed on our master server (docs/servers/CLIENT_SERVER.md).
+    local places = { { 'faf', T('On FAF P2P') } }
+    -- 'steam': a FAF game whose players are linked over Steam where both have it, else directly as in 'faf'.
+    local steam = rawget(_G, 'FafOnline_SteamState') and FafOnline_SteamState() or 'off'
+    if steam == 'ready' or steam == 'starting' then
+        table.insert(places, { 'steam', T('On Steam') })
+    end
+    if canServer then
+        table.insert(places, { 'server', T('Client-Server') })
+    end
+    if canServer and rawget(_G, 'FafOnline_CanHostServerGame') then
+        -- Not in every package, and not on a phone: https://github.com/Draiget/scfa-re/issues/830
+        local ok, why = FafOnline_CanHostServerGame()
+        if ok then
+            table.insert(places, { 'own', T('On my PC') })
+        else
+            LOG('LAUNCHER: no game can be hosted on this PC: ' .. tostring(why))
+        end
+    end
+    -- 'room': players gather in it on the room server (roombox.lua), and the game gets a server when it starts.
+    local roomServer = status.rooms == 'live' and RoomBox.Now() or nil
+    if roomServer then
+        table.insert(places, { 'room', T('Room') })
+    end
+    -- Four or five places beside the title (long in German) need the width a low window's two columns have.
+    local panelWidth = math.min((low or table.getn(places) > 3) and 940 or 820, frameWidth - (low and 16 or 24))
+    local cover = Modal(launcher.root, panelWidth,
         low and frameHeight - 16 or math.max(452, math.min(580, frameHeight - 24)))
     local panel = cover.panel
     launcher.hostDialog = cover
@@ -2024,34 +2053,15 @@ local function OpenHostDialog(launcher)
         at = { left = not low and at.maps or nil, alignLeft = low and 'mapTitle' or nil, right = at.edge } })
     local fixed = UI.Build(panel, fixedSpecs)
     local note = fixed.note
-    -- Where it runs: on FAF (the players' games link to each other), or on one of our servers, which runs the game and
-    -- sends each player what their army sees. Our servers only when a control service of ours is set up.
     local where = 'faf'
     local whereChoices = {}
     local ApplyWhere -- below
-    local canServer = rawget(_G, 'FafOnline_RequestServerGame') ~= nil and (status.serverCount or 0) > 0
-    -- 'own': a server this game starts on the player's own computer, listed on our master server (docs/servers/CLIENT_SERVER.md).
-    local places = { { 'faf', T('On FAF P2P') } }
-    if canServer then
-        table.insert(places, { 'server', T('Client-Server') })
-    end
-    if canServer and rawget(_G, 'FafOnline_CanHostServerGame') then
-        -- Not in every package, and not on a phone: https://github.com/Draiget/scfa-re/issues/830
-        local ok, why = FafOnline_CanHostServerGame()
-        if ok then
-            table.insert(places, { 'own', T('On my PC') })
-        else
-            LOG('LAUNCHER: no game can be hosted on this PC: ' .. tostring(why))
-        end
-    end
-    -- 'room': players gather in it on the room server (roombox.lua), and the game gets a server when it starts.
-    local roomServer = status.rooms == 'live' and RoomBox.Now() or nil
-    if roomServer then
-        table.insert(places, { 'room', T('Room') })
-    end
     if table.getn(places) > 1 then
         local count = table.getn(places)
-        local wide = count > 3 and 128 or 150
+        local wide = count > 4 and 112 or count > 3 and 128 or 150
+        if fixed.head.Width() > Scale(panelWidth - 2 * at.edge - count * (wide + 8) - 8) then
+            fixed.head:Hide() -- a narrow window: the places say what this is, and the button at the bottom too
+        end
         for i, entry in places do
             local value = entry[1]
             local choice = Theme.Choice(panel, entry[2], wide, function(self)
@@ -2122,7 +2132,7 @@ local function OpenHostDialog(launcher)
             return
         end
         tip:Quiet()
-        local mod = where == 'faf' and chosenMod or kServerMod
+        local mod = (where == 'faf' or where == 'steam') and chosenMod or kServerMod
         if mod ~= status.loadedMod and not SwitchMod.Possible(mod) then
             Theme.SetText(modNote, T("The game starts again on %s's files, then creates it.", ModName(mod)))
             Theme.SetColor(modNote, C.accent)
@@ -2247,7 +2257,7 @@ local function OpenHostDialog(launcher)
     regionButton:SetEnabled(region ~= nil)
     local roomOnly = { fixed.regionLabel, regionButton }
     ApplyWhere = function()
-        local onServer = where ~= 'faf'
+        local onServer = where ~= 'faf' and where ~= 'steam'
         for _, control in fafOnly do
             Theme.SetVisible(control, not onServer)
         end
@@ -2277,6 +2287,8 @@ local function OpenHostDialog(launcher)
         end
         local notes = {
             faf = T("Hosted on FAF: players on FAF's own client see it and can join."),
+            steam = T("Hosted on FAF, linked over Steam: players see each other's Steam account. " ..
+                'Without Steam a player is linked directly.'),
             server = T('Client-server: our server runs the game and shows each player what their army sees. ' ..
                 "FAF's game list doesn't show it."),
             own = T('Client-server on this PC: players join it from our games list. Others need UDP port 27300 open ' ..
@@ -2480,12 +2492,13 @@ local function OpenHostDialog(launcher)
             ratingMin = tonumber(minField.edit:GetText()),
             ratingMax = tonumber(maxField.edit:GetText()),
             enforceRating = enforce.on,
+            steam = where == 'steam' or nil,
         }
         if request.title == '' then
             errorText:SetText(T('The game needs a title.'))
             return
         end
-        if where == 'faf' and not FafTakesTitle(request.title) then
+        if (where == 'faf' or where == 'steam') and not FafTakesTitle(request.title) then
             errorText:SetText(T('FAF takes only Latin letters, digits and common signs in the title.'))
             return
         end

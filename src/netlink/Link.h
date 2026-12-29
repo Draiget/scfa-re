@@ -25,6 +25,7 @@
 
 #include "netlink/LinkKeys.h"
 #include "netlink/PathChoice.h"
+#include "netlink/SidePath.h"
 #include "netlink/Signal.h"
 #include "netlink/ThreadPlacer.h"
 
@@ -135,6 +136,16 @@ namespace scfa::netlink
     bool aliveFromData = false;
     // Tests only: the answerer turns no echo around (its game datagrams still go).
     bool testNoEchoAnswers = false;
+    // Tests only: how long the game waits for Steam with a peer that takes part (0: as shipped).
+    std::uint32_t testSteamHoldMs = 0;
+    // Steam beside ICE: with a peer that is ours and has Steam too, the game's datagrams go over a Steam connection
+    // once either end's game runs over Steam (steamWanted, or WantSteam later). ICE stays underneath: it carries the
+    // signalling's first round, the game until Steam is open, and the game again if Steam fails. Null: no Steam here.
+    std::shared_ptr<ISidePathSource> steam;
+    bool steamWanted = false;
+    // The peer may move this link, and by onSteamGame the game, to Steam: the game's host. Another peer that wants it
+    // is told no and never learns this player's Steam account.
+    bool steamFromPeer = false;
   };
 
   // The prefix faf-netbridge and the engine use.
@@ -155,6 +166,8 @@ namespace scfa::netlink
     // Issue #239: a WebRTC signal for the peer, JSON text, through iceMsg
     // like onSignal's message.
     std::function<void(const std::string&)> onSignalText;
+    // The peer's game runs over Steam, which this end didn't know (once): its other links should too.
+    std::function<void()> onSteamGame;
   };
 
   /** Packets and bytes every link in this process has given to ICE, before UDP and IP headers. */
@@ -197,6 +210,9 @@ namespace scfa::netlink
     std::uint64_t laneUnauthenticated = 0; // lane datagrams dropped: not sealed with the agreed key
     double laneRttMs = -1;                 // issue #322: the lane's smoothed RTT, both ends; -1 before a sample
     PathChoice choice;                     // issue #322: the path the player picked
+    bool onSteam = false;                  // the game's datagrams go over Steam
+    bool steamRelayed = false;             // through Valve's relays, not straight to the peer
+    std::uint64_t steamSent = 0;           // of dataSent
   };
 
   class Link
@@ -215,6 +231,10 @@ namespace scfa::netlink
     void OnSignal(const CandidatesMessage& remote);
     // Issue #239: a WebRTC signal from the peer (IsWebRtcSignal).
     void OnSignalText(const std::string& json);
+    // A Steam signal from the peer (SteamSignalFromJson).
+    void OnSteamSignal(const SteamSignal& signal);
+    // This end's game runs over Steam: move this link there when the peer can. Lasts for the link's life.
+    void WantSteam();
     // Sends 'd' + data. Dropped while not connected, as the Java adapter does.
     bool Send(const void* data, std::size_t size);
     // Timers, state changes and restarts.
@@ -239,7 +259,7 @@ namespace scfa::netlink
     LinkState GetState() const;
     bool IsConnected() const
     {
-      return mConnected.load();
+      return mConnected.load() || mSteamReady.load();
     }
     // Issue #234: the peer on this connection proved to be ours.
     bool IsOurPeer() const
@@ -267,6 +287,16 @@ namespace scfa::netlink
     void NotePeerPathLocked(Pending& out, const std::string& path);
     void StartWebRtcLocked(Pending& out);
     void DropWebRtcLocked(Pending& out);
+    // Steam (LinkOptions::steam), each tick: the signals, the connection, the round that agrees on the keys.
+    void TickSteamLocked(Pending& out, Clock::time_point now);
+    void TickSteamHoldLocked(Pending& out, Clock::time_point now);
+    void SendSteamSignalLocked(Pending& out);
+    void DropSteamLocked(Pending& out);
+    void SettleSteamKeysLocked(Pending& out, bool steamKeys);
+    void TakeIceKeysLocked(Pending& out); // the offerer settled on them, whatever this end had
+    void OnSteamData(const std::uint8_t* data, std::size_t size);
+    bool SendSteam(const void* data, std::size_t size);
+    bool GateIceGame(); // false: the game's datagrams don't come in over ICE for now
     void SetStateLocked(Pending& out, LinkState state);
     void DestroyAgentLocked();
     std::uint32_t AttemptsInLastTwoMinutesLocked(Clock::time_point now) const;
@@ -348,5 +378,46 @@ namespace scfa::netlink
     LinkKeyPair mKeyPair;
     std::optional<remote::net::ChannelKeys> mLaneKeys;
     bool mLaneKeyed = false;
+
+    // Steam beside ICE. A game connection takes its channel's keys once, when its first answer arrives, and each ICE
+    // attempt has other keys. So that both ends take the same ones, a link whose game runs over Steam holds the game's
+    // datagrams on ICE until the two ends have agreed (one round over Steam) that new game connections use the Steam
+    // signals' keys, or until Steam turns out not to work. A link that carried the game on ICE before keeps ICE's keys.
+    enum class SteamKeys : std::uint8_t
+    {
+      Open,  // not settled
+      Ice,   // the ICE attempt's, as without Steam
+      Steam, // the Steam signals'
+    };
+    // Under mMutex.
+    bool mSteamWanted = false;
+    bool mSteamGameReported = false;
+    bool mPeerTakesSteam = false;
+    bool mPeerWantsSteam = false;
+    bool mSteamHelloSent = false; // the offerer's first signal, which tells the answerer that we take them
+    bool mSteamSignalDue = false;
+    bool mSteamKeysOffered = false; // this end said it can use them, so the peer may have settled on them
+    std::string mPeerSteamAddress;
+    std::optional<LinkPublicKey> mPeerSteamKey;
+    LinkKeyPair mSteamKeyPair;
+    std::shared_ptr<ISidePath> mSteam;
+    bool mSteamRoundSent = false; // the offerer's half of the round on this connection
+    int mSteamFailures = 0;
+    std::optional<Clock::time_point> mSteamRetryAt;
+    std::optional<Clock::time_point> mSteamHoldEnds;
+    std::vector<std::vector<std::uint8_t>> mSteamControls; // from the path's thread, for Tick
+    SteamKeys mSteamKeys = SteamKeys::Open;
+    std::atomic<bool> mSteamReady{false}; // the round is done: datagrams go over Steam
+    std::atomic<std::uint64_t> mSteamSent{0};
+    // mSteam for Send and the counters, which must not wait for mMutex. Held only to copy it.
+    mutable std::mutex mSteamSendMutex;
+    std::shared_ptr<ISidePath> mSteamSend;
+    // Whether ICE may carry the game now, and whether it has: read and written together.
+    std::mutex mSteamGateMutex;
+    bool mSteamHold = false;
+    bool mIceCarriedGame = false;
+    // Under mLaneMutex.
+    bool mUseSteamChannelKeys = false;
+    std::optional<remote::net::ChannelKeys> mSteamChannelKeys;
   };
 } // namespace scfa::netlink

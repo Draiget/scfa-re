@@ -132,7 +132,7 @@ target_link_libraries(scfa_juice_gather PRIVATE scfa_juice scfa_codegen)
 # relayed-candidate pairing rule (RelayPairingTests.cpp); its probe reads
 # libjuice's internal headers, which only that C file sees.
 add_executable(scfa_netlink_tests EXCLUDE_FROM_ALL netlink/NetlinkTests.cpp netlink/RelayPairingTests.cpp
-  netlink/GameCountersTests.cpp netlink/ThreadPlacerTests.cpp netlink/DelayedSenderTests.cpp netlink/RelayPairingProbe.c)
+  netlink/SteamPathTests.cpp netlink/GameCountersTests.cpp netlink/ThreadPlacerTests.cpp netlink/DelayedSenderTests.cpp netlink/RelayPairingProbe.c)
 set_source_files_properties(netlink/RelayPairingProbe.c PROPERTIES
   INCLUDE_DIRECTORIES "${SCFA_DEPENDENCIES_DIR}/libjuice/src;${SCFA_DEPENDENCIES_DIR}/libjuice/include/juice"
   COMPILE_DEFINITIONS "WIN32_LEAN_AND_MEAN;NOMINMAX;_CRT_SECURE_NO_WARNINGS")
@@ -1595,6 +1595,7 @@ if(SCFA_PLATFORM_WINDOWS)
     online/FetchedFilesTests.cpp ${CMAKE_SOURCE_DIR}/src/moho/app/FetchedFiles.cpp
     online/KeptReplaysTests.cpp ${CMAKE_SOURCE_DIR}/src/moho/app/KeptReplays.cpp
     online/GameFilesUpdateTests.cpp online/ResumableDownloadTests.cpp online/SteamLinkTests.cpp
+    online/SteamNetworkTests.cpp
     online/LanFilesTests.cpp online/PhoneShareTests.cpp online/QrCodeTests.cpp
     ${CMAKE_SOURCE_DIR}/src/moho/app/LauncherPaths.cpp ${CMAKE_SOURCE_DIR}/src/moho/app/SharedMods.cpp
     ${CMAKE_SOURCE_DIR}/src/moho/misc/GameFilesUpdate.cpp)
@@ -1609,6 +1610,9 @@ if(SCFA_PLATFORM_WINDOWS)
     target_include_directories(${_fake} PRIVATE "${CMAKE_SOURCE_DIR}/src")
     set_target_properties(${_fake} PROPERTIES FOLDER "Tests/Online")
   endforeach()
+  target_link_libraries(scfa_fake_steamclient PRIVATE ws2_32) # its networking (FakeSteamNetworking.h)
+  target_compile_definitions(scfa_fake_steamclient PRIVATE _CRT_SECURE_NO_WARNINGS)
+  target_link_libraries(scfa_online_tests PRIVATE ws2_32)
   add_dependencies(scfa_online_tests scfa_fake_steamclient scfa_fake_steamoverlay)
   target_compile_definitions(scfa_online_tests PRIVATE
     "SCFA_FAKE_STEAMCLIENT=\"$<TARGET_FILE:scfa_fake_steamclient>\""

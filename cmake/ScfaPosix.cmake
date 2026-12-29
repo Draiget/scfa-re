@@ -354,7 +354,8 @@ if(TARGET scfa_mbedtls OR EXISTS "${SCFA_DEPENDENCIES_DIR}/mbedtls/library/ssl_t
     "${PROJECT_SOURCE_DIR}/tests/online/FetchedFilesTests.cpp" "${PROJECT_SOURCE_DIR}/src/moho/app/FetchedFiles.cpp"
     "${PROJECT_SOURCE_DIR}/tests/online/KeptReplaysTests.cpp" "${PROJECT_SOURCE_DIR}/src/moho/app/KeptReplays.cpp"
     "${PROJECT_SOURCE_DIR}/tests/online/ResumableDownloadTests.cpp" "${PROJECT_SOURCE_DIR}/tests/online/TlsThreadingTests.cpp"
-    "${PROJECT_SOURCE_DIR}/tests/online/SteamLinkTests.cpp" "${PROJECT_SOURCE_DIR}/tests/online/LanFilesTests.cpp" "${PROJECT_SOURCE_DIR}/tests/online/PhoneShareTests.cpp"
+    "${PROJECT_SOURCE_DIR}/tests/online/SteamLinkTests.cpp" "${PROJECT_SOURCE_DIR}/tests/online/SteamNetworkTests.cpp"
+    "${PROJECT_SOURCE_DIR}/tests/online/LanFilesTests.cpp" "${PROJECT_SOURCE_DIR}/tests/online/PhoneShareTests.cpp"
     "${PROJECT_SOURCE_DIR}/src/moho/app/SharedMods.cpp" "${PROJECT_SOURCE_DIR}/tests/online/QrCodeTests.cpp")
   target_include_directories(scfa_online_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
   target_compile_definitions(scfa_online_tests PRIVATE "SCFA_SAMPLES_DIR=\"${PROJECT_SOURCE_DIR}/tests/samples\"")
@@ -497,7 +498,8 @@ if(TARGET scfa_netlink)
   # The links' own tests (tests/CMakeLists.txt builds them on Windows), with their own main (--bind, --marker):
   # wherever the links are built, for the client or for headless.
   add_executable(scfa_netlink_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/netlink/NetlinkTests.cpp"
-    "${PROJECT_SOURCE_DIR}/tests/netlink/RelayPairingTests.cpp" "${PROJECT_SOURCE_DIR}/tests/netlink/GameCountersTests.cpp"
+    "${PROJECT_SOURCE_DIR}/tests/netlink/RelayPairingTests.cpp" "${PROJECT_SOURCE_DIR}/tests/netlink/SteamPathTests.cpp"
+    "${PROJECT_SOURCE_DIR}/tests/netlink/GameCountersTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/netlink/ThreadPlacerTests.cpp" "${PROJECT_SOURCE_DIR}/tests/netlink/DelayedSenderTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/netlink/RelayPairingProbe.c")
   # The probe alone reads libjuice's internal headers.

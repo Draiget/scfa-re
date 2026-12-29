@@ -10,6 +10,7 @@
 #include <juice/juice.h>
 
 #include <algorithm>
+#include <array>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -43,6 +44,16 @@ namespace scfa::netlink
     constexpr auto kForceInterval = std::chrono::minutes(2); // FORCE_SRFLX_RELAY_INTERVAL
     constexpr std::uint32_t kForceSrflxCount = 1;
     constexpr std::uint32_t kForceRelayCount = 2;
+
+    // Steam: how long the game waits for it before it goes on over ICE. Longer once the peer wants it too.
+    constexpr auto kSteamHoldUnknown = 4000ms;
+    constexpr auto kSteamHoldCapable = 20000ms;
+    constexpr auto kSteamRetryFirst = 5000ms;
+    constexpr auto kSteamRetryLongest = 60000ms;
+    constexpr auto kIceRetryOnSteam = 60000ms; // the spare link's attempts while Steam carries the game
+    // The first byte of a datagram on Steam: the game's, or the round that agrees on the keys.
+    constexpr std::uint8_t kSteamGame = 'd';
+    constexpr std::uint8_t kSteamRound = 'k';
 
     std::atomic<std::uint64_t> gCandidateIds{0}; // CandidateUtil.candidateIDFactory
 
@@ -348,7 +359,12 @@ namespace scfa::netlink
     : mOptions(std::move(options))
     , mCallbacks(std::move(callbacks))
     , mIn(std::make_unique<Internals>())
-  {}
+  {
+    if (mOptions.steam && mOptions.steamWanted) {
+      WantSteam();
+      mSteamGameReported = true; // this end's own choice
+    }
+  }
 
   Link::~Link()
   {
@@ -436,6 +452,375 @@ namespace scfa::netlink
     }
   }
 
+  void Link::WantSteam()
+  {
+    std::lock_guard lock(mMutex);
+    if (mClosed || !mOptions.steam || mSteamWanted) {
+      return;
+    }
+    mSteamWanted = true;
+    mSteamSignalDue = true;
+    if (mSteamKeys == SteamKeys::Open) {
+      std::lock_guard gate(mSteamGateMutex);
+      if (!mIceCarriedGame) {
+        mSteamHold = true;
+      }
+    }
+  }
+
+  void Link::OnSteamSignal(
+    const SteamSignal& signal
+  )
+  {
+    bool wants = false;
+    Pending out;
+    {
+      std::lock_guard lock(mMutex);
+      if (mClosed || !mOptions.steam) {
+        return;
+      }
+      mPeerTakesSteam = true;
+      mPeerWantsSteam = signal.want;
+      wants = signal.want && mOptions.steamFromPeer;
+      if (signal.want && !wants && !mSteamWanted) {
+        mSteamSignalDue = true; // says no, so the peer doesn't wait for it
+      }
+      if (!signal.address.empty()) {
+        if (signal.address != mPeerSteamAddress) {
+          mPeerSteamAddress = signal.address;
+          mSteamRetryAt.reset(); // another account, or its first
+          mSteamFailures = 0;
+        }
+        if (!signal.publicKey.empty()) {
+          mPeerSteamKey = KeyFromUfrag(std::string(kOurUfragPrefix) + signal.publicKey, kOurUfragPrefix);
+        }
+        if (!signal.haveYours) {
+          mSteamSignalDue = true;
+        }
+      }
+      if (signal.iceKeys && !mOptions.offerer) {
+        TakeIceKeysLocked(out);
+      }
+    }
+    Run(out);
+    if (wants) {
+      WantSteam();
+    }
+  }
+
+  void Link::SendSteamSignalLocked(
+    Pending& out
+  )
+  {
+    SteamSignal signal;
+    signal.want = mSteamWanted;
+    signal.iceKeys = mOptions.offerer && mSteamKeys == SteamKeys::Ice;
+    if (mSteamWanted) {
+      signal.address = mOptions.steam->LocalAddress();
+      if (signal.address.empty() && !signal.iceKeys) {
+        return; // Steam isn't there (yet): tried again next tick
+      }
+      signal.haveYours = !mPeerSteamAddress.empty();
+      if (mOptions.encrypt && (mSteamKeyPair.IsSet() || mSteamKeyPair.Generate())) {
+        signal.publicKey = KeyMarkFor(mSteamKeyPair.Public());
+      }
+    }
+    mSteamHelloSent = true;
+    mSteamSignalDue = false;
+    if (mCallbacks.onSignalText) {
+      out.actions.push_back([this, text = ToJson(signal, mOptions.localId, mOptions.remoteId)] {
+        mCallbacks.onSignalText(text);
+      });
+    }
+  }
+
+  void Link::SettleSteamKeysLocked(
+    Pending& out,
+    const bool steamKeys
+  )
+  {
+    if (mSteamKeys == SteamKeys::Open) {
+      mSteamKeys = steamKeys ? SteamKeys::Steam : SteamKeys::Ice;
+      if (steamKeys) {
+        std::optional<remote::net::ChannelKeys> keys;
+        if (mSteamKeyPair.IsSet() && mPeerSteamKey) {
+          keys = mSteamKeyPair.Derive(*mPeerSteamKey, mOptions.offerer);
+        }
+        std::lock_guard laneLock(mLaneMutex);
+        mUseSteamChannelKeys = true;
+        mSteamChannelKeys = keys;
+      }
+      Log(out, steamKeys ? "Steam: new game connections use its keys" : "Steam: new game connections use ICE's keys");
+    }
+    std::lock_guard gate(mSteamGateMutex);
+    mSteamHold = false;
+  }
+
+  void Link::TakeIceKeysLocked(
+    Pending& out
+  )
+  {
+    if (mSteamKeys == SteamKeys::Steam) {
+      // Our half of the round never reached the offerer. No game connection stands on Steam's keys: it hasn't them.
+      mSteamKeys = SteamKeys::Ice;
+      {
+        std::lock_guard laneLock(mLaneMutex);
+        mUseSteamChannelKeys = false;
+      }
+      Log(out, "Steam: the peer uses ICE's keys, so new game connections here do too");
+      return;
+    }
+    SettleSteamKeysLocked(out, false);
+  }
+
+  bool Link::GateIceGame()
+  {
+    if (!mOptions.steam) {
+      return true;
+    }
+    std::lock_guard gate(mSteamGateMutex);
+    if (mSteamHold) {
+      return false;
+    }
+    mIceCarriedGame = true;
+    return true;
+  }
+
+  void Link::TickSteamHoldLocked(
+    Pending& out,
+    const Clock::time_point now
+  )
+  {
+    {
+      std::lock_guard gate(mSteamGateMutex);
+      if (!mSteamHold) {
+        return;
+      }
+    }
+    // The wait counts from the moment ICE could carry the game; before that there is nothing to hold.
+    if (!mConnected.load()) {
+      mSteamHoldEnds.reset();
+      return;
+    }
+    if (!mSteamHoldEnds) {
+      mSteamHoldEnds = now + kSteamHoldUnknown;
+    }
+    // The offerer knows from the answer; the answerer waits for the offerer's first signal.
+    const bool cant = !mRemoteMarked || (mOptions.offerer && !mPeerTakesSteam) || !mOptions.steam->MayCome();
+    const auto capable =
+      mOptions.testSteamHoldMs > 0 ? std::chrono::milliseconds(mOptions.testSteamHoldMs) : kSteamHoldCapable;
+    const Clock::time_point ends = *mSteamHoldEnds + (mPeerWantsSteam ? capable - kSteamHoldUnknown : 0ms);
+    if (cant || now >= ends) {
+      Log(
+        out,
+        cant ? "Steam: not on both sides, the game goes over ICE"
+             : "Steam: no connection in time, the game goes over ICE until there is one"
+      );
+      SettleSteamKeysLocked(out, false);
+      mSteamSignalDue = mSteamSignalDue || mSteamKeysOffered;
+    }
+  }
+
+  void Link::TickSteamLocked(
+    Pending& out,
+    const Clock::time_point now
+  )
+  {
+    if (!mOptions.steam) {
+      return;
+    }
+    if (mSteamWanted && !mSteamGameReported) {
+      mSteamGameReported = true;
+      Log(out, "Steam: the peer's game runs over Steam");
+      if (mCallbacks.onSteamGame) {
+        out.actions.push_back([this] {
+          mCallbacks.onSteamGame();
+        });
+      }
+    }
+    if (mPeerTakesSteam && ((mOptions.offerer && !mSteamHelloSent) || mSteamSignalDue)) {
+      SendSteamSignalLocked(out);
+    }
+
+    // A path the player picked in the network panel is one of ICE's: Steam only with Auto. The end of this player's
+    // game cuts nothing, as with ICE: a slower player still needs the last beats. There is only no new connection after
+    // it.
+    const bool allowed = mSteamWanted && mChoice.mode == PathChoice::Mode::Auto && mPeerMode == PathChoice::Mode::Auto;
+    if (mSteam && (!allowed || mSteam->HasFailed())) {
+      const bool carried = mSteamReady.load();
+      DropSteamLocked(out);
+      if (allowed) {
+        const auto wait =
+          std::min<Clock::duration>(kSteamRetryFirst * (1 << std::min(mSteamFailures, 4)), kSteamRetryLongest);
+        ++mSteamFailures;
+        mSteamRetryAt = now + wait;
+      }
+      Log(out, carried ? "Steam: connection lost, the game goes over ICE" : "Steam: no connection");
+      if (carried && mState == LinkState::Disconnected && mOptions.offerer && !mClosed && !mGameEnded) {
+        mRestartAt = now; // the spare link is needed now
+      }
+      if (carried && mCallbacks.onConnected) {
+        out.actions.push_back([this] {
+          mCallbacks.onConnected(IsConnected());
+        });
+      }
+    }
+    if (
+      !mSteam && allowed && !mGameEnded && mSteamHelloSent && !mSteamSignalDue && !mPeerSteamAddress.empty() &&
+      (!mSteamRetryAt || now >= *mSteamRetryAt)
+    ) {
+      mSteam = mOptions.steam->Connect(
+        mPeerSteamAddress, mOptions.forceRelay, [this](const std::uint8_t* const data, const std::size_t size) {
+        OnSteamData(data, size);
+      }, [this](const std::string& text) {
+        if (mCallbacks.onLog) {
+          mCallbacks.onLog(text);
+        }
+      }
+      );
+      mSteamRoundSent = false;
+      if (!mSteam) {
+        mSteamRetryAt = now + kSteamRetryFirst;
+      }
+    }
+
+    // The round. The offerer says which keys it can use and the answerer settles it: Steam's only when neither end has
+    // taken the game's datagrams over ICE. Both then hold ICE until it is settled.
+    const auto canUseSteamKeys = [this] {
+      if (mSteamKeys != SteamKeys::Open) {
+        return mSteamKeys == SteamKeys::Steam;
+      }
+      std::lock_guard gate(mSteamGateMutex);
+      if (mIceCarriedGame) {
+        return false;
+      }
+      mSteamHold = true;
+      return true;
+    };
+    if (mSteam && mSteam->IsOpen() && !mSteamReady.load()) {
+      if (mOptions.offerer && !mSteamRoundSent) {
+        mSteamRoundSent = true;
+        const bool offers = canUseSteamKeys();
+        mSteamKeysOffered = mSteamKeysOffered || offers;
+        const std::array<std::uint8_t, 2> round{kSteamRound, static_cast<std::uint8_t>(offers ? 's' : 'i')};
+        out.actions.push_back([path = mSteam, round] {
+          (void)path->Send(round.data(), round.size(), true);
+        });
+      }
+      for (const std::vector<std::uint8_t>& control : mSteamControls) {
+        bool steamKeys = control[1] == 's';
+        if (!mOptions.offerer) {
+          if (!steamKeys) {
+            TakeIceKeysLocked(out);
+          }
+          steamKeys = steamKeys && canUseSteamKeys();
+          const std::array<std::uint8_t, 2> round{kSteamRound, static_cast<std::uint8_t>(steamKeys ? 's' : 'i')};
+          out.actions.push_back([path = mSteam, round] {
+            (void)path->Send(round.data(), round.size(), true);
+          });
+        }
+        SettleSteamKeysLocked(out, steamKeys);
+        mSteamFailures = 0;
+        {
+          std::lock_guard send(mSteamSendMutex);
+          mSteamSend = mSteam;
+        }
+        mSteamReady = true;
+        Log(out, std::string("Steam: connected, the game goes over it") + (mSteam->IsRelayed() ? " (relayed)" : ""));
+        if (mCallbacks.onConnected) {
+          out.actions.push_back([this] {
+            mCallbacks.onConnected(true);
+          });
+        }
+        break;
+      }
+      mSteamControls.clear();
+    }
+    TickSteamHoldLocked(out, now);
+  }
+
+  void Link::DropSteamLocked(
+    Pending& out
+  )
+  {
+    mSteamReady = false;
+    {
+      std::lock_guard send(mSteamSendMutex);
+      mSteamSend.reset();
+    }
+    // Closing waits for a running callback, which may want our locks.
+    if (mSteam) {
+      out.actions.push_back([path = std::move(mSteam)] {
+        path->Close();
+      });
+      mSteam.reset();
+    }
+    mSteamControls.clear();
+    mSteamRoundSent = false;
+  }
+
+  void Link::OnSteamData(
+    const std::uint8_t* const data,
+    const std::size_t size
+  )
+  {
+    if (size >= 2 && data[0] == kSteamRound) {
+      std::lock_guard lock(mMutex);
+      if (!mClosed && mSteamControls.size() < 4) {
+        mSteamControls.emplace_back(data, data + 2);
+      }
+      return;
+    }
+    if (size < 2 || data[0] != kSteamGame) {
+      mInvalidReceived.fetch_add(1);
+      return;
+    }
+    if (!mSteamReady.load()) {
+      return; // the peer settled a moment earlier; the game sends it again
+    }
+    mDataReceived.fetch_add(1);
+    if (mCallbacks.onData) {
+      mCallbacks.onData(data + 1, size - 1);
+    }
+  }
+
+  bool Link::SendSteam(
+    const void* const data,
+    const std::size_t size
+  )
+  {
+    std::shared_ptr<ISidePath> path;
+    {
+      std::lock_guard send(mSteamSendMutex);
+      path = mSteamSend;
+    }
+    std::uint8_t buf[2048];
+    if (!path || size + 1 > sizeof(buf) || !path->IsOpen()) {
+      return false;
+    }
+    buf[0] = kSteamGame;
+    std::memcpy(buf + 1, data, size);
+    if (TestShaping::Get().Enabled()) {
+      Clock::duration delay{};
+      if (!TestShaping::Get().Roll(delay, mOptions.localId, mOptions.remoteId)) {
+        return true; // tests only: lost on the way
+      }
+      if (delay > Clock::duration::zero()) {
+        Delayed().Schedule(
+          mIn->delayed,
+          Clock::now() + delay,
+          std::string(reinterpret_cast<const char*>(buf), size + 1),
+          [path](const std::string& b) {
+          (void)path->Send(b.data(), b.size(), false);
+        },
+          mCallbacks.placeThisThread
+        );
+        return true;
+      }
+    }
+    return path->Send(buf, size + 1, false);
+  }
+
   void Link::StartWebRtcLocked(
     Pending& out
   )
@@ -453,6 +838,9 @@ namespace scfa::netlink
       }
     };
     auto onData = [this](const std::uint8_t* data, const std::size_t size) {
+      if (!GateIceGame()) {
+        return;
+      }
       if (size > 0 && data[0] == remote::net::kDatagramTag && mOptions.redundancy > 0 && !mGameChannelAgreed.load()) {
         LaneDeliver(data, size); // issue #240
         return;
@@ -539,6 +927,17 @@ namespace scfa::netlink
     s.lastRttMs = rtt < 0 ? -1.0 : static_cast<double>(rtt) / 1000.0;
     s.onWebRtc = mRtc && mRtc->IsOpen();
     s.webRtcSent = mWebRtcSent.load();
+    s.steamSent = mSteamSent.load();
+    s.onSteam = mSteamReady.load();
+    if (s.onSteam && mSteam) {
+      s.steamRelayed = mSteam->IsRelayed();
+      if (const double steamRtt = mSteam->RoundTripMs(); steamRtt >= 0) {
+        s.lastRttMs = steamRtt;
+      }
+    }
+    if (mSteamKeys == SteamKeys::Steam) {
+      s.gameChannelEncrypted = s.gameChannel && mSteamKeyPair.IsSet() && mPeerSteamKey.has_value();
+    }
     return s;
   }
 
@@ -906,6 +1305,8 @@ namespace scfa::netlink
       // "auto" restarts the peer's policy once; later attempts escalate as usual.
       mChoicePicked = mChoice.mode != PathChoice::Mode::Auto;
     }
+    // The answerer knows the offer; the offerer learns from the answer, and says so itself with its first signal.
+    msg.fafSteam = mOptions.steam && mRemoteMarked && mOptions.steam->MayCome();
     for (Candidate& c : gathered) {
       if (!AllowedLocked(c.type, now)) {
         continue;
@@ -953,6 +1354,7 @@ namespace scfa::netlink
       return;
     }
     NoteRemoteUfragLocked(out, remote.ufrag);
+    mPeerTakesSteam = mPeerTakesSteam || (remote.fafSteam && mRemoteMarked);
     if (!remote.fafPath.empty()) {
       NotePeerPathLocked(out, remote.fafPath);
     }
@@ -1012,7 +1414,9 @@ namespace scfa::netlink
     // Only the offerer starts again: at once after a lost connection, else
     // after 5 s.
     if (mOptions.offerer) {
-      mRestartAt = previous == LinkState::Connected ? now : now + kRetryAfterFailure;
+      mRestartAt = mSteamReady.load()      ? now + kIceRetryOnSteam
+        : previous == LinkState::Connected ? now
+                                           : now + kRetryAfterFailure;
     }
   }
 
@@ -1052,6 +1456,11 @@ namespace scfa::netlink
             mAttemptTimes.clear();
             Log(p, "path: " + PathChoiceText(mChoice));
           }
+          if (mSteam) {
+            DropSteamLocked(p);
+          }
+          mSteamRetryAt.reset();
+          mSteamFailures = 0;
           ConnectionLostLocked(p, "reconnect asked", now);
           if (mOptions.offerer) {
             mRestartAt = now;
@@ -1213,6 +1622,8 @@ namespace scfa::netlink
         );
       }
 
+      TickSteamLocked(p, now);
+
       if (mState == LinkState::Disconnected && mRestartAt && now >= *mRestartAt) {
         mRestartAt.reset();
         InitiateLocked(p, nullptr);
@@ -1229,7 +1640,18 @@ namespace scfa::netlink
     const std::size_t size
   )
   {
-    if (!mConnected.load()) {
+    if (mSteamReady.load() && SendSteam(data, size)) {
+      mSteamSent.fetch_add(1);
+      std::lock_guard lock(mMutex);
+      ++mStats.dataSent;
+      return true;
+    }
+    bool held = false;
+    if (mOptions.steam) {
+      std::lock_guard gate(mSteamGateMutex);
+      held = mSteamHold;
+    }
+    if (held || !mConnected.load()) {
       std::lock_guard lock(mMutex);
       ++mStats.dataDropped;
       return false;
@@ -1315,8 +1737,8 @@ namespace scfa::netlink
       return false;
     }
     std::lock_guard laneLock(mLaneMutex);
-    if (mLaneKeys) {
-      keys = *mLaneKeys;
+    if (const auto& ours = mUseSteamChannelKeys ? mSteamChannelKeys : mLaneKeys; ours) {
+      keys = *ours;
       keyed = true;
     }
     return true;
@@ -1497,13 +1919,27 @@ namespace scfa::netlink
     if (mOptions.duplicateGapMs > 0 || TestShaping::Get().Enabled()) {
       Delayed().Close(mIn->delayed); // before the agent goes
     }
-    std::lock_guard lock(mMutex);
-    if (mClosed) {
-      return;
+    Pending steam;
+    {
+      std::lock_guard lock(mMutex);
+      if (mClosed) {
+        return;
+      }
+      mClosed = true;
+      DropSteamLocked(steam);
     }
-    mClosed = true;
+    Run(steam); // outside the lock: it waits for a callback that may want it
+    std::lock_guard lock(mMutex);
     mConnected = false;
     mLaneActive = false;
+    {
+      std::lock_guard laneLock(mLaneMutex);
+      if (mSteamChannelKeys) {
+        remote::net::WipeKey(mSteamChannelKeys->send);
+        remote::net::WipeKey(mSteamChannelKeys->receive);
+        mSteamChannelKeys.reset();
+      }
+    }
     if (mRtc) {
       {
         std::lock_guard lock(mLaneRtcMutex);
@@ -1580,6 +2016,9 @@ namespace scfa::netlink
     }
     // libjuice hands over only what came from the selected pair's remote address.
     self->mLastHeardMs = SteadyMs();
+    if ((data[0] == 'd' || data[0] == 'c') && !self->GateIceGame()) {
+      return; // the game waits for Steam (SteamKeys)
+    }
     if (data[0] == 'd') {
       self->mDataReceived.fetch_add(1);
       if (self->mCallbacks.onData) {

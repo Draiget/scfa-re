@@ -38,6 +38,7 @@
 #include "moho/app/LanShare.h"
 #include "moho/app/LauncherPaths.h"
 #include "moho/app/NetworkTray.h"
+#include "moho/app/SteamStatus.h"
 #include "moho/audio/AudioEngine.h"
 #include "moho/audio/IUserSoundManager.h"
 #include "moho/console/CConCommand.h"
@@ -47,6 +48,7 @@
 #include "moho/lua/CScrLuaObjectFactory.h"
 #include "moho/misc/StartupHelpers.h"
 #include "moho/net/LauncherLink.h"
+#include "moho/net/NetlinkPeers.h"
 #include "moho/net/Common.h"
 #include "moho/sim/CWldSession.h"
 #include "moho/sim/CWldSessionLoaderImpl.h"
@@ -1071,13 +1073,15 @@ namespace
     }
   }
 
-  /** Asks FAF to host `request`, keeping its map for the game_launch that follows. */
+  /** Asks FAF to host `request`, keeping its map for the game_launch that follows; `steam`: its links go over Steam. */
   std::expected<void, std::string> HostOnFaf(
     Service& s,
-    const FafHostRequest& request
+    const FafHostRequest& request,
+    const bool steam = false
   )
   {
     ForgetLastAnswer(s);
+    moho::NETLINK_HostOnSteam(steam);
     auto sent = s.lobby.HostGame(request);
     s.hostedMap = sent ? request.mapname : std::string();
     return sent;
@@ -1091,6 +1095,7 @@ namespace
   )
   {
     ForgetLastAnswer(s);
+    moho::NETLINK_HostOnSteam(false);
     s.hostedMap.clear();
     return s.lobby.JoinGame(uid, password);
   }
@@ -1228,6 +1233,9 @@ namespace
       return;
     }
     s.launch = ReadGameLaunch(message);
+    if (s.launch.initMode != 0) {
+      moho::NETLINK_HostOnSteam(false); // a match: not the game this player asked FAF to host, if FAF refused that one
+    }
     const std::string wanted = "init_" + s.launch.featuredMod + ".lua";
     if (!s.realInit.empty() && Lower(moho::PathToUtf8(moho::PathFromUtf8(s.realInit).filename())) != Lower(wanted)) {
       // Swapping the mounted game files inside a running game is WP8; until then the game starts again on them.
@@ -4590,7 +4598,16 @@ namespace
     return 2;
   }
 
-  /** ok, why = FafOnline_Host{title=, map=, mod=, password=, visibility=} */
+  /** state = FafOnline_SteamState(): 'ready', 'starting', 'failed' or 'off', for a game over Steam. */
+  int SteamStateBody(
+    lua_State* const L
+  )
+  {
+    lua_pushstring(L, moho::STEAM_NetworkState().c_str());
+    return 1;
+  }
+
+  /** ok, why = FafOnline_Host{title=, map=, mod=, password=, visibility=, steam=} */
   int HostBody(
     lua_State* const L
   )
@@ -4613,8 +4630,12 @@ namespace
     request.ratingMin = TableNumber(L, 1, "ratingMin");
     request.ratingMax = TableNumber(L, 1, "ratingMax");
     request.enforceRatingRange = TableBool(L, 1, "enforceRating");
+    const bool steam = TableBool(L, 1, "steam");
+    const std::string steamState = steam ? moho::STEAM_NetworkState() : std::string();
     if (request.mapname.empty()) {
       PushResult(L, std::unexpected(std::string("no map")));
+    } else if (steam && (steamState == "off" || steamState == "failed")) {
+      PushResult(L, std::unexpected(std::string("Steam isn't connected")));
     } else if (s.lobby.GetState() != FafServerSession::State::SignedIn) {
       PushResult(L, std::unexpected(std::string("not in FAF's lobby")));
     } else if (s.match != MatchState::Idle && s.match != MatchState::Failed) {
@@ -4622,7 +4643,7 @@ namespace
     } else if (const auto usable = CheckFeaturedMod(s, request.featuredMod); !usable) {
       PushResult(L, usable);
     } else {
-      PushResult(L, HostOnFaf(s, request));
+      PushResult(L, HostOnFaf(s, request, steam));
     }
     return 2;
   }
@@ -5153,8 +5174,17 @@ namespace
       &Binding<&HostBody>,
       nullptr,
       "<global>",
-      "bool, string FafOnline_Host{title, map, mod, password, visibility, ratingMin, ratingMax, enforceRating} - hosts "
-      "a P2P game on FAF."
+      "bool, string FafOnline_Host{title, map, mod, password, visibility, ratingMin, ratingMax, enforceRating, steam} "
+      "- "
+      "hosts a P2P game on FAF; with steam, players who have Steam too are linked over it."
+    );
+    static CScrLuaBinder steamState(
+      moho::SCR_UserLuaInitSet(),
+      "FafOnline_SteamState",
+      &Binding<&SteamStateBody>,
+      nullptr,
+      "<global>",
+      "string FafOnline_SteamState() - 'ready', 'starting', 'failed' or 'off': whether a game can run over Steam now."
     );
     static CScrLuaBinder takeDiscordJoin(
       moho::SCR_UserLuaInitSet(),

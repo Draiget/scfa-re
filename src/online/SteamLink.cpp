@@ -322,6 +322,27 @@ namespace scfa::online
     log_ = std::move(log);
   }
 
+  void SteamLink::SetBeforeRelease(
+    std::function<void()> beforeRelease
+  )
+  {
+    beforeRelease_ = std::move(beforeRelease);
+  }
+
+  void* SteamLink::Interface(
+    const char* const version
+  )
+  {
+    if (state_ != State::Connected) {
+      return nullptr;
+    }
+    auto* const client = static_cast<steamapi::ISteamClient*>(client_);
+    if (void* const found = client->GetISteamGenericInterface(user_, pipe_, version)) {
+      return found;
+    }
+    return client->GetISteamGenericInterface(0, pipe_, version); // one that belongs to no user
+  }
+
   void SteamLink::Log(
     const std::string& line
   ) const
@@ -473,6 +494,9 @@ namespace scfa::online
     }
     if (closing) {
       Log("steam: Steam is closing");
+      if (beforeRelease_) {
+        beforeRelease_();
+      }
       // The user's session ends with Steam; the pipe is given back so the library holds nothing of it.
       (void)static_cast<steamapi::ISteamClient*>(client_)->BReleaseSteamPipe(pipe_);
       pipe_ = 0;
@@ -486,6 +510,9 @@ namespace scfa::online
   {
     if (state_ != State::Connected) {
       return;
+    }
+    if (beforeRelease_) {
+      beforeRelease_();
     }
     auto* const client = static_cast<steamapi::ISteamClient*>(client_);
     client->ReleaseUser(pipe_, user_);

@@ -52,6 +52,7 @@ A launcher checks `ProductName` only, under the string table `040904b0`. On Wind
 |---|---|
 | `/nativenet` | native mode (the console variable `net_NativeNet 1` does the same) |
 | `/nativenetrelay` | only TURN-relayed candidates: the client's "force relay" setting, or the API session's `forceRelay` |
+| `/steamlinks` | every game of this player's links over Steam where the other player has it too, as `net_Steam 2` ([Steam links](#steam-links)) |
 | `/nativenetbind <address>` | ICE host candidates use this local address. Optional; for machines that drop loopback UDP to sockets bound to every interface |
 
 `net_NativeNetWebRtc` (default 0; 1 enables it) offers a WebRTC data channel to peers that are our builds too (#239). A channel opens only when both sides offer it. It stays off because raw ICE with the lane came out ahead in the comparison posted on PR #277. `net_NativeNetRedundancy` (default 2) carries game datagrams to those peers on the redundant lane, each repeated up to that many times until acked (#240).
@@ -59,6 +60,19 @@ A launcher checks `ProductName` only, under the string table `040904b0`. On Wind
 `net_NativeNetEncrypt` (default 1; 0 turns it off) encrypts that lane with peers that offer it too, with keys agreed per connection from public keys in the ICE ufrag (#289). A Java adapter peer keeps the plain ICE link; an older build of ours gets the lane unencrypted.
 
 `net_GameChannel` (default 1) offers the game channel: with a peer that offers it too, each connection carries its stream on a net channel instead of the lane, encrypted with the same keys ([NETWORK_MEASUREMENTS.md](../measurements/NETWORK_MEASUREMENTS.md)). Its ufrag mark, `s+`, is unknown to builds from before it, so between such a build and this one the lane stays on and neither end encrypts it.
+
+## Steam links
+
+A player who hosts on FAF with **On Steam** in the host dialog runs the game's links over Steam: `ISteamNetworkingSockets` of the running Steam client, as Forged Alliance (app 9420), between the players' Steam accounts. The packets go through Valve's relays, or straight to the other player when Steam finds a way and both accounts allow it. The choice shows only while the game is connected to Steam (`steam_Status`). The Maps and Co-op pages, which offer no other place either, always host over the ordinary links.
+
+- **The game is an ordinary FAF game**: it stands in FAF's list and anyone can join. Two players are linked over Steam when both run a build with it and both have Steam; every other pair is linked as without it. A joining player's game learns the mode from the host's link, and from no other player's.
+- **ICE stays beside it.** The ICE link is made as always. It carries the signalling, and the game when Steam doesn't connect or fails later; then the game moves to ICE and back once Steam is there again. So the players of a Steam game still learn each other's addresses, and also each other's Steam accounts.
+- **What the links say to each other.** `fafSteam: true` in the `IceMsg` JSON tells a peer whose ufrag carries our prefix that this end can use Steam. Then each end sends one `IceMsg` with a `steam` object: `want` (the game runs over Steam), `id` (the sender's Steam ID), `have` (it knows the receiver's), `key` (a public key) and, from the offerer, `iceKeys`. Other clients and older builds of ours get neither.
+- **Encryption.** A game connection takes its keys once, when it opens. While both ends can still use Steam, the game's datagrams wait until one round over Steam has settled whether new connections take the keys of the Steam signals or those of the ICE attempt. The wait ends after 20 seconds without a Steam connection, after 4 when the peer has Steam but doesn't want it for this game, or at once when the peer has no Steam.
+- With `/nativenetrelay` Steam too is told to use Valve's relays only, so the address stays hidden.
+- A path picked in the network panel (relay only, no relay) is one of ICE's: such a link leaves Steam until **Auto** is picked again.
+
+`net_Steam` (default 1): 1 uses Steam in games hosted so, 2 (or `/steamlinks`) in every game, with the players who have 2 as well and with those who joined a game this player hosts, 0 never, which also keeps this player's Steam account from the others.
 
 ## Inside the game
 
@@ -83,7 +97,7 @@ Along the top: **Copy diagnostics** (the build, every link with its counts, the 
   | Column | From |
   |---|---|
   | state | the link's state (`LinkStateName`); `#n` after the n-th connection attempt |
-  | path | `direct` or `relayed`, then the selected pair's candidate types, local/remote (`host`, `srflx`, `prflx`, `relay`) |
+  | path | `direct` or `relayed`, then the selected pair's candidate types, local/remote (`host`, `srflx`, `prflx`, `relay`); `Steam (Valve's relays)` or `Steam (direct)` while the game runs over Steam |
   | round trip | the offerer's echo; on the answerer, which sends no echo, the lane's smoothed RTT, or the game channel's on a link that runs it; on neither, the median of the last nine round trips the game's own packets show (each names the serial it answers, as the game's ping reads it) |
   | loss, resends, copies | the game protocol's own counts on this link (`src/netlink/GameCounters.h`, as faf-netbridge's statistics lines): serial numbers that never arrived, DATA packets the game sent again because no acknowledgement came in time, and DATA packets sent twice on purpose while the link has resent lately (`net_DuplicateGapMs`). On a link with jitter the resends include packets that were only late, and each one turns the copies on for 10 s, so both counts can climb with nothing lost |
   | lane | `encrypted`, `plain` or `off` (#240, #289) |

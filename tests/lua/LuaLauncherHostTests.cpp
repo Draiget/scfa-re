@@ -39,10 +39,11 @@ namespace
 
         scenario = '/maps/setons_clutch/setons_clutch_scenario.lua'
         function DiskFindFiles() return { scenario } end
-        local edge = { Set = noop }
+        local edge = setmetatable({ Set = noop }, { __call = function() return 260 end })
         local function Control()
           return { Left = edge, Right = edge, Top = edge, Bottom = edge, Width = edge, Height = edge,
-                   SetLabel = noop, SetEnabled = noop, SetMap = noop, Paint = noop, Quiet = noop, Destroy = noop }
+                   SetLabel = noop, SetEnabled = noop, SetMap = noop, Hide = function(self) self.hidden = true end,
+                   Paint = noop, Quiet = noop, Destroy = noop }
         end
         local theme = { Colors = {}, Low = function() return false end, Scale = function(n) return n end,
           SetVisible = noop, SetColor = noop,
@@ -59,8 +60,9 @@ namespace
         end
         function theme.Button(parent, name, click) local c = Control() c.onClick = click return c end
         function theme.Choice(parent, name, width, pick) local c = Control() c.onPick = pick return c end
-        local widgets = { FrameUnits = function() return 1280, 720 end, MapPicture = noop, LocalScenario = noop,
-          Modal = function() return { panel = Control(), Destroy = noop } end,
+        frameWidth = 1280
+        local widgets = { FrameUnits = function() return frameWidth, 720 end, MapPicture = noop, LocalScenario = noop,
+          Modal = function(root, width) dialogWidth = width return { panel = Control(), Destroy = noop } end,
           Message = function(root, title, text) message = text end }
         function widgets.VirtualList()
           local list = Control()
@@ -93,6 +95,7 @@ namespace
                 built[spec.id] = spec[1] == 'field' and theme.TextField(parent, spec.width, spec.hint) or Control()
               end
             end
+            dialogParts = built
             return built
           end } end
           if path == '/scfa/modules/lua/ui/launcher/joinobserve.lua' then
@@ -174,6 +177,57 @@ namespace
     EXPECT_TRUE(Bool("return Places() == 'faf server '"));
     Run("noServer = nil");
     EXPECT_TRUE(Bool("return Places() == 'faf server own '"));
+  }
+
+  // Steam is a place of its own while the game is connected to it, and the game it makes is a FAF game.
+  TEST_F(
+    LuaLauncherHost,
+    AGameOverSteamIsAFafGame
+  )
+  {
+    EXPECT_TRUE(Bool("return Places() == 'faf server own '")); // a build without it
+    Run("function FafOnline_SteamState() return steam end steam = 'off'");
+    EXPECT_TRUE(Bool("return Places() == 'faf server own '"));
+    Run("steam = 'failed'");
+    EXPECT_TRUE(Bool("return Places() == 'faf server own '"));
+    Run("steam = 'starting'");
+    EXPECT_TRUE(Bool("return Places() == 'faf steam server own '"));
+    Run(R"(
+      steam = 'ready'
+      function FafOnline_Host(request) hosted = request return true end
+      function Host(place)
+        hosted = nil
+        local launcher = NewLauncher({ page = 'online', Refresh = noop })
+        SetCurrent(launcher)
+        CreateIn(place, launcher)
+        return hosted
+      end)");
+    EXPECT_TRUE(Bool("local r = Host('steam') return r ~= nil and r.steam == true and r.mod == 'faf'"));
+    EXPECT_TRUE(Bool("local r = Host('faf') return r ~= nil and r.steam == nil"));
+    EXPECT_EQ(Num("return calls"), 0); // no server was asked for
+  }
+
+  // Their row stands beside the dialog's title, and in German it covered the title.
+  TEST_F(
+    LuaLauncherHost,
+    ThePlacesLeaveRoomForTheTitle
+  )
+  {
+    EXPECT_TRUE(Bool("return Places() == 'faf server own ' and dialogWidth == 820 and not dialogParts.head.hidden"));
+    Run("function FafOnline_SteamState() return 'ready' end");
+    EXPECT_TRUE(
+      Bool("return Places() == 'faf steam server own ' and dialogWidth == 940 and not dialogParts.head.hidden")
+    );
+    Run(R"(
+      roomServer = { name = 'Room' }
+      local status = FafOnline_Status
+      function FafOnline_Status() local s = status() s.rooms = 'live' return s end
+    )");
+    EXPECT_TRUE(Bool("return Places() == 'faf steam server own room ' and dialogWidth == 940"));
+    EXPECT_TRUE(Bool("return not dialogParts.head.hidden"));
+    Run("frameWidth = 860"); // no room for both: the places stay
+    EXPECT_TRUE(Bool("return Places() == 'faf steam server own room ' and dialogWidth == 836"));
+    EXPECT_TRUE(Bool("return dialogParts.head.hidden"));
   }
 
   TEST_F(

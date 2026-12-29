@@ -82,6 +82,7 @@ namespace moho
   extern int32_t net_TestBurstBeat;
   extern int32_t net_TestBurstBytes;
   extern int32_t net_NativeNetWebRtc;
+  extern int32_t net_Steam;
   extern int32_t net_NativeNetRedundancy;
   extern int32_t net_NativeNetEncrypt;
   extern int32_t net_NativeNetConsent;

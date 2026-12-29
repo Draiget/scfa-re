@@ -42,6 +42,14 @@ namespace moho
     std::uint64_t received = 0;
     std::uint64_t lost = 0;
     double lossPercent = 0;
+    bool onSteam = false; // the game's datagrams go over Steam; localType and remoteType are the spare ICE link's
+    bool steamRelayed = false;
+
+    /** Whether the way the game's datagrams take goes through a relay. */
+    [[nodiscard]] bool Relayed() const
+    {
+      return connected && (onSteam ? steamRelayed : localType == "relay" || remoteType == "relay");
+    }
   };
 
   struct SNetlinkSnapshot
@@ -56,6 +64,7 @@ namespace moho
     // The ICE servers new links use, "host:port" (IceServerName).
     std::vector<std::string> turnServers;
     std::vector<std::string> stunServers;
+    bool steamGame = false;  // the host runs this game over Steam
     bool forceRelay = false; // /nativenetrelay: relayed candidates only, whatever the choice
   };
 
@@ -69,6 +78,9 @@ namespace moho
   // Issue #321: drops the link to that peer and connects again (Link::Reconnect); issue #322: with a choice, on that
   // path from now on. False when no link to it exists. Any thread.
   bool NETLINK_ReconnectPeer(std::int64_t id, const scfa::netlink::PathChoice* choice = nullptr);
+
+  // Whether the next game this player hosts runs over Steam. The other players' links learn it from the host's.
+  void NETLINK_HostOnSteam(bool steam);
 
   class CLauncherLink;
   struct SNetCommandArg;

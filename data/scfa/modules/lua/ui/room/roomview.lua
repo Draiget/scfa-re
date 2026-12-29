@@ -110,6 +110,7 @@ local kLinkLabels = {
     direct = Mark('direct'),
     linked = Mark('linked'),
     relay = Mark('relay'),
+    steam = 'Steam',
     failed = Mark('failed'),
     linking = Mark('linking'),
 }
@@ -676,6 +677,9 @@ function LobbyView:LinkOf(player)
         for _, link in links.peers do
             if link.id == tostring(player.OwnerID) or (link.login ~= '' and link.login == player.PlayerName) then
                 if link.connected then
+                    if link.path == 'steam' then
+                        return 'steam', C.good, link
+                    end
                     if link.path == 'relayed' then
                         return 'relay', C.warn, link
                     end
@@ -3445,13 +3449,15 @@ function LobbyView:RefreshNetwork(info)
         Theme.SetColor(self.networkNote, C.muted)
         return
     end
-    local direct, relayed, linked, linking, failed = 0, 0, 0, 0, 0
+    local direct, relayed, linked, linking, failed, steam = 0, 0, 0, 0, 0, 0
     self.linkStates = self.linkStates or {}
     for _, player in info.PlayerOptions:pairs() do
         if player.Human and player.OwnerID ~= api.LocalPlayerID() then
             local text = self:LinkOf(player)
             if text == 'direct' then
                 direct = direct + 1
+            elseif text == 'steam' then
+                steam = steam + 1
             elseif text == 'linked' then
                 linked = linked + 1 -- an ICE adapter's link: whether it is relayed isn't known here
             elseif text == 'relay' then
@@ -3484,10 +3490,13 @@ function LobbyView:RefreshNetwork(info)
         Theme.SetColor(self.networkNote, C.muted)
         return
     end
-    if direct + relayed + linked + linking + failed == 0 then
-        text = T('P2P  -  waiting for players')
+    if direct + relayed + linked + linking + failed + steam == 0 then
+        text = self.links and self.links.steam and T('Steam  -  waiting for players') or T('P2P  -  waiting for players')
     else
         local parts = {}
+        if steam > 0 then
+            table.insert(parts, T('%d over Steam', steam))
+        end
         if direct > 0 then
             table.insert(parts, T('%d direct', direct))
         end

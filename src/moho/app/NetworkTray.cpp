@@ -89,13 +89,6 @@ namespace moho
       return buf;
     }
 
-    [[nodiscard]] bool Relayed(
-      const SNetlinkPeerInfo& p
-    )
-    {
-      return p.connected && (p.localType == "relay" || p.remoteType == "relay");
-    }
-
     // "Network (native): 2 up, 1 relayed, 1 lost": the tooltip and the menu's first line.
     [[nodiscard]] std::string StatusText(
       const SNetlinkSnapshot& view
@@ -109,7 +102,7 @@ namespace moho
       int lost = 0;
       for (const SNetlinkPeerInfo& p : view.peers) {
         up += p.connected ? 1 : 0;
-        relayed += Relayed(p) ? 1 : 0;
+        relayed += p.Relayed() ? 1 : 0;
         lost += p.connected ? 0 : 1;
       }
       if (view.peers.empty()) {

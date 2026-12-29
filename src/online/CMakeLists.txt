@@ -31,6 +31,7 @@ add_library(scfa_online STATIC
   SeatMeeting.cpp
   SimulatingProgram.cpp
   SteamLink.cpp
+  SteamNetwork.cpp
   "${PROJECT_SOURCE_DIR}/src/online/link/LinkWire.cpp"
   Url.cpp
   Zip.cpp
