@@ -93,8 +93,15 @@ namespace scfa::gal
     const char* const name
   ) noexcept
   {
+    // The same literal nearly always, so texts are compared only for a name met at another address: a frame asks
+    // hundreds of times.
     for (std::uint32_t index = 0U; index < mRegionCount; ++index) {
-      if (mRegions[index].name == name || std::strcmp(mRegions[index].name, name) == 0) {
+      if (mRegions[index].name == name) {
+        return index;
+      }
+    }
+    for (std::uint32_t index = 0U; index < mRegionCount; ++index) {
+      if (std::strcmp(mRegions[index].name, name) == 0) {
         return index;
       }
     }
@@ -121,7 +128,12 @@ namespace scfa::gal
   ) noexcept
   {
     for (std::uint32_t index = 0U; index < mCounterCount; ++index) {
-      if (mCounters[index].name == name || std::strcmp(mCounters[index].name, name) == 0) {
+      if (mCounters[index].name == name) {
+        return index;
+      }
+    }
+    for (std::uint32_t index = 0U; index < mCounterCount; ++index) {
+      if (std::strcmp(mCounters[index].name, name) == 0) {
         return index;
       }
     }
