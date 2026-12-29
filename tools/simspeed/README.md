@@ -67,4 +67,6 @@ gh run download <run> -p "results-*" -D runs/<run>
 python tools/simspeed/lobby.py mkref runs/<run>/results-* --out data/scfa/simspeed/reference.txt --note "Replay parity run <run>"
 ```
 
+After a new reference file, or a change to the compact format, write the compact form that `ui_SimSpeedCompact 1` reads (`src/headless/SimSpeedCompact.h`), `data/scfa/simspeed/reference.bin`: run `scfa_sim_speed_predict_tests` once with `SCFA_SIMSPEED_WRITE=1` in the environment. Without the variable the same program fails when the two files don't fit each other.
+
 `mkref` keeps every replay played to its last beat and draws 65 of them by a hash of their id. The draw looks at nothing about the games on purpose: a set that favours the games with the most units promises slowdowns too often. Armies and AI come from the replay's header, civilians left out, as the lobby counts them. A run older than those fields needs its replay files (`--replays <dir>`).
