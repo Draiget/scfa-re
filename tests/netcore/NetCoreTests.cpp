@@ -14,6 +14,7 @@
 #include "moho/net/ECmdStreamOp.h"
 #include "moho/net/IClientMgrUIInterface.h"
 #include "moho/net/INetConnection.h"
+#include "moho/net/MatchLobbyMsg.h"
 #include "moho/net/NetConVars.h"
 #include "moho/net/PeerFeatures.h"
 #include "moho/net/RejoinKey.h"
@@ -355,6 +356,34 @@ TEST(
   manager->mClients[2]->mEjected = true;
   manager->mPeerFeatures->OfferRejoinToLauncher(*manager);
   EXPECT_EQ(ui.offers.size(), 2u); // nobody is left to come back to
+}
+
+// A lost link keeps the player's seat for a return; a player who quits is out. Both also when the message waited for a
+// returning client to catch up, which asks the same question afterwards.
+TEST(
+  NetCore,
+  OnlyALostLinkKeepsTheSeat
+)
+{
+  CountingLink link;
+  OfferUi ui;
+  const std::unique_ptr<moho::CClientManagerImpl> manager(moho::CLIENT_CreateClientManager(2, nullptr, 0, true));
+  manager->mInterface = &ui;
+  manager->CreateLocalClient("local", 0, 101, 0);
+  manager->CreateNetClient("remote", 1, 102, 1, &link);
+  auto& remote = static_cast<moho::CNetClient&>(*manager->mClients[1]);
+  moho::CMessage lost(moho::EMatchLobbyMsg::LOBMSG_ConnLostErrored);
+  moho::CMessage goodbye(moho::EMatchLobbyMsg::LOBMSG_ConnLostEof);
+
+  EXPECT_FALSE(remote.HoldsSeat(lost)); // that player's engine couldn't come back
+
+  moho::CMessage message(moho::EClientMsg::CLIMSG_PeerFeatures);
+  moho::CMessageStream stream(message);
+  moho::WritePeerAnnouncement(stream, moho::PeerFeatureBit(moho::EPeerFeature::Rejoin));
+  manager->mPeerFeatures->Receive(*manager, remote, message);
+  EXPECT_TRUE(remote.HoldsSeat(lost));
+  EXPECT_FALSE(remote.mEjectPending);
+  EXPECT_FALSE(remote.HoldsSeat(goodbye));
 }
 
 // A player who leaves closes every link. The others then send no more beats, and the player's own game still has to

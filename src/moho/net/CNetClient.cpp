@@ -161,21 +161,30 @@ void CNetClient::ReceiveMessage(
     return;
   }
 
-  // Added in our engine implementation (issue #275): when every client can
-  // rejoin, the seat stays held. A restart of the peer replaces this link, and
-  // the Connectivity dialog can still eject it. With a retail client in the
-  // game, nothing changes.
-  if (mManager->mPeerFeatures->EveryoneSupports(*mManager, EPeerFeature::Rejoin)) {
-    // A player who quits says goodbye, and that link ends cleanly (`LOBMSG_ConnLostEof`): they
-    // left, as in any game. Only a link that was lost keeps the seat for them.
-    if (message->GetType().raw() == std::to_underlying(EMatchLobbyMsg::LOBMSG_ConnLostErrored)) {
-      mManager->mPeerFeatures->NoteRejoinLost(mIndex);
-      scfa::Logf("REJOIN: link to client %d:%s lost, seat held", mIndex, mNickname.c_str());
-      return;
-    }
+  if (!HoldsSeat(*message)) {
+    CClientBase::Process(*message);
   }
+}
 
-  CClientBase::Process(*message);
+/**
+ * Added in our engine implementation: see the declaration.
+ */
+bool CNetClient::HoldsSeat(
+  CMessage& message
+)
+{
+  // A restart of the peer replaces this link, and the Connectivity dialog can still eject it. With a retail client in
+  // the game, nothing changes. A player who quits says goodbye, and that link ends cleanly (`LOBMSG_ConnLostEof`): they
+  // left, as in any game. Only a link that was lost keeps the seat for them.
+  if (
+    message.GetType().raw() != std::to_underlying(EMatchLobbyMsg::LOBMSG_ConnLostErrored) ||
+    !mManager->mPeerFeatures->EveryoneSupports(*mManager, EPeerFeature::Rejoin)
+  ) {
+    return false;
+  }
+  mManager->mPeerFeatures->NoteRejoinLost(mIndex);
+  scfa::Logf("REJOIN: link to client %d:%s lost, seat held", mIndex, mNickname.c_str());
+  return true;
 }
 
 /**

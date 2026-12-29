@@ -695,6 +695,10 @@ void CRejoinFeed::FinishCatchUp()
           continue;
         }
       }
+      // A player who crashed while this client caught up has their seat kept here too, as everywhere else.
+      if (auto* const peer = dynamic_cast<CNetClient*>(client); peer != nullptr && peer->HoldsSeat(message)) {
+        continue;
+      }
       client->CClientBase::Process(message);
     }
   }
