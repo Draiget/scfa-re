@@ -9943,6 +9943,18 @@
   },
   {
    "names": [
+    "net_LauncherRejoin"
+   ],
+   "kind": "console variable",
+   "area": "Network",
+   "section": "Network transport",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "next match",
+   "text": "1: in a FAF match run by the game's own launcher, a player whose game crashed can come back, once every player's engine announced that it takes one; `net_PeerFeatures` and `net_RejoinAccept` are 1 for that match only. 0: only what those two say. See [LAUNCHER_NATIVE_NETWORK.md](../network/LAUNCHER_NATIVE_NETWORK.md#when-the-game-crashes-in-a-match)"
+  },
+  {
+   "names": [
     "net_SessionSave"
    ],
    "kind": "console variable",
@@ -10071,7 +10083,7 @@
    "default": "off",
    "startup": "startup flag",
    "applies": "next game",
-   "text": "A launcher passes this to hear `RejoinOffer <own source> <playerId=source,...>` over GPGNet once every player has announced rejoin (#275), which is what it needs to start the game with `/rejoin` after a crash."
+   "text": "A launcher passes this to hear `RejoinOffer <own source> <playerId=source,...> <seconds>` over GPGNet once every player has announced rejoin (#275), which is what it needs to start the game with `/rejoin` after a crash. The seconds are how long the match waits for one player, all absences together (the lobby option `ScfaRejoinWait`); 0: no such limit, the disconnection delay decides."
   },
   {
    "names": [
