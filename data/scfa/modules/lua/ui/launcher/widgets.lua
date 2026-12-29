@@ -1329,7 +1329,7 @@ end
 --- A player as the launcher shows one everywhere: flag, the picture FAF gave the player (avatars.lua), [clan] and
 --- name, the name clickable (onClick(login)) when given. :Set{login=, country=, clan=, color=, avatar=} (country,
 --- clan and picture from FAF's lobby when not given; avatar = false for none); :Width() follows. tag.roomRight (an
---- edge, optional): the picture is left out when the name would pass it.
+--- edge, optional): the picture is left out when the name would pass it. :ClipName() cuts the name there as well.
 function PlayerTag(parent, size, onClick)
     local Avatars = import('/scfa/modules/lua/ui/launcher/avatars.lua')
     local tag = Group(parent)
@@ -1380,13 +1380,13 @@ function PlayerTag(parent, size, onClick)
         end
     end
     -- In a column or a row with something after the name (tag.roomRight, the edge the tag may reach): whether flag,
-    -- picture, clan and name fit before it. The picture gives way first, the name never.
+    -- picture, clan and name fit before it. The picture gives way first, the name only after :ClipName().
     local function Fits()
         if not tag.roomRight then
             return true
         end
         local need = (flagPath and Scale(26) or 0) + Scale(avatarHigh * 2 + 6) + tag.clan.Width() +
-            (hasClan and Scale(5) or 0) + tag.name.Width()
+            (hasClan and Scale(5) or 0) + (tag.nameAdvance or tag.name.Width)()
         return tag.Left() + need <= tag.roomRight()
     end
     local function ShowAvatar(self)
@@ -1411,6 +1411,16 @@ function PlayerTag(parent, size, onClick)
             Place()
         end
         Theme.SetVisible(self.avatar, path ~= nil)
+    end
+    tag.ClipName = function(self)
+        local name = self.name
+        Theme.Clip(name)
+        self.nameAdvance = function() return name:GetStringAdvance(self.login or '') + 1 end
+        self.CutName = function(self)
+            local whole = self.nameAdvance()
+            name.Width:Set(function() return math.max(0, math.min(whole, self.roomRight() - name.Left())) end)
+        end
+        self:CutName() -- at once: a cut label without a width of its own takes it from its right edge, and back
     end
     --- Its picture finished downloading (avatars.lua).
     tag.AvatarCame = ShowAvatar
@@ -1454,6 +1464,10 @@ function PlayerTag(parent, size, onClick)
         end
         Theme.SetText(self.name, self.login or '')
         Theme.SetColor(self.name, self.color)
+        if self.CutName and self.cutLogin ~= self.login then
+            self.cutLogin = self.login
+            self:CutName()
+        end
         ShowAvatar(self) -- after the texts: it asks whether it fits beside them
     end
     local area = nil
@@ -2895,6 +2909,7 @@ function Dropdown(anchor, items, onPick, opts)
             end
             if row.box then
                 row.box:SetColors(item and item.ticked and C.accent or C.field, C.lineStrong)
+                Theme.SetVisible(row.box, item ~= nil and item.ticked ~= nil) -- "Clear all" among the choices has none
                 Theme.SetVisible(row.tick, item ~= nil and item.ticked)
             end
         end
@@ -2915,6 +2930,10 @@ function Dropdown(anchor, items, onPick, opts)
         rowScroller:Wheel(event)
     end
     local rowSlots = count > shown and (shown + 1) or shown
+    local hasTicks = false
+    for _, item in items do
+        hasTicks = hasTicks or item.ticked ~= nil
+    end
     for loopRow = 1, rowSlots do
         -- Lua 5.0 keeps one loop variable for every pass: a closure needs its own copy.
         local i = loopRow
@@ -2954,7 +2973,7 @@ function Dropdown(anchor, items, onPick, opts)
             row.line.Width:Set(function() return row.line.Right() - row.line.Left() end)
             row.line.Depth:Set(function() return row.Depth() + 1 end)
         end
-        if items[1] and items[1].ticked ~= nil then
+        if hasTicks then
             row.box = Theme.Panel(row, C.field, C.lineStrong)
             LayoutHelpers.SetDimensions(row.box, 16, 16)
             LayoutHelpers.AtLeftIn(row.box, row, 10)
@@ -3025,6 +3044,60 @@ function Dropdown(anchor, items, onPick, opts)
     list:Paint()
     catcher.Close = Close
     return catcher
+end
+
+--- An empty box under `anchor`, `width` by `height` units, for a page's own controls: a click beside it, Esc or its
+--- anchor going closes it. Returns it: .box holds the controls (.panel would make it a dialog, OpenModals), :Close(),
+--- .onClose.
+function Popover(anchor, width, height)
+    local frame = GetFrame(0)
+    local popover = Theme.Rect(frame, C.clear)
+    LayoutHelpers.FillParent(popover, frame)
+    Theme.SizeFromEdges(popover)
+    popover.Depth:Set(frame:GetTopmostDepth() + 1) -- once: a live topmost depth would count this one itself
+    local panel = Theme.Panel(popover, Theme.Solid(), C.lineStrong, 'pop')
+    panel.Depth:Set(function() return popover.Depth() + 1 end)
+    LayoutHelpers.SetDimensions(panel, width, height)
+    panel.Left:Set(function()
+        return math.max(frame.Left(), math.min(anchor.Left(), frame.Right() - Scale(12) - panel.Width()))
+    end)
+    panel.Top:Set(function()
+        return math.max(frame.Top(), math.min(anchor.Bottom() + Scale(6), frame.Bottom() - Scale(4) - panel.Height()))
+    end)
+    -- What the box itself takes: a click between its controls closes nothing.
+    local ground = Theme.HitArea(panel, function(self, event)
+        return event.Type ~= 'MouseMotion'
+    end)
+    ground.Depth:Set(function() return panel.Depth() + 0.5 end)
+    popover.box = panel
+    popover.Close = function(self)
+        if not IsDestroyed(popover) then
+            popover:Destroy()
+            if popover.onClose then
+                popover.onClose()
+            end
+        end
+    end
+    popover.HandleEvent = function(self, event)
+        if event.Type == 'ButtonPress' or event.Type == 'ButtonDClick' then
+            popover:Close()
+            return true
+        end
+        return event.Type == 'WheelRotation'
+    end
+    popover:SetNeedsFrameUpdate(true)
+    popover.OnFrame = function(self)
+        local control = anchor
+        while control do
+            if IsDestroyed(control) or control:IsHidden() then
+                popover:Close()
+                return
+            end
+            control = control:GetParent()
+        end
+    end
+    table.insert(covers, popover)
+    return popover
 end
 
 --- Stands `controls` in rows over `area` from its top left, `between` units apart, as many to a row as fit; the rows

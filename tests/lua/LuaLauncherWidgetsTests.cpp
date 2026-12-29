@@ -78,6 +78,7 @@ namespace
           return { SetTexture = function(self, name) cursor = name end, Reset = function(self) cursor = 'default' end }
         end
         low = false
+        tickMarks = {}
         function import(path)
           if path == '/scfa/modules/lua/ui/launcher/lang.lua' then return launcherLang end
           if path == '/scfa/modules/lua/ui/launcher/theme.lua' then
@@ -88,6 +89,12 @@ namespace
                      Upper = launcherLang.Upper, Cell = Control, Text = Control, SetText = Noop, SetColor = Noop, Touch = function() return false end,
                      RowHeight = function() return 28 end, Scale = function(n) return n end, Low = function() return low end,
                      SetVisible = function(control, visible) control.visible = visible end,
+                     Tick = function(box) local tick = Control() table.insert(tickMarks, { box = box, tick = tick }) return tick end,
+                     -- A cut label's width goes round in a circle until it is given one.
+                     Clip = function(label)
+                       label.cut = true
+                       label.Width:Set(function() error('a cut label without a width') end)
+                     end,
                      Rect = function(parent, color) local rect = Control() rect.parent = parent rect.color = color return rect end,
                      Panel = function() return Control() end, Title = function() return Control() end, HitArea = Noop,
                      SizeFromEdges = function() end, Brackets = function() end, WheelArea = function() end,
@@ -418,6 +425,31 @@ namespace
     EXPECT_TRUE(Bool("return not tag.avatar.visible and tag.name.Left() == 5"));
     Run("tag.roomRight = function() return 120 end tag:Set({ login='A', clan='one' })");
     EXPECT_TRUE(Bool("return tag.avatar.visible and tag.name.Left() == 51"));
+  }
+
+  TEST_F(
+    LuaLauncherWidgets,
+    ANameIsCutAtTheTagsEdgeOnceAskedAndThePictureStillGivesWayFirst
+  )
+  {
+    Run(R"(
+      avatarOf = { AVeryLongName = 'a.png' }
+      avatarFiles = { ['a.png'] = '/thumbnails/a.png' }
+      tag = PlayerTag({}, 13)
+      local right = 200
+      tag.roomRight = function() return right end
+      tag:ClipName()
+      assert(tag.name.Width() == 1, tag.name.Width()) -- before it has a name
+      -- 6 units a letter: 13 of them and the picture's 46 fit in 200, the name alone doesn't in 40.
+      tag:Set({ login = 'AVeryLongName', clan = '' })
+      assert(tag.name.cut and tag.avatar.visible and tag.name.Width() == 79, tag.name.Width())
+      right = 40
+      tag:Set({ login = 'AVeryLongName', clan = '' })
+      assert(not tag.avatar.visible, 'the picture stayed beside a cut name')
+      assert(tag.name.Left() == 0 and tag.name.Width() == 40, tag.name.Width())
+      tag:Set({ login = 'Bob', clan = '' })
+      assert(tag.name.Width() == 19, tag.name.Width())
+    )");
   }
 
   TEST_F(
@@ -2006,6 +2038,31 @@ namespace
     EXPECT_EQ(Num("return After('ButtonPress', 'Left')"), 0.0);
     EXPECT_EQ(Num("return After('ButtonDClick', 'Right')"), 0.0);
     EXPECT_EQ(Num("return After('ButtonDClick', 'Left')"), 1.0);
+  }
+
+  TEST_F(
+    LuaLauncherWidgets,
+    AListOfTicksKeepsThemUnderARowWithoutOne
+  )
+  {
+    Run(R"(
+      local make = Control
+      function Control()
+          local control = make()
+          control.SetNeedsFrameUpdate = function() end
+          return control
+      end
+      function ScrollMark() return { Update = function() end } end
+      function screen:GetTopmostDepth() return 1 end
+      Dropdown(Control(), { { 'Clear all' }, { 'P2P', ticked = true }, { 'Hide full', ticked = false } },
+          function() end, { width = 100 })
+      assert(table.getn(tickMarks) == 3, table.getn(tickMarks))
+      local seen = ''
+      for _, mark in tickMarks do
+          seen = seen .. tostring(mark.box.visible) .. '/' .. tostring(mark.tick.visible and true or false) .. ' '
+      end
+      assert(seen == 'false/false true/true true/false ', seen)
+    )");
   }
 
   TEST_F(

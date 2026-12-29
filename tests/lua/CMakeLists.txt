@@ -70,6 +70,8 @@ add_executable(scfa_lua_tests EXCLUDE_FROM_ALL
   LuaLauncherOptionsLogTests.cpp
   LuaLauncherFriendsTests.cpp
   LuaLauncherGameSortTests.cpp
+  LuaLauncherGameCountTests.cpp
+  LuaLauncherGameFiltersTests.cpp
   LuaLauncherObserveTests.cpp
   LuaUiKitTests.cpp
   LuaUiScaleTests.cpp

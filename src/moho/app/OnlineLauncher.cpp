@@ -748,7 +748,7 @@ namespace
     bool autotestMapShown = false; ///< map:<folder>:shown: as a match being prepared
     std::string autotestShown;     ///< the last match message it logged
     bool autotestJoin = false;
-    bool autotestServer = false; ///< server:<map>:<seconds>[:game]: Create game on our server, through the dialog
+    bool autotestServer = false; ///< server:<map>:<seconds>[:game]: Host game on our server, through the dialog
     /// The dialog's place for it: "server" (Client-Server), or "own" (pc:<map>:<seconds>[:game], On my PC)
     std::string autotestPlace = "server";
     bool autotestThenPreview = false; ///< ...:then-preview: a single-player session (the unit preview) after it
@@ -5193,7 +5193,7 @@ namespace
 
   /**
    * Each frame with a launcher's handoff: once in FAF's lobby, the game it asked for (a join, a game to host, a
-   * matchmaker search), as the launcher's own Join, Create game and Search do; then what happens to it.
+   * matchmaker search), as the launcher's own Join, Host game and Search do; then what happens to it.
    */
   void RunHandoff(
     Service& s
@@ -5876,7 +5876,7 @@ void moho::ONLINE_Frame()
         }
       }
     } else if (s.autotestStep == 0 && s.autotestServer) {
-      // Our server or On my PC: the launcher's Create game dialog, that place, the seats, the map, Create (launcher.lua
+      // Our server or On my PC: the launcher's Host game dialog, that place, the seats, the map, Create (launcher.lua
       // TestServerHost), tried every 2 s until the control service's lobbies are live; the launcher joins by itself.
       if (s.match != MatchState::Idle) {
         s.autotestStep = 1;

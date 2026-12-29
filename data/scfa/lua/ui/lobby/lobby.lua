@@ -1506,7 +1506,7 @@ do
 end
 
 --- A game the in-game launcher joined on a game server: FAF's "Trying to connect" dialog (CreateLobby) becomes the
---- launcher's waiting window, same size and place as the one since Create game (launcher.lua's ShowServerJoinScreen),
+--- launcher's waiting window, same size and place as the one since Host game (launcher.lua's ShowServerJoinScreen),
 --- so the whole join reads as one window. FAF's lobby closes it as it closes its own (`GUI.connectdialog:Close()`, when
 --- the lobby has its state); its Leave does what FAF's Abort did. Elsewhere (FAF's games, a game started without the
 --- in-game launcher) nothing changes.

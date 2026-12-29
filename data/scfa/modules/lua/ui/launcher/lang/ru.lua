@@ -275,7 +275,6 @@ Strings = {
     ['Open the page again'] = 'Открыть страницу снова',
     ['Copy link'] = 'Копировать ссылку',
     ['Copied'] = 'Скопировано',
-    ['Create game'] = 'Создать игру',
     ['Search games'] = 'Поиск игр',
     ['Search games, maps, hosts'] = 'Поиск игр, карт, хостов',
     ['Highlight friends'] = 'Выделять друзей',
@@ -283,6 +282,41 @@ Strings = {
     ['Hide sim mods'] = 'Скрыть игровые моды',
     ['Show map icons'] = 'Миниатюры карт',
     ['Show started'] = 'Показать начатые',
+    ['Client-server'] = 'Через сервер',
+    ['P2P'] = 'P2P',
+    ['Games, maps, players'] = 'Игры, карты, игроки',
+    ['Client-server first'] = 'Сначала серверные',
+    ['Most players'] = 'Больше игроков',
+    ['Fewest open seats'] = 'Меньше свободных мест',
+    ['Highest rating'] = 'Выше рейтинг',
+    ['Largest map'] = 'Крупнее карта',
+    ["With a size chosen, games on maps you don't have are hidden."] = 'Если выбран размер, игры на картах, которых у вас нет, скрыты.',
+    ['Open for'] = 'Открыта',
+    ['Open seats'] = 'Свободные места',
+    ['Open seat'] = 'Свободное место',
+    ['click to sit here'] = 'нажмите, чтобы сесть',
+    ['Take a seat'] = 'Занять место',
+    ['Seats'] = 'Места',
+    ['%s seats'] = 'Мест: %s',
+    ['Map size'] = 'Размер карты',
+    ['Under %d'] = 'До %d',
+    ['Any rating'] = 'Любой рейтинг',
+    ['Only games my rating fits'] = 'Только под мой рейтинг',
+    ['My rating fits'] = 'Под мой рейтинг',
+    ['Hide full'] = 'Скрыть заполненные',
+    ['Only with friends'] = 'Только с друзьями',
+    ['Hide games with foes'] = 'Скрыть игры с врагами',
+    ['Clear all'] = 'Сбросить все',
+    ['Showing:'] = 'Показаны:',
+    ['No filters: every open game shows.'] = 'Без фильтров: видны все открытые игры.',
+    ['%d of %d games'] = 'Игр: %d из %d',
+    ['%s: %d%% to win'] = '%s: шанс победы %d%%',
+    ['Game quality %d%%'] = 'Качество игры %d%%',
+    ['So far: open seats are not counted yet.'] = 'Пока что: свободные места ещё не учтены.',
+    ['Click: seats and options  -  Double-click: join'] = 'Щелчок: места и настройки  -  Двойной: войти',
+    ["Your rating %d is outside this game's %s."] = 'Ваш рейтинг %d не подходит этой игре: %s.',
+    ['Private game: Join asks for its password.'] = 'Закрытая игра: при входе спросят пароль.',
+    ['%d games match'] = { 'Подходит %d игра', 'Подходят %d игры', 'Подходит %d игр' },
     ['Filters'] = 'Фильтры',
     ['Sort by'] = 'Сортировка',
     ['Sort by %s'] = 'Сортировка: %s',
@@ -310,7 +344,7 @@ Strings = {
     ['No connection to %s.'] = 'Нет подключения к: %s.',
     ['Trying again in %d s.'] = 'Повтор через %d с.',
     ['No game matches the search and filters.'] = 'Нет игр, подходящих под поиск и фильтры.',
-    ['No open games right now. Create one.'] = 'Сейчас нет открытых игр. Создайте свою.',
+    ['No open games right now. Host one.'] = 'Сейчас нет открытых игр. Создайте свою.',
     ['You stay connected to the lobby. Switching games requires confirmation.'] =
         'Вы остаётесь в лобби. Переход в другую игру требует подтверждения.',
     ['Starting the game'] = 'Запуск игры',
@@ -320,14 +354,14 @@ Strings = {
     ['Joining the game once our servers answer.'] = 'Вход в игру, как только ответят наши серверы.',
     ['Creating your game once our servers answer.'] = 'Создание вашей игры, как только ответят наши серверы.',
     ['Searching for a match once the FAF lobby answers.'] = 'Поиск игры начнётся, как только ответит лобби FAF.',
-    ['Connecting to the FAF lobby. Create game unlocks once it answers.'] =
+    ['Connecting to the FAF lobby. Host game unlocks once it answers.'] =
         'Подключение к лобби FAF. Создать игру можно будет, когда оно ответит.',
     ['%s on %s, hosted by %s'] = '%s на карте %s, хост %s',
     ["Joining starts the game again on %s's files."] = 'Вход перезапустит игру на файлах %s.',
-    ['Showing %d of %d games. Click a game for details, double-click to join.'] =
-        'Показано игр: %d из %d. Щёлкните игру, чтобы увидеть подробности, дважды — чтобы войти.',
-    ['Showing %d of %d games. Tap a game for details, double-tap to join.'] =
-        'Показано игр: %d из %d. Коснитесь игры, чтобы увидеть подробности, дважды — чтобы войти.',
+    ['Click a game for details, double-click to join.'] =
+        'Щёлкните игру, чтобы увидеть подробности, дважды — чтобы войти.',
+    ['Tap a game for details, double-tap to join.'] =
+        'Коснитесь игры, чтобы увидеть подробности, дважды — чтобы войти.',
     -- Play: a game on our servers (launcher.lua)
     ['The server runs as many player games as it takes at once; yours starts when one ends.'] =
         'Сервер ведёт столько игр, сколько вмещает; ваша начнётся, когда одна из них закончится.',
@@ -368,7 +402,7 @@ Strings = {
     ['Your game is ready'] = 'Ваша игра готова',
     ['Joining its lobby.'] = 'Вход в её лобби.',
     ['Leave'] = 'Выйти',
-    -- Play: Create game (launcher.lua)
+    -- Play: Host game (launcher.lua)
     ["Hosted on FAF: players on FAF's own client see it and can join."] =
         'Игра на FAF: игроки в клиенте FAF видят её и могут войти.',
     ['On FAF P2P'] = 'FAF P2P',

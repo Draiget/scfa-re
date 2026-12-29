@@ -37,6 +37,7 @@ namespace
           for _, edge in { 'Left', 'Right', 'Top', 'Bottom', 'Width', 'Height', 'Depth' } do
             control[edge] = Edge()
           end
+          control.GetStringAdvance = function() return 0 end
           control.SetText = function(self, words) self.shown = words end
           control.SetTag = function(self, words) self.shown = words end
           if parent and parent.pieces then table.insert(parent.pieces, control) end
@@ -44,7 +45,7 @@ namespace
         end
         local function Made(kind) return function(parent) return Control(parent, kind) end end
         theme = {
-          Colors = { text = 'text', good = 'good', clear = 'clear' }, TeamColors = { 'team1', 'team2' },
+          Colors = { text = 'text', good = 'good', bad = 'bad', accent = 'accent', clear = 'clear' }, TeamColors = { 'team1', 'team2' },
           Scale = function(n) return n end, Low = function() return false end, Touch = function() return false end,
           Upper = launcherLang.Upper, Clicks = function(text) return text end,
           HoverOn = function(color) return color end, Brackets = function() return {} end,
@@ -56,10 +57,16 @@ namespace
           Cell = function(parent, _, color) return Control(parent, 'text', '', color) end,
           Icon = function(parent, name, _, color) return Control(parent, name, nil, color) end,
           IconTexture = function(name, _, color) return name .. ' ' .. color end,
-          SizeFromEdges = function() end, Paintable = function() end, WheelArea = function() end,
+          Dot = Made('dot'), Tip = Made('tip'), WithAlpha = function(color) return color end, Solid = function() return '' end,
+          HitArea = function(parent, handler)
+            local area = Control(parent, 'area')
+            area.HandleEvent = handler
+            return area
+          end,
+          ClickSound = function() end, SizeFromEdges = function() end, Paintable = function() end, WheelArea = function() end,
         }
         widgets = {
-          LocalScenario = function() return false end, MapTitle = function(map) return map end,
+          PlayerFacts = function() return {} end, LocalScenario = function() return false end, MapTitle = function(map) return map end,
           MapPicture = function(frame) frame.SetMap = function(self, map) self.map = map end end,
           ScrollContent = Made('content'), ScrollMark = Made('mark'), PlayerTag = Made('player'),
           RowScroller = function() return { SyncPaint = function() end } end,
@@ -119,9 +126,9 @@ namespace
   {
     RunInLauncher(R"LUA(
       local plain = MakeRow(Control(), {})
-      local row = MakeRow(Control(), {}, 38)
+      local row = MakeRow(Control(), {}, 40)
       assert(not plain.preview and row.preview)
-      assert(row.source.Left() == plain.source.Left() + 38)
+      assert(row.title.Left() == plain.title.Left() + 40)
       local game = Game(true)
       row:Bind(game)
       assert(row.preview.map == 'scmp_009')
@@ -257,6 +264,72 @@ namespace
         assert(players[login].row.thumbnail.path == 'userCheck good')
       end
       assert(players.Bob.color == nil and players.Bob.row.thumbnail.path == nil)
+    )LUA");
+  }
+
+  // Custom games' details: friends green, foes red, the player in the accent, each player's games, and a row for each
+  // open seat, whose click joins while the game can be joined.
+  TEST_F(
+    LuaLauncherFriends,
+    TheShowcaseHasARowToClickForEachOpenSeat
+  )
+  {
+    Run(R"LUA(
+      players = {}
+      widgets.PlayerTag = function(parent)
+        local tag = Control(parent, 'player')
+        tag.Set = function(self, player) players[player.login] = { color = player.color, row = parent } end
+        return tag
+      end
+      local joined = 0
+      local launcher = { me = { login = 'Bob' }, JoinSelected = function() joined = joined + 1 end }
+      local panel = gamecards.DetailsPanel(Control(), launcher, { showcase = true })
+      panel.roster.Height:Set(600)
+      local game = Game(true)
+      game.maxPlayers, game.teams[1].players[1].games = 4, 321
+      table.insert(game.teams[1].players, { login = 'Eve', foe = true })
+      game.players = 4 -- three seated and one who watches
+      panel:ShowGame(game, { loadedMod = 'faf' })
+      assert(players.Ann.color == 'good' and players.Eve.color == 'bad' and players.Bob.color == 'accent')
+      assert(players.Ann.row.games.shown == '321')
+
+      local function Seats(want)
+        local seats, clicks = 0, nil
+        for _, line in panel:RosterLines() do
+          if line[1] == 'Open seat' then seats, clicks = seats + 1, line[2] end
+        end
+        assert(seats == want, seats .. ' seats')
+        return clicks
+      end
+      assert(Seats(1) == 'click to sit here')
+      local index -- the rows stand in the order of the lines
+      for i, line in panel:RosterLines() do
+        if line[1] == 'Open seat' then index = i end
+      end
+      local row = panel.RowAt(index)
+      assert(row.seat.visible and row.plus.visible and not players.Ann.row.seat.visible)
+      row.seat.HandleEvent(row.seat, { Type = 'ButtonPress', Modifiers = { Left = true } })
+      assert(joined == 1)
+
+      -- A game on other files that aren't here: its open seat is named and takes no click.
+      game.featuredMod = 'nomads'
+      panel:ShowGame(game, { loadedMod = 'faf' })
+      assert(Seats(1) == '' and not panel.RowAt(index).seat.visible)
+      -- No seat left, and one that started.
+      game.featuredMod, game.maxPlayers = 'faf', 3
+      panel:ShowGame(game, { loadedMod = 'faf' })
+      Seats(0)
+      game.maxPlayers, game.state = 4, 'playing'
+      panel:ShowGame(game, { loadedMod = 'faf' })
+      Seats(0)
+
+      -- Elsewhere (Campaign) the open seats stay one line.
+      local plain = gamecards.DetailsPanel(Control(), launcher)
+      plain.roster.Height:Set(600)
+      game.state = 'open'
+      plain:ShowGame(game, { loadedMod = 'faf' })
+      local last = plain:RosterLines()
+      assert(last[table.getn(last)][1] == '1 open slot', last[table.getn(last)][1])
     )LUA");
   }
 } // namespace

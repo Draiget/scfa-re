@@ -448,15 +448,17 @@ function Emblem(parent, size, color)
     return emblem
 end
 
---- A filled circle, `size` units across. :SetDotColor(color) changes it.
+--- A filled circle, `size` units across. :SetDotColor(color[, line]) changes it; with `line` it has an outline.
 function Dot(parent, size, color)
     local px = Scale(size)
     local dot = Bitmap(parent)
     dot:DisableHitTest()
-    dot.SetDotColor = function(self, dotColor)
-        if self.dotColor ~= dotColor then
-            self.dotColor = dotColor
-            Picture(self, rawget(_G, 'ScfaUi_Box') and ScfaUi_Box(px, px, px / 2, dotColor) or nil, px, dotColor)
+    dot.SetDotColor = function(self, dotColor, line)
+        if self.dotColor ~= dotColor or self.dotLine ~= line then
+            self.dotColor, self.dotLine = dotColor, line
+            Picture(self, rawget(_G, 'ScfaUi_Box') and (line and
+                ScfaUi_Box(px, px, px / 2, dotColor, line, math.max(1, Scale(1.4))) or
+                ScfaUi_Box(px, px, px / 2, dotColor)) or nil, px, dotColor)
         end
     end
     dot:SetDotColor(color)
@@ -606,6 +608,11 @@ function Panel(parent, fill, line, kind)
     end
     panel:SetColors(fill or Colors.panel, line or Colors.line)
     return panel
+end
+
+--- The fill of a box over a list, whose rows would read through its text on a dialog's nearly opaque one.
+function Solid()
+    return Look.Metal() and 'ff04080a' or 'ff0c1318'
 end
 
 --- The colour `t` (0..1) of the way from a to b, both 'aarrggbb'; b when either isn't one.
@@ -1330,6 +1337,27 @@ function TextField(parent, width, hint, iconName, maxChars)
     end
     field.SetHint = function(self, text)
         SetText(hintText, text)
+    end
+    --- Names the shortcut that takes the keys to this field, at its end while it is empty. `down()`: whether it is
+    --- held, asked each frame, so the player's own key bindings stay as they are.
+    field.SetShortcut = function(self, name, down)
+        local key = Text(field, name, 11, Colors.subtle)
+        LayoutHelpers.AtRightIn(key, field, 10)
+        LayoutHelpers.AtVerticalCenterIn(key, field)
+        local refresh, held = field.Refresh, false
+        field.Refresh = function(self)
+            refresh(self)
+            SetVisible(key, edit:GetText() == '')
+        end
+        field:SetNeedsFrameUpdate(true)
+        field.OnFrame = function(self)
+            local now = down()
+            if now and not held and not field:IsHidden() then
+                edit:AcquireFocus()
+            end
+            held = now
+        end
+        field:Refresh()
     end
     edit.OnTextChanged = function(self, newText, oldText)
         field:Refresh()
