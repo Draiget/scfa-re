@@ -1094,7 +1094,8 @@ endif()
 # A player's quit arrives in the game (src/platform/sdl/WindowSdl.cpp, issue #881), and a Linux desktop finds the entry of
 # the game's window: SDL's dummy driver, no window.
 add_executable(scfa_quit_queue_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/shell/QuitQueueTests.cpp"
-  "${PROJECT_SOURCE_DIR}/tests/shell/DesktopAppIdTests.cpp" "${PROJECT_SOURCE_DIR}/tests/shell/ShellInputTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/shell/DesktopAppIdTests.cpp" "${PROJECT_SOURCE_DIR}/tests/shell/PlayerLeftTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/shell/ShellInputTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/shell/WindowScriptTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/shell/scripted-input/ToolModifierReleaseTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/shell/RelativeMouseReleaseTests.cpp")
