@@ -14,6 +14,7 @@
 #include <thread>
 #include <vector>
 
+#include "moho/sim/SimWorkerPool.h"
 #include "remote/net/TcpSocket.h"
 #include "remote/net/UdpSocket.h"
 #include "server/ControlListener.h"
@@ -163,6 +164,25 @@ TEST(
   tcp::Close(small);
   ASSERT_EQ(requests.size(), 1u);
   EXPECT_EQ(requests[0].op, "status");
+}
+
+TEST(
+  ObserverListener,
+  SaysWhyWhenTheSystemGivesNoThread // and gives its port back
+)
+{
+  const auto log = std::make_shared<scfa::server::CReplayLog>();
+  scfa::server::CObserverListener refused(log, &NowUs, 0.0);
+  scfa::server::CObserverListener next(log, &NowUs, 0.0);
+  std::string error;
+  const int port = OpenOnSomePort(27430, [&](const scfa::remote::net::SEndpoint& at) {
+    moho::sim_WorkerStartLimit = 0;
+    const auto started = refused.Start(at);
+    moho::sim_WorkerStartLimit = -1;
+    error = started.has_value() ? "" : started.error();
+    return error.contains("no thread") && next.Start(at).has_value();
+  });
+  EXPECT_GT(port, 0) << error;
 }
 
 TEST(

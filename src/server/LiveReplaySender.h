@@ -42,7 +42,8 @@ namespace scfa::server
     CLiveReplaySender(const CLiveReplaySender&) = delete;
     CLiveReplaySender& operator=(const CLiveReplaySender&) = delete;
 
-    void Start();
+    /** Starts the thread. False: the system gave none, `TakeNews` says so, and nothing is sent. */
+    [[nodiscard]] bool Start();
     void Stop();
     /** The whole replay has gone (the log is finished and every byte sent), or the sender gave up. */
     [[nodiscard]] bool Done() const noexcept

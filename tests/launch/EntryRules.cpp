@@ -222,7 +222,7 @@ namespace
     {".github/workflows/check-files.yml", "builds only the rules"},
     {".github/workflows/linux-client.yml",
      "one step for each line of its check, cmake/launch/checks/linux-client.cmake"},
-    {".github/workflows/macos-vulkan.yml", "builds only one test"},
+    {".github/workflows/macos-vulkan.yml", "builds only the tests that a Mac answers in its own way"},
     {".github/workflows/net-compat.yml", "one step for each line of its check"},
     {".github/workflows/release-checks.yml", "one step for each line of its check"},
     {".github/workflows/replay-check.yml", "builds the commit that somebody chose"},

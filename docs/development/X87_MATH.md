@@ -394,10 +394,10 @@ The checks compare the software with stored results of an Intel processor, so th
 
 | Check | What it compares | Runs |
 |---|---|---|
-| `scfa_x87_soft_tests` | [`hard-cases.txt`](https://github.com/Draiget/scfa-re/blob/master/tests/x87_reference/hard-cases.txt): inputs closest to a rounding boundary and sums that cancel down to the last bit of `fpatan`'s register, with Intel's bits; special values; the routines without a transcendental instruction against the exact ones | with the simulation's other tests |
+| [`scfa_x87_soft_tests`](https://github.com/Draiget/scfa-re/blob/master/tests/x87_soft/X87SoftTests.cpp) | [`hard-cases.txt`](https://github.com/Draiget/scfa-re/blob/master/tests/x87_reference/hard-cases.txt): inputs closest to a rounding boundary and sums that cancel down to the last bit of `fpatan`'s register, with Intel's bits; special values; the routines without a transcendental instruction against the exact ones | with the simulation's other tests |
 | `scfa_x87_soft_digest --check tests/x87_reference/digests.txt` | Every set below with Intel's digests, one per block of inputs. It names each block that differs | [`x87-reference.yml`](https://github.com/Draiget/scfa-re/blob/master/.github/workflows/x87-reference.yml), or by hand |
-| `scfa_x87_workflow_tests` | The workflow with what it must do: [The workflow](#the-workflow) | at the start of that workflow, and with the build's other tests |
-| `scfa_x87_fast_tests` | The fast paths against the exact routines, each helper against exact integer arithmetic, and the entry points in `X87Math.cpp` | with the simulation's other tests |
+| [`scfa_x87_workflow_tests`](https://github.com/Draiget/scfa-re/blob/master/tests/x87_soft/X87WorkflowTests.cpp) | The workflow with what it must do: [The workflow](#the-workflow) | at the start of that workflow, and with the build's other tests |
+| [`scfa_x87_fast_tests`](https://github.com/Draiget/scfa-re/blob/master/tests/x87_soft/X87FastTests.cpp) | The fast paths against the exact routines, each helper against exact integer arithmetic, and the entry points in `X87Math.cpp` | with the simulation's other tests |
 | `x87_visible`, `x87_thinlto` | The fast paths against the exact routines where the compiler sees bodies and constants together | with the simulation's other tests |
 | `x87_compile_commands`, `x87_layers`, `x87_includes`, `x87_codegen_shape`, `x87_codegen_shape_thinlto` | How the software is compiled: [Compiler settings](#compiler-settings) | with those tests, and when the engine is built |
 | `scfa_x87_soft_calls_gate` | The software routines' object calls no math library | at each build of the engine in which that object changed |

@@ -278,6 +278,16 @@ namespace
     }
 
     /**
+     * GUARDED(sim-parity): a long takes four bytes in a file.
+     * - **Place:**
+     *   https://github.com/Draiget/scfa-re/blob/master/docs/platforms/data/types-and-layout.md#long-in-a-file
+     * - **Differs:** long has 8 bytes on 64-bit Linux, macOS and Android, 4 on Windows.
+     * - **Right:** 4 bytes, as the original game's files.
+     * - **Use:** ReadLong, ReadULong, WriteLong and WriteULong.
+     * - **Never:** as many bytes as sizeof(long) says.
+     * - **Test:** ScfaBinaryArchive.PrimitivesHaveTheirDocumentedBytes, ScfaBinaryArchive.PrimitivesReadBack
+     */
+    /**
      * Reads one unsigned long lane from the stream.
      */
     void ReadULong(

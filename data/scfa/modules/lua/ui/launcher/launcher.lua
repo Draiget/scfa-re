@@ -1964,7 +1964,10 @@ local function OwnGameTitle(status)
     return (status.login or '') ~= '' and FafTakesTitle(status.login) and status.login .. "'s game" or 'My game'
 end
 
-local function OpenHostDialog(launcher)
+--- `opts`: map (the folder of the map it opens on) and title (of the game, for this time), onHosted(map's name) once
+--- FAF was asked for the game.
+local function OpenHostDialog(launcher, opts)
+    opts = opts or {}
     local status = FafOnline_Status()
     local frameWidth, frameHeight = FrameUnits()
     local low = Theme.Low()
@@ -1975,8 +1978,7 @@ local function OpenHostDialog(launcher)
     -- 'own': a server this game starts on the player's own computer, listed on our master server (docs/servers/CLIENT_SERVER.md).
     local places = { { 'faf', T('On FAF P2P') } }
     -- 'steam': a FAF game whose players are linked over Steam where both have it, else directly as in 'faf'.
-    local steam = rawget(_G, 'FafOnline_SteamState') and FafOnline_SteamState() or 'off'
-    if steam == 'ready' or steam == 'starting' then
+    if launcher:CanHostOverSteam() then
         table.insert(places, { 'steam', T('On Steam') })
     end
     if canServer then
@@ -2090,7 +2092,9 @@ local function OpenHostDialog(launcher)
 
     local titleField = fixed.title
     local lastTitle = Prefs.GetFromCurrentProfile('scfa_host_title')
-    titleField.edit:SetText(lastTitle and FafTakesTitle(lastTitle) and lastTitle or OwnGameTitle(status))
+    local title = opts.title and FafTakesTitle(opts.title) and opts.title or
+        lastTitle and FafTakesTitle(lastTitle) and lastTitle or OwnGameTitle(status)
+    titleField.edit:SetText(title)
     titleField:Refresh()
     local passwordLabel, passwordField = fixed.passwordLabel, fixed.password
 
@@ -2311,6 +2315,9 @@ local function OpenHostDialog(launcher)
     local mapPlayers = Prefs.GetFromCurrentProfile('scfa_host_map_players') or 0
     local mapSize = Prefs.GetFromCurrentProfile('scfa_host_map_size') or 0
     local mapSort = Prefs.GetFromCurrentProfile('scfa_host_map_sort') or 'name'
+    if opts.map then
+        mapPlayers, mapSize = 0, 0 -- the filters of another time could leave the asked map out
+    end
     local kPlayerChoices = { { T('Any players'), 0 }, { T('%d players', 2), 2 }, { T('%d players', 4), 4 },
         { T('%d players', 6), 6 }, { T('%d players', 8), 8 }, { T('%d+ players', 10), 10 } }
     local kSizeChoices = { { T('Any size'), 0 }, { T('%d km', 5), 5 }, { T('%d km', 10), 10 }, { T('%d km', 20), 20 },
@@ -2353,6 +2360,12 @@ local function OpenHostDialog(launcher)
     table.sort(paths)
     local last = Prefs.GetFromCurrentProfile('scfa_host_map') or Prefs.GetFromCurrentProfile('LastScenario') or
         UIUtil.defaultScenario
+    last = not opts.map and last or nil -- no other map in place of an asked one that isn't listed
+    for _, path in opts.map and paths or {} do
+        if MapFolder(path) == string.lower(opts.map) then
+            last = path
+        end
+    end
     -- Each map's name, players and size from its scenario, read once per dialog (all of them: the filters need them).
     local names = {}
     local facts = {}
@@ -2502,7 +2515,9 @@ local function OpenHostDialog(launcher)
             errorText:SetText(T('FAF takes only Latin letters, digits and common signs in the title.'))
             return
         end
-        Prefs.SetToCurrentProfile('scfa_host_title', request.title)
+        if request.title ~= opts.title then
+            Prefs.SetToCurrentProfile('scfa_host_title', request.title)
+        end
         Prefs.SetToCurrentProfile('scfa_host_map', map.path)
         if where == 'room' then
             local spots = Facts(map.path).players
@@ -2564,8 +2579,11 @@ local function OpenHostDialog(launcher)
             errorText:SetText(EngineSays(why))
             return
         end
-        LOG('LAUNCHER: hosting ' .. request.map .. ' on ' .. request.mod)
+        LOG('LAUNCHER: hosting ' .. request.map .. ' on ' .. request.mod .. (request.steam and ' over Steam' or ''))
         Close()
+        if opts.onHosted then
+            opts.onHosted(NameOf(map.path))
+        end
         launcher:Refresh()
     end, 'primary', { width = 170 })
     host.Right:Set(function() return cancel.Left() - Scale(12) end)
@@ -2776,12 +2794,18 @@ function Launcher:SelectGame(key)
     end
 end
 
-function Launcher:OpenHostDialog()
+--- Whether a game can be hosted over Steam now: the game is signed in to the Steam client, or about to be.
+function Launcher:CanHostOverSteam()
+    local state = rawget(_G, 'FafOnline_SteamState') and FafOnline_SteamState() or 'off'
+    return state == 'ready' or state == 'starting'
+end
+
+function Launcher:OpenHostDialog(opts)
     if self.hostDialog then
         return
     end
     self.lastError = false
-    local ok, err = pcall(OpenHostDialog, self)
+    local ok, err = pcall(OpenHostDialog, self, opts)
     if not ok then
         WARN('LAUNCHER: the host dialog failed: ' .. tostring(err))
         if self.hostDialog then
@@ -3496,6 +3520,14 @@ function Launcher:Resume(status)
     end
     if status.lobby ~= 'signedin' or status.match == 'preparing' or status.match == 'running' then
         return
+    end
+    -- Steam connects some time after the game's start. It isn't waited for longer than this: FafOnline_Host then says
+    -- that it isn't there.
+    if resume.steam and not self:CanHostOverSteam() then
+        self.steamAwaited = self.steamAwaited or GetSystemTimeSeconds()
+        if GetSystemTimeSeconds() - self.steamAwaited < 20 then
+            return
+        end
     end
     if resume.source == 'server' then
         if not ServersAnswered(resume, status) then

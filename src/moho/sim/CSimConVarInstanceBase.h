@@ -78,6 +78,8 @@ namespace moho
       } else if constexpr (std::is_same_v<T, float>) {
         char* endPtr = nullptr;
         errno = 0;
+        // GUARDED(sim-parity):
+        // https://github.com/Draiget/scfa-re/blob/master/docs/platforms/data/text-and-numbers.md#text-that-becomes-a-number
         const float parsed = std::strtof(token.c_str(), &endPtr);
         if (endPtr == token.c_str() || (endPtr && *endPtr != '\0') || errno == ERANGE) {
           return false;

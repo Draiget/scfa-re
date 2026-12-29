@@ -58,6 +58,7 @@ add_executable(scfa_remote_tests EXCLUDE_FROM_ALL WireTests.cpp EffectHostingTes
     FirstTargetsTests.cpp
     GuessRouteTests.cpp
     BotTeamViewTests.cpp
+    ViewJobsTests.cpp
     ${CMAKE_SOURCE_DIR}/src/server/EffectOpEncoder.cpp ${CMAKE_SOURCE_DIR}/src/server/EffectOpRecorder.cpp
     ${CMAKE_SOURCE_DIR}/src/headless/StateDigest.cpp ${CMAKE_SOURCE_DIR}/src/headless/BotTeamView.cpp
     ${CMAKE_SOURCE_DIR}/src/headless/BotObsText.cpp)

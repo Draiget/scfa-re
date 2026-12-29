@@ -59,6 +59,16 @@ namespace fa
     return static_cast<std::size_t>(scrambled);
   }
 
+  /**
+   * GUARDED(sim-parity): a walk over a hash map visits the same items in the same order.
+   * - **Place:**
+   *   https://github.com/Draiget/scfa-re/blob/master/docs/platforms/order/containers-and-sorting.md#walk-of-a-hash-map
+   * - **Differs:** each C++ library has its own hash and its own number of buckets.
+   * - **Right:** the original game's library.
+   * - **Use:** fa::hash_map and fa::hash_set
+   * - **Never:** std::unordered_map where the simulation walks it.
+   * - **Test:** FaHashValue.IsTheParkMillerStep, FaHashValue.CompareHashesIntegersAndPointersWithTheSeed
+   */
   /** VC8's `_HASH_SEED`. */
   inline constexpr std::size_t hash_seed = 0xDEADBEEFu;
 
@@ -87,6 +97,17 @@ namespace fa
       : comp(pred)
     {}
 
+    /**
+     * GUARDED(sim-parity): a key gets the hash of a 32-bit long.
+     * - **Place:**
+     *   https://github.com/Draiget/scfa-re/blob/master/docs/platforms/data/types-and-layout.md#hash-of-a-whole-number
+     * - **Differs:** long has 64 bits on Linux, macOS and Android, so a whole number gets another hash there, and a
+     *   walk another order.
+     * - **Right:** the hash of 32 bits.
+     * - **Use:** a key whose own hash_value goes through std::int32_t, as SOCellPos.
+     * - **Never:** a whole number as the key of a map that the simulation walks.
+     * - **Gap:** https://github.com/Draiget/scfa-re/issues/1087
+     */
     /**
      * Hashes one key.
      */

@@ -581,6 +581,8 @@ int Sim::DamageUnit(
 
   CDamage damage(sim);
   damage.mMethod = CDamage_SINGLE_TARGET;
+  // GUARDED(sim-parity):
+  // https://github.com/Draiget/scfa-re/blob/master/docs/platforms/data/text-and-numbers.md#text-that-becomes-a-number
   damage.mAmount = platform::NanFromPc(static_cast<float>(std::atof(commandArgs->at(1).c_str())));
 
   // The instigator the CDamage constructor installed is unlinked again, so

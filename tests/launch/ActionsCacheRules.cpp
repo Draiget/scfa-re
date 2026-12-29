@@ -656,8 +656,8 @@ namespace
       if (text.contains("runs-on: windows")) {
         wanted.insert("tests/CMakeLists.txt"); // cmake/ScfaPosix.cmake has the tests of the other systems
       }
-      if (file.ends_with("/macos-vulkan.yml") || file.ends_with("/windows-commands.yml")) {
-        wanted.erase("docs/reference/SWITCHES.md"); // their few programs do without the step
+      if (file.ends_with("/windows-commands.yml")) {
+        wanted.erase("docs/reference/SWITCHES.md"); // its few programs do without the step
       }
       if (!text.contains("-DSCFA_LINUX_CLIENT=ON") && !file.ends_with("/android-client.yml")) {
         wanted.erase("docs/images/logo.png"); // the icon of these two clients

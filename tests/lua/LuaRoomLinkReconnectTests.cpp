@@ -95,6 +95,41 @@ TEST_F(
   )");
 }
 
+// The players' line names the way the game runs, and the chat tells when a link leaves Steam and when it is back.
+TEST_F(
+  LuaRoomLinkReconnect,
+  AGameOverSteamSaysSoAndTellsWhenALinkLeavesSteam
+)
+{
+  Run(R"(
+    function widgets.SetText(control, text) line = text end
+    function widgets.SetColor() end
+    players.pairs = function() return pairs({ players[2] }) end
+    function Look(path, connected)
+        chat, peer.path, peer.connected = nil, path, connected ~= false
+        view:RefreshNetwork({ PlayerOptions = players })
+        return line .. ' | ' .. tostring(chat)
+    end
+    view.networkNote, view.links.steam = {}, true
+  )");
+  EXPECT_EQ(Str("return Look('', false)"), "Steam  -  1 linking | nil");
+  EXPECT_EQ(Str("return Look('steam')"), "Steam  -  1 over Steam | nil");
+  EXPECT_EQ(Str("return Look('direct')"), "Steam  -  1 direct | Guest is linked directly now");
+  EXPECT_EQ(Str("return Look('steam')"), "Steam  -  1 over Steam | Guest is linked over Steam now");
+  // It is down for a moment on the way.
+  EXPECT_EQ(Str("return Look('', false)"), "Steam  -  1 linking | nil");
+  EXPECT_EQ(Str("return Look('direct')"), "Steam  -  1 direct | Guest is linked directly now");
+  EXPECT_EQ(Str("return Look('', false)"), "Steam  -  1 linking | nil");
+  EXPECT_EQ(Str("return Look('steam')"), "Steam  -  1 over Steam | Guest is linked over Steam now");
+  // Another player joins: the ordinary link is up before Steam's, which is no news.
+  Run("players[2], peer.id = {Human = true, OwnerID = 43, PlayerName = 'Late'}, '43'");
+  EXPECT_EQ(Str("return Look('', false)"), "Steam  -  1 linking | nil");
+  EXPECT_EQ(Str("return Look('direct')"), "Steam  -  1 direct | nil");
+  EXPECT_EQ(Str("return Look('steam')"), "Steam  -  1 over Steam | nil");
+  Run("players[2], peer.id = {Human = true, OwnerID = 42, PlayerName = 'Guest'}, '42' view.links.steam = false");
+  EXPECT_EQ(Str("return Look('direct')"), "P2P  -  1 direct | Guest is linked directly now");
+}
+
 // The seat can change hands while the menu is open, so the choice names the player too:
 // https://github.com/Draiget/scfa-re/issues/976
 TEST_F(

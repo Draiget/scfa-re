@@ -474,9 +474,9 @@ namespace
   bool net_StunCheck = true;
   moho::TConVar<bool> gTConVar_net_StunCheck(
     "net_StunCheck",
-    "1 (default): a server game hosted on this computer asks two public STUN servers (Google's and Cloudflare's) "
-    "which outside address it has, to list that address and to tell a second router or the provider's shared address "
-    "from a forwarded port; 0: not asked, the master server fills in the address. Read when hosting starts.",
+    "1 (default): a server game hosted on this computer asks public STUN servers (Google's, Cloudflare's and "
+    "ours) which outside address it has, to list that address and to tell a second router or the provider's shared "
+    "address from a forwarded port; 0: not asked, the master server fills in the address. Read when hosting starts.",
     &net_StunCheck
   );
   bool net_ServerPunch = true;
@@ -488,6 +488,8 @@ namespace
     "Hosting needs net_StunCheck 1 for it. Read when hosting or joining starts.",
     &net_ServerPunch
   );
+  // Google's doesn't answer in Russia, and one answer alone can't tell whether players get through: ours is the spare.
+  constexpr const char* kSpareStunServer = "faf-ru1.draiget.dev:3478";
   constexpr const char* kStunServers[] = {"stun.l.google.com:19302", "stun.cloudflare.com:3478"};
   std::chrono::steady_clock::time_point gHostedJoinSince;
 
@@ -4385,6 +4387,7 @@ namespace
     spec.portMapping = net_PortMapping;
     if (net_StunCheck) {
       spec.stunServers.assign(std::begin(kStunServers), std::end(kStunServers));
+      spec.spareStun = kSpareStunServer;
     }
     spec.meeting = net_ServerPunch;
     spec.log = [](const char* const line) {

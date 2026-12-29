@@ -210,6 +210,15 @@ static int luaV_strcmp(
   size_t rightRemaining = rs->len;
 
   for (;;) {
+    // GUARDED(sim-parity): scripts compare texts by the C locale.
+    // - **Place:**
+    //   https://github.com/Draiget/scfa-re/blob/master/docs/platforms/data/text-and-numbers.md#order-of-two-texts
+    // - **Differs:** strcoll follows the locale of the process, and each system has its own. Nothing in src sets one,
+    //   but a script could with os.setlocale.
+    // - **Right:** the order of the bytes, as in the C locale.
+    // - **Use:** the locale in which every program starts.
+    // - **Never:** setlocale, in the engine or in a script.
+    // - **Gap:** https://github.com/Draiget/scfa-re/issues/1087
     const int ordering = std::strcoll(left, right);
     if (ordering != 0) {
       return ordering;

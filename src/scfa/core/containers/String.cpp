@@ -496,6 +496,16 @@ int scfa::STR_CompareNoCase(
   return _stricmp(lhs, rhs);
 }
 
+/**
+ * GUARDED(sim-parity): the files of a folder come in one order.
+ * - **Place:**
+ *   https://github.com/Draiget/scfa-re/blob/master/docs/platforms/system/files-and-paths.md#order-of-a-folder
+ * - **Differs:** NTFS sorts them without regard to case, other file systems give them in any order.
+ * - **Right:** that of NTFS.
+ * - **Use:** scfa::STR_FileNameOrderLess on each list of files.
+ * - **Never:** a list of files as the system gives it.
+ * - **Test:** ScfaString.FileNameOrderIsCaseInsensitiveWithACaseTieBreak
+ */
 bool scfa::STR_FileNameOrderLess(
   const StrArg lhs,
   const StrArg rhs

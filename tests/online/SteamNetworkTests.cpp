@@ -58,6 +58,20 @@ namespace
     }
   };
 
+  // The first account from this one on whose port is free: the parts of this program run beside each other, each with
+  // accounts of its own.
+  std::unique_ptr<Networking> FreeAccount(
+    const std::uint64_t first
+  )
+  {
+    constexpr int kTries = 50;
+    std::unique_ptr<Networking> account;
+    for (int i = 0; i < kTries && (account == nullptr || !account->Bound()); ++i) {
+      account = std::make_unique<Networking>(static_cast<int>(first) + i);
+    }
+    return account;
+  }
+
   class SteamNetworkTest : public ::testing::Test
   {
   protected:
@@ -69,8 +83,10 @@ namespace
     }
 
     // Before the networks: they outlive every call into them.
-    Networking steamA{101};
-    Networking steamB{102};
+    std::unique_ptr<Networking> accountA = FreeAccount(101);
+    std::unique_ptr<Networking> accountB = FreeAccount(accountA->Account() - Networking::kFirstAccount + 1);
+    Networking& steamA = *accountA;
+    Networking& steamB = *accountB;
     Received atA;
     Received atB;
     SteamNetwork a;

@@ -75,6 +75,14 @@ namespace
     default: {
       fa::string value;
       item->SetValueCopy(&value);
+      // GUARDED(sim-parity): the simulation reads a number from a text with atof.
+      // - **Place:**
+      //   https://github.com/Draiget/scfa-re/blob/master/docs/platforms/data/text-and-numbers.md#text-that-becomes-a-number
+      // - **Differs:** the spellings of a NaN that a library knows, and the decimal point of its locale.
+      // - **Right:** what Windows reads in the C locale.
+      // - **Use:** lua::ParseNumberLikeWindowsCrt
+      // - **Never:** std::atof or std::strtof in one more place.
+      // - **Gap:** https://github.com/Draiget/scfa-re/issues/1087
       return platform::NanFromPc(static_cast<float>(std::atof(value.c_str())));
     }
     }
@@ -158,6 +166,16 @@ namespace
     return static_cast<int>(SumStatCategory(item, category));
   }
 
+  /**
+   * GUARDED(sim-parity): a map with pointers as keys is walked in an order that no address decides.
+   * - **Place:**
+   *   https://github.com/Draiget/scfa-re/blob/master/docs/platforms/order/containers-and-sorting.md#pointers-as-keys-of-a-map
+   * - **Differs:** each system's memory gives other addresses.
+   * - **Right:** the order of the blueprints' numbers.
+   * - **Use:** a copy sorted by the number, as here.
+   * - **Never:** a walk over a std::map or fa::set of pointers whose order can be seen.
+   * - **Gap:** https://github.com/Draiget/scfa-re/issues/1087
+   */
   /**
    * Added in our engine implementation: the map is keyed on blueprint pointers, so it walks in heap-address order,
    * which is not the same on Linux and Windows (or between allocators).

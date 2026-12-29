@@ -128,6 +128,8 @@ int Sim::AddImpulse(
     return 0;
   }
 
+  // GUARDED(sim-parity):
+  // https://github.com/Draiget/scfa-re/blob/master/docs/platforms/data/text-and-numbers.md#text-that-becomes-a-number
   const moho::math::Vector3f impulse{
     platform::NanFromPc(static_cast<float>(std::atof(commandArgs->at(1).c_str()))),
     platform::NanFromPc(static_cast<float>(std::atof(commandArgs->at(2).c_str()))),
@@ -411,6 +413,8 @@ int Sim::AddLightParticle(
         continue;
       }
 
+      // GUARDED(sim-parity):
+      // https://github.com/Draiget/scfa-re/blob/master/docs/platforms/data/text-and-numbers.md#text-that-becomes-a-number
       if (key == "lifetime") {
         lifetime = platform::NanFromPc(static_cast<float>(std::atof(value->c_str())));
       } else if (key == "size") {

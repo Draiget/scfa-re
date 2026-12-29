@@ -109,7 +109,7 @@ Each row reads the same way: what the game reaches, and behind the slash what it
 | **Data** | what the server sends you each second | |
 | **Steps in hand** | steps of the game that this computer may compute at once, because the orders of all players are here. In a game on a server: steps between the newest one that came and the one on your screen, and how many the game wants to keep | none left: the next late packet stops the game |
 | **Waits** | how often the game had to wait for somebody since the panel was opened, and for how long in all; during a wait for whom | |
-| a player's name | the ping to this player, the worst first, at most eight; behind it the packets lost, and "relay" when the packets go by way of a relay server. The line under it: how many steps that computer is behind yours, and the packets sent to it again | the colour is that of the worse of ping and loss |
+| a player's name | the ping to this player, the worst first, at most eight; behind it the packets lost, and "relay" when the packets go by way of a relay server, or "Steam" when they go over Steam. The line under it: how many steps that computer is behind yours, and the packets sent to it again | the colour is that of the worse of ping and loss |
 
 Only in a game on a server:
 

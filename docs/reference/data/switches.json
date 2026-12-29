@@ -515,7 +515,7 @@
    "default": "-1",
    "startup": "`/con`",
    "applies": "when a pool starts its threads",
-   "text": "Debug only: every worker pool acts as if the system refused each thread past this many; 0 refuses all of them. A pool that gets fewer threads than it asked for goes on with those it has, writes a warning to the log and asks again when its own setting changes, or after its threads made room for one the game can't do without. Results are identical with any value"
+   "text": "Debug only: every worker pool acts as if the system refused each thread past this many; 0 refuses all of them, and also the threads that read the game rules and resources ahead, encode a map's normal map, move the keyframe files, send the live replay and serve a server's observers (such a server then ends at its start). A pool that gets fewer threads than it asked for goes on with those it has, writes a warning to the log and asks again when its own setting changes, or after its threads made room for one the game can't do without. Results are identical with any value"
   },
   {
    "names": [
@@ -7037,7 +7037,7 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "next UI pass",
-   "text": "A bitmap showing a picture the interface drew from one of the design's SVG files (`ScfaUi_Svg` with one file layer) draws that file from the vector pack (`/scfa/vec/scfa-vec.bin`) on the GPU, at any size and scale, instead of the texture drawn on the CPU; a picture the interface's Lua writes as SVG (panel frames, pings, glass) is compiled when it is made and drawn the same way. What the vector format can't hold (a kept aspect ratio that doesn't fit, gradients over 4 stops, nested clips) stays a texture. A picture drawn this way gets its texture's pixels only when something reads them (a tinted or tiled bitmap, an alpha hit test, the GPU text pass off), so most are never drawn on the CPU; when one is, it is drawn from the same vector form with the GPU's arithmetic. 0 shows the textures, drawn when Lua asks for them",
+   "text": "A bitmap showing a picture the interface drew from one of the design's SVG files (`ScfaUi_Svg` with one file layer) draws that file on the GPU, at any size and scale, instead of the texture drawn on the CPU; the files (`data/scfa/svg`) are compiled when the look first shows one of a faction; a picture the interface's Lua writes as SVG (panel frames, pings, glass) is compiled when it is made and drawn the same way. What the vector format can't hold (a kept aspect ratio that doesn't fit, gradients over 4 stops, nested clips) stays a texture. A picture drawn this way gets its texture's pixels only when something reads them (a tinted or tiled bitmap, an alpha hit test, the GPU text pass off), so most are never drawn on the CPU; when one is, it is drawn from the same vector form with the GPU's arithmetic. 0 shows the textures, drawn when Lua asks for them",
    "group": "Interface drawing"
   },
   {
@@ -10011,7 +10011,7 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "next hosted game",
-   "text": "1: a server game hosted on this PC asks two public STUN servers (`stun.l.google.com:19302`, `stun.cloudflare.com:3478`) for its outside address, lists that address and tells a second router or a carrier-grade NAT from a forwarded port; 0: no STUN request, the master fills in the address (#802)"
+   "text": "1: a server game hosted on this PC asks public STUN servers (`stun.l.google.com:19302`, `stun.cloudflare.com:3478`, and ours, `faf-ru1.draiget.dev:3478`, whose answer counts only when fewer than two others answer) for its outside address, lists that address and tells a second router or a carrier-grade NAT from a forwarded port; 0: no STUN request, the master fills in the address (#802)"
   },
   {
    "names": [

@@ -11,6 +11,9 @@ local Bitmap = import('/lua/maui/bitmap.lua').Bitmap
 local Group = import('/lua/maui/group.lua').Group
 local Edit = import('/lua/maui/edit.lua').Edit
 local Icons = import('/scfa/modules/lua/ui/launcher/icons.lua').Icons
+if rawget(_G, 'ScfaUi_SetIcons') then
+    ScfaUi_SetIcons(Icons) -- for the pictures that the GPU draws (Bitmap:SetPicture)
+end
 local Lang = import('/scfa/modules/lua/ui/launcher/lang.lua')
 local Look = import('/scfa/modules/lua/ui/launcher/look.lua')
 
@@ -416,9 +419,8 @@ function Logo(parent, width, color)
     return logo
 end
 
--- The project's logo (docs/images/logo.png), made into textures by tools/ui-textures/build.py and shipped in
--- scfa-ui.nx2, smallest first.
-local kLogoSizes = { 32, 64, 128 }
+-- The project's logo (docs/images/logo.png), shipped in scfa-ui.nx2.
+local kLogoFile = '/scfa/textures/ui/launcher/logo.png'
 
 -- Drawn instead when a build has no scfa-ui.nx2: a hexagon in three pieces (its roof, and two lower walls with gaps
 -- between) around a shield (a roof over a hollow V), filled shapes on a 110 x 100 grid, traced from the logo.
@@ -428,20 +430,18 @@ local kEmblem = '<polygon fill="currentColor" stroke="none" points="55,5 100,31 
     '<polygon fill="currentColor" stroke="none" points="55,34 76,46 76,50 62,50 55,46 48,50 34,50 34,46"/>' ..
     '<polygon fill="currentColor" stroke="none" points="36,52 48,52 55,59 62,52 74,52 55,74"/>'
 
---- The project's logo, `size` units square, from the smallest texture at least as wide as it shows (so it is only
---- ever scaled down); the traced emblem in `color` when the textures aren't there.
+--- The project's logo, `size` units square, or the traced emblem in `color` when its file isn't there.
 function Emblem(parent, size, color)
     local px = Scale(size)
     local emblem = Bitmap(parent)
     emblem:DisableHitTest()
     local path = nil
-    for _, logoSize in kLogoSizes do
-        path = '/scfa/textures/ui/launcher/logo_' .. logoSize .. '.dds'
-        if logoSize >= px then
-            break
-        end
-    end
-    if not DiskGetFileInfo(path) then
+    if rawget(_G, 'ScfaUi_Svg') and DiskGetFileInfo(kLogoFile) then
+        -- one pixel larger on each side, the picture's border; the number behind the name is the size it is scaled to
+        path = ScfaUi_Svg(px + 2, px + 2, { { inset = 1, svg = string.format(
+            '<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d"><image href="%s#%d" width="%d" height="%d"/></svg>',
+            px, px, kLogoFile, px, px, px) } }, px, px)
+    else
         path = rawget(_G, 'ScfaUi_Icon') and ScfaUi_Icon(kEmblem, px, color or Colors.accent, 1, 110) or nil
     end
     Picture(emblem, path, px, color or Colors.accent)

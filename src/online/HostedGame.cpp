@@ -352,7 +352,11 @@ namespace scfa::online
     // need 9 s.
     const auto deadline = Clock::now() + std::chrono::seconds(10);
     // The STUN check runs from a port of its own while the router answers: the server's port is the server's.
-    mStun = RunStunCheck(mSpec.stunServers, std::chrono::milliseconds(2500), &mStop);
+    std::vector<std::string> servers = mSpec.stunServers;
+    if (!servers.empty() && !mSpec.spareStun.empty()) {
+      servers.push_back(mSpec.spareStun);
+    }
+    mStun = RunStunCheck(servers, std::chrono::milliseconds(2500), &mStop);
     for (const SStunAnswer& answer : mStun) {
       Log(
         "STUN " + answer.server + ": " +
@@ -360,6 +364,7 @@ namespace scfa::online
                          : answer.error)
       );
     }
+    mStun = WithoutUnneededSpare(std::move(mStun), mSpec.spareStun);
     SPortMappingResult mapping;
     if (mMapping) {
       while (!mStop.load() && Clock::now() < deadline) {

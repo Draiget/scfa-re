@@ -310,7 +310,7 @@ Each switch with the first sentence of its row. The whole row, with its measurem
 | `ren_UiShapeStripCache` | A filled vector box too large for the raster cache (in game, the Options window's 900x640 layers and the bottom bar's 1422-pixel-wide ones) keeps its four border strips there, each drawn once as a piece of its own, and ...<br><sub>Default: 1 · At start: `/con` · Applies: next draw</sub> |
 | `ren_UiSlimShader` | Interface draws in which no vector shape or picture is worked out directly (text, images and the raster cache) use a pixel shader without that code, which needs fewer registers, and draws that work out shapes but no ...<br><sub>Default: 1 · At start: `/con` · Applies: next draw</sub> |
 | `ren_UiStreamBuffers` | Direct3D 12, Vulkan and Direct3D 11.1: the interface's quads and shapes live in memory the CPU writes and the GPU reads in place, each draw's written into a ring the GPU has finished with, so no copy and barrier come ...<br><sub>Default: 1 · At start: `/con`, then a renderer restart · Applies: when the renderer starts</sub> |
-| `ren_UiSvgPictures` | A bitmap showing a picture the interface drew from one of the design's SVG files (`ScfaUi_Svg` with one file layer) draws that file from the vector pack (`/scfa/vec/scfa-vec.bin`) on the GPU, at any size and scale, ...<br><sub>Default: 1 · At start: `/con` · Applies: next UI pass</sub> |
+| `ren_UiSvgPictures` | A bitmap showing a picture the interface drew from one of the design's SVG files (`ScfaUi_Svg` with one file layer) draws that file on the GPU, at any size and scale, instead of the texture drawn on the CPU<br><sub>Default: 1 · At start: `/con` · Applies: next UI pass</sub> |
 
 ## Renderer and graphics card
 

@@ -36,6 +36,17 @@ namespace lua
   inline constexpr std::uintptr_t gArenaBias = 0;
 #endif
 
+  /**
+   * GUARDED(sim-parity): an object of a script has the same 32 bits on each system.
+   * - **Place:**
+   *   https://github.com/Draiget/scfa-re/blob/master/docs/platforms/order/containers-and-sorting.md#pointers-as-keys-of-a-script
+   * - **Differs:** macOS maps nothing below 4 GB, so an address there is another number, and a table with objects as
+   *   keys would have another order.
+   * - **Right:** the bits of the other systems.
+   * - **Use:** lua::PointerBits, lua::PointerFromBits
+   * - **Never:** a cast of the pointer.
+   * - **Gap:** https://github.com/Draiget/scfa-re/issues/1087
+   */
   [[nodiscard]] inline std::uint32_t PointerBits(
     const void* const pointer
   ) noexcept

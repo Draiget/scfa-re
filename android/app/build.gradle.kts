@@ -117,7 +117,7 @@ dependencies {
 }
 
 val scfaNativeFiles = listOf("libscfa_client.so", "libdxcompiler.so", "libscfa_import.so")
-val scfaEngineFiles = listOf("scfa", "scfa-lua.nx2")
+val scfaEngineFiles = listOf("scfa", "scfa-lua.nx2", "scfa-ui.nx2")
 
 fun requireBuilt(files: List<String>) {
     for (name in files) {
@@ -152,9 +152,7 @@ val stageScfaAssets by tasks.registering(Sync::class) {
     into(layout.buildDirectory.dir("scfaAssets/engine"))
     from(scfaBuildDir.resolve("scfa")) { into("scfa") }
     from(scfaBuildDir.resolve("scfa-lua.nx2"))
-    // The remastered interface's textures and the launcher's Exo 2 faces (cmake/ScfaUiTextures.cmake), which the app
-    // draws its interface with; the engine's build makes the archive when it can, and without it the app still runs.
-    from(scfaBuildDir) { include("scfa-ui.nx2") }
+    from(scfaBuildDir.resolve("scfa-ui.nx2")) // the interface's typeface and logo (cmake/ScfaUiArchive.cmake)
     doFirst { requireBuilt(scfaEngineFiles) }
 }
 

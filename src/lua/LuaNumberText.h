@@ -27,6 +27,15 @@
 
 namespace lua
 {
+  /**
+   * GUARDED(sim-parity): a NaN reads and prints as on Windows.
+   * - **Place:** https://github.com/Draiget/scfa-re/blob/master/docs/platforms/data/text-and-numbers.md#nan-in-a-text
+   * - **Differs:** Windows writes -nan(ind) where Linux writes -nan, and reads more spellings.
+   * - **Right:** Windows' text and value.
+   * - **Use:** lua::FormatNumberLikeWindowsCrt, lua::ParseNumberLikeWindowsCrt
+   * - **Never:** snprintf with %g, or strtod, for a number of a script.
+   * - **Test:** LuaNanSign.TextAndBytesOfANumberAreThoseOfAPc
+   */
   /// snprintf(out, capacity, form, value) for one floating conversion, with Windows' NaN text.
   inline int FormatNumberLikeWindowsCrt(
     char* const out,

@@ -160,8 +160,8 @@ function(scfa_release_has folder)
   endforeach()
 endfunction()
 
-# Ends the script when the package in <folder> lacks <archive>, the interface's textures, or that lacks a file of the
-# typeface: the interface then shows another one and says nothing.
+# Ends the script when the package in <folder> lacks <archive>, what the interface takes as files, or that lacks a file
+# of the typeface: the interface then shows another one and says nothing.
 function(scfa_release_has_typeface folder archive)
   scfa_release_has("${folder}" "${archive}")
   if(SCFA_DRY_RUN)

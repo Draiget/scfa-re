@@ -96,6 +96,8 @@ namespace moho
       return r[3];
     }
 
+// GUARDED(sim-parity):
+// https://github.com/Draiget/scfa-re/blob/master/docs/platforms/math/simd.md#intrinsics-beside-the-owner
 #if MOHO_USE_SSE2
     /** Compile-time splat: Lane is template immediate for _mm_shuffle_ps. */
     template <int Lane>

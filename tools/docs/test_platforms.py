@@ -1,0 +1,261 @@
+"""Tests for platforms.py: the marks of platform differences, their pages, and the count of unmarked branches."""
+
+import json
+import unittest
+
+import platforms
+
+PLACE = platforms.ADDRESS + "math/nan-and-zero.md#minus"
+MARK = (
+    """/**
+ * Text before it.
+ *
+ * GUARDED(sim-parity): a minus beside a product keeps
+ *   its sign.
+ * - **Place:**
+ *   %s
+ * - **Differs:** ARM64 turns it, x86 | x64 does not.
+ * - **Right:** the sign of __x86__.
+ * - **Use:** Minus<float>(a) * b
+ * - **Never:** `-a * b`
+ * - **Test:** Sign.MinusKeepsIt, and cmake/Check.cmake at each link
+ *
+ * Text behind it.
+ */
+"""
+    % PLACE
+)
+STANDARD = "# A class\n\n- **Use:** x\n- **Never:** x\n- **Why:** x\n- **Check:** x\n"
+ANDROID = "build/android-x64-release/scfa_sign_tests\nbin/scfa_sign_tests --all\nbin/scfa_sign_tests_more\n"
+
+
+def tree(**changes):
+    """A checkout in memory without a fault; `changes` gives files by a short name."""
+    texts = {
+        platforms.SIM_PATHS: "const SIM_PATHS = [\n  /^src\\/moho\\/(sim|unit)\\//,\n  /^src\\/lua\\//,\n];",
+        platforms.SIM_SOURCES: 'set(_scfa_client_only_patterns\n  # "Drawing (all of it)".\n  "^moho/render/"\n  '
+        '"^moho/task/(Window|Bar)\\\\.cpp$")\n\nset(_scfa_sim_patterns\n  "^moho/render/Decal\\\\.cpp$")\n\n',
+        "src/platform/Sign.h": MARK,
+        "src/moho/sim/A.cpp": "#if SCFA_ARCH_X64\n#elif SCFA_ARCH_ARM64\n#endif\n",
+        "tests/sign/SignTests.cpp": "TEST(\n  Sign,\n  MinusKeepsIt\n)\n{}\nTEST(Sign, FastIsEqual) {}\n",
+        "tests/sign/CMakeLists.txt": "add_executable(scfa_sign_tests\n  # Two (or more) files.\n  SignTests.cpp)\n",
+        "cmake/Check.cmake": "",
+        ".github/workflows/android-sim.yml": ANDROID,
+        platforms.COUNTS: json.dumps({"branches": {"src/moho/sim/A.cpp": 2}}),
+        platforms.MAP: "# The map\n",
+        **{platforms.FOLDER + name + ".md": STANDARD for name in platforms.CLASSES},
+    }
+    names = {"owner": "src/platform/Sign.h", "sim": "src/moho/sim/A.cpp", "more": "src/moho/unit/B.cpp"}
+    texts.update({names.get(name, name): text for name, text in changes.items()})
+    return texts
+
+
+class Marks(unittest.TestCase):
+    def test_a_mark_is_read_whole_and_ends_where_its_comment_goes_on(self):
+        (mark,) = platforms.marks_of(MARK)
+        self.assertEqual(mark.sentence, "a minus beside a product keeps its sign.")
+        self.assertEqual(mark.place, ("math/nan-and-zero", "minus"))
+        self.assertEqual(mark.fields["Test"], "Sign.MinusKeepsIt, and cmake/Check.cmake at each link")
+
+    def test_line_comments_and_cmake_have_the_same_form(self):
+        for prefix in ("// ", "  # "):
+            lines = [line[3:] for line in MARK.split("\n")[3:12]]
+            (mark,) = platforms.marks_of("\n".join(prefix + line for line in lines) + "\ncode();\n")
+            self.assertEqual(mark.place, ("math/nan-and-zero", "minus"))
+            self.assertEqual(sorted(mark.fields), ["Differs", "Never", "Place", "Right", "Test", "Use"])
+
+    def test_a_mark_of_another_rule_stays_out(self):
+        self.assertEqual(
+            platforms.marks_of("// GUARDED(sim-parity): a margin.\n//   Why: x\n// GUARDED(speed): y\n"), []
+        )
+
+    def test_a_whole_checkout_has_no_fault(self):
+        self.assertEqual(platforms.problems(tree()), [])
+
+
+class Faults(unittest.TestCase):
+    def found(self, words, **changes):
+        found = platforms.problems(tree(**changes))
+        self.assertTrue(any(words in text for text in found), found)
+
+    def test_a_field_that_is_missing_or_unknown(self):
+        self.found("has no **Right:**", owner=MARK.replace("**Right:** the sign of __x86__.", "**Right:**"))
+        self.found("no field **Because:**", owner=MARK.replace("**Never:**", "**Because:**"))
+        self.found("has no **Never:**", owner=MARK.replace("**Never:**", "**Because:**"))
+
+    def test_a_place_that_is_no_class(self):
+        self.found("Place is not", owner=MARK.replace("math/nan-and-zero.md", "math/other.md"))
+        self.found("Place is not", owner=MARK.replace(PLACE, "math/nan-and-zero.md#minus"))
+        self.found("Place is not", more="// GUARDED(platform): something differs.\n")
+        self.found("Place is not", more=MARK.replace("- **Place:**\n *   " + PLACE, "nothing more."))
+        self.found("Place is not", more="// GUARDED(sim-parity): https://example.org/x.md#y\n")
+
+    def test_a_second_owner(self):
+        self.found("has its owner in src/", more=MARK)
+
+    def test_a_test_or_a_check_that_is_gone(self):
+        self.found("there is no test Sign.Other", owner=MARK.replace("MinusKeepsIt", "Other"))
+        self.found("there is no file cmake/Gone.cmake", owner=MARK.replace("Check.cmake", "Gone.cmake"))
+        self.found("names no test", owner=MARK.replace("Sign.MinusKeepsIt, and cmake/Check.cmake at each link", "yes"))
+        self.found("there is no test Sign.Gone", more="// GUARDED(sim-parity): equal results, shown by Sign.Gone\n")
+
+    def test_neither_a_test_nor_a_gap_or_a_gap_without_an_issue(self):
+        self.found("needs a **Test:**", owner=MARK.replace("**Test:**", "**Never:**"))
+        self.found("not the address of an issue", owner=MARK.replace("**Test:** ", "**Gap:** later, "))
+
+    def test_an_address_that_nobody_owns(self):
+        self.found("no mark owns", more="// GUARDED(sim-parity): " + PLACE.replace("#minus", "#plus") + "\n")
+
+    def test_a_page_without_its_standard(self):
+        page = platforms.FOLDER + "math/simd.md"
+        self.found(page + ": its standard does not say **Never:**", **{page: STANDARD.replace("**Never:**", "")})
+
+
+class Branches(unittest.TestCase):
+    def found(self, **changes):
+        return platforms.problems(tree(**changes))
+
+    def test_a_new_branch_is_refused_in_the_simulation_alone(self):
+        (text,) = self.found(more="\n#ifdef _WIN32\n#endif\n")
+        self.assertIn("src/moho/unit/B.cpp: 1 branches for a platform have no mark, and 0 are known. Lines 2.", text)
+        self.assertEqual(self.found(**{"src/moho/render/C.cpp": "#ifdef _WIN32\n#endif\n"}), [])
+        self.assertEqual(self.found(more="#if defined(DEBUG)\n#endif\n"), [])
+
+    def test_code_of_the_simulation_outside_of_those_folders_counts(self):
+        branch = "#ifdef _WIN32\n#endif\n"
+        for name in ("task/Thread.cpp", "task/Thread.h", "render/Decal.cpp"):
+            self.assertEqual(len(self.found(**{"src/moho/" + name: branch})), 1, name)
+        for name in ("src/moho/task/Window.cpp", "src/moho/task/Bar.h", "src/platform/Any.cpp", "src/server/Room.cpp"):
+            self.assertEqual(self.found(**{name: branch}), [], name)
+
+    def test_one_more_in_a_file_that_has_some_is_refused(self):
+        (text,) = self.found(sim="#if SCFA_ARCH_X64\n#elif SCFA_ARCH_ARM64\n#endif\n#if SCFA_PLATFORM_LINUX\n#endif\n")
+        self.assertIn("3 branches", text)
+
+    def test_each_form_of_a_mark_stands_for_the_branch_behind_it(self):
+        branch = "#if SCFA_ARCH_X64\n" + "a();\n" * 30 + "#elif SCFA_ARCH_ARM64\n#endif\n"
+        for mark in (PLACE, "equal results, shown by Sign.FastIsEqual"):
+            self.assertEqual(self.found(more="// GUARDED(sim-parity): " + mark + "\n" + branch), [])
+        self.assertEqual(len(self.found(more="// GUARDED(speed): fast.\n" + branch)), 1)
+
+    def test_a_mark_stands_for_what_begins_behind_it_and_no_more(self):
+        mark, branch = "// GUARDED(sim-parity): " + PLACE + "\n", "#if SCFA_ARCH_X64\n#endif\n"
+        for covered in (
+            mark + "void F()\n{\n  a();\n" + branch + "}\n",
+            "void F()\n{\n  " + mark + "  a();\n" + branch + "}\n",
+            mark + "\n#if DEBUG\n" + branch + "#endif\n",
+            "#if SCFA_ARCH_X64\n" + mark + "a();\n#else\n#endif\n",
+        ):
+            self.assertEqual(self.found(more=covered), [], covered)
+        for behind in (
+            mark + branch + branch,
+            mark + "void F()\n{\n}\n" + branch,
+            "void F()\n{\n  " + mark + "  a();\n}\n" + branch,
+        ):
+            self.assertEqual(len(self.found(more=behind)), 1, behind)
+
+    def test_a_count_falls_and_never_rises(self):
+        def counts(texts):
+            return json.loads(platforms.pages(texts)[platforms.COUNTS])["branches"]
+
+        self.assertEqual(counts(tree(sim="#if SCFA_ARCH_X64\n#endif\n")), {"src/moho/sim/A.cpp": 1})
+        self.assertEqual(counts(tree(sim="")), {})
+        self.assertEqual(counts(tree(sim="#if SCFA_ARCH_X64\n#endif\n" * 3)), {"src/moho/sim/A.cpp": 2})
+        self.assertEqual(counts(tree(more="#ifdef _WIN32\n#endif\n")), {"src/moho/sim/A.cpp": 2})
+
+    def test_a_count_raised_or_deleted_by_hand_is_found_in_the_commit_before(self):
+        before, two = tree().get, "#if SCFA_ARCH_X64\n#elif SCFA_ARCH_ARM64\n#endif\n"
+        by_hand = {platforms.COUNTS: json.dumps({"branches": {"src/moho/sim/A.cpp": 3, "src/moho/unit/B.cpp": 2}})}
+        raised = tree(sim=two + "#ifdef _WIN32\n#endif\n", more=two, **by_hand)
+        self.assertEqual(platforms.problems(raised), [])
+        first, second = platforms.raised(raised, before)
+        self.assertIn("src/moho/sim/A.cpp: 3 branches for a platform have no mark, and the commit before has 2", first)
+        self.assertIn(
+            "src/moho/unit/B.cpp: 2 branches for a platform have no mark, and the commit before has 0", second
+        )
+        del raised[platforms.COUNTS]
+        self.assertEqual(len(platforms.raised(raised, before)), 2)
+
+    def test_what_the_commit_before_had_is_not_raised(self):
+        before = tree()
+        self.assertEqual(platforms.raised(before, before.get), [])
+        moved = tree(**{"src/moho/unit/A.cpp": before["src/moho/sim/A.cpp"]})
+        del moved["src/moho/sim/A.cpp"]
+        self.assertEqual(platforms.raised(moved, before.get), [])
+        # A folder that this program did not look at then.
+        before["src/moho/task/T.cpp"] = "#ifdef _WIN32\n#endif\n"
+        self.assertEqual(platforms.raised(before, before.get), [])
+        self.assertEqual(platforms.raised(tree(), {}.get), [])
+
+    def test_a_file_that_moved_keeps_its_count(self):
+        texts = tree(**{"src/moho/unit/A.cpp": tree()["src/moho/sim/A.cpp"]})
+        del texts["src/moho/sim/A.cpp"]
+        self.assertEqual(platforms.problems(texts), [])
+
+
+class Pages(unittest.TestCase):
+    def page(self, **changes):
+        return platforms.pages(tree(**changes))[platforms.FOLDER + "math/nan-and-zero.md"]
+
+    def test_a_place_has_its_row_its_test_and_the_systems_that_ran_it(self):
+        page = self.page(more="// GUARDED(sim-parity): " + PLACE + "\n")
+        self.assertTrue(page.startswith(STANDARD))
+        self.assertIn("### Minus\n\nA minus beside a product keeps its sign.\n", page)
+        self.assertIn(
+            "| **Place** | [`Sign.h`](../../../src/platform/Sign.h), [`B.cpp`](../../../src/moho/unit/B.cpp) |", page
+        )
+        self.assertIn(
+            "| **Test** | [`Sign.MinusKeepsIt`](../../../tests/sign/SignTests.cpp), and "
+            "[`Check.cmake`](../../../cmake/Check.cmake) at each link. GitHub runs it on Linux x64, Android x64, "
+            "ARM64 with Android's C library |",
+            page,
+        )
+        self.assertIn("## Gaps\n\nNone known.\n", page)
+
+    def test_each_test_has_its_own_systems(self):
+        page = self.page(
+            owner=MARK.replace("Sign.MinusKeepsIt,", "Sign.MinusKeepsIt, Fast.IsEqual, Lost.IsNowhere"),
+            **{
+                "tests/fast/FastTests.cpp": "TEST(Fast, IsEqual) {}\n",
+                "tests/fast/LostTests.cpp": "TEST(Lost, IsNowhere) {}\n",
+                "tests/CMakeLists.txt": "add_executable(scfa_fast_tests fast/FastTests.cpp)\n",
+                ".github/workflows/macos-vulkan.yml": "run: make --target scfa_a_tests scfa_fast_tests\n",
+            },
+        )
+        self.assertIn(
+            "GitHub runs `Sign.MinusKeepsIt` on Linux x64, Android x64, ARM64 with Android's C library; `Fast.IsEqual` "
+            "on macOS ARM64; `Lost.IsNowhere` on no system |",
+            page,
+        )
+
+    def test_code_in_a_comment_is_shown_as_it_stands(self):
+        page = self.page()
+        self.assertIn("| **Use** | Minus&lt;float>(a) \\* b |", page)
+        self.assertIn("| **Never** | `-a * b` |", page)
+        self.assertIn("x86 \\| x64", page)
+        self.assertIn("\\_\\_x86\\_\\_", page)
+
+    def test_a_gap_stands_apart_with_its_issue(self):
+        issue = "https://github.com/Draiget/scfa-re/issues/7"
+        page = self.page(
+            owner=MARK.replace("**Test:** Sign.MinusKeepsIt, and cmake/Check.cmake at each link", "**Gap:** " + issue)
+        )
+        self.assertIn("## Places\n\nNone yet.\n", page)
+        self.assertIn("| **Gap** | [#7](%s) |" % issue, page.split("## Gaps")[1])
+
+    def test_the_map_counts_places_gaps_and_branches(self):
+        made = platforms.pages(tree())[platforms.MAP]
+        self.assertIn("| Math | [A class](math/nan-and-zero.md) | 1 | 0 |", made)
+        self.assertIn("| `src/moho/sim` | 2 |", made)
+        self.assertIn("The marks name 1 tests.", made)
+        self.assertIn("| Linux x64 | 1 |", made)
+        self.assertIn("| macOS ARM64 | 0 |", made)
+
+    def test_what_is_written_stays_the_same_when_written_again(self):
+        texts = tree()
+        texts.update(platforms.pages(texts))
+        self.assertEqual({name: texts[name] for name in platforms.pages(texts)}, platforms.pages(texts))
+
+
+if __name__ == "__main__":
+    unittest.main()

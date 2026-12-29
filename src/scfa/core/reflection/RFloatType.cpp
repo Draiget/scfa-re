@@ -20,6 +20,8 @@ extern "C" double __cdecl EngineAtofForward(
   const char* text
 )
 {
+  // GUARDED(sim-parity):
+  // https://github.com/Draiget/scfa-re/blob/master/docs/platforms/data/text-and-numbers.md#text-that-becomes-a-number
   return std::atof(text != nullptr ? text : "0");
 }
 
