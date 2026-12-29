@@ -278,6 +278,9 @@ local function Paint(dialog, clients)
                 c.Fit(c.Text(list, x + 54, y + 50, Waiting.StageText(client, dialog.StageAge(index, client), LangUI.T, Clock), 14,
                     silent and 'ffff8a7c' or Argb(T.glow), true), room - 54)
             else
+                if client.rejoinStage then
+                    dialog.StageAge(index, client) -- 'lost' is a step for the log too
+                end
                 c.Fit(c.Text(list, x + 54, y + 50, LangUI.T('No contact for %s', Clock(client.quiet / 1000)), 14, 'ffff8a7c', true), 144)
                 -- the votes stand beside it once there are any, else the Eject button
                 local what = client.awaySeconds and (left > 0 and LangUI.T('waits %s more', Clock(left)) or LangUI.T('the wait is over')) or

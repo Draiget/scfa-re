@@ -99,10 +99,26 @@ local function Away()
     screen = false
 end
 
+local said = false
+
+--- One line in the log for each step the player is shown, on this panel or the loading screen.
+local function Say(stage)
+    if said ~= stage then
+        said = stage
+        LOG('REJOIN: screen says ' .. stage .. ' (updated visuals)')
+    end
+end
+
 --- `stage` is 'connecting', 'transfer', 'loading' or 'catchingUp' ('spectating': a live game's replay that hasn't begun
 --- yet), with `progress` 0 to 1 or negative when there is no measure; '' takes the screen away.
 function Update(stage, progress)
-    if stage == '' or (stage == 'loading' and import('/scfa/modules/lua/ui/game/loadingglass.lua').Current()) then
+    if stage == '' then
+        said = false
+        Away()
+        return
+    end
+    Say(stage)
+    if stage == 'loading' and import('/scfa/modules/lua/ui/game/loadingglass.lua').Current() then
         Away()
         return
     end
@@ -111,7 +127,6 @@ function Update(stage, progress)
     end
     if screen.stage ~= stage then
         screen.stage, screen.since = stage, GetSystemTimeSeconds()
-        LOG('REJOIN: screen says ' .. stage .. ' (updated visuals)')
     end
     local title, words = Words(stage, progress)
     screen.title:SetText(title)
