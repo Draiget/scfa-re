@@ -35,6 +35,7 @@ namespace scfa::online
     bool playing = false;    ///< the list has the match as a running game
     bool keyThere = false;   ///< the seat's private key is on this computer
     bool returning = false;  ///< this game is on its way back to it, or in it again
+    std::int64_t now = 0;    ///< seconds since 1970; 0: how long the seat waits plays no part
     std::string refused;     ///< why the other players, or FAF, won't have the player back; empty: nobody said so
     std::string failed;      ///< why the last try to come back failed, when another one may work
   };
@@ -44,6 +45,17 @@ namespace scfa::online
     ReturnStage stage = ReturnStage::None;
     std::string why; ///< Ended, Refused: a sentence for the player; Waiting: why the last try failed, if any
   };
+
+  /** A match's kRejoinWaitOption as seconds: 300 without one, 0 when the match has no such limit. */
+  [[nodiscard]] int RejoinWaitSeconds(const std::string& option);
+  /**
+   * How long the match still waits for the player at `now`: its limit less every absence so far. Every player's game
+   * counts the same. 0 once it is used up; -1 when the match has no limit or it isn't known since when the player is
+   * away.
+   */
+  [[nodiscard]] double SeatSecondsLeft(const RunningMatch& match, std::int64_t now);
+  /** The player plays again at `now`: the absence that ends is used up for good. */
+  void EndAbsence(RunningMatch& match, std::int64_t now);
 
   [[nodiscard]] ReturnAnswer DecideReturn(const RunningMatch& match, const ReturnFacts& facts);
 
@@ -65,7 +77,8 @@ namespace scfa::online
   [[nodiscard]] std::vector<link::LinkMessage>
   ReturnLinkMessages(const RunningMatch& match, const std::string& iceServersJson);
 
-  /** The players' places from the game's RejoinOffer ("<own>", "<id>=<place>,..."); nothing for another text. */
+  /** The players' places from the game's RejoinOffer ("<own>", "<id>=<place>,...", and since then the match's
+   * kRejoinWaitOption, which the launcher reads from the running game); nothing for another text. */
   struct SeatPlaces
   {
     int own = -1;

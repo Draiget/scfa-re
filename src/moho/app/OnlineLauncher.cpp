@@ -49,6 +49,7 @@
 #include "moho/lua/CScrLuaInitForm.h"
 #include "moho/lua/CScrLuaObjectFactory.h"
 #include "moho/misc/StartupHelpers.h"
+#include "moho/net/CClientManagerImpl.h"
 #include "moho/net/CRejoinFeed.h"
 #include "moho/net/LauncherLink.h"
 #include "moho/net/NetConVars.h"
@@ -58,6 +59,7 @@
 #include "moho/sim/CWldSession.h"
 #include "moho/sim/CWldSessionLoaderImpl.h"
 #include "moho/sim/FafGameVersion.h"
+#include "moho/sim/ISTIDriver.h"
 #include "moho/sim/SimDriver.h"
 #include "moho/ui/IUIManager.h"
 #if SCFA_SERVER_MODE
@@ -722,6 +724,10 @@ namespace
     std::vector<std::string> matchArgs; ///< the match's switches, for the file
     std::string seatKeyFile;            ///< /rejoinkeyfile of this match; empty: no way back (net_LauncherRejoin 0)
     bool returning = false;             ///< this match is one the player comes back to, or has come back to
+    bool playing = false;               ///< false on the way back, until the player plays the match again
+    bool waitRead = false;              ///< `remembered` has the match's kRejoinWaitOption
+    std::chrono::steady_clock::time_point aliveNoted;
+    std::future<void> matchWrite; ///< the file's last write by KeepMatchAlive, off the game's thread
     /// Why the last try to come back to a match (FAF's number) failed, and whether another one can't help.
     std::string returnFailedUid;
     std::string returnFailedWhy;
@@ -1068,7 +1074,26 @@ namespace
     s.seatKeyFile.clear();
     s.matchArgs.clear();
     s.returning = false;
+    s.playing = false;
+    s.waitRead = false;
     s.remembered.reset();
+  }
+
+  /** Seconds since 1970. */
+  std::int64_t UnixNow()
+  {
+    return std::chrono::duration_cast<std::chrono::seconds>(std::chrono::system_clock::now().time_since_epoch())
+      .count();
+  }
+
+  /** The file is not being written any more: a write that ends later would undo what comes next. */
+  void WaitForMatchWrite(
+    Service& s
+  )
+  {
+    if (s.matchWrite.valid()) {
+      s.matchWrite.wait();
+    }
   }
 
   /** The match ended as matches do: nothing is left to come back to. */
@@ -1076,6 +1101,7 @@ namespace
     Service& s
   )
   {
+    WaitForMatchWrite(s);
     if (s.remembered) {
       scfa::online::ForgetRunningMatch(moho::PEERRETURN_MatchFile());
       s.remembered.reset();
@@ -1085,6 +1111,71 @@ namespace
       std::error_code ignored;
       std::filesystem::remove(moho::PathFromUtf8(s.seatKeyFile), ignored);
     }
+  }
+
+  /** How long the running game says a player may be away in all. */
+  int MatchRejoinWait(
+    const moho::CWldSession& session
+  )
+  {
+    const LuaPlus::LuaObject scenario = session.GetScenarioInfo();
+    if (!scenario.IsTable()) {
+      return scfa::online::RejoinWaitSeconds({});
+    }
+    const LuaPlus::LuaObject options = scenario["Options"];
+    if (!options.IsTable()) {
+      return scfa::online::RejoinWaitSeconds({});
+    }
+    const LuaPlus::LuaObject value = options[scfa::online::kRejoinWaitOption];
+    if (value.IsNumber()) {
+      return scfa::online::RejoinWaitSeconds(std::to_string(static_cast<int>(value.GetNumber())));
+    }
+    return scfa::online::RejoinWaitSeconds(value.IsString() ? value.GetString() : "");
+  }
+
+  /**
+   * Each frame of a remembered match: the file says that the player still plays, every few seconds, so that a start
+   * after a crash knows how long the player is away. On the way back that begins once the player has caught up.
+   */
+  void KeepMatchAlive(
+    Service& s
+  )
+  {
+    constexpr std::chrono::seconds kAliveEvery{5};
+    if (!s.remembered) {
+      return;
+    }
+    const auto now = std::chrono::steady_clock::now();
+    bool write = now - s.aliveNoted >= kAliveEvery;
+    const moho::CWldSession* const session = moho::WLD_GetActiveSession();
+    if (!s.playing) {
+      moho::ISTIDriver* const driver = moho::WLD_GetDriver();
+      moho::CClientManagerImpl* const clients = driver != nullptr ? driver->GetClientManager() : nullptr;
+      if (session == nullptr || clients == nullptr || clients->RejoinCatchingUp()) {
+        return;
+      }
+      scfa::online::EndAbsence(*s.remembered, UnixNow());
+      s.playing = true;
+      write = true;
+      LogLine(("match " + s.launch.uid + ": playing again, away for " + std::to_string(s.remembered->awayUsed) +
+               " of " + std::to_string(s.remembered->waitLimit) + " s in all")
+                .c_str());
+    }
+    if (!s.waitRead && session != nullptr) {
+      s.remembered->waitLimit = MatchRejoinWait(*session);
+      s.waitRead = true;
+      write = true;
+    }
+    if (
+      !write || (s.matchWrite.valid() && s.matchWrite.wait_for(std::chrono::seconds(0)) != std::future_status::ready)
+    ) {
+      return;
+    }
+    s.aliveNoted = now;
+    s.remembered->aliveUnix = UnixNow();
+    s.matchWrite = std::async(std::launch::async, [file = moho::PEERRETURN_MatchFile(), match = *s.remembered]() {
+      (void)scfa::online::SaveRunningMatch(file, match); // the next one follows in seconds
+    });
   }
 
   /** Each frame of a match: the file for the way back follows what the game's link has heard, from the start on. */
@@ -1097,6 +1188,7 @@ namespace
     }
     const std::uint64_t revision = s.link->NotesRevision();
     if (revision == s.notesSeen) {
+      KeepMatchAlive(s);
       return;
     }
     s.notesSeen = revision;
@@ -1121,8 +1213,8 @@ namespace
           match.map = game.mapname; // the host may have changed it in the lobby
         }
       }
-      match.startedUnix =
-        std::chrono::duration_cast<std::chrono::seconds>(std::chrono::system_clock::now().time_since_epoch()).count();
+      match.startedUnix = UnixNow();
+      match.aliveUnix = match.startedUnix;
       match.featuredMod = s.launch.featuredMod;
       match.keyFile = s.seatKeyFile;
       match.args = s.matchArgs;
@@ -1130,6 +1222,7 @@ namespace
     }
     s.remembered->source = notes.source;
     s.remembered->peers = notes.peers;
+    WaitForMatchWrite(s);
     if (const auto saved = scfa::online::SaveRunningMatch(moho::PEERRETURN_MatchFile(), *s.remembered); !saved) {
       LogLine(("match " + s.launch.uid + ": the way back isn't kept: " + saved.error()).c_str());
       return;
@@ -1601,6 +1694,7 @@ namespace
     local.forceRelay = s.forceRelay;
     local.seatKeyFile = s.seatKeyFile;
     s.matchArgs = BuildLaunchArgs(s.launch, s.haveMe ? &s.me : nullptr, local);
+    s.playing = true;
     moho::CFG_SetLaunchArgs(s.matchArgs);
 
     if (const auto attached = AttachGameLink(s); !attached) {
@@ -1733,6 +1827,7 @@ namespace
     const char* const names[] = {"none", "waiting", "returning", "ended", "refused"};
     std::string text = std::string(names[static_cast<int>(state.stage)]) + (state.why.empty() ? "" : ": " + state.why);
     if (text != s.autotestReturnSaid) {
+      LogLine(("autotest: " + std::to_string(static_cast<int>(state.secondsLeft)) + " s left").c_str());
       LogLine(("autotest: match " + match->key + " " + text).c_str());
       s.autotestReturnSaid = std::move(text);
     }
@@ -6476,6 +6571,9 @@ void moho::ONLINE_ForgetReturn(
 {
   if (gService && gService->returning && gService->launch.uid == match.key) {
     return; // the player is on the way back, or in the match
+  }
+  if (gService) {
+    WaitForMatchWrite(*gService);
   }
   scfa::online::ForgetRunningMatch(PEERRETURN_MatchFile());
   if (!match.keyFile.empty()) {

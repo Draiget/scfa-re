@@ -3,6 +3,7 @@
 
 #include "moho/app/PeerReturn.h"
 
+#include <chrono>
 #include <system_error>
 #include <utility>
 
@@ -37,6 +38,8 @@ moho::SReturnState moho::PEERRETURN_State(
   scfa::online::ReturnFacts facts = ONLINE_ReturnFacts(match);
   std::error_code ignored;
   facts.keyThere = std::filesystem::exists(PathFromUtf8(match.keyFile), ignored);
+  facts.now =
+    std::chrono::duration_cast<std::chrono::seconds>(std::chrono::system_clock::now().time_since_epoch()).count();
   scfa::online::ReturnAnswer answer = scfa::online::DecideReturn(match, facts);
 
   SReturnState state;
@@ -58,6 +61,9 @@ moho::SReturnState moho::PEERRETURN_State(
     break;
   }
   state.why = std::move(answer.why);
+  if (state.stage == SReturnState::EStage::Waiting || state.stage == SReturnState::EStage::Returning) {
+    state.secondsLeft = scfa::online::SeatSecondsLeft(match, facts.now);
+  }
   return state;
 }
 

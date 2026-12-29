@@ -19,6 +19,29 @@ namespace scfa::online
   {
     constexpr std::string_view kSeatKeyStart = "seat_";
     constexpr std::string_view kSeatKeyEnd = ".key";
+    constexpr int kUsualWait = 300;
+    /// The other games notice an absence a little later than it began. The way back stays open that much longer.
+    constexpr std::int64_t kWaitSlack = 15;
+
+    /** 300: "5 minutes", 60: "minute", 90: "90 seconds". */
+    std::string WaitText(
+      const int seconds
+    )
+    {
+      if (seconds % 60 != 0) {
+        return std::to_string(seconds) + " seconds";
+      }
+      return seconds == 60 ? "minute" : std::to_string(seconds / 60) + " minutes";
+    }
+
+    /** The seconds away at `now`, all absences together; the clock may have been set back since. */
+    std::int64_t AwaySeconds(
+      const RunningMatch& match,
+      const std::int64_t now
+    )
+    {
+      return match.awayUsed + std::max<std::int64_t>(0, now - match.aliveUnix);
+    }
 
     template <typename TNumber>
     bool ReadWhole(
@@ -45,6 +68,37 @@ namespace scfa::online
     }
   } // namespace
 
+  int RejoinWaitSeconds(
+    const std::string& option
+  )
+  {
+    constexpr int kMostWait = 24 * 3600;
+    int seconds = 0;
+    return ReadWhole(std::string_view(option), seconds) && seconds >= 0 ? std::min(seconds, kMostWait) : kUsualWait;
+  }
+
+  double SeatSecondsLeft(
+    const RunningMatch& match,
+    const std::int64_t now
+  )
+  {
+    if (match.waitLimit <= 0 || match.aliveUnix <= 0 || now <= 0) {
+      return -1.0;
+    }
+    return static_cast<double>(std::max<std::int64_t>(0, match.waitLimit - AwaySeconds(match, now)));
+  }
+
+  void EndAbsence(
+    RunningMatch& match,
+    const std::int64_t now
+  )
+  {
+    if (match.aliveUnix > 0) {
+      match.awayUsed = static_cast<int>(AwaySeconds(match, now));
+    }
+    match.aliveUnix = now;
+  }
+
   ReturnAnswer DecideReturn(
     const RunningMatch& match,
     const ReturnFacts& facts
@@ -61,6 +115,15 @@ namespace scfa::online
     }
     if (facts.gamesKnown && !facts.playing) {
       return {ReturnStage::Ended, "The match is over."};
+    }
+    const double left = SeatSecondsLeft(match, facts.now);
+    const bool usedUp = left == 0.0 && AwaySeconds(match, facts.now) >= match.waitLimit + kWaitSlack;
+    if (usedUp || (left == 0.0 && !facts.refused.empty())) {
+      return {
+        ReturnStage::Refused,
+        "You can't come back to this match: you were away longer than the " + WaitText(match.waitLimit) +
+          " it waits for one player."
+      };
     }
     if (!facts.refused.empty()) {
       return {ReturnStage::Refused, facts.refused};
@@ -155,7 +218,7 @@ namespace scfa::online
     const LinkMessage& message
   )
   {
-    if (message.command != "RejoinOffer" || message.args.size() != 2) {
+    if (message.command != "RejoinOffer" || message.args.size() < 2 || message.args.size() > 3) {
       return std::nullopt;
     }
     SeatPlaces places;

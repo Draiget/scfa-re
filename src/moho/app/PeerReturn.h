@@ -26,7 +26,7 @@ namespace moho
     };
     EStage stage = EStage::None;
     std::string why;           ///< Ended, Refused: a sentence for the player; Waiting: why the last try failed, if any
-    double secondsLeft = -1.0; ///< how long the seat waits; -1 when nobody knows
+    double secondsLeft = -1.0; ///< how long the match still waits (SeatSecondsLeft); -1 when nobody knows
   };
 
   /** Where the match the player is in is remembered: beside the game's preferences. */

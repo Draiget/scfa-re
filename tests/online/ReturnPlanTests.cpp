@@ -131,6 +131,87 @@ TEST(
 
 TEST(
   ReturnPlan,
+  TheOptionSaysHowLongAMatchWaits
+)
+{
+  EXPECT_EQ(RejoinWaitSeconds("60"), 60);
+  EXPECT_EQ(RejoinWaitSeconds("0"), 0);
+  EXPECT_EQ(RejoinWaitSeconds(""), 300); // a match without the option
+  EXPECT_EQ(RejoinWaitSeconds("-5"), 300);
+  EXPECT_EQ(RejoinWaitSeconds("5 minutes"), 300);
+  EXPECT_EQ(RejoinWaitSeconds("99999999"), 24 * 3600);
+}
+
+TEST(
+  ReturnPlan,
+  EveryAbsenceTakesFromTheSameTime
+)
+{
+  RunningMatch match = GuestsMatch();
+  EXPECT_EQ(SeatSecondsLeft(match, 5000), -1.0); // it isn't known since when
+  match.waitLimit = 180;
+  match.aliveUnix = 1000;
+  EXPECT_EQ(SeatSecondsLeft(match, 1000), 180.0);
+  EXPECT_EQ(SeatSecondsLeft(match, 1100), 80.0);
+  EXPECT_EQ(SeatSecondsLeft(match, 900), 180.0); // the clock was set back
+
+  EndAbsence(match, 1100); // back after 100 seconds
+  EXPECT_EQ(match.awayUsed, 100);
+  EXPECT_EQ(match.aliveUnix, 1100);
+  match.aliveUnix = 1500; // played on, then away again
+  EXPECT_EQ(SeatSecondsLeft(match, 1500), 80.0);
+  EXPECT_EQ(SeatSecondsLeft(match, 1570), 10.0);
+  EXPECT_EQ(SeatSecondsLeft(match, 1600), 0.0);
+  EndAbsence(match, 1550);
+  EXPECT_EQ(match.awayUsed, 150);
+
+  match.waitLimit = 0; // the option is off
+  EXPECT_EQ(SeatSecondsLeft(match, 9000), -1.0);
+}
+
+TEST(
+  ReturnPlan,
+  AUsedUpTimeClosesTheWayBackWithItsOwnReason
+)
+{
+  RunningMatch match = GuestsMatch();
+  match.waitLimit = 180;
+  match.awayUsed = 100;
+  match.aliveUnix = 1000;
+  ReturnFacts facts = OpenFacts();
+  facts.now = 1079;
+  EXPECT_EQ(DecideReturn(match, facts).stage, ReturnStage::Waiting);
+  facts.now = 1085; // the others may have begun to count a little later
+  EXPECT_EQ(DecideReturn(match, facts).stage, ReturnStage::Waiting);
+  facts.now = 1095;
+  EXPECT_EQ(DecideReturn(match, facts).stage, ReturnStage::Refused);
+  EXPECT_NE(DecideReturn(match, facts).why.find("3 minutes"), std::string::npos);
+
+  facts.now = 1081; // the others say no already: the time is why
+  facts.refused = "A player voted to eject you.";
+  EXPECT_NE(DecideReturn(match, facts).why.find("3 minutes"), std::string::npos);
+  facts.now = 1010;
+  EXPECT_EQ(DecideReturn(match, facts).why, facts.refused);
+  facts.now = 9000;
+  match.waitLimit = 150;
+  EXPECT_NE(DecideReturn(match, facts).why.find("than the 150 seconds it"), std::string::npos);
+  match.waitLimit = 60;
+  EXPECT_NE(DecideReturn(match, facts).why.find("than the minute it"), std::string::npos);
+
+  facts.refused.clear();
+  facts.now = 9000;
+  match.waitLimit = 0;
+  EXPECT_EQ(DecideReturn(match, facts).stage, ReturnStage::Waiting);
+  match.waitLimit = 180;
+  facts.returning = true; // on the way back when it ran out: the others give some more
+  EXPECT_EQ(DecideReturn(match, facts).stage, ReturnStage::Returning);
+  facts.returning = false;
+  facts.playing = false;
+  EXPECT_EQ(DecideReturn(match, facts).stage, ReturnStage::Ended);
+}
+
+TEST(
+  ReturnPlan,
   AMatchFafNoLongerRunsIsOver
 )
 {
@@ -277,6 +358,14 @@ TEST(
   EXPECT_FALSE(read("1", "1=-1"));
   EXPECT_FALSE(read("1", "Al=0"));
   EXPECT_FALSE(ReadRejoinOffer({"RejoinOffer", {LinkArg::Str("1")}}));
+  // The wait the lobby chose comes along, for a launcher that isn't part of the game.
+  const auto waits = ReadRejoinOffer({"RejoinOffer", {LinkArg::Str("1"), LinkArg::Str("2=0"), LinkArg::Str("300")}});
+  ASSERT_TRUE(waits);
+  EXPECT_EQ(waits->own, 1);
+  EXPECT_EQ(waits->players.size(), 1u);
+  EXPECT_FALSE(
+    ReadRejoinOffer({"RejoinOffer", {LinkArg::Str("1"), LinkArg::Str("2=0"), LinkArg::Str("300"), LinkArg::Str("4")}})
+  );
   EXPECT_FALSE(ReadRejoinOffer({"GameState", {LinkArg::Str("1"), LinkArg::Str("1=0")}}));
 }
 
