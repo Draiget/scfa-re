@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-29",
   "previous": "2026.12.006",
-  "commit": "de7cfadc20abfa219f87b06b4764bfe6ee1c8d3f",
+  "commit": "4aac1a6910fa0b345a72f782e82cc93f4d7a4908",
   "areas": [
     {
       "name": "Speed",
@@ -347,6 +347,13 @@
           "text": "The loading screen's map now shows each player's start number and faction, and the player list shows the same marks.",
           "commits": [
             "23d5467d2"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "The launcher's Custom games page has a new look, more filters and sort orders, seats you can click to join, and each team's chance to win when you hover over a game.",
+          "commits": [
+            "4aac1a691"
           ]
         }
       ]
