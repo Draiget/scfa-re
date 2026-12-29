@@ -1006,6 +1006,18 @@ namespace
   // net_MaxSendRate and net_MaxBacklog while a recording goes out; 0 when they are not raised.
   std::int32_t sSavedSendRate = 0;
   std::int32_t sSavedBacklog = 0;
+
+  /// The send rate raised for a returning player goes back once nobody waits for the game any more.
+  void RestoreSendRate()
+  {
+    if (!sPendingServes.empty() || sSavedSendRate == 0) {
+      return;
+    }
+    net_MaxSendRate = sSavedSendRate;
+    sSavedSendRate = 0;
+    net_MaxBacklog = sSavedBacklog;
+    sSavedBacklog = 0;
+  }
   // A connection that has 2 KB queued waits at least a millisecond, which keeps it well under
   // net_RejoinSendRate. The game is stopped for this, so a larger burst holds nothing up.
   constexpr std::int32_t kRejoinBacklog = 16384;
@@ -1984,9 +1996,9 @@ namespace
         } else {
           scfa::Logf("REJOIN: client %d:%s came back on a new link", seat.GetIndex(), seat.GetNickname().c_str());
         }
-        // A second try for a kept seat takes the place of the first.
+        // A second try for a seat takes the place of the first.
         std::erase_if(sPendingServes, [&seat](const SPendingServe& pending) {
-          return pending.takeover && pending.peer == &seat;
+          return pending.peer == &seat;
         });
         sPendingServes.push_back(candidate.Serve());
         for (CMessage& message : candidate.AfterProof()) {
@@ -2019,12 +2031,7 @@ void moho::REJOIN_ForgetManager(
     return pending.peer->mManager == &manager;
   });
   // A game that ends while a recording goes out never hears the peer's report, which puts the rate back.
-  if (sPendingServes.empty() && sSavedSendRate != 0) {
-    net_MaxSendRate = sSavedSendRate;
-    sSavedSendRate = 0;
-    net_MaxBacklog = sSavedBacklog;
-    sSavedBacklog = 0;
-  }
+  RestoreSendRate();
 
   // A save of this game, asked for or done, is no one's now: a Ready one would go to the next game's first
   // rejoiner, and one left Saving, which its driver may never finish, would hold every later save back.
@@ -2032,6 +2039,16 @@ void moho::REJOIN_ForgetManager(
   ++sKeyframeGame;
   sKeyframeState = EKeyframeState::None;
   sKeyframeBytes.clear();
+}
+
+void moho::REJOIN_NoteTryEnded(
+  const CNetClient& seat
+)
+{
+  std::erase_if(sPendingServes, [&seat](const SPendingServe& pending) {
+    return !pending.takeover && pending.peer == &seat;
+  });
+  RestoreSendRate();
 }
 
 bool moho::REJOIN_BacklogPending(
@@ -2307,12 +2324,7 @@ void moho::REJOIN_HandlePeerMessage(
   }
 
   // The peer sends this once it holds everything, so the rate can go back.
-  if (sPendingServes.empty() && sSavedSendRate != 0) {
-    net_MaxSendRate = sSavedSendRate;
-    sSavedSendRate = 0;
-    net_MaxBacklog = sSavedBacklog;
-    sSavedBacklog = 0;
-  }
+  RestoreSendRate();
   ApplyCut(manager, peer, value);
 }
 

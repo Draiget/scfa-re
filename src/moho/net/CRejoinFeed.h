@@ -183,6 +183,12 @@ namespace moho
   void REJOIN_ForgetManager(CClientManagerImpl& manager);
 
   /**
+   * Added in our engine implementation (issue #275), with `mLock` held: `seat`'s link is gone. A try to come back that
+   * it carried gets nothing more.
+   */
+  void REJOIN_NoteTryEnded(const CNetClient& seat);
+
+  /**
    * Added in our engine implementation (issue #275), with `mLock` held: `seat` has a new link and has not had its
    * backlog yet.
    */

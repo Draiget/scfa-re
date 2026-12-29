@@ -185,6 +185,7 @@ bool CNetClient::HoldsSeat(
     return false;
   }
   mManager->mPeerFeatures->NoteRejoinLost(mIndex);
+  REJOIN_NoteTryEnded(*this);
   scfa::Logf("REJOIN: link to client %d:%s lost, seat held", mIndex, mNickname.c_str());
   return true;
 }
