@@ -38,6 +38,7 @@
 #include "remote/SpeedLimit.h"
 #include "remote/CarriedSeat.h"
 #include "remote/SecondHostRule.h"
+#include "remote/ServerGameEnd.h"
 #include "remote/ContentCheck.h"
 #include "remote/ServerClient.h"
 #include "remote/client/HostChecks.h"
@@ -4841,4 +4842,70 @@ TEST(
   EXPECT_EQ(events.asked, COtherHostWatch::kMostViewSessions);
   EXPECT_FALSE(watch.TakeCheck().has_value());
   EXPECT_EQ(watch.Pump(nowUs), COtherHostWatch::ENews::None); // no more of it
+}
+
+TEST(
+  ServerGameEnd,
+  IsToldOnceAndOnlyWhenTheServerIsGoneForGood
+)
+{
+  using scfa::remote::EServerGameEnd;
+  constexpr std::uint64_t kSecond = 1'000'000;
+  scfa::remote::CServerGameEndRule rule;
+  // A minute of silence while the link is still being won back says nothing yet.
+  for (std::uint64_t quiet = 0; quiet <= 60 * kSecond; quiet += kSecond) {
+    EXPECT_FALSE(rule.Due(EServerGameEnd::None, quiet, false, false)) << quiet;
+  }
+  // Then the link is given up: told on that frame, and on none of the hundreds after it.
+  int told = 0;
+  for (int frame = 0; frame < 600; ++frame) {
+    told += rule.Due(EServerGameEnd::Lost, 61 * kSecond + frame * 16'000u, false, false) ? 1 : 0;
+  }
+  EXPECT_EQ(told, 1);
+  // The game was started again by its server meanwhile, or the link's state changed: still nothing new to read.
+  EXPECT_FALSE(rule.Due(EServerGameEnd::Closed, 90 * kSecond, false, false));
+}
+
+TEST(
+  ServerGameEnd,
+  OnlyAFaultLeavesTheMatchOpen
+)
+{
+  using scfa::remote::ClosedForGood;
+  using scfa::remote::ClosingWords;
+  EXPECT_EQ(ClosingWords(true, "", ""), "the game is done");
+  EXPECT_TRUE(ClosedForGood(ClosingWords(true, "", "")));
+  EXPECT_TRUE(ClosedForGood(ClosingWords(false, "", "")));
+  EXPECT_EQ(ClosingWords(false, "", "the organiser: rain"), "stopped by the organiser: rain");
+  EXPECT_TRUE(ClosedForGood(ClosingWords(false, "", "the organiser: rain")));
+  EXPECT_TRUE(ClosedForGood(ClosingWords(false, "", "signal 15")));
+  // A server that fails may be started again and go on with the game, so the match stays on file.
+  EXPECT_EQ(ClosingWords(false, "the sim driver failed", ""), "the sim driver failed");
+  EXPECT_FALSE(ClosedForGood(ClosingWords(false, "the sim driver failed", "")));
+  EXPECT_FALSE(ClosedForGood(""));
+}
+
+TEST(
+  ServerGameEnd,
+  TheLastViewsOfAClosedGameComeFirst
+)
+{
+  using scfa::remote::EServerGameEnd;
+  constexpr std::uint64_t kSecond = 1'000'000;
+  scfa::remote::CServerGameEndRule rule;
+  // The server says that it closes while it still sends the game's last views, with the result in them.
+  EXPECT_FALSE(rule.Due(EServerGameEnd::Closed, 0, true, false));
+  EXPECT_FALSE(rule.Due(EServerGameEnd::Closed, 2 * kSecond, false, false));
+  EXPECT_FALSE(rule.Due(EServerGameEnd::Closed, 5 * kSecond, true, false));
+  EXPECT_TRUE(rule.Due(EServerGameEnd::Closed, 6 * kSecond, false, false));
+
+  // Views that nothing shows any more don't keep the player from reading it.
+  scfa::remote::CServerGameEndRule stuck;
+  EXPECT_FALSE(stuck.Due(EServerGameEnd::Closed, 9 * kSecond, true, false));
+  EXPECT_TRUE(stuck.Due(EServerGameEnd::Closed, 10 * kSecond, true, false));
+
+  // A player who ended their game (the score screen, the menu's exit) isn't told.
+  scfa::remote::CServerGameEndRule leaver;
+  EXPECT_FALSE(leaver.Due(EServerGameEnd::Closed, 20 * kSecond, false, true));
+  EXPECT_FALSE(leaver.Due(EServerGameEnd::Lost, 90 * kSecond, false, true));
 }

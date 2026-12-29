@@ -4217,7 +4217,10 @@ namespace
         }
       }
     }
-    if (!memory.over && session.IsGameOver != 0) {
+    // A match that its server ended is over too: no later server takes it up again, so nobody is asked back.
+    std::string words;
+    const bool closed = scfa::remote::ServerSessionEnd(&words) == scfa::remote::EServerGameEnd::Closed;
+    if (!memory.over && (session.IsGameOver != 0 || (closed && scfa::remote::ClosedForGood(words)))) {
       memory.over = true;
       ForgetRunningMatch(moho::PEERRETURN_MatchFile());
     }
@@ -6867,6 +6870,15 @@ void moho::ONLINE_Frame()
 bool moho::ONLINE_CanReturnToLauncher()
 {
   return gService && gService->match == MatchState::Running;
+}
+
+bool moho::ONLINE_ServerMatchKept()
+{
+  if (!gService || !gService->serverGame || !gService->memory.seen || gService->memory.over) {
+    return false;
+  }
+  const auto match = scfa::online::LoadRunningMatch(moho::PEERRETURN_MatchFile());
+  return match && match->key == gService->serverGameKey;
 }
 
 bool moho::ONLINE_ReturnToLauncherInsteadOfQuitting()

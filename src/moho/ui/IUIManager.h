@@ -173,6 +173,10 @@ namespace moho
    */
   void UI_NoteServerGameQuiet(bool quiet);
 
+  /// Added in our engine implementation: `/lua/ui/uimain.lua:OnServerGameLost(why, wayBack)`: the game server is gone
+  /// for good. `why`: its own words, empty when the link was lost; `wayBack`: the launcher keeps the match.
+  void UI_NoteServerGameLost(const char* why, bool wayBack);
+
   /// Added in our engine implementation: `/lua/ui/uimain.lua:OnServerPlayerAway(name, what, seconds)`: in a game on a
   /// game server another player fell out ("lost", the seat is kept for `seconds`), is "returning", "back" or "gone".
   void UI_NoteServerPlayerAway(const char* name, const char* what, int seconds);

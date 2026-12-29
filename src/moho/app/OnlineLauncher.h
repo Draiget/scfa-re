@@ -31,6 +31,9 @@ namespace moho
   [[nodiscard]] bool ONLINE_CanReturnToLauncher();
   [[nodiscard]] bool ONLINE_ReturnToLauncherInsteadOfQuitting();
 
+  /** Whether the launcher keeps the server game that runs, so that the player can come back to it later. */
+  [[nodiscard]] bool ONLINE_ServerMatchKept();
+
   /** Ends the service (its threads, the lobby connection), before launcher link goes at the program's end. */
   void ONLINE_Shutdown();
 

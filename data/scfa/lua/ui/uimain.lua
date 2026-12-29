@@ -299,6 +299,22 @@ if not rawget(getfenv(1), 'OnServerPlayerAway') then
     end
 end
 
+-- The score screen is open, or the server sent the player's score history and it opens now.
+local function ScoreScreenTakesOver()
+    local data = import('/lua/ui/dialogs/hotstats.lua').scoreData
+    local score = import('/lua/ui/dialogs/score.lua')
+    if score.scoreScreenActive then
+        return true
+    end
+    if data and data.interval and data.current and data.history then
+        local army = GetArmiesTable().armiesTable[GetFocusArmy()]
+        LOG('Server game: the server has gone quiet after sending the score; opening the score screen')
+        score.CreateDialog(army ~= nil and not army.outOfGame)
+        return true
+    end
+    return false
+end
+
 -- Issue #190: in a game on a game server, the engine calls this with true once the server has sent nothing for 3 s,
 -- and with false when it is heard from again. A server sends a player's score history (Sync.ScoreAccum) when that
 -- player's game is over: their defeat in a game whose defeated players leave, or the game's end. Then the score screen
@@ -314,15 +330,7 @@ if not rawget(getfenv(1), 'OnServerGameQuiet') then
             end
             return
         end
-        local data = import('/lua/ui/dialogs/hotstats.lua').scoreData
-        local score = import('/lua/ui/dialogs/score.lua')
-        if score.scoreScreenActive then
-            return
-        end
-        if data and data.interval and data.current and data.history then
-            local army = GetArmiesTable().armiesTable[GetFocusArmy()]
-            LOG('Server game: the server has gone quiet after sending the score; opening the score screen')
-            score.CreateDialog(army ~= nil and not army.outOfGame)
+        if ScoreScreenTakesOver() then
             return
         end
         for _, client in GetSessionClients() do
@@ -337,5 +345,40 @@ if not rawget(getfenv(1), 'OnServerGameQuiet') then
                 "<LOC _Exit>Exit", function() quietDialog = false ExitGame() end,
                 nil, nil, nil, nil, true, nil)
         end
+    end
+end
+
+-- In a game on a game server, the engine calls this once, when that server is gone for good: it closed the game (`why`,
+-- in its own words) or the link to it couldn't be won back (`why` is empty). `wayBack`: the launcher keeps the match, as
+-- the server may still run it. The match stands still from here on, so all there is left is to leave it.
+if not rawget(getfenv(1), 'OnServerGameLost') then
+    local function WhatHappened(T, why, wayBack)
+        if why == '' then
+            local text = T('The connection to the game server is lost. This match can\'t go on here.')
+            if wayBack then
+                text = text .. ' ' .. T('If it is still running, the launcher shows you the way back.')
+            end
+            return text
+        elseif why == 'the game is done' then
+            return T('The match is over.')
+        end
+        local found, _, organiser = string.find(why, '^stopped by the organiser(.*)$')
+        if found then
+            local _, _, reason = string.find(organiser, '^: (.+)$')
+            return reason and T('The organiser has ended this match: %s', reason)
+                or T('The organiser has ended this match.')
+        end
+        return T('The game server is gone. This match can\'t go on.')
+    end
+    function OnServerGameLost(why, wayBack)
+        OnServerGameQuiet(false) -- its message says that the game goes on when the server answers
+        if ScoreScreenTakesOver() then
+            return
+        end
+        import('/lua/ui/dialogs/disconnect.lua').DestroyDialog()
+        local text = WhatHappened(import('/scfa/modules/lua/ui/launcher/lang.lua').T, why, wayBack)
+        LOG('Server game: told the player: ' .. text)
+        import('/lua/ui/uiutil.lua').QuickDialog(GetFrame(0), text, "<LOC _Exit>Exit", function() ExitGame() end,
+            nil, nil, nil, nil, true, nil)
     end
 end
