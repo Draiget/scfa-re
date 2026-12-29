@@ -25,24 +25,24 @@ All players compute the whole game, and one other bit on one computer ends it fo
 | Data | [Text and numbers](data/text-and-numbers.md) | 3 | 0 |
 | Order | [Containers and sorting](order/containers-and-sorting.md) | 5 | 0 |
 | Order | [Threads and memory](order/threads-and-memory.md) | 2 | 0 |
-| System | [Files and paths](system/files-and-paths.md) | 2 | 0 |
-| System | [Time](system/time.md) | 1 | 1 |
+| System | [Files and paths](system/files-and-paths.md) | 3 | 0 |
+| System | [Time](system/time.md) | 2 | 1 |
 | System | [Window and input](system/window-and-input.md) | 0 | 0 |
 | Build | [The compiler's options](../../cmake/settings/exact.cmake) | | |
 
 ## Where GitHub runs the tests
 
-The marks name 43 tests.
+The marks name 45 tests.
 
 | System | Tests |
 |---|---:|
-| Linux x64 | 43 |
-| Android x64 | 26 |
-| ARM64 with Android's C library | 23 |
-| Windows x64 | 9 |
+| Linux x64 | 45 |
+| Android x64 | 28 |
+| ARM64 with Android's C library | 25 |
+| Windows x64 | 11 |
 | Windows x64 on demand | 3 |
 | Windows x86 on demand | 3 |
-| macOS ARM64 | 39 |
+| macOS ARM64 | 41 |
 
 ## Branches without a mark
 
@@ -55,16 +55,13 @@ The marks name 43 tests.
 | `src/lua` | 14 |
 | `src/moho/animation` | 2 |
 | `src/moho/app` | 1 |
-| `src/moho/console` | 1 |
 | `src/moho/core` | 14 |
-| `src/moho/entity` | 5 |
+| `src/moho/entity` | 3 |
 | `src/moho/misc` | 28 |
-| `src/moho/net` | 10 |
-| `src/moho/path` | 1 |
-| `src/moho/sim` | 28 |
-| `src/moho/unit` | 1 |
+| `src/moho/net` | 2 |
+| `src/moho/sim` | 26 |
 | `src/scfa` | 5 |
-| **all** | **136** |
+| **all** | **121** |
 
 ## Raw forms without a mark
 

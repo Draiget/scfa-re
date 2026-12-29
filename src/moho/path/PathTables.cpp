@@ -1538,12 +1538,8 @@ namespace
 
   [[nodiscard]] bool IsGenPathEnabled()
   {
-#if SCFA_PLATFORM_WINDOWS
     const char* const commandLine = ::GetCommandLineA();
     return commandLine && std::strstr(commandLine, "/genpath");
-#else
-    return false;
-#endif
   }
 } // namespace
 

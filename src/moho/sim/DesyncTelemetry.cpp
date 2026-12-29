@@ -406,21 +406,6 @@ namespace moho
     }
 #endif
 
-    /// The folder of `/log <file>`, else the working folder.
-    [[nodiscard]] std::filesystem::path OutboxFolder()
-    {
-      fa::vector<fa::string> args;
-      if (CFG_GetArgOption("/log", 1u, &args) && !args.empty()) {
-        std::error_code error;
-        const std::filesystem::path folder = std::filesystem::path(args[0].c_str()).parent_path();
-        if (!folder.empty() && std::filesystem::is_directory(folder, error)) {
-          return folder;
-        }
-      }
-      std::error_code error;
-      return std::filesystem::current_path(error);
-    }
-
     [[nodiscard]] std::vector<std::filesystem::path> OutboxFiles(
       const std::filesystem::path& folder
     )
@@ -558,7 +543,7 @@ namespace moho
 #else
         const unsigned long pid = static_cast<unsigned long>(::getpid());
 #endif
-        const std::filesystem::path folder = OutboxFolder();
+        const std::filesystem::path folder = TELEMETRY_ReportFolder();
         const std::filesystem::path path = folder / (kOutboxPrefix + std::to_string(pid) + ".txt");
         std::vector<SOutboxEntry> outbox;
         for (const std::filesystem::path& file : OutboxFiles(folder)) {
@@ -647,10 +632,10 @@ namespace moho
             }
             SPostKind kind;
             kind.mContentType = "application/gzip";
-            kind.mHeaders = "X-FAF-Dump: " + std::filesystem::path(file).filename().string() + "\r\n";
+            kind.mHeaders = "X-FAF-Dump: " + DISK_PathText(DISK_PathFromText(file.c_str()).filename()) + "\r\n";
             kind.mTimeoutMs = kFileTimeoutMs;
             lastStatus = Post(http, dumpEndpoint, token, data, kind);
-            uploads += "Telemetry: dump " + std::filesystem::path(file).filename().string() + " (" +
+            uploads += "Telemetry: dump " + DISK_PathText(DISK_PathFromText(file.c_str()).filename()) + " (" +
               std::to_string(data.size()) + " bytes) posted, HTTP status " + std::to_string(lastStatus) + "\n";
           } else {
             const std::string request =
@@ -710,7 +695,7 @@ namespace moho
       {
         if (const std::string file = UploadFile(entry); !file.empty()) {
           std::error_code error;
-          std::filesystem::remove(file, error);
+          std::filesystem::remove(DISK_PathFromText(file.c_str()), error);
         }
       }
 
@@ -719,7 +704,7 @@ namespace moho
         std::string& out
       )
       {
-        std::ifstream file(path, std::ios::binary);
+        std::ifstream file(DISK_PathFromText(path.c_str()), std::ios::binary);
         if (!file) {
           return false;
         }
@@ -952,7 +937,7 @@ namespace moho
     // What an earlier run queued was agreed to then (/telemetry, or a crash report's "Send report"), so it goes out
     // now too, unless this run sends nothing: a report sent while offline isn't lost. A run that sends sim-speed
     // reports only leaves the other records where they are (TELEMETRY_MayPost).
-    if ((!sendsNothing || TELEMETRY_SimSpeedOn()) && !OutboxFiles(OutboxFolder()).empty()) {
+    if ((!sendsNothing || TELEMETRY_SimSpeedOn()) && !OutboxFiles(TELEMETRY_ReportFolder()).empty()) {
       CSender::Get().RetryOutbox();
     }
     if (sendsNothing && !refused) {
@@ -1025,6 +1010,18 @@ namespace moho
     if (!path.empty() && std::filesystem::is_regular_file(path, error)) {
       std::filesystem::remove(path, error);
     }
+  }
+
+  std::filesystem::path TELEMETRY_ReportFolder()
+  {
+    std::error_code error;
+    if (
+      const std::filesystem::path folder = CFG_GetArgPath("/log").parent_path();
+      !folder.empty() && std::filesystem::is_directory(folder, error)
+    ) {
+      return folder;
+    }
+    return std::filesystem::current_path(error);
   }
 
   bool TELEMETRY_DumpUploadOn()

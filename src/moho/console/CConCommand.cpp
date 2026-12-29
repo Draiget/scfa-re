@@ -1262,20 +1262,14 @@ void moho::CON_Debug_Crash(
 }
 
 /**
- * Throws `std::exception` with fixed debug text.
+ * Throws an exception with fixed debug text.
  */
 void moho::CON_Debug_Throw(
   const fa::vector<fa::string>& args
 )
 {
   (void)args;
-#if SCFA_PLATFORM_WINDOWS
-  throw std::exception("Hope you really wanted to do that...");
-#else
-  // Added in our engine implementation (dedicated-server plan WPL.5):
-  // std::exception has no message constructor outside MSVC's library.
   throw std::runtime_error("Hope you really wanted to do that...");
-#endif
 }
 
 /**

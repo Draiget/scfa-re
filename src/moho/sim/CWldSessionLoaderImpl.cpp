@@ -71,12 +71,8 @@ namespace moho
 
     bool IsInterlockedLoadingEnabled()
     {
-#if SCFA_PLATFORM_WINDOWS
-      const char* const cmdLine = GetCommandLineA();
+      const char* const cmdLine = ::GetCommandLineA();
       return cmdLine && std::strstr(cmdLine, "/interlocked") != nullptr;
-#else
-      return false;
-#endif
     }
 
     /**

@@ -34,9 +34,10 @@ add_test(NAME command_line_quote COMMAND scfa_command_line_quote_tests)
 set_tests_properties(command_line_quote PROPERTIES LABELS "Platform")
 
 # The bits of a NaN are a PC's on every machine (src/platform/NanSign.h, issue #978), and nothing in the engine goes
-# round that. Beside it: numbers become texts and texts numbers as on Windows (src/platform/NumberText.h). Linux, macOS
-# and Android run the same files (cmake/ScfaPosix.cmake).
-add_executable(scfa_nan_sign_tests EXCLUDE_FROM_ALL platform/NanSignTests.cpp platform/NumberTextTests.cpp)
+# round that. Beside it: numbers become texts and texts numbers as on Windows (src/platform/NumberText.h), and a file is
+# opened by any name (src/platform/OpenFile.h). Linux, macOS and Android run the same files (cmake/ScfaPosix.cmake).
+add_executable(scfa_nan_sign_tests EXCLUDE_FROM_ALL platform/NanSignTests.cpp platform/NumberTextTests.cpp
+  platform/OpenFileTests.cpp)
 target_include_directories(scfa_nan_sign_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(scfa_nan_sign_tests PRIVATE gtest_main)
 target_compile_definitions(scfa_nan_sign_tests PRIVATE "SCFA_NAN_SIGN_SOURCE_DIR=\"${PROJECT_SOURCE_DIR}\"")

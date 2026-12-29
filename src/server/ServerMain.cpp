@@ -126,6 +126,7 @@
 #include "server/LinkSpeed.h"
 #include "server/SpeedWatch.h"
 #include "update/Utf8Path.h"
+#include "platform/LocalTime.h"
 #include "platform/NumberText.h"
 
 namespace
@@ -261,13 +262,7 @@ namespace
     (void)std::vsnprintf(text, sizeof(text), format, args);
     va_end(args);
 
-    const std::time_t now = std::time(nullptr);
-    std::tm local{};
-#if SCFA_PLATFORM_WINDOWS
-    (void)localtime_s(&local, &now);
-#else
-    (void)localtime_r(&now, &local);
-#endif
+    const std::tm local = platform::LocalTime(std::time(nullptr)).value_or(std::tm{});
     char stamp[32];
     (void)std::strftime(stamp, sizeof(stamp), "%Y-%m-%d %H:%M:%S", &local);
     // As C strings: std::format prints a char array whole, its NULs and the bytes past the text included.

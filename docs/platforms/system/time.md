@@ -27,6 +27,20 @@ What measures, waits or draws asks this clock, and nothing of the game follows f
 | **Never** | a decision of the simulation by it: the number of the tick says how late it is in the game. |
 | **Test** | [`ScfaTimer.GetCycleNeverGoesBack`](../../../tests/core/UtilTests.cpp). GitHub runs it on Linux x64, macOS ARM64 |
 
+### Local time
+
+The C library has one function for it on Windows and another elsewhere.
+
+| | |
+|---|---|
+| **Place** | [`LocalTime.h`](../../../src/platform/LocalTime.h) |
+| **Simulation** | it cannot reach it |
+| **Differs** | localtime\_s and localtime\_r take their arguments the other way round and tell a failure differently. |
+| **Right** | the local time, or nothing for a time that the calendar can't hold. |
+| **Use** | platform::LocalTime, for the name of a file or a line for a person. |
+| **Never** | a decision of the simulation by it: every computer has its own. |
+| **Test** | [`PlatformLocalTime.GivesTheTimeThatMktimeTakesBack`](../../../tests/platform/OpenFileTests.cpp). GitHub runs it on Linux x64, Android x64, ARM64 with Android's C library, Windows x64, macOS ARM64 |
+
 ## Gaps
 
 ### Clock in a script

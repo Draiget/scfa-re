@@ -26,6 +26,20 @@ A file is found whatever the case of its name.
 | **Never** | open or std::filesystem with a name out of a script or a map. |
 | **Test** | [`VfsMixedCase.ListsEveryFileOfTheMod`](../../../tests/linux/VfsMixedCaseTests.cpp). GitHub runs it on Linux x64, macOS ARM64 |
 
+### Open a file
+
+Fopen takes the name as text, and Windows reads that text in the code page of the system.
+
+| | |
+|---|---|
+| **Place** | [`OpenFile.h`](../../../src/platform/OpenFile.h) |
+| **Simulation** | it cannot reach it |
+| **Differs** | a code page has the letters of a few languages; Linux, macOS and Android take the name as it is. |
+| **Right** | every path that the system has can be opened. |
+| **Use** | platform::OpenFile, OpenSharedFile and OpenScratchFile, with a std::filesystem::path. |
+| **Never** | fopen or fopen\_s with path.string(), which throws for a letter that the code page lacks. |
+| **Test** | [`PlatformOpenFile.OpensANameWithLettersOfSeveralLanguages`](../../../tests/platform/OpenFileTests.cpp). GitHub runs it on Linux x64, Android x64, ARM64 with Android's C library, Windows x64, macOS ARM64 |
+
 ### Order of a folder
 
 The files of a folder come in one order.

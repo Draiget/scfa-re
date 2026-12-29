@@ -365,11 +365,7 @@ namespace
     if (!statItem) {
       return;
     }
-#if SCFA_PLATFORM_WINDOWS
-    statItem->AddPrimaryBits(delta);
-#else
-    statItem->mPrimaryValueBits += static_cast<std::int32_t>(delta);
-#endif
+    statItem->AddPrimaryBits(static_cast<std::int32_t>(delta));
   }
 
   /**

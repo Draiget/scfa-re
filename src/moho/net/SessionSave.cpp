@@ -58,7 +58,9 @@
 #include "moho/sim/SimKeyframe.h"
 #include "moho/sim/UserArmy.h"
 #include "moho/sim/WldSessionInfo.h"
+#include "platform/LocalTime.h"
 #include "platform/NumberText.h"
+#include "platform/OpenFile.h"
 
 namespace moho
 {
@@ -200,20 +202,7 @@ namespace moho
       const std::filesystem::path path = std::filesystem::temp_directory_path(ignored) /
         ("scfa_mpsave_" + std::to_string(Clock::now().time_since_epoch().count()) + "_" +
          std::to_string(sCount.fetch_add(1)) + ".bin");
-      std::FILE* file = nullptr;
-#if SCFA_PLATFORM_WINDOWS
-      // The temporary folder is in the user's profile, whose name the code page may not have (issue #833).
-      if (_wfopen_s(&file, path.c_str(), L"w+bD") != 0) {
-        file = nullptr;
-      }
-#else
-      if (fopen_s(&file, path.string().c_str(), "w+b") != 0) {
-        file = nullptr;
-      } else if (file != nullptr) {
-        std::error_code removed;
-        std::filesystem::remove(path, removed);
-      }
-#endif
+      std::FILE* const file = platform::OpenScratchFile(path);
       if (file == nullptr) {
         throw std::runtime_error("cannot write " + Utf8FromPath(path));
       }
@@ -462,17 +451,10 @@ namespace moho
       constexpr std::int64_t kYear3000 = 32503680000;
       const std::time_t when =
         info.unixTime >= 0 && info.unixTime < kYear3000 ? static_cast<std::time_t>(info.unixTime) : std::time_t{0};
-      std::tm local{};
-#if SCFA_PLATFORM_WINDOWS
-      const bool converted = localtime_s(&local, &when) == 0;
-#else
-      const bool converted = localtime_r(&when, &local) != nullptr;
-#endif
-      if (!converted) {
-        local = std::tm{};
-        local.tm_year = 70;
-        local.tm_mday = 1;
-      }
+      std::tm first{};
+      first.tm_year = 70;
+      first.tm_mday = 1;
+      const std::tm local = platform::LocalTime(when).value_or(first);
       char stamp[32]{};
       std::strftime(stamp, sizeof(stamp), "%Y-%m-%d_%H-%M", &local);
       return std::string("MP_") + stamp + "_" + map + "_" + HexId(info.saveId).substr(0, 8) + "_" +
@@ -834,14 +816,7 @@ namespace moho
         std::filesystem::path temp = target;
         temp += ".NEW";
 
-        std::FILE* raw_file = nullptr;
-#if SCFA_PLATFORM_WINDOWS
-        if (_wfopen_s(&raw_file, temp.wstring().c_str(), L"wb") != 0) {
-          raw_file = nullptr;
-        }
-#else
-        raw_file = std::fopen(temp.string().c_str(), "wb");
-#endif
+        std::FILE* const raw_file = platform::OpenFile(temp, "wb");
         if (raw_file == nullptr) {
           throw std::runtime_error("cannot write " + Utf8FromPath(temp));
         }
@@ -1241,14 +1216,7 @@ namespace moho
     SMultiplayerSaveInfo& out
   )
   {
-    std::FILE* raw = nullptr;
-#if SCFA_PLATFORM_WINDOWS
-    if (_wfopen_s(&raw, PathFromUtf8(path).wstring().c_str(), L"rb") != 0) {
-      raw = nullptr;
-    }
-#else
-    raw = std::fopen(path.c_str(), "rb");
-#endif
+    std::FILE* const raw = platform::OpenFile(PathFromUtf8(path), "rb");
     if (raw == nullptr) {
       return false;
     }
@@ -1749,14 +1717,7 @@ namespace moho
       const bool withReplay = false
     )
     {
-      std::FILE* raw = nullptr;
-#if SCFA_PLATFORM_WINDOWS
-      if (_wfopen_s(&raw, PathFromUtf8(path).wstring().c_str(), L"rb") != 0) {
-        raw = nullptr;
-      }
-#else
-      raw = std::fopen(path.c_str(), "rb");
-#endif
+      std::FILE* const raw = platform::OpenFile(PathFromUtf8(path), "rb");
       if (raw == nullptr) {
         why = "The save can't be opened.";
         return false;
@@ -2408,14 +2369,7 @@ namespace moho
       const std::filesystem::path target = folder / PathFromUtf8(FileStem(info) + kMultiplayerSaveExtension);
       std::filesystem::path temp = target;
       temp += ".NEW";
-      std::FILE* raw = nullptr;
-#if SCFA_PLATFORM_WINDOWS
-      if (_wfopen_s(&raw, temp.wstring().c_str(), L"wb") != 0) {
-        raw = nullptr;
-      }
-#else
-      raw = std::fopen(temp.string().c_str(), "wb");
-#endif
+      std::FILE* const raw = platform::OpenFile(temp, "wb");
       if (raw == nullptr) {
         FailFetch("it can't be written to the save folder");
         return;
@@ -2488,16 +2442,7 @@ namespace moho
       if (sServed.id != id || sServed.bytes.empty()) {
         sServed = SServedSave{};
         const std::string& path = sArmed.path;
-        std::FILE* raw = nullptr;
-        if (!path.empty()) {
-#if SCFA_PLATFORM_WINDOWS
-          if (_wfopen_s(&raw, PathFromUtf8(path).wstring().c_str(), L"rb") != 0) {
-            raw = nullptr;
-          }
-#else
-          raw = std::fopen(path.c_str(), "rb");
-#endif
-        }
+        std::FILE* const raw = path.empty() ? nullptr : platform::OpenFile(PathFromUtf8(path), "rb");
         std::error_code sizeError;
         const std::uint64_t fileBytes = std::filesystem::file_size(PathFromUtf8(path), sizeError);
         if (raw != nullptr) {

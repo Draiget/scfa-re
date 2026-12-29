@@ -40,6 +40,7 @@
 #include <memory>
 #include <ranges>
 #include "platform/LoaderLift.h"
+#include "platform/OpenFile.h"
 #include "scfa/core/containers/ReadArchive.h"
 #include "scfa/core/containers/WriteArchive.h"
 #include "scfa/core/utils/SharedPtrUtils.h"
@@ -130,7 +131,7 @@ namespace moho
 
     struct SKeyframeFile
     {
-      std::string path;
+      std::filesystem::path path;
       std::uint64_t bytes = 0;
     };
     std::map<std::int32_t, SKeyframeFile> sKeyframes;
@@ -219,8 +220,7 @@ namespace moho
           const std::filesystem::path beside = folder / "replay_keyframes";
           std::filesystem::create_directories(beside, ignored);
           const std::filesystem::path probe = beside / "probe.tmp";
-          std::FILE* file = nullptr;
-          if (fopen_s(&file, probe.string().c_str(), "wb") == 0 && file != nullptr) {
+          if (std::FILE* const file = platform::OpenFile(probe, "wb"); file != nullptr) {
             std::fclose(file);
             std::filesystem::remove(probe, ignored);
             return beside;
@@ -248,7 +248,7 @@ namespace moho
       std::error_code ignored;
       std::vector<std::filesystem::path> leftovers;
       for (const auto& entry : std::filesystem::directory_iterator(KeyframeRoot(), ignored)) {
-        const unsigned long owner = platform::ReadUnsigned(entry.path().filename().string().c_str());
+        const unsigned long owner = platform::ReadUnsigned(DISK_PathText(entry.path().filename()).c_str());
         bool running = false;
         if (owner != 0u && owner != self) {
 #if !SCFA_PLATFORM_WINDOWS
@@ -271,7 +271,7 @@ namespace moho
     }
 
     void RemoveFile(
-      const std::string& path
+      const std::filesystem::path& path
     )
     {
       std::error_code ignored;
@@ -346,14 +346,14 @@ namespace moho
     struct SCompressedKeyframe
     {
       std::int32_t tick = 0;
-      std::string plainPath;
-      std::string path;
+      std::filesystem::path plainPath;
+      std::filesystem::path path;
       std::uint64_t bytes = 0;
       bool ok = false;
     };
     std::mutex sCompressLock;
     std::condition_variable sCompressWake;
-    std::deque<std::pair<std::int32_t, std::string>> sCompressQueue;
+    std::deque<std::pair<std::int32_t, std::filesystem::path>> sCompressQueue;
     std::vector<SCompressedKeyframe> sCompressDone;
     std::atomic<bool> sCompressStop{false};
     std::thread* sCompressThread = nullptr;
@@ -363,11 +363,11 @@ namespace moho
     struct SPreparedKeyframe
     {
       std::int32_t tick = 0;
-      std::string path;
+      std::filesystem::path path;
       std::uint64_t bytes = 0;
       bool compressed = false;
     };
-    std::deque<std::string> sRemoveQueue;
+    std::deque<std::filesystem::path> sRemoveQueue;
     std::vector<SPreparedKeyframe> sPreparedFound;
     bool sPrepareScanning = false;
     std::filesystem::path sPrepareScanFrom;
@@ -385,8 +385,8 @@ namespace moho
       const std::filesystem::path& from
     )
     {
-      // std::fopen shares the file with the hidden process, which still writes it (fopen_s would not)
-      std::FILE* const file = std::fopen((from / "moments.txt").string().c_str(), "rb");
+      // The hidden process still writes it.
+      std::FILE* const file = platform::OpenSharedFile(from / "moments.txt", "rb");
       if (file == nullptr) {
         return;
       }
@@ -419,18 +419,18 @@ namespace moho
 
     void CompressOneKeyframe(
       const std::int32_t tick,
-      const std::string& plainPath
+      const std::filesystem::path& plainPath
     )
     {
       SCompressedKeyframe done;
       done.tick = tick;
       done.plainPath = plainPath;
-      done.path = plainPath + ".zst";
-      const std::string partPath = done.path + ".part";
-      std::FILE* input = nullptr;
-      std::FILE* output = nullptr;
-      if (fopen_s(&input, plainPath.c_str(), "rb") == 0 && input != nullptr) {
-        if (fopen_s(&output, partPath.c_str(), "wb") == 0 && output != nullptr) {
+      done.path = plainPath;
+      done.path += ".zst";
+      std::filesystem::path partPath = done.path;
+      partPath += ".part";
+      if (std::FILE* const input = platform::OpenFile(plainPath, "rb"); input != nullptr) {
+        if (std::FILE* const output = platform::OpenFile(partPath, "wb"); output != nullptr) {
           done.ok = CompressStream(input, output, sCompressStop);
           done.ok = std::fclose(output) == 0 && done.ok;
         }
@@ -465,7 +465,7 @@ namespace moho
         } else if (entry.path().extension() == ".zst") {
           // Compressed by the hidden process: keyframe_<tick>.bin.zst, its tick in its name.
           SPreparedKeyframe found;
-          found.tick = platform::ReadInt(entry.path().filename().string().c_str() + std::strlen("keyframe_"));
+          found.tick = platform::ReadInt(DISK_PathText(entry.path().filename()).c_str() + std::strlen("keyframe_"));
           const std::filesystem::path target = to / entry.path().filename();
           found.bytes = static_cast<std::uint64_t>(std::filesystem::file_size(entry.path(), ignored));
           std::error_code renameFailed;
@@ -473,7 +473,7 @@ namespace moho
           if (renameFailed) {
             continue; // tried again next time
           }
-          found.path = target.string();
+          found.path = target;
           found.compressed = true;
           const std::lock_guard<std::mutex> lock(sCompressLock);
           sPreparedFound.push_back(std::move(found));
@@ -482,8 +482,7 @@ namespace moho
       for (const std::filesystem::path& file : finished) {
         SSimKeyframeHeader header{};
         bool readable = false;
-        std::FILE* input = nullptr;
-        if (fopen_s(&input, file.string().c_str(), "rb") == 0 && input != nullptr) {
+        if (std::FILE* const input = platform::OpenFile(file, "rb"); input != nullptr) {
           readable = SIM_ReadKeyframeHeader(input, header);
           std::fclose(input);
         }
@@ -503,7 +502,7 @@ namespace moho
           if (renameFailed) {
             continue; // tried again next time
           }
-          found.path = target.string();
+          found.path = target;
           found.bytes = static_cast<std::uint64_t>(size);
         }
         const std::lock_guard<std::mutex> lock(sCompressLock);
@@ -528,7 +527,7 @@ namespace moho
       std::unique_lock<std::mutex> lock(sCompressLock);
       while (!sCompressStop.load()) {
         if (!sRemoveQueue.empty()) {
-          const std::string path = std::move(sRemoveQueue.front());
+          const std::filesystem::path path = std::move(sRemoveQueue.front());
           sRemoveQueue.pop_front();
           lock.unlock();
           RemoveFile(path);
@@ -579,7 +578,7 @@ namespace moho
 
     void QueueKeyframeCompression(
       const std::int32_t tick,
-      const std::string& plainPath
+      const std::filesystem::path& plainPath
     )
     {
       const std::lock_guard<std::mutex> lock(sCompressLock);
@@ -590,7 +589,7 @@ namespace moho
 
     /** A delete can wait for the disk, and the main thread must not. */
     void RemoveFileLater(
-      const std::string& path
+      const std::filesystem::path& path
     )
     {
       const std::lock_guard<std::mutex> lock(sCompressLock);
@@ -858,7 +857,7 @@ namespace moho
         sPrepareScanning = true;
         sCompressWake.notify_one();
       }
-      scfa::Logf("Replay timeline: preparing keyframes ahead with a hidden %s", self.string().c_str());
+      scfa::Logf("Replay timeline: preparing keyframes ahead with a hidden %s", DISK_PathText(self).c_str());
     }
 
     /** Takes in what the background thread has moved up from the hidden process: compressed like our own. */
@@ -897,7 +896,7 @@ namespace moho
           RemoveFileLater(prepared.path);
           continue;
         }
-        const std::string& path = prepared.path;
+        const std::filesystem::path& path = prepared.path;
         sKeyframeBytes += prepared.bytes;
         sKeyframes[tick] = SKeyframeFile{path, prepared.bytes};
         if (prepared.compressed) {
@@ -982,25 +981,22 @@ namespace moho
     /** A keyframe ready to read from its start: the plain file, or its compressed one unpacked into a file that goes
      * when closed. */
     [[nodiscard]] std::FILE* OpenKeyframeFile(
-      const std::string& path
+      const std::filesystem::path& path
     )
     {
-      std::FILE* file = nullptr;
-      if (path.size() < 4u || !path.ends_with(".zst")) {
-        return fopen_s(&file, path.c_str(), "rb") == 0 ? file : nullptr;
+      if (path.extension() != ".zst") {
+        return platform::OpenFile(path, "rb");
       }
       const auto start = Clock::now();
       static int sRestoreFileNumber = 0;
-      const std::string plainPath =
-        (KeyframeDirectory() / ("restoring_" + std::to_string(++sRestoreFileNumber) + ".bin")).string();
-      std::FILE* input = nullptr;
-      if (fopen_s(&input, path.c_str(), "rb") != 0 || input == nullptr) {
+      const std::filesystem::path plainPath =
+        KeyframeDirectory() / ("restoring_" + std::to_string(++sRestoreFileNumber) + ".bin");
+      std::FILE* const input = platform::OpenFile(path, "rb");
+      if (input == nullptr) {
         return nullptr;
       }
-      bool ok = false;
-      if (fopen_s(&file, plainPath.c_str(), replay_KeyframeQuietDisk ? "w+bDT" : "w+bD") == 0 && file != nullptr) {
-        ok = DecompressStream(input, file) && std::fflush(file) == 0;
-      }
+      std::FILE* const file = platform::OpenScratchFile(plainPath, replay_KeyframeQuietDisk);
+      const bool ok = file != nullptr && DecompressStream(input, file) && std::fflush(file) == 0;
       std::fclose(input);
       if (!ok) {
         if (file != nullptr) {
@@ -1021,7 +1017,7 @@ namespace moho
     public:
       CTimelineKeyframeRequest(
         const Sim& sim,
-        std::string path
+        std::filesystem::path path
       )
         : mSim(sim)
         , mPath(std::move(path))
@@ -1031,16 +1027,16 @@ namespace moho
       {
         gSimExactSaveCount.fetch_add(1u);
         gSimExactArchive.store(true);
-        std::FILE* file = nullptr;
-        if (fopen_s(&file, mPath.c_str(), replay_KeyframeQuietDisk ? "wbT" : "wb") != 0 || file == nullptr) {
-          throw std::runtime_error("cannot write " + mPath);
+        std::FILE* const file = platform::OpenFile(mPath, "wb", replay_KeyframeQuietDisk);
+        if (file == nullptr) {
+          throw std::runtime_error("cannot write " + DISK_PathText(mPath));
         }
         mFile = std::shared_ptr<std::FILE>(file, SFileStarCloser{});
         SSimKeyframeHeader header{};
         SIM_CaptureKeyframeHeader(mSim, header);
         mTick = static_cast<std::int32_t>(header.tick);
         if (!SIM_WriteKeyframeHeader(file, header)) {
-          throw std::runtime_error("cannot write " + mPath);
+          throw std::runtime_error("cannot write " + DISK_PathText(mPath));
         }
         mArchive = scfa::CreateFastBinaryWriteArchive(mFile);
         return mArchive;
@@ -1076,7 +1072,7 @@ namespace moho
       }
 
       const Sim& mSim;
-      std::string mPath;
+      std::filesystem::path mPath;
       Clock::time_point mAsked = Clock::now();
       std::int32_t mTick = 0;
       std::shared_ptr<std::FILE> mFile;
@@ -1176,7 +1172,7 @@ namespace moho
 
     ForgetKeyframes();
     RemoveLeftoverKeyframes();
-    scfa::Logf("Replay timeline: keyframes go in %s", KeyframeRoot().string().c_str());
+    scfa::Logf("Replay timeline: keyframes go in %s", DISK_PathText(KeyframeRoot()).c_str());
     EndSeek();
     sReplayPath = path;
     sTotalBeats = gVcrReplayBeats;
@@ -1354,7 +1350,7 @@ namespace moho
       return;
     }
     sKeyframePending = true;
-    const std::string path = (KeyframeDirectory() / ("keyframe_" + std::to_string(tick) + ".bin")).string();
+    const std::filesystem::path path = KeyframeDirectory() / ("keyframe_" + std::to_string(tick) + ".bin");
     driver.RequestSaveGame(new CTimelineKeyframeRequest(*sim, path));
   }
 
