@@ -571,8 +571,9 @@ if(SCFA_SERVER_MODE)
 endif()
 add_dependencies(scfa_replay_playback_tests headless)
 set_target_properties(scfa_replay_playback_tests PROPERTIES FOLDER "Tests/Replay")
-add_test(NAME replay_playback COMMAND scfa_replay_playback_tests)
-set_tests_properties(replay_playback PROPERTIES LABELS "Replay" TIMEOUT 7200)
+include("${CMAKE_SOURCE_DIR}/cmake/ScfaTestParts.cmake")
+scfa_add_test_by_case(replay_playback scfa_replay_playback_tests
+  "${CMAKE_CURRENT_LIST_DIR}/replay/ReplayPlaybackTests.cpp" LABELS "Replay" TIMEOUT 7200)
 
 # docs/servers/CLIENT_SERVER.md: the server program runs on Windows too (a player's game hosts it), so its seats, control
 # channel, replay log, army board and TCP listeners are tested here as on Linux (cmake/ScfaPosix.cmake).
@@ -664,6 +665,9 @@ set_target_properties(scfa_terrain_check PROPERTIES FOLDER "Tests/Terrain")
 # difffuzz targets on the engine's objects.
 set(SCFA_MATH_DUMP_ENGINE scfa_engine)
 include("${CMAKE_SOURCE_DIR}/tools/difffuzz/dump.cmake")
+if(SCFA_ARCH_X86)
+  include("${CMAKE_SOURCE_DIR}/tools/difffuzz/difffuzz.cmake")
+endif()
 add_subdirectory(remote)
 
 add_subdirectory(memory)
@@ -1084,6 +1088,8 @@ target_include_directories(scfa_light_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
 target_compile_features(scfa_light_tests PRIVATE cxx_std_20)
 
 add_test(NAME dynamic_lights COMMAND scfa_light_tests)
+add_test(NAME dynamic_lights_stock COMMAND scfa_light_tests --stock)
+set_tests_properties(dynamic_lights_stock PROPERTIES SKIP_RETURN_CODE 77) # tests/StockEffects.h
 
 # Shadow filter effect patch (src/moho/render/shadow): pure text in, text out. With SCFA_STOCK_FX_DIR set it patches FAF's stock effects.
 #
@@ -1095,6 +1101,8 @@ target_include_directories(scfa_shadow_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
 target_compile_features(scfa_shadow_tests PRIVATE cxx_std_20)
 
 add_test(NAME shadow_filter_patch COMMAND scfa_shadow_tests)
+add_test(NAME shadow_filter_stock COMMAND scfa_shadow_tests --stock)
+set_tests_properties(shadow_filter_stock PROPERTIES SKIP_RETURN_CODE 77) # tests/StockEffects.h
 
 # Modern lighting effect patch (src/moho/render/lighting): pure text in, text out. With SCFA_STOCK_FX_DIR set it patches FAF's
 # stock effects and checks that the shadow filter, water level and dynamic light patches still apply after it.
@@ -1453,7 +1461,7 @@ add_subdirectory(shell/scripted-input)
 # The shell's mouse events from window-system events: wheel positions on the screen, as
 # WM_MOUSEWHEEL's (src/platform/shell/mouse.h). Shell.cpp is a client file, in scfa_engine here;
 # the Linux client links it into the client alone.
-add_executable(scfa_shell_mouse_tests EXCLUDE_FROM_ALL shell/ShellMouseEventTests.cpp
+add_executable(scfa_shell_mouse_tests EXCLUDE_FROM_ALL shell/ShellMouseEventTests.cpp shell/ShellInputTests.cpp
   shell/ShellQuitTests.cpp shell/WindowScriptTests.cpp shell/scripted-input/ToolModifierReleaseTests.cpp)
 target_link_libraries(scfa_shell_mouse_tests PRIVATE scfa_engine gtest_main scfa_dummy_mouse_capture)
 set_target_properties(scfa_shell_mouse_tests PROPERTIES FOLDER "Tests/Shell")
@@ -1553,7 +1561,7 @@ if(SCFA_PLATFORM_WINDOWS)
     online/SimulatingProgramTests.cpp
     online/LiveOptionsTests.cpp ${CMAKE_SOURCE_DIR}/src/headless/LiveOptions.cpp
     online/ReplayFileTests.cpp ${CMAKE_SOURCE_DIR}/src/headless/ReplayFile.cpp
-    online/HostReachTests.cpp online/MapGeneratorTests.cpp ${CMAKE_SOURCE_DIR}/src/moho/app/MapGenerator.cpp
+    online/HostReachTests.cpp online/MasterRoomsTests.cpp online/MapGeneratorTests.cpp ${CMAKE_SOURCE_DIR}/src/moho/app/MapGenerator.cpp
     online/FetchedFilesTests.cpp ${CMAKE_SOURCE_DIR}/src/moho/app/FetchedFiles.cpp
     online/KeptReplaysTests.cpp ${CMAKE_SOURCE_DIR}/src/moho/app/KeptReplays.cpp
     online/GameFilesUpdateTests.cpp online/ResumableDownloadTests.cpp online/SteamLinkTests.cpp
@@ -1725,7 +1733,7 @@ set_tests_properties(prim_clip PROPERTIES LABELS "Render")
 
 # Coarser triangle lists generated for models (moho/mesh/MeshAutoLod.h): what they keep (bones, seams) and which one
 # a view picks.
-add_executable(scfa_mesh_auto_lod_tests EXCLUDE_FROM_ALL mesh/MeshAutoLodTests.cpp)
+add_executable(scfa_mesh_auto_lod_tests EXCLUDE_FROM_ALL mesh/MeshAutoLodTests.cpp mesh/FarTreeTests.cpp)
 target_link_libraries(scfa_mesh_auto_lod_tests PRIVATE scfa_engine gtest_main)
 set_target_properties(scfa_mesh_auto_lod_tests PROPERTIES FOLDER "Tests/Render")
 add_test(NAME mesh_auto_lod COMMAND scfa_mesh_auto_lod_tests)
@@ -1780,7 +1788,7 @@ endif()
 list(TRANSFORM _scfa_processors PREPEND "${CMAKE_SOURCE_DIR}/src/platform/")
 add_executable(scfa_performance_reading_tests EXCLUDE_FROM_ALL render/PerformanceReadingTests.cpp
   render/PerformanceNetworkTests.cpp render/PerformanceHooksTests.cpp render/PerformanceJsonTests.cpp
-  render/DisplayedFramesTests.cpp render/PerformanceWordsTests.cpp render/PerformancePlaceTests.cpp
+  render/DisplayedFramesTests.cpp render/PerformanceWordsTests.cpp render/PerformancePlaceTests.cpp render/FrameLimitTests.cpp
   ${CMAKE_SOURCE_DIR}/src/moho/render/PerformanceReading.cpp
   ${CMAKE_SOURCE_DIR}/src/moho/render/PerformanceWords.cpp
   ${CMAKE_SOURCE_DIR}/src/moho/render/PerformanceNetwork.cpp

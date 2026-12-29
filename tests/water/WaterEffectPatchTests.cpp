@@ -7,7 +7,7 @@
 // refused (it must not stack).
 
 #include <cstdlib>
-#include "platform/EnvNames.h"
+#include "../StockEffects.h"
 #include <fstream>
 #include <iterator>
 #include <string>
@@ -141,14 +141,9 @@ namespace
   }
 
   void TestStockEffect(
-    const std::string& directory
+    const std::string& stock
   )
   {
-    std::string stock;
-    if (!ReadFile(directory + "/water2.fx", stock)) {
-      ADD_FAILURE() << "water2.fx not found in " << directory;
-      return;
-    }
     std::string text = stock;
     const moho::water::EffectPatchResult result = moho::water::PatchWaterEffect(text);
     CHECK(result.patched);
@@ -353,11 +348,11 @@ TEST(
   PatchesStockEffect
 )
 {
-  const char* const directory = std::getenv(SCFA_ENV("STOCK_FX_DIR"));
-  if (directory == nullptr || *directory == '\0') {
-    GTEST_SKIP() << "SCFA_STOCK_FX_DIR not set: the stock water2.fx checks are skipped";
+  const std::string stock = stock_effects::Read("water2.fx");
+  if (stock.empty()) {
+    GTEST_SKIP() << stock_effects::kNoFolder;
   }
-  TestStockEffect(directory);
+  TestStockEffect(stock);
 }
 
 TEST(

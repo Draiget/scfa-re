@@ -15,7 +15,7 @@
 
 #include <gtest/gtest.h>
 
-#include "platform/EnvNames.h"
+#include "../StockEffects.h"
 #include "moho/render/HdrShader.h"
 #include "moho/render/lighting/ModernLighting.h"
 #include "moho/render/TemporalAAShader.h"
@@ -31,23 +31,6 @@
 namespace
 {
   using namespace moho::lighting;
-
-  bool ReadStock(
-    const char* name,
-    std::string& out
-  )
-  {
-    const char* const dir = std::getenv(SCFA_ENV("STOCK_FX_DIR"));
-    if (dir == nullptr || *dir == '\0') {
-      return false;
-    }
-    std::ifstream in(std::string(dir) + "/" + name, std::ios::binary);
-    if (!in) {
-      return false;
-    }
-    out.assign(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
-    return true;
-  }
 
   std::size_t Count(
     const std::string& s,
@@ -112,9 +95,9 @@ TEST(
   StockMeshKeepsTheOtherPatchesAnchors
 )
 {
-  std::string text;
-  if (!ReadStock("mesh.fx", text)) {
-    GTEST_SKIP() << "no mesh.fx in SCFA_STOCK_FX_DIR";
+  std::string text = stock_effects::Read("mesh.fx");
+  if (text.empty()) {
+    GTEST_SKIP() << stock_effects::kNoFolder;
   }
   const std::string original = text;
   const PatchResult r = PatchMeshLighting(text);
@@ -170,9 +153,9 @@ TEST(
   StockTerrainKeepsTheOtherPatchesAnchors
 )
 {
-  std::string text;
-  if (!ReadStock("terrain.fx", text)) {
-    GTEST_SKIP() << "no terrain.fx in SCFA_STOCK_FX_DIR";
+  std::string text = stock_effects::Read("terrain.fx");
+  if (text.empty()) {
+    GTEST_SKIP() << stock_effects::kNoFolder;
   }
   const std::string original = text;
   // the water levels run first in the chain

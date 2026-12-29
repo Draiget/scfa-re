@@ -161,6 +161,14 @@ TEST(
   EXPECT_EQ(ClassifyAddress(Ip(169, 254, 1, 1)), EAddressKind::LinkLocal);
   EXPECT_EQ(ClassifyAddress("127.0.0.1"), EAddressKind::Loopback);
   EXPECT_EQ(ClassifyAddress("2001:db8::1"), EAddressKind::Ipv6);
+  EXPECT_EQ(ClassifyAddress("::1"), EAddressKind::Loopback);
+  EXPECT_EQ(ClassifyAddress("::"), EAddressKind::Invalid);
+  EXPECT_EQ(ClassifyAddress("fe80::1"), EAddressKind::LinkLocal);
+  EXPECT_EQ(ClassifyAddress("fd00::1"), EAddressKind::Private);
+  EXPECT_EQ(ClassifyAddress("ff02::1"), EAddressKind::Invalid);
+  EXPECT_EQ(ClassifyAddress("::ffff:" + Ip(10, 0, 0, 1)), EAddressKind::Private) << "an IPv4 address in IPv6's form";
+  EXPECT_EQ(ClassifyAddress("::ffff:203.0.113.7"), EAddressKind::Public);
+  EXPECT_EQ(ClassifyAddress("not:an:address"), EAddressKind::Invalid);
   EXPECT_EQ(ClassifyAddress(""), EAddressKind::Invalid);
   EXPECT_EQ(ClassifyAddress("0.0.0.0"), EAddressKind::Invalid);
   EXPECT_EQ(ClassifyAddress("224.0.0.1"), EAddressKind::Invalid);
@@ -227,6 +235,54 @@ TEST(
   EXPECT_EQ(reach.reach, EHostReach::Behind);
   EXPECT_EQ(reach.cause, EReachCause::ForwardedCarrierNat);
   EXPECT_NE(reach.text.find("our servers"), std::string::npos) << reach.text;
+}
+
+TEST(
+  HostReach,
+  BehindASharedAddressTheMasterMayListIpv6
+)
+{
+  const SHostReach reach =
+    DecideHostReach(27300, "", true, Forwarded(Ip(100, 64, 12, 34), 41000), {Answered("203.0.113.7", 50000)});
+  EXPECT_EQ(reach.host, "") << "the provider's IPv4 address helps nobody; the master can see an IPv6 one";
+  EXPECT_EQ(reach.port, 27300u) << "the router's port is one of its IPv4 address";
+  const SHostReach byHand =
+    DecideHostReach(27300, "game.example", true, Forwarded(Ip(100, 64, 12, 34), 41000), {Answered("203.0.113.7", 1)});
+  EXPECT_EQ(byHand.host, "game.example");
+  EXPECT_EQ(byHand.port, 41000u);
+}
+
+TEST(
+  HostReach,
+  SeveralOutsideAddressesNoneOfThemTheRoutersIsBehindAnother
+)
+{
+  const std::vector<SStunAnswer> stun{Answered("203.0.113.7", 50000), Answered("203.0.113.8", 50000)};
+  const SHostReach reach = DecideHostReach(27300, "", true, Forwarded("198.51.100.9", 27300), stun);
+  EXPECT_EQ(reach.reach, EHostReach::Behind);
+  EXPECT_EQ(reach.cause, EReachCause::ForwardedDoubleNat);
+  EXPECT_EQ(reach.host, "") << "the router's address is not the one that players would reach";
+
+  const SHostReach twoLines = DecideHostReach(27300, "", true, Forwarded("203.0.113.8", 27300), stun);
+  EXPECT_EQ(twoLines.reach, EHostReach::Open) << "one of the two is the router's own";
+  EXPECT_EQ(twoLines.host, "203.0.113.8");
+}
+
+TEST(
+  HostReach,
+  JoinsAnIpv6AddressInBrackets
+)
+{
+  using scfa::online::JoinHostPort;
+  EXPECT_EQ(JoinHostPort("203.0.113.7", 27300), "203.0.113.7:27300");
+  EXPECT_EQ(JoinHostPort("game.example", 27300), "game.example:27300");
+  EXPECT_EQ(JoinHostPort("", 27300), ":27300");
+  EXPECT_EQ(JoinHostPort("[2001:db8::1]", 27300), "[2001:db8::1]:27300");
+  const std::string joined = JoinHostPort("2001:db8::1", 27300);
+  EXPECT_EQ(joined, "[2001:db8::1]:27300");
+  scfa::remote::net::SEndpoint read;
+  ASSERT_TRUE(scfa::remote::net::ParseEndpoint(joined, read));
+  EXPECT_EQ(read.port, 27300u);
 }
 
 TEST(
@@ -365,6 +421,35 @@ TEST(
   EXPECT_TRUE(answers[0].answered) << answers[0].error;
   EXPECT_EQ(answers[0].mapped.host, "127.0.0.1");
   EXPECT_NE(answers[0].mapped.port, 0u);
+}
+
+TEST(
+  HostReach,
+  ANameThatHangsTakesNoTimeFromTheOthers
+)
+{
+  using scfa::remote::net::SEndpoint;
+  std::atomic<bool> release{false};
+  std::atomic<bool> left{false};
+  const auto lookup = [&](const std::string& name) -> std::expected<SEndpoint, std::string> {
+    if (name != "slow.example:3478") {
+      return std::unexpected(std::string("found nothing"));
+    }
+    while (!release.load()) {
+      std::this_thread::sleep_for(std::chrono::milliseconds(5));
+    }
+    left.store(true);
+    return std::unexpected(std::string("late"));
+  };
+  const auto answers =
+    RunStunCheck({"slow.example:3478", "quick.example:3478"}, std::chrono::milliseconds(400), nullptr, lookup);
+  release.store(true);
+  while (!left.load()) { // its thread uses this function's variables
+    std::this_thread::sleep_for(std::chrono::milliseconds(5));
+  }
+  ASSERT_EQ(answers.size(), 2u);
+  EXPECT_EQ(answers[0].error, "the name lookup took too long");
+  EXPECT_EQ(answers[1].error, "found nothing");
 }
 
 // The real network, only with SCFA_TEST_NETWORK=1: the public STUN servers the launcher asks, and this computer's

@@ -1254,7 +1254,10 @@ namespace moho
     MeshBatchBucketTree& meshMap
   )
   {
-    if (meshMap.empty()) {
+    const bool mirrored = (meshFlags == 2);
+    // Added in our engine implementation (ren_FarTrees): the view's own batch has the far trees beside it.
+    const bool withFarTrees = ren_FarTrees && !mirrored && &meshMap == &meshes;
+    if (meshMap.empty() && !withFarTrees) {
       return;
     }
     // Added in our engine implementation (ren_AsyncPipelines): these draws repeat every frame, so one can wait a
@@ -1269,7 +1272,6 @@ namespace moho
     CD3DDevice* const device = D3D_GetDevice();
     CD3DEffect* const meshEffect = device->GetResources()->FindEffect("mesh");
     device->SetCurEffect(meshEffect);
-    const bool mirrored = (meshFlags == 2);
     ConfigureShader(camera, shadow, mirrored);
 
     // Per-pass stage filter selectors.
@@ -1278,16 +1280,8 @@ namespace moho
 
     MeshTextureShaderVarSet& tv = GetMeshTextureShaderVars();
 
-    // Walk the batch-bucket map in key order.
-    for (const MeshBatchBucket& bucket : meshMap) {
-      // A recycled bucket can sit empty over a released mesh; see
-      // RecycleBatchBuckets. Skip it before touching its LOD.
-      if (bucket.second.empty()) {
-        continue;
-      }
-      MeshLOD* const lod = MeshBatchEntryLod(bucket);
-      MeshMaterial& material = lod->mat;
-
+    // Selects a material's technique and binds its textures. False when this pass leaves the material out.
+    const auto selectMaterial = [&](MeshMaterial& material) {
       // Resolve + cache the material render stage on first use.
       const std::int32_t renderStage = ResolveMaterialRenderStage(meshEffect, material);
 
@@ -1295,7 +1289,7 @@ namespace moho
       const bool passesStageFilter = meshFlags == 0 || meshFlags == 2 ||
         (((renderStage & stageMaskHigh) != 0) && ((renderStage & stageMaskLow) != 0));
       if (!passesStageFilter) {
-        continue;
+        return false;
       }
 
       // Select this material's technique for the pass (before the environment
@@ -1326,6 +1320,20 @@ namespace moho
       tv.lookupTexture.GetTexture(material.mLookupSheet);
       tv.secondaryTexture.GetTexture(material.mSecondarySheet);
       tv.normalsTexture.GetTexture(material.mNormalsSheet);
+      return true;
+    };
+
+    // Walk the batch-bucket map in key order.
+    for (const MeshBatchBucket& bucket : meshMap) {
+      // A recycled bucket can sit empty over a released mesh; see
+      // RecycleBatchBuckets. Skip it before touching its LOD.
+      if (bucket.second.empty()) {
+        continue;
+      }
+      MeshLOD* const lod = MeshBatchEntryLod(bucket);
+      if (!selectMaterial(lod->mat)) {
+        continue;
+      }
 
       // Draw the bucket's instances through the LOD's lazily-built hardware mesh
       // batch (skinned for static-pose buckets, static otherwise). The
@@ -1340,6 +1348,13 @@ namespace moho
         batchHandle->SelectAutoLevel(bucket.first.mAutoLevel);
         batchHandle->Render(bucket.second, mirrored);
       }
+    }
+    if (withFarTrees) {
+      FarTrees::Get().ForEachChosen(camera, [&](MeshLOD& lod, HardwareMeshBatch& batch, const FarTrees::Kind& kind) {
+        if (selectMaterial(lod.mat)) {
+          batch.RenderRecords(kind.chosen.data(), kind.chosenCount);
+        }
+      });
     }
   }
 
@@ -1502,6 +1517,13 @@ namespace moho
       // counted copy per instance.
       const Mesh* const mesh = instance.mesh.get();
       const float lastCutoff = mesh->GetMaxCutoff();
+      // Added in our engine implementation (ren_FarTrees): FarTrees draws the trees past their last distance.
+      if (
+        ren_FarTrees && instance.farTrees != nullptr && autoLodPixels > 0.0f && lastCutoff > 0.0f &&
+        distance > lastCutoff
+      ) {
+        return nullptr;
+      }
       // Added in our engine implementation (ren_WreckLod): a wreck too far for its blueprint keeps its last LOD.
       const bool farWreck =
         ren_WreckLod && mesh->isWreck && autoLodPixels > 0.0f && lastCutoff > 0.0f && distance > lastCutoff;

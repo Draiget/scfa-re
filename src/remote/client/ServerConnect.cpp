@@ -619,10 +619,16 @@ namespace scfa::remote
 
       ~SServerSession()
       {
+        StopThreads();
+      }
+
+      void StopThreads()
+      {
         stopCover.store(true);
         if (stallCover.joinable()) {
           stallCover.join();
         }
+        link.StopPumpThread();
       }
 
       /** Once connected: from here on the link is only touched through `channel`. */
@@ -644,8 +650,7 @@ namespace scfa::remote
       std::thread stallCover;
     };
 
-    // The program can stand at its end when it waits for this thread:
-    // https://github.com/Draiget/scfa-re/issues/913
+    // Stopped before the end by `StopServerSessionThreads`.
     std::unique_ptr<SServerSession> sSession;
     std::string sSessionPlayerName; // the session's request's `playerName` (empty from the command line)
 
@@ -958,6 +963,13 @@ namespace scfa::remote
   bool ServerSessionStarted()
   {
     return sSession != nullptr;
+  }
+
+  void StopServerSessionThreads()
+  {
+    if (sSession != nullptr) {
+      sSession->StopThreads();
+    }
   }
 
   void EndServerSession(

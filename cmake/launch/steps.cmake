@@ -243,6 +243,12 @@ function(scfa_try_logged status_out log text_out)
       endif()
     endif()
     string(APPEND result " (${seconds} s)")
+    # cmake/ScfaPgoShare.cmake says it once, also in a build that fails. Else it stays in the log.
+    foreach(note IN ITEMS "NOTE: The game's profile: " "::warning title=The game's profile::")
+      if(text MATCHES "(^|[\r\n])(${note}[^\r\n]*)")
+        scfa_print("${CMAKE_MATCH_2}")
+      endif()
+    endforeach()
     if(status EQUAL 0)
       set_property(GLOBAL APPEND PROPERTY SCFA_DONE "${result}") # scfa.cmake says it once, at the end
     else()

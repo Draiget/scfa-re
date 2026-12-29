@@ -5,7 +5,7 @@
 // SCFA_STOCK_FX_DIR names a folder with FAF's stock effect files, that those patch completely.
 
 #include <cstdlib>
-#include "platform/EnvNames.h"
+#include "../StockEffects.h"
 #include <cstdio>
 #include <fstream>
 #include <iterator>
@@ -103,19 +103,6 @@ float4 ShieldLoFiPS( EFFECT_VERTEX vertex, uniform float alpha ) : COLOR
     Pass("ShieldB", "AlphaBlend_SrcAlpha_One_Write_RGB", "ShieldLoFiPS( 0.5 )") +
     Pass("ShieldC", "AlphaBlend_SrcAlpha_InvSrcAlpha_Write_RGBA", "ShieldLoFiPS( 0.5 )") +
     Pass("ShieldFill", "AlphaBlend_Disable_Write_None", "ShieldFillPS()");
-
-  /** A stock effect file from SCFA_STOCK_FX_DIR, empty when there is none. */
-  std::string StockFile(
-    const char* const name
-  )
-  {
-    const char* const directory = std::getenv(SCFA_ENV("STOCK_FX_DIR"));
-    if (directory == nullptr) {
-      return {};
-    }
-    std::ifstream in(std::string(directory) + "/" + name, std::ios::binary);
-    return std::string((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
-  }
 } // namespace
 
 TEST(
@@ -234,11 +221,11 @@ TEST(
   StockFiles
 )
 {
-  std::string particle = StockFile("particle.fx");
-  std::string mesh = StockFile("mesh.fx");
-  std::string frame = StockFile("frame.fx");
-  if (particle.empty() || mesh.empty() || frame.empty()) {
-    GTEST_SKIP() << "SCFA_STOCK_FX_DIR does not name a folder with particle.fx, mesh.fx and frame.fx";
+  std::string particle = stock_effects::Read("particle.fx");
+  std::string mesh = stock_effects::Read("mesh.fx");
+  std::string frame = stock_effects::Read("frame.fx");
+  if (particle.empty()) {
+    GTEST_SKIP() << stock_effects::kNoFolder;
   }
   const PatchResult particles = moho::effectcover::PatchParticleCover(particle);
   EXPECT_TRUE(particles.patched) << particles.error;
@@ -246,7 +233,7 @@ TEST(
 
   // All three parts of particle.fx, as the engine puts them on (EffectAdditions).
   for (const bool lowResolution : {false, true}) {
-    std::string all = StockFile("particle.fx");
+    std::string all = stock_effects::Read("particle.fx");
     const long braces = Braces(all);
     if (lowResolution) {
       ASSERT_TRUE(moho::PatchParticleEffect(all).patched);

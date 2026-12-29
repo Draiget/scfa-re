@@ -3,6 +3,36 @@
 // Part of LuaObject.cpp, included there: closures, the VM and state setup (lfunc, lvm, lstate).
 
 /**
+ * Added in our engine implementation: says in the log that a script function lacks one of its outer variables, once for
+ * each place in the code and for the first 20 of them.
+ */
+static void ReportMissingUpvalue(
+  const LClosure& function,
+  const Instruction* const at,
+  const bool isWrite
+)
+{
+  static std::atomic<const Instruction*> sReported[20]{};
+  for (auto& slot : sReported) {
+    const Instruction* known = nullptr;
+    if (slot.compare_exchange_strong(known, at)) {
+      const Proto* const proto = function.p;
+      scfa::Warnf(
+        "Lua: %.150s(%d): the function lacks an outer variable that it %s",
+        proto != nullptr && proto->source != nullptr ? proto->source->str : "unknown script",
+        proto != nullptr && proto->lineinfo != nullptr && proto->code != nullptr ? proto->lineinfo[at - proto->code]
+                                                                                 : -1,
+        isWrite ? "sets, so the value is lost" : "reads, so it takes nil"
+      );
+      return;
+    }
+    if (known == at) {
+      return;
+    }
+  }
+}
+
+/**
  * Allocates an upvalue, links it for collection and points `v` at its own
  * `value`, making it a closed upvalue. The value itself is left for the
  */
@@ -1141,27 +1171,7 @@ retentry: // resuming: the frame is already set up
       {
         const int upIndex = LuaGetArgB(i);
         if (upIndex >= static_cast<int>(cl->nupvalues) || cl->upvals[upIndex] == nullptr) {
-          static std::atomic<int> sGetUpvalBudget{0};
-          if (sGetUpvalBudget.fetch_add(1, std::memory_order_relaxed) < 20) {
-            const Proto* const proto = cl->p;
-            const char* const source =
-              (proto != nullptr && proto->source != nullptr) ? proto->source->str : "<no source>";
-            const int line = (proto != nullptr && proto->lineinfo != nullptr && proto->code != nullptr)
-              ? proto->lineinfo[(pc - 1) - proto->code]
-              : -1;
-            char probe[288];
-            sprintf_s(
-              probe,
-              sizeof(probe),
-              "[LUAUPVAL] GETUPVAL bad: cl=%p nups=%d B=%d src=%.150s line=%d\n",
-              static_cast<const void*>(cl),
-              static_cast<int>(cl->nupvalues),
-              upIndex,
-              source,
-              line
-            );
-            ::OutputDebugStringA(probe);
-          }
+          ReportMissingUpvalue(*cl, pc - 1, false);
           ra->tt = LUA_TNIL;
           break;
         }
@@ -1221,28 +1231,7 @@ retentry: // resuming: the frame is already set up
       {
         const int upIndex = LuaGetArgB(i);
         if (upIndex >= static_cast<int>(cl->nupvalues) || cl->upvals[upIndex] == nullptr) {
-          static std::atomic<int> sSetUpvalBudget{0};
-          if (sSetUpvalBudget.fetch_add(1, std::memory_order_relaxed) < 20) {
-            const Proto* const proto = cl->p;
-            const char* const source =
-              (proto != nullptr && proto->source != nullptr) ? proto->source->str : "<no source>";
-            const int line = (proto != nullptr && proto->lineinfo != nullptr && proto->code != nullptr)
-              ? proto->lineinfo[(pc - 1) - proto->code]
-              : -1;
-            char probe[288];
-            sprintf_s(
-              probe,
-              sizeof(probe),
-              "[LUAUPVAL] SETUPVAL bad: cl=%p nups=%d B=%d slot=%p src=%.150s line=%d\n",
-              static_cast<const void*>(cl),
-              static_cast<int>(cl->nupvalues),
-              upIndex,
-              static_cast<const void*>(upIndex < static_cast<int>(cl->nupvalues) ? cl->upvals[upIndex] : nullptr),
-              source,
-              line
-            );
-            ::OutputDebugStringA(probe);
-          }
+          ReportMissingUpvalue(*cl, pc - 1, true);
           break;
         }
         *cl->upvals[upIndex]->v = *ra;

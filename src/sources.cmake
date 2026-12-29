@@ -252,6 +252,7 @@ set(SCFA_ENGINE_SOURCES
   moho/misc/FileWaitHandleSet.cpp
   moho/net/Common.cpp
   platform/windows/NetWindows.cpp
+  platform/windows/GiveWayWindows.cpp
   platform/windows/LoaderLiftWindows.cpp
   moho/net/NetConVars.cpp
   moho/net/LagControl.cpp
@@ -803,6 +804,8 @@ set(SCFA_ENGINE_SOURCES
   moho/debug/RDebugNavWaypointsTypeInfo.cpp
   moho/debug/RDebugNavSteering.cpp
   moho/debug/RDebugNavSteeringTypeInfo.cpp
+  moho/mesh/FarTreeChoice.cpp
+  moho/mesh/FarTrees.cpp
   moho/mesh/MeshAutoLod.cpp
   moho/mesh/MeshBatch.cpp
   moho/render/GeometryDebug.cpp

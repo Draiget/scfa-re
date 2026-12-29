@@ -1919,7 +1919,7 @@
    "default": "4",
    "startup": "`/con`",
    "applies": "live",
-   "text": "The main loop's shortest frame in ms, so 250 FPS at most. The original game has 10 (100 FPS). Vsync limits frames first when it is on"
+   "text": "The main loop's shortest frame in ms where `ren_FpsLimit` sets none (0, or a display whose rate is not known), so 250 FPS at most. The original game has 10 (100 FPS)"
   },
   {
    "names": [
@@ -2871,6 +2871,18 @@
    "startup": "`/con`",
    "applies": "live",
    "text": "User-side worker threads; 0 runs everything on the main thread"
+  },
+  {
+   "names": [
+    "user_GiveWay"
+   ],
+   "kind": "console variable",
+   "area": "Interface",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "the next job",
+   "text": "Background work that no frame waits for (sorting craters, coarser models, writing a performance report) runs below the frame and the simulation when the processor is full. On Linux, where most systems let no program raise a thread again, the report only stops waking up ahead of the frame, and keeps its share of the processor. 0 runs it as their equal, as before"
   },
   {
    "names": [
@@ -7599,10 +7611,10 @@
    "kind": "console variable",
    "area": "Graphics",
    "section": "Switches",
-   "default": "0 (off)",
+   "default": "9 (the display's rate) from the options; 0 before they are read",
    "startup": "`/con`, Options > Video > Frame Rate Limit",
    "applies": "live",
-   "text": "The level of the frame rate limit: 1 = 30, 2 = 60, 3 = 90, 4 = 120, 5 = 144, 6 = 165, 7 = 200, 8 = 240 frames per second. Sets the main loop's shortest frame to 1000 / fps instead of `sc_FrameTimeClamp` (which is what 0 leaves: 250 FPS), so the limit holds on average through `sc_FrameTimeCarry` and the message pump keeps running while the loop waits. See [Frame rate limit](../graphics/RENDERER_BACKENDS.md#frame-rate-limit)",
+   "text": "The level of the frame rate limit: 9 = the rate of the display the window is on, 10 = half of it, 11 = a third, 12 = a quarter; 1 = 30, 2 = 60, 3 = 90, 4 = 120, 5 = 144, 6 = 165, 7 = 200, 8 = 240, 13 = 100 frames per second; -1 = no limit; 0 = `sc_FrameTimeClamp` alone (250 FPS). Sets the main loop's shortest frame to 1000 / fps, so the limit holds on average through `sc_FrameTimeCarry` and the message pump keeps running while the loop waits. See [Frame rate limit](../graphics/RENDERER_BACKENDS.md#frame-rate-limit)",
    "group": "Sharpness and frame rate"
   },
   {
@@ -7954,6 +7966,32 @@
    "startup": "`/con`",
    "applies": "each frame",
    "text": "A unit keeps its team colour when the camera zooms out: where the texture of its far model has no team colour and that of its near model has, as with the Cybran Mantis and many Seraphim units, the near model is drawn at the far distance too, with more triangles. 0: the far model, nearly black or without colour for such a unit. Render only",
+   "group": "Renderer and graphics card"
+  },
+  {
+   "names": [
+    "ren_FarTrees"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`; Options > Video > Far trees",
+   "applies": "each frame",
+   "text": "A tree past the last `LODCutoff` of its blueprint stays drawn, with its last level of detail, until it is few pixels wide. Between three times `ren_FarTreesPixels` and that number the trees of a forest go one after another, each always at the same zoom. A tree is a model from a `/props/trees/` folder. These trees throw no shadow, water does not mirror them, the topographic view leaves them out, and the ray-traced effects do not see them. 0: all trees with one limit vanish at one step of the zoom, as in the original game",
+   "group": "Renderer and graphics card"
+  },
+  {
+   "names": [
+    "ren_FarTreesPixels"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "each frame",
+   "text": "With `ren_FarTrees`: how many pixels across the narrowest tree is that is still drawn; larger draws fewer",
    "group": "Renderer and graphics card"
   },
   {
@@ -11960,7 +11998,7 @@
    "default": "—",
    "startup": "",
    "applies": "",
-   "text": "Writes the settings a lobby can set, as FAF's own Lua defines them, and exits (no match): `lobby` the tables of `/lua/ui/lobby/lobbyOptions.lua` (`globalOpts`, `teamOptions`, `AIOpts`), `ai` what `/lua/ui/lobby/aitypes.lua`'s `GetAItypes()` answers, and `map` a map's own options (`--map-options-file <its _options.lua>` on disk, or `--map <scenario>` mounted under `/maps/`). The Lua runs in a state with the engine's Core bindings and FAF's `import` (as `/lua/RuleInit.lua` sets up the rules state); `GetPreference` answers every preference's default (a server has none, so no mod is selected). An option's `default` stays FAF's 1-based index into its values; `tools/cmd/server-host` turns it into the value"
+   "text": "Writes the settings a lobby can set, as FAF's own Lua defines them, and exits (no match): `game_version` FAF's version of the game data, `lobby` the tables of `/lua/ui/lobby/lobbyOptions.lua` (`globalOpts`, `teamOptions`, `AIOpts`), `ai` what `/lua/ui/lobby/aitypes.lua`'s `GetAItypes()` answers, and `map` a map's own options (`--map-options-file <its _options.lua>` on disk, or `--map <scenario>` mounted under `/maps/`). The Lua runs in a state with the engine's Core bindings and FAF's `import` (as `/lua/RuleInit.lua` sets up the rules state); `GetPreference` answers every preference's default (a server has none, so no mod is selected). An option's `default` stays FAF's 1-based index into its values; `tools/cmd/server-host` turns it into the value"
   },
   {
    "names": [

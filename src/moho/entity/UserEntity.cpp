@@ -407,7 +407,7 @@ namespace moho
 
     if (mMeshInstance != nullptr) {
       if (update.mScaleChanged) {
-        mMeshInstance->scale = mVariableData.mScale;
+        mMeshInstance->SetScale(mVariableData.mScale);
       }
 
       mMeshInstance->scroll1 = variableData.mScrollBeatStart;
@@ -463,6 +463,7 @@ namespace moho
       mMeshInstance->fractionCompleteParameter = mVariableData.mFractionComplete;
       const float maxHealth = mVariableData.mMaxHealth;
       mMeshInstance->fractionHealthParameter = (maxHealth > 0.0f) ? (mVariableData.mHealth / maxHealth) : 1.0f;
+      FarTrees::Changed(*mMeshInstance); // also for the scroll values that ApplyEntityDataUpdate wrote
     }
 
     if (!console::RenderFogOfWarEnabled() || mSession == nullptr) {
@@ -608,6 +609,7 @@ namespace moho
     if (mMeshInstance) {
       mMeshInstance->isReflected = MirroredInWater(mVariableData);
       if (IsUserUnit() == nullptr) {
+        FarTrees::Get().Add(*mMeshInstance);                                            // ren_FarTrees
         WreckGround::Get().Add(*this, static_cast<std::int32_t>(mParams.mTickCreated)); // ren_WreckGround
         ShieldRipples::Get().Add(*this);                                                // ren_ShieldRipples
       }

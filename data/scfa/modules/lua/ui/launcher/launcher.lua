@@ -60,6 +60,7 @@ local Downloads = import('/scfa/modules/lua/ui/launcher/downloads.lua')
 local MapFetch = import('/scfa/modules/lua/ui/launcher/mapfetch.lua')
 -- FAF's servers by name: what each is called, and the ways to one, directly or through a relay (servers.lua).
 local Servers = import('/scfa/modules/lua/ui/launcher/servers.lua')
+local RoomBox = import('/scfa/modules/lua/ui/launcher/roombox.lua')
 local kRefreshSeconds = 0.5
 
 -- One launcher at a time; a new CreateUI replaces it.
@@ -1114,6 +1115,8 @@ local function BuildOnlinePage(launcher, page)
             launcher:CancelServerRequest()
         elseif view.footerAction == 'rejoin' then
             launcher:Join({ source = 'server', uid = view.footerRejoin })
+        elseif view.footerAction == 'room' then
+            RoomBox.Open(launcher)
         else
             launcher:JoinSelected()
         end
@@ -1389,7 +1392,8 @@ local function RefreshOnline(launcher)
 
     local footer
     local footerColor = C.subtle
-    local request = launcher:FollowServerRequest(status)
+    local request = launcher:FollowServerRequest(status) or
+        (status.match ~= 'preparing' and status.match ~= 'running' and launcher.roomFooter) or nil
     view.footerAction = request and request.action or nil
     view.footerRejoin = request and request.lobbyKey or nil
     if request then
@@ -1437,7 +1441,7 @@ local function RefreshOnline(launcher)
     Theme.SetColor(view.footer, footerColor)
     view:ShowFooterJoin(view.footerAction ~= nil or not wide)
     view.footerJoin:SetLabel((view.footerAction == 'cancel' and T('Cancel')) or
-        (view.footerAction == 'rejoin' and T('Rejoin')) or T('Join'))
+        (view.footerAction == 'rejoin' and T('Rejoin')) or (view.footerAction == 'room' and T('Open')) or T('Join'))
     if view.footerAction then
         view.footerJoin:SetEnabled(not request.cancelling and status.match ~= 'preparing' and status.match ~= 'running')
     else
@@ -1761,9 +1765,11 @@ local function OpenHostDialog(launcher)
         { 'field', id = 'max', width = at.limit, hint = T('Any'), maxChars = 5,
             at = Spot(at.rating, at.limit + (low and 14 or 22), 16) },
         { 'checkbox', id = 'enforce', label = T('Enforce'), at = Spot(at.rating, 2 * at.limit + (low and 22 or 36), 16) },
-        -- on the player's own computer: the join code others need (the master server hands out seats only with it)
+        { 'caption', id = 'regionLabel', text = T('Region'), at = Spot(at.rating, 0, 0) },
+        -- a room, or on the player's own computer: the join code others need (the server lets nobody in without it)
         { 'caption', id = 'codeLabel', text = T('Join code'), at = Spot(at.sees, 0, 0) },
-        { 'field', id = 'code', width = at.side - at.edge, hint = T('None: anyone signed in can join'), icon = 'lock',
+        { 'field', id = 'code', width = low and at.field or at.side - at.edge, -- low: a room's region is beside it
+            hint = T('None: anyone signed in can join'), icon = 'lock',
             maxChars = 40, at = Spot(at.sees, 0, 16) },
     }
     -- the map: its picture, its name and facts beside it, the search under it (or beside it, low)
@@ -1792,15 +1798,24 @@ local function OpenHostDialog(launcher)
     local ApplyWhere -- below
     local canServer = rawget(_G, 'FafOnline_RequestServerGame') ~= nil and (status.serverCount or 0) > 0
     -- 'own': a server this game starts on the player's own computer, listed on our master server (docs/servers/CLIENT_SERVER.md).
-    local places = { { 'faf', T('On FAF P2P') }, { 'server', T('Client-Server') } }
+    local places = { { 'faf', T('On FAF P2P') } }
+    if canServer then
+        table.insert(places, { 'server', T('Client-Server') })
+    end
     if canServer and rawget(_G, 'FafOnline_HostServerGame') then
         table.insert(places, { 'own', T('On my PC') })
     end
-    if canServer then
+    -- 'room': players gather in it on the room server (roombox.lua), and the game gets a server when it starts.
+    local roomServer = status.rooms == 'live' and RoomBox.Now() or nil
+    if roomServer then
+        table.insert(places, { 'room', T('Room') })
+    end
+    if table.getn(places) > 1 then
         local count = table.getn(places)
+        local wide = count > 3 and 128 or 150
         for i, entry in places do
             local value = entry[1]
-            local choice = Theme.Choice(panel, entry[2], 150, function(self)
+            local choice = Theme.Choice(panel, entry[2], wide, function(self)
                 where = value
                 for _, other in whereChoices do
                     other.selected = other.value == value
@@ -1812,7 +1827,7 @@ local function OpenHostDialog(launcher)
             choice.selected = value == where
             choice:Paint(false)
             -- Above the description's line, so a long one never runs under them.
-            LayoutHelpers.AtRightTopIn(choice, panel, at.edge + (count - i) * 158, at.places)
+            LayoutHelpers.AtRightTopIn(choice, panel, at.edge + (count - i) * (wide + 8), at.places)
             whereChoices[i] = choice
         end
     end
@@ -1933,7 +1948,7 @@ local function OpenHostDialog(launcher)
         end
         local players = PlayersOn(shownSpots)
         playersButton:SetLabel(N(players, '%d player', '%d players'))
-        if where == 'own' then
+        if where == 'own' or where == 'room' then
             Theme.SetText(playersNote, players < shownSpots and
                 N(shownSpots - players, '%d spot stays empty', '%d spots stay empty') or '')
         else
@@ -1969,17 +1984,42 @@ local function OpenHostDialog(launcher)
     end
     local serverOnly = { seatsLabel, playersButton, playersNote }
     local codeLabel, codeField = fixed.codeLabel, fixed.code
-    local ownOnly = { codeLabel, codeField }
+    local withCode = { codeLabel, codeField }
+    -- A room's game runs in one of the regions that have a server for it now.
+    local region = nil
+    for _, name in roomServer and roomServer.regions or {} do
+        if not region or name == Prefs.GetFromCurrentProfile('scfa_room_region') then
+            region = name
+        end
+    end
+    local regionButton
+    regionButton = Theme.Button(panel, region and string.upper(region) or T('No region has a server now'), function()
+        local items = {}
+        for _, name in roomServer.regions do
+            table.insert(items, { string.upper(name), key = name, color = name == region and C.accent or C.text })
+        end
+        Widgets.Dropdown(regionButton, items, function(item)
+            region = item.key
+            Prefs.SetToCurrentProfile('scfa_room_region', region)
+            regionButton:SetLabel(string.upper(region))
+        end, { width = 166 })
+    end, 'secondary', { width = low and at.field or 220, icon = 'chevronDown', size = 12 })
+    Place(regionButton, at.rating, 0, 16)
+    regionButton:SetEnabled(region ~= nil)
+    local roomOnly = { fixed.regionLabel, regionButton }
     ApplyWhere = function()
-        local onServer = where == 'server' or where == 'own'
+        local onServer = where ~= 'faf'
         for _, control in fafOnly do
             Theme.SetVisible(control, not onServer)
         end
         for _, control in serverOnly do
             Theme.SetVisible(control, onServer)
         end
-        for _, control in ownOnly do
-            Theme.SetVisible(control, where == 'own')
+        for _, control in withCode do
+            Theme.SetVisible(control, where == 'own' or where == 'room')
+        end
+        for _, control in roomOnly do
+            Theme.SetVisible(control, where == 'room')
         end
         RefreshPlayers()
         for _, choice in modChoices do
@@ -2002,6 +2042,8 @@ local function OpenHostDialog(launcher)
                 "FAF's game list doesn't show it."),
             own = T('Client-server on this PC: players join it from our games list. Others need UDP port 27300 open ' ..
                 'to this PC.'),
+            room = T('A room on our servers: players gather in it, and a server in the region takes the game when ' ..
+                'you start it.'),
         }
         Theme.SetText(note, notes[where])
         modNoteRefresh()
@@ -2210,6 +2252,19 @@ local function OpenHostDialog(launcher)
         end
         Prefs.SetToCurrentProfile('scfa_host_title', request.title)
         Prefs.SetToCurrentProfile('scfa_host_map', map.path)
+        if where == 'room' then
+            local spots = Facts(map.path).players
+            if spots < kMinServerPlayers then
+                errorText:SetText(T('Pick a map with %d or more start spots.', kMinServerPlayers))
+            elseif not region then
+                errorText:SetText(T('No region has a server now') .. '.')
+            elseif launcher:MakeRoom({ name = request.title, map = map.folder, region = region,
+                players = PlayersOn(spots), code = codeField.edit:GetText() }, errorText) then
+                Close()
+                launcher:Refresh()
+            end
+            return
+        end
         if where == 'own' then
             local spots = Facts(map.path).players
             if spots < kMinServerPlayers then
@@ -2417,7 +2472,10 @@ function Launcher:Refresh()
     if Online() then
         self.lastStatus = FafOnline_Status()
         self:TakeFafAnswer(self.lastStatus)
-        if not self.hosted then self:TakePendingJoin() end
+        if not self.hosted then
+            self.roomFooter = RoomBox.Follow(self)
+            self:TakePendingJoin()
+        end
         self:FollowPartySearch()
         -- A search that waits for the lobby goes on from any page: the player may look at the queues meanwhile.
         if self.resume and self.resume.kind == 'search' then
@@ -2574,6 +2632,31 @@ function Launcher:HostServerGame(request, errorText)
     end
     LOG('LAUNCHER: hosting ' .. request.map .. ' on this PC for ' .. request.seats .. ' players')
     return true
+end
+
+--- Makes a room on the room server; its window opens once the player is in it (roombox.lua Follow). The room plays on
+--- the files that this game has loaded, so the game goes to those of our servers first.
+function Launcher:MakeRoom(request, errorText)
+    local ok, why = self:LeaveForServer({ kind = 'makeroom', name = request.name, map = request.map,
+        region = request.region, players = request.players, code = request.code })
+    if ok or (not why and Battle.Leave('MakeRoom', { request })) then
+        return true
+    end
+    why = why or (self.updates and self.updates:VersionBlock()) or nil
+    if not why then
+        ok, why = FafOnline_MakeRoom(request)
+    end
+    if ok then
+        LOG('LAUNCHER: asked for a room for ' .. request.map .. ' in ' .. request.region)
+        return true
+    end
+    local message = T('Could not make the room: %s', tostring(why))
+    if errorText then
+        errorText:SetText(message)
+    else
+        Message(self.root, T('Create game'), message)
+    end
+    return false
 end
 
 --- Asks our control service for a game the player hosts (FafOnline_RequestServerGame); the online page's footer
@@ -3073,6 +3156,9 @@ local function ServersAnswered(resume, status)
     if resume.kind == 'join' then
         return FindListedGame(resume.uid, true) ~= nil
     end
+    if resume.kind == 'makeroom' then
+        return status.rooms == 'live'
+    end
     for _, service in status.serviceList or {} do
         if service.state == 'live' then
             return true
@@ -3201,6 +3287,10 @@ function Launcher:Resume(status)
         self.resumed = 'hostserver'
         resumedThisStart = self.resumed
         self:HostServerGame(resume)
+    elseif resume.kind == 'makeroom' then
+        self.resumed = 'makeroom'
+        resumedThisStart = self.resumed
+        self:MakeRoom(resume)
     elseif resume.kind == 'requestserver' then
         self.resumed = 'requestserver'
         resumedThisStart = self.resumed
@@ -3322,7 +3412,7 @@ function Launcher:Join(game, password, modsAsked)
         return
     end
     if game.source == 'server' then
-        ok, why = FafOnline_JoinServer(game.uid)
+        ok, why = FafOnline_JoinServer(game.uid, password or '')
     elseif not modsAsked and self:AskForMods(game, password) then
         return
     else

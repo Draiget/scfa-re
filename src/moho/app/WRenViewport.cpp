@@ -1589,11 +1589,13 @@ namespace
   class ScaledWorldScope
   {
   public:
-    // `hasWorld`: a head without a 3D view needs no smaller targets.
+    // `hasWorld`: a head without a 3D view needs no smaller targets. `temporal`: the head shows the view that goes
+    // through the resolve of temporal anti-aliasing, which scales its world itself.
     ScaledWorldScope(
       const bool hasWorld,
       moho::CD3DDevice& device,
       const int head,
+      const bool temporal,
       std::shared_ptr<moho::CD3DRenderTarget>& primary,
       std::shared_ptr<moho::CD3DRenderTarget>& secondary,
       std::shared_ptr<moho::CD3DDepthStencil>& viewportDepth
@@ -1603,7 +1605,7 @@ namespace
       , mSecondary(secondary)
       , mViewportDepth(viewportDepth)
     {
-      if (hasWorld && moho::REN_BeginScaledWorld(mFrame, device, head, primary, secondary, viewportDepth)) {
+      if (hasWorld && moho::REN_BeginScaledWorld(mFrame, device, head, temporal, primary, secondary, viewportDepth)) {
         sActiveScaledWorld = &mFrame;
       }
       sScaledWorldScope = this;
@@ -2034,6 +2036,8 @@ void moho::WRenViewport::RenderWorldView(
       mCam->viewport.r[1],
       moho::MeshAutoLodPixels(*mCam)
     );
+    // Added in our engine implementation (ren_FarTrees)
+    moho::FarTrees::Get().Choose(*mCam, mCam->viewport.r[1], moho::MeshAutoLodPixels(*mCam));
   }
   // A frame without a shadow map builds the ray-traced scene from this batch (ren_RayViewBatch).
   moho::RayScene::Instance().SubmitFromViewBatch(*meshRenderer, meshRenderer->meshes);
@@ -2650,11 +2654,7 @@ void moho::WRenViewport::Render(
     terrainRes != nullptr && !RenderAdditionsDisabled()
   ) {
     if (!terrainRes->GetBool()) {
-      ::OutputDebugStringA("[TERRDIAG] Finalize: entering\n");
-      const bool finalized = terrainRes->Finalize();
-      char probe[64];
-      (void)std::snprintf(probe, sizeof(probe), "[TERRDIAG] Finalize: returned %d\n", finalized ? 1 : 0);
-      ::OutputDebugStringA(probe);
+      (void)terrainRes->Finalize();
     }
   }
 
@@ -2677,8 +2677,9 @@ void moho::WRenViewport::Render(
   const bool hasWorld = std::any_of(begin, end, [head, begin](const SWorldViewInfo& worldView) {
     return DrawsWorldOn(worldView, head, begin);
   });
+  const bool temporal = hasWorld && DrawsWorldOn(*begin, head, begin) && moho::TemporalAA::Get().IsActive();
   ScaledWorldScope scaledWorld(
-    hasWorld, *device, head, mPrimaryTargetLocks[head], mSecondaryTargetLocks[head], mDepthStencilLocks[head]
+    hasWorld, *device, head, temporal, mPrimaryTargetLocks[head], mSecondaryTargetLocks[head], mDepthStencilLocks[head]
   );
 
   gWorldDrawnThisFrame = false;
@@ -3191,33 +3192,7 @@ void moho::WRenViewport::RenderReflections()
     0
   );
 
-  // TEMPORARY: SCFA_NO_REFLECTION=1 skips the mirrored mesh pass (black-wedge
-  // triage). Also report, once, whether the reflection target actually exists:
-  // a null target here would leave the back buffer bound and paint the
-  // mirrored meshes straight onto the scene.
-  static const bool sReflectionDisabled = [] {
-    std::size_t length = 0u;
-    char value[8] = {};
-    return ::getenv_s(&length, value, sizeof(value), SCFA_ENV("NO_REFLECTION")) == 0 && length != 0u && value[0] == '1';
-  }();
-  {
-    static int sReflBudget = 0;
-    if (sReflBudget < 2) {
-      ++sReflBudget;
-      char probe[160];
-      (void)std::snprintf(
-        probe,
-        sizeof(probe),
-        "[REFLDIAG] head=%d rt=%p ds=%p ren_Reflection=%d\n",
-        static_cast<int>(reflectionIndex),
-        static_cast<const void*>(mSecondaryTargetLocks[reflectionIndex].get()),
-        static_cast<const void*>(mDepthStencilLocks[reflectionIndex].get()),
-        moho::ren_Reflection ? 1 : 0
-      );
-      ::OutputDebugStringA(probe);
-    }
-  }
-  if (!moho::ren_Reflection || sReflectionDisabled) {
+  if (!moho::ren_Reflection) {
     RenderWaterBodyReflection(false);
     return;
   }

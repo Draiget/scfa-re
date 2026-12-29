@@ -33,6 +33,7 @@
 #include "moho/sim/DesyncRecorder.h"
 #include "moho/sim/DesyncTelemetry.h"
 #include "moho/sim/SimBeatTimes.h"
+#include "moho/sim/SimDriver.h"
 #include "moho/sim/SimSpeedTrace.h"
 #include "scfa/core/utils/Logging.h"
 
@@ -323,7 +324,7 @@ namespace
     bool mStopping = false;
     std::thread mThread;
 
-    ~SPredictWorker()
+    void Stop()
     {
       {
         const std::lock_guard<std::mutex> lock(mLock);
@@ -333,6 +334,11 @@ namespace
       if (mThread.joinable()) {
         mThread.join();
       }
+    }
+
+    ~SPredictWorker()
+    {
+      Stop();
     }
 
     /** Asks for `job`; the newest ask replaces one not started yet. Caller holds mLock. */
@@ -405,8 +411,7 @@ namespace
 
   SPredictWorker& PredictWorker()
   {
-    // The program can stand at its end when it waits for this thread:
-    // https://github.com/Draiget/scfa-re/issues/913
+    // Stopped before the end by `gStopSpeedPredictions`.
     static SPredictWorker worker;
     return worker;
   }
@@ -740,6 +745,9 @@ namespace
     {
       RegisterSimProbeBindings();
       moho::net_CarryMeasuredSpeed = &MeasuredSpeedPermille;
+      moho::gStopSpeedPredictions = [] {
+        PredictWorker().Stop();
+      };
     }
   };
 

@@ -143,6 +143,7 @@ moho::WeakPtr<IMauiDragger> sCurrentDragger{};
 moho::WeakPtr<moho::CMauiControl> sCurrentDraggerOwner{};
 std::int32_t sCurrentDraggerKeycode = 0;
 std::uint8_t sMouseIsCaptured = 0;
+const moho::CMauiEventMapper* sMouseCaptureOwner = nullptr;
 std::uint8_t sMouseIsScrubbing = 0;
 POINT sMouseMoveStart{};
 POINT sMouseScrubDelta{};

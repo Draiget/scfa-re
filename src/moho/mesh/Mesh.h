@@ -14,6 +14,7 @@
 #include "legacy/containers/Map.h"
 #include "legacy/containers/String.h"
 #include "legacy/containers/Vector.h"
+#include "moho/mesh/FarTrees.h"
 #include "moho/mesh/MeshAutoLod.h"
 #include "moho/mesh/SpatialDb.h"
 #include "moho/mesh/MeshBatchKey.h"
@@ -294,6 +295,8 @@ namespace moho
     std::uint32_t unk3C;
     /// Added in our engine implementation (ren_WreckLod): the model is a wreck's.
     bool isWreck = false;
+    /// Added in our engine implementation (ren_FarTrees): the model is a tree's.
+    bool isTree = false;
   };
 
   class MeshKey
@@ -535,6 +538,9 @@ namespace moho
     std::uint32_t boneBase{0};
     std::uint32_t boneRecord{0};
     std::uint32_t boneBatch{0};
+    /// Added in our engine implementation (ren_FarTrees): the trees that this one is listed with, and its row there.
+    FarTrees::Kind* farTrees{nullptr};
+    std::uint32_t farTree{0};
 
   public:
     static std::uint8_t sFrameCounter;

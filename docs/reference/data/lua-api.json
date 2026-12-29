@@ -17244,6 +17244,18 @@
   {
    "state": "user",
    "class": null,
+   "name": "FafOnline_BringToFront",
+   "help": "FafOnline_BringToFront() - brings the game's window up, or has its taskbar entry flash.",
+   "origin": "scfa-re",
+   "since": "next release",
+   "arguments": [],
+   "returns": [],
+   "signature": "help",
+   "file": "src/moho/app/OnlineLauncher.cpp"
+  },
+  {
+   "state": "user",
+   "class": null,
    "name": "FafOnline_CancelServerRequest",
    "help": "bool, string FafOnline_CancelServerRequest() - cancels the player's request for a game on our servers.",
    "origin": "scfa-re",
@@ -17572,6 +17584,37 @@
     }
    ],
    "signature": "notes",
+   "file": "src/moho/app/OnlineLauncher.cpp"
+  },
+  {
+   "state": "user",
+   "class": null,
+   "name": "FafOnline_MakeRoom",
+   "help": "bool, string FafOnline_MakeRoom{name, map, region, players, code} - a room in which players gather for a game on our servers.",
+   "origin": "scfa-re",
+   "since": "next release",
+   "arguments": [
+    {
+     "name": "options",
+     "type": "table",
+     "fields": [
+      "name",
+      "map",
+      "region",
+      "players",
+      "code"
+     ]
+    }
+   ],
+   "returns": [
+    {
+     "type": "bool"
+    },
+    {
+     "type": "string"
+    }
+   ],
+   "signature": "help",
    "file": "src/moho/app/OnlineLauncher.cpp"
   },
   {
@@ -18035,6 +18078,39 @@
     }
    ],
    "signature": "notes",
+   "file": "src/moho/app/OnlineLauncher.cpp"
+  },
+  {
+   "state": "user",
+   "class": null,
+   "name": "FafOnline_Room",
+   "help": "table FafOnline_Room() - the room server's regions and the room this player is in, or nil without a room server.",
+   "origin": "scfa-re",
+   "since": "next release",
+   "arguments": [],
+   "returns": [
+    {
+     "type": "table"
+    }
+   ],
+   "signature": "help",
+   "file": "src/moho/app/OnlineLauncher.cpp"
+  },
+  {
+   "state": "user",
+   "class": null,
+   "name": "FafOnline_RoomDo",
+   "help": "FafOnline_RoomDo(what) - in the player's room: 'ready', 'notready', 'start', 'leave' or 'forget'.",
+   "origin": "scfa-re",
+   "since": "next release",
+   "arguments": [
+    {
+     "name": "what",
+     "type": "string"
+    }
+   ],
+   "returns": [],
+   "signature": "help",
    "file": "src/moho/app/OnlineLauncher.cpp"
   },
   {

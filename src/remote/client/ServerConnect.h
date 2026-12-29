@@ -111,6 +111,9 @@ namespace scfa::remote
    */
   void EndServerSession(int flushMs = 300);
 
+  /** At the end of the game: the session stays for what still points at it, but nothing keeps its link up any more. */
+  void StopServerSessionThreads();
+
   /**
    * Plan WP2.12: the server's next lobby signal (remote/net/RoomSignals.h), if it is next in line: the lobby's own
    * frames after it wait until it has been taken. False outside a server session.
