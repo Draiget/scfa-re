@@ -10448,6 +10448,18 @@
   },
   {
    "names": [
+    "/ownserver map AIs"
+   ],
+   "kind": "start-up flag",
+   "area": "Server",
+   "section": "Server mode",
+   "default": "—",
+   "startup": "command line",
+   "applies": "startup only",
+   "text": "A match against computer players on a server of this game's own (#977), as `/ownserver scmp_009 1`: the map's folder name, and 0 to 15 computer players, who stand together against the player; a map with too few starting points for them and the player is refused. The game starts the server program beside itself for this computer alone, at a port that the system chooses, and joins it, without a sign-in, a master server or a lobby. The server ends with the game, also after a crash. When it fails, also during the match, the game says why and ends. `scfa play dev server` starts the game so. On Windows, Linux and macOS, where the server program is beside the game. Not with `/connectserver`, `/simulate`, `/rejoin`, `/perf` or a lockstep start"
+  },
+  {
+   "names": [
     "/simulate matchfile"
    ],
    "kind": "start-up flag",
@@ -12036,7 +12048,7 @@
    "default": "off",
    "startup": "",
    "applies": "",
-   "text": "Take players over UDP. Each human player needs a token in `MatchTokens`. `a.b.c.d:port` takes IPv4 players on that address (`0.0.0.0` on all); `[ipv6]:port` takes IPv6 players on that address, and `[::]:port` takes both IPv4 and IPv6 players on every address (a dual-stack socket; IPv4 only on a system without IPv6). Listening on all addresses, the server answers each player from the address the player sent to, so a machine with several addresses works (Linux)"
+   "text": "Take players over UDP. Each human player needs a token in `MatchTokens`. `a.b.c.d:port` takes IPv4 players on that address (`0.0.0.0` on all); `[ipv6]:port` takes IPv6 players on that address, and `[::]:port` takes both IPv4 and IPv6 players on every address (a dual-stack socket; IPv4 only on a system without IPv6). Listening on all addresses, the server answers each player from the address the player sent to, so a machine with several addresses works (Linux). Port 0: the system chooses one, and the line `Listening on` in the output names it"
   },
   {
    "names": [
@@ -12049,6 +12061,18 @@
    "startup": "",
    "applies": "",
    "text": "With `--listen`: the game that started this server leaves STUN servers and the addresses of joining players in this folder, and the server leaves the outside address of its port there; it sends to those players so that their datagrams get through the host's router (#802, [CLIENT_SERVER.md](../servers/CLIENT_SERVER.md#meeting-through-both-routers)). The game sets it for a game hosted on a player's PC"
+  },
+  {
+   "names": [
+    "--parent <process id>"
+   ],
+   "kind": "start-up flag",
+   "area": "Server program",
+   "section": "server",
+   "default": "none",
+   "startup": "",
+   "applies": "",
+   "text": "Linux and macOS: end when that process, which started this one, is gone, also after a crash (#977). A game on macOS gives its own number to the server that it starts for its player; Windows and Linux end such a server without it"
   },
   {
    "names": [

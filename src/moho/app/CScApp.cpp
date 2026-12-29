@@ -64,6 +64,7 @@
 #include "moho/app/BugReport.h"
 #include "moho/app/CWaitHandleSet.h"
 #include "moho/app/OnlineLauncher.h"
+#include "moho/app/OwnServer.h"
 #include "moho/app/RendererChoice.h"
 #include "moho/app/SteamStatus.h"
 #include "moho/app/WinApp.h"
@@ -793,6 +794,20 @@ namespace
     case moho::ESimulateStart::Started:
       return;
     case moho::ESimulateStart::Failed:
+      if (gShellApp != nullptr) {
+        gShellApp->ExitMainLoop();
+      }
+      return;
+    }
+
+    // Added in our engine implementation (issue #977): `/ownserver` starts a server for this player alone, and the
+    // game joins it from the frames that follow.
+    switch (moho::OWNSERVER_StartFromCommandLine()) {
+    case moho::EOwnServer::NotRequested:
+      break;
+    case moho::EOwnServer::Started:
+      return;
+    case moho::EOwnServer::Failed:
       if (gShellApp != nullptr) {
         gShellApp->ExitMainLoop();
       }
@@ -1819,6 +1834,10 @@ void CScApp::Main()
   if (moho::SIMULATE_Frame() == moho::ESimulateStart::Failed && gShellApp != nullptr) {
     gShellApp->ExitMainLoop();
   }
+  // Added in our engine implementation (issue #977): the game joins the server it started for its player.
+  if (moho::OWNSERVER_Frame() == moho::EOwnServer::Failed && gShellApp != nullptr) {
+    gShellApp->ExitMainLoop();
+  }
   moho::STEAM_Frame(); // Added in our engine implementation (issue #560)
 
   float smoothedFrameSeconds = fixedFrameSeconds > 0.0f ? fixedFrameSeconds : framerates.Median();
@@ -1974,6 +1993,7 @@ void CScApp::Destroy()
   moho::WLD_Teardown();
   moho::ONLINE_Shutdown(); // Added in our engine implementation (in-game launcher), before launcher link goes
   moho::SIMULATE_Stop();   // Added in our engine implementation (issue #720): this PC's simulating program ends too
+  moho::OWNSERVER_Stop();  // Added in our engine implementation (issue #977): so does the server of `/ownserver`
   moho::LAUNCHLINK_Shutdown();
   moho::NETLINK_EndLibrary();          // Added in our engine implementation (issue #916)
   moho::STEAM_Stop();                  // Added in our engine implementation (issue #560)

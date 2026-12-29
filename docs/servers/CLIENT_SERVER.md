@@ -49,6 +49,20 @@ Players reach the host's PC in one of two ways: the router forwards UDP port 273
 
 The host's game joins its server once this is known, and stays 5 seconds longer on a warning so it can be read. A router that takes only permanent UPnP leases gets one; the game removes it when hosting ends, but a game that crashes leaves it on the router until the router restarts or the port is mapped again.
 
+#### A match with a server of your own
+
+`scfa play dev server` starts a match at once in which a server on the same computer runs the simulation, against computer players: to try a change in the server, or to look at what a player gets from one. The game's option `/ownserver <map> <AIs>` does it ([SWITCHES.md](../reference/SWITCHES.md)). It uses the same class as "On my PC" (`src/online/HostedGame.cpp`), with these differences:
+
+| | "On my PC" | `/ownserver` |
+|---|---|---|
+| Who can join | players whom the master server's list brings | this game alone: the server listens on 127.0.0.1 |
+| Port | UDP 27300 | one that the system chooses, so two such games can run at once |
+| Before the match | a lobby | nothing: the match starts when the game has joined |
+| Needs | a FAF sign-in and a master server that answers | neither |
+| Seats | open ones for other players | one, and up to 15 computer players. Without one the match has no winner and goes on until you leave |
+
+The server's match, output and recording are in a folder of the system's temporary files, which the game's log names (`OWNSERVER:`); the next such game removes those older than a day. The window stays black until the server has loaded the map, about ten seconds with the files on a fast disk. The server ends with the game, also when the game crashes: Windows and Linux see to it, and on macOS the server watches the game itself (`--parent`).
+
 #### Meeting through both routers
 
 A router lets datagrams in as answers to what a PC behind it sent out. So a game that nobody forwards a port for can still be joined when the host's server and the joining game send to each other's outside address at the same time (UDP hole punching). `net_ServerPunch` (on by default) does this for games hosted on a player's PC, over the sockets the game uses anyway:

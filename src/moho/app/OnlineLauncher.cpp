@@ -544,14 +544,6 @@ namespace
   [[maybe_unused]] constexpr const char* kRoomKey = "room/";
   /// The game this player hosts, joined over the loopback address.
   [[maybe_unused]] constexpr const char* kOwnGameKey = "player/own";
-  /// The server program beside the game's own.
-#if SCFA_PLATFORM_WINDOWS && SCFA_ARCH_X64
-  [[maybe_unused]] constexpr const char* kServerProgram = "server_x64.exe";
-#elif SCFA_PLATFORM_WINDOWS
-  [[maybe_unused]] constexpr const char* kServerProgram = "server.exe";
-#else
-  [[maybe_unused]] constexpr const char* kServerProgram = "server";
-#endif
 
   // A closing socket can outlive the account that opened it. Keep the one-viewer limit
   // across sign-out and server changes without joining its HTTP or WebSocket work here.
@@ -781,15 +773,8 @@ namespace
                 .c_str());
       returnInit = ReturnInit();
       fa::vector<fa::string> init;
-      if (moho::CFG_GetArgOption("/init", 1, &init) && !init.empty()) {
-        // The file the game loaded, not the bare name: the x64 exe in bin_x64 finds `/init init_faf.lua` in FAF's
-        // bin folder beside it (DISK_SetupDataAndSearchPaths), and every featured mod's init file, fa_path.lua and
-        // the replays folder are looked up from there (#518).
-        const std::filesystem::path loaded = moho::DISK_GetDataPathScriptFile();
-        realInit = moho::PathToUtf8(loaded.empty() ? moho::CFG_GetArgPath("/init") : loaded);
-      } else {
-        // Started without /init (the exe run directly): the init file the default data-path script ran.
-        realInit = InitFromDataPathScript();
+      realInit = moho::ONLINE_LoadedInitFile();
+      if (!moho::CFG_GetArgOption("/init", 1, &init) || init.empty()) {
         LogLine(
           realInit.empty() ? "no /init, and the data-path script runs no FAF init file"
                            : ("no /init; the data-path script runs " + realInit).c_str()
@@ -4302,18 +4287,6 @@ namespace
     return 2;
   }
 
-#if SCFA_SERVER_MODE
-  /** Where the server program of a game this player hosts belongs: beside the game's own. */
-  [[nodiscard]] std::expected<std::string, std::string> ServerProgramPath()
-  {
-    const auto program = platform::process::CurrentProgram();
-    if (!program) {
-      return std::unexpected(program.error());
-    }
-    return moho::PathToUtf8(moho::PathFromUtf8(*program).parent_path() / kServerProgram);
-  }
-#endif
-
   /**
    * ok, why = FafOnline_CanHostServerGame(): whether this game can start a server here at all: it was built with server
    * mode, the server program is beside it, and the system lets a game start programs.
@@ -4323,7 +4296,7 @@ namespace
   )
   {
 #if SCFA_SERVER_MODE
-    const auto program = ServerProgramPath();
+    const auto program = scfa::online::ServerProgramPath();
     std::string why = program ? scfa::online::WhyNoServer(*program) : program.error();
     if (!why.empty()) {
       PushResult(L, std::unexpected(std::move(why)));
@@ -4384,7 +4357,7 @@ namespace
     }
     spec.hostUid = std::atoi(s.me.id.c_str());
     spec.hostName = s.me.login;
-    const auto program = ServerProgramPath();
+    const auto program = scfa::online::ServerProgramPath();
     if (!program) {
       PushResult(L, std::unexpected(program.error()));
       return 2;
@@ -5526,6 +5499,20 @@ void moho::ONLINE_HostedMapChanged(
 #else
   (void)scenario;
 #endif
+}
+
+std::string moho::ONLINE_LoadedInitFile()
+{
+  fa::vector<fa::string> init;
+  if (!moho::CFG_GetArgOption("/init", 1, &init) || init.empty()) {
+    // Started without /init (the exe run directly): the init file the default data-path script ran.
+    return InitFromDataPathScript();
+  }
+  // The file the game loaded, not the bare name: the x64 exe in bin_x64 finds `/init init_faf.lua` in FAF's bin folder
+  // beside it (DISK_SetupDataAndSearchPaths), and every featured mod's init file, fa_path.lua and the replays folder
+  // are looked up from there (#518).
+  const std::filesystem::path loaded = moho::DISK_GetDataPathScriptFile();
+  return moho::PathToUtf8(loaded.empty() ? moho::CFG_GetArgPath("/init") : loaded);
 }
 
 bool moho::ONLINE_Asking()

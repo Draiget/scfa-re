@@ -56,6 +56,7 @@ A recorded game that is equal in one kind and differs in the other shows a fault
 | `scfa fetch` | brings the build tools and libraries that this checkout names | before a journey without a network; else every command does it by itself | the tools in the cache that all checkouts share, and their folders | `scfa fetch` | `build` |
 | **Play** | | | | | |
 | `scfa play release` | builds the game and starts it on FAF's files | you want to play, or, with `dev`, to see your change in the game | the game in `build/<system>-play`, with a log of each game | `scfa play release /windowed 1920 1080` | `debug` when it fails, `perf` when it is slow |
+| `scfa play dev server` | builds the game and its server, and starts a match in which the server runs the simulation | you changed the server, or what a player sees of a server's game. It needs no sign-in and no lobby; `--map` and `--ais` choose the match | as `play`; the game's log names the server's output | `scfa play dev server --map scmp_009 --ais 3` | `play release game` with other players |
 | **Change the engine** | | | | | |
 | `scfa build release` | builds, and starts nothing | only to know whether it compiles: `scfa build dev`; `play` builds by itself | the same folder as `play` | `scfa build release` | `test` |
 | `scfa test release` | builds the tests and runs them | after each change, with `dev`; before a push `check` runs `release` | `build/<system>-test`, or `-dev`, with the log of the tests | `scfa test release -R sim_math` | `format` |
