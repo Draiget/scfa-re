@@ -45,6 +45,7 @@ set(SCFA_HEADLESS_SOURCES
   headless/ReplayViewFrameStats.cpp
   headless/HeadlessEntry.cpp
   headless/HeadlessMain.cpp
+  headless/GameWindow.cpp
   headless/LiveLockstep.cpp
   headless/LiveOptions.cpp
   headless/ReplayRunner.cpp

@@ -348,6 +348,7 @@ namespace
       "                            --live-signal-dir <dir> (shared ICE signalling), --live-bind <addr>,\n"
       "                            --live-ice-servers <json>, --live-relay, --live-connect-seconds <s>,\n"
       "                            --live-tunnel <address:port> (the links go through this PC's game),\n"
+      "                            --live-own-links (with it: links of its own too, used once they are up),\n"
       "                            --orders <schedule>, --order-log <csv>, --beat-log <csv>, --link-log <csv>,\n"
       "                            --stop-beat <n> (issue #529, tools/netcompare), --record <replay> (issue #608)\n"
       "                            --live-carried-orders <schedule>: the orders of the players the match's\n"

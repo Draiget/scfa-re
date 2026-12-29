@@ -250,6 +250,8 @@ endif()
 if(SCFA_PLATFORM_MACOS) # the Trash
   target_link_libraries(scfa_sim PUBLIC "$<LINK_LIBRARY:FRAMEWORK,Foundation,CoreFoundation>" objc)
 endif()
+# The programs this one watches without owning them (src/platform/ProgramWatch.h).
+target_sources(scfa_sim PRIVATE "${PROJECT_SOURCE_DIR}/src/platform/posix/ProgramWatchPosix.cpp")
 # platform::net (src/platform/Net.h) on BSD sockets, for moho/net's lockstep transport (issue #259).
 target_sources(scfa_sim PRIVATE "${PROJECT_SOURCE_DIR}/src/platform/posix/NetPosix.cpp")
 # Android's stack walks for the diagnostics below: bionic declares backtrace(3) from API level 33
@@ -346,6 +348,8 @@ if(TARGET scfa_mbedtls OR EXISTS "${SCFA_DEPENDENCIES_DIR}/mbedtls/library/ssl_t
     "${PROJECT_SOURCE_DIR}/tests/online/HostedGameTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/online/SimulatingProgramTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/online/LiveOptionsTests.cpp" "${PROJECT_SOURCE_DIR}/src/headless/LiveOptions.cpp"
+    "${PROJECT_SOURCE_DIR}/tests/online/GameWindowTests.cpp" "${PROJECT_SOURCE_DIR}/src/headless/GameWindow.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/posix/ProgramWatchPosix.cpp"
     "${PROJECT_SOURCE_DIR}/tests/online/ReplayFileTests.cpp" "${PROJECT_SOURCE_DIR}/src/headless/ReplayFile.cpp"
     "${PROJECT_SOURCE_DIR}/tests/online/HostReachTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/online/MasterRoomsTests.cpp"

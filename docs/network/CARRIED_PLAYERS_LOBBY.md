@@ -101,10 +101,21 @@ A simulating program says that it is ready for the first beat once its own game 
 ## When something ends
 
 - A simulating program ends (a crash, or its PC is too slow and the others put it out): its player and the players it carried go on through another simulating PC. With `net_CarryInProcess 1` a crash ends the player's game as well.
-- A simulating PC's game closes or crashes: its program ends with the game's process. The game stands for about 10 seconds, until the other simulating PCs put the lost one out (`--live-eject-seconds`, which every game sets to 10 for its simulating program). Then it goes on as when a player quits a P2P game, and the players the lost PC carried go on through another simulating PC. An order given in that gap can be lost.
+- A simulating PC's game window crashes, on Windows: its program goes on simulating, so the other players notice nothing, and it starts a new window, which joins the game again and is sent all its player may see (`net_KeepSimulating`, 1 by default). See [When the window crashes](#when-the-window-crashes).
+- A simulating PC's game closes, or crashes where no new window is started: its program ends with the game's process. The game stands for about 10 seconds, until the other simulating PCs put the lost one out (`--live-eject-seconds`, which every game sets to 10 for its simulating program). Then it goes on as when a player quits a P2P game, and the players the lost PC carried go on through another simulating PC. An order given in that gap can be lost.
 - A simulating PC's player leaves the game for the menu, also while it loads: that PC's part ends too, and the players it carried go on through another simulating PC after a short gap (`net_ServerFallbackSeconds`, 3 by default).
 - A simulating PC's game window is minimised or stops answering: its program goes on simulating, so the other players notice nothing. A minimised window keeps taking its views and is up to date when it is shown again.
 - A carried PC's game closes or stays silent for 30 seconds (`--live-carried-gone-seconds`): its army is ended, as a P2P player's is.
+
+### When the window crashes
+
+The simulating program watches the process of its player's window (`src/headless/GameWindow.h`). A window that ends with exit code 0 was closed, and its player leaves the game. With any other code the program starts the game's exe again with the arguments of the crashed one, without those that began its session (`/simulate`, `/hostgame`, `/gpgnet`, `/savereplay` and the like), and lets it join at the same address. The new window's log is `<name>.window.log`, so the crashed one's stays.
+
+- After three windows in a row that ended within a minute, no other is started and the player leaves the game.
+- A window that hangs is not noticed. Ending it in the Task Manager brings a new one.
+- In a game over the lobby's links the program needs [links of its own](#links-of-the-programs-own) to every player that still simulates, because the lobby's links end with the window's process. When one of them is missing, the program ends too, and its log says which player was reached through the window only. The carried players it played for go on with their second host.
+- With `net_CarryInProcess 1` the program is the window's own process and ends with it. On Linux and macOS it ends with the window as well: they don't tell a program how another one that isn't its child ended.
+- FAF's client watches the process it started. The new window has no link to it, so it reports no result; the other players' games do.
 
 ## Over the lobby's links
 
@@ -120,6 +131,15 @@ In such a game:
 A game reads and writes these links on a thread of their own about every millisecond, so a datagram doesn't wait for the game's frame. The lobby link is reliable and in order, so a lost packet holds the ones behind it until it is sent again. [CARRIED_PLAYERS_MEASUREMENTS.md](../measurements/CARRIED_PLAYERS_MEASUREMENTS.md#over-the-lobbys-links) has what was measured: no late views behind FAF's ICE adapter on one PC, and from a few to a fifth of the views late on links with latency and loss.
 
 When a simulating PC's program ends, the games that played through it go on with their second host over the same links: each game's tunnel holds a second socket for that PC from the start.
+
+### Links of the programs' own
+
+Where the engine makes the lobby's links itself (`net_NativeNet`), a simulating PC's program also links to the other programs directly (`--live-own-links`), so that the game goes on when a window crashes. It gets the launcher's ICE servers in a file, which the game deletes once the program serves, because it holds the relays' credentials, and the same bind address and relay-only setting as the game's own links.
+
+- A game begins over the lobby's links and doesn't wait for these. Once a link to a player is up, the program sends that player's datagrams over it; when it goes down, they go through the lobby's link again. The program's output says each change (`LIVE: player ... is reached ...`).
+- A link that nobody answers within the connect limit (`--live-connect-seconds`) is closed: that player's program makes none, because its game is older or has `net_KeepSimulating 0`.
+- After a crash nobody passes on the messages that make a link, so one that is lost then isn't made again: that player is put out like one whose PC is gone.
+- The new window after a crash has no lobby, so it knows no second host.
 
 ## From the command line
 

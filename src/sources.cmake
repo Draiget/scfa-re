@@ -1349,6 +1349,7 @@ set(SCFA_ENGINE_SOURCES
   platform/windows/SpeedWindows.cpp
   platform/windows/ProcessorsWindows.cpp
   platform/windows/ProcessUsageWindows.cpp
+  platform/windows/ProgramWatchWindows.cpp
   platform/windows/WindowSdlWindows.cpp
   # The touch controls (issue #480, docs/playing/TOUCH_CONTROLS.md): the window system's touch host, the gestures, the touch
   # layer and the touch scheme Griff: client only (sim_sources.cmake).
