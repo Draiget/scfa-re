@@ -12,7 +12,7 @@
 #include "moho/ui/UiVecPack.h"
 
 // Added in our engine implementation: the vector picture pack's reader and the per-layer distance the GPU repeats.
-// The packs are built here, the way tools/ui-vec/vecpack.py writes them.
+// The packs are built here, byte by byte, not with the compiler.
 namespace
 {
   struct Quad

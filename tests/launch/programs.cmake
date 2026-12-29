@@ -1416,7 +1416,7 @@ elseif(CASE STREQUAL "options") # what configure gets for the game, for the test
   scfa_configure(test build "-DOTHER:BOOL=a=b" -DCMAKE_CXX_COMPILER=c)
   include("${SCFA_ROOT}/cmake/launch/commands/package.cmake")
   foreach(nothing scfa_print scfa_profile_of_release scfa_build_command scfa_remove scfa_run scfa_release_made
-      scfa_release_has_licences scfa_objects_key)
+      scfa_release_has_licences scfa_release_has_typeface scfa_objects_key)
     cmake_language(EVAL CODE "function(${nothing})\nendfunction()")
   endforeach()
   scfa_release_package(linux-x64 v3 2026.1.1 -DSCFA_MISSPELT=ON)
@@ -1446,7 +1446,7 @@ elseif(CASE STREQUAL "objects") # which package keeps the object files of the on
   endfunction()
   package("the first" one)
   package("the same again" one)
-  package("with another setting" one -DSCFA_UI_TEXTURES=OFF)
+  package("with another setting" one -DSCFA_PCH=OFF)
   package("another compiler, and configure stops" two)
   package("the first compiler, after that" one)
   package("the same" one)

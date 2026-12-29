@@ -609,11 +609,11 @@ TEST(
       continue; // its file asks for Xcode's tools first
     }
 #endif
-    const std::string words = std::string("build dev ") + program + " -DSCFA_UI_TEXTURES=OFF";
+    const std::string words = std::string("build dev ") + program + " -DSCFA_PCH=OFF";
     const std::string said = rules::Prints("-DSCFA_HOST=" + std::string(host) + script + "--dry-run " + words);
     const std::string preset = std::string(host) + "-dev";
     EXPECT_TRUE(said.contains(" --target " + std::string(target) + "\n")) << host << " " << words << ": " << said;
-    EXPECT_TRUE(said.contains("-DSCFA_UI_TEXTURES=OFF")) << host << " " << words << ": " << said;
+    EXPECT_TRUE(said.contains("-DSCFA_PCH=OFF")) << host << " " << words << ": " << said;
     EXPECT_TRUE(said.contains("build/" + preset + "/" + file + "\n")) << host << " " << words << ": " << said;
   }
   const std::string editor = rules::Prints("-DSCFA_HOST=linux-x64" + script + "--dry-run build dev editor");

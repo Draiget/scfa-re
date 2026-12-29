@@ -1090,6 +1090,7 @@ set(SCFA_ENGINE_SOURCES
   moho/ui/CMauiBitmap.cpp
   moho/ui/UiArt.cpp
   moho/ui/UiArtSvg.cpp
+  moho/ui/UiDrawings.cpp
   moho/ui/UiArtLua.cpp
   moho/ui/LoadingInfoLua.cpp
   moho/ui/UiLayoutLua.cpp

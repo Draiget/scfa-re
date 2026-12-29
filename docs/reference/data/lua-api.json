@@ -23218,6 +23218,23 @@
   {
    "state": "user",
    "class": null,
+   "name": "ScfaUi_SetIcons",
+   "help": "ScfaUi_SetIcons(icons) - the launcher's icons, SVG elements by name, for Bitmap:SetPicture('icon_<name>').",
+   "origin": "scfa-re",
+   "since": "next release",
+   "arguments": [
+    {
+     "name": "icons",
+     "type": "table"
+    }
+   ],
+   "returns": [],
+   "signature": "help",
+   "file": "src/moho/ui/UiArtLua.cpp"
+  },
+  {
+   "state": "user",
+   "class": null,
    "name": "ScfaUi_ShapeScale",
    "help": "number ScfaUi_ShapeScale([scale]) - screen pixels per design unit for every Bitmap:SetShapes layer (the interface's scale), set when given.",
    "origin": "scfa-re",

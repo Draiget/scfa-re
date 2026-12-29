@@ -26,8 +26,6 @@ on:
       - "tools/setup/**"
       - "tools/release-sign/**"
       - "tools/fa-lua/**"
-      - "tools/ui-textures/**"
-      - "tools/ui-vec/**"
       - "tools/neural-bot/**"
       - "tools/parity-data/corpus/**"
       - "data/fa-lua/**"
@@ -69,10 +67,6 @@ jobs:
         run: python -m unittest discover -s tools/docs -p "test_*.py"
       - name: The FAF Lua fix refresh (scfa-lua.nx2)
         run: python -m unittest discover -s tools/fa-lua -p "test_*.py"
-      - name: The interface's vector picture pack (scfa-vec.bin)
-        run: python -m unittest discover -s tools/ui-vec -p "test_*.py"
-      - name: How the interface's textures are drawn (scfa-ui.nx2)
-        run: python -m unittest discover -s tools/ui-textures -p "test_*.py"
       - name: The training data for a bot (--bot-obs)
         run: python -m unittest discover -s tools/neural-bot -p "test_*.py"
 

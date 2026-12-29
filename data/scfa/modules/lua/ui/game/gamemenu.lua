@@ -67,7 +67,7 @@ end
 --- Opens the menu with FAF's `entries` ({action, label, disableOnGameOver}, ...), running `actions[action]` on a
 --- click; a second call closes it. onClose runs when it goes (the tab's button unchecks).
 -- The remastered menu (Options > Interface > Remastered UI look): the same entries on glass buttons in a light glass
--- window, from the design's pieces in scfa-ui.nx2 (remaster/frame.lua). Sizes in units: the design's pixels * 0.8.
+-- window, drawn from the design (remaster/frame.lua). Sizes in units: the design's pixels * 0.8.
 local kGlass = { width = 332.8, top = 51.2, pitch = 54.4, button = 46.4, bottom = 67.2, side = 20 }
 -- The design gives the title, the buttons' labels and Close Menu the game's own title face.
 local kTitleFont = 'Zeroes Three'
@@ -443,7 +443,7 @@ function OpenOptions(tab, opts)
     local w, h, left, top = OptionsPlace()
     -- In pixels from here on: where the dialog rests, which a move or a resize changes.
     local spot = { left = Scale(left), top = Scale(top) }
-    -- The design's notched glass window with its title, when its pieces are there (scfa-ui.nx2) and the look is Metal.
+    -- The design's notched glass window with its title, when the engine can draw it and the look is Metal.
     local skin = CurrentSkin()
     local glass = not low and Look.Metal() and Frame.Has('holo', skin)
     local cover = low and Widgets.Modal(root, w, h) or Widgets.Modal(root, w, h, {
