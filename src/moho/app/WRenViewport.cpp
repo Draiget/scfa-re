@@ -1371,6 +1371,11 @@ void moho::WRenViewport::D3DWindowOnDeviceRender()
     }
   }
 
+  const moho::CWldSession* const fogSession = moho::WLD_GetActiveSession();
+  if (moho::ren_FogOfWar && !moho::ren_FogOfWarHidden && fogSession != nullptr && fogSession->FocusArmy != -1) {
+    moho::PrepareFogOfWar(*fogSession);
+  }
+
   for (SWorldViewInfo& worldView : mWorldViews) {
     worldView.mView->Func1();
   }
