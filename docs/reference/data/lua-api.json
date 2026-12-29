@@ -17426,7 +17426,7 @@
    "state": "user",
    "class": null,
    "name": "FafOnline_Host",
-   "help": "bool, string FafOnline_Host{title, map, mod, password, visibility, ratingMin, ratingMax, enforceRating} - hosts a P2P game on FAF.",
+   "help": "bool, string FafOnline_Host{title, map, mod, password, visibility, ratingMin, ratingMax, enforceRating, steam} - hosts a P2P game on FAF; with steam, players who have Steam too are linked over it.",
    "origin": "scfa-re",
    "since": "2026.11.016",
    "arguments": [
@@ -18417,6 +18417,22 @@
     }
    ],
    "signature": "notes",
+   "file": "src/moho/app/OnlineLauncher.cpp"
+  },
+  {
+   "state": "user",
+   "class": null,
+   "name": "FafOnline_SteamState",
+   "help": "string FafOnline_SteamState() - 'ready', 'starting', 'failed' or 'off': whether a game can run over Steam now.",
+   "origin": "scfa-re",
+   "since": "next release",
+   "arguments": [],
+   "returns": [
+    {
+     "type": "string"
+    }
+   ],
+   "signature": "help",
    "file": "src/moho/app/OnlineLauncher.cpp"
   },
   {

@@ -9031,6 +9031,18 @@
   },
   {
    "names": [
+    "net_Steam"
+   ],
+   "kind": "console variable",
+   "area": "Network",
+   "section": "Options in a network game",
+   "default": "",
+   "startup": "",
+   "applies": "",
+   "text": "[NetlinkPeers.cpp](../../src/moho/net/NetlinkPeers.cpp)"
+  },
+  {
+   "names": [
     "wld_FrameClockNetwork"
    ],
    "kind": "console variable",
@@ -9892,6 +9904,18 @@
    "startup": "`/con`",
    "applies": "next link",
    "text": "In native mode, 1 moves game datagrams onto a WebRTC data channel with peers running our build (#239), when both sides have it on; 0 keeps every link plain ICE"
+  },
+  {
+   "names": [
+    "net_Steam"
+   ],
+   "kind": "console variable",
+   "area": "Network",
+   "section": "Network transport",
+   "default": "1",
+   "startup": "`/con` or `/steamlinks` (2)",
+   "applies": "next link",
+   "text": "In native mode, the game's links over Steam between players on our build who both have Steam: 1 in games their host runs over Steam, 2 in every game, 0 never. Other links stay on ICE, which also takes over when Steam fails ([LAUNCHER_NATIVE_NETWORK.md](../network/LAUNCHER_NATIVE_NETWORK.md#steam-links))"
   },
   {
    "names": [

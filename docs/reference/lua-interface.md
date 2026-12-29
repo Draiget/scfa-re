@@ -2,7 +2,7 @@
 
 # Lua functions: interface
 
-Interface: the player's side: the screen, the launcher, the lobby, replays. UI mods call these. 723 functions, 248 of them added by this engine ([only those](lua-added.md)). The text beside a function is the engine's own help line, the one the console command `LUADOC` prints, without the call it starts with. The small line under it has the arguments and what the function returns, with types where they are known: for the game's functions from FAF's annotated engine Lua, for the others from the help line's call or the notes kept for them. A method is called on its object (`unit:GetArmy()`), which is not listed as an argument. The name of a function this engine added or changed leads to its own section: its call with types, each argument and return value, and an example where one is written.
+Interface: the player's side: the screen, the launcher, the lobby, replays. UI mods call these. 724 functions, 249 of them added by this engine ([only those](lua-added.md)). The text beside a function is the engine's own help line, the one the console command `LUADOC` prints, without the call it starts with. The small line under it has the arguments and what the function returns, with types where they are known: for the game's functions from FAF's annotated engine Lua, for the others from the help line's call or the notes kept for them. A method is called on its object (`unit:GetArmy()`), which is not listed as an argument. The name of a function this engine added or changed leads to its own section: its call with types, each argument and return value, and an example where one is written.
 
 ## Global functions
 
@@ -666,7 +666,7 @@ Interface: the player's side: the screen, the launcher, the lobby, replays. UI m
 | [`FafOnline_ForgetServerRequest`](lua/FafOnline.md#fafonline_forgetserverrequest) | Drops a finished request once shown. | 2026.11.016 |
 | [`FafOnline_GameListReady`](lua/FafOnline.md#fafonline_gamelistready) | Whether FAF's lobby has supplied the first game list, even an empty one.<br><sub>Returns: `boolean`</sub> | 2026.12.005 |
 | [`FafOnline_Games`](lua/FafOnline.md#fafonline_games) | Open and running games. With open and a revision, returns changed open games or nil and the current revision.<br><sub>Returns: `table`</sub> | 2026.11.016 |
-| [`FafOnline_Host`](lua/FafOnline.md#fafonline_host) | Hosts a P2P game on FAF.<br><sub>Arguments: `options: table` · Returns: `ok: boolean`, `why: string`</sub> | 2026.11.016 |
+| [`FafOnline_Host`](lua/FafOnline.md#fafonline_host) | Hosts a P2P game on FAF; with steam, players who have Steam too are linked over it.<br><sub>Arguments: `options: table` · Returns: `ok: boolean`, `why: string`</sub> | 2026.11.016 |
 | [`FafOnline_HostedGame`](lua/FafOnline.md#fafonline_hostedgame) | The game this player hosts (running, status, listed, joining), or nil.<br><sub>Returns: `table`</sub> | 2026.12.004 |
 | [`FafOnline_HostServerGame`](lua/FafOnline.md#fafonline_hostservergame) | Hosts a game on a server this game starts, listed on the master server.<br><sub>Arguments: `options: table` · Returns: `ok: boolean`, `why: string`</sub> | 2026.12.004 |
 | [`FafOnline_Join`](lua/FafOnline.md#fafonline_join) | Asks FAF to join that game; the match starts in this game.<br><sub>Arguments: `uid: string`, `password: string` (optional) · Returns: `ok: boolean`, `why: string`</sub> | 2026.11.016 |
@@ -706,6 +706,7 @@ Interface: the player's side: the screen, the launcher, the lobby, replays. UI m
 | [`FafOnline_SignOut`](lua/FafOnline.md#fafonline_signout) | Forgets the kept sign-in and leaves FAF's lobby; with forgetBrowser also opens FAF's sign-out page in the browser. Returns ok, why.<br><sub>Arguments: `forgetBrowser: boolean` (optional) · Returns: `ok: boolean`, `why: string`</sub> | 2026.11.016 |
 | [`FafOnline_Social`](lua/FafOnline.md#fafonline_social) | The player's FAF friends and foes: {friends = {[id] = true}, foes = {...}}.<br><sub>Returns: `table`</sub> | 2026.11.016 |
 | [`FafOnline_Status`](lua/FafOnline.md#fafonline_status) | The in-game launcher's FAF sign-in, lobby and match state. Absent on the original executable.<br><sub>Returns: `table`</sub> | 2026.11.016 |
+| [`FafOnline_SteamState`](lua/FafOnline.md#fafonline_steamstate) | 'ready', 'starting', 'failed' or 'off': whether a game can run over Steam now.<br><sub>Returns: `string`</sub> | next release |
 | [`FafOnline_StopHostedGame`](lua/FafOnline.md#fafonline_stophostedgame) | Takes the hosted game off the list and ends its server. | 2026.12.004 |
 | [`FafOnline_SwitchTo`](lua/FafOnline.md#fafonline_switchto) | Mounts that featured mod's game files in place of the current ones, with no new start; the menus' Lua has to be built anew after.<br><sub>Arguments: `mod: string` · Returns: `ok: boolean`, `why: string`</sub> | 2026.12.005 |
 | [`FafOnline_TakeDiscordJoin`](lua/FafOnline.md#fafonline_takediscordjoin) | The FAF game (uid) a friend's Join click in Discord asked for, once.<br><sub>Returns: `string \| nil`</sub> | 2026.12.004 |

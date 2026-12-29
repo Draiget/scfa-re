@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2026-12-29 · up to [`4aac1a6`](https://github.com/Draiget/scfa-re/commit/4aac1a6910fa0b345a72f782e82cc93f4d7a4908) · changes since [2026.12.006](2026.12.006.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.006...master)
+On master, in no release yet. Last change 2026-12-30 · up to [`1b61c11`](https://github.com/Draiget/scfa-re/commit/1b61c118d1aaf33d36f3fd08f59b39f90685585f) · changes since [2026.12.006](2026.12.006.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.006...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 17 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 31 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 29
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 18 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 31 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 29
 
 ## Speed
 
@@ -87,6 +87,7 @@ On master, in no release yet. Last change 2026-12-29 · up to [`4aac1a6`](https:
 ## Network
 
 - <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> Games you host on your own PC can now be joined on most home networks without router settings. [#802](https://github.com/Draiget/scfa-re/pull/802) <a href="https://github.com/Draiget/scfa-re/commit/ed07e0816" title="Commit ed07e08"><img src="badges/commit.svg" alt="commit ed07e08" height="14" align="absmiddle"></a>
+- <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> When you host a game on FAF you can now choose Steam: players who also have Steam running and a build with this feature are connected through it, and everyone else directly as before. <a href="https://github.com/Draiget/scfa-re/commit/f664366e2" title="Commit f664366"><img src="badges/commit.svg" alt="commit f664366" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> On a game server, groups of gunships are drawn closer to where they really are. <a href="https://github.com/Draiget/scfa-re/commit/973294729" title="Commit 9732947"><img src="badges/commit.svg" alt="commit 9732947" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> In a game with carried players, a pause can be ended again: when any player asks to go on, the game goes on for everyone. [#717](https://github.com/Draiget/scfa-re/pull/717) <a href="https://github.com/Draiget/scfa-re/commit/924973ebe" title="Commit 924973e"><img src="badges/commit.svg" alt="commit 924973e" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Score and Yes now open the score screen right after a match against other players is won or lost. Before, nothing happened when you pressed them within the first seconds, or while other teams were still playing. <a href="https://github.com/Draiget/scfa-re/commit/de7cfadc2" title="Commit de7cfad"><img src="badges/commit.svg" alt="commit de7cfad" height="14" align="absmiddle"></a>
@@ -101,7 +102,7 @@ On master, in no release yet. Last change 2026-12-29 · up to [`4aac1a6`](https:
 
 ## Lua API and mods
 
-- <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> **10 new Lua functions** for mods and interface scripts: `FafOnline_BringToFront`, `FafOnline_CanHostServerGame`, `FafOnline_MakeRoom`, `FafOnline_Room`, `FafOnline_RoomDo`, `ScfaAndroid_SetAppLanguage`, `ScfaAndroid_StartupLanguage`, `ScfaBenchmark_Measure` and 2 more. [What each one does](https://github.com/Draiget/scfa-re/blob/master/docs/reference/lua-added.md).
+- <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> **11 new Lua functions** for mods and interface scripts: `FafOnline_BringToFront`, `FafOnline_CanHostServerGame`, `FafOnline_MakeRoom`, `FafOnline_Room`, `FafOnline_RoomDo`, `FafOnline_SteamState`, `ScfaAndroid_SetAppLanguage`, `ScfaAndroid_StartupLanguage` and 3 more. [What each one does](https://github.com/Draiget/scfa-re/blob/master/docs/reference/lua-added.md).
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> New console variables `sim_ParallelPoseBinaryLane` and `sim_ParallelPoseBuilderArm` (both 1) let units with 11-bone poses and turning builder arms update on the sim workers. `sim_PoseLaneMirror` is gone. [#1349](https://github.com/Draiget/scfa-re/pull/1349) <a href="https://github.com/Draiget/scfa-re/commit/b75a8cb7c" title="Commit b75a8cb"><img src="badges/commit.svg" alt="commit b75a8cb" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> ScfaNet_Links().links is 'none' when neither the game nor a launcher's adapter runs ICE links, as in a LAN game; it was 'adapter' then. [#1341](https://github.com/Draiget/scfa-re/pull/1341) <a href="https://github.com/Draiget/scfa-re/commit/f564d8acf" title="Commit f564d8a"><img src="badges/commit.svg" alt="commit f564d8a" height="14" align="absmiddle"></a>
 
