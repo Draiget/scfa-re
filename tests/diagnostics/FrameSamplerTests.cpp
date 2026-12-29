@@ -235,3 +235,70 @@ TEST(
     scfa::diag::FrameSamplerMark();
   }
 }
+
+TEST(
+  FrameSamplerSwitch,
+  SamplesWhileItIsOnAndSumsUpWhenItGoesOff
+)
+{
+  if (std::getenv(SCFA_ENV("FRAME_SAMPLER")) != nullptr) {
+    GTEST_SKIP() << "SCFA_FRAME_SAMPLER holds it on: ctest's frame_sampler_switch runs this";
+  }
+  SampleLines lines;
+  const auto frame = [](const int milliseconds, const bool seen = true) {
+    BusyFrame(milliseconds);
+    scfa::diag::FrameSamplerMark(seen);
+  };
+  // Waits for a line that the sampler writes on its own thread; loading the symbols can take long on a busy machine.
+  const auto wait = [&](const std::string& part) {
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(60);
+    while (!Contains(lines.Lines(), part) && std::chrono::steady_clock::now() < deadline) {
+      std::this_thread::sleep_for(std::chrono::milliseconds(5));
+    }
+    return Contains(lines.Lines(), part);
+  };
+
+  frame(40);
+  frame(40);
+  EXPECT_TRUE(lines.Lines().empty()) << "off by default";
+
+  scfa::diag::dbg_FrameSampler = 25;
+  frame(40);
+  EXPECT_TRUE(Contains(lines.Lines(), "frames of 25 ms and more"));
+  frame(80);
+  ASSERT_TRUE(wait("frame of 8"));
+  scfa::diag::FrameSamplerMark(false); // the wait is no frame
+  frame(40);                           // slow, but not the longest: only in the sum
+  frame(5);
+  frame(200, false); // a minimized game waits like this
+  scfa::diag::dbg_FrameSampler = 0;
+  frame(5);
+  ASSERT_TRUE(wait("[FRAMESAMPLE] 2 slow frames"));
+#if SCFA_ARCH_X64
+  EXPECT_TRUE(wait("BusyFrame"));
+#endif
+
+  const std::vector<std::string> seen = lines.Lines();
+  EXPECT_EQ(
+    std::ranges::count_if(
+      seen,
+      [](const std::string& line) {
+    return line.contains("frame of");
+  }
+    ),
+    1
+  ) << "a list for the longest frame alone";
+
+  // Off again: no more lines, and it can be switched on once more.
+  std::this_thread::sleep_for(std::chrono::milliseconds(50));
+  const std::size_t before = lines.Lines().size();
+  frame(40);
+  std::this_thread::sleep_for(std::chrono::milliseconds(50));
+  EXPECT_EQ(lines.Lines().size(), before);
+  scfa::diag::dbg_FrameSampler = 25;
+  frame(5);
+  frame(60);
+  scfa::diag::dbg_FrameSampler = 0;
+  frame(5);
+  EXPECT_TRUE(wait("[FRAMESAMPLE] 1 slow frames"));
+}
