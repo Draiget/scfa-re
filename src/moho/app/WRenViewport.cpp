@@ -2957,7 +2957,7 @@ void moho::WRenViewport::RenderCompositeTerrain(
 
 /**
  * Added in our engine implementation (ren_HitMarks): draws the craters and burnt ground of weapon hits, those on lying
- * snow or those on the ground under it, from a copy of the head for the colour of the ground under them.
+ * snow or those on the ground under it. The colour of the ground under them comes from the head, or a copy of it.
  */
 void moho::WRenViewport::RenderHitMarks(
   const bool onSnow
@@ -2986,12 +2986,24 @@ void moho::WRenViewport::RenderHitMarks(
     }
     SetViewportToLocalScreen();
   };
-  // the frame as it is, for the colour of the ground under the marks: the head copied into the view's spare target
+  // The frame as it is, for the colour of the ground under the marks: the head itself (ren_HitMarksLean), or the head
+  // copied into the view's spare target, also where that rounds the head's colours.
   moho::ID3DRenderTarget::SurfaceHandle frame{};
   std::shared_ptr<moho::ID3DRenderTarget> headTarget{};
   device->GetWriterLock1(headTarget, mHead);
-  device->SetViewRect(headTarget.get(), mPrimaryTargetLocks[mHead].get(), nullptr, nullptr);
-  (void)mPrimaryTargetLocks[mHead]->GetSurface(frame);
+  moho::ID3DRenderTarget::SurfaceHandle spare{};
+  (void)mPrimaryTargetLocks[mHead]->GetSurface(spare);
+  if (moho::HitMarks::ReadsFrame() && headTarget) {
+    (void)headTarget->GetSurface(frame);
+    if (frame && spare && frame->GetContext()->format_ != spare->GetContext()->format_) {
+      frame.reset();
+    }
+  }
+  const bool copied = !frame;
+  if (copied) {
+    device->SetViewRect(headTarget.get(), mPrimaryTargetLocks[mHead].get(), nullptr, nullptr);
+    frame = spare;
+  }
   drawIntoHead();
   if (frame) {
     // the clouds' shadows are the frame before's for marks on the ground: this frame's come after the meshes
@@ -3006,7 +3018,7 @@ void moho::WRenViewport::RenderHitMarks(
       mScreenSize.y
     );
   }
-  if (!onSnow && moho::Weather::Get().SnowCover() > 0.0f) {
+  if (copied && !onSnow && moho::Weather::Get().SnowCover() > 0.0f) {
     // The spare target held the ground's normals, which the snow is laid and lit by: they are made again. That draws
     // with the frame effect, while the terrain's skirt, drawn after the marks, expects the terrain's to be chosen.
     TransformTerrainNormals();

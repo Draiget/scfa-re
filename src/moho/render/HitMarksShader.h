@@ -2,6 +2,11 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
+#include <cstdint>
+#include <string>
+
+#include "moho/render/GroundPatchShader.h"
+
 // HLSL for HitMarks, after GroundPatchShader.h's helpers: a crater with its thrown-up rim and the soot round it, laid
 // on the ground. Everything comes from the mark's place, size and seed, so it never moves.
 //
@@ -9,6 +14,8 @@
 // heightfield and its relief sinks it further, so a mesh laid on the heightfield would dip under it in places.
 // `MarkDepthCS` copies the view's depth into a buffer, `MarkVS` draws the far sides of a box round the mark (they
 // cover it once from anywhere, also with the eye inside), and `MarkPS` finds the ground at each pixel from that depth.
+// With MARK_DEPTH_DIRECT `MarkPS` reads the depth itself and `MarkGroundCS` copies only the ground's colours; with
+// MARK_OWNER_FIRST it gives up the pixels of a deeper crater before it works out any noise (ren_HitMarksLean).
 
 namespace moho
 {
@@ -43,21 +50,46 @@ struct Mark
 };
 
 // MarkPS: MarkDepthCS's copy of the view's depth (a float's bits), row by row, and after those the ground's colour
-// per GROUND_BLOCK pixels each way (GroundBlock)
+// per GROUND_BLOCK pixels each way (GroundBlock); with MARK_DEPTH_DIRECT the colours alone
 StructuredBuffer<uint> Depth : register(t0);
 StructuredBuffer<Mark> Marks : register(t2);
 RWStructuredBuffer<uint> DepthOut : register(u0);
-Texture2D<float4> SceneColour : register(t4); // MarkDepthCS: the frame the marks are drawn into
+Texture2D<float4> SceneColour : register(t4); // MarkDepthCS, MarkGroundCS: the frame the marks are drawn into
 #ifdef __spirv__
 [[vk::binding(10, 0)]]
 #endif
-Texture2D<float> SceneDepth : register(t6); // MarkDepthCS: the bound depth target
+Texture2D<float> SceneDepth : register(t6); // MarkDepthCS, or MarkPS with MARK_DEPTH_DIRECT: the bound depth target
 
 #define MARK_REACH 2.0
 
 #define GROUND_BLOCK 8
 #define GROUND_MOST 4.0 // the brightest colour a block keeps
 
+// The ground's colour over the block of the view that begins at `corner`: 10 bits a channel of its square root.
+uint GroundKept(int2 corner, int2 size)
+{
+    float3 sum = 0.0;
+    [unroll]
+    for (int tap = 0; tap < 16; ++tap) {
+        const int2 at = min(corner + 2 * int2(tap & 3, tap >> 2) + 1, size - 1);
+        sum += SceneColour.Load(int3(int2(ViewRect.xy) + at, 0)).rgb;
+    }
+    const uint3 kept = uint3(sqrt(saturate(sum / (16.0 * GROUND_MOST))) * 1023.0 + 0.5);
+    return kept.x | (kept.y << 10) | (kept.z << 20);
+}
+
+#ifdef MARK_DEPTH_DIRECT
+// A thread per block of the view.
+[numthreads(8, 8, 1)]
+void MarkGroundCS(uint3 id : SV_DispatchThreadID)
+{
+    const uint2 size = (uint2)ViewRect.zw;
+    const uint2 blocks = (size + GROUND_BLOCK - 1) / GROUND_BLOCK;
+    if (all(id.xy < blocks)) {
+        DepthOut[id.y * blocks.x + id.x] = GroundKept(int2(id.xy) * GROUND_BLOCK, int2(size));
+    }
+}
+#else
 [numthreads(8, 8, 1)]
 void MarkDepthCS(uint3 id : SV_DispatchThreadID)
 {
@@ -65,22 +97,15 @@ void MarkDepthCS(uint3 id : SV_DispatchThreadID)
     if (any(id.xy >= size)) {
         return;
     }
-    const int2 first = int2(ViewRect.xy);
-    DepthOut[id.y * size.x + id.x] = asuint(SceneDepth.Load(int3(first + int2(id.xy), 0)));
-    // a block's first thread also takes the ground's colour over the block: 10 bits a channel of its square root
+    DepthOut[id.y * size.x + id.x] = asuint(SceneDepth.Load(int3(int2(ViewRect.xy) + int2(id.xy), 0)));
+    // a block's first thread also takes the ground's colour over the block
     if (Late.w > 0.5 && all((id.xy & (GROUND_BLOCK - 1)) == 0)) {
-        float3 sum = 0.0;
-        [unroll]
-        for (int tap = 0; tap < 16; ++tap) {
-            const int2 at = min(int2(id.xy) + 2 * int2(tap & 3, tap >> 2) + 1, int2(size) - 1);
-            sum += SceneColour.Load(int3(first + at, 0)).rgb;
-        }
-        const uint3 kept = uint3(sqrt(saturate(sum / (16.0 * GROUND_MOST))) * 1023.0 + 0.5);
+        const uint kept = GroundKept(int2(id.xy), int2(size));
         const uint2 blocks = (size + GROUND_BLOCK - 1) / GROUND_BLOCK;
-        DepthOut[size.x * size.y + (id.y / GROUND_BLOCK) * blocks.x + id.x / GROUND_BLOCK] =
-            kept.x | (kept.y << 10) | (kept.z << 20);
+        DepthOut[size.x * size.y + (id.y / GROUND_BLOCK) * blocks.x + id.x / GROUND_BLOCK] = kept;
     }
 }
+#endif
 
 float3 GroundBlock(int index)
 {
@@ -100,7 +125,11 @@ float3 GroundWas(int2 inView)
     const float2 part = at - first;
     const int2 low = clamp(first, int2(0, 0), blocks - 1);
     const int2 high = clamp(first + 1, int2(0, 0), blocks - 1);
+#ifdef MARK_DEPTH_DIRECT
+    const int base = 0;
+#else
     const int base = size.x * size.y;
+#endif
     return lerp(
         lerp(GroundBlock(base + low.y * blocks.x + low.x), GroundBlock(base + low.y * blocks.x + high.x), part.x),
         lerp(GroundBlock(base + high.y * blocks.x + low.x), GroundBlock(base + high.y * blocks.x + high.x), part.x),
@@ -302,9 +331,19 @@ float DeepIn(float away, float wobble, float strength)
     return away * wobble + MARK_REACH * (1.0 - strength);
 }
 
+#define RIM_LEAST 0.81 // no rim's wobble (Wobble) is less, and none more than RIM_MOST
+#define RIM_MOST 1.19
+
 #define SEAM 0.1 // of a radius: over this much two marks that meet pass the ground from one to the other
 #define JOIN 0.6 // of a radius: a mark that lies this much shallower at a point than the deepest takes no part there
 #define JOIN_FALL 3.5 // how fast a mark's part in a common hollow falls with how much shallower it lies
+
+// Whether another mark lies deeper at a point than this one by more than the seam, whatever both rims' wobble: then this
+// one has no share of the point. `deepLeast`: how deep this mark lies there at least, `apart`: DeepIn's `away`.
+bool SurelyTheirs(float deepLeast, float apart, float strength)
+{
+    return DeepIn(apart, RIM_MOST, strength) < deepLeast - SEAM;
+}
 
 // Wide scorches share a single coat. The middle has more say than the fringe. A fading patch gives up its share.
 float ScorchWeight(float2 local, float strength)
@@ -319,7 +358,11 @@ float4 MarkPS(MarkVertex input) : SV_Target
 {
     const int2 pixel = int2(input.position.xy);
     const int2 inView = clamp(pixel - int2(ViewRect.xy), int2(0, 0), int2(ViewRect.zw) - 1);
+#ifdef MARK_DEPTH_DIRECT
+    const float depth = SceneDepth.Load(int3(int2(ViewRect.xy) + inView, 0));
+#else
     const float depth = asfloat(Depth[inView.y * (int)ViewRect.z + inView.x]);
+#endif
     const float2 screen = (float2(pixel) + 0.5 - ViewRect.xy) / ViewRect.zw;
     const float4 seen = mul(float4(screen.x * 2.0 - 1.0, 1.0 - screen.y * 2.0, depth, 1.0), InverseViewProjection);
     const float3 fromEye = seen.xyz / seen.w;
@@ -384,6 +427,23 @@ float4 MarkPS(MarkVertex input) : SV_Target
         return float4(0.5 * pow(max(coat, 1e-3), share), 1.0);
     }
 
+#ifdef MARK_OWNER_FIRST
+    // Most pixels another crater owns are far inside it: the distances alone tell, without any rim's noise.
+    const Mark neighbours = Marks[(uint)input.place.w];
+    const float deepLeast = DeepIn(reached, RIM_LEAST, input.mark.z);
+    bool theirs = false;
+    [loop]
+    for (uint first = 0u; first < listed && !theirs; ++first) {
+        const Mark other = Marks[Listed(neighbours, first)];
+        theirs = SurelyTheirs(deepLeast, length((ground.xz - other.at) / other.radius), other.strength);
+    }
+    [branch]
+    if (theirs) {
+        discard;
+        return 0.0;
+    }
+#endif
+
     const float wobble = Wobble(heading, radius, seed, pixels);
 
     // Craters dug into one another are one hollow: every point of the ground belongs to the mark it lies deepest in,
@@ -396,7 +456,11 @@ float4 MarkPS(MarkVertex input) : SV_Target
     const float deep = DeepIn(reached, wobble, input.mark.z);
     [loop]
     for (uint place = 0u; place < listed; ++place) {
+#ifdef MARK_OWNER_FIRST
+        const Mark other = Marks[Listed(neighbours, place)];
+#else
         const Mark other = Marks[Listed(Marks[(uint)input.place.w], place)];
+#endif
         const float2 from = (ground.xz - other.at) / other.radius;
         const float apart = length(from);
         // the rim wobbles between 0.81 and 1.19 of the radius
@@ -550,4 +614,35 @@ float4 MarkPS(MarkVertex input) : SV_Target
     return float4(0.5 * lerp(1.0, factor, edge * input.mark.z), 1.0);
 }
 )hlsl";
+
+  /** Added in our engine implementation (`ren_HitMarksLean`): the ways HitMarks' shaders are built. */
+  enum class HitMarkShaders : std::uint8_t
+  {
+    Plain,          // as without the switch
+    OwnerFirst,     // another crater's pixels are given up before any noise
+    DepthInTheDraw, // that, and MarkPS reads the depth target the draw has bound: MarkGroundCS in place of MarkDepthCS
+  };
+
+  /** The whole HLSL of one of them. */
+  [[nodiscard]] inline std::string HitMarksSource(
+    const HitMarkShaders shaders
+  )
+  {
+    std::string source;
+    if (shaders != HitMarkShaders::Plain) {
+      source += "#define MARK_OWNER_FIRST 1\n";
+    }
+    if (shaders == HitMarkShaders::DepthInTheDraw) {
+      source += "#define MARK_DEPTH_DIRECT 1\n";
+    }
+    return source + kGroundPatchShaderSource + kHitMarksShaderSource;
+  }
+
+  /** The compute entry that fills the buffer `MarkPS` reads: per pixel of the view, or per block of 8x8 pixels. */
+  [[nodiscard]] inline const char* HitMarksFillEntry(
+    const HitMarkShaders shaders
+  )
+  {
+    return shaders == HitMarkShaders::DepthInTheDraw ? "MarkGroundCS" : "MarkDepthCS";
+  }
 } // namespace moho

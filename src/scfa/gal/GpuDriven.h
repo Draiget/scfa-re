@@ -271,7 +271,8 @@ namespace scfa::gal
     GpuBuffer* writeBuffers[kGpuMaxWriteBuffers]{}; ///< u0..u1, compute only
     /// t6 (Vulkan binding 10): the depth target bound when the call runs, as `Texture2D<float>`.
     /// Direct3D 12 and Vulkan create their head depth targets readable; anywhere else t6 reads 0.
-    /// For dispatches: a draw would read the target it also writes.
+    /// For dispatches, and for a draw that leaves the depth as it is where Device::SamplesBoundDepth: any other draw
+    /// would read the target it also writes.
     bool readBoundDepth = false;
     /// t6 (Vulkan binding 10) read from this depth target, created sampled (`DepthStencilTargetContext::field0x10_`),
     /// instead of the bound one; wins over `readBoundDepth`. The call must not bind it for drawing: a pass that reads a

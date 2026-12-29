@@ -20,6 +20,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <functional>
+#include <random>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -869,7 +870,9 @@ TEST(
 )
 {
   const std::string wreck = std::string(moho::kGroundPatchShaderSource) + moho::kWreckGroundShaderSource;
-  const std::string marks = std::string(moho::kGroundPatchShaderSource) + moho::kHitMarksShaderSource;
+  const std::string marks = moho::HitMarksSource(moho::HitMarkShaders::Plain);
+  const std::string marksOwnerFirst = moho::HitMarksSource(moho::HitMarkShaders::OwnerFirst);
+  const std::string marksDepthInTheDraw = moho::HitMarksSource(moho::HitMarkShaders::DepthInTheDraw);
   struct Entry
   {
     const std::string& source;
@@ -884,7 +887,13 @@ TEST(
         Entry{wreck, "PiecePS", "ps_5_0"},
         Entry{marks, "MarkVS", "vs_5_0"},
         Entry{marks, "MarkPS", "ps_5_0"},
-        Entry{marks, "MarkDepthCS", "cs_5_0"}}) {
+        Entry{marks, "MarkDepthCS", "cs_5_0"},
+        Entry{marksOwnerFirst, "MarkVS", "vs_5_0"},
+        Entry{marksOwnerFirst, "MarkPS", "ps_5_0"},
+        Entry{marksOwnerFirst, "MarkDepthCS", "cs_5_0"},
+        Entry{marksDepthInTheDraw, "MarkVS", "vs_5_0"},
+        Entry{marksDepthInTheDraw, "MarkPS", "ps_5_0"},
+        Entry{marksDepthInTheDraw, "MarkGroundCS", "cs_5_0"}}) {
     ComPtr<ID3DBlob> code;
     ComPtr<ID3DBlob> errors;
     const HRESULT result =
@@ -1020,8 +1029,8 @@ TEST(
 
 namespace
 {
-  // The marks' own shaders over level ground of one colour, seen from straight above, with the blend the engine draws
-  // them with. The ground's colour and the depth are what MarkDepthCS would have copied.
+  // The marks' own shaders over ground of one colour, level unless `uneven`, seen from straight above, with the blend
+  // the engine draws them with. The ground's colour and the depth are what MarkDepthCS would have copied.
   struct MarkedGround
   {
     static constexpr int kPixels = 160;
@@ -1047,9 +1056,15 @@ namespace
     ComPtr<ID3D11DeviceContext> context;
     ComPtr<ID3D11VertexShader> vertexShader;
     ComPtr<ID3D11PixelShader> pixelShader;
+    moho::HitMarkShaders shaders = moho::HitMarkShaders::Plain;
+    int left = 0;        // where in the target the view begins, as the second half of a split screen does
+    bool uneven = false; // hills of a world unit
 
-    bool Init()
+    bool Init(
+      const moho::HitMarkShaders built = moho::HitMarkShaders::Plain
+    )
     {
+      shaders = built;
       if (
         FAILED(D3D11CreateDevice(
           nullptr, D3D_DRIVER_TYPE_WARP, nullptr, 0U, nullptr, 0U, D3D11_SDK_VERSION, &device, nullptr, &context
@@ -1057,7 +1072,7 @@ namespace
       ) {
         return false;
       }
-      const std::string source = std::string(moho::kGroundPatchShaderSource) + moho::kHitMarksShaderSource;
+      const std::string source = moho::HitMarksSource(shaders);
       ComPtr<ID3DBlob> vertex;
       ComPtr<ID3DBlob> pixel;
       return SUCCEEDED(D3DCompile(
@@ -1169,7 +1184,7 @@ namespace
         0.0f,
         0.0f,
         1.0f, //
-        0.0f,
+        static_cast<float>(left),
         0.0f,
         kSide,
         kSide, // the view
@@ -1197,7 +1212,19 @@ namespace
       ComPtr<ID3D11Buffer> constantBuffer;
       device->CreateBuffer(&constantDesc, &constantData, &constantBuffer);
 
-      std::vector<std::uint32_t> depth(kPixels * kPixels, std::bit_cast<std::uint32_t>(0.5f));
+      const int across = left + kPixels; // of the targets
+      const bool depthInDraw = shaders == moho::HitMarkShaders::DepthInTheDraw;
+      std::vector<float> shown(static_cast<std::size_t>(across * kPixels), 1.0f);
+      std::vector<std::uint32_t> depth;
+      for (int i = 0; i < kPixels * kPixels; ++i) {
+        const auto x = static_cast<float>(i % kPixels);
+        const auto y = static_cast<float>(i / kPixels);
+        const float here = uneven ? 0.5f + 0.005f * std::sin(0.11f * x) * std::cos(0.07f * y) : 0.5f;
+        shown[static_cast<std::size_t>(i / kPixels * across + left + i % kPixels)] = here;
+        if (!depthInDraw) {
+          depth.push_back(std::bit_cast<std::uint32_t>(here));
+        }
+      }
       const auto packed = [](const Colour& colour) {
         std::uint32_t bits = 0U;
         for (int channel = 0; channel < 3; ++channel) {
@@ -1212,19 +1239,27 @@ namespace
       const ComPtr<ID3D11ShaderResourceView> markView = Upload(marks);
 
       std::vector<std::array<float, 4>> pixels;
-      for (int i = 0; i < kPixels * kPixels; ++i) {
-        const Colour& under = i % kPixels < kPixels / 2 ? ground : right;
+      for (int i = 0; i < across * kPixels; ++i) {
+        const Colour& under = i % across - left < kPixels / 2 ? ground : right;
         pixels.push_back({under[0], under[1], under[2], 1.0f});
       }
       D3D11_TEXTURE2D_DESC desc{};
-      desc.Width = kPixels;
+      desc.Width = static_cast<UINT>(across);
       desc.Height = kPixels;
       desc.MipLevels = 1U;
       desc.ArraySize = 1U;
+      desc.SampleDesc.Count = 1U;
+      desc.Format = DXGI_FORMAT_R32_FLOAT;
+      desc.BindFlags = D3D11_BIND_SHADER_RESOURCE;
+      const D3D11_SUBRESOURCE_DATA shownData{shown.data(), static_cast<UINT>(across * sizeof(float)), 0U};
+      ComPtr<ID3D11Texture2D> shownDepth;
+      ComPtr<ID3D11ShaderResourceView> shownDepthView;
+      device->CreateTexture2D(&desc, &shownData, &shownDepth);
+      device->CreateShaderResourceView(shownDepth.Get(), nullptr, &shownDepthView);
       desc.Format = DXGI_FORMAT_R32G32B32A32_FLOAT;
       desc.SampleDesc.Count = 1U;
       desc.BindFlags = D3D11_BIND_RENDER_TARGET;
-      const D3D11_SUBRESOURCE_DATA pixelData{pixels.data(), kPixels * sizeof(pixels[0]), 0U};
+      const D3D11_SUBRESOURCE_DATA pixelData{pixels.data(), static_cast<UINT>(across * sizeof(pixels[0])), 0U};
       ComPtr<ID3D11Texture2D> texture;
       ComPtr<ID3D11RenderTargetView> target;
       device->CreateTexture2D(&desc, &pixelData, &texture);
@@ -1248,7 +1283,7 @@ namespace
       ComPtr<ID3D11RasterizerState> raster;
       device->CreateRasterizerState(&rasterDesc, &raster);
 
-      const D3D11_VIEWPORT viewport{0.0f, 0.0f, kSide, kSide, 0.0f, 1.0f};
+      const D3D11_VIEWPORT viewport{static_cast<float>(left), 0.0f, kSide, kSide, 0.0f, 1.0f};
       ID3D11RenderTargetView* const targets[] = {target.Get()};
       ID3D11Buffer* const constantBuffers[] = {constantBuffer.Get()};
       ID3D11ShaderResourceView* const views[] = {depthView.Get(), nullptr, markView.Get()};
@@ -1263,6 +1298,8 @@ namespace
       context->PSSetConstantBuffers(0U, 1U, constantBuffers);
       context->VSSetShaderResources(0U, 3U, views);
       context->PSSetShaderResources(0U, 3U, views);
+      ID3D11ShaderResourceView* const boundDepth = depthInDraw ? shownDepthView.Get() : nullptr;
+      context->PSSetShaderResources(6U, 1U, &boundDepth);
       context->DrawInstanced(36U, static_cast<UINT>(drawn), 0U, 0U);
 
       desc.Usage = D3D11_USAGE_STAGING;
@@ -1277,7 +1314,7 @@ namespace
         for (int y = 0; y < kPixels; ++y) {
           const auto* const row =
             reinterpret_cast<const float*>(static_cast<const std::uint8_t*>(mapped.pData) + y * mapped.RowPitch);
-          for (int x = 0; x < kPixels; ++x) {
+          for (int x = left; x < across; ++x) {
             result.push_back({row[4 * x], row[4 * x + 1], row[4 * x + 2]});
           }
         }
@@ -1355,4 +1392,290 @@ TEST(
     EXPECT_LT(brightest, 1.05f) << "of the ground's own colour, " << marks.size() << " blasts";
     EXPECT_EQ(bluer, 0U) << "pixels with more blue than green, " << marks.size() << " blasts";
   }
+}
+
+namespace
+{
+  /** Craters of all ages dug into one another, one in five hardly there any more, and wide burnt ground under some. */
+  std::vector<MarkedGround::Mark> ShelledField()
+  {
+    std::mt19937 random(20261230U);
+    std::uniform_real_distribution<float> unit(0.0f, 1.0f);
+    std::vector<MarkedGround::Mark> field = {
+      MarkedGround::Wide(-9.0f, 6.0f, 0.11f), MarkedGround::Wide(-4.0f, 9.0f, 0.52f)
+    };
+    for (int i = 0; i < 60; ++i) {
+      MarkedGround::Mark crater{};
+      crater.at[0] = 34.0f * (unit(random) - 0.5f);
+      crater.at[1] = 34.0f * (unit(random) - 0.5f);
+      crater.radius = 0.5f + 2.5f * unit(random);
+      crater.pit = i % 7 == 0 ? 0.2f : 1.0f;
+      crater.burn = 0.2f + 0.6f * unit(random);
+      crater.strength = i % 5 == 0 ? 0.2f + 0.3f * unit(random) : 1.0f;
+      crater.seed = unit(random);
+      crater.low = -3.0f;
+      crater.high = 3.0f;
+      crater.onBurnt = i % 6 == 0 ? unit(random) : 0.0f;
+      field.push_back(crater);
+    }
+    return field;
+  }
+
+  /** Runs one compute program of the marks on `run`'s device; what it wrote into its buffer of `values`. */
+  std::vector<std::uint32_t> Compute(
+    MarkedGround& run,
+    const std::string& source,
+    const char* const entry,
+    const std::vector<float>& constants,
+    const std::vector<std::pair<UINT, ID3D11ShaderResourceView*>>& reads,
+    const UINT values,
+    const UINT groupsX,
+    const UINT groupsY
+  )
+  {
+    ComPtr<ID3DBlob> code;
+    ComPtr<ID3DBlob> errors;
+    if (
+      FAILED(
+        D3DCompile(source.data(), source.size(), "marks", nullptr, nullptr, entry, "cs_5_0", 0U, 0U, &code, &errors)
+      )
+    ) {
+      ADD_FAILURE() << entry << ": " << (errors ? static_cast<const char*>(errors->GetBufferPointer()) : "?");
+      return {};
+    }
+    ComPtr<ID3D11ComputeShader> shader;
+    run.device->CreateComputeShader(code->GetBufferPointer(), code->GetBufferSize(), nullptr, &shader);
+    D3D11_BUFFER_DESC desc{};
+    desc.ByteWidth = static_cast<UINT>(constants.size() * sizeof(float));
+    desc.BindFlags = D3D11_BIND_CONSTANT_BUFFER;
+    const D3D11_SUBRESOURCE_DATA data{constants.data(), 0U, 0U};
+    ComPtr<ID3D11Buffer> constantBuffer;
+    run.device->CreateBuffer(&desc, &data, &constantBuffer);
+    desc.ByteWidth = values * 4U;
+    desc.BindFlags = D3D11_BIND_UNORDERED_ACCESS;
+    desc.MiscFlags = D3D11_RESOURCE_MISC_BUFFER_STRUCTURED;
+    desc.StructureByteStride = 4U;
+    ComPtr<ID3D11Buffer> written;
+    ComPtr<ID3D11UnorderedAccessView> view;
+    run.device->CreateBuffer(&desc, nullptr, &written);
+    run.device->CreateUnorderedAccessView(written.Get(), nullptr, &view);
+    ID3D11Buffer* const constantBuffers[] = {constantBuffer.Get()};
+    ID3D11UnorderedAccessView* const views[] = {view.Get()};
+    run.context->CSSetShader(shader.Get(), nullptr, 0U);
+    run.context->CSSetConstantBuffers(0U, 1U, constantBuffers);
+    run.context->CSSetUnorderedAccessViews(0U, 1U, views, nullptr);
+    for (const auto& [slot, read] : reads) {
+      run.context->CSSetShaderResources(slot, 1U, &read);
+    }
+    run.context->Dispatch(groupsX, groupsY, 1U);
+    desc.Usage = D3D11_USAGE_STAGING;
+    desc.BindFlags = 0U;
+    desc.CPUAccessFlags = D3D11_CPU_ACCESS_READ;
+    ComPtr<ID3D11Buffer> staging;
+    run.device->CreateBuffer(&desc, nullptr, &staging);
+    run.context->CopyResource(staging.Get(), written.Get());
+    std::vector<std::uint32_t> result;
+    D3D11_MAPPED_SUBRESOURCE mapped{};
+    if (SUCCEEDED(run.context->Map(staging.Get(), 0U, D3D11_MAP_READ, 0U, &mapped))) {
+      const auto* const first = static_cast<const std::uint32_t*>(mapped.pData);
+      result.assign(first, first + values);
+      run.context->Unmap(staging.Get(), 0U);
+    }
+    return result;
+  }
+} // namespace
+
+// Added in our engine implementation (ren_HitMarksLean): a shelled field looks the same to the last bit whether another
+// crater's pixels are given up first or not, and whether the depth comes from a copy or from the depth target itself,
+// also where the view begins inside the target.
+TEST(
+  HitMarkShaders,
+  LessWorkDrawsTheSamePicture
+)
+{
+  const std::vector<MarkedGround::Mark> field = ShelledField();
+  constexpr MarkedGround::Colour kSand = {0.5f, 0.41f, 0.26f};
+  for (const int left : {0, 37}) {
+    SCOPED_TRACE(left);
+    std::vector<MarkedGround::Colour> plain;
+    for (const auto shaders :
+         {moho::HitMarkShaders::Plain, moho::HitMarkShaders::OwnerFirst, moho::HitMarkShaders::DepthInTheDraw}) {
+      MarkedGround ground;
+      ASSERT_TRUE(ground.Init(shaders));
+      ground.left = left;
+      ground.uneven = true;
+      const std::vector<MarkedGround::Colour> drawn = ground.Draw(field, kGrassGround, kSand);
+      ASSERT_EQ(drawn.size(), static_cast<std::size_t>(MarkedGround::kPixels * MarkedGround::kPixels));
+      if (plain.empty()) {
+        plain = drawn;
+        std::size_t marked = 0U;
+        for (std::size_t i = 0U; i < drawn.size(); ++i) {
+          const bool onGrass = i % MarkedGround::kPixels < MarkedGround::kPixels / 2;
+          marked += drawn[i] != (onGrass ? kGrassGround : kSand) ? 1U : 0U;
+        }
+        EXPECT_GT(marked, drawn.size() / 2U) << "the field covers most of the view";
+        continue;
+      }
+      std::size_t other = 0U;
+      for (std::size_t i = 0U; i < drawn.size(); ++i) {
+        other += drawn[i] != plain[i] ? 1U : 0U;
+      }
+      EXPECT_EQ(other, 0U) << "pixels, shaders " << static_cast<int>(shaders);
+    }
+  }
+}
+
+// Added in our engine implementation (ren_HitMarksLean): the pass with a thread per block keeps the same colours of the
+// ground as the one that copies the depth too, bit for bit, in views whose last blocks are cut and that begin anywhere.
+TEST(
+  HitMarkShaders,
+  AThreadPerBlockKeepsTheSameGround
+)
+{
+  MarkedGround run;
+  ASSERT_TRUE(run.Init());
+  constexpr UINT kAcross = 96U;
+  constexpr UINT kDown = 64U;
+  std::mt19937 random(7U);
+  std::uniform_real_distribution<float> unit(0.0f, 1.0f);
+  std::vector<std::array<float, 4>> colours(kAcross * kDown);
+  for (std::array<float, 4>& colour : colours) {
+    const float bright = unit(random) < 0.1f ? 9.0f : 1.0f; // some past what a block keeps
+    colour = {bright * unit(random), bright * unit(random), bright * unit(random), 1.0f};
+  }
+  D3D11_TEXTURE2D_DESC desc{};
+  desc.Width = kAcross;
+  desc.Height = kDown;
+  desc.MipLevels = 1U;
+  desc.ArraySize = 1U;
+  desc.Format = DXGI_FORMAT_R32G32B32A32_FLOAT;
+  desc.SampleDesc.Count = 1U;
+  desc.BindFlags = D3D11_BIND_SHADER_RESOURCE;
+  const D3D11_SUBRESOURCE_DATA data{colours.data(), kAcross * sizeof(colours[0]), 0U};
+  ComPtr<ID3D11Texture2D> texture;
+  ComPtr<ID3D11ShaderResourceView> frame;
+  run.device->CreateTexture2D(&desc, &data, &texture);
+  run.device->CreateShaderResourceView(texture.Get(), nullptr, &frame);
+  for (const std::array<UINT, 4>& view :
+       {std::array<UINT, 4>{0U, 0U, 64U, 48U},
+        std::array<UINT, 4>{5U, 3U, 61U, 43U},
+        std::array<UINT, 4>{47U, 0U, 49U, 64U}}) {
+    SCOPED_TRACE(view[2]);
+    std::vector<float> constants(52U, 0.0f); // HitMarksConstants
+    for (std::size_t i = 0U; i < 4U; ++i) {
+      constants[32U + i] = static_cast<float>(view[i]);
+    }
+    constants[51] = 1.0f;
+    const UINT pixels = view[2] * view[3];
+    const UINT blocksAcross = (view[2] + 7U) / 8U;
+    const UINT blocksDown = (view[3] + 7U) / 8U;
+    const UINT blocks = blocksAcross * blocksDown;
+    const auto plain = moho::HitMarkShaders::Plain;
+    const std::vector<std::uint32_t> perPixel = Compute(
+      run,
+      moho::HitMarksSource(plain),
+      moho::HitMarksFillEntry(plain),
+      constants,
+      {{4U, frame.Get()}},
+      pixels + blocks,
+      blocksAcross,
+      blocksDown
+    );
+    const auto direct = moho::HitMarkShaders::DepthInTheDraw;
+    const std::vector<std::uint32_t> perBlock = Compute(
+      run,
+      moho::HitMarksSource(direct),
+      moho::HitMarksFillEntry(direct),
+      constants,
+      {{4U, frame.Get()}},
+      blocks,
+      (blocksAcross + 7U) / 8U,
+      (blocksDown + 7U) / 8U
+    );
+    ASSERT_EQ(perPixel.size(), static_cast<std::size_t>(pixels + blocks));
+    ASSERT_EQ(perBlock.size(), static_cast<std::size_t>(blocks));
+    for (UINT block = 0U; block < blocks; ++block) {
+      EXPECT_NE(perBlock[block], 0U) << "block " << block;
+      EXPECT_EQ(perBlock[block], perPixel[pixels + block]) << "block " << block;
+    }
+  }
+}
+
+// Added in our engine implementation (ren_HitMarksLean): a pixel given up from the distances alone is one the whole
+// formula gives up too, for the rims' own noise and for the most any two rims could differ.
+TEST(
+  HitMarkShaders,
+  APixelGivenUpFirstWouldNotBeDrawn
+)
+{
+  MarkedGround run;
+  ASSERT_TRUE(run.Init());
+  // MarkPS's part of a neighbour, as in its loop: 1 surely the other's, 2 skipped there, then this mark's share
+  const std::string source = moho::HitMarksSource(moho::HitMarkShaders::OwnerFirst) + R"hlsl(
+StructuredBuffer<float4> Cases : register(t7);
+float Share(float mine, float theirs, float2 fading, float2 away)
+{
+    const float deep = DeepIn(away.x, mine, fading.x);
+    if (DeepIn(away.y, 0.8, fading.y) > deep + JOIN) {
+        return 2.0;
+    }
+    return smoothstep(-SEAM, SEAM, DeepIn(away.y, theirs, fading.y) - deep);
+}
+[numthreads(64, 1, 1)]
+void CasesCS(uint3 id : SV_DispatchThreadID)
+{
+    const float4 a = Cases[id.x * 3];     // how far off both marks are, how much of them shows
+    const float4 b = Cases[id.x * 3 + 1]; // radii, seeds
+    const float4 c = Cases[id.x * 3 + 2]; // the turns of the ways from them, pixels a world unit
+    const float mine = Wobble(float2(cos(c.x), sin(c.x)), b.x, b.z, c.z);
+    const float theirs = Wobble(float2(cos(c.y), sin(c.y)), b.y, b.w, c.z);
+    DepthOut[id.x * 5] = SurelyTheirs(DeepIn(a.x, RIM_LEAST, a.z), a.y, a.w) ? 1 : 0;
+    DepthOut[id.x * 5 + 1] = asuint(Share(mine, theirs, a.zw, a.xy));
+    DepthOut[id.x * 5 + 2] = asuint(Share(0.81, 1.19, a.zw, a.xy));
+    DepthOut[id.x * 5 + 3] = asuint(mine);
+    DepthOut[id.x * 5 + 4] = asuint(theirs);
+}
+)hlsl";
+  constexpr UINT kCases = 32768U;
+  std::mt19937 random(41U);
+  std::uniform_real_distribution<float> unit(0.0f, 1.0f);
+  std::vector<std::array<float, 4>> cases;
+  for (UINT i = 0U; i < kCases; ++i) {
+    const auto shows = [&] {
+      return unit(random) < 0.5f ? 1.0f : unit(random);
+    };
+    cases.push_back({2.0f * unit(random), 2.4f * unit(random), shows(), shows()});
+    cases.push_back({0.12f + 8.0f * unit(random), 0.12f + 8.0f * unit(random), unit(random), unit(random)});
+    cases.push_back({6.2832f * unit(random), 6.2832f * unit(random), 60.0f * unit(random), 0.0f});
+  }
+  const ComPtr<ID3D11ShaderResourceView> view = run.Upload(cases);
+  const std::vector<std::uint32_t> result =
+    Compute(run, source, "CasesCS", std::vector<float>(52U, 0.0f), {{7U, view.Get()}}, 5U * kCases, kCases / 64U, 1U);
+  ASSERT_EQ(result.size(), static_cast<std::size_t>(5U * kCases));
+  UINT givenUp = 0U;
+  UINT notGivenUp = 0U;
+  UINT wrong = 0U;
+  float least = 1.0f;
+  float most = 1.0f;
+  for (UINT i = 0U; i < kCases; ++i) {
+    const float share = std::bit_cast<float>(result[5U * i + 1U]);
+    const float worst = std::bit_cast<float>(result[5U * i + 2U]);
+    if (result[5U * i] != 0U) {
+      ++givenUp;
+      wrong += share >= 0.004f || worst >= 0.004f ? 1U : 0U; // what MarkPS leaves undrawn
+    } else {
+      notGivenUp += share < 0.004f ? 1U : 0U;
+    }
+    for (const UINT rim : {3U, 4U}) {
+      least = std::min(least, std::bit_cast<float>(result[5U * i + rim]));
+      most = std::max(most, std::bit_cast<float>(result[5U * i + rim]));
+    }
+  }
+  EXPECT_EQ(wrong, 0U) << "given up, though the whole formula draws them";
+  EXPECT_GT(givenUp, 5000U);
+  EXPECT_LT(notGivenUp, givenUp) << "most pixels of another crater are given up first";
+  EXPECT_GE(least, 0.81f - 1.0e-6f);
+  EXPECT_LE(most, 1.19f + 1.0e-6f);
+  EXPECT_LT(least, 0.9f) << "the rims reach near both bounds";
+  EXPECT_GT(most, 1.1f);
 }

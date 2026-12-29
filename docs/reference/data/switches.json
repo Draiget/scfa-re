@@ -6536,6 +6536,19 @@
   },
   {
    "names": [
+    "ren_HitMarksLean"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "How `ren_HitMarks` draws, with less work for the graphics card. 1: the colour of the ground under the marks is read from the frame itself, so the frame is copied for neither layer (ground, lying snow) and the ground's normals, which the copy used to overwrite, need not be made a second time under snow. Where a draw can read the depth it is bound with (Direct3D 12, `d3d_DepthShared` 2) the marks do so, and the pass before them only takes one colour for each 8x8 pixels; Vulkan still copies the depth into a buffer. A pixel that lies far deeper in another crater is given up before any noise is worked out. The picture is the same. 0: as before",
+   "group": "Particles and effects"
+  },
+  {
+   "names": [
     "ren_ShieldRipples"
    ],
    "kind": "console variable",
