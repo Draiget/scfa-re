@@ -38,7 +38,7 @@ Each switch with the first sentence of its row. The whole row, with its measurem
 | `--per-player-views` | With `--listen`: every player gets a view of their own, even with `TeamLock` locked<br><sub>Default: off</sub> |
 | `--pose-budget-kbps <n>` | Each player's pose lane within n KB/s (n × 1024 / 10 bytes a beat)<br><sub>Default: 0 (none)</sub> |
 | `--pose-tracks <0\|1>` | 1, the players' clients play the units' animations from the pose lane's tracks and the lane carries only the bones that playback gets wrong<br><sub>Default: 1 (`srv_PoseTracks`)</sub> |
-| `--reconnect-seconds <n>` | With `--listen`: how long a player who lost the connection may come back, counted from the channel's 10 s timeout<br><sub>Default: 60</sub> |
+| `--reconnect-seconds <n>` | With `--listen`: how long a player may be away from the match in all<br><sub>Default: 300</sub> |
 | `--rest <ip:port>` | The control API over plain HTTP/1.1 and JSON, for a dashboard (`src/server/RestListener.h`)<br><sub>Default: off</sub> |
 | `--rest-cors-origin <origin>` | With `--rest`: the one web origin (e.g. `https://dash.example`) whose browser pages may call the API<br><sub>Default: none</sub> |
 | `--rest-token-file <file>` | With `--rest`: the admin token, at least 16 characters (trailing whitespace dropped) |

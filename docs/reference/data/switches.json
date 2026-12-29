@@ -12453,10 +12453,10 @@
    "kind": "start-up flag",
    "area": "Server program",
    "section": "server",
-   "default": "60",
+   "default": "300",
    "startup": "",
    "applies": "",
-   "text": "With `--listen`: how long a player who lost the connection may come back, counted from the channel's 10 s timeout. Then they're ejected"
+   "text": "With `--listen`: how long a player may be away from the match in all. Every absence counts, from the last word of the player's game until they play again (receiving the game and loading it too), and the next one goes on with what is left. Then they're ejected; one who is on the way back at that moment gets 60 s more, once. Without the switch the match file's `ReconnectSeconds` counts, then the lobby option `ScfaRejoinWait` (seconds; `0` is off and means FAF's disconnection delay), then 300. In the lobby each absence has this time for itself"
   },
   {
    "names": [
