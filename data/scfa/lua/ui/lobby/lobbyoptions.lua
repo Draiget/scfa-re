@@ -118,7 +118,7 @@ if not rawget(_G, 'ServerProgramSettings') then table.insert(globalOpts, {
 if not rawget(_G, 'ServerProgramSettings') then table.insert(globalOpts, {
     default = 1,
     label = "<LOC scfa_lobopt_0064>Crash Protection",
-    help = "<LOC scfa_lobopt_0065>Every PC simulates the game in a second program beside the game's window. When a window crashes, the game goes on without a break for the others, and a new window opens by itself (on Windows). Every player needs this engine. It changes nothing in a game on a server or restored from a save.",
+    help = "<LOC scfa_lobopt_0065>Every PC simulates the game in a second program beside the game's window. When a window crashes, the game goes on without a break for the others, and a new window opens by itself (on Windows). Every player needs this engine. It changes nothing in a game on a server or restored from a save. With it, a game against the computer can't be saved or restarted.",
     key = 'ScfaOwnPrograms',
     values = {
         {

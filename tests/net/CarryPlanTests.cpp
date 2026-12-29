@@ -172,6 +172,12 @@ TEST(
   ASSERT_TRUE(moho::ReadCarryPlan(bytes.data(), bytes.size(), read));
   EXPECT_EQ(read, plan);
 
+  // One player's older game keeps it off, and the host is told that player.
+  std::vector<SCarryLobbyPlayer> older = TwoWithPrograms();
+  EXPECT_TRUE(moho::WithoutOwnProgram(older, OwnPrograms()).empty());
+  older[1].offer.ownPrograms = false;
+  EXPECT_EQ(moho::WithoutOwnProgram(older, OwnPrograms()), std::vector<std::int32_t>{12});
+
   // Alone against the computer.
   std::vector<SCarryLobbyPlayer> alone = TwoWithPrograms();
   alone.pop_back();
@@ -194,6 +200,8 @@ TEST(
     change(players[1]);
     const SCarryPlan plan = moho::MakeCarryPlan(players, OwnPrograms(), 1, &CountedToken);
     EXPECT_TRUE(plan.tokens.empty());
+    // The host is told whose game it is.
+    EXPECT_EQ(moho::WithoutOwnProgram(players, OwnPrograms()).empty(), plan.Active());
     return plan.Active() ? ECarryReason::OwnPrograms : plan.reason;
   };
   EXPECT_EQ(

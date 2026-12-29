@@ -91,6 +91,7 @@ namespace moho
     [[nodiscard]] std::string AddressOf(std::int32_t uid) const;
     [[nodiscard]] bool LinksRelayed() const;
     void RefreshOwnOffer();
+    void TellWithoutProgram();
 
     CMatchLobby& mLobby;
     bool mOff = false; // a game server's lobby
@@ -102,6 +103,10 @@ namespace moho
     bool mHostChoice = false;            // the host: the lobby's game option turned the mode on
     bool mHostChoiceOwnPrograms = false; // the host: the game option Crash Protection, as net_OwnPrograms
     bool mPlanned = false;
+    /// The host: players whose games can't run the Crash Protection it asked for, since when, and whom it told of.
+    std::vector<std::int32_t> mWithoutProgram;
+    std::chrono::steady_clock::time_point mWithoutProgramSince{};
+    std::vector<std::int32_t> mToldWithoutProgram;
     SCarryPlan mPlan;
     /// Link offers of other PCs' simulating programs that came while this game was still in its lobby: (from,
     /// number and text). The game takes them over at its own launch.

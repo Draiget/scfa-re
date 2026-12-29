@@ -148,8 +148,9 @@ TEST(
 )
 {
   using scfa::headless::WindowCrashed;
+  // 0xCFFFFFFF: a frozen window that its player closed when Windows asked.
   for (const std::uint32_t crash :
-       {0xC0000005u, 0xC00000FDu, 0xC0000374u, 0xC0000409u, 0xE06D7363u, 0x80000003u, 0x887A0005u, 3u}) {
+       {0xC0000005u, 0xC00000FDu, 0xC0000374u, 0xC0000409u, 0xE06D7363u, 0x80000003u, 0x887A0005u, 0xCFFFFFFFu, 3u}) {
     EXPECT_TRUE(WindowCrashed(crash)) << std::hex << crash;
   }
   // Closed, ended by the launcher or the task manager, by Ctrl+C, by a debugger, with the sign-out.

@@ -310,6 +310,8 @@ local patterns = {
     { "^it can't be put in the save folder: (.+)$", Mark("it can't be put in the save folder: %s") },
     { '^the copy is damaged %((.+)%)$', Mark('the copy is damaged (%s)') },
     { '^Every PC simulates this game: (.+)%.$', Mark('Every PC simulates this game: %s.') },
+    { "^Crash Protection is off in this game%. These players' games can't run it: (.+)%.$",
+        Mark("Crash Protection is off in this game. These players' games can't run it: %s.") },
     { "^Simulating: (.+)%. Carried: (.+)%. The PCs reach each other over the lobby's links%.$",
         Mark("Simulating: %s. Carried: %s. The PCs reach each other over the lobby's links."), Carried },
     { '^Simulating: (.+)%. Carried: (.+)%.$', Mark('Simulating: %s. Carried: %s.'), Carried },

@@ -187,6 +187,37 @@ namespace moho
     return plan;
   }
 
+  /** Whether a game that carries nobody travels over the lobby's links. Alone there is nobody to link to. */
+  [[nodiscard]] static bool ProgramsOverLinks(
+    const std::span<const SCarryLobbyPlayer> players,
+    const SCarryRules& rules
+  )
+  {
+    return players.size() > 1u &&
+      (rules.tunnel == 2 || std::ranges::any_of(players, [](const SCarryLobbyPlayer& player) {
+      return player.offer.relayed;
+    }));
+  }
+
+  std::vector<std::int32_t> WithoutOwnProgram(
+    const std::span<const SCarryLobbyPlayer> players,
+    const SCarryRules& rules
+  )
+  {
+    // The lobby's links end with the window. A game over them outlives it only by links of the programs' own.
+    const bool overLinks = ProgramsOverLinks(players, rules);
+    std::vector<std::int32_t> without;
+    for (const SCarryLobbyPlayer& player : players) {
+      const SCarryOffer& offer = player.offer;
+      const bool can = player.announced && offer.ownPrograms && offer.canSimulate && offer.port != 0u &&
+        (!overLinks || (rules.tunnel != 0 && offer.overLinks && offer.programLinks));
+      if (!can) {
+        without.push_back(player.uid);
+      }
+    }
+    return without;
+  }
+
   SCarryPlan MakeCarryPlan(
     const std::span<const SCarryLobbyPlayer> players,
     const SCarryRules& rules,
@@ -195,25 +226,11 @@ namespace moho
   )
   {
     SCarryPlan plan = PlanCarried(players, rules, id, makeToken);
-    if (plan.Active() || !rules.ownPrograms) {
-      return plan;
-    }
-    // Alone there is nobody to link to.
-    const bool overLinks =
-      players.size() > 1u && (rules.tunnel == 2 || std::ranges::any_of(players, [](const SCarryLobbyPlayer& player) {
-      return player.offer.relayed;
-    }));
-    // The lobby's links end with the window. A game over them outlives it only by links of the programs' own.
-    const bool everyoneCan = std::ranges::all_of(players, [overLinks](const SCarryLobbyPlayer& player) {
-      const SCarryOffer& offer = player.offer;
-      return player.announced && offer.ownPrograms && offer.canSimulate && offer.port != 0u &&
-        (!overLinks || (offer.overLinks && offer.programLinks));
-    });
-    if (!everyoneCan || (overLinks && rules.tunnel == 0)) {
+    if (plan.Active() || !rules.ownPrograms || !WithoutOwnProgram(players, rules).empty()) {
       return plan;
     }
     plan.reason = ECarryReason::OwnPrograms;
-    plan.tunnel = overLinks;
+    plan.tunnel = ProgramsOverLinks(players, rules);
     for (const SCarryLobbyPlayer& player : players) {
       plan.simulating.push_back({player.uid, player.offer.port});
       plan.tokens[player.uid] = makeToken();

@@ -286,6 +286,7 @@ namespace moho
     if (!Hosting()) {
       return;
     }
+    TellWithoutProgram();
     std::vector<SCarryLobbyPlayer> players = Players();
     const bool enabled = net_CarriedPlayers != 0 || mHostChoice;
     const bool ownPrograms = net_OwnPrograms != 0 || mHostChoiceOwnPrograms;
@@ -300,6 +301,14 @@ namespace moho
     mPlanned = true;
     mPlannedEnabled = enabled;
     mPlannedOwnPrograms = ownPrograms;
+    std::vector<std::int32_t> without;
+    if (ownPrograms && !plan.Active()) {
+      without = WithoutOwnProgram(players, rules);
+    }
+    if (without != mWithoutProgram) {
+      mWithoutProgram = std::move(without);
+      mWithoutProgramSince = std::chrono::steady_clock::now();
+    }
     mPlannedFor = std::move(players);
     for (const SPeer* const peer : mLobby.peers.owners()) {
       if (
@@ -311,6 +320,29 @@ namespace moho
       }
     }
     Adopt(std::move(plan));
+  }
+
+  /** Tells the host once whose games keep its Crash Protection off. A player's game announces itself after it joined.
+   */
+  void CMatchLobbyCarry::TellWithoutProgram()
+  {
+    constexpr std::chrono::seconds kAnnounceTime{4};
+    if (
+      mWithoutProgram == mToldWithoutProgram || std::chrono::steady_clock::now() - mWithoutProgramSince < kAnnounceTime
+    ) {
+      return;
+    }
+    mToldWithoutProgram = mWithoutProgram;
+    if (mWithoutProgram.empty()) {
+      return; // the plan's own message says that it is on, or the host turned it off
+    }
+    std::string text = "Crash Protection is off in this game. These players' games can't run it: ";
+    for (std::size_t index = 0; index < mWithoutProgram.size(); ++index) {
+      text += (index == 0u ? "" : ", ") + NameOf(mWithoutProgram[index]);
+    }
+    text += ".";
+    scfa::Logf("LOBBY: %s", text.c_str());
+    mLobby.Msg(text.c_str());
   }
 
   std::string CMatchLobbyCarry::NameOf(

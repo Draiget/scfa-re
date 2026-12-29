@@ -106,6 +106,10 @@ namespace moho
     std::string (*makeToken)()
   );
 
+  /** The players whose games keep a game that carries nobody from running in a program on every PC; none: it can. */
+  [[nodiscard]] std::vector<std::int32_t>
+  WithoutOwnProgram(std::span<const SCarryLobbyPlayer> players, const SCarryRules& rules);
+
   /// Issue #720: `net_CarrySimulateOwnExe` until it is set: 1 where games were played with such a PC simulating.
   inline constexpr std::int32_t kCarrySimulateOwnExeDefault = SCFA_PLATFORM_WINDOWS && sizeof(void*) == 8 ? 1 : 0;
   /**
