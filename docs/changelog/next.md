@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2026-12-29 · up to [`c196dcd`](https://github.com/Draiget/scfa-re/commit/c196dcdff9c0e4754b494d770c76da4302b63d6d) · changes since [2026.12.006](2026.12.006.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.006...master)
+On master, in no release yet. Last change 2026-12-29 · up to [`f564d8a`](https://github.com/Draiget/scfa-re/commit/f564d8acf0a8e2629a379b1af6fded147a63a562) · changes since [2026.12.006](2026.12.006.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.006...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 12 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 29 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 23
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 12 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 29 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 25
 
 ## Speed
 
@@ -52,6 +52,7 @@ On master, in no release yet. Last change 2026-12-29 · up to [`c196dcd`](https:
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Slow touchpad scrolling works, and text fields no longer lose their first letter after a hotkey. <a href="https://github.com/Draiget/scfa-re/commit/e037e5f0b" title="Commit e037e5f"><img src="badges/commit.svg" alt="commit e037e5f" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> On Linux and Mac, the mouse no longer stays caught when the system is slow to let it go after a camera drag. <a href="https://github.com/Draiget/scfa-re/commit/49db72e9a" title="Commit 49db72e"><img src="badges/commit.svg" alt="commit 49db72e" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> On Android, the touch controls start fresh after you come back from another app: a lit Box or Plus button is off again. [#1339](https://github.com/Draiget/scfa-re/pull/1339) <a href="https://github.com/Draiget/scfa-re/commit/c4c180728" title="Commit c4c1807"><img src="badges/commit.svg" alt="commit c4c1807" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> The Connectivity window no longer claims that a LAN game runs through the launcher's ICE adapter. [#1341](https://github.com/Draiget/scfa-re/pull/1341) <a href="https://github.com/Draiget/scfa-re/commit/f564d8acf" title="Commit f564d8a"><img src="badges/commit.svg" alt="commit f564d8a" height="14" align="absmiddle"></a>
 
 ## Launcher
 
@@ -92,6 +93,7 @@ On master, in no release yet. Last change 2026-12-29 · up to [`c196dcd`](https:
 ## Lua API and mods
 
 - <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> **10 new Lua functions** for mods and interface scripts: `FafOnline_BringToFront`, `FafOnline_CanHostServerGame`, `FafOnline_MakeRoom`, `FafOnline_Room`, `FafOnline_RoomDo`, `ScfaAndroid_SetAppLanguage`, `ScfaAndroid_StartupLanguage`, `ScfaBenchmark_Measure` and 2 more. [What each one does](https://github.com/Draiget/scfa-re/blob/master/docs/reference/lua-added.md).
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> ScfaNet_Links().links is 'none' when neither the game nor a launcher's adapter runs ICE links, as in a LAN game; it was 'adapter' then. [#1341](https://github.com/Draiget/scfa-re/pull/1341) <a href="https://github.com/Draiget/scfa-re/commit/f564d8acf" title="Commit f564d8a"><img src="badges/commit.svg" alt="commit f564d8a" height="14" align="absmiddle"></a>
 
 ## Other changes
 

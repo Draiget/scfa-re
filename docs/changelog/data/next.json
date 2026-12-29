@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-29",
   "previous": "2026.12.006",
-  "commit": "c196dcdff9c0e4754b494d770c76da4302b63d6d",
+  "commit": "f564d8acf0a8e2629a379b1af6fded147a63a562",
   "areas": [
     {
       "name": "Speed",
@@ -321,6 +321,16 @@
           "pulls": [
             1353
           ]
+        },
+        {
+          "type": "fixed",
+          "text": "The Connectivity window no longer claims that a LAN game runs through the launcher's ICE adapter.",
+          "commits": [
+            "f564d8acf"
+          ],
+          "pulls": [
+            1341
+          ]
         }
       ]
     },
@@ -542,6 +552,16 @@
           "type": "new",
           "text": "**10 new Lua functions** for mods and interface scripts: `FafOnline_BringToFront`, `FafOnline_CanHostServerGame`, `FafOnline_MakeRoom`, `FafOnline_Room`, `FafOnline_RoomDo`, `ScfaAndroid_SetAppLanguage`, `ScfaAndroid_StartupLanguage`, `ScfaBenchmark_Measure` and 2 more. [What each one does](https://github.com/Draiget/scfa-re/blob/master/docs/reference/lua-added.md).",
           "made": "lua"
+        },
+        {
+          "type": "fixed",
+          "text": "ScfaNet_Links().links is 'none' when neither the game nor a launcher's adapter runs ICE links, as in a LAN game; it was 'adapter' then.",
+          "commits": [
+            "f564d8acf"
+          ],
+          "pulls": [
+            1341
+          ]
         }
       ]
     },
