@@ -226,8 +226,9 @@ namespace moho
     }
 
     // The stream: held, as DATA packets are, until it is flushed, net_SendDelay has passed or a packet's worth waits
-    // (HasPacketWaiting); then all of it goes into the channel at once.
-    const bool hold = nowUs <= mSendBy.mTime && mFlushedOutputData == 0 &&
+    // (HasPacketWaiting); then all of it goes into the channel at once. A closed stream holds nothing back: its end
+    // goes out below, and the peer drops whatever comes after that.
+    const bool hold = !mOutputShutdown && nowUs <= mSendBy.mTime && mFlushedOutputData == 0 &&
       mPendingOutputData.GetLength() < static_cast<unsigned int>(kNetPacketMaxPayload);
     if (!hold) {
       if (mOutputFlushPending) {
