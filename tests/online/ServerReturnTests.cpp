@@ -110,6 +110,14 @@ TEST(
   EXPECT_EQ(StageOf(room), Stage::Waiting);
   room.seatGone = true;
   EXPECT_EQ(StageOf(room), Stage::Refused);
+  EXPECT_NE(
+    ServerReturnWatch().Look(Match(), {Listing({room})}, kStart).why.find("gave your seat up"), std::string::npos
+  );
+  // Its time is up, says the server: no other reason.
+  room.seatUntil = kStart;
+  const auto view = ServerReturnWatch().Look(Match(), {Listing({room})}, kStart);
+  EXPECT_EQ(view.stage, Stage::Refused);
+  EXPECT_EQ(view.why, "You were away for longer than this match allows.");
 }
 
 TEST(

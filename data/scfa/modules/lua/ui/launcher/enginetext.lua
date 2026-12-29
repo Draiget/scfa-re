@@ -183,6 +183,12 @@ for _, text in {
     Mark("This is your own game."),
     Mark("This game has started."),
     Mark("This game is full."),
+    -- the way back into a match after a crash
+    Mark("It ended while you were away."),
+    Mark("You were away for longer than this match allows."),
+    Mark("You are out of this game: the server gave your seat up."),
+    Mark("there is no game to return to"),
+    Mark("You gave up your seat in this game."),
     -- a room on the room server
     Mark("This game is starting."),
     Mark("This room is full."),

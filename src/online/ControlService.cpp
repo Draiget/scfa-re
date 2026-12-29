@@ -53,8 +53,7 @@ namespace scfa::online
       lobby.seatLost = you->Bool("lost");
       lobby.seatGone = you->Bool("gone");
       if (
-        const JsonNode* const left = you->Get("return_seconds");
-        left != nullptr && left->kind == JsonNode::Kind::Number && lobby.seatLost
+        const JsonNode* const left = you->Get("return_seconds"); left != nullptr && left->kind == JsonNode::Kind::Number
       ) {
         lobby.seatUntil = std::chrono::steady_clock::now() +
           std::chrono::milliseconds(static_cast<int>(std::clamp(you->Number("return_seconds"), 0.0, 86400.0) * 1000.0));

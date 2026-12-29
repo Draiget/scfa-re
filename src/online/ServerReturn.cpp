@@ -26,7 +26,8 @@ namespace scfa::online
       }
       if (room.seatGone) {
         view.stage = ServerReturn::Stage::Refused;
-        view.why = "The server gave your seat up: it keeps one only for a while.";
+        view.why = room.seatUntil ? "You were away for longer than this match allows."
+                                  : "You are out of this game: the server gave your seat up.";
         return view;
       }
       if (room.join.empty()) {

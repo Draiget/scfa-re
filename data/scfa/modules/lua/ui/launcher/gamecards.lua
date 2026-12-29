@@ -374,6 +374,10 @@ end
 --- Why this build can't play a game right now, or nil. `asObserver`: the Observe button's join. A full co-op game
 --- takes no one, as co-op needs a player slot; a game on our servers has no FAF lobby room to observe from.
 function WhyNotJoinable(game, status, asObserver)
+    if game.left then -- the match this player fell out of (returnmatch.lua)
+        return game.left.stage == 'returning' and T('Returning to the game') or
+            import('/scfa/modules/lua/ui/launcher/returnmatch.lua').RanOut(game.left) and T('The time to return has run out') or nil
+    end
     if asObserver and game.source == 'server' then
         return T('Joining as an observer is for FAF lobby games.')
     end
@@ -954,6 +958,7 @@ function DetailsPanel(parent, launcher, opts)
     LayoutHelpers.AtBottomIn(join, panel, buttonsUp)
     -- Issue #753: into the lobby as an observer, a full one too (custom games only; co-op passes its own onJoin).
     local observe = nil
+    local giveUp, about = nil, nil
     if not opts.onJoin then
         local iconOnly = showcase and not Theme.Touch() -- a finger has no hover to read the tip by
         observe = Theme.Button(panel, iconOnly and '' or T('Observe'), function()
@@ -976,10 +981,25 @@ function DetailsPanel(parent, launcher, opts)
         observe.Right:Set(function() return panel.Right() - Scale(edge) end)
         LayoutHelpers.AtBottomIn(observe, panel, buttonsUp)
         join.Right:Set(function() return observe.Left() - Scale(8) end)
+        -- For the match this player fell out of: the way to give the seat up, and what a return does.
+        giveUp = Theme.Button(panel, T('Give up seat'), function()
+            if launcher.leftMatch then
+                import('/scfa/modules/lua/ui/launcher/returnmatch.lua').AskGiveUp(launcher, launcher.leftMatch)
+            end
+        end, 'secondary', { height = low and 36 or 44, width = low and 104 or 124 })
+        giveUp.Right:Set(observe.Right)
+        giveUp.Bottom:Set(observe.Bottom)
+        Theme.SetVisible(giveUp, false)
+        about = Theme.Paragraph(panel, 12, C.muted)
+        about.Left:Set(content.Left)
+        about.Right:Set(content.Right)
+        about.maxLines = low and 2 or 5
+        about.Bottom:Set(function() return content.Bottom() end)
+        about.Top:Set(function() return about.Bottom() - about.Height() end)
     else
         join.Right:Set(function() return panel.Right() - Scale(edge) end)
     end
-    panel.observe = observe
+    panel.observe, panel.giveUp = observe, giveUp
     local note = Theme.Cell(panel, 12, C.subtle)
     note.Left:Set(join.Left)
     note.Right:Set(showcase and function() return panel.Right() - Scale(edge) end or join.Right)
@@ -1057,6 +1077,17 @@ function DetailsPanel(parent, launcher, opts)
     --- Not Show: that is the control's own, which SetVisible calls.
     panel.ShowGame = function(self, game, status, gone)
         local hasGame = game ~= nil
+        local left = hasGame and game.left or false
+        if about and self.leftShown ~= (left and true or false) then
+            self.leftShown = left and true or false
+            Theme.SetVisible(giveUp, self.leftShown)
+            Theme.SetVisible(observe, not self.leftShown)
+            local beside = left and giveUp or observe
+            join.Right:Set(function() return beside.Left() - Scale(8) end)
+            join:SetLabel(left and T('Return') or T('Join game'))
+            about:SetText(left and import('/scfa/modules/lua/ui/launcher/returnmatch.lua').About(left) or '')
+            roster.Bottom:Set(function() return content.Bottom() - (left and about.Height() + Scale(10) or 0) end)
+        end
         Theme.SetVisible(content, hasGame)
         Theme.SetVisible(sourceTag, hasGame)
         Theme.SetVisible(empty, not hasGame)
@@ -1079,7 +1110,9 @@ function DetailsPanel(parent, launcher, opts)
         sourceTag:SetTag(kindName, kindColor)
         Theme.SetText(title, game.title)
         local metaText
-        if game.source == 'server' and game.byPlayer then
+        if left then
+            metaText = T('Your game is still running')
+        elseif game.source == 'server' and game.byPlayer then
             metaText = game.state == 'open' and T('hosted by %s', game.host or '') or T('Started')
         elseif game.source == 'server' then
             metaText = game.state == 'open' and T('Waiting for players on %s', game.host or '') or
@@ -1197,7 +1230,9 @@ function DetailsPanel(parent, launcher, opts)
                 end
             end
         end
-        if game.source == 'server' then
+        if left then
+            lines = import('/scfa/modules/lua/ui/launcher/returnmatch.lua').DetailLines(left)
+        elseif game.source == 'server' then
             table.insert(lines, { T('Seats taken'), T('%d of %d', game.players, game.maxPlayers), C.text })
             -- The download each player needs (the server's MatchRules.MinConnectionKBps), so a player can tell
             -- before joining whether their connection will keep up.
@@ -1261,7 +1296,7 @@ function DetailsPanel(parent, launcher, opts)
         -- A full game still takes an observer: the note says so in place of "full".
         local hint = observe and not why and not busy and JoinAsObserver(game) and T('Full: Join as an observer.')
         local mine = MyRating(game, launcher.me)
-        local outside = showcase and not why and not Fits(game, launcher.me)
+        local outside = showcase and not left and not why and not Fits(game, launcher.me)
         if outside then
             hint = T("Your rating %d is outside this game's %s.", math.floor(mine), RangeText(game))
         elseif showcase and not hint and not why and not busy and game.password then
@@ -1271,6 +1306,11 @@ function DetailsPanel(parent, launcher, opts)
             opts.joinHint or (opts.listed and opts.listed() and Theme.Clicks('Or double-click it in the list.')) or
             Theme.Clicks('Or double-click its card.')))
         Theme.SetColor(note, (why or outside) and C.warn or C.subtle)
+        if left and not why then
+            local text, color = import('/scfa/modules/lua/ui/launcher/returnmatch.lua').SeatText(left)
+            Theme.SetText(note, text)
+            Theme.SetColor(note, color)
+        end
     end
 
     function roster:Paint(fromScroller)

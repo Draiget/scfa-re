@@ -219,4 +219,24 @@ namespace
       assert(not OfferCrash(launcher), 'an engine without it')
     )");
   }
+
+  TEST_F(
+    LuaLauncherBugReport,
+    ACrashGoesAlongWithoutTheDialog
+  )
+  {
+    Run(R"(
+      assert(CrashToOffer() == nil, 'no crash')
+      info.crash, info.offer = '20261229_101112', true
+      local found = CrashToOffer()
+      assert(found == info and prefs.scfa_bug_crash_offered == nil, 'looking is not asking')
+      assert(SendCrash(launcher, found))
+      assert(sent.what == '' and sent.attach == true and sent.player == 'Jane' and not Current())
+      assert(not SendCrash(launcher, found), 'one report at a time')
+      Step() assert(not notice)
+      job = { state = 'done', path = 'x.zip', data = { number = '0A1B2C3D', sent = true } } Step()
+      assert(notice.title == 'The bug report is sent' and prefs.scfa_bug_crash_offered == '20261229_101112')
+      assert(CrashToOffer() == nil and not OfferCrash(launcher), 'told once')
+    )");
+  }
 } // namespace
