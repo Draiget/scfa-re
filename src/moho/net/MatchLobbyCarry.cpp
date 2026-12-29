@@ -27,6 +27,7 @@
 #include "moho/lua/CScrLuaInitForm.h"
 #include "moho/lua/CScrLuaObjectFactory.h"
 #include "moho/script/CScriptEvent.h"
+#include "platform/Process.h"
 #include "scfa/core/utils/Logging.h"
 #include "platform/NumberText.h"
 #if SCFA_SERVER_MODE
@@ -173,7 +174,7 @@ namespace moho
     mOwnOffer.port = static_cast<std::uint16_t>(std::clamp(net_CarryPort, 0, 65535));
     mOwnOffer.relayed = LinksRelayed();
     mOwnOffer.overLinks = true;
-    mOwnOffer.ownPrograms = true;
+    mOwnOffer.ownPrograms = net_KeepSimulating != 0 && platform::process::Child::kMayOutlive; // else no protection
     mOwnOffer.programLinks = net_KeepSimulating != 0 && NATIVENET_GetSetup().has_value();
   }
 
