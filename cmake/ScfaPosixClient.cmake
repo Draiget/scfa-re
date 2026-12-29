@@ -996,6 +996,16 @@ target_include_directories(scfa_vulkan_11_tests PRIVATE
 target_link_libraries(scfa_vulkan_11_tests PRIVATE gtest_main)
 add_test(NAME vulkan_11 COMMAND scfa_vulkan_11_tests)
 
+# Which submissions the GPU is done with (SubmissionTracker.h), as Windows runs it (tests/vulkan).
+add_executable(scfa_vulkan_submission_tests EXCLUDE_FROM_ALL
+  "${PROJECT_SOURCE_DIR}/tests/vulkan/SubmissionTrackerTests.cpp"
+  "${PROJECT_SOURCE_DIR}/src/scfa/gal/backends/vulkan/SubmissionTracker.cpp")
+target_include_directories(scfa_vulkan_submission_tests PRIVATE
+  "${PROJECT_SOURCE_DIR}/src" "${SCFA_DEPENDENCIES_DIR}/vulkan/include"
+  "${PROJECT_SOURCE_DIR}/src/platform/posix/win32" "${CMAKE_BINARY_DIR}/win32-alias")
+target_link_libraries(scfa_vulkan_submission_tests PRIVATE gtest_main)
+add_test(NAME vulkan_submissions COMMAND scfa_vulkan_submission_tests)
+
 # Vulkan's memory allocator (VulkanMemoryAllocator.cpp), as Windows runs it (tests/vulkan): over functions of the test's
 # own, no driver.
 add_executable(scfa_vulkan_allocator_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/vulkan/MemoryAllocatorTests.cpp"

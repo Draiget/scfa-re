@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2026-12-29 · up to [`e929a60`](https://github.com/Draiget/scfa-re/commit/e929a605e4699ad4a9be6b9b9e59f6e24ae8cf88) · changes since [2026.12.006](2026.12.006.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.006...master)
+On master, in no release yet. Last change 2026-12-29 · up to [`b60fc66`](https://github.com/Draiget/scfa-re/commit/b60fc66592ce816d28f024e4a336b7d8abd090e2) · changes since [2026.12.006](2026.12.006.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.006...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 11 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 25 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 18
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 11 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 27 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 18
 
 ## Speed
 
@@ -33,6 +33,8 @@ On master, in no release yet. Last change 2026-12-29 · up to [`e929a60`](https:
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Large battles simulate a little faster when many shots land at once. <a href="https://github.com/Draiget/scfa-re/commit/46d9f1fe3" title="Commit 46d9f1f"><img src="badges/commit.svg" alt="commit 46d9f1f" height="14" align="absmiddle"></a>
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Large battles with many explosions and trails simulate a little faster. <a href="https://github.com/Draiget/scfa-re/commit/b40da59b2" title="Commit b40da59"><img src="badges/commit.svg" alt="commit b40da59" height="14" align="absmiddle"></a>
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Very large battles simulate a little faster. <a href="https://github.com/Draiget/scfa-re/commit/30fbd1249" title="Commit 30fbd12"><img src="badges/commit.svg" alt="commit 30fbd12" height="14" align="absmiddle"></a>
+- <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Much higher frame rates on Android phones and tablets with an Adreno graphics chip and the Turnip driver. [#1356](https://github.com/Draiget/scfa-re/pull/1356) <a href="https://github.com/Draiget/scfa-re/commit/7340c7f4e" title="Commit 7340c7f"><img src="badges/commit.svg" alt="commit 7340c7f" height="14" align="absmiddle"></a>
+- <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Fast scaling on Android works together with colour grading, for a much higher frame rate on large screens. [#1357](https://github.com/Draiget/scfa-re/pull/1357) <a href="https://github.com/Draiget/scfa-re/commit/b60fc6659" title="Commit b60fc66"><img src="badges/commit.svg" alt="commit b60fc66" height="14" align="absmiddle"></a>
 
 ## Gameplay
 

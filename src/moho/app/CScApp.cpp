@@ -430,12 +430,13 @@ namespace
    */
   void ApplyEarlyStartupConvars()
   {
-    // ren_VulkanScaledPresent is read when the device makes its head targets, ren_RayTracing -1 when the
-    // device is made, ren_TerrainTessellation when the terrain effect loads, wnd_SwitchDisplayMode when the window goes
-    // full screen: all before the usual pass.
-    // lua_IncrementalGC is read when the front end's Lua state is made, which userInit.lua below needs.
-    static constexpr std::array<std::string_view, 5> kEarlyNames{
+    // ren_VulkanScaledPresent is read when the device makes its head targets, ren_RayTracing -1 and ren_VulkanFences
+    // when the device is made, ren_TerrainTessellation when the terrain effect loads, wnd_SwitchDisplayMode when the
+    // window goes full screen: all before the usual pass. lua_IncrementalGC is read when the front end's Lua state is
+    // made, which userInit.lua below needs.
+    static constexpr std::array<std::string_view, 6> kEarlyNames{
       "ren_VulkanScaledPresent",
+      "ren_VulkanFences",
       "ren_TerrainTessellation",
       "ren_RayTracing",
       "lua_IncrementalGC",
