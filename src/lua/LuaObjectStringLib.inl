@@ -1092,6 +1092,20 @@ void LuaSetnAfterCheck(
 }
 
 /**
+ * Added in our engine implementation: the lowest int is where -inf ends up, and a shift of the entries down to it
+ * never ends.
+ */
+void RequireTablePosition(
+  lua_State* const state,
+  const int position
+)
+{
+  if (position == std::numeric_limits<int>::min()) {
+    luaL_argerror(state, 2, "position out of range");
+  }
+}
+
+/**
  * Added in our engine implementation (lua_FastTableLength): luaL_getn + luaL_setn for a table whose length the side
  * table holds, with one lookup each and the same checks, slot, flags and barriers; false for the original path.
  */
@@ -1136,6 +1150,7 @@ bool LuaTableInsertFast(
     }
     valueIndex = 3;
   }
+  RequireTablePosition(state, position);
 
   if (recordedObject == nullptr) {
     luaL_setn(state, 1, newCount);
@@ -1200,6 +1215,7 @@ int LuaTableInsert(
     }
     valueIndex = 3;
   }
+  RequireTablePosition(state, position);
 
   luaL_setn(state, 1, newCount);
   for (int slot = newCount - 1; slot >= position; --slot) {
@@ -1227,6 +1243,7 @@ int LuaTableRemove(
   if (count <= 0) {
     return 0;
   }
+  RequireTablePosition(state, position);
 
   luaL_setn(state, 1, count - 1);
   lua_rawgeti(state, 1, position);
