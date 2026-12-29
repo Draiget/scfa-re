@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-29",
   "previous": "2026.12.006",
-  "commit": "ed07e081679c732f57764e8787cdcd14b06795ea",
+  "commit": "a39c6884b3b2a76b7b0817780aa801e050de9160",
   "areas": [
     {
       "name": "Speed",
@@ -96,6 +96,16 @@
           "text": "Smoothing edges with FXAA costs a little less on slower graphics cards and looks the same.",
           "commits": [
             "6ff31b139"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Fog of war costs less when many units stand on one spot.",
+          "commits": [
+            "a39c6884b"
+          ],
+          "pulls": [
+            1342
           ]
         }
       ]
@@ -319,6 +329,16 @@
           "pulls": [
             898
           ]
+        },
+        {
+          "type": "new",
+          "text": "The launcher, the lobby, the options, the in-game windows and the Android app are now available in nine more languages, and the Android app has a language picker.",
+          "commits": [
+            "b020c60ae"
+          ],
+          "pulls": [
+            1334
+          ]
         }
       ]
     },
@@ -327,7 +347,7 @@
       "entries": [
         {
           "type": "new",
-          "text": "**4 new Lua functions** for mods and interface scripts: `FafOnline_BringToFront`, `FafOnline_MakeRoom`, `FafOnline_Room`, `FafOnline_RoomDo`. [What each one does](https://github.com/Draiget/scfa-re/blob/master/docs/reference/lua-added.md).",
+          "text": "**6 new Lua functions** for mods and interface scripts: `FafOnline_BringToFront`, `FafOnline_MakeRoom`, `FafOnline_Room`, `FafOnline_RoomDo`, `ScfaAndroid_SetAppLanguage`, `ScfaAndroid_StartupLanguage`. [What each one does](https://github.com/Draiget/scfa-re/blob/master/docs/reference/lua-added.md).",
           "made": "lua"
         }
       ]
