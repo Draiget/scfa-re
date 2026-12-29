@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2026-12-29 · up to [`4711fbd`](https://github.com/Draiget/scfa-re/commit/4711fbd61789e2affd16df2f91c4b5b6f7b591d2) · changes since [2026.12.006](2026.12.006.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.006...master)
+On master, in no release yet. Last change 2026-12-29 · up to [`de7cfad`](https://github.com/Draiget/scfa-re/commit/de7cfadc20abfa219f87b06b4764bfe6ee1c8d3f) · changes since [2026.12.006](2026.12.006.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.006...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 16 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 31 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 28
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 16 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 31 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 29
 
 ## Speed
 
@@ -88,6 +88,7 @@ On master, in no release yet. Last change 2026-12-29 · up to [`4711fbd`](https:
 - <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> Games you host on your own PC can now be joined on most home networks without router settings. [#802](https://github.com/Draiget/scfa-re/pull/802) <a href="https://github.com/Draiget/scfa-re/commit/ed07e0816" title="Commit ed07e08"><img src="badges/commit.svg" alt="commit ed07e08" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> On a game server, groups of gunships are drawn closer to where they really are. <a href="https://github.com/Draiget/scfa-re/commit/973294729" title="Commit 9732947"><img src="badges/commit.svg" alt="commit 9732947" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> In a game with carried players, a pause can be ended again: when any player asks to go on, the game goes on for everyone. [#717](https://github.com/Draiget/scfa-re/pull/717) <a href="https://github.com/Draiget/scfa-re/commit/924973ebe" title="Commit 924973e"><img src="badges/commit.svg" alt="commit 924973e" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Score and Yes now open the score screen right after a match against other players is won or lost. Before, nothing happened when you pressed them within the first seconds, or while other teams were still playing. <a href="https://github.com/Draiget/scfa-re/commit/de7cfadc2" title="Commit de7cfad"><img src="badges/commit.svg" alt="commit de7cfad" height="14" align="absmiddle"></a>
 
 ## Linux, macOS and Android
 

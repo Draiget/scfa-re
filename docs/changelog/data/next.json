@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-29",
   "previous": "2026.12.006",
-  "commit": "4711fbd61789e2affd16df2f91c4b5b6f7b591d2",
+  "commit": "de7cfadc20abfa219f87b06b4764bfe6ee1c8d3f",
   "areas": [
     {
       "name": "Speed",
@@ -553,6 +553,13 @@
           ],
           "pulls": [
             717
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Score and Yes now open the score screen right after a match against other players is won or lost. Before, nothing happened when you pressed them within the first seconds, or while other teams were still playing.",
+          "commits": [
+            "de7cfadc2"
           ]
         }
       ]
