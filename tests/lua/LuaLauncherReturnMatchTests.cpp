@@ -31,7 +31,7 @@ namespace
         function Control(fields)
           fields = fields or {}
           for _, edge in { 'Left', 'Right', 'Top', 'Bottom', 'Width', 'Height', 'Depth' } do fields[edge] = Edge() end
-          return setmetatable(fields, { __index = function() return function() end end })
+          return setmetatable(fields, { __index = function(_, key) return string.find(key, '^%u') and function() end or nil end })
         end
         local function Labelled() return Control({ text = '', SetText = function(self, t) self.text = t end }) end
         local function Label() return Labelled() end
@@ -60,7 +60,7 @@ namespace
             CrashToOffer = function() return crash end,
             MarkOffered = function(stamp) offered = stamp crash = nil end,
             SendCrash = function(launcher, info) sent = info.crash return true end,
-            OfferCrash = function() if crash then noticed = crash crash = nil end end },
+            OfferCrash = function() if crash then noticed = crash.crash crash = nil end end },
           ['/scfa/modules/lua/ui/core/ui.lua'] = { Dialog = function(root, spec)
             dialog = { Destroy = function() end }
             for _, child in spec.children do if child[1] == 'button' then dialog[child.label] = child.onClick end end

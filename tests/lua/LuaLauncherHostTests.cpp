@@ -807,6 +807,7 @@ namespace
     Run(R"(
       function FafOnline_Status() return { loadedMod = 'faf' } end
       launcher = NewLauncher({ page = 'matchmaking', low = false, resume = { kind = 'search' }, TakePendingJoin = noop,
+        FollowLeftMatch = noop,
         Resume = function(self, status) resumed = status.loadedMod end })
       launcher:Refresh())");
     EXPECT_EQ(Str("return resumed"), "faf");

@@ -53,6 +53,7 @@ namespace
           SetText = function(control, text) control.shown = text end,
           SetColor = function(control, color) control.color = color end,
           Panel = Made('panel'), Rect = Made('rect'), Button = Made('button'), Tag = Made('tag'), Caption = Made('caption'),
+          Paragraph = Made('paragraph'),
           Text = function(parent, text, _, color) return Control(parent, 'text', text, color) end,
           Cell = function(parent, _, color) return Control(parent, 'text', '', color) end,
           Icon = function(parent, name, _, color) return Control(parent, name, nil, color) end,

@@ -753,6 +753,10 @@ namespace
           "moho/app/OnlineLauncher.cpp",
           "online/SimulatingProgram.cpp",
           "online/FafAuth.cpp",
+          "online/ServerReturn.cpp",
+          "online/ReturnPlan.cpp",
+          "moho/app/PeerReturn.cpp",
+          "moho/net/CRejoinFeed.cpp",
           "server/ServerMain.cpp"}) {
       const std::string source = ReadFile(SourceDir() / file);
       ASSERT_FALSE(source.empty()) << file;
@@ -768,7 +772,9 @@ namespace
           "server/ServerSaveVote.h",
           "moho/net/CarryPlan.cpp",
           "moho/net/MatchLobbyCarry.cpp",
-          "moho/net/LaunchInfoBuilder.cpp"
+          "moho/net/LaunchInfoBuilder.cpp",
+          "online/ServerReturn.cpp",
+          "online/ReturnPlan.cpp"
         };
         const bool logs = !players.contains(file); // most of the others' sentences are for the log
         const bool shown = sentence && !scripts.contains(text) && !text.starts_with("CLobby.") &&

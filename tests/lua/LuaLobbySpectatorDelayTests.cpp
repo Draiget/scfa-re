@@ -114,9 +114,12 @@ namespace
       for _, option in globalOpts do
         if not Keyed(option.label) or not Keyed(option.help) then return false end
         local minutes = option.key == 'ScfaWeatherMinutes' or option.key == 'ScfaDayMinutes'
+        local wait = option.key == 'ScfaRejoinWait' -- in seconds, and "Off" is no number of minutes
         for _, value in option.values do
           if minutes then
             if value.text ~= 'de ' .. value.key or string.sub(value.help, 1, 3) ~= 'de ' then return false end
+          elseif wait and value.key ~= '0' then
+            if value.text ~= 'de ' .. tonumber(value.key) / 60 or string.sub(value.help, 1, 3) ~= 'de ' then return false end
           elseif not Keyed(value.text) or not Keyed(value.help) then
             return false
           end

@@ -1002,7 +1002,7 @@ function DetailsPanel(parent, launcher, opts)
     panel.observe, panel.giveUp = observe, giveUp
     local note = Theme.Cell(panel, 12, C.subtle)
     note.Left:Set(join.Left)
-    note.Right:Set(showcase and function() return panel.Right() - Scale(edge) end or join.Right)
+    note.Right:Set(function() return panel.Right() - Scale(edge) end) -- as wide as both buttons
     if showcase then
         note.Bottom:Set(function() return join.Top() - Scale(8) end)
     else
