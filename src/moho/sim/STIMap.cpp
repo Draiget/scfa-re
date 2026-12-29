@@ -640,7 +640,7 @@ namespace
     }
   }
 
-#if SCFA_ARCH_X64
+#if SCFA_ARCH_X64 // math/simd#intrinsics-beside-the-owner
   /**
    * GUARDED(sim-parity): intrinsics of one processor stand beside moho::math::simd.
    * - **Place:** https://github.com/Draiget/scfa-re/blob/master/docs/platforms/math/simd.md#intrinsics-beside-the-owner
@@ -763,7 +763,7 @@ namespace
             while (true) {
               const std::int32_t split = (zSpan != 0) ? (splitAccum / zSpan) : 0;
 
-#if SCFA_ARCH_X64
+#if SCFA_ARCH_X64 // map_HeightErrorWide
               if (wide) {
                 // Both corners of a cell are clamped to the field, so no sample of a row needs clamping.
                 const std::uint16_t* const samples = field.data + row * field.width;

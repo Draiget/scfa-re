@@ -4,7 +4,7 @@
 #include "platform/EnvNames.h"
 #include "platform/PlatformDefines.h"
 
-#if INTPTR_MAX != INT32_MAX
+#if INTPTR_MAX != INT32_MAX // order/containers-and-sorting#pointers-as-keys-of-a-script
 
 #include <atomic>
 #include <cstdio>

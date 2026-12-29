@@ -40,7 +40,7 @@ namespace
     const SDecalInfo& decalInfo
   )
   {
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // order/threads-and-memory#memory-that-comes-back
     const void* const oldStorage = visibleDecals.begin();
     visibleDecals.push_back(decalInfo);
     const void* const newStorage = visibleDecals.begin();
@@ -399,7 +399,7 @@ void CDecalBuffer::CleanupTick()
     CDecalBucketSet expired;
     expired.swap(first->second);
     mStartTickBuckets.erase(first);
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // order/threads-and-memory#memory-that-comes-back
     // The set is sorted by pointer, and each release can grow the id set's words, whose storage takes numbers
     // (`SimBlockLane`).
     std::vector<CDecalHandle*> ordered(expired.begin(), expired.end());
@@ -536,7 +536,7 @@ void CDecalBuffer::CleanupTick()
       } else
 #endif
       {
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT           // sim_DecalSettledSkip
         mActiveValid = false; // decals settle untracked while the switch is off
 #endif
         for (CDecalHandleListNode* node = mHandleListHead.mNext; node != listHeadNode; node = node->mNext) {

@@ -794,7 +794,7 @@ namespace moho
     if (CEntityFlatList* const flat = FlatListOf(entityId); flat != nullptr) {
       flat->Insert(entityId, nullptr);
     }
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_SubsetUnitCap
     mUnitCaps.Insert(entityId, nullptr);
 #endif
     return entityId;
@@ -870,7 +870,7 @@ namespace moho
     }
   }
 
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_SubsetUnitCap
   CUnitCapLists::SArmy* CUnitCapLists::ArmyOf(
     const std::uint32_t id
   ) noexcept
@@ -974,7 +974,7 @@ namespace moho
   }
 #endif
 
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_SubsetUnitCap
   void SIM_NoteUnitCostState(
     Entity* const unit
   ) noexcept
@@ -1008,7 +1008,7 @@ namespace moho
     if (CEntityFlatList* const flat = FlatListOf(id); flat != nullptr) {
       flat->Assign(id, entity);
     }
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_SubsetUnitCap
     mUnitCaps.Assign(id, entity);
 #endif
   }
@@ -1027,7 +1027,7 @@ namespace moho
     if (CEntityFlatList* const flat = FlatListOf(releasedId); flat != nullptr) {
       flat->Erase(releasedId);
     }
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_SubsetUnitCap
     mUnitCaps.Erase(releasedId);
 #endif
 
@@ -1246,7 +1246,7 @@ namespace moho
       if (CEntityFlatList* const flat = FlatListOf(entityId); flat != nullptr) {
         flat->Insert(entityId, entity);
       }
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_SubsetUnitCap
       mUnitCaps.Insert(entityId, entity);
 #endif
     }

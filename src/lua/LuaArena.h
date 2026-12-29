@@ -18,7 +18,7 @@
  * GB, so its pointer fits 32 bits and reads back with a zero extend. `nblocks` keeps counting x86
  * sizes (LuaMemAccounting.h), so the layout doesn't change how often Lua collects.
  */
-#if INTPTR_MAX != INT32_MAX
+#if INTPTR_MAX != INT32_MAX // order/containers-and-sorting#pointers-as-keys-of-a-script
 namespace lua
 {
   /**

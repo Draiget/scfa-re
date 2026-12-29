@@ -744,7 +744,7 @@ bool Unit::NeedsKillCleanup() const noexcept
 
 void Unit::NoteBeatAccumulated() noexcept
 {
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_UnitFlagLists
   if (!mInBeatAccumulated && SimulationRef != nullptr) {
     mInBeatAccumulated = true;
     SimulationRef->mBeatAccumulated.push_back(this);
@@ -754,7 +754,7 @@ void Unit::NoteBeatAccumulated() noexcept
 
 void Unit::NoteKillCleanup() noexcept
 {
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_UnitFlagLists
   if (SimulationRef != nullptr) {
     SimulationRef->mKillCleanupIds.push_back(static_cast<std::uint32_t>(id_));
   }

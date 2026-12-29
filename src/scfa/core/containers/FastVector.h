@@ -88,7 +88,7 @@ namespace scfa::core
      * came from; never mix in `new T[]` / `delete[]`, which for a non-trivially
      * destructible `T` hides an element-count cookie in front of the block.
      */
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // order/threads-and-memory#memory-that-comes-back
     /// `moho::SimBlockLane`'s account of `unsigned int` storage. Null where no
     /// sim is linked.
     inline void (*gUIntStorageAllocated)(const void*, std::size_t) = nullptr;
@@ -101,7 +101,7 @@ namespace scfa::core
     )
     {
       T* const block = static_cast<T*>(::operator new(count * sizeof(T)));
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // order/threads-and-memory#memory-that-comes-back
       if constexpr (std::is_same_v<T, unsigned int>) {
         if (gUIntStorageAllocated != nullptr) {
           gUIntStorageAllocated(block, count * sizeof(T));
@@ -116,7 +116,7 @@ namespace scfa::core
       T* const block
     ) noexcept
     {
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // order/threads-and-memory#memory-that-comes-back
       if constexpr (std::is_same_v<T, unsigned int>) {
         if (gUIntStorageFreed != nullptr) {
           gUIntStorageFreed(block);

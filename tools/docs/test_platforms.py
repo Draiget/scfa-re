@@ -181,6 +181,73 @@ class Branches(unittest.TestCase):
             self.assertEqual(self.found(more="// GUARDED(sim-parity): " + mark + "\n" + branch), [])
         self.assertEqual(len(self.found(more="// GUARDED(speed): fast.\n" + branch)), 1)
 
+    def test_the_address_behind_an_if_is_a_mark(self):
+        branch = "#if SCFA_PLATFORM_WINDOWS // %s\nint a;\n#endif\n"
+        taking_part = tree(more=branch % "math/nan-and-zero#minus")
+        self.assertEqual(platforms.problems(taking_part), [])
+        page = platforms.pages(taking_part)[platforms.FOLDER + "math/nan-and-zero.md"]
+        self.assertIn("[`B.cpp`]", page)
+        self.assertIn("no mark owns", " ".join(platforms.problems(tree(more=branch % "math/nan-and-zero#plus"))))
+
+    def test_one_mark_can_stand_for_a_whole_file(self):
+        mark = "// GUARDED(sim-parity): all of this file:\n// %s\n" % PLACE
+        branches = "#if SCFA_ARCH_X86\nint a;\n#endif\n"
+        self.assertEqual(platforms.problems(tree(more=branches + mark + branches)), [])
+        self.assertNotEqual(platforms.problems(tree(more=branches + mark.replace("minus", "plus") + branches)), [])
+
+    def test_a_branch_that_computes_nothing_needs_no_mark(self):
+        for inside in (
+            "#include <a.h>\n\n#pragma warning(push) // why",
+            "/**\n * Why.\n */\nstatic_assert(\n  sizeof(A) == 8,\n  \"why\"\n);",
+            "#include <a.h>\n#else\n#if B\n#include <b.h>\n#endif",
+        ):
+            self.assertEqual(platforms.unmarked("#if SCFA_ARCH_X86\n%s\n#endif\nint a;\n" % inside, []), [], inside)
+        for inside in (
+            "#include <a.h>\nint a;",
+            "#include <a.h>\n#else\nint a;",
+            "#define NAME 1",
+            "static_assert(true);\nint a;",
+            "*place = 1;",
+            "/* why */ int a;",
+        ):
+            self.assertEqual(platforms.unmarked("#if SCFA_ARCH_X86\n%s\n#endif\n" % inside, []), [1], inside)
+
+    def test_a_faster_path_that_names_its_switch_needs_no_mark(self):
+        defined = """TConVar<bool> gVariable(
+  "sim_Fast",
+  "Skips what " "is known.",
+  &sim_Fast
+);
+TConVar<bool> gOther("ui_Fast", "Draws.", &ui_Fast);
+"""
+        self.assertEqual(platforms.switches({"src/a.cpp": defined}), {"sim_Fast": "Skips what is known."})
+
+        def left(text):
+            return platforms.counted(tree(more=text, **{"src/a.cpp": defined}), {})[platforms.BRANCHES].get(
+                "src/moho/unit/B.cpp"
+            )
+
+        self.assertIsNone(left("#if SCFA_ARCH_64BIT // sim_Fast\nint a;\n#endif\n"))
+        self.assertIsNone(left("#if INTPTR_MAX == INT32_MAX\nint a;\n// sim_Fast: why\n#endif\n"))
+        self.assertEqual(left("#if SCFA_ARCH_64BIT // sim_Slow\nint a;\n#endif\n"), [1])
+        self.assertEqual(left("#if SCFA_ARCH_64BIT // ui_Fast\nint a;\n#endif\n"), [1])
+        self.assertEqual(left("#if SCFA_PLATFORM_WINDOWS // sim_Fast\nint a;\n#endif\n"), [1])
+        self.assertEqual(left("#if SCFA_ARCH_64BIT\nint a;\n#else\nint sim_Fast;\n#endif\n"), [1])
+        self.assertEqual(left("#if SCFA_ARCH_64BIT\nint a;\n%sint sim_Fast;\n#endif\n" % ("\n" * 9)), [1])
+
+    def test_the_page_of_the_faster_paths_has_each_switch_with_its_tests(self):
+        texts = tree(
+            more="#if SCFA_ARCH_64BIT // sim_Fast\nint a;\n#endif\n#if SCFA_ARCH_64BIT // sim_Quick\nint b;\n#endif\n",
+            **{
+                "src/a.cpp": 'TConVar<bool> a("sim_Fast", "", &a);\nTConVar<int> b("sim_Quick", "", &b);\n',
+                "tests/fast/FastTests.cpp": "moho::sim_Fast = false;",
+            },
+        )
+        page = platforms.pages(texts)[platforms.FASTER]
+        self.assertIn("2 switches, 1 of them named by a test.", page)
+        self.assertRegex(page, r"\| `sim_Fast` \| \[`B\.cpp`\]\([^)]*\) 1 \| \[`FastTests\.cpp`\]")
+        self.assertRegex(page, r"\| `sim_Quick` \| \[`B\.cpp`\]\([^)]*\) 1 \| games only \|")
+
     def test_a_mark_stands_for_what_begins_behind_it_and_no_more(self):
         mark, branch = "// GUARDED(sim-parity): " + PLACE + "\n", "#if SCFA_ARCH_X64\n#endif\n"
         for covered in (

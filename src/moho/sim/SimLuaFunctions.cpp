@@ -2956,7 +2956,7 @@ int moho::cfunc_EntityInitIntelL(
   const moho::math::Vector3f position = entity->GetCurrentTransform().pos_;
   for (std::size_t index = 0; index < CIntel::kHandleCount; ++index) {
     CIntelPosHandle* const handle = intelManager->mIntelHandles[index].get();
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_IntelSettledSkip
     intelManager->DropSettled();
 #endif
     if (handle != nullptr) {

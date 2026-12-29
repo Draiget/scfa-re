@@ -238,7 +238,7 @@ int Unit::MotionTick()
     HandleResourceManagement();
   }
 
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_QueueHint
   const bool queueEmpty = CommandQueue == nullptr || !QueueMayHaveCommands() || CommandQueue->mCommandVec.empty();
 #else
   const bool queueEmpty = CommandQueue == nullptr || CommandQueue->mCommandVec.empty();

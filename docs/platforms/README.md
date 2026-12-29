@@ -5,6 +5,7 @@
 All players compute the whole game, and one other bit on one computer ends it for all ([Sim parity](../../CONTRIBUTING.md#sim-parity-the-rule-that-decides-most-reviews)). So each such difference has one owner in the code, with a mark, and these pages are made from the marks:
 
 - **You write or change code:** open the page of its class and take what stands behind **Use**.
+- **You look for a game that comes out differently:** [the faster paths](faster-paths.md) each have a switch that turns them off.
 - **You add a branch for one platform:** [the rule](../rules/every-platform-difference-has-one-owner-and-a-mark.md) says which mark it needs.
 - **A gap** is a known place without a test, or without an owner. Its issue says what is left to do.
 - **A test shows the systems it runs on.** The table below counts them. Where it says 0, only recorded and played games can show a fault.
@@ -50,30 +51,20 @@ The marks name 43 tests.
 | Folder | Branches |
 |---|---:|
 | `src/legacy/containers` | 3 |
-| `src/legacy/math` | 61 |
-| `src/legacy/thread` | 27 |
-| `src/lua` | 53 |
-| `src/moho/ai` | 47 |
-| `src/moho/animation` | 88 |
+| `src/legacy/thread` | 23 |
+| `src/lua` | 14 |
+| `src/moho/animation` | 2 |
 | `src/moho/app` | 1 |
-| `src/moho/collision` | 10 |
 | `src/moho/console` | 1 |
-| `src/moho/containers` | 1 |
-| `src/moho/core` | 20 |
-| `src/moho/effects` | 1 |
-| `src/moho/entity` | 50 |
-| `src/moho/math` | 6 |
-| `src/moho/misc` | 34 |
-| `src/moho/net` | 12 |
-| `src/moho/path` | 21 |
-| `src/moho/projectile` | 3 |
-| `src/moho/render` | 10 |
-| `src/moho/script` | 11 |
-| `src/moho/sim` | 148 |
-| `src/moho/task` | 33 |
-| `src/moho/unit` | 77 |
-| `src/scfa` | 10 |
-| **all** | **728** |
+| `src/moho/core` | 14 |
+| `src/moho/entity` | 5 |
+| `src/moho/misc` | 28 |
+| `src/moho/net` | 10 |
+| `src/moho/path` | 1 |
+| `src/moho/sim` | 28 |
+| `src/moho/unit` | 1 |
+| `src/scfa` | 5 |
+| **all** | **136** |
 
 ## Raw forms without a mark
 
@@ -83,7 +74,7 @@ What a class forbids in a decision, in the simulation's files: a clock for a mea
 |---|---:|
 | [`data/text-and-numbers`](data/text-and-numbers.md) | 87 |
 | [`math/math-library`](math/math-library.md) | 6 |
-| [`math/simd`](math/simd.md) | 44 |
-| [`order/containers-and-sorting`](order/containers-and-sorting.md) | 50 |
+| [`math/simd`](math/simd.md) | 13 |
+| [`order/containers-and-sorting`](order/containers-and-sorting.md) | 49 |
 | [`system/files-and-paths`](system/files-and-paths.md) | 7 |
 | [`system/time`](system/time.md) | 135 |

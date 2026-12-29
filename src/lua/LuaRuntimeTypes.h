@@ -95,10 +95,10 @@ struct TString
 
 struct Node
 {
-#if INTPTR_MAX == INT32_MAX
-  LuaPlus::TObject i_key; // Hash key.
-  LuaPlus::TObject i_val; // Hash value.
-  Node* next;             // Collision chain link.
+#if INTPTR_MAX == INT32_MAX // order/containers-and-sorting#pointers-as-keys-of-a-script
+  LuaPlus::TObject i_key;   // Hash key.
+  LuaPlus::TObject i_val;   // Hash value.
+  Node* next;               // Collision chain link.
 
   [[nodiscard]] Node* Next() const noexcept
   {

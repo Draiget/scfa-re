@@ -152,15 +152,15 @@ namespace moho
   SFpuControlState SFpuControlState::Capture() noexcept
   {
     SFpuControlState state{};
-#if SCFA_ARCH_X86
+#if SCFA_ARCH_X86 // math/rounding#control-registers
     std::uint16_t controlWord = 0;
     SCFA_X87("fnstcw %[controlWord]\n", ([controlWord] "=m"(controlWord)));
     state.mX87ControlWord = controlWord;
 #endif
-#if SCFA_ARCH_X86 || SCFA_ARCH_X64
+#if SCFA_ARCH_X86 || SCFA_ARCH_X64 // math/rounding#control-registers
     state.mMxcsr = platform::ReadMxcsr() & platform::kMxcsrControlMask;
 #endif
-#if SCFA_ARCH_ARM64
+#if SCFA_ARCH_ARM64 // math/rounding#control-registers
     state.mFpcr = platform::ReadFpcr();
 #endif
     return state;
@@ -168,16 +168,16 @@ namespace moho
 
   void SFpuControlState::Apply() const noexcept
   {
-#if SCFA_ARCH_X86
+#if SCFA_ARCH_X86 // math/rounding#control-registers
     std::uint16_t controlWord = static_cast<std::uint16_t>(mX87ControlWord);
     SCFA_X87("fldcw %[controlWord]\n", (), [controlWord] "m"(controlWord));
 #endif
-#if SCFA_ARCH_X86 || SCFA_ARCH_X64
+#if SCFA_ARCH_X86 || SCFA_ARCH_X64 // math/rounding#control-registers
     platform::WriteMxcsr(
       (platform::ReadMxcsr() & ~platform::kMxcsrControlMask) | (mMxcsr & platform::kMxcsrControlMask)
     );
 #endif
-#if SCFA_ARCH_ARM64
+#if SCFA_ARCH_ARM64 // math/rounding#control-registers
     platform::WriteFpcr(mFpcr);
 #endif
   }

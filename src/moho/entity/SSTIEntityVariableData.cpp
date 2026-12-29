@@ -649,7 +649,7 @@ namespace moho
     return (mLayerMask & kUserEntityUnderwaterLayerMaskBits) != 0u;
   }
 
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_SyncEntityDelta
   void SSTIEntityHotData::CaptureFrom(
     const SSTIEntityVariableData& data
   ) noexcept

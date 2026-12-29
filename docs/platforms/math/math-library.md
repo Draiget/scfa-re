@@ -19,7 +19,7 @@ The doubles that fa::expf, logf and asinf round to float come from the engine.
 
 | | |
 |---|---|
-| **Place** | [`Libm.h`](../../../src/legacy/math/Libm.h) |
+| **Place** | [`Libm.h`](../../../src/legacy/math/Libm.h), [`Libm.cpp`](../../../src/legacy/math/Libm.cpp) |
 | **Differs** | each system's library may round the last bit of the double in another way. |
 | **Right** | the bits of tests/sim\_math/golden.txt. |
 | **Use** | fa::expf, fa::logf, fa::asinf |
@@ -58,7 +58,7 @@ The simulation computes sine, power, logarithm and the like itself.
 
 | | |
 |---|---|
-| **Place** | [`X87Math.h`](../../../src/legacy/math/X87Math.h) |
+| **Place** | [`X87Math.h`](../../../src/legacy/math/X87Math.h), [`X87Routines.h`](../../../src/legacy/math/X87Routines.h) |
 | **Differs** | each system's library, and each version of it, rounds them in its own way. |
 | **Right** | the bits of Intel's x87 unit. |
 | **Use** | fa::sinf, fa::atan2f, fa::pow and their neighbours here. |

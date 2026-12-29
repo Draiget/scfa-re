@@ -433,14 +433,14 @@ namespace moho
     }
 
     mKnownState = kBonesAtRest | kAllBonesVisible;
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_PoseDeltaRest
     mWrittenBones = 0u;
 #endif
     for (std::uint32_t index = 0; index < boneCount; ++index) {
       const SAniSkelBone* const skeletonBone = mSkeleton->GetBone(index);
       if (skeletonBone == nullptr) {
         mKnownState = 0u;
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_PoseDeltaRest
         mWrittenBones = kAllBonesWritten;
 #endif
         continue;
@@ -526,7 +526,7 @@ namespace moho
     mLocalTransform = copy.mLocalTransform;
     mMaxOffset = copy.mMaxOffset;
     mKnownState = copy.mKnownState;
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT                     // sim_PoseDeltaRest
     mWrittenBones = copy.mWrittenBones; // every bone below is copied, transform and flags
 #endif
 
@@ -628,7 +628,7 @@ namespace moho
 #endif
     if (destinationBoneCount <= static_cast<std::int32_t>(skeleton->mBones.size())) {
       mKnownState |= kBonesAtRest;
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_PoseDeltaRest
       mWrittenBones = 0u;
 #endif
     } else {
@@ -765,7 +765,7 @@ namespace moho
     return true;
   }
 
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_PoseDeltaRest
   bool CAniPose::ResetWrittenBones(
     const bool sameWorld
   )
@@ -1118,7 +1118,7 @@ namespace moho
     if (gSimExactArchive.load(std::memory_order_relaxed)) {
       std::uint64_t saved = 0;
       archive->ReadUInt64(&saved);
-#if !SCFA_ARCH_64BIT
+#if !SCFA_ARCH_64BIT // order/threads-and-memory#memory-that-comes-back
       SIM_NoteKeyframeBlock(saved, bonesBegin);
 #endif
     }
@@ -1141,7 +1141,7 @@ namespace moho
     // Added in our engine implementation (replay keyframes): see
     // SIM_NoteKeyframeBlock.
     if (gSimExactArchive.load(std::memory_order_relaxed)) {
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT             // order/threads-and-memory#memory-that-comes-back
       archive->WriteUInt64(0u); // it returns no number to the list (SimBlockLane)
 #else
       archive->WriteUInt64(reinterpret_cast<std::uintptr_t>(mBones.begin()));

@@ -228,7 +228,7 @@ namespace moho
     mGridSize = size;
   }
 
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_IntelGridBits
   void CIntelGrid::RefreshBits(
     const std::uint32_t z,
     const std::uint32_t first,
@@ -671,7 +671,7 @@ namespace moho
           for (std::int32_t column = rows.first[row]; column < rows.last[row]; ++column) {
             cells[column] = static_cast<std::int8_t>(cells[column] + cellDelta);
           }
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_IntelGridBits
           if (rows.first[row] < rows.last[row]) {
             RefreshBits(
               static_cast<std::uint32_t>(z),
@@ -694,7 +694,7 @@ namespace moho
       for (; z < zMax; ++z) {
         std::int8_t& cell = mGrid[x + z * width];
         cell = static_cast<std::int8_t>(cell + cellDelta);
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_IntelGridBits
         RefreshBits(static_cast<std::uint32_t>(z), static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(x) + 1u);
 #endif
       }
@@ -719,14 +719,14 @@ namespace moho
     // The grid buffer holds the cells and, after them, the changed-chunk bytes.
     const std::size_t gridBytes = static_cast<std::size_t>(mWidth) * mHeight + ChangeChunkCount();
     const std::vector<std::int8_t> start(mGrid.get(), mGrid.get() + gridBytes);
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_IntelGridBits
     const std::size_t bitWords = static_cast<std::size_t>(mHeight) * mBitWords;
     const std::vector<std::uint64_t> startBits(mBits.get(), mBits.get() + bitWords);
 #endif
 
     MoveCircleDiff(from, to, radius);
     const std::vector<std::int8_t> diffCells(mGrid.get(), mGrid.get() + gridBytes);
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_IntelGridBits
     const std::vector<std::uint64_t> diffBits(mBits.get(), mBits.get() + bitWords);
     std::copy(startBits.begin(), startBits.end(), mBits.get());
 #endif
@@ -736,7 +736,7 @@ namespace moho
     AddCircle(to, radius);
 
     const bool cellsSame = std::equal(diffCells.begin(), diffCells.end(), mGrid.get());
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_IntelGridBits
     const bool bitsSame = std::equal(diffBits.begin(), diffBits.end(), mBits.get());
 #else
     const bool bitsSame = true;
@@ -827,7 +827,7 @@ namespace moho
         for (std::int32_t column = lo; column < hi; ++column) {
           cells[column] = static_cast<std::int8_t>(cells[column] + delta);
         }
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_IntelGridBits
         RefreshBits(static_cast<std::uint32_t>(z), static_cast<std::uint32_t>(lo), static_cast<std::uint32_t>(hi));
 #endif
       };

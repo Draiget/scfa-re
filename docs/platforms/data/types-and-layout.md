@@ -59,7 +59,7 @@ The memory of the scripts is counted in the sizes of the 32-bit game.
 
 | | |
 |---|---|
-| **Place** | [`LuaMemAccounting.h`](../../../src/lua/LuaMemAccounting.h) |
+| **Place** | [`LuaMemAccounting.h`](../../../src/lua/LuaMemAccounting.h), [`LuaMemAccounting.cpp`](../../../src/lua/LuaMemAccounting.cpp) |
 | **Differs** | an object with a pointer is larger with 64 bits, so a collection would start at another moment, and weak tables would lose their entries at another beat. |
 | **Right** | the 32-bit sizes. |
 | **Use** | the luaM\_ functions, with both sizes. |

@@ -836,7 +836,7 @@ CTaskThread::CTaskThread(
   , mPendingFrames(0)
   , mStaged(false)
 {
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_TaskSleep
   stage->LinkLast(this);
 #else
   ListLinkBefore(&stage->mThreads);
@@ -861,13 +861,13 @@ CTaskThread::CTaskThread()
  */
 CTaskThread::~CTaskThread()
 {
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_TaskSleep
   if ((mAsleep || mRejoin) && mStage != nullptr) {
     mStage->ForgetSleeper(this);
   }
 #endif
   PopTaskStack(this);
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // task_WalkAhead
   WalkTrail::Forget(this);
 #endif
   // The bases then run in reverse: `InstanceCounter`, the `WeakObject` drain,
@@ -879,7 +879,7 @@ CTaskThread::~CTaskThread()
  */
 CTaskStage* CTaskThread::Destroy() noexcept
 {
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT    // sim_TaskSleep
   TaskSleepWake(this); // no task left: the walk deletes it at its place
 #endif
   PopTaskStack(this);
@@ -901,7 +901,7 @@ void CTaskThread::Stage()
     return;
   }
 
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_TaskSleep
   if (mAsleep || mRejoin) {
     mStage->ForgetSleeper(this); // the staged list holds it now
   }
@@ -915,14 +915,14 @@ void CTaskThread::Stage()
  */
 void CTaskThread::Unstage()
 {
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_TaskSleep
   TaskSleepWake(this);
 #endif
   if (!mStaged) {
     return;
   }
 
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_TaskSleep
   mStage->LinkLast(this);
 #else
   ListLinkBefore(&mStage->mThreads);
@@ -954,7 +954,7 @@ CTaskStage::~CTaskStage()
 /**
  * Marks stage inactive and destroys all thread nodes from both lists.
  */
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_TaskSleep
 namespace
 {
   /// Min-heap order for CTaskStage::mRejoinNow: the smallest place on top.
@@ -1217,7 +1217,7 @@ int CTaskStage::TimedPendingNow(
 void CTaskStage::Teardown()
 {
   mActive = false;
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_TaskSleep
   FlushSleepers();
 #endif
 
@@ -1242,7 +1242,7 @@ void CTaskStage::UserFrame()
   auto* const stageSentinel = static_cast<TDatListItem<CTaskThread, void>*>(&mThreads);
   auto* const processedSentinel = static_cast<TDatListItem<CTaskThread, void>*>(&processed);
 
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // task_WalkAhead
   WalkTrail trail;
 #endif
 #if SCFA_ARCH_64BIT
@@ -1282,7 +1282,7 @@ void CTaskStage::UserFrame()
   CTaskThread* firstRetry = nullptr;
   auto* stageNode = mThreads.mNext;
   while (true) {
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_TaskSleep
     CTaskThread* thread = nullptr;
     if (
       mWoken && !mRejoinNow.empty() &&
@@ -1330,7 +1330,7 @@ void CTaskStage::UserFrame()
 #endif
     const int stepResult = RunThreadUserFrameStep(thread);
     if (stepResult == -2) {
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_TaskSleep
       LinkLast(thread);
 #else
       thread->ListLinkBefore(&mThreads);
@@ -1338,7 +1338,7 @@ void CTaskStage::UserFrame()
       if (!firstRetry) {
         firstRetry = thread;
       }
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_TaskSleep
       if (!mRejoinNow.empty()) {
         firstRetry = nullptr; // a woken task can still advance the parent
       }
@@ -1355,7 +1355,7 @@ void CTaskStage::UserFrame()
     if (stepResult == -1) {
       delete thread;
     }
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_TaskSleep
     else if (thread->mSleepRequest && stepResult == 0 && !thread->mStaged && thread->mPendingFrames == 1) {
       // Its task asked to sleep and the step left it waiting one frame (it ran and returned 1): out of the walk.
       thread->ListUnlink();
@@ -1380,7 +1380,7 @@ void CTaskStage::UserFrame()
 
     stageNode = mThreads.mNext;
   }
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_TaskSleep
   mWalking = false;
 #endif
 
@@ -1408,7 +1408,7 @@ void CTaskStage::SerializeThreads(
   scfa::WriteArchive* const archive
 ) const
 {
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT                               // sim_TaskSleep
   const_cast<CTaskStage*>(this)->FlushSleepers(); // a save holds every thread at its place
 #endif
   const scfa::RRef nullOwner{};
@@ -1439,7 +1439,7 @@ void CTaskStage::DeserializeThreads(
   const scfa::RRef nullOwner{};
 
   while (CTaskThread* const thread = ReadOwnedTaskThreadPointer(archive, nullOwner)) {
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_TaskSleep
     LinkLast(thread);
 #else
     thread->ListLinkBefore(&mThreads);

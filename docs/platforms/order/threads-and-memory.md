@@ -19,7 +19,7 @@ Whether a unit's formation is "the same" as one that is gone does not depend on 
 
 | | |
 |---|---|
-| **Place** | [`SimBlockLane.h`](../../../src/moho/sim/SimBlockLane.h) |
+| **Place** | [`SimBlockLane.h`](../../../src/moho/sim/SimBlockLane.h), [`LuaObjectCode.inl`](../../../src/lua/LuaObjectCode.inl), [`CAiFormationInstance.cpp`](../../../src/moho/ai/CAiFormationInstance.cpp), [`CAiReconDBImpl.cpp`](../../../src/moho/ai/CAiReconDBImpl.cpp), [`CAniActor.cpp`](../../../src/moho/animation/CAniActor.cpp), [`CAniPose.cpp`](../../../src/moho/animation/CAniPose.cpp), [`CAniPose.h`](../../../src/moho/animation/CAniPose.h), [`BVIntSet.cpp`](../../../src/moho/containers/BVIntSet.cpp), [`Projectile.cpp`](../../../src/moho/projectile/Projectile.cpp), [`CDecalBuffer.cpp`](../../../src/moho/render/CDecalBuffer.cpp), [`SimKeyframe.cpp`](../../../src/moho/sim/SimKeyframe.cpp), [`SimSyncData.inl`](../../../src/moho/sim/SimSyncData.inl), [`SInfoCacheReflection.cpp`](../../../src/moho/unit/core/SInfoCacheReflection.cpp), [`Unit.h`](../../../src/moho/unit/core/Unit.h), [`UnitFormationOccupy.inl`](../../../src/moho/unit/core/UnitFormationOccupy.inl), [`FastVector.h`](../../../src/scfa/core/containers/FastVector.h) |
 | **Differs** | the 32-bit game compares addresses, and its allocator gives a freed one out again. Every other allocator does so in its own way. |
 | **Right** | the 32-bit game's answer. |
 | **Use** | moho::SimBlockLane's numbers. |
@@ -32,7 +32,7 @@ The result does not depend on the number of threads.
 
 | | |
 |---|---|
-| **Place** | [`SimWorkerPool.h`](../../../src/moho/sim/SimWorkerPool.h) |
+| **Place** | [`SimWorkerPool.h`](../../../src/moho/sim/SimWorkerPool.h), [`SimSharedField.h`](../../../src/moho/sim/SimSharedField.h) |
 | **Differs** | each computer has another number of cores, and a thread stops at another moment in each run. |
 | **Right** | the result of one thread. |
 | **Use** | moho::CSimWorkerPool and moho::CSimJobStream: a job writes only what is its own, and the results are taken in the order of the items. |

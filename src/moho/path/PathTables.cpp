@@ -3485,7 +3485,7 @@ namespace moho
       flowCache->Tick();
     }
 
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_PathReplay
     const bool replayUsable = ReplayUsable(flowCache);
 #endif
 #if SCFA_ARCH_64BIT
@@ -3512,7 +3512,7 @@ namespace moho
         }
 #endif
         impl.mBase.BeginQuery(*impl.mPendingTravelers.front(), *impl.mOwner);
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_PathReplay
         if (replayUsable) {
           PathQueueReplay::Begin(impl, replayExpected);
         }
@@ -3544,7 +3544,7 @@ namespace moho
       impl.mBase.mBudget = budget;
       ImplBase::Step step;
       bool joinedField = false;
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_PathReplay
       SReplayRecorder* const replayRecorder = PathQueueReplay::BeginPass(impl, replayUsable);
 #endif
       {
@@ -3553,7 +3553,7 @@ namespace moho
         step = impl.mBase.WorkOnce(impl.mBase);
         joinedField = tFlowPassJoined;
       }
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_PathReplay
       PathQueueReplay::EndPass();
 #endif
       budget = impl.mBase.mBudget;
@@ -3561,7 +3561,7 @@ namespace moho
       if (step == ImplBase::Step::BudgetExhausted) {
         // "cpuBudget <= 0", PathQueue.cpp:179
         assert(budget <= 0);
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_PathReplay
         PathQueueReplay::Cut(replayRecorder);
 #endif
       } else {
@@ -3596,11 +3596,11 @@ namespace moho
         if (flowCache != nullptr && FLOW_ShadowAStar() && ShadowedFirst().erase(impl.mBase.CurrentTraveler()) == 0u) {
           shadowNanoseconds += RunShadowSearch(impl.mBase, *impl.mOwner, stats);
         }
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_PathReplay
         PathQueueReplay::SFinishScope replayFinish(replayRecorder);
 #endif
         impl.mBase.FinishQuery(step == ImplBase::Step::GoalReached, joined);
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_PathReplay
         PathQueueReplay::Finish(replayRecorder, impl.mBase, step, replayFinish.mCells);
 #endif
         ++stats.pathsFinished;

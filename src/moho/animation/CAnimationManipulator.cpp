@@ -1140,7 +1140,7 @@ namespace moho
       return (static_cast<float>(clip.mFrameCount - 1u) / clip.mDurationSeconds) * animationTime;
     }
 
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_PoseSteadySkip
     [[nodiscard]] bool SameFloatBits(
       const float lhs,
       const float rhs

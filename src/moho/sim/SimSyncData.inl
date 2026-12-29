@@ -793,7 +793,7 @@ Sim::Sim(
   , mSyncArmy(-1)
   , mDidSync(false)
 {
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // order/threads-and-memory#memory-that-comes-back
   // Every game starts with an empty list, whatever this process played before. A keyframe being loaded has set it.
   if (!gSimKeyframeRestoring.load()) {
     SimBlockLane::SetFreeNumbers({});

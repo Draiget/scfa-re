@@ -13,7 +13,7 @@
 #include "scfa/core/utils/Global.h"
 #include "moho/sim/SimBlockLane.h"
 
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // order/threads-and-memory#memory-that-comes-back
 namespace
 {
   const bool gSimBlockLaneWatchesUIntStorage = []() noexcept {

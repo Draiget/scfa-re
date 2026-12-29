@@ -590,7 +590,7 @@ namespace moho
 
   namespace
   {
-#if SCFA_ARCH_X86
+#if SCFA_ARCH_X86 // res_ZipKeepData
     bool gKeepEntryData = true;
 #else
     bool gKeepEntryData = false;

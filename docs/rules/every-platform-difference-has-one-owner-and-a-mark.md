@@ -8,13 +8,13 @@ The sign of a NaN was cured in one function and broken in the next ([#1086](http
 
 ## How
 
-1. Write code without the difference. Where that is impossible, look for its owner in [the list](../platforms/README.md) and call it.
+1. Write code without the difference. Else look for its owner in [the list](../platforms/README.md) and call it.
 2. A new owner gets the mark below, with a **Test**, or a **Gap** and its issue.
-3. Another place that takes part has one line: `GUARDED(sim-parity):` and the same address.
-4. A faster path has one line: `GUARDED(sim-parity): equal results, shown by <Suite.Test>`.
+3. Another place that takes part has `GUARDED(sim-parity):` and the same address, or behind an `#if` its end: `#if SCFA_ARCH_64BIT // order/threads-and-memory#memory-that-comes-back`.
+4. A faster path of some processors names its switch: `#if SCFA_ARCH_64BIT // sim_TaskSleep`. [The list](../platforms/faster-paths.md) shows them all. Without one: `GUARDED(sim-parity): equal results, shown by <Suite.Test>`.
 5. Let [`platforms.py render`](../../tools/docs/platforms.py) write the pages.
 
-A mark stands for the `#if`, function or block that begins behind it.
+A mark stands for the `#if`, function or block behind it; `GUARDED(sim-parity): all of this file:` and the address for a file. A branch that only includes, sets warnings or checks a size needs none.
 
 `GUARDED(platform)` is for what cannot reach the simulation.
 
@@ -37,11 +37,11 @@ A mark stands for the `#if`, function or block that begins behind it.
 [`platforms.py check`](../../tools/docs/platforms.py), in [`check-files.yml`](../../.github/workflows/check-files.yml), refuses
 
 - a mark that is not whole, or a second owner,
-- a new `#if` for a platform in the simulation without a mark: the known ones are [counted](../platforms/branches.json), and no change may have more than the commit before it,
-- a new clock, `std::sort`, processor intrinsic or list of files in the simulation without a mark. These are counted in the same way, since many of them only measure or write a log.
+- a new `#if` for a platform in the simulation without a mark: the known ones are [counted](../platforms/branches.json), and the count may not rise,
+- a new clock, `std::sort`, processor intrinsic or list of files in the simulation without a mark, counted in the same way.
 
 Whether a mark tells the truth is for the reviewer.
 
 ## Exception
 
-None. A branch that hides no difference is a faster path, and has its test.
+None. A branch that hides no difference is a faster path, and has its switch or its test.

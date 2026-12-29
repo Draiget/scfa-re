@@ -940,7 +940,7 @@ namespace moho
     if (kind == kPoseWriteNone) {
       outSteady = true;
     }
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_PoseSteadySkip
     if (kind == kPoseWriteLegs && mSteadyValid) {
       const float ground = SampleFootPlantGround(*mGoalUnit.GetObjectPtr(), mSteadyFootPos);
       outSteady = std::memcmp(&ground, &mSteadyGround, sizeof(float)) == 0;
