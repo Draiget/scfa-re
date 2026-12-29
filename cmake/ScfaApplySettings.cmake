@@ -345,12 +345,13 @@ add_link_options(${_scfa_options})
 # Sets <out> to <name>, a file of the compiler's own libraries for Windows. clang-cl knows where they are, but CMake starts
 # lld-link itself, which takes them by name.
 function(scfa_compiler_library out name)
+  set(hint "${ARGN}")
   scfa_glob_pattern(llvm "${SCFA_LLVM_ROOT}")
   string(REGEX MATCH "^[0-9]+" major "${CMAKE_CXX_COMPILER_VERSION}") # an older one can lie beside it
   file(GLOB found "${llvm}/lib/clang/${major}*/lib/windows/${name}")
   list(LENGTH found count)
   if(NOT count EQUAL 1)
-    message(FATAL_ERROR "${count} files ${name} under ${SCFA_LLVM_ROOT}/lib/clang/${major}, and the linker needs the one of this compiler.")
+    message(FATAL_ERROR "${count} files ${name} under ${SCFA_LLVM_ROOT}/lib/clang/${major}, and the linker needs the one of this compiler. ${hint}")
   endif()
   set(${out} "${found}" PARENT_SCOPE)
 endfunction()
@@ -362,7 +363,16 @@ if(SCFA_PGO_GENERATE OR SCFA_COVERAGE)
   add_compile_definitions(SCFA_COVERAGE_PROFILE=1) # headless writes the counts at its end
   if(SCFA_PLATFORM_WINDOWS) # lld-link takes no -fprofile-generate; the runtime goes in by name
     string(REGEX REPLACE "-.*$" "" _scfa_processor "${CMAKE_CXX_COMPILER_TARGET}") # as the compiler calls it
-    scfa_compiler_library(_scfa_profile_rt "clang_rt.profile-${_scfa_processor}.lib")
+    string(REPLACE "i686" "i386" _scfa_processor "${_scfa_processor}") # LLVM's libraries have the older name
+    # LLVM's archive for Windows x64 has it for 64 bits only: docs/reference/SWITCHES.md, "The 32-bit profile".
+    set(SCFA_PROFILE_RUNTIME "" CACHE FILEPATH "The library that writes the counts, for a processor the compiler has none for")
+    if(SCFA_PROFILE_RUNTIME)
+      set(_scfa_profile_rt "${SCFA_PROFILE_RUNTIME}")
+      add_link_options(/NODEFAULTLIB:clang_rt.profile.lib) # the name that the objects ask for, as the compiler has none
+    else()
+      scfa_compiler_library(_scfa_profile_rt "clang_rt.profile-${_scfa_processor}.lib"
+        "Or name one with -DSCFA_PROFILE_RUNTIME=<file>: docs/reference/SWITCHES.md, \"The 32-bit profile\".")
+    endif()
     link_libraries("${_scfa_profile_rt}")
   endif()
 endif()

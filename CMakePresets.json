@@ -72,7 +72,7 @@
       "name": "clang-x86-release-server",
       "displayName": "clang-cl x86 Release with server mode (main.exe)",
       "inherits": "clang-x86-release",
-      "cacheVariables": { "SCFA_SERVER_MODE": "ON" }
+      "cacheVariables": { "SCFA_PROFILE": "OFF", "SCFA_SERVER_MODE": "ON", "SCFA_RELEASED": "OFF" }
     },
     {
       "name": "clang-x64-release-plain",
@@ -84,6 +84,12 @@
       "name": "clang-x64-release-pgogen",
       "displayName": "clang-cl x64 Release (records a profile for clang-x64-release)",
       "inherits": "clang-x64-release",
+      "cacheVariables": { "SCFA_MODE": "RECORD" }
+    },
+    {
+      "name": "clang-x86-release-pgogen",
+      "displayName": "clang-cl x86 Release (records a profile for clang-x86-release)",
+      "inherits": "clang-x86-release",
       "cacheVariables": { "SCFA_MODE": "RECORD" }
     },
     {
@@ -414,6 +420,7 @@
     { "name": "clang-x86-release-plain", "configurePreset": "clang-x86-release-plain" },
     { "name": "clang-x64-release-plain", "configurePreset": "clang-x64-release-plain" },
     { "name": "clang-x64-release-pgogen", "configurePreset": "clang-x64-release-pgogen" },
+    { "name": "clang-x86-release-pgogen", "configurePreset": "clang-x86-release-pgogen" },
     { "name": "clang-x64-profile", "configurePreset": "clang-x64-profile" },
     { "name": "clang-x86-profile", "configurePreset": "clang-x86-profile" },
     { "name": "clang-x64-debug", "configurePreset": "clang-x64-debug" },
