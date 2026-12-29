@@ -2699,7 +2699,7 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "live",
-   "text": "With `res_ScriptChunkCache`: the blueprints and scripts a load's `DiskFindFiles` lists are compiled ahead of their `doscript` by up to four helper threads, each in a Lua state of its own, into the load's script chunks, so a load with an empty cache (a new build, a changed mod) takes as long as one with it full. A helper compiles a file as `doscript` would load it without hooks; a hooked script's text differs, so the loader compiles that one itself. Rules creation with an empty cache about 185 ms faster"
+   "text": "With `res_ScriptChunkCache`: the blueprints and scripts a load's `DiskFindFiles` lists are compiled ahead of their `doscript` by up to eight helper threads, each in a Lua state of its own, into the load's script chunks, so a load with an empty cache (a new build, a changed mod) takes as long as one with it full. The `doscript` also takes the text that a helper read, so no file is opened twice. A helper compiles a file as `doscript` would load it without hooks; a hooked script's text differs, so the loader compiles that one itself. Rules creation with an empty cache about 185 ms faster. Opening each file once: a headless load with Total Mayhem took 1.0 s instead of 2.2 s while Windows' virus scanner saw the mod's files for the first time, and 0.7 s instead of 0.9 s after that"
   },
   {
    "names": [

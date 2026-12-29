@@ -12,6 +12,7 @@
 #include <cstring>
 #include <deque>
 #include <filesystem>
+#include <memory>
 #include <mutex>
 #include <string>
 #include <thread>
@@ -532,8 +533,9 @@ namespace
    * keep them in the batch's chunks for its doscript to find. Each compiles the text that doscript
    * would load when the script has no hooks: the file as mapped, and a newline when it does not
    * end with one (the loader's concat reader), under `@` and the file's path. A hooked script has
-   * other text, so the loader compiles it itself. Stopped, with what is queued dropped, before the
-   * batch ends.
+   * other text, so the loader compiles it itself. The text is kept as well, for the script's doscript to take, so that
+   * a loose file (a mod's) isn't opened twice: with a virus scanner that takes longer than the rest of its load, and
+   * milliseconds the first time. Stopped, with what is queued or wasn't taken dropped, before the batch ends.
    */
   class Precompiler
   {
@@ -552,7 +554,8 @@ namespace
         }
         if (mHelpers.empty() && !mQueue.empty()) {
           mStopping = false;
-          const unsigned count = std::clamp(std::thread::hardware_concurrency() / 2U, 1U, 4U);
+          // More than compiling needs: on files nobody has opened yet, they mostly wait for the virus scanner.
+          const unsigned count = std::clamp(std::thread::hardware_concurrency() / 2U, 1U, 8U);
           for (unsigned index = 0; index < count; ++index) {
             mHelpers.emplace_back([this] {
               Run();
@@ -575,6 +578,18 @@ namespace
         helper.join();
       }
       mHelpers.clear();
+      const std::lock_guard<std::mutex> lock(mMutex);
+      mTexts.clear();
+    }
+
+    /** The text that a helper read from `diskPath`; null when none has yet, or when it was taken before. */
+    [[nodiscard]] std::shared_ptr<const std::string> TakeText(
+      const std::string_view diskPath
+    )
+    {
+      const std::lock_guard<std::mutex> lock(mMutex);
+      const auto node = mTexts.extract(std::string(diskPath));
+      return node ? std::move(node.mapped()) : nullptr;
     }
 
   private:
@@ -606,7 +621,7 @@ namespace
       }
     }
 
-    static void Compile(
+    void Compile(
       lua_State* const state,
       const std::string& mountedPath
     )
@@ -624,12 +639,17 @@ namespace
       if (file.mBegin == nullptr || file.mEnd == file.mBegin) {
         return;
       }
-      std::string source(file.mBegin, file.mEnd);
-      if (IsCompiledChunk(source)) {
+      const auto text = std::make_shared<std::string>(file.mBegin, file.mEnd);
+      if (IsCompiledChunk(*text)) {
         return; // never cached (IsCompiledChunk): doscript loads it as before
       }
-      if (source.back() != '\n') {
-        source += '\n';
+      if (text->back() != '\n') {
+        *text += '\n';
+      }
+      const std::string& source = *text;
+      {
+        const std::lock_guard<std::mutex> lock(mMutex);
+        mTexts.insert_or_assign(std::string(diskPath.view()), text);
       }
       const std::string chunkName = "@" + std::string(diskPath.view());
       const SChunkKey key = KeyOf(chunkName.c_str(), source);
@@ -647,6 +667,7 @@ namespace
     std::mutex mMutex;
     std::condition_variable mWake;
     std::deque<std::string> mQueue;
+    std::unordered_map<std::string, std::shared_ptr<const std::string>> mTexts; // by disk path, until taken
     std::vector<std::thread> mHelpers;
     bool mStopping = false;
   };
@@ -703,6 +724,21 @@ void moho::SCR_PrecompileScripts(
   if (SCR_ScriptChunkCacheActive() && res_PrecompileScripts && tBatchChunks == &Chunks()) {
     Precompile().Add(mountedPaths);
   }
+}
+
+scfa::MemBuffer<const char> moho::SCR_TakePrecompiledText(
+  const std::string_view diskPath
+)
+{
+  if (tBatchDepth == 0 || tBatchChunks != &Chunks()) {
+    return {};
+  }
+  const std::shared_ptr<const std::string> text = Precompile().TakeText(diskPath);
+  if (text == nullptr) {
+    return {};
+  }
+  const char* const begin = text->data();
+  return {std::shared_ptr<const char>(text, begin), begin, begin + text->size()};
 }
 
 bool moho::SCR_ScriptChunkCacheActive()
