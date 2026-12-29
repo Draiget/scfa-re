@@ -488,6 +488,12 @@ namespace scfa::gal
   {
     return false;
   }
+  bool Device::SamplesDepth(
+    const std::shared_ptr<DepthStencilTarget>& depth
+  ) const
+  {
+    return SamplesBoundDepth() && depth != nullptr && depth->GetContext()->field0x10_;
+  }
   bool Device::CopyDepthStencil(
     DepthStencilTarget&,
     DepthStencilTarget&

@@ -601,7 +601,7 @@ namespace moho
       const State& state
     )
     {
-      return state.device->SamplesBoundDepth() ? state.saved.depthStencil : state.sceneCopy;
+      return state.device->SamplesDepth(state.saved.depthStencil) ? state.saved.depthStencil : state.sceneCopy;
     }
 
     // The soft particles keep it bound from the first bucket that needs it to the end of the call, whatever the
@@ -625,7 +625,7 @@ namespace moho
       State& state
     )
     {
-      if (state.device->SamplesBoundDepth()) {
+      if (state.device->SamplesDepth(state.saved.depthStencil)) {
         return true;
       }
       if (state.sceneCopyFresh) {

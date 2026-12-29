@@ -691,7 +691,7 @@ namespace moho::water
       context.depthStencil != nullptr ? context.depthStencil->GetContext() : nullptr;
     // Added in our engine implementation (ren_WaterDepthShared): no pass of the water writes depth, so it can read the
     // target it is tested against.
-    s.shared = size != nullptr && ren_WaterDepthShared > 0 && device->SamplesBoundDepth();
+    s.shared = ren_WaterDepthShared > 0 && device->SamplesDepth(context.depthStencil);
     if (size == nullptr || (!s.shared && !CopyDepth(s, *device, *context.depthStencil))) {
       BindOff(s);
       return;

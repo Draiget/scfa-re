@@ -429,6 +429,9 @@ namespace scfa::gal
       return false;
     }
 
+    /** Added in our engine implementation: whether it may do so with `depth`, which has to be made for sampling. */
+    [[nodiscard]] bool SamplesDepth(const std::shared_ptr<DepthStencilTarget>& depth) const;
+
     /**
      * Added in our engine implementation: the owner won't lock this static buffer again, so a backend that keeps a CPU
      * copy of it can free that. Nothing here.

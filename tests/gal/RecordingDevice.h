@@ -196,7 +196,8 @@ namespace scfa::gal::recording
     std::function<bool(std::uint32_t)> allowVertexBuffer;             // called with the requested vertex count
     std::function<void(std::uint32_t)> beforeVertexFormat;            // called with the format's code
     std::uint32_t verifiedPaths = 0U;
-    std::uint32_t features = 0U;                    // of the kGpuFeature... bits
+    std::uint32_t features = 0U; // of the kGpuFeature... bits
+    bool samplesBoundDepth = false;
     std::map<std::uint32_t, std::uint32_t> strides; // bytes a vertex, of the formats with one stream that a test needs
 
     void* GetLog() override
@@ -487,6 +488,11 @@ namespace scfa::gal::recording
     [[nodiscard]] std::uint32_t GetGpuDrivenFeatures() const override
     {
       return features;
+    }
+
+    [[nodiscard]] bool SamplesBoundDepth() const noexcept override
+    {
+      return samplesBoundDepth;
     }
     void SetEffectTextureList(
       const std::shared_ptr<Texture>* const textures,

@@ -44,6 +44,8 @@
 #include "moho/render/d3d/CD3DEffectTechnique.h"
 #include "moho/render/d3d/RD3DTextureResource.h"
 #include "moho/render/d3d/ShaderVar.h"
+#include "scfa/gal/DepthStencilTarget.hpp"
+#include "scfa/gal/DepthStencilTargetContext.hpp"
 #include "scfa/gal/Error.hpp"
 #include "scfa/gal/GpuDriven.h"
 
@@ -344,6 +346,42 @@ namespace
       return info.param != 0 ? "On" : "Off";
     }
   );
+
+  /** A depth target without a card: what it was made with. */
+  class DepthTarget final : public scfa::gal::DepthStencilTarget
+  {
+  public:
+    explicit DepthTarget(
+      const bool sampled
+    )
+      : mContext(4U, 4U, 3U, sampled)
+    {}
+
+    scfa::gal::DepthStencilTargetContext* GetContext() override
+    {
+      return &mContext;
+    }
+
+  private:
+    scfa::gal::DepthStencilTargetContext mContext;
+  };
+
+  // The map editor's particle preview draws soft particles over a depth target that no shader can read:
+  // there they need a copy of it, whatever the device allows.
+  TEST(
+    SharedDepth,
+    OnlyATargetMadeForSamplingIsReadInPlace
+  )
+  {
+    scfa::gal::recording::RecordingDevice device;
+    const auto readable = std::make_shared<DepthTarget>(true);
+    const auto plain = std::make_shared<DepthTarget>(false);
+    EXPECT_FALSE(device.SamplesDepth(readable));
+    device.samplesBoundDepth = true;
+    EXPECT_TRUE(device.SamplesDepth(readable));
+    EXPECT_FALSE(device.SamplesDepth(plain));
+    EXPECT_FALSE(device.SamplesDepth(nullptr));
+  }
 
   TEST_P(
     ParticleUpload,
