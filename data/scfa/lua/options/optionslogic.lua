@@ -96,7 +96,7 @@ for _, pair in scfaBasicOrder do
 end
 local scfaVideoGroups = {
     { name = 'detail', keys = { 'fidelity', 'texture_level', 'texture_anisotropy', 'ground_relief', 'level_of_detail',
-        'splat_budget_tier' } },
+        'far_trees', 'splat_budget_tier' } },
     { name = 'lighting', keys = { 'modern_lighting', 'hdr', 'hdr_auto_exposure', 'hdr_exposure_level', 'hdr_contrast',
         'ambient_occlusion', 'ray_traced_ao_optin', 'ray_bounce_optin', 'atmosphere' } },
     { name = 'glow', keys = { 'hdr_bloom', 'bloom_render', 'bloom_intensity', 'bloom_wide_level', 'grade_on' } },
@@ -587,6 +587,10 @@ do
             if scfaMsaaDropped then
                 return
             end
+        end
+        -- FAF's Vertical Sync moves its Frametime row, which Frame Rate Limit replaced (options.lua)
+        if optionKey == 'frametime' then
+            return
         end
         -- FAF's quality rows show Custom on its Fidelity presets row, which the Graphics preset replaces
         if optionKey == scfaFafPresetKey and scfaFafPresetDropped then

@@ -22,6 +22,7 @@
 #include "moho/console/CConCommand.h"
 #include "moho/sim/SimWorkerPool.h"
 #include "moho/sim/WorkerJobChunks.h"
+#include "platform/GiveWay.h"
 
 namespace moho
 {
@@ -46,6 +47,13 @@ namespace moho
     "Worker threads for parallel main-thread work (strategic icons, culling...): -1 = automatic, "
     "0 = everything on the main thread. Rendering only; never affects the simulation.",
     &user_Workers
+  );
+
+  TConVar<bool> gTConVar_user_GiveWay(
+    "user_GiveWay",
+    "Background work that no frame waits for gives way to the frame and the simulation when the processor is full. "
+    "Never affects the simulation.",
+    &platform::gGiveWay
   );
 
   struct CUserWorkerPool::Impl

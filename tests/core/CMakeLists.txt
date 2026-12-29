@@ -37,6 +37,7 @@ add_executable(scfa_core_tests EXCLUDE_FROM_ALL
   HitMarkOverlapsTests.cpp
   ListReadAheadTests.cpp
   ThreadWorkTests.cpp
+  GiveWayTests.cpp
   LoaderLiftWindowsTests.cpp
   ToolSampleTests.cpp
 )

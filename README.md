@@ -475,7 +475,7 @@ cd android && ./gradlew assembleRelease
 
 For generated maps the APK includes a headless Android build of OpenJDK. The Gradle build uses Python 3 to fetch
 and check the archives of `LIBRARY map-java` in [`tools.cmake`](cmake/settings/tools.cmake),
-from [FCL's Android OpenJDK build](https://github.com/FCL-Team/Android-OpenJDK-Build).
+from [MojoLauncher's Android OpenJDK build](https://github.com/MojoLauncher/android-openjdk-build-17-25).
 The app unpacks the runtime into its private code cache only when a replay or match first needs it. Allow about
 150 MiB for that copy, plus the generator and its maps. Each generator downloads once from
 [FAF's Neroxis releases](https://github.com/FAForever/Neroxis-Map-Generator/releases). Android accepts the versions

@@ -10,6 +10,7 @@
 #include <limits>
 #include <new>
 #include <stdexcept>
+#include <string_view>
 #include <type_traits>
 #include <unordered_map>
 #include <vector>
@@ -28,6 +29,7 @@
 #include "moho/render/d3d/CD3DDevice.h"
 #include "moho/render/ID3DVertexSheet.h"
 #include "moho/render/ID3DVertexStream.h"
+#include "moho/render/ScreenCover.h"
 #include "moho/render/SParticleBuffer.h"
 #include "scfa/gal/Device.hpp"
 #include "scfa/gal/Error.hpp"
@@ -335,6 +337,11 @@ namespace moho
     };
 
     std::unordered_map<const ParticleBuffer*, ParticleBufferShadow> sParticleShadows;
+    // The refracting particles', always kept: the frame copy they read is made only around them
+    // (ren_RefractionCopyRect).
+    std::unordered_map<const ParticleBuffer*, ParticleBufferShadow> sRefractingParticles;
+
+    constexpr std::int32_t kRefractingBlendMode = 5;
 
     void StoreShadow(
       ParticleBufferShadow& shadow,
@@ -367,6 +374,27 @@ namespace moho
       const float speed = std::hypot(particle.mDir.x, particle.mDir.y, particle.mDir.z);
       const float acceleration = std::hypot(particle.mAccel.x, particle.mAccel.y, particle.mAccel.z);
       out.reach = (speed + 0.5f * acceleration * particle.mLifetime) * particle.mLifetime;
+    }
+
+    /** Where the vertex shader puts the particle's middle, `t` after its start (particle.fx WorldVS). */
+    void PlaceShadow(
+      const ShadowParticle& p,
+      const bool drag,
+      const float t,
+      float (&position)[3]
+    )
+    {
+      if (drag) {
+        const float decay = std::exp(-p.drag[0] * t) - 1.0f;
+        for (int axis = 0; axis < 3; ++axis) {
+          position[axis] = (p.drag[2] * p.acceleration[axis] - p.drag[1] * p.velocity[axis]) * decay +
+            p.drag[1] * p.acceleration[axis] * t + p.position[axis];
+        }
+      } else {
+        for (int axis = 0; axis < 3; ++axis) {
+          position[axis] = p.position[axis] + p.velocity[axis] * t + 0.5f * p.acceleration[axis] * t * t;
+        }
+      }
     }
   } // namespace
 
@@ -452,7 +480,8 @@ namespace moho
     void UploadPendingParticleRangeIntoWorkItem(
       SParticleRenderWorkItem& workItem,
       const float frameDelta,
-      ParticlePendingCursor& pending
+      ParticlePendingCursor& pending,
+      const bool refracting
     )
     {
       auto& pendingParticles = pending.particles;
@@ -504,12 +533,16 @@ namespace moho
       // ren_ParticleLowResMinViewport, the usual one, or the path off, never takes it).
       ParticleBufferShadow* const bufferShadow =
         particlelowres::EstimateWanted() ? &sParticleShadows[particleBuffer] : nullptr;
+      ParticleBufferShadow* const refractingShadow = refracting ? &sRefractingParticles[particleBuffer] : nullptr;
       const std::size_t firstInstance = workItem.mRenderStartIndex;
       for (std::size_t index = 0U; index < maxUploadCount; ++index) {
         SWorldParticle& particle = pendingParticles[pending.consumed + index];
         particle.mInterop += frameDelta;
         if (bufferShadow != nullptr) {
           StoreShadow(*bufferShadow, firstInstance + index, particle);
+        }
+        if (refractingShadow != nullptr) {
+          StoreShadow(*refractingShadow, firstInstance + index, particle);
         }
         (void)AppendInterval(workItem, particle.mInterop, particle.mLifetime);
 
@@ -682,11 +715,12 @@ namespace moho
       GatheredParticlesChanged(bucket); // Added in our engine implementation
     }
     ParticlePendingCursor pending{bucket.pendingParticles, ren_ParticleLinearUpload > 0};
+    const bool refracting = bucket.blendMode == kRefractingBlendMode;
     const std::size_t workItemCount = bucket.activeWorkItems.size();
     if (workItemCount != 0U) {
       SParticleRenderWorkItem* const tailWorkItem = bucket.activeWorkItems.back();
       if (tailWorkItem != nullptr) {
-        UploadPendingParticleRangeIntoWorkItem(*tailWorkItem, frameDelta, pending);
+        UploadPendingParticleRangeIntoWorkItem(*tailWorkItem, frameDelta, pending, refracting);
       }
     }
 
@@ -706,7 +740,7 @@ namespace moho
 
       bucket.activeWorkItems.push_back(newWorkItem);
 
-      UploadPendingParticleRangeIntoWorkItem(*newWorkItem, frameDelta, pending);
+      UploadPendingParticleRangeIntoWorkItem(*newWorkItem, frameDelta, pending, refracting);
     }
 
     return true;
@@ -1260,6 +1294,7 @@ namespace moho
   )
   {
     sParticleShadows.erase(&particleBuffer);
+    sRefractingParticles.erase(&particleBuffer);
   }
 
   /**
@@ -1292,6 +1327,52 @@ namespace moho
     PruneExpiredParticleBucketWorkItems(bucket, frameValue);
     (void)EnsureAndFillParticleBucketWorkItems(bucket, frameValue);
     return !bucket.activeWorkItems.empty();
+  }
+
+  void CoverRefractingBucket(
+    const SParticleRenderBucket& bucket,
+    const float time,
+    ScreenCover& cover
+  )
+  {
+    // Quads turned to the camera or flat on the ground. The other techniques leave the place they read the frame at 0.
+    const std::string_view tag(bucket.tag.data(), bucket.tag.size());
+    if (tag != "TRamp" && tag != "TRampAnimate" && tag != "TRampFlat" && tag != "TRampAnimateFlat") {
+      cover.AddWholeView();
+      return;
+    }
+    for (const SParticleRenderWorkItem* const workItem : bucket.activeWorkItems) {
+      if (workItem == nullptr || workItem->mParticleBuffer == nullptr) {
+        continue;
+      }
+      const auto found = sRefractingParticles.find(static_cast<const ParticleBuffer*>(workItem->mParticleBuffer));
+      if (found == sRefractingParticles.end() || found->second.particles.size() < workItem->mRenderStartIndex) {
+        cover.AddWholeView();
+        return;
+      }
+      for (std::size_t index = workItem->mIntervalCursor; index < workItem->mRenderStartIndex; ++index) {
+        const ShadowParticle& p = found->second.particles[index];
+        const float t = time - p.start;
+        if (p.lifetime > 0.0f && t > p.lifetime * 1.001f) {
+          continue; // drawn as nothing
+        }
+        float position[3];
+        PlaceShadow(p, bucket.dragEnabled, t, position);
+        // To the quad's corners, and as far as a flash is pulled towards the camera. With little drag the shader's sum
+        // takes one large number from another, so its rounding counts.
+        constexpr float kCorner = 1.4143f;
+        constexpr float kFlashPull = 1.0f;
+        float radius = (kCorner + kFlashPull) * 1.01f * std::fabs(p.size + p.sizeDelta * t) + 0.05f;
+        if (bucket.dragEnabled) {
+          for (int axis = 0; axis < 3; ++axis) {
+            radius += 1.0e-5f *
+              (std::fabs(p.drag[2] * p.acceleration[axis] - p.drag[1] * p.velocity[axis]) +
+               std::fabs(p.drag[1] * p.acceleration[axis] * t));
+          }
+        }
+        cover.AddBall(position, radius);
+      }
+    }
   }
 
   void ParticleBucketLargeStats(
@@ -1329,19 +1410,8 @@ namespace moho
         if (startDepth - p.reach > p.largestHalf * largeDepth) {
           continue;
         }
-        // The vertex shader's position (particle.fx WorldVS).
         float position[3];
-        if (bucket.dragEnabled) {
-          const float decay = std::exp(-p.drag[0] * t) - 1.0f;
-          for (int axis = 0; axis < 3; ++axis) {
-            position[axis] = (p.drag[2] * p.acceleration[axis] - p.drag[1] * p.velocity[axis]) * decay +
-              p.drag[1] * p.acceleration[axis] * t + p.position[axis];
-          }
-        } else {
-          for (int axis = 0; axis < 3; ++axis) {
-            position[axis] = p.position[axis] + p.velocity[axis] * t + 0.5f * p.acceleration[axis] * t * t;
-          }
-        }
+        PlaceShadow(p, bucket.dragEnabled, t, position);
         const float w = position[0] * m[3] + position[1] * m[7] + position[2] * m[11] + m[15];
         if (w < 0.25f) {
           continue; // behind the camera, or on top of it

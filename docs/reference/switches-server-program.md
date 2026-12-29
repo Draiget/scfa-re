@@ -15,7 +15,7 @@ Each switch with the first sentence of its row. The whole row, with its measurem
 | `--cpus <list>` | The server runs on these CPUs only (`8-15`, `0,2,4,6`), as headless's `--cpus`<br><sub>Default: all</sub> |
 | `--data <dir>` | The game data in one folder, laid out as the server's images have it (`fa/`, `faf/` with `faf/fa_path.lua` naming the `fa` folder, `vault/`): without `/init`, `<dir>/faf/bin/init_replay.lua` is the init file<br><sub>Default: off</sub> |
 | `--defeated-view observe\|disconnect` | What a defeated player gets<br><sub>Default: observe</sub> |
-| `--describe-settings <file.json>` | Writes the settings a lobby can set, as FAF's own Lua defines them, and exits (no match): `lobby` the tables of `/lua/ui/lobby/lobbyOptions.lua` (`globalOpts`, `teamOptions`, `AIOpts`), `ai` what ... |
+| `--describe-settings <file.json>` | Writes the settings a lobby can set, as FAF's own Lua defines them, and exits (no match): `game_version` FAF's version of the game data, `lobby` the tables of `/lua/ui/lobby/lobbyOptions.lua` (`globalOpts`, ... |
 | `--digests <file>`<br>`--state-digests <file>` | Per-beat digests beside the replay, in headless's formats (`beat md5` of the sim's checksum on each checksummed beat; `beat digest` of what the sim published, `src/headless/StateDigest.h`)<br><sub>Default: off</sub> |
 | `--effect-ops-all` | With `--listen` and the effects lane: every player's view gets every effect op, as before routing, to compare<br><sub>Default: off (routed)</sub> |
 | `--full-effects` | Without it the server's effects only run out their lifetime, as headless's (`EFFECT_SetLifetimeOnly`): no particles, no emitter curves<br><sub>Default: off</sub> |

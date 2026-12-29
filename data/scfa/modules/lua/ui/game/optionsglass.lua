@@ -526,9 +526,7 @@ function Build(panel, dialog, onPlace)
             end
             Show(value)
             local dragging = false
-            -- Frametime updates VSync, which repaints the rows and destroys the captured slider.
-            -- Show the number while dragging and let Set run that callback after release.
-            local preview = item.key ~= 'frametime' and item.update
+            local preview = item.update
             local function At(mx)
                 local q = math.max(0, math.min(1, (mx - (rowPanel.Left() + (sx - ox0) * px)) / (cwid * px)))
                 local v = lo + q * (hi - lo)

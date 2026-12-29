@@ -316,6 +316,18 @@ It has 10 GB for the whole repository, and what was not read for longest goes fi
 | **No program that a build made is stored** | the replay check played with the `headless` of before a change, as its key left out a file that the sources are made from | the same rule; a check builds what it tests |
 | **What a build reads is in its path filter,** also outside the folders of the sources | a change is checked by nobody | `ActionsCacheRules.WhatABuildReadsIsInItsFilter` reads the files' names from `cmake/` |
 
+## What a red check keeps
+
+The summary of a run that failed names the first failures and the command that repeats them at home. Below it stands an archive `red-<job>` for 14 days: the log of each step, the output of each failed test alone in `tests/`, the stacks of one that crashed, and what the machine was.
+
+| Decision | Reason | To change it |
+|---|---|---|
+| **The last step of each job that builds or tests is [`red-job`](../../.github/actions/red-job/action.yml),** with `if: failure()` | 70 runs that failed in three days left nothing but the log of the whole job | `UploadRules.ARedJobKeepsWhatItKnew`; [`ScfaRedJob.cmake`](../../cmake/ScfaRedJob.cmake) writes it, and the test `red_job` reads what it writes. A new step puts what it prints into `<build>/red/<step>.txt` |
+| **A crashed test starts once more under gdb** | the first crash leaves no stack in the container; one that does not come again leaves none either | the part with `STACKS` in that file |
+| **Each upload says whom it is for,** in a word behind its days: a trace, a hand-over, a record, or for the checks. A hand-over to a later job is kept for one day | 80 GB were kept that nobody came back for | `UploadRules.EachUploadSaysWhomItIsFor` |
+| **The Android app is kept only from a run that somebody started by hand** | releases have it | Actions, Android client, Run workflow |
+| **A pull request sees by how much the client grows,** in the summary of the Linux and the Android client | nobody saw it before the release | [`client-size`](../../.github/actions/client-size/action.yml) compares with master's last build and fails nothing |
+
 ## Cleaning
 
 | Decision | Reason | To change it |
@@ -474,6 +486,12 @@ Each rule prints what breaks without it. `ScriptRules.TheGuidesNameEachRule` fai
 | `Programs.ARecipeGetsItsWordsAsTheyAreWritten` | a program of a [step made once](../reference/SWITCHES.md#shared-cache) gets each word whole, whatever is in it |
 | `Programs.ReadTheNotesOfManyCheckouts`, `PrintALongList`, `MeasureManyFilesOfTheCache` | long lists arrive whole on every system |
 | `Failures.OfABuildAreWhatTheCompilerSaid`, `Failures.OfTestsAreTheOutputOfThoseThatFailed`, `Failures.NameEveryWayInWhichAProgramEnds` | the short output holds what failed: each program that failed, crashed or ran too long, however ctest writes it |
+| `ReplayTool.AKnownDesyncHidesNoOther` | a recorded game with a known desync passes only while it differs at the known beat; another desync of the same game fails the check |
+| `Failures.OfALongFailureKeepTheError` | the line with the error stays in the short output, also when a program says more than the output shows |
+| `ReplayTool.AKnownDesyncHidesNoOther` | a recorded game with a known desync passes only while it differs at the known beat; another desync of the same game fails the check |
+| `LogRules.NoMessageIsForTheDebuggerAlone` | what the engine has to say goes through its log: a message for an attached debugger alone is in no player's log |
+| `SkipRules.TheGamesEffectFilesAreNeverMissedInSilence` | a test that needs the game's effect files is skipped without them and never passed, and the Linux workflow has the files |
+| `UploadRules.EachUploadSaysWhomItIsFor`, `ARedJobKeepsWhatItKnew` | GitHub [keeps](#what-a-red-check-keeps) what somebody reads, for as long as they need it, and a job that fails leaves more than its log |
 | `LintRules.NothingIsLeftOutWithoutAWord`, `TheWorkflowHasNoListOfItsOwn`, `EachProgramHasItsDigest` | each file that git tracks has somebody who looks at it, with programs that nobody can exchange; one that is missing or crashes never counts as passed |
 | `LintRules.NoCheckIsSwitchedOffForAllFiles`, `EachCheckThatIsOffHasItsReason` | no setting hides what the [linters](../rules/every-script-passes-its-linter.md) are there to find |
 | `Programs.FormattingAPartKeepsTheRest` | in a file with old findings `format` changes your lines and no other, each at its place |
@@ -486,6 +504,8 @@ Each rule prints what breaks without it. `ScriptRules.TheGuidesNameEachRule` fai
 | `CompileProgram.KeepsNothingWhenAnAnswerChangedForAMoment`, `KeepsNothingOfAFileThatOnlyTheCompilerOpens`, `KeepsNothingWithoutOneCertainList` | the compiler finds the files that the reading of the text found, no other one and none less, also those that only `__has_include` asks for, which stand in no text. clang's own list says so, so it has to be one certain list, written by this very compile. A new input that clang lists for the compile alone needs its own check first |
 | `CompileProgram.KeepsNothingWhenAFolderWasSwapped`, `KeepsNothingWhenAFolderCannotBeLookedAt`, `KeepsNothingWhenTheLookAtTheCheckoutFailedOnce`, `KeepsNothingOfAFileWithoutAState`, `KeepsNothingWhenAFileOfTheTextAloneWasChanged` | an object is kept only when the state of each file, and of each folder on the way to it from the checkout or the build folder on, can be told and is the same after the compile: a folder that was swapped for another one and put back shows it by its own times alone. A name leads there also by its whole path, so the two are known by their number |
 | `CompileProgram.KeepsASourceWhenAFolderOfNoHeaderOfItsChanged`, `LooksAtEachFileOnceBeforeAndOnceAfterTheCompile` | that check costs no hit and little time: folders of the system, and those of the build that hold no header of the source, may change, and each file is looked at once before and once after the compile |
+| `CompileProgram.TheEndsOfTheLinesCount`, `TheConfigurationFilesCount` | an object has the checksums of the files as they are on the drive, and the options that clang takes from its [configuration files](../reference/SWITCHES.md#compiler-cache) |
+| `CompileProgram.OneAtATimeWritesAnObject` | [two builds in one folder](../reference/SWITCHES.md#two-builds-in-one-folder) never put the object of the one under the name of the other |
 | `CompileProgram.TakesNothingWithAListThatWasCut`, `KeepsASourceOfTheBuildFolder` | Ninja gets the list of the files only when it is whole: it names the source, ends its last line and has no sign that more follows |
 | `CompileProgram.KnowsTheListOfEachCMake`, `KeepsASourceThatAsksForAFile` | the cache takes and gives objects with each form in which CMake asks clang-cl for that list: `/showIncludes` up to 4.2, `-clang:-MF` since 4.3. A form that is not known sends every source past the cache, and nothing says so; a newer CMake with another one needs it in `ListOf` of [`ScfaCompile.h`](../../cmake/ScfaCompile.h) |
 | `CompileProgram.TakesAnObjectFromTheCache`, `AnotherCheckoutFindsTheObject`, `TakesALongCommandFromAFile`, `CompilesWithoutTheCacheInTheSameWay`, `AMistakeIsTheCompilersToTell` | the program finds what was compiled, also for another checkout, and without the cache it compiles the same |
@@ -510,7 +530,7 @@ Each rule prints what breaks without it. `ScriptRules.TheGuidesNameEachRule` fai
 | the test `test_watch` | a [test that stands](#a-test-that-stands) is named, and one that works is left alone |
 | the tests `test_end`, `test_ends` | a GoogleTest program that quits in the middle with 0 [is a failure](../../tools/testwatch/TestEnd.cpp), and no test is registered without the program that sees it |
 | `CommandRules.TheReferenceIsTheHelp`, `EachOptionIsInTheHelp` | [COMMAND-REFERENCE.md](../reference/COMMAND-REFERENCE.md) says what `help` says, and `help` names each option that a command takes, and no other |
-| `EntryRules.TheRootHoldsOnlyWhatIsListed`, `TheTwoFilesOnlyHandOn`, `NothingBuildsBesideTheCommand` | [one command does each task](../rules/one-command-does-each-task.md): there is no second way beside `scfa`, and its two files know no command |
+| `EntryRules.TheRootHoldsOnlyWhatIsListed`, `TheTwoFilesOnlyHandOn`, `NothingBuildsBesideTheCommand`, `EachScriptHasItsRow` | [one command does each task](../rules/one-command-does-each-task.md): there is no second way beside `scfa`, and its two files know no command |
 | `EntryRules.NoTextNamesAPlaceThatIsNotThere`, `EachCallNamesACommand`, `EachChangeOfTheCommandIsTyped` | what a guide, a script or a workflow names is there, also what runs only at a release, and [`command.yml`](../../.github/workflows/command.yml) types the command on each system |
 | `OptimizeRules.EachStoredProfileCanBeCompared` | a profile that no longer fits the code makes the game slower without a word: a release compares it with the [`.matches` of its recording](../reference/SWITCHES.md#your-own-profile), and stops when there is none |
 | `OptimizeRules.LinuxSaysWhetherAndroidIsMeant` | `SCFA_PLATFORM_LINUX` is on for Android as well: a condition that forgets it brings the C++ library of the computer that builds into the app |

@@ -93,6 +93,18 @@ scfa_plant_played("does not name three replays" WINDOWS+X64 "GAP")
 scfa_plant_played("is no pair" WINDOWS "28013263 28016454 28063699 (https://example.org/x)")
 scfa_plant_played("does not name three replays" WINDOWS+X64 "28013263 28016454 (https://example.org/x)")
 scfa_plant_played("does not name three replays" WINDOWS+X64 "28013263 28016454 28063699")
+# a stored profile that is not in cmake/pgo
+function(scfa_plant_profile says)
+  set(SCFA_PLANTING ON)
+  set_property(GLOBAL PROPERTY SCFA_PLANTED "")
+  _scfa_look_at_profiles(${ARGN})
+  get_property(said GLOBAL PROPERTY SCFA_PLANTED)
+  if(NOT said MATCHES "${says}")
+    message(FATAL_ERROR "cmake/ScfaSettings.cmake does not say \"${says}\" about ${ARGN}, but: ${said}")
+  endif()
+endfunction()
+scfa_plant_profile("^$" MACOS headless-macos-arm64.profdata WINDOWS+X86 "-- none is recorded")
+scfa_plant_profile("has no headless-linux-x65.profdata" MACOS headless-macos-arm64.profdata LINUX headless-linux-x65.profdata)
 set(_file fast) # there a reason says where it was seen
 scfa_plant("does not say" WINDOWS "-- nobody has tried it" LINUX -a MACOS -a ANDROID -a)
 scfa_plant("does not say" WINDOWS "-- it is slower (docs/NoSuchPage.md)" LINUX -a MACOS -a ANDROID -a)
@@ -108,7 +120,7 @@ foreach(_pair "WINDOWS;X86;x86-sse2;CLANG_CL;PLAY;-e" "WINDOWS;X64;x86-64-v3;CLA
   endif()
 endforeach()
 # a computer is recognised by what its system says, and a newer one than all rows takes the newest row
-foreach(_told "MACOS;ARM64;apple-m1;Apple M1 Pro" "MACOS;ARM64;apple-m4;Apple M4 Max" "MACOS;ARM64;apple-m6;Apple M11"
+foreach(_told "MACOS;ARM64;apple-m1;Apple M1 Pro" "MACOS;ARM64;apple-m4;Apple M4 Max" "MACOS;ARM64;apple-m5;Apple M11"
     "MACOS;ARM64;apple-m1;VirtualApple @ 2.50GHz processor" "WINDOWS;X64;x86-64;0 2 3 6 10" "WINDOWS;X64;x86-64-v2;10 36 37 38"
     "WINDOWS;X64;x86-64-v3;10 36 37 38 40" "WINDOWS;X64;x86-64;10 40" "WINDOWS;X86;x86-sse2;10 36 37 38 40"
     "LINUX;X64;x86-64;fpu sse sse2 avx2"

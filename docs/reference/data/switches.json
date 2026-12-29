@@ -1919,7 +1919,7 @@
    "default": "4",
    "startup": "`/con`",
    "applies": "live",
-   "text": "The main loop's shortest frame in ms, so 250 FPS at most. The original game has 10 (100 FPS). Vsync limits frames first when it is on"
+   "text": "The main loop's shortest frame in ms where `ren_FpsLimit` sets none (0, or a display whose rate is not known), so 250 FPS at most. The original game has 10 (100 FPS)"
   },
   {
    "names": [
@@ -2871,6 +2871,18 @@
    "startup": "`/con`",
    "applies": "live",
    "text": "User-side worker threads; 0 runs everything on the main thread"
+  },
+  {
+   "names": [
+    "user_GiveWay"
+   ],
+   "kind": "console variable",
+   "area": "Interface",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "the next job",
+   "text": "Background work that no frame waits for (sorting craters, coarser models, writing a performance report) runs below the frame and the simulation when the processor is full. On Linux, where most systems let no program raise a thread again, the report only stops waking up ahead of the frame, and keeps its share of the processor. 0 runs it as their equal, as before"
   },
   {
    "names": [
@@ -4576,6 +4588,32 @@
   },
   {
    "names": [
+    "ren_RayRoofs"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "`ren_RayAo` and `ren_RayBounce`: which rays are traced. 1: a map keeps how high the ray-traced scene reaches in cells over the map (ground and meshes apart, everything rounded up), and a ray that stays above every cell it crosses isn't traced, as it would meet nothing; a point none of whose rays can meet anything also traces no ray up to the ground and looks up no sun shadow. The picture is the same. 0: every ray is traced, as before",
+   "group": "Shadows"
+  },
+  {
+   "names": [
+    "ren_AoReadOnce"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "`ren_RayAo`: 1 reads the depths around a point once for its normal and its roughness, 0 once for each, as before. The picture is the same",
+   "group": "Ambient occlusion"
+  },
+  {
+   "names": [
     "ren_Ao"
    ],
    "kind": "console variable",
@@ -5075,6 +5113,58 @@
   },
   {
    "names": [
+    "ren_WaterDepthLook"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "-1 (with `ren_ModernLighting`)",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "Direct3D 11, 12 and Vulkan: water by depth. Clear at the shore, losing its reds first, closed and dark where it is deep, and what is under water is darker the deeper it is. `ren_WaterAbsorbDepth` sets how far one sees (at that depth about 70 percent is water). 0: the map's one tint up to the limit the map sets",
+   "group": "Water"
+  },
+  {
+   "names": [
+    "ren_WaterUnitShapes"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "-1 (55)",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "Direct3D 11, 12 and Vulkan, with `ren_WaterDepthLook`: how much darker than the water around them units on the sea bed and submarines show where the water is too deep to see their colours, in percent, so they can be told from the bed at any depth. The bed's height comes from a texture made once a map (at most 1025 samples across, 4 MB); one read a pixel of water. 0 off",
+   "group": "Water"
+  },
+  {
+   "names": [
+    "ren_WaterMirror"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "-1 (100 with `ren_ModernLighting`)",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "Direct3D 11, 12 and Vulkan: how clearly the water mirrors ships when seen from above, in percent; shores and what stands on them only below 30 degrees of view or with ray-traced reflections. 100 mixes in 35 percent of their image, 0 only what the viewing angle gives (2 to 8 percent from the usual camera). From above 30 degrees that is the mirrored units, not the march of `ren_WaterSSR`; with `ren_RayWaterReflections` the traced hits show as well",
+   "group": "Water"
+  },
+  {
+   "names": [
+    "ren_WaterWaveSize"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "-1 (35 with `ren_ModernLighting`, else 100)",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "Direct3D 11, 12 and Vulkan: size of the wind's waves, in percent of the full swell (10 to 100): shorter, lower and flatter. Wakes, splashes and the waves on the beach stay as they are",
+   "group": "Water"
+  },
+  {
+   "names": [
     "ren_WaterCaustics"
    ],
    "kind": "console variable",
@@ -5245,6 +5335,19 @@
   },
   {
    "names": [
+    "ren_GroundSlopeRelief"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "−1 (auto: with `ren_TerrainTessellation`)",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "Direct3D 11, 12 and Vulkan: the ground's fine relief (ripples, cracks, stones in its normal maps, and the relief of Ground depth) keeps its shape on slopes. The shipped pass that turns these normals with the slope loses what leans up or down it: a lean of 15 degrees is 10 to 14 on a slope of 20 degrees, 6 to 10 on one of 30 and none at 45; what leans across the slope is right. −1: on while `ren_TerrainTessellation` is 1, 0: as shipped, 1: on. The cost is the same. Not with `SCFA_NO_RENDER_ADDITIONS=1`",
+   "group": "Terrain and props"
+  },
+  {
+   "names": [
     "ren_Fxaa"
    ],
    "kind": "console variable",
@@ -5390,6 +5493,58 @@
    "startup": "`/con`",
    "applies": "live",
    "text": "Modern lighting: the light the ground throws up onto the undersides of units, from the colour of the map's preview (white while snow lies); 0 leaves them the environment cube's floor",
+   "group": "Renderer and graphics card"
+  },
+  {
+   "names": [
+    "ren_ModernGroundCreases"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "Modern lighting: how much the cracks and hollows of the ground's texture darken and its ridges brighten; 0 lights them like level ground",
+   "group": "Renderer and graphics card"
+  },
+  {
+   "names": [
+    "ren_ModernProps"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "Modern lighting: trees, rocks and what else a map places take the same light as units and ground; 0 leaves them FAF's lighting, whose shaded trees are near black. No effect without `ren_ModernLighting`",
+   "group": "Renderer and graphics card"
+  },
+  {
+   "names": [
+    "ren_ModernLeaves"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "2",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "Modern lighting: how much brighter upright needles and leaves are than their texture, which was painted for the old light; what faces the sky stays as it is (0.1 to 8)",
+   "group": "Renderer and graphics card"
+  },
+  {
+   "names": [
+    "ren_ModernRocks"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "0.045",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "Modern lighting: the least share of light that rocks and other solid props give back on average (0 to 0.5); some are painted darker than any stone. 0 keeps their texture's brightness",
    "group": "Renderer and graphics card"
   },
   {
@@ -5654,6 +5809,32 @@
   },
   {
    "names": [
+    "ren_HdrBeginClear"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "`ren_Hdr`: 1 the float frame starts cleared where nothing was drawn into the head since its own clear, as in a game. 0: the head is copied into it every frame, as before. The picture is the same",
+   "group": "Light, HDR and colour"
+  },
+  {
+   "names": [
+    "ren_RefractionCopyRect"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "Refracting effects (heat haze): 1 the copy of the frame they bend is made only of the rectangle they are in, with the 0.5 % of the view around it they can read, and not at all without one in view. A split screen's views and effects whose place isn't known take the whole view. 0: the whole view every frame, as before. The picture is the same",
+   "group": "Renderer and graphics card"
+  },
+  {
+   "names": [
     "ren_HdrDebug"
    ],
    "kind": "console variable",
@@ -5883,7 +6064,7 @@
    "default": "0",
    "startup": "`/con`, and Options > Video > Grass (on in the Ultra preset)",
    "applies": "live",
-   "text": "On Direct3D 12 and Vulkan: tufts of grass blades on grassy ground near the camera, some of them broad-leaf weeds or dry stalks. After bounce light the lit frame is copied; a compute pass goes over rings of world cells round the camera, the nearest of `ren_GrassCell` (0.1) units, each ring further out twice as wide with cells twice the size (so tufts lie about as many pixels apart near and far, a coarser ring's tufts spread wider) and keeps a tuft where its foot on the heightfield is in view, is the ground drawn there (not a unit, building or prop in front of it), lies above the water and on gentle ground, and the copy's colour there reads as grass (green to yellow-green, not grey, white or dark); `ren_GrassDensity` (0.85) of such cells hold one. One instanced draw, its count read from the GPU, draws each tuft as six bent blades spreading from its root, coloured from that ground colour (dark at the root, brighter and more saturated at the tip), stirring slowly by `ren_GrassWind` (0.15) in the snow's wind, each blade with a lighter midrib, faint veins, darker edges and a drier tip that fade out under a pixel; it tests and writes depth. A tuft is at most `ren_GrassHeight` (0.3, clamped 0.02-0.6) tall and is not drawn where its height covers fewer than `ren_GrassMinPixels` (2) pixels; between 2 and 10 pixels tall it blends from the ground's own colour to its shaded blades, and between 4 and 14 pixels from 40 % of the tufts at 2.5 times the blade width to all of them at full detail, so far meadow reads as soft clumps rather than specks. Profile scope `Grass`. 0 off",
+   "text": "On Direct3D 12 and Vulkan: tufts of grass blades on grassy ground near the camera, some of them broad-leaf weeds or dry stalks. After bounce light, from the lit frame, a compute pass goes over rings of world cells round the camera, the nearest of `ren_GrassCell` (0.1) units, each ring further out twice as wide with cells twice the size (so tufts lie about as many pixels apart near and far, a coarser ring's tufts spread wider) and keeps a tuft where its foot on the heightfield is in view, is the ground drawn there (not a unit, building or prop in front of it), lies above the water and on gentle ground, and the frame's colour there reads as grass (green to yellow-green, not grey, white or dark); `ren_GrassDensity` (0.85) of such cells hold one. One instanced draw, its count read from the GPU, draws each tuft as six bent blades spreading from its root, coloured from that ground colour (dark at the root, brighter and more saturated at the tip), stirring slowly by `ren_GrassWind` (0.15) in the snow's wind, each blade with a lighter midrib, faint veins, darker edges and a drier tip that fade out under a pixel; it tests and writes depth. A tuft is at most `ren_GrassHeight` (0.3, clamped 0.02-0.6) tall and is not drawn where its height covers fewer than `ren_GrassMinPixels` (2) pixels; between 2 and 10 pixels tall it blends from the ground's own colour to its shaded blades, and between 4 and 14 pixels from 40 % of the tufts at 2.5 times the blade width to all of them at full detail, so far meadow reads as soft clumps rather than specks. Profile scope `Grass`. 0 off",
    "group": "Terrain and props"
   },
   {
@@ -6063,6 +6244,58 @@
   },
   {
    "names": [
+    "ren_GrassFrameDirect"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "The compute passes of `ren_Grass` read the lit frame itself, as nothing draws into it while they run; 0 copies the whole frame first. Where snow can lie, what the carpet needs of the ground's colour is kept before the tufts are drawn over it (scope `GrassCarpetGround`). The picture is the same",
+   "group": "Terrain and props"
+  },
+  {
+   "names": [
+    "ren_GrassDecalCopies"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "The marks that keep `ren_Grass` off decals compare the ground before and after them: with 1 the second is read from the target itself, and nothing is copied or compared in a view where no decal, splat or hit mark is drawn; 0 copies the frame twice, always. Scopes `TerrainGrassCopy`, `TerrainGrassCopy2`. The picture is the same",
+   "group": "Terrain and props"
+  },
+  {
+   "names": [
+    "ren_GrassCarpetFar"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "`ren_GrassCarpet` is worked out and drawn only in the part of the picture whose ground can be far enough to have it, band by band of rows; 0 over the whole view. The picture is the same",
+   "group": "Terrain and props"
+  },
+  {
+   "names": [
+    "ren_GrassCullView"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "`ren_Grass` looks for tufts, stones and plants only in the cells of ground the view can show; 0 in the whole square round the camera. The same ones are drawn",
+   "group": "Terrain and props"
+  },
+  {
+   "names": [
     "ren_CloudShadows"
    ],
    "kind": "console variable",
@@ -6167,6 +6400,32 @@
   },
   {
    "names": [
+    "ren_Lightning"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "`ren_Weather` storms: 1 bolts strike the map and light the land, at the same places for every player and replay; 0 a storm is heavy rain alone, with no flash",
+   "group": "Renderer and graphics card"
+  },
+  {
+   "names": [
+    "ren_LobbyEnvironment"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`, and Options > Video > Host's weather and time",
+   "applies": "live",
+   "text": "1 shows the weather and the time of day the lobby's host picked for everyone ([LOBBY_WEATHER.md](../playing/LOBBY_WEATHER.md)), whatever `ren_Weather` and `ren_DayNight` say; 0 keeps the player's own",
+   "group": "Renderer and graphics card"
+  },
+  {
+   "names": [
     "ren_WeatherAmount"
    ],
    "kind": "console variable",
@@ -6228,6 +6487,45 @@
    "startup": "`/con`",
    "applies": "live",
    "text": "`ren_Weather` rain: how far puddles spread in hollows and on level ground, 0 (none) to 3. 1 covers about a tenth of level ground, 2 about a third",
+   "group": "Sky, fog and weather"
+  },
+  {
+   "names": [
+    "ren_WeatherSnowOnUnits"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "-1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "`ren_Weather` snow, not on Direct3D 9: how much of it lies on units, buildings and rocks, 0 (none) to 1 (as much as on the ground). Below 1 only level tops take snow, and thinly. -1: 0.2, or 0.5 where trees and rocks draw no snow of their own (without `ren_ModernLighting`) and count as units",
+   "group": "Sky, fog and weather"
+  },
+  {
+   "names": [
+    "ren_WeatherSnowQuads"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "`ren_Weather` snow on the ground, Direct3D 12 and Vulkan: how the snow is worked out; the picture is the same. 1: each pixel works out two of the eight slow noises the snow is made of, at the middle of its 2x2 block of pixels, and the block shares them; the fine grain, the glitter and bare ground cost nothing where none shows. Where the pixels of a block lie too far apart for that (a flat view, a low resolution seen close) every pixel works out all of them. 0: every pixel works out everything. Direct3D 9 and 11 always take the old way",
+   "group": "Sky, fog and weather"
+  },
+  {
+   "names": [
+    "ren_WeatherSurfaceTiles"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "`ren_Weather` while snow lies, not on Direct3D 9: how the snow on units, trees and rocks is worked out; the picture is the same. 1: a first pass keeps the slope of whatever stands over the ground, once a pixel, and marks the 16x16 tiles of the view that have something to draw; the snow is worked out in those alone, reads the kept slopes, and is drawn at once with its added light. 0: the pass goes over every pixel, works out twelve slopes around each one on a unit, and draws the whole view twice. The kept slopes take 4 bytes a pixel (33 MB at 3840x2160). Rain on ground without snow always takes the old way",
    "group": "Sky, fog and weather"
   },
   {
@@ -7313,10 +7611,10 @@
    "kind": "console variable",
    "area": "Graphics",
    "section": "Switches",
-   "default": "0 (off)",
+   "default": "9 (the display's rate) from the options; 0 before they are read",
    "startup": "`/con`, Options > Video > Frame Rate Limit",
    "applies": "live",
-   "text": "The level of the frame rate limit: 1 = 30, 2 = 60, 3 = 90, 4 = 120, 5 = 144, 6 = 165, 7 = 200, 8 = 240 frames per second. Sets the main loop's shortest frame to 1000 / fps instead of `sc_FrameTimeClamp` (which is what 0 leaves: 250 FPS), so the limit holds on average through `sc_FrameTimeCarry` and the message pump keeps running while the loop waits. See [Frame rate limit](../graphics/RENDERER_BACKENDS.md#frame-rate-limit)",
+   "text": "The level of the frame rate limit: 9 = the rate of the display the window is on, 10 = half of it, 11 = a third, 12 = a quarter; 1 = 30, 2 = 60, 3 = 90, 4 = 120, 5 = 144, 6 = 165, 7 = 200, 8 = 240, 13 = 100 frames per second; -1 = no limit; 0 = `sc_FrameTimeClamp` alone (250 FPS). Sets the main loop's shortest frame to 1000 / fps, so the limit holds on average through `sc_FrameTimeCarry` and the message pump keeps running while the loop waits. See [Frame rate limit](../graphics/RENDERER_BACKENDS.md#frame-rate-limit)",
    "group": "Sharpness and frame rate"
   },
   {
@@ -7668,6 +7966,32 @@
    "startup": "`/con`",
    "applies": "each frame",
    "text": "A unit keeps its team colour when the camera zooms out: where the texture of its far model has no team colour and that of its near model has, as with the Cybran Mantis and many Seraphim units, the near model is drawn at the far distance too, with more triangles. 0: the far model, nearly black or without colour for such a unit. Render only",
+   "group": "Renderer and graphics card"
+  },
+  {
+   "names": [
+    "ren_FarTrees"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`; Options > Video > Far trees",
+   "applies": "each frame",
+   "text": "A tree past the last `LODCutoff` of its blueprint stays drawn, with its last level of detail, until it is few pixels wide. Between three times `ren_FarTreesPixels` and that number the trees of a forest go one after another, each always at the same zoom. A tree is a model from a `/props/trees/` folder. These trees throw no shadow, water does not mirror them, the topographic view leaves them out, and the ray-traced effects do not see them. 0: all trees with one limit vanish at one step of the zoom, as in the original game",
+   "group": "Renderer and graphics card"
+  },
+  {
+   "names": [
+    "ren_FarTreesPixels"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "each frame",
+   "text": "With `ren_FarTrees`: how many pixels across the narrowest tree is that is still drawn; larger draws fewer",
    "group": "Renderer and graphics card"
   },
   {
@@ -11674,7 +11998,7 @@
    "default": "—",
    "startup": "",
    "applies": "",
-   "text": "Writes the settings a lobby can set, as FAF's own Lua defines them, and exits (no match): `lobby` the tables of `/lua/ui/lobby/lobbyOptions.lua` (`globalOpts`, `teamOptions`, `AIOpts`), `ai` what `/lua/ui/lobby/aitypes.lua`'s `GetAItypes()` answers, and `map` a map's own options (`--map-options-file <its _options.lua>` on disk, or `--map <scenario>` mounted under `/maps/`). The Lua runs in a state with the engine's Core bindings and FAF's `import` (as `/lua/RuleInit.lua` sets up the rules state); `GetPreference` answers every preference's default (a server has none, so no mod is selected). An option's `default` stays FAF's 1-based index into its values; `tools/cmd/server-host` turns it into the value"
+   "text": "Writes the settings a lobby can set, as FAF's own Lua defines them, and exits (no match): `game_version` FAF's version of the game data, `lobby` the tables of `/lua/ui/lobby/lobbyOptions.lua` (`globalOpts`, `teamOptions`, `AIOpts`), `ai` what `/lua/ui/lobby/aitypes.lua`'s `GetAItypes()` answers, and `map` a map's own options (`--map-options-file <its _options.lua>` on disk, or `--map <scenario>` mounted under `/maps/`). The Lua runs in a state with the engine's Core bindings and FAF's `import` (as `/lua/RuleInit.lua` sets up the rules state); `GetPreference` answers every preference's default (a server has none, so no mod is selected). An option's `default` stays FAF's 1-based index into its values; `tools/cmd/server-host` turns it into the value"
   },
   {
    "names": [

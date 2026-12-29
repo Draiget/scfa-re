@@ -1219,7 +1219,7 @@ namespace
         return kExitBadInput;
       }
     }
-    std::string json = "{";
+    std::string json = "{\"game_version\":" + std::to_string(moho::SCFA_GetGameDataVersion()) + ",";
     const auto moduleTables = [&](const char* const module, std::initializer_list<const char*> names) {
       LuaPlus::LuaObject object = moho::SCR_Import(state, module);
       std::string part = "{";

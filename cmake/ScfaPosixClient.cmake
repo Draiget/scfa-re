@@ -194,9 +194,11 @@ target_include_directories(scfa_ui_art_tests PRIVATE "${PROJECT_SOURCE_DIR}/src"
 target_compile_options(scfa_ui_art_tests PRIVATE "SHELL:-include platform/PlatformDefines.h")
 target_link_libraries(scfa_ui_art_tests PRIVATE scfa_lunasvg scfa_zlib gtest_main)
 add_test(NAME ui_art COMMAND scfa_ui_art_tests)
-# The coarser triangle lists (moho/mesh/MeshAutoLod.h), from the two sources they cover.
+# The coarser triangle lists (moho/mesh/MeshAutoLod.h), from the two sources they cover and what gives way.
 add_executable(scfa_mesh_auto_lod_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/mesh/MeshAutoLodTests.cpp"
-  "${PROJECT_SOURCE_DIR}/src/moho/mesh/MeshAutoLod.cpp" "${PROJECT_SOURCE_DIR}/src/moho/mesh/MeshBatchKey.cpp")
+  "${PROJECT_SOURCE_DIR}/tests/mesh/FarTreeTests.cpp" "${PROJECT_SOURCE_DIR}/src/moho/mesh/FarTreeChoice.cpp"
+  "${PROJECT_SOURCE_DIR}/src/moho/mesh/MeshAutoLod.cpp" "${PROJECT_SOURCE_DIR}/src/moho/mesh/MeshBatchKey.cpp"
+  "${PROJECT_SOURCE_DIR}/src/platform/posix/GiveWay.cpp")
 target_include_directories(scfa_mesh_auto_lod_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_compile_options(scfa_mesh_auto_lod_tests PRIVATE "SHELL:-include platform/PlatformDefines.h")
 target_link_libraries(scfa_mesh_auto_lod_tests PRIVATE scfa_meshoptimizer gtest_main)
@@ -228,6 +230,16 @@ target_compile_definitions(scfa_msdf_cook_tests PRIVATE
   SCFA_MSDF_TEST_FONT="${SCFA_DEPENDENCIES_DIR}/exo2/${SCFA_UI_FONT_TEXT}")
 target_link_libraries(scfa_msdf_cook_tests PRIVATE scfa_freetype scfa_msdfgen scfa_zstd gtest)
 add_test(NAME msdf_font_cook COMMAND scfa_msdf_cook_tests)
+# The font file that the stand-in for GDI takes for a name (platform/posix/GdiOverFreeType.cpp).
+add_executable(scfa_gdi_font_names_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/font/GdiFontNamesTests.cpp"
+  "${PROJECT_SOURCE_DIR}/src/platform/posix/GdiOverFreeType.cpp")
+target_include_directories(scfa_gdi_font_names_tests PRIVATE
+  "${PROJECT_SOURCE_DIR}/src/platform/posix/win32" "${PROJECT_SOURCE_DIR}/src")
+target_compile_options(scfa_gdi_font_names_tests PRIVATE "SHELL:-include platform/PlatformDefines.h")
+target_compile_definitions(scfa_gdi_font_names_tests PRIVATE
+  SCFA_TEST_FONT="${SCFA_DEPENDENCIES_DIR}/exo2/${SCFA_UI_FONT_TEXT}")
+target_link_libraries(scfa_gdi_font_names_tests PRIVATE scfa_freetype gtest_main)
+add_test(NAME gdi_font_names COMMAND scfa_gdi_font_names_tests)
 # The geometry debug view's panel text (moho/render/GeometryDebug.h): pure text.
 add_executable(scfa_geometry_debug_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/render/GeometryDebugTextTests.cpp"
   "${PROJECT_SOURCE_DIR}/src/moho/render/GeometryDebugText.cpp")
@@ -253,6 +265,7 @@ add_executable(scfa_performance_reading_tests EXCLUDE_FROM_ALL
   "${PROJECT_SOURCE_DIR}/tests/render/DisplayedFramesTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/render/PerformanceWordsTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/render/PerformancePlaceTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/render/FrameLimitTests.cpp"
   "${PROJECT_SOURCE_DIR}/src/moho/render/PerformanceReading.cpp"
   "${PROJECT_SOURCE_DIR}/src/moho/render/PerformanceWords.cpp"
   "${PROJECT_SOURCE_DIR}/src/moho/render/PerformanceNetwork.cpp"
@@ -550,6 +563,7 @@ foreach(_src IN LISTS SCFA_EVENT_TABLE_SOURCES)
   set_property(SOURCE "${PROJECT_SOURCE_DIR}/src/${_src}" TARGET_DIRECTORY scfa_client_objs
     APPEND PROPERTY COMPILE_OPTIONS ${_scfa_options})
 endforeach()
+scfa_precompile(scfa_client_objs) # after the options of single sources above
 add_dependencies(scfa_client_objs scfa_client_dxc scfa_client_imaging scfa_ffmpeg_build)
 # The in-game launcher's FAF sign-in and lobby (moho/app/OnlineLauncher.cpp; scfa_online, cmake/ScfaPosix.cmake).
 target_link_libraries(scfa_client_objs PUBLIC scfa_online scfa_update scfa_scripted_mouse_source)
@@ -1067,8 +1081,10 @@ endif()
 # A player's quit arrives in the game (src/platform/sdl/WindowSdl.cpp, issue #881), and a Linux desktop finds the entry of
 # the game's window: SDL's dummy driver, no window.
 add_executable(scfa_quit_queue_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/shell/QuitQueueTests.cpp"
-  "${PROJECT_SOURCE_DIR}/tests/shell/DesktopAppIdTests.cpp" "${PROJECT_SOURCE_DIR}/tests/shell/WindowScriptTests.cpp"
-  "${PROJECT_SOURCE_DIR}/tests/shell/scripted-input/ToolModifierReleaseTests.cpp")
+  "${PROJECT_SOURCE_DIR}/tests/shell/DesktopAppIdTests.cpp" "${PROJECT_SOURCE_DIR}/tests/shell/ShellInputTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/shell/WindowScriptTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/shell/scripted-input/ToolModifierReleaseTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/shell/RelativeMouseReleaseTests.cpp")
 target_include_directories(scfa_quit_queue_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_link_libraries(scfa_quit_queue_tests PRIVATE
   scfa_sim scfa_client_objs scfa_client_dxc scfa_client_imaging scfa_directxtex_linux gtest_main scfa_dummy_mouse_capture)

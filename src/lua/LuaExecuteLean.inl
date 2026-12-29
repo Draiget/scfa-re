@@ -254,26 +254,7 @@ op_GetUpval:
   {
     const int upIndex = LuaGetArgB(i);
     if (upIndex >= static_cast<int>(cl->nupvalues) || cl->upvals[upIndex] == nullptr) {
-      static std::atomic<int> sGetUpvalBudget{0};
-      if (sGetUpvalBudget.fetch_add(1, std::memory_order_relaxed) < 20) {
-        const Proto* const proto = cl->p;
-        const char* const source = (proto != nullptr && proto->source != nullptr) ? proto->source->str : "<no source>";
-        const int line = (proto != nullptr && proto->lineinfo != nullptr && proto->code != nullptr)
-          ? proto->lineinfo[(pc - 1) - proto->code]
-          : -1;
-        char probe[288];
-        sprintf_s(
-          probe,
-          sizeof(probe),
-          "[LUAUPVAL] GETUPVAL bad: cl=%p nups=%d B=%d src=%.150s line=%d\n",
-          static_cast<const void*>(cl),
-          static_cast<int>(cl->nupvalues),
-          upIndex,
-          source,
-          line
-        );
-        ::OutputDebugStringA(probe);
-      }
+      ReportMissingUpvalue(*cl, pc - 1, false);
       ra->tt = LUA_TNIL;
       SCFA_LEAN_NEXT();
     }
@@ -347,27 +328,7 @@ op_SetUpval:
   {
     const int upIndex = LuaGetArgB(i);
     if (upIndex >= static_cast<int>(cl->nupvalues) || cl->upvals[upIndex] == nullptr) {
-      static std::atomic<int> sSetUpvalBudget{0};
-      if (sSetUpvalBudget.fetch_add(1, std::memory_order_relaxed) < 20) {
-        const Proto* const proto = cl->p;
-        const char* const source = (proto != nullptr && proto->source != nullptr) ? proto->source->str : "<no source>";
-        const int line = (proto != nullptr && proto->lineinfo != nullptr && proto->code != nullptr)
-          ? proto->lineinfo[(pc - 1) - proto->code]
-          : -1;
-        char probe[288];
-        sprintf_s(
-          probe,
-          sizeof(probe),
-          "[LUAUPVAL] SETUPVAL bad: cl=%p nups=%d B=%d slot=%p src=%.150s line=%d\n",
-          static_cast<const void*>(cl),
-          static_cast<int>(cl->nupvalues),
-          upIndex,
-          static_cast<const void*>(upIndex < static_cast<int>(cl->nupvalues) ? cl->upvals[upIndex] : nullptr),
-          source,
-          line
-        );
-        ::OutputDebugStringA(probe);
-      }
+      ReportMissingUpvalue(*cl, pc - 1, true);
       SCFA_LEAN_NEXT();
     }
     *cl->upvals[upIndex]->v = *ra;

@@ -45,6 +45,11 @@ namespace
       headless = folder / "bin" / ("headless" + TextOf(program.extension()));
       Save(folder / "bin/init_faf.lua", kInit);
       fs::copy_file(program, headless);
+      for (const fs::directory_entry& beside : fs::directory_iterator(program.parent_path())) {
+        if (TextOf(beside.path().filename()).starts_with("clang_rt.")) { // the DLL of a build with AddressSanitizer
+          fs::copy_file(beside.path(), headless.parent_path() / beside.path().filename());
+        }
+      }
       Configure({});
     }
 

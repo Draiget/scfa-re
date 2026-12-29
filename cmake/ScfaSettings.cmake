@@ -369,7 +369,21 @@ in scfa_played, or say why the pair goes without")
   endforeach()
 endfunction()
 
+function(_scfa_look_at_profiles)
+  scfa_glob_pattern(folder "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/pgo")
+  foreach(name IN LISTS ARGN)
+    if(name MATCHES "^(.*)\\.profdata$")
+      file(GLOB there "${folder}/${CMAKE_MATCH_1}*.profdata") # a compiler's name may stand behind it
+      if(NOT there)
+        _scfa_settings_wrong("fast.cmake" "cmake/pgo has no ${name}. To get it back: git checkout -- cmake/pgo. To go \
+without one, write \"-- <reason>\" in its place")
+      endif()
+    endif()
+  endforeach()
+endfunction()
+
 function(scfa_stored_profile)
+  _scfa_look_at_profiles(${ARGN})
   _scfa_keep_answers(stored-profile ${ARGN})
   _scfa_look_at_answers(stored-profile)
 endfunction()

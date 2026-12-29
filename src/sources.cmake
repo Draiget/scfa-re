@@ -252,6 +252,7 @@ set(SCFA_ENGINE_SOURCES
   moho/misc/FileWaitHandleSet.cpp
   moho/net/Common.cpp
   platform/windows/NetWindows.cpp
+  platform/windows/GiveWayWindows.cpp
   platform/windows/LoaderLiftWindows.cpp
   moho/net/NetConVars.cpp
   moho/net/LagControl.cpp
@@ -803,6 +804,8 @@ set(SCFA_ENGINE_SOURCES
   moho/debug/RDebugNavWaypointsTypeInfo.cpp
   moho/debug/RDebugNavSteering.cpp
   moho/debug/RDebugNavSteeringTypeInfo.cpp
+  moho/mesh/FarTreeChoice.cpp
+  moho/mesh/FarTrees.cpp
   moho/mesh/MeshAutoLod.cpp
   moho/mesh/MeshBatch.cpp
   moho/render/GeometryDebug.cpp
@@ -1047,6 +1050,7 @@ set(SCFA_ENGINE_SOURCES
   moho/render/HdrRenderer.cpp
   moho/render/EffectCover.cpp
   moho/render/EffectCoverPatch.cpp
+  moho/render/GroundSlope.cpp
   moho/render/SmaaRenderer.cpp
   moho/render/SkySim.cpp
   moho/render/EnvPrefilter.cpp
@@ -1057,6 +1061,9 @@ set(SCFA_ENGINE_SOURCES
   moho/render/environment/EnvironmentSpec.cpp
   moho/render/environment/EnvironmentUserLua.cpp
   moho/render/environment/LobbyEnvironment.cpp
+  moho/render/environment/LowGround.cpp
+  moho/render/lightning/Lightning.cpp
+  moho/render/lightning/LightningModel.cpp
   moho/render/WideBloomRenderer.cpp
   moho/render/UiBackdrop.cpp
   moho/render/BoxRenderer.cpp
@@ -1191,7 +1198,9 @@ set(SCFA_ENGINE_SOURCES
   moho/render/GpuPathSettings.cpp
   moho/render/RenderInfo.cpp
   moho/render/LightLayer.cpp
+  moho/render/RayKernels.cpp
   moho/render/RayPoints.cpp
+  moho/render/RayRoofs.cpp
   moho/render/RayScene.cpp
   moho/render/Shadow.cpp
   moho/render/shadow/ShadowEffectPatch.cpp

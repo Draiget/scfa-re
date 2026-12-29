@@ -265,6 +265,8 @@ namespace
           ) {
             entry.mFamily = decoded;
           }
+        } else if (name.name_id == TT_NAME_ID_FULL_NAME) {
+          AddName(entry.mNames, Narrow(DecodeName(name))); // GDI finds a face by it too: "Arial Bold"
         }
       }
       if (face->family_name != nullptr) {

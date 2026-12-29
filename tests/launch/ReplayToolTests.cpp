@@ -716,13 +716,46 @@ namespace
       R"([{"shard": 0, "replays": [{"id": 1}, {"id": 2}, {"id": 3}, {"id": 4}]}]})"
     );
     const JsonNode expected = *scfa::online::ParseJson(
-      R"({"2": {"verdict": "desync", "note": "known"}, "3": {"verdict": "desync", "note": "known"}})"
+      R"({"2": {"verdict": "desync", "beat": "any", "note": "known"}, )"
+      R"("3": {"verdict": "desync", "beat": 50, "note": "known"}})"
     );
     const Report report =
       Judge(plan, {result(1, "desync"), result(1, "pass"), result(2, "desync"), result(3, "crash")}, expected, "Title");
     EXPECT_EQ(report.regressions, (std::vector<long long>{3, 4}))
       << "Another verdict than the expected one, and a replay of which nobody heard:\n"
       << report.text;
+  }
+
+  // The list named only the game once, and any later desync of it passed.
+  TEST_F(
+    ReplayTool,
+    AKnownDesyncHidesNoOther
+  )
+  {
+    const JsonNode plan = *scfa::online::ParseJson(
+      R"({"settings": {"which": "core"}, "unsupported": [], "not_scheduled": [], "shards": []})"
+    );
+    const auto judge = [&](const std::string& entry, const std::string& result) {
+      const std::string listed = "{\"1\": {\"verdict\": \"desync\"" + entry + "}}";
+      return Judge(
+        plan, {*scfa::online::ParseJson(R"({"id": 1, )" + result + "}")}, *scfa::online::ParseJson(listed), "Title"
+      );
+    };
+    const std::string at500 = R"("verdict": "desync", "first_beat": 500, "notes": ["seen"])";
+    EXPECT_TRUE(judge(R"(, "beat": 500)", at500).regressions.empty());
+    EXPECT_TRUE(judge(R"(, "beat": "any")", at500).regressions.empty());
+    const Report other = judge(R"(, "beat": 39100)", at500);
+    EXPECT_EQ(other.regressions, std::vector<long long>{1});
+    EXPECT_TRUE(other.text.contains("the known desync is at beat 39100, this one at 500; seen")) << other.text;
+    EXPECT_EQ(judge(R"(, "beat": 0)", R"("verdict": "desync")").regressions, std::vector<long long>{1});
+    for (const char* const wrong :
+         {"", R"(, "beat": -1)", R"(, "beat": "50")", R"(, "beat": true)", R"(, "beat": 1.5)"}) {
+      EXPECT_THROW((void)judge(wrong, at500), Failure) << wrong;
+    }
+    for (const char* const version : {"3835", "3840", "3841"}) {
+      const fs::path list = fs::path(SCFA_SOURCE_DIR) / "tools/parity-data/expected" / (std::string(version) + ".json");
+      EXPECT_NO_THROW((void)Judge(plan, {}, LoadJson(list), "Title")) << version;
+    }
   }
 
   // ---- The report of a timed run ----

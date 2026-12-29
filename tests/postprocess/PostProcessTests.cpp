@@ -801,11 +801,13 @@ TEST(
 {
   const std::string_view source(moho::kGrassCoverShaderSource);
   for (const std::string_view need :
-       {"Strata.x > 0.5 ? GrassMaterial(xz, colour) : GrassLikeness(colour)",
+       {"Strata.x > 0.5 ? GrassWhite(colour) : GrassLikeness(colour)",
+        "Strata.x > 0.5 ? GrassMaterialUnder(xz, ground, stony, sand, snow) : ground",
         "Strata.x > 0.5 ? GrassMaterial(xz, colour, stony, sand, snowLayer) : GrassLikeness(colour)",
         "if (grass > 1.5) {",
         // white ground counts as snow only where snow can lie: a bright light on a meadow takes no grass away
-        "saturate(known * (1.0 - Layers[2].w * GrassSnowLikeness(colour)))",
+        "saturate(known * (1.0 - white))",
+        "return Layers[2].w * GrassSnowLikeness(colour);",
         // a layer without a texture counts for nothing: the lit colour (a light on the ground) never decides
         "if (grass < 0.0) {",
         "stony += weight * (stones >= 4.0 ? stones - 4.0 : stones);",
@@ -923,6 +925,7 @@ TEST(
     {"GrassDecalMaskCS", "cs_5_0"},
     {"GrassVS", "vs_5_0"},
     {"GrassPS", "ps_5_0"},
+    {"GrassCarpetGroundCS", "cs_5_0"},
     {"GrassCarpetCS", "cs_5_0"},
     {"GrassCarpetVS", "vs_5_0"},
     {"GrassCarpetPS", "ps_5_0"},
