@@ -101,6 +101,8 @@ The changelog is drafted from the commits, so a release needs only a read-throug
 
 For a fast release with no read-through, tick `auto_changelog` as well and skip steps 1 and 2: the notes then use the same entries, made in the run. A nightly's notes list them the same way, since the nightly or release before it. The launcher shows a release's notes in "What's new", with each badge as its word in brackets, so the entries are what players read.
 
+When master has moved on too far since the parity run, release the commit that was tested: make a branch named `release/<tag>` at that commit, commit the changelog there, push it and start the workflow with the hash of that commit as `ref`. The branch only brings the commit to GitHub. Don't push the tag yourself: the workflow makes it, and publishes nothing for a commit that already has one. After publishing, the workflow deletes the branch, as the tag holds the commit from then on; it stays, with a warning, when it holds anything newer than the release. Then cherry-pick the changelog commit to master.
+
 Nightly tags and releases stay until someone deletes them; nothing removes old ones.
 
 ## The version a build shows
