@@ -28,6 +28,7 @@ add_library(scfa_online STATIC
   PortMapping.cpp
   QrCode.cpp
   ReplayRelay.cpp
+  RunningMatch.cpp
   SeatMeeting.cpp
   SimulatingProgram.cpp
   SteamLink.cpp
