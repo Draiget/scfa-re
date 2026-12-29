@@ -2073,6 +2073,7 @@ Strings = {
     ['Diagnostic info'] = 'Diagnostické údaje',
     ['Diplomacy'] = 'Diplomacie',
     ['Direct'] = 'Přímé',
+    ['Direct, no ICE'] = 'Přímo, bez ICE',
     ['Don’t tell me again for this replay'] = 'U tohoto záznamu už neupozorňovat',
     ['Don’t tell me any more'] = 'Už neupozorňovat',
     ['Dropped out'] = 'Vypadl',

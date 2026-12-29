@@ -2070,6 +2070,7 @@ Strings = {
     ['Diagnostic info'] = 'Diagnoseinfos',
     ['Diplomacy'] = 'Diplomatie',
     ['Direct'] = 'Direkt',
+    ['Direct, no ICE'] = 'Direkt, ohne ICE',
     ['Don’t tell me again for this replay'] = 'Für dieses Replay nicht erneut anzeigen',
     ['Don’t tell me any more'] = 'Nicht mehr anzeigen',
     ['Dropped out'] = 'Herausgefallen',

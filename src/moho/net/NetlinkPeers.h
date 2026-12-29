@@ -48,6 +48,8 @@ namespace moho
   {
     // "native" (#274), or empty: this game runs no peer links of its own.
     std::string mode;
+    // The launcher's ICE adapter runs them. With neither there is no ICE: a LAN game, or a game alone.
+    bool adapterLinks = false;
     std::vector<SNetlinkPeerInfo> peers;
     // The latest network log lines (NETLINK: and NET:), oldest first.
     std::vector<std::string> log;

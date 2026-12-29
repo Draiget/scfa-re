@@ -2237,6 +2237,7 @@ Strings = {
     ['Diagnostic info'] = 'Диагностика',
     ['Diplomacy'] = 'Дипломатия',
     ['Direct'] = 'Прямое',
+    ['Direct, no ICE'] = 'Напрямую, без ICE',
     ['Don’t tell me again for this replay'] = 'Больше не показывать для этой записи',
     ['Don’t tell me any more'] = 'Больше не показывать',
     ['Dropped out'] = 'Вылетел',
