@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-29",
   "previous": "2026.12.006",
-  "commit": "b75a8cb7c265e5373eec881d6d18c7017e648d50",
+  "commit": "653ad6f1d7187ae18d3c78c68ea476a1feb67607",
   "areas": [
     {
       "name": "Speed",
@@ -576,6 +576,13 @@
           "pulls": [
             1334
           ]
+        },
+        {
+          "type": "new",
+          "text": "On Android you can now download Forged Alliance's files straight from Steam with your own account, without a computer.",
+          "commits": [
+            "653ad6f1d"
+          ]
         }
       ]
     },
@@ -638,6 +645,13 @@
           "text": "The installer no longer stops with \"HTTP 403\" when GitHub limits your network: it gets the release another way, and if that fails too it says what to do.",
           "commits": [
             "282a5695e"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "If you own Forged Alliance on Steam but don't have it installed, setup can now download it for you, also on Linux and a Mac.",
+          "commits": [
+            "cde8cffa5"
           ]
         }
       ]

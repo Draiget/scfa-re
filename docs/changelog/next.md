@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2026-12-29 · up to [`b75a8cb`](https://github.com/Draiget/scfa-re/commit/b75a8cb7c265e5373eec881d6d18c7017e648d50) · changes since [2026.12.006](2026.12.006.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.006...master)
+On master, in no release yet. Last change 2026-12-29 · up to [`653ad6f`](https://github.com/Draiget/scfa-re/commit/653ad6f1d7187ae18d3c78c68ea476a1feb67607) · changes since [2026.12.006](2026.12.006.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.006...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 13 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 31 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 27
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 15 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 31 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 27
 
 ## Speed
 
@@ -91,6 +91,7 @@ On master, in no release yet. Last change 2026-12-29 · up to [`b75a8cb`](https:
 ## Linux, macOS and Android
 
 - <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> The launcher, the lobby, the options, the in-game windows and the Android app are now available in nine more languages, and the Android app has a language picker. [#1334](https://github.com/Draiget/scfa-re/pull/1334) <a href="https://github.com/Draiget/scfa-re/commit/b020c60ae" title="Commit b020c60"><img src="badges/commit.svg" alt="commit b020c60" height="14" align="absmiddle"></a>
+- <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> On Android you can now download Forged Alliance's files straight from Steam with your own account, without a computer. <a href="https://github.com/Draiget/scfa-re/commit/653ad6f1d" title="Commit 653ad6f"><img src="badges/commit.svg" alt="commit 653ad6f" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Generated maps now show up on Android phones with 16 KB memory pages. <a href="https://github.com/Draiget/scfa-re/commit/71fbd832e" title="Commit 71fbd83"><img src="badges/commit.svg" alt="commit 71fbd83" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> On Linux, the download now has the pictures of the Remastered UI look, so the option changes the interface. [#898](https://github.com/Draiget/scfa-re/pull/898) <a href="https://github.com/Draiget/scfa-re/commit/139e31e23" title="Commit 139e31e"><img src="badges/commit.svg" alt="commit 139e31e" height="14" align="absmiddle"></a>
 
@@ -103,6 +104,7 @@ On master, in no release yet. Last change 2026-12-29 · up to [`b75a8cb`](https:
 ## Other changes
 
 - <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> The Frametime slider is gone; the frame rate limit alone sets the frame rate, following your display by default. <a href="https://github.com/Draiget/scfa-re/commit/1839c7c1a" title="Commit 1839c7c"><img src="badges/commit.svg" alt="commit 1839c7c" height="14" align="absmiddle"></a>
+- <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> If you own Forged Alliance on Steam but don't have it installed, setup can now download it for you, also on Linux and a Mac. <a href="https://github.com/Draiget/scfa-re/commit/cde8cffa5" title="Commit cde8cff"><img src="badges/commit.svg" alt="commit cde8cff" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> On a Mac, the window can no longer be dragged too small, and the mouse lock works on Retina displays. <a href="https://github.com/Draiget/scfa-re/commit/f5f9a1fa0" title="Commit f5f9a1f"><img src="badges/commit.svg" alt="commit f5f9a1f" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> The game's process no longer stays behind now and then after you quit. <a href="https://github.com/Draiget/scfa-re/commit/896a15aab" title="Commit 896a15a"><img src="badges/commit.svg" alt="commit 896a15a" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> The installer no longer stops with "HTTP 403" when GitHub limits your network: it gets the release another way, and if that fails too it says what to do. <a href="https://github.com/Draiget/scfa-re/commit/282a5695e" title="Commit 282a569"><img src="badges/commit.svg" alt="commit 282a569" height="14" align="absmiddle"></a>
