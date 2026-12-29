@@ -152,7 +152,11 @@ READ_TYPES = {
 def body_of(text, name):
     """The body of the function `name` in `text`: the last place the name is followed by arguments and a brace."""
     found = None
-    for match in re.finditer(r"\b%s\s*\(" % re.escape(name), text):
+    # The pattern starts with the name, not with a word boundary, so that the search can jump from one to the next.
+    for match in re.finditer(r"%s\s*\(" % re.escape(name), text):
+        before = text[match.start() - 1 : match.start()]
+        if before.isalnum() or before == "_":
+            continue
         close = close_of(text, match.end() - 1)
         if close < 0:
             continue
