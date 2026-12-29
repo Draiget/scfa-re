@@ -22,7 +22,7 @@ add_executable(scfa_gal_tests EXCLUDE_FROM_ALL
   ShaderCompilerTests.cpp
   ShaderJobQueueTests.cpp
   D3DErrorTests.cpp
-  FrameTimesTests.cpp
+  PassTimesTests.cpp
   GalMathTests.cpp
   BackendHelperTests.cpp
   CopyRegionTests.cpp

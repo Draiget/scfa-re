@@ -1,28 +1,28 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
-#include "scfa/gal/FrameTimes.h"
+#include "scfa/gal/PassTimes.h"
 
 #include <gtest/gtest.h>
 
 namespace
 {
-  using scfa::gal::FrameTimes;
+  using scfa::gal::PassTimes;
 
   TEST(
-    FrameTimes,
+    PassTimes,
     NothingTimedIsNothing
   )
   {
-    FrameTimes times;
+    PassTimes times;
     EXPECT_EQ(times.Middle(), 0.0);
   }
 
   TEST(
-    FrameTimes,
+    PassTimes,
     AFewLongFramesLeaveTheMiddleAlone
   )
   {
-    FrameTimes times;
+    PassTimes times;
     for (std::uint32_t frame = 0U; frame < 60U; ++frame) {
       times.Add(frame, frame % 8U == 0U ? 3.5 : 0.25);
     }
@@ -30,11 +30,11 @@ namespace
   }
 
   TEST(
-    FrameTimes,
+    PassTimes,
     PartsOfOneFrameCountTogether
   )
   {
-    FrameTimes times;
+    PassTimes times;
     for (std::uint32_t frame = 7U; frame < 12U; ++frame) {
       times.Add(frame, 0.5);
       times.Add(frame, 0.0);
@@ -45,23 +45,23 @@ namespace
   }
 
   TEST(
-    FrameTimes,
+    PassTimes,
     OnlyTheLastFramesCount
   )
   {
-    FrameTimes times;
-    for (std::uint32_t frame = 0U; frame < 3U * FrameTimes::kKept; ++frame) {
-      times.Add(frame, frame < 2U * FrameTimes::kKept ? 8.0 : 1.0);
+    PassTimes times;
+    for (std::uint32_t frame = 0U; frame < 3U * PassTimes::kKept; ++frame) {
+      times.Add(frame, frame < 2U * PassTimes::kKept ? 8.0 : 1.0);
     }
     EXPECT_DOUBLE_EQ(times.Middle(), 1.0);
   }
 
   TEST(
-    FrameTimes,
+    PassTimes,
     ClearStartsOverInTheMiddleOfAFrame
   )
   {
-    FrameTimes times;
+    PassTimes times;
     times.Add(3U, 4.0);
     times.Clear();
     EXPECT_EQ(times.Middle(), 0.0);

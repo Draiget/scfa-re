@@ -13,7 +13,7 @@ namespace scfa::gal
    * Added in our engine implementation: what one render pass took of the card in the last frames, for the middle
    * frame. Another program's turn on the card falls into a few frames of a pass: it moves the mean, not the middle.
    */
-  class FrameTimes
+  class PassTimes
   {
   public:
     static constexpr std::uint32_t kKept = 128U;
