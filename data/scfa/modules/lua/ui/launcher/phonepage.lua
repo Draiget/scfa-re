@@ -582,13 +582,13 @@ function Build(launcher, parent, options)
                 end
                 self.apkStatus:SetText(T('Downloading %s: %s', apk.name or 'APK', progress), C.muted)
             elseif apk.state == 'error' then
-                local msg = (apk.error and apk.error ~= '') and T(apk.error) or
+                local msg = (apk.error and apk.error ~= '') and EngineSays(T(apk.error)) or
                     T('Could not download the APK. Please try again later.')
                 self.apkStatus:SetText(msg, C.bad)
             elseif apk.state == 'cancelled' then
                 self.apkStatus:SetText(T('APK download cancelled. Press Retry to continue.'), C.warn)
             elseif self.problem then
-                self.apkStatus:SetText(T(self.problem), C.bad)
+                self.apkStatus:SetText(EngineSays(T(self.problem)), C.bad)
             elseif stopped then
                 self.apkStatus:SetText(StopReason(state.stopped) .. '. ' .. T('Press Retry to share the APK again.'), C.warn)
             elseif state.apkDownloaded then
@@ -622,7 +622,7 @@ function Build(launcher, parent, options)
             self:ResetSpeed()
             local phone = (state.phone and state.phone ~= '') and state.phone or T('the phone')
             if self.problem then
-                self:Say(self.problem, C.bad)
+                self:Say(EngineSays(self.problem), C.bad)
             elseif state.finished then
                 if (state.sent or 0) == 0 then
                     self:Say(T('Transfer to %s complete — all files already up to date.', phone), C.good)

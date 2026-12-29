@@ -10251,7 +10251,7 @@
    "state": "sim",
    "class": "CSlideManipulator",
    "name": "SetGoal",
-   "help": "RotateManipulator:SetGoal(self, degrees)",
+   "help": "CSlideManipulator:SetGoal(goal_x, goal_y, goal_z)",
    "origin": "game",
    "arguments": [
     {
@@ -10272,7 +10272,7 @@
    "state": "sim",
    "class": "CSlideManipulator",
    "name": "SetSpeed",
-   "help": "RotateManipulator:SetSpeed(self, degrees_per_second)",
+   "help": "CSlideManipulator:SetSpeed(speed)",
    "origin": "game",
    "arguments": [
     {
@@ -12246,7 +12246,7 @@
    "state": "sim",
    "class": "Projectile",
    "name": "SetAcceleration",
-   "help": "CSlideManipulator:SetAcceleration(acc)",
+   "help": "Projectile:SetAcceleration(accel)",
    "origin": "game",
    "arguments": [
     {
@@ -21903,6 +21903,49 @@
     }
    ],
    "signature": "notes",
+   "file": "src/moho/app/NetworkTray.cpp"
+  },
+  {
+   "state": "user",
+   "class": null,
+   "name": "ScfaAndroid_SetAppLanguage",
+   "help": "bool, string ScfaAndroid_SetAppLanguage(code) - updates Android's per-app locale to match the game language.",
+   "origin": "scfa-re",
+   "since": "next release",
+   "arguments": [
+    {
+     "name": "code",
+     "type": "string"
+    }
+   ],
+   "returns": [
+    {
+     "type": "bool"
+    },
+    {
+     "type": "string"
+    }
+   ],
+   "signature": "help",
+   "file": "src/moho/app/NetworkTray.cpp"
+  },
+  {
+   "state": "user",
+   "class": null,
+   "name": "ScfaAndroid_StartupLanguage",
+   "help": "string, bool ScfaAndroid_StartupLanguage() - returns Android UI language code and whether setup explicitly overrode it.",
+   "origin": "scfa-re",
+   "since": "next release",
+   "arguments": [],
+   "returns": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "bool"
+    }
+   ],
+   "signature": "help",
    "file": "src/moho/app/NetworkTray.cpp"
   },
   {

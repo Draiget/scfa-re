@@ -119,7 +119,8 @@ add_executable(scfa_netchannel_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tes
   "${PROJECT_SOURCE_DIR}/tests/remote/net/StreamCompressionTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/remote/net/CarryTunnelTests.cpp")
 target_link_libraries(scfa_netchannel_tests PRIVATE scfa_netchannel scfa_monocypher gtest_main)
-add_executable(scfa_gamelink_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/remote/net/GameLinkTests.cpp")
+add_executable(scfa_gamelink_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/remote/net/GameLinkTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/remote/net/MeetingTests.cpp")
 target_link_libraries(scfa_gamelink_tests PRIVATE scfa_netchannel scfa_monocypher gtest_main)
 add_test(NAME remote_netchannel COMMAND scfa_netchannel_tests)
 add_test(NAME remote_gamelink COMMAND scfa_gamelink_tests)
@@ -349,6 +350,11 @@ if(TARGET scfa_mbedtls OR EXISTS "${SCFA_DEPENDENCIES_DIR}/mbedtls/library/ssl_t
   target_include_directories(scfa_online_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
   target_compile_definitions(scfa_online_tests PRIVATE "SCFA_SAMPLES_DIR=\"${PROJECT_SOURCE_DIR}/tests/samples\"")
   target_link_libraries(scfa_online_tests PRIVATE scfa_online scfa_update scfa_mbedtls gtest_main scfa_zlib scfa_zstd)
+  # A hosted game, its server and a joining game without the engine, for tools/meeting-test/run.sh (issue #802).
+  add_executable(scfa_meeting_test EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tools/meeting-test/MeetMain.cpp")
+  target_include_directories(scfa_meeting_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+  target_link_libraries(scfa_meeting_test PRIVATE scfa_online scfa_netchannel)
+  add_dependencies(scfa_online_tests scfa_meeting_test) # so the Linux job sees when it no longer builds
   # The Steam client's library and overlay, as stand-ins the Steam status loads (issue #560, SteamLinkTests.cpp).
   add_library(scfa_fake_steamclient MODULE EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/online/FakeSteamClient.cpp")
   add_library(scfa_fake_steamoverlay MODULE EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/online/FakeSteamOverlay.cpp")

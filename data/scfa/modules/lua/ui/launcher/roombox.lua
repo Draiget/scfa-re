@@ -8,6 +8,7 @@ local Theme = import('/scfa/modules/lua/ui/launcher/theme.lua')
 local Lang = import('/scfa/modules/lua/ui/launcher/lang.lua')
 local Widgets = import('/scfa/modules/lua/ui/launcher/widgets.lua')
 local T = Lang.T
+local EngineSays = Lang.EngineSays
 local C = Theme.Colors
 local Scale = Theme.Scale
 
@@ -34,17 +35,17 @@ end
 --- What the room waits for, with its colour.
 function Said(room, status)
     if room.refusal ~= '' then
-        return T('The room server refused: %s', room.refusal), C.bad
+        return T('The room server refused: %s', EngineSays(room.refusal)), C.bad
     end
     if room.state == 'launching' then
         return T('Our server is starting the game') .. '.', C.accent
     elseif room.state == 'handed' then
         if status.match == 'failed' then
-            return status.matchMessage, C.bad
+            return EngineSays(status.matchMessage), C.bad
         end
         return T('Connecting to the game server') .. '.', C.accent
     elseif room.state ~= 'open' then
-        return room.error ~= '' and T('The room is closed: %s', room.error) or T('The room is closed.'), C.bad
+        return room.error ~= '' and T('The room is closed: %s', EngineSays(room.error)) or T('The room is closed.'), C.bad
     end
     local ready, all = CountReady(room)
     if all < 2 then
@@ -52,7 +53,7 @@ function Said(room, status)
     elseif ready < all then
         return T('The game can start once everyone is ready: %d of %d are.', ready, all), C.muted
     elseif room.waiting ~= '' then
-        return T('Everyone is ready, but the game has no server yet: %s.', room.waiting), C.warn
+        return T('Everyone is ready, but the game has no server yet: %s.', EngineSays(room.waiting)), C.warn
     elseif room.yours then
         return T('Everyone is ready. Start the game.'), C.accent
     end
@@ -214,7 +215,7 @@ function Follow(launcher)
         if room.busy then
             return { text = T('Asking the room server') .. '.', color = C.accent }
         elseif room.refusal ~= '' then
-            return { text = T('The room server refused: %s', room.refusal), color = C.bad }
+            return { text = T('The room server refused: %s', EngineSays(room.refusal)), color = C.bad }
         end
         return nil
     end

@@ -2,18 +2,17 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
-#include <array>
 #include <atomic>
 #include <chrono>
 #include <cstdint>
 #include <expected>
 #include <functional>
 #include <optional>
-#include <span>
 #include <string>
 #include <vector>
 
 #include "online/PortMapping.h"
+#include "remote/net/Stun.h"
 #include "remote/net/UdpSocket.h"
 
 // Added in our engine implementation (issue #802): whether other players can reach a server game the player hosts.
@@ -23,19 +22,7 @@
 
 namespace scfa::online
 {
-  using StunTransactionId = std::array<std::uint8_t, 12>;
-
-  /** A Binding Request with no attributes. */
-  [[nodiscard]] std::vector<std::uint8_t> StunBindingRequest(const StunTransactionId& id);
-
-  struct SStunMapped
-  {
-    std::string host; ///< a.b.c.d, or an IPv6 address without brackets
-    std::uint16_t port = 0;
-  };
-  /** The outside address a Binding Response for `id` reports (XOR-MAPPED-ADDRESS, else MAPPED-ADDRESS). */
-  [[nodiscard]] std::optional<SStunMapped>
-  ParseStunBindingResponse(std::span<const std::uint8_t> datagram, const StunTransactionId& id);
+  using remote::net::SStunMapped;
 
   struct SStunAnswer
   {
@@ -44,7 +31,18 @@ namespace scfa::online
     SStunMapped mapped;
     std::string error; ///< why not, when it didn't answer
   };
-  using StunLookup = std::function<std::expected<remote::net::SEndpoint, std::string>(const std::string& name)>;
+  using FoundAddresses = std::expected<std::vector<remote::net::SEndpoint>, std::string>;
+  using StunLookup = std::function<FoundAddresses(const std::string& name)>;
+  /**
+   * The addresses of every "name:port" in `names`, each looked up on a thread of its own that nobody waits for past
+   * `limit` or once `stop` is set (the system's resolver can block for many seconds); none for one still under way.
+   */
+  [[nodiscard]] std::vector<std::optional<FoundAddresses>> LookUpAll(
+    const std::vector<std::string>& names,
+    std::chrono::milliseconds limit,
+    const std::atomic<bool>* stop = nullptr,
+    const StunLookup& lookup = remote::net::ResolveEndpoints
+  );
   /**
    * Asks every server in `servers` ("name:port") from one IPv4 socket on a free port, resending every half second,
    * until all have answered, `limit` passes or `stop` is set. Blocks. A name that `lookup` hasn't found after half of
@@ -54,7 +52,7 @@ namespace scfa::online
     const std::vector<std::string>& servers,
     std::chrono::milliseconds limit,
     const std::atomic<bool>* stop = nullptr,
-    StunLookup lookup = remote::net::ResolveEndpoint
+    StunLookup lookup = remote::net::ResolveEndpoints
   );
 
   enum class EHostReach
@@ -63,6 +61,7 @@ namespace scfa::online
     Open,    ///< the port is forwarded, or this computer has the outside address
     Closed,  ///< no forward: players can't join unless one is made by hand
     Behind,  ///< forwarded, but another router or the provider's NAT is in front
+    Through, ///< not forwarded, but both games sending at once get most players through
   };
 
   /** Why, for the line the player reads (the launcher words it in the player's language). */
@@ -76,6 +75,7 @@ namespace scfa::online
     NotForwarded,        ///< the router didn't forward it (one made by hand may still be there)
     NotYet,              ///< the router hasn't answered
     MappingOff,          ///< the player turned the game's forward off
+    Meeting,             ///< the network lets nobody in by itself, but players and server can meet (SeatMeeting.h)
   };
 
   struct SHostReach
@@ -87,6 +87,13 @@ namespace scfa::online
     std::string protocol; ///< the router's: "UPnP", "NAT-PMP", "PCP"
     std::string text;     ///< one line for the log, in English
   };
+  /**
+   * The network gives a socket one outside address and port for every destination: at least two STUN servers answered
+   * and saw the same. Only then can a player send to what a STUN server saw.
+   */
+  [[nodiscard]] bool OneOutsideAddress(const std::vector<SStunAnswer>& stun);
+  /** `reach`, said as `Meeting` when nothing lets players in but `OneOutsideAddress` holds. */
+  [[nodiscard]] SHostReach WithMeeting(SHostReach reach, const std::vector<SStunAnswer>& stun);
   /** "host:port", an IPv6 `host` in brackets, as join lines and the master server read it. */
   [[nodiscard]] std::string JoinHostPort(const std::string& host, std::uint16_t port);
   /** The English line for `cause` (the log's; the launcher has its own, translated). */

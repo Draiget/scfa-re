@@ -100,6 +100,7 @@
     <string name="qr_no_camera">No camera available on this device</string>
     <string name="lang_button">EN</string>
     <string name="lang_switch_desc">Switch language</string>
+    <string name="lang_dialog_title">Language</string>
     <string name="verify_files">Verify files</string>
     <string name="verifying_files_heading">Verifying game files</string>
     <string name="verifying">Verifying… %1$d %%</string>

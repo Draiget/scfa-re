@@ -260,7 +260,7 @@ function Open(entries, actions, onClose, gameOver)
     local panel = cover.panel
     local menu = { cover = cover, buttons = {} }
     current = menu
-    local title = Theme.Title(panel, 'Game menu', 18, C.text)
+    local title = Theme.Title(panel, T('Game menu'), 18, C.text)
     LayoutHelpers.AtLeftTopIn(title, panel, 28, 24)
     local before = nil
     for i, entry in entries do
