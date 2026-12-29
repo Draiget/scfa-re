@@ -2229,6 +2229,20 @@ namespace moho
     return shows || !range_ViewCull;
   }
 
+  void RangeRenderer::CoverInView(
+    ScreenCover& cover
+  ) const
+  {
+    if (!mGathered || range_Fill) {
+      cover.AddWholeView();
+      return;
+    }
+    // over the volumes' whole height, which they cover even where their lines don't show
+    RangeFieldRenderer::Get().Field().CoverEdges(
+      cover, sRingTemplateLowerHeight - 1.0f, sRingTemplateUpperHeight + 1.0f
+    );
+  }
+
   void RangeRenderer::RenderInView(
     CWldSession* const worldSession,
     CameraImpl* const camera,

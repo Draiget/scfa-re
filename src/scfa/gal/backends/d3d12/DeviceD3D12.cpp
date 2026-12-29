@@ -34,6 +34,7 @@
 #include "scfa/gal/backends/common/RuntimeInfo.h"
 #include "scfa/gal/backends/d3d11/D3D11VertexLayouts.h"
 #include "scfa/gal/backends/d3d11/EffectSourceD3D11.h"
+#include "scfa/gal/DxgiAdapterInfo.h"
 #include "scfa/gal/backends/dxgi/DxgiFormats.h"
 #include "scfa/gal/CubeRenderTargetContext.hpp"
 #include "scfa/gal/CursorContext.hpp"
@@ -1195,6 +1196,7 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
     out.deviceId = adapter.desc.DeviceId;
     out.dedicatedVideoMemory = adapter.desc.DedicatedVideoMemory;
     out.sharedSystemMemory = adapter.desc.SharedSystemMemory;
+    out.softwareRenderer = IsSoftwareAdapter(adapter.desc.VendorId, adapter.desc.DeviceId, adapter.desc.Flags);
 
     // The user-mode driver version; DXGI reports it for the IDXGIDevice interface.
     LARGE_INTEGER driverVersion{};
@@ -1535,7 +1537,7 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
   void DeviceD3D12::Submit(
     const bool wait
   )
-  {
+  try {
     FlushBarriers();
     const std::uint64_t serial = ++mSubmittedSerial;
     ExecuteRecorded(serial, "command list close");
@@ -1553,6 +1555,11 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
     // frame slot comes round again and its last submission has completed.
     CheckHresult("DeviceD3D12.cpp", __LINE__, mList->Reset(mFrames[mFrameIndex].allocator.Get(), nullptr));
     BindFrameState();
+  } catch (const OutOfMemory& error) {
+    // The list is closed by now: whoever can do without one upload can't draw on, so this is no OutOfMemory to them.
+    throw Error(error);
+  } catch (const std::bad_alloc&) {
+    throw Error("DeviceD3D12.cpp", __LINE__, "out of memory while submitting");
   }
 
   void DeviceD3D12::ExecuteRecorded(
@@ -4113,8 +4120,15 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
     }
 
     std::string key = PipelineKey(inputs);
+    // A draw that has to wait for its pipeline is left out of this frame.
+    const auto leaveOut = [&]() -> ID3D12PipelineState* {
+      mPipelineDeferred = true;
+      NotePipelineMissing(mPipelineWaits, key);
+      return nullptr;
+    };
     auto found = mPipelines.find(key);
     if (found != mPipelines.end()) {
+      NotePipelineBuilt(mPipelineWaits, key, found->second != nullptr, "Direct3D 12");
       mPipelineMemo.Store(inputs, found->second.Get());
       return found->second.Get();
     }
@@ -4128,20 +4142,19 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
       }
       // A draw that can't wait (a thumbnail, a bake) waits for the worker instead of being skipped.
       if (defer && pending->second.wait_for(std::chrono::seconds(0)) != std::future_status::ready) {
-        mPipelineDeferred = true;
-        return nullptr;
+        return leaveOut();
       }
       const PipelineSettleTimer settleTimer; // ren_PipelineSettle: a wait for the worker counts
       ComPtr<ID3D12PipelineState> built = TakeBuiltPipeline(pending->second);
       builds->erase(pending);
+      NotePipelineBuilt(mPipelineWaits, key, built != nullptr, "Direct3D 12");
       return mPipelines.emplace(std::move(key), built).first->second.Get();
     }
     if (defer && mPendingPipelines.size() >= MaxPendingPipelines()) {
       CollectFinishedPipelines(mPendingPipelines, mPipelines); // finished builds free their slots
     }
     if (defer && mPendingPipelines.size() >= MaxPendingPipelines()) {
-      mPipelineDeferred = true;
-      return nullptr; // the workers are busy: asked again next frame
+      return leaveOut(); // the workers are busy: asked again next frame
     }
 
     std::shared_ptr<PipelineJob> job = MakePipelineJob(inputs, pass);
@@ -4149,13 +4162,14 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
       mPipelineList.Add(DescribePipeline(inputs, pass));
     }
     if (defer) {
-      mPendingPipelines.emplace(std::move(key), BuildInBackground(std::move(job)));
-      mPipelineDeferred = true;
-      return nullptr;
+      mPendingPipelines.emplace(key, BuildInBackground(std::move(job)));
+      return leaveOut();
     }
     const PipelineSettleTimer settleTimer; // ren_PipelineSettle: an in-place build counts
     // A failure is cached too, so a broken pass costs one attempt.
-    return mPipelines.emplace(std::move(key), BuildPipeline(*job)).first->second.Get();
+    Microsoft::WRL::ComPtr<ID3D12PipelineState> pipeline = BuildPipeline(*job);
+    NotePipelineBuilt(mPipelineWaits, key, pipeline != nullptr, "Direct3D 12");
+    return mPipelines.emplace(std::move(key), std::move(pipeline)).first->second.Get();
   }
 
   struct DeviceD3D12::PipelineJob

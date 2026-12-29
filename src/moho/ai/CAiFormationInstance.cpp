@@ -1891,7 +1891,16 @@ namespace moho
   }
 
 #if SCFA_ARCH_64BIT
-  static_assert(sizeof(CAiFormationInstance) <= SimBlockLane::kBlockBytes);
+  namespace
+  {
+    /// Memory of freed formations, for the next ones only: a unit can still point to one (`SInfoCache`) and then reads
+    /// its number, which is 0 once it is freed.
+    struct SFormationMemory
+    {
+      std::mutex mLock;
+      std::vector<void*> mFree;
+    } sFormationMemory;
+  } // namespace
 #endif
 
   void* CAiFormationInstance::operator new(
@@ -1910,30 +1919,44 @@ namespace moho
   ) noexcept
   {
 #if SCFA_ARCH_64BIT
-    if (size == sizeof(CAiFormationInstance)) {
-      return SimBlockLane::Allocate();
+    void* block = nullptr;
+    {
+      const std::scoped_lock lock(sFormationMemory.mLock);
+      if (!sFormationMemory.mFree.empty()) {
+        block = sFormationMemory.mFree.back();
+        sFormationMemory.mFree.pop_back();
+      }
     }
-#endif
+    if (block == nullptr) {
+      block = SimBlockLane::AllocateObject(size);
+    }
+    if (block != nullptr) {
+      SimBlockLane::SetNumber(block, SimBlockLane::Take());
+    }
+    return block;
+#else
     return ::operator new(size, std::nothrow);
+#endif
   }
 
   void CAiFormationInstance::operator delete(
     void* const block,
-    const std::size_t size
+    const std::size_t
   ) noexcept
   {
     if (block == nullptr) {
       return;
     }
 #if SCFA_ARCH_64BIT
-    if (size == sizeof(CAiFormationInstance)) {
-      SimBlockLane::Free(block);
-      return;
-    }
+    SimBlockLane::Return(SimBlockLane::NumberOf(block));
+    SimBlockLane::SetNumber(block, SimBlockLane::kNone);
+    const std::scoped_lock lock(sFormationMemory.mLock);
+    try {
+      sFormationMemory.mFree.push_back(block);
+    } catch (...) {} // kept for good
 #else
-    (void)size;
-#endif
     ::operator delete(block);
+#endif
   }
 
   void CAiFormationInstance::operator delete(
@@ -2008,6 +2031,10 @@ namespace moho
       std::uint64_t saved = 0;
       archive->ReadUInt64(&saved);
       SIM_NoteKeyframeBlock(saved, this);
+#if SCFA_ARCH_64BIT
+      SimBlockLane::SetNumber(this, saved);
+      SimBlockLane::NoteUsed(saved);
+#endif
     }
   }
 
@@ -2035,7 +2062,11 @@ namespace moho
     // Added in our engine implementation (replay keyframes): see
     // SIM_NoteKeyframeBlock.
     if (gSimExactArchive.load(std::memory_order_relaxed)) {
+#if SCFA_ARCH_64BIT
+      archive->WriteUInt64(SimBlockLane::NumberOf(this));
+#else
       archive->WriteUInt64(reinterpret_cast<std::uintptr_t>(this));
+#endif
     }
   }
 
@@ -2106,10 +2137,6 @@ namespace moho
     UpdateFormation();
   }
 
-  /**
-   * Returns `nullptr` when the allocation itself fails; the caller (`CFormation::Finalize`) never observes a null
-   * return in practice, since it only calls this once `mBestFormation >= 0`.
-   */
   CFormationInstance* CFormationInstance::Create(
     RRuleGameRules* const rules,
     LuaPlus::LuaState* const state,
@@ -2119,11 +2146,7 @@ namespace moho
     const moho::math::Quaternionf& orientation
   )
   {
-    void* const storage = ::operator new(sizeof(CFormationInstance), std::nothrow);
-    if (storage == nullptr) {
-      return nullptr;
-    }
-
+    void* const storage = ::operator new(sizeof(CFormationInstance));
     return new (storage)
       CFormationInstance(rules, EUnitCommandType::UNITCOMMAND_None, state, units, name, coords, orientation);
   }
@@ -2854,6 +2877,11 @@ namespace moho
    */
   void CFormationInstance::UpdateFormation()
   {
+    // Added in our engine implementation: air and other units each keep the spacing of their own largest unit, worked
+    // out anew each time, so one large aircraft doesn't spread out the tanks ordered with it.
+    const bool sizePerLayer = SCFA_IsSimFixActive(EScfaSimFix::UnitRuleFixes);
+    std::array<std::int32_t, kFormationLayerCount> layerMaxSize{};
+
     scfa::fastvector_n<WeakPtr<IUnit>, 4> units{};
     float forwardXSum = 0.0f;
     float forwardZSum = 0.0f;
@@ -2892,6 +2920,10 @@ namespace moho
         footprintSize = (sizeX > sizeZ) ? sizeX : sizeZ;
       }
       mMaxSize = std::max(mMaxSize, footprintSize);
+      if (sizePerLayer) {
+        std::int32_t& layerSize = layerMaxSize[static_cast<std::size_t>(GetLayer(unit))];
+        layerSize = std::max(layerSize, footprintSize);
+      }
     }
 
     if (units.empty()) {
@@ -2914,7 +2946,13 @@ namespace moho
 #if SCFA_ARCH_64BIT
       InvalidateMemberIndex();
 #endif
+      if (sizePerLayer) {
+        mMaxSize = layerMaxSize[static_cast<std::size_t>(layer)];
+      }
       Setup(units, layer);
+    }
+    if (sizePerLayer) {
+      mMaxSize = *std::ranges::max_element(layerMaxSize);
     }
 
     if (CommandIsForm()) {

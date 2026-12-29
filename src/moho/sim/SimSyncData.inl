@@ -708,31 +708,29 @@ void moho::SIM_PrepareLuaState(
   RRuleGameRules* const rules
 )
 {
-  if (rules == nullptr || !sim_PrepareLuaStateEarly) {
+  // Issue #720: the one slot isn't shared between the embedded player's load and the window's; its sim builds its own.
+  if (rules == nullptr || !sim_PrepareLuaStateEarly || SIM_EmbeddedRuns()) {
     return;
   }
-#if SCFA_ARCH_64BIT
-  // The list is empty until a sim frees a formation or projectile; one a previous game in this
-  // process left has the state built on the sim thread, as before.
-  if (!SimBlockLane::FreeBlocks().empty()) {
-    return;
-  }
-#endif
-
   PreparedSimLuaState& prepared = Prepared();
   const std::lock_guard<std::mutex> guard(prepared.lock);
   DiscardPreparedLocked(prepared);
   prepared.rules = rules;
-  prepared.builder = std::thread([rules, &prepared] {
-    // The precision the sim thread builds it under.
-    platform::SetX87PrecisionControl(_PC_24);
-    scfa::SetThreadName(0xFFFFFFFFu, "Sim Lua prep");
-    try {
-      prepared.state = BuildSimLuaState(rules);
-    } catch (const std::exception& error) {
-      scfa::Warnf("Preparing the sim's Lua state failed, the sim builds its own: %s", error.what());
-    }
-  });
+  try {
+    prepared.builder = std::thread([rules, &prepared] {
+      // The precision the sim thread builds it under.
+      platform::SetX87PrecisionControl(_PC_24);
+      scfa::SetThreadName(0xFFFFFFFFu, "Sim Lua prep");
+      try {
+        prepared.state = BuildSimLuaState(rules);
+      } catch (const std::exception& error) {
+        scfa::Warnf("Preparing the sim's Lua state failed, the sim builds its own: %s", error.what());
+      }
+    });
+  } catch (const std::system_error& error) {
+    prepared.rules = nullptr;
+    scfa::Warnf("No thread to prepare the sim's Lua state, the sim builds its own: %s", error.what());
+  }
 }
 
 void moho::SIM_FinishPreparingLuaState()
@@ -796,6 +794,12 @@ Sim::Sim(
   , mSyncArmy(-1)
   , mDidSync(false)
 {
+#if SCFA_ARCH_64BIT
+  // Every game starts with an empty list, whatever this process played before. A keyframe being loaded has set it.
+  if (!gSimKeyframeRestoring.load()) {
+    SimBlockLane::SetFreeNumbers({});
+  }
+#endif
   mSyncReserveUnused = 0;
   mSyncSizes = SSyncSizes{};
   mContext.Reset();

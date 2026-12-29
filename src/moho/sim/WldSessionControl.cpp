@@ -19,10 +19,13 @@
 #include "moho/render/SkyDome.h"
 #include "moho/resource/ResourceManager.h"
 #include "moho/sim/CWldSessionLoaderImpl.h"
+#include "moho/sim/EmbeddedSim.h"
 #include "moho/sim/SimDriver.h"
 #include "moho/sim/CWldMap.h"
 #include "moho/misc/StartupHelpers.h"
 #include "moho/sim/STIMap.h"
+#include "moho/ui/UiGameEvents.h"
+#include "scfa/core/utils/Logging.h"
 #include "scfa/gal/PipelineDefer.h"
 
 namespace moho
@@ -478,7 +481,8 @@ namespace moho
       // Added in our engine implementation: fix the FAF game version - and with
       // it the engine patches the sim applies - before the replay sink records
       // it and before the driver creates the sim.
-      if (!simStartedEarly) {
+      // Issue #720: an embedded player already set it for this game, and its sim reads it.
+      if (!simStartedEarly && !SIM_EmbeddedRuns()) {
         SCFA_BeginSession(sessionInfo->mIsReplay, moho::SCFA_SessionScenarioText(*sessionInfo));
       }
 
@@ -832,7 +836,8 @@ namespace moho
     {
       const auto now = std::chrono::steady_clock::now();
       const double waited = sGraphicsWaitSince ? std::chrono::duration<double>(now - *sGraphicsWaitSince).count() : 0.0;
-      if (building && waited < wld_GraphicsWait) {
+      scfa::gal::gPipelineListAwaited = building && waited < wld_GraphicsWait;
+      if (scfa::gal::gPipelineListAwaited) {
         sGraphicsWaitSince = sGraphicsWaitSince.value_or(now);
         return true;
       }
@@ -911,11 +916,9 @@ namespace moho
         try {
           wldUIProvider->CreateGameInterface(gPendingWldSessionInfo != nullptr && gPendingWldSessionInfo->mIsReplay);
         } catch (const std::exception& ex) {
-          char probe[512];
-          sprintf_s(probe, "[INITDIAG] CreateGameInterface THREW std::exception: %.400s\n", ex.what());
-          ::OutputDebugStringA(probe);
+          scfa::Warnf("The game's interface couldn't be built, so parts of it are missing: %s", ex.what());
         } catch (...) {
-          ::OutputDebugStringA("[INITDIAG] CreateGameInterface THREW non-std exception\n");
+          scfa::Warnf("The game's interface couldn't be built, so parts of it are missing: an error without a text");
         }
       }
 
@@ -1254,6 +1257,10 @@ namespace moho
 
   void WLD_Teardown()
   {
+    // Added in our engine implementation: the scripts hear of it while the whole game still stands.
+    if (gActiveWldSession != nullptr) {
+      UI_GameClosing(gActiveWldSession->mState);
+    }
     DropEarlySim();      // Added in our engine implementation (wld_StartSimEarly): a load given up before its session
     REPLAY_OnTeardown(); // Added in our engine implementation (replay timeline)
     sReplaySimSwap = EReplaySimSwap::None;
@@ -1301,11 +1308,7 @@ namespace moho
     SWldSessionInfo& sessionInfo
   )
   {
-    void* const sessionStorage = ::operator new(sizeof(CWldSession), std::nothrow);
-    if (sessionStorage == nullptr) {
-      gActiveWldSession = nullptr;
-      return nullptr;
-    }
+    void* const sessionStorage = ::operator new(sizeof(CWldSession));
 
     CWldSession* session = nullptr;
     try {
@@ -1332,6 +1335,12 @@ namespace moho
     if (gStopBackgroundSim != nullptr) {
       gStopBackgroundSim();
     }
+#if SCFA_SERVER_MODE
+    // Issue #720: only the game's own window, which joins it as a server, plays beside an embedded player.
+    if (gStopEmbeddedSim != nullptr && !scfa::remote::client::HasServerLaunch()) {
+      gStopEmbeddedSim();
+    }
+#endif
     gPendingWldSessionInfo = sessionInfo;
     gWldFrameAction = EWldFrameAction::Preload;
   }

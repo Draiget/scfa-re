@@ -81,8 +81,8 @@ namespace moho
      */
     ~Projectile() override;
 
-    // Projectiles share their blocks with formations, whose addresses are sim state (see SimBlockLane). x64 takes them
-    // from SimBlockLane; x86 from the engine allocator's 896-byte class.
+    // On x64 a projectile takes a number from the list formations take theirs from (see SimBlockLane); x86 takes its
+    // memory from the engine allocator's 896-byte class, which formations use too.
     [[nodiscard]] static void* operator new(std::size_t size);
     [[nodiscard]] static void* operator new(
       std::size_t,
@@ -123,6 +123,9 @@ namespace moho
      * animation, relinks into the Sim coord tail, integrates velocity (ballistic or homing via UpdateTracking).
      */
     int MotionTick() override;
+
+    /** Added in our engine implementation: whether what this projectile hit last tick is gone or no longer collides. */
+    [[nodiscard]] bool HitTargetIsGone();
 
     /**
      * Impact/detonation handler: fires the `OnImpact` script, updates launcher army shots-hit/missed realtime stats,
@@ -219,7 +222,6 @@ namespace moho
     EImpactType mImpactType;
     bool mIsChildProjectile;
   };
-
 
   /**
    * Allocates one projectile and forwards launch parameters into the

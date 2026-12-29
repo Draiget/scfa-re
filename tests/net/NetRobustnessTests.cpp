@@ -2126,6 +2126,29 @@ namespace
     }));
     EXPECT_EQ(gScfaSessionSimFixes, 0u);
 
+    // What a launch needs and this build doesn't have: headless refuses such a recording (issue #1173).
+    EXPECT_EQ(SCFA_MissingSimFixes(""), "");
+    EXPECT_EQ(SCFA_MissingSimFixes(scenarioText([](auto&) {})), "");
+    EXPECT_EQ(
+      SCFA_MissingSimFixes(scenarioText([](auto& o) {
+      o.SetString(kScfaSimFixesOption, "ShieldRepair,FutureFix,InstantAssist,Bogus");
+    })),
+      "FutureFix,Bogus"
+    );
+    const char* const flowField = SCFA_FlowFieldBuilt() ? "" : "FlowFieldPathing";
+    EXPECT_EQ(
+      SCFA_MissingSimFixes(scenarioText([](auto& o) {
+      o.SetBoolean(kScfaFlowFieldOption, true);
+    })),
+      flowField
+    );
+    EXPECT_EQ(
+      SCFA_MissingSimFixes(scenarioText([](auto& o) {
+      o.SetString(kScfaSimFixesOption, "FlowFieldPathing");
+    })),
+      flowField
+    );
+
     // A new game records what it plays with: its version's fixes and its options' own; a session that loads that
     // launch again (a save, a rejoin) plays with the record, whatever this client's version is by then.
     CON_Execute("sim_FafGameVersion 3840");
@@ -2139,8 +2162,16 @@ namespace
     EXPECT_EQ(
       recorded,
       "AimLeadOncePerTick,TargetPointCollisionCentre,ProjectileImpactBelowZero,RefuelUndockAboveMaxHealth,ShieldRepair,"
-      "InstantAssist,SiloLoadsWhilePaused"
+      "InstantAssist,SiloLoadsWhilePaused,UnitRuleFixes,OrderChecks"
     );
+    // A lobby leaves out the fix that a player's build doesn't have, and only that one.
+    std::string withoutUnitRules;
+    (void)scenarioText([&withoutUnitRules, &bit](auto& o) {
+      SCFA_RecordSimFixes(o, bit(EScfaSimFix::UnitRuleFixes));
+      withoutUnitRules = o[kScfaSimFixesOption].GetString();
+    });
+    EXPECT_EQ(withoutUnitRules.find("UnitRuleFixes"), std::string::npos);
+    EXPECT_NE(withoutUnitRules.find("SiloLoadsWhilePaused"), std::string::npos);
     SCFA_BeginSession(false, launch);
     EXPECT_EQ(SCFA_SimFixNames(gScfaSessionSimFixes), recorded);
 

@@ -2,6 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "moho/effects/rendering/CEfxTrailEmitter.h"
 #include "platform/Interlocked.h"
+#include "platform/NanSign.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -412,7 +413,7 @@ namespace moho
     trail.mLifetime = bp->TrailLength;
 
     const float life = mLife;
-    trail.mEmitterAge = -life;
+    trail.mEmitterAge = platform::Minus(life);
     trail.mSize = bp->StartSize;
     trail.mTypeTag = "TPolyTrail";
     trail.mBlendMode = bp->BlendMode;
@@ -443,7 +444,7 @@ namespace moho
    */
   void CEfxTrailEmitter::OnTick()
   {
-    if (EFFECT_LifetimeOnly() || !EFFECT_DrawnAt(mFidelities)) {
+    if (EFFECT_LifetimeOnly(mManager) || !EFFECT_DrawnAt(mFidelities)) {
       if (!ProcessLifetime()) {
         ++mTrailLength; // what `CalculateVisible` does for a trail no camera sees
       }

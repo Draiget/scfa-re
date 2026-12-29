@@ -79,15 +79,26 @@ namespace
           if path == '/lua/ui/help/tooltips.lua' then
             return tooltipModule
           end
+          if path == '/scfa/modules/lua/ui/language.lua' then
+            return { InMatch = function() return inMatch end, NeedsRestart = function() return inMatch end }
+          end
           return {}
         end
         -- FAF's tooltip table, with one entry FAF wrote itself.
         tooltipModule = { Tooltips = { options_vsync = { title = 'Vsync', description = "FAF's own text" } } }
         -- What the hook takes from FAF's optionslogic.lua.
         optionItemMap = {}
-        function GetOptionsData() return {} end
+        function GetOptionsData() return fafOptions or {} end
         function SetValue() end
         function SetCustomData() end
+        -- FAF's Defaults, down to what it saves.
+        function ResetToDefaults()
+          if resetBroken then error('reset failed') end
+          saved = {}
+          for _, tab in GetOptionsData() do
+            for _, item in tab.items do saved[item.key] = item.default end
+          end
+        end
         function Item(key, extra)
           local item = extra or {}
           item.key = key
@@ -291,6 +302,27 @@ namespace
     EXPECT_EQ(Str("return HeaderOf('lighting')"), "Lighting");
   }
 
+  // A player who can't read the game's language finds the way back: the row says "Language" in every one of them.
+  TEST_F(
+    LuaOptionsAdvanced,
+    TheLanguageRowSaysLanguageInEveryLanguage
+  )
+  {
+    Run(R"(
+      row = Item('selectedlanguage')
+      row.title = '<LOC OPTIONS_0125>Language'
+      data = { gameplay = { items = { row } } }
+      shown = 'Sprache'
+      function LOC(text) return shown end
+      ScfaTranslateRows(data)
+    )");
+    EXPECT_EQ(Str("return row.title"), "Language / Sprache");
+    Run("shown = 'Język' ScfaTranslateRows(data) ScfaTranslateRows(data)"); // listed again, in another language
+    EXPECT_EQ(Str("return row.title"), "Language / Język");
+    Run("shown = 'Language' ScfaTranslateRows(data)");
+    EXPECT_EQ(Str("return row.title"), "<LOC OPTIONS_0125>Language");
+  }
+
   // FAF's options screen shows a row's help only from its tooltip table: a row without an entry there gets one that
   // reads the help in the player's language when it is shown, else the row's own tip. FAF's entries stay.
   TEST_F(
@@ -301,7 +333,8 @@ namespace
     Run(
       "data = { video = { items = { Item('vsync', { tip = 'engine tip' }), Item('hdr', { tip = 'English tip' }),"
       " Item('render_scale_fps'), Item('plain_row') } },"
-      " gameplay = { items = { Item('factory_preorders', { tip = 'Factory tip' }) } } }"
+      " gameplay = { items = { Item('factory_preorders', { tip = 'Factory tip' }),"
+      " Item('custom_tip_row', { tip = 'Custom tip' }) } } }"
       " __language = 'us' ScfaTranslateRows(data) tips = tooltipModule.Tooltips"
     );
     EXPECT_EQ(Str("return tips.options_vsync.description"), "FAF's own text");
@@ -309,6 +342,7 @@ namespace
     EXPECT_EQ(Str("return tips.options_hdr.title"), "hdr");
     EXPECT_EQ(Str("return tips.options_hdr.description"), "English tip");
     EXPECT_EQ(Str("return tips.options_factory_preorders.description"), "Factory tip");
+    EXPECT_EQ(Str("return tips.options_custom_tip_row.description"), "Custom tip");
     // a row with help in the help module only
     EXPECT_EQ(Str("return tips.options_render_scale_fps.description"), Str("return help.Help('render_scale_fps')"));
     EXPECT_NE(Str("return tips.options_render_scale_fps.description"), "");
@@ -318,7 +352,10 @@ namespace
     EXPECT_EQ(Str("return tips.options_hdr.description"), Str("return help.Translated('hdr')"));
     EXPECT_NE(Str("return tips.options_hdr.description"), "English tip");
     EXPECT_EQ(Str("return tips.options_hdr.title"), Str("return help.Title('hdr')"));
-    EXPECT_EQ(Str("return tips.options_factory_preorders.description"), "Factory tip"); // no French text: its tip
+    EXPECT_EQ(
+      Str("return tips.options_factory_preorders.description"), Str("return help.Translated('factory_preorders')")
+    );
+    EXPECT_EQ(Str("return tips.options_custom_tip_row.description"), "Custom tip"); // no French text: its tip
     EXPECT_EQ(Str("return tips.options_vsync.description"), "FAF's own text");
   }
 
@@ -338,6 +375,10 @@ namespace
       Bool("return string.find(Tooltips.options_display_monitor.description, 'full screen', 1, true) ~= nil")
     );
     EXPECT_EQ(Str("return Tooltips.options_windowed_menu.title"), "Windowed Menu & Lobby");
+    EXPECT_EQ(
+      Str("return Tooltips.options_replay_keyframe_budget.title"),
+      "<LOC OPTIONS_REPLAY_KEYFRAME_BUDGET_TITLE>Replay keyframe cache (MB)"
+    );
     Run("english = Tooltips.options_splat_budget_tier.description __language = 'de'");
     EXPECT_EQ(Str("return Tooltips.options_display_monitor.title"), "Bildschirm");
     EXPECT_EQ(
@@ -349,9 +390,9 @@ namespace
       Bool("local text = Tooltips.options_splat_budget_tier.description return text ~= '' and text ~= english")
     );
     EXPECT_EQ(
-      Str("return Tooltips.options_replay_keyframe_budget.title"),
-      "<LOC OPTIONS_REPLAY_KEYFRAME_BUDGET_TITLE>Replay keyframe cache (MB)"
+      Str("return Tooltips.options_replay_keyframe_budget.title"), Str("return help.Title('replay_keyframe_budget')")
     );
+    EXPECT_EQ(Str("return Tooltips.options_secondary_adapter.title"), "<LOC OPTIONS_0147>Secondary Adapter");
     // without the help module: the entry's own text
     Run("helpBroken = true");
     EXPECT_EQ(Str("return Tooltips.options_display_monitor.title"), "Display");
@@ -431,6 +472,7 @@ namespace
       "render_scale_fast",
       "texture_anisotropy",
       "ground_relief",
+      "far_trees",
       "splat_budget_tier",
       "modern_lighting",
       "hdr",
@@ -465,6 +507,7 @@ namespace
       "grass_tufts",
       "weather",
       "day_night",
+      "lobby_look",
       "fxaa_on",
       "taa",
       "sharpen_level",
@@ -472,6 +515,7 @@ namespace
       "water_sim",
       "water_sim_foam",
       "water_sim_wakes",
+      "water_particle_wakes",
       "windowed_menu",
     };
     for (const char* language : {"ru", "de", "fr", "pl", "es", "it", "cz", "cn", "tw", "ko", "kk"}) {
@@ -567,6 +611,26 @@ namespace
     for (const char* language : {"ru", "de", "fr", "pl", "es", "it", "cz", "cn", "tw", "ko", "kk"}) {
       Run(std::string("__language = '") + language + "'");
       EXPECT_TRUE(Bool("local text = help.Help('queue_over_dying') return text ~= '' and text ~= english")) << language;
+    }
+  }
+
+  // Options > Gameplay > Faster Unit Response: help and a title in every shipped language.
+  TEST_F(
+    LuaOptionsAdvanced,
+    TheFasterUnitResponseRowHasHelpAndATitleInEveryShippedLanguage
+  )
+  {
+    Run("__language = 'us' english = help.Help('client_predict')");
+    EXPECT_EQ(
+      Str("return english"),
+      "In games on a game server, your units usually start acting on an order on your screen before the server has "
+      "answered (client prediction). Off: your units are shown exactly where the server has them, and act on an order "
+      "about 0.6 to 1 second after the click, depending on your ping. The game itself is the same either way."
+    );
+    for (const char* language : {"ru", "de", "fr", "pl", "es", "it", "cz", "cn", "tw", "ko", "kk"}) {
+      Run(std::string("__language = '") + language + "'");
+      EXPECT_TRUE(Bool("local text = help.Help('client_predict') return text ~= '' and text ~= english")) << language;
+      EXPECT_TRUE(Bool("return (help.Title('client_predict') or '') ~= ''")) << language;
     }
   }
 
@@ -961,5 +1025,43 @@ namespace
     Run("options = {}");
     RunHookBlock();
     EXPECT_EQ(Num("return table.getn(commands)"), 0.0);
+  }
+
+  TEST_F(
+    LuaOptionsAdvanced,
+    DefaultsInAMatchLeaveTheOptionsThatNeedARestart
+  )
+  {
+    Run(R"(
+      items = { Item('graphics_api', { restart = true, default = 'auto' }), Item('vsync', { default = 1 }) }
+      function GetOptionsData() return { video = { items = items } } end
+      function GetCurrent() return { graphics_api = 'vulkan', vsync = 0 } end
+    )");
+    Run("inMatch = true ResetToDefaults()");
+    EXPECT_TRUE(Bool("return saved.graphics_api == 'vulkan' and saved.vsync == 1"));
+    EXPECT_EQ(Str("return items[1].default"), "auto");
+    Run("resetBroken = true");
+    EXPECT_FALSE(Bool("return (pcall(ResetToDefaults))"));
+    EXPECT_EQ(Str("return items[1].default"), "auto");
+    Run("inMatch, resetBroken = false, false ResetToDefaults()");
+    EXPECT_TRUE(Bool("return saved.graphics_api == 'auto' and saved.vsync == 1"));
+  }
+
+  // The language's default is its value now, set each time the options are listed: a saved language that is not
+  // installed reads as 'us', and Defaults in a match must not save that.
+  TEST_F(
+    LuaOptionsAdvanced,
+    DefaultsInAMatchLeaveALanguageThatIsNotInstalled
+  )
+  {
+    Run(R"(
+      __language = 'us'
+      fafOptions = { ui = { items = { Item('selectedlanguage', { default = 'us' }) } } }
+      function GetCurrent() return { selectedlanguage = 'xx' } end
+    )");
+    Run("inMatch = true ResetToDefaults()");
+    EXPECT_EQ(Str("return saved.selectedlanguage"), "xx");
+    Run("inMatch = false ResetToDefaults()");
+    EXPECT_EQ(Str("return saved.selectedlanguage"), "us");
   }
 } // namespace

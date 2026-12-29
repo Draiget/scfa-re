@@ -27,6 +27,7 @@
 #include "moho/script/CScriptEvent.h"
 #include "moho/entity/Entity.h"
 #include "moho/sim/CArmyImpl.h"
+#include "moho/sim/FafGameVersion.h"
 #include "moho/sim/ReconBlip.h"
 #include "moho/sim/RRuleGameRules.h"
 #include "moho/sim/CSimConCommand.h"
@@ -501,10 +502,8 @@ UnitWeapon* CAiAttackerImpl::CreateWeapon(
   auto* const view = this;
   const int weaponIndex = static_cast<int>(view->mWeapons.size());
 
-  UnitWeapon* weapon = static_cast<UnitWeapon*>(SCFA_PART_SLAB_RAW_NEW(UnitWeapon, std::nothrow));
-  if (weapon != nullptr) {
-    weapon = new (weapon) UnitWeapon(this, weaponBlueprint, weaponIndex);
-  }
+  UnitWeapon* weapon = static_cast<UnitWeapon*>(SCFA_PART_SLAB_RAW_NEW(UnitWeapon));
+  weapon = new (weapon) UnitWeapon(this, weaponBlueprint, weaponIndex);
 
   view->mWeapons.push_back(weapon);
 #if SCFA_ARCH_64BIT
@@ -918,8 +917,12 @@ Entity* CAiAttackerImpl::FindBestEnemy(
       if (bestCategory > closestSeenCategory) {
         shouldSetBest = true;
       } else if (currentTarget != nullptr) {
+        // Added in our engine implementation: a target the weapon can hit now comes before the current one out of
+        // range.
+        const bool hitsNow = SCFA_IsSimFixActive(EScfaSimFix::BalanceFixes) &&
+          solutionStatus == ESolutionStatus::TRS_Available && bestSolution != ESolutionStatus::TRS_Available;
         const bool shouldSkip =
-          currentTarget == bestEntity || (!(bestDistance > usedDistance) && currentTarget != candidate);
+          !hitsNow && (currentTarget == bestEntity || (!(bestDistance > usedDistance) && currentTarget != candidate));
         shouldSetBest = !shouldSkip;
       } else {
         shouldSetBest = bestDistance > usedDistance;
@@ -1407,6 +1410,18 @@ void CAiAttackerImpl::Stop()
   stopTarget.targetIsMobile = false;
   SetDesiredTarget(&stopTarget);
   stopTarget.targetEntity.UnlinkFromOwnerChain();
+}
+
+/**
+ * Added in our engine implementation: every weapon of the unit lets go of its target.
+ */
+void CAiAttackerImpl::DropWeaponTargets()
+{
+  for (int index = 0; index < GetWeaponCount(); ++index) {
+    CAiTarget noTarget{};
+    noTarget.targetPoint = -1;
+    GetWeapon(index)->SetTarget(&noTarget);
+  }
 }
 
 /**

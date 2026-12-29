@@ -33,6 +33,8 @@
 #include "moho/mesh/MeshBoneEffectPatch.h"
 #include "moho/render/EffectCover.h"
 #include "moho/render/EffectCoverPatch.h"
+#include "moho/render/GroundSlope.h"
+#include "moho/render/GroundSlopePatch.h"
 #include "moho/render/lights/LightEffectPatch.h"
 #include "moho/render/lights/LightFeeds.h"
 #include "moho/render/shadow/ShadowEffectPatch.h"
@@ -47,6 +49,7 @@
 #include "moho/particles/ParticleLowRes.h"
 #include "moho/render/d3d/CD3DDevice.h"
 #include "moho/render/ID3DTextureSheet.h"
+#include "moho/render/QuadShare.h"
 #include "moho/render/Weather.h"
 #include "moho/render/WeatherD3D9.h"
 #include "moho/render/WeatherSnow.h"
@@ -990,15 +993,6 @@ technique EditorMeshFill
     /**
      * Restores red-black invariants after linking one freshly allocated node.
      */
-    [[nodiscard]] bool IsDiskFileInfoNotOlder(
-      const SDiskFileInfo& lhs,
-      const SDiskFileInfo& rhs
-    ) noexcept
-    {
-      const LONG comparison = ::CompareFileTime(&lhs.mLastWriteTime, &rhs.mLastWriteTime);
-      return comparison >= 0;
-    }
-
     [[nodiscard]] std::int32_t ResolveGraphicsFidelityIndex()
     {
       return graphics_Fidelity;
@@ -1281,9 +1275,6 @@ technique EditorMeshFill
       mName.assign(effectBaseName, 0U, fa::string::npos);
       mFile.assign(effectFilePath, std::char_traits<char>::length(effectFilePath));
 
-      SDiskFileInfo sourceInfo{};
-      (void)waitHandleSet->GetFileInfo(mFile.c_str(), &sourceInfo, false);
-
       scfa::MemBuffer<const char> effectSourceBuffer = DISK_MemoryMapFile(mFile.c_str());
       const std::size_t compatByteCount = compatStateBuffer.Size();
       std::size_t effectByteCount = effectSourceBuffer.Size();
@@ -1329,7 +1320,7 @@ technique EditorMeshFill
           if (glowWanted) {
             std::string error;
             if (lights::PatchWreckGlow(text, error)) {
-              terrainLevelVariant += ".wreckglow2";
+              terrainLevelVariant += ".wreckglow4";
               scfa::Logf("Wreck glow: %s patched", effectBaseName.c_str());
             } else {
               scfa::Warnf("Wreck glow: %s not patched: %s", effectBaseName.c_str(), error.c_str());
@@ -1468,6 +1459,12 @@ technique EditorMeshFill
           const lighting::PatchResult patch =
             terrainEffect ? lighting::PatchTerrainLighting(text) : lighting::PatchMeshLighting(text);
           if (patch.patched) {
+            if (!terrainEffect) {
+              const lighting::PatchResult props = lighting::PatchPropLighting(text);
+              if (!props.patched) {
+                scfa::Warnf("Modern lighting: trees and rocks keep FAF's: %s", props.error.c_str());
+              }
+            }
             effectSourceBuffer = scfa::CopyMemBuffer(text.data(), text.size());
             effectByteCount = text.size();
             mergedBuffer = scfa::AllocMemBuffer(compatByteCount + effectByteCount);
@@ -1475,7 +1472,7 @@ technique EditorMeshFill
               std::copy_n(compatStateBuffer.GetPtr(0U, 0U), compatByteCount, mergedBuffer.GetPtr(0U, 0U));
             }
             std::copy_n(text.data(), text.size(), mergedBuffer.GetPtr(compatByteCount, 0U));
-            terrainLevelVariant += ".modern2";
+            terrainLevelVariant += ".modern8";
             lightingPatched = true;
             scfa::Logf(
               "Modern lighting: %s patched, %d functions light in linear light", effectBaseName.c_str(), patch.sites
@@ -1594,9 +1591,27 @@ technique EditorMeshFill
       //   - EffectCoverPatch.h: the techniques that cover the ground they shine on, last, so those of the two parts
       //     above have theirs too; frame.fx gets the bloom pass that stops short of white. Used while ren_Hdr draws.
       EffectAdditions built;
-      scfa::MemBuffer<char> bareBuffer = mergedBuffer; // with none of them
       const bool particleEffect = std::strcmp(effectBaseName.c_str(), "particle") == 0;
       const bool frameEffect = std::strcmp(effectBaseName.c_str(), "frame") == 0;
+      // ren_GroundSlopeRelief: frame.fx gets a second pass for the ground's normals on slopes (GroundSlopePatch.h).
+      bool slopePass = false;
+      if (
+        frameEffect && deviceContext != nullptr && scfa::gal::UsesD3D10EffectDialect(deviceContext->mDeviceType) &&
+        effectByteCount > 0U && !water::TerrainWaterLevelsAdditionsDisabled()
+      ) {
+        std::string text(mergedBuffer.GetPtr(compatByteCount, 0U), mergedBuffer.Size() - compatByteCount);
+        slopePass = groundslope::PatchFrame(text);
+        if (slopePass) {
+          mergedBuffer = scfa::AllocMemBuffer(compatByteCount + text.size());
+          if (compatByteCount > 0U) {
+            std::copy_n(compatStateBuffer.GetPtr(0U, 0U), compatByteCount, mergedBuffer.GetPtr(0U, 0U));
+          }
+          std::copy_n(text.data(), text.size(), mergedBuffer.GetPtr(compatByteCount, 0U));
+        } else {
+          scfa::Warnf("Ground slopes: %s is not the known file; its normals stay as shipped", effectFilePath);
+        }
+      }
+      scfa::MemBuffer<char> bareBuffer = mergedBuffer; // with none of the additions
       const auto noteAdditions = [&]() {
         if (particleEffect) {
           SetParticleEffectPatched(built.lowResolution);
@@ -1749,12 +1764,23 @@ technique EditorMeshFill
           : withWaterDetail ? waterMerged
                             : mergedBuffer;
         bool snowTessAppended = false;
+        // the snow from noises shared by blocks of pixels (ren_WeatherSnowQuads) needs shader model 6
+        const bool snowQuads = snowAppend &&
+          (deviceContext->mDeviceType == scfa::gal::DeviceApi::Direct3D12 ||
+           deviceContext->mDeviceType == scfa::gal::DeviceApi::Vulkan);
         if (snowAppend) {
           if (WeatherSnowFits(std::string_view(source.data(), source.Size()))) {
             source = AppendSource(source, kWeatherSnowSource, sizeof(kWeatherSnowSource) - 1u);
+            if (snowQuads) {
+              source = AppendSource(source, kQuadShareShaderHelpers, sizeof(kQuadShareShaderHelpers) - 1u);
+              source = AppendSource(source, kWeatherSnowLeanSource, sizeof(kWeatherSnowLeanSource) - 1u);
+            }
             // the tessellated build also gets the snow's tessellated twin, when terrain_tess.fx has what it reads
             if (withTerrainTess && WeatherSnowTessFits(std::string_view(source.data(), source.Size()))) {
               source = AppendSource(source, kWeatherSnowTessSource, sizeof(kWeatherSnowTessSource) - 1u);
+              if (snowQuads) {
+                source = AppendSource(source, kWeatherSnowLeanTessSource, sizeof(kWeatherSnowLeanTessSource) - 1u);
+              }
               snowTessAppended = true;
               scfa::Logf("Weather: %s gets the snow pass for tessellated ground too", effectFilePath);
             }
@@ -1771,6 +1797,9 @@ technique EditorMeshFill
             sizeof(snowVariant),
             ".snow%08x",
             fnv1a(std::string_view(kWeatherSnowSource, sizeof(kWeatherSnowSource) - 1u)) ^
+              (snowQuads
+                 ? fnv1a(std::string(kQuadShareShaderHelpers) + kWeatherSnowLeanSource + kWeatherSnowLeanTessSource)
+                 : 0U) ^
               (snowTessAppended ? fnv1a(std::string_view(kWeatherSnowTessSource, sizeof(kWeatherSnowTessSource) - 1u))
                                 : 0U)
           );
@@ -1785,18 +1814,20 @@ technique EditorMeshFill
           // the legacy compiler otherwise weighs for minutes in the snow pass.
           effectMacros.push_back(scfa::gal::EffectMacro("SCFA_D3D9_WEATHER", "1"));
         }
-        // Builds `text`, from its compiled copy in the cache when that is at least as new as the source file;
-        // `extraVariant` goes into the cache's name.
+        // Builds `text`, from its compiled copy in the cache when there is one; `extraVariant` goes into the cache's
+        // name. Added in our engine implementation: so does the text's hash, as a changed shader can carry an older
+        // file date than the copy.
         const auto buildFrom = [&](const scfa::MemBuffer<char>& text, const char* const extraVariant) {
+          char textVariant[24]{};
+          (void)std::snprintf(
+            textVariant, sizeof(textVariant), ".src%08x", fnv1a(std::string_view(text.data(), text.Size()))
+          );
           const fa::string cachePath = cacheDirectory + "/" + mName + terrainLevelVariant.c_str() +
             shadowVariant.c_str() + lightVariant.c_str() + (built.lowResolution ? ".lowres" : "") +
             (built.vertices ? ".vertices" : "") + (built.cover ? (frameEffect ? ".bloomroom1" : ".cover1") : "") +
-            waterVariant.c_str() + weatherVariant + snowVariant + extraVariant + variant + engineVersion;
+            waterVariant.c_str() + weatherVariant + snowVariant + extraVariant + textVariant + variant + engineVersion;
           SDiskFileInfo cacheInfo{};
-          bool useCachePayload = false;
-          if (waitHandleSet->GetFileInfo(cachePath.c_str(), &cacheInfo, false)) {
-            useCachePayload = IsDiskFileInfoNotOlder(cacheInfo, sourceInfo);
-          }
+          const bool useCachePayload = waitHandleSet->GetFileInfo(cachePath.c_str(), &cacheInfo, false);
           const scfa::gal::EffectContext context(useCachePayload, mFile.c_str(), cachePath.c_str(), text, effectMacros);
           mEffect = scfa::gal::Effect::Create(context);
         };
@@ -1842,7 +1873,8 @@ technique EditorMeshFill
         }
         if (std::strcmp(mName.c_str(), "terrain") == 0) {
           SetSnowGroundBuilt(
-            snowAppend || std::string_view(weatherSource).find("TWeatherSnow") != std::string_view::npos
+            snowAppend || std::string_view(weatherSource).find("TWeatherSnow") != std::string_view::npos,
+            snowAppend && snowQuads
           );
         }
       };
@@ -2167,7 +2199,7 @@ technique EditorMeshFill
             const water::SimPatchResult patch = water::PatchWaterSimulation(simmed);
             if (patch.patched) {
               text = std::move(simmed);
-              tags += ".watersim1";
+              tags += ".watersim2";
               scfa::Logf("Water: %s patched, the water follows the wave simulation", effectBaseName.c_str());
             } else {
               scfa::Warnf(
@@ -2233,7 +2265,7 @@ technique EditorMeshFill
             const water::ReflectionPatchResult patch = water::PatchWaterReflections(reflected);
             if (patch.patched) {
               text = std::move(reflected);
-              tags += ".waterssr2";
+              tags += ".waterssr10";
               scfa::Logf(
                 "Water: %s patched, the water reflects and shades the scene around it", effectBaseName.c_str()
               );
@@ -2298,7 +2330,7 @@ technique EditorMeshFill
             waterDetailText.assign(waterDetail.GetPtr(0U, 0U), waterDetail.Size());
             // The detailed water is drawn by WaterHdPS, not by the HighFidelityPS the wave simulation patched: where
             // water2.fx has the simulation, WaterHdPS gets the same ripples, foam and owner clip.
-            if (waterVariant.find(".watersim1") != std::string::npos) {
+            if (waterVariant.find(".watersim2") != std::string::npos) {
               const water::SimPatchResult patch = water::PatchWaterDetail(waterDetailText);
               if (patch.patched) {
                 scfa::Logf("Water: water_hd.fx patched, the detailed water follows the wave simulation");
@@ -2335,7 +2367,7 @@ technique EditorMeshFill
               }
             }
             // What the water shows of the scene: the detailed water takes the reflections and the shade too.
-            if (waterVariant.contains(".waterssr2")) {
+            if (waterVariant.contains(".waterssr10")) {
               const water::ReflectionPatchResult patch = water::PatchWaterDetailReflections(waterDetailText);
               if (patch.patched) {
                 scfa::Logf("Water: water_hd.fx patched, the detailed water reflects the scene around it");
@@ -2418,6 +2450,17 @@ technique EditorMeshFill
             assembleAdditions(less);
           }
         }
+      }
+
+      // Added in our engine implementation (ren_GroundSlopeRelief): a pass that doesn't compile would leave the ground
+      // without normals, so it is compiled here, once.
+      if (frameEffect) {
+        auto* const program = dynamic_cast<scfa::gal::ProgramEffect*>(mEffect.get());
+        if (slopePass && program != nullptr && !program->TechniqueCompiles(groundslope::kTechnique)) {
+          slopePass = false;
+          scfa::Warnf("Ground slopes: %s of %s did not compile", groundslope::kTechnique, effectFilePath);
+        }
+        groundslope::SetBuilt(slopePass);
       }
 
       // Added in our engine implementation (Shadow Filtering): the filter learns whether the effect in

@@ -686,7 +686,8 @@ lua_State* luaE_newthread(
   state->l_G->rootgc1 = valtogco(thread);
   sweep_boundaries::NoteLinked(
     state->l_G, sweep_boundaries::kListThreads, valtogco(thread)
-  ); // Added in our engine implementation: lua_ParallelSweep
+  ); // Added in our engine implementation: lua_ParallelSweep, and lua_GcUpdate
+  lua::gc_log::Note(state->l_G, lua::gc_log::kThreads, valtogco(thread));
 
   thread->marked = lua::igc::NewObjectMark(state->l_G); // Added in our engine implementation: 0, or the white
   thread->stack = nullptr;
@@ -704,6 +705,17 @@ lua_State* luaE_newthread(
   lua_stack_init(state, thread);
   thread->_gt = state->_gt;
   return thread;
+}
+
+/// A coroutine's three blocks: the call infos, the stack and the thread itself.
+static void FreeThreadBlocks(
+  lua_State* const state,
+  lua_State* const thread
+)
+{
+  luaM_freearray<CallInfo>(state, thread->base_ci, static_cast<lu_mem>(thread->size_ci));
+  luaM_freearray<TObject>(state, thread->stack, static_cast<lu_mem>(thread->stacksize));
+  luaM_freelem<lua_State>(state, thread);
 }
 
 /**
@@ -737,9 +749,7 @@ void luaE_freethread(
   }
 
   luaF_close(thread, thread->stack);
-  luaM_freearray<CallInfo>(state, thread->base_ci, static_cast<lu_mem>(thread->size_ci));
-  luaM_freearray<TObject>(state, thread->stack, static_cast<lu_mem>(thread->stacksize));
-  luaM_freelem<lua_State>(state, thread);
+  FreeThreadBlocks(state, thread);
 }
 
 /**

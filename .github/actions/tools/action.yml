@@ -14,6 +14,9 @@ outputs:
   windows-llvm:
     description: The LLVM that builds for Windows
     value: ${{ steps.read.outputs.windows-llvm }}
+  windows-msvc:
+    description: The MSVC whose headers and libraries a build for Windows takes, empty for a commit from before its row
+    value: ${{ steps.read.outputs.windows-msvc }}
   linux-image:
     description: The container that builds for Linux
     value: ${{ steps.read.outputs.linux-image }}
@@ -26,6 +29,9 @@ outputs:
   android-ndk-sha256:
     description: The digest of its archive for Linux
     value: ${{ steps.read.outputs.android-ndk-sha256 }}
+  java:
+    description: The Java that Gradle runs on, empty for a commit from before its row
+    value: ${{ steps.read.outputs.java }}
   python:
     description: The Python of the scripts
     value: ${{ steps.read.outputs.python }}

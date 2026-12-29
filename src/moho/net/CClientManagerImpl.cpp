@@ -35,6 +35,7 @@
 #include "NetConVars.h"
 #include "moho/containers/BVIntSet.h"
 #include "moho/resource/blueprints/RUnitBlueprint.h"
+#include "moho/sim/EmbeddedSim.h"
 #include "moho/sim/SOCellPos.h"
 #include "platform/NanSign.h"
 
@@ -746,6 +747,7 @@ CClientManagerImpl::CarriedOrders::~CarriedOrders()
 {
   if (mActive) {
     SendSetCommandSource(mManager, mManager.mLocalStreamSource);
+    mManager.RequestBeat();
   }
   mManager.mLock.unlock();
 }
@@ -1226,10 +1228,12 @@ CClientManagerImpl::~CClientManagerImpl()
   mRejoinFeed.reset();
   // Added in our engine implementation (issue #275): rejoin candidates hold this manager, its seats and
   // links of its connector.
-  REJOIN_ForgetManager(*this);
-  // Added in our engine implementation (issue #575): a save vote belongs to
-  // this game.
-  SESSIONSAVE_Reset();
+  // A save vote (issue #575) belongs to this game too. Issue #720: the manager of a window beside an embedded player
+  // has no connector, and what both hold is the embedded player's.
+  if (mConnector != nullptr || !SIM_EmbeddedRuns()) {
+    REJOIN_ForgetManager(*this);
+    SESSIONSAVE_Reset();
+  }
 
   for (CClientBase*& client : mClients) {
     delete client;
@@ -1736,6 +1740,29 @@ void CClientManagerImpl::DoBeat()
   }
 
   mInDoBeat = false;
+}
+
+/**
+ * Added in our engine implementation: see the declaration.
+ */
+void CClientManagerImpl::RequestBeat()
+{
+  mBeatRequested.store(true);
+  std::scoped_lock lock(mLock);
+  if (mCurrentEvent != nullptr) {
+    SetEvent(mCurrentEvent);
+  }
+}
+
+/**
+ * Added in our engine implementation: see the declaration.
+ */
+void CClientManagerImpl::EjectWithBeat(
+  IClient& client
+)
+{
+  client.Eject();
+  RequestBeat();
 }
 
 /**

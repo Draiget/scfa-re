@@ -62,6 +62,7 @@ namespace moho::render
       // On wherever the player has not asked for the shipped picture: it shows what the ground hides and changes
       // nothing that was visible before.
       {"hidden_units", "off", "silhouette", "silhouette"},
+      {"far_trees", "0", "1", "1"}, // the original drops whole forests at one step of the zoom
     };
 
     const PresetChoice* FindChoice(
@@ -107,6 +108,11 @@ namespace moho::render
       return verdict;
     }
     if (!facts.known) {
+      return verdict;
+    }
+    if (facts.software) {
+      verdict.lowPower = true;
+      verdict.reason = "the processor draws, no graphics card has a driver";
       return verdict;
     }
     if (facts.integrated) {

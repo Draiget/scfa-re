@@ -89,6 +89,21 @@ namespace
 
   TEST(
     VisualPreset,
+    AProcessorThatDrawsIsWeakWhateverItSays
+  )
+  {
+    // llvmpipe calls the system's memory its own, and WARP says that it shares it.
+    for (const bool integrated : {false, true}) {
+      GpuFacts software = Card(integrated, 16384);
+      software.software = true;
+      EXPECT_TRUE(ClassifyGpu(software, -1).lowPower);
+      EXPECT_EQ(ClassifyGpu(software, -1).reason, "the processor draws, no graphics card has a driver");
+      EXPECT_FALSE(ClassifyGpu(software, 0).lowPower);
+    }
+  }
+
+  TEST(
+    VisualPreset,
     TheSwitchForcesEitherAnswer
   )
   {
@@ -243,6 +258,9 @@ namespace
     EXPECT_STREQ(PresetStateKey("hidden_units", VisualPreset::High), "silhouette");
     EXPECT_STREQ(PresetStateKey("hidden_units", VisualPreset::Balanced), "silhouette");
     EXPECT_STREQ(PresetStateKey("hidden_units", VisualPreset::Original), "off");
+    EXPECT_STREQ(PresetStateKey("far_trees", VisualPreset::High), "1");
+    EXPECT_STREQ(PresetStateKey("far_trees", VisualPreset::Balanced), "1");
+    EXPECT_STREQ(PresetStateKey("far_trees", VisualPreset::Original), "0");
     // TAA does the anti-aliasing in High
     EXPECT_STREQ(PresetStateKey("fxaa_on", VisualPreset::High), "0");
     // every feature the presets set has a High key

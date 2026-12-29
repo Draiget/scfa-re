@@ -23,7 +23,7 @@ namespace
         function GetSystemTimeSeconds() return time end
         function AddChatText(text) table.insert(said, text) end
         function UpdateGame() updates = updates + 1 end
-        function TryLaunch() launches = launches + 1 end
+        function TryLaunch(...) launches, launchedWith = launches + 1, arg end
         function OnModsChanged() end
         function UpdateClientModStatus(uids) took = uids end
         function FindNameForID(id) return names[id] end
@@ -202,6 +202,22 @@ namespace
     // With the launch nothing is given any more.
     Run("stops = 0 lobbyComm:GameLaunched()");
     EXPECT_TRUE(Bool("return stops == 1 and launched"));
+  }
+
+  // FAF's lobby presses Launch again by itself with more to say: once a random map is chosen, that it is
+  // (FAForever/fa#7524). A hook that kept that to itself would have it choose the next map, for ever.
+  TEST_F(
+    LuaLobbyLanFiles,
+    TheLaunchGetsAllThatFafsLobbyHandsOn
+  )
+  {
+    Run("Host({}) TryLaunch(true, 'chosen')");
+    EXPECT_TRUE(Bool("return launchedWith[1] == true and launchedWith[2] == 'chosen'"));
+    Run("TryLaunch(nil, 'chosen')");
+    EXPECT_TRUE(Bool("return launchedWith[1] == nil and launchedWith[2] == 'chosen'"));
+    Run("TryLaunch(false)");
+    EXPECT_TRUE(Bool("return launchedWith[1] == false and launchedWith[2] == nil"));
+    EXPECT_EQ(Num("return launches"), 3);
   }
 
   TEST_F(
@@ -395,6 +411,13 @@ namespace
       Run("question.Yes()");
     }
     EXPECT_EQ(Num("return table.getn(jobs)"), 0);
+    // The host's own words for it are cut to a line's length.
+    Run(
+      "question = nil From('1', { give = 'mods', port = 1, key = 'k', mods = { { uid = 'a', name = 'A', "
+      "why = string.rep('No save: ', 20000) } } }) RunThreads()"
+    );
+    EXPECT_NE(Str("return question.text").find("didn't come"), std::string::npos);
+    EXPECT_LT(Num("return string.len(question.text)"), 400);
   }
 
   TEST_F(

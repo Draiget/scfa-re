@@ -11,6 +11,7 @@
 #include "moho/render/BounceLight.h"
 #include "moho/render/GrassCover.h"
 #include "moho/render/GroundInterface.h"
+#include "moho/render/GroundSlope.h"
 #include "moho/render/HiddenUnits.h"
 #include "moho/render/DynamicLights.h"
 #include "moho/render/LightLayer.h"
@@ -19,6 +20,7 @@
 #include "moho/render/PostRenderer.h"
 #include "moho/render/EffectCover.h"
 #include "moho/render/HdrRenderer.h"
+#include "moho/render/ScreenCover.h"
 #include "moho/render/RenderScale.h"
 #include "moho/render/SmaaRenderer.h"
 #include "moho/render/SkySim.h"
@@ -47,6 +49,7 @@
 #include "moho/terrain/water/WaterMeshFeed.h"
 #include "moho/terrain/water/WaterOcean.h"
 #include "moho/terrain/water/WaterQuality.h"
+#include "moho/terrain/water/WaterInView.h"
 #include "moho/terrain/water/WaterReflections.h"
 #include "moho/terrain/water/WaterSimulation.h"
 #include "moho/terrain/water/Waterfall.h"
@@ -803,9 +806,10 @@ void moho::REN_DebugStuff(
   moho::NETPANEL_Draw(primBatcher, widthF, heightF);
   // Added in our engine implementation (ren_GeometryDebug): the geometry debug view's panel, under the economy bar.
   moho::geomdebug::Draw(primBatcher, 12.0f, heightF * 0.30f, std::max(1.0f, heightF / 1080.0f));
-  // Added in our engine implementation (ren_PerformancePanel): between the economy and the score, on the first display.
+  // Added in our engine implementation (ren_PerformancePanel): between the economy and the score or where the player
+  // has put it, on the first display.
   if (head == 0) {
-    moho::perfpanel::Draw(primBatcher, widthF);
+    moho::perfpanel::Draw(primBatcher, widthF, heightF);
   }
 
   // Flush the accumulated debug geometry.
@@ -1367,6 +1371,11 @@ void moho::WRenViewport::D3DWindowOnDeviceRender()
     }
   }
 
+  const moho::CWldSession* const fogSession = moho::WLD_GetActiveSession();
+  if (moho::ren_FogOfWar && !moho::ren_FogOfWarHidden && fogSession != nullptr && fogSession->FocusArmy != -1) {
+    moho::PrepareFogOfWar(*fogSession);
+  }
+
   for (SWorldViewInfo& worldView : mWorldViews) {
     worldView.mView->Func1();
   }
@@ -1586,11 +1595,13 @@ namespace
   class ScaledWorldScope
   {
   public:
-    // `hasWorld`: a head without a 3D view needs no smaller targets.
+    // `hasWorld`: a head without a 3D view needs no smaller targets. `temporal`: the head shows the view that goes
+    // through the resolve of temporal anti-aliasing, which scales its world itself.
     ScaledWorldScope(
       const bool hasWorld,
       moho::CD3DDevice& device,
       const int head,
+      const bool temporal,
       std::shared_ptr<moho::CD3DRenderTarget>& primary,
       std::shared_ptr<moho::CD3DRenderTarget>& secondary,
       std::shared_ptr<moho::CD3DDepthStencil>& viewportDepth
@@ -1600,7 +1611,7 @@ namespace
       , mSecondary(secondary)
       , mViewportDepth(viewportDepth)
     {
-      if (hasWorld && moho::REN_BeginScaledWorld(mFrame, device, head, primary, secondary, viewportDepth)) {
+      if (hasWorld && moho::REN_BeginScaledWorld(mFrame, device, head, temporal, primary, secondary, viewportDepth)) {
         sActiveScaledWorld = &mFrame;
       }
       sScaledWorldScope = this;
@@ -1770,7 +1781,44 @@ void moho::WRenViewport::RenderWorldViewPostEffects(
     device->SetRenderTarget2(mHead, false, 0, 1.0f, 0);
     device->SetViewport(&viewPos, &viewSize, viewMinZ, viewMaxZ);
   }
-  if (moho::FxaaRenderer& fxaa = moho::FxaaRenderer::Get(); !temporal && fxaa.IsActive()) {
+  if (
+    moho::FxaaRenderer& fxaa = moho::FxaaRenderer::Get();
+    !temporal && !inFrameCopy && fxaa.IsActive() && fxaa.RendersWhole() && moho::PostRenderer::Get().TakesDirect()
+  ) {
+    // Added in our engine implementation (ren_OutputDirect): the smoothed picture goes straight into the frame copy,
+    // which sharpening and grading then read, so the head is copied for neither.
+    const scfa::gal::RenderProfileScope profile("Fxaa");
+    moho::math::Vector2i viewPos{};
+    moho::math::Vector2i viewSize{};
+    float viewMinZ = 0.0f;
+    float viewMaxZ = 1.0f;
+    device->GetView(&viewPos, &viewSize, &viewMinZ, &viewMaxZ);
+    std::shared_ptr<moho::ID3DRenderTarget> headTarget{};
+    device->GetWriterLock1(headTarget, mHead);
+    moho::ID3DRenderTarget::SurfaceHandle head{};
+    if (headTarget) {
+      (void)headTarget->GetSurface(head);
+    }
+    if (head) {
+      {
+        const moho::HeadTargetSwap copyInHead(device->mRenderTargetLocks[mHead], mPrimaryTargetLocks[mHead]);
+        device->SetRenderTarget2(mHead, false, 0, 1.0f, 0);
+        device->SetViewport(&viewPos, &viewSize, viewMinZ, viewMaxZ);
+        fxaa.RenderWhole(
+          *head,
+          device->GetHeadWidth(static_cast<unsigned int>(mHead)),
+          device->GetHeadHeight(static_cast<unsigned int>(mHead))
+        );
+      }
+      device->SetRenderTarget2(mHead, false, 0, 1.0f, 0);
+      device->SetViewport(&viewPos, &viewSize, viewMinZ, viewMaxZ);
+      direct = true;
+      directView[0] = viewPos.x;
+      directView[1] = viewPos.y;
+      directView[2] = viewSize.x;
+      directView[3] = viewSize.y;
+    }
+  } else if (!temporal && fxaa.IsActive()) {
     overHeadCopy("Fxaa", [&](scfa::gal::RenderTarget& copy, const int width, const int height) {
       fxaa.Render(copy, width, height);
     });
@@ -1845,15 +1893,18 @@ void moho::WRenViewport::RenderWorldView(
   // frame, mapped into the head just before the post passes (EndView below); the scope puts the head back on any
   // other way out, also when a pass throws.
   //
-  // Added in our engine implementation (render scale): the float frame is the head's size and takes the head's
-  // target slots, which a scaled world has already filled with its smaller targets, so the two do not mix: while the
-  // world is drawn scaled (ren_RenderScale below 100 %), it is drawn without the float frame.
+  // Added in our engine implementation (render scale): the head's target slots already hold the scaled world's smaller
+  // targets, so the float frame is made their size, and the tone map runs into the scaled colour target before the
+  // scaled view is upscaled into the head.
   const bool worldDrawnScaled = sActiveScaledWorld != nullptr && sActiveScaledWorld->active;
   const moho::HdrRenderer::ViewScope hdrScope{};
-  if (
-    worldView == begin && !worldDrawnScaled && !RenderAdditionsDisabled() && !moho::TemporalAA::Get().PreviewRender()
-  ) {
-    (void)moho::HdrRenderer::Get().BeginView(mHead, mPrimaryTargetLocks[mHead]);
+  if (worldView == begin && !RenderAdditionsDisabled() && !moho::TemporalAA::Get().PreviewRender()) {
+    (void)moho::HdrRenderer::Get().BeginView(
+      mHead,
+      mPrimaryTargetLocks[mHead],
+      worldDrawnScaled ? sActiveScaledWorld->width : 0,
+      worldDrawnScaled ? sActiveScaledWorld->height : 0
+    );
   }
 
   // Ground clutter, refreshed once per frame off the primary world view.
@@ -1975,6 +2026,9 @@ void moho::WRenViewport::RenderWorldView(
     );
   moho::Weather& weather = moho::Weather::Get();
   const bool weatherActive = terrain != nullptr && weather.IsActive();
+  if (weatherActive) {
+    weather.FollowStorm(*mCam, worldView->mView->CameraGetZoom());
+  }
   // Added in our engine implementation (ren_GroundInterface): with a pass on that draws over the ground, the rings
   // wait until all of them are done.
   moho::GroundInterface& ground = moho::GroundInterface::Get();
@@ -1986,12 +2040,26 @@ void moho::WRenViewport::RenderWorldView(
     (grassActive || weatherActive || moho::AmbientOcclusionRenderer::Get().IsActive() ||
      moho::BounceLight::Get().IsActive() || moho::SkySim::Get().HasCloudShadows()) &&
     ground.KeepTerrain();
+  // Added in our engine implementation (ren_HdrUiRect): the interface drawn in the world, marked where it can be.
+  const auto beginInterface = [this](const auto& addTo) {
+    moho::HdrRenderer& hdr = moho::HdrRenderer::Get();
+    if (!hdr.TakesCover()) {
+      hdr.BeginInterface();
+      return;
+    }
+    moho::ScreenCover cover(&mCam->viewProjection.r[0].x, &mCam->inverseView.r[3].x);
+    addTo(cover);
+    hdr.BeginInterface(&cover);
+  };
+  const auto coverRanges = [this](moho::ScreenCover& cover) {
+    mRangeRenderer.CoverInView(cover);
+  };
   const moho::RangeFieldView rangeView{mCam, mScreenPos.x, mScreenPos.y, mScreenSize.x, mScreenSize.y};
   if (drawRanges && !rangesLate) {
     const scfa::gal::RenderProfileScope profileRanges("Ranges");
     // Added in our engine implementation (ren_Hdr): the rings keep the 8-bit picture's
     // colours (HdrRenderer).
-    moho::HdrRenderer::Get().BeginInterface();
+    beginInterface(coverRanges);
     mRangeRenderer.RenderInView(
       rangeSession, rangeCamera, static_cast<unsigned int>(head), moho::REN_GetSimDeltaSeconds(), rangeView
     );
@@ -2011,6 +2079,8 @@ void moho::WRenViewport::RenderWorldView(
       mCam->viewport.r[1],
       moho::MeshAutoLodPixels(*mCam)
     );
+    // Added in our engine implementation (ren_FarTrees)
+    moho::FarTrees::Get().Choose(*mCam, mCam->viewport.r[1], moho::MeshAutoLodPixels(*mCam));
   }
   // A frame without a shadow map builds the ray-traced scene from this batch (ren_RayViewBatch).
   moho::RayScene::Instance().SubmitFromViewBatch(*meshRenderer, meshRenderer->meshes);
@@ -2034,6 +2104,12 @@ void moho::WRenViewport::RenderWorldView(
   {
     const scfa::gal::RenderProfileScope profileLightMeshes("LightsMeshes"); // render profile: glowing meshes as lights
     moho::lights::FeedMeshes(static_cast<float>(moho::REN_GetGameTick()) + moho::REN_GetSimDeltaSeconds());
+  }
+  {
+    const scfa::gal::RenderProfileScope profileUnderWater("UnderWaterMeshes"); // render profile: units under water
+    moho::water::NoteMeshesUnderWater(
+      *meshRenderer, {mMapImager.mMeshInstances.data(), mMapImager.mMeshInstances.size()}
+    );
   }
   // FAF: the wave simulation of the water, before RenderWater reads it: the hulls and bodies of the batch push it first
   // once a frame, for the first world view of it (split screen and a second monitor draw more than one)
@@ -2060,7 +2136,11 @@ void moho::WRenViewport::RenderWorldView(
     }
   }
 
-  {
+  // Added in our engine implementation (ren_WaterSkipUnseen): the reflections and the water are for a view that can
+  // show some of it.
+  const moho::IWldTerrainRes* const waterRes = moho::REN_GetTerrainRes();
+  const bool waterSeen = moho::water::WaterInView(*mCam, waterRes != nullptr ? waterRes->mMap : nullptr);
+  if (waterSeen) {
     const scfa::gal::RenderProfileScope profileReflections("Reflections");
     RenderReflections();
   }
@@ -2209,7 +2289,7 @@ void moho::WRenViewport::RenderWorldView(
     }
   }
   // Added in our engine implementation (ren_Grass): tufts of grass on grassy ground near the camera, coloured from the
-  // lit ground under them (a fresh copy of the frame: bounce light, wet ground, snow and clouds' shadows included).
+  // lit ground under them (the frame as it is now: bounce light, wet ground, snow and clouds' shadows included).
   if (
     moho::GrassCover& grass = moho::GrassCover::Get();
     moho::ren_Terrain && terrain != nullptr && grass.IsActive() && mPrimaryTargetLocks[mHead]
@@ -2222,16 +2302,20 @@ void moho::WRenViewport::RenderWorldView(
       moho::CD3DDevice* const grassDevice = moho::D3D_GetDevice();
       std::shared_ptr<moho::ID3DRenderTarget> headTarget{};
       grassDevice->GetWriterLock1(headTarget, mHead);
-      grassDevice->SetViewRect(headTarget.get(), mPrimaryTargetLocks[mHead].get(), nullptr, nullptr);
-      moho::ID3DRenderTarget::SurfaceHandle frameCopy{};
-      (void)mPrimaryTargetLocks[mHead]->GetSurface(frameCopy);
+      moho::ID3DRenderTarget::SurfaceHandle litFrame{};
+      if (moho::GrassCover::ReadsFrame() && headTarget) {
+        (void)headTarget->GetSurface(litFrame);
+      } else {
+        grassDevice->SetViewRect(headTarget.get(), mPrimaryTargetLocks[mHead].get(), nullptr, nullptr);
+        (void)mPrimaryTargetLocks[mHead]->GetSurface(litFrame);
+      }
       grassDevice->SetRenderTarget2(mHead, false, 0, 1.0f, 0);
       SetViewportToLocalScreen();
-      if (frameCopy) {
+      if (litFrame) {
         const float waterLevel = (grassMap->IsWaterEnabled()) ? grassMap->GetWaterElevation() : -1.0e9f;
         grass.Render(
           *mCam,
-          *frameCopy,
+          *litFrame,
           *grassField,
           &grassMap->GetStratumMaterial(),
           waterLevel,
@@ -2259,7 +2343,7 @@ void moho::WRenViewport::RenderWorldView(
       SetViewportToLocalScreen();
     }
     const moho::GroundInterface::DepthScope belowGrass;
-    moho::HdrRenderer::Get().BeginInterface();
+    beginInterface(coverRanges);
     mRangeRenderer.RenderInView(
       rangeSession, rangeCamera, static_cast<unsigned int>(head), moho::REN_GetSimDeltaSeconds(), rangeView
     );
@@ -2280,11 +2364,20 @@ void moho::WRenViewport::RenderWorldView(
 
   if (terrain != nullptr) {
     const scfa::gal::RenderProfileScope profileWater("Water");
-    RenderWaterMask(terrain);
-    RenderCopyForRefraction(false);
+    if (waterSeen) {
+      RenderWaterMask(terrain);
+      RenderCopyForRefraction(false);
+    }
     // Fog density tracks the camera zoom, it is not a constant.
     FogOn(worldView->mView->CameraGetZoom());
-    RenderWater(terrain);
+    if (waterSeen) {
+      RenderWater(terrain);
+    } else {
+      moho::CD3DDevice* const device = moho::D3D_GetDevice();
+      device->SetRenderTarget2(mHead, false, 0, 1.0f, 0);
+      SetViewportToLocalScreen();
+      device->SetColorWriteState(true, true);
+    }
   }
   // Added in our engine implementation (ren_Atmosphere): height fog lit by the sun over everything drawn so
   // far, water included, from the same depth (the water's surface is found from its height).
@@ -2300,8 +2393,8 @@ void moho::WRenViewport::RenderWorldView(
       mScreenSize.y
     );
   }
-  // Added in our engine implementation (ren_Weather): the rain on the water, then the falling rain or snow,
-  // in front of the fog.
+  // Added in our engine implementation (ren_Weather): the rain on the water, then the falling rain or snow
+  // and the lightning, in front of the fog.
   if (weatherActive) {
     weather.RenderWaterRain(*mCam);
     weather.RenderPrecipitation(
@@ -2313,6 +2406,7 @@ void moho::WRenViewport::RenderWorldView(
       mScreenSize.y,
       mPrimBatcher.get()
     );
+    weather.RenderLightning(*mCam, worldView->mView->CameraGetZoom(), mScreenSize.x, mScreenSize.y, mPrimBatcher.get());
   }
 
   // The playable-boundary pass and the UI selection pass, in that order,
@@ -2328,8 +2422,16 @@ void moho::WRenViewport::RenderWorldView(
   moho::CWldSession* const renderSession = moho::WLD_GetActiveSession();
   // Added in our engine implementation (ren_Hdr): the interface drawn here keeps the 8-bit picture's
   // colours (HdrRenderer).
-  moho::HdrRenderer::Get().BeginInterface();
-  if (moho::ren_PlayableBoundary && renderSession != nullptr && worldView->mView != nullptr) {
+  const bool drawBoundary = moho::ren_PlayableBoundary && renderSession != nullptr && worldView->mView != nullptr;
+  beginInterface([&](moho::ScreenCover& cover) {
+    if (drawBoundary) {
+      moho::CoverPlayableBoundary(*renderSession, cover);
+    }
+    if (moho::ren_Ui) {
+      moho::CoverWorldUi(renderSession, *mCam, moho::REN_GetSimDeltaSeconds(), cover);
+    }
+  });
+  if (drawBoundary) {
     moho::RenderPlayableBoundary(static_cast<unsigned int>(head), mBoundaryRenderer, *renderSession, *mCam);
   }
 
@@ -2577,6 +2679,7 @@ void moho::WRenViewport::Render(
   }
 
   device->SetRenderTarget2(mHead, true, 0, 1.0f, 0);
+  moho::HdrRenderer::Get().NoteHeadCleared(mHead); // Added in our engine implementation (ren_HdrBeginClear)
 
   if (uiManager != nullptr) {
     // Batcher read straight out of the viewport.
@@ -2613,11 +2716,7 @@ void moho::WRenViewport::Render(
     terrainRes != nullptr && !RenderAdditionsDisabled()
   ) {
     if (!terrainRes->GetBool()) {
-      ::OutputDebugStringA("[TERRDIAG] Finalize: entering\n");
-      const bool finalized = terrainRes->Finalize();
-      char probe[64];
-      (void)std::snprintf(probe, sizeof(probe), "[TERRDIAG] Finalize: returned %d\n", finalized ? 1 : 0);
-      ::OutputDebugStringA(probe);
+      (void)terrainRes->Finalize();
     }
   }
 
@@ -2640,8 +2739,9 @@ void moho::WRenViewport::Render(
   const bool hasWorld = std::any_of(begin, end, [head, begin](const SWorldViewInfo& worldView) {
     return DrawsWorldOn(worldView, head, begin);
   });
+  const bool temporal = hasWorld && DrawsWorldOn(*begin, head, begin) && moho::TemporalAA::Get().IsActive();
   ScaledWorldScope scaledWorld(
-    hasWorld, *device, head, mPrimaryTargetLocks[head], mSecondaryTargetLocks[head], mDepthStencilLocks[head]
+    hasWorld, *device, head, temporal, mPrimaryTargetLocks[head], mSecondaryTargetLocks[head], mDepthStencilLocks[head]
   );
 
   gWorldDrawnThisFrame = false;
@@ -2818,7 +2918,16 @@ void moho::WRenViewport::RenderCompositeTerrain(
   // Added in our engine implementation (ren_Grass): the terrain pass copies the ground before its decals, and the copy
   // after them marks where they lie, so the grass keeps off them.
   moho::GrassCover& grass = moho::GrassCover::Get();
-  grass.BeginFrame(mHead, mScreenPos.x, mScreenPos.y, mScreenSize.x, mScreenSize.y);
+  const bool groundDrawnScaled = sActiveScaledWorld != nullptr && sActiveScaledWorld->active;
+  grass.BeginFrame(
+    mHead,
+    mScreenPos.x,
+    mScreenPos.y,
+    mScreenSize.x,
+    mScreenSize.y,
+    groundDrawnScaled ? sActiveScaledWorld->width : 0,
+    groundDrawnScaled ? sActiveScaledWorld->height : 0
+  );
   (void)terrain->DrawNormals(
     moho::REN_GetGameTick(), moho::REN_GetSimDeltaSeconds(), mPrimaryTargetLocks[mHead], shadowContext
   );
@@ -2857,6 +2966,9 @@ void moho::WRenViewport::RenderHitMarks(
   const moho::HitMarks::Layer layer = onSnow ? moho::HitMarks::Layer::Snow : moho::HitMarks::Layer::Ground;
   if (!marks.Collect(layer, *mCam, *map->mMap, mScreenSize.x, mScreenSize.y)) {
     return;
+  }
+  if (!onSnow) {
+    moho::GrassCover::Get().CaptureBeforeMarks(); // the ground without the marks, when no decal had it copied
   }
   moho::CD3DDevice* const device = moho::D3D_GetDevice();
   const auto drawIntoHead = [&] {
@@ -2974,6 +3086,47 @@ void moho::WRenViewport::RenderMeshes(
   (void)mirrored;
 }
 
+bool moho::WRenViewport::CopyAroundRefractingEffects()
+{
+  std::shared_ptr<moho::ID3DRenderTarget>& frame = moho::D3D_GetDevice()->mRenderTargetLocks[mHead];
+  if (moho::ren_RefractionCopyRect <= 0 || !frame || !mPrimaryTargetLocks[mHead]) {
+    return false;
+  }
+  // The copy of a part of the target is stretched over the whole copy, so only a view that fills both can be cut.
+  moho::ID3DRenderTarget::SurfaceHandle from{};
+  moho::ID3DRenderTarget::SurfaceHandle to{};
+  (void)frame->GetSurface(from);
+  (void)mPrimaryTargetLocks[mHead]->GetSurface(to);
+  if (!from || !to) {
+    return false;
+  }
+  for (const auto& surface : {from, to}) {
+    const scfa::gal::RenderTargetContext& size = *surface->GetContext();
+    if (
+      mScreenPos.x != 0 || mScreenPos.y != 0 || mScreenSize.x != static_cast<int>(size.width_) ||
+      mScreenSize.y != static_cast<int>(size.height_)
+    ) {
+      return false;
+    }
+  }
+  moho::ScreenCover cover(&mCam->viewProjection.r[0].x, &mCam->inverseView.r[3].x);
+  moho::sWorldParticles.CoverRefractingEffects(cover, moho::REN_GetGameTick(), moho::REN_GetSimDeltaSeconds());
+  const moho::ScreenRect drawn = cover.Pixels(0, 0, mScreenSize.x, mScreenSize.y);
+  if (drawn.Empty()) {
+    return true;
+  }
+  // particle.fx's WorldRefractPS reads up to 0.005 of the copy's size beside its pixel.
+  const int beside =
+    static_cast<int>(std::ceil(0.005f * static_cast<float>(std::max(mScreenSize.x, mScreenSize.y)))) + 2;
+  RECT part{};
+  part.left = std::max(drawn.left - beside, 0);
+  part.top = std::max(drawn.top - beside, 0);
+  part.right = std::min(drawn.right + beside, mScreenSize.x);
+  part.bottom = std::min(drawn.bottom + beside, mScreenSize.y);
+  moho::D3D_GetDevice()->SetViewRect(frame.get(), mPrimaryTargetLocks[mHead].get(), &part, &part);
+  return true;
+}
+
 /**
  * When FX are enabled and graphics fidelity is medium or higher, copies the current writer-lock into the refraction
  * background slot, rebinds the active head's render target + local viewport, switches to color-only writes.
@@ -2984,7 +3137,12 @@ void moho::WRenViewport::RenderRefractingEffects()
     return;
   }
 
-  RenderCopyForRefraction(true);
+  {
+    const scfa::gal::RenderProfileScope profileCopy("RefractionCopy");
+    if (!CopyAroundRefractingEffects()) {
+      RenderCopyForRefraction(true);
+    }
+  }
 
   moho::CD3DDevice* const device = moho::D3D_GetDevice();
   device->SetRenderTarget2(mHead, false, 0, 1.0f, 0);
@@ -3050,10 +3208,12 @@ void moho::WRenViewport::RenderWater(
   );
   // FAF: the scene depth, the parameters and the sun shadow map for what the water shows of the scene around it
   // (docs/graphics/WATER_REFLECTIONS.md). They are bound once for every level the water pass then draws.
+  const moho::IWldTerrainRes* const waterMap = moho::REN_GetTerrainRes();
   moho::water::BindWaterReflections(
     device->GetGalDevice(),
     *mCam,
-    mShadowRenderer.mShadowFidelity != 0 && !ShadowsDisabledByEnv() ? &mShadowRenderer : nullptr
+    mShadowRenderer.mShadowFidelity != 0 && !ShadowsDisabledByEnv() ? &mShadowRenderer : nullptr,
+    waterMap != nullptr && waterMap->mMap != nullptr ? waterMap->mMap->mHeightField.get() : nullptr
   );
   terrain->DrawWaterTerrain(
     moho::REN_GetGameTick(),
@@ -3094,33 +3254,7 @@ void moho::WRenViewport::RenderReflections()
     0
   );
 
-  // TEMPORARY: SCFA_NO_REFLECTION=1 skips the mirrored mesh pass (black-wedge
-  // triage). Also report, once, whether the reflection target actually exists:
-  // a null target here would leave the back buffer bound and paint the
-  // mirrored meshes straight onto the scene.
-  static const bool sReflectionDisabled = [] {
-    std::size_t length = 0u;
-    char value[8] = {};
-    return ::getenv_s(&length, value, sizeof(value), SCFA_ENV("NO_REFLECTION")) == 0 && length != 0u && value[0] == '1';
-  }();
-  {
-    static int sReflBudget = 0;
-    if (sReflBudget < 2) {
-      ++sReflBudget;
-      char probe[160];
-      (void)std::snprintf(
-        probe,
-        sizeof(probe),
-        "[REFLDIAG] head=%d rt=%p ds=%p ren_Reflection=%d\n",
-        static_cast<int>(reflectionIndex),
-        static_cast<const void*>(mSecondaryTargetLocks[reflectionIndex].get()),
-        static_cast<const void*>(mDepthStencilLocks[reflectionIndex].get()),
-        moho::ren_Reflection ? 1 : 0
-      );
-      ::OutputDebugStringA(probe);
-    }
-  }
-  if (!moho::ren_Reflection || sReflectionDisabled) {
+  if (!moho::ren_Reflection) {
     RenderWaterBodyReflection(false);
     return;
   }
@@ -3469,7 +3603,7 @@ void moho::WRenViewport::TransformTerrainNormals()
     headWidth = sActiveScaledWorld->width;
     headHeight = sActiveScaledWorld->height;
   }
-  mFrame.mName = "TCreateBasis";
+  mFrame.mName = moho::groundslope::BasisTechnique();
   mFrame.InitTransformedVerts(static_cast<float>(headWidth), static_cast<float>(headHeight));
   mFrame.SetTexture(0u, mSecondaryTargetLocks[head]);
   mFrame.Render(headWidth, headHeight);

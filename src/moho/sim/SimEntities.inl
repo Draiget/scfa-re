@@ -49,7 +49,7 @@ Unit* Sim::CreateInitialArmyUnit(
     return nullptr;
   }
 
-  return new (std::nothrow) Unit(params);
+  return new Unit(params);
 }
 
 /**
@@ -483,6 +483,12 @@ void Sim::LuaSimCallback(
 
       Unit* const unit = entity->IsUnit();
       if (!unit) {
+        continue;
+      }
+
+      // Added in our engine implementation: the message names the units, so another player's are left out, as orders
+      // do.
+      if (SCFA_IsSimFixActive(EScfaSimFix::OrderChecks) && !OkayToMessWith(unit)) {
         continue;
       }
 

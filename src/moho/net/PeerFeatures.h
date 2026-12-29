@@ -78,6 +78,17 @@ namespace moho
     /// Announced in the lobby: this client can give the other players of a LAN game the map and the sim mods it hosts,
     /// and get them from its host (docs/playing/LAN_FILES.md). A host turns nobody away for a sim mod it can give.
     LanFiles = 18,
+    /// Every build since the unit rule fixes: this client's sim has `EScfaSimFix::UnitRuleFixes`. A lobby game records
+    /// that fix only when every player announces it; a player on an older build turns it off for everyone.
+    UnitRuleFixes = 19,
+    /// Every build since the order checks: this client's sim has `EScfaSimFix::OrderChecks`, recorded in the same way.
+    OrderChecks = 20,
+    /// Every build since the balance fixes: this client's sim has `EScfaSimFix::BalanceFixes`. A host that switches
+    /// them on (`sim_FixBalance`) plays without them when a player's build doesn't announce this.
+    BalanceFixes = 21,
+    /// Every build since the lobby's weather: this client draws the weather and the time of day a lobby's host picked
+    /// (docs/playing/LOBBY_WEATHER.md). Only drawn, so it never holds up a launch; the host is told whose game doesn't.
+    LobbyWeather = 22,
   };
 
   /// The feature's name as the lobby script sees it in `CLobby.GetPeers`' `features` table; nullptr for a bit this
@@ -103,6 +114,10 @@ namespace moho
 
   /// The features this build has whatever the session's switches (`ServerSession`), in every announcement.
   [[nodiscard]] std::uint64_t PeerBuildMask() noexcept;
+
+  /// The sim fixes (one bit per `EScfaSimFix`) that came after `SimFixRecord` and that a player who announced
+  /// `announced` doesn't have. A game with that player leaves them out of its record.
+  [[nodiscard]] std::uint32_t SimFixesPeerLacks(std::uint64_t announced) noexcept;
 
   /// Writes the announcement payload, with this build's name.
   void WritePeerAnnouncement(CMessageStream& stream, std::uint64_t mask);

@@ -89,6 +89,25 @@ TEST(
 
 TEST(
   SetupReaders,
+  VulkanDrivers
+)
+{
+  const TempDir none;
+  const TempDir software;
+  const TempDir card;
+  EXPECT_EQ(FindVulkanDrivers({}), VulkanDrivers::None);
+  EXPECT_EQ(FindVulkanDrivers({none / "not there", none.Path()}), VulkanDrivers::None);
+  Write(software / "lvp_icd.x86_64.json", "{}");
+  Write(software / "vk_swiftshader_icd.json", "{}");
+  Write(software / "readme.txt", "no driver");
+  EXPECT_EQ(FindVulkanDrivers({none.Path(), software.Path()}), VulkanDrivers::SoftwareOnly);
+  Write(card / "radeon_icd.x86_64.json", "{}");
+  EXPECT_EQ(FindVulkanDrivers({card.Path(), software.Path()}), VulkanDrivers::Card);
+  EXPECT_EQ(FindVulkanDrivers({software.Path(), card.Path()}), VulkanDrivers::Card);
+}
+
+TEST(
+  SetupReaders,
   ParseSums
 )
 {
@@ -448,6 +467,135 @@ TEST_F(
   EXPECT_FALSE(Exists(elsewhere.installDir / "main_x64.exe"));
 }
 
+// GitHub's API refuses a network that asked too often: setup finds the release by its download links then, with every
+// check it makes otherwise.
+TEST_F(
+  SetupInstallTest,
+  DownloadLinksWhenTheApiRefuses
+)
+{
+  TempDir dir;
+  MakeZip(dir / "pkg.zip", {{"main_x64.exe", "engine"}});
+  const std::string body = Read(dir / "pkg.zip");
+  const std::string good = scfa::update::FileSha256(dir / "pkg.zip");
+  const std::string bad(64, '1');
+  std::mutex lock;
+  std::atomic<int> apiStatus = 403;
+  std::atomic<int> linksAsked = 0;
+  std::map<std::string, std::string> files;
+  TestServer server([&](const Request& r) {
+    std::lock_guard<std::mutex> guard(lock);
+    if (r.path.starts_with("/api/")) {
+      return Response{apiStatus.load(), "refused"};
+    }
+    ++linksAsked;
+    const auto file = files.find(r.path);
+    return file != files.end() ? Response{200, file->second} : Response{404};
+  });
+  CurrentHooks().githubApi = server.Url() + "/api";
+  CurrentHooks().githubDownloads = server.Url() + "/releases";
+  const System s = FakeSystem("-x64.zip", "main_x64.exe");
+  // The release `tag` with these sums in its two files, as the newest one and under its own address.
+  const auto publish = [&](const std::string& tag, const std::string& inSums, const std::string& inManifest) {
+    const std::string name = "scfa-engine-" + tag + "-x64.zip";
+    const std::string sums =
+      bad + "  main_x64.exe\n" + bad + "  scfa-engine-" + tag + "-linux-x64.tar.gz\n" + inSums + "  " + name + "\n";
+    const std::string manifest = Read(WriteSignedManifest(dir.Path(), tag, TestSeed(), {{name, inManifest}}));
+    const std::string own = "/releases/download/" + tag + "/";
+    std::lock_guard<std::mutex> guard(lock);
+    files = {
+      {"/releases/latest/download/SHA256SUMS.txt", sums},
+      {own + "SHA256SUMS.txt", sums},
+      {own + "release.json", manifest},
+      {own + "release.json.sig", Read(dir / "release.json.sig")},
+      {own + name, body},
+    };
+  };
+  const auto resolve = [&](const std::string& asked) {
+    Options o;
+    o.tag = asked;
+    return ResolvePackage(s, o);
+  };
+  const auto answerApi = [&](const int status) {
+    std::lock_guard<std::mutex> guard(lock);
+    apiStatus = status;
+    linksAsked = 0;
+  };
+
+  publish("2026.12.006", good, good);
+  for (const int status : {403, 429, 500, 200}) { // 200: an answer that isn't a release's page
+    answerApi(status);
+    for (const char* const asked : {"", "2026.12.006"}) {
+      const auto p = resolve(asked);
+      ASSERT_TRUE(p.has_value()) << status << " " << asked << ": " << p.error();
+      EXPECT_EQ(p->tag, "2026.12.006");
+      EXPECT_EQ(p->sha256, good);
+      EXPECT_FALSE(p->manifest.empty());
+    }
+  }
+  const auto p = resolve("");
+  ASSERT_TRUE(p.has_value()) << p.error();
+  const auto installed = Install(s, Quiet(), *p);
+  ASSERT_TRUE(installed.has_value()) << installed.error();
+  EXPECT_EQ(Read(s.installDir / "main_x64.exe"), "engine");
+
+  // No package for this system, and a version that the links don't have.
+  EXPECT_FALSE(ResolvePackage(FakeSystem("-x86.zip", "main.exe"), Options{}).has_value());
+  EXPECT_FALSE(resolve("2026.12.005").has_value());
+
+  // The checks hold: the two lists disagree, the signature is another's, release.json or its signature is missing.
+  publish("2026.12.006", bad, good);
+  EXPECT_FALSE(resolve("").has_value());
+  publish("2026.12.006", good, good);
+  CurrentHooks().releaseKey = moho::kReleaseSigningKey;
+  EXPECT_FALSE(resolve("").has_value());
+  CurrentHooks().releaseKey = moho::Ed25519PublicKey(TestSeed());
+  EXPECT_TRUE(resolve("").has_value());
+  for (const char* const missing : {"release.json", "release.json.sig"}) {
+    publish("2026.12.006", good, good);
+    {
+      std::lock_guard<std::mutex> guard(lock);
+      files.erase(std::string("/releases/download/2026.12.006/") + missing);
+    }
+    EXPECT_FALSE(resolve("").has_value()) << missing;
+    EXPECT_FALSE(resolve("2026.12.006").has_value()) << missing;
+  }
+
+  // A release from before signing goes by its own version only.
+  publish("2026.11.015", good, good);
+  EXPECT_FALSE(resolve("").has_value());
+  EXPECT_TRUE(resolve("2026.11.015").has_value());
+
+  // A release that the API doesn't know isn't looked for elsewhere.
+  answerApi(404);
+  EXPECT_FALSE(resolve("2026.11.015").has_value());
+  EXPECT_EQ(linksAsked, 0);
+}
+
+// When the links fail too, the player reads what each answered and, for a refusal, what to do about it.
+TEST_F(
+  SetupInstallTest,
+  SaysWhatToDoWhenGithubRefuses
+)
+{
+  std::atomic<int> status = 403;
+  TestServer server([&](const Request&) {
+    return Response{status.load(), "refused"};
+  });
+  CurrentHooks().githubApi = server.Url() + "/api";
+  CurrentHooks().githubDownloads = server.Url() + "/releases";
+  const System s = FakeSystem("-x64.zip", "main_x64.exe");
+  for (const int refusal : {403, 429, 500}) {
+    status = refusal;
+    const auto p = ResolvePackage(s, Options{});
+    ASSERT_FALSE(p.has_value());
+    const std::string code = "HTTP " + std::to_string(refusal);
+    EXPECT_NE(p.error().find("/api/releases/latest answered " + code), std::string::npos) << p.error();
+    EXPECT_NE(p.error().find("SHA256SUMS.txt answered " + code), std::string::npos) << p.error();
+    EXPECT_EQ(p.error().find("within an hour") != std::string::npos, refusal != 500) << p.error();
+  }
+}
+
 // A release without its signed release.json, or without the signature, isn't installed: a page somebody changed would
 // otherwise only have to leave them out. The releases from before signing go only by their own version.
 TEST_F(
@@ -516,7 +664,11 @@ TEST_F(
 {
   TempDir links;
   std::string next;
-  CurrentHooks().makeShortcuts = [&](const System&) -> std::expected<std::vector<std::string>, std::string> {
+  CurrentHooks().makeShortcuts =
+    [&](const System&, const ShortcutWanted& wanted) -> std::expected<std::vector<std::string>, std::string> {
+    if (!wanted(links.Path())) {
+      return {};
+    }
     const std::filesystem::path l = links / next;
     Write(l, "link");
     return std::vector<std::string>{moho::PathToUtf8(l)};
@@ -539,6 +691,59 @@ TEST_F(
   next = "newer.lnk";
   InstallLocal(s, Quiet(), src.Path(), "scfa-engine-v3-x64.zip", {{"main_x64.exe", "v3"}});
   EXPECT_FALSE(Exists(links / "newer.lnk"));
+}
+
+// Each folder for itself: a player who keeps the menu's shortcut and removed the desktop's doesn't find the desktop's
+// again after an update. A desktop that moved with its shortcut (OneDrive takes it over) still has its own.
+TEST_F(
+  SetupInstallTest,
+  UpdateRemakesOnlyTheShortcutsThatAreStillThere
+)
+{
+  TempDir places;
+  const std::filesystem::path menu = places / "menu";
+  std::filesystem::path desktop = places / "desktop";
+  std::string version;
+  CurrentHooks().makeShortcuts =
+    [&](const System&, const ShortcutWanted& wanted) -> std::expected<std::vector<std::string>, std::string> {
+    std::vector<std::string> made;
+    for (const std::filesystem::path& folder : {desktop, menu}) {
+      if (wanted(folder)) {
+        Write(folder / "game.lnk", version);
+        made.push_back(moho::PathToUtf8(folder / "game.lnk"));
+      }
+    }
+    return made;
+  };
+  const System s = FakeSystem("-x64.zip", "main_x64.exe");
+  TempDir src;
+  const auto install = [&](const Options& o, const std::string& as) {
+    version = as;
+    InstallLocal(s, o, src.Path(), "scfa-engine-" + as + "-x64.zip", {{"main_x64.exe", as}});
+  };
+  Options withShortcuts;
+  withShortcuts.yes = true;
+  install(withShortcuts, "v1");
+  ASSERT_TRUE(Exists(desktop / "game.lnk"));
+  ASSERT_TRUE(Exists(menu / "game.lnk"));
+
+  std::filesystem::rename(desktop, places / "moved");
+  desktop = places / "moved";
+  install(Quiet(), "v2");
+  EXPECT_EQ(Read(desktop / "game.lnk"), "v2");
+  EXPECT_EQ(Read(menu / "game.lnk"), "v2");
+
+  std::filesystem::remove(desktop / "game.lnk");
+  install(Quiet(), "v3");
+  EXPECT_FALSE(Exists(desktop / "game.lnk"));
+  EXPECT_EQ(Read(menu / "game.lnk"), "v3");
+
+  install(withShortcuts, "v4"); // the player runs setup: both again
+  EXPECT_EQ(Read(desktop / "game.lnk"), "v4");
+  std::filesystem::remove(menu / "game.lnk");
+  install(Quiet(), "v5");
+  EXPECT_EQ(Read(desktop / "game.lnk"), "v5");
+  EXPECT_FALSE(Exists(menu / "game.lnk"));
 }
 
 // A faf-uid an older setup put next to the engine (recorded in extras) goes with the next install; other extras stay,

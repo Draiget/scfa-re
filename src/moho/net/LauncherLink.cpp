@@ -5,6 +5,7 @@
 #include "platform/X87Precision.h"
 
 #include <algorithm>
+#include <atomic>
 #include <chrono>
 #include <cstring>
 #include <cstdint>
@@ -70,6 +71,7 @@ namespace
 
   // Stopped before the end by `LAUNCHLINK_Shutdown`.
   std::shared_ptr<CLauncherLink> sLauncherLink;
+  std::atomic<bool> sLauncherLinkActive{false}; // whether sLauncherLink holds one, for other threads
 
   /**
    * Forces the `boost::weak_ptr<INetNATTraversalProvider>` reflection lane to
@@ -204,11 +206,17 @@ void moho::LAUNCHLINK_SetPtr(
 )
 {
   sLauncherLink = ptr;
+  sLauncherLinkActive.store(ptr != nullptr, std::memory_order_relaxed);
 }
 
 std::shared_ptr<moho::CLauncherLink> moho::LAUNCHLINK_GetPtr()
 {
   return sLauncherLink;
+}
+
+bool moho::LAUNCHLINK_Active()
+{
+  return sLauncherLinkActive.load(std::memory_order_relaxed);
 }
 
 /**
@@ -400,7 +408,7 @@ void moho::LAUNCHLINK_FromLauncher(
 void moho::LAUNCHLINK_Shutdown()
 {
   NETLINK_Shutdown(); // Added in our engine implementation (issue #274): native links go with the launcher link
-  sLauncherLink.reset();
+  LAUNCHLINK_SetPtr(nullptr);
 }
 
 /**
@@ -1257,8 +1265,7 @@ void CLauncherLink::HostGame(
 
   fa::string scenarioPath;
   if (!args.empty()) {
-    const fa::string& mapName = ExpectedString(&args[0]);
-    scenarioPath = scfa::STR_Printf("/maps/%s/%s_scenario.lua", mapName.c_str(), mapName.c_str());
+    scenarioPath = FindMapScenario(ExpectedString(&args[0]).c_str());
   }
 
   // The call passes a fixed game name first, then the scenario; the Lua side is

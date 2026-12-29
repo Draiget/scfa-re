@@ -383,8 +383,7 @@ VTransform Unit::GetBoneLocalTransform(
 }
 
 /**
- * Returns true when both units are not attacking and share the same non-null
- * formation-layer pointer.
+ * Returns true when both units are not attacking and share a formation.
  */
 bool Unit::IsSameFormationLayerWith(
   const Unit* const other
@@ -398,7 +397,7 @@ bool Unit::IsSameFormationLayerWith(
     return false;
   }
 
-  return mInfoCache.mFormationLayer != nullptr && mInfoCache.mFormationLayer == other->mInfoCache.mFormationLayer;
+  return mInfoCache.HasFormation() && mInfoCache.FormationKey() == other->mInfoCache.FormationKey();
 }
 
 /**

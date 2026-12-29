@@ -1132,6 +1132,17 @@ TEST(
   EXPECT_FALSE(platform::process::Run(shell, slow, std::chrono::milliseconds(500)));
   EXPECT_LT(std::chrono::steady_clock::now() - started, std::chrono::seconds(3));
   EXPECT_FALSE(platform::process::Run(missing, {}, std::chrono::seconds(5)));
+#if !SCFA_PLATFORM_WINDOWS
+  // One that closes its outputs and goes on is held to the same time (https://github.com/Draiget/scfa-re/issues/892),
+  // and has no other descriptor of them.
+  const auto silent = std::chrono::steady_clock::now();
+  EXPECT_FALSE(platform::process::Run(shell, {"-c", "exec 1>&- 2>&-; sleep 6"}, std::chrono::milliseconds(500)));
+  EXPECT_LT(std::chrono::steady_clock::now() - silent, std::chrono::seconds(3));
+  const auto late =
+    platform::process::Run(shell, {"-c", "exec 1>&- 2>&-; sleep 0.2; exit 7"}, std::chrono::seconds(20));
+  ASSERT_TRUE(late) << late.error();
+  EXPECT_EQ(late->exitCode, 7);
+#endif
 }
 
 #if SCFA_PLATFORM_LINUX // macOS runs /usr/bin/open, which would open a real browser
@@ -1504,6 +1515,11 @@ TEST(
   EXPECT_EQ(page.totalPages, 7);
   EXPECT_EQ(page.totalRecords, 201);
   EXPECT_EQ(scfa::online::ReplayDownloadUrl("https://replay.example", "12345"), "https://replay.example/12345");
+  EXPECT_EQ(
+    scfa::online::ReplayFileUrl("https://c.example", "28260512"),
+    "https://c.example/replays/0/28/26/5/28260512.fafreplay"
+  );
+  EXPECT_EQ(scfa::online::ReplayFileUrl("https://c.example", "../1"), "");
 
   scfa::online::ModQuery mods;
   mods.name = "supreme economy";
@@ -1513,6 +1529,23 @@ TEST(
   EXPECT_NE(modUrl.find("displayName%3D%3D%22%2Asupreme%2A%22"), std::string::npos) << modUrl;
   EXPECT_NE(modUrl.find("displayName%3D%3D%22%2Aeconomy%2A%22"), std::string::npos) << modUrl;
   EXPECT_NE(modUrl.find("latestVersion.type%3D%3D%22UI%22"), std::string::npos) << modUrl;
+  // Somebody's new mod is found by their name too, and among the newest.
+  EXPECT_NE(
+    modUrl.find(
+      "%28displayName%3D%3D%22%2Aeconomy%2A%22%2Cauthor%3D%3D%22%2Aeconomy%2A%22%2C"
+      "uploader.login%3D%3D%22%2Aeconomy%2A%22%29"
+    ),
+    std::string::npos
+  ) << modUrl;
+  EXPECT_NE(modUrl.find("sort=-reviewsSummary.lowerBound"), std::string::npos) << modUrl;
+  mods.name = "Ann's";
+  const std::string quoteUrl = scfa::online::ModSearchUrl("https://api.example", mods);
+  EXPECT_NE(quoteUrl.find("displayName%3D%3D%22%2AAnn%2A%22"), std::string::npos) << quoteUrl;
+  EXPECT_NE(quoteUrl.find("displayName%3D%3D%22%2As%2A%22"), std::string::npos) << quoteUrl;
+  mods.sort = "-latestVersion.createTime";
+  EXPECT_NE(
+    scfa::online::ModSearchUrl("https://api.example", mods).find("sort=-latestVersion.createTime"), std::string::npos
+  );
 
   const std::string modPage =
     R"({"data":[{"type":"mod","id":"3","attributes":{"displayName":"Supreme Economy","author":"Crotalus",)"
@@ -1781,9 +1814,45 @@ TEST(
   EXPECT_EQ(received[2], "{\"command\":\"pong\"}\n");
   EXPECT_EQ(
     received[3],
-    "{\"command\":\"game_host\",\"title\":\"Mine\",\"mod\":\"faf\",\"mapname\":\"scmp_009\",\"visibility\":\"public\","
-    "\"enforce_rating_range\":false}\n"
+    "{\"command\":\"game_host\",\"request_id\":\"scfa-game\",\"title\":\"Mine\",\"mod\":\"faf\",\"mapname\":\"scmp_"
+    "009\","
+    "\"visibility\":\"public\",\"enforce_rating_range\":false,\"access\":\"public\",\"options\":[],\"version\":0}\n"
   );
+}
+
+// FAF's message broker and game service refuse a request to host or join with messages of their own.
+TEST(
+  OnlineFafLobby,
+  ReadsWhyFafRefusedAGame
+)
+{
+  using namespace scfa::online;
+  const auto refusal = [](const char* const text) {
+    const auto message = ParseJson(text);
+    return message ? FafServerSession::GameRefusal(*message) : std::string("not JSON");
+  };
+  EXPECT_EQ(
+    refusal(R"({"command":"game_host_failed","request_id":"x","reason":"title_not_ascii"})"), "title_not_ascii"
+  );
+  EXPECT_EQ(refusal(R"({"command":"game_join_failed","reason":"bad_password","uid":5})"), "bad_password");
+  EXPECT_EQ(
+    refusal(
+      R"({"command":"failed_message","request_id":"scfa-game","message":"Invalid message received",)"
+      R"("message_key":"message.invalid","errors":["required property 'access' not found"]})"
+    ),
+    "Invalid message received; required property 'access' not found"
+  );
+  EXPECT_EQ(
+    refusal(R"({"command":"failed_message","request_id":"scfa-game","message":"Invalid message received"})"),
+    "Invalid message received"
+  );
+  EXPECT_EQ(
+    refusal(R"({"command":"notice","style":"error","text":"Title must not be empty."})"), "Title must not be empty."
+  );
+  // About another message of ours, or none of these. A notice of another style is news, not a refusal.
+  EXPECT_EQ(refusal(R"({"command":"notice","style":"info","text":"The server restarts soon."})"), "");
+  EXPECT_EQ(refusal(R"({"command":"failed_message","request_id":"7f3a","message":"Invalid message received"})"), "");
+  EXPECT_EQ(refusal(R"({"command":"game_launch","uid":5})"), "");
 }
 
 TEST(
@@ -3120,6 +3189,25 @@ TEST(
   );
   // No player record yet: the starting pair, and nothing else to say.
   EXPECT_EQ(BuildPlayerArgs(nullptr, "global"), (std::vector<std::string>{"/mean", "1500", "/deviation", "500"}));
+}
+
+// FAF's game service names the faction; its lobby server sent the number.
+TEST(
+  OnlineLaunchArgs,
+  ReadsTheFactionAsANameAndAsANumber
+)
+{
+  using namespace scfa::online;
+  const auto faction = [](const std::string& value) {
+    const auto message = ParseJson(R"({"command":"game_launch","uid":1,"mod":"faf","faction":)" + value + "}");
+    return message ? ReadGameLaunch(*message).faction.value_or(0) : -1;
+  };
+  EXPECT_EQ(faction(R"("uef")"), 1);
+  EXPECT_EQ(faction(R"("aeon")"), 2);
+  EXPECT_EQ(faction(R"("cybran")"), 3);
+  EXPECT_EQ(faction(R"("seraphim")"), 4);
+  EXPECT_EQ(faction("3"), 3);
+  EXPECT_EQ(faction("null"), 0);
 }
 
 TEST(

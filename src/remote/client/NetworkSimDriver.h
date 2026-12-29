@@ -25,6 +25,7 @@
 #include "remote/client/BeatClock.h"
 #include "remote/client/BeatSynthesis.h"
 #include "remote/client/CommandCookies.h"
+#include "remote/client/GameTick.h"
 #include "remote/client/InterpBuffer.h"
 #include "remote/client/GuessRoute.h"
 #include "remote/client/OwnUnitPredictor.h"
@@ -172,6 +173,11 @@ namespace scfa::remote::client
     void UseServerContent(const wire::SContentTables& tables);
     /** Sends one command message (`CMarshaller` built it) as a `Command` frame. */
     void SendCommandFrame(moho::CMessage& message);
+    /**
+     * A queued order the player changes or takes back (`only`: for that unit alone): the frame sent next takes the
+     * units that hold it off what was predicted for them, so none is driven on to a place it isn't sent to any more.
+     */
+    void TakeOffPrediction(moho::CmdId id, std::optional<std::uint32_t> only = std::nullopt);
     /** Plan WP10.9: the view buffer's switches (`net_ClientInterp*`, `net_ClientExtrapolateBeats`), read live. */
     void ConfigureBuffer();
     /**
@@ -299,6 +305,8 @@ namespace scfa::remote::client
     // beats show (BeatSynthesis.h), and the fields of the last real packet a made-up one repeats.
     CInterpBuffer mInterp;
     CBeatSynthesizer mSynth;
+    CGameTick mGameTick;    // the packets' `mCurTick` and `mAdvanced` from the buffer's beat counts
+    bool mStanding = false; // the last packet taken was of a beat the game stood in
     // docs/servers/CLIENT_SERVER.md "Own units on the client": the player's own units shown ahead (OwnUnitPredictor.h),
     // the move the next command frame carries (set while `IssueCommand` marshals it), the army whose units it leads,
     // and each led unit's data as the session last got it (a unit a packet doesn't update still gets its led place).

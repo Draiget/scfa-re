@@ -101,7 +101,7 @@ namespace
     );
   }
 
-  // A changelog entry's type is a badge picture on the release page (tools/docs/changelog.py).
+  // A changelog entry's type is a badge picture on the release page (tools/release/check/ReleaseNotes.cpp).
   TEST_F(
     LuaLauncherUpdates,
     ABadgeBeforeAnEntryShowsAsItsWord
@@ -992,6 +992,7 @@ namespace
       function WARN(text) warned = text end
       function import(path)
         if path == '/scfa/modules/lua/ui/launcher/lang.lua' then return launcherLang end
+        if path == '/scfa/modules/lua/ui/restart.lua' then return { Listed = function(data) return data end } end
         return path == '/scfa/modules/lua/ui/uiscale.lua' and { Steps = { 1, 2, 2.5 } } or {}
       end
       options = { ui = { items = { { key = 'ui_scale', custom = { states = { { key = 2 } } } } } } }
@@ -1299,6 +1300,57 @@ namespace
     );
   }
 
+  // Options > Gameplay > Faster Unit Response: only when the engine has the switch, on by default, and at the start
+  // only Off is set, so a /con on the command line isn't undone.
+  TEST_F(
+    LuaLauncherFiles,
+    FasterUnitResponseIsOnUnlessThePlayerTurnsItOff
+  )
+  {
+    std::ifstream in(std::string(SCFA_LAUNCHER_LUA_DIR) + "/../../../../lua/options/options.lua", std::ios::binary);
+    ASSERT_TRUE(in.good());
+    const std::string source{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+    Run(R"(
+      function GetDisplayScale() return 1 end
+      function WARN() end
+      function import() return { Steps = { 1, 2 } } end
+      function ConTextMatches(text) return switches[text] and { text } or {} end
+      commands = {}
+      function ConExecute(command) table.insert(commands, command) end
+      function Find()
+        for index, item in options.gameplay.items do
+          if item.key == 'client_predict' then return item end
+        end
+      end
+    )");
+    for (const bool has : {false, true}) {
+      Run(
+        "options = { ui = { items = { { key = 'ui_scale', custom = { states = { { key = 2 } } } } } },"
+        " gameplay = { items = { { key = 'factory_preorders' }, { key = 'other' } } } }"
+      );
+      Run(std::string("switches = { net_ClientPredict = ") + (has ? "true" : "nil") + " }");
+      Run(source);
+      EXPECT_EQ(Bool("return Find() ~= nil"), has);
+    }
+    Run(R"(
+      item = Find()
+      item.set('client_predict', 1, true)
+      item.set('client_predict', nil, true)
+      item.set('client_predict', 0, true)
+      item.set('client_predict', 0)
+      item.set('client_predict', 1)
+    )");
+    EXPECT_EQ(Str("return item.title"), "Faster Unit Response");
+    EXPECT_EQ(
+      Str("return item.tip"),
+      "In games on a game server, your units usually start acting on an order on your screen before the server has "
+      "answered (client prediction). Off: your units are shown exactly where the server has them, and act on an order "
+      "about 0.6 to 1 second after the click, depending on your ping. The game itself is the same either way."
+    );
+    EXPECT_EQ(Num("return item.default"), 1.0);
+    EXPECT_EQ(Str("return table.concat(commands, ';')"), "net_ClientPredict 0;net_ClientPredict 0;net_ClientPredict 1");
+  }
+
   // Options > Interface > Show Lifebars Only When Damaged: after FAF's own life bar options, off until the player turns
   // it on, and anything but 1 sets the switch off.
   TEST_F(
@@ -1412,8 +1464,28 @@ namespace
     // Units Behind Terrain is on by default and off in Original: a profile on Original gets it off once, a profile on
     // any other preset keeps the default, and a later choice stays.
     EXPECT_TRUE(Bool("return low.hidden_units == 'off' and later.hidden_units == nil and ultra.hidden_units == nil"));
+    EXPECT_TRUE(Bool("return low.far_trees == 0 and later.far_trees == nil and ultra.far_trees == nil"));
     Run("low.hidden_units = 'silhouette'");
     EXPECT_TRUE(Bool("return MigrateSavedDefaults(low) == false and low.hidden_units == 'silhouette'"));
+
+    // Frametime is gone (issue #1186): with vertical sync off it was the limit while Frame Rate Limit was Off.
+    const auto limit = [&](const std::string& options) {
+      Run("frames = { " + options + " } MigrateSavedDefaults(frames)");
+      return Str("return tostring(frames.fps_limit)");
+    };
+    EXPECT_EQ(limit("vsync = 0, frametime = 8, fps_limit = 'off'"), "fps120");
+    EXPECT_EQ(limit("vsync = 0, frametime = 10, fps_limit = 'off'"), "fps100");
+    EXPECT_EQ(limit("vsync = 0, frametime = 16, fps_limit = 'off'"), "fps60");
+    EXPECT_EQ(limit("vsync = 0, frametime = 4, fps_limit = 'off'"), "fps240");
+    EXPECT_EQ(limit("vsync = 0, frametime = 2, fps_limit = 'off'"), "off");
+    EXPECT_EQ(limit("vsync = 1, frametime = 10, fps_limit = 'off'"), "off") << "the display set the pace";
+    EXPECT_EQ(limit("vsync = 0, frametime = 10, fps_limit = 'fps60'"), "fps60") << "that one won already";
+    EXPECT_EQ(limit("vsync = 0, frametime = 6"), "fps165") << "a profile of FAF's own client";
+    EXPECT_EQ(limit("vsync = 0, frametime = 6, fps_limit = 'display'"), "fps165") << "its default is written first";
+    EXPECT_EQ(limit("vsync = 0, frametime = 8, fps_limit = 'display'"), "display");
+    EXPECT_EQ(limit("vsync = 0, fps_limit = 'off'"), "off");
+    Run("frames.frametime = 10 frames.fps_limit = 'off'");
+    EXPECT_TRUE(Bool("return MigrateSavedDefaults(frames) == false and frames.fps_limit == 'off'")) << "once";
 
     // The Android app turns a saved Remastered UI look Off (the old default) On, once; a later Off is the player's.
     Run(R"(

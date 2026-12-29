@@ -45,7 +45,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |-
           before="$RUNNER_TEMP/before.md"
-          gh issue list --state open --author app/github-actions --limit 100 --json title,body \
+          gh issue list --state open --author "github-actions[bot]" --limit 100 --json title,body \
             --jq "[.[] | select(.title == \"$TOOL_ISSUE_TITLE\")][0].body // empty" > "$before" || rm "$before"
       - env:
           GH_TOKEN: ${{ github.token }}
@@ -161,7 +161,7 @@ jobs:
             printf '\n**Not every source has answered,** so more can be behind: %s\n' \
               "$GITHUB_SERVER_URL/$GH_REPO/actions/runs/$GITHUB_RUN_ID" >> "$report"
           fi
-          issue=$(gh issue list --state open --author app/github-actions --limit 100 --json number,title \
+          issue=$(gh issue list --state open --author "github-actions[bot]" --limit 100 --json number,title \
             --jq "[.[] | select(.title == \"$TOOL_ISSUE_TITLE\")][0].number // empty")
           if [ -n "$issue" ] && [ "$WHOLE" != yes ]; then
             echo "::warning::A part of the look is missing, and with it what stood in the issue. The issue stays as it is"

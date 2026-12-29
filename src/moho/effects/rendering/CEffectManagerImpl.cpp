@@ -6,6 +6,7 @@
 #include "moho/effects/rendering/EffectTickObserver.h"
 
 #include <algorithm>
+#include <atomic>
 #include <memory>
 #include <new>
 #include <typeinfo>
@@ -108,15 +109,19 @@ namespace moho
     // Added in our engine implementation (sim_WalkMemo): the order the effects were
     // walked in last time.
     CWalkMemo sEffectMemo;
+    // Added in our engine implementation (issue #720): the same for a manager with no sim, whose effects tick on the
+    // window's thread while a sim in this process may walk its own.
+    CWalkMemo sHostedEffectMemo;
 
     /// Asks for the lines an emitter's tick reads (a beam's are among them) of the effect 8 places ahead.
     void LoadEffectsAhead(
+      CWalkMemo& memo,
       const IEffect* const effect
     )
     {
       if (sim_WalkMemo) {
         static constexpr std::size_t kLines[] = {0u, 64u, 128u, 192u, 384u, 2048u};
-        CWalkMemo::Load(sEffectMemo.Visit(effect, 8u), kLines);
+        CWalkMemo::Load(memo.Visit(effect, 8u), kLines);
       }
     }
 
@@ -290,10 +295,7 @@ namespace moho
     // the base CEffectImpl ctor here would drop all of it. armyIndex is the
     // effect's script-object token, forwarded to the base effect.
     CEffectImpl* const effect =
-      LinkActiveEffect(this, mActiveEffects, new (std::nothrow) CEfxEmitter(this, position, armyIndex, blueprint));
-    if (effect == nullptr) {
-      return nullptr;
-    }
+      LinkActiveEffect(this, mActiveEffects, new CEfxEmitter(this, position, armyIndex, blueprint));
 
     // Plan WP9.1: recorded once the effect exists and is attached.
     EFFECT_Op(
@@ -323,13 +325,8 @@ namespace moho
     }
 
     CEffectImpl* const effect = LinkActiveEffect(
-      this,
-      mActiveEffects,
-      new (std::nothrow) CEfxEmitter(this, moho::math::Vector3<float>(0.0f, 0.0f, 0.0f), armyIndex, blueprint)
+      this, mActiveEffects, new CEfxEmitter(this, moho::math::Vector3<float>(0.0f, 0.0f, 0.0f), armyIndex, blueprint)
     );
-    if (effect == nullptr) {
-      return nullptr;
-    }
 
     effect->SetBone(entity, boneIndex);
 
@@ -361,13 +358,8 @@ namespace moho
     }
 
     CEffectImpl* const effect = LinkActiveEffect(
-      this,
-      mActiveEffects,
-      new (std::nothrow) CEfxEmitter(this, moho::math::Vector3<float>(0.0f, 0.0f, 0.0f), armyIndex, blueprint)
+      this, mActiveEffects, new CEfxEmitter(this, moho::math::Vector3<float>(0.0f, 0.0f, 0.0f), armyIndex, blueprint)
     );
-    if (effect == nullptr) {
-      return nullptr;
-    }
 
     ApplyBoneTransformToEffect(*effect, entity, boneIndex);
 
@@ -398,13 +390,8 @@ namespace moho
     }
 
     CEffectImpl* const effect = LinkActiveEffect(
-      this,
-      mActiveEffects,
-      new (std::nothrow) CEfxEmitter(this, moho::math::Vector3<float>(0.0f, 0.0f, 0.0f), armyIndex, blueprint)
+      this, mActiveEffects, new CEfxEmitter(this, moho::math::Vector3<float>(0.0f, 0.0f, 0.0f), armyIndex, blueprint)
     );
-    if (effect == nullptr) {
-      return nullptr;
-    }
 
     ApplyEntityWorldPositionToEffect(*effect, *entity);
 
@@ -431,13 +418,8 @@ namespace moho
     }
 
     CEffectImpl* const effect = LinkActiveEffect(
-      this,
-      mActiveEffects,
-      new (std::nothrow) CEfxEmitter(this, moho::math::Vector3<float>(0.0f, 0.0f, 0.0f), armyIndex, blueprint)
+      this, mActiveEffects, new CEfxEmitter(this, moho::math::Vector3<float>(0.0f, 0.0f, 0.0f), armyIndex, blueprint)
     );
-    if (effect == nullptr) {
-      return nullptr;
-    }
 
     effect->SetEntity(entity);
 
@@ -465,10 +447,7 @@ namespace moho
     }
 
     const float initialPosition[3] = {0.0f, 0.0f, 0.0f};
-    CEfxTrailEmitter* const effect = new (std::nothrow) CEfxTrailEmitter(this, initialPosition, blueprint, armyIndex);
-    if (effect == nullptr) {
-      return nullptr;
-    }
+    CEfxTrailEmitter* const effect = new CEfxTrailEmitter(this, initialPosition, blueprint, armyIndex);
     (void)LinkActiveEffect(this, mActiveEffects, effect);
 
     effect->SetBone(entity, boneIndex);
@@ -551,6 +530,7 @@ namespace moho
   namespace
   {
     bool gEffectsLifetimeOnly = false;
+    std::atomic<bool> gSimEffectsLifetimeOnly{false};
   } // namespace
 
   void EFFECT_SetLifetimeOnly(
@@ -563,6 +543,21 @@ namespace moho
   bool EFFECT_LifetimeOnly() noexcept
   {
     return gEffectsLifetimeOnly;
+  }
+
+  void EFFECT_SetSimLifetimeOnly(
+    const bool lifetimeOnly
+  ) noexcept
+  {
+    gSimEffectsLifetimeOnly.store(lifetimeOnly, std::memory_order_relaxed);
+  }
+
+  bool EFFECT_LifetimeOnly(
+    const IEffectManager* const manager
+  ) noexcept
+  {
+    return gEffectsLifetimeOnly ||
+      (gSimEffectsLifetimeOnly.load(std::memory_order_relaxed) && manager != nullptr && manager->GetSim() != nullptr);
   }
 
   std::uint8_t EFFECT_Fidelities(
@@ -621,11 +616,12 @@ namespace moho
     if (TickParallel()) {
       return;
     }
-    sEffectMemo.Begin();
+    CWalkMemo& memo = mSim != nullptr ? sEffectMemo : sHostedEffectMemo;
+    memo.Begin();
 
     // The successor is read before each OnTick.
     for (IEffect* const effect : mActiveEffects.owners_safe()) {
-      LoadEffectsAhead(effect);
+      LoadEffectsAhead(memo, effect);
       effect->OnTick();
     }
   }
@@ -645,7 +641,7 @@ namespace moho
     sEffectTickSnapshot.clear();
     sEffectMemo.Begin();
     for (IEffect* const effect : mActiveEffects.owners()) {
-      LoadEffectsAhead(effect);
+      LoadEffectsAhead(sEffectMemo, effect);
       if (!TicksOnWorkers(effect)) {
         return false;
       }
@@ -723,7 +719,7 @@ namespace moho
     const CEffectWorld world(*this);
     const bool noCameras = world.Cameras().empty();
     const std::uint32_t curTick = world.CurTick();
-    const bool lifetimeOnly = EFFECT_LifetimeOnly();
+    const bool lifetimeOnly = EFFECT_LifetimeOnly(this);
     // With an observer or a dbg_ effect switch the steps on records are off: every effect runs its own OnTick.
     const bool onRecords = gEffectTickObserver == nullptr && !dbg_EfxBeams && !dbg_Emitter && !dbg_Trail;
     const bool workers = mSim != nullptr && sim_ParallelEffects && CSimWorkerPool::ParallelEnabled() && !dbg_EfxBeams &&
@@ -917,10 +913,7 @@ namespace moho
     const int armyIndex
   )
   {
-    CEfxBeam* const effect = new (std::nothrow) CEfxBeam(this, beamBlueprint, armyIndex);
-    if (effect == nullptr) {
-      return nullptr;
-    }
+    CEfxBeam* const effect = new CEfxBeam(this, beamBlueprint, armyIndex);
 
     // Blend mode and every beam parameter are seeded by the blueprint ctor above.
     (void)LinkActiveEffect(this, mActiveEffects, effect);
@@ -941,10 +934,7 @@ namespace moho
     // colour, length, thickness, UV shift, repeat rate, LOD cutoff, texture, and
     // blend mode) and runs Reset(); constructing through the default ctor here
     // would silently drop all of them.
-    CEfxBeam* const effect = new (std::nothrow) CEfxBeam(this, params);
-    if (effect == nullptr) {
-      return nullptr;
-    }
+    CEfxBeam* const effect = new CEfxBeam(this, params);
 
     if (params.mAttachEntity != nullptr) {
       if (params.mAttachBoneIndex == -1) {
@@ -968,10 +958,7 @@ namespace moho
     const int armyIndex
   )
   {
-    CEfxBeam* const effect = new (std::nothrow) CEfxBeam(this, beamBlueprint, armyIndex);
-    if (effect == nullptr) {
-      return nullptr;
-    }
+    CEfxBeam* const effect = new CEfxBeam(this, beamBlueprint, armyIndex);
 
     // Blend mode and every beam parameter are seeded by the blueprint ctor above.
     (void)LinkActiveEffect(this, mActiveEffects, effect);
@@ -1009,10 +996,7 @@ namespace moho
     const int armyIndex
   )
   {
-    CEfxBeam* const effect = new (std::nothrow) CEfxBeam(this, beamBlueprint, armyIndex);
-    if (effect == nullptr) {
-      return nullptr;
-    }
+    CEfxBeam* const effect = new CEfxBeam(this, beamBlueprint, armyIndex);
 
     // Blend mode and every beam parameter are seeded by the blueprint ctor above.
     (void)LinkActiveEffect(this, mActiveEffects, effect);

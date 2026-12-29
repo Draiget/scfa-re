@@ -2,6 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "moho/ui/UiPrivate.h"
 #include "moho/ui/UserQueueReorder.h"
+#include "moho/ui/BuildDragLine.h"
 #include "moho/ui/BuildSnap.h"
 #include "moho/unit/core/UserUnit.h"
 #include "moho/console/CConCommand.h"
@@ -301,6 +302,9 @@ namespace
   constexpr const char* kCUIWorldViewLockInputHelpText = "LockInput(camera)";
   constexpr const char* kCUIWorldViewIsInputLockedHelpText = "IsInputLocked(camera)";
   constexpr const char* kCUIWorldViewSetHighlightEnabledHelpText = "SetHighlightEnabled(bool)";
+  constexpr const char* kCUIWorldViewSetIgnoreUnitsHelpText =
+    "SetIgnoreUnits(bool) - while it is on, no unit counts as under the cursor in this view, so orders go to the "
+    "ground. Engine addition.";
   constexpr const char* kCUIWorldViewZoomScaleHelpText =
     "ZoomScale(x, y, wheelRot, wheelDelta) - cause the world to zoom based on wheel rotation event";
   constexpr const char* kUnProjectHelpText = "VECTOR3 UnProject(self,VECTOR2)";
@@ -821,7 +825,7 @@ void moho::CBuildDragPreview::RefreshQueuedBuildGhosts()
       auto* const unitBlueprint = static_cast<moho::RUnitBlueprint*>(unitBlueprintRef.mObj);
       moho::RMeshBlueprint* const meshBlueprint =
         session->mRules->GetMeshBlueprint(unitBlueprint->Display.MeshBlueprint);
-      if (meshBlueprint == nullptr) {
+      if (meshBlueprint == nullptr || meshBlueprint->mLods.begin() == meshBlueprint->mLods.end()) {
         continue;
       }
 
@@ -855,6 +859,9 @@ void moho::CBuildDragPreview::RefreshQueuedBuildGhosts()
           session->mGameTick, kQueuedBuildGhostColor, meshBlueprint, ghostScale, false, ghostMaterial
         )
       );
+      if (ghost == nullptr) {
+        continue; // its model can't be loaded
+      }
 
       refreshed[orderId] = ghost;
       ghost->color = kQueuedBuildGhostColor;
@@ -877,62 +884,8 @@ void moho::CBuildDragPreview::RefreshQueuedBuildGhosts()
   }
 }
 
-/**
- * Initializes one build-drag stepping lane from start/end world XZ
- * coordinates, deriving normalized per-step deltas and integer step count.
- */
-static void InitBuildDragStepState(
-  SBuildDragStep* const state,
-  const float stepLength,
-  const float startX,
-  const float startZ,
-  const float endX,
-  const float endZ
-) noexcept
-{
-  const float deltaX = endX - startX;
-  const float deltaZ = endZ - startZ;
-
-  state->mX = startX;
-  state->mZ = startZ;
-
-  const float absDeltaZ = std::fabs(deltaZ);
-  const float absDeltaX = std::fabs(deltaX);
-  const float maxAxisDelta = (absDeltaZ <= absDeltaX) ? absDeltaX : absDeltaZ;
-
-  if (maxAxisDelta == 0.0f) {
-    state->mXStep = 0.0f;
-    state->mZStep = 0.0f;
-    state->mStepCount = 1;
-    return;
-  }
-
-  const float inverseMaxAxisDelta = 1.0f / maxAxisDelta;
-  state->mXStep = (inverseMaxAxisDelta * deltaX) * stepLength;
-  state->mZStep = (inverseMaxAxisDelta * deltaZ) * stepLength;
-
-  const float rawStepCount = maxAxisDelta / stepLength;
-  const float roundedStepCount = std::nearbyintf(rawStepCount);
-  std::int32_t carryAdjust = 0;
-  if (rawStepCount < roundedStepCount) {
-    carryAdjust = -1;
-  }
-
-  state->mStepCount = static_cast<std::int32_t>(roundedStepCount) + carryAdjust + 1;
-}
 namespace
 {
-  /**
-   * The build-drag translation unit converts float->cell with `fld`/`fistp` pairs (x87 round-to-nearest-even) and then
-   * narrows through a 16-bit `movsx`.
-   */
-  [[nodiscard]] std::int16_t BuildDragCellCoord(
-    const float value
-  ) noexcept
-  {
-    return static_cast<std::int16_t>(std::lrintf(value));
-  }
-
   /// The function-local `invalid_vec` sentinel `UIBuildDragger::DragRelease` publishes into both world-view preview
   /// lanes (which C++ provides for free).
   [[nodiscard]] const moho::math::Vector3f& InvalidBuildDragVector() noexcept
@@ -968,10 +921,12 @@ static void IssueBuildDragOrders(
 
   // Both drag ends move from footprint centre to footprint origin, round to the
   // nearest cell, and narrow to 16 bits.
-  const float startX = static_cast<float>(BuildDragCellCoord(start.x - static_cast<float>(footprint.mSizeX) * 0.5f));
-  const float startZ = static_cast<float>(BuildDragCellCoord(start.z - static_cast<float>(footprint.mSizeZ) * 0.5f));
-  const float endX = static_cast<float>(BuildDragCellCoord(end.x - static_cast<float>(footprint.mSizeX) * 0.5f));
-  const float endZ = static_cast<float>(BuildDragCellCoord(end.z - static_cast<float>(footprint.mSizeZ) * 0.5f));
+  const float startX =
+    static_cast<float>(moho::BuildDragCellCoord(start.x - static_cast<float>(footprint.mSizeX) * 0.5f));
+  const float startZ =
+    static_cast<float>(moho::BuildDragCellCoord(start.z - static_cast<float>(footprint.mSizeZ) * 0.5f));
+  const float endX = static_cast<float>(moho::BuildDragCellCoord(end.x - static_cast<float>(footprint.mSizeX) * 0.5f));
+  const float endZ = static_cast<float>(moho::BuildDragCellCoord(end.z - static_cast<float>(footprint.mSizeZ) * 0.5f));
 
   // Only the first order of the run may clear the target queue.
   bool hasIssuedAnyOrder = false;
@@ -984,7 +939,7 @@ static void IssueBuildDragOrders(
   scfa::fastvector_n<moho::SBuildTemplateInfo, 16> templates;
   (void)session->GetActiveBuildTemplate(&templateSpanZ, &templateSpanX, &templates);
 
-  SBuildDragStep dragStep{};
+  moho::SBuildDragStep dragStep{};
   moho::SOccupationResult occupation{};
   moho::CHeightField* const heightField = session->mWldMap->mTerrainRes->GetHeightField();
 
@@ -994,12 +949,13 @@ static void IssueBuildDragOrders(
     const float deltaX = std::fabs(endX - startX);
     const float deltaZ = std::fabs(endZ - startZ);
     const float stepLength = (deltaX > deltaZ) ? templateSpanX : templateSpanZ;
-    InitBuildDragStepState(&dragStep, stepLength, startX, startZ, endX, endZ);
+    moho::InitBuildDragStepState(&dragStep, stepLength, startX, startZ, endX, endZ);
 
     while (dragStep.mStepCount > 0) {
       // The step lands on a cell; the template anchors at that cell's centre.
-      const float anchorX = static_cast<float>(BuildDragCellCoord(dragStep.mX)) + 0.5f;
-      const float anchorZ = static_cast<float>(BuildDragCellCoord(dragStep.mZ)) + 0.5f;
+      const moho::SOCellPos cell = dragStep.Cell();
+      const float anchorX = static_cast<float>(cell.x) + 0.5f;
+      const float anchorZ = static_cast<float>(cell.z) + 0.5f;
 
       // The elevation probe walks the height field and the result is then
       // discarded - the placement Y comes from the occupation result below.
@@ -1045,14 +1001,13 @@ static void IssueBuildDragOrders(
     const float stepLength = (buildBlueprint->Physics.SkirtSizeZ > buildBlueprint->Physics.SkirtSizeX)
       ? buildBlueprint->Physics.SkirtSizeZ
       : buildBlueprint->Physics.SkirtSizeX;
-    InitBuildDragStepState(&dragStep, stepLength, startX, startZ, endX, endZ);
+    moho::InitBuildDragStepState(&dragStep, stepLength, startX, startZ, endX, endZ);
 
     while (dragStep.mStepCount > 0) {
       // Back from footprint origin to footprint centre.
-      const float placeX =
-        static_cast<float>(BuildDragCellCoord(dragStep.mX)) + static_cast<float>(footprint.mSizeX) * 0.5f;
-      const float placeZ =
-        static_cast<float>(BuildDragCellCoord(dragStep.mZ)) + static_cast<float>(footprint.mSizeZ) * 0.5f;
+      const moho::SOCellPos cell = dragStep.Cell();
+      const float placeX = static_cast<float>(cell.x) + static_cast<float>(footprint.mSizeX) * 0.5f;
+      const float placeZ = static_cast<float>(cell.z) + static_cast<float>(footprint.mSizeZ) * 0.5f;
 
       // Sampled and discarded, same as the template run.
       (void)heightField->GetElevation(placeX, placeZ);
@@ -1180,8 +1135,8 @@ void moho::UI_BuildAt(
  * Thin forwarding lane that adapts drag-step initializer arguments and
  * returns the same state pointer.
  */
-static SBuildDragStep* InitBuildDragStepStateAndReturnState(
-  SBuildDragStep* const state,
+static moho::SBuildDragStep* InitBuildDragStepStateAndReturnState(
+  moho::SBuildDragStep* const state,
   const float stepLength,
   const float startX,
   const float startZ,
@@ -1189,7 +1144,7 @@ static SBuildDragStep* InitBuildDragStepStateAndReturnState(
   const float endZ
 ) noexcept
 {
-  InitBuildDragStepState(state, stepLength, startX, startZ, endX, endZ);
+  moho::InitBuildDragStepState(state, stepLength, startX, startZ, endX, endZ);
   return state;
 }
 
@@ -1283,7 +1238,7 @@ void moho::CBuildDragPreview::UpdateDragPreview()
   if (!buildTemplate.Empty()) {
     const float stepLength = spanCellsX > spanCellsZ ? templateSpanX : templateSpanZ;
 
-    SBuildDragStep step{};
+    moho::SBuildDragStep step{};
     (void)InitBuildDragStepStateAndReturnState(
       &step,
       stepLength,
@@ -1294,10 +1249,7 @@ void moho::CBuildDragPreview::UpdateDragPreview()
     );
 
     for (; step.mStepCount > 0; --step.mStepCount) {
-      const moho::SOCellPos cell{
-        static_cast<std::int16_t>(static_cast<std::int32_t>(step.mX)),
-        static_cast<std::int16_t>(static_cast<std::int32_t>(step.mZ))
-      };
+      const moho::SOCellPos cell = step.Cell();
       // A template stamp is placed relative to a plain 1x1 cell origin; each
       // entry carries its own offset and its own blueprint.
       const moho::math::Vector3f stampOrigin = moho::COORDS_ToWorldPos(map, cell, moho::LAYER_None, 1, 1);
@@ -1335,7 +1287,7 @@ void moho::CBuildDragPreview::UpdateDragPreview()
     // skirt extent along the dominant drag axis.
     const float stepLength = std::max(buildBlueprint->Physics.SkirtSizeX, buildBlueprint->Physics.SkirtSizeZ);
 
-    SBuildDragStep step{};
+    moho::SBuildDragStep step{};
     (void)InitBuildDragStepStateAndReturnState(
       &step,
       stepLength,
@@ -1346,10 +1298,7 @@ void moho::CBuildDragPreview::UpdateDragPreview()
     );
 
     for (; step.mStepCount > 0; --step.mStepCount) {
-      const moho::SOCellPos cell{
-        static_cast<std::int16_t>(static_cast<std::int32_t>(step.mX)),
-        static_cast<std::int16_t>(static_cast<std::int32_t>(step.mZ))
-      };
+      const moho::SOCellPos cell = step.Cell();
       const moho::math::Vector3f cellPosition = moho::COORDS_ToWorldPos(
         map, cell, static_cast<moho::ELayer>(footprint.mOccupancyCaps), footprint.mSizeX, footprint.mSizeZ
       );
@@ -2534,6 +2483,37 @@ int moho::cfunc_CUIWorldViewSetHighlightEnabledL(
   return 0;
 }
 
+namespace
+{
+  /**
+   * Added in our engine implementation: makes a view's orders go to the ground, whatever unit is under the cursor.
+   */
+  int cfunc_CUIWorldViewSetIgnoreUnits(
+    lua_State* const luaContext
+  )
+  {
+    LuaPlus::LuaState* const state = ResolveBindingState(luaContext);
+    moho::SCR_ExpectExactArgs(state, 2, kCUIWorldViewSetIgnoreUnitsHelpText);
+    const LuaPlus::LuaObject worldViewObject(LuaPlus::LuaStackObject(state, 1));
+    moho::SCR_FromLua_CUIWorldView(worldViewObject, state)->mIgnoreUnits =
+      LuaPlus::LuaStackObject(state, 2).GetBoolean();
+    return 0;
+  }
+} // namespace
+
+moho::CScrLuaInitForm* moho::func_CUIWorldViewSetIgnoreUnits_LuaFuncDef()
+{
+  static CScrLuaBinder binder(
+    moho::SCR_UserLuaInitSet(),
+    "SetIgnoreUnits",
+    &cfunc_CUIWorldViewSetIgnoreUnits,
+    &moho::CScrLuaMetatableFactory<moho::CUIWorldView>::Instance(),
+    "CUIWorldView",
+    kCUIWorldViewSetIgnoreUnitsHelpText
+  );
+  return &binder;
+}
+
 /**
  * Toggles the world view's participation in viewport rendering: forwards the hidden state to the CMauiControl base,
  * then removes (when hiding) or adds (when showing) the render-world-view into the global viewport.
@@ -2947,7 +2927,7 @@ void moho::CUIWorldView::UpdateSelection(
   MouseInfo resultCursor;
   resultCursor.mHitValid = hit.mHitValid;
   resultCursor.mMouseWorldPos = hit.mMouseWorldPos;
-  resultCursor.SetHoveredEntity(bestCandidate);
+  resultCursor.SetHoveredEntity(mIgnoreUnits ? nullptr : bestCandidate);
   resultCursor.mIsDragger = highlightCommandId;
   resultCursor.mMouseScreenPos = mouseScreenPos;
   mWldSession->CursorInfo() = resultCursor;

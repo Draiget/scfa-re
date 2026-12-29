@@ -1150,10 +1150,7 @@ namespace moho
     const bool isFocusArmy
   )
   {
-    void* const storage = ::operator new(sizeof(CArmyImpl), std::nothrow);
-    if (storage == nullptr) {
-      return nullptr;
-    }
+    void* const storage = ::operator new(sizeof(CArmyImpl));
 
     try {
       return ::new (storage) CArmyImpl(sim, armyIndex, launchInfo, armySetup, scenarioInfoOptions, isFocusArmy);
@@ -1484,7 +1481,7 @@ namespace moho
     // beat checksum hashes in order (replay 27049782, beat 200).
     for (const auto& [entityId, entity] : Simulation->mEntityDB->mAllUnits) {
       if (entity->ArmyRef == this) {
-        entity->ListLinkBefore(&Simulation->mCoordEntities);
+        entity->LinkDirty(*Simulation);
       }
     }
   }

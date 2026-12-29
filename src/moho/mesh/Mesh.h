@@ -14,6 +14,7 @@
 #include "legacy/containers/Map.h"
 #include "legacy/containers/String.h"
 #include "legacy/containers/Vector.h"
+#include "moho/mesh/FarTrees.h"
 #include "moho/mesh/MeshAutoLod.h"
 #include "moho/mesh/SpatialDb.h"
 #include "moho/mesh/MeshBatchKey.h"
@@ -45,6 +46,7 @@ namespace moho
   class ID3DRenderTarget;
   class ID3DDepthStencil;
   class Shadow;
+  struct ShadowTileCovered;
   struct ShaderVar;
   enum EEntityType : std::uint32_t;
   struct Vector4f;
@@ -293,6 +295,8 @@ namespace moho
     std::uint32_t unk3C;
     /// Added in our engine implementation (ren_WreckLod): the model is a wreck's.
     bool isWreck = false;
+    /// Added in our engine implementation (ren_FarTrees): the model is a tree's.
+    bool isTree = false;
   };
 
   class MeshKey
@@ -474,7 +478,7 @@ namespace moho
     float meshColor;
     const GeomCamera3* visibilityCamera; // null or the camera that owns this clutter
     std::uint8_t isHidden;
-    std::uint8_t isReflected;
+    std::uint8_t isReflected; // 0: not in the water; 1: always; 2: with ren_WaterMirror (what floats on it)
     std::int32_t gameTick;
     float uniformScale;
     moho::math::Vector3f scale;
@@ -534,6 +538,9 @@ namespace moho
     std::uint32_t boneBase{0};
     std::uint32_t boneRecord{0};
     std::uint32_t boneBatch{0};
+    /// Added in our engine implementation (ren_FarTrees): the trees that this one is listed with, and its row there.
+    FarTrees::Kind* farTrees{nullptr};
+    std::uint32_t farTree{0};
 
   public:
     static std::uint8_t sFrameCounter;
@@ -837,6 +844,10 @@ namespace moho
       const GeomCamera3& camera,
       const std::vector<SavedBucket>& saved
     );
+
+    /// Added in our engine implementation (ren_ShadowTileOnce): takes the instances whose shadow a finer tile holds
+    /// out of `meshes`.
+    void LeaveOutCovered(const ShadowTileCovered& covered);
 
     /**
      * Renders one mesh instance with one thumbnail camera into the caller- provided color/depth targets: clears + binds

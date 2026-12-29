@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -375,6 +376,36 @@ func TestSettingsHaveTheSpectatorDelay(t *testing.T) {
 	}
 }
 
+func TestAHostSaysItsGameVersionAndRefusesAnother(t *testing.T) {
+	s, err := parseSettings([]byte(`{"game_version": 3841, "lobby": {"globalOpts": [{"key": "Victory", "label": "Victory", "default": 1, "values": [{"key": "demoralization", "text": "Assassination"}]}]}}`))
+	if err != nil || s.GameVersion != 3841 {
+		t.Fatalf("the settings' game version: %d %v", s.GameVersion, err)
+	}
+	m := testManager(t)
+	m.pool = Pool{Enabled: true, Access: "open", CPUs: []int{0, 1}, MaxGames: 2, MaxPlayers: 8, LobbyMinutes: 5}
+	m.settings = &settingsSource{base: &s}
+	m.settings.version.Store(3841)
+	a := &api{token: "0123456789abcdef0123", m: m, maps: m.maps, procDir: t.TempDir(), hostName: "h", settings: m.settings}
+	req := httptest.NewRequest(http.MethodGet, "/api/v1/host", nil)
+	req.Header.Set("Authorization", "Bearer "+a.token)
+	rec := httptest.NewRecorder()
+	a.ServeHTTP(rec, req)
+	if !strings.Contains(rec.Body.String(), `"game_version":3841`) {
+		t.Errorf("the host's answer: %s", rec.Body)
+	}
+	body := RequestBody{Player: "Ann", Map: "scmp_009", GameVersion: 3840}
+	if _, status, err := m.submitRequest(body, "198.51.100.1"); status != http.StatusConflict || !strings.Contains(fmt.Sprint(err), "3841") {
+		t.Errorf("players with other game data: %d %v", status, err)
+	}
+	seats := []Seat{{Seat: 1, Kind: "human", Name: "Ann", UID: 1}}
+	if text := matchFile(&Lobby{ID: "l1", Control: "player", Seats: seats, GameVersion: 3841}, "x"); !strings.Contains(text, "GameVersion = 3841") {
+		t.Errorf("the match doesn't hold its server to the version:\n%s", text)
+	}
+	if text := matchFile(&Lobby{ID: "l2", Control: "player", Seats: seats}, "x"); strings.Contains(text, "GameVersion") {
+		t.Errorf("a match that asks for no version:\n%s", text)
+	}
+}
+
 func TestAPIAuthAndRoutes(t *testing.T) {
 	m := testManager(t)
 	a := &api{token: "0123456789abcdef0123", corsOrigin: "http://localhost:5173", m: m, maps: m.maps, procDir: t.TempDir(), hostName: "h"}
@@ -457,5 +488,44 @@ func TestCORSOriginList(t *testing.T) {
 		if got := w.Header().Get("Access-Control-Allow-Origin"); got != want {
 			t.Errorf("origin %s: allowed %q, want %q", origin, got, want)
 		}
+	}
+}
+
+// Beats go on in a pause and the sim's ticks don't: the lobby carries the tick its server reports, and no tick at all
+// for a server that reports none.
+func TestWatchTakesTheGamesTick(t *testing.T) {
+	for _, c := range []struct {
+		status string
+		want   int
+	}{{`{"phase": "game", "beat": 7, "tick": 5}`, 5}, {`{"phase": "game", "beat": 7}`, 0}} {
+		child := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			_, _ = io.WriteString(w, c.status)
+		}))
+		port, _ := strconv.Atoi(child.URL[strings.LastIndex(child.URL, ":")+1:])
+		m := testManager(t)
+		m.client = child.Client()
+		l := &Lobby{ID: "l1", State: "lobby", restPort: port, restToken: "x", done: make(chan struct{})}
+		go m.watch(l)
+		for i := 0; i < 100; i++ {
+			time.Sleep(50 * time.Millisecond)
+			m.mu.Lock()
+			beat := l.Beat
+			m.mu.Unlock()
+			if beat == 7 {
+				break
+			}
+		}
+		close(l.done)
+		child.Close()
+		m.mu.Lock()
+		for name, v := range map[string]any{"lobby": l, "claim": claimLobbyOf(l)} {
+			var out map[string]any
+			b, _ := json.Marshal(v)
+			_ = json.Unmarshal(b, &out)
+			if tick, has := out["tick"]; has != (c.want != 0) || has && tick != float64(c.want) || out["beat"] != float64(7) {
+				t.Errorf("%s from %s: beat %v, tick %v", name, c.status, out["beat"], out["tick"])
+			}
+		}
+		m.mu.Unlock()
 	}
 }

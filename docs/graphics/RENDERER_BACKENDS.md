@@ -16,12 +16,15 @@ The engine draws through `scfa::gal`, the GPG abstraction layer. The shipped bin
 
 Players pick it under Options, Video, **Graphics API**: Automatic, Direct3D 9, Direct3D 11, Direct3D 12 or Vulkan. The choice is stored as the option `graphics_api` (`auto`, `d3d9`, `d3d11`, `d3d12`, `vulkan`; default `auto`) in the profile's options, like `vsync`.
 
+Linux, macOS and Android have Vulkan alone, so the option is not shown there. A choice that the build does not have, in the profile or as a switch, counts as Automatic, and the log says so (`src/moho/app/RendererChoice.h`).
+
 | Choice | Renderers tried, in order |
 |---|---|
 | `auto`, unset, unknown value (x64) | Direct3D 12, Vulkan, Direct3D 11, Direct3D 9 |
 | `auto`, unset, unknown value (x86) | Direct3D 11, Vulkan, Direct3D 12, Direct3D 9 (see [Known issues](#known-issues)) |
 | `d3d12` / `vulkan` / `d3d11` | That one, then Direct3D 9 |
 | `d3d9` | Direct3D 9 |
+| any, on Linux, macOS and Android | Vulkan |
 
 - **Command line wins:** `/d3d9`, `/d3d11`, `/d3d12`, `/vulkan` override the option the same way; `/D3D10` is tried alone.
 - **Fallback:** a renderer counts once its device is created and set up. One that cannot start is logged with the reason, and the next is tried with the same window settings (`CScApp::CreateDevice`, order from `RendererAttemptOrder`).
@@ -137,6 +140,36 @@ Two `gal::Device` queries decide it (`src/moho/render/GpuPathSettings.cpp`):
 - **Log:** the resolved state is logged once at startup and by `ren_Info`, as `GPU-driven paths: ren_GpuIcons=auto:on, ...`.
 - `ui_IconRecords`, `ren_CacheFogFootprint` and `ren_FogCover` are CPU-side and on by default on every backend. All of these variables are also listed in [Switches](../reference/SWITCHES.md).
 
+### Small interface text
+
+A distance field has no hinting. An outline that extends partway into the row above a letter leaves a faint row of pixels.
+
+[`MsdfHeightMap`](../../src/moho/render/font/MsdfFontCook.h) fits heights once when a font and size bind their atlas. On a whole baseline, it places the round tops of o and O 1/16 px inside their target rows to allow for bilinear sampling and 8-bit channels. Both top bands have a 1/8 px cap to keep flat tops and nearby lining digits in those rows.
+
+| State | Geometry |
+|---|---|
+| Nominal size 8 to 40 px | Choose adjacent whole rows in order. Prefer candidates within 10% for both broad bands, then the smallest displacement. When none fit, minimize the larger excess. |
+| Baseline and descenders | Keep their original geometry. |
+| Above the cap band | Use the layout font's ascent as the ceiling. Limit any upward lift to preserve the order of accents and capital bodies and at least half the original scale above the cap. If the cap has no headroom and a band would lift, keep the original geometry. |
+| Fractional baseline or animated scale | Preserve the translation and scale. The top-row coverage check applies at nominal scale on a whole-pixel baseline. |
+| Outside 8 to 40 px, or missing or invalid face heights | Use the original geometry. |
+| Glyph strips and clipping | Both paths cut the same placed strips at the clip edges. Coincident anchors share a split, and every submitted strip has positive height. |
+| Fallback glyphs | Fit the fallback outline at the bound size within the same line box. |
+| Stored atlas, CPU or GPU cook | Loading verifies the zstd content checksum and checks the atlas against its cook options. It also checks face heights, bounds glyph planes, and requires each end band to intersect the plane. Older formats are rebuilt. |
+| Width, advance, baseline, line box, script measurements | Retain the existing metrics. |
+
+| Other approaches | Effect |
+|---|---|
+| Independent fits | A shared outline such as E and the body of É can land at different heights. |
+| Fitting only x and H | Shorter lining digits can retain faint top rows even when O lands at the row edge. |
+| Hinted bitmaps per size | Requires size-specific textures and resamples the bitmap during scale animation. |
+
+E and É share the fitted height of their capital body. On a whole baseline, [`MsdfFontCookTests.cpp`](../../tests/font/MsdfFontCookTests.cpp) samples letters and all ten digits at 8–40 px over 16 horizontal phases, using the engine's Arial-based line box for Exo 2 SemiBold, Bold and SemiBold Italic. The sampled top row reaches at least half the peak below it. At 12, 16, 24, 30 and 40 px each sampled flat letter averages at least 75% of the next row's peak. Bold's dotted i is outside the sample and can still have a faint row above its dot.
+
+On Seton's Clutch at 1920 × 1080 (macOS arm64, Apple M4, Vulkan on MoltenVK), the sampled HUD drew 375 MSDF glyphs on whole rows at each of 100%, 125% and 150% UI Scale. Matching text in the bitmap draw used the same baseline rows. Fractional origins are possible elsewhere, and a phase sweep of Exo 2 at 16 px finds fractional origins that restore a faint first row.
+
+The earlier shader comparison used a release build on Apple M4 with Vulkan on MoltenVK. On Seton's Clutch at 1920 × 1080 the interface queued 301 to 305 letters, 3.8 strips each, and drew almost all from its kept layer. Across three alternating rounds, strips added a median 8 µs of CPU time per frame. The GPU time difference was within run-to-run variation. The shader prototype also required a second implementation of the map and its own vertex format on Direct3D 9 and 10.
+
 ## Toolchain setup
 
 Configuring the CMake build fetches all three into `dependencies/` (`cmake/ScfaDependencies.cmake`):
@@ -232,6 +265,7 @@ If a crash on those still shows up, the log names the HRESULT and the step.
 | `SCFA_IMAGECODEC_DIRECTXTEX=1` | Direct3D 12 and Vulkan: textures decode and encode with DirectXTex even when `d3dx11_43.dll` is installed, the route players without the DirectX runtime take (issue #318) |
 | `SCFA_IMAGECODEC_OWN_DDS=1` | Direct3D 12 and Vulkan: DDS files are always written by the engine, not D3DX11, which exercises on Windows the route Wine takes |
 | `SCFA_GAL_NO_BC=1` | Vulkan: the device is made without BC textures, and BC1 to BC3 textures decode on the CPU, the route a GPU without them takes |
+| `SCFA_GAL_SAMPLER_LIMIT=16` | Vulkan: the device is taken as one that allows a shader stage only so many samplers, as MoltenVK does; the effects' descriptor sets then come from update-after-bind pools |
 | `SCFA_GAL_VULKAN_11=1` | Vulkan: the device is used as one with Vulkan 1.1 alone, the route an older driver takes |
 | `SCFA_GAL_DUMP_DIR`, `SCFA_GAL_DUMP_SECONDS` | Writes the back buffer as BMP every N seconds; for a picture of a resolution of its own what the window gets, bars included |
 | `SCFA_GAL_DUMP_MS` | With `SCFA_GAL_DUMP_DIR`: an interval in milliseconds instead (clips of a moving effect); the files are then numbered 0, 1, 2, ... |
@@ -269,8 +303,9 @@ Registered features:
 | Ambient Occlusion (`ambient_occlusion`, Off / Standard / Low / Medium / High; applies at once; default Standard on Direct3D 12 and Vulkan, Off on Direct3D 11, where Standard draws Low; [AMBIENT_OCCLUSION.md](AMBIENT_OCCLUSION.md)) | no: does not start | yes (GTAO) | yes | yes |
 | Large Particle Quality (`particle_quality`, Full / Half / Quarter resolution, default Half; live) | no: does not start | yes | yes | yes |
 | Soft Particles (`soft_particles`, Off / Low / High, default Low; live) | no: does not start | yes | yes | yes |
-| Frame Rate Limit (`fps_limit`, Off / 30 / 60 / 90 / 120 / 144 / 165 / 200 / 240, default Off; live) | no: does not start | yes | yes | yes |
+| Frame Rate Limit (`fps_limit`, Display's rate / Half / Third / Quarter / 30 / 60 / 90 / 100 / 120 / 144 / 165 / 200 / 240 / Unlimited, default Display's rate; live) | no: does not start | yes | yes | yes |
 | Units Behind Terrain (`hidden_units`, Off / Outline / Silhouette, default Silhouette; live; [below](#units-behind-terrain)) | no: does not start | yes | yes | yes |
+| Far Trees (`far_trees`, On / Off, default On; live; `ren_FarTrees` in [SWITCHES.md](../reference/SWITCHES.md)) | no: does not start | yes | yes | yes |
 
 Dynamic Lights and the Lua block "Explosion and weapon lights" (`dynamic_lights_optin`, upstream's screen-space effect lights) never run together: while Dynamic Lights is on and its effects are patched, the other one collects and draws nothing.
 
@@ -414,9 +449,11 @@ Smoke, fire and explosion quads are flat cards: where one cuts into the ground, 
 
 A cap on the frames per second, for power, heat and fan noise, and against the coil whine some graphics cards make at a few hundred frames per second. It is the main loop's own mechanism. `CScApp::Main` returns to the message pump with `WIN_SetWakeupTimer` for the rest of the frame when less than the shortest frame time has passed. `sc_FrameTimeCarry` gives a late wake-up (the timer sleeps in whole milliseconds) back to the next frame, at most half a frame, so the rate holds on average. The pump keeps running while the loop waits, so input and window messages are never held for a frame.
 
-- **Where:** `src/moho/render/FrameLimiter.{h,cpp}` decides the shortest frame: `FrameLimiterShortestFrameMs()` is 1000 / the limit while a limit is set, else `sc_FrameTimeClamp` (4 ms, 250 FPS). A limit above 250 FPS therefore lets the loop run faster than `sc_FrameTimeClamp` does.
-- **Setting:** Options > Video > Frame Rate Limit (Off, 30, 60, 90, 120, 144, 165, 200, 240; Off is `sc_FrameTimeClamp`: 250 FPS, or what FAF's Frametime slider set), `ren_FpsLimit` (the level), `ren_MaxFps N` (any value, wins over the level) or `/maxfps N` on the command line.
-- **Vsync:** with vsync on, the display's refresh rate paces the frames too; a limit that divides the refresh rate keeps them evenly spaced, and a limit above it changes nothing.
+- **Where:** `src/moho/render/FrameLimiter.{h,cpp}` asks the settings, and [`FrameLimitRule.h`](../../src/moho/render/FrameLimitRule.h) decides the shortest frame: 1000 / the limit while a limit is set, none for Unlimited, else `sc_FrameTimeClamp` (4 ms, 250 FPS). Test: [`FrameLimitTests.cpp`](../../tests/render/FrameLimitTests.cpp).
+- **Setting:** Options > Video > Frame Rate Limit, `ren_FpsLimit` (its level), `ren_MaxFps N` (any value, wins over the level) or `/maxfps N` on the command line.
+- **The display's rate** and its parts are kept as parts and not as numbers, so the limit follows when the window moves to another display or that display's rate changes ([Refresh rate](REFRESH_RATE.md)). The list shows the number behind each. Where the system names no rate, `sc_FrameTimeClamp` counts alone.
+- **It is the only one.** FAF's Frametime set the same thing, and at a match's start FAF put 100 FPS where nobody had chosen, whatever the display could do ([#1186](https://github.com/Draiget/scfa-re/issues/1186)). The row is gone, and so is that step. A profile with vertical sync off whose limit was Off gets once the number nearest to its Frametime, as that was its limit in a match. Every other saved limit stays; Off is called Unlimited.
+- **Vsync:** with vsync on, the display paces the frames. A limit at its rate or above does nothing then: two clocks that are never quite equal would show a picture one refresh late now and then. A floor of three quarters of a refresh, at most `sc_FrameTimeClamp`, stays for a window that another one covers, as nothing waits for the display there. A half, a third or a quarter of the rate keeps the frames evenly spaced.
 - **A phone's game mode:** *battery saver*, which the player sets for this game in Android's game dashboard, holds the limit to 30 whatever the settings say; *standard* and *performance* leave it to them. `platform/Power.h` asks the phone once a second, so it takes effect beside the running game.
 - **Needs** the 1 ms timer resolution the movie manager raises at start (see `/hrtimer` in [SWITCHES.md](../reference/SWITCHES.md)); without it a frame waits a whole system tick.
 

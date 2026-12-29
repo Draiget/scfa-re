@@ -15,6 +15,7 @@
 #include "platform/PictureSizes.h"
 #include "platform/Window.h"
 #include "moho/movie/sfd/IndependentSfdBackend.h"
+#include "moho/misc/CommandLineWords.h"
 #include "moho/misc/StartupHelpers.h"
 #include "moho/app/CScApp.h"
 #include "moho/app/DefaultSize.h"
@@ -68,7 +69,6 @@
 #include "lua/LuaTableIterator.h"
 #include "moho/app/WinApp.h"
 #include "moho/app/AppRuntimeTypes.h"
-#include "moho/client/Localization.h"
 #include "moho/console/CConCommand.h"
 #include "moho/lua/CScrLuaBinder.h"
 #include "moho/lua/CScrLuaObjectFactory.h"
@@ -127,6 +127,20 @@ namespace
   {
     static const fa::string kScreenshotDir("screenshots");
     return kScreenshotDir;
+  }
+  /**
+   * Added in our engine implementation: MakeFolder for those who can go on without the folder. Windows' controlled
+   * folder access, its protection against ransomware, keeps the programs it doesn't know out of the documents.
+   */
+  void TryMakeFolder(
+    const std::string& engineFolder
+  )
+  {
+    try {
+      moho::MakeFolder(engineFolder);
+    } catch (const std::runtime_error& error) {
+      scfa::Warnf("%s", error.what());
+    }
   }
   /**
    * Out-of-line specialization of `std::map<std::string, std::vector<std::string>>::operator[]`. Calls
@@ -519,7 +533,9 @@ int moho::cfunc_GetCommandLineArgL(
   }
 
   fa::vector<fa::string> optionValues;
-  const bool foundOption = CFG_GetArgOption(optionText, static_cast<std::uint32_t>(requestedArgCount), &optionValues);
+  // Changed in our engine implementation: the next option is no value, so `/clan /country` has no clan.
+  const bool foundOption = CFG_GetArgOption(optionText, static_cast<std::uint32_t>(requestedArgCount), &optionValues) &&
+    (requestedArgCount != 1 || optionValues.empty() || !IsOptionWord(optionValues[0].c_str()));
 
   LuaPlus::LuaObject result(state);
   if (foundOption) {
@@ -1759,40 +1775,17 @@ void moho::USER_SetCurrentProfile(
  */
 void moho::USER_EnsureDocumentDirectories()
 {
-  wchar_t documentsPath[MAX_PATH]{};
-  if (::SHGetFolderPathW(nullptr, CSIDL_PERSONAL, nullptr, 0, documentsPath) < 0) {
+  const fa::string folder = USER_GetAppDocDir();
+  if (folder.empty()) {
     scfa::Warnf("Could not get the My Documents root");
     return;
   }
-
-  std::wstring documentPath(documentsPath);
-
-  const std::wstring myGamesName =
-    scfa::STR_Utf8ToWide(moho::Loc(moho::USER_GetLuaState(), "<LOC Engine0020>My Games").c_str());
-  documentPath.append(L"\\");
-  documentPath.append(myGamesName);
-  if (::CreateDirectoryW(documentPath.c_str(), nullptr) == FALSE && ::GetLastError() != ERROR_ALREADY_EXISTS) {
-    scfa::Warnf("Could not create document path: %s", reinterpret_cast<const char*>(documentPath.c_str()));
-  }
-
-  const std::wstring companyNameWide = scfa::STR_Utf8ToWide(APP_GetCompanyName().c_str());
-  documentPath.append(L"\\");
-  documentPath.append(companyNameWide);
-  if (::CreateDirectoryW(documentPath.c_str(), nullptr) == FALSE && ::GetLastError() != ERROR_ALREADY_EXISTS) {
-    scfa::Warnf("Could not create document path: %s", reinterpret_cast<const char*>(documentPath.c_str()));
-  }
-
-  const std::wstring productNameWide = scfa::STR_Utf8ToWide(APP_GetProductName().c_str());
-  documentPath.append(L"\\");
-  documentPath.append(productNameWide);
-  if (::CreateDirectoryW(documentPath.c_str(), nullptr) == FALSE && ::GetLastError() != ERROR_ALREADY_EXISTS) {
-    scfa::Warnf("Could not create document path: %s", reinterpret_cast<const char*>(documentPath.c_str()));
-  }
+  TryMakeFolder(folder.to_std());
 }
 
 /**
- * Returns user documents path suffix:
- * `<Documents>\\My Games\\<Company>\\<Product>\\`.
+ * `<Documents>\\My Games\\<Company>\\<Product>\\`; nothing without a Documents folder. Changed in our engine
+ * implementation: "My Games" in every language, where a name in the game's own made another folder for each.
  */
 fa::string moho::USER_GetAppDocDir()
 {
@@ -1804,12 +1797,10 @@ fa::string moho::USER_GetAppDocDir()
   }
 
   outDir = scfa::STR_WideToUtf8(documentsPath);
+  (void)outDir.append("\\My Games\\");
+  (void)outDir.append(moho::APP_GetCompanyName().view());
   outDir.push_back('\\');
-  (void)outDir.append(moho::Loc(moho::USER_GetLuaState(), "<LOC Engine0020>My Games").view());
-  outDir.push_back('\\');
-  (void)outDir.append(APP_GetCompanyName().view());
-  outDir.push_back('\\');
-  (void)outDir.append(APP_GetProductName().view());
+  (void)outDir.append(moho::APP_GetProductName().view());
   outDir.push_back('\\');
   return outDir;
 }
@@ -1832,12 +1823,13 @@ fa::string moho::USER_GetReplayDir()
 
 /**
  * Returns `<USER_GetAppDocDir()> + "screenshots\\"` and ensures the
- * screenshot directory exists.
+ * screenshot directory exists. Changed in our engine implementation: without the folder the game goes
+ * on without the picture; the key for it ended the program.
  */
 fa::string moho::USER_GetScreenshotDir()
 {
   fa::string outDir = USER_GetAppDocDir() + ScreenshotDirName() + "\\";
-  MakeFolder(outDir.to_std());
+  TryMakeFolder(outDir.to_std());
   return outDir;
 }
 
@@ -1875,7 +1867,7 @@ void moho::USER_GetSpecialFiles(
   }
   }
 
-  MakeFolder(outDirectory);
+  TryMakeFolder(outDirectory); // without it there are no files in it, which is no error
 
   const std::wstring profilePattern = scfa::STR_Utf8ToWide((outDirectory + "*").c_str());
   WIN32_FIND_DATAW profileFindData{};
@@ -2116,10 +2108,12 @@ bool moho::StartCommandLineSession(
     const fa::string message = scfa::STR_Printf(
       "Could not launch %s:\n%s", effectiveMapName, exception.what() != nullptr ? exception.what() : ""
     );
+    scfa::Warnf("%s", message.c_str());
     WIN_OkBox("Ack!", message.c_str());
     return false;
   } catch (...) {
     const fa::string message = scfa::STR_Printf("Unable to launch %s:\nunknown error", effectiveMapName);
+    scfa::Warnf("%s", message.c_str());
     WIN_OkBox("Ack!", message.c_str());
     return false;
   }

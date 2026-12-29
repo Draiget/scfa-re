@@ -1115,6 +1115,33 @@ namespace LuaPlus
     int m_stackTop;
   };
 
+  /**
+   * The same for a raw lua_State, for the call helpers below. A script error leaves its message where the function
+   * stood and goes on as a C++ exception, so a plain lua_settop after the call would not run.
+   */
+  class LuaStackTopGuard
+  {
+  public:
+    explicit LuaStackTopGuard(
+      lua_State* const state
+    )
+      : m_state(state)
+      , m_stackTop(lua_gettop(state))
+    {}
+
+    ~LuaStackTopGuard()
+    {
+      lua_settop(m_state, m_stackTop);
+    }
+
+    LuaStackTopGuard(const LuaStackTopGuard&) = delete;
+    LuaStackTopGuard& operator=(const LuaStackTopGuard&) = delete;
+
+  private:
+    lua_State* m_state;
+    int m_stackTop;
+  };
+
   template <class Ret = void>
   class LuaFunction : public LuaObject
   {
@@ -1140,10 +1167,9 @@ namespace LuaPlus
     void Call() const
     {
       lua_State* const activeState = GetActiveCState();
-      const int savedTop = lua_gettop(activeState);
+      const LuaStackTopGuard restoreTop(activeState);
       PushStack(activeState);
       lua_call(activeState, 0, 1);
-      lua_settop(activeState, savedTop);
     }
 
     /**
@@ -1153,11 +1179,10 @@ namespace LuaPlus
     [[nodiscard]] bool Call_x_Bool() const
     {
       lua_State* const activeState = GetActiveCState();
-      const int savedTop = lua_gettop(activeState);
+      const LuaStackTopGuard restoreTop(activeState);
       PushStack(activeState);
       lua_call(activeState, 0, 1);
       const bool result = lua_toboolean(activeState, -1) != 0;
-      lua_settop(activeState, savedTop);
       return result;
     }
 
@@ -1170,11 +1195,10 @@ namespace LuaPlus
     ) const
     {
       lua_State* const activeState = GetActiveCState();
-      const int savedTop = lua_gettop(activeState);
+      const LuaStackTopGuard restoreTop(activeState);
       PushStack(activeState);
       lua_pushboolean(activeState, value ? 1 : 0);
       lua_call(activeState, 1, 1);
-      lua_settop(activeState, savedTop);
     }
 
     /**
@@ -1186,11 +1210,10 @@ namespace LuaPlus
     ) const
     {
       lua_State* const activeState = GetActiveCState();
-      const int savedTop = lua_gettop(activeState);
+      const LuaStackTopGuard restoreTop(activeState);
       PushStack(activeState);
       lua_pushnumber(activeState, static_cast<lua_Number>(value));
       lua_call(activeState, 1, 1);
-      lua_settop(activeState, savedTop);
     }
 
     /**
@@ -1202,11 +1225,10 @@ namespace LuaPlus
     ) const
     {
       lua_State* const activeState = GetActiveCState();
-      const int savedTop = lua_gettop(activeState);
+      const LuaStackTopGuard restoreTop(activeState);
       PushStack(activeState);
       value.PushStack(activeState);
       lua_call(activeState, 1, 1);
-      lua_settop(activeState, savedTop);
     }
 
     /**
@@ -1219,12 +1241,11 @@ namespace LuaPlus
     ) const
     {
       lua_State* const activeState = GetActiveCState();
-      const int savedTop = lua_gettop(activeState);
+      const LuaStackTopGuard restoreTop(activeState);
       PushStack(activeState);
       lua_pushnumber(activeState, static_cast<lua_Number>(value0));
       lua_pushnumber(activeState, static_cast<lua_Number>(value1));
       lua_call(activeState, 2, 1);
-      lua_settop(activeState, savedTop);
     }
 
     /**
@@ -1237,12 +1258,11 @@ namespace LuaPlus
     ) const
     {
       lua_State* const activeState = GetActiveCState();
-      const int savedTop = lua_gettop(activeState);
+      const LuaStackTopGuard restoreTop(activeState);
       PushStack(activeState);
       lua_pushnumber(activeState, static_cast<lua_Number>(value0));
       lua_pushnumber(activeState, static_cast<lua_Number>(value1));
       lua_call(activeState, 2, 1);
-      lua_settop(activeState, savedTop);
     }
 
     /**
@@ -1256,13 +1276,12 @@ namespace LuaPlus
     ) const
     {
       lua_State* const activeState = GetActiveCState();
-      const int savedTop = lua_gettop(activeState);
+      const LuaStackTopGuard restoreTop(activeState);
       PushStack(activeState);
       lua_pushstring(activeState, value0);
       lua_pushstring(activeState, value1);
       lua_pushstring(activeState, value2);
       lua_call(activeState, 3, 1);
-      lua_settop(activeState, savedTop);
     }
 
     /**
@@ -1274,12 +1293,11 @@ namespace LuaPlus
     ) const
     {
       lua_State* const activeState = GetActiveCState();
-      const int savedTop = lua_gettop(activeState);
+      const LuaStackTopGuard restoreTop(activeState);
       PushStack(activeState);
       lua_pushnumber(activeState, static_cast<lua_Number>(value));
       lua_call(activeState, 1, 1);
       const lua_Number result = lua_tonumber(activeState, -1);
-      lua_settop(activeState, savedTop);
       return result;
     }
 
@@ -1293,12 +1311,11 @@ namespace LuaPlus
     ) const
     {
       lua_State* const activeState = GetActiveCState();
-      const int savedTop = lua_gettop(activeState);
+      const LuaStackTopGuard restoreTop(activeState);
       PushStack(activeState);
       lua_pushnumber(activeState, static_cast<lua_Number>(value));
       lua_pushstring(activeState, text);
       lua_call(activeState, 2, 1);
-      lua_settop(activeState, savedTop);
     }
 
     /**
@@ -1310,12 +1327,11 @@ namespace LuaPlus
     ) const
     {
       lua_State* const activeState = GetActiveCState();
-      const int savedTop = lua_gettop(activeState);
+      const LuaStackTopGuard restoreTop(activeState);
       PushStack(activeState);
       lua_pushboolean(activeState, 0);
       lua_pushstring(activeState, text);
       lua_call(activeState, 2, 1);
-      lua_settop(activeState, savedTop);
     }
 
     /**
@@ -1328,12 +1344,11 @@ namespace LuaPlus
     ) const
     {
       lua_State* const activeState = GetActiveCState();
-      const int savedTop = lua_gettop(activeState);
+      const LuaStackTopGuard restoreTop(activeState);
       PushStack(activeState);
       objectArg.PushStack(activeState);
       lua_pushstring(activeState, textArg);
       lua_call(activeState, 2, 1);
-      lua_settop(activeState, savedTop);
     }
 
     /**
@@ -1346,12 +1361,11 @@ namespace LuaPlus
     ) const
     {
       lua_State* const activeState = GetActiveCState();
-      const int savedTop = lua_gettop(activeState);
+      const LuaStackTopGuard restoreTop(activeState);
       PushStack(activeState);
       objectArg.PushStack(activeState);
       lua_pushboolean(activeState, boolArg ? 1 : 0);
       lua_call(activeState, 2, 1);
-      lua_settop(activeState, savedTop);
     }
 
     /**
@@ -1365,14 +1379,13 @@ namespace LuaPlus
     ) const
     {
       lua_State* const activeState = GetActiveCState();
-      const int savedTop = lua_gettop(activeState);
+      const LuaStackTopGuard restoreTop(activeState);
       PushStack(activeState);
       lua_pushstring(activeState, value0);
       lua_pushboolean(activeState, 0);
       lua_pushstring(activeState, value1);
       lua_pushstring(activeState, value2);
       lua_call(activeState, 4, 1);
-      lua_settop(activeState, savedTop);
     }
 
     /**
@@ -1384,12 +1397,11 @@ namespace LuaPlus
     ) const
     {
       lua_State* const activeState = GetActiveCState();
-      const int savedTop = lua_gettop(activeState);
+      const LuaStackTopGuard restoreTop(activeState);
       PushStack(activeState);
       objectArg.PushStack(activeState);
       lua_call(activeState, 1, 1);
       const char* const result = lua_tostring(activeState, -1);
-      lua_settop(activeState, savedTop);
       return result;
     }
 
@@ -1402,12 +1414,11 @@ namespace LuaPlus
     ) const
     {
       lua_State* const activeState = GetActiveCState();
-      const int savedTop = lua_gettop(activeState);
+      const LuaStackTopGuard restoreTop(activeState);
       PushStack(activeState);
       objectArg.PushStack(activeState);
       lua_call(activeState, 1, 1);
       const bool result = lua_toboolean(activeState, -1) != 0;
-      lua_settop(activeState, savedTop);
       return result;
     }
 
@@ -1421,12 +1432,11 @@ namespace LuaPlus
     ) const
     {
       lua_State* const activeState = GetActiveCState();
-      const int savedTop = lua_gettop(activeState);
+      const LuaStackTopGuard restoreTop(activeState);
       PushStack(activeState);
       objectArg.PushStack(activeState);
       lua_pushnumber(activeState, numberArg);
       lua_call(activeState, 2, 1);
-      lua_settop(activeState, savedTop);
     }
 
     /**
@@ -1439,12 +1449,11 @@ namespace LuaPlus
     ) const
     {
       lua_State* const activeState = GetActiveCState();
-      const int savedTop = lua_gettop(activeState);
+      const LuaStackTopGuard restoreTop(activeState);
       PushStack(activeState);
       lua_pushstring(activeState, textArg);
       objectArg.PushStack(activeState);
       lua_call(activeState, 2, 1);
-      lua_settop(activeState, savedTop);
     }
 
     /**
@@ -1456,12 +1465,11 @@ namespace LuaPlus
     ) const
     {
       lua_State* const activeState = GetActiveCState();
-      const int savedTop = lua_gettop(activeState);
+      const LuaStackTopGuard restoreTop(activeState);
       PushStack(activeState);
       lua_pushnumber(activeState, static_cast<lua_Number>(value));
       lua_call(activeState, 1, 1);
       const lua_Number result = lua_tonumber(activeState, -1);
-      lua_settop(activeState, savedTop);
       return result;
     }
 
@@ -1474,12 +1482,11 @@ namespace LuaPlus
     ) const
     {
       lua_State* const activeState = GetActiveCState();
-      const int savedTop = lua_gettop(activeState);
+      const LuaStackTopGuard restoreTop(activeState);
       PushStack(activeState);
       objectArg.PushStack(activeState);
       lua_call(activeState, 1, 1);
       const lua_Number result = lua_tonumber(activeState, -1);
-      lua_settop(activeState, savedTop);
       return result;
     }
 
@@ -1493,12 +1500,11 @@ namespace LuaPlus
     ) const
     {
       lua_State* const activeState = GetActiveCState();
-      const int savedTop = lua_gettop(activeState);
+      const LuaStackTopGuard restoreTop(activeState);
       PushStack(activeState);
       objectArg.PushStack(activeState);
       lua_pushnumber(activeState, static_cast<lua_Number>(charValue));
       lua_call(activeState, 2, 1);
-      lua_settop(activeState, savedTop);
     }
 
     /**
@@ -1510,12 +1516,11 @@ namespace LuaPlus
     ) const
     {
       lua_State* const activeState = GetActiveCState();
-      const int savedTop = lua_gettop(activeState);
+      const LuaStackTopGuard restoreTop(activeState);
       PushStack(activeState);
       objectArg.PushStack(activeState);
       lua_call(activeState, 1, 1);
       const int result = fa::TruncateToInt(lua_tonumber(activeState, -1));
-      lua_settop(activeState, savedTop);
       return result;
     }
 
@@ -1529,12 +1534,11 @@ namespace LuaPlus
     ) const
     {
       lua_State* const activeState = GetActiveCState();
-      const int savedTop = lua_gettop(activeState);
+      const LuaStackTopGuard restoreTop(activeState);
       PushStack(activeState);
       lua_pushnumber(activeState, static_cast<lua_Number>(intArg));
       objectArg.PushStack(activeState);
       lua_call(activeState, 2, 1);
-      lua_settop(activeState, savedTop);
     }
 
     /**
@@ -1548,13 +1552,12 @@ namespace LuaPlus
     ) const
     {
       lua_State* const activeState = GetActiveCState();
-      const int savedTop = lua_gettop(activeState);
+      const LuaStackTopGuard restoreTop(activeState);
       PushStack(activeState);
       objectArg.PushStack(activeState);
       lua_pushstring(activeState, text0);
       lua_pushstring(activeState, text1);
       lua_call(activeState, 3, 1);
-      lua_settop(activeState, savedTop);
     }
 
     /**
@@ -1567,7 +1570,7 @@ namespace LuaPlus
     ) const
     {
       lua_State* const activeState = GetActiveCState();
-      const int savedTop = lua_gettop(activeState);
+      const LuaStackTopGuard restoreTop(activeState);
       PushStack(activeState);
       objectArg.PushStack(activeState);
       if (entityLuaObject) {
@@ -1576,7 +1579,6 @@ namespace LuaPlus
         lua_pushnil(activeState);
       }
       lua_call(activeState, 2, 1);
-      lua_settop(activeState, savedTop);
     }
 
     /**
@@ -1586,12 +1588,11 @@ namespace LuaPlus
     [[nodiscard]] LuaObject Call_True_Obj() const
     {
       lua_State* const activeState = GetActiveCState();
-      const int savedTop = lua_gettop(activeState);
+      const LuaStackTopGuard restoreTop(activeState);
       PushStack(activeState);
       lua_pushboolean(activeState, 1);
       lua_call(activeState, 1, 1);
       LuaObject result{LuaStackObject(GetActiveState(), -1)};
-      lua_settop(activeState, savedTop);
       return result;
     }
 
@@ -1605,12 +1606,11 @@ namespace LuaPlus
     ) const
     {
       lua_State* const activeState = GetActiveCState();
-      const int savedTop = lua_gettop(activeState);
+      const LuaStackTopGuard restoreTop(activeState);
       PushStack(activeState);
       objectArg0.PushStack(activeState);
       objectArg1.PushStack(activeState);
       lua_call(activeState, 2, 1);
-      lua_settop(activeState, savedTop);
     }
 
     /**
@@ -1620,11 +1620,10 @@ namespace LuaPlus
     [[nodiscard]] LuaObject Call_Obj() const
     {
       lua_State* const activeState = GetActiveCState();
-      const int savedTop = lua_gettop(activeState);
+      const LuaStackTopGuard restoreTop(activeState);
       PushStack(activeState);
       lua_call(activeState, 0, 1);
       LuaObject result{LuaStackObject(GetActiveState(), -1)};
-      lua_settop(activeState, savedTop);
       return result;
     }
 
@@ -1638,13 +1637,12 @@ namespace LuaPlus
     ) const
     {
       lua_State* const activeState = GetActiveCState();
-      const int savedTop = lua_gettop(activeState);
+      const LuaStackTopGuard restoreTop(activeState);
       PushStack(activeState);
       objectArg.PushStack(activeState);
       lua_pushstring(activeState, textArg);
       lua_call(activeState, 2, 1);
       const bool result = lua_toboolean(activeState, -1) != 0;
-      lua_settop(activeState, savedTop);
       return result;
     }
 
@@ -1657,11 +1655,10 @@ namespace LuaPlus
     ) const
     {
       lua_State* const activeState = GetActiveCState();
-      const int savedTop = lua_gettop(activeState);
+      const LuaStackTopGuard restoreTop(activeState);
       PushStack(activeState);
       lua_pushlstring(activeState, textArg.c_str(), static_cast<size_t>(textArg.size()));
       lua_call(activeState, 1, 1);
-      lua_settop(activeState, savedTop);
     }
 
     /**
@@ -1674,13 +1671,12 @@ namespace LuaPlus
     ) const
     {
       lua_State* const activeState = GetActiveCState();
-      const int savedTop = lua_gettop(activeState);
+      const LuaStackTopGuard restoreTop(activeState);
       PushStack(activeState);
       objectArg.PushStack(activeState);
       lua_pushboolean(activeState, boolArg ? 1 : 0);
       lua_call(activeState, 2, 1);
       const bool result = lua_toboolean(activeState, -1) != 0;
-      lua_settop(activeState, savedTop);
       return result;
     }
 
@@ -1693,12 +1689,11 @@ namespace LuaPlus
     ) const
     {
       lua_State* const activeState = GetActiveCState();
-      const int savedTop = lua_gettop(activeState);
+      const LuaStackTopGuard restoreTop(activeState);
       PushStack(activeState);
       lua_pushstring(activeState, textArg);
       lua_call(activeState, 1, 1);
       LuaObject result{LuaStackObject(GetActiveState(), -1)};
-      lua_settop(activeState, savedTop);
       return result;
     }
 
@@ -1713,13 +1708,12 @@ namespace LuaPlus
     ) const
     {
       lua_State* const activeState = GetActiveCState();
-      const int savedTop = lua_gettop(activeState);
+      const LuaStackTopGuard restoreTop(activeState);
       PushStack(activeState);
       objectArg.PushStack(activeState);
       lua_pushstring(activeState, textArg);
       lua_pushnumber(activeState, numberArg);
       lua_call(activeState, 3, 1);
-      lua_settop(activeState, savedTop);
     }
 
     /**
@@ -1732,12 +1726,11 @@ namespace LuaPlus
     ) const
     {
       lua_State* const activeState = GetActiveCState();
-      const int savedTop = lua_gettop(activeState);
+      const LuaStackTopGuard restoreTop(activeState);
       PushStack(activeState);
       objectArg.PushStack(activeState);
       lua_pushnumber(activeState, static_cast<lua_Number>(intArg));
       lua_call(activeState, 2, 1);
-      lua_settop(activeState, savedTop);
     }
 
     /**
@@ -1751,13 +1744,12 @@ namespace LuaPlus
     ) const
     {
       lua_State* const activeState = GetActiveCState();
-      const int savedTop = lua_gettop(activeState);
+      const LuaStackTopGuard restoreTop(activeState);
       PushStack(activeState);
       objectArg.PushStack(activeState);
       lua_pushnumber(activeState, numberArg0);
       lua_pushnumber(activeState, numberArg1);
       lua_call(activeState, 3, 1);
-      lua_settop(activeState, savedTop);
     }
 
     /**
@@ -1770,13 +1762,12 @@ namespace LuaPlus
     ) const
     {
       lua_State* const activeState = GetActiveCState();
-      const int savedTop = lua_gettop(activeState);
+      const LuaStackTopGuard restoreTop(activeState);
       PushStack(activeState);
       objectArg.PushStack(activeState);
       lua_pushnumber(activeState, static_cast<lua_Number>(intArg));
       lua_call(activeState, 2, 1);
       const bool result = lua_toboolean(activeState, -1) != 0;
-      lua_settop(activeState, savedTop);
       return result;
     }
 
@@ -1792,14 +1783,13 @@ namespace LuaPlus
     ) const
     {
       lua_State* const activeState = GetActiveCState();
-      const int savedTop = lua_gettop(activeState);
+      const LuaStackTopGuard restoreTop(activeState);
       PushStack(activeState);
       objectArg.PushStack(activeState);
       lua_pushstring(activeState, text0);
       lua_pushstring(activeState, text1);
       lua_pushstring(activeState, text2);
       lua_call(activeState, 4, 1);
-      lua_settop(activeState, savedTop);
     }
 
     /**
@@ -1813,13 +1803,12 @@ namespace LuaPlus
     ) const
     {
       lua_State* const activeState = GetActiveCState();
-      const int savedTop = lua_gettop(activeState);
+      const LuaStackTopGuard restoreTop(activeState);
       PushStack(activeState);
       objectArg0.PushStack(activeState);
       objectArg1.PushStack(activeState);
       lua_pushstring(activeState, textArg);
       lua_call(activeState, 3, 1);
-      lua_settop(activeState, savedTop);
     }
 
     /**
@@ -1835,7 +1824,7 @@ namespace LuaPlus
     ) const
     {
       lua_State* const activeState = GetActiveCState();
-      const int savedTop = lua_gettop(activeState);
+      const LuaStackTopGuard restoreTop(activeState);
       PushStack(activeState);
       lua_pushstring(activeState, protocol);
       lua_pushnumber(activeState, static_cast<lua_Number>(port));
@@ -1843,7 +1832,6 @@ namespace LuaPlus
       lua_pushstring(activeState, gameName);
       lua_pushstring(activeState, mapName);
       lua_call(activeState, 5, 1);
-      lua_settop(activeState, savedTop);
     }
 
     /**
@@ -1856,12 +1844,11 @@ namespace LuaPlus
     ) const
     {
       lua_State* const activeState = GetActiveCState();
-      const int savedTop = lua_gettop(activeState);
+      const LuaStackTopGuard restoreTop(activeState);
       PushStack(activeState);
       lua_pushlstring(activeState, textArg.c_str(), static_cast<size_t>(textArg.size()));
       lua_pushboolean(activeState, boolArg ? 1 : 0);
       lua_call(activeState, 2, 1);
-      lua_settop(activeState, savedTop);
     }
 
     /**
@@ -1874,13 +1861,12 @@ namespace LuaPlus
     ) const
     {
       lua_State* const activeState = GetActiveCState();
-      const int savedTop = lua_gettop(activeState);
+      const LuaStackTopGuard restoreTop(activeState);
       PushStack(activeState);
       objectArg0.PushStack(activeState);
       objectArg1.PushStack(activeState);
       lua_call(activeState, 2, 1);
       const bool result = lua_toboolean(activeState, -1) != 0;
-      lua_settop(activeState, savedTop);
       return result;
     }
 
@@ -1895,13 +1881,12 @@ namespace LuaPlus
     ) const
     {
       lua_State* const activeState = GetActiveCState();
-      const int savedTop = lua_gettop(activeState);
+      const LuaStackTopGuard restoreTop(activeState);
       PushStack(activeState);
       lua_pushstring(activeState, textArg);
       objectArg0.PushStack(activeState);
       objectArg1.PushStack(activeState);
       lua_call(activeState, 3, 1);
-      lua_settop(activeState, savedTop);
     }
 
     /**
@@ -1914,13 +1899,12 @@ namespace LuaPlus
     ) const
     {
       lua_State* const activeState = GetActiveCState();
-      const int savedTop = lua_gettop(activeState);
+      const LuaStackTopGuard restoreTop(activeState);
       PushStack(activeState);
       lua_pushstring(activeState, textArg);
       lua_pushboolean(activeState, boolArg ? 1 : 0);
       lua_call(activeState, 2, 1);
       LuaObject result{LuaStackObject(GetActiveState(), -1)};
-      lua_settop(activeState, savedTop);
       return result;
     }
 
@@ -1934,7 +1918,7 @@ namespace LuaPlus
     ) const
     {
       lua_State* const activeState = GetActiveCState();
-      const int savedTop = lua_gettop(activeState);
+      const LuaStackTopGuard restoreTop(activeState);
       PushStack(activeState);
       objectArg.PushStack(activeState);
       if (scriptObjectLuaArg) {
@@ -1944,7 +1928,6 @@ namespace LuaPlus
       }
       lua_call(activeState, 2, 1);
       const bool result = lua_toboolean(activeState, -1) != 0;
-      lua_settop(activeState, savedTop);
       return result;
     }
 
@@ -1958,12 +1941,11 @@ namespace LuaPlus
     ) const
     {
       lua_State* const activeState = GetActiveCState();
-      const int savedTop = lua_gettop(activeState);
+      const LuaStackTopGuard restoreTop(activeState);
       PushStack(activeState);
       lua_pushboolean(activeState, boolArg ? 1 : 0);
       lua_pushlstring(activeState, textArg.c_str(), static_cast<size_t>(textArg.size()));
       lua_call(activeState, 2, 1);
-      lua_settop(activeState, savedTop);
     }
 
     /**
@@ -1975,12 +1957,11 @@ namespace LuaPlus
     ) const
     {
       lua_State* const activeState = GetActiveCState();
-      const int savedTop = lua_gettop(activeState);
+      const LuaStackTopGuard restoreTop(activeState);
       PushStack(activeState);
       objectArg.PushStack(activeState);
       lua_call(activeState, 1, 1);
       LuaObject result{LuaStackObject(GetActiveState(), -1)};
-      lua_settop(activeState, savedTop);
       return result;
     }
 
@@ -1995,13 +1976,12 @@ namespace LuaPlus
     ) const
     {
       lua_State* const activeState = GetActiveCState();
-      const int savedTop = lua_gettop(activeState);
+      const LuaStackTopGuard restoreTop(activeState);
       PushStack(activeState);
       objectArg0.PushStack(activeState);
       lua_pushnumber(activeState, static_cast<lua_Number>(intArg));
       objectArg1.PushStack(activeState);
       lua_call(activeState, 3, 1);
-      lua_settop(activeState, savedTop);
     }
 
     /**
@@ -2016,7 +1996,7 @@ namespace LuaPlus
     ) const
     {
       lua_State* const activeState = GetActiveCState();
-      const int savedTop = lua_gettop(activeState);
+      const LuaStackTopGuard restoreTop(activeState);
       PushStack(activeState);
       lua_pushnumber(activeState, value0);
       lua_pushnumber(activeState, value1);
@@ -2024,7 +2004,6 @@ namespace LuaPlus
       lua_pushnumber(activeState, value3);
       lua_call(activeState, 4, 1);
       const bool result = lua_toboolean(activeState, -1) != 0;
-      lua_settop(activeState, savedTop);
       return result;
     }
 
@@ -2039,13 +2018,12 @@ namespace LuaPlus
     ) const
     {
       lua_State* const activeState = GetActiveCState();
-      const int savedTop = lua_gettop(activeState);
+      const LuaStackTopGuard restoreTop(activeState);
       PushStack(activeState);
       objectArg0.PushStack(activeState);
       objectArg1.PushStack(activeState);
       objectArg2.PushStack(activeState);
       lua_call(activeState, 3, 1);
-      lua_settop(activeState, savedTop);
     }
 
     /**
@@ -2058,12 +2036,11 @@ namespace LuaPlus
     ) const
     {
       lua_State* const activeState = GetActiveCState();
-      const int savedTop = lua_gettop(activeState);
+      const LuaStackTopGuard restoreTop(activeState);
       PushStack(activeState);
       objectArg.PushStack(activeState);
       lua_pushlstring(activeState, textArg.c_str(), static_cast<size_t>(textArg.size()));
       lua_call(activeState, 2, 1);
-      lua_settop(activeState, savedTop);
     }
 
     /**
@@ -2077,13 +2054,12 @@ namespace LuaPlus
     ) const
     {
       lua_State* const activeState = GetActiveCState();
-      const int savedTop = lua_gettop(activeState);
+      const LuaStackTopGuard restoreTop(activeState);
       PushStack(activeState);
       lua_pushnumber(activeState, static_cast<lua_Number>(arg0));
       lua_pushnumber(activeState, static_cast<lua_Number>(arg1));
       lua_pushnumber(activeState, static_cast<lua_Number>(arg2));
       lua_call(activeState, 3, 1);
-      lua_settop(activeState, savedTop);
     }
 
     /**
@@ -2096,12 +2072,11 @@ namespace LuaPlus
     ) const
     {
       lua_State* const activeState = GetActiveCState();
-      const int savedTop = lua_gettop(activeState);
+      const LuaStackTopGuard restoreTop(activeState);
       PushStack(activeState);
       objectArg.PushStack(activeState);
       LuaPush(activeState, weaponLuaArg);
       lua_call(activeState, 2, 1);
-      lua_settop(activeState, savedTop);
     }
 
     /**
@@ -2114,12 +2089,11 @@ namespace LuaPlus
     ) const
     {
       lua_State* const activeState = GetActiveCState();
-      const int savedTop = lua_gettop(activeState);
+      const LuaStackTopGuard restoreTop(activeState);
       PushStack(activeState);
       objectArg.PushStack(activeState);
       LuaPush(activeState, unitLuaArg);
       lua_call(activeState, 2, 1);
-      lua_settop(activeState, savedTop);
     }
 
     /**
@@ -2132,13 +2106,12 @@ namespace LuaPlus
     ) const
     {
       lua_State* const activeState = GetActiveCState();
-      const int savedTop = lua_gettop(activeState);
+      const LuaStackTopGuard restoreTop(activeState);
       PushStack(activeState);
       objectArg.PushStack(activeState);
       LuaPush(activeState, unitLuaArg);
       lua_call(activeState, 2, 1);
       const bool result = lua_toboolean(activeState, -1) != 0;
-      lua_settop(activeState, savedTop);
       return result;
     }
 
@@ -2152,13 +2125,12 @@ namespace LuaPlus
     ) const
     {
       lua_State* const activeState = GetActiveCState();
-      const int savedTop = lua_gettop(activeState);
+      const LuaStackTopGuard restoreTop(activeState);
       PushStack(activeState);
       objectArg.PushStack(activeState);
       LuaPush(activeState, weaponLuaArg);
       lua_call(activeState, 2, 1);
       const bool result = lua_toboolean(activeState, -1) != 0;
-      lua_settop(activeState, savedTop);
       return result;
     }
 
@@ -2174,14 +2146,13 @@ namespace LuaPlus
     ) const
     {
       lua_State* const activeState = GetActiveCState();
-      const int savedTop = lua_gettop(activeState);
+      const LuaStackTopGuard restoreTop(activeState);
       PushStack(activeState);
       objectArg.PushStack(activeState);
       LuaPush(activeState, unitLuaArg);
       lua_pushnumber(activeState, numberArg0);
       lua_pushnumber(activeState, numberArg1);
       lua_call(activeState, 4, 1);
-      lua_settop(activeState, savedTop);
     }
 
     /**
@@ -2194,13 +2165,12 @@ namespace LuaPlus
     ) const
     {
       lua_State* const activeState = GetActiveCState();
-      const int savedTop = lua_gettop(activeState);
+      const LuaStackTopGuard restoreTop(activeState);
       PushStack(activeState);
       objectArg0.PushStack(activeState);
       objectArg1.PushStack(activeState);
       lua_call(activeState, 2, 1);
       LuaObject result{LuaStackObject(GetActiveState(), -1)};
-      lua_settop(activeState, savedTop);
       return result;
     }
 
@@ -2214,12 +2184,11 @@ namespace LuaPlus
     ) const
     {
       lua_State* const activeState = GetActiveCState();
-      const int savedTop = lua_gettop(activeState);
+      const LuaStackTopGuard restoreTop(activeState);
       PushStack(activeState);
       objectArg.PushStack(activeState);
       LuaPush(activeState, weakEntityLuaArg);
       lua_call(activeState, 2, 1);
-      lua_settop(activeState, savedTop);
     }
 
     /**
@@ -2233,13 +2202,12 @@ namespace LuaPlus
     ) const
     {
       lua_State* const activeState = GetActiveCState();
-      const int savedTop = lua_gettop(activeState);
+      const LuaStackTopGuard restoreTop(activeState);
       PushStack(activeState);
       objectArg.PushStack(activeState);
       LuaPush(activeState, unitLuaArg0);
       LuaPush(activeState, unitLuaArg1);
       lua_call(activeState, 3, 1);
-      lua_settop(activeState, savedTop);
     }
 
     /**
@@ -2251,12 +2219,11 @@ namespace LuaPlus
     ) const
     {
       lua_State* const activeState = GetActiveCState();
-      const int savedTop = lua_gettop(activeState);
+      const LuaStackTopGuard restoreTop(activeState);
       PushStack(activeState);
       lua_pushstring(activeState, "GPGNetGame");
       lua_pushstring(activeState, value);
       lua_call(activeState, 2, 1);
-      lua_settop(activeState, savedTop);
     }
 
     /**
@@ -2271,14 +2238,13 @@ namespace LuaPlus
     ) const
     {
       lua_State* const activeState = GetActiveCState();
-      const int savedTop = lua_gettop(activeState);
+      const LuaStackTopGuard restoreTop(activeState);
       PushStack(activeState);
       objectArg.PushStack(activeState);
       LuaPush(activeState, entityLuaArg);
       lua_pushstring(activeState, textArg);
       lua_pushnumber(activeState, numberArg);
       lua_call(activeState, 4, 1);
-      lua_settop(activeState, savedTop);
     }
 
     /**
@@ -2293,14 +2259,13 @@ namespace LuaPlus
     ) const
     {
       lua_State* const activeState = GetActiveCState();
-      const int savedTop = lua_gettop(activeState);
+      const LuaStackTopGuard restoreTop(activeState);
       PushStack(activeState);
       objectArg.PushStack(activeState);
       LuaPush(activeState, propLuaArg);
       lua_pushstring(activeState, textArg);
       lua_pushnumber(activeState, numberArg);
       lua_call(activeState, 4, 1);
-      lua_settop(activeState, savedTop);
     }
 
     /**
@@ -2315,14 +2280,13 @@ namespace LuaPlus
     ) const
     {
       lua_State* const activeState = GetActiveCState();
-      const int savedTop = lua_gettop(activeState);
+      const LuaStackTopGuard restoreTop(activeState);
       PushStack(activeState);
       lua_pushnumber(activeState, static_cast<lua_Number>(arg0));
       LuaPush(activeState, brainLuaArg);
       lua_pushstring(activeState, textArg0);
       lua_pushstring(activeState, textArg1);
       lua_call(activeState, 4, 1);
-      lua_settop(activeState, savedTop);
     }
 
     /**
@@ -2335,13 +2299,12 @@ namespace LuaPlus
     ) const
     {
       lua_State* const activeState = GetActiveCState();
-      const int savedTop = lua_gettop(activeState);
+      const LuaStackTopGuard restoreTop(activeState);
       PushStack(activeState);
       LuaPush(activeState, userUnitLuaArg);
       objectArg.PushStack(activeState);
       lua_call(activeState, 2, 1);
       const lua_Number result = lua_tonumber(activeState, -1);
-      lua_settop(activeState, savedTop);
       return result;
     }
 
@@ -2355,13 +2318,12 @@ namespace LuaPlus
     ) const
     {
       lua_State* const activeState = GetActiveCState();
-      const int savedTop = lua_gettop(activeState);
+      const LuaStackTopGuard restoreTop(activeState);
       PushStack(activeState);
       objectArg.PushStack(activeState);
       lua_pushnumber(activeState, numberArg);
       lua_call(activeState, 2, 1);
       LuaObject result{LuaStackObject(GetActiveState(), -1)};
-      lua_settop(activeState, savedTop);
       return result;
     }
 
@@ -2378,7 +2340,7 @@ namespace LuaPlus
     ) const
     {
       lua_State* const activeState = GetActiveCState();
-      const int savedTop = lua_gettop(activeState);
+      const LuaStackTopGuard restoreTop(activeState);
       PushStack(activeState);
       objectArg.PushStack(activeState);
       lua_pushstring(activeState, textArg);
@@ -2386,7 +2348,6 @@ namespace LuaPlus
       lua_pushnumber(activeState, numberArg1);
       lua_pushnumber(activeState, numberArg2);
       lua_call(activeState, 5, 1);
-      lua_settop(activeState, savedTop);
     }
 
     /**
@@ -2399,13 +2360,12 @@ namespace LuaPlus
     ) const
     {
       lua_State* const activeState = GetActiveCState();
-      const int savedTop = lua_gettop(activeState);
+      const LuaStackTopGuard restoreTop(activeState);
       PushStack(activeState);
       objectArg.PushStack(activeState);
       lua_pushlstring(activeState, textArg.c_str(), static_cast<size_t>(textArg.size()));
       lua_call(activeState, 2, 1);
       const bool result = lua_toboolean(activeState, -1) != 0;
-      lua_settop(activeState, savedTop);
       return result;
     }
 
@@ -2420,13 +2380,12 @@ namespace LuaPlus
     ) const
     {
       lua_State* const activeState = GetActiveCState();
-      const int savedTop = lua_gettop(activeState);
+      const LuaStackTopGuard restoreTop(activeState);
       PushStack(activeState);
       objectArg.PushStack(activeState);
       LuaPush(activeState, unitLuaArg);
       lua_pushlstring(activeState, textArg.c_str(), static_cast<size_t>(textArg.size()));
       lua_call(activeState, 3, 1);
-      lua_settop(activeState, savedTop);
     }
 
     /**
@@ -2440,13 +2399,12 @@ namespace LuaPlus
     ) const
     {
       lua_State* const activeState = GetActiveCState();
-      const int savedTop = lua_gettop(activeState);
+      const LuaStackTopGuard restoreTop(activeState);
       PushStack(activeState);
       objectArg.PushStack(activeState);
       LuaPush(activeState, weakUnitLuaArg);
       lua_pushnumber(activeState, static_cast<lua_Number>(intArg));
       lua_call(activeState, 3, 1);
-      lua_settop(activeState, savedTop);
     }
 
     /**
@@ -2463,7 +2421,7 @@ namespace LuaPlus
     ) const
     {
       lua_State* const activeState = GetActiveCState();
-      const int savedTop = lua_gettop(activeState);
+      const LuaStackTopGuard restoreTop(activeState);
       PushStack(activeState);
       objectArg.PushStack(activeState);
       LuaPush(activeState, objectLuaArg);
@@ -2472,7 +2430,6 @@ namespace LuaPlus
       lua_pushnumber(activeState, num2);
       lua_pushnumber(activeState, num3);
       lua_call(activeState, 6, 1);
-      lua_settop(activeState, savedTop);
     }
 
     /**
@@ -2487,14 +2444,13 @@ namespace LuaPlus
     ) const
     {
       lua_State* const activeState = GetActiveCState();
-      const int savedTop = lua_gettop(activeState);
+      const LuaStackTopGuard restoreTop(activeState);
       PushStack(activeState);
       objectArg.PushStack(activeState);
       LuaPush(activeState, weakUnitLuaArg);
       lua_pushnumber(activeState, num0);
       lua_pushnumber(activeState, num1);
       lua_call(activeState, 4, 1);
-      lua_settop(activeState, savedTop);
     }
 
     /**
@@ -2508,13 +2464,12 @@ namespace LuaPlus
     ) const
     {
       lua_State* const activeState = GetActiveCState();
-      const int savedTop = lua_gettop(activeState);
+      const LuaStackTopGuard restoreTop(activeState);
       PushStack(activeState);
       objectArg.PushStack(activeState);
       lua_pushlstring(activeState, textArg0.c_str(), static_cast<size_t>(textArg0.size()));
       lua_pushlstring(activeState, textArg1.c_str(), static_cast<size_t>(textArg1.size()));
       lua_call(activeState, 3, 1);
-      lua_settop(activeState, savedTop);
     }
 
     /**
@@ -2528,13 +2483,12 @@ namespace LuaPlus
     ) const
     {
       lua_State* const activeState = GetActiveCState();
-      const int savedTop = lua_gettop(activeState);
+      const LuaStackTopGuard restoreTop(activeState);
       PushStack(activeState);
       objectArg.PushStack(activeState);
       LuaPush(activeState, weakUnitLuaArg);
       lua_pushlstring(activeState, textArg.c_str(), static_cast<size_t>(textArg.size()));
       lua_call(activeState, 3, 1);
-      lua_settop(activeState, savedTop);
     }
 
     /**
@@ -2551,7 +2505,7 @@ namespace LuaPlus
     ) const
     {
       lua_State* const activeState = GetActiveCState();
-      const int savedTop = lua_gettop(activeState);
+      const LuaStackTopGuard restoreTop(activeState);
       PushStack(activeState);
       lua_pushnumber(activeState, num0);
       lua_pushnumber(activeState, num1);
@@ -2560,7 +2514,6 @@ namespace LuaPlus
       lua_pushnumber(activeState, num2);
       lua_pushboolean(activeState, boolArg ? 1 : 0);
       lua_call(activeState, 6, 1);
-      lua_settop(activeState, savedTop);
     }
 
     /**
@@ -2573,12 +2526,11 @@ namespace LuaPlus
     ) const
     {
       lua_State* const activeState = GetActiveCState();
-      const int savedTop = lua_gettop(activeState);
+      const LuaStackTopGuard restoreTop(activeState);
       PushStack(activeState);
       objectArg.PushStack(activeState);
       LuaPush(activeState, weakUnitLuaArg);
       lua_call(activeState, 2, 1);
-      lua_settop(activeState, savedTop);
     }
 
     /**
@@ -2593,14 +2545,13 @@ namespace LuaPlus
     ) const
     {
       lua_State* const activeState = GetActiveCState();
-      const int savedTop = lua_gettop(activeState);
+      const LuaStackTopGuard restoreTop(activeState);
       PushStack(activeState);
       objectArg0.PushStack(activeState);
       objectArg1.PushStack(activeState);
       objectArg2.PushStack(activeState);
       objectArg3.PushStack(activeState);
       lua_call(activeState, 4, 1);
-      lua_settop(activeState, savedTop);
     }
 
     /**
@@ -2613,12 +2564,11 @@ namespace LuaPlus
     ) const
     {
       lua_State* const activeState = GetActiveCState();
-      const int savedTop = lua_gettop(activeState);
+      const LuaStackTopGuard restoreTop(activeState);
       PushStack(activeState);
       lua_pushlstring(activeState, textArg.c_str(), static_cast<size_t>(textArg.size()));
       objectArg.PushStack(activeState);
       lua_call(activeState, 2, 1);
-      lua_settop(activeState, savedTop);
     }
 
     /**
@@ -2634,7 +2584,7 @@ namespace LuaPlus
     ) const
     {
       lua_State* const activeState = GetActiveCState();
-      const int savedTop = lua_gettop(activeState);
+      const LuaStackTopGuard restoreTop(activeState);
       PushStack(activeState);
       objectArg.PushStack(activeState);
       LuaPush(activeState, unitLuaArg);
@@ -2642,7 +2592,6 @@ namespace LuaPlus
       lua_pushboolean(activeState, boolArg ? 1 : 0);
       lua_pushstring(activeState, textArg);
       lua_call(activeState, 5, 1);
-      lua_settop(activeState, savedTop);
     }
 
     /**
@@ -2656,14 +2605,13 @@ namespace LuaPlus
     ) const
     {
       lua_State* const activeState = GetActiveCState();
-      const int savedTop = lua_gettop(activeState);
+      const LuaStackTopGuard restoreTop(activeState);
       PushStack(activeState);
       lua_pushstring(activeState, textArg);
       objectArg0.PushStack(activeState);
       objectArg1.PushStack(activeState);
       lua_call(activeState, 3, 1);
       LuaObject result{LuaStackObject(GetActiveState(), -1)};
-      lua_settop(activeState, savedTop);
       return result;
     }
 
@@ -2679,14 +2627,13 @@ namespace LuaPlus
     ) const
     {
       lua_State* const activeState = GetActiveCState();
-      const int savedTop = lua_gettop(activeState);
+      const LuaStackTopGuard restoreTop(activeState);
       PushStack(activeState);
       objectArg0.PushStack(activeState);
       LuaPush(activeState, objectArg1);
       lua_pushlstring(activeState, textArg.c_str(), static_cast<size_t>(textArg.size()));
       lua_pushboolean(activeState, boolArg ? 1 : 0);
       lua_call(activeState, 4, 1);
-      lua_settop(activeState, savedTop);
     }
 
     /**
@@ -2700,13 +2647,12 @@ namespace LuaPlus
     ) const
     {
       lua_State* const activeState = GetActiveCState();
-      const int savedTop = lua_gettop(activeState);
+      const LuaStackTopGuard restoreTop(activeState);
       PushStack(activeState);
       objectArg.PushStack(activeState);
       LuaPush(activeState, weakUnitLuaArg);
       lua_pushstring(activeState, textArg);
       lua_call(activeState, 3, 1);
-      lua_settop(activeState, savedTop);
     }
 
     template <class... Ts>
@@ -2724,7 +2670,7 @@ namespace LuaPlus
       }
 
       lua_State* L = st->GetCState();
-      const int savedTop = lua_gettop(L);
+      const LuaStackTopGuard restoreTop(L);
       PushStack(L);
       (LuaPush(L, args), ...);
 
@@ -2732,11 +2678,9 @@ namespace LuaPlus
       lua_call(L, sizeof...(Ts), kResultCount);
 
       if constexpr (std::is_void_v<Ret>) {
-        lua_settop(L, savedTop);
         return;
       } else if constexpr (std::is_same_v<Ret, LuaObject>) {
         Ret result{LuaStackObject(st, -1)};
-        lua_settop(L, savedTop);
         return result;
       } else if constexpr (std::is_same_v<Ret, bool>) {
         // Every hand-written Call_*_Bool sibling in this class converts the
@@ -2747,14 +2691,11 @@ namespace LuaPlus
         // (its OnHide could never report "handled"), so every dropdown in the
         // options dialog stood open.
         const bool result = lua_toboolean(L, -1) != 0;
-        lua_settop(L, savedTop);
         return result;
       } else if constexpr (std::is_arithmetic_v<Ret>) {
         const Ret result = static_cast<Ret>(lua_tonumber(L, -1));
-        lua_settop(L, savedTop);
         return result;
       } else {
-        lua_settop(L, savedTop);
         return Ret{};
       }
     }
@@ -2791,7 +2732,7 @@ namespace LuaPlus
     ) const
     {
       lua_State* const activeState = GetActiveCState();
-      const int savedTop = lua_gettop(activeState);
+      const LuaStackTopGuard restoreTop(activeState);
       PushStack(activeState);
 
       lua_pushboolean(activeState, useUdp ? 1 : 0);
@@ -2808,7 +2749,6 @@ namespace LuaPlus
 
       lua_call(activeState, 7, 1);
       LuaObject result{LuaStackObject(GetActiveState(), -1)};
-      lua_settop(activeState, savedTop);
       return result;
     }
   };
@@ -2839,12 +2779,11 @@ namespace LuaPlus
     ) const
     {
       lua_State* const activeState = GetActiveCState();
-      const int savedTop = lua_gettop(activeState);
+      const LuaStackTopGuard restoreTop(activeState);
       PushStack(activeState);
       lua_pushstring(activeState, s);
       lua_call(activeState, 1, 1);
       const char* const result = lua_tostring(activeState, -1);
-      lua_settop(activeState, savedTop);
       return result;
     }
   };

@@ -102,7 +102,7 @@ namespace moho
     )
     {
       if (view.mode.empty()) {
-        return "Network: the launcher's ICE adapter runs the links";
+        return view.adapterLinks ? "Network: the launcher's ICE adapter runs the links" : "Network: no ICE links";
       }
       int up = 0;
       int relayed = 0;
@@ -251,6 +251,8 @@ namespace moho
 
     // Explorer with the log file selected (without /log, the game's own folder). The shell can refuse: a game run as
     // another user than the desktop's gets "access denied". Then the path goes on the clipboard instead.
+    // The native tray and the in-game panel have different clipboard owners.
+    template <auto CopyPath>
     std::string OpenLogFolder(
       const HWND owner
     )
@@ -273,7 +275,7 @@ namespace moho
       if (SUCCEEDED(hr)) {
         result = "Log folder opened";
       } else {
-        const bool copied = CopyToClipboard(owner, Narrow(target));
+        const bool copied = CopyPath(owner, Narrow(target));
         char code[16];
         std::snprintf(code, sizeof(code), "0x%08lX", static_cast<unsigned long>(hr));
         result = std::string("Explorer refused (") + code + ")" +
@@ -577,7 +579,7 @@ namespace moho
           NETPANEL_Toggle();
           scfa::Logf("NETLINK: tray: network panel %s", net_ShowPanel ? "shown" : "hidden");
         } else if (cmd == kCmdLogFolder) {
-          const std::string result = OpenLogFolder(hwnd);
+          const std::string result = OpenLogFolder<CopyToClipboard>(hwnd);
           if (!result.starts_with("Log folder opened")) {
             Notify(hwnd, "Log folder", result); // the tray has no panel to say it in
           }
@@ -623,7 +625,7 @@ namespace moho
     void* const owner
   )
   {
-    return OpenLogFolder(static_cast<HWND>(owner));
+    return OpenLogFolder<NETDIAG_CopyText>(static_cast<HWND>(owner));
   }
 
   std::string NETDIAG_LogFilePath()
@@ -636,7 +638,7 @@ namespace moho
     return DiagnosticsText(NETLINK_GetSnapshot());
   }
 
-  bool NETDIAG_CopyText(
+  bool network_diagnostics::WriteDesktopClipboard(
     void* const owner,
     const std::string& text
   )
@@ -674,6 +676,7 @@ namespace moho
 #include "moho/misc/StartupHelpers.h"
 #include "platform/Process.h"
 #endif
+#include "platform/PrivateClipboard.h"
 
 namespace moho
 {
@@ -714,10 +717,12 @@ namespace moho
   }
   bool NETDIAG_CopyText(
     void*,
-    const std::string&
+    const std::string& text
   )
   {
-    return false;
+    // An empty NETDIAG_Text means the diagnostics are unavailable. Only the private
+    // clipboard accepts a log copy here.
+    return !text.empty() && platform::window::TryWritePrivateClipboard(text.c_str());
   }
 } // namespace moho
 
@@ -742,6 +747,55 @@ namespace
     return 2;
   }
 
+  int OpenGameFilesBody(
+    lua_State* const L
+  )
+  {
+    const auto opened = platform::process::OpenGameFiles();
+    lua_pushboolean(L, opened ? 1 : 0);
+    if (opened) {
+      lua_pushnil(L);
+    } else {
+      lua_pushstring(L, opened.error().c_str());
+    }
+    return 2;
+  }
+
+  int StartupLanguageBody(
+    lua_State* const L
+  )
+  {
+    const auto result = platform::process::StartupLanguage();
+    if (!result) {
+      lua_pushnil(L);
+      lua_pushboolean(L, 0);
+      return 2;
+    }
+    lua_pushlstring(L, result->code.data(), result->code.size());
+    lua_pushboolean(L, result->forced ? 1 : 0);
+    return 2;
+  }
+
+  int SetAppLanguageBody(
+    lua_State* const L
+  )
+  {
+    const char* const code = lua_tostring(L, 1);
+    if (code == nullptr) {
+      lua_pushboolean(L, 0);
+      lua_pushstring(L, "expected string language code");
+      return 2;
+    }
+    const auto updated = platform::process::SetAppLanguage(code);
+    lua_pushboolean(L, updated ? 1 : 0);
+    if (updated) {
+      lua_pushnil(L);
+    } else {
+      lua_pushstring(L, updated.error().c_str());
+    }
+    return 2;
+  }
+
   template <int (*Body)(lua_State*)>
   int Binding(
     lua_State* const luaContext
@@ -760,6 +814,32 @@ namespace
       nullptr,
       "<global>",
       "bool, string ScfaLogs_Share() - the game's logs to the system's share sheet (Android), for a bug report."
+    );
+    static moho::CScrLuaBinder openGameFiles(
+      moho::SCR_UserLuaInitSet(),
+      "ScfaAndroid_OpenGameFiles",
+      &Binding<&OpenGameFilesBody>,
+      nullptr,
+      "<global>",
+      "bool, string ScfaAndroid_OpenGameFiles() - requests reopening Android's Game files setup screen after the game "
+      "exits."
+    );
+    static moho::CScrLuaBinder startupLanguage(
+      moho::SCR_UserLuaInitSet(),
+      "ScfaAndroid_StartupLanguage",
+      &Binding<&StartupLanguageBody>,
+      nullptr,
+      "<global>",
+      "string, bool ScfaAndroid_StartupLanguage() - returns Android UI language code and whether setup explicitly "
+      "overrode it."
+    );
+    static moho::CScrLuaBinder setAppLanguage(
+      moho::SCR_UserLuaInitSet(),
+      "ScfaAndroid_SetAppLanguage",
+      &Binding<&SetAppLanguageBody>,
+      nullptr,
+      "<global>",
+      "bool, string ScfaAndroid_SetAppLanguage(code) - updates Android's per-app locale to match the game language."
     );
   }
 

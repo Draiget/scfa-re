@@ -288,6 +288,28 @@ namespace scfa::setup
     return ma > major || (ma == major && mi >= minor);
   }
 
+  VulkanDrivers FindVulkanDrivers(
+    const std::vector<std::filesystem::path>& folders
+  )
+  {
+    VulkanDrivers found = VulkanDrivers::None;
+    for (const std::filesystem::path& folder : folders) {
+      std::error_code error;
+      for (std::filesystem::directory_iterator it(folder, error), end; !error && it != end; it.increment(error)) {
+        const std::string name = scfa::update::Lower(moho::PathToUtf8(it->path().filename()));
+        if (!name.ends_with(".json")) {
+          continue;
+        }
+        // lvp_icd.json, lvp_icd.x86_64.json: Mesa's llvmpipe. vk_swiftshader_icd.json: Google's, as browsers carry it.
+        if (!name.starts_with("lvp_icd") && !name.contains("swiftshader")) {
+          return VulkanDrivers::Card;
+        }
+        found = VulkanDrivers::SoftwareOnly;
+      }
+    }
+    return found;
+  }
+
   std::vector<Check> RunChecks(
     System& s
   )
@@ -347,8 +369,7 @@ namespace scfa::setup
         out.push_back({"Free space", true, false, Mb(*free) + " MB free", {}});
       }
     }
-    const std::filesystem::path exe = s.installDir / s.exeName;
-    if (const auto running = EngineRunning(exe); !running) {
+    if (const auto running = InstallRunning(s); !running) {
       out.push_back(
         {"Engine not running",
          false,
@@ -361,7 +382,7 @@ namespace scfa::setup
         {"Engine not running",
          false,
          false,
-         moho::PathToUtf8(exe) + " is running",
+         "a game runs from " + moho::PathToUtf8(s.installDir),
          {"Close the game, then run setup again."}}
       );
     } else {

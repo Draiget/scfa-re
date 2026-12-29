@@ -1,10 +1,10 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "moho/ai/IAiCommandDispatchImpl.h"
+#include "moho/sim/FafGameVersion.h"
 
 #include <algorithm>
 #include <cstdint>
-#include <new>
 #include <typeinfo>
 
 #include "scfa/core/containers/ArchiveSerialization.h"
@@ -252,7 +252,7 @@ namespace
       CUnitCommand::Move(unit, command);
       SOCellPos cell;
       const SNavGoal goal(*CUnitCommand::GetPosition(command, unit, &cell));
-      NewMoveTask(goal, dispatch, 0, nullptr, 0);
+      (void)NewMoveTask(goal, dispatch, 0, nullptr, 0);
       return;
     }
 
@@ -271,11 +271,11 @@ namespace
       if (CAiFormationInstance* const formation = CUnitCommand::InFormation(unit, command)) {
         SOCellPos cell;
         const SNavGoal goal(*CUnitCommand::GetPosition(command, unit, &cell));
-        (void)CUnitFormAndMoveTask::Create(formation, dispatch);
+        CUnitFormAndMoveTask::Create(formation, dispatch);
       } else {
         SOCellPos cell;
         const SNavGoal goal(*CUnitCommand::GetPosition(command, unit, &cell));
-        NewMoveTask(goal, dispatch, 0, nullptr, 0);
+        (void)NewMoveTask(goal, dispatch, 0, nullptr, 0);
       }
       return;
     }
@@ -315,14 +315,14 @@ namespace
     case EUnitCommandType::UNITCOMMAND_Attack: {
       CUnitCommand::Move(unit, command);
       CAiFormationInstance* const formation = CUnitCommand::InFormation(unit, command);
-      (void)CAttackTargetTask::CreateRespectFormation(dispatch, &command->mTarget, formation, false);
+      CAttackTargetTask::CreateRespectFormation(dispatch, &command->mTarget, formation, false);
       return;
     }
 
     case EUnitCommandType::UNITCOMMAND_FormAttack: {
       CUnitCommand::Move(unit, command);
       CAiFormationInstance* const formation = CUnitCommand::InFormation(unit, command);
-      (void)CAttackTargetTask::Create(dispatch, &command->mTarget, formation);
+      CAttackTargetTask::Create(dispatch, &command->mTarget, formation);
       return;
     }
 
@@ -337,6 +337,15 @@ namespace
     }
 
     case EUnitCommandType::UNITCOMMAND_Teleport: {
+      // Added in our engine implementation: a player's teleport needs the ability and a place in the playable area. A
+      // script's (its id has the high bit) goes on as ever.
+      if (command->mConstDat.cmd >= 0 && SCFA_IsSimFixActive(EScfaSimFix::UnitRuleFixes)) {
+        const bool able = (std::as_const(*unit).GetAttributes().commandCapsMask & RULEUCC_Teleport) != 0u;
+        const moho::math::Vector3f place = command->mTarget.GetTargetPosGun(false);
+        if (!able || !unit->SimulationRef->mMapData->IsWithin(place, 0.0f, unit->ArmyRef->UseWholeMap())) {
+          return;
+        }
+      }
       CUnitTeleportTask::Create(&command->mTarget, dispatch, unit, &unit->GetTransform());
       return;
     }
@@ -346,7 +355,7 @@ namespace
         if (command->mTarget.GetEntity() == nullptr) {
           CUnitCommand::Move(unit, command);
         }
-        (void)CUnitGuardTask::Create(dispatch, &command->mTarget);
+        CUnitGuardTask::Create(dispatch, &command->mTarget);
       } else {
         dispatch->Stop();
       }
@@ -356,12 +365,12 @@ namespace
     case EUnitCommandType::UNITCOMMAND_Patrol: {
       SOCellPos cell;
       const SNavGoal goal(*CUnitCommand::GetPosition(command, unit, &cell));
-      (void)CUnitPatrolTask::Create(dispatch, &goal, false);
+      CUnitPatrolTask::Create(dispatch, &goal, false);
       return;
     }
 
     case EUnitCommandType::UNITCOMMAND_Ferry: {
-      (void)CUnitFerryTask::CreateFromDispatch(dispatch, unit->GetPosition());
+      CUnitFerryTask::CreateFromDispatch(dispatch, unit->GetPosition());
       return;
     }
 
@@ -374,7 +383,7 @@ namespace
       // into the plain overload's bool. With no bound formation the patrol task
       // ended on its own arrival test instead of waiting on the formation.
       CAiFormationInstance* const formation = CUnitCommand::InFormation(unit, command);
-      (void)CUnitPatrolTask::CreateWithFormation(dispatch, &goal, formation);
+      CUnitPatrolTask::CreateWithFormation(dispatch, &goal, formation);
       return;
     }
 
@@ -397,13 +406,13 @@ namespace
         return;
       }
       if (creator) {
-        (void)CUnitRepairTask::Allocate(dispatch, creator, false);
+        CUnitRepairTask::Allocate(dispatch, creator, false);
       }
       return;
     }
 
     case EUnitCommandType::UNITCOMMAND_Capture: {
-      (void)CUnitCaptureTask::Create(dispatch, &command->mTarget);
+      CUnitCaptureTask::Create(dispatch, &command->mTarget);
       return;
     }
 
@@ -436,7 +445,7 @@ namespace
         SOCellPos cell;
         const SNavGoal goal(*CUnitCommand::GetPosition(command, unit, &cell));
         Unit* const ferryTarget = CUnitCommand::GetTarget(command);
-        (void)CUnitWaitForFerryTask::Create(dispatch, goal, ferryTarget);
+        CUnitWaitForFerryTask::Create(dispatch, goal, ferryTarget);
         return;
       }
 
@@ -467,7 +476,7 @@ namespace
             }
           }
           if (!unit->IsInCategory("AIRSTAGINGPLATFORM")) {
-            (void)CUnitLoadUnits::Create(dispatch, &workingSet);
+            CUnitLoadUnits::Create(dispatch, &workingSet);
           }
         }
         return;
@@ -504,7 +513,7 @@ namespace
           CUnitCarrierRetrieve::Create(dispatch, loadSet);
           return;
         }
-        (void)CUnitLoadUnits::Create(dispatch, &loadSet);
+        CUnitLoadUnits::Create(dispatch, &loadSet);
         return;
       }
 
@@ -580,6 +589,13 @@ namespace
       if (!targetBp) {
         return;
       }
+      // Added in our engine implementation: a player's upgrade follows the army's and the unit's build restrictions. A
+      // script's (its id has the high bit) doesn't: a factory given away goes on with an upgrade its new army can't
+      // start.
+      const bool orderedByScript = command->mConstDat.cmd < 0;
+      if (!orderedByScript && SCFA_IsSimFixActive(EScfaSimFix::UnitRuleFixes) && !unit->MayBuild(targetBp)) {
+        return;
+      }
       const RUnitBlueprint* const selfBp = unit->GetBlueprint();
       if (!targetBp->General.UpgradesFrom.name.empty()) {
         if (_stricmp(selfBp->mBlueprintId.c_str(), targetBp->General.UpgradesFrom.name.c_str()) != 0) {
@@ -599,7 +615,7 @@ namespace
     }
 
     case EUnitCommandType::UNITCOMMAND_Script: {
-      (void)CUnitScriptTask::Create(dispatch, &command->mArgs);
+      CUnitScriptTask::Create(dispatch, &command->mArgs);
       return;
     }
 
@@ -647,7 +663,7 @@ namespace
       if (Entity* const targetEntity = command->mTarget.GetEntity()) {
         CArmyImpl* const targetArmy = targetEntity->ArmyRef;
         if (targetArmy == nullptr || unit->ArmyRef->GetAllianceWith(targetArmy) != EAlliance::ALLIANCE_Ally) {
-          (void)CAttackTargetTask::CreateRespectFormation(dispatch, &command->mTarget, nullptr, true);
+          CAttackTargetTask::CreateRespectFormation(dispatch, &command->mTarget, nullptr, true);
         }
       }
       return;
@@ -657,7 +673,7 @@ namespace
       CUnitCommand::Move(unit, command);
       SOCellPos cell;
       const SNavGoal goal(*CUnitCommand::GetPosition(command, unit, &cell));
-      (void)CUnitPatrolTask::Create(dispatch, &goal, true);
+      CUnitPatrolTask::Create(dispatch, &goal, true);
       return;
     }
 
@@ -686,7 +702,7 @@ namespace
         if (unit->IsInCategory("TRANSPORTATION")) {
           (void)CUnitAssistMoveTask::Create(dispatch, &goal);
         } else {
-          NewMoveTask(goal, dispatch, 1, nullptr, 0);
+          (void)NewMoveTask(goal, dispatch, 1, nullptr, 0);
         }
       }
       return;
@@ -715,9 +731,9 @@ IAiCommandDispatch* moho::AI_CreateCommandDispatch(
   Unit* const unit
 )
 {
-  auto* const dispatch = new (std::nothrow) IAiCommandDispatchImpl(unit);
-  (void)new (std::nothrow) CUnitGetBuiltTask(static_cast<CCommandTask*>(dispatch));
-  return dispatch ? static_cast<IAiCommandDispatch*>(dispatch) : nullptr;
+  auto* const dispatch = new IAiCommandDispatchImpl(unit);
+  (void)new CUnitGetBuiltTask(static_cast<CCommandTask*>(dispatch));
+  return static_cast<IAiCommandDispatch*>(dispatch);
 }
 
 IAiCommandDispatchImpl::IAiCommandDispatchImpl()
@@ -798,7 +814,19 @@ int IAiCommandDispatchImpl::Stop()
   }
 
   if (mUnit->AiSiloBuild != nullptr) {
-    mUnit->AiSiloBuild->SiloStopBuild();
+    // Added in our engine implementation: Stop pauses a launcher building that has a missile in work, so the missile
+    // isn't thrown away. A mobile unit has other work that a pause would stop.
+    bool held = false;
+    if (
+      SCFA_IsSimFixActive(EScfaSimFix::BalanceFixes) && mUnit->IsUnitState(UNITSTATE_SiloBuildingAmmo) &&
+      !mUnit->IsMobile()
+    ) {
+      mUnit->SetPaused(true);
+      held = mUnit->mUnitVarDat.mIsPaused;
+    }
+    if (!held) {
+      mUnit->AiSiloBuild->SiloStopBuild();
+    }
   }
 
   // Without it a stationary unit whose queue was just cleared is never
@@ -846,7 +874,7 @@ void IAiCommandDispatchImpl::IssueCarrierLandTask(
     scfa::Die("Tried to load on an invalid carrier %s", BlueprintIdOrUnknown(unit));
   }
 
-  (void)new (std::nothrow) CUnitCarrierLand(parentTask, unit);
+  (void)new CUnitCarrierLand(parentTask, unit);
 }
 
 /**
@@ -977,7 +1005,7 @@ void IAiCommandDispatchImpl::IssueCallTeleportTask(
     return;
   }
 
-  (void)new (std::nothrow) CUnitCallTeleport(this, unit);
+  (void)new CUnitCallTeleport(this, unit);
 }
 
 void IAiCommandDispatchImpl::IssueCallAirStagingPlatformTask(
@@ -993,7 +1021,7 @@ void IAiCommandDispatchImpl::IssueCallAirStagingPlatformTask(
     return;
   }
 
-  (void)new (std::nothrow) CUnitCallAirStagingPlatform(this, unit);
+  (void)new CUnitCallAirStagingPlatform(this, unit);
 }
 
 void IAiCommandDispatchImpl::IssueCallLandTransportTask(
@@ -1005,7 +1033,7 @@ void IAiCommandDispatchImpl::IssueCallLandTransportTask(
   }
 
   if (unit->AiTransport != nullptr) {
-    (void)new (std::nothrow) CUnitCallLandTransport(this, unit);
+    (void)new CUnitCallLandTransport(this, unit);
     return;
   }
 
@@ -1027,7 +1055,7 @@ void IAiCommandDispatchImpl::IssueRefuelTask(
     scfa::Die("Tried to call an invalid refuel on non-air staging platform %s", blueprintId);
   }
 
-  (void)new (std::nothrow) CUnitRefuel(unit, this);
+  (void)new CUnitRefuel(unit, this);
 }
 
 void IAiCommandDispatchImpl::MemberConstruct(

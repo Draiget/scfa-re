@@ -139,6 +139,8 @@ namespace scfa::remote::client
      * frame and its team's, merged by `CViewFrameMerger`). `wireBytes` is what it took on the wire, for the counts.
      */
     bool ApplyFrame(wire::SViewFrame frame, std::size_t wireBytes, moho::SSyncData& packet);
+    /** The same, and `frame` is left holding the frame shown before, whose records the next one can be written over. */
+    bool SwapInFrame(wire::SViewFrame& frame, std::size_t wireBytes, moho::SSyncData& packet);
 
     ~CSyncRebuilder();
 
@@ -172,8 +174,8 @@ namespace scfa::remote::client
     }
 
   private:
-    bool ApplyFrame(
-      wire::SViewFrame frame,
+    bool SwapInFrame(
+      wire::SViewFrame& frame,
       std::size_t wireBytes,
       moho::SSyncData& packet,
       std::chrono::steady_clock::time_point start
@@ -290,6 +292,10 @@ namespace scfa::remote::client
       float speedMult = 1.0f;
       float accelerationMult = 1.0f;
       float turnMult = 1.0f;
+      // The sim holds the unit where it is whatever it is ordered: immobile, stunned, or its orders blocked (a
+      // commander while it warps in).
+      bool waits = false;
+      bool idle = false; // a unit with no order in its queue
     };
     /**
      * An entity live in the frame shown; with `orRemoved` also one the shown frame keeps as an orphan (a prop in its
@@ -369,6 +375,7 @@ namespace scfa::remote::client
     wire::SViewFrame mShown;
     bool mHasShown = false;
     std::unordered_map<std::uint32_t, SHeldEntity> mHeld;
+    std::vector<std::uint32_t> mUnsettled; // held entities whose last transform isn't their current one, ascending
     SRebuildStats mStats;
   };
 } // namespace scfa::remote::client

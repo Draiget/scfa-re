@@ -28,6 +28,7 @@
 #include "moho/console/CConCommand.h"
 #include "moho/sim/CArmyImpl.h"
 #include "moho/sim/CEconomy.h"
+#include "moho/sim/SimBlockLane.h"
 #include "moho/sim/SimJobStream.h"
 #include "moho/sim/SimThreadRole.h"
 #include "moho/sim/SimWorkerPool.h"
@@ -65,6 +66,23 @@ namespace moho
     "With sim_ParallelPose, a unit with an aim or builder arm manipulator is also queued on ticks where "
     "that manipulator has no target and starts or stops no tracking script (same poses).",
     &sim_ParallelPoseQuietAim
+  );
+
+#if SCFA_ARCH_64BIT
+  bool sim_ParallelPoseBinaryLane = true;
+  TConVar<bool> gTConVar_sim_ParallelPoseBinaryLane(
+    "sim_ParallelPoseBinaryLane",
+    "64-bit, with sim_ParallelPose: units with an 11-bone pose are queued too (same poses).",
+    &sim_ParallelPoseBinaryLane
+  );
+#endif
+
+  bool sim_ParallelPoseBuilderArm = true;
+  TConVar<bool> gTConVar_sim_ParallelPoseBuilderArm(
+    "sim_ParallelPoseBuilderArm",
+    "With sim_ParallelPoseQuietAim, a unit whose builder arm has a target is queued too when the unit's script does "
+    "nothing as the arm starts or stops turning (same poses).",
+    &sim_ParallelPoseBuilderArm
   );
 
   namespace
@@ -220,9 +238,10 @@ namespace moho
     }
 
     // Set by the last CanQueue walk (sim thread only): the unit walked; whether the actor has a
-    // storage manipulator, the one reader of the army economy inputs; its aim manipulators.
+    // storage manipulator, the one reader of the army economy inputs; its aim manipulators; its builder's aim target.
     const Unit* sQueueUnit = nullptr;
     bool sSawStorage = false;
+    moho::math::Vector3f sBuilderAim{};
     std::uint32_t sAimCount = 0;
     SPoseJobAim sAims[kPoseJobMaxAims]{};
 
@@ -255,7 +274,14 @@ namespace moho
         return true;
       }
       if (type == &typeid(CBuilderArmManipulator)) {
-        return static_cast<const CBuilderArmManipulator&>(manipulator).IsPoseJobQuiet(*sQueueUnit);
+        const auto& arm = static_cast<const CBuilderArmManipulator&>(manipulator);
+        if (sim_ParallelPoseBuilderArm && sQueueUnit->AiBuilder != nullptr && !sQueueUnit->IsDead()) {
+          sBuilderAim = sQueueUnit->AiBuilder->BuilderGetAimTarget();
+          if (!(sBuilderAim == moho::math::Vector3f::ZERO)) {
+            return arm.IsPoseJobSilent(*sQueueUnit);
+          }
+        }
+        return arm.IsPoseJobQuiet(*sQueueUnit);
       }
       return IsOwnPoseManipulator(manipulator);
     }
@@ -266,14 +292,13 @@ namespace moho
     {
       sQueueUnit = &unit;
       sSawStorage = false;
-      // An 11-bone pose update allocates from the sim thread's block list in the sim's order (see SimBlockLane).
+      sBuilderAim = moho::math::Vector3f::ZERO;
 #if SCFA_ARCH_64BIT
-      // sim_PoseLaneMirror: the unit's copy of the actor's lane flag (a line the motion tick already read), not the
-      // pose's bone array, on the sim thread before every pose job.
-      if (sim_PoseLaneMirror ? unit.mPoseInBinaryLane : unit.AniActor->mPoseInBinaryLane) {
+      if (!sim_ParallelPoseBinaryLane && unit.AniActor->mPoseInBinaryLane) {
         return false;
       }
 #else
+      // An 11-bone pose update takes memory a later formation can get, so it stays on the sim thread.
       if (
         const CAniPose* const pose = unit.AniActor->mPose.get();
         pose != nullptr && pose->mBones.size() == CAniPoseBoneArray::kBinaryLaneBones
@@ -336,6 +361,7 @@ namespace moho
       inputs.mBeingBuilt = unit.IsBeingBuilt();
       inputs.mDead = unit.IsDead();
       inputs.mStunned = unit.mUnitVarDat.mStunTicks != 0;
+      inputs.mBuilderAim = sBuilderAim;
       inputs.mAimCount = sAimCount;
       for (std::uint32_t i = 0; i < sAimCount; ++i) {
         inputs.mAims[i] = sAims[i];
@@ -397,11 +423,17 @@ namespace moho
   {
     CAniActor* const actor = unit.AniActor;
 #if SCFA_ARCH_64BIT
+    // An 11-bone pose takes one number an update, here in the unit's turn: also when the update is skipped or runs on
+    // a worker (SimBlockLane).
+    if (actor->mPoseInBinaryLane) {
+      SimBlockLane::Skip();
+    }
+
     // Added in our engine implementation (sim_PoseSleep): the last update was skipped as steady; while the world
     // transform, the pose (watched), what the steady tests read of the unit (SPoseSleepInputs) and everything that
     // wakes it (manipulators, scripts, the weapon's target) stay as they were, this one would be skipped too: no
     // steady test, no job.
-    const bool sleepable = sim_PoseSleep && !actor->mPoseInBinaryLane; // an 11-bone pose never skips
+    const bool sleepable = sim_PoseSleep;
     SPoseSleepInputs sleepInputs{};
     if (sleepable) {
       CaptureSleepInputs(unit, sleepInputs);

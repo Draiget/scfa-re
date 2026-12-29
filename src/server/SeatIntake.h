@@ -11,7 +11,10 @@
 #include <memory>
 #include <mutex>
 #include <string>
+#include <utility>
 #include <vector>
+
+#include "remote/Seat.h"
 
 // Added in our engine implementation, dedicated server (plan WP3.6, WP3.7): a player's commands on their
 // way into the sim.
@@ -33,7 +36,6 @@ namespace moho
 
 namespace scfa::remote
 {
-  class ISeat;
   class CViewIdMap;
 } // namespace scfa::remote
 
@@ -63,6 +65,30 @@ namespace scfa::server
     void AddSeat(std::int32_t uid, remote::ISeat& seat);
     /** The army whose view this player has; without one, only ids that are never renumbered go through. */
     void SetArmy(std::int32_t uid, std::int32_t army);
+    /** Which cheat and debug ops are decoded: the same as the seats have. */
+    void SetCheats(
+      const remote::ESeatCheats cheats
+    ) noexcept
+    {
+      mCheats.store(cheats, std::memory_order_relaxed);
+    }
+
+    /**
+     * Before any command can arrive: called from any thread when a player's command, or a returned player's view, waits
+     * for a beat. For a game that issues no beats while it stands (issue #717); a server's never stops, and sets none.
+     */
+    void SetBeatRequest(
+      std::function<void()> request
+    )
+    {
+      mBeatRequest = std::move(request);
+    }
+    void RequestBeat() const
+    {
+      if (mBeatRequest) {
+        mBeatRequest();
+      }
+    }
 
     /** From any thread: one command as the sim's stream has it (type, size, payload). False: too many waiting. */
     [[nodiscard]] bool Push(std::int32_t uid, const std::uint8_t* command, std::size_t size);
@@ -105,9 +131,11 @@ namespace scfa::server
     };
     struct SDecoding;
 
+    std::function<void()> mBeatRequest;
     std::mutex mLock;
     std::map<std::int32_t, SSeat> mSeats;
     std::atomic<std::size_t> mWaiting{0};
+    std::atomic<remote::ESeatCheats> mCheats{remote::ESeatCheats::Off};
     std::vector<STaken> mTaking;
     std::unique_ptr<SDecoding> mDecoding; // made on the sim's thread, when the first command comes
     std::uint64_t mApplied = 0;

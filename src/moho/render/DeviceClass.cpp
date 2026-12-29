@@ -16,18 +16,20 @@ namespace moho::render
     struct StartingOption
     {
       std::string_view option;
-      const char* keys[kDeviceClassCount]; // Lowest, Low, Medium, High
+      const char* keys[kDeviceClassCount];   // Lowest, Low, Medium, High
+      const char* computersLowest = nullptr; // where it isn't the phone's
     };
 
     constexpr StartingOption kStartingOptions[] = {
       // A phone's screen has 2.5 to 4.5 million pixels, more than its graphics chip can draw for long: the world is
-      // drawn smaller, the interface stays sharp. 0 is Automatic. The other classes start on -1, Default
-      // (scfa::gal::DefaultRenderShare): above Full HD the full size costs more than it shows, 8.3 million pixels at
-      // 3840x2160 where Default draws 4.7.
-      {"render_scale", {"0", "0", "-1", "-1"}},
+      // drawn smaller, the interface stays sharp. 0 is Automatic, which leaves about 1.5 million pixels: an old
+      // notebook's screen has fewer, so a processor draws a quarter of the window's. The other classes start on -1,
+      // Default (scfa::gal::DefaultRenderShare): above Full HD the full size costs more than it shows, 8.3 million
+      // pixels at 3840x2160 where Default draws 4.7.
+      {"render_scale", {"0", "0", "-1", "-1"}, "50"},
       // Phones show 90 or 120 pictures a second, which doubles the work, and with it the heat, for nothing in a game
-      // of ten steps a second.
-      {"fps_limit", {"fps60", "fps60", "off", "off"}},
+      // of ten steps a second. The processor that draws is the one that simulates.
+      {"fps_limit", {"fps60", "fps60", "display", "display"}, "fps30"},
       // Behind the launcher: a battle is a whole game of its own, and the film is decoded by the processor.
       {"scfa_menu_battle", {"false", "false", "true", "true"}},
       {"mainmenu_bgmovie", {"false", "false", "true", "true"}},
@@ -54,6 +56,8 @@ namespace moho::render
     constexpr FormerStart kFormerStarts[] = {
       {"render_scale", DeviceClass::Medium, "100"}, // up to 2026.12.004
       {"render_scale", DeviceClass::High, "100"},
+      {"fps_limit", DeviceClass::Medium, "off"}, // up to 2026.12.006
+      {"fps_limit", DeviceClass::High, "off"},
       {"fidelity", DeviceClass::Medium, "1"}, // up to 2026.12.005
       {"fidelity", DeviceClass::High, "1"},
       {"texture_level", DeviceClass::Medium, "1"},
@@ -116,8 +120,12 @@ namespace moho::render
     if (!gpuVerdict.lowPower) {
       return verdict;
     }
-    verdict.deviceClass = DeviceClass::Medium;
     verdict.reason = gpuVerdict.reason;
+    if (gpu.known && gpu.software) {
+      verdict.deviceClass = DeviceClass::Lowest;
+      return verdict;
+    }
+    verdict.deviceClass = DeviceClass::Medium;
     if (gpu.known && gpu.integrated) {
       char text[64]{};
       if (device.processors > 0 && device.processors <= kLowClassProcessors) {
@@ -152,20 +160,29 @@ namespace moho::render
   }
 
   VisualPreset StartingPreset(
-    const DeviceClass /*deviceClass*/
+    const DeviceClass deviceClass,
+    const bool handheld
   ) noexcept
   {
-    // Every class starts close to the shipped look; Enhanced is the player's choice (issue #702).
-    return VisualPreset::Balanced;
+    // Every graphics chip starts close to the shipped look; Enhanced is the player's choice (issue #702). A processor
+    // has no time for the passes over the whole window and the texture filtering that Balanced adds.
+    return deviceClass == DeviceClass::Lowest && !handheld ? VisualPreset::Original : VisualPreset::Balanced;
   }
 
   const char* StartingStateKey(
     const std::string_view option,
-    const DeviceClass deviceClass
+    const DeviceClass deviceClass,
+    const bool handheld
   ) noexcept
   {
     const StartingOption* const found = FindOption(option);
-    return found != nullptr ? found->keys[static_cast<int>(deviceClass)] : nullptr;
+    if (found == nullptr) {
+      return nullptr;
+    }
+    if (deviceClass == DeviceClass::Lowest && !handheld && found->computersLowest != nullptr) {
+      return found->computersLowest;
+    }
+    return found->keys[static_cast<int>(deviceClass)];
   }
 
   std::size_t StartingOptionCount() noexcept

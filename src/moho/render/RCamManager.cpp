@@ -6,6 +6,7 @@
 #include <cstring>
 #include <cstdlib>
 #include <cstdint>
+#include <iterator>
 #include <new>
 #include <sstream>
 
@@ -97,14 +98,12 @@ namespace moho
   )
   {
     CameraImpl* camera = nullptr;
-    CameraImpl* const storage = static_cast<CameraImpl*>(::operator new(sizeof(CameraImpl), std::nothrow));
-    if (storage != nullptr) {
-      try {
-        camera = new (storage) CameraImpl(name, map, luaState);
-      } catch (...) {
-        ::operator delete(storage);
-        throw;
-      }
+    CameraImpl* const storage = static_cast<CameraImpl*>(::operator new(sizeof(CameraImpl)));
+    try {
+      camera = new (storage) CameraImpl(name, map, luaState);
+    } catch (...) {
+      ::operator delete(storage);
+      throw;
     }
 
     mCams.push_back(camera);
@@ -112,15 +111,15 @@ namespace moho
   }
 
   void RCamManager::ForgetCamera(
-    const CameraImpl* const camera
+    const RCamCamera* const camera
   )
   {
     if (camera == nullptr) {
       return;
     }
 
-    CameraImpl* const needle = const_cast<CameraImpl*>(camera);
-    CameraImpl** const compactedEnd = fa::remove(mCams.begin(), mCams.end(), needle);
+    // The camera is half destroyed by now, so it is compared as the base that is left of it.
+    CameraImpl** const compactedEnd = fa::remove(mCams.begin(), mCams.end(), camera);
     if (compactedEnd != mCams.end()) {
       mCams.erase(compactedEnd, mCams.end());
     }
@@ -206,8 +205,8 @@ namespace moho
   }
 
   /**
-   * The `SC_CameraScaleLOD <index>` debug console command. Parses `index` from the single supplied argument (`atoi`,
-   * unchecked against the 3-entry table, preserved exactly).
+   * The `SC_CameraScaleLOD <index>` debug console command. Parses `index` (0 low, 1 medium, 2 high) from the
+   * single supplied argument; any other index does nothing.
    */
   void SC_CameraScaleLOD(
     const fa::vector<fa::string>& args
@@ -219,6 +218,9 @@ namespace moho
 
     const int lodIndex = std::atoi(ConCommandArg(args, 1)->c_str());
     const float lodValues[3] = {cam_LowLOD, cam_MediumLOD, cam_HighLOD};
+    if (lodIndex < 0 || lodIndex >= static_cast<int>(std::size(lodValues))) {
+      return;
+    }
     const float selectedLod = lodValues[lodIndex];
 
     {

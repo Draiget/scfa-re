@@ -7,6 +7,7 @@
 # Paths are relative to src/. ${SCFA_DEPENDENCIES_DIR} is the dependencies/
 # tree (FX11's sources compile into the engine directly).
 
+include("${CMAKE_CURRENT_LIST_DIR}/platform/sdl/scripted-input/sources.cmake")
 set(SCFA_ENGINE_SOURCES
   scfa/core/algorithms/Cluster.cpp
   scfa/core/algorithms/MD5.cpp
@@ -103,6 +104,7 @@ set(SCFA_ENGINE_SOURCES
   scfa/gal/backends/d3d12/PipelineCacheD3D12.cpp
   scfa/gal/effects/SpirvReflect.cpp
   scfa/gal/backends/vulkan/Vulkan11.cpp
+  scfa/gal/backends/vulkan/SubmissionTracker.cpp
   scfa/gal/backends/vulkan/VulkanLoader.cpp
   scfa/gal/backends/vulkan/VulkanSurface.cpp
   scfa/gal/backends/vulkan/VulkanCore.cpp
@@ -251,6 +253,7 @@ set(SCFA_ENGINE_SOURCES
   moho/misc/FileWaitHandleSet.cpp
   moho/net/Common.cpp
   platform/windows/NetWindows.cpp
+  platform/windows/GiveWayWindows.cpp
   platform/windows/LoaderLiftWindows.cpp
   moho/net/NetConVars.cpp
   moho/net/LagControl.cpp
@@ -327,6 +330,7 @@ set(SCFA_ENGINE_SOURCES
   lua/LuaCrashDump.cpp
   lua/LuaMemAccounting.cpp
   lua/LuaArena.cpp
+  lua/LuaGcLinkLog.cpp
   lua/LuaGcEventLog.cpp
   moho/serialization/PrefetchHandleBase.cpp
   moho/serialization/PrefetchHandleBaseTypeInfo.cpp
@@ -491,6 +495,7 @@ set(SCFA_ENGINE_SOURCES
   moho/sim/UserLuaUi.cpp
   moho/sim/UserLuaSession.cpp
   moho/sim/UserLuaArmies.cpp
+  moho/sim/UserLuaQueries.cpp
   moho/app/WRefEditDialog.cpp
   moho/sim/UserCommandIssue.cpp
   moho/ui/UserQueueReorder.cpp
@@ -539,10 +544,12 @@ set(SCFA_ENGINE_SOURCES
   moho/sim/SimDriverNetworkStats.cpp
   moho/sim/SimWorkerOrder.cpp
   moho/sim/SimWorkerPool.cpp
+  moho/sim/DesyncDump.cpp
   moho/sim/DesyncRecorder.cpp
   moho/sim/DesyncTelemetry.cpp
   moho/sim/CrashUpload.cpp
   moho/sim/SimJobStream.cpp
+  moho/sim/SyncWalkChunks.cpp
   moho/sim/UnitUpdateFill.cpp
   moho/sim/SSyncFilter.cpp
   moho/sim/SSTIArmyConstantData.cpp
@@ -798,6 +805,8 @@ set(SCFA_ENGINE_SOURCES
   moho/debug/RDebugNavWaypointsTypeInfo.cpp
   moho/debug/RDebugNavSteering.cpp
   moho/debug/RDebugNavSteeringTypeInfo.cpp
+  moho/mesh/FarTreeChoice.cpp
+  moho/mesh/FarTrees.cpp
   moho/mesh/MeshAutoLod.cpp
   moho/mesh/MeshBatch.cpp
   moho/render/GeometryDebug.cpp
@@ -806,6 +815,7 @@ set(SCFA_ENGINE_SOURCES
   moho/render/PerformancePanel.cpp
   moho/render/PerformanceNetwork.cpp
   moho/render/PerformanceReading.cpp
+  moho/render/PerformanceWords.cpp
   moho/mesh/MeshBoneEffectPatch.cpp
   moho/mesh/MeshBoneTextureSwitch.cpp
   moho/mesh/HardwareMeshBatch.cpp
@@ -1028,6 +1038,7 @@ set(SCFA_ENGINE_SOURCES
   moho/render/TemporalAA.cpp
   moho/render/FrameLimiter.cpp
   moho/render/Backdrop.cpp
+  moho/render/Benchmark.cpp
   moho/render/DynamicResolution.cpp
   moho/render/RenderFeatures.cpp
   moho/render/ImageQualityFeatures.cpp
@@ -1041,6 +1052,7 @@ set(SCFA_ENGINE_SOURCES
   moho/render/HdrRenderer.cpp
   moho/render/EffectCover.cpp
   moho/render/EffectCoverPatch.cpp
+  moho/render/GroundSlope.cpp
   moho/render/SmaaRenderer.cpp
   moho/render/SkySim.cpp
   moho/render/EnvPrefilter.cpp
@@ -1050,6 +1062,10 @@ set(SCFA_ENGINE_SOURCES
   moho/render/environment/EnvironmentModel.cpp
   moho/render/environment/EnvironmentSpec.cpp
   moho/render/environment/EnvironmentUserLua.cpp
+  moho/render/environment/LobbyEnvironment.cpp
+  moho/render/environment/LowGround.cpp
+  moho/render/lightning/Lightning.cpp
+  moho/render/lightning/LightningModel.cpp
   moho/render/WideBloomRenderer.cpp
   moho/render/UiBackdrop.cpp
   moho/render/BoxRenderer.cpp
@@ -1104,6 +1120,7 @@ set(SCFA_ENGINE_SOURCES
   moho/ui/CScriptLazyVar.cpp
   moho/ui/UiLazyVar.cpp
   moho/ui/UiFactoryQueue.cpp
+  moho/ui/UiGameEvents.cpp
   moho/unit/core/IUnit.cpp
   moho/ui/CMauiControlTypeInfo.cpp
   moho/ui/EMauiEventTypeTypeInfo.cpp
@@ -1183,7 +1200,9 @@ set(SCFA_ENGINE_SOURCES
   moho/render/GpuPathSettings.cpp
   moho/render/RenderInfo.cpp
   moho/render/LightLayer.cpp
+  moho/render/RayKernels.cpp
   moho/render/RayPoints.cpp
+  moho/render/RayRoofs.cpp
   moho/render/RayScene.cpp
   moho/render/Shadow.cpp
   moho/render/shadow/ShadowEffectPatch.cpp
@@ -1261,6 +1280,7 @@ set(SCFA_ENGINE_SOURCES
   moho/app/LanShare.cpp
   moho/app/LauncherPhoneShare.cpp
   moho/app/LauncherProfile.cpp
+  moho/app/RendererChoice.cpp
   moho/app/LauncherUpdates.cpp
   moho/app/MapGenerator.cpp
   moho/app/ModFolder.cpp
@@ -1318,7 +1338,7 @@ set(SCFA_ENGINE_SOURCES
   platform/Processors.cpp
   platform/sdl/WindowSdl.cpp
   platform/sdl/ToolWindow.cpp
-  platform/sdl/TestInput.cpp
+  ${SCFA_SCRIPTED_INPUT_SOURCES}
   platform/sdl/MemorySdl.cpp
   platform/sdl/PowerSdl.cpp
   platform/windows/ProcessorsWindows.cpp

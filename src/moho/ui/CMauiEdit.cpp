@@ -2556,6 +2556,14 @@ void moho::CMauiEdit::HandleKeyEvent(
 {
   const int keyCode = eventData->mKeyCode;
 
+  // Added in our engine implementation: letters whose number is also a special key's, and letters typed with AltGr.
+  if (MAUI_TypesCharacter(*eventData)) {
+    if (!RunScriptOnCharPressedThunk(this, keyCode)) {
+      InsertChar(static_cast<wchar_t>(keyCode));
+    }
+    return;
+  }
+
   auto processDefaultKeyPath = [&]() {
     if ((eventData->mModifiers & MEM_Ctrl) != 0u) {
       constexpr int kCtrlCChar = 3;
@@ -2804,6 +2812,9 @@ void moho::CMauiEdit::SetText(
   SetEditClipOffsetRight(this, 0);
 
   if (!mTextChangeCallbackInProgress) {
+    if (sMainWindow != nullptr && Maui_CurrentFocusControl.GetObjectPtr() == this) {
+      platform::window::ResetTyping(sMainWindow->GetPlatformWindow());
+    }
     mTextChangeCallbackInProgress = true;
     TextChanged(mText, previousText);
     mTextChangeCallbackInProgress = false;
@@ -2826,6 +2837,9 @@ void moho::CMauiEdit::ClearText()
   mSelectionEnd = 0;
 
   if (!mTextChangeCallbackInProgress) {
+    if (sMainWindow != nullptr && Maui_CurrentFocusControl.GetObjectPtr() == this) {
+      platform::window::ResetTyping(sMainWindow->GetPlatformWindow());
+    }
     mTextChangeCallbackInProgress = true;
     TextChanged(mText, previousText);
     mTextChangeCallbackInProgress = false;

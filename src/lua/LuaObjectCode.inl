@@ -417,12 +417,12 @@ int setarrayvector(
 )
 {
 #if SCFA_ARCH_64BIT
-  // Landing in the 896-byte class it takes the block the next formation would have reused; ours is twice as
-  // big and doesn't come from that list (26910291 at tick 68348, `CAiBrain:GetListOfUnits`).
+  // Landing in the 896-byte class it takes the block the next formation would have reused on x86; here, its
+  // number (26910291 at tick 68348, `CAiBrain:GetListOfUnits`).
   const int binaryBytes = size * 8;
   const int binaryOldBytes = table->sizearray * 8;
   if (binaryBytes > 768 && binaryBytes <= 896 && (binaryOldBytes <= 768 || binaryBytes * 2 <= binaryOldBytes)) {
-    moho::SimBlockLane::PassTopBlock();
+    moho::SimBlockLane::Skip();
   }
 #endif
   table->array =
@@ -915,7 +915,8 @@ namespace
       globalState->rootudata = valtogco(userdata);
       sweep_boundaries::NoteLinked(
         globalState, sweep_boundaries::kListUserdata, valtogco(userdata)
-      ); // Added in our engine implementation: lua_ParallelSweep
+      ); // Added in our engine implementation: lua_ParallelSweep, and lua_GcUpdate
+      lua::gc_log::Note(globalState, lua::gc_log::kUserdata, valtogco(userdata));
     }
 
     state->top->tt = static_cast<int>(userdata->tt);
@@ -966,7 +967,8 @@ extern "C" Udata* luaS_newudata(
   globalState->rootudata = valtogco(userdata);
   sweep_boundaries::NoteLinked(
     globalState, sweep_boundaries::kListUserdata, valtogco(userdata)
-  ); // Added in our engine implementation: lua_ParallelSweep
+  ); // Added in our engine implementation: lua_ParallelSweep, and lua_GcUpdate
+  lua::gc_log::Note(globalState, lua::gc_log::kUserdata, valtogco(userdata));
   return userdata;
 }
 
@@ -1009,6 +1011,7 @@ namespace
     globalState->rootudata = valtogco(userdata);
     sweep_boundaries::NoteLinked(
       globalState, sweep_boundaries::kListUserdata, valtogco(userdata)
-    ); // Added in our engine implementation: lua_ParallelSweep
+    ); // Added in our engine implementation: lua_ParallelSweep, and lua_GcUpdate
+    lua::gc_log::Note(globalState, lua::gc_log::kUserdata, valtogco(userdata));
     return userdata;
   }

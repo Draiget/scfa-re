@@ -379,15 +379,14 @@ namespace moho
     }
 
     /**
-     * Removes `entity` when present, compacting the tail.
+     * Removes `entity` when present, compacting the tail. Any entity may be asked for, also one that is no `T`.
      */
     bool Remove(
-      T* const entity
+      const Entity* const entity
     ) noexcept
     {
-      Entity* const value = entity;
       Entity** const it = LowerBound(entity, mVec.begin(), mVec.end());
-      if (it == mVec.end() || *it != value) {
+      if (it == mVec.end() || *it != entity) {
         return false;
       }
 
@@ -469,7 +468,7 @@ namespace moho
      * needle sorts as id 0.
      */
     template <class Slot>
-    [[nodiscard]] static Slot* LowerBound(const T* needle, Slot* first, Slot* last) noexcept;
+    [[nodiscard]] static Slot* LowerBound(const Entity* needle, Slot* first, Slot* last) noexcept;
   };
 
   /**
@@ -971,6 +970,15 @@ namespace moho
      */
     void AdvanceCoords();
 
+    /// Added in our engine implementation (`sim_DirtyEntityOrder`): puts the entity at the end of the sim's dirty list
+    /// (also when it is in it already) and of its array; takes it out of both.
+    void LinkDirty(Sim& sim);
+    void UnlinkDirty() noexcept;
+    /// The list's own calls would leave the array behind.
+    void ListLinkBefore(TDatListItem<Entity, EntityDirtyList>* that) = delete;
+    void ListLinkAfter(TDatListItem<Entity, EntityDirtyList>* that) = delete;
+    void ListUnlink() = delete;
+
     /** Added in our engine implementation (`sim_ParallelCoords`): `AdvanceCoords` in two halves. */
     void AdvanceCoordsOwn(CollisionShapeBase::DeferredRelink& relink);
     void AdvanceCoordsShared(const CollisionShapeBase::DeferredRelink& relink, bool withIntel = true);
@@ -1028,6 +1036,11 @@ namespace moho
     // 0x18), CollisionShape<Entity> (0x14) and dirty-list node (
     // 0x08) subobjects.
     EntId id_;
+#if SCFA_ARCH_64BIT
+    /// Added in our engine implementation (sim_DirtyEntityOrder): this entity's place in `Sim::mDirtyOrder` plus one,
+    /// 0 while it is not in the dirty list. Fills the gap before the next pointer. Never saved.
+    std::uint32_t mDirtyPlace = 0u;
+#endif
     REntityBlueprint* BluePrint;
     CArmyImpl* ArmyRef;
     Sim* SimulationRef;
@@ -1103,13 +1116,12 @@ namespace moho
   template <class T>
   template <class Slot>
   Slot* EntitySetTemplate<T>::LowerBound(
-    const T* const needle,
+    const Entity* const needle,
     Slot* first,
     Slot* const last
   ) noexcept
   {
-    const Entity* const needleEntity = needle;
-    const std::uint32_t key = needleEntity ? static_cast<std::uint32_t>(needleEntity->id_) : 0u;
+    const std::uint32_t key = needle ? static_cast<std::uint32_t>(needle->id_) : 0u;
     std::ptrdiff_t count = last - first;
     while (count > 0) {
       const std::ptrdiff_t step = count / 2;

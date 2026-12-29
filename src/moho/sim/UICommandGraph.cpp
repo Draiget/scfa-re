@@ -759,7 +759,7 @@ namespace moho
 
     RMeshBlueprint* const meshBlueprint =
       graph.mSession->mRules->GetMeshBlueprint(unitBlueprint->Display.MeshBlueprint);
-    if (meshBlueprint == nullptr) {
+    if (meshBlueprint == nullptr || meshBlueprint->mLods.begin() == meshBlueprint->mLods.end()) {
       return;
     }
 
@@ -783,6 +783,10 @@ namespace moho
     MeshInstance* const meshInstance = MeshRenderer::GetInstance()->CreateMeshInstance(
       graph.mSession->mGameTick, kPreviewCreateColor, meshBlueprint, previewScale, false, material
     );
+
+    if (meshInstance == nullptr) {
+      return; // its model can't be loaded
+    }
 
     drawNode.mMeshInstance.reset(meshInstance);
     drawNode.mMeshInstance->color = kPreviewTranslucentGreen;
@@ -2542,6 +2546,7 @@ namespace moho
     queueHeadNode->mWeight += 1.0f;
 
     UserEntity* const hoveredEntity = graph.mSession->GetHoveredUserEntity();
+    UserUnit* const hoveredUnit = hoveredEntity != nullptr ? hoveredEntity->IsUserUnit() : nullptr;
 
     // Pre-scan: does any queued command's entities-under-cursor set contain
     // the hovered entity, or does any command's id match the session's
@@ -2555,9 +2560,9 @@ namespace moho
         continue;
       }
 
-      if (hoveredEntity != nullptr) {
+      if (hoveredUnit != nullptr) {
         WeakSet<UserUnit>* const cursorEntities = ResolveCommandIssueCursorEntities(*helper);
-        if (cursorEntities->Find(static_cast<UserUnit*>(hoveredEntity)) != cursorEntities->end()) {
+        if (cursorEntities->Find(hoveredUnit) != cursorEntities->end()) {
           anyHighlight = true;
           break;
         }

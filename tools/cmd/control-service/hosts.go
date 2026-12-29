@@ -95,8 +95,9 @@ type HostState struct {
 	PoolQueued    int     `json:"pool_queued"`
 	PoolGames     int     `json:"pool_games"`
 	PoolMaxGames  int     `json:"pool_max_games"`
-	RTTEcho       string  `json:"rtt_echo,omitempty"` // where players probe its ping (plan WPR.16)
-	Operator      string  `json:"operator,omitempty"` // who registered it; empty for a configured host
+	GameVersion   int     `json:"game_version,omitempty"` // FAF's, of its game data; 0: it doesn't say
+	RTTEcho       string  `json:"rtt_echo,omitempty"`     // where players probe its ping (plan WPR.16)
+	Operator      string  `json:"operator,omitempty"`     // who registered it; empty for a configured host
 	Checked       string  `json:"checked"`
 }
 
@@ -195,6 +196,7 @@ type hostLobby struct {
 	State     string          `json:"state"`
 	Phase     string          `json:"phase"`
 	Beat      int             `json:"beat"`
+	Tick      int             `json:"tick,omitempty"`
 	Kind      string          `json:"kind"`
 	Control   string          `json:"control"`
 	Side      string          `json:"side"`
@@ -412,6 +414,7 @@ func (p *poller) poll(ctx context.Context) {
 			Nodes   []json.RawMessage `json:"nodes"`
 			Lobbies int               `json:"lobbies"`
 			RTTEcho string            `json:"rtt_echo"`
+			Version int               `json:"game_version"`
 		} `json:"host"`
 	}
 	var lobbiesDoc struct {
@@ -450,6 +453,7 @@ func (p *poller) poll(ctx context.Context) {
 		hs.Machine, hs.CPUModel = hostDoc.Host.Name, hostDoc.Host.CPUModel
 		hs.CPUs, hs.Nodes, hs.Lobbies = len(hostDoc.Host.CPUs), len(hostDoc.Host.Nodes), hostDoc.Host.Lobbies
 		hs.MemoryTotalMB, hs.MemoryFreeMB = hostDoc.Host.Memory.Total, hostDoc.Host.Memory.Available
+		hs.GameVersion = hostDoc.Host.Version
 		sum := 0.0
 		for _, c := range hostDoc.Host.CPUs {
 			sum += c.Load10

@@ -851,7 +851,10 @@ namespace
       lua_pushnil(L);
       return 1;
     }
-    const std::string url = ReplayDownloadUrl(ReplayBase(), id);
+    // The replay host leads to the file's usual address, so through the relay in Russia the file itself is asked for.
+    const bool relayed = moho::ONLINE_ThroughRelay() && std::getenv(SCFA_ENV("ONLINE_REPLAY")) == nullptr;
+    const std::string url =
+      relayed ? ReplayFileUrl(moho::ONLINE_ContentBase(), id) : ReplayDownloadUrl(ReplayBase(), id);
     const std::filesystem::path target = DownloadsFolder() / (id + ".fafreplay");
     const std::string name = lua_isstring(L, 2) ? lua_tostring(L, 2) : "the replay of game " + id;
     lua_pushnumber(L, static_cast<lua_Number>(StartJob("replay", [url, target](Job& job) {
@@ -885,13 +888,10 @@ namespace
   // Mods.
 
   /**
-   * The vault folder FAF's game files use (maps, mods): `custom_vault_path` in FAF's fa_path.lua beside the bin folder
-   * the game runs from, as its init file reads it; else the folder the game's replay folder is in.
-   *
-   * For the game's thread alone, as are the functions below that ask it: the interface's Lua has the name of the "My
-   * Games" folder (USER_GetAppDocDir). A job gets the folders from whoever starts it.
+   * The vault folder that the player's FAF client chose: `custom_vault_path` in FAF's fa_path.lua beside the bin folder
+   * the game runs from, as its init file reads it. Empty without one.
    */
-  std::filesystem::path VaultFolder()
+  std::filesystem::path ClientVaultFolder()
   {
     if (const std::filesystem::path test = moho::PathFromEnv(SCFA_ENV("ONLINE_VAULT")); !test.empty()) {
       return test; // a test hook, unset for players
@@ -908,7 +908,14 @@ namespace
         return moho::PathFromUtf8(text.substr(open + 1, close - open - 1));
       }
     }
-    return moho::NativeFolder(moho::USER_GetReplayDir().c_str()).parent_path();
+    return {};
+  }
+
+  /** The vault folder of FAF's game files (maps, mods): the client's, else the one that the init file mounts itself. */
+  std::filesystem::path VaultFolder()
+  {
+    const std::filesystem::path client = ClientVaultFolder();
+    return client.empty() ? moho::NativeFolder(moho::USER_GetAppDocDir().c_str()) : client;
   }
 
   std::filesystem::path ModsFolder()
@@ -1686,7 +1693,7 @@ namespace
     lua_State* const L
   )
   {
-    const std::string url = lua_istable(L, 1) ? TableString(L, 1, "url") : "";
+    const std::string url = moho::ONLINE_ContentUrl(lua_istable(L, 1) ? TableString(L, 1, "url") : "");
     const std::string uid = lua_istable(L, 1) ? TableString(L, 1, "uid") : "";
     if (!AllowedModUrl(url)) {
       lua_pushnil(L);
@@ -2048,6 +2055,7 @@ namespace
     if (url.empty()) {
       url = ContentMapUrl(name, "", ".zip");
     }
+    url = moho::ONLINE_ContentUrl(url);
     if (!AllowedModUrl(url)) {
       lua_pushnil(L);
       lua_pushstring(L, "maps download only from FAF's content server");
@@ -2356,6 +2364,7 @@ namespace
     {
       std::ofstream out(archive, std::ios::binary | std::ios::trunc);
       out.write(body.data(), static_cast<std::streamsize>(body.size()));
+      out.close(); // a full disk may refuse just the last bytes, which leave the buffer only here
       if (!out) {
         const std::string why = StreamFailure();
         return std::unexpected(Unwritable(archive, why));
@@ -2396,6 +2405,7 @@ namespace
       std::filesystem::create_directories(file.parent_path(), error);
       std::ofstream out(file, std::ios::binary | std::ios::trunc);
       out.write(entry.data.data(), static_cast<std::streamsize>(entry.data.size()));
+      out.close(); // a full disk may refuse just the last bytes, which leave the buffer only here
       if (!out) {
         const std::string why = StreamFailure(); // before the cleanup below can change it
         std::filesystem::remove_all(part, error);
@@ -2513,8 +2523,10 @@ namespace
         {
           std::ofstream out(part, std::ios::binary | std::ios::trunc);
           out.write(body.data(), static_cast<std::streamsize>(body.size()));
+          out.close(); // a full disk may refuse just the last bytes, which leave the buffer only here
           if (!out) {
-            const std::string why = StreamFailure();
+            const std::string why = StreamFailure(); // before the cleanup below can change it
+            std::filesystem::remove(part, error);
             job.Fail(Unwritable(part, why));
             return;
           }
@@ -3006,7 +3018,7 @@ namespace
     lua_State* const L
   )
   {
-    return PushThumbnail(L, lua_isstring(L, 1) ? lua_tostring(L, 1) : "");
+    return PushThumbnail(L, moho::ONLINE_ServiceUrl(lua_isstring(L, 1) ? lua_tostring(L, 1) : ""));
   }
 
   /**
@@ -3781,6 +3793,39 @@ std::expected<std::string, std::string> moho::LIBRARY_PlayableReplay(
   }
   LogLine("ready to play " + moho::PathToUtf8(path.filename()) + " as " + moho::PathToUtf8(play));
   return moho::PathToUtf8(play);
+}
+
+void moho::LIBRARY_BringBackVault()
+{
+  if (!ClientVaultFolder().empty()) {
+    return;
+  }
+  const std::filesystem::path vault = VaultFolder();
+  std::vector<std::pair<std::filesystem::path, std::string>> folders;
+  for (const std::filesystem::path& folder : fetched::BringBack(vault)) {
+    const std::string kind = moho::PathToUtf8(folder.parent_path().filename());
+    folders.emplace_back(folder, "/" + kind + "/" + moho::PathToUtf8(folder.filename()));
+  }
+  if (!folders.empty()) {
+    (void)DISK_MountDirectoriesNow(folders);
+    LogLine(
+      "moved " + std::to_string(folders.size()) + " map(s) and mod(s) of an earlier version to " +
+      moho::PathToUtf8(vault)
+    );
+  }
+}
+
+void moho::LIBRARY_BringBackSaves()
+{
+  const std::filesystem::path documents = moho::NativeFolder(moho::USER_GetAppDocDir().c_str());
+  if (documents.empty()) {
+    return;
+  }
+  // The original game reads its own folder still, and it runs on Windows only.
+  const std::size_t files = fetched::BringSaves(documents, SCFA_PLATFORM_WINDOWS != 0);
+  if (files != 0) {
+    LogLine("brought " + std::to_string(files) + " replay(s) and saved game(s) to " + moho::PathToUtf8(documents));
+  }
 }
 
 void moho::LIBRARY_MountFetchedMaps()

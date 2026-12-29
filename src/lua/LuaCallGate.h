@@ -4,6 +4,11 @@
 
 struct lua_State;
 
+namespace LuaPlus
+{
+  class LuaObject;
+}
+
 namespace moho
 {
   /// A C function as Lua calls it (`lua_CFunction`).
@@ -25,4 +30,10 @@ namespace moho
    * additions, math): they read and write only Lua values, never engine objects.
    */
   [[nodiscard]] bool LUA_IsLibraryCFunction(LuaCFunctionPtr function) noexcept;
+
+  /**
+   * Added in our engine implementation: true when `object:name()` from C++ (`CScriptObject::RunScript`) would change
+   * nothing: there is no such function or its body is empty, and no garbage collection is due. False when in doubt.
+   */
+  [[nodiscard]] bool LUA_MethodDoesNothing(const LuaPlus::LuaObject& object, const char* name);
 } // namespace moho

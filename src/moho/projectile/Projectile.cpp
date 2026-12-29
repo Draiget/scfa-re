@@ -222,7 +222,7 @@ namespace moho
       const float range
     ) noexcept
     {
-      return rng->FRand(-range, range) + base;
+      return rng->FRand(platform::Minus(range), range) + base;
     }
   } // namespace
 
@@ -425,7 +425,7 @@ namespace moho
       mVarDat.mScale.z = scale;
     }
 
-    ListLinkBefore(&sim->mCoordEntities);
+    LinkDirty(*sim);
 
     // Scale velocity = Display.MeshScaleVelocity + rand(±Display.MeshScaleVelocityRange).
     {
@@ -528,34 +528,27 @@ namespace moho
   }
 
 #if SCFA_ARCH_64BIT
-  static_assert(sizeof(Projectile) <= SimBlockLane::kBlockBytes);
-
   void* Projectile::operator new(
     const std::size_t size
   )
   {
-    if (size == sizeof(Projectile)) {
-      if (void* const block = SimBlockLane::Allocate()) {
-        return block;
-      }
+    void* const block = SimBlockLane::AllocateObject(size);
+    if (block == nullptr) {
       throw std::bad_alloc();
     }
-    return ::operator new(size);
+    SimBlockLane::SetNumber(block, SimBlockLane::Take());
+    return block;
   }
 
   void Projectile::operator delete(
     void* const block,
-    const std::size_t size
+    const std::size_t
   ) noexcept
   {
-    if (block == nullptr) {
-      return;
+    if (block != nullptr) {
+      SimBlockLane::Return(SimBlockLane::NumberOf(block));
+      SimBlockLane::FreeObject(block);
     }
-    if (size == sizeof(Projectile)) {
-      SimBlockLane::Free(block);
-      return;
-    }
-    ::operator delete(block);
   }
 #else
   void* Projectile::operator new(
@@ -630,6 +623,28 @@ namespace moho
   }
 
   /**
+   * Added in our engine implementation: whether the unit, shield or projectile this one hit last tick no longer exists
+   * or no longer collides. False for a hit on terrain or water.
+   */
+  bool Projectile::HitTargetIsGone()
+  {
+    switch (mImpactType) {
+    case IMPACT_Invalid:
+    case IMPACT_Terrain:
+    case IMPACT_Water:
+    case IMPACT_Air:
+    case IMPACT_Underwater:
+      return false;
+    default:
+      break;
+    }
+    Entity* const hit = mCollidedEntityWeak.GetObjectPtr();
+    // The collision scripts aren't asked again: some of them act on the shot.
+    return hit == nullptr || hit->mVarDat.mIsDead != 0u || hit->DestroyQueuedFlag != 0u ||
+      hit->CollisionExtents == nullptr;
+  }
+
+  /**
    * Per-frame projectile update. If an impact is already pending (mImpactInterpolation >= 0) it detonates immediately
    * via Impact() and returns.
    */
@@ -648,8 +663,13 @@ namespace moho
 
     // Already impacting: detonate this tick and continue.
     if (mImpactInterpolation >= 0.0f) {
-      this->Impact();
-      return 1;
+      if (!SCFA_IsSimFixActive(EScfaSimFix::BalanceFixes) || !HitTargetIsGone()) {
+        this->Impact();
+        return 1;
+      }
+      // Added in our engine implementation: what it hit has gone since, so it flies on.
+      mImpactInterpolation = -1.0f;
+      mCollidedEntityWeak.Set(nullptr);
     }
 
     // A ground bounce queued last tick installs its reflected velocity now.
@@ -673,7 +693,7 @@ namespace moho
     mVarDat.mScale.y += mScaleVelocity.y * kProjectileTickSeconds;
     mVarDat.mScale.z += mScaleVelocity.z * kProjectileTickSeconds;
 
-    ListLinkBefore(&SimulationRef->mCoordEntities);
+    LinkDirty(*SimulationRef);
 
     if (!mTrackTarget) {
       // --- Ballistic integration ---
@@ -1684,10 +1704,14 @@ namespace moho
       archive->ReadInt(&impactType);
       mImpactType = static_cast<EImpactType>(impactType);
 
-      // See SIM_NoteKeyframeBlock.
       std::uint64_t saved = 0;
       archive->ReadUInt64(&saved);
+#if SCFA_ARCH_64BIT
+      SimBlockLane::SetNumber(this, saved);
+      SimBlockLane::NoteUsed(saved);
+#else
       SIM_NoteKeyframeBlock(saved, this);
+#endif
     }
   }
 
@@ -1756,7 +1780,11 @@ namespace moho
     // MemberDeserialize.
     if (gSimExactArchive.load(std::memory_order_relaxed)) {
       archive->WriteInt(static_cast<int>(mImpactType));
+#if SCFA_ARCH_64BIT
+      archive->WriteUInt64(SimBlockLane::NumberOf(this));
+#else
       archive->WriteUInt64(reinterpret_cast<std::uintptr_t>(this)); // see SIM_NoteKeyframeBlock
+#endif
     }
   }
 

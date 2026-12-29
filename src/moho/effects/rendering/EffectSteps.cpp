@@ -3,6 +3,7 @@
 #include "moho/effects/rendering/EffectSteps.h"
 
 #include <typeinfo>
+#include <utility>
 
 #include "moho/console/CConCommand.h"
 #include "moho/effects/rendering/CEffectImpl.h"
@@ -78,12 +79,24 @@ namespace moho
     };
     // The sim's manager, normally one; a short array, looked up by manager.
     std::vector<SOwner> sOwners;
+
+    // Added in our engine implementation (issue #720): a manager with no sim (CHostedEffectManager) never has steps,
+    // and its thread may run beside a sim's, whose list it leaves alone.
+    [[nodiscard]] bool MayOwnSteps(
+      const IEffectManager* const manager
+    ) noexcept
+    {
+      return manager != nullptr && manager->GetSim() != nullptr;
+    }
   } // namespace
 
   CEffectSteps* CEffectSteps::Of(
     const IEffectManager* const manager
   ) noexcept
   {
+    if (!MayOwnSteps(manager)) {
+      return nullptr;
+    }
     for (const SOwner& owner : sOwners) {
       if (owner.mManager == manager) {
         return owner.mSteps;
@@ -107,6 +120,9 @@ namespace moho
     const IEffectManager* const manager
   ) noexcept
   {
+    if (!MayOwnSteps(manager)) {
+      return;
+    }
     for (std::size_t i = 0; i < sOwners.size(); ++i) {
       if (sOwners[i].mManager == manager) {
         sOwners[i].mSteps->Clear();
@@ -121,38 +137,51 @@ namespace moho
     IEffect* const effect
   )
   {
-    if (effect == nullptr || mIndex.count(effect) != 0u) {
+    if (effect == nullptr || IndexOf(effect) != kNoIndex) {
       return;
     }
-    mIndex.emplace(effect, static_cast<std::uint32_t>(mSteps.size()));
+    const auto index = static_cast<std::uint32_t>(mSteps.size());
+    if (mFreeSlot == kNoSlot) {
+      effect->mStepSlot = static_cast<std::uint32_t>(mIndices.size());
+      mIndices.push_back(index);
+    } else {
+      effect->mStepSlot = std::exchange(mFreeSlot, mIndices[mFreeSlot]);
+      mIndices[effect->mStepSlot] = index;
+    }
     SStep step{};
     step.mEffect = effect;
     mSteps.push_back(step);
+    mSlots.push_back(effect->mStepSlot);
   }
 
   std::size_t CEffectSteps::IndexOf(
     const IEffect* const effect
   ) const noexcept
   {
-    const auto found = mIndex.find(effect);
-    return found == mIndex.end() ? static_cast<std::size_t>(-1) : static_cast<std::size_t>(found->second);
+    // The slot of an effect that is in no table, or was in one that is gone, can name another effect's record.
+    if (effect == nullptr || effect->mStepSlot >= mIndices.size()) {
+      return kNoIndex;
+    }
+    const std::size_t index = mIndices[effect->mStepSlot];
+    return index < mSteps.size() && mSteps[index].mEffect == effect ? index : kNoIndex;
   }
 
   void CEffectSteps::Remove(
     IEffect* const effect
   ) noexcept
   {
-    const auto found = mIndex.find(effect);
-    if (found == mIndex.end()) {
+    const std::size_t index = IndexOf(effect);
+    if (index == kNoIndex) {
       return;
     }
-    SStep& step = mSteps[found->second];
+    SStep& step = mSteps[index];
     TakeBack(step);
     step.mEffect = nullptr;
     step.mKind = kUnread;
     SetStepTarget(step, nullptr);
     ++mEmpty;
-    mIndex.erase(found);
+    mIndices[effect->mStepSlot] = std::exchange(mFreeSlot, effect->mStepSlot);
+    effect->mStepSlot = kNoSlot;
   }
 
   void CEffectSteps::Touch(
@@ -162,11 +191,11 @@ namespace moho
     if (mWalking) {
       return;
     }
-    const auto found = mIndex.find(effect);
-    if (found == mIndex.end()) {
+    const std::size_t index = IndexOf(effect);
+    if (index == kNoIndex) {
       return;
     }
-    SStep& step = mSteps[found->second];
+    SStep& step = mSteps[index];
     TakeBack(step);
     step.mKind = kUnread;
   }
@@ -177,7 +206,9 @@ namespace moho
       TakeBack(step);
     }
     mSteps.clear();
-    mIndex.clear();
+    mSlots.clear();
+    mIndices.clear();
+    mFreeSlot = kNoSlot;
     mEmpty = 0u;
   }
 
@@ -201,11 +232,13 @@ namespace moho
       }
       if (out != in) {
         mSteps[out] = mSteps[in];
-        mIndex[mSteps[out].mEffect] = static_cast<std::uint32_t>(out);
+        mSlots[out] = mSlots[in];
+        mIndices[mSlots[out]] = static_cast<std::uint32_t>(out);
       }
       ++out;
     }
     mSteps.resize(out);
+    mSlots.resize(out);
     mEmpty = 0u;
   }
 
@@ -274,7 +307,7 @@ namespace moho
       }
       // The full OnTick refreshed mPos if this was a third step (not in the lifetime-only tick, which returns first).
       const bool settled = (step.mKind == kEmitter && (step.mFlags & kPosSettled) != 0u) ||
-        ((curTick % 3u) == 0u && !EFFECT_LifetimeOnly());
+        ((curTick % 3u) == 0u && !EFFECT_LifetimeOnly(effect->mManager));
       step.mKind = kEmitter;
       step.mLifetime = params[EFFECT_LIFETIME];
       step.mTickCount = params[EFFECT_TICKCOUNT];

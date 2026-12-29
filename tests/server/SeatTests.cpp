@@ -178,6 +178,7 @@ namespace
 
   void Policy()
   {
+    using scfa::remote::ESeatCheats;
     using scfa::remote::SeatMaySend;
     int allowed = 0;
     for (std::size_t op = 0; op < CServerClient::kOpCount; ++op) {
@@ -201,10 +202,30 @@ namespace
           ECmdStreamOp::CMDST_CreateProp,
           ECmdStreamOp::CMDST_DestroyEntity,
           ECmdStreamOp::CMDST_WarpEntity,
-          ECmdStreamOp::CMDST_DebugCommand,
-          ECmdStreamOp::CMDST_ExecuteLuaInSim,
           ECmdStreamOp::CMDST_SingleStep}) {
-      Check(!SeatMaySend(op), "cheat and debug ops are refused");
+      Check(!SeatMaySend(op), "cheat ops are refused without cheats");
+      Check(SeatMaySend(op, ESeatCheats::Units), "cheat ops are allowed with cheats");
+    }
+    for (const ECmdStreamOp op : {ECmdStreamOp::CMDST_DebugCommand, ECmdStreamOp::CMDST_ExecuteLuaInSim}) {
+      Check(!SeatMaySend(op), "a player's Lua is refused without cheats");
+      Check(!SeatMaySend(op, ESeatCheats::Units), "and with them, on a server that doesn't trust it");
+      Check(SeatMaySend(op, ESeatCheats::WithLua), "it runs on one that does");
+    }
+    int allowedWithCheats = 0;
+    int allowedWithLua = 0;
+    for (std::size_t op = 0; op < CServerClient::kOpCount; ++op) {
+      allowedWithCheats += SeatMaySend(static_cast<ECmdStreamOp>(op), ESeatCheats::Units) ? 1 : 0;
+      allowedWithLua += SeatMaySend(static_cast<ECmdStreamOp>(op), ESeatCheats::WithLua) ? 1 : 0;
+    }
+    Check(allowedWithCheats == 17, "a player may send 17 kinds of op with cheats");
+    Check(allowedWithLua == 19, "and 19 where their Lua is trusted");
+    for (const ECmdStreamOp op :
+         {ECmdStreamOp::CMDST_Advance,
+          ECmdStreamOp::CMDST_SetCommandSource,
+          ECmdStreamOp::CMDST_CommandSourceTerminated,
+          ECmdStreamOp::CMDST_VerifyChecksum,
+          ECmdStreamOp::CMDST_EndGame}) {
+      Check(!SeatMaySend(op, ESeatCheats::WithLua), "server ops stay refused even with cheats");
     }
   }
 
@@ -3210,6 +3231,116 @@ TEST(
   EXPECT_EQ(merged.entities.size(), 2u);
 }
 
+// Beat after beat the client writes the merged frame over records it held before. What comes out has to be the merge of
+// the same two frames into a fresh one, while units come, go, move and change hands between the two frames, and while
+// the team goes away and comes back.
+TEST(
+  ViewMerge,
+  DecodesOwnAndTeamFramesOverHeldRecords
+)
+{
+  using scfa::remote::client::CViewFrameMerger;
+  using scfa::remote::wire::SEntityRecord;
+  using scfa::remote::wire::SViewFrame;
+  constexpr std::int32_t kArmy = 5;
+  constexpr std::uint32_t kBeats = 60u;
+  scfa::remote::wire::SFrameCodec codec{};
+  const auto record = [](const std::uint32_t id, const std::uint32_t beat, const float health) {
+    SEntityRecord r{};
+    r.id = id;
+    r.health = health;
+    r.position = {
+      1000u + (id & 0xFFu) * 40u + ((id & 1u) != 0u ? beat * 8u : 0u), 200u, 3000u
+    }; // every other one moves
+    if ((id + beat) % 7u == 0u) {
+      r.appearance.attachments = {id, beat}; // what the record written over must not leave behind
+    }
+    return r;
+  };
+  // Every fourth unit of the player is in the team's frame too, and stays there when the own frame loses it.
+  const auto ownAt = [&](const std::uint32_t beat) {
+    SViewFrame frame;
+    frame.frameId = beat;
+    frame.beat = beat;
+    frame.serverMs = beat * 100u;
+    for (std::uint32_t e = 0; e < 24u; ++e) {
+      if ((e * 5u + beat / 2u) % 6u != 0u) {
+        frame.entities.push_back(record(0x00500000u + e, beat, 100.0f + static_cast<float>(e)));
+      }
+    }
+    return frame;
+  };
+  const auto teamAt = [&](const std::uint32_t beat) {
+    SViewFrame frame;
+    frame.frameId = beat;
+    frame.beat = beat;
+    for (std::uint32_t e = 0; e < 24u; e += 4u) {
+      frame.entities.push_back(record(0x00500000u + e, beat, 1.0f));
+    }
+    for (const std::uint32_t first : {0x00600000u, 0x20000000u, 0x30500000u, 0x30600000u}) {
+      for (std::uint32_t e = 0; e < 16u; ++e) {
+        if ((e * 3u + beat) % 5u != 0u) {
+          frame.entities.push_back(record(first + e, beat, static_cast<float>(beat / 4u + e)));
+        }
+      }
+    }
+    return frame;
+  };
+  const auto encoded = [&codec](const SViewFrame& frame, const SViewFrame* const base) {
+    scfa::remote::wire::BitWriter writer;
+    EXPECT_TRUE(scfa::remote::wire::EncodeFrame(frame, base, codec, writer));
+    return std::vector<std::uint8_t>(writer.Bytes().begin(), writer.Bytes().end());
+  };
+  const auto hasTeam = [](const std::uint32_t beat) {
+    return beat < 20u || (beat >= 27u && beat < 45u);
+  };
+
+  for (const std::uint32_t behind : {1u, 3u}) { // each frame is encoded against the one so many beats before
+    SCOPED_TRACE(testing::Message() << "encoded against the frame " << behind << " before");
+    CViewFrameMerger merger;
+    merger.SetArmy(kArmy);
+    SViewFrame merged;
+    SViewFrame shown;
+    std::uint64_t leftOut = 0;
+    std::uint32_t both = 0;
+    std::uint32_t teamAlone = 0;
+    for (std::uint32_t beat = 1; beat <= kBeats; ++beat) {
+      const SViewFrame own = ownAt(beat);
+      const SViewFrame ownBase = ownAt(beat > behind ? beat - behind : 1u);
+      const std::vector<std::uint8_t> ownBytes = encoded(own, beat > behind ? &ownBase : nullptr);
+      const SViewFrame team = teamAt(beat);
+      std::vector<std::uint8_t> teamBytes;
+      if (hasTeam(beat)) {
+        const bool based = beat > behind && hasTeam(beat - behind); // the first ones after a gap go in full
+        const SViewFrame teamBase = teamAt(based ? beat - behind : beat);
+        teamBytes = encoded(team, based ? &teamBase : nullptr);
+      }
+      ASSERT_TRUE(merger.Decode(ownBytes, teamBytes, codec, merged)) << "beat " << beat;
+      SViewFrame fresh;
+      CViewFrameMerger::Merge(own, hasTeam(beat) ? &team : nullptr, kArmy, fresh, leftOut);
+      ASSERT_TRUE(merged == fresh) << "beat " << beat;
+      EXPECT_EQ(merged.serverMs, own.serverMs);
+      EXPECT_EQ(merger.BlipsLeftOut(), leftOut) << "beat " << beat;
+      for (const SEntityRecord& r : merged.entities) {
+        const bool ownArmy = (r.id >> 20u) == 0x005u;
+        both += ownArmy && r.health >= 100.0f && (r.id & 3u) == 0u && hasTeam(beat) ? 1u : 0u;
+        teamAlone += ownArmy && r.health < 100.0f ? 1u : 0u;
+      }
+      std::swap(merged, shown); // as the client does: the next merge writes over the frame shown before
+    }
+    EXPECT_GT(both, 0u) << "no unit was in both frames";
+    EXPECT_GT(teamAlone, 0u) << "no unit was left to the team's frame";
+    EXPECT_GT(leftOut, 0u);
+
+    // The team that went away took its frames with it: nothing decodes against them.
+    const SViewFrame late = teamAt(kBeats + 1u);
+    const SViewFrame lateBase = teamAt(44u);
+    const SViewFrame own = ownAt(kBeats + 1u);
+    const SViewFrame ownBase = ownAt(kBeats);
+    EXPECT_FALSE(merger.Decode(encoded(own, &ownBase), encoded(late, &lateBase), codec, merged));
+  }
+}
+
 // Plan WP10.7: a server-mode player's sim-speed limit: lockstep's formula over the median view cost, and its message.
 TEST(
   SpeedLimit,
@@ -3614,4 +3745,83 @@ TEST(
     EXPECT_FALSE(off.Due(now, silent, true, true, 0));
     EXPECT_FALSE(lost.Due(now, silent, false, false, kAfter)); // refused or closed: no host to leave
   }
+}
+
+TEST(
+  ServerSeat,
+  CheatsAllowedPassesAndTranslatesCheatOps
+)
+{
+  using scfa::remote::net::ECommandAnswer;
+  SGame game;
+  scfa::server::CSeatIntake intake;
+  intake.AddSeat(1, *game.one);
+  intake.SetArmy(1, 0);
+
+  scfa::remote::CViewIdMap map(0);
+  constexpr std::uint32_t kSimBlip = 0x30100123u;
+  const std::uint32_t viewBlip = map.EntityId(kSimBlip);
+  ASSERT_NE(viewBlip, kSimBlip);
+
+  const auto destroyCommand = [](const std::uint32_t entityId) {
+    std::vector<std::uint8_t> bytes(7u, 0u);
+    bytes[0] = static_cast<std::uint8_t>(ECmdStreamOp::CMDST_DestroyEntity);
+    bytes[1] = static_cast<std::uint8_t>(bytes.size());
+    bytes[2] = static_cast<std::uint8_t>(bytes.size() >> 8);
+    std::memcpy(bytes.data() + 3u, &entityId, sizeof(entityId));
+    return bytes;
+  };
+
+  std::vector<std::pair<std::uint64_t, ECommandAnswer>> answers;
+  const auto drain = [&] {
+    answers.clear();
+    intake.Drain(nullptr, [&map](const std::int32_t army) -> const scfa::remote::CViewIdMap* {
+      return army == 0 ? &map : nullptr;
+    }, [](const std::int32_t, const std::uint32_t) {
+      return false;
+    }, [&answers](const std::int32_t uid, std::vector<std::uint8_t> message) {
+      EXPECT_EQ(uid, 1);
+      scfa::remote::net::ByteReader reader(message.data(), message.size());
+      EXPECT_EQ(reader.Byte(), static_cast<std::uint8_t>(scfa::remote::net::ESeatMessage::CommandAnswer));
+      const std::uint64_t beat = reader.Varint();
+      const auto answer = static_cast<ECommandAnswer>(reader.Byte());
+      EXPECT_TRUE(reader.Ok() && reader.AtEnd());
+      answers.emplace_back(beat, answer);
+    });
+  };
+
+  // Default (cheats off): DestroyEntity is refused before decoding.
+  game.IssueBeats(1);
+  (void)game.Available();
+  const auto destroySeen = destroyCommand(viewBlip);
+  ASSERT_TRUE(intake.Push(1, destroySeen.data(), destroySeen.size()));
+  drain();
+  ASSERT_EQ(answers.size(), 1u);
+  EXPECT_EQ(answers[0].second, ECommandAnswer::Refused);
+  EXPECT_EQ(game.one->Refused(ECmdStreamOp::CMDST_DestroyEntity), 1u);
+
+  // Cheats on: DestroyEntity is decoded, view id translated to sim id, and applied.
+  intake.SetCheats(scfa::remote::ESeatCheats::Units);
+  game.one->SetCheats(scfa::remote::ESeatCheats::Units);
+  const auto destroyUnknown = destroyCommand(0x3FFFFFFFu);
+  const auto advance = Command(ECmdStreamOp::CMDST_Advance);
+  const auto debugCommand = Command(ECmdStreamOp::CMDST_DebugCommand);
+  ASSERT_TRUE(intake.Push(1, destroySeen.data(), destroySeen.size()));
+  ASSERT_TRUE(intake.Push(1, destroyUnknown.data(), destroyUnknown.size()));
+  ASSERT_TRUE(intake.Push(1, advance.data(), advance.size()));
+  ASSERT_TRUE(intake.Push(1, debugCommand.data(), debugCommand.size()));
+  drain();
+  ASSERT_EQ(answers.size(), 4u);
+  EXPECT_EQ(answers[0].second, ECommandAnswer::Applied);
+  EXPECT_EQ(answers[1].second, ECommandAnswer::Dropped);
+  EXPECT_EQ(answers[2].second, ECommandAnswer::Refused);
+  EXPECT_EQ(answers[3].second, ECommandAnswer::Refused); // players' Lua isn't trusted here
+  EXPECT_EQ(game.one->Refused(ECmdStreamOp::CMDST_DebugCommand), 1u);
+  EXPECT_GE(intake.IdsTranslated(), 1u);
+
+  game.IssueBeats(1);
+  (void)game.Available();
+  game.manager->UpdateStates(2);
+  EXPECT_EQ(game.merged.Count(ECmdStreamOp::CMDST_DestroyEntity), 1);
+  EXPECT_EQ(game.merged.SourceOf(ECmdStreamOp::CMDST_DestroyEntity), static_cast<int>(kSeatOneSource));
 }

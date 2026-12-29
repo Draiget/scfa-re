@@ -591,9 +591,9 @@ namespace
 
     // Float addition does not associate; a near-cancelling lane (a factory-held
     // unit's yaw/tilt residual) otherwise lands on a different tiny value.
-    const float negChildX = -childX;
-    const float negChildY = -childY;
-    const float negChildZ = -childZ;
+    const float negChildX = platform::Minus(childX);
+    const float negChildY = platform::Minus(childY);
+    const float negChildZ = platform::Minus(childZ);
     const float outW = (((parentW * childW) + (parentX * childX)) + (parentY * childY)) + (parentZ * childZ);
     const float outX = (((parentY * negChildZ) + (parentW * negChildX)) + (parentX * childW)) + (parentZ * childY);
     const float outY = (((parentZ * negChildX) + (parentW * negChildY)) + (parentY * childW)) + (parentX * childZ);
@@ -605,9 +605,9 @@ namespace
     out.orient_.z = outZ;
 
     const moho::math::Vector3f negChildPos{
-      -childLocalTransform.pos_.x,
-      -childLocalTransform.pos_.y,
-      -childLocalTransform.pos_.z,
+      platform::Minus(childLocalTransform.pos_.x),
+      platform::Minus(childLocalTransform.pos_.y),
+      platform::Minus(childLocalTransform.pos_.z),
     };
 
     moho::math::Vector3f rotatedNegChildPos{};
@@ -1151,6 +1151,8 @@ namespace moho
     delete mPositionHistory;
     mPositionHistory = nullptr;
 
+    UnlinkDirty(); // Added in our engine implementation (sim_DirtyEntityOrder): the array too
+
     // mVarDat's member destructor releases the attachment vector and shared
     // resources, before the base destructors below.
 
@@ -1210,7 +1212,7 @@ namespace moho
     mMotor = nullptr;
 
     if (sim != nullptr) {
-      ListLinkBefore(&sim->mCoordEntities);
+      LinkDirty(*sim);
     }
   }
 
@@ -1418,7 +1420,7 @@ namespace moho
     RevertCollisionShape();
 
     if (SimulationRef) {
-      ListLinkBefore(&SimulationRef->mCoordEntities);
+      LinkDirty(*SimulationRef);
     }
 
     // Unique name = blueprint id, then "(%s)" of the blueprint label
@@ -1650,7 +1652,7 @@ namespace moho
     mVarDat.mRequestRefreshUI = 0u;
 
     if (mQueueRelinkBlocked == 0u) {
-      ListUnlink();
+      UnlinkDirty();
     }
   }
 
@@ -2046,15 +2048,13 @@ namespace moho
     }
 
     SPhysConstants* const constants = SimulationRef ? SimulationRef->mPhysConstants : nullptr;
-    SPhysBody* const newBody = new (std::nothrow) SPhysBody(constants, physicsParams);
+    SPhysBody* const newBody = new SPhysBody(constants, physicsParams);
 
     SPhysBody* const oldBody = cachedBody;
     cachedBody = newBody;
     delete oldBody;
 
-    if (cachedBody != nullptr) {
-      cachedBody->SetTransform(mVarDat.mCurTransform);
-    }
+    cachedBody->SetTransform(mVarDat.mCurTransform);
 
     return cachedBody;
   }
@@ -2128,7 +2128,7 @@ namespace moho
     mPendingVelocityScale = pendingVelocityScale;
 
     if (SimulationRef && ListIsSingleton()) {
-      ListLinkBefore(&SimulationRef->mCoordEntities);
+      LinkDirty(*SimulationRef);
     }
   }
 
@@ -2488,7 +2488,7 @@ namespace moho
 
     // Unlink from the current list and re-insert immediately after the Sim
     // coord-dirty list sentinel (front).
-    ListLinkBefore(&SimulationRef->mCoordEntities);
+    LinkDirty(*SimulationRef);
   }
 
   /**
@@ -2603,7 +2603,7 @@ namespace moho
     SimulationRef->mDeletionQueue.push_back(this);
     SimulationRef->Logf("Entity 0x%08x queued for delete.\n", static_cast<unsigned int>(id_));
 
-    ListLinkBefore(&SimulationRef->mCoordEntities);
+    LinkDirty(*SimulationRef);
   }
 
   /**
@@ -2794,7 +2794,7 @@ namespace moho
     entity->mVarDat.mScale.y = drawScale->y;
     entity->mVarDat.mScale.z = drawScale->z;
 
-    entity->ListLinkBefore(&entity->SimulationRef->mCoordEntities);
+    entity->LinkDirty(*entity->SimulationRef);
     return entity;
   }
 
@@ -2924,7 +2924,7 @@ namespace moho
     scfa::remote::SetUnderlayPath(static_cast<std::uint32_t>(id_), underlayPath);
 #endif
 
-    ListLinkBefore(&SimulationRef->mCoordEntities);
+    LinkDirty(*SimulationRef);
   }
 
   /**
@@ -2968,7 +2968,7 @@ namespace moho
    */
   void Entity::InitPositionHistory()
   {
-    PositionHistory* const rebuiltHistory = new (std::nothrow) PositionHistory;
+    PositionHistory* const rebuiltHistory = new PositionHistory;
 
     delete mPositionHistory;
     mPositionHistory = rebuiltHistory;
@@ -3027,8 +3027,28 @@ namespace moho
     }
 
     if (SimulationRef && ListIsSingleton()) {
-      ListLinkBefore(&SimulationRef->mCoordEntities);
+      LinkDirty(*SimulationRef);
     }
+  }
+
+  void Entity::LinkDirty(
+    Sim& sim
+  )
+  {
+    TDatListItem<Entity, EntityDirtyList>::ListLinkBefore(&sim.mCoordEntities);
+#if SCFA_ARCH_64BIT
+    sim.mDirtyOrder.Append(this, mDirtyPlace);
+#endif
+  }
+
+  void Entity::UnlinkDirty() noexcept
+  {
+    TDatListItem<Entity, EntityDirtyList>::ListUnlink();
+#if SCFA_ARCH_64BIT
+    if (mDirtyPlace != 0u && SimulationRef != nullptr) {
+      SimulationRef->mDirtyOrder.Remove(mDirtyPlace);
+    }
+#endif
   }
 
   void Entity::AdvanceCoordsOwn(
@@ -3082,7 +3102,7 @@ namespace moho
     }
 
     if (SimulationRef && ListIsSingleton()) {
-      ListLinkBefore(&SimulationRef->mCoordEntities);
+      LinkDirty(*SimulationRef);
     }
   }
 
@@ -3154,7 +3174,7 @@ namespace moho
     mVizToFocusPlayer = std::to_underlying(mode);
     UpdateVisibility();
     if (SimulationRef != nullptr && ListIsSingleton()) {
-      ListLinkBefore(&SimulationRef->mCoordEntities);
+      LinkDirty(*SimulationRef);
     }
   }
 
@@ -3169,7 +3189,7 @@ namespace moho
     mVizToEnemies = std::to_underlying(mode);
     UpdateVisibility();
     if (SimulationRef != nullptr && ListIsSingleton()) {
-      ListLinkBefore(&SimulationRef->mCoordEntities);
+      LinkDirty(*SimulationRef);
     }
   }
 
@@ -3184,7 +3204,7 @@ namespace moho
     mVizToAllies = std::to_underlying(mode);
     UpdateVisibility();
     if (SimulationRef != nullptr && ListIsSingleton()) {
-      ListLinkBefore(&SimulationRef->mCoordEntities);
+      LinkDirty(*SimulationRef);
     }
   }
 
@@ -3199,7 +3219,7 @@ namespace moho
     mVizToNeutrals = std::to_underlying(mode);
     UpdateVisibility();
     if (SimulationRef != nullptr && ListIsSingleton()) {
-      ListLinkBefore(&SimulationRef->mCoordEntities);
+      LinkDirty(*SimulationRef);
     }
   }
 

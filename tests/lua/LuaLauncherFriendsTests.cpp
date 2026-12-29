@@ -60,7 +60,7 @@ namespace
         }
         widgets = {
           LocalScenario = function() return false end, MapTitle = function(map) return map end,
-          MapPicture = function(frame) frame.SetMap = function() end end,
+          MapPicture = function(frame) frame.SetMap = function(self, map) self.map = map end end,
           ScrollContent = Made('content'), ScrollMark = Made('mark'), PlayerTag = Made('player'),
           RowScroller = function() return { SyncPaint = function() end } end,
           Thumbnail = function(parent)
@@ -111,6 +111,27 @@ namespace
       Run(std::string{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()} + checks);
     }
   };
+
+  TEST_F(
+    LuaLauncherFriends,
+    MapPreviewFollowsTheGameWhenAListRowIsReused
+  )
+  {
+    RunInLauncher(R"LUA(
+      local plain = MakeRow(Control(), {})
+      local row = MakeRow(Control(), {}, 38)
+      assert(not plain.preview and row.preview)
+      assert(row.source.Left() == plain.source.Left() + 38)
+      local game = Game(true)
+      row:Bind(game)
+      assert(row.preview.map == 'scmp_009')
+      game.map = 'scmp_001'
+      row:Bind(game)
+      assert(row.preview.map == 'scmp_001')
+      row:Bind(nil)
+      assert(row.preview.map == '' and not row.visible)
+    )LUA");
+  }
 
   TEST_F(
     LuaLauncherFriends,
@@ -186,6 +207,32 @@ namespace
       assert(card.shown, 'built again without a change')
       card:Follow({ Game(true) })
       assert(not card.shown, 'the marks of a friend added since are missing')
+    )LUA");
+  }
+
+  TEST_F(
+    LuaLauncherFriends,
+    HighlightFollowsThePreferenceAndTheRosterAcrossHoverAndSelection
+  )
+  {
+    RunInLauncher(R"LUA(
+      theme.Colors.panel, theme.Colors.selected = 'plain', 'selected'
+      theme.HoverOn = function(base) return 'hover ' .. base end
+      local row = MakeRow(Control(), {})
+      row.SetColors = function(self, fill) self.fill = fill end
+      row:Bind(Game(true), false, false, false)
+      assert(row.fill == 'plain' and row.friends.visible)
+      row:Bind(Game(true), false, false, true)
+      local tint = row.fill
+      assert(tint and tint ~= 'plain')
+      row:SetHover(false, true)
+      assert(row.fill == 'hover ' .. tint)
+      row:SetHover(true, true)
+      assert(row.fill == 'selected')
+      row:SetHover(false, false)
+      assert(row.fill == tint)
+      row:Bind(Game(false, 'friends'), false, false, true)
+      assert(row.fill == 'plain')
     )LUA");
   }
 

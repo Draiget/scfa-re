@@ -68,6 +68,9 @@ namespace scfa::gal
     // The GPU shares the system's memory (an integrated or APU graphics chip): D3D12's UMA architecture, D3D11.3's
     // unified memory option, Vulkan's integrated device type. False where the API can't say (Direct3D 9).
     bool integratedGpu = false;
+    // The processor draws: a software renderer, Mesa's llvmpipe or Windows' WARP. The computer has no graphics card, as
+    // many a virtual machine, or none with a driver for the API.
+    bool softwareRenderer = false;
     // The GPU has the hardware to trace rays, whether the device set it up or not. Vulkan alone says it.
     bool rayTracingHardware = false;
   };
@@ -99,6 +102,12 @@ namespace scfa::gal
      * anything else throws "unknown API requested"), brings it up for `context`, and returns it.
      */
     static Device* Create(DeviceContext* context);
+
+    /**
+     * Added in our engine implementation: deletes the active device, then makes `device` the active one and takes it
+     * over. For a device that `Create` does not know: a test's own.
+     */
+    static void Install(Device* device);
 
     /**
      * Installs the base vtable and builds the empty output context.

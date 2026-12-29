@@ -17,6 +17,7 @@
 #include "LuaTestSupport.h"
 #include "lua/LuaTableIterator.h"
 #include "moho/lua/CScrLuaObjectFactory.h"
+#include "moho/unit/core/Unit.h"
 
 namespace moho
 {
@@ -312,6 +313,12 @@ namespace
     EXPECT_TRUE(numericString.IsConvertibleToNumber());
     EXPECT_TRUE(numericString.IsConvertibleToInteger());
     EXPECT_TRUE(numericString.IsConvertibleToString());
+    // The number in the text, not a part of the text's address (https://github.com/Draiget/scfa-re/issues/993).
+    EXPECT_EQ(numericString.ToNumber(), 12.5);
+    EXPECT_EQ(numericString.ToInteger(), 12);
+    EXPECT_EQ(Run("return '1.5'").ToNumber(), 1.5);
+    EXPECT_EQ(Run("return '7'").ToInteger(), 7);
+    EXPECT_TRUE(numericString.IsString()); // unlike ToString, it leaves the value as it is
     LuaObject realNumber = Run("return -12.75");
     EXPECT_EQ(realNumber.ToNumber(), -12.75);
     EXPECT_EQ(realNumber.ToInteger(), -12);
@@ -320,6 +327,7 @@ namespace
     EXPECT_FALSE(word.IsConvertibleToNumber());
     EXPECT_EQ(word.ToNumber(), 0.0);
     EXPECT_EQ(word.ToInteger(), 0);
+    EXPECT_EQ(Run("return ''").ToNumber(), 0.0);
     EXPECT_STREQ(word.ToString(), "word");
     EXPECT_EQ(word.ToStrLen(), 4);
 
@@ -513,6 +521,44 @@ namespace
     const LuaPlus::LuaFunction<const char*> echo(state.GetGlobal("api_echo"));
     EXPECT_STREQ(echo("hey"), "hey!");
     EXPECT_EQ(lua_gettop(L()), 0); // every call restored the stack
+  }
+
+  // The engine catches a script's error and goes on, so a failed call may leave nothing on the stack: a game with
+  // many script errors would fill it up.
+  TEST_F(
+    LuaObjectApi,
+    AFailedCallLeavesNothingOnTheStack
+  )
+  {
+    Run("function api_fails() error('no') end");
+    lua_pushnumber(L(), 7.0f);
+
+    const LuaPlus::LuaFunction<void> fails(state.GetGlobal("api_fails"));
+    for (int i = 0; i < 3; ++i) {
+      EXPECT_ANY_THROW(fails(1, "two"));
+      EXPECT_ANY_THROW(fails.Call());
+      EXPECT_ANY_THROW((void)fails.Call_x_Bool());
+      EXPECT_ANY_THROW(fails.Call_Object(state.GetGlobals()));
+    }
+    EXPECT_EQ(lua_gettop(L()), 1);
+    EXPECT_EQ(lua_tonumber(L(), 1), 7.0f);
+    lua_settop(L(), 0);
+  }
+
+  // A script can keep the object of a unit that is gone and still call these on it.
+  TEST_F(
+    LuaObjectApi,
+    UnitSettersPassOverAUnitThatIsGone
+  )
+  {
+    for (const lua_CFunction setter :
+         {moho::cfunc_UnitSetPaused, moho::cfunc_UnitSetConsumptionActive, moho::cfunc_UnitSetProductionActive}) {
+      lua_pushcclosure(L(), setter, 0);
+      lua_newtable(L());
+      lua_pushboolean(L(), 1);
+      EXPECT_NO_THROW(lua_call(L(), 2, 0));
+      EXPECT_EQ(lua_gettop(L()), 0);
+    }
   }
 
   TEST_F(

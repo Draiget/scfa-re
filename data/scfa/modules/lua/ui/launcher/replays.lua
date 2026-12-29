@@ -9,9 +9,11 @@ local Group = import('/lua/maui/group.lua').Group
 local Theme = import('/scfa/modules/lua/ui/launcher/theme.lua')
 local Lang = import('/scfa/modules/lua/ui/launcher/lang.lua')
 local T = Lang.T
+EngineSays = Lang.EngineSays
 local N = Lang.N
 local Mark = Lang.Mark
 local Widgets = import('/scfa/modules/lua/ui/launcher/widgets.lua')
+local Servers = import('/scfa/modules/lua/ui/launcher/servers.lua')
 local Prefs = import('/lua/user/prefs.lua')
 local C = Theme.Colors
 local Scale = Theme.Scale
@@ -59,12 +61,13 @@ local function Available()
     return rawget(_G, 'FafLibrary_LocalReplays') ~= nil
 end
 
---- The public address used by FAF's replay download service. Keep the ID as text.
+--- The public address used by FAF's replay download service. Keep the ID as text. A link is for everybody, so it has
+--- the usual address also when this game reaches the server at another one.
 function VaultReplayLink(item, server)
     if not item.available or type(item.id) ~= 'string' or not string.find(item.id, '^[1-9]%d*$') then
         return nil
     end
-    local host = server == 'test' and 'https://replay.faforever.xyz/' or 'https://replay.faforever.com/'
+    local host = Servers.IsTest(server) and 'https://replay.faforever.xyz/' or 'https://replay.faforever.com/'
     return host .. item.id
 end
 
@@ -1247,7 +1250,7 @@ function Build(launcher, page)
             self:Refresh()
         end)
         if not ok then
-            self.status, self.statusColor = T("Can't watch it: %s", tostring(why)), C.bad
+            self.status, self.statusColor = T("Can't watch it: %s", EngineSays(why)), C.bad
             self:Refresh()
         end
     end
@@ -1281,11 +1284,11 @@ function Build(launcher, page)
                     self.vaultTotal = job.totalRecords or 0
                     self.vaultList:ResetScroll()
                     -- A name typed in part: whose games these are.
-                    self.status, self.statusColor = job.message or '', C.subtle
+                    self.status, self.statusColor = EngineSays(job.message or ''), C.subtle
                     LOG('LAUNCHER: replay vault page ' .. self.vaultPage .. ' of ' .. self.vaultPages .. ', ' ..
                         table.getn(job.items) .. ' games' .. ((job.message or '') ~= '' and (': ' .. job.message) or ''))
                 else
-                    self.status = T('The search failed: %s', tostring(job and job.message or T('no answer')))
+                    self.status = T('The search failed: %s', EngineSays(job and job.message or T('no answer')))
                     self.statusColor = C.bad
                     WARN('LAUNCHER: ' .. self.status)
                 end
@@ -1328,7 +1331,7 @@ function Build(launcher, page)
                         self:Watch()
                     end
                 else
-                    self.status = T('The download failed: %s', tostring(job and job.message or T('no answer')))
+                    self.status = T('The download failed: %s', EngineSays(job and job.message or T('no answer')))
                     self.statusColor = C.bad
                     WARN('LAUNCHER: ' .. self.status)
                 end

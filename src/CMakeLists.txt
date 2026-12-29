@@ -132,7 +132,8 @@ target_include_directories(scfa_engine PUBLIC
 target_link_libraries(scfa_engine PUBLIC scfa_codegen)
 # The application shell (src/platform/shell) over SDL3, and the developer windows' Dear ImGui
 # (issues #407, #412).
-target_link_libraries(scfa_engine PUBLIC SDL3::SDL3-static scfa_imgui_sdl)
+add_subdirectory(platform/sdl/scripted-input/device)
+target_link_libraries(scfa_engine PUBLIC SDL3::SDL3-static scfa_imgui_sdl scfa_scripted_mouse_source)
 # The game's own peer links (moho/net/NetlinkPeers.cpp, native mode, issue #274; client only).
 target_link_libraries(scfa_engine PUBLIC scfa_netlink)
 # The in-game launcher's FAF sign-in and lobby (moho/app/OnlineLauncher.cpp, a client file).
@@ -164,6 +165,8 @@ set_property(SOURCE
 
 scfa_options_for(_scfa_options compile event-tables)
 set_property(SOURCE ${SCFA_EVENT_TABLE_SOURCES} APPEND PROPERTY COMPILE_OPTIONS ${_scfa_options})
+scfa_options_for(_scfa_options compile interpreter)
+set_property(SOURCE ${SCFA_INTERPRETER_SOURCES} APPEND PROPERTY COMPILE_OPTIONS ${_scfa_options})
 
 set_property(SOURCE scfa/gal/effects/ShaderCompiler.cpp
   APPEND PROPERTY INCLUDE_DIRECTORIES "${SCFA_DEPENDENCIES_DIR}/dxc/inc")
@@ -171,6 +174,7 @@ set_property(SOURCE scfa/gal/effects/ShaderCompiler.cpp
 set_property(SOURCE
     scfa/gal/Device.cpp
     scfa/gal/backends/vulkan/Vulkan11.cpp
+    scfa/gal/backends/vulkan/SubmissionTracker.cpp
     scfa/gal/backends/vulkan/VulkanLoader.cpp
     scfa/gal/backends/vulkan/VulkanSurface.cpp
     scfa/gal/backends/vulkan/VulkanCore.cpp
@@ -237,30 +241,10 @@ target_link_options(scfa_main PRIVATE /MANIFEST:NO)
 target_link_options(scfa_main PRIVATE /DELAYLOAD:d3dx9_43.dll)
 target_link_libraries(scfa_main PRIVATE delayimp)
 
-# The static UCRT is the C runtime's math library, so its release decides
-# results the simulation depends on. UCRT 10.0.26100's x64 asin, acos, atan,
-# atan2 and pow (float and double) differ in the last bit, for 0.1-1% of
-# inputs, from every earlier release - and from ucrtbase.dll 10.0.22000, which
-# the MSVC build's replay parity was established against. Linked with 26100,
-# replay 26935800 desyncs at beat 2800. The library is therefore pinned to
-# SCFA_UCRT_LIB_VERSION (default 10.0.22000.0, whose math is bit-identical to
-# 19041's and 20348's); the headers stay those of SCFA_WINSDK_VERSION.
-set(_scfa_ucrt_default "10.0.22000.0")
-if(NOT EXISTS "${SCFA_WINSDK_DIR}/Lib/${_scfa_ucrt_default}/ucrt/${_scfa_sdk_arch}/libucrt.lib")
-  set(_scfa_ucrt_default "${SCFA_WINSDK_VERSION}")
-endif()
-set(SCFA_UCRT_LIB_VERSION "${_scfa_ucrt_default}" CACHE STRING
-    "Windows SDK version whose static UCRT (libucrt.lib) the engine links")
-set(_scfa_libucrt "${SCFA_WINSDK_DIR}/Lib/${SCFA_UCRT_LIB_VERSION}/ucrt/${_scfa_sdk_arch}/libucrt.lib")
-if(NOT EXISTS "${_scfa_libucrt}")
-  message(FATAL_ERROR "libucrt.lib not found: ${_scfa_libucrt} (SCFA_UCRT_LIB_VERSION)")
-endif()
-if(NOT SCFA_UCRT_LIB_VERSION STREQUAL "10.0.22000.0")
-  message(NOTICE "NOTE: Linking the UCRT of SDK ${SCFA_UCRT_LIB_VERSION}: install the Windows 10.0.22000 SDK "
-                  "for the C runtime math the simulation's replay parity was established with.")
-endif()
-# Debug links the debug flavour (libucrtd.lib) from the same SDK.
-set(_scfa_ucrt_dir "${SCFA_WINSDK_DIR}/Lib/${SCFA_UCRT_LIB_VERSION}/ucrt/${_scfa_sdk_arch}")
+# The C runtime of the SDK that the headers come from. Its sin, pow and the like may differ between releases, so the
+# simulation calls none of them but what tests/linux/libm_allowlist.txt lists. Debug links the debug flavour
+# (libucrtd.lib).
+set(_scfa_ucrt_dir "${SCFA_WINSDK_DIR}/Lib/${SCFA_WINSDK_VERSION}/ucrt/${_scfa_sdk_arch}")
 target_link_options(scfa_engine INTERFACE "/NODEFAULTLIB:libucrt$<$<CONFIG:Debug>:d>.lib")
 target_link_libraries(scfa_engine PUBLIC "${_scfa_ucrt_dir}/libucrt$<$<CONFIG:Debug>:d>.lib")
 
@@ -453,12 +437,14 @@ if(NOT SCFA_SERVER_MODE)
   list(REMOVE_ITEM _scfa_headless_sources ${SCFA_HEADLESS_SERVER_SOURCES})
 endif()
 
-add_executable(headless ${_scfa_headless_sources})
+add_executable(headless ${_scfa_headless_sources} ${SCFA_HEADLESS_RECORDING_SOURCES})
 
 # The game has the replay player too: `/replaykeyframes` (moho/sim/ReplayTimeline.cpp).
 set(_scfa_main_replay_player ${_scfa_headless_sources})
 list(REMOVE_ITEM _scfa_main_replay_player headless/HeadlessEntry.cpp)
-target_sources(scfa_main PRIVATE ${_scfa_main_replay_player} headless/GameEntry.cpp)
+# SimulateInGame.cpp: a simulating PC's part on threads of the game (net_CarryInProcess), empty without
+# SCFA_HEADLESS_LIVE.
+target_sources(scfa_main PRIVATE ${_scfa_main_replay_player} headless/GameEntry.cpp headless/SimulateInGame.cpp)
 if(SCFA_TARGET_ARCH STREQUAL "x64")
   set_target_properties(headless PROPERTIES OUTPUT_NAME headless_x64)
 endif()
@@ -535,7 +521,7 @@ endif()
 # to simulate for carried players. It uses the game's links (src/netlink), so it is a program of its own and headless
 # keeps its import check. Built only when asked for by name.
 if(SCFA_SERVER_MODE)
-  add_executable(headless_live EXCLUDE_FROM_ALL ${SCFA_HEADLESS_SOURCES}
+  add_executable(headless_live EXCLUDE_FROM_ALL ${SCFA_HEADLESS_SOURCES} ${SCFA_HEADLESS_RECORDING_SOURCES}
     headless/ReplayTargetAudit.cpp
     server/SeatIntake.cpp
     server/RoomRelay.cpp
@@ -551,6 +537,62 @@ if(SCFA_SERVER_MODE)
     set_target_properties(headless_live PROPERTIES OUTPUT_NAME headless_live_x64)
   endif()
 endif()
+
+# --- The simulation's calls of the system's math ---------------------------------------------
+# As in cmake/ScfaPosix.cmake: neither the game nor another program with the simulation is built while its objects call
+# sin, cos and the like of Windows outside the list. The list is the other systems' too, where the same call would be the
+# one that leaves the others' game. clang-cl takes no intermediate code, which most objects are, and clang does.
+include("${PROJECT_SOURCE_DIR}/cmake/ScfaGates.cmake")
+include("${PROJECT_SOURCE_DIR}/cmake/ScfaMathCheck.cmake")
+get_filename_component(_scfa_llvm_bin "${CMAKE_CXX_COMPILER}" DIRECTORY)
+# MatrixPortable.cpp is an object of each program (scfa_sim, above): the check has one of its own.
+add_library(scfa_sim_matrix_checked OBJECT EXCLUDE_FROM_ALL "${CMAKE_CURRENT_SOURCE_DIR}/scfa/gal/MatrixPortable.cpp")
+target_link_libraries(scfa_sim_matrix_checked PRIVATE scfa_sim_settings)
+set(_scfa_checked_objects ${_scfa_sim_objects} "$<TARGET_OBJECTS:scfa_sim_matrix_checked>")
+scfa_math_check(scfa_sim_libm_gate "${_scfa_llvm_bin}/llvm-nm.exe" "${_scfa_llvm_bin}/llvm-objdump.exe"
+  "${_scfa_llvm_bin}/clang.exe" _scfa_checked_objects)
+set(_scfa_programs "")
+foreach(_scfa_program headless scfa_main server headless_live) # each alone: nobody builds headless for the others
+  if(TARGET ${_scfa_program})
+    list(APPEND _scfa_programs ${_scfa_program})
+  endif()
+endforeach()
+scfa_need_math_check(scfa_sim_libm_gate ${_scfa_programs})
+
+# --- scfa_server_probe (docs/servers/CLIENT_SERVER.md) -----------------------------------------
+# Real-socket player stand-in for automated server-mode and `--predict` testing on Windows (same sources as Linux
+# `cmake/ScfaPosix.cmake`). Built only when asked for by name.
+if(SCFA_SERVER_MODE)
+  add_executable(scfa_server_probe EXCLUDE_FROM_ALL
+    "${CMAKE_SOURCE_DIR}/tools/server-probe/ProbeMain.cpp"
+    "${CMAKE_SOURCE_DIR}/tools/server-probe/ProbeRebuild.cpp"
+    remote/client/ServerViewClient.cpp
+    server/RoomScriptData.cpp
+    headless/SessionLoad.cpp
+    headless/ReplayLuaState.cpp)
+  target_link_libraries(scfa_server_probe PRIVATE scfa_sim scfa_netchannel scfa_monocypher)
+  target_compile_definitions(scfa_server_probe PRIVATE SCFA_SERVER_MODE=1)
+endif()
+
+# --- scfa_predict_replay (tools/predict-replay) -------------------------------------------------
+# Engine-free offline trace replayer for COwnUnitPredictor across modes 0..4. No scfa_sim dependency.
+add_executable(scfa_predict_replay EXCLUDE_FROM_ALL
+  "${CMAKE_SOURCE_DIR}/tools/predict-replay/PredictReplayMain.cpp"
+  "${CMAKE_SOURCE_DIR}/tools/predict-replay/PredictReplayCore.cpp"
+  remote/client/OwnUnitPredictor.cpp
+  remote/client/InterpBuffer.cpp
+  remote/client/BeatSynthesis.cpp
+  remote/client/PredictRoute.cpp
+  remote/client/PredictSteering.cpp
+  remote/wire/Quantize.cpp
+  remote/wire/PathLane.cpp
+  remote/net/Datagram.cpp)
+target_include_directories(scfa_predict_replay PRIVATE
+  "${CMAKE_SOURCE_DIR}/src"
+  "${CMAKE_SOURCE_DIR}/tools/predict-replay")
+target_compile_features(scfa_predict_replay PRIVATE cxx_std_20)
+target_link_libraries(scfa_predict_replay PRIVATE scfa_codegen)
+scfa_ours(scfa_predict_replay)
 
 # No UI, graphics or audio import (cmake/HeadlessImports.cmake): the link fails otherwise.
 add_custom_command(TARGET headless POST_BUILD

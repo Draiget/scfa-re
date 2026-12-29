@@ -350,6 +350,12 @@ namespace moho
      */
     void RequestPause();
 
+    /** Added in our engine implementation: whether the game is paused, or this client has just asked for a pause. */
+    [[nodiscard]] bool IsPausedOrPausing() const noexcept;
+
+    /** Added in our engine implementation: its steps stand, in a pause or after the game's end, when none comes. */
+    [[nodiscard]] bool IsStanding() const noexcept;
+
     /**
      * Applies session resume request state and notifies registered pause listeners.
      */
@@ -430,10 +436,10 @@ namespace moho
     void SetSelectionUnits(const fa::vector<UserUnit*>& units);
 
     /**
-     * Returns whether one unit is selectable for this session using focus-army
+     * Returns whether one entity is selectable for this session using focus-army
      * ownership rules, with optional cheat override (`UI_SelectAnything`).
      */
-    [[nodiscard]] bool CanSelectUnit(UserUnit* unit) const;
+    [[nodiscard]] bool CanSelectUnit(const UserEntity* entity) const;
 
     /**
      * Finalizes click-based unit selection for current cursor hover and input

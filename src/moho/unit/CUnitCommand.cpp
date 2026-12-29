@@ -9,7 +9,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
-#include <new>
 #include <string>
 #include <typeinfo>
 
@@ -31,6 +30,7 @@
 #include "moho/misc/Stats.h"
 #include "moho/misc/WeakPtr.h"
 #include "moho/resource/blueprints/RUnitBlueprint.h"
+#include "moho/sim/FafGameVersion.h"
 #include "moho/sim/CArmyImpl.h"
 #include "moho/sim/ReconBlip.h"
 #include "moho/sim/Sim.h"
@@ -73,6 +73,15 @@ namespace
   {
     if (!queued.General.SeedUnit.name.empty()) {
       return _stricmp(current.mBlueprintId.c_str(), queued.General.SeedUnit.name.c_str()) == 0;
+    }
+
+    // Added in our engine implementation: a unit with more than one upgrade names only one in `UpgradesTo`; the others
+    // name it in `UpgradesFrom`, which is what starts them.
+    if (
+      _stricmp(queued.General.UpgradesFrom.name.c_str(), current.mBlueprintId.c_str()) == 0 &&
+      SCFA_IsSimFixActive(EScfaSimFix::UnitRuleFixes)
+    ) {
+      return true;
     }
 
     return _stricmp(current.General.UpgradesTo.name.c_str(), queued.mBlueprintId.c_str()) == 0;
@@ -1207,7 +1216,7 @@ Unit* CUnitCommand::CreateFerryBeacon(
   SUnitConstructionParams params(0, moho::math::Vector3f{x, y, z}, army, blueprint, nullptr, true);
   params.mUseLayerOverride = 1u;
 
-  Unit* const beacon = new (std::nothrow) Unit(params);
+  Unit* const beacon = new Unit(params);
 
   command.mUnit.Set(beacon);
   return command.mUnit.GetObjectPtr();

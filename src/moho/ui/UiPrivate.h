@@ -735,8 +735,12 @@ namespace
 /// The dragger that owns the mouse until it is released or replaced. A
 /// weak link, so a dragger that deletes itself drops out of it.
 extern moho::WeakPtr<IMauiDragger> sCurrentDragger;
+/// Added in our engine implementation: the control the drag ends with (PostDragger's `owner`); empty for none.
+extern moho::WeakPtr<moho::CMauiControl> sCurrentDraggerOwner;
 extern std::int32_t sCurrentDraggerKeycode;
 extern std::uint8_t sMouseIsCaptured;
+/// Added in our engine implementation: the mapper that took the capture, so that no other one lets it go at its end.
+extern const moho::CMauiEventMapper* sMouseCaptureOwner;
 extern std::uint8_t sMouseIsScrubbing;
 extern POINT sMouseMoveStart;
 extern POINT sMouseScrubDelta;
@@ -880,15 +884,6 @@ void func_OnCommandDragEnd(moho::SMauiEventData* eventData, std::int32_t command
 // there).
 [[maybe_unused]] static void func_OnCommandDragBegin(LuaPlus::LuaState* state);
 
-struct SBuildDragStep
-{
-  float mX;
-  float mZ;
-  float mXStep;
-  float mZStep;
-  std::int32_t mStepCount;
-};
-
 /**
  * Returns the currently active dragger lane from global dragger sentinel
  * links, or null when no dragger is active.
@@ -1014,12 +1009,14 @@ static std::uint8_t func_SetMouseCapture(
     if (sMouseIsCaptured != 0) {
       result = static_cast<std::uint8_t>(::ReleaseCapture());
       sMouseIsCaptured = 0;
+      sMouseCaptureOwner = nullptr;
     }
     if (shouldCapture) {
       const HWND capturedWindow =
         ::SetCapture(reinterpret_cast<HWND>(static_cast<std::uintptr_t>(eventMapper->mWindow->GetHWND())));
       result = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(capturedWindow));
       sMouseIsCaptured = 1;
+      sMouseCaptureOwner = eventMapper;
     }
   }
   return result;
@@ -1040,6 +1037,7 @@ static std::uint8_t func_SetMouseCapture(
     return;
   }
 
+  sCurrentDraggerOwner.ResetFromObject(nullptr);
   if (currentDragger != nullptr) {
     currentDragger->OnCurrentDraggerReplaced();
   }

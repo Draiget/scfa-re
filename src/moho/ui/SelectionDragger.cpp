@@ -30,6 +30,7 @@
 #include "moho/sim/CWldSession.h"
 #include "moho/sim/PlannedFactoryProxy.h"
 #include "moho/terrain/splat/CWldSplat.h"
+#include "moho/ui/UiGameEvents.h"
 #include "moho/unit/core/IUnit.h"
 #include "moho/unit/core/UserUnit.h"
 #include "platform/touch/Numbers.h"
@@ -152,8 +153,8 @@ namespace
     for (auto it = selection.begin(); it != selection.end();) {
       // Added in our engine implementation (`ui_FactoryPreOrders`): a box never takes a planned
       // factory; a click does.
-      auto* const unit = static_cast<moho::UserUnit*>(*it);
-      if (session.CanSelectUnit(unit) && !moho::PlannedFactoryManager::IsPlannedProxyUnit(unit)) {
+      moho::UserEntity* const entity = *it;
+      if (session.CanSelectUnit(entity) && !moho::PlannedFactoryManager::IsPlannedProxyUnit(entity->IsUserUnit())) {
         ++it;
       } else {
         it = selection.Erase(it);
@@ -413,6 +414,7 @@ namespace moho
       } else {
         // At least one dragged entity was new: select the union.
         draggedSelection.Add(currentSelection.begin(), currentSelection.end());
+        UI_FilterBoxSelection(mSess->mState, draggedSelection); // Added in our engine implementation
         mSess->SetSelection(draggedSelection);
       }
     } else {
@@ -475,6 +477,7 @@ namespace moho
         AddCargoHologramUnits(selectionSolid, *mSess, resultSelection);
       }
 
+      UI_FilterBoxSelection(mSess->mState, resultSelection); // Added in our engine implementation
       mSess->SetSelection(resultSelection);
     }
   }

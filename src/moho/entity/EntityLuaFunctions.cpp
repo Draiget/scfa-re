@@ -3,6 +3,8 @@
 #include "moho/entity/EntityPrivate.h"
 #include "legacy/math/X87Math.h"
 #include "moho/lua/CScrLuaInitForm.h"
+#include "moho/sim/FafGameVersion.h"
+#include "platform/NanSign.h"
 
 namespace
 {
@@ -227,7 +229,7 @@ namespace
   ) noexcept
   {
     const auto sampleAxis = [&random](const float base, const float range) noexcept -> float {
-      return random.FRand(-range, range) + base;
+      return random.FRand(platform::Minus(range), range) + base;
     };
 
     moho::math::Vector3f out{};
@@ -3078,8 +3080,14 @@ namespace moho
       instigator = SCR_FromLua_EntityOpt(instigatorObject);
     }
 
+    // Changed in our engine implementation: a nil argument is one that wasn't given.
+    const bool nilIsLeftOut = SCFA_IsSimFixActive(EScfaSimFix::UnitRuleFixes);
+    const auto given = [&](const int argument) {
+      return argumentCount >= argument && !(nilIsLeftOut && lua_type(rawState, argument) == LUA_TNIL);
+    };
+
     const char* killType = "";
-    if (argumentCount > 2) {
+    if (given(3)) {
       LuaPlus::LuaStackObject killTypeArg(state, 3);
       killType = lua_tostring(rawState, 3);
       if (killType == nullptr) {
@@ -3089,7 +3097,7 @@ namespace moho
     }
 
     float excessDamageRatio = 0.0f;
-    if (argumentCount > 3) {
+    if (given(4)) {
       LuaPlus::LuaStackObject excessDamageRatioArg(state, 4);
       if (lua_type(rawState, 4) != LUA_TNUMBER) {
         excessDamageRatioArg.TypeError("number");

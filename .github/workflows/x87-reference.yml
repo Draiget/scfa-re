@@ -44,6 +44,7 @@ on:
       - cmake/launch/commands/check.cmake
       - cmake/pgo/apple-to-ndk.txt
       - cmake/pgo/headless-macos-arm64.profdata
+      - cmake/settings/cache.cmake
       - cmake/settings/compatible.cmake
       - cmake/settings/diagnose.cmake
       - cmake/settings/dimensions.cmake
@@ -137,7 +138,7 @@ cache-mode: read
 jobs:
   build:
     if: github.repository == 'Draiget/scfa-re' || github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     env:
       X64: build/check-x87-reference
       ARM64: build/check-x87-reference-android-arm64-release
@@ -169,7 +170,7 @@ jobs:
             build/check-x87-reference-android-arm64-release/scfa_x87_soft_tests
             build/check-x87-reference-android-arm64-release/scfa_x87_soft_digest
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 1 # a hand-over: the machines of this run start them
       # As many machines as the cases need (tools/x87-oracle/X87Parts.h), or none when the base has the same program and
       # digests. The base is the merge commit's first parent, as base.sha can be older, or master before the push.
       # It is built in an empty folder of the same name: paths are equal, and no setting of the head stays behind. With
@@ -205,7 +206,7 @@ jobs:
   compare:
     if: (github.repository == 'Draiget/scfa-re' || github.event_name == 'workflow_dispatch') && needs.build.outputs.parts != '[]'
     needs: build
-    runs-on: ubuntu-24.04-arm
+    runs-on: ubuntu-26.04-arm
     strategy:
       fail-fast: false
       matrix:

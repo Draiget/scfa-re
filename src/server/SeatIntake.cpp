@@ -101,13 +101,16 @@ namespace scfa::server
     const std::size_t size
   )
   {
-    const std::scoped_lock lock(mLock);
-    const auto found = mSeats.find(uid);
-    if (found == mSeats.end() || found->second.waiting.size() >= kMaxWaiting) {
-      return false;
+    {
+      const std::scoped_lock lock(mLock);
+      const auto found = mSeats.find(uid);
+      if (found == mSeats.end() || found->second.waiting.size() >= kMaxWaiting) {
+        return false;
+      }
+      found->second.waiting.emplace_back(command, command + size);
+      mWaiting.fetch_add(1u, std::memory_order_relaxed);
     }
-    found->second.waiting.emplace_back(command, command + size);
-    mWaiting.fetch_add(1u, std::memory_order_relaxed);
+    RequestBeat();
     return true;
   }
 
@@ -169,7 +172,8 @@ namespace scfa::server
       decoding.answer = remote::net::ECommandAnswer::Dropped;
       decoding.beat = 0;
       const auto op = static_cast<moho::ECmdStreamOp>(taken.command[0]);
-      if (taken.command[0] >= remote::CServerClient::kOpCount || !remote::SeatMaySend(op) || !NamesIds(op)) {
+      const remote::ESeatCheats cheats = mCheats.load(std::memory_order_relaxed);
+      if (taken.command[0] >= remote::CServerClient::kOpCount || !remote::SeatMaySend(op, cheats) || !NamesIds(op)) {
         // Whether it's allowed is the seat's to say, and these have nothing to translate.
         decoding.answer = taken.seat->seat->ReceiveCommand(message, &decoding.beat)
           ? remote::net::ECommandAnswer::Applied

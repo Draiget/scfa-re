@@ -74,6 +74,7 @@ type Lobby struct {
 	ContentCheck   string         `json:"content_check,omitempty"` // the match's MatchContentCheck: off, warn or refuse
 	UIMods         *[]string      `json:"ui_mods,omitempty"`       // the match's MatchUiMods: the UI mods allowed
 	Seats          []Seat         `json:"seats"`
+	GameVersion    int            `json:"game_version,omitempty"` // the match's GameVersion: its server refuses other game data
 	Observers      []Observer     `json:"observers"`
 	ObserverDelay  float64        `json:"observer_delay_seconds"`         // the one its server uses, from the request or the option
 	DelayFixed     bool           `json:"observer_delay_fixed,omitempty"` // the request gave it: nobody changes it in the lobby
@@ -89,6 +90,7 @@ type Lobby struct {
 	StartedAt      string         `json:"started_at"` // when its server started
 	Phase          string         `json:"phase"`
 	Beat           int            `json:"beat"`
+	Tick           int            `json:"tick,omitempty"` // the sim's own, which stands in a pause; 0 from an older server
 	Exit           string         `json:"exit"`
 	Dir            string         `json:"dir"`
 	Recoveries     int            `json:"recoveries"` // issue #196: times its game went on in a new server after its server stopped
@@ -131,6 +133,7 @@ type CreateRequest struct {
 	Force        bool            `json:"force"` // start even when the placement says it doesn't fit
 	Kind         string          `json:"kind"`  // tournament or custom; default from control
 	Queue        bool            `json:"queue"` // wait in the operator queue when it doesn't fit now
+	GameVersion  int             `json:"-"`     // a player's request says it (RequestBody)
 }
 
 // clone copies a request deeply enough that validating the copy leaves the original as it was.
@@ -538,6 +541,9 @@ func matchFile(l *Lobby, scenario string) string {
 	if l.Side == "pool" {
 		rules = append(rules, fmt.Sprintf("MinPlayers = %d", minPoolPlayers))
 	}
+	if l.GameVersion != 0 {
+		rules = append(rules, fmt.Sprintf("GameVersion = %d", l.GameVersion))
+	}
 	if l.DelayFixed {
 		rules = append(rules, "ObserverDelaySeconds = "+strconv.FormatFloat(l.ObserverDelay, 'f', -1, 64))
 	}
@@ -778,14 +784,9 @@ type startOpts struct {
 	queuedAt time.Time
 }
 
-// create starts an operator's lobby now: its folder, match file, token, and the server pinned to its CPUs.
-func (m *manager) create(req CreateRequest) (*Lobby, int, error) {
-	l, code, _, err := m.start(req, startOpts{side: "operator"})
-	return l, code, err
-}
-
-// start starts a lobby on its side, or says why not; waiting is set when it fails for want of capacity (it may wait in
-// the queue). One start at a time, so the placement it checks is the one it gets.
+// start starts a lobby on its side now (its folder, match file, token, and the server pinned to its CPUs), or says why
+// not; waiting is set when it fails for want of capacity (it may wait in the queue). One start at a time, so the
+// placement it checks is the one it gets.
 func (m *manager) start(req CreateRequest, o startOpts) (*Lobby, int, string, error) {
 	m.startMu.Lock()
 	defer m.startMu.Unlock()
@@ -855,7 +856,7 @@ func (m *manager) start(req CreateRequest, o startOpts) (*Lobby, int, string, er
 	now := time.Now().UTC()
 	l := &Lobby{ID: id, Name: req.Name, State: "starting", Map: LobbyMap{mp.ID, mp.Name, mp.KM, mp.Players}, Options: opts,
 		CPUs: cpuList, Port: port, Created: now.Format(time.RFC3339), Control: req.Control, StartWhenReady: req.StartWhenReady,
-		ContentCheck: req.ContentCheck, UIMods: req.UIMods,
+		ContentCheck: req.ContentCheck, UIMods: req.UIMods, GameVersion: req.GameVersion,
 		Seats: req.Seats, Observers: req.Observers, ObserverDelay: delay, DelayFixed: delayFixed, ObservePort: observePort,
 		Hint: hint, Nodes: plan.Nodes, Warnings: plan.Warnings, Kind: req.Kind, Side: o.side, StartedAt: now.Format(time.RFC3339),
 		ShareCores: plan.ShareCores, autoCPUs: plan.Movable, restPort: restPort, restToken: randomHex(24), done: make(chan struct{})}
@@ -1047,7 +1048,7 @@ func (m *manager) watch(l *Lobby) {
 		case <-time.After(wait):
 		}
 		st, ok := m.childStatus(l)
-		phase, beat := st.phase, st.beat
+		phase, beat, tick := st.phase, st.beat, st.tick
 		m.mu.Lock()
 		pid := l.PID // a recovery (issue #196) changes it
 		m.mu.Unlock()
@@ -1063,7 +1064,7 @@ func (m *manager) watch(l *Lobby) {
 			l.lastTicks, l.lastSample = ticks, now
 		}
 		if ok && running(l.State) {
-			l.Phase, l.Beat = phase, beat
+			l.Phase, l.Beat, l.Tick = phase, beat, tick
 			if st.delay != nil && !l.DelayFixed {
 				l.ObserverDelay = *st.delay
 			}
@@ -1163,6 +1164,7 @@ func (m *manager) resize(l *Lobby, humans int) {
 type childState struct {
 	phase   string
 	beat    int
+	tick    int
 	started bool
 	humans  int
 	delay   *float64
@@ -1179,6 +1181,7 @@ func (m *manager) childStatus(l *Lobby) (childState, bool) {
 	var st struct {
 		Phase   string   `json:"phase"`
 		Beat    int      `json:"beat"`
+		Tick    int      `json:"tick"`
 		Started bool     `json:"started"`
 		Delay   *float64 `json:"observer_delay_seconds"`
 		Seats   []struct {
@@ -1189,7 +1192,7 @@ func (m *manager) childStatus(l *Lobby) (childState, bool) {
 	if resp.StatusCode != http.StatusOK || json.NewDecoder(resp.Body).Decode(&st) != nil {
 		return childState{}, false
 	}
-	s := childState{phase: st.Phase, beat: st.Beat, started: st.Started, delay: st.Delay}
+	s := childState{phase: st.Phase, beat: st.Beat, tick: st.Tick, started: st.Started, delay: st.Delay}
 	for _, seat := range st.Seats {
 		if seat.Joined && !seat.Gone {
 			s.humans++

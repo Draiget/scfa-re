@@ -73,7 +73,19 @@ namespace moho
     /// buildings as it can, instead of walking up to the next one (moho/unit/tasks/BuildReach.h). On for a session
     /// whose launch says so (`kScfaBuildFromReachOption`); `sim_FixBuildFromReach` forces it for tests.
     BuildFromReach = 13,
-    Count = 14,
+    /// Fixes of our own to what units and their scripts may do, one switch for all: a switched-off unit's refund is
+    /// paid once, upgrades and build sites follow the build rules, and scripts get answers about the unit as it is now
+    /// (docs/reference/SWITCHES.md lists them). In every new game that records its fixes, once every player's build has
+    /// them (`EPeerFeature::UnitRuleFixes`).
+    UnitRuleFixes = 14,
+    /// Fix of our own: an order's places must be numbers, and an interface message brings a script only units its
+    /// sender may order. Recorded like the unit rule fixes (`EPeerFeature::OrderChecks`).
+    OrderChecks = 15,
+    /// Fixes of our own that change the balance: slowed units, late hits, weapons' choice of target, the Stop order of
+    /// missile launchers, animation lengths, shared capture progress (docs/reference/SWITCHES.md lists them). On only
+    /// by `sim_FixBalance`.
+    BalanceFixes = 16,
+    Count = 17,
   };
 
   /// `SScfaSimFixInfo::mFirstGameVersion` of a fix no FAF release carries yet: on only by its switch.
@@ -221,14 +233,19 @@ namespace moho
    */
   [[nodiscard]] std::uint32_t SCFA_ParseSimFixNames(std::string_view text, std::string& unknown);
 
+  /// Added in our engine implementation (#1173): what a launch plays with and this build doesn't have, by the names
+  /// of `SCFA_SimFixNames`, comma-separated: its game will desync here. Empty when nothing is missing.
+  [[nodiscard]] std::string SCFA_MissingSimFixes(std::string_view scenarioInfoText);
+
   /**
    * Added in our engine implementation (#712): the fixes a new game this client starts with `options` (the launch's
    * `ScenarioInfo.Options`) plays with: the game data's version, the launch's own options and the `sim_Fix*` switches.
    */
   [[nodiscard]] std::uint32_t SCFA_NewGameSimFixes(const LuaPlus::LuaObject& options);
 
-  /// Added in our engine implementation (#712): writes `SCFA_NewGameSimFixes` into `options[kScfaSimFixesOption]`.
-  void SCFA_RecordSimFixes(LuaPlus::LuaObject& options);
+  /// Added in our engine implementation (#712): writes `SCFA_NewGameSimFixes` into `options[kScfaSimFixesOption]`, less
+  /// `withheld`, the fixes (one bit per `EScfaSimFix`) that some player's build doesn't have.
+  void SCFA_RecordSimFixes(LuaPlus::LuaObject& options, std::uint32_t withheld = 0u);
 
   /// The serialized `ScenarioInfo` of a session's launch, for `SCFA_BeginSession`; empty when it has none.
   [[nodiscard]] std::string_view SCFA_SessionScenarioText(const SWldSessionInfo& sessionInfo) noexcept;

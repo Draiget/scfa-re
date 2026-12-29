@@ -27,12 +27,14 @@
 #include "moho/misc/WeakPtr.h"
 #include "moho/resource/RScaResource.h"
 #include "moho/script/CScriptEvent.h"
+#include "moho/sim/FafGameVersion.h"
 #include "moho/sim/Sim.h"
 #include "moho/unit/core/Unit.h"
 #include "moho/animation/CAniPose.h"
 #include "moho/math/QuaternionMath.h"
 #include "moho/render/camera/VTransform.h"
 #include "moho/resource/blueprints/RUnitBlueprint.h"
+#include "platform/NanSign.h"
 
 #include "scfa/core/reflection/StaticInitPhase.h"
 #include "scfa/core/reflection/Reflection.h"
@@ -1229,7 +1231,7 @@ namespace moho
         const float forwardY = 2.0f * (q.y * q.z - q.w * q.x);
         const float forwardZ = 1.0f - 2.0f * (q.x * q.x + q.y * q.y);
         if (0.0f > (((velocity.y * forwardY) + (velocity.z * forwardZ)) + (velocity.x * forwardX))) {
-          rate = -manipulator.mRate;
+          rate = platform::Minus(manipulator.mRate);
         }
       }
 
@@ -1264,6 +1266,15 @@ namespace moho
       if (manipulator.mLooping) {
         animationTime = duration != 0.0f ? WrapPositiveModulo(animationTime, duration) : 0.0f;
       } else {
+        // Added in our engine implementation: a rate worked out for a number of ticks ends the clip on the last of
+        // them, though the steps add up to a hair less.
+        constexpr float kRoundingShare = 1.0e-5f;
+        if (
+          rate > 0.0f && duration - animationTime < duration * kRoundingShare &&
+          SCFA_IsSimFixActive(EScfaSimFix::BalanceFixes)
+        ) {
+          animationTime = duration;
+        }
         float clamped = std::min(duration, animationTime);
         if (clamped < 0.0f) {
           clamped = 0.0f;
