@@ -444,7 +444,10 @@ local function Ghost(made, at, id, x, y, z, colour)
             LODCutoff = GHOST_CUTOFF})
         made.ghosts[at] = ghost
     end
-    ghost.mesh:SetStance(Vector(x, y, z))
+    if ghost.x ~= x or ghost.y ~= y or ghost.z ~= z then
+        ghost.mesh:SetStance(Vector(x, y, z))
+        ghost.x, ghost.y, ghost.z = x, y, z
+    end
     if ghost.colour ~= colour then
         ghost.mesh:SetColor(colour)
         ghost.colour = colour
