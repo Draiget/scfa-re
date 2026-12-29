@@ -567,7 +567,8 @@ end
 --- FAF's build mode puts its building in the engine's draft instead (Griff_Draft), and FAF's ghost goes. Only a build
 --- item's click with the left button: FAF's build mode keys and hotbuild arm the mode themselves, and a template's key
 --- (no button) and click (no build item) come here too; all keep FAF's ghost. `item` is the button's Data, which FAF's
---- own handler reads too: without it a later FAF has renamed it, and the draft would never open without a word.
+--- own handler reads too: without it a later FAF has renamed it, and the draft would never open without a word. In Griff
+--- Enhanced further quick taps on the icon take its building of the next tech, as FAF's build keys do; whether they do.
 function BuildIconClicked(item, modifiers)
     if not Griff_Wanted() then
         return
@@ -588,7 +589,19 @@ function BuildIconClicked(item, modifiers)
     if engineers and not table.empty(engineers) then
         draft.builders = engineers
     end
-    Griff_Draft(item.id)
+    local further = units and import('/scfa/modules/lua/ui/griff/griffkeys.lua').Enhanced()
+    local ok, id = true, item.id
+    if further then
+        ok, id = pcall(function()
+            return import('/lua/keymap/hotbuild.lua').ScfaTap(item.id)
+        end)
+    end
+    -- What a later FAF renames in its cycle costs the further taps, not the draft: FAF's build mode has ended.
+    Griff_Draft(ok and id or item.id)
+    if not ok then
+        error(id, 0)
+    end
+    return further
 end
 
 --- Whether FAF's command mode takes the next click on the map as the draft would take the tap: an order's, or that of

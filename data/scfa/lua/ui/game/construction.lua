@@ -13,12 +13,18 @@ do
         -- are its last icons) the button no longer holds the building whose build mode it armed, and the draft would
         -- never open.
         local item = button.Data
+        local grid = controls.choices
+        local page = grid and grid.top
         fafOnClickHandler(button, modifiers)
         if not rawget(_G, 'Griff_Wanted') or not Griff_Wanted() then
             return
         end
         local ok, why = pcall(function()
-            import('/scfa/modules/lua/ui/griff/griff.lua').BuildIconClicked(item, modifiers)
+            if import('/scfa/modules/lua/ui/griff/griff.lua').BuildIconClicked(item, modifiers) and grid.top ~= page then
+                -- Further taps are for the same icon, so it stays under the finger.
+                grid.top = page
+                grid:CalcVisible()
+            end
         end)
         if not ok and not warned then
             warned = true
