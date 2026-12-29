@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-29",
   "previous": "2026.12.006",
-  "commit": "66b884dc639da423b6182e5a835a2525e84fb76f",
+  "commit": "ed07e081679c732f57764e8787cdcd14b06795ea",
   "areas": [
     {
       "name": "Speed",
@@ -286,6 +286,16 @@
           "text": "On a game server, groups of gunships are drawn closer to where they really are.",
           "commits": [
             "973294729"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "Games you host on your own PC can now be joined on most home networks without router settings.",
+          "commits": [
+            "ed07e0816"
+          ],
+          "pulls": [
+            802
           ]
         }
       ]

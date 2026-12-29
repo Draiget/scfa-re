@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2026-12-29 · up to [`66b884d`](https://github.com/Draiget/scfa-re/commit/66b884dc639da423b6182e5a835a2525e84fb76f) · changes since [2026.12.006](2026.12.006.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.006...master)
+On master, in no release yet. Last change 2026-12-29 · up to [`ed07e08`](https://github.com/Draiget/scfa-re/commit/ed07e081679c732f57764e8787cdcd14b06795ea) · changes since [2026.12.006](2026.12.006.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.006...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 8 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 13 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 17
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 9 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 13 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 17
 
 ## Speed
 
@@ -57,6 +57,7 @@ On master, in no release yet. Last change 2026-12-29 · up to [`66b884d`](https:
 
 ## Network
 
+- <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> Games you host on your own PC can now be joined on most home networks without router settings. [#802](https://github.com/Draiget/scfa-re/pull/802) <a href="https://github.com/Draiget/scfa-re/commit/ed07e0816" title="Commit ed07e08"><img src="badges/commit.svg" alt="commit ed07e08" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> On a game server, groups of gunships are drawn closer to where they really are. <a href="https://github.com/Draiget/scfa-re/commit/973294729" title="Commit 9732947"><img src="badges/commit.svg" alt="commit 9732947" height="14" align="absmiddle"></a>
 
 ## Linux, macOS and Android
