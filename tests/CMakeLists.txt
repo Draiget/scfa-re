@@ -896,9 +896,10 @@ add_test(NAME intel_grid_deferred COMMAND scfa_intel_grid_deferred_tests)
 set_tests_properties(intel_grid_deferred PROPERTIES TIMEOUT 60 LABELS "Sim")
 
 # Same-walk retries for attached entities, sleeping tasks, and what wakes an idle steering (sim_SteeringSleep),
-# and tasks whose order a script ended in their own step.
-add_executable(scfa_task_stage_tests EXCLUDE_FROM_ALL sim/EndedOrderTests.cpp sim/SteeringSleepTests.cpp
-  sim/TaskStageTests.cpp)
+# tasks whose order a script ended in their own step, which shields a damage asks (their scripts can change the list),
+# and the records of the effects (sim_EffectSteps).
+add_executable(scfa_task_stage_tests EXCLUDE_FROM_ALL sim/EffectStepsTests.cpp sim/EndedOrderTests.cpp
+  sim/ShieldDamageTests.cpp sim/SteeringSleepTests.cpp sim/TaskStageTests.cpp)
 target_link_libraries(scfa_task_stage_tests PRIVATE scfa_engine gtest_main)
 set_target_properties(scfa_task_stage_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME task_stage COMMAND scfa_task_stage_tests)
@@ -1017,7 +1018,8 @@ add_subdirectory(vulkan)
 # stock water2.fx) switches on the checks against the real shader.
 #
 #   cmake --build --preset clang-x64-release --target scfa_water_tests
-add_executable(scfa_water_tests EXCLUDE_FROM_ALL water/WaterEffectPatchTests.cpp water/BedHeightsTests.cpp
+add_executable(scfa_water_tests EXCLUDE_FROM_ALL water/WaterEffectPatchTests.cpp
+               water/BedHeightsTests.cpp water/UnderWaterTests.cpp
                water/WaterNoiseTests.cpp
                ${CMAKE_SOURCE_DIR}/src/moho/terrain/water/WaterEffectPatch.cpp
                ${CMAKE_SOURCE_DIR}/src/moho/terrain/water/WaterReflectionPatch.cpp)
@@ -1680,7 +1682,8 @@ set_tests_properties(particle_effect_patch PROPERTIES LABELS "Render")
 
 # Added in our engine implementation: new particles on their way into the pooled buffers and to the card, by the
 # engine's own functions on a graphics device in main memory (tests/gal/RecordingDevice.h).
-add_executable(scfa_particle_upload_tests EXCLUDE_FROM_ALL particles/ParticleUploadTests.cpp)
+add_executable(scfa_particle_upload_tests EXCLUDE_FROM_ALL particles/ParticleUploadTests.cpp
+               particles/TrailGatherTests.cpp)
 target_link_libraries(scfa_particle_upload_tests PRIVATE scfa_engine gtest_main)
 set_target_properties(scfa_particle_upload_tests PROPERTIES FOLDER "Tests/Render")
 add_test(NAME particle_upload COMMAND scfa_particle_upload_tests)
@@ -1787,6 +1790,7 @@ else()
 endif()
 list(TRANSFORM _scfa_processors PREPEND "${CMAKE_SOURCE_DIR}/src/platform/")
 add_executable(scfa_performance_reading_tests EXCLUDE_FROM_ALL render/PerformanceReadingTests.cpp
+  render/FrameTimesTests.cpp
   render/PerformanceNetworkTests.cpp render/PerformanceHooksTests.cpp render/PerformanceJsonTests.cpp
   render/DisplayedFramesTests.cpp render/PerformanceWordsTests.cpp render/PerformancePlaceTests.cpp render/FrameLimitTests.cpp
   ${CMAKE_SOURCE_DIR}/src/moho/render/PerformanceReading.cpp

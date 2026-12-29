@@ -196,6 +196,14 @@ namespace platform::process
     return true;
   }
 
+  bool CanStart(
+    const std::string& program
+  )
+  {
+    const DWORD attributes = ::GetFileAttributesW(Widen(program).c_str());
+    return attributes != INVALID_FILE_ATTRIBUTES && (attributes & FILE_ATTRIBUTE_DIRECTORY) == 0;
+  }
+
   std::expected<void, std::string> Start(
     const std::string& program,
     const std::vector<std::string>& args

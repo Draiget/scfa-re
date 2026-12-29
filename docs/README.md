@@ -60,6 +60,7 @@ Folder: [`playing/`](playing/). Features a player meets, and how to use them.
 | [Display, full screen and graphics card](playing/DISPLAY.md) | `DISPLAY.md` | Where the window goes, the full-screen modes, and which graphics card draws the game. <sub>guide</sub> |
 | [Keyboard](playing/KEYBOARD.md) | `KEYBOARD.md` | The default keys on a laptop or a small keyboard without number pad and function row, and the rule for a new default key. <sub>guide</sub> |
 | [Performance panel](playing/PERFORMANCE_PANEL.md) | `PERFORMANCE_PANEL.md` | How fast the game runs, what it uses of the computer and what holds it back; what each number means, and its reading as JSON. <sub>guide</sub> |
+| [Benchmark](playing/BENCHMARK.md) | `BENCHMARK.md` | Measuring the frame rate in two battles that are always the same, and what the result says. <sub>guide</sub> |
 | [Touch controls](playing/TOUCH_CONTROLS.md) | `TOUCH_CONTROLS.md` | Playing with fingers on a phone or tablet: the touch schemes and every gesture. <sub>design</sub> |
 | [Map and sim mods from the host in a LAN game](playing/LAN_FILES.md) | `LAN_FILES.md` | A player who joins a LAN game gets its map and sim mods from the host's computer. <sub>guide</sub> |
 | [Weather and time of day for the whole game](playing/LOBBY_WEATHER.md) | `LOBBY_WEATHER.md` | The host picks the weather and the time of day everyone sees; what each choice means and how a player keeps their own. <sub>guide</sub> |

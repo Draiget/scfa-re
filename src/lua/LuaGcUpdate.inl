@@ -55,7 +55,9 @@
  * for the marks and lists into place, which a full mark would otherwise do page by page. Of two heaps in turn the
  * larger one has that memory, and neither is marked here.
  *
- * The memory beside the heap goes when the heap closes, when the switch goes off, and when a mark found no room.
+ * The memory beside the heap goes when the heap closes, when the switch goes off, and when a mark found no room. What
+ * only a load or a full mark needed, the thread between two collections gives back when it was idle for a while
+ * (`ScratchNeeds`).
  */
 extern "C++" {
 namespace gc_update
@@ -86,7 +88,9 @@ namespace gc_update
   constexpr std::size_t kChunkShift = 18u;                                  // entries per chunk: 8 MB of heap
   constexpr std::size_t kChunkEntries = std::size_t{1} << kChunkShift;
   constexpr std::size_t kGatherPiece = std::size_t{1} << 16; // for the addresses of freed blocks, four bytes each
-  constexpr std::size_t kGatherPieces = 8u;                  // per chunk: enough for blocks of 64 bytes
+  constexpr std::size_t kGatherBlock = std::size_t{2} << 20;
+  constexpr std::size_t kGatherPieces = kGatherBlock / kGatherPiece; // per block
+  constexpr std::size_t kChunksPerGather = 4u;                       // of heap: enough for blocks of 64 bytes
   constexpr std::size_t kSegmentWords = std::size_t{1} << 16;
   constexpr std::size_t kSegmentBytes = kSegmentWords * sizeof(std::uint32_t);
   constexpr std::size_t kMaxSegments = 4096u;
@@ -94,7 +98,8 @@ namespace gc_update
   constexpr std::size_t kSegmentsPerChunk = 4u; // of heap: what its lists need, about
   constexpr std::size_t kListHeader = 3u;       // owner (bit 0: a thread; 0: dropped), count, next piece
   constexpr std::size_t kMaxWritten = std::size_t{1} << 22;
-  constexpr int kBigTable = 8192;                               // slots: larger tables are read in ranges
+  constexpr std::size_t kWrittenReady = std::size_t{1} << 18; // more than are written between two collections of a game
+  constexpr int kBigTable = 8192;                             // slots: larger tables are read in ranges
   constexpr int kSlotsPerRange = 8192;
   constexpr std::size_t kSentinels = 32u;
   constexpr std::size_t kSmallWork = 2000u; // items of about 50 ns: below it the threads take longer to wake
@@ -106,6 +111,58 @@ namespace gc_update
     const std::size_t asked = moho::gLuaGcUpdateBytes.load(std::memory_order_relaxed);
     return asked != 0u ? asked : bytes;
   }
+
+  std::atomic<std::size_t> sVectorBytes{0}; // of all `Vector`s
+
+  /// Counts what the vectors here take. Large blocks are the system's own, so that they go back to it at once.
+  template <class T>
+  struct CountedAllocator
+  {
+    using value_type = T;
+    static constexpr std::size_t kLarge = alignof(T) <= alignof(std::max_align_t) ? std::size_t{2} << 20 : SIZE_MAX;
+
+    CountedAllocator() noexcept = default;
+    template <class U>
+    CountedAllocator(
+      const CountedAllocator<U>&
+    ) noexcept
+    {}
+    [[nodiscard]] T* allocate(
+      const std::size_t count
+    )
+    {
+      const std::size_t bytes = count * sizeof(T);
+      T* const block =
+        bytes >= kLarge ? static_cast<T*>(lua::LargeBufferAllocate(bytes)) : std::allocator<T>().allocate(count);
+      if (block == nullptr) {
+        throw std::bad_alloc();
+      }
+      sVectorBytes.fetch_add(bytes, std::memory_order_relaxed);
+      return block;
+    }
+    void deallocate(
+      T* const block,
+      const std::size_t count
+    ) noexcept
+    {
+      const std::size_t bytes = count * sizeof(T);
+      sVectorBytes.fetch_sub(bytes, std::memory_order_relaxed);
+      if (bytes >= kLarge) {
+        lua::LargeBufferFree(block, bytes);
+      } else {
+        std::allocator<T>().deallocate(block, count);
+      }
+    }
+    template <class U>
+    [[nodiscard]] bool operator==(
+      const CountedAllocator<U>&
+    ) const noexcept
+    {
+      return true;
+    }
+  };
+  template <class T>
+  using Vector = std::vector<T, CountedAllocator<T>>;
 
   struct Entry
   {
@@ -171,34 +228,34 @@ namespace gc_update
     128
   ) Participant
   {
-    std::vector<Bits> gray;
-    std::vector<Bits> lost;           // children without a parent
-    std::vector<Bits> undecided;      // lost their mark (edges)
-    std::vector<Named> named;         // new edges to something unmarked
-    std::vector<Named> rescued;       // of those two, what K names
-    std::vector<Bits> unknown;        // marked with kParentUnknown
-    std::vector<Bits> recent;         // containers marked in this collection
-    std::vector<Bits> objectChildren; // marked through a LuaObject
-    std::vector<Bits> staticChildren;
-    std::vector<Bits> held;
-    std::vector<Bits> functions;   // functions, upvalues and prototypes read for the first time
-    std::vector<Bits> weakWritten; // weak tables a clear took a strong edge from
-    std::vector<Bits> shrink;      // threads whose stack is to be trimmed
-    std::array<std::vector<Bits>, sweep_boundaries::kListCount> suspects; // unmarked, by the list they are on
-    std::vector<Bits> strings;                                            // the same, strings
-    std::vector<Bits> byHeader;
-    std::vector<WeakTable> weak;      // read in this collection
-    std::vector<WeakTable> weakKept;  // marked, for the next one
-    std::vector<WeakTable> weakKeys;  // marked, their keys to be cleared
-    std::vector<WeakTable> weakLater; // not marked before the userdata set aside
-    std::vector<WeakTable> modes;     // metatables with a `__mode`, first seen
-    std::vector<RemovedKey> removed;
-    std::vector<RemovedKey> removedKept;
-    std::vector<Bits> dying;   // scratch: what goes from the part being freed
-    std::vector<Bits> leaving; // scratch of `Exchange`
-    std::vector<Bits> added;
-    std::vector<Bits> before;
-    std::vector<Bits> after;
+    Vector<Bits> gray;
+    Vector<Bits> lost;           // children without a parent
+    Vector<Bits> undecided;      // lost their mark (edges)
+    Vector<Named> named;         // new edges to something unmarked
+    Vector<Named> rescued;       // of those two, what K names
+    Vector<Bits> unknown;        // marked with kParentUnknown
+    Vector<Bits> recent;         // containers marked in this collection
+    Vector<Bits> objectChildren; // marked through a LuaObject
+    Vector<Bits> staticChildren;
+    Vector<Bits> held;
+    Vector<Bits> functions;   // functions, upvalues and prototypes read for the first time
+    Vector<Bits> weakWritten; // weak tables a clear took a strong edge from
+    Vector<Bits> shrink;      // threads whose stack is to be trimmed
+    std::array<Vector<Bits>, sweep_boundaries::kListCount> suspects; // unmarked, by the list they are on
+    Vector<Bits> strings;                                            // the same, strings
+    Vector<Bits> byHeader;
+    Vector<WeakTable> weak;      // read in this collection
+    Vector<WeakTable> weakKept;  // marked, for the next one
+    Vector<WeakTable> weakKeys;  // marked, their keys to be cleared
+    Vector<WeakTable> weakLater; // not marked before the userdata set aside
+    Vector<WeakTable> modes;     // metatables with a `__mode`, first seen
+    Vector<RemovedKey> removed;
+    Vector<RemovedKey> removedKept;
+    Vector<Bits> dying;   // scratch: what goes from the part being freed
+    Vector<Bits> leaving; // scratch of `Exchange`
+    Vector<Bits> added;
+    Vector<Bits> before;
+    Vector<Bits> after;
     CountChanges counts;
     lua::ArenaFreeMemory gather{nullptr, nullptr, &MoreGatherMemory};
     std::uint32_t segment = 0; // the one being written; 0: none
@@ -211,9 +268,9 @@ namespace gc_update
   /// One of the collector's lists as an array, oldest object first. An object keeps its slot until it goes.
   struct KeptList
   {
-    std::vector<Bits> slots;          // 0: a hole; the last one is not
-    std::vector<std::uint64_t> going; // a bit per slot, all clear between uses
-    std::vector<Bits> byHeader;       // unmarked objects their header kept
+    Vector<Bits> slots;          // 0: a hole; the last one is not
+    Vector<std::uint64_t> going; // a bit per slot, all clear between uses
+    Vector<Bits> byHeader;       // unmarked objects their header kept
     std::size_t holes = 0;
     std::size_t asked = 0; // this collection asks every slot from here on
 
@@ -249,12 +306,14 @@ namespace gc_update
   std::size_t sChunksUsed = 0;               // by this collection
   std::size_t sChunksWritten = 0;            // by any since the last full mark: the others are empty
   std::array<Entry*, kRangeBits / kChunkEntries> sEntries{};
-  std::array<std::byte*, kRangeBits / kChunkEntries> sGatherMemory{}; // kGatherPieces for every chunk
+  std::array<std::byte*, kRangeBits / kChunkEntries / kChunksPerGather> sGatherMemory{}; // kGatherBlock each
+  std::atomic<std::size_t> sGatherReady{0};                                              // of them, from the first one
+  std::size_t sGatherWanted = sGatherMemory.size(); // no more than that stand ready
   Bits sBase = 0;
 
   std::array<Segment*, kMaxSegments> sSegments{}; // [0] is never handed out
   std::uint32_t sSegmentCount = 1;
-  [[clang::no_destroy]] std::vector<std::uint32_t> sFreeSegments;
+  [[clang::no_destroy]] Vector<std::uint32_t> sFreeSegments;
   [[clang::no_destroy]] std::mutex sSegmentLock;
   std::size_t sSegmentLimit = kMaxSegments;
   bool sClearing = false; // the weak clears have begun
@@ -262,25 +321,25 @@ namespace gc_update
   Bits* sWrittenList = nullptr; // kMaxWritten
   std::atomic<std::uint32_t> sWrittenCount{0};
 
-  [[clang::no_destroy]] std::vector<Participant> sParticipants;
+  [[clang::no_destroy]] Vector<Participant> sParticipants;
   [[clang::no_destroy]] std::array<KeptList, sweep_boundaries::kListCount> sKept;
   std::size_t sStringCount = 0; // interned after the last collection
-  [[clang::no_destroy]] std::vector<Bits> sStringsByHeader;
-  [[clang::no_destroy]] std::vector<Bits> sStringSuspects;
-  [[clang::no_destroy]] std::array<std::vector<Bits>, sweep_boundaries::kListCount> sSuspects;
-  [[clang::no_destroy]] std::vector<Bits> sUndecided;
-  [[clang::no_destroy]] std::vector<Bits> sUnknown; // what the background job has to find a parent for
-  [[clang::no_destroy]] std::vector<Bits> sRecent;
-  [[clang::no_destroy]] std::vector<Bits> sFunctions;
-  [[clang::no_destroy]] std::vector<Bits> sObjectChildren;
-  [[clang::no_destroy]] std::vector<Bits> sStaticChildren;
-  [[clang::no_destroy]] std::vector<lua_State*> sDropped; // threads without a mark that have open upvalues
-  [[clang::no_destroy]] std::vector<Bits> sKeptOfDropped; // their upvalues and values marked by this collection
-  [[clang::no_destroy]] std::vector<Bits> sAside; // the userdata this collection finalizes, in order; for AskAhead only
-  [[clang::no_destroy]] std::vector<Bits> sHeld;
-  [[clang::no_destroy]] std::vector<WeakTable> sWeak;
-  [[clang::no_destroy]] std::vector<WeakTable> sModes;
-  [[clang::no_destroy]] std::vector<RemovedKey> sRemoved;
+  [[clang::no_destroy]] Vector<Bits> sStringsByHeader;
+  [[clang::no_destroy]] Vector<Bits> sStringSuspects;
+  [[clang::no_destroy]] std::array<Vector<Bits>, sweep_boundaries::kListCount> sSuspects;
+  [[clang::no_destroy]] Vector<Bits> sUndecided;
+  [[clang::no_destroy]] Vector<Bits> sUnknown; // what the background job has to find a parent for
+  [[clang::no_destroy]] Vector<Bits> sRecent;
+  [[clang::no_destroy]] Vector<Bits> sFunctions;
+  [[clang::no_destroy]] Vector<Bits> sObjectChildren;
+  [[clang::no_destroy]] Vector<Bits> sStaticChildren;
+  [[clang::no_destroy]] Vector<lua_State*> sDropped; // threads without a mark that have open upvalues
+  [[clang::no_destroy]] Vector<Bits> sKeptOfDropped; // their upvalues and values marked by this collection
+  [[clang::no_destroy]] Vector<Bits> sAside; // the userdata this collection finalizes, in order; for AskAhead only
+  [[clang::no_destroy]] Vector<Bits> sHeld;
+  [[clang::no_destroy]] Vector<WeakTable> sWeak;
+  [[clang::no_destroy]] Vector<WeakTable> sModes;
+  [[clang::no_destroy]] Vector<RemovedKey> sRemoved;
   Bits sMainBits = 0;                                // the main thread
   Ref sMainList = kNoList;                           // the main thread's edges: it is walked, but not marked
   Table* sDefaultMetatables[2] = {nullptr, nullptr}; // a table's and a userdata's
@@ -293,7 +352,8 @@ namespace gc_update
   std::atomic<long> sRereads{0};
   std::atomic<long> sChecked{0};
   std::atomic<long> sUnchecked{0};
-  std::atomic<std::size_t> sMemory{0}; // of the tables and lists, but for `sMarks`, which stay
+  std::atomic<std::size_t> sMemory{0};    // of the tables and lists, but for `sMarks`, which stay
+  std::atomic<std::size_t> sGiveBacks{0}; // of `Between`'s last step
 
   // ---- the side tables
 
@@ -1018,13 +1078,13 @@ namespace gc_update
     }
   }
 
-  [[clang::no_destroy]] std::vector<Bits> sPool;
+  [[clang::no_destroy]] Vector<Bits> sPool;
 
   /// Work shared between the participants of one round.
   struct Shared
   {
     std::mutex mutex;
-    std::vector<Bits>& pool = sPool; // keeps its memory
+    Vector<Bits>& pool = sPool; // keeps its memory
     std::atomic<std::size_t> poolSize{0};
     std::atomic<bool> failed{false}; // a participant threw: the round is void, nobody waits for its work
     std::atomic<bool> again{false};  // the round ends early with work in the pool: see `Participate`
@@ -1058,7 +1118,7 @@ namespace gc_update
 
     /// Puts what every participant's `member` holds into the pool, before a round.
     void Fill(
-      std::vector<Bits> Participant::* const member
+      Vector<Bits> Participant::* const member
     )
     {
       for (Participant& p : sParticipants) {
@@ -1074,7 +1134,7 @@ namespace gc_update
   template <class Source, class Visit>
   void ParticipateUnguarded(
     Participant& p,
-    std::vector<Bits>& gray,
+    Vector<Bits>& gray,
     Shared& shared,
     Source&& source,
     Visit&& visit
@@ -1192,7 +1252,7 @@ namespace gc_update
   template <class Source, class Visit>
   void Participate(
     Participant& p,
-    std::vector<Bits>& gray,
+    Vector<Bits>& gray,
     Shared& shared,
     Source&& source,
     Visit&& visit
@@ -1252,6 +1312,7 @@ namespace gc_update
     std::size_t rescued = 0;
     std::size_t written = 0;
     std::size_t fresh = 0; // new objects the sweep split
+    std::size_t walked = 0;
     std::size_t freed = 0;
     struct SLap
     {
@@ -1260,7 +1321,7 @@ namespace gc_update
       long long busy; // each round's longest share, added up
       long long mean; // and its mean one
     };
-    std::vector<SLap> laps;
+    Vector<SLap> laps;
     long long last = 0;
     long long busy = 0;
     long long mean = 0;
@@ -1331,12 +1392,12 @@ namespace gc_update
   /// Moves every participant's `member` behind `target`.
   template <class T>
   void Gather(
-    std::vector<T>& target,
-    std::vector<T> Participant::* const member
+    Vector<T>& target,
+    Vector<T> Participant::* const member
   )
   {
     for (Participant& p : sParticipants) {
-      std::vector<T>& part = p.*member;
+      Vector<T>& part = p.*member;
       target.insert(target.end(), part.begin(), part.end());
       part.clear();
     }
@@ -1367,7 +1428,7 @@ namespace gc_update
   /// A list's edges in one piece; `flat` takes them when it lies in several.
   [[nodiscard]] std::span<const Bits> EdgesOf(
     const Ref list,
-    std::vector<Bits>& flat
+    Vector<Bits>& flat
   )
   {
     if (list <= kEmptyList) {
@@ -1511,7 +1572,7 @@ namespace gc_update
     Bits table = 0;
     std::uint32_t mode = 0;
     Ref head = kEmptyList;
-    std::vector<SRange> ranges;
+    Vector<SRange> ranges;
     std::atomic<std::size_t> next{0};
     std::atomic<std::size_t> left{0};
   };
@@ -1680,11 +1741,11 @@ namespace gc_update
     {
       LuaObject* first = nullptr;
       const LuaObject* stop = nullptr;
-      std::vector<Bits> edges;
-      std::vector<LuaObject*> every; // each kNotedth node, to place the sentinels again
+      Vector<Bits> edges;
+      Vector<LuaObject*> every; // each kNotedth node, to place the sentinels again
       std::size_t nodes = 0;
     };
-    std::vector<Piece> pieces;
+    Vector<Piece> pieces;
     static constexpr std::size_t kNoted = 128u;
 
     void Plan(
@@ -1702,7 +1763,7 @@ namespace gc_update
         return;
       }
       // The sentinels still in this list, in list order (sSentinels is kept so).
-      std::vector<LuaObject*> cuts;
+      Vector<LuaObject*> cuts;
       for (LuaObject* const sentinel : sSentinels) {
         if (sentinel != nullptr && sentinel->m_state == root) {
           cuts.push_back(sentinel);
@@ -1778,7 +1839,7 @@ namespace gc_update
   /// A stretch of a list, newest first, read by one thread.
   struct ListPart
   {
-    std::vector<Bits> objects;
+    Vector<Bits> objects;
     bool ended = true;
   };
 
@@ -1789,7 +1850,7 @@ namespace gc_update
     GCObject* const head,
     const std::vector<GCObject*>& starts,
     const GCObject* const stop,
-    std::vector<ListPart>& parts
+    Vector<ListPart>& parts
   )
   {
     parts.clear();
@@ -1821,7 +1882,7 @@ namespace gc_update
     GCObject* const head
   )
   {
-    std::vector<ListPart> parts;
+    Vector<ListPart> parts;
     if (!ReadLinks(pool, head, parallel_sweep::ListStarts(g, list), nullptr, parts)) { // another list's boundaries
       (void)ReadLinks(pool, head, {}, nullptr, parts);
     }
@@ -1835,7 +1896,7 @@ namespace gc_update
     kept.byHeader.clear();
     kept.holes = 0;
     kept.asked = 0;
-    std::vector<std::size_t> ends; // one past the slot of each part's first object
+    Vector<std::size_t> ends; // one past the slot of each part's first object
     for (std::size_t at = size; const ListPart& part : parts) {
       ends.push_back(at);
       at -= part.objects.size();
@@ -1859,7 +1920,7 @@ namespace gc_update
   {
     constexpr std::size_t kBuckets = 4096u; // per part
     const std::size_t size = static_cast<std::size_t>(g->strt.size);
-    std::vector<std::vector<Bits>> parts((size + kBuckets - 1u) / kBuckets);
+    Vector<Vector<Bits>> parts((size + kBuckets - 1u) / kBuckets);
     pool.ParallelFor(parts.size(), 1u, [&](const std::size_t begin, const std::size_t end) {
       for (std::size_t part = begin; part < end; ++part) {
         const std::size_t stop = std::min(size, (part + 1u) * kBuckets);
@@ -1871,7 +1932,7 @@ namespace gc_update
       }
     });
     sStringSuspects.clear();
-    for (const std::vector<Bits>& part : parts) {
+    for (const Vector<Bits>& part : parts) {
       sStringSuspects.insert(sStringSuspects.end(), part.begin(), part.end());
     }
   }
@@ -1892,7 +1953,7 @@ namespace gc_update
   /// The objects linked into one list since the last collection, newest first.
   struct ListView
   {
-    std::vector<Bits> fresh;
+    Vector<Bits> fresh;
     GCObject* head = nullptr;
     std::atomic<bool> broken{false};
 
@@ -1972,7 +2033,7 @@ namespace gc_update
       ) { // nothing leaves this list between two sweeps
         starts.assign(b->linked[list].rbegin(), b->linked[list].rend());
       }
-      std::vector<ListPart> parts;
+      Vector<ListPart> parts;
       if (!ReadLinks(pool, head, starts, stop, parts) && !ReadLinks(pool, head, {}, stop, parts)) {
         throw std::logic_error("lua_GcUpdate: the survivors are not on their list");
       }
@@ -1984,6 +2045,101 @@ namespace gc_update
   [[clang::no_destroy]] std::array<ListView, sweep_boundaries::kListCount> sViews;
 
   // ---- between two collections
+
+  /// How much scratch memory the collections need. What a load or a full mark made large goes back when none of the
+  /// next `kIdle` needs a quarter of it: soon enough to matter, and a second large one finds it still there.
+  struct ScratchNeeds
+  {
+    static constexpr int kIdle = 8;
+
+    std::size_t grownFor = 0; // objects of the largest collection since the last time
+    std::size_t largest = 0;  // of those since the last that needed a quarter of it
+    std::size_t pieces = 0;   // of gather memory, by this collection
+    std::size_t mostPieces = 0;
+    int idle = 0;
+    bool giveBack = false; // for `Between`
+
+    void NotePieces(
+      const std::size_t used
+    ) noexcept
+    {
+      pieces = std::max(pieces, used);
+    }
+
+    /// After a collection that dealt with so many objects.
+    void Note(
+      const std::size_t objects
+    ) noexcept
+    {
+      const std::size_t used = std::exchange(pieces, 0u);
+      if (used > sGatherWanted * kGatherPieces) {
+        sGatherWanted = GatherBlocksFor(used);
+      }
+      if (objects * 4u >= grownFor) { // what a give-back that was cut off has left stays, too
+        sGatherWanted = std::max(sGatherWanted, GatherBlocksFor(used));
+        Restart(std::max(grownFor, objects));
+        return;
+      }
+      largest = std::max(largest, objects);
+      mostPieces = std::max(mostPieces, used);
+      if (giveBack || ++idle == kIdle) {
+        sGatherWanted = GatherBlocksFor(mostPieces);
+        giveBack = true;
+      }
+    }
+
+    /// Everything went back. Until then a collection is measured by the one the memory is from.
+    void NoteGiven() noexcept
+    {
+      Restart(largest);
+    }
+
+    void Restart(
+      const std::size_t objects
+    ) noexcept
+    {
+      grownFor = objects;
+      largest = mostPieces = 0;
+      idle = 0;
+      giveBack = false;
+    }
+
+    /// Half as much again, so that the next collections find enough.
+    [[nodiscard]] static std::size_t GatherBlocksFor(
+      const std::size_t pieces
+    ) noexcept
+    {
+      return std::min(sGatherMemory.size(), (pieces + pieces / 2u) / kGatherPieces + 1u);
+    }
+  };
+  ScratchNeeds sNeeds;
+
+  /// How many of `sGatherMemory` are to stand ready now.
+  [[nodiscard]] std::size_t GatherBlocks() noexcept
+  {
+    const std::size_t chunks = sChunksReady.load(std::memory_order_relaxed);
+    return std::min(sGatherWanted, (chunks + kChunksPerGather - 1u) / kChunksPerGather);
+  }
+
+  /// One more block of gather memory; without `pages` they come with their first use. False: no room.
+  [[nodiscard]] bool PlaceGather(
+    const bool pages
+  ) noexcept
+  {
+    const std::size_t at = sGatherReady.load(std::memory_order_relaxed);
+    sGatherMemory[at] = TakeMemory<std::byte>(kGatherBlock);
+    if (sGatherMemory[at] == nullptr) {
+      return false;
+    }
+    if (pages) {
+      MakePages(reinterpret_cast<std::uint64_t*>(sGatherMemory[at]), kGatherBlock / sizeof(std::uint64_t));
+    }
+    sGatherReady.store(at + 1u, std::memory_order_relaxed);
+    return true;
+  }
+
+  /// Gives back the memory of vectors that use under a quarter of it, from the `at`-th on. False: none left.
+  [[nodiscard]] bool GiveBackVectors(std::size_t& at);
 
   [[clang::no_destroy]] Participant sTidier; // the background job's writer
 
@@ -2033,6 +2189,9 @@ namespace gc_update
         case EStep::Arrays:
           TidyArray();
           break;
+        case EStep::Scratch:
+          GiveBackScratch();
+          break;
         case EStep::Done:
           break;
         }
@@ -2049,13 +2208,22 @@ namespace gc_update
       }
     }
 
+    /// `RunAll` for a collection's own thread, but for the memory to give back: that waits for the background thread.
+    void RunTidying() noexcept
+    {
+      while (!Done() && mStep != EStep::Scratch) {
+        RunPiece();
+      }
+      mStep = EStep::Done;
+    }
+
     /// Ends the work where it is, with the side tables as a collection may find them.
     void GiveUp() noexcept
     {
       if (mStep == EStep::Recent || mStep == EStep::Search) {
         ForgetRecent();
       } else if (mStep == EStep::Arrays && mList < sKept.size() && mAt != mOut) {
-        std::vector<Bits>& slots = sKept[mList].slots; // what moved left as many holes behind it as it closed
+        Vector<Bits>& slots = sKept[mList].slots; // what moved left as many holes behind it as it closed
         std::fill(
           slots.begin() + static_cast<std::ptrdiff_t>(mOut), slots.begin() + static_cast<std::ptrdiff_t>(mAt), 0u
         );
@@ -2071,6 +2239,7 @@ namespace gc_update
       Segments,
       Spare,
       Arrays,
+      Scratch,
       Done
     };
 
@@ -2187,6 +2356,9 @@ namespace gc_update
         AddFreeSegment();
         return;
       }
+      if (sGatherReady.load(std::memory_order_relaxed) < GatherBlocks() && PlaceGather(true)) {
+        return;
+      }
       mStep = EStep::Arrays;
       mList = 0;
       mAt = mOut = 0;
@@ -2196,7 +2368,7 @@ namespace gc_update
     void TidyArray()
     {
       KeptList& kept = sKept[mList];
-      std::vector<Bits>& slots = kept.slots;
+      Vector<Bits>& slots = kept.slots;
       if (mAt != 0u || (kept.holes > 4096u && kept.holes * 4u > slots.size())) {
         const std::size_t end = std::min(slots.size(), mAt + kPiece);
         for (; mAt < end; ++mAt) {
@@ -2223,8 +2395,27 @@ namespace gc_update
       }
       mAt = mOut = 0;
       if (++mList == sKept.size()) {
-        mStep = EStep::Done;
+        mStep = sNeeds.giveBack ? EStep::Scratch : EStep::Done;
       }
+    }
+
+    /// Gives back what only far larger collections used, one block per piece.
+    void GiveBackScratch()
+    {
+      if (const int hold = moho::gLuaGcUpdateHoldGiveBackUs.load(std::memory_order_relaxed); hold > 0) {
+        std::this_thread::sleep_for(std::chrono::microseconds(hold));
+      }
+      if (const std::size_t ready = sGatherReady.load(std::memory_order_relaxed); ready > sGatherWanted) {
+        sGatherReady.store(ready - 1u, std::memory_order_relaxed);
+        GiveBack(sGatherMemory[ready - 1u], kGatherBlock);
+        return;
+      }
+      if (GiveBackVectors(mAt)) {
+        return;
+      }
+      sNeeds.NoteGiven();
+      ++sGiveBacks;
+      mStep = EStep::Done;
     }
 
     EStep mStep = EStep::Done;
@@ -2233,27 +2424,25 @@ namespace gc_update
     std::size_t mLeft = 0; // objects without a parent
     std::size_t mList = 0;
     std::size_t mOut = 0;
-    std::vector<std::uint64_t> mFilter;
+    Vector<std::uint64_t> mFilter;
   };
   [[clang::no_destroy]] Between sBetween;
 
   constexpr std::size_t kChunksAhead = 2u; // 16 MB of heap
-  std::size_t sPagesTouched = 0;           // of the chunk after the ready ones
+  constexpr std::size_t kChunkBytes = kChunkEntries * sizeof(Entry);
+  std::size_t sPagesTouched = 0; // of the chunk after the ready ones
 
   /// Room for the side tables of one more chunk. False: none left.
   [[nodiscard]] bool PlaceChunk() noexcept
   {
     const std::size_t chunk = sChunksReady.load(std::memory_order_relaxed);
-    if (chunk >= sEntries.size() || (chunk + 1u) * kChunkEntries * sizeof(Entry) > MaxSideBytes()) {
+    if (chunk >= sEntries.size() || (chunk + 1u) * kChunkBytes > MaxSideBytes()) {
       return false;
     }
     if (sEntries[chunk] == nullptr) {
-      sEntries[chunk] = TakeMemory<Entry>(kChunkEntries * sizeof(Entry));
+      sEntries[chunk] = TakeMemory<Entry>(kChunkBytes);
     }
-    if (sGatherMemory[chunk] == nullptr) {
-      sGatherMemory[chunk] = TakeMemory<std::byte>(kGatherPieces * kGatherPiece);
-    }
-    return sEntries[chunk] != nullptr && sGatherMemory[chunk] != nullptr;
+    return sEntries[chunk] != nullptr;
   }
 
   void FinishChunk() noexcept
@@ -2267,7 +2456,7 @@ namespace gc_update
   {
     constexpr std::size_t kPage = 4096u;
     constexpr std::size_t kPagesPerPiece = 64u;
-    constexpr std::size_t kEntryPages = kChunkEntries * sizeof(Entry) / kPage;
+    constexpr std::size_t kEntryPages = kChunkBytes / kPage;
     if (!PlaceChunk()) {
       return false;
     }
@@ -2291,12 +2480,12 @@ namespace gc_update
       MakePages(words + chunk * kWords, kWords);
     }
     if (chunk == 0u) {
-      MakePages(sWrittenList, std::size_t{1} << 18); // more than are written between two collections of a game
+      MakePages(sWrittenList, kWrittenReady);
     }
-    MakePages(
-      reinterpret_cast<std::uint64_t*>(sGatherMemory[chunk]), kGatherPieces * kGatherPiece / sizeof(std::uint64_t)
-    );
     FinishChunk();
+    if (sGatherReady.load(std::memory_order_relaxed) < GatherBlocks()) {
+      (void)PlaceGather(true);
+    }
     return true;
   }
 
@@ -2397,7 +2586,7 @@ namespace gc_update
       if (++mMissed == kMostMissed) {
         mMissed = 0;
         sBetween.BeginTidying();
-        sBetween.RunAll();
+        sBetween.RunTidying();
       }
     }
 
@@ -2605,6 +2794,7 @@ namespace gc_update
       }
       FinishChunk();
     }
+    while (sGatherReady.load(std::memory_order_relaxed) < GatherBlocks() && PlaceGather(false)) {}
     sWordsUsed = std::max(sWordsUsed, (used + 63u) / 64u);
     return true;
   }
@@ -2614,18 +2804,95 @@ namespace gc_update
   /// What goes from one stretch of a list, in list order.
   struct SweepPart
   {
-    std::vector<Bits> dead; // unless it is freed at once
+    Vector<Bits> dead; // unless it is freed at once
     std::size_t live = 0;
     lu_mem refund = 0; // of `nblocks`, for what was freed
   };
-  [[clang::no_destroy]] std::vector<SweepPart> sSweepParts;
-  [[clang::no_destroy]] std::vector<lua::ArenaFreeList> sGathered; // by part
-  std::atomic<std::size_t> sGatherNext{0};                         // the next free piece of `sGatherMemory`
+  [[clang::no_destroy]] Vector<SweepPart> sSweepParts;
+  [[clang::no_destroy]] Vector<lua::ArenaFreeList> sGathered; // by part
+  std::atomic<std::size_t> sGatherNext{0};                    // the next free piece of `sGatherMemory`
   [[clang::no_destroy]] std::mutex sGatherLock;
-  [[clang::no_destroy]] std::vector<std::unique_ptr<std::byte[]>>
-    sGatherMore;                                        // beyond it: blocks far smaller than usual
-  [[clang::no_destroy]] std::unique_ptr<Bits[]> sStays; // each part's survivors at the part's start; only grows
+  [[clang::no_destroy]] Vector<std::unique_ptr<std::byte[]>> sGatherMore; // beyond it: blocks far smaller than usual
+  Bits* sStays = nullptr;                                                 // each part's survivors at the part's start
   std::size_t sStaysSize = 0;
+
+  /// Calls `visit` with every vector that a large collection makes large and a small one needs little of.
+  template <class Visit>
+  void EachScratch(
+    Visit&& visit
+  )
+  {
+    const auto each = [&visit](auto&... vectors) {
+      (visit(vectors), ...);
+    };
+    const auto participant = [&](Participant& p) {
+      each(p.gray, p.lost, p.undecided, p.named, p.rescued, p.unknown, p.recent, p.objectChildren, p.staticChildren);
+      each(p.held, p.functions, p.weakWritten, p.shrink, p.strings, p.byHeader, p.weak, p.weakKept, p.weakKeys);
+      each(p.weakLater, p.modes, p.removed, p.removedKept, p.dying, p.leaving, p.added, p.before, p.after);
+      for (Vector<Bits>& suspects : p.suspects) {
+        visit(suspects);
+      }
+    };
+    for (Participant& p : sParticipants) {
+      participant(p);
+    }
+    participant(sTidier);
+    for (ListView& view : sViews) {
+      visit(view.fresh);
+    }
+    for (Vector<Bits>& suspects : sSuspects) {
+      visit(suspects);
+    }
+    for (SweepPart& part : sSweepParts) {
+      visit(part.dead);
+    }
+    for (RootWalk::Piece& piece : sRootWalk.pieces) {
+      each(piece.edges, piece.every);
+    }
+    // Not `sAside`: the sim's thread reads it (`AskAhead`) while this one gives the others back.
+    each(sUndecided, sUnknown, sRecent, sFunctions, sObjectChildren, sStaticChildren, sKeptOfDropped, sHeld);
+    each(sWeak, sModes, sRemoved, sStringsByHeader, sStringSuspects, sPool);
+  }
+
+  [[nodiscard]] bool GiveBackVectors(
+    std::size_t& at
+  )
+  {
+    constexpr std::size_t kSmall = std::size_t{1} << 12;
+    constexpr std::size_t kPiece = std::size_t{1} << 19;
+    // What the first ones hold means nothing between two collections.
+    if (sStays != nullptr) {
+      GiveBack(sStays, std::exchange(sStaysSize, 0u) * sizeof(Bits));
+      return true;
+    }
+    std::size_t given = 0;
+    if (sSweepParts.capacity() != 0u) {
+      for (; !sSweepParts.empty() && given < kPiece; sSweepParts.pop_back()) {
+        given += sSweepParts.back().dead.capacity() * sizeof(Bits);
+      }
+      if (sSweepParts.empty()) {
+        sSweepParts = Vector<SweepPart>();
+        sGathered = Vector<lua::ArenaFreeList>();
+      }
+      return true;
+    }
+    std::size_t index = 0;
+    EachScratch([&](auto& vector) {
+      const std::size_t bytes = vector.capacity() * sizeof(vector[0]);
+      if (index++ >= at && given < kPiece && bytes > kSmall && vector.size() * 4u < vector.capacity()) {
+        vector.shrink_to_fit();
+        at = index;
+        given += bytes;
+      }
+    });
+    return given != 0u;
+  }
+
+  /// What `Between` gives back when it was idle for long.
+  [[nodiscard]] std::size_t ScratchBytes() noexcept
+  {
+    return sVectorBytes.load(std::memory_order_relaxed) + sGatherReady.load(std::memory_order_relaxed) * kGatherBlock;
+  }
 
   /// Gives back some of the memory beside the heap, the last of it when `sMemory` is 0.
   void ReleasePiece() noexcept
@@ -2634,14 +2901,24 @@ namespace gc_update
     sBetween.GiveUp();
     sFreeSegments.clear();
     for (std::size_t chunk = sEntries.size(); chunk-- > 0u;) {
-      if (sEntries[chunk] != nullptr || sGatherMemory[chunk] != nullptr) {
-        GiveBack(sEntries[chunk], kChunkEntries * sizeof(Entry));
-        GiveBack(sGatherMemory[chunk], kGatherPieces * kGatherPiece);
+      if (sEntries[chunk] != nullptr) {
+        GiveBack(sEntries[chunk], kChunkBytes);
         sChunksReady.store(std::min(sChunksReady.load(std::memory_order_relaxed), chunk), std::memory_order_relaxed);
         sChunksWritten = std::min(sChunksWritten, chunk);
         sPagesTouched = 0;
         return;
       }
+    }
+    if (const std::size_t ready = sGatherReady.load(std::memory_order_relaxed); ready != 0u) {
+      sGatherReady.store(ready - 1u, std::memory_order_relaxed);
+      GiveBack(sGatherMemory[ready - 1u], kGatherBlock);
+      return;
+    }
+    sGatherWanted = sGatherMemory.size();
+    sNeeds = {};
+    if (sStays != nullptr) {
+      GiveBack(sStays, std::exchange(sStaysSize, 0u) * sizeof(Bits));
+      return;
     }
     for (int count = 0; sSegmentCount > 1u; ++count) {
       if (count == kSegmentsPerPiece) {
@@ -2657,7 +2934,7 @@ namespace gc_update
     };
     empty(sFreeSegments, sParticipants, sTidier, sKept, sStringsByHeader, sStringSuspects, sSuspects, sUndecided);
     empty(sUnknown, sRecent, sFunctions, sObjectChildren, sStaticChildren, sAside, sHeld, sWeak, sModes, sRemoved);
-    empty(sPool, sRootWalk, sSweepParts, sGathered, sGatherMore, sStays, sStaysSize);
+    empty(sPool, sRootWalk, sSweepParts, sGathered, sGatherMore);
     for (ListView& view : sViews) {
       empty(view.fresh);
     }
@@ -2695,7 +2972,7 @@ namespace gc_update
     ++sFullMarks;
     now.pool.ParallelFor(sChunksWritten, 1u, [](const std::size_t begin, const std::size_t end) {
       for (std::size_t chunk = begin; chunk < end; ++chunk) {
-        std::memset(sEntries[chunk], 0, kChunkEntries * sizeof(Entry));
+        std::memset(sEntries[chunk], 0, kChunkBytes);
       }
     });
     sChunksWritten = sChunksUsed;
@@ -2732,7 +3009,7 @@ namespace gc_update
     sModes.clear();
     sRemoved.clear();
     sStringsByHeader.clear();
-    for (std::vector<Bits>& suspects : sSuspects) {
+    for (Vector<Bits>& suspects : sSuspects) {
       suspects.clear();
     }
     sMainList = kNoList;
@@ -2807,7 +3084,7 @@ namespace gc_update
       return true;
     });
 
-    const std::vector<Bits>& threads = sKept[sweep_boundaries::kListThreads].slots;
+    const Vector<Bits>& threads = sKept[sweep_boundaries::kListThreads].slots;
     Counter written{now.written, 16u, {}};
     Counter functions{sFunctions.size(), 64u, {}};
     Counter threadNext{threads.size() + 1u, 8u, {}};
@@ -2929,9 +3206,9 @@ namespace gc_update
   {
     global_State* const g = now.g;
     const Bits mainBits = lua::PointerBits(g->mainthread);
-    std::vector<Named> rescued;
+    Vector<Named> rescued;
     if (now.full == nullptr) {
-      std::vector<Named> named;
+      Vector<Named> named;
       Gather(named, &Participant::named);
       Counter lostNext{sUndecided.size(), 256u, {}};
       Counter namedNext{named.size(), 256u, {}};
@@ -3027,7 +3304,7 @@ namespace gc_update
         }
       };
       std::ranges::for_each(sViews[sweep_boundaries::kListThreads].fresh, ask);
-      const std::vector<Bits>& threads = sKept[sweep_boundaries::kListThreads].slots;
+      const Vector<Bits>& threads = sKept[sweep_boundaries::kListThreads].slots;
       std::for_each(threads.rbegin(), threads.rend(), ask); // the last slot is the first on the list
     }
     Participant& first = sParticipants[0];
@@ -3107,8 +3384,8 @@ namespace gc_update
   ) noexcept
   {
     const std::size_t piece = sGatherNext.fetch_add(1u, std::memory_order_relaxed);
-    if (const std::size_t chunk = piece / kGatherPieces; chunk < sChunksReady.load(std::memory_order_relaxed)) {
-      memory.next = sGatherMemory[chunk] + piece % kGatherPieces * kGatherPiece;
+    if (const std::size_t block = piece / kGatherPieces; block < sGatherReady.load(std::memory_order_relaxed)) {
+      memory.next = sGatherMemory[block] + piece % kGatherPieces * kGatherPiece;
     } else {
       try {
         const std::lock_guard lock(sGatherLock);
@@ -3150,7 +3427,7 @@ namespace gc_update
     gathering.memData = &into;
     lua_State state{};
     state.l_G = &gathering;
-    std::vector<Bits>& dead = p.dying;
+    Vector<Bits>& dead = p.dying;
     for (std::size_t index = 0; index < dead.size(); ++index) {
       if (index + 2u * kBlocksAhead < dead.size()) {
         __builtin_prefetch(ObjectOf(dead[index + 2u * kBlocksAhead]));
@@ -3180,23 +3457,23 @@ namespace gc_update
     for (Participant& p : sParticipants) {
       p.gather.next = p.gather.end = nullptr;
     }
-    sGatherNext.store(0u, std::memory_order_relaxed);
+    sNeeds.NotePieces(sGatherNext.exchange(0u, std::memory_order_relaxed));
     sGatherMore.clear();
   }
 
   /// Splits one part of the new objects of a list: what goes, and what stays, linked to each other.
   template <class Goes>
   void SplitFresh(
-    const std::vector<Bits>& fresh,
+    const Vector<Bits>& fresh,
     const std::size_t at,
-    std::vector<Bits>& dead,
+    Vector<Bits>& dead,
     Goes&& goes
   )
   {
     SweepPart& part = sSweepParts[at];
     const std::size_t start = at * kPerSweepPart;
     const std::size_t stop = std::min(fresh.size(), start + kPerSweepPart);
-    Bits* out = sStays.get() + start;
+    Bits* out = sStays + start;
     Bits before = 0; // the last that stayed
     bool gap = false;
     for (std::size_t index = start; index < stop; ++index) {
@@ -3216,7 +3493,7 @@ namespace gc_update
       before = bits;
       gap = false;
     }
-    part.live = static_cast<std::size_t>(out - sStays.get()) - start;
+    part.live = static_cast<std::size_t>(out - sStays) - start;
   }
 
   /// What `SplitList` is asked to do besides splitting.
@@ -3240,8 +3517,8 @@ namespace gc_update
   )
   {
     KeptList& kept = sKept[list];
-    std::vector<Bits>& slots = kept.slots;
-    std::vector<Bits>& fresh = sViews[list].fresh;
+    Vector<Bits>& slots = kept.slots;
+    Vector<Bits>& fresh = sViews[list].fresh;
     const std::size_t size = slots.size();
     const std::size_t words = size / 64u + 1u;
     const std::size_t freshParts = (fresh.size() + kPerSweepPart - 1u) / kPerSweepPart;
@@ -3256,20 +3533,24 @@ namespace gc_update
       sSweepParts[at].refund = 0;
     }
     if (sStaysSize < fresh.size()) {
-      sStaysSize = 0;
-      sStays = std::make_unique_for_overwrite<Bits[]>(fresh.size() + fresh.size() / 2u); // each part touches its own
-      sStaysSize = fresh.size() + fresh.size() / 2u;
+      GiveBack(sStays, std::exchange(sStaysSize, 0u) * sizeof(Bits));
+      const std::size_t most = fresh.size() + fresh.size() / 2u;
+      sStays = TakeMemory<Bits>(most * sizeof(Bits)); // each part touches its own
+      if (sStays == nullptr) {
+        throw std::bad_alloc();
+      }
+      sStaysSize = most;
     }
     if (kept.going.size() < words) {
       kept.going.resize(words);
     }
 
-    std::vector<Bits> byHeader;
+    Vector<Bits> byHeader;
     if (plan.last) {
       byHeader.swap(kept.byHeader);
     }
-    const std::vector<Bits>& oldByHeader = plan.last ? byHeader : kept.byHeader;
-    const std::vector<Bits>& suspects = sSuspects[list];
+    const Vector<Bits>& oldByHeader = plan.last ? byHeader : kept.byHeader;
+    const Vector<Bits>& suspects = sSuspects[list];
     Counter freshNext{freshParts, 1u, {}};
     Counter suspectNext{suspects.size(), 128u, {}};
     Counter headerNext{oldByHeader.size(), 128u, {}};
@@ -3322,7 +3603,7 @@ namespace gc_update
 
     const std::size_t going = found.load(std::memory_order_relaxed);
     const std::size_t parts = going != 0u ? mostParts : freshParts;
-    std::vector<std::size_t> ends(freshParts); // one past the slot of the part's first survivor
+    Vector<std::size_t> ends(freshParts); // one past the slot of the part's first survivor
     std::size_t live = 0;
     for (std::size_t at = freshParts; at-- != 0u;) {
       live += sSweepParts[at].live;
@@ -3340,7 +3621,7 @@ namespace gc_update
     Counter partNext{parts - freshParts, 1u, {}};
     ForAll(now, live + going * 3u, [&](Participant& p) {
       partNext.Run([&](const std::size_t at) {
-        std::vector<Bits>& dead = plan.freeing ? p.dying : sSweepParts[freshParts + at].dead;
+        Vector<Bits>& dead = plan.freeing ? p.dying : sSweepParts[freshParts + at].dead;
         const std::size_t stop = words - at * kWordsPerPart;
         const std::size_t start = stop > kWordsPerPart ? stop - kWordsPerPart : 0u;
         std::size_t done = size; // everything from here on is linked
@@ -3410,7 +3691,7 @@ namespace gc_update
       if (count == 0u) {
         continue;
       }
-      const Bits* const stays = sStays.get() + at * kPerSweepPart;
+      const Bits* const stays = sStays + at * kPerSweepPart;
       if (before != 0u) {
         LinkTo(before, stays[0]);
       } else {
@@ -3555,7 +3836,7 @@ namespace gc_update
 
   private:
     std::mutex mLock;
-    std::vector<ClearJob> mRanges;
+    Vector<ClearJob> mRanges;
   };
 
   /// The first weak clear (the values of weak-value tables marked so far); what lost its mark and hasn't got it back is
@@ -3565,16 +3846,16 @@ namespace gc_update
   )
   {
     // A weak table written since the last collection was read again, and is in the participants' lists.
-    std::vector<WeakTable> old;
+    Vector<WeakTable> old;
     old.swap(sWeak);
-    std::vector<WeakTable> fresh;
+    Vector<WeakTable> fresh;
     Gather(fresh, &Participant::weak);
     WeakRanges ranges;
     Counter oldNext{old.size(), 64u, {}};
     Counter freshNext{fresh.size(), 64u, {}};
     Counter suspectNext{sUndecided.size(), 256u, {}};
     ForAll(now, (old.size() + fresh.size()) * 4u + sUndecided.size(), [&](Participant& p) {
-      const auto visit = [&](const std::vector<WeakTable>& tables, const std::size_t index) {
+      const auto visit = [&](const Vector<WeakTable>& tables, const std::size_t index) {
         if (index + 8u < tables.size()) {
           __builtin_prefetch(ObjectOf(tables[index + 8u].table));
         }
@@ -3637,9 +3918,9 @@ namespace gc_update
     Collection& now
   )
   {
-    std::vector<WeakTable> keys;
+    Vector<WeakTable> keys;
     Gather(keys, &Participant::weakKeys);
-    std::vector<WeakTable> later;
+    Vector<WeakTable> later;
     Gather(later, &Participant::weakLater);
     Gather(later, &Participant::weak);
     WeakRanges ranges;
@@ -3682,7 +3963,7 @@ namespace gc_update
       return !Marked(bits) && (ObjectOf(bits)->gch.marked & 0x13u) == 0x02u;
     }, 0u, [](Participant&) {});
 
-    std::vector<Bits>& aside = sAside;
+    Vector<Bits>& aside = sAside;
     aside.clear();
     for (std::size_t at = 0; at < parts; ++at) {
       aside.insert(aside.end(), sSweepParts[at].dead.begin(), sSweepParts[at].dead.end());
@@ -3736,7 +4017,7 @@ namespace gc_update
     now.Lap("weak 2");
 
     // ForgetDeadRemovedKeys, and the lists of what this collection frees.
-    std::vector<RemovedKey> freshRemoved;
+    Vector<RemovedKey> freshRemoved;
     Gather(freshRemoved, &Participant::removed);
     Counter oldKeys{sRemoved.size(), 1024u, {}};
     Counter freshKeys{freshRemoved.size(), 1024u, {}};
@@ -3814,7 +4095,7 @@ namespace gc_update
     }
 
     // The stacks to trim, in list order; the main thread's first, as the root it is.
-    std::vector<Bits> shrink;
+    Vector<Bits> shrink;
     Gather(shrink, &Participant::shrink);
     std::erase_if(shrink, [mainBits](const Bits bits) {
       return bits != mainBits && !Marked(bits);
@@ -3832,7 +4113,7 @@ namespace gc_update
       for (const Bits bits : sViews[sweep_boundaries::kListThreads].fresh) {
         trim(bits);
       }
-      const std::vector<Bits>& threads = sKept[sweep_boundaries::kListThreads].slots;
+      const Vector<Bits>& threads = sKept[sweep_boundaries::kListThreads].slots;
       std::for_each(threads.rbegin(), threads.rend(), trim);
     }
 
@@ -3937,7 +4218,7 @@ namespace gc_update
     now.pool = pool;
     ++sCollections;
     if (sParticipants.size() < pool.workerCount + 1u) {
-      std::vector<Participant> grown(pool.workerCount + 1u);
+      Vector<Participant> grown(pool.workerCount + 1u);
       std::move(sParticipants.begin(), sParticipants.end(), grown.begin());
       sParticipants = std::move(grown);
     }
@@ -4035,7 +4316,7 @@ namespace gc_update
   )
   {
     for (std::size_t at = 0; at < parts; ++at) {
-      const std::vector<Bits>& dead = sSweepParts[at].dead;
+      const Vector<Bits>& dead = sSweepParts[at].dead;
       for (std::size_t index = 0; index < dead.size(); ++index) {
         if (index + 12u < dead.size()) {
           __builtin_prefetch(ObjectOf(dead[index + 12u]));
@@ -4060,7 +4341,7 @@ namespace gc_update
     }
     fresh.clear();
     sStringsByHeader.clear();
-    std::vector<std::uint32_t> buckets;
+    Vector<std::uint32_t> buckets;
     for (std::size_t index = 0; index < sStringSuspects.size(); ++index) {
       if (index + 16u < sStringSuspects.size() && !Marked(sStringSuspects[index + 16u])) {
         __builtin_prefetch(ObjectOf(sStringSuspects[index + 16u]));
@@ -4110,11 +4391,6 @@ namespace gc_update
       std::snprintf(piece, sizeof(piece), " %s=%.3f", name, lua::GcTimer::TicksToMs(mean));
       means += piece;
     }
-    std::size_t walked = 0;
-    for (Participant& p : sParticipants) {
-      walked += p.walked;
-      p.walked = 0;
-    }
     std::size_t listWords = 0;
     std::size_t droppedWords = 0;
     for (std::uint32_t index = 1; index < sSegmentCount; ++index) {
@@ -4123,9 +4399,9 @@ namespace gc_update
     }
     std::size_t entries = 0;
     for (const Entry* const chunk : sEntries) {
-      entries += chunk != nullptr ? kChunkEntries * sizeof(Entry) : 0u;
+      entries += chunk != nullptr ? kChunkBytes : 0u;
     }
-    std::size_t arrays = sChunksReady.load(std::memory_order_relaxed) * kGatherPieces * kGatherPiece;
+    std::size_t arrays = sGatherReady.load(std::memory_order_relaxed) * kGatherBlock;
     for (const KeptList& kept : sKept) {
       arrays += kept.slots.capacity() * sizeof(Bits);
     }
@@ -4140,7 +4416,7 @@ namespace gc_update
     scfa::Logf(
       "[LUAGC-V] n=%ld fresh=%zu freed=%zu written=%zu undecided=%zu rescued=%zu searched=%zu walked=%zu functions=%zu "
       "weak=%zu removed=%zu segments=%u free=%zu words=%zu dropped=%zu entriesMB=%zu listsMB=%zu arraysMB=%zu "
-      "bitsMB=%zu "
+      "bitsMB=%zu vectorsMB=%zu givebacks=%zu "
       "udata=%zu threads=%zu objects=%zu holes=%zu strings=%zu",
       n,
       now.fresh,
@@ -4149,7 +4425,7 @@ namespace gc_update
       now.undecided,
       now.rescued,
       sUnknown.size(),
-      walked,
+      now.walked,
       sFunctions.size(),
       sWeak.size(),
       sRemoved.size(),
@@ -4161,6 +4437,8 @@ namespace gc_update
       sSegmentCount * kSegmentBytes >> 20,
       arrays >> 20,
       4u * sWordsUsed * sizeof(std::uint64_t) >> 20,
+      sVectorBytes.load() >> 20,
+      sGiveBacks.load(),
       sKept[kListUserdata].slots.size(),
       sKept[kListThreads].slots.size(),
       sKept[kListObjects].slots.size(),
@@ -4205,7 +4483,7 @@ namespace gc_update
     giveBack(parts);
     // From here on the hooks report for the next collection.
     sWrittenCount.store(0u, std::memory_order_relaxed);
-    std::vector<Bits> weakWritten;
+    Vector<Bits> weakWritten;
     Gather(weakWritten, &Participant::weakWritten);
     for (const Bits bits : weakWritten) {
       ObjectOf(bits)->h.gcFlags |= 1u;
@@ -4224,7 +4502,7 @@ namespace gc_update
     FreeParts(state, parts);
     now.Lap("sweep threads");
 
-    std::vector<Bits> closed; // newest first
+    Vector<Bits> closed; // newest first
     GCObject* object = g->rootgc;
     while (object != classified) {
       GCObject* const next = object->gch.next;
@@ -4256,7 +4534,7 @@ namespace gc_update
     // The parallel sweep, should it run next, finds its boundaries.
     HeapBoundaries* const boundaries = ClaimBoundaries(g);
     for (int list = 0; boundaries != nullptr && list < kListCount; ++list) {
-      const std::vector<Bits>& slots = sKept[list].slots;
+      const Vector<Bits>& slots = sKept[list].slots;
       for (std::size_t at = slots.size(); at > kObjectsPerBoundary;) {
         at -= kObjectsPerBoundary;
         while (at != 0u && slots[at] == 0u) {
@@ -4275,6 +4553,10 @@ namespace gc_update
     link_log::tLog.objects.clear();
     sActive = false;
     sSweeping = false;
+    for (Participant& p : sParticipants) {
+      now.walked += std::exchange(p.walked, 0u);
+    }
+    sNeeds.Note(std::max({now.fresh, now.freed, now.walked}));
     if (now.last != 0) {
       now.Lap("rest");
       LogTimes(now);
@@ -4312,7 +4594,7 @@ namespace gc_update
     }
     GCObject* const heads[] = {g->rootudata, g->rootgc1, g->rootgc};
     for (int list = 0; list < sweep_boundaries::kListCount; ++list) {
-      const std::vector<Bits>& slots = sKept[list].slots;
+      const Vector<Bits>& slots = sKept[list].slots;
       std::size_t place = slots.size();
       std::size_t objects = 0;
       bool same = true;
@@ -4335,7 +4617,7 @@ namespace gc_update
       }
     }
 
-    std::vector<std::uint32_t> counts(sWordsUsed * 64u);
+    Vector<std::uint32_t> counts(sWordsUsed * 64u);
     std::size_t strangers = 0; // lists of what isn't marked
     for (std::uint32_t segment = 1; segment < sSegmentCount; ++segment) {
       const std::uint32_t* words = sSegments[segment]->words;
@@ -4443,7 +4725,10 @@ moho::SLuaGcUpdateStats moho::LuaGcUpdateGetStats() noexcept
     gc_update::sRereads.load(),
     gc_update::sChecked.load(),
     gc_update::sUnchecked.load(),
-    gc_update::sMemory.load()
+    gc_update::sMemory.load(),
+    gc_update::ScratchBytes(),
+    gc_update::sGatherReady.load() * gc_update::kGatherBlock,
+    static_cast<long>(gc_update::sGiveBacks.load())
   };
 #else
   return {};

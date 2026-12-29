@@ -36,6 +36,7 @@ add_executable(scfa_lua_tests EXCLUDE_FROM_ALL
   LuaKeysPageTests.cpp
   LuaPanelMotionTests.cpp
   LuaBattleWindowsTests.cpp
+  LuaBenchmarkTests.cpp
   LuaWindowMotionTests.cpp
   LuaSerializeTests.cpp
   LuaKeyframeTests.cpp
@@ -48,6 +49,7 @@ add_executable(scfa_lua_tests EXCLUDE_FROM_ALL
   ScrDebugHooksTests.cpp
   ScrMauiItemListTests.cpp
   LuaCrashDumpTests.cpp
+  LuaTailDispatchTests.cpp
   LuaLauncherUpdatesTests.cpp
   LuaLauncherWidgetsTests.cpp
   LuaCountryTipTests.cpp
@@ -122,11 +124,13 @@ add_executable(scfa_lua_tests EXCLUDE_FROM_ALL
   LuaLobbyMapTests.cpp
   LuaLauncherJoinModsTests.cpp
   LuaEscQuitTests.cpp
+  LuaFastBuiltinsTests.cpp
   LuaCampaignBriefingTests.cpp
   LuaCampaignTests.cpp
   LuaCoopHostTests.cpp
   LuaAiTargetTests.cpp
   LuaLanguageOptionTests.cpp
+  LuaAndroidLanguageTests.cpp
   LuaRegistryTests.cpp
   LuaRestrictionsTests.cpp
   LuaScriptReadOnceTests.cpp

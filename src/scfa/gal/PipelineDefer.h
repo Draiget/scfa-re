@@ -33,6 +33,12 @@ namespace scfa::gal
   inline bool gAsyncPipelines = true;
 
   /**
+   * `ren_PipelineHurry`: 1 (the default) makes the build of a pipeline that a draw lacks as urgent as the frame; 0
+   * leaves its thread in the class a new one has, which on macOS is below the simulation's (issue #1059).
+   */
+  inline bool gPipelineHurry = true;
+
+  /**
    * The background builds run one after the other: on a phone, whose driver may need the memory of several for one, and
    * where PipelineBuildWatch.h can then tell which one it was.
    */
@@ -47,6 +53,9 @@ namespace scfa::gal
   /** Draws that waited for their pipeline, in this frame so far and in the last one (render thread). */
   inline std::uint32_t gDeferredDraws = 0U;
   inline std::uint32_t gLastFrameDeferredDraws = 0U;
+
+  /** Counts the frames, for PipelineWaits.h (render thread). */
+  inline std::uint32_t gPipelineFrame = 0U;
 
   /** Whether the pipelines known from earlier games (PipelineList.h) are still being built ahead (render thread). */
   inline bool gPipelineListBuilding = false;
@@ -95,6 +104,7 @@ namespace scfa::gal
   inline void EndPipelineSettleFrame() noexcept
   {
     gLastFrameDeferredDraws = std::exchange(gDeferredDraws, 0U);
+    ++gPipelineFrame;
     gPipelineSettleSpentUs = 0;
     int left = gPipelineSettleFramesLeft.load(std::memory_order_relaxed);
     while (left > 0 && !gPipelineSettleFramesLeft.compare_exchange_weak(left, left - 1, std::memory_order_relaxed)) {}
@@ -194,7 +204,7 @@ namespace scfa::gal
     /// A draw misses the pipeline. Each frame that does, or waits for it, says so again.
     void Hurry()
     {
-      if (worker) {
+      if (worker && gPipelineHurry) {
         worker->Hurry();
       }
     }
@@ -220,9 +230,13 @@ namespace scfa::gal
       });
       return {std::move(result), std::move(worker)};
     }
-    auto result = std::async(std::launch::async, [build = std::move(build)]() mutable {
+    auto result = std::async(std::launch::async, [build = std::move(build), hurry = gPipelineHurry]() mutable {
 #if SCFA_PLATFORM_POSIX // Windows keeps the pipelines' threads and the simulation at the same priority
-      platform::posix::SetThreadWork(platform::posix::ThreadWork::Frame);
+      if (hurry) {
+        platform::posix::SetThreadWork(platform::posix::ThreadWork::Frame);
+      }
+#else
+      static_cast<void>(hurry);
 #endif
       return build();
     });

@@ -18,9 +18,10 @@ include("${CMAKE_CURRENT_LIST_DIR}/ScfaGlob.cmake")
 
 # Who gets an option: everything that is compiled or linked, third-party code too; the engine and its libraries (engine);
 # the engine's own sources (own); every source of this repository, also of the libraries and tools without the engine
-# (ours); a few of the engine's (the event tables of the window code, Microsoft's Effects 11, FFmpeg, the software x87); the
-# programs and libraries that the engine is linked into (programs); the program that compares the software x87 (x87-digest).
-set(SCFA_compile_FOR everything engine own ours event-tables effects11 ffmpeg x87)
+# (ours); a few of the engine's (the event tables of the window code, the Lua interpreter, Microsoft's Effects 11, FFmpeg,
+# the software x87); the programs and libraries that the engine is linked into (programs); the program that compares the
+# software x87 (x87-digest).
+set(SCFA_compile_FOR everything engine own ours event-tables interpreter effects11 ffmpeg x87)
 set(SCFA_link_FOR everything programs x87-digest)
 
 function(_scfa_settings_wrong what why)

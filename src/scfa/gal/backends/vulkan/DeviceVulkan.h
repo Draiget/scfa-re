@@ -50,6 +50,7 @@
 #include "scfa/gal/OutputContext.hpp"
 #include "scfa/gal/PipelineBuildWatch.h"
 #include "scfa/gal/PipelineDefer.h"
+#include "scfa/gal/PipelineWaits.h"
 #include "scfa/gal/PipelineList.h"
 #include "scfa/gal/backends/common/BackgroundWorker.h"
 #include "scfa/gal/backends/common/PipelineMemo.h"
@@ -826,5 +827,6 @@ namespace scfa::gal
     DWORD mLastDumpTick = 0;
     std::uint32_t mSkippedDraws = 0;
     bool mPipelineDeferred = false; // PipelineFor's last null was a deferral
+    PipelineWaits mPipelineWaits;   // ren_PipelineWaitLog
   };
 } // namespace scfa::gal

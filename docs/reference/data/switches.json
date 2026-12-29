@@ -119,7 +119,7 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "live (next collection)",
-   "text": "64-bit, with sim workers: a sim collection updates the marks of the last one instead of marking the heap again. Only objects written, created or let go since then are read again; for every other container the references it held are kept in lists beside the heap. The same objects are kept and freed, in the same order, and the same finalizers run. Takes about 220 MB more in a large game against AIs and about 110 MB in a full 12-player game, until the game ends or the switch goes off. The replay viewer's hidden keyframe process (`replay_PrepareKeyframes`) always runs with 1, as it doesn't get the game's console variables: a player's 0 changes only the game itself. In that large game the process peaks at about 1020 MB instead of 795 and is done 3.5 % sooner. What it keeps aims at no more than 1/32 of the computer's memory, at most 512 MB (8 GB: about 256 MB): before a collection its tables and the lists kept from the last one are counted against that, while it marks its lists alone, so both together can come to more for a while. A heap that needs more marks in full until it is a quarter smaller. A heap's first collection after a start or a load runs as with 0; the second, one after a table's `__mode` changed, and any that lacks room for its lists mark in full. 0: every collection marks in full"
+   "text": "64-bit, with sim workers: a sim collection updates the marks of the last one instead of marking the heap again. Only objects written, created or let go since then are read again; for every other container the references it held are kept in lists beside the heap. The same objects are kept and freed, in the same order, and the same finalizers run. Peaks at about 205 MB more in a large game against AIs and about 105 MB more in a full 12-player game, until the game ends or the switch goes off; what only a large collection needed, as those right after a game's load, goes back after 8 that need less than a quarter of it. The replay viewer's hidden keyframe process (`replay_PrepareKeyframes`) always runs with 1, as it doesn't get the game's console variables: a player's 0 changes only the game itself. In that large game the process peaks at about 1005 MB instead of 815 and is done 3.5 % sooner. What it keeps aims at no more than 1/32 of the computer's memory, at most 512 MB (8 GB: about 256 MB): before a collection its tables and the lists kept from the last one are counted against that, while it marks its lists alone, so both together can come to more for a while. A heap that needs more marks in full until it is a quarter smaller. A heap's first collection after a start or a load runs as with 0; the second, one after a table's `__mode` changed, and any that lacks room for its lists mark in full. 0: every collection marks in full"
   },
   {
    "names": [
@@ -216,6 +216,42 @@
    "startup": "`/con`",
    "applies": "live",
    "text": "Test mode for `lua_LeanInterpreter`: each Lua frame notes the instruction being run, and every call, the debug library's line, local and name readers compare the frame's saved program counter with it, logging `LEANPC mismatch` lines and `LEANPC checks=` counts; every `__index` answer `lua_LeanIndex` finds itself is compared with the full `luaV_index` call (`LEANIDX mismatch`, `LEANIDX checks=`). Set it from the start"
+  },
+  {
+   "names": [
+    "lua_FastBuiltins"
+   ],
+   "kind": "console variable",
+   "area": "Lua",
+   "section": "Switches",
+   "default": "x64, x86: 1; ARM64: 0",
+   "startup": "`/con`",
+   "applies": "live (next Lua call)",
+   "text": "With `lua_LeanInterpreter`: a call of the built-in `type`, `next`, `math.floor` or `math.abs` runs in the interpreter without a call frame. The same results, invocation counts and stack slots; an unusual argument, a call or return hook or a full stack takes the call. 0: calls them"
+  },
+  {
+   "names": [
+    "lua_InlineNext"
+   ],
+   "kind": "console variable",
+   "area": "Lua",
+   "section": "Switches",
+   "default": "x64, x86: 1; ARM64: 0",
+   "startup": "`/con`",
+   "applies": "live (next Lua call)",
+   "text": "With `lua_LeanInterpreter`: a `for ... in next` or `pairs` loop takes the next pair from the table in the interpreter instead of calling the C function `next`. The same order, keys and errors. 0: calls it"
+  },
+  {
+   "names": [
+    "lua_TailDispatch"
+   ],
+   "kind": "console variable",
+   "area": "Lua",
+   "section": "Switches",
+   "default": "x64: 1; ARM64: 0; x86: never used",
+   "startup": "`/con`",
+   "applies": "live (next Lua call)",
+   "text": "With `lua_LeanInterpreter`, in builds whose compiler has `musttail` and `preserve_none` (x64 and ARM64, not x86): each instruction's handler is a function of its own that jumps to the next one's, instead of a part of one large function. The same steps and results. `lua_LeanInterpreterCheck` turns it off"
   },
   {
    "names": [
@@ -1691,7 +1727,7 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "live",
-   "text": "64-bit: the per-tick decal walk visits only decals whose visibility can still change. A decal leaves the walk once its army flags hold every bit a visit could set and its shown/hidden state matches the focus army; all decals come back, in their order, when the alliances, the army list or the focus army change. The walk's output (decals shown, decals hidden) is the same, in the same order"
+   "text": "64-bit: the per-tick decal walk visits only decals whose visibility can still change. A decal leaves the walk once its shown/hidden state matches the focus army and either its army flags hold every bit a visit could set or (for a splat past its 10-tick grace window) no visit can set any more army bits; all decals come back, in their order, when the alliances, the army list or the focus army change. The walk's output (decals shown, decals hidden) is the same, in the same order"
   },
   {
    "names": [
@@ -3998,6 +4034,32 @@
   },
   {
    "names": [
+    "ren_PipelineHurry"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "when a build starts",
+   "text": "Vulkan on macOS, with `ren_AsyncPipelines`: the thread that builds a pipeline which a draw lacks asks for the class of the frame. Builds from the list of the last games that are under way are lifted to it when a draw lacks a pipeline or the loading screen waits for them. A new thread is below the simulation there, so on a fully busy processor what is drawn for the first time could come later. `0` leaves all of them below, to compare with `ren_PipelineWaitLog`; a load that waits for the list can take longer then. The other systems start these threads as urgent as the simulation, so it changes nothing there",
+   "group": "Renderer and graphics card"
+  },
+  {
+   "names": [
+    "ren_PipelineWaitLog"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "0",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "Direct3D 12 and Vulkan, with `ren_AsyncPipelines`: `1` writes a line to the log for each pipeline that kept a draw out of the picture: the time from the first frame that lacked it to the first that drew with it, how many there were so far, their average and the longest. A draw that nobody asked for during more than a second and 30 frames was out of view: that time isn't counted, and the line says how often it happened. Turned off and on again, it counts anew. To measure in a battle, start a replay with `/nopipelinecache`, `ren_PipelineList 0` and `wld_GraphicsWait 0`: otherwise most pipelines are there before the first step of the game. The longest waits come at the end of the load and hide the others in the average, so turn the log on once the game runs. The system or the driver may keep compiled shaders of its own, so play each setting several times, in turns, and leave out the first run",
+   "group": "Renderer and graphics card"
+  },
+  {
+   "names": [
     "ren_PipelineList"
    ],
    "kind": "console variable",
@@ -4071,7 +4133,7 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "live",
-   "text": "With `ren_Taa`: 1 the tone curve of `ren_Hdr` writes into the frame copy the anti-aliasing reads, and with `ren_Sharpen` or `ren_Grade` on the anti-aliasing's result goes back into that copy, where they read it, so the window's picture is never copied and is written once; 0 copies the window's picture before each pass. The picture is the same, but for the row or column of pixels at the edge of a view that does not fill the window, whose sharpening no longer reads the pixels beside the view",
+   "text": "1: with `ren_Taa` the tone curve of `ren_Hdr` writes into the frame copy the anti-aliasing reads, and with `ren_Sharpen` or `ren_Grade` on the anti-aliasing's result goes back into that copy, where they read it, so the window's picture is never copied and is written once. Without `ren_Taa` the same goes for FXAA (`ren_Fxaa` 1) with `ren_Sharpen` or `ren_Grade` on: its result goes into the copy and is read there. 0 copies the window's picture before each pass. The picture is the same, but for the row or column of pixels at the edge of a view that does not fill the window, whose sharpening no longer reads the pixels beside the view",
    "group": "Renderer and graphics card"
   },
   {
@@ -4120,10 +4182,10 @@
    "kind": "console variable",
    "area": "Graphics",
    "section": "Switches",
-   "default": "0",
+   "default": "-1",
    "startup": "`/con`",
    "applies": "live",
-   "text": "`ren_Atmosphere` without `ren_AtmosphereVolume`: 1 a sample of the half-size fog is kept in 12 bytes (light and opacity as 16-bit floats, the distance as a full one) and read once a tap when it is blended over the view; 0 keeps 32 bytes and reads each tap twice. The weights and the taps are the same; 16-bit light moves some pixels by one step of 255. On a TITAN RTX at 4K it saves 0.2 ms with the horizon in the picture and next to nothing elsewhere, on a GTX 1060 nothing",
+   "text": "`ren_Atmosphere` without `ren_AtmosphereVolume`: 1 a sample of the half-size fog is kept in 12 bytes (light and opacity as 16-bit floats, the distance as a full one) and read once a tap when it is blended over the view; 0 keeps 32 bytes and reads each tap twice. The weights and the taps are the same; 16-bit light moves the picture by up to an eighth of a step of 255 before it is rounded, so some pixels by one step. With `ren_AtmosphereQuads` the blend takes 0.56 ms in place of 0.70 at 3840x2160 with every effect on (TITAN RTX, Seton's Claw, 2026-12-29). -1: 1 where ray queries run (a card with ray tracing, and `ren_RayTracing` not off at the start), else 0; the rule rests on two cards. At 1920x1080 it takes 0.14 in place of 0.17 ms on a TITAN RTX, 0.38 in place of 0.31 on a GTX 1060 (Seton's Claw, 2026-12-29)",
    "group": "Sky, fog and weather"
   },
   {
@@ -4136,7 +4198,33 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "live",
-   "text": "`ren_Atmosphere`, with and without `ren_AtmosphereVolume`: the half-size fog is blurred over the view with sixteen samples a pixel, and the four pixels of a 2x2 block have the same sixteen. 1: each of the four reads four of them, weighs them for the whole block, and they trade their sums by screen derivatives, 9 reads a pixel in place of 33; the fog is the same but for the rounding of the sums. 0: every pixel reads all sixteen, as before. A view at an odd pixel and `ren_AtmospherePack 1` draw as with 0. On a TITAN RTX at 3840x2130 the blend goes from 1.0 to 0.65 ms",
+   "text": "`ren_Atmosphere`, with and without `ren_AtmosphereVolume`: the half-size fog is blurred over the view with sixteen samples a pixel, and the four pixels of a 2x2 block have the same sixteen. 1: each of the four reads four of them, weighs them for the whole block, and they trade their sums by screen derivatives, 9 reads a pixel in place of 33; the fog is the same but for the rounding of the sums. 0: every pixel reads all sixteen, as before. A view at an odd pixel draws as with 0. With `ren_AtmospherePack` a row of samples is added up for the block's two columns first and the rows then for its four pixels. On a TITAN RTX at 3840x2130 the blend goes from 1.0 to 0.65 ms",
+   "group": "Sky, fog and weather"
+  },
+  {
+   "names": [
+    "ren_AtmosphereSunTiles"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "`ren_Atmosphere` without `ren_AtmosphereVolume`: how high the hills' shade reaches is kept for cells of a few world units, and each of the 16 steps along the view read four of them. 1: the highest and the lowest of each 8x8 cells are kept too, and a step reads its four only where these leave open whether it is lit; 0 reads them at every step. The picture is the same, bit for bit",
+   "group": "Sky, fog and weather"
+  },
+  {
+   "names": [
+    "ren_AtmosphereSkipEmpty"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "`ren_Atmosphere` without `ren_AtmosphereVolume`: 1 draws nothing where the camera is so high that the fog lies past `ren_AtmosphereReach` and the haze has faded out (the far zooms); 0 works out the samples and blends them over the view, though all are empty. The picture is the same",
    "group": "Sky, fog and weather"
   },
   {
@@ -4601,6 +4689,19 @@
   },
   {
    "names": [
+    "ren_AoQuads"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "`ren_Ao`: the blur that puts the half-size occlusion on the frame reads 4x4 samples, the same for a block of 2x2 pixels. 1: each pixel of the block reads four of them and they trade their sums, 0 each reads all sixteen. The picture is the same; a view at an odd place takes the old way",
+   "group": "Ambient occlusion"
+  },
+  {
+   "names": [
     "ren_AoReadOnce"
    ],
    "kind": "console variable",
@@ -4677,6 +4778,18 @@
    "applies": "live",
    "text": "Camera distance where ambient occlusion starts to fade out, and where it is gone",
    "group": "Ambient occlusion"
+  },
+  {
+   "names": [
+    "/benchmark"
+   ],
+   "kind": "start-up flag",
+   "area": "Start-up flags and other switches",
+   "section": "Switches",
+   "default": "off",
+   "startup": "command line",
+   "applies": "the menus, once",
+   "text": "Runs the benchmark of Options > Video ([Benchmark](../playing/BENCHMARK.md)) as soon as the menus show, writes one `BENCHMARK: scene` line for each of its two battles to the log and closes the game"
   },
   {
    "names": [
@@ -4886,6 +4999,19 @@
    "startup": "`/con`",
    "applies": "live; the shader patch at the next map load",
    "text": "Direct3D 11, 12 and Vulkan: water that moves when things move in it. A GPU wave simulation (units under way leave wakes, shells and sinking hulls throw splashes, wind waves, shore waves, foam) bends the water normals and lifts a projected grid (one per water on maps with water bodies). Render only. 0 the shipped water. The other `ren_Water*` variables (`ren_WaterGrid`, `ren_WaterSimWake`, `ren_WaterSimBody`, `ren_WaterSimImpact`, `ren_WaterSwell`, ...) are listed in [WATER_SIMULATION.md](../graphics/WATER_SIMULATION.md)",
+   "group": "Water"
+  },
+  {
+   "names": [
+    "ren_WaterSimDryTiles"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "The wave simulation (`ren_WaterSim`): 1 leaves out the parts of its window that are land all over, which never change, and does not make the picture of the waves again while they are the same; 0 works through all of it. The water is the same; a map with water bodies is always simulated whole",
    "group": "Water"
   },
   {
@@ -5135,6 +5261,32 @@
    "startup": "`/con`",
    "applies": "live",
    "text": "Direct3D 11, 12 and Vulkan, with `ren_WaterDepthLook`: how much darker than the water around them units on the sea bed and submarines show where the water is too deep to see their colours, in percent, so they can be told from the bed at any depth. The bed's height comes from a texture made once a map (at most 1025 samples across, 4 MB); one read a pixel of water. 0 off",
+   "group": "Water"
+  },
+  {
+   "names": [
+    "ren_WaterSkipUnseen"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "A view in which no ground is lower than 8 units over the water (more on wide maps, 1 % of the distance to the map's far corner) draws neither the water nor its reflections. The picture is the same; the first 8 views of a map, a map with water bodies and the map editor always draw them. 0 draws them in every view",
+   "group": "Water"
+  },
+  {
+   "names": [
+    "ren_WaterUnitShapesSkip"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "With `ren_WaterUnitShapes`: the water looks for units under it only while a mesh in the view reaches below the water where it stands. Without one, each pixel of water saves up to five readings of the scene and the bed. 0 looks always",
    "group": "Water"
   },
   {
@@ -6030,6 +6182,19 @@
   },
   {
    "names": [
+    "ren_SkySimHorizonEvery"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "50",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "`ren_SkySim`: the colours of the horizon all round, which the distance haze of `ren_Atmosphere` takes, are worked out again every this many milliseconds of game time while clouds move over it, and at once when the light changes or the camera moves by a unit; without clouds they stay until the light changes. 0 works them out every frame",
+   "group": "Sky, fog and weather"
+  },
+  {
+   "names": [
     "ren_SkySimRows"
    ],
    "kind": "console variable",
@@ -6052,6 +6217,32 @@
    "startup": "`/con`",
    "applies": "live",
    "text": "`ren_Clouds`: the clouds are marched by a compute pass for one pixel in four (the centre of each 2×2 block, the ordered dither over the samples) and blended up with a soft 4×4 filter; 0 marches every pixel. SCMP_009 low view, Direct3D 12: the cloud pass 1.67 ms at full resolution against 0.61 ms at half (1080p), 0.99 ms at half at 4K",
+   "group": "Sky, fog and weather"
+  },
+  {
+   "names": [
+    "ren_CloudsQuads"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "With `ren_CloudsHalf`: the soft filter that blends the clouds up takes sixteen samples a pixel, and the four pixels of a 2x2 block have the same sixteen. 1: each of the four reads four of them, weighs them for the whole block, and they trade their sums by screen derivatives; the clouds are the same but for the rounding of the sums. 0: every pixel reads all sixteen. A view at an odd pixel draws as with 0. Direct3D 12 and Vulkan",
+   "group": "Sky, fog and weather"
+  },
+  {
+   "names": [
+    "ren_CloudsSkipEmpty"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "With `ren_Clouds` and `ren_CloudShadows`: leaves out the places where the noise can't make a cloud. Near the layer's bottom and top no noise is strong enough, which needs no read at all; elsewhere one read of the most noise in the cell tells, where the cloud takes eight. About half of the places along a view ray are left out, and part of those towards the sun. The same picture bit for bit. 0 works the cloud out at every place. Direct3D 12 and Vulkan",
    "group": "Sky, fog and weather"
   },
   {
@@ -7327,6 +7518,19 @@
   },
   {
    "names": [
+    "ren_FogClusterEps"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "0",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "With `ren_FogCover`: circles of vision that nearly cover each other are drawn as one, whose radius may grow by this many map units (at most 5 %). 0 keeps the exact edge of sight. At 1 the edge can lie up to a unit further out, and moves by that much from beat to beat where units stand on top of each other; nothing seen gets hidden. For very large stacked groups: with 1000 fighters the fog's own pass took 0.11-0.17 ms of the graphics card's time instead of 0.51-1.50 (TITAN RTX, 1080p)",
+   "group": "Renderer and graphics card"
+  },
+  {
+   "names": [
     "ren_CacheFogFootprint"
    ],
    "kind": "console variable",
@@ -7385,6 +7589,19 @@
    "startup": "`/con`",
    "applies": "first world particle (startup)",
    "text": "Particle and trail-segment render-buffer pools of 4096 and 400 buffers (FAF FA-Binary-Patches #165); 0 keeps the original 400 and 100, which run out in big fights and drop particles (\"Particle cap exceeded\") and trail segments",
+   "group": "Renderer and graphics card"
+  },
+  {
+   "names": [
+    "ren_TrailBatch"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "0",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "1: trails of one kind are gathered into one buffer and drawn together, up to 16,384 pieces a draw, instead of one draw for each buffer of up to 100. The order they are drawn in stays. With 1000 fighters in view a frame has 511 draws instead of 626 and the trails take about 0.1 ms less of the frame thread, but the frame as a whole was not measurably faster (TITAN RTX and GTX 1060, 1080p), so it is off. Switched on during a game, it starts for a kind of trail once those drawn before have faded",
    "group": "Renderer and graphics card"
   },
   {
@@ -9689,6 +9906,18 @@
   },
   {
    "names": [
+    "net_ServerPunch"
+   ],
+   "kind": "console variable",
+   "area": "Network",
+   "section": "Network transport",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "next hosted or joined game",
+   "text": "1: a server game hosted on a player's PC (\"On my PC\") can also be joined when no port is forwarded: its server and the joining game learn their outside addresses from two public STUN servers, the master server passes them on, and both send at once (hosting needs `net_StunCheck` 1 for it); 0: only the listed address is tried (#802, [CLIENT_SERVER.md](../servers/CLIENT_SERVER.md#meeting-through-both-routers))"
+  },
+  {
+   "names": [
     "net_StunCheck"
    ],
    "kind": "console variable",
@@ -11747,6 +11976,18 @@
    "startup": "",
    "applies": "",
    "text": "Take players over UDP. Each human player needs a token in `MatchTokens`. `a.b.c.d:port` takes IPv4 players on that address (`0.0.0.0` on all); `[ipv6]:port` takes IPv6 players on that address, and `[::]:port` takes both IPv4 and IPv6 players on every address (a dual-stack socket; IPv4 only on a system without IPv6). Listening on all addresses, the server answers each player from the address the player sent to, so a machine with several addresses works (Linux)"
+  },
+  {
+   "names": [
+    "--meeting-folder <dir>"
+   ],
+   "kind": "start-up flag",
+   "area": "Server program",
+   "section": "server",
+   "default": "off",
+   "startup": "",
+   "applies": "",
+   "text": "With `--listen`: the game that started this server leaves STUN servers and the addresses of joining players in this folder, and the server leaves the outside address of its port there; it sends to those players so that their datagrams get through the host's router (#802, [CLIENT_SERVER.md](../servers/CLIENT_SERVER.md#meeting-through-both-routers)). The game sets it for a game hosted on a player's PC"
   },
   {
    "names": [

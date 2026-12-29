@@ -27,6 +27,9 @@
 // front) traces only the rays that can meet something, `SCFA_AO_READ_ONCE` (`ren_AoReadOnce`) reads the depths around a
 // point once for its normal and its roughness.
 //
+// `SCFA_AO_QUADS` (`ren_AoQuads`) adds `AoCompositeInQuadsPS`, the composite with a quarter of the reads a pixel;
+// QuadShare.h's helpers go in front of it.
+//
 // Positions are rebuilt in world space from the camera's inverse view-projection.
 // The scene depth is the depth target bound when the dispatch runs
 // (`GpuBindings::readBoundDepth`), at t6; on Vulkan that is binding 10.
@@ -497,7 +500,9 @@ void AoCS(uint3 id : SV_DispatchThreadID)
     // Cleared depth is the sky; 0 is what a backend without a readable depth target returns.
     // After the distances: the sky's share and the foliage factor where GTAO's result went into the term (the
     // composite redoes it at each pixel's own GTAO value; y -1 where it did not).
-    AoTerms[count * 3 + index] = float2(0.0, -1.0);
+    if (ShadowParams.y > 0.0) {
+        AoTerms[count * 3 + index] = float2(0.0, -1.0);
+    }
     if (depth <= 0.0 || depth >= 1.0) {
         AoTerms[index] = float2(1.0, 1.0e9);
         return;
@@ -663,6 +668,27 @@ float GtaoShare(float stored, float sky, float porous)
     return 1.0 - (1.0 - g) * sky;
 }
 
+#ifndef SCFA_RAY_POINTS
+// GTAO at full size: the term of `nearest` holds its value at the sample's pixel; the pixel at `local` in the view takes
+// its own instead. What to multiply the blurred term with.
+float GtaoOwn(float2 local, int2 nearest)
+{
+    float own = 1.0;
+    [branch]
+    if (ShadowParams.y > 0.0) {
+        const int2 size = int2(BufferSize.xy);
+        const float2 handed = AoInput[size.x * size.y * 3 + nearest.y * size.x + nearest.x];
+        if (handed.y >= 0.0) {
+            const int2 at = int2((local + ViewRect.xy) / ShadowParams.z);
+            const int2 sampled = int2((float2(nearest * 2) + ViewRect.xy) / ShadowParams.z);
+            const float atSample = GtaoShare(GtaoResult.Load(int3(sampled, 0)).x, handed.x, handed.y);
+            own = GtaoShare(GtaoResult.Load(int3(at, 0)).x, handed.x, handed.y) / max(atSample, 0.05);
+        }
+    }
+    return own;
+}
+#endif
+
 float4 AoCompositeVS(uint vertexId : SV_VertexID) : SV_Position
 {
     const float2 corner = float2((vertexId << 1) & 2, vertexId & 2);
@@ -730,17 +756,64 @@ float4 AoCompositePS(float4 position : SV_Position) : SV_Target
             weight += w;
         }
     }
-    float occlusion = total / weight;
-    // GTAO at full size: the term holds its value at the sample's pixel; each pixel takes its own instead.
-    const float2 handed = AoInput[size.x * size.y * 3 + nearest.y * size.x + nearest.x];
-    if (ShadowParams.y > 0.0 && handed.y >= 0.0) {
-        const int2 own = int2((float2(local) + ViewRect.xy) / ShadowParams.z);
-        const int2 sampled = int2((float2(nearest * 2) + ViewRect.xy) / ShadowParams.z);
-        const float atSample = GtaoShare(GtaoResult.Load(int3(sampled, 0)).x, handed.x, handed.y);
-        occlusion *= GtaoShare(GtaoResult.Load(int3(own, 0)).x, handed.x, handed.y) / max(atSample, 0.05);
-    }
+    const float occlusion = total / weight * GtaoOwn(local, nearest);
     return float4(occlusion, occlusion, occlusion, 1.0);
 }
+
+#ifdef SCFA_AO_QUADS
+// AoCompositePS for a view at even pixels (QuadShare.h): the 4x4 terms are the same for a block of 2x2 pixels, so each
+// pixel reads four of them, weighs them for the whole block, and the block adds up.
+float4 AoCompositeInQuadsPS(float4 position : SV_Position) : SV_Target
+{
+    const int2 size = int2(BufferSize.xy);
+    const uint2 place = uint2(position.xy) & 1u;
+    const float2 turn = QuadTurn(place);
+    const int2 local = int2(position.xy) - int2(ViewRect.xy);
+    const int2 middle = local / 2;
+    const int2 nearest = min(middle, size - 1);
+    // The distances of the block's pixels, in QuadTotal's order.
+    const int distances = size.x * size.y + (nearest.y * size.x + nearest.x) * 2;
+    const float2 upper = AoInput[distances];
+    const float2 lower = AoInput[distances + 1];
+    const float4 rows = (place.y == 0) ? float4(upper, lower) : float4(lower, upper);
+    const float4 references = (place.x == 0) ? rows : rows.yxwz;
+    const float4 nearer = 1.0 / (references * 0.03 + 0.05);
+
+    // This pixel's two columns and two rows of the 4x4 terms, and what each counts at the block's two columns and two
+    // rows of pixels, this pixel's own first.
+    const int2 base = middle - 1 + int2(place) * 2;
+    const int2 across = clamp(base.x + int2(0, 1), 0, size.x - 1);
+    const int2 down = clamp(base.y + int2(0, 1), 0, size.y - 1);
+    const float2 here = float2(middle) + 0.5 * float2(place);
+    const float2 there = float2(middle) + 0.5 * float2(1u - place);
+    const float4 dx = float4(here.xx, there.xx) - float4(across, across);
+    const float4 dy = float4(here.yy, there.yy) - float4(down, down);
+    const float4 byColumn = exp(-0.5 * dx * dx);
+    const float4 byRow = exp(-0.5 * dy * dy);
+
+    float4 totals = 0.0;
+    float4 weights = 0.0;
+    [unroll]
+    for (uint y = 0; y < 2; ++y) {
+        [unroll]
+        for (uint x = 0; x < 2; ++x) {
+            const float2 term = AoInput[down[y] * size.x + across[x]];
+            const float4 beside = float2(byColumn[x], byColumn[x + 2]).xyxy * float2(byRow[y], byRow[y + 2]).xxyy;
+            const float4 w = beside * saturate(1.0 - abs(term.y - references) * nearer) + 1.0e-4;
+            totals += term.x * w;
+            weights += w;
+        }
+    }
+    float4 sums[4];
+    [unroll]
+    for (uint to = 0; to < 4; ++to) {
+        sums[to] = float4(totals[to], weights[to], 0.0, 0.0);
+    }
+    const float2 all = QuadTotal(sums, turn).xy;
+    const float occlusion = all.x / all.y * GtaoOwn(float2(local), nearest);
+    return float4(occlusion, occlusion, occlusion, 1.0);
+}
+#endif
 #endif
 )hlsl";
 } // namespace moho

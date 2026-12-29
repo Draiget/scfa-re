@@ -68,7 +68,7 @@ jobs:
           if [ -n "$RELEASE" ]; then
             python tools/docs/build.py release "$RELEASE" --sha "$RELEASE"
           elif [ "$EVENT" != pull_request ]; then
-            python tools/docs/build.py next
+            python tools/docs/build.py next --unanswered-ok
           fi
           git add --all -- docs
           if git diff --cached --quiet; then

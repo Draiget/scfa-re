@@ -49,6 +49,7 @@
 #include "moho/terrain/water/WaterMeshFeed.h"
 #include "moho/terrain/water/WaterOcean.h"
 #include "moho/terrain/water/WaterQuality.h"
+#include "moho/terrain/water/WaterInView.h"
 #include "moho/terrain/water/WaterReflections.h"
 #include "moho/terrain/water/WaterSimulation.h"
 #include "moho/terrain/water/Waterfall.h"
@@ -1370,6 +1371,11 @@ void moho::WRenViewport::D3DWindowOnDeviceRender()
     }
   }
 
+  const moho::CWldSession* const fogSession = moho::WLD_GetActiveSession();
+  if (moho::ren_FogOfWar && !moho::ren_FogOfWarHidden && fogSession != nullptr && fogSession->FocusArmy != -1) {
+    moho::PrepareFogOfWar(*fogSession);
+  }
+
   for (SWorldViewInfo& worldView : mWorldViews) {
     worldView.mView->Func1();
   }
@@ -1775,7 +1781,44 @@ void moho::WRenViewport::RenderWorldViewPostEffects(
     device->SetRenderTarget2(mHead, false, 0, 1.0f, 0);
     device->SetViewport(&viewPos, &viewSize, viewMinZ, viewMaxZ);
   }
-  if (moho::FxaaRenderer& fxaa = moho::FxaaRenderer::Get(); !temporal && fxaa.IsActive()) {
+  if (
+    moho::FxaaRenderer& fxaa = moho::FxaaRenderer::Get();
+    !temporal && !inFrameCopy && fxaa.IsActive() && fxaa.RendersWhole() && moho::PostRenderer::Get().TakesDirect()
+  ) {
+    // Added in our engine implementation (ren_OutputDirect): the smoothed picture goes straight into the frame copy,
+    // which sharpening and grading then read, so the head is copied for neither.
+    const scfa::gal::RenderProfileScope profile("Fxaa");
+    moho::math::Vector2i viewPos{};
+    moho::math::Vector2i viewSize{};
+    float viewMinZ = 0.0f;
+    float viewMaxZ = 1.0f;
+    device->GetView(&viewPos, &viewSize, &viewMinZ, &viewMaxZ);
+    std::shared_ptr<moho::ID3DRenderTarget> headTarget{};
+    device->GetWriterLock1(headTarget, mHead);
+    moho::ID3DRenderTarget::SurfaceHandle head{};
+    if (headTarget) {
+      (void)headTarget->GetSurface(head);
+    }
+    if (head) {
+      {
+        const moho::HeadTargetSwap copyInHead(device->mRenderTargetLocks[mHead], mPrimaryTargetLocks[mHead]);
+        device->SetRenderTarget2(mHead, false, 0, 1.0f, 0);
+        device->SetViewport(&viewPos, &viewSize, viewMinZ, viewMaxZ);
+        fxaa.RenderWhole(
+          *head,
+          device->GetHeadWidth(static_cast<unsigned int>(mHead)),
+          device->GetHeadHeight(static_cast<unsigned int>(mHead))
+        );
+      }
+      device->SetRenderTarget2(mHead, false, 0, 1.0f, 0);
+      device->SetViewport(&viewPos, &viewSize, viewMinZ, viewMaxZ);
+      direct = true;
+      directView[0] = viewPos.x;
+      directView[1] = viewPos.y;
+      directView[2] = viewSize.x;
+      directView[3] = viewSize.y;
+    }
+  } else if (!temporal && fxaa.IsActive()) {
     overHeadCopy("Fxaa", [&](scfa::gal::RenderTarget& copy, const int width, const int height) {
       fxaa.Render(copy, width, height);
     });
@@ -2062,6 +2105,12 @@ void moho::WRenViewport::RenderWorldView(
     const scfa::gal::RenderProfileScope profileLightMeshes("LightsMeshes"); // render profile: glowing meshes as lights
     moho::lights::FeedMeshes(static_cast<float>(moho::REN_GetGameTick()) + moho::REN_GetSimDeltaSeconds());
   }
+  {
+    const scfa::gal::RenderProfileScope profileUnderWater("UnderWaterMeshes"); // render profile: units under water
+    moho::water::NoteMeshesUnderWater(
+      *meshRenderer, {mMapImager.mMeshInstances.data(), mMapImager.mMeshInstances.size()}
+    );
+  }
   // FAF: the wave simulation of the water, before RenderWater reads it: the hulls and bodies of the batch push it first
   // once a frame, for the first world view of it (split screen and a second monitor draw more than one)
   if (moho::water::ClaimWaterFrame(*mCam)) {
@@ -2087,7 +2136,11 @@ void moho::WRenViewport::RenderWorldView(
     }
   }
 
-  {
+  // Added in our engine implementation (ren_WaterSkipUnseen): the reflections and the water are for a view that can
+  // show some of it.
+  const moho::IWldTerrainRes* const waterRes = moho::REN_GetTerrainRes();
+  const bool waterSeen = moho::water::WaterInView(*mCam, waterRes != nullptr ? waterRes->mMap : nullptr);
+  if (waterSeen) {
     const scfa::gal::RenderProfileScope profileReflections("Reflections");
     RenderReflections();
   }
@@ -2311,11 +2364,20 @@ void moho::WRenViewport::RenderWorldView(
 
   if (terrain != nullptr) {
     const scfa::gal::RenderProfileScope profileWater("Water");
-    RenderWaterMask(terrain);
-    RenderCopyForRefraction(false);
+    if (waterSeen) {
+      RenderWaterMask(terrain);
+      RenderCopyForRefraction(false);
+    }
     // Fog density tracks the camera zoom, it is not a constant.
     FogOn(worldView->mView->CameraGetZoom());
-    RenderWater(terrain);
+    if (waterSeen) {
+      RenderWater(terrain);
+    } else {
+      moho::CD3DDevice* const device = moho::D3D_GetDevice();
+      device->SetRenderTarget2(mHead, false, 0, 1.0f, 0);
+      SetViewportToLocalScreen();
+      device->SetColorWriteState(true, true);
+    }
   }
   // Added in our engine implementation (ren_Atmosphere): height fog lit by the sun over everything drawn so
   // far, water included, from the same depth (the water's surface is found from its height).

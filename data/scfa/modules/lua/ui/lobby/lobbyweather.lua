@@ -2,15 +2,39 @@
 -- ScfaDayMinutes; docs/playing/LOBBY_WEATHER.md): what the options mean in words, and the page where the host picks
 -- them. The engine reads the same options from the launch (src/moho/render/environment/LobbyEnvironment.h).
 
--- What a chip says: short, as the page's own words say the rest.
-Weathers = { { 'own', "Each player's own" }, { 'clear', 'No weather' }, { 'rain', 'Rain' }, { 'snow', 'Snow' },
-    { 'storm', 'Thunderstorm' }, { 'changing', 'Changing' }, { 'map', "The map's own" } }
-Mixes = { { 'changing_rain', 'Clear + rain' }, { 'changing_storm', 'Clear + storms' }, { 'changing_snow', 'Clear + snow' },
-    { 'changing', 'Clear, rain, storms' }, { 'changing_all', 'Everything' } }
-WeatherMinutes = { { '2', '2 min' }, { '5', '5 min' }, { '10', '10 min' }, { '15', '15 min' }, { '20', '20 min' } }
-Times = { { 'own', "Each player's own" }, { 'morning', 'Morning' }, { 'noon', 'Noon' }, { 'evening', 'Evening' },
-    { 'night', 'Night' }, { 'cycle', 'Day and night' }, { 'map', "The map's own" } }
-DayMinutes = { { '10', '10 min' }, { '20', '20 min' }, { '30', '30 min' }, { '60', '60 min' } }
+local langMod
+local function Lang()
+    if langMod == nil then
+        local ok, m = pcall(import, '/scfa/modules/lua/ui/launcher/lang.lua')
+        langMod = ok and type(m) == 'table' and type(m.T) == 'function' and m or false
+    end
+    return langMod or nil
+end
+local function T(text, ...)
+    local m = Lang()
+    if m then return m.T(text, unpack(arg)) end
+    return arg.n > 0 and string.format(text, unpack(arg)) or text
+end
+local function Minutes(count)
+    local m = Lang()
+    if m and type(m.N) == 'function' then return m.N(tonumber(count), '%d minute', '%d minutes') end
+    return count .. ' minutes'
+end
+local function Mark(text) return text end -- looked up where it shows, by T
+
+-- What a chip says, by the option's key: short, as the page's own words say the rest. One without words is a number of
+-- minutes.
+Weathers = { { 'own', Mark("Each player's own") }, { 'clear', Mark('No weather') },
+    { 'rain', Mark('Rain') }, { 'snow', Mark('Snow') }, { 'storm', Mark('Thunderstorm') },
+    { 'changing', Mark('Changing') }, { 'map', Mark("The map's own") } }
+Mixes = { { 'changing_rain', Mark('Clear + rain') }, { 'changing_storm', Mark('Clear + storms') },
+    { 'changing_snow', Mark('Clear + snow') }, { 'changing', Mark('Clear, rain, storms') },
+    { 'changing_all', Mark('Everything') } }
+WeatherMinutes = { { '2' }, { '5' }, { '10' }, { '15' }, { '20' } }
+Times = { { 'own', Mark("Each player's own") }, { 'morning', Mark('Morning') }, { 'noon', Mark('Noon') },
+    { 'evening', Mark('Evening') }, { 'night', Mark('Night') }, { 'cycle', Mark('Day and night') },
+    { 'map', Mark("The map's own") } }
+DayMinutes = { { '10' }, { '20' }, { '30' }, { '60' } }
 
 local function Has(list, key)
     for _, entry in list do
@@ -50,54 +74,57 @@ function Idle(key, options)
 end
 
 -- Few letters: the room has a line of about 23 for both.
-local weatherWords = { clear = 'Clear sky', rain = 'Rain', snow = 'Snow', storm = 'Thunderstorm',
-    changing_rain = 'Rain spells', changing_storm = 'Storm spells', changing_snow = 'Snow spells',
-    changing = 'Rain + storms', changing_all = 'All weather', map = 'Map weather' }
-local timeWords = { morning = 'morning', noon = 'noon', evening = 'evening', night = 'night', cycle = 'day/night',
-    map = 'map time' }
+local weatherWords = { clear = Mark('Clear sky'), rain = Mark('Rain'), snow = Mark('Snow'),
+    storm = Mark('Thunderstorm'), changing_rain = Mark('Rain spells'), changing_storm = Mark('Storm spells'),
+    changing_snow = Mark('Snow spells'), changing = Mark('Rain + storms'), changing_all = Mark('All weather'),
+    map = Mark('Map weather') }
+local timeWords = { morning = Mark('morning'), noon = Mark('noon'), evening = Mark('evening'),
+    night = Mark('night'), cycle = Mark('day/night'), map = Mark('map time') }
 
 --- One line for the room: "Thunderstorm, night"; each part only when the host set it. With nothing set it says what a
 --- click does to the host, whose choice it is.
 function Short(options, host)
     local choice = Choice(options)
     local weather, time = weatherWords[choice.weather], timeWords[choice.time]
+    weather, time = weather and T(weather), time and T(time)
     if weather and time then
         return weather .. ', ' .. time
     end
-    return weather or time and 'Time: ' .. time or host and 'Set weather and time' or "Players' own weather"
+    return weather or time and T('Time: %s', time) or host and T('Set weather and time') or T("Players' own weather")
 end
 
 local weatherSentences = {
-    own = "Everyone sees the weather of their own video options.",
-    clear = 'The sky stays clear all game.',
-    rain = 'It rains all game.',
-    snow = 'It snows all game, and the ground turns white in the first minute.',
-    storm = 'Heavy rain and lightning all game. Lightning never hurts a unit.',
-    map = "The map's author chose the weather. A map without any has a clear sky.",
+    own = Mark("Everyone sees the weather of their own video options."),
+    clear = Mark('The sky stays clear all game.'),
+    rain = Mark('It rains all game.'),
+    snow = Mark('It snows all game, and the ground turns white in the first minute.'),
+    storm = Mark('Heavy rain and lightning all game. Lightning never hurts a unit.'),
+    map = Mark("The map's author chose the weather. A map without any has a clear sky."),
 }
 local mixSentences = {
-    changing = 'The sky starts clear. Rain, thunderstorms and clear sky then take turns, a new one every %s minutes.',
-    changing_rain = 'The sky starts clear. Rain and clear sky then take turns, every %s minutes.',
-    changing_storm = 'The sky starts clear. Thunderstorms and clear sky then take turns, every %s minutes.',
-    changing_snow = 'The sky starts clear. Snow and clear sky then take turns, every %s minutes.',
-    changing_all = 'The sky starts clear. Rain, snow, thunderstorms and clear sky then take turns, a new one every %s minutes.',
+    changing = Mark('The sky starts clear. Rain, thunderstorms and clear sky then take turns, a new one every %s.'),
+    changing_rain = Mark('The sky starts clear. Rain and clear sky then take turns, every %s.'),
+    changing_storm = Mark('The sky starts clear. Thunderstorms and clear sky then take turns, every %s.'),
+    changing_snow = Mark('The sky starts clear. Snow and clear sky then take turns, every %s.'),
+    changing_all =
+        Mark('The sky starts clear. Rain, snow, thunderstorms and clear sky then take turns, a new one every %s.'),
 }
 local timeSentences = {
-    own = "The light is that of each player's own video options.",
-    morning = 'The sun stands low in the morning all game.',
-    noon = "The map's own sun shines all game.",
-    evening = 'The sun is setting all game.',
-    night = 'It is night all game, with moonlight that keeps units easy to see.',
-    map = "The map's author chose the hours. A map without any keeps its own sun.",
+    own = Mark("The light is that of each player's own video options."),
+    morning = Mark('The sun stands low in the morning all game.'),
+    noon = Mark("The map's own sun shines all game."),
+    evening = Mark('The sun is setting all game.'),
+    night = Mark('It is night all game, with moonlight that keeps units easy to see.'),
+    map = Mark("The map's author chose the hours. A map without any keeps its own sun."),
 }
 
 --- What the game will look like, in plain sentences.
 function Describe(options)
     local choice = Choice(options)
-    local weather = choice.changing and string.format(mixSentences[choice.weather], choice.weatherMinutes) or
-        weatherSentences[choice.weather]
-    local time = choice.cycle and string.format('The game starts in the morning, and a day and night last %s minutes.',
-        choice.dayMinutes) or timeSentences[choice.time]
+    local weather = choice.changing and T(mixSentences[choice.weather], Minutes(choice.weatherMinutes)) or
+        T(weatherSentences[choice.weather])
+    local time = choice.cycle and T('The game starts in the morning, and a day and night last %s.',
+        Minutes(choice.dayMinutes)) or T(timeSentences[choice.time])
     return weather .. ' ' .. time
 end
 
@@ -113,11 +140,12 @@ function Open(view)
     local low = Theme.Low()
     local cover = Widgets.Modal(view.root, 860, low and 400 or 460)
     local panel = cover.panel
-    local head = Theme.Title(panel, 'Weather and time', low and 16 or 20, C.text)
+    local head = Theme.Title(panel, T('Weather and time'), low and 16 or 20, C.text)
     LayoutHelpers.AtLeftTopIn(head, panel, 28, low and 14 or 24)
     cover.close = Theme.Button(panel, '', function() cover:Destroy() end, 'secondary', { icon = 'close', width = 40 })
     LayoutHelpers.AtRightTopIn(cover.close, panel, 24, low and 8 or 18)
-    local note = Theme.Text(panel, host and 'Everyone in the game sees what you pick' or 'The host sets this', 13, C.subtle)
+    local note = Theme.Text(panel, host and T('Everyone in the game sees what you pick') or T('The host sets this'), 13,
+        C.subtle)
     note.Left:Set(function() return head.Right() + Scale(20) end)
     note.Bottom:Set(function() return head.Bottom() - Scale(2) end)
 
@@ -129,7 +157,11 @@ function Open(view)
         local row = { shown = shown, chosen = chosen }
         local over = above
         local label = Theme.Text(panel, caption, 13, inner and C.muted or C.text, not inner)
-        local chips = Widgets.Chips(panel, entries, function(key)
+        local named = {}
+        for i, entry in entries do
+            named[i] = { entry[1], entry[2] and T(entry[2]) or T('%d min', tonumber(entry[1])) }
+        end
+        local chips = Widgets.Chips(panel, named, function(key)
             if host then
                 pick(key)
             end
@@ -159,7 +191,7 @@ function Open(view)
     end
 
     local function Always() return true end
-    Row('weather', 'Weather', Weathers, false, Always,
+    Row('weather', T('Weather'), Weathers, false, Always,
         function(choice) return choice.changing and 'changing' or choice.weather end,
         function(key)
             -- Changing keeps the turns picked already, and starts with rain and storms.
@@ -167,13 +199,13 @@ function Open(view)
                 api.SetOption('ScfaWeather', key)
             end
         end)
-    Row('mix', 'Takes turns', Mixes, true, function(choice) return choice.changing end,
+    Row('mix', T('Takes turns'), Mixes, true, function(choice) return choice.changing end,
         function(choice) return choice.weather end, function(key) api.SetOption('ScfaWeather', key) end)
-    Row('weatherMinutes', 'Changes every', WeatherMinutes, true, function(choice) return choice.changing end,
+    Row('weatherMinutes', T('Changes every'), WeatherMinutes, true, function(choice) return choice.changing end,
         function(choice) return choice.weatherMinutes end, function(key) api.SetOption('ScfaWeatherMinutes', key) end)
-    Row('time', 'Time of day', Times, false, Always, function(choice) return choice.time end,
+    Row('time', T('Time of day'), Times, false, Always, function(choice) return choice.time end,
         function(key) api.SetOption('ScfaTimeOfDay', key) end)
-    Row('dayMinutes', 'Day and night take', DayMinutes, true, function(choice) return choice.cycle end,
+    Row('dayMinutes', T('Day and night take'), DayMinutes, true, function(choice) return choice.cycle end,
         function(choice) return choice.dayMinutes end, function(key) api.SetOption('ScfaDayMinutes', key) end)
 
     -- What it comes to, and who won't see it, at the bottom.
@@ -197,7 +229,7 @@ function Open(view)
         local names = choice.set and api.PlayersWithoutWeather and api.PlayersWithoutWeather() or {}
         local text = Describe(options)
         local without = table.getn(names) > 0 and
-            ("These players' games can't show it, and they play on as always: " .. table.concat(names, ', ')) or ''
+            T("These players' games can't show it, and they play on as always: %s", table.concat(names, ', ')) or ''
         local state = text .. without
         for _, row in rows do
             state = state .. '/' .. tostring(row.chosen(choice))
@@ -211,8 +243,8 @@ function Open(view)
             row.chips:Set(row.chosen(choice))
         end
         words:SetText(text)
-        small:SetText('It is only a look: sight, speed and damage stay the same. A player can keep their own in Options > '
-            .. 'Video.')
+        small:SetText(T('It is only a look: sight, speed and damage stay the same. A player can keep their own in ' ..
+            'Options > Video.'))
         missing:SetText(without)
     end
     -- Another player's screen follows the host's picks.

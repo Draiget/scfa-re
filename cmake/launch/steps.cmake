@@ -859,7 +859,7 @@ set(_SCFA_TEST_END "[/\\\\]scfa_test_end([.]exe)?")
 function(_scfa_programs_of_tests out folder)
   set(all "")
   if(EXISTS "${folder}/CTestTestfile.cmake")
-    file(STRINGS "${folder}/CTestTestfile.cmake" lines REGEX "^(add_test|subdirs)\\(")
+    file(STRINGS "${folder}/CTestTestfile.cmake" lines ENCODING UTF-8 REGEX "^(add_test|subdirs)\\(")
     foreach(line IN LISTS lines)
       string(REGEX REPLACE "\"[^\"]*${_SCFA_TEST_END}\" +" "" line "${line}")
       if(line MATCHES "^add_test\\((\\[=*\\[|\")?([^]\" ]+)(\\]=*\\]|\")? +\"([^\"]+)\"") # [=[name]=], "name" or name

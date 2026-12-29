@@ -65,6 +65,7 @@ include(ScfaApplySettings)
 include(ScfaCompilerCache) # after them: it lets the compiler open the profile that they chose
 include(ScfaCodegen)
 include(ScfaMemoryFunctions)
+include(ScfaHandlerSizes)
 # Not for Android, which counts as Linux here: its NDK brings a library of its own, for the phone's processor, and nobody
 # has stripped that one.
 if(SCFA_PLATFORM_LINUX AND NOT SCFA_PLATFORM_ANDROID)
@@ -119,7 +120,8 @@ add_executable(scfa_netchannel_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tes
   "${PROJECT_SOURCE_DIR}/tests/remote/net/StreamCompressionTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/remote/net/CarryTunnelTests.cpp")
 target_link_libraries(scfa_netchannel_tests PRIVATE scfa_netchannel scfa_monocypher gtest_main)
-add_executable(scfa_gamelink_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/remote/net/GameLinkTests.cpp")
+add_executable(scfa_gamelink_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/remote/net/GameLinkTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/remote/net/MeetingTests.cpp")
 target_link_libraries(scfa_gamelink_tests PRIVATE scfa_netchannel scfa_monocypher gtest_main)
 add_test(NAME remote_netchannel COMMAND scfa_netchannel_tests)
 add_test(NAME remote_gamelink COMMAND scfa_gamelink_tests)
@@ -302,6 +304,10 @@ endif()
 
 scfa_options_for(_scfa_sim_options compile own ours)
 target_compile_options(scfa_sim_settings INTERFACE ${_scfa_sim_options})
+scfa_options_for(_scfa_options compile interpreter)
+foreach(_src IN LISTS SCFA_INTERPRETER_SOURCES)
+  set_property(SOURCE "${PROJECT_SOURCE_DIR}/src/${_src}" APPEND PROPERTY COMPILE_OPTIONS ${_scfa_options})
+endforeach()
 target_compile_definitions(scfa_sim_settings INTERFACE $<$<BOOL:${SCFA_PLATFORM_MACOS}>:SCFA_NATIVE_DIALECT=1>)
 
 include(ScfaPrecompiledHeaders)
@@ -349,6 +355,11 @@ if(TARGET scfa_mbedtls OR EXISTS "${SCFA_DEPENDENCIES_DIR}/mbedtls/library/ssl_t
   target_include_directories(scfa_online_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
   target_compile_definitions(scfa_online_tests PRIVATE "SCFA_SAMPLES_DIR=\"${PROJECT_SOURCE_DIR}/tests/samples\"")
   target_link_libraries(scfa_online_tests PRIVATE scfa_online scfa_update scfa_mbedtls gtest_main scfa_zlib scfa_zstd)
+  # A hosted game, its server and a joining game without the engine, for tools/meeting-test/run.sh (issue #802).
+  add_executable(scfa_meeting_test EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tools/meeting-test/MeetMain.cpp")
+  target_include_directories(scfa_meeting_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+  target_link_libraries(scfa_meeting_test PRIVATE scfa_online scfa_netchannel)
+  add_dependencies(scfa_online_tests scfa_meeting_test) # so the Linux job sees when it no longer builds
   # The Steam client's library and overlay, as stand-ins the Steam status loads (issue #560, SteamLinkTests.cpp).
   add_library(scfa_fake_steamclient MODULE EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/online/FakeSteamClient.cpp")
   add_library(scfa_fake_steamoverlay MODULE EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/online/FakeSteamOverlay.cpp")
@@ -453,6 +464,7 @@ target_link_libraries(headless PRIVATE scfa_netchannel scfa_monocypher)
 target_link_libraries(headless PRIVATE scfa_sim)
 scfa_check_start_order(headless)
 scfa_check_memory_functions(headless)
+scfa_check_handler_sizes(headless)
 target_compile_definitions(headless PRIVATE SCFA_SERVER_MODE=1)
 scfa_check_nan_sign(headless)
 # Issue #529: headless as one player of a live lockstep game (`--live-match`, src/headless/LiveLockstep.cpp) links
@@ -529,6 +541,7 @@ target_link_libraries(server PRIVATE scfa_sim scfa_netchannel scfa_monocypher)
 scfa_check_nan_sign(server)
 scfa_check_start_order(server)
 scfa_check_memory_functions(server)
+scfa_check_handler_sizes(server)
 target_compile_definitions(server PRIVATE SCFA_SERVER_MODE=1)
 
 add_executable(scfa_server_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/server/SpeedWatchTests.cpp"
@@ -943,7 +956,9 @@ set_tests_properties(path_reached_nodes PROPERTIES TIMEOUT 300 LABELS "Sim")
 # Same-walk retries for attached entities: a parked parent ends the child's retries at once (issue #672). Sleeping
 # tasks, and what wakes an idle steering (sim_SteeringSleep).
 add_executable(scfa_task_stage_tests EXCLUDE_FROM_ALL
+  "${PROJECT_SOURCE_DIR}/tests/sim/EffectStepsTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/sim/EndedOrderTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/sim/ShieldDamageTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/sim/SteeringSleepTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/sim/TaskStageTests.cpp"
 )
@@ -1107,6 +1122,10 @@ _scfa_linux_portable_test(scfa_light_layer_tests light_layer tests/render/LightL
 # world (ren_HdrUiRect); the passes' shaders run on Windows.
 _scfa_linux_portable_test(scfa_frame_chain_tests frame_chain tests/render/SkyRowsTests.cpp
   tests/render/ScreenCoverTests.cpp)
+# The kept heights of the sea bed and which units reach under water (ren_WaterUnitShapes); the water's shaders run on
+# Windows.
+_scfa_linux_portable_test(scfa_water_shapes_tests water_shapes tests/water/BedHeightsTests.cpp
+  tests/water/UnderWaterTests.cpp)
 # The circles of vision the fog of war leaves out (ren_FogCover).
 _scfa_linux_portable_test(scfa_vision_cover_tests vision_cover tests/render/VisionCoverTests.cpp)
 # The /NUMA node search with the CPU counts large Linux hosts report (issue #639).

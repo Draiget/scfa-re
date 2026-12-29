@@ -78,6 +78,17 @@ scfa_setting(profile-quiet compile "code that changed since the recording is no 
   MACOS -Wno-profile-instr-unprofiled -Wno-profile-instr-out-of-date -Wno-backend-plugin
   ANDROID -Wno-profile-instr-unprofiled -Wno-profile-instr-out-of-date -Wno-backend-plugin)
 
+# An instruction of the Lua interpreter ends in a jump to the next one's function through a table (lua_TailDispatch). The
+# profile says which of them follow, and the compiler compared each target with those first and copied them in, one into
+# the other: a multiplication took 3,836 instructions in place of 35, and a game with AIs 1 % more in all. Without that
+# part of the profile, which only this file goes without, the same game takes 4 % fewer than with one large function.
+set(SCFA_INTERPRETER_SOURCES lua/LuaObject.cpp) # below src
+scfa_setting(interpreter-jumps compile "an instruction of the Lua interpreter jumps to the next without guessing it"
+  FOR interpreter WHEN PROFILE
+  X64 -mllvm=-disable-vp
+  ARM64 "-- the interpreter is one large function there (src/lua/LuaObjectBaseLib.inl)"
+  X86 "-- the interpreter is one large function there (src/lua/LuaExecuteTail.inl)")
+
 scfa_setting(cold-code compile "code that no recorded game ran stands apart from the hot code" FOR everything WHEN PROFILE
   WINDOWS "-- the compiler does it for ELF programs only (https://clang.llvm.org/docs/ClangCommandLineReference.html#cmdoption-clang-fsplit-machine-functions)"
   LINUX -fsplit-machine-functions

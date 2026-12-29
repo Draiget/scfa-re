@@ -67,6 +67,7 @@
 #include "online/FafUid.h"
 #include "online/GameLink.h"
 #include "online/HostedGame.h"
+#include "online/SeatMeeting.h"
 #include "online/LaunchArgs.h"
 #include "online/LauncherHandoff.h"
 #include "online/MasterRooms.h"
@@ -476,8 +477,53 @@ namespace
     "from a forwarded port; 0: not asked, the master server fills in the address. Read when hosting starts.",
     &net_StunCheck
   );
+  bool net_ServerPunch = true;
+  moho::TConVar<bool> gTConVar_net_ServerPunch(
+    "net_ServerPunch",
+    "1 (default): a server game a player hosts on their computer is also reached when no port is forwarded: the "
+    "host's server and the joining game learn their outside addresses from two public STUN servers (Google's and "
+    "Cloudflare's), the master server passes them on, and both send at once; 0: only the listed address is tried. "
+    "Hosting needs net_StunCheck 1 for it. Read when hosting or joining starts.",
+    &net_ServerPunch
+  );
   constexpr const char* kStunServers[] = {"stun.l.google.com:19302", "stun.cloudflare.com:3478"};
   std::chrono::steady_clock::time_point gHostedJoinSince;
+
+  /**
+   * Issue #802: the meeting with the server of a player's game this one is joining. Its thread calls the control
+   * service, so it goes before that one does (`DropSeatMeeting`).
+   */
+  // Stopped before the end by `ONLINE_Shutdown`.
+  std::unique_ptr<scfa::online::SeatMeeting> gSeatMeeting;
+  std::string gSeatMeetingSaid; // the last line about it in the log
+
+  void DropSeatMeeting()
+  {
+    gSeatMeeting.reset();
+    gSeatMeetingSaid.clear();
+  }
+
+  /** What a join that fails can be judged by: where this game is seen from outside and where the host is asked for. */
+  void LogSeatMeeting(
+    const std::size_t stunServers,
+    const std::vector<scfa::remote::net::SEndpoint>& outside,
+    const std::vector<scfa::remote::net::SEndpoint>& host
+  )
+  {
+    const auto list = [](const std::vector<scfa::remote::net::SEndpoint>& addresses) {
+      std::string text;
+      for (const auto& at : addresses) {
+        text += (text.empty() ? "" : ", ") + at.Text();
+      }
+      return text.empty() ? std::string("not known yet") : text;
+    };
+    std::string line = "server game: seen from outside at " + list(outside) + " (" + std::to_string(stunServers) +
+      " STUN addresses asked); the host's other addresses: " + list(host);
+    if (line != gSeatMeetingSaid) {
+      LogLine(line.c_str());
+      gSeatMeetingSaid = std::move(line);
+    }
+  }
 
   /**
    * Takes the hosted game off the list and ends its server. Before its control service goes (sign-out, the end of
@@ -876,6 +922,7 @@ namespace
       }
 #if SCFA_SERVER_MODE
       StopHostedGame();
+      DropSeatMeeting();
 #endif
       if (gServerRequest) {
         gServerRequest->stop = true;
@@ -3525,11 +3572,28 @@ namespace
         return std::unexpected(std::string("that game has started"));
       }
       // One request to the master; its own time limit bounds the wait (the launcher shows "joining" meanwhile).
-      auto join = control->ClaimSeat(id, code);
-      if (!join) {
-        return std::unexpected(join.error());
+      auto seat = control->ClaimSeat(id, code);
+      if (!seat) {
+        return std::unexpected(seat.error());
       }
-      return BeginServerJoin(s, key, *join);
+      auto begun = BeginServerJoin(s, key, seat->join);
+      DropSeatMeeting(); // an earlier join's
+      if (begun && net_ServerPunch) {
+        gSeatMeeting = scfa::online::SeatMeeting::Start(
+          {std::begin(kStunServers), std::end(kStunServers)},
+          seat->punch,
+          [raw = control,
+           id,
+           code](const std::vector<std::string>& outside) -> std::expected<std::vector<std::string>, std::string> {
+          auto again = raw->ClaimSeat(id, code, outside);
+          if (!again) {
+            return std::unexpected(again.error());
+          }
+          return std::move(again->punch);
+        }
+        );
+      }
+      return begun;
     }
     const ServerRoom* found = nullptr;
     ControlServiceClient* foundControl = nullptr;
@@ -3650,12 +3714,26 @@ namespace
   )
   {
 #if SCFA_SERVER_MODE
+    if (gSeatMeeting && (!s.serverGame || s.match != MatchState::Preparing)) {
+      gSeatMeeting->Finish(); // the join was given up
+    }
     if (!s.serverGame) {
       return;
     }
     if (s.match == MatchState::Preparing) {
+      if (gSeatMeeting) {
+        const auto stun = gSeatMeeting->StunServers();
+        const auto host = gSeatMeeting->Host();
+        const auto outside = scfa::remote::MeetServerSession(stun, host);
+        gSeatMeeting->SetOutside(outside);
+        LogSeatMeeting(stun.size(), outside, host);
+      }
       std::string error;
-      switch (scfa::remote::PollServerSession(&StartLauncherServerLobby, error)) {
+      const auto started = scfa::remote::PollServerSession(&StartLauncherServerLobby, error);
+      if (gSeatMeeting && started != scfa::remote::EServerSessionStart::NotRequested) {
+        gSeatMeeting->Finish(); // met, or not
+      }
+      switch (started) {
       case scfa::remote::EServerSessionStart::NotRequested:
         return;
       case scfa::remote::EServerSessionStart::Started:
@@ -4224,6 +4302,40 @@ namespace
     return 2;
   }
 
+#if SCFA_SERVER_MODE
+  /** Where the server program of a game this player hosts belongs: beside the game's own. */
+  [[nodiscard]] std::expected<std::string, std::string> ServerProgramPath()
+  {
+    const auto program = platform::process::CurrentProgram();
+    if (!program) {
+      return std::unexpected(program.error());
+    }
+    return moho::PathToUtf8(moho::PathFromUtf8(*program).parent_path() / kServerProgram);
+  }
+#endif
+
+  /**
+   * ok, why = FafOnline_CanHostServerGame(): whether this game can start a server here at all: it was built with server
+   * mode, the server program is beside it, and the system lets a game start programs.
+   */
+  int CanHostServerGameBody(
+    lua_State* const L
+  )
+  {
+#if SCFA_SERVER_MODE
+    const auto program = ServerProgramPath();
+    std::string why = program ? scfa::online::WhyNoServer(*program) : program.error();
+    if (!why.empty()) {
+      PushResult(L, std::unexpected(std::move(why)));
+      return 2;
+    }
+    PushResult(L, {});
+#else
+    PushResult(L, std::unexpected(std::string("no server mode")));
+#endif
+    return 2;
+  }
+
   /**
    * ok, why = FafOnline_HostServerGame{name, map, scenario, seats, code, port}: starts the server program beside the
    * game with a game this player hosts (seat 1, a host's powers in the lobby).
@@ -4272,12 +4384,12 @@ namespace
     }
     spec.hostUid = std::atoi(s.me.id.c_str());
     spec.hostName = s.me.login;
-    const auto program = platform::process::CurrentProgram();
+    const auto program = ServerProgramPath();
     if (!program) {
       PushResult(L, std::unexpected(program.error()));
       return 2;
     }
-    spec.serverProgram = moho::PathToUtf8(moho::PathFromUtf8(*program).parent_path() / kServerProgram);
+    spec.serverProgram = *program;
     if (!s.realInit.empty()) {
       spec.engineArgs = {"/init", s.realInit};
     }
@@ -4293,6 +4405,7 @@ namespace
     if (net_StunCheck) {
       spec.stunServers.assign(std::begin(kStunServers), std::end(kStunServers));
     }
+    spec.meeting = net_ServerPunch;
     spec.log = [](const char* const line) {
       LogLine((std::string("hosted game: ") + line).c_str());
     };
@@ -4343,11 +4456,12 @@ namespace
     lua_newtable(L);
     SetBool(L, "running", gHostedGame->Running());
     SetField(L, "status", gHostedGame->Status());
-    // Issue #802: whether other players can reach the server ("open", "closed", "behind" or "unknown") and why.
+    // Issue #802: whether other players can reach the server ("open", "through", "closed", "behind" or "unknown") and
+    // why.
     const scfa::online::SHostReach reach = gHostedGame->Reach();
-    static constexpr const char* kReach[] = {"unknown", "open", "closed", "behind"};
+    static constexpr const char* kReach[] = {"unknown", "open", "closed", "behind", "through"};
     static constexpr const char* kCause[] = {
-      "", "direct", "forwarded", "carriernat", "doublenat", "notforwarded", "notyet", "off"
+      "", "direct", "forwarded", "carriernat", "doublenat", "notforwarded", "notyet", "off", "meeting"
     };
     SetField(L, "reach", kReach[static_cast<int>(reach.reach)]);
     SetField(L, "reachCause", kCause[static_cast<int>(reach.cause)]);
@@ -5004,6 +5118,14 @@ namespace
       "bool, string FafOnline_HostServerGame{name, map, scenario, seats, code, port} - hosts a game on a server this "
       "game starts, listed on the master server."
     );
+    static CScrLuaBinder canHostServerGame(
+      moho::SCR_UserLuaInitSet(),
+      "FafOnline_CanHostServerGame",
+      &Binding<&CanHostServerGameBody>,
+      nullptr,
+      "<global>",
+      "bool, string FafOnline_CanHostServerGame() - whether this game can start a server on this computer, or why not."
+    );
     static CScrLuaBinder hostedGame(
       moho::SCR_UserLuaInitSet(),
       "FafOnline_HostedGame",
@@ -5503,6 +5625,7 @@ void moho::ONLINE_Frame()
     s.lobbyFailures = 0;
 #if SCFA_SERVER_MODE
     StopHostedGame(); // listed through one of the services that go now
+    DropSeatMeeting();
 #endif
     s.rooms.reset();
     for (const auto& control : s.controls) {

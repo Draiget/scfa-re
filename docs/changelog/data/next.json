@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-29",
   "previous": "2026.12.006",
-  "commit": "b692e3ab9f30df173ffeaf52137e035f1292ae97",
+  "commit": "e929a605e4699ad4a9be6b9b9e59f6e24ae8cf88",
   "areas": [
     {
       "name": "Speed",
@@ -61,6 +61,134 @@
           "text": "The 32-bit Windows game needs about a tenth less processor time to calculate a battle.",
           "commits": [
             "b692e3ab9"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Fog and haze cost a little less on graphics cards with ray tracing and look the same.",
+          "commits": [
+            "aa70a6572"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Clouds and their shadows cost less graphics card time.",
+          "commits": [
+            "d3f802fdc"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Views with clouds in the sky cost a little less graphics card time.",
+          "commits": [
+            "d176fef75"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Deep water costs less on slower graphics cards while no ship or unit is in it.",
+          "commits": [
+            "aac50136c"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Smoothing edges with FXAA costs a little less on slower graphics cards and looks the same.",
+          "commits": [
+            "6ff31b139"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Fog of war costs less when many units stand on one spot.",
+          "commits": [
+            "a39c6884b"
+          ],
+          "pulls": [
+            1342
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Snow costs the graphics card less when Modern lighting is off.",
+          "commits": [
+            "02342017a"
+          ],
+          "pulls": [
+            1352
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Long games run a little smoother: old marks on the ground no longer cost time every tick.",
+          "commits": [
+            "136141b81"
+          ],
+          "pulls": [
+            1348
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Standard ambient occlusion costs less on slower graphics cards and looks the same.",
+          "commits": [
+            "793d9cbae"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Moving water costs the graphics card less on maps with much land.",
+          "commits": [
+            "8db456bca"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Views without water in them cost less graphics card and processor time.",
+          "commits": [
+            "f3fd6291b"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "The computed sky costs less on fast graphics cards.",
+          "commits": [
+            "219fedead"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Large armies no longer make a frame longer each time the fog of war is updated.",
+          "commits": [
+            "493b741f7"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "The game takes less memory once a large game has loaded.",
+          "commits": [
+            "5360fed36"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Large battles simulate a little faster when many shots land at once.",
+          "commits": [
+            "46d9f1fe3"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Large battles with many explosions and trails simulate a little faster.",
+          "commits": [
+            "b40da59b2"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Very large battles simulate a little faster.",
+          "commits": [
+            "30fbd1249"
           ]
         }
       ]
@@ -168,6 +296,16 @@
           "pulls": [
             853
           ]
+        },
+        {
+          "type": "fixed",
+          "text": "On Linux you can host a game on your own PC with the downloaded package, and \"On my PC\" no longer shows up where it cannot work.",
+          "commits": [
+            "c06a071b6"
+          ],
+          "pulls": [
+            830
+          ]
         }
       ]
     },
@@ -240,6 +378,16 @@
           "commits": [
             "08024499a"
           ]
+        },
+        {
+          "type": "new",
+          "text": "Options > Video has a benchmark: it measures the frame rate in the same two battles each time, says whether the graphics card or the processor holds it back, and compares with your last result.",
+          "commits": [
+            "b35bbe2f4"
+          ],
+          "pulls": [
+            1355
+          ]
         }
       ]
     },
@@ -251,6 +399,16 @@
           "text": "On a game server, groups of gunships are drawn closer to where they really are.",
           "commits": [
             "973294729"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "Games you host on your own PC can now be joined on most home networks without router settings.",
+          "commits": [
+            "ed07e0816"
+          ],
+          "pulls": [
+            802
           ]
         }
       ]
@@ -264,6 +422,26 @@
           "commits": [
             "71fbd832e"
           ]
+        },
+        {
+          "type": "fixed",
+          "text": "On Linux, the download now has the pictures of the Remastered UI look, so the option changes the interface.",
+          "commits": [
+            "139e31e23"
+          ],
+          "pulls": [
+            898
+          ]
+        },
+        {
+          "type": "new",
+          "text": "The launcher, the lobby, the options, the in-game windows and the Android app are now available in nine more languages, and the Android app has a language picker.",
+          "commits": [
+            "b020c60ae"
+          ],
+          "pulls": [
+            1334
+          ]
         }
       ]
     },
@@ -272,7 +450,7 @@
       "entries": [
         {
           "type": "new",
-          "text": "**4 new Lua functions** for mods and interface scripts: `FafOnline_BringToFront`, `FafOnline_MakeRoom`, `FafOnline_Room`, `FafOnline_RoomDo`. [What each one does](https://github.com/Draiget/scfa-re/blob/master/docs/reference/lua-added.md).",
+          "text": "**10 new Lua functions** for mods and interface scripts: `FafOnline_BringToFront`, `FafOnline_CanHostServerGame`, `FafOnline_MakeRoom`, `FafOnline_Room`, `FafOnline_RoomDo`, `ScfaAndroid_SetAppLanguage`, `ScfaAndroid_StartupLanguage`, `ScfaBenchmark_Measure` and 2 more. [What each one does](https://github.com/Draiget/scfa-re/blob/master/docs/reference/lua-added.md).",
           "made": "lua"
         }
       ]
@@ -303,5 +481,24 @@
         }
       ]
     }
+  ],
+  "no_entry": [
+    "15333d81b",
+    "dc886206f",
+    "18227833a",
+    "e931b5642",
+    "c04fe97c5",
+    "c2e8168b2",
+    "f76b06cae",
+    "9ac0ae340",
+    "338a36cd1",
+    "aa5d71e23",
+    "3ace31541",
+    "fc916f9eb",
+    "1b7a6338c",
+    "9fbfac7be",
+    "2d90a84b2",
+    "0cd8005b5",
+    "3b1666688"
   ]
 }

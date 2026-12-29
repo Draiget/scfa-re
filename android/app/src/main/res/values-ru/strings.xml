@@ -100,6 +100,7 @@
     <string name="qr_no_camera">На устройстве нет доступной камеры</string>
     <string name="lang_button">RU</string>
     <string name="lang_switch_desc">Сменить язык</string>
+    <string name="lang_dialog_title">Язык</string>
     <string name="verify_files">Проверить файлы</string>
     <string name="verifying_files_heading">Проверка файлов игры</string>
     <string name="verifying">Проверка… %1$d %%</string>

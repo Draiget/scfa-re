@@ -28,6 +28,7 @@ namespace
         exits, calls = 0, 0
         function ExitGame() exits = exits + 1 end
         function FafOnline_Status() return { serverCount = 1, login = 'Player', loadedMod = 'faf' } end
+        function FafOnline_CanHostServerGame() return noServer == nil, noServer end
         function FafOnline_HostServerGame(request)
           calls = calls + 1
           if SessionIsActive() then return false, 'a game is already running' end
@@ -161,6 +162,19 @@ namespace
       )");
     }
   };
+
+  // A package without the server program offered it, and the game then ended at "no server program" (issue #830).
+  TEST_F(
+    LuaLauncherHost,
+    OnMyPcIsOfferedOnlyWhereAServerCanStart
+  )
+  {
+    EXPECT_TRUE(Bool("return Places() == 'faf server own '"));
+    Run("noServer = 'no server program at /game/server'");
+    EXPECT_TRUE(Bool("return Places() == 'faf server '"));
+    Run("noServer = nil");
+    EXPECT_TRUE(Bool("return Places() == 'faf server own '"));
+  }
 
   TEST_F(
     LuaLauncherHost,

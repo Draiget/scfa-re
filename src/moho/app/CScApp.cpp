@@ -78,6 +78,7 @@
 #include "moho/sim/CWldSessionLoaderImpl.h"
 #include "moho/sim/SimDriver.h"
 #include "moho/render/Backdrop.h"
+#include "moho/render/Benchmark.h"
 #include "moho/render/DynamicResolution.h"
 #include "moho/render/FrameLimiter.h"
 #include "moho/render/PerformanceHooks.h"
@@ -1704,6 +1705,9 @@ void CScApp::Main()
 
     curTime.Reset();
   }
+
+  // Added in our engine implementation
+  moho::REN_BenchmarkFrame(moho::WLD_GetActiveSession() != nullptr, isMinimized != 0, frameSeconds);
 
   // Added in our engine implementation: a minute's frame and sim times in the log, for stutter reports.
   if (std::string pace = moho::PACE_Frame(moho::WLD_GetActiveSession() != nullptr, frameSeconds); !pace.empty()) {

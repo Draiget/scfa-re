@@ -13,17 +13,24 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
+#include <functional>
+#include <mutex>
+#include <expected>
 #include <string>
 #include <thread>
 #include <vector>
 
 #include "online/HostReach.h"
+#include "online/SeatMeeting.h"
 #include "online/PortMapping.h"
 #include "remote/net/UdpSocket.h"
 
 namespace
 {
   using namespace scfa::online;
+  using scfa::remote::net::ParseStunBindingResponse;
+  using scfa::remote::net::StunBindingRequest;
+  using scfa::remote::net::StunTransactionId;
 
   constexpr StunTransactionId kVectorId{0xb7, 0xe7, 0xa7, 0x01, 0xbc, 0x34, 0xd6, 0x86, 0xfa, 0x87, 0xdf, 0xae};
 
@@ -332,6 +339,136 @@ TEST(
 
 TEST(
   HostReach,
+  OneOutsideAddressForEveryServerGetsPlayersThrough
+)
+{
+  using scfa::online::OneOutsideAddress;
+  using scfa::online::WithMeeting;
+  const SPortMappingResult failed{EPortMapping::Failed, {}, {}, 0};
+  const std::vector<SStunAnswer> same{Answered("203.0.113.7", 50000), Answered("203.0.113.7", 50000)};
+  const std::vector<SStunAnswer> otherPort{Answered("203.0.113.7", 50000), Answered("203.0.113.7", 50001)};
+  EXPECT_TRUE(OneOutsideAddress(same));
+  EXPECT_FALSE(OneOutsideAddress(otherPort)) << "a port of its own for every destination";
+  EXPECT_FALSE(OneOutsideAddress({Answered("203.0.113.7", 50000)})) << "one answer says nothing about the next";
+  EXPECT_FALSE(OneOutsideAddress({}));
+
+  SHostReach reach = WithMeeting(DecideHostReach(27300, "", true, failed, same), same);
+  EXPECT_EQ(reach.reach, EHostReach::Through);
+  EXPECT_EQ(reach.cause, EReachCause::Meeting);
+  EXPECT_EQ(reach.host, "203.0.113.7") << "the listing stays as it was";
+  reach = WithMeeting(DecideHostReach(27300, "", true, Forwarded(Ip(100, 64, 12, 34), 27300), same), same);
+  EXPECT_EQ(reach.cause, EReachCause::Meeting) << "behind the provider's shared address too";
+  reach = WithMeeting(DecideHostReach(27300, "", true, Forwarded(Ip(100, 64, 12, 34), 27300), otherPort), otherPort);
+  EXPECT_EQ(reach.cause, EReachCause::ForwardedCarrierNat);
+  reach = WithMeeting(DecideHostReach(27300, "", true, Forwarded("203.0.113.7", 27300), same), same);
+  EXPECT_EQ(reach.cause, EReachCause::Forwarded) << "a forwarded port needs no meeting";
+}
+
+TEST(
+  HostReach,
+  SendsOnlyWhereAnotherPlayerCanBe
+)
+{
+  using scfa::online::MeetingEndpoints;
+  const std::string lan = Ip(192, 168, 1, 5) + ":27300";
+  const std::vector<std::string> texts{
+    "203.0.113.7:40001",
+    "203.0.113.7:40001",
+    "[2001:db8::7]:27300",
+    lan,
+    Ip(100, 64, 3, 4) + ":27300",
+    "224.0.0.1:5000",
+    "127.0.0.1:5000",
+    "[::1]:5000",
+    "203.0.113.7:53",
+    "name.example:5000",
+    ""
+  };
+  const auto text = [](const std::vector<scfa::remote::net::SEndpoint>& all) {
+    std::vector<std::string> out;
+    for (const auto& at : all) {
+      out.push_back(at.Text());
+    }
+    return out;
+  };
+  EXPECT_EQ(
+    text(MeetingEndpoints(texts, false)), (std::vector<std::string>{"203.0.113.7:40001", "[2001:db8::7]:27300"})
+  );
+  EXPECT_EQ(
+    text(MeetingEndpoints(texts, true)), (std::vector<std::string>{"203.0.113.7:40001", "[2001:db8::7]:27300", lan})
+  );
+}
+
+namespace
+{
+  /** Waits up to 10 s for `done`. */
+  [[nodiscard]] bool Within10s(
+    const std::function<bool()>& done
+  )
+  {
+    const auto until = std::chrono::steady_clock::now() + std::chrono::seconds(10);
+    while (!done()) {
+      if (std::chrono::steady_clock::now() > until) {
+        return false;
+      }
+      std::this_thread::sleep_for(std::chrono::milliseconds(5));
+    }
+    return true;
+  }
+} // namespace
+
+// A joining game claims its seat again with its outside address as soon as it knows it, then every 2 s, and takes the
+// host's newest address from each answer (issue #802).
+TEST(
+  SeatMeeting,
+  TellsItsAddressAndKeepsTheHostsNewest
+)
+{
+  using scfa::online::SeatMeeting;
+  std::mutex lock;
+  std::vector<std::vector<std::string>> claims;
+  std::vector<std::chrono::steady_clock::time_point> when;
+  auto meeting = SeatMeeting::Start({"127.0.0.1:3478"}, {"203.0.113.7:40001"}, [&](const auto& outside) {
+    const std::lock_guard<std::mutex> guard(lock);
+    claims.push_back(outside);
+    when.push_back(std::chrono::steady_clock::now());
+    // The second claim's answer fails: what is known stays.
+    return claims.size() == 2u
+      ? std::expected<std::vector<std::string>, std::string>(std::unexpected(std::string("no answer")))
+      : std::expected<std::vector<std::string>, std::string>({"203.0.113.7:40002", "nonsense"});
+  });
+  ASSERT_EQ(meeting->Host().size(), 1u);
+  EXPECT_EQ(meeting->Host()[0].Text(), "203.0.113.7:40001") << "from the first claim";
+  ASSERT_TRUE(Within10s([&] {
+    return !meeting->StunServers().empty();
+  }));
+  EXPECT_EQ(meeting->StunServers()[0].Text(), "127.0.0.1:3478");
+  const scfa::remote::net::SEndpoint own(0xC6336402u, 51000u);
+  const auto told = std::chrono::steady_clock::now();
+  meeting->SetOutside({own});
+  const auto count = [&] {
+    const std::lock_guard<std::mutex> guard(lock);
+    return claims.size();
+  };
+  ASSERT_TRUE(Within10s([&] {
+    return count() >= 3u;
+  }));
+  meeting->Finish();
+  {
+    const std::lock_guard<std::mutex> guard(lock);
+    EXPECT_EQ(claims[0], (std::vector<std::string>{"198.51.100.2:51000"}));
+    EXPECT_EQ(claims[1], claims[0]) << "again: the host learns that this player still waits";
+    EXPECT_LT(when[0] - told, std::chrono::milliseconds(1500)) << "an address nobody knows yet goes out at once";
+    EXPECT_GE(when[1] - when[0], std::chrono::milliseconds(1900));
+  }
+  EXPECT_EQ(meeting->Host()[0].Text(), "203.0.113.7:40002");
+  const std::size_t before = count();
+  std::this_thread::sleep_for(SeatMeeting::kClaimEvery + std::chrono::milliseconds(200));
+  EXPECT_EQ(count(), before) << "finished: no more claims";
+}
+
+TEST(
+  HostReach,
   AnAddressSetByHandWins
 )
 {
@@ -431,7 +568,7 @@ TEST(
   using scfa::remote::net::SEndpoint;
   std::atomic<bool> release{false};
   std::atomic<bool> left{false};
-  const auto lookup = [&](const std::string& name) -> std::expected<SEndpoint, std::string> {
+  const auto lookup = [&](const std::string& name) -> FoundAddresses {
     if (name != "slow.example:3478") {
       return std::unexpected(std::string("found nothing"));
     }
