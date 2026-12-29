@@ -340,7 +340,8 @@ void moho::LAUNCHLINK_SubmitArmyStats(
  */
 void moho::LAUNCHLINK_ReportRejoinOffer(
   const fa::string& localSource,
-  const fa::string& seats
+  const fa::string& seats,
+  const int waitSeconds
 )
 {
   const std::shared_ptr<CLauncherLink> active = LAUNCHLINK_GetPtr();
@@ -350,7 +351,12 @@ void moho::LAUNCHLINK_ReportRejoinOffer(
 
   const SNetCommandArg sourceArg(localSource);
   const SNetCommandArg seatsArg(seats);
-  active->WriteCommandWith2Args("RejoinOffer", &sourceArg, &seatsArg);
+  if (waitSeconds < 0) {
+    active->WriteCommandWith2Args("RejoinOffer", &sourceArg, &seatsArg);
+    return;
+  }
+  const SNetCommandArg waitArg(scfa::STR_Printf("%d", waitSeconds));
+  active->WriteCommandWith3Args("RejoinOffer", &sourceArg, &seatsArg, &waitArg);
 }
 
 /**

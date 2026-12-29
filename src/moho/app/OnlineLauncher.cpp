@@ -48,6 +48,7 @@
 #include "moho/lua/CScrLuaBinder.h"
 #include "moho/lua/CScrLuaInitForm.h"
 #include "moho/lua/CScrLuaObjectFactory.h"
+#include "moho/misc/SessionStartup.h"
 #include "moho/misc/StartupHelpers.h"
 #include "moho/net/CClientManagerImpl.h"
 #include "moho/net/CRejoinFeed.h"
@@ -1113,26 +1114,6 @@ namespace
     }
   }
 
-  /** How long the running game says a player may be away in all. */
-  int MatchRejoinWait(
-    const moho::CWldSession& session
-  )
-  {
-    const LuaPlus::LuaObject scenario = session.GetScenarioInfo();
-    if (!scenario.IsTable()) {
-      return scfa::online::RejoinWaitSeconds({});
-    }
-    const LuaPlus::LuaObject options = scenario["Options"];
-    if (!options.IsTable()) {
-      return scfa::online::RejoinWaitSeconds({});
-    }
-    const LuaPlus::LuaObject value = options[scfa::online::kRejoinWaitOption];
-    if (value.IsNumber()) {
-      return scfa::online::RejoinWaitSeconds(std::to_string(static_cast<int>(value.GetNumber())));
-    }
-    return scfa::online::RejoinWaitSeconds(value.IsString() ? value.GetString() : "");
-  }
-
   /**
    * Each frame of a remembered match: the file says that the player still plays, every few seconds, so that a start
    * after a crash knows how long the player is away. On the way back that begins once the player has caught up.
@@ -1162,7 +1143,7 @@ namespace
                 .c_str());
     }
     if (!s.waitRead && session != nullptr) {
-      s.remembered->waitLimit = MatchRejoinWait(*session);
+      s.remembered->waitLimit = moho::SESSION_RejoinWaitSeconds(*session);
       s.waitRead = true;
       write = true;
     }

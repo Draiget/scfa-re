@@ -33,6 +33,7 @@ add_executable(scfa_lua_tests EXCLUDE_FROM_ALL
   LuaNotifyTests.cpp
   LuaLoadingScreenTests.cpp
   LuaClientArmiesTests.cpp
+  LuaWaitingTests.cpp
   LuaGlassLevelTests.cpp
   LuaHotbuildSetsTests.cpp
   LuaKeyBindingsTests.cpp

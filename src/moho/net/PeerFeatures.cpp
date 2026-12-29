@@ -502,6 +502,7 @@ void CPeerFeatures::NoteRejoinStarted(
     SPeer& peer = mPeers[static_cast<std::size_t>(clientIndex)];
     peer.rejoin = SRejoinStatus{ERejoinStage::Transfer, -1.0f};
     peer.rejoinNoted = std::chrono::steady_clock::now();
+    peer.restarted = true;
     // The process behind this link holds none of this client's key.
     peer.keySent = false;
   }
@@ -538,6 +539,31 @@ float CPeerFeatures::RejoinSilenceSeconds(
   }
   const auto silence = std::chrono::steady_clock::now() - mPeers[static_cast<std::size_t>(clientIndex)].rejoinNoted;
   return std::chrono::duration<float>(silence).count();
+}
+
+float CPeerFeatures::NoteAway(
+  const int clientIndex,
+  const bool away,
+  const float quietSeconds,
+  const std::chrono::steady_clock::time_point now
+)
+{
+  if (clientIndex < 0 || static_cast<std::size_t>(clientIndex) >= mPeers.size()) {
+    return 0.0f;
+  }
+  using Clock = std::chrono::steady_clock;
+  SPeer& peer = mPeers[static_cast<std::size_t>(clientIndex)];
+  if (away && !peer.awaySince) {
+    peer.awaySince = now - std::chrono::duration_cast<Clock::duration>(std::chrono::duration<float>(quietSeconds));
+  } else if (!away && peer.awaySince) {
+    if (peer.restarted) {
+      peer.awayBefore += now - *peer.awaySince;
+    }
+    peer.awaySince.reset();
+    peer.restarted = false;
+  }
+  const Clock::duration total = peer.awayBefore + (peer.awaySince ? now - *peer.awaySince : Clock::duration{});
+  return std::chrono::duration<float>(total).count();
 }
 
 const char* moho::RejoinStageName(

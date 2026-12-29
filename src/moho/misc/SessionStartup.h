@@ -304,4 +304,10 @@ namespace moho
    * with (map, focus army, army names, scenario info text, launch info), as `InternalSaveGame` builds it.
    */
   [[nodiscard]] SSavedGameHeader SESSION_BuildSavedGameHeader(CWldSession* session);
+
+  /**
+   * Added in our engine implementation (issue #275): the lobby's `ScfaRejoinWait`, how many seconds the match waits for
+   * one player, all absences together. 300 in a lobby without it; 0: the disconnection delay decides. Main thread.
+   */
+  [[nodiscard]] int SESSION_RejoinWaitSeconds(const CWldSession& session);
 } // namespace moho

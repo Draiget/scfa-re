@@ -21,7 +21,9 @@
 #include "moho/console/CConCommand.h"
 #include "moho/core/Thread.h"
 #include "moho/net/CClientBase.h"
+#include "moho/misc/SessionStartup.h"
 #include "moho/net/LauncherLink.h"
+#include "moho/sim/CWldSession.h"
 #include "moho/sim/SimDriver.h"
 #include "moho/ui/UiRuntimeTypes.h"
 
@@ -155,7 +157,11 @@ namespace moho
     const fa::string& seats
   )
   {
-    LAUNCHLINK_ReportRejoinOffer(localSource, seats);
+    // The lobby's options are in the main thread's Lua state.
+    THREAD_InvokeAsync([localSource, seats]() {
+      const CWldSession* const session = WLD_GetActiveSession();
+      LAUNCHLINK_ReportRejoinOffer(localSource, seats, session != nullptr ? SESSION_RejoinWaitSeconds(*session) : -1);
+    }, 0u);
   }
 
   /**

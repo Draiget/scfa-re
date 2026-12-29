@@ -8,7 +8,9 @@
 #include <atomic>
 #include <Windows.h>
 
+#include <algorithm>
 #include <array>
+#include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
@@ -56,6 +58,7 @@
 #include "moho/ui/UiRuntimeTypes.h"
 #include "lua/LuaTableIterator.h"
 #include "platform/EnvNames.h"
+#include "online/ReturnPlan.h"
 
 #if SCFA_SERVER_MODE
 #include "remote/client/RemoteClientManager.h"
@@ -883,6 +886,18 @@ namespace moho
         ) {
           rejoin.stage = ERejoinStage::Lost;
         }
+        if (static_cast<IClient*>(client) != localClient) {
+          // Every absence of this player in the match, for the longest wait the lobby set.
+          const float away = clientManager->mPeerFeatures->NoteAway(
+            static_cast<int>(clientIndex),
+            rejoin.stage != ERejoinStage::None && rejoin.stage != ERejoinStage::Back,
+            static_cast<float>(client->GetStatusMetricB()) / 1000.0f,
+            std::chrono::steady_clock::now()
+          );
+          if (rejoin.stage != ERejoinStage::None) {
+            clientEntry.SetNumber("awaySeconds", away);
+          }
+        }
         if (rejoin.stage != ERejoinStage::None) {
           clientEntry.SetString("rejoinStage", RejoinStageName(rejoin.stage));
           if (rejoin.progress >= 0.0f) {
@@ -1292,3 +1307,21 @@ namespace moho
   }
 
 } // namespace moho
+
+int moho::SESSION_RejoinWaitSeconds(
+  const CWldSession& session
+)
+{
+  std::string option; // empty: the match has none
+  if (const LuaPlus::LuaObject scenario = session.GetScenarioInfo(); scenario.IsTable()) {
+    if (const LuaPlus::LuaObject options = scenario["Options"]; options.IsTable()) {
+      const LuaPlus::LuaObject value = options[scfa::online::kRejoinWaitOption];
+      if (value.IsNumber()) {
+        option = std::to_string(static_cast<int>(value.GetNumber()));
+      } else if (value.IsString()) {
+        option = value.GetString();
+      }
+    }
+  }
+  return scfa::online::RejoinWaitSeconds(option);
+}

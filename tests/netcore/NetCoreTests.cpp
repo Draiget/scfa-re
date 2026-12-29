@@ -364,6 +364,33 @@ TEST(
   EXPECT_STREQ(moho::RejoinStageName(ERejoinStage::Back), "back");
 }
 
+// How long a match has waited for a player: every absence that ended with a rejoin counts, the next one goes on from
+// there, and a pause of the link that ended by itself doesn't.
+TEST(
+  NetCore,
+  AbsencesOfAPlayerAddUp
+)
+{
+  using namespace std::chrono_literals;
+  moho::CPeerFeatures peers(2u);
+  const auto start = std::chrono::steady_clock::now();
+  EXPECT_FLOAT_EQ(peers.NoteAway(1, false, 0.0f, start), 0.0f);
+  EXPECT_FLOAT_EQ(peers.NoteAway(1, true, 6.0f, start + 10s), 6.0f); // noticed 6 s into the silence
+  EXPECT_FLOAT_EQ(peers.NoteAway(1, true, 9.0f, start + 13s), 9.0f);
+  EXPECT_FLOAT_EQ(peers.NoteAway(1, false, 0.0f, start + 14s), 0.0f); // the link was only slow
+
+  EXPECT_FLOAT_EQ(peers.NoteAway(1, true, 6.0f, start + 100s), 6.0f);
+  peers.NoteRejoinStarted(1);
+  EXPECT_FLOAT_EQ(peers.NoteAway(1, true, 0.0f, start + 130s), 36.0f); // receiving and loading count
+  EXPECT_FLOAT_EQ(peers.NoteAway(1, false, 0.0f, start + 134s), 40.0f);
+  EXPECT_FLOAT_EQ(peers.NoteAway(1, false, 0.0f, start + 500s), 40.0f);
+
+  EXPECT_FLOAT_EQ(peers.NoteAway(1, true, 5.0f, start + 600s), 45.0f); // the second crash goes on from there
+  EXPECT_FLOAT_EQ(peers.NoteAway(1, true, 65.0f, start + 660s), 105.0f);
+  EXPECT_FLOAT_EQ(peers.NoteAway(0, true, 0.0f, start + 660s), 0.0f); // each player on their own
+  EXPECT_FLOAT_EQ(peers.NoteAway(2, true, 9.0f, start), 0.0f);        // no such player
+}
+
 // What a client knows of its peers before any announcement: no features, the seats it ejected found by address,
 // a rejoin's stage as noted, the first ready time kept, and no proof accepted from a seat whose key never came.
 TEST(

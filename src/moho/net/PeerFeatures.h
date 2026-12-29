@@ -6,6 +6,7 @@
 #include <cstddef>
 #include <chrono>
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -274,6 +275,13 @@ namespace moho
     /// How long since `clientIndex` last said where it has got taking its seat back.
     [[nodiscard]] float RejoinSilenceSeconds(int clientIndex) const;
 
+    /**
+     * How long the match has waited for `clientIndex` in all, for its players' limit: `away` says whether it waits now,
+     * `quietSeconds` since when at the first call of an absence. An absence that ends without a rejoin was a pause in
+     * the link and isn't counted.
+     */
+    float NoteAway(int clientIndex, bool away, float quietSeconds, std::chrono::steady_clock::time_point now);
+
     /// What this client announces, for this session's switches.
     [[nodiscard]] static std::uint64_t LocalMask(const CClientManagerImpl& manager);
 
@@ -285,6 +293,9 @@ namespace moho
       std::int64_t readyUs{0};
       SRejoinStatus rejoin;
       std::chrono::steady_clock::time_point rejoinNoted{};
+      std::chrono::steady_clock::duration awayBefore{}; ///< all earlier absences that ended with a rejoin
+      std::optional<std::chrono::steady_clock::time_point> awaySince;
+      bool restarted{false}; ///< came back on a new link in this absence
       SRejoinPublicKey key{};
       bool keyKnown{false};
       bool keySent{false};
