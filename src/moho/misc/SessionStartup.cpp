@@ -210,6 +210,16 @@ namespace moho
     /// version the session runs as, and the reader accepts every version `FafGameVersion.h`
     /// models -- see `SCFA_SetReplayGameVersion`. Terminates one army's unit-source list; no
     /// source index can reach it.
+    /** Added in our engine implementation (issue #275): where a recording goes that has no file. */
+    class CNoReplayFile final : public scfa::Stream
+    {
+    public:
+      void VirtWrite(
+        const char*,
+        size_t
+      ) override
+      {}
+    };
   } // namespace
 
   fa::string VCR_ReplayTarget(
@@ -245,24 +255,28 @@ namespace moho
       return fa::auto_ptr<scfa::Stream>(nullptr);
     }
 
-    fa::string replayPath;
+    std::unique_ptr<scfa::Stream> replayStream;
     try { // Added in our engine implementation: without a folder for it the game isn't recorded, but it is played
-      replayPath = VCR_ReplayTarget(name);
+      const fa::string replayPath = VCR_ReplayTarget(name);
+      replayStream = moho::VCR_OpenLinkStreamURI(replayPath.c_str(), ELinkStreamMode::Write);
+      if (replayStream != nullptr) {
+        scfa::Logf("Writing replay to \"%s\"", replayPath.c_str());
+      } else {
+        // Two clients sharing one profile both target LastGame; the second open
+        // fails and that client simply does not record.
+        scfa::Logf("Can\'t create the replay file \"%s\"", replayPath.c_str());
+      }
     } catch (const std::runtime_error& error) {
       scfa::Warnf("This game is not recorded: %s", error.what());
-      return fa::auto_ptr<scfa::Stream>(nullptr);
     }
-
-    std::unique_ptr<scfa::Stream> replayStream =
-      moho::VCR_OpenLinkStreamURI(replayPath.c_str(), ELinkStreamMode::Write);
     if (replayStream == nullptr) {
-      // Two clients sharing one profile both target LastGame; the second open
-      // fails and that client simply does not record.
-      scfa::Logf("Can\'t create the replay file \"%s\"", replayPath.c_str());
-      return fa::auto_ptr<scfa::Stream>(nullptr);
+      if (!sessionInfo->mIsMultiplayer || net_RejoinAccept == 0) {
+        return fa::auto_ptr<scfa::Stream>(nullptr);
+      }
+      // Issue #275: a player who comes back gets the match from the others' recordings, so it is kept in memory.
+      scfa::Logf("REJOIN: the match is recorded in memory only, for a player who comes back");
+      replayStream = std::make_unique<CNoReplayFile>();
     }
-
-    scfa::Logf("Writing replay to \"%s\"", replayPath.c_str());
 
     // Added in our engine implementation (issues #275, #608): the header, or a restored game's saved replay so far;
     // a game that can be saved or rejoined keeps a copy of its recording.
