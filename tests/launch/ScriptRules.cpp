@@ -871,8 +871,10 @@ namespace
   {
     ExpectFound(
       WarningsThatOnlyScrollBy,
-      Planted(Checkout(), "src/CMakeLists.txt", "message(NOTICE \"NOTE: Linking", "message(WARNING \"Linking"),
-      "src/CMakeLists.txt",
+      Planted(
+        Checkout(), "cmake/ScfaCache.cmake", "message(NOTICE \"Nothing is shared", "message(WARNING \"Nothing is shared"
+      ),
+      "cmake/ScfaCache.cmake",
       "stops nothing"
     );
     ExpectFound(

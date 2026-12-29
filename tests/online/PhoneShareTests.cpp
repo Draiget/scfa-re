@@ -1529,6 +1529,53 @@ TEST_F(
   EXPECT_TRUE(share.State().apkDownloaded);
 }
 
+// A connection that breaks off inside the first piece: the phone goes on from the byte that it got, not from the end of
+// a piece (https://github.com/Draiget/scfa-re/issues/1065).
+TEST_F(
+  Share,
+  ApkResumedInsideAPieceMarksCompleted
+)
+{
+  const std::size_t size = 9u << 20;
+  Write(folder / "scfa-re.apk", std::string(size, 'A'));
+  settings.apkPath = folder / "scfa-re.apk";
+  Start();
+
+  constexpr std::size_t kGot = 64u << 10;
+  {
+    net::SocketHandle s = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
+    // Little room at this end, so that the first piece can't leave the share whole.
+    const int room = 16 << 10;
+    setsockopt(s, SOL_SOCKET, SO_RCVBUF, reinterpret_cast<const char*>(&room), sizeof(room));
+    const sockaddr_in to = net::MakeAddress("127.0.0.1", port);
+    ASSERT_EQ(connect(s, reinterpret_cast<const sockaddr*>(&to), sizeof(to)), 0);
+    const std::string req = "GET /apk?pin=123456 HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\n\r\n";
+    ASSERT_TRUE(net::SendAll(s, req.data(), req.size()));
+    std::string got;
+    std::size_t body = std::string::npos;
+    char buffer[4096];
+    while (body == std::string::npos || got.size() < body + kGot) {
+      const int n = ::recv(s, buffer, sizeof(buffer), 0);
+      ASSERT_GT(n, 0);
+      got.append(buffer, static_cast<std::size_t>(n));
+      if (const std::size_t end = got.find("\r\n\r\n"); body == std::string::npos && end != std::string::npos) {
+        body = end + 4;
+      }
+    }
+    net::CloseSocket(s);
+  }
+  EXPECT_FALSE(share.State().apkDownloaded);
+
+  const Reply rest = Get(port, "/apk?pin=123456", "Range: bytes=" + std::to_string(kGot) + "-\r\n");
+  EXPECT_EQ(rest.status, 206);
+  EXPECT_EQ(rest.body.size(), size - kGot);
+  // The share notes it just after its last byte has left.
+  for (int i = 0; i < 100 && !share.State().apkDownloaded; ++i) {
+    std::this_thread::sleep_for(std::chrono::milliseconds(20));
+  }
+  EXPECT_TRUE(share.State().apkDownloaded);
+}
+
 TEST(
   PhoneShareApk,
   RejectsHttp503ManifestWithoutDownloadingApk

@@ -51,6 +51,21 @@ namespace
      "add_dependencies",
      {"engine_check"},
      "a build with other options would go through unseen"},
+    {"cmake/ScfaCodegen.cmake",
+     "scfa_check_settings",
+     "_scfa_check_profile",
+     {},
+     "a profile that no longer fits would be noticed on some ways to build and not on others"},
+    {"cmake/ScfaCodegen.cmake",
+     "_scfa_check_profile",
+     "add_dependencies",
+     {"profile_check"},
+     "a profile that no longer fits would be noticed on some ways to build and not on others"},
+    {"cmake/ScfaApplySettings.cmake",
+     "",
+     "message",
+     {"FATAL_ERROR", "*cannot read*"},
+     "a profile that LLVM cannot read would stop the configure with the bare words of a tool"},
     {"CMakeLists.txt", "", "scfa_check_settings", {}, "a build with other options would go through unseen"},
     {"CMakeLists.txt",
      "",
@@ -65,8 +80,9 @@ namespace
   /** A preset that turns a switch by itself, against its mode: each one with its reason. */
   const std::map<std::string, std::set<std::string>> kOwnSwitches{
     {"clang-x64-release-server", {"SCFA_PROFILE", "SCFA_RELEASED"}}, // the profile is of the game without server mode
-    {"android-x64-release", {"SCFA_RELEASED"}},                      // only emulators run it, so nobody gets it
-    {"release-base", {"SCFA_WARNINGS_AS_ERRORS"}},                   // no package without it, whatever the folder says
+    {"clang-x86-release-server", {"SCFA_PROFILE", "SCFA_RELEASED"}},
+    {"android-x64-release", {"SCFA_RELEASED"}},    // only emulators run it, so nobody gets it
+    {"release-base", {"SCFA_WARNINGS_AS_ERRORS"}}, // no package without it, whatever the folder says
   };
 
   /** CMake only prints its warnings, in the middle of hundreds of lines, unless the preset makes errors of them. */
@@ -749,12 +765,11 @@ namespace
     "it is for ARM64 only",
     "it warns about LLVM's library that writes the counts, stripped like the C++ one, and a warning stops the link",
     "lld-link sees it in the objects",
-    "none is recorded, and the 64-bit one does not fit",
     "only Android's programs for the checks have a static C library",
     "only emulators run it",
     "part of -O3",
-    "the 64-bit profile does not know its functions",
     "the compiler does it for ELF programs only",
+    "the interpreter is one large function there",
     "the next row, a Debug build links with /INCREMENTAL, which excludes it",
     "the profile is its own",
     "the row before does it",
@@ -815,10 +830,9 @@ namespace
     const auto finds = [](const std::string& file, const std::string& from, const std::string& to) {
       ExpectFound(FaultsWithoutAnIssue, Planted(Checkout(), file, from, to), file, "no issue is named");
     };
-    const std::string unrecorded =
-      "\"-- none is recorded, and the 64-bit one does not fit (cmake/settings/fast.cmake)\"";
-    finds(released, unrecorded, "\"-- recorded games go out of step\"");
-    finds(released, unrecorded, "\"-- it crashes (docs/reference/SWITCHES.md)\"");
+    const std::string profile = "scfa_released(PROFILE \"optimized for what recorded games ran\"\n";
+    finds(released, profile, profile + "  WINDOWS+X86 \"-- recorded games go out of step\"\n");
+    finds(released, profile, profile + "  WINDOWS+X86 \"-- it crashes (docs/reference/SWITCHES.md)\"\n");
     finds(
       released,
       "THINLTO \"optimized across files\"\n",
@@ -826,7 +840,10 @@ namespace
     );
     finds(fast, "  WINDOWS -flto=thin\n", "  WINDOWS+X86 \"-- other results\"\n  WINDOWS -flto=thin\n");
     const Texts named = Planted(
-      Checkout(), released, unrecorded, "\"-- its games go out of step (https://github.com/Draiget/scfa-re/issues/1)\""
+      Checkout(),
+      released,
+      profile,
+      profile + "  WINDOWS+X86 \"-- its games go out of step (https://github.com/Draiget/scfa-re/issues/1)\"\n"
     );
     EXPECT_TRUE(FaultsWithoutAnIssue(named).empty());
   }

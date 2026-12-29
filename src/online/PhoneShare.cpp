@@ -572,7 +572,7 @@ struct scfa::online::PhoneShare::Impl
   int filesSent = 0;
   std::uint64_t apkSize = 0;
   std::atomic<std::uint64_t> apkSent{0};
-  std::atomic<std::uint64_t> apkReached{0}; ///< contiguous bytes sent from offset 0
+  std::atomic<std::uint64_t> apkReached{0}; ///< bytes from offset 0 that were handed to a socket
   std::atomic<bool> apkDownloaded{false};
   std::atomic<bool> announcing{false};
   std::atomic<std::int64_t> lastTransferMs{0};
@@ -1349,23 +1349,28 @@ struct scfa::online::PhoneShare::Impl
     std::vector<char> chunk(kChunk);
     std::uint64_t pos = from;
     std::uint64_t left = apkSize - from;
+    // A phone asks to go on from the last byte it got. Every byte before it was handed to a socket here, or the phone
+    // has them from elsewhere and this is no whole download.
+    const bool joined = from <= apkReached.load();
     while (left > 0 && !stop.load()) {
       in.read(chunk.data(), static_cast<std::streamsize>(std::min<std::uint64_t>(left, chunk.size())));
       const auto read = static_cast<std::size_t>(in.gcount());
       if (read == left) {
         connection.leaving = true;
       }
-      if (read == 0 || !link::SendAll(socket, chunk.data(), read)) {
-        return true;
-      }
+      // Noted before it is sent: of a piece that breaks off, the phone may still have got a part, and goes on inside
+      // it.
       const std::uint64_t end = pos + read;
       std::uint64_t reached = apkReached.load();
       while (pos <= reached && end > reached && !apkReached.compare_exchange_weak(reached, end)) {}
+      if (read == 0 || !link::SendAll(socket, chunk.data(), read)) {
+        return true;
+      }
       pos = end;
       left -= read;
       apkSent += read;
     }
-    if (apkReached.load() >= apkSize) {
+    if (joined && left == 0) {
       apkDownloaded = true;
     }
     return true;

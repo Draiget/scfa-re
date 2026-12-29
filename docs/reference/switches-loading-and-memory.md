@@ -22,4 +22,4 @@ Each switch with the first sentence of its row. The whole row, with its measurem
 | `res_ZipNameCache` | Each mounted archive's entry names are lowered once, not on every file search (about 0.37 s from process start to a map)<br><sub>Default: 1 · At start: `/nozipnamecache` turns it off at startup · Applies: live</sub> |
 | `SC_Display <n>` | Full screen on display `n`, at once<br><sub>Default: 0 (the display the window is on) · At start: console, Options > Video > Display · Applies: live</sub> |
 | `sc_FrameTimeCarry` | A frame that `sc_FrameTimeClamp` released late gives that time back to the next frame, at most half the cap, so the cap's rate holds on average<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
-| `sc_FrameTimeClamp` | The main loop's shortest frame in ms, so 250 FPS at most<br><sub>Default: 4 · At start: `/con` · Applies: live</sub> |
+| `sc_FrameTimeClamp` | The main loop's shortest frame in ms where `ren_FpsLimit` sets none (0, or a display whose rate is not known), so 250 FPS at most<br><sub>Default: 4 · At start: `/con` · Applies: live</sub> |
