@@ -2,7 +2,7 @@
 
 # Lua functions this engine adds
 
-253 of the engine's 1497 Lua functions are not in the original game or in FAF's patches to it: mods and FAF's Lua can call them only on scfa-re. A script that must also run on FAF's game checks first, for example `if rawget(_G, 'GetRenderFeatures') then ... end`, or for a method `if unit.SetSelectionBracketPositionOverride then ... end`.
+255 of the engine's 1499 Lua functions are not in the original game or in FAF's patches to it: mods and FAF's Lua can call them only on scfa-re. A script that must also run on FAF's game checks first, for example `if rawget(_G, 'GetRenderFeatures') then ... end`, or for a method `if unit.SetSelectionBracketPositionOverride then ... end`.
 
 *Since* is the first release that has the function; *next release* means it is on master and not in a release yet. The full lists, with the game's own functions: [simulation](lua-sim.md), [interface](lua-interface.md), [both](lua-both.md), [start-up](lua-startup.md).
 
@@ -33,7 +33,7 @@ The game's rules: units, armies, AI. Mods that change gameplay call these.
 |---|---|---|
 | [`UnitWeapon:SetWeaponBusy`](lua/UnitWeapon.md#unitweaponsetweaponbusy) | Arguments: `busy: boolean` | 2026.12.005 |
 
-## Interface (242)
+## Interface (244)
 
 The player's side: the screen, the launcher, the lobby, replays. UI mods call these.
 
@@ -274,6 +274,8 @@ The player's side: the screen, the launcher, the lobby, replays. UI mods call th
 | Function | What it does | Since |
 |---|---|---|
 | [`ScfaAndroid_OpenGameFiles`](lua/ScfaAndroid.md#scfaandroid_opengamefiles) | Requests reopening Android's Game files setup screen after the game exits.<br><sub>Returns: `ok: boolean`, `why: string`</sub> | 2026.12.006 |
+| [`ScfaAndroid_SetAppLanguage`](lua/ScfaAndroid.md#scfaandroid_setapplanguage) | Updates Android's per-app locale to match the game language.<br><sub>Arguments: `code: string` · Returns: `bool`, `string`</sub> | next release |
+| [`ScfaAndroid_StartupLanguage`](lua/ScfaAndroid.md#scfaandroid_startuplanguage) | Returns Android UI language code and whether setup explicitly overrode it.<br><sub>Returns: `string`, `bool`</sub> | next release |
 
 ### `ScfaLanShare_` functions
 
