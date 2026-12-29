@@ -15,6 +15,7 @@ local Theme = import('/scfa/modules/lua/ui/launcher/theme.lua')
 local Vector = import('/scfa/modules/lua/ui/remaster/vector.lua')
 local Widgets = import('/scfa/modules/lua/ui/launcher/widgets.lua')
 local Lang = import('/scfa/modules/lua/ui/launcher/lang.lua')
+EngineSays = Lang.EngineSays
 
 local C = Theme.Colors
 local Scale = Theme.Scale
@@ -504,7 +505,7 @@ function Build(host, map, onBack, onLaunch)
             self.left = true
             onLaunch()
         else
-            Widgets.Message(host, T('The operation did not start'), tostring(why))
+            Widgets.Message(host, T('The operation did not start'), EngineSays(why))
         end
     end
 

@@ -127,6 +127,7 @@ add_executable(scfa_lua_tests EXCLUDE_FROM_ALL
   LuaCoopHostTests.cpp
   LuaAiTargetTests.cpp
   LuaLanguageOptionTests.cpp
+  LuaAndroidLanguageTests.cpp
   LuaRegistryTests.cpp
   LuaRestrictionsTests.cpp
   ScrImportTests.cpp

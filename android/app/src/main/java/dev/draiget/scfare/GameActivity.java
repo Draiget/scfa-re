@@ -97,6 +97,17 @@ public class GameActivity extends SDLActivity {
         return true;
     }
 
+    /** Returns the Android UI language code for engine startup (prefixed with '!' when explicitly changed in setup). */
+    public String startupLanguage() {
+        return AppLanguage.takeStartupLanguage(this);
+    }
+
+    /** Updates Android's per-app locale to match the game's language choice, where the app has it. */
+    public boolean setAppLanguage(String code) {
+        runOnUiThread(() -> AppLanguage.syncFromGame(this, code));
+        return true;
+    }
+
     private void launchRestartToSetup() {
         if (!restartLaunched.compareAndSet(false, true)) {
             return;
