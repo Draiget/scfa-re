@@ -75,6 +75,8 @@ Two games with the second program and one without; the memory is that at the end
 
 The window doesn't get cheaper by it: it used 0.41 and 0.34 cores over the last five minutes, against 0.39 for the game in one program, because it reads the simulation's views. Its memory was 1,580 and 2,170 MB at the end. The PC's graphics card had other work, so frame times were not compared. Longer and larger games are not measured.
 
+**How evenly the window gets its views:** in five games with one window on the PC, half of the views came at most 12 to 28 ms later than an even pace, and 95 % at most 55 to 165 ms later. With three games on one PC it was up to 630 and 800 ms. The window holds back one or two steps (0.1 or 0.2 seconds) to even this out, and more while views come late, like the game of a player on a game server. While a new window loads into a running game its views come about a second late; that ends when it has loaded.
+
 ## What the lobby shows
 
 - **The option.** Carried Players (Off, On) is a game option of the lobby, with the other options of the game. Only the host's choice counts: the host's game passes it to the engine, and the engine makes the plan. Off is the default.
