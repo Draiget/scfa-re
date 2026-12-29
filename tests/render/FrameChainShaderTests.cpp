@@ -2020,6 +2020,8 @@ TEST(
     {"low, across the map to its edge", {20.0f, 40.0f, 10.0f}, 0.2f, 1.0f},
     {"low, past the map's edge", {230.0f, 22.0f, 190.0f}, 0.2f, 1.0f},
     {"low, trees told from the ground", {120.0f, 17.0f, 60.0f}, 0.2f, 0.9f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.5f},
+    {"no ground pass, trees without", {120.0f, 30.0f, 60.0f}, 0.8f, 0.8f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.5f},
+    {"rain on snow, trees without", {120.0f, 30.0f, 60.0f}, 0.8f, 0.6f, 0.7f, 0.12f, 0.3f, 1.0f, 0.0f, 0.5f},
   };
   for (const WeatherCase& now : cases) {
     SCOPED_TRACE(now.name);
