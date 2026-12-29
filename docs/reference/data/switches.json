@@ -10011,7 +10011,7 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "next hosted game",
-   "text": "1: a server game hosted on this PC asks two public STUN servers (`stun.l.google.com:19302`, `stun.cloudflare.com:3478`) for its outside address, lists that address and tells a second router or a carrier-grade NAT from a forwarded port; 0: no STUN request, the master fills in the address (#802)"
+   "text": "1: a server game hosted on this PC asks public STUN servers (`stun.l.google.com:19302`, `stun.cloudflare.com:3478`, and ours, `faf-ru1.draiget.dev:3478`, whose answer counts only when fewer than two others answer) for its outside address, lists that address and tells a second router or a carrier-grade NAT from a forwarded port; 0: no STUN request, the master fills in the address (#802)"
   },
   {
    "names": [

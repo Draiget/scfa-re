@@ -20,6 +20,7 @@
 #include <optional>
 #include <set>
 #include <string>
+#include <string_view>
 #include <thread>
 #include <vector>
 
@@ -517,6 +518,12 @@ TEST(
   spec.serverProgram = moho::PathToUtf8(program);
   spec.folder = moho::PathToUtf8(folder);
   spec.stunServers = {"127.0.0.1:9"}; // nobody answers there: the check takes its whole time
+  spec.spareStun = "127.0.0.1:10";
+  static std::atomic<bool> askedSpare;
+  askedSpare = false;
+  spec.log = [](const char* const line) {
+    askedSpare = askedSpare || std::string_view(line).starts_with("STUN 127.0.0.1:10:");
+  };
   spec.meeting = true;
   master.SetPeers(R"({"11":["198.51.100.2:51000","[fd00::8]:51000"],"12":["198.51.100.3:52000"]})");
   auto started = scfa::online::HostedGame::Start(spec, &control);
@@ -548,7 +555,8 @@ TEST(
   ) << "the private address is not one to send to";
   const auto ask = asked();
   ASSERT_TRUE(ask.has_value());
-  ASSERT_EQ(ask->stunServers.size(), 1u);
+  EXPECT_TRUE(askedSpare);
+  ASSERT_EQ(ask->stunServers.size(), 1u) << "what the spare one saw is told to nobody";
   EXPECT_EQ(ask->stunServers[0].Text(), "127.0.0.1:9");
   EXPECT_EQ(ask->players[0].Text(), "198.51.100.2:51000");
   master.SetPeers("{}"); // they are in, or gave up
