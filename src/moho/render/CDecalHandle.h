@@ -84,6 +84,8 @@ namespace moho
 #endif
     std::uint32_t mArmyVisibilityFlags;
     std::uint8_t mVisibleInFocus;
+    /// Added in our engine implementation: `CleanupTick` has walked over it (`SimBlockLane::NoteNewDecals`).
+    bool mWalked = false;
     std::uint32_t mCreatedAtTick;
   };
 
