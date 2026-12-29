@@ -36,6 +36,7 @@ add_executable(scfa_lua_tests EXCLUDE_FROM_ALL
   LuaKeysPageTests.cpp
   LuaPanelMotionTests.cpp
   LuaBattleWindowsTests.cpp
+  LuaBenchmarkTests.cpp
   LuaWindowMotionTests.cpp
   LuaSerializeTests.cpp
   LuaKeyframeTests.cpp

@@ -3786,6 +3786,53 @@ function Launcher:PreviewUnit(head, version)
     end
 end
 
+--- The benchmark (Options > Video, /benchmark): a sandbox game of its own on Seton's Clutch, two sides without an AI and
+--- nobody playing, in which /scfa/modules/lua/ui/game/benchmark.lua runs and measures two battles of a fixed size.
+local kBenchmarkMap = '/maps/SCMP_009/SCMP_009_scenario.lua'
+
+function Launcher:StartBenchmark()
+    if Battle.Leave('StartBenchmark', {}) then
+        return
+    end
+    local ok, why = pcall(function()
+        local scenario = import('/lua/ui/maputil.lua').LoadScenario(kBenchmarkMap)
+        if not scenario then
+            error('the map ' .. kBenchmarkMap .. ' is missing')
+        end
+        scenario.Options = {
+            FogOfWar = 'none', NoRushOption = 'Off', PrebuiltUnits = 'Off', Difficulty = 2, DoNotShareUnitCap = true,
+            Timeouts = -1, GameSpeed = 'normal', UnitCap = '1000', Victory = 'sandbox', CheatsEnabled = 'true',
+            CivilianAlliance = 'enemy', TeamShareOverflow = 'enabled', Share = 'ShareUntilDeath',
+            ScfaBenchmark = true,
+        }
+        local GetDefaultPlayerOptions = import('/lua/ui/lobby/lobbycomm.lua').GetDefaultPlayerOptions
+        local sides = {}
+        for index, faction in { 1, 3 } do
+            local side = GetDefaultPlayerOptions('Side ' .. index)
+            side.PlayerName = 'Side ' .. index
+            side.Human = false
+            side.Civilian = true -- no AI and no commander
+            side.ArmyName = 'ARMY_' .. index
+            side.Faction = faction
+            side.PlayerColor = index
+            side.ArmyColor = index
+            table.insert(sides, side)
+        end
+        LOG('BENCHMARK: starting on ' .. kBenchmarkMap)
+        LaunchSinglePlayerSession({ playerName = Prefs.GetFromCurrentProfile('Name') or 'Player', createReplay = false,
+            scenarioInfo = scenario, teamInfo = sides,
+            scenarioMods = import('/lua/mods.lua').GetCampaignMods(scenario) })
+    end)
+    if not ok then
+        WARN('BENCHMARK: it did not start: ' .. tostring(why))
+        if HasCommandLineArg('/benchmark') then
+            ExitApplication()
+            return
+        end
+        Message(self.root, T('Benchmark'), T('The benchmark did not start: %s', tostring(why)))
+    end
+end
+
 function Launcher:Skirmish()
     if Battle.Leave('Skirmish', {}) or self:LeaveMissionFiles('Skirmish') then
         return
@@ -6250,6 +6297,15 @@ function CreateUI(buildFafMenu)
         return
     end
     Battle.FrontEnd() -- no battle loads now (one that ended before it showed counts as failed)
+    -- /benchmark: that runs at once, in place of the battle, and the game closes after it.
+    if HasCommandLineArg('/benchmark') and not GetFrontEndData('scfa_benchmark_ran') then
+        SetFrontEndData('scfa_benchmark_ran', true)
+        ForkThread(function()
+            WaitSeconds(1)
+            launcher:StartBenchmark()
+        end)
+        return
+    end
     local kept = Battle.TakePending()
     if kept then
         ForkThread(function()

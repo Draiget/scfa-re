@@ -259,6 +259,7 @@ endif()
 list(TRANSFORM _scfa_panel_processors PREPEND "${PROJECT_SOURCE_DIR}/src/platform/")
 add_executable(scfa_performance_reading_tests EXCLUDE_FROM_ALL
   "${PROJECT_SOURCE_DIR}/tests/render/PerformanceReadingTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/render/FrameTimesTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/render/PerformanceNetworkTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/render/PerformanceHooksTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/render/PerformanceJsonTests.cpp"

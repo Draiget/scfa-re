@@ -14,6 +14,7 @@
 #include "moho/console/CConCommand.h"
 #include "moho/misc/StartupHelpers.h"
 #include "moho/render/Backdrop.h"
+#include "moho/render/Benchmark.h"
 #include "moho/render/FrameLimitRule.h"
 #include "moho/render/RenderFeatures.h"
 #include "platform/Power.h"
@@ -129,6 +130,9 @@ namespace moho
   )
   {
     ApplyCommandLine();
+    if (REN_BenchmarkRuns()) {
+      return 0.0f;
+    }
     float limit = 0.0f;
     if (ren_MaxFps > 0.0f && std::isfinite(ren_MaxFps)) {
       limit = std::min(ren_MaxFps, 10000.0f);
@@ -150,7 +154,7 @@ namespace moho
       scfa::gal::Device::IsReady() ? scfa::gal::Device::GetInstance()->GetDeviceContext() : nullptr;
     return framelimit::ShortestFrameMs(
       FrameLimitFps(displayHz),
-      ren_FpsLimit == framelimit::kUnlimited,
+      ren_FpsLimit == framelimit::kUnlimited || REN_BenchmarkRuns(),
       context != nullptr && context->mVSync,
       displayHz,
       sc_FrameTimeClamp

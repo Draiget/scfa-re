@@ -14,6 +14,31 @@ function Ordinal(n)
 end
 
 Strings = {
+    -- The benchmark (/scfa/modules/lua/ui/game/benchmark.lua)
+    ['Benchmark'] = 'Test delle prestazioni',
+    ['Measure the frame rate'] = 'Misura i fotogrammi al secondo',
+    ['Two battles of a fixed size with your video options, about a minute. Then it shows the frame rate and what holds it back.'] = 'Due battaglie di dimensione fissa con le tue opzioni video, circa un minuto. Poi mostra i fotogrammi al secondo e cosa li limita.',
+    ['Apply or revert your changes first.'] = 'Prima applica o annulla le modifiche.',
+    ['The benchmark did not start: %s'] = 'Il test non è partito: %s',
+    ['Benchmark: battle %d of 2'] = 'Test: battaglia %d di 2',
+    ['Esc stops it.'] = 'Esc lo interrompe.',
+    ['Back stops it.'] = 'Indietro lo interrompe.',
+    ['Usual battle'] = 'Battaglia normale',
+    ['Large battle'] = 'Battaglia grande',
+    ['Frames per second'] = 'Fotogrammi al secondo',
+    ['99 of 100 frames reach'] = '99 fotogrammi su 100 raggiungono',
+    ['Longest frame'] = 'Fotogramma più lungo',
+    ['%.0f ms'] = '%.0f ms',
+    ['Held back by'] = 'Limitato da',
+    ['graphics card'] = 'scheda grafica',
+    ['processor'] = 'processore',
+    ['display'] = 'schermo',
+    ['not known'] = 'non noto',
+    ['Game speed'] = 'Velocità di gioco',
+    ['Frames per second last time'] = "Fotogrammi al secondo l'ultima volta",
+    ['Last time with: %s'] = "L'ultima volta con: %s",
+    ['Run again'] = 'Ripeti',
+    ['Start'] = 'Avvia',
     -- Options (optionspage.lua)
     ['Menu and lobby size'] = 'Dimensione menu e lobby',
     ['Network diagnostics'] = 'Diagnostica di rete',

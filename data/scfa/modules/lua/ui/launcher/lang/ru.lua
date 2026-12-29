@@ -22,6 +22,33 @@ end
 Strings = {
     -- Options (optionspage.lua)
     ['Menu and lobby size'] = 'Размер меню и лобби',
+    ['Benchmark'] = 'Тест производительности',
+    ['Measure the frame rate'] = 'Измерить частоту кадров',
+    ['Two battles of a fixed size with your video options, about a minute. ' ..
+        'Then it shows the frame rate and what holds it back.'] =
+        'Два боя с постоянным числом юнитов на ваших настройках графики, около минуты. ' ..
+        'Затем покажет частоту кадров и что её сдерживает.',
+    ['Apply or revert your changes first.'] = 'Сначала примените или отмените изменения.',
+    ['The benchmark did not start: %s'] = 'Тест не запустился: %s',
+    ['Benchmark: battle %d of 2'] = 'Тест: бой %d из 2',
+    ['Esc stops it.'] = 'Esc прервёт тест.',
+    ['Back stops it.'] = '«Назад» прервёт тест.',
+    ['Usual battle'] = 'Обычный бой',
+    ['Large battle'] = 'Большой бой',
+    ['Frames per second'] = 'Кадров в секунду',
+    ['99 of 100 frames reach'] = '99 из 100 кадров не ниже',
+    ['Longest frame'] = 'Самый долгий кадр',
+    ['%.0f ms'] = '%.0f мс',
+    ['Held back by'] = 'Сдерживает',
+    ['graphics card'] = 'видеокарта',
+    ['processor'] = 'процессор',
+    ['display'] = 'экран',
+    ['not known'] = 'неизвестно',
+    ['Game speed'] = 'Скорость игры',
+    ['Frames per second last time'] = 'Кадров в секунду в прошлый раз',
+    ['Last time with: %s'] = 'В прошлый раз: %s',
+    ['Run again'] = 'Ещё раз',
+    ['Start'] = 'Начать',
     ['Network diagnostics'] = 'Диагностика сети',
     ['Hosting'] = 'Создание игр',
     ['Notifications'] = 'Уведомления',

@@ -6,6 +6,31 @@ function Ordinal(n)
 end
 
 Strings = {
+    -- The benchmark (/scfa/modules/lua/ui/game/benchmark.lua)
+    ['Benchmark'] = '效能測試',
+    ['Measure the frame rate'] = '測量影格率',
+    ['Two battles of a fixed size with your video options, about a minute. Then it shows the frame rate and what holds it back.'] = '使用你的視訊選項進行兩場固定規模的戰鬥，約一分鐘，然後顯示影格率及其限制因素。',
+    ['Apply or revert your changes first.'] = '請先套用或還原你的變更。',
+    ['The benchmark did not start: %s'] = '測試未能啟動：%s',
+    ['Benchmark: battle %d of 2'] = '測試：第 %d 場戰鬥，共 2 場',
+    ['Esc stops it.'] = '按 Esc 停止。',
+    ['Back stops it.'] = '按返回鍵停止。',
+    ['Usual battle'] = '一般戰鬥',
+    ['Large battle'] = '大型戰鬥',
+    ['Frames per second'] = '每秒影格數',
+    ['99 of 100 frames reach'] = '100 影格中有 99 影格達到',
+    ['Longest frame'] = '最長的一格',
+    ['%.0f ms'] = '%.0f 毫秒',
+    ['Held back by'] = '受限於',
+    ['graphics card'] = '顯示卡',
+    ['processor'] = '處理器',
+    ['display'] = '顯示器',
+    ['not known'] = '未知',
+    ['Game speed'] = '遊戲速度',
+    ['Frames per second last time'] = '上次的每秒影格數',
+    ['Last time with: %s'] = '上次使用：%s',
+    ['Run again'] = '再次執行',
+    ['Start'] = '開始',
     -- Options (optionspage.lua)
     ['Menu and lobby size'] = '選單與大廳大小',
     ['Network diagnostics'] = '網路診斷',

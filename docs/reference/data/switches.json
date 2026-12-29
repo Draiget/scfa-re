@@ -4706,6 +4706,18 @@
   },
   {
    "names": [
+    "/benchmark"
+   ],
+   "kind": "start-up flag",
+   "area": "Start-up flags and other switches",
+   "section": "Switches",
+   "default": "off",
+   "startup": "command line",
+   "applies": "the menus, once",
+   "text": "Runs the benchmark of Options > Video ([Benchmark](../playing/BENCHMARK.md)) as soon as the menus show, writes one `BENCHMARK: scene` line for each of its two battles to the log and closes the game"
+  },
+  {
+   "names": [
     "ren_LowPowerGpu"
    ],
    "kind": "console variable",

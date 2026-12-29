@@ -13,6 +13,7 @@
 #include "moho/console/CConCommand.h"
 #include "moho/misc/StartupHelpers.h"
 #include "moho/render/Backdrop.h"
+#include "moho/render/Benchmark.h"
 #include "moho/render/FrameLimiter.h"
 #include "moho/render/TemporalAA.h"
 
@@ -98,7 +99,7 @@ namespace moho
     const scfa::gal::FramePacing& pacing = scfa::gal::gFramePacing;
     const float targetFps =
       scfa::gal::DynamicResolutionTargetFps(ren_RenderScaleFps, ren_RenderScale == 0.0f, FrameLimitFps());
-    if (!(targetFps > 0.0f) || pacing.gpuWaitMs < 0.0f) {
+    if (!(targetFps > 0.0f) || pacing.gpuWaitMs < 0.0f || REN_BenchmarkRuns()) {
       gController.Reset();
       gShare = ceiling;
       gCeiling = ceiling;

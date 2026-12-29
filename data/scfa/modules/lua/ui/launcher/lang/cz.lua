@@ -17,6 +17,31 @@ function Ordinal(n)
 end
 
 Strings = {
+    -- The benchmark (/scfa/modules/lua/ui/game/benchmark.lua)
+    ['Benchmark'] = 'Test výkonu',
+    ['Measure the frame rate'] = 'Změřit snímkovou frekvenci',
+    ['Two battles of a fixed size with your video options, about a minute. Then it shows the frame rate and what holds it back.'] = 'Dvě bitvy pevné velikosti s tvými volbami obrazu, asi minuta. Potom ukáže snímkovou frekvenci a co ji omezuje.',
+    ['Apply or revert your changes first.'] = 'Nejdřív použij nebo vrať změny.',
+    ['The benchmark did not start: %s'] = 'Test se nespustil: %s',
+    ['Benchmark: battle %d of 2'] = 'Test: bitva %d ze 2',
+    ['Esc stops it.'] = 'Esc ho zastaví.',
+    ['Back stops it.'] = 'Zpět ho zastaví.',
+    ['Usual battle'] = 'Běžná bitva',
+    ['Large battle'] = 'Velká bitva',
+    ['Frames per second'] = 'Snímky za sekundu',
+    ['99 of 100 frames reach'] = '99 ze 100 snímků dosáhne',
+    ['Longest frame'] = 'Nejdelší snímek',
+    ['%.0f ms'] = '%.0f ms',
+    ['Held back by'] = 'Omezuje',
+    ['graphics card'] = 'grafická karta',
+    ['processor'] = 'procesor',
+    ['display'] = 'obrazovka',
+    ['not known'] = 'neznámo',
+    ['Game speed'] = 'Rychlost hry',
+    ['Frames per second last time'] = 'Snímky za sekundu minule',
+    ['Last time with: %s'] = 'Minule: %s',
+    ['Run again'] = 'Znovu',
+    ['Start'] = 'Spustit',
     -- Options (optionspage.lua)
     ['Menu and lobby size'] = 'Velikost menu a lobby',
     ['Network diagnostics'] = 'Diagnostika sítě',
