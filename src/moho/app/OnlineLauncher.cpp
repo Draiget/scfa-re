@@ -713,6 +713,7 @@ namespace
     /// FAF.
     bool serverGame = false;
     std::string serverGameKey; ///< its lobby, <host>/<id>
+    bool serverGamePlayed = false; ///< its game has begun: once no session runs any more, the player has left it
     std::string fixedToken;    ///< SCFA_ONLINE_ACCESS_TOKEN_FILE's, a test hook
     /**
      * A launcher's handoff (`/scfahandoff`, online/LauncherHandoff.h): the player's FAF sign-in comes from it, and the
@@ -3458,6 +3459,7 @@ namespace
     }
     s.serverGame = true;
     s.serverGameKey = key;
+    s.serverGamePlayed = false;
     // The player's own switches, as a FAF match gets them: FAF's lobby script puts the country (the flag), clan and
     // rating into the player's slot, which every other player's lobby shows and the server reads.
     moho::CFG_SetLaunchArgs(scfa::online::BuildPlayerArgs(s.haveMe ? &s.me : nullptr, "global"));
@@ -3744,9 +3746,23 @@ namespace
         return;
       }
     }
-    if (s.match == MatchState::Running && moho::WLD_GetActiveSession() == nullptr && !scfa::remote::ServerSessionUp()) {
-      // The channel is gone before a game began (in the lobby or while it waited): back to the launcher, saying so. A
-      // game's own end goes through the session's (ONLINE_ReturnToLauncherInsteadOfQuitting).
+    if (s.match != MatchState::Running) {
+      return;
+    }
+    if (moho::WLD_GetActiveSession() != nullptr) {
+      s.serverGamePlayed = true;
+      return;
+    }
+    if (s.serverGamePlayed) {
+      // `ExitGame` ends the session alone, and FAF's Lua calls it wherever the game has no `/gpgnet`, as on the score
+      // screen. The other way out goes through ONLINE_ReturnToLauncherInsteadOfQuitting.
+      if (moho::WLD_GetFrameAction() == moho::EWldFrameAction::Inactive) {
+        FinishMatch(s);
+      }
+      return;
+    }
+    if (!scfa::remote::ServerSessionUp()) {
+      // The channel is gone before a game began (in the lobby or while it waited): back to the launcher, saying so.
       LogLine(("server game " + s.serverGameKey + ": the connection to the game server was lost").c_str());
       s.endedFromLobby = true;
       FinishMatch(s);
