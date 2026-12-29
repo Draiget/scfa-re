@@ -480,7 +480,7 @@ endif()
 
 # A command that ends in another word than its source is in none of the lists below, so nothing would judge it. The one
 # for a resource of Windows ends in the text that CMake lets the compiler make of it.
-file(STRINGS "${BUILD}/compile_commands.json" unread REGEX "\"command\": ")
+file(STRINGS "${BUILD}/compile_commands.json" unread ENCODING UTF-8 REGEX "\"command\": ")
 list(FILTER unread EXCLUDE REGEX "\\.(c|cc|cpp|cxx|m|mm|s|S|asm|rc|rc[.]res[.]pp)${END}")
 if(unread)
   list(GET unread 0 first)
@@ -489,7 +489,7 @@ if(unread)
 endif()
 
 # The engine's own sources. A list takes each line as one entry only without `;` and square brackets.
-file(STRINGS "${BUILD}/compile_commands.json" compile REGEX "\"command\": .*[/\\]scfa_(sim|engine|client_objs)\\.dir[/\\].*\\.(c|cc|cpp|cxx)${END}")
+file(STRINGS "${BUILD}/compile_commands.json" compile ENCODING UTF-8 REGEX "\"command\": .*[/\\]scfa_(sim|engine|client_objs)\\.dir[/\\].*\\.(c|cc|cpp|cxx)${END}")
 list(LENGTH compile sources)
 if(sources LESS 500)
   message(FATAL_ERROR "Only ${sources} commands of the engine are in ${BUILD}/compile_commands.json: "
@@ -508,7 +508,7 @@ scfa_wrong_settings(wrong_c compile "${compile_c}" "${compile_options_c}" "${com
 # named here, which draw, play sound, test or work on the build's own files.
 set(NO_NUMBERS_OF_THE_SIMULATION
   "SDL3-static|FAudio-static|gtest(_main)?|scfa_(directxtex|imgui|client_(imaging|dxc)|server_control|pack_zip|call_hash_hooks|plan|x87_registers|fake_steam|fontfuzz)[a-z_]*|[a-z0-9_]+_tests?")
-file(STRINGS "${BUILD}/compile_commands.json" others REGEX "\"command\": .*\\.(c|cc|cpp|cxx)${END}")
+file(STRINGS "${BUILD}/compile_commands.json" others ENCODING UTF-8 REGEX "\"command\": .*\\.(c|cc|cpp|cxx)${END}")
 list(FILTER others EXCLUDE REGEX "[/\\]scfa_(sim|engine|client_objs)\\.dir[/\\]")
 # The software x87's own options stand last, and cmake/ScfaCheckX87Commands.cmake judges them: that each is there, in its
 # order, and no other. Only that whole list is left out here, and only for the files that cmake/ScfaX87Codegen.cmake gives
@@ -543,7 +543,7 @@ scfa_wrong_settings(wrong_others compile "${others}" "${engine}" "${opposite_eng
 string(APPEND wrong "${wrong_others}")
 
 # The programs that players and servers run. What target_link_libraries gives stands in LINK_LIBRARIES, options too.
-file(STRINGS "${BUILD}/build.ninja" lines REGEX "^(build [^:]+: CXX_(EXECUTABLE|SHARED_LIBRARY)_LINKER__|  LINK_(FLAGS|LIBRARIES) = )")
+file(STRINGS "${BUILD}/build.ninja" lines ENCODING UTF-8 REGEX "^(build [^:]+: CXX_(EXECUTABLE|SHARED_LIBRARY)_LINKER__|  LINK_(FLAGS|LIBRARIES) = )")
 set(link "")
 set(program "")
 set(words "")
