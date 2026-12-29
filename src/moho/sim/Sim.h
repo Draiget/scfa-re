@@ -209,9 +209,9 @@ namespace moho
     const char* functionName
   );
 
-  /// Added in our engine implementation: the most build orders one script call may give. More than this never fitted
-  /// the memory of a 32-bit game, and a script's infinite count is over two billion.
-  inline constexpr int kMaxBuildOrdersPerCall = 10'000'000;
+  /// Added in our engine implementation: the most build orders one script call may give. A million take hundreds of
+  /// megabytes, a few million end a 32-bit game, and a script's infinite count is over two billion.
+  inline constexpr int kMaxBuildOrdersPerCall = 1'000'000;
 
   /**
    * One pending allied-upgrade notification: the pre-upgrade (source) and
