@@ -22777,14 +22777,14 @@
    "state": "user",
    "class": null,
    "name": "ScfaSimProbe_State",
-   "help": "table ScfaSimProbe_State() - the sim-speed probe: running, step, steps, elapsed, finished, outcome, curve, stale.",
+   "help": "table ScfaSimProbe_State() - the sim-speed probe: running, step, steps, elapsed, finished, outcome, curve, cpuScore, stale.",
    "origin": "scfa-re",
    "since": "2026.12.005",
    "arguments": [],
    "returns": [
     {
      "type": "table",
-     "text": "`running`, `step`, `steps`, `elapsed`, `finished`, `outcome`, `curve` and `stale`"
+     "text": "`running`, `step`, `steps`, `elapsed`, `finished`, `outcome`, `curve`, `cpuScore` and `stale`"
     }
    ],
    "signature": "notes",

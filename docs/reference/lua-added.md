@@ -358,7 +358,7 @@ The player's side: the screen, the launcher, the lobby, replays. UI mods call th
 |---|---|---|
 | [`ScfaSimProbe_Parse`](lua/ScfaSimProbe.md#scfasimprobe_parse) | A probe curve's text as a table (build, cpu, cpus, time, seconds, gcBase, gcPerByte, steps), or nil.<br><sub>Arguments: `text: string` · Returns: `table`</sub> | 2026.12.005 |
 | [`ScfaSimProbe_Start`](lua/ScfaSimProbe.md#scfasimprobe_start) | Measures this PC's sim speed in the background.<br><sub>Returns: `boolean`</sub> | 2026.12.005 |
-| [`ScfaSimProbe_State`](lua/ScfaSimProbe.md#scfasimprobe_state) | The sim-speed probe: running, step, steps, elapsed, finished, outcome, curve, stale.<br><sub>Returns: `table`</sub> | 2026.12.005 |
+| [`ScfaSimProbe_State`](lua/ScfaSimProbe.md#scfasimprobe_state) | The sim-speed probe: running, step, steps, elapsed, finished, outcome, curve, cpuScore, stale.<br><sub>Returns: `table`</sub> | 2026.12.005 |
 
 ### `ScfaSimSpeed_` functions
 

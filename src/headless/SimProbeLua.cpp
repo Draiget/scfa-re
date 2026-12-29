@@ -154,10 +154,29 @@ namespace
     lua_settable(L, -3);
   }
 
+  /** Puts a CPUBenchmark that an older build stored on FAF's scale, without waiting for the next measuring. */
+  void CorrectStoredScore(
+    const scfa::headless::SProbeCurve& curve
+  )
+  {
+    moho::IUserPrefs* const prefs = moho::USER_GetPreferences();
+    if (prefs == nullptr) {
+      return;
+    }
+    const std::lock_guard<std::recursive_mutex> lock(moho::USER_PreferencesLock()); // #247
+    const int stored = prefs->GetInteger("CPUBenchmark", 0);
+    if (const int score = scfa::headless::PROBE_CorrectedCpuScore(curve, stored); score != stored) {
+      prefs->SetInteger("CPUBenchmark", score);
+      scfa::Logf("simprobe: CPUBenchmark %d, an older build's number, is %d on FAF's scale", stored, score);
+    }
+  }
+
   /**
    * table = ScfaSimProbe_State(): { running, step (from 0, -1 while loading), steps, elapsed (s), finished (runs ended
-   * in this process), outcome ("done", "stopped", "failed" or ""), curve (this PC's curve text, or nil), stale (no
-   * usable curve, or one from another build, CPU, CPU count or number of worker threads, or older than 30 days) }.
+   * in this process), outcome ("done", "stopped", "failed" or ""), curve (this PC's curve text, refined by its played
+   * games, or nil), cpuScore (the probe's own curve on the scale of FAF's CPU score, or nil: played games don't move
+   * that score), stale (no usable curve, or one from another build, CPU, CPU count or number of worker threads, or
+   * older than 30 days) }.
    */
   int StateBody(
     lua_State* const L
@@ -180,6 +199,8 @@ namespace
     if (parsed) {
       // The curve the lobby sends: the probe's, refined by played games.
       SetString(L, "curve", scfa::headless::PROBE_FormatCurve(scfa::headless::SIMSPEED_Corrected(curve, correction)));
+      SetNumber(L, "cpuScore", scfa::headless::PROBE_FafCpuScore(curve));
+      CorrectStoredScore(curve);
     }
     SetBool(
       L,
@@ -713,7 +734,7 @@ namespace
       nullptr,
       "<global>",
       "table ScfaSimProbe_State() - the sim-speed probe: running, step, steps, elapsed, finished, outcome, curve, "
-      "stale."
+      "cpuScore, stale."
     );
     static moho::CScrLuaBinder start(
       moho::SCR_UserLuaInitSet(),

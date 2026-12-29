@@ -49,7 +49,7 @@ namespace
   constexpr int kMeasure = 80;
   constexpr int kForced = 2;
   constexpr int kChunk = 500;
-  constexpr int kScoreUnits = 5000; // CPUBenchmark: the regular beat at this many probe units, in tenths of a ms
+  constexpr int kLoggedUnits = 5000; // the log line names the regular beat at this many probe units
   constexpr const char* kRoot = "/scfa/maps/scfa_probe";
   constexpr const char* kStock = "/maps/scmp_028/scmp_028";
 
@@ -389,26 +389,6 @@ namespace
     std::map<int, SProbeStepMark> mSteps;
   };
 
-  /** D_m at `units`: linear between the steps, the last segment continued (tools/simspeed Curve, without isotonic). */
-  [[nodiscard]] double CurveAt(
-    const std::vector<SProbeStepResult>& steps,
-    const double units
-  )
-  {
-    if (steps.size() < 2) {
-      return steps.empty() ? 0.0 : steps.front().meanMs;
-    }
-    std::size_t i = 1;
-    while (i + 1 < steps.size() && steps[i].units < units) {
-      ++i;
-    }
-    const SProbeStepResult& a = steps[i - 1];
-    const SProbeStepResult& b = steps[i];
-    const double span = static_cast<double>(b.units - a.units);
-    const double t = span > 0.0 ? (units - a.units) / span : 0.0;
-    return a.meanMs + t * (b.meanMs - a.meanMs);
-  }
-
   void WriteCurve(
     const std::string& path,
     const std::vector<SProbeStepResult>& steps,
@@ -642,8 +622,11 @@ namespace
       return;
     }
     const auto [c, k] = scfa::headless::PROBE_CollectionLine(collections);
-    const double scoreMs = CurveAt(steps, kScoreUnits);
-    const int score = static_cast<int>(scoreMs * 10.0 + 0.5);
+    scfa::headless::SProbeCurve curve;
+    for (const SProbeStepResult& s : steps) {
+      curve.steps.push_back({s.units, s.meanMs, s.medianMs, s.p99Ms});
+    }
+    const int score = scfa::headless::PROBE_FafCpuScore(curve);
     double mark = 0.0;
     double sweep = 0.0;
     for (const SProbeCollection& x : collections) {
@@ -664,14 +647,13 @@ namespace
       sweep,
       c,
       k,
-      scoreMs,
-      kScoreUnits,
+      scfa::headless::PROBE_BeatAt(curve, kLoggedUnits),
+      kLoggedUnits,
       score
     );
     if (!curvePath.empty()) {
       WriteCurve(curvePath, steps, collections, c, k, disturbed, seconds, workers);
     }
-    scfa::headless::SProbeCurve curve;
     curve.build = scfa::headless::PROBE_Build();
     curve.cpu = scfa::headless::PROBE_CpuModel();
     curve.logicalCpus = static_cast<int>(std::thread::hardware_concurrency());
@@ -679,12 +661,9 @@ namespace
     curve.seconds = seconds;
     curve.gcBaseMs = c;
     curve.gcMsPerByte = k;
-    for (const SProbeStepResult& s : steps) {
-      curve.steps.push_back({s.units, s.meanMs, s.medianMs, s.p99Ms});
-    }
     if (moho::IUserPrefs* const prefs = moho::USER_GetPreferences(); prefs != nullptr && score > 0) {
       const std::lock_guard<std::recursive_mutex> lock(moho::USER_PreferencesLock()); // #247
-      // The lobby's value (issue #779): it replaces FAF's CPU score, in the same preference and lobby message.
+      // CPUBenchmark is FAF's own preference: its lobby shows the number and keeps it, so it is on FAF's scale.
       prefs->SetString("SimProbeCurve", fa::string(scfa::headless::PROBE_FormatCurve(curve).c_str()));
       prefs->SetInteger("CPUBenchmark", score);
       // Beside the curve and not in its text: other players' builds refuse a text with another field.

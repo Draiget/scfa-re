@@ -1617,7 +1617,7 @@
   },
   "user||ScfaSimProbe_State": {
    "returns": [
-    {"type": "table", "text": "`running`, `step`, `steps`, `elapsed`, `finished`, `outcome`, `curve` and `stale`"}
+    {"type": "table", "text": "`running`, `step`, `steps`, `elapsed`, `finished`, `outcome`, `curve`, `cpuScore` and `stale`"}
    ]
   },
   "user||ScfaSimSpeed_Busy": {

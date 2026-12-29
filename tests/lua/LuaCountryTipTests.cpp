@@ -565,6 +565,26 @@ namespace
     EXPECT_TRUE(Bool("return rows[2].parts.cpuText.shownColor ~= Theme.Colors.accent"));
   }
 
+  // UpdateBenchmark in lobby.lua sends a PC's curve only with a score beside it, and both come from the engine.
+  TEST_F(
+    LuaCountryTip,
+    TheLobbysCpuScoreIsTheEnginesForItsCurve
+  )
+  {
+    Module("lobby/simspeed.lua");
+    Run(R"(
+      SimSpeed = modules['/scfa/modules/lua/ui/lobby/simspeed.lua']
+      function ScfaSimSpeed_Predict() end
+      state = { running = false, curve = 'text', cpuScore = 224 }
+      function ScfaSimProbe_State() return state end
+      function GetPreference() return 449 end
+    )");
+    EXPECT_EQ(Str("return tostring(SimSpeed.LocalValue())"), "224");
+    EXPECT_EQ(Str("return SimSpeed.LocalCurve()"), "text");
+    Run("state = { running = false }");
+    EXPECT_EQ(Str("return tostring(SimSpeed.LocalValue())"), "nil");
+  }
+
   // The lowest speed is one held for 10 seconds, so a game that swings around its settled speed can hold none below it.
   TEST_F(
     LuaCountryTip,

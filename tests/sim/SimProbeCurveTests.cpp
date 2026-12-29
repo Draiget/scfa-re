@@ -39,6 +39,39 @@ namespace
 
 TEST(
   SimProbeCurve,
+  GivesTheScoreOnFafsScale
+)
+{
+  scfa::headless::SProbeCurve curve = Sample();
+  EXPECT_DOUBLE_EQ(scfa::headless::PROBE_BeatAt(curve, 5000.0), 44.88);
+  EXPECT_NEAR(scfa::headless::PROBE_BeatAt(curve, 4000.0), 32.90, 1e-9);
+  EXPECT_EQ(scfa::headless::PROBE_FafCpuScore(curve), 224); // not 449, the beat in tenths of a ms
+  // A PC that needed too long: the last step's line goes on to 5,000 units.
+  curve.steps.resize(4);
+  EXPECT_NEAR(scfa::headless::PROBE_BeatAt(curve, 5000.0), 34.64, 1e-2);
+  EXPECT_EQ(scfa::headless::PROBE_FafCpuScore(curve), 173);
+  curve.steps.clear();
+  EXPECT_EQ(scfa::headless::PROBE_FafCpuScore(curve), 0); // FAF's lobby measures its own then
+}
+
+TEST(
+  SimProbeCurve,
+  AnOlderBuildsScoreIsPutOnFafsScale
+)
+{
+  scfa::headless::SProbeCurve curve = Sample();
+  for (const int old : {448, 449, 450}) {
+    EXPECT_EQ(scfa::headless::PROBE_CorrectedCpuScore(curve, old), 224);
+  }
+  for (const int other : {0, 136, 224, 446, 452}) { // none, FAF's own loop's, ours, and near the old one
+    EXPECT_EQ(scfa::headless::PROBE_CorrectedCpuScore(curve, other), other);
+  }
+  curve.steps.clear();
+  EXPECT_EQ(scfa::headless::PROBE_CorrectedCpuScore(curve, 0), 0);
+}
+
+TEST(
+  SimProbeCurve,
   ReadsBackAsWritten
 )
 {
