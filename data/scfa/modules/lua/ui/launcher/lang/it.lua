@@ -3039,7 +3039,9 @@ Strings = {
     ['No save of the game came from the other player.'] = 'Dall\'altro giocatore non è arrivato alcun salvataggio della partita.',
     ['You couldn\'t get back into the match: %s'] = 'Non è stato possibile tornare nella partita: %s',
     ['This match uses FAF\'s %s files. Start the game with /init %s to go back to it.'] = 'Questa partita usa i file FAF %s. Avvia il gioco con /init %s per tornarci.',
-    ['%s lost the connection. The match goes on, and the seat is kept for %s.'] = '%s ha perso la connessione. La partita continua e il suo posto resta riservato per %s.',
+    ['%s lost the connection.'] = '%s ha perso la connessione.',
+    ['The match goes on, and the seat is kept for %s.'] = 'La partita continua e il suo posto resta riservato per %s.',
     ['%s is on the way back.'] = '%s sta tornando.',
-    ['%s didn\'t come back in time. The match goes on without them.'] = '%s non è tornato in tempo. La partita continua senza questo giocatore.',
+    ['%s didn\'t come back in time.'] = '%s non è tornato in tempo.',
+    ['The match goes on without them.'] = 'La partita continua senza questo giocatore.',
 }

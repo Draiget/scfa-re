@@ -28,6 +28,7 @@ namespace
         cheats = 'true'
         function SessionGetScenarioInfo() return {Options = {CheatsEnabled = cheats}} end
         printed = {}
+        announced = {}
         now = 100
         function LOG() end
         function GetSystemTimeSeconds() return now end
@@ -42,6 +43,11 @@ namespace
         function import(path)
           if path == '/lua/ui/game/textdisplay.lua' then
             return {PrintToScreen = function(data) table.insert(printed, data) end}
+          end
+          if path == '/lua/ui/game/announcement.lua' then
+            return {CreateAnnouncement = function(title, goal, body)
+              table.insert(announced, {title = title, goal = goal, body = body})
+            end}
           end
           if path == '/scfa/modules/lua/ui/launcher/lang.lua' then
             return {T = function(text, ...) return string.format(text, unpack(arg)) end}
@@ -114,7 +120,7 @@ TEST_F(
 
 TEST_F(
   LuaServerFocusNotice,
-  ALineSaysWhatHappensToAPlayerWhoFellOut
+  AnAnnouncementSaysWhatHappensToAPlayerWhoFellOut
 )
 {
   Run(R"(
@@ -123,11 +129,13 @@ TEST_F(
     OnServerPlayerAway('Dostya', 'back', 0)
     OnServerPlayerAway('100% Dostya', 'gone', 0)
   )");
-  ASSERT_EQ(Num("return table.getn(printed)"), 4.0);
-  EXPECT_EQ(
-    Str("return printed[1].text"), "Dostya lost the connection. The match goes on, and the seat is kept for 4:45."
-  );
-  EXPECT_EQ(Str("return printed[2].text"), "Dostya is on the way back.");
-  EXPECT_EQ(Str("return printed[3].text"), "Dostya is back in the game!");
-  EXPECT_EQ(Str("return printed[4].text"), "100% Dostya didn't come back in time. The match goes on without them.");
+  ASSERT_EQ(Num("return table.getn(announced)"), 4.0);
+  EXPECT_EQ(Str("return announced[1].title"), "Dostya lost the connection.");
+  EXPECT_EQ(Str("return announced[1].body"), "The match goes on, and the seat is kept for 4:45.");
+  EXPECT_EQ(Str("return announced[2].title"), "Dostya is on the way back.");
+  EXPECT_EQ(Str("return tostring(announced[2].body)"), "nil");
+  EXPECT_EQ(Str("return announced[3].title"), "Dostya is back in the game!");
+  EXPECT_EQ(Str("return tostring(announced[3].body)"), "nil");
+  EXPECT_EQ(Str("return announced[4].title"), "100% Dostya didn't come back in time.");
+  EXPECT_EQ(Str("return announced[4].body"), "The match goes on without them.");
 }

@@ -3028,7 +3028,9 @@ Strings = {
     ['No save of the game came from the other player.'] = '沒有收到其他玩家傳來的遊戲存檔。',
     ['You couldn\'t get back into the match: %s'] = '無法返回對局：%s',
     ['This match uses FAF\'s %s files. Start the game with /init %s to go back to it.'] = '這場對局使用 FAF 的 %s 檔案。請用 /init %s 啟動遊戲以返回對局。',
-    ['%s lost the connection. The match goes on, and the seat is kept for %s.'] = '%s 失去了連線。對局繼續進行，席位再保留 %s。',
+    ['%s lost the connection.'] = '%s 失去了連線。',
+    ['The match goes on, and the seat is kept for %s.'] = '對局繼續進行，席位再保留 %s。',
     ['%s is on the way back.'] = '%s 正在返回對局。',
-    ['%s didn\'t come back in time. The match goes on without them.'] = '%s 未能及時返回。對局將在沒有該玩家的情況下繼續。',
+    ['%s didn\'t come back in time.'] = '%s 未能及時返回。',
+    ['The match goes on without them.'] = '對局將在沒有該玩家的情況下繼續。',
 }
