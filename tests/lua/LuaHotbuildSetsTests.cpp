@@ -284,8 +284,11 @@ namespace
         last = name
       end
       -- FAF's row, 90 high, and its construction panel
-      cycleMap = { Height = function() return 90 end, Top = { Set = function(_, top) RowTop = top end } }
-      Construction = { controls = { constructionGroup = { Top = function() return panelTop end } } }
+      cycleMap = { Height = function() return 90 end, Left = function() return 600 end, Right = function() return 900 end,
+        Top = { Set = function(_, top) RowTop = top end } }
+      panelLeft, panelRight = 300, 1500
+      Construction = { controls = { constructionGroup = { Top = function() return panelTop end,
+        Left = function() return panelLeft end, Right = function() return panelRight end } } }
       function GetFrame() return { Bottom = function() return 1000 end } end
       function hideCycleMap() shown = false end
       function hotbuildCyclePreview() shown = true end
@@ -301,6 +304,11 @@ namespace
       assert(RowTop() == 710, 'over the panel')
       panelTop = 900
       assert(RowTop() == 750, 'at its own place')
+      -- FAF's left layout, and a panel on the other side
+      panelTop, panelLeft, panelRight = 200, 0, 150
+      assert(RowTop() == 750, 'beside a column')
+      panelLeft, panelRight = 1350, 1500
+      assert(RowTop() == 750, 'beside a column on the right')
       -- another icon, and back to the first
       got = Taps('ueb4301', 'ueb1301')
       assert(got == 'ueb4301 ueb1301', got)

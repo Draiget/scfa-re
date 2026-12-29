@@ -112,6 +112,18 @@ namespace
     EXPECT_EQ(Str("return tostring(warned)"), "nil");
   }
 
+  // A later FAF may rename what the taps use of its build keys' cycle.
+  TEST_F(
+    LuaConstructionHook,
+    AFailedTapStillDraftsTheIconsBuilding
+  )
+  {
+    Run("enhanced = true files['/lua/keymap/hotbuild.lua'] = {ScfaTap = function() error('no cycleMap', 0) end}");
+    Run("grid:Show(1) OnClickHandler(grid.buttons[2], {Left = true})");
+    EXPECT_EQ(Str("return tostring(drafted)"), "ueb1103");
+    EXPECT_TRUE(scfa_lua_tests::Contains(Str("return tostring(warned)"), "Griff: a build icon: no cycleMap"));
+  }
+
   TEST_F(
     LuaConstructionHook,
     TheMouseSchemeKeepsFafsGhost

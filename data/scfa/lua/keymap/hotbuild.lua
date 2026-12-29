@@ -19,10 +19,15 @@ function ScfaTap(id)
         return id
     end
     cycleUnits(count, id, techs, selection)
-    -- FAF's place for the row, three quarters down the screen, is over the panel's tabs on a phone or a tablet.
+    -- FAF's place for the row, three quarters down the screen, is over the panel's tabs on a phone or a tablet. In FAF's
+    -- left layout the panel is a column beside the row, which stays there.
     local panel = Construction.controls.constructionGroup
     cycleMap.Top:Set(function()
-        return math.min(GetFrame(0).Bottom() * .75, panel.Top() - cycleMap.Height())
+        local own = GetFrame(0).Bottom() * .75
+        if panel.Right() <= cycleMap.Left() or panel.Left() >= cycleMap.Right() then
+            return own
+        end
+        return math.min(own, panel.Top() - cycleMap.Height())
     end)
     hotbuildCyclePreview()
     return techs[cyclePos]

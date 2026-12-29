@@ -590,7 +590,17 @@ function BuildIconClicked(item, modifiers)
         draft.builders = engineers
     end
     local further = units and import('/scfa/modules/lua/ui/griff/griffkeys.lua').Enhanced()
-    Griff_Draft(further and import('/lua/keymap/hotbuild.lua').ScfaTap(item.id) or item.id)
+    local ok, id = true, item.id
+    if further then
+        ok, id = pcall(function()
+            return import('/lua/keymap/hotbuild.lua').ScfaTap(item.id)
+        end)
+    end
+    -- What a later FAF renames in its cycle costs the further taps, not the draft: FAF's build mode has ended.
+    Griff_Draft(ok and id or item.id)
+    if not ok then
+        error(id, 0)
+    end
     return further
 end
 
