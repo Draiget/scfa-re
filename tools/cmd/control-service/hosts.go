@@ -369,8 +369,8 @@ func (p *poller) metaOf(ctx context.Context, key string) *lobbyMeta {
 	return out
 }
 
-// signature is a lobby's state without what changes at every poll (its live CPU and memory use, a lost seat's time), so that only real
-// changes are pushed.
+// signature is a lobby's state without what changes at every poll (its live CPU and memory use, a lost seat's time), so
+// that only real changes are pushed.
 func signature(s *LobbyState) string {
 	var l map[string]any
 	_ = json.Unmarshal(s.Lobby, &l)

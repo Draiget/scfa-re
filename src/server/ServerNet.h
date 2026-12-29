@@ -268,7 +268,6 @@ namespace scfa::server
      * out) or were heard again since the last call, in order.
      */
     [[nodiscard]] std::vector<SPresence> TakeLobbyPresence();
-    /** At launch (plan WPR.51): the relay takes nothing more. From any thread. */
     /** How long a player may be away from the match (`reconnectSeconds`), from the options it launches with. */
     void SetReconnectSeconds(
       const double seconds
@@ -277,6 +276,7 @@ namespace scfa::server
       mReconnectSeconds.store(seconds, std::memory_order_relaxed);
     }
 
+    /** At launch (plan WPR.51): the relay takes nothing more. From any thread. */
     void CloseLobby() noexcept
     {
       mCloseLobby.store(true, std::memory_order_relaxed);
