@@ -206,6 +206,11 @@ for _, text in {
     Mark("A player voted to eject you, so you cannot take your seat back."),
     Mark("Not every player answered. The game may be over, a player may have left it, or the players may not allow coming back to a game."),
     Mark("The save of the game could not be read."),
+    Mark("Nobody else in the match plays the same version of the game as you, so you can't go on from their game."),
+    Mark("The other players did not accept this computer's key for that seat. If the seat is yours, its key file has changed or gone."),
+    Mark("There is not enough memory for the save of the game."),
+    Mark("A player sent more data than any game holds."),
+    Mark("No save of the game came from the other player."),
     -- a room on the room server
     Mark("This game is starting."),
     Mark("This room is full."),

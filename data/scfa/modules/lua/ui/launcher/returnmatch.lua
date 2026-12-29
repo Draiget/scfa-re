@@ -295,6 +295,7 @@ function Open(launcher, match, crash)
             launcher.returnHidden = true
         else
             FafOnline_GiveUpRunningMatch() -- read: there is nothing left to come back to
+            launcher:Refresh() -- its bar and its entry go with it
         end
     end
 
