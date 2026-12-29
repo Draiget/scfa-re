@@ -1074,19 +1074,75 @@ function DetailsPanel(parent, launcher, opts)
         return row
     end
 
+    -- Parts of ShowGame: one function may use no more than 32 locals of the functions around it (Lua 5.0).
+
+    --- For the match this player fell out of (`left`), or for any other game (false).
+    local function ShowLeft(left)
+        panel.leftShown = left and true or false
+        Theme.SetVisible(giveUp, panel.leftShown)
+        Theme.SetVisible(observe, not panel.leftShown)
+        local beside = left and giveUp or observe
+        join.Right:Set(function() return beside.Left() - Scale(8) end)
+        join:SetLabel(left and T('Return') or T('Join game'))
+        about:SetText(left and import('/scfa/modules/lua/ui/launcher/returnmatch.lua').About(left) or '')
+        roster.Bottom:Set(function() return content.Bottom() - (left and about.Height() + Scale(10) or 0) end)
+    end
+
+    local function ShowMap(map)
+        frame:SetMap(map)
+        local scenario = LocalScenario(map)
+        local mapText = MapName(map)
+        if showcase then
+            Theme.SetText(mapFacts, scenario and scenario.size and T('%d x %d km',
+                math.floor(scenario.size[1] / 51.2 + 0.5), math.floor(scenario.size[2] / 51.2 + 0.5)) or
+                (not scenario and T('not on this computer') or ''))
+        elseif scenario and scenario.size then
+            mapText = mapText .. T('  -  %d x %d km', math.floor(scenario.size[1] / 51.2 + 0.5),
+                math.floor(scenario.size[2] / 51.2 + 0.5))
+        elseif not scenario then
+            mapText = mapText .. '  -  ' .. T('not on this computer')
+        end
+        Theme.SetText(mapLine, mapText)
+    end
+
+    --- The teams' shares of `total`, the rating of all of them.
+    local function ShowBar(rated, total)
+        local showBar = table.getn(rated) >= 2
+        Theme.SetVisible(balanceCaption, showBar and not low)
+        Theme.SetVisible(teamCount, showBar and not low)
+        Theme.SetVisible(bar, showBar)
+        if showBar then
+            Theme.SetText(teamCount, N(table.getn(rated), '%d team', '%d teams'))
+            local x = 0
+            local width = bar.Width()
+            for i, loopSegment in segments do
+                -- Lua 5.0 keeps one loop variable for every pass: the closures below need their own copy.
+                local segment = loopSegment
+                local team = rated[i]
+                Theme.SetVisible(segment, team ~= nil)
+                Theme.SetVisible(segment.label, team ~= nil)
+                if team then
+                    local share = team.total / total
+                    local from, to = x, (i == table.getn(rated)) and width or math.floor(x + width * share)
+                    segment.Left:Set(function() return bar.Left() + from end)
+                    segment.Right:Set(function() return bar.Left() + to - (team ~= rated[table.getn(rated)] and Scale(2) or 0) end)
+                    segment.Width:Set(function() return segment.Right() - segment.Left() end)
+                    local color = Theme.TeamColors[math.mod((tonumber(team.team) or 2) - 2, 8) + 1]
+                    segment:SetSolidColor(color)
+                    Theme.SetText(segment.label, string.format('%d%%', math.floor(share * 100 + 0.5)))
+                    segment.label.Left:Set(function() return segment.Left() + Scale(6) end)
+                    x = to
+                end
+            end
+        end
+    end
+
     --- Not Show: that is the control's own, which SetVisible calls.
     panel.ShowGame = function(self, game, status, gone)
         local hasGame = game ~= nil
         local left = hasGame and game.left or false
         if about and self.leftShown ~= (left and true or false) then
-            self.leftShown = left and true or false
-            Theme.SetVisible(giveUp, self.leftShown)
-            Theme.SetVisible(observe, not self.leftShown)
-            local beside = left and giveUp or observe
-            join.Right:Set(function() return beside.Left() - Scale(8) end)
-            join:SetLabel(left and T('Return') or T('Join game'))
-            about:SetText(left and import('/scfa/modules/lua/ui/launcher/returnmatch.lua').About(left) or '')
-            roster.Bottom:Set(function() return content.Bottom() - (left and about.Height() + Scale(10) or 0) end)
+            ShowLeft(left)
         end
         Theme.SetVisible(content, hasGame)
         Theme.SetVisible(sourceTag, hasGame)
@@ -1159,20 +1215,7 @@ function DetailsPanel(parent, launcher, opts)
                 row:SetValue(facts[i][2])
             end
         end
-        frame:SetMap(game.map)
-        local scenario = LocalScenario(game.map)
-        local mapText = MapName(game.map)
-        if showcase then
-            Theme.SetText(mapFacts, scenario and scenario.size and T('%d x %d km',
-                math.floor(scenario.size[1] / 51.2 + 0.5), math.floor(scenario.size[2] / 51.2 + 0.5)) or
-                (not scenario and T('not on this computer') or ''))
-        elseif scenario and scenario.size then
-            mapText = mapText .. T('  -  %d x %d km', math.floor(scenario.size[1] / 51.2 + 0.5),
-                math.floor(scenario.size[2] / 51.2 + 0.5))
-        elseif not scenario then
-            mapText = mapText .. '  -  ' .. T('not on this computer')
-        end
-        Theme.SetText(mapLine, mapText)
+        ShowMap(game.map)
 
         local teams = TeamFigures(game)
         local rated = {}
@@ -1192,33 +1235,7 @@ function DetailsPanel(parent, launcher, opts)
         if heads then
             Theme.SetVisible(heads, showHeads)
         end
-        Theme.SetVisible(balanceCaption, showBar and not low)
-        Theme.SetVisible(teamCount, showBar and not low)
-        Theme.SetVisible(bar, showBar)
-        if showBar then
-            Theme.SetText(teamCount, N(table.getn(rated), '%d team', '%d teams'))
-            local x = 0
-            local width = bar.Width()
-            for i, loopSegment in segments do
-                -- Lua 5.0 keeps one loop variable for every pass: the closures below need their own copy.
-                local segment = loopSegment
-                local team = rated[i]
-                Theme.SetVisible(segment, team ~= nil)
-                Theme.SetVisible(segment.label, team ~= nil)
-                if team then
-                    local share = team.total / total
-                    local from, to = x, (i == table.getn(rated)) and width or math.floor(x + width * share)
-                    segment.Left:Set(function() return bar.Left() + from end)
-                    segment.Right:Set(function() return bar.Left() + to - (team ~= rated[table.getn(rated)] and Scale(2) or 0) end)
-                    segment.Width:Set(function() return segment.Right() - segment.Left() end)
-                    local color = Theme.TeamColors[math.mod((tonumber(team.team) or 2) - 2, 8) + 1]
-                    segment:SetSolidColor(color)
-                    Theme.SetText(segment.label, string.format('%d%%', math.floor(share * 100 + 0.5)))
-                    segment.label.Left:Set(function() return segment.Left() + Scale(6) end)
-                    x = to
-                end
-            end
-        end
+        ShowBar(rated, total)
 
         -- Rows: a header per team, then its players; open seats at the end. FAF doesn't say which team an open seat is
         -- in, so the showcase has them under a title of their own.
