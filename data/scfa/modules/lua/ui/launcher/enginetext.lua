@@ -180,6 +180,10 @@ for _, text in {
     Mark("This is your own game."),
     Mark("This game has started."),
     Mark("This game is full."),
+    -- a room on the room server
+    Mark("This game is starting."),
+    Mark("This room is full."),
+    Mark("no room server is set up"),
     Mark("no control service of ours is set up or reached (control-services.txt)"),
     Mark("a request of yours is still on its way: cancel it first"),
     Mark("games on our servers are for 2 or more players: make another seat a player (AI may fill the rest)"),
@@ -419,6 +423,9 @@ local patterns = {
     { "^FAF's vault refused the map: (.+)$", Mark("FAF's vault refused the map: %s") },
     { "^FAF's vault didn't take the mod: (.+)$", Mark("FAF's vault didn't take the mod: %s") },
     { "^the mod's archive didn't upload: (.+)$", Mark("the mod's archive didn't upload: %s") },
+    -- a room on the room server
+    { "^It plays FAF's game version (.+); you have (.+)%.$", Mark("It plays FAF's game version %s; you have %s.") },
+    { "^you are no longer in the room (.+)$", Mark("you are no longer in the room %s") },
     -- FAF's map generator
     { "^the map was made by FAF's map generator (.+), and this game runs only its 1%.x versions$",
         Mark("the map was made by FAF's map generator %s, and this game runs only its 1.x versions") },

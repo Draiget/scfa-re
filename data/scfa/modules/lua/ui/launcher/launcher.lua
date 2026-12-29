@@ -2655,7 +2655,7 @@ function Launcher:MakeRoom(request, errorText)
         LOG('LAUNCHER: asked for a room for ' .. request.map .. ' in ' .. request.region)
         return true
     end
-    local message = T('Could not make the room: %s', tostring(why))
+    local message = T('Could not make the room: %s', EngineSays(why))
     if errorText then
         errorText:SetText(message)
     else

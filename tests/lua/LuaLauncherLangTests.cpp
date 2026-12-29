@@ -836,6 +836,7 @@ namespace
           "online/FafVault.cpp",
           "online/HostedGame.cpp",
           "online/LanFiles.cpp",
+          "online/MasterRooms.cpp",
           "update/ResumableDownload.cpp",
           "online/PhoneShare.cpp"}) {
       for (const std::string& text : Literals(ReadFile(SourceDir() / file))) {

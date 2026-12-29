@@ -16,6 +16,7 @@ local function T(text, ...)
     if m then return m.T(text, unpack(arg)) end
     return arg.n > 0 and string.format(text, unpack(arg)) or text
 end
+local function Mark(text) return text end -- looked up later, by T
 local function N(count, one, other, ...)
     local m = Lang()
     if m and type(m.N) == 'function' then return m.N(count, one, other, unpack(arg)) end
@@ -116,130 +117,134 @@ if not rawget(_G, 'ServerProgramSettings') then table.insert(globalOpts, {
 -- LobbyWeather) plays along and sees the map as it always was. The keys are what the engine reads: they never change.
 table.insert(globalOpts, {
     default = 1,
-    label = "Weather",
-    help = "The weather everyone sees in this game. It is only a look: it never changes sight, speed or damage. A player can turn it off for themselves in Options > Video.",
+    label = "<LOC scfa_lobopt_0022>Weather",
+    help = "<LOC scfa_lobopt_0023>The weather everyone sees in this game. It is only a look: it never changes sight, speed or damage. A player can turn it off for themselves in Options > Video.",
     key = 'ScfaWeather',
     values = {
         {
-            text = "Each player's own",
-            help = "Everyone sees the weather of their own video options.",
+            text = "<LOC scfa_lobopt_0024>Each player's own",
+            help = "<LOC scfa_lobopt_0025>Everyone sees the weather of their own video options.",
             key = 'own',
         },
         {
-            text = "No weather",
-            help = "A clear sky all game, for everyone.",
+            text = "<LOC scfa_lobopt_0026>No weather",
+            help = "<LOC scfa_lobopt_0027>A clear sky all game, for everyone.",
             key = 'clear',
         },
         {
-            text = "Rain",
-            help = "Rain all game: wet ground, puddles and rings on the water.",
+            text = "<LOC scfa_lobopt_0028>Rain",
+            help = "<LOC scfa_lobopt_0029>Rain all game: wet ground, puddles and rings on the water.",
             key = 'rain',
         },
         {
-            text = "Snow",
-            help = "Snow all game. It covers the ground in the first minute.",
+            text = "<LOC scfa_lobopt_0030>Snow",
+            help = "<LOC scfa_lobopt_0031>Snow all game. It covers the ground in the first minute.",
             key = 'snow',
         },
         {
-            text = "Thunderstorm",
-            help = "Heavy rain with lightning all game. Lightning never hurts a unit.",
+            text = "<LOC scfa_lobopt_0032>Thunderstorm",
+            help = "<LOC scfa_lobopt_0033>Heavy rain with lightning all game. Lightning never hurts a unit.",
             key = 'storm',
         },
         {
-            text = "Changing: clear and rain",
-            help = "Clear sky and rain take turns. Weather Changes Every says how often.",
+            text = "<LOC scfa_lobopt_0034>Changing: clear and rain",
+            help = "<LOC scfa_lobopt_0035>Clear sky and rain take turns. Weather Changes Every says how often.",
             key = 'changing_rain',
         },
         {
-            text = "Changing: clear and storms",
-            help = "Clear sky and thunderstorms take turns. Weather Changes Every says how often.",
+            text = "<LOC scfa_lobopt_0036>Changing: clear and storms",
+            help = "<LOC scfa_lobopt_0037>Clear sky and thunderstorms take turns. Weather Changes Every says how often.",
             key = 'changing_storm',
         },
         {
-            text = "Changing: clear, rain and storms",
-            help = "Clear sky, rain and thunderstorms take turns. Weather Changes Every says how often.",
+            text = "<LOC scfa_lobopt_0038>Changing: clear, rain and storms",
+            help = "<LOC scfa_lobopt_0039>Clear sky, rain and thunderstorms take turns. Weather Changes Every says how often.",
             key = 'changing',
         },
         {
-            text = "Changing: clear and snow",
-            help = "Clear sky and snow take turns. Weather Changes Every says how often.",
+            text = "<LOC scfa_lobopt_0040>Changing: clear and snow",
+            help = "<LOC scfa_lobopt_0041>Clear sky and snow take turns. Weather Changes Every says how often.",
             key = 'changing_snow',
         },
         {
-            text = "Changing: everything",
-            help = "Clear sky, rain, snow and thunderstorms take turns. Weather Changes Every says how often.",
+            text = "<LOC scfa_lobopt_0042>Changing: everything",
+            help = "<LOC scfa_lobopt_0043>Clear sky, rain, snow and thunderstorms take turns. Weather Changes Every says how often.",
             key = 'changing_all',
         },
         {
-            text = "The map's own",
-            help = "The weather that the map's author made for it; a clear sky on a map without any.",
+            text = "<LOC scfa_lobopt_0044>The map's own",
+            help = "<LOC scfa_lobopt_0045>The weather that the map's author made for it; a clear sky on a map without any.",
             key = 'map',
         },
     },
 })
+-- An option in minutes. Their number stands in the text, so NameMinutes writes it for each lobby, in the language in use.
+local inMinutes = {}
 local function MinuteValues(minutes, help)
     local values = {}
     for _, count in minutes do
-        table.insert(values, { text = count .. " minutes", help = string.format(help, count), key = tostring(count) })
+        local value = { key = tostring(count) }
+        table.insert(values, value)
+        table.insert(inMinutes, { value = value, minutes = count, help = help })
     end
     return values
 end
 table.insert(globalOpts, {
     default = 2,
-    label = "Weather Changes Every",
-    help = "For a Weather that is changing: how long each spell lasts.",
+    label = "<LOC scfa_lobopt_0046>Weather Changes Every",
+    help = "<LOC scfa_lobopt_0047>For a Weather that is changing: how long each spell lasts.",
     key = 'ScfaWeatherMinutes',
-    values = MinuteValues({ 2, 5, 10, 15, 20 }, "With changing weather, the next spell comes after %d minutes."),
+    values = MinuteValues({ 2, 5, 10, 15, 20 }, Mark("With changing weather, the next spell comes after %s.")),
 })
 table.insert(globalOpts, {
     default = 1,
-    label = "Time of Day",
-    help = "The light everyone sees in this game. It is only a look: it never changes sight. A player can turn it off for themselves in Options > Video.",
+    label = "<LOC scfa_lobopt_0048>Time of Day",
+    help = "<LOC scfa_lobopt_0049>The light everyone sees in this game. It is only a look: it never changes sight. A player can turn it off for themselves in Options > Video.",
     key = 'ScfaTimeOfDay',
     values = {
         {
-            text = "Each player's own",
-            help = "Everyone sees the light of their own video options.",
+            text = "<LOC scfa_lobopt_0024>Each player's own",
+            help = "<LOC scfa_lobopt_0050>Everyone sees the light of their own video options.",
             key = 'own',
         },
         {
-            text = "Morning",
-            help = "A low warm sun all game.",
+            text = "<LOC scfa_lobopt_0051>Morning",
+            help = "<LOC scfa_lobopt_0052>A low warm sun all game.",
             key = 'morning',
         },
         {
-            text = "Noon",
-            help = "The map's own sun all game.",
+            text = "<LOC scfa_lobopt_0053>Noon",
+            help = "<LOC scfa_lobopt_0054>The map's own sun all game.",
             key = 'noon',
         },
         {
-            text = "Evening",
-            help = "A setting sun all game.",
+            text = "<LOC scfa_lobopt_0055>Evening",
+            help = "<LOC scfa_lobopt_0056>A setting sun all game.",
             key = 'evening',
         },
         {
-            text = "Night",
-            help = "Moonlight all game. Units stay easy to see.",
+            text = "<LOC scfa_lobopt_0057>Night",
+            help = "<LOC scfa_lobopt_0058>Moonlight all game. Units stay easy to see.",
             key = 'night',
         },
         {
-            text = "Day and night",
-            help = "The sun rises and sets while you play, from the morning on. Day and Night Take says how fast.",
+            text = "<LOC scfa_lobopt_0059>Day and night",
+            help = "<LOC scfa_lobopt_0060>The sun rises and sets while you play, from the morning on. Day and Night Take says how fast.",
             key = 'cycle',
         },
         {
-            text = "The map's own",
-            help = "The hours that the map's author made for it; the map's own sun on a map without any.",
+            text = "<LOC scfa_lobopt_0044>The map's own",
+            help = "<LOC scfa_lobopt_0061>The hours that the map's author made for it; the map's own sun on a map without any.",
             key = 'map',
         },
     },
 })
 table.insert(globalOpts, {
     default = 3,
-    label = "Day and Night Take",
-    help = "For a Time of Day of Day and night: how long a whole day and night last.",
+    label = "<LOC scfa_lobopt_0062>Day and Night Take",
+    help = "<LOC scfa_lobopt_0063>For a Time of Day of Day and night: how long a whole day and night last.",
     key = 'ScfaDayMinutes',
-    values = MinuteValues({ 10, 20, 30, 60 }, "With day and night, both together last %d minutes."),
+    values = MinuteValues({ 10, 20, 30, 60 }, Mark("With day and night, both together last %s.")),
 })
 
 -- Spectator delay (src/server/HostedLaunch.h, SpectatorDelaySeconds): how far behind the game the people watching it
@@ -265,7 +270,11 @@ for _, minutes in delayMinutes do
 end
 
 -- The minutes in the language in use now: their number stands in the text, so they are written for each lobby.
-local function NameDelays()
+local function NameMinutes()
+    for _, entry in inMinutes do
+        entry.value.text = N(entry.minutes, '%d minute', '%d minutes')
+        entry.value.help = T(entry.help, entry.value.text)
+    end
     for index, minutes in delayMinutes do
         local value = spectatorDelay.values[index + 1]
         value.text = N(minutes, '%d minute', '%d minutes')
@@ -273,9 +282,9 @@ local function NameDelays()
     end
 end
 
---- Puts the option in the list (`shown`), or takes it out. Safe to repeat.
+--- Puts the option in the list (`shown`), or takes it out, and names every option's minutes. Safe to repeat.
 function ScfaSpectatorDelayOption(shown)
-    NameDelays()
+    NameMinutes()
     for index, option in globalOpts do
         if option.key == spectatorDelay.key then
             if not shown then

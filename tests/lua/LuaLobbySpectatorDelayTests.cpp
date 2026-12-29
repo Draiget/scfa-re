@@ -113,11 +113,16 @@ namespace
       local function Keyed(text) return string.find(text, '^<LOC scfa_lobopt_%d+>%u') ~= nil end
       for _, option in globalOpts do
         if not Keyed(option.label) or not Keyed(option.help) then return false end
+        local minutes = option.key == 'ScfaWeatherMinutes' or option.key == 'ScfaDayMinutes'
         for _, value in option.values do
-          if not Keyed(value.text) or not Keyed(value.help) then return false end
+          if minutes then
+            if value.text ~= 'de ' .. value.key or string.sub(value.help, 1, 3) ~= 'de ' then return false end
+          elseif not Keyed(value.text) or not Keyed(value.help) then
+            return false
+          end
         end
       end
-      return table.getn(globalOpts) == 4
+      return table.getn(globalOpts) == 8
     )"));
     // The minutes are named again for every lobby.
     Run("ScfaSpectatorDelayOption(true) value = globalOpts[OptionAt()].values[2]");
