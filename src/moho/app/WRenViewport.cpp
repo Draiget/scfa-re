@@ -2817,20 +2817,21 @@ void moho::WRenViewport::Render(
   if (!moho::ren_Oblivion && moho::ren_Bloom && !moho::ren_ShowNormals && gWorldDrawnThisFrame) {
     moho::IWldTerrainRes* const bloomTerrainRes = moho::REN_GetTerrainRes();
     const float bloomAmount = bloomTerrainRes != nullptr ? bloomTerrainRes->GetBloom() : 0.0f;
-    {
-      const scfa::gal::RenderProfileScope profileBloom("Bloom");
-      mBloomRenderers[mHead].DoBloom(bloomAmount, bloomRoom);
-    }
+    moho::CBloomRenderer& bloom = mBloomRenderers[mHead];
+    const int glowWidth = static_cast<int>(bloom.mWidth);
+    const int glowHeight = static_cast<int>(bloom.mHeight);
     // Added in our engine implementation (ren_BloomWide): a wide, soft glow from the
     // bloom's own result, on Direct3D 12 and Vulkan.
-    if (
-      moho::WideBloomRenderer& wide = moho::WideBloomRenderer::Get(mHead); !RenderAdditionsDisabled() && wide.IsActive()
-    ) {
+    moho::WideBloomRenderer& wide = moho::WideBloomRenderer::Get(mHead);
+    const bool drawsWide = !RenderAdditionsDisabled() && wide.IsActive();
+    const bool joined = drawsWide && wide.Joins(glowWidth, glowHeight, bloomRoom);
+    {
+      const scfa::gal::RenderProfileScope profileBloom("Bloom");
+      bloom.DoBloom(bloomAmount, bloomRoom, joined);
+    }
+    if (drawsWide) {
       const scfa::gal::RenderProfileScope profileBloomWide("BloomWide");
-      const moho::CBloomRenderer& bloom = mBloomRenderers[mHead];
-      wide.Render(
-        mHead, bloom.mRenderTargets[0], static_cast<int>(bloom.mWidth), static_cast<int>(bloom.mHeight), bloomRoom
-      );
+      wide.Render(mHead, bloom.mRenderTargets[0], glowWidth, glowHeight, bloomRoom, joined);
     }
   }
 

@@ -1075,6 +1075,7 @@ set(SCFA_ENGINE_SOURCES
   moho/render/environment/LowGround.cpp
   moho/render/lightning/Lightning.cpp
   moho/render/lightning/LightningModel.cpp
+  moho/render/LeanBloom.cpp
   moho/render/WideBloomRenderer.cpp
   moho/render/UiBackdrop.cpp
   moho/render/BoxRenderer.cpp

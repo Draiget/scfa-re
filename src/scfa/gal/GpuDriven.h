@@ -159,6 +159,8 @@ namespace scfa::gal
     /// Added in our engine implementation: src * (1 - dst) + dst in colour, so src fills the room between dst and
     /// white and a target of 0..1 never passes it; mask alpha off, it takes src.
     Screen,
+    /// Added in our engine implementation: src + dst in colour and alpha.
+    Sum,
   };
 
   enum class GpuCompare : std::uint8_t

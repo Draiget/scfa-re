@@ -35,6 +35,8 @@
 #include "moho/render/EffectCoverPatch.h"
 #include "moho/render/GroundSlope.h"
 #include "moho/render/GroundSlopePatch.h"
+#include "moho/render/LeanBloom.h"
+#include "moho/render/LeanBloomShader.h"
 #include "moho/render/lights/LightEffectPatch.h"
 #include "moho/render/lights/LightFeeds.h"
 #include "moho/render/shadow/ShadowEffectPatch.h"
@@ -1603,11 +1605,15 @@ technique EditorMeshFill
       const bool frameEffect = std::strcmp(effectBaseName.c_str(), "frame") == 0;
       // ren_GroundSlopeRelief: frame.fx gets a second pass for the ground's normals on slopes (GroundSlopePatch.h).
       bool slopePass = false;
+      if (frameEffect) {
+        LeanBloom::Get().SetFrameKnown(false); // ren_BloomLean
+      }
       if (
         frameEffect && deviceContext != nullptr && scfa::gal::UsesD3D10EffectDialect(deviceContext->mDeviceType) &&
         effectByteCount > 0U && !water::TerrainWaterLevelsAdditionsDisabled()
       ) {
         std::string text(mergedBuffer.GetPtr(compatByteCount, 0U), mergedBuffer.Size() - compatByteCount);
+        LeanBloom::Get().SetFrameKnown(leanbloom::KnowsFrame(text));
         slopePass = groundslope::PatchFrame(text);
         if (slopePass) {
           mergedBuffer = scfa::AllocMemBuffer(compatByteCount + text.size());
