@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2026-12-29 · up to [`f564d8a`](https://github.com/Draiget/scfa-re/commit/f564d8acf0a8e2629a379b1af6fded147a63a562) · changes since [2026.12.006](2026.12.006.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.006...master)
+On master, in no release yet. Last change 2026-12-29 · up to [`23d5467`](https://github.com/Draiget/scfa-re/commit/23d5467d235048b9f37e5ec0fda642c4d862956b) · changes since [2026.12.006](2026.12.006.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.006...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 12 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 29 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 25
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 13 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 29 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 25
 
 ## Speed
 
@@ -46,6 +46,7 @@ On master, in no release yet. Last change 2026-12-29 · up to [`f564d8a`](https:
 ## Interface
 
 - <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> Touch controls: a building draft holds 500 plans instead of 30. [#1353](https://github.com/Draiget/scfa-re/pull/1353) <a href="https://github.com/Draiget/scfa-re/commit/63a8bfccf" title="Commit 63a8bfc"><img src="badges/commit.svg" alt="commit 63a8bfc" height="14" align="absmiddle"></a>
+- <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> The loading screen's map now shows each player's start number and faction, and the player list shows the same marks. <a href="https://github.com/Draiget/scfa-re/commit/23d5467d2" title="Commit 23d5467"><img src="badges/commit.svg" alt="commit 23d5467" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Bold text in the launcher is spaced correctly on Linux and macOS. [#893](https://github.com/Draiget/scfa-re/pull/893) <a href="https://github.com/Draiget/scfa-re/commit/4bf5480e1" title="Commit 4bf5480"><img src="badges/commit.svg" alt="commit 4bf5480" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> A drag is no longer cut off when another part of the interface closes. [#1269](https://github.com/Draiget/scfa-re/pull/1269) <a href="https://github.com/Draiget/scfa-re/commit/06ede008e" title="Commit 06ede00"><img src="badges/commit.svg" alt="commit 06ede00" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Keys and mouse buttons no longer stick when you press several quickly or change the keyboard layout. <a href="https://github.com/Draiget/scfa-re/commit/5a2e9bf60" title="Commit 5a2e9bf"><img src="badges/commit.svg" alt="commit 5a2e9bf" height="14" align="absmiddle"></a>

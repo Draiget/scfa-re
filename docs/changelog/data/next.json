@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-29",
   "previous": "2026.12.006",
-  "commit": "f564d8acf0a8e2629a379b1af6fded147a63a562",
+  "commit": "23d5467d235048b9f37e5ec0fda642c4d862956b",
   "areas": [
     {
       "name": "Speed",
@@ -330,6 +330,13 @@
           ],
           "pulls": [
             1341
+          ]
+        },
+        {
+          "type": "new",
+          "text": "The loading screen's map now shows each player's start number and faction, and the player list shows the same marks.",
+          "commits": [
+            "23d5467d2"
           ]
         }
       ]
