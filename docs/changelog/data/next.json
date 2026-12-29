@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-29",
   "previous": "2026.12.005",
-  "commit": "c2e836436ebb4d69ca66f2ba0f1f0ca1c64c64e7",
+  "commit": "7b2869075bfe00a701cfee216c1f6ce865cf0c87",
   "areas": [
     {
       "name": "Speed",
@@ -109,6 +109,48 @@
           "text": "Large games stutter less: the regular clean-up of the game's script memory is much shorter.",
           "commits": [
             "b8869b002"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Snow on units and buildings costs less graphics card time at high resolutions and looks the same.",
+          "commits": [
+            "537dd1452"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Snow on the ground costs less graphics card time and looks the same.",
+          "commits": [
+            "cd70aeec9"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Grass costs less graphics card time at high resolutions and looks the same.",
+          "commits": [
+            "b654cb4fa"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Ray-traced ambient light and bounce light cost the graphics card less, with the same picture.",
+          "commits": [
+            "c79d43f58"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Heat haze and HDR cost the graphics card less at high resolutions, with the same picture.",
+          "commits": [
+            "6c570792a"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Dynamic Lights cost next to nothing while no light is in view, and less in battle on slower cards.",
+          "commits": [
+            "7b2869075"
           ]
         }
       ]
@@ -1038,6 +1080,41 @@
           "text": "Thunderstorms have real lightning: branching bolts that light up the land and shine in the water.",
           "commits": [
             "c2e836436"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Dynamic Lights: Aeon disruptor and quantum shots and more Seraphim cannons now light the ground around them.",
+          "commits": [
+            "cad40bc3e"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Ground depth: hillsides and rock faces show their cracks and ripples instead of looking smeared.",
+          "commits": [
+            "7008bc2f5"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "Modern lighting now lights trees and rocks too, and the ground shows its cracks and hollows.",
+          "commits": [
+            "dc1d2d617"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Snow: trees, rocks and grass turn white with the ground, and units keep their shape and team colours.",
+          "commits": [
+            "e07feef1f"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "With modern lighting, water darkens with depth, shows units below as shapes, mirrors ships, and has smaller waves.",
+          "commits": [
+            "91705adc8"
           ]
         }
       ]
