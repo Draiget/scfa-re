@@ -557,8 +557,8 @@ function Apply(scale)
             gameMain.SetLayout(UIUtil.currentLayout)
         end)
         RefitOptions()
-    else
-        RebuildMainMenu()
+    elseif not RebuildMainMenu() then
+        RefitOptions() -- over a lobby, say, which stays as it is
     end
     return true
 end

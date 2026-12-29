@@ -388,8 +388,7 @@ local function OpenGlass(opts)
             dialog.Fit()
         end,
         onDone = function()
-            Glass.Save(LayoutHelpers.InvScaleNumber(spot.left), LayoutHelpers.InvScaleNumber(spot.top),
-                LayoutHelpers.InvScaleNumber(panel.Width()), LayoutHelpers.InvScaleNumber(panel.Height()))
+            Glass.Save(WindowSpot.Units(spot))
         end,
     })
     dialog.Refit = function()
@@ -530,12 +529,8 @@ function OpenOptions(tab, opts)
                 end
             end,
             onDone = function()
-                SetPreference(kOptionsPlace, {
-                    left = LayoutHelpers.InvScaleNumber(spot.left),
-                    top = LayoutHelpers.InvScaleNumber(spot.top),
-                    width = LayoutHelpers.InvScaleNumber(panel.Width()),
-                    height = LayoutHelpers.InvScaleNumber(panel.Height()),
-                })
+                local keptLeft, keptTop, keptWidth, keptHeight = WindowSpot.Units(spot)
+                SetPreference(kOptionsPlace, { left = keptLeft, top = keptTop, width = keptWidth, height = keptHeight })
                 SavePreferences()
             end,
         })

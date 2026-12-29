@@ -731,6 +731,12 @@ namespace
     // A smaller window of the game.
     Run("root.Width, root.Height = Pixels(860), Pixels(410) Fit(spot, root, panel)");
     EXPECT_EQ(Str("return Rests()"), "0 0 860 410");
+    // Moved where it is as large as the screen: its own size is kept for the next opening. A new width is only that.
+    Run("function Kept() local l, t, w, h = Units(spot) return l .. ' ' .. t .. ' ' .. w .. ' ' .. h end");
+    Run("Move(spot, root, 10, 20, 860, 410)");
+    EXPECT_EQ(Str("return Kept()"), "10 20 900 500");
+    Run("Move(spot, root, 10, 20, 700, 410)");
+    EXPECT_EQ(Str("return Kept()"), "10 20 700 500");
   }
 
   TEST_F(
@@ -774,5 +780,9 @@ namespace
     EXPECT_EQ(Num("return fitted"), 2.0);
     Run("options.ui_scale = 1.5 OnWindowResized()");
     EXPECT_EQ(Num("return fitted"), 3.0);
+    // Over a lobby: no game, and no main menu that a new scale builds again.
+    Run("active = false BeginScreen(true) options.menu_scale = 1 Apply(1)");
+    EXPECT_EQ(Num("return fitted"), 4.0);
+    EXPECT_EQ(Num("return laid"), 3.0);
   }
 } // namespace
