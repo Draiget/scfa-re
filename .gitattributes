@@ -27,6 +27,9 @@ tests/samples/*.txt text eol=lf
 tests/samples/*.zip binary
 tests/samples/*.gz binary
 
+# The compact form of the lobby's reference games (tools/simspeed/README.md).
+data/scfa/simspeed/*.bin binary
+
 # Stored call hashes (tests/replay_sets): binary, and the list keeps its LF.
 tests/replay_sets/*.sets binary
 tests/replay_sets/*.tsv text eol=lf
