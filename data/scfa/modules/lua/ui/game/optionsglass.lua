@@ -86,19 +86,16 @@ local function Rows(section)
     return rows
 end
 
--- The rows of every tab whose option title or help holds `query` (lower case), under a heading for each tab.
+-- The rows of every tab whose option title or help holds `query`, under a heading for each tab.
 local function SearchRows(data, tabs, query)
     local rows = {}
     for _, key in tabs do
         local section = data[key]
         local found = {}
         for _, r in Rows(section) do
-            if r.k ~= 'h' then
-                local title = string.lower(LOC(r.item.title or ''))
-                local help = string.lower(OptionsPage.Help(r.item) or '')
-                if string.find(title, query, 1, true) or string.find(help, query, 1, true) then
-                    table.insert(found, r)
-                end
+            if r.k ~= 'h' and (OptionsPage.TitleHolds(r.item, query)
+                or OptionsPage.Holds(OptionsPage.Help(r.item) or '', query)) then
+                table.insert(found, r)
             end
         end
         if table.getn(found) > 0 then
@@ -647,7 +644,7 @@ function Build(panel, dialog, onPlace)
     dialog.search = search -- for tests
     local searchHint
     search.OnTextChanged = function(self, new, old)
-        local query = string.lower(new or '')
+        local query = new or ''
         if searchHint then
             if query == '' then searchHint:Show() else searchHint:Hide() end
         end

@@ -422,7 +422,8 @@ function Canvas(panel, skin, opts)
             local index = i
             local cx = tx0 + (i - 1) * tabw + tabw / 2
             local on = i == open
-            local t = Text(list, 0, y + 28, label, 19, on and 'ffffffff' or Argb(T.soft), 'title')
+            local t = Fit(Text(list, 0, y + 28, label, 19, on and 'ffffffff' or Argb(T.soft), 'title'),
+                tabw - (icons and icons[i] and 28 or 0) - 12)
             local px = Px()
             local lw = t.Width() / px + 28
             local ox = math.floor((cx - ox0 - lw / 2 + 28) * px)
