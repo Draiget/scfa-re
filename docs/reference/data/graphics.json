@@ -164,7 +164,7 @@
      "key": "render_scale",
      "from": "registry",
      "title": "3D resolution",
-     "tip": "The pixels of the 3D world, as a share of the window's width and height. The interface and text stay sharp at every size. Adaptive goes by the frame time: it draws less while the graphics card is too slow for the Target frame rate, down to 50%, and more again when it has time to spare, up to the Highest 3D resolution; on Direct3D 11 it is Default. Default takes 75% of each side, but at least 1920x1080, and the whole window where it is smaller. Below 100% the picture is rebuilt from the last frames with temporal anti-aliasing on, otherwise it is enlarged by a sharp filter. Above 100% the world is drawn larger and shrunk to the window: smoother edges and finer detail, but 200% is four times the work for the graphics card. Render only, never affects the game. Takes effect at once.",
+     "tip": "The pixels of the 3D world, as a share of the window's width and height. The interface and text stay sharp at every size. Adaptive goes by the frame time: it draws less while the graphics card is too slow for the Target frame rate, down to 960x540 pixels, or 33% on a 4K display, and more again when it has time to spare, up to the Highest 3D resolution; on Direct3D 11 it is Default. Default takes 75% of each side, but at least 1920x1080, and the whole window where it is smaller. Below 100% the picture is rebuilt from the last frames with temporal anti-aliasing on, otherwise it is enlarged by a sharp filter. Above 100% the world is drawn larger and shrunk to the window: smoother edges and finer detail, but 200% is four times the work for the graphics card. Render only, never affects the game. Takes effect at once.",
      "console": "ren_RenderScale",
      "states": [
       {
@@ -206,6 +206,10 @@
       {
        "text": "50%",
        "key": "50"
+      },
+      {
+       "text": "33%",
+       "key": "33"
       }
      ],
      "default": "-1",

@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-30",
   "previous": "2026.12.006",
-  "commit": "e2cb135c9bc83da678af2317849af37b38289bb5",
+  "commit": "ec15f0c2fd6f2b1a37aac7ab565196e9155224d7",
   "areas": [
     {
       "name": "Speed",
@@ -938,6 +938,13 @@
           "text": "With temporal anti-aliasing, a 3D resolution below 100 % looks nearly as sharp as full size.",
           "commits": [
             "54d7a38c3"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "3D resolution offers 33%; Adaptive goes that low at 4K and starts each game at a size your card can hold.",
+          "commits": [
+            "ec15f0c2f"
           ]
         }
       ]

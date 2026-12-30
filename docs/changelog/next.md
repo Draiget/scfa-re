@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2026-12-30 · up to [`e2cb135`](https://github.com/Draiget/scfa-re/commit/e2cb135c9bc83da678af2317849af37b38289bb5) · changes since [2026.12.006](2026.12.006.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.006...master)
+On master, in no release yet. Last change 2026-12-30 · up to [`ec15f0c`](https://github.com/Draiget/scfa-re/commit/ec15f0c2fd6f2b1a37aac7ab565196e9155224d7) · changes since [2026.12.006](2026.12.006.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.006...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 51 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 1 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 47 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 86
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 52 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 1 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 47 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 86
 
 ## Speed
 
@@ -127,6 +127,7 @@ On master, in no release yet. Last change 2026-12-30 · up to [`e2cb135`](https:
 - <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> Forests no longer vanish all at once when you zoom out; the last trees go one after another. <a href="https://github.com/Draiget/scfa-re/commit/08024499a" title="Commit 0802449"><img src="badges/commit.svg" alt="commit 0802449" height="14" align="absmiddle"></a>
 - <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> Options > Video has a benchmark: it measures the frame rate in the same two battles each time, says whether the graphics card or the processor holds it back, and compares with your last result. [#1355](https://github.com/Draiget/scfa-re/pull/1355) <a href="https://github.com/Draiget/scfa-re/commit/b35bbe2f4" title="Commit b35bbe2"><img src="badges/commit.svg" alt="commit b35bbe2" height="14" align="absmiddle"></a>
 - <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> With temporal anti-aliasing, a 3D resolution below 100 % looks nearly as sharp as full size. <a href="https://github.com/Draiget/scfa-re/commit/54d7a38c3" title="Commit 54d7a38"><img src="badges/commit.svg" alt="commit 54d7a38" height="14" align="absmiddle"></a>
+- <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 3D resolution offers 33%; Adaptive goes that low at 4K and starts each game at a size your card can hold. <a href="https://github.com/Draiget/scfa-re/commit/ec15f0c2f" title="Commit ec15f0c"><img src="badges/commit.svg" alt="commit ec15f0c" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Dynamic Lights: Aeon disruptor and quantum shots and more Seraphim cannons now light the ground around them. <a href="https://github.com/Draiget/scfa-re/commit/cad40bc3e" title="Commit cad40bc"><img src="badges/commit.svg" alt="commit cad40bc" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Ground depth: hillsides and rock faces show their cracks and ripples instead of looking smeared. <a href="https://github.com/Draiget/scfa-re/commit/7008bc2f5" title="Commit 7008bc2"><img src="badges/commit.svg" alt="commit 7008bc2" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Snow: trees, rocks and grass turn white with the ground, and units keep their shape and team colours. <a href="https://github.com/Draiget/scfa-re/commit/e07feef1f" title="Commit e07feef"><img src="badges/commit.svg" alt="commit e07feef" height="14" align="absmiddle"></a>
