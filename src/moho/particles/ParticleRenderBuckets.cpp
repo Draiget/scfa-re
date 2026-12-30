@@ -963,6 +963,7 @@ namespace moho
       scfa::gal::Device* device = nullptr;
       std::shared_ptr<scfa::gal::VertexBuffer> buffer;
       std::uint32_t capacity = 0U;
+      std::uint32_t byteLimit = 0U; // queried only on the first growth beyond 128 MiB
       std::uint32_t failedSize = 0U;
       std::uint32_t failedAt = 0U;
       std::uint32_t pause = 0U;              // how long the last failure waits
@@ -1000,6 +1001,35 @@ namespace moho
         pause = nextPause;
         nextPause = std::min(nextPause * 2U, kLongestPause);
         scfa::Warnf("particle batch: out of memory gathering %u particles, drawing per buffer", size);
+      }
+
+      /**
+       * Direct3D 10 and 11 can reject a buffer beyond the resource size they guarantee with a device error other than
+       * OOM. Direct3D 10 guarantees the minimum and no more, whatever the card has.
+       */
+      [[nodiscard]] std::uint32_t LimitGrowth(
+        const std::uint32_t wanted
+      )
+      {
+        constexpr std::uint32_t kMinimum = 128U << 20U;
+        const auto extra = asVertices ? ParticleVertices::VertexCount(0U) * ParticleVertices::kStride : 0U;
+        if (wanted * Step() + extra <= kMinimum) {
+          return wanted;
+        }
+        if (byteLimit == 0U) {
+          const auto* const context = device->GetDeviceContext();
+          const auto api = context != nullptr ? context->mDeviceType : scfa::gal::DeviceApi::Unset;
+          if (api == scfa::gal::DeviceApi::Direct3D10) {
+            byteLimit = kMinimum;
+          } else if (api == scfa::gal::DeviceApi::Direct3D11) {
+            scfa::gal::DeviceRuntimeInfo info{};
+            const auto quarter = device->GetRuntimeInfo(info) ? info.dedicatedVideoMemory / 4U : 0U;
+            byteLimit = static_cast<std::uint32_t>(std::clamp<std::uint64_t>(quarter, kMinimum, 2048U << 20U));
+          } else {
+            byteLimit = std::numeric_limits<std::uint32_t>::max();
+          }
+        }
+        return std::min(wanted, (byteLimit - extra) / Step());
       }
 
       /** Whether `count` more instances fit behind the last run. */
@@ -1044,6 +1074,12 @@ namespace moho
         }
         while (wanted < live) {
           wanted = std::min(wanted + kSmallest, kLargest);
+        }
+        if (wanted > capacity) {
+          wanted = LimitGrowth(wanted);
+          if (live > wanted) {
+            return false; // Leave the earlier passes intact. Draw this pass from its pooled buffers.
+          }
         }
         if (failedSize != 0U && wanted >= failedSize && gathers - failedAt < pause) {
           if (live > capacity) {
@@ -1696,6 +1732,7 @@ namespace moho
       // The last bucket of a world: the buffer goes too, and the next world makes one of its own size.
       sParticleGather.ResetBuffer();
       sParticleGather.nextPause = ParticleGatherStore::kFirstPause;
+      sParticleGather.byteLimit = 0U;
       ReleaseParticlePolygon();
     }
   }
