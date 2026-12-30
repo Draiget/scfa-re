@@ -3237,7 +3237,8 @@ struct VS_OUTPUT
 float4 SampleScreen(int unused, float4 at)
 {
     const float3 n = normalize(float3(0.2 * sin(at.x * 2.1) + 0.05 * sin(at.y * 9.0), 1.0, 0.2 * cos(at.y * 1.7)));
-    return float4(SunUp.w > 0.5 ? n * 0.5 + 0.5 : 0.5, 1.0);
+    // without a branch: with one, the Direct3D 11 compiler took a ground without normals for one with them
+    return float4(n * 0.5 * SunUp.w + 0.5, 1.0);
 }
 float ComputeShadow(float4 at)
 {
