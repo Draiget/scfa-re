@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <optional>
 #include <span>
+#include <string>
 #include <vector>
 
 #include "remote/wire/Roster.h"
@@ -27,6 +28,26 @@ namespace scfa::remote
 
   /** The same clients, names, sources, rates, connection and votes; ping and quiet time may differ. */
   [[nodiscard]] bool SameBesidesTimes(const wire::SRoster& a, const wire::SRoster& b) noexcept;
+
+  /** What a player is told about another one who fell out of the match, which goes on meanwhile. */
+  struct SAwayNotice
+  {
+    enum class EKind : std::uint8_t
+    {
+      Lost,      ///< `seconds`: how long the seat is kept
+      Returning, ///< linked again
+      Back,      ///< plays again
+      Gone,      ///< out of the match
+    };
+    std::string name;
+    EKind kind = EKind::Lost;
+    std::uint32_t seconds = 0;
+
+    [[nodiscard]] bool operator==(const SAwayNotice&) const = default;
+  };
+
+  /** The news about the other players in `now`, for one who was told `before`. */
+  [[nodiscard]] std::vector<SAwayNotice> AwayNotices(const wire::SRoster& before, const wire::SRoster& now);
 
   /** The `Chat` message: its kind, a varint client index (the addressee from a player, the sender from the server), the
    * payload. */

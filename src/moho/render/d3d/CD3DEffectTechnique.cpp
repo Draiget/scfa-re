@@ -1513,7 +1513,10 @@ technique EditorMeshFill
           return;
         }
         scfa::Logf(
-          "ShadowFilter: %s patched, %d shadow lookups go through the filter", baseName.c_str(), patch.lookups
+          "ShadowFilter: %s patched, %d shadow lookups go through the filter%s",
+          baseName.c_str(),
+          patch.lookups,
+          patch.groundSun ? ", the ground's sun term can be stored (ren_GroundSunOnce)" : ""
         );
         shadowSource = std::move(text);
         shadowVariant = tileAware ? ".shadowf1t" : ".shadowf1";

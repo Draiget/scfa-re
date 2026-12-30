@@ -37,6 +37,9 @@ namespace moho::shadowfilter
   {
     bool patched = false;
     int lookups = 0; // lookup sites that now go through the filter
+    // Added in our engine implementation (ren_GroundSunOnce): terrain.fx got the technique `TScfaGroundSun` and the
+    // parameters `ScfaGroundSun`, `ScfaGroundSunMatrix`, by which a lookup can take the ground's stored sun term.
+    bool groundSun = false;
     std::string error;
   };
 

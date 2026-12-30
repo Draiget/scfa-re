@@ -180,6 +180,9 @@ namespace moho
 
     void DrawTerrainSkirt() override;
 
+    /** Added in our engine implementation (ren_GroundSunOnce): the ground's triangles with `TScfaGroundSun`. */
+    bool DrawGroundSun(Shadow* shadowContext) override;
+
     /**
      * Draws one triangle-list pass using high-fidelity terrain index/vertex sheets with the index count clamped to
      * active sheet capacity, aligned down to whole triangles.

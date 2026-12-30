@@ -27,6 +27,16 @@ namespace scfa::server
    */
   [[nodiscard]] double SpectatorDelaySeconds(const LuaPlus::LuaObject& gameOptions, std::optional<double> matchRule);
 
+  /** The lobby option that says how long a player may be away from the match in all, in seconds ("300"; "0" is off). */
+  inline constexpr const char* kRejoinWaitOption = "ScfaRejoinWait";
+  inline constexpr double kDefaultRejoinWaitSeconds = 300.0;
+
+  /**
+   * How long a player may be away: the match's own rule (`MatchRules.ReconnectSeconds`), else the lobby option, else
+   * the default. Off, it is FAF's disconnection delay (`DisconnectionDelay02`, 90 without it).
+   */
+  [[nodiscard]] double RejoinWaitSeconds(const LuaPlus::LuaObject& gameOptions, std::optional<double> matchRule);
+
   /** The name a scenario gives its map, without its `<LOC id>`; `otherwise` when it gives none. */
   [[nodiscard]] std::string ScenarioName(const LuaPlus::LuaObject& scenario, const std::string& otherwise);
 

@@ -38,13 +38,21 @@ namespace scfa::online
   {
     std::string clientLibrary;  ///< steamclient64.dll / steamclient.dll / steamclient.so / steamclient.dylib
     std::string overlayLibrary; ///< GameOverlayRenderer64.dll / GameOverlayRenderer.dll; empty off Windows
+    std::uint32_t process = 0;  ///< the client's process id on Windows; 0 elsewhere
   };
 
   /**
    * The Steam client running on this computer, from what it leaves for games: on Windows the registry
-   * (HKCU\Software\Valve\Steam\ActiveProcess, else the install's InstallPath and SteamPID).
+   * (HKCU\Software\Valve\Steam\ActiveProcess, else the install's InstallPath and SteamPID). Another Windows
+   * account's Steam is none: it refuses every pipe, and Steam's library ends the process on some refusals.
    */
   [[nodiscard]] std::optional<SteamClientFiles> FindRunningSteam();
+
+  /**
+   * Pipes one Steam process may refuse before a link stops asking it. Now and then a refusal makes Steam's library end
+   * the game ("Fatal assert; application exiting", exit code 1), so an unanswering Steam isn't asked for ever.
+   */
+  inline constexpr int kSteamPipeTries = 3;
 
   class SteamLink
   {
@@ -101,6 +109,13 @@ namespace scfa::online
     {
       return state_;
     }
+    /** True once this Steam process refused kSteamPipeTries pipes: Connect no longer asks it, only a new one. */
+    [[nodiscard]] bool GaveUpOn(
+      const SteamClientFiles& files
+    ) const
+    {
+      return files.process != 0 && files.process == refusingProcess_ && refusedPipes_ >= kSteamPipeTries;
+    }
     [[nodiscard]] bool OverlayLoaded() const
     {
       return overlayLoaded_;
@@ -127,6 +142,8 @@ namespace scfa::online
     void* client_ = nullptr; ///< ISteamClient020
     void* getCallback_ = nullptr;
     void* freeCallback_ = nullptr;
+    std::uint32_t refusingProcess_ = 0; ///< the Steam process refusedPipes_ counts for
+    int refusedPipes_ = 0;
     std::int32_t pipe_ = 0;
     std::int32_t user_ = 0;
   };

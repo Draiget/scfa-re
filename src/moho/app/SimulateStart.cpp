@@ -968,6 +968,11 @@ moho::ESimulateStart moho::SIMULATE_Frame()
   return ESimulateStart::NotRequested;
 }
 
+bool moho::SIMULATE_PlaysMatch() noexcept
+{
+  return sState != nullptr;
+}
+
 void moho::SIMULATE_Stop()
 {
   sState.reset();
@@ -1015,6 +1020,11 @@ bool moho::SIMULATE_StartFromLobby(
 moho::ESimulateStart moho::SIMULATE_Frame()
 {
   return ESimulateStart::NotRequested;
+}
+
+bool moho::SIMULATE_PlaysMatch() noexcept
+{
+  return false;
 }
 
 void moho::SIMULATE_Stop() {}

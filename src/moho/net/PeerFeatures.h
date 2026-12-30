@@ -6,6 +6,7 @@
 #include <cstddef>
 #include <chrono>
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -103,6 +104,7 @@ namespace moho
   {
     std::uint64_t mask{0};
     std::string build;
+    std::uint8_t bits{0}; ///< 32 or 64; 0 from a build that doesn't say
   };
 
   [[nodiscard]] constexpr std::uint64_t PeerFeatureBit(
@@ -119,7 +121,7 @@ namespace moho
   /// `announced` doesn't have. A game with that player leaves them out of its record.
   [[nodiscard]] std::uint32_t SimFixesPeerLacks(std::uint64_t announced) noexcept;
 
-  /// Writes the announcement payload, with this build's name.
+  /// Writes the announcement payload, with this build's name and word size.
   void WritePeerAnnouncement(CMessageStream& stream, std::uint64_t mask);
 
   /// False when the payload is not an announcement.
@@ -156,6 +158,12 @@ namespace moho
     TakeoverAdmit = 13,
     /// Issue #725, to the player taking the seat, with the save: `CClientManagerImpl::WriteTakeoverRoster`.
     TakeoverRoster = 14,
+    /// To a client taking its seat back, before `RejoinInfo` and whenever one more leaves: the clients that have left
+    /// the game, one `uint8` each.
+    RejoinLeft = 15,
+    /// To a client that plays again on its seat: how long the match has waited for each player in all, the sender and
+    /// that client included (seat `uint8`, seconds `float`, for each). Its own count ended with its old process.
+    RejoinAway = 16,
   };
 
   /// Why a client can't have its seat back. Sent as a byte, so values never change.
@@ -167,6 +175,8 @@ namespace moho
     Ejected = 1,
     /// Issue #725: the seat it asked for is not one kept for a carried player, or another player is taking it.
     Seat = 2,
+    /// It asked this client for a save, and only a client on the same build can load one. It may ask again without.
+    Build = 3,
   };
 
   /// Where a client taking its seat back has got. Sent as a byte, so values never change.
@@ -205,6 +215,11 @@ namespace moho
   class CPeerFeatures
   {
   public:
+    /// How long a player has been away: it may end the wait for them, which every client is told, and no tick reads it.
+    // GUARDED(platform):
+    // https://github.com/Draiget/scfa-re/blob/master/docs/platforms/system/time.md#clock-of-the-engine
+    using Clock = std::chrono::steady_clock;
+
     explicit CPeerFeatures(std::size_t clientCount);
 
     /// With net_PeerFeatures on: tells every peer what this client supports.
@@ -238,11 +253,22 @@ namespace moho
     /// others in the game, only once this client has announced the feature to them too: every player has it, or none.
     [[nodiscard]] bool EveryPlayerSupports(CClientManagerImpl& manager, EPeerFeature feature) const;
 
+    /**
+     * Whether `clientIndex` could take its seat back: every client in the game lets it, and one of the others plays the
+     * same build, as only that one's save can be loaded.
+     */
+    [[nodiscard]] bool CanComeBack(CClientManagerImpl& manager, int clientIndex) const;
+
     /// This client's link to `clientIndex` was lost, and the seat is held.
     void NoteRejoinLost(int clientIndex);
+    /// The client has taken its seat back and doesn't play again yet.
+    [[nodiscard]] bool ComingBack(int clientIndex) const;
 
     /// A client came back on a new link.
     void NoteRejoinStarted(int clientIndex);
+
+    /// This client's public key for its seat to `peer`, once per link of that peer.
+    void SendKeyTo(CClientManagerImpl& manager, CNetClient& peer);
 
     /// The player here voted to eject the client on that seat, on the link it had.
     void NoteRejoinEjected(int clientIndex, std::uint32_t address, std::uint16_t port);
@@ -274,6 +300,30 @@ namespace moho
     /// How long since `clientIndex` last said where it has got taking its seat back.
     [[nodiscard]] float RejoinSilenceSeconds(int clientIndex) const;
 
+    /**
+     * How long the match has waited for `clientIndex` in all, for its players' limit: `away` says whether it waits now,
+     * `quietSeconds` since when at the first call of an absence. An absence that ends without a rejoin was a pause in
+     * the link and isn't counted.
+     */
+    float NoteAway(int clientIndex, bool away, float quietSeconds, Clock::time_point now);
+    /// What `NoteAway` has counted for the client up to `now`, a pause in its link that may still end left out.
+    [[nodiscard]] float AwayTotal(int clientIndex, Clock::time_point now) const;
+    /// A player's count for that client, from before this game was started again. The shortest one is used.
+    void TakeAwayTotal(int clientIndex, float seconds);
+    /// This game plays again on its seat: from now on it takes each player's counts, once. Any other game takes none.
+    /// Every player also tells their own total, and the shortest counts, so no player can use up somebody else's time.
+    void ExpectAwayTotals();
+
+    /**
+     * Once every player has announced rejoin: tells a launcher that asked (`/rejoinoffer`) who plays on which seat, and
+     * again when one of them leaves; without the others when no player is left who could give the game back. A client
+     * taking its seat back tells it once it is back in play. Each beat calls it.
+     */
+    void OfferRejoinToLauncher(CClientManagerImpl& manager);
+
+    /// Each beat: whoever has to hear that a player has left does, a client on its way back and the launcher.
+    void NotePlayersLeft(CClientManagerImpl& manager);
+
     /// What this client announces, for this session's switches.
     [[nodiscard]] static std::uint64_t LocalMask(const CClientManagerImpl& manager);
 
@@ -284,7 +334,12 @@ namespace moho
       SPeerAnnouncement announcement;
       std::int64_t readyUs{0};
       SRejoinStatus rejoin;
-      std::chrono::steady_clock::time_point rejoinNoted{};
+      Clock::time_point rejoinNoted{};
+      Clock::duration awayBefore{};            ///< all earlier absences that ended with a rejoin
+      std::optional<Clock::duration> awayTold; ///< absences before this game was started again, from `RejoinAway`
+      bool owesAwayTotals{false};              ///< its `RejoinAway` counts, once
+      std::optional<Clock::time_point> awaySince;
+      bool restarted{false}; ///< came back on a new link in this absence
       SRejoinPublicKey key{};
       bool keyKnown{false};
       bool keySent{false};
@@ -296,14 +351,17 @@ namespace moho
       std::uint16_t ejectedPort{0};
     };
 
-    void SendKeyTo(CClientManagerImpl& manager, CNetClient& peer);
-
-    /// Once every player has announced rejoin: tells a launcher that asked (`/rejoinoffer`).
-    void OfferRejoinToLauncher(CClientManagerImpl& manager);
+    /// `RejoinAway` to a client that plays again.
+    void SendAwayTotals(CNetClient& peer) const;
+    /// Seconds of all absences that are over.
+    [[nodiscard]] static float FinishedAway(const SPeer& peer);
 
     std::vector<SPeer> mPeers;
     /// The features `Announce` has told the peers; none with net_PeerFeatures off.
     std::uint64_t mAnnouncedMask{0};
-    bool mRejoinOffered{false};
+    /// How many players the launcher was last told of, this one included. They only ever get fewer.
+    int mRejoinOffered{0};
+    /// How many there were when `NotePlayersLeft` last looked.
+    int mPlayers{0};
   };
 } // namespace moho

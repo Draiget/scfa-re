@@ -404,6 +404,23 @@ namespace scfa::remote
         return mLink.SinceLastReceivedUs(NowUs());
       }
 
+      [[nodiscard]] EServerGameEnd End(
+        std::string* const why
+      ) const
+      {
+        const std::scoped_lock lock(mLock);
+        if (mClosed) {
+          if (why != nullptr) {
+            *why = mClosedWhy;
+          }
+          return EServerGameEnd::Closed;
+        }
+        const net::CClientLink::EState state = mLink.State();
+        return state == net::CClientLink::EState::Lost || state == net::CClientLink::EState::Refused
+          ? EServerGameEnd::Lost
+          : EServerGameEnd::None;
+      }
+
       /** The link moves (keepalives, acknowledgements); what arrives waits in order for its taker. */
       void KeepAlive()
       {
@@ -771,8 +788,8 @@ namespace scfa::remote
           } else if (!mMessage.empty() && mMessage[0] == static_cast<std::uint8_t>(net::ESeatMessage::Closing)) {
             mClosed = true; // nor a host to leave for the second one
             // Issue #538: the server closes the game's link for good, so its going isn't a lost link to win back.
-            const std::string reason(mMessage.begin() + 1, mMessage.end());
-            scfa::Logf("Server session: the server closes the game's link: %s", reason.c_str());
+            mClosedWhy.assign(mMessage.begin() + 1, mMessage.end());
+            scfa::Logf("Server session: the server closes the game's link: %s", mClosedWhy.c_str());
             mLink.SetReconnectWindow(0u);
           } else {
             NoteHeld(mMessage);
@@ -833,6 +850,7 @@ namespace scfa::remote
       std::optional<std::uint64_t> mWentOnAfter; // asked to go on after this beat's view; until the next view comes
       bool mAskedToGoOn = false;                 // the link that connects now goes to a host that was asked so
       bool mClosed = false;
+      std::string mClosedWhy; // the server's words
       CSecondHostRule mSecondHostRule;
       std::uint64_t mSilenceCheckedUs = 0;    // when `ChangeHostIfSilent` last ran
       std::uint64_t mSilenceCountsFromUs = 0; // after this side's own stall: the host's silence counts from here
@@ -1201,6 +1219,13 @@ namespace scfa::remote
   std::uint64_t ServerSessionQuietUs()
   {
     return sSession != nullptr ? sSession->channel.QuietUs() : 0u;
+  }
+
+  EServerGameEnd ServerSessionEnd(
+    std::string* const why
+  )
+  {
+    return sSession != nullptr ? sSession->channel.End(why) : EServerGameEnd::None;
   }
 
   std::uint32_t ServerSessionReconnects()

@@ -17425,6 +17425,18 @@
   {
    "state": "user",
    "class": null,
+   "name": "FafOnline_GiveUpRunningMatch",
+   "help": "FafOnline_GiveUpRunningMatch() - the player won't return to that match.",
+   "origin": "scfa-re",
+   "since": "next release",
+   "arguments": [],
+   "returns": [],
+   "signature": "help",
+   "file": "src/moho/app/OnlineLauncher.cpp"
+  },
+  {
+   "state": "user",
+   "class": null,
    "name": "FafOnline_Host",
    "help": "bool, string FafOnline_Host{title, map, mod, password, visibility, ratingMin, ratingMax, enforceRating, steam} - hosts a P2P game on FAF; with steam, players who have Steam too are linked over it.",
    "origin": "scfa-re",
@@ -17918,6 +17930,18 @@
   {
    "state": "user",
    "class": null,
+   "name": "FafOnline_PutRunningMatch",
+   "help": "FafOnline_PutRunningMatch() - not now: the match stays on screen but isn't asked about again.",
+   "origin": "scfa-re",
+   "since": "next release",
+   "arguments": [],
+   "returns": [],
+   "signature": "help",
+   "file": "src/moho/app/OnlineLauncher.cpp"
+  },
+  {
+   "state": "user",
+   "class": null,
    "name": "FafOnline_Queues",
    "help": "table FafOnline_Queues() - FAF's matchmaker queues and this player's search.",
    "origin": "scfa-re",
@@ -18102,6 +18126,25 @@
   {
    "state": "user",
    "class": null,
+   "name": "FafOnline_ReturnToMatch",
+   "help": "bool, string FafOnline_ReturnToMatch() - goes back to that match, or says why not.",
+   "origin": "scfa-re",
+   "since": "next release",
+   "arguments": [],
+   "returns": [
+    {
+     "type": "bool"
+    },
+    {
+     "type": "string"
+    }
+   ],
+   "signature": "help",
+   "file": "src/moho/app/OnlineLauncher.cpp"
+  },
+  {
+   "state": "user",
+   "class": null,
    "name": "FafOnline_Room",
    "help": "table FafOnline_Room() - the room server's regions and the room this player is in, or nil without a room server.",
    "origin": "scfa-re",
@@ -18129,6 +18172,22 @@
     }
    ],
    "returns": [],
+   "signature": "help",
+   "file": "src/moho/app/OnlineLauncher.cpp"
+  },
+  {
+   "state": "user",
+   "class": null,
+   "name": "FafOnline_RunningMatch",
+   "help": "table|nil FafOnline_RunningMatch() - the match the player's game crashed in, and whether they can return to it.",
+   "origin": "scfa-re",
+   "since": "next release",
+   "arguments": [],
+   "returns": [
+    {
+     "type": "table|nil"
+    }
+   ],
    "signature": "help",
    "file": "src/moho/app/OnlineLauncher.cpp"
   },

@@ -108,10 +108,9 @@ namespace
     )");
     LoadModule("Rejoin", SCFA_GAME_UI_LUA_DIR "/rejoinglass.lua");
     EXPECT_EQ(
-      Str("local _, words = Rejoin.Words('transfer', 0.426) return words"),
-      "Reconnecting: receiving the game so far: 42%"
+      Str("local _, words = Rejoin.Words('transfer', 0.426) return words"), "Step 1 of 2: receiving the game, 42%"
     );
-    EXPECT_EQ(Str("local _, words = Rejoin.Words('catchingUp', -1) return words"), "Rejoining the game: catching up");
+    EXPECT_EQ(Str("local _, words = Rejoin.Words('catchingUp', -1) return words"), "Catching up");
     EXPECT_TRUE(Bool("local from, long = Rejoin.Light(0.25, 9) return from == 0 and long == 0.25"));
     EXPECT_TRUE(Bool("local from, long = Rejoin.Light(1.2, 9) return from == 0 and long == 1"));
     // Without one a short piece runs along the bar and never past its ends.
@@ -121,17 +120,17 @@ namespace
     ));
   }
 
-  // The game's own screen shows without the updated look, and for the rest of a rejoin when the new one fails.
+  // The game's own screen shows where the engine has no drawings, and for the rest of a rejoin when the new one fails.
   TEST_F(
     LuaSigns,
     TheReconnectScreenFallsBackToTheGamesOwn
   )
   {
     Run(R"(
-      available, calls, warned = false, '', 0
+      calls, warned, drawings, ScfaUi_Svg = '', 0, ScfaUi_Svg, nil
       function WARN() warned = warned + 1 end
       function import(name)
-        return { Available = function() return available end, Current = function() return nil end }
+        return { Current = function() return nil end }
       end
       function Old(stage, progress) calls = calls .. stage .. progress .. ' ' end
     )");
@@ -140,7 +139,8 @@ namespace
     EXPECT_EQ(Str("return calls .. warned"), "connecting-1 0");
     // Nothing here can build the panel, so the new screen fails at its first stage; the old one says that stage too.
     Run(
-      "available = true calls = '' Rejoin.Show('transfer', 1, Old) Rejoin.Show('catchingUp', 0, Old) Rejoin.Show('', "
+      "ScfaUi_Svg = drawings calls = '' Rejoin.Show('transfer', 1, Old) Rejoin.Show('catchingUp', 0, Old) "
+      "Rejoin.Show('', "
       "-1, Old)"
     );
     EXPECT_EQ(Str("return calls .. warned"), "transfer1 catchingUp0 -1 1");

@@ -293,6 +293,11 @@ namespace scfa::online
         args.push_back("/nativenetbind");
         args.push_back(local.bindAddress);
       }
+      if (!local.seatKeyFile.empty()) {
+        args.push_back("/rejoinoffer");
+        args.push_back("/rejoinkeyfile");
+        args.push_back(local.seatKeyFile);
+      }
     }
     return args;
   }

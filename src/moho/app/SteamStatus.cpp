@@ -171,6 +171,9 @@ namespace moho
         return; // no Steam running: nothing that could wait
       }
       SteamLink& link = Link(s);
+      if (link.GaveUpOn(*files)) {
+        return;
+      }
       s.retry = std::async(std::launch::async, [&link, network = s.network, files = *files] {
         if (link.Connect(files) == SteamLink::State::Connected) {
           AttachNetwork(link, *network);

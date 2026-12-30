@@ -48,6 +48,20 @@ namespace moho
     }
   }
 
+  void CommandStreamCheck::RestartStream(
+    const int sender
+  )
+  {
+    if (sender >= 0 && static_cast<std::size_t>(sender) < mStreams.size()) {
+      Stream& stream = mStreams[static_cast<std::size_t>(sender)];
+      Stream next{};
+      next.forgotOldest = true;
+      next.reported = stream.reported;
+      next.provenAltered = stream.provenAltered;
+      stream = std::move(next);
+    }
+  }
+
   void CommandStreamCheck::Append(
     const int sender,
     const CMessage& message

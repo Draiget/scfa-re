@@ -181,6 +181,17 @@ namespace moho
      */
     virtual void DrawDirtyTerrain(CD3DPrimBatcher* batcher) = 0;
 
+    /**
+     * Added in our engine implementation (ren_GroundSunOnce): draws the ground's sun term into the bound target's
+     * alpha; false when this terrain has no such pass.
+     */
+    virtual bool DrawGroundSun(
+      Shadow* /*shadowContext*/
+    )
+    {
+      return false;
+    }
+
     std::shared_ptr<RD3DTextureResource> mDecalMask{};
   };
 

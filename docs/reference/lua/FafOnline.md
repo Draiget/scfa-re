@@ -2,7 +2,7 @@
 
 # Lua: `FafOnline_` functions
 
-56 functions this engine adds or changes. [All of them](../lua-added.md) · [the reference](../README.md)
+60 functions this engine adds or changes. [All of them](../lua-added.md) · [the reference](../README.md)
 
 ## FafOnline_Avatar
 
@@ -158,6 +158,16 @@ Open and running games. With open and a revision, returns changed open games or 
 **Returns**
 
 1. `table`: the games, each with its `mods` and its `teams`, whose `players` have `login` and, once the lobby told us about them, `id`, `rating`, `games`, `country`, `clan`, `friend` and `foe`
+
+## FafOnline_GiveUpRunningMatch
+
+```lua
+FafOnline_GiveUpRunningMatch()
+```
+
+*Interface · since next release · [source](../../../src/moho/app/OnlineLauncher.cpp)*
+
+The player won't return to that match.
 
 ## FafOnline_Host
 
@@ -502,6 +512,16 @@ Starts the game again on a replay's own game files (FafGameFiles_Prepare's init 
 1. `boolean` **ok**: true when it worked
 2. `string` **why**: the reason when it did not
 
+## FafOnline_PutRunningMatch
+
+```lua
+FafOnline_PutRunningMatch()
+```
+
+*Interface · since next release · [source](../../../src/moho/app/OnlineLauncher.cpp)*
+
+Not now: the match stays on screen but isn't asked about again.
+
 ## FafOnline_Queues
 
 ```lua
@@ -631,6 +651,21 @@ On a replay's own game files, the init file the game goes back to; else nil.
 
 1. `string`: the init file's path; nil on the game's own files
 
+## FafOnline_ReturnToMatch
+
+```lua
+bool, string FafOnline_ReturnToMatch()
+```
+
+*Interface · since next release · [source](../../../src/moho/app/OnlineLauncher.cpp)*
+
+Goes back to that match, or says why not.
+
+**Returns**
+
+1. `bool`
+2. `string`
+
 ## FafOnline_Room
 
 ```lua
@@ -658,6 +693,20 @@ In the player's room: 'ready', 'notready', 'start', 'leave' or 'forget'.
 **Arguments**
 
 1. `string` **what**
+
+## FafOnline_RunningMatch
+
+```lua
+table|nil FafOnline_RunningMatch()
+```
+
+*Interface · since next release · [source](../../../src/moho/app/OnlineLauncher.cpp)*
+
+The match the player's game crashed in, and whether they can return to it.
+
+**Returns**
+
+1. `table|nil`
 
 ## FafOnline_Search
 

@@ -228,7 +228,7 @@ It works with every kind of anti-aliasing. With an unlimited frame rate it never
 | Window, area and picture of a frame | [`ScreenSpaces`](../../src/scfa/view/ScreenSpaces.h), asked by mouse, touch, text entry, the cursor and its lock: [`FrameSpaces`](../../src/moho/app/FrameSpaces.h) | - |
 | Alt+Tab in Full screen | minimized with one display, in sight with a second one: [`APP_GiveWayToOtherPrograms`](../../src/moho/app/ResolutionCommands.cpp) | - |
 | Another program changes the display's mode, or puts the game on another display | borderless full screen covers its display again, and the picture is fitted anew: [`FollowDisplay`](../../src/moho/app/WSupComFrame.cpp) | - |
-| 3D resolution | 50 to 200 %, or Automatic; starts at 75 % above Full HD; Target frame rate holds one on Direct3D 12 and Vulkan, up to the percentage chosen: [`DynamicResolution`](../../src/scfa/gal/backends/common/DynamicResolution.h). Above 100 % the larger world is averaged into the view and takes at most a quarter of the graphics memory: `LargestRenderShareFor` in [`RenderScale.h`](../../src/scfa/gal/backends/common/RenderScale.h) | - |
+| 3D resolution | 50 to 200 %, or Adaptive, which holds Target frame rate on Direct3D 12 and Vulkan, from 50 % up to Highest 3D resolution, and is Default on Direct3D 11, or about 1.5 million pixels on a weak graphics chip. Computers start on Default, 75 % above Full HD, phones and weak graphics chips on Adaptive with at most about 1.5 million pixels: [`DynamicResolution`](../../src/scfa/gal/backends/common/DynamicResolution.h). Above 100 % the larger world is averaged into the view and takes at most a quarter of the graphics memory: `LargestRenderShareFor` in [`RenderScale.h`](../../src/scfa/gal/backends/common/RenderScale.h) | - |
 | Interface size | in Lua, 80 to 200 %, on touch screens to 400 %; sizes set through FAF's layout helpers follow, sizes that a mod writes into a control itself do not: [`uiscale.lua`](../../data/scfa/modules/lua/ui/uiscale.lua) | - |
 | Interface size at Auto | the system's scale of the display the window is on, also when it changes, less what the picture is enlarged by: [`UI_NoteDisplayScale`](../../src/moho/ui/UiDisplayScale.cpp) | - |
 | Frame rate limit | the display's rate and its parts, fixed numbers, Unlimited; any other number with `/maxfps`. A profile without one starts at the display's rate: [`FrameLimitRule.h`](../../src/moho/render/FrameLimitRule.h) | - |
@@ -298,14 +298,14 @@ Each part is useful alone. "On `master`" names what is merged, "open" the pull r
 | Part | State | Needs | Issues |
 |---|---|---|---|
 | 1. Full screen covers its display again after another program changed the mode | on `master` | - | [#879](https://github.com/Draiget/scfa-re/issues/879) |
-| 2. macOS keeps its mode; Adaptive with a target; the display's real rates | on `master`, except that Adaptive is still two rows, 3D resolution and Target frame rate, and starts off | - | [#876](https://github.com/Draiget/scfa-re/issues/876), [#877](https://github.com/Draiget/scfa-re/issues/877), [#962](https://github.com/Draiget/scfa-re/issues/962) |
+| 2. macOS keeps its mode; Adaptive with a target; the display's real rates | on `master`, except that a computer does not start on Adaptive yet, and its lowest is 50 % | - | [#876](https://github.com/Draiget/scfa-re/issues/876), [#877](https://github.com/Draiget/scfa-re/issues/877), [#962](https://github.com/Draiget/scfa-re/issues/962) |
 | 3. The names: registry, titles, texts, tests | on `master`; Resolution and Display mode are one row, Primary Adapter, until part 4 | - | [#1074](https://github.com/Draiget/scfa-re/issues/1074) |
 | 4. One holder of the sizes: display record, `ResolveScreen`, `ScreenSpaces` with fit, mouse and cursor | in part on `master`: `ScreenSpaces` with fit, mouse and cursor | - | [#880](https://github.com/Draiget/scfa-re/issues/880), [#1043](https://github.com/Draiget/scfa-re/issues/1043) |
 | 5. The picture at Resolution on Windows and Linux: the display keeps its mode, the layout stays as it is | on `master` | 4 | [#879](https://github.com/Draiget/scfa-re/issues/879) |
 | 6. Interface size in the engine, its start by the kind of display | not begun | 4, and its trial | [#455](https://github.com/Draiget/scfa-re/issues/455), [#667](https://github.com/Draiget/scfa-re/issues/667) |
 | 7. The interface after the fit, on every system at once | not begun | 5, 6, and its trial | - |
 | 8. Android: a window that may change, the safe area | not begun | 4 | - |
-| 9. 3D resolution above 100 %, with its ceiling | on `master`; the ceiling is the 3D resolution itself, until Adaptive is one row (part 2) and has "Highest 3D resolution" beside it | 2 | - |
+| 9. 3D resolution above 100 %, with its ceiling | on `master` | 2 | - |
 | 10. Interface resolution | not begun | 7, and its measured cost | - |
 
 **Resolution means the same everywhere from part 7 on.** Until then a smaller one also enlarges the interface on Windows and Linux, as the switched display does today, and on macOS it does not. Part 7 takes macOS off the path of its own that #947 gave it, and Android starts to offer Resolution.

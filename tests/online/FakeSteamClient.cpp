@@ -120,6 +120,7 @@ namespace
     HSteamPipe CreateSteamPipe() override
     {
       if (gControl.refusePipe) {
+        ++gControl.pipesRefused;
         return 0;
       }
       ReadEnv("SteamAppId", gControl.appIdAtPipe);

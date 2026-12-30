@@ -28,6 +28,8 @@
 // the state, like the Graphics API option, so a profile survives a reordered list.
 namespace moho::render
 {
+  enum class DeviceClass : int; // DeviceClass.h
+
   enum class Api : int
   {
     D3D9 = 0,
@@ -109,6 +111,9 @@ namespace moho::render
   // The level the Visual preset `preset` gives the feature on `api` (VisualPreset.h): its entry in the presets' table,
   // or the default the feature registers (Enhanced, and any feature the table doesn't list).
   [[nodiscard]] int FeaturePresetLevel(const Feature& feature, Api api, VisualPreset preset);
+
+  /// The class of the device the game runs on: what a new profile starts on. High until the graphics card is known.
+  [[nodiscard]] DeviceClass CurrentDeviceClass();
 
   // Before the device is created: ren_RayTracing -1 where SetsUpRayTracing says no (a phone, a tablet or
   // /deviceclass), unless it is 1 or -1 already; 0, the default, counts as unset.

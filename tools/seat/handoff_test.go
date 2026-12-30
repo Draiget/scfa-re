@@ -4,6 +4,9 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"os"
+	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -35,7 +38,7 @@ func (a *adapterSeat) list() []string {
 
 // A handed-over game beside a seat behind an adapter (contract mode, the original exe on FAF's jar): the adapter's
 // signalling reaches the game as IceMsg [sender, text] on its lobby connection, and the game's IceMsg for the adapter
-// seat leaves the lobby through the bus. The seat itself sends nothing before it started, and refuses a rejoin.
+// seat leaves the lobby through the bus. The seat itself sends nothing before it started, and refuses another player's key.
 func TestHandoffSeatBesideAnAdapterSeat(t *testing.T) {
 	bus := NewContractBus()
 	lobby, err := handoff.NewLobby(handoff.LobbyOptions{FirstGameUID: 100,
@@ -119,11 +122,88 @@ func TestHandoffSeatBesideAnAdapterSeat(t *testing.T) {
 	if !out {
 		t.Fatal("the relayed IceMsg to the game wasn't journaled")
 	}
-	if err := s.Rejoin("2=0", 1, 0, true); !errors.Is(err, ErrHandoffRejoin) {
-		t.Fatalf("rejoin: %v", err)
+	if err := s.Rejoin("", 1, 2, true); !errors.Is(err, ErrHandoffRejoin) {
+		t.Fatalf("rejoin with another player's key: %v", err)
 	}
-	if err := s.RejoinNative("2=0", 1, 0); !errors.Is(err, ErrHandoffRejoin) {
-		t.Fatalf("native rejoin: %v", err)
+	if err := s.RejoinElsewhere("2=0", 1); !errors.Is(err, ErrHandoffRejoin) {
+		t.Fatalf("rejoin from another machine: %v", err)
+	}
+}
+
+// A game of ours that crashed starts again with nothing about its match on the command line: a token of its player in
+// a file, its own file of the match, and a log of its own.
+func TestHandoffRejoinStartsTheGameAsAPlayerDoes(t *testing.T) {
+	lobby, err := handoff.NewLobby(handoff.LobbyOptions{FirstGameUID: 77})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer lobby.Close()
+	rec := &recorder{}
+	cfg := Config{UID: 5, Name: "Five", Window: Window{Width: 1920, Height: 1080}, Exe: "game.exe", Init: "init_faf.lua", RunDir: t.TempDir(),
+		Prefs: PrefsShared, Args: []string{"/title", "five"}, Native: &Native{IceServers: []map[string]any{}},
+		Handoff: &Handoff{Lobby: lobby, GameUID: 77}}
+	s, err := New(cfg, nil, rec.add)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Rejoin("", 1, 0, true); err == nil {
+		t.Fatal("a game that never ran came back")
+	}
+	if err := s.Start(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	if err := s.Rejoin("", 1, 0, true); err != nil {
+		t.Fatal(err)
+	}
+	var starts []map[string]any
+	for _, r := range rec.all() {
+		if r.Kind == journal.ProcExternal {
+			starts = append(starts, r.Data.(map[string]any))
+		}
+	}
+	if len(starts) != 2 {
+		t.Fatalf("%d starts", len(starts))
+	}
+	first, second := starts[0]["args"].(string), starts[1]["args"].(string)
+	matchFile := "SCFA_ONLINE_RUNNING_MATCH=" + filepath.Join(cfg.RunDir, "running-match-5.json")
+	for i, start := range starts {
+		if !slices.Contains(start["env"].([]string), matchFile) {
+			t.Fatalf("start %d has no file for its match: %v", i+1, start["env"])
+		}
+	}
+	if !strings.Contains(first, "/scfahandoff") || !strings.Contains(first, "game-5.log") {
+		t.Fatalf("first start %s", first)
+	}
+	for _, not := range []string{"/scfahandoff", "/rejoin", "/rejoinkeyfile", "/gpgnet"} {
+		if strings.Contains(second, not) {
+			t.Fatalf("%s in the start after the crash: %s", not, second)
+		}
+	}
+	if !strings.Contains(second, "game-5-rejoin.log") || !strings.Contains(second, "/title five") {
+		t.Fatalf("second start %s", second)
+	}
+	if returnLog(5, 1) != "game-5-rejoin.log" || returnLog(5, 2) != "game-5-rejoin2.log" {
+		t.Fatal("a second return writes over the first one's log")
+	}
+	env := starts[1]["env"].([]string)
+	tokenFile := ""
+	for _, kv := range env { // the last one wins
+		if file, ok := strings.CutPrefix(kv, "SCFA_ONLINE_ACCESS_TOKEN_FILE="); ok {
+			tokenFile = file
+		}
+	}
+	if env[len(env)-1] != "SCFA_ONLINE_AUTOTEST=return" {
+		t.Fatalf("environment %v", env)
+	}
+	token, err := os.ReadFile(tokenFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	e := handoff.NewFakeEngine(strings.TrimSpace(string(token)))
+	defer e.Close()
+	if err := e.SignIn(lobby.WebSocketURL()); err != nil || e.ID != 5 {
+		t.Fatalf("the token signs in as %d: %v", e.ID, err)
 	}
 }
 

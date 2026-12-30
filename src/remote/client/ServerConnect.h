@@ -10,6 +10,7 @@
 #include <string_view>
 #include <vector>
 
+#include "remote/ServerGameEnd.h"
 #include "remote/net/RoomSignals.h"
 #include "remote/net/UdpSocket.h"
 #include "remote/ViewCheck.h"
@@ -185,6 +186,8 @@ namespace scfa::remote
    * link), or 0 outside a session.
    */
   [[nodiscard]] std::uint64_t ServerSessionQuietUs();
+  /** Whether the session with the server is over for good: `why` gets the server's reason when it closed the game. */
+  [[nodiscard]] EServerGameEnd ServerSessionEnd(std::string* why = nullptr);
   /** Issue #529: the new sessions with the server started on their own (after a lost link or a changed address). */
   [[nodiscard]] std::uint32_t ServerSessionReconnects();
 

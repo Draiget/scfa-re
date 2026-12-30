@@ -510,6 +510,91 @@ namespace
     return table.concat(out, '\n')
   )lua";
 
+  // Reads by number of what a table lacks, of nil and of what is no table, with and without something behind them.
+  constexpr const char* kAbsentScript = R"lua(
+    local out = {}
+    local holes, sparse, empty, none = { 1, nil, 3 }, {}, {}, nil
+    for _, k in { -30, -1, 0, 0.5, 7, 1000, 16777216, 3e9 } do sparse[k] = 'at ' .. k end
+    sparse[7] = nil -- its place stays
+    local keys = { -31, -30, -1, 0, -0, 0.5, 0.25, 1, 1.5, 2, 3, 4, 7, 8, 1000, 1001, 16777216, 3e9, -3e9, 1e30, 1 / 0, -1 / 0, 0 / 0 }
+    local function read(name)
+      for i = 1, table.getn(keys) do
+        local k = keys[i]
+        table.insert(out, name .. i .. ' ' .. tostring(holes[k]) .. ' ' .. tostring(sparse[k]) .. ' ' .. tostring(empty[k])
+          .. ' ' .. tostring(none[k]) .. ' ' .. tostring(sparse[k][k]) .. ' ' .. tostring(none.x))
+        none = none[k] -- into the variable that is read
+      end
+    end
+    read('plain ')
+    read('again ')
+    local of_tables, of_nil = getmetatable(holes), getmetatable(nil)
+    local function behind(value, name)
+      of_tables.__index = value
+      read(name .. ' tables ')
+      of_tables.__index = nil
+      read(name .. ' tables after ')
+      -- in what nil has by its type, and behind that
+      of_nil.__index = value
+      read(name .. ' in nil ')
+      of_nil[8] = 'kept by nil'
+      read(name .. ' in nil, 8 too ')
+      of_nil.__index = nil
+      read(name .. ' 8 in nil ')
+      local over = getmetatable(of_nil)
+      setmetatable(of_nil, { __index = value })
+      read(name .. ' behind nil, 8 in it ')
+      of_nil[8] = nil
+      read(name .. ' behind nil ')
+      setmetatable(of_nil, over)
+      read(name .. ' nil after ')
+      -- between two reads of one loop
+      local mine = { {}, {} }
+      setmetatable(of_nil, mine[1])
+      local row = setmetatable({}, mine[2])
+      for i = 1, 9 do
+        table.insert(out, name .. ' loop ' .. i .. ' ' .. tostring(none[4]) .. ' ' .. tostring(row[4]) .. ' ' .. tostring(row[0]))
+        if i == 3 then mine[1].__index = value elseif i == 5 then mine[2].__index = value
+        elseif i == 6 then mine[1].__index = nil elseif i == 8 then mine[2].__index = nil end
+      end
+      setmetatable(of_nil, over)
+    end
+    behind(setmetatable({ [4] = 'four', [8] = 'eight', [-31] = 'low' }, {}), 'table')
+    behind(function(t, k) return k == 4 and 'called' or nil end, 'function')
+    setmetatable(empty, { __index = function(t, k) return type(t) .. k end })
+    setmetatable(sparse, { __index = holes })
+    read('own ')
+    -- the last two are userdata, as the engine's objects: with what their type has, and with something of its own
+    local others = { 'x', 5, true, print, read, coroutine.create(read), newproxy(), newproxy(true) }
+    for i = 1, table.getn(others) do
+      local it, of = others[i], getmetatable(others[i])
+      local name, numbers = type(it) .. ' ' .. i, { 1, 2, 0, -1, 0.5, 1e30, 0 / 0 }
+      local function from(when)
+        for j = 1, table.getn(numbers) do
+          table.insert(out, name .. when .. j .. ' ' .. tostring(it[numbers[j]]))
+        end
+      end
+      local function with(value, what)
+        of.__index = value
+        from(what .. ' asked ')
+        of[1] = 'kept by ' .. name
+        from(what .. ' asked, 1 kept ')
+        of.__index = nil
+        from(' 1 kept ')
+        local over = getmetatable(of)
+        setmetatable(of, { __index = value })
+        from(what .. ' behind, 1 kept ')
+        of[1] = nil
+        from(what .. ' behind ')
+        setmetatable(of, over)
+        from(' plain ')
+      end
+      from(' first ')
+      with(setmetatable({ 'one behind ' .. name, [0] = 'zero' }, {}), ' table')
+      with(function(t, k) return type(t) .. ' asks for ' .. k end, ' function')
+    end
+    return table.concat(out, '\n')
+  )lua";
+
   // Every line and count that hooks report, set and cleared inside calls in the middle of a line.
   constexpr const char* kHookScript = R"lua(
     local trace = {}
@@ -649,6 +734,38 @@ namespace
     ASSERT_GT(loop.size(), 5000u) << loop;
     ASSERT_NE(loop.rfind("failed: ", 0), 0u) << loop;
     EXPECT_EQ(loop, TextOf(kScript, true));
+  }
+
+  TEST_F(
+    LuaTailDispatch,
+    ANumberThatATableLacksReadsTheSame
+  )
+  {
+    const std::string loop = TextOf(kAbsentScript, false);
+    ASSERT_GT(loop.size(), 5000u) << loop;
+    ASSERT_NE(loop.rfind("failed: ", 0), 0u) << loop;
+    for (const char* const seen :
+         {"four",
+          "eight",
+          "low",
+          "called",
+          "kept by nil",
+          "table8",
+          "kept by string 1",
+          "kept by number 2",
+          "kept by boolean 3",
+          "kept by cfunction 4",
+          "kept by function 5",
+          "kept by thread 6",
+          "kept by userdata 7",
+          "kept by userdata 8",
+          "one behind number 2",
+          "one behind userdata 8",
+          "userdata asks for 2",
+          "table asks for 2"}) {
+      EXPECT_NE(loop.find(seen), std::string::npos) << seen;
+    }
+    EXPECT_EQ(loop, TextOf(kAbsentScript, true));
   }
 
   TEST_F(

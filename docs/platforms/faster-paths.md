@@ -10,7 +10,7 @@ The 32-bit build has the layout of the original game's objects, so it has none o
 
 <!-- Below: made by tools/docs/platforms.py from the marks in the code. Change a mark and run `render`, don't edit. -->
 
-74 switches, 18 of them named by a test.
+75 switches, 19 of them named by a test.
 
 | Switch | Files, with the number of branches | Tests |
 |---|---|---|
@@ -18,8 +18,9 @@ The 32-bit build has the layout of the original game's objects, so it has none o
 | `lua_GcLeafSkip` | [`LuaGcSideMarks.inl`](../../src/lua/LuaGcSideMarks.inl) 1 | games only |
 | `lua_GcSideMarks` | [`LuaGcSideMarks.inl`](../../src/lua/LuaGcSideMarks.inl) 1 | [`LuaGcUpdateTests.cpp`](../../tests/lua/LuaGcUpdateTests.cpp) |
 | `lua_GcUpdate` | [`LuaGcLinkLog.cpp`](../../src/lua/LuaGcLinkLog.cpp) 1, [`LuaGcLinkLog.h`](../../src/lua/LuaGcLinkLog.h) 1, [`LuaGcUpdate.inl`](../../src/lua/LuaGcUpdate.inl) 2 | [`LuaGcUpdateTests.cpp`](../../tests/lua/LuaGcUpdateTests.cpp), [`LuaKeyframeTests.cpp`](../../tests/lua/LuaKeyframeTests.cpp) |
+| `lua_GlobalCache` | [`LuaGlobalCache.inl`](../../src/lua/LuaGlobalCache.inl) 1, [`LuaObjectVm.inl`](../../src/lua/LuaObjectVm.inl) 1, [`LuaRuntimeTypes.h`](../../src/lua/LuaRuntimeTypes.h) 2 | [`LuaGcUpdateTests.cpp`](../../tests/lua/LuaGcUpdateTests.cpp), [`LuaGlobalCacheTests.cpp`](../../tests/lua/LuaGlobalCacheTests.cpp) |
 | `lua_LeanInterpreter` | [`LuaObject.cpp`](../../src/lua/LuaObject.cpp) 2 | [`LuaDebugLibTests.cpp`](../../tests/lua/LuaDebugLibTests.cpp), [`LuaGcUpdateTests.cpp`](../../tests/lua/LuaGcUpdateTests.cpp), [`LuaNanSignTests.cpp`](../../tests/lua/LuaNanSignTests.cpp), [`LuaTailDispatchTests.cpp`](../../tests/lua/LuaTailDispatchTests.cpp) |
-| `lua_TailDispatch` | [`LuaExecuteTail.inl`](../../src/lua/LuaExecuteTail.inl) 1 | [`LuaDebugLibTests.cpp`](../../tests/lua/LuaDebugLibTests.cpp), [`LuaFastBuiltinsTests.cpp`](../../tests/lua/LuaFastBuiltinsTests.cpp), [`LuaScriptWatchTests.cpp`](../../tests/lua/LuaScriptWatchTests.cpp), [`LuaTailDispatchTests.cpp`](../../tests/lua/LuaTailDispatchTests.cpp) |
+| `lua_TailDispatch` | [`LuaExecuteTail.inl`](../../src/lua/LuaExecuteTail.inl) 1 | [`LuaDebugLibTests.cpp`](../../tests/lua/LuaDebugLibTests.cpp), [`LuaFastBuiltinsTests.cpp`](../../tests/lua/LuaFastBuiltinsTests.cpp), [`LuaGlobalCacheTests.cpp`](../../tests/lua/LuaGlobalCacheTests.cpp), [`LuaScriptWatchTests.cpp`](../../tests/lua/LuaScriptWatchTests.cpp), [`LuaTailDispatchTests.cpp`](../../tests/lua/LuaTailDispatchTests.cpp) |
 | `map_HeightErrorWide` | [`STIMap.cpp`](../../src/moho/sim/STIMap.cpp) 2 | [`MathTypesTests.cpp`](../../tests/math_types/MathTypesTests.cpp) |
 | `res_ZipKeepData` | [`CZipFile.cpp`](../../src/moho/misc/CZipFile.cpp) 1 | games only |
 | `sim_AnimKernel` | [`AnimKernel.h`](../../src/moho/animation/AnimKernel.h) 1, [`CAnimationManipulator.cpp`](../../src/moho/animation/CAnimationManipulator.cpp) 1 | games only |

@@ -80,8 +80,8 @@ namespace moho
     TConVar<float> gTConVar_ren_RenderScale(
       "ren_RenderScale",
       "The world is drawn at this share of the view's width and height (0.5 to 2; 1 is full size; -1, Default, is "
-      "75% but at least 1920x1080 or the full size, where a new profile on most computers starts; 0, Automatic, is the "
-      "share that leaves about 1.5 million pixels, full size on a smaller view). With ren_Taa its "
+      "75% but at least 1920x1080 or the full size, where a new profile on most computers starts; 0, Adaptive, goes "
+      "by the frame time, see ren_RenderScaleFps and ren_RenderScaleHighest). With ren_Taa its "
       "pass rebuilds the full view from it and the last frames (temporal upscaling), otherwise it is scaled up. Lower "
       "is faster on a slow graphics card and softer. Above 1 the world is drawn larger and shrunk to the view: smooth "
       "edges and finer detail, for the square of the share in work, and at most a quarter of the graphics memory. The "
@@ -234,7 +234,7 @@ namespace moho
     }
     // ren_RenderScale: the world is drawn into the top-left share of the view; the resolve rebuilds the rest (only
     // with the history for the full view, so a resolve that couldn't run never leaves the world in a corner).
-    // or ren_BackdropScale; with ren_RenderScaleFps, the share that holds that frame rate, up to this one. A world
+    // or ren_BackdropScale; with Adaptive, the share that holds its frame rate, up to this one. A world
     // larger than the view (`larger`) comes here at the view's size; one there were no targets for is drawn at it.
     mScale = larger ? 1.0f
                     : REN_DynamicRenderScale(
@@ -242,7 +242,7 @@ namespace moho
                       );
     // Default promises a size (REN_DefaultPictureText), so it is rounded up as there; the other shares round down.
     const auto side = [this](const float full) {
-      return ren_RenderScale < 0.0f
+      return REN_RenderScaleSetting() < 0.0f
         ? static_cast<float>(scfa::gal::RenderScaleExtent(static_cast<std::uint32_t>(full), mScale))
         : std::max(std::floor(full * mScale), 1.0f);
     };

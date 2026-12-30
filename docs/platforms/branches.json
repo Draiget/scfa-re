@@ -169,8 +169,6 @@
    "src/moho/net/LagControl.cpp": 1,
    "src/moho/net/NetConVars.cpp": 1,
    "src/moho/net/NetGameChannel.cpp": 1,
-   "src/moho/net/PeerFeatures.cpp": 4,
-   "src/moho/net/PeerFeatures.h": 1,
    "src/moho/net/SessionSave.cpp": 2,
    "src/moho/path/PathTables.cpp": 4,
    "src/moho/resource/ResourceManager.cpp": 10,

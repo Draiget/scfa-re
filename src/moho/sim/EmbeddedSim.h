@@ -22,6 +22,10 @@ namespace moho
   /// Ends the embedded player and waits for it; null where no build of this process can run one. Main thread.
   inline void (*gStopEmbeddedSim)() = nullptr;
 
+  /// Issue #275: with true, while a player is on the way back into a match, the sim-speed probe (headless/SimProbe.h)
+  /// ends at its next beat, not waited for, and none starts until false. Null where there is no probe. Main thread.
+  inline void (*gHoldBackgroundSim)(bool hold) = nullptr;
+
   /// True while the sim of this process belongs to the embedded player, so the window's session has none.
   [[nodiscard]] inline bool SIM_EmbeddedRuns() noexcept
   {

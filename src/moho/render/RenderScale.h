@@ -34,13 +34,13 @@ namespace moho
 namespace moho
 {
   // The one setting is upstream's ren_RenderScale (TemporalAA.h): the share of the view's width and height the world is
-  // drawn at, 0.5 to 2; 0, Automatic, goes by the view's size, and below 0, Default, by the window's. With temporal
+  // drawn at, 0.5 to 2; 0, Adaptive, goes by the frame time, and below 0, Default, by the window's size. With temporal
   // anti-aliasing running (ren_Taa) its resolve rebuilds the full view from the smaller picture; without it (ren_Taa
   // off, or a renderer that cannot, Direct3D 11) this module draws into smaller targets and upscales them spatially.
   // Above 1 it is always this module: it draws into larger targets, averages them into the view, and temporal
-  // anti-aliasing then works on that picture, also while a frame rate to hold draws less. LargestRenderShareFor limits
-  // it by the graphics memory. /renderscale default|auto|200|150|125|100|85|75|67|50 on the command line sets it at
-  // start. The Options > Video item comes from the render feature registry (key "render_scale").
+  // anti-aliasing then works on that picture. LargestRenderShareFor limits it by the graphics memory.
+  // /renderscale default|adaptive|200|150|125|100|85|75|67|50 on the command line sets it at start. The Options > Video
+  // item comes from the render feature registry (key "render_scale").
   // ren_RenderScaleSharpness (0..1, default 0.6) is the strength of the sharpening after the spatial upscale.
   extern float ren_RenderScaleSharpness;
 

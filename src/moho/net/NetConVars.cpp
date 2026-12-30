@@ -42,6 +42,7 @@ namespace moho
   int32_t net_LobbyPeerFeatures = 1;
   // Read as peers' messages arrive (issue #275).
   int32_t net_RejoinAccept = 0;
+  int32_t net_LauncherRejoin = 1; // Read when the in-game launcher starts a FAF match.
   // Read when a save vote starts and when peers announce (issue #575). Needs net_PeerFeatures.
   int32_t net_SessionSave = 1;
   int32_t net_SessionSaveTestAsk = 0;
@@ -51,7 +52,7 @@ namespace moho
   // keep every player waiting for minutes after a long game.
   int32_t net_RejoinSendRate = 1048576;
   // Read when a restarted client asks for the game and when a peer answers.
-  // Off, or between different builds, the client replays the recording instead.
+  // Off, the client replays the recording instead. Only a player on the same build can give the save.
   int32_t net_RejoinKeyframes = 1;
   // Every player waits while the save is made; 0 writes it through the plain archive.
   int32_t net_RejoinFastSave = 1;
@@ -565,6 +566,15 @@ namespace moho
       &net_RejoinAccept
     );
 
+    TConVar<int32_t> gTConVar_net_LauncherRejoin(
+      "net_LauncherRejoin",
+      "1 (default): in a FAF match started from the game's own launcher a player whose game crashed can come back, "
+      "when "
+      "every player's engine lets them (net_PeerFeatures and net_RejoinAccept are on for that match); 0: only what "
+      "those two say.",
+      &net_LauncherRejoin
+    );
+
     TConVar<int32_t> gTConVar_net_SessionSave(
       "net_SessionSave",
       "1 (default): players of a multiplayer game can save it together, by a vote every active player must agree to, "
@@ -715,6 +725,21 @@ namespace moho
     // the launcher's first messages. Read each time, not kept, as a match the
     // in-game launcher starts sets it for that match only (CFG_SetLaunchArgs).
     return net_NativeNet != 0 || CFG_GetArgOption("/nativenet", 0u, nullptr);
+  }
+
+  // Here for the same reason: a game that comes back to its match sets up its clients in every build (CRejoinFeed.cpp).
+  static std::atomic<std::int64_t> sLocalPlayerId{0};
+
+  std::int64_t NETLINK_LocalId()
+  {
+    return sLocalPlayerId.load();
+  }
+
+  void NETLINK_SetLocalId(
+    const std::int64_t id
+  )
+  {
+    sLocalPlayerId.store(id);
   }
 
   int32_t NET_AckDelayMs()

@@ -10,6 +10,7 @@
 #include "scfa/gal/backends/common/RenderScale.h"
 #include "moho/console/CConCommand.h"
 #include "moho/misc/StartupHelpers.h"
+#include "moho/render/DynamicResolution.h"
 #include "moho/render/TemporalAA.h"
 #include "moho/sim/CWldSession.h"
 
@@ -144,7 +145,12 @@ namespace moho
   )
   {
     const float own = scfa::gal::RequestedRenderScale(
-      ren_RenderScale, REN_PictureShare(windowWidth, windowHeight), windowWidth, windowHeight, viewWidth, viewHeight
+      REN_RenderScaleSetting(),
+      REN_PictureShare(windowWidth, windowHeight),
+      windowWidth,
+      windowHeight,
+      viewWidth,
+      viewHeight
     );
     return REN_BackdropScaleFor(REN_BackdropActive(), own, ren_BackdropScale);
   }

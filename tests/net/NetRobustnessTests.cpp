@@ -47,12 +47,14 @@
 #include "moho/console/CConCommand.h"
 #include "moho/misc/CDecoder.h"
 #include "moho/misc/SessionStartup.h"
+#include "moho/misc/StartupHelpers.h"
 #include "moho/net/CClientManagerImpl.h"
 #include "moho/net/MatchLobby.h"
 #include "moho/net/CMessage.h"
 #include "moho/net/CNetClient.h"
 #include "moho/net/CRejoinFeed.h"
 #include "moho/net/CReplayClient.h"
+#include "moho/net/RejoinKey.h"
 #include "moho/net/PeerFeatures.h"
 #include "moho/net/EClientMsg.h"
 #include "moho/net/ECmdStreamOp.h"
@@ -748,6 +750,7 @@ namespace
     u_short port;
     int writes = 0;
     int destroyRequests = 0;
+    std::vector<std::string> sent; // each message written, whole
 
     FakeConnection(
       const u_long addr,
@@ -774,10 +777,11 @@ namespace
       return 0.0f;
     }
     void Write(
-      NetDataSpan*
+      NetDataSpan* const span
     ) override
     {
       ++writes;
+      sent.emplace_back(span->start, span->end);
     }
     void Close() override {}
     fa::string ToString() override
@@ -1044,6 +1048,71 @@ namespace
     EXPECT_EQ(connector->linkedAtDestroy, 0);
     EXPECT_TRUE(candidateLink->mLinkages.empty());
     EXPECT_EQ(candidateLink->destroyRequests, 1);
+  }
+
+  // A client that comes back hears each peer's seat key before that peer's report, which it waits for: a peer that
+  // crashes while this one still loads can prove its seat to it.
+  void TestReturningClientHearsTheSeatKeyBeforeTheReport()
+  {
+    const std::filesystem::path keyFile = std::filesystem::temp_directory_path() / "scfa_net_tests_seat.key";
+    CFG_SetLaunchArgs({"/rejoinkeyfile", keyFile.string()});
+    const bool made = REJOIN_CreateKey();
+    CFG_ClearLaunchArgs();
+    std::error_code ignored;
+    std::filesystem::remove(keyFile, ignored);
+    ASSERT_TRUE(made);
+    const std::int32_t accepts = std::exchange(net_RejoinAccept, 1);
+
+    constexpr u_long kSeatAddress = 0x0A000002u;
+    constexpr u_short kSeatPort = 7001;
+    // Left alive on purpose, as the client fixture's connection.
+    FakeConnector* const connector = new FakeConnector();
+    INetConnection* const seatLink = connector->Connect(kSeatAddress, kSeatPort);
+    CClientManagerImpl* const manager = CLIENT_CreateClientManager(2, connector, 0, true);
+    manager->CreateLocalClient("local", 0, 1, 0);
+    manager->CreateNetClient("remote", 1, 2, 1, seatLink);
+    // One key for both seats: this process signs for the client that comes back too.
+    manager->mPeerFeatures->SetSeatKey(1, REJOIN_PublicKey());
+
+    connector->incoming.emplace_back(kSeatAddress, kSeatPort);
+    REJOIN_ServeRestartedPeers(*manager);
+    FakeConnection* const link = connector->Last();
+    const auto says = [link](const EPeerMessageKind kind, const void* const data, const std::size_t size) {
+      CMessage message(EClientMsg::CLIMSG_PeerFeatures);
+      CMessageStream stream(message);
+      stream.Write(std::to_underlying(kind));
+      stream.Write(static_cast<const char*>(data), size);
+      (void)link->Dispatch(&message);
+    };
+    // Where a message of that kind is among those the link got, or their number.
+    const auto heardAt = [link](const EPeerMessageKind kind) {
+      return static_cast<std::size_t>(std::ranges::find_if(link->sent, [kind](const std::string& message) {
+        return message.size() > 3u &&
+          static_cast<std::uint8_t>(message[0]) == std::to_underlying(EClientMsg::CLIMSG_PeerFeatures) &&
+          static_cast<std::uint8_t>(message[3]) == std::to_underlying(kind);
+      }) - link->sent.begin());
+    };
+
+    constexpr std::int32_t kSeatWithoutRecording = -1;
+    says(EPeerMessageKind::RejoinInfo, &kSeatWithoutRecording, sizeof(kSeatWithoutRecording));
+    const std::size_t challenge = heardAt(EPeerMessageKind::RejoinChallenge);
+    ASSERT_LT(challenge, link->sent.size());
+    SRejoinNonce nonce{};
+    ASSERT_GE(link->sent[challenge].size(), 4u + nonce.size());
+    std::memcpy(nonce.data(), link->sent[challenge].data() + 4, nonce.size());
+    EXPECT_EQ(heardAt(EPeerMessageKind::RejoinKey), link->sent.size()) << "nothing of the game before the proof";
+    const SRejoinSignature proof = REJOIN_SignChallenge(nonce, 1, 0);
+    says(EPeerMessageKind::RejoinProof, proof.data(), proof.size());
+    REJOIN_ServeRestartedPeers(*manager);
+
+    const std::size_t key = heardAt(EPeerMessageKind::RejoinKey);
+    const std::size_t report = heardAt(EPeerMessageKind::RejoinInfo);
+    ASSERT_LT(report, link->sent.size());
+    ASSERT_LT(key, report);
+    const SRejoinPublicKey& own = REJOIN_PublicKey();
+    ASSERT_EQ(link->sent[key].size(), 4u + own.size());
+    EXPECT_EQ(std::memcmp(link->sent[key].data() + 4, own.data(), own.size()), 0);
+    net_RejoinAccept = accepts;
   }
 
   // What a client that comes back reads from its peers: a report counts once per peer, whole and with beats a game can
@@ -1578,6 +1647,42 @@ namespace
     EXPECT_TRUE(other.Diverged());
   }
 
+  // A player back after a crash (issue #275): two clients that held different ends of the old stream agree again from
+  // the cut on, late reports of the old one don't count, and what was proven before stays.
+  void TestStreamCheckAfterAReturn()
+  {
+    const CMessage advance = CommandMessage(ECmdStreamOp::CMDST_Advance, Bytes{}.I32(1).data);
+    CommandStreamCheck here(3, false);
+    CommandStreamCheck there(3, false);
+    CommandStreamCheck::AckDigest old{};
+    for (std::uint32_t beat = 1; beat <= 3; ++beat) {
+      here.Append(0, advance);
+      old = here.NoteBoundary(0, beat);
+      if (beat <= 2) {
+        there.Append(0, advance);
+        (void)there.NoteBoundary(0, beat);
+      }
+    }
+    here.RestartStream(0); // both cut the old stream at beat 2
+    there.RestartStream(0);
+    there.NoteReport(1, 0, 1, old); // on its way since before the cut
+    for (std::uint32_t beat = 3; beat <= 4; ++beat) {
+      here.Append(0, advance);
+      there.Append(0, advance);
+      there.NoteReport(1, 0, beat, here.NoteBoundary(0, beat));
+      (void)there.NoteBoundary(0, beat);
+    }
+    EXPECT_FALSE(there.Diverged());
+
+    // Different orders after the return are still found, and another return doesn't wipe that.
+    there.NoteReport(0, 0, 4, old);
+    EXPECT_TRUE(there.ProvenAltered(0));
+    there.RestartStream(0);
+    EXPECT_TRUE(there.ProvenAltered(0));
+    EXPECT_FALSE(there.ProvenAltered(1));
+    there.RestartStream(7); // no such seat
+  }
+
   // Three client managers wired together in memory: player m's manager has its
   // local client at index m and a CNetClient for each other player, whose
   // connection hands what it writes to that player's manager.
@@ -1774,6 +1879,52 @@ namespace
     EXPECT_FALSE(last.mPeerFeatures->EveryPlayerSupports(last, EPeerFeature::QueueOverDying));
     last.mClients[2]->mEjected = true;
     EXPECT_TRUE(last.mPeerFeatures->EveryPlayerSupports(last, EPeerFeature::QueueOverDying));
+  }
+
+  // Players who crash in turn: a player who plays again hears from the others how long everybody has been away, so the
+  // wait for a player who crashes a second time doesn't start over in the game that was started again. Told once.
+  void TestAReturnedPlayerHearsHowLongEverybodyWasAway()
+  {
+    using namespace std::chrono_literals;
+    ThreePlayerGame* const game = new ThreePlayerGame();
+    const auto start = std::chrono::steady_clock::now() - 200s;
+    // Player 2 was away for 45 s before; player 1 is on the way back now, and player 0 has counted both.
+    CPeerFeatures& stayed = *game->managers[0]->mPeerFeatures;
+    (void)stayed.NoteAway(2, true, 5.0f, start);
+    stayed.NoteRejoinStarted(2);
+    (void)stayed.NoteAway(2, false, 0.0f, start + 40s);
+    stayed.NoteRejoinStarted(1);
+
+    const auto plays = [game](const std::int32_t accepts) {
+      const std::int32_t before = std::exchange(net_RejoinAccept, accepts);
+      CMessage message(EClientMsg::CLIMSG_PeerFeatures);
+      CMessageStream stream(message);
+      stream.Write(std::to_underlying(EPeerMessageKind::RejoinProgress));
+      stream.Write(std::to_underlying(ERejoinStage::Back));
+      stream.Write(-1.0f);
+      game->managers[1]->mClients[0]->Process(message);
+      game->Pump();
+      net_RejoinAccept = before;
+    };
+    CPeerFeatures& back = *game->managers[1]->mPeerFeatures;
+    stayed.TakeAwayTotal(0, 7.0f);
+    plays(1);
+    EXPECT_FLOAT_EQ(back.AwayTotal(0, start), 0.0f) << "a game that never went away takes nobody's counts";
+
+    // Player 2 is on the way back again. That absence still runs: player 1 sees it too, and would count it twice.
+    (void)stayed.NoteAway(2, true, 0.0f, start + 100s);
+    stayed.NoteRejoinStarted(2);
+    stayed.NoteRejoinStarted(1);
+    back.ExpectAwayTotals();
+    plays(1);
+    EXPECT_FLOAT_EQ(back.AwayTotal(2, start), 45.0f);
+    EXPECT_FLOAT_EQ(game->managers[2]->mPeerFeatures->AwayTotal(2, start), 0.0f) << "only the one who is back hears it";
+
+    // Counted once for each return.
+    stayed.TakeAwayTotal(2, 90.0f);
+    stayed.NoteRejoinStarted(1);
+    plays(1);
+    EXPECT_FLOAT_EQ(back.AwayTotal(2, start), 45.0f);
   }
 
   void TestStreamCheckLagAndReordering()
@@ -2695,6 +2846,13 @@ TEST(
 }
 TEST(
   Rejoin,
+  ReturningClientHearsTheSeatKeyBeforeTheReport
+)
+{
+  TestReturningClientHearsTheSeatKeyBeforeTheReport();
+}
+TEST(
+  Rejoin,
   ReportsAreChecked
 )
 {
@@ -2823,10 +2981,24 @@ TEST(
 }
 TEST(
   Existing_NetRobustness,
+  AReturnedPlayerHearsHowLongEverybodyWasAway
+)
+{
+  TestAReturnedPlayerHearsHowLongEverybodyWasAway();
+}
+TEST(
+  Existing_NetRobustness,
   StreamCheckFalseReportProvesNothing
 )
 {
   TestStreamCheckFalseReportProvesNothing();
+}
+TEST(
+  Existing_NetRobustness,
+  StreamCheckAfterAReturn
+)
+{
+  TestStreamCheckAfterAReturn();
 }
 TEST(
   Existing_NetRobustness,

@@ -6,6 +6,7 @@
 #include "CommandRecorderD3D12.h"
 
 #include <algorithm>
+#include <bit>
 #include <cstdlib>
 #include <cstring>
 #include <new>
@@ -14,7 +15,7 @@
 
 namespace scfa::gal
 {
-  int gD3D12DrawThread = 0;
+  int gD3D12DrawThread = 1;
   int gD3D12StateFilter = 1;
   int gD3D12DepthShared = 2;
 } // namespace scfa::gal
@@ -310,6 +311,16 @@ namespace scfa::gal::d3d12
     }
   } // namespace
 
+  unsigned int UsableCpus() noexcept
+  {
+    DWORD_PTR ours = 0U;
+    DWORD_PTR all = 0U;
+    if (::GetProcessAffinityMask(::GetCurrentProcess(), &ours, &all) != FALSE && ours != 0U) {
+      return static_cast<unsigned int>(std::popcount(ours));
+    }
+    return std::thread::hardware_concurrency(); // no mask names the CPUs of several processor groups
+  }
+
   CommandRecorder::~CommandRecorder()
   {
     Shutdown();
@@ -483,6 +494,15 @@ namespace scfa::gal::d3d12
     if (mTimed) {
       mDrainTicks += Ticks() - start;
     }
+  }
+
+  bool CommandRecorder::Replayed()
+  {
+    if (mWriting.used != 0U) {
+      return false;
+    }
+    const std::lock_guard<std::mutex> lock(mMutex);
+    return mQueuedHead >= mQueued.size() && !mReplaying;
   }
 
   HRESULT CommandRecorder::TakeError() noexcept
@@ -690,6 +710,10 @@ namespace scfa::gal::d3d12
   )
   {
     if (!mThreaded) {
+      return mQueue->Signal(mFence, serial);
+    }
+    if (Replayed()) {
+      // After Drain nothing goes before the signal, and a thread that gets no CPU now would hold the next frames up.
       return mQueue->Signal(mFence, serial);
     }
     Store(Append(static_cast<std::uint32_t>(Op::Signal), sizeof(SignalRecord)), SignalRecord{serial});
@@ -1476,15 +1500,21 @@ namespace scfa::gal::d3d12
         mOpCalls[header.op].fetch_add(1U, std::memory_order_relaxed);
       }
       switch (static_cast<Op>(header.op)) {
-      case Op::Close:
-        NoteFailure(mList->Close());
+      case Op::Close: {
+        const HRESULT closed = mList->Close();
+        mListClosed = SUCCEEDED(closed);
+        NoteFailure(closed);
         break;
+      }
       case Op::Reset: {
         const auto& record = As<ResetRecord>(payload);
         NoteFailure(mList->Reset(record.allocator, record.state));
         break;
       }
       case Op::Execute: {
+        if (!mListClosed) {
+          break; // the frame thread stops at the failure; the queue must not get a list that is still open
+        }
         ID3D12CommandList* const lists[1] = {mList};
         mQueue->ExecuteCommandLists(1U, lists);
         break;

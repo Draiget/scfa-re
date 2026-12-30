@@ -46,38 +46,86 @@ namespace
   using LuaPlus::LuaState;
 
   /** Counts the differences lua_GcCheck reports, and what a sweep finds wrong with its places to split the lists at. */
-  class CheckLog final : public scfa::LogTarget
+  class CheckLog
   {
   public:
     CheckLog()
-      : scfa::LogTarget(true)
-    {}
-
-    void OnMessage(
-      const scfa::LogSeverity,
-      const fa::string& message,
-      const fa::vector<fa::string>&,
-      const int
-    ) override
     {
-      const std::string_view text(message.c_str());
-      std::lock_guard lock(mLock);
-      if (text.contains("[GCCHECK] ") || text.contains("out of date")) {
-        ++differences;
-        if (first.empty()) {
-          first = text;
-        }
-      }
-      outliving += text.contains("[GCCHECK-THREAD] ") ? 1 : 0;
+      Target& target = Shared();
+      std::lock_guard lock(target.lock);
+      mBefore = std::exchange(target.counts, this);
     }
+
+    ~CheckLog()
+    {
+      Target& target = Shared();
+      std::lock_guard lock(target.lock);
+      target.counts = mBefore;
+    }
+
+    CheckLog(const CheckLog&) = delete;
+    CheckLog& operator=(const CheckLog&) = delete;
+
+    /** Makes the listener before the first test, while no other thread can log. */
+    struct Attach final : testing::Environment
+    {
+      void SetUp() override
+      {
+        (void)Shared();
+      }
+    };
 
     int differences = 0;
     int outliving = 0; // functions that keep locals of dropped coroutines
     std::string first;
 
   private:
-    std::mutex mLock;
+    /** Stays until the end, as a pool's threads may still log their start when a test's own is gone. */
+    struct Target final : scfa::LogTarget
+    {
+      Target()
+        : scfa::LogTarget(true)
+      {}
+
+      void OnMessage(
+        const scfa::LogSeverity,
+        const fa::string& message,
+        const fa::vector<fa::string>&,
+        const int
+      ) override
+      {
+        const std::string_view text(message.c_str());
+        const bool differs = text.contains("[GCCHECK] ") || text.contains("out of date");
+        const bool outlives = text.contains("[GCCHECK-THREAD] ");
+        if (!differs && !outlives) {
+          return;
+        }
+        std::lock_guard guard(lock);
+        if (counts == nullptr) {
+          return;
+        }
+        if (differs && counts->differences++ == 0) {
+          counts->first = text;
+        }
+        if (outlives) {
+          ++counts->outliving;
+        }
+      }
+
+      std::mutex lock;
+      CheckLog* counts = nullptr;
+    };
+
+    static Target& Shared()
+    {
+      [[clang::no_destroy]] static Target target;
+      return target;
+    }
+
+    CheckLog* mBefore = nullptr;
   };
+  [[maybe_unused]] const testing::Environment* const sAttach =
+    testing::AddGlobalTestEnvironment(new CheckLog::Attach); // the framework deletes it
 
   /** A userdata payload whose destructor, the finalizer, notes its id. */
   std::vector<int> sFinalized;
@@ -1145,6 +1193,40 @@ namespace
         EXPECT_GE(moho::gLuaGcSweepsAfter.load() - before, static_cast<std::size_t>(waiting)) << way;
       }
       EXPECT_TRUE(Same(heap[0], heap[way])) << way;
+    }
+  }
+
+  // What a function remembers of its reads of globals (lua_GlobalCache) goes with it, once, also when lua_GcCheck has
+  // tried the sweep before. A function in its place reads its own.
+  TEST_F(
+    LuaGcUpdate,
+    ASweepAfterTheStepFreesWhatFunctionsRemember
+  )
+  {
+    std::vector<int> read[std::size(kSweepWays)];
+    for (std::size_t way = 0; way < std::size(kSweepWays); ++way) {
+      moho::lua_GcSweepAfter = kSweepWays[way].after;
+      moho::lua_GcWorkers = kSweepWays[way].collectors;
+      moho::lua_GcCheck = kSweepWays[way].check;
+      EXPECT_EQ(
+        Compared([&](LuaState& state) {
+        StepEnds(state);
+        for (int turn = 0; turn < 200; ++turn) {
+          Run(state, "first = " + std::to_string(turn) + " second = first + 1");
+          for (int made = 0; made < 1 + turn % 5; ++made) {
+            Run(state, "local function sum() return first + second end for i = 1, 90 do total = sum() + i end");
+          }
+          read[way].push_back(state.GetGlobal("total").GetInteger());
+          Run(state, "first, second = nil, nil collectgarbage()");
+          for (int step = 0; step < turn % 4; ++step) {
+            StepEnds(state);
+          }
+        }
+      }),
+        0
+      ) << first;
+      EXPECT_EQ(read[way].back(), 199 + 200 + 90);
+      EXPECT_TRUE(Same(read[0], read[way])) << way;
     }
   }
 
@@ -2373,7 +2455,7 @@ namespace
     EXPECT_TRUE(Same(heap[0], heap[2]));
   }
 
-  // Without workers a table names the buffer its list is in by a number that comes round again after 127 of them. Two
+  // Without workers a table names the buffer its list is in by a number that comes round again (kTableListBuffers). Two
   // heaps have those numbers in common: a table of the one that was not collected meanwhile must not find the other's.
   TEST_F(
     LuaGcUpdate,
@@ -2390,7 +2472,7 @@ namespace
       // Lists of one entry each, so that every other place in the other heap's buffer is the start of one.
       Run(kept, "for i = 1, 3000 do held = { held or {}, math.mod(i, 3) == 0 and {} or nil } end collectgarbage()");
       Run(state, "for i = 1, 30000 do chain = { chain or {} } end collectgarbage()");
-      for (int buffer = 0; buffer < 127; ++buffer) {
+      for (int buffer = 0; buffer < kTableListBuffers; ++buffer) {
         std::thread([&] {
           Run(small, "collectgarbage()"); // makes the sim's next collection start another buffer
         }).join();

@@ -21,6 +21,7 @@
 #include "moho/render/EffectCover.h"
 #include "moho/render/HdrRenderer.h"
 #include "moho/render/ShadingRate.h"
+#include "moho/render/shadow/GroundSunOnce.h"
 #include "moho/render/ScreenCover.h"
 #include "moho/render/RenderScale.h"
 #include "moho/render/SmaaRenderer.h"
@@ -2924,12 +2925,15 @@ void moho::WRenViewport::RenderCompositeTerrain(
 )
 {
   moho::CD3DDevice* const device = moho::D3D_GetDevice();
+  moho::Shadow* const shadowContext =
+    mShadowRenderer.mShadowFidelity != 0 && !ShadowsDisabledByEnv() ? &mShadowRenderer : nullptr;
+  // Added in our engine implementation (ren_GroundSunOnce): ahead of the scope below, so this one draw builds its
+  // pipeline in place; were it left out for a frame, the ground would be lit by a term that isn't there.
+  RenderGroundSun(terrain, shadowContext);
+
   device->SetRenderTarget2(mHead, false, 0, 1.0f, 0);
   device->SetColorWriteState(true, false);
   SetViewportToLocalScreen();
-
-  moho::Shadow* const shadowContext =
-    mShadowRenderer.mShadowFidelity != 0 && !ShadowsDisabledByEnv() ? &mShadowRenderer : nullptr;
 
   // Added in our engine implementation (ren_AsyncPipelines): the terrain and its decals draw every frame, so a
   // draw whose pipeline a worker is still building can wait a frame (scfa/gal/PipelineDefer.h); a decal or stratum
@@ -2965,6 +2969,37 @@ void moho::WRenViewport::RenderCompositeTerrain(
     RenderHitMarks(false);
   }
   terrain->DrawTerrainSkirt();
+}
+
+/**
+ * Added in our engine implementation (ren_GroundSunOnce): the ground's sun term into the alpha of the picture of its
+ * normals, by the ground's own triangles against the depth they left there.
+ */
+void moho::WRenViewport::RenderGroundSun(
+  TerrainCommon* const terrain,
+  moho::Shadow* const shadowContext
+)
+{
+  moho::groundsun::Drop();
+  if (
+    shadowContext == nullptr || !moho::ren_Terrain || !mPrimaryTargetLocks[mHead] ||
+    !moho::groundsun::Wanted(*shadowContext)
+  ) {
+    return;
+  }
+  const scfa::gal::RenderProfileScope profileSun("TerrainGroundSun"); // render profile: the ground's sun term
+  moho::CD3DDevice* const device = moho::D3D_GetDevice();
+  if (scfa::gal::Device* const galDevice = device->GetGalDevice(); galDevice != nullptr) {
+    (void)galDevice->ClearTextures(); // the target was the terrain effect's picture of the normals a frame ago
+  }
+  const std::int32_t head = mHead;
+  device->SetRenderTarget1(mPrimaryTargetLocks[head].get(), mDepthStencilLocks[head].get(), false, 0, 1.0f, 0);
+  device->SetColorWriteState(false, true);
+  SetViewportToLocalScreen();
+  if (terrain->DrawGroundSun(shadowContext)) {
+    moho::groundsun::Stored(*shadowContext);
+  }
+  device->SetColorWriteState(true, true);
 }
 
 /**
@@ -3623,6 +3658,7 @@ void moho::WRenViewport::TransformTerrainNormals()
 
   const std::int32_t head = mHead;
   device->SetRenderTarget1(mPrimaryTargetLocks[head].get(), mDepthStencilLocks[head].get(), false, 0, 1.0f, 0);
+  moho::groundsun::Drop(); // ren_GroundSunOnce: this pass writes the alpha that held the ground's sun term
 
   int headWidth = device->GetHeadWidth(static_cast<unsigned int>(head));
   int headHeight = device->GetHeadHeight(static_cast<unsigned int>(head));

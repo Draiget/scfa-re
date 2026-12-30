@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>
+#include <string>
 #include <utility>
 
 #include "scfa/core/utils/Logging.h"
@@ -14,27 +15,32 @@
 #include "moho/misc/StartupHelpers.h"
 #include "moho/render/Backdrop.h"
 #include "moho/render/Benchmark.h"
+#include "moho/render/DeviceClass.h"
 #include "moho/render/FrameLimiter.h"
+#include "moho/render/RenderFeatures.h"
 #include "moho/render/TemporalAA.h"
+#include "moho/render/WRenViewport.h"
+#include "moho/render/d3d/CD3DDevice.h"
 
 namespace moho
 {
-#if SCFA_PLATFORM_ANDROID // a phone slows down as it gets warm, whatever its class: Automatic gives way then
-  float ren_RenderScaleFps = -1.0f;
-#else
-  float ren_RenderScaleFps = 0.0f;
-#endif
+  float ren_RenderScaleFps = 60.0f;
   float ren_RenderScaleFpsFloor = 0.5f;
+#if SCFA_PLATFORM_ANDROID // more pixels than a phone's graphics chip draws for long
+  float ren_RenderScaleHighest = 0.0f;
+#else
+  float ren_RenderScaleHighest = 1.0f;
+#endif
 
   namespace
   {
     TConVar<float> gTConVar_ren_RenderScaleFps(
       "ren_RenderScaleFps",
-      "With ren_Taa, or while ren_RenderScale is not 1: the frame rate the render resolution is chosen to hold. Each "
-      "frame the world is drawn at a share of the view between 0.5 and ren_RenderScale, smaller while frames are late "
-      "because of the graphics card and back up when it has time to spare; a frame the processor made late changes "
-      "nothing. 0: the share is ren_RenderScale. -1: the frame rate limit while ren_RenderScale is 0 (Automatic), "
-      "else as 0. Default 0, on Android -1.",
+      "While ren_RenderScale is 0 (Adaptive), on Direct3D 12 and Vulkan: the frame rate to hold, but no more than the "
+      "frame rate limit. While frames are late because of the graphics card the world is drawn at a smaller share of "
+      "the view, down to 0.5, and larger again when the card has time to spare; a frame the processor made late "
+      "changes nothing. 0: nothing is held, the world has the view's size, or ren_RenderScaleHighest's where that is "
+      "smaller. Default 60.",
       &ren_RenderScaleFps
     );
     TConVar<float> gTConVar_ren_RenderScaleFpsFloor(
@@ -42,6 +48,14 @@ namespace moho
       "ren_RenderScaleFps: the smallest share of the view the world is drawn at, 0.5 (default) to 1. A larger floor "
       "keeps the picture sharper and gives up the frame rate sooner.",
       &ren_RenderScaleFpsFloor
+    );
+    TConVar<float> gTConVar_ren_RenderScaleHighest(
+      "ren_RenderScaleHighest",
+      "While ren_RenderScale is 0 (Adaptive): the largest share of the view's width and height the world is drawn at, "
+      "1 to 2. Above 1 it is drawn larger than the view only while the graphics card holds the frame rate limit at the "
+      "full size, and never without a limit. 0: the share that leaves about 1.5 million pixels, the full size on a "
+      "smaller view. Default 1, on Android 0.",
+      &ren_RenderScaleHighest
     );
 
     void ApplyCommandLine()
@@ -52,16 +66,31 @@ namespace moho
       }
       applied = true;
       fa::vector<fa::string> args;
-      if (!CFG_GetArgOption("/renderscalefps", 1U, &args) || args.empty()) {
-        return;
+      if (CFG_GetArgOption("/renderscalefps", 1U, &args) && !args.empty()) {
+        const float value = static_cast<float>(std::atof(args[0].c_str()));
+        if (value >= 0.0f && value <= 1000.0f) {
+          ren_RenderScaleFps = value;
+          if (!CFG_GetArgOption("/renderscale", 1U, nullptr)) {
+            ren_RenderScale = 0.0f; // only Adaptive holds a frame rate
+          }
+        } else {
+          scfa::Warnf(
+            "/renderscalefps %s is not a frame rate (0 to 1000); it stays at %.0f", args[0].c_str(), ren_RenderScaleFps
+          );
+        }
       }
-      const float value = static_cast<float>(std::atof(args[0].c_str()));
-      if (value >= 0.0f && value <= 1000.0f) {
-        ren_RenderScaleFps = value;
-      } else {
-        scfa::Warnf(
-          "/renderscalefps %s is not a frame rate (0 to 1000); it stays at %.0f", args[0].c_str(), ren_RenderScaleFps
-        );
+      if (CFG_GetArgOption("/renderscalehighest", 1U, &args) && !args.empty()) {
+        const std::string value = args[0].c_str();
+        const float percent = static_cast<float>(std::atof(value.c_str()));
+        if (value == "auto") {
+          ren_RenderScaleHighest = 0.0f;
+        } else if (percent >= 100.0f && percent <= 200.0f) {
+          ren_RenderScaleHighest = percent / 100.0f;
+        } else {
+          scfa::Warnf(
+            "/renderscalehighest %s is not auto or 100 to 200; it stays at %.2f", value.c_str(), ren_RenderScaleHighest
+          );
+        }
       }
     }
 
@@ -69,7 +98,14 @@ namespace moho
     // device took over, one that does not measure): a view asks once a frame, a few views a few times.
     constexpr std::uint32_t kStaleCalls = 16U;
 
-    scfa::gal::DynamicResolution gController;
+    scfa::gal::AdaptiveResolution gAdaptive;
+    // The settings and the game that what it learned is about.
+    float gAdaptiveFps = 0.0f;
+    float gAdaptiveHighest = 0.0f;
+    const void* gAdaptiveMap = nullptr;
+    int gAdaptiveTick = 0;
+    bool gLarger = false; // for every display of a frame, as of its start: may its world be larger than the view
+    bool gHolds = false;  // a share was asked for with a frame rate to hold
     std::uint32_t gLastFrame = 0U;
     std::uint32_t gCallsSinceFrame = 0U;
     float gShare = 1.0f;
@@ -91,38 +127,105 @@ namespace moho
     return gShare;
   }
 
+  namespace
+  {
+    // The frame rate that Adaptive holds now; 0: none.
+    [[nodiscard]] float HeldFps()
+    {
+      ApplyCommandLine();
+      if (ren_RenderScale != 0.0f || scfa::gal::gFramePacing.gpuWaitMs < 0.0f || REN_BenchmarkRuns()) {
+        return 0.0f;
+      }
+      return scfa::gal::DynamicResolutionTargetFps(ren_RenderScaleFps, FrameLimitFps());
+    }
+
+    void Forget(
+      const float share
+    ) noexcept
+    {
+      gHolds = false;
+      gAdaptive.Reset();
+      gShare = share;
+      gCeiling = share;
+    }
+  } // namespace
+
+  float REN_RenderScaleSetting()
+  {
+    ApplyCommandLine();
+    if (ren_RenderScale != 0.0f || !(ren_RenderScaleHighest >= 1.0f)) {
+      return ren_RenderScale;
+    }
+    if (scfa::gal::gFramePacing.gpuWaitMs < 0.0f) {
+      // Before the first frame, and on a device that does not measure, nothing says whether the card can draw it all:
+      // the size its class starts on then, about 1.5 million pixels for a weak one, else Default's.
+      return render::CurrentDeviceClass() <= render::DeviceClass::Low ? 0.0f : -1.0f;
+    }
+    return std::min(ren_RenderScaleHighest, scfa::gal::DynamicResolution::kLargestShare);
+  }
+
+  bool REN_MayDrawLargerWorld() noexcept
+  {
+    if (ren_RenderScale != 0.0f) {
+      return true;
+    }
+    if (scfa::gal::gFramePacing.frame != gLastFrame || !gHolds) {
+      gLarger = gAdaptive.Larger();
+    }
+    return gLarger;
+  }
+
+  bool REN_AdaptiveHoldsRate()
+  {
+    return HeldFps() > 0.0f;
+  }
+
   void REN_NoteWholeWorld() noexcept
   {
-    gController.Reset();
-    gShare = 1.0f;
-    gCeiling = 1.0f;
+    // Another display asked for a share, in this frame or the last one: what was measured is about that.
+    if (gHolds && scfa::gal::gFramePacing.frame - gLastFrame <= 1U) {
+      return;
+    }
+    Forget(1.0f);
   }
 
   float REN_DynamicRenderScale(
     const float ceiling
   )
   {
-    ApplyCommandLine();
     const scfa::gal::FramePacing& pacing = scfa::gal::gFramePacing;
-    const float targetFps =
-      scfa::gal::DynamicResolutionTargetFps(ren_RenderScaleFps, ren_RenderScale == 0.0f, FrameLimitFps());
-    if (!(targetFps > 0.0f) || pacing.gpuWaitMs < 0.0f || REN_BenchmarkRuns()) {
-      gController.Reset();
-      gShare = ceiling;
-      gCeiling = ceiling;
+    const float targetFps = HeldFps();
+    if (!(targetFps > 0.0f)) {
+      Forget(ceiling);
       return ceiling;
     }
     // One decision for each presented frame, however many times a frame asks.
     if (pacing.frame != gLastFrame) {
       gLastFrame = pacing.frame;
       gCallsSinceFrame = 0U;
-      scfa::gal::DynamicResolution::Settings settings;
+      const void* const map = REN_GetTerrainRes();
+      const int tick = REN_GetGameTick();
+      if (
+        targetFps != gAdaptiveFps || ren_RenderScaleHighest != gAdaptiveHighest || map != gAdaptiveMap ||
+        tick < gAdaptiveTick
+      ) {
+        gAdaptiveFps = targetFps;
+        gAdaptiveHighest = ren_RenderScaleHighest;
+        gAdaptiveMap = map;
+        gAdaptive.Reset();
+      }
+      gAdaptiveTick = tick;
+      gHolds = true;
+      scfa::gal::AdaptiveResolution::Settings settings;
       settings.targetFps = targetFps;
+      settings.limitFps = FrameLimitFps();
       // Written so that a value that is no number gives 0.5 too.
       settings.floor = ren_RenderScaleFpsFloor >= 0.5f ? std::min(ren_RenderScaleFpsFloor, 1.0f) : 0.5f;
       settings.ceiling = ceiling;
-      gShare = gController.Frame(settings, pacing.frameMs, pacing.gpuWaitMs);
+      settings.highest = ren_RenderScaleHighest;
+      gShare = gAdaptive.Frame(settings, pacing.frameMs, pacing.gpuWaitMs);
       gCeiling = ceiling;
+      SCFA_PROFILE_COUNT("ren.renderscale.percent", gShare * 100.0f + 0.5f);
       if (!REN_BackdropActive()) { // the log is about the games played
         gShares.sum += gShare;
         ++gShares.frames;
@@ -131,12 +234,9 @@ namespace moho
       }
     } else if (++gCallsSinceFrame > kStaleCalls) {
       gCallsSinceFrame = kStaleCalls;
-      gController.Reset();
-      gShare = ceiling;
-      gCeiling = ceiling;
+      Forget(ceiling);
       return ceiling;
     }
-    SCFA_PROFILE_COUNT("ren.renderscale.percent", gShare * 100.0f + 0.5f);
     return scfa::gal::DynamicResolutionShareFor(gShare, gCeiling, ceiling, 0.5f);
   }
 

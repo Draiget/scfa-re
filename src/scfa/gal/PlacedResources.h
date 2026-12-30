@@ -87,7 +87,8 @@ namespace scfa::gal
   /**
    * Added in our engine implementation: the Direct3D 12 device writes its commands into a stream that a draw
    * thread replays into the command list (backends/d3d12/CommandRecorderD3D12.h), so the driver's share of every
-   * draw, copy and state change leaves the frame thread. 0: every command goes to the list on the frame thread.
+   * draw, copy and state change leaves the frame thread. 1 (default): when the game may use four CPUs, 2: always,
+   * 0: every command goes to the list on the frame thread.
    * Console variable `d3d_DrawThread` (moho), taken up between frames.
    */
   extern int gD3D12DrawThread;

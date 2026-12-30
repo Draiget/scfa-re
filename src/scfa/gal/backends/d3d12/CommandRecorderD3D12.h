@@ -14,8 +14,8 @@
 //
 // The order of the calls is the same either way, and so is what the GPU receives. Pointers in a record are the
 // device's own objects; they stay alive as they do for the list itself, until the submission they were recorded in
-// has completed (the device retires everything by submission serial, and the draw thread signals a serial only after
-// replaying its records). Arrays and structures passed by pointer are copied into the record.
+// has completed (the device retires everything by submission serial, and a serial is signalled only after its records
+// have been replayed). Arrays and structures passed by pointer are copied into the record.
 //
 // The mode changes only through SetThreaded, at a moment when nothing is recorded and not yet replayed.
 
@@ -35,6 +35,18 @@
 
 namespace scfa::gal::d3d12
 {
+  /** How many CPUs this process may use now: `/singleproc` and the like take some away. */
+  [[nodiscard]] unsigned int UsableCpus() noexcept;
+
+  /** What `d3d_DrawThread` means for a game that may use `cpus` CPUs: 1 needs four, 2 always uses the thread. */
+  [[nodiscard]] constexpr bool DrawThreadWanted(
+    const int setting,
+    const unsigned int cpus
+  ) noexcept
+  {
+    return setting >= 2 || (setting == 1 && cpus >= 4U);
+  }
+
   class CommandRecorder
   {
   public:
@@ -96,7 +108,7 @@ namespace scfa::gal::d3d12
     HRESULT Reset(ID3D12CommandAllocator* allocator, ID3D12PipelineState* state);
     /** Executes the closed list on the queue. */
     void Execute();
-    /** Signals the fence with `serial` after everything executed so far; publishes. */
+    /** Signals the fence with `serial` after everything executed so far: at once after a Drain, else in the stream. */
     HRESULT Signal(std::uint64_t serial);
 
     // ---- the list's calls ---------------------------------------------------
@@ -200,6 +212,8 @@ namespace scfa::gal::d3d12
     [[nodiscard]] std::uint8_t* Append(std::uint32_t op, std::size_t payloadBytes);
     /** After a record is complete: publishes the block once it holds enough. */
     void Written();
+    /** Whether every record is written, handed over and replayed. */
+    [[nodiscard]] bool Replayed();
     void StartThread();
     void StopThread() noexcept;
     void ThreadMain();
@@ -230,6 +244,7 @@ namespace scfa::gal::d3d12
     std::vector<Block> mFree;
     bool mReplaying = false;
     bool mStop = false;
+    bool mListClosed = true; // the draw thread's alone: whether the last Close it replayed worked
 
     std::atomic<HRESULT> mError{S_OK};
     std::atomic<std::uint64_t> mCalls{0U};

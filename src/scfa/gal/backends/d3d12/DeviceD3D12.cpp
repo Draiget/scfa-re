@@ -3439,7 +3439,7 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
     static_cast<void>(CarryBoundPass());
     // gD3D12DrawThread, taken up between frames: nothing is recorded and waiting here.
     mRecorder.Drain();
-    mRecorder.SetThreaded(gD3D12DrawThread > 0);
+    mRecorder.SetThreaded(d3d12::DrawThreadWanted(gD3D12DrawThread, d3d12::UsableCpus()));
     mRecorder.SetFiltering(gD3D12StateFilter > 0);
     if (mRecorder.Timed() && (mFrameNumber % 600U) == 0U) {
       const d3d12::CommandRecorder::Timing timing = mRecorder.TakeTiming();

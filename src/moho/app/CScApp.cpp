@@ -67,6 +67,7 @@
 #include "moho/app/CWaitHandleSet.h"
 #include "moho/app/OnlineLauncher.h"
 #include "moho/app/OwnServer.h"
+#include "moho/app/PeerReturn.h"
 #include "moho/app/RendererChoice.h"
 #include "moho/app/SteamStatus.h"
 #include "moho/app/WinApp.h"
@@ -590,6 +591,20 @@ namespace
     fa::vector<fa::string>& args
   )
   {
+    // The FAF client serves GPGNet: its messages set up the new peer links.
+    fa::vector<fa::string> launcher;
+    if (moho::CFG_LegacyGpgNetAllowed() && moho::CFG_GetArgOption("/gpgnet", 1, &launcher) && !launcher.empty()) {
+      u_long address = 0;
+      u_short port = 0;
+      try {
+        if (!moho::NET_GetAddrInfo(launcher[0].c_str(), 0, true, address, port) || port == 0) {
+          throw std::runtime_error("not an address");
+        }
+        moho::LAUNCHLINK_AttachSocket(address, port);
+      } catch (const std::exception& exception) {
+        scfa::Warnf("GPGNET: can't reach the FAF client at %s: %s", launcher[0].c_str(), exception.what());
+      }
+    }
     const auto begun = moho::REJOIN_BeginSetup(
       args[0].c_str(), std::atoi(args[1].c_str()), static_cast<unsigned short>(std::atoi(args[2].c_str()))
     );
@@ -599,7 +614,12 @@ namespace
     }
     const fa::string& failureReason = begun.error();
     scfa::Warnf("REJOIN: refused: %s", failureReason.c_str());
+    moho::LAUNCHLINK_ReportRejoinFailed(true, failureReason);
     moho::WIN_OkBox("Ack!", scfa::STR_Printf("Unable to rejoin the game.\n\n%s", failureReason.c_str()).c_str());
+    if (moho::CFG_LegacyGpgNetAllowed() && gShellApp != nullptr) {
+      gShellApp->ExitMainLoop(); // back to the FAF client, which gives the match up
+      return;
+    }
     (void)moho::UI_StartSplashScreens();
   }
 
@@ -744,7 +764,9 @@ namespace
     }
 
     // The lobby hooks (data/scfa/lua/ui/lobby) show the legacy launch's notice when they find this.
-    state->GetGlobals().SetBoolean("ScfaLegacyAdapterLink", true);
+    if (!moho::NATIVENET_Enabled()) {
+      state->GetGlobals().SetBoolean("ScfaLegacyAdapterLink", true);
+    }
 
     try {
       const LuaPlus::LuaObject gpgNetModule = moho::SCR_ImportLuaModule(state, "/lua/multiplayer/gpgnet.lua");
@@ -1906,8 +1928,15 @@ void CScApp::Main()
     } else if (failed) {
       scfa::Warnf("REJOIN: refused: %s", failureReason.c_str());
       moho::UI_UpdateRejoinScreen("", -1.0f);
-      moho::WIN_OkBox("Ack!", scfa::STR_Printf("Unable to rejoin the game.\n\n%s", failureReason.c_str()).c_str());
-      (void)moho::UI_StartSplashScreens();
+      if (!moho::PEERRETURN_SetupFailed(failureReason.c_str())) {
+        moho::LAUNCHLINK_ReportRejoinFailed(moho::REJOIN_SeatRefused(), failureReason);
+        moho::WIN_OkBox("Ack!", scfa::STR_Printf("Unable to rejoin the game.\n\n%s", failureReason.c_str()).c_str());
+        if (moho::CFG_LegacyGpgNetAllowed() && gShellApp != nullptr) {
+          gShellApp->ExitMainLoop(); // back to the FAF client, which gives the match up or tries again
+        } else {
+          (void)moho::UI_StartSplashScreens();
+        }
+      }
     } else {
       const float progress = moho::REJOIN_SetupProgress();
       moho::UI_UpdateRejoinScreen(progress >= 0.0f ? "transfer" : "connecting", progress);

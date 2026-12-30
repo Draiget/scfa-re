@@ -119,7 +119,7 @@ namespace
     for (const moho::render::FeatureState& state : feature->states) {
       const float percent = std::stof(state.key);
       if (percent <= 0.0f) {
-        continue; // Default and Automatic
+        continue; // Default and Adaptive
       }
       EXPECT_NEAR(std::stof(state.value), percent / 100.0f, 0.001f) << state.text;
       EXPECT_EQ(state.text, state.key + "%");
@@ -128,6 +128,36 @@ namespace
     }
     EXPECT_EQ(lowest, 50.0f);
     EXPECT_EQ(highest, 200.0f);
+  }
+
+  // Adaptive is one state of 3D resolution. What it holds and how far up it goes are the two rows under it, which offer
+  // no state that would turn it off.
+  TEST(
+    VisualPresetRegistry,
+    AdaptiveHoldsAFrameRateUpToAHighestResolution
+  )
+  {
+    const moho::render::Feature* const scale = FindFeature("render_scale");
+    const moho::render::Feature* const target = FindFeature("render_scale_fps");
+    const moho::render::Feature* const highest = FindFeature("render_scale_highest");
+    ASSERT_TRUE(scale != nullptr && target != nullptr && highest != nullptr);
+    EXPECT_EQ(scale->states.front().text, "Adaptive");
+    EXPECT_EQ(scale->states.front().key, "0"); // what a profile's Automatic was
+    EXPECT_EQ(target->after, "render_scale");
+    EXPECT_EQ(highest->after, "render_scale_fps");
+    EXPECT_EQ(target->states[static_cast<std::size_t>(target->defaultLevel)].key, "60");
+    for (const moho::render::FeatureState& state : target->states) {
+      EXPECT_GE(std::stof(state.value), 30.0f) << state.text;
+    }
+    ASSERT_LT(static_cast<std::size_t>(highest->defaultLevel), highest->states.size());
+    for (const moho::render::FeatureState& state : highest->states) {
+      EXPECT_NEAR(std::stof(state.value), std::stof(state.key) / 100.0f, 0.001f) << state.text;
+      EXPECT_TRUE(state.key == "0" || std::stof(state.value) >= 1.0f) << state.text;
+    }
+    for (const moho::render::Feature* const row : {target, highest}) {
+      EXPECT_FALSE(Supported(*row, Api::D3D11)) << row->key; // Adaptive is Default there
+      EXPECT_TRUE(Supported(*row, Api::D3D12) && Supported(*row, Api::Vulkan)) << row->key;
+    }
   }
 
   // Issue #1113: "resolution", "size" and "frame rate" each stand for one thing, and no title says "scale".
@@ -144,6 +174,7 @@ namespace
     }
     EXPECT_EQ(FindFeature("render_scale")->quantity, Quantity::Resolution);
     EXPECT_EQ(FindFeature("render_scale_fps")->quantity, Quantity::FrameRate);
+    EXPECT_EQ(FindFeature("render_scale_highest")->quantity, Quantity::Resolution);
     EXPECT_EQ(FindFeature("fps_limit")->quantity, Quantity::FrameRate);
 
     EXPECT_NE(TitleFault("UI scale", Quantity::Size), "");
@@ -163,7 +194,7 @@ namespace
     EveryClassStartsOnAStateTheFeatureHas
   )
   {
-    for (const char* const key : {"render_scale", "fps_limit"}) {
+    for (const char* const key : {"render_scale", "render_scale_highest", "fps_limit"}) {
       const moho::render::Feature* const feature = FindFeature(key);
       ASSERT_NE(feature, nullptr) << key;
       const std::string& registered = feature->states[static_cast<std::size_t>(feature->defaultLevel)].key;

@@ -484,7 +484,8 @@ namespace
     {"src/moho/app/",
      "src/moho/app/LauncherLibrary.cpp job->thread = std::thread( | src/moho/app/LauncherUpdates.cpp task.thread = "
      "std::thread( | src/moho/app/NetworkTray.cpp mThread = std::thread( | src/moho/app/OnlineLauncher.cpp "
-     "gClosingViewer = std::async( | src/moho/app/OnlineLauncher.cpp s.iceThread = std::thread( | "
+     "gClosingViewer = std::async( | src/moho/app/OnlineLauncher.cpp s.matchWrite = std::async( | "
+     "src/moho/app/OnlineLauncher.cpp s.iceThread = std::thread( | "
      "src/moho/app/OnlineLauncher.cpp std::thread( | src/moho/app/OnlineLauncher.cpp std::thread( | "
      "src/moho/app/OnlineLauncher.cpp job->worker = std::thread( | src/moho/app/SteamStatus.cpp s.retry = "
      "std::async( "
@@ -492,7 +493,7 @@ namespace
      Work::Loader,
      "callable handed in by the caller; its function owns placement",
      2},
-    {"src/moho/app/", "", Work::Loader, "no placement call at its start", 2},
+    {"src/moho/app/", "", Work::Loader, "no placement call at its start", 3},
     {"src/moho/app/", "", Work::Network, "no placement call at its start", 4},
     {"src/moho/app/", "", Work::Frame, "no placement call at its start", 2},
     {"src/headless/LiveLockstep.cpp", "live->ticker = std::thread(", Work::Network, "PlaceNetworkThread()"},

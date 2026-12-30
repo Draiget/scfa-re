@@ -3033,6 +3033,119 @@ TEST(
 
 TEST(
   OnlineFafLobby,
+  AMatchIsAskedBackByItsNumberAndTheWholeListTellsWhichOnesRun
+)
+{
+  std::mutex lock;
+  std::string asked;
+  EchoServer server(false, [&](const std::string& received) -> std::vector<std::string> {
+    const auto message = scfa::online::ParseJson(received.substr(0, received.find('\n')));
+    const std::string command = message ? message->String("command") : "";
+    if (command == "ask_session") {
+      return {"{\"command\":\"session\",\"session\":1}\n"};
+    }
+    if (command == "auth") {
+      // One game that changed says nothing of the others.
+      return {"{\"command\":\"welcome\",\"me\":{\"id\":2,\"login\":\"Dostya\"}}\n"
+              "{\"command\":\"game_info\",\"uid\":50,\"state\":\"open\"}\n"};
+    }
+    if (command == "send_list") {
+      return {"{\"command\":\"game_info\",\"games\":[{\"uid\":51,\"state\":\"playing\"}]}\n"};
+    }
+    if (command == "restore_game_session") {
+      std::lock_guard<std::mutex> guard(lock);
+      asked = received.substr(0, received.find('\n'));
+      return {"{\"command\":\"game_restore_failed\",\"reason\":\"not_in_game\"}\n"};
+    }
+    return {};
+  });
+  scfa::online::FafServerSessionSettings settings;
+  settings.webSocketUrl = server.Url();
+  settings.testUniqueId = "test-uid";
+  scfa::online::FafServerSession lobby(settings);
+  EXPECT_FALSE(lobby.RestoreGame("51")); // not signed in
+  lobby.Connect([] {
+    return std::expected<std::string, std::string>("ACCESS");
+  });
+  ASSERT_TRUE(WaitUntil([&] {
+    return lobby.GameListReady();
+  }));
+  EXPECT_FALSE(lobby.AllGamesKnown());
+  EXPECT_LT(lobby.GameListAge(), 0.0);
+  ASSERT_TRUE(lobby.Send(scfa::online::JsonObject({{"command", scfa::online::JsonString("send_list")}})));
+  ASSERT_TRUE(WaitUntil([&] {
+    return lobby.AllGamesKnown();
+  }));
+
+  ASSERT_TRUE(lobby.RestoreGame("51"));
+  std::string refused;
+  ASSERT_TRUE(WaitUntil([&] {
+    for (const auto& message : lobby.TakeMessages()) {
+      refused += scfa::online::FafServerSession::RestoreRefusal(message);
+    }
+    return !refused.empty();
+  }));
+  EXPECT_GE(lobby.GameListAge(), 0.0);
+  EXPECT_EQ(lobby.RestoredGame(), "");
+  lobby.Disconnect();
+  EXPECT_FALSE(lobby.AllGamesKnown());
+  std::lock_guard<std::mutex> guard(lock);
+  EXPECT_EQ(asked, R"({"command":"restore_game_session","request_id":"scfa-restore","game_id":51})");
+  EXPECT_NE(refused.find("player of this match"), std::string::npos);
+}
+
+// FAF answers a restore only when it refuses, and refuses a second one: the player is in that game already.
+TEST(
+  OnlineFafLobby,
+  AMatchIsAskedBackOnceAndGivenUpOnce
+)
+{
+  std::mutex lock;
+  std::vector<std::string> sent;
+  EchoServer server(false, [&](const std::string& received) -> std::vector<std::string> {
+    const std::string line = received.substr(0, received.find('\n'));
+    const auto message = scfa::online::ParseJson(line);
+    const std::string command = message ? message->String("command") : "";
+    if (command == "ask_session") {
+      return {"{\"command\":\"session\",\"session\":1}\n"};
+    }
+    if (command == "auth") {
+      return {"{\"command\":\"welcome\",\"me\":{\"id\":2,\"login\":\"Dostya\"}}\n"};
+    }
+    std::lock_guard<std::mutex> guard(lock);
+    sent.push_back(line);
+    return {};
+  });
+  scfa::online::FafServerSessionSettings settings;
+  settings.webSocketUrl = server.Url();
+  settings.testUniqueId = "test-uid";
+  scfa::online::FafServerSession lobby(settings);
+  EXPECT_FALSE(lobby.RestoreGame("51")); // not signed in
+  EXPECT_EQ(lobby.RestoredGame(), "");
+  lobby.Connect([] {
+    return std::expected<std::string, std::string>("ACCESS");
+  });
+  ASSERT_TRUE(WaitUntil([&] {
+    return lobby.GetState() == scfa::online::FafServerSession::State::SignedIn;
+  }));
+  ASSERT_TRUE(lobby.RestoreGame("51"));
+  ASSERT_TRUE(lobby.RestoreGame("51"));
+  EXPECT_EQ(lobby.RestoredGame(), "51");
+  lobby.EndGame();
+  EXPECT_EQ(lobby.RestoredGame(), "");
+  ASSERT_TRUE(WaitUntil([&] {
+    std::lock_guard<std::mutex> guard(lock);
+    return sent.size() >= 2;
+  }));
+  lobby.Disconnect();
+  std::lock_guard<std::mutex> guard(lock);
+  ASSERT_EQ(sent.size(), 2u);
+  EXPECT_NE(sent[0].find("restore_game_session"), std::string::npos);
+  EXPECT_EQ(sent[1], R"({"command":"GameState","target":"game","args":["Ended"]})");
+}
+
+TEST(
+  OnlineFafLobby,
   MessagesForTheGameGoToTheGameHandler
 )
 {

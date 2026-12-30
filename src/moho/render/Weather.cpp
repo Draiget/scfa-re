@@ -27,6 +27,7 @@
 #include "moho/render/BoundDepthSupport.h"
 #include "moho/render/ID3DRenderTarget.h"
 #include "moho/render/Shadow.h"
+#include "moho/render/shadow/GroundSunOnce.h"
 #include "moho/render/SkyDome.h"
 #include "moho/render/WeatherShader.h"
 #include "moho/render/WeatherSnowTone.h"
@@ -778,9 +779,13 @@ namespace moho
       vars.snowTint.mEffectVariable->SetFloatArray(4U, tint);
     }
     const bool quads = gSnowQuadsBuilt && ren_WeatherSnowQuads > 0;
+    // Added in our engine implementation (ren_GroundSunSnow): the snow lies on the ground's own pixels and is lit by
+    // the ground's sun term, which the picture of the ground's normals still holds unless it was drawn again.
+    groundsun::ReuseForSnow(true);
     terrainMesh.CondDrawTerrainTechnique(
       {fa::string(quads ? "TWeatherSnowLean" : "TWeatherSnow"), camera.projection, camera.view}
     );
+    groundsun::Reuse(false);
     mGroundSnowDrawn = true;
     mGroundSnowed = true;
   }

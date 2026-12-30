@@ -357,6 +357,14 @@ namespace moho
       }
     }
 
+    // A loaded game brings the player's unit groups; the first beat, which has the units, hands them out
+    // (`ApplyPendingSaveData`).
+    if (sessionLaunchInfo != nullptr) {
+      if (const LaunchInfoLoad* const loaded = sessionLaunchInfo->GetLoad(); loaded != nullptr) {
+        mPendingSaveData = loaded->mLoadSessionData;
+      }
+    }
+
     gActiveWldSession = this;
   }
 

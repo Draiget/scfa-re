@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-30",
   "previous": "2026.12.006",
-  "commit": "dee831f9af65421bd3dd2679dddc5f397de6355f",
+  "commit": "6d1ba885b159de97b67fe653171db513c8ce4bdb",
   "areas": [
     {
       "name": "Speed",
@@ -312,6 +312,27 @@
           "pulls": [
             1370
           ]
+        },
+        {
+          "type": "faster",
+          "text": "With DirectX 12, battles run smoother, most of all zoomed out.",
+          "commits": [
+            "ac0afc642"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Battles run a little faster when shadow filtering is on.",
+          "commits": [
+            "bc3542bc7"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "The game's scripts run a little faster on Macs and Android devices.",
+          "commits": [
+            "be5b3d564"
+          ]
         }
       ]
     },
@@ -546,6 +567,51 @@
           "pulls": [
             1366
           ]
+        },
+        {
+          "type": "new",
+          "text": "When a player drops out and comes back, everyone sees what they are waiting for and how long, and the lobby has a setting for the longest wait.",
+          "commits": [
+            "49b9921f1"
+          ],
+          "pulls": [
+            275
+          ]
+        },
+        {
+          "type": "new",
+          "text": "If your game crashes in a match on our servers, the launcher asks at the next start whether you want to return to it, and shows how long the match still waits for you.",
+          "commits": [
+            "d5d17cf76"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "When an organiser stops a match, everyone reads who stopped it and why, and nobody is shown as the winner.",
+          "commits": [
+            "19849917d"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "The score screen now shows who won: the winner reads Victory, no longer Defeat.",
+          "commits": [
+            "38346cd5b"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "A lost player keeps the lobby's full time to come back when defeated players are watching the match.",
+          "commits": [
+            "8a9ea22ac"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Unit groups on the number keys are kept when you load a saved single-player game.",
+          "commits": [
+            "6d1ba885b"
+          ]
         }
       ]
     },
@@ -651,6 +717,27 @@
           ],
           "pulls": [
             1372
+          ]
+        },
+        {
+          "type": "new",
+          "text": "If your game crashes in a FAF match started from the in-game launcher, you can start it again and come back to the match, as long as every player runs this version.",
+          "commits": [
+            "b53fbe5fb"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "If your game crashes in a match that another player hosts on their own PC, the launcher now takes you back into it.",
+          "commits": [
+            "07ffa4ed8"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "In a server match, a banner says when a player loses the connection and when they are back.",
+          "commits": [
+            "0c8a6d78e"
           ]
         }
       ]
@@ -760,6 +847,20 @@
           "text": "Target frame rate now keeps its rate and its sharpness when frame times vary",
           "commits": [
             "0ec41ce67"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "3D resolution above 100 % with a Target frame rate no longer costs a slower graphics card extra time",
+          "commits": [
+            "0531a3c26"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Target frame rate reacts at once when a battle comes into view, not after two seconds",
+          "commits": [
+            "352313880"
           ]
         }
       ]
@@ -960,6 +1061,96 @@
           "pulls": [
             720
           ]
+        },
+        {
+          "type": "fixed",
+          "text": "A player who came back after a crash is no longer reported as sending different orders.",
+          "commits": [
+            "feb04373f"
+          ],
+          "pulls": [
+            275
+          ]
+        },
+        {
+          "type": "new",
+          "text": "In FAF's own client you can pick \"Built into the game\" as the ICE adapter, and the game then connects to the other players by itself.",
+          "commits": [
+            "27f0657c6"
+          ],
+          "pulls": [
+            711
+          ]
+        },
+        {
+          "type": "new",
+          "text": "In games on our servers, your seat now waits 5 minutes in all for you after a crash, or as long as the lobby is set to, and the Connectivity window no longer covers the other players' screens meanwhile.",
+          "commits": [
+            "d94604b80"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "When a match does not let you back in, the game now tells you the real reason.",
+          "commits": [
+            "e0e078962"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "In a match on a game server you are now told when another player drops out, how long their place is kept, and when they are back.",
+          "commits": [
+            "499fbcc70"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "After a crash you can return to the match even if another player has left it in the meantime.",
+          "commits": [
+            "a60f05e9e"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "If a second player crashes while you are returning to a match, they can return as well.",
+          "commits": [
+            "d0765f8a5"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "After a crash you keep your place in a mixed-version match only if someone there has your version.",
+          "commits": [
+            "4855cda83"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "When two players come back to a match at the same moment, the game now says why that can't work yet.",
+          "commits": [
+            "f6bbbcda6"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "When the server of your match goes away for good, the game says so and lets you leave, instead of standing still.",
+          "commits": [
+            "dbb6d0228"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "The time a match waits for a lost player no longer starts over after another player crashed.",
+          "commits": [
+            "246a5cac1"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "A player whose game crashes while somebody else is still loading back into the match can return too.",
+          "commits": [
+            "f32923a7e"
+          ]
         }
       ]
     },
@@ -1052,7 +1243,7 @@
       "entries": [
         {
           "type": "new",
-          "text": "**14 new Lua functions** for mods and interface scripts: `CLobby:SetOwnPrograms`, `FafOnline_BringToFront`, `FafOnline_CanHostServerGame`, `FafOnline_MakeRoom`, `FafOnline_Room`, `FafOnline_RoomDo`, `FafOnline_SteamState`, `Griff_Attack` and 6 more. [What each one does](https://github.com/Draiget/scfa-re/blob/master/docs/reference/lua-added.md).",
+          "text": "**18 new Lua functions** for mods and interface scripts: `CLobby:SetOwnPrograms`, `FafOnline_BringToFront`, `FafOnline_CanHostServerGame`, `FafOnline_GiveUpRunningMatch`, `FafOnline_MakeRoom`, `FafOnline_PutRunningMatch`, `FafOnline_ReturnToMatch`, `FafOnline_Room` and 10 more. [What each one does](https://github.com/Draiget/scfa-re/blob/master/docs/reference/lua-added.md).",
           "made": "lua"
         },
         {
@@ -1122,6 +1313,13 @@
           "text": "`dbg_FreezeReportSeconds` sets after how many seconds a frozen window gets a report, 10 by default, 0 for none.",
           "commits": [
             "1ac747d44"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "New functions FafOnline_RunningMatch, FafOnline_ReturnToMatch, FafOnline_PutRunningMatch and FafOnline_GiveUpRunningMatch tell the launcher about the match a crash took the player out of.",
+          "commits": [
+            "f2265d615"
           ]
         }
       ]
@@ -1204,6 +1402,27 @@
           "commits": [
             "dee831f9a"
           ]
+        },
+        {
+          "type": "fixed",
+          "text": "After a return to a server game, factory queues and your units' orders show again at once.",
+          "commits": [
+            "9df20a26b"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "The game no longer closes by itself now and then when Steam is open in another Windows account.",
+          "commits": [
+            "6825aef67"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "3D resolution has Adaptive: it holds your target frame rate and draws sharper when there is time to spare.",
+          "commits": [
+            "cf2678b78"
+          ]
         }
       ]
     }
@@ -1237,6 +1456,10 @@
     "c1bd02a33",
     "79989acf3",
     "b518c4289",
-    "115a273db"
+    "115a273db",
+    "c20a9bb0f",
+    "c8e1d67dc",
+    "4c589d13b",
+    "297646e0d"
   ]
 }
