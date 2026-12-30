@@ -198,7 +198,7 @@ namespace fa
       const key_type& k
     ) const
     {
-      const std::pair<typename tree_type::node_type*, typename tree_type::node_type*> range = tree_.equal_range(k);
+      const auto range = tree_.equal_range(k);
       return {iterator(range.first), iterator(range.second)};
     }
 
@@ -250,7 +250,7 @@ namespace fa
       iterator pos
     )
     {
-      return iterator(tree_.erase_node(pos.node()));
+      return iterator(tree_.erase_node(pos.links()));
     }
 
     size_type erase(
@@ -266,7 +266,7 @@ namespace fa
       iterator last
     )
     {
-      return iterator(tree_.erase_range(first.node(), last.node()));
+      return iterator(tree_.erase_range(first.links(), last.links()));
     }
 
     void swap(
@@ -436,14 +436,14 @@ namespace fa
       const_iterator pos
     )
     {
-      return iterator(tree_.erase_node(pos.node()));
+      return iterator(tree_.erase_node(pos.links()));
     }
     iterator erase(
       const_iterator first,
       const_iterator last
     )
     {
-      return iterator(tree_.erase_range(first.node(), last.node()));
+      return iterator(tree_.erase_range(first.links(), last.links()));
     }
 
     void clear() MSVC8_SET_NOEXCEPT

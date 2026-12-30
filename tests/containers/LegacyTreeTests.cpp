@@ -52,20 +52,22 @@ namespace
     }
   };
 
+  using fa::detail::rb_links;
+
   template <class V, class KeyOf, class Less>
   struct RbWalk
   {
-    const RbNode<V>* head;
+    const rb_links* head;
     KeyOf keyOf;
     Less less;
     std::size_t count = 0;
     int blackHeight = -1;
-    const RbNode<V>* first = nullptr;
-    const RbNode<V>* previous = nullptr;
+    const rb_links* first = nullptr;
+    const rb_links* previous = nullptr;
     std::string error;
 
     RbWalk(
-      const RbNode<V>* const h,
+      const rb_links* const h,
       const KeyOf k,
       const Less l
     )
@@ -74,15 +76,23 @@ namespace
       , less(l)
     {}
 
+    [[nodiscard]] static const V& ValueOf(
+      const rb_links* const n
+    )
+    {
+      return static_cast<const RbNode<V>*>(n)->value;
+    }
+
     void Walk(
-      const RbNode<V>* const n,
+      const rb_links* const n,
+      const rb_links* const parent,
       const int blacks
     )
     {
       if (!error.empty()) {
         return;
       }
-      if (n == head) {
+      if (n == nullptr) {
         if (blackHeight < 0) {
           blackHeight = blacks;
         } else if (blackHeight != blacks) {
@@ -90,70 +100,76 @@ namespace
         }
         return;
       }
-      if (n->isNil != 0) {
-        error = "a nil node that is not the head";
+      if (n->is_header()) {
+        error = "a node whose next link is itself";
         return;
       }
-      if (n->left != head && n->left->parent != n) {
-        error = "a left child whose parent link is wrong";
+      if (n->parent() != parent) {
+        error = "a child whose parent link is wrong";
         return;
       }
-      if (n->right != head && n->right->parent != n) {
-        error = "a right child whose parent link is wrong";
-        return;
-      }
-      if (
-        n->color == fa::detail::kRbRed &&
-        (n->left->color == fa::detail::kRbRed || n->right->color == fa::detail::kRbRed)
-      ) {
+      if (!n->is_black() && (fa::detail::rb_is_red(n->left) || fa::detail::rb_is_red(n->right))) {
         error = "a red node with a red child";
         return;
       }
-      const int below = blacks + (n->color == fa::detail::kRbBlack ? 1 : 0);
-      Walk(n->left, below);
-      if (previous != nullptr && less(keyOf(n->value), keyOf(previous->value))) {
-        error = "keys out of order";
+      const int below = blacks + (n->is_black() ? 1 : 0);
+      Walk(n->left, n, below);
+      if (!error.empty()) {
         return;
+      }
+      if (previous != nullptr) {
+        if (less(keyOf(ValueOf(n)), keyOf(ValueOf(previous)))) {
+          error = "keys out of order";
+          return;
+        }
+        if (previous->next != n) {
+          error = "a next link that is not the next node in order";
+          return;
+        }
       }
       if (first == nullptr) {
         first = n;
       }
       previous = n;
       ++count;
-      Walk(n->right, below);
+      Walk(n->right, n, below);
     }
   };
 
-  /** The red-black and header invariants of an fa tree whose head is `head`. */
+  /**
+   * The red-black, header and order-link invariants of an fa tree whose `end()` stands on `headNode`: colours,
+   * black heights, parent links, key order, the header's root, smallest and largest, every `next`, and the size.
+   */
   template <class V, class KeyOf, class Less = std::less<int>>
   [[nodiscard]] ::testing::AssertionResult IsValidRbTree(
-    const RbNode<V>* const head,
+    const RbNode<V>* const headNode,
     const std::size_t size,
     const KeyOf keyOf,
     const Less less = Less{}
   )
   {
-    if (head == nullptr || head->isNil == 0) {
-      return ::testing::AssertionFailure() << "the head is not the nil node";
+    const rb_links* const head = headNode;
+    if (head == nullptr || !head->is_header()) {
+      return ::testing::AssertionFailure() << "the head's next link is not the head";
     }
-    if (head->color != fa::detail::kRbBlack) {
+    if (!head->is_black()) {
       return ::testing::AssertionFailure() << "the head is not black";
     }
-    const RbNode<V>* const root = head->parent;
+    const rb_links* const root = head->parent();
     if (size == 0) {
-      if (root != head || head->left != head || head->right != head) {
-        return ::testing::AssertionFailure() << "an empty tree's head does not point at itself";
+      if (root != nullptr || head->left != head || head->right != head) {
+        return ::testing::AssertionFailure() << "an empty tree's head has a root, a smallest or a largest node";
       }
       return ::testing::AssertionSuccess();
     }
-    if (root == head || root->parent != head) {
-      return ::testing::AssertionFailure() << "the root's parent is not the head";
+    if (root == nullptr) {
+      return ::testing::AssertionFailure() << "no root for size " << size;
     }
-    if (root->color != fa::detail::kRbBlack) {
+    if (!root->is_black()) {
       return ::testing::AssertionFailure() << "the root is red";
     }
     RbWalk<V, KeyOf, Less> walk{head, keyOf, less};
-    walk.Walk(root, 0);
+    walk.Walk(root, head, 0);
     if (!walk.error.empty()) {
       return ::testing::AssertionFailure() << walk.error;
     }
@@ -161,7 +177,10 @@ namespace
       return ::testing::AssertionFailure() << walk.count << " nodes for size " << size;
     }
     if (head->left != walk.first || head->right != walk.previous) {
-      return ::testing::AssertionFailure() << "the head's leftmost or rightmost link is stale";
+      return ::testing::AssertionFailure() << "the head's smallest or largest link is stale";
+    }
+    if (walk.previous->next != head) {
+      return ::testing::AssertionFailure() << "the largest node's next link is not the head";
     }
     return ::testing::AssertionSuccess();
   }
@@ -1342,6 +1361,50 @@ TEST(
   EXPECT_EQ(sizeof(StdSet), sizeof(StdMap));
 }
 
+TEST(
+  FaTree,
+  ANodeIsItsLinksThenItsValue
+)
+{
+  // The key lies right behind the links, so a lookup step reads one place; and every other node of a tree with
+  // std::allocator is as large as the links and the value together.
+  fa::map<int, int> m;
+  m[1] = 2;
+  const auto it = m.begin();
+  EXPECT_EQ(
+    reinterpret_cast<const char*>(&*it) - reinterpret_cast<const char*>(it.links()),
+    static_cast<std::ptrdiff_t>(sizeof(fa::detail::rb_links))
+  );
+  EXPECT_EQ(sizeof(fa::detail::rb_links), 4u * sizeof(void*));
+  EXPECT_EQ(sizeof(RbNode<std::pair<const int, int>>), sizeof(fa::detail::rb_links) + 8u);
+  EXPECT_EQ(sizeof(RbNode<void*>), 5u * sizeof(void*));
+}
+
+namespace
+{
+  struct alignas(
+    32
+  ) Wide32
+  {
+    int value = 0;
+  };
+} // namespace
+
+TEST(
+  FaTree,
+  NodesOfAnOverAlignedValueAreAligned
+)
+{
+  fa::map<int, Wide32> m;
+  for (int i = 0; i < 100; ++i) {
+    m[i].value = i;
+  }
+  for (const auto& entry : m) {
+    ASSERT_EQ(reinterpret_cast<std::uintptr_t>(&entry.second) % alignof(Wide32), 0u) << entry.first;
+    ASSERT_EQ(entry.second.value, entry.first);
+  }
+}
+
 #if SCFA_ARCH_64BIT
 namespace
 {
@@ -1350,20 +1413,31 @@ namespace
 
 TEST(
   FaTree,
-  SlabAllocatorFirstObjectComesFromTheHeap
+  DefaultAllocatorTreeKeepsItsSize
+)
+{
+  // A pointer to the header, a 32-bit count and the allocator, without padding.
+  EXPECT_EQ(sizeof(SlabAlloc), 4u * sizeof(void*));
+  EXPECT_EQ(sizeof(fa::set<int>), sizeof(void*) + sizeof(std::uint32_t) + sizeof(SlabAlloc));
+  EXPECT_EQ(sizeof(fa::map<int, int>), sizeof(fa::set<int>));
+  EXPECT_EQ(sizeof(fa::multimap<int, int>), sizeof(fa::set<int>));
+}
+
+TEST(
+  FaTree,
+  SlabAllocatorOwnsNothingBeforeItsFirstNode
 )
 {
   SlabAlloc alloc;
   if (!alloc.slabs_on()) {
     GTEST_SKIP() << "tree slabs are off (/treeslabs 0 or SCFA_TREESLABS=0)";
   }
-  std::uint64_t* const head = alloc.allocate(1);
-  EXPECT_EQ(alloc.total_slabs(), 0u) << "an empty tree's head must not take a slab";
-  EXPECT_EQ(alloc.active_allocations(), 1u);
+  EXPECT_EQ(alloc.total_slabs(), 0u) << "an empty tree must not hold a slab";
+  EXPECT_EQ(alloc.active_allocations(), 0u);
   std::uint64_t* const first = alloc.allocate(1);
   EXPECT_EQ(alloc.total_slabs(), 1u);
+  EXPECT_EQ(alloc.active_allocations(), 1u);
   alloc.deallocate(first, 1);
-  alloc.deallocate(head, 1);
   EXPECT_EQ(alloc.active_allocations(), 0u);
 }
 
@@ -1377,7 +1451,6 @@ TEST(
     GTEST_SKIP() << "tree slabs are off (/treeslabs 0 or SCFA_TREESLABS=0)";
   }
   std::vector<std::uint64_t*> nodes;
-  nodes.push_back(alloc.allocate(1)); // head, from the heap
   const auto allocateNodes = [&](const int count) {
     for (int i = 0; i < count; ++i) {
       nodes.push_back(alloc.allocate(1));
@@ -1385,30 +1458,38 @@ TEST(
   };
   allocateNodes(4);
   EXPECT_EQ(alloc.total_slabs(), 1u) << "4 nodes fit the first slab";
+  for (std::size_t i = 1; i < 4; ++i) {
+    EXPECT_EQ(nodes[i], nodes[i - 1] + 1) << "a slab's nodes are handed out front to back";
+  }
   allocateNodes(1);
   EXPECT_EQ(alloc.total_slabs(), 2u) << "the 5th node opens the second, of 8";
   allocateNodes(7 + 16 + 32);
   EXPECT_EQ(alloc.total_slabs(), 4u) << "slabs of 4, 8, 16 and 32";
   allocateNodes(1 + 31);
   EXPECT_EQ(alloc.total_slabs(), 5u) << "a slab stays at 32";
-  for (std::size_t i = 1; i < nodes.size(); ++i) {
+  for (std::size_t i = 0; i < nodes.size(); ++i) {
     *nodes[i] = i; // no two nodes overlap
   }
-  for (std::size_t i = 1; i < nodes.size(); ++i) {
+  for (std::size_t i = 0; i < nodes.size(); ++i) {
     EXPECT_EQ(*nodes[i], i);
   }
 
-  std::uint64_t* const freed = nodes[5];
-  alloc.deallocate(freed, 1);
-  std::uint64_t* const again = alloc.allocate(1);
-  EXPECT_EQ(again, freed) << "a freed node is the next one handed out";
+  // Freed nodes come back last-freed first, before any node that was never handed out.
+  std::uint64_t* const freedFirst = nodes[5];
+  std::uint64_t* const freedSecond = nodes[40];
+  alloc.deallocate(freedFirst, 1);
+  alloc.deallocate(freedSecond, 1);
+  EXPECT_EQ(alloc.allocate(1), freedSecond);
+  EXPECT_EQ(alloc.allocate(1), freedFirst);
   EXPECT_EQ(alloc.total_slabs(), 5u);
-  nodes[5] = again;
   EXPECT_EQ(alloc.active_allocations(), nodes.size());
 
   alloc.purge();
   EXPECT_EQ(alloc.total_slabs(), 0u);
   EXPECT_EQ(alloc.active_allocations(), 0u);
+  std::uint64_t* const again = alloc.allocate(1);
+  EXPECT_EQ(alloc.total_slabs(), 1u) << "a purged allocator starts over";
+  alloc.deallocate(again, 1);
 }
 
 TEST(
@@ -1432,8 +1513,8 @@ TEST(
   if (!alloc.slabs_on()) {
     GTEST_SKIP() << "tree slabs are off (/treeslabs 0 or SCFA_TREESLABS=0)";
   }
-  std::uint64_t* const head = alloc.allocate(1);
-  std::uint64_t* const node = alloc.allocate(1);
+  std::uint64_t* const first = alloc.allocate(1);
+  std::uint64_t* const second = alloc.allocate(1);
   EXPECT_TRUE(alloc == alloc);
 
   const SlabAlloc copy(alloc);
@@ -1445,8 +1526,14 @@ TEST(
   EXPECT_EQ(moved.total_slabs(), 1u);
   EXPECT_EQ(alloc.active_allocations(), 0u);
   EXPECT_EQ(alloc.total_slabs(), 0u);
-  moved.deallocate(node, 1);
-  moved.deallocate(head, 1);
+  std::uint64_t* const third = moved.allocate(1);
+  EXPECT_EQ(third, second + 1) << "the moved allocator goes on in the slab it took over";
+  EXPECT_EQ(alloc.allocate(1) == third + 1, false) << "the source starts a slab of its own";
+  EXPECT_EQ(alloc.total_slabs(), 1u);
+  alloc.purge();
+  moved.deallocate(third, 1);
+  moved.deallocate(second, 1);
+  moved.deallocate(first, 1);
   EXPECT_EQ(moved.active_allocations(), 0u);
 }
 #endif

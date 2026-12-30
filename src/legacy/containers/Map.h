@@ -17,7 +17,7 @@ namespace fa
    * Ordered map with unique keys.
    *
    * All red-black mechanics live in `detail::rb_tree` (RbTree.h), which `fa::set` shares; the map's key is
-   * `value_type::first`. Iterator stepping is described at `detail::rb_increment` and `detail::rb_decrement`.
+   * `value_type::first`. Iterator stepping is described at `detail::rb_iterator` and `detail::rb_prev`.
    */
   template <
     class Key,
@@ -224,14 +224,14 @@ namespace fa
       const key_type& k
     )
     {
-      const std::pair<node_type*, node_type*> range = tree_.equal_range(k);
+      const auto range = tree_.equal_range(k);
       return {iterator(range.first), iterator(range.second)};
     }
     [[nodiscard]] std::pair<const_iterator, const_iterator> equal_range(
       const key_type& k
     ) const
     {
-      const std::pair<node_type*, node_type*> range = tree_.equal_range(k);
+      const auto range = tree_.equal_range(k);
       return {const_iterator(range.first), const_iterator(range.second)};
     }
 
@@ -240,17 +240,17 @@ namespace fa
       const key_type& k
     )
     {
-      node_type* const n = tree_.find_node(k);
-      assert(!detail::rb_is_nil(n) && "fa::map::at: key not found");
-      return n->value.second;
+      detail::rb_links* const n = tree_.find_node(k);
+      assert(n != tree_.header() && "fa::map::at: key not found");
+      return static_cast<node_type*>(n)->value.second;
     }
     [[nodiscard]] const mapped_type& at(
       const key_type& k
     ) const
     {
-      const node_type* const n = tree_.find_node(k);
-      assert(!detail::rb_is_nil(n) && "fa::map::at: key not found");
-      return n->value.second;
+      const detail::rb_links* const n = tree_.find_node(k);
+      assert(n != tree_.header() && "fa::map::at: key not found");
+      return static_cast<const node_type*>(n)->value.second;
     }
 
     /** Mapped value pointer, or nullptr when the key is absent. */
@@ -258,15 +258,15 @@ namespace fa
       const key_type& k
     ) noexcept
     {
-      node_type* const n = tree_.find_node(k);
-      return detail::rb_is_nil(n) ? nullptr : std::addressof(n->value.second);
+      detail::rb_links* const n = tree_.find_node(k);
+      return n == tree_.header() ? nullptr : std::addressof(static_cast<node_type*>(n)->value.second);
     }
     [[nodiscard]] const mapped_type* try_get(
       const key_type& k
     ) const noexcept
     {
-      const node_type* const n = tree_.find_node(k);
-      return detail::rb_is_nil(n) ? nullptr : std::addressof(n->value.second);
+      const detail::rb_links* const n = tree_.find_node(k);
+      return n == tree_.header() ? nullptr : std::addressof(static_cast<const node_type*>(n)->value.second);
     }
 
     // ---- modifiers --------------------------------------------------------
@@ -327,7 +327,7 @@ namespace fa
       const_iterator pos
     )
     {
-      return iterator(tree_.erase_node(pos.node()));
+      return iterator(tree_.erase_node(pos.links()));
     }
 
     size_type erase(
@@ -343,7 +343,7 @@ namespace fa
       const_iterator last
     )
     {
-      return iterator(tree_.erase_range(first.node(), last.node()));
+      return iterator(tree_.erase_range(first.links(), last.links()));
     }
 
     void swap(
@@ -550,7 +550,7 @@ namespace fa
       const key_type& k
     )
     {
-      const std::pair<node_type*, node_type*> range = tree_.equal_range(k);
+      const auto range = tree_.equal_range(k);
       return {iterator(range.first), iterator(range.second)};
     }
 
@@ -574,14 +574,14 @@ namespace fa
       const_iterator pos
     )
     {
-      return iterator(tree_.erase_node(pos.node()));
+      return iterator(tree_.erase_node(pos.links()));
     }
     iterator erase(
       const_iterator first,
       const_iterator last
     )
     {
-      return iterator(tree_.erase_range(first.node(), last.node()));
+      return iterator(tree_.erase_range(first.links(), last.links()));
     }
     size_type erase(
       const key_type& k
