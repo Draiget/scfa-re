@@ -3521,7 +3521,7 @@
    "default": "5",
    "startup": "`/con`",
    "applies": "live",
-   "text": "How many seconds of processor time one call into an interface script may take before it is ended with an error that names the file and line, so a script that loops for ever no longer freezes the game. Time spent inside the engine's own functions counts a tenth, the first minute after the start and the loading of a game allow six times as long, and each script ended within a minute of another halves the time, down to 1 second. 0 never ends one. Scripts of the simulation and the blueprint files of mods are never ended"
+   "text": "How many seconds of processor time one call into an interface script may take before it is ended with an error that names the file and line, so a script that loops for ever no longer freezes the game. Time spent inside the engine's own functions counts a tenth, the first minute after the start and the loading of a game allow six times as long, and each script ended within a minute of another halves the time, down to 1 second. 0 never ends one. Scripts of the simulation, the blueprint files of mods and the scripts of the editor's own mods are never ended"
   },
   {
    "names": [
