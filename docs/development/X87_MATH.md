@@ -310,6 +310,22 @@ An x86-64 engine computes on the x87 unit, whose routines with a transcendental 
 
 Nanoseconds a call in a loop of 4,096 calls with operands of usual size, independent of each other but in the last row: the least of six runs, and their range in brackets. The three programs ran in turn on one core of a Xeon Gold 6144 that other work shared. "x87 unit" is the engine before the change, "Switch off" the unit's routine behind the compare.
 
+**What a game sends most.** Three routines get operands in a game that no kernel decides, because the result is a zero or a vector has no direction. In one game (replay 26943656) `Atan2Plus` got a zero `y` with an `x` ahead and no offset in 95 of 100 calls, `Atan2Difference` a second vector of two zeros in 27, and `ScaledLnQuotient` equal operands in 51. The exact model answered them, in more time than the unit takes. The entry points of [`X87SoftFma.cpp`](https://github.com/Draiget/scfa-re/blob/master/src/legacy/math/x87/X87SoftFma.cpp) now decide them first, by the instructions' own rules: `fpatan` gives a zero `y` back for every `x` that is not negative, a zero too, and `fyl2x` gives +0 for 1.
+
+| Operands | x87 unit | Fast path without the rule | With it |
+|---|---:|---:|---:|
+| `Atan2Plus`, zero `y` ahead, no offset | 35.8 (35.8-40.5) | 27.5 (27.5-42.9) | 4.3 (4.3-6.1) |
+| `Atan2Plus`, 95 of 100 such | 36.0 (36.0-38.9) | 26.6 (26.6-42.6) | 4.3 (4.3-7.3) |
+| `Atan2Plus`, usual operands | 45.2 (45.2-50.6) | 13.9 (13.9-19.7) | 13.7 (13.7-22.5) |
+| `Atan2Difference`, second vector zero | 78.9 (78.9-83.6) | 287.1 (287.1-394.0) | 12.6 (12.6-19.5) |
+| `Atan2Difference`, 27 of 100 such | 84.6 (84.6-92.4) | 97.8 (97.8-119.6) | 24.1 (24.1-31.3) |
+| `Atan2Difference`, usual operands | 87.2 (87.2-92.7) | 24.2 (24.2-30.8) | 25.5 (25.5-35.3) |
+| `ScaledLnQuotient`, equal operands | 37.2 (37.2-40.8) | 46.7 (46.7-69.5) | 3.8 (3.8-6.4) |
+| `ScaledLnQuotient`, 51 of 100 such | 31.5 (31.5-34.7) | 39.0 (39.0-55.0) | 12.7 (12.7-15.3) |
+| `ScaledLnQuotient`, usual operands | 25.7 (25.7-27.7) | 10.6 (10.6-13.9) | 11.9 (11.9-17.3) |
+
+Nanoseconds a call, measured as the table above; the machine was busier, so the ranges are wider. With the rules, 6,326 of the 37.9 million calls that the routines of `X87Fma.h` got in that game reached the exact model: 4,776 calls of `Atan2Difference` with a NaN operand, 894 others of it, 246 of `Atan2f`, 217 of `Atan2Plus`, 175 of `Acosf` and 18 of the rest. A NaN keeps the model: the unit's rules for it are not worth a copy for one call in a hundred.
+
 **Four box axes at once.** The collision of two boxes projects both on 15 axes. `BoxRadiiOnAxes` takes four of them in SSE arithmetic, which every x86-64 processor has, where the unit's routine takes one a call and loads the control word twice: 13.2 ns an axis (13.2-13.7 in six runs) against 5.0 (5.0-5.9), measured as the table above. The fifteenth axis is projected twice to fill the last four. `sim_SseBoxRadius` turns it off, and each of the four then takes the unit's routine: 10.9 ns an axis (10.9-12.6).
 
 **Checks.**
@@ -317,10 +333,10 @@ Nanoseconds a call in a loop of 4,096 calls with operands of usual size, indepen
 | Check | What it compares | Result |
 |---|---|---|
 | `scfa_x87_fma_check --stored tests/x87_reference/digests.txt` | The routines of `X87Fma.h` on every case of the 27 sets that hold them, with Intel's stored digests | 56,716,508,982 cases, no block differs |
-| `scfa_x87_fma_check --unit` | The same cases with the x87 unit of the machine, which must be Intel's | by hand, on an Intel processor |
+| `scfa_x87_fma_check --unit` | The same cases with the x87 unit of the machine, which must be Intel's | by hand: on a Xeon Gold 6144 no block of the 56,716,508,982 cases differs |
 | `scfa_x87_fma_check --own` | `SinCosf` with `Sinf` and `Cosf`, `Acosf` and `Asinf` with the `double` routines rounded, on every float; `SmallRemainder` with the C library's `fmod` on 201,326,592 pairs | no difference |
-| [`scfa_x87_fma_tests`](https://github.com/Draiget/scfa-re/blob/master/tests/x87_soft/X87FmaTests.cpp) | [`hard-cases.txt`](https://github.com/Draiget/scfa-re/blob/master/tests/x87_reference/hard-cases.txt) with Intel's bits, 20,000 cases of each set with the model, the pairs above on a sample | passes; with the simulation's other tests, on a processor with FMA |
-| `SimKernels.FmaMathMatchesAnIntelX87Unit` | 32 functions of `X87Math.h` with the switch on and off, on every 4,099th float | passes; with the simulation's other tests, on an Intel processor with FMA |
+| [`scfa_x87_fma_tests`](https://github.com/Draiget/scfa-re/blob/master/tests/x87_soft/X87FmaTests.cpp) | [`hard-cases.txt`](https://github.com/Draiget/scfa-re/blob/master/tests/x87_reference/hard-cases.txt) with Intel's bits, 20,000 cases of each set with the model, the pairs above on a sample, and 6.1 million operands of the three routines above with the model: zeros, vectors without a direction and equal operands in every place | passes; with the simulation's other tests, on a processor with FMA |
+| `SimKernels.FmaMathMatchesAnIntelX87Unit` | 32 functions of `X87Math.h` with the switch on and off, on every 4,099th float; `Atan2Plus`, `Atan2Difference` and `ScaledLnQuotient` on every combination of 26 values with zeros, infinities and NaNs | passes; with the simulation's other tests, on an Intel processor with FMA |
 | `SimKernels.SseBoxRadiusMatchesX87` | The four radii with the unit's on a million boxes: of usual size, at the ends of the float range, with zeros, infinities and NaNs | passes; with the simulation's other tests |
 | `x87_layers` | No other file of `legacy/math` names a processor's feature, every header of `fast` is included inside the marks, and `X87Math.cpp` asks the processor before each call | passes; with those tests, and when the engine is built |
 

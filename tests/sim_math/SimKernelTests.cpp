@@ -23,6 +23,8 @@
 #include <cstring>
 #include <iterator>
 #include <limits>
+#include <utility>
+#include <vector>
 
 namespace
 {
@@ -248,6 +250,60 @@ TEST(
     for (std::size_t i = 0; i < std::size(unit.doubles); ++i) {
       ASSERT_EQ(std::bit_cast<std::uint64_t>(unit.doubles[i]), std::bit_cast<std::uint64_t>(fused.doubles[i]))
         << "double function " << i << " of 0x" << std::hex << bits;
+    }
+  }
+  // Three of them decide what a game sends most before their kernels: a zero ahead, a vector without a direction,
+  // equal operands. Every combination of the values where such a rule changes, with the unit.
+  constexpr float kMagnitudes[] = {
+    0.0f,
+    0x1p-149f,
+    0x1p-126f,
+    0x1p-60f,
+    0.5f,
+    1.0f,
+    0x1.921fb6p+0f,
+    0x1.921fb6p+1f,
+    6.0f,
+    0x1p100f,
+    0x1.fffffep+127f,
+    std::numeric_limits<float>::infinity(),
+    std::numeric_limits<float>::quiet_NaN()
+  };
+  std::vector<float> values;
+  for (const float magnitude : kMagnitudes) {
+    values.push_back(magnitude);
+    values.push_back(-magnitude);
+  }
+  const auto bitsOf = [](const float value) noexcept {
+    return std::bit_cast<std::uint32_t>(value);
+  };
+  for (const float a : values) {
+    for (const float b : values) {
+      for (const float c : values) {
+        const auto both = [](const auto& call) {
+          const ScopedSwitch off(fa::gFmaMath.wanted, false);
+          const float unit = call();
+          fa::gFmaMath.wanted = true;
+          return std::pair{unit, call()};
+        };
+        const auto plus = both([&] {
+          return fa::Atan2Plus(a, b, c);
+        });
+        ASSERT_EQ(bitsOf(plus.first), bitsOf(plus.second))
+          << std::hexfloat << "Atan2Plus " << a << ", " << b << ", " << c;
+        const auto logarithm = both([&] {
+          return fa::ScaledLnQuotient(a, b, c);
+        });
+        ASSERT_EQ(bitsOf(logarithm.first), bitsOf(logarithm.second))
+          << std::hexfloat << "ScaledLnQuotient " << a << ", " << b << ", " << c;
+        for (const float d : values) {
+          const auto difference = both([&] {
+            return fa::Atan2Difference(a, b, c, d);
+          });
+          ASSERT_EQ(bitsOf(difference.first), bitsOf(difference.second))
+            << std::hexfloat << "Atan2Difference " << a << ", " << b << ", " << c << ", " << d;
+        }
+      }
     }
   }
 }

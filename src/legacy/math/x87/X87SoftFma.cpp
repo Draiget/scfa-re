@@ -59,6 +59,21 @@ namespace fa::x87::fma
   // What a fast path leaves undecided, from the entry's own operands: see GUARDED(speed) in X87SoftTrig.cpp.
   namespace
   {
+    /// Whether fpatan gives a zero y back as the angle: for every x that is neither negative nor a NaN, a zero too.
+    [[nodiscard]] bool IsAheadOfZero(
+      const float x
+    ) noexcept
+    {
+      return std::bit_cast<std::uint32_t>(x) < 0x7F800000u;
+    }
+
+    [[nodiscard]] bool IsFinite(
+      const float x
+    ) noexcept
+    {
+      return detail::Abs(x) < __builtin_inff();
+    }
+
     [[gnu::cold, gnu::noinline]] float SinfRare(
       const float x
     ) noexcept
@@ -129,8 +144,12 @@ namespace fa::x87::fma
       const float secondX
     ) noexcept
     {
+      // fpatan takes the angle of a zero y from the sign of x alone, so a zero x stands for any other of its sign:
+      // the retry wants a direction.
+      const float firstAhead = firstY == 0.0f && firstX == 0.0f ? __builtin_copysignf(1.0f, firstX) : firstX;
+      const float secondAhead = secondY == 0.0f && secondX == 0.0f ? __builtin_copysignf(1.0f, secondX) : secondX;
       float out;
-      return fast::RetryAtan2Difference(firstY, firstX, secondY, secondX, out)
+      return fast::RetryAtan2Difference(firstY, firstAhead, secondY, secondAhead, out)
         ? out
         : x87::Atan2Difference(firstY, firstX, secondY, secondX);
     }
@@ -265,7 +284,13 @@ namespace fa::x87::fma
   ) noexcept
   {
     float out;
-    if (fast::Atan2Difference(firstY, firstX, secondY, secondX, out)) [[likely]] {
+    // No second direction, a quarter of a game's calls: its angle is its y's zero, which leaves the first angle as
+    // it is stored, or the difference of two zeros.
+    if (secondY == 0.0f && IsAheadOfZero(secondX)) {
+      if (fast::Atan2f(firstY, firstX, out)) [[likely]] {
+        return out - secondY;
+      }
+    } else if (fast::Atan2Difference(firstY, firstX, secondY, secondX, out)) [[likely]] {
       return out;
     }
     return Atan2DifferenceRare(firstY, firstX, secondY, secondX);
@@ -277,6 +302,11 @@ namespace fa::x87::fma
     const float addend
   ) noexcept
   {
+    // Straight ahead, most of a game's calls: the angle is y's zero, and the sum the addend's own bits or the sum of
+    // two zeros.
+    if (y == 0.0f && IsAheadOfZero(x) && IsFinite(addend)) {
+      return y + addend;
+    }
     float out;
     if (fast::Atan2Plus(y, x, addend, out)) [[likely]] {
       return out;
@@ -375,6 +405,11 @@ namespace fa::x87::fma
     const float scale
   ) noexcept
   {
+    // Equal operands, half of a game's calls: the quotient is 1, whose logarithm fyl2x gives as +0, and the product
+    // a zero with the scale's sign.
+    if (numerator == denominator && numerator != 0.0f && IsFinite(numerator) && IsFinite(scale)) {
+      return __builtin_copysignf(0.0f, scale);
+    }
     float out;
     if (fast::ScaledLnQuotient(numerator, denominator, scale, out)) [[likely]] {
       return out;

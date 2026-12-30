@@ -16,6 +16,7 @@
 #include <map>
 #include <string>
 #include <string_view>
+#include <vector>
 
 using namespace x87_reference;
 namespace fma = fa::x87::fma;
@@ -142,6 +143,112 @@ namespace
         ASSERT_EQ(std::bit_cast<std::uint32_t>(fma::Asinf(x)), std::bit_cast<std::uint32_t>(asin)) << bits;
       }
     }
+  }
+
+  // What a game sends most is decided before the kernels (X87SoftFma.cpp): a zero y ahead, a vector without a
+  // direction, equal operands. Each with the model, on every combination of the values where a rule changes, and on
+  // random operands with those among them.
+  TEST_F(
+    X87Fma,
+    OperandsOfAGameGiveTheModelsBits
+  )
+  {
+    namespace exact = fa::x87::testing;
+    constexpr float kMagnitudes[] = {
+      0.0f,
+      0x1p-149f,
+      0x1.fffffcp-127f,
+      0x1p-126f,
+      0x1p-122f,
+      0x1p-60f,
+      0.5f,
+      1.0f,
+      0x1.921fb6p+0f,
+      0x1.921fb6p+1f,
+      6.0f,
+      1000.0f,
+      0x1p100f,
+      0x1.fffffep+127f,
+      std::numeric_limits<float>::infinity(),
+      std::numeric_limits<float>::quiet_NaN()
+    };
+    std::vector<float> values;
+    for (const float magnitude : kMagnitudes) {
+      values.push_back(magnitude);
+      values.push_back(-magnitude);
+    }
+    const auto bits = [](const float value) noexcept {
+      return std::bit_cast<std::uint32_t>(value);
+    };
+    std::uint64_t compared = 0;
+    const auto plus = [&](const float y, const float x, const float addend) {
+      ++compared;
+      ASSERT_EQ(bits(fma::Atan2Plus(y, x, addend)), bits(exact::Atan2PlusExact(y, x, addend)))
+        << std::hexfloat << "Atan2Plus " << y << ", " << x << ", " << addend;
+    };
+    const auto difference = [&](const float firstY, const float firstX, const float secondY, const float secondX) {
+      ++compared;
+      ASSERT_EQ(
+        bits(fma::Atan2Difference(firstY, firstX, secondY, secondX)),
+        bits(exact::Atan2DifferenceExact(firstY, firstX, secondY, secondX))
+      ) << std::hexfloat
+        << "Atan2Difference " << firstY << ", " << firstX << ", " << secondY << ", " << secondX;
+    };
+    const auto logarithm = [&](const float numerator, const float denominator, const float scale) {
+      ++compared;
+      ASSERT_EQ(
+        bits(fma::ScaledLnQuotient(numerator, denominator, scale)),
+        bits(exact::ScaledLnQuotientExact(numerator, denominator, scale))
+      ) << std::hexfloat
+        << "ScaledLnQuotient " << numerator << ", " << denominator << ", " << scale;
+    };
+    for (const float a : values) {
+      for (const float b : values) {
+        for (const float c : values) {
+          plus(a, b, c);
+          logarithm(a, b, c);
+          for (const float d : values) {
+            difference(a, b, c, d);
+          }
+          if (HasFailure()) {
+            return;
+          }
+        }
+      }
+    }
+    // Random operands: any pattern, a usual size, or a zero, each kind in every place.
+    std::uint64_t state = 0x243F6A8885A308D3ull;
+    const auto operand = [&](const unsigned kind) noexcept {
+      state = Mix(state + 0x9E3779B97F4A7C15ull);
+      const auto random = static_cast<std::uint32_t>(state >> 32);
+      switch (kind % 4) {
+      case 0:
+        return std::bit_cast<float>(random);
+      case 1:
+        return (static_cast<float>(random & 0xFFFFFFu) * 0x1p-23f - 1.0f) * 100.0f;
+      case 2:
+        return (random & 1u) != 0u ? 0.0f : -0.0f;
+      default:
+        return static_cast<float>(random & 0xFFFFFFu) * 0x1p-23f - 1.0f;
+      }
+    };
+    for (unsigned i = 0; i < 500'000 && !HasFailure(); ++i) {
+      const float a = operand(i);
+      const float b = operand(i >> 2);
+      const float c = operand(i >> 4);
+      const float d = operand(i >> 6);
+      plus(a, b, c);
+      difference(a, b, c, d);
+      logarithm(a, b, c);
+      logarithm(a, a, c);   // the quotient is one
+      plus(d * 0.0f, b, c); // straight ahead or behind
+      plus(d * 0.0f, b, c * 0.0f);
+      difference(a, b, d * 0.0f, c * 0.0f); // no second direction
+      difference(a, b, d * 0.0f, c);
+      difference(d * 0.0f, c * 0.0f, a, b); // no first direction
+      difference(d * 0.0f, c * 0.0f, b * 0.0f, a * 0.0f);
+    }
+    EXPECT_GT(compared, 6'000'000u);
   }
 
   // fmod is exact by the C standard, so the fused remainder has one right answer: the C library's.
