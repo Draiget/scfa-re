@@ -114,9 +114,10 @@ end
 Light = kLight
 
 -- The colours of theme.lua's Colors in each look, from the mockup's launcher (tmp/claude/uiremaster/src/launcher.js
--- lnKit): Metal's dark glass and dimmed light, Modern's white veils on a near-black ground. battleDim darkens the
--- battle behind the launcher: the mockup's dark layer over the world (Metal's holo glass adds its own; Modern's is
--- its dark layer and side fade in one).
+-- lnKit): Metal's dark glass and dimmed light, Modern's near-black ground with greys on it. In both, field and raised
+-- are dark enough for their text and icons over a bright spot of the battle. battleDim darkens the battle behind the
+-- launcher: the mockup's dark layer over the world (Metal's holo glass adds its own; Modern's is its dark layer and
+-- side fade in one).
 local function MetalColors(light)
     return {
         page = 'ff030608', rail = 'e004080a', bar = A(0.62, '04080a'), panel = A(0.70, '04080a'), field = A(0.80, '04080a'),
@@ -131,8 +132,8 @@ end
 local kColors = {
     metal = MetalColors(kLight),
     modern = {
-        page = 'ff03060a', rail = 'd105080b', bar = 'd105080b', panel = A(0.84, '0a1015'), field = A(0.08, 'ffffff'),
-        raised = A(0.09, 'ffffff'), hover = A(0.12, 'ffffff'), selected = A(0.14, kLight.glow),
+        page = 'ff03060a', rail = 'd105080b', bar = 'd105080b', panel = A(0.84, '0a1015'), field = A(0.72, '1e2328'),
+        raised = A(0.72, '20262a'), hover = A(0.12, 'ffffff'), selected = A(0.14, kLight.glow),
         line = A(0.09, 'ffffff'), lineStrong = A(0.16, 'ffffff'), accent = 'ff' .. kLight.glow,
         accentDeep = 'ff6cb4c2', accentHover = 'ff86c9d6', text = 'ffe9f1f3', muted = 'ffb3c2c6',
         subtle = 'ff8fa0a5', good = 'ff8fe06a', warn = 'ffffc04a', bad = 'ffff6a5e', gold = 'ffe0b55a',

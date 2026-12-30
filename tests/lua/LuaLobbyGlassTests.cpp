@@ -165,6 +165,28 @@ namespace
 
   TEST_F(
     LuaLobbyGlass,
+    ControlsStayDarkOverAWhiteSpotOfTheBattleInBothLooks
+  )
+  {
+    // What is left of white behind a control's fill (0 to 255): its light text and icons need a dark ground.
+    Run(R"(
+      function OverWhite(system, name)
+        platform = system
+        local color = Load(lookSource).Colors()[name]
+        local alpha = tonumber(string.sub(color, 1, 2), 16) / 255
+        return tonumber(string.sub(color, 5, 6), 16) * alpha + 255 * (1 - alpha)
+      end
+    )");
+    for (const char* const system : {"windows", "android"}) {
+      for (const char* const name : {"field", "raised"}) {
+        const std::string call = std::string("return OverWhite('") + system + "', '" + name + "') < 110";
+        EXPECT_TRUE(Bool(call.c_str())) << system << " " << name;
+      }
+    }
+  }
+
+  TEST_F(
+    LuaLobbyGlass,
     TheAndroidLooksLaunchIsLightOnTheGlass
   )
   {
