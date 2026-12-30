@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-30",
   "previous": "2026.12.006",
-  "commit": "77f9d2c302c0103b839ac9fc2572f417ec2f89f8",
+  "commit": "62eb4a0cfaad78119f4dd2ab3de667aa53f6eb04",
   "areas": [
     {
       "name": "Speed",
@@ -743,6 +743,16 @@
           ],
           "pulls": [
             913
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Smoke, impacts and other particles are less likely to disappear during very large battles.",
+          "commits": [
+            "b89fb7968"
+          ],
+          "pulls": [
+            1380
           ]
         }
       ]

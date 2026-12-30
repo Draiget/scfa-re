@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2026-12-30 · up to [`77f9d2c`](https://github.com/Draiget/scfa-re/commit/77f9d2c302c0103b839ac9fc2572f417ec2f89f8) · changes since [2026.12.006](2026.12.006.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.006...master)
+On master, in no release yet. Last change 2026-12-30 · up to [`62eb4a0`](https://github.com/Draiget/scfa-re/commit/62eb4a0cfaad78119f4dd2ab3de667aa53f6eb04) · changes since [2026.12.006](2026.12.006.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.006...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 34 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 1 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 41 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 59
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 34 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 1 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 41 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 60
 
 ## Speed
 
@@ -109,6 +109,7 @@ On master, in no release yet. Last change 2026-12-30 · up to [`77f9d2c`](https:
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Snow: trees, rocks and grass turn white with the ground, and units keep their shape and team colours. <a href="https://github.com/Draiget/scfa-re/commit/e07feef1f" title="Commit e07feef"><img src="badges/commit.svg" alt="commit e07feef" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> The 3D view on a second display is drawn at the size that Render resolution asks for. [#1193](https://github.com/Draiget/scfa-re/pull/1193) <a href="https://github.com/Draiget/scfa-re/commit/f5d02ea91" title="Commit f5d02ea"><img src="badges/commit.svg" alt="commit f5d02ea" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Closing the game in its first seconds after a new installation no longer crashes now and then. [#913](https://github.com/Draiget/scfa-re/pull/913) <a href="https://github.com/Draiget/scfa-re/commit/6b5514cd2" title="Commit 6b5514c"><img src="badges/commit.svg" alt="commit 6b5514c" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Smoke, impacts and other particles are less likely to disappear during very large battles. [#1380](https://github.com/Draiget/scfa-re/pull/1380) <a href="https://github.com/Draiget/scfa-re/commit/b89fb7968" title="Commit b89fb79"><img src="badges/commit.svg" alt="commit b89fb79" height="14" align="absmiddle"></a>
 
 ## Network
 
