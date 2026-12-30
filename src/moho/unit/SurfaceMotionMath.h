@@ -492,6 +492,97 @@ namespace moho::surface_motion
     }
   }
 
+  /// A hovering unit draws a new point to wobble around in every tick that is a multiple of this.
+  inline constexpr std::uint32_t kHoverWobbleReRollPeriodTicks = 5u;
+
+  /// How a hovering hull sways on the normal of the surface under it.
+  struct SHoverSway
+  {
+    moho::math::Vector3f mTilt; // it leans into its acceleration
+    moho::math::Vector3f mWobbleOffset;
+    moho::math::Vector3f mWobbleVelocity;
+  };
+
+  /// Leans into the acceleration: 80 % of the last lean is kept, and the acceleration is read ten ticks ahead. The y of
+  /// the lean is driven to zero, so the hull pitches and rolls but never bobs.
+  inline void LeanIntoAcceleration(
+    const RUnitBlueprintPhysics& physics,
+    const moho::math::Vector3f& acceleration,
+    moho::math::Vector3f& tilt
+  ) noexcept
+  {
+    constexpr float kRetain = 0.80000001f;
+    constexpr float kBlend = 0.2f;
+    constexpr float kLeadTicks = 10.0f;
+    const float bankPerAcceleration = physics.BankingSlope / physics.MaxAcceleration;
+    const moho::math::Vector3f bankTarget{
+      acceleration.x * kLeadTicks * bankPerAcceleration,
+      bankPerAcceleration * 0.0f,
+      acceleration.z * kLeadTicks * bankPerAcceleration
+    };
+    tilt.x = (tilt.x * kRetain) + (bankTarget.x * kBlend);
+    tilt.y = (tilt.y * kRetain) + (bankTarget.y * kBlend);
+    tilt.z = (tilt.z * kRetain) + (bankTarget.z * kBlend);
+  }
+
+  /// One tick of the wobble toward `target`: acceleration and speed are limited, and a little is damped away.
+  inline void WobbleToward(
+    const RUnitBlueprintPhysics& physics,
+    const moho::math::Vector3f& target,
+    moho::math::Vector3f& offset,
+    moho::math::Vector3f& velocity
+  ) noexcept
+  {
+    constexpr float kAccelFraction = 0.1f;
+    constexpr float kRetain = 0.98000002f;
+    moho::math::Vector3f acceleration{target.x - offset.x, target.y - offset.y, target.z - offset.z};
+    (void)VecLimitLengthTo(&acceleration, physics.WobbleSpeed * kAccelFraction);
+
+    velocity.x += acceleration.x;
+    velocity.y += acceleration.y;
+    velocity.z += acceleration.z;
+    (void)VecLimitLengthTo(&velocity, physics.WobbleSpeed);
+
+    offset.x = (offset.x * kRetain) + velocity.x;
+    offset.y = (offset.y * kRetain) + velocity.y;
+    offset.z = (offset.z * kRetain) + velocity.z;
+  }
+
+  /// `normal` with the sway on it. The tilt is added first: summing the two offsets first rounds differently.
+  [[nodiscard]] inline moho::math::Vector3f SwayingNormal(
+    const moho::math::Vector3f& normal,
+    const moho::math::Vector3f& tilt,
+    const moho::math::Vector3f& wobble
+  ) noexcept
+  {
+    return {(tilt.x + normal.x) + wobble.x, (tilt.y + normal.y) + wobble.y, (tilt.z + normal.z) + wobble.z};
+  }
+
+  /// Turns a hovering unit on a waypoint: always, also by a fraction of a degree, unlike `TurnTowardDestination`.
+  inline void TurnOnWaypoint(
+    const RUnitBlueprintPhysics& physics,
+    const float turnMult,
+    VTransform& transform,
+    const CPathPoint& waypoint,
+    const moho::math::Vector3f& desiredTarget
+  ) noexcept
+  {
+    moho::math::Vector3f target = desiredTarget;
+    if (IsBinaryZero(target)) {
+      target = moho::math::Vector3f{
+        waypoint.mPosition.x + waypoint.mDirection.x,
+        waypoint.mPosition.y + waypoint.mDirection.y,
+        waypoint.mPosition.z + waypoint.mDirection.z,
+      };
+    }
+    const SteeringParams params = BuildSteeringParamsFromTransform(physics, turnMult, transform, target);
+    moho::math::Vector2f direction{};
+    (void)RotateDirectionTowardTargetLimited(
+      &direction, params.mTurnFacingRate, params.mForwardXZ.x, params.mForwardXZ.y, params.mDeltaX, params.mDeltaZ
+    );
+    (void)BuildHeadingQuaternionFromDirection2D(&direction, &transform.orient_);
+  }
+
   /// The integer priority a formation slot's weight gives its unit.
   [[nodiscard]] inline std::int32_t FormationPriority(
     const float weight

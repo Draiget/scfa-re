@@ -330,6 +330,68 @@ namespace moho::air_motion
     axes.vZ = facing;
   }
 
+  /// How an aircraft circles, drawn anew at random when its time for it is over.
+  struct SCircling
+  {
+    float mElevationOffset;
+    float mRadiusRatio;
+    bool mFlipped;
+  };
+
+  /// The axes and the velocity of an aircraft at `position` that circles `centerX`, `centerZ` at `radius`.
+  /// `elevationAt(x, z)`: the surface at a corner of the map's cells.
+  template <class ElevationAt>
+  void CirclingAxes(
+    const RUnitBlueprint& blueprint,
+    const SPhysBody& body,
+    const moho::math::Vector3f& previousVelocity,
+    const moho::math::Vector3f& gravity,
+    const float curElevation,
+    const moho::math::Vector3f& position,
+    const float centerX,
+    const float centerZ,
+    const float radius,
+    const SCircling& circling,
+    const ElevationAt& elevationAt,
+    VAxes3& axes,
+    moho::math::Vector3f& velocity
+  )
+  {
+    const RUnitBlueprintAir& air = blueprint.Air;
+    moho::math::Vector3f toTarget{centerX - position.x, 0.0f, centerZ - position.z};
+    if (
+      ((centerZ - position.z) * (centerZ - position.z)) + ((centerX - position.x) * (centerX - position.x)) < 0.000001f
+    ) {
+      toTarget = moho::math::Vector3f{1.0f, 0.0f, 0.0f};
+    }
+    moho::math::Vector3f::Normalize(&toTarget);
+
+    moho::math::Vector3f tangentDirection{};
+    MultQuadVec(&tangentDirection, &toTarget, circling.mFlipped ? &kQuatYawNeg90 : &kQuatYawPos90);
+
+    moho::math::Vector3f steerOffset{
+      (tangentDirection.x * air.MinAirspeed) + position.x - centerX,
+      (tangentDirection.y * air.MinAirspeed) + position.y - position.y,
+      (tangentDirection.z * air.MinAirspeed) + position.z - centerZ
+    };
+    (void)VecSetLength(&steerOffset, radius);
+
+    const float aimX = steerOffset.x + centerX;
+    const float aimZ = steerOffset.z + centerZ;
+    const float elevation = elevationAt(fa::RoundToInt(aimX), fa::RoundToInt(aimZ));
+
+    velocity.z = aimZ - position.z;
+    velocity.x = aimX - position.x;
+    velocity.y = (blueprint.Physics.AttackElevation + circling.mElevationOffset + elevation) - position.y;
+
+    const float desiredLength =
+      std::sqrt((velocity.z * velocity.z) + (velocity.y * velocity.y) + (velocity.x * velocity.x));
+    const float desiredSpeed = (air.MaxAirspeed > desiredLength) ? desiredLength : air.MaxAirspeed;
+    (void)VecSetLength(&velocity, desiredSpeed);
+
+    HoverAxes(blueprint, body, previousVelocity, gravity, curElevation, toTarget, axes);
+  }
+
   /// What moves an aircraft's body for one step.
   struct SControl
   {

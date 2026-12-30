@@ -247,6 +247,8 @@ namespace unit_tick_world
     air.KRoll = 5.0f;
     air.KRollDamping = 2.5f;
     air.AutoLandTime = 1.0f;
+    air.MinAirspeed = 3.0f;
+    air.CirclingTurnMult = 1.5f;
   }
 
   /// The first unit of `world` in the air on its way to `goal` along x, with what an aircraft's step reads. It is
@@ -292,10 +294,23 @@ namespace unit_tick_world
     }
     ~Flight()
     {
+      unit.FocusEntityRef.Set(nullptr);
       unit.BluePrint = ground;
       unit.mPhysBody = nullptr;
       unit.ArmyRef = nullptr;
       world.sim->mPhysConstants = nullptr;
+    }
+
+    /// It circles the second unit, which it works on, as it did when it last drew at random.
+    void Circle(
+      const moho::EUnitState work = moho::UNITSTATE_Building
+    )
+    {
+      unit.mUnitVarDat.mUnitStates |= std::uint64_t{1} << work;
+      unit.FocusEntityRef.Set(world.second->unit.get());
+      motion.mCirclingElevationOffset = 0.75f;
+      motion.mCirclingRadiusRatio = 0.6f;
+      motion.mCombatStateTimeoutTick = 1000u;
     }
 
     /// Takes over the transform its tick handed over, as the sim does after all turns.
@@ -314,6 +329,31 @@ namespace unit_tick_world
     moho::SPhysBody body;
     moho::CArmyImpl army;
   };
+
+  /// The blueprint of a unit that hovers.
+  inline void SetUpHoverBlueprint(
+    moho::RUnitBlueprint& blueprint
+  )
+  {
+    SetUpGroundBlueprint(blueprint);
+    blueprint.Physics.MotionType = moho::RULEUMT_Hover;
+    blueprint.Physics.TurnFacingRate = 60.0f;
+    blueprint.Physics.BankingSlope = 1.0f;
+    blueprint.Physics.WobbleFactor = 0.02f;
+    blueprint.Physics.WobbleSpeed = 0.01f;
+  }
+
+  /// Has `ground` sway, half a unit above the surface.
+  inline void Sway(
+    GroundUnit& ground
+  )
+  {
+    ground.unit->mUnitVarDat.mAttributes.spawnElevationOffset = 0.5f;
+    ground.motion.mBodyTiltOffset = Vector3f{0.05f, 0.0f, -0.02f};
+    ground.motion.mWobbleOffset = Vector3f{0.01f, 0.0f, 0.005f};
+    ground.motion.mWobbleVelocity = Vector3f{-0.001f, 0.0f, 0.002f};
+    ground.motion.mWobbleTarget = Vector3f{0.015f, 0.0f, -0.01f};
+  }
 
   /// `object`'s bytes, to see that nothing wrote into it.
   template <class T>

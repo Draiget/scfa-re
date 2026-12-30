@@ -119,18 +119,6 @@ namespace moho
     constexpr EUnitMotionState kUnitMotionStateBallistic = static_cast<EUnitMotionState>(2);
     constexpr EUnitMotionState kUnitMotionStateCrashed = static_cast<EUnitMotionState>(3);
     constexpr EUnitMotionHorzEvent kUnitMotionHorzEventStopped = static_cast<EUnitMotionHorzEvent>(3);
-    // Hover body-tilt low-pass: 80% of the previous lean is kept and 20% of the
-    // new target blended in each tick, with the acceleration lane read ten ticks
-    // ahead.
-    constexpr float kHoverTiltRetain = 0.80000001f;
-    constexpr float kHoverTiltBlend = 0.2f;
-    constexpr float kHoverTiltLeadTicks = 10.0f;
-    // The wobble target is re-rolled once every five ticks.
-    constexpr std::uint32_t kHoverWobbleReRollPeriodTicks = 5u;
-    // Per-tick wobble acceleration is capped at a tenth of the wobble speed.
-    constexpr float kHoverWobbleAccelFraction = 0.1f;
-    // Wobble offset damping per tick.
-    constexpr float kHoverWobbleRetain = 0.98000002f;
 
     /**
      * Uniform sample in `[lower, upper)` drawn straight from the simulation's Mersenne twister, as CalcMoveHover
@@ -1575,49 +1563,26 @@ namespace moho
     const bool moveSucceeded = mUnit->IsDead() ? false : CalcMoveCommon(transform, outMoveDistance);
 
     const RUnitBlueprintPhysics& physics = mUnit->GetBlueprint()->Physics;
+#if SCFA_ARCH_64BIT                                   // sim_UnitTicksAheadHover
+    gUnitsMoved += sim_UnitTicksAheadHover ? 1u : 0u; // one that stands sways, too
+#endif
 
     if (moveSucceeded || mProcessSurfaceCollision) {
       FindIntersectingRaisedPlatform();
     }
 
-    // Lean into acceleration. The lean is a low-pass of the current
-    // acceleration lane scaled by how much bank the blueprint asks for per unit
-    // of thrust; the y lane is deliberately driven to zero, so a hovering hull
-    // pitches and rolls but never bobs from this term.
-    const float bankPerAcceleration = physics.BankingSlope / physics.MaxAcceleration;
-    const moho::math::Vector3f bankTarget{
-      mAcceleration.x * kHoverTiltLeadTicks * bankPerAcceleration,
-      bankPerAcceleration * 0.0f,
-      mAcceleration.z * kHoverTiltLeadTicks * bankPerAcceleration
-    };
-    mBodyTiltOffset.x = (mBodyTiltOffset.x * kHoverTiltRetain) + (bankTarget.x * kHoverTiltBlend);
-    mBodyTiltOffset.y = (mBodyTiltOffset.y * kHoverTiltRetain) + (bankTarget.y * kHoverTiltBlend);
-    mBodyTiltOffset.z = (mBodyTiltOffset.z * kHoverTiltRetain) + (bankTarget.z * kHoverTiltBlend);
+    surface_motion::LeanIntoAcceleration(physics, mAcceleration, mBodyTiltOffset);
 
     // Re-roll the wobble target every fifth tick, in the horizontal plane only.
     Sim* const sim = mUnit->SimulationRef;
-    if ((sim->mCurTick % kHoverWobbleReRollPeriodTicks) == 0u) {
+    if ((sim->mCurTick % surface_motion::kHoverWobbleReRollPeriodTicks) == 0u) {
       CMersenneTwister& twister = sim->mRngState->twister;
       const float wobbleAmplitude = physics.WobbleFactor;
       mWobbleTarget.x = RandomInRange(twister, platform::Minus(wobbleAmplitude), wobbleAmplitude);
       mWobbleTarget.z = RandomInRange(twister, platform::Minus(wobbleAmplitude), wobbleAmplitude);
     }
 
-    // Chase the target: accelerate toward it (capped per tick), cap the
-    // resulting velocity, then integrate with a little damping.
-    moho::math::Vector3f wobbleAccel{
-      mWobbleTarget.x - mWobbleOffset.x, mWobbleTarget.y - mWobbleOffset.y, mWobbleTarget.z - mWobbleOffset.z
-    };
-    (void)VecLimitLengthTo(&wobbleAccel, physics.WobbleSpeed * kHoverWobbleAccelFraction);
-
-    mWobbleVelocity.x += wobbleAccel.x;
-    mWobbleVelocity.y += wobbleAccel.y;
-    mWobbleVelocity.z += wobbleAccel.z;
-    (void)VecLimitLengthTo(&mWobbleVelocity, physics.WobbleSpeed);
-
-    mWobbleOffset.x = (mWobbleOffset.x * kHoverWobbleRetain) + mWobbleVelocity.x;
-    mWobbleOffset.y = (mWobbleOffset.y * kHoverWobbleRetain) + mWobbleVelocity.y;
-    mWobbleOffset.z = (mWobbleOffset.z * kHoverWobbleRetain) + mWobbleVelocity.z;
+    surface_motion::WobbleToward(physics, mWobbleTarget, mWobbleOffset, mWobbleVelocity);
 
     // A teleporting hull keeps whatever height the teleport gave it unless a
     // surface collision still has to be resolved.
@@ -2031,7 +1996,10 @@ namespace moho
   void CUnitMotion::ProcessSurfaceCollisionFromLastMove()
   {
 #if SCFA_ARCH_64BIT // sim_UnitTicksAhead
-    gUnitsMoved += (mUnit->mVarDat.mLayerMask & (LAYER_Land | LAYER_Seabed)) != 0 ? 1u : 0u;
+    gUnitsMoved += (mUnit->mVarDat.mLayerMask & (LAYER_Land | LAYER_Seabed)) != 0 &&
+        mUnit->GetBlueprint()->Physics.MotionType != RULEUMT_Hover
+      ? 1u
+      : 0u;
 #endif
     // Clear the previous raised-platform candidate lane: unlink every weak node
     // from its owner chain, release escaped heap storage, and rebind to inline
@@ -2380,24 +2348,9 @@ namespace moho
       const CPathPoint* const waypoint = mNextWaypoint;
       transform.pos_ = waypoint->mPosition;
       if (physics.MotionType == RULEUMT_Hover) {
-        moho::math::Vector3f steeringTarget = desiredTarget;
-        if (IsVector3fBinaryZero(steeringTarget)) {
-          steeringTarget = moho::math::Vector3f{
-            waypoint->mPosition.x + waypoint->mDirection.x,
-            waypoint->mPosition.y + waypoint->mDirection.y,
-            waypoint->mPosition.z + waypoint->mDirection.z,
-          };
-        }
-        // A hovering unit on a waypoint always turns toward the steering target
-        // at its facing rate. Unlike the waypoint-less branch there is no
-        // "already aligned" early-out, so a fraction-of-a-degree correction
-        // still lands on the first tick.
-        const SteeringParams params = BuildSteeringParamsFromTransform(unit, transform, steeringTarget);
-        moho::math::Vector2f direction{};
-        (void)RotateDirectionTowardTargetLimited(
-          &direction, params.mTurnFacingRate, params.mForwardXZ.x, params.mForwardXZ.y, params.mDeltaX, params.mDeltaZ
+        surface_motion::TurnOnWaypoint(
+          physics, std::as_const(*unit).GetAttributes().turnMult, transform, *waypoint, desiredTarget
         );
-        (void)BuildHeadingQuaternionFromDirection2D(&direction, &transform.orient_);
       } else {
         transform.orient_ = COORDS_Orient(waypoint->mDirection);
       }
@@ -2570,50 +2523,26 @@ namespace moho
       }
     }
 
-    moho::math::Vector3f toTarget{targetX - position.x, 0.0f, targetZ - position.z};
-    if (
-      ((targetZ - position.z) * (targetZ - position.z)) + ((targetX - position.x) * (targetX - position.x)) < 0.000001f
-    ) {
-      toTarget = moho::math::Vector3f{1.0f, 0.0f, 0.0f};
-    }
-    moho::math::Vector3f::Normalize(&toTarget);
-
-    moho::math::Vector3f tangentDirection{};
-    MultQuadVec(&tangentDirection, &toTarget, mCirclingDirFlipped ? &kQuatYawNeg90 : &kQuatYawPos90);
-
-    moho::math::Vector3f steerOffset{
-      (tangentDirection.x * air.MinAirspeed) + position.x - targetX,
-      (tangentDirection.y * air.MinAirspeed) + position.y - position.y,
-      (tangentDirection.z * air.MinAirspeed) + position.z - targetZ
-    };
-    (void)VecSetLength(&steerOffset, steerRadius);
-
-    const float aimX = steerOffset.x + targetX;
-    const float aimZ = steerOffset.z + targetZ;
-
-    // The dry-flight path calls the map's water-clamped integer sampler.
-    const std::int32_t sampleX = fa::RoundToInt(aimX);
-    const std::int32_t sampleZ = fa::RoundToInt(aimZ);
-    float terrainElevation;
-    if (air.FlyInWater) {
-      STIMap* const mapData = sim->mMapData;
-      terrainElevation = static_cast<float>(mapData->GetHeightField()->GetHeightAt(sampleX, sampleZ)) * 0.0078125f;
-    } else {
-      terrainElevation = sim->mMapData->GetElevation(sampleX, sampleZ);
-    }
-
-    outDesiredVelocity.z = aimZ - position.z;
-    outDesiredVelocity.x = aimX - position.x;
-    outDesiredVelocity.y = (physics.AttackElevation + mCirclingElevationOffset + terrainElevation) - position.y;
-
-    const float desiredLength = std::sqrt(
-      (outDesiredVelocity.z * outDesiredVelocity.z) + (outDesiredVelocity.y * outDesiredVelocity.y) +
-      (outDesiredVelocity.x * outDesiredVelocity.x)
+    air_motion::CirclingAxes(
+      *blueprint,
+      body,
+      mPreviousVelocity,
+      sim->mPhysConstants->mGravity,
+      mCurElevation,
+      position,
+      targetX,
+      targetZ,
+      steerRadius,
+      {mCirclingElevationOffset, mCirclingRadiusRatio, mCirclingDirFlipped},
+      [&](const std::int32_t x, const std::int32_t z) {
+      // The dry-flight path calls the map's water-clamped integer sampler.
+      const STIMap& map = *sim->mMapData;
+      return air.FlyInWater != 0u ? static_cast<float>(map.mHeightField->GetHeightAt(x, z)) * 0.0078125f
+                                  : map.GetElevation(x, z);
+    },
+      outAxes,
+      outDesiredVelocity
     );
-    const float desiredSpeed = (air.MaxAirspeed > desiredLength) ? desiredLength : air.MaxAirspeed;
-    (void)VecSetLength(&outDesiredVelocity, desiredSpeed);
-
-    CalcHoverOrientation(body, toTarget, outAxes);
   }
 
   /**
@@ -3940,13 +3869,8 @@ namespace moho
       snapped.pos_.y += std::as_const(*unit).GetAttributes().spawnElevationOffset;
       CUnitMotion* const unitMotion = unit->UnitMotion;
       if (unitMotion != nullptr) {
-        // The tilt offset is added to the normal first and the wobble offset to
-        // that sum -- `(tilt + n) + wobble`. Summing the two offsets first
-        // rounds differently and drifts a hovering unit's orientation by an ULP
-        // (replay 26935800 beat 500, ual0105).
-        surfaceNormal.x = (unitMotion->mBodyTiltOffset.x + surfaceNormal.x) + unitMotion->mWobbleOffset.x;
-        surfaceNormal.y = (unitMotion->mBodyTiltOffset.y + surfaceNormal.y) + unitMotion->mWobbleOffset.y;
-        surfaceNormal.z = (unitMotion->mBodyTiltOffset.z + surfaceNormal.z) + unitMotion->mWobbleOffset.z;
+        surfaceNormal =
+          surface_motion::SwayingNormal(surfaceNormal, unitMotion->mBodyTiltOffset, unitMotion->mWobbleOffset);
       }
     }
 

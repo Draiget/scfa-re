@@ -1,9 +1,9 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
-// Ticks of ground units and aircraft computed on the workers before the units' turns (sim_UnitTicksAhead,
-// src/moho/unit/UnitTickAhead.h): a tick written back in its turn leaves what the ordinary one leaves, and one that
-// read something changed since is dropped. Each such change is also made with its note left out, as if someone forgot
-// it: the check mode has to see it.
+// Ticks of ground units, hovering units and aircraft computed on the workers before the units' turns
+// (sim_UnitTicksAhead, src/moho/unit/UnitTickAhead.h): a tick written back in its turn leaves what the ordinary one
+// leaves, and one that read something changed since is dropped. Each such change is also made with its note left out,
+// as if someone forgot it: the check mode has to see it.
 
 #include "scfa/core/reflection/Reflection.h"
 
@@ -1077,6 +1077,7 @@ TEST_F(
     const char* mName;
     bool mHidden; // changed behind the back of what is compared, as if someone forgot to say so
     std::function<void(Flight&)> mChange;
+    std::uint64_t mDropped = 1u;
   } cases[] = {
     {"nothing", false, {}},
     {"a speed from outside",
@@ -1110,6 +1111,22 @@ TEST_F(
     attacker.mDesiredTarget.targetType = moho::EAiTargetType::AITARGET_Ground;
     f.unit.AiAttacker = &attacker;
   }},
+    {"the place of what it works on",
+     false,
+     [](Flight& f) {
+    f.world.second->unit->mVarDat.mCurTransform.pos_.z += 1.0f;
+  },
+     2u}, // the tick of the other unit, too
+    {"what it works on",
+     false,
+     [](Flight& f) {
+    f.unit.FocusEntityRef.Set(nullptr);
+  }},
+    {"how it circles",
+     false,
+     [](Flight& f) {
+    f.motion.mCirclingRadiusRatio = 0.7f;
+  }},
     {"ground far ahead",
      false,
      [](Flight& f) {
@@ -1126,7 +1143,8 @@ TEST_F(
   for (const auto& change : cases) {
     SCOPED_TRACE(change.mName);
     World world(mBlueprint, kApart);
-    Flight flight(world);
+    Flight flight(world, false);
+    flight.Circle();
     (void)Stage(world);
     const std::uint64_t dropped = counts.mOutOfDate;
     const std::uint64_t stale = counts.mStale;
@@ -1136,9 +1154,94 @@ TEST_F(
       }
     });
     EXPECT_EQ(ahead, !change.mChange);
-    EXPECT_EQ(counts.mOutOfDate, dropped + (change.mChange ? 1u : 0u)) << "the tick was computed ahead at all";
+    EXPECT_EQ(counts.mOutOfDate, dropped + (change.mChange ? change.mDropped : 0u))
+      << "the tick was computed ahead at all";
     EXPECT_EQ(counts.mStale, stale + (change.mHidden ? 1u : 0u)) << "what the check says";
     flight.unit.AiAttacker = nullptr;
+  }
+}
+
+TEST_F(
+  UnitTicksAhead,
+  AHoveringUnitsTickWrittenBackIsTheOrdinaryOne
+)
+{
+  const auto& counts = moho::UNIT_TicksAheadCounts();
+  SetUpHoverBlueprint(mBlueprint);
+  for (const bool check : {false, true}) {
+    for (const bool drives : {false, true}) {
+      SCOPED_TRACE(::testing::Message() << "check " << check << ", drives " << drives);
+      moho::sim_UnitTicksAheadCheck = check;
+      World whole(mBlueprint);
+      World ahead(mBlueprint);
+      for (World* const world : {&whole, &ahead}) {
+        Sway(*world->first);
+        if (drives) {
+          world->first->Drive(0.35f);
+        }
+      }
+      const std::uint64_t hovers = counts.mHovers;
+      const std::uint64_t stale = counts.mStale;
+      for (int tick = 0; tick < 12; ++tick) {
+        SCOPED_TRACE(tick);
+        ++whole.sim->mCurTick;
+        (void)whole.first->unit->TaskTick();
+        (void)whole.second->unit->TaskTick();
+        moho::POSE_FinishStage();
+        const std::uint64_t before = counts.mHovers;
+        (void)Stage(ahead);
+        if (ahead.sim->mCurTick % 5u == 0u) {
+          EXPECT_EQ(counts.mHovers, before) << "a tick that draws random numbers";
+        }
+        const moho::CUnitMotion& a = whole.first->motion;
+        const moho::CUnitMotion& b = ahead.first->motion;
+        EXPECT_EQ(BytesOf(a.mBodyTiltOffset), BytesOf(b.mBodyTiltOffset));
+        EXPECT_EQ(BytesOf(a.mWobbleOffset), BytesOf(b.mWobbleOffset));
+        EXPECT_EQ(BytesOf(a.mWobbleVelocity), BytesOf(b.mWobbleVelocity));
+        EXPECT_EQ(BytesOf(a.mWobbleTarget), BytesOf(b.mWobbleTarget));
+        EXPECT_EQ(BytesOf(a.mVelocity), BytesOf(b.mVelocity));
+        EXPECT_EQ(BytesOf(whole.first->unit->mPendingTransform), BytesOf(ahead.first->unit->mPendingTransform));
+        EXPECT_EQ(BytesOf(whole.random.twister), BytesOf(ahead.random.twister));
+      }
+      EXPECT_GE(counts.mHovers, hovers + 6u) << "too few were written back to mean anything";
+      EXPECT_EQ(counts.mStale, stale);
+    }
+  }
+}
+
+TEST_F(
+  UnitTicksAhead,
+  AHoveringUnitWhoseSwayChangedSinceTicksAsBefore
+)
+{
+  const std::function<void(GroundUnit&)> changes[] = {
+    {},
+    [](GroundUnit& g) {
+    g.motion.mBodyTiltOffset.x += 0.01f; // a weapon's recoil
+  },
+    [](GroundUnit& g) {
+    g.motion.mWobbleTarget.z += 0.01f;
+  },
+    [](GroundUnit& g) {
+    g.unit->mUnitVarDat.mAttributes.spawnElevationOffset = 1.0f;
+  },
+  };
+  const auto& counts = moho::UNIT_TicksAheadCounts();
+  SetUpHoverBlueprint(mBlueprint);
+  for (const auto& change : changes) {
+    World world(mBlueprint, kApart);
+    Sway(*world.first);
+    (void)Stage(world);
+    const std::uint64_t dropped = counts.mOutOfDate;
+    const std::uint64_t stale = counts.mStale;
+    const bool ahead = Stage(world, [&] {
+      if (change) {
+        change(*world.first);
+      }
+    });
+    EXPECT_EQ(ahead, !change);
+    EXPECT_EQ(counts.mOutOfDate, dropped + (change ? 1u : 0u)) << "the tick was computed ahead at all";
+    EXPECT_EQ(counts.mStale, stale);
   }
 }
 
@@ -1155,6 +1258,25 @@ TEST_F(
   moho::sim_UnitTicksAheadAir = true;
   (void)Stage(world);
   EXPECT_TRUE(Stage(world));
+}
+
+TEST_F(
+  UnitTicksAhead,
+  WithTheirSwitchOffHoveringUnitsTickAsBefore
+)
+{
+  const auto& counts = moho::UNIT_TicksAheadCounts();
+  SetUpHoverBlueprint(mBlueprint);
+  for (const bool on : {true, false}) {
+    moho::sim_UnitTicksAheadHover = on;
+    World world(mBlueprint, kApart);
+    Sway(*world.first);
+    (void)Stage(world);
+    const std::uint64_t hovers = counts.mHovers;
+    (void)Stage(world);
+    EXPECT_EQ(counts.mHovers > hovers, on);
+  }
+  moho::sim_UnitTicksAheadHover = true;
 }
 
 TEST_F(

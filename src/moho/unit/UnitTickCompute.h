@@ -14,11 +14,13 @@
 #include "moho/resource/blueprints/RUnitBlueprint.h"
 #include "moho/sim/GroundView.h"
 #include "moho/sim/SPhysBody.h"
+#include "moho/unit/AirMotionMath.h"
 #include "moho/unit/EUnitMotionEnums.h"
+#include "moho/unit/SurfaceMotionMath.h"
 
 /**
- * Added in our engine implementation (sim_UnitTicksAhead, 64-bit): the tick of a ground unit, or of an aircraft in
- * the air (sim_UnitTicksAheadAir), split in three.
+ * Added in our engine implementation (sim_UnitTicksAhead, 64-bit): the tick of a ground unit, a hovering one
+ * (sim_UnitTicksAheadHover) or an aircraft in the air (sim_UnitTicksAheadAir), split in three.
  *
  * Capture (`UnitTickCapture.cpp`) copies what the tick reads into `SUnitTickInput`: values, and const pointers to
  * plain data that doesn't change while the units tick. Compute (`UnitTickCompute.cpp`) works the whole tick out from
@@ -70,6 +72,7 @@ namespace moho
     Circling,
     VertEvent,
     FuelEmpty,
+    Wobble,
     Count
   };
 
@@ -169,6 +172,18 @@ namespace moho
     EUnitMotionVertEvent mVertEvent;
     bool mAlwaysUseTopSpeed;
     bool mTargetChaser;
+    bool mHasFocus;
+    float mFocusX; // where the thing it works on is
+    float mFocusZ;
+    air_motion::SCircling mCircling;
+  };
+
+  /// What a hovering unit's step reads besides what every unit's tick does.
+  struct SUnitHoverInput
+  {
+    surface_motion::SHoverSway mSway;
+    moho::math::Vector3f mWobbleTarget;
+    float mElevation; // above the surface
   };
 
   struct SUnitTickInput
@@ -247,6 +262,8 @@ namespace moho
 
     bool mFlies;
     SUnitFlightInput mFlight; // set for an aircraft
+    bool mHovers;
+    SUnitHoverInput mHover; // set for a hovering unit
   };
 
   /// A push the unit gives another one.
@@ -312,7 +329,8 @@ namespace moho
     moho::math::Vector3f mTried; // where the step led, also when the ground there turned it back
     bool mMoves;                 // hands `mPending` over as the next transform
     VTransform mPending;
-    SUnitFlightRecord mFlight; // set for an aircraft
+    SUnitFlightRecord mFlight;        // set for an aircraft
+    surface_motion::SHoverSway mSway; // set for a hovering unit
     // Here the unit's animation runs, from the transform just handed over.
     bool mHealthChanges;
     float mHealth;

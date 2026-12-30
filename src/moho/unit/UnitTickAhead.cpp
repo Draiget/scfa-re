@@ -67,6 +67,12 @@ namespace moho
     "With sim_UnitTicksAhead: also the ticks of aircraft in the air that have no target (same results).",
     &sim_UnitTicksAheadAir
   );
+  bool sim_UnitTicksAheadHover = true;
+  TConVar<bool> gTConVar_sim_UnitTicksAheadHover(
+    "sim_UnitTicksAheadHover",
+    "With sim_UnitTicksAhead: also the ticks of hovering units, in four of five steps (same results).",
+    &sim_UnitTicksAheadHover
+  );
   bool sim_UnitTicksAheadCheck = false;
   TConVar<bool> gTConVar_sim_UnitTicksAheadCheck(
     "sim_UnitTicksAheadCheck",
@@ -77,7 +83,8 @@ namespace moho
   int sim_UnitTicksAheadMin = 384; // from this many on whole steps got shorter; with 192 to 256 they gained nothing
   TConVar<int> gTConVar_sim_UnitTicksAheadMin(
     "sim_UnitTicksAheadMin",
-    "With sim_UnitTicksAhead: with fewer moving ground units and aircraft than this all tick as before, as handing "
+    "With sim_UnitTicksAhead: with fewer moving ground units, hovering units and aircraft than this all tick as "
+    "before, as handing "
     "them to the workers costs more than it saves.",
     &sim_UnitTicksAheadMin
   );
@@ -233,10 +240,16 @@ namespace moho
       std::uint32_t mCombatState;
       std::uint32_t mCombatStateTimeoutTick;
       std::uint32_t mSustainedTurnTicks;
+      const Entity* mFocus;
+      std::uint32_t mFocusX;
+      std::uint32_t mFocusZ;
+      std::uint32_t mCirclingElevation;
+      std::uint32_t mCirclingRadius;
+      std::uint8_t mCirclingFlipped;
       std::uint8_t mAlwaysUseTopSpeed;
       std::uint8_t mHasDoneCallback;
       std::uint8_t mHasTarget;
-      std::uint8_t mUnused[5];
+      std::uint8_t mUnused[4];
     };
     static_assert(std::has_unique_object_representations_v<SFlightValues>);
 
@@ -268,10 +281,39 @@ namespace moho
       v.mCombatState = static_cast<std::uint32_t>(motion.mCombatState);
       v.mCombatStateTimeoutTick = motion.mCombatStateTimeoutTick;
       v.mSustainedTurnTicks = static_cast<std::uint32_t>(motion.mSustainedTurnTicks);
+      const Entity* const focus = unit.GetFocusEntity();
+      v.mFocus = focus;
+      v.mFocusX = focus != nullptr ? Bits(focus->mVarDat.mCurTransform.pos_.x) : 0u;
+      v.mFocusZ = focus != nullptr ? Bits(focus->mVarDat.mCurTransform.pos_.z) : 0u;
+      v.mCirclingElevation = Bits(motion.mCirclingElevationOffset);
+      v.mCirclingRadius = Bits(motion.mCirclingRadiusRatio);
+      v.mCirclingFlipped = motion.mCirclingDirFlipped ? 1u : 0u;
       v.mAlwaysUseTopSpeed = motion.mAlwaysUseTopSpeed ? 1u : 0u;
       v.mHasDoneCallback = motion.mHasDoneCallback ? 1u : 0u;
       v.mHasTarget = UNIT_FliesAtTarget(unit) ? 1u : 0u;
       std::memset(v.mUnused, 0, sizeof(v.mUnused));
+    }
+
+    /// The same of what only a hovering unit's tick reads.
+    struct SHoverValues
+    {
+      std::array<Bits3, 3> mSway;
+      Bits3 mWobbleTarget;
+      std::uint32_t mElevation;
+      std::uint32_t mUnused;
+    };
+    static_assert(std::has_unique_object_representations_v<SHoverValues> && sizeof(SHoverValues) % 8u == 0u);
+
+    void ReadHover(
+      const Unit& unit,
+      SHoverValues& v
+    ) noexcept
+    {
+      const CUnitMotion& motion = *unit.UnitMotion;
+      v.mSway = {Words<3>(motion.mBodyTiltOffset), Words<3>(motion.mWobbleOffset), Words<3>(motion.mWobbleVelocity)};
+      v.mWobbleTarget = Words<3>(motion.mWobbleTarget);
+      v.mElevation = Bits(unit.mUnitVarDat.mAttributes.spawnElevationOffset);
+      v.mUnused = 0u;
     }
 
     void ReadTail(
@@ -435,6 +477,7 @@ namespace moho
       fBanks = 1u << 18,
       fNotes = 1u << 19,
       fFlight = 1u << 20, // an aircraft: SFlight follows the record
+      fHover = 1u << 21,  // a hovering unit: SHover follows the record
     };
 
     /// What only the tick of an aircraft has.
@@ -444,8 +487,16 @@ namespace moho
       SUnitFlightRecord mRecord;
     };
 
-    /// A tick that waits for its turn; an aircraft's flight, its pushes, new contacts and the keys of what it read
-    /// follow behind it.
+    /// What only the tick of a hovering unit has.
+    struct SHover
+    {
+      SHoverValues mValues;
+      surface_motion::SHoverSway mSway;
+      std::uint32_t mUnused;
+    };
+
+    /// A tick that waits for its turn; an aircraft's flight or a hovering unit's sway, its pushes, new contacts and the
+    /// keys of what it read follow behind it.
     struct SPrepared
     {
       std::uint32_t mFlags;
@@ -478,6 +529,7 @@ namespace moho
     };
     static_assert(SUnitTickReads::kMax + 2u <= std::numeric_limits<std::uint8_t>::max());
     static_assert(sizeof(SPrepared) % alignof(SFlight) == 0u && sizeof(SFlight) % alignof(void*) == 0u);
+    static_assert(sizeof(SHover) % alignof(void*) == 0u && sizeof(SHover) <= sizeof(SFlight));
 
     [[nodiscard]] const SFlight& FlightOf(
       const SPrepared& p
@@ -486,12 +538,24 @@ namespace moho
       return *reinterpret_cast<const SFlight*>(&p + 1);
     }
 
+    [[nodiscard]] const SHover& HoverOf(
+      const SPrepared& p
+    ) noexcept
+    {
+      return *reinterpret_cast<const SHover*>(&p + 1);
+    }
+
     [[nodiscard]] const SUnitTickPush* PushesOf(
       const SPrepared& p
     ) noexcept
     {
       const auto* const behind = reinterpret_cast<const std::byte*>(&p + 1);
-      return reinterpret_cast<const SUnitTickPush*>(behind + ((p.mFlags & fFlight) != 0u ? sizeof(SFlight) : 0u));
+      return reinterpret_cast<const SUnitTickPush*>(
+        behind +
+        ((p.mFlags & fFlight) != 0u    ? sizeof(SFlight)
+           : (p.mFlags & fHover) != 0u ? sizeof(SHover)
+                                       : 0u)
+      );
     }
 
     constexpr std::size_t kLargest = sizeof(SPrepared) + sizeof(SFlight) +
@@ -728,11 +792,15 @@ namespace moho
       p.mBanked = out.mBanked;
       p.mScroll = out.mScroll;
 
-      p.mFlags = in.mFlies ? fFlight : 0u;
+      p.mFlags = in.mFlies ? fFlight : in.mHovers ? fHover : 0u;
       if (in.mFlies) {
         auto* const flight = new (static_cast<void*>(prepared + 1)) SFlight;
         ReadFlight(unit, flight->mValues);
         flight->mRecord = out.mFlight;
+      } else if (in.mHovers) {
+        auto* const hover = new (static_cast<void*>(prepared + 1)) SHover;
+        ReadHover(unit, hover->mValues);
+        hover->mSway = out.mSway;
       }
       auto* const pushes = const_cast<SUnitTickPush*>(PushesOf(p));
       p.mPushes = static_cast<std::uint8_t>(out.mPushCount);
@@ -936,6 +1004,13 @@ namespace moho
           return false;
         }
       }
+      if ((p.mFlags & fHover) != 0u) {
+        SHoverValues hover;
+        ReadHover(unit, hover);
+        if (!Same(hover, HoverOf(p).mValues)) {
+          return false;
+        }
+      }
       SStageValues stage;
       ReadStage(*unit.SimulationRef, stage);
       return Same(own, p.mOwn) && Same(stage, sAhead.mStage);
@@ -1046,6 +1121,12 @@ namespace moho
       }
       if ((flags & fFlight) != 0u) {
         CommitFlight(unit, FlightOf(p).mRecord);
+      }
+      if ((flags & fHover) != 0u) {
+        const surface_motion::SHoverSway& sway = HoverOf(p).mSway;
+        motion.mBodyTiltOffset = sway.mTilt;
+        motion.mWobbleOffset = sway.mWobbleOffset;
+        motion.mWobbleVelocity = sway.mWobbleVelocity;
       }
       if ((flags & fDrops) != 0u) {
         motion.mFollowingWaypoint = nullptr;
@@ -1228,7 +1309,7 @@ namespace moho
       const auto& [
         body, previousVelocity, velocity, states, targetElevation, ownElevation, fuelRatio, fuelUseTime, lookAheadMult,
         combatState, combatStateTimeoutTick, sustainedTurnTicks, curElevation, newElevation, force, torque, vertEvent,
-        alwaysUseTopSpeed, targetChaser
+        alwaysUseTopSpeed, targetChaser, hasFocus, focusX, focusZ, circling
       ] = flight;
       // clang-format on
       list.Add("physics body", EGuard::Own, body);
@@ -1250,6 +1331,12 @@ namespace moho
       list.Add("vertical event", EGuard::Own, vertEvent);
       list.Add("always at top speed", EGuard::Own, alwaysUseTopSpeed);
       list.Add("chases targets", EGuard::Fixed, targetChaser);
+      list.Add("focus", EGuard::Own, hasFocus);
+      list.Add("focus place", EGuard::Own, focusX);
+      list.Add("focus place", EGuard::Own, focusZ);
+      list.Add("circling height", EGuard::Own, circling.mElevationOffset);
+      list.Add("circling radius", EGuard::Own, circling.mRadiusRatio);
+      list.Add("circling side", EGuard::Own, circling.mFlipped);
     }
 
     void ListInput(
@@ -1265,7 +1352,8 @@ namespace moho
         economyEventsEmpty, hasScroller, scroller, scroll, formation, motion, targetPosition, formationVec, hasWaypoint,
         waypoint, navigatorIdle, hasSlavedTarget, slavedWeaponKnown, slavedArcRange, slavedTargetPosition, gathers,
         clearsContacts, contactCount, contacts, consumes, hasRequest, produces, naturalProducer, requested, granted,
-        productionPerSecond, hasStorage, bankedScale, spent, produced, flies, flight
+        productionPerSecond, hasStorage, bankedScale, spent, produced, flies, flight,
+        hovers, hover
       ] = in;
       const auto& [
         heightField, terrainTypes, terrainTypeWidth, blockingTypes, terrainOccupation, waterOccupation, playableRect,
@@ -1358,6 +1446,13 @@ namespace moho
       if (flies) {
         ListFlight(flight, list);
       }
+      list.Add("hovers", EGuard::Fixed, hovers);
+      if (hovers) {
+        const auto& [sway, wobbleTarget, elevation] = hover;
+        list.Add("sway", EGuard::Own, sway);
+        list.Add("wobble target", EGuard::Own, wobbleTarget);
+        list.Add("height it hovers at", EGuard::Own, elevation);
+      }
     }
 
     [[nodiscard]] const char* InputDifference(
@@ -1394,9 +1489,13 @@ namespace moho
     [[nodiscard]] const char* RecordDifference(
       const SUnitTickRecord& a,
       const SUnitTickRecord& b,
-      const bool flies
+      const bool flies,
+      const bool hovers
     ) noexcept
     {
+      if (hovers && !Same(a.mSway, b.mSway)) {
+        return "sway";
+      }
       if (flies && !SameFlight(a.mFlight, b.mFlight)) {
         return "flight result";
       }
@@ -1482,7 +1581,9 @@ namespace moho
         return UNIT_TickSerialName(computed);
       }
       if (
-        const char* const record = RecordDifference(then.mRecord, sNow.mRecord, then.mInput.mFlies); record != nullptr
+        const char* const record =
+          RecordDifference(then.mRecord, sNow.mRecord, then.mInput.mFlies, then.mInput.mHovers);
+        record != nullptr
       ) {
         return record;
       }
@@ -1606,13 +1707,14 @@ namespace moho
       tUnitTicksAhead = EUnitTicksAhead::Prepared;
     }
 
-    /// A unit that stands has a short tick, which hardly pays for the hand-over. An aircraft in the air never has.
+    /// A unit that stands has a short tick, which hardly pays for the hand-over. One that hovers or flies never has.
     [[nodiscard]] bool Moves(
       const Unit& unit
     ) noexcept
     {
       return unit.UnitMotion != nullptr &&
-        (moho::math::Vector3f::LengthSq(unit.UnitMotion->mVelocity) > 0.0f || unit.mVarDat.mLayerMask == LAYER_Air);
+        (moho::math::Vector3f::LengthSq(unit.UnitMotion->mVelocity) > 0.0f || unit.mVarDat.mLayerMask == LAYER_Air ||
+         unit.GetBlueprint()->Physics.MotionType == RULEUMT_Hover);
     }
 
     /// The place in the order of the unit whose turn it is, or `mCount`. It is the next one, unless units in front of
@@ -1732,6 +1834,7 @@ namespace moho
     }
     ++a.mCounts.mCommitted;
     a.mCounts.mFlights += (prepared->mFlags & fFlight) != 0u ? 1u : 0u;
+    a.mCounts.mHovers += (prepared->mFlags & fHover) != 0u ? 1u : 0u;
     if (a.mChecking) [[unlikely]] {
       CheckLeft(unit, *prepared, at, result);
       return true;
@@ -1753,10 +1856,11 @@ namespace moho
       static_cast<unsigned long long>(counts.mMostMovers)
     );
     scfa::Logf(
-      "sim_UnitTicksAhead: %llu ticks computed ahead, %llu of them aircraft, %llu out of date in their turn, %llu not "
-      "for this path, %llu of units no worker saw",
+      "sim_UnitTicksAhead: %llu ticks computed ahead, %llu of them aircraft and %llu hovering, %llu out of date in "
+      "their turn, %llu not for this path, %llu of units no worker saw",
       static_cast<unsigned long long>(counts.mCommitted),
       static_cast<unsigned long long>(counts.mFlights),
+      static_cast<unsigned long long>(counts.mHovers),
       static_cast<unsigned long long>(counts.mOutOfDate),
       static_cast<unsigned long long>(counts.mOrdinary),
       static_cast<unsigned long long>(counts.mUnknown)

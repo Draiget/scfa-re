@@ -10,7 +10,7 @@ The 32-bit build has the layout of the original game's objects, so it has none o
 
 <!-- Below: made by tools/docs/platforms.py from the marks in the code. Change a mark and run `render`, don't edit. -->
 
-91 switches, 34 of them named by a test.
+92 switches, 35 of them named by a test.
 
 | Switch | Files, with the number of branches | Tests |
 |---|---|---|
@@ -102,6 +102,7 @@ The 32-bit build has the layout of the original game's objects, so it has none o
 | `sim_UnitTicksAhead` | [`PoseJobs.cpp`](../../src/moho/animation/PoseJobs.cpp) 1, [`PoseJobs.h`](../../src/moho/animation/PoseJobs.h) 1, [`SimSetup.inl`](../../src/moho/sim/SimSetup.inl) 1, [`SimSharedField.h`](../../src/moho/sim/SimSharedField.h) 1, [`SimTick.cpp`](../../src/moho/sim/SimTick.cpp) 1, [`CUnitMotion.cpp`](../../src/moho/unit/CUnitMotion.cpp) 1, [`UnitTickAhead.cpp`](../../src/moho/unit/UnitTickAhead.cpp) 1, [`UnitTickAhead.h`](../../src/moho/unit/UnitTickAhead.h) 1, [`UnitTickStamps.h`](../../src/moho/unit/UnitTickStamps.h) 1 | [`UnitTicksAheadTests.cpp`](../../tests/sim/UnitTicksAheadTests.cpp) |
 | `sim_UnitTicksAheadAir` | [`CUnitMotion.cpp`](../../src/moho/unit/CUnitMotion.cpp) 1, [`UnitTickAhead.h`](../../src/moho/unit/UnitTickAhead.h) 1 | [`UnitTicksAheadTests.cpp`](../../tests/sim/UnitTicksAheadTests.cpp) |
 | `sim_UnitTicksAheadCheck` | [`UnitTickAhead.h`](../../src/moho/unit/UnitTickAhead.h) 1 | [`UnitTicksAheadTests.cpp`](../../tests/sim/UnitTicksAheadTests.cpp) |
+| `sim_UnitTicksAheadHover` | [`CUnitMotion.cpp`](../../src/moho/unit/CUnitMotion.cpp) 1, [`UnitTickAhead.h`](../../src/moho/unit/UnitTickAhead.h) 1 | [`UnitTicksAheadTests.cpp`](../../tests/sim/UnitTicksAheadTests.cpp) |
 | `sim_UnitTicksAheadMin` | [`UnitTickAhead.h`](../../src/moho/unit/UnitTickAhead.h) 1 | [`UnitTicksAheadTests.cpp`](../../tests/sim/UnitTicksAheadTests.cpp) |
 | `task_WalkAhead` | [`CTaskThread.cpp`](../../src/moho/task/CTaskThread.cpp) 3 | games only |
 | `task_WalkAheadNested` | [`LAiAttackerImpl.cpp`](../../src/moho/ai/LAiAttackerImpl.cpp) 1, [`CTaskThread.h`](../../src/moho/task/CTaskThread.h) 1, [`CFireWeaponTask.cpp`](../../src/moho/unit/tasks/CFireWeaponTask.cpp) 1 | [`TaskStageTests.cpp`](../../tests/sim/TaskStageTests.cpp) |

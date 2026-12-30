@@ -78,7 +78,7 @@ namespace moho
     }
   };
 
-  /// Whether the split tick is for this kind of unit at all: it moves on the ground, or flies.
+  /// Whether the split tick is for this kind of unit at all: it moves on the ground, hovers or flies.
   [[nodiscard]] bool UNIT_MayTickSplit(const Unit& unit) noexcept;
 
   /// Whether `unit` has a target its flight would follow. One without can only get one from a script or its attacker.

@@ -1,8 +1,8 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
-// The tick of ground units and aircraft computed from its inputs (src/moho/unit/UnitTickCompute.h) on real units
-// without a game: what it computes is what the ordinary tick does, a wrong bit in its record is found, and it changes
-// nothing itself.
+// The tick of ground units, hovering units and aircraft computed from its inputs (src/moho/unit/UnitTickCompute.h) on
+// real units without a game: what it computes is what the ordinary tick does, a wrong bit in its record is found, and
+// it changes nothing itself.
 
 #include "scfa/core/reflection/Reflection.h"
 
@@ -283,6 +283,36 @@ TEST_F(
 
 TEST_F(
   UnitTickSplit,
+  AnAircraftThatCirclesIsComputedExactly
+)
+{
+  for (const moho::EUnitState work : {moho::UNITSTATE_Building, moho::UNITSTATE_Reclaiming}) {
+    for (const bool flipped : {false, true}) {
+      for (const bool water : {false, true}) {
+        SCOPED_TRACE(::testing::Message() << "state " << work << ", flipped " << flipped << ", water " << water);
+        World world(mBlueprint, kApart);
+        if (water) {
+          world.map.mWaterEnabled = 1u;
+          world.map.mWaterElevation = 14.0f;
+        }
+        Flight straight(world, false);
+        straight.motion.mTargetElevation = water ? 14.0f : 10.0f;
+        straight.Circle(work);
+        straight.motion.mCirclingDirFlipped = flipped;
+        for (int tick = 0; tick < 4; ++tick) {
+          SCOPED_TRACE(tick);
+          ASSERT_EQ(Compare(*world.first), "");
+          EXPECT_EQ(straight.motion.mCombatStateTimeoutTick, 1000u) << "it hovers on the spot";
+          straight.Advance();
+          ++world.sim->mCurTick;
+        }
+      }
+    }
+  }
+}
+
+TEST_F(
+  UnitTickSplit,
   AStunnedAircraftIsComputedExactly
 )
 {
@@ -368,6 +398,12 @@ TEST_F(
      [](Flight& f) {
     f.motion.mCarrierEvent = static_cast<moho::EUnitMotionCarrierEvent>(1);
   }},
+    {EUnitTickSerial::Circling,
+     [](Flight& f) {
+    f.blueprint.Air.Winged = 0u;
+    f.Circle();
+    f.motion.mCombatStateTimeoutTick = 0u; // it draws anew
+  }},
     {EUnitTickSerial::FuelEmpty,
      [](Flight& f) {
     f.unit.mUnitVarDat.mFuelRatio = 0.0001f;
@@ -399,6 +435,79 @@ TEST_F(
     EXPECT_EQ(unit, BytesOf(flight.unit));
     EXPECT_EQ(motion, BytesOf(flight.motion));
     EXPECT_EQ(body, BytesOf(flight.body));
+  }
+}
+
+TEST_F(
+  UnitTickSplit,
+  AHoveringUnitIsComputedExactly
+)
+{
+  SetUpHoverBlueprint(mBlueprint);
+  for (const bool water : {false, true}) {
+    for (const bool drives : {false, true}) {
+      SCOPED_TRACE(::testing::Message() << "water " << water << ", drives " << drives);
+      World world(mBlueprint, drives && !water ? kTouching : kApart);
+      if (water) {
+        world.map.mWaterEnabled = 1u;
+        world.map.mWaterElevation = 14.0f;
+        world.first->unit->mVarDat.mLayerMask = moho::LAYER_Water;
+        world.first->unit->mVarDat.mCurTransform.pos_.y = 14.5f;
+      }
+      Sway(*world.first);
+      if (drives) {
+        world.first->Drive(0.35f);
+      }
+      if (drives && water) {
+        world.first->motion.mHorzEvent = kTopSpeed; // nothing it touches slows it down
+        world.sim->mCurTick += 3u;                  // it is at its waypoint after one tick
+      }
+      while (world.sim->mCurTick % 5u != 0u) {
+        SCOPED_TRACE(world.sim->mCurTick);
+        const auto before = BytesOf(world.first->motion.mWobbleOffset);
+        ASSERT_EQ(Compare(*world.first), "");
+        EXPECT_NE(BytesOf(world.first->motion.mWobbleOffset), before);
+        EXPECT_NE(world.first->unit->mPendingTransform.orient_.x, 0.0f) << "it does not sway";
+        ++world.sim->mCurTick;
+      }
+      EXPECT_EQ(Compare(*world.first), std::string("not split: ") + moho::UNIT_TickSerialName(EUnitTickSerial::Wobble))
+        << "every fifth tick draws random numbers";
+    }
+  }
+}
+
+TEST_F(
+  UnitTickSplit,
+  AWrongBitInAHoveringUnitsRecordIsFound
+)
+{
+  using Record = moho::SUnitTickRecord;
+  const struct
+  {
+    const char* mName;
+    std::function<void(Record&)> mSpoil;
+  } cases[] = {
+    {"tilt",
+     [](Record& r) {
+    Flip(r.mSway.mTilt);
+  }},
+    {"wobble",
+     [](Record& r) {
+    Flip(r.mSway.mWobbleOffset);
+  }},
+    {"wobble",
+     [](Record& r) {
+    Flip(r.mSway.mWobbleVelocity);
+  }},
+    {"pending transform", [](Record& r) {
+    Flip(r.mPending.orient_);
+  }},
+  };
+  SetUpHoverBlueprint(mBlueprint);
+  for (const auto& wrong : cases) {
+    World world(mBlueprint, kApart);
+    Sway(*world.first);
+    EXPECT_EQ(Compare(*world.first, wrong.mSpoil), wrong.mName);
   }
 }
 
