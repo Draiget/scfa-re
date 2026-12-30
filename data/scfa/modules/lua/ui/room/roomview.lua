@@ -3511,8 +3511,10 @@ function LobbyView:RefreshNetwork(info)
         Theme.SetColor(self.networkNote, C.muted)
         return
     end
+    -- What carries the links between the players; neither in a LAN game.
+    local way = self.links and (self.links.steam and 'P2P (Steam)' or self.links.links ~= 'none' and 'P2P (ICE)') or 'P2P'
     if direct + relayed + linked + linking + failed + steam == 0 then
-        text = self.links and self.links.steam and T('Steam  -  waiting for players') or T('P2P  -  waiting for players')
+        text = T('%s  -  waiting for players', way)
     else
         local parts = {}
         if steam > 0 then
@@ -3533,8 +3535,7 @@ function LobbyView:RefreshNetwork(info)
         if failed > 0 then
             table.insert(parts, T('%d failed', failed))
         end
-        local list = table.concat(parts, ', ')
-        text = self.links and self.links.steam and T('Steam  -  %s', list) or T('P2P  -  %s', list)
+        text = way .. '  -  ' .. table.concat(parts, ', ')
     end
     Theme.SetText(self.networkNote, text)
     Theme.SetColor(self.networkNote, failed > 0 and C.bad or (relayed > 0 and C.warn or C.muted))

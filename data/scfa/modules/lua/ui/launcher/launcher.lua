@@ -2024,10 +2024,10 @@ local function OpenHostDialog(launcher, opts)
     -- game and sends each player what their army sees. Our servers only when a control service of ours is set up.
     local canServer = rawget(_G, 'FafOnline_RequestServerGame') ~= nil and (status.serverCount or 0) > 0
     -- 'own': a server this game starts on the player's own computer, listed on our master server (docs/servers/CLIENT_SERVER.md).
-    local places = { { 'faf', T('On FAF P2P') } }
+    local places = { { 'faf', 'P2P (ICE)' } }
     -- 'steam': a FAF game whose players are linked over Steam where both have it, else directly as in 'faf'.
     if launcher:CanHostOverSteam() then
-        table.insert(places, { 'steam', T('On Steam') })
+        table.insert(places, { 'steam', 'P2P (Steam)' })
     end
     if canServer then
         table.insert(places, { 'server', T('Client-Server') })
