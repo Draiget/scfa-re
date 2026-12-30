@@ -10,6 +10,7 @@
 #include "scfa/core/utils/Logging.h"
 #include "scfa/gal/Device.hpp"
 #include "scfa/gal/GpuDriven.h"
+#include "scfa/gal/RaySceneRefit.h"
 #include "scfa/gal/RenderProfiler.h"
 #include "scfa/gal/effects/RayTracedShadows.h"
 #include "moho/render/AmbientOcclusion.h"
@@ -81,6 +82,13 @@ namespace moho
       "way, by a map of its heights, aren't traced, as they would meet nothing; 0 every ray is traced, as before. The "
       "picture is the same.",
       &ren_RayRoofs
+    );
+    TConVar<int> gTConVar_ren_RayRefit(
+      "ren_RayRefit",
+      "Ray-traced scene: for how many frames in a row (15 the default) the last scene is fitted to pieces that moved a "
+      "little, before it is built anew; it is at once when a piece comes, goes or jumps. 0 builds it in every frame in "
+      "which something moved, as before. The picture is the same.",
+      &scfa::gal::gRayRefits
     );
     TConVar<int> gTConVar_ren_RayTerrainStep(
       "ren_RayTerrainStep",

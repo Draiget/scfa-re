@@ -57,6 +57,7 @@ Each switch with the first sentence of its row. The whole row, with its measurem
 | `ren_RayBuildBudget` | While the ray-traced scene is built: the most triangles of meshes seen for the first time that are built into the ray scene in one frame (about 2.5 ms of render thread)<br><sub>Default: 24000 · At start: `/con` · Applies: live</sub> |
 | `ren_RayPoints` | `ren_RayAo` and `ren_RayBounce` on a view larger than 1920x1080: how many points the two passes trace<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `ren_RayPointsMax` | `ren_RayPoints`: about how many points each of the two passes traces at most<br><sub>Default: 518400 · At start: `/con` · Applies: live</sub> |
+| `ren_RayRefit` | Everything that traces rays (`ren_RayAo`, `ren_RayBounce`, `ren_RayWaterReflections`): what happens to the ray-traced scene in a frame in which the same pieces only moved, none of them more than 2 units along an axis<br><sub>Default: 15 · At start: `/con` · Applies: live</sub> |
 | `ren_RayRoofs` | `ren_RayAo` and `ren_RayBounce`: which rays are traced<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `ren_RayTerrainStep` | The traced ground takes one height sample every this many cells<br><sub>Default: 0 · At start: `/con` · Applies: live</sub> |
 | `ren_RayTracing` | Direct3D 12 and Vulkan on GPUs with inline ray queries (DXR 1.1 / `VK_KHR_ray_query`): whether the device sets ray tracing up<br><sub>Default: 0 (a phone or tablet, `ren_DeviceClass`: -1) · At start: `/con` · Applies: at device creation</sub> |

@@ -5081,6 +5081,19 @@
   },
   {
    "names": [
+    "ren_RayRefit"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "15",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "Everything that traces rays (`ren_RayAo`, `ren_RayBounce`, `ren_RayWaterReflections`): what happens to the ray-traced scene in a frame in which the same pieces only moved, none of them more than 2 units along an axis. Above 0: the boxes of the last scene are fitted to the new places, for so many frames in a row, and then the scene is built anew; a piece that comes, goes, jumps or changes its model has it built at once. 0: the scene is built in every frame in which something moved, as before. Rays meet the same things either way, so the picture is the same; `RayScene` in the render profile is the time it takes, and `AoKernel` and `BounceKernel` show whether rays find their way as fast through fitted boxes",
+   "group": "Shadows"
+  },
+  {
+   "names": [
     "ren_RayRoofs"
    ],
    "kind": "console variable",

@@ -1128,7 +1128,8 @@ _scfa_linux_portable_test(scfa_modern_lighting_tests modern_lighting_patch tests
 # Units behind the ground (ren_HiddenUnits): which materials count and the pass's constants; its shader runs on Windows.
 _scfa_linux_portable_test(scfa_hidden_units_tests hidden_units tests/render/HiddenUnitsTests.cpp)
 # How many points the ray-traced passes trace over a view (ren_RayPoints); its filter's shader runs on Windows.
-_scfa_linux_portable_test(scfa_ray_points_tests ray_points tests/render/RayPointsGridTests.cpp)
+_scfa_linux_portable_test(scfa_ray_points_tests ray_points tests/render/RayPointsGridTests.cpp
+  tests/render/RaySceneRefitTests.cpp)
 # The ground's shaders read only the layers that show (ren_TerrainStrataSkip): the patch of terrain.fx, text in, text out.
 _scfa_linux_portable_test(scfa_terrain_strata_tests terrain_strata_patch
   tests/terrain/TerrainStrataPatchTests.cpp src/moho/terrain/TerrainStrataPatch.cpp

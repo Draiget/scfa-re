@@ -2,7 +2,7 @@
 
 Direct3D 12 and Vulkan on GPUs with inline ray queries (DXR 1.1 / `VK_KHR_ray_query`). Direct3D 11 cannot trace and the rows are not listed there. Every ray-traced option is off until the player turns it on.
 A phone or tablet (the Lowest and the Low class, `ren_DeviceClass`) doesn't set ray tracing up (`ren_RayTracing -1`), even where its graphics card can trace, and doesn't list the rows.
-Switches: [SWITCHES.md](../reference/SWITCHES.md) (`ren_RayTracing`, `ren_RayAlphaMeshes`, `ren_RayTerrainStep`, `ren_RayBuildBudget`, `ren_RayAo*`, `ren_RayBounce*`, `ren_RayPoints`, `ren_RayPointsMax`, `ren_RayRoofs`, `ren_AoReadOnce`, `ren_RayWaterReflections`).
+Switches: [SWITCHES.md](../reference/SWITCHES.md) (`ren_RayTracing`, `ren_RayAlphaMeshes`, `ren_RayTerrainStep`, `ren_RayBuildBudget`, `ren_RayRefit`, `ren_RayAo*`, `ren_RayBounce*`, `ren_RayPoints`, `ren_RayPointsMax`, `ren_RayRoofs`, `ren_AoReadOnce`, `ren_RayWaterReflections`).
 AO background: [AMBIENT_OCCLUSION.md](AMBIENT_OCCLUSION.md).
 
 **Sun shadows always come from the shadow map.** Ray-traced sun shadows (`ren_RayTracedShadows`, the soft variant `ren_RaySunAngle`) were removed on 2026-12-21. They traced from every lit pixel of ground and units, cost 1 to 5 ms a frame hard and 5 to 21 ms soft on a Radeon RX 7900 XTX (the measurements below), and were not clearly better than the cascaded shadow map. The rays' coarse scene (the traced ground is sampled more sparsely than the drawn one far away) also made dark patches the shadow map doesn't have. The sections below are kept as the record of why.
@@ -34,6 +34,10 @@ An effect that is on alone, and ambient light from the screen's depth (Standard,
 Most points lie on open ground, where every ray of ray AO and bounce light ends in the air. `RayRoofs` (`src/moho/render/RayRoofs.h`) keeps how high the scene reaches in cells over the map: the ground from the same samples its tiles are built from, written when a tile is rebuilt, and the meshes from the boxes around their placed pieces, written every frame they change. Heights are rounded up. The kernels (`RayRoofsShader.h`) cut a ray into parts no wider than a cell and leave it out when each part stays above its cells; the rest are traced as before. Where the map knows nothing (a tile not built yet, a traced ground finer than its 1280 cells) every ray is traced. `tests/render/RayRoofsTests.cpp` follows each ray it leaves out through every triangle of a scene.
 
 A smaller cut belongs to it. `ren_AoReadOnce`: the four depths around a point serve its normal and its roughness. `RayKernels` (`src/moho/render/RayKernels.h`) builds a kernel for each choice of the two when it is first needed.
+
+## The scene fitted to moved pieces (`ren_RayRefit`)
+
+The top-level structure is kept while nothing changes and was built anew for every other frame. Units and tree bones move every frame, but mostly the list stays the same and each piece goes a small step. `SetRayInstances` (`src/scfa/gal/RaySceneRefit.h` decides) then has the graphics card fit the boxes of the last structure to the new places, in place, and leaves the records and the textures as they are. After 15 fitted frames in a row, and at once when a piece comes, goes, jumps by more than 2 units or changes its model, the structure is built anew. A ray's nearest hit doesn't depend on the boxes; looser boxes only cost it more steps. Units that come into the view change the list, so a moving camera has the scene built as before. `tests/render/RaySceneRefitTests.cpp` tests the decision.
 
 ## What was measured here (2026-11-12, the removed ray-traced shadows)
 

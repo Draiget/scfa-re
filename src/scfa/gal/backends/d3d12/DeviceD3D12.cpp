@@ -1170,7 +1170,7 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
     if (mRayQuery) {
       // An empty scene, so every effect draw has one to bind until the renderer hands its own.
       mGpuFeatures |= kGpuFeatureRayQuery;
-      BuildRayScene();
+      BuildRayScene(false);
     }
 
     std::fill(std::begin(mStreamFrequencies), std::end(mStreamFrequencies), 0);

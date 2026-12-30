@@ -53,6 +53,7 @@
 #include "scfa/gal/PipelineDefer.h"
 #include "scfa/gal/PipelineWaits.h"
 #include "scfa/gal/PipelineList.h"
+#include "scfa/gal/RaySceneRefit.h"
 #include "scfa/gal/backends/common/BackgroundWorker.h"
 #include "scfa/gal/backends/common/PipelineMemo.h"
 #include "scfa/gal/backends/common/UsedTextureTable.h"
@@ -756,7 +757,8 @@ namespace scfa::gal
     );
     void CreateRayTracingObjects();
     void ReleaseRayTracingObjects() noexcept;
-    bool BuildRayScene();
+    /** Builds the scene of mRayInstances, or fits the last one to them (`refit`, ren_RayRefit). */
+    bool BuildRayScene(bool refit);
 
     bool mRayTracingHardware = false; // ray queries are there, set up (mRayQuery) or not
     bool mRayQuery = false;
@@ -792,6 +794,10 @@ namespace scfa::gal
     std::unordered_map<RayGeometryId, RayGeometryVulkan> mRayGeometries;
     RayGeometryId mNextRayGeometry = 1U;
     std::vector<VkAccelerationStructureInstanceKHR> mRayInstances;
+    // Added in our engine implementation (ren_RayRefit): whether the next scene may be fitted onto the last one, and
+    // the scratch room that takes.
+    RaySceneAge mRaySceneAge;
+    VkDeviceSize mRayRefitScratch = 0U;
     // The top-level structure is kept while nothing it was built from changed: the instance list, the records and
     // the textures of the last build, and a count of the pieces made or destroyed since (a piece's memory can be
     // reused by another one at the same address, which the instance list alone would not show).

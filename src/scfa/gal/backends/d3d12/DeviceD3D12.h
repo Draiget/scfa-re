@@ -52,6 +52,7 @@
 #include "scfa/gal/OutputContext.hpp"
 #include "scfa/gal/PipelineList.h"
 #include "scfa/gal/PipelineWaits.h"
+#include "scfa/gal/RaySceneRefit.h"
 #include "scfa/gal/backends/common/BackgroundWorker.h"
 #include "scfa/gal/backends/common/PipelineMemo.h"
 #include "scfa/gal/backends/common/UsedTextureTable.h"
@@ -388,7 +389,8 @@ namespace scfa::gal
     [[nodiscard]] bool EnsureRayScratch(std::uint64_t bytes);
     void RayBuildBarrier(ID3D12Resource* resource);
     void CollectRayFrees();
-    bool BuildRayScene();
+    /** Builds the scene of mRayInstanceDescs, or fits the last one to them (`refit`, ren_RayRefit). */
+    bool BuildRayScene(bool refit);
 
     // ---- GPU-driven programs (GpuDrivenD3D12.cpp) ------------------------------
     void CreateGpuDrivenObjects();
@@ -663,6 +665,10 @@ namespace scfa::gal
       D3D12_STATIC_SAMPLER_DESC& sampler
     );
     std::vector<D3D12_RAYTRACING_INSTANCE_DESC> mRayInstanceDescs;
+    // Added in our engine implementation (ren_RayRefit): whether the next scene may be fitted onto the last one, and
+    // the scratch room that takes.
+    RaySceneAge mRaySceneAge;
+    std::uint64_t mRayRefitScratchBytes = 0U;
     // The top-level structure is kept while nothing it was built from changed: the instance list, the records and
     // the textures of the last build, and a count of the pieces made or destroyed since (a piece's range can be
     // reused by another one at the same address, which the instance list alone would not show).
