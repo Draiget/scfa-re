@@ -94,6 +94,8 @@ namespace moho
   [[nodiscard]] bool SIMULATE_StartFromLobby(SSimulateLaunch launch, std::string& error);
   /** Each frame: the game joins once its host serves. Failed is returned once, when the start can't go on. */
   [[nodiscard]] ESimulateStart SIMULATE_Frame();
+  /** A simulating program plays this game's match, on this PC or on the one that carries it. */
+  [[nodiscard]] bool SIMULATE_PlaysMatch() noexcept;
   /** The game ends: so do its program and its links. */
   void SIMULATE_Stop();
 } // namespace moho

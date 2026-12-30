@@ -41,6 +41,7 @@
 #include "moho/app/LauncherPaths.h"
 #include "moho/app/NetworkTray.h"
 #include "moho/app/PeerReturn.h"
+#include "moho/app/SimulateStart.h"
 #include "moho/app/SteamStatus.h"
 #include "moho/audio/AudioEngine.h"
 #include "moho/audio/IUserSoundManager.h"
@@ -769,7 +770,7 @@ namespace
       std::set<std::string> givenUp; ///< the keys of the games whose seat the player gave up
     };
     MatchMemory memory;
-    std::string fixedToken;    ///< SCFA_ONLINE_ACCESS_TOKEN_FILE's, a test hook
+    std::string fixedToken; ///< SCFA_ONLINE_ACCESS_TOKEN_FILE's, a test hook
     /**
      * A launcher's handoff (`/scfahandoff`, online/LauncherHandoff.h): the player's FAF sign-in comes from it, and the
      * game it asked for runs once (RunHandoff). Null when the game wasn't handed over.
@@ -1198,6 +1199,14 @@ namespace
       return;
     }
     const std::uint64_t revision = s.link->NotesRevision();
+    if (moho::SIMULATE_PlaysMatch()) {
+      // The program takes nobody back the way a player's own game does, and starts a crashed window again itself.
+      s.notesSeen = revision;
+      if (s.remembered) {
+        ForgetMatch(s);
+      }
+      return;
+    }
     if (revision == s.notesSeen) {
       KeepMatchAlive(s);
       return;

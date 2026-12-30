@@ -28,7 +28,7 @@ Link states are in the game log (`NETLINK: peer …`).
 
 ## When the game crashes in a match
 
-The player starts the game again and comes back to the match (issue #275). This works in every FAF match the game itself runs, whether from its in-game launcher or handed over by a FAF client, as long as every player's engine takes a returning player. It is on by default; `net_LauncherRejoin 0` turns it off. A match with Carried Players or Crash Protection on has no such way back: there a program beside the window plays the match and starts a new window after a crash ([CARRIED_PLAYERS_LOBBY.md](CARRIED_PLAYERS_LOBBY.md)), and a player whose whole PC fell out is told that they can't return.
+The player starts the game again and comes back to the match (issue #275). This works in every FAF match the game itself runs, whether from its in-game launcher or handed over by a FAF client, as long as every player's engine takes a returning player. It is on by default; `net_LauncherRejoin 0` turns it off. A match with Carried Players or Crash Protection on has no such way back: there a program beside the window plays the match and starts a new window after a crash ([CARRIED_PLAYERS_LOBBY.md](CARRIED_PLAYERS_LOBBY.md)), so the launcher doesn't keep such a match, and a player whose whole PC fell out can't return.
 
 **Versions.** The returning game goes on from a save of another player's game, and a save only loads in the build that wrote it, with the same word size (32 or 64 bits). So a seat is held, and the way back offered, only while another player in the match plays the same build. A player on another build answers a request for the save with `ERejoinRefusal::Build`, and the returning game asks the next one.
 
