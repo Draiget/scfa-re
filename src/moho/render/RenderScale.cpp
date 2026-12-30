@@ -90,14 +90,16 @@ namespace moho
         ren_RenderScale = 2.0f / 3.0f;
       } else if (value == "50") {
         ren_RenderScale = 0.5f;
+      } else if (value == "33") {
+        ren_RenderScale = scfa::gal::kSmallestRenderShare;
       } else if (value == "adaptive" || value == "auto") {
         ren_RenderScale = 0.0f;
       } else if (value == "default") {
         ren_RenderScale = -1.0f;
       } else {
         scfa::Warnf(
-          "/renderscale %s is not default, adaptive, 200, 150, 125, 100, 85, 75, 67 or 50; the render scale stays at "
-          "%.2f",
+          "/renderscale %s is not default, adaptive, 200, 150, 125, 100, 85, 75, 67, 50 or 33; the render scale stays "
+          "at %.2f",
           value.c_str(),
           ren_RenderScale
         );
@@ -282,7 +284,7 @@ namespace moho
       if (!adaptive) {
         return drawnWhole();
       }
-      if (scfa::gal::DrawsAtWindowSize(REN_DynamicRenderScale(ceiling))) {
+      if (scfa::gal::DrawsAtWindowSize(REN_DynamicRenderScale(ceiling, windowWidth, windowHeight))) {
         return false; // the whole world, as fast and as sharp as without Adaptive
       }
     }
@@ -355,7 +357,7 @@ namespace moho
     // targets, as each view of a split screen has its part, so a changed share makes no new targets. Under a ceiling
     // above 1 the share stays at 1 or more; a card too slow for that gets a ceiling of 1 (REN_MayDrawLargerWorld).
     frame.active = true;
-    frame.factor = REN_DynamicRenderScale(ceiling);
+    frame.factor = REN_DynamicRenderScale(ceiling, windowWidth, windowHeight);
     frame.head = head;
     frame.width = width;
     frame.height = height;

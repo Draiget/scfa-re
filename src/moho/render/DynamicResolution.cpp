@@ -5,10 +5,12 @@
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>
+#include <optional>
 #include <string>
 #include <utility>
 
 #include "scfa/core/utils/Logging.h"
+#include "scfa/gal/Device.hpp"
 #include "scfa/gal/RenderProfiler.h"
 #include "scfa/gal/backends/common/DynamicResolution.h"
 #include "moho/console/CConCommand.h"
@@ -25,7 +27,8 @@
 namespace moho
 {
   float ren_RenderScaleFps = 60.0f;
-  float ren_RenderScaleFpsFloor = 0.5f;
+  float ren_RenderScaleFpsFloor = 0.0f;
+  int ren_RenderScaleFpsStart = 1;
 #if SCFA_PLATFORM_ANDROID // more pixels than a phone's graphics chip draws for long
   float ren_RenderScaleHighest = 0.0f;
 #else
@@ -38,16 +41,26 @@ namespace moho
       "ren_RenderScaleFps",
       "While ren_RenderScale is 0 (Adaptive), on Direct3D 12 and Vulkan: the frame rate to hold, but no more than the "
       "frame rate limit. While frames are late because of the graphics card the world is drawn at a smaller share of "
-      "the view, down to 0.5, and larger again when the card has time to spare; a frame the processor made late "
-      "changes nothing. 0: nothing is held, the world has the view's size, or ren_RenderScaleHighest's where that is "
+      "the view, down to ren_RenderScaleFpsFloor, and larger again when the card has time to spare; a frame the "
+      "processor made late changes nothing. 0: nothing is held, the world has the view's size, or "
+      "ren_RenderScaleHighest's where that is "
       "smaller. Default 60.",
       &ren_RenderScaleFps
     );
     TConVar<float> gTConVar_ren_RenderScaleFpsFloor(
       "ren_RenderScaleFpsFloor",
-      "ren_RenderScaleFps: the smallest share of the view the world is drawn at, 0.5 (default) to 1. A larger floor "
-      "keeps the picture sharper and gives up the frame rate sooner.",
+      "ren_RenderScaleFps: the smallest share of the picture the world is drawn at, 0.33 to 1. A larger floor keeps "
+      "the "
+      "picture sharper and gives up the frame rate sooner. 0 (default): what leaves 960x540 pixels, 0.5 on a window "
+      "of 1920x1080, 0.375 on 2560x1440, and 0.33 on 3840x2160.",
       &ren_RenderScaleFpsFloor
+    );
+    TConVar<int> gTConVar_ren_RenderScaleFpsStart(
+      "ren_RenderScaleFpsStart",
+      "ren_RenderScaleFps: 1 (default) a game starts at the share the last one had 10 to 15 seconds after its start, "
+      "with the same graphics card, window size and frame rate to hold; the profile keeps it. 0: every game starts at "
+      "the largest share and comes down from there.",
+      &ren_RenderScaleFpsStart
     );
     TConVar<float> gTConVar_ren_RenderScaleHighest(
       "ren_RenderScaleHighest",
@@ -120,6 +133,74 @@ namespace moho
       float highest = 0.0f;
     };
     Shares gShares;
+
+    // What a game starts with, kept in the profile for the last card, window size and frame rate.
+    constexpr const char* kStartPicturePreference = "scfa_adaptive_start.picture";
+    constexpr const char* kStartSharePreference = "scfa_adaptive_start.share";
+    constexpr int kStartTicks = 300; // a game that is further along when it comes into view is no start
+    scfa::gal::StartShare gStart;
+    std::string gStartPicture; // what gStart learns for
+    int gStartWidth = 0;       // the window it began in
+    int gStartHeight = 0;
+
+    /** The card and its API, the window's size and the frame rate, by which a start is told from another one. */
+    [[nodiscard]] std::string StartPicture(
+      const int windowWidth,
+      const int windowHeight,
+      const float targetFps
+    )
+    {
+      scfa::gal::DeviceRuntimeInfo info;
+      scfa::gal::Device* const device = scfa::gal::Device::IsReady() ? scfa::gal::Device::GetInstance() : nullptr;
+      if (device == nullptr || !device->GetRuntimeInfo(info)) {
+        return {};
+      }
+      char text[64];
+      std::snprintf(text, sizeof(text), ", %dx%d, %.0f fps", windowWidth, windowHeight, targetFps);
+      return std::string(info.adapter.c_str()) + ", " + info.api.c_str() + text;
+    }
+
+    /** Adaptive starts anew: at what the last game's start came to where that is known, else at the ceiling. */
+    void Restart(
+      const int tick,
+      const int windowWidth,
+      const int windowHeight,
+      const float targetFps
+    )
+    {
+      gAdaptive.Reset();
+      // The battle behind the menu is drawn smaller and slower than a game: nothing to learn from.
+      const bool start = ren_RenderScaleFpsStart != 0 && tick < kStartTicks && !REN_BackdropActive();
+      gStart.Stop();
+      gStartPicture = start ? StartPicture(windowWidth, windowHeight, targetFps) : std::string();
+      IUserPrefs* const prefs = gStartPicture.empty() ? nullptr : USER_GetPreferences();
+      if (prefs == nullptr) {
+        return;
+      }
+      gStartWidth = windowWidth;
+      gStartHeight = windowHeight;
+      const bool known = prefs->GetString(kStartPicturePreference, "") == gStartPicture.c_str();
+      const float share = known ? prefs->GetNumber(kStartSharePreference, 0.0f) : 0.0f;
+      const bool below = share > 0.1f && share < 1.0f;
+      gStart.Begin(below ? share : 0.0f);
+      if (below) {
+        gAdaptive.StartAt(share);
+        scfa::Logf("Adaptive 3D resolution: starts at %.0f %%, as the last game did", 100.0f * share);
+      }
+    }
+
+    /** The start has come to rest: the next save of the preferences writes the share for the next one, 0 the ceiling.
+     */
+    void KeepStart(
+      const float share
+    )
+    {
+      IUserPrefs* const prefs = gStartPicture.empty() ? nullptr : USER_GetPreferences();
+      if (prefs != nullptr) {
+        prefs->SetString(kStartPicturePreference, gStartPicture.c_str());
+        prefs->SetNumber(kStartSharePreference, share);
+      }
+    }
   } // namespace
 
   float REN_RenderShareInUse() noexcept
@@ -145,6 +226,7 @@ namespace moho
     {
       gHolds = false;
       gAdaptive.Reset();
+      gStart.Stop();
       gShare = share;
       gCeiling = share;
     }
@@ -190,7 +272,9 @@ namespace moho
   }
 
   float REN_DynamicRenderScale(
-    const float ceiling
+    const float ceiling,
+    const int windowWidth,
+    const int windowHeight
   )
   {
     const scfa::gal::FramePacing& pacing = scfa::gal::gFramePacing;
@@ -199,6 +283,13 @@ namespace moho
       Forget(ceiling);
       return ceiling;
     }
+    // The smallest share is one of the picture chosen for the window, as RenderScaleWithin's is.
+    const float picture = REN_PictureShare(windowWidth, windowHeight).ofWindow;
+    const float floor =
+      picture *
+      scfa::gal::DynamicResolutionFloorFor(
+        ren_RenderScaleFpsFloor, picture * static_cast<float>(windowWidth), picture * static_cast<float>(windowHeight)
+      );
     // One decision for each presented frame, however many times a frame asks.
     if (pacing.frame != gLastFrame) {
       gLastFrame = pacing.frame;
@@ -212,19 +303,24 @@ namespace moho
         gAdaptiveFps = targetFps;
         gAdaptiveHighest = ren_RenderScaleHighest;
         gAdaptiveMap = map;
-        gAdaptive.Reset();
+        Restart(tick, windowWidth, windowHeight, targetFps);
       }
       gAdaptiveTick = tick;
       gHolds = true;
       scfa::gal::AdaptiveResolution::Settings settings;
       settings.targetFps = targetFps;
       settings.limitFps = FrameLimitFps();
-      // Written so that a value that is no number gives 0.5 too.
-      settings.floor = ren_RenderScaleFpsFloor >= 0.5f ? std::min(ren_RenderScaleFpsFloor, 1.0f) : 0.5f;
+      settings.floor = floor;
       settings.ceiling = ceiling;
       settings.highest = ren_RenderScaleHighest;
       gShare = gAdaptive.Frame(settings, pacing.frameMs, pacing.gpuWaitMs);
       gCeiling = ceiling;
+      if (windowWidth != gStartWidth || windowHeight != gStartHeight) {
+        gStart.Stop(); // what is learned is about the window it began in
+      }
+      if (const std::optional<float> learned = gStart.Frame(std::min(gShare, 1.0f), pacing.frameMs)) {
+        KeepStart(*learned);
+      }
       SCFA_PROFILE_COUNT("ren.renderscale.percent", gShare * 100.0f + 0.5f);
       if (!REN_BackdropActive()) { // the log is about the games played
         gShares.sum += gShare;
@@ -237,7 +333,7 @@ namespace moho
       Forget(ceiling);
       return ceiling;
     }
-    return scfa::gal::DynamicResolutionShareFor(gShare, gCeiling, ceiling, 0.5f);
+    return scfa::gal::DynamicResolutionShareFor(gShare, gCeiling, ceiling, floor);
   }
 
   std::string REN_DynamicRenderScaleReport()

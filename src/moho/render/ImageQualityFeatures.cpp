@@ -126,7 +126,9 @@ namespace moho::render
         feature.tip =
           "The pixels of the 3D world, as a share of the window's width and height. The interface and text stay sharp "
           "at every size. Adaptive goes by the frame time: it draws less while the graphics card is too slow for the "
-          "Target frame rate, down to 50%, and more again when it has time to spare, up to the Highest 3D resolution; "
+          "Target frame rate, down to 960x540 pixels, or 33% on a 4K display, and more again when it has time to "
+          "spare, "
+          "up to the Highest 3D resolution; "
           "on Direct3D 11 it is Default. Default takes 75% of each side, but at least 1920x1080, and the whole window "
           "where it is smaller. Below 100% the picture is rebuilt from the last frames with temporal anti-aliasing "
           "on, otherwise it is enlarged by a sharp filter. Above 100% the world is drawn larger and shrunk to the "
@@ -145,7 +147,8 @@ namespace moho::render
           {"85%", "85", "0.85"},
           {"75%", "75", "0.75"},
           {"67%", "67", "0.67"},
-          {"50%", "50", "0.5"}
+          {"50%", "50", "0.5"},
+          {"33%", "33", "0.33"}
         };
         // DeviceClass.cpp names the default, for every class.
         const std::string_view start = StartingStateKey(feature.key, DeviceClass::High, false);

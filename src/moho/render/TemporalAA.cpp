@@ -89,7 +89,7 @@ namespace moho
 
     TConVar<float> gTConVar_ren_RenderScale(
       "ren_RenderScale",
-      "The world is drawn at this share of the view's width and height (0.5 to 2; 1 is full size; -1, Default, is "
+      "The world is drawn at this share of the view's width and height (0.33 to 2; 1 is full size; -1, Default, is "
       "75% but at least 1920x1080 or the full size, where a new profile on most computers starts; 0, Adaptive, goes "
       "by the frame time, see ren_RenderScaleFps and ren_RenderScaleHighest). With ren_Taa its "
       "pass rebuilds the full view from it and the last frames (temporal upscaling), otherwise it is scaled up. Lower "
@@ -256,7 +256,9 @@ namespace moho
     // larger than the view (`larger`) comes here at the view's size; one there were no targets for is drawn at it.
     mScale = larger ? 1.0f
                     : REN_DynamicRenderScale(
-                        std::min(REN_RenderShareCeiling(fullWidth, fullHeight, windowWidth, windowHeight), 1.0f)
+                        std::min(REN_RenderShareCeiling(fullWidth, fullHeight, windowWidth, windowHeight), 1.0f),
+                        windowWidth,
+                        windowHeight
                       );
     // Default promises a size (REN_DefaultPictureText), so it is rounded up as there; the other shares round down.
     const auto side = [this](const float full) {

@@ -84,7 +84,7 @@ namespace moho
     if (!active || !std::isfinite(backdropScale)) {
       return renderScale;
     }
-    // Below 0.5 the render scale takes 0.5 anyway; a backdrop scale of 1 or more leaves the player's own.
+    // A backdrop scale is a half at the least; the player's own may be smaller, and one of 1 or more leaves it.
     return std::min(renderScale, std::max(backdropScale, 0.5f));
   }
 } // namespace moho

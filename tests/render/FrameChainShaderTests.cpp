@@ -1159,7 +1159,8 @@ TEST(
   ASSERT_NE(TheGpu().device, nullptr);
   EXPECT_EQ(moho::JitterPlaces(1.0f), 8U);
   EXPECT_EQ(moho::JitterPlaces(2.0f / 3.0f), 18U);
-  EXPECT_EQ(moho::JitterPlaces(0.3f), 32U);
+  EXPECT_EQ(moho::JitterPlaces(0.5f), 32U);
+  EXPECT_EQ(moho::JitterPlaces(1.0f / 3.0f), 8U);
   struct Case
   {
     const char* name;
@@ -1977,7 +1978,8 @@ namespace
 } // namespace
 
 // ren_TaaSharp: what the resolve makes of a world of fine lines is nearer to the world at the view's own size than it
-// was, drawn at two thirds and at a half, while the camera stands and while it moves by a part of a pixel a frame.
+// was, drawn at two thirds, a half and a third, while the camera stands and while it moves by a part of a pixel a
+// frame.
 TEST(
   FrameChainShaderTests,
   TheSharpResolveIsNearerToTheFullSize
@@ -1986,7 +1988,8 @@ TEST(
   ASSERT_NE(TheGpu().device, nullptr);
   EXPECT_EQ(moho::JitterPlaces(1.0f), 8U);
   EXPECT_EQ(moho::JitterPlaces(2.0f / 3.0f), 18U);
-  EXPECT_EQ(moho::JitterPlaces(0.3f), 32U);
+  EXPECT_EQ(moho::JitterPlaces(0.5f), 32U);
+  EXPECT_EQ(moho::JitterPlaces(1.0f / 3.0f), 8U);
   struct Case
   {
     float share;
@@ -1999,6 +2002,9 @@ TEST(
         Case{2.0f / 3.0f, 0.37f, 0.8},
         Case{0.5f, 0.0f, 0.8},
         Case{0.5f, 0.37f, 0.8},
+        Case{1.0f / 3.0f, 0.0f, 0.9},
+        Case{1.0f / 3.0f, 0.37f, 1.0},
+        Case{1.0f / 3.0f, 0.0f, 1.1, 12},
         Case{1.0f, 0.0f, 0.9},
         Case{1.0f, 0.37f, 0.8},
         // what a unit that left leaves behind may grow by a tenth

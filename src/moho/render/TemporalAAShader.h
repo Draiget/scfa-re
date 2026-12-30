@@ -45,16 +45,17 @@ namespace moho
 {
   /**
    * How many offsets a world drawn at `share` of the view's size takes in turn (`ren_TaaSharp`): 8 at full size, and as
-   * many for each output pixel when fewer pixels are drawn, up to 32.
+   * many for each output pixel when fewer pixels are drawn. Below 0.45 of it that would be more than the history holds
+   * frames of, which leaves more error and more flicker than 8 do.
    */
   [[nodiscard]] inline std::uint32_t JitterPlaces(
     const float share
   ) noexcept
   {
-    if (!(share < 1.0f)) {
+    if (!(share < 1.0f && share >= 0.45f)) {
       return 8U;
     }
-    return static_cast<std::uint32_t>(std::clamp(std::lround(8.0f / std::max(share * share, 0.01f)), 8L, 32L));
+    return static_cast<std::uint32_t>(std::clamp(std::lround(8.0f / (share * share)), 8L, 32L));
   }
 
   inline constexpr char kTemporalAAShaderSource[] = R"hlsl(
