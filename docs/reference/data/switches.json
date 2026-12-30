@@ -4569,6 +4569,19 @@
   },
   {
    "names": [
+    "ren_AtmosphereLean"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "With `ren_AtmosphereSunTiles`: 1 what the 16 steps along the view share is worked out once a sample. The fog thins by the same factor from one step to the next, the light let through is one product, of which only the sunlit part is summed, and the colour of the sky at the horizon is looked up once in place of three times. 0 works each out at every step. Not where the fog's height is under an 80th of the map's range of heights. The picture is the same up to the rounding of sums, far under a step of 255",
+   "group": "Sky, fog and weather"
+  },
+  {
+   "names": [
     "ren_AtmosphereSkipEmpty"
    ],
    "kind": "console variable",

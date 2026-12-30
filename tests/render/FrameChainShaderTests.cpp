@@ -3,9 +3,10 @@
 // Host tests of the cheaper forms of the full-view passes: the engine's HLSL runs on a software Direct3D 11 device
 // (WARP) once as it was and once as the switch makes it, over the same made-up frame, and the two pictures are
 // compared. ren_SkySimRows, ren_CloudsSkipEmpty, ren_CloudsQuads, ren_AtmospherePack, ren_AtmosphereQuads,
-// ren_AtmosphereSunTiles, ren_HdrUiCut, ren_HdrUiRect, ren_OutputDirect, ren_TaaTiles, ren_WeatherSurfaceTiles,
-// ren_WeatherSnowQuads, ren_GrassCullView, ren_GrassCarpetFar, ren_GrassDecalCopies, ren_GrassFrameDirect,
-// ren_ShadingRate, ren_FxaaQuads, ren_AoEveryOther, ren_AoOpenTiles, and what ren_AoProbe measures with.
+// ren_AtmosphereSunTiles, ren_AtmosphereLean, ren_HdrUiCut, ren_HdrUiRect, ren_OutputDirect, ren_TaaTiles,
+// ren_WeatherSurfaceTiles, ren_WeatherSnowQuads, ren_GrassCullView, ren_GrassCarpetFar, ren_GrassDecalCopies,
+// ren_GrassFrameDirect, ren_ShadingRate, ren_FxaaQuads, ren_AoEveryOther, ren_AoOpenTiles, and what ren_AoProbe
+// measures with.
 
 #define NOMINMAX
 #include <d3d11.h>
@@ -978,7 +979,8 @@ namespace
       march.reads[6] = depthRead.Get();
       march.writes[0] = terms.write.Get();
       Buffer bounds;
-      if (std::string(compute).find("Tiles") != std::string::npos) {
+      const std::string entry(compute);
+      if (entry.find("Tiles") != std::string::npos || entry.find("Lean") != std::string::npos) {
         bounds = Bounds();
         march.reads[0] = bounds.read.Get();
       }
@@ -1206,6 +1208,79 @@ TEST(
     const auto dark = TheGpu().Read<std::uint32_t>(fog.Terms("AtmosphereCS", 16U, 2));
     EXPECT_EQ(lit == dark, test.added > 0.0f) << test.name;
   }
+}
+
+// ren_AtmosphereLean: what the steps along a view share worked out once gives the same samples as working it out at
+// each, up to rounding.
+TEST(
+  FrameChainShaderTests,
+  FogMarchedLeanIsTheSameFog
+)
+{
+  ASSERT_NE(TheGpu().device, nullptr);
+  // where the parts of the constants start, after the matrix
+  constexpr std::size_t kSun = 28U;
+  constexpr std::size_t kFog = 40U;
+  constexpr std::size_t kGrid = 44U;
+  constexpr std::size_t kGridSize = 48U;
+  constexpr std::size_t kHaze = 60U;
+  constexpr std::size_t kHazeColour = 64U;
+  struct Case
+  {
+    const char* name;
+    std::vector<std::pair<std::size_t, float>> set;
+  };
+  const std::vector<Case> cases{
+    {"as it is", {}},
+    {"no computed sky", {{kHaze + 1U, 0.0f}}},
+    {"no HDR", {{kHazeColour + 3U, 1.0f}}},
+    {"no haze", {{kHaze, 0.0f}}},
+    {"no shafts", {{kSun + 3U, 0.0f}}},
+    {"thick fog", {{kFog, 0.2f}}},
+    {"the ground far under the fog's base",
+     {{kFog + 1U, kEye[1] - 2.0f}, {kFog + 2U, 1.5f}, {kFog + 3U, kEye[1] + 7.0f}}},
+    {"the camera in the fog", {{kFog + 1U, kEye[1] - 6.0f}, {kFog + 3U, kEye[1] + 66.0f}}},
+    {"the map's edge in view", {{kGrid, kEye[0] + 20.0f}, {kGrid + 1U, kEye[2] + 40.0f}}},
+    {"water", {{kGridSize + 2U, 2.0f}}},
+    {"few steps", {{kGridSize + 3U, 4.0f}}},
+  };
+  constexpr float kStep = 1.0f / 255.0f;
+  for (const Case& test : cases) {
+    FogScene fog;
+    for (const auto& [place, value] : test.set) {
+      fog.bindings.constants[place] = value;
+    }
+    const auto want = TheGpu().Read<Colour>(fog.Terms("AtmosphereTilesCS", 16U, 2));
+    const auto got = TheGpu().Read<Colour>(fog.Terms("AtmosphereLeanCS", 16U, 2));
+    ASSERT_EQ(want.size(), got.size());
+    int apart = 0;
+    int foggy = 0;
+    for (std::size_t i = 0; i < want.size(); i += 2U) {
+      apart += Difference(want[i], got[i]) < 0.05f * kStep ? 0 : 1; // also one that is no number
+      apart += want[i + 1U].r == got[i + 1U].r ? 0 : 1;             // how far away it is
+      foggy += want[i].a > 0.02f ? 1 : 0;
+    }
+    EXPECT_EQ(apart, 0) << test.name;
+    EXPECT_GT(foggy, FogScene::kAcross * FogScene::kDown / 10) << test.name;
+
+    const auto wantHalves = TheGpu().Read<std::uint16_t>(fog.Terms("AtmospherePackedTilesCS", 12U, 1));
+    const auto gotHalves = TheGpu().Read<std::uint16_t>(fog.Terms("AtmospherePackedLeanCS", 12U, 1));
+    ASSERT_EQ(wantHalves.size(), gotHalves.size());
+    int packedApart = 0;
+    for (std::size_t i = 0; i < wantHalves.size(); ++i) {
+      if (i % 6U < 4U) { // the light and the opacity; the last two are the distance
+        const float a = DirectX::PackedVector::XMConvertHalfToFloat(wantHalves[i]);
+        const float b = DirectX::PackedVector::XMConvertHalfToFloat(gotHalves[i]);
+        packedApart += std::abs(a - b) < std::max(0.3f * kStep, a / 512.0f) ? 0 : 1; // one step of the halves
+      } else {
+        packedApart += wantHalves[i] == gotHalves[i] ? 0 : 1;
+      }
+    }
+    EXPECT_EQ(packedApart, 0) << test.name;
+  }
+  // the fall-off is taken from step to step only where it stays a number a float can hold
+  static_assert(moho::AtmosphereFallFits(256.0f, 8.0f));
+  static_assert(!moho::AtmosphereFallFits(256.0f, 0.5f));
 }
 
 // Where the pass is left out as empty, drawing it changes no pixel; just inside either limit it still shows.
