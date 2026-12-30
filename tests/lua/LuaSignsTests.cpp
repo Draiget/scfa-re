@@ -39,6 +39,8 @@ namespace
            "Signs.Symbol('clock', 'eef4f5', 40)",
            "Signs.Symbol('area', 'ffe14a', 40)",
            "Signs.Symbol('unknown', 'cfe0e4', 40)",
+           "Signs.Symbol('groups', '72ebff', 72)",
+           "Signs.Symbol('groupsHidden', 'b4c6cf', 72)",
          }) {
       ASSERT_FALSE(Str(std::string("return ") + call).empty()) << call;
       const double target[4] = {0.0, 0.0, 42.0, 42.0};
