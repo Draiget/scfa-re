@@ -20,6 +20,7 @@ struct FakeSteamControl
 
   // What it saw.
   int pipesCreated = 0;
+  int pipesRefused = 0;
   int pipesOpen = 0;
   int usersConnected = 0;
   int usersReleased = 0;
