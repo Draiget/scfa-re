@@ -26,6 +26,7 @@ void scfa::diag::FrameSamplerMark(
 
 #include <algorithm>
 #include <atomic>
+#include <chrono>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
@@ -41,6 +42,7 @@ void scfa::diag::FrameSamplerMark(
 #include <vector>
 
 #include "scfa/core/diagnostics/CrashHooks.h"
+#include "scfa/core/diagnostics/CrashReport.h"
 #include "scfa/core/diagnostics/FrameSampler.h"
 #include "scfa/core/utils/Logging.h"
 
@@ -101,7 +103,10 @@ namespace scfa::diag
       HANDLE wake = nullptr;
       LONGLONG frequency = 1;
       LONGLONG lastMark = 0;
-      std::mutex sampling; // held while the target is suspended; taken for good when the process exits
+      std::mutex sampling;           // held while the target is suspended; taken for good when the process exits
+      std::atomic<bool> held{false}; // a crash report is written: no samples and no symbols
+      std::timed_mutex working;      // held while the thread does anything but wait
+      std::atomic<DWORD> threadId{0};
 #if SCFA_ARCH_X64
       ULONG_PTR stackLow = 0; // the target's stack
       ULONG_PTR stackHigh = 0;
@@ -529,6 +534,7 @@ namespace scfa::diag
     )
     {
       SamplerState& state = State();
+      state.threadId.store(::GetCurrentThreadId());
       {
         char value[MAX_PATH]{};
         std::size_t length = 0U;
@@ -549,15 +555,23 @@ namespace scfa::diag
       }
       while (true) {
         const DWORD wait = state.threshold.load(std::memory_order_acquire) > 0 ? 1U : INFINITE;
-        if (::WaitForSingleObject(state.wake, wait) == WAIT_OBJECT_0) {
+        const bool woken = ::WaitForSingleObject(state.wake, wait) == WAIT_OBJECT_0;
+        const std::lock_guard<std::timed_mutex> working(state.working);
+        if (woken && !state.held.load()) {
           std::deque<Window> pending;
           {
             const std::lock_guard<std::mutex> lock(state.windowsLock);
             pending.swap(state.windows);
           }
           for (const Window& window : pending) {
+            if (state.held.load()) {
+              break;
+            }
             Report(state, window);
           }
+        }
+        if (state.held.load()) {
+          continue;
         }
         if (state.threshold.load(std::memory_order_acquire) <= 0) {
           Summarize(state);
@@ -584,6 +598,25 @@ namespace scfa::diag
         TakeSample(state);
       }
     }
+
+    /** Holds the sampling while a crash report is written; waits, 2 seconds at the most, for a look at the symbols. */
+    void HoldForReport(
+      const bool writing
+    ) noexcept
+    {
+      SamplerState& state = State();
+      state.held.store(writing);
+      if (
+        writing && state.threadId.load() != ::GetCurrentThreadId() &&
+        state.working.try_lock_for(std::chrono::seconds(2))
+      ) {
+        state.working.unlock(); // it sees `held` before its next work
+      }
+      if (!writing) {
+        (void)::SetEvent(state.wake); // for what it was told meanwhile
+      }
+    }
+
     /** Starts the thread that samples the calling one, once; false when the system refuses. */
     bool Start(
       SamplerState& state,
@@ -623,6 +656,7 @@ namespace scfa::diag
       });
       HANDLE const thread = ::CreateThread(nullptr, 0U, &SamplerThread, nullptr, 0U, nullptr);
       if (thread != nullptr) {
+        gCrashReportHook.store(&HoldForReport);
         (void)::CloseHandle(thread);
       }
       return true;

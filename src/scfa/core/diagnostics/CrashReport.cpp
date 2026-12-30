@@ -935,12 +935,19 @@ namespace scfa::diag
     struct StateOnExit
     {
       LONG next;
+      CrashReportHook hook;
       ~StateOnExit()
       {
+        if (hook != nullptr && next == kReportIdle) {
+          hook(false);
+        }
         tWritingReport = false;
         (void)::InterlockedExchange(&sReportState, next);
       }
-    } const stateOnExit{assertion ? kReportIdle : kReportFatalWritten};
+    } const stateOnExit{assertion ? kReportIdle : kReportFatalWritten, gCrashReportHook.load()};
+    if (stateOnExit.hook != nullptr) {
+      stateOnExit.hook(true);
+    }
     const char* const reportPath = gReportNames
                                      .Name([assertion](ReportNames<kPathBytes>::Names& names) {
       WriteReportNames(names, assertion);

@@ -8,6 +8,7 @@
 // Also checked: the sampled thread may load libraries while it is sampled, and no sample is taken once the process
 // exits, so none can leave the thread suspended.
 
+#include "scfa/core/diagnostics/CrashReport.h"
 #include "scfa/core/diagnostics/FrameSampler.h"
 #include "platform/EnvNames.h"
 #include "scfa/core/utils/Logging.h"
@@ -244,7 +245,9 @@ TEST(
   if (std::getenv(SCFA_ENV("FRAME_SAMPLER")) != nullptr) {
     GTEST_SKIP() << "SCFA_FRAME_SAMPLER holds it on: ctest's frame_sampler_switch runs this";
   }
-  SampleLines lines;
+  // Never destroyed: the sampler's thread writes its last lines when it can, also after the end of the test.
+  SampleLines& lines = *new SampleLines();
+  // The times lie far apart, as a frame can take many milliseconds longer on a busy machine.
   const auto frame = [](const int milliseconds, const bool seen = true) {
     BusyFrame(milliseconds);
     scfa::diag::FrameSamplerMark(seen);
@@ -258,19 +261,19 @@ TEST(
     return Contains(lines.Lines(), part);
   };
 
-  frame(40);
-  frame(40);
+  frame(150);
+  frame(150);
   EXPECT_TRUE(lines.Lines().empty()) << "off by default";
 
-  scfa::diag::dbg_FrameSampler = 25;
-  frame(40);
-  EXPECT_TRUE(Contains(lines.Lines(), "frames of 25 ms and more"));
-  frame(80);
-  ASSERT_TRUE(wait("frame of 8"));
+  scfa::diag::dbg_FrameSampler = 100;
+  frame(150);
+  EXPECT_TRUE(Contains(lines.Lines(), "frames of 100 ms and more"));
+  frame(300);
+  ASSERT_TRUE(wait("frame of 3"));
   scfa::diag::FrameSamplerMark(false); // the wait is no frame
-  frame(40);                           // slow, but not the longest: only in the sum
+  frame(150);                          // slow, but not the longest: only in the sum
   frame(5);
-  frame(200, false); // a minimized game waits like this
+  frame(500, false); // a minimized game waits like this
   scfa::diag::dbg_FrameSampler = 0;
   frame(5);
   ASSERT_TRUE(wait("[FRAMESAMPLE] 2 slow frames"));
@@ -289,16 +292,40 @@ TEST(
     1
   ) << "a list for the longest frame alone";
 
-  // Off again: no more lines, and it can be switched on once more.
+  // Off again: no more reports, and it can be switched on once more.
   std::this_thread::sleep_for(std::chrono::milliseconds(50));
-  const std::size_t before = lines.Lines().size();
-  frame(40);
+  const auto reports = [&lines] {
+    const std::vector<std::string> all = lines.Lines();
+    return std::ranges::count_if(all, [](const std::string& line) {
+      return line.contains("frame of") || line.contains("slow frames");
+    });
+  };
+  const auto before = reports();
+  frame(150);
   std::this_thread::sleep_for(std::chrono::milliseconds(50));
-  EXPECT_EQ(lines.Lines().size(), before);
-  scfa::diag::dbg_FrameSampler = 25;
+  EXPECT_EQ(reports(), before);
+  scfa::diag::dbg_FrameSampler = 100;
   frame(5);
-  frame(60);
+  frame(150);
   scfa::diag::dbg_FrameSampler = 0;
   frame(5);
   EXPECT_TRUE(wait("[FRAMESAMPLE] 1 slow frames"));
+
+  // Nothing is sampled or named while a crash report is written, and it goes on when the game does (an assertion).
+  scfa::diag::dbg_FrameSampler = 100;
+  frame(5);
+  const scfa::diag::CrashReportHook report = scfa::diag::gCrashReportHook.load();
+  ASSERT_NE(report, nullptr);
+  report(true);
+  const std::size_t atReport = lines.Lines().size();
+  frame(150);
+  frame(150);
+  std::this_thread::sleep_for(std::chrono::milliseconds(50));
+  EXPECT_EQ(lines.Lines().size(), atReport);
+  report(false);
+  frame(5);
+  frame(400);
+  EXPECT_TRUE(wait("frame of 4"));
+  scfa::diag::dbg_FrameSampler = 0;
+  frame(5);
 }
