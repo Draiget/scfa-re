@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2026-12-30 · up to [`bb5af25`](https://github.com/Draiget/scfa-re/commit/bb5af257363447b1d6b34788dea2178619aec501) · changes since [2026.12.006](2026.12.006.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.006...master)
+On master, in no release yet. Last change 2026-12-30 · up to [`1ac747d`](https://github.com/Draiget/scfa-re/commit/1ac747d442a1a8c4da395706ba0088969907976a) · changes since [2026.12.006](2026.12.006.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.006...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 28 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 1 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 34 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 49
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 29 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 1 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 34 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 49
 
 ## Speed
 
@@ -131,6 +131,7 @@ On master, in no release yet. Last change 2026-12-30 · up to [`bb5af25`](https:
 ## Lua API and mods
 
 - <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> **14 new Lua functions** for mods and interface scripts: `CLobby:SetOwnPrograms`, `FafOnline_BringToFront`, `FafOnline_CanHostServerGame`, `FafOnline_MakeRoom`, `FafOnline_Room`, `FafOnline_RoomDo`, `FafOnline_SteamState`, `Griff_Attack` and 6 more. [What each one does](https://github.com/Draiget/scfa-re/blob/master/docs/reference/lua-added.md).
+- <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> `dbg_FreezeReportSeconds` sets after how many seconds a frozen window gets a report, 10 by default, 0 for none. <a href="https://github.com/Draiget/scfa-re/commit/1ac747d44" title="Commit 1ac747d"><img src="badges/commit.svg" alt="commit 1ac747d" height="14" align="absmiddle"></a>
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> New console variables `sim_ParallelPoseBinaryLane` and `sim_ParallelPoseBuilderArm` (both 1) let units with 11-bone poses and turning builder arms update on the sim workers. `sim_PoseLaneMirror` is gone. [#1349](https://github.com/Draiget/scfa-re/pull/1349) <a href="https://github.com/Draiget/scfa-re/commit/b75a8cb7c" title="Commit b75a8cb"><img src="badges/commit.svg" alt="commit b75a8cb" height="14" align="absmiddle"></a>
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> New console variable `sim_AroundPointUnitList` (1): `GetUnitsAroundPoint` and `GetNumUnitsAroundPoint` with a very large radius walk the unit list instead of the grid. The results are the same. <a href="https://github.com/Draiget/scfa-re/commit/f68aa033d" title="Commit f68aa03"><img src="badges/commit.svg" alt="commit f68aa03" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> ScfaNet_Links().links is 'none' when neither the game nor a launcher's adapter runs ICE links, as in a LAN game; it was 'adapter' then. [#1341](https://github.com/Draiget/scfa-re/pull/1341) <a href="https://github.com/Draiget/scfa-re/commit/f564d8acf" title="Commit f564d8a"><img src="badges/commit.svg" alt="commit f564d8a" height="14" align="absmiddle"></a>
