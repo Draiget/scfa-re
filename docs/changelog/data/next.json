@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-30",
   "previous": "2026.12.006",
-  "commit": "934f2dde4c8b62771613fe96eac118c852636e72",
+  "commit": "2ceea84ebbb0e6a19be5df534d04ef06bf1463b0",
   "areas": [
     {
       "name": "Speed",
@@ -632,6 +632,13 @@
           "text": "The lobby, the host dialog and the network window now say whether a game between players runs as P2P (ICE) or P2P (Steam).",
           "commits": [
             "a4712d5a9"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "The key settings show the key that you set, such as F1, and no longer Alt+1 in its place. The second key for small keyboards is listed after it.",
+          "commits": [
+            "2ceea84eb"
           ]
         }
       ]

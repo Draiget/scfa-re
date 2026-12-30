@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2026-12-30 · up to [`934f2dd`](https://github.com/Draiget/scfa-re/commit/934f2dde4c8b62771613fe96eac118c852636e72) · changes since [2026.12.006](2026.12.006.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.006...master)
+On master, in no release yet. Last change 2026-12-30 · up to [`2ceea84`](https://github.com/Draiget/scfa-re/commit/2ceea84ebbb0e6a19be5df534d04ef06bf1463b0) · changes since [2026.12.006](2026.12.006.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.006...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 47 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 1 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 45 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 85
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 47 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 1 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 45 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 86
 
 ## Speed
 
@@ -91,6 +91,7 @@ On master, in no release yet. Last change 2026-12-30 · up to [`934f2dd`](https:
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> The score screen now shows who won: the winner reads Victory, no longer Defeat. <a href="https://github.com/Draiget/scfa-re/commit/38346cd5b" title="Commit 38346cd"><img src="badges/commit.svg" alt="commit 38346cd" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> A lost player keeps the lobby's full time to come back when defeated players are watching the match. <a href="https://github.com/Draiget/scfa-re/commit/8a9ea22ac" title="Commit 8a9ea22"><img src="badges/commit.svg" alt="commit 8a9ea22" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Unit groups on the number keys are kept when you load a saved single-player game. <a href="https://github.com/Draiget/scfa-re/commit/6d1ba885b" title="Commit 6d1ba88"><img src="badges/commit.svg" alt="commit 6d1ba88" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> The key settings show the key that you set, such as F1, and no longer Alt+1 in its place. The second key for small keyboards is listed after it. <a href="https://github.com/Draiget/scfa-re/commit/2ceea84eb" title="Commit 2ceea84"><img src="badges/commit.svg" alt="commit 2ceea84" height="14" align="absmiddle"></a>
 
 ## Launcher
 
