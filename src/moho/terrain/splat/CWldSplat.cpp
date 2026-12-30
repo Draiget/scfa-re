@@ -12,6 +12,7 @@
 #include <string_view>
 #include <vector>
 
+#include "platform/NanSign.h"
 #include "scfa/core/containers/FastVector.h"
 #include "scfa/core/streams/BinaryReader.h"
 #include "scfa/core/streams/BinaryWriter.h"
@@ -153,7 +154,7 @@ namespace moho
   {
     const auto look = [&](const std::vector<Spot>& spots) {
       for (const Spot& spot : spots) {
-        if (std::fabs(x - spot.x) <= spot.halfX && std::fabs(z - spot.z) <= spot.halfZ) {
+        if (platform::Abs(x - spot.x) <= spot.halfX && platform::Abs(z - spot.z) <= spot.halfZ) {
           under.push_back(spot.splat);
         }
       }
