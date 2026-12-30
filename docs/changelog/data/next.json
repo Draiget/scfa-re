@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-30",
   "previous": "2026.12.006",
-  "commit": "f32923a7edff09bf979f98b51a73071332bc043e",
+  "commit": "6825aef67200fac2674cafb00f7c5938f944bbed",
   "areas": [
     {
       "name": "Speed",
@@ -318,6 +318,13 @@
           "text": "With DirectX 12, battles run smoother, most of all zoomed out.",
           "commits": [
             "ac0afc642"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Battles run a little faster when shadow filtering is on.",
+          "commits": [
+            "bc3542bc7"
           ]
         }
       ]
@@ -1373,6 +1380,13 @@
           "text": "After a return to a server game, factory queues and your units' orders show again at once.",
           "commits": [
             "9df20a26b"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "The game no longer closes by itself now and then when Steam is open in another Windows account.",
+          "commits": [
+            "6825aef67"
           ]
         }
       ]
