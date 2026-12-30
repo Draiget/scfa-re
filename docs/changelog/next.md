@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2026-12-31 · up to [`e3367ef`](https://github.com/Draiget/scfa-re/commit/e3367ef563dc326eb328f09eaf3ae1c55a78e5b6) · changes since [2026.12.006](2026.12.006.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.006...master)
+On master, in no release yet. Last change 2026-12-31 · up to [`5908e1a`](https://github.com/Draiget/scfa-re/commit/5908e1a0e635349ef252798ecd0619f8c9f16371) · changes since [2026.12.006](2026.12.006.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.006...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 61 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 1 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 48 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 90
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 61 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 1 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 53 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 92
 
 ## Speed
 
@@ -54,6 +54,11 @@ On master, in no release yet. Last change 2026-12-31 · up to [`e3367ef`](https:
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Fights run a little smoother: new explosions and smoke no longer hold up a frame. <a href="https://github.com/Draiget/scfa-re/commit/5f4839b3c" title="Commit 5f4839b"><img src="badges/commit.svg" alt="commit 5f4839b" height="14" align="absmiddle"></a>
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Games with many units run a little faster. <a href="https://github.com/Draiget/scfa-re/commit/56614c800" title="Commit 56614c8"><img src="badges/commit.svg" alt="commit 56614c8" height="14" align="absmiddle"></a>
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Big battles run faster on PCs with several CPU cores, because the paths of all armies are now searched on them. <a href="https://github.com/Draiget/scfa-re/commit/55a79f496" title="Commit 55a79f4"><img src="badges/commit.svg" alt="commit 55a79f4" height="14" align="absmiddle"></a>
+- <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Ambient occlusion at Standard takes the graphics card less time, with the same picture. <a href="https://github.com/Draiget/scfa-re/commit/4aa7a21fe" title="Commit 4aa7a21"><img src="badges/commit.svg" alt="commit 4aa7a21" height="14" align="absmiddle"></a>
+- <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Dynamic lights take less time on the graphics card, with the same picture. <a href="https://github.com/Draiget/scfa-re/commit/d4942c539" title="Commit d4942c5"><img src="badges/commit.svg" alt="commit d4942c5" height="14" align="absmiddle"></a>
+- <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> The height fog takes less time on the graphics card, with the same picture. <a href="https://github.com/Draiget/scfa-re/commit/1884cf9ee" title="Commit 1884cf9"><img src="badges/commit.svg" alt="commit 1884cf9" height="14" align="absmiddle"></a>
+- <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Grass is drawn with less work for the graphics card, and looks the same. <a href="https://github.com/Draiget/scfa-re/commit/1eb1412d2" title="Commit 1eb1412"><img src="badges/commit.svg" alt="commit 1eb1412" height="14" align="absmiddle"></a>
+- <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Snowy maps take less work from the graphics card with grass on, and look the same. <a href="https://github.com/Draiget/scfa-re/commit/c47941f6a" title="Commit c47941f"><img src="badges/commit.svg" alt="commit c47941f" height="14" align="absmiddle"></a>
 
 ## Gameplay
 
@@ -147,6 +152,8 @@ On master, in no release yet. Last change 2026-12-31 · up to [`e3367ef`](https:
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 3D resolution above 100 % with a Target frame rate no longer costs a slower graphics card extra time <a href="https://github.com/Draiget/scfa-re/commit/0531a3c26" title="Commit 0531a3c"><img src="badges/commit.svg" alt="commit 0531a3c" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Target frame rate reacts at once when a battle comes into view, not after two seconds <a href="https://github.com/Draiget/scfa-re/commit/352313880" title="Commit 3523138"><img src="badges/commit.svg" alt="commit 3523138" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> With Ambient Occlusion on, open slopes and the picture's edges are no longer too dark. <a href="https://github.com/Draiget/scfa-re/commit/87d539b22" title="Commit 87d539b"><img src="badges/commit.svg" alt="commit 87d539b" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Explosions, beams and engines light up the detailed water too, not only the ground. <a href="https://github.com/Draiget/scfa-re/commit/175b6d522" title="Commit 175b6d5"><img src="badges/commit.svg" alt="commit 175b6d5" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Detailed water no longer glitters in the sun where a hill stands in the way. <a href="https://github.com/Draiget/scfa-re/commit/8f920f7d8" title="Commit 8f920f7"><img src="badges/commit.svg" alt="commit 8f920f7" height="14" align="absmiddle"></a>
 
 ## Network
 

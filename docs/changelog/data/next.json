@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-31",
   "previous": "2026.12.006",
-  "commit": "e3367ef563dc326eb328f09eaf3ae1c55a78e5b6",
+  "commit": "5908e1a0e635349ef252798ecd0619f8c9f16371",
   "areas": [
     {
       "name": "Speed",
@@ -360,6 +360,41 @@
           "text": "Big battles run faster on PCs with several CPU cores, because the paths of all armies are now searched on them.",
           "commits": [
             "55a79f496"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Ambient occlusion at Standard takes the graphics card less time, with the same picture.",
+          "commits": [
+            "4aa7a21fe"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Dynamic lights take less time on the graphics card, with the same picture.",
+          "commits": [
+            "d4942c539"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "The height fog takes less time on the graphics card, with the same picture.",
+          "commits": [
+            "1884cf9ee"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Grass is drawn with less work for the graphics card, and looks the same.",
+          "commits": [
+            "1eb1412d2"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Snowy maps take less work from the graphics card with grass on, and look the same.",
+          "commits": [
+            "c47941f6a"
           ]
         }
       ]
@@ -1030,6 +1065,20 @@
           "text": "With Ambient Occlusion on, open slopes and the picture's edges are no longer too dark.",
           "commits": [
             "87d539b22"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Explosions, beams and engines light up the detailed water too, not only the ground.",
+          "commits": [
+            "175b6d522"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Detailed water no longer glitters in the sun where a hill stands in the way.",
+          "commits": [
+            "8f920f7d8"
           ]
         }
       ]
