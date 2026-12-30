@@ -1488,7 +1488,9 @@ namespace scfa::headless
       }
       if (simDriver->DiagDriverState() == moho::EDriverState::Failed) {
         result.crashed = true;
-        result.error = "the sim driver failed";
+        std::string why;
+        (void)moho::SIM_DriverFailure(simDriver, &why);
+        result.error = "the sim driver failed: " + why;
         break;
       }
 

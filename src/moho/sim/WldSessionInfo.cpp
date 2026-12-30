@@ -2,8 +2,11 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "WldSessionInfo.h"
 
+#include <chrono>
 #include <cstring>
 #include <limits>
+#include <optional>
+#include <system_error>
 
 #include "legacy/thread/Thread.h"
 #include "scfa/core/containers/String.h"
@@ -108,6 +111,33 @@ namespace moho
   ) noexcept
     : std::exception(other)
   {}
+
+  namespace
+  {
+    /// Added in our engine implementation: the first and the last of the refusals of the map reader's thread that
+    /// follow one another. The loader asks in every frame, so a longer pause means that it stopped asking.
+    struct SMapReaderRefusals
+    {
+      using Clock = std::chrono::steady_clock;
+      static constexpr auto kLongestPause = std::chrono::seconds(2);
+      std::optional<Clock::time_point> first;
+      Clock::time_point last{};
+
+      [[nodiscard]] bool GoOn() const
+      {
+        return first && Clock::now() - last < kLongestPause;
+      }
+    };
+    // The sim-speed probe has a loader of its own on its thread.
+    thread_local SMapReaderRefusals sMapReaderRefusals;
+  } // namespace
+
+  double WLD_MapReaderRefusedSeconds()
+  {
+    return sMapReaderRefusals.GoOn()
+      ? std::chrono::duration<double>(sMapReaderRefusals.last - *sMapReaderRefusals.first).count()
+      : 0.0;
+  }
 
   /**
    * Destroys background-task-aborted exception instance.
@@ -241,16 +271,32 @@ namespace moho
     if (mState == EWldScenarioLoadControlState::kNotStarted) {
       // The announcement is made before the state moves to running, so the log
       // reads start -> running -> finished for every task.
-      scfa::Logf("Starting background work \"%s\"", mThreadName.c_str());
+      if (!sMapReaderRefusals.GoOn()) {
+        scfa::Logf("Starting background work \"%s\"", mThreadName.c_str());
+      }
       mState = EWldScenarioLoadControlState::kRunning;
 
       fa::thread* worker = nullptr;
       if (mCallback.mEntryPoint && mCallback.mScenario) {
-        CSimWorkerPool::StartNeededThread([this, &worker] {
-          worker = new fa::thread([this]() {
-            RunWorkerThread();
+        // Added in our engine implementation: refused, the work stays not started and the loader's next update asks
+        // again. A session that waits for it gives up after a while (WLD_MapReaderRefusedSeconds).
+        try {
+          CSimWorkerPool::StartNeededThread(ENeededThread::MapReader, [this, &worker] {
+            worker = new fa::thread([this]() {
+              RunWorkerThread();
+            });
           });
-        });
+        } catch (const std::system_error& error) {
+          mState = EWldScenarioLoadControlState::kNotStarted;
+          const bool said = sMapReaderRefusals.GoOn();
+          sMapReaderRefusals.last = std::chrono::steady_clock::now();
+          if (!said) {
+            sMapReaderRefusals.first = sMapReaderRefusals.last;
+            scfa::Warnf("The system gave no thread for \"%s\", asking again: %s", mThreadName.c_str(), error.what());
+          }
+          return;
+        }
+        sMapReaderRefusals.first.reset();
       }
 
       fa::thread* const previousWorker = ownerTask.mWorkerThread;

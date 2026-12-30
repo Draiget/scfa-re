@@ -6314,6 +6314,11 @@ local function Build(launcher)
         launcher.notify:Add('map', T('Map not loaded'),
             T('%s: files missing or damaged', (string.gsub(failedMap, '^/maps/([^/]+)/.*$', '%1'))))
     end
+    -- The same for a game whose simulation didn't start, but not for the menu's background battle.
+    local failedTitle, failedWhy = import('/scfa/modules/lua/ui/failedgame.lua').Take()
+    if failedTitle and not Battle.Loading() then
+        launcher.notify:Add('game', failedTitle, failedWhy)
+    end
 end
 
 --- Reuse the launcher's pages, navigation and refresh loop without starting another front end.

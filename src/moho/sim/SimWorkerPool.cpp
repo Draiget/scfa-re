@@ -142,6 +142,25 @@ namespace moho
     }
   }
 
+  int sim_RefuseNeededThread = 0;
+
+  TConVar<int> gTConVar_sim_RefuseNeededThread(
+    "sim_RefuseNeededThread",
+    "Debug: acts as if the system refused a thread that a game needs, each time it is started: 1 the simulation's, 2 "
+    "the one that issues its beats, 3 the map reader, 4 the map's own load, 5 the desync recorder's, 6 the one for a "
+    "replay's keyframe files (0 = none).",
+    &sim_RefuseNeededThread
+  );
+
+  void CheckNeededThread(
+    const ENeededThread thread
+  )
+  {
+    if (sim_RefuseNeededThread == static_cast<int>(thread)) {
+      throw std::system_error(std::make_error_code(std::errc::resource_unavailable_try_again));
+    }
+  }
+
   TConVar<int> gTConVar_sim_Workers(
     "sim_Workers",
     "Worker threads for parallel sim phases; 0 runs every phase serially. Results are identical "

@@ -747,6 +747,11 @@ Strings = {
     ['offline'] = 'не в сети',
     ['Map not loaded'] = 'Карта не загружена',
     ['%s: files missing or damaged'] = '%s: файлы отсутствуют или повреждены',
+    ['The system gave the game too few threads. Close other programs and try again.'] =
+        'Система дала игре слишком мало потоков. Закройте другие программы и попробуйте снова.',
+    ['Its simulation stopped with an error. The log says more.'] =
+        'Её симуляция остановилась из-за ошибки. Подробности в логе.',
+    ['It took too long to load.'] = 'Загрузка заняла слишком много времени.',
     ['Leave the lobby before starting another session or changing accounts.'] =
         'Выйдите из лобби, прежде чем начинать другую игру или менять аккаунт.',
     ['In a lobby'] = 'Вы в лобби',

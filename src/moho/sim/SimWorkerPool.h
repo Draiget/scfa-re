@@ -127,6 +127,27 @@ namespace moho
   /// more than the `started` a pool has. A thread that only helps, outside the pools, asks with 0.
   void CheckWorkerStartLimit(std::size_t started);
 
+  /// Added in our engine implementation: the threads that `CSimWorkerPool::StartNeededThread` starts, by the number
+  /// `sim_RefuseNeededThread` has for each.
+  enum class ENeededThread : int
+  {
+    Sim = 1,         // makes the sim and runs its beats
+    Beats = 2,       // issues the beats
+    MapReader = 3,   // loads the game's rules and map
+    MapLoad = 4,     // loads the map while the rules are built
+    Recorder = 5,    // writes what a desync report needs
+    ReplayFiles = 6, // packs and deletes a replay's keyframe files
+  };
+
+  /**
+   * Added in our engine implementation, debug only: the `ENeededThread` that every start of acts as if the system
+   * refused it, also after the worker pools gave up theirs (0, the default: none).
+   */
+  extern int sim_RefuseNeededThread;
+
+  /// Added in our engine implementation: throws what a refused thread throws when `sim_RefuseNeededThread` names it.
+  void CheckNeededThread(ENeededThread thread);
+
   /**
    * GUARDED(sim-parity): the result does not depend on the number of threads.
    * - **Place:**
@@ -175,10 +196,12 @@ namespace moho
     /// system refuses it, the pools' threads end and it is called once more; its second error is the caller's.
     template <class TStart>
     static void StartNeededThread(
+      const ENeededThread thread,
       TStart&& start
     )
     {
       try {
+        CheckNeededThread(thread);
         start();
         return;
       } catch (const std::system_error&) {
@@ -186,6 +209,7 @@ namespace moho
           throw;
         }
       }
+      CheckNeededThread(thread);
       start();
     }
 

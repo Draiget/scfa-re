@@ -11,6 +11,7 @@
 #include <exception>
 #include <new>
 #include <optional>
+#include <system_error>
 #include <thread>
 
 #include "scfa/core/containers/String.h"
@@ -161,7 +162,7 @@ namespace moho
       )
         : mMap(new CWldMap())
       {
-        CSimWorkerPool::StartNeededThread([this, scenario, loadControl] {
+        CSimWorkerPool::StartNeededThread(ENeededThread::MapLoad, [this, scenario, loadControl] {
           mThread = std::thread([this, scenario, loadControl] {
             scfa::SetThreadName(0xFFFFFFFFu, "Map load");
             platform::SetUpSimulationThread();
@@ -249,9 +250,14 @@ namespace moho
       // Added in our engine implementation (wld_LoadMapEarly): the session's state first, and
       // the map loading in it on a helper thread while the rules are built.
       std::optional<EarlyMapLoad> earlyMap;
-      if (wld_LoadMapEarly) {
+      const bool stateMade = wld_LoadMapEarly; // a changed setting must not make a second one
+      if (stateMade) {
         CreateSessionLuaState(scenario, loadControl);
-        earlyMap.emplace(scenario, loadControl);
+        try {
+          earlyMap.emplace(scenario, loadControl);
+        } catch (const std::system_error& error) {
+          scfa::Warnf("The system gave no thread for the map's load, it comes after the rules: %s", error.what());
+        }
       }
 
       // Added in our engine implementation (RULE_SetKeepBetweenSessions): the last session's rules when the
@@ -269,7 +275,7 @@ namespace moho
       CWldMap* loadedEarly = nullptr;
       if (earlyMap) {
         loadedEarly = earlyMap->Finish();
-      } else {
+      } else if (!stateMade) {
         CreateSessionLuaState(scenario, loadControl);
       }
 
@@ -747,6 +753,32 @@ namespace moho
     }
 
     mFinalized = true;
+  }
+
+  bool CWldSessionLoaderImpl::StopWithin(
+    const std::chrono::milliseconds limit
+  )
+  {
+    const auto giveUp = std::chrono::steady_clock::now() + limit;
+    for (auto* node = mScenarioHead.mNext; node != &mScenarioHead; node = node->mNext) {
+      auto* const scenario = static_cast<SWldScenarioInfo*>(node);
+      if (scenario->mLoadTask && scenario->mLoadTask->mControl) {
+        scenario->mLoadTask->mControl->RequestStop();
+      }
+    }
+    for (auto* node = mScenarioHead.mNext; node != &mScenarioHead; node = node->mNext) {
+      auto* const scenario = static_cast<SWldScenarioInfo*>(node);
+      if (!scenario->mLoadTask || !scenario->mLoadTask->mControl) {
+        continue;
+      }
+      while (scenario->mLoadTask->mControl->State() == EWldScenarioLoadControlState::kRunning) {
+        if (std::chrono::steady_clock::now() > giveUp) {
+          return false;
+        }
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+      }
+    }
+    return true;
   }
 
   void CWldSessionLoaderImpl::ForgetScenarios()

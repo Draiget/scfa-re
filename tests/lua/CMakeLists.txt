@@ -84,6 +84,7 @@ add_executable(scfa_lua_tests EXCLUDE_FROM_ALL
   LuaUiKitTests.cpp
   LuaUiScaleTests.cpp
   ScrMauiBitmapTests.cpp
+  LuaLeaveLoadTests.cpp
   LuaServerFocusNoticeTests.cpp
   LuaServerGameLostTests.cpp
   LuaMatchResultTests.cpp

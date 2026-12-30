@@ -807,7 +807,7 @@ namespace moho
     mImpl->mBeatWorkers = SimWorkerCount();
     mImpl->mStartFpu = mImpl->mBeatFpu;
     mImpl->mCommandSourceCount = sim.mCommandSources.size();
-    CSimWorkerPool::StartNeededThread([this] {
+    CSimWorkerPool::StartNeededThread(ENeededThread::Recorder, [this] {
       mImpl->mThread = std::thread([impl = mImpl.get()] {
         impl->Run();
       });

@@ -679,6 +679,21 @@ namespace moho
     uint32_t commandSourceId
   );
 
+  /** Added in our engine implementation: why a driver's sim never gives another beat. */
+  enum class EDriverFailure : std::uint8_t
+  {
+    None,
+    NoThread, // the system refused a thread it needs
+    Error,    // making the sim, or one of its beats, ended with an error
+  };
+
+  /**
+   * Added in our engine implementation: whether the sim behind `driver` failed, and into `why`, when given, the error's
+   * text. `SIM_CreateDriver` returns a driver also when its first thread is refused, so its owner asks this. Any
+   * thread.
+   */
+  [[nodiscard]] EDriverFailure SIM_DriverFailure(const ISTIDriver* driver, std::string* why = nullptr);
+
   /**
    * Added in our engine implementation: how the issue thread of the driver created next paces
    * beats. Set by the session right before `SIM_CreateDriver`.

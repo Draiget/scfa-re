@@ -402,3 +402,19 @@ if not rawget(getfenv(1), 'OnServerGameLost') then
         QuickDialog(GetFrame(0), text, "<LOC _Exit>Exit", function() ExitGame() end, nil, nil, nil, nil, true, nil)
     end
 end
+
+-- Escape while a game loads asks whether to leave it (/scfa/modules/lua/ui/game/leaveload.lua).
+do
+    local OldEscapeHandler = EscapeHandler
+    function EscapeHandler()
+        local ok, took = pcall(function()
+            return import('/scfa/modules/lua/ui/game/leaveload.lua').OnEscape()
+        end)
+        if not ok then
+            WARN('LOADING: Escape: ' .. tostring(took))
+        end
+        if not (ok and took) then
+            OldEscapeHandler()
+        end
+    end
+end

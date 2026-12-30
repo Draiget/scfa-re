@@ -9,6 +9,7 @@
 #include "moho/sim/CWldSessionPrivate.h"
 #if SCFA_SERVER_MODE
 #include "remote/client/InterpBuffer.h"
+#include "remote/client/LockstepDriver.h"
 #include "remote/client/ServerConnect.h"
 #endif
 
@@ -88,6 +89,71 @@ namespace moho
 
     /** Added in our engine implementation (wld_GraphicsWait): since when this load waits for its graphics. */
     std::optional<std::chrono::steady_clock::time_point> sGraphicsWaitSince;
+
+    // Added in our engine implementation: a load can't hold the loading screen for ever. The setting is for each of its
+    // two steps: the rules and the map, then the simulation up to its first beat.
+    float wld_LoadLimit = 900.0f;
+    TConVar<float> gTConVar_wld_LoadLimit(
+      "wld_LoadLimit",
+      "Most seconds a game's rules and map may take to load, and its simulation to give its first beat after that. "
+      "Then the game is left for the menu (0 = no limit).",
+      &wld_LoadLimit
+    );
+    double sLoadStepSeconds = 0.0;
+    std::chrono::steady_clock::time_point sLoadStepLook{};
+
+    void BeginLoadStep()
+    {
+      sLoadStepSeconds = 0.0;
+      sLoadStepLook = std::chrono::steady_clock::now();
+    }
+
+    /** Asked in every frame of a step of the load. A frame after the PC slept counts as a second. */
+    [[nodiscard]] bool LoadStepTookTooLong()
+    {
+      constexpr double kMostPerFrame = 1.0;
+      const auto now = std::chrono::steady_clock::now();
+      sLoadStepSeconds += std::min(std::chrono::duration<double>(now - sLoadStepLook).count(), kMostPerFrame);
+      sLoadStepLook = now;
+      return wld_LoadLimit > 0.0f && sLoadStepSeconds > wld_LoadLimit;
+    }
+
+    /**
+     * Added in our engine implementation: leaves a game that can't start for the menu, whose launcher tells the player
+     * why: `kind` is "threads", "error" or "time" (launcher.lua).
+     */
+    void LeaveFailedGame(
+      const char* const kind,
+      const std::string& why
+    )
+    {
+      if (gWldFrameAction == EWldFrameAction::Inactive || gWldFrameAction == EWldFrameAction::Exit) {
+        return;
+      }
+      scfa::Warnf("The game can't start and is left for the menu: %s", why.c_str());
+      USER_SetFrontEndData("scfa_failed_game", kind);
+      gWldFrameAction = EWldFrameAction::Exit;
+    }
+
+    /** Added in our engine implementation: leaves the game when the sim behind `driver` failed; whether it did. */
+    [[nodiscard]] bool LeaveWhenSimFailed(
+      ISTIDriver* driver
+    )
+    {
+      if (driver == nullptr) {
+        return false;
+      }
+#if SCFA_SERVER_MODE
+      driver = scfa::remote::client::LockstepDriverOf(driver);
+#endif
+      std::string why;
+      const EDriverFailure failure = SIM_DriverFailure(driver, &why);
+      if (failure == EDriverFailure::None) {
+        return false;
+      }
+      LeaveFailedGame(failure == EDriverFailure::NoThread ? "threads" : "error", "its simulation failed: " + why);
+      return true;
+    }
 
     // Everything a crash report reader asks first: what map, live or replay, which beat, and whether the sim had
     // already desynced.
@@ -240,6 +306,7 @@ namespace moho
       }
 
       gWldFrameAction = EWldFrameAction::Loading;
+      BeginLoadStep();
       WLD_HoldSessionScripts(
         false
       ); // Added in our engine implementation (wld_EarlyCommandLineSession): the UI frames exist now
@@ -444,6 +511,18 @@ namespace moho
       }
       if (!loader->IsLoaded()) {
         StartSimEarly(sessionInfo, loader); // Added in our engine implementation (wld_StartSimEarly)
+
+        // Added in our engine implementation: a load that can't end.
+        if (WLD_MapReaderRefusedSeconds() > kMostMapReaderRefusedSeconds) {
+          LeaveFailedGame("threads", "the system gives no thread that loads its map");
+        } else if (LoadStepTookTooLong()) {
+          LeaveFailedGame("time", "its rules and map didn't load within wld_LoadLimit");
+        } else {
+          (void)LeaveWhenSimFailed(sEarlySim.driver);
+        }
+        if (outContinue != nullptr) {
+          *outContinue = gWldFrameAction == EWldFrameAction::Exit;
+        }
         return;
       }
 
@@ -629,6 +708,7 @@ namespace moho
       sSimDriver.reset(driver);
 
       gWldFrameAction = EWldFrameAction::Initialize;
+      BeginLoadStep();
       if (outContinue != nullptr) {
         *outContinue = true;
       }
@@ -717,14 +797,16 @@ namespace moho
       if (simDriver == nullptr) {
         return true;
       }
+      if (LeaveWhenSimFailed(simDriver)) {
+        return true;
+      }
       simDriver->Dispatch();
 
       if (sReplaySimSwap == EReplaySimSwap::WaitingForSync) {
         if (!simDriver->HasSyncData()) {
           const std::chrono::duration<double> waited = std::chrono::steady_clock::now() - sReplaySwapStart;
           if (waited.count() > kNewSimLimitSeconds) {
-            scfa::Warnf("Replay timeline: the new sim gave nothing in %.0f s, leaving the replay", waited.count());
-            gWldFrameAction = EWldFrameAction::Exit;
+            LeaveFailedGame("time", "the replay's new simulation gave nothing in five minutes");
           }
           return true;
         }
@@ -863,6 +945,13 @@ namespace moho
         gWldFrameAction = EWldFrameAction::Exit;
         return;
       }
+      // Added in our engine implementation: no beat will come from a sim that failed.
+      if (LeaveWhenSimFailed(simDriver)) {
+        if (outContinue != nullptr) {
+          *outContinue = true;
+        }
+        return;
+      }
       if (UiHoldsLoadEnd()) {
         return;
       }
@@ -889,6 +978,10 @@ namespace moho
       }
 
       simDriver->Dispatch();
+      if (!simDriver->HasSyncData() && LoadStepTookTooLong()) {
+        LeaveFailedGame("time", "its simulation gave no beat within wld_LoadLimit");
+        return;
+      }
       if (!simDriver->HasSyncData() || WaitsForGraphics(scfa::gal::gPipelineListBuilding)) {
         return;
       }
@@ -967,6 +1060,9 @@ namespace moho
         return;
       }
 
+      if (LeaveWhenSimFailed(simDriver)) {
+        return;
+      }
       simDriver->Dispatch();
       CClientManagerImpl* const clientManager = simDriver->GetClientManager();
 
@@ -1022,6 +1118,9 @@ namespace moho
         return;
       }
 
+      if (LeaveWhenSimFailed(simDriver)) {
+        return;
+      }
       REJOIN_MainFrame(*simDriver);
       SESSIONSAVE_MainFrame(*simDriver); // Added in our engine implementation (issue #575)
       simDriver->Dispatch();
@@ -1157,6 +1256,9 @@ namespace moho
   [[nodiscard]] bool WLD_TeardownAndStartFrontEnd()
   {
     WLD_Teardown();
+    // Added in our engine implementation: a game left while it loaded still has its launch, and with it the connections
+    // to the other players, who would wait for this one.
+    gPendingWldSessionInfo.reset();
     return UI_StartFrontEnd();
   }
 

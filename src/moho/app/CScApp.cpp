@@ -31,6 +31,7 @@
 #include "scfa/core/containers/String.h"
 #include "scfa/core/diagnostics/FrameSampler.h"
 #include "scfa/core/diagnostics/FreezeWatch.h"
+#include "scfa/core/utils/BackgroundLogFile.h"
 #include "scfa/core/utils/Global.h"
 #include "scfa/gal/Device.hpp"
 #include "scfa/gal/DeviceContext.hpp"
@@ -1869,7 +1870,7 @@ void CScApp::Main()
   }
 
   scfa::diag::FrameSamplerMark(isMinimized == 0); // Added in our engine implementation (dbg_FrameSampler)
-  moho::ui_texture_prefetch::OnFrame(); // Added in our engine implementation (ui_TexturePrefetch)
+  moho::ui_texture_prefetch::OnFrame();           // Added in our engine implementation (ui_TexturePrefetch)
 
 #if SCFA_PLATFORM_ANDROID // a phone's cores differ in speed
   moho::KeepToFastCores();
@@ -2049,6 +2050,25 @@ void CScApp::Main()
   isMinimized = minimizedNow ? 1 : 0;
 }
 
+namespace
+{
+  /**
+   * Added in our engine implementation: a map's load that never comes back can't be ended alone, so the program ends
+   * with it, once the preferences and the log are written.
+   */
+  [[noreturn]] void EndWithoutTheLoad()
+  {
+    scfa::Warnf("A map's load doesn't stop, the program ends without it. A script of the map or a mod may never end.");
+    moho::USER_SavePreferences();
+    ::ClipCursor(nullptr);
+    scfa::FlushBackgroundLog();
+#if SCFA_PLATFORM_WINDOWS
+    ::TerminateProcess(::GetCurrentProcess(), 1u);
+#endif
+    std::_Exit(1);
+  }
+} // namespace
+
 /**
  * App shutdown teardown, tears down the world session, launcher link and the UI, finalizes the session loader (vtable
  * slot 6), destroys the movie manager, shuts D3D down and drops the main-window and viewport pointers.
@@ -2079,6 +2099,9 @@ void CScApp::Destroy()
   moho::STEAM_Stop();                  // Added in our engine implementation (issue #560)
   moho::ui_texture_prefetch::OnExit(); // Added in our engine implementation (ui_TexturePrefetch)
   moho::UI_Exit();
+  if (constexpr std::chrono::seconds kMostWait{20}; !moho::GetWldSessionLoader()->StopWithin(kMostWait)) {
+    EndWithoutTheLoad();
+  }
   moho::GetWldSessionLoader()->Finalize();
   moho::DestroyMovieManagerSingleton();
   // Added in our engine implementation (issue #913): no thread of the game's own is at work when the static objects go.

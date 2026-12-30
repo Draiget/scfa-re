@@ -567,6 +567,18 @@
   },
   {
    "names": [
+    "sim_RefuseNeededThread"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "0",
+   "startup": "`/con`",
+   "applies": "when the thread is started",
+   "text": "Debug only: acts as if the system refused a thread that a game needs, each time the game starts it, also after the worker pools gave up theirs: 1 the simulation's, 2 the one that issues its beats, 3 the one that loads the rules and the map, 4 the map's own load, 5 the desync recorder's, 6 the one for a replay's keyframe files. With 1, 2, 3 and 5 the game is left for the menu, which says why, and headless and a game server end with an error; with 4 the map loads after the rules; with 6 the keyframe files wait"
+  },
+  {
+   "names": [
     "sim_WorkerOrderCheck"
    ],
    "kind": "console variable",
@@ -3858,6 +3870,18 @@
    "startup": "`/con`",
    "applies": "live",
    "text": "Most seconds a load waits for the driver to build the graphics the match is drawn with: the loading screen stays until the pipelines known from earlier games are built (Vulkan), and this client's ready message waits for a frame whose draws all had their pipeline. Each wait is at most this long; 0 never waits"
+  },
+  {
+   "names": [
+    "wld_LoadLimit"
+   ],
+   "kind": "console variable",
+   "area": "Frame clock and world",
+   "section": "Switches",
+   "default": "900",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "Most seconds a game's rules and map may take to load, and its simulation to give the first beat after that. Then the game is left for the menu, which says why. A frame counts as at most a second, so a PC that slept doesn't end the load. 0 = no limit. Escape leaves a load at any time"
   },
   {
    "names": [
