@@ -444,17 +444,18 @@ namespace moho
         if (fullscreenIsSpace) {
           REN_SetPictureSize(picture.width, picture.height);
         }
-        // A closed space gives the window its size and place back (moho/app/FrameFollow.h), and they are not always
-        // the saved ones (`/windowed`).
+        mainWindow->SetWindowStyleFlag(kBorderedAdapterStyle);
+        // SetWindowStyleFlag syncs the SDL window. Use the restored frame when there was one.
+        // Requesting the saved size again can race the window manager's resize on exit from fullscreen.
         int frameX = 0;
         int frameY = 0;
         int frameWidth = 0;
         int frameHeight = 0;
-        const bool frameIsBack = leavesSpace && sWindowBeforeFullscreen;
+        const bool frameIsBack = sWindowBeforeFullscreen &&
+          (leavesSpace || (platform::window::kWindowManagerSizesFrame && singleHead && wasFullscreen));
         if (frameIsBack) {
           platform::window::GetBounds(platformWindow, &frameX, &frameY, &frameWidth, &frameHeight);
         }
-        mainWindow->SetWindowStyleFlag(kBorderedAdapterStyle);
 
         IUserPrefs* const preferences = USER_GetPreferences();
         // Added in our engine implementation: restore and clamp window position when
