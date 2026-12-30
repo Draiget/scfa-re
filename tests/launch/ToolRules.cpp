@@ -527,6 +527,7 @@ namespace
       {"cmake/toolchains/clang-cl-common.cmake", "VERSION_GREATER SCFA_WINSDK_VERSION", "takes the newest SDK"},
       {"tools/release/Release.cmake", "check STREQUAL \"version\"", "the name of a check"},
       {"tools/linux/toolchain.sh", "${VERSION_ID:?}", "which system it is; the others get packages too"},
+      {"tools/release/macos/launcher.sh", "! $version =~", "the version of FAF's game, the same for all its players"},
     };
     return all;
   }

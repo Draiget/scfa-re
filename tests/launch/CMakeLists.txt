@@ -327,6 +327,13 @@ add_test(NAME release_files COMMAND "${CMAKE_COMMAND}" "-DWORK=${CMAKE_BINARY_DI
   -P "${CMAKE_CURRENT_LIST_DIR}/release-files.cmake")
 set_tests_properties(release_files PROPERTIES LABELS "Launch")
 
+# FAF's Java client starts the Mac app through its bash launcher. The test needs no Mac or game files.
+if(UNIX)
+  add_test(NAME macos_launcher COMMAND "${CMAKE_COMMAND}" "-DWORK=${CMAKE_BINARY_DIR}/macos-launcher-test"
+    -P "${CMAKE_CURRENT_LIST_DIR}/macos-launcher.cmake")
+  set_tests_properties(macos_launcher PROPERTIES LABELS "Launch")
+endif()
+
 # The program that plays recorded games, built by itself as `scfa test <how> replays` and the jobs at GitHub build it.
 add_test(NAME replays_tool COMMAND "${CMAKE_COMMAND}" -P "${PROJECT_SOURCE_DIR}/tools/replays/Build.cmake")
 set_tests_properties(replays_tool PROPERTIES LABELS "Launch" COST 90)
