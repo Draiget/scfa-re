@@ -103,11 +103,12 @@ namespace
         moho::user_Workers = (moho::user_Workers + 1) % 4;
         pool.ParallelFor(1u, 1u, [](std::size_t, std::size_t) {});
       }
-      if (round % 5 == 0) { // a second start waits for the first
-        pool.Start(task, Add, &runs);
+      if (round % 5 == 0) {         // a second start waits for the first
+        std::atomic<int> second{0}; // of its own: a worker may do it before the next line
+        pool.Start(task, Add, &second);
         wrong += runs.load() != 1;
         pool.Finish(task);
-        wrong += runs.load() != 2;
+        wrong += runs.load() != 1 || second.load() != 1;
         continue;
       }
       pool.Finish(task);
