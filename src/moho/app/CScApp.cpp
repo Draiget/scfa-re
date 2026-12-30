@@ -1139,6 +1139,23 @@ namespace
     return x != kNoPlace && y != kNoPlace ? platform::window::DisplayAtPoint(x, y) : 0;
   }
 
+  /** @brief The client size of the game's window as the profile saved it, in pixels, or that of a first start. */
+  [[nodiscard]] moho::ScreenExtent SizeOfNewWindow(
+    moho::IUserPrefs* const preferences
+  )
+  {
+    const int display = DisplayOfNewWindow(preferences);
+    const moho::ScreenExtent first = moho::APP_FirstWindowSize(display);
+    if (preferences == nullptr) {
+      return first;
+    }
+    return moho::APP_SavedWindowSize(
+      display,
+      {preferences->GetInteger(fa::string("Windows.Main.width"), first.width),
+       preferences->GetInteger(fa::string("Windows.Main.height"), first.height)}
+    );
+  }
+
   /**
    * @brief Full screen at a size the player chose (`primary_adapter`, `/fullscreen`).
    *
@@ -2457,15 +2474,7 @@ namespace
         }
       } else {
         primaryHead->mWindowed = false;
-        const fa::string widthKey("Windows.Main.width");
-        const fa::string heightKey("Windows.Main.height");
-        const int display = DisplayOfNewWindow(preferences);
-        moho::ScreenExtent size = moho::APP_FirstWindowSize(display);
-        if (preferences != nullptr) {
-          size = moho::APP_SavedWindowSize(
-            display, {preferences->GetInteger(widthKey, size.width), preferences->GetInteger(heightKey, size.height)}
-          );
-        }
+        const moho::ScreenExtent size = SizeOfNewWindow(preferences);
         primaryHead->mWidth = static_cast<std::uint32_t>(size.width);
         primaryHead->mHeight = static_cast<std::uint32_t>(size.height);
       }
@@ -2733,6 +2742,10 @@ bool CScApp::CreateAppFrame(
         const moho::ScreenExtent first =
           moho::APP_FirstWindowSize(platform::window::DisplayAtPoint(position.x, position.y));
         supcomFrame->SetClientSize(first.width, first.height);
+      } else if (!plainFrame && platform::window::CompositorPlacesWindows()) {
+        // The size the window has outside its tile. Asked for after full screen, it would replace the tile's.
+        const moho::ScreenExtent window = SizeOfNewWindow(moho::USER_GetPreferences());
+        supcomFrame->SetClientSize(window.width, window.height);
       } else if (!platform::window::ChangesDisplayMode()) {
         supcomFrame->SetClientSize(
           primarySize.x, primarySize.y

@@ -19,6 +19,7 @@
 #include <optional>
 #include <span>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -1195,6 +1196,12 @@ namespace platform::window
   )
   {
     return ChangesDisplayMode() || window == nullptr || SDL_SyncWindow(AsWindow(window));
+  }
+
+  bool CompositorPlacesWindows()
+  {
+    const char* const driver = SDL_GetCurrentVideoDriver();
+    return driver != nullptr && std::string_view(driver) == "wayland";
   }
 
   bool IsFullscreen(

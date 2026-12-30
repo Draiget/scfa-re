@@ -433,10 +433,12 @@ namespace moho
           }
         }
       } else {
-        // On Linux the window manager may already have placed the window, even on the first exit from fullscreen.
+        // On Linux the window manager may already have placed the window, even on the first exit from fullscreen. On
+        // Wayland it always has: the start gave the window its saved size (CScApp::CreateAppFrame).
         const bool frameIsBack = (leavesSpace && sWindowBeforeFullscreen) ||
           (platform::window::kWindowManagerSizesFrame && singleHead && wasFullscreen &&
-           (sWindowBeforeFullscreen || !platform::window::IsFullscreen(platformWindow)));
+           (sWindowBeforeFullscreen || !platform::window::IsFullscreen(platformWindow) ||
+            platform::window::CompositorPlacesWindows()));
         // Give the display its desktop mode back before the frame gets its border (#505).
         const auto left = platform::window::SetFullscreen(platformWindow, false);
         if (fullscreenIsSpace && !GoOnAfter(left, valueToken->c_str(), leavesSpace, wasFullscreen, platformWindow)) {

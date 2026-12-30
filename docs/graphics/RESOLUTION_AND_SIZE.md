@@ -251,7 +251,7 @@ It works with every kind of anti-aliasing. With an unlimited frame rate it never
 | Another program changes the display's mode | the window covers the display again | exists: [`FullscreenWindowTests`](../../tests/shell/FullscreenWindowTests.cpp) |
 | The window's display disappears | the system moves the window, then as above | made-up lists; by hand on a laptop |
 | The system's scale changes | Interface size at Auto follows | exists: [`LuaUiScaleTests`](../../tests/lua/LuaUiScaleTests.cpp) |
-| Another program takes the keyboard (Alt+Tab), Full screen | with one display the game is minimized, with a second one it stays; on macOS the system changes the space and nothing is minimized | exists: made-up display lists, [`FullscreenWindowTests`](../../tests/shell/FullscreenWindowTests.cpp); by hand on one and on two displays |
+| Another program takes the keyboard (Alt+Tab), Full screen | on Windows the game is minimized with one display and stays with a second one; on Linux and macOS the system decides, and the game minimizes nothing | exists: made-up display lists, [`FullscreenWindowTests`](../../tests/shell/FullscreenWindowTests.cpp); by hand on one and on two displays |
 | The same, Borderless window or Windowed | the game stays in sight on every system | the same |
 | Minimized, or a window without a size | the last plan stays; menus and lobbies go on, with nothing drawn | the plan with zero sizes; by hand in a lobby |
 | Processor late, stalls, a card that measures nothing | no pixel is given up for it | exists: [`DynamicResolutionTests`](../../tests/gal/DynamicResolutionTests.cpp) |
