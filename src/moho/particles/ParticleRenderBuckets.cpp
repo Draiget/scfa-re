@@ -50,6 +50,7 @@
 #include "scfa/gal/GpuDriven.h"
 #include "scfa/gal/PipelineDefer.h"
 #include "moho/render/GpuPathSettings.h"
+#include "platform/PlatformDefines.h"
 
 namespace
 {
@@ -851,13 +852,14 @@ namespace moho
     return device != nullptr && (device->GetGpuDrivenFeatures() & scfa::gal::kGpuFeatureEffectTextureList) != 0U;
   }
 
-  int ren_ParticleTrim = 0;
+  int ren_ParticleTrim = SCFA_PLATFORM_ANDROID != 0 ? 0 : 1; // not timed on a phone's card
 
   TConVar<int> gTConVar_ren_ParticleTrim(
     "ren_ParticleTrim",
     "Draw gathered particles (ren_ParticleBatch) as polygons of up to eight corners round the part of their texture "
-    "that shows, in place of whole squares, so the card shades fewer empty pixels. The picture stays the same. 0 (the "
-    "default) never, 1 with Direct3D 11, 12 and Vulkan. The polygons are worked out in the background as textures "
+    "that shows, in place of whole squares, so the card shades fewer empty pixels. The picture stays the same. 0 "
+    "(the default on Android) never, 1 (the default elsewhere) with Direct3D 11, 12 and Vulkan. The polygons are "
+    "worked out in the background as textures "
     "come up; until then, and where the texture fills its square, the square is drawn. Turning it on in a game builds "
     "the particle effect anew, with the shaders for it.",
     &ren_ParticleTrim
