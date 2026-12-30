@@ -478,6 +478,12 @@ namespace
         std::strcpy(gControl.presence[free][0], key);
         std::strcpy(gControl.presence[free][1], value);
       }
+      if (InviteFolder()[0] != 0) { // what this account's friends see, one line for each change
+        std::ofstream(
+          std::filesystem::path(InviteFolder()) / (std::to_string(OwnAccount()) + ".presence"), std::ios::app
+        ) << key
+          << '=' << (value != nullptr ? value : "") << '\n';
+      }
       return true;
     }
     void ClearRichPresence() override {}

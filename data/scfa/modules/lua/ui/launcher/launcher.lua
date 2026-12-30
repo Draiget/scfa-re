@@ -3873,8 +3873,21 @@ end
 
 -- How long the game of an invite accepted in Steam may take to come into the list (a game just started reads it first).
 local kInviteListSeconds = 15
+-- The same for a server's game or room while our servers are still being reached.
+local kInviteServerSeconds = 50
 -- One older than this is dropped: a game was played meanwhile, say.
 local kInviteKeptSeconds = 60
+
+--- Whether one of our servers, or the room server, hasn't answered yet since the game started.
+local function ReachingServers()
+    local status = FafOnline_Status()
+    for _, service in status.serviceList or {} do
+        if service.state == 'connecting' then
+            return true
+        end
+    end
+    return status.rooms == 'connecting'
+end
 
 --- The invite the player accepted in Steam last ({uid, server, password}) and its game, once that is in the list or was
 --- waited for long enough (then without a game). Kept in the front end's data until then, as the launcher may be built
@@ -3897,7 +3910,7 @@ function NextSteamJoin()
         asked = kept
     end
     local game = FindListedGame(asked.uid, asked.server)
-    if not game and now - asked.at < kInviteListSeconds then
+    if not game and now - asked.at < (asked.server and ReachingServers() and kInviteServerSeconds or kInviteListSeconds) then
         return nil
     end
     SetFrontEndData('scfaSteamJoin', false)

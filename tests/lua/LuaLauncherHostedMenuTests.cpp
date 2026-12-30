@@ -387,6 +387,18 @@ namespace
       now = 130
       menu:TakePendingJoin()
       assert(table.getn(joined) == 2 and told == 'Could not join from Steam', told)
+      -- A room, while the room server hasn't answered yet: waited for longer.
+      local rooms = 'connecting'
+      function FafOnline_Status() return { lobby = 'signedin', match = 'idle', rooms = rooms } end
+      function FafOnline_ServerGames() return {} end
+      now, invite, told = 200, { uid = 'room/ab12', server = true, password = 'code' }, nil
+      menu:TakePendingJoin()
+      now = 240
+      menu:TakePendingJoin()
+      assert(not told, told)
+      rooms = 'live' -- and the room isn't in its list
+      menu:TakePendingJoin()
+      assert(told == 'Could not join from Steam', told)
       -- One left over from before a game that was played meanwhile isn't joined unasked.
       invite, told = { uid = '7', server = false, password = 'x' }, nil
       games = {}

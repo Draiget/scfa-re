@@ -113,6 +113,8 @@ namespace
         elseif path == '/scfa/modules/lua/ui/launcher/theme.lua' then
           return { Colors = {}, Scale = function(n) return n end,
                    SetVisible = function(control, visible) control.visible = visible end }
+        elseif path == '/scfa/modules/lua/ui/launcher/steaminvites.lua' then
+          return steamInvites
         elseif path == '/scfa/modules/lua/ui/launcher/widgets.lua' then
           return { Dropdown = function(_, items, pick) shown, choose = items, pick return {} end }
         end
@@ -122,6 +124,7 @@ namespace
       function FafOnline_Status() return { match = 'running', matchGame = '7', serverGame = server } end
       function FafOnline_Games() return { { uid = '7', password = true, visibility = 'friends' } } end
     )");
+    LoadModule("steamInvites", SCFA_LAUNCHER_LUA_DIR "/steaminvites.lua");
     Run(source_ + R"(
       lines = {}
       view = setmetatable({ api = { IsSinglePlayer = function() return alone end },

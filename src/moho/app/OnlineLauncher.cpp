@@ -813,7 +813,6 @@ namespace
       scfa::online::SteamInvite invite;
       std::string friendName;
       std::chrono::steady_clock::time_point came;
-      std::chrono::steady_clock::time_point since; ///< waiting, not counting the time until the sign-in to FAF
     };
     std::vector<SteamJoinAsked> steamJoins;
     bool steamCanInvite = false; ///< friends can be invited to the lobby now, as of the last look
@@ -6062,7 +6061,8 @@ namespace
       &Binding<&CanSteamInviteBody>,
       nullptr,
       "<global>",
-      "bool FafOnline_CanSteamInvite() - whether Steam friends can be invited to the lobby this player is in now."
+      "bool FafOnline_CanSteamInvite() - whether Steam friends can be invited to the lobby or room this player is in "
+      "now."
     );
     static CScrLuaBinder steamFriends(
       moho::SCR_UserLuaInitSet(),
@@ -6415,15 +6415,57 @@ namespace
     return 1;
   }
 
+#if SCFA_SERVER_MODE
+  /** The room this player is in, with its join code, while it has a free place. */
+  std::optional<scfa::online::SteamInvite> RoomToInviteTo(
+    Service& s
+  )
+  {
+    if (!s.rooms) {
+      return std::nullopt;
+    }
+    const scfa::online::MasterRooms::View view = s.rooms->Look();
+    const auto& own = view.own;
+    if (!own || !own->member || own->state != "open" || static_cast<int>(own->members.size()) >= own->maxPlayers) {
+      return std::nullopt;
+    }
+    return scfa::online::SteamInvite{true, kRoomKey + own->id, own->needsCode ? view.ownCode : std::string()};
+  }
+
+  /** Whether one of our servers lists lobby `key` with a seat any signed-in player may take. */
+  bool HasSeatForAFriend(
+    Service& s,
+    const std::string& key
+  )
+  {
+    for (const auto& control : s.controls) {
+      for (const ServerRoom& lobby : control->Lobbies()) {
+        if (lobby.key == key) {
+          return HasClaimableSeat(lobby);
+        }
+      }
+    }
+    return false;
+  }
+#endif
+
   /**
-   * The lobby this player is in and others can still join, as an invite names it, with its password; nothing in a
-   * matchmaker's game, once the game has started, and while FAF or the master server doesn't list it (yet).
+   * The lobby or room this player is in and others can still join, as an invite names it, with its password; nothing in
+   * a matchmaker's game, once the game has started, and while FAF or the master server doesn't list it (yet).
    */
   std::optional<scfa::online::SteamInvite> LobbyToInviteTo(
     Service& s
   )
   {
-    if (s.match != MatchState::Running || moho::WLD_GetActiveSession() != nullptr) {
+    if (moho::WLD_GetActiveSession() != nullptr) {
+      return std::nullopt;
+    }
+#if SCFA_SERVER_MODE
+    if (s.match == MatchState::Idle || s.match == MatchState::Failed) {
+      return RoomToInviteTo(s);
+    }
+#endif
+    if (s.match != MatchState::Running) {
       return std::nullopt;
     }
     if (s.serverGame) {
@@ -6433,9 +6475,15 @@ namespace
         const std::string listing = gHostedGame ? gHostedGame->ListingId() : std::string();
         key = listing.empty() ? std::string() : kPlayerGameKey + listing;
       }
-      // A game with seats given out beforehand has none for a friend.
-      if (key.starts_with(kPlayerGameKey) && !moho::SERVERROOM_Launched()) {
+      if (moho::SERVERROOM_Launched()) {
+        return std::nullopt;
+      }
+      if (key.starts_with(kPlayerGameKey)) {
         return scfa::online::SteamInvite{true, key, s.serverPassword};
+      }
+      // One of our servers' own lobbies has no password. The seats of a room's or a tournament's game are given out.
+      if (HasSeatForAFriend(s, key)) {
+        return scfa::online::SteamInvite{true, key, {}};
       }
 #endif
       return std::nullopt;
@@ -6466,8 +6514,11 @@ namespace
              (invite->password.empty() ? "" : " (with its password)"))
               .c_str());
     if (s.steamJoins.size() < 8) {
-      const auto now = std::chrono::steady_clock::now();
-      s.steamJoins.push_back({*invite, friendName, now, now});
+      s.steamJoins.push_back({*invite, friendName, std::chrono::steady_clock::now()});
+    }
+    // What the game says or asks about the invite would otherwise be behind Steam's window.
+    if (moho::sMainWindow != nullptr && moho::WLD_GetActiveSession() == nullptr) {
+      platform::window::AskForAttention(moho::sMainWindow->GetPlatformWindow());
     }
   }
 
@@ -6507,15 +6558,14 @@ namespace
     for (const moho::SteamJoin& join : moho::STEAM_TakeJoins()) {
       KeepSteamJoin(s, scfa::online::ReadSteamInvite(join.text), join.friendName);
     }
-    // Before the sign-in, and in a lobby whose screen doesn't ask about it (FAF's own), one waits, up to 10 minutes
-    // in all; otherwise the launcher has a minute, as for Discord's.
-    const bool signedIn = s.lobby.GetState() == FafServerSession::State::SignedIn;
-    const bool inLobby = s.match == MatchState::Running && moho::WLD_GetActiveSession() == nullptr;
-    for (auto& asked : s.steamJoins) {
-      asked.since = signedIn && !inLobby ? asked.since : now;
-    }
+    // The launcher or the lobby takes one as soon as it can: after the sign-in, a battle or a skirmish. By then the
+    // game may be closed, which they tell the player.
     std::erase_if(s.steamJoins, [&](const auto& asked) {
-      return now - asked.since > std::chrono::seconds(60) || now - asked.came > std::chrono::minutes(10);
+      const bool old = now - asked.came > std::chrono::minutes(10);
+      if (old) {
+        LogLine(("steam: the invite to " + asked.invite.game + " waited 10 minutes and is dropped").c_str());
+      }
+      return old;
     });
   }
 

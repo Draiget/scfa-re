@@ -218,6 +218,39 @@ TEST(
   EXPECT_NE(rooms.Look().refusal.find("no longer in the room"), std::string::npos);
 }
 
+// The code goes along with an invite to the room, so it has to be the one of the room the player is in.
+TEST(
+  MasterRooms,
+  TheOwnRoomsCodeIsKnownOnlyFromEnteringIt
+)
+{
+  Master master;
+  const std::string open = RoomText("open", R"("member":true,"yours":false,)");
+  master.Set("GET /api/v1/rooms", kNoRooms);
+  master.Set("GET /api/v1/rooms/ab12", R"({"ok":true,"room":)" + open + "}");
+  master.Set("POST /api/v1/rooms/ab12/join", R"({"ok":true,"room":)" + open + "}");
+  master.Set("POST /api/v1/rooms/ab12/ready", R"({"ok":true,"room":)" + open + "}");
+  MasterRooms rooms(master.Caller());
+  rooms.Join("ab12", "secret", 3841);
+  ASSERT_TRUE(Soon([&] {
+    return rooms.Look().own.has_value();
+  }));
+  EXPECT_EQ(rooms.Look().ownCode, "secret");
+  rooms.SetReady(true);
+  rooms.Join("cd34", "other", 3841); // refused: the player stays in the first room
+  ASSERT_TRUE(Soon([&] {
+    return rooms.Look().refusal == "no POST /api/v1/rooms/cd34/join";
+  }));
+  EXPECT_EQ(rooms.Look().ownCode, "secret");
+  // Forgotten and then found in the list again, as after a crash: nobody typed its code here.
+  master.Set("GET /api/v1/rooms", R"({"ok":true,"regions":[],"rooms":[)" + open + "]}");
+  rooms.Forget();
+  ASSERT_TRUE(Soon([&] {
+    return rooms.Look().own.has_value();
+  }));
+  EXPECT_EQ(rooms.Look().ownCode, "");
+}
+
 TEST(
   MasterRooms,
   TheEndOfTheLauncherLeavesAnOpenRoom

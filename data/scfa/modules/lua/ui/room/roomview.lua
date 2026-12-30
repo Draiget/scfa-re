@@ -17,6 +17,7 @@ local MapUtil = import('/lua/ui/maputil.lua')
 local Theme = import('/scfa/modules/lua/ui/launcher/theme.lua')
 local Anim = import('/scfa/modules/lua/ui/launcher/anim.lua')
 local Widgets = import('/scfa/modules/lua/ui/launcher/widgets.lua')
+local SteamInvites = import('/scfa/modules/lua/ui/launcher/steaminvites.lua')
 local Avatars = import('/scfa/modules/lua/ui/launcher/avatars.lua')
 local LobbyWeather = import('/scfa/modules/lua/ui/lobby/lobbyweather.lua')
 local UI = import('/scfa/modules/lua/ui/core/ui.lua')
@@ -85,11 +86,6 @@ end
 local function CanFriend(api, player)
     return player and player.Human and player.OwnerID ~= api.LocalPlayerID() and
         rawget(_G, 'FafOnline_SetFriend') ~= nil and string.find(tostring(player.OwnerID), '^%d+$') ~= nil
-end
-
---- Whether the player's Steam friends can be invited to this lobby now (the engine looks once a second).
-local function CanSteamInvite()
-    return rawget(_G, 'FafOnline_CanSteamInvite') and FafOnline_CanSteamInvite() or false
 end
 
 --- A player's own name colour (aarrggbb), when the engine has proven one for them in this lobby.
@@ -677,7 +673,7 @@ LobbyView.__index = LobbyView
 
 --- The players heading's Invite from Steam, shown while a friend can be invited; the teams' figures come after it.
 function LobbyView:RefreshSteamInvite()
-    local shown = not self.api.IsSinglePlayer() and CanSteamInvite()
+    local shown = not self.api.IsSinglePlayer() and SteamInvites.Can()
     if shown == self.steamShown then
         return
     end
@@ -1127,35 +1123,14 @@ end
 
 --- The player's Steam friends who are online, to invite one to this lobby. The invite carries the lobby's password.
 function LobbyView:OpenSteamInvite(anchor)
-    local friends = CanSteamInvite() and FafOnline_SteamFriends() or {}
-    if table.getn(friends) == 0 then
-        self:SayBeside(anchor, T('None of your Steam friends are online.'))
-        return
-    end
-    local items = {}
-    for _, person in friends do
-        table.insert(items, { person.playing and T('%s  -  in the game', person.name) or person.name, person = person,
-            color = person.playing and C.good or C.text })
-    end
-    local view = self
-    self.slotMenu = Widgets.Dropdown(anchor, items, function(item)
-        local person = item.person
-        local ok, why, withPassword = FafOnline_SteamInvite(person.id)
-        if not ok then
-            view:AddChat(nil, import('/scfa/modules/lua/ui/launcher/lang.lua').EngineSays(why), C.warn)
-            return
-        end
-        view:AddChat(nil, withPassword and
-            T('Invited %s over Steam. The invite brings the password along.', person.name) or
-            T('Invited %s over Steam.', person.name))
-        -- Steam says only that a friend plays Forged Alliance, and the original game is that too.
-        view:AddChat(nil, T('%s needs scfa-re running to accept it: the original game ignores the invite.', person.name))
+    self.slotMenu = SteamInvites.Open(anchor, function(text, color)
+        self:AddChat(nil, text, color)
+    end, function(text)
+        self:SayBeside(anchor, text)
+    end, function()
         local match = not FafOnline_Status().serverGame and MatchGame()
-        if match and match.visibility == 'friends' then
-            view:AddChat(nil, T("This game is for the host's FAF friends: FAF lets %s in only as one of them.",
-                person.name))
-        end
-    end, { width = 280, maxRows = 16 })
+        return match and match.visibility == 'friends'
+    end)
 end
 
 --- An empty seat's menu, once no second click has come to take the seat. A closed one can't be taken: at once.
@@ -1202,7 +1177,7 @@ function LobbyView:OpenSlotMenu(slot, anchor, onDoubleClick)
         table.insert(items, { IsFriend(friendId) and T('Remove from friends') or T('Add to friends'), key = 'scfa_friend',
             color = C.good })
     end
-    if not player and not self.api.GameInfo().ClosedSlots[slot] and CanSteamInvite() then
+    if not player and not self.api.GameInfo().ClosedSlots[slot] and SteamInvites.Can() then
         table.insert(items, { T('Invite a Steam friend...'), key = 'scfa_steam', color = C.good })
     end
     if table.getn(items) == 0 then
