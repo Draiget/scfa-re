@@ -44,11 +44,6 @@ namespace scfa::editor
   std::string FloatValue(double value);
   std::string BooleanValue(bool value);
 
-  /**
-   * A map's `_save.lua` as the editor keeps it: the file's text, with the master chain's markers and the
-   * areas parsed out. Text writes the file again: unchanged, or with only the blocks whose entries
-   * changed written anew in the game's own layout, everything else as it was.
-   */
   /** A chain of `_save.lua`'s `Chains`: its name and its markers' names, in order (a route scripts and the AI follow).
    */
   struct MarkerChain
@@ -72,6 +67,11 @@ namespace scfa::editor
     std::vector<std::pair<std::size_t, std::size_t>> values;
   };
 
+  /**
+   * A map's `_save.lua` as the editor keeps it: the file's text, with the master chain's markers and the
+   * areas parsed out. Text writes the file again: unchanged, or with only the blocks whose entries
+   * changed written anew in the game's own layout, everything else as it was.
+   */
   class SaveFile
   {
   public:

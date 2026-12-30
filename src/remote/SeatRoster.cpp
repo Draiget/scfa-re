@@ -3,6 +3,7 @@
 #include "remote/SeatRoster.h"
 
 #include <algorithm>
+#include <utility>
 
 #include "remote/net/GameLinks.h"
 
@@ -48,11 +49,45 @@ namespace scfa::remote
       left.ping = b.entries[i].ping;
       left.quiet = b.entries[i].quiet;
       left.behind = b.entries[i].behind;
+      left.awaySeconds = b.entries[i].awaySeconds;
       if (!(left == b.entries[i])) {
         return false;
       }
     }
     return true;
+  }
+
+  std::vector<SAwayNotice> AwayNotices(
+    const wire::SRoster& before,
+    const wire::SRoster& now
+  )
+  {
+    using EAway = wire::SRosterEntry::EAway;
+    std::vector<SAwayNotice> notices;
+    for (const wire::SRosterEntry& entry : now.entries) {
+      if (static_cast<std::int32_t>(entry.index) == now.localIndex) {
+        continue;
+      }
+      const auto old = std::find_if(before.entries.begin(), before.entries.end(), [&entry](const auto& other) {
+        return other.index == entry.index;
+      });
+      const EAway was = old != before.entries.end() && old->connected ? old->away : EAway::None;
+      const EAway is = entry.connected ? entry.away : EAway::None;
+      if (was == is) {
+        continue;
+      }
+      SAwayNotice notice{entry.name, SAwayNotice::EKind::Back, 0u};
+      if (is == EAway::Lost) {
+        notice.kind = SAwayNotice::EKind::Lost;
+        notice.seconds = entry.awaySeconds;
+      } else if (is == EAway::Returning) {
+        notice.kind = SAwayNotice::EKind::Returning;
+      } else if (!entry.connected) {
+        notice.kind = SAwayNotice::EKind::Gone;
+      }
+      notices.push_back(std::move(notice));
+    }
+    return notices;
   }
 
   std::vector<std::uint8_t> EncodeChatMessage(

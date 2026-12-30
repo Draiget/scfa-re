@@ -127,8 +127,8 @@ namespace moho
   TConVar<int> gTConVar_sim_WorkerStartLimit(
     "sim_WorkerStartLimit",
     "Debug: every worker pool acts as if the system refused each thread past this many (-1 = no limit), and with 0 the "
-    "threads that read ahead, encode the normal map, move keyframe files, send the live replay and serve observers are "
-    "refused too. "
+    "threads that read ahead, encode the normal map, move keyframe files, send the live replay, serve observers and "
+    "predict the lobby's sim speed are refused too. "
     "Set it before they start; results are identical with any value.",
     &sim_WorkerStartLimit
   );
@@ -138,6 +138,25 @@ namespace moho
   )
   {
     if (sim_WorkerStartLimit >= 0 && started >= static_cast<std::size_t>(sim_WorkerStartLimit)) {
+      throw std::system_error(std::make_error_code(std::errc::resource_unavailable_try_again));
+    }
+  }
+
+  int sim_RefuseNeededThread = 0;
+
+  TConVar<int> gTConVar_sim_RefuseNeededThread(
+    "sim_RefuseNeededThread",
+    "Debug: acts as if the system refused a thread that a game needs, each time it is started: 1 the simulation's, 2 "
+    "the one that issues its beats, 3 the map reader, 4 the map's own load, 5 the desync recorder's, 6 the one for a "
+    "replay's keyframe files, 7 the one that waits for more of a live replay (0 = none).",
+    &sim_RefuseNeededThread
+  );
+
+  void CheckNeededThread(
+    const ENeededThread thread
+  )
+  {
+    if (sim_RefuseNeededThread == static_cast<int>(thread)) {
       throw std::system_error(std::make_error_code(std::errc::resource_unavailable_try_again));
     }
   }

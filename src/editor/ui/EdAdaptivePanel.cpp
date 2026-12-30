@@ -61,7 +61,6 @@ namespace scfa::editor
     class RowButtons
     {
     public:
-      /** `rowRight`: the row's right edge, in the window's local x (as SameLine takes it). */
       /**
        * `rowRight`: the row's right edge, in the window's local x (as SameLine takes it); `labels`: every button the
        * row will have, so a narrow panel puts them all under the row's text rather than over it.

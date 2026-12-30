@@ -10,6 +10,7 @@
 #include "moho/terrain/TerrainTessellation.h"
 #include <utility>
 #include <cstdio>
+#include <optional>
 
 #include <algorithm>
 #include "moho/animation/CAnimTexture.h"
@@ -58,7 +59,9 @@
 #include "moho/terrain/water/WaterFactory.h"
 #include "moho/terrain/water/WaterShaderVars.h"
 #include "moho/terrain/water/WaterSurface.h"
+#include "moho/render/ShadingRate.h"
 #include "moho/render/Shadow.h"
+#include "moho/render/shadow/GroundSunOnce.h"
 #include "moho/render/lights/LightField.h"
 
 namespace
@@ -773,6 +776,12 @@ namespace moho
                 &minRectIndex,
                 &maxRectIndex
               );
+              addedIndexCount = mTesselator->DropTrianglesOutsideDecal(
+                baselineIndexCount, decal->mTexMatrix, decal->mType == WldTerrainDecalType_WaterAlbedo
+              );
+              if (addedIndexCount == 0U) {
+                continue;
+              }
 
               if (TerrainIndexRangeFits(baselineIndexCount, static_cast<std::int32_t>(addedIndexCount))) {
                 command.startIndex = baselineIndexCount;
@@ -1242,8 +1251,12 @@ namespace moho
     (void)terrainRes->IsInEditMode();
 
     LoadShaderVars(terrainNormalTexture);
+    // Added in our engine implementation (ren_GroundSunOnce): from here the lookups take the ground's stored sun term,
+    // when this frame has one.
+    groundsun::Reuse(true);
     {
       const scfa::gal::RenderProfileScope profileStrata("TerrainStrata"); // render profile: the stratum layers
+      const ShadingRateScope coarse;
       DrawTriangles();
     }
 
@@ -1259,9 +1272,15 @@ namespace moho
     }
     {
       const scfa::gal::RenderProfileScope profileDecals("TerrainDecals"); // render profile: albedo decals
+      const ShadingRateScope coarse;
       DrawDecalPass(gameTick, deltaSeconds, WldTerrainDecalType_GlowMask, "TDecalGlowMask");
       DrawDecalPass(gameTick, deltaSeconds, WldTerrainDecalType_Albedo, "TDecals");
       DrawDecalPass(gameTick, deltaSeconds, WldTerrainDecalType_AlbedoXp, "TDecalsXP");
+    }
+    if (ShadingRate::Get().Ready() && !groundsun::StoredFine()) {
+      // the term was stored as coarsely as the ground's colour is shaded; the splats and glowing decals shade every
+      // pixel and look it up as before
+      groundsun::Reuse(false);
     }
     {
       const scfa::gal::RenderProfileScope profileSplat("TerrainSplat"); // render profile: splats
@@ -1271,11 +1290,36 @@ namespace moho
       const scfa::gal::RenderProfileScope profileGlow("TerrainGlowDecals"); // render profile: glowing decals
       DrawGlowingDecals(gameTick, deltaSeconds);
     }
+    groundsun::Reuse(false); // the skirt and the passes that follow lie on other points than the ground's pixels
 
     if (ren_DecalOverDraw) {
       OverDrawDecals(gameTick, deltaSeconds);
     }
 
+    return true;
+  }
+
+  /**
+   * Added in our engine implementation (ren_GroundSunOnce): the ground's sun term for every pixel of the ground. The
+   * caller bound the target whose alpha takes it and the ground's depth.
+   */
+  bool HighFidelityTerrain::DrawGroundSun(
+    Shadow* const shadowContext
+  )
+  {
+    if (!ren_Terrain || ren_ShowNormals || shadowContext == nullptr) {
+      return false;
+    }
+    LoadTerrainLighting(shadowContext);
+    D3D_GetDevice()->SelectTechnique("TScfaGroundSun");
+    LoadShaderVars({}); // no picture of the normals: it is the target
+    groundsun::Reuse(false);
+    // as coarsely as the ground's colour is shaded, unless the snow, which shades every pixel, takes the term too
+    std::optional<ShadingRateScope> coarse;
+    if (!groundsun::StoredFine()) {
+      coarse.emplace();
+    }
+    DrawTriangles();
     return true;
   }
 

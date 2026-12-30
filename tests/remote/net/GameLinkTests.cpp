@@ -1312,6 +1312,43 @@ namespace
     return false;
   }
 
+  // A game that doesn't know a kind of message gets it from its link as any other and passes over it (the default of
+  // `CNetworkSimDriver::Take`), so a newer server or host can say more.
+  void AnUnknownKindLeavesTheLinkUp()
+  {
+    CServerLinks server;
+    Check(server.Open(kLoopbackAnyPort).has_value(), "the server binds");
+    server.AddPlayer(1, MakeToken("one"));
+    CEvents events;
+    std::uint64_t nowUs = 1000u;
+    CClientLink one(1, MakeToken("one"), server.Local());
+    Check(one.Open().has_value(), "a client opens");
+    std::vector<std::vector<std::uint8_t>> taken;
+    const auto pump = [&](const std::size_t messages) {
+      return RunUntil(server, events, {&one}, nowUs, 2'000'000u, [&] {
+        std::vector<std::uint8_t> message;
+        while (one.TakeReliable(message)) {
+          taken.push_back(std::move(message));
+          Check(one.ReadySession() == 0u, "over the first session");
+        }
+        return one.State() == CClientLink::EState::Connected && taken.size() >= messages;
+      });
+    };
+    Check(pump(0u), "joins");
+    constexpr std::uint8_t kUnknown = 0xF0u;
+    const std::vector<std::vector<std::uint8_t>> sent = {
+      {static_cast<std::uint8_t>(ESeatMessage::Beat), 1u},
+      {kUnknown, 1u, 2u, 3u},
+      {static_cast<std::uint8_t>(ESeatMessage::OrdersIn), 5u},
+      {static_cast<std::uint8_t>(ESeatMessage::Beat), 2u},
+    };
+    for (const std::vector<std::uint8_t>& message : sent) {
+      Check(server.SendReliable(1, message.data(), message.size()), "the server says it");
+    }
+    Check(pump(sent.size()) && taken == sent, "what comes after an unknown kind still comes, in order");
+    Check(one.State() == CClientLink::EState::Connected && one.Reconnects() == 0u, "over the same link");
+  }
+
   void ReconnectsAfterALoss()
   {
     ChannelConfig quick;
@@ -1339,7 +1376,8 @@ namespace
       "joins"
     );
     const std::uint8_t before[] = {0x41u};
-    Check(one.SendReliable(before, sizeof(before)), "a message on the first channel");
+    Check(!one.SendReliableIn(1u, before, sizeof(before)), "nothing goes to a session that isn't there yet");
+    Check(one.SendReliableIn(0u, before, sizeof(before)), "a message on the first channel");
     // The server stops (a cut, from the client's side): the client's channel times out and it starts again at once.
     for (int step = 0; step < 200 && one.Reconnects() == 0u; ++step) {
       one.Pump(nowUs);
@@ -1353,6 +1391,8 @@ namespace
       one.SinceLastReceivedUs(nowUs) >= 200'000u, "the server stays quiet meanwhile (issue #190 counts across channels)"
     );
     const std::uint8_t held[] = {0x42u, 7u};
+    Check(!one.SendReliableIn(0u, held, sizeof(held)), "a message for the old session isn't taken (issue #721)");
+    Check(!one.SendReliableIn(1u, held, sizeof(held)), "nor one for the new session, before it is up");
     Check(one.SendReliable(held, sizeof(held)), "what is sent meanwhile is taken");
     Check(one.ReliableSendsAtLoss() == 1u && one.ReliableSends() == 2u, "the sends are counted: one before the loss");
     Check(
@@ -1483,6 +1523,31 @@ namespace
     Check(one.State() == CClientLink::EState::Lost && one.Reconnects() == atLoss, "no move after it");
   }
 
+  // The link's own thread read its time just before the game's thread moved the link, and pumps just after it.
+  void AMoveOutlivesAPumpWithAnOlderTime()
+  {
+    CServerLinks first;
+    CServerLinks second;
+    Check(first.Open(kLoopbackAnyPort).has_value(), "the first server binds");
+    Check(second.Open(kLoopbackAnyPort).has_value(), "the second server binds");
+    first.AddPlayer(1, MakeToken("one"));
+    second.AddPlayer(1, MakeToken("one"));
+    CEvents events;
+    std::uint64_t nowUs = 1000u;
+
+    CClientLink one(1, MakeToken("one"), first.Local());
+    one.SetReconnectWindow(60'000'000u);
+    Check(one.Open().has_value(), "a client opens");
+    const auto joined = [&one] {
+      return one.State() == CClientLink::EState::Connected;
+    };
+    Check(RunUntil(first, events, {&one}, nowUs, 2'000'000u, joined), "joins the first");
+    one.MoveTo(second.Local(), nowUs + 50u);
+    one.Pump(nowUs);
+    Check(one.State() == CClientLink::EState::Connecting, "the move isn't given up at once");
+    Check(RunUntil(second, events, {&one}, nowUs, 2'000'000u, joined), "joins the second");
+  }
+
   void ReconnectsAfterAnAddressChange()
   {
     CServerLinks server; // the usual 10 s timeout on both ends: the change is found well before it
@@ -1587,6 +1652,13 @@ namespace
 
 TEST(
   GameLinkReconnect,
+  AnUnknownKindLeavesTheLinkUp
+)
+{
+  AnUnknownKindLeavesTheLinkUp();
+}
+TEST(
+  GameLinkReconnect,
   ReconnectsAfterALoss
 )
 {
@@ -1605,6 +1677,14 @@ TEST(
 )
 {
   MovesToAnotherServerAndGivesUpWhenBothAreGone();
+}
+
+TEST(
+  GameLinkReconnect,
+  AMoveOutlivesAPumpWithAnOlderTime
+)
+{
+  AMoveOutlivesAPumpWithAnOlderTime();
 }
 TEST(
   GameLinkReconnect,
@@ -1698,7 +1778,80 @@ namespace
     );
     one.StopPumpThread();
   }
+
+  // Issue #717: a view's lateness is measured where the link reads it, so each message keeps when that was and how long
+  // the socket had gone unread before it.
+  void MessagesKeepWhenTheLinkReadThem()
+  {
+    CServerLinks server;
+    Check(server.Open(kLoopbackAnyPort).has_value(), "the server binds");
+    server.AddPlayer(1, MakeToken("one"));
+    CEvents events;
+    std::uint64_t nowUs = 1000u;
+    CClientLink one(1, MakeToken("one"), server.Local());
+    Check(one.Open().has_value(), "a client opens");
+    Check(
+      RunUntil(
+        server,
+        events,
+        {&one},
+        nowUs,
+        2'000'000u,
+        [&] {
+      return one.State() == CClientLink::EState::Connected;
+    }
+      ),
+      "connects"
+    );
+    // Two messages come while the client doesn't read its link for 300 ms: both are read at its next pass, after that
+    // gap.
+    const std::uint8_t first[] = {9u, 1u};
+    const std::uint8_t second[] = {9u, 2u};
+    Check(server.SendReliable(1, first, sizeof(first)), "the server sends");
+    Check(server.SendReliable(1, second, sizeof(second)), "and again");
+    (void)RunUntil(server, events, {}, nowUs, 300'000u, [] {
+      return false;
+    });
+    one.Pump(nowUs);
+    const std::uint64_t readAtUs = nowUs;
+    // The caller takes them later still, with the link read in the meantime.
+    (void)RunUntil(server, events, {&one}, nowUs, 100'000u, [] {
+      return false;
+    });
+    std::vector<std::uint8_t> got;
+    for (int i = 0; i < 2; ++i) {
+      Check(one.TakeReliable(got), "a message is there");
+      EXPECT_EQ(one.ReadyAtUs(), readAtUs);
+      EXPECT_GE(one.ReadyGapUs(), 300'000u);
+    }
+    // Read every 2 ms, a message has no gap before it worth the name.
+    const std::uint8_t third[] = {9u, 3u};
+    Check(server.SendReliable(1, third, sizeof(third)), "a third");
+    Check(
+      RunUntil(
+        server,
+        events,
+        {&one},
+        nowUs,
+        2'000'000u,
+        [&] {
+      return one.TakeReliable(got);
+    }
+      ),
+      "comes"
+    );
+    EXPECT_EQ(one.ReadyAtUs(), nowUs);
+    EXPECT_LE(one.ReadyGapUs(), 2'000u);
+  }
 } // namespace
+
+TEST(
+  GameLink,
+  MessagesKeepWhenTheLinkReadThem
+)
+{
+  MessagesKeepWhenTheLinkReadThem();
+}
 
 TEST(
   GameLinkReconnect,

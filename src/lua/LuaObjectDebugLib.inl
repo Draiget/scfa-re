@@ -546,6 +546,7 @@ int LuaDebugAllObjects(
   lua_setgcthreshold(state, 0);
 
   global_State* const globalState = state->l_G;
+  lua::FinishSweepAfter(globalState); // Added in our engine implementation: lua_GcSweepAfter
   ++globalState->gcTraversalLockDepth;
 
   for (GCObject* object = globalState->rootgc; object != nullptr; object = object->gch.next) {
@@ -782,6 +783,7 @@ int LuaDebugProfileData(
   auto* const outputTable = static_cast<Table*>((state->top - 1)->value.p);
 
   global_State* const globalState = state->l_G;
+  lua::FinishSweepAfter(globalState); // Added in our engine implementation: lua_GcSweepAfter
   ++globalState->gcTraversalLockDepth;
 
   for (GCObject* secondary = globalState->rootgc1; secondary != nullptr; secondary = secondary->gch.next) {}

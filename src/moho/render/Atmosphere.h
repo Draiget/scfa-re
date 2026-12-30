@@ -62,7 +62,8 @@ namespace moho
     std::shared_ptr<scfa::gal::GpuProgram> mPackedComposite;
     std::shared_ptr<scfa::gal::GpuProgram> mCompositeInQuads; // ren_AtmosphereQuads
     std::shared_ptr<scfa::gal::GpuProgram> mPackedCompositeInQuads;
-    std::shared_ptr<scfa::gal::GpuProgram> mTilesCompute; // ren_AtmosphereSunTiles
+    std::shared_ptr<scfa::gal::GpuProgram> mPackedCompositeByRows; // ren_LightFuse
+    std::shared_ptr<scfa::gal::GpuProgram> mTilesCompute;          // ren_AtmosphereSunTiles
     std::shared_ptr<scfa::gal::GpuProgram> mPackedTilesCompute;
     std::shared_ptr<scfa::gal::GpuProgram> mBounds;
     // ren_AtmosphereVolume: the volume's programs and its two buffers (cells, then the summed cells).

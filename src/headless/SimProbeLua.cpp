@@ -39,6 +39,7 @@
 #include "moho/sim/SimBeatTimes.h"
 #include "moho/sim/SimDriver.h"
 #include "moho/sim/SimSpeedTrace.h"
+#include "moho/sim/SimWorkerPool.h"
 #include "scfa/core/utils/Logging.h"
 
 namespace
@@ -415,6 +416,9 @@ namespace
     makers.warn = [](const std::string& what) {
       scfa::Warnf("simspeed: %s", what.c_str());
     };
+    makers.beforeStart = [] {
+      moho::CheckWorkerStartLimit(0u);
+    };
     return makers;
   }
 
@@ -459,8 +463,9 @@ namespace
    * the whole game (with `missing`, the players without a curve), what the shares are out of (`references`) and how
    * many reference games that rests on (`games`, more when equally similar ones share the last places); `estimates`
    * is true while `throughput` and `p99` are estimates, `finishing` while a later ask will get the exact ones;
-   * { pending = true } while it is being made (ScfaSimSpeed_Busy), and nil without reference games. Answers are kept,
-   * as the lobby asks on every refresh.
+   * { pending = true } while it is being made (ScfaSimSpeed_Busy), and nil without reference games. `refused` is true
+   * when the system gave no thread for what is still to come: ask again a little later. Answers are kept, as the lobby
+   * asks on every refresh.
    */
   int PredictBody(
     lua_State* const L
@@ -495,19 +500,26 @@ namespace
     lua_pop(L, 1);
 
     std::optional<scfa::headless::SSimSpeedAnswer> answer;
+    std::string refused; // the system gave no thread to make it on (#1358): the lobby asks again shortly
     try {
       answer = PredictWorker().Ask(question);
-    } catch (const std::system_error& e) { // no thread to make it on (#1358): the lobby's next refresh asks again
-      scfa::Warnf("simspeed: no prediction for now: %s", e.what());
-      lua_pushnil(L);
-      return 1;
+      refused = answer ? answer->refused : "";
+    } catch (const std::system_error& e) {
+      refused = e.what();
+    }
+    static bool sRefused = false; // UI thread only: said once until a thread starts again
+    if (const bool said = std::exchange(sRefused, !refused.empty()); sRefused && !said) {
+      scfa::Warnf(
+        "simspeed: no %s for now, asking again: %s", answer ? "exact figures" : "prediction", refused.c_str()
+      );
     }
     if (answer) {
       PushEntry(L, *answer);
-      return 1;
+    } else {
+      lua_newtable(L);
+      SetBool(L, "pending", true);
     }
-    lua_newtable(L);
-    SetBool(L, "pending", true);
+    SetBool(L, "refused", !refused.empty());
     return 1;
   }
 

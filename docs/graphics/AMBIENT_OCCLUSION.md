@@ -7,7 +7,7 @@ The engine has two occlusion kernels, and one option for both: **Options, Video,
 | Level | `ren_AmbientOcclusion` | Occlusion kernel | Extras | APIs |
 |---|---|---|---|---|
 | Off | 0 | none | none | all |
-| Standard | 1 (the default on Direct3D 12 and Vulkan) | `ren_Ao`'s: 12 rise-biased taps, half resolution compute pass | contact shadows, terrain shadows, ray-traced occlusion | Direct3D 12, Vulkan; on Direct3D 11 Standard draws Low |
+| Standard | 1 (the default on Direct3D 12 and Vulkan) | `ren_Ao`'s: 12 rise-biased taps, half resolution compute pass, half of its points a frame (`ren_AoEveryOther`) | contact shadows, terrain shadows, ray-traced occlusion | Direct3D 12, Vulkan; on Direct3D 11 Standard draws Low |
 | Low | 2 | GTAO, 2 directions x 4 steps, half resolution | contact shadows, terrain shadows | Direct3D 11, 12, Vulkan |
 | Medium | 3 | GTAO, 3 x 5, half resolution | same | same |
 | High | 4 | GTAO, 3 x 6, half resolution (`ren_AOHalfRes 0` for full; at 1:1 the two look the same and half costs about 40 % of full) | same | same |

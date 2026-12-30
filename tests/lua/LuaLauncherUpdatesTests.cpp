@@ -10,6 +10,7 @@
 #include <gtest/gtest.h>
 
 #include "LuaTestSupport.h"
+#include "moho/render/OptionNames.h"
 
 namespace
 {
@@ -995,7 +996,8 @@ namespace
         if path == '/scfa/modules/lua/ui/restart.lua' then return { Listed = function(data) return data end } end
         return path == '/scfa/modules/lua/ui/uiscale.lua' and { Steps = { 1, 2, 2.5 } } or {}
       end
-      options = { ui = { items = { { key = 'ui_scale', custom = { states = { { key = 2 } } } } } } }
+      options = { ui = { items = { { key = 'ui_scale', custom = { states = { { key = 2 } } } } } },
+                  sound = { items = { { key = 'music_volume' }, { key = 'fx_volume' } } } }
     )");
     for (const char* file : {"/../../../../lua/options/options.lua", "/optionspage.lua"}) {
       std::ifstream in(std::string(SCFA_LAUNCHER_LUA_DIR) + file, std::ios::binary);
@@ -1032,14 +1034,14 @@ namespace
         iceSizes[size.key] = size.text
       end
     )");
-    EXPECT_EQ(Str("return iceSizes[0]"), "Match in-game UI scale");
+    EXPECT_EQ(Str("return iceSizes[0]"), "Match interface size");
     EXPECT_EQ(Str("return iceSizes[50]"), "50%");
     EXPECT_EQ(Str("return iceSizes[100]"), "100%");
     EXPECT_EQ(Str("return iceSizes[300]"), "300%");
     EXPECT_TRUE(Bool("return menu.scfa_menu_toasts.default and menu.scfa_menu_desktop.default"));
     EXPECT_TRUE(Bool("return menu.scfa_discord_status.default and menu.scfa_discord_join.default"));
     EXPECT_TRUE(Bool("return menu.scfa_steam_status ~= nil and menu.scfa_steam_overlay ~= nil"));
-    // The pre-game sizes go to Menu Settings, the in-game UI scale stays under Interface.
+    // The pre-game sizes go to Menu Settings, the interface's size stays under Interface.
     EXPECT_TRUE(Bool("return menu.menu_scale ~= nil and menu.menu_text_scale ~= nil and menu.ui_scale == nil"));
     // Each has the steps a touch screen adds to the 200 % it ends at, once.
     Run(R"(
@@ -1053,6 +1055,79 @@ namespace
     EXPECT_EQ(Str("return Largest(menu.menu_text_scale)"), "2 250%");
     EXPECT_TRUE(Bool("return view.menu.items[1].type == 'header' and view.menu.items[2].key == 'menu_scale'"));
     EXPECT_TRUE(Bool("return menu.scfa_menu_battle and menu.scfa_auto_update and menu.scfa_reduce_motion ~= nil"));
+    // The launcher's music, under the volume that it shares with games, on unless turned off. Apply gives the launcher
+    // the new value at once, as it is stored only after that; the start of the game leaves it to the launcher.
+    Run("music = view.sound.items[2]");
+    EXPECT_EQ(Str("return music.key"), "scfa_menu_music");
+    EXPECT_TRUE(Bool("return music.default == true and view.sound.items[3].key == 'fx_volume'"));
+    Run(R"(
+      local launcher = { SetMusic = function(self, on) table.insert(told, on) end }
+      told, shown = {}, launcher
+      function import(path)
+        assert(path == '/scfa/modules/lua/ui/launcher/launcher.lua', path)
+        return { Current = function() return shown end }
+      end
+      music.set('scfa_menu_music', false, true)
+      assert(table.getn(told) == 0)
+      music.set('scfa_menu_music', false, false)
+      music.set('scfa_menu_music', true, false)
+      assert(table.getn(told) == 2 and told[1] == false and told[2] == true)
+      shown = false -- in a match there is no launcher
+      music.set('scfa_menu_music', false, false)
+    )");
+  }
+
+  // Issue #1113: a row that options.lua builds or names says with its title what it changes. The registry's rows are
+  // asked in tests/render/VisualPresetRegistryTests.cpp; FAF's own rows have the titles of the game's translations.
+  TEST_F(
+    LuaLauncherFiles,
+    EveryRowBuiltInLuaSaysWhatItChanges
+  )
+  {
+    std::ifstream in(std::string(SCFA_LAUNCHER_LUA_DIR) + "/../../../../lua/options/options.lua", std::ios::binary);
+    ASSERT_TRUE(in.good());
+    const std::string source{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+    Run(R"(
+      function GetDisplayScale() return 1 end
+      function Touch_Screen() return true end
+      function ScfaUpdate_System() return {} end
+      function FafOnline_DesktopNotice() end
+      function ConTextMatches(command) return { command } end
+      function WARN() end
+      function import()
+        local function no() return false end
+        local function yes() return true end
+        return { Steps = { 1, 2 }, Default = no, Choosable = yes, Supported = yes }
+      end
+      local function Tab(key) return { items = { { key = key, custom = { states = { { key = 2 } } } } } } end
+      options = { ui = Tab('ui_scale'), video = Tab('graphics_api'), gameplay = Tab('repeatbuild'),
+                  sound = Tab('music_volume') }
+      options.video.items[2] = { key = 'primary_adapter', custom = { states = {} } }
+    )");
+    Run(source);
+    Run(R"(
+      rows = {}
+      for _, tab in options do
+        for _, item in tab.items do
+          if item.title and item.type ~= 'header' then table.insert(rows, item) end
+        end
+      end
+    )");
+    const int count = static_cast<int>(Num("return table.getn(rows)"));
+    EXPECT_GT(count, 45) << "the blocks of options.lua did not run";
+    int sizes = 0;
+    for (int row = 1; row <= count; ++row) {
+      const std::string item = "rows[" + std::to_string(row) + "]";
+      const std::string title = Str("return " + item + ".title");
+      const std::string quantity = Str("return " + item + ".quantity or ''");
+      EXPECT_TRUE(quantity.empty() || quantity == "size") << title << ": unknown quantity " << quantity;
+      sizes += quantity == "size" ? 1 : 0;
+      const std::string_view fault = moho::render::TitleFault(
+        title, quantity == "size" ? moho::render::Quantity::Size : moho::render::Quantity::Other
+      );
+      EXPECT_EQ(fault, "") << title;
+    }
+    EXPECT_EQ(sizes, 5); // the interface's, whether it follows the display, the menus', their text's, the ICE panel's
   }
 
   // A phone's browser gets the releases: "Update automatically" would do nothing there.
@@ -1468,7 +1543,7 @@ namespace
     Run("low.hidden_units = 'silhouette'");
     EXPECT_TRUE(Bool("return MigrateSavedDefaults(low) == false and low.hidden_units == 'silhouette'"));
 
-    // Frametime is gone (issue #1186): with vertical sync off it was the limit while Frame Rate Limit was Off.
+    // Frametime is gone (issue #1186): with vertical sync off it was the limit while Frame rate limit was Off.
     const auto limit = [&](const std::string& options) {
       Run("frames = { " + options + " } MigrateSavedDefaults(frames)");
       return Str("return tostring(frames.fps_limit)");
@@ -1486,6 +1561,41 @@ namespace
     EXPECT_EQ(limit("vsync = 0, fps_limit = 'off'"), "off");
     Run("frames.frametime = 10 frames.fps_limit = 'off'");
     EXPECT_TRUE(Bool("return MigrateSavedDefaults(frames) == false and frames.fps_limit == 'off'")) << "once";
+
+    // Target frame rate belongs to Adaptive now (issue #1113). A rate held under a size becomes Adaptive up to that
+    // size; Off and Automatic, which every profile holds as its default, become 60; Automatic keeps its few pixels.
+    const auto adaptive = [&](const std::string& options) {
+      Run("frames = { " + options + " } MigrateSavedDefaults(frames)");
+      return Str(
+        "return tostring(frames.render_scale)..' '..tostring(frames.render_scale_fps)..' '"
+        "..tostring(frames.render_scale_highest)"
+      );
+    };
+    EXPECT_EQ(adaptive("render_scale = 150, render_scale_fps = 120"), "0 120 150");
+    EXPECT_EQ(adaptive("render_scale = 75, render_scale_fps = 144"), "0 144 100");
+    EXPECT_EQ(adaptive("render_scale = -1, render_scale_fps = 60"), "0 60 100");
+    EXPECT_EQ(adaptive("render_scale = 0, render_scale_fps = 90"), "0 90 0");
+    EXPECT_EQ(adaptive("render_scale = 0, render_scale_fps = -1"), "0 60 0");
+    EXPECT_EQ(adaptive("render_scale = 150, render_scale_fps = 0"), "150 60 nil");
+    EXPECT_EQ(adaptive("render_scale = -1, render_scale_fps = 0"), "-1 60 nil");
+    EXPECT_EQ(adaptive("render_scale = 0, render_scale_fps = -1, fps_limit = 'fps120'"), "0 120 0") << "the limit";
+    EXPECT_EQ(adaptive("render_scale = 150, render_scale_fps = 60, graphics_api = 'd3d11'"), "150 60 nil")
+      << "nothing was held there";
+    EXPECT_EQ(adaptive("vsync = 0"), "nil nil nil");
+    EXPECT_EQ(adaptive("render_scale = 150, render_scale_fps = 60, render_scale_highest = 100"), "150 60 100")
+      << "a profile that has the new rows";
+    // GetCurrent's copy of a profile was taken before and holds the new row's default already: the same values again.
+    Run("saved1 = { render_scale = 200, render_scale_fps = 60 } MigrateSavedDefaults(saved1)");
+    EXPECT_EQ(adaptive("render_scale = 200, render_scale_fps = 60, render_scale_highest = 100"), "0 60 200");
+    Run("frames.render_scale = 100");
+    EXPECT_TRUE(Bool("return MigrateSavedDefaults(frames) == false and frames.render_scale == 100")) << "once";
+    EXPECT_EQ(adaptive("render_scale = 200, render_scale_fps = 60, render_scale_highest = 100"), "200 60 100");
+    Run("saved1 = { render_scale = 200, render_scale_fps = 60 } MigrateSavedDefaults(saved1)");
+    EXPECT_EQ(adaptive("render_scale = -1, render_scale_fps = 60, render_scale_highest = 100"), "-1 60 100")
+      << "a new profile made after another one was moved over";
+    // The device's class changed in the same start, and GetCurrent's copy has that class's size already.
+    Run("saved1 = { render_scale = 100, render_scale_fps = -1 } MigrateSavedDefaults(saved1)");
+    EXPECT_EQ(adaptive("render_scale = 0, render_scale_fps = -1, render_scale_highest = 0"), "0 60 0");
 
     // The Android app turns a saved Remastered UI look Off (the old default) On, once; a later Off is the player's.
     Run(R"(

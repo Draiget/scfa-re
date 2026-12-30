@@ -9,6 +9,7 @@
 #include "legacy/math/X87Math.h"
 #include "platform/NanSign.h"
 #include "lua/LuaGcEventLog.h"
+#include "lua/LuaGcSweepAfter.h"
 #include "moho/sim/SimBeatTimes.h"
 #include "moho/sim/SyncWalkChunks.h"
 #include <vector>
@@ -1894,7 +1895,7 @@ void Sim::AdvanceBeat(
         SCFA_PROFILE_ZONE_NAMED("Sim::TaskStageA");
         MOTION_PrepareStage(*this); // Added in our engine implementation, sim_MotionPrepass
         TickTaskStage(&mTaskStageA);
-        MOTION_EndStage();
+        MOTION_EndStage(*this);
         POSE_FinishStage(); // Added in our engine implementation (sim_ParallelPose): every queued pose update done here
       }
     }
@@ -2027,6 +2028,7 @@ void Sim::AdvanceBeat(
     TickDebugOverlay(overlay, this);
   }
 
+  lua::SimStepEnded(mLuaState); // Added in our engine implementation: lua_GcSweepAfter
   if (mLuaState && mLuaState->m_state && (mCurTick % 70u) == 0u) {
     SCFA_PROFILE_ZONE_NAMED("Sim::LuaGC");
     lua_setgcthreshold(mLuaState->m_state, 0);

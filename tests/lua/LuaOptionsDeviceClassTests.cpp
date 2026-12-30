@@ -148,7 +148,7 @@ namespace
     EXPECT_TRUE(Bool("return optionItemMap.mainmenu_bgmovie.default"));
   }
 
-  // Render resolution: a new profile starts on Default (-1), one that holds 100% keeps it.
+  // 3D resolution: a new profile starts on Default (-1), one that holds 100% keeps it.
   TEST_F(
     LuaOptionsDeviceClass,
     DefaultIsForProfilesThatHoldNoRenderResolution

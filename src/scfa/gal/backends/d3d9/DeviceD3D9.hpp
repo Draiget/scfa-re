@@ -238,6 +238,7 @@ namespace scfa
        */
       void ClearTarget(const OutputContext* context) override;
       // Slot 37 is scfa::gal::Device::GetContext.
+
       /**
        * Derives native D3D clear-mask bits from caller booleans and dispatches one clear
        * with packed color/depth/stencil payload.

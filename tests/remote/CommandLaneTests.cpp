@@ -644,6 +644,63 @@ TEST(
   EXPECT_EQ(pool.mNextLowId, 10);
 }
 
+// A roster doesn't say who has loaded: the wait before the start must not name them all as loading.
+TEST(
+  RemoteRoster,
+  WhetherAnotherPlayerHasLoadedIsNotKnown
+)
+{
+  scfa::remote::client::CRemoteClientManager manager([](moho::CMessage&) {}, nullptr);
+  scfa::remote::wire::SRoster roster{};
+  roster.localIndex = 0;
+  scfa::remote::wire::SRosterEntry entry{};
+  entry.name = "Self";
+  roster.entries.push_back(entry);
+  entry.index = 1;
+  entry.name = "Other";
+  roster.entries.push_back(entry);
+  manager.ApplyRoster(roster, [](int, scfa::MemBuffer<const char>) {});
+  ASSERT_NE(manager.RosterClient(1), nullptr);
+  EXPECT_FALSE(scfa::remote::client::KnownReady(*manager.RosterClient(1)).has_value());
+}
+
+// While others load, the session waits for them; a game that has begun is played at once.
+TEST(
+  RemoteRoster,
+  EveryoneIsReadyOnceTheGameHasBegun
+)
+{
+  using scfa::remote::client::CRemoteClientManager;
+  const auto noOrders = [](moho::CMessage&) {};
+  int told = 0;
+  const auto loads = [&told](CRemoteClientManager& manager) {
+    manager.SetLoadedHandler([&told] {
+      ++told;
+    });
+    manager.Cleanup();
+  };
+
+  CRemoteClientManager started(noOrders, nullptr);
+  started.NoteView(0u);
+  EXPECT_FALSE(started.IsEveryoneReady());
+  loads(started);
+  EXPECT_EQ(told, 1) << "the host hears it while this side waits, or both would wait";
+  EXPECT_FALSE(started.IsEveryoneReady()) << "others load";
+  started.NoteView(1u);
+  EXPECT_TRUE(started.IsEveryoneReady());
+  started.NoteView(0u);
+  EXPECT_TRUE(started.IsEveryoneReady());
+  started.Cleanup();
+  EXPECT_EQ(told, 1);
+
+  // It joins late, or returns to a game that is paused, which sends it one view; or the game was saved at that beat.
+  CRemoteClientManager returned(noOrders, nullptr);
+  returned.NoteView(900u);
+  EXPECT_FALSE(returned.IsEveryoneReady()) << "it hasn't loaded";
+  loads(returned);
+  EXPECT_TRUE(returned.IsEveryoneReady());
+}
+
 // Issue #797: a chat line for a client out of the game (a seat nobody took, a player who left) isn't sent to the
 // server, which would drop it; one for a client in the game is. FAF's casting mouse sent a line to each empty seat
 // every beat.

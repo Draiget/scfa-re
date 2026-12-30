@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "scfa/gal/DeviceContext.hpp"
+#include "moho/render/OptionNames.h"
 #include "moho/render/VisualPreset.h"
 
 // Added in our engine implementation: the registry of renderer features (docs/graphics/RENDERER_BACKENDS.md, "Render
@@ -27,6 +28,8 @@
 // the state, like the Graphics API option, so a profile survives a reordered list.
 namespace moho::render
 {
+  enum class DeviceClass : int; // DeviceClass.h
+
   enum class Api : int
   {
     D3D9 = 0,
@@ -64,6 +67,7 @@ namespace moho::render
   {
     std::string key; // the Options entry key and profile option, e.g. "dynlights_quality"
     std::string title;
+    Quantity quantity = Quantity::Other; // what the title has to say that it changes (OptionNames.h)
     std::string tip;
     std::string console;              // console variable that takes the level live ("ren_DynLights"); empty = none
     std::string after;                // key of the entry this one is listed after; empty or absent = after Graphics API
@@ -107,6 +111,9 @@ namespace moho::render
   // The level the Visual preset `preset` gives the feature on `api` (VisualPreset.h): its entry in the presets' table,
   // or the default the feature registers (Enhanced, and any feature the table doesn't list).
   [[nodiscard]] int FeaturePresetLevel(const Feature& feature, Api api, VisualPreset preset);
+
+  /// The class of the device the game runs on: what a new profile starts on. High until the graphics card is known.
+  [[nodiscard]] DeviceClass CurrentDeviceClass();
 
   // Before the device is created: ren_RayTracing -1 where SetsUpRayTracing says no (a phone, a tablet or
   // /deviceclass), unless it is 1 or -1 already; 0, the default, counts as unset.

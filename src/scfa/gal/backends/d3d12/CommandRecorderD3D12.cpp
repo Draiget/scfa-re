@@ -6,6 +6,7 @@
 #include "CommandRecorderD3D12.h"
 
 #include <algorithm>
+#include <bit>
 #include <cstdlib>
 #include <cstring>
 #include <new>
@@ -14,8 +15,9 @@
 
 namespace scfa::gal
 {
-  int gD3D12DrawThread = 0;
+  int gD3D12DrawThread = 1;
   int gD3D12StateFilter = 1;
+  int gD3D12DepthShared = 2;
 } // namespace scfa::gal
 
 namespace scfa::gal::d3d12
@@ -67,6 +69,7 @@ namespace scfa::gal::d3d12
       ClearRenderTargetView,
       ClearDepthStencilView,
       BuildRaytracingAccelerationStructure,
+      RSSetShadingRateImage,
     };
 
     struct RecordHeader
@@ -74,6 +77,23 @@ namespace scfa::gal::d3d12
       std::uint32_t op;
       std::uint32_t payloadBytes; // rounded up to 8
     };
+
+    /** The image alone says how coarse a tile shades; without one every pixel is shaded. */
+    void ApplyShadingRateImage(
+      ID3D12GraphicsCommandList5* const list,
+      ID3D12Resource* const image
+    )
+    {
+      if (list == nullptr) {
+        return;
+      }
+      const D3D12_SHADING_RATE_COMBINER combiners[2] = {
+        D3D12_SHADING_RATE_COMBINER_PASSTHROUGH,
+        image != nullptr ? D3D12_SHADING_RATE_COMBINER_OVERRIDE : D3D12_SHADING_RATE_COMBINER_PASSTHROUGH,
+      };
+      list->RSSetShadingRate(D3D12_SHADING_RATE_1X1, combiners);
+      list->RSSetShadingRateImage(image);
+    }
 
     // The records. A record with a count is followed by that many elements.
     struct ResetRecord
@@ -291,6 +311,16 @@ namespace scfa::gal::d3d12
     }
   } // namespace
 
+  unsigned int UsableCpus() noexcept
+  {
+    DWORD_PTR ours = 0U;
+    DWORD_PTR all = 0U;
+    if (::GetProcessAffinityMask(::GetCurrentProcess(), &ours, &all) != FALSE && ours != 0U) {
+      return static_cast<unsigned int>(std::popcount(ours));
+    }
+    return std::thread::hardware_concurrency(); // no mask names the CPUs of several processor groups
+  }
+
   CommandRecorder::~CommandRecorder()
   {
     Shutdown();
@@ -323,6 +353,13 @@ namespace scfa::gal::d3d12
     mList4 = list4;
   }
 
+  void CommandRecorder::SetList5(
+    ID3D12GraphicsCommandList5* const list5
+  ) noexcept
+  {
+    mList5 = list5;
+  }
+
   void CommandRecorder::Shutdown() noexcept
   {
     try {
@@ -333,6 +370,7 @@ namespace scfa::gal::d3d12
     mList = nullptr;
     mList2 = nullptr;
     mList4 = nullptr;
+    mList5 = nullptr;
     mQueue = nullptr;
     mFence = nullptr;
   }
@@ -458,6 +496,15 @@ namespace scfa::gal::d3d12
     }
   }
 
+  bool CommandRecorder::Replayed()
+  {
+    if (mWriting.used != 0U) {
+      return false;
+    }
+    const std::lock_guard<std::mutex> lock(mMutex);
+    return mQueuedHead >= mQueued.size() && !mReplaying;
+  }
+
   HRESULT CommandRecorder::TakeError() noexcept
   {
     return mError.exchange(S_OK);
@@ -527,6 +574,7 @@ namespace scfa::gal::d3d12
       "ClearRenderTargetView",
       "ClearDepthStencilView",
       "BuildRaytracingAccelerationStructure",
+      "RSSetShadingRateImage",
     };
     return index < std::size(kNames) ? kNames[index] : "?";
   }
@@ -662,6 +710,10 @@ namespace scfa::gal::d3d12
   )
   {
     if (!mThreaded) {
+      return mQueue->Signal(mFence, serial);
+    }
+    if (Replayed()) {
+      // After Drain nothing goes before the signal, and a thread that gets no CPU now would hold the next frames up.
       return mQueue->Signal(mFence, serial);
     }
     Store(Append(static_cast<std::uint32_t>(Op::Signal), sizeof(SignalRecord)), SignalRecord{serial});
@@ -1202,6 +1254,19 @@ namespace scfa::gal::d3d12
     Written();
   }
 
+  void CommandRecorder::RSSetShadingRateImage(
+    ID3D12Resource* const image
+  )
+  {
+    if (!mThreaded) {
+      const TimedCall timed(mTimed, mCalls, mCallTicks);
+      ApplyShadingRateImage(mList5, image);
+      return;
+    }
+    Store(Append(static_cast<std::uint32_t>(Op::RSSetShadingRateImage), sizeof(PointerRecord)), PointerRecord{image});
+    Written();
+  }
+
   void CommandRecorder::OMSetStencilRef(
     const UINT reference
   )
@@ -1435,15 +1500,21 @@ namespace scfa::gal::d3d12
         mOpCalls[header.op].fetch_add(1U, std::memory_order_relaxed);
       }
       switch (static_cast<Op>(header.op)) {
-      case Op::Close:
-        NoteFailure(mList->Close());
+      case Op::Close: {
+        const HRESULT closed = mList->Close();
+        mListClosed = SUCCEEDED(closed);
+        NoteFailure(closed);
         break;
+      }
       case Op::Reset: {
         const auto& record = As<ResetRecord>(payload);
         NoteFailure(mList->Reset(record.allocator, record.state));
         break;
       }
       case Op::Execute: {
+        if (!mListClosed) {
+          break; // the frame thread stops at the failure; the queue must not get a list that is still open
+        }
         ID3D12CommandList* const lists[1] = {mList};
         mQueue->ExecuteCommandLists(1U, lists);
         break;
@@ -1567,6 +1638,9 @@ namespace scfa::gal::d3d12
         break;
       case Op::OMSetBlendFactor:
         mList->OMSetBlendFactor(As<BlendFactorRecord>(payload).factor);
+        break;
+      case Op::RSSetShadingRateImage:
+        ApplyShadingRateImage(mList5, static_cast<ID3D12Resource*>(As<PointerRecord>(payload).object));
         break;
       case Op::OMSetStencilRef:
         mList->OMSetStencilRef(As<ValueRecord>(payload).value);

@@ -629,7 +629,12 @@ namespace
     LogCrashSummaryAndCallstack(exceptionInfo);
 
     if (moho::sMainWindow != nullptr) {
-      (void)::DestroyWindow(reinterpret_cast<HWND>(static_cast<std::uintptr_t>(moho::sMainWindow->GetHandle())));
+      const HWND window = reinterpret_cast<HWND>(static_cast<std::uintptr_t>(moho::sMainWindow->GetHandle()));
+      // Changed in our engine implementation: only its own thread may destroy a window, and a crash of the sim's would
+      // leave the game in front. Its own thread hides it then, when it still answers.
+      if (::DestroyWindow(window) == FALSE) {
+        (void)::ShowWindowAsync(window, SW_HIDE);
+      }
     }
 
     if (moho::CFG_GetArgOption("/bugreport", 0, nullptr)) {

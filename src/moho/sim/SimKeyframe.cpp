@@ -16,6 +16,7 @@
 #include "scfa/core/streams/BinaryReader.h"
 #include "scfa/core/streams/MemBufferStream.h"
 #include "scfa/core/utils/Logging.h"
+#include "lua/LuaGcSweepAfter.h"
 #include "lua/LuaObject.h"
 #include "lua/LuaTableIterator.h"
 #include "moho/entity/EntityDb.h"
@@ -180,6 +181,7 @@ namespace moho
     header.flattens = sFlattenLog;
 
     const global_State* const lua = sim.mLuaState->m_state->l_G;
+    lua::FinishSweepAfter(lua);
     header.luaBlocks = lua->nblocks;
     header.luaThreshold = lua->GCthreshold;
 
@@ -301,6 +303,22 @@ namespace moho
     lua->GCthreshold = static_cast<lu_mem>(header.luaThreshold);
 
     sFlattenLog = header.flattens;
+    sRestore.reset();
+  }
+
+  void SIM_DropKeyframeRestore()
+  {
+    if (sRestore == nullptr) {
+      return;
+    }
+    scfa::Logf("A game left before it was restored from beat %u; the next one starts as its own", sRestore->beat);
+    gSimExactArchive.store(false);
+    gSimKeyframeRestoring.store(false);
+    sRestoredBlocks.clear();
+    sRestoredFormationPointers.clear();
+#if SCFA_ARCH_64BIT // order/threads-and-memory#memory-that-comes-back
+    sRestoredHeld.clear();
+#endif
     sRestore.reset();
   }
 

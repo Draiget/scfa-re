@@ -9,30 +9,45 @@
 
 #include <algorithm>
 #include <array>
+#include <chrono>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <filesystem>
+#include <fstream>
 #include <memory>
 #include <new>
 #include <numeric>
 #include <random>
+#include <span>
 #include <stdexcept>
 #include <string>
+#include <thread>
 #include <utility>
 #include <vector>
 
 #include "../gal/RecordingDevice.h"
+#include "ParticleTrimTexture.h"
 #include "moho/particles/CWorldParticles.h"
+#include "moho/particles/BeamRenderHelpers.h"
+#include "moho/particles/PackedParticles.h"
 #include "moho/particles/ParticleEffectPatch.h"
+#include "moho/particles/ParticleMerge.h"
+#include "scfa/gal/PipelineDefer.h"
 #include "moho/particles/ParticleRenderBuckets.h"
 #include "moho/particles/ParticleRenderWorkItem.h"
+#include "moho/particles/ParticleTrim.h"
 #include "moho/particles/SWorldParticle.h"
 #include "moho/particles/SWorldTrail.h"
 #include "moho/render/SParticleBuffer.h"
 #include "moho/render/ScreenCover.h"
 #include "moho/render/d3d/CD3DDevice.h"
 #include "moho/render/d3d/CD3DEffectTechnique.h"
+#include "moho/render/d3d/RD3DTextureResource.h"
+#include "moho/render/d3d/ShaderVar.h"
+#include "scfa/gal/DepthStencilTarget.hpp"
+#include "scfa/gal/DepthStencilTargetContext.hpp"
 #include "scfa/gal/Error.hpp"
 #include "scfa/gal/GpuDriven.h"
 
@@ -40,10 +55,14 @@ namespace moho
 {
   extern int ren_ParticleLinearUpload;
   extern int ren_ParticleBatch;
+  extern int ren_ParticleMerge;
+  extern int ren_ParticleTrim;
   extern int ren_ParticleVertices;
   extern bool ren_LargeParticlePools;
   extern bool ren_TrailBatch;
   extern float efx_ParticleWaterSurface;
+
+  void ForgetGatheredParticles(const SParticleRenderBucket& bucket);
 } // namespace moho
 
 namespace
@@ -330,6 +349,42 @@ namespace
     }
   );
 
+  /** A depth target without a card: what it was made with. */
+  class DepthTarget final : public scfa::gal::DepthStencilTarget
+  {
+  public:
+    explicit DepthTarget(
+      const bool sampled
+    )
+      : mContext(4U, 4U, 3U, sampled)
+    {}
+
+    scfa::gal::DepthStencilTargetContext* GetContext() override
+    {
+      return &mContext;
+    }
+
+  private:
+    scfa::gal::DepthStencilTargetContext mContext;
+  };
+
+  // The map editor's particle preview draws soft particles over a depth target that no shader can read:
+  // there they need a copy of it, whatever the device allows.
+  TEST(
+    SharedDepth,
+    OnlyATargetMadeForSamplingIsReadInPlace
+  )
+  {
+    scfa::gal::recording::RecordingDevice device;
+    const auto readable = std::make_shared<DepthTarget>(true);
+    const auto plain = std::make_shared<DepthTarget>(false);
+    EXPECT_FALSE(device.SamplesDepth(readable));
+    device.samplesBoundDepth = true;
+    EXPECT_TRUE(device.SamplesDepth(readable));
+    EXPECT_FALSE(device.SamplesDepth(plain));
+    EXPECT_FALSE(device.SamplesDepth(nullptr));
+  }
+
   TEST_P(
     ParticleUpload,
     EveryParticleLandsOnceInOrderWithAllItsValues
@@ -557,6 +612,82 @@ namespace
     EXPECT_EQ(deleted, Sequence(0, 802));
   }
 
+  /** Lets the waiting particles of the bucket wait as packed runs of `each` instead (`wld_BeatAhead`). */
+  void PackPending(
+    SParticleRenderBucket& bucket,
+    const std::size_t each
+  )
+  {
+    const std::vector<SWorldParticle> particles(bucket.pendingParticles.begin(), bucket.pendingParticles.end());
+    bucket.pendingParticles.clear();
+    for (std::size_t first = 0; first < particles.size(); first += each) {
+      bucket.pendingRuns.push_back(
+        PackOneRun(std::span(particles).subspan(first, std::min(each, particles.size() - first)))
+      );
+    }
+  }
+
+  TEST_P(
+    ParticleUpload,
+    PackedRunsGiveTheSameBuffersAndGoInFirst
+  )
+  {
+    Pool pool(4);
+    SParticleRenderBucket& bucket = pool.Bucket();
+    AddPending(bucket, 401);
+    PackPending(bucket, 150);
+    AddPending(bucket, 100, 402);
+    ASSERT_TRUE(EnsureAndFillParticleBucketWorkItems(bucket, 7.0f));
+    EXPECT_TRUE(bucket.pendingRuns.empty());
+    EXPECT_TRUE(bucket.pendingParticles.empty());
+    ASSERT_EQ(bucket.activeWorkItems.size(), 3U);
+    EXPECT_EQ(UploadedIds(bucket), Sequence(1, 501));
+    int id = 1;
+    for (const SParticleRenderWorkItem* const item : bucket.activeWorkItems) {
+      EXPECT_FALSE(item->mIntervals.empty());
+      for (std::uint32_t index = 0; index < item->mRenderStartIndex; ++index, ++id) {
+        const std::uint8_t* const bytes = BufferOf(*item).Instances()[index].data;
+        ASSERT_EQ(InstanceBytes(bytes, bytes + kInstance), Expected(id, 7.0f)) << id;
+      }
+    }
+  }
+
+  TEST_P(
+    ParticleUpload,
+    AfterAnErrorOnlyThePackedParticlesThatAreNotUploadedWait
+  )
+  {
+    Pool pool(3);
+    SParticleRenderBucket& bucket = pool.Bucket();
+    AddPending(bucket, 401);
+    PackPending(bucket, 150);
+    OnNewBuffer([](const int buffersBefore) {
+      if (buffersBefore == 1) {
+        throw std::runtime_error("no memory on the card");
+      }
+    });
+    EXPECT_THROW((void)EnsureAndFillParticleBucketWorkItems(bucket, 7.0f), std::runtime_error);
+    EXPECT_EQ(bucket.pendingRuns.size(), 2U);
+    ASSERT_TRUE(EnsureAndFillParticleBucketWorkItems(bucket, 8.0f));
+    EXPECT_EQ(UploadedIds(bucket), Sequence(1, 401));
+  }
+
+  TEST_P(
+    ParticleUpload,
+    WithoutAFreeBufferThePackedParticlesAreDroppedToo
+  )
+  {
+    Pool pool(1);
+    SParticleRenderBucket& bucket = pool.Bucket();
+    AddPending(bucket, 401);
+    PackPending(bucket, 150);
+    AddPending(bucket, 5, 402);
+    EXPECT_FALSE(EnsureAndFillParticleBucketWorkItems(bucket, 7.0f));
+    EXPECT_EQ(UploadedIds(bucket), Sequence(1, 200));
+    EXPECT_TRUE(bucket.pendingRuns.empty());
+    EXPECT_TRUE(bucket.pendingParticles.empty());
+  }
+
   /** The particles of one draw, one behind the other, whichever way it hands them to the card. */
   [[nodiscard]] InstanceBytes DrawnParticles(
     const IndexedDraw& draw
@@ -572,7 +703,8 @@ namespace
       ? ParticleVertices::kLead + static_cast<std::size_t>(draw.streams[0].startVertex) * ParticleVertices::kStride
       : static_cast<std::size_t>(draw.streams[1].startVertex) * kInstance;
     const std::vector<std::uint8_t>& from = buffer(asVertices ? 0U : 1U);
-    EXPECT_EQ(draw.indexCount, asVertices ? 6U * count : 6U);
+    const bool polygon = !asVertices && draw.vertexCount == 8U; // of ren_ParticleTrim: a fan of six triangles
+    EXPECT_EQ(draw.indexCount, asVertices ? 6U * count : polygon ? 18U : 6U);
     InstanceBytes particles;
     particles.reserve(count * kInstance);
     for (std::size_t index = 0; index < count; ++index) {
@@ -1024,7 +1156,7 @@ namespace
     AFullPoolFitsAndAnExtraBufferStillDraws
   )
   {
-    constexpr int kBuffers = CWorldParticles::kLargePooledParticleBufferCount;
+    constexpr int kBuffers = CWorldParticles::kMaxPooledParticleBufferCount;
     Pool pool(kBuffers + 1);
     SParticleRenderBucket& bucket = pool.Bucket();
     // Fill in pieces to keep the pending list small even on x86.
@@ -1032,20 +1164,42 @@ namespace
       AddPending(bucket, 128 * kBufferSize, first * kBufferSize + 1);
       ASSERT_TRUE(PrepareParticleBucket(bucket, 0.0f));
     }
+    // A whole draw now spans hundreds of MiB. Compare it to the source a buffer at a time so this also
+    // fits on x86 without keeping two more copies of the pool.
+    const auto check = [&](const int batch, const std::size_t draws) {
+      // The newest work item draws first, with the instances inside it in upload order.
+      std::size_t remaining = bucket.activeWorkItems.size();
+      std::size_t calls = 0U;
+      device->onDraw = [&](const IndexedDraw& draw) {
+        ++calls;
+        const InstanceBytes bytes = DrawnParticles(draw);
+        std::size_t offset = 0U;
+        while (offset < bytes.size()) {
+          ASSERT_GT(remaining, 0U);
+          const auto& item = *bucket.activeWorkItems[--remaining];
+          const std::size_t size = item.mRenderStartIndex * kInstance;
+          ASSERT_EQ(item.mRenderStartIndex, remaining < kBuffers ? kBufferSize : 1);
+          ASSERT_LE(offset + size, bytes.size());
+          ASSERT_EQ(std::memcmp(bytes.data() + offset, BufferOf(item).Instances(), size), 0);
+          offset += size;
+        }
+      };
+      (void)Draw({&bucket}, batch);
+      device->onDraw = {};
+      EXPECT_EQ(calls, draws);
+      EXPECT_EQ(remaining, 0U);
+    };
+
     Prepare({&bucket}, 1, 0.0f);
-    {
-      const InstanceBytes gathered = Draw({&bucket}, 1);
-      EXPECT_EQ(techniques.size(), 1U);
-      EXPECT_EQ(gathered.size(), kBuffers * kBufferSize * kInstance);
-      EXPECT_TRUE(gathered == Draw({&bucket}, 0));
-    }
+    ASSERT_EQ(bucket.activeWorkItems.size(), kBuffers);
+    check(1, 1U);
+    check(0, kBuffers);
 
     AddPending(bucket, 1, kBuffers * kBufferSize + 1);
     Prepare({&bucket}, 1, 1.0f);
-    const InstanceBytes drawn = Draw({&bucket}, 1);
-    EXPECT_EQ(techniques.size(), bucket.activeWorkItems.size()) << "buffer by buffer";
-    EXPECT_EQ(drawn.size(), (kBuffers * kBufferSize + 1) * kInstance);
-    EXPECT_TRUE(drawn == Draw({&bucket}, 0));
+    ASSERT_EQ(bucket.activeWorkItems.size(), kBuffers + 1);
+    check(1, kBuffers + 1);
+    check(0, kBuffers + 1);
   }
 
   TEST_F(
@@ -1057,6 +1211,475 @@ namespace
     EXPECT_FALSE(ParticleBatchActive());
     device->verifiedPaths = scfa::gal::kGpuPathParticleBatch;
     EXPECT_TRUE(ParticleBatchActive());
+  }
+
+  /** A texture sheet with a texture of its own that nobody may use. */
+  class NamedSheet final : public RD3DTextureResource
+  {
+  public:
+    NamedSheet()
+      : RD3DTextureResource("")
+    {}
+
+    [[nodiscard]] scfa::gal::Texture* Address()
+    {
+      return reinterpret_cast<scfa::gal::Texture*>(&mPlace);
+    }
+
+    TextureHandle& GetTexture(
+      TextureHandle& outTexture
+    ) override
+    {
+      outTexture = TextureHandle(std::shared_ptr<void>(), Address());
+      return outTexture;
+    }
+
+  private:
+    void* mPlace = nullptr;
+  };
+
+  /** `ren_ParticleMerge` on a device that can do it, with merged techniques for two blends of the tag Test. */
+  class MergedDraw : public ParticleDraw
+  {
+  protected:
+    void SetUp() override
+    {
+      ParticleDraw::SetUp();
+      device->features = scfa::gal::kGpuFeatureEffectTextureList;
+      device->onDraw = [this](const IndexedDraw& draw) {
+        if (building && scfa::gal::gPipelineDeferDepth > 0) {
+          ++scfa::gal::gDeferredDraws;
+          techniques.emplace_back("left out");
+          return;
+        }
+        const InstanceBytes particles = DrawnParticles(draw);
+        sent.insert(sent.end(), particles.begin(), particles.end());
+        techniques.push_back(draw.technique);
+        if (draw.technique.starts_with("Merged")) {
+          CheckTable(draw);
+        } else {
+          EXPECT_TRUE(draw.textureList.empty()) << "the list is only there for the merged draws";
+        }
+      };
+      auto recorded = std::make_shared<scfa::gal::recording::RecordedEffect>(*device);
+      recorded->variables["ScfaMergeRuns"] = runs;
+      recorded->state = scfa::gal::Effect::TechniqueState::Ready;
+      effect.mEffect = recorded;
+      drawing = recorded.get();
+      D3D_GetDevice()->mResources.mEffects.push_back(&effect);
+      GetParticleMergeRunsShaderVar().mEffectLink.ResetFromObject(nullptr);
+      particlemerge::SetBuiltTechniques(
+        {{{"Test_ALPHABLEND", 0, 0U}, {"Test_ADD", 1, 16U}, {"Test_PREMODALPHA", 1, 32U}}, {"MergedAlpha", "MergedAdd"}}
+      );
+      ren_ParticleMerge = 1;
+    }
+
+    void TearDown() override
+    {
+      particlemerge::SetBuiltTechniques({});
+      GetParticleMergeRunsShaderVar().mEffectLink.ResetFromObject(nullptr);
+      GetParticleMergeRunsShaderVar().mEffectVariable.reset();
+      D3D_GetDevice()->mResources.mEffects.clear();
+      ren_ParticleMerge = mMerge;
+      ParticleDraw::TearDown();
+    }
+
+    /** Finds each particle's bucket by its id, and compares what the shaders would look up with it. */
+    void CheckTable(
+      const IndexedDraw& draw
+    )
+    {
+      const std::vector<int> ids = IdsOf(DrawnParticles(draw));
+      ASSERT_EQ(runs->values.size(), 2U * particlemerge::kMaxRuns);
+      std::size_t run = 0;
+      for (std::size_t instance = 0; instance < ids.size(); ++instance) {
+        while (run + 1U < particlemerge::kMaxRuns && runs->values[2U * run + 2U] <= static_cast<float>(instance)) {
+          ++run;
+        }
+        const SParticleRenderBucket& bucket = *bucketOf[static_cast<std::size_t>(ids[instance])];
+        const auto packed = static_cast<std::uint32_t>(runs->values[2U * run + 1U]);
+        ASSERT_LT(packed % 64U, draw.textureList.size());
+        ASSERT_LT(packed / 64U % 64U, draw.textureList.size());
+        scfa::gal::Texture* const first = static_cast<NamedSheet&>(*bucket.texture0).Address();
+        scfa::gal::Texture* const second = static_cast<NamedSheet&>(*bucket.texture1).Address();
+        ASSERT_EQ(draw.textureList[packed % 64U].get(), first);
+        ASSERT_EQ(draw.textureList[packed / 64U % 64U].get(), second);
+        ASSERT_EQ((packed >> 12U & particlemerge::kDrag) != 0U, bucket.dragEnabled);
+        ASSERT_EQ(packed >> 16U, static_cast<std::uint32_t>(bucket.blendMode == 0 ? 0 : bucket.blendMode == 3 ? 1 : 2));
+      }
+    }
+
+    [[nodiscard]] SParticleRenderBucket& Bucket(
+      Pool& pool,
+      const int blendMode,
+      const int texture0,
+      const int texture1,
+      const bool drag = false
+    )
+    {
+      SParticleRenderBucket& bucket = pool.Bucket();
+      bucket.blendMode = static_cast<decltype(bucket.blendMode)>(blendMode);
+      bucket.texture0 = sheets[static_cast<std::size_t>(texture0)];
+      bucket.texture1 = sheets[static_cast<std::size_t>(texture1)];
+      bucket.dragEnabled = drag;
+      return bucket;
+    }
+
+    void Fill(
+      SParticleRenderBucket& bucket,
+      const int count,
+      const float life = kLife
+    )
+    {
+      AddPending(bucket, count, static_cast<int>(bucketOf.size()), nullptr, life);
+      bucketOf.insert(bucketOf.end(), static_cast<std::size_t>(count), &bucket);
+    }
+
+    std::shared_ptr<scfa::gal::recording::RecordedVectors> runs =
+      std::make_shared<scfa::gal::recording::RecordedVectors>();
+    scfa::gal::recording::RecordedEffect* drawing = nullptr;
+    std::vector<std::shared_ptr<NamedSheet>> sheets{
+      std::make_shared<NamedSheet>(),
+      std::make_shared<NamedSheet>(),
+      std::make_shared<NamedSheet>()
+    };
+    std::vector<const SParticleRenderBucket*> bucketOf; // by a particle's id
+    bool building = false;                              // draws that may wait for their pipeline have to
+
+  private:
+    const int mMerge = ren_ParticleMerge;
+  };
+
+  TEST_F(
+    MergedDraw,
+    EachFrameSendsWhatTheBuffersSend
+  )
+  {
+    for (const int batch : {1, 2}) {
+      Pool pool(300);
+      std::vector<SParticleRenderBucket*> buckets;
+      for (const auto& [blend, first, second, drag] :
+           {std::array{0, 0, 1, 0},
+            std::array{0, 0, 2, 1},
+            std::array{0, 1, 1, 0},
+            std::array{3, 1, 2, 0},
+            std::array{4, 2, 0, 1},
+            std::array{0, 2, 1, 0}}) {
+        buckets.push_back(&Bucket(pool, blend, first, second, drag != 0));
+      }
+      std::size_t most = 0;
+      for (int frame = 0; frame < 60; ++frame) {
+        SCOPED_TRACE("frame " + std::to_string(frame));
+        for (int index = 0; index < 6; ++index) {
+          const int added = (frame + index) % 5 == 0 || (index == 1 && frame % 20 > 8) ? 0 : 30 + 97 * index;
+          Fill(*buckets[index], added, static_cast<float>(1 + (frame * 5 + index * 3) % 7));
+        }
+        Prepare(buckets, batch, static_cast<float>(frame));
+        const InstanceBytes merged = Draw(buckets, batch);
+        ASSERT_FALSE(HasFailure());
+        EXPECT_LE(techniques.size(), 3U);
+        most = std::max(most, techniques.size());
+        const InstanceBytes single = Draw(buckets, 0);
+        ASSERT_TRUE(merged == single);
+      }
+      EXPECT_EQ(most, 3U);
+    }
+  }
+
+  TEST_F(
+    MergedDraw,
+    BucketsDrawThemselvesWhereTheyCannotShare
+  )
+  {
+    Pool pool(8);
+    std::vector<SParticleRenderBucket*> buckets;
+    for (int index = 0; index < 3; ++index) {
+      buckets.push_back(&Bucket(pool, 0, index, 0));
+      Fill(*buckets.back(), 10);
+    }
+    const std::vector<std::string> each(3, "Test_ALPHABLEND");
+    const std::vector<std::string> together{"MergedAlpha"};
+    const auto drawn = [&] {
+      Prepare(buckets, 1, 1.0f);
+      EXPECT_EQ(Draw(buckets, 1).size(), 30U * kInstance);
+      return techniques;
+    };
+    using State = scfa::gal::Effect::TechniqueState;
+    drawing->state = State::Preparing;
+    EXPECT_EQ(drawn(), each) << "the shaders are still being compiled";
+    drawing->state = State::Ready;
+    building = true;
+    EXPECT_EQ(drawn(), (std::vector<std::string>{"left out", each[0], each[0], each[0]})) << "its pipeline is built";
+    building = false;
+    EXPECT_EQ(drawn(), together);
+    ren_ParticleMerge = 0;
+    EXPECT_EQ(drawn(), each);
+    ren_ParticleMerge = 1;
+    device->features = 0U;
+    EXPECT_EQ(drawn(), each) << "no texture list on this device";
+    device->features = scfa::gal::kGpuFeatureEffectTextureList;
+    ren_ParticleVertices = 1;
+    SetParticleVerticesReady(true);
+    EXPECT_EQ(drawn(), std::vector<std::string>(3, "Test_ALPHABLEND_XV"));
+    ren_ParticleVertices = 0;
+    EXPECT_EQ(drawn(), together);
+    particlemerge::SetBuiltTechniques({}); // the effect was built anew, without them
+    EXPECT_EQ(drawn(), each);
+  }
+
+  TEST_F(
+    MergedDraw,
+    ABucketThatIsGoneTakesNoOtherAlong
+  )
+  {
+    Pool pool(8);
+    std::vector<SParticleRenderBucket*> buckets;
+    for (int index = 0; index < 4; ++index) {
+      buckets.push_back(&Bucket(pool, 0, index % 3, 0));
+      Fill(*buckets.back(), 10);
+    }
+    Prepare(buckets, 1, 1.0f);
+    ForgetGatheredParticles(*buckets[0]);
+    buckets.erase(buckets.begin());
+    EXPECT_EQ(Draw(buckets, 1).size(), 30U * kInstance);
+    EXPECT_EQ(techniques, std::vector<std::string>(3, "Test_ALPHABLEND"));
+    Prepare(buckets, 1, 2.0f);
+    EXPECT_EQ(Draw(buckets, 1).size(), 30U * kInstance);
+    EXPECT_EQ(techniques, (std::vector<std::string>{"MergedAlpha"}));
+
+    // Without the first of the draw the others go on their own.
+    const std::vector<SParticleRenderBucket*> rest{buckets[1], buckets[2]};
+    Prepare(buckets, 1, 3.0f);
+    EXPECT_EQ(Draw(rest, 1).size(), 20U * kInstance);
+    EXPECT_EQ(techniques, std::vector<std::string>(2, "Test_ALPHABLEND"));
+  }
+
+  TEST_F(
+    MergedDraw,
+    ABucketThatDoesNotJoinBeginsAnotherDraw
+  )
+  {
+    Pool pool(8);
+    std::vector<SParticleRenderBucket*> buckets;
+    for (int index = 0; index < 4; ++index) {
+      buckets.push_back(&Bucket(pool, 0, index % 3, 0));
+      Fill(*buckets.back(), 10);
+    }
+    ren_ParticleBatch = 1;
+    for (std::size_t index = 0; index < buckets.size(); ++index) {
+      EXPECT_TRUE(PrepareParticleBucketAhead(*buckets[index], 1.0f, index != 2U));
+    }
+    GatherParticleBucketsAhead();
+    EXPECT_EQ(Draw(buckets, 1).size(), 40U * kInstance);
+    EXPECT_EQ(techniques, std::vector<std::string>(2, "MergedAlpha"));
+  }
+
+  /** `ren_ParticleTrim` with the two techniques, and textures of which a different part shows. */
+  class TrimmedDraw : public MergedDraw
+  {
+  protected:
+    static constexpr std::size_t kFloats = std::size_t{4U} * particletrim::kVectors;
+
+    static void TearDownTestSuite()
+    {
+      particletrim::StopShapes();
+    }
+
+    void SetUp() override
+    {
+      MergedDraw::SetUp();
+      device->GetDeviceContext()->mDeviceType = scfa::gal::DeviceApi::Direct3D12;
+      drawing->variables["ScfaTrimHulls"] = hulls;
+      GetParticleShapesShaderVar().mEffectLink.ResetFromObject(nullptr);
+      particletrim::SetBuiltTechniques(
+        {{"Test_ALPHABLEND", particletrim::Shown::Alpha, false}, {"Test_ADD", particletrim::Shown::Both, true}}
+      );
+      ren_ParticleTrim = 1;
+      ren_ParticleMerge = 0;
+      device->onDraw = [this, record = device->onDraw](const IndexedDraw& draw) {
+        record(draw);
+        corners.push_back(draw.vertexCount);
+        if (draw.vertexCount == 8U) {
+          tables.push_back(hulls->values);
+          CheckFan(draw);
+        }
+      };
+      folder = std::filesystem::temp_directory_path() / "scfa_trimmed_draw";
+      std::filesystem::create_directories(folder);
+      for (std::uint32_t index = 0U; index < sheets.size(); ++index) {
+        particle_trim::Rgba8Image image = particle_trim::Image(64U, 64U);
+        for (std::uint32_t texel = 0U; texel < 64U; ++texel) {
+          particle_trim::Set(image, 8U * index + texel % 8U, 16U + texel / 8U, {255, 255, 255, 255});
+        }
+        files.push_back(particle_trim::DdsOf(particle_trim::Levels(std::move(image))));
+        const std::string path = (folder / ("shape" + std::to_string(index) + ".dds")).string();
+        std::ofstream(path, std::ios::binary)
+          .write(reinterpret_cast<const char*>(files.back().data()), static_cast<std::streamsize>(files.back().size()));
+        sheets[index]->mContext.location_.assign_owned(path.c_str());
+        sheets[index]->mBaseTex = NamedSheet::TextureHandle(std::shared_ptr<void>(), sheets[index]->Address());
+      }
+    }
+
+    void TearDown() override
+    {
+      particletrim::SetBuiltTechniques({});
+      GetParticleShapesShaderVar().mEffectLink.ResetFromObject(nullptr);
+      GetParticleShapesShaderVar().mEffectVariable.reset();
+      ren_ParticleTrim = mTrim;
+      MergedDraw::TearDown();
+      std::error_code error;
+      std::filesystem::remove_all(folder, error);
+    }
+
+    /** The corners are numbered from 2, and the triangles use them all. */
+    static void CheckFan(
+      const IndexedDraw& draw
+    )
+    {
+      const auto& vertices = static_cast<const scfa::gal::recording::RecordedVertexBuffer&>(*draw.streams[0].buffer);
+      const auto& indices = static_cast<const scfa::gal::recording::RecordedIndexBuffer&>(*draw.indices);
+      ASSERT_EQ(vertices.bytes.size(), 16U * sizeof(float));
+      ASSERT_EQ(indices.words.size(), 18U);
+      std::array<float, 16U> corner;
+      std::memcpy(corner.data(), vertices.bytes.data(), sizeof(corner));
+      for (std::size_t vertex = 0U; vertex < 8U; ++vertex) {
+        EXPECT_EQ(corner[2U * vertex], static_cast<float>(vertex + 2U));
+      }
+      for (std::int16_t triangle = 0; triangle < 6; ++triangle) {
+        const std::size_t at = 3U * static_cast<std::size_t>(triangle);
+        EXPECT_EQ(indices.words[at], 0);
+        EXPECT_EQ(indices.words[at + 1U], triangle + 1);
+        EXPECT_EQ(indices.words[at + 2U], triangle + 2);
+      }
+    }
+
+    /** What the shader's table should have for a texture. */
+    [[nodiscard]] std::vector<float> TableOf(
+      const std::size_t sheet,
+      const particletrim::Shown shown,
+      const particletrim::Frames frames = {}
+    ) const
+    {
+      std::vector<float> floats(kFloats);
+      const particletrim::Shape shape = particletrim::FindShape(files[sheet], shown, frames);
+      EXPECT_TRUE(shape.Trims());
+      particletrim::WriteShape(&shape, floats.data());
+      return floats;
+    }
+
+    /** Draws until the thread has the shapes of all; the ids that were drawn last. */
+    std::vector<int> DrawTrimmed(
+      const std::vector<SParticleRenderBucket*>& buckets
+    )
+    {
+      InstanceBytes drawn;
+      for (int attempt = 0; attempt < 1000; ++attempt) {
+        corners.clear();
+        tables.clear();
+        drawn = Draw(buckets, 1);
+        if (
+          std::ranges::all_of(
+            buckets,
+            [](const SParticleRenderBucket* const bucket) {
+          const auto shown = bucket->blendMode == 0 ? particletrim::Shown::Alpha : particletrim::Shown::Both;
+          const auto frames = bucket->blendMode == 0 ? particletrim::Frames{} : bucket->frames.frames;
+          const RD3DTextureResource& sheet = *bucket->texture0;
+          return particletrim::FindShapeOf(sheet.mContext.location_.c_str(), shown, frames, 0U) != nullptr;
+        }
+          ) &&
+          attempt > 0
+        ) {
+          corners.clear();
+          tables.clear();
+          return IdsOf(Draw(buckets, 1));
+        }
+        std::this_thread::sleep_for(std::chrono::milliseconds(5));
+      }
+      ADD_FAILURE() << "the shapes never came";
+      return IdsOf(drawn);
+    }
+
+    std::shared_ptr<scfa::gal::recording::RecordedVectors> hulls =
+      std::make_shared<scfa::gal::recording::RecordedVectors>();
+    std::filesystem::path folder;
+    std::vector<std::vector<std::uint8_t>> files; // of the sheets
+    std::vector<std::uint32_t> corners;           // of the draws
+    std::vector<std::vector<float>> tables;       // of the draws with polygons
+
+  private:
+    const int mTrim = ren_ParticleTrim;
+  };
+
+  TEST_F(
+    TrimmedDraw,
+    EachDrawHasTheShapesOfItsTextures
+  )
+  {
+    Pool pool(8);
+    std::vector<SParticleRenderBucket*> buckets;
+    for (const int index : {2, 0, 1}) {
+      buckets.push_back(&Bucket(pool, 0, index, 0));
+      Fill(*buckets.back(), 10);
+    }
+    Prepare(buckets, 1, 1.0f);
+    const std::vector<int> ids = DrawTrimmed(buckets);
+    EXPECT_EQ(ids, Sequence(0, 30));
+    EXPECT_EQ(corners, std::vector<std::uint32_t>(3, 8U));
+    ASSERT_EQ(tables.size(), 3U);
+    std::vector<float> together;
+    for (const std::size_t index : {0U, 1U, 2U}) {
+      const std::vector<float> one = TableOf((index + 2U) % 3U, particletrim::Shown::Alpha);
+      EXPECT_EQ(tables[index], one);
+      together.insert(together.end(), one.begin(), one.end());
+    }
+
+    ren_ParticleMerge = 1;
+    Prepare(buckets, 1, 2.0f);
+    EXPECT_EQ(DrawTrimmed(buckets), ids);
+    EXPECT_EQ(techniques, (std::vector<std::string>{"MergedAlpha"}));
+    EXPECT_EQ(corners, (std::vector<std::uint32_t>{8U}));
+    ASSERT_EQ(tables.size(), 1U);
+    EXPECT_EQ(tables[0], together) << "in the order of the runs";
+
+    ren_ParticleTrim = 0;
+    EXPECT_EQ(IdsOf(Draw(buckets, 1)), ids);
+    EXPECT_EQ(corners.back(), 4U);
+    ren_ParticleTrim = 1;
+    particletrim::SetBuiltTechniques({}); // the effect was built anew, without the shaders
+    EXPECT_EQ(IdsOf(Draw(buckets, 1)), ids);
+    EXPECT_EQ(corners.back(), 4U);
+  }
+
+  TEST_F(
+    TrimmedDraw,
+    AnAnimationNeedsParticlesWithTheSameFrames
+  )
+  {
+    Pool pool(8);
+    SParticleRenderBucket& bucket = Bucket(pool, 3, 0, 1);
+    const auto add = [&](const float width, const float height, const float strip) {
+      const std::size_t before = bucket.pendingParticles.size();
+      Fill(bucket, 5);
+      for (std::size_t index = before; index < bucket.pendingParticles.size(); ++index) {
+        SWorldParticle& particle = bucket.pendingParticles[index];
+        particle.mValue1 = width;
+        particle.mValue3 = height;
+        particle.mTextureSelection = strip;
+      }
+    };
+    add(0.25f, 0.5f, 0.5f);
+    add(0.25f, 0.5f, 0.0f);
+    Prepare({&bucket}, 1, 1.0f);
+    EXPECT_EQ(bucket.frames.frames, (particletrim::Frames{4U, 2U}));
+    EXPECT_EQ(DrawTrimmed({&bucket}), Sequence(0, 10));
+    EXPECT_EQ(corners, (std::vector<std::uint32_t>{8U}));
+    ASSERT_EQ(tables.size(), 1U);
+    EXPECT_EQ(tables[0], TableOf(0U, particletrim::Shown::Both, {4U, 2U}));
+
+    add(0.5f, 0.5f, 0.0f);
+    Prepare({&bucket}, 1, 2.0f);
+    EXPECT_EQ(Draw({&bucket}, 1).size(), 15U * kInstance);
+    EXPECT_EQ(corners.back(), 4U) << "one shape can't hold for both";
   }
 
   /** The game's own world of particles, with the effect among the device's. */
@@ -1155,6 +1778,68 @@ namespace
     for (const ParticleBuffer* const buffer : sWorldParticles.PooledBuffers()) {
       ASSERT_EQ(buffer->Size(), kBufferSize);
     }
+  }
+
+  TEST_F(
+    WorldParticles,
+    TheOriginalPoolStaysFixedEvenIfTheSettingChanges
+  )
+  {
+    sWorldParticles.Init();
+    ren_LargeParticlePools = true;
+    ASSERT_EQ(sWorldParticles.PooledBuffers().size(), 400U);
+    for (int index = 0; index < 400; ++index) {
+      ASSERT_NE(sWorldParticles.AcquireParticleBuffer(), nullptr);
+    }
+    EXPECT_EQ(sWorldParticles.AcquireParticleBuffer(), nullptr);
+  }
+
+  TEST_F(
+    WorldParticles,
+    TheLargePoolGrowsOnlyWhenEmptyAndReusesItsExtraBuffers
+  )
+  {
+    ren_LargeParticlePools = true;
+    sWorldParticles.Init();
+    ren_LargeParticlePools = false;
+    const auto& owned = sWorldParticles.PooledBuffers();
+    constexpr int initial = CWorldParticles::kLargePooledParticleBufferCount;
+    ASSERT_EQ(owned.size(), initial);
+    ParticleBuffer* const first = sWorldParticles.AcquireParticleBuffer();
+    ASSERT_NE(first, nullptr);
+    ASSERT_NE(first->Lock(1), nullptr);
+    first->UnlockInstanceBuffer();
+    for (int index = 1; index < initial; ++index) {
+      ASSERT_NE(sWorldParticles.AcquireParticleBuffer(), nullptr);
+    }
+    ASSERT_EQ(owned.size(), initial);
+
+    ParticleBuffer* const extra = sWorldParticles.AcquireParticleBuffer();
+    ASSERT_NE(extra, nullptr);
+    EXPECT_EQ(owned.size(), initial + 1);
+    EXPECT_EQ(owned.back(), extra);
+    EXPECT_EQ(extra->Size(), kBufferSize);
+    ASSERT_NE(extra->Lock(1), nullptr);
+    extra->UnlockInstanceBuffer();
+    EXPECT_NE(first->Instances(), extra->Instances());
+    EXPECT_EQ(first->mQuadVertexBuffer, extra->mQuadVertexBuffer);
+    EXPECT_EQ(first->mQuadIndexBuffer, extra->mQuadIndexBuffer);
+    sWorldParticles.ReleaseParticleBuffer(extra);
+    EXPECT_EQ(sWorldParticles.AcquireParticleBuffer(), extra);
+    EXPECT_EQ(owned.size(), initial + 1);
+
+    constexpr int limit = CWorldParticles::kMaxPooledParticleBufferCount;
+    for (int index = initial + 1; index < limit; ++index) {
+      ASSERT_NE(sWorldParticles.AcquireParticleBuffer(), nullptr);
+    }
+    EXPECT_EQ(sWorldParticles.AcquireParticleBuffer(), nullptr);
+    EXPECT_EQ(owned.size(), limit);
+    extra->Reset();
+    ASSERT_NE(extra->Lock(1), nullptr);
+    extra->UnlockInstanceBuffer();
+    EXPECT_NE(first->Instances(), extra->Instances());
+    sWorldParticles.ReleaseParticleBuffer(extra);
+    EXPECT_EQ(sWorldParticles.AcquireParticleBuffer(), extra);
   }
 
   /** The game's trails, on its own buffers of a hundred segments each: `ren_TrailBatch` and what the card gets. */
@@ -1311,6 +1996,37 @@ namespace
 
 // ren_RefractionCopyRect: the frame is copied only where refracting particles are drawn, so every corner of every quad
 // the vertex shader makes has to lie in the rectangle, for particles of all ages, with and without drag.
+TEST(
+  ParticleFrames,
+  AreKnownWhileAllParticlesHaveTheSame
+)
+{
+  using State = ParticleFrames::State;
+  const auto noted = [](const std::vector<std::array<float, 3U>>& particles) {
+    ParticleFrames frames;
+    for (const auto& [width, height, strip] : particles) {
+      SWorldParticle particle = Particle(1);
+      particle.mValue1 = width;
+      particle.mValue3 = height;
+      particle.mTextureSelection = strip;
+      frames.Note(particle);
+    }
+    return frames;
+  };
+  EXPECT_EQ(noted({}).state, State::None);
+  const ParticleFrames strips = noted({{0.125f, 0.25f, 0.0f}, {0.125f, 0.25f, 0.75f}, {0.125f, 0.25f, 0.25f}});
+  EXPECT_EQ(strips.state, State::Alike);
+  EXPECT_EQ(strips.frames, (particletrim::Frames{8U, 4U}));
+  EXPECT_EQ(noted({{1.0f / 3.0f, 1.0f, 0.0f}}).frames, (particletrim::Frames{3U, 1U}));
+  EXPECT_EQ(noted({{0.25f, 0.5f, 0.0f}, {0.5f, 0.5f, 0.0f}, {0.25f, 0.5f, 0.0f}}).state, State::Unlike);
+  EXPECT_EQ(noted({{0.3f, 1.0f, 0.0f}}).state, State::Unlike) << "no whole number of frames";
+  EXPECT_EQ(noted({{0.25f, 0.5f, 0.3f}}).state, State::Unlike) << "between two strips";
+  EXPECT_EQ(noted({{0.25f, 0.5f, 1.0f}}).state, State::Unlike) << "past the last strip";
+  EXPECT_EQ(noted({{0.25f, 0.5f, -0.5f}}).state, State::Unlike);
+  EXPECT_EQ(noted({{0.0f, 1.0f, 0.0f}}).state, State::Unlike);
+  EXPECT_EQ(noted({{-0.5f, 1.0f, 0.0f}}).state, State::Unlike);
+}
+
 TEST_F(
   ParticleTest,
   RefractingParticlesStayInsideTheirCover

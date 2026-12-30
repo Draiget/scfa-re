@@ -20,7 +20,7 @@ namespace
       const std::string path = std::string(SCFA_LAUNCHER_LUA_DIR) + "/../room/roomview.lua";
       std::ifstream in(path, std::ios::binary);
       ASSERT_TRUE(in.good()) << path;
-      const std::string source{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+      source_ = {std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
       Run(
         R"(
         function LOG() end
@@ -67,8 +67,10 @@ namespace
           return table.concat(seats, ',')
         end)"
       );
-      Run(source);
+      Run(source_);
     }
+
+    std::string source_; ///< the screen's file, for a test that needs its locals
   };
 
   TEST_F(
@@ -96,6 +98,79 @@ namespace
     EXPECT_EQ(Num("return table.getn(requests)"), 2.0);
     Run("view.autoSeat = true api.Restore = {Active = function() return true end} refresh()");
     EXPECT_EQ(Num("return table.getn(requests)"), 2.0);
+  }
+
+  TEST_F(
+    LuaLobbyRoom,
+    ASteamFriendIsInvitedFromTheListAndTheChatSaysWhatTheInviteDoes
+  )
+  {
+    Run(R"(
+      T = function(text, name) return name and string.format(text, name) or text end
+      function import(path)
+        if path == '/scfa/modules/lua/ui/launcher/lang.lua' then
+          return { T = T, EngineSays = function(why) return why end }
+        elseif path == '/scfa/modules/lua/ui/launcher/theme.lua' then
+          return { Colors = {}, Scale = function(n) return n end,
+                   SetVisible = function(control, visible) control.visible = visible end }
+        elseif path == '/scfa/modules/lua/ui/launcher/steaminvites.lua' then
+          return steamInvites
+        elseif path == '/scfa/modules/lua/ui/launcher/widgets.lua' then
+          return { Dropdown = function(_, items, pick) shown, choose = items, pick return {} end }
+        end
+        return {}
+      end
+      secret = true
+      function FafOnline_Status() return { match = 'running', matchGame = '7', serverGame = server } end
+      function FafOnline_Games() return { { uid = '7', password = true, visibility = 'friends' } } end
+    )");
+    LoadModule("steamInvites", SCFA_LAUNCHER_LUA_DIR "/steaminvites.lua");
+    Run(source_ + R"(
+      lines = {}
+      view = setmetatable({ api = { IsSinglePlayer = function() return alone end },
+        SayBeside = function(_, _, text) beside = text end,
+        AddChat = function(_, _, text) table.insert(lines, text) end,
+        steamIcon = {}, steamNote = {}, steamHit = {}, headingEnd = {}, teamsNote = { Left = { Set = function() end } },
+      }, LobbyView)
+      view:RefreshSteamInvite() -- an engine without Steam's invites
+    )");
+    EXPECT_EQ(Str("return tostring(view.steamNote.visible)"), "false");
+    Run(R"(
+      possible = true
+      function FafOnline_CanSteamInvite() return possible end
+      function FafOnline_SteamFriends() return friends end
+      function FafOnline_SteamInvite(id) invited = id return not refuse, refuse, secret, asks end
+      view:RefreshSteamInvite()
+    )");
+    EXPECT_EQ(Str("return tostring(view.steamNote.visible)"), "true");
+    Run("possible = false view:RefreshSteamInvite()"); // the game started
+    EXPECT_EQ(Str("return tostring(view.steamHit.visible)"), "false");
+    Run("possible, alone = true, true view:RefreshSteamInvite()"); // a skirmish
+    EXPECT_EQ(Str("return tostring(view.steamHit.visible)"), "false");
+    Run("alone, friends = false, {} view:OpenSteamInvite({})");
+    EXPECT_EQ(Str("return beside"), "None of your Steam friends are online.");
+    Run(R"(
+      friends = { { id = '76561190000000009', name = 'Mia', playing = true },
+                  { id = '76561190000000007', name = 'Adam', playing = false } }
+      view:OpenSteamInvite({})
+      choose(shown[1])
+    )");
+    EXPECT_EQ(Str("return invited"), "76561190000000009");
+    EXPECT_EQ(Str("return shown[1][1] .. '|' .. shown[2][1]"), "Mia  -  in the game|Adam");
+    // The password goes along; the friend's game may be the original one; FAF's own rule for a friends' game stays.
+    EXPECT_EQ(Num("return table.getn(lines)"), 3.0);
+    EXPECT_NE(Str("return lines[1]").find("password"), std::string::npos);
+    EXPECT_NE(Str("return lines[2]").find("scfa-re running"), std::string::npos);
+    EXPECT_NE(Str("return lines[3]").find("FAF friends"), std::string::npos);
+    // On a server the FAF game this player was in before says nothing about this one.
+    Run("lines, server, secret = {}, true, false choose(shown[2])");
+    EXPECT_EQ(Num("return table.getn(lines)"), 2.0);
+    EXPECT_EQ(Str("return lines[1]"), "Invited Adam over Steam.");
+    // A password this game doesn't know any more: the friend is asked for it, and the player hears so.
+    Run("lines, asks = {}, true choose(shown[2])");
+    EXPECT_EQ(Str("return lines[1]"), "Invited Adam over Steam. The game will ask them for the password.");
+    Run("lines, refuse = {}, \"Steam didn't send the invite.\" choose(shown[1])");
+    EXPECT_EQ(Str("return table.concat(lines)"), "Steam didn't send the invite.");
   }
 
   TEST_F(

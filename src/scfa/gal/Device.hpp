@@ -382,6 +382,15 @@ namespace scfa::gal
     virtual void DrawGpuProgram(const GpuDrawCall& call);
     /** One compute dispatch (GpuDrivenFeature::kGpuFeatureCompute); no-op here. */
     virtual void DispatchGpuProgram(const GpuDispatch& dispatch);
+    /** Pixels a side of the tiles `SetShadingRates` works in (GpuDrivenFeature::kGpuFeatureShadingRates); 0 here. */
+    [[nodiscard]] virtual std::uint32_t GetShadingRateTile() const;
+    /**
+     * Takes how coarsely each tile of the target shades: one byte a tile, rows `rowBytes` (a multiple of 256) apart,
+     * 0 every pixel, 5 blocks of 2x2, 10 of 4x4 (kGpuFeatureLargeShadingRates). Null forgets them.
+     */
+    virtual void SetShadingRates(GpuBuffer* rates, std::uint32_t tilesX, std::uint32_t tilesY, std::uint32_t rowBytes);
+    /** Whether the draws from here on shade as coarsely as the last `SetShadingRates` says. */
+    virtual void SetCoarseShading(bool on);
     /**
      * Brackets one `RenderProfiler` region with GPU timestamps (GpuDrivenFeature::kGpuFeatureTimestamps); the backend
      * reports the times back to `RenderProfiler::AddGpuTime`. No-ops here.
@@ -413,6 +422,16 @@ namespace scfa::gal
      */
     virtual bool CopyDepthStencil(DepthStencilTarget& destination, DepthStencilTarget& source);
 
+    /** Added in our engine implementation: whether a draw that writes no depth may sample the depth target it tests
+     *  against; else it needs a copy. */
+    [[nodiscard]] virtual bool SamplesBoundDepth() const noexcept
+    {
+      return false;
+    }
+
+    /** Added in our engine implementation: whether it may do so with `depth`, which has to be made for sampling. */
+    [[nodiscard]] bool SamplesDepth(const std::shared_ptr<DepthStencilTarget>& depth) const;
+
     /**
      * Added in our engine implementation: the owner won't lock this static buffer again, so a backend that keeps a CPU
      * copy of it can free that. Nothing here.
@@ -432,6 +451,13 @@ namespace scfa::gal
      * since its last discard lock, which may be several frames old.
      */
     virtual void CopyWrittenOnly(VertexBuffer& buffer);
+
+    /**
+     * Added in our engine implementation (ren_ParticleMerge; GpuDrivenFeature::kGpuFeatureEffectTextureList): the 2D
+     * textures of the texture array that effect passes bound from now on declare, at most effects::kTextureListSize.
+     * The device holds them until the next call. Nothing here.
+     */
+    virtual void SetEffectTextureList(const std::shared_ptr<Texture>* textures, std::uint32_t count);
 
     /**
      * Added in our engine implementation (ui_GlassFromWorld): `target` is drawn, and a later draw reads it. A backend

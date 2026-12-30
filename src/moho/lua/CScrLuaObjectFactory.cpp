@@ -902,8 +902,8 @@ namespace moho
       const auto copy = [&](const LuaPlus::TObject& value, LuaPlus::LuaObject& holder) {
         LuaPlus::TObject out = value; // a boolean or number is the same value in either universe
         if (value.tt == LUA_TSTRING) {
-          const char* const text = static_cast<const TString*>(value.value.p)->str;
-          TString* const interned = luaS_newlstr(L, text, std::strlen(text));
+          const auto* const text = static_cast<const TString*>(value.value.p);
+          TString* const interned = luaS_newlstr(L, text->str, text->len);
           out.tt = interned->tt;
           out.value.p = interned;
         } else if (value.tt != LUA_TBOOLEAN && value.tt != LUA_TNUMBER) {

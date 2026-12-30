@@ -17,6 +17,7 @@ local MapUtil = import('/lua/ui/maputil.lua')
 local Theme = import('/scfa/modules/lua/ui/launcher/theme.lua')
 local Anim = import('/scfa/modules/lua/ui/launcher/anim.lua')
 local Widgets = import('/scfa/modules/lua/ui/launcher/widgets.lua')
+local SteamInvites = import('/scfa/modules/lua/ui/launcher/steaminvites.lua')
 local Avatars = import('/scfa/modules/lua/ui/launcher/avatars.lua')
 local LobbyWeather = import('/scfa/modules/lua/ui/lobby/lobbyweather.lua')
 local UI = import('/scfa/modules/lua/ui/core/ui.lua')
@@ -670,6 +671,22 @@ end
 local LobbyView = {}
 LobbyView.__index = LobbyView
 
+--- The players heading's Invite from Steam, shown while a friend can be invited; the teams' figures come after it.
+function LobbyView:RefreshSteamInvite()
+    local shown = not self.api.IsSinglePlayer() and SteamInvites.Can()
+    if shown == self.steamShown then
+        return
+    end
+    self.steamShown = shown
+    local view = self
+    for _, control in { self.steamIcon, self.steamNote, self.steamHit } do
+        Theme.SetVisible(control, shown)
+    end
+    self.teamsNote.Left:Set(function()
+        return (shown and view.steamNote or view.headingEnd).Right() + Scale(16)
+    end)
+end
+
 --- A player's link as the game's own links (ScfaNet_Links) or the lobby (FAF's peer status) know it: text, colour.
 function LobbyView:LinkOf(player)
     local links = self.links
@@ -1104,6 +1121,18 @@ function LobbyView:TakeSeat(slot, anchor)
     end
 end
 
+--- The player's Steam friends who are online, to invite one to this lobby. The invite carries the lobby's password.
+function LobbyView:OpenSteamInvite(anchor)
+    self.slotMenu = SteamInvites.Open(anchor, function(text, color)
+        self:AddChat(nil, text, color)
+    end, function(text)
+        self:SayBeside(anchor, text)
+    end, function()
+        local match = not FafOnline_Status().serverGame and MatchGame()
+        return match and match.visibility == 'friends'
+    end)
+end
+
 --- An empty seat's menu, once no second click has come to take the seat. A closed one can't be taken: at once.
 function LobbyView:OpenSlotMenuSoon(slot, row)
     if self.api.GameInfo().ClosedSlots[slot] then
@@ -1148,6 +1177,9 @@ function LobbyView:OpenSlotMenu(slot, anchor, onDoubleClick)
         table.insert(items, { IsFriend(friendId) and T('Remove from friends') or T('Add to friends'), key = 'scfa_friend',
             color = C.good })
     end
+    if not player and not self.api.GameInfo().ClosedSlots[slot] and SteamInvites.Can() then
+        table.insert(items, { T('Invite a Steam friend...'), key = 'scfa_steam', color = C.good })
+    end
     if table.getn(items) == 0 then
         local why = not player and WhyNoSeat(self.api.GameInfo(), slot, self.api.LocalSlot())
         if why then
@@ -1165,6 +1197,10 @@ function LobbyView:OpenSlotMenu(slot, anchor, onDoubleClick)
             end
             socialCache = nil
             view:Refresh()
+            return
+        end
+        if item.key == 'scfa_steam' then
+            view:OpenSteamInvite(anchor)
             return
         end
         if item.key == 'scfa_income' then
@@ -2632,8 +2668,30 @@ function LobbyView:Build()
         end
         return false
     end)
+    -- Friends from Steam into this lobby; it shows once they can be invited (RefreshSteamInvite).
+    self.steamIcon = Theme.Icon(leftCol, 'users', 14, C.accent, 2)
+    self.steamNote = Theme.Text(leftCol, T('Invite from Steam'), 11, C.accent)
+    self.headingEnd = playersCaption
+    self.steamIcon.Left:Set(function() return view.headingEnd.Right() + Scale(16) end)
+    self.steamIcon.Top:Set(function() return view.steamNote.Top() - Scale(1) end)
+    self.steamNote.Left:Set(function() return view.steamIcon.Right() + Scale(6) end)
+    LayoutHelpers.AtTopIn(self.steamNote, leftCol, 0)
+    self.steamHit = Theme.HitArea(self.steamNote, function(control, event)
+        if event.Type == 'MouseEnter' then
+            view.networkTip:Say(T('Your Steam friends who are online. One you invite joins this lobby with a click in Steam, ' ..
+                'without having to type its password.'), C.text, view.steamNote)
+        elseif event.Type == 'MouseExit' then
+            view.networkTip:Quiet()
+        elseif event.Type == 'ButtonPress' and event.Modifiers.Left then
+            Theme.ClickSound()
+            view.networkTip:Quiet()
+            view:OpenSteamInvite(view.steamNote)
+            return true
+        end
+        return false
+    end)
+    self.steamShown = nil
     self.teamsNote = Theme.Cell(leftCol, 11, C.muted)
-    self.teamsNote.Left:Set(function() return playersCaption.Right() + Scale(16) end)
     self.teamsNote.Right:Set(function() return view.networkIcon.Left() - Scale(16) end)
     LayoutHelpers.AtTopIn(self.teamsNote, leftCol, 0)
     -- The table's columns by the width it has (kLayouts).
@@ -2650,8 +2708,9 @@ function LobbyView:Build()
         self.ratingHeader = Theme.Caption(leftCol, T('Rating'))
         LayoutHelpers.RightOf(self.ratingHeader, playersCaption, 10)
         api.BindRatingHeader(self.ratingHeader, 'RATING')
-        self.teamsNote.Left:Set(function() return view.ratingHeader.Right() + Scale(12) end)
+        self.headingEnd = self.ratingHeader
     end
+    self:RefreshSteamInvite()
     local heads = Group(leftCol)
     heads:DisableHitTest()
     heads.Left:Set(leftCol.Left)
@@ -3240,6 +3299,9 @@ function LobbyView:Build()
             if view.browser and not IsDestroyed(view.browser) then
                 view.browser.RefreshGames()
             end
+            if rawget(_G, 'FafOnline_TakeSteamJoin') and not view.classic then
+                import('/scfa/modules/lua/ui/room/hostbrowser.lua').TakeSteamInvite(view)
+            end
         end
     end
 end
@@ -3511,8 +3573,10 @@ function LobbyView:RefreshNetwork(info)
         Theme.SetColor(self.networkNote, C.muted)
         return
     end
+    -- What carries the links between the players; neither in a LAN game.
+    local way = self.links and (self.links.steam and 'P2P (Steam)' or self.links.links ~= 'none' and 'P2P (ICE)') or 'P2P'
     if direct + relayed + linked + linking + failed + steam == 0 then
-        text = self.links and self.links.steam and T('Steam  -  waiting for players') or T('P2P  -  waiting for players')
+        text = T('%s  -  waiting for players', way)
     else
         local parts = {}
         if steam > 0 then
@@ -3533,8 +3597,7 @@ function LobbyView:RefreshNetwork(info)
         if failed > 0 then
             table.insert(parts, T('%d failed', failed))
         end
-        local list = table.concat(parts, ', ')
-        text = self.links and self.links.steam and T('Steam  -  %s', list) or T('P2P  -  %s', list)
+        text = way .. '  -  ' .. table.concat(parts, ', ')
     end
     Theme.SetText(self.networkNote, text)
     Theme.SetColor(self.networkNote, failed > 0 and C.bad or (relayed > 0 and C.warn or C.muted))
@@ -3724,6 +3787,7 @@ function LobbyView:Refresh()
 
         self.links = rawget(_G, 'ScfaNet_Links') and ScfaNet_Links() or nil
         self:RefreshNetwork(info)
+        self:RefreshSteamInvite()
 
         self:RefreshRows()
         self:RefreshMap()

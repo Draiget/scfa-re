@@ -97,9 +97,10 @@ namespace moho
     /**
      * Copies the glowing part of the head's back buffer into the extract target, blurs it `ren_BloomBlurCount` times
      * between the two targets, and adds the result back onto the back buffer. `room` above 0: the result fills at most
-     * that share of the room left up to white.
+     * that share of the room left up to white. `leaveOnto`: the result stays in the first target and is not added
+     * (ren_BloomLean 2: the wide glow's last pass adds it).
      */
-    void DoBloom(float amount, float room = 0.0f);
+    void DoBloom(float amount, float room = 0.0f, bool leaveOnto = false);
 
   private:
     /**
@@ -246,6 +247,9 @@ namespace moho
     void RenderCompositeTerrain(TerrainCommon* terrain);
 
     void RenderHitMarks(bool onSnow);
+
+    /** Added in our engine implementation (ren_GroundSunOnce): stores the ground's sun term for the passes over it. */
+    void RenderGroundSun(TerrainCommon* terrain, Shadow* shadowContext);
 
     /**
      * Binds the sky target for the head and draws the terrain's sky dome. The symbol names SkyDome::Render, but `this`

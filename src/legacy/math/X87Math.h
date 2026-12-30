@@ -63,6 +63,9 @@ namespace fa
   [[nodiscard]] std::int32_t CeilToIntX87(float value) noexcept;
 #endif
   /**
+   * The MSVC8 CRT's `__ftol2_sse`: truncation toward zero, and the integer indefinite 0x80000000 for
+   * NaN or a value outside the int32 range.
+   *
    * GUARDED(sim-parity): the same for a cast, which cuts the fraction off.
    * - **Place:** https://github.com/Draiget/scfa-re/blob/master/docs/platforms/math/conversions.md#truncation
    * - **Differs:** as with the floor: another number for the same float on each processor.
@@ -70,10 +73,6 @@ namespace fa
    * - **Use:** fa::TruncateToInt, fa::TruncateToInt64
    * - **Never:** static_cast<int>(x), where x may leave the range.
    * - **Test:** X87Truncation.TheRangesEndsAndNaNs
-   */
-  /**
-   * The MSVC8 CRT's `__ftol2_sse`: truncation toward zero, and the integer indefinite 0x80000000 for
-   * NaN or a value outside the int32 range.
    */
   [[nodiscard]] inline std::int32_t TruncateToInt(
     const float value
@@ -158,6 +157,9 @@ namespace fa
 #endif
 
   /**
+   * The MSVC8 CRT's `fmod` (`_CIfmod`, x87 table dispatch): a zero dividend returns +0 for a finite non-zero divisor,
+   * where the modern CRT keeps the dividend's sign (`fmod(-0, y) == -0`).
+   *
    * GUARDED(sim-parity): fmod and frexp of a zero give +0.
    * - **Place:** https://github.com/Draiget/scfa-re/blob/master/docs/platforms/math/nan-and-zero.md#remainder-of-zero
    * - **Differs:** today's C libraries keep the sign of the zero.
@@ -165,10 +167,6 @@ namespace fa
    * - **Use:** fa::fmod, fa::frexp
    * - **Never:** std::fmod or std::frexp in the simulation.
    * - **Test:** Existing_SimMath.GoldenParity
-   */
-  /**
-   * The MSVC8 CRT's `fmod` (`_CIfmod`, x87 table dispatch): a zero dividend returns +0 for a finite non-zero divisor,
-   * where the modern CRT keeps the dividend's sign (`fmod(-0, y) == -0`).
    */
   [[nodiscard]] double fmod(double x, double y) noexcept;
 
@@ -210,6 +208,9 @@ namespace fa
   SubtractBilinearHeight(float top, float h00, float h01, float h10, float h11, float fracX, float fracZ) noexcept;
 
   /**
+   * With intrinsics on, MSVC8 expanded the engine's float trig to the x87 transcendental instructions: `sinf` is
+   * `fld; fsin`, `cosf` is `fld; fcos`, the float `atan2` is `fld; fld; fpatan`.
+   *
    * GUARDED(sim-parity): the simulation computes sine, power, logarithm and the like itself.
    * - **Place:**
    *   https://github.com/Draiget/scfa-re/blob/master/docs/platforms/math/math-library.md#sine-power-and-the-like
@@ -218,10 +219,6 @@ namespace fa
    * - **Use:** fa::sinf, fa::atan2f, fa::pow and their neighbours here.
    * - **Never:** std::sin and the like in the simulation.
    * - **Test:** X87HardCases.SoftwareGivesIntelsBits, Existing_SimMath.GoldenParity
-   */
-  /**
-   * With intrinsics on, MSVC8 expanded the engine's float trig to the x87 transcendental instructions: `sinf` is
-   * `fld; fsin`, `cosf` is `fld; fcos`, the float `atan2` is `fld; fld; fpatan`.
    */
   [[nodiscard]] float sinf(float x) noexcept;
   [[nodiscard]] float cosf(float x) noexcept;

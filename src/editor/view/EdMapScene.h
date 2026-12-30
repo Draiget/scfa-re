@@ -405,10 +405,6 @@ namespace scfa::editor
     /** Each stratum's share of the map, once the masks are read. */
     [[nodiscard]] bool MaskCoverage(float (&coverage)[8]) const;
     /**
-     * Writes a generated mask (0..1 on any grid over the map) into layer `layer` (1..8) as one undo step, made
-     * symmetric as the Tools panel's symmetry asks. Returns the texels changed, or -1 with `message`.
-     */
-    /**
      * A water-linked mask (SC tools > Water) into `layer`: base + (1 - base) x mask x strength, `base` the layer as it
      * was before the first apply; texels the user painted since the last apply (they differ from `last`) stay.
      */
@@ -427,6 +423,10 @@ namespace scfa::editor
       bool takeAway,
       std::string& message
     );
+    /**
+     * Writes a generated mask (0..1 on any grid over the map) into layer `layer` (1..8) as one undo step, made
+     * symmetric as the Tools panel's symmetry asks. Returns the texels changed, or -1 with `message`.
+     */
     int WriteGeneratedMask(
       const field::Grid& mask,
       int layer,
@@ -922,12 +922,12 @@ namespace scfa::editor
     /** Sets or removes the playable area as one undo step. */
     void ChangePlayableArea(const std::optional<EdDocument::PlayableRect>& area);
 
+    /** The picked areas (Markers tool) deleted as one undo step; false when none are picked. */
+    bool DeleteSelectedAreas();
     /**
      * Edit > Delete selection (the Delete key): the active tool's selection (units, decals, markers), or with the
      * Select tool what it has selected, of whichever kind; props otherwise. One undo step.
      */
-    /** The picked areas (Markers tool) deleted as one undo step; false when none are picked. */
-    bool DeleteSelectedAreas();
     void DeleteSelected()
     {
       if (mTools != nullptr && mTools->MarkersToolActive() && mMarkerSelection.empty() && DeleteSelectedAreas()) {
@@ -1055,8 +1055,9 @@ namespace scfa::editor
     bool UndoProps(bool redo);
     /** The prop nearest the ground point (x, z) within reach of the cursor, or -1. */
     [[nodiscard]] int PickProp(float x, float z) const;
-    /** Props placed at (x, z) and its symmetric copies, with the Props tool's blueprint and turn. */
-    /** Places the Props tool's prop at (x, z) with its copies; `yaw` below -100 takes a random turn (or none). */
+    /**
+     * Places the Props tool's prop at (x, z) and its symmetric copies; `yaw` below -100 takes a random turn (or none).
+     */
     void PlaceProps(float x, float z, float yaw = -1000.0f);
     /**
      * The Props tool's Single mode shows the prop to come under the cursor, with its symmetric copies, at the turn
@@ -1268,10 +1269,10 @@ namespace scfa::editor
     void EndModal(bool keep);
     bool mFilling = false;  // Fill the map: PlaceProps takes the paint list in any mode
     const std::vector<PropPaintEntry>* mFillList = nullptr; // a terrain graph's scatter: its own list
-    /** A terrain graph's scatter, inside the Build's props stroke: the props placed (with their copies). */
     /** A graph's decal scatter: decals by its textures (none: the Decals tool's) where its density allows, on the
      * symmetry's copies; how many placed. */
     int ScatterDecalsFromGraph(const TerrainBuildWrites::Scatter& scatter, std::string& note);
+    /** A terrain graph's scatter, inside the Build's props stroke: the props placed (with their copies). */
     int ScatterFromGraph(const TerrainBuildWrites::Scatter& scatter, std::string& note);
     bool mMiniCached = false;
     bool mMiniDrawNow = true;
@@ -1354,8 +1355,10 @@ namespace scfa::editor
     int mWeightLayer = -1;
     bool mWeightStale = true;
     void BuildWeightQuads(int layer);
-    /** The map's terrain shader by name; the engine checks it again when it next draws (byte0, its latch). */
-    /** `converted`: the masks were re-encoded for it (Convert layers), so the switch doesn't warn about them. */
+    /**
+     * The map's terrain shader by name; the engine checks it again when it next draws (byte0, its latch). `converted`:
+     * the masks were re-encoded for it (Convert layers), so the switch doesn't warn about them.
+     */
     void SetTerrainShaderName(const std::string& shader, bool converted = false);
     bool UndoConversion(bool redo);
     std::uint32_t mMaskSteps = 0;
@@ -1445,7 +1448,6 @@ namespace scfa::editor
     bool mUnitsCulled = false;
     /** Some units were hidden by the Adaptive Map window's lobby preview last frame (shown again when it ends). */
     bool mPreviewCulled = false;
-    /** In front of a play: the session's map (given back to the renderer), and whether its interface was drawn. */
     /** The marker under the cursor (its helper drawn in the hover colour); empty for none. */
     std::string mHoverMarker;
     /** The prop under the cursor (-1 none), seen while drawing; outlined next frame outside the draw (WPE.54). */
@@ -1522,6 +1524,7 @@ namespace scfa::editor
     /** The camera left by the last Detach, and the map it was on (kept for that map's next Attach). */
     bool mCameraKept = false;
     std::string mCameraKeptFor;
+    /** In front of a play: the session's map (given back to the renderer), and whether its interface was drawn. */
     moho::CWldMap* mSessionMap = nullptr;
     bool mUiWas = true;
     /** In front of a play: its units now, the ones selected (entity ids), and a drag of them (ground from / to). */
@@ -1541,12 +1544,6 @@ namespace scfa::editor
     EdDocument::SaveSnapshot mMarkerBefore;
     /** The marker nearest (x, z) within reach of the cursor, or -1. */
     [[nodiscard]] int PickMarker(float x, float z) const;
-    /**
-     * The move gizmo over the selection (markers with the Markers tool, props with the Select tool): arrows along X,
-     * Y (up) and Z; between each two arms a corner joined to both (as CryEngine's and Blender's), for a move in their
-     * plane; a square in the middle for a free move over the ground. Dragging an arrow moves along it by the cursor's
-     * move projected on the arrow on screen; a corner, by the cursor's move split along its two arms on screen.
-     */
     /** The selection's middle, where the gizmo stands; false when nothing it moves is selected. */
     [[nodiscard]] bool GizmoOrigin(moho::math::Vector3f& origin) const;
     /** The arms' length in world units: about the same on screen at any zoom. */
@@ -1555,6 +1552,12 @@ namespace scfa::editor
       return mDistance * 0.07f;
     }
     [[nodiscard]] GizmoPart PickGizmo(POINT at) const;
+    /**
+     * The move gizmo over the selection (markers with the Markers tool, props with the Select tool): arrows along X,
+     * Y (up) and Z; between each two arms a corner joined to both (as CryEngine's and Blender's), for a move in their
+     * plane; a square in the middle for a free move over the ground. Dragging an arrow moves along it by the cursor's
+     * move projected on the arrow on screen; a corner, by the cursor's move split along its two arms on screen.
+     */
     void DrawGizmo(moho::CD3DPrimBatcher& batcher);
     /** Starts a gizmo drag of `part` from the cursor at `at`. */
     void BeginGizmoDrag(GizmoPart part, POINT at);
@@ -1731,7 +1734,6 @@ namespace scfa::editor
     void SetRuler(float x0, float z0, float x1, float z1);
     /** The ruler path goes on from its last end to (x, z), as Alt+Shift+drag does. */
     void ContinueRuler(float x, float z);
-    /** Ctrl+C, Ctrl+V or Ctrl+D (`key` 'C', 'V' or 'D'), as the keyboard gives them and test runs (`/uiclicks ^D`). */
     /**
      * Edit > Mirror the selection (FAF Studio's mirror.lua): each selected marker, prop, unit and decal copied to its
      * places in the map's symmetry (the brushes' setting), turned as the symmetry turns it.
@@ -1765,10 +1767,11 @@ namespace scfa::editor
      * ground heights) applied as the Path brush's Apply does, as wide as the brush; what it did, for the log.
      */
     std::string TestPath(const std::string& spec);
+    /** Ctrl+C, Ctrl+V or Ctrl+D (`key` 'C', 'V' or 'D'), as the keyboard gives them and test runs (`/uiclicks ^D`). */
     void CtrlKey(char key);
-    /** A Units-tool group ask on `army`'s tree: select a group's units, or change the tree as one undo step. */
     /** An army's settings in `_save.lua`, as one undo step. */
     void ChangeArmySettings(const std::string& army, const ArmySettings& settings);
+    /** A Units-tool group ask on `army`'s tree: select a group's units, or change the tree as one undo step. */
     void ChangeUnitGroups(
       const std::string& army,
       EdTools::GroupAsk ask,
@@ -1869,7 +1872,6 @@ namespace scfa::editor
     bool MoveLayer(int from, int to);
     void DropMiniMap();
 
-    // The orbit camera: the point it looks at, its heading and pitch (radians) and its distance from it.
     /** The Effect markers' effects, playing where they stand (by marker name; remade when the effect changes). */
     struct EffectDecoration
     {
@@ -1878,6 +1880,7 @@ namespace scfa::editor
     };
     std::map<std::string, EffectDecoration> mEffects;
     void UpdateEffects();
+    // The orbit camera: the point it looks at, its heading and pitch (radians) and its distance from it.
     float mTargetX = 0.0f;
     float mTargetY = 0.0f;
     float mTargetZ = 0.0f;

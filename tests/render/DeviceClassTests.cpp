@@ -290,10 +290,12 @@ namespace
     EXPECT_STREQ(StartingStateKey("render_scale", DeviceClass::Low, kPhone), "0");
     EXPECT_STREQ(StartingStateKey("render_scale", DeviceClass::Medium, kComputer), "-1"); // Default: at least Full HD
     EXPECT_STREQ(StartingStateKey("render_scale", DeviceClass::High, kComputer), "-1");
+    EXPECT_STREQ(StartingStateKey("render_scale_highest", DeviceClass::Low, kPhone), "0"); // about 1.5 million pixels
+    EXPECT_STREQ(StartingStateKey("render_scale_highest", DeviceClass::High, kComputer), "100");
     EXPECT_STREQ(StartingStateKey("fps_limit", DeviceClass::Low, kPhone), "fps60");
     EXPECT_STREQ(StartingStateKey("scfa_menu_battle", DeviceClass::Low, kPhone), "false");
     EXPECT_STREQ(StartingStateKey("mainmenu_bgmovie", DeviceClass::Low, kPhone), "false");
-    ASSERT_EQ(StartingOptionCount(), 10U);
+    ASSERT_EQ(StartingOptionCount(), 11U);
     for (std::size_t i = 0; i < StartingOptionCount(); ++i) {
       const std::string_view option = StartingOptionKey(i);
       EXPECT_STREQ(

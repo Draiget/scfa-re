@@ -152,6 +152,7 @@ namespace
             return { Say = function(_, text) said = text end, Quiet = function() said = nil end }
           end,
           Dropdown = function(_, items, _, opts) menu, menuOpts = items, opts end,
+          Can = function() return false end, -- no Steam friend to invite
         }, { __index = function() return control end })
         function import() return parts end
         waiting = {}

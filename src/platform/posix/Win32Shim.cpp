@@ -265,6 +265,9 @@ namespace
   static_assert(SortedByLetter(), "NtfsUpcaseTable.inc must be sorted by letter (binary search)");
 
   /**
+   * A letter as NTFS compares names, by its upper case: Windows' own table, which is narrower than Unicode's ('ı', 'ſ',
+   * 'µ', 'ς', 'ǅ', Georgian and Cherokee letters keep their own case there), and ASCII folded here.
+   *
    * GUARDED(sim-parity): a file is found whatever the case of its name.
    * - **Place:** https://github.com/Draiget/scfa-re/blob/master/docs/platforms/system/files-and-paths.md#case-of-a-name
    * - **Differs:** Windows and most Macs ignore the case, Linux and Android do not.
@@ -272,10 +275,6 @@ namespace
    * - **Use:** the engine's file functions, which come here.
    * - **Never:** open or std::filesystem with a name out of a script or a map.
    * - **Test:** VfsMixedCase.ListsEveryFileOfTheMod
-   */
-  /**
-   * A letter as NTFS compares names, by its upper case: Windows' own table, which is narrower than Unicode's ('ı', 'ſ',
-   * 'µ', 'ς', 'ǅ', Georgian and Cherokee letters keep their own case there), and ASCII folded here.
    */
   [[nodiscard]] std::uint32_t NtfsUpcase(
     const std::uint32_t c

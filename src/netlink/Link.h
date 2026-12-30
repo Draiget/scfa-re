@@ -290,6 +290,7 @@ namespace scfa::netlink
     // Steam (LinkOptions::steam), each tick: the signals, the connection, the round that agrees on the keys.
     void TickSteamLocked(Pending& out, Clock::time_point now);
     void TickSteamHoldLocked(Pending& out, Clock::time_point now);
+    void NotePeerLinkLocked(Pending& out, const std::string& id);
     void SendSteamSignalLocked(Pending& out);
     void DropSteamLocked(Pending& out);
     void SettleSteamKeysLocked(Pending& out, bool steamKeys);
@@ -397,6 +398,8 @@ namespace scfa::netlink
     bool mSteamHelloSent = false; // the offerer's first signal, which tells the answerer that we take them
     bool mSteamSignalDue = false;
     bool mSteamKeysOffered = false; // this end said it can use them, so the peer may have settled on them
+    std::string mLinkId;            // this link's own (CandidatesMessage::fafLink)
+    std::string mPeerLinkId;        // the peer's, empty until it said one
     std::string mPeerSteamAddress;
     std::optional<LinkPublicKey> mPeerSteamKey;
     LinkKeyPair mSteamKeyPair;

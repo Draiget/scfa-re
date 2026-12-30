@@ -23,7 +23,9 @@
 #include <deque>
 #include <functional>
 #include <limits>
+#include <mutex>
 #include <new>
+#include <string>
 #include <system_error>
 #include <utility>
 #include <vector>
@@ -543,6 +545,28 @@ namespace
   // Whether it was promoted by its `when` (a save at a cut, issue #580), which can't wait for a cinematic to end.
   bool sPromotedByWhen = false;
 
+  // Added in our engine implementation: the drivers that failed and still exist, for SIM_DriverFailure. A server's
+  // embedded player has a driver beside the window's.
+  struct SDriverFailure
+  {
+    const moho::ISTIDriver* driver{nullptr};
+    moho::EDriverFailure kind{moho::EDriverFailure::None};
+    std::string why;
+  };
+  std::mutex sDriverFailuresLock;
+  std::vector<SDriverFailure> sDriverFailures;
+
+  /// Said before the driver's state is Failed.
+  void NoteDriverFailure(
+    const moho::ISTIDriver* const driver,
+    const moho::EDriverFailure kind,
+    const char* const why
+  )
+  {
+    const std::lock_guard lock(sDriverFailuresLock);
+    sDriverFailures.push_back({driver, kind, why});
+  }
+
   /// Ends a held request that will never be saved: its `Save` frees it.
   void FailBeatSave(
     moho::ISaveRequest* const request,
@@ -832,11 +856,36 @@ CSimDriver::CSimDriver(
   mMarshaller.reset(new CMarshaller(mClientManager.get()));
   mMarshaller->SetCommandSource(mCommandSourceId);
 
-  CSimWorkerPool::StartNeededThread([this] {
-    mCreateSimThread = new fa::thread([this]() {
-      ThreadCreateSim();
+  // Added in our engine implementation: without this thread there is no game, but the program goes on. Whoever waits
+  // for the first beat finds the driver failed.
+  try {
+    CSimWorkerPool::StartNeededThread(ENeededThread::Sim, [this] {
+      mCreateSimThread = new fa::thread([this]() {
+        ThreadCreateSim();
+      });
     });
-  });
+  } catch (const std::system_error& error) {
+    scfa::Warnf("The game can't start, the system gave no thread for its simulation: %s", error.what());
+    NoteDriverFailure(this, EDriverFailure::NoThread, error.what());
+    mState = EDriverState::Failed;
+  }
+}
+
+EDriverFailure moho::SIM_DriverFailure(
+  const ISTIDriver* const driver,
+  std::string* const why
+)
+{
+  const std::lock_guard lock(sDriverFailuresLock);
+  for (const SDriverFailure& failure : sDriverFailures) {
+    if (failure.driver == driver) {
+      if (why != nullptr) {
+        *why = failure.why;
+      }
+      return failure.kind;
+    }
+  }
+  return EDriverFailure::None;
 }
 
 // Added in our engine implementation (issue #575).
@@ -852,6 +901,13 @@ std::shared_ptr<LaunchInfoBase> CSimDriver::GetLaunchInfo() const
 CSimDriver::~CSimDriver()
 {
   ShutDown();
+
+  {
+    const std::lock_guard lock(sDriverFailuresLock);
+    std::erase_if(sDriverFailures, [this](const SDriverFailure& failure) {
+      return failure.driver == this;
+    });
+  }
 
   if (sKeptLaunch.driver == this) {
     sKeptLaunch = SKeptLaunch{}; // Added in our engine implementation (issue #575)
@@ -1034,6 +1090,10 @@ void CSimDriver::FinalizeSyncDispatchLocked(
   // a restored sim.
   if (SIM_KeyframeRestore() != nullptr) {
     SIM_FinishKeyframeRestore(*mSim);
+  }
+
+  if (const auto tell = gOnBeatSynced.load(); tell != nullptr) { // Added in our engine implementation (wld_BeatAhead)
+    tell(*syncData);
   }
 
   lock.lock();
@@ -1281,7 +1341,25 @@ void CSimDriver::ShutDown()
     mStopCreateSimThread = true;
     mStateChanged.notify_all();
 
+    // Added in our engine implementation: neither the making of a sim nor a beat can be told to stop, and a script of a
+    // mod or a map that never ends would hold the window for ever. A PC that slept meanwhile adds one second.
+    // GUARDED(platform):
+    // https://github.com/Draiget/scfa-re/blob/master/docs/platforms/system/time.md#clock-of-the-engine
+    using Clock = std::chrono::steady_clock;
+    constexpr Clock::duration kMostWait = std::chrono::minutes(2);
+    constexpr Clock::duration kMostPerLook = std::chrono::seconds(1);
+    Clock::duration waited{};
+    Clock::time_point look = Clock::now();
     while (mState != EDriverState::Stopped && mState != EDriverState::Failed) {
+      const Clock::time_point now = Clock::now();
+      waited += std::min(now - look, kMostPerLook);
+      look = now;
+      if (waited > kMostWait) {
+        scfa::Die(
+          "The game you left is still at work after two minutes and can't be stopped, so the program ends. "
+          "A script of a mod or of the map may never come back."
+        );
+      }
       lock.unlock();
       // Added in our engine implementation: the stop notify doesn't end the sleep, so a short one keeps
       // a replay seek from waiting up to 100 ms here.
@@ -1331,8 +1409,13 @@ void CSimDriver::ThreadCreateSim()
   try {
     const CZipFileReadScope archives;
     mSim.reset(Sim_Create_exxt(mLaunchInfo));
+  } catch (const std::system_error& error) {
+    scfa::Warnf("Sim::Create() blew up: %s", error.what());
+    const bool noThread = error.code() == std::errc::resource_unavailable_try_again;
+    NoteDriverFailure(this, noThread ? EDriverFailure::NoThread : EDriverFailure::Error, error.what());
   } catch (const std::exception& error) {
-    scfa::Logf("Sim::Create() blew up: %s", error.what());
+    scfa::Warnf("Sim::Create() blew up: %s", error.what());
+    NoteDriverFailure(this, EDriverFailure::Error, error.what());
   }
 
   // The launch info was only needed to build the sim; the sim owns whatever it
@@ -1353,13 +1436,14 @@ void CSimDriver::ThreadCreateSim()
 
   // No game runs without this thread, but any runs without the workers: they make room for it.
   try {
-    CSimWorkerPool::StartNeededThread([this] {
+    CSimWorkerPool::StartNeededThread(ENeededThread::Beats, [this] {
       mSimThread = new fa::thread([this]() {
         ThreadRun();
       });
     });
   } catch (const std::system_error& error) {
     scfa::Warnf("The game can't start, the system gave no thread that issues its beats: %s", error.what());
+    NoteDriverFailure(this, EDriverFailure::NoThread, error.what());
     SetStateAndNotify(EDriverState::Failed);
     return;
   }
@@ -1402,6 +1486,7 @@ void CSimDriver::ThreadCreateSim()
       if (!lock.owns_lock()) {
         lock.lock();
       }
+      NoteDriverFailure(this, EDriverFailure::Error, error.what());
       SetStateAndNotify(EDriverState::Failed);
       return;
     }
@@ -2331,6 +2416,7 @@ ISTIDriver* moho::SIM_CreateDriver(
 
 int moho::sim_ReplayLead = 10;
 int moho::sim_LocalLead = 2;
+std::atomic<void (*)(const moho::SSyncData&)> moho::gOnBeatSynced{nullptr};
 int moho::sim_LeadOnSchedule = 1;
 int moho::wld_SkewCorrection = 0;
 float moho::wld_SkewMaxLag = 2.0f;

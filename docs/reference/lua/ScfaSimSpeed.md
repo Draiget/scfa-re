@@ -49,4 +49,4 @@ The sim speed the players' probe curves predict for a game (count, curves, playe
 
 **Returns**
 
-1. `table`: the prediction, or `pending` while it is being made; `estimates` is true while its `throughput` and `p99` are only near the exact ones (`ui_SimSpeedCompact`), and `finishing` while those are still to come; nil without reference games
+1. `table`: the prediction, or `pending` while it is being made; `estimates` is true while its `throughput` and `p99` are only near the exact ones (`ui_SimSpeedCompact`), and `finishing` while those are still to come; `refused` is true when the system gave no thread for what is still to come, so ask again a little later; nil without reference games

@@ -3,6 +3,8 @@
 #include "moho/net/CClientManagerImpl.h"
 #include "moho/sim/EmbeddedSim.h"
 #include "moho/sim/SimDriver.h"
+#include "moho/sim/BeatAhead.h"
+#include "moho/particles/PackedParticles.h"
 #include "moho/sim/SimKeyframe.h"
 #include "moho/sim/SimSpeedTrace.h"
 #include "moho/sim/CWldSessionPrivate.h"
@@ -22,6 +24,7 @@
 #include "scfa/gal/LongFrameLog.h"
 #include "scfa/gal/RenderProfiler.h"
 #include "platform/NumberText.h"
+#include "remote/client/InterpBuffer.h"
 
 namespace moho
 {
@@ -356,11 +359,22 @@ namespace moho
       }
     }
 
+    // A loaded game brings the player's unit groups; the first beat, which has the units, hands them out
+    // (`ApplyPendingSaveData`).
+    if (sessionLaunchInfo != nullptr) {
+      if (const LaunchInfoLoad* const loaded = sessionLaunchInfo->GetLoad(); loaded != nullptr) {
+        mPendingSaveData = loaded->mLoadSessionData;
+      }
+    }
+
     gActiveWldSession = this;
+    gOnBeatSynced = &beat_ahead::Queued; // Added in our engine implementation (wld_BeatAhead)
   }
 
   CWldSession::~CWldSession()
   {
+    gOnBeatSynced = nullptr; // Added in our engine implementation (wld_BeatAhead)
+    beat_ahead::Clear();
     unit_read_ahead::Clear();   // Added in our engine implementation (ren_UnitReadAhead)
     SIMSPEEDTRACE_SessionEnd(); // Added in our engine implementation (/simspeedtrace, issue #779)
     // Added in our engine implementation (`ui_FactoryPreOrders`): the planned factories' units sit in this
@@ -522,11 +536,6 @@ namespace moho
   namespace
   {
 
-    /**
-     * Not a distinct binary function - every caller inlines the same
-     * `mCursorInfo.mUnitHover` weak-link decode. Promoted to a public accessor
-     * so callers outside this TU don't need their own copy.
-     */
     // Engine test hook (`ui_TestHover`): an entity that stands in for the one under the cursor,
     // so the hovered-unit paths can be exercised without moving the mouse.
     WeakPtr<UserEntity> sTestHoveredEntity;
@@ -1499,6 +1508,7 @@ namespace moho
     USER_GetSound()->StopAllSounds();
     USER_GetSound()->SetListenerArmy(nullptr);
     sWorldParticles.ClearRenderBuckets();
+    beat_ahead::Clear(); // Added in our engine implementation (wld_BeatAhead)
     gFormationPreviews.clear();
 
     DeleteEntitiesAndOrders();
@@ -1556,9 +1566,10 @@ namespace moho
       SetSelection(WeakSet<UserEntity>());
     }
 
+    std::shared_ptr<const PackedParticles> packed;
     {
       const scfa::gal::CpuProfileScope profileEffects("BeatEffects");
-      ApplyBeatEffects(beat, worldCamera, terrainRes);
+      packed = ApplyBeatEffects(beat, worldCamera, terrainRes);
     }
 
     ApplyBeatArmies(beat);
@@ -1697,11 +1708,15 @@ namespace moho
     if (dbg_Metronome && USER_GetSound() != nullptr) {
       USER_GetSound()->Play(fa::string("Tick", 4u), fa::string("TestBank", 8u));
     }
+
+    if (wld_BeatAhead) { // Added in our engine implementation
+      beat_ahead::GiveBack(std::unique_ptr<SSyncData>(syncData.release()), std::move(packed));
+    }
   }
 
   // Part of DoBeat. Sounds, particles, decals, camera shakes, waves and
   // playable-area changes.
-  void CWldSession::ApplyBeatEffects(
+  std::shared_ptr<const PackedParticles> CWldSession::ApplyBeatEffects(
     const SSyncData& beat,
     CameraImpl* const worldCamera,
     IWldTerrainRes* const terrainRes
@@ -1712,20 +1727,29 @@ namespace moho
     if (beat.mAdvanced) {
       sWorldParticles.AdvancementBeat();
     }
+    std::shared_ptr<const PackedParticles> packed;
     if (beat.mParticleBuffer) {
+      const auto batch = std::static_pointer_cast<const SParticleBuffer>(beat.mParticleBuffer);
+      // Added in our engine implementation (wld_BeatAhead): sorted and packed by its own thread.
+      if (wld_BeatAhead) {
+        packed = beat_ahead::Take(batch);
+      } else {
+        beat_ahead::Clear();
+      }
       // Added in our engine implementation (ren_DynamicLights): the beat's light sources, stamped with the beat's game
       // tick (the clock the particle shader and DynamicLights::Render age by; the beat count runs on through pauses).
-      DynamicLights::Get().AddParticles(
-        *static_cast<const SParticleBuffer*>(beat.mParticleBuffer.get()), beat.mCurTick
-      );
-      sWorldParticles.AddParticlesOverFrames(std::static_pointer_cast<const SParticleBuffer>(beat.mParticleBuffer));
+      DynamicLights::Get().AddParticles(*batch, beat.mCurTick, packed.get());
+      if (packed != nullptr) {
+        sWorldParticles.AddPackedParticles(*batch, packed);
+      } else {
+        sWorldParticles.AddParticlesOverFrames(batch);
+      }
       // Dynamic Lights (docs/graphics/DYNAMIC_LIGHTS.md), render only: the irradiance field's own feed of the same
       // beat. While it is on, the screen-space effect lights above neither collect nor draw (DynamicLights::IsActive),
       // so the two never run together.
-      lights::FeedParticleBuffer(*static_cast<const SParticleBuffer*>(beat.mParticleBuffer.get()), beat.mCurTick);
+      lights::FeedParticleBuffer(*batch, beat.mCurTick, packed.get());
       // The map environment (docs/modding/MAP_ENVIRONMENT.md), render only: what the sim's scripts ask as of this beat.
-      const auto& effects = *static_cast<const SParticleBuffer*>(beat.mParticleBuffer.get());
-      for (const SWorldEnvironment& asked : effects.mEnvironment) {
+      for (const SWorldEnvironment& asked : batch->mEnvironment) {
         Environment::Get().TakeSimSpec(asked.spec, asked.serial);
       }
     }
@@ -1759,6 +1783,7 @@ namespace moho
     // `NotifyMapChange` for each in order (IWldTerrainRes::NotifyMapChanges); SCMP_021's first beat
     // carries 3584.
     terrainRes->NotifyMapChanges(beat.mPlayableRectUpdates.begin(), beat.mPlayableRectUpdates.size());
+    return packed;
   }
 
   // Part of DoBeat. A new army grid means new armies; each lands in its own index slot, and the listener is re-seated
@@ -2102,6 +2127,13 @@ namespace moho
 
     const std::int32_t tickAtFrameStart = mGameTick;
     const std::int32_t targetTick = mGameTick + fa::FloorToIntX87(mTimeSinceLastTick);
+    // Added in our engine implementation: a game that plays from views and fell far behind the ones it holds (a long
+    // frame, a burst after a cut) takes those beats now, for a part of each frame, instead of staying that far behind.
+    // The driver counts what is left after each beat: a beat of a pause is one of them and no tick.
+    constexpr std::chrono::milliseconds kCatchUpFrameBudget{20};
+    // GUARDED(sim-parity):
+    // https://github.com/Draiget/scfa-re/blob/master/docs/platforms/system/time.md#clock-of-the-engine
+    const auto drainStart = std::chrono::steady_clock::now();
 
     // Added in our engine implementation (issue #275): a client catching up
     // shows nothing worth waiting for, and its driver needs the queue to have
@@ -2129,15 +2161,30 @@ namespace moho
       REPLAY_AfterFastForwardFrame(*this, beatsApplied);
     } else
       for (; beatsApplied < 100 && !WLD_IsReplaySimSwapping(); ++beatsApplied) {
+#if SCFA_SERVER_MODE
+        const bool catchingUp = scfa::remote::client::SessionCatchUpBeats() > 0;
+#else
+        constexpr bool catchingUp = false;
+#endif
         if (mReplayIsPaused) {
           // A paused replay still applies beats until it lands on a tick.
           if (mLastBeatWasTick != 0) {
             break;
           }
-        } else if (mGameTick >= targetTick && !wld_RunWithTheWind && !rejoinCatchingUp) {
+        } else if (mGameTick >= targetTick && !catchingUp && !wld_RunWithTheWind && !rejoinCatchingUp) {
           break;
         }
 
+        if (catchingUp) {
+          // Issue #717: those beats are the long frame's time, so the clock doesn't make up for it again in the next
+          // frames, whose mean frame it would still be in. Both together ran past the newest view.
+          gFrameClockResetPending = true;
+          // GUARDED(sim-parity):
+          // https://github.com/Draiget/scfa-re/blob/master/docs/platforms/system/time.md#clock-of-the-engine
+          if (beatsApplied > 0 && std::chrono::steady_clock::now() - drainStart >= kCatchUpFrameBudget) {
+            break;
+          }
+        }
         if (!simDriver->HasSyncData()) {
           break;
         }

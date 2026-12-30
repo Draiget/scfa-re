@@ -146,6 +146,7 @@ namespace scfa::editor::field
 
   // ---- thread pool
   // -----------------------------------------------------------------------------------------------------------------------------
+
   /** Number of worker threads including the caller (1 = everything runs inline). Changing it never changes any result.
    */
   void SetThreads(int n);

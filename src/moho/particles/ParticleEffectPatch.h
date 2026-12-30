@@ -66,17 +66,19 @@ namespace moho
     bool lowResolution = false; // PatchParticleEffect
     bool vertices = false;      // AddParticleVertices
     bool cover = false;         // effectcover::PatchParticleCover or PatchBloomRoom
+    bool merge = false;         // particlemerge::AddMergedParticleTechniques
+    bool trim = false;          // particletrim::AddParticleTrim, before the merged techniques
 
     [[nodiscard]] bool Any() const noexcept
     {
-      return lowResolution || vertices || cover;
+      return lowResolution || vertices || cover || merge || trim;
     }
     [[nodiscard]] bool operator==(const EffectAdditions&) const = default;
   };
 
   /**
    * Added in our engine implementation: what to build after `wanted` failed, one after the other: as few parts left out
-   * as possible, the cover first, and nothing added at the end.
+   * as possible, the polygons first, then the merged techniques and the cover, and nothing added at the end.
    */
   [[nodiscard]] std::vector<EffectAdditions> EffectAdditionFallbacks(const EffectAdditions& wanted);
 

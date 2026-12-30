@@ -10,6 +10,7 @@
 #include "moho/terrain/water/WaterImpact.h"
 #include "moho/terrain/water/WaterMeshFeed.h"
 #include "moho/terrain/water/WaterReflections.h"
+#include "moho/terrain/water/WaterRest.h"
 #include "moho/terrain/water/WaterShaderCommon.h"
 #include "moho/terrain/water/WaterSimParams.h"
 #include "moho/terrain/water/WaterSourceGate.h"
@@ -107,6 +108,13 @@ namespace moho::water
     "The wave simulation leaves out the parts of its window that are land all over, and what did not change since the "
     "last frame: 1 (the default) on, 0 off. The water is the same.",
     &ren_WaterSimDryTiles
+  );
+  static int ren_WaterSimRest = 1;
+  static TConVar<int> gTConVar_ren_WaterSimRest(
+    "ren_WaterSimRest",
+    "1 (the default) the wave simulation comes to rest while no view shows water: it runs on for ten seconds of game "
+    "time, the last eight without new waves, then stands still until water is seen again. 0 it always runs.",
+    &ren_WaterSimRest
   );
   static TConVar<int> gTConVar_ren_WaterParticleWakes(
     "ren_WaterParticleWakes",
@@ -981,7 +989,7 @@ float4 SimCopyPS(float4 position : SV_Position) : SV_Target
       int outOriginZ = 0;
       std::vector<Source> pending;
       std::vector<SSimWaterEvent> events; // what the sim told since the last frame that worked it in (SimWaterEvents.h)
-      bool frameServed = false;           // a world view has had this frame's feed and step
+      WaterRest rest;                     // which world view has this frame's feed and step, and whether waves move
       ImpactQueue timed;                  // the parts of impacts that are still being handed over (see SimImpact)
       std::uint32_t statImpacts =
         0U; // diagnostics of the periodic log line: impacts, sources of impacts and sources in all since the last line
@@ -1444,19 +1452,40 @@ float4 SimCopyPS(float4 position : SV_Position) : SV_Target
 
   void BeginWaterFrame()
   {
-    GetState().frameServed = false;
+    GetState().rest.BeginFrame();
+  }
+
+  bool SimTakesPushes()
+  {
+    return GetState().rest.Now() == WaterRest::Phase::Running;
+  }
+
+  WaveLift SimWaveLift()
+  {
+    const State& s = GetState();
+    if (ren_WaterSim == 0 || ren_WaterGrid == 0 || s.texture == nullptr) {
+      return {};
+    }
+    constexpr float kSimHighest = 1.5f; // the step keeps every height within this
+    constexpr float kBowHighest = 0.5f; // the crest at a hull (ScfaAtHull)
+    const float drawn = 0.01f * std::fabs(static_cast<float>(ren_WaterDisplace));
+    const float swell = SwellHeight() * std::fabs(WindSwell());
+    // The swell fades out towards the shore by the field of the distance to it.
+    const bool fades = ren_WaterShoreWave > 0 && s.shore != nullptr;
+    return {(kSimHighest + kBowHighest + swell) * drawn, fades ? 0.0f : swell * drawn};
   }
 
   bool ClaimWaterFrame(
-    const GeomCamera3& camera
+    const GeomCamera3& camera,
+    const bool shows
   )
   {
     State& s = GetState();
     // the minimap and the other small views call the render too; only a world view takes the frame
-    if (s.frameServed || !(camera.viewport.r[3].z * camera.viewport.r[3].w >= 200000.0f)) {
+    const bool large = camera.viewport.r[3].z * camera.viewport.r[3].w >= 200000.0f;
+    if (!s.rest.Take(large, shows || ren_WaterSimRest <= 0)) {
       return false;
     }
-    s.frameServed = true;
     float elevation = 0.0f;
     const STIMap* const map = RenderMap();
     s.map = map;
@@ -1571,6 +1600,29 @@ float4 SimCopyPS(float4 position : SV_Position) : SV_Target
         }
       }
       s.events.clear();
+    }
+
+    // How fast the game runs, from the ticks that came over the real time since the last; 0 while it is paused.
+    float GameSpeedNow(
+      State& s,
+      const std::chrono::steady_clock::time_point now
+    )
+    {
+      const int tick = REN_GetGameTick();
+      if (!s.haveTick || tick != s.lastTick) {
+        if (s.haveTick && tick > s.lastTick) {
+          const float wall = std::chrono::duration<float>(now - s.lastTickWall).count();
+          if (wall > 0.0005f) {
+            const float rate = std::min(static_cast<float>(tick - s.lastTick) / wall * 0.1f, 8.0f);
+            s.gameSpeed += (rate - s.gameSpeed) * 0.3f;
+          }
+        }
+        s.lastTick = tick;
+        s.lastTickWall = now;
+        s.haveTick = true;
+      }
+      const bool paused = std::chrono::duration<float>(now - s.lastTickWall).count() > 0.35f;
+      return paused ? 0.0f : std::min(std::max(s.gameSpeed, 0.1f), 6.0f);
     }
   } // namespace
 
@@ -1735,7 +1787,7 @@ float4 SimCopyPS(float4 position : SV_Position) : SV_Target
     const float elevation = s.waterElevation;
     // The sim's events (SimWaterEvents.h) come in while this runs, and only then: off with the simulation or where it
     // is not available (nothing queues), taken here once a frame and worked in below, by a world view.
-    EnableSimWaterEvents(ren_WaterSim != 0 && !s.loggedRefusal);
+    EnableSimWaterEvents(ren_WaterSim != 0 && !s.loggedRefusal && SimTakesPushes());
     DrainSimWaterEvents(s.events);
     if (s.events.size() > kMaxSimEvents) {
       s.events.erase(s.events.begin(), s.events.end() - static_cast<std::ptrdiff_t>(kMaxSimEvents));
@@ -1781,6 +1833,17 @@ float4 SimCopyPS(float4 position : SV_Position) : SV_Target
       if (!(viewWidth * viewHeight >= 200000.0f)) {
         return; // keeps the binding of the last frame
       }
+    }
+    if (!SimTakesPushes()) {
+      s.pending.clear();
+      s.events.clear();
+      s.timed.Clear();
+    }
+    // Asked in every such frame, so a paused game is known as one on the way back.
+    if (s.rest.Stands(GameSpeedNow(s, std::chrono::steady_clock::now()) <= 0.0f)) {
+      s.haveLast = false;
+      s.sourceWeight = 0.0f;
+      return;
     }
     WorkInSimEvents(s);
 
@@ -1922,25 +1985,9 @@ float4 SimCopyPS(float4 position : SV_Position) : SV_Target
     dt = std::min(std::max(dt, 0.0f), 0.1f);
     // The water keeps the time of the game, not the wall: it stops when the game is paused (no tick for a third of a
     // second) and runs as fast as the game does (the speed from the ticks that came over the real time since the last).
-    {
-      const int tick = REN_GetGameTick();
-      if (!s.haveTick || tick != s.lastTick) {
-        if (s.haveTick && tick > s.lastTick) {
-          const float wall = std::chrono::duration<float>(now - s.lastTickWall).count();
-          if (wall > 0.0005f) {
-            const float rate = std::min(static_cast<float>(tick - s.lastTick) / wall * 0.1f, 8.0f);
-            s.gameSpeed += (rate - s.gameSpeed) * 0.3f;
-          }
-        }
-        s.lastTick = tick;
-        s.lastTickWall = now;
-        s.haveTick = true;
-      }
-      const bool paused = std::chrono::duration<float>(now - s.lastTickWall).count() > 0.35f;
-      dt = paused ? 0.0f : dt * std::min(std::max(s.gameSpeed, 0.1f), 6.0f);
-      dt = std::min(dt, 0.1f);
-    }
+    dt = std::min(dt * GameSpeedNow(s, now), 0.1f);
     s.time += dt;
+    s.rest.Pass(dt);
     // What a moving hull pushes in is meant per step of the simulation (90 a second), but the feeds run once per frame:
     // at 200 frames a second the sources of two frames land in one step and a wake grows to a slab of foam and thick
     // ridges, at 30 it is thin, and while the game is paused the pending list filled up and burst on the next frame.

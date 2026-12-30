@@ -820,6 +820,7 @@ endif()
 # New particles on their way into the pooled buffers and to the card (tests/particles, as Windows runs it).
 add_executable(scfa_particle_upload_tests EXCLUDE_FROM_ALL
   "${PROJECT_SOURCE_DIR}/tests/particles/ParticleUploadTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/particles/PackedParticleTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/particles/TrailGatherTests.cpp")
 target_include_directories(scfa_particle_upload_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_link_libraries(scfa_particle_upload_tests PRIVATE

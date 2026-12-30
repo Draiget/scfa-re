@@ -32,11 +32,9 @@ namespace moho
   /** Outer ring thickness coefficient (default 1/1024). */
   extern float range_OuterThicknessCoeff;
 
-  /** Master enable for the range-ring viewport pass. */
   /**
-   * It exists so a UI mod can ask for the engine's real ring geometry to be
-   * drawn at the cursor for the current selection, which the original only ever
-   * does for a building being placed (`range_RenderBuild`).
+   * Draws the current selection's rings at the cursor, so that a UI mod can ask for the engine's real ring geometry
+   * there, as `range_RenderBuild` gives it for a building being placed.
    */
   extern bool range_RenderSelectedAtCursor;
 

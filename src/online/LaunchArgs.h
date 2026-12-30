@@ -68,6 +68,9 @@ namespace scfa::online
     bool nativeNet = true;
     bool forceRelay = false; ///< the ICE session's forceRelay
     std::string bindAddress; ///< /nativenetbind; empty: none
+    /// Where the game keeps the private key of its seat (/rejoinkeyfile), so that it can come back to the match after
+    /// a crash; empty: no way back.
+    std::string seatKeyFile;
   };
 
   [[nodiscard]] LaunchPlayer ReadLaunchPlayer(const JsonNode& record);

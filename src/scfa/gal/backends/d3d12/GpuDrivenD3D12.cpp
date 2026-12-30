@@ -423,7 +423,8 @@ namespace scfa::gal
 
   std::uint32_t DeviceD3D12::GetGpuDrivenFeatures() const
   {
-    return mGpuFeatures | kGpuFeatureThreadedImageDecode; // GetTexture2D only uses the image codec
+    // GetTexture2D only uses the image codec
+    return mGpuFeatures | kGpuFeatureThreadedImageDecode | kGpuFeatureEffectTextureList;
   }
 
   std::uint32_t DeviceD3D12::GetGpuDrivenVerified() const
@@ -623,19 +624,22 @@ namespace scfa::gal
     D3D12_RENDER_TARGET_BLEND_DESC& target = desc.BlendState.RenderTarget[0];
     target.BlendEnable = (state.blend != GpuBlend::Opaque) ? TRUE : FALSE;
     const bool premultiplied = state.blend == GpuBlend::PremultipliedOver;
-    target.SrcBlend = (state.blend == GpuBlend::Opaque || premultiplied)               ? D3D12_BLEND_ONE
+    target.SrcBlend = (state.blend == GpuBlend::Opaque || state.blend == GpuBlend::Sum || premultiplied)
+      ? D3D12_BLEND_ONE
       : (state.blend == GpuBlend::Multiply)                                            ? D3D12_BLEND_ZERO
       : (state.blend == GpuBlend::Screen)                                              ? D3D12_BLEND_INV_DEST_COLOR
       : (state.blend == GpuBlend::Brighten || state.blend == GpuBlend::MultiplyDouble) ? D3D12_BLEND_DEST_COLOR
                                                                                        : D3D12_BLEND_SRC_ALPHA;
     target.DestBlend = (state.blend == GpuBlend::AlphaBlend || premultiplied)          ? D3D12_BLEND_INV_SRC_ALPHA
       : (state.blend == GpuBlend::Additive || state.blend == GpuBlend::Brighten)       ? D3D12_BLEND_ONE
-      : (state.blend == GpuBlend::Screen)                                              ? D3D12_BLEND_ONE
+      : (state.blend == GpuBlend::Screen || state.blend == GpuBlend::Sum)              ? D3D12_BLEND_ONE
       : (state.blend == GpuBlend::Multiply || state.blend == GpuBlend::MultiplyDouble) ? D3D12_BLEND_SRC_COLOR
                                                                                        : D3D12_BLEND_ZERO;
     target.BlendOp = state.blend == GpuBlend::Darken ? D3D12_BLEND_OP_MIN : D3D12_BLEND_OP_ADD;
     target.SrcBlendAlpha = D3D12_BLEND_ONE;
-    target.DestBlendAlpha = premultiplied ? D3D12_BLEND_INV_SRC_ALPHA : D3D12_BLEND_ZERO;
+    target.DestBlendAlpha = premultiplied ? D3D12_BLEND_INV_SRC_ALPHA
+      : state.blend == GpuBlend::Sum      ? D3D12_BLEND_ONE
+                                          : D3D12_BLEND_ZERO;
     target.BlendOpAlpha = D3D12_BLEND_OP_ADD;
     target.LogicOp = D3D12_LOGIC_OP_NOOP;
     target.RenderTargetWriteMask = state.colorWriteMask;
@@ -777,7 +781,7 @@ namespace scfa::gal
         );
         if (depth->ShaderView().ptr != 0U) {
           view = depth->ShaderView();
-          Transition(depth->Resource(), kTextureRead);
+          Transition(depth->Resource(), DepthReadState(*depth));
         }
       }
       D3D12_CPU_DESCRIPTOR_HANDLE destination = cpu;
@@ -844,7 +848,11 @@ namespace scfa::gal
     if (call.indirectArgs != nullptr) {
       Transition(static_cast<GpuBufferD3D12*>(call.indirectArgs)->Resource(), D3D12_RESOURCE_STATE_INDIRECT_ARGUMENT);
     }
-    BindTargets();
+    const GpuProgramDesc& state = program->mDesc;
+    BindTargets(
+      state.inheritDepthStencil ? WritesDepth(mCurrent.depthStencil)
+                                : (state.depthTest && state.depthWrite) || state.stencil.enable
+    );
     ID3D12PipelineState* const pipeline = GpuPipelineFor(*program);
     if (pipeline == nullptr) {
       return;
@@ -930,6 +938,129 @@ namespace scfa::gal
       }
     }
     FlushBarriers();
+  }
+
+  // ---------------------------------------------------------------------------
+  // Coarser shading
+
+  void DeviceD3D12::CreateShadingRates()
+  {
+    mRateTile = 0U;
+    D3D12_FEATURE_DATA_D3D12_OPTIONS6 options{};
+    if (
+      FAILED(mDevice->CheckFeatureSupport(D3D12_FEATURE_D3D12_OPTIONS6, &options, sizeof(options))) ||
+      options.VariableShadingRateTier < D3D12_VARIABLE_SHADING_RATE_TIER_2 || options.ShadingRateImageTileSize == 0U ||
+      FAILED(mRealList.As(&mRealList5))
+    ) {
+      return;
+    }
+    mRecorder.SetList5(mRealList5.Get());
+    mRateTile = options.ShadingRateImageTileSize;
+    mLargeRates = options.AdditionalShadingRatesSupported != FALSE;
+    scfa::Logf(
+      "D3D12: coarser shading by tiles of %u pixels available, blocks of %s", mRateTile, mLargeRates ? "4x4" : "2x2"
+    );
+  }
+
+  void DeviceD3D12::ReleaseShadingRates() noexcept
+  {
+    mRecorder.Drain();
+    mRecorder.SetList5(nullptr);
+    mRealList5.Reset();
+    mRateImage = d3d12::TrackedResource{};
+    mRateImageX = 0U;
+    mRateImageY = 0U;
+    mRateTile = 0U;
+    mLargeRates = false;
+    mRatesReady = false;
+    mCoarseShading = false;
+  }
+
+  std::uint32_t DeviceD3D12::GetShadingRateTile() const
+  {
+    return mRateTile;
+  }
+
+  void DeviceD3D12::SetShadingRates(
+    GpuBuffer* const rates,
+    const std::uint32_t tilesX,
+    const std::uint32_t tilesY,
+    const std::uint32_t rowBytes
+  )
+  {
+    const std::lock_guard<std::recursive_mutex> lock(mMutex);
+    SetCoarseShading(false);
+    mRatesReady = false;
+    if (
+      mRateTile == 0U || rates == nullptr || tilesX == 0U || tilesY == 0U || rowBytes < tilesX ||
+      rowBytes % D3D12_TEXTURE_DATA_PITCH_ALIGNMENT != 0U
+    ) {
+      return;
+    }
+    if (mRateImage.resource == nullptr || mRateImageX < tilesX || mRateImageY < tilesY) {
+      // It only grows: ren_RenderScaleFps changes the size drawn while playing.
+      mRateImageX = std::max(mRateImageX, tilesX);
+      mRateImageY = std::max(mRateImageY, tilesY);
+      if (mRateImage.resource != nullptr) {
+        Retire(std::move(mRateImage.resource));
+      }
+      mRateImage = d3d12::TrackedResource{};
+      D3D12_HEAP_PROPERTIES heap{};
+      heap.Type = D3D12_HEAP_TYPE_DEFAULT;
+      D3D12_RESOURCE_DESC desc{};
+      desc.Dimension = D3D12_RESOURCE_DIMENSION_TEXTURE2D;
+      desc.Width = mRateImageX;
+      desc.Height = mRateImageY;
+      desc.DepthOrArraySize = 1U;
+      desc.MipLevels = 1U;
+      desc.Format = DXGI_FORMAT_R8_UINT;
+      desc.SampleDesc.Count = 1U;
+      if (
+        FAILED(mDevice->CreateCommittedResource(
+          &heap,
+          D3D12_HEAP_FLAG_NONE,
+          &desc,
+          D3D12_RESOURCE_STATE_COPY_DEST,
+          nullptr,
+          IID_PPV_ARGS(&mRateImage.resource)
+        ))
+      ) {
+        return; // every pixel is shaded, as without the image
+      }
+      mRateImage.state = D3D12_RESOURCE_STATE_COPY_DEST;
+    }
+    d3d12::TrackedResource& source = static_cast<GpuBufferD3D12*>(rates)->Resource();
+    Transition(source, D3D12_RESOURCE_STATE_COPY_SOURCE);
+    Transition(mRateImage, D3D12_RESOURCE_STATE_COPY_DEST);
+    FlushBarriers();
+    D3D12_TEXTURE_COPY_LOCATION from{};
+    from.pResource = source.resource.Get();
+    from.Type = D3D12_TEXTURE_COPY_TYPE_PLACED_FOOTPRINT;
+    from.PlacedFootprint.Footprint.Format = DXGI_FORMAT_R8_UINT;
+    from.PlacedFootprint.Footprint.Width = tilesX;
+    from.PlacedFootprint.Footprint.Height = tilesY;
+    from.PlacedFootprint.Footprint.Depth = 1U;
+    from.PlacedFootprint.Footprint.RowPitch = rowBytes;
+    D3D12_TEXTURE_COPY_LOCATION to{};
+    to.pResource = mRateImage.resource.Get();
+    to.Type = D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX;
+    mList->CopyTextureRegion(&to, 0U, 0U, 0U, &from, nullptr);
+    Transition(mRateImage, D3D12_RESOURCE_STATE_SHADING_RATE_SOURCE);
+    FlushBarriers();
+    mRatesReady = true;
+  }
+
+  void DeviceD3D12::SetCoarseShading(
+    const bool on
+  )
+  {
+    const std::lock_guard<std::recursive_mutex> lock(mMutex);
+    const bool coarse = on && mRatesReady;
+    if (coarse == mCoarseShading) {
+      return;
+    }
+    mCoarseShading = coarse;
+    mList->RSSetShadingRateImage(coarse ? mRateImage.resource.Get() : nullptr);
   }
 
   // ---------------------------------------------------------------------------

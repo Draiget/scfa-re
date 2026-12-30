@@ -1219,12 +1219,8 @@ namespace moho
   }
 
   /**
-   * Initializes Entity base state for derived runtime lanes, applies caller
-   * collision bucket flags, and finalizes ownership through `StandardInit`.
-   */
-  /**
-   * `Entity` does derive from `CTask`, and `CTask`'s ctor pushes onto a thread only when it is
-   * given one.
+   * Initializes the entity's base state, applies the caller's collision bucket flags, and finalizes ownership through
+   * `StandardInit`. `CTask`'s constructor pushes onto a thread only when it is given one.
    */
   Entity::Entity(
     Sim* sim,
@@ -2624,6 +2620,9 @@ namespace moho
     // here while the beat's coordinates advance, outside any prepass.
     if ((mBucketFlags & 0x300u) != 0u && !IsSimWorkerThread()) {
       ++gCollidePlacesVersion;
+      if (mSpatialGrid != nullptr) {
+        mSpatialGrid->StampAreaOf(*this); // sim_GatherAreaStamps
+      }
     }
 #endif
   }

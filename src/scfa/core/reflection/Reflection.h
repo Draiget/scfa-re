@@ -714,9 +714,6 @@ namespace scfa
   };
 
   /**
-   * Global registries (original: func_GetRTypeMap / func_GetRTypeVec).
-   */
-  /**
    * Lazily constructs and returns the global RTTI registry map.
    */
   inline TypeMap& GetRTypeMap()
@@ -3100,17 +3097,6 @@ namespace scfa
   } // namespace detail
 
   /**
-   * The per-type reference builders are this template:
-   *
-   * A reference to `*value` as the object it really is. For a polymorphic
-   * `T` whose dynamic type is not `T` itself, the dynamic type is looked up
-   * (`detail::RecentRegisteredTypes`), asserted to derive from `T` (`"isDer"`,
-   * reflection.h line 458) and the pointer moved back to the start of the
-   * whole object; otherwise the reference is `{value, RTypeOf<T>()}` -- for a
-   * pointer `T` that is the pointee's `RPointerType`, the reference to a
-   * pointer slot.
-   */
-  /**
    * Added in our engine implementation: fills a caller's type slot from the first lookup and returns it.
    */
   template <class T>
@@ -3438,6 +3424,12 @@ namespace scfa
     typeInfo->AddBase(baseField);
   }
 
+  /**
+   * A reference to `*value` as the object it really is. For a polymorphic `T` whose dynamic type is another, that type
+   * is looked up (`detail::RecentRegisteredTypes`), asserted to derive from `T`, and the pointer moved back to the
+   * start of the whole object. Otherwise it is `{value, RTypeOf<T>()}`, which for a pointer `T` is the reference to a
+   * pointer slot.
+   */
   template <class T>
   [[nodiscard]] RRef MakeRRef(
     T* const value

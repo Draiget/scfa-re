@@ -24,6 +24,7 @@
 #include "moho/terrain/water/RiverFlowBind.h"
 #include "moho/terrain/water/WaterBanksBind.h"
 #include "moho/terrain/water/WaterBodySurfaces.h"
+#include "moho/terrain/water/WaterInView.h"
 #include "moho/terrain/water/WaterQuality.h"
 #include "moho/terrain/water/WaterShaderVars.h"
 #include "moho/terrain/water/WaterSimulation.h"
@@ -61,6 +62,7 @@ namespace moho
     // The projected grid of the wave simulation (WaterSimulation.h): vertices that only carry their screen position (u,
     // v), 255 x 255 of them, the most the 16-bit indices reach (65,025 of 65,536).
     constexpr int kGridSide = 255;
+    static_assert(kGridSide - 1 == water::kSurfaceGridCells);
     CD3DVertexSheet* gGridVertexSheet = nullptr;
     CD3DIndexSheet* gGridIndexSheet = nullptr;
 

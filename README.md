@@ -133,15 +133,15 @@ The game starts into its own launcher. It signs in to FAF, lists FAF's games nex
 
 #### Sizing the menus and the game interface
 
-In the launcher's **Options**, **Menu Settings** holds the two pre-game sizes and **Interface** the in-game UI scale (FAF's classic options dialog keeps all three under **Interface**). To make player names and chat easier to read, increase **Pre-game text size** and click **Apply**. Choose **Match menu scale** to make text follow the size of the controls again.
+In the launcher's **Options**, **Menu Settings** holds the two pre-game sizes and **Interface** the size in matches, **Interface size** (FAF's classic options dialog keeps all three under **Interface**). To make player names and chat easier to read, increase **Pre-game text size** and click **Apply**. Choose **Match menu size** to make text follow the size of the controls again.
 
 | Setting | What it changes |
 |---|---|
-| **Pre-game menu scale** | The game browser, lobby and other menus. Existing profiles start with their saved UI scale. |
-| **Pre-game text size** | Text in those menus. Percentages use the original font size. To fit the rows, text is capped at 1.5 times the active menu scale. |
-| **In-game UI scale** | The HUD in matches and replays. **Match in-game UI to display scale** lets this setting follow the monitor. |
+| **Pre-game menu size** | The game browser, lobby and other menus. Existing profiles start with their saved interface size. |
+| **Pre-game text size** | Text in those menus. Percentages use the original font size. To fit the rows, text is capped at 1.5 times the active menu size. |
+| **Interface size** | The HUD in matches and replays. **Interface size follows the display** takes it from the monitor. |
 
-For example, set the menu to **125%**, text to **150%** and the in-game UI to **100%**. A 14-point label then uses 21 points in the lobby and 14 points in a match. Applying a menu size change during a background battle ends that battle and returns you to Options.
+For example, set the menu to **125%**, text to **150%** and the interface to **100%**. A 14-point label then uses 21 points in the lobby and 14 points in a match. Applying a menu size change during a background battle ends that battle and returns you to Options.
 
 ### Map editor
 
@@ -334,10 +334,10 @@ CMake and clang-cl build the game for x64 and x86. The C/C++ runtime is linked s
 
 - **[LLVM](https://github.com/llvm/llvm-project/releases)** in `C:\Program Files\LLVM`, or set `LLVM_ROOT`. The releases are built with `WINDOWS llvm` of [`cmake/settings/tools.cmake`](cmake/settings/tools.cmake).
 - **Visual Studio** with the C++ workload; Visual Studio Build Tools work too. The build uses its MSVC headers and static libraries and the Windows SDK, not the IDE. A Visual Studio whose own toolset is a newer one also needs the toolset of the releases (below).
-- **CMake and Ninja**, from their `RELEASE` in [`tools.cmake`](cmake/settings/tools.cmake) on, on `PATH` or from Visual Studio's "C++ CMake tools for Windows" component.
+- **CMake and Ninja**, on `PATH` or from Visual Studio's "C++ CMake tools for Windows" component. `build.ps1` and `scfa` [fetch the right ones](docs/development/TOOLCHAINS.md#an-older-tool-is-replaced-by-itself), LLVM too, when yours are older than [`tools.cmake`](cmake/settings/tools.cmake) says; a build with plain `cmake` needs those.
 - **Git**.
 
-CI and the releases build with the MSVC toolset of the row `WINDOWS msvc` of [`cmake/settings/tools.cmake`](cmake/settings/tools.cmake). A newer Visual Studio installs it as one of the components "MSVC ... C++ x64/x86 build tools"; its own default toolset is not the one the releases are built with. The build takes the toolset of the developer prompt it runs in, else the default toolset of the newest Visual Studio installed. So with a newer one, build from a prompt set up for that toolset (`"<Visual Studio>\VC\Auxiliary\Build\vcvars64.bat" -vcvars_ver=<release>`), or configure with `-DSCFA_MSVC_TOOLS_DIR=<Visual Studio>\VC\Tools\MSVC\<release>.<build>`. A build folder keeps the toolset it was first configured with; `.\build.ps1 -Rebuild` configures it again.
+CI and the releases build with the MSVC toolset of the row `WINDOWS msvc` of [`cmake/settings/tools.cmake`](cmake/settings/tools.cmake). A newer Visual Studio installs it as one of the components "MSVC ... C++ x64/x86 build tools"; its own default toolset is not the one the releases are built with. The build takes the toolset of the developer prompt it runs in, else the default toolset of the newest Visual Studio installed. So with a newer one, build from a prompt set up for that toolset (`"<Visual Studio>\VC\Auxiliary\Build\vcvars64.bat" -vcvars_ver=<release>`), or configure with `-DSCFA_MSVC_TOOLS_DIR=<Visual Studio>\VC\Tools\MSVC\<release>.<build>`. A build folder keeps the toolset it was first configured with. `.\build.ps1 -Rebuild` configures it again, and so does `.\build.ps1` by itself once the CMake, Ninja or LLVM that the folder was set up with is gone or replaced; both choose the toolset anew, so give `-DSCFA_MSVC_TOOLS_DIR` again after them.
 
 #### Building
 

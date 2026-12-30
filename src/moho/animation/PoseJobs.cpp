@@ -75,6 +75,20 @@ namespace moho
     "64-bit, with sim_ParallelPose: units with an 11-bone pose are queued too (same poses).",
     &sim_ParallelPoseBinaryLane
   );
+
+  bool sim_PoseQueueKept = true;
+  TConVar<bool> gTConVar_sim_PoseQueueKept(
+    "sim_PoseQueueKept",
+    "64-bit, with sim_ParallelPoseQuietAim: that every manipulator of a unit can run in a pose job, now and until "
+    "something wakes the actor, is kept instead of asked of each one at every step (same poses).",
+    &sim_PoseQueueKept
+  );
+  bool sim_PoseQueueKeptCheck = false;
+  TConVar<bool> gTConVar_sim_PoseQueueKeptCheck(
+    "sim_PoseQueueKeptCheck",
+    "With sim_PoseQueueKept: ask the manipulators as well and log POSEKEPT mismatch lines when an answer differs.",
+    &sim_PoseQueueKeptCheck
+  );
 #endif
 
   bool sim_ParallelPoseBuilderArm = true;
@@ -244,6 +258,20 @@ namespace moho
     moho::math::Vector3f sBuilderAim{};
     std::uint32_t sAimCount = 0;
     SPoseJobAim sAims[kPoseJobMaxAims]{};
+    std::uint8_t sKept = 0u;  // sim_PoseQueueKept: what the walk found so far; 0: nothing to keep
+    bool sAimsAtRest = false; // answered from what was kept, so sAims is empty
+
+    /// sim_PoseQueueKept: one more manipulator of the walk, with its bit; once one's answer may change, nothing is
+    /// kept.
+    void KeepAnswer(
+      const std::uint8_t bit,
+      const bool staysSo
+    ) noexcept
+    {
+      if (sKept != 0u) {
+        sKept = staysSo ? static_cast<std::uint8_t>(sKept | bit) : std::uint8_t{0};
+      }
+    }
 
     /** A manipulator no thread waits on, of an own-pose type or quiet this tick. */
     [[nodiscard]] bool IsQueueable(
@@ -256,6 +284,7 @@ namespace moho
       const std::type_info* const type = &typeid(manipulator);
       if (type == &typeid(CStorageManipulator)) {
         sSawStorage = true;
+        KeepAnswer(CAniActor::kPoseQueueStorage, true);
         return true;
       }
       if (!sim_ParallelPoseQuietAim) {
@@ -271,6 +300,9 @@ namespace moho
           return false;
         }
         ++sAimCount;
+        KeepAnswer(
+          CAniActor::kPoseQueueAim, sKept != 0u && !aim.mTargetSet && aim.mManipulator->IsPoseJobAtRest(*sQueueUnit)
+        );
         return true;
       }
       if (type == &typeid(CBuilderArmManipulator)) {
@@ -278,13 +310,50 @@ namespace moho
         if (sim_ParallelPoseBuilderArm && sQueueUnit->AiBuilder != nullptr && !sQueueUnit->IsDead()) {
           sBuilderAim = sQueueUnit->AiBuilder->BuilderGetAimTarget();
           if (!(sBuilderAim == moho::math::Vector3f::ZERO)) {
+            sKept = 0u;
             return arm.IsPoseJobSilent(*sQueueUnit);
           }
         }
+        KeepAnswer(CAniActor::kPoseQueueArm, sKept != 0u && arm.IsPoseJobAtRest(*sQueueUnit));
         return arm.IsPoseJobQuiet(*sQueueUnit);
       }
       return IsOwnPoseManipulator(manipulator);
     }
+
+#if SCFA_ARCH_64BIT
+    /// sim_PoseQueueKeptCheck: the walk again, which must say yes, with no aim target and no storage missed.
+    void CheckKept(
+      const CAniActor& actor,
+      const std::uint8_t kept
+    )
+    {
+      const bool queueable = actor.AllEnabledManipulators(&IsQueueable);
+      bool targets = false;
+      for (std::uint32_t i = 0; i < sAimCount; ++i) {
+        targets = targets || sAims[i].mTargetSet;
+      }
+      static std::uint64_t sChecked = 0u;
+      static std::uint64_t sMismatched = 0u;
+      const bool mismatch = !queueable || targets || (sSawStorage && (kept & CAniActor::kPoseQueueStorage) == 0u);
+      sMismatched += mismatch ? 1u : 0u;
+      if (++sChecked % (1u << 18u) == 0u) {
+        scfa::Logf(
+          "sim_PoseQueueKept: %llu answers checked, %llu mismatched",
+          static_cast<unsigned long long>(sChecked),
+          static_cast<unsigned long long>(sMismatched)
+        );
+      }
+      if (mismatch && sMismatched <= 30u) {
+        scfa::Warnf(
+          "POSEKEPT mismatch: unit 0x%08x kept %u, queueable %d, targets %d",
+          static_cast<unsigned>(sQueueUnit->GetEntityId()),
+          static_cast<unsigned>(kept),
+          queueable ? 1 : 0,
+          targets ? 1 : 0
+        );
+      }
+    }
+#endif
 
     [[nodiscard]] bool CanQueue(
       const Unit& unit
@@ -307,7 +376,33 @@ namespace moho
       }
 #endif
       sAimCount = 0;
+      sAimsAtRest = false;
+#if SCFA_ARCH_64BIT
+      // Added in our engine implementation (sim_PoseQueueKept): the answer of an earlier walk. Whatever could change it
+      // wakes the actor, but for the builder's target.
+      CAniActor& actor = *unit.AniActor;
+      const std::uint8_t kept = (sim_PoseQueueKept && sim_ParallelPoseQuietAim) ? actor.mPoseQueueKept : 0u;
+      if (kept != 0u) {
+        const bool armMoves = (kept & CAniActor::kPoseQueueArm) != 0u && unit.AiBuilder != nullptr &&
+          !(unit.AiBuilder->BuilderGetAimTarget() == moho::math::Vector3f::ZERO);
+        if (!armMoves) {
+          if (sim_PoseQueueKeptCheck) {
+            CheckKept(actor, kept);
+            sAimCount = 0;
+            sBuilderAim = moho::math::Vector3f::ZERO;
+          }
+          sSawStorage = (kept & CAniActor::kPoseQueueStorage) != 0u;
+          sAimsAtRest = true;
+          return true;
+        }
+      }
+      sKept = CAniActor::kPoseQueueYes;
+      const bool queueable = actor.AllEnabledManipulators(&IsQueueable);
+      actor.mPoseQueueKept = queueable ? sKept : std::uint8_t{0};
+      return queueable;
+#else
       return unit.AniActor->AllEnabledManipulators(&IsQueueable);
+#endif
     }
 
 #if SCFA_ARCH_64BIT
@@ -363,6 +458,7 @@ namespace moho
       inputs.mStunned = unit.mUnitVarDat.mStunTicks != 0;
       inputs.mBuilderAim = sBuilderAim;
       inputs.mAimCount = sAimCount;
+      inputs.mAimsAtRest = sAimsAtRest;
       for (std::uint32_t i = 0; i < sAimCount; ++i) {
         inputs.mAims[i] = sAims[i];
       }
@@ -397,6 +493,10 @@ namespace moho
     const SPoseJobInputs* const inputs = tJobInputs;
     if (inputs == nullptr) {
       return nullptr;
+    }
+    if (inputs->mAimsAtRest) {
+      static constexpr SPoseJobAim kAtRest{};
+      return &kAtRest;
     }
     for (std::uint32_t i = 0; i < inputs->mAimCount; ++i) {
       if (inputs->mAims[i].mManipulator == aim) {

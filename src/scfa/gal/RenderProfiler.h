@@ -21,6 +21,7 @@
 
 #include "scfa/gal/DrawStatistics.h"
 #include "scfa/gal/FrameCounters.h"
+#include "scfa/gal/PassTimes.h"
 
 namespace scfa::gal
 {
@@ -128,6 +129,7 @@ namespace scfa::gal
       double gpuMilliseconds = 0.0;
       double maxGpuMilliseconds = 0.0; // the slowest single sample of the interval
       std::uint32_t gpuSamples = 0U;
+      PassTimes gpuFrameTimes; // the interval's frames, for the middle one
       // Draw calls and upload bytes submitted inside the region (outermost call only).
       std::uint32_t drawsAtStart = 0U;
       std::uint64_t uploadAtStart = 0U;
@@ -156,6 +158,7 @@ namespace scfa::gal
     std::uint32_t mFrames = 0U;
     double mGpuFrameMilliseconds = 0.0;
     std::uint32_t mGpuFrames = 0U;
+    std::uint32_t mGpuFramesSeen = 0U; // never starts over: tells the frame a pass was timed in
     std::uint64_t mUploadBytes = 0U;
     std::uint64_t mStateChanges = 0U;
     std::uint64_t mDrawCalls = 0U;

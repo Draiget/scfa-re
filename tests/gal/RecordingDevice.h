@@ -165,7 +165,8 @@ namespace scfa::gal::recording
     std::int32_t baseVertex = 0;
     std::shared_ptr<IndexBuffer> indices;
     Stream streams[2];
-    std::vector<std::uint8_t> contents[2]; // the streams' buffers as they were at the draw
+    std::vector<std::uint8_t> contents[2];             // the streams' buffers as they were at the draw
+    std::vector<std::shared_ptr<Texture>> textureList; // SetEffectTextureList's
 
     [[nodiscard]] const std::uint8_t* At(
       const std::size_t stream,
@@ -195,6 +196,8 @@ namespace scfa::gal::recording
     std::function<bool(std::uint32_t)> allowVertexBuffer;             // called with the requested vertex count
     std::function<void(std::uint32_t)> beforeVertexFormat;            // called with the format's code
     std::uint32_t verifiedPaths = 0U;
+    std::uint32_t features = 0U; // of the kGpuFeature... bits
+    bool samplesBoundDepth = false;
     std::map<std::uint32_t, std::uint32_t> strides; // bytes a vertex, of the formats with one stream that a test needs
 
     void* GetLog() override
@@ -482,6 +485,23 @@ namespace scfa::gal::recording
       return verifiedPaths;
     }
 
+    [[nodiscard]] std::uint32_t GetGpuDrivenFeatures() const override
+    {
+      return features;
+    }
+
+    [[nodiscard]] bool SamplesBoundDepth() const noexcept override
+    {
+      return samplesBoundDepth;
+    }
+    void SetEffectTextureList(
+      const std::shared_ptr<Texture>* const textures,
+      const std::uint32_t count
+    ) override
+    {
+      mBound.textureList.assign(textures, textures + count);
+    }
+
     /** Off when `onDraw` takes what it needs itself: the buffers of a large scene are not copied per draw then. */
     bool keepContents = true;
     std::function<void(const IndexedDraw&)> onDraw;
@@ -555,7 +575,126 @@ namespace scfa::gal::recording
     RecordingDevice& mDevice;
   };
 
-  /** An effect that has a technique of every name, and no variables. */
+  /** A variable that keeps the last vectors it was given. What no test needed yet throws. */
+  class RecordedVectors final : public EffectVariable
+  {
+  public:
+    std::vector<float> values;
+
+    fa::string* GetName() override
+    {
+      return &mName;
+    }
+    void SetCubeRenderTarget(
+      std::shared_ptr<CubeRenderTarget>
+    ) override
+    {
+      RecordingDevice::NotRecorded();
+    }
+    void SetRenderTarget(
+      std::shared_ptr<RenderTarget>
+    ) override
+    {
+      RecordingDevice::NotRecorded();
+    }
+    void SetTexture(
+      std::shared_ptr<Texture>
+    ) override
+    {
+      RecordingDevice::NotRecorded();
+    }
+    void SetMatrix4x4(
+      const Matrix*
+    ) override
+    {
+      RecordingDevice::NotRecorded();
+    }
+    void SetFloatArray(
+      std::uint32_t,
+      const float*
+    ) override
+    {
+      RecordingDevice::NotRecorded();
+    }
+    void SetVector(
+      const float* const vector4
+    ) override
+    {
+      values.assign(vector4, vector4 + 4);
+    }
+    void SetValue(
+      const void*,
+      std::uint32_t
+    ) override
+    {
+      RecordingDevice::NotRecorded();
+    }
+    void SetFloat(
+      float
+    ) override
+    {
+      RecordingDevice::NotRecorded();
+    }
+    void SetInt(
+      int
+    ) override
+    {
+      RecordingDevice::NotRecorded();
+    }
+    void SetBool(
+      bool
+    ) override
+    {
+      RecordingDevice::NotRecorded();
+    }
+    void SetMatrixArray(
+      std::uint32_t,
+      const Matrix*
+    ) override
+    {
+      RecordingDevice::NotRecorded();
+    }
+    void SetVectorArray(
+      const std::uint32_t count,
+      const float* const vectors4
+    ) override
+    {
+      values.assign(vectors4, vectors4 + 4U * std::size_t{count});
+    }
+    bool GetAnnotationBool(
+      bool*,
+      const fa::string&
+    ) override
+    {
+      return false;
+    }
+    bool GetAnnotationInt(
+      int*,
+      const fa::string&
+    ) override
+    {
+      return false;
+    }
+    bool GetAnnotationFloat(
+      float*,
+      const fa::string&
+    ) override
+    {
+      return false;
+    }
+    bool GetAnnotationString(
+      fa::string*,
+      const fa::string&
+    ) override
+    {
+      return false;
+    }
+
+  private:
+    fa::string mName;
+  };
+
+  /** An effect that has a technique of every name, and the variables a test gives it. */
   class RecordedEffect final : public Effect
   {
   public:
@@ -564,6 +703,9 @@ namespace scfa::gal::recording
     )
       : mDevice(device)
     {}
+
+    std::map<std::string, std::shared_ptr<EffectVariable>> variables;
+    TechniqueState state = TechniqueState::Missing; // of every technique
 
     EffectContext* GetContext() override
     {
@@ -574,10 +716,17 @@ namespace scfa::gal::recording
     ) override
     {}
     std::shared_ptr<EffectVariable> GetVariable(
+      const char* const name
+    ) override
+    {
+      const auto known = variables.find(name);
+      return known != variables.end() ? known->second : nullptr;
+    }
+    [[nodiscard]] TechniqueState CheckTechnique(
       const char*
     ) override
     {
-      return nullptr;
+      return state;
     }
     std::shared_ptr<EffectTechnique> GetTechnique(
       const char* const name

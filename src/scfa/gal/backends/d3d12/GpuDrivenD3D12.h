@@ -77,9 +77,10 @@ namespace scfa::gal
     std::vector<std::uint8_t> mPixelCode;
     std::vector<std::uint8_t> mComputeCode;
     Microsoft::WRL::ComPtr<ID3D12PipelineState> mCompute;
-    /** Draw pipelines by (render-target format, depth format). */
-    /// By render-target format, depth format and - for inheritDepthStencil programs - the
-    /// engine's depth-stencil state at the draw (DepthStencilDesc::PackedKey, else 0).
+    /**
+     * Draw pipelines by render-target format, depth format and - for inheritDepthStencil programs - the engine's
+     * depth-stencil state at the draw (DepthStencilDesc::PackedKey, else 0).
+     */
     std::map<std::tuple<DXGI_FORMAT, DXGI_FORMAT, std::uint64_t>, Microsoft::WRL::ComPtr<ID3D12PipelineState>>
       mPipelines;
   };

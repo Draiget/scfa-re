@@ -172,15 +172,14 @@ inline moho::Sim* lua_getglobaluserdata_typed(
 // Preserve typed SDK call sites while matching LuaPlus API signature.
 #define lua_getglobaluserdata lua_getglobaluserdata_typed
 
+#ifdef __cplusplus
+extern "C" {
+#endif
 /**
- * This fork contains no lua_pcall, no luaD_pcall and no luaD_rawrunprotected -
- * the setjmp machinery was removed and this overload took over the job. It
- * wraps luaD_call in a C++ try with two handlers: the one returns the caught
- * lua::lua_Error's `code`, and the one returns 1 for anything
- * else.
- *
- * Those name it directly.
+ * This Lua has no lua_pcall, no luaD_pcall and no luaD_rawrunprotected: this call has their job. It wraps luaD_call in
+ * a C++ try and returns the `code` of a lua::lua_Error, and 1 for anything else that is thrown.
  */
+int LuaCallProtected(lua_State* L, int nargs, int nresults);
 /**
  * The other half of the pair, and the one the LuaPlus surface exports: a bare
  * luaD_call with no handler at all, so an error keeps unwinding to whatever
@@ -190,10 +189,6 @@ inline moho::Sim* lua_getglobaluserdata_typed(
  * ("run again now") and spun the sim forever on the first error in a script
  * task's TaskTick.
  */
-#ifdef __cplusplus
-extern "C" {
-#endif
-int LuaCallProtected(lua_State* L, int nargs, int nresults);
 void LuaCallUnprotected(lua_State* L, int nargs, int nresults);
 #ifdef __cplusplus
 }

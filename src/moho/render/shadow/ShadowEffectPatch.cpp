@@ -278,6 +278,73 @@ float ShadowFilterLookup(float4 coords)
       }
       return s.substr(a, b - a);
     }
+    // Added in our engine implementation (ren_GroundSunOnce). The decals, splats and the snow drawn over the ground
+    // each worked the ground's sun term out again, per pixel and per layer: up to 24 reads of the shadow map each
+    // time, for a value that depends on the ground point alone. A pass of the ground's own triangles stores it once in
+    // the alpha of the picture of the ground's normals (which nothing read), and while ScfaGroundSun.x is set a lookup
+    // takes it from there: the shadow coordinates give the point, the point its pixel.
+    constexpr const char* kGroundSunParameters = R"HLSL(
+// ren_GroundSunOnce: x above 0.5 while the alpha of the ground's normals holds this frame's sun term of the ground.
+float4 ScfaGroundSun;
+// Takes the shadow coordinates a terrain vertex shader makes back to the point of the ground they were made of.
+float4x4 ScfaGroundSunMatrix;
+
+)HLSL";
+
+    constexpr const char* kGroundSunRead = R"HLSL(    if (ScfaGroundSun.x > 0.5)
+    {
+        // the pixel of this ground point, found as SampleScreen finds one for a vertex shader's position; read without
+        // gradients, as a caller may stand in a branch that only some pixels of a block take
+        float4 at = calculateHomogenousCoordinate(float4(mul(coords, ScfaGroundSunMatrix).xyz, 1.0));
+        at.xy *= ViewportScale;
+        at.xy += (ViewportOffset * at.w);
+        sun = tex2Dlod( NormalSampler, float4(at.xy / at.w, 0.0, 0.0) ).a;
+    }
+    else
+)HLSL";
+
+    // The lights patch multiplies every `ShadowLookup(X.mShadow)` by the light field's sun term, per reader; the
+    // stored term is the lookup alone, so the coordinates go through a local.
+    constexpr const char* kGroundSunPass = R"HLSL(
+
+// ren_GroundSunOnce: the sun term of the ground alone, into the alpha of the picture of its normals.
+float4 ScfaGroundSunPS(VS_OUTPUT inV) : COLOR
+{
+    float4 coords = inV.mShadow;
+    return float4(0.0, 0.0, 0.0, ShadowLookup(coords));
+}
+
+technique TScfaGroundSun
+{
+    pass P0
+    {
+        AlphaState( AlphaBlend_Disable_Write_A )
+        DepthState( Depth_Enable_LessEqual_Write_None )
+        AlphaTestEnable = false;
+        VertexShader = compile vs_3_0 TerrainVS(true);
+        PixelShader = compile ps_3_0 ScfaGroundSunPS();
+    }
+}
+)HLSL";
+
+    // Whether the stored sun term can be found again from shadow coordinates in this text: every vertex shader makes
+    // them the one way the engine's matrix undoes, and the helpers the read uses are the shipped ones.
+    bool GroundSunFits(
+      const string& s,
+      const string& anchor
+    )
+    {
+      const size_t coordinates = CountOccurrences(s, "ShadowMatrix);");
+      const size_t at = s.find(anchor);
+      const size_t position = s.find("float4 calculateHomogenousCoordinate(float4 inPos)");
+      const size_t screen = s.find("    inTex.xy *=  ViewportScale;\n    inTex.xy += (ViewportOffset * inTex.w);\n");
+      return coordinates >= 5 && CountOccurrences(s, ".w ) * 0.5;") == 2 * coordinates &&
+        CountOccurrences(s, ".z -= 0.01f;") == coordinates && position != npos && position < at && screen != npos &&
+        screen < at && s.find("sampler NormalSampler = sampler_state") < at &&
+        s.find("VS_OUTPUT TerrainVS( position_t p : POSITION0, uniform bool shadowed)") != npos &&
+        s.find("AlphaBlend_Disable_Write_A") != npos && s.find("Depth_Enable_LessEqual_Write_None") != npos &&
+        s.find("TScfaGroundSun") == npos;
+    }
   } // namespace
 
   bool HandlesEffect(
@@ -443,12 +510,15 @@ float ShadowFilterLookup(float4 coords)
       "ShadowSampler",
       tileAware
     );
+    // Added in our engine implementation (ren_GroundSunOnce): see kGroundSunRead.
+    const bool groundSun = tileAware && GroundSunFits(s, anchor);
+    result.groundSun = groundSun;
     code += R"HLSL(
 // The sun term at a shadow coordinate (xy = uv, z = depth from the light): the filtered lookup, or the shipped one (the blurred G channel).
 float ShadowLookup(float4 coords)
 {
     float sun;
-    if (@COND@)
+@STORED@    if (@COND@)
     {
         // Both terrain vertex shaders move the shadow depth 0.01 towards the light ("put epsilon in vs": mShadow.z -= 0.01f), which the shipped
         // lookup never read (it takes the blurred G channel). The filtered lookup compares depths, so with it a ground point had to be 0.01
@@ -471,6 +541,11 @@ float ShadowLookup(float4 coords)
 
 )HLSL";
     code = Replace(code, "@COND@", "ShadowFilter.x > 0.5 && ShadowsEnabled == 1");
+    code = Replace(code, "@STORED@", groundSun ? kGroundSunRead : "");
+    if (groundSun) {
+      code.insert(code.find("// The sun term at a shadow coordinate"), kGroundSunParameters);
+      s += kGroundSunPass;
+    }
     s.insert(s.find(anchor), code);
 
     source = std::move(s);

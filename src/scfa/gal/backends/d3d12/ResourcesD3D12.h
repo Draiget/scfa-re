@@ -146,6 +146,7 @@ namespace scfa::gal
       const DepthStencilTargetContext& context,
       d3d12::TrackedResource resource,
       D3D12_CPU_DESCRIPTOR_HANDLE depthView,
+      D3D12_CPU_DESCRIPTOR_HANDLE readOnlyView,
       D3D12_CPU_DESCRIPTOR_HANDLE shaderView,
       DXGI_FORMAT depthFormat
     );
@@ -161,6 +162,11 @@ namespace scfa::gal
     {
       return mDepthView;
     }
+    /** For draws that test against it alone, while shaders may read it; none (0) where they never do. */
+    [[nodiscard]] D3D12_CPU_DESCRIPTOR_HANDLE ReadOnlyView() const noexcept
+    {
+      return mReadOnlyView;
+    }
     [[nodiscard]] D3D12_CPU_DESCRIPTOR_HANDLE ShaderView() const noexcept
     {
       return mShaderView;
@@ -174,6 +180,7 @@ namespace scfa::gal
     DepthStencilTargetContext mContext;
     d3d12::TrackedResource mResource;
     D3D12_CPU_DESCRIPTOR_HANDLE mDepthView{};
+    D3D12_CPU_DESCRIPTOR_HANDLE mReadOnlyView{};
     D3D12_CPU_DESCRIPTOR_HANDLE mShaderView{};
     DXGI_FORMAT mDepthFormat = DXGI_FORMAT_UNKNOWN;
   };

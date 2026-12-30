@@ -27,6 +27,7 @@
 #include "moho/render/BoundDepthSupport.h"
 #include "moho/render/ID3DRenderTarget.h"
 #include "moho/render/Shadow.h"
+#include "moho/render/shadow/GroundSunOnce.h"
 #include "moho/render/SkyDome.h"
 #include "moho/render/WeatherShader.h"
 #include "moho/render/WeatherSnowTone.h"
@@ -722,8 +723,26 @@ namespace moho
     dispatch.bindings.readBoundDepth = true;
     dispatch.groupsX = across;
     dispatch.groupsY = down;
+    const scfa::gal::RenderProfileScope profile("WeatherSurfaceMarks"); // render profile: what there is to draw
     mDevice->DispatchGpuProgram(dispatch);
     return true;
+  }
+
+  Weather::SnowedGround Weather::GroundUnderSnow(
+    const scfa::gal::Device& device
+  ) const
+  {
+    SnowedGround under{};
+    // Below this much snow there are gaps on level ground.
+    if (!mGroundSnowed || mDevice != &device || mHeights == nullptr || mClock.Snow() < 0.95f) {
+      return under;
+    }
+    IWldTerrainRes* const terrain = REN_GetTerrainRes();
+    under.heights = mHeights.get();
+    under.width = mFieldWidth;
+    under.height = mFieldHeight;
+    under.from = terrain != nullptr && terrain->IsWaterEnabled() ? terrain->GetWaterElevation() + 1.3f : -1.0e9f;
+    return under;
   }
 
   void Weather::RenderGroundSnow(
@@ -732,6 +751,7 @@ namespace moho
   )
   {
     mGroundSnowDrawn = false;
+    mGroundSnowed = false;
     if (!mSupported || mClock.Snow() <= 0.0f || !gSnowGroundBuilt) {
       return;
     }
@@ -759,10 +779,15 @@ namespace moho
       vars.snowTint.mEffectVariable->SetFloatArray(4U, tint);
     }
     const bool quads = gSnowQuadsBuilt && ren_WeatherSnowQuads > 0;
+    // Added in our engine implementation (ren_GroundSunSnow): the snow lies on the ground's own pixels and is lit by
+    // the ground's sun term, which the picture of the ground's normals still holds unless it was drawn again.
+    groundsun::ReuseForSnow(true);
     terrainMesh.CondDrawTerrainTechnique(
       {fa::string(quads ? "TWeatherSnowLean" : "TWeatherSnow"), camera.projection, camera.view}
     );
+    groundsun::Reuse(false);
     mGroundSnowDrawn = true;
+    mGroundSnowed = true;
   }
 
   void Weather::RenderSurface(
@@ -906,7 +931,10 @@ namespace moho
     dispatch.bindings.readBoundDepth = true;
     dispatch.groupsX = (static_cast<std::uint32_t>(width) + 7U) / 8U;
     dispatch.groupsY = (static_cast<std::uint32_t>(height) + 7U) / 8U;
-    mDevice->DispatchGpuProgram(dispatch);
+    {
+      const scfa::gal::RenderProfileScope profileLook("WeatherSurfaceLook"); // render profile: the layers of each pixel
+      mDevice->DispatchGpuProgram(dispatch);
+    }
 
     scfa::gal::GpuDrawCall draw{};
     draw.program = mComposite.get();
@@ -921,6 +949,7 @@ namespace moho
       draw.bindings.readBuffers[3] = mMarks.get();
       draw.vertexCountPerInstance = 6U * TilesAcross(width) * TilesAcross(height);
     }
+    const scfa::gal::RenderProfileScope profileDraw("WeatherSurfaceDraw"); // render profile: them over the frame
     mDevice->DrawGpuProgram(draw);
   }
 

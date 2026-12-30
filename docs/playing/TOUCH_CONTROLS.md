@@ -100,7 +100,7 @@ Select one or more units. The card on the right shows their count and type. Star
 
 Tap the card to open the wheel. With a mouse, use **Ctrl + middle click** on the map. Double-tap or right-click the card to bring an off-screen selection back into view. Tap an order or drag from the center to a sector and release. Release in the center to cancel. The page key below the wheel appears when the selection has more than eight orders. A change of selection closes the wheel.
 
-The wheel reads the current orders from FAF's command panel, including toggles and orders added by mods. It hides that panel while keeping construction tabs and production queues available. **Info** opens unit details on request. The framed chevrons beside Plus toggle the group icons.
+The wheel reads the current orders from FAF's command panel, including toggles and orders added by mods. It hides that panel while keeping construction tabs and production queues available. **Info** opens unit details on request.
 
 With only factories selected, the wheel also offers **Pause** or **Resume** and **Repeat** when the production panel enables them. Repeat loops the build queue. A cyan line marks an active switch. The templates tab uses the repeat button to save a template, so the wheel leaves Repeat out on that tab.
 
@@ -163,6 +163,8 @@ For 5 s after a gesture that gave an order, an Undo button stands on the rail, a
 The undo uses FAF's own inputs: each of the gesture's orders is taken out of its units' queues as FAF's Shift+Ctrl right click on its waypoint takes it, and a queue the gesture replaced is given again order by order, queued. Where FAF can't give an order again or take it out, a hint says the undo went only in part. There is one level: a new gesture's undo replaces the last, and any other order ends it.
 
 ### The groups
+
+The button beside **Plus** shows three arrowheads in brackets. Cyan means group counts are visible. A grey slash means they are hidden. Tap the button to switch between the two. The groups stay together in either state, and their counts on the map keep your army colour.
 
 Supreme Commander 2's groups, as on a console (`src/moho/ui/GriffGroups.h`): the units one gesture ordered together, and the units a factory makes of one order, are a group. While the game draws strategic icons, one round icon in FAF's strategic icon art stands at the group's middle with its count, and a tap on it selects the group; a second tap (the ladder) selects it again and takes the camera to it. A unit stays in the group of the gesture that ordered it last; a group of fewer than two units shows no icon.
 

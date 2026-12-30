@@ -2,8 +2,10 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
+#include <cstdint>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <vector>
 
 #include "moho/net/CClientBase.h"
@@ -93,6 +95,16 @@ namespace scfa::remote::client
       return mReady;
     }
 
+    /**
+     * A server session: a view of the game's beat `beat` came. Beat 0 is the game before it starts, which waits until
+     * every player has loaded; a player who joins or returns later gets a later beat first, also of a game that stands.
+     */
+    void NoteView(
+      const std::uint32_t beat
+    ) noexcept
+    {
+      mGameBegan = mGameBegan || beat != 0u;
+    }
     ~CRemoteClientManager() override;
 
     /** A command message for the server (the lockstep form sends it to every client). */
@@ -186,7 +198,8 @@ namespace scfa::remote::client
     CommandHandler mOnCommand;
     moho::IClientManager* mStandIn;
     std::function<void()> mOnLoaded;
-    bool mReady = false;
+    bool mReady = false;     // this side has loaded
+    bool mGameBegan = false; // `NoteView`
     bool mHaveRoster = false;
     bool mHaveServerSimRate = false;
     int mServerSimRate = 0;
@@ -195,6 +208,9 @@ namespace scfa::remote::client
     std::uint64_t mChatToGone = 0;
     std::vector<std::unique_ptr<CRosterClient>> mRoster; // by client index; null where none
   };
+
+  /** Whether a player's game has loaded; nothing for a client of a server's roster, which doesn't say it. */
+  [[nodiscard]] std::optional<bool> KnownReady(const moho::CClientBase& client);
 
   /**
    * The roster a server sends, read from a lockstep client manager (in loopback the session's

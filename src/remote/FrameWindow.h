@@ -94,6 +94,10 @@ namespace scfa::remote
     {
       return mFrames.empty() ? nullptr : &mFrames.back();
     }
+    [[nodiscard]] const wire::SViewFrame* NewestFrame() const noexcept
+    {
+      return mFrames.empty() ? nullptr : &mFrames.back();
+    }
 
   private:
     void DropOldest();

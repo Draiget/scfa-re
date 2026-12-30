@@ -190,11 +190,19 @@ local function EnsureProfile()
     end
 end
 
+--- Whether the launcher plays its music and its movie's sound: Options > Launcher music, on unless turned off.
+local function MusicWanted()
+    return Prefs.GetOption('scfa_menu_music') ~= false
+end
+
 --- Switches to profile `index` and writes the preferences.
 local function UseProfile(index)
     SetPreference('profile.current', index)
     SavePreferences()
     LOG('LAUNCHER: profile ' .. tostring(Profiles()[index] and Profiles()[index].Name) .. ' in use')
+    if current then
+        current:SetMusic(MusicWanted()) -- each profile has its own options
+    end
 end
 
 --- After FAF's sign-in: the profile named after the login in use. One named so already: switched to. Else the profile
@@ -776,6 +784,10 @@ local function GameGrid(parent, launcher)
         end
         self.cells = {}
         self.hoverCell = nil
+        if self.entry then
+            self.entry:Destroy()
+            self.entry = nil
+        end
         local cols, cellHeight, gap = self:Geometry()
         local head = HeadRoom()
         local rows = math.max(1, math.floor((self.Height() - head + gap) / (cellHeight + gap)))
@@ -873,9 +885,41 @@ local function GameGrid(parent, launcher)
         rowScroller:SyncTo(1)
     end
 
-    function grid:SetItems(items)
+    --- `left`: the match this player fell out of (returnmatch.lua Item), first whatever the order is.
+    function grid:SetItems(items, left)
         self.items = SortedGames(items, self.sort)
+        if left then
+            local shown = { left }
+            for _, item in self.items do
+                table.insert(shown, item)
+            end
+            self.items = shown
+            if not self.leftShown then
+                self:ResetScroll()
+            end
+        end
+        self.leftShown = left and true or false
         self:Paint()
+    end
+
+    --- Under the first row when the match this player fell out of stands there, for the text of an empty list.
+    function grid:UnderEntry()
+        return self.leftShown and viewport.Top() + self.rowPitch or self.Top()
+    end
+
+    --- That match has an entry of its own in the first cell's place.
+    function grid:PaintEntry()
+        local first = self.top == 1 and self.items[1] or nil
+        local match = first and first.left
+        if match then
+            self.entry = self.entry or import('/scfa/modules/lua/ui/launcher/returnmatch.lua').Entry(content, self.cells[1],
+                launcher, self.mode, self.mapInset)
+            self.cells[1]:Bind(nil)
+            self.entry:Update(match, first.key == self.selectedKey)
+        end
+        if self.entry then
+            Theme.SetVisible(self.entry, match ~= nil)
+        end
     end
 
     function grid:SetMode(mode)
@@ -910,6 +954,7 @@ local function GameGrid(parent, launcher)
             end
             cell:Bind(item, item ~= nil and item.key == self.selectedKey, hovered, self.highlightFriends)
         end
+        self:PaintEntry()
         if self.mark then
             self.mark:Update()
         end
@@ -1275,7 +1320,8 @@ local function BuildOnlinePage(launcher, page)
     view.empty.Left:Set(function() return listArea.Left() + Margin() end)
     view.empty.Right:Set(function() return listArea.Right() - Margin() end)
     view.empty.Top:Set(function()
-        return listArea.Top() + math.floor((listArea.Bottom() - listArea.Top() - view.empty.Height()) / 2)
+        local top = view.grid:UnderEntry()
+        return top + math.floor((listArea.Bottom() - top - view.empty.Height()) / 2)
     end)
     -- While FAF's lobby connects and sends its games: dots over the message.
     view.loader = Theme.Loader(listArea)
@@ -1503,7 +1549,9 @@ local function RefreshOnline(launcher)
     local all = {}
     for _, game in listed do
         game.source = 'faf'
-        table.insert(all, game)
+        if game.uid ~= launcher.leftKey then
+            table.insert(all, game)
+        end
     end
     if rawget(_G, 'FafOnline_ServerGames') then
         -- A lobby names its server; the status says which region that one is in.
@@ -1515,7 +1563,7 @@ local function RefreshOnline(launcher)
         end
         for _, lobby in FafOnline_ServerGames() do
             local item = ServerGameItem(lobby)
-            if item then
+            if item and lobby.key ~= launcher.leftKey then
                 item.region = item.region or regions[item.host]
                 table.insert(all, item)
             end
@@ -1550,7 +1598,8 @@ local function RefreshOnline(launcher)
     table.sort(items, SortGames)
     launcher:SetOpenGames(open)
     view.grid:SetMapIcons(filters.showMapIcons)
-    view.grid:SetItems(items)
+    local left = launcher.leftMatch and import('/scfa/modules/lua/ui/launcher/returnmatch.lua').Item(launcher.leftMatch) or nil
+    view.grid:SetItems(items, left)
     view.hover:Follow(items)
     if view.filterBox then
         view.filterBox:Paint()
@@ -1575,6 +1624,9 @@ local function RefreshOnline(launcher)
         if item.key == view.grid.selectedKey then
             selected = item
         end
+    end
+    if left and left.key == view.grid.selectedKey then
+        selected = left
     end
     view.selected = selected
     local wide = view.wide()
@@ -1644,6 +1696,9 @@ local function RefreshOnline(launcher)
     elseif launcher.lastError then
         footer = launcher.lastError
         footerColor = C.bad
+    elseif launcher.resume and launcher.resume.kind == 'return' then
+        footer = T('Returning to the game')
+        footerColor = C.accent
     elseif launcher.resume and launcher.resume.source == 'server' then
         footer = launcher.resume.kind == 'join' and T('Joining the game once our servers answer.') or
             T('Creating your game once our servers answer.')
@@ -1674,7 +1729,8 @@ local function RefreshOnline(launcher)
     Theme.SetColor(view.footer, footerColor)
     view:ShowFooterJoin(view.footerAction ~= nil or not wide)
     view.footerJoin:SetLabel((view.footerAction == 'cancel' and T('Cancel')) or
-        (view.footerAction == 'rejoin' and T('Rejoin')) or (view.footerAction == 'room' and T('Open')) or T('Join'))
+        (view.footerAction == 'rejoin' and T('Rejoin')) or (view.footerAction == 'room' and T('Open')) or
+        (selected and selected.left and T('Return')) or T('Join'))
     if view.footerAction then
         view.footerJoin:SetEnabled(not request.cancelling and status.match ~= 'preparing' and status.match ~= 'running')
     else
@@ -1976,10 +2032,10 @@ local function OpenHostDialog(launcher, opts)
     -- game and sends each player what their army sees. Our servers only when a control service of ours is set up.
     local canServer = rawget(_G, 'FafOnline_RequestServerGame') ~= nil and (status.serverCount or 0) > 0
     -- 'own': a server this game starts on the player's own computer, listed on our master server (docs/servers/CLIENT_SERVER.md).
-    local places = { { 'faf', T('On FAF P2P') } }
+    local places = { { 'faf', 'P2P (ICE)' } }
     -- 'steam': a FAF game whose players are linked over Steam where both have it, else directly as in 'faf'.
     if launcher:CanHostOverSteam() then
-        table.insert(places, { 'steam', T('On Steam') })
+        table.insert(places, { 'steam', 'P2P (Steam)' })
     end
     if canServer then
         table.insert(places, { 'server', T('Client-Server') })
@@ -2742,13 +2798,14 @@ function Launcher:Refresh()
     if Online() then
         self.lastStatus = FafOnline_Status()
         self:TakeFafAnswer(self.lastStatus)
+        self:FollowLeftMatch(self.lastStatus)
         if not self.hosted then
             self.roomFooter = RoomBox.Follow(self)
             self:TakePendingJoin()
         end
         self:FollowPartySearch()
         -- A search that waits for the lobby goes on from any page: the player may look at the queues meanwhile.
-        if self.resume and self.resume.kind == 'search' then
+        if self.resume and (self.resume.kind == 'search' or self.resume.kind == 'return') then
             self:Resume(self.lastStatus)
         end
     end
@@ -2784,6 +2841,58 @@ function Launcher:Refresh()
     if self.updates then
         self.updates:Poll()
     end
+end
+
+--- The match this player fell out of (returnmatch.lua), on every page: the question, the top bar and the games read it.
+function Launcher:FollowLeftMatch(status)
+    if self.hosted or self.leftFailed then
+        return
+    end
+    local ok, why = pcall(import('/scfa/modules/lua/ui/launcher/returnmatch.lua').Follow, self, status)
+    if not ok then
+        self.leftFailed = true
+        self.leftMatch = false
+        WARN('LAUNCHER: the match to return to failed to update: ' .. tostring(why))
+    end
+end
+
+--- Back into the match this player fell out of. No update of the game's files comes first: the match goes on on the
+--- ones it began with.
+function Launcher:ReturnToMatch()
+    if Battle.Leave('ReturnToMatch', {}) then
+        return true
+    end
+    local ReturnMatch = import('/scfa/modules/lua/ui/launcher/returnmatch.lua')
+    local match = ReturnMatch.Now()
+    if not match or not ReturnMatch.CanReturn(match) then
+        self:Refresh()
+        return
+    end
+    self.lastError = false
+    self.returnHidden = false
+    -- On another featured mod's files the game goes to the match's first and on from there (Resume).
+    local loaded = FafOnline_Status().loadedMod or ''
+    local mod = match.kind == 'server' and kServerMod or match.featuredMod or ''
+    local ok, why
+    if loaded ~= '' and mod ~= '' and mod ~= loaded then
+        ok, why = self:RestartOn(mod, { kind = 'return', uid = match.key, mod = mod, source = match.kind })
+        if ok then
+            return
+        end
+    else
+        ok, why = FafOnline_ReturnToMatch()
+        if ok then
+            LOG('LAUNCHER: returning to the match ' .. match.key)
+        end
+    end
+    if not ok then
+        LOG('LAUNCHER: returning to the match ' .. match.key .. ' refused: ' .. tostring(why))
+        self.lastError = T('Could not return: %s', EngineSays(tostring(why)))
+        if self.notify then
+            self.notify:Add('game', T('Could not return to the game'), EngineSays(tostring(why)))
+        end
+    end
+    self:Refresh()
 end
 
 function Launcher:SelectGame(key)
@@ -3014,6 +3123,9 @@ function Launcher:FollowServerRequest(status)
             return { text = T('Starting the game server on this PC'), color = C.muted, active = true }
         end
         return nil
+    end
+    if self.leftKey and self.leftKey == request.lobbyKey then
+        return nil -- the match this player fell out of: returnmatch.lua asks, and its entry leads back
     end
     local over = request.state == 'ended' or request.state == 'refused' or request.state == 'cancelled' or
         request.state == 'failed'
@@ -3460,7 +3572,8 @@ function Launcher:Resume(status)
     end
     if GetSystemTimeSeconds() - self.resumeSince > 300 then
         self.resume = false
-        self.lastError = resume.source == 'server' and T('Gave up waiting for our servers to answer.') or
+        self.lastError = resume.kind == 'return' and T('Could not return to the game') or
+            resume.source == 'server' and T('Gave up waiting for our servers to answer.') or
             resume.kind == 'join' and T('Gave up waiting for the FAF lobby to join the game.') or
             resume.kind == 'search' and T('Gave up waiting for the FAF lobby to search for a match.') or
             T('Gave up waiting for the FAF lobby to create the game.')
@@ -3528,6 +3641,20 @@ function Launcher:Resume(status)
         if GetSystemTimeSeconds() - self.steamAwaited < 20 then
             return
         end
+    end
+    -- Back into the match this player fell out of: once the servers or FAF say that its seat still waits.
+    if resume.kind == 'return' then
+        local match = import('/scfa/modules/lua/ui/launcher/returnmatch.lua').Now()
+        if match and match.stage == 'checking' then
+            return
+        end
+        self.resume = false
+        self.resumed = 'return'
+        resumedThisStart = self.resumed
+        if match and match.stage == 'waiting' then
+            self:ReturnToMatch()
+        end
+        return
     end
     if resume.source == 'server' then
         if not ServersAnswered(resume, status) then
@@ -3720,7 +3847,9 @@ end
 --- `asObserver` (issue #753): into the lobby's observers (JoinGame).
 function Launcher:JoinSelected(asObserver)
     local view = self.online
-    if view and view.selected then
+    if view and view.selected and view.selected.left then
+        self:ReturnToMatch()
+    elseif view and view.selected then
         self:JoinGame(view.selected, asObserver)
     end
 end
@@ -3742,19 +3871,130 @@ function FindListedGame(uid, server)
     end
 end
 
+-- How long the game of an invite accepted in Steam may take to come into the list (a game just started reads it first).
+local kInviteListSeconds = 15
+-- The same for a server's game or room while our servers are still being reached.
+local kInviteServerSeconds = 50
+-- One older than this is dropped: a game was played meanwhile, say.
+local kInviteKeptSeconds = 60
+
+--- Whether one of our servers, or the room server, hasn't answered yet since the game started.
+local function ReachingServers()
+    local status = FafOnline_Status()
+    for _, service in status.serviceList or {} do
+        if service.state == 'connecting' then
+            return true
+        end
+    end
+    return status.rooms == 'connecting'
+end
+
+--- The invite the player accepted in Steam last ({uid, server, password}) and its game, once that is in the list or was
+--- waited for long enough (then without a game). Kept in the front end's data until then, as the launcher may be built
+--- again meanwhile. For the launcher and for a lobby's screen.
+function NextSteamJoin()
+    local take = rawget(_G, 'FafOnline_TakeSteamJoin')
+    if not take then
+        return nil
+    end
+    local now = GetSystemTimeSeconds()
+    local asked = take()
+    if asked then
+        asked.at = now
+        SetFrontEndData('scfaSteamJoin', asked)
+    else
+        local ok, kept = pcall(GetFrontEndData, 'scfaSteamJoin')
+        if not ok or type(kept) ~= 'table' or not kept.uid then
+            return nil
+        end
+        asked = kept
+    end
+    if asked.late then
+        SetFrontEndData('scfaSteamJoin', false)
+        return asked
+    end
+    local game = FindListedGame(asked.uid, asked.server)
+    if not game and now - asked.at < (asked.server and ReachingServers() and kInviteServerSeconds or kInviteListSeconds) then
+        return nil
+    end
+    SetFrontEndData('scfaSteamJoin', false)
+    if now - asked.at > kInviteKeptSeconds then
+        return nil
+    end
+    return asked, game
+end
+
 -- How long a switch chosen in a room waits for the room to close and the launcher to take it, in seconds.
 local kPendingJoinSeconds = 60
 
---- A confirmed switch from our room or a Discord click (#561). Recheck the game and use the
---- list's normal Join for passwords, game files and featured mods.
+-- Which invite the player was told about that waits for the sign-in, and since when it does.
+local inviteWaits = {}
+
+--- An invite accepted in Steam stays with the engine until the player is signed in to FAF: says so, once for each, after
+--- a few seconds in which the game may sign in by itself.
+function Launcher:SayInviteWaits(status)
+    local take = rawget(_G, 'FafOnline_TakeSteamJoin')
+    local asked = take and take(true)
+    if not asked or status.signIn == 'working' or status.signIn == 'signedin' and status.lobby ~= 'failed' then
+        inviteWaits.since = nil
+        return
+    end
+    local now = GetSystemTimeSeconds()
+    inviteWaits.since = inviteWaits.since or now
+    if not asked.late and inviteWaits.told ~= asked.uid and now - inviteWaits.since >= 3 and self.notify then
+        inviteWaits.told = asked.uid
+        self.notify:Add('game', T('An invite from Steam waits'), T('It is joined once you are signed in to FAF.'))
+    end
+end
+
+--- Asks before the player's room is left for the game of an invite; true when there is a room to ask about.
+function Launcher:AskToLeaveRoom(game, password)
+    local room = RoomBox.Now()
+    if not room or not room.id or room.state ~= 'open' then
+        return false
+    end
+    if game.uid == 'room/' .. room.id then
+        return true -- the one the player is in
+    end
+    local launcher = self
+    UI.Dialog(self.root, { width = 540, height = 186, children = {
+        { 'title', text = T('Leave this lobby and switch games?'), size = 16, at = { left = 24, top = 20 } },
+        { 'text', text = T('Join %s hosted by %s', game.title or '', game.host or ''), size = 13, color = C.text,
+            at = { left = 24, top = 58, right = 24 } },
+        { 'button', id = 'cancel', label = T('Cancel'), kind = 'ghost', width = 110, at = { left = 24, bottom = 20 },
+            onClick = function(dialog) dialog:Close() end },
+        { 'button', id = 'leave', label = T('Leave and join'), kind = 'danger', width = 165, at = { right = 24, bottom = 20 },
+            onClick = function(dialog)
+                dialog:Close()
+                -- The list may have changed while the question was open.
+                local now = FindListedGame(game.uid, game.source == 'server')
+                local why = not now and T('The game is no longer open.') or
+                    WhyNotJoinable(now, launcher.lastStatus or FafOnline_Status())
+                if why then
+                    Message(launcher.root, T('Could not join from %s', 'Steam'), why)
+                else
+                    FafOnline_RoomDo('leave') -- first: the room server lets a player be in one room only
+                    launcher:JoinGame(now, nil, password)
+                end
+            end },
+    } })
+    return true
+end
+
+--- A confirmed switch from our room, a Discord click (#561) or an invite accepted in Steam. Recheck the game and use
+--- the list's normal Join for passwords, game files and featured mods. An invite brings the lobby's password.
 function Launcher:TakePendingJoin()
     local status = self.lastStatus
-    if self.takingJoin or not status or status.lobby ~= 'signedin' then
+    if self.takingJoin or not status then
+        return
+    end
+    if status.lobby ~= 'signedin' then
+        self:SayInviteWaits(status)
         return
     end
     -- Kept in the front end's data until taken: a launcher built again while the room closes finds it too.
     local ok, pending = pcall(GetFrontEndData, 'scfaHostedRoomJoin')
-    local uid, server, source
+    local uid, server, source, password, late
     if ok and type(pending) == 'table' and pending.uid then
         if status.match == 'running' or status.match == 'ending' then return end
         SetFrontEndData('scfaHostedRoomJoin', false)
@@ -3767,9 +4007,18 @@ function Launcher:TakePendingJoin()
             end
             return
         end
-        uid, server, source = pending.uid, pending.server, 'lobby'
+        uid, server, source, password = pending.uid, pending.server, 'lobby', pending.password
+    elseif PendingGameList(status) then
+        return
     elseif rawget(_G, 'FafOnline_TakeDiscordJoin') then
         uid, source = FafOnline_TakeDiscordJoin(), 'Discord'
+    end
+    if not uid then
+        local asked = NextSteamJoin()
+        if asked then
+            uid, server, source, late = asked.uid, asked.server, 'Steam', asked.late
+            password = asked.password ~= '' and asked.password or nil
+        end
     end
     if not uid then
         return
@@ -3777,7 +4026,9 @@ function Launcher:TakePendingJoin()
     self.takingJoin = true
     local found = FindListedGame(uid, server)
     local why = false
-    if not found then
+    if late then
+        why = T('The invite is too old. Ask your friend for a new one.')
+    elseif not found then
         why = T('The game is no longer open.')
     else
         why = WhyNotJoinable(found, status)
@@ -3792,14 +4043,17 @@ function Launcher:TakePendingJoin()
         end
     else
         LOG('LAUNCHER: joining game ' .. uid .. ' from ' .. source)
-        self:JoinGame(found)
+        if source ~= 'Steam' or not self:AskToLeaveRoom(found, password) then
+            self:JoinGame(found, nil, password)
+        end
     end
     self.takingJoin = false
 end
 
 --- Joins a game of the list, asking for its password first; nothing for one that can't be joined now. `asObserver`
---- (issue #753): the room view moves the player to the lobby's observers once seated (joinobserve.lua).
-function Launcher:JoinGame(game, asObserver)
+--- (issue #753): the room view moves the player to the lobby's observers once seated (joinobserve.lua). `password`:
+--- known already, from an invite.
+function Launcher:JoinGame(game, asObserver, password)
     if WhyNotJoinable(game, self.lastStatus or FafOnline_Status(), asObserver) then
         return
     end
@@ -3808,10 +4062,10 @@ function Launcher:JoinGame(game, asObserver)
     elseif JoinObserve.Uid() ~= game.uid then
         JoinObserve.Clear() -- a join elsewhere; the hosted menu's own Observe joins this game again (TakePendingJoin)
     end
-    if game.password then
+    if game.password and not password then
         AskPassword(self, game)
     else
-        self:Join(game, nil)
+        self:Join(game, game.password and password or nil)
     end
 end
 
@@ -3868,7 +4122,7 @@ function Launcher:ShowHome()
             item:Paint(false)
         end
     end
-    self:StartSounds()
+    self:SetMusic(MusicWanted())
     self:SetHomeEscape()
     import('/scfa/modules/lua/ui/uiscale.lua').SetMainMenuVisible(true)
     self:Refresh()
@@ -3903,6 +4157,16 @@ function Launcher:StopSounds()
     if self.ambient then
         StopSound(self.ambient)
         self.ambient = false
+    end
+end
+
+--- Options > Launcher music, `on` or off, at once. A screen over the launcher may have stopped the music for its own
+--- sounds, so there it starts only when the player is back (ShowHome).
+function Launcher:SetMusic(on)
+    if not on then
+        self:StopSounds()
+    elseif not self.screen and not IsDestroyed(self.root) and not self.root:IsHidden() then
+        self:StartSounds()
     end
 end
 
@@ -5293,6 +5557,7 @@ local function BuildTopBar(launcher, body)
     local name = Theme.Title(bar, longestName, low and 14 or 13, C.text)
     name.Left:Set(function() return brand.Right() + Scale(low and 8 or 12) end)
     local TabsStart
+    local subtitle
     if low then
         LayoutHelpers.AtVerticalCenterIn(name, bar)
         local longest = LayoutHelpers.InvScaleNumber(name.Width())
@@ -5300,7 +5565,7 @@ local function BuildTopBar(launcher, body)
     else
         name.Top:Set(function() return bar.Top() + Scale(16) end)
         local version = import('/scfa/modules/lua/ui/launcher/updates.lua').FafGameVersionText()
-        local subtitle = Theme.Text(bar, T('Reconstructed Engine  -  %s', version or '?'), 11, C.subtle)
+        subtitle = Theme.Text(bar, T('Reconstructed Engine  -  %s', version or '?'), 11, C.subtle)
         subtitle.Left:Set(name.Left)
         subtitle.Top:Set(function() return name.Bottom() + Scale(4) end)
         TabsStart = function() return math.max(subtitle.Right(), name.Right()) + Scale(28) end
@@ -5314,6 +5579,36 @@ local function BuildTopBar(launcher, body)
         dock.Width:Set(function() return math.max(Scale(170), math.min(Scale(360), bar.Width() - Scale(640))) end)
         LayoutHelpers.AtVerticalCenterIn(dock, bar)
         TabsStart = function() return dock.Right() + Scale(low and 6 or 16) end
+    end
+    -- A match this player fell out of stands where the name is, on every page, until it is over (returnmatch.lua).
+    local returnDock = false
+    local function ShowReturn(match)
+        if (match and true or false) ~= (returnDock and true or false) then
+            if match then
+                returnDock = import('/scfa/modules/lua/ui/launcher/returnmatch.lua').Dock(bar, launcher, low)
+                local dock = returnDock
+                dock.Left:Set(function() return brand.Right() + Scale(low and 8 or 12) end)
+                dock.Width:Set(function()
+                    return math.max(Scale(low and 200 or 260), math.min(Scale(low and 300 or 430), bar.Width() - Scale(640)))
+                end)
+                LayoutHelpers.AtVerticalCenterIn(dock, bar)
+            else
+                returnDock:Destroy()
+                returnDock = false
+            end
+            bar.returnDock = returnDock
+            Theme.SetVisible(name, not match)
+            if subtitle then
+                Theme.SetVisible(subtitle, not match)
+            end
+            local dock = returnDock
+            launcher.navItems[1].Left:Set(function()
+                return dock and dock.Right() + Scale(low and 6 or 16) or TabsStart()
+            end)
+        end
+        if match then
+            returnDock:Update(match)
+        end
     end
 
     local entries = {
@@ -5505,6 +5800,7 @@ local function BuildTopBar(launcher, body)
         return false
     end)
     bar.Update = function(self, status)
+        ShowReturn(not launcher.MakeDock and launcher.leftMatch or false)
         downloads.inBar = true
         downloads:Update()
         downloads.inBar = false
@@ -6085,7 +6381,7 @@ local function Build(launcher)
     launcher.topBar = bar
     launcher.status = BuildStatusBar(launcher, body)
     if not launcher.hosted then
-        import('/scfa/modules/lua/ui/launcher/bugreport.lua').OfferCrash(launcher)
+        import('/scfa/modules/lua/ui/launcher/returnmatch.lua').Begin(launcher) -- a crash: one question about it
         import('/scfa/modules/lua/ui/launcher/softwarerenderer.lua').Tell(launcher)
     end
 
@@ -6160,6 +6456,11 @@ local function Build(launcher)
         SetFrontEndData('scfa_failed_map', false)
         launcher.notify:Add('map', T('Map not loaded'),
             T('%s: files missing or damaged', (string.gsub(failedMap, '^/maps/([^/]+)/.*$', '%1'))))
+    end
+    -- The same for a game whose simulation didn't start, but not for the menu's background battle.
+    local failedTitle, failedWhy = import('/scfa/modules/lua/ui/failedgame.lua').Take()
+    if failedTitle and not Battle.Loading() then
+        launcher.notify:Add('game', failedTitle, failedWhy)
     end
 end
 

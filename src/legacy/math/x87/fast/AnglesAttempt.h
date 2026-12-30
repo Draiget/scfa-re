@@ -46,8 +46,8 @@ namespace fa::x87::fast
    * Their margin is kUnitAngleMargin: the double store in between needs none. Rounding to double and then to
    * float never reverses an order and leaves the interval's two ends, which are doubles, to the float
    * rounding alone. Where DecideFloat() finds that both ends round to one float, so does all between them.
+   * @{
    */
-  /// @{
   template <int kMarginScale = 1>
   [[nodiscard, gnu::always_inline]] inline bool Acosf(
     const float x,

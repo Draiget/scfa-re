@@ -8,7 +8,9 @@
 #include <atomic>
 #include <Windows.h>
 
+#include <algorithm>
 #include <array>
+#include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
@@ -16,6 +18,7 @@
 #include <cstring>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <typeinfo>
@@ -55,6 +58,11 @@
 #include "moho/ui/UiRuntimeTypes.h"
 #include "lua/LuaTableIterator.h"
 #include "platform/EnvNames.h"
+#include "online/ReturnPlan.h"
+
+#if SCFA_SERVER_MODE
+#include "remote/client/RemoteClientManager.h"
+#endif
 
 // Added in our engine implementation: helpers shared with the file these
 // functions came from.
@@ -196,12 +204,16 @@ namespace moho
 {
   namespace
   {
-    /// Header magic the replay reader checks; written verbatim, without the terminator the
-    /// string overloads would add. The build in the replay header is the FAF game version (0xEFB
-    /// / 3835 in the target binary, stamped there by the FAF client). The writer now records the
-    /// version the session runs as, and the reader accepts every version `FafGameVersion.h`
-    /// models -- see `SCFA_SetReplayGameVersion`. Terminates one army's unit-source list; no
-    /// source index can reach it.
+    /** Added in our engine implementation (issue #275): where a recording goes that has no file. */
+    class CNoReplayFile final : public scfa::Stream
+    {
+    public:
+      void VirtWrite(
+        const char*,
+        size_t
+      ) override
+      {}
+    };
   } // namespace
 
   fa::string VCR_ReplayTarget(
@@ -237,24 +249,28 @@ namespace moho
       return fa::auto_ptr<scfa::Stream>(nullptr);
     }
 
-    fa::string replayPath;
+    std::unique_ptr<scfa::Stream> replayStream;
     try { // Added in our engine implementation: without a folder for it the game isn't recorded, but it is played
-      replayPath = VCR_ReplayTarget(name);
+      const fa::string replayPath = VCR_ReplayTarget(name);
+      replayStream = moho::VCR_OpenLinkStreamURI(replayPath.c_str(), ELinkStreamMode::Write);
+      if (replayStream != nullptr) {
+        scfa::Logf("Writing replay to \"%s\"", replayPath.c_str());
+      } else {
+        // Two clients sharing one profile both target LastGame; the second open
+        // fails and that client simply does not record.
+        scfa::Logf("Can\'t create the replay file \"%s\"", replayPath.c_str());
+      }
     } catch (const std::runtime_error& error) {
       scfa::Warnf("This game is not recorded: %s", error.what());
-      return fa::auto_ptr<scfa::Stream>(nullptr);
     }
-
-    std::unique_ptr<scfa::Stream> replayStream =
-      moho::VCR_OpenLinkStreamURI(replayPath.c_str(), ELinkStreamMode::Write);
     if (replayStream == nullptr) {
-      // Two clients sharing one profile both target LastGame; the second open
-      // fails and that client simply does not record.
-      scfa::Logf("Can\'t create the replay file \"%s\"", replayPath.c_str());
-      return fa::auto_ptr<scfa::Stream>(nullptr);
+      if (!sessionInfo->mIsMultiplayer || net_RejoinAccept == 0) {
+        return fa::auto_ptr<scfa::Stream>(nullptr);
+      }
+      // Issue #275: a player who comes back gets the match from the others' recordings, so it is kept in memory.
+      scfa::Logf("REJOIN: the match is recorded in memory only, for a player who comes back");
+      replayStream = std::make_unique<CNoReplayFile>();
     }
-
-    scfa::Logf("Writing replay to \"%s\"", replayPath.c_str());
 
     // Added in our engine implementation (issues #275, #608): the header, or a restored game's saved replay so far;
     // a game that can be saved or rejoined keeps a copy of its recording.
@@ -845,8 +861,16 @@ namespace moho
       clientEntry.SetNumber("ping", client->GetStatusMetricA());
       clientEntry.SetNumber("quiet", client->GetStatusMetricB());
       clientEntry.SetBoolean("local", static_cast<IClient*>(client) == localClient);
-      // Added in our engine implementation: whether this player's game has loaded, for the wait before the start.
-      clientEntry.SetBoolean("ready", client->IsReady());
+      // Added in our engine implementation: whether this player's game has loaded, for the wait before the start. Nil
+      // where that isn't known: a game that plays from views isn't told it of the others.
+#if SCFA_SERVER_MODE
+      const std::optional<bool> ready = scfa::remote::client::KnownReady(*client);
+#else
+      const std::optional<bool> ready = client->IsReady();
+#endif
+      if (ready) {
+        clientEntry.SetBoolean("ready", *ready);
+      }
 
       // Added in our engine implementation (issue #275): only while this client
       // takes its seat back. Once it is on its way back it isn't reported as quiet,
@@ -866,9 +890,21 @@ namespace moho
         if (
           rejoin.stage == ERejoinStage::None && static_cast<IClient*>(client) != localClient &&
           static_cast<float>(client->GetStatusMetricB()) > kQuietMilliseconds &&
-          clientManager->mPeerFeatures->EveryoneSupports(*clientManager, EPeerFeature::Rejoin)
+          clientManager->mPeerFeatures->CanComeBack(*clientManager, static_cast<int>(clientIndex))
         ) {
           rejoin.stage = ERejoinStage::Lost;
+        }
+        if (static_cast<IClient*>(client) != localClient) {
+          // Every absence of this player in the match, for the longest wait the lobby set.
+          const float away = clientManager->mPeerFeatures->NoteAway(
+            static_cast<int>(clientIndex),
+            rejoin.stage != ERejoinStage::None && rejoin.stage != ERejoinStage::Back,
+            static_cast<float>(client->GetStatusMetricB()) / 1000.0f,
+            std::chrono::steady_clock::now()
+          );
+          if (rejoin.stage != ERejoinStage::None) {
+            clientEntry.SetNumber("awaySeconds", away);
+          }
         }
         if (rejoin.stage != ERejoinStage::None) {
           clientEntry.SetString("rejoinStage", RejoinStageName(rejoin.stage));
@@ -1279,3 +1315,21 @@ namespace moho
   }
 
 } // namespace moho
+
+int moho::SESSION_RejoinWaitSeconds(
+  const CWldSession& session
+)
+{
+  std::string option; // empty: the match has none
+  if (const LuaPlus::LuaObject scenario = session.GetScenarioInfo(); scenario.IsTable()) {
+    if (const LuaPlus::LuaObject options = scenario["Options"]; options.IsTable()) {
+      const LuaPlus::LuaObject value = options[scfa::online::kRejoinWaitOption];
+      if (value.IsNumber()) {
+        option = std::to_string(static_cast<int>(value.GetNumber()));
+      } else if (value.IsString()) {
+        option = value.GetString();
+      }
+    }
+  }
+  return scfa::online::RejoinWaitSeconds(option);
+}

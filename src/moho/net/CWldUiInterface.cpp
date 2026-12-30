@@ -21,7 +21,9 @@
 #include "moho/console/CConCommand.h"
 #include "moho/core/Thread.h"
 #include "moho/net/CClientBase.h"
+#include "moho/misc/SessionStartup.h"
 #include "moho/net/LauncherLink.h"
+#include "moho/sim/CWldSession.h"
 #include "moho/sim/SimDriver.h"
 #include "moho/ui/UiRuntimeTypes.h"
 
@@ -150,12 +152,22 @@ namespace moho
   /**
    * Added in our engine implementation (issue #275).
    */
-  void CWldUiInterface::NoteRejoinOffer(
+  bool CWldUiInterface::NoteRejoinOffer(
     const fa::string& localSource,
     const fa::string& seats
   )
   {
-    LAUNCHLINK_ReportRejoinOffer(localSource, seats);
+    // Beats run while the map still loads. A launcher keeps the limit of its first offer.
+    if (WLD_GetActiveSession() == nullptr) {
+      return false;
+    }
+    // The lobby's options are in the main thread's Lua state.
+    THREAD_InvokeAsync([localSource, seats]() {
+      if (const CWldSession* const session = WLD_GetActiveSession(); session != nullptr) {
+        LAUNCHLINK_ReportRejoinOffer(localSource, seats, SESSION_RejoinWaitSeconds(*session));
+      }
+    }, 0u);
+    return true;
   }
 
   /**

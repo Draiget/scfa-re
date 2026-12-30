@@ -598,9 +598,6 @@ namespace LuaPlus
     [[nodiscard]] scfa::RRef GetUserData() const;
 
     /**
-     * Value getters
-     */
-    /**
      * Validates bound state ownership, raises Lua type error for non-nil/non-boolean
      * lanes, and returns Lua truthiness for nil/boolean payloads.
      */

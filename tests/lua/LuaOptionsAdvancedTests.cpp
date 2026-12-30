@@ -199,7 +199,7 @@ namespace
     EXPECT_TRUE(Bool("return optionItemMap.fidelity_presets == nil"));
   }
 
-  // Render resolution stays with the screen rows, after the frame rate limit; a row no group names goes under More,
+  // 3D resolution stays with the screen rows, after the frame rate limit; a row no group names goes under More,
   // after every group; inside a group the rows follow the group's own order.
   TEST_F(
     LuaOptionsAdvanced,
@@ -227,12 +227,16 @@ namespace
   {
     Run(
       "video = { items = {"
+      " Item('render_scale_highest', { renderFeature = true }),"
       " Item('render_scale_fps', { renderFeature = true }), Item('scfa_visual_preset', { renderFeature = true }),"
       " Item('render_scale', { renderFeature = true }), Item('vsync'), Item('taa', { renderFeature = true }),"
       " Item('fps_limit', { renderFeature = true }) } }"
       " ScfaGroupAdvanced(video)"
     );
-    EXPECT_EQ(Str("return Keys(video)"), "scfa_visual_preset # vsync fps_limit render_scale render_scale_fps # taa ");
+    EXPECT_EQ(
+      Str("return Keys(video)"),
+      "scfa_visual_preset # vsync fps_limit render_scale render_scale_fps render_scale_highest # taa "
+    );
   }
 
   // The rows the engine adds and the group headers are named in the player's language each time the options are
@@ -469,6 +473,7 @@ namespace
       "fps_limit",
       "render_scale",
       "render_scale_fps",
+      "render_scale_highest",
       "render_scale_fast",
       "texture_anisotropy",
       "ground_relief",
@@ -517,6 +522,7 @@ namespace
       "water_sim_wakes",
       "water_particle_wakes",
       "windowed_menu",
+      "scfa_menu_music", // on the Sound tab
     };
     for (const char* language : {"ru", "de", "fr", "pl", "es", "it", "cz", "cn", "tw", "ko", "kk"}) {
       Run(std::string("__language = '") + language + "'");
@@ -542,6 +548,57 @@ namespace
     ));
   }
 
+  // Issue #1113: no title of ours says "scale" in any language, as the English ones don't (moho/render/OptionNames.h),
+  // and the rows named after a size or a resolution use one word for it. Several languages have that word for the
+  // map's zoom, too, which one row is about.
+  TEST_F(
+    LuaOptionsAdvanced,
+    NoTitleSaysScaleInAnyLanguage
+  )
+  {
+    struct Words
+    {
+      const char* language;
+      const char* scale[2]; // how "scale" begins there; a second one is empty when there is none
+      const char* size;
+      const char* resolution;
+    };
+    const Words all[] = {
+      {"ru", {"асштаб", ""}, "Размер", "Разрешение"},
+      {"de", {"kalier", "Maßstab"}, "röße", "uflösung"},
+      {"fr", {"chelle", ""}, "Taille", "Résolution"},
+      {"pl", {"kala ", "kalowan"}, "Rozmiar", "Rozdzielczość"},
+      {"es", {"scala", ""}, "Tamaño", "Resolución"},
+      {"it", {"cala ", "calatura"}, "Dimensione", "Risoluzione"},
+      {"cz", {"ěřítk", "kálov"}, "Velikost", "Rozlišení"},
+      {"cn", {"缩放", ""}, "大小", "分辨率"},
+      {"tw", {"縮放", ""}, "大小", "解析度"},
+      {"ko", {"배율", "스케일"}, "크기", "해상도"},
+      {"kk", {"асштаб", ""}, "өлшем", "ажыратымдылығы"},
+    };
+    for (const Words& words : all) {
+      Run(std::string("__language = '") + words.language + "'");
+      const int count = static_cast<int>(Num("keys = help.TitleKeys() return table.getn(keys)"));
+      ASSERT_GT(count, 50);
+      for (int key = 1; key <= count; ++key) {
+        if (Bool("return keys[" + std::to_string(key) + "] == 'reclaim_prop_zoom'")) {
+          continue;
+        }
+        const std::string title = Str("return help.Title(keys[" + std::to_string(key) + "])") + " ";
+        for (const std::string scale : words.scale) {
+          EXPECT_TRUE(scale.empty() || title.find(scale) == std::string::npos) << words.language << ": " << title;
+        }
+      }
+      for (const char* const row :
+           {"ui_scale", "ui_scale_auto", "menu_scale", "menu_text_scale", "scfa_menu_ice_scale"}) {
+        const std::string title = Str(std::string("return help.Title('") + row + "')");
+        EXPECT_NE(title.find(words.size), std::string::npos) << words.language << ": " << title;
+      }
+      const std::string title = Str("return help.Title('render_scale')");
+      EXPECT_NE(title.find(words.resolution), std::string::npos) << words.language << ": " << title;
+    }
+  }
+
   // Issue #798: the engine's tooltip replaces FAF's help of "Scale strategic icons", which FAF translates only into
   // Traditional Chinese; every language the game ships keeps a text of its own (TZM reads the English, as before).
   TEST_F(
@@ -557,7 +614,7 @@ namespace
     }
   }
 
-  // Menu Settings' "ICE debug panel scale": the same English as its option and a text in every shipped language, as its
+  // Menu Settings' "ICE debug panel size": the same English as its option and a text in every shipped language, as its
   // neighbour "Auto-open ICE debug panel" has.
   TEST_F(
     LuaOptionsAdvanced,

@@ -14,7 +14,8 @@
    "folder": "changelog",
    "about": "Every release: what is new, changed, faster, fixed and removed.",
    "pages": [
-    {"file": "changelog/README.md", "title": "Changelog", "kind": "reference", "about": "Every release: what is new, changed, faster, fixed and removed, each entry with its commit."}
+    {"file": "changelog/README.md", "title": "Changelog", "kind": "reference", "about": "Every release: what is new, changed, faster, fixed and removed, each entry with its commit."},
+    {"file": "changelog/COMPARED_WITH_FAF.md", "title": "What scfa-re changes compared with FAF's game", "kind": "report", "about": "Everything that differs from FAF's own exe, the biggest changes first, written to be posted as an announcement."}
    ]
   },
   {

@@ -358,8 +358,12 @@ if(TARGET scfa_mbedtls OR EXISTS "${SCFA_DEPENDENCIES_DIR}/mbedtls/library/ssl_t
     "${PROJECT_SOURCE_DIR}/tests/online/FetchedFilesTests.cpp" "${PROJECT_SOURCE_DIR}/src/moho/app/FetchedFiles.cpp"
     "${PROJECT_SOURCE_DIR}/tests/online/KeptReplaysTests.cpp" "${PROJECT_SOURCE_DIR}/src/moho/app/KeptReplays.cpp"
     "${PROJECT_SOURCE_DIR}/tests/online/ResumableDownloadTests.cpp" "${PROJECT_SOURCE_DIR}/tests/online/TlsThreadingTests.cpp"
+    "${PROJECT_SOURCE_DIR}/tests/online/SteamInvitesTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/online/SteamLinkTests.cpp" "${PROJECT_SOURCE_DIR}/tests/online/SteamNetworkTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/online/LanFilesTests.cpp" "${PROJECT_SOURCE_DIR}/tests/online/PhoneShareTests.cpp"
+    "${PROJECT_SOURCE_DIR}/tests/online/RunningMatchTests.cpp"
+    "${PROJECT_SOURCE_DIR}/tests/online/ReturnPlanTests.cpp"
+    "${PROJECT_SOURCE_DIR}/tests/online/ServerReturnTests.cpp"
     "${PROJECT_SOURCE_DIR}/src/moho/app/SharedMods.cpp" "${PROJECT_SOURCE_DIR}/tests/online/QrCodeTests.cpp")
   target_include_directories(scfa_online_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
   target_compile_definitions(scfa_online_tests PRIVATE "SCFA_SAMPLES_DIR=\"${PROJECT_SOURCE_DIR}/tests/samples\"")
@@ -376,7 +380,8 @@ if(TARGET scfa_mbedtls OR EXISTS "${SCFA_DEPENDENCIES_DIR}/mbedtls/library/ssl_t
     target_include_directories(${_fake} PRIVATE "${PROJECT_SOURCE_DIR}/src")
   endforeach()
   add_dependencies(scfa_online_tests scfa_fake_steamclient scfa_fake_steamoverlay)
-  set_property(SOURCE "${PROJECT_SOURCE_DIR}/tests/online/SteamLinkTests.cpp" APPEND PROPERTY COMPILE_DEFINITIONS
+  set_property(SOURCE "${PROJECT_SOURCE_DIR}/tests/online/SteamLinkTests.cpp"
+    "${PROJECT_SOURCE_DIR}/tests/online/SteamInvitesTests.cpp" APPEND PROPERTY COMPILE_DEFINITIONS
     "SCFA_FAKE_STEAMCLIENT=\"$<TARGET_FILE:scfa_fake_steamclient>\""
     "SCFA_FAKE_STEAMOVERLAY=\"$<TARGET_FILE:scfa_fake_steamoverlay>\"")
   include("${PROJECT_SOURCE_DIR}/cmake/ScfaTestParts.cmake")
@@ -569,8 +574,10 @@ add_executable(scfa_seat_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/ser
   "${PROJECT_SOURCE_DIR}/tests/server/SaveVoteTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/server/RecoveryTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/server/HostedLaunchTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/server/AwayTimeTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/server/ServerViewsTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/server/StandingGameTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/server/FirstBeatWaitTests.cpp"
   "${PROJECT_SOURCE_DIR}/src/server/ServerNet.cpp"
   "${PROJECT_SOURCE_DIR}/src/server/ServerViews.cpp"
   "${PROJECT_SOURCE_DIR}/src/server/EffectOpEncoder.cpp"
@@ -639,6 +646,7 @@ add_executable(scfa_remote_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/r
   "${PROJECT_SOURCE_DIR}/tests/remote/ContentNamesTests.cpp"
   # What a view's client gets of a contact its army never saw.
   "${PROJECT_SOURCE_DIR}/tests/remote/UnknownContactsTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/remote/SpyHeldPropsTests.cpp"
   # What engineers go for first on an attack-move or a patrol.
   "${PROJECT_SOURCE_DIR}/tests/remote/FirstTargetsTests.cpp"
   # Where the client says an own unit has room.
@@ -721,6 +729,10 @@ add_test(NAME pose_spare COMMAND scfa_pose_spare_tests)
 add_executable(scfa_builder_arm_job_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/BuilderArmJobTests.cpp")
 target_link_libraries(scfa_builder_arm_job_tests PRIVATE scfa_sim gtest_main)
 add_test(NAME builder_arm_job COMMAND scfa_builder_arm_job_tests)
+# What an actor keeps of a walk over its manipulators goes with everything that wakes it (sim_PoseQueueKept).
+add_executable(scfa_pose_queue_kept_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/PoseQueueKeptTests.cpp")
+target_link_libraries(scfa_pose_queue_kept_tests PRIVATE scfa_sim gtest_main)
+add_test(NAME pose_queue_kept COMMAND scfa_pose_queue_kept_tests)
 # The game's TCP stream (launcher link's link, a live replay's stream) over loopback sockets, as Windows
 # runs it.
 add_executable(scfa_tcp_stream_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/net/TcpStreamTests.cpp")
@@ -1126,6 +1138,20 @@ foreach(_scfa_source WaterEffectPatchTests RiverFlowTests WaterBankTests)
 endforeach()
 _scfa_linux_portable_test(scfa_particle_tests particle_effect_patch tests/particles/ParticleEffectPatchTests.cpp
   src/moho/particles/ParticleEffectPatch.cpp)
+_scfa_linux_portable_test(scfa_particle_merge_tests particle_merge tests/particles/ParticleMergeTests.cpp
+  src/moho/particles/ParticleMerge.cpp src/moho/particles/ParticleMergePatch.cpp
+  src/moho/particles/ParticleEffectPatch.cpp src/moho/render/EffectCoverPatch.cpp src/scfa/gal/effects/EffectText.cpp)
+target_include_directories(scfa_particle_merge_tests PRIVATE "${PROJECT_SOURCE_DIR}/src/platform/posix/win32")
+target_compile_options(scfa_particle_merge_tests PRIVATE "SHELL:-include platform/PlatformDefines.h"
+  "SHELL:-include Windows.h")
+_scfa_linux_portable_test(scfa_particle_trim_tests particle_trim tests/particles/ParticleTrimTests.cpp
+  src/moho/particles/ParticleTrim.cpp src/moho/particles/ParticleTrimPatch.cpp
+  src/moho/particles/ParticleMerge.cpp src/moho/particles/ParticleMergePatch.cpp
+  src/moho/particles/ParticleEffectPatch.cpp src/moho/render/EffectCoverPatch.cpp
+  src/moho/render/lights/LightTexture.cpp src/scfa/gal/effects/EffectText.cpp)
+target_include_directories(scfa_particle_trim_tests PRIVATE "${PROJECT_SOURCE_DIR}/src/platform/posix/win32")
+target_compile_options(scfa_particle_trim_tests PRIVATE "SHELL:-include platform/PlatformDefines.h"
+  "SHELL:-include Windows.h")
 target_include_directories(scfa_particle_tests PRIVATE "${PROJECT_SOURCE_DIR}/src/platform/posix/win32")
 target_compile_options(scfa_particle_tests PRIVATE "SHELL:-include platform/PlatformDefines.h" "SHELL:-include Windows.h")
 # These two count their checks themselves (scfa_add_tests_target in cmake/ScfaTests.cmake), so they are no GoogleTest programs.
@@ -1154,12 +1180,14 @@ _scfa_linux_portable_test(scfa_light_layer_tests light_layer tests/render/LightL
 # world (ren_HdrUiRect); the passes' shaders run on Windows.
 _scfa_linux_portable_test(scfa_frame_chain_tests frame_chain tests/render/SkyRowsTests.cpp
   tests/render/ScreenCoverTests.cpp)
-# The kept heights of the sea bed and which units reach under water (ren_WaterUnitShapes); the water's shaders run on
+# The kept heights of the sea bed, which units reach under water (ren_WaterUnitShapes) and which views show any; the water's shaders run on
 # Windows.
 _scfa_linux_portable_test(scfa_water_shapes_tests water_shapes tests/water/BedHeightsTests.cpp
-  tests/water/UnderWaterTests.cpp)
-# The circles of vision the fog of war leaves out (ren_FogCover).
-_scfa_linux_portable_test(scfa_vision_cover_tests vision_cover tests/render/VisionCoverTests.cpp)
+  tests/water/UnderWaterTests.cpp tests/water/WaterInViewTests.cpp)
+# The circles of vision the fog of war leaves out (ren_FogCover), and which points of the ambient occlusion a frame may
+# take from the one before (ren_AoEveryOther).
+_scfa_linux_portable_test(scfa_vision_cover_tests vision_cover tests/render/VisionCoverTests.cpp
+  tests/render/GroundSunMathTests.cpp tests/render/AoEveryOtherTests.cpp)
 # The /NUMA node search with the CPU counts large Linux hosts report (issue #639).
 _scfa_linux_portable_test(scfa_numa_node_search_tests numa_node_search tests/sim/NumaNodeSearchTests.cpp)
 # Which units an order of FAF's orders panel goes to: factories alone get an attack-move as their rally point.
@@ -1181,7 +1209,8 @@ _scfa_linux_portable_test(scfa_effect_op_encoder_tests effect_op_encoder
   src/server/EffectOpEncoder.cpp src/server/EffectOpRouter.cpp src/remote/wire/EffectLane.cpp
   src/remote/client/EffectLaneApplier.cpp)
 _scfa_linux_portable_test(scfa_interp_buffer_tests interp_buffer
-  tests/remote/InterpBufferTests.cpp src/remote/client/InterpBuffer.cpp src/remote/client/BeatSynthesis.cpp
+  tests/remote/InterpBufferTests.cpp tests/remote/OrderKeeperTests.cpp
+  src/remote/client/InterpBuffer.cpp src/remote/client/BeatSynthesis.cpp
   src/remote/client/DisplayModel.cpp src/remote/client/BeatClock.cpp)
 _scfa_linux_portable_test(scfa_own_unit_predictor_tests own_unit_predictor
   tests/remote/OwnUnitPredictorTests.cpp tests/remote/WalkPhaseTests.cpp tests/remote/PredictRouteTests.cpp
@@ -1235,7 +1264,7 @@ add_test(NAME core_first_report_name COMMAND scfa_core_tests
 add_executable(scfa_netcore_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/netcore/NetCoreTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/netcore/NetStampTests.cpp")
 target_link_libraries(scfa_netcore_tests PRIVATE scfa_sim gtest_main)
-add_test(NAME netcore COMMAND scfa_netcore_tests /rejoinkeyfile "${CMAKE_CURRENT_BINARY_DIR}/rejoin_test_seat.key")
+add_test(NAME netcore COMMAND scfa_netcore_tests /rejoinoffer /rejoinkeyfile "${CMAKE_CURRENT_BINARY_DIR}/rejoin_test_seat.key")
 
 # The touch controls' gestures and the touch scheme Griff's rules (issue #480), as tests/CMakeLists.txt builds them on
 # Windows; no engine, SDL or system needed, so CI's Linux job runs them.

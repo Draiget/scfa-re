@@ -724,7 +724,64 @@ namespace moho
     return cover;
   }
 
+  void SkySim::PrepareCloudShadows(
+    const GeomCamera3& camera,
+    const Shadow* const shadow,
+    const bool keepSun
+  )
+  {
+    const bool any = WriteShadowTerms(camera, shadow, keepSun);
+    mShadowPass.Write(any, true);
+  }
+
+  scfa::gal::GpuBuffer* SkySim::TakeCloudShadows(
+    const int x,
+    const int y,
+    const int width,
+    const int height
+  ) noexcept
+  {
+    if (!mShadowPass.CanTake()) {
+      return nullptr;
+    }
+    // the terms lie over the view the sky was drawn for
+    SkySimConstants last{};
+    std::memcpy(static_cast<void*>(&last), mLastConstants.data(), sizeof(last));
+    const float view[4] = {
+      static_cast<float>(x), static_cast<float>(y), static_cast<float>(width), static_cast<float>(height)
+    };
+    if (!std::ranges::equal(view, last.viewRect)) {
+      return nullptr;
+    }
+    mShadowPass.Take();
+    return mShadowTerms.get();
+  }
+
   void SkySim::RenderCloudShadows(
+    const GeomCamera3& camera,
+    const Shadow* const shadow,
+    const bool keepSun
+  )
+  {
+    if (!mShadowPass.WrittenAhead()) {
+      const bool any = WriteShadowTerms(camera, shadow, keepSun);
+      mShadowPass.Write(any, false);
+    }
+    if (!mShadowPass.Finish()) {
+      return;
+    }
+    const scfa::gal::RenderProfileScope profile("SkySimCloudShadows"); // FAF instrumentation
+    scfa::gal::GpuDrawCall draw{};
+    draw.program = mShadowBlendProgram.get();
+    draw.bindings.constants = mLastConstants.data(); // it reads the view's place alone
+    draw.bindings.constantBytes = static_cast<std::uint32_t>(mLastConstants.size());
+    draw.bindings.readBuffers[1] = mShadowTerms.get();
+    draw.vertexCountPerInstance = 3U;
+    draw.instanceCount = 1U;
+    mDevice->DrawGpuProgram(draw);
+  }
+
+  bool SkySim::WriteShadowTerms(
     const GeomCamera3& camera,
     const Shadow* const shadow,
     const bool keepSun
@@ -737,7 +794,7 @@ namespace moho
       (!keepSun || ren_SkySim == 0 || !mSupported || mShadowProgram == nullptr ||
        mLastConstants.size() != sizeof(SkySimConstants))
     ) {
-      return;
+      return false;
     }
     SkySimConstants constants{};
     std::memcpy(static_cast<void*>(&constants), mLastConstants.data(), sizeof(constants));
@@ -766,7 +823,7 @@ namespace moho
     const auto halfWidth = static_cast<std::uint32_t>(std::ceil(constants.viewRect[2] * 0.5f));
     const auto halfHeight = static_cast<std::uint32_t>(std::ceil(constants.viewRect[3] * 0.5f));
     if (halfWidth == 0U || halfHeight == 0U) {
-      return;
+      return false;
     }
     const std::uint32_t needed = halfWidth * halfHeight;
     if (mShadowTerms == nullptr || needed > mShadowTermsCapacity) {
@@ -778,7 +835,7 @@ namespace moho
       mShadowTerms = mDevice->CreateGpuBuffer(desc);
       mShadowTermsCapacity = mShadowTerms != nullptr ? needed : 0U;
       if (mShadowTerms == nullptr) {
-        return;
+        return false;
       }
     }
     const scfa::gal::RenderProfileScope profile("SkySimCloudShadows"); // FAF instrumentation
@@ -797,17 +854,7 @@ namespace moho
     mDevice->DispatchGpuProgram(dispatch);
 
     mSunOnGround = true;
-    if (!shadows) {
-      return;
-    }
-    scfa::gal::GpuDrawCall draw{};
-    draw.program = mShadowBlendProgram.get();
-    draw.bindings.constants = &constants;
-    draw.bindings.constantBytes = sizeof(constants);
-    draw.bindings.readBuffers[1] = mShadowTerms.get();
-    draw.vertexCountPerInstance = 3U;
-    draw.instanceCount = 1U;
-    mDevice->DrawGpuProgram(draw);
+    return shadows;
   }
 
   bool SkySim::RenderClouds()

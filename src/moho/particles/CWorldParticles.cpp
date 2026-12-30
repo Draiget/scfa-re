@@ -14,7 +14,9 @@
 #include <new>
 #include <stdexcept>
 #include <string>
+#include <unordered_map>
 #include <utility>
+#include <vector>
 
 #include "scfa/core/utils/Global.h"
 #include "scfa/core/utils/SharedPtrUtils.h"
@@ -357,8 +359,8 @@ namespace moho
   bool ren_LargeParticlePools = true;
   TConVar<bool> gTConVar_ren_LargeParticlePools(
     "ren_LargeParticlePools",
-    "Pool 4096 particle buffers and 400 trail-segment buffers (the default), so big fights stop running out "
-    "and dropping particles and trail segments. 0 keeps the original 400 and 100. Read once, when the first "
+    "Start with 4096 particle buffers (up to 16384 on demand) and 400 trail-segment buffers. "
+    "0 keeps the original fixed 400 and 100. Read once, when the first "
     "world particle is drawn, so set it at startup (/con ren_LargeParticlePools=0).",
     &ren_LargeParticlePools
   );
@@ -569,7 +571,20 @@ namespace moho
   ParticleBuffer* CWorldParticles::AcquireParticleBuffer()
   {
     if (mAvailableParticleBuffers.empty()) {
-      return nullptr;
+      // Init chose the pool size. A later console change must not grow the original 400-buffer pool.
+      const auto count = mParticleBuffers.size();
+      if (count < kLargePooledParticleBufferCount || count >= kMaxPooledParticleBufferCount) {
+        return nullptr;
+      }
+
+      try {
+        auto buffer = mParticleBuffers.back()->MakeSibling();
+        mParticleBuffers.push_back(buffer.get());
+        return buffer.release();
+      } catch (const std::bad_alloc&) {
+        // Keep the existing overflow path: discard only the outstanding tail of this bucket.
+        return nullptr;
+      }
     }
 
     // Changed in our engine implementation: the buffer released last. A buffer makes its GPU buffers on first use
@@ -647,6 +662,17 @@ namespace moho
       return;
     }
 
+    SParticleRenderBucket& bucket = BucketOf(particle);
+    bucket.pendingParticles.push_back(particle);
+    if (bucketCacheSlot != nullptr && &bucket == mCachedParticleBucket) {
+      *bucketCacheSlot = &bucket;
+    }
+  }
+
+  SParticleRenderBucket& CWorldParticles::BucketOf(
+    const SWorldParticle& particle
+  )
+  {
     // Added in our engine implementation: the cached bucket's key matches without
     // building a new key (see ParticleMatchesBucketKey); the path below would land in
     // the same bucket.
@@ -654,8 +680,7 @@ namespace moho
       ren_ParticleKeyShortcut && std::to_underlying(particle.mBlendMode) != 5 && mCachedParticleBucket != nullptr &&
       ParticleMatchesBucketKey(mParticleBucketLookupKey, particle)
     ) {
-      mCachedParticleBucket->pendingParticles.push_back(particle);
-      return;
+      return *mCachedParticleBucket;
     }
 
     SParticleBucketKey lookupKey{};
@@ -673,15 +698,13 @@ namespace moho
         bucketEntry = mRefractingParticleBuckets.insert({lookupKey, newBucket}).first;
       }
 
-      bucketEntry->second->pendingParticles.push_back(particle);
       ResetParticleBucketKeyResources(lookupKey);
-      return;
+      return *bucketEntry->second;
     }
 
     if (mCachedParticleBucket != nullptr && AreParticleBucketKeysEquivalent(mParticleBucketLookupKey, lookupKey)) {
-      mCachedParticleBucket->pendingParticles.push_back(particle);
       ResetParticleBucketKeyResources(lookupKey);
-      return;
+      return *mCachedParticleBucket;
     }
 
     auto bucketEntry = mParticleBuckets.find(lookupKey);
@@ -691,16 +714,10 @@ namespace moho
       bucketEntry = mParticleBuckets.insert({lookupKey, newBucket}).first;
     }
 
-    SParticleRenderBucket* const bucket = bucketEntry->second;
-    bucket->pendingParticles.push_back(particle);
     (void)CopyParticleBucketKey(&mParticleBucketLookupKey, &lookupKey);
-    mCachedParticleBucket = bucket;
-
-    if (bucketCacheSlot != nullptr) {
-      *bucketCacheSlot = bucket;
-    }
-
+    mCachedParticleBucket = bucketEntry->second;
     ResetParticleBucketKeyResources(lookupKey);
+    return *mCachedParticleBucket;
   }
 
   /**
@@ -795,6 +812,53 @@ namespace moho
     sWaitingParticles = {std::move(batch), limit, std::max(limit, (count - limit + 3U) / 4U)};
   }
 
+  void CWorldParticles::AddPackedParticles(
+    const SParticleBuffer& batch,
+    const std::shared_ptr<const PackedParticles>& packed
+  )
+  {
+    AddWaitingParticles(true); // from a beat with the switch off
+    if (mBeatsSincePause <= 5) {
+      Init();
+      AddPackedGroups(packed);
+    }
+    for (const SWorldTrail& trail : batch.mTrails) {
+      AddTrail(trail, nullptr);
+    }
+    for (const SWorldBeam& beam : batch.mBeams) {
+      AddBeam(beam);
+    }
+  }
+
+  void CWorldParticles::AddPackedGroups(
+    const std::shared_ptr<const PackedParticles>& packed
+  )
+  {
+    // Groups with other paths can still share a bucket, so what a bucket gets is put together before it goes in.
+    std::vector<std::pair<SParticleRenderBucket*, PackedParticleRun>> runs;
+    std::unordered_map<const SParticleRenderBucket*, std::size_t> runOf;
+    runs.reserve(packed->groups.size());
+    for (const PackedParticles::Group& group : packed->groups) {
+      SParticleRenderBucket* const bucket = &BucketOf(group.like);
+      PackedParticleRun run{.packed = packed, .first = group.first, .count = group.count};
+      const auto [known, isNew] = runOf.try_emplace(bucket, runs.size());
+      if (isNew) {
+        runs.emplace_back(bucket, std::move(run));
+      } else {
+        PackedParticleRun& same = runs[known->second].second;
+        same = MergePackedRuns(same, run);
+      }
+    }
+    for (auto& [bucket, run] : runs) {
+      // Runs go in before single particles, so those that wait already become a run too.
+      if (!bucket->pendingParticles.empty()) {
+        bucket->pendingRuns.push_back(PackOneRun({bucket->pendingParticles.begin(), bucket->pendingParticles.end()}));
+        bucket->pendingParticles.clear();
+      }
+      bucket->pendingRuns.push_back(std::move(run));
+    }
+  }
+
   void CWorldParticles::AddWaitingParticles(
     const bool all
   )
@@ -860,6 +924,7 @@ namespace moho
     // Added in our engine implementation (ParticleLowRes.h): soft particles, and the large quads of a bucket in a
     // lower-resolution target. The faint-texel discard holds for every particle pass, Begin or not.
     moho::particlelowres::BindFaintDiscard();
+    moho::BindParticleTrimView();
     const bool particlePass = suppressTLight == 0 && camera != nullptr && moho::particlelowres::Begin(*camera);
     const auto renderBucket = [&](SParticleRenderBucket& bucket) {
       const float frameValue = static_cast<float>(tick);
@@ -871,6 +936,12 @@ namespace moho
     // and send their gathered copies to the card first, all uploads before all draws. Not those the two-resolution
     // path may take: it draws them buffer by buffer.
     if (moho::ParticleBatchActive()) {
+      // `ren_ParticleMerge`: what may share a draw with the bucket before it. The layer at the surface is drawn below
+      // it and above it, so it stays apart from the layers that are drawn once; a bucket left to the two-resolution
+      // path draws between its neighbours; and the soft particles' depth is made ready by the first bucket of a draw.
+      bool joins = false;
+      bool lastSoft = false;
+      float lastLayer = 0.0f;
       for (const auto& [bucketKey, bucket] : mParticleBuckets) {
         if (!renderAboveSurface && bucketKey.sortScalar > waterSurface) {
           break;
@@ -878,8 +949,17 @@ namespace moho
         if (bucket == nullptr || (renderAboveSurface && bucketKey.sortScalar < waterSurface)) {
           continue;
         }
-        if (!particlePass || !moho::particlelowres::MayTakeBucket(*bucket)) {
-          moho::PrepareParticleBucketAhead(*bucket, static_cast<float>(tick));
+        const float layer = bucketKey.sortScalar;
+        const bool soft = particlePass && ParticleLowResEligible(*bucket);
+        if (particlePass && moho::particlelowres::MayTakeBucket(*bucket)) {
+          joins = false;
+        } else if (
+          const bool alike = (layer == waterSurface) == (lastLayer == waterSurface) && (lastSoft || !soft);
+          moho::PrepareParticleBucketAhead(*bucket, static_cast<float>(tick), joins && alike)
+        ) {
+          joins = true;
+          lastSoft = soft;
+          lastLayer = layer;
         }
       }
       moho::GatherParticleBucketsAhead();
@@ -1027,10 +1107,6 @@ namespace moho
     }
   }
 
-  /**
-   * Releases beam-bucket map resources and destroys the retained beam vertex
-   * sheet lane.
-   */
   /**
    * Clears the runtime particle, refracting-particle, and trail bucket lanes
    * owned by one world-particles instance.

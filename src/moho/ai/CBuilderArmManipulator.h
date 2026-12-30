@@ -69,6 +69,10 @@ namespace moho
      */
     [[nodiscard]] bool IsPoseJobQuiet(const Unit& owner) const;
 
+    /// Added in our engine implementation (sim_PoseQueueKept): IsPoseJobQuiet says yes at every step until the actor is
+    /// woken or the builder has a target.
+    [[nodiscard]] bool IsPoseJobAtRest(const Unit& owner) const;
+
     /**
      * Added in our engine implementation (sim_ParallelPoseBuilderArm): whether the update of `owner`'s builder arm
      * towards an aim target can run in a pose job: the script function it may call would do nothing, so none is called.

@@ -135,6 +135,18 @@
   },
   {
    "names": [
+    "lua_GcSweepAfter"
+   ],
+   "kind": "console variable",
+   "area": "Lua",
+   "section": "Switches",
+   "default": "2",
+   "startup": "`/con`",
+   "applies": "live (next collection)",
+   "text": "With `lua_GcUpdate`: a sim collection leaves the list of tables, functions and upvalues, the longest of the heap, to be swept after its step. The thread between two collections finds the dead ones and frees them while the next steps run; at the end of the so many-th step the sim thread links what stays and takes the free memory over, always at the same step, whether the thread has finished or not. Strings, coroutines and userdata with their finalizers stay in the collection. Until then no script or save can tell: a call that asks for the count or the limit of the memory, the next collection, a keyframe or a saved game, `debug.allobjects` and the end of the game finish it first. The same objects are freed and the same bytes counted; new objects may get other addresses. 0: in the collection, as without it"
+  },
+  {
+   "names": [
     "lua_GcVerify"
    ],
    "kind": "console variable",
@@ -288,6 +300,30 @@
    "startup": "`/con`",
    "applies": "live",
    "text": "`table.insert` on a table without an `n` field whose length the weak side table already holds reads that length and writes the new one with one lookup each, instead of `luaL_getn` and `luaL_setn` interning `\"n\"`, reading it and finding the side-table entry twice. Same length, same side-table slot, flags, barriers and collection check; any other case takes the original path"
+  },
+  {
+   "names": [
+    "lua_GlobalCache"
+   ],
+   "kind": "console variable",
+   "area": "Lua",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live (next collection)",
+   "text": "With `lua_TailDispatch`, x64 and ARM64: a script function remembers, for each global it reads, the table node the value was found in (in its environment, or in the `__index` table behind it, where a script file has the shared globals), and the next read takes the value from there instead of looking the name up again. A new key, new nodes or another metatable for one of these tables and every collection make all functions of that Lua state look again; a function for which that happens all the time waits longer and longer before it remembers again, until the next collection; a nil value and one found further away always take the lookup, and a function that reads only such ones asks ever more seldom (after 1 to 32 reads) whether it can remember them. The same values; 4 bytes per constant of the functions in use, not counted as Lua memory"
+  },
+  {
+   "names": [
+    "lua_GlobalCacheCheck"
+   ],
+   "kind": "console variable",
+   "area": "Lua",
+   "section": "Switches",
+   "default": "0",
+   "startup": "`/con`",
+   "applies": "live (next collection)",
+   "text": "Test mode for `lua_GlobalCache`: every value it remembers is compared with the full lookup at each read, logging `LUAGLOBALS mismatch` lines and `LUAGLOBALS checks=` counts. Set it from the start"
   },
   {
    "names": [
@@ -527,7 +563,19 @@
    "default": "-1",
    "startup": "`/con`",
    "applies": "when a pool starts its threads",
-   "text": "Debug only: every worker pool acts as if the system refused each thread past this many; 0 refuses all of them, and also the threads that read the game rules and resources ahead, encode a map's normal map, move the keyframe files, send the live replay and serve a server's observers (such a server then ends at its start). A pool that gets fewer threads than it asked for goes on with those it has, writes a warning to the log and asks again when its own setting changes, or after its threads made room for one the game can't do without. Results are identical with any value"
+   "text": "Debug only: every worker pool acts as if the system refused each thread past this many; 0 refuses all of them, and also the threads that read the game rules and resources ahead, encode a map's normal map, move the keyframe files, send the live replay, predict the lobby's sim speed and serve a server's observers (such a server then ends at its start). A pool that gets fewer threads than it asked for goes on with those it has, writes a warning to the log and asks again when its own setting changes, or after its threads made room for one the game can't do without. Results are identical with any value"
+  },
+  {
+   "names": [
+    "sim_RefuseNeededThread"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "0",
+   "startup": "`/con`",
+   "applies": "when the thread is started",
+   "text": "Debug only: acts as if the system refused a thread that a game needs, each time the game starts it, also after the worker pools gave up theirs: 1 the simulation's, 2 the one that issues its beats, 3 the one that loads the rules and the map, 4 the map's own load, 5 the desync recorder's, 6 the one for a replay's keyframe files, 7 the one that waits for more of a live replay. With 1, 2 and 3, and with 5 when `sim_DesyncRecorder` is on, the game is left for the menu, which says why, and headless and a game server end with an error; with 4 the map loads after the rules; with 6 the keyframe files wait; with 7 a live replay ends at the last beat that came"
   },
   {
    "names": [
@@ -1139,7 +1187,19 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "live",
-   "text": "64-bit: the grid gathers of the units' surface-collision checks run on sim workers before the motion stage (when `sim_Workers` > 0), for the units that gathered the tick before; a unit takes its gather only when its box, flags and every unit and prop placement are unchanged since (same results)"
+   "text": "64-bit: the grid gathers of the units' surface-collision checks run on sim workers before the motion stage (when `sim_Workers` > 0), for the units that gathered the tick before; a unit takes its gather only when its box, its flags and the units and props it could find are unchanged since (`sim_GatherAreaStamps`; same results)"
+  },
+  {
+   "names": [
+    "sim_GatherAreaStamps"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "64-bit, with `sim_MotionPrepass`: a gather prepared on a sim worker is used while no unit or prop it could read changed in the blocks of 8 x 8 grid cells it walked; off, any change on the map makes every unit gather again (same results)"
   },
   {
    "names": [
@@ -2511,6 +2571,30 @@
   },
   {
    "names": [
+    "sim_PoseQueueKept"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "With `sim_ParallelPoseQuietAim`, 64-bit: once a walk over a unit's manipulators finds that each can run in a pose job, and that its aim manipulators and builder arm have no target and stand still, the actor keeps that answer until something wakes it (a manipulator made, enabled, disabled or named in a script call, a thread waiting on one, a new weapon target); a builder's target is asked for at every step. Same poses"
+  },
+  {
+   "names": [
+    "sim_PoseQueueKeptCheck"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "0",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "With `sim_PoseQueueKept`: walks the manipulators as well and logs `POSEKEPT mismatch` when they answer otherwise, and every 262,144 checks how many answers were checked and how many differed"
+  },
+  {
+   "names": [
     "sim_ReplayLead"
    ],
    "kind": "console variable",
@@ -3197,7 +3281,7 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "live",
-   "text": "Remastered UI look on Android, while Fast scaling (`ren_RenderScaleFast`) brings a smaller world to the screen in one view: the glass's blur is made from the world's own picture before that is scaled up. Made from the screen, the blur comes in the middle of the screen's drawing, and a tile-based GPU writes the whole screen out and reads it back for it. On a Mali-G77 with a 2560x1536 screen a frame over a small base takes 16.9 ms instead of 17.7, and the glass differs by at most 1 level of 255. What is drawn over the finished world (unit icons, range rings, life bars, order lines, the minimap) no longer shows through a panel's glass as a blurred spot. 0 makes the blur from the screen, as everywhere else"
+   "text": "Remastered UI look on Android, while Fast enlarging (`ren_RenderScaleFast`) brings a smaller world to the screen in one view: the glass's blur is made from the world's own picture before that is scaled up. Made from the screen, the blur comes in the middle of the screen's drawing, and a tile-based GPU writes the whole screen out and reads it back for it. On a Mali-G77 with a 2560x1536 screen a frame over a small base takes 16.9 ms instead of 17.7, and the glass differs by at most 1 level of 255. What is drawn over the finished world (unit icons, range rings, life bars, order lines, the minimap) no longer shows through a panel's glass as a blurred spot. 0 makes the blur from the screen, as everywhere else"
   },
   {
    "names": [
@@ -3729,6 +3813,18 @@
   },
   {
    "names": [
+    "wld_BeatAhead"
+   ],
+   "kind": "console variable",
+   "area": "Frame clock and world",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "The particles that a game tick brings are sorted by texture and packed for the graphics card by a thread of their own, as soon as the simulation has made the tick, and freed there after the frame took it. The frame only hands whole groups to the card, and the lights of effects are worked out once a group. 0 does all of it in the frame, spread over several by `ren_ParticlesPerFrame`; with 1 that happens only to a tick the thread does not have, as in a game on a server. The same particles in the same order either way. Proof: [PackedParticleTests.cpp](../../tests/particles/PackedParticleTests.cpp)"
+  },
+  {
+   "names": [
     "wld_ParallelSync"
    ],
    "kind": "console variable",
@@ -3822,6 +3918,18 @@
    "startup": "`/con`",
    "applies": "live",
    "text": "Most seconds a load waits for the driver to build the graphics the match is drawn with: the loading screen stays until the pipelines known from earlier games are built (Vulkan), and this client's ready message waits for a frame whose draws all had their pipeline. Each wait is at most this long; 0 never waits"
+  },
+  {
+   "names": [
+    "wld_LoadLimit"
+   ],
+   "kind": "console variable",
+   "area": "Frame clock and world",
+   "section": "Switches",
+   "default": "900",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "Most seconds a game's rules and map may take to load, and its simulation to give the first beat after that. Then the game is left for the menu, which says why. A frame counts as at most a second, so a PC that slept doesn't end the load. 0 = no limit. Escape leaves a load at any time"
   },
   {
    "names": [
@@ -4189,7 +4297,7 @@
    "default": "0",
    "startup": "`/con`, and Options > Video > Temporal anti-aliasing (off until the player turns it on)",
    "applies": "live",
-   "text": "Direct3D 12 and Vulkan: temporal anti-aliasing of the first world view. Its world passes draw with the projection moved by a sub-pixel offset (8 steps of a Halton (2, 3) sequence); a compute pass after the refracting effects rebuilds each pixel's world point from the depth, reprojects it into the last frame's unmoved view, reads the history there (bilinear), clips it to the pixel's 3x3 neighbourhood this frame (mean +- 1.25 standard deviations in YCoCg) and blends `ren_TaaHistory` (0.9) of it in; the result is both the next history and the frame. The view's overlay (strategic icons, the interface) draws with the unmoved camera after it, so it stays pixel-exact; world-space markers drawn before it (range rings, selection brackets, the playable boundary) are smoothed with the world. The shadow map is fitted to the unmoved camera. The history starts over on another camera, a map change, a replay going back, or a camera jump; preview pictures don't use it. Replaces `ren_Fxaa` while on (FXAA still runs on a frame the resolve didn't take). Units carry no motion vectors: the history also keeps each pixel's distance along the view, and where a unit moved away from a pixel or onto it (the reprojected point was at another distance) the history there is dropped (`ren_TaaReject`); the neighbourhood clip catches the rest. 0 off",
+   "text": "Direct3D 12 and Vulkan: temporal anti-aliasing of the first world view. Its world passes draw with the projection moved by a sub-pixel offset (8 steps of a Halton (2, 3) sequence, more with `ren_TaaSharp`); a compute pass after the refracting effects rebuilds each pixel's world point from the depth, reprojects it into the last frame's unmoved view, reads the history there (bilinear), clips it to the pixel's 3x3 neighbourhood this frame (mean +- 1.25 standard deviations in YCoCg) and blends `ren_TaaHistory` (0.9) of it in; the result is both the next history and the frame. The view's overlay (strategic icons, the interface) draws with the unmoved camera after it, so it stays pixel-exact; world-space markers drawn before it (range rings, selection brackets, the playable boundary) are smoothed with the world. The shadow map is fitted to the unmoved camera. The history starts over on another camera, a map change, a replay going back, or a camera jump; preview pictures don't use it. Replaces `ren_Fxaa` while on (FXAA still runs on a frame the resolve didn't take). Units carry no motion vectors: the history also keeps each pixel's distance along the view, and where a unit moved away from a pixel or onto it (the reprojected point was at another distance) the history there is dropped (`ren_TaaReject`); the neighbourhood clip catches the rest. 0 off",
    "group": "Sharpness and frame rate"
   },
   {
@@ -4233,6 +4341,32 @@
   },
   {
    "names": [
+    "ren_TaaSharp"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live (the history starts over)",
+   "text": "With `ren_Taa`: 1 the last frames are read with a Catmull-Rom filter wherever the camera moved by a part of a pixel, so the picture stays sharper in motion, and a pixel that stands still keeps fine lines. While the world is drawn smaller than the view (`ren_RenderScale`) its tiled textures are also read finer (`mipLodBias` by the size, on Direct3D 12 and Vulkan), the sub-pixel offsets take up to 32 places in turn instead of 8, and a pixel without history gets its colour from the nine drawn samples round it. Against the picture at full size that leaves about a third less error at 67 % and a quarter less at 50 %, for up to 8 more reads a pixel while the camera moves (`TheSharpResolveIsNearerToTheFullSize`). 0 bilinear reads, 8 offsets and the nearest sample, as before",
+   "group": "Sharpness and frame rate"
+  },
+  {
+   "names": [
+    "ren_ShadingRate"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "4",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "Direct3D 12 with `ren_Taa`, on graphics cards that shade by a picture of rates (variable-rate shading tier 2: GeForce RTX 20 and GTX 16 on, Radeon RX 6000 on; the log says \"coarser shading by tiles\"; tried on a TITAN RTX only): ground that lies whole under snow, which hides all but a seventh of it, works out its layers, shadows and decals once for a block of pixels: 4 for blocks of 4x4 (2x2 where the card has no larger), 2 for 2x2, 0 for every pixel. A compute pass finds the tiles of 16x16 pixels (8x8 on some cards) that show such ground alone, from the map's heights: not on steep land, not in the strip at the water that stays bare, and only once the snow is nearly complete. The ground's normals, which give the snow its relief, the snow itself, edges, depth and everything that stands on the ground stay as fine as before. With a `ren_RenderScale` above 1 every pixel is worked out. `ren_ShadingRateReport` logs how many tiles shade how",
+   "group": "Renderer and graphics card"
+  },
+  {
+   "names": [
     "ren_OutputDirect"
    ],
    "kind": "console variable",
@@ -4246,15 +4380,28 @@
   },
   {
    "names": [
+    "ren_FxaaQuads"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1 (0 on Android)",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "FXAA (`ren_Fxaa` 1): a pixel is compared with the four beside it, and most lie at no edge and are done. 1: each pixel of a block of 2x2 reads itself and the two outside the block, and has the other two from its neighbours; 0 each reads all five. Pixels at an edge read those two after all. The picture is the same; a view that starts at an odd pixel takes the old way",
+   "group": "Sharpness and frame rate"
+  },
+  {
+   "names": [
     "ren_RenderScale"
    ],
    "kind": "console variable",
    "area": "Graphics",
    "section": "Switches",
    "default": "1; a new profile starts on -1 (`ren_DeviceClass` 2 or 3; on Android 1) or 0 (`ren_DeviceClass` 0 or 1)",
-   "startup": "`/con`, `/renderscale default\\|auto\\|100\\|85\\|75\\|67\\|50`, and Options > Video > Render resolution",
+   "startup": "`/con`, `/renderscale default\\|adaptive\\|200\\|150\\|125\\|100\\|85\\|75\\|67\\|50`, and Options > Video > 3D resolution",
    "applies": "live",
-   "text": "The share of the view's width and height the world is drawn at (0.5 to 1; 1 draws at full size, on macOS at the size chosen in Primary Adapter ([Display](../playing/DISPLAY.md#macos-the-display-keeps-its-mode)); below 0, Default, takes 75 % of each side, but at least 1920x1080 and at most the full size, which it keeps while `ren_Hdr` draws without `ren_Taa`; 0, Automatic, takes the share that leaves about 1.5 million pixels, and the full size on a view with fewer), the one setting of two ways to draw smaller. With `ren_Taa` running (Direct3D 12 and Vulkan): the world is drawn at this share of the view's width and height (0.5 to 1) into the top-left of the view, as a split view is (the passes and the water's refraction mapping follow the camera's viewport), and the TAA pass rebuilds the full view from it and the history (temporal upscaling): each output pixel takes the nearest drawn sample, weighted by its distance to the pixel's centre once the offset is taken out, and the reprojected history clipped to that sample's neighbourhood; alpha (the glow amount, the water mask) comes from the nearest drawn sample. The interface, strategic icons and the post passes run at full size; the camera's per-pixel rows stay the full view's, so selection brackets and footprints keep their size on screen. The world is drawn smaller only when the full-size history exists and the post passes will run. Known limits: unit silhouettes (`ren_UnitSilhouette`, off by default) are drawn at full size against the smaller depth and come out misplaced; markers sized from the viewport's width (projectile arcs) come out up to 1 / scale thicker. 1 draws at full size. Without it (`ren_Taa` off, or Direct3D 11 where it cannot run): the 3D world is drawn into smaller targets and each world view is upscaled into the back buffer (an edge-adaptive Lanczos-style kernel, sharpened by `ren_RenderScaleSharpness`) when its world is done; the post effects (`ren_Fxaa`, `ren_Sharpen`, `ren_Grade`) then run on the upscaled view, at the window's size (on Android, Automatic with `ren_RenderScaleFast` replaces the upscale and these with one pass), and the view's overlays, the cartographic views, the bloom and the interface stay native. Render only: the camera and the simulation are untouched. The upscaled path is off while a frame dump (`dump_Frames`) runs. With `ren_Hdr`, the float frame is made the scaled size while the world is drawn scaled, and is tone mapped into the scaled colour target before the upscale; at 1 it works as before.",
+   "text": "The share of the view's width and height the world is drawn at (0.5 to 2; 1 draws at full size, on macOS at the size chosen in Primary Adapter ([Display](../playing/DISPLAY.md#macos-the-display-keeps-its-mode)); below 0, Default, takes 75 % of each side, but at least 1920x1080 and at most the full size, which it keeps while `ren_Hdr` draws without `ren_Taa`; 0, Adaptive, goes by the frame time: `ren_RenderScaleFps`, `ren_RenderScaleHighest`), the one setting of two ways to draw smaller and one to draw larger. Above 1, on Direct3D 11, 12 and Vulkan, the world is drawn into larger targets, up to 8192 pixels a side (4096 on Android) and about a quarter of the graphics memory (the log says the size), and each view is averaged into the back buffer, without `ren_RenderScaleSharpness`; `ren_Taa`, `ren_Fxaa` and the other post effects then run on that picture at the window's size. The work grows with the square: 2 draws four times the pixels. Below 1, with `ren_Taa` running (Direct3D 12 and Vulkan): the world is drawn at this share of the view's width and height (0.5 to 1) into the top-left of the view, as a split view is (the passes and the water's refraction mapping follow the camera's viewport), and the TAA pass rebuilds the full view from it and the history (temporal upscaling): each output pixel takes the nearest drawn sample, weighted by its distance to the pixel's centre once the offset is taken out, and the reprojected history clipped to that sample's neighbourhood; alpha (the glow amount, the water mask) comes from the nearest drawn sample. The interface, strategic icons and the post passes run at full size; the camera's per-pixel rows stay the full view's, so selection brackets and footprints keep their size on screen. The world is drawn smaller only when the full-size history exists and the post passes will run. Known limits: unit silhouettes (`ren_UnitSilhouette`, off by default) are drawn at full size against the smaller depth and come out misplaced; markers sized from the viewport's width (projectile arcs) come out up to 1 / scale thicker. 1 draws at full size. Without it (`ren_Taa` off, or Direct3D 11 where it cannot run): the 3D world is drawn into smaller targets and each world view is upscaled into the back buffer (an edge-adaptive Lanczos-style kernel, sharpened by `ren_RenderScaleSharpness`) when its world is done; the post effects (`ren_Fxaa`, `ren_Sharpen`, `ren_Grade`) then run on the upscaled view, at the window's size (on Android, Adaptive with `ren_RenderScaleFast` replaces the upscale and these with one pass), and the view's overlays, the cartographic views, the bloom and the interface stay native. Render only: the camera and the simulation are untouched. The upscaled path is off while a frame dump (`dump_Frames`) runs. With `ren_Hdr`, the float frame is made the scaled size while the world is drawn scaled, and is tone mapped into the scaled colour target before the upscale; at 1 it works as before.",
    "group": "Sharpness and frame rate"
   },
   {
@@ -4638,6 +4785,19 @@
   },
   {
    "names": [
+    "ren_DecalTrim"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "when the view moves",
+   "text": "Ground decals are drawn with the ground's own triangles, in whole tiles of up to 16 units that touch the decal's bounding box. 1 leaves out the triangles that lie wholly outside the decal's turned square, where it shows nothing; on three of the game's maps tiles of 4 to 16 units cover about 2 to 9 times the area of the squares. The picture is the same. 0 draws them all, as shipped. Counters `decal.triangles`, `decal.dropped` under `SCFA_GPU_PROFILE`",
+   "group": "Terrain and props"
+  },
+  {
+   "names": [
     "ren_TerrainStrataSkip"
    ],
    "kind": "console variable",
@@ -4784,6 +4944,19 @@
   },
   {
    "names": [
+    "ren_LightFuse"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "2",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "The passes that put `ren_LightLayer`'s light, the clouds' shadows and the fog on the frame. 1: the light's pass also puts the shadows of `ren_CloudShadows` on the frame, which spares them a full-size blend of their own, and the fog's blur (`ren_AtmosphereQuads` with `ren_AtmospherePack`) trades whole rows between the pixels of a 2x2 block, three trades in place of six. 2: also, a small compute pass marks where none of the 4x4 points around a pixel takes or gives light (open ground), and the light's pass skips those pixels. The picture is the same but for the rounding of the sums. An 8-bit frame gets no such marks: its rounding would leave the skipped ground up to 4 steps of 255 brighter. The clouds keep their own blend where the light's pass doesn't draw, where the lamps draw after it, and in an 8-bit frame without lamps in view, where the light would stop at white before the shadows. 0: as before",
+   "group": "Renderer and graphics card"
+  },
+  {
+   "names": [
     "ren_RayRoofs"
    ],
    "kind": "console variable",
@@ -4810,6 +4983,19 @@
   },
   {
    "names": [
+    "ren_AoEveryOther"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "The standard kernel of `ren_Ao` (`AoKernel` in the render profile). 1: a frame works out every other point, in the pattern of a chessboard, and takes those between them from the frame before, which worked them out. A point is found where it was in the last frame, and its value is taken only when a surface lay there at the distance it should have; otherwise it is worked out too. No value is older than one frame. A frame works out all points when its view doesn't go on from the last one: the first frame, another size or 3D resolution, a changed setting, a jump of the camera or of the game's time, a frame without the view. With the camera and the scene at rest the picture is the same. 0: every point in every frame, as before. GTAO (Low to High), the ray-traced occlusion (`ren_RayAo`) and `ren_AoProbe` work out all points with both values, and so does a third view on the screen. The last frame's points take 4.1 MB for a 1920x1080 view and 16.6 MB for 3840x2160; as much is no longer kept for GTAO where it doesn't run",
+   "group": "Ambient occlusion"
+  },
+  {
+   "names": [
     "ren_AoReadOnce"
    ],
    "kind": "console variable",
@@ -4819,6 +5005,19 @@
    "startup": "`/con`",
    "applies": "live",
    "text": "`ren_RayAo`: 1 reads the depths around a point once for its normal and its roughness, 0 once for each, as before. The picture is the same",
+   "group": "Ambient occlusion"
+  },
+  {
+   "names": [
+    "ren_AoProbe"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "0",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "For measuring only: with it the picture is wrong. It tells what the standard kernel of `ren_Ao` (`AoKernel` in the render profile) waits for. 1: its samples lie one pixel from their point instead of up to `ren_AoRadius` away, as many reads as ever; a clearly shorter `AoKernel` means reads far apart are slow. 2: it reads one depth a point and ends, so what is left is the pass itself. Neither changes the ray-traced occlusion (`ren_RayAo`), and 1 changes nothing where GTAO replaces the kernel",
    "group": "Ambient occlusion"
   },
   {
@@ -4922,7 +5121,7 @@
    "default": "-1",
    "startup": "`/deviceclass lowest\\|low\\|medium\\|high` (`/con` comes too late, as for `ren_LowPowerGpu`)",
    "applies": "once, with `ren_LowPowerGpu`",
-   "text": "The class of the device, which decides what a profile's options start on (src/moho/render/DeviceClass.cpp, issue #666): -1 decides from the device, 0 to 3 force Lowest, Low, Medium or High. Lowest: a phone or tablet whose graphics chip has no ray tracing hardware, or a computer whose processor draws, as no graphics card has a driver for the renderer (Mesa's llvmpipe, Windows' WARP; common in a virtual machine). Low: any other phone or tablet, or integrated graphics beside 4 processors or fewer or less than 5 GiB of memory. Medium: any other weak card or laptop (`ren_LowPowerGpu`). High: the rest. Medium and High start on the Balanced and the Enhanced preset and the options' own defaults, as before there were classes. Lowest starts as Low does, with the game's own Low settings (what FAF's Fidelity Presets Low sets), so its Graphics preset reads Medium over Low quality rows until the player picks a level; a computer in that class starts on the Original preset too (it reads Low), Render resolution 50% and Frame Rate Limit 30 fps. Where the processor draws, the launcher says so once. Low starts on the Balanced preset, Render resolution Automatic (`ren_RenderScale` 0), Frame Rate Limit 60 fps, and neither a battle nor the film behind the launcher. The profile remembers the class it was filled for (`scfa_device_class`): on a device of another class, at the next start, each option still at the old class's value takes the new one's, and what the player changed stays; a forced class does the same. A profile from before the classes counts as filled for the computer's own class, and for Medium on a phone. The tip of Options > Video > Graphics preset names the class and the reason (in English; the other languages show the translated help without it), the log too (`render features: graphics card ...`, `options: filled for ...`)",
+   "text": "The class of the device, which decides what a profile's options start on (src/moho/render/DeviceClass.cpp, issue #666): -1 decides from the device, 0 to 3 force Lowest, Low, Medium or High. Lowest: a phone or tablet whose graphics chip has no ray tracing hardware, or a computer whose processor draws, as no graphics card has a driver for the renderer (Mesa's llvmpipe, Windows' WARP; common in a virtual machine). Low: any other phone or tablet, or integrated graphics beside 4 processors or fewer or less than 5 GiB of memory. Medium: any other weak card or laptop (`ren_LowPowerGpu`). High: the rest. Medium and High start on the Balanced and the Enhanced preset and the options' own defaults, as before there were classes. Lowest starts as Low does, with the game's own Low settings (what FAF's Fidelity Presets Low sets), so its Graphics preset reads Medium over Low quality rows until the player picks a level; a computer in that class starts on the Original preset too (it reads Low), 3D resolution 50% and Frame rate limit 30 fps. Where the processor draws, the launcher says so once. Low starts on the Balanced preset, 3D resolution Automatic (`ren_RenderScale` 0), Frame rate limit 60 fps, and neither a battle nor the film behind the launcher. The profile remembers the class it was filled for (`scfa_device_class`): on a device of another class, at the next start, each option still at the old class's value takes the new one's, and what the player changed stays; a forced class does the same. A profile from before the classes counts as filled for the computer's own class, and for Medium on a phone. The tip of Options > Video > Graphics preset names the class and the reason (in English; the other languages show the translated help without it), the log too (`render features: graphics card ...`, `options: filled for ...`)",
    "group": "Renderer and graphics card"
   },
   {
@@ -5378,10 +5577,36 @@
    "kind": "console variable",
    "area": "Graphics",
    "section": "Switches",
+   "default": "2",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "A view that can't show water draws neither the water nor its reflections. 2 asks where the ground is under the water, and lets the water show past it as far as the drawn ground, the grid of the surface and the waves can carry it. 1 is the wider check: any ground lower than 8 units over the water counts (more on wide maps, 1 % of the distance to the map's far corner); 2 falls back to it with `ren_WaterOcean`, without `ren_ShoreTessCell` and while the terrain's mesh runs out of room. The picture is the same; the first 8 views of a map, a map with water bodies and the map editor always draw them. 0 draws them in every view",
+   "group": "Water"
+  },
+  {
+   "names": [
+    "ren_WaterSimRest"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
    "default": "1",
    "startup": "`/con`",
    "applies": "live",
-   "text": "A view in which no ground is lower than 8 units over the water (more on wide maps, 1 % of the distance to the map's far corner) draws neither the water nor its reflections. The picture is the same; the first 8 views of a map, a map with water bodies and the map editor always draw them. 0 draws them in every view",
+   "text": "The waves of `ren_WaterSim` rest while no view shows water (`ren_WaterSkipUnseen`): they run on for 2 seconds of game time, then for 8 more without new wakes and splashes so the foam fades, then stand still; in a paused game they stand at once. The first frame that shows water again goes on from there; a ship under way starts its wake anew. Of two big views the one that shows water has the waves around it. 0 runs them all the time, around the first view",
+   "group": "Water"
+  },
+  {
+   "names": [
+    "ren_WaterDepthShared"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "The water reads the depth of the ground from the depth target itself where the renderer can keep it bound while shaders read it (Direct3D 12, `d3d_DepthShared` 2), as no pass of the water writes depth. The picture is the same. 0 copies the depth every frame, as Vulkan and Direct3D 11 do",
    "group": "Water"
   },
   {
@@ -5861,6 +6086,32 @@
   },
   {
    "names": [
+    "ren_GroundSunOnce"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "Direct3D 12 and Vulkan, High fidelity terrain, with Shadow Filtering on (`ren_ShadowFilter`): the ground's sun shadow is worked out once a frame per pixel, by one more pass of the ground's triangles (`TerrainGroundSun` in the render profile) that stores it in the alpha of the picture of the ground's normals, and the ground's colour, its decals, splats and the dynamic lights' second pass take it from there instead of each looking it up again (8 to 24 reads of the shadow map per pixel and layer with High filtering). The stored value is the lookup's own result in 8 bits, found again from the shadow coordinates, so the picture is the same to within one step of 255 in the shadow term. Not with `ren_TerrainTessellation`, nor while the light is not a parallel one; with `ren_ShadingRate` at work the splats and glowing decals keep their own lookup. 0 looks it up per layer as before. Measured on a GTX 1060 at 1920 x 1080 with the High preset, the card's whole frame: a battle with many splats 5.22 -> 4.97 ms from above and 5.84 -> 4.98 ms close; a quiet base on Seton's Clutch 5.32 -> 5.27 ms, as the pass itself costs 0.35-0.40 ms there.",
+   "group": "Terrain and props"
+  },
+  {
+   "names": [
+    "ren_GroundSunSnow"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "With `ren_GroundSunOnce` at work and snow lying (`ren_Weather`): the pass of the lying snow, which is lit by the ground's sun shadow and drawn by the ground's triangles after the units, takes the stored term too instead of looking it up for every pixel of snow. The term is then stored for every pixel also where `ren_ShadingRate` shades the ground's colour coarsely, and the splats and glowing decals take it there as well. Not in a frame whose picture of the ground's normals was drawn again after the ground (hit marks on the ground with a frame they can't read in place, as with HDR lighting): the snow then looks the term up as before. 0 has the snow look it up always. Measured on a TITAN RTX at 1920 x 1080 over a snowy battle: the snow's pass 0.73-0.80 -> 0.55-0.64 ms.",
+   "group": "Terrain and props"
+  },
+  {
+   "names": [
     "ren_GroundInterface"
    ],
    "kind": "console variable",
@@ -6113,10 +6364,10 @@
    "kind": "console variable",
    "area": "Graphics",
    "section": "Switches",
-   "default": "0 (off); on Android -1",
-   "startup": "`/con`, `/renderscalefps N`, and Options > Video > Hold frame rate (Off, 60, 90, 120 or 144, on Android also Automatic, -1; Direct3D 12 and Vulkan)",
+   "default": "60",
+   "startup": "`/con`, `/renderscalefps N` (chooses Adaptive too, unless `/renderscale` is given), and Options > Video > Target frame rate (30, 60, 90, 120 or 144; Direct3D 12 and Vulkan)",
    "applies": "live",
-   "text": "Direct3D 12 and Vulkan, with `ren_Taa` or while `ren_RenderScale` is below 1: the frame rate the render resolution is chosen to hold. -1: the frame rate limit (`ren_FpsLimit`, `ren_MaxFps`) while `ren_RenderScale` is Automatic (0), and nothing beside a resolution the player picked. Each frame the world is drawn at a share of the view between `ren_RenderScaleFpsFloor` and `ren_RenderScale` (the player's own setting is the ceiling) and brought to full size by the TAA pass or the upscale, as a fixed `ren_RenderScale` is. Without `ren_Taa` the scaled targets keep the size of `ren_RenderScale` and a smaller world is drawn into their top-left part, so a new share makes no new targets. The share goes down only after three late frames in a row in which the frame thread also waited for the card (the wait for a free frame slot; a wait for vertical sync in the present is not counted), so one stalled frame, or frames the processor made late, cost no sharpness; it goes back up when the frame is under 88 % of the target's length, and otherwise by small tries that are repeated less often each time one does not fit (a frame limit at the target hides spare time, so the tries are what brings the share back there). A smaller share that does not shorten the frame is taken back and not tried again for a while: when the display's refresh paces the frames, drawing less gains nothing. The interface, icons and post passes stay at full size. Measured at 3840x2130 with every effect on (TITAN RTX, Seton's Clutch, other programs on the card): full size 26.8 ms of card work a frame, half size 9.8 ms; with 60 asked for the share settled at 51 to 66 % and the frame rate went from 38.9 to 59.7. 0: the share is `ren_RenderScale`, as before. The picture at a share is the one a fixed `ren_RenderScale` of that share gives (paused frames at the floor and at a fixed 0.5 differ by 0.4 of 255 levels, less than two full-size frames do), so at 0.5 it is visibly softer than full size. It does nothing on Direct3D 11, and nothing at a `ren_RenderScale` of 1 without `ren_Taa`. While it holds a frame rate, the log's `Pace:` line has the average, smallest and largest share of its minute",
+   "text": "What Adaptive (`ren_RenderScale` 0) holds; beside any other 3D resolution it does nothing. A frame rate limit below it (`ren_FpsLimit`, `ren_MaxFps`) is held in its place. Each frame the world is drawn at a share of the view between `ren_RenderScaleFpsFloor` and 1, and brought to full size by the TAA pass or the upscale, as a fixed `ren_RenderScale` is. At the full size spare time first becomes more frames, up to the limit; only a card that holds the limit there too draws the world larger, up to `ren_RenderScaleHighest`. Without `ren_Taa` the scaled targets keep the view's size and a smaller world is drawn into their top-left part, so a new share makes no new targets. The share goes down only after five late frames in a row, or when the average of the last 16 has been 3 % over for eight frames, and only while the frame thread also waited for the card (the wait for a free frame slot; a wait for vertical sync in the present is not counted), so one stalled frame, or frames the processor made late, cost no sharpness; it goes back up when the frame is under 88 % of the target's length, and otherwise by small tries that are repeated less often each time one does not fit (a frame limit at the target hides spare time, so the tries are what brings the share back there). A smaller share that does not shorten the frame is taken back and not tried again for a while: when the display's refresh paces the frames, drawing less gains nothing. Frames that differ by more than 1 % are compared by the last 16 of them, without the three shortest and the three longest, so frames a few percent off neither hide a gain nor fake one. The interface, icons and post passes stay at full size. Measured at 3840x2130 with every effect on (TITAN RTX, Seton's Clutch, other programs on the card): full size 26.8 ms of card work a frame, half size 9.8 ms; with 60 asked for the share settled at 51 to 66 % and the frame rate went from 38.9 to 59.7. Otherwise the picture at a share is the one a fixed `ren_RenderScale` of that share gives (paused frames at the floor and at a fixed 0.5 differ by 0.4 of 255 levels, less than two full-size frames do), so at 0.5 it is visibly softer than full size. Without `ren_Taa` a world at the full size is drawn straight to the screen, as with a `ren_RenderScale` of 1. On Direct3D 11, 9 and before the first frame nothing is measured: Adaptive is Default there, and about 1.5 million pixels with `ren_DeviceClass` 0 or 1. 0 holds nothing: the full size, always. While it holds a frame rate, the log's `Pace:` line has the average, smallest and largest share of its minute",
    "group": "Sharpness and frame rate"
   },
   {
@@ -6130,6 +6381,19 @@
    "startup": "`/con`",
    "applies": "live",
    "text": "`ren_RenderScaleFps`: the smallest share of the view it may choose, 0.5 to 1. A larger floor keeps the picture sharper and gives up the frame rate sooner",
+   "group": "Sharpness and frame rate"
+  },
+  {
+   "names": [
+    "ren_RenderScaleHighest"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1; on Android, and in a new profile with `ren_DeviceClass` 0 or 1, 0",
+   "startup": "`/con`, `/renderscalehighest auto\\|N` (100 to 200, percent), and Options > Video > Highest 3D resolution (Automatic, 100, 125, 150 or 200 %; Direct3D 12 and Vulkan)",
+   "applies": "live",
+   "text": "How far up Adaptive (`ren_RenderScale` 0) goes, 1 to 2. 0, Automatic, is the share that leaves about 1.5 million pixels, and the full size on a view with fewer. Above 1 the world is drawn larger than the view only while the graphics card holds the frame rate limit, and never with an unlimited frame rate. The larger targets take time whatever is drawn into them: at 1920x1080 about 1.3 ms a frame on a GTX 1060, at 3840x2130 about 3.7 ms on a TITAN RTX. So the world gets them only after ten seconds in which the full size held the limit (a hitch takes four times its length off that time), and loses them once the share has been at 1.05 or below for five seconds, when the limit was missed for that long at any share, as beside another program on the card, or at once when the frames come out a quarter longer than `ren_RenderScaleFps` allows. After each try that fails the wait doubles, up to 320 seconds (four times as long while the graphics card shows no time to spare, as behind a display that paces the frames). Another game or setting starts anew",
    "group": "Sharpness and frame rate"
   },
   {
@@ -6153,9 +6417,9 @@
    "area": "Graphics",
    "section": "Switches",
    "default": "1",
-   "startup": "`/con`, and Options > Video > Fast scaling",
+   "startup": "`/con`, and Options > Video > Fast enlarging",
    "applies": "live",
-   "text": "Android only. With a world drawn smaller than the view (`ren_RenderScale` 0, Automatic, or below 1), one bilinear pass brings the scaled world to the screen, clamped to the view's texels, in place of the upscale, its sharpening, FXAA and the `ren_Sharpen`/`ren_Grade` pass and their copies of the whole view; `ren_Sharpen` (at most Low, 0.25) eases the phase between texel centres instead, and the pass applies `ren_Grade` itself. Measured with that grade on a Xiaomi Pad 5 (Adreno 640, Turnip, 1280x800 brought to 2560x1600): 24.4 frames per second with the usual passes, 42.2 with the one (#1357). Only while `ren_Fxaa` is 0 or 1, `ren_Sharpen` is 0 to 0.25, `ren_Taa` is off and `ren_RenderScaleSharpness` is not negative (`CanUseFastScale`); any other setting, or a device that can't make the program, keeps the usual passes. The log names the passes at each change (`Render scale: one pass (Fast scaling), world WxH, screen WxH`). 0: the usual passes",
+   "text": "Android only. With a world drawn smaller than the view (`ren_RenderScale` 0, Automatic, or below 1), one bilinear pass brings the scaled world to the screen, clamped to the view's texels, in place of the upscale, its sharpening, FXAA and the `ren_Sharpen`/`ren_Grade` pass and their copies of the whole view; `ren_Sharpen` (at most Low, 0.25) eases the phase between texel centres instead, and the pass applies `ren_Grade` itself. Measured with that grade on a Xiaomi Pad 5 (Adreno 640, Turnip, 1280x800 brought to 2560x1600): 24.4 frames per second with the usual passes, 42.2 with the one (#1357). Only while `ren_Fxaa` is 0 or 1, `ren_Sharpen` is 0 to 0.25, `ren_Taa` is off and `ren_RenderScaleSharpness` is not negative (`CanUseFastScale`); any other setting, or a device that can't make the program, keeps the usual passes. The log names the passes at each change (`Render scale: one pass (Fast enlarging), world WxH, screen WxH`). 0: the usual passes",
    "group": "Sharpness and frame rate"
   },
   {
@@ -6455,6 +6719,19 @@
    "startup": "`/con`",
    "applies": "live",
    "text": "`ren_HitMarks`: how deep a crater's bowl looks as the view moves over it: the mark is laid on the ground the frame shows and its floor is found along the eye's line, so the near wall hides part of it. 0 flat, 1 deepest",
+   "group": "Particles and effects"
+  },
+  {
+   "names": [
+    "ren_HitMarksLean"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "How `ren_HitMarks` draws, with less work for the graphics card. 1: the colour of the ground under the marks is read from the frame itself, so the frame is copied for neither layer (ground, lying snow) and the ground's normals, which the copy used to overwrite, need not be made a second time under snow. Where a draw can read the depth it is bound with (Direct3D 12, `d3d_DepthShared` 2) the marks do so, and the pass before them only takes one colour for each 8x8 pixels; Vulkan still copies the depth into a buffer. A pixel that lies far deeper in another crater is given up before any noise is worked out. The picture is the same. 0: as before",
    "group": "Particles and effects"
   },
   {
@@ -6851,6 +7128,19 @@
    "startup": "`/con` (read at map load)",
    "applies": "next map",
    "text": "#512: the map's environment cubes pre-filtered on the CPU at load for FAF's `mesh.fx` `PBR()`, which reads mip roughness × 10 + log2(size / 256) for reflections and the mip of lod 5 for diffuse sky light. Each level under the top is the GGX-filtered sky for the roughness it stands for (96 importance samples per texel from a box pyramid, the source level picked by each sample's footprint), and the diffuse level holds the cosine-filtered irradiance; the shader is unchanged. One thread per face; a 256×256 cube takes about 0.5 s (SCMP_009: three cubes, 489-520 ms each). The result is a texture of its own (the file's cached resource is untouched). `SCFA_ENVPREFILTER_DUMP=<folder>` also writes each result there",
+   "group": "Light, HDR and colour"
+  },
+  {
+   "names": [
+    "ren_BloomLean"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "2",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "Direct3D 11, 12 and Vulkan: the bloom (`ren_Bloom`) with less work for the same picture. 1: the glowing parts are taken from the window's picture itself, not from a copy of half its size, and each of the four blurs reads 4 texels a pixel in place of 7, two pixels beside each other sharing theirs. 2: with `ren_BloomWide` on (Direct3D 12 and Vulkan) the bloom and the wide glow also go onto the picture in one pass. 0 draws `frame.fx`'s own passes; so does a mod's `frame.fx` with another bloom. The picture is at most 1 step of 255 apart on a software device; a card that takes the middle of two steps down where it copies the window can show up to 4 in the brightest glow. On Direct3D 11 small glows do change: its copy of half the size takes one pixel of every four, where Direct3D 9, 12 and Vulkan take their mean, and so do 1 and 2 on all of them (a battle on a GTX 1060: 0.9 of 255 on average, up to 50 round a small bright spot, the whole no lighter or darker)",
    "group": "Light, HDR and colour"
   },
   {
@@ -7340,7 +7630,7 @@
    "default": "−1 (auto: on with Direct3D 12 and Vulkan on a discrete card, and on Android)",
    "startup": "`/con`",
    "applies": "live",
-   "text": "Each particle bucket (one texture and blend) drawn as one instanced draw instead of one per pooled 200-particle buffer. The particles are kept in memory as written, gathered in draw order into one buffer on the card, and gathered again only when the particles the bucket draws change (new ones, or expired ones leaving the front of a pooled buffer), so both ways always draw the same particles; a frame's gathers go up in one upload before its particle draws. Buckets the two-resolution path (`ren_ParticleLowRes`) may take, and what does not fit while more than 819200 particles are live, are drawn per buffer as before. In a 160 against 160 battle at 1080p on a TITAN RTX with Direct3D 12 the particle pass takes 1.4 to 1.6 ms of the frame's thread instead of 2.2 to 2.3 ms (about 140 draws instead of 340), with the frame's GPU time unchanged; with Vulkan 2.0 to 2.4 ms instead of 2.6 to 2.7 ms. On a GTX 1060, where the card sets the frame rate in that battle, the processor time is the same and the frame's GPU time is 32.7 to 33.0 ms with it and 32.3 to 32.9 ms without. With the two-resolution path active (a 4K view) most buckets stay on the per-buffer draws, so little is gained there. On a Mali-G77 with 600 units on the move and 78,000 particles of dust behind them a frame takes 36.1 ms instead of 48.9, and the particle pass 0.6 ms of the frame's thread instead of 10.8. 1 turns it on with any backend (Direct3D 11 draws the same picture in the paused comparison, 0.93 to 0.97 ms instead of 1.17 to 1.34 ms on the TITAN RTX; Direct3D 9 is not compared), 0 off. 2 is a check for developers: as 1, and each gathered run is compared at its draw with what the per-buffer draws would send (`particle batch:` lines in the log)",
+   "text": "Each particle bucket (one texture and blend) drawn as one instanced draw instead of one per pooled 200-particle buffer. The particles are kept in memory as written, gathered in draw order into one buffer on the card, and gathered again only when the particles the bucket draws change (new ones, or expired ones leaving the front of a pooled buffer), so both ways always draw the same particles; a frame's gathers go up in one upload before its particle draws. Buckets the two-resolution path (`ren_ParticleLowRes`) may take, and what does not fit in the gather buffer (up to 3276800 particles, the ceiling of the growing pool), are drawn per buffer as before. In a 160 against 160 battle at 1080p on a TITAN RTX with Direct3D 12 the particle pass takes 1.4 to 1.6 ms of the frame's thread instead of 2.2 to 2.3 ms (about 140 draws instead of 340), with the frame's GPU time unchanged; with Vulkan 2.0 to 2.4 ms instead of 2.6 to 2.7 ms. On a GTX 1060, where the card sets the frame rate in that battle, the processor time is the same and the frame's GPU time is 32.7 to 33.0 ms with it and 32.3 to 32.9 ms without. With the two-resolution path active (a 4K view) most buckets stay on the per-buffer draws, so little is gained there. On a Mali-G77 with 600 units on the move and 78,000 particles of dust behind them a frame takes 36.1 ms instead of 48.9, and the particle pass 0.6 ms of the frame's thread instead of 10.8. 1 turns it on with any backend (Direct3D 11 draws the same picture in the paused comparison, 0.93 to 0.97 ms instead of 1.17 to 1.34 ms on the TITAN RTX; Direct3D 9 is not compared), 0 off. 2 is a check for developers: as 1, and each gathered run is compared at its draw with what the per-buffer draws would send (`particle batch:` lines in the log)",
    "group": "Particles and effects"
   },
   {
@@ -7354,6 +7644,32 @@
    "startup": "`/con`",
    "applies": "live",
    "text": "The gathered particles (`ren_ParticleBatch`) drawn as plain triangles instead of one instance each: the same particles in the same order, 0 pixels different. A tile-based GPU has a price for each instance, and a particle is an instance of one quad. The particles lie 96 bytes apart in the buffer and the vertex format steps 24 bytes, so each of a quad's four vertices reads its particle around itself and tells by its number which corner it is. On a Mali-G77 with 600 units on the move and their dust the effects cost 5.0 ms a frame instead of 12.8. A desktop card gains nothing: 93,000 particles take a Radeon RX 9070 XT 0.19 ms either way. particle.fx gets a second technique for each of its 53 that draw particles, built with it where the switch is on; turning it on in a game builds the effect anew. Those that cover bright ground with `ren_Hdr` (`ren_HdrEffectCover`) have one for plain vertices too, so the picture is the same there as well. A mod's own particle.fx gets them where its vertex shaders take the same parameters. 1 turns it on with Direct3D 11, 12 and Vulkan anywhere, 0 off",
+   "group": "Particles and effects"
+  },
+  {
+   "names": [
+    "ren_ParticleMerge"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "Direct3D 12: gathered particle buckets (`ren_ParticleBatch`) that follow one another and have the same blend, depth and raster state are drawn with one instanced draw instead of one each. The shaders find each particle's bucket by its number in the draw, and with it the bucket's two textures in a list of up to 48, its drag flag and its technique, so the same particles are blended in the same order; one draw takes up to 64 buckets. particle.fx gets a merged technique for each such state, written from its own shaders as it is built; until these are compiled the buckets are drawn one by one. Lights (`TLight...`), refracting particles, the buckets the two-resolution path (`ren_ParticleLowRes`) may take, and techniques of a mod whose shaders take other parameters keep their own draws. Without gathered particles, with `ren_ParticleVertices` and with the other backends nothing changes. Turning it on in a game builds the effect anew. 0 draws bucket by bucket. 2 is as 1, with the number of buckets and draws in the log now and then (`ParticleMerge:`)",
+   "group": "Particles and effects"
+  },
+  {
+   "names": [
+    "ren_ParticleTrim"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1 (0 on Android)",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "Direct3D 11, 12 and Vulkan: gathered particles (`ren_ParticleBatch`) are drawn as polygons of up to eight corners round the part of their texture that shows, in place of whole squares, so the card shades fewer empty pixels. What is cut off is what adds exactly nothing, in every frame and strip the shader can show and in each mip level it reads. Inside the polygon a pixel may differ by a step or two of 255, as the card's filter rounds a little differently in other triangles. Each texture has two polygons: a close one for particles at least 1.25 times as large on the screen as a frame of their texture, and a wider one down to a quarter of that; smaller ones stay squares. Over FAF's own effects the first leaves 69% of the square and the second 77%, on average. A thread works them out as the textures come up, and the square is drawn until then. The square also stays with textures that fill it, animated ones whose particles don't all have the same frames, refracting particles, lights (`TLight...`), the buckets the two-resolution path (`ren_ParticleLowRes`) may take, `ren_ParticleVertices`, and techniques of a mod whose shaders are written another way. In a large fight on a GTX 1060 at 1920x1080 the particles take 1.05 ms of the card in place of 1.7. Works with the merged draws of `ren_ParticleMerge` and adds no draw. Turning it on in a game builds the effect anew. The log says how much of the squares is drawn, after every 32 textures (`ParticleTrim:`)",
    "group": "Particles and effects"
   },
   {
@@ -7709,7 +8025,7 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "first world particle (startup)",
-   "text": "Particle and trail-segment render-buffer pools of 4096 and 400 buffers (FAF FA-Binary-Patches #165); 0 keeps the original 400 and 100, which run out in big fights and drop particles (\"Particle cap exceeded\") and trail segments",
+   "text": "Start with 4096 particle buffers and 400 trail-segment buffers (FAF FA-Binary-Patches #165). When exhausted, the particle pool grows one buffer at a time to 16384 and reuses them until teardown. Trails stay fixed. 0 keeps the original fixed 400 and 100. Excess particles and trail segments are dropped at the limits",
    "group": "Renderer and graphics card"
   },
   {
@@ -7918,6 +8234,18 @@
   },
   {
    "names": [
+    "dbg_FrameSampler"
+   ],
+   "kind": "console variable",
+   "area": "Diagnostics",
+   "section": "Switches",
+   "default": "0",
+   "startup": "`/con`, and Options > Video > Log the cause of stutter (On sets 25)",
+   "applies": "live",
+   "text": "A frame of this many milliseconds and more is looked into: a thread samples the main thread's call stack about once a millisecond, and the log says which functions the samples were in (`[FRAMESAMPLE]`), for the longest frame and every 30 seconds for all of them together. Frames of a minimized game are left out. `SCFA_FRAME_SAMPLER=<ms>` in the environment does the same from the start on, with a list for every such frame. Windows only; the 32-bit game names the function it was in, not its callers"
+  },
+  {
+   "names": [
     "ren_PerformancePanelLarge"
    ],
    "kind": "console variable",
@@ -7950,7 +8278,7 @@
    "area": "Graphics",
    "section": "Switches",
    "default": "9 (the display's rate) from the options; 0 before they are read",
-   "startup": "`/con`, Options > Video > Frame Rate Limit",
+   "startup": "`/con`, Options > Video > Frame rate limit",
    "applies": "live",
    "text": "The level of the frame rate limit: 9 = the rate of the display the window is on, 10 = half of it, 11 = a third, 12 = a quarter; 1 = 30, 2 = 60, 3 = 90, 4 = 120, 5 = 144, 6 = 165, 7 = 200, 8 = 240, 13 = 100 frames per second; -1 = no limit; 0 = `sc_FrameTimeClamp` alone (250 FPS). Sets the main loop's shortest frame to 1000 / fps, so the limit holds on average through `sc_FrameTimeCarry` and the message pump keeps running while the loop waits. See [Frame rate limit](../graphics/RENDERER_BACKENDS.md#frame-rate-limit)",
    "group": "Sharpness and frame rate"
@@ -8200,6 +8528,19 @@
    "startup": "`/con`",
    "applies": "each mesh batch",
    "text": "The meshes a pass gathers are placed between sim ticks (position, orientation, pose blend, bounds) on the user worker pool before the pass walks them, instead of one by one in the walk; each mesh writes only its own data and the result doesn't depend on order. Needs `user_Workers` other than 0. Near zoom, replay 26885749, Direct3D 12: shadow pass CPU 0.96 → 0.77 ms, frame -0.29 ms",
+   "group": "Renderer and graphics card"
+  },
+  {
+   "names": [
+    "ren_MeshParallelRecords"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "each mesh batch",
+   "text": "Direct3D 11, 12 and Vulkan, with `ren_MeshBoneTexture`: when a pass has sorted its meshes, the bones and the vertex record (place, colours, fade) of each one the frame hasn't written yet are written on the user worker pool, 32 a job, and every later pass, shadow tile and reflection of the frame copies the record. Unskinned meshes (trees, rocks, wrecks, projectiles) take part; without it their record is worked out again in every pass, on the render thread. The bytes sent to the graphics card are the same. With `user_Workers` 0 or fewer than 128 meshes the render thread writes them. 0 as before",
    "group": "Renderer and graphics card"
   },
   {
@@ -8585,10 +8926,10 @@
    "kind": "console variable",
    "area": "Graphics",
    "section": "Switches",
-   "default": "0",
+   "default": "1",
    "startup": "`/con`",
    "applies": "between frames",
-   "text": "Direct3D 12: 1 writes the device's commands (draws, state, copies, barriers, ray-tracing builds) into a stream that a second thread replays into the command list, in the same order, while the frame thread prepares the next ones; the frame is still presented from the frame thread, after the replay. Frame thread's work a frame at player's height over a base: GTX 1060 at High 8.2-8.3 → 6.1 ms, TITAN RTX with all effects 9.9-10.7 → 7.0 ms. Off by default until frame pacing with it is measured on a card nothing else uses. `SCFA_D3D12_LIST_TIME=1` (environment) logs every 600 frames the calls and the time the command list takes, on which thread, and the calls of each kind",
+   "text": "Direct3D 12: writes the device's commands (draws, state, copies, barriers, ray-tracing builds) into a stream that a second thread replays into the command list, in the same order, while the frame thread prepares the next ones; the frame is still presented from the frame thread, after the replay. 1 does so when the game may use four CPUs or more, 2 always, 0 records them on the frame thread. GTX 1060 at High, 1080p, a battle on a busy computer, off and on: 171 and 186 frames a second from above, 156 and 178 zoomed out; the frame thread's work 5.2 and 3.9 ms a frame. Held to four CPUs 173 and 190, the slowest 1 % of frames 12.9 and 9.8 ms. Tried on NVIDIA cards only. A test draws the same frames both ways and compares every byte. `SCFA_D3D12_LIST_TIME=1` (environment) logs every 600 frames the calls and the time the command list takes, on which thread, and the calls of each kind",
    "group": "Renderer and graphics card"
   },
   {
@@ -8602,6 +8943,19 @@
    "startup": "`/con`",
    "applies": "between frames",
    "text": "Direct3D 12: a state call that repeats what the command list already holds (the same pipeline, vertex and index buffers, root signature and arguments, topology, blend factor, stencil reference, viewport or scissor) is left out; the device sets all of them for every draw. What the list holds is forgotten at every reset of the list and after an indirect draw or a ray-tracing build. 0 sends every call. Player's height over a base, GTX 1060 at High: 6000 → 2780 command-list calls a frame, frame thread's work 9.4-9.7 → 9.0 ms",
+   "group": "Renderer and graphics card"
+  },
+  {
+   "names": [
+    "d3d_DepthShared"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "2",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "Direct3D 12: 1 a draw that doesn't write depth (light, haze, cloud shadows, particles, snow on units) uses a read-only view of the depth target once a shader has read it, so the card doesn't change the target's layout back and forth between such passes; 2 soft particles also read it directly instead of a copy; 0 every draw takes it back for writing. The picture is the same",
    "group": "Renderer and graphics card"
   },
   {
@@ -9739,6 +10093,18 @@
   },
   {
    "names": [
+    "net_LauncherRejoin"
+   ],
+   "kind": "console variable",
+   "area": "Network",
+   "section": "Network transport",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "next match",
+   "text": "1: in a FAF match run by the game's own launcher, a player whose game crashed can come back, once every player's engine announced that it takes one; `net_PeerFeatures` and `net_RejoinAccept` are 1 for that match only. 0: only what those two say. See [LAUNCHER_NATIVE_NETWORK.md](../network/LAUNCHER_NATIVE_NETWORK.md#when-the-game-crashes-in-a-match)"
+  },
+  {
+   "names": [
     "net_SessionSave"
    ],
    "kind": "console variable",
@@ -9867,7 +10233,7 @@
    "default": "off",
    "startup": "startup flag",
    "applies": "next game",
-   "text": "A launcher passes this to hear `RejoinOffer <own source> <playerId=source,...>` over GPGNet once every player has announced rejoin (#275), which is what it needs to start the game with `/rejoin` after a crash."
+   "text": "A launcher passes this to hear `RejoinOffer <own source> <playerId=source,...> <seconds>` over GPGNet once every player has announced rejoin (#275), which is what it needs to start the game with `/rejoin` after a crash. The seconds are how long the match waits for one player, all absences together (the lobby option `ScfaRejoinWait`); 0: no such limit, the disconnection delay decides. The game sends it again, naming only the players still in the match, whenever one leaves, and a game started with `/rejoin` sends it once it is back in play."
   },
   {
    "names": [
@@ -10327,6 +10693,18 @@
   },
   {
    "names": [
+    "net_CarryWatchOtherHost"
+   ],
+   "kind": "console variable",
+   "area": "Network",
+   "section": "Network transport",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "while the game runs",
+   "text": "A game carried by a simulating player that has a second host (#721, `/fallbackserver`): 1 takes the second host's checks as well, two hashes every 2 beats (every 8 when the game holds more than 8,000 records), and compares them with the frames the game holds from its own host. When the two hosts differ, the player gets one message with both players' names, and the log has the beats. After a difference, a change to the second host starts with a whole view. 0: only the own host's checks count"
+  },
+  {
+   "names": [
     "net_ServerLinkThread"
    ],
    "kind": "console variable",
@@ -10552,7 +10930,7 @@
    "default": "—",
    "startup": "command line",
    "applies": "startup only",
-   "text": "With `/connectserver`, for a game carried by a simulating player (#721): the second simulating player that serves this one, as `a.b.c.d:port` or `[ipv6]:port` (an address only: no host name is looked up). The game goes on with it when its host has been silent for `net_ServerFallbackSeconds`, with the same token and uid, and gets a whole view from it. When neither answers within `net_ServerReconnect` seconds of the first loss, the link is lost as with one server. Orders given between a host's last message and the change are not sent again"
+   "text": "With `/connectserver`, for a game carried by a simulating player (#721): the second simulating player that serves this one, as `a.b.c.d:port` or `[ipv6]:port` (an address only: no host name is looked up). The game goes on with it when its host has been silent for `net_ServerFallbackSeconds`, with the same token and uid, from the last view it holds; it gets a whole view when the new host no longer has the next one or the two hosts differ (`net_CarryWatchOtherHost`). When neither answers within `net_ServerReconnect` seconds of the first loss, the link is lost as with one server. Orders the old host didn't put into the game go to the new one, each once"
   },
   {
    "names": [
@@ -10636,7 +11014,7 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "live",
-   "text": "With `net_ClientInterp`: the depth follows how late the views come: one beat, plus how much later than the median the slowest 5 % of the last 200 views came (against the quickest one's transit, from the server's clock stamp on each frame), plus 0.3 beat of slack, rounded up; it grows at once and shrinks a beat at a time after 10 s at a lower need. An outage (no view for 0.6 s, a cut) doesn't count, nor do the held-back views that then come less than half a beat apart. Measured with two test players against a server, the arrivals they recorded played through the display model (`scfa_server_probe --display-model <file>`, `src/remote/client/DisplayModel.h`; 120 s, two runs): at 3 % loss, 50 ms latency and 20 ms jitter each way the picture stood still in 18-21 short runs (0.7-0.9 s) with the clock before this buffer and in none with it, the display 224-315 ms behind the quickest view against 251-294 ms; with a 2 s cut it stood still 1.6 s instead of 1.85 s and caught up sooner (mean 245 against 459 ms behind). In two game windows over 3 % loss, 50 ms and 20 ms jitter and a 2 s cut, 4 minutes each: 2 stalls (2.4 s, the cut 1.8 s of it) and 18 beats made up with the buffer, 72 stalls (12.5 s) with `net_ClientInterp 0`. 0: the depth stays at `net_ClientInterpTicks`"
+   "text": "With `net_ClientInterp`: the depth follows how late the views come: one beat, plus how much later than the median the slowest 5 % of the last 200 views came (against the quickest one's transit, from the server's clock stamp on each frame), plus 0.3 beat of slack, rounded up; it grows at once and shrinks a beat at a time after 10 s at a lower need. A view's time is when the link read it, so a long frame that gets to several views at once doesn't deepen the buffer; with `net_ServerLinkThread` 0 the game's thread reads the link, and the views it finds after more than half a beat without reading don't count. Neither do the views held before the display takes its first beat. An outage (no view for 0.6 s, a cut) doesn't count, nor do the held-back views that then come less than half a beat apart. Measured with two test players against a server, the arrivals they recorded played through the display model (`scfa_server_probe --display-model <file>`, `src/remote/client/DisplayModel.h`; 120 s, two runs): at 3 % loss, 50 ms latency and 20 ms jitter each way the picture stood still in 18-21 short runs (0.7-0.9 s) with the clock before this buffer and in none with it, the display 224-315 ms behind the quickest view against 251-294 ms; with a 2 s cut it stood still 1.6 s instead of 1.85 s and caught up sooner (mean 245 against 459 ms behind). In two game windows over 3 % loss, 50 ms and 20 ms jitter and a 2 s cut, 4 minutes each: 2 stalls (2.4 s, the cut 1.8 s of it) and 18 beats made up with the buffer, 72 stalls (12.5 s) with `net_ClientInterp 0`. 0: the depth stays at `net_ClientInterpTicks`"
   },
   {
    "names": [
@@ -10661,6 +11039,18 @@
    "startup": "`/con`",
    "applies": "live",
    "text": "The most beats the adaptive view buffer keeps"
+  },
+  {
+   "names": [
+    "net_ClientCatchUpBeats"
+   ],
+   "kind": "console variable",
+   "area": "Network",
+   "section": "Server mode",
+   "default": "10",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "A server game's display with more than this many beats waiting past its view buffer's depth (after a long frame, or a burst of views behind a cut) takes them at once, for up to 20 ms of each frame, until only the depth waits; within it the display only hurries its clock, by 15 % at most. 0: never at once"
   },
   {
    "names": [
@@ -12213,10 +12603,10 @@
    "kind": "start-up flag",
    "area": "Server program",
    "section": "server",
-   "default": "60",
+   "default": "300",
    "startup": "",
    "applies": "",
-   "text": "With `--listen`: how long a player who lost the connection may come back, counted from the channel's 10 s timeout. Then they're ejected"
+   "text": "With `--listen`: how long a player may be away from the match in all. Every absence counts, from the last word of the player's game until they play again (receiving the game and loading it too), and the next one goes on with what is left. Then they're ejected; one who is on the way back at that moment gets 60 s more, once. Without the switch the match file's `ReconnectSeconds` counts, then the lobby option `ScfaRejoinWait` (seconds; `0` is off and means FAF's disconnection delay), then 300. In the lobby each absence has this time for itself"
   },
   {
    "names": [

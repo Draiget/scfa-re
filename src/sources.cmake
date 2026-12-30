@@ -290,6 +290,7 @@ set(SCFA_ENGINE_SOURCES
   moho/serialization/typeinfo/SWorldParticleTypeInfo.cpp
   moho/serialization/serializers/SWorldParticleSerializer.cpp
   moho/particles/BeamRenderHelpers.cpp
+  moho/particles/PackedParticles.cpp
   moho/particles/ParticleRenderBuckets.cpp
   moho/particles/ParticleRenderWorkItem.cpp
   moho/particles/SParticleBuffer.cpp
@@ -836,6 +837,11 @@ set(SCFA_ENGINE_SOURCES
   moho/particles/CParticleTextureCountedPtr.cpp
   moho/particles/ParticleEffectPatch.cpp
   moho/particles/ParticleLowRes.cpp
+  moho/particles/ParticleMerge.cpp
+  moho/particles/ParticleMergePatch.cpp
+  moho/particles/ParticleTrim.cpp
+  moho/particles/ParticleTrimCache.cpp
+  moho/particles/ParticleTrimPatch.cpp
   moho/particles/SWorldBeam.cpp
   moho/render/EmitterTypeTypeInfo.cpp
   moho/effects/rendering/IEffect.cpp
@@ -1038,6 +1044,7 @@ set(SCFA_ENGINE_SOURCES
   moho/render/GroundInterface.cpp
   moho/render/HiddenUnits.cpp
   moho/render/DynamicLights.cpp
+  moho/render/ShadingRate.cpp
   moho/render/TemporalAA.cpp
   moho/render/FrameLimiter.cpp
   moho/render/Backdrop.cpp
@@ -1069,6 +1076,7 @@ set(SCFA_ENGINE_SOURCES
   moho/render/environment/LowGround.cpp
   moho/render/lightning/Lightning.cpp
   moho/render/lightning/LightningModel.cpp
+  moho/render/LeanBloom.cpp
   moho/render/WideBloomRenderer.cpp
   moho/render/UiBackdrop.cpp
   moho/render/BoxRenderer.cpp
@@ -1209,6 +1217,7 @@ set(SCFA_ENGINE_SOURCES
   moho/render/RayRoofs.cpp
   moho/render/RayScene.cpp
   moho/render/Shadow.cpp
+  moho/render/shadow/GroundSunOnce.cpp
   moho/render/shadow/ShadowEffectPatch.cpp
   moho/render/shadow/ShadowFilter.cpp
   moho/render/SelectionBracketParams.cpp
@@ -1258,6 +1267,7 @@ set(SCFA_ENGINE_SOURCES
   moho/sim/CWldSessionRender.cpp
   moho/sim/UICommandGraph.cpp
   moho/sim/CWldSessionTypes.cpp
+  moho/sim/BeatAhead.cpp
   moho/sim/CWldSessionCore.cpp
   moho/sim/SimSpeedTrace.cpp
   moho/sim/CWldSessionCommands.cpp
@@ -1290,6 +1300,7 @@ set(SCFA_ENGINE_SOURCES
   moho/app/ModFolder.cpp
   moho/app/OnlineLauncher.cpp
   moho/app/OwnServer.cpp
+  moho/app/PeerReturn.cpp
   moho/app/ProfileFile.cpp
   moho/app/SharedMods.cpp
   moho/app/SteamStatus.cpp

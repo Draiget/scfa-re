@@ -342,24 +342,10 @@ namespace
 
 namespace
 {
-  // singleton (self-registering via `__xc_a`; see the class Doxygen above for
-  // the real-ctor/atexit-target/dead-writer evidence).
-  /**
-   * A separate `scfa::SerSaveLoadHelper<moho::ECollisionType>` writer -- the same dead
-   * sibling-writer pattern documented for other enums on the `PrimitiveSerHelper` template
-   * (see `Reflection.h`). It is the canonical template alias, whose own destructor covers
-   * the unlink.
-   */
+  /** Registers itself at start-up, and the template's own destructor takes it out of its list. */
   scfa::PrimitiveSerHelper<moho::ECollisionType, int> gECollisionTypePrimitiveSerializer;
 
-  // singleton (self-registering via `__xc_a`; see CAiPathSpline.h for the
-  // real-ctor/atexit-target/dead-writer evidence).
-  /**
-   * A third writer for the same global's storage address -- the same dead sibling-writer
-   * pattern documented for `EAlliance`/`ELayer`/`EVisibilityMode`/`ESquadClass`/`EThreatType`/
-   * `ESiloType` on the `PrimitiveSerHelper` template itself (see `Reflection.h`). It is the
-   * canonical template alias, whose own destructor covers the unlink.
-   */
+  /** Registers itself at start-up, and the template's own destructor takes it out of its list. */
   scfa::PrimitiveSerHelper<moho::EPathPointState, int> gEPathPointStatePrimitiveSerializer;
 
   // Constructing it runs MSVC's compiler-generated dynamic initializer for this

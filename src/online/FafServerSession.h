@@ -164,6 +164,13 @@ namespace scfa::online
     {
       return GetState() == State::SignedIn && mGameListReady.load();
     }
+    /** The signed-in session has received the lobby's list of all its games: one that isn't in Games() is over. */
+    [[nodiscard]] bool AllGamesKnown() const noexcept
+    {
+      return GetState() == State::SignedIn && mAllGamesKnown.load();
+    }
+    /** Seconds since the last list of games came to this session, -1 before the first: FAF's services send one each. */
+    [[nodiscard]] double GameListAge() const;
     /** The games the lobby announced and hasn't closed, in no particular order. */
     [[nodiscard]] std::vector<FafGame> Games(bool openOnly = false) const;
     /**
@@ -186,6 +193,21 @@ namespace scfa::online
     /** Why FAF refused the last HostGame or JoinGame, when `message` says so; empty for any other message. */
     [[nodiscard]] static std::string GameRefusal(const JsonNode& message);
     [[nodiscard]] std::expected<void, std::string> JoinGame(const std::string& uid, const std::string& password = {});
+    /**
+     * Back into the running game `uid` after this player's connection was lost: the lobby passes that game's messages
+     * to and from this session from now on. It answers only when it refuses (RestoreRefusal). Asked once a session: FAF
+     * counts the player as in that game from then on, also when the game itself doesn't get back into the match.
+     */
+    [[nodiscard]] std::expected<void, std::string> RestoreGame(const std::string& uid);
+    /** Why FAF refused the last RestoreGame, a sentence for the player; empty for any other message. */
+    [[nodiscard]] static std::string RestoreRefusal(const JsonNode& message);
+    /** The RestoreRefusal another try may get past: FAF counts the player elsewhere. */
+    static constexpr const char* kRestoreNotReady =
+      "FAF counts you in another game or a match search. Leave it, or try again in a moment.";
+    /** The game this session was restored to and FAF still counts the player in; empty for none. */
+    [[nodiscard]] std::string RestoredGame() const;
+    /** The player's game ended: FAF takes the player out of the match, and out of a restored one for good. */
+    void EndGame();
 
   private:
     void Run(TokenSource tokens);
@@ -203,6 +225,9 @@ namespace scfa::online
     std::atomic<State> mState{State::Disconnected};
     std::atomic<bool> mKicked{false};
     std::atomic<bool> mGameListReady{false};
+    std::atomic<bool> mAllGamesKnown{false};
+    std::atomic<double> mListAt{0.0}; ///< when the last list of games came, on the steady clock
+    std::string mRestored;            ///< RestoredGame (mLock)
     std::string mLastNotice; ///< the text of the lobby's last notice, the reason it gives before it closes (mLock)
     std::atomic<bool> mStop{false};
     bool mAuthSent = false; ///< the reader thread's own

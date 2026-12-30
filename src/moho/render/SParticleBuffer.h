@@ -16,6 +16,13 @@ namespace scfa::gal
 
 namespace moho
 {
+  /** Added in our engine implementation: what each particle is drawn as. */
+  enum class ParticleMesh : std::uint8_t
+  {
+    Square,
+    Polygon, // of eight corners, which the vertex shader places (`ren_ParticleTrim`, ParticleTrim.h)
+  };
+
   class ParticleBuffer
   {
   public:
@@ -50,6 +57,9 @@ namespace moho
      */
     [[nodiscard]] int Size() const;
 
+    /** Another buffer of the same capacity. Only the immutable quad geometry and format are shared. */
+    [[nodiscard]] std::unique_ptr<ParticleBuffer> MakeSibling() const;
+
     /**
      * Ensures particle GPU resources exist, then returns the memory of `count` instances from the start: a new fill.
      */
@@ -74,7 +84,12 @@ namespace moho
      * Added in our engine implementation (`ren_ParticleBatch`): `Render`, but with the instance data read from
      * `instances` (the same layout) instead of this buffer's own.
      */
-    void RenderInstances(const std::shared_ptr<scfa::gal::VertexBuffer>& instances, int count, int startIndex);
+    void RenderInstances(
+      const std::shared_ptr<scfa::gal::VertexBuffer>& instances,
+      int count,
+      int startIndex,
+      ParticleMesh mesh = ParticleMesh::Square
+    );
 
     /**
      * Added in our engine implementation: the instances as written, `Size()` of them, or nullptr before the first lock.
@@ -145,4 +160,7 @@ namespace moho
     std::shared_ptr<scfa::gal::VertexFormat> mVertexFormat;
     std::shared_ptr<scfa::gal::IndexBuffer> mIndices; // last to be made: there when both are
   };
+
+  /** Added in our engine implementation: lets go of the polygon's mesh, which all particle buffers share. */
+  void ReleaseParticlePolygon();
 } // namespace moho

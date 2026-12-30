@@ -61,6 +61,9 @@ namespace scfa::netlink
     // Ours only, and only to a peer whose ufrag shows it runs our engine, as fafPath: the sender can carry the game
     // over Steam (LinkOptions::steam) and takes a SteamSignal.
     bool fafSteam = false;
+    // Ours only, sent as fafSteam: which link object of the sender this is. A player who came back after a crash has
+    // another one, or none yet in the first offer, and knows nothing of what the earlier one agreed on.
+    std::string fafLink;
   };
 
   // Steam beside the ICE link: JSON text through iceMsg like a CandidatesMessage, with a "steam" member. Only to a peer
@@ -72,6 +75,7 @@ namespace scfa::netlink
     std::string publicKey;  // KeyMarkFor's text: keys for game channels that start on Steam; empty: none
     bool haveYours = false; // the sender knows the receiver's address already
     bool iceKeys = false;   // the sender's new game connections use ICE's keys for good, so the receiver's have to
+    std::string link;       // as CandidatesMessage::fafLink; empty from a build before it
   };
   std::string ToJson(const SteamSignal& signal, std::int64_t srcId, std::int64_t destId);
   // None when the text is no such signal.

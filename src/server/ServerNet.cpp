@@ -163,6 +163,7 @@ namespace scfa::server
       return channel;
     }())
   {
+    mReconnectSeconds.store(config.reconnectSeconds, std::memory_order_relaxed);
     mLobby.SetControl(config.lobbyControl);
     mLinks.SetCompression(config.viewCompression); // plan WP10.13
     if (!config.meetingFolder.empty()) {
@@ -212,16 +213,6 @@ namespace scfa::server
     mLobby.Close();
   }
 
-  void CServerNet::AwaitLoad(
-    const std::int32_t uid
-  )
-  {
-    if (const auto found = mSeats.find(uid); found != mSeats.end()) {
-      found->second.loaded = false;
-      found->second.loadAwaited = true;
-    }
-  }
-
   std::expected<void, std::string> CServerNet::Start()
   {
     if (auto opened = mLinks.Open(mConfig.listen); !opened) {
@@ -231,6 +222,7 @@ namespace scfa::server
     if (mRecovering) {
       for (auto& [uid, seat] : mSeats) {
         seat.lostAtUs = mStartUs;
+        seat.away.Lost(mStartUs);
       }
     }
     mThread = std::thread([this] {
@@ -280,6 +272,13 @@ namespace scfa::server
       }
       if (mLobby.Open() && mCloseLobby.load(std::memory_order_relaxed)) {
         mLobby.Close();
+        for (auto& [uid, seat] : mSeats) {
+          if (seat.lost) {
+            seat.lostAtUs = mNowUs; // the match's own time starts with it
+            seat.away = {};
+            seat.away.Lost(mNowUs);
+          }
+        }
       }
       TickMeeting(mNowUs);
       mLinks.Pump(mNowUs - mStartUs, *this);
@@ -299,6 +298,7 @@ namespace scfa::server
       }
       SendLobby();
       SendViews();
+      SendForSessions();
       Tick(mNowUs);
       mLinks.Wait(kWaitMilliseconds);
     }
@@ -345,17 +345,36 @@ namespace scfa::server
     mViewQueue[uid].push_back(SQueuedMessage{std::move(message), fresh});
   }
 
+  void CServerNet::QueueForSession(
+    const std::int32_t uid,
+    const std::uint32_t session,
+    std::vector<std::uint8_t> message
+  )
+  {
+    const std::scoped_lock lock(mViewLock);
+    mForSessions.push_back(SForSession{uid, session, std::move(message)});
+  }
+
+  void CServerNet::SendForSessions()
+  {
+    std::vector<SForSession> sending;
+    {
+      const std::scoped_lock lock(mViewLock);
+      sending.swap(mForSessions);
+    }
+    for (const SForSession& queued : sending) {
+      const auto found = mSeats.find(queued.uid);
+      if (
+        found != mSeats.end() && found->second.sessions == queued.session && !found->second.lost && !found->second.gone
+      ) {
+        (void)mLinks.SendReliable(queued.uid, queued.message.data(), queued.message.size());
+      }
+    }
+  }
+
   void CServerNet::SendViews()
   {
-    const bool endLoadWait = mEndLoadWait.load(std::memory_order_relaxed);
     for (auto& [uid, seat] : mSeats) {
-      if (endLoadWait && std::exchange(seat.loadAwaited, false) && !seat.loaded) {
-        seat.loaded = true;
-        seat.untilLoaded = {};
-        if (seat.viewBroken && !seat.lost) {
-          SendWholeView(uid); // it is back, and nothing was sent to it yet
-        }
-      }
       if (const remote::net::ChannelStats* const stats = mLinks.StatsOf(uid); stats != nullptr) {
         seat.bytesSeen = stats->bytesSent < seat.bytesSeen ? 0u : seat.bytesSeen;
         mBytesSent.fetch_add(stats->bytesSent - seat.bytesSeen, std::memory_order_relaxed);
@@ -383,12 +402,25 @@ namespace scfa::server
           }
         }
       }
-      if (!seat.loaded && !seat.gone && (mConfig.resumeBeats == 0u || seat.loadAwaited)) {
+      if (!seat.loaded && !seat.gone && mConfig.resumeBeats == 0u) {
         for (const SQueuedMessage& queued : mViewSending) {
           seat.untilLoaded.push_back(queued.bytes);
         }
       }
-      if (seat.resumeWait && mNowUs - seat.resumeWaitSinceUs > kResumeWaitUs) {
+      if (mConfig.resumeBeats != 0u && !GameRuns()) {
+        for (const SQueuedMessage& queued : mViewSending) {
+          seat.beginning.Keep(queued.bytes, mConfig.resumeBeats);
+        }
+        if (seat.resumeWait && mNowUs - seat.resumeWaitSinceUs > kResumeWaitUs && !seat.gone && !seat.lost) {
+          if (SendBeginning(uid, seat, startMessages)) {
+            continue; // what was queued now is part of it
+          }
+          seat.resumeWaitSinceUs = 0; // its first view isn't built yet
+        }
+      } else {
+        seat.beginning.Clear();
+      }
+      if (GameRuns() && seat.resumeWait && mNowUs - seat.resumeWaitSinceUs > kResumeWaitUs) {
         // It said nothing about what it holds: a whole view, as a returning player gets.
         seat.resumeWait = false;
         seat.tail.Clear();
@@ -833,6 +865,9 @@ namespace scfa::server
       seat.name = std::move(substitute.name);
       seat.lost = true;
       seat.lostAtUs = nowUs;
+      seat.away = {}; // another player, whose time is their own
+      seat.playedEver = false;
+      seat.away.Lost(nowUs);
       seat.substituted = true; // its next join is a return: launch info, game info and a whole view then (OnJoined)
       seat.rosterOwed = true;
       {
@@ -841,7 +876,7 @@ namespace scfa::server
       }
       Say(
         seat.name + " takes " + before + "'s seat (uid " + std::to_string(substitute.uid) +
-        "): " + std::to_string(static_cast<int>(mConfig.reconnectSeconds)) + " s to join"
+        "): " + std::to_string(static_cast<int>(mReconnectSeconds.load(std::memory_order_relaxed))) + " s to join"
       );
     }
     for (const auto& [address, allow] : addresses) {
@@ -866,7 +901,21 @@ namespace scfa::server
       state.loaded = seat.loaded;
       state.lost = seat.lost;
       state.gone = seat.gone;
+      if (seat.awayTooLong) {
+        state.returnSeconds = 0.0;
+      } else if (CountsAway() && seat.joinedEver && !seat.gone && uid != mConfig.hostUid) {
+        // A game that just stopped answering may be lost: its silence counts before the channel gives up.
+        const std::uint64_t silentUs = seat.away.Away() || nowUs < seat.heardAtUs ? 0u : nowUs - seat.heardAtUs;
+        state.returnSeconds = std::max(
+          0.0,
+          seat.away.LeftSeconds(mReconnectSeconds.load(std::memory_order_relaxed), nowUs) -
+            static_cast<double>(silentUs) * 1e-6
+        );
+      }
       state.playsHere = seat.joinedEver && !seat.lost && !seat.gone && !seat.checksOnly && !seat.resumeWait;
+      state.sessions = seat.sessions;
+      state.saysLoaded = seat.saysLoaded;
+      state.checksOnly = seat.checksOnly && !seat.lost;
       state.away = seat.lobbyAway;
       state.content = seat.contentVerdict;
       if (const std::optional<bool> ready = mLobby.ReadyOf(uid); ready) {
@@ -931,12 +980,7 @@ namespace scfa::server
       mLinks.SendUnreliableToAll(message.data(), message.size());
     }
 
-    const auto reconnectUs = static_cast<std::uint64_t>(mConfig.reconnectSeconds * 1e6);
-    for (auto& [uid, seat] : mSeats) {
-      if (!seat.gone && seat.lost && uid != mConfig.hostUid && nowUs - seat.lostAtUs >= reconnectUs) {
-        Remove(uid, seat, "didn't come back in time");
-      }
-    }
+    WatchAbsences(nowUs);
 
     for (const std::int32_t uid : mToUnlink) {
       mLinks.RemovePlayer(uid);
@@ -998,14 +1042,22 @@ namespace scfa::server
       entry.sources = seat.sources;
       // Milliseconds, whole: what changes by less isn't worth a message.
       if (seat.lost) {
-        entry.quiet = static_cast<float>((nowUs - seat.lostAtUs) / 1000u);
+        entry.quiet = QuietToldToOthersMs(nowUs - seat.lostAtUs);
       } else if (seat.joinedEver && !seat.gone) {
         if (const remote::net::ChannelStats* const stats = mLinks.StatsOf(uid); stats != nullptr) {
           entry.ping = static_cast<float>(stats->rttSmoothedUs / 1000u);
         }
-        entry.quiet = static_cast<float>(mLinks.SilentUs(uid, nowUs - mStartUs) / 1000u);
+        entry.quiet = QuietToldToOthersMs(mLinks.SilentUs(uid, nowUs - mStartUs));
       }
       entry.connected = !seat.gone;
+      if (!seat.gone && seat.playedEver && (seat.lost || seat.away.OnTheWayBack())) {
+        entry.away = seat.lost ? remote::wire::SRosterEntry::EAway::Lost : remote::wire::SRosterEntry::EAway::Returning;
+        const double limit = mReconnectSeconds.load(std::memory_order_relaxed);
+        const double left = CountsAway() ? seat.away.LeftSeconds(limit, nowUs)
+                                         : limit - static_cast<double>(nowUs - seat.lostAtUs) * 1e-6;
+        // The seat of the host, whose new window this server starts, waits without a limit: no time is told.
+        entry.awaySeconds = uid == mConfig.hostUid ? 0u : static_cast<std::uint32_t>(std::clamp(left, 0.0, 86400.0));
+      }
       // Issue #797 follow-up: how long the oldest view it hasn't confirmed has waited, as `Seats` says, in whole
       // milliseconds: every player's network stats show whose link lags or stalls.
       if (!seat.gone && !seat.lost) {
@@ -1114,6 +1166,57 @@ namespace scfa::server
       break;
     }
     ++mChatDropped;
+  }
+
+  bool CServerNet::CountsAway() const noexcept
+  {
+    return mConfig.absencesAddUp && !mLobby.Open();
+  }
+
+  void CServerNet::WatchAbsences(
+    const std::uint64_t nowUs
+  )
+  {
+    constexpr std::uint64_t kStillReportsUs = 5'000'000u;
+    const double limit = mReconnectSeconds.load(std::memory_order_relaxed);
+    for (auto& [uid, seat] : mSeats) {
+      if (seat.gone || (!seat.joinedEver && !seat.lost)) {
+        continue;
+      }
+      if (!seat.lost) {
+        const std::uint64_t silentUs = mLinks.SilentUs(uid, nowUs - mStartUs);
+        seat.heardAtUs = nowUs > silentUs ? nowUs - silentUs : 0u;
+      }
+      if (uid == mConfig.hostUid) {
+        continue; // the server on their PC starts their new window itself, and ends without one
+      }
+      if (CountsAway()) {
+        if (seat.away.RanOut(limit, nowUs, nowUs - seat.heardAtUs < kStillReportsUs)) {
+          seat.awayTooLong = true;
+          Remove(uid, seat, "was away for longer than the match allows");
+        }
+      } else if (seat.lost && static_cast<double>(nowUs - seat.lostAtUs) * 1e-6 >= limit) {
+        Remove(uid, seat, "didn't come back in time");
+      }
+    }
+  }
+
+  void CServerNet::NotePlaying(
+    SSeat& seat
+  )
+  {
+    seat.playedEver = seat.playedEver || !mLobby.Open();
+    if (!seat.away.Away()) {
+      return;
+    }
+    seat.away.Playing(mNowUs);
+    if (CountsAway()) {
+      const double left = seat.away.LeftSeconds(mReconnectSeconds.load(std::memory_order_relaxed), mNowUs);
+      Say(
+        seat.name + " plays again: away for " + std::to_string(seat.away.UsedUs(mNowUs) / 1'000'000u) + " s so far, " +
+        std::to_string(static_cast<int>(left)) + " s left"
+      );
+    }
   }
 
   void CServerNet::Remove(
@@ -1314,10 +1417,50 @@ namespace scfa::server
     return lines;
   }
 
+  bool CServerNet::SendBeginning(
+    const std::int32_t uid,
+    SSeat& seat,
+    const std::vector<std::vector<std::uint8_t>>& startMessages
+  )
+  {
+    if (!seat.beginning.HoldsAView()) {
+      return false;
+    }
+    for (const std::vector<std::uint8_t>& message : startMessages) {
+      (void)mLinks.SendReliable(uid, message.data(), message.size());
+    }
+    // The table records follow from the first: one that got them on an earlier link forgets those.
+    const std::uint8_t reset[] = {static_cast<std::uint8_t>(remote::net::ESeatMessage::SessionTables), 0u, 1u};
+    (void)mLinks.SendReliable(uid, reset, sizeof(reset));
+    for (const std::vector<std::uint8_t>& message : seat.beginning.Messages()) {
+      (void)mLinks.SendReliable(uid, message.data(), message.size());
+    }
+    seat.tail.Clear();
+    seat.resumeWait = false;
+    seat.viewBroken = false;
+    seat.startSent = true;
+    seat.rosterOwed = true;
+    seat.viewBytesQueued = 0;
+    seat.viewEnds.clear();
+    Say(
+      seat.name + " gets the game from its start (" + std::to_string(startMessages.size()) + " start messages, " +
+      std::to_string(seat.beginning.Kept()) + " of the views)"
+    );
+    return true;
+  }
+
   void CServerNet::SendWholeView(
     const std::int32_t uid
   )
   {
+    if (mConfig.resumeBeats != 0u && !GameRuns()) {
+      // Issue #720: no beat brings a view before the first one: `SendViews` gives the game's start at its next pass.
+      if (const auto found = mSeats.find(uid); found != mSeats.end()) {
+        found->second.resumeWait = true;
+        found->second.resumeWaitSinceUs = 0;
+      }
+      return;
+    }
     {
       const std::scoped_lock lock(mNewsLock);
       mReturned.push_back(uid);
@@ -1417,18 +1560,28 @@ namespace scfa::server
     // Plan WP15.4: a substitute's first join is the seat's return (the links see a new player: its record is new).
     const bool returning = linkReturning || std::exchange(seat.substituted, false);
     mAnyoneJoined = true;
+    ++seat.sessions;
     if (!std::exchange(seat.joinedEver, true) && mLobby.Open()) {
       mLobby.AddParticipant(uid); // again, after `Reopen`
       const std::scoped_lock lock(mNewsLock);
       mLobbyJoined.push_back(uid);
     }
     const bool wasLost = std::exchange(seat.lost, false);
+    if (!CountsAway()) {
+      seat.away = {};
+    } else if (returning) {
+      if (!wasLost) {
+        seat.away.Lost(seat.heardAtUs); // its game started again before the old channel gave up
+      }
+      seat.away.Linked();
+    }
+    seat.heardAtUs = mNowUs;
     if (returning && seat.lobbyAway && mLobby.Open()) {
       NoteLobbyPresence(uid, seat, false);
     }
-    const bool fromLaunch = seat.loadAwaited && !seat.loaded; // all that was queued to it, not a view of its own
-    const bool mayResume = returning && mConfig.resumeBeats != 0u && !fromLaunch;
+    const bool mayResume = returning && mConfig.resumeBeats != 0u;
     seat.checksOnly = false;
+    seat.saysLoaded = false; // the game says it again on each link, and a new window after a crash once it has loaded
     seat.tail.StopSkipping();
     if (mayResume) {
       seat.speedLimit.reset(); // what it reported on an earlier link may be old: its game says it again on this one
@@ -1437,9 +1590,7 @@ namespace scfa::server
       seat.viewBroken = true;
       seat.resumeWait = mayResume;
       seat.resumeWaitSinceUs = mNowUs;
-      if (fromLaunch) {
-        seat.tail.Clear();
-      } else if (!mayResume) {
+      if (!mayResume) {
         SendWholeView(uid);
       }
       if (wasLost) {
@@ -1450,9 +1601,9 @@ namespace scfa::server
     seat.address = from.Text();
     Say(
       seat.name + (returning ? " is back, from " : " joined, from ") + from.Text() +
-      (mayResume || fromLaunch ? ""
-         : returning           ? "; their view comes whole with the next beat"
-                               : "")
+      (mayResume     ? ""
+         : returning ? "; their view comes whole with the next beat"
+                     : "")
     );
   }
 
@@ -1467,14 +1618,21 @@ namespace scfa::server
     SSeat& seat = found->second;
     seat.lost = true;
     seat.lostAtUs = mNowUs;
+    if (CountsAway()) {
+      seat.away.Lost(std::min(seat.heardAtUs, mNowUs));
+    }
     {
       const std::scoped_lock lock(mNewsLock);
       mPresence.push_back(SPresence{uid, true});
     }
     Say(
       seat.name + " lost the connection: " +
-      (uid == mConfig.hostUid ? "their seat is kept"
-                              : std::to_string(static_cast<int>(mConfig.reconnectSeconds)) + " s to come back")
+      (uid == mConfig.hostUid
+         ? std::string("their seat is kept")
+         : std::to_string(
+             static_cast<int>(seat.away.LeftSeconds(mReconnectSeconds.load(std::memory_order_relaxed), mNowUs))
+           ) +
+           " s to come back")
     );
     if (mLobby.Open() && !seat.lobbyAway) {
       NoteLobbyPresence(uid, seat, true);
@@ -1499,6 +1657,7 @@ namespace scfa::server
         ++mBadMessages;
         return;
       }
+      NotePlaying(seat);
       const std::uint8_t* const body = message.data() + 1;
       const std::size_t bodySize = message.size() - 1u;
       const std::size_t declared = static_cast<std::size_t>(body[1]) | (static_cast<std::size_t>(body[2]) << 8);
@@ -1512,6 +1671,8 @@ namespace scfa::server
       return;
     }
     case remote::net::ESeatMessage::Loaded:
+      seat.saysLoaded = true;
+      NotePlaying(seat);
       if (!seat.loaded) {
         seat.loaded = true;
         seat.untilLoaded = {};
@@ -1551,6 +1712,9 @@ namespace scfa::server
         seat.resumeWait = false;
         Say(seat.name + " plays from another host's views and takes this host's checks");
       }
+      return;
+    case remote::net::ESeatMessage::OrdersIn: // a host says it, no player
+      ++mBadMessages;
       return;
     case remote::net::ESeatMessage::ResumeViews: {
       if (mConfig.resumeBeats == 0u || !seat.viewBroken || !(seat.resumeWait || seat.checksOnly)) {
@@ -1706,6 +1870,7 @@ namespace scfa::server
       return;
     }
     case remote::net::ESeatMessage::Cameras: {
+      NotePlaying(seat); // a game sends them four times a second, from its first frame in the match
       // Plan WP11.1: what the player's cameras see, kept for camera-ordered work (WP8.2). A game sends four a second
       // (kCameraPeriodMs), but they arrive bunched (frame hitches, datagrams carrying two), so a bucket of tokens
       // refilled at eight a second and holding four takes them all and drops only a sustained flood.

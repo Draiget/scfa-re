@@ -10,8 +10,10 @@
 #include <string_view>
 #include <vector>
 
+#include "remote/ServerGameEnd.h"
 #include "remote/net/RoomSignals.h"
 #include "remote/net/UdpSocket.h"
+#include "remote/ViewCheck.h"
 
 namespace moho
 {
@@ -40,6 +42,11 @@ namespace scfa::remote
     // Issue #721, `/fallbackserver`: a second simulating player that serves this player too, as address and port; the
     // game goes on with it when its own host falls silent. Empty: none.
     std::string fallback;
+    // Issue #721: the players whose PCs `endpoint` and `fallback` are, for messages. Empty: their addresses.
+    std::string hostName;
+    std::string fallbackName;
+    // Issue #720: another player's PC simulates for this one, which has no simulating program of its own.
+    bool carried = false;
   };
 
   enum class EServerConnectArgs
@@ -117,7 +124,10 @@ namespace scfa::remote
    */
   void EndServerSession(int flushMs = 300);
 
-  /** At the end of the game: the session stays for what still points at it, but nothing keeps its link up any more. */
+  /**
+   * At the end of the program: a carried game's host hears that the player leaves, if nothing said so yet. The session
+   * stays for what still points at it, but nothing keeps its link up any more.
+   */
   void StopServerSessionThreads();
 
   /**
@@ -138,10 +148,21 @@ namespace scfa::remote
    */
   bool SendServerMapPick(std::string_view scenario);
   /**
-   * Plan WP11: the next message from the server for the game's session (`LaunchInfo`, `GameInfo`, `View`, `Beat`,
-   * `CommandAnswer`, `ViewCheck`; not a lobby frame), in arrival order.
+   * Added in our engine implementation (issue #717): when the link read a message from the server, in seconds of this
+   * PC's steady clock, and how long the link had gone unread before that (the message may have waited that long).
    */
-  [[nodiscard]] bool TakeServerGameMessage(std::vector<std::uint8_t>& message);
+  struct SMessageArrival
+  {
+    double seconds = 0.0;
+    double readGap = 0.0;
+    std::uint32_t session = 0; // issue #721: `ServerSessionReconnects` when it came
+  };
+
+  /**
+   * Plan WP11: the next message from the server for the game's session (`LaunchInfo`, `GameInfo`, `View`, `Beat`,
+   * `CommandAnswer`, `ViewCheck`; not a lobby frame), in arrival order, and when the link read it.
+   */
+  [[nodiscard]] bool TakeServerGameMessage(std::vector<std::uint8_t>& message, SMessageArrival* arrival = nullptr);
   /**
    * The link to the server moves without taking anything from it (keepalives, acknowledgements): every frame while
    * the map loads, when neither the lobby nor the session's driver reads the channel. Its 10 s timeout would end it.
@@ -149,6 +170,11 @@ namespace scfa::remote
   void KeepServerSessionAlive();
   /** Plan WP11: one message from the game's session to the server (a `Command`, `Loaded`, `Leaving`...), reliably. */
   bool SendServerGameMessage(std::span<const std::uint8_t> message);
+  /**
+   * Issue #721: a player's order, reliably, only while the link is up with its session `session`
+   * (`ServerSessionReconnects`). False: not taken, and it may go again.
+   */
+  [[nodiscard]] bool SendServerOrder(std::span<const std::uint8_t> message, std::uint32_t session);
   /** This player's uid in the server session, or 0 outside one. */
   [[nodiscard]] std::int32_t ServerSessionUid();
   /** The session's `SServerConnectRequest::playerName`: empty when the launcher gave none. */
@@ -160,13 +186,10 @@ namespace scfa::remote
    * link), or 0 outside a session.
    */
   [[nodiscard]] std::uint64_t ServerSessionQuietUs();
+  /** Whether the session with the server is over for good: `why` gets the server's reason when it closed the game. */
+  [[nodiscard]] EServerGameEnd ServerSessionEnd(std::string* why = nullptr);
   /** Issue #529: the new sessions with the server started on their own (after a lost link or a changed address). */
   [[nodiscard]] std::uint32_t ServerSessionReconnects();
-  /**
-   * Issue #529: the reliable messages the link took so far, and how many of them before its last lost channel (no
-   * answer is coming for those that weren't answered yet).
-   */
-  [[nodiscard]] std::uint64_t ServerSessionReliableSends();
 
   /** Issue #529: the link to the server as the network panel shows it. */
   struct SServerLinkView
@@ -184,7 +207,29 @@ namespace scfa::remote
   };
   /** The link's view, or none outside a connected server session. */
   [[nodiscard]] std::optional<SServerLinkView> ServerSessionLinkView();
-  [[nodiscard]] std::uint64_t ServerSessionReliableSendsAtLoss();
+
+  /**
+   * Added in our engine implementation (issue #721): what this player holds after a checked beat's view, for the
+   * comparison with the second host. `settled`: false while a whole view is awaited for frames damaged here.
+   */
+  void NoteServerViewHeld(const SViewCheck& held, bool settled);
+
+  /** Issue #721: two hosts of one game that differ, by their players' names (their addresses without one). */
+  struct SServerHostsDiffer
+  {
+    std::string host;  // the one this player's view comes from
+    std::string other; // the second one
+  };
+  /** Added in our engine implementation (issue #721): once in a session, when the two hosts first differ. */
+  [[nodiscard]] std::optional<SServerHostsDiffer> TakeServerHostsDiffer();
+
+  struct SServerHostChecks
+  {
+    std::uint64_t compared = 0; // beats both hosts' checks came for
+    std::uint64_t differing = 0;
+  };
+  /** Added in our engine implementation (issue #721): the session's comparison with the second host so far. */
+  [[nodiscard]] SServerHostChecks ServerSessionHostChecks();
 
   /**
    * Plan WP2.13, WP12.1: once a server session has its channel, the connector the lobby is made with

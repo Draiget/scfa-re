@@ -1181,7 +1181,7 @@ function Build(launcher, page)
             self:Host()
             return
         end
-        Widgets.Dropdown(self.hostButton, { { T('On FAF P2P'), key = 'faf' }, { T('On Steam'), key = 'steam' } },
+        Widgets.Dropdown(self.hostButton, { { 'P2P (ICE)', key = 'faf' }, { 'P2P (Steam)', key = 'steam' } },
             function(item)
                 self:Host(item.key == 'steam')
             end)

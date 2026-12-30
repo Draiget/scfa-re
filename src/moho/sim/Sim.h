@@ -214,26 +214,10 @@ namespace moho
   inline constexpr int kMaxBuildOrdersPerCall = 1'000'000;
 
   /**
-   * One pending allied-upgrade notification: the pre-upgrade (source) and
-   * post-upgrade (destination) unit ids. Accumulated in the Sim's allied
-   * upgrade-notify sync lane (`Sim::mAllyUpgradeNotifications`) by
-   * the `NotifyUpgrade` Lua binding when the destination army is an ally.
+   * One pending pose copy of the `TryCopyPose` binding (`Sim::mPendingPoseCopies`), queued when the source unit's and
+   * the destination entity's mesh and skeleton match. `SimDriver.h` has the type, as `Sim::Sync` swaps the list into
+   * the sync data.
    */
-  // Owning definition moved to `SimDriver.h`, beside the packet lane
-  // `Sim::Sync` swaps this into (`SSyncData::mAllyUpgradeNotifications`).
-  // A vector swap needs both sides to name one type.
-
-  /**
-   * One pending pose-copy request queued by the `TryCopyPose` Lua binding: the
-   * destination entity id plus a retained handle on the source pose to apply.
-   * Accumulated in the Sim's pose-copy sync lane (`Sim::mPendingPoseCopies`)
-   * by `cfunc_TryCopyPoseL` when the source unit's and destination
-   * entity's mesh+skeleton match; drained elsewhere in the sim update.
-   */
-  // Owning definition is `SEntityPoseUpdateEntry` in `SimDriver.h`. The two
-  // were byte-identical declarations of one struct until `Sim::Sync`'s swap
-  // proved it: a three-pointer vector swap is only well-formed between
-  // identical types.
   using SPendingPoseCopy = SEntityPoseUpdateEntry;
 
   class Sim final : public ICommandSink
@@ -663,11 +647,9 @@ namespace moho
     );
 
     /**
-     * Joins command args #1..N with spaces and terminates via
-     * `scfa::Die("%s", ...)`.
+     * Joins command args #1..N with spaces and terminates via `scfa::Die("%s", ...)`. Returns int (Lua C function ABI)
+     * but body always exits via scfa::Die. Cannot be [[noreturn]] (C4646) — the attribute requires a void return.
      */
-    // Returns int (Lua C function ABI) but body always exits via scfa::Die.
-    // Cannot be [[noreturn]] (C4646) — the attribute requires a void return.
     static int SimError(
       Sim* sim,
       CSimConCommand::ParsedCommandArgs* commandArgs,

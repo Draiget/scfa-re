@@ -14,8 +14,17 @@
  * SCFA_STEAM_OVERLAY_LIBRARY a stand-in overlay).
  */
 
+#include <cstdint>
+#include <map>
 #include <memory>
+#include <optional>
 #include <string>
+#include <vector>
+
+namespace scfa::online
+{
+  struct SteamFriend;
+}
 
 namespace scfa::netlink
 {
@@ -41,6 +50,27 @@ namespace moho
 
   /** "ready", "starting", "failed" or "off": whether a game can run over Steam now. Starts Steam's networking. */
   [[nodiscard]] std::string STEAM_NetworkState();
+
+  /** Whether a Steam client is connected now. */
+  [[nodiscard]] bool STEAM_Connected();
+
+  /** The player's Steam friends who are online (online/SteamInvites.h); nothing while Steam isn't connected. */
+  [[nodiscard]] std::optional<std::vector<scfa::online::SteamFriend>> STEAM_Friends();
+
+  /** Sends the friend an invite with this text (SteamInviteText); false when Steam didn't take it. */
+  [[nodiscard]] bool STEAM_InviteFriend(std::uint64_t person, const std::string& text);
+
+  /** What Steam shows friends about the player's game (its rich presence); empty: only that they play. */
+  void STEAM_ShowGame(const std::map<std::string, std::string>& values);
+
+  /** A friend's invite the player accepted in Steam, or a friend they joined there. */
+  struct SteamJoin
+  {
+    std::string friendName; ///< empty: not known
+    std::string text;
+  };
+  /** Those since the last call. */
+  [[nodiscard]] std::vector<SteamJoin> STEAM_TakeJoins();
 
   /** At exit (CScApp::Destroy): Steam no longer shows the game. */
   void STEAM_Stop();

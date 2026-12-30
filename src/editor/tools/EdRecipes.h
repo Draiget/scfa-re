@@ -148,16 +148,6 @@ namespace scfa::editor
   );
 
   /**
-   * Erosion paint (FAF Studio's erosionpaint.lua): the paint read off what the water did, as a World Machine or Gaea
-   * project paints its map. Three masks on the heights' grid, made from the heights (a solver-free stand-in): wear
-   * (rockiness), deposit (topographic wetness on flat ground) and flow (drainage). Each is cut at a SHARE of the map
-   * with an edge `edge` of its range wide, so it means the same on any map. Rock becomes the cliffs by slope plus the
-   * worn ground, dirt the settled sediment on flat ground, wet ground the drainage network; their second layers take
-   * bands of the same masks (the strongest wear, the thickest sediment, the channel core; a third rock the convex steep
-   * ground; a second grass the ridge tops) instead of noise. Replaces `selection[kind]` for the kinds that have layers
-   * and fills `variants[{kind, n}]`: the share of the kind's region its (n + 1)th layer takes.
-   */
-  /**
    * ResolveRecipe's two halves. The first: each kind's selection on the heights' grid (a kind with layers, not off, not
    * the base; on a B shader's side layers only steep ground) and, for erosion paint.
    */
@@ -181,6 +171,16 @@ namespace scfa::editor
     std::string& error
   );
 
+  /**
+   * Erosion paint (FAF Studio's erosionpaint.lua): the paint read off what the water did, as a World Machine or Gaea
+   * project paints its map. Three masks on the heights' grid, made from the heights (a solver-free stand-in): wear
+   * (rockiness), deposit (topographic wetness on flat ground) and flow (drainage). Each is cut at a SHARE of the map
+   * with an edge `edge` of its range wide, so it means the same on any map. Rock becomes the cliffs by slope plus the
+   * worn ground, dirt the settled sediment on flat ground, wet ground the drainage network; their second layers take
+   * bands of the same masks (the strongest wear, the thickest sediment, the channel core; a third rock the convex steep
+   * ground; a second grass the ridge tops) instead of noise. Replaces `selection[kind]` for the kinds that have layers
+   * and fills `variants[{kind, n}]`: the share of the kind's region its (n + 1)th layer takes.
+   */
   [[nodiscard]] std::expected<void, std::string> RecipeErosionSelections(
     MaskGenContext& context,
     const RecipePlan& plan,

@@ -107,6 +107,7 @@ namespace moho::math
     }
 
     // -------------------------------------------------------- comparison
+
     /** Bitwise, as memcmp: +0 != -0, and a NaN equals the same NaN. */
     [[nodiscard]] bool operator==(
       const Vector3& v

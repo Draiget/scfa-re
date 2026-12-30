@@ -34,10 +34,6 @@ TString* luaS_newlstr(
   return newlstr(hashValue, state, source, length);
 }
 
-/**
- * Pushes one pattern-capture result to Lua stack (error for unfinished
- * capture, numeric position for position captures, or captured substring).
- */
 /// Captures one pattern may hold open at once (upstream `MAXCAPTURES`).
 /// `start_capture` raises "too many captures" on the 33rd.
 constexpr int MAXCAPTURES = 32;
@@ -131,6 +127,10 @@ struct MatchState
   }
 }
 
+/**
+ * Pushes one pattern-capture result to Lua stack (error for unfinished
+ * capture, numeric position for position captures, or captured substring).
+ */
 void push_onecapture(
   const int captureIndex,
   MatchState* const matchState

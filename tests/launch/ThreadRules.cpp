@@ -484,7 +484,8 @@ namespace
     {"src/moho/app/",
      "src/moho/app/LauncherLibrary.cpp job->thread = std::thread( | src/moho/app/LauncherUpdates.cpp task.thread = "
      "std::thread( | src/moho/app/NetworkTray.cpp mThread = std::thread( | src/moho/app/OnlineLauncher.cpp "
-     "gClosingViewer = std::async( | src/moho/app/OnlineLauncher.cpp s.iceThread = std::thread( | "
+     "gClosingViewer = std::async( | src/moho/app/OnlineLauncher.cpp s.matchWrite = std::async( | "
+     "src/moho/app/OnlineLauncher.cpp s.iceThread = std::thread( | "
      "src/moho/app/OnlineLauncher.cpp std::thread( | src/moho/app/OnlineLauncher.cpp std::thread( | "
      "src/moho/app/OnlineLauncher.cpp job->worker = std::thread( | src/moho/app/SteamStatus.cpp s.retry = "
      "std::async( "
@@ -492,7 +493,7 @@ namespace
      Work::Loader,
      "callable handed in by the caller; its function owns placement",
      2},
-    {"src/moho/app/", "", Work::Loader, "no placement call at its start", 2},
+    {"src/moho/app/", "", Work::Loader, "no placement call at its start", 3},
     {"src/moho/app/", "", Work::Network, "no placement call at its start", 4},
     {"src/moho/app/", "", Work::Frame, "no placement call at its start", 2},
     {"src/headless/LiveLockstep.cpp", "live->ticker = std::thread(", Work::Network, "PlaceNetworkThread()"},
@@ -539,6 +540,10 @@ namespace
     {"src/moho/net/CReplayClient.cpp", "auto * const worker = new fa::thread(", Work::Network, "PlaceNetworkThread()"},
     {"src/moho/net/LauncherLink.cpp", "mSocketThread = std::thread(", Work::Network, "PlaceNetworkThread()"},
     {"src/moho/net/NetlinkPeers.cpp", "mTicker = std::thread(", Work::Network, "PlaceNetworkThread()"},
+    {"src/moho/particles/ParticleTrimCache.cpp",
+     "mThread = std::thread(",
+     Work::Loader,
+     "gives way while it computes, but not while it reads: a frame may wait for the lock of the files"},
     {"src/moho/render/EnvPrefilter.cpp",
      "workers[static_cast<std::size_t>(face)] = std::thread(",
      Work::Loader,
@@ -574,6 +579,7 @@ namespace
      "mPrefetchThread.reset(new fa::thread(",
      Work::Loader,
      "SetThreadPriority(::GetCurrentThread(), THREAD_PRIORITY_IDLE)"},
+    {"src/moho/sim/BeatAhead.cpp", "thread = std::thread(", Work::Loader, "a frame may wait for it"},
     {"src/moho/sim/CWldSessionLoaderImpl.cpp",
      "mThread = std::thread(",
      Work::Loader,
@@ -643,6 +649,7 @@ namespace
     {"src/remote/ViewJobs.cpp", "mThreads.emplace_back(", Work::Sim, "its caller waits for it"},
     {"src/remote/client/ServerConnect.cpp", "stallCover = std::thread(", Work::Network, "PlaceNetworkThread()"},
     {"src/remote/client/ServerConnect.cpp", "std::thread(", Work::Network, "resolves name only, no packets"},
+    {"src/remote/client/ServerViewClient.cpp", "decoder->thread = std::thread(", Work::Network, "PlaceNetworkThread()"},
     {"src/remote/net/GameLinks.cpp", "mPumpThread = std::thread(", Work::Network, "placeThisThread()"},
     {"src/online/SteamNetwork.cpp", "shared_->receiver = std::thread(", Work::Network, "placeThisThread()"},
     {"src/scfa/core/diagnostics/FrameSampler.cpp",

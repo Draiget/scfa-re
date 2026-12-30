@@ -274,6 +274,8 @@ namespace
     }
 
     /**
+     * Reads one unsigned long lane from the stream.
+     *
      * GUARDED(sim-parity): a long takes four bytes in a file.
      * - **Place:**
      *   https://github.com/Draiget/scfa-re/blob/master/docs/platforms/data/types-and-layout.md#long-in-a-file
@@ -282,9 +284,6 @@ namespace
      * - **Use:** ReadLong, ReadULong, WriteLong and WriteULong.
      * - **Never:** as many bytes as sizeof(long) says.
      * - **Test:** ScfaBinaryArchive.PrimitivesHaveTheirDocumentedBytes, ScfaBinaryArchive.PrimitivesReadBack
-     */
-    /**
-     * Reads one unsigned long lane from the stream.
      */
     void ReadULong(
       unsigned long* const value

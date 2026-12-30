@@ -314,7 +314,6 @@ namespace scfa::core
       return *(end_ - 1);
     }
 
-    /** Iterator accessors. */
     /** begin iterator */
     iterator begin() noexcept
     {
@@ -1068,15 +1067,12 @@ namespace scfa::core
 
   public:
     /**
-     * The inline window is raw, suitably aligned storage -- not `T[N]`. Only
-     * `[start_, end_)` ever holds objects, exactly as in the shipped container:
-     * a slot past `end_` is bytes, whether it sits here or on the heap. That is
-     * what makes non-trivial elements (`WeakPtr<T>`, `SOffsetInfo`, strings)
-     * safe: an abandoned inline slot after a heap grow is not a live object
-     * whose destructor would run a second time.
+     * The inline window is raw, suitably aligned storage -- not `T[N]`. Only `[start_, end_)` ever holds objects,
+     * exactly as in the shipped container: a slot past `end_` is bytes, whether it sits here or on the heap. That is
+     * what makes non-trivial elements (`WeakPtr<T>`, `SOffsetInfo`, strings) safe: an abandoned inline slot after a
+     * heap grow is not a live object whose destructor would run a second time. A spilled vector stores a native
+     * capacity pointer in the abandoned inline window, even when its live inline payload is smaller than one.
      */
-    // A spilled vector stores a native capacity pointer in the abandoned
-    // inline window, even when its live inline payload is smaller than one.
     union InlineWindow
     {
       InlineWindow() noexcept {}
@@ -1135,18 +1131,8 @@ namespace scfa::core
     }
 
     /**
-     * For `FastVectorN<unsigned int, 2>`, releases heap storage when active and
-     * rebinds lanes back to inline storage metadata.
-     */
-    /**
-     * Copies another vector's elements into this one's own storage: seat the
-     * lanes on this object's inline block, then `AssignFrom` the source. An
-     * implicitly-generated copy would duplicate the raw pointer lanes and leave
-     * the copy aliasing the source's inline buffer.
-     */
-    /**
-     * Binds the copy to its own one-slot inline window, then copies the source
-     * through AssignFrom, allocating only when the source outgrows it.
+     * Copies the elements into this vector's own storage: its inline window, or a heap block only when the source
+     * outgrows that. The copy the compiler makes would share the source's inline buffer.
      */
     FastVectorN(
       const FastVectorN& other
@@ -1633,10 +1619,6 @@ namespace scfa::core
      * live objects, so this is assignment (not construction). Returns the
      * final (lowest) destination pointer written.
      */
-    /**
-     * Assigns the two `Vec3f` lanes and sort-key/weight floats directly, then calls
-     * `scfa::fastvector_uint::cpy` for `mCategory.mWords` per element.
-     */
     static T* CopyBackwardAssign(
       const T* last,
       T* resultLast,
@@ -1717,11 +1699,9 @@ namespace scfa::core
     }
 
     /**
-     * Copy 'count' elements from raw memory; expand to exact-fit heap if count > N
-     */
-    /**
-     * The destroy-after-copy order matters and is why this is one body rather than two: the source range may alias the
-     * destination when a vector is rebound to its own inline buffer.
+     * Copies `count` elements from raw memory, into a heap block of that size when there are more than N. The order
+     * (copy, then destroy) matters: the source may alias the destination when a vector is rebound to its own inline
+     * buffer.
      */
     void CopyFromRaw_(
       const T* src,

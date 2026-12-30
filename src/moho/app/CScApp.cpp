@@ -31,6 +31,7 @@
 #include "scfa/core/containers/String.h"
 #include "scfa/core/diagnostics/FrameSampler.h"
 #include "scfa/core/diagnostics/FreezeWatch.h"
+#include "scfa/core/utils/BackgroundLogFile.h"
 #include "scfa/core/utils/Global.h"
 #include "scfa/gal/Device.hpp"
 #include "scfa/gal/DeviceContext.hpp"
@@ -67,6 +68,7 @@
 #include "moho/app/CWaitHandleSet.h"
 #include "moho/app/OnlineLauncher.h"
 #include "moho/app/OwnServer.h"
+#include "moho/app/PeerReturn.h"
 #include "moho/app/RendererChoice.h"
 #include "moho/app/SteamStatus.h"
 #include "moho/app/WinApp.h"
@@ -74,6 +76,7 @@
 #include "moho/core/PaceLog.h"
 #include "moho/core/ThreadPlacement.h"
 #include "moho/math/MathReflection.h"
+#include "moho/particles/ParticleTrim.h"
 #include "moho/render/RCamManager.h"
 #include "moho/render/d3d/CD3DDevice.h"
 #include "moho/render/WRenViewport.h"
@@ -589,6 +592,20 @@ namespace
     fa::vector<fa::string>& args
   )
   {
+    // The FAF client serves GPGNet: its messages set up the new peer links.
+    fa::vector<fa::string> launcher;
+    if (moho::CFG_LegacyGpgNetAllowed() && moho::CFG_GetArgOption("/gpgnet", 1, &launcher) && !launcher.empty()) {
+      u_long address = 0;
+      u_short port = 0;
+      try {
+        if (!moho::NET_GetAddrInfo(launcher[0].c_str(), 0, true, address, port) || port == 0) {
+          throw std::runtime_error("not an address");
+        }
+        moho::LAUNCHLINK_AttachSocket(address, port);
+      } catch (const std::exception& exception) {
+        scfa::Warnf("GPGNET: can't reach the FAF client at %s: %s", launcher[0].c_str(), exception.what());
+      }
+    }
     const auto begun = moho::REJOIN_BeginSetup(
       args[0].c_str(), std::atoi(args[1].c_str()), static_cast<unsigned short>(std::atoi(args[2].c_str()))
     );
@@ -598,7 +615,12 @@ namespace
     }
     const fa::string& failureReason = begun.error();
     scfa::Warnf("REJOIN: refused: %s", failureReason.c_str());
+    moho::LAUNCHLINK_ReportRejoinFailed(true, failureReason);
     moho::WIN_OkBox("Ack!", scfa::STR_Printf("Unable to rejoin the game.\n\n%s", failureReason.c_str()).c_str());
+    if (moho::CFG_LegacyGpgNetAllowed() && gShellApp != nullptr) {
+      gShellApp->ExitMainLoop(); // back to the FAF client, which gives the match up
+      return;
+    }
     (void)moho::UI_StartSplashScreens();
   }
 
@@ -743,7 +765,9 @@ namespace
     }
 
     // The lobby hooks (data/scfa/lua/ui/lobby) show the legacy launch's notice when they find this.
-    state->GetGlobals().SetBoolean("ScfaLegacyAdapterLink", true);
+    if (!moho::NATIVENET_Enabled()) {
+      state->GetGlobals().SetBoolean("ScfaLegacyAdapterLink", true);
+    }
 
     try {
       const LuaPlus::LuaObject gpgNetModule = moho::SCR_ImportLuaModule(state, "/lua/multiplayer/gpgnet.lua");
@@ -1465,6 +1489,36 @@ namespace
     &wld_FrameClockOpening
   );
 
+  // Added in our engine implementation: the log says what slow frames were busy with (FrameSampler.h).
+  moho::TConVar<int> gTConVar_dbg_FrameSampler(
+    "dbg_FrameSampler",
+    "A frame of this many milliseconds and more is looked into: the log says which functions the main thread was in, "
+    "for the longest one and every 30 seconds for all of them (0, the default: off). Windows only.",
+    &scfa::diag::dbg_FrameSampler
+  );
+
+#if SCFA_PLATFORM_WINDOWS
+  const bool gStutterLogFeature = [] {
+    using moho::render::Api;
+    moho::render::Feature feature;
+    feature.key = "stutter_log";
+    feature.after = "fps_limit";
+    feature.title = "Log the cause of stutter";
+    feature.tip = "Writes into the game log what the processor was busy with in every frame longer than 25 ms. For a "
+                  "report about stutter: turn it on, play until it stutters, then send the log. It costs a little "
+                  "speed, so turn it off again afterwards.";
+    feature.console = "dbg_FrameSampler";
+    feature.numericKeys = true;
+    feature.states = {{"<LOC _Off>", "0", "0"}, {"<LOC _On>", "1", "25"}};
+    feature.defaultLevel = 0;
+    for (const Api api : {Api::D3D9, Api::D3D11, Api::D3D12, Api::Vulkan}) {
+      feature.apis[static_cast<int>(api)].supported = true;
+    }
+    moho::render::RegisterFeature(feature);
+    return true;
+  }();
+#endif
+
   // Added in our engine implementation, debugging aid: tags the frame sampler's stack
   // dump (FrameSampler.h).
   moho::TConVar<int> gTConVar_dbg_FrameSamplerPhase(
@@ -1815,8 +1869,8 @@ void CScApp::Main()
 #endif
   }
 
-  scfa::diag::FrameSamplerMark();       // debugging aid, off unless SCFA_FRAME_SAMPLER is set
-  moho::ui_texture_prefetch::OnFrame(); // Added in our engine implementation (ui_TexturePrefetch)
+  scfa::diag::FrameSamplerMark(isMinimized == 0); // Added in our engine implementation (dbg_FrameSampler)
+  moho::ui_texture_prefetch::OnFrame();           // Added in our engine implementation (ui_TexturePrefetch)
 
 #if SCFA_PLATFORM_ANDROID // a phone's cores differ in speed
   moho::KeepToFastCores();
@@ -1875,8 +1929,15 @@ void CScApp::Main()
     } else if (failed) {
       scfa::Warnf("REJOIN: refused: %s", failureReason.c_str());
       moho::UI_UpdateRejoinScreen("", -1.0f);
-      moho::WIN_OkBox("Ack!", scfa::STR_Printf("Unable to rejoin the game.\n\n%s", failureReason.c_str()).c_str());
-      (void)moho::UI_StartSplashScreens();
+      if (!moho::PEERRETURN_SetupFailed(failureReason.c_str())) {
+        moho::LAUNCHLINK_ReportRejoinFailed(moho::REJOIN_SeatRefused(), failureReason);
+        moho::WIN_OkBox("Ack!", scfa::STR_Printf("Unable to rejoin the game.\n\n%s", failureReason.c_str()).c_str());
+        if (moho::CFG_LegacyGpgNetAllowed() && gShellApp != nullptr) {
+          gShellApp->ExitMainLoop(); // back to the FAF client, which gives the match up or tries again
+        } else {
+          (void)moho::UI_StartSplashScreens();
+        }
+      }
     } else {
       const float progress = moho::REJOIN_SetupProgress();
       moho::UI_UpdateRejoinScreen(progress >= 0.0f ? "transfer" : "connecting", progress);
@@ -1946,10 +2007,15 @@ void CScApp::Main()
       const float delayToNextBeatSeconds = activeSession->GetDelayToNextBeat();
       if (delayToNextBeatSeconds > 0.0f) {
         moho::WIN_SetWakeupTimer(delayToNextBeatSeconds * 1000.0f);
-      } else if (simDriver != nullptr) {
+      } else if (moho::ISTIDriver* const driverNow = moho::WLD_GetDriver(); driverNow != nullptr) {
+        // Fixed in our engine implementation: a jump in a replay replaces the driver within the frame, and the one from
+        // its start was used here after it was deleted.
         if (moho::CWaitHandleSet* const waitHandleSet = moho::WIN_GetWaitHandleSet()) {
-          waitHandleSet->AddHandle(simDriver->GetSyncDataAvailableEvent());
+          waitHandleSet->AddHandle(driverNow->GetSyncDataAvailableEvent());
         }
+        // Added in our engine implementation: no beat comes from a simulation that failed or hangs, and leaving for the
+        // menu and the limits of a load (wld_LoadLimit) need frames.
+        moho::WIN_SetWakeupTimer(250.0f);
       }
     } else {
       // Changed in our engine implementation: without a session of its own whose next beat it waits for, a minimized
@@ -1989,6 +2055,25 @@ void CScApp::Main()
   isMinimized = minimizedNow ? 1 : 0;
 }
 
+namespace
+{
+  /**
+   * Added in our engine implementation: a map's load that never comes back can't be ended alone, so the program ends
+   * with it, once the preferences and the log are written.
+   */
+  [[noreturn]] void EndWithoutTheLoad()
+  {
+    scfa::Warnf("A map's load doesn't stop, the program ends without it. A script of the map or a mod may never end.");
+    moho::USER_SavePreferences();
+    ::ClipCursor(nullptr);
+    scfa::FlushBackgroundLog();
+#if SCFA_PLATFORM_WINDOWS
+    ::TerminateProcess(::GetCurrentProcess(), 1u);
+#endif
+    std::_Exit(1);
+  }
+} // namespace
+
 /**
  * App shutdown teardown, tears down the world session, launcher link and the UI, finalizes the session loader (vtable
  * slot 6), destroys the movie manager, shuts D3D down and drops the main-window and viewport pointers.
@@ -2019,6 +2104,9 @@ void CScApp::Destroy()
   moho::STEAM_Stop();                  // Added in our engine implementation (issue #560)
   moho::ui_texture_prefetch::OnExit(); // Added in our engine implementation (ui_TexturePrefetch)
   moho::UI_Exit();
+  if (constexpr std::chrono::seconds kMostWait{20}; !moho::GetWldSessionLoader()->StopWithin(kMostWait)) {
+    EndWithoutTheLoad();
+  }
   moho::GetWldSessionLoader()->Finalize();
   moho::DestroyMovieManagerSingleton();
   // Added in our engine implementation (issue #913): no thread of the game's own is at work when the static objects go.
@@ -2031,6 +2119,7 @@ void CScApp::Destroy()
     }
   }
   moho::lights::StopLightThreads();
+  moho::particletrim::StopShapes();
   moho::MSDF_ShutdownFontRegistry();
 #if SCFA_SERVER_MODE
   scfa::remote::StopServerSessionThreads(); // after the lobby and the game, which use its link

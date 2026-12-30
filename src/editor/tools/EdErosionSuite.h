@@ -66,11 +66,6 @@ namespace scfa::editor
   [[nodiscard]] int ErosionPreviewStep(int width, int height, int most = 257);
 
   /**
-   * The solver run on height words (`width` x `height`, `scale` map units a word, as the height field keeps them),
-   * written back in place. Step 1 is the full run; a larger step runs every step-th sample and adds the change it
-   * made, upsampled, to the full heights (the terrain's fine detail stays). False with `error` when the op fails.
-   */
-  /**
    * What a full run leaves besides the heights, each 0..1 over the map's samples (`width` x `height`): where ground was
    * worn away, where sediment settled, where water ran, and the drainage (where rivers gather). Wear and deposit are
    * scaled to their mean plus three deviations and curved by 0.7, flow by 0.5 (Studio's Normalised); the drainage is
@@ -87,6 +82,11 @@ namespace scfa::editor
   /** Raw amounts as a 0..1 mask: over their mean plus three deviations, clamped, then to the power `gamma`. */
   [[nodiscard]] std::vector<float> ErosionNormalised(const std::vector<float>& raw, float gamma);
 
+  /**
+   * The solver run on height words (`width` x `height`, `scale` map units a word, as the height field keeps them),
+   * written back in place. Step 1 is the full run; a larger step runs every step-th sample and adds the change it
+   * made, upsampled, to the full heights (the terrain's fine detail stays). False with `error` when the op fails.
+   */
   [[nodiscard]] std::expected<void, std::string> ErodeHeights(
     std::uint16_t* heights,
     int width,

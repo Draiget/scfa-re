@@ -10,6 +10,7 @@
 #include "moho/misc/StartupHelpers.h"
 #include "moho/net/NetConVars.h"
 #include "online/SteamInterfaces.h"
+#include "online/SteamInvites.h"
 #include "online/SteamLink.h"
 #include "online/SteamNetwork.h"
 #include "platform/EnvNames.h"
@@ -21,6 +22,8 @@
 #include <mutex>
 #include <optional>
 #include <string>
+#include <utility>
+#include <vector>
 
 namespace moho
 {
@@ -41,6 +44,8 @@ namespace moho
       std::unique_ptr<SteamLink> link;
       bool disabled = false; ///< /nosteam or a test run: nothing for this run
       bool overlayTried = false;
+      scfa::online::SteamPresence presence;
+      std::vector<std::pair<std::uint64_t, std::string>> joins; ///< whose, and the text (STEAM_TakeJoins)
       Clock::time_point checkAt{};
       Clock::time_point retryAt{};
       /**
@@ -116,8 +121,15 @@ namespace moho
         network->SetCallbacks(&LogLine, [] {
           PlaceNetworkThread();
         });
-        s.link->SetBeforeRelease([network] {
+        s.link->SetBeforeRelease([network, &s] {
           network->Detach();
+          s.presence.Forget(); // the next connection starts without any
+        });
+        // From Poll, on the main thread.
+        s.link->SetOnJoin([&s](const std::uint64_t person, std::string text) {
+          if (s.joins.size() < 8) {
+            s.joins.emplace_back(person, std::move(text));
+          }
         });
         const std::lock_guard lock(s.networkMutex);
         s.network = std::move(network);
@@ -171,6 +183,9 @@ namespace moho
         return; // no Steam running: nothing that could wait
       }
       SteamLink& link = Link(s);
+      if (link.GaveUpOn(*files)) {
+        return;
+      }
       s.retry = std::async(std::launch::async, [&link, network = s.network, files = *files] {
         if (link.Connect(files) == SteamLink::State::Connected) {
           AttachNetwork(link, *network);
@@ -308,6 +323,65 @@ namespace moho
       network = s.network;
     }
     return scfa::online::SteamNetworkStateName(network ? network->GetState() : SteamNetwork::State::Off);
+  }
+
+  namespace
+  {
+    /** The connected client's friends, for the main thread; null without one, or while a retry has the link. */
+    scfa::online::steamapi::ISteamFriends* Friends()
+    {
+      SteamService& s = Service();
+      if (s.disabled || !s.link || RetryRunning(s) || s.link->GetState() != SteamLink::State::Connected) {
+        return nullptr;
+      }
+      return static_cast<scfa::online::steamapi::ISteamFriends*>(
+        s.link->Interface(scfa::online::steamapi::kFriendsVersion)
+      );
+    }
+  } // namespace
+
+  bool STEAM_Connected()
+  {
+    return Friends() != nullptr;
+  }
+
+  std::optional<std::vector<scfa::online::SteamFriend>> STEAM_Friends()
+  {
+    auto* const friends = Friends();
+    if (friends == nullptr) {
+      return std::nullopt;
+    }
+    return scfa::online::OnlineSteamFriends(*friends, scfa::online::kForgedAllianceSteamAppId);
+  }
+
+  bool STEAM_InviteFriend(
+    const std::uint64_t person,
+    const std::string& text
+  )
+  {
+    auto* const friends = Friends();
+    return friends != nullptr && friends->InviteUserToGame(scfa::online::steamapi::SteamId(person), text.c_str());
+  }
+
+  void STEAM_ShowGame(
+    const std::map<std::string, std::string>& values
+  )
+  {
+    if (auto* const friends = Friends()) {
+      Service().presence.Show(*friends, values);
+    }
+  }
+
+  std::vector<SteamJoin> STEAM_TakeJoins()
+  {
+    std::vector<SteamJoin> joins;
+    for (auto& [person, text] : std::exchange(Service().joins, {})) {
+      auto* const friends = person != 0 ? Friends() : nullptr;
+      const char* const name =
+        friends != nullptr ? friends->GetFriendPersonaName(scfa::online::steamapi::SteamId(person)) : nullptr;
+      joins.push_back({name != nullptr ? name : "", std::move(text)});
+    }
+    return joins;
   }
 
   void STEAM_Stop()

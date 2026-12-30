@@ -59,7 +59,8 @@ namespace moho
       render::Feature feature;
       feature.key = "fps_limit";
       feature.after = "soft_particles";
-      feature.title = "Frame Rate Limit";
+      feature.title = "Frame rate limit";
+      feature.quantity = render::Quantity::FrameRate;
       feature.tip =
         "The most frames per second the game draws. Display's rate follows the display the window is on; Half, Third "
         "and "

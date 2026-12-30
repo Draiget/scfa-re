@@ -93,6 +93,34 @@ namespace
     EXPECT_EQ(width(-1.0f, 3840, 2160, 0, 0), 2880U);
     EXPECT_EQ(width(0.25f, 3840, 2160, 0, 0), 1920U);
     EXPECT_EQ(width(0.9995f, 3840, 2160, 0, 0), 3840U);
+    // Above 100 %, twice the picture is the most.
+    EXPECT_EQ(width(1.5f, 1920, 1080, 0, 0), 2880U);
+    EXPECT_EQ(width(100.0f, 1920, 1080, 0, 0), 3840U);
+    EXPECT_EQ(width(1.5f, 3840, 2160, 1920, 1080), 2880U); // of the picture that was chosen, not of the window
+    EXPECT_EQ(width(2.0f, 3840, 2160, 1920, 1080), 3840U);
+  }
+
+  // A larger world takes a quarter of the graphics memory at most: with more, Windows moves textures out of the card.
+  TEST(
+    RenderShare,
+    ALargerWorldFitsTheCard
+  )
+  {
+    using scfa::gal::LargestRenderShareFor;
+    constexpr std::uint64_t kGiB = 1024ULL * 1024ULL * 1024ULL;
+    EXPECT_FLOAT_EQ(LargestRenderShareFor(1920, 1080, 2U * kGiB), 2.0f);
+    EXPECT_NEAR(LargestRenderShareFor(3840, 2160, 2U * kGiB), 1.04f, 0.01f);
+#if !SCFA_PLATFORM_ANDROID // the sides count first there
+    if (sizeof(void*) == 8U) {
+      EXPECT_FLOAT_EQ(LargestRenderShareFor(3840, 2160, 8U * kGiB), 2.0f);
+      EXPECT_NEAR(LargestRenderShareFor(3840, 2160, 6U * kGiB), 1.80f, 0.01f);
+    }
+    EXPECT_FLOAT_EQ(LargestRenderShareFor(3840, 2160, 0U), 2.0f); // the API can't say
+    EXPECT_FLOAT_EQ(LargestRenderShareFor(5120, 1440, 0U), 1.6f); // 8192 pixels a side
+    EXPECT_FLOAT_EQ(LargestRenderShareFor(1440, 5120, 0U), 1.6f);
+#endif
+    EXPECT_FLOAT_EQ(LargestRenderShareFor(3840, 2160, kGiB / 2U), 1.0f); // never under the window's own size
+    EXPECT_FLOAT_EQ(LargestRenderShareFor(0, 0, 24U * kGiB), 1.0f);      // no window yet
   }
 
   TEST(

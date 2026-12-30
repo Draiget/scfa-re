@@ -40,11 +40,12 @@ namespace
         local mode, by = LinkChips({ mode = 'peer', links = 'native', steam = steam, peers = peers })
         return mode .. ' / ' .. by
       end)");
-    EXPECT_EQ(Str("return Chips(false, 'direct', 'relayed')"), "Peer to peer / Native ICE (this game)");
-    EXPECT_EQ(Str("return Chips(true, 'steam', 'steam')"), "On Steam / Steam");
-    EXPECT_EQ(Str("return Chips(true, 'steam', 'direct')"), "On Steam / Steam + ICE");
-    EXPECT_EQ(Str("return Chips(true, 'steam', nil)"), "On Steam / Steam");
-    EXPECT_EQ(Str("return Chips(true, 'direct', nil)"), "On Steam / Native ICE (this game)");
+    EXPECT_EQ(Str("return Chips(false, 'direct', 'relayed')"), "P2P (ICE) / Native ICE (this game)");
+    EXPECT_EQ(Str("return (LinkChips({ mode = 'peer', links = 'none', peers = {} }))"), "P2P"); // a LAN game
+    EXPECT_EQ(Str("return Chips(true, 'steam', 'steam')"), "P2P (Steam) / Steam");
+    EXPECT_EQ(Str("return Chips(true, 'steam', 'direct')"), "P2P (Steam) / Steam + ICE");
+    EXPECT_EQ(Str("return Chips(true, 'steam', nil)"), "P2P (Steam) / Steam");
+    EXPECT_EQ(Str("return Chips(true, 'direct', nil)"), "P2P (Steam) / Native ICE (this game)");
     EXPECT_TRUE(
       Bool("local mode, by = LinkChips({ mode = 'server' }) return mode == 'Game server' and by == 'The server'")
     );

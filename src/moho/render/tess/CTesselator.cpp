@@ -72,6 +72,15 @@ namespace moho
     "in the water when zoomed out and costs triangles along broken shores.",
     &ren_ShoreTessCoeff
   );
+  // Added in our engine implementation: a decal takes the ground's triangles from its bounding box, in whole tiles.
+  bool ren_DecalTrim = true;
+  static TConVar<bool> gTConVar_ren_DecalTrim(
+    "ren_DecalTrim",
+    "Ground decals leave out the triangles of the ground that lie wholly outside their turned square, where they show "
+    "nothing. 0 draws every triangle of the tiles their bounding box touches. The picture is the same. Takes effect "
+    "when the view moves.",
+    &ren_DecalTrim
+  );
 } // namespace moho
 namespace moho
 {
@@ -1903,5 +1912,55 @@ namespace moho
       *outMinRectIndex = 0;
     }
     return *outAddedIndexCount > 0u;
+  }
+
+  std::uint32_t CTesselator::DropTrianglesOutsideDecal(
+    const std::int32_t firstIndex,
+    const VMatrix4& toDecal,
+    const bool raised
+  )
+  {
+    const auto first = static_cast<std::size_t>(firstIndex);
+    const std::size_t end = mCollisionRectLut.Size();
+    const auto all = static_cast<std::uint32_t>(end - first);
+    const Vector4f& alongX = toDecal.r[0];
+    const Vector4f& alongY = toDecal.r[1];
+    const Vector4f& alongZ = toDecal.r[2];
+    const Vector4f& origin = toDecal.r[3];
+    const bool tilted = alongY.x != 0.0f || alongY.z != 0.0f;
+    if (!ren_DecalTrim || (raised && tilted)) {
+      return all;
+    }
+
+    const float heightScale = GetHeightScale();
+    // Which sides of the decal's square, 0 to 1 both ways, a vertex lies beyond.
+    const auto sidesBeyond = [&](const Rect16& vertex) {
+      constexpr float kMargin = 1.0f / 512.0f; // for rounding; the decals' mask is empty from the border on
+      const auto x = static_cast<float>(vertex.xPos);
+      const auto y = static_cast<float>(vertex.xSize) * heightScale;
+      const auto z = static_cast<float>(vertex.zPos);
+      const float u = x * alongX.x + y * alongY.x + z * alongZ.x + origin.x;
+      const float v = x * alongX.z + y * alongY.z + z * alongZ.z + origin.z;
+      return (u < -kMargin ? 1U : 0U) | (u > 1.0f + kMargin ? 2U : 0U) | (v < -kMargin ? 4U : 0U) |
+        (v > 1.0f + kMargin ? 8U : 0U);
+    };
+    const Rect16* const vertices = GetRectCacheData();
+    std::uint16_t* const indices = GetCollisionIndexData();
+    std::size_t kept = first;
+    for (std::size_t at = first; at + 3U <= end; at += 3U) {
+      const std::array<std::uint16_t, 3> triangle{indices[at], indices[at + 1U], indices[at + 2U]};
+      if (
+        (sidesBeyond(vertices[triangle[0]]) & sidesBeyond(vertices[triangle[1]]) &
+         sidesBeyond(vertices[triangle[2]])) != 0U
+      ) {
+        continue;
+      }
+      std::ranges::copy(triangle, indices + kept);
+      kept += triangle.size();
+    }
+    mCollisionRectLut.resize(kept);
+    SCFA_PROFILE_COUNT("decal.triangles", (kept - first) / 3U);
+    SCFA_PROFILE_COUNT("decal.dropped", (end - kept) / 3U);
+    return static_cast<std::uint32_t>(kept - first);
   }
 } // namespace moho

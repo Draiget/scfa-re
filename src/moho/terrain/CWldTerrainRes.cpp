@@ -379,13 +379,6 @@ namespace
    * preview chunk.
    */
   constexpr std::int32_t kTerrainSaveVersion = 60;
-  /**
-   * Added in our engine implementation (water bodies, .plans/water-levels/PLAN.md):
-   * `RebuildWaterMapRect` for a map with bodies. Each texel takes the level and abyss of its own
-   * water (`WaterOfBlock`), so a lake gets its depth and shoreline as the sea does, and a dry
-   * body none. Only the texels `RebuildWaterMapRect` would write are written, with the same
-   * packing.
-   */
   // ---- Added in our engine implementation: the water map at a finer resolution, for rendering only ----
   // The water map has a texel for every 2 x 2 cells, and its shore flag is "a corner of the four is land": a lake's
   // edge is a staircase of 2-unit steps, a texel out from the real shore. With `ren_WaterHiRes` texels a cell (0, the
@@ -653,6 +646,13 @@ namespace
     return st.sheet;
   }
 
+  /**
+   * Added in our engine implementation (water bodies, .plans/water-levels/PLAN.md):
+   * `RebuildWaterMapRect` for a map with bodies. Each texel takes the level and abyss of its own
+   * water (`WaterOfBlock`), so a lake gets its depth and shoreline as the sea does, and a dry
+   * body none. Only the texels `RebuildWaterMapRect` would write are written, with the same
+   * packing.
+   */
   void RebuildWaterMapRectWithBodies(
     moho::CWldTerrainRes& terrainRes,
     const scfa::Rect2i& updateRect

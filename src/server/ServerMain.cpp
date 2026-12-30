@@ -89,6 +89,7 @@
 #include "moho/net/SessionSave.h"
 #include "moho/sim/CWldMap.h"
 #include "remote/ServerClient.h"
+#include "remote/ServerGameEnd.h"
 #include "remote/ViewAudit.h"
 #include "moho/console/CConCommand.h"
 #include "moho/sim/CWldSession.h"
@@ -784,7 +785,7 @@ namespace
   /** Plan WP15.1: a tournament's rules, the match file's `MatchRules` table; each unset unless the match sets it. */
   struct SMatchRules
   {
-    std::optional<double> reconnectSeconds;     // the reconnect window (`--reconnect-seconds`)
+    std::optional<double> reconnectSeconds;     // how long a player may be away (`--reconnect-seconds`)
     std::optional<double> awayPauseSeconds;     // each player's pause while away (`--away-pause-seconds`)
     std::optional<double> lobbyAwaySeconds;     // the logical host's succession (`--lobby-away-seconds`)
     std::optional<double> observerDelaySeconds; // plan WP13.1: how far behind observers watch; unset, the lobby option
@@ -1585,8 +1586,9 @@ namespace
       Say("Can't host: %s", end.error.c_str());
       return kExitBadInput;
     }
-    if (!reconnectGiven && matchRules.reconnectSeconds) {
-      netConfig.reconnectSeconds = *matchRules.reconnectSeconds;
+    netConfig.absencesAddUp = true;
+    if (!reconnectGiven) {
+      netConfig.reconnectSeconds = scfa::server::RejoinWaitSeconds(config["GameOptions"], matchRules.reconnectSeconds);
     }
     if (!awayPauseGiven && matchRules.awayPauseSeconds) {
       awayPauseSeconds = *matchRules.awayPauseSeconds;
@@ -1967,6 +1969,9 @@ namespace
           seats += std::string(first ? "" : ",") + "{\"uid\":" + std::to_string(seat.uid) +
             ",\"name\":" + scfa::server::JsonString(seat.name) + ",\"joined\":" + flag(seat.joined) +
             ",\"loaded\":" + flag(seat.loaded) + ",\"lost\":" + flag(seat.lost) + ",\"gone\":" + flag(seat.gone) +
+            (seat.returnSeconds
+               ? ",\"return_seconds\":" + std::to_string(static_cast<std::int64_t>(*seat.returnSeconds))
+               : std::string()) +
             ",\"away\":" + flag(seat.away) + ",\"ping_ms\":" + std::to_string(seat.pingMs) +
             ",\"ready\":" + scfa::server::JsonString(seat.ready) + ",\"slot\":" + std::to_string(seat.lobbySlot) +
             ",\"country\":" + scfa::server::JsonString(seat.country) +
@@ -3081,6 +3086,13 @@ namespace
     // served from, header included, each byte the spectators' delay late.
     const double spectatorDelay =
       scfa::server::SpectatorDelaySeconds(config["GameOptions"], matchRules.observerDelaySeconds);
+    if (net) {
+      const double wait = reconnectGiven
+        ? netConfig.reconnectSeconds
+        : scfa::server::RejoinWaitSeconds(config["GameOptions"], matchRules.reconnectSeconds);
+      net->SetReconnectSeconds(wait);
+      Say("A player may be away for %.0f s in all", wait);
+    }
     std::string observeText;
     std::string liveText;
     const bool observeGiven = ReadOption("--observe", observeText);
@@ -3635,7 +3647,9 @@ namespace
         break;
       }
       if (simDriver->DiagDriverState() == moho::EDriverState::Failed) {
-        end.error = "the sim driver failed";
+        std::string why;
+        (void)moho::SIM_DriverFailure(simDriver, &why);
+        end.error = "the sim driver failed: " + why;
         break;
       }
       if (gStopSignal != 0) {
@@ -4334,10 +4348,7 @@ namespace
       // Each player is told the link closes for good, after what is queued to them, so their game doesn't try to
       // connect again and report a lost link (`ESeatMessage::Closing`).
       {
-        const std::string why = end.ended ? std::string("the game is done")
-          : !end.error.empty()            ? end.error
-          : !end.stoppedBy.empty()        ? "stopped by " + end.stoppedBy
-                                          : std::string("the game stopped");
+        const std::string why = scfa::remote::ClosingWords(end.ended, end.error, end.stoppedBy);
         std::vector<std::uint8_t> closing;
         closing.push_back(static_cast<std::uint8_t>(scfa::remote::net::ESeatMessage::Closing));
         closing.insert(closing.end(), why.begin(), why.end());

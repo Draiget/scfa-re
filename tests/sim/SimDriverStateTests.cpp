@@ -6,6 +6,7 @@
 #include <chrono>
 #include <memory>
 #include <stdexcept>
+#include <string>
 #include <thread>
 
 #include <gtest/gtest.h>
@@ -13,7 +14,10 @@
 #include "NoRules.h"
 #include "moho/misc/LaunchInfoBase.h"
 #include "moho/net/CClientManagerImpl.h"
+#include "moho/sim/SimArchiveMode.h"
 #include "moho/sim/SimDriver.h"
+#include "moho/sim/SimKeyframe.h"
+#include "moho/sim/SimWorkerPool.h"
 
 namespace
 {
@@ -38,6 +42,21 @@ namespace
     {}
   };
 
+  // On the heap, as in the game.
+  std::unique_ptr<moho::CSimDriver> MakeDriver(
+    StoppingRules& rules
+  )
+  {
+    const auto launch = std::make_shared<TestLaunch>();
+    launch->mGameRules = &rules;
+    return std::unique_ptr<moho::CSimDriver>(new moho::CSimDriver(
+      fa::auto_ptr<scfa::Stream>(),
+      fa::auto_ptr<moho::CClientManagerImpl>(moho::CLIENT_CreateClientManager(1u, nullptr, 0, true)),
+      launch,
+      0u
+    ));
+  }
+
   // Shows a fault only under the thread checker.
   TEST(
     SimDriverState,
@@ -45,15 +64,7 @@ namespace
   )
   {
     StoppingRules rules;
-    const auto launch = std::make_shared<TestLaunch>();
-    launch->mGameRules = &rules;
-    // On the heap, as in the game.
-    const std::unique_ptr<moho::CSimDriver> driver(new moho::CSimDriver(
-      fa::auto_ptr<scfa::Stream>(),
-      fa::auto_ptr<moho::CClientManagerImpl>(moho::CLIENT_CreateClientManager(1u, nullptr, 0, true)),
-      launch,
-      0u
-    ));
+    const std::unique_ptr<moho::CSimDriver> driver = MakeDriver(rules);
 
     const auto giveUp = std::chrono::steady_clock::now() + std::chrono::seconds(10);
     while (driver->DiagDriverState() != moho::EDriverState::Failed && std::chrono::steady_clock::now() < giveUp) {
@@ -62,5 +73,56 @@ namespace
       std::this_thread::sleep_for(std::chrono::milliseconds(1));
     }
     EXPECT_EQ(driver->DiagDriverState(), moho::EDriverState::Failed);
+    std::string why;
+    EXPECT_EQ(moho::SIM_DriverFailure(driver.get(), &why), moho::EDriverFailure::Error);
+    EXPECT_EQ(why, "no blueprints in this test");
+  }
+
+  // Whoever made the driver gets one that says so, can end it at once, and the next game's isn't held for failed.
+  TEST(
+    SimDriverState,
+    ARefusedThreadLeavesADriverThatSaysSoAndTheNextOneStarts
+  )
+  {
+    StoppingRules rules;
+    for (int game = 0; game < 3; ++game) {
+      moho::sim_RefuseNeededThread = static_cast<int>(moho::ENeededThread::Sim);
+      std::unique_ptr<moho::CSimDriver> driver = MakeDriver(rules);
+      moho::sim_RefuseNeededThread = 0;
+      EXPECT_EQ(driver->DiagDriverState(), moho::EDriverState::Failed);
+      EXPECT_EQ(moho::SIM_DriverFailure(driver.get()), moho::EDriverFailure::NoThread);
+      EXPECT_FALSE(driver->HasSyncData());
+      driver->Dispatch();
+      driver->ShutDown();
+      const moho::CSimDriver* const gone = driver.get();
+      driver.reset();
+      EXPECT_EQ(moho::SIM_DriverFailure(gone), moho::EDriverFailure::None);
+    }
+    EXPECT_EQ(moho::SIM_DriverFailure(nullptr), moho::EDriverFailure::None);
+  }
+
+  // A seek or a saved game whose sim got no thread: the next game would take the saved one's beat and checksums.
+  TEST(
+    SimDriverState,
+    ARestoreThatNoSimTookIsNotTheNextGames
+  )
+  {
+    StoppingRules rules;
+    moho::SSimKeyframeHeader header{};
+    header.beat = 101u;
+    moho::SIM_BeginKeyframeRestore(header);
+    moho::sim_RefuseNeededThread = static_cast<int>(moho::ENeededThread::Sim);
+    std::unique_ptr<moho::CSimDriver> driver = MakeDriver(rules);
+    moho::sim_RefuseNeededThread = 0;
+    driver->ShutDown();
+    driver.reset();
+    ASSERT_NE(moho::SIM_KeyframeRestore(), nullptr);
+
+    moho::SIM_DropKeyframeRestore();
+    EXPECT_EQ(moho::SIM_KeyframeRestore(), nullptr);
+    EXPECT_FALSE(moho::gSimKeyframeRestoring.load());
+    EXPECT_FALSE(moho::gSimExactArchive.load());
+    moho::SIM_DropKeyframeRestore(); // nothing left to end
+    moho::gSimBeatOrigin.store(0);
   }
 } // namespace

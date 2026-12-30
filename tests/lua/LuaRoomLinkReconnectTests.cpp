@@ -112,22 +112,28 @@ TEST_F(
     end
     view.networkNote, view.links.steam = {}, true
   )");
-  EXPECT_EQ(Str("return Look('', false)"), "Steam  -  1 linking | nil");
-  EXPECT_EQ(Str("return Look('steam')"), "Steam  -  1 over Steam | nil");
-  EXPECT_EQ(Str("return Look('direct')"), "Steam  -  1 direct | Guest is linked directly now");
-  EXPECT_EQ(Str("return Look('steam')"), "Steam  -  1 over Steam | Guest is linked over Steam now");
+  EXPECT_EQ(Str("return Look('', false)"), "P2P (Steam)  -  1 linking | nil");
+  EXPECT_EQ(Str("return Look('steam')"), "P2P (Steam)  -  1 over Steam | nil");
+  EXPECT_EQ(Str("return Look('direct')"), "P2P (Steam)  -  1 direct | Guest is linked directly now");
+  EXPECT_EQ(Str("return Look('steam')"), "P2P (Steam)  -  1 over Steam | Guest is linked over Steam now");
   // It is down for a moment on the way.
-  EXPECT_EQ(Str("return Look('', false)"), "Steam  -  1 linking | nil");
-  EXPECT_EQ(Str("return Look('direct')"), "Steam  -  1 direct | Guest is linked directly now");
-  EXPECT_EQ(Str("return Look('', false)"), "Steam  -  1 linking | nil");
-  EXPECT_EQ(Str("return Look('steam')"), "Steam  -  1 over Steam | Guest is linked over Steam now");
+  EXPECT_EQ(Str("return Look('', false)"), "P2P (Steam)  -  1 linking | nil");
+  EXPECT_EQ(Str("return Look('direct')"), "P2P (Steam)  -  1 direct | Guest is linked directly now");
+  EXPECT_EQ(Str("return Look('', false)"), "P2P (Steam)  -  1 linking | nil");
+  EXPECT_EQ(Str("return Look('steam')"), "P2P (Steam)  -  1 over Steam | Guest is linked over Steam now");
   // Another player joins: the ordinary link is up before Steam's, which is no news.
   Run("players[2], peer.id = {Human = true, OwnerID = 43, PlayerName = 'Late'}, '43'");
-  EXPECT_EQ(Str("return Look('', false)"), "Steam  -  1 linking | nil");
-  EXPECT_EQ(Str("return Look('direct')"), "Steam  -  1 direct | nil");
-  EXPECT_EQ(Str("return Look('steam')"), "Steam  -  1 over Steam | nil");
+  EXPECT_EQ(Str("return Look('', false)"), "P2P (Steam)  -  1 linking | nil");
+  EXPECT_EQ(Str("return Look('direct')"), "P2P (Steam)  -  1 direct | nil");
+  EXPECT_EQ(Str("return Look('steam')"), "P2P (Steam)  -  1 over Steam | nil");
   Run("players[2], peer.id = {Human = true, OwnerID = 42, PlayerName = 'Guest'}, '42' view.links.steam = false");
-  EXPECT_EQ(Str("return Look('direct')"), "P2P  -  1 direct | Guest is linked directly now");
+  EXPECT_EQ(Str("return Look('direct')"), "P2P (ICE)  -  1 direct | Guest is linked directly now");
+  Run("players.pairs = function() return pairs({}) end"); // nobody else yet
+  EXPECT_EQ(Str("return Look('direct')"), "P2P (ICE)  -  waiting for players | nil");
+  Run("view.links.steam = true");
+  EXPECT_EQ(Str("return Look('direct')"), "P2P (Steam)  -  waiting for players | nil");
+  Run("view.links.steam, view.links.links = false, 'none'"); // a LAN game
+  EXPECT_EQ(Str("return Look('direct')"), "P2P  -  waiting for players | nil");
 }
 
 // The seat can change hands while the menu is open, so the choice names the player too:

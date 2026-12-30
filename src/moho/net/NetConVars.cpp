@@ -42,6 +42,7 @@ namespace moho
   int32_t net_LobbyPeerFeatures = 1;
   // Read as peers' messages arrive (issue #275).
   int32_t net_RejoinAccept = 0;
+  int32_t net_LauncherRejoin = 1; // Read when the in-game launcher starts a FAF match.
   // Read when a save vote starts and when peers announce (issue #575). Needs net_PeerFeatures.
   int32_t net_SessionSave = 1;
   int32_t net_SessionSaveTestAsk = 0;
@@ -51,7 +52,7 @@ namespace moho
   // keep every player waiting for minutes after a long game.
   int32_t net_RejoinSendRate = 1048576;
   // Read when a restarted client asks for the game and when a peer answers.
-  // Off, or between different builds, the client replays the recording instead.
+  // Off, the client replays the recording instead. Only a player on the same build can give the save.
   int32_t net_RejoinKeyframes = 1;
   // Every player waits while the save is made; 0 writes it through the plain archive.
   int32_t net_RejoinFastSave = 1;
@@ -145,6 +146,9 @@ namespace moho
   // The lobby host's switch for a game that carries nobody: 1 lets every PC simulate it in a program beside its window
   // (MakeCarryPlan, ECarryReason::OwnPrograms). Read by the host's lobby whenever a player comes or goes.
   int32_t net_OwnPrograms = 0;
+  // Issue #721: a player with a second host (`/fallbackserver`) takes that host's checks too and compares them with the
+  // views it plays from. Read while the game runs.
+  int32_t net_CarryWatchOtherHost = 1;
   // Issue #529: in a server game, 1 reads the link to the server and acknowledges on a thread of its own, so
   // acknowledgements don't wait for the game's frame or a view's decoding (they made the server's resends slower as
   // the game grew); 0 moves the link from the game's thread only. Read when the session connects.
@@ -476,6 +480,14 @@ namespace moho
       &net_OwnPrograms
     );
 
+    TConVar<int32_t> gTConVar_net_CarryWatchOtherHost(
+      "net_CarryWatchOtherHost",
+      "In a game carried by a simulating player that has a second host (/fallbackserver), 1 (default): take the second "
+      "host's checks as well and compare them with the views the game plays from; the player is told when the two "
+      "differ. 0: play from the own host's views alone. Read while the game runs.",
+      &net_CarryWatchOtherHost
+    );
+
     TConVar<int32_t> gTConVar_net_ServerLinkThread(
       "net_ServerLinkThread",
       "In a server game, 1 (default): read the link to the server and acknowledge on a thread of its own, so the "
@@ -552,6 +564,15 @@ namespace moho
       "1: a peer whose link is lost keeps its seat until ejected, and may take it back by restarting with /rejoin; "
       "0 (default) as the original game.",
       &net_RejoinAccept
+    );
+
+    TConVar<int32_t> gTConVar_net_LauncherRejoin(
+      "net_LauncherRejoin",
+      "1 (default): in a FAF match started from the game's own launcher a player whose game crashed can come back, "
+      "when "
+      "every player's engine lets them (net_PeerFeatures and net_RejoinAccept are on for that match); 0: only what "
+      "those two say.",
+      &net_LauncherRejoin
     );
 
     TConVar<int32_t> gTConVar_net_SessionSave(
@@ -704,6 +725,21 @@ namespace moho
     // the launcher's first messages. Read each time, not kept, as a match the
     // in-game launcher starts sets it for that match only (CFG_SetLaunchArgs).
     return net_NativeNet != 0 || CFG_GetArgOption("/nativenet", 0u, nullptr);
+  }
+
+  // Here for the same reason: a game that comes back to its match sets up its clients in every build (CRejoinFeed.cpp).
+  static std::atomic<std::int64_t> sLocalPlayerId{0};
+
+  std::int64_t NETLINK_LocalId()
+  {
+    return sLocalPlayerId.load();
+  }
+
+  void NETLINK_SetLocalId(
+    const std::int64_t id
+  )
+  {
+    sLocalPlayerId.store(id);
   }
 
   int32_t NET_AckDelayMs()

@@ -345,3 +345,25 @@ TEST(
   scfa::server::TakeRecordedSpectatorDelay(std::string(written.data(), written.size()), match);
   EXPECT_EQ(SpectatorDelaySeconds(match, std::nullopt), 1800.0);
 }
+
+// How long a player may be away in all: the match's rule, else the lobby option, else 5 minutes; off is FAF's delay.
+TEST(
+  RejoinWait,
+  TheRuleThenTheOptionThenFiveMinutes
+)
+{
+  using scfa::server::RejoinWaitSeconds;
+  LuaPlus::LuaState state(LuaPlus::LuaState::LIB_BASE);
+  LuaPlus::LuaObject options;
+  EXPECT_EQ(RejoinWaitSeconds(options, std::nullopt), 300.0);
+  options.AssignNewTable(&state, 0, 2u);
+  options.SetString(scfa::server::kRejoinWaitOption, "120");
+  EXPECT_EQ(RejoinWaitSeconds(options, std::nullopt), 120.0);
+  EXPECT_EQ(RejoinWaitSeconds(options, 45.0), 45.0);
+  options.SetString(scfa::server::kRejoinWaitOption, "soon");
+  EXPECT_EQ(RejoinWaitSeconds(options, std::nullopt), 300.0);
+  options.SetString(scfa::server::kRejoinWaitOption, "0");
+  EXPECT_EQ(RejoinWaitSeconds(options, std::nullopt), 90.0);
+  options.SetString("DisconnectionDelay02", "10");
+  EXPECT_EQ(RejoinWaitSeconds(options, std::nullopt), 10.0);
+}

@@ -298,7 +298,7 @@ set_tests_properties(ray_points PROPERTIES LABELS "Render")
 # Added in our engine implementation (ren_LightLayer): which call of a view draws the light layer, and the real HLSL that
 # packs its points and puts them on the frame, on a software Direct3D 11 device (WARP) against the separate passes
 # (src/moho/render/LightLayerPlan.h, LightLayerShader.h), and the points read once for four pixels against every pixel
-# reading them (ren_LightLayerQuads, QuadShare.h).
+# reading them (ren_LightLayerQuads, QuadShare.h), and one draw with the clouds' shadows in it against two (ren_LightFuse).
 # LightFieldHistoryTests.cpp: how the light field averages what its random shadow rays find (LightFieldHistory.h).
 add_executable(scfa_light_layer_tests EXCLUDE_FROM_ALL render/LightLayerPlanTests.cpp render/LightLayerTests.cpp
                render/LightFieldHistoryTests.cpp)
@@ -309,23 +309,40 @@ set_target_properties(scfa_light_layer_tests PROPERTIES FOLDER "Tests/Render")
 add_test(NAME light_layer COMMAND scfa_light_layer_tests)
 set_tests_properties(light_layer PROPERTIES LABELS "Render")
 
+# Added in our engine implementation: d3d_DrawThread (src/scfa/gal/backends/d3d12/CommandRecorderD3D12.h). The same
+# frames recorded on the frame thread and through the second one, on the software Direct3D 12 device, byte for byte.
+add_executable(scfa_draw_thread_tests EXCLUDE_FROM_ALL render/DrawThreadTests.cpp
+  ${CMAKE_SOURCE_DIR}/src/scfa/gal/backends/d3d12/CommandRecorderD3D12.cpp)
+target_include_directories(scfa_draw_thread_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_compile_features(scfa_draw_thread_tests PRIVATE cxx_std_23)
+target_compile_definitions(scfa_draw_thread_tests PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX _CRT_SECURE_NO_WARNINGS)
+target_compile_options(scfa_draw_thread_tests PRIVATE /EHsc)
+target_link_libraries(scfa_draw_thread_tests PRIVATE gtest_main d3d12 dxgi dxguid d3dcompiler)
+set_target_properties(scfa_draw_thread_tests PROPERTIES FOLDER "Tests/Render")
+add_test(NAME draw_thread COMMAND scfa_draw_thread_tests)
+set_tests_properties(draw_thread PROPERTIES LABELS "Render")
+
 # Added in our engine implementation: the cheaper forms of the full-view passes. Which rows of a view the computed sky
 # shows in (ren_SkySimRows, src/moho/render/SkyRows.h), which pixels of it shapes in the world cover (ren_HdrUiRect,
 # src/moho/render/ScreenCover.h), and the real HLSL of the sky, the height fog, the interface's mark in an HDR frame, the
 # anti-aliasing and the sharpening on a software Direct3D 11 device (WARP), each drawn the old way and the new one
 # (ren_SkySimRows, ren_AtmospherePack, ren_AtmosphereQuads, ren_HdrUiCut, ren_HdrUiRect, ren_TaaTiles, ren_OutputDirect,
-# ren_WeatherSurfaceTiles, ren_WeatherSnowQuads, ren_GrassCullView, ren_GrassCarpetFar, ren_GrassDecalCopies).
+# ren_WeatherSurfaceTiles, ren_WeatherSnowQuads, ren_GrassCullView, ren_GrassCarpetFar, ren_GrassDecalCopies, ren_LightFuse,
+# ren_FxaaQuads, ren_AoEveryOther), and what ren_AoProbe reads. LeanBloomTests.cpp: frame.fx's bloom against the
+# engine's (ren_BloomLean); SCFA_STOCK_FX_DIR (a folder with FAF's effect files) runs the game's own frame.fx as well.
 add_executable(scfa_frame_chain_tests EXCLUDE_FROM_ALL render/SkyRowsTests.cpp render/ScreenCoverTests.cpp
-  render/FrameChainShaderTests.cpp)
+  render/FrameChainShaderTests.cpp render/LeanBloomTests.cpp ${CMAKE_SOURCE_DIR}/src/moho/render/EffectCoverPatch.cpp)
 target_include_directories(scfa_frame_chain_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
 target_compile_features(scfa_frame_chain_tests PRIVATE cxx_std_20)
-target_link_libraries(scfa_frame_chain_tests PRIVATE gtest_main d3d11 d3dcompiler)
+target_link_libraries(scfa_frame_chain_tests PRIVATE gtest_main d3d11 d3dcompiler dxguid)
 set_target_properties(scfa_frame_chain_tests PROPERTIES FOLDER "Tests/Render")
 add_test(NAME frame_chain COMMAND scfa_frame_chain_tests)
 set_tests_properties(frame_chain PROPERTIES LABELS "Render")
 
-# Added in our engine implementation: the circles of vision the fog of war leaves out (ren_FogCover). Header only.
-add_executable(scfa_vision_cover_tests EXCLUDE_FROM_ALL render/VisionCoverTests.cpp)
+# Added in our engine implementation: the circles of vision the fog of war leaves out (ren_FogCover), and which points of
+# the ambient occlusion a frame may take from the one before (ren_AoEveryOther). Header only.
+add_executable(scfa_vision_cover_tests EXCLUDE_FROM_ALL render/VisionCoverTests.cpp render/GroundSunMathTests.cpp
+  render/AoEveryOtherTests.cpp)
 target_include_directories(scfa_vision_cover_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
 target_compile_features(scfa_vision_cover_tests PRIVATE cxx_std_20)
 target_link_libraries(scfa_vision_cover_tests PRIVATE gtest_main)
@@ -409,7 +426,7 @@ set_tests_properties(effect_op_encoder PROPERTIES LABELS "Headless")
 # Added in our engine implementation (dedicated-server plan WP10.9, WPR.14): the server-mode client's
 # interpolation buffer, its beat synthesis and the display model they run under, on scripted view arrivals; no
 # engine needed.
-add_executable(scfa_interp_buffer_tests EXCLUDE_FROM_ALL remote/InterpBufferTests.cpp
+add_executable(scfa_interp_buffer_tests EXCLUDE_FROM_ALL remote/InterpBufferTests.cpp remote/OrderKeeperTests.cpp
   ${CMAKE_SOURCE_DIR}/src/remote/client/InterpBuffer.cpp ${CMAKE_SOURCE_DIR}/src/remote/client/BeatSynthesis.cpp
   ${CMAKE_SOURCE_DIR}/src/remote/client/DisplayModel.cpp ${CMAKE_SOURCE_DIR}/src/remote/client/BeatClock.cpp)
 target_include_directories(scfa_interp_buffer_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
@@ -603,6 +620,7 @@ if(SCFA_SERVER_MODE)
   add_executable(scfa_seat_tests EXCLUDE_FROM_ALL server/SeatTests.cpp server/ControlChannelTests.cpp
     server/ReplayLogTests.cpp server/ArmyBoardTests.cpp server/ListenerLimitTests.cpp server/SaveVoteTests.cpp server/RecoveryTests.cpp
     server/HostedLaunchTests.cpp server/ServerViewsTests.cpp server/StandingGameTests.cpp
+    server/FirstBeatWaitTests.cpp server/AwayTimeTests.cpp
     ${CMAKE_SOURCE_DIR}/src/server/SeatIntake.cpp ${CMAKE_SOURCE_DIR}/src/server/ArmyBoard.cpp
     ${CMAKE_SOURCE_DIR}/src/server/ObserverListener.cpp ${CMAKE_SOURCE_DIR}/src/server/ControlChannel.cpp
     ${CMAKE_SOURCE_DIR}/src/server/ControlListener.cpp ${CMAKE_SOURCE_DIR}/src/server/RestListener.cpp
@@ -763,6 +781,14 @@ target_link_libraries(scfa_builder_arm_job_tests PRIVATE scfa_engine gtest_main)
 set_target_properties(scfa_builder_arm_job_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME builder_arm_job COMMAND scfa_builder_arm_job_tests)
 set_tests_properties(builder_arm_job PROPERTIES LABELS "Sim")
+
+# Added in our engine implementation: what an actor keeps of a walk over its manipulators goes with everything that wakes
+# it (sim_PoseQueueKept).
+add_executable(scfa_pose_queue_kept_tests EXCLUDE_FROM_ALL sim/PoseQueueKeptTests.cpp)
+target_link_libraries(scfa_pose_queue_kept_tests PRIVATE scfa_engine gtest_main)
+set_target_properties(scfa_pose_queue_kept_tests PROPERTIES FOLDER "Tests/Sim")
+add_test(NAME pose_queue_kept COMMAND scfa_pose_queue_kept_tests)
+set_tests_properties(pose_queue_kept PROPERTIES LABELS "Sim")
 
 # Added in our engine implementation: client-side transport cargo drop
 # pre-orders.
@@ -963,7 +989,8 @@ set_tests_properties(predict_steering PROPERTIES TIMEOUT 60 LABELS "Sim")
 
 # A scenario whose map didn't load is loaded again on the next request; what a session's end leaves behind: nothing.
 add_executable(scfa_wld_session_loader_tests EXCLUDE_FROM_ALL sim/WldSessionLoaderTests.cpp
-  sim/MapFileLimitsTests.cpp sim/SimDriverStateTests.cpp sim/WldSessionEndTests.cpp)
+  sim/MapFileLimitsTests.cpp sim/SimDriverStateTests.cpp sim/WldSessionEndTests.cpp
+  sim/LoadedGroupsTests.cpp)
 target_link_libraries(scfa_wld_session_loader_tests PRIVATE scfa_engine gtest_main)
 set_target_properties(scfa_wld_session_loader_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME wld_session_loader COMMAND scfa_wld_session_loader_tests)
@@ -1061,7 +1088,7 @@ add_subdirectory(vulkan)
 #
 #   cmake --build --preset clang-x64-release --target scfa_water_tests
 add_executable(scfa_water_tests EXCLUDE_FROM_ALL water/WaterEffectPatchTests.cpp
-               water/BedHeightsTests.cpp water/UnderWaterTests.cpp
+               water/BedHeightsTests.cpp water/UnderWaterTests.cpp water/WaterInViewTests.cpp
                water/WaterNoiseTests.cpp
                ${CMAKE_SOURCE_DIR}/src/moho/terrain/water/WaterEffectPatch.cpp
                ${CMAKE_SOURCE_DIR}/src/moho/terrain/water/WaterReflectionPatch.cpp)
@@ -1534,7 +1561,10 @@ set_tests_properties(display_rules PROPERTIES LABELS "Shell")
 # desktop of their own that is never shown and with a stand-in for the display: no test changes the monitor's mode.
 # Windows only: the desktop and the calls it replaces are Windows'.
 if(SCFA_PLATFORM_WINDOWS)
-  add_executable(scfa_fullscreen_window_tests EXCLUDE_FROM_ALL shell/FullscreenWindowTests.cpp)
+  add_executable(scfa_fullscreen_window_tests EXCLUDE_FROM_ALL
+    shell/FullscreenWindowTests.cpp
+    shell/CrashMessageTests.cpp
+  )
   target_link_libraries(scfa_fullscreen_window_tests PRIVATE scfa_engine gtest_main)
   set_target_properties(scfa_fullscreen_window_tests PROPERTIES FOLDER "Tests/Shell")
   add_test(NAME fullscreen_window COMMAND scfa_fullscreen_window_tests)
@@ -1610,9 +1640,13 @@ if(SCFA_PLATFORM_WINDOWS)
     online/HostReachTests.cpp online/MasterRoomsTests.cpp online/MapGeneratorTests.cpp ${CMAKE_SOURCE_DIR}/src/moho/app/MapGenerator.cpp
     online/FetchedFilesTests.cpp ${CMAKE_SOURCE_DIR}/src/moho/app/FetchedFiles.cpp
     online/KeptReplaysTests.cpp ${CMAKE_SOURCE_DIR}/src/moho/app/KeptReplays.cpp
-    online/GameFilesUpdateTests.cpp online/ResumableDownloadTests.cpp online/SteamLinkTests.cpp
+    online/GameFilesUpdateTests.cpp online/ResumableDownloadTests.cpp online/SteamInvitesTests.cpp
+    online/SteamLinkTests.cpp
     online/SteamNetworkTests.cpp
     online/LanFilesTests.cpp online/PhoneShareTests.cpp online/QrCodeTests.cpp
+    online/RunningMatchTests.cpp
+    online/ReturnPlanTests.cpp
+    online/ServerReturnTests.cpp
     ${CMAKE_SOURCE_DIR}/src/moho/app/LauncherPaths.cpp ${CMAKE_SOURCE_DIR}/src/moho/app/SharedMods.cpp
     ${CMAKE_SOURCE_DIR}/src/moho/misc/GameFilesUpdate.cpp)
   target_compile_options(scfa_online_tests PRIVATE /EHsc)
@@ -1729,9 +1763,37 @@ set_target_properties(scfa_particle_tests PROPERTIES FOLDER "Tests/Render")
 add_test(NAME particle_effect_patch COMMAND scfa_particle_tests)
 set_tests_properties(particle_effect_patch PROPERTIES LABELS "Render")
 
+# Added in our engine implementation: particle buckets that share a draw (ren_ParticleMerge,
+# src/moho/particles/ParticleMerge.h): which ones join and in what order, the shaders made for them, and one picture
+# drawn bucket by bucket and merged on a software Direct3D 11 device (WARP). SCFA_STOCK_FX_DIR (a folder with FAF's
+# particle.fx) runs them on the real file too.
+add_executable(scfa_particle_merge_tests EXCLUDE_FROM_ALL particles/ParticleMergeTests.cpp
+               particles/ParticleMergeShaderTests.cpp)
+target_link_libraries(scfa_particle_merge_tests PRIVATE scfa_engine gtest_main) # Direct3D 11 comes with the engine
+set_target_properties(scfa_particle_merge_tests PROPERTIES FOLDER "Tests/Render")
+add_custom_command(TARGET scfa_particle_merge_tests POST_BUILD
+  COMMAND "${CMAKE_COMMAND}" -E copy_if_different
+          "${SCFA_DEPENDENCIES_DIR}/dxc/bin/${SCFA_TARGET_ARCH}/dxcompiler.dll"
+          "${SCFA_DEPENDENCIES_DIR}/dxc/bin/${SCFA_TARGET_ARCH}/dxil.dll"
+          "$<TARGET_FILE_DIR:scfa_particle_merge_tests>"
+  VERBATIM)
+add_test(NAME particle_merge COMMAND scfa_particle_merge_tests)
+set_tests_properties(particle_merge PROPERTIES LABELS "Render")
+
+# Added in our engine implementation: particles drawn as polygons round what shows of their texture (ren_ParticleTrim,
+# src/moho/particles/ParticleTrim.h): that nothing of a texture is cut off, which techniques take part, and one picture
+# drawn as squares and as polygons on WARP. SCFA_STOCK_FX_DIR as above.
+add_executable(scfa_particle_trim_tests EXCLUDE_FROM_ALL particles/ParticleTrimTests.cpp
+               particles/ParticleTrimShaderTests.cpp)
+target_link_libraries(scfa_particle_trim_tests PRIVATE scfa_engine gtest_main)
+set_target_properties(scfa_particle_trim_tests PROPERTIES FOLDER "Tests/Render")
+add_test(NAME particle_trim COMMAND scfa_particle_trim_tests)
+set_tests_properties(particle_trim PROPERTIES LABELS "Render")
+
 # Added in our engine implementation: new particles on their way into the pooled buffers and to the card, by the
 # engine's own functions on a graphics device in main memory (tests/gal/RecordingDevice.h).
 add_executable(scfa_particle_upload_tests EXCLUDE_FROM_ALL particles/ParticleUploadTests.cpp
+  particles/PackedParticleTests.cpp
                particles/TrailGatherTests.cpp)
 target_link_libraries(scfa_particle_upload_tests PRIVATE scfa_engine gtest_main)
 set_target_properties(scfa_particle_upload_tests PROPERTIES FOLDER "Tests/Render")

@@ -35,6 +35,7 @@ namespace scfa::editor
     [[nodiscard]] static bool Known(std::string_view key);
 
     // The keys.
+
     /** "own": the editor draws its title row; "windows": Windows' caption (remote desktop, screen readers). */
     static constexpr const char* kTitleBar = "TitleBar";
     /** "auto" (Direct3D 12, then Vulkan), "d3d12" or "vulkan"; `/d3d12` and `/vulkan` win. */

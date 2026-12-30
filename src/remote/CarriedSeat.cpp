@@ -52,6 +52,17 @@ namespace scfa::remote
     return true;
   }
 
+  bool CCarriedSeat::TakesCommands()
+  {
+    return !mManager.CarriedElsewhere(static_cast<moho::CommandSourceId>(mSource));
+  }
+
+  void CCarriedSeat::SkipCommand()
+  {
+    moho::CClientManagerImpl::CarriedOrders orders(mManager, static_cast<moho::CommandSourceId>(mSource));
+    orders.Skip();
+  }
+
   void CCarriedSeat::LeaveGame()
   {
     moho::CClientManagerImpl::CarriedOrders orders(mManager, static_cast<moho::CommandSourceId>(mSource));

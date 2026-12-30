@@ -469,9 +469,9 @@ The design, how to change:  docs/playing/KEYBOARD.md)";
   )
   {
     for (const char* const preset : kPresets) {
-      // The settings show the second key, so that is what they give back when the player clears or changes it.
+      // Whoever gives the second key to clear or change means the one that it stands for.
       Choose(preset);
-      EXPECT_EQ(Text("return mapper.GetKeyLookup().show_fps"), "Slash") << preset;
+      EXPECT_EQ(Text("return table.concat(mapper.GetKeysByAction().show_fps, ' ')"), "NumSlash Slash") << preset;
       Run("mapper.ClearUserKeyMapping('Slash'); keys = mapper.GetKeyMappings()");
       EXPECT_TRUE(Bool("return keys.Slash == nil and keys.NumSlash == nil")) << preset;
       EXPECT_FALSE(Bool("return mapper.GetCurrentKeyBinding('show_fps_not_there') ~= false")) << preset;
@@ -501,7 +501,7 @@ The design, how to change:  docs/playing/KEYBOARD.md)";
     both();
     Run("mapper.SetUserKeyMapping('PageUp', 'Slash', 'show_fps')"); // it comes behind NumSlash, whose place is Slash
     EXPECT_TRUE(Bool("return mapper.GetKeyMappings().Slash == nil"));
-    EXPECT_EQ(Text("return mapper.GetKeyLookup().show_fps"), "Ctrl-LeftBracket");
+    EXPECT_EQ(Text("return table.concat(mapper.GetKeysByAction().show_fps, ' ')"), "PageUp Ctrl-LeftBracket");
     // But a key that was another action's goes back to being a second key, and nothing else is lost.
     both();
     Run("profile.UserKeyMap.Slash = 'attack'; mapper.ClearUserKeyMapping('Slash')");
@@ -540,18 +540,23 @@ The design, how to change:  docs/playing/KEYBOARD.md)";
 
   TEST_F(
     LuaSmallKeyboard,
-    TheKeyThatIsShownIsOnEveryKeyboard
+    TheKeyThatIsSetIsShownFirstAndOneThatEveryKeyboardHasIsAmongThem
   )
   {
     for (const char* const preset : kPresets) {
       Choose(preset);
       EXPECT_EQ(
         Text(R"(
-        local lookup, wrong = mapper.GetKeyLookup(), {}
-        for _, action in faf do
-          if not lookup[action] or not small.IsPresent(lookup[action]) or
+        local all, lookup, wrong = mapper.GetKeysByAction(), mapper.GetKeyLookup(), {}
+        for key, action in faf do
+          local keys, isThere, isReachable = all[action] or {}, false, false
+          for _, one in ipairs(keys) do
+            isThere = isThere or one == key
+            isReachable = isReachable or small.IsPresent(one)
+          end
+          if not isThere or not isReachable or faf[lookup[action]] ~= action or keys[1] ~= lookup[action] or
             mapper.GetCurrentKeyBinding(action) ~= lookup[action] then
-            wrong[action] = tostring(lookup[action])
+            wrong[action] = table.concat(keys, ' ')
           end
         end
         return Told(wrong))"),
@@ -559,6 +564,42 @@ The design, how to change:  docs/playing/KEYBOARD.md)";
       ) << preset
         << kHowTo;
     }
+  }
+
+  // F1 was set, and the settings showed Alt+1.
+  TEST_F(
+    LuaSmallKeyboard,
+    TheKeyThatThePlayerSetsIsTheOneThatIsShown
+  )
+  {
+    Names();
+    for (const char* const preset : kPresets) {
+      Choose(preset);
+      EXPECT_EQ(
+        Text(R"(
+        local wrong = {}
+        -- every way to hold the modifiers once: they mean the same in each preset
+        for _, with in ipairs(preset == 'defaultKeyMap.lua' and Modifiers() or { '' }) do
+          for name in small.Places do
+            local key = with .. name
+            profile = { UserKeyMapName = preset }
+            mapper.SetUserKeyMapping(key, 'NumSlash', 'show_fps')
+            local shown = mapper.GetCurrentKeyBinding('show_fps')
+            if shown ~= key or mapper.GetKeyMappings()[key].action ~= 'show_fps' then
+              table.insert(wrong, key .. ' as ' .. tostring(shown))
+            end
+          end
+        end
+        table.sort(wrong)
+        return table.concat(wrong, ', '))"),
+        ""
+      ) << preset;
+    }
+    // An action with two keys has both in the list, so the one just set is never missing.
+    Choose("alternativeKeyMap.lua");
+    Run("mapper.SetUserKeyMapping('F1', mapper.GetCurrentKeyBinding('patrol'), 'patrol')");
+    EXPECT_TRUE(Bool("return table.getn(mapper.GetKeysByAction().patrol) == 2"));
+    EXPECT_TRUE(Bool("return table.find(mapper.GetKeysByAction().patrol, 'F1') ~= nil"));
   }
 
   // What each mistake looks like that somebody can make in the tables or in a map.

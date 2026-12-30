@@ -988,16 +988,12 @@ namespace moho
   // ---------------------------------------------------------------------
 
   /**
-   * in Sim.cpp as a file-scope helper (no header declaration, so it cannot be
-   * called from this translation unit as written - same cross-TU gap as
-   * `func_OnCommandDragEnd`/moho/ui/CommandDragger.cpp). Declared here to
-   * document the real call `ISSUE_FactoryCommand` makes. Allocates one next
-   * command low-id from the manager's id-pool (released set first, then
-   * sequential cursor), packs the active source byte into the high byte, and
-   * writes the result to `outCommandId` (also returned).
+   * Allocates the next command's low id from the manager's pool (released ids first, then the next one never used),
+   * packs the active source into the high byte, and writes the result to `outCommandId` (also returned).
+   *
+   * Sim.cpp defines it and no header declares it. The top-level `const` on both parameters is part of its name with
+   * MSVC (`QA...`, where a plain `T*` gives `PA...`): a declaration that drops it doesn't name that definition.
    */
-  // The top-level `const` on both parameters is load-bearing, not style: MSVC decorates a `T* const` parameter as
-  // `QA...` and a plain `T*` as `PA...`, so a declaration that drops it does not name the definition in Sim.cpp.
   [[nodiscard]] std::uint32_t*
   AllocatePackedCommandIdFromManager(CommandManager* const commandManager, std::uint32_t* const outCommandId) noexcept;
 
@@ -2865,18 +2861,12 @@ moho::CommandModeData* func_GetRightMouseButtonAction(
   }
 
   // Accumulate the union of command caps over every live selected user-unit.
-  // `categoryOrdinals` collects each selected blueprint's category-bit index,
-  // so it is built and then destructed at scope end.
-  BVIntSet categoryOrdinals;
   ERuleBPUnitCommandCaps selectionCommandCaps = RULEUCC_None;
-  {
-    for (UserEntity* const selectedEntity : wldSession->mSelection) {
-      (void)categoryOrdinals.Add(static_cast<unsigned int>(selectedEntity->mParams.mBlueprint->mBlueprintOrdinal));
-      if (UserUnit* const selectedUnit = selectedEntity->IsUserUnit()) {
-        selectionCommandCaps = static_cast<ERuleBPUnitCommandCaps>(
-          selectionCommandCaps | GetIUnitBridge(selectedUnit)->GetAttributes().commandCapsMask
-        );
-      }
+  for (UserEntity* const selectedEntity : wldSession->mSelection) {
+    if (UserUnit* const selectedUnit = selectedEntity->IsUserUnit()) {
+      selectionCommandCaps = static_cast<ERuleBPUnitCommandCaps>(
+        selectionCommandCaps | GetIUnitBridge(selectedUnit)->GetAttributes().commandCapsMask
+      );
     }
   }
 
@@ -2928,28 +2918,15 @@ moho::CommandModeData* func_GetRightMouseButtonAction(
 
   // --- Hover branch --------------------------------------------------------
   const bool isBeingBuilt = hoverEntity->IsBeingBuilt();
-  const bool isFerryBeacon = hoverEntity->IsInCategory(fa::string("FERRYBEACON"));
-  const bool isCampaignGate = hoverEntity->IsInCategory(fa::string("CAMPAIGNGATE"));
-
-  // Reclaim eligibility: RECLAIMABLE (or under-construction) targets are
-  // reclaim-valid; everything else is not.
-  bool reclaimTargetValid = true;
-  if (hoverEntity->mParams.mBlueprint != nullptr) {
-    const bool reclaimable = hoverEntity->IsInCategory(fa::string("RECLAIMABLE")) || hoverEntity->IsBeingBuilt();
-    if (!reclaimable) {
-      reclaimTargetValid = false;
-    }
-  } else {
-    reclaimTargetValid = false;
-  }
-
+  UserUnit* const hoverUnit = hoverEntity->IsUserUnit();
   bool mCapturable = false;
-  if (UserUnit* const hoverUnitForCaps = hoverEntity->IsUserUnit()) {
-    mCapturable = GetIUnitBridge(hoverUnitForCaps)->GetAttributes().mCapturable;
+  bool hoverUnitBusy = false;
+  if (hoverUnit != nullptr) {
+    mCapturable = GetIUnitBridge(hoverUnit)->GetAttributes().mCapturable;
     // When the unit is busy it is neither reclaimable nor capturable via
     // right-click.
-    if (hoverEntity->IsUserUnit()->mUnitVarDat.mIsBusy) {
-      reclaimTargetValid = false;
+    if (hoverUnit->mUnitVarDat.mIsBusy) {
+      hoverUnitBusy = true;
       mCapturable = false;
     }
   }
@@ -2963,12 +2940,11 @@ moho::CommandModeData* func_GetRightMouseButtonAction(
     isAlly = focusArmy->IsAlly(hoverArmy->mArmyIndex);
   }
 
-  UserUnit* const hoverUnit = hoverEntity->IsUserUnit();
-
   bool resolved = false;
+  const bool canAttackCap = (selectionCommandCaps & RULEUCC_Attack) != 0;
+  const bool enemyAttackValid = isEnemy && canAttackCap && AnySelectedUnitCanAttackHover(hoverEntity, wldSession);
 
-  if (!(isEnemy && (selectionCommandCaps & RULEUCC_Attack) != 0 &&
-        AnySelectedUnitCanAttackHover(hoverEntity, wldSession))) {
+  if (!enemyAttackValid) {
     // Capture: a non-allied, finished, capturable target with capture-capable
     // selection resolves to Order+Capture.
     if (!isAlly && !isBeingBuilt && mCapturable && (selectionCommandCaps & RULEUCC_Capture) != 0) {
@@ -2979,10 +2955,13 @@ moho::CommandModeData* func_GetRightMouseButtonAction(
 
     // Reclaim: enemy / ownerless / reclaim-friendly targets that are reclaim
     // valid with reclaim-capable selection resolve to Order+Reclaim.
-    if (!resolved) {
-      const bool reclaimEligible =
-        (isEnemy || hoverArmy == nullptr || hoverEntity->IsInCategory(fa::string("RECLAIMFRIENDLY"))) &&
-        reclaimTargetValid && (selectionCommandCaps & RULEUCC_Reclaim) != 0;
+    if (
+      !resolved && (selectionCommandCaps & RULEUCC_Reclaim) != 0 && !hoverUnitBusy &&
+      hoverEntity->mParams.mBlueprint != nullptr
+    ) {
+      const bool reclaimTargetValid = isBeingBuilt || hoverEntity->IsInCategory(fa::string("RECLAIMABLE"));
+      const bool reclaimEligible = reclaimTargetValid &&
+        (isEnemy || hoverArmy == nullptr || hoverEntity->IsInCategory(fa::string("RECLAIMFRIENDLY")));
       if (reclaimEligible) {
         commandModeData.mMode = COMMOD_Order;
         commandModeData.mCommandCaps = RULEUCC_Reclaim;
@@ -3007,7 +2986,10 @@ moho::CommandModeData* func_GetRightMouseButtonAction(
         commandModeData.mMode = COMMOD_Order;
         commandModeData.mCommandCaps = RULEUCC_Transport;
         resolved = true;
-      } else if (isFerryBeacon && AllSelectedAreFactories(&wldSession->mSelection, wldSession)) {
+      } else if (
+        hoverEntity->IsInCategory(fa::string("FERRYBEACON")) &&
+        AllSelectedAreFactories(&wldSession->mSelection, wldSession)
+      ) {
         commandModeData.mMode = COMMOD_Order;
         commandModeData.mCommandCaps = RULEUCC_CallTransport;
         resolved = true;
@@ -3020,7 +3002,7 @@ moho::CommandModeData* func_GetRightMouseButtonAction(
       if (isEnemy) {
         // Attack-capable but nothing in the selection can actually attack the
         // hover -> mark the order invalid (`RULEUCC_Invalid`).
-        if ((selectionCommandCaps & RULEUCC_Attack) != 0 && !AnySelectedUnitCanAttackHover(hoverEntity, wldSession)) {
+        if (canAttackCap) {
           commandModeData.mMode = COMMOD_Order;
           commandModeData.mCommandCaps = RULEUCC_Invalid;
           resolved = true;
@@ -3028,22 +3010,20 @@ moho::CommandModeData* func_GetRightMouseButtonAction(
         // else: fall through to the move tail.
       } else {
         const std::int32_t guardCap = selectionCommandCaps & RULEUCC_Guard;
+        const std::int32_t repairCap = selectionCommandCapsTail & RULEUCC_Repair;
 
-        if (!OPTIONS_GetBool("switch_right_click_behavior")) {
+        if ((guardCap != 0 || repairCap != 0) && !OPTIONS_GetBool("switch_right_click_behavior")) {
           // Normal right-click behavior.
-          const std::int32_t repairCap = selectionCommandCapsTail & RULEUCC_Repair;
 
           // Repair-if-under-construction: repair-capable selection over an
           // under-construction target that is mobile, or neither factory nor silo.
           bool repairUnderConstruction = false;
-          if (repairCap != 0 && hoverEntity->IsBeingBuilt()) {
-            if (UserUnit* const builtUnit = hoverEntity->IsUserUnit()) {
-              if (
-                GetIUnitBridge(builtUnit)->IsMobile() ||
-                (!hoverEntity->IsInCategory(fa::string("FACTORY")) && !hoverEntity->IsInCategory(fa::string("SILO")))
-              ) {
-                repairUnderConstruction = true;
-              }
+          if (repairCap != 0 && isBeingBuilt && hoverUnit != nullptr) {
+            if (
+              GetIUnitBridge(hoverUnit)->IsMobile() ||
+              (!hoverEntity->IsInCategory(fa::string("FACTORY")) && !hoverEntity->IsInCategory(fa::string("SILO")))
+            ) {
+              repairUnderConstruction = true;
             }
           }
           if (repairUnderConstruction) {
@@ -3055,8 +3035,8 @@ moho::CommandModeData* func_GetRightMouseButtonAction(
           // Guard: guard-capable selection over a non-campaign-gate hovered unit
           // that is not the first selection member, while a formation is active.
           if (
-            !resolved && guardCap != 0 && !isCampaignGate && hoverUnit != nullptr &&
-            !wldSession->UnitFirstInSelection(hoverUnit) && wldSession->mCurFormation->mTimeLeft > 0.0f
+            !resolved && guardCap != 0 && hoverUnit != nullptr && !wldSession->UnitFirstInSelection(hoverUnit) &&
+            wldSession->mCurFormation->mTimeLeft > 0.0f && !hoverEntity->IsInCategory(fa::string("CAMPAIGNGATE"))
           ) {
             commandModeData.mMode = COMMOD_Order;
             commandModeData.mCommandCaps = RULEUCC_Guard;

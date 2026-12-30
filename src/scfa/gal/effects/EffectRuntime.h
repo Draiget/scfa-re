@@ -276,6 +276,7 @@ namespace scfa::gal
      * compiled (false for an unknown technique).
      */
     [[nodiscard]] bool TechniqueCompiles(const char* name);
+    [[nodiscard]] TechniqueState CheckTechnique(const char* name) override;
 
   private:
     EffectContext mContext;

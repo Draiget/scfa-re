@@ -1032,22 +1032,7 @@ namespace fa
       }
     }
 
-    /**
-     * No further evidence found; left un-rather than force a citation.
-     *
-     * Copy constructor (deep copy)
-     */
-    /**
-     * Previously transcribed into `GeomCamera3.cpp` as
-     * `CloneGeomCameraVectorStorage` / `CloneDwordVectorStorage`, two
-     * orphaned `[[maybe_unused]]` free functions that reached into a
-     * `{begin, end, capacityEnd}` triple from outside the container. The
-     * source line is a vector copy, which is this constructor.
-     */
-    /**
-     * three pointers (it is raw memory, so there is nothing to free), checks `max_size()`, allocates exactly the
-     * source's element count and copies `[begin, end)`. That is this constructor, not an assignment.
-     */
+    /** Copy constructor: a block for exactly the source's elements, and copies of them. */
     vector(
       const vector& other
     )
@@ -1080,10 +1065,7 @@ namespace fa
       other.first_ = other.last_ = other.end_ = nullptr;
     }
 
-    /**
-     * all three pointers. MSVC emits the call automatically because `mReconDat` is `moho::ReconBlip`'s last-declared
-     * member.
-     */
+    /** Destroys the elements and frees the block. */
     ~vector()
     {
       destroy_all();
@@ -1198,10 +1180,7 @@ namespace fa
       return first_;
     }
 
-    /**
-     * Front element (no check) A trivial 2-instruction return-by-value form of this member (`*out = *first_`, `out` a
-     * hidden return-value pointer, `first_` read from `this+4`) is byte-identical across 133 confirmed instantiations.
-     */
+    /** Front element (no check) */
     T& front() const noexcept
     {
       return *first_;
@@ -1216,11 +1195,8 @@ namespace fa
     }
 
     /**
-     * Reserve storage for at least new_cap elements
-     */
-    /**
-     * Reserve at least `newCap` elements without changing size. VC8's `reserve()` guards against an unrepresentable
-     * request itself (`_Xlen()`, `std::length_error("vector<T> too long")`) before ever reaching the allocator.
+     * Reserves room for at least `newCap` elements without changing the size. As in VC8, a request above `max_size()`
+     * throws `std::length_error` before the allocator sees it.
      */
     void reserve(
       const std::size_t newCap
@@ -1387,8 +1363,8 @@ namespace fa
     }
 
     /**
-     * Publishes one already-constructed slot past `mLast` without running a constructor. The mirror of
-     * `pop_back_no_destroy`, for the other half of the same binary idiom: several call sites reserve exact capacity.
+     * Takes the slot behind the last element into the vector without running a constructor, the mirror of
+     * `pop_back_no_destroy`. The caller has reserved the capacity.
      */
     void push_back_no_construct() noexcept
     {
@@ -1531,25 +1507,9 @@ namespace fa
     }
 
     /**
-     * Insert `count` copies of `value` at iterator `pos`.
-     *
-     * `std::string::assign` on each already-constructed slot, the gap-fill half of this member's
-     * in-place branch for a non-trivial element.
-     * vacated slot at `pos` from `_Tmp`.
-     *
-     * dword-memmove helper, then fills the vacated slot with a raw single-dword store (count folded to
-     * 1, no fill-helper call needed for one element). 1.5x growth clamp
-     * (`0x3FFFFFFF - (cap>>1) >= cap`) matches `recommended_capacity` exactly.
-     *
-     * Mirrors the MSVC8 STL `vector::_Insert_n` body: when capacity is sufficient, the live tail
-     * `[pos, end)` is shifted right by `count` slots and the gap is filled with copies of `value`; when
-     * capacity is insufficient, a reallocated buffer of 1.5x-or-needed size is built up by moving the
-     * head, fill-constructing the gap, and moving the tail. The per-T resize/insert helpers
-     * (`InsertNCopies*Vector`) call this method by name through the `fa::vector<T>` API surface.
-     */
-    /**
-     * `fa::vector<moho::SPickUpInfo>::insert(iterator, const T&)` for the intrusive-weak
-     * `{WeakPtr<Unit>, float}` element (`CUnitLoadUnits::mPickupQueue`).
+     * Inserts a copy of `value` in front of `pos`, as MSVC8's `vector::_Insert_n` does. With room left, everything from
+     * `pos` on shifts right and the gap is filled. Without, the head, the new element and the tail go into a new block
+     * of 1.5 times the capacity (`recommended_capacity`).
      */
     iterator insert(
       const_iterator pos,
@@ -1747,10 +1707,7 @@ namespace fa
     }
 
   private:
-    /**
-     * -- the single-element arms, `if (src) uninit_copy_n(src, 1, dst)`. MSVC emits one out-of-line body per
-     * instantiating context -- copy-assign, insert, and the grow paths.
-     */
+    /** Builds copies of the `n` elements at `src` in the raw slots at `dst`. */
   public:
     static void uninit_copy_n(
       const T* src,
@@ -1773,9 +1730,7 @@ namespace fa
     }
 
   private:
-    /**
-     * `moho::SThreat`; formerly `FillSThreatRange` in moho/sim/CInfluenceMap.cpp
-     */
+    /** Builds `n` copies of `value` in the raw slots at `dst`; destroys those already built when a copy throws. */
     static void uninit_fill_n(
       T* dst,
       const std::size_t n,
@@ -2377,13 +2332,10 @@ namespace fa
       _Init();
     }
 
-    // A destructor without copy operations leaves the compiler generating
-    // shallow ones, and a shallow copy hands two lists the same sentinel
-    // node: the first destructor frees the nodes and the head, the second
-    // walks freed memory. `ARMOR_GetArmorDefinations` returns one of these
-    // by value and hit exactly that as soon as units started being built.
     /**
-     * NRVO does not apply there (three return statements).
+     * Copies the nodes. The compiler's own copy would give two lists the same head node: the first destructor frees the
+     * nodes and the second walks freed memory. `ARMOR_GetArmorDefinations` returns a list by value from three return
+     * statements, where no copy is elided.
      */
     list(
       const list& other
@@ -2578,10 +2530,7 @@ namespace fa
       erase(--end());
     }
 
-    /**
-     * This instantiation is the one that shows `max_size()` really is `0xFFFFFFFF / sizeof(value_type)` per element
-     * width rather than a shared fixed bound: its cap folds to `0xFFFFFFFF / 0x48 = 0x038E8FE3` (59652323).
-     */
+    /** Links a new node with a copy of `v` in front of `pos`. */
     iterator insert(
       const_iterator pos,
       const value_type& v
@@ -2709,10 +2658,7 @@ namespace fa
     }
 
   private:
-    /**
-     * body instantiated for `fa::list<std::pair<const SubclusterData, scfa::HaStar::Cluster::Data*>>`
-     * (`scfa/core/algorithms/Cluster.cpp`'s subcluster-key table).
-     */
+    /** A new node with a copy of `v` between `prev` and `next`, which do not point to it yet. */
     _Nodeptr _Buynode(
       _Nodeptr next,
       _Nodeptr prev,
@@ -2734,10 +2680,7 @@ namespace fa
       return node;
     }
 
-    /**
-     * size increment instantiated for `fa::list<std::pair<const SubclusterData, scfa::HaStar::Cluster::Data*>>`
-     * (`scfa/core/algorithms/Cluster.cpp`'s subcluster-key table).
-     */
+    /** Adds `count` to the size; throws `std::length_error` past `max_size()`. */
     void _Incsize(
       size_type count
     )

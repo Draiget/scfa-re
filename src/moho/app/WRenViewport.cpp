@@ -20,6 +20,8 @@
 #include "moho/render/PostRenderer.h"
 #include "moho/render/EffectCover.h"
 #include "moho/render/HdrRenderer.h"
+#include "moho/render/ShadingRate.h"
+#include "moho/render/shadow/GroundSunOnce.h"
 #include "moho/render/ScreenCover.h"
 #include "moho/render/RenderScale.h"
 #include "moho/render/SmaaRenderer.h"
@@ -1270,6 +1272,7 @@ void moho::WRenViewport::D3DWindowOnDeviceExit(
   } else {
     meshRenderer->Reset();
   }
+  moho::AmbientOcclusionRenderer::Get().ForgetFrames();
   ReleaseWaterBodyReflections();
   moho::water::ReleaseReflectionTargets(); // FAF: the Water Quality reflection targets are device resources too
   moho::water::ReleaseWaterReflections();  // and so is the copy of the scene depth the water reads
@@ -1386,6 +1389,7 @@ void moho::WRenViewport::D3DWindowOnDeviceRender()
   moho::water::BeginWaterFrame(); // FAF: the water's feeds and step run once a frame (WaterSimulation.h)
   // Added in our engine implementation: this frame's hour, light, weather, fog and exposure (Environment.h).
   moho::Environment::Get().BeginFrame();
+  moho::AmbientOcclusionRenderer::Get().BeginFrame(); // Added in our engine implementation (ren_AoEveryOther)
 
   // Added in our engine implementation (moho::gViewportOnlyView): only that view drawn, the others kept
   // registered (the map editor's own view in front of a play's session).
@@ -1411,6 +1415,7 @@ void moho::WRenViewport::D3DWindowOnDeviceRender()
     }
   }
 
+  moho::AmbientOcclusionRenderer::Get().EndFrame();
   ++moho::snd_index;
 }
 
@@ -1635,7 +1640,9 @@ namespace
       End();
       if (galDevice != nullptr) {
         // The post effects sharpen the upscaled view (ren_Sharpen), so the upscale does not sharpen it a second time.
-        const bool postSharpens = !RenderAdditionsDisabled() && moho::ren_Sharpen > 0.0f;
+        // Nor before temporal anti-aliasing, which would take the sharpened edges for moving ones.
+        const bool postSharpens =
+          !RenderAdditionsDisabled() && (moho::ren_Sharpen > 0.0f || moho::TemporalAA::Get().Pending());
         moho::REN_ResolveScaledWorld(mFrame, *galDevice, postSharpens ? 0.0f : moho::ren_RenderScaleSharpness);
       }
       return true;
@@ -1644,6 +1651,12 @@ namespace
     [[nodiscard]] bool UsesFastScale() const noexcept
     {
       return mFrame.fast;
+    }
+
+    /** The depth of the view Suspend resolved; none for a world drawn into the head itself. */
+    [[nodiscard]] moho::ScaledWorldDepth ResolvedDepth() const
+    {
+      return moho::REN_ResolvedWorldDepth(mFrame);
     }
 
     // The next view of the frame: the scaled targets again (not cleared).
@@ -1681,10 +1694,6 @@ namespace
   };
 } // namespace
 
-/**
- * Added in our engine implementation: one world view of `Render`'s per-view
- * loop. A view it skips returns.
- */
 /**
  * Added in our engine implementation (ren_Fxaa, ren_Sharpen, ren_Grade): anti-aliasing, sharpening and grading for a
  * world view on Direct3D 11, 12 and Vulkan, which have no multisampled back buffer.
@@ -1750,7 +1759,9 @@ void moho::WRenViewport::RenderWorldViewPostEffects(
       float viewMinZ = 0.0f;
       float viewMaxZ = 1.0f;
       device->GetView(&viewPos, &viewSize, &viewMinZ, &viewMaxZ);
-      temporal = taa.Resolve(copy, viewPos.x, viewPos.y, viewSize.x, viewSize.y, !takesDirect);
+      const moho::ScaledWorldDepth worldDepth =
+        sScaledWorldScope != nullptr ? sScaledWorldScope->ResolvedDepth() : moho::ScaledWorldDepth{};
+      temporal = taa.Resolve(copy, worldDepth, viewPos.x, viewPos.y, viewSize.x, viewSize.y, !takesDirect);
       direct = temporal && takesDirect;
       if (direct) {
         {
@@ -1839,6 +1850,10 @@ void moho::WRenViewport::RenderWorldViewPostEffects(
   }
 }
 
+/**
+ * Added in our engine implementation: one world view of `Render`'s per-view
+ * loop. A view it skips returns.
+ */
 void moho::WRenViewport::RenderWorldView(
   SWorldViewInfo* const worldView,
   const int head,
@@ -1871,9 +1886,11 @@ void moho::WRenViewport::RenderWorldView(
     return;
   }
   gWorldDrawnThisFrame = true;
+  const bool worldDrawnScaled = sActiveScaledWorld != nullptr && sActiveScaledWorld->active;
   // Added in our engine implementation (ren_Taa): the world passes of the first view draw with the camera
   // moved by this frame's sub-pixel offset; the view's overlay below draws with the unmoved one.
   moho::GeomCamera3* const unjitteredCamera = mCam;
+  moho::ShadingRate::Get().Drop(); // ren_ShadingRate: another view's tiles aren't this one's
   if (
     moho::TemporalAA& taa = moho::TemporalAA::Get();
     worldView == begin && !RenderAdditionsDisabled() && !taa.PreviewRender() && taa.IsActive()
@@ -1882,6 +1899,7 @@ void moho::WRenViewport::RenderWorldView(
     mCam = taa.Jitter(
       *mCam,
       static_cast<bool>(mPrimaryTargetLocks[mHead]),
+      worldDrawnScaled,
       device->GetHeadWidth(static_cast<unsigned int>(mHead)),
       device->GetHeadHeight(static_cast<unsigned int>(mHead))
     );
@@ -1896,7 +1914,6 @@ void moho::WRenViewport::RenderWorldView(
   // Added in our engine implementation (render scale): the head's target slots already hold the scaled world's smaller
   // targets, so the float frame is made their size, and the tone map runs into the scaled colour target before the
   // scaled view is upscaled into the head.
-  const bool worldDrawnScaled = sActiveScaledWorld != nullptr && sActiveScaledWorld->active;
   const moho::HdrRenderer::ViewScope hdrScope{};
   if (worldView == begin && !RenderAdditionsDisabled() && !moho::TemporalAA::Get().PreviewRender()) {
     (void)moho::HdrRenderer::Get().BeginView(
@@ -2113,7 +2130,11 @@ void moho::WRenViewport::RenderWorldView(
   }
   // FAF: the wave simulation of the water, before RenderWater reads it: the hulls and bodies of the batch push it first
   // once a frame, for the first world view of it (split screen and a second monitor draw more than one)
-  if (moho::water::ClaimWaterFrame(*mCam)) {
+  // Added in our engine implementation (ren_WaterSkipUnseen, ren_WaterSimRest): the waves, the reflections and the
+  // water are for a view that can show some of it.
+  const moho::IWldTerrainRes* const waterRes = moho::REN_GetTerrainRes();
+  const bool waterSeen = moho::water::WaterInView(*mCam, waterRes != nullptr ? waterRes->mMap : nullptr);
+  if (moho::water::ClaimWaterFrame(*mCam, waterSeen)) {
     {
       const scfa::gal::RenderProfileScope profileWaterFeed(
         "WaterFeed"
@@ -2136,10 +2157,6 @@ void moho::WRenViewport::RenderWorldView(
     }
   }
 
-  // Added in our engine implementation (ren_WaterSkipUnseen): the reflections and the water are for a view that can
-  // show some of it.
-  const moho::IWldTerrainRes* const waterRes = moho::REN_GetTerrainRes();
-  const bool waterSeen = moho::water::WaterInView(*mCam, waterRes != nullptr ? waterRes->mMap : nullptr);
   if (waterSeen) {
     const scfa::gal::RenderProfileScope profileReflections("Reflections");
     RenderReflections();
@@ -2192,6 +2209,16 @@ void moho::WRenViewport::RenderWorldView(
       shadowReach,
       shadowReach > 0.0f ? &mShadowRenderer : nullptr
     );
+  }
+  // Added in our engine implementation (ren_LightFuse): the clouds' shadows are worked out before the light layer is
+  // drawn, which puts them on the frame along with its light; without it they are drawn after the lights, below.
+  const moho::Shadow* const cloudShadowMap =
+    (moho::ren_Shadows && moho::shadow_Fidelity != 0 && mShadowRenderer.mShadowCameraValid) ? &mShadowRenderer
+                                                                                            : nullptr;
+  const bool sunKept =
+    terrain != nullptr && (grassActive || moho::WreckGround::Get().IsActive() || moho::HitMarks::Get().IsActive());
+  if (terrain != nullptr && moho::ren_LightFuse > 0 && moho::LightLayer::Get().WillDraw()) {
+    moho::SkySim::Get().PrepareCloudShadows(*mCam, cloudShadowMap, sunKept);
   }
   // Added in our engine implementation (ren_DynamicLights): light from explosions, weapons and engines on the
   // ground and the opaque meshes, from the same depth, before effects and water draw over it.
@@ -2263,12 +2290,7 @@ void moho::WRenViewport::RenderWorldView(
   // Added in our engine implementation (ren_Clouds): the clouds' shadows on the opaque scene, before effects and water,
   // and before the grass, whose colour is the shaded ground's and whose stones' own shadows are fainter under a cloud.
   if (terrain != nullptr) {
-    moho::SkySim::Get().RenderCloudShadows(
-      *mCam,
-      (moho::ren_Shadows && moho::shadow_Fidelity != 0 && mShadowRenderer.mShadowCameraValid) ? &mShadowRenderer
-                                                                                              : nullptr,
-      grassActive || moho::WreckGround::Get().IsActive() || moho::HitMarks::Get().IsActive()
-    );
+    moho::SkySim::Get().RenderCloudShadows(*mCam, cloudShadowMap, sunKept);
   }
   // Added in our engine implementation (ren_HitMarks): the craters and burnt ground of hits on lying snow, under the
   // wrecks'. Those on the ground are drawn with it (RenderCompositeTerrain).
@@ -2524,9 +2546,10 @@ void moho::WRenViewport::RenderWorldView(
   // set, which is the minimap and whichever view the player has toggled into
   // cartographic mode.
   // ren_Hdr: the float frame into the head; the post passes work on the head. With ren_OutputDirect, into the copy of
-  // it that the temporal anti-aliasing reads, which then writes the head.
-  const bool inFrameCopy =
-    moho::HdrRenderer::Get().EndView(moho::ren_OutputDirect != 0 && moho::TemporalAA::Get().Pending());
+  // it that the temporal anti-aliasing reads, which then writes the head; a larger world is shrunk into the head first.
+  const bool inFrameCopy = moho::HdrRenderer::Get().EndView(
+    moho::ren_OutputDirect != 0 && moho::TemporalAA::Get().Pending() && !worldDrawnScaled
+  );
   // Added in our engine implementation (render scale): the view's world is finished. It is upscaled into the back
   // buffer first; the post effects then run on the upscaled image (they sharpen it, and ren_RenderScaleSharpness
   // stays out of the way), and the overlay is drawn at the window's size.
@@ -2732,10 +2755,10 @@ void moho::WRenViewport::Render(
   SWorldViewInfo* const begin = worldViews.begin();
   SWorldViewInfo* const end = worldViews.end();
 
-  // Added in our engine implementation (render scale): with a level below 100 % the world views are drawn into smaller
-  // targets (the head, the viewport's frame-copy and normal targets and the view rectangles are swapped for scaled
-  // ones) and each view is upscaled into the back buffer when its world is done; the frames drawn above and everything
-  // after the loop (cartographic view, interface, bloom) stay at the window's size.
+  // Added in our engine implementation (render scale): with a level other than 100 % the world views are drawn into
+  // targets of that size (the head, the viewport's frame-copy and normal targets and the view rectangles are swapped
+  // for scaled ones) and each view is upscaled into the back buffer when its world is done; the frames drawn above and
+  // everything after the loop (cartographic view, interface, bloom) stay at the window's size.
   const bool hasWorld = std::any_of(begin, end, [head, begin](const SWorldViewInfo& worldView) {
     return DrawsWorldOn(worldView, head, begin);
   });
@@ -2810,20 +2833,21 @@ void moho::WRenViewport::Render(
   if (!moho::ren_Oblivion && moho::ren_Bloom && !moho::ren_ShowNormals && gWorldDrawnThisFrame) {
     moho::IWldTerrainRes* const bloomTerrainRes = moho::REN_GetTerrainRes();
     const float bloomAmount = bloomTerrainRes != nullptr ? bloomTerrainRes->GetBloom() : 0.0f;
-    {
-      const scfa::gal::RenderProfileScope profileBloom("Bloom");
-      mBloomRenderers[mHead].DoBloom(bloomAmount, bloomRoom);
-    }
+    moho::CBloomRenderer& bloom = mBloomRenderers[mHead];
+    const int glowWidth = static_cast<int>(bloom.mWidth);
+    const int glowHeight = static_cast<int>(bloom.mHeight);
     // Added in our engine implementation (ren_BloomWide): a wide, soft glow from the
     // bloom's own result, on Direct3D 12 and Vulkan.
-    if (
-      moho::WideBloomRenderer& wide = moho::WideBloomRenderer::Get(mHead); !RenderAdditionsDisabled() && wide.IsActive()
-    ) {
+    moho::WideBloomRenderer& wide = moho::WideBloomRenderer::Get(mHead);
+    const bool drawsWide = !RenderAdditionsDisabled() && wide.IsActive();
+    const bool joined = drawsWide && wide.Joins(glowWidth, glowHeight, bloomRoom);
+    {
+      const scfa::gal::RenderProfileScope profileBloom("Bloom");
+      bloom.DoBloom(bloomAmount, bloomRoom, joined);
+    }
+    if (drawsWide) {
       const scfa::gal::RenderProfileScope profileBloomWide("BloomWide");
-      const moho::CBloomRenderer& bloom = mBloomRenderers[mHead];
-      wide.Render(
-        mHead, bloom.mRenderTargets[0], static_cast<int>(bloom.mWidth), static_cast<int>(bloom.mHeight), bloomRoom
-      );
+      wide.Render(mHead, bloom.mRenderTargets[0], glowWidth, glowHeight, bloomRoom, joined);
     }
   }
 
@@ -2904,12 +2928,15 @@ void moho::WRenViewport::RenderCompositeTerrain(
 )
 {
   moho::CD3DDevice* const device = moho::D3D_GetDevice();
+  moho::Shadow* const shadowContext =
+    mShadowRenderer.mShadowFidelity != 0 && !ShadowsDisabledByEnv() ? &mShadowRenderer : nullptr;
+  // Added in our engine implementation (ren_GroundSunOnce): ahead of the scope below, so this one draw builds its
+  // pipeline in place; were it left out for a frame, the ground would be lit by a term that isn't there.
+  RenderGroundSun(terrain, shadowContext);
+
   device->SetRenderTarget2(mHead, false, 0, 1.0f, 0);
   device->SetColorWriteState(true, false);
   SetViewportToLocalScreen();
-
-  moho::Shadow* const shadowContext =
-    mShadowRenderer.mShadowFidelity != 0 && !ShadowsDisabledByEnv() ? &mShadowRenderer : nullptr;
 
   // Added in our engine implementation (ren_AsyncPipelines): the terrain and its decals draw every frame, so a
   // draw whose pipeline a worker is still building can wait a frame (scfa/gal/PipelineDefer.h); a decal or stratum
@@ -2948,8 +2975,39 @@ void moho::WRenViewport::RenderCompositeTerrain(
 }
 
 /**
+ * Added in our engine implementation (ren_GroundSunOnce): the ground's sun term into the alpha of the picture of its
+ * normals, by the ground's own triangles against the depth they left there.
+ */
+void moho::WRenViewport::RenderGroundSun(
+  TerrainCommon* const terrain,
+  moho::Shadow* const shadowContext
+)
+{
+  moho::groundsun::Drop();
+  if (
+    shadowContext == nullptr || !moho::ren_Terrain || !mPrimaryTargetLocks[mHead] ||
+    !moho::groundsun::Wanted(*shadowContext)
+  ) {
+    return;
+  }
+  const scfa::gal::RenderProfileScope profileSun("TerrainGroundSun"); // render profile: the ground's sun term
+  moho::CD3DDevice* const device = moho::D3D_GetDevice();
+  if (scfa::gal::Device* const galDevice = device->GetGalDevice(); galDevice != nullptr) {
+    (void)galDevice->ClearTextures(); // the target was the terrain effect's picture of the normals a frame ago
+  }
+  const std::int32_t head = mHead;
+  device->SetRenderTarget1(mPrimaryTargetLocks[head].get(), mDepthStencilLocks[head].get(), false, 0, 1.0f, 0);
+  device->SetColorWriteState(false, true);
+  SetViewportToLocalScreen();
+  if (terrain->DrawGroundSun(shadowContext)) {
+    moho::groundsun::Stored(*shadowContext);
+  }
+  device->SetColorWriteState(true, true);
+}
+
+/**
  * Added in our engine implementation (ren_HitMarks): draws the craters and burnt ground of weapon hits, those on lying
- * snow or those on the ground under it, from a copy of the head for the colour of the ground under them.
+ * snow or those on the ground under it. The colour of the ground under them comes from the head, or a copy of it.
  */
 void moho::WRenViewport::RenderHitMarks(
   const bool onSnow
@@ -2978,12 +3036,24 @@ void moho::WRenViewport::RenderHitMarks(
     }
     SetViewportToLocalScreen();
   };
-  // the frame as it is, for the colour of the ground under the marks: the head copied into the view's spare target
+  // The frame as it is, for the colour of the ground under the marks: the head itself (ren_HitMarksLean), or the head
+  // copied into the view's spare target, also where that rounds the head's colours.
   moho::ID3DRenderTarget::SurfaceHandle frame{};
   std::shared_ptr<moho::ID3DRenderTarget> headTarget{};
   device->GetWriterLock1(headTarget, mHead);
-  device->SetViewRect(headTarget.get(), mPrimaryTargetLocks[mHead].get(), nullptr, nullptr);
-  (void)mPrimaryTargetLocks[mHead]->GetSurface(frame);
+  moho::ID3DRenderTarget::SurfaceHandle spare{};
+  (void)mPrimaryTargetLocks[mHead]->GetSurface(spare);
+  if (moho::HitMarks::ReadsFrame() && headTarget) {
+    (void)headTarget->GetSurface(frame);
+    if (frame && spare && frame->GetContext()->format_ != spare->GetContext()->format_) {
+      frame.reset();
+    }
+  }
+  const bool copied = !frame;
+  if (copied) {
+    device->SetViewRect(headTarget.get(), mPrimaryTargetLocks[mHead].get(), nullptr, nullptr);
+    frame = spare;
+  }
   drawIntoHead();
   if (frame) {
     // the clouds' shadows are the frame before's for marks on the ground: this frame's come after the meshes
@@ -2998,7 +3068,7 @@ void moho::WRenViewport::RenderHitMarks(
       mScreenSize.y
     );
   }
-  if (!onSnow && moho::Weather::Get().SnowCover() > 0.0f) {
+  if (copied && !onSnow && moho::Weather::Get().SnowCover() > 0.0f) {
     // The spare target held the ground's normals, which the snow is laid and lit by: they are made again. That draws
     // with the frame effect, while the terrain's skirt, drawn after the marks, expects the terrain's to be chosen.
     TransformTerrainNormals();
@@ -3221,6 +3291,7 @@ void moho::WRenViewport::RenderWater(
     mPrimaryTargetLocks[head],
     scaledReflection.color ? scaledReflection.color : mSecondaryTargetLocks[head]
   );
+  moho::water::UnbindSceneDepth();
 }
 
 /**
@@ -3590,6 +3661,7 @@ void moho::WRenViewport::TransformTerrainNormals()
 
   const std::int32_t head = mHead;
   device->SetRenderTarget1(mPrimaryTargetLocks[head].get(), mDepthStencilLocks[head].get(), false, 0, 1.0f, 0);
+  moho::groundsun::Drop(); // ren_GroundSunOnce: this pass writes the alpha that held the ground's sun term
 
   int headWidth = device->GetHeadWidth(static_cast<unsigned int>(head));
   int headHeight = device->GetHeadHeight(static_cast<unsigned int>(head));

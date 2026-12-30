@@ -22,11 +22,12 @@ namespace moho::render
 
     constexpr StartingOption kStartingOptions[] = {
       // A phone's screen has 2.5 to 4.5 million pixels, more than its graphics chip can draw for long: the world is
-      // drawn smaller, the interface stays sharp. 0 is Automatic, which leaves about 1.5 million pixels: an old
-      // notebook's screen has fewer, so a processor draws a quarter of the window's. The other classes start on -1,
-      // Default (scfa::gal::DefaultRenderShare): above Full HD the full size costs more than it shows, 8.3 million
-      // pixels at 3840x2160 where Default draws 4.7.
+      // drawn smaller, the interface stays sharp. 0 is Adaptive, whose highest resolution is there Automatic (0), which
+      // leaves about 1.5 million pixels: an old notebook's screen has fewer, so a processor draws a quarter of the
+      // window's. The other classes start on -1, Default (scfa::gal::DefaultRenderShare): above Full HD the full size
+      // costs more than it shows, 8.3 million pixels at 3840x2160 where Default draws 4.7.
       {"render_scale", {"0", "0", "-1", "-1"}, "50"},
+      {"render_scale_highest", {"0", "0", "100", "100"}},
       // Phones show 90 or 120 pictures a second, which doubles the work, and with it the heat, for nothing in a game
       // of ten steps a second. The processor that draws is the one that simulates.
       {"fps_limit", {"fps60", "fps60", "display", "display"}, "fps30"},

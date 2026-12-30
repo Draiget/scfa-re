@@ -321,12 +321,14 @@ namespace scfa::gal
     const DepthStencilTargetContext& context,
     d3d12::TrackedResource resource,
     const D3D12_CPU_DESCRIPTOR_HANDLE depthView,
+    const D3D12_CPU_DESCRIPTOR_HANDLE readOnlyView,
     const D3D12_CPU_DESCRIPTOR_HANDLE shaderView,
     const DXGI_FORMAT depthFormat
   )
     : mContext(context)
     , mResource(std::move(resource))
     , mDepthView(depthView)
+    , mReadOnlyView(readOnlyView)
     , mShaderView(shaderView)
     , mDepthFormat(depthFormat)
   {}
@@ -335,6 +337,7 @@ namespace scfa::gal
   {
     RetireResource(mResource.resource);
     RetireView(D3D12_DESCRIPTOR_HEAP_TYPE_DSV, mDepthView);
+    RetireView(D3D12_DESCRIPTOR_HEAP_TYPE_DSV, mReadOnlyView);
     RetireView(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV, mShaderView);
   }
 

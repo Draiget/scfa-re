@@ -1080,7 +1080,7 @@ void LuaSetnAfterCheck(
     getsizes(state);
     lua_pushvalue(state, 1);
     lua_pushnumber(state, static_cast<lua_Number>(n));
-    lua_rawset(state, -3);
+    LuaRawSetLength(state);
     lua_settop(state, -2);
     return;
   }
@@ -1174,12 +1174,12 @@ bool LuaTableInsertFast(
     if (globalState->nblocks != blocksBefore || globalState->GCthreshold != thresholdBefore) {
       LuaSetnAfterCheck(state, newCount);
     } else {
-      // luaH_set finds the same slot and clears the flags, and lua_rawset marks the table written.
+      // luaH_set finds the same slot and clears the flags, as in LuaRawSetLength.
       sizes->flags = 0;
       TObject* const recordedSlot = const_cast<TObject*>(recordedObject);
       recordedSlot->tt = LUA_TNUMBER;
       recordedSlot->value.n = static_cast<lua_Number>(newCount);
-      LuaTableWritten(sizes);          // lua_GcCleanLists
+      LuaLengthWritten(sizes, state->base, false);
       LuaGcBarrierTable(state, sizes); // Added in our engine implementation
       // The slots above the top as luaL_setn leaves them.
       LuaSetTableObject(state->top, sizes);

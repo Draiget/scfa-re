@@ -755,13 +755,6 @@ namespace scfa::gal
   }
 
   /**
-   * Brings the device up for `context`: shuts down whatever was there, creates
-   * Direct3D and the device (falling back for three old ATI parts), enumerates
-   * adapters, builds the capabilities, the heads, the pipeline state and the
-   * frame event query. `Device::Create` calls it right after constructing the
-   * device.
-   */
-  /**
    * Releases everything `Setup` built: the head output contexts, the pipeline state, the frame query, the device and
    * Direct3D, and puts the device context back to an empty one. The destructor and `Setup` both start with it.
    */
@@ -779,6 +772,13 @@ namespace scfa::gal
     mDeviceContext = DeviceContext(DeviceApi::Unset);
   }
 
+  /**
+   * Brings the device up for `context`: shuts down whatever was there, creates
+   * Direct3D and the device (falling back for three old ATI parts), enumerates
+   * adapters, builds the capabilities, the heads, the pipeline state and the
+   * frame event query. `Device::Create` calls it right after constructing the
+   * device.
+   */
   void DeviceD3D9::Setup(
     const DeviceContext* const context
   )

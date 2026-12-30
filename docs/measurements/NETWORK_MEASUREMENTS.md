@@ -667,11 +667,26 @@ Three more games checked other kinds of player:
 - **A player on the retail exe and ours** (the shipped exe, x86, through mpemu's relay on the typical link): the link carried the game, with this side on the new send settings, until the two desynced at beat 1,400. The same game with every send change switched off on this side desynced as well, at beat 1,200, so the desync comes from that exe meeting FAF game version 3841's data, not from how the beats travelled. A third game sent the retail player a 44,891-byte test order at beat 300 at the new rate (`net_TestBurstBeat=300`, `net_TestBurstBytes=44891`): the beats after it arrived 194 to 205 ms after the ones before them, where the shipped rate held them for about 21 s.
 - **An older build of ours and this one** (the playable exe from 2026-11-13, natively on the typical link). Both fell back to native ICE as it was before this work, and play went on until a desync at beat 1,800 that the older exe's own log explains (it predates the simulation patches for FAF game version 3841).
 
+## A player back after a crash
+
+Games started as the in-game launcher starts them, on one machine with native links and FAF game version 3841's data, M28AI at its hardest on every army (tools/scenarios, `2p-return-launcher` and its variants, 29 December 2026). One game is killed after four minutes and started again 20 s later with nothing about the match on its command line; it finds its match, takes its seat back and plays on for four minutes. In the four-player game every player also gave factory orders and script orders that change what the checksums cover.
+
+| Game | Killed | Back at beat, played to | The save on the staying player | From asking for the seat to loading the save | Checksum beats compared, after the return | Orders by the returned player and the others after the return |
+|---|---|---|---|---|---|---|
+| 2 players | a guest | 2,148, 4,125 | 127 MB, 9.5 MB packed, 1.5 s | 24 s | 40 | 2, 2 |
+| 2 players | the host | 2,203, 4,366 | 128 MB, 9.6 MB packed, 1.3 s | 15 s | 42 | 2, 6 |
+| 3 players | a guest | 2,160, 4,094 | 131 MB, 9.7 MB packed, 1.3 s | 27 s | 38 | 2, 2 |
+| 4 players | the host | 2,252, 4,271 | 141 MB, 10.5 MB packed, 1.3 s | 16 s | 40 | 63, 240 |
+
+In every game all players' replays hold the same orders at the same beats and the same checksum from every player at every compared beat, before and after the return. In November a return was seen to desync on this data; the likely cause, Lua tables that changed their order in a save, was fixed on 24 December (94327add4).
+
+**What it costs a match in which nobody crashes.** Each player keeps the match's recording in memory, which is as large as its replay: of 400 FAF replays the median was 0.5 MB, one in ten was over 2.2 MB, and the largest was 5.0 MB. Beyond that it is one announcement and one key for each link. The save is only written when somebody comes back, and the staying players' game stands for the 1.3 to 1.5 s it takes. In a match with an older build of ours nothing opens: when one of three players was killed for good beside such a build, the others' game waited 175 s, ejected the player and went on in step, FAF's own rule for a 90 s disconnection delay.
+
 ## Not done, and why
 
 - **Native ICE with players on another build or through FAF's ICE adapter.** Native ICE needs our engine at both ends of a link; with anyone else a link keeps the shipped packets with our engine's send settings. FAF's games still go through the adapter by default.
 - **Less upload in large games.** Each lockstep player sends every beat to every other player, so upload grows with the player count (seven copies in a 4v4). Sending it once to a relay that copies it on needs a relay in every game, which peer-to-peer play doesn't have; the dedicated server already works that way.
-- **Rejoining after a drop by default.** A player whose game crashed or lost its link can take the seat back (`net_RejoinAccept`), but it stays off by default: on FAF's current development data a rejoin was seen to desync.
+- **Coming back after a drop, in every game.** It is on in FAF matches the game's own launcher runs (`net_LauncherRejoin`, [above](#a-player-back-after-a-crash)). Elsewhere `net_RejoinAccept` stays off by default, as nothing there remembers the match for the player.
 - **Native ICE links that libjuice drops.** libjuice ends a working link when 30 s pass with no answer to its consent checks (one every 4 to 6 s, never resent). Under heavy loss on every connection the lab saw this end links that then took 5 to 12 s to come back, and not under the same loss in runs ([NETWORK_COMPARISON.md](NETWORK_COMPARISON.md#problems-found)).
 - **The order delay set from the network by default.** The bench shows most networks need far less than 500 ms. But the two automatic versions tried pulled the two clients' delays apart (each client sees only how late the other's beats arrive, not its own), so `net_LagAuto` stays a switch for good links. Doing better needs each player to hear how late its beats arrive at the others, through the shared peer announcement (`net_PeerFeatures`), which is off by default.
 - **Compressing the stream with zstd, parity datagrams instead of repeats, sending each datagram on two paths, priority marks (DSCP).** A beat is tens of bytes, so headers and repeats make up the bytes on the wire. Each of these would save or gain little for its cost, and none was measured.

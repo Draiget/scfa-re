@@ -383,11 +383,10 @@ namespace moho
   }
 
   /**
-   * Unwraps the raw Lua callback context and forwards to
-   * `cfunc_CreateThrustControllerL`.
+   * Unwraps the raw Lua callback context and forwards to `cfunc_CreateThrustControllerL`. The parameter is deliberately
+   * NOT `lua_State* const`: MSVC encodes a top-level pointer-parameter const in the decorated name (`QAUlua_State@@`
+   * instead of `PAUlua_State@@`), and no header declares this thunk.
    */
-  // The parameter is deliberately NOT `lua_State* const`: MSVC encodes a top-level pointer-parameter const in the
-  // decorated name (`QAUlua_State@@` instead of `PAUlua_State@@`), and no header declares this thunk.
   int cfunc_CreateThrustController(
     lua_State* luaContext
   )

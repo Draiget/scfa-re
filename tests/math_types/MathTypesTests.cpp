@@ -184,6 +184,7 @@ namespace
   }
 
   // ------------------------------------------------------------------- inputs
+
   /** splitmix64 seeded from the case name: the same inputs on every platform. */
   struct Inputs
   {

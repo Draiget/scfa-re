@@ -374,6 +374,10 @@ end
 --- Why this build can't play a game right now, or nil. `asObserver`: the Observe button's join. A full co-op game
 --- takes no one, as co-op needs a player slot; a game on our servers has no FAF lobby room to observe from.
 function WhyNotJoinable(game, status, asObserver)
+    if game.left then -- the match this player fell out of (returnmatch.lua)
+        return game.left.stage == 'returning' and T('Returning to the game') or
+            import('/scfa/modules/lua/ui/launcher/returnmatch.lua').RanOut(game.left) and T('The time to return has run out') or nil
+    end
     if asObserver and game.source == 'server' then
         return T('Joining as an observer is for FAF lobby games.')
     end
@@ -954,6 +958,7 @@ function DetailsPanel(parent, launcher, opts)
     LayoutHelpers.AtBottomIn(join, panel, buttonsUp)
     -- Issue #753: into the lobby as an observer, a full one too (custom games only; co-op passes its own onJoin).
     local observe = nil
+    local giveUp, about = nil, nil
     if not opts.onJoin then
         local iconOnly = showcase and not Theme.Touch() -- a finger has no hover to read the tip by
         observe = Theme.Button(panel, iconOnly and '' or T('Observe'), function()
@@ -976,13 +981,28 @@ function DetailsPanel(parent, launcher, opts)
         observe.Right:Set(function() return panel.Right() - Scale(edge) end)
         LayoutHelpers.AtBottomIn(observe, panel, buttonsUp)
         join.Right:Set(function() return observe.Left() - Scale(8) end)
+        -- For the match this player fell out of: the way to give the seat up, and what a return does.
+        giveUp = Theme.Button(panel, T('Give up seat'), function()
+            if launcher.leftMatch then
+                import('/scfa/modules/lua/ui/launcher/returnmatch.lua').AskGiveUp(launcher, launcher.leftMatch)
+            end
+        end, 'secondary', { height = low and 36 or 44, width = low and 104 or 124 })
+        giveUp.Right:Set(observe.Right)
+        giveUp.Bottom:Set(observe.Bottom)
+        Theme.SetVisible(giveUp, false)
+        about = Theme.Paragraph(panel, 12, C.muted)
+        about.Left:Set(content.Left)
+        about.Right:Set(content.Right)
+        about.maxLines = low and 4 or 5
+        about.Bottom:Set(function() return content.Bottom() end)
+        about.Top:Set(function() return about.Bottom() - about.Height() end)
     else
         join.Right:Set(function() return panel.Right() - Scale(edge) end)
     end
-    panel.observe = observe
+    panel.observe, panel.giveUp = observe, giveUp
     local note = Theme.Cell(panel, 12, C.subtle)
     note.Left:Set(join.Left)
-    note.Right:Set(showcase and function() return panel.Right() - Scale(edge) end or join.Right)
+    note.Right:Set(function() return panel.Right() - Scale(edge) end) -- as wide as both buttons
     if showcase then
         note.Bottom:Set(function() return join.Top() - Scale(8) end)
     else
@@ -1054,78 +1074,24 @@ function DetailsPanel(parent, launcher, opts)
         return row
     end
 
-    --- Not Show: that is the control's own, which SetVisible calls.
-    panel.ShowGame = function(self, game, status, gone)
-        local hasGame = game ~= nil
-        Theme.SetVisible(content, hasGame)
-        Theme.SetVisible(sourceTag, hasGame)
-        Theme.SetVisible(empty, not hasGame)
-        self.whyNotObserve = nil
-        if not hasGame then
-            join:SetEnabled(false)
-            if showcase then
-                join:SetLabel(T('Join'))
-            end
-            if observe then
-                observe:SetEnabled(false)
-            end
-            -- `gone`: why the game that was chosen isn't there any more.
-            Theme.SetText(empty, gone or opts.hint or T('Pick a game to see its players.'))
-            Theme.SetText(note, Theme.Clicks('Double-click a game to join it directly.'))
-            Theme.SetColor(note, C.subtle)
-            return
-        end
-        local _, _, kindColor, kindName = NetworkKind(game)
-        sourceTag:SetTag(kindName, kindColor)
-        Theme.SetText(title, game.title)
-        local metaText
-        if game.source == 'server' and game.byPlayer then
-            metaText = game.state == 'open' and T('hosted by %s', game.host or '') or T('Started')
-        elseif game.source == 'server' then
-            metaText = game.state == 'open' and T('Waiting for players on %s', game.host or '') or
-                T('In game on %s', game.host or '')
-        else
-            metaText = T('%s - hosted by %s', ModName(game.featuredMod), game.host or '')
-            if RatingText(game) then
-                metaText = T('%s - rating %s', metaText, RatingText(game))
-            end
-        end
-        local why = WhyNotJoinable(game, status)
-        local busy = status.match == 'preparing' or (status.match == 'running' and not launcher.hosted)
-        local server = game.source == 'server'
-        if showcase and not server then
-            local parts = { game.ratingMin == nil and game.ratingMax == nil and T('Any rating') or
-                T('Rating %s', RangeText(game)) }
-            if game.state ~= 'open' then
-                table.insert(parts, T('Started'))
-            elseif OpenFor(game) ~= '' then
-                table.insert(parts, T('open for %s', OpenFor(game)))
-            end
-            for _, tag in GameTags(game, status, true) do
-                if tag[1] == T('Password') or tag[1] == T('Friends') then
-                    table.insert(parts, tag[1])
-                end
-            end
-            metaText = table.concat(parts, '  -  ')
-        end
-        Theme.SetText(meta, metaText)
-        if showcase then
-            join:SetLabel(server and T('Take a seat') or T('Join'))
-            local facts = { { T('Players'), Seats(game) .. ' / ' .. (game.maxPlayers or 0) },
-                { OnNamedServer(game) and T('Server') or T('Host'), game.host or '' },
-                { T('Featured mod'), ModName((game.featuredMod or '') ~= '' and game.featuredMod or 'faf') },
-                { T('Sim mods'), (game.simMods or 0) > 0 and tostring(game.simMods) or T('None') } }
-            if server and (game.region or '') ~= '' then -- our servers run no sim mods
-                facts[4] = { T('Region'), game.region }
-            end
-            for i, row in factRows do
-                Theme.SetText(row.name, facts[i][1])
-                row:SetValue(facts[i][2])
-            end
-        end
-        frame:SetMap(game.map)
-        local scenario = LocalScenario(game.map)
-        local mapText = MapName(game.map)
+    -- Parts of ShowGame: one function may use no more than 32 locals of the functions around it (Lua 5.0).
+
+    --- For the match this player fell out of (`left`), or for any other game (false).
+    local function ShowLeft(left)
+        panel.leftShown = left and true or false
+        Theme.SetVisible(giveUp, panel.leftShown)
+        Theme.SetVisible(observe, not panel.leftShown)
+        local beside = left and giveUp or observe
+        join.Right:Set(function() return beside.Left() - Scale(8) end)
+        join:SetLabel(left and T('Return') or T('Join game'))
+        about:SetText(left and import('/scfa/modules/lua/ui/launcher/returnmatch.lua').About(left) or '')
+        roster.Bottom:Set(function() return content.Bottom() - (left and about.Height() + Scale(10) or 0) end)
+    end
+
+    local function ShowMap(map)
+        frame:SetMap(map)
+        local scenario = LocalScenario(map)
+        local mapText = MapName(map)
         if showcase then
             Theme.SetText(mapFacts, scenario and scenario.size and T('%d x %d km',
                 math.floor(scenario.size[1] / 51.2 + 0.5), math.floor(scenario.size[2] / 51.2 + 0.5)) or
@@ -1137,25 +1103,11 @@ function DetailsPanel(parent, launcher, opts)
             mapText = mapText .. '  -  ' .. T('not on this computer')
         end
         Theme.SetText(mapLine, mapText)
+    end
 
-        local teams = TeamFigures(game)
-        local rated = {}
-        local total = 0
-        for _, team in teams do
-            if team.total > 0 and (tonumber(team.team) or 0) > 1 then
-                table.insert(rated, team)
-                total = total + team.total
-            end
-        end
+    --- The teams' shares of `total`, the rating of all of them.
+    local function ShowBar(rated, total)
         local showBar = table.getn(rated) >= 2
-        local showHeads = game.source ~= 'server' -- our servers don't tell who sits where
-        if panel.barShown ~= showBar or panel.headsShown ~= showHeads then
-            panel.barShown, panel.headsShown = showBar, showHeads
-            PlaceRoster()
-        end
-        if heads then
-            Theme.SetVisible(heads, showHeads)
-        end
         Theme.SetVisible(balanceCaption, showBar and not low)
         Theme.SetVisible(teamCount, showBar and not low)
         Theme.SetVisible(bar, showBar)
@@ -1183,6 +1135,107 @@ function DetailsPanel(parent, launcher, opts)
                 end
             end
         end
+    end
+
+    --- Not Show: that is the control's own, which SetVisible calls.
+    panel.ShowGame = function(self, game, status, gone)
+        local hasGame = game ~= nil
+        local left = hasGame and game.left or false
+        if about and self.leftShown ~= (left and true or false) then
+            ShowLeft(left)
+        end
+        Theme.SetVisible(content, hasGame)
+        Theme.SetVisible(sourceTag, hasGame)
+        Theme.SetVisible(empty, not hasGame)
+        self.whyNotObserve = nil
+        if not hasGame then
+            join:SetEnabled(false)
+            if showcase then
+                join:SetLabel(T('Join'))
+            end
+            if observe then
+                observe:SetEnabled(false)
+            end
+            -- `gone`: why the game that was chosen isn't there any more.
+            Theme.SetText(empty, gone or opts.hint or T('Pick a game to see its players.'))
+            Theme.SetText(note, Theme.Clicks('Double-click a game to join it directly.'))
+            Theme.SetColor(note, C.subtle)
+            return
+        end
+        local _, _, kindColor, kindName = NetworkKind(game)
+        sourceTag:SetTag(kindName, kindColor)
+        Theme.SetText(title, game.title)
+        local metaText
+        if left then
+            metaText = T('Your game is still running')
+        elseif game.source == 'server' and game.byPlayer then
+            metaText = game.state == 'open' and T('hosted by %s', game.host or '') or T('Started')
+        elseif game.source == 'server' then
+            metaText = game.state == 'open' and T('Waiting for players on %s', game.host or '') or
+                T('In game on %s', game.host or '')
+        else
+            metaText = T('%s - hosted by %s', ModName(game.featuredMod), game.host or '')
+            if RatingText(game) then
+                metaText = T('%s - rating %s', metaText, RatingText(game))
+            end
+        end
+        local why = WhyNotJoinable(game, status)
+        local busy = status.match == 'preparing' or (status.match == 'running' and not launcher.hosted)
+        local server = game.source == 'server'
+        if showcase and not server and not left then
+            local parts = { game.ratingMin == nil and game.ratingMax == nil and T('Any rating') or
+                T('Rating %s', RangeText(game)) }
+            if game.state ~= 'open' then
+                table.insert(parts, T('Started'))
+            elseif OpenFor(game) ~= '' then
+                table.insert(parts, T('open for %s', OpenFor(game)))
+            end
+            for _, tag in GameTags(game, status, true) do
+                if tag[1] == T('Password') or tag[1] == T('Friends') then
+                    table.insert(parts, tag[1])
+                end
+            end
+            metaText = table.concat(parts, '  -  ')
+        end
+        Theme.SetText(meta, metaText)
+        if showcase then
+            join:SetLabel(left and T('Return') or server and T('Take a seat') or T('Join'))
+            local facts = { { T('Players'), Seats(game) .. ' / ' .. (game.maxPlayers or 0) },
+                { OnNamedServer(game) and T('Server') or T('Host'), game.host or '' },
+                { T('Featured mod'), ModName((game.featuredMod or '') ~= '' and game.featuredMod or 'faf') },
+                { T('Sim mods'), (game.simMods or 0) > 0 and tostring(game.simMods) or T('None') } }
+            if server and (game.region or '') ~= '' then -- our servers run no sim mods
+                facts[4] = { T('Region'), game.region }
+            end
+            if left then
+                facts = import('/scfa/modules/lua/ui/launcher/returnmatch.lua').Facts(left)
+            end
+            for i, row in factRows do
+                Theme.SetText(row.name, facts[i][1])
+                row:SetValue(facts[i][2])
+            end
+        end
+        ShowMap(game.map)
+
+        local teams = TeamFigures(game)
+        local rated = {}
+        local total = 0
+        for _, team in teams do
+            if team.total > 0 and (tonumber(team.team) or 0) > 1 then
+                table.insert(rated, team)
+                total = total + team.total
+            end
+        end
+        local showBar = table.getn(rated) >= 2
+        local showHeads = game.source ~= 'server' and not left -- our servers don't tell who sits where
+        if panel.barShown ~= showBar or panel.headsShown ~= showHeads then
+            panel.barShown, panel.headsShown = showBar, showHeads
+            PlaceRoster()
+        end
+        if heads then
+            Theme.SetVisible(heads, showHeads)
+        end
+        ShowBar(rated, total)
 
         -- Rows: a header per team, then its players; open seats at the end. FAF doesn't say which team an open seat is
         -- in, so the showcase has them under a title of their own.
@@ -1197,7 +1250,9 @@ function DetailsPanel(parent, launcher, opts)
                 end
             end
         end
-        if game.source == 'server' then
+        if left then
+            lines = import('/scfa/modules/lua/ui/launcher/returnmatch.lua').DetailLines(left, showcase)
+        elseif game.source == 'server' then
             table.insert(lines, { T('Seats taken'), T('%d of %d', game.players, game.maxPlayers), C.text })
             -- The download each player needs (the server's MatchRules.MinConnectionKBps), so a player can tell
             -- before joining whether their connection will keep up.
@@ -1261,7 +1316,7 @@ function DetailsPanel(parent, launcher, opts)
         -- A full game still takes an observer: the note says so in place of "full".
         local hint = observe and not why and not busy and JoinAsObserver(game) and T('Full: Join as an observer.')
         local mine = MyRating(game, launcher.me)
-        local outside = showcase and not why and not Fits(game, launcher.me)
+        local outside = showcase and not left and not why and not Fits(game, launcher.me)
         if outside then
             hint = T("Your rating %d is outside this game's %s.", math.floor(mine), RangeText(game))
         elseif showcase and not hint and not why and not busy and game.password then
@@ -1271,6 +1326,11 @@ function DetailsPanel(parent, launcher, opts)
             opts.joinHint or (opts.listed and opts.listed() and Theme.Clicks('Or double-click it in the list.')) or
             Theme.Clicks('Or double-click its card.')))
         Theme.SetColor(note, (why or outside) and C.warn or C.subtle)
+        if left and not why then
+            local text, color = import('/scfa/modules/lua/ui/launcher/returnmatch.lua').SeatText(left)
+            Theme.SetText(note, text)
+            Theme.SetColor(note, color)
+        end
     end
 
     function roster:Paint(fromScroller)

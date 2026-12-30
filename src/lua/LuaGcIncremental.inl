@@ -1162,6 +1162,7 @@ namespace lua::igc
       ClearWeakTables(c.weakTables, c.weakChecked);
       ResetChecks(c);
       g->incrementalGc ^= kStateWhite1; // the flip: whatever is still white is dead
+      global_reads::Forget(g);          // lua_GlobalCache: before the sweep frees anything
       c.phase = IncrementalGcPhase::ForgetKeys;
       c.forgetIndex = 0;
       c.estimate = g->nblocks > finalizedSize ? g->nblocks - finalizedSize : 0u;

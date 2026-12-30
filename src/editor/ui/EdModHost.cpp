@@ -188,7 +188,6 @@ namespace scfa::editor
       return 1;
     }
 
-    /** Editor.AddMarker(type, x, z) -> its name, or nil and why (one undo step) */
     /** Editor.SetMarker(name, key, value) -> true, or nil and why (one undo step). A number is a FLOAT, a boolean a
      * BOOLEAN, a string a STRING, a table of three numbers a VECTOR3 (position, orientation). */
     int LuaSetMarker(
@@ -233,6 +232,7 @@ namespace scfa::editor
       return 2;
     }
 
+    /** Editor.AddMarker(type, x, z) -> its name, or nil and why (one undo step) */
     int LuaAddMarker(
       lua_State* L
     )
@@ -284,7 +284,6 @@ namespace scfa::editor
       return 0;
     }
 
-    /** Editor.Tool(id, title, click) */
     /**
      * Editor.MissionNode(id, title, params, code): a mission node type (Studio's Mission.Register). `params` a list of
      * { key, label, kind ('text', 'number', 'bool', 'army', 'chain', 'marker' ...), value }.
@@ -413,6 +412,7 @@ namespace scfa::editor
       return 0;
     }
 
+    /** Editor.Tool(id, title, click) */
     int LuaTool(
       lua_State* L
     )

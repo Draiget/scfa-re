@@ -36,11 +36,13 @@
 #include <string>
 #include <stdexcept>
 
+#include "legacy/algorithms/Sort.h"
 #include "LuaAssertion.h"
 #include "LuaCallGate.h"
 #include "LuaCrashDump.h"
 #include "LuaError.h"
 #include "LuaGcEventLog.h"
+#include "LuaGcSweepAfter.h"
 #include "LuaGcIncremental.h"
 #include "LuaGcSwitches.h"
 #include "LuaGcLinkLog.h"
@@ -278,6 +280,8 @@ namespace moho
   extern bool lua_InlineNext;      // LuaObjectBaseLib.inl
   extern bool lua_FastBuiltins;    // LuaObjectBaseLib.inl
   extern bool lua_FastTableLength; // LuaObjectBaseLib.inl
+  extern bool lua_GlobalCache;     // LuaObjectBaseLib.inl
+  extern bool lua_GlobalCacheCheck;
 } // namespace moho
 
 namespace
@@ -387,6 +391,7 @@ int _errorfb(lua_State* L, int level);
 [[noreturn]] void luaG_runerror(lua_State* L, const char* format, ...);
 void luaV_concat(lua_State* L, int total, int last);
 int luaV_tostring(lua_State* L, TObject* obj);
+const TObject* luaV_index(lua_State* L, const TObject* t, const TObject* key, int loop);
 int luaV_equalval(lua_State* L, const TObject* left, const TObject* right);
 int luaV_lessthan(lua_State* L, const TObject* left, const TObject* right);
 Proto* luaF_newproto(lua_State* L);
@@ -405,6 +410,7 @@ TString* luaS_newlstr(lua_State* L, const char* str, size_t len);
 extern const TObject luaO_nilobject{};
 int luaO_rawequalObj(const TObject* t1, const TObject* t2);
 Node* luaH_mainposition(const Table* t, const TObject* key);
+static void LuaRawSetLength(lua_State* state); // LuaObjectVm.inl
 const TObject* luaH_getany(const TObject* key, Table* t);
 const TObject* luaH_get(Table* t, const TObject* key);
 const TObject* luaH_getstr(Table* t, TString* key);
@@ -603,6 +609,9 @@ void lua_setglobaluserdata(
   state->l_G->globalUserData = static_cast<moho::Sim*>(globalUserData);
 }
 
+// LuaPrimitives.h macros the name onto the typed inline wrapper for call
+// sites; the definition itself has to be spelled without it.
+#undef lua_getglobaluserdata
 /**
  * Reads back what lua_setglobaluserdata stored - the Sim every sim-side
  * Lua binding starts from.
@@ -610,9 +619,6 @@ void lua_setglobaluserdata(
  * Every binding that asked for the Sim got a null back, and the first one to do
  * so - the initial-unit spawn - reported the ACU blueprint as unknown.
  */
-// LuaPrimitives.h macros the name onto the typed inline wrapper for call
-// sites; the definition itself has to be spelled without it.
-#undef lua_getglobaluserdata
 void* lua_getglobaluserdata(
   lua_State* const state
 )
@@ -650,6 +656,8 @@ extern "C++" {
 // instruction the lean interpreter noted for it; does nothing unless the check mode is on.
 void LuaLeanCheckFrame(const CallInfo* ci, const char* where);
 } // extern "C++"
+
+#include "LuaGlobalCache.inl" // Added in our engine implementation: lua_GlobalCache
 
 #include "LuaObjectApi.inl"
 

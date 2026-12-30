@@ -14,6 +14,7 @@ namespace moho
   extern int32_t net_DebugLevel;
   extern int32_t net_PeerFeatures;          // Added in our engine implementation (issue #285), off by default
   extern int32_t net_LobbyPeerFeatures;     // Added in our engine implementation, on by default
+  extern int32_t net_LauncherRejoin;        // Added in our engine implementation, on by default
   extern int32_t net_RejoinAccept;          // Added in our engine implementation (issue #275), off by default
   extern int32_t net_SessionSave;           // Added in our engine implementation (issue #575), on by default
   extern int32_t net_SessionSaveTestAsk;    // test switch (issue #575): ask for a save at this beat
@@ -104,6 +105,7 @@ namespace moho
   extern int32_t net_CarryInProcess;      // Added in our engine implementation (issue #720), off by default
   extern int32_t net_KeepSimulating;      // Added in our engine implementation
   extern int32_t net_OwnPrograms;         // Added in our engine implementation, off by default
+  extern int32_t net_CarryWatchOtherHost; // Added in our engine implementation (issue #721)
   extern int32_t net_ServerLinkThread;
   extern int32_t net_ServerLinkCongestion;
   extern int32_t net_ServerLinkTimeoutFromAck;

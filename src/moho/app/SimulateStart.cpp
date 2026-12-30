@@ -39,6 +39,7 @@
 #include "moho/net/NetlinkPeers.h"
 #include "moho/sim/CWldSession.h"
 #include "online/SimulatingProgram.h"
+#include "online/SteamInvites.h"
 #include "platform/EnvNames.h"
 #include "platform/PlatformDefines.h"
 #include "platform/Process.h"
@@ -571,7 +572,7 @@ namespace
     }
     const std::filesystem::path file = moho::PathFromUtf8(spec.folder) / "window.txt";
     // The files mounted now, as the program gets them (EngineArgs).
-    std::vector<std::string> args = platform::process::CurrentArgs();
+    std::vector<std::string> args = scfa::online::WithoutInvite(platform::process::CurrentArgs());
     if (const std::vector<std::string> mounted = EngineArgs(); mounted.size() == 2) {
       args = scfa::online::WithInitFile(std::move(args), mounted.back());
     }
@@ -827,7 +828,10 @@ bool moho::SIMULATE_StartFromLobby(
     error = made.error();
     return false;
   }
+  state->request.carried = !launch.simulating;
   state->request.fallback = launch.fallback;
+  state->request.hostName = launch.hostName;
+  state->request.fallbackName = launch.secondName;
   if (launch.simulating) {
     scfa::online::SimulatingProgramSpec spec;
     spec.program = SIMULATE_ProgramPath();
@@ -965,6 +969,11 @@ moho::ESimulateStart moho::SIMULATE_Frame()
   return ESimulateStart::NotRequested;
 }
 
+bool moho::SIMULATE_PlaysMatch() noexcept
+{
+  return sState != nullptr;
+}
+
 void moho::SIMULATE_Stop()
 {
   sState.reset();
@@ -1012,6 +1021,11 @@ bool moho::SIMULATE_StartFromLobby(
 moho::ESimulateStart moho::SIMULATE_Frame()
 {
   return ESimulateStart::NotRequested;
+}
+
+bool moho::SIMULATE_PlaysMatch() noexcept
+{
+  return false;
 }
 
 void moho::SIMULATE_Stop() {}

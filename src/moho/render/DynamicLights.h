@@ -40,6 +40,7 @@ namespace scfa::gal
 namespace moho
 {
   struct GeomCamera3;
+  struct PackedParticles;
   struct SParticleBuffer;
 
   extern int ren_DynamicLights;
@@ -51,7 +52,8 @@ namespace moho
     [[nodiscard]] static DynamicLights& Get();
 
     /** Gathers the beat's light sources; `tick` is the game tick the beat brings. */
-    void AddParticles(const SParticleBuffer& batch, int tick);
+    /// With `packed`, the same batch sorted, each ramp is looked up once.
+    void AddParticles(const SParticleBuffer& batch, int tick, const PackedParticles* packed = nullptr);
 
     /**
      * `ren_DynamicLights` is on, the renderer is Direct3D 12 or Vulkan with compute, and the programs built. For the

@@ -14,6 +14,7 @@
 #include <deque>
 #include <map>
 #include <memory>
+#include <optional>
 #include <span>
 #include <string>
 #include <utility>
@@ -37,14 +38,22 @@
 #include "remote/SpeedLimit.h"
 #include "remote/CarriedSeat.h"
 #include "remote/SecondHostRule.h"
+#include "remote/ServerGameEnd.h"
 #include "remote/ContentCheck.h"
 #include "remote/ServerClient.h"
+#include "remote/client/HostChecks.h"
 #include "remote/client/ServerRelayConnector.h"
 #include "remote/client/ViewMerge.h"
+#include "remote/ViewCheck.h"
 #include "remote/ViewIdMap.h"
 #include "remote/net/Datagram.h"
 #include "remote/net/GameLinks.h"
+#include "remote/net/Handshake.h"
 #include "remote/net/RoomSignals.h"
+#include "remote/net/UdpSocket.h"
+#include "remote/wire/BitStream.h"
+#include "remote/wire/EntityFrame.h"
+#include "remote/wire/Quantize.h"
 #include "server/LinkSpeed.h"
 #include "server/RoomSignaller.h"
 #include "server/RoomRelay.h"
@@ -719,6 +728,7 @@ namespace
     SCarryGame game;
     game.manager->mEjectedStayCarried = true;
     Check(game.manager->mBecameCarriedAtBeat[kSeatOneSource].load() == 0, "a simulating player is nobody's to carry");
+    game.manager->mCarriedOrdersIn[kSeatOneSource].store(9); // from a time it was carried before
     game.one->Eject();
     game.Beat();
     game.Beat();
@@ -727,6 +737,7 @@ namespace
       "an ejected simulating player's source doesn't end when ejected players keep their armies"
     );
     Check(game.manager->mBecameCarriedAtBeat[kSeatOneSource].load() > 0, "it is a carried player from a known beat on");
+    Check(game.manager->mCarriedOrdersIn[kSeatOneSource].load() == 0, "whose orders count from there (issue #721)");
     Check(game.manager->mCarriedSpeaker[kSeatOneSource].load() == -1, "that nobody serves yet");
 
     SCarryGame::Claim(*game.two, kSeatOneSource);
@@ -904,11 +915,122 @@ namespace
     );
   }
 
+  /**
+   * The roster of a build before issue #721, as that build writes and reads it. Its reader takes what it knows and does
+   * not look at what follows. A frozen copy: change it only if such a build could have been changed too.
+   */
+  struct SRosterBefore721
+  {
+    std::int32_t beat = 0;
+    std::uint8_t seat = 0;
+    std::uint8_t source = 0;
+    std::uint8_t seats = 0;
+    std::vector<std::uint8_t> carried;
+
+    template <class T>
+    static void Put(
+      std::vector<char>& out,
+      const T value
+    )
+    {
+      const char* const bytes = reinterpret_cast<const char*>(&value);
+      out.insert(out.end(), bytes, bytes + sizeof(T));
+    }
+
+    [[nodiscard]] static std::vector<char> Write(
+      const moho::CClientManagerImpl& manager
+    )
+    {
+      std::vector<char> out;
+      Put(out, manager.mAdmission.beat);
+      Put(out, static_cast<std::uint8_t>(manager.mAdmission.seat));
+      Put(out, static_cast<std::uint8_t>(manager.mAdmission.source));
+      Put(out, static_cast<std::uint8_t>(manager.mLastEmittedCommandSource));
+      Put(out, static_cast<std::int32_t>(manager.mGameSpeed));
+      Put(out, static_cast<std::int32_t>(manager.mGameSpeedClock));
+      Put(out, static_cast<std::int32_t>(manager.mGameSpeedRequester));
+      Put(out, static_cast<std::uint8_t>(manager.mClients.size()));
+      for (const moho::CClientBase* const client : manager.mClients) {
+        Put(out, static_cast<std::uint8_t>((client->mEjected ? 1u : 0u) | (client->mEjectPending ? 2u : 0u)));
+        Put(out, static_cast<std::uint8_t>(client->mCommandSourceId));
+        Put(out, static_cast<std::int32_t>(client->mSimRate));
+        Put(out, static_cast<std::uint8_t>(client->mEjectRequests.size()));
+        for (const auto& request : client->mEjectRequests) {
+          Put(out, static_cast<std::uint8_t>(request.mRequester->GetIndex()));
+          Put(out, static_cast<std::int32_t>(request.mAfterBeat));
+        }
+      }
+      std::vector<std::uint8_t> sources;
+      for (unsigned int source = 0; source < 255u; ++source) {
+        if (manager.mCarriedSources.Contains(source)) {
+          sources.push_back(static_cast<std::uint8_t>(source));
+        }
+      }
+      Put(out, static_cast<std::uint8_t>(sources.size()));
+      for (const std::uint8_t source : sources) {
+        Put(out, source);
+        Put(out, manager.mCarriedSpeaker[source].load());
+        Put(out, manager.mBecameCarriedAtBeat[source].load());
+      }
+      return out;
+    }
+
+    [[nodiscard]] bool Read(
+      const std::vector<char>& bytes
+    )
+    {
+      std::size_t at = 0;
+      const auto take = [&](auto& value) {
+        if (bytes.size() - at < sizeof(value)) {
+          return false;
+        }
+        std::memcpy(&value, bytes.data() + at, sizeof(value));
+        at += sizeof(value);
+        return true;
+      };
+      std::uint8_t byte = 0;
+      std::int32_t number = 0;
+      if (
+        !take(beat) || !take(seat) || !take(source) || !take(byte) || !take(number) || !take(number) || !take(number) ||
+        !take(seats)
+      ) {
+        return false;
+      }
+      for (std::uint8_t client = 0; client < seats; ++client) {
+        std::uint8_t requests = 0;
+        if (!take(byte) || !take(byte) || !take(number) || !take(requests)) {
+          return false;
+        }
+        for (std::uint8_t request = 0; request < requests; ++request) {
+          if (!take(byte) || !take(number)) {
+            return false;
+          }
+        }
+      }
+      std::uint8_t count = 0;
+      if (!take(count)) {
+        return false;
+      }
+      for (std::uint8_t index = 0; index < count; ++index) {
+        std::int8_t speaker = -1;
+        if (!take(byte) || !take(speaker) || !take(number)) {
+          return false;
+        }
+        carried.push_back(byte);
+      }
+      return true;
+    }
+  };
+
   void TheTakenSeatsPlayerLearnsWhoPlays()
   {
     STakeoverGame game;
     game.Beat();
     game.one->Eject();
+    SCarryGame::Claim(*game.two, kCarriedTwoSource);
+    SCarryGame::Send(*game.two, ECmdStreamOp::CMDST_RequestPause);
+    SCarryGame::Send(*game.two, ECmdStreamOp::CMDST_Resume);
+    SCarryGame::Claim(*game.two, kSeatTwoSource);
     game.Beat();
     game.Beat();
     const std::int32_t from = game.NextLocalBeat();
@@ -948,9 +1070,197 @@ namespace
     Check(!taker->mClients[2]->mEjected, "a player still in the game is in it");
     Check(taker->mClients[2]->mCommandSourceId == kSeatTwoSource, "under its source");
 
+    Check(taker->mCarriedOrdersIn[kCarriedTwoSource].load() == 2, "it knows how many of its orders are in the game");
+
     Check(!taker->ApplyTakeoverRoster(roster.data(), roster.size() - 3u), "a roster cut short is refused");
+
+    // Builds before and after issue #721 take each other's rosters: the numbers come after all the older one reads.
+    const std::vector<char> olderRoster = SRosterBefore721::Write(*game.manager);
+    const std::unique_ptr<moho::CClientManagerImpl> older = joiner(kKeptSeat);
+    Check(
+      older->ApplyTakeoverRoster(olderRoster.data(), olderRoster.size()), "one from a build before issue #721 fits"
+    );
+    Check(older->mCarriedSources.Contains(kCarriedTwoSource), "with who is carried");
+    Check(older->mCarriedOrdersIn[kCarriedTwoSource].load() == -1, "and leaves the number of orders unknown");
+    SRosterBefore721 read;
+    Check(read.Read(roster), "a build before issue #721 reads one of today");
+    Check(read.beat == from && read.seat == kKeptSeat && read.source == kCarriedOneSource, "with its seat and beat");
+    Check(
+      read.seats == 4u && read.carried == std::vector<std::uint8_t>{kCarriedOneSource, kCarriedTwoSource},
+      "and who is carried"
+    );
     const std::unique_ptr<moho::CClientManagerImpl> other = joiner(2);
     Check(!other->ApplyTakeoverRoster(roster.data(), roster.size()), "and so is one for another seat");
+  }
+
+  // Issue #721: how many of a carried player's orders are in the game is the same on every simulating player, whoever
+  // put them in, and those refused or dropped have their number too.
+  void EverySimulatingPlayerCountsACarriedPlayersOrders()
+  {
+    SCarryGame game;
+    const auto ordersIn = [&game](const std::uint32_t source) {
+      return game.manager->mCarriedOrdersIn[source].load();
+    };
+    scfa::remote::CCarriedSeat seat(*game.manager, kCarriedOneSource);
+    scfa::server::CSeatIntake intake;
+    constexpr std::int32_t kUid = 7;
+    intake.AddSeat(kUid, seat);
+    intake.SetArmy(kUid, 0);
+    const scfa::remote::CViewIdMap map(0);
+    const auto push = [&intake](const std::vector<std::uint8_t>& command) {
+      Check(intake.Push(kUid, command.data(), command.size()), "a command waits its turn");
+    };
+    Check(intake.AllTaken(kUid), "nothing waits at the start");
+    push(Command(ECmdStreamOp::CMDST_RequestPause));
+    push(Command(ECmdStreamOp::CMDST_CreateUnit));
+    push(AttackOrder(0x00000001u, 0x03000001u, 0x3FFFFFFFu)); // names what its view never had
+    push(Command(ECmdStreamOp::CMDST_Resume));
+    Check(!intake.AllTaken(kUid), "four commands wait");
+    intake.Drain(nullptr, [&map](std::int32_t) -> const scfa::remote::CViewIdMap* {
+      return &map;
+    }, [](std::int32_t, std::uint32_t) {
+      return false;
+    }, [](std::int32_t, std::vector<std::uint8_t>) {});
+    Check(intake.AllTaken(kUid), "and all are taken");
+    Check(intake.Refused() == 1u && intake.Dropped() == 1u, "one refused, one dropped");
+    Check(ordersIn(kCarriedOneSource) == 0, "none is in the game before its beat is played");
+    game.Beat();
+    Check(ordersIn(kCarriedOneSource) == 4, "then all four count, the two that did nothing too");
+    Check(ordersIn(kCarriedTwoSource) == 0, "for that carried player alone");
+    Check(
+      game.merged.Count(ECmdStreamOp::CMDST_RequestPause) == 1 && game.merged.Count(ECmdStreamOp::CMDST_Resume) == 1 &&
+        game.merged.Count(ECmdStreamOp::CMDST_CreateUnit) == 0,
+      "and the sim gets the two that went in"
+    );
+
+    // As another simulating player's stream has it: an order, one that didn't go in, an order.
+    SCarryGame::Claim(*game.one, kCarriedTwoSource);
+    SCarryGame::Send(*game.one, ECmdStreamOp::CMDST_RequestPause);
+    SCarryGame::Claim(*game.one, kSeatOneSource);
+    SCarryGame::Claim(*game.one, kCarriedTwoSource);
+    SCarryGame::Claim(*game.one, kCarriedTwoSource);
+    SCarryGame::Claim(*game.one, kSeatOneSource);
+    SCarryGame::Claim(*game.one, kCarriedTwoSource);
+    SCarryGame::Send(*game.one, ECmdStreamOp::CMDST_Resume);
+    SCarryGame::Claim(*game.one, kSeatOneSource);
+    SCarryGame::Send(*game.one, ECmdStreamOp::CMDST_RequestPause);
+    game.Beat();
+    Check(ordersIn(kCarriedTwoSource) == 3, "another host's count the same, its own orders don't");
+
+    // An empty turn says the player came to that host; it is no order.
+    SCarryGame::Claim(*game.one, kCarriedTwoSource);
+    SCarryGame::Claim(*game.one, kSeatOneSource);
+    game.Beat();
+    Check(ordersIn(kCarriedTwoSource) == 3, "a player that comes to a host gives no order with it");
+  }
+
+  void TheNewHostSaysACountWhenNoOtherOrderCanComeIn()
+  {
+    using EPurpose = moho::CClientManagerImpl::CarriedOrders::EPurpose;
+    const auto arrive = [](SCarryGame& game) {
+      const moho::CClientManagerImpl::CarriedOrders scope(*game.manager, kCarriedOneSource, EPurpose::Arrival);
+    };
+    const auto order = [](SCarryGame& game) {
+      SCarryGame::Claim(*game.one, kCarriedOneSource);
+      SCarryGame::Send(*game.one, ECmdStreamOp::CMDST_RequestPause);
+      SCarryGame::Claim(*game.one, kSeatOneSource);
+    };
+    {
+      // The old host died with one order in a beat it had sent.
+      SCarryGame game;
+      game.Beat();
+      order(game);
+      arrive(game);
+      moho::CClientManagerImpl::SOrdersSettling settling = game.manager->BeginOrdersSettling();
+      game.two->mLatestBeatDispatchedRemote = settling.ownBeat;
+      Check(!game.manager->CarriedOrdersSettled(kCarriedOneSource, settling), "not before this player's own beat");
+      game.Beat();
+      Check(
+        !game.manager->CarriedOrdersSettled(kCarriedOneSource, settling), "nor while the old host may still be there"
+      );
+      game.one->Eject();
+      game.Beat();
+      game.Beat();
+      const std::optional<std::int64_t> orders = game.manager->CarriedOrdersSettled(kCarriedOneSource, settling);
+      Check(orders == std::optional<std::int64_t>(1), "once it is out of the game, its last order counts");
+    }
+    {
+      // The old host lives on: it puts orders in until it has played the new one's word, and then none.
+      SCarryGame game;
+      game.Beat();
+      arrive(game);
+      moho::CClientManagerImpl::SOrdersSettling settling = game.manager->BeginOrdersSettling();
+      game.two->mLatestBeatDispatchedRemote = settling.ownBeat;
+      game.Beat();
+      order(game);
+      game.one->mLatestBeatDispatchedRemote = settling.ownBeat;
+      Check(!game.manager->CarriedOrdersSettled(kCarriedOneSource, settling), "its order on the way is waited for");
+      game.Beat();
+      Check(
+        game.manager->CarriedOrdersSettled(kCarriedOneSource, settling) == std::optional<std::int64_t>(1),
+        "and counts once its beat is played"
+      );
+    }
+  }
+
+  void AHostGivesNoMoreOrdersOfAPlayerThatWentToAnother()
+  {
+    using EPurpose = moho::CClientManagerImpl::CarriedOrders::EPurpose;
+    SCarryGame game;
+    const auto active = [&game] {
+      return moho::CClientManagerImpl::CarriedOrders(*game.manager, kCarriedOneSource).Active();
+    };
+    Check(active(), "its host gives its orders");
+    game.Beat();
+    SCarryGame::Claim(*game.one, kCarriedOneSource);
+    SCarryGame::Claim(*game.one, kSeatOneSource);
+    game.Beat();
+    Check(!active(), "until another simulating player says it came there");
+    scfa::remote::CCarriedSeat seat(*game.manager, kCarriedOneSource);
+    moho::CMessage late(ECmdStreamOp::CMDST_RequestPause);
+    Check(!seat.ReceiveCommand(late), "a late order from the link it left is refused");
+    seat.SkipCommand();
+    scfa::server::CSeatIntake intake;
+    intake.AddSeat(7, seat);
+    const std::vector<std::uint8_t> pause = Command(ECmdStreamOp::CMDST_RequestPause);
+    Check(intake.Push(7, pause.data(), pause.size()), "one more comes");
+    const auto drain = [&intake] {
+      intake.Drain(nullptr, [](std::int32_t) -> const scfa::remote::CViewIdMap* {
+        return nullptr;
+      }, [](std::int32_t, std::uint32_t) {
+        return false;
+      }, [](std::int32_t, std::vector<std::uint8_t>) {});
+    };
+    drain();
+    Check(!intake.AllTaken(7), "and waits, should the player be here after all");
+    game.Beat();
+    Check(
+      game.manager->mCarriedOrdersIn[kCarriedOneSource].load() == 0,
+      "and doesn't count: the player gives it again there"
+    );
+
+    // It comes back while the other's word for its first move is still on the way.
+    SCarryGame::Claim(*game.one, kCarriedOneSource);
+    SCarryGame::Claim(*game.one, kSeatOneSource);
+    game.IssueBeats(1);
+    {
+      const moho::CClientManagerImpl::CarriedOrders scope(*game.manager, kCarriedOneSource, EPurpose::Arrival);
+    }
+    Check(active(), "back at this host, its orders go in again");
+    game.IssueBeats(1);
+    const int beat = game.Available();
+    game.manager->UpdateStates(beat - 1);
+    Check(active(), "and an earlier word of the other host doesn't end that");
+    game.manager->UpdateStates(beat);
+    Check(active(), "once its own is played neither");
+    drain();
+    Check(intake.AllTaken(7), "what waited goes in now");
+    game.Beat();
+    Check(game.manager->mCarriedOrdersIn[kCarriedOneSource].load() == 1, "and counts");
+    SCarryGame::Claim(*game.one, kCarriedOneSource);
+    SCarryGame::Claim(*game.one, kSeatOneSource);
+    game.Beat();
+    Check(!active(), "while a later one does");
   }
 
   void ACarriedPlayerThatLeavesEndsItsOwnSource()
@@ -1209,6 +1519,27 @@ TEST(
 )
 {
   AnEjectedSimulatingPlayerStaysAsACarriedPlayer();
+}
+TEST(
+  Carried_Players,
+  EverySimulatingPlayerCountsACarriedPlayersOrders
+)
+{
+  EverySimulatingPlayerCountsACarriedPlayersOrders();
+}
+TEST(
+  Carried_Players,
+  TheNewHostSaysACountWhenNoOtherOrderCanComeIn
+)
+{
+  TheNewHostSaysACountWhenNoOtherOrderCanComeIn();
+}
+TEST(
+  Carried_Players,
+  AHostGivesNoMoreOrdersOfAPlayerThatWentToAnother
+)
+{
+  AHostGivesNoMoreOrdersOfAPlayerThatWentToAnother();
 }
 TEST(
   Carried_Players,
@@ -3824,4 +4155,757 @@ TEST(
   game.manager->UpdateStates(2);
   EXPECT_EQ(game.merged.Count(ECmdStreamOp::CMDST_DestroyEntity), 1);
   EXPECT_EQ(game.merged.SourceOf(ECmdStreamOp::CMDST_DestroyEntity), static_cast<int>(kSeatOneSource));
+}
+
+namespace
+{
+  /** What a host sends a player for one beat: the view's two frames, and its check as the message carries it. */
+  struct SSentView
+  {
+    std::vector<std::uint8_t> own;
+    std::vector<std::uint8_t> team;
+    std::vector<std::uint8_t> check;
+  };
+
+  /** A host's side of one player's views (issue #721): units that move and lose health, each frame against the last. */
+  class CTestViewHost
+  {
+  public:
+    explicit CTestViewHost(
+      const std::uint32_t outOfSyncFrom = 0xFFFFFFFFu
+    )
+      : mOutOfSyncFrom(outOfSyncFrom)
+    {}
+
+    [[nodiscard]] static scfa::remote::wire::SFrameCodec Codec()
+    {
+      return scfa::remote::wire::SFrameCodec{
+        scfa::remote::wire::SPositionQuantizer::ForMap(1024.0f, 1024.0f), 1u << 12
+      };
+    }
+
+    [[nodiscard]] SSentView Beat(
+      const std::uint32_t beat,
+      const bool whole = false,
+      const bool withTeam = true
+    )
+    {
+      SSentView sent;
+      const scfa::remote::wire::SViewFrame own = Frame(beat, 0x00500001u, 6);
+      sent.own = Encode(own, whole ? nullptr : mOwn.get());
+      mOwn = std::make_unique<scfa::remote::wire::SViewFrame>(own);
+      scfa::remote::SViewCheck check{beat, {scfa::remote::HashOfFrame(own), 0u}};
+      if (withTeam) {
+        const scfa::remote::wire::SViewFrame team = Frame(beat, 0x00600001u, 4);
+        sent.team = Encode(team, whole ? nullptr : mTeam.get());
+        mTeam = std::make_unique<scfa::remote::wire::SViewFrame>(team);
+        check.held.team = scfa::remote::HashOfFrame(team);
+      } else {
+        mTeam.reset();
+      }
+      sent.check = scfa::remote::EncodeViewCheck(check);
+      return sent;
+    }
+
+  private:
+    [[nodiscard]] scfa::remote::wire::SViewFrame Frame(
+      const std::uint32_t beat,
+      const std::uint32_t firstId,
+      const std::uint32_t count
+    ) const
+    {
+      scfa::remote::wire::SViewFrame frame;
+      frame.frameId = beat;
+      frame.beat = beat;
+      frame.serverMs = beat * 100u;
+      for (std::uint32_t i = 0; i < count; ++i) {
+        if (i == beat % 5u) {
+          continue; // out of sight this beat
+        }
+        scfa::remote::wire::SEntityRecord record{};
+        record.id = firstId + i;
+        record.blueprint = 10u + i;
+        record.army = 5u;
+        record.position = {1000u + beat * 3u + i, 50u, 2000u + i};
+        record.maxHealth = 100.0f;
+        record.health = 100.0f - static_cast<float>(beat % 50u) - (beat >= mOutOfSyncFrom ? 1.0f : 0.0f);
+        frame.entities.push_back(record);
+      }
+      return frame;
+    }
+
+    [[nodiscard]] static std::vector<std::uint8_t> Encode(
+      const scfa::remote::wire::SViewFrame& frame,
+      const scfa::remote::wire::SViewFrame* const baseline
+    )
+    {
+      scfa::remote::wire::BitWriter writer;
+      EXPECT_TRUE(scfa::remote::wire::EncodeFrame(frame, baseline, Codec(), writer));
+      const std::span<const std::uint8_t> bytes = writer.Bytes();
+      return {bytes.begin(), bytes.end()};
+    }
+
+    std::uint32_t mOutOfSyncFrom;
+    std::unique_ptr<scfa::remote::wire::SViewFrame> mOwn; // the last sent
+    std::unique_ptr<scfa::remote::wire::SViewFrame> mTeam;
+  };
+
+  /** A player's side: the frames of `sent` into `held`; false when they don't decode. */
+  [[nodiscard]] bool TakeView(
+    scfa::remote::client::CViewFrameMerger& held,
+    const SSentView& sent
+  )
+  {
+    scfa::remote::wire::SViewFrame merged;
+    return held.Decode(sent.own, sent.team, CTestViewHost::Codec(), merged);
+  }
+
+  /** The check as the player reads it off the wire. */
+  [[nodiscard]] scfa::remote::SViewCheck CheckOf(
+    const SSentView& sent
+  )
+  {
+    const std::optional<scfa::remote::SViewCheck> check = scfa::remote::DecodeViewCheck(sent.check);
+    EXPECT_TRUE(check.has_value());
+    return check.value_or(scfa::remote::SViewCheck{});
+  }
+} // namespace
+
+TEST(
+  Host_Checks,
+  TheFramesHeldHashAsTheServerSays
+)
+{
+  CTestViewHost host;
+  scfa::remote::client::CViewFrameMerger held;
+  held.SetArmy(5);
+  EXPECT_EQ(held.HeldHashes(), scfa::remote::SFrameHashes{}); // nothing held yet
+  for (std::uint32_t beat = 1; beat <= 40; ++beat) {
+    // From beat 21 to 30 the player is cut from their team: no team frame, and nothing held of it. Then it comes back.
+    const SSentView sent = host.Beat(beat, false, beat <= 20 || beat > 30);
+    ASSERT_TRUE(TakeView(held, sent)) << "beat " << beat;
+    const scfa::remote::SViewCheck check = CheckOf(sent);
+    EXPECT_EQ(check.beat, beat);
+    EXPECT_NE(check.held.own, 0u);
+    EXPECT_EQ(check.held.team == 0u, beat > 20 && beat <= 30) << "beat " << beat;
+    EXPECT_EQ(held.HeldHashes(), check.held) << "beat " << beat;
+  }
+}
+
+TEST(
+  Host_Checks,
+  AViewCheckReadsOnlyWhole
+)
+{
+  using scfa::remote::DecodeViewCheck;
+  const std::vector<std::uint8_t> message =
+    scfa::remote::EncodeViewCheck({300u, {0x1122334455667788ull, 0x99AABBCCDDEEFF00ull}});
+  ASSERT_EQ(message.size(), 1u + 2u + 16u); // its kind, the beat as a varint, two hashes
+  EXPECT_EQ(message[0], static_cast<std::uint8_t>(scfa::remote::net::ESeatMessage::ViewCheck));
+  const std::optional<scfa::remote::SViewCheck> check = DecodeViewCheck(message);
+  ASSERT_TRUE(check.has_value());
+  EXPECT_EQ(check->beat, 300u);
+  EXPECT_EQ(check->held.own, 0x1122334455667788ull);
+  EXPECT_EQ(check->held.team, 0x99AABBCCDDEEFF00ull);
+  EXPECT_EQ(scfa::server::CViewTail::BeatOf(message), 300u);
+
+  for (std::size_t size = 0; size < message.size(); ++size) {
+    EXPECT_FALSE(DecodeViewCheck(std::span<const std::uint8_t>(message.data(), size)).has_value()) << size;
+  }
+  std::vector<std::uint8_t> other = message;
+  other[0] = static_cast<std::uint8_t>(scfa::remote::net::ESeatMessage::View);
+  EXPECT_FALSE(DecodeViewCheck(other).has_value());
+}
+
+TEST(
+  Host_Checks,
+  ALostFrameIsAskedForWholeOnce
+)
+{
+  using EVerdict = scfa::remote::client::CHeldViewCheck::EVerdict;
+  CTestViewHost host;
+  scfa::remote::client::CViewFrameMerger held;
+  scfa::remote::client::CHeldViewCheck checks;
+  int asked = 0;
+  std::vector<EVerdict> verdicts;
+  for (std::uint32_t beat = 1; beat <= 48; ++beat) {
+    // Beat 9's view is lost, so what is encoded against it doesn't decode; the server's whole view comes with beat 36.
+    const bool whole = beat == 36;
+    const SSentView sent = host.Beat(beat, whole);
+    if (beat != 9) {
+      EXPECT_EQ(TakeView(held, sent), beat < 9 || beat >= 36) << "beat " << beat;
+    }
+    if (whole) {
+      checks.TookWhole();
+    }
+    if (beat % 8u == 0u || whole) {
+      verdicts.push_back(checks.Take(CheckOf(sent), held.HeldHashes()));
+      asked += verdicts.back() == EVerdict::AskWhole ? 1 : 0;
+      EXPECT_EQ(checks.Settled(), beat < 16 || beat >= 36) << "beat " << beat;
+    }
+  }
+  // Checks at 8, 16, 24, 32, 36 (with the whole view), 40 and 48.
+  EXPECT_EQ(
+    verdicts,
+    (std::vector<EVerdict>{
+      EVerdict::Matches,
+      EVerdict::AskWhole,
+      EVerdict::Differs,
+      EVerdict::Differs,
+      EVerdict::MatchesAgain,
+      EVerdict::Matches,
+      EVerdict::Matches
+    })
+  );
+  EXPECT_EQ(asked, 1);
+  EXPECT_EQ(checks.Checks(), 7u);
+  EXPECT_EQ(checks.Mismatches(), 3u);
+}
+
+TEST(
+  Host_Checks,
+  AMismatchThatStaysIsAskedAboutAgain
+)
+{
+  using scfa::remote::client::CHeldViewCheck;
+  using EVerdict = CHeldViewCheck::EVerdict;
+  constexpr scfa::remote::SFrameHashes kSaid{1u, 2u};
+  constexpr scfa::remote::SFrameHashes kHeld{1u, 3u}; // the team's frame alone differs
+  CHeldViewCheck checks;
+  EXPECT_EQ(checks.Take({8u, kSaid}, kHeld), EVerdict::AskWhole);
+  int asked = 1;
+  // No whole view comes (the server sends one at most every 10 s): nothing here blames the host.
+  std::uint64_t beat = 16;
+  for (; beat < 8u + CHeldViewCheck::kAskAgainBeats; beat += 8u) {
+    EXPECT_EQ(checks.Take({beat, kSaid}, kHeld), EVerdict::Differs);
+    EXPECT_FALSE(checks.Settled());
+  }
+  EXPECT_EQ(checks.Take({beat, kSaid}, kHeld), EVerdict::AskWhole);
+  ++asked;
+  EXPECT_EQ(asked, 2);
+  EXPECT_FALSE(checks.Settled());
+  // A whole view, and still not what the host says it sent: that is the host's own doing.
+  checks.TookWhole();
+  EXPECT_EQ(checks.Take({beat + 1u, kSaid}, kHeld), EVerdict::Differs);
+  EXPECT_TRUE(checks.Settled());
+  EXPECT_EQ(checks.Take({beat + 8u, kSaid}, kSaid), EVerdict::MatchesAgain);
+  EXPECT_TRUE(checks.Settled());
+  EXPECT_EQ(checks.Take({beat + 16u, kSaid}, kSaid), EVerdict::Matches);
+}
+
+TEST(
+  Host_Checks,
+  TwoHostsOfOneGameAgreeAndOneOutOfSyncDiffers
+)
+{
+  using scfa::remote::client::CHostComparison;
+  CTestViewHost host;
+  CTestViewHost same;
+  CTestViewHost strays(33); // its sim goes another way from beat 33 on
+  scfa::remote::client::CViewFrameMerger held;
+  CHostComparison quiet;
+  CHostComparison loud;
+  std::vector<std::uint32_t> differing;
+  for (std::uint32_t beat = 1; beat <= 64; ++beat) {
+    const SSentView sent = host.Beat(beat);
+    ASSERT_TRUE(TakeView(held, sent));
+    const scfa::remote::SViewCheck fromSame = CheckOf(same.Beat(beat));
+    const scfa::remote::SViewCheck fromStray = CheckOf(strays.Beat(beat));
+    if (beat % 8u != 0u) {
+      continue;
+    }
+    // Either host may be the one ahead: the order the two sides come in doesn't matter.
+    if (beat % 16u == 0u) {
+      EXPECT_EQ(quiet.TakeOther(beat, fromSame.held), CHostComparison::EResult::NotYet);
+      EXPECT_EQ(quiet.TakeOwn(beat, held.HeldHashes()), CHostComparison::EResult::Agree);
+    } else {
+      EXPECT_EQ(quiet.TakeOwn(beat, held.HeldHashes()), CHostComparison::EResult::NotYet);
+      EXPECT_EQ(quiet.TakeOther(beat, fromSame.held), CHostComparison::EResult::Agree);
+    }
+    EXPECT_EQ(loud.TakeOwn(beat, held.HeldHashes()), CHostComparison::EResult::NotYet);
+    if (loud.TakeOther(beat, fromStray.held) == CHostComparison::EResult::Differ) {
+      differing.push_back(beat);
+    }
+  }
+  EXPECT_EQ(quiet.Compared(), 8u);
+  EXPECT_EQ(quiet.Differing(), 0u);
+  EXPECT_EQ(quiet.Waiting(), 0u);
+  EXPECT_EQ(loud.Compared(), 8u);
+  EXPECT_EQ(differing, (std::vector<std::uint32_t>{40, 48, 56, 64}));
+  EXPECT_EQ(loud.Differing(), differing.size());
+  loud.Reset();
+  EXPECT_EQ(loud.Compared(), 0u);
+  EXPECT_EQ(loud.Differing(), 0u);
+}
+
+// A carried player's game that starts again in the middle of the game: a whole view, then what follows it, against the
+// checks of a second host that is ahead of it or behind.
+TEST(
+  Host_Checks,
+  AGameThatComesBackAgreesWithTheSecondHostFromItsFirstView
+)
+{
+  using scfa::remote::client::CHostComparison;
+  constexpr std::uint32_t kCameBack = 101;
+  for (const std::uint32_t watchedFrom : {kCameBack - 40u, kCameBack + 20u}) {
+    SCOPED_TRACE(watchedFrom);
+    CTestViewHost host;
+    CTestViewHost second;
+    scfa::remote::client::CViewFrameMerger held;
+    held.SetArmy(5);
+    CHostComparison comparison;
+    for (std::uint32_t beat = 1; beat <= kCameBack + 60u; ++beat) {
+      const SSentView sent = host.Beat(beat, beat == kCameBack);
+      const scfa::remote::SViewCheck other = CheckOf(second.Beat(beat));
+      if (beat >= watchedFrom) {
+        EXPECT_NE(comparison.TakeOther(beat, other.held), CHostComparison::EResult::Differ) << beat;
+      }
+      if (beat >= kCameBack) {
+        ASSERT_TRUE(TakeView(held, sent)) << beat;
+        EXPECT_NE(comparison.TakeOwn(beat, held.HeldHashes()), CHostComparison::EResult::Differ) << beat;
+      }
+    }
+    EXPECT_EQ(comparison.Compared(), std::min(61u, kCameBack + 61u - watchedFrom));
+    EXPECT_EQ(comparison.Differing(), 0u);
+  }
+}
+
+TEST(
+  Host_Checks,
+  ChecksWhoseOtherSideNeverComesStayBounded
+)
+{
+  using scfa::remote::client::CHostComparison;
+  constexpr scfa::remote::SFrameHashes kHeld{7u, 8u};
+  CHostComparison own;
+  CHostComparison other;
+  for (std::uint64_t beat = 8; beat <= 80'000; beat += 8) {
+    ASSERT_EQ(own.TakeOwn(beat, kHeld), CHostComparison::EResult::NotYet);
+    ASSERT_EQ(other.TakeOther(beat, kHeld), CHostComparison::EResult::NotYet);
+    ASSERT_LE(own.Waiting(), CHostComparison::kMostBeats);
+    ASSERT_LE(other.Waiting(), CHostComparison::kMostBeats);
+  }
+  EXPECT_EQ(own.Waiting(), CHostComparison::kMostBeats);
+  // The newest are the ones kept: a host that is late still finds them, and nothing is said of the older ones.
+  EXPECT_EQ(own.TakeOther(80'000, kHeld), CHostComparison::EResult::Agree);
+  EXPECT_EQ(other.TakeOwn(80'000, kHeld), CHostComparison::EResult::Agree);
+  EXPECT_EQ(own.TakeOther(8, kHeld), CHostComparison::EResult::NotYet);
+  EXPECT_EQ(own.Compared(), 1u);
+}
+
+TEST(
+  Host_Checks,
+  AHostHalfAMinuteLateIsStillCompared
+)
+{
+  using scfa::remote::client::CHostComparison;
+  constexpr scfa::remote::SFrameHashes kHeld{7u, 8u};
+  CHostComparison checks;
+  constexpr std::uint64_t kStep = scfa::remote::kCarriedCheckEveryBeats;
+  for (std::uint64_t beat = kStep; beat <= 300; beat += kStep) {
+    ASSERT_EQ(checks.TakeOwn(beat, kHeld), CHostComparison::EResult::NotYet);
+  }
+  for (std::uint64_t beat = kStep; beat <= 300; beat += kStep) {
+    ASSERT_EQ(checks.TakeOther(beat, kHeld), CHostComparison::EResult::Agree) << "beat " << beat;
+  }
+}
+
+TEST(
+  Host_Checks,
+  ALargeGameIsCheckedOnEveryEighthBeatOnly
+)
+{
+  using scfa::remote::ChecksBeat;
+  constexpr std::uint32_t kOften = scfa::remote::kCarriedCheckEveryBeats;
+  constexpr std::size_t kMost = scfa::remote::kMostRecordsCheckedOften;
+  for (std::uint64_t beat = 1; beat <= 32; ++beat) {
+    SCOPED_TRACE(beat);
+    EXPECT_EQ(ChecksBeat(beat, kOften, 0u), beat % 2u == 0u);
+    EXPECT_EQ(ChecksBeat(beat, kOften, kMost), beat % 2u == 0u);
+    EXPECT_EQ(ChecksBeat(beat, kOften, kMost + 1u), beat % 8u == 0u);
+    // A server's players are checked as often in every game.
+    for (const std::size_t records : {std::size_t{0}, kMost, kMost + 1u}) {
+      EXPECT_EQ(ChecksBeat(beat, scfa::remote::kCheckEveryBeats, records), beat % 8u == 0u) << records;
+    }
+  }
+}
+
+// One host counts more records than the check on the beats between is made for, the other one fewer.
+TEST(
+  Host_Checks,
+  HostsThatCheckAtDifferentBeatsAreStillCompared
+)
+{
+  using scfa::remote::ChecksBeat;
+  using scfa::remote::client::CHostComparison;
+  constexpr std::uint32_t kOften = scfa::remote::kCarriedCheckEveryBeats;
+  constexpr std::size_t kMost = scfa::remote::kMostRecordsCheckedOften;
+  for (const auto& [ofHost, ofSecond] : {std::pair(kMost + 1u, kMost), std::pair(kMost, kMost + 1u)}) {
+    SCOPED_TRACE(ofHost);
+    CTestViewHost host;
+    CTestViewHost same;
+    CTestViewHost strays(33); // its sim goes another way from beat 33 on
+    scfa::remote::client::CViewFrameMerger held;
+    CHostComparison quiet;
+    CHostComparison loud;
+    std::vector<std::uint32_t> differing;
+    for (std::uint32_t beat = 1; beat <= 64; ++beat) {
+      ASSERT_TRUE(TakeView(held, host.Beat(beat)));
+      const scfa::remote::SViewCheck fromSame = CheckOf(same.Beat(beat));
+      const scfa::remote::SViewCheck fromStray = CheckOf(strays.Beat(beat));
+      if (ChecksBeat(beat, kOften, ofSecond)) {
+        EXPECT_EQ(quiet.TakeOther(beat, fromSame.held), CHostComparison::EResult::NotYet);
+        EXPECT_EQ(loud.TakeOther(beat, fromStray.held), CHostComparison::EResult::NotYet);
+      }
+      if (ChecksBeat(beat, kOften, ofHost)) {
+        EXPECT_NE(quiet.TakeOwn(beat, held.HeldHashes()), CHostComparison::EResult::Differ) << beat;
+        if (loud.TakeOwn(beat, held.HeldHashes()) == CHostComparison::EResult::Differ) {
+          differing.push_back(beat);
+        }
+      }
+    }
+    EXPECT_EQ(quiet.Compared(), 8u);
+    EXPECT_EQ(quiet.Differing(), 0u);
+    EXPECT_EQ(differing, (std::vector<std::uint32_t>{40, 48, 56, 64}));
+  }
+}
+
+TEST(
+  Host_Checks,
+  AGameThatGrowsLargeGoesOnBeingCompared
+)
+{
+  using scfa::remote::client::CHostComparison;
+  // As many records after `beat` on both hosts: 8,000 at beat 20 and more from then on.
+  const auto checked = [](const std::uint32_t beat) {
+    return scfa::remote::ChecksBeat(
+      beat, scfa::remote::kCarriedCheckEveryBeats, scfa::remote::kMostRecordsCheckedOften - 100u + beat * 5u
+    );
+  };
+  for (const int secondAhead : {-5, 0, 5}) {
+    SCOPED_TRACE(secondAhead);
+    CTestViewHost host;
+    CTestViewHost second;
+    scfa::remote::client::CViewFrameMerger held;
+    CHostComparison comparison;
+    std::uint32_t secondBeat = 0;
+    for (std::uint32_t beat = 1; beat <= 70; ++beat) {
+      const SSentView sent = host.Beat(beat);
+      ASSERT_TRUE(TakeView(held, sent));
+      if (checked(beat)) {
+        EXPECT_NE(comparison.TakeOwn(beat, held.HeldHashes()), CHostComparison::EResult::Differ) << beat;
+      }
+      while (static_cast<int>(secondBeat) < static_cast<int>(beat) + secondAhead) {
+        const scfa::remote::SViewCheck other = CheckOf(second.Beat(++secondBeat));
+        if (checked(secondBeat)) {
+          EXPECT_NE(comparison.TakeOther(secondBeat, other.held), CHostComparison::EResult::Differ) << secondBeat;
+        }
+      }
+    }
+    EXPECT_EQ(comparison.Compared(), 16u); // the 10 even beats to 20, then 24, 32, 40, 48, 56 and 64
+    EXPECT_EQ(comparison.Differing(), 0u);
+    EXPECT_LE(comparison.Waiting(), 1u);
+  }
+}
+
+TEST(
+  Host_Checks,
+  TheNextHostGoesOnAfterTheBeatsHeld
+)
+{
+  using scfa::remote::net::ESeatMessage;
+  scfa::remote::client::CHeldBeats held;
+  EXPECT_FALSE(held.CanResume()); // no view yet
+  held.Took(BeatMessage(ESeatMessage::SessionTables, 3));
+  for (std::uint64_t beat = 1; beat <= 5; ++beat) {
+    held.Took(BeatMessage(ESeatMessage::LuaSync, beat));
+    held.Took(BeatMessage(ESeatMessage::View, beat));
+  }
+  held.Took(BeatMessage(ESeatMessage::LuaSync, 6)); // ahead of its view
+  held.Took(BeatMessage(ESeatMessage::CommandAnswer, 90));
+  held.Took(std::vector<std::uint8_t>{});
+  ASSERT_TRUE(held.CanResume());
+
+  // The new host reads the request as it reads any (ServerNet.cpp), and its kept views go on where the old one's end.
+  const std::vector<std::uint8_t> request = held.EncodeResume();
+  ASSERT_FALSE(request.empty());
+  EXPECT_EQ(request[0], static_cast<std::uint8_t>(ESeatMessage::ResumeViews));
+  scfa::remote::net::ByteReader reader(request.data() + 1, request.size() - 1u);
+  const std::uint64_t view = reader.Varint();
+  const std::uint64_t tables = reader.Varint();
+  const std::uint64_t lua = reader.Varint();
+  ASSERT_TRUE(reader.Ok() && reader.AtEnd());
+  EXPECT_EQ(view, 5u);
+  EXPECT_EQ(tables, 3u);
+  EXPECT_EQ(lua, 6u);
+  scfa::server::CViewTail tail;
+  for (std::uint64_t beat = 1; beat <= 10; ++beat) {
+    KeepBeat(tail, beat, 100);
+  }
+  std::vector<std::vector<std::uint8_t>> lacking;
+  ASSERT_TRUE(tail.Resume(view, tables, lua, lacking));
+  ASSERT_FALSE(lacking.empty());
+  EXPECT_EQ(lacking.front(), BeatMessage(ESeatMessage::View, 6));
+  for (const std::vector<std::uint8_t>& message : lacking) {
+    held.Took(message);
+  }
+  EXPECT_TRUE(held.CanResume());
+  EXPECT_EQ(held.View(), 10u);
+  EXPECT_EQ(held.Tables(), 7u);
+  EXPECT_EQ(held.Lua(), 10u);
+}
+
+TEST(
+  Host_Checks,
+  NoHostGoesOnFromTablesHeldInPart
+)
+{
+  using scfa::remote::net::ESeatMessage;
+  scfa::remote::client::CHeldBeats held;
+  held.Took(BeatMessage(ESeatMessage::View, 20));
+  EXPECT_TRUE(held.CanResume());
+  held.Took(BeatMessage(ESeatMessage::SessionTables, 21)); // more of beat 21's may have been on its way
+  EXPECT_FALSE(held.CanResume());
+  EXPECT_FALSE(held.WholeViewComing());
+  held.Took(BeatMessage(ESeatMessage::View, 21));
+  EXPECT_TRUE(held.CanResume());
+
+  // The host starts over: the tables' reset, every record again, then the whole view.
+  held.Took(std::vector<std::uint8_t>{static_cast<std::uint8_t>(ESeatMessage::SessionTables), 0u, 1u});
+  EXPECT_TRUE(held.WholeViewComing());
+  EXPECT_FALSE(held.CanResume());
+  held.Took(BeatMessage(ESeatMessage::SessionTables, 5));
+  EXPECT_FALSE(held.CanResume());
+  held.Took(BeatMessage(ESeatMessage::View, 30));
+  EXPECT_FALSE(held.WholeViewComing());
+  EXPECT_TRUE(held.CanResume());
+  EXPECT_EQ(held.View(), 30u);
+  EXPECT_EQ(held.Tables(), 5u);
+}
+
+namespace
+{
+  /** A second host's end of a player's link: what it is asked, and what it answers with. */
+  class CWatchedHost final : public scfa::remote::net::CServerLinks::IEvents
+  {
+  public:
+    void OnJoined(
+      std::int32_t,
+      const scfa::remote::net::SEndpoint&,
+      bool
+    ) override
+    {
+      ++joined;
+    }
+    void OnMessage(
+      std::int32_t,
+      const std::vector<std::uint8_t>& message
+    ) override
+    {
+      using scfa::remote::net::ESeatMessage;
+      if (!message.empty() && message[0] == static_cast<std::uint8_t>(ESeatMessage::WatchViews)) {
+        ++asked;
+        answerOwed = true;
+      }
+      leaving += !message.empty() && message[0] == static_cast<std::uint8_t>(ESeatMessage::Leaving) ? 1 : 0;
+    }
+    void OnLost(
+      std::int32_t
+    ) override
+    {}
+
+    int joined = 0;
+    int asked = 0;
+    int leaving = 0;
+    bool answerOwed = false;
+  };
+} // namespace
+
+TEST(
+  Host_Checks,
+  ASecondLinkAsksForTheChecksAndTakesThemAlone
+)
+{
+  using scfa::remote::client::COtherHostWatch;
+  using scfa::remote::net::ESeatMessage;
+  constexpr std::int32_t kUid = 5;
+  const scfa::remote::net::Token token = scfa::remote::net::MakeToken("five");
+  scfa::remote::net::CServerLinks server;
+  ASSERT_TRUE(server.Open(scfa::remote::net::SEndpoint{0x7F000001u, 0u}).has_value());
+  server.AddPlayer(kUid, token);
+  CWatchedHost events;
+  COtherHostWatch watch(kUid, token, server.Local(), {});
+  ASSERT_TRUE(watch.Open({}).has_value());
+
+  std::vector<scfa::remote::SViewCheck> got;
+  int watching = 0;
+  std::uint64_t nowUs = 1000u;
+  for (int pass = 0; pass < 2500 && got.size() < 2u; ++pass, nowUs += 2000u) {
+    server.Pump(nowUs, events);
+    if (std::exchange(events.answerOwed, false)) {
+      // A check, a message of another kind, a check cut short, and another check.
+      std::vector<std::uint8_t> cut = scfa::remote::EncodeViewCheck({9u, {1u, 1u}});
+      cut.pop_back();
+      const std::vector<std::vector<std::uint8_t>> messages{
+        scfa::remote::EncodeViewCheck({8u, {11u, 12u}}),
+        BeatMessage(ESeatMessage::LuaSync, 9),
+        cut,
+        scfa::remote::EncodeViewCheck({16u, {21u, 22u}}),
+      };
+      for (const std::vector<std::uint8_t>& message : messages) {
+        EXPECT_TRUE(server.SendReliable(kUid, message.data(), message.size()));
+      }
+    }
+    watching += watch.Pump(nowUs) == COtherHostWatch::ENews::Watching ? 1 : 0;
+    while (const std::optional<scfa::remote::SViewCheck> check = watch.TakeCheck()) {
+      got.push_back(*check);
+    }
+    server.Wait(1);
+  }
+  ASSERT_EQ(got.size(), 2u);
+  EXPECT_EQ(got[0].beat, 8u);
+  EXPECT_EQ(got[0].held, (scfa::remote::SFrameHashes{11u, 12u}));
+  EXPECT_EQ(got[1].beat, 16u);
+  EXPECT_EQ(got[1].held, (scfa::remote::SFrameHashes{21u, 22u}));
+  EXPECT_EQ(watching, 1);
+  EXPECT_EQ(events.joined, 1);
+  EXPECT_EQ(events.asked, 1);
+  EXPECT_EQ(events.leaving, 0); // the seat there stays the player's
+}
+
+TEST(
+  Host_Checks,
+  ChecksOfALongFrameAllStay
+)
+{
+  // The game reads its links while one frame takes 40 s: the checks of that time wait for the frame's end.
+  using scfa::remote::client::COtherHostWatch;
+  constexpr std::int32_t kUid = 5;
+  constexpr std::uint64_t kChecks = 200;
+  const scfa::remote::net::Token token = scfa::remote::net::MakeToken("five");
+  scfa::remote::net::CServerLinks server;
+  ASSERT_TRUE(server.Open(scfa::remote::net::SEndpoint{0x7F000001u, 0u}).has_value());
+  server.AddPlayer(kUid, token);
+  CWatchedHost events;
+  COtherHostWatch watch(kUid, token, server.Local(), {});
+  ASSERT_TRUE(watch.Open({}).has_value());
+
+  std::uint64_t nowUs = 1000u;
+  int passesLeft = 2500;
+  for (; passesLeft > 0; --passesLeft, nowUs += 2000u) {
+    server.Pump(nowUs, events);
+    if (std::exchange(events.answerOwed, false)) {
+      for (std::uint64_t check = 1; check <= kChecks; ++check) {
+        const std::vector<std::uint8_t> message = scfa::remote::EncodeViewCheck({2u * check, {check, check}});
+        EXPECT_TRUE(server.SendReliable(kUid, message.data(), message.size()));
+      }
+      passesLeft = 500; // time for all of them to arrive, none taken
+    }
+    (void)watch.Pump(nowUs);
+    server.Wait(1);
+  }
+  std::uint64_t taken = 0;
+  while (const std::optional<scfa::remote::SViewCheck> check = watch.TakeCheck()) {
+    ++taken;
+    EXPECT_EQ(check->beat, 2u * taken);
+  }
+  EXPECT_EQ(taken, kChecks);
+}
+
+TEST(
+  Host_Checks,
+  ASecondHostThatSendsViewsIsLeftAlone
+)
+{
+  using scfa::remote::client::COtherHostWatch;
+  constexpr std::int32_t kUid = 5;
+  const scfa::remote::net::Token token = scfa::remote::net::MakeToken("five");
+  scfa::remote::net::CServerLinks server;
+  ASSERT_TRUE(server.Open(scfa::remote::net::SEndpoint{0x7F000001u, 0u}).has_value());
+  server.AddPlayer(kUid, token);
+  CWatchedHost events;
+  COtherHostWatch watch(kUid, token, server.Local(), {});
+  ASSERT_TRUE(watch.Open({}).has_value());
+
+  bool gaveUp = false;
+  std::uint64_t nowUs = 1000u;
+  for (int pass = 0; pass < 5000 && !gaveUp; ++pass, nowUs += 2000u) {
+    server.Pump(nowUs, events);
+    if (std::exchange(events.answerOwed, false)) {
+      const std::vector<std::uint8_t> view = BeatMessage(scfa::remote::net::ESeatMessage::View, 8);
+      EXPECT_TRUE(server.SendReliable(kUid, view.data(), view.size()));
+    }
+    gaveUp = watch.Pump(nowUs) == COtherHostWatch::ENews::GaveUp;
+    server.Wait(1);
+  }
+  EXPECT_TRUE(gaveUp);
+  EXPECT_EQ(events.asked, COtherHostWatch::kMostViewSessions);
+  EXPECT_FALSE(watch.TakeCheck().has_value());
+  EXPECT_EQ(watch.Pump(nowUs), COtherHostWatch::ENews::None); // no more of it
+}
+
+TEST(
+  ServerGameEnd,
+  IsToldOnceAndOnlyWhenTheServerIsGoneForGood
+)
+{
+  using scfa::remote::EServerGameEnd;
+  constexpr std::uint64_t kSecond = 1'000'000;
+  scfa::remote::CServerGameEndRule rule;
+  // A minute of silence while the link is still being won back says nothing yet.
+  for (std::uint64_t quiet = 0; quiet <= 60 * kSecond; quiet += kSecond) {
+    EXPECT_FALSE(rule.Due(EServerGameEnd::None, quiet, false, false)) << quiet;
+  }
+  // Then the link is given up: told on that frame, and on none of the hundreds after it.
+  int told = 0;
+  for (int frame = 0; frame < 600; ++frame) {
+    told += rule.Due(EServerGameEnd::Lost, 61 * kSecond + frame * 16'000u, false, false) ? 1 : 0;
+  }
+  EXPECT_EQ(told, 1);
+  // The game was started again by its server meanwhile, or the link's state changed: still nothing new to read.
+  EXPECT_FALSE(rule.Due(EServerGameEnd::Closed, 90 * kSecond, false, false));
+}
+
+TEST(
+  ServerGameEnd,
+  OnlyAFaultLeavesTheMatchOpen
+)
+{
+  using scfa::remote::ClosedForGood;
+  using scfa::remote::ClosingWords;
+  EXPECT_EQ(ClosingWords(true, "", ""), "the game is done");
+  EXPECT_TRUE(ClosedForGood(ClosingWords(true, "", "")));
+  EXPECT_TRUE(ClosedForGood(ClosingWords(false, "", "")));
+  EXPECT_EQ(ClosingWords(false, "", "the organiser: rain"), "stopped by the organiser: rain");
+  EXPECT_TRUE(ClosedForGood(ClosingWords(false, "", "the organiser: rain")));
+  EXPECT_TRUE(ClosedForGood(ClosingWords(false, "", "signal 15")));
+  // A server that fails may be started again and go on with the game, so the match stays on file.
+  EXPECT_EQ(ClosingWords(false, "the sim driver failed", ""), "the sim driver failed");
+  EXPECT_FALSE(ClosedForGood(ClosingWords(false, "the sim driver failed", "")));
+  EXPECT_FALSE(ClosedForGood(""));
+}
+
+TEST(
+  ServerGameEnd,
+  TheLastViewsOfAClosedGameComeFirst
+)
+{
+  using scfa::remote::EServerGameEnd;
+  constexpr std::uint64_t kSecond = 1'000'000;
+  scfa::remote::CServerGameEndRule rule;
+  // The server says that it closes while it still sends the game's last views, with the result in them.
+  EXPECT_FALSE(rule.Due(EServerGameEnd::Closed, 0, true, false));
+  EXPECT_FALSE(rule.Due(EServerGameEnd::Closed, 2 * kSecond, false, false));
+  EXPECT_FALSE(rule.Due(EServerGameEnd::Closed, 5 * kSecond, true, false));
+  EXPECT_TRUE(rule.Due(EServerGameEnd::Closed, 6 * kSecond, false, false));
+
+  // Views that nothing shows any more don't keep the player from reading it.
+  scfa::remote::CServerGameEndRule stuck;
+  EXPECT_FALSE(stuck.Due(EServerGameEnd::Closed, 9 * kSecond, true, false));
+  EXPECT_TRUE(stuck.Due(EServerGameEnd::Closed, 10 * kSecond, true, false));
+
+  // A player who ended their game (the score screen, the menu's exit) isn't told.
+  scfa::remote::CServerGameEndRule leaver;
+  EXPECT_FALSE(leaver.Due(EServerGameEnd::Closed, 20 * kSecond, false, true));
+  EXPECT_FALSE(leaver.Due(EServerGameEnd::Lost, 90 * kSecond, false, true));
 }

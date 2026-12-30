@@ -302,10 +302,6 @@ namespace fa
     }
 
     // ---- Modifiers (minimal set) ----
-    /**
-     * Element dtors still run here for non-trivial T so this stays real `clear()` semantics; only the offset reset was
-     * missing before this citation.
-     */
     void clear()
     {
       // VC8's `clear` is `_Tidy`: `pop_back` until empty (last element first),
@@ -319,8 +315,8 @@ namespace fa
     }
 
     /**
-     * when the write slot's map index wraps onto a full map (`_Growmap`), lazily allocates the target node if unset,
-     * then constructs the value at the computed slot and bumps `_Mysize`.
+     * Grows the map when the write slot wraps onto a full one (`_Growmap`), allocates the slot's block when there is
+     * none yet, then builds the value in it.
      */
     void push_back(
       const T& v
@@ -405,10 +401,7 @@ namespace fa
       return allocator_type();
     }
 
-    /**
-     * drains every live element in logical order (the loop inlines `SNetCommand::~SNetCommand()` field-by-field:
-     * releases `mArgs`' heap buffer when non-null, resets its three pointer lanes, frees `mName`'s heap buffer when.
-     */
+    /** Destroys every element, then frees the blocks and the map. */
     void clear_and_release()
     {
       clear();

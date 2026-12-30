@@ -13,6 +13,7 @@
 
 #include <cstdint>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "GalTestSupport.h"
@@ -611,6 +612,35 @@ TEST(
   gTextureAnisotropy = saved;
 }
 
+// ren_TaaSharp: while the world is drawn smaller than it is shown, the same textures are read finer, and no others.
+TEST(
+  GalTextureFiltering,
+  ASmallerWorldReadsItsTiledTexturesFiner
+)
+{
+  EXPECT_EQ(TextureDetailOf(1.0f), 0);
+  EXPECT_EQ(TextureDetailOf(0.99f), 0);
+  EXPECT_EQ(TextureDetailOf(0.75f), 2);
+  EXPECT_EQ(TextureDetailOf(0.5f), 3);
+  EXPECT_EQ(TextureDetailOf(0.0f), kTextureDetails - 1);
+
+  const int anisotropy = std::exchange(gTextureAnisotropy, 8);
+  SamplerDesc tiled{};
+  tiled.filter = 0x15U;
+  tiled.addressU = 1U;
+  tiled.addressV = 1U;
+  tiled.mipLodBias = 0.25f;
+  SamplerDesc clamped = tiled;
+  clamped.addressV = 3U;
+  gTextureDetail = 3;
+  EXPECT_EQ(WithTextureFiltering(tiled).mipLodBias, 0.25f - 1.5f);
+  EXPECT_EQ(WithTextureFiltering(tiled).filter, 0x55U) << "the anisotropy stays";
+  EXPECT_EQ(WithTextureFiltering(clamped).mipLodBias, 0.25f);
+  gTextureDetail = 0;
+  EXPECT_EQ(WithTextureFiltering(tiled).mipLodBias, 0.25f);
+  gTextureAnisotropy = anisotropy;
+}
+
 // The same rule on the numbers a Direct3D 11 sampler state carries (Effects 11 samplers take it, EffectSamplersD3D11).
 TEST(
   GalTextureFiltering,
@@ -733,6 +763,26 @@ technique10 T { pass P0 { PixelShader = compile ps_4_0 PS(); } }
   EXPECT_TRUE(Contains(hlsl, "float scfa_local_Total = Total;"));
   EXPECT_TRUE(Contains(hlsl, "float4 scfa_local_Palette[2] = Palette;"));
   EXPECT_EQ(Count(hlsl, "scfa_local_ReadOnly"), 0U);
+}
+
+TEST(
+  GalModernHlsl,
+  ATextureArrayIsAListBehindTheOtherViews
+)
+{
+  Generated generated = Generate(R"fx(
+texture One;
+texture Many[48];
+sampler2D S = sampler_state { Texture = <One>; };
+float4 PS( float2 uv : TEXCOORD0 ) : COLOR0
+{
+    return tex2D(S, uv) + Many[NonUniformResourceIndex((uint)uv.x)].Sample(scfa_smp_S, uv);
+}
+technique10 T { pass P0 { PixelShader = compile ps_4_0 PS(); } }
+)fx");
+  EXPECT_EQ(generated.modern.textureList, kTextureListSize);
+  EXPECT_TRUE(Contains(generated.modern.hlsl, "Texture2D Many[48] : register(t16);"));
+  EXPECT_EQ(generated.modern.textures.size(), 1U) << "the list has no parameter to set";
 }
 
 TEST(

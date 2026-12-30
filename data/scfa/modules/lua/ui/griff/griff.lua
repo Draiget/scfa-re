@@ -849,7 +849,6 @@ function Start(parent)
     -- Whether the plans the tick with Plus queues get built (PlansCanFollow), asked every QUEUES_EVERY seconds while
     -- the draft is open (each GetCommandQueue makes a table of the unit's orders).
     local queuing, queues, queuesAge = true, false, QUEUES_EVERY
-    local colour = false
     local mode = import('/scfa/modules/lua/ui/griff/griffmode.lua')
     local wheel, wheelFailed
     local function WheelFrame(hidden, delta, selected)
@@ -879,7 +878,7 @@ function Start(parent)
             end
         end
         if showing then
-            local ok, problem = pcall(Hud.Frame, openedSaid, delta, anchors, hidden, colour, queues, openedWindows)
+            local ok, problem = pcall(Hud.Frame, openedSaid, delta, anchors, hidden, queues, openedWindows)
             if not ok then
                 WARN('Griff: hud: ' .. tostring(problem))
                 showing = false
@@ -898,9 +897,7 @@ function Start(parent)
         end
         if grouping then
             local ok, problem = pcall(Groups.Frame, hidden)
-            if ok then
-                colour = problem
-            else
+            if not ok then
                 WARN('Griff: groups: ' .. tostring(problem))
                 -- No icon is left for a tap.
                 pcall(Griff_Groups)

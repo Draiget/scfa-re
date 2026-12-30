@@ -66,27 +66,27 @@ namespace moho
   };
 
   /**
-   * Added in our engine implementation: `OpenLinkStreamURI` (ReplaySessionSetup.cpp) for the
-   * client's session startup, which writes the replay it records through the same function.
-   */
-  /**
    * Added in our engine implementation: the header of a replay, for what records one (`VCR_CreateReplay`, the
    * dedicated server).
    */
   void VCR_WriteReplayHeader(scfa::Stream& stream, const SWldSessionInfo& sessionInfo);
 
+  /**
+   * Added in our engine implementation: `OpenLinkStreamURI` (ReplaySessionSetup.cpp) for the
+   * client's session startup, which writes the replay it records through the same function.
+   */
   [[nodiscard]] std::unique_ptr<scfa::Stream> VCR_OpenLinkStreamURI(scfa::StrArg uri, ELinkStreamMode mode);
 
-  /**
-   * Opens the replay sink for one session, writes the replay header, and hands the stream back for `SIM_CreateDriver`
-   * to record into.
-   */
   /**
    * Added in our engine implementation: where a session's replay goes: `/savereplay`'s target, or `name` in the
    * profile's replay folder, which is made when missing (throws when it can't be).
    */
   [[nodiscard]] fa::string VCR_ReplayTarget(scfa::StrArg name);
 
+  /**
+   * Opens the replay sink for one session, writes the replay header, and hands the stream back for `SIM_CreateDriver`
+   * to record into.
+   */
   [[nodiscard]] fa::auto_ptr<scfa::Stream> VCR_CreateReplay(const SWldSessionInfo* sessionInfo, scfa::StrArg name);
 
   /**
@@ -304,4 +304,10 @@ namespace moho
    * with (map, focus army, army names, scenario info text, launch info), as `InternalSaveGame` builds it.
    */
   [[nodiscard]] SSavedGameHeader SESSION_BuildSavedGameHeader(CWldSession* session);
+
+  /**
+   * Added in our engine implementation (issue #275): the lobby's `ScfaRejoinWait`, how many seconds the match waits for
+   * one player, all absences together. 300 in a lobby without it; 0: the disconnection delay decides. Main thread.
+   */
+  [[nodiscard]] int SESSION_RejoinWaitSeconds(const CWldSession& session);
 } // namespace moho

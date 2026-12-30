@@ -803,6 +803,9 @@ int math_asin(
 constexpr float kLuaRandomScale = 3.0518509447574615e-05f;
 
 /**
+ * Lua's three-form `math.random`: no argument yields the raw [0,1) sample, one argument `u` yields an integer in [1,u],
+ * and two arguments `l,u` yield an integer in [l,u].
+ *
  * GUARDED(sim-parity): the simulation draws from its own random numbers.
  * - **Place:** https://github.com/Draiget/scfa-re/blob/master/docs/platforms/math/math-library.md#random-numbers
  * - **Differs:** each system's rand has its own sequence, so this function has that of Windows. It starts anew on each
@@ -812,10 +815,6 @@ constexpr float kLuaRandomScale = 3.0518509447574615e-05f;
  *   engine CRandomStream.
  * - **Never:** std::rand, std::random_device; math.random in a state of the simulation that did not load that file.
  * - **Test:** LuaMathLib.RandomHasTheSequenceOfWindows
- */
-/**
- * Lua's three-form `math.random`: no argument yields the raw [0,1) sample, one argument `u` yields an integer in [1,u],
- * and two arguments `l,u` yield an integer in [l,u].
  */
 int math_random(
   lua_State* const state

@@ -12,6 +12,7 @@
 #include <cstring>
 #include <iterator>
 #include <map>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <tuple>
@@ -26,6 +27,7 @@
 #include "moho/console/CVarAccess.h"
 #include "moho/math/VMatrix4.h"
 #include "moho/misc/FileWaitHandleSet.h"
+#include "moho/particles/PackedParticles.h"
 #include "moho/particles/SParticleBuffer.h"
 #include "moho/render/BoundDepthSupport.h"
 #include "moho/render/DynamicLightsShader.h"
@@ -427,7 +429,8 @@ namespace moho
 
   void DynamicLights::AddParticles(
     const SParticleBuffer& batch,
-    const int tick
+    const int tick,
+    const PackedParticles* const packed
   )
   {
     // The dynamic lights of the irradiance field (docs/graphics/DYNAMIC_LIGHTS.md) light the world from the same
@@ -446,19 +449,33 @@ namespace moho
     mRampReadsLeft = kRampReadsPerBeat;
     const std::size_t first = mLights.size();
     const float now = static_cast<float>(tick);
-    for (const SWorldParticle& particle : batch.mParticles) {
+    // Of a group's particles, which share ramp, tag and blend mode: its ramp's colour, or null for no light.
+    std::vector<std::optional<const RampColor*>> ramps(packed != nullptr ? packed->groups.size() : 0U);
+    for (std::size_t index = 0; index < batch.mParticles.size(); ++index) {
+      std::optional<const RampColor*>* const known = packed != nullptr ? &ramps[packed->groupOf[index]] : nullptr;
+      if (known != nullptr && *known == nullptr) {
+        continue;
+      }
+      const SWorldParticle& particle = batch.mParticles[index];
       const bool light = std::string_view(particle.mTypeTag.c_str()) == "TLight";
       const bool glows = particle.mBlendMode == SWorldParticle::BlendMode::Mode2 ||
         particle.mBlendMode == SWorldParticle::BlendMode::Mode3;
       if (!light && !glows) {
+        if (known != nullptr) {
+          *known = nullptr;
+        }
         continue;
       }
       const float position[3] = {particle.mPos.x, particle.mPos.y, particle.mPos.z};
       const float velocity[3] = {particle.mDir.x, particle.mDir.y, particle.mDir.z};
       const float size = 0.5f * (particle.mBeginSize + particle.mEndSize);
       // The particle's own colour: its ramp texture's (UEF build effects blue, Cybran red, fire orange).
-      const RampColor* const ramp =
-        ColorOfRamp(particle.mRampTexture.tex != nullptr ? particle.mRampTexture.tex->mTexturePath.c_str() : nullptr);
+      const RampColor* const ramp = known != nullptr && known->has_value()
+        ? **known
+        : ColorOfRamp(particle.mRampTexture.tex != nullptr ? particle.mRampTexture.tex->mTexturePath.c_str() : nullptr);
+      if (known != nullptr) {
+        *known = ramp;
+      }
       if (ramp == nullptr) {
         continue;
       }
@@ -800,7 +817,8 @@ namespace moho
     // into its layer when a copy of the frame is there to put them over.
     if (LightLayer& layer = LightLayer::Get(); layer.HoldsAmbient()) {
       const bool inLayer = frameCopy != nullptr && RenderInLayer(camera, x, y, width, height);
-      layer.Draw(camera, x, y, width, height, inLayer ? frameCopy : nullptr);
+      const bool lampsFollow = !inLayer && InView(camera, width, height);
+      layer.Draw(camera, x, y, width, height, inLayer ? frameCopy : nullptr, lampsFollow);
       if (inLayer) {
         return;
       }

@@ -482,8 +482,10 @@ namespace scfa::gal
     [[nodiscard]] ProgramState& StateFor(effects::EffectProgram& program);
     [[nodiscard]] VkDescriptorSet AllocateSet(VkDescriptorSetLayout layout);
     [[nodiscard]] VkDeviceSize ConstantAlignment() const noexcept;
-    /** A set 1 ($Globals) descriptor set reading `bytes` of `upload`. */
-    /** A set for $Globals in `upload`; with dynamic constants `offset` is the bind offset, otherwise 0. */
+    /**
+     * A set for set 1 ($Globals) that reads `bytes` of `upload`; with dynamic constants `offset` is the bind offset,
+     * otherwise 0.
+     */
     [[nodiscard]] VkDescriptorSet
     ConstantSet(const vulkan::UploadAllocation& upload, VkDeviceSize bytes, std::uint32_t& offset);
     /** Binds set 1 (the pass's $Globals) with the layout and offset of the frame's constant mode. */

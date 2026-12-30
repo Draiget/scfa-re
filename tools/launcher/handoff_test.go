@@ -262,9 +262,12 @@ func handoffRun(t *testing.T, mode Mode) {
 		t.Fatalf("snapshot %+v", snap)
 	}
 
-	// No rejoin for them, and nobody else hosts.
-	if err := l.Rejoin(2, 1, 0, true, false, []RejoinPeer{{UID: 1}}); !errors.Is(err, seat.ErrHandoffRejoin) {
-		t.Fatalf("rejoin: %v", err)
+	// They come back by themselves only, and nobody else hosts.
+	if err := l.Rejoin(2, 1, 1, true, false, []RejoinPeer{{UID: 1}}); !errors.Is(err, seat.ErrHandoffRejoin) {
+		t.Fatalf("rejoin with another player's key: %v", err)
+	}
+	if err := l.Rejoin(2, 1, 0, true, true, []RejoinPeer{{UID: 1}}); !errors.Is(err, seat.ErrHandoffRejoin) {
+		t.Fatalf("rejoin from another machine: %v", err)
 	}
 	if err := l.HostGame(ctx, 2); err == nil || !strings.Contains(err.Error(), "can't host") {
 		t.Fatalf("a second host: %v", err)
