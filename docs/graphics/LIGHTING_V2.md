@@ -116,6 +116,14 @@ Consumers, all best effort and falling back to the unpatched text:
 
 **What does not change is not worked out again.** The march gives the same result until the sun, the ground or the water's level changes. It is kept beside the lights' visibility and moves with the window, so a moving camera marches only the cells that are new in it. A sun that moves a little (the time of day) and ground that a building flattened are followed an eighth of the tiles a frame. With no light in this frame or the last, the same window and the same sun, the whole pass is left out and the atlas stays as it is.
 
+**Only the tiles that need it are worked out** (`ren_LightFieldLean`, default 4, since 2026-12-30). A plan made on the CPU (`LightFieldPlan.h`) lists the tiles of 8 x 8 cells a frame runs, one thread group each, and the copy draws the same tiles instead of the whole atlas:
+
+- A tile that no light reaches holds the heights, the sun and zeroes. It is written once and again when the ground, the sun or its place in the atlas changes. The zeroes of the three upper layers stay right even when the window moves.
+- The lights and casters near each block of 4 x 4 tiles are listed, and a light is left out of the layers that lie farther above or below it than it reaches (the lowest and highest ground of the block, `HeightBounds`).
+- The shaders read the field at the points of the view. So a tile whose column the view does not show is left out, and those up to 24 units round the view run every other frame, on the turn on which they test their lights: what comes into view has a shadow that came to rest. A tile keeps its place in the visibility memory while the window moves, so nothing is copied for the ones left out. While a small second view without a field of its own is drawn, every tile of the window runs again.
+
+`FieldTilesCS` shares the text for the lights and the shadows with `FieldCS` (`LightFieldShader.h`), which `ren_LightFieldLean 0` still runs unchanged.
+
 Switch: `ren_DynLightsSunShadows` (default 1; 0 off; 2 a checker and 3 "no sun anywhere", both debug views to see that the term reaches the shaders). The field also runs when no light is on, for the sun shadow alone, while Dynamic Lights is not Off (the effect patches belong to that option).
 
 **The terrain does not take it by default (`ren_DynLightsTerrainSunShadow`, default 0, live).** On a hilly map with the shadow filter and ambient occlusion at their top levels, the march was the one feature that put blocky, hard-edged, axis-aligned dark patches on hill faces. Its cells are 0.5 to 16 units, the zoom, and its height samples are the engine's 1/128 raw lattice, so a face shows the cell grid. The shadow map, its filter, contact shadows and the occlusion kernel do not.

@@ -385,12 +385,13 @@ namespace moho::lights
       if (field.valid) {
         const float cell = 1.0f / std::max(field.params[2], 1.0e-6f);
         scfa::Logf(
-          "DynLights: field window from (%.0f, %.0f), %.0f cells of %.2f units (%.0f across)",
+          "DynLights: field window from (%.0f, %.0f), %.0f cells of %.2f units (%.0f across), %u tiles worked out",
           field.params[0],
           field.params[1],
           field.params[3],
           cell,
-          field.params[3] * cell
+          field.params[3] * cell,
+          GetFieldStats().tiles
         );
       }
     }
@@ -488,6 +489,8 @@ namespace moho::lights
       (void)UpdateField(camera, gFrameImage, terrain);
       BindField(CurrentField());
       gFieldBound = CurrentField().valid;
+    } else {
+      NoteOtherView();
     }
     EnsureGrid();
 

@@ -49,6 +49,9 @@ namespace moho::lights
   // hill faces); 1: it does. The sun shadow on meshes and water is not affected.
   extern int ren_DynLightsTerrainSunShadow;
 
+  // Which parts of the field a frame works out (LightFieldPlan.h); 0: all of it.
+  extern int ren_LightFieldLean;
+
   // Elevation of the terrain at x, z; `context` is whatever the caller needs (the height field).
   using ElevationFunction = float (*)(const void* context, float x, float z);
   // One raw height sample (the engine's uint16, 1 / 128 world unit), clamped to the map.
@@ -96,6 +99,10 @@ namespace moho::lights
   // into the atlas.
   bool UpdateField(const GeomCamera3& camera, const LightGridImage& image, const FieldTerrain& terrain);
 
+  // A view without a field of its own is drawn and may read any part of this one: for some frames the field is worked
+  // out outside its own view as well (ren_LightFieldLean 4).
+  void NoteOtherView();
+
   const FieldFrame& CurrentField();
 
   // True while the field of this frame carries the sun's shadow of the terrain (the terrain and mesh shaders then
@@ -115,6 +122,7 @@ namespace moho::lights
     float cellSize = 0.0f;
     std::uint32_t cells = 0;
     std::uint32_t lights = 0;
+    std::uint32_t tiles = 0; // groups of 8 x 8 cells the last frame worked out
   };
   const FieldStats& GetFieldStats();
 } // namespace moho::lights

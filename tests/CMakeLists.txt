@@ -300,8 +300,11 @@ set_tests_properties(ray_points PROPERTIES LABELS "Render")
 # (src/moho/render/LightLayerPlan.h, LightLayerShader.h), and the points read once for four pixels against every pixel
 # reading them (ren_LightLayerQuads, QuadShare.h), and one draw with the clouds' shadows in it against two (ren_LightFuse).
 # LightFieldHistoryTests.cpp: how the light field averages what its random shadow rays find (LightFieldHistory.h).
+# LightFieldPlanTests.cpp, LightFieldLeanTests.cpp: which of its tiles a frame works out (ren_LightFieldLean), and that
+# they hold what the whole field would.
 add_executable(scfa_light_layer_tests EXCLUDE_FROM_ALL render/LightLayerPlanTests.cpp render/LightLayerTests.cpp
-               render/LightFieldHistoryTests.cpp)
+               render/LightFieldHistoryTests.cpp render/LightFieldPlanTests.cpp render/LightFieldLeanTests.cpp
+               ${CMAKE_SOURCE_DIR}/src/moho/render/lights/LightFieldPlan.cpp)
 target_include_directories(scfa_light_layer_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
 target_compile_features(scfa_light_layer_tests PRIVATE cxx_std_20)
 target_link_libraries(scfa_light_layer_tests PRIVATE gtest_main d3d11 d3dcompiler)

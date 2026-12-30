@@ -1197,8 +1197,10 @@ add_test(NAME shadow_filter_patch COMMAND scfa_shadow_tests)
 add_test(NAME dynamic_lights_stock COMMAND scfa_light_tests --stock)
 add_test(NAME shadow_filter_stock COMMAND scfa_shadow_tests --stock)
 set_tests_properties(dynamic_lights_stock shadow_filter_stock PROPERTIES SKIP_RETURN_CODE 77)
-# Which call of a view draws the light layer (ren_LightLayer); its shaders run on Windows.
-_scfa_linux_portable_test(scfa_light_layer_tests light_layer tests/render/LightLayerPlanTests.cpp)
+# Which call of a view draws the light layer (ren_LightLayer), and which tiles of the light field a frame works out
+# (ren_LightFieldLean); their shaders run on Windows.
+_scfa_linux_portable_test(scfa_light_layer_tests light_layer tests/render/LightLayerPlanTests.cpp
+  tests/render/LightFieldPlanTests.cpp src/moho/render/lights/LightFieldPlan.cpp)
 # Which rows of a view the computed sky shows in (ren_SkySimRows) and the rectangles that hold the interface drawn in the
 # world (ren_HdrUiRect) and under it (ren_HdrBeginRect); the passes' shaders run on Windows.
 _scfa_linux_portable_test(scfa_frame_chain_tests frame_chain tests/render/SkyRowsTests.cpp

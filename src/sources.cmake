@@ -302,6 +302,7 @@ set(SCFA_ENGINE_SOURCES
   moho/particles/CWorldParticles.cpp
   moho/render/lights/LightCollector.cpp
   moho/render/lights/LightField.cpp
+  moho/render/lights/LightFieldPlan.cpp
   moho/render/lights/LightGrid.cpp
   moho/render/lights/LightEffectPatch.cpp
   moho/render/lights/LightBinding.cpp
