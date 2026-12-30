@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2026-12-30 · up to [`6d1ba88`](https://github.com/Draiget/scfa-re/commit/6d1ba885b159de97b67fe653171db513c8ce4bdb) · changes since [2026.12.006](2026.12.006.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.006...master)
+On master, in no release yet. Last change 2026-12-30 · up to [`a02e6d9`](https://github.com/Draiget/scfa-re/commit/a02e6d9eb1092895f91711eab51796026296072c) · changes since [2026.12.006](2026.12.006.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.006...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 46 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 1 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 44 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 78
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 46 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 1 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 44 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 79
 
 ## Speed
 
@@ -163,6 +163,7 @@ On master, in no release yet. Last change 2026-12-30 · up to [`6d1ba88`](https:
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> When the server of your match goes away for good, the game says so and lets you leave, instead of standing still. <a href="https://github.com/Draiget/scfa-re/commit/dbb6d0228" title="Commit dbb6d02"><img src="badges/commit.svg" alt="commit dbb6d02" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> The time a match waits for a lost player no longer starts over after another player crashed. <a href="https://github.com/Draiget/scfa-re/commit/246a5cac1" title="Commit 246a5ca"><img src="badges/commit.svg" alt="commit 246a5ca" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> A player whose game crashes while somebody else is still loading back into the match can return too. <a href="https://github.com/Draiget/scfa-re/commit/f32923a7e" title="Commit f32923a"><img src="badges/commit.svg" alt="commit f32923a" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> When the PC that simulates the game for you leaves and another one takes over, your orders no longer show up to a second late for a while. [#721](https://github.com/Draiget/scfa-re/pull/721) <a href="https://github.com/Draiget/scfa-re/commit/a02e6d9eb" title="Commit a02e6d9"><img src="badges/commit.svg" alt="commit a02e6d9" height="14" align="absmiddle"></a>
 
 ## Crash and desync reports
 

@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-30",
   "previous": "2026.12.006",
-  "commit": "6d1ba885b159de97b67fe653171db513c8ce4bdb",
+  "commit": "a02e6d9eb1092895f91711eab51796026296072c",
   "areas": [
     {
       "name": "Speed",
@@ -1150,6 +1150,16 @@
           "text": "A player whose game crashes while somebody else is still loading back into the match can return too.",
           "commits": [
             "f32923a7e"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "When the PC that simulates the game for you leaves and another one takes over, your orders no longer show up to a second late for a while.",
+          "commits": [
+            "a02e6d9eb"
+          ],
+          "pulls": [
+            721
           ]
         }
       ]
