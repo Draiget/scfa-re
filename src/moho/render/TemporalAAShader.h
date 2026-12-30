@@ -27,6 +27,9 @@
 // `ren_TaaTiles` (after a `#define TAA_TILES 1` line): a group of 8x8 pixels first reads the 10x10 pixels of the frame
 // and the depth its neighbourhoods cover into group memory, about 1.6 a pixel where every pixel reading its own nine
 // is 9. Only where the world is drawn at the view's size, so a pixel's sample is its own.
+//
+// With `ren_RenderScale` above 1 (after a `#define TAA_DEPTH_APART 1` line) the frame is the larger world shrunk to the
+// view, while the depth is still the larger one's: a pixel takes the depth at its middle.
 
 namespace moho
 {
@@ -42,6 +45,7 @@ cbuffer TaaConstants : register(b0)
     float4 Jitter;    // this frame's offset in drawn pixels (x right, y down), 1 to drop history at another distance, unused
     float4 ViewW;     // this frame's view-projection w column (unshifted): a world point's distance along the view
     float4 Eye;       // this frame's camera position, unused
+    float4 DepthRect; // TAA_DEPTH_APART: origin and size of the view in the depth, which has another size
 };
 
 #ifdef TAA_PACKED
@@ -77,6 +81,16 @@ Texture2D<float4> Frame : register(t4);
 #endif
 Texture2D<float> SceneDepth : register(t6);
 
+// Where the depth of a drawn pixel lies.
+int3 DepthAt(int2 cell)
+{
+#ifdef TAA_DEPTH_APART
+    return int3(int2(DepthRect.xy + (float2(cell) + 0.5) * (DepthRect.zw / LowRect.zw)), 0);
+#else
+    return int3(int2(LowRect.xy) + cell, 0);
+#endif
+}
+
 float3 ToYCoCg(float3 c)
 {
     return float3(dot(c, float3(0.25, 0.5, 0.25)), dot(c, float3(0.5, 0.0, -0.5)), dot(c, float3(-0.25, 0.5, -0.25)));
@@ -110,7 +124,7 @@ float4 ReadSample(int2 cell, out float before)
     const int2 origin = int2(LowRect.xy);
     const float4 sampled = Frame.Load(int3(origin + cell, 0));
     const float2 at = (float2(cell) + 0.5) / LowRect.zw;
-    const float4 around = mul(float4(at.x * 2.0 - 1.0, 1.0 - at.y * 2.0, saturate(SceneDepth.Load(int3(origin + cell, 0))), 1.0), InverseViewProjection);
+    const float4 around = mul(float4(at.x * 2.0 - 1.0, 1.0 - at.y * 2.0, saturate(SceneDepth.Load(DepthAt(cell))), 1.0), InverseViewProjection);
     before = mul(float4(around.xyz / around.w + Eye.xyz, 1.0), PrevViewProjection).w;
     return float4(ToYCoCg(sampled.rgb), sampled.a);
 }
@@ -190,7 +204,7 @@ void TaaCS(uint3 id : SV_DispatchThreadID, uint3 inGroup : SV_GroupThreadID, uin
     const float3 boxMax = mean + 1.25 * sigma;
 
     float4 result = drawn;
-    const float depth = SceneDepth.Load(int3(lowOrigin + nearest, 0));
+    const float depth = SceneDepth.Load(DepthAt(nearest));
     // This pixel's point in the world, and its distance along this frame's view (kept for the next frame).
     const float2 local = (float2(id.xy) + 0.5) / ViewRect.zw;
     const float4 world = mul(float4(local.x * 2.0 - 1.0, 1.0 - local.y * 2.0, saturate(depth), 1.0), InverseViewProjection);

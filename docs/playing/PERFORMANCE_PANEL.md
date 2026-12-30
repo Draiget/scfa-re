@@ -76,7 +76,7 @@ Each row reads the same way: what the game reaches, and behind the slash what it
 |---|---|---|
 | **Frame time** | the longest frame of each tenth of a second, over the last 10 seconds, the newest at the right; the number is the longest of all | the line across is the frame that the limit asks for; a peak above it is a stutter |
 | **Resolution** | the size of the picture in pixels | |
-| **3D resolution** | the size at which the game's world is drawn, and its share of the picture's width and height | below 100 %: drawn smaller and enlarged, which spares the graphics card |
+| **3D resolution** | the size at which the game's world is drawn, and its share of the picture's width and height | below 100 %: drawn smaller and enlarged, which spares the graphics card; above: drawn larger and shrunk, which costs it time and memory |
 | **Draw calls** | orders to the graphics card for one frame | many of them cost the processor time |
 | **Triangles** | what those orders draw | many of them cost the graphics card time |
 | **Renderer** | the graphics interface in use | |

@@ -106,6 +106,30 @@ namespace
 #endif
   }
 
+  // Each percentage of 3D resolution is stored as itself and sets that share, above 100 % too.
+  TEST(
+    VisualPresetRegistry,
+    ThreeDResolutionGoesFromHalfToTwice
+  )
+  {
+    const moho::render::Feature* const feature = FindFeature("render_scale");
+    ASSERT_NE(feature, nullptr);
+    float lowest = 100.0f;
+    float highest = 0.0f;
+    for (const moho::render::FeatureState& state : feature->states) {
+      const float percent = std::stof(state.key);
+      if (percent <= 0.0f) {
+        continue; // Default and Automatic
+      }
+      EXPECT_NEAR(std::stof(state.value), percent / 100.0f, 0.001f) << state.text;
+      EXPECT_EQ(state.text, state.key + "%");
+      lowest = std::min(lowest, percent);
+      highest = std::max(highest, percent);
+    }
+    EXPECT_EQ(lowest, 50.0f);
+    EXPECT_EQ(highest, 200.0f);
+  }
+
   // Issue #1113: "resolution", "size" and "frame rate" each stand for one thing, and no title says "scale".
   TEST(
     OptionNames,

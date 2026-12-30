@@ -25,6 +25,8 @@ namespace scfa::gal
 
 namespace moho
 {
+  struct ScaledWorldDepth;
+
   extern int ren_Taa;
   extern float ren_RenderScale;
 
@@ -38,9 +40,12 @@ namespace moho
 
     /**
      * This frame's camera for the world passes: `camera` with its projection moved by this frame's offset and, with
-     * ren_RenderScale under 1, a smaller viewport.
+     * ren_RenderScale under 1, a smaller viewport. With `larger`, ren_RenderScale above 1, the world is drawn into
+     * targets of its own (REN_BeginScaledWorld) and brought to the view's size before the resolve, so the offset is one
+     * of the view's own pixels.
      */
-    [[nodiscard]] GeomCamera3* Jitter(const GeomCamera3& camera, bool allowScale, int windowWidth, int windowHeight);
+    [[nodiscard]] GeomCamera3*
+    Jitter(const GeomCamera3& camera, bool allowScale, bool larger, int windowWidth, int windowHeight);
 
     /** The view's full rectangle this frame (origin x, y, width, height), what the post passes and overlays use. */
     [[nodiscard]] const int* FullRect() const noexcept
@@ -78,10 +83,18 @@ namespace moho
     /**
      * Blends the frame (`copy`, the head's colour, also bound as the target) over the view at (`x`, `y`), `width` by
      * `height`, with the history, and writes the result into the bound target, unless `composite` is false and the
-     * caller calls `DrawResult`. Reads the bound depth.
+     * caller calls `DrawResult`. Reads the bound depth, or `worldDepth` where the world was drawn at another size than
+     * `copy` has it.
      */
-    [[nodiscard]] bool
-    Resolve(scfa::gal::RenderTarget& copy, int x, int y, int width, int height, bool composite = true);
+    [[nodiscard]] bool Resolve(
+      scfa::gal::RenderTarget& copy,
+      const ScaledWorldDepth& worldDepth,
+      int x,
+      int y,
+      int width,
+      int height,
+      bool composite = true
+    );
 
     /** Draws what the last `Resolve` made for this view into the bound target: colour and glow. */
     void DrawResult(int x, int y, int width, int height);
@@ -92,10 +105,15 @@ namespace moho
     /** This frame's tiles for ren_ShadingRate, from the distances the last frame showed. */
     void UpdateShadingRate();
 
+    /** The program for a depth of another size than the frame, made when first asked for; false when it can't be. */
+    [[nodiscard]] bool MakeApartCompute();
+
     scfa::gal::Device* mDevice = nullptr;
     bool mSupported = false;
     std::shared_ptr<scfa::gal::GpuProgram> mCompute;
     std::shared_ptr<scfa::gal::GpuProgram> mTilesCompute; // ren_TaaTiles: the same for a world drawn at full size
+    std::shared_ptr<scfa::gal::GpuProgram> mApartCompute; // for a depth of another size, made when first needed
+    bool mApartTried = false;
     std::shared_ptr<scfa::gal::GpuProgram> mComposite;
     // The history holds 16 bits a channel (ren_TaaPack).
     bool mPacked = false;

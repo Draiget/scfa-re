@@ -129,7 +129,9 @@ namespace moho::render
           "last frames; otherwise it is upscaled by a sharp filter. A cheap way to gain frame rate on a weak graphics "
           "card or at 4K. Default takes 75% of each side, but at least 1920x1080, and the whole window where it is "
           "smaller. Automatic takes the size that leaves about 1.5 million pixels, and the whole window where it "
-          "has fewer. Render only, never affects the game. Takes effect at once.";
+          "has fewer. Above 100% the world is drawn larger and shrunk to the window: smoother edges and finer detail, "
+          "but 200% is four times the work for the graphics card. Render only, never affects the game. Takes effect at "
+          "once.";
 #if SCFA_PLATFORM_ANDROID // ren_RenderScaleFps is -1 there
         feature.tip += " Automatic goes lower, down to 50%, while the frame rate limit doesn't hold otherwise.";
 #endif
@@ -139,6 +141,9 @@ namespace moho::render
         feature.states = {
           {"Default", "-1", "-1", &REN_DefaultPictureText},
           {"Automatic", "0", "0"},
+          {"200%", "200", "2"},
+          {"150%", "150", "1.5"},
+          {"125%", "125", "1.25"},
           {"100%", "100", "1"},
           {"85%", "85", "0.85"},
           {"75%", "75", "0.75"},
@@ -163,7 +168,8 @@ namespace moho::render
           "Holds this frame rate by drawing the 3D world at a lower resolution while the graphics card is too slow "
           "for it, and at the 3D resolution chosen above again when it has time to spare. It never goes below "
           "half the window's width and height, and the interface and text stay sharp. Works with Temporal "
-          "anti-aliasing on, or with a 3D resolution below 100%. Render only, never affects the game. Takes effect "
+          "anti-aliasing on, or with a 3D resolution other than 100%. Render only, never affects the game. Takes "
+          "effect "
           "at once.";
         feature.console = "ren_RenderScaleFps";
         feature.numericKeys = true;

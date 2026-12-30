@@ -50,7 +50,7 @@ namespace
   struct Outcome
   {
     float share = 1.0f;
-    float lowest = 1.0f;
+    float lowest = DynamicResolution::kLargestShare;
     float highest = 0.0f;
     int changes = 0;
     int lateFrames = 0; // in the second half
@@ -87,6 +87,26 @@ namespace
     return outcome;
   }
 } // namespace
+
+// 3D resolution above 100 % and a frame rate to hold: the world is drawn larger only as far as the card keeps up.
+TEST(
+  GalDynamicResolution,
+  AboveTheViewsSizeOnlyWhereTheRateHolds
+)
+{
+  DynamicResolution fast;
+  const Outcome held = PlayFrames(fast, Machine{1.0f, 1.0f, 3.0f, 0.0f}, 90.0f, 2000, 2.0f, 2.0f);
+  EXPECT_FLOAT_EQ(held.share, 2.0f);
+  EXPECT_FLOAT_EQ(held.lowest, 2.0f);
+  // 1 ms and 6 ms a view of pixels: 90 frames a second leave 11.1 ms, room for a share of about 1.3.
+  DynamicResolution slower;
+  const Outcome between = PlayFrames(slower, Machine{1.0f, 6.0f, 3.0f, 0.0f}, 90.0f, 2000, 2.0f, 2.0f);
+  EXPECT_GT(between.share, 1.1f);
+  EXPECT_LT(between.share, 1.35f);
+  DynamicResolution slow;
+  const Outcome under = PlayFrames(slow, Machine{1.0f, 20.0f, 3.0f, 0.0f}, 90.0f, 2000, 2.0f, 2.0f);
+  EXPECT_LT(under.share, 0.75f);
+}
 
 TEST(
   GalDynamicResolution,

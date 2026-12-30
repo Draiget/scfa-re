@@ -30,7 +30,7 @@ namespace moho
   {
     TConVar<float> gTConVar_ren_RenderScaleFps(
       "ren_RenderScaleFps",
-      "With ren_Taa, or while ren_RenderScale is below 1: the frame rate the render resolution is chosen to hold. Each "
+      "With ren_Taa, or while ren_RenderScale is not 1: the frame rate the render resolution is chosen to hold. Each "
       "frame the world is drawn at a share of the view between 0.5 and ren_RenderScale, smaller while frames are late "
       "because of the graphics card and back up when it has time to spare; a frame the processor made late changes "
       "nothing. 0: the share is ren_RenderScale. -1: the frame rate limit while ren_RenderScale is 0 (Automatic), "
@@ -80,7 +80,7 @@ namespace moho
     {
       double sum = 0.0;
       std::uint32_t frames = 0U;
-      float lowest = 1.0f;
+      float lowest = scfa::gal::DynamicResolution::kLargestShare;
       float highest = 0.0f;
     };
     Shares gShares;
@@ -89,6 +89,13 @@ namespace moho
   float REN_RenderShareInUse() noexcept
   {
     return gShare;
+  }
+
+  void REN_NoteWholeWorld() noexcept
+  {
+    gController.Reset();
+    gShare = 1.0f;
+    gCeiling = 1.0f;
   }
 
   float REN_DynamicRenderScale(

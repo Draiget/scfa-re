@@ -2,12 +2,14 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "moho/render/RenderScale.h"
 
+#include <algorithm>
 #include <cctype>
 #include <cstdint>
 #include <string>
 
 #include "scfa/core/utils/Logging.h"
 #include "scfa/gal/Device.hpp"
+#include "scfa/gal/DeviceContext.hpp"
 #include "scfa/gal/RenderScalePass.h"
 #include "moho/app/FrameDumpCommands.h"
 #include "moho/console/CConCommand.h"
@@ -74,6 +76,12 @@ namespace moho
       }
       if (value == "100" || value == "0" || value == "off") {
         ren_RenderScale = 1.0f;
+      } else if (value == "200") {
+        ren_RenderScale = 2.0f;
+      } else if (value == "150") {
+        ren_RenderScale = 1.5f;
+      } else if (value == "125") {
+        ren_RenderScale = 1.25f;
       } else if (value == "85") {
         ren_RenderScale = 0.85f;
       } else if (value == "75") {
@@ -88,7 +96,7 @@ namespace moho
         ren_RenderScale = -1.0f;
       } else {
         scfa::Warnf(
-          "/renderscale %s is not default, auto, 100, 85, 75, 67 or 50; the render scale stays at %.2f",
+          "/renderscale %s is not default, auto, 200, 150, 125, 100, 85, 75, 67 or 50; the render scale stays at %.2f",
           value.c_str(),
           ren_RenderScale
         );
@@ -109,6 +117,32 @@ namespace moho
       int height = 0;
     };
     HeadState gHeads[2];
+
+    // The graphics memory a larger world may take its share of, asked once for a device: a graphics chip without its
+    // own has half of what it shares with the processor. 0 when the API can't say.
+    scfa::gal::Device* gMemoryDevice = nullptr;
+    std::uint64_t gMemory = 0U;
+
+    [[nodiscard]] std::uint64_t GraphicsMemory()
+    {
+      scfa::gal::Device* const device = scfa::gal::Device::GetInstance();
+      if (device != gMemoryDevice) {
+        gMemoryDevice = device;
+        scfa::gal::DeviceRuntimeInfo info;
+        gMemory = 0U;
+        if (device != nullptr && device->GetRuntimeInfo(info)) {
+          // Direct3D calls such a chip's memory shared, Vulkan the graphics chip's own: it is the system's either way.
+          gMemory = info.integratedGpu || info.softwareRenderer
+            ? std::max(info.dedicatedVideoMemory, info.sharedSystemMemory) / 2U
+            : info.dedicatedVideoMemory;
+          // Each display has targets of its own.
+          if (const scfa::gal::DeviceContext* const context = device->GetDeviceContext(); context != nullptr) {
+            gMemory /= static_cast<std::uint64_t>(std::max(context->GetHeadCount(), 1));
+          }
+        }
+      }
+      return gMemory;
+    }
   } // namespace
 
   namespace
@@ -124,6 +158,24 @@ namespace moho
     }
   } // namespace
 
+  float REN_RenderShareCeiling(
+    const float viewWidth,
+    const float viewHeight,
+    const int windowWidth,
+    const int windowHeight
+  )
+  {
+    ApplyCommandLine();
+    const float share = scfa::gal::RenderScaleWithin(
+      REN_RequestedRenderScale(viewWidth, viewHeight, windowWidth, windowHeight),
+      REN_PictureShare(windowWidth, windowHeight)
+    );
+    if (share <= 1.0f) {
+      return share;
+    }
+    return std::min(share, scfa::gal::LargestRenderShareFor(windowWidth, windowHeight, GraphicsMemory()));
+  }
+
   float REN_GetRenderScaleFactor(
     const int windowWidth,
     const int windowHeight,
@@ -131,9 +183,15 @@ namespace moho
   )
   {
     ApplyCommandLine();
-    // Temporal anti-aliasing draws the world at this scale itself and rebuilds the full view in its resolve.
     if (temporal) {
-      return 1.0f;
+      // Up to the window's size, temporal anti-aliasing draws the world at this scale itself and rebuilds the full view
+      // in its resolve.
+      return std::max(
+        1.0f,
+        REN_RenderShareCeiling(
+          static_cast<float>(windowWidth), static_cast<float>(windowHeight), windowWidth, windowHeight
+        )
+      );
     }
     const scfa::gal::PictureSizeShare picture = REN_PictureShare(windowWidth, windowHeight);
     if (ren_RenderScale < 0.0f && HdrKeepsDefaultFullSize(temporal)) {
@@ -142,11 +200,8 @@ namespace moho
         REN_BackdropScaleFor(REN_BackdropActive(), picture.ofWindow, ren_BackdropScale), picture
       );
     }
-    return scfa::gal::RenderScaleWithin(
-      REN_RequestedRenderScale(
-        static_cast<float>(windowWidth), static_cast<float>(windowHeight), windowWidth, windowHeight
-      ),
-      picture
+    return REN_RenderShareCeiling(
+      static_cast<float>(windowWidth), static_cast<float>(windowHeight), windowWidth, windowHeight
     );
   }
 
@@ -206,13 +261,25 @@ namespace moho
     const int windowWidth = device.GetHeadWidth(static_cast<unsigned int>(head));
     const int windowHeight = device.GetHeadHeight(static_cast<unsigned int>(head));
     const float ceiling = REN_GetRenderScaleFactor(windowWidth, windowHeight, temporal);
-    if (ceiling >= 0.999f || windowWidth < 16 || windowHeight < 16) {
+    const auto drawnWhole = [temporal] {
+      if (!temporal) { // else temporal anti-aliasing chooses the share (TemporalAA::Jitter)
+        REN_NoteWholeWorld();
+      }
       return false;
+    };
+    if (scfa::gal::DrawsAtWindowSize(ceiling) || windowWidth < 16 || windowHeight < 16) {
+      // Nothing asks for targets of another size any more: those of twice the size can hold more than 1 GB.
+      if (gHeads[head].galColor) {
+        gHeads[head] = HeadState();
+        scfa::gal::RenderScalePass::Instance().ReleaseTargets(static_cast<std::uint32_t>(head));
+      }
+      return drawnWhole();
     }
 
     scfa::gal::RenderScalePass& pass = scfa::gal::RenderScalePass::Instance();
 #if SCFA_PLATFORM_ANDROID // ren_RenderScaleFast, over light post settings only (CanUseFastScale)
-    frame.fast =
+    // Not for a larger world: one bilinear sample would leave out most of its pixels.
+    frame.fast = ceiling < 1.0f &&
       scfa::gal::CanUseFastScale(ren_RenderScaleFast, ren_Taa, ren_Fxaa, ren_Sharpen, ren_RenderScaleSharpness) &&
       pass.PrepareFastScale(*galDevice);
 #endif
@@ -223,11 +290,8 @@ namespace moho
           static_cast<std::uint32_t>(windowHeight),
           ceiling
         )) {
-      return false;
+      return drawnWhole();
     }
-    // While a frame rate is held (ren_RenderScaleFps) the world may be drawn smaller than that: into the top-left part
-    // of the same targets, as each view of a split screen has its part, so a changed share makes no new targets.
-    const float factor = REN_DynamicRenderScale(ceiling);
     HeadState& state = gHeads[head];
     const int width = static_cast<int>(pass.Width());
     const int height = static_cast<int>(pass.Height());
@@ -258,7 +322,7 @@ namespace moho
           "Render scale: the %dx%d helper targets could not be created; the world is drawn at full size", width, height
         );
         state = HeadState();
-        return false;
+        return drawnWhole();
       }
     }
 
@@ -276,8 +340,12 @@ namespace moho
       );
     }
 #endif
+    // While a frame rate is held (ren_RenderScaleFps) the world may be drawn smaller than that: into the top-left part
+    // of the same targets, as each view of a split screen has its part, so a changed share makes no new targets. That
+    // holds below 1 too for a ceiling above it, where temporal anti-aliasing could draw the smaller world itself: a
+    // share that goes back and forth over 1 would make the HDR frame and the other targets of that size anew each time.
     frame.active = true;
-    frame.factor = factor;
+    frame.factor = REN_DynamicRenderScale(ceiling);
     frame.head = head;
     frame.width = width;
     frame.height = height;
@@ -405,8 +473,19 @@ namespace moho
         frame.fast,
         REN_ColourGrade()
       );
+      frame.resolved = view.source;
     }
     frame.views.clear();
+  }
+
+  ScaledWorldDepth REN_ResolvedWorldDepth(
+    const ScaledWorldFrame& frame
+  )
+  {
+    if (!frame.active || frame.resolved.width < 1 || frame.resolved.height < 1) {
+      return {};
+    }
+    return {gHeads[frame.head].galDepth.get(), frame.resolved};
   }
 
   void REN_ReleaseRenderScale()
@@ -414,6 +493,7 @@ namespace moho
     for (HeadState& state : gHeads) {
       state = HeadState();
     }
+    gMemoryDevice = nullptr;
     scfa::gal::RenderScalePass::Instance().Release();
   }
 } // namespace moho

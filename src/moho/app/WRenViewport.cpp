@@ -1636,7 +1636,9 @@ namespace
       End();
       if (galDevice != nullptr) {
         // The post effects sharpen the upscaled view (ren_Sharpen), so the upscale does not sharpen it a second time.
-        const bool postSharpens = !RenderAdditionsDisabled() && moho::ren_Sharpen > 0.0f;
+        // Nor before temporal anti-aliasing, which would take the sharpened edges for moving ones.
+        const bool postSharpens =
+          !RenderAdditionsDisabled() && (moho::ren_Sharpen > 0.0f || moho::TemporalAA::Get().Pending());
         moho::REN_ResolveScaledWorld(mFrame, *galDevice, postSharpens ? 0.0f : moho::ren_RenderScaleSharpness);
       }
       return true;
@@ -1645,6 +1647,12 @@ namespace
     [[nodiscard]] bool UsesFastScale() const noexcept
     {
       return mFrame.fast;
+    }
+
+    /** The depth of the view Suspend resolved; none for a world drawn into the head itself. */
+    [[nodiscard]] moho::ScaledWorldDepth ResolvedDepth() const
+    {
+      return moho::REN_ResolvedWorldDepth(mFrame);
     }
 
     // The next view of the frame: the scaled targets again (not cleared).
@@ -1751,7 +1759,9 @@ void moho::WRenViewport::RenderWorldViewPostEffects(
       float viewMinZ = 0.0f;
       float viewMaxZ = 1.0f;
       device->GetView(&viewPos, &viewSize, &viewMinZ, &viewMaxZ);
-      temporal = taa.Resolve(copy, viewPos.x, viewPos.y, viewSize.x, viewSize.y, !takesDirect);
+      const moho::ScaledWorldDepth worldDepth =
+        sScaledWorldScope != nullptr ? sScaledWorldScope->ResolvedDepth() : moho::ScaledWorldDepth{};
+      temporal = taa.Resolve(copy, worldDepth, viewPos.x, viewPos.y, viewSize.x, viewSize.y, !takesDirect);
       direct = temporal && takesDirect;
       if (direct) {
         {
@@ -1872,6 +1882,7 @@ void moho::WRenViewport::RenderWorldView(
     return;
   }
   gWorldDrawnThisFrame = true;
+  const bool worldDrawnScaled = sActiveScaledWorld != nullptr && sActiveScaledWorld->active;
   // Added in our engine implementation (ren_Taa): the world passes of the first view draw with the camera
   // moved by this frame's sub-pixel offset; the view's overlay below draws with the unmoved one.
   moho::GeomCamera3* const unjitteredCamera = mCam;
@@ -1884,6 +1895,7 @@ void moho::WRenViewport::RenderWorldView(
     mCam = taa.Jitter(
       *mCam,
       static_cast<bool>(mPrimaryTargetLocks[mHead]),
+      worldDrawnScaled,
       device->GetHeadWidth(static_cast<unsigned int>(mHead)),
       device->GetHeadHeight(static_cast<unsigned int>(mHead))
     );
@@ -1898,7 +1910,6 @@ void moho::WRenViewport::RenderWorldView(
   // Added in our engine implementation (render scale): the head's target slots already hold the scaled world's smaller
   // targets, so the float frame is made their size, and the tone map runs into the scaled colour target before the
   // scaled view is upscaled into the head.
-  const bool worldDrawnScaled = sActiveScaledWorld != nullptr && sActiveScaledWorld->active;
   const moho::HdrRenderer::ViewScope hdrScope{};
   if (worldView == begin && !RenderAdditionsDisabled() && !moho::TemporalAA::Get().PreviewRender()) {
     (void)moho::HdrRenderer::Get().BeginView(
@@ -2531,9 +2542,10 @@ void moho::WRenViewport::RenderWorldView(
   // set, which is the minimap and whichever view the player has toggled into
   // cartographic mode.
   // ren_Hdr: the float frame into the head; the post passes work on the head. With ren_OutputDirect, into the copy of
-  // it that the temporal anti-aliasing reads, which then writes the head.
-  const bool inFrameCopy =
-    moho::HdrRenderer::Get().EndView(moho::ren_OutputDirect != 0 && moho::TemporalAA::Get().Pending());
+  // it that the temporal anti-aliasing reads, which then writes the head; a larger world is shrunk into the head first.
+  const bool inFrameCopy = moho::HdrRenderer::Get().EndView(
+    moho::ren_OutputDirect != 0 && moho::TemporalAA::Get().Pending() && !worldDrawnScaled
+  );
   // Added in our engine implementation (render scale): the view's world is finished. It is upscaled into the back
   // buffer first; the post effects then run on the upscaled image (they sharpen it, and ren_RenderScaleSharpness
   // stays out of the way), and the overlay is drawn at the window's size.
@@ -2739,10 +2751,10 @@ void moho::WRenViewport::Render(
   SWorldViewInfo* const begin = worldViews.begin();
   SWorldViewInfo* const end = worldViews.end();
 
-  // Added in our engine implementation (render scale): with a level below 100 % the world views are drawn into smaller
-  // targets (the head, the viewport's frame-copy and normal targets and the view rectangles are swapped for scaled
-  // ones) and each view is upscaled into the back buffer when its world is done; the frames drawn above and everything
-  // after the loop (cartographic view, interface, bloom) stay at the window's size.
+  // Added in our engine implementation (render scale): with a level other than 100 % the world views are drawn into
+  // targets of that size (the head, the viewport's frame-copy and normal targets and the view rectangles are swapped
+  // for scaled ones) and each view is upscaled into the back buffer when its world is done; the frames drawn above and
+  // everything after the loop (cartographic view, interface, bloom) stay at the window's size.
   const bool hasWorld = std::any_of(begin, end, [head, begin](const SWorldViewInfo& worldView) {
     return DrawsWorldOn(worldView, head, begin);
   });

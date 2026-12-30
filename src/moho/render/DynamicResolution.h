@@ -23,6 +23,8 @@ namespace moho
   // first display that asks in a frame decides how far below its ceiling the picture goes, the others go as far below
   // theirs.
   [[nodiscard]] float REN_DynamicRenderScale(float ceiling);
+  /// A world was drawn at the window's size without asking for a share: that is the one in use.
+  void REN_NoteWholeWorld() noexcept;
   /// The share the world was last drawn at, for what tells the player of it.
   [[nodiscard]] float REN_RenderShareInUse() noexcept;
 

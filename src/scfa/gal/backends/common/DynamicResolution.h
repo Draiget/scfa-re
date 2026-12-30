@@ -95,6 +95,8 @@ namespace scfa::gal
     /// A smaller share must shorten the frame by this much of the pixels it cut, or it is taken back; a larger one
     /// tried after that may lengthen it by no more than this much of the pixels it added.
     static constexpr float kGainShare = 0.25f;
+    /// The largest ceiling: a world drawn twice as wide and high as the view (RenderScale.h, kLargestRenderShare).
+    static constexpr float kLargestShare = 2.0f;
     /// Frames whose typical one stands for the pace before a change, and the last of the hold that stand for it after.
     static constexpr std::uint32_t kRecentFrames = 8U;
     static constexpr std::uint32_t kJudgedFrames = 5U;
@@ -110,7 +112,7 @@ namespace scfa::gal
     ) noexcept
     {
       // The ceiling is the player's own setting: a floor above it gives way.
-      const float ceiling = std::clamp(settings.ceiling, 0.1f, 1.0f);
+      const float ceiling = std::clamp(settings.ceiling, 0.1f, kLargestShare);
       const float floor = std::clamp(settings.floor, 0.1f, ceiling);
       if (!(settings.targetFps > 0.0f) || gpuWaitMs < 0.0f || !(frameMs > 0.0f)) {
         Reset();

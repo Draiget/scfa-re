@@ -156,13 +156,17 @@ namespace
     [[nodiscard]] ComPtr<ID3D11ShaderResourceView> MakeTexture(
       const DXGI_FORMAT format,
       const std::uint32_t texelBytes,
-      const void* const data
+      const void* const data,
+      const int width = kTargetWidth,
+      const int height = kTargetHeight
     )
     {
       D3D11_TEXTURE2D_DESC desc = TargetDesc(format, D3D11_BIND_SHADER_RESOURCE);
+      desc.Width = static_cast<UINT>(width);
+      desc.Height = static_cast<UINT>(height);
       D3D11_SUBRESOURCE_DATA initial{};
       initial.pSysMem = data;
-      initial.SysMemPitch = kTargetWidth * texelBytes;
+      initial.SysMemPitch = static_cast<UINT>(width) * texelBytes;
       ComPtr<ID3D11Texture2D> texture;
       ComPtr<ID3D11ShaderResourceView> read;
       device->CreateTexture2D(&desc, &initial, &texture);
@@ -1964,6 +1968,84 @@ TEST(
     EXPECT_EQ(part[place(holeX, holeY)], 0);
     EXPECT_EQ(coarse(part), all - 1);
   }
+}
+
+// ren_RenderScale above 1: the frame is shrunk to the view and the depth is still the larger world's. With a depth of
+// twice the size whose four pixels say what the view's one does, the picture and the distances are the same.
+TEST(
+  FrameChainShaderTests,
+  TheResolveReadsTheDepthOfALargerWorld
+)
+{
+  ASSERT_NE(TheGpu().device, nullptr);
+  using namespace DirectX;
+  const Camera now(0.4f);
+  const Camera last(0.4f, 1.5f);
+  const std::vector<float> depth = MakeDepth(now);
+  const std::vector<Colour> frame = Rounded(MakePicture(1U));
+  const std::vector<Colour> history = ViewOf(MakePicture(2U));
+  std::vector<float> distances(history.size());
+  for (std::size_t i = 0; i < distances.size(); ++i) {
+    distances[i] = 20.0f + 100.0f * Noise(static_cast<std::uint32_t>(i / 40U));
+  }
+  // The larger depth holds the view at another place than the frame does; what lies round it is no depth of the view.
+  constexpr int kFromLeft = 6;
+  constexpr int kFromTop = 4;
+  constexpr int kDeepWidth = 2 * kWidth + 16;
+  constexpr int kDeepHeight = 2 * kHeight + 12;
+  std::vector<float> deep(static_cast<std::size_t>(kDeepWidth) * kDeepHeight, 0.0f);
+  for (int y = 0; y < 2 * kHeight; ++y) {
+    for (int x = 0; x < 2 * kWidth; ++x) {
+      deep[static_cast<std::size_t>(kFromTop + y) * kDeepWidth + kFromLeft + x] = depth[Place(x / 2, y / 2)];
+    }
+  }
+  const ComPtr<ID3D11ShaderResourceView> depthRead =
+    TheGpu().MakeTexture(DXGI_FORMAT_R32_FLOAT, sizeof(float), depth.data());
+  const ComPtr<ID3D11ShaderResourceView> deepRead =
+    TheGpu().MakeTexture(DXGI_FORMAT_R32_FLOAT, sizeof(float), deep.data(), kDeepWidth, kDeepHeight);
+  const ComPtr<ID3D11ShaderResourceView> frameRead =
+    TheGpu().MakeTexture(DXGI_FORMAT_R32G32B32A32_FLOAT, sizeof(Colour), frame.data());
+  ASSERT_NE(deepRead, nullptr);
+  const Buffer historyBuffer = TheGpu().MakeBuffer(16U, history.size(), history.data());
+  const Buffer distanceBuffer = TheGpu().MakeBuffer(4U, distances.size(), distances.data());
+
+  XMFLOAT4X4 rows{};
+  XMStoreFloat4x4(&rows, now.viewProjection);
+  Bindings bindings;
+  std::vector<float>& c = bindings.constants;
+  Append(c, now.inverse);
+  Append(c, last.viewProjection);
+  Append(c, {kLeft, kTop, kWidth, kHeight});
+  Append(c, {0.9f, 1.0f, 0.0f, 0.0f});
+  Append(c, {kLeft, kTop, kWidth, kHeight});
+  Append(c, {0.2f, -0.3f, 1.0f, 0.0f});
+  Append(c, {rows.m[0][3], rows.m[1][3], rows.m[2][3], rows.m[3][3]});
+  Append(c, {kEye[0], kEye[1], kEye[2], 0.0f});
+  Append(c, {kFromLeft, kFromTop, 2.0f * kWidth, 2.0f * kHeight});
+  bindings.reads[0] = historyBuffer.read.Get();
+  bindings.reads[1] = distanceBuffer.read.Get();
+  bindings.reads[4] = frameRead.Get();
+  const auto resolve = [&](const char* const define, ID3D11ShaderResourceView* const read, std::vector<float>& reach) {
+    const Buffer out = TheGpu().MakeBuffer(16U, history.size());
+    const Buffer outDistance = TheGpu().MakeBuffer(4U, history.size());
+    Bindings bound = bindings;
+    bound.reads[6] = read;
+    bound.writes[0] = out.write.Get();
+    bound.writes[1] = outDistance.write.Get();
+    TheGpu().Dispatch(std::string(define) + moho::kTemporalAAShaderSource, "TaaCS", bound, kWidth, kHeight);
+    reach = TheGpu().Read<float>(outDistance);
+    return TheGpu().Read<float>(out);
+  };
+  std::vector<float> wantDistance;
+  std::vector<float> gotDistance;
+  const std::vector<float> want = resolve("", depthRead.Get(), wantDistance);
+  const std::vector<float> got = resolve("#define TAA_DEPTH_APART 1\n", deepRead.Get(), gotDistance);
+  EXPECT_EQ(want, got);
+  EXPECT_EQ(wantDistance, gotDistance);
+  // Read as if it had the view's size, the larger depth gives another picture: the test can tell.
+  std::vector<float> wrongDistance;
+  (void)resolve("", deepRead.Get(), wrongDistance);
+  EXPECT_NE(wantDistance, wrongDistance);
 }
 
 namespace

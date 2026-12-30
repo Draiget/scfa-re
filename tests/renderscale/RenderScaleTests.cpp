@@ -59,7 +59,9 @@ namespace
     CheckNear(RenderScaleFactorFor(2.0f / 3.0f), 2.0 / 3.0, 1e-6, "0.67 is 67 %");
     CheckNear(RenderScaleFactorFor(0.5f), 0.5, 1e-6, "0.5 is 50 %");
     CheckNear(RenderScaleFactorFor(0.2f), 0.5, 1e-6, "less than half is clamped to half");
-    CheckNear(RenderScaleFactorFor(3.0f), 1.0, 1e-6, "more than native is native");
+    CheckNear(RenderScaleFactorFor(1.25f), 1.25, 1e-6, "1.25 is 125 %");
+    CheckNear(RenderScaleFactorFor(1.0005f), 1.0, 1e-6, "next to native is native");
+    CheckNear(RenderScaleFactorFor(3.0f), 2.0, 1e-6, "more than twice is clamped to twice");
     CheckNear(RenderScaleFactorFor(std::numeric_limits<float>::quiet_NaN()), 1.0, 1e-6, "not a number is native");
 
     Check(RenderScaleExtent(1600, 0.5f) == 800, "1600 at 50 % is 800");
@@ -67,6 +69,7 @@ namespace
     Check(RenderScaleExtent(1600, 2.0f / 3.0f) == 1067, "1600 at 67 % rounds up to 1067");
     Check(RenderScaleExtent(900, 2.0f / 3.0f) == 600, "900 at 67 % is exactly 600");
     Check(RenderScaleExtent(3840, 0.75f) == 2880, "3840 at 75 % is 2880");
+    Check(RenderScaleExtent(1920, 1.25f) == 2400, "1920 at 125 % is 2400");
     Check(RenderScaleExtent(1, 0.5f) == 1, "never below 1");
     Check(RenderScaleExtent(0, 0.5f) == 1, "never below 1 (empty window)");
 
@@ -151,6 +154,7 @@ namespace
     ComPtr<ID3D11VertexShader> vertexShader;
     ComPtr<ID3D11PixelShader> upscale;
     ComPtr<ID3D11PixelShader> fast;
+    ComPtr<ID3D11PixelShader> shrink;
     ComPtr<ID3D11PixelShader> sharpen;
     ComPtr<ID3D11BlendState> blend;
     ComPtr<ID3D11RasterizerState> raster;
@@ -180,10 +184,11 @@ namespace
         }
         return SUCCEEDED(result);
       };
-      ComPtr<ID3DBlob> vs, ps0, ps1, ps2;
+      ComPtr<ID3DBlob> vs, ps0, ps1, ps2, ps3;
       if (
         !compile("ScaleVS", "vs_5_0", vs) || !compile("UpscalePS", "ps_5_0", ps0) ||
-        !compile("SharpenPS", "ps_5_0", ps1) || !compile("FastScalePS", "ps_5_0", ps2)
+        !compile("SharpenPS", "ps_5_0", ps1) || !compile("FastScalePS", "ps_5_0", ps2) ||
+        !compile("ShrinkPS", "ps_5_0", ps3)
       ) {
         return false;
       }
@@ -191,6 +196,7 @@ namespace
       device->CreatePixelShader(ps0->GetBufferPointer(), ps0->GetBufferSize(), nullptr, &upscale);
       device->CreatePixelShader(ps1->GetBufferPointer(), ps1->GetBufferSize(), nullptr, &sharpen);
       device->CreatePixelShader(ps2->GetBufferPointer(), ps2->GetBufferSize(), nullptr, &fast);
+      device->CreatePixelShader(ps3->GetBufferPointer(), ps3->GetBufferSize(), nullptr, &shrink);
       D3D11_BLEND_DESC blendDesc{};
       blendDesc.RenderTarget[0].RenderTargetWriteMask = 0x0F; // as RenderScalePass::EnsureProgram has it
       device->CreateBlendState(&blendDesc, &blend);
@@ -828,6 +834,74 @@ TEST_F(
         EXPECT_FLOAT_EQ(image->alpha[static_cast<size_t>(y) * 8 + x], expected) << x << ", " << y;
       }
     }
+  }
+}
+
+// A world drawn larger than its view: each pixel is the average of what it covers, held against the same sum here. The
+// view is a part of both targets, so a texel or a pixel beside it that came in would show.
+TEST_F(
+  RenderScaleShaders,
+  ShrinkAveragesWhatAPixelCovers
+)
+{
+  ASSERT_TRUE(runner.shrink);
+  struct Case
+  {
+    RenderScaleRect source;
+    RenderScaleRect dest;
+  };
+  for (const Case& one : {
+         Case{{3, 2, 24, 16}, {1, 2, 12, 8}}, // 200 %
+         Case{{3, 2, 18, 12}, {1, 2, 12, 8}}, // 150 %
+         Case{{3, 2, 15, 10}, {1, 2, 12, 8}}, // 125 %
+         Case{{3, 2, 13, 9}, {1, 2, 12, 8}},  // a frame rate is held: any share
+         Case{{0, 0, 21, 13}, {0, 0, 12, 7}}, // rounded up, each side by itself
+       }) {
+    Image in = MakeImage(30, 20, 5.0f); // what lies beside the view
+    in.alpha.assign(in.alpha.size(), 5.0f);
+    for (int y = 0; y < one.source.height; ++y) {
+      for (int x = 0; x < one.source.width; ++x) {
+        const int at = (one.source.y + y) * in.width + one.source.x + x;
+        for (int c = 0; c < 3; ++c) {
+          in.At(one.source.x + x, one.source.y + y, c) = static_cast<float>((x * 7 + y * 13 + c * 5) % 17) / 16.0f;
+        }
+        in.alpha[static_cast<size_t>(at)] = static_cast<float>((x * 5 + y * 3) % 11) / 10.0f;
+      }
+    }
+    auto input = runner.Upload(in);
+    auto output = runner.Upload(MakeImage(16, 12, 0.75f));
+    runner.Draw(runner.shrink.Get(), input, output, BuildRenderScaleConstants(one.source, one.dest, 0.6f), one.dest);
+    const Image result = runner.Read(output);
+    const double across = static_cast<double>(one.source.width) / one.dest.width;
+    const double down = static_cast<double>(one.source.height) / one.dest.height;
+    for (int y = 0; y < one.dest.height; ++y) {
+      for (int x = 0; x < one.dest.width; ++x) {
+        double sum[4] = {};
+        for (int sy = 0; sy < one.source.height; ++sy) {
+          const double high = std::min((y + 1) * down, sy + 1.0) - std::max(y * down, static_cast<double>(sy));
+          for (int sx = 0; sx < one.source.width; ++sx) {
+            const double wide = std::min((x + 1) * across, sx + 1.0) - std::max(x * across, static_cast<double>(sx));
+            if (high <= 0.0 || wide <= 0.0) {
+              continue;
+            }
+            const double part = high * wide / (across * down);
+            const int column = one.source.x + sx;
+            const int row = one.source.y + sy;
+            for (int c = 0; c < 3; ++c) {
+              sum[c] += part * in.At(column, row, c);
+            }
+            sum[3] += part * in.alpha[static_cast<size_t>(row) * in.width + column];
+          }
+        }
+        const int px = one.dest.x + x;
+        const int py = one.dest.y + y;
+        for (int c = 0; c < 3; ++c) {
+          EXPECT_NEAR(result.At(px, py, c), sum[c], 0.002) << one.source.width << ": " << x << ", " << y;
+        }
+        EXPECT_NEAR(result.alpha[static_cast<size_t>(py) * result.width + px], sum[3], 0.002);
+      }
+    }
+    EXPECT_FLOAT_EQ(result.At(one.dest.x + one.dest.width, one.dest.y, 0), 0.75f); // beside the view
   }
 }
 
