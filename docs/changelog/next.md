@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2026-12-30 · up to [`aeb188e`](https://github.com/Draiget/scfa-re/commit/aeb188e34034ec5c2fa709ccf70ef3f4a43d388a) · changes since [2026.12.006](2026.12.006.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.006...master)
+On master, in no release yet. Last change 2026-12-30 · up to [`09853a9`](https://github.com/Draiget/scfa-re/commit/09853a90f884794d1ab5b4862a818ecd9d4514db) · changes since [2026.12.006](2026.12.006.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.006...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 57 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 1 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 47 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 87
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 57 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 1 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 47 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 89
 
 ## Speed
 
@@ -67,6 +67,7 @@ On master, in no release yet. Last change 2026-12-30 · up to [`aeb188e`](https:
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 64-bit game: units no longer count in the wrong formation for one player or after a load, which could desync. <a href="https://github.com/Draiget/scfa-re/commit/30b13139f" title="Commit 30b1313"><img src="badges/commit.svg" alt="commit 30b1313" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> A faulty mod script that gives a game function a wrong value now gets an error in the log instead of crashing or freezing the game. <a href="https://github.com/Draiget/scfa-re/commit/676aa1718" title="Commit 676aa17"><img src="badges/commit.svg" alt="commit 676aa17" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> A game that can't start or stops loading now returns to the menu and says why, and Escape leaves the loading screen. <a href="https://github.com/Draiget/scfa-re/commit/021ca7f31" title="Commit 021ca7f"><img src="badges/commit.svg" alt="commit 021ca7f" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> The interface frees unused memory before the game's 2 GB limit for scripts is reached. <a href="https://github.com/Draiget/scfa-re/commit/09853a90f" title="Commit 09853a9"><img src="badges/commit.svg" alt="commit 09853a9" height="14" align="absmiddle"></a>
 
 ## Interface
 
@@ -97,6 +98,7 @@ On master, in no release yet. Last change 2026-12-30 · up to [`aeb188e`](https:
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> A lost player keeps the lobby's full time to come back when defeated players are watching the match. <a href="https://github.com/Draiget/scfa-re/commit/8a9ea22ac" title="Commit 8a9ea22"><img src="badges/commit.svg" alt="commit 8a9ea22" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Unit groups on the number keys are kept when you load a saved single-player game. <a href="https://github.com/Draiget/scfa-re/commit/6d1ba885b" title="Commit 6d1ba88"><img src="badges/commit.svg" alt="commit 6d1ba88" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> The key settings show the key that you set, such as F1, and no longer Alt+1 in its place. The second key for small keyboards is listed after it. <a href="https://github.com/Draiget/scfa-re/commit/2ceea84eb" title="Commit 2ceea84"><img src="badges/commit.svg" alt="commit 2ceea84" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Long games no longer slow down and use more and more memory with some interface mods. <a href="https://github.com/Draiget/scfa-re/commit/8887b39c7" title="Commit 8887b39"><img src="badges/commit.svg" alt="commit 8887b39" height="14" align="absmiddle"></a>
 
 ## Launcher
 

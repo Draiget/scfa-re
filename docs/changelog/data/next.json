@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-30",
   "previous": "2026.12.006",
-  "commit": "aeb188e34034ec5c2fa709ccf70ef3f4a43d388a",
+  "commit": "09853a90f884794d1ab5b4862a818ecd9d4514db",
   "areas": [
     {
       "name": "Speed",
@@ -448,6 +448,13 @@
           "commits": [
             "021ca7f31"
           ]
+        },
+        {
+          "type": "fixed",
+          "text": "The interface frees unused memory before the game's 2 GB limit for scripts is reached.",
+          "commits": [
+            "09853a90f"
+          ]
         }
       ]
     },
@@ -680,6 +687,13 @@
           ],
           "pulls": [
             1391
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Long games no longer slow down and use more and more memory with some interface mods.",
+          "commits": [
+            "8887b39c7"
           ]
         }
       ]
