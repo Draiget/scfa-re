@@ -900,6 +900,412 @@ TEST(
   EXPECT_EQ(Pairs(copy), (std::vector<std::pair<int, int>>{{1, 1}, {1, 2}}));
 }
 
+// --- behaviour the engine's callers see ---------------------------------------------------------
+
+namespace
+{
+  /** An element that writes its key into a log when it is destroyed. */
+  struct Logged
+  {
+    static inline std::vector<int> destroyed;
+
+    int key = 0;
+
+    explicit Logged(
+      const int k
+    ) noexcept
+      : key(k)
+    {}
+
+    Logged(
+      const Logged& other
+    ) noexcept
+      : key(other.key)
+    {}
+
+    ~Logged()
+    {
+      destroyed.push_back(key);
+    }
+
+    friend bool operator<(
+      const Logged& a,
+      const Logged& b
+    ) noexcept
+    {
+      return a.key < b.key;
+    }
+  };
+
+  [[nodiscard]] std::vector<int> Descending(
+    const int count
+  )
+  {
+    std::vector<int> keys;
+    for (int k = count - 1; k >= 0; --k) {
+      keys.push_back(k);
+    }
+    return keys;
+  }
+
+  void FillShuffled(
+    fa::set<Logged>& s,
+    const int count,
+    const unsigned seed
+  )
+  {
+    std::vector<int> keys;
+    for (int k = 0; k < count; ++k) {
+      keys.push_back(k);
+    }
+    std::mt19937 rng(seed);
+    std::shuffle(keys.begin(), keys.end(), rng);
+    for (const int k : keys) {
+      s.insert(Logged(k));
+    }
+  }
+
+  /** Where an insert of `key` without a hint lands in the ordered `model`: behind every equal key. */
+  [[nodiscard]] std::size_t PositionBehindEqualKeys(
+    const std::vector<std::pair<int, int>>& model,
+    const int key
+  )
+  {
+    std::size_t behind = 0;
+    while (behind < model.size() && !(key < model[behind].first)) {
+      ++behind;
+    }
+    return behind;
+  }
+
+  /**
+   * Where a hinted insert of `key` into the ordered `model` lands, as an index: right before the hinted element
+   * when the key fits there, else right behind it when it fits there, else behind every equal key.
+   */
+  [[nodiscard]] std::size_t HintedPosition(
+    const std::vector<std::pair<int, int>>& model,
+    const std::size_t hint,
+    const int key
+  )
+  {
+    const std::size_t count = model.size();
+    if (count == 0) {
+      return 0;
+    }
+    if (hint == 0) {
+      if (!(model[0].first < key)) {
+        return 0;
+      }
+    } else if (hint == count) {
+      if (!(key < model[count - 1].first)) {
+        return count;
+      }
+    } else {
+      if (!(model[hint].first < key) && !(key < model[hint - 1].first)) {
+        return hint;
+      }
+      if (!(key < model[hint].first) && (hint + 1 == count || !(model[hint + 1].first < key))) {
+        return hint + 1;
+      }
+    }
+    return PositionBehindEqualKeys(model, key);
+  }
+} // namespace
+
+TEST(
+  FaTree,
+  ClearAndDestructorDestroyTheLargestKeyFirst
+)
+{
+  {
+    fa::set<Logged> s;
+    FillShuffled(s, 100, 3u);
+    Logged::destroyed.clear();
+    s.clear();
+    EXPECT_EQ(Logged::destroyed, Descending(100));
+
+    FillShuffled(s, 37, 4u);
+    Logged::destroyed.clear();
+    EXPECT_TRUE(s.erase(s.begin(), s.end()) == s.end());
+    EXPECT_EQ(Logged::destroyed, Descending(37)) << "erasing everything is a clear";
+
+    FillShuffled(s, 64, 5u);
+    fa::set<Logged> other;
+    FillShuffled(other, 3, 6u);
+    Logged::destroyed.clear();
+    s = other;
+    EXPECT_EQ(Logged::destroyed, Descending(64)) << "copy assignment clears first";
+
+    FillShuffled(other, 20, 7u);
+    Logged::destroyed.clear();
+    s = std::move(other);
+    EXPECT_EQ(Logged::destroyed, Descending(3)) << "move assignment clears first";
+    Logged::destroyed.clear();
+  }
+  EXPECT_EQ(Logged::destroyed, Descending(20)) << "the destructor";
+
+  // Equal keys: the one inserted last goes first.
+  {
+    fa::multimap<int, Logged> m;
+    for (int serial = 0; serial < 30; ++serial) {
+      m.insert(std::pair<const int, Logged>(serial % 3, Logged(serial)));
+    }
+    Logged::destroyed.clear();
+  }
+  std::vector<int> expected;
+  for (int key = 2; key >= 0; --key) {
+    for (int serial = 27 + key; serial >= 0; serial -= 3) {
+      expected.push_back(serial);
+    }
+  }
+  EXPECT_EQ(Logged::destroyed, expected);
+  Logged::destroyed.clear();
+}
+
+TEST(
+  FaTree,
+  APartialEraseDestroysInAscendingOrder
+)
+{
+  fa::set<Logged> s;
+  FillShuffled(s, 50, 9u);
+  const auto ten = s.find(Logged(10));
+  const auto twenty = s.find(Logged(20));
+  Logged::destroyed.clear();
+  s.erase(ten, twenty);
+  std::vector<int> expected;
+  for (int k = 10; k < 20; ++k) {
+    expected.push_back(k);
+  }
+  EXPECT_EQ(Logged::destroyed, expected);
+
+  s.erase(s.begin(), twenty);
+  Logged::destroyed.clear();
+  s.erase(s.begin(), std::prev(s.end()));
+  expected.clear();
+  for (int k = 20; k < 49; ++k) {
+    expected.push_back(k);
+  }
+  EXPECT_EQ(Logged::destroyed, expected) << "a range that starts at the first element but stops before the end";
+
+  fa::multimap<int, Logged> m;
+  for (int serial = 0; serial < 12; ++serial) {
+    m.insert(std::pair<const int, Logged>(serial % 3, Logged(serial)));
+  }
+  Logged::destroyed.clear();
+  EXPECT_EQ(m.erase(1), 4u);
+  EXPECT_EQ(Logged::destroyed, (std::vector<int>{1, 4, 7, 10})) << "equal keys go in insertion order";
+  m.clear();
+  s.clear();
+  Logged::destroyed.clear();
+}
+
+TEST(
+  FaTree,
+  SteppingOffTheEnds
+)
+{
+  fa::set<int> s;
+  auto it = s.end();
+  ++it;
+  EXPECT_TRUE(it == s.end()) << "++end() of an empty set";
+  --it;
+  EXPECT_TRUE(it == s.end()) << "--end() of an empty set";
+
+  for (const int k : {4, 2, 6}) {
+    s.insert(k);
+  }
+  it = s.end();
+  ++it;
+  EXPECT_TRUE(it == s.end()) << "++end() stays";
+  EXPECT_TRUE(it++ == s.end());
+  EXPECT_TRUE(it == s.end());
+  --it;
+  EXPECT_EQ(*it, 6) << "--end() is the last element";
+  ++it;
+  EXPECT_TRUE(it == s.end());
+  it = s.begin();
+  --it;
+  EXPECT_TRUE(it == s.end()) << "--begin() is end()";
+
+  const fa::set<int>& constSet = s;
+  fa::set<int>::const_iterator last = constSet.end();
+  --last;
+  EXPECT_EQ(*last, 6);
+  ++last;
+  ++last;
+  EXPECT_TRUE(last == constSet.end());
+}
+
+TEST(
+  FaTree,
+  EndAndElementsKeepTheirPlaceInMemory
+)
+{
+  fa::map<int, int> a;
+  const auto endOfA = a.end();
+  for (int k = 0; k < 100; ++k) {
+    a[k * 7 % 100] = k;
+    ASSERT_TRUE(a.end() == endOfA) << "end() after an insert";
+  }
+  const auto seven = a.find(7);
+  const std::pair<const int, int>* const sevenAt = &*seven;
+  for (int k = 0; k < 100; ++k) {
+    if (k != 7) {
+      a.erase(k);
+    }
+    ASSERT_TRUE(a.end() == endOfA) << "end() after an erase";
+  }
+  EXPECT_EQ(&*a.begin(), sevenAt);
+  EXPECT_TRUE(std::next(seven) == endOfA);
+  a.clear();
+  EXPECT_TRUE(a.end() == endOfA) << "end() after clear()";
+  EXPECT_TRUE(a.begin() == endOfA);
+
+  // A swap and a move hand over the elements and the end with them; the source gets an end of its own.
+  a[1] = 10;
+  a[2] = 20;
+  const auto one = a.find(1);
+  fa::map<int, int> b;
+  b[9] = 90;
+  const auto nine = b.find(9);
+  const auto endOfB = b.end();
+  a.swap(b);
+  EXPECT_TRUE(b.end() == endOfA);
+  EXPECT_TRUE(a.end() == endOfB);
+  EXPECT_TRUE(b.find(1) == one);
+  EXPECT_TRUE(a.find(9) == nine);
+  EXPECT_TRUE(std::next(one, 2) == b.end());
+  EXPECT_TRUE(std::next(nine) == a.end());
+
+  fa::map<int, int> c(std::move(b));
+  EXPECT_TRUE(c.end() == endOfA);
+  EXPECT_TRUE(c.find(1) == one);
+  EXPECT_TRUE(b.empty());
+  EXPECT_FALSE(b.end() == endOfA);
+  EXPECT_TRUE(b.begin() == b.end());
+  b[5] = 50;
+  EXPECT_EQ(c.size(), 2u);
+
+  fa::map<int, int> d;
+  d[3] = 30;
+  d = std::move(c);
+  EXPECT_TRUE(d.end() == endOfA);
+  EXPECT_TRUE(d.find(1) == one);
+  EXPECT_TRUE(std::next(one, 2) == d.end());
+  EXPECT_TRUE(c.empty());
+  EXPECT_TRUE(c.begin() == c.end());
+}
+
+TEST(
+  FaMap,
+  ElementsKeepTheirAddressUnderRandomOps
+)
+{
+  for (unsigned seed = 1; seed <= 3; ++seed) {
+    std::mt19937 rng(seed);
+    fa::map<int, int> m;
+    std::map<int, const std::pair<const int, int>*> where;
+    for (int step = 0; step < 4000; ++step) {
+      const unsigned op = rng() % 8u;
+      const int key = static_cast<int>(rng() % 150u);
+      SCOPED_TRACE(::testing::Message() << "seed " << seed << " step " << step << " op " << op << " key " << key);
+      switch (op) {
+      case 0:
+      case 1: {
+        const auto result = m.insert({key, step});
+        ASSERT_EQ(result.second, !where.contains(key));
+        where.emplace(key, &*result.first);
+        break;
+      }
+      case 2:
+        m[key] += 1;
+        where.emplace(key, &*m.find(key));
+        break;
+      case 3: {
+        auto hint = m.begin();
+        std::advance(hint, static_cast<std::ptrdiff_t>(Pick(rng, m.size())));
+        const auto it = m.insert(hint, {key, step});
+        where.emplace(key, &*it);
+        break;
+      }
+      case 4:
+        ASSERT_EQ(static_cast<std::size_t>(m.erase(key)), where.erase(key));
+        break;
+      case 5: {
+        const auto it = m.find(key);
+        if (it != m.end()) {
+          m.erase(it);
+          where.erase(key);
+        }
+        break;
+      }
+      case 6: {
+        const auto first = m.lower_bound(key);
+        const auto last = m.lower_bound(key + 4);
+        m.erase(first, last);
+        where.erase(where.lower_bound(key), where.lower_bound(key + 4));
+        break;
+      }
+      default: {
+        // A move and a swap keep every node where it is.
+        fa::map<int, int> moved(std::move(m));
+        m.swap(moved);
+        break;
+      }
+      }
+      ASSERT_EQ(static_cast<std::size_t>(m.size()), where.size());
+      auto expected = where.begin();
+      for (auto it = m.begin(); it != m.end(); ++it, ++expected) {
+        ASSERT_EQ(it->first, expected->first);
+        ASSERT_EQ(&*it, expected->second) << "the element of key " << it->first << " moved";
+      }
+    }
+  }
+}
+
+TEST(
+  FaMultimap,
+  AHintedInsertLandsWhereItsRulesSay
+)
+{
+  for (unsigned seed = 1; seed <= 4; ++seed) {
+    std::mt19937 rng(seed);
+    fa::multimap<int, int> m;
+    std::vector<std::pair<int, int>> model;
+    for (int step = 0; step < 4000; ++step) {
+      const unsigned op = rng() % 10u;
+      const int key = static_cast<int>(rng() % 12u);
+      SCOPED_TRACE(::testing::Message() << "seed " << seed << " step " << step << " op " << op << " key " << key);
+      if (op < 5u) {
+        const std::size_t hint = Pick(rng, model.size());
+        const std::size_t at = HintedPosition(model, hint, key);
+        const auto it = m.insert(std::next(m.begin(), static_cast<std::ptrdiff_t>(hint)), {key, step});
+        ASSERT_EQ(static_cast<std::size_t>(std::distance(m.begin(), it)), at) << "hint " << hint;
+        model.insert(model.begin() + static_cast<std::ptrdiff_t>(at), {key, step});
+      } else if (op < 7u) {
+        const std::size_t at = PositionBehindEqualKeys(model, key);
+        const auto it = m.insert({key, step});
+        ASSERT_EQ(static_cast<std::size_t>(std::distance(m.begin(), it)), at);
+        model.insert(model.begin() + static_cast<std::ptrdiff_t>(at), {key, step});
+      } else if (op < 9u) {
+        if (!model.empty()) {
+          const std::size_t index = Pick(rng, model.size() - 1);
+          m.erase(std::next(m.begin(), static_cast<std::ptrdiff_t>(index)));
+          model.erase(model.begin() + static_cast<std::ptrdiff_t>(index));
+        }
+      } else {
+        const auto removed = std::erase_if(model, [key](const std::pair<int, int>& entry) {
+          return entry.first == key;
+        });
+        ASSERT_EQ(static_cast<std::size_t>(m.erase(key)), static_cast<std::size_t>(removed));
+      }
+      ASSERT_EQ(Pairs(m), model);
+      ASSERT_TRUE(IsValidRbTree(m.end().node(), m.size(), MapKey{}));
+    }
+  }
+}
+
 // --- Tree.h ------------------------------------------------------------------------------------
 
 namespace
