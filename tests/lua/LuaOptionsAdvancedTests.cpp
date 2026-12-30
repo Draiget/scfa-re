@@ -227,12 +227,16 @@ namespace
   {
     Run(
       "video = { items = {"
+      " Item('render_scale_highest', { renderFeature = true }),"
       " Item('render_scale_fps', { renderFeature = true }), Item('scfa_visual_preset', { renderFeature = true }),"
       " Item('render_scale', { renderFeature = true }), Item('vsync'), Item('taa', { renderFeature = true }),"
       " Item('fps_limit', { renderFeature = true }) } }"
       " ScfaGroupAdvanced(video)"
     );
-    EXPECT_EQ(Str("return Keys(video)"), "scfa_visual_preset # vsync fps_limit render_scale render_scale_fps # taa ");
+    EXPECT_EQ(
+      Str("return Keys(video)"),
+      "scfa_visual_preset # vsync fps_limit render_scale render_scale_fps render_scale_highest # taa "
+    );
   }
 
   // The rows the engine adds and the group headers are named in the player's language each time the options are
@@ -469,6 +473,7 @@ namespace
       "fps_limit",
       "render_scale",
       "render_scale_fps",
+      "render_scale_highest",
       "render_scale_fast",
       "texture_anisotropy",
       "ground_relief",

@@ -25,6 +25,7 @@ namespace
     float cpuMs = 5.0f;
     float limitMs = 0.0f;
     float displayMs = 0.0f; // a display that paces the frames: the frame thread waits on the card's fence all the same
+    float hitchMs = 0.0f;   // PlayAdaptive: the processor takes this long for one frame in every second
   };
 
   struct Frame
@@ -630,19 +631,17 @@ TEST(
   EXPECT_FLOAT_EQ(outcome.share, 0.5f);
 }
 
-// ren_RenderScaleFps below 0, Android's default: Automatic holds the frame rate limit, a picked resolution stays.
+// The frame rate Adaptive holds is the player's, and never above the frame rate limit: more frames would be waited for.
 TEST(
   GalDynamicResolution,
-  AutomaticHoldsTheFrameRateLimit
+  TheTargetIsNeverAboveTheLimit
 )
 {
   using scfa::gal::DynamicResolutionTargetFps;
-  EXPECT_FLOAT_EQ(DynamicResolutionTargetFps(-1.0f, true, 60.0f), 60.0f);
-  EXPECT_FLOAT_EQ(DynamicResolutionTargetFps(-1.0f, true, 0.0f), 0.0f);   // no limit: nothing to hold
-  EXPECT_FLOAT_EQ(DynamicResolutionTargetFps(-1.0f, false, 60.0f), 0.0f); // the player's 67 % stays 67 %
-  EXPECT_FLOAT_EQ(DynamicResolutionTargetFps(0.0f, true, 60.0f), 0.0f);   // off
-  EXPECT_FLOAT_EQ(DynamicResolutionTargetFps(90.0f, true, 60.0f), 90.0f); // a frame rate of the player's own
-  EXPECT_FLOAT_EQ(DynamicResolutionTargetFps(90.0f, false, 60.0f), 90.0f);
+  EXPECT_FLOAT_EQ(DynamicResolutionTargetFps(60.0f, 0.0f), 60.0f); // no limit
+  EXPECT_FLOAT_EQ(DynamicResolutionTargetFps(60.0f, 144.0f), 60.0f);
+  EXPECT_FLOAT_EQ(DynamicResolutionTargetFps(60.0f, 30.0f), 30.0f); // a phone that saves its battery
+  EXPECT_FLOAT_EQ(DynamicResolutionTargetFps(0.0f, 60.0f), 0.0f);   // off
 }
 
 // A tablet: 1.5 of its 3.9 million pixels, a frame limit of 60 and a card a little too slow for that.
@@ -906,4 +905,180 @@ TEST(
   EXPECT_FALSE(larger.WorthIt());
   larger.Reset();
   EXPECT_TRUE(larger.WorthIt());
+}
+
+namespace
+{
+  using scfa::gal::AdaptiveResolution;
+
+  struct AdaptiveOutcome
+  {
+    float share = 0.0f;
+    float lowest = 9.0f;
+    float highest = 0.0f;
+    float frameMs = 0.0f;      // of the last frame
+    float smallSeconds = 0.0f; // until the share was below the view's size for the first time
+    float lateMs = 0.0f;       // over the time of the target, in all
+  };
+
+  // `seconds` of frames as the renderer plays them: the ceiling is above the view's size only while Larger().
+  AdaptiveOutcome PlayAdaptive(
+    AdaptiveResolution& adaptive,
+    Machine machine,
+    const float targetFps,
+    const float limitFps,
+    const float highest,
+    const float seconds
+  )
+  {
+    constexpr float kTargetsMs = 1.0f; // what the larger targets take whatever is drawn into them
+    machine.limitMs = limitFps > 0.0f ? 1000.0f / limitFps : 0.0f;
+    AdaptiveOutcome outcome;
+    outcome.smallSeconds = seconds;
+    float share = adaptive.Share();
+    float nextHitch = 1000.0f;
+    for (float ms = 0.0f; ms < seconds * 1000.0f;) {
+      const bool larger = adaptive.Larger() && highest > 1.0f;
+      Machine card = machine;
+      card.fixedMs += larger ? kTargetsMs : 0.0f;
+      if (machine.hitchMs > 0.0f && ms >= nextHitch) {
+        card.cpuMs = machine.hitchMs;
+        nextHitch += 1000.0f;
+      }
+      const Frame frame = FrameAt(card, share);
+      AdaptiveResolution::Settings settings;
+      settings.targetFps = targetFps;
+      settings.limitFps = limitFps;
+      settings.highest = highest;
+      settings.ceiling = larger ? highest : 1.0f;
+      share = adaptive.Frame(settings, frame.ms, frame.waitMs);
+      ms += frame.ms;
+      outcome.lowest = std::min(outcome.lowest, share);
+      outcome.highest = std::max(outcome.highest, share);
+      outcome.frameMs = frame.ms;
+      outcome.lateMs += std::max(0.0f, frame.ms - 1000.0f / targetFps);
+      if (share < 1.0f && outcome.smallSeconds == seconds) {
+        outcome.smallSeconds = ms / 1000.0f;
+      }
+    }
+    outcome.share = share;
+    return outcome;
+  }
+} // namespace
+
+// docs/graphics/RESOLUTION_AND_SIZE.md, "Adaptive", 1: a target that is missed costs resolution first.
+TEST(
+  GalAdaptiveResolution,
+  AMissedTargetLowersTheResolution
+)
+{
+  // 27 ms at full size: 60 frames a second leave 16.7 ms, room for a share of about 0.74.
+  AdaptiveResolution adaptive;
+  const AdaptiveOutcome outcome = PlayAdaptive(adaptive, Machine{}, 60.0f, 144.0f, 2.0f, 60.0f);
+  EXPECT_GT(outcome.share, 0.68f);
+  EXPECT_LT(outcome.share, 0.78f);
+  EXPECT_FLOAT_EQ(outcome.highest, 1.0f);
+  EXPECT_LT(outcome.smallSeconds, 1.0f);
+  EXPECT_FALSE(adaptive.Larger());
+}
+
+// 3, first half: at full size, spare time is more frames, not more pixels.
+TEST(
+  GalAdaptiveResolution,
+  SpareTimeIsMoreFramesUpToTheLimit
+)
+{
+  // 11 ms a frame: 90 frames a second, more than the 60 to hold and fewer than the display's 144.
+  AdaptiveResolution adaptive;
+  const AdaptiveOutcome outcome = PlayAdaptive(adaptive, Machine{1.0f, 10.0f, 3.0f}, 60.0f, 144.0f, 2.0f, 120.0f);
+  EXPECT_FLOAT_EQ(outcome.lowest, 1.0f);
+  EXPECT_FLOAT_EQ(outcome.highest, 1.0f);
+  EXPECT_NEAR(outcome.frameMs, 11.0f, 0.01f);
+}
+
+// 3, second half: a card that holds the limit too draws the world larger, up to the player's highest.
+TEST(
+  GalAdaptiveResolution,
+  TimeBeyondTheLimitIsMorePixels
+)
+{
+  AdaptiveResolution fast;
+  const AdaptiveOutcome all = PlayAdaptive(fast, Machine{1.0f, 1.0f, 3.0f}, 60.0f, 144.0f, 2.0f, 60.0f);
+  EXPECT_FLOAT_EQ(all.share, 2.0f);
+  EXPECT_NEAR(all.frameMs, 1000.0f / 144.0f, 0.1f) << "the limit is held";
+  AdaptiveResolution fast125;
+  EXPECT_FLOAT_EQ(PlayAdaptive(fast125, Machine{1.0f, 1.0f, 3.0f}, 60.0f, 144.0f, 1.25f, 60.0f).share, 1.25f);
+  // 6.9 ms a frame at the limit, 1 ms of it for the larger targets: room for about 130 %.
+  AdaptiveResolution some;
+  const AdaptiveOutcome part = PlayAdaptive(some, Machine{1.0f, 3.0f, 3.0f}, 60.0f, 144.0f, 2.0f, 120.0f);
+  EXPECT_GT(part.share, 1.1f);
+  EXPECT_LT(part.share, 1.45f);
+  EXPECT_LT(part.frameMs, 1000.0f / 144.0f * 1.05f);
+}
+
+TEST(
+  GalAdaptiveResolution,
+  WithoutALimitOrPermissionItStaysAtTheView
+)
+{
+  AdaptiveResolution unlimited;
+  EXPECT_FLOAT_EQ(PlayAdaptive(unlimited, Machine{1.0f, 1.0f, 3.0f}, 60.0f, 0.0f, 2.0f, 60.0f).highest, 1.0f);
+  AdaptiveResolution hundred;
+  EXPECT_FLOAT_EQ(PlayAdaptive(hundred, Machine{1.0f, 1.0f, 3.0f}, 60.0f, 60.0f, 1.0f, 60.0f).highest, 1.0f);
+}
+
+// A battle begins while the world is drawn at 200 %: the target is what counts from the first late frames on.
+TEST(
+  GalAdaptiveResolution,
+  ASuddenLoadGoesBelowTheViewAtOnce
+)
+{
+  AdaptiveResolution adaptive;
+  ASSERT_FLOAT_EQ(PlayAdaptive(adaptive, Machine{1.0f, 1.0f, 3.0f}, 60.0f, 60.0f, 2.0f, 30.0f).share, 2.0f);
+  const AdaptiveOutcome battle = PlayAdaptive(adaptive, Machine{3.0f, 20.0f, 5.0f}, 60.0f, 60.0f, 2.0f, 30.0f);
+  EXPECT_LT(battle.smallSeconds, 1.5f);
+  EXPECT_LT(battle.share, 0.85f);
+  EXPECT_LT(battle.frameMs, 1000.0f / 60.0f * 1.05f);
+  EXPECT_FALSE(adaptive.Larger());
+}
+
+// A game has a long frame now and then, when a simulation step or a loaded picture takes its time. The limit is held
+// all the same, and the larger world neither waits for a minute without one nor goes at each.
+TEST(
+  GalAdaptiveResolution,
+  AHitchEachSecondDoesNotKeepTheWorldSmall
+)
+{
+  for (const float limitFps : {30.0f, 60.0f, 144.0f}) {
+    AdaptiveResolution adaptive;
+    Machine machine{1.0f, 1.0f, 3.0f};
+    machine.hitchMs = 80.0f;
+    EXPECT_FLOAT_EQ(PlayAdaptive(adaptive, machine, 30.0f, limitFps, 2.0f, 40.0f).share, 2.0f) << limitFps;
+    EXPECT_GT(PlayAdaptive(adaptive, machine, 30.0f, limitFps, 2.0f, 60.0f).lowest, 1.9f) << limitFps;
+  }
+}
+
+// Another program takes its part of the card: frames are late at any size, and more pixels hardly make them longer. The
+// larger world is not kept all the same.
+TEST(
+  GalAdaptiveResolution,
+  ALargerWorldGoesWhenTheLimitIsMissedAtAnySize
+)
+{
+  AdaptiveResolution adaptive;
+  ASSERT_FLOAT_EQ(PlayAdaptive(adaptive, Machine{1.0f, 1.0f, 3.0f}, 60.0f, 144.0f, 2.0f, 30.0f).share, 2.0f);
+  const AdaptiveOutcome shared = PlayAdaptive(adaptive, Machine{8.5f, 0.1f, 3.0f}, 60.0f, 144.0f, 2.0f, 10.0f);
+  EXPECT_FLOAT_EQ(shared.share, 1.0f);
+  EXPECT_FALSE(adaptive.Larger());
+}
+
+TEST(
+  GalAdaptiveResolution,
+  ALateProcessorLowersNothing
+)
+{
+  AdaptiveResolution adaptive;
+  const AdaptiveOutcome outcome = PlayAdaptive(adaptive, Machine{1.0f, 4.0f, 25.0f}, 60.0f, 144.0f, 2.0f, 60.0f);
+  EXPECT_FLOAT_EQ(outcome.lowest, 1.0f);
+  EXPECT_FLOAT_EQ(outcome.highest, 1.0f);
 }

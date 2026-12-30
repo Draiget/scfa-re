@@ -845,7 +845,7 @@ do
             follows = 'render_scale',
             type = 'toggle',
             default = 1,
-            tip = 'With 3D resolution on Automatic or below 100 %: one pass brings the world to the screen in '
+            tip = 'With 3D resolution on Adaptive or below 100 %: one pass brings the world to the screen in '
                 .. 'place of the upscale, its sharpening, the colour grading\'s and FXAA, much faster on a large screen '
                 .. 'such as a tablet\'s. '
                 .. 'The picture is a little softer and FXAA is left out; the interface stays sharp. SMAA, temporal '

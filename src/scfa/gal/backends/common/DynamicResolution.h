@@ -48,17 +48,16 @@ namespace scfa::gal
     ++gFramePacing.frame;
   }
 
-  /**
-   * The frame rate to hold: the player's own from 0 up (0: none). Below 0 it is `limitFps`, the frame rate limit,
-   * while the render resolution is `automatic`, and none beside a resolution the player picked.
-   */
+  /** The frame rate Adaptive holds: the player's own, 0 for none, but no more than the frame rate limit (0: none). */
   [[nodiscard]] inline float DynamicResolutionTargetFps(
     const float own,
-    const bool automatic,
     const float limitFps
   ) noexcept
   {
-    return own >= 0.0f ? own : (automatic ? limitFps : 0.0f);
+    if (!(own > 0.0f)) {
+      return 0.0f;
+    }
+    return limitFps > 0.0f ? std::min(own, limitFps) : own;
   }
 
   /**
@@ -229,13 +228,15 @@ namespace scfa::gal
         mJudge = Judge::None;
         Set(std::min(ceiling, mShare * factor), false);
       } else if (late && cardIsLimit) {
-        // Late, and smaller gained nothing: sharpness that costs no time is given back, a tenth at a time.
-        if (!mLargerCosts) {
+        // Late, and smaller gained nothing: sharpness that costs no time is given back, a tenth at a time. Not past the
+        // view's size: each step may cost a little that adds up, and late frames are no time for a larger world.
+        const float most = std::min(ceiling, 1.0f);
+        if (!mLargerCosts && mShare < most) {
           mJudge = Judge::Larger;
           mAnchorShare = mShare;
           mAnchorMs = PaceOfNow(steadyMs);
           mJudgeAll = false;
-          Set(std::min(ceiling, mShare * 1.1f), false);
+          Set(std::min(most, mShare * 1.1f), false);
         }
       } else if (mSinceChange >= (cardIsLimit && mNoGainRest == 0U ? kFirstProbe : kIdleRaise) * mBackoff) {
         // Inside the band the frame time says nothing about spare time (a frame limit pins it): try a little more.
@@ -256,6 +257,12 @@ namespace scfa::gal
     [[nodiscard]] float SmoothedFrameMs() const noexcept
     {
       return mFrameMs;
+    }
+
+    /** The pace of the last frames, ms: a single long one does not change it. */
+    [[nodiscard]] float SteadyFrameMs() const noexcept
+    {
+      return SteadyRecent();
     }
 
     /** How the card did with the last frames, as of the last one that was judged. */
@@ -409,6 +416,16 @@ namespace scfa::gal
     static constexpr float kKeptMs = 10000.0f;            ///< above that share for this long: the try succeeded
     static constexpr std::uint32_t kLongestBackoff = 32U; ///< a try that failed doubles the wait, up to this
     static constexpr float kLongestFrameMs = 100.0f;      ///< a stall counts as this much time
+    /// A late frame takes this many times its length off the time held: a hitch now and then does not start it anew.
+    static constexpr float kLateCosts = 4.0f;
+
+    /** `worthIt`: what is assumed at first. */
+    explicit LargerWorld(
+      const bool worthIt = true
+    ) noexcept
+      : mStartsWorthIt(worthIt)
+      , mWorthIt(worthIt)
+    {}
 
     /** One presented frame of `frameMs`, after which the world is drawn at `share`, at most `ceiling`. */
     void Frame(
@@ -427,13 +444,12 @@ namespace scfa::gal
           mWait = 1U;
         }
         if (mSmallMs >= kGiveUpMs) {
-          mWorthIt = false;
-          mHeldMs = 0.0f;
+          GiveUp();
         }
         return;
       }
       if (share < 1.0f || card == DynamicResolution::Card::Late) {
-        mHeldMs = 0.0f;
+        mHeldMs = share < 1.0f ? 0.0f : std::max(0.0f, mHeldMs - kLateCosts * ms);
         return;
       }
       // A display that paces the frames hides the room there is, so a card that shows none is asked too, later.
@@ -451,17 +467,106 @@ namespace scfa::gal
       return mWorthIt;
     }
 
+    /** The view's size from the next frame on, whatever the times above say. */
+    void GiveUp() noexcept
+    {
+      mWorthIt = false;
+      mHeldMs = 0.0f;
+    }
+
     /** Another setting, or no frame rate to hold: what was learned is forgotten. */
     void Reset() noexcept
     {
-      *this = LargerWorld{};
+      *this = LargerWorld{mStartsWorthIt};
     }
 
   private:
+    bool mStartsWorthIt = true;
     bool mWorthIt = true;
     float mSmallMs = 0.0f; // at kWorthShare or below, in one go
     float mLargeMs = 0.0f; // above it, in one go
     float mHeldMs = 0.0f;  // since it was given up: the view's size in time, in one go
     std::uint32_t mWait = 1U;
+  };
+
+  /**
+   * Adaptive, the 3D resolution that goes by the frame time (docs/graphics/RESOLUTION_AND_SIZE.md): below the view's
+   * size it holds the target frame rate. At the view's size, spare time first becomes more frames, up to the limit;
+   * only a card that holds the limit too draws the world larger, up to the player's highest resolution.
+   */
+  class AdaptiveResolution
+  {
+  public:
+    struct Settings
+    {
+      float targetFps = 0.0f; ///< the frame rate to hold (DynamicResolutionTargetFps); 0 or less: the ceiling, always
+      float limitFps = 0.0f;  ///< the frame rate limit; 0: none, so the world is never drawn larger than the view
+      float floor = 0.5f;     ///< the smallest share
+      float ceiling = 1.0f;   ///< the largest one for this frame: above 1 only while Larger()
+      float highest = 1.0f;   ///< the largest one the player allows
+    };
+
+    /** One presented frame, as DynamicResolution::Frame. */
+    [[nodiscard]] float Frame(
+      const Settings& settings,
+      const float frameMs,
+      const float gpuWaitMs
+    ) noexcept
+    {
+      const bool mayBeLarger = settings.highest > 1.0f && settings.limitFps > 0.0f;
+      const bool larger = mayBeLarger && mLarger.WorthIt() && settings.ceiling > 1.0f;
+      DynamicResolution::Settings frame;
+      frame.targetFps = larger ? settings.limitFps : settings.targetFps;
+      frame.floor = larger ? 1.0f : settings.floor;
+      frame.ceiling = larger ? settings.ceiling : std::min(settings.ceiling, 1.0f);
+      const float share = mController.Frame(frame, frameMs, gpuWaitMs);
+      if (!mayBeLarger || !(settings.targetFps > 0.0f) || gpuWaitMs < 0.0f) {
+        mLarger.Reset();
+        return share;
+      }
+      const float smoothedMs = mController.SmoothedFrameMs();
+      const float missed = share > 1.0f ? kFarFromIt : DynamicResolution::kLate;
+      if (
+        larger && mController.CardPace() == DynamicResolution::Card::Late &&
+        smoothedMs > 1000.0f / settings.targetFps * missed
+      ) {
+        mLarger.GiveUp(); // not even the frame rate to hold: the view's size at most, in one step
+        return share;
+      }
+      // Nor does a larger world stay that misses the limit all the time: at any share it costs frames then.
+      const bool holdsLimit = mController.SteadyFrameMs() <= 1000.0f / settings.limitFps * DynamicResolution::kLate;
+      mLarger.Frame(
+        larger && !holdsLimit ? std::min(share, 1.0f) : share,
+        frame.ceiling,
+        larger || holdsLimit ? mController.CardPace() : DynamicResolution::Card::Late,
+        frameMs
+      );
+      return share;
+    }
+
+    /** Whether the next frame may draw the world larger than the view. */
+    [[nodiscard]] bool Larger() const noexcept
+    {
+      return mLarger.WorthIt();
+    }
+
+    [[nodiscard]] float Share() const noexcept
+    {
+      return mController.Share();
+    }
+
+    /** Forgets what was measured: the next Frame starts at the ceiling, and at the view's size at most. */
+    void Reset() noexcept
+    {
+      mController.Reset();
+      mLarger.Reset();
+    }
+
+  private:
+    /// A larger world with frames this many targets long goes at once. Nearer to it, it shrinks step by step.
+    static constexpr float kFarFromIt = 1.25f;
+
+    DynamicResolution mController;
+    LargerWorld mLarger{false};
   };
 } // namespace scfa::gal

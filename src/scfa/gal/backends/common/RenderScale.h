@@ -96,7 +96,7 @@ namespace scfa::gal
     return std::max(share, 1.0f);
   }
 
-  /** About how many pixels of world Automatic (`ren_RenderScale` 0) draws at most: between 720p and 1080p. */
+  /** About how many pixels of world `ren_RenderScaleHighest` 0 (Automatic) draws at most: between 720p and 1080p. */
   inline constexpr float kAutomaticRenderPixels = 1.5e6f;
 
   /**
@@ -193,7 +193,7 @@ namespace scfa::gal
    *
    * The size chosen for full screen comes first, as if the display had been switched to it. The setting is a share of
    * that picture.
-   * @param setting `ren_RenderScale`: a share, 0 (Automatic) or below 0 (Default).
+   * @param setting REN_RenderScaleSetting: a share, 0 (Automatic) or below 0 (Default).
    * @param picture PictureShare of the window. Automatic takes the smaller of its own picture and this one.
    * @param windowWidth,windowHeight The window's size in pixels, from which Default works out its share.
    * @param viewWidth,viewHeight The view's size in pixels, which Automatic goes by.

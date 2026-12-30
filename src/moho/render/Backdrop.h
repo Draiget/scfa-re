@@ -48,7 +48,7 @@ namespace moho
 
   /**
    * @brief The share of each side a view is drawn at: `ren_RenderScale`, or backdrop mode's when that is smaller.
-   * @param viewWidth,viewHeight The view in pixels, which Automatic (0) goes by.
+   * @param viewWidth,viewHeight The view in pixels, which a setting of 0 goes by (REN_RenderScaleSetting).
    * @param windowWidth,windowHeight The window the view is in, in pixels. What goes by the window's size gives two
    * views side by side the same share.
    */

@@ -2595,6 +2595,7 @@ Strings = {
     ['Normal'] = 'Normální',
     ['Strong'] = 'Silné',
     ['Strongest'] = 'Nejsilnější',
+    ['Adaptive'] = 'Adaptivně',
     ['Automatic'] = 'Automaticky',
     ['Off (shipped)'] = 'Vypnuto (původní)',
     ['Low (half size)'] = 'Nižší (poloviční velikost)',

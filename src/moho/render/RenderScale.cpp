@@ -90,13 +90,14 @@ namespace moho
         ren_RenderScale = 2.0f / 3.0f;
       } else if (value == "50") {
         ren_RenderScale = 0.5f;
-      } else if (value == "auto") {
+      } else if (value == "adaptive" || value == "auto") {
         ren_RenderScale = 0.0f;
       } else if (value == "default") {
         ren_RenderScale = -1.0f;
       } else {
         scfa::Warnf(
-          "/renderscale %s is not default, auto, 200, 150, 125, 100, 85, 75, 67 or 50; the render scale stays at %.2f",
+          "/renderscale %s is not default, adaptive, 200, 150, 125, 100, 85, 75, 67 or 50; the render scale stays at "
+          "%.2f",
           value.c_str(),
           ren_RenderScale
         );
@@ -173,7 +174,7 @@ namespace moho
     if (share <= 1.0f) {
       return share;
     }
-    if (!REN_LargerWorldWorthIt()) {
+    if (!REN_MayDrawLargerWorld()) {
       return 1.0f;
     }
     return std::min(share, scfa::gal::LargestRenderShareFor(windowWidth, windowHeight, GraphicsMemory()));
@@ -197,7 +198,7 @@ namespace moho
       );
     }
     const scfa::gal::PictureSizeShare picture = REN_PictureShare(windowWidth, windowHeight);
-    if (ren_RenderScale < 0.0f && HdrKeepsDefaultFullSize(temporal)) {
+    if (REN_RenderScaleSetting() < 0.0f && HdrKeepsDefaultFullSize(temporal)) {
       // The size chosen for full screen stays, and HDR lighting is drawn at it.
       return scfa::gal::RenderScaleWithin(
         REN_BackdropScaleFor(REN_BackdropActive(), picture.ofWindow, ren_BackdropScale), picture
@@ -270,22 +271,26 @@ namespace moho
       }
       return false;
     };
-    // A larger world that is not worth its targets gives way to targets of the window's size, or without temporal
-    // anti-aliasing nothing would hold the frame rate any more.
-    const bool holdsRate = !temporal && !REN_LargerWorldWorthIt();
-    if ((scfa::gal::DrawsAtWindowSize(ceiling) && !holdsRate) || windowWidth < 16 || windowHeight < 16) {
-      // Nothing asks for targets of another size any more: those of twice the size can hold more than 1 GB.
-      if (gHeads[head].galColor) {
+    if (scfa::gal::DrawsAtWindowSize(ceiling) || windowWidth < 16 || windowHeight < 16) {
+      // Without temporal anti-aliasing Adaptive draws a smaller world here, into targets of the window's size.
+      const bool adaptive = !temporal && REN_AdaptiveHoldsRate() && windowWidth >= 16 && windowHeight >= 16;
+      if (gHeads[head].galColor && !(adaptive && gHeads[head].width == windowWidth)) {
+        // Nothing asks for targets of another size any more: those of twice the size can hold more than 1 GB.
         gHeads[head] = HeadState();
         scfa::gal::RenderScalePass::Instance().ReleaseTargets(static_cast<std::uint32_t>(head));
       }
-      return drawnWhole();
+      if (!adaptive) {
+        return drawnWhole();
+      }
+      if (scfa::gal::DrawsAtWindowSize(REN_DynamicRenderScale(ceiling))) {
+        return false; // the whole world, as fast and as sharp as without Adaptive
+      }
     }
 
     scfa::gal::RenderScalePass& pass = scfa::gal::RenderScalePass::Instance();
 #if SCFA_PLATFORM_ANDROID // ren_RenderScaleFast, over light post settings only (CanUseFastScale)
     // Not for a larger world: one bilinear sample would leave out most of its pixels.
-    frame.fast = ceiling < 1.0f &&
+    frame.fast = ceiling <= 1.0f &&
       scfa::gal::CanUseFastScale(ren_RenderScaleFast, ren_Taa, ren_Fxaa, ren_Sharpen, ren_RenderScaleSharpness) &&
       pass.PrepareFastScale(*galDevice);
 #endif
@@ -346,11 +351,9 @@ namespace moho
       );
     }
 #endif
-    // While a frame rate is held (ren_RenderScaleFps) the world may be drawn smaller than that: into the top-left part
-    // of the same targets, as each view of a split screen has its part, so a changed share makes no new targets. That
-    // holds below 1 too for a ceiling above it, where temporal anti-aliasing could draw the smaller world itself: a
-    // share that goes back and forth over 1 would make the HDR frame and the other targets of that size anew each time.
-    // Only a share that stays there lets them go (REN_LargerWorldWorthIt).
+    // While Adaptive holds a frame rate the world may be drawn smaller than that: into the top-left part of the same
+    // targets, as each view of a split screen has its part, so a changed share makes no new targets. Under a ceiling
+    // above 1 the share stays at 1 or more; a card too slow for that gets a ceiling of 1 (REN_MayDrawLargerWorld).
     frame.active = true;
     frame.factor = REN_DynamicRenderScale(ceiling);
     frame.head = head;

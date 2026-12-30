@@ -2581,6 +2581,7 @@ Strings = {
     ['Normal'] = '보통',
     ['Strong'] = '강하게',
     ['Strongest'] = '가장 강하게',
+    ['Adaptive'] = '적응형',
     ['Automatic'] = '자동',
     ['Off (shipped)'] = '끔(원본)',
     ['Low (half size)'] = '낮음(절반 크기)',

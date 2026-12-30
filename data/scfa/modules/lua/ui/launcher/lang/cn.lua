@@ -2581,6 +2581,7 @@ Strings = {
     ['Normal'] = '标准',
     ['Strong'] = '强',
     ['Strongest'] = '最强',
+    ['Adaptive'] = '自适应',
     ['Automatic'] = '自动',
     ['Off (shipped)'] = '关闭（原版）',
     ['Low (half size)'] = '低（半尺寸）',

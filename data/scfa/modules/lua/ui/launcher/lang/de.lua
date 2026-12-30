@@ -2592,6 +2592,7 @@ Strings = {
     ['Normal'] = 'Normal',
     ['Strong'] = 'Stark',
     ['Strongest'] = 'Am stärksten',
+    ['Adaptive'] = 'Adaptiv',
     ['Automatic'] = 'Automatisch',
     ['Off (shipped)'] = 'Aus (wie im Original)',
     ['Low (half size)'] = 'Niedrig (halbe Größe)',

@@ -89,7 +89,7 @@ local scfaFafPresetKey = 'fidelity_presets'
 local scfaFafPresetDropped = false
 -- render features that stay with the screen rows, each moved after the row named, in this order
 local scfaBasicOrder = { { 'fps_limit', 'vsync' }, { 'render_scale', 'fps_limit' },
-    { 'render_scale_fps', 'render_scale' } }
+    { 'render_scale_fps', 'render_scale' }, { 'render_scale_highest', 'render_scale_fps' } }
 local scfaBasicFeatures = {}
 for _, pair in scfaBasicOrder do
     scfaBasicFeatures[pair[1]] = pair[2]
