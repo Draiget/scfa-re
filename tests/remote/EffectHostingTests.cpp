@@ -4,12 +4,14 @@
 // CHostedEffectManager.h) over a host and follow targets (EffectHost.h), and the server-mode client's follow target
 // (remote/client/EffectHosting.h). No window, no GPU: emitters without textures, beams without a camera.
 
+#include <chrono>
 #include <cmath>
 #include <cstdint>
 #include <initializer_list>
 #include <limits>
 #include <memory>
 #include <string>
+#include <thread>
 #include <utility>
 #include <vector>
 
@@ -35,6 +37,8 @@
 #include "moho/resource/blueprints/RUnitBlueprint.h"
 #include "moho/sim/RRuleGameRules.h"
 #include "moho/sim/SimDriver.h"
+#include "moho/sim/SimWorkerPool.h"
+#include "moho/unit/core/Unit.h"
 #include "remote/client/EffectHosting.h"
 #include "remote/client/ServerViewClient.h"
 #include "remote/client/SyncRebuilder.h"
@@ -2238,6 +2242,376 @@ TEST(
   EXPECT_EQ(packet.mAddDecals[1].mStartTick, 0u);
   EXPECT_EQ(packet.mAddDecals[2].mStartTick, 0u);
   EXPECT_EQ(packet.mAddDecals[3].mStartTick, 0u);
+}
+
+TEST(
+  ServerViewClient,
+  AsyncDecodeAppliesQueuedBeatsAndDoesNotDeadlockOnUnqueuedBeat
+)
+{
+  using scfa::remote::client::CServerViewClient;
+  using scfa::remote::client::SServerGameInfo;
+  using scfa::remote::client::SViewMessage;
+  using scfa::remote::wire::BitWriter;
+  using scfa::remote::wire::SViewFrame;
+
+  CStubRules rules;
+  SServerGameInfo info;
+  info.mapSizeX = 1024.0f;
+  info.mapSizeZ = 1024.0f;
+  info.army = 5;
+  CServerViewClient views(rules, info);
+
+  scfa::remote::wire::SFrameCodec codec;
+  codec.position = scfa::remote::wire::SPositionQuantizer::ForMap(info.mapSizeX, info.mapSizeZ);
+
+  scfa::remote::wire::SEntityRecord ownUnit;
+  ownUnit.id = 0x00500001u;
+  ownUnit.isUnit = false;
+  SViewFrame own1;
+  own1.frameId = 1u;
+  own1.beat = 1u;
+  own1.entities.push_back(ownUnit);
+  BitWriter writer1;
+  ASSERT_TRUE(scfa::remote::wire::EncodeFrame(own1, nullptr, codec, writer1));
+
+  // Team frame carries a blip for army 5 (kind 3, army byte 5) which must be dropped by CViewFrameMerger.
+  scfa::remote::wire::SEntityRecord ownBlip;
+  ownBlip.id = 0x30500004u;
+  ownBlip.isUnit = false;
+  SViewFrame team1;
+  team1.frameId = 1u;
+  team1.beat = 1u;
+  team1.entities.push_back(ownBlip);
+  BitWriter teamWriter1;
+  ASSERT_TRUE(scfa::remote::wire::EncodeFrame(team1, nullptr, codec, teamWriter1));
+
+  SViewFrame own2 = own1;
+  own2.frameId = 2u;
+  own2.beat = 2u;
+  BitWriter writer2;
+  ASSERT_TRUE(scfa::remote::wire::EncodeFrame(own2, &own1, codec, writer2));
+
+  // Before any async decoder is started, IsDecodeReady always returns true.
+  EXPECT_TRUE(views.IsDecodeReady(1u));
+
+  views.QueueDecode(1u, writer1.Bytes(), teamWriter1.Bytes());
+  views.QueueDecode(2u, writer2.Bytes(), {});
+
+  const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(2);
+  while (!views.IsDecodeReady(1u) && std::chrono::steady_clock::now() < deadline) {
+    std::this_thread::yield();
+  }
+  EXPECT_TRUE(views.IsDecodeReady(1u));
+
+  SViewMessage view1;
+  view1.beat = 1u;
+  view1.own = writer1.Bytes();
+  view1.team = teamWriter1.Bytes();
+  moho::SSyncData packet1;
+  EXPECT_TRUE(views.Apply(view1, packet1));
+  EXPECT_EQ(views.BlipsLeftOut(), 1u);
+
+  SViewMessage view2;
+  view2.beat = 2u;
+  view2.own = writer2.Bytes();
+  moho::SSyncData packet2;
+  EXPECT_TRUE(views.Apply(view2, packet2));
+  EXPECT_EQ(views.BlipsLeftOut(), 1u);
+
+  // Calling Apply without a matching QueueDecode must fail promptly instead of deadlocking.
+  EXPECT_TRUE(views.IsDecodeReady(99u));
+  SViewMessage missing;
+  missing.beat = 99u;
+  missing.own = writer2.Bytes();
+  moho::SSyncData packet3;
+  EXPECT_FALSE(views.Apply(missing, packet3));
+
+  // Queue a newer beat (4) while requesting an older unqueued beat (3): Apply(3) must fail without
+  // discarding beat 4 from the result queue, so beat 4 still applies cleanly afterwards.
+  SViewFrame own4 = own2;
+  own4.frameId = 4u;
+  own4.beat = 4u;
+  BitWriter writer4;
+  ASSERT_TRUE(scfa::remote::wire::EncodeFrame(own4, &own2, codec, writer4));
+  views.QueueDecode(4u, writer4.Bytes(), {});
+  const auto deadline4 = std::chrono::steady_clock::now() + std::chrono::seconds(2);
+  while (!views.IsDecodeReady(4u) && std::chrono::steady_clock::now() < deadline4) {
+    std::this_thread::yield();
+  }
+  EXPECT_TRUE(views.IsDecodeReady(4u));
+
+  SViewMessage skipped;
+  skipped.beat = 3u;
+  skipped.own = writer2.Bytes();
+  moho::SSyncData packetSkipped;
+  EXPECT_FALSE(views.Apply(skipped, packetSkipped));
+
+  SViewMessage view4;
+  view4.beat = 4u;
+  view4.own = writer4.Bytes();
+  moho::SSyncData packet4;
+  EXPECT_TRUE(views.Apply(view4, packet4));
+
+  views.StopDecoder();
+}
+
+TEST(
+  ServerViewClient,
+  SaysWhatIsHeldAfterTheViewAppliedWhileLaterOnesAreDecoded
+)
+{
+  // Issue #721: a server's check is of the view applied last; the decode thread holds later frames by then.
+  using scfa::remote::wire::BitWriter;
+  using scfa::remote::wire::SViewFrame;
+
+  CStubRules rules;
+  scfa::remote::client::SServerGameInfo info;
+  info.mapSizeX = 1024.0f;
+  info.mapSizeZ = 1024.0f;
+  scfa::remote::client::CServerViewClient views(rules, info);
+  scfa::remote::wire::SFrameCodec codec;
+  codec.position = scfa::remote::wire::SPositionQuantizer::ForMap(info.mapSizeX, info.mapSizeZ);
+
+  constexpr std::uint32_t kViews = 6;
+  std::vector<std::vector<std::uint8_t>> sent;
+  SViewFrame frame;
+  SViewFrame shown;
+  for (std::uint32_t beat = 1; beat <= kViews; ++beat) {
+    frame.entities.emplace_back().id = 0x00500000u + beat; // each beat's frame is another
+    frame.frameId = beat;
+    frame.beat = beat;
+    BitWriter writer;
+    ASSERT_TRUE(scfa::remote::wire::EncodeFrame(frame, beat > 1 ? &shown : nullptr, codec, writer));
+    shown = frame;
+    sent.emplace_back(writer.Bytes().begin(), writer.Bytes().end());
+    views.QueueDecode(beat, sent.back(), {});
+  }
+  const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(10);
+  while (!views.IsDecodeReady(kViews) && std::chrono::steady_clock::now() < deadline) {
+    std::this_thread::yield();
+  }
+  ASSERT_TRUE(views.IsDecodeReady(kViews));
+
+  scfa::remote::client::CViewFrameMerger inStep;
+  SViewFrame merged;
+  for (std::uint32_t beat = 1; beat <= kViews; ++beat) {
+    scfa::remote::client::SViewMessage view;
+    view.beat = beat;
+    view.own = sent[beat - 1u];
+    moho::SSyncData packet;
+    ASSERT_TRUE(views.Apply(view, packet)) << "beat " << beat;
+    ASSERT_TRUE(inStep.Decode(view.own, {}, codec, merged)) << "beat " << beat;
+    const auto held = views.HeldHashes();
+    // The first view came whole; after it a server checks every second beat at the most.
+    ASSERT_EQ(held.has_value(), beat == 1u || beat % 2u == 0u) << "beat " << beat;
+    if (held) {
+      EXPECT_EQ(*held, inStep.HeldHashes()) << "beat " << beat;
+    }
+  }
+}
+
+TEST(
+  ServerViewClient,
+  DecodesTheViewsItselfWhenTheSystemGivesNoThread
+)
+{
+  using scfa::remote::wire::BitWriter;
+  using scfa::remote::wire::SViewFrame;
+
+  CStubRules rules;
+  scfa::remote::client::SServerGameInfo info;
+  info.mapSizeX = 1024.0f;
+  info.mapSizeZ = 1024.0f;
+  scfa::remote::client::CServerViewClient views(rules, info);
+  scfa::remote::wire::SFrameCodec codec;
+  codec.position = scfa::remote::wire::SPositionQuantizer::ForMap(info.mapSizeX, info.mapSizeZ);
+
+  SViewFrame frame;
+  frame.entities.emplace_back().id = 0x00500001u;
+  SViewFrame shown;
+  for (std::uint32_t beat = 1; beat <= 3; ++beat) {
+    frame.frameId = beat;
+    frame.beat = beat;
+    BitWriter writer;
+    ASSERT_TRUE(scfa::remote::wire::EncodeFrame(frame, beat > 1 ? &shown : nullptr, codec, writer));
+    shown = frame;
+
+    // Refused at the first view only: with threads to be had again, a decoder would know none of the frames before.
+    moho::sim_WorkerStartLimit = beat == 1 ? 0 : -1;
+    views.QueueDecode(beat, writer.Bytes(), {});
+    moho::sim_WorkerStartLimit = -1;
+    EXPECT_FALSE(views.DecodesAhead());
+    EXPECT_EQ(views.DecodeMs(), 0.0);
+    EXPECT_TRUE(views.IsDecodeReady(beat));
+
+    scfa::remote::client::SViewMessage view;
+    view.beat = beat;
+    view.own = writer.Bytes();
+    moho::SSyncData packet;
+    EXPECT_TRUE(views.Apply(view, packet)) << "beat " << beat;
+  }
+}
+
+// A beat gives a unit only the sections that changed: its data then has to be what a client that got the whole unit in
+// that beat holds, whichever section it was.
+TEST(
+  ServerViewClient,
+  AUnitUpdatedBySectionIsAsOneReadWhole
+)
+{
+  using scfa::remote::client::CSyncRebuilder;
+
+  CStubRules rules;
+  moho::RResId blueprintId{};
+  scfa::STR_InitFilename(&blueprintId.name, "/units/uel0201/uel0201_unit.bp");
+  moho::RUnitBlueprint blueprint(&rules, blueprintId);
+  const scfa::remote::wire::SFrameCodec codec;
+  CSyncRebuilder kept(codec, {&blueprint}, {});
+  kept.SetRules(&rules);
+
+  scfa::remote::wire::SEntityRecord unit;
+  unit.id = 0x00100001u;
+  unit.isUnit = true;
+  unit.blueprint = 0u;
+  unit.yawOnly = true;
+  unit.unit.stats.Edit().push_back({.name = 1u, .type = scfa::remote::wire::SUnitStat::kFloat, .bits = 7u});
+  using Record = scfa::remote::wire::SEntityRecord;
+  const std::vector<void (*)(Record&)> changes = {
+    [](Record&) {}, // the beat that makes it
+    [](Record& r) {
+    r.unit.detail.Edit().fireState = 2;
+  },
+    [](Record& r) {
+    r.unit.detail.Edit().guardedUnit = 0x00100005u;
+  },
+    [](Record& r) {
+    r.unit.detail.Edit().economy = {1.0f, 2.0f, 3.0f, 4.0f, 5.0f, 6.0f};
+  },
+    [](Record& r) {
+    r.unit.detail.Edit().commands = {11, 12, 13};
+  },
+    [](Record& r) {
+    r.unit.detail.Edit().buildQueue = {21};
+  },
+    [](Record& r) {
+    r.unit.detail.Edit().weapons.emplace_back().maxRadius = 30.0f;
+  },
+    [](Record& r) {
+    r.unit.detail.Edit().attributes.scalars[1] = 1.5f;
+  },
+    [](Record& r) {
+    r.unit.fuelRatio = 0.25f;
+  },
+    [](Record& r) {
+    r.unit.unitStates = 0x21u;
+  },
+    [](Record& r) {
+    r.unit.stats.Edit()[0].bits = 8u;
+  },
+    [](Record& r) {
+    r.position[0] += 40u;
+  },
+    [](Record& r) {
+    r.unit.detail.Edit().commands.clear();
+  },
+    [](Record& r) {
+    r.unit.detail.Edit() = {};
+  },
+  };
+  for (std::uint32_t beat = 1u; beat <= changes.size(); ++beat) {
+    changes[beat - 1u](unit);
+    scfa::remote::wire::SViewFrame frame;
+    frame.frameId = beat;
+    frame.beat = beat;
+    frame.entities.push_back(unit);
+    moho::SSyncData packet;
+    ASSERT_TRUE(kept.ApplyFrame(frame, 0u, packet));
+    if (packet.mUnitUpdates.empty()) {
+      EXPECT_EQ(beat, 12u) << "only the beat that moves it changes nothing of the unit's own";
+      continue;
+    }
+    // A packet that brings the unit's data is compared, field by field, with what the frame alone gives.
+    CSyncRebuilder whole(codec, {&blueprint}, {});
+    whole.SetRules(&rules);
+    ASSERT_TRUE(whole.ApplyFrame(frame, 0u, packet));
+    EXPECT_EQ(whole.Stats().unitDataMismatches, 0u) << "beat " << beat;
+    packet.mUnitUpdates[0].mVariableData.mBuildQueue.push_back(99);
+    CSyncRebuilder other(codec, {&blueprint}, {});
+    other.SetRules(&rules);
+    ASSERT_TRUE(other.ApplyFrame(frame, 0u, packet));
+    EXPECT_EQ(other.Stats().unitDataMismatches, 1u) << "a difference is seen";
+  }
+}
+
+// The decode thread reads the next views while the one before is applied: frames share a unit's stats and details until
+// they change.
+TEST(
+  ServerViewClient,
+  UnitsAreReadAheadWhileTheViewsBeforeAreApplied
+)
+{
+  using scfa::remote::wire::BitWriter;
+  using scfa::remote::wire::SViewFrame;
+
+  constexpr std::uint32_t kUnits = 20u;
+  constexpr std::uint32_t kBeats = 60u;
+  CStubRules rules;
+  moho::RResId blueprintId{};
+  scfa::STR_InitFilename(&blueprintId.name, "/units/uel0201/uel0201_unit.bp");
+  moho::RUnitBlueprint blueprint(&rules, blueprintId);
+  rules.AddUnitBlueprint("/units/uel0201/uel0201_unit.bp", &blueprint);
+  scfa::remote::client::SServerGameInfo info;
+  info.mapSizeX = 1024.0f;
+  info.mapSizeZ = 1024.0f;
+  scfa::remote::client::CServerViewClient views(rules, info);
+  scfa::remote::wire::SContentTables tables;
+  tables.blueprints =
+    scfa::remote::wire::COrdinalTable::Build(std::vector<std::string>{"/units/uel0201/uel0201_unit.bp"});
+  ASSERT_TRUE(views.UseServerContent(rules, tables));
+  scfa::remote::wire::SFrameCodec codec;
+  codec.position = scfa::remote::wire::SPositionQuantizer::ForMap(info.mapSizeX, info.mapSizeZ);
+
+  SViewFrame frame;
+  for (std::uint32_t i = 0u; i < kUnits; ++i) {
+    scfa::remote::wire::SEntityRecord& unit = frame.entities.emplace_back();
+    unit.id = 0x00100001u + i;
+    unit.isUnit = true;
+    unit.blueprint = 0u;
+    unit.yawOnly = true;
+    unit.unit.stats.Edit().push_back({.name = 1u, .type = scfa::remote::wire::SUnitStat::kFloat});
+  }
+  std::vector<std::vector<std::uint8_t>> sent;
+  SViewFrame before;
+  for (std::uint32_t beat = 1u; beat <= kBeats; ++beat) {
+    frame.frameId = beat;
+    frame.beat = beat;
+    for (std::uint32_t i = beat % 2u; i < kUnits; i += 2u) {
+      frame.entities[i].unit.detail.Edit().economy[0] = static_cast<float>(beat);
+      frame.entities[i].unit.stats.Edit()[0].bits = beat;
+    }
+    BitWriter writer;
+    ASSERT_TRUE(scfa::remote::wire::EncodeFrame(frame, beat > 1u ? &before : nullptr, codec, writer));
+    sent.emplace_back(writer.Bytes().begin(), writer.Bytes().end());
+    before = frame;
+  }
+  for (std::uint32_t beat = 1u; beat <= kBeats; ++beat) {
+    views.QueueDecode(beat, sent[beat - 1u], {});
+  }
+  ASSERT_TRUE(views.DecodesAhead());
+  for (std::uint32_t beat = 1u; beat <= kBeats; ++beat) {
+    scfa::remote::client::SViewMessage view;
+    view.beat = beat;
+    view.own = sent[beat - 1u];
+    moho::SSyncData packet;
+    ASSERT_TRUE(views.Apply(view, packet)) << "beat " << beat;
+    EXPECT_GT(views.DecodeMs(), 0.0);
+    std::uint32_t changed = 0u;
+    for (const moho::SUnitVariableUpdateEntry& update : packet.mUnitUpdates) {
+      changed += update.mVariableData.mProduced.ENERGY == static_cast<float>(beat) ? 1u : 0u;
+    }
+    EXPECT_EQ(changed, kUnits / 2u) << "beat " << beat;
+  }
 }
 
 TEST(

@@ -647,6 +647,7 @@ namespace
     {"src/remote/ViewJobs.cpp", "mThreads.emplace_back(", Work::Sim, "its caller waits for it"},
     {"src/remote/client/ServerConnect.cpp", "stallCover = std::thread(", Work::Network, "PlaceNetworkThread()"},
     {"src/remote/client/ServerConnect.cpp", "std::thread(", Work::Network, "resolves name only, no packets"},
+    {"src/remote/client/ServerViewClient.cpp", "decoder->thread = std::thread(", Work::Network, "PlaceNetworkThread()"},
     {"src/remote/net/GameLinks.cpp", "mPumpThread = std::thread(", Work::Network, "placeThisThread()"},
     {"src/online/SteamNetwork.cpp", "shared_->receiver = std::thread(", Work::Network, "placeThisThread()"},
     {"src/scfa/core/diagnostics/FrameSampler.cpp",

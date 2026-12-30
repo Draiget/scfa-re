@@ -46,6 +46,8 @@ namespace scfa::remote::client
      * after the same view has them. The merged frame isn't what they are of.
      */
     [[nodiscard]] SFrameHashes HeldHashes() const noexcept;
+    /** The records of those two frames together, as the server counts them for `ChecksBeat`. */
+    [[nodiscard]] std::size_t HeldRecords() const noexcept;
 
     /** Team blips of the player's own units left out, over every merge. */
     [[nodiscard]] std::uint64_t BlipsLeftOut() const noexcept

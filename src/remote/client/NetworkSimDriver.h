@@ -2,6 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
+#include <algorithm>
 #include <array>
 #include <atomic>
 #include <chrono>
@@ -170,13 +171,16 @@ namespace scfa::remote::client
     void Take(const std::vector<std::uint8_t>& message, const SMessageArrival& arrival);
     /** Issue #190: the server's silence as the other players' quiet time, and the UI told once past 3 s. */
     void NoteServerQuiet();
-    /** The packet for one view: its entity lanes rebuilt, the beat's fields and its Lua `Sync` table (`lua`). */
+    /**
+     * The packet for one view: its entity lanes rebuilt, the beat's fields and its Lua `Sync` table (`lua`). `arrival`:
+     * of the message that completed it, which the clocks go by (the decode thread's time is no lateness of the link).
+     */
     void QueueView(const SViewMessage& view, std::span<const std::uint8_t> lua, const SMessageArrival& arrival);
     /**
-     * Views whose beat's `LuaSync` has come, or that the next beat's view proves won't come, become packets. `arrival`:
-     * of the message that completes them, so a beat's time is when all of it was here.
+     * Views whose beat's `LuaSync` has come, or that the next beat's view proves won't come, become packets. The first
+     * `waitFor` of them wait for the decode thread; after those, one that it still has stays for the next call.
      */
-    void ReleaseViews(const SMessageArrival& arrival);
+    void ReleaseViews(std::size_t waitFor = 0u);
     /**
      * Added in our engine implementation (issue #721): the server's check of the beat just applied against the frames
      * held; frames that differ are asked for whole.
@@ -375,6 +379,18 @@ namespace scfa::remote::client
       std::vector<std::uint8_t> lua;
       std::optional<SViewCheck> check; // issue #721: the server's of this beat, which comes ahead of its `LuaSync`
       double readGap = 0.0;            // `SMessageArrival::readGap` of the view itself
+      std::optional<SMessageArrival> complete; // when nothing more was to come for it; none: not yet
+
+      /** All of the beat was here with the message read at `arrival`; a later one changes nothing. */
+      void CompleteAt(
+        const SMessageArrival& arrival
+      )
+      {
+        if (!complete) {
+          complete = arrival;
+          complete->readGap = std::max(arrival.readGap, readGap);
+        }
+      }
     };
     std::deque<SPendingView> mPendingViews;
     std::optional<std::uint32_t> mNewestView; // the beat of the last view taken
