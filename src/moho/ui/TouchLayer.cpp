@@ -781,7 +781,10 @@ namespace
         platform::touch::Hypot(x - mHandle.X(), y - mHandle.Y()) <= HandleRadius() + kHandleTouchMm * Millimetre();
     }
 
-    [[nodiscard]] bool OnSelectedUnit(const float x, const float y) const
+    [[nodiscard]] bool OnSelectedUnit(
+      const float x,
+      const float y
+    ) const
     {
       return mGriffPolling && moho::griff::input::OnSelectedUnit(PictureX(x), PictureY(y));
     }
@@ -1726,7 +1729,10 @@ namespace
     return mLayer.OnHandle(x, y);
   }
 
-  bool GameMouse::OnSelectedUnit(const float x, const float y)
+  bool GameMouse::OnSelectedUnit(
+    const float x,
+    const float y
+  )
   {
     return mLayer.OnSelectedUnit(x, y);
   }

@@ -180,7 +180,10 @@ namespace moho::griff::place
     float reach = 0;
     Box singleBody;
 
-    [[nodiscard]] bool Hit(const float x, const float y) const
+    [[nodiscard]] bool Hit(
+      const float x,
+      const float y
+    ) const
     {
       if (members.empty() || !map.Free(x, y)) {
         return false;
@@ -188,8 +191,9 @@ namespace moho::griff::place
       for (const auto& [cx, cy] : members) {
         const float dx = x - cx;
         const float dy = y - cy;
-        if ((dx * dx + dy * dy <= reach * reach || (members.size() == 1 && singleBody.Contains(x, y))) &&
-            map.Free(cx, cy)) {
+        if (
+          (dx * dx + dy * dy <= reach * reach || (members.size() == 1 && singleBody.Contains(x, y))) && map.Free(cx, cy)
+        ) {
           return true;
         }
       }

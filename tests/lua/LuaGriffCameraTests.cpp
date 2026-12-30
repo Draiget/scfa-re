@@ -241,7 +241,10 @@ namespace
     EXPECT_EQ(Str("return table.concat(words, ' ')"), "2.0 240.0 250.0 105.0 171.6 345.5 275.5 40.0 30.0 1040.0 830.0");
   }
 
-  TEST_F(LuaGriffCamera, WheelReceivesTheWholeSelectionWhileTheRouteFollowsMobiles)
+  TEST_F(
+    LuaGriffCamera,
+    WheelReceivesTheWholeSelectionWhileTheRouteFollowsMobiles
+  )
   {
     Run(R"(
       view.Left, view.Top = function() return 0 end, function() return 0 end

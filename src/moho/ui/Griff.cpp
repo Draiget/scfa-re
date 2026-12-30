@@ -6289,7 +6289,10 @@ moho::griff::input::Handle moho::griff::input::HandleNow()
   return handle;
 }
 
-bool moho::griff::input::OnSelectedUnit(const int x, const int y)
+bool moho::griff::input::OnSelectedUnit(
+  const int x,
+  const int y
+)
 {
   const std::lock_guard<std::mutex> lock(gHandleMutex);
   return gOn.load() && gCircles.routes.Hit(static_cast<float>(x), static_cast<float>(y));

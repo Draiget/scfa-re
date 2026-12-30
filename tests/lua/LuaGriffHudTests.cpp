@@ -495,7 +495,10 @@ namespace
   class LuaGriffWheel : public scfa_lua_tests::LuaFixture
   {
   protected:
-    void LoadFile(const std::string& path, const std::string& prefix = {})
+    void LoadFile(
+      const std::string& path,
+      const std::string& prefix = {}
+    )
     {
       std::ifstream in(path, std::ios::binary);
       ASSERT_TRUE(in.good()) << path;
@@ -603,9 +606,137 @@ namespace
       LoadFile(std::string(SCFA_GRIFF_LUA_DIR) + "/griffmode.lua");
       LoadFile(std::string(SCFA_GRIFF_LUA_DIR) + "/griffwheel.lua");
     }
+
+    void FactoryPanel()
+    {
+      LoadFile(std::string(SCFA_HOOK_LUA_DIR) + "/ui/game/construction.lua", R"(
+        function Factory(id, kind)
+            local unit = Unit(id)
+            function unit:IsInCategory(category) return category == (kind or 'FACTORY') end
+            return unit
+        end
+        function Switch(texture)
+            local c = Control()
+            c.icon = Control(c)
+            c.icon.OnTexture = texture
+            c._checkState = 'unchecked'
+            function c:IsChecked() return self._checkState == 'checked' end
+            function c:OnClick(modifiers)
+                self._checkState = self:IsChecked() and 'unchecked' or 'checked'
+                hit, shift = self, modifiers.Shift
+            end
+            return c
+        end
+        selection = {Factory(1), Factory(2, 'EXTERNALFACTORY')}
+        production = {selection=selection}
+        tech = {ID='t1'}
+        local sortedOptions, activeTab = production, tech
+        local nestedTabKey = {t1='construction', t3='construction'}
+        local controls = stock.controls
+        pause, loop = Switch('pause-icon'), Switch('repeat-icon')
+        controls.extraBtn2, controls.extraBtn1 = pause, loop
+        controls.constructionTab = Switch('build')
+        controls.constructionTab._checkState = 'checked'
+      )");
+      Run(R"(
+        stock.GriffProductionControls = GriffProductionControls
+        Populate()
+        for i=7,10 do grid[i]=nil end
+        root.Height:Set(800)
+        StartWheel()
+        OpenWheel()
+      )");
+    }
   };
 
-  TEST_F(LuaGriffWheel, SecondLayoutInTouchSettingsKeepsTheGriffGestureEngine)
+  TEST_F(
+    LuaGriffWheel,
+    FactoryUsesLiveProductionButtonsAndShowsTheirStates
+  )
+  {
+    FactoryPanel();
+    Run(R"(
+      assert(table.getn(ui.orders)==8 and ui.orders[6]==grid[6] and ui.more:IsHidden())
+      assert(ui.icons[7].texture=='pause-icon' and ui.icons[8].texture=='repeat-icon')
+      assert(ui.icons[7].mark:IsHidden() and ui.icons[8].mark:IsHidden())
+      Click(ui.hub)
+      dragger:OnRelease(ui.dial.Left()+ui.side/2-ui.radius,ui.dial.Top()+ui.side/2)
+      assert(hit==pause and shift and pause:IsChecked() and not ui.open)
+      Frame({},false)
+      assert(ui.action.caption=='Paused')
+      OpenWheel()
+      assert(ui.icons[7].name.caption=='Resume' and not ui.icons[7].mark:IsHidden())
+      Click(ui.hub)
+      dragger:OnRelease(ui.dial.Left()+ui.side/2-ui.radius,ui.dial.Top()+ui.side/2)
+      assert(not pause:IsChecked())
+      OpenWheel()
+      local clickRepeat = {Type='ButtonPress', MouseX=ui.dial.Left()+ui.side/2-80,
+          MouseY=ui.dial.Top()+ui.side/2-80, Modifiers={}}
+      ui.ring:HandleEvent(clickRepeat)
+      assert(hit==loop and loop:IsChecked() and not ui.open)
+      OpenWheel()
+      assert(not ui.icons[8].mark:IsHidden())
+      ui.ring:HandleEvent(clickRepeat)
+      assert(not loop:IsChecked())
+    )");
+  }
+
+  TEST_F(
+    LuaGriffWheel,
+    NeverForwardsRepeatToSaveTemplateOrAnOldSelection
+  )
+  {
+    FactoryPanel();
+    Run(R"(
+      Click(ui.hub)
+      tech.ID='templates'
+      loop.OnClick=function() saved=true end
+      dragger:OnRelease(ui.dial.Left()+ui.side/2-80,ui.dial.Top()+ui.side/2-80)
+      assert(not saved and not hit)
+      Frame({},false)
+      assert(ui.orders[7]==pause and not ui.orders[8])
+      tech.ID='t3'
+      production.selection={Factory(31)}
+      Frame({},false)
+      assert(table.getn(ui.orders)==6)
+      production.selection=selection
+      stock.controls.constructionTab._checkState='unchecked'
+      Frame({},false)
+      assert(table.getn(ui.orders)==6)
+    )");
+  }
+
+  TEST_F(
+    LuaGriffWheel,
+    ProductionSkipsUnavailableControlsAndMixedGroups
+  )
+  {
+    FactoryPanel();
+    Run(R"(
+      pause.disabled=true
+      loop:Hide()
+      Frame({},false)
+      assert(table.getn(ui.orders)==6)
+      pause.disabled=false
+      loop:Show()
+      Populate()
+      Frame({},false)
+      assert(table.getn(ui.orders)==12 and ui.orders[10]==grid[10])
+      Click(ui.more)
+      Frame({},false)
+      assert(ui.icons[3].texture=='pause-icon' and ui.icons[4].texture=='repeat-icon')
+      selection={selection[1],Unit(3)}
+      production.selection=selection
+      Frame({},false)
+      OpenWheel()
+      assert(table.getn(ui.orders)==10 and not ui.pause and not ui.loop)
+    )");
+  }
+
+  TEST_F(
+    LuaGriffWheel,
+    SecondLayoutInTouchSettingsKeepsTheGriffGestureEngine
+  )
   {
     const std::string path = std::string(SCFA_HOOK_LUA_DIR) + "/options/options.lua";
     LoadFile(path, R"(
@@ -626,10 +757,15 @@ namespace
     Run("entry.set(entry.key,states[1].key,false)");
     EXPECT_TRUE(Bool("return not Active() and scheme=='griff'"));
     LoadFile(path, "Touch_Screen=nil options={gameplay={items={}}}\n");
-    EXPECT_TRUE(Bool("for _,v in options.gameplay.items do if v.key=='touch_scheme' then return false end end return true"));
+    EXPECT_TRUE(
+      Bool("for _,v in options.gameplay.items do if v.key=='touch_scheme' then return false end end return true")
+    );
   }
 
-  TEST_F(LuaGriffWheel, SharesGesturesButNotTheLayoutOrInfoState)
+  TEST_F(
+    LuaGriffWheel,
+    SharesGesturesButNotTheLayoutOrInfoState
+  )
   {
     EXPECT_TRUE(Bool("return Active()"));
     EXPECT_EQ(Str("return Set('griff_radial')"), "griff");
@@ -647,7 +783,10 @@ namespace
     EXPECT_EQ(Str("return Set('off')"), "off");
   }
 
-  TEST_F(LuaGriffWheel, OnlyContractsStockOrdersAndStillDispatchesLiveButtons)
+  TEST_F(
+    LuaGriffWheel,
+    OnlyContractsStockOrdersAndStillDispatchesLiveButtons
+  )
   {
     Run(R"(
       SelectOne() Populate()
@@ -671,7 +810,10 @@ namespace
     )");
   }
 
-  TEST_F(LuaGriffWheel, SecondPageAndChangesWithinAGroup)
+  TEST_F(
+    LuaGriffWheel,
+    SecondPageAndChangesWithinAGroup
+  )
   {
     Run(R"(
       SelectOne() Populate() selection[2]=Unit(20)
@@ -689,7 +831,10 @@ namespace
     EXPECT_FALSE(Bool("return info"));
   }
 
-  TEST_F(LuaGriffWheel, ReorderingDoesNotResetThePageAndAChangedSelectionCannotIssueAnOldOrder)
+  TEST_F(
+    LuaGriffWheel,
+    ReorderingDoesNotResetThePageAndAChangedSelectionCannotIssueAnOldOrder
+  )
   {
     Run(R"(
       selection={Unit(1),Unit(2)} Populate() StartWheel() OpenWheel()
@@ -705,7 +850,10 @@ namespace
     )");
   }
 
-  TEST_F(LuaGriffWheel, CardCanBringTheSelectionBackWithoutIssuingAnOrder)
+  TEST_F(
+    LuaGriffWheel,
+    CardCanBringTheSelectionBackWithoutIssuingAnOrder
+  )
   {
     Run(R"(
       SelectOne() Populate() StartWheel() OpenWheel()
@@ -717,7 +865,10 @@ namespace
     )");
   }
 
-  TEST_F(LuaGriffWheel, LayoutChangeMovesTheShortcutAndCancelsTheOldGesture)
+  TEST_F(
+    LuaGriffWheel,
+    LayoutChangeMovesTheShortcutAndCancelsTheOldGesture
+  )
   {
     Run(R"(
       SelectOne() Populate() StartWheel() OpenWheel() Click(ui.hub)
@@ -734,7 +885,10 @@ namespace
     )");
   }
 
-  TEST_F(LuaGriffWheel, UsesLiveButtonsAndRejectsAnObsoleteGesture)
+  TEST_F(
+    LuaGriffWheel,
+    UsesLiveButtonsAndRejectsAnObsoleteGesture
+  )
   {
     Run(R"(
       Populate() SelectOne() ui=Create(root)
@@ -758,7 +912,10 @@ namespace
     EXPECT_TRUE(Bool("return Direction(0,0,100)==nil and Direction(500,500,100)==nil"));
   }
 
-  TEST_F(LuaGriffWheel, AClosedWheelSkipsTheGridAndShowsOnlyRealMixedOrders)
+  TEST_F(
+    LuaGriffWheel,
+    AClosedWheelSkipsTheGridAndShowsOnlyRealMixedOrders
+  )
   {
     Run(R"(
       Populate() SelectOne()
@@ -783,7 +940,10 @@ namespace
     EXPECT_TRUE(Bool("return not info and ui.panel:IsHidden() and ui.dial:IsHidden()"));
   }
 
-  TEST_F(LuaGriffWheel, MapShortcutAndCancellingLeaveNormalMouseInputAlone)
+  TEST_F(
+    LuaGriffWheel,
+    MapShortcutAndCancellingLeaveNormalMouseInputAlone
+  )
   {
     Run(R"(
       Populate() SelectOne() StartWheel()
@@ -802,7 +962,10 @@ namespace
     EXPECT_TRUE(Bool("return forwarded"));
   }
 
-  TEST_F(LuaGriffWheel, CompactRolloverReturnsInClassicGriff)
+  TEST_F(
+    LuaGriffWheel,
+    CompactRolloverReturnsInClassicGriff
+  )
   {
     LoadFile(std::string(SCFA_HOOK_LUA_DIR) + "/ui/game/unitview.lua", R"(
       local controls={}
@@ -820,7 +983,10 @@ namespace
     EXPECT_EQ(Num("return bg.alpha"), 1);
   }
 
-  TEST_F(LuaGriffWheel, DetailCaptureDoesNotOpenOnHoverOrChangeProfileOptions)
+  TEST_F(
+    LuaGriffWheel,
+    DetailCaptureDoesNotOpenOnHoverOrChangeProfileOptions
+  )
   {
     LoadFile(std::string(SCFA_HOOK_LUA_DIR) + "/ui/game/unitviewdetail.lua", R"(
       local options = {gui_render_armament_detail=0}

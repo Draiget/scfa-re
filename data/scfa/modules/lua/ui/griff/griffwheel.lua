@@ -1,6 +1,6 @@
 -- Optional Griff layout. Orders are the live FAF controls, including the
 -- active skin, overrides, secondary clicks, and any mod-provided checkboxes.
--- No order IDs or blueprint categories are interpreted by the wheel.
+-- Factory queue controls live on the construction panel, outside the order grid.
 local Bitmap = import('/lua/maui/bitmap.lua').Bitmap
 local Group = import('/lua/maui/group.lua').Group
 local Dragger = import('/lua/maui/dragger.lua').Dragger
@@ -210,7 +210,36 @@ local function Fold(w)
     Visible(w.more, false)
 end
 
-local function OrderName(source)
+-- The stock construction panel owns these checkboxes, including the behaviour of external
+-- factories. Its visibility is independent of the contracted orders grid.
+local function ProductionButton(button)
+    if button and not IsDestroyed(button) and not button:IsHidden() and not button:IsDisabled()
+        and type(button.OnClick) == 'function' and type(button.IsChecked) == 'function'
+        and button.icon and not IsDestroyed(button.icon) and not button.icon:IsHidden() and button.icon.OnTexture then
+        return button
+    end
+end
+
+local function LiveOrders(w)
+    local orders = ReadOrders(import('/lua/ui/game/orders.lua').controls.orderButtonGrid)
+    if not w.factories then return orders end
+    local construction = import('/lua/ui/game/construction.lua')
+    if not construction.GriffProductionControls then return orders end
+    local selection, pause, loop = construction.GriffProductionControls()
+    if not SameSelection(w.units, selection) then return orders end
+    pause, loop = ProductionButton(pause), ProductionButton(loop)
+    if pause then table.insert(orders, pause) end
+    if loop then table.insert(orders, loop) end
+    return orders, pause, loop
+end
+
+local function OrderName(w, source)
+    if source == w.pause then
+        if source:IsChecked() then return german and 'Weiter' or 'Resume' end
+        return 'Pause'
+    elseif source == w.loop then
+        return german and 'Endlos' or 'Repeat'
+    end
     local tip = source and Tooltips[source._curHelpText]
     if tip and tip.title then return LOC(tip.title) end
     local data = source and source._data
@@ -221,15 +250,24 @@ local function Use(w, slot, modifiers)
     if frame ~= w or not w.open or not Mode.running or w.dial:IsHidden() or w.bank ~= w.drawnBank then return end
     local source = w.orders[w.bank * slots + slot]
     if not SameSelection(w.units, GetSelectedUnits()) or not Enabled(source) then return end
-    local grid = import('/lua/ui/game/orders.lua').controls.orderButtonGrid
-    if ReadOrders(grid)[w.bank * slots + slot] ~= source then return end
+    local orders, pause, loop = LiveOrders(w)
+    if orders[w.bank * slots + slot] ~= source or pause ~= w.pause or loop ~= w.loop then return end
     -- Close first. Some orders synchronously rebuild the selection and grid.
     -- Forward the real mouse/Griff modifiers (including Shift and right press).
-    w.lastName = OrderName(source)
+    w.lastName = OrderName(w, source)
     w.lastOrder = source._order
     w.feedback = .75
     Fold(w)
     source:OnClick(modifiers)
+    if (source == pause or source == loop) and not IsDestroyed(source) then
+        if source == pause then
+            w.lastName = source:IsChecked() and (german and 'Pausiert' or 'Paused') or (german and 'Läuft' or 'Running')
+        else
+            w.lastName = source:IsChecked() and (german and 'Endlos an' or 'Repeat on')
+                or (german and 'Endlos aus' or 'Repeat off')
+        end
+        Trace(w.lastName)
+    end
 end
 
 local function Pick(w, x, y)
@@ -288,13 +326,14 @@ local function Mixed(marker)
     return Available(marker) and marker:GetAlpha() > 0
 end
 
-local function RefreshIcon(icon, source, hot, armed, labels)
+local function RefreshIcon(w, icon, source, hot, armed, labels)
     Visible(icon, source ~= nil)
     Visible(icon.name, source and labels)
     if not source then return end
     local states = source._states
     local state = states and (hot and states.over or states.normal)
-    local texture = state and state[source._checkState]
+    local production = source == w.pause or source == w.loop
+    local texture = production and source.icon.OnTexture or (state and state[source._checkState])
     if not texture then
         local data = source._data
         texture = data and data.bitmapId and UI.SkinnableFile('/game/orders/' .. data.bitmapId .. '_btn_up.dds')
@@ -305,8 +344,8 @@ local function RefreshIcon(icon, source, hot, armed, labels)
         icon.texture = texture
     end
     local text = source.buttonText and source.buttonText:GetText() or ''
-    local name = OrderName(source)
-    Caption(icon, not states and text == '' and name or text)
+    local name = OrderName(w, source)
+    Caption(icon, not production and not states and text == '' and name or text)
     if labels then
         Fit(icon.name, name)
         if hot ~= icon.hot then
@@ -627,8 +666,17 @@ local function SelectionChanged(w, units)
     Fold(w)
     CloseInfo(w)
     w.units, w.feedback, w.lastOrder = units, 0, nil
+    w.factories, w.pause, w.loop = false, nil, nil
     local count = table.getn(units)
     if count == 0 then return end
+    w.factories = true
+    for _, unit in units do
+        if IsDestroyed(unit) or not unit.IsInCategory or
+            not (unit:IsInCategory('FACTORY') or unit:IsInCategory('EXTERNALFACTORY')) then
+            w.factories = false
+            break
+        end
+    end
     local bp = units[1]:GetBlueprint()
     w.selectionBP = bp
     local id = bp.BaseBlueprintId or bp.BlueprintId
@@ -647,10 +695,10 @@ local function SelectionChanged(w, units)
 end
 
 local function DrawOrders(w, armed)
-    local grid = import('/lua/ui/game/orders.lua').controls.orderButtonGrid
-    local orders = ReadOrders(grid)
-    if not Same(w.orders, orders) then
+    local orders, pause, loop = LiveOrders(w)
+    if not Same(w.orders, orders) or w.pause ~= pause or w.loop ~= loop then
         w.orders = orders
+        w.pause, w.loop = pause, loop
         w.hot = nil
         w.revision = w.revision + 1
     end
@@ -666,11 +714,11 @@ local function DrawOrders(w, armed)
         w.drawnBank = w.bank
     end
     for i, icon in w.icons do
-        RefreshIcon(icon, orders[w.bank * slots + i], w.hot == i, armed, w.labelsFit)
+        RefreshIcon(w, icon, orders[w.bank * slots + i], w.hot == i, armed, w.labelsFit)
     end
     local hot = w.hot and orders[w.bank * slots + w.hot]
     if pages == 0 then return german and 'Keine Befehle' or 'No orders' end
-    return hot and OrderName(hot) or (german and 'Schließen' or 'Close')
+    return hot and OrderName(w, hot) or (german and 'Schließen' or 'Close')
 end
 
 -- Report() has already read the selection for the handle. Only scan the

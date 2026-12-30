@@ -129,7 +129,10 @@ namespace
     function Width(control) return rawget(control, 'Width')[4]() end
   )";
 
-  TEST_F(LuaUiScale, WheelOnTabletUsesOnlyAutomaticMatchScale)
+  TEST_F(
+    LuaUiScale,
+    WheelOnTabletUsesOnlyAutomaticMatchScale
+  )
   {
     Run(kPhone);
     Run(R"(

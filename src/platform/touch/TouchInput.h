@@ -160,7 +160,13 @@ namespace platform::touch
       /// Griff: whether the handle over the selection is under this place.
       [[nodiscard]] virtual bool OnGriff(float x, float y) = 0;
       /// The wheel replaces the floating handle with a drag from an already selected unit.
-      [[nodiscard]] virtual bool OnSelectedUnit(float, float) { return false; }
+      [[nodiscard]] virtual bool OnSelectedUnit(
+        float,
+        float
+      )
+      {
+        return false;
+      }
       /// Griff Enhanced: the number of the group whose circle is under this place, 0 where there is none. Not asked
       /// while Box counts, whose drag is a box.
       [[nodiscard]] virtual std::uint64_t OnCircle(float x, float y) = 0;

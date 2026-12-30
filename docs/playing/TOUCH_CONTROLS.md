@@ -102,6 +102,8 @@ Tap the card to open the wheel. With a mouse, use **Ctrl + middle click** on the
 
 The wheel reads the current orders from FAF's command panel, including toggles and orders added by mods. It hides that panel while keeping construction tabs and production queues available. **Info** opens unit details on request. The framed chevrons beside Plus toggle the group icons.
 
+With only factories selected, the wheel also offers **Pause** or **Resume** and **Repeat** when the production panel enables them. Repeat loops the build queue. A cyan line marks an active switch. The templates tab uses the repeat button to save a template, so the wheel leaves Repeat out on that tab.
+
 ### The handle and routes
 
 The handle stands beside the selection, framed as the game frames a selected unit and with the selection's count in it, where it covers none of the selection's units. Where the group is out of view or under a panel, the handle waits on the free map towards the view's middle with FAF's ping arrow pointing at the group (`src/moho/ui/GriffPlace.h`).

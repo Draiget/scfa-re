@@ -109,7 +109,10 @@ namespace
   }
 } // namespace
 
-TEST(GriffPlace, WheelCanGrabALargeUnitButNeverTheSpaceBetweenMembers)
+TEST(
+  GriffPlace,
+  WheelCanGrabALargeUnitButNeverTheSpaceBetweenMembers
+)
 {
   moho::griff::place::RouteStarts route{FreeMap(kView, kPanels), {{400, 400}}, 45, Box{230, 240, 680, 500}};
   EXPECT_TRUE(route.Hit(255, 260));
@@ -121,7 +124,10 @@ TEST(GriffPlace, WheelCanGrabALargeUnitButNeverTheSpaceBetweenMembers)
   EXPECT_TRUE(route.Hit(675, 400));
 }
 
-TEST(GriffPlace, WheelDoesNotReachThroughPanelsOrOutsideTheMap)
+TEST(
+  GriffPlace,
+  WheelDoesNotReachThroughPanelsOrOutsideTheMap
+)
 {
   moho::griff::place::RouteStarts route{FreeMap(kView, kPanels), {{160, 300}, {600, 580}, {8, 160}}, 50, {}};
   EXPECT_FALSE(route.Hit(125, 300)); // Finger over the rail.

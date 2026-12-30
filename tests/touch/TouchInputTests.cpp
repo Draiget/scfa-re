@@ -272,7 +272,10 @@ namespace
     }
 
     bool onSelection = false;
-    bool OnSelectedUnit(float, float) override
+    bool OnSelectedUnit(
+      float,
+      float
+    ) override
     {
       return onSelection;
     }
@@ -2383,7 +2386,10 @@ TEST_F(
   );
 }
 
-TEST_F(TouchFixture, WheelStartsAtTheSelectedUnitOnlyAfterDragSlop)
+TEST_F(
+  TouchFixture,
+  WheelStartsAtTheSelectedUnitOnlyAfterDragSlop
+)
 {
   Griff();
   mouse.onSelection = true;
@@ -2400,7 +2406,10 @@ TEST_F(TouchFixture, WheelStartsAtTheSelectedUnitOnlyAfterDragSlop)
   EXPECT_EQ(mouse.shown, 0);
 }
 
-TEST_F(TouchFixture, WheelLeavesTwoFingersAndBoxInCharge)
+TEST_F(
+  TouchFixture,
+  WheelLeavesTwoFingersAndBoxInCharge
+)
 {
   Griff();
   mouse.onSelection = true;
