@@ -3,10 +3,10 @@
 -- and name, then how long they have been quiet and when the game ejects them, or their ping, or that they were
 -- defeated or ejected. A quiet player's row has a meter of the votes to eject them (a click lights up the voters) and
 -- the Eject button once it unlocks; every voter's row says whom they voted to eject. FAF's rules stay as they are:
--- eject unlocks after the lobby's disconnection delay, the game ejects by itself after twice that, and an observer
--- ejects as soon as it unlocks. In a game that takes a player back (issue #275) the window stays open until they play
--- again, their row says how far they have got, and waiting.lua says how long the match waits for them. FAF's dialog
--- (/lua/ui/dialogs/disconnect.lua) hands over its Update.
+-- eject unlocks after the lobby's disconnection delay, the game ejects by itself after twice that, and the game of a
+-- player who only watches votes by itself. In a game that takes a player back (issue #275) the window stays open until
+-- they play again, their row says how far they have got, and waiting.lua says how long the match waits for them and
+-- when a watching player's game votes. FAF's dialog (/lua/ui/dialogs/disconnect.lua) hands over its Update.
 
 local Bitmap = import('/lua/maui/bitmap.lua').Bitmap
 local Group = import('/lua/maui/group.lua').Group
@@ -466,8 +466,9 @@ function Update(clients, test)
             local away, unlock, force = Waiting.Times(client, dialog.options, dialog.time)
             if Waiting.IsOver(client, away, force) then
                 EjectSessionClient(index) -- the match has waited long enough
-            elseif client.quiet > 5000 and me and armies[me] and armies[me].outOfGame and away > unlock then
-                EjectSessionClient(index) -- an observer ejects as soon as it can
+            elseif client.quiet > 5000 and me and armies[me] and armies[me].outOfGame and
+                Waiting.WatcherVotes(client, index, clients, armies, away, unlock) then
+                EjectSessionClient(index)
             end
         end
     end

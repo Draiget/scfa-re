@@ -50,6 +50,34 @@ function IsOver(client, away, force)
     return away > force
 end
 
+--- Whether the game of somebody who only watches votes against `client`, the entry `index` of `clients`; `away` and
+--- `unlock` are Times' first two, `armies` each client's army. FAF lets a watching player's game vote by itself once it
+--- can, so that nobody has to ask them. Where players come back one vote takes the seat away for good: there it only
+--- joins the players once each of them has voted.
+function WatcherVotes(client, index, clients, armies, away, unlock)
+    if away <= unlock then
+        return false
+    end
+    if not client.awaySeconds then
+        return true
+    end
+    local voted = 0
+    for other, player in clients do
+        if other ~= index and player.connected and not IsAway(player) and armies[other] and
+            not armies[other].outOfGame then
+            local found = false
+            for _, by in client.ejectedBy or {} do
+                found = found or by == other
+            end
+            if not found then
+                return false
+            end
+            voted = voted + 1
+        end
+    end
+    return voted > 0
+end
+
 --- What a player on the way back does now, in the player's language; `since` is how long this stage has lasted.
 function StageText(client, since, T, Clock)
     local percent = client.rejoinProgress and math.floor(client.rejoinProgress * 100)

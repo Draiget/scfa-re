@@ -130,4 +130,33 @@ namespace
       assert(last == 1)
     )");
   }
+
+  // A player who was defeated early and stays to watch must not cost somebody else the way back.
+  TEST_F(
+    LuaWaiting,
+    AWatchingPlayersGameVotesOnlyAfterThePlayers
+  )
+  {
+    Run(R"(
+      local function Here() return { connected = true, quiet = 0 } end
+      -- 1 watches after a defeat, 2 and 4 play, 3 is away, 5 has left, 6 only ever watched (no army).
+      local clients = { Here(), Here(), Player('lost', 100), Here(), { connected = false }, Here() }
+      local armies = { { outOfGame = true }, { outOfGame = false }, { outOfGame = false }, { outOfGame = false },
+        { outOfGame = false } }
+      local function Votes(by, away)
+        clients[3].ejectedBy = by
+        return WatcherVotes(clients[3], 3, clients, armies, away or 100, 90)
+      end
+      assert(not Votes(nil) and not Votes({}), 'nobody has given up on the player')
+      assert(not Votes({ 2 }) and not Votes({ 2, 6 }), 'one still waits')
+      assert(Votes({ 2, 4 }), 'both have: the vote must not hang on who watches')
+      assert(not Votes({ 2, 4 }, 80), 'not before it unlocks')
+      -- With the others gone or away too, the wait ends by its time alone.
+      clients[2].quiet, clients[4].connected = 9000, false
+      assert(not Votes({}))
+      -- A game nobody can come back to keeps FAF's rule.
+      clients[3].awaySeconds = nil
+      assert(Votes({}) and not Votes({}, 80))
+    )");
+  }
 } // namespace
