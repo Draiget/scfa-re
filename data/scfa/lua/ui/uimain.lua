@@ -299,8 +299,9 @@ if not rawget(getfenv(1), 'OnServerPlayerAway') then
     end
 end
 
--- The score screen is open, or the server sent the player's score history and it opens now.
-local function ScoreScreenTakesOver()
+-- The score screen is open, or the server sent the player's score history and it opens now. `stopped`: the match was
+-- ended before it had a result, so an army that still stood hasn't won: the title is "Score".
+local function ScoreScreenTakesOver(stopped)
     local data = import('/lua/ui/dialogs/hotstats.lua').scoreData
     local score = import('/lua/ui/dialogs/score.lua')
     if score.scoreScreenActive then
@@ -309,7 +310,11 @@ local function ScoreScreenTakesOver()
     if data and data.interval and data.current and data.history then
         local army = GetArmiesTable().armiesTable[GetFocusArmy()]
         LOG('Server game: the server has gone quiet after sending the score; opening the score screen')
-        score.CreateDialog(army ~= nil and not army.outOfGame)
+        local victory = army ~= nil and not army.outOfGame
+        if stopped and not (army and army.outOfGame) then
+            victory = nil
+        end
+        score.CreateDialog(victory)
         return true
     end
     return false
@@ -372,13 +377,23 @@ if not rawget(getfenv(1), 'OnServerGameLost') then
     end
     function OnServerGameLost(why, wayBack)
         OnServerGameQuiet(false) -- its message says that the game goes on when the server answers
-        if ScoreScreenTakesOver() then
-            return
-        end
         import('/lua/ui/dialogs/disconnect.lua').DestroyDialog()
+        local stopped = why ~= '' and why ~= 'the game is done'
+        local withScore = ScoreScreenTakesOver(stopped)
+        if withScore and not stopped then
+            return -- the match ended as matches do
+        end
         local text = WhatHappened(import('/scfa/modules/lua/ui/launcher/lang.lua').T, why, wayBack)
         LOG('Server game: told the player: ' .. text)
-        import('/lua/ui/uiutil.lua').QuickDialog(GetFrame(0), text, "<LOC _Exit>Exit", function() ExitGame() end,
-            nil, nil, nil, nil, true, nil)
+        local QuickDialog = import('/lua/ui/uiutil.lua').QuickDialog
+        if withScore then
+            -- Over the score screen, which opens in the next frames and has its own way out.
+            ForkThread(function()
+                WaitSeconds(1)
+                QuickDialog(GetFrame(0), text, "<LOC _Ok>OK", nil, nil, nil, nil, nil, true, nil)
+            end)
+            return
+        end
+        QuickDialog(GetFrame(0), text, "<LOC _Exit>Exit", function() ExitGame() end, nil, nil, nil, nil, true, nil)
     end
 end

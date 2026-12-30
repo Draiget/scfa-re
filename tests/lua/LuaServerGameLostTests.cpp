@@ -27,6 +27,8 @@ namespace
         function EscapeHandler() end
         function LOG() end
         function GetFrame() return 'frame' end
+        function ForkThread(body) body() end
+        function WaitSeconds() end
         function GetFocusArmy() return 1 end
         function GetArmiesTable() return {armiesTable = {{outOfGame = false}}} end
         clients = {{connected = true, ['local'] = true}, {connected = true, ['local'] = false}}
@@ -119,6 +121,29 @@ TEST_F(
   Run("score.scoreScreenActive = true OnServerGameLost('the game is done', false)");
   EXPECT_EQ(Num("return score.opened"), 1.0);
   EXPECT_EQ(Num("return table.getn(dialogs)"), 0.0);
+}
+
+TEST_F(
+  LuaServerGameLost,
+  AStoppedMatchHasNoWinnerAndSaysWhoStoppedIt
+)
+{
+  // The score history comes with a stopped match too: the screen names no winner, and the message stands over it.
+  Run(R"(
+    army = {outOfGame = false}
+    function GetArmiesTable() return {armiesTable = {army}} end
+    hotstats.scoreData = {interval = 10, current = {}, history = {}}
+    OnServerGameLost('stopped by the organiser: rain', false)
+  )");
+  EXPECT_EQ(Num("return score.opened"), 1.0);
+  EXPECT_TRUE(Bool("return score.victory == nil"));
+  ASSERT_EQ(Num("return table.getn(dialogs)"), 1.0);
+  EXPECT_EQ(Str("return dialogs[1].text"), "The organiser has ended this match: rain");
+  EXPECT_EQ(Str("return dialogs[1].button"), "<LOC _Ok>OK");
+  EXPECT_TRUE(Bool("return dialogs[1].onButton == nil"));
+  // A player who was out of the game before that has lost it.
+  Run("army.outOfGame = true OnServerGameLost('stopped by signal 15', false)");
+  EXPECT_TRUE(Bool("return score.victory == false"));
 }
 
 TEST_F(
