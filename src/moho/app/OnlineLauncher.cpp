@@ -4990,10 +4990,9 @@ namespace
     if (left->secondsLeft >= 0.0) {
       SetField(L, "secondsLeft", left->secondsLeft);
     }
-    const auto player = [L](const int index, const std::string& name, const bool ai, const bool lost, const bool gone) {
+    const auto player = [L](const int index, const std::string& name, const bool lost, const bool gone) {
       lua_newtable(L);
       SetField(L, "name", name);
-      SetBool(L, "ai", ai);
       SetBool(L, "lost", lost);
       SetBool(L, "gone", gone);
       lua_rawseti(L, -2, index);
@@ -5003,16 +5002,19 @@ namespace
     lua_newtable(L);
     if (left->room) {
       for (const ServerSeat& seat : left->room->seats) {
+        if (seat.kind == "ai") {
+          continue; // only asked for: the hosting player's lobby decides which computer players there are
+        }
         const auto& players = left->room->players;
         const auto state = std::find_if(players.begin(), players.end(), [&seat](const ServerRoom::Player& one) {
           return one.name == seat.name;
         });
-        const bool known = seat.kind != "ai" && state != players.end();
-        player(++index, seat.name, seat.kind == "ai", known && state->lost, known && state->gone);
+        const bool known = state != players.end();
+        player(++index, seat.name, known && state->lost, known && state->gone);
       }
     } else {
       for (const scfa::online::RunningMatchPeer& peer : match.peers) {
-        player(++index, peer.login, false, false, false);
+        player(++index, peer.login, false, false);
       }
     }
     lua_rawset(L, -3);

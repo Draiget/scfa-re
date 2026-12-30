@@ -80,7 +80,7 @@ end
 function StillPlaying(match)
     local count, people = 0, 0
     for _, player in match.players or {} do
-        if not player.ai and not IsMe(player) then
+        if not IsMe(player) then
             people = people + 1
             if not player.lost and not player.gone then
                 count = count + 1
@@ -135,7 +135,7 @@ function DetailLines(match, beside)
             state = T('Left the game')
         elseif player.lost then
             state = T('Away')
-        elseif not player.ai then
+        else
             state = T('Playing')
         end
         table.insert(lines, { player.name, state, me and C.warn or (player.gone or player.lost) and C.muted or C.text })

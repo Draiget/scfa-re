@@ -85,10 +85,9 @@ namespace
         function NewMatch(fields)
           local made = { kind = 'server', key = 'ru-1/5', title = 'Seton', map = 'm', ask = true, stage = 'waiting', why = '',
             secondsLeft = 272, gameSeconds = 872, host = 'ru-1', players = {
-              { name = 'Jane', ai = false, lost = true, gone = false },
-              { name = 'Kaz', ai = false, lost = false, gone = false },
-              { name = 'Bob', ai = false, lost = false, gone = true },
-              { name = 'AI: Rush', ai = true, lost = false, gone = false } } }
+              { name = 'Jane', lost = true, gone = false },
+              { name = 'Kaz', lost = false, gone = false },
+              { name = 'Bob', lost = false, gone = true } } }
           for k, v in fields or {} do made[k] = v end
           return made
         end
@@ -287,17 +286,16 @@ namespace
       assert(CanReturn(NewMatch()) and CanReturn(NewMatch({ secondsLeft = false })))
       assert(not CanReturn(NewMatch({ secondsLeft = 0 })) and not CanReturn(NewMatch({ stage = 'returning' })))
       assert(Clock(4000) == '1:06:40' and Clock(5) == '0:05')
-      assert(StillPlaying(NewMatch()) == 1, 'not the player, the AI or who left')
+      assert(StillPlaying(NewMatch()) == 1, 'not the player or who left')
       assert(StillPlaying(NewMatch({ players = {} })) == nil)
       local lines = DetailLines(NewMatch())
-      assert(lines[1][2] == '14:32' and lines[3][2] == 'You dropped' and lines[5][2] == 'Left the game' and
-        lines[6][2] == '')
+      assert(lines[1][2] == '14:32' and lines[3][2] == 'You dropped' and lines[5][2] == 'Left the game')
       -- Custom games has the first ones beside the map.
       modules['/scfa/modules/lua/ui/launcher/gamecards.lua'] = { ModName = function(id) return id end }
       lines = DetailLines(NewMatch(), true)
-      assert(table.getn(lines) == 4 and lines[1][2] == 'You dropped')
+      assert(table.getn(lines) == 3 and lines[1][2] == 'You dropped')
       local facts = Facts(NewMatch())
-      assert(facts[1][2] == '14:32' and facts[2][2] == '4' and facts[3][2] == 'faf' and facts[4][2] == 'ru-1')
+      assert(facts[1][2] == '14:32' and facts[2][2] == '3' and facts[3][2] == 'faf' and facts[4][2] == 'ru-1')
       facts = Facts(NewMatch({ kind = 'peers', host = false, players = {}, featuredMod = 'coop' }))
       assert(facts[2][2] == '-' and facts[3][2] == 'coop' and facts[4][1] == '' and facts[4][2] == '')
       local item = Item(NewMatch({ title = '' }))
