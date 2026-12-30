@@ -5068,6 +5068,19 @@
   },
   {
    "names": [
+    "ren_LightOpenShared"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "The small compute pass of `ren_LightFuse 2` that marks the cells whose 4x4 points take and give no light (`LayerOpen` in the render profile). 1: a thread group reads the 35x19 points of 32x16 cells once and its threads share them, 0: each 8x4 cells read their 11x7 points on their own, one after another, as before. The marks are the same bits",
+   "group": "Renderer and graphics card"
+  },
+  {
+   "names": [
     "ren_LightFuse"
    ],
    "kind": "console variable",
