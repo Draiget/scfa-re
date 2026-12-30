@@ -435,6 +435,17 @@ namespace fa
       }
     }
 
+    /**
+     * True when `Less` on `Key` is the built-in `<` of an integer, an enumeration or a pointer: a strict total order
+     * without effects, so a tree of unique keys may answer with one search what takes two in general.
+     */
+    template <class Less, class Key>
+    inline constexpr bool rb_is_builtin_order = false;
+
+    template <class Key>
+      requires(std::is_integral_v<Key> || std::is_enum_v<Key> || std::is_pointer_v<Key>)
+    inline constexpr bool rb_is_builtin_order<std::less<Key>, Key> = true;
+
 // Links and nodes above have their natural alignment. From here on members align to 4 bytes at most, which keeps a
 // 64-bit tree object at a pointer, a count and its allocator without padding.
 #pragma pack(push, 4)
@@ -724,6 +735,9 @@ namespace fa
       using iterator = rb_iterator<Traits, false>;
       using const_iterator = rb_iterator<Traits, true>;
 
+      /** Whether the `*_unique` lookups and `find_or_emplace` may search once (`rb_is_builtin_order`). */
+      static constexpr bool one_search = rb_is_builtin_order<key_compare, key_type>;
+
       // ---- lifetime ----------------------------------------------------
 
       /** An empty tree: buys the header. */
@@ -971,6 +985,34 @@ namespace fa
         return result;
       }
 
+      /** `equal_range` for a tree of unique keys. */
+      [[nodiscard]] std::pair<rb_links*, rb_links*> equal_range_unique(
+        const key_type& k
+      ) const
+      {
+        if constexpr (one_search) {
+          rb_links* const found = lower_bound_node(k);
+          if (found == head_ || this->comp()(k, key_at(found))) {
+            return {found, found};
+          }
+          return {found, found->next};
+        } else {
+          return equal_range(k);
+        }
+      }
+
+      /** `count` for a tree of unique keys. */
+      [[nodiscard]] size_type count_unique(
+        const key_type& k
+      ) const
+      {
+        if constexpr (one_search) {
+          return find_node(k) != head_ ? 1u : 0u;
+        } else {
+          return count(k);
+        }
+      }
+
       /** Node holding `k` (the first of equal keys), or the header when absent. */
       [[nodiscard]] rb_links* find_node(
         const key_type& k
@@ -1147,6 +1189,42 @@ namespace fa
       }
 
       /**
+       * The node that holds `k` and `false`, or a new node at the place of `k` and `true`; its value is built from
+       * `valueArgs`, which must give it the key `k`. Only for a tree of unique keys with `one_search`.
+       */
+      template <class... ValueArgs>
+      std::pair<node_type*, bool> find_or_emplace(
+        const key_type& k,
+        ValueArgs&&... valueArgs
+      )
+      {
+        static_assert(one_search, "the search here stands for the lower bound and the hinted insert only then");
+        rb_links* found = head_;
+        rb_links* before = nullptr;
+        for (rb_links* n = root(); n != nullptr;) {
+          if (this->comp()(key_at(n), k)) {
+            before = n;
+            n = n->right;
+          } else {
+            found = n;
+            n = n->left;
+          }
+        }
+
+        if (found != head_ && !this->comp()(k, key_at(found))) {
+          return {static_cast<node_type*>(found), false};
+        }
+
+        // `k` belongs between `before` and `found`, and that gap has one free link: the left one of `found` or the
+        // right one of `before`.
+        if (found != head_ && found->left == nullptr) {
+          return {insert_at(true, found, before, std::forward<ValueArgs>(valueArgs)...), true};
+        }
+        rb_links* const where = before != nullptr ? before : head_;
+        return {insert_at(false, where, nullptr, std::forward<ValueArgs>(valueArgs)...), true};
+      }
+
+      /**
        * Unlinks and destroys `erased` and returns the node behind it; throws `std::out_of_range` for the header.
        * Every other node keeps its address.
        */
@@ -1197,6 +1275,23 @@ namespace fa
         }
         (void)erase_range(range.first, range.second);
         return count;
+      }
+
+      /** `erase` by key for a tree of unique keys. */
+      size_type erase_unique(
+        const key_type& k
+      )
+      {
+        if constexpr (one_search) {
+          rb_links* const found = find_node(k);
+          if (found == head_) {
+            return 0;
+          }
+          (void)erase_node(found);
+          return 1;
+        } else {
+          return erase(k);
+        }
       }
 
       /** Destroys every element, largest key first, and leaves the tree empty. */

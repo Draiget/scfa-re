@@ -170,7 +170,7 @@ namespace fa
       const key_type& k
     ) const
     {
-      return tree_.count(k);
+      return tree_.count_unique(k);
     }
 
     /** C++20 membership test: the same node walk as `find(k) != end()`. */
@@ -198,7 +198,7 @@ namespace fa
       const key_type& k
     ) const
     {
-      const auto range = tree_.equal_range(k);
+      const auto range = tree_.equal_range_unique(k);
       return {iterator(range.first), iterator(range.second)};
     }
 
@@ -257,7 +257,7 @@ namespace fa
       const key_type& k
     )
     {
-      return tree_.erase(k);
+      return tree_.erase_unique(k);
     }
 
     /** Erases `[first, last)` and returns a cursor on the first survivor. */

@@ -5,6 +5,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <functional>
+#include <tuple>
 #include <utility>
 
 #include "legacy/containers/RbTree.h"
@@ -183,7 +184,7 @@ namespace fa
       const key_type& k
     ) const
     {
-      return tree_.count(k);
+      return tree_.count_unique(k);
     }
 
     /** C++20 membership test: the same node walk as `find(k) != end()`. */
@@ -224,14 +225,14 @@ namespace fa
       const key_type& k
     )
     {
-      const auto range = tree_.equal_range(k);
+      const auto range = tree_.equal_range_unique(k);
       return {iterator(range.first), iterator(range.second)};
     }
     [[nodiscard]] std::pair<const_iterator, const_iterator> equal_range(
       const key_type& k
     ) const
     {
-      const auto range = tree_.equal_range(k);
+      const auto range = tree_.equal_range_unique(k);
       return {const_iterator(range.first), const_iterator(range.second)};
     }
 
@@ -315,11 +316,17 @@ namespace fa
       const key_type& k
     )
     {
-      iterator where = lower_bound(k);
-      if (where == end() || tree_.key_comp()(k, where->first)) {
-        where = insert(const_iterator(where), value_type(k, mapped_type()));
+      if constexpr (tree_type::one_search) {
+        // One search, and the value is built in its node.
+        return tree_.find_or_emplace(k, std::piecewise_construct, std::forward_as_tuple(k), std::tuple<>())
+          .first->value.second;
+      } else {
+        iterator where = lower_bound(k);
+        if (where == end() || tree_.key_comp()(k, where->first)) {
+          where = insert(const_iterator(where), value_type(k, mapped_type()));
+        }
+        return where->second;
       }
-      return where->second;
     }
 
     /** Unlinks the node under `pos`, frees it and returns a cursor on the following element. */
@@ -334,7 +341,7 @@ namespace fa
       const key_type& k
     )
     {
-      return tree_.erase(k);
+      return tree_.erase_unique(k);
     }
 
     /** Erases `[first, last)` and returns a cursor on the first survivor. */

@@ -1592,3 +1592,262 @@ TEST(
   EXPECT_EQ(m2.size(), 100u);
   EXPECT_EQ(m2[42], "42");
 }
+
+// --- one search for unique keys ----------------------------------------------------------------
+
+namespace
+{
+  /** Orders like `std::less<int>`, but is not it: trees with it take the general paths. */
+  struct OtherIntLess
+  {
+    [[nodiscard]] bool operator()(
+      const int a,
+      const int b
+    ) const noexcept
+    {
+      return a < b;
+    }
+  };
+
+  enum class Colour : int
+  {
+    Red,
+    Green
+  };
+
+  static_assert(fa::detail::rb_is_builtin_order<std::less<int>, int>);
+  static_assert(fa::detail::rb_is_builtin_order<std::less<std::uint32_t>, std::uint32_t>);
+  static_assert(fa::detail::rb_is_builtin_order<std::less<Colour>, Colour>);
+  static_assert(fa::detail::rb_is_builtin_order<std::less<const int*>, const int*>);
+  static_assert(!fa::detail::rb_is_builtin_order<OtherIntLess, int>);
+  static_assert(!fa::detail::rb_is_builtin_order<std::less<std::uint32_t>, std::int32_t>);
+  static_assert(!fa::detail::rb_is_builtin_order<std::less<float>, float>, "NaN keys do not order");
+  static_assert(!fa::detail::rb_is_builtin_order<std::less<std::string>, std::string>);
+  static_assert(!fa::detail::rb_is_builtin_order<std::greater<int>, int>);
+
+  /** Empty when the trees under `a` and `b` have the same shape, colours and keys; else what differs first. */
+  template <class V, class KeyOf>
+  [[nodiscard]] std::string ShapeDifference(
+    const rb_links* const a,
+    const rb_links* const b,
+    const KeyOf keyOf
+  )
+  {
+    if (a == nullptr || b == nullptr) {
+      return a == b ? std::string() : std::string("a child on one side only");
+    }
+    const int keyA = keyOf(static_cast<const RbNode<V>*>(a)->value);
+    const int keyB = keyOf(static_cast<const RbNode<V>*>(b)->value);
+    if (keyA != keyB) {
+      return "keys " + std::to_string(keyA) + " and " + std::to_string(keyB) + " at the same place";
+    }
+    if (a->is_black() != b->is_black()) {
+      return "two colours for key " + std::to_string(keyA);
+    }
+    std::string below = ShapeDifference<V, KeyOf>(a->left, b->left, keyOf);
+    if (below.empty()) {
+      below = ShapeDifference<V, KeyOf>(a->right, b->right, keyOf);
+    }
+    return below;
+  }
+
+  /** Counts how its objects come to be. */
+  struct Built
+  {
+    static inline int byDefault = 0;
+    static inline int byCopy = 0;
+    int value = 7;
+
+    Built() noexcept
+    {
+      ++byDefault;
+    }
+    Built(
+      const Built& other
+    ) noexcept
+      : value(other.value)
+    {
+      ++byCopy;
+    }
+    Built& operator=(const Built&) noexcept = default;
+  };
+} // namespace
+
+TEST(
+  FaMap,
+  OneSearchAndGeneralPathsBuildTheSameTree
+)
+{
+  using Value = std::pair<const int, int>;
+  for (unsigned seed = 1; seed <= 4; ++seed) {
+    std::mt19937 rng(seed * 7919u);
+    fa::map<int, int> fast;
+    fa::map<int, int, OtherIntLess> general;
+    std::map<int, int> ref;
+    static_assert(fa::detail::rb_tree<fa::detail::rb_map_traits<int, int>>::one_search);
+    static_assert(!fa::detail::rb_tree<fa::detail::rb_map_traits<int, int, OtherIntLess>>::one_search);
+    for (int step = 0; step < 4000; ++step) {
+      const unsigned op = rng() % 8u;
+      const int key = static_cast<int>(rng() % 90u);
+      const int value = static_cast<int>(rng() % 1000u);
+      SCOPED_TRACE(::testing::Message() << "seed " << seed << " step " << step << " op " << op << " key " << key);
+      switch (op) {
+      case 0:
+      case 1: {
+        const std::size_t before = ref.size();
+        int& got = fast[key];
+        const bool fresh = ref.find(key) == ref.end();
+        ASSERT_EQ(got, fresh ? 0 : ref[key]) << "a new entry starts at zero";
+        got += value;
+        general[key] += value;
+        ref[key] += value;
+        ASSERT_EQ(ref.size(), before + (fresh ? 1u : 0u));
+        break;
+      }
+      case 2:
+      case 3: {
+        const std::size_t erased = ref.erase(key);
+        ASSERT_EQ(fast.erase(key), erased);
+        ASSERT_EQ(general.erase(key), erased);
+        break;
+      }
+      case 4: {
+        ASSERT_EQ(fast.count(key), ref.count(key));
+        ASSERT_EQ(general.count(key), ref.count(key));
+        const auto range = fast.equal_range(key);
+        const auto generalRange = general.equal_range(key);
+        const auto refRange = ref.equal_range(key);
+        ASSERT_EQ(Offset(fast.begin(), range.first, fast.end()), Offset(ref.begin(), refRange.first, ref.end()));
+        ASSERT_EQ(Offset(fast.begin(), range.second, fast.end()), Offset(ref.begin(), refRange.second, ref.end()));
+        ASSERT_EQ(
+          Offset(general.begin(), generalRange.first, general.end()), Offset(ref.begin(), refRange.first, ref.end())
+        );
+        ASSERT_EQ(
+          Offset(general.begin(), generalRange.second, general.end()), Offset(ref.begin(), refRange.second, ref.end())
+        );
+        const fa::map<int, int>& constFast = fast;
+        const auto constRange = constFast.equal_range(key);
+        ASSERT_TRUE(constRange.first == range.first);
+        ASSERT_TRUE(constRange.second == range.second);
+        break;
+      }
+      case 5:
+        fast.insert({key, value});
+        general.insert({key, value});
+        ref.insert({key, value});
+        break;
+      case 6: {
+        const auto it = fast.find(key);
+        if (it != fast.end()) {
+          fast.erase(it);
+          general.erase(general.find(key));
+          ref.erase(key);
+        }
+        break;
+      }
+      default:
+        if (rng() % 40u == 0u) {
+          fast.clear();
+          general.clear();
+          ref.clear();
+        }
+        break;
+      }
+      ASSERT_EQ(Pairs(fast), Pairs(ref));
+      ASSERT_EQ(Pairs(general), Pairs(ref));
+      ASSERT_TRUE(IsValidRbTree(fast.end().node(), fast.size(), MapKey{}));
+      ASSERT_TRUE(IsValidRbTree(general.end().node(), general.size(), MapKey{}));
+      const rb_links* const generalRoot = general.end().links()->parent();
+      const std::string difference =
+        ShapeDifference<Value, MapKey>(fast.end().links()->parent(), generalRoot, MapKey{});
+      ASSERT_EQ(difference, "");
+    }
+  }
+}
+
+TEST(
+  FaSet,
+  OneSearchAndGeneralPathsBuildTheSameTree
+)
+{
+  for (unsigned seed = 1; seed <= 4; ++seed) {
+    std::mt19937 rng(seed * 104729u);
+    fa::set<int> fast;
+    fa::set<int, OtherIntLess> general;
+    std::set<int> ref;
+    for (int step = 0; step < 4000; ++step) {
+      const unsigned op = rng() % 6u;
+      const int key = static_cast<int>(rng() % 90u);
+      SCOPED_TRACE(::testing::Message() << "seed " << seed << " step " << step << " op " << op << " key " << key);
+      switch (op) {
+      case 0:
+      case 1:
+        fast.insert(key);
+        general.insert(key);
+        ref.insert(key);
+        break;
+      case 2:
+      case 3: {
+        const std::size_t erased = ref.erase(key);
+        ASSERT_EQ(static_cast<std::size_t>(fast.erase(key)), erased);
+        ASSERT_EQ(static_cast<std::size_t>(general.erase(key)), erased);
+        break;
+      }
+      case 4: {
+        ASSERT_EQ(static_cast<std::size_t>(fast.count(key)), ref.count(key));
+        ASSERT_EQ(static_cast<std::size_t>(general.count(key)), ref.count(key));
+        const auto range = fast.equal_range(key);
+        const auto generalRange = general.equal_range(key);
+        const auto refRange = ref.equal_range(key);
+        ASSERT_EQ(Offset(fast.begin(), range.first, fast.end()), Offset(ref.begin(), refRange.first, ref.end()));
+        ASSERT_EQ(Offset(fast.begin(), range.second, fast.end()), Offset(ref.begin(), refRange.second, ref.end()));
+        ASSERT_EQ(
+          Offset(general.begin(), generalRange.first, general.end()), Offset(ref.begin(), refRange.first, ref.end())
+        );
+        ASSERT_EQ(
+          Offset(general.begin(), generalRange.second, general.end()), Offset(ref.begin(), refRange.second, ref.end())
+        );
+        break;
+      }
+      default:
+        if (rng() % 40u == 0u) {
+          fast.clear();
+          general.clear();
+          ref.clear();
+        }
+        break;
+      }
+      ASSERT_EQ(Values(fast), StdValues(ref));
+      ASSERT_EQ(Values(general), StdValues(ref));
+      ASSERT_TRUE(IsValidRbTree(fast.end().node(), fast.size(), SetKey{}));
+      ASSERT_TRUE(IsValidRbTree(general.end().node(), general.size(), SetKey{}));
+      const rb_links* const generalRoot = general.end().links()->parent();
+      const std::string difference = ShapeDifference<int, SetKey>(fast.end().links()->parent(), generalRoot, SetKey{});
+      ASSERT_EQ(difference, "");
+    }
+  }
+}
+
+TEST(
+  FaMap,
+  ASubscriptMissBuildsItsValueOnceAndAHitBuildsNone
+)
+{
+  fa::map<int, Built> m;
+  Built::byDefault = 0;
+  Built::byCopy = 0;
+  EXPECT_EQ(m[3].value, 7);
+  EXPECT_EQ(Built::byDefault, 1);
+  EXPECT_EQ(Built::byCopy, 0) << "the value is built in its node";
+
+  Built* const first = &m[3];
+  m[3].value = 11;
+  m[1].value = 5;
+  m[9].value = 6;
+  EXPECT_EQ(Built::byDefault, 3);
+  EXPECT_EQ(Built::byCopy, 0);
+  EXPECT_EQ(&m[3], first);
+  EXPECT_EQ(m[3].value, 11);
+  EXPECT_EQ(Built::byDefault, 3) << "a present key builds nothing";
+  EXPECT_EQ(m.size(), 3u);
+}
