@@ -106,7 +106,8 @@ local function StillMap(root)
 end
 
 local function Build()
-    local editor = { boxes = {}, before = Places.Copy(), chosen = false }
+    local editor = { boxes = {}, chosen = false }
+    editor.before, editor.layout = Places.Copy()
     local frame = GetFrame(0)
     local root = Bitmap(frame)
     editor.root = root
@@ -416,7 +417,7 @@ function Close(keep)
     if keep then
         Places.Save()
     else
-        Places.Restore(editor.before)
+        Places.Restore(editor.before, editor.layout)
     end
     editor.root:Destroy()
 end

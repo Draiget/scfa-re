@@ -144,13 +144,13 @@ function PlaceOf(id)
     return Places()[id]
 end
 
---- All places of the present layout, a copy: the editor's Cancel gives them back (Restore).
+--- All places of the present layout, a copy, and that layout: the editor's Cancel gives them back (Restore).
 function Copy()
     local copy = {}
     for id, place in Places() do
         copy[id] = place -- a place is never changed, only another put there
     end
-    return copy
+    return copy, Layout()
 end
 
 local function Window()
@@ -384,9 +384,10 @@ function Set(part, place)
     Give(part)
 end
 
---- The places as they were (Copy).
-function Restore(before)
-    places, placesOf = before, Layout()
+--- The places as they were in `layout` (Copy). After the layout key those are another layout's, and the profile has this
+--- one's.
+function Restore(before, layout)
+    places, placesOf = layout == Layout() and before, layout
     GiveAll()
 end
 
@@ -417,8 +418,12 @@ function Start(parent)
     watch:DisableHitTest()
     LayoutHelpers.AtLeftTopIn(watch, parent)
     LayoutHelpers.SetDimensions(watch, 1, 1)
-    local since = 0
+    local since, laid = 0, Layout()
     watch.OnFrame = function(self, delta)
+        if laid ~= Layout() then
+            laid = Layout()
+            GiveAll() -- the layout key: a part without a place in this layout goes back to FAF's
+        end
         since = since + delta
         local all = since >= WATCH
         if all then

@@ -213,6 +213,24 @@ namespace
     EXPECT_TRUE(Bool("return profile.scfa_hud_places.bottom == nil and profile.scfa_hud_places.left ~= nil"));
   }
 
+  // The layout key changes FAF's layout during a match (Alt and an arrow): what was moved in the old one goes back.
+  TEST_F(
+    LuaHudPlaces,
+    TheLayoutKeyBringsThePlacesOfTheNewLayout
+  )
+  {
+    Run("Places.Start(root) Bring('orders', 100, 700, 1) Places.Save()");
+    EXPECT_EQ(Str("return orders.placed"), "1 100 -70");
+    Run("layout = 'left' watch:OnFrame(0.001)");
+    EXPECT_EQ(Str("return orders.placed"), "1 0 0");
+    Run("layout = 'bottom' watch:OnFrame(0.001)");
+    EXPECT_EQ(Str("return orders.placed"), "1 100 -70");
+    // Cancel after the key gives the new layout nothing of the old one's.
+    Run("before, laid = Places.Copy() layout = 'left' Places.Restore(before, laid)");
+    EXPECT_TRUE(Bool("return Places.PlaceOf('orders') == nil"));
+    EXPECT_EQ(Str("return orders.placed"), "1 0 0");
+  }
+
   // The profile is a file that a player can edit.
   TEST_F(
     LuaHudPlaces,
@@ -240,8 +258,8 @@ namespace
     CancelBringsBackWhatWasThere
   )
   {
-    Run("Bring('economy', 500, 300, 1) before = Places.Copy()");
-    Run("Bring('economy', 700, 300, 2) Bring('orders', 100, 700, 1) Places.Restore(before)");
+    Run("Bring('economy', 500, 300, 1) before, laid = Places.Copy()");
+    Run("Bring('economy', 700, 300, 2) Bring('orders', 100, 700, 1) Places.Restore(before, laid)");
     EXPECT_EQ(Str("return Seen('economy', economy)"), "500 300 850 388");
     EXPECT_EQ(Str("return orders.placed"), "1 0 0");
   }

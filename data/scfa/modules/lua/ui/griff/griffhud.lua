@@ -541,7 +541,7 @@ local function Kept(parent)
     local function TakeShown(control)
         if control and Opened.Shows(control) then
             for _, list in {may, now} do
-                Take(list, control.Left(), control.Top(), control.Right(), control.Bottom())
+                Take(list, Opened.OnScreen(control))
             end
         end
     end
@@ -559,6 +559,10 @@ local function Kept(parent)
     pcall(function()
         local unit = import('/lua/ui/game/unitview.lua').controls.bg
         TakeShown(unit)
+        if Places.PlaceOf('unit') then
+            Take(may, Opened.OnScreen(unit)) -- where the player put it
+            return
+        end
         Take(may, unit.Left(), parent.Bottom() - LayoutHelpers.ScaleNumber(UNIT_VIEW) - unit.Height(), unit.Right(),
             parent.Bottom())
     end)

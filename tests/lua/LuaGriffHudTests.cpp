@@ -412,7 +412,10 @@ namespace
         if name == '/scfa/modules/lua/ui/griff/opened.lua' then
           return {
             Shows = function(control) return control.shown == true end,
-            OnScreen = function(control) return control.Left(), control.Top(), control.Right(), control.Bottom() end,
+            OnScreen = function(control)
+              if control == unitView and movedUnit then return unpack(movedUnit) end
+              return control.Left(), control.Top(), control.Right(), control.Bottom()
+            end,
           }
         end
         return others(name)
@@ -436,6 +439,9 @@ namespace
     // Where the player put it, it stays (hud/places.lua).
     EXPECT_EQ(Str("places.own.rail = true return At(minimap)"), "10 145");
     EXPECT_EQ(Str("places.own.rail = nil return At(minimap)"), "10 367");
+    // The view of a unit that the player put under the minimap may come up there.
+    EXPECT_EQ(Str("places.own.unit, movedUnit = true, {10, 380, 340, 510} return At(minimap)"), "252 145");
+    EXPECT_EQ(Str("places.own.unit, movedUnit = nil, nil return At(minimap)"), "10 367");
     // A mission's speaker comes up under the minimap, and goes.
     EXPECT_EQ(
       Str(
