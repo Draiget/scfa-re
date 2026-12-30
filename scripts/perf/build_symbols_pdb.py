@@ -8,7 +8,8 @@ Writes into <out_dir>:
   symnames.json   same order: [token, name, location]
   callsites.txt   every `call` of the exe's disassembly, in build_symbols.py's format
   taken.json      start addresses of functions whose address is stored somewhere (indirect targets)
-  meta.json       {"image_base", "sim_vtable"}: sampler.py rebases by the module's load address
+  meta.json       {"image_base", "sim_vtable", "sim_offsets"}: sampler.py rebases by the module's load
+                  address, and reads the Sim's beat, tick and entities at the offsets the PDB gives
 
 usage: python scripts/perf/build_symbols_pdb.py <main.exe> <out_dir>
 The PDB is looked up next to the exe.
@@ -70,6 +71,10 @@ def enumerate_symbols(exe, image_base):
     dbg.SymEnumSymbolsW.argtypes = [wt.HANDLE, ctypes.c_uint64, wt.LPCWSTR, callback_type, ctypes.c_void_p]
     dbg.SymGetLineFromAddrW64.argtypes = [wt.HANDLE, ctypes.c_uint64, ctypes.POINTER(wt.DWORD),
                                           ctypes.POINTER(IMAGEHLP_LINEW64)]
+    dbg.SymGetTypeFromNameW.argtypes = [wt.HANDLE, ctypes.c_uint64, wt.LPCWSTR, ctypes.c_void_p]
+    dbg.SymGetTypeInfo.argtypes = [wt.HANDLE, ctypes.c_uint64, wt.ULONG, ctypes.c_int, ctypes.c_void_p]
+    k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    k32.LocalFree.argtypes = [ctypes.c_void_p]
     handle = wt.HANDLE(0x7A11)
     dbg.SymSetOptions(SYMOPT_UNDNAME | SYMOPT_DEFERRED_LOADS | SYMOPT_LOAD_LINES)
     if not dbg.SymInitializeW(handle, os.path.dirname(os.path.abspath(exe)), False):
@@ -78,13 +83,14 @@ def enumerate_symbols(exe, image_base):
     if not base:
         raise SystemExit("SymLoadModuleEx failed %d" % ctypes.get_last_error())
 
-    functions, publics = {}, {}
+    functions, publics, by_name = {}, {}, {}
 
     def on_symbol(info, size, _ctx):
         sym = info.contents
         name = ctypes.wstring_at(ctypes.addressof(sym) + SYMBOL_INFOW.Name.offset, sym.NameLen).rstrip("\0")
         if sym.Tag == SYM_TAG_FUNCTION and sym.Size:
             functions.setdefault(sym.Address, (sym.Address + sym.Size, name))
+            by_name.setdefault(name, set()).add(sym.Address)  # functions with the same code share an address
         elif sym.Tag == SYM_TAG_PUBLIC:
             publics.setdefault(sym.Address, name)
         return True
@@ -107,7 +113,42 @@ def enumerate_symbols(exe, image_base):
             pass
         return "%s:%d" % (path.replace("\\", "/"), line.LineNumber)
 
-    return functions, publics, location
+    def members(type_name):
+        """{member name: offset} of a class from the PDB (its own members only)."""
+        room = ctypes.create_string_buffer(ctypes.sizeof(SYMBOL_INFOW) + 2 * 1024)
+        info = SYMBOL_INFOW.from_buffer(room)
+        info.SizeOfStruct = ctypes.sizeof(SYMBOL_INFOW)
+        info.MaxNameLen = 1024
+        if not dbg.SymGetTypeFromNameW(handle, base, type_name, ctypes.byref(room)):
+            return {}
+        # A PDB can list a class twice under its name, first as an alias without members: follow it to the class.
+        tid = info.TypeIndex
+        for _ in range(4):
+            tag, inner = wt.DWORD(0), wt.DWORD(0)
+            if not dbg.SymGetTypeInfo(handle, base, tid, 0, ctypes.byref(tag)) or tag.value != 17:  # TI_GET_SYMTAG
+                break
+            if not dbg.SymGetTypeInfo(handle, base, tid, 4, ctypes.byref(inner)):  # TI_GET_TYPEID
+                break
+            tid = inner.value
+        count = wt.DWORD(0)
+        if not dbg.SymGetTypeInfo(handle, base, tid, 13, ctypes.byref(count)):  # TI_GET_CHILDRENCOUNT
+            return {}
+        children = (wt.ULONG * (2 + count.value))()
+        children[0] = count.value
+        if not dbg.SymGetTypeInfo(handle, base, tid, 7, children):  # TI_FINDCHILDREN
+            return {}
+        found = {}
+        for child in children[2:]:
+            name = ctypes.c_void_p()
+            offset = wt.DWORD(0)
+            if dbg.SymGetTypeInfo(handle, base, child, 1, ctypes.byref(name)) and name.value:  # TI_GET_SYMNAME
+                text = ctypes.wstring_at(name.value)
+                k32.LocalFree(name)
+                if dbg.SymGetTypeInfo(handle, base, child, 10, ctypes.byref(offset)):  # TI_GET_OFFSET
+                    found[text] = offset.value
+        return found
+
+    return functions, publics, location, members, by_name
 
 
 def main():
@@ -117,7 +158,7 @@ def main():
     text_va, text = sections[".text"]
     text_end = text_va + len(text)
 
-    functions, publics, location = enumerate_symbols(exe, image_base)
+    functions, publics, location, members, by_name = enumerate_symbols(exe, image_base)
     rows = []
     for start, (end, name) in sorted(functions.items()):
         if text_va <= start < text_end:
@@ -163,8 +204,23 @@ def main():
             at = rdata.find(struct.pack("<I", col), at + 1)
         if at >= 0:
             sim_vtable = rdata_va + at + 4
-    json.dump({"image_base": image_base, "sim_vtable": sim_vtable}, open(os.path.join(out, "meta.json"), "w"))
-    print("Sim vtable:", hex(sim_vtable) if sim_vtable else None)
+    if sim_vtable is None:
+        # Without that symbol: the Sim's vtable is the one place that holds its first two virtual functions side
+        # by side.
+        slots = [sorted(by_name.get(name, ()))
+                 for name in ("moho::Sim::SetCommandSource", "moho::Sim::OnCommandSourceTerminated")]
+        if all(len(s) == 1 for s in slots):
+            needle = struct.pack("<2I", slots[0][0], slots[1][0])
+            places = [at for at in range(0, len(rdata) - 7, 4) if rdata[at:at + 8] == needle]
+            if len(places) == 1:
+                sim_vtable = rdata_va + places[0]
+    meta = {"image_base": image_base, "sim_vtable": sim_vtable}
+    sim, entity_db = members("moho::Sim"), members("moho::EntityDB")
+    if all(k in sim for k in ("mCurBeat", "mCurTick", "mEntityDB")) and "mAllUnits" in entity_db:
+        meta["sim_offsets"] = {"beat": sim["mCurBeat"], "tick": sim["mCurTick"], "entity_db": sim["mEntityDB"],
+                               "units": entity_db["mAllUnits"]}
+    json.dump(meta, open(os.path.join(out, "meta.json"), "w"))
+    print("Sim vtable:", hex(sim_vtable) if sim_vtable else None, "offsets:", meta.get("sim_offsets"))
 
     dumpbin = sorted(glob.glob(r"C:\Program Files\Microsoft Visual Studio\2022\*\VC\Tools\MSVC\*\bin\Hostx64\x86\dumpbin.exe"))[-1]
     proc = subprocess.Popen([dumpbin, "/disasm:nobytes", "/section:.text", exe], stdout=subprocess.PIPE,

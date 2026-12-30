@@ -9,7 +9,8 @@ Return-address candidates are stack dwords inside .text whose preceding bytes
 decode as a CALL, so stale locals are mostly filtered out.
 
 Also locates the Sim object (vtable 0x00E34714) by heap scan and records
-mCurTick (+0x900) and the entity count (*(Sim+0x984)+8) per window.
+mCurTick (+0x900) and the entity count (*(Sim+0x984)+8) per window. Those are the
+game's offsets; a rebuilt exe's come from meta.json.
 
 usage: sampler.py <pid> <outdir> <seconds> [window_seconds]
 
@@ -17,7 +18,8 @@ Tables come from build_symbols.py (env SCFA_PERF_TABLES, default %TEMP%/scfa_per
 The target exe defaults to FAF's ForgedAlliance.exe (env FA_EXE), which must be the
 binary the fa_full_2026_03_26 export was made from. For a rebuilt main.exe, build the
 tables with build_symbols_pdb.py instead and point FA_EXE at that exe: its meta.json
-supplies the Sim vtable, and addresses are rebased by the exe's load address (ASLR).
+supplies the Sim vtable and where the Sim keeps its beat, tick and entities, and
+addresses are rebased by the exe's load address (ASLR).
 """
 import bisect
 import collections
@@ -39,6 +41,12 @@ META_PATH = os.path.join(TABLES, "meta.json")
 META = json.load(open(META_PATH)) if os.path.exists(META_PATH) else {}
 if META.get("sim_vtable"):
     SIM_VTABLE = META["sim_vtable"]
+# Where a Sim keeps its beat, its tick and its entity database, and where that keeps the map of all entities.
+SIM_BEAT, SIM_TICK, SIM_ENTITY_DB, ENTITY_DB_UNITS = 0x8F8, 0x900, 0x984, 0
+if META.get("sim_offsets"):
+    SIM_BEAT, SIM_TICK, SIM_ENTITY_DB, ENTITY_DB_UNITS = (
+        META["sim_offsets"][k] for k in ("beat", "tick", "entity_db", "units"))
+SIM_READ = max(SIM_BEAT, SIM_TICK, SIM_ENTITY_DB) + 4
 
 k32 = ctypes.WinDLL("kernel32", use_last_error=True)
 winmm = ctypes.WinDLL("winmm")
@@ -322,31 +330,44 @@ def find_sim(hp, delta=0):
                     i = data.find(needle, i + 1)
         addr = base + size
     for c in cands:
-        blob = rpm(hp, c, 0x990)
-        if not blob or len(blob) < 0x988:
+        blob = rpm(hp, c, SIM_READ)
+        if not blob or len(blob) < SIM_READ:
             continue
-        tick = struct.unpack_from("<I", blob, 0x900)[0]
-        edb = struct.unpack_from("<I", blob, 0x984)[0]
+        tick = struct.unpack_from("<I", blob, SIM_TICK)[0]
+        edb = struct.unpack_from("<I", blob, SIM_ENTITY_DB)[0]
         if edb and tick < 10_000_000:
             return c
     return None
 
 
 def sim_state(hp, sim):
-    blob = rpm(hp, sim, 0x988)
-    if not blob:
+    blob = rpm(hp, sim, SIM_READ)
+    if not blob or len(blob) < SIM_READ:
         return None
-    beat, = struct.unpack_from("<I", blob, 0x8F8)
-    tick, = struct.unpack_from("<I", blob, 0x900)
-    edb, = struct.unpack_from("<I", blob, 0x984)
+    beat, = struct.unpack_from("<I", blob, SIM_BEAT)
+    tick, = struct.unpack_from("<I", blob, SIM_TICK)
+    edb, = struct.unpack_from("<I", blob, SIM_ENTITY_DB)
     count = None
     families = {}
     if edb:
-        m = rpm(hp, edb, 12)
-        if m:
-            count = struct.unpack_from("<I", m, 8)[0]
-            families = entity_census(hp, struct.unpack_from("<I", m, 4)[0])
+        m = rpm(hp, edb + ENTITY_DB_UNITS, 12)
+        if m and len(m) == 12:
+            # A rebuilt exe's map is the header pointer and the count; the game's has an allocator word first.
+            head, count = struct.unpack_from("<2I", m, 0)
+            if not rebuilt_header(hp, head):
+                head, count = struct.unpack_from("<2I", m, 4)
+            families = entity_census(hp, head)
     return {"beat": beat, "tick": tick, "entities": count, "families": families}
+
+
+def rebuilt_header(hp, head):
+    """True when <head> is the header of a rebuilt exe's tree: its next link is itself and it is black (bit 0
+    of its parent link, which is the root)."""
+    hb = rpm(hp, head, 0x10) if head else None
+    if not hb or len(hb) < 0x10:
+        return False
+    first, parent = struct.unpack_from("<2I", hb, 0)
+    return first == head and bool(parent & 1)
 
 
 FAMILY_NAMES = {0: "unit", 1: "projectile", 2: "prop", 3: "blip", 4: "shield", 5: "other"}
@@ -355,13 +376,13 @@ FAMILY_NAMES = {0: "unit", 1: "projectile", 2: "prop", 3: "blip", 4: "shield", 5
 def entity_census(hp, head):
     """Walk Sim::mEntityDB->mAllUnits (map<EntId, Entity*>) and count ids by family (id >> 28). Racy but read-only.
     The game's node is left/parent/right, key +0x0C, value +0x10, isnil +0x15. A rebuilt exe's node is next,
-    parent with the colour in bit 0, left, right, key +0x10, with null for a missing child; its header's next
-    link is the header itself and its parent link is the root."""
-    hb = rpm(hp, head, 0x10)
-    if not hb:
+    parent with the colour in bit 0, left, right, key +0x10, with null for a missing child; its header is
+    the four links only."""
+    hb = rpm(hp, head, 0x10) if head else None
+    if not hb or len(hb) < 0x10:
         return {}
-    first, parent = struct.unpack_from("<2I", hb, 0)
-    rebuilt = first == head and parent & 1
+    parent = struct.unpack_from("<I", hb, 4)[0]
+    rebuilt = rebuilt_header(hp, head)
     root = parent & ~1 if rebuilt else parent
     counts = collections.Counter()
     todo, seen = [root], set()
