@@ -14,7 +14,9 @@
 #include "NoRules.h"
 #include "moho/misc/LaunchInfoBase.h"
 #include "moho/net/CClientManagerImpl.h"
+#include "moho/sim/SimArchiveMode.h"
 #include "moho/sim/SimDriver.h"
+#include "moho/sim/SimKeyframe.h"
 #include "moho/sim/SimWorkerPool.h"
 
 namespace
@@ -97,5 +99,30 @@ namespace
       EXPECT_EQ(moho::SIM_DriverFailure(gone), moho::EDriverFailure::None);
     }
     EXPECT_EQ(moho::SIM_DriverFailure(nullptr), moho::EDriverFailure::None);
+  }
+
+  // A seek or a saved game whose sim got no thread: the next game would take the saved one's beat and checksums.
+  TEST(
+    SimDriverState,
+    ARestoreThatNoSimTookIsNotTheNextGames
+  )
+  {
+    StoppingRules rules;
+    moho::SSimKeyframeHeader header{};
+    header.beat = 101u;
+    moho::SIM_BeginKeyframeRestore(header);
+    moho::sim_RefuseNeededThread = static_cast<int>(moho::ENeededThread::Sim);
+    std::unique_ptr<moho::CSimDriver> driver = MakeDriver(rules);
+    moho::sim_RefuseNeededThread = 0;
+    driver->ShutDown();
+    driver.reset();
+    ASSERT_NE(moho::SIM_KeyframeRestore(), nullptr);
+
+    moho::SIM_DropKeyframeRestore();
+    EXPECT_EQ(moho::SIM_KeyframeRestore(), nullptr);
+    EXPECT_FALSE(moho::gSimKeyframeRestoring.load());
+    EXPECT_FALSE(moho::gSimExactArchive.load());
+    moho::SIM_DropKeyframeRestore(); // nothing left to end
+    moho::gSimBeatOrigin.store(0);
   }
 } // namespace

@@ -134,6 +134,12 @@ namespace moho
   void SIM_FinishKeyframeRestore(Sim& sim);
 
   /**
+   * Added in our engine implementation: ends a restore whose sim never got as far, once that sim is gone. The next game
+   * would take the saved one's beat and checksums otherwise. Does nothing when no restore is left.
+   */
+  void SIM_DropKeyframeRestore();
+
+  /**
    * On the session's thread, before its first `OnSync` after a restore: adds to its `Sync` what the sim publishes once
    * and a loaded game normally sends again from Lua (`OnPostLoad`, lua/SimSync.lua).
    */

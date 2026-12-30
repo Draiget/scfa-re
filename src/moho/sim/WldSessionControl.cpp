@@ -23,6 +23,7 @@
 #include "moho/sim/CWldSessionLoaderImpl.h"
 #include "moho/sim/EmbeddedSim.h"
 #include "moho/sim/SimDriver.h"
+#include "moho/sim/SimKeyframe.h"
 #include "moho/sim/CWldMap.h"
 #include "moho/misc/StartupHelpers.h"
 #include "moho/sim/STIMap.h"
@@ -1397,7 +1398,8 @@ namespace moho
     gActiveWldSession = nullptr;
     gWldFrameAction = EWldFrameAction::Inactive;
     sSimDriver.reset();
-    RES_DropKept(); // Added in our engine implementation (res_KeepSeconds)
+    SIM_DropKeyframeRestore(); // Added in our engine implementation: left by a sim that failed or got no thread
+    RES_DropKept();            // Added in our engine implementation (res_KeepSeconds)
   }
 
   /**

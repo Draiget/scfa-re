@@ -306,6 +306,22 @@ namespace moho
     sRestore.reset();
   }
 
+  void SIM_DropKeyframeRestore()
+  {
+    if (sRestore == nullptr) {
+      return;
+    }
+    scfa::Logf("A game left before it was restored from beat %u; the next one starts as its own", sRestore->beat);
+    gSimExactArchive.store(false);
+    gSimKeyframeRestoring.store(false);
+    sRestoredBlocks.clear();
+    sRestoredFormationPointers.clear();
+#if SCFA_ARCH_64BIT // order/threads-and-memory#memory-that-comes-back
+    sRestoredHeld.clear();
+#endif
+    sRestore.reset();
+  }
+
   void SIM_AddRestoredUiData(
     LuaPlus::LuaObject& sync,
     LuaPlus::LuaState* const state,
