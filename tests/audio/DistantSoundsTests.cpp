@@ -3,6 +3,7 @@
 #include <gtest/gtest.h>
 
 #include <array>
+#include <bit>
 #include <cstdint>
 #include <cstring>
 #include <map>
@@ -160,4 +161,80 @@ TEST(
   EXPECT_FLOAT_EQ(cueLow.mMatrix[0], 0.2f);
   EXPECT_FLOAT_EQ(cueLow.mMatrix[1], 0.05f);
   EXPECT_FLOAT_EQ(cueLow.mVariables[1u], 0.0f);
+}
+
+TEST(
+  DistantSoundsTests,
+  FinalMixRoutesSurroundAndAppliesDistance
+)
+{
+  moho::Audio3DListener listener{};
+  listener.mOrientFront.z = 1.0f;
+  listener.mOrientTop.y = 1.0f;
+
+  // Exercise the real X3DAudio calculation. Only the receiving XACT cue is a fake.
+  moho::Audio3DOutput output;
+  for (const auto mask : {0x63Fu, 0xFFu, 0x60Fu, 0x3Fu, 0x3u}) {
+    SCOPED_TRACE(mask);
+    const auto channels = static_cast<std::uint32_t>(std::popcount(mask));
+    ASSERT_EQ(output.Initialize(channels, mask, 343.0f), 0);
+    FakeCue cue;
+    ASSERT_EQ(output.Apply(listener, {0.0f, 0.0f, 600.0f}, &cue, true, 0.0f), 0);
+    EXPECT_EQ(cue.mSrcChannels, 1u);
+    EXPECT_EQ(cue.mDstChannels, channels);
+    ASSERT_EQ(cue.mMatrix.size(), channels);
+    EXPECT_FLOAT_EQ(cue.mVariables.at(1u), 600.0f);
+    EXPECT_GT(cue.mVariables.at(2u), 0.0f);
+    EXPECT_TRUE(cue.mVariables.contains(3u));
+    if (channels > 2u) {
+      EXPECT_GT(cue.mMatrix[3], 0.0f);
+      ASSERT_EQ(output.Apply(listener, {0.0f, 0.0f, 600.0f}, &cue, false, 0.0f), 0);
+      EXPECT_FLOAT_EQ(cue.mMatrix[3], 0.0f);
+      EXPECT_FLOAT_EQ(cue.mVariables.at(1u), 600.0f);
+    }
+  }
+}
+
+TEST(
+  DistantSoundsTests,
+  SurroundOutputKeepsItsOwnLayoutWhenAnotherEngineOpensStereo
+)
+{
+  moho::Audio3DListener listener{};
+  listener.mOrientFront.z = 1.0f;
+  listener.mOrientTop.y = 1.0f;
+  moho::Audio3DOutput surround;
+  moho::Audio3DOutput stereo;
+  ASSERT_EQ(surround.Initialize(8u, 0x63Fu, 343.0f), 0);
+  ASSERT_EQ(stereo.Initialize(2u, 0x3u, 343.0f), 0);
+  FakeCue cue;
+  ASSERT_EQ(surround.Apply(listener, {100.0f, 0.0f, 0.0f}, &cue, true, 0.0f), 0);
+  ASSERT_EQ(cue.mMatrix.size(), 8u);
+  EXPECT_GT(cue.mMatrix[3], 0.0f);
+  EXPECT_GT(cue.mMatrix[7], cue.mMatrix[6]); // right side speaker
+  EXPECT_FLOAT_EQ(cue.mVariables.at(1u), 100.0f);
+}
+
+TEST(
+  DistantSoundsTests,
+  OutputChangeUsesChannelCountForMissingOrStaleMask
+)
+{
+  moho::Audio3DListener listener{};
+  listener.mOrientFront.z = 1.0f;
+  listener.mOrientTop.y = 1.0f;
+  moho::Audio3DOutput output;
+  FakeCue cue;
+  for (const auto mask : {0u, 0x3u}) {
+    ASSERT_EQ(output.Initialize(8u, mask, 343.0f), 0);
+    ASSERT_EQ(output.Apply(listener, {0.0f, 0.0f, 600.0f}, &cue, true, 0.5f), 0);
+    ASSERT_EQ(cue.mMatrix.size(), 8u);
+    EXPECT_FLOAT_EQ(cue.mVariables.at(1u), 0.0f);
+    ASSERT_EQ(output.Initialize(2u, 0x63Fu, 343.0f), 0);
+    ASSERT_EQ(output.Apply(listener, {0.0f, 0.0f, 600.0f}, &cue, true, 0.0f), 0);
+    ASSERT_EQ(cue.mMatrix.size(), 2u);
+    EXPECT_FLOAT_EQ(cue.mVariables.at(1u), 600.0f);
+  }
+  EXPECT_LT(output.Initialize(0u, 0u, 343.0f), 0);
+  EXPECT_LT(output.Apply(listener, {0.0f, 0.0f, 600.0f}, &cue, true, 0.0f), 0);
 }

@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <array>
 #include <atomic>
+#include <bit>
 #include <chrono>
 #include <cmath>
 #include <cstddef>
@@ -24,7 +25,6 @@
 #include <Windows.h>
 #include <mmreg.h>
 #include <mmsystem.h>
-#include <dsound.h>
 #include "scfa/core/utils/SharedPtrUtils.h"
 #if !SCFA_PLATFORM_WINDOWS
 // The Linux client's XACT and X3DAudio: FAudio (issue #258).
@@ -317,31 +317,6 @@ namespace
     }
 
     return static_cast<AudioSoundBankLoader*>(impl->mBanks.begin()[bankId]);
-  }
-
-  [[nodiscard]] std::uint32_t ResolveDstChannelCount(
-    const moho::SoundConfiguration* configuration
-  )
-  {
-    if (configuration == nullptr) {
-      return 2;
-    }
-
-    switch (configuration->mSpeakerConfiguration) {
-    case 0x3F:
-      return 6;
-    case 0x0B:
-      return 3;
-    case 0xFF:
-      return 7;
-    case 0x03:
-    case 0x33:
-    case 0x107:
-      return 2;
-    default:
-      scfa::Warnf("Bad speaker configuration given: %i", configuration->mSpeakerConfiguration);
-      return 2;
-    }
   }
 
   /**
@@ -1010,32 +985,12 @@ namespace moho
   );
   static_assert(sizeof(WAVEFORMATEXTENSIBLE) == 0x28, "WAVEFORMATEXTENSIBLE size must be 0x28");
 
-  /**
-   * Added in our engine implementation (issue #488): 3D sound as the original game played it, on the X3DAudio
-   * this engine loads (xaudio2_9.dll; the original imports X3DAudio1_2.dll). Two things differ there:
-   *
-   * - The subwoofer. X3DAudio1_2.dll sends every sound to an output's LFE channel at the LFE curve's
-   *   level (the engine's flat curve: full); X3DAudio 2.9 does only with X3DAUDIO_CALCULATE_REDIRECT_TO_LFE.
-   *   With that flag its matrices equal 1_2's on 5.1 and 7.1 (both DLLs called with the engine's inputs);
-   *   on an output without LFE the flag must not be passed (2.9 then writes past the matrix).
-   * - The distance fade on outputs the speaker setting doesn't describe. The original sized the 3D
-   *   settings from DirectSound's speaker setting (ResolveDstChannelCount); when the output had another
-   *   channel count (7.1 or 5.1 "surround", which it read as stereo), SetMatrixCoefficients refused
-   *   the matrix, the apply stopped before `Distance` (SND_Apply3DSettingsToCue) and every 3D sound played at
-   *   full volume wherever it was; FAF's patch only logs that once ("SND: XACT3DApply failed").
-   *   This engine sizes them from the real output (ConfigureEngineForOutput), so the apply works and
-   *   the sound data's distance fade applies. With the switch on, the apply is skipped in that case,
-   *   as it failed in the original, without its write past the buffer. `snd_DistantSounds` above 0
-   *   applies its own fade there too (the matrix is sized from the real output, so XACT takes it).
-   *
-   * 0 keeps the fade on every output and no LFE send.
-   */
+  // X3DAudio1_2 sent 3D sounds to the subwoofer. Newer X3DAudio needs an explicit
+  // redirect, only on layouts with LFE. Distance and panning apply on every layout.
   bool snd_RetailSpatial = true;
   TConVar<bool> gTConVar_snd_RetailSpatial(
     "snd_RetailSpatial",
-    "3D sound as the original game: subwoofer send on 5.1/7.1, and no distance fade when the output's channels "
-    "differ from the Windows speaker setting (1, the default); or the distance fade on every output (0). "
-    "/nosndretailspatial sets 0 at startup.",
+    "Send 3D sounds to the subwoofer on outputs with LFE (1, the default). /nosndretailspatial disables the send.",
     &snd_RetailSpatial
   );
 
@@ -1057,23 +1012,58 @@ namespace moho
   constexpr std::uint32_t kSpeakerLowFrequency = 0x8u;
   constexpr std::uint32_t kX3dCalculateRedirectToLfe = 0x20000u;
 
-  // Whether the output X3DAudio was last initialized for has an LFE channel (func_AudioInitialize).
-  // Every engine of the game shares the one output.
-  std::atomic<bool> sX3dOutputHasLfe{false};
-
-  /**
-   * Reads XACT global `SpeedOfSound`, fetches final mix speaker-channel mask,
-   * and initializes the 3D-audio handle with those two lanes.
-   */
-  int func_AudioInitialize(
-    IXACTEngine* const engine,
-    void* const audioHandle
+  int Audio3DOutput::Initialize(
+    const std::uint32_t channels,
+    std::uint32_t mask,
+    const float speedOfSound
   )
   {
-    if (engine == nullptr) {
-      return kHresultPointer;
+    mChannels = 0;
+    if (channels == 0u || X3DAudio().mInitialize == nullptr) {
+      return kHresultFail;
     }
 
+    // Some devices omit the mask. Keep valid layouts (including both 7.1 speaker
+    // arrangements). Never let X3DAudio write more channels than XACT accepts.
+    if (static_cast<std::uint32_t>(std::popcount(mask)) != channels) {
+      switch (channels) {
+      case 1u:
+        mask = 0x4u;
+        break; // mono
+      case 2u:
+        mask = 0x3u;
+        break; // stereo
+      case 3u:
+        mask = 0xBu;
+        break; // 2.1
+      case 4u:
+        mask = 0x33u;
+        break; // quad
+      case 6u:
+        mask = 0x60Fu;
+        break; // 5.1 surround
+      case 8u:
+        mask = 0x63Fu;
+        break; // 7.1 surround
+      default:
+        return kHresultFail;
+      }
+    }
+
+    X3DAudio().mInitialize(mask, speedOfSound, mHandle);
+    mHasLfe = (mask & kSpeakerLowFrequency) != 0u;
+    // Each world emitter is mono. Reserve one coefficient and one delay per speaker.
+    mBuffer = std::make_unique<float[]>(2u * channels);
+    mChannels = channels;
+    scfa::Logf("SND: 3D output has %u channels (mask 0x%X)", channels, mask);
+    return 0;
+  }
+
+  static int InitializeSpatialOutput(
+    AudioEngineImpl& impl
+  )
+  {
+    IXACTEngine* const engine = impl.mInstance;
     const std::uint16_t speedOfSoundVariable = engine->GetGlobalVariableIndex("SpeedOfSound");
     float speedOfSound = 0.0f;
     int result = engine->GetGlobalVariable(speedOfSoundVariable, &speedOfSound);
@@ -1087,24 +1077,8 @@ namespace moho
       return result;
     }
 
-    if (X3DAudio().mInitialize == nullptr) {
-      return kHresultFail;
-    }
-    X3DAudio().mInitialize(finalMixFormat.dwChannelMask, speedOfSound, audioHandle);
-    sX3dOutputHasLfe.store((finalMixFormat.dwChannelMask & kSpeakerLowFrequency) != 0u);
-    return result;
+    return impl.mOutput.Initialize(finalMixFormat.Format.nChannels, finalMixFormat.dwChannelMask, speedOfSound);
   }
-
-  /**
-   * Applies default channel azimuth/curve lanes for multi-channel emitters
-   * and forwards one 3D-audio solve call into `X3DAudioCalculate`.
-   */
-  int func_X3DAudioCalculate(
-    Audio3DEmitter* emitter,
-    const Audio3DListener* listener,
-    Audio3DDspSettings* settings,
-    const void* audioHandle
-  );
 
   /**
    * Chooses XACT creation mode from `/xactdebug` + audition settings, creates
@@ -1391,7 +1365,8 @@ namespace moho
     Audio3DEmitter* const emitter,
     const Audio3DListener* const listener,
     Audio3DDspSettings* const settings,
-    const void* const audioHandle
+    const void* const audioHandle,
+    const bool redirectToLfe
   )
   {
     if (listener == nullptr || emitter == nullptr || settings == nullptr) {
@@ -1434,9 +1409,7 @@ namespace moho
     if (X3DAudio().mCalculate == nullptr) {
       return kHresultFail;
     }
-    // snd_RetailSpatial: X3DAudio1_2's LFE send (see the switch).
-    const std::uint32_t flags =
-      kX3dCalculateFlags | (RetailSpatialOn() && sX3dOutputHasLfe.load() ? kX3dCalculateRedirectToLfe : 0u);
+    const std::uint32_t flags = kX3dCalculateFlags | (redirectToLfe ? kX3dCalculateRedirectToLfe : 0u);
     X3DAudio().mCalculate(audioHandle, listener, emitter, flags, settings);
     return 0;
   }
@@ -1462,45 +1435,19 @@ namespace moho
       }
     }
 
-    /**
-     * The engine's set-up after its XACT instance is initialized. X3DAudio is initialized from XACT's real output
-     * channel mask (GetFinalMixFormat).
-     */
-    void ConfigureEngineForOutput(
+    int ConfigureEngineForOutput(
       AudioEngineImpl& impl
     )
     {
-      WAVEFORMATEXTENSIBLE finalMixFormat{};
-      if (impl.mInstance->GetFinalMixFormat(&finalMixFormat) >= 0) {
-        const std::uint32_t realDstChannels = finalMixFormat.Format.nChannels;
-        // Issue #488: which case of snd_RetailSpatial a player's output is in (once per output).
-        static std::uint32_t sLoggedChannels = 0u;
-        if (realDstChannels != sLoggedChannels) {
-          sLoggedChannels = realDstChannels;
-          const std::uint32_t settingChannels = ResolveDstChannelCount(sSoundConfiguration.get());
-          scfa::Logf(
-            "SND: output has %u channels (mask 0x%X), the speaker setting %u%s",
-            realDstChannels,
-            static_cast<unsigned>(finalMixFormat.dwChannelMask),
-            settingChannels,
-            settingChannels != realDstChannels && RetailSpatialOn()
-              ? "; 3D sound plays without the distance fade, as in the original (snd_RetailSpatial)"
-              : ""
-          );
-        }
-        if (realDstChannels != 0u && realDstChannels != impl.mSettings.mDstChannelCount) {
-          delete[] impl.mSettings.mDelayTimes;
-          delete[] impl.mSettings.mMatrixCoefficients;
-          impl.mSettings.mDstChannelCount = realDstChannels;
-          impl.mSettings.mDelayTimes = new float[realDstChannels]();
-          impl.mSettings.mMatrixCoefficients = new float[realDstChannels * impl.mSettings.mSrcChannelCount]();
-        }
+      const int result = InitializeSpatialOutput(impl);
+      if (result < 0) {
+        return result;
       }
-
       RegisterNotificationOrWarn(&impl, 10u);
       RegisterNotificationOrWarn(&impl, 11u);
       RegisterNotificationOrWarn(&impl, 17u);
       RegisterNotificationOrWarn(&impl, 18u);
+      return 0;
     }
   } // namespace
 
@@ -1513,7 +1460,6 @@ namespace moho
     , mEngines{}
     , mGlobalSettingsBuffer{}
     , mNoSound(0u)
-    , mSpeakerConfiguration(3u)
     , mAudioModule(nullptr)
     , mRuntimeParams{}
     , mAudition(0u)
@@ -1649,42 +1595,6 @@ namespace moho
         sSoundConfiguration->mRuntimeParams.pGlobalSettingsBuffer = sSoundConfiguration->mGlobalSettingsBuffer.mBegin;
       }
     }
-
-#if !SCFA_PLATFORM_WINDOWS
-    // The Linux client (issue #258) has no DirectSound to ask: stereo, the default the Windows
-    // code falls back to as well. The cues' matrices follow FAudio's final mix format.
-    sSoundConfiguration->mSpeakerConfiguration = 3u;
-#else
-    LPDIRECTSOUND directSound = nullptr;
-    if (::DirectSoundCreate(nullptr, &directSound, nullptr) >= 0) {
-      DWORD speakerConfig = 0;
-      directSound->GetSpeakerConfig(&speakerConfig);
-      switch (static_cast<std::uint8_t>(speakerConfig)) {
-      case 0u:
-      case 1u:
-      case 2u:
-      case 3u:
-      case 4u:
-      case 5u:
-      case 7u:
-        sSoundConfiguration->mSpeakerConfiguration = 3u;
-        break;
-      case 6u:
-        sSoundConfiguration->mSpeakerConfiguration = 63u;
-        break;
-      default:
-        scfa::Warnf(
-          "Unrecognised DirectSound speaker configuration %i. Falling back to Stereo.",
-          static_cast<unsigned>(static_cast<std::uint8_t>(speakerConfig))
-        );
-        sSoundConfiguration->mSpeakerConfiguration = 3u;
-        break;
-      }
-      directSound->Release();
-    } else {
-      scfa::Warnf("Could not create DirectSound.");
-    }
-#endif
   }
 
   /**
@@ -2013,16 +1923,12 @@ namespace moho
       return;
     }
 
-    const int audio3dResult = func_AudioInitialize(mImpl->mInstance, mImpl->mAudioHandle);
+    const int audio3dResult = ConfigureEngineForOutput(*mImpl);
     if (audio3dResult < 0) {
       scfa::Warnf("SND: Failed to initialise 3D audio.\n%s", func_SoundErrorCodeToMsg(audio3dResult));
       configuration->mNoSound = 1u;
       return;
     }
-
-    // The 3D settings sized for the real output, and the notifications (see
-    // ConfigureEngineForOutput).
-    ConfigureEngineForOutput(*mImpl);
 
     scfa::Logf("MEM: %i bytes used by SND", 0);
     func_LoadSoundPath(mImpl, voicePath);
@@ -2119,7 +2025,7 @@ namespace moho
   }
 
   /**
-   * Initializes map/vector sentinels, 3D emitter/listener state, and DSP buffers.
+   * Initializes containers and listener state. The output is configured after XACT starts.
    */
   AudioEngineImpl::AudioEngineImpl(
     AudioEngine* const engine,
@@ -2134,39 +2040,7 @@ namespace moho
     , mListener{}
     , mCategoryVolumes{}
     , mGlobalCategoryVolume(0.0f)
-    , mSettings{}
-    , mEmitter{}
-    , mAudioHandle{}
-  {
-
-    // mPausedCategoryNames (fa::set<fa::string>) and mCategoryVolumes
-    // (fa::map<std::uint16_t, float>) both construct themselves via their
-    // own member initializers above -- see RbTree.h's `rb_tree()` ctor
-    // citations for both instantiations.
-    mGlobalCategoryVolume = 0.0f;
-
-    std::memset(&mSettings, 0, sizeof(mSettings));
-    mSettings.mSrcChannelCount = 1u;
-    mSettings.mDstChannelCount = ResolveDstChannelCount(configuration);
-    mSettings.mDelayTimes = new float[mSettings.mDstChannelCount];
-    mSettings.mMatrixCoefficients = new float[mSettings.mDstChannelCount * mSettings.mSrcChannelCount];
-
-    std::memset(&mEmitter, 0, sizeof(mEmitter));
-    mEmitter.mChannelCount = 1u;
-    mEmitter.mCone = nullptr;
-    mEmitter.mPosition.x = 0.0f;
-    mEmitter.mPosition.y = 0.0f;
-    mEmitter.mPosition.z = 0.0f;
-    mEmitter.mVelocity.x = 0.0f;
-    mEmitter.mVelocity.y = 0.0f;
-    mEmitter.mVelocity.z = 0.0f;
-    mEmitter.mCurveDistanceScaler = 1.0f;
-    mEmitter.mOrientFront.z = 1.0f;
-    mEmitter.mOrientTop.y = 1.0f;
-
-    std::memset(&mListener, 0, sizeof(mListener));
-    std::memset(mAudioHandle, 0, sizeof(mAudioHandle));
-  }
+  {}
 
   /**
    * Releases banks/maps/3D buffers and the active XACT engine instance.
@@ -2199,11 +2073,6 @@ namespace moho
       mInstance->Release();
       mInstance = nullptr;
     }
-
-    delete[] mSettings.mDelayTimes;
-    mSettings.mDelayTimes = nullptr;
-    delete[] mSettings.mMatrixCoefficients;
-    mSettings.mMatrixCoefficients = nullptr;
 
     // The storage behind mBanks/mHandles is released by their own implicit
     // member destructors -- by then both ranges are empty.
@@ -2546,6 +2415,38 @@ namespace moho
     return cue->SetVariable(orientationVariable, settings->mEmitterToListenerAngle * 57.295776f);
   }
 
+  int Audio3DOutput::Apply(
+    const Audio3DListener& listener,
+    const Audio3DVector position,
+    IXACTCue* const cue,
+    const bool sendToLfe,
+    const float distantSoundMinGain
+  )
+  {
+    if (mChannels == 0u) {
+      return kHresultFail;
+    }
+
+    Audio3DEmitter emitter{};
+    emitter.mChannelCount = 1u;
+    emitter.mPosition = position;
+    emitter.mCurveDistanceScaler = 1.0f;
+    emitter.mOrientFront.z = 1.0f;
+    emitter.mOrientTop.y = 1.0f;
+
+    Audio3DDspSettings settings{};
+    settings.mSrcChannelCount = emitter.mChannelCount;
+    settings.mDstChannelCount = mChannels;
+    settings.mMatrixCoefficients = mBuffer.get();
+    settings.mDelayTimes = mBuffer.get() + mChannels;
+    const int result = func_X3DAudioCalculate(&emitter, &listener, &settings, mHandle, sendToLfe && mHasLfe);
+    if (result < 0) {
+      return result;
+    }
+
+    return SND_Apply3DSettingsToCue(&settings, cue, distantSoundMinGain);
+  }
+
   /**
    * Applies 3D listener/emitter transform to an active cue. A failed apply is
    * warned about once per process (FAF hot-patch, see the body).
@@ -2561,43 +2462,17 @@ namespace moho
       return;
     }
 
-    std::memset(&impl->mEmitter, 0, sizeof(impl->mEmitter));
-    impl->mEmitter.mChannelCount = 1;
-    impl->mEmitter.mCone = nullptr;
-    impl->mEmitter.mPosition.x = worldPos->x;
-    impl->mEmitter.mPosition.y = worldPos->y;
-    impl->mEmitter.mPosition.z = worldPos->z;
-    impl->mEmitter.mVelocity.x = 0.0f;
-    impl->mEmitter.mVelocity.y = 0.0f;
-    impl->mEmitter.mVelocity.z = 0.0f;
-    impl->mEmitter.mCurveDistanceScaler = 1.0f;
-    impl->mEmitter.mOrientFront.z = 1.0f;
-    impl->mEmitter.mOrientTop.y = 1.0f;
-
-    const int calculateResult = func_X3DAudioCalculate(
-      &impl->mEmitter, &impl->mListener, &impl->mSettings, static_cast<const void*>(impl->mAudioHandle)
+    const int result = impl->mOutput.Apply(
+      impl->mListener, {worldPos->x, worldPos->y, worldPos->z}, cue, RetailSpatialOn(), snd_DistantSounds
     );
-    if (calculateResult < 0) {
-      scfa::Warnf("SND: XACT3DCalculate did not succeed.\n%s", func_SoundErrorCodeToMsg(calculateResult));
-      return;
-    }
-
-    // snd_RetailSpatial: where the original's settings, sized from the speaker setting, didn't fit the
-    // output, its SetMatrixCoefficients refused them with E_INVALIDARG and nothing was applied (see the
-    // switch). The same refusal here, without passing XACT a matrix of the wrong size.
-    constexpr int kHresultInvalidArg = static_cast<int>(0x80070057u);
-    const bool distantEnabled = snd_DistantSounds > 0.0f;
-    const bool retailRefuses = !distantEnabled && RetailSpatialOn() &&
-      ResolveDstChannelCount(sSoundConfiguration.get()) != impl->mSettings.mDstChannelCount;
-    const int applyResult =
-      retailRefuses ? kHresultInvalidArg : SND_Apply3DSettingsToCue(&impl->mSettings, cue, snd_DistantSounds);
-    if (applyResult < 0) {
-      // The error-text lookup still runs before the test. The XACT3DCalculate warning
-      // above keeps logging every time.
+    if (result < 0) {
       static bool sApplyFailureLogged = false;
-      const char* const errorText = func_SoundErrorCodeToMsg(applyResult);
       if (!sApplyFailureLogged) {
-        scfa::Warnf("SND: XACT3DApply did not succeed.\n%s", errorText);
+        scfa::Warnf(
+          "SND: XACT3DApply did not succeed.\n%s (0x%08X)",
+          func_SoundErrorCodeToMsg(result),
+          static_cast<unsigned>(result)
+        );
         sApplyFailureLogged = true;
       }
     }
@@ -2716,11 +2591,14 @@ namespace moho
         impl.mInstance = nullptr;
         return false;
       }
-      const int audio3dResult = func_AudioInitialize(impl.mInstance, impl.mAudioHandle);
+      const int audio3dResult = ConfigureEngineForOutput(impl);
       if (audio3dResult < 0) {
         scfa::Warnf("SND: Failed to initialise 3D audio.\n%s", func_SoundErrorCodeToMsg(audio3dResult));
+        impl.mInstance->ShutDown();
+        impl.mInstance->Release();
+        impl.mInstance = nullptr;
+        return false;
       }
-      ConfigureEngineForOutput(impl);
 
       // Wave banks first, then sound banks, the order func_LoadSoundPath loads them in.
       for (std::size_t index = 0; index < impl.mHandles.size(); ++index) {

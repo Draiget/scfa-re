@@ -2918,7 +2918,7 @@
    "default": "1",
    "startup": "`/nosndretailspatial` sets 0 at startup; `/con`",
    "applies": "live",
-   "text": "3D sound as the original game played it, on the X3DAudio of Windows' `xaudio2_9.dll` (the original imports `X3DAudio1_2.dll`). On 5.1 and 7.1 outputs every sound also goes to the subwoofer channel at full level, as `X3DAudio1_2.dll` sends it (X3DAudio's redirect-to-LFE flag; the matrices then equal 1_2's). When the output has another channel count than the Windows speaker setting describes (the original read 7.1 and 5.1 \"surround\" as stereo), 3D sounds play without the distance fade, at full volume wherever they are, as the original's apply failed there (`SND: XACT3DApply failed.` once in the log). The log's `SND: output has N channels ..., the speaker setting M` line says which case an output is in. 0: the distance fade on every output and no subwoofer send"
+   "text": "Routes 3D sounds to the subwoofer on outputs with an LFE channel, as in the original game. Set to 0 to disable the subwoofer send. Panning and distance attenuation use the XACT output layout in both modes, including 5.1 and 7.1 surround."
   },
   {
    "names": [
@@ -2930,7 +2930,7 @@
    "default": "0",
    "startup": "`/con`; `F10 -> Options -> Sound`, \"Distant 3D Sounds Min Volume\" (percent)",
    "applies": "live",
-   "text": "Keeps 3D sounds audible at any distance and zoom, still only where the player's army has explored or sees (`snd_CheckLOS`). Above 0, no sound is culled by the camera's zoom (the sound data's `*_LodCutoff`; unit loops, which the original stops past a camera distance of 200), XACT's `Distance` is set to 0, and one fade on the 3D matrix replaces each sound's own distance fade: full volume up to 50 units from the listener, down to this value (a gain, 0.0 to 1.0) at 300 units and beyond. It applies on every output, including those `snd_RetailSpatial` leaves without a fade. `CameraDistance` keeps following the zoom, so the zoomed-out planet rumble keeps its level. 0: the original culling and fades. Client only; the sim never reads it"
+   "text": "Keeps 3D sounds audible at any distance and zoom, still only where the player's army has explored or sees (`snd_CheckLOS`). Above 0, no sound is culled by the camera's zoom (the sound data's `*_LodCutoff`; unit loops, which the original stops past a camera distance of 200), XACT's `Distance` is set to 0, and one fade on the 3D matrix replaces each sound's own distance fade: full volume up to 50 units from the listener, down to this value (a gain, 0.0 to 1.0) at 300 units and beyond. `CameraDistance` keeps following the zoom, so the zoomed-out planet rumble keeps its level. 0: the original culling and fades. Client only; the sim never reads it"
   },
   {
    "names": [
