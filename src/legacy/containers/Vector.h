@@ -469,8 +469,16 @@ namespace fa
       std::size_t newSize
     )
     {
-      // VC8 defines this as `resize(_Newsize, _Ty())`.
-      resize(newSize, T());
+      // VC8 defines this as `resize(_Newsize, _Ty())`: one default value, built whether or not the vector grows,
+      // and every new element a copy of it.
+      const T value = T();
+      const std::size_t cur = size();
+      if (cur < newSize) {
+        check_room_for(newSize - cur);
+        (void)insert_fill(cur, newSize - cur, value);
+      } else if (newSize < cur) {
+        erase(first_ + newSize, last_);
+      }
     }
 
     void resize(
@@ -540,12 +548,7 @@ namespace fa
       const T& value
     )
     {
-      if (last_ != end_) {
-        ::new (static_cast<void*>(last_)) T(value);
-        ++last_;
-      } else {
-        (void)insert(last_, value);
-      }
+      (void)emplace_back(value);
     }
 
     /**
@@ -584,11 +587,17 @@ namespace fa
       Args&&... args
     )
     {
-      if (last_ == end_) {
+      if (last_ != end_) {
+        ::new (static_cast<void*>(last_)) T(std::forward<Args>(args)...);
+        return *(last_++);
+      }
+      if constexpr (std::is_trivially_copyable_v<T> && std::is_copy_constructible_v<T> && sizeof(T) <= 64u) {
+        // Built here and copied, so that what the caller passed need not live in memory for the call below.
+        const T value = T(std::forward<Args>(args)...);
+        return emplace_back_grow(value);
+      } else {
         return emplace_back_grow(std::forward<Args>(args)...);
       }
-      ::new (static_cast<void*>(last_)) T(std::forward<Args>(args)...);
-      return *(last_++);
     }
 
     /**
@@ -658,7 +667,10 @@ namespace fa
     {
       const T localValue(value);
       clear();
-      insert(first_, count, localValue);
+      if (count != 0) {
+        check_room_for(count);
+        (void)insert_fill(0, count, localValue);
+      }
     }
 
     /**
@@ -745,9 +757,7 @@ namespace fa
       const T& value
     )
     {
-      const std::size_t offset = (size() == 0u) ? 0u : static_cast<std::size_t>(pos - first_);
-      (void)insert(pos, 1uz, value);
-      return first_ + offset;
+      return insert(pos, 1uz, value);
     }
 
     iterator insert(
@@ -761,74 +771,13 @@ namespace fa
       if (count == 0) {
         return first_ + offset;
       }
-
-      const std::size_t cur = size();
-      if (max_size() - cur < count) {
-        throw_too_long();
-      }
+      check_room_for(count);
 
       // VC8 copies `_Val` into a local before touching storage, so an
       // element aliased into this very vector survives reallocation and
       // the tail shift.
       const T localValue(value);
-
-      if (cur + count <= capacity()) {
-        T* const insertAt = first_ + offset;
-        T* const oldLast = last_;
-        const std::size_t tail = static_cast<std::size_t>(oldLast - insertAt);
-        // Shift the tail right by `count` slots.
-        if (tail >= count) {
-          // Move the trailing `count` elements into uninitialized
-          // slots past the live range.
-          uninit_move_n(oldLast - count, count, oldLast);
-          // Shift the remaining tail elements in-place to the right
-          // (VC8: `copy_backward(_Where, _Oldend - _Count, _Oldend)`).
-          copy_backward_assign(insertAt, oldLast - count, oldLast);
-          // Overwrite the gap with copies of `value`.
-          for (std::size_t i = 0; i < count; ++i) {
-            insertAt[i] = localValue;
-          }
-        } else {
-          // Tail smaller than gap: move-construct the whole tail
-          // into its new slot, fill the trailing-gap section with
-          // value, and copy-assign the head-gap section.
-          uninit_move_n(insertAt, tail, insertAt + count);
-          uninit_fill_n(insertAt + tail, count - tail, localValue);
-          for (std::size_t i = 0; i < tail; ++i) {
-            insertAt[i] = localValue;
-          }
-        }
-        last_ = oldLast + count;
-        return first_ + offset;
-      }
-
-      // Reallocation path: build a fresh buffer with head | fill | tail.
-      const std::size_t newCap = recommended_capacity(cur + count);
-      T* const newBuf = allocate_slots_checked(newCap);
-      try {
-        uninit_move_n(first_, offset, newBuf);
-        try {
-          uninit_fill_n(newBuf + offset, count, localValue);
-          try {
-            uninit_move_n(first_ + offset, cur - offset, newBuf + offset + count);
-          } catch (...) {
-            destroy_n(newBuf + offset, count);
-            throw;
-          }
-        } catch (...) {
-          destroy_n(newBuf, offset);
-          throw;
-        }
-      } catch (...) {
-        ::operator delete(static_cast<void*>(newBuf));
-        throw;
-      }
-      destroy_range(first_, last_);
-      deallocate_all();
-      first_ = newBuf;
-      last_ = newBuf + cur + count;
-      end_ = newBuf + newCap;
-      return first_ + offset;
+      return insert_fill(offset, count, localValue);
     }
 
     /**
@@ -908,7 +857,6 @@ namespace fa
     }
 
   private:
-  public:
     /** `_Destroy_range` (`WeakPtr<Entity>` unlink per element). */
     static void destroy_range(
       T* first,
@@ -935,9 +883,7 @@ namespace fa
       destroy_range(p, p + n);
     }
 
-  private:
     /** Builds copies of the `n` elements at `src` in the raw slots at `dst`. */
-  public:
     static void uninit_copy_n(
       const T* src,
       const std::size_t n,
@@ -958,7 +904,6 @@ namespace fa
       }
     }
 
-  private:
     /** Builds `n` copies of `value` in the raw slots at `dst`; destroys those already built when a copy throws. */
     static void uninit_fill_n(
       T* dst,
@@ -1005,7 +950,6 @@ namespace fa
       }
     }
 
-  public:
     static void copy_or_move_assign(
       T* dst,
       const T* src,
@@ -1021,12 +965,10 @@ namespace fa
       }
     }
 
-  private:
     /**
      * VC8's `_Copy_backward_opt` (`std::copy_backward(first, last, destLast)`): the in-place right shift `_Insert_n`
      * performs when the hole is smaller than the live tail.
      */
-  public:
     static void copy_backward_assign(
       const T* first,
       const T* last,
@@ -1045,8 +987,25 @@ namespace fa
       }
     }
 
-  private:
-  public:
+    /** `copy_backward_assign` for elements that are overwritten afterwards: they are moved from. */
+    static void move_backward_assign(
+      T* first,
+      T* last,
+      T* destLast
+    )
+    {
+      if constexpr (std::is_trivially_copy_assignable_v<T>) {
+        const std::size_t n = static_cast<std::size_t>(last - first);
+        std::memmove(destLast - n, first, n * sizeof(T));
+      } else {
+        while (last != first) {
+          --last;
+          --destLast;
+          *destLast = std::move(*last);
+        }
+      }
+    }
+
     /**
      * The VC8 `vector<T>::_Grow_to(_Count)` body. MSVC8 grows by **1.5x** (`capacity() + capacity() / 2`), not by
      * doubling, clamping to 0 on max_size overflow and flooring to the requested count.
@@ -1055,7 +1014,15 @@ namespace fa
       const std::size_t need
     ) const noexcept
     {
-      const std::size_t cur = capacity();
+      return grown_capacity(capacity(), need);
+    }
+
+    /** `recommended_capacity` for a block of `cur` elements. */
+    [[nodiscard]] static std::size_t grown_capacity(
+      const std::size_t cur,
+      const std::size_t need
+    ) noexcept
+    {
       std::size_t grown = (max_size() - cur / 2u < cur) ? 0u : cur + cur / 2u;
       if (grown < need) {
         grown = need;
@@ -1063,7 +1030,6 @@ namespace fa
       return grown;
     }
 
-  private:
     /**
      * Destroy all elements
      */
@@ -1087,7 +1053,6 @@ namespace fa
       }
     }
 
-  public:
     [[nodiscard]] static T* allocate_slots_checked(
       const std::size_t count
     )
@@ -1095,6 +1060,7 @@ namespace fa
       return detail::allocate_checked<T>(count);
     }
 
+  public:
     /**
      * The VC8 `vector<T>::max_size()` body: `0xFFFFFFFF / sizeof(T)` for the 32-bit target. The addresses above are the
      * `sizeof(T) == 4` specialisation, which MSVC constant-folds to the `0x3FFFFFFF` immediate.
@@ -1110,6 +1076,86 @@ namespace fa
     }
 
   private:
+    /** Throws when `count` more elements would pass `max_size()`. */
+    void check_room_for(
+      const std::size_t count
+    ) const
+    {
+      if (max_size() - size() < count) {
+        throw_too_long();
+      }
+    }
+
+    /**
+     * The body of `insert(pos, count, value)` for `count` above zero and a `value` that is no element of this
+     * vector. The tail moves; only the new elements are copies.
+     */
+    iterator insert_fill(
+      const std::size_t offset,
+      const std::size_t count,
+      const T& value
+    )
+    {
+      const std::size_t cur = size();
+      if (cur + count <= capacity()) {
+        T* const insertAt = first_ + offset;
+        T* const oldLast = last_;
+        const std::size_t tail = static_cast<std::size_t>(oldLast - insertAt);
+        // Shift the tail right by `count` slots.
+        if (tail >= count) {
+          // Move the trailing `count` elements into uninitialized
+          // slots past the live range.
+          uninit_move_n(oldLast - count, count, oldLast);
+          // Shift the remaining tail elements in-place to the right
+          // (VC8: `copy_backward(_Where, _Oldend - _Count, _Oldend)`).
+          move_backward_assign(insertAt, oldLast - count, oldLast);
+          // Overwrite the gap with copies of `value`.
+          for (std::size_t i = 0; i < count; ++i) {
+            insertAt[i] = value;
+          }
+        } else {
+          // Tail smaller than gap: move-construct the whole tail
+          // into its new slot, fill the trailing-gap section with
+          // value, and copy-assign the head-gap section.
+          uninit_move_n(insertAt, tail, insertAt + count);
+          uninit_fill_n(insertAt + tail, count - tail, value);
+          for (std::size_t i = 0; i < tail; ++i) {
+            insertAt[i] = value;
+          }
+        }
+        last_ = oldLast + count;
+        return first_ + offset;
+      }
+
+      // Reallocation path: build a fresh buffer with head | fill | tail.
+      const std::size_t newCap = recommended_capacity(cur + count);
+      T* const newBuf = allocate_slots_checked(newCap);
+      try {
+        uninit_move_n(first_, offset, newBuf);
+        try {
+          uninit_fill_n(newBuf + offset, count, value);
+          try {
+            uninit_move_n(first_ + offset, cur - offset, newBuf + offset + count);
+          } catch (...) {
+            destroy_n(newBuf + offset, count);
+            throw;
+          }
+        } catch (...) {
+          destroy_n(newBuf, offset);
+          throw;
+        }
+      } catch (...) {
+        ::operator delete(static_cast<void*>(newBuf));
+        throw;
+      }
+      destroy_range(first_, last_);
+      deallocate_all();
+      first_ = newBuf;
+      last_ = newBuf + cur + count;
+      end_ = newBuf + newCap;
+      return first_ + offset;
+    }
+
     /**
      * Builds copies of the `n` elements at `src` in the raw block `dst`: moved when the move cannot throw, copied
      * otherwise. Leaves the sources alive; frees nothing when a copy throws.
@@ -1182,25 +1228,36 @@ namespace fa
       adopt_block(newBuf, n, newCap);
     }
 
+    /** The three pointers of a block. */
+    struct block_pointers
+    {
+      T* first;
+      T* last;
+      T* end;
+    };
+
     /**
-     * The full vector grows by one element built from `args`. The new element is built in the new block before the
-     * old ones leave theirs, so `args` may refer to one of them.
+     * Moves the elements of a full block into a larger one behind which it builds one more from `args`, and frees the
+     * old block. The new element is built first, so `args` may refer to an old one.
      */
     template <class... Args>
-    T& emplace_back_grow(
+    [[nodiscard, gnu::noinline]] static block_pointers grown_by_one(
+      T* const first,
+      T* const last,
+      T* const end,
       Args&&... args
     )
     {
-      const std::size_t n = size();
+      const std::size_t n = static_cast<std::size_t>(last - first);
       if (max_size() - n < 1u) {
         throw_too_long();
       }
-      const std::size_t newCap = recommended_capacity(n + 1u);
+      const std::size_t newCap = grown_capacity(static_cast<std::size_t>(end - first), n + 1u);
       T* const newBuf = allocate_slots_checked(newCap);
       try {
         ::new (static_cast<void*>(newBuf + n)) T(std::forward<Args>(args)...);
         try {
-          relocate_n(first_, n, newBuf);
+          relocate_n(first, n, newBuf);
         } catch (...) {
           newBuf[n].~T();
           throw;
@@ -1209,8 +1266,24 @@ namespace fa
         ::operator delete(static_cast<void*>(newBuf));
         throw;
       }
-      adopt_block(newBuf, n + 1u, newCap);
-      return newBuf[n];
+      if (first) {
+        destroy_range(first, last); // destroys moved-from values too
+        ::operator delete(static_cast<void*>(first));
+      }
+      return {newBuf, newBuf + n + 1u, newBuf + newCap};
+    }
+
+    /** `emplace_back` into a full vector. Only the pointers go to the call, so the vector can stay in registers. */
+    template <class... Args>
+    T& emplace_back_grow(
+      Args&&... args
+    )
+    {
+      const block_pointers grown = grown_by_one(first_, last_, end_, std::forward<Args>(args)...);
+      first_ = grown.first;
+      last_ = grown.last;
+      end_ = grown.end;
+      return grown.last[-1];
     }
 
     /**

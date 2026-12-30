@@ -506,6 +506,103 @@ TEST(
   EXPECT_EQ(v.size(), 12u);
 }
 
+namespace
+{
+  /** Counts its copies; a move is free. */
+  struct CopyCounted
+  {
+    static inline long copies = 0;
+    int value = 0;
+
+    CopyCounted() noexcept = default;
+    explicit CopyCounted(
+      const int v
+    ) noexcept
+      : value(v)
+    {}
+    CopyCounted(
+      const CopyCounted& other
+    ) noexcept
+      : value(other.value)
+    {
+      ++copies;
+    }
+    CopyCounted(
+      CopyCounted&& other
+    ) noexcept
+      : value(other.value)
+    {}
+    CopyCounted& operator=(
+      const CopyCounted& other
+    ) noexcept
+    {
+      value = other.value;
+      ++copies;
+      return *this;
+    }
+    CopyCounted& operator=(
+      CopyCounted&& other
+    ) noexcept
+    {
+      value = other.value;
+      return *this;
+    }
+  };
+} // namespace
+
+TEST(
+  FaVector,
+  FillsCopyOnlyTheNewElements
+)
+{
+  const auto values = [](const fa::vector<CopyCounted>& v) {
+    std::vector<int> out;
+    for (const CopyCounted& e : v) {
+      out.push_back(e.value);
+    }
+    return out;
+  };
+
+  fa::vector<CopyCounted> v;
+  v.reserve(32);
+  for (int i = 0; i < 4; ++i) {
+    v.emplace_back(i);
+  }
+
+  // The value's own copy and one per new element; the tail behind the position moves.
+  CopyCounted::copies = 0;
+  v.insert(v.begin() + 1, 3u, CopyCounted(9));
+  EXPECT_EQ(CopyCounted::copies, 4);
+  EXPECT_EQ(values(v), (std::vector<int>{0, 9, 9, 9, 1, 2, 3}));
+
+  CopyCounted::copies = 0;
+  v.insert(v.begin() + 6, CopyCounted(8));
+  EXPECT_EQ(CopyCounted::copies, 2);
+  EXPECT_EQ(values(v), (std::vector<int>{0, 9, 9, 9, 1, 2, 8, 3}));
+
+  // resize(n) copies its one default value into each new element.
+  CopyCounted::copies = 0;
+  v.resize(v.size() + 5);
+  EXPECT_EQ(CopyCounted::copies, 5);
+  EXPECT_EQ(values(v), (std::vector<int>{0, 9, 9, 9, 1, 2, 8, 3, 0, 0, 0, 0, 0}));
+
+  CopyCounted::copies = 0;
+  v.assign(4u, CopyCounted(7));
+  EXPECT_EQ(CopyCounted::copies, 5);
+  EXPECT_EQ(values(v), (std::vector<int>{7, 7, 7, 7}));
+
+  // A full vector takes the new element as one copy; the old ones move to the new block.
+  fa::vector<CopyCounted> full;
+  full.reserve(2);
+  full.emplace_back(1);
+  full.emplace_back(2);
+  const CopyCounted extra(3);
+  CopyCounted::copies = 0;
+  full.push_back(extra);
+  EXPECT_EQ(CopyCounted::copies, 1);
+  EXPECT_EQ(values(full), (std::vector<int>{1, 2, 3}));
+}
+
 TEST(
   FaVector,
   DestroysEachElementOnce
