@@ -127,8 +127,6 @@ namespace platform::window
   void Maximize(Handle window);
   void Minimize(Handle window);
   void Restore(Handle window);
-  // On focus loss, leave fullscreen visibility to the compositor on Wayland and XWayland.
-  [[nodiscard]] bool ShouldMinimizeFullscreenOnFocusLoss();
   /** @brief What became of a window that goes in or out of full screen. */
   enum class FullscreenChange : std::uint8_t
   {

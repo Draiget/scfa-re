@@ -3,7 +3,6 @@
 #pragma once
 
 #include <cstdint>
-#include <string_view>
 
 #include "platform/PlatformDefines.h"
 
@@ -24,16 +23,6 @@ namespace platform::window
 
 namespace platform::window::sdl
 {
-  // Wayland manages fullscreen windows when focus moves, including XWayland windows. An explicit minimize can
-  // hide the game indefinitely on a compositor without a taskbar or a way for clients to undo the request.
-  [[nodiscard]] constexpr bool MinimizeFullscreenOnFocusLoss(
-    const std::string_view driver,
-    const bool waylandDisplay
-  ) noexcept
-  {
-    return driver != "wayland" && !(driver == "x11" && waylandDisplay);
-  }
-
   // Before SDL_Init, for the hints that SDL wants by then.
   void BeforeInit();
   // After SDL_Init, and before SDL_Quit.

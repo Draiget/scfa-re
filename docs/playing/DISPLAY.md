@@ -36,7 +36,7 @@ On Direct3D 11, 12 and Vulkan, on Windows and Linux, the resolution in Primary A
 - The picture is enlarged with a Catmull-Rom filter, which keeps text sharper than the linear one. It is still softer than the display's own resolution.
 - **The interface** is a part of the picture and grows with it. Interface size follows the display takes that off: at 150 % and with a picture that is enlarged 1.5 times, the interface's size is 100 %, and panels are as large as at the display's own resolution. A picture that is enlarged by more than the scale has larger ones.
 - **The mouse** counts the picture's pixels. On a bar it scrolls the map as at the nearest edge, and a click does nothing. Lock Fullscreen Cursor To Window keeps it on the picture.
-- **Alt+Tab** with one display minimizes the game, except on Wayland and XWayland where the compositor manages visibility. With a second display it stays in sight, and so does Borderless window. A minimized lobby goes on: its countdown runs, and the other players hear from it.
+- **Alt+Tab** on Linux leaves window visibility to SDL and the window manager. On Windows the game minimizes with one display and stays visible with a second display or in Borderless window mode. A minimized lobby goes on: its countdown runs, and the other players hear from it.
 - **Screenshots** by the console command `dump_Frame` have the picture's pixels, without the bars.
 - **The refresh rate** is the display's own. A profile may hold a resolution with a higher rate, from the time when the display switched to it: the resolution stays, the rate no longer counts, and the display runs at the rate set in the system.
 

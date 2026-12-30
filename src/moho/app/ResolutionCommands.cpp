@@ -719,25 +719,20 @@ namespace moho
 
   void APP_GiveWayToOtherPrograms()
   {
+#if SCFA_PLATFORM_WINDOWS // On Linux the window manager and SDL handle focus loss.
     if (sMainWindow == nullptr || !sResolution.Known() || platform::window::OwnDialog::IsOpen()) {
       return;
     }
-#if SCFA_PLATFORM_WINDOWS
     // A message box of Windows' in front of the game is the game's own too.
     DWORD process = 0;
     (void)::GetWindowThreadProcessId(::GetForegroundWindow(), &process);
     if (process == ::GetCurrentProcessId()) {
       return;
     }
-#endif
-    if (
-      platform::window::kWindowManagerSizesFrame && !platform::window::IsFullscreen(sMainWindow->GetPlatformWindow())
-    ) {
-      return; // the chosen resolution is only remembered while tiled
-    }
-    if (platform::window::ShouldMinimizeFullscreenOnFocusLoss() && platform::window::ListDisplays().size() == 1) {
+    if (platform::window::ListDisplays().size() == 1) {
       platform::window::Minimize(sMainWindow->GetPlatformWindow());
     }
+#endif
   }
 
   bool APP_FitFullscreenHeadToFrame(

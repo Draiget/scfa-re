@@ -1139,12 +1139,6 @@ namespace platform::window
     }
   }
 
-  bool ShouldMinimizeFullscreenOnFocusLoss()
-  {
-    const char* const driver = SDL_GetCurrentVideoDriver();
-    return driver != nullptr && sdl::MinimizeFullscreenOnFocusLoss(driver, SDL_getenv("WAYLAND_DISPLAY") != nullptr);
-  }
-
   void Minimize(
     const Handle window
   )
