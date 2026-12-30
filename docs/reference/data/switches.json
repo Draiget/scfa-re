@@ -2571,6 +2571,30 @@
   },
   {
    "names": [
+    "sim_PoseQueueKept"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "With `sim_ParallelPoseQuietAim`, 64-bit: once a walk over a unit's manipulators finds that each can run in a pose job, and that its aim manipulators and builder arm have no target and stand still, the actor keeps that answer until something wakes it (a manipulator made, enabled, disabled or named in a script call, a thread waiting on one, a new weapon target); a builder's target is asked for at every step. Same poses"
+  },
+  {
+   "names": [
+    "sim_PoseQueueKeptCheck"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "0",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "With `sim_PoseQueueKept`: walks the manipulators as well and logs `POSEKEPT mismatch` when they answer otherwise, and every 262,144 checks how many answers were checked and how many differed"
+  },
+  {
+   "names": [
     "sim_ReplayLead"
    ],
    "kind": "console variable",

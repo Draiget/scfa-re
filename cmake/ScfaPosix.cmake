@@ -727,6 +727,10 @@ add_test(NAME pose_spare COMMAND scfa_pose_spare_tests)
 add_executable(scfa_builder_arm_job_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/BuilderArmJobTests.cpp")
 target_link_libraries(scfa_builder_arm_job_tests PRIVATE scfa_sim gtest_main)
 add_test(NAME builder_arm_job COMMAND scfa_builder_arm_job_tests)
+# What an actor keeps of a walk over its manipulators goes with everything that wakes it (sim_PoseQueueKept).
+add_executable(scfa_pose_queue_kept_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/PoseQueueKeptTests.cpp")
+target_link_libraries(scfa_pose_queue_kept_tests PRIVATE scfa_sim gtest_main)
+add_test(NAME pose_queue_kept COMMAND scfa_pose_queue_kept_tests)
 # The game's TCP stream (launcher link's link, a live replay's stream) over loopback sockets, as Windows
 # runs it.
 add_executable(scfa_tcp_stream_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/net/TcpStreamTests.cpp")

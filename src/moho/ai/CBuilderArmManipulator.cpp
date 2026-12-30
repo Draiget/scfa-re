@@ -572,6 +572,19 @@ namespace moho
     return isTracking == mTrackingScriptActive;
   }
 
+  bool CBuilderArmManipulator::IsPoseJobAtRest(
+    const Unit& owner
+  ) const
+  {
+    if (mGoalUnit.GetObjectPtr() != &owner || mTrackingScriptActive) {
+      return false;
+    }
+    float headingSlew = mHeadingMaxSlew;
+    headingSlew *= kQuarterScale;
+    const float step = ComputeTrackingStep(0.0f, mHeading, mHeadingCenter, mHeadingHalfArc, headingSlew);
+    return platform::Abs(step) <= kHeadingMotionEpsilon;
+  }
+
   bool CBuilderArmManipulator::IsPoseJobSilent(
     const Unit& owner
   ) const

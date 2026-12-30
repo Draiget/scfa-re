@@ -58,6 +58,7 @@ namespace moho
     float mStoredMass = 0.0f;       // economy.mStored.MASS
     moho::math::Vector3f mBuilderAim{}; // AiBuilder->BuilderGetAimTarget(), which every builder arm of the unit reads
     std::uint32_t mAimCount = 0;
+    bool mAimsAtRest = false; // sim_PoseQueueKept: no aim manipulator has a target, and mAims is empty
     SPoseJobAim mAims[kPoseJobMaxAims]{};
   };
 

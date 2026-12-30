@@ -10,7 +10,7 @@ The 32-bit build has the layout of the original game's objects, so it has none o
 
 <!-- Below: made by tools/docs/platforms.py from the marks in the code. Change a mark and run `render`, don't edit. -->
 
-76 switches, 20 of them named by a test.
+79 switches, 21 of them named by a test.
 
 | Switch | Files, with the number of branches | Tests |
 |---|---|---|
@@ -53,11 +53,14 @@ The 32-bit build has the layout of the original game's objects, so it has none o
 | `sim_ParallelPath` | [`PathTables.cpp`](../../src/moho/path/PathTables.cpp) 2 | games only |
 | `sim_ParallelPose` | [`PoseJobs.cpp`](../../src/moho/animation/PoseJobs.cpp) 1 | games only |
 | `sim_ParallelPoseBinaryLane` | [`CAniActor.cpp`](../../src/moho/animation/CAniActor.cpp) 1, [`PoseJobs.cpp`](../../src/moho/animation/PoseJobs.cpp) 2 | games only |
+| `sim_ParallelPoseQuietAim` | [`PoseJobs.cpp`](../../src/moho/animation/PoseJobs.cpp) 1 | games only |
 | `sim_PathReplay` | [`PathTables.cpp`](../../src/moho/path/PathTables.cpp) 17 | games only |
 | `sim_PatrolCandidates` | [`COGrid.cpp`](../../src/moho/sim/COGrid.cpp) 5, [`COGrid.h`](../../src/moho/sim/COGrid.h) 2, [`CUnitPatrolTask.cpp`](../../src/moho/unit/tasks/CUnitPatrolTask.cpp) 4, [`PatrolSearch.h`](../../src/moho/unit/tasks/PatrolSearch.h) 1 | [`OccupationManagerTests.cpp`](../../tests/collision_allocator/OccupationManagerTests.cpp) |
 | `sim_PatrolCandidatesCheck` | [`COGrid.h`](../../src/moho/sim/COGrid.h) 1, [`CUnitPatrolTask.cpp`](../../src/moho/unit/tasks/CUnitPatrolTask.cpp) 1 | games only |
 | `sim_PoseDeltaRest` | [`CAniDefaultSkel.cpp`](../../src/moho/animation/CAniDefaultSkel.cpp) 1, [`CAniPose.cpp`](../../src/moho/animation/CAniPose.cpp) 7, [`CAniPose.h`](../../src/moho/animation/CAniPose.h) 6, [`CAniPoseTypeInfo.cpp`](../../src/moho/animation/CAniPoseTypeInfo.cpp) 1, [`CAniSkel.cpp`](../../src/moho/animation/CAniSkel.cpp) 1, [`CAniSkel.h`](../../src/moho/animation/CAniSkel.h) 1, [`UnitBuildQueries.inl`](../../src/moho/unit/core/UnitBuildQueries.inl) 1 | games only |
 | `sim_PoseEditWatch` | [`CAniActor.cpp`](../../src/moho/animation/CAniActor.cpp) 6, [`CAniPose.cpp`](../../src/moho/animation/CAniPose.cpp) 1, [`CAniPose.h`](../../src/moho/animation/CAniPose.h) 2 | games only |
+| `sim_PoseQueueKept` | [`CAniActor.h`](../../src/moho/animation/CAniActor.h) 1, [`PoseJobs.cpp`](../../src/moho/animation/PoseJobs.cpp) 2 | [`PoseQueueKeptTests.cpp`](../../tests/sim/PoseQueueKeptTests.cpp) |
+| `sim_PoseQueueKeptCheck` | [`PoseJobs.cpp`](../../src/moho/animation/PoseJobs.cpp) 1 | games only |
 | `sim_PoseSleep` | [`CAniActor.cpp`](../../src/moho/animation/CAniActor.cpp) 3, [`CAniActor.h`](../../src/moho/animation/CAniActor.h) 2, [`CRotateManipulator.cpp`](../../src/moho/animation/CRotateManipulator.cpp) 1, [`CSlideManipulator.cpp`](../../src/moho/animation/CSlideManipulator.cpp) 1, [`IAniManipulator.cpp`](../../src/moho/animation/IAniManipulator.cpp) 1, [`PoseJobs.cpp`](../../src/moho/animation/PoseJobs.cpp) 2, [`CScriptEvent.cpp`](../../src/moho/script/CScriptEvent.cpp) 11, [`ManipulatorLuaFunctionThunks.cpp`](../../src/moho/sim/ManipulatorLuaFunctionThunks.cpp) 1, [`CTaskEvent.cpp`](../../src/moho/task/CTaskEvent.cpp) 2, [`CTaskEvent.h`](../../src/moho/task/CTaskEvent.h) 1, [`UnitWeapon.cpp`](../../src/moho/unit/core/UnitWeapon.cpp) 1 | games only |
 | `sim_PoseSleepCheck` | [`CAniActor.h`](../../src/moho/animation/CAniActor.h) 2 | games only |
 | `sim_PoseSpare` | [`CAniActor.cpp`](../../src/moho/animation/CAniActor.cpp) 5, [`CAniActor.h`](../../src/moho/animation/CAniActor.h) 1 | games only |

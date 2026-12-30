@@ -782,6 +782,14 @@ set_target_properties(scfa_builder_arm_job_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME builder_arm_job COMMAND scfa_builder_arm_job_tests)
 set_tests_properties(builder_arm_job PROPERTIES LABELS "Sim")
 
+# Added in our engine implementation: what an actor keeps of a walk over its manipulators goes with everything that wakes
+# it (sim_PoseQueueKept).
+add_executable(scfa_pose_queue_kept_tests EXCLUDE_FROM_ALL sim/PoseQueueKeptTests.cpp)
+target_link_libraries(scfa_pose_queue_kept_tests PRIVATE scfa_engine gtest_main)
+set_target_properties(scfa_pose_queue_kept_tests PROPERTIES FOLDER "Tests/Sim")
+add_test(NAME pose_queue_kept COMMAND scfa_pose_queue_kept_tests)
+set_tests_properties(pose_queue_kept PROPERTIES LABELS "Sim")
+
 # Added in our engine implementation: client-side transport cargo drop
 # pre-orders.
 add_executable(scfa_transport_preorder_tests EXCLUDE_FROM_ALL sim/TransportPreOrdersTests.cpp)
