@@ -24,6 +24,7 @@
 #include <new>
 #include <stdexcept>
 #include <string>
+#include <system_error>
 #include <thread>
 #include <unordered_map>
 #include <utility>
@@ -66,6 +67,7 @@
 #include "moho/sim/CBackgroundTaskControl.h"
 #include "moho/sim/CWldSession.h"
 #include "moho/sim/MapFileLimits.h"
+#include "moho/sim/SimWorkerPool.h"
 #include "moho/sim/STIMap.h"
 #include "moho/sim/UserArmy.h"
 #include "moho/terrain/StratumMaskSize.h"
@@ -75,7 +77,7 @@
 #include "moho/terrain/water/CWaterShaderProperties.h"
 #include "moho/terrain/water/WaterBodySurfaces.h"
 #include "moho/terrain/water/WaveSystem.h"
-#include "platform/X87Precision.h"
+#include "platform/SimulationThread.h"
 
 // Added in our engine implementation: helpers shared with the file these
 // functions came from.
@@ -1071,6 +1073,7 @@ namespace
     std::int32_t blocksWide = 0;
     std::int32_t blocksHigh = 0;
     std::vector<std::uint64_t> words;
+    std::size_t threads = 1u; // that encoded them, the loader's own among them
   };
 
   std::mutex sPrebuiltNormalMapsLock;
@@ -1261,13 +1264,19 @@ namespace
     } helpers{nextRow, built.blocksHigh, {}};
 
     const std::uint32_t threadCount = std::clamp(std::thread::hardware_concurrency() / 2u, 1u, 4u);
-    for (std::uint32_t i = 1u; i < threadCount; ++i) {
-      helpers.threads.emplace_back([&encodeRows] {
-        // As the loader and render threads run, so the texture comes out the same.
-        platform::SetX87PrecisionControl(_PC_24);
-        encodeRows(false);
-      });
+    try {
+      for (std::uint32_t i = 1u; i < threadCount; ++i) {
+        moho::CheckWorkerStartLimit(helpers.threads.size());
+        helpers.threads.emplace_back([&encodeRows] {
+          // As the loader and render threads run, so the texture comes out the same.
+          platform::SetUpSimulationThread();
+          encodeRows(false);
+        });
+      }
+    } catch (const std::system_error&) {
+      // Fewer helpers; this thread encodes the rows that are left.
     }
+    built.threads = helpers.threads.size() + 1u;
     encodeRows(true);
     for (std::thread& thread : helpers.threads) {
       thread.join();
@@ -1288,12 +1297,11 @@ namespace
     }
     const auto start = std::chrono::steady_clock::now();
     PrebuiltNormalMap built = EncodeNormalMapInParallel(field, loadControl);
-    const std::uint32_t threadCount = std::clamp(std::thread::hardware_concurrency() / 2u, 1u, 4u);
 
     scfa::Logf(
-      "Terrain: normal map encoded on the loader in %.2f s, %u threads",
+      "Terrain: normal map encoded on the loader in %.2f s, %zu threads",
       std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count(),
-      threadCount
+      built.threads
     );
 
     const std::lock_guard<std::mutex> lock(sPrebuiltNormalMapsLock);

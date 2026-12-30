@@ -77,6 +77,8 @@ namespace platform::process
   bool (*gOpenInBrowserHook)(const char* utf8Url) = nullptr;
   bool (*gShareLogsHook)() = nullptr;
   bool (*gOpenGameFilesHook)() = nullptr;
+  bool (*gStartupLanguageHook)(std::string& code, bool& forced) = nullptr;
+  bool (*gSetAppLanguageHook)(const char* code) = nullptr;
   GenerateMap* gGenerateMapHook = nullptr;
 
   std::expected<void, std::string> ShareLogs()
@@ -91,6 +93,25 @@ namespace platform::process
   {
     if (gOpenGameFilesHook == nullptr || !gOpenGameFilesHook()) {
       return std::unexpected(std::string("the app didn't open Game files"));
+    }
+    return {};
+  }
+
+  std::expected<AndroidStartupLanguage, std::string> StartupLanguage()
+  {
+    AndroidStartupLanguage result;
+    if (gStartupLanguageHook == nullptr || !gStartupLanguageHook(result.code, result.forced)) {
+      return std::unexpected(std::string("the app didn't report a startup language"));
+    }
+    return result;
+  }
+
+  std::expected<void, std::string> SetAppLanguage(
+    const std::string& code
+  )
+  {
+    if (gSetAppLanguageHook == nullptr || !gSetAppLanguageHook(code.c_str())) {
+      return std::unexpected(std::string("the app didn't update its language"));
     }
     return {};
   }
@@ -272,6 +293,15 @@ namespace platform::process
 #endif
   }
 
+  bool CanStart(
+    const std::string& program
+  )
+  {
+    struct stat info{};
+    return CanStartPrograms() && ::stat(program.c_str(), &info) == 0 && S_ISREG(info.st_mode) &&
+      ::access(program.c_str(), X_OK) == 0;
+  }
+
   std::expected<void, std::string> Start(
     const std::string& program,
     const std::vector<std::string>& args
@@ -293,7 +323,8 @@ namespace platform::process
     const std::string& program,
     const std::vector<std::string>& args,
     const std::string& workingFolder,
-    const std::string& logFile
+    const std::string& logFile,
+    const bool // it ends with this program in any case (kMayOutlive)
   )
   {
 #if SCFA_PLATFORM_ANDROID // an app starts no programs (Launch)
@@ -417,6 +448,11 @@ namespace platform::process
     int out[2] = {-1, -1};
     int err[2] = {-1, -1};
     if (::pipe(out) != 0 || ::pipe(err) != 0) {
+      for (const int end : {out[0], out[1]}) {
+        if (end >= 0) {
+          ::close(end);
+        }
+      }
       return std::unexpected("no pipe for " + program);
     }
     posix_spawn_file_actions_t actions;
@@ -424,8 +460,12 @@ namespace platform::process
     posix_spawn_file_actions_addopen(&actions, 0, "/dev/null", O_RDONLY, 0);
     posix_spawn_file_actions_adddup2(&actions, out[1], 1);
     posix_spawn_file_actions_adddup2(&actions, err[1], 2);
-    posix_spawn_file_actions_addclose(&actions, out[0]);
-    posix_spawn_file_actions_addclose(&actions, err[0]);
+    // The program has the two under their usual numbers alone, so its outputs end when it closes those.
+    for (const int end : {out[0], out[1], err[0], err[1]}) {
+      if (end > 2) {
+        posix_spawn_file_actions_addclose(&actions, end);
+      }
+    }
     posix_spawnattr_t attributes;
     posix_spawnattr_init(&attributes);
     posix_spawnattr_setflags(&attributes, POSIX_SPAWN_SETPGROUP);
@@ -481,6 +521,19 @@ namespace platform::process
         }
       }
     }
+    // A program may close its outputs and go on, so its end is waited for apart from theirs, within the same time.
+    int status = 0;
+    bool ended = false;
+    while (!timedOut && !ended) {
+      const pid_t done = ::waitpid(pid, &status, WNOHANG);
+      if (done == pid || (done < 0 && errno != EINTR)) {
+        ended = true;
+      } else if (std::chrono::steady_clock::now() >= until) {
+        timedOut = true;
+      } else {
+        std::this_thread::sleep_for(std::chrono::milliseconds(2));
+      }
+    }
     if (timedOut) {
       ::killpg(pid, SIGKILL);
     }
@@ -489,8 +542,7 @@ namespace platform::process
         ::close(pipe.fd);
       }
     }
-    int status = 0;
-    while (::waitpid(pid, &status, 0) < 0 && errno == EINTR) {}
+    while (!ended && ::waitpid(pid, &status, 0) < 0 && errno == EINTR) {}
     if (timedOut) {
       return std::unexpected(program + " didn't finish within " + std::to_string(timeout.count()) + " ms");
     }

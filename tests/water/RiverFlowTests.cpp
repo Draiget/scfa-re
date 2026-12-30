@@ -8,7 +8,7 @@
 // once, and also the text the wave simulation patch makes of it). Pure C++, no engine objects.
 
 #include <vector>
-#include "platform/EnvNames.h"
+#include "../StockEffects.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
@@ -253,19 +253,6 @@ namespace
 
   // ---- the source patch
   // -------------------------------------------------------------------------------------------------
-  bool ReadFile(
-    const std::string& path,
-    std::string& out
-  )
-  {
-    std::ifstream in(path, std::ios::binary);
-    if (!in) {
-      return false;
-    }
-    out.assign(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
-    return true;
-  }
-
   std::size_t Count(
     const std::string& s,
     const std::string& needle
@@ -394,14 +381,9 @@ namespace
   }
 
   void TestStockEffect(
-    const std::string& directory
+    const std::string& stock
   )
   {
-    std::string stock;
-    if (!ReadFile(directory + "/water2.fx", stock)) {
-      ADD_FAILURE() << "water2.fx not found in " << directory;
-      return;
-    }
     TestPatch(stock, "stock", false);
     TestPatch(Simulated(stock), "simulated", true);
   }
@@ -468,11 +450,11 @@ TEST(
   StockEffect
 )
 {
-  const char* const directory = std::getenv(SCFA_ENV("STOCK_FX_DIR"));
-  if (directory == nullptr || *directory == '\0') {
-    GTEST_SKIP() << "SCFA_STOCK_FX_DIR not set: the stock water2.fx checks are skipped";
+  const std::string stock = stock_effects::Read("water2.fx");
+  if (stock.empty()) {
+    GTEST_SKIP() << stock_effects::kNoFolder;
   }
-  TestStockEffect(directory);
+  TestStockEffect(stock);
 }
 
 // The detailed water of the repository takes the patch, once, and keeps its braces; so does the text the other patches

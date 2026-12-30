@@ -10,12 +10,14 @@
 #include <mutex>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <thread>
 #include <vector>
 
 #include "online/HostReach.h"
 #include "online/PortMapping.h"
 #include "platform/Process.h"
+#include "remote/net/MeetingFiles.h"
 
 // Added in our engine implementation (docs/servers/CLIENT_SERVER.md "The master server"): a server game the player's
 // own game hosts. The game starts the `server` program beside itself with a match of its own making (the host in seat 1
@@ -26,6 +28,8 @@
 namespace scfa::online
 {
   class ControlServiceClient;
+  struct JsonNode;
+  struct PlayerGame;
 
   struct HostedGameSpec
   {
@@ -57,9 +61,30 @@ namespace scfa::online
     bool portMapping = false;
     /// Issue #802: STUN servers ("name:port") asked which outside address this computer has; none: not checked.
     std::vector<std::string> stunServers;
+    /// One more for that check alone, whose answer counts only while fewer than two others answer; empty: none. No
+    /// other player is told what it saw: around a VPN that may be the player's own address.
+    std::string spareStun;
+    /// Issue #802: meet players the router lets nobody in for (SeatMeeting.h); needs `stunServers`.
+    bool meeting = false;
+    /// Issue #977: the player's own try of a server game, without other players: the server serves this computer alone,
+    /// at a port that the system chooses, the match has `ais` computer players and no lobby. `seats` and `port` say
+    /// nothing then.
+    bool ownTry = false;
+    int ais = 1; ///< 0 to 15
+    /// net_KeepSimulating: this game's process, whose crash the server outlives once the game runs, and what starts a
+    /// new window in its place: the program and its arguments, without a session. 0: the server ends with the game.
+    unsigned long window = 0;
+    std::string windowProgram;
+    std::vector<std::string> windowArgs;
     /// Where the game's findings about the network go (the launcher's log); none: nowhere.
     void (*log)(const char* line) = nullptr;
   };
+
+  /**
+   * net_KeepSimulating: fills in what a server needs to outlive a crash of this game's window. `init`: the init file
+   * whose files the game is on now; empty: as this game was started. Does nothing where a system can't.
+   */
+  void OutliveThisWindow(HostedGameSpec& spec, const std::string& init);
 
   struct HostedSeat
   {
@@ -80,6 +105,13 @@ namespace scfa::online
   /** The server's arguments for `spec`: its match, output folder, address and lobby time, then the engine switches. */
   [[nodiscard]] std::vector<std::string> HostedServerArgs(const HostedGameSpec& spec, const std::string& matchPath);
 
+  /** The address in the server's line "Listening on <address:port>, ..." of `line`; empty: it is another line. */
+  [[nodiscard]] std::string ListeningAt(std::string_view line);
+  /** Where the server program of a game this player hosts belongs, beside the game's own: a UTF-8 path. */
+  [[nodiscard]] std::expected<std::string, std::string> ServerProgramPath();
+  /** Why this computer can host no game with the server program `program` (UTF-8 path); empty: it can. */
+  [[nodiscard]] std::string WhyNoServer(const std::string& program);
+
   class HostedGame
   {
   public:
@@ -93,7 +125,7 @@ namespace scfa::online
     HostedGame(const HostedGame&) = delete;
     HostedGame& operator=(const HostedGame&) = delete;
 
-    /** The host's own join line, on the loopback address. */
+    /** The host's own join line, on the loopback address; of an own try only once `LobbyOpen` says so. */
     [[nodiscard]] const std::string& HostJoinLine() const noexcept
     {
       return mHostJoin;
@@ -108,10 +140,16 @@ namespace scfa::online
     [[nodiscard]] std::string ListingId() const;
     /** The server still runs. */
     [[nodiscard]] bool Running();
-    /** The server's lobby is open (its log says so): the host can join. */
+    /** What the server's program ended with, once `Running` says that it did; -1: none. */
+    [[nodiscard]] int ExitCode() const;
+    /** The process of a server that goes on when this game's window crashes; 0: it ends with it. */
+    [[nodiscard]] unsigned long ServerThatGoesOn();
+    /** The server's lobby is open, or its port in an own try (its log says so): the host can join. */
     [[nodiscard]] bool LobbyOpen();
     /** The server's output. */
     [[nodiscard]] std::string LogFile() const;
+    /** The last line the server wrote that says something: why it ended, when it did. */
+    [[nodiscard]] std::string LastOutputLine() const;
     /** One line for the player: listed or not, seats claimed, the server's end. */
     [[nodiscard]] std::string Status() const;
     /** The game left its lobby (the listing says "playing" from the next heartbeat). */
@@ -120,6 +158,10 @@ namespace scfa::online
     ) noexcept
     {
       mPlaying.store(playing);
+    }
+    [[nodiscard]] bool Playing() const noexcept
+    {
+      return mPlaying.load();
     }
     /** The game is on another map now (its folder's name): the listing shows it from the next renewal on. */
     void SetMap(std::string mapId);
@@ -133,15 +175,27 @@ namespace scfa::online
     void Log(const std::string& line) const;
     /** Before the first listing: the outside address and port, from the router's forward and the STUN servers. */
     void DecideAddress();
+    /** Issue #802: the STUN servers looked up, for the server to ask from its own socket. */
+    void PrepareMeeting();
+    void WriteMeeting() const;
+    /** Issue #802: `listing` with where the server is seen from outside, as it left it in its folder. */
+    void AddMeeting(PlayerGame& listing) const;
+    /** Issue #802: the players on their way, from the master's answer, left for the server. */
+    void TakePlayers(const JsonNode& answer);
+
+    /** How the server starts a new window, which joins it at `address`; nothing without `HostedGameSpec::window`. */
+    [[nodiscard]] bool WriteWindowStart(const std::string& address) const;
 
     HostedGameSpec mSpec;
     ControlServiceClient* mControl = nullptr;
     std::unique_ptr<platform::process::Child> mServer;
-    std::mutex mServerLock;
+    mutable std::mutex mServerLock;
     std::vector<HostedSeat> mSeats;
     std::string mHostJoin;
     std::unique_ptr<PortMapping> mMapping; // the router's forward of the server's port; none: not asked or can't
     std::vector<SStunAnswer> mStun;
+    remote::net::SMeetingAsk mMeetingAsk; // on the heartbeat thread, as last written
+    bool mMeets = false;                  // asked for, and the master server passes the addresses on
     mutable std::mutex mLock;
     std::vector<std::string> mOpenLines; // the open seats' join lines at the public address
     std::string mListedAddress;          // host:port, or :port for the master to fill in

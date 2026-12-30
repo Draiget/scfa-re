@@ -231,6 +231,13 @@ namespace scfa::remote::client
     return std::nullopt;
   }
 
+  void CInterpBuffer::OnLoaded() noexcept
+  {
+    mTransits.clear();
+    mShorterSince = -1.0;
+    mTarget = mConfig.enabled ? mConfig.floorBeats : 0;
+  }
+
   void CInterpBuffer::OnTaken(
     const SBeatStamp& stamp,
     const double now

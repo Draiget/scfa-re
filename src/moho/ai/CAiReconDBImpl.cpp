@@ -463,13 +463,13 @@ namespace moho
 
   /// Added in our engine implementation: the game client reads one army's recon records, the focus army's
   /// (`ReconBlip::SyncInterface`), so only those keep their units' pose handles. Every other army's record takes a
-  /// pose handle only for the poses every build holds (11 bones, `POSE_HoldClientHandles`), whose frees decide later
-  /// blocks; the others' handles would only be counted up and down each step for a record nobody reads.
+  /// pose handle only for the poses x86 always holds (11 bones, `POSE_HoldClientHandles`), whose frees decide later
+  /// addresses there; the others' handles would only be counted up and down each step for a record nobody reads.
   bool sim_ReconPosesFocusOnly = true;
   TConVar<bool> gTConVar_sim_ReconPosesFocusOnly(
     "sim_ReconPosesFocusOnly",
     "In the game client, only the focus army's recon records keep their units' pose handles; other armies' records "
-    "keep only the 11-bone poses every build holds. Off: every army's records keep them. Never changes the game.",
+    "keep none (x86: only 11-bone poses). Off: every army's records keep them. Never changes the game.",
     &sim_ReconPosesFocusOnly
   );
 
@@ -1150,20 +1150,17 @@ namespace
     const Unit& unit // its AniActor is not null
   ) noexcept
   {
-#if SCFA_ARCH_64BIT
-    return unit.HoldsClientPoseHandles(); // sim_PoseLaneMirror: the unit's copy, not the actor's line
-#else
     return POSE_HoldClientHandles(*unit.AniActor);
-#endif
   }
 
-  /// Whether the unit's current pose is one every build holds (11 bones), whatever the client reads.
+  /// Whether the unit's current pose is one that is held whatever the client reads (x86: 11 bones).
   [[nodiscard]] bool UnitPoseInBinaryLane(
     const Unit& unit // its AniActor is not null
   ) noexcept
   {
-#if SCFA_ARCH_64BIT
-    return unit.AniActor->mPoseInBinaryLane;
+#if SCFA_ARCH_64BIT // order/threads-and-memory#memory-that-comes-back
+    (void)unit;
+    return false;
 #else
     const CAniPose* const pose = unit.AniActor->mPose.get();
     return pose != nullptr && pose->mBones.size() == CAniPoseBoneArray::kBinaryLaneBones;
@@ -1171,7 +1168,7 @@ namespace
   }
 
   /// sim_ReconPosesFocusOnly: whether army `armyIndex`'s records take the unit's pose handles. Only the client keeps
-  /// them, and it reads the focus army's records alone; the others take only the poses every build holds.
+  /// them, and it reads the focus army's records alone; the others take only the poses that are always held.
   [[nodiscard]] bool ArmyRecordTakesPoses(
     const std::int32_t armyIndex,
     const Unit& unit // its AniActor is not null
@@ -1188,7 +1185,7 @@ namespace
   }
 
   /// Whether this army's record of the unit holds its poses (`POSE_HoldClientHandles`). One it holds
-  /// from before the unit's skeleton changed is still replaced, as an 11-bone pose must be freed.
+  /// from before the unit's skeleton changed is still replaced.
   [[nodiscard]] bool BlipHoldsPoses(
     const SPerArmyReconInfo& perArmy,
     const Unit& unit, // its AniActor is not null
@@ -1433,7 +1430,12 @@ namespace
     const std::shared_ptr<CAniPose>& pose
   ) noexcept
   {
+#if SCFA_ARCH_64BIT // order/threads-and-memory#memory-that-comes-back
+    (void)pose;
+    return false;
+#else
     return pose != nullptr && pose->mBones.size() == CAniPoseBoneArray::kBinaryLaneBones;
+#endif
   }
 
   /// Whether army `armyIndex`'s record holds a pose handle, for the by-blip refresh only (it is the one reader of this
@@ -1500,14 +1502,9 @@ void CAiReconDBImpl::RefreshByBlip(
     }
 
     const CAniActor* const sourceActor = sourceUnit->AniActor;
-#if SCFA_ARCH_64BIT
-    // sim_PoseLaneMirror: the unit's copy of the actor's lane flag, in a line this walk reads anyway
-    const bool holdPoses = sourceActor == nullptr || sourceUnit->HoldsClientPoseHandles();
-#else
     const bool holdPoses = sourceActor == nullptr || POSE_HoldClientHandles(*sourceActor);
-#endif
     // sim_ReconPosesFocusOnly (ArmyRecordTakesPoses): in the client, armies other than the focus army take only the
-    // poses every build holds.
+    // poses that are always held.
     const Sim* const focusSim = sourceUnit->SimulationRef;
     const bool focusOnly =
       sourceActor != nullptr && focusSim != nullptr && sim_ReconPosesFocusOnly && POSE_KeepClientHandles();
@@ -1541,14 +1538,14 @@ void CAiReconDBImpl::RefreshByBlip(
         blip->mSumDead = maybeDead;
         blip->mSumValid = gReconSkipGeneration;
       }
-      skipFree = sourceActor != nullptr ? !sourceUnit->HoldsClientPoseHandles() : !POSE_KeepClientHandles();
+      skipFree = !POSE_KeepClientHandles();
     }
 #endif
     for (const SRefreshTarget& target : targets) {
       if (target.mArmyIndex < 32 && (knownBy >> target.mArmyIndex & 1u) == 0u) {
         continue;
       }
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_ReconRefreshSkip
       if (skipFree && target.mArmyIndex < 32 && (synced >> target.mArmyIndex & 1u) != 0u) {
         continue;
       }
@@ -1583,13 +1580,13 @@ void CAiReconDBImpl::RefreshByBlip(
       if ((flags & static_cast<std::uint32_t>(RECON_AnySense)) != 0u && perArmy->mMaybeDead != maybeDead) {
         perArmy->mMaybeDead = maybeDead;
       }
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_ReconRefreshSkip
       if (skipOn && target.mArmyIndex < 32 && !RecordHoldsPose(*blip, target.mArmyIndex, *perArmy)) {
         nowSynced |= 1u << target.mArmyIndex;
       }
 #endif
     }
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_ReconRefreshSkip
     if (nowSynced != 0u) {
       std::atomic_ref(blip->mReconSynced).fetch_or(nowSynced, std::memory_order_relaxed);
     }
@@ -1603,7 +1600,8 @@ void CAiReconDBImpl::ApplyRefreshFixups(
 {
   if (fixups.mByBlip) {
     fixups.mByBlip = false;
-    // Only a binary-lane pose's place in the order is visible (the lane's next block): those go last, in map order.
+    // On x86 the order in which poses of 11 bones are freed counts (`POSE_HoldClientHandles`): those go last, in map
+    // order.
     static std::vector<SRefreshFixups::SReleasedHandles*> sInOrder;
     sInOrder.clear();
     const std::size_t chunks = (RefreshWalk().size() + SRefreshFixups::kChunk - 1u) / SRefreshFixups::kChunk;

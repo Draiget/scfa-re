@@ -8,6 +8,9 @@
 
 namespace moho
 {
+  class UserEntity;
+  class UserUnit;
+
   // Whether a building's ghost waits to be placed, as the last frame saw it.
   [[nodiscard]] bool UI_PlacingBuilding() noexcept;
   // Whether a game's world is there behind the game's UI, as the last frame saw it: not in the menus. After its end
@@ -23,8 +26,11 @@ namespace moho
   // Gives up the drag of an order's waypoint, if one is under way: the order stays where it is.
   void UI_CancelCommandDrag();
   // From now on the main map's cursor is also on an enemy's unit (`enemies`) or a wreck (`wrecks`) up to `reach` beside
-  // it, where nothing is within ui_SelectTolerance: a finger beside one means it. 0: as for a mouse.
+  // it, where nothing is within ui_SelectTolerance, or with `enemies` an enemy's wall alone: a finger beside one means
+  // it, never a wall. 0: as for a mouse.
   void UI_SetCursorPull(float reach, bool enemies, bool wrecks);
+  // Whether the cursor can be on this unit or prop, by what it is and what the player sees of it.
+  [[nodiscard]] bool UI_CursorPicks(UserEntity& entity);
   // Gives up the line of buildings being drawn, if one is, with nothing built and no preview left.
   void UI_CancelBuildDrag();
   // The order a click on the ground at this world place gives in the build mode FAF's UI is in, whose building stands
@@ -35,4 +41,7 @@ namespace moho
   // the order mode FAF's UI is in, wherever the camera looks; nothing in a mode of another kind. `append` adds it to
   // what the units do, as Shift does.
   void UI_OrderAt(float x, float y, float z, bool append);
+  // The attack that the right button's click on this unit gives the selection, wherever the camera looks: false where
+  // such a click is no attack. `append` as above.
+  bool UI_AttackOn(UserUnit& target, bool append);
 } // namespace moho

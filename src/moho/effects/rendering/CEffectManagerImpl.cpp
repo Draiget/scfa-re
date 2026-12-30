@@ -120,7 +120,7 @@ namespace moho
     )
     {
       if (sim_WalkMemo) {
-        static constexpr std::size_t kLines[] = {0u, 64u, 128u, 192u, 384u, 2048u};
+        static constexpr std::size_t kLines[] = {0u, 64u, 128u, 192u, 384u, 448u};
         CWalkMemo::Load(memo.Visit(effect, 8u), kLines);
       }
     }
@@ -716,6 +716,7 @@ namespace moho
   )
   {
     steps.Compact();
+    steps.BeginWalk();
     const CEffectWorld world(*this);
     const bool noCameras = world.Cameras().empty();
     const std::uint32_t curTick = world.CurTick();
@@ -733,7 +734,11 @@ namespace moho
     bool allOnWorkers = workers;
     steps.mWalking = true;
     const std::size_t walked = steps.Size();
+    constexpr std::size_t kAhead = 8u; // records
     for (std::size_t i = 0; i < walked; ++i) {
+      if (sim_WalkMemo && i + kAhead < walked) {
+        steps.LoadAhead(i + kAhead);
+      }
       CEffectSteps::SStep& step = steps.At(i);
       if (step.mEffect == nullptr) {
         continue;

@@ -36,6 +36,7 @@
 #include "moho/unit/CUnitCommandQueue.h"
 #include "moho/unit/core/Unit.h"
 #include "moho/unit/tasks/CUnitMoveTask.h"
+#include "platform/NanSign.h"
 #include "moho/sim/SimSharedField.h"
 
 namespace moho
@@ -543,7 +544,7 @@ namespace moho
           }
         }
       } else {
-        targetEntity->AdjustHealth(nullptr, -reclaimHealthDelta);
+        targetEntity->AdjustHealth(nullptr, platform::Minus(reclaimHealthDelta));
         if (targetUnit != nullptr) {
           SIM_SharedWrite(
             targetUnit->mUnitVarDat.mUnitStates, targetUnit->mUnitVarDat.mUnitStates | kUnitStateNoReclaimMask
@@ -577,7 +578,7 @@ namespace moho
       }
 
       const float reclaimRate = 1.0f / reclaimCosts.reclaimTime;
-      mReclaimRate = -reclaimRate;
+      mReclaimRate = platform::Minus(reclaimRate);
       if (reclaimCosts.reclaimEnergy >= 0.0f && reclaimCosts.reclaimMass >= 0.0f) {
         mReclaimPerSecond.energy = std::max(reclaimCosts.reclaimEnergy, 0.0f) * reclaimRate;
         mReclaimPerSecond.mass = std::max(reclaimCosts.reclaimMass, 0.0f) * reclaimRate;

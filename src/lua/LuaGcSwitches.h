@@ -51,6 +51,12 @@ namespace moho
   /// last collection's marks up to date instead of marking the heap again (LuaGcUpdate.inl). The same objects kept and
   /// freed in the same order.
   extern bool lua_GcUpdate;
+  /// Added in our engine implementation (`lua_GcSetFinalizers`, with `lua_GcUpdate`): when all the userdata that a
+  /// collection finalizes are sets of unit types, the collection's threads run their finalizers together. The same
+  /// blocks freed, and those with a number of `SimBlockLane` in the same order.
+  extern bool lua_GcSetFinalizers;
+  /// For tests: how many finalizers ran that way.
+  extern std::atomic<std::size_t> gLuaGcSetsFinalized;
   /// For tests: how many 256 KB pieces its edge lists may take; past it a collection marks the shipped way.
   extern unsigned int gLuaGcUpdateListSegments;
   /// What its tables and lists may take together on a computer with `memory` bytes (0: unknown): half on an 8 GB phone.
@@ -65,6 +71,7 @@ namespace moho
   extern std::atomic<std::size_t> gLuaGcUpdateBytes;
   /// For tests: microseconds its thread between two collections loses before every piece of its work.
   extern std::atomic<int> gLuaGcUpdateHoldUs;
+  extern std::atomic<int> gLuaGcUpdateHoldGiveBackUs; // the same within each piece that gives memory back
   /// For tests: that thread's tidying runs out of memory at the so many-th list it moves; 0: only when it really does.
   extern std::atomic<int> gLuaGcUpdateTidyFails;
   /// `lua_GcUpdate` since the start, in every heap: its collections, those that marked everything, those it left to the
@@ -75,10 +82,13 @@ namespace moho
     long fullMarks = 0;
     long failures = 0;
     long spreads = 0;
-    long rereads = 0;       // lists whose new objects came from the links, as the log did not have them all
-    long checked = 0;       // lua_GcCheck: collections whose kept data were compared with the heap
-    long unchecked = 0;     // and those that had given theirs up by then
-    std::size_t memory = 0; // bytes of its tables and lists now
+    long rereads = 0;        // lists whose new objects came from the links, as the log did not have them all
+    long checked = 0;        // lua_GcCheck: collections whose kept data were compared with the heap
+    long unchecked = 0;      // and those that had given theirs up by then
+    std::size_t memory = 0;  // bytes of its tables and lists now
+    std::size_t scratch = 0; // bytes that only the size of a collection asks for: vectors, room for freed addresses
+    std::size_t room = 0;    // of these, the room: blocks of 2 MB
+    long giveBacks = 0;      // times that a large collection's share of them went back
   };
   [[nodiscard]] SLuaGcUpdateStats LuaGcUpdateGetStats() noexcept;
 

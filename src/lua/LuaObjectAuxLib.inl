@@ -42,7 +42,7 @@ int luaB_tonumber(
   constexpr int kMinBase = 2;
   constexpr int kMaxBase = 36;
 
-  const int base = static_cast<int>(luaL_optnumber(state, 2, static_cast<lua_Number>(kDecimalBase)));
+  const int base = fa::TruncateToInt(luaL_optnumber(state, 2, static_cast<lua_Number>(kDecimalBase)));
 
   if (base == kDecimalBase) {
     luaL_checkany(state, 1);
@@ -57,7 +57,7 @@ int luaB_tonumber(
     }
 
     char* end = nullptr;
-    const unsigned long value = std::strtoul(text, &end, base);
+    const std::uint32_t value = platform::ReadUnsigned(text, &end, base);
     if (text != end) {
       while (std::isspace(static_cast<unsigned char>(*end)) != 0) {
         ++end;
@@ -707,6 +707,17 @@ lua_State* luaE_newthread(
   return thread;
 }
 
+/// A coroutine's three blocks: the call infos, the stack and the thread itself.
+static void FreeThreadBlocks(
+  lua_State* const state,
+  lua_State* const thread
+)
+{
+  luaM_freearray<CallInfo>(state, thread->base_ci, static_cast<lu_mem>(thread->size_ci));
+  luaM_freearray<TObject>(state, thread->stack, static_cast<lu_mem>(thread->stacksize));
+  luaM_freelem<lua_State>(state, thread);
+}
+
 /**
  * Destroys a coroutine: closes its upvalues, then releases its call-info
  * array, its stack, and the thread object, all charged to the parent.
@@ -738,9 +749,7 @@ void luaE_freethread(
   }
 
   luaF_close(thread, thread->stack);
-  luaM_freearray<CallInfo>(state, thread->base_ci, static_cast<lu_mem>(thread->size_ci));
-  luaM_freearray<TObject>(state, thread->stack, static_cast<lu_mem>(thread->stacksize));
-  luaM_freelem<lua_State>(state, thread);
+  FreeThreadBlocks(state, thread);
 }
 
 /**
@@ -856,6 +865,7 @@ const char* lua_tostring(
   }
 
   const char* result = nullptr;
+  LuaNoteUpvalueWritten(state, idx); // Added in our engine implementation
   if (luaV_tostring(state, object) != 0) {
     result = static_cast<const TString*>(object->value.p)->str;
   }

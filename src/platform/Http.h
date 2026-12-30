@@ -19,6 +19,16 @@
 #include <string>
 #include <string_view>
 
+/**
+ * GUARDED(platform): a request to a web server.
+ * - **Place:** https://github.com/Draiget/scfa-re/blob/master/docs/platforms/system/network.md#web-request
+ * - **Differs:** Windows has WinHTTP with its proxies and certificates, elsewhere it is code of this repository.
+ * - **Right:** the same request, over TLS where the program has it. The headless program and the server have none on
+ *   Linux.
+ * - **Use:** platform::http.
+ * - **Never:** a wait for an answer on the thread of the frame or of the simulation.
+ * - **Test:** ResumableDownload.AConnectionThatBreaksOffGoesOnFromWhereItStopped
+ */
 namespace platform::http
 {
   /** One request: GET without a body, POST (or any method) with one. */
@@ -49,6 +59,12 @@ namespace platform::http
     bool followRedirects = true;
     /** Past any proxy of the system: for a computer on this network, which a proxy need not reach. */
     bool direct = false;
+    /**
+     * Stream only, without a body: when the stream's last answer came from the same server and was read to its end, its
+     * connection carries this request too, and stays for the next one. For many small downloads in a row, where a new
+     * connection each time takes longer than the bytes. Windows may reuse one without it, from another stream too.
+     */
+    bool keepConnection = false;
   };
 
   /**

@@ -6,6 +6,7 @@
 #include "moho/ui/UnitBars.h"
 #include "moho/render/camera/StrategicIconGroup.h"
 #include "platform/NanSign.h"
+#include "platform/NumberText.h"
 #include <ranges>
 
 /**
@@ -1091,8 +1092,9 @@ namespace moho
       // NDC to whole pixels, Y flipped, same mapping the resource splats use.
       const float inverseClipW = 1.0f / clipW;
       const float anchorScreenX = std::floor(((clipX * inverseClipW) - -1.0f) * aux.mViewportWidth * 0.5f);
-      const float anchorScreenY =
-        std::floor(((((clipY * inverseClipW) - -1.0f) * (-0.0f - aux.mViewportHeight)) * 0.5f) + aux.mViewportHeight);
+      const float anchorScreenY = std::floor(
+        ((((clipY * inverseClipW) - -1.0f) * platform::Minus(aux.mViewportHeight)) * 0.5f) + aux.mViewportHeight
+      );
 
       const float halfBarWidth = barWidth * 0.5f;
       const float barLeft = anchorScreenX - halfBarWidth;
@@ -1847,7 +1849,7 @@ namespace moho
         if (::getenv_s(&length, value, sizeof(value), SCFA_ENV("ICON_GPU_CHECK")) != 0 || length == 0u) {
           return 0u;
         }
-        return static_cast<std::uint32_t>(std::max(0, std::atoi(value)));
+        return static_cast<std::uint32_t>(std::max(0, platform::ReadInt(value)));
       }();
       return sInterval;
     }

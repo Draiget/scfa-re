@@ -6,6 +6,7 @@
 #include <array>
 #include <bit>
 #include <chrono>
+#include <unordered_map>
 #include <unordered_set>
 #include <vector>
 #include <thread>
@@ -44,8 +45,10 @@
 #include "LuaGcSwitches.h"
 #include "LuaGcLinkLog.h"
 #include "LuaMemAccounting.h"
-#include "LuaNumberText.h"
+#include "LuaObjectLinks.h"
+#include "LuaScriptWatch.h"
 #include "platform/NanSign.h"
+#include "platform/NumberText.h"
 #include "platform/ProcessUsage.h"
 #include "platform/SpinPause.h"
 #include "scfa/core/diagnostics/ProbeWatch.h"
@@ -66,6 +69,8 @@
 #include "scfa/core/streams/Stream.h"
 #include "scfa/core/utils/Global.h"
 #include "scfa/core/utils/Logging.h"
+#include "moho/entity/EntityCategoryReflection.h"
+#include "moho/entity/EntityCategoryTypeInfo.h"
 #include "moho/misc/FileWaitHandleSet.h"
 #include "moho/sim/CVFSImpl.h"
 #include "moho/sim/SimArchiveMode.h"
@@ -269,6 +274,9 @@ namespace moho
 {
   extern bool lua_LeanInterpreter; // LuaObjectBaseLib.inl
   extern bool lua_LeanHookTable;   // LuaObjectBaseLib.inl
+  extern bool lua_TailDispatch;    // LuaObjectBaseLib.inl
+  extern bool lua_InlineNext;      // LuaObjectBaseLib.inl
+  extern bool lua_FastBuiltins;    // LuaObjectBaseLib.inl
   extern bool lua_FastTableLength; // LuaObjectBaseLib.inl
 } // namespace moho
 

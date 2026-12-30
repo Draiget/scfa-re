@@ -204,6 +204,9 @@ inline void LuaGcBarrierTable(
   }
 }
 
+/// Added in our engine implementation (lua_GcUpdate): a store into a function, prototype or upvalue. Others may come.
+void LuaContainerWritten(const GCObject* object) noexcept;
+
 /// Added in our engine implementation: `value` stored into `parent`, not a table (Lua 5.1's `luaC_barrier`).
 inline void LuaGcBarrierValue(
   lua_State* const L,
@@ -211,8 +214,21 @@ inline void LuaGcBarrierValue(
   const LuaPlus::TObject& value
 ) noexcept
 {
+  LuaContainerWritten(parent); // whatever `value` is: the one before it may have been an object
   if ((parent->gch.marked & lua::igc::kBlack) != 0u && value.tt >= LUA_TSTRING) {
     lua::igc::BarrierForward(L, parent, static_cast<GCObject*>(value.value.p));
+  }
+}
+
+/// Added in our engine implementation: `upvalue` stored into `function`, made just now: no sim collection has read it.
+inline void LuaGcBarrierNewFunction(
+  lua_State* const L,
+  GCObject* const function,
+  GCObject* const upvalue
+) noexcept
+{
+  if ((function->gch.marked & lua::igc::kBlack) != 0u && upvalue != nullptr) {
+    lua::igc::BarrierForward(L, function, upvalue);
   }
 }
 
@@ -223,7 +239,35 @@ inline void LuaGcBarrierObject(
   GCObject* const child
 ) noexcept
 {
+  LuaContainerWritten(parent);
   if ((parent->gch.marked & lua::igc::kBlack) != 0u && child != nullptr) {
     lua::igc::BarrierForward(L, parent, child);
+  }
+}
+
+/// Added in our engine implementation: OP_SETUPVAL's store and what the collectors have to know about it.
+inline void LuaSetUpvalue(
+  lua_State* const L,
+  UpVal* const upvalue,
+  const LuaPlus::TObject& value
+) noexcept
+{
+  const bool objects = value.tt >= LUA_TSTRING || upvalue->v->tt >= LUA_TSTRING;
+  *upvalue->v = value;
+  if (objects) {
+    LuaGcBarrierValue(L, valtogco(upvalue), value);
+  }
+}
+
+/// Added in our engine implementation (lua_GcUpdate): the value at `idx` changes in place; if it is one of the running
+/// C function's upvalues, the function is written.
+inline void LuaNoteUpvalueWritten(
+  lua_State* const L,
+  const int idx
+) noexcept
+{
+  constexpr int kRegistryIntegerIndexBase = -40000;
+  if (idx < LUA_GLOBALSINDEX && idx >= kRegistryIntegerIndexBase) {
+    LuaContainerWritten(static_cast<const GCObject*>(L->base[-1].value.p));
   }
 }

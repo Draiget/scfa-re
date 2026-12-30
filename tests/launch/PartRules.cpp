@@ -187,6 +187,9 @@ TEST(
   EXPECT_NE(Refused("build dev moon"), "");
   EXPECT_NE(Refused("fly"), "");
   EXPECT_EQ(Refused("test dev server -R x"), "");
+  // A match on a server of one's own (issue #977).
+  EXPECT_EQ(Refused("play dev server --ais 0"), "");
+  EXPECT_EQ(Refused("play dev server --ais 15 --map scmp_009"), "");
 }
 
 // "Only these again: ..." stands under a build that failed, so it has to be a line that runs and makes the same build.
@@ -366,6 +369,15 @@ TEST(
   const std::string good = step(0);
   EXPECT_LE(Lines(good), 1) << good;
   EXPECT_LE(good.size(), 100U) << good;
+  const auto after = [&](const std::string& words, int failed = 0) {
+    return rules::Prints(
+      std::format("\"-DWORK={}\" \"-DSAYS={}\" -DFAILED={} {}", work, words, failed, Script("short-output.cmake"))
+    );
+  };
+  const std::string old = "NOTE: The game's profile: 49 % are found.";
+  EXPECT_TRUE(after(old).contains(old)) << "a build with a profile that no longer fits says nothing of it";
+  EXPECT_TRUE(after(old, 1).contains(old)) << "it is said once for a commit, so a build that fails has to say it too";
+  EXPECT_EQ(Lines(after("NOTE: of something else")), Lines(good));
   const std::string one = step(1);
   EXPECT_LE(Lines(one), 2) << one;
   EXPECT_TRUE(one.contains("test_1") && one.contains("Suite.Case1") && one.contains("tmp/logs/")) << one;
@@ -375,7 +387,7 @@ TEST(
   EXPECT_TRUE(forty.contains("40 of 134") && forty.contains("30 more")) << forty;
 
   for (const std::string words :
-       {"build foo", "test dev moon", "perf release", "play dev server", "test replays dev"}) {
+       {"build foo", "test dev moon", "perf release", "play dev editor", "test replays dev"}) {
     const std::string said = Refused(words);
     EXPECT_LE(Lines(said), 3) << said;
     EXPECT_LE(said.size(), 400U) << said;

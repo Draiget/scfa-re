@@ -275,7 +275,7 @@ namespace moho
     const auto toAddress = reinterpret_cast<std::uintptr_t>(key.second);
     const auto combined =
       static_cast<std::uint32_t>(3863u * fromAddress + 7919u * toAddress + 53849u * (fromAddress ^ toAddress));
-    return fa::hash_value(static_cast<long>(combined));
+    return fa::hash_value(static_cast<std::int32_t>(combined));
   }
 
   bool UICommandGraph::EdgeKeyHashCompare::operator()(

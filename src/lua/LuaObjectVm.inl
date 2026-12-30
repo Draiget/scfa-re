@@ -3,6 +3,36 @@
 // Part of LuaObject.cpp, included there: closures, the VM and state setup (lfunc, lvm, lstate).
 
 /**
+ * Added in our engine implementation: says in the log that a script function lacks one of its outer variables, once for
+ * each place in the code and for the first 20 of them.
+ */
+static void ReportMissingUpvalue(
+  const LClosure& function,
+  const Instruction* const at,
+  const bool isWrite
+)
+{
+  static std::atomic<const Instruction*> sReported[20]{};
+  for (auto& slot : sReported) {
+    const Instruction* known = nullptr;
+    if (slot.compare_exchange_strong(known, at)) {
+      const Proto* const proto = function.p;
+      scfa::Warnf(
+        "Lua: %.150s(%d): the function lacks an outer variable that it %s",
+        proto != nullptr && proto->source != nullptr ? proto->source->str : "unknown script",
+        proto != nullptr && proto->lineinfo != nullptr && proto->code != nullptr ? proto->lineinfo[at - proto->code]
+                                                                                 : -1,
+        isWrite ? "sets, so the value is lost" : "reads, so it takes nil"
+      );
+      return;
+    }
+    if (known == at) {
+      return;
+    }
+  }
+}
+
+/**
  * Allocates an upvalue, links it for collection and points `v` at its own
  * `value`, making it a closed upvalue. The value itself is left for the
  */
@@ -75,7 +105,7 @@ void luaL_setn(
   lua_pushlstring(state, "n", 1u);
   lua_rawget(state, t);
 
-  int recorded = static_cast<int>(lua_tonumber(state, -1));
+  int recorded = fa::TruncateToInt(lua_tonumber(state, -1));
   if (recorded == 0 && lua_isnumber(state, -1) == 0) {
     recorded = -1;
   }
@@ -112,7 +142,7 @@ int luaL_getn(
   lua_pushlstring(state, "n", 1u);
   lua_rawget(state, t);
 
-  int recorded = static_cast<int>(lua_tonumber(state, -1));
+  int recorded = fa::TruncateToInt(lua_tonumber(state, -1));
   if (recorded == 0 && lua_isnumber(state, -1) == 0) {
     recorded = -1;
   }
@@ -126,7 +156,7 @@ int luaL_getn(
   lua_pushvalue(state, t);
   lua_rawget(state, -2);
 
-  recorded = static_cast<int>(lua_tonumber(state, -1));
+  recorded = fa::TruncateToInt(lua_tonumber(state, -1));
   if (recorded == 0 && lua_isnumber(state, -1) == 0) {
     recorded = -1;
   }
@@ -166,7 +196,7 @@ void luaF_freeproto(
 }
 
 /**
- * Orders two Lua strings by locale. They may contain embedded NULs, so a single strcoll is not enough: when the
+ * Orders two Lua strings by their bytes. They may contain embedded NULs, so a single strcmp is not enough: when the
  * compared runs tie, whichever string ends at that NUL sorts first, and if neither does the comparison resumes past it.
  */
 static int luaV_strcmp(
@@ -180,7 +210,7 @@ static int luaV_strcmp(
   size_t rightRemaining = rs->len;
 
   for (;;) {
-    const int ordering = std::strcoll(left, right);
+    const int ordering = std::strcmp(left, right);
     if (ordering != 0) {
       return ordering;
     }
@@ -567,8 +597,8 @@ int luaV_tostring(
   }
 
   char rendered[32];
-  // Plan WPL.17: the Windows CRT's NaN text (LuaNumberText.h).
-  (void)lua::FormatNumberLikeWindowsCrt(rendered, sizeof(rendered), "%.14g", static_cast<double>(object->value.n));
+  // The NaN text of Windows (platform/NumberText.h).
+  (void)platform::WriteNumber(rendered, sizeof(rendered), "%.14g", static_cast<double>(object->value.n));
 
   TString* const interned = luaS_newlstr(state, rendered, std::strlen(rendered));
   object->value.p = interned;
@@ -818,7 +848,7 @@ constexpr int kHookEventCount = 3;
   const float value
 ) noexcept
 {
-  return static_cast<std::int32_t>(static_cast<std::int64_t>(value));
+  return static_cast<std::int32_t>(fa::TruncateToInt64(value));
 }
 
 /**
@@ -894,36 +924,15 @@ namespace
   return 1;
 }
 
-/**
- * Added in our engine implementation (lua_ThreadedDispatch): OP_TFORLOOP's call of the built-in `next` (luaB_next) over
- * a table, done in place: what luaD_call, luaD_precall, luaB_next, lua_next and luaD_poscall do.
- */
-[[nodiscard]] static bool LuaInlineNextCall(
-  lua_State* const L,
-  StkId const callBase,
-  const int nvar
+/// Added in our engine implementation: where `next` goes on after `key` in `table`. False when the key isn't in it.
+[[nodiscard]] static bool LuaNextInPlace(
+  Table* const table,
+  TObject* const key,
+  int& index
 )
 {
-  constexpr unsigned int kMaxCCalls = 200;
-  constexpr int kMinCStackSlots = 20;
-  constexpr int kHookMaskCallOrReturn = (1 << 0) | (1 << 1);
-
-  if (callBase[0].tt != LUA_TFUNCTION || callBase[1].tt != LUA_TTABLE) {
-    return false;
-  }
-  Closure* const closure = &static_cast<GCObject*>(callBase[0].value.p)->cl;
-  if (
-    closure->c.isC == 0 || closure->c.f != &luaB_next || (L->l_G->hookmask & kHookMaskCallOrReturn) != 0 ||
-    gLuaCFunctionCallHook != nullptr || static_cast<unsigned int>(L->nCcalls) + 1u >= kMaxCCalls ||
-    &L->ci[1] == L->end_ci || L->stack_last - L->top <= kMinCStackSlots
-  ) {
-    return false;
-  }
-
   // luaH_index, without its error.
-  Table* const table = static_cast<Table*>(callBase[1].value.p);
-  TObject* const key = &callBase[2];
-  int index = -1;
+  index = -1;
   if (key->tt != LUA_TNIL) {
     bool inArray = false;
     if (key->tt == LUA_TNUMBER) {
@@ -948,9 +957,14 @@ namespace
         static_cast<int>((slotAddress - nodeBase - offsetof(Node, i_val)) / static_cast<std::uintptr_t>(sizeof(Node)));
     }
   }
+  return true;
+}
 
-  // luaD_call and luaD_precall up to the C function.
-  ++L->nCcalls;
+/// Added in our engine implementation: what luaD_precall counts and asks before it calls a C function.
+static inline void LuaCountCCall(
+  Closure* const closure
+)
+{
   std::uint32_t& invocationsLow = reinterpret_cast<std::uint32_t&>(closure->c.upvalue_m1[0].tt);
   std::uint32_t& invocationsHigh = reinterpret_cast<std::uint32_t&>(closure->c.upvalue_m1[0].value.b);
   const std::uint32_t previousLow = invocationsLow++;
@@ -958,6 +972,127 @@ namespace
     ++invocationsHigh;
   }
   RunLuaCallGate(closure->c.f);
+}
+
+/**
+ * Added in our engine implementation (lua_FastBuiltins): OP_CALL of the built-in type, next, math.floor or math.abs in
+ * place, with the slots a C call would leave. False, with nothing changed, when the call must be made.
+ */
+[[nodiscard, gnu::noinline]] static bool LuaInlineBuiltinCall(
+  lua_State* const L,
+  StkId const ra,
+  const int nresults
+)
+{
+  constexpr int kMinCStackSlots = 20;
+  constexpr int kHookMaskCallOrReturn = (1 << 0) | (1 << 1);
+
+  Closure* const closure = &static_cast<GCObject*>(ra->value.p)->cl;
+  const lua_CFunction f = closure->c.f;
+  const bool isType = f == &luaB_type;
+  if (!isType && f != &luaB_next && f != &math_floor && f != &math_abs) {
+    return false;
+  }
+  const std::ptrdiff_t nargs = L->top - ra - 1;
+  if (
+    nargs < 1 || !moho::lua_FastBuiltins || (L->l_G->hookmask & kHookMaskCallOrReturn) != 0 ||
+    gLuaCFunctionCallHook != nullptr || &L->ci[1] == L->end_ci || L->stack_last - L->top <= kMinCStackSlots
+  ) {
+    return false;
+  }
+
+  const TObject* from = nullptr;
+  int produced = 1;
+  if (isType) {
+    TObject* const last = L->top - 1; // luaB_type names the last argument, in its slot
+    LuaCountCCall(closure);
+    TString* const typeName = L->l_G->typenames[last->tt];
+    last->tt = static_cast<int>(typeName->tt);
+    last->value.p = typeName;
+    from = last;
+  } else if (f == &luaB_next) {
+    if (ra[1].tt != LUA_TTABLE) {
+      return false;
+    }
+    Table* const table = static_cast<Table*>(ra[1].value.p);
+    TObject* const key = ra + 2;
+    if (nargs < 2) {
+      key->tt = LUA_TNIL;
+    }
+    int index = 0;
+    if (!LuaNextInPlace(table, key, index)) {
+      return false;
+    }
+    LuaCountCCall(closure);
+    if (LuaNextFrom(table, index, key) != 0) {
+      produced = 2;
+    } else {
+      key->tt = LUA_TNIL;
+    }
+    from = key;
+  } else {
+    if (ra[1].tt != LUA_TNUMBER) {
+      return false;
+    }
+    LuaCountCCall(closure);
+    const double value = static_cast<double>(platform::NanFromPc(ra[1].value.n)); // as luaL_checknumber gives it
+    TObject* const pushed = L->top;
+    pushed->value.n =
+      platform::NanToPc(static_cast<float>((f == &math_floor) ? std::floor(value) : platform::Abs(value)));
+    pushed->tt = LUA_TNUMBER;
+    from = pushed;
+  }
+
+  // luaD_poscall.
+  StkId result = ra;
+  int wanted = nresults;
+  for (; wanted != 0 && produced != 0; --wanted, --produced) {
+    *result++ = *from++;
+  }
+  for (; wanted > 0; --wanted) {
+    (result++)->tt = LUA_TNIL;
+  }
+  L->top = result;
+  return true;
+}
+
+/**
+ * Added in our engine implementation (lua_ThreadedDispatch): OP_TFORLOOP's call of the built-in `next` (luaB_next) over
+ * a table, done in place: what luaD_call, luaD_precall, luaB_next, lua_next and luaD_poscall do.
+ */
+[[nodiscard]] static bool LuaInlineNextCall(
+  lua_State* const L,
+  StkId const callBase,
+  const int nvar
+)
+{
+  constexpr unsigned int kMaxCCalls = 200;
+  constexpr int kMinCStackSlots = 20;
+  constexpr int kHookMaskCallOrReturn = (1 << 0) | (1 << 1);
+
+  // A C function's closure has a tag of its own.
+  if (callBase[0].tt != LUA_CFUNCTION || callBase[1].tt != LUA_TTABLE || !moho::lua_InlineNext) {
+    return false;
+  }
+  Closure* const closure = &static_cast<GCObject*>(callBase[0].value.p)->cl;
+  if (
+    closure->c.f != &luaB_next || (L->l_G->hookmask & kHookMaskCallOrReturn) != 0 || gLuaCFunctionCallHook != nullptr ||
+    static_cast<unsigned int>(L->nCcalls) + 1u >= kMaxCCalls || &L->ci[1] == L->end_ci ||
+    L->stack_last - L->top <= kMinCStackSlots
+  ) {
+    return false;
+  }
+
+  Table* const table = static_cast<Table*>(callBase[1].value.p);
+  TObject* const key = &callBase[2];
+  int index = 0;
+  if (!LuaNextInPlace(table, key, index)) {
+    return false;
+  }
+
+  // luaD_call and luaD_precall up to the C function.
+  ++L->nCcalls;
+  LuaCountCCall(closure);
 
   // luaB_next: lua_next over (state, control), then the nil it pushes at the end.
   int produced = 2;
@@ -1141,27 +1276,7 @@ retentry: // resuming: the frame is already set up
       {
         const int upIndex = LuaGetArgB(i);
         if (upIndex >= static_cast<int>(cl->nupvalues) || cl->upvals[upIndex] == nullptr) {
-          static std::atomic<int> sGetUpvalBudget{0};
-          if (sGetUpvalBudget.fetch_add(1, std::memory_order_relaxed) < 20) {
-            const Proto* const proto = cl->p;
-            const char* const source =
-              (proto != nullptr && proto->source != nullptr) ? proto->source->str : "<no source>";
-            const int line = (proto != nullptr && proto->lineinfo != nullptr && proto->code != nullptr)
-              ? proto->lineinfo[(pc - 1) - proto->code]
-              : -1;
-            char probe[288];
-            sprintf_s(
-              probe,
-              sizeof(probe),
-              "[LUAUPVAL] GETUPVAL bad: cl=%p nups=%d B=%d src=%.150s line=%d\n",
-              static_cast<const void*>(cl),
-              static_cast<int>(cl->nupvalues),
-              upIndex,
-              source,
-              line
-            );
-            ::OutputDebugStringA(probe);
-          }
+          ReportMissingUpvalue(*cl, pc - 1, false);
           ra->tt = LUA_TNIL;
           break;
         }
@@ -1221,32 +1336,10 @@ retentry: // resuming: the frame is already set up
       {
         const int upIndex = LuaGetArgB(i);
         if (upIndex >= static_cast<int>(cl->nupvalues) || cl->upvals[upIndex] == nullptr) {
-          static std::atomic<int> sSetUpvalBudget{0};
-          if (sSetUpvalBudget.fetch_add(1, std::memory_order_relaxed) < 20) {
-            const Proto* const proto = cl->p;
-            const char* const source =
-              (proto != nullptr && proto->source != nullptr) ? proto->source->str : "<no source>";
-            const int line = (proto != nullptr && proto->lineinfo != nullptr && proto->code != nullptr)
-              ? proto->lineinfo[(pc - 1) - proto->code]
-              : -1;
-            char probe[288];
-            sprintf_s(
-              probe,
-              sizeof(probe),
-              "[LUAUPVAL] SETUPVAL bad: cl=%p nups=%d B=%d slot=%p src=%.150s line=%d\n",
-              static_cast<const void*>(cl),
-              static_cast<int>(cl->nupvalues),
-              upIndex,
-              static_cast<const void*>(upIndex < static_cast<int>(cl->nupvalues) ? cl->upvals[upIndex] : nullptr),
-              source,
-              line
-            );
-            ::OutputDebugStringA(probe);
-          }
+          ReportMissingUpvalue(*cl, pc - 1, true);
           break;
         }
-        *cl->upvals[upIndex]->v = *ra;
-        LuaGcBarrierValue(L, valtogco(cl->upvals[upIndex]), *ra); // Added in our engine implementation
+        LuaSetUpvalue(L, cl->upvals[upIndex], *ra);
         break;
       }
 
@@ -1731,9 +1824,8 @@ retentry: // resuming: the frame is already set up
           const int index = LuaGetArgB(*pc);
           closure->l.upvals[up] =
             (LuaGetOpcode(*pc) == kOpGetUpval) ? cl->upvals[index] : luaF_findupval(L, base + index);
-          LuaGcBarrierObject(
-            L, valtogco(closure), valtogco(closure->l.upvals[up])
-          ); // Added in our engine implementation
+          // Added in our engine implementation
+          LuaGcBarrierNewFunction(L, valtogco(closure), valtogco(closure->l.upvals[up]));
         }
 
         ra->tt = static_cast<int>(closure->l.tt);
@@ -1753,6 +1845,31 @@ retentry: // resuming: the frame is already set up
 } // extern "C++"
 
 #include "LuaExecuteLean.inl"
+#include "LuaExecuteTail.inl"
+
+extern "C++" {
+/// Added in our engine implementation (ui_ScriptSeconds): an interface script, which LuaScriptWatch.h can end.
+[[clang::noinline]] static TObject* LuaExecuteWatched(
+  lua_State* const L
+)
+{
+  const lua::script_watch::CallScope scope;
+#if SCFA_LUA_TAIL_DISPATCH
+  // The form the state would run in otherwise. With a line or count hook the loop below runs from the start.
+  constexpr int kHookMaskLineOrCount = LUA_MASKLINE | LUA_MASKCOUNT;
+  if (
+    moho::lua_LeanInterpreter && moho::lua_TailDispatch && !moho::lua_LeanInterpreterCheck &&
+    (L->l_G->hookmask & kHookMaskLineOrCount) == 0
+  ) {
+    gLeanTailWatched = lua::script_watch::JumpTable(
+      reinterpret_cast<void* const*>(kLeanTailWatchedTargets.data()), reinterpret_cast<void*>(&LeanTailWatchedStop)
+    );
+    return LuaExecuteTail(L);
+  }
+#endif
+  return LuaExecuteLean<true, true, true>(L);
+}
+} // extern "C++"
 
 /**
  * Runs Lua bytecode. Returns the first result of the frame that finished when control has to go back to whatever C code
@@ -1762,7 +1879,15 @@ TObject* luaV_execute(
   lua_State* L
 )
 {
+  if ((L->l_G->hookmask & lua::script_watch::kWatchedBit) != 0 && lua::script_watch::Watching(L)) [[unlikely]] {
+    return LuaExecuteWatched(L);
+  }
   if (moho::lua_LeanInterpreter) {
+#if SCFA_LUA_TAIL_DISPATCH
+    if (moho::lua_TailDispatch && !moho::lua_LeanInterpreterCheck) {
+      return LuaExecuteTail(L);
+    }
+#endif
     if (moho::lua_LeanHookTable) {
       return moho::lua_LeanInterpreterCheck ? LuaExecuteLean<true, true>(L) : LuaExecuteLean<false, true>(L);
     }
@@ -1889,8 +2014,7 @@ int luaO_str2d(
 )
 {
   char* end = nullptr;
-  // Plan WPL.17: the Windows CRT's NaN spellings (LuaNumberText.h).
-  const float value = static_cast<float>(lua::ParseNumberLikeWindowsCrt(s, &end));
+  const float value = static_cast<float>(platform::ReadNumber(s, &end));
   if (end == s) {
     return 0; // nothing converted
   }
@@ -2330,6 +2454,7 @@ static size_t luaC_separateudata(
 extern "C++" namespace gc_update
 {
   void AskAhead(const global_State* g, std::size_t index) noexcept; // LuaGcUpdate.inl
+  bool FinalizeSets(lua_State * state);
 }
 
 /**
@@ -2341,6 +2466,10 @@ static void luaC_callGCTM(
 )
 {
   constexpr lu_byte kClearFinaliserBits = 0xFC;
+
+  if (gc_update::FinalizeSets(state)) { // Added in our engine implementation: lua_GcSetFinalizers
+    return;
+  }
 
   global_State* const globalState = state->l_G;
   const lu_byte savedAllowHook = globalState->allowhook;
@@ -2419,7 +2548,7 @@ static size_t MarkWithSideMarks(
       return isNew;
     }));
   };
-  GcDetailLaps lap; // SCFA_LUAGC_TIMING only
+  GcDetailLaps lap;   // SCFA_LUAGC_TIMING only
   lists::Begin(st.g); // lua_GcCleanLists
   if (lists::sActive) {
     leaf::Begin(); // lua_GcLeafSkip
@@ -2483,7 +2612,7 @@ static size_t MarkWithSideMarks(
   lap("separate");
 
   for (GCObject* udata = st.g->tmudata; udata != nullptr; udata = udata->gch.next) {
-    (void)TestAndSet(udata); // reallymarkobject marks without asking
+    (void)TestAndSet(udata);    // reallymarkobject marks without asking
     udata->gch.marked |= 0x01u; // stays until its finalizer runs: one of the others may collect
     Gray(&st, udata);
   }
@@ -2733,7 +2862,7 @@ void luaC_collectgarbage(
   lua::GcTimer timer(state->l_G, state->l_G->nblocks); // Added in our engine implementation: SCFA_LUAGC_TIMING
   // Set here for the whole collection: a test of the thread where the flag is read costs this function its profile.
   gc_verify::tEnabled = moho::lua_GcVerify & moho::IsSimThread();
-  gc_reference::Begin(state);                          // Added in our engine implementation: lua_GcCheck
+  gc_reference::Begin(state); // Added in our engine implementation: lua_GcCheck
   size_t deadmem = 0;
   if (!gc_update::Mark(state, deadmem)) {   // Added in our engine implementation: lua_GcUpdate
     gc_update::ObjectsGoUnseen(state->l_G); // also on another thread than the sim's
@@ -3058,6 +3187,14 @@ extern "C" void LuaTableFirstWrite(
   gc_update::NoteWritten(table); // lua_GcUpdate
 }
 
+/// Added in our engine implementation (lua_GcUpdate): LuaRuntimeTypes.h. A call of its own, as most stores are none.
+extern "C++" [[gnu::noinline]] void LuaContainerWritten(
+  const GCObject* const object
+) noexcept
+{
+  gc_update::NoteWritten(object);
+}
+
 /**
  * Allocates a C closure sized for `nelems` upvalues, links it for collection, and records the upvalue count. The
  * function pointer itself is filled in by the caller.
@@ -3223,7 +3360,7 @@ int luaC_sweep(
   sweep_shadow::RootListChanged();      // Added in our engine implementation: and lua_GcSweepSkipLive's copy
   side_marks::leaf::Invalidate();       // Added in our engine implementation: and lua_GcLeafSkip's bits
   side_marks::ForgetHeap(state->l_G);
-  gc_update::Forget(state->l_G);        // Added in our engine implementation: and lua_GcUpdate's marks
+  gc_update::Forget(state->l_G); // Added in our engine implementation: and lua_GcUpdate's marks
   (void)sweeplist(&state->l_G->rootudata, nullptr, state, limit);
   sweepstrings(state, limit);
   (void)sweeplist(&state->l_G->rootgc1, nullptr, state, limit);
@@ -3492,6 +3629,48 @@ bool moho::LUA_IsLibraryCFunction(
   return std::binary_search(sLibraryFunctions.begin(), sLibraryFunctions.end(), function, std::less<>{});
 }
 
+bool moho::LUA_MethodDoesNothing(
+  const LuaPlus::LuaObject& object,
+  const char* const name
+)
+{
+  lua_State* const state = object.m_state != nullptr ? object.GetActiveCState() : nullptr;
+  if (state == nullptr || object.m_object.tt != LUA_TTABLE || state->l_G->hookmask != 0u) {
+    return false;
+  }
+  // The call would start a collection that is due, and make the name's string when there is none.
+  TString* const key =
+    LuaGcThresholdReached(state->l_G) ? nullptr : const_cast<TString*>(FindInternedString(state, name));
+  if (key == nullptr) {
+    return false;
+  }
+
+  // The lookup of the call, as long as only tables stand for `__index`.
+  constexpr int kMaxTables = 16;
+  const auto* table = static_cast<Table*>(object.m_object.value.p);
+  for (int i = 0; i < kMaxTables; ++i) {
+    const TObject* const value = luaH_getstr(const_cast<Table*>(table), key);
+    if (value->tt == LUA_TFUNCTION) {
+      const Proto* const body = static_cast<const Closure*>(value->value.p)->l.p;
+      constexpr Instruction kOpcodeMask = 0x3Fu;
+      return body->is_vararg == 0u && body->sizecode > 0 && (body->code[0] & kOpcodeMask) == kLuaOpReturn;
+    }
+    if (value->tt != LUA_TNIL) {
+      return false;
+    }
+    Table* const metatable = table->metatable;
+    if (metatable == nullptr) {
+      return false;
+    }
+    const TObject* const index = luaH_getstr(metatable, state->l_G->tmname[kTmIndex]);
+    if (index->tt != LUA_TTABLE) {
+      return index->tt == LUA_TNIL; // no function by this name
+    }
+    table = static_cast<const Table*>(index->value.p);
+  }
+  return false;
+}
+
 extern "C" {
 int _errorfb(lua_State* L, int level);
 }
@@ -3659,7 +3838,7 @@ int lua_sethook(
   globalState->hook = hook;
   globalState->basehookcount = count;
   globalState->hookcount = globalState->basehookcount;
-  globalState->hookmask = static_cast<lu_byte>(mask);
+  globalState->hookmask = static_cast<lu_byte>(mask | (globalState->hookmask & lua::script_watch::kWatchedBit));
   return 1;
 }
 
@@ -3680,7 +3859,7 @@ int lua_gethookmask(
   lua_State* const state
 )
 {
-  return state->l_G->hookmask;
+  return state->l_G->hookmask & ~lua::script_watch::kWatchedBit;
 }
 
 /**
@@ -3788,8 +3967,7 @@ LuaObject& LuaObject::operator=(
 
   if (m_state) {
     MOHO_ASSERT_NOT_SIM_WORKER("LuaObject used-object list");
-    *m_prev = m_next;
-    m_next->m_prev = m_prev;
+    lua::object_links::Unlink(*this);
     m_object.tt = LUA_TNIL;
   }
 
@@ -3813,8 +3991,7 @@ LuaObject& LuaObject::operator=(
 {
   if (m_state) {
     MOHO_ASSERT_NOT_SIM_WORKER("LuaObject used-object list");
-    *m_prev = m_next;
-    m_next->m_prev = m_prev;
+    lua::object_links::Unlink(*this);
     m_object.tt = LUA_TNIL;
   }
 
@@ -3831,8 +4008,7 @@ LuaObject::~LuaObject()
 {
   if (m_state) {
     MOHO_ASSERT_NOT_SIM_WORKER("LuaObject used-object list");
-    *m_prev = m_next;
-    m_next->m_prev = m_prev;
+    lua::object_links::Unlink(*this);
     m_object.tt = LUA_TNIL;
   }
 }

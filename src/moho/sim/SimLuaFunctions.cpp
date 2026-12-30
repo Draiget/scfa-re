@@ -1,5 +1,6 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
+#include "legacy/math/X87Math.h"
 #include "moho/sim/SimLuaPrivate.h"
 #include <utility>
 
@@ -312,6 +313,7 @@ int moho::cfunc_SpecFootprintsL(
 
     lua_rawgeti(rawState, 1, luaIndex);
     const LuaPlus::LuaObject footprintObject(LuaPlus::LuaStackObject(state, lua_gettop(rawState)));
+    lua_settop(rawState, -2); // a long list would run past the end of the Lua stack
 
     const LuaPlus::LuaObject nameObject = footprintObject.GetByName("Name");
     const char* const nameText = nameObject.GetString();
@@ -1099,27 +1101,27 @@ int moho::cfunc_FlattenMapRectL(
   if (lua_type(rawState, 1) != LUA_TNUMBER) {
     arg1.TypeError("integer");
   }
-  const int originX = static_cast<int>(lua_tonumber(rawState, 1));
+  const int originX = fa::TruncateToInt(lua_tonumber(rawState, 1));
   rect.x0 = originX;
 
   LuaPlus::LuaStackObject arg2(state, 2);
   if (lua_type(rawState, 2) != LUA_TNUMBER) {
     arg2.TypeError("integer");
   }
-  const int originZ = static_cast<int>(lua_tonumber(rawState, 2));
+  const int originZ = fa::TruncateToInt(lua_tonumber(rawState, 2));
   rect.z0 = originZ;
 
   LuaPlus::LuaStackObject arg3(state, 3);
   if (lua_type(rawState, 3) != LUA_TNUMBER) {
     arg3.TypeError("integer");
   }
-  rect.x1 = originX + static_cast<int>(lua_tonumber(rawState, 3));
+  rect.x1 = originX + fa::TruncateToInt(lua_tonumber(rawState, 3));
 
   LuaPlus::LuaStackObject arg4(state, 4);
   if (lua_type(rawState, 4) != LUA_TNUMBER) {
     arg4.TypeError("integer");
   }
-  rect.z1 = originZ + static_cast<int>(lua_tonumber(rawState, 4));
+  rect.z1 = originZ + fa::TruncateToInt(lua_tonumber(rawState, 4));
 
   LuaPlus::LuaStackObject arg5(state, 5);
   if (lua_type(rawState, 5) != LUA_TNUMBER) {
@@ -1551,7 +1553,7 @@ int moho::cfunc_ChangeUnitArmyL(
     if (lua_type(rawState, 2) != LUA_TNUMBER) {
       armyStackObject.TypeError("integer");
     }
-    LuaPlus::LuaState::Error(state, "Unknown army %d", static_cast<int>(lua_tonumber(rawState, 2)));
+    LuaPlus::LuaState::Error(state, "Unknown army %d", fa::TruncateToInt(lua_tonumber(rawState, 2)));
   }
 
   if (unit->ArmyRef == army) {
@@ -1875,25 +1877,25 @@ int moho::cfunc_FlushIntelInRectL(
   if (lua_type(rawState, 4) != LUA_TNUMBER) {
     maxZArg.TypeError("integer");
   }
-  const std::int32_t maxZ = static_cast<std::int32_t>(lua_tonumber(rawState, 4));
+  const std::int32_t maxZ = fa::TruncateToInt(lua_tonumber(rawState, 4));
 
   LuaPlus::LuaStackObject maxXArg(state, 3);
   if (lua_type(rawState, 3) != LUA_TNUMBER) {
     maxXArg.TypeError("integer");
   }
-  const std::int32_t maxX = static_cast<std::int32_t>(lua_tonumber(rawState, 3));
+  const std::int32_t maxX = fa::TruncateToInt(lua_tonumber(rawState, 3));
 
   LuaPlus::LuaStackObject minZArg(state, 2);
   if (lua_type(rawState, 2) != LUA_TNUMBER) {
     minZArg.TypeError("integer");
   }
-  const std::int32_t minZ = static_cast<std::int32_t>(lua_tonumber(rawState, 2));
+  const std::int32_t minZ = fa::TruncateToInt(lua_tonumber(rawState, 2));
 
   LuaPlus::LuaStackObject minXArg(state, 1);
   if (lua_type(rawState, 1) != LUA_TNUMBER) {
     minXArg.TypeError("integer");
   }
-  const std::int32_t minX = static_cast<std::int32_t>(lua_tonumber(rawState, 1));
+  const std::int32_t minX = fa::TruncateToInt(lua_tonumber(rawState, 1));
 
   Sim* const sim = ResolveGlobalSim(rawState);
   if (!sim) {
@@ -2766,7 +2768,7 @@ int moho::cfunc_EntitySetIntelRadiusL(
     LuaPlus::LuaStackObject::TypeError(&radiusArg, "integer");
   }
 
-  const int inputRadius = static_cast<int>(lua_tonumber(rawState, 3));
+  const int inputRadius = fa::TruncateToInt(lua_tonumber(rawState, 3));
   const int newRadius = inputRadius > 0 ? inputRadius : 0;
 
   if (entity->mIntelManager == nullptr) {
@@ -2931,7 +2933,7 @@ int moho::cfunc_EntityInitIntelL(
       LuaPlus::LuaStackObject::TypeError(&radiusArg, "integer");
     }
 
-    radius = static_cast<int>(lua_tonumber(rawState, 4));
+    radius = static_cast<int>(fa::TruncateToInt64(lua_tonumber(rawState, 4)));
     if (
       static_cast<int>(intelType) > static_cast<int>(INTEL_None) &&
       static_cast<int>(intelType) <= static_cast<int>(INTEL_CloakField) && radius == 0
@@ -2955,7 +2957,7 @@ int moho::cfunc_EntityInitIntelL(
   const moho::math::Vector3f position = entity->GetCurrentTransform().pos_;
   for (std::size_t index = 0; index < CIntel::kHandleCount; ++index) {
     CIntelPosHandle* const handle = intelManager->mIntelHandles[index].get();
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_IntelSettledSkip
     intelManager->DropSettled();
 #endif
     if (handle != nullptr) {
@@ -3271,7 +3273,7 @@ int moho::cfunc_CreateResourceDepositL(
   if (lua_type(state->m_state, 5) != LUA_TNUMBER) {
     LuaPlus::LuaStackObject::TypeError(&sizeArg0, "integer");
   }
-  const int sizeY = static_cast<int>(lua_tonumber(state->m_state, 5));
+  const int sizeY = fa::TruncateToInt(lua_tonumber(state->m_state, 5));
 
   LuaPlus::LuaStackObject sizeArg1{};
   sizeArg1.m_state = state;
@@ -3281,7 +3283,7 @@ int moho::cfunc_CreateResourceDepositL(
   }
 
   moho::math::Vector2i size{};
-  size.x = static_cast<int>(lua_tonumber(state->m_state, 5));
+  size.x = fa::TruncateToInt(lua_tonumber(state->m_state, 5));
   size.y = sizeY;
 
   static fa::string resourceDepositTypeNames[3] = {

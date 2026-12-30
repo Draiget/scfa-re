@@ -15,7 +15,7 @@ Each switch with the first sentence of its row. The whole row, with its measurem
 | `--cpus <list>` | The server runs on these CPUs only (`8-15`, `0,2,4,6`), as headless's `--cpus`<br><sub>Default: all</sub> |
 | `--data <dir>` | The game data in one folder, laid out as the server's images have it (`fa/`, `faf/` with `faf/fa_path.lua` naming the `fa` folder, `vault/`): without `/init`, `<dir>/faf/bin/init_replay.lua` is the init file<br><sub>Default: off</sub> |
 | `--defeated-view observe\|disconnect` | What a defeated player gets<br><sub>Default: observe</sub> |
-| `--describe-settings <file.json>` | Writes the settings a lobby can set, as FAF's own Lua defines them, and exits (no match): `lobby` the tables of `/lua/ui/lobby/lobbyOptions.lua` (`globalOpts`, `teamOptions`, `AIOpts`), `ai` what ... |
+| `--describe-settings <file.json>` | Writes the settings a lobby can set, as FAF's own Lua defines them, and exits (no match): `game_version` FAF's version of the game data, `lobby` the tables of `/lua/ui/lobby/lobbyOptions.lua` (`globalOpts`, ... |
 | `--digests <file>`<br>`--state-digests <file>` | Per-beat digests beside the replay, in headless's formats (`beat md5` of the sim's checksum on each checksummed beat; `beat digest` of what the sim published, `src/headless/StateDigest.h`)<br><sub>Default: off</sub> |
 | `--effect-ops-all` | With `--listen` and the effects lane: every player's view gets every effect op, as before routing, to compare<br><sub>Default: off (routed)</sub> |
 | `--full-effects` | Without it the server's effects only run out their lifetime, as headless's (`EFFECT_SetLifetimeOnly`): no particles, no emitter curves<br><sub>Default: off</sub> |
@@ -27,12 +27,14 @@ Each switch with the first sentence of its row. The whole row, with its measurem
 | `--lobby-away-seconds <n>` | In the lobby: a participant heard nothing from for this long counts as away<br><sub>Default: 6</sub> |
 | `--lobby-seconds <n>` | With `--listen`: a lobby before the game, open at most this long<br><sub>Default: 0</sub> |
 | `--match <file>` | The match to play<br><sub>Default: required</sub> |
+| `--meeting-folder <dir>` | With `--listen`: the game that started this server leaves STUN servers and the addresses of joining players in this folder, and the server leaves the outside address of its port there<br><sub>Default: off</sub> |
 | `--nftables-out <file>` | Writes an nftables ruleset for the `--listen` port from the match's `MatchAddresses` (IPv4 and IPv6 addresses; an IPv6 one lists its /64, as an IPv6 host picks new addresses inside it) (`src/server/Nftables.h`), for the ...<br><sub>Default: off</sub> |
 | `--no-command-records` | With `--listen`, each player's view carries the command records of their army's units as its eighth lane (`src/remote/wire/CommandLane.h`): the records a lockstep client focused on that army gets in its beat (each ...<br><sub>Default: off (the lane goes)</sub> |
 | `--no-congestion-control`<br>`--congestion-delay-ms <ms>` | Each player's channel keeps a congestion window on its reliable stream (`ChannelConfig::congestionControl`) with a queue target (`congestionDelayTargetUs`): it grows fast while the round trip stays within the target (or ...<br><sub>Default: on, 50</sub> |
 | `--no-effect-ops` | With `--listen`, the sim's effect operations (`src/moho/effects/rendering/EffectOps.h`) are recorded and each beat's go in every player's view as its seventh lane, the effects lane (`src/remote/wire/EffectLane.h`), ...<br><sub>Default: off (the effects lane goes)</sub> |
 | `--observe <ip:port>` | Observers watch the game as a live replay: a game opened with `/replay gpgnet://<server>:<port>/<token>` gets the server's replay, each byte the spectators' delay after the server wrote it: ...<br><sub>Default: off</sub> |
 | `--out <dir>` | Where `game.scfareplay`, `result.json` and `server.log` go<br><sub>Default: required</sub> |
+| `--parent <process id>` | Linux and macOS: end when that process, which started this one, is gone, also after a crash (#977)<br><sub>Default: none</sub> |
 | `--per-player-views` | With `--listen`: every player gets a view of their own, even with `TeamLock` locked<br><sub>Default: off</sub> |
 | `--pose-budget-kbps <n>` | Each player's pose lane within n KB/s (n × 1024 / 10 bytes a beat)<br><sub>Default: 0 (none)</sub> |
 | `--pose-tracks <0\|1>` | 1, the players' clients play the units' animations from the pose lane's tracks and the lane carries only the bones that playback gets wrong<br><sub>Default: 1 (`srv_PoseTracks`)</sub> |
@@ -56,3 +58,4 @@ Each switch with the first sentence of its row. The whole row, with its measurem
 | `--view-repeats <n>` | Issue #529: each new range of a player's view stream goes again up to n times while unacked, 30 ms after it was sent, then 60 ms later, 120 ..., as native ICE's game channel repeats its beats ...<br><sub>Default: 2</sub> |
 | `--view-threads <n>` | With `--listen`: threads of their own for the players' views, so the sim goes on meanwhile<br><sub>Default: 1</sub> |
 | `--warn-beat-ms <n>` | Warn when the sim's median beat takes this long<br><sub>Default: 90</sub> |
+| `--window <process id>` | With `--window-start <file>`, from the game of the player who hosts this server: when that process crashes after the launch, the server goes on and starts a new window by the file (one word a line: the program, then its ...<br><sub>Default: off</sub> |

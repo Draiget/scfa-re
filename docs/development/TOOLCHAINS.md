@@ -139,7 +139,7 @@ Four parts of the simulation have no version, as they are our own code, and stan
 | Part | Why it is as it is | What would allow another |
 |---|---|---|
 | [math as on the x87](X87_MATH.md) | the original computes with it, and a library's `sin` or `pow` gives other last bits | equal results over all inputs, or [this sweep](../../tools/mathsweep) and the recorded games |
-| [Lua](../../src/lua) and [its numbers as text](../../src/lua/LuaNumberText.h) | mods see its order of tables and its text of numbers | the same results from the game's and the mods' scripts, in recorded games |
+| [Lua](../../src/lua) and [its numbers as text](../../src/platform/NumberText.h) | mods see its order of tables and its text of numbers | the same results from the game's and the mods' scripts, in recorded games |
 | [random numbers](../../src/moho/sim/CMersenneTwister.h) and [the checksum](../../src/scfa/core/algorithms/MD5.h) | the original's players compare them on each beat | none while they do: both sides have to change together |
 | the format of recorded and saved games | the original wrote those that people have | reading the old ones stays |
 
@@ -148,6 +148,7 @@ Four parts of the simulation have no version, as they are our own code, and stan
 | Test in [`ToolRules.cpp`](../../tests/launch/ToolRules.cpp) | Fails when |
 |---|---|
 | `VersionsStandInOneFile` | a version stands in a second place; a workflow installs a package, a compiler or a list of dependencies by hand, or uses an action without its commit |
+| `TheBuildStartsNoProgramWithoutAReason` | the build looks for a program, or starts one, that has no row with its reason in `kPrograms`: whoever builds the game would have to install it |
 | `WorkflowsWriteNoOption` | a workflow gives a build an option that belongs to [`cmake/settings`](../../cmake/settings) |
 | `Programs.ABuildTakesTheFirstToolThatIsNewEnough` | a folder that is too old hides a newer one, a release candidate counts as its release, or a package with the version of a release is made with another tool than `RELEASE` |
 | `Programs.ABuildFindsTheXcodeWithItsCompiler` | a Mac has an Xcode that is new enough, and a build takes the active one that is too old ([#827](https://github.com/Draiget/scfa-re/issues/827)) |

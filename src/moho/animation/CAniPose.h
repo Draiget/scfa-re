@@ -200,18 +200,9 @@ namespace moho
       const std::size_t count
     )
     {
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // order/threads-and-memory#memory-that-comes-back
       if (count == kBinaryLaneBones) {
-        static_assert(sizeof(CAniPoseBone) * kBinaryLaneBones <= SimBlockLane::kBlockBytes);
-        void* const block = SimBlockLane::Allocate();
-        if (block == nullptr) {
-          throw std::bad_alloc();
-        }
-        auto* const bones = static_cast<CAniPoseBone*>(block);
-        for (std::size_t i = 0; i < count; ++i) {
-          ::new (static_cast<void*>(bones + i)) CAniPoseBone;
-        }
-        return bones;
+        SimBlockLane::SkipForPoseArray(); // it takes the number the next formation would get
       }
 #endif
       return new CAniPoseBone[count];
@@ -256,12 +247,6 @@ namespace moho
     /// Frees the heap buffer `mBegin` points at, by way of the capacity it was allocated with.
     void FreeHeapBones() noexcept
     {
-#if SCFA_ARCH_64BIT
-      if (capacity() == kBinaryLaneBones) {
-        ::operator delete(mBegin);
-        return;
-      }
-#endif
       delete[] mBegin;
     }
 
@@ -323,7 +308,7 @@ namespace moho
     void NoteBoneWritten() noexcept
     {
       mKnownState &= static_cast<std::uint8_t>(~kBonesAtRest);
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_PoseDeltaRest
       mWrittenBones = kAllBonesWritten;
       NoteEdited();
 #endif
@@ -336,7 +321,7 @@ namespace moho
     ) noexcept
     {
       mKnownState &= static_cast<std::uint8_t>(~kBonesAtRest);
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_PoseDeltaRest
       mWrittenBones |= (index >= 0 && index < 64) ? (std::uint64_t{1} << index) : kAllBonesWritten;
       NoteEdited();
 #else
@@ -364,7 +349,7 @@ namespace moho
     void ForgetKnownState() noexcept
     {
       mKnownState = 0u;
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_PoseDeltaRest
       mWrittenBones = kAllBonesWritten;
 #endif
       NoteVisibilityWritten();
@@ -374,7 +359,7 @@ namespace moho
     /// no longer shares the flags of the poses holding its token.
     void NoteVisibilityWritten() noexcept
     {
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_PoseVisibilityToken
       mVisibilityToken = 0u;
       NoteEdited();
 #endif
@@ -482,7 +467,7 @@ namespace moho
 #endif
     CAniPoseBoneArray mBones;
 
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_PoseDeltaRest
     static constexpr std::uint64_t kAllBonesWritten = ~std::uint64_t{0};
 #endif
 

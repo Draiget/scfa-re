@@ -273,6 +273,7 @@ namespace scfa::setup::test
       Hooks& hooks = CurrentHooks();
       hooks = Hooks{};
       hooks.githubApi = "http://127.0.0.1:1";
+      hooks.githubDownloads = "http://127.0.0.1:1";
       hooks.releaseKey = moho::Ed25519PublicKey(TestSeed());
       hooks.download.firstWait = std::chrono::milliseconds(1);
       hooks.download.longestWait = std::chrono::milliseconds(2);

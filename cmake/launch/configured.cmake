@@ -133,7 +133,7 @@ function(_scfa_key_environment out)
   set(${out} "${text}" PARENT_SCOPE)
 endfunction()
 
-# Sets <out> to the programs that configure looks for, and what it finds out from Python about the interface's textures.
+# Sets <out> to the programs that configure looks for.
 function(_scfa_key_programs out)
   set(text "")
   foreach(name ccache git ninja pkg-config python3 python)
@@ -147,15 +147,7 @@ function(_scfa_key_programs out)
     file(TIMESTAMP "${program}" time "%s%f" UTC)
     string(APPEND text "program ${program} ${size} ${time}\n")
   endforeach()
-  # The questions of cmake/ScfaUiTextures.cmake: the version, NumPy, Pillow, Chrome and CHROME.
-  find_package(Python3 COMPONENTS Interpreter QUIET)
-  set(textures "no Python")
-  if(Python3_Interpreter_FOUND)
-    execute_process(COMMAND "${Python3_EXECUTABLE}" -B "${SCFA_ROOT}/tools/ui-textures/build.py" --check
-      RESULT_VARIABLE status OUTPUT_VARIABLE said ERROR_VARIABLE said)
-    set(textures "${Python3_EXECUTABLE} ${Python3_VERSION} ${status} ${said}")
-  endif()
-  set(${out} "${text}textures ${textures}\n" PARENT_SCOPE)
+  set(${out} "${text}" PARENT_SCOPE)
 endfunction()
 
 # Runs the toolchain file <toolchain> of the checkout as a script with the -D arguments <...>, in a scratch folder of its
@@ -257,6 +249,18 @@ function(scfa_configure_key out folder preset checkout)
   endif()
   set(${out} "checkout ${checkout}\npreset ${preset}\narguments ${ARGN}\ncmake ${CMAKE_COMMAND} ${CMAKE_VERSION}\n\
 build.ninja ${generated}\ntoolchain ${toolchain}\n${environment}${programs}${dependencies}" PARENT_SCOPE)
+endfunction()
+
+# Sets <out> to what the object files of <preset> are made with, beside what their commands and their sources say: the
+# compiler, the SDK, and what both read from the environment. "" when something cannot be asked. <...> are the arguments
+# of a configure that finds no settings in its build folder.
+function(scfa_objects_key out preset)
+  set(${out} "" PARENT_SCOPE)
+  _scfa_key_environment(environment)
+  _scfa_key_toolchain(toolchain cmake "${preset}" ${ARGN}) # cmake/: a folder without a CMakeCache.txt
+  if(NOT environment STREQUAL "" AND NOT toolchain STREQUAL "")
+    set(${out} "cmake ${CMAKE_VERSION}\ntoolchain ${toolchain}\n${environment}" PARENT_SCOPE)
+  endif()
 endfunction()
 
 # Sets <out> to ON when the build folder <folder> is what a configure with <key> would leave.

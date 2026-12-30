@@ -18,7 +18,7 @@
  * GB, so its pointer fits 32 bits and reads back with a zero extend. `nblocks` keeps counting x86
  * sizes (LuaMemAccounting.h), so the layout doesn't change how often Lua collects.
  */
-#if INTPTR_MAX != INT32_MAX
+#if INTPTR_MAX != INT32_MAX // order/containers-and-sorting#pointers-as-keys-of-a-script
 namespace lua
 {
   /**
@@ -36,6 +36,17 @@ namespace lua
   inline constexpr std::uintptr_t gArenaBias = 0;
 #endif
 
+  /**
+   * GUARDED(sim-parity): an object of a script has the same 32 bits on each system.
+   * - **Place:**
+   *   https://github.com/Draiget/scfa-re/blob/master/docs/platforms/order/containers-and-sorting.md#pointers-as-keys-of-a-script
+   * - **Differs:** macOS maps nothing below 4 GB, so an address there is another number, and a table with objects as
+   *   keys would have another order.
+   * - **Right:** the bits of the other systems.
+   * - **Use:** lua::PointerBits, lua::PointerFromBits
+   * - **Never:** a cast of the pointer.
+   * - **Test:** LuaGc.APointerIsTheSame32BitsBothWays
+   */
   [[nodiscard]] inline std::uint32_t PointerBits(
     const void* const pointer
   ) noexcept

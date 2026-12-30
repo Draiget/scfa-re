@@ -89,33 +89,29 @@ namespace moho
       return buf;
     }
 
-    [[nodiscard]] bool Relayed(
-      const SNetlinkPeerInfo& p
-    )
-    {
-      return p.connected && (p.localType == "relay" || p.remoteType == "relay");
-    }
-
-    // "Network (native): 2 up, 1 relayed, 1 lost": the tooltip and the menu's first line.
+    // "Network (native): 2 up, 1 over Steam, 1 relayed, 1 lost": the tooltip and the menu's first line.
     [[nodiscard]] std::string StatusText(
       const SNetlinkSnapshot& view
     )
     {
       if (view.mode.empty()) {
-        return "Network: the launcher's ICE adapter runs the links";
+        return view.adapterLinks ? "Network: the launcher's ICE adapter runs the links" : "Network: no ICE links";
       }
       int up = 0;
+      int steam = 0;
       int relayed = 0;
       int lost = 0;
       for (const SNetlinkPeerInfo& p : view.peers) {
         up += p.connected ? 1 : 0;
-        relayed += Relayed(p) ? 1 : 0;
+        steam += p.connected && p.onSteam ? 1 : 0;
+        relayed += p.Relayed() && !p.onSteam ? 1 : 0;
         lost += p.connected ? 0 : 1;
       }
       if (view.peers.empty()) {
         return "Network (" + view.mode + "): no peers yet";
       }
-      return "Network (" + view.mode + "): " + std::to_string(up) + " up, " + std::to_string(relayed) + " relayed, " +
+      return "Network (" + view.mode + "): " + std::to_string(up) + " up, " +
+        (steam > 0 ? std::to_string(steam) + " over Steam, " : std::string()) + std::to_string(relayed) + " relayed, " +
         std::to_string(lost) + " lost";
     }
 
@@ -761,6 +757,41 @@ namespace
     return 2;
   }
 
+  int StartupLanguageBody(
+    lua_State* const L
+  )
+  {
+    const auto result = platform::process::StartupLanguage();
+    if (!result) {
+      lua_pushnil(L);
+      lua_pushboolean(L, 0);
+      return 2;
+    }
+    lua_pushlstring(L, result->code.data(), result->code.size());
+    lua_pushboolean(L, result->forced ? 1 : 0);
+    return 2;
+  }
+
+  int SetAppLanguageBody(
+    lua_State* const L
+  )
+  {
+    const char* const code = lua_tostring(L, 1);
+    if (code == nullptr) {
+      lua_pushboolean(L, 0);
+      lua_pushstring(L, "expected string language code");
+      return 2;
+    }
+    const auto updated = platform::process::SetAppLanguage(code);
+    lua_pushboolean(L, updated ? 1 : 0);
+    if (updated) {
+      lua_pushnil(L);
+    } else {
+      lua_pushstring(L, updated.error().c_str());
+    }
+    return 2;
+  }
+
   template <int (*Body)(lua_State*)>
   int Binding(
     lua_State* const luaContext
@@ -788,6 +819,23 @@ namespace
       "<global>",
       "bool, string ScfaAndroid_OpenGameFiles() - requests reopening Android's Game files setup screen after the game "
       "exits."
+    );
+    static moho::CScrLuaBinder startupLanguage(
+      moho::SCR_UserLuaInitSet(),
+      "ScfaAndroid_StartupLanguage",
+      &Binding<&StartupLanguageBody>,
+      nullptr,
+      "<global>",
+      "string, bool ScfaAndroid_StartupLanguage() - returns Android UI language code and whether setup explicitly "
+      "overrode it."
+    );
+    static moho::CScrLuaBinder setAppLanguage(
+      moho::SCR_UserLuaInitSet(),
+      "ScfaAndroid_SetAppLanguage",
+      &Binding<&SetAppLanguageBody>,
+      nullptr,
+      "<global>",
+      "bool, string ScfaAndroid_SetAppLanguage(code) - updates Android's per-app locale to match the game language."
     );
   }
 

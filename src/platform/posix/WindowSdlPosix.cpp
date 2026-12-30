@@ -269,6 +269,67 @@ namespace
     return called && taken;
   }
 
+  bool StartupLanguageHook(
+    std::string& code,
+    bool& forced
+  )
+  {
+    code.clear();
+    forced = false;
+    bool got = false;
+    const bool called = CallActivity(
+      "startupLanguage",
+      "()Ljava/lang/String;",
+      [&](JNIEnv* const env, const jobject activity, const jmethodID method) {
+      auto* const value = static_cast<jstring>(env->CallObjectMethod(activity, method));
+      if (value == nullptr || env->ExceptionCheck() == JNI_TRUE) {
+        if (value != nullptr) {
+          env->DeleteLocalRef(value);
+        }
+        return;
+      }
+      const char* const utf = env->GetStringUTFChars(value, nullptr);
+      if (utf != nullptr) {
+        std::string text(utf);
+        env->ReleaseStringUTFChars(value, utf);
+        if (!text.empty() && text[0] == '!') {
+          forced = true;
+          text.erase(0, 1);
+        }
+        if (!text.empty()) {
+          code = std::move(text);
+          got = true;
+        }
+      }
+      env->DeleteLocalRef(value);
+    }
+    );
+    return called && got;
+  }
+
+  bool SetAppLanguageHook(
+    const char* const code
+  )
+  {
+    bool taken = false;
+    const bool called = CallActivity(
+      "setAppLanguage",
+      "(Ljava/lang/String;)Z",
+      [&taken, code](JNIEnv* const env, const jobject activity, const jmethodID method) {
+      jstring value = env->NewStringUTF(code != nullptr ? code : "");
+      if (value == nullptr || env->ExceptionCheck() == JNI_TRUE) {
+        if (value != nullptr) {
+          env->DeleteLocalRef(value);
+        }
+        return;
+      }
+      taken = env->CallBooleanMethod(activity, method, value) == JNI_TRUE;
+      env->DeleteLocalRef(value);
+    }
+    );
+    return called && taken;
+  }
+
   /** The launcher's worker owns the Java Process until it exits, even when the game closes during generation. */
   std::expected<int, std::string> GenerateMapHook(
     const std::string& jar,
@@ -363,10 +424,9 @@ namespace
         scfa::Logf("The player is back in the app at %s", clock);
       } else {
         scfa::Logf("The player left the app at %s: %s", clock, GoesOnText());
-        // The touch layer takes it from SDL's queue, behind the touches that wait there: a finger that came down before
-        // the player left is let go of, too. SDL_PushEvent would call this watcher again.
-        if (SDL_PeepEvents(event, 1, SDL_ADDEVENT, SDL_EVENT_FIRST, SDL_EVENT_LAST) != 1) {
-          scfa::Warnf("The touch controls didn't hear of it: %s", SDL_GetError());
+        platform::window::touch::PlayerLeft();
+        if (platform::background::gPlayerLeft != nullptr) {
+          platform::background::gPlayerLeft();
         }
       }
     }
@@ -434,6 +494,8 @@ namespace platform::window::sdl
     platform::process::gOpenInBrowserHook = &OpenInBrowserHook;
     platform::process::gShareLogsHook = &ShareLogsHook;
     platform::process::gOpenGameFilesHook = &OpenGameFilesHook;
+    platform::process::gStartupLanguageHook = &StartupLanguageHook;
+    platform::process::gSetAppLanguageHook = &SetAppLanguageHook;
     platform::process::gGenerateMapHook = &GenerateMapHook;
     (void)SDL_AddEventWatch(&OnLeaving, nullptr);
     platform::background::Set(platform::background::Need::Moment); // the engine's own start, until its first frame
@@ -463,7 +525,11 @@ namespace platform::window::sdl
   )
   {
     // The Vulkan backend makes its surface from the SDL window here (VulkanSurface.cpp).
-    (void)SDL_SetBooleanProperty(properties, SDL_PROP_WINDOW_CREATE_VULKAN_BOOLEAN, true);
+    // SDL's dummy driver, which the tests take, has no Vulkan and would give no window.
+    const char* const driver = SDL_GetCurrentVideoDriver();
+    if (driver == nullptr || SDL_strcmp(driver, "dummy") != 0) {
+      (void)SDL_SetBooleanProperty(properties, SDL_PROP_WINDOW_CREATE_VULKAN_BOOLEAN, true);
+    }
 #if SCFA_PLATFORM_ANDROID // an app's one window is the whole screen
     // Full screen hides the system's bars over it; the game's head has the display's size (CScApp's SetUpHeads).
     (void)SDL_SetBooleanProperty(properties, SDL_PROP_WINDOW_CREATE_FULLSCREEN_BOOLEAN, true);
@@ -848,6 +914,8 @@ void platform::background::Set(
     env->CallVoidMethod(activity, method, static_cast<jint>(need));
   });
 }
+
+void (*platform::background::gPlayerLeft)() = nullptr;
 
 bool platform::background::PlayerIsHere() noexcept
 {

@@ -1625,6 +1625,9 @@ float4 LayerPS(float4 position : SV_Position) : SV_Target
       mCacheKey.assign(1, 'p');
       const std::uint32_t rgb = color & 0x00FFFFFFu;
       AppendBytes(mCacheKey, &cacheId, sizeof(cacheId));
+      // a new pack gives its pictures other indices; a Lua-made picture's serial stays
+      const std::uint32_t generation = luaSerial != 0u ? 0u : UI_VecPackGeneration();
+      AppendBytes(mCacheKey, &generation, sizeof(generation));
       AppendBytes(mCacheKey, &rgb, sizeof(rgb));
       AppendFloat(mCacheKey, strokeScale);
       AppendFloat(mCacheKey, left - originX);

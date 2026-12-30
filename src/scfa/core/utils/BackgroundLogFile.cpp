@@ -9,6 +9,7 @@
 #include <streambuf>
 #include <string>
 #include <string_view>
+#include <system_error>
 #include <thread>
 
 #include "scfa/core/utils/LogTextQueue.h"
@@ -32,12 +33,23 @@ namespace scfa
         : mFile(file)
       {
         (void)std::setvbuf(mFile, mFileBuffer, _IOFBF, sizeof(mFileBuffer)); // else the first write allocates one
-        mWriter = std::thread([this] {
-          WriterLoop();
-        });
+        try {
+          mWriter = std::thread([this] {
+            WriterLoop();
+          });
+        } catch (const std::system_error&) {
+          mStop = true; // each flush writes on the thread that logged
+        }
       }
 
       ~BackgroundFileBuf() override
+      {
+        StopWriter();
+        std::fclose(mFile);
+      }
+
+      /** From here on each flush writes on the thread that logged. */
+      void StopWriter()
       {
         {
           const std::lock_guard<std::mutex> guard(mWakeLock);
@@ -48,7 +60,6 @@ namespace scfa
           mWriter.join();
         }
         WritePendingNow();
-        std::fclose(mFile);
       }
 
       BackgroundFileBuf(const BackgroundFileBuf&) = delete;
@@ -89,19 +100,27 @@ namespace scfa
 
       int sync() override
       {
-        if (!log_Background) {
+        if (!log_Background || !AskWriter()) {
           WritePendingNow();
-          return 0;
         }
-        {
-          const std::lock_guard<std::mutex> guard(mWakeLock);
-          mFlushWanted = true;
-        }
-        mWake.notify_one();
         return 0;
       }
 
     private:
+      /** False once the writer has ended. */
+      bool AskWriter()
+      {
+        {
+          const std::lock_guard<std::mutex> guard(mWakeLock);
+          if (mStop) {
+            return false;
+          }
+          mFlushWanted = true;
+        }
+        mWake.notify_one();
+        return true;
+      }
+
       void Append(
         const char* const text,
         const std::size_t count
@@ -191,6 +210,13 @@ namespace scfa
     auto* const stream = new BackgroundLogStream(file);
     sStream = stream;
     return stream;
+  }
+
+  void StopBackgroundLog()
+  {
+    if (sStream != nullptr) {
+      sStream->mBuffer.StopWriter();
+    }
   }
 
   void FlushBackgroundLog() noexcept

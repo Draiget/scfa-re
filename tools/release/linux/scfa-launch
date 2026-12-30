@@ -182,7 +182,8 @@ EOF
 fi
 [ -n "$fa" ] || die "the Forged Alliance install was not found." \
   "Pass its folder (the one with gamedata/, fonts/ and sounds/) with --fa DIR (or SCFA_FA_PATH)," \
-  "e.g. ~/.local/share/Steam/steamapps/common/Supreme Commander Forged Alliance."
+  "e.g. ~/.local/share/Steam/steamapps/common/Supreme Commander Forged Alliance." \
+  "If you own it on Steam and it isn't installed, scfa-re-setup --steam downloads it."
 fa_ok "$fa" || die "not a Forged Alliance install (no gamedata/ folder): $fa"
 fa=$(CDPATH='' cd -- "$fa" && pwd -P)
 

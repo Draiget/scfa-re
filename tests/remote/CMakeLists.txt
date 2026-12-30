@@ -19,7 +19,7 @@ if(TARGET scfa_netchannel)
 
   # The server's player links over real UDP sockets on loopback (plan WP10.1); Linux builds it in cmake/ScfaPosix.cmake.
   if(WIN32)
-    add_executable(scfa_gamelink_tests EXCLUDE_FROM_ALL net/GameLinkTests.cpp)
+    add_executable(scfa_gamelink_tests EXCLUDE_FROM_ALL net/GameLinkTests.cpp net/MeetingTests.cpp)
     target_link_libraries(scfa_gamelink_tests PRIVATE scfa_netchannel scfa_monocypher gtest_main)
     target_compile_options(scfa_gamelink_tests PRIVATE /EHsc)
     set_target_properties(scfa_gamelink_tests PROPERTIES FOLDER "Tests/Existing")
@@ -58,6 +58,7 @@ add_executable(scfa_remote_tests EXCLUDE_FROM_ALL WireTests.cpp EffectHostingTes
     FirstTargetsTests.cpp
     GuessRouteTests.cpp
     BotTeamViewTests.cpp
+    ViewJobsTests.cpp
     ${CMAKE_SOURCE_DIR}/src/server/EffectOpEncoder.cpp ${CMAKE_SOURCE_DIR}/src/server/EffectOpRecorder.cpp
     ${CMAKE_SOURCE_DIR}/src/headless/StateDigest.cpp ${CMAKE_SOURCE_DIR}/src/headless/BotTeamView.cpp
     ${CMAKE_SOURCE_DIR}/src/headless/BotObsText.cpp)

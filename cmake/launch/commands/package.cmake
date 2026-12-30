@@ -160,8 +160,8 @@ function(scfa_release_has folder)
   endforeach()
 endfunction()
 
-# Ends the script when the package in <folder> lacks <archive>, the interface's textures, or that lacks a file of the
-# typeface: the interface then shows another one and says nothing.
+# Ends the script when the package in <folder> lacks <archive>, what the interface takes as files, or that lacks a file
+# of the typeface: the interface then shows another one and says nothing.
 function(scfa_release_has_typeface folder archive)
   scfa_release_has("${folder}" "${archive}")
   if(SCFA_DRY_RUN)
@@ -188,6 +188,41 @@ function(scfa_release_has_licences folder system)
   scfa_release_has("${folder}" README.txt ${files})
 endfunction()
 
+# Takes every setting from the build folder <folder>, so that none of an earlier call stays in a package. Sets <out> to
+# --fresh, which deletes the object files too, or to "" when the compiler and the SDK of now have made them: Ninja then
+# compiles what has changed. A package with the version of a release always starts over. Sets <key> to what
+# scfa_note_objects keeps after the configure. https://github.com/Draiget/scfa-re/issues/848
+function(scfa_release_anew out key folder preset)
+  set(${out} --fresh PARENT_SCOPE)
+  set(${key} "" PARENT_SCOPE)
+  if(SCFA_DRY_RUN)
+    return()
+  endif()
+  set(now "")
+  if(NOT "${ARGN}" MATCHES "-DSCFA_EXPECT_VERSION=")
+    scfa_objects_key(now "${preset}" ${ARGN})
+  endif()
+  set(note "${SCFA_ROOT}/${folder}/scfa-objects.txt")
+  set(was "")
+  if(EXISTS "${note}")
+    file(READ "${note}" was)
+  endif()
+  if(NOT now STREQUAL "" AND now STREQUAL was)
+    scfa_remove("${folder}/CMakeCache.txt")
+    set(${out} "" PARENT_SCOPE)
+  elseif(EXISTS "${note}")
+    file(WRITE "${note}" "") # emptied, as only `clean` deletes. A configure that fails leaves none
+  endif()
+  set(${key} "${now}" PARENT_SCOPE)
+endfunction()
+
+# Keeps <key> of scfa_release_anew in the build folder <folder>, once it is configured.
+function(scfa_note_objects folder key)
+  if(NOT key STREQUAL "")
+    file(WRITE "${SCFA_ROOT}/${folder}/scfa-objects.txt" "${key}")
+  endif()
+endfunction()
+
 # Makes <package> for <processor> as <version>. The rest goes to configure.
 function(scfa_release_package package processor version)
   string(REGEX MATCH "^[a-z]+" system "${package}")
@@ -206,9 +241,10 @@ function(scfa_release_package package processor version)
   endif()
   scfa_lock("${build}")
   scfa_lock(dependencies) # configure fills it
-  # Anew, so that no setting of an earlier call, and no compiler that has been replaced since, stays in a release.
+  scfa_release_anew(anew key "${build}" "${preset}" ${ARGN})
   scfa_run_logged("What this machine lacks: ${SCFA_COMMAND_ALONE} health" "${preset}-configure"
-    cmake --fresh --preset "${preset}" ${refuse} ${ARGN})
+    cmake ${anew} --preset "${preset}" ${refuse} ${ARGN})
+  scfa_note_objects("${build}" "${key}")
   scfa_unlock(dependencies)
   scfa_profile_of_release("${build}")
   scfa_build_command(command "${preset}")

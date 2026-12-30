@@ -74,7 +74,56 @@ namespace scfa::netlink
     if (!msg.fafPath.empty()) {
       o.Set("fafPath", msg.fafPath);
     }
+    if (msg.fafSteam) {
+      o.Set("fafSteam", true);
+    }
     return WriteJson(o);
+  }
+
+  std::string ToJson(
+    const SteamSignal& signal,
+    const std::int64_t srcId,
+    const std::int64_t destId
+  )
+  {
+    JsonValue steam = JsonValue::Object();
+    steam.Set("want", signal.want);
+    if (!signal.address.empty()) {
+      steam.Set("id", signal.address);
+      steam.Set("have", signal.haveYours);
+    }
+    if (!signal.publicKey.empty()) {
+      steam.Set("key", signal.publicKey);
+    }
+    if (signal.iceKeys) {
+      steam.Set("iceKeys", true);
+    }
+    JsonValue o = JsonValue::Object();
+    o.Set("srcId", srcId);
+    o.Set("destId", destId);
+    o.Set("steam", std::move(steam));
+    return WriteJson(o);
+  }
+
+  std::optional<SteamSignal> SteamSignalFromJson(
+    const std::string_view text
+  )
+  {
+    const std::expected<JsonValue, std::string> doc = ParseJson(text);
+    if (!doc || !doc->IsObject()) {
+      return std::nullopt;
+    }
+    const JsonValue* const steam = doc->Find("steam");
+    if (steam == nullptr || !steam->IsObject()) {
+      return std::nullopt;
+    }
+    SteamSignal signal;
+    signal.want = steam->Get("want").AsBool();
+    signal.address = steam->Get("id").AsString();
+    signal.haveYours = steam->Get("have").AsBool();
+    signal.publicKey = steam->Get("key").AsString();
+    signal.iceKeys = steam->Get("iceKeys").AsBool();
+    return signal;
   }
 
   std::expected<CandidatesMessage, std::string> CandidatesMessageFromJson(
@@ -99,6 +148,9 @@ namespace scfa::netlink
     msg.ufrag = doc->Get("ufrag").AsString();
     if (const JsonValue* path = doc->Find("fafPath"); path != nullptr) {
       msg.fafPath = path->AsString();
+    }
+    if (const JsonValue* steam = doc->Find("fafSteam"); steam != nullptr) {
+      msg.fafSteam = steam->AsBool();
     }
     for (const JsonValue& o : list.Items()) {
       Candidate c;
@@ -294,6 +346,20 @@ namespace scfa::netlink
       out.push_back(std::move(s));
     }
   } // namespace
+
+  const JsonValue* IceServerList(
+    const JsonValue& servers
+  )
+  {
+    const JsonValue* list = &servers;
+    if (servers.IsObject()) {
+      list = servers.Find("servers");
+      if (list == nullptr) {
+        list = servers.Find("iceServers");
+      }
+    }
+    return list != nullptr && list->IsArray() ? list : nullptr;
+  }
 
   std::vector<IceServer> ParseIceServers(
     const JsonValue& list

@@ -101,6 +101,9 @@
 #include "moho/sim/WldSessionInfo.h"
 #include "platform/FpControl.h"
 #include "platform/X87Precision.h"
+#if SCFA_PLATFORM_POSIX
+#include "platform/posix/SystemPosix.h"
+#endif
 #include "remote/net/UdpSocket.h"
 #include "remote/ContentTables.h"
 #include "server/ArmyBoard.h"
@@ -118,11 +121,14 @@
 #include "server/ServerRecovery.h"
 #include "server/ServerSaveVote.h"
 #include "server/ServerViews.h"
+#include "headless/GameWindow.h"
 #include "remote/SpeedLimit.h"
 #include "remote/SyncRouting.h"
 #include "server/LinkSpeed.h"
 #include "server/SpeedWatch.h"
 #include "update/Utf8Path.h"
+#include "platform/LocalTime.h"
+#include "platform/NumberText.h"
 
 namespace
 {
@@ -142,10 +148,11 @@ namespace
     "[--map <scenario>]] [--cpus <list>] [--full-effects] "
     "[--speed <n>] "
     "[--stop-beat <n>] [--timeout <minutes>] [--status-minutes <n>] "
-    "[--warn-beat-ms <n>] [--listen <ip:port>] [--join-seconds <n>] [--reconnect-seconds <n>] [--lead-ms <n>] "
+    "[--warn-beat-ms <n>] [--listen <ip:port>] [--parent <process id>] [--join-seconds <n>] [--reconnect-seconds <n>] "
+    "[--lead-ms <n>] "
     "[--view-threads <n>] [--per-player-views] [--team-views] [--away-pause-seconds <n>] [--defeated-view "
     "observe|disconnect] [--lobby-seconds <n> [--start-when-ready <seconds>] [--host-maps <dir>]] "
-    "[--lobby-away-seconds <n>] "
+    "[--lobby-away-seconds <n>] [--window <process id> --window-start <file>] "
     "[--stats-every <beats>] [--pose-budget-kbps <n>] [--no-effect-ops | --effect-ops-all] [--no-command-records] "
     "[--view-audit] [--no-congestion-control | --congestion-delay-ms <ms>] [--link-stats <s>] [--reorder-persist <n>] "
     "[--timeout-copy-ms <ms>] "
@@ -256,13 +263,7 @@ namespace
     (void)std::vsnprintf(text, sizeof(text), format, args);
     va_end(args);
 
-    const std::time_t now = std::time(nullptr);
-    std::tm local{};
-#if SCFA_PLATFORM_WINDOWS
-    (void)localtime_s(&local, &now);
-#else
-    (void)localtime_r(&now, &local);
-#endif
+    const std::tm local = platform::LocalTime(std::time(nullptr)).value_or(std::tm{});
     char stamp[32];
     (void)std::strftime(stamp, sizeof(stamp), "%Y-%m-%d %H:%M:%S", &local);
     // As C strings: std::format prints a char array whole, its NULs and the bytes past the text included.
@@ -355,6 +356,61 @@ namespace
   {
     gStopSignal = signalNumber;
   }
+
+  /**
+   * `--window`: the window of the player who hosts this server on their PC. Once the game was launched, the server
+   * outlives a crash of it and starts a new one, which takes the host's seat again; it ends when the window was closed.
+   */
+  class CHostWindow
+  {
+  public:
+    CHostWindow(
+      const unsigned long id,
+      std::string startFile
+    )
+      : mWindow(id, std::move(startFile))
+      , mThread([this] {
+        Run();
+      })
+    {}
+
+    ~CHostWindow()
+    {
+      mEnd.store(true);
+      mThread.join();
+    }
+
+    CHostWindow(const CHostWindow&) = delete;
+    CHostWindow& operator=(const CHostWindow&) = delete;
+
+    void GameLaunched() noexcept
+    {
+      mLaunched.store(true);
+    }
+
+  private:
+    void Run()
+    {
+      using ENews = scfa::headless::CGameWindow::ENews;
+      while (!mEnd.load()) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(250));
+        const auto news = mWindow.Look(mLaunched.load() ? std::string() : "its game was not launched yet");
+        if (news.what == ENews::None) {
+          continue;
+        }
+        Say("Host: %s", news.text.c_str());
+        if (news.what == ENews::Gone) {
+          gStopSignal = SIGTERM;
+          return;
+        }
+      }
+    }
+
+    scfa::headless::CGameWindow mWindow;
+    std::atomic<bool> mLaunched{false};
+    std::atomic<bool> mEnd{false};
+    std::thread mThread; // last: it uses the rest
+  };
 
   /** Counts the engine's warnings, as the console shows a number and leaves the text to the log. */
   class CLogWarningCounter final : public scfa::LogTarget
@@ -464,7 +520,7 @@ namespace
       const LuaPlus::LuaObject key = it.GetKey();
       const LuaPlus::LuaObject value = it.GetValue();
       if (key.IsString() && value.IsString()) {
-        tokens[std::atoi(key.GetString())] = value.GetString();
+        tokens[platform::ReadInt(key.GetString())] = value.GetString();
       }
     }
     return tokens;
@@ -549,7 +605,7 @@ namespace
       const LuaPlus::LuaObject human = value["Human"];
       player.human = human.IsBoolean() && human.GetBoolean();
       if (const LuaPlus::LuaObject owner = value["OwnerID"]; player.human && owner.IsString()) {
-        player.uid = static_cast<std::int32_t>(std::atoi(owner.GetString()));
+        player.uid = static_cast<std::int32_t>(platform::ReadInt(owner.GetString()));
       }
       players.push_back(player);
       it.Next();
@@ -587,7 +643,7 @@ namespace
         }
         const LuaPlus::LuaObject owner = player["OwnerID"];
         facts.humans.push_back(
-          owner.IsString() ? std::atoi(owner.GetString())
+          owner.IsString() ? platform::ReadInt(owner.GetString())
                            : (owner.IsNumber() ? static_cast<std::int32_t>(owner.GetNumber()) : -1)
         );
       }
@@ -1219,7 +1275,7 @@ namespace
         return kExitBadInput;
       }
     }
-    std::string json = "{";
+    std::string json = "{\"game_version\":" + std::to_string(moho::SCFA_GetGameDataVersion()) + ",";
     const auto moduleTables = [&](const char* const module, std::initializer_list<const char*> names) {
       LuaPlus::LuaObject object = moho::SCR_Import(state, module);
       std::string part = "{";
@@ -1349,10 +1405,27 @@ namespace
     const float leadMs = ReadOption("--lead-ms", text) ? static_cast<float>(std::atof(text.c_str())) : kDefaultLeadMs;
     scfa::server::SServerNetConfig netConfig;
     const bool listening = ReadOption("--listen", text);
-    if (listening && !scfa::remote::net::ParseEndpoint(text, netConfig.listen)) {
+    // Issue #977: port 0 has the system choose one, which the line "Listening on" names. No player's address has it, so
+    // the endpoint's own rule refuses it.
+    const bool anyPort = listening && text.ends_with(":0");
+    if (anyPort) {
+      text.back() = '1';
+    }
+    const bool understood = !listening || scfa::remote::net::ParseEndpoint(text, netConfig.listen);
+    if (anyPort) {
+      text.back() = '0';
+      netConfig.listen.port = 0;
+    }
+    if (!understood) {
       end.error = "--listen takes <ip:port>, not " + text;
       Say("Can't host: %s", end.error.c_str());
       return kExitBadInput;
+    }
+    (void)ReadOption("--meeting-folder", netConfig.meetingFolder);
+    std::unique_ptr<CHostWindow> hostWindow;
+    if (std::string startFile; ReadOption("--window", text) && ReadOption("--window-start", startFile)) {
+      hostWindow = std::make_unique<CHostWindow>(platform::ReadUnsigned(text.c_str()), startFile);
+      netConfig.hostUid = scfa::headless::CGameWindow::SeatOf(startFile);
     }
     const bool joinSecondsGiven = ReadOption("--join-seconds", text);
     if (joinSecondsGiven) {
@@ -1601,8 +1674,8 @@ namespace
     }
     // Plan WPR.45: the kernel's half of the allowlist, for the deployment to load before the port opens (Nftables.h).
     if (std::string nftablesPath; ReadOption("--nftables-out", nftablesPath)) {
-      if (!listening) {
-        end.error = "--nftables-out needs --listen, whose port the ruleset guards";
+      if (!listening || anyPort) {
+        end.error = "--nftables-out needs --listen with a port, which the ruleset guards";
         Say("Can't host: %s", end.error.c_str());
         return kExitBadInput;
       }
@@ -2740,6 +2813,9 @@ namespace
     };
 
     Say("Loading the map");
+    if (hostWindow) {
+      hostWindow->GameLaunched();
+    }
     // Added in our engine implementation (issue #779): a sim-speed probe gives up its sim before this game's loads.
     if (moho::gStopBackgroundSim != nullptr) {
       moho::gStopBackgroundSim();
@@ -3024,14 +3100,15 @@ namespace
         return kExitBadInput;
       } else {
         liveReplay = std::make_unique<scfa::server::CLiveReplaySender>(replayLog, &ControlNowUs, spectatorDelay, *to);
-        liveReplay->Start();
-        Say(
-          "Live replay to %s:%d%s, %.0f s behind the game",
-          to->host.c_str(),
-          static_cast<int>(to->port),
-          to->path.c_str(),
-          spectatorDelay
-        );
+        if (liveReplay->Start()) {
+          Say(
+            "Live replay to %s:%d%s, %.0f s behind the game",
+            to->host.c_str(),
+            static_cast<int>(to->port),
+            to->path.c_str(),
+            spectatorDelay
+          );
+        }
       }
     }
     if (observeGiven) {
@@ -3823,7 +3900,7 @@ namespace
               const std::size_t comma = std::min(request.results.find(',', start), request.results.size());
               const std::string pair = request.results.substr(start, comma - start);
               const std::size_t equals = pair.find('=');
-              const int army = equals == std::string::npos ? 0 : std::atoi(pair.substr(0, equals).c_str());
+              const int army = equals == std::string::npos ? 0 : platform::ReadInt(pair.substr(0, equals).c_str());
               const std::string outcome = equals == std::string::npos ? std::string() : pair.substr(equals + 1);
               if (
                 army < 1 || static_cast<std::size_t>(army) > end.players.size() ||
@@ -4430,6 +4507,13 @@ int main(
   moho::APP_InitializeIdentity();
   moho::PLAT_Init();
   platform::UseBaselineCrtMath(); // the same C runtime math results on every processor
+
+#if SCFA_PLATFORM_POSIX // Windows: the game's job object does it (Process.h, Child)
+  // Issue #977: the game that started this server ends it with itself, also when it crashes.
+  if (std::string parent; ReadOption("--parent", parent)) {
+    platform::posix::ExitWithParent(std::atoi(parent.c_str()));
+  }
+#endif
 
   std::string matchPath;
   std::string outDir;

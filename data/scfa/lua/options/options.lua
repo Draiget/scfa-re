@@ -63,6 +63,19 @@ do
     end
 end
 
+-- Issue #1186: FAF's Frametime set the shortest frame too, beside Frame Rate Limit (moho/render/FrameLimiter.cpp), and
+-- nobody could tell which one counted. That one is the only one now; what a profile had set is taken over once
+-- (MigrateSavedDefaults in modules/lua/ui/fafstart.lua).
+do
+    local items = options and options.video and options.video.items
+    for index, item in items or {} do
+        if item.key == 'frametime' then
+            table.remove(items, index)
+            break
+        end
+    end
+end
+
 -- Issue #566: where and on which card the game draws. Display (key display_monitor): the display full screen and
 -- Borderless window go on, applied at once (SC_Display); Automatic keeps the display the window is on. Graphics card
 -- (key graphics_adapter): the card the renderer draws on, by name, after a restart; Automatic takes the fastest (a
@@ -833,9 +846,10 @@ do
             type = 'toggle',
             default = 1,
             tip = 'With Render resolution on Automatic or below 100 %: one pass brings the world to the screen in '
-                .. 'place of the upscale, its sharpening and FXAA, much faster on a large screen such as a tablet\'s. '
+                .. 'place of the upscale, its sharpening, the colour grading\'s and FXAA, much faster on a large screen '
+                .. 'such as a tablet\'s. '
                 .. 'The picture is a little softer and FXAA is left out; the interface stays sharp. SMAA, temporal '
-                .. 'anti-aliasing, colour grading or Sharpening above Low keep the usual passes.',
+                .. 'anti-aliasing or Sharpening above Low keep the usual passes.',
             set = function(key, value, startup)
                 ConExecute('ren_RenderScaleFast ' .. (tonumber(value) == 1 and '1' or '0'))
             end,
@@ -955,7 +969,7 @@ do
             custom = {
                 states = {
                     { text = 'With clouds', key = 2 },
-                    { text = 'Clear', key = 1 },
+                    { text = 'Clear sky', key = 1 },
                     { text = 'Classic', key = 0 },
                 },
             },

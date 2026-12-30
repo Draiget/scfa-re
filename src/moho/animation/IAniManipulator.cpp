@@ -12,6 +12,7 @@
 #include <new>
 #include <typeinfo>
 
+#include "legacy/math/X87Math.h"
 #include "scfa/core/containers/ArchiveSerialization.h"
 #include "scfa/core/containers/FastVector.h"
 #include "scfa/core/reflection/Reflection.h"
@@ -839,6 +840,9 @@ namespace moho
     CAniPoseBone* const footBone = ResolvePoseBoneByIndex(pose, watchBones[0].mBoneIndex);
     CAniPoseBone* const kneeBone = ResolvePoseBoneByIndex(pose, watchBones[1].mBoneIndex);
     CAniPoseBone* const hipBone = ResolvePoseBoneByIndex(pose, watchBones[2].mBoneIndex);
+    if (footBone == nullptr || kneeBone == nullptr || hipBone == nullptr) {
+      return false; // a script may name no bone (nil, -1 or -2): there is no leg to plant
+    }
 
     const VTransform& hipTransform = hipBone->GetCompositeTransform();
     const moho::math::Quaternionf hipOrientation = hipTransform.orient_;
@@ -920,7 +924,7 @@ namespace moho
       foldKneeForward ? ApproximateFootPlantAcos(desiredShinInput) : ApproximateFootPlantAcosLane(desiredShinInput);
 
     moho::math::Quaternionf shinRotation{};
-    (void)EulerRollToQuat(&rollAxis, &shinRotation, -0.0f - (desiredShinPitch - currentShinPitch));
+    (void)EulerRollToQuat(&rollAxis, &shinRotation, platform::Minus(desiredShinPitch - currentShinPitch));
     kneeBone->Rotate(shinRotation);
 
     return true;
@@ -939,7 +943,7 @@ namespace moho
     if (kind == kPoseWriteNone) {
       outSteady = true;
     }
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_PoseSteadySkip
     if (kind == kPoseWriteLegs && mSteadyValid) {
       const float ground = SampleFootPlantGround(*mGoalUnit.GetObjectPtr(), mSteadyFootPos);
       outSteady = std::memcmp(&ground, &mSteadyGround, sizeof(float)) == 0;
@@ -1157,7 +1161,7 @@ namespace moho
       precedenceArg.TypeError("integer");
     }
 
-    const int precedence = static_cast<int>(lua_tonumber(rawState, 2));
+    const int precedence = fa::TruncateToInt(lua_tonumber(rawState, 2));
 
     (void)ReinsertManipulatorAtPrecedence(manipulator, precedence);
 

@@ -19,6 +19,7 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <chrono>
 #include <format>
 #include <memory>
@@ -45,6 +46,11 @@ namespace
       headless = folder / "bin" / ("headless" + TextOf(program.extension()));
       Save(folder / "bin/init_faf.lua", kInit);
       fs::copy_file(program, headless);
+      for (const fs::directory_entry& beside : fs::directory_iterator(program.parent_path())) {
+        if (TextOf(beside.path().filename()).starts_with("clang_rt.")) { // the DLL of a build with AddressSanitizer
+          fs::copy_file(beside.path(), headless.parent_path() / beside.path().filename());
+        }
+      }
       Configure({});
     }
 
@@ -97,6 +103,7 @@ namespace
     }
 
     /** What the games came to, as <id> <verdict>. */
+    // In the order of their numbers: games that play at the same time end in any order.
     std::string Results()
     {
       home.Refresh();
@@ -104,6 +111,7 @@ namespace
       for (const Ran& game : home.Games()) {
         results.push_back(std::format("{} {}", game.replay, game.verdict));
       }
+      std::ranges::sort(results);
       return Join(results, ", ");
     }
 

@@ -189,55 +189,6 @@ namespace moho::perfpanel
     mLastStep = -1.0;
   }
 
-  std::optional<double> OnePercentLow(
-    std::vector<float> frameMs
-  )
-  {
-    constexpr std::size_t kFewest = 100;
-    if (frameMs.size() < kFewest) {
-      return std::nullopt;
-    }
-    const std::size_t rank = (frameMs.size() * 99 + 99) / 100 - 1;
-    const auto slow = frameMs.begin() + static_cast<std::ptrdiff_t>(rank);
-    std::nth_element(frameMs.begin(), slow, frameMs.end());
-    return *slow > 0.0f ? std::optional<double>(1000.0 / static_cast<double>(*slow)) : std::nullopt;
-  }
-
-  namespace
-  {
-    /**
-     * Less waiting than this is no limit but the ends of the work: the rule of the dynamic resolution, which asks the
-     * same question (scfa/gal/backends/common/DynamicResolution.h).
-     */
-    double Noticed(
-      const double frameMs
-    ) noexcept
-    {
-      return std::max(0.5, 0.12 * frameMs);
-    }
-  } // namespace
-
-  Limit LimitOf(
-    const double frameMs,
-    const double limitWaitMs,
-    const double displayWaitMs,
-    const double cardWaitMs
-  ) noexcept
-  {
-    if (!(frameMs > 0.0)) {
-      return Limit::Unknown;
-    }
-    const double noticed = Noticed(frameMs);
-    const double most = std::max({limitWaitMs, displayWaitMs, cardWaitMs});
-    if (most <= noticed) {
-      return Limit::Cpu;
-    }
-    if (most == limitWaitMs) {
-      return Limit::FrameLimit;
-    }
-    return most == cardWaitMs ? Limit::Gpu : Limit::Display;
-  }
-
   Reading History::Read(
     const double now,
     const double frameLimit,
@@ -1202,7 +1153,9 @@ namespace moho::perfpanel
             row.whole = say.Filled("{1} % lost", {Tenths(player.lossPercent)});
             row.state = std::max(row.state, LossState(player.lossPercent));
           }
-          if (player.relayed) {
+          if (player.steam) {
+            row.whole = row.whole.empty() ? "Steam" : say.Filled("Steam, {1}", {row.whole});
+          } else if (player.relayed) {
             row.whole = say.Filled("relay, {1}", {row.whole});
           }
           rows.push_back(std::move(row));

@@ -238,7 +238,7 @@ int Unit::MotionTick()
     HandleResourceManagement();
   }
 
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_QueueHint
   const bool queueEmpty = CommandQueue == nullptr || !QueueMayHaveCommands() || CommandQueue->mCommandVec.empty();
 #else
   const bool queueEmpty = CommandQueue == nullptr || CommandQueue->mCommandVec.empty();
@@ -383,8 +383,7 @@ VTransform Unit::GetBoneLocalTransform(
 }
 
 /**
- * Returns true when both units are not attacking and share the same non-null
- * formation-layer pointer.
+ * Returns true when both units are not attacking and share a formation.
  */
 bool Unit::IsSameFormationLayerWith(
   const Unit* const other
@@ -398,7 +397,7 @@ bool Unit::IsSameFormationLayerWith(
     return false;
   }
 
-  return mInfoCache.mFormationLayer != nullptr && mInfoCache.mFormationLayer == other->mInfoCache.mFormationLayer;
+  return mInfoCache.HasFormation() && mInfoCache.FormationKey() == other->mInfoCache.FormationKey();
 }
 
 /**
@@ -567,7 +566,10 @@ bool Unit::CanBuildFromCell(
   }
   const float dx = toX - from.x;
   const float dz = toZ - from.z;
-  const int steps = static_cast<int>(std::ceil(std::max(platform::Abs(dx), platform::Abs(dz))));
+  const int steps = fa::CeilToIntX87(std::max(platform::Abs(dx), platform::Abs(dz)));
+  if (steps < 0) { // further than an int counts, so the way leaves the map
+    return false;
+  }
   for (int step = 1; step <= steps; ++step) {
     const float along = static_cast<float>(step) / static_cast<float>(steps);
     const SOCellPos on{

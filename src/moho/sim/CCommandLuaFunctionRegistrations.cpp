@@ -2,6 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "moho/lua/ScrLuaUserData.h"
 #include <utility>
+#include "legacy/math/X87Math.h"
 #include "moho/sim/CCommandLuaFunctionRegistrations.h"
 
 #include <algorithm>
@@ -256,7 +257,7 @@ namespace
       LuaPlus::LuaStackObject::TypeError(&countObject, "integer");
     }
 
-    return static_cast<int>(lua_tonumber(rawState, countObject.m_stackIndex));
+    return fa::TruncateToInt(lua_tonumber(rawState, countObject.m_stackIndex));
   }
 
   /**
@@ -2623,6 +2624,7 @@ namespace moho
     for (int cellIndex = 1; cellIndex <= cellCount; ++cellIndex) {
       lua_rawgeti(rawState, cellListArg.m_stackIndex, cellIndex);
       const LuaPlus::LuaObject cellObject(LuaPlus::LuaStackObject(cellListArg.m_state, lua_gettop(rawState)));
+      lua_settop(rawState, -2); // a long list would run past the end of the Lua stack
 
       if (!cellObject.IsTable() || cellObject.GetCount() != 2) {
         if (cellObject.IsTable()) {
@@ -3209,6 +3211,9 @@ namespace moho
     const int repeatCount = ResolveBuildCountArgument(state, countArg, kIssueBuildFactoryHelpText);
     if (repeatCount <= 0) {
       return 0;
+    }
+    if (repeatCount > kMaxBuildOrdersPerCall) {
+      LuaPlus::LuaState::Error(state, "Invalid count in %s; %d is too many", kIssueBuildFactoryHelpText, repeatCount);
     }
 
     EntitySetTemplate<Unit> selectedUnits(units);

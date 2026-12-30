@@ -1,5 +1,6 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
+#include "legacy/math/X87Math.h"
 #include "moho/ai/CAiBrainLuaPrivate.h"
 #include <utility>
 
@@ -443,7 +444,7 @@ int moho::cfunc_CAiBrainSetArmyStatL(
       valueArg.TypeError("integer");
     }
 
-    const std::int32_t intValue = static_cast<std::int32_t>(lua_tonumber(rawState, 3));
+    const std::int32_t intValue = fa::TruncateToInt(lua_tonumber(rawState, 3));
     if (CArmyStatItem* const statItem = ResolveCachedArmyStatPath(armyStats, statName); statItem != nullptr) {
       statItem->SynchronizeAsInt();
       (void)platform::AtomicExchange(&statItem->mPrimaryValueBits, intValue);
@@ -518,7 +519,7 @@ int moho::cfunc_CAiBrainAddArmyStatL(
       valueArg.TypeError("integer");
     }
 
-    const std::int32_t intDelta = static_cast<std::int32_t>(lua_tonumber(rawState, 3));
+    const std::int32_t intDelta = fa::TruncateToInt(lua_tonumber(rawState, 3));
     if (CArmyStatItem* const statItem = ResolveCachedArmyStatPath(armyStats, statName); statItem != nullptr) {
       statItem->SynchronizeAsInt();
       (void)statItem->AddPrimaryBits(intDelta);
@@ -592,7 +593,7 @@ int moho::cfunc_CAiBrainSetGreaterOfL(
       valueArg.TypeError("integer");
     }
 
-    const std::int32_t intValue = static_cast<std::int32_t>(lua_tonumber(rawState, 3));
+    const std::int32_t intValue = fa::TruncateToInt(lua_tonumber(rawState, 3));
     SetArmyStatIntToGreaterOf(armyStats, statName, intValue);
   } else if (lua_type(rawState, 3) == LUA_TNUMBER) {
     const float floatValue = valueArg.GetNumber();
@@ -850,6 +851,9 @@ int moho::cfunc_CAiBrainCreateUnitNearSpotL(
   fa::string blueprintName;
   scfa::STR_InitFilename(&blueprintName, unitName);
   RUnitBlueprint* const blueprint = sim->mRules->GetUnitBlueprint(RResId(blueprintName));
+  if (blueprint == nullptr) {
+    LuaPlus::LuaState::Error(state, "Unit name passed is invalid");
+  }
 
   COGrid* const grid = sim->mOGrid;
 

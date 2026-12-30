@@ -202,7 +202,7 @@ namespace
       {R"(tools/(deploy/deploy-remote\.ps1|provision/cloud-init\.sh\.tmpl))", "asks a server of ours how it is"},
       {R"(cmake/ScfaNetwork\.cmake|scripts/perf/vault_scan\.py|tools/(replay-parity|server-shadow)/\w+\.py|\.github/workflows/parity-prewarm\.yml)",
        "replays and data of FAF, which people play and nobody builds with"},
-      {R"(cmake/launch/systems/linux\.cmake|tools/ui-textures/render\.py)", "tells people what to install"},
+      {R"(cmake/launch/systems/linux\.cmake)", "tells people what to install"},
     };
     return fetchers;
   }
@@ -471,12 +471,14 @@ namespace
   {
     // What tells of a day that is over names the versions of that day.
     static const std::regex past(R"((docs/(changelog|measurements)|\.plans)/.*|(.*/)?CHANGELOG[^/]*)");
+    // Dependabot raises these lists, also where one names a tool that has a row of its own.
+    static const std::regex packages(R"((.*/)?package(-lock)?\.json)");
     static const std::regex document(R"(.*\.(md|bat|cmd|ps1|command|html))");
     static const std::regex address(R"re(https?\\?://[^\s"'`<>)]*)re");
     static const std::regex download(
       R"(/releases/download/|/archive/|//codeload\.|//raw\.githubusercontent\.com|//(cdn|esm|unpkg|cdnjs)\.|\.(zip|tar|tgz|exe|msi|7z|dmg|jar|whl|deb|rpm|pkg|AppImage|nupkg)\b)"
     );
-    const bool tells = std::regex_match(file, past);
+    const bool tells = std::regex_match(file, past) || std::regex_match(file, packages);
     const bool isDocument = std::regex_match(file, document);
     const auto hasOneOf = [](const std::string_view where, const auto& words) {
       return std::ranges::any_of(words, [&](const auto& word) {
@@ -1328,6 +1330,7 @@ namespace
             "ADD --checksum=sha256:" + tools.at("LIBRARY netlab-javafx").at("SHA256").at(1) + " \\\n  " + jar + " /b",
             ""},
            {"cmake/New.cmake", "# clang " + llvm.substr(0, llvm.find('.')) + " has a fault here", ""},
+           {"tools/dashboard/package.json", "    \"typescript\": \"" + ValueOf(tools, "ALL typescript") + "\",", ""},
            {"docs/new.md", "Windows 11, clang-tidy, myllvm " + llvm + ", LLVM " + llvm + "9 and LLVM's 2 parts.", ""},
            {"docs/new.md", "See https://github.com/libsdl-org/SDL/blob/release-2.0.1/x.c.", ""},
            {"docs/changelog/x.md", "SDL is " + sdl + " now.", ""},

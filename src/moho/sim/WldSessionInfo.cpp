@@ -15,6 +15,8 @@
 #include "moho/net/IClientManager.h"
 #include "moho/sim/CWldMap.h"
 #include "moho/sim/RRuleGameRules.h"
+#include "moho/sim/SimWorkerPool.h"
+#include "platform/SimulationThread.h"
 
 namespace moho
 {
@@ -244,8 +246,10 @@ namespace moho
 
       fa::thread* worker = nullptr;
       if (mCallback.mEntryPoint && mCallback.mScenario) {
-        worker = new fa::thread([this]() {
-          RunWorkerThread();
+        CSimWorkerPool::StartNeededThread([this, &worker] {
+          worker = new fa::thread([this]() {
+            RunWorkerThread();
+          });
         });
       }
 
@@ -273,6 +277,7 @@ namespace moho
       scfa::SetThreadName(kCurrentThreadId, mThreadName.c_str());
       scfa::Logf("Background work \"%s\" is busy.", mThreadName.c_str());
     }
+    platform::SetUpSimulationThread();
 
     // The entry point receives a handle to this control, not an empty one: it
     // is what every UpdateLoadingProgress call made anywhere inside the load

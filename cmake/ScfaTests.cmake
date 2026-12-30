@@ -216,6 +216,27 @@ function(_scfa_collect_left_out directory tests out)
   set(${out} "${found}" PARENT_SCOPE)
 endfunction()
 
+# Gives every test below <directory> a folder of this build for temporary files. Many tests write files of a fixed name
+# there, and in the one of the computer two checkouts that test at once would read each other's.
+# https://github.com/Draiget/scfa-re/issues/996
+function(_scfa_tests_keep_their_files directory)
+  set(temporary "${CMAKE_BINARY_DIR}/test-temp")
+  file(MAKE_DIRECTORY "${temporary}")
+  file(TO_NATIVE_PATH "${temporary}" temporary)
+  get_property(tests DIRECTORY "${directory}" PROPERTY TESTS)
+  foreach(test IN LISTS tests)
+    get_property(environment TEST "${test}" DIRECTORY "${directory}" PROPERTY ENVIRONMENT)
+    if(NOT environment MATCHES "TMPDIR=") # a part of a test has its own (cmake/ScfaTestParts.cmake)
+      set_property(TEST "${test}" DIRECTORY "${directory}" APPEND PROPERTY ENVIRONMENT
+        "TMPDIR=${temporary}" "TMP=${temporary}" "TEMP=${temporary}")
+    endif()
+  endforeach()
+  get_property(children DIRECTORY "${directory}" PROPERTY SUBDIRECTORIES)
+  foreach(child IN LISTS children)
+    _scfa_tests_keep_their_files("${child}")
+  endforeach()
+endfunction()
+
 function(scfa_add_tests_target directory)
   _scfa_add_test_end()
   _scfa_add_test_watch()
@@ -248,6 +269,8 @@ function(scfa_add_tests_target directory)
       message(STATUS "scfa_tests: also builds ${names}")
     endif()
   endif()
+  # At the end of the configure, when each test is registered.
+  cmake_language(DEFER DIRECTORY "${PROJECT_SOURCE_DIR}" CALL _scfa_tests_keep_their_files "${PROJECT_SOURCE_DIR}")
   list(LENGTH targets count)
   message(STATUS "scfa_tests: ${count} test executables")
 endfunction()

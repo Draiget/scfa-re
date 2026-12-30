@@ -640,7 +640,17 @@ namespace
     }
   }
 
-#if SCFA_ARCH_X64
+#if SCFA_ARCH_X64 // math/simd#intrinsics-beside-the-owner
+  /**
+   * GUARDED(sim-parity): intrinsics of one processor stand beside moho::math::simd.
+   * - **Place:** https://github.com/Draiget/scfa-re/blob/master/docs/platforms/math/simd.md#intrinsics-beside-the-owner
+   * - **Differs:** SSE2 on x86-64, the scalar loop elsewhere.
+   * - **Right:** the scalar loop's bits.
+   * - **Use:** moho::math::simd
+   * - **Never:** _mm_ functions in one more place.
+   * - **Test:** MathTypes.TheTerrainsErrorHasOneResult, MathTypes.AMatrixProductIsItsSumsInOrder,
+   *   MathTypes.FourBonesMoveAsEachAlone
+   */
   /**
    * The largest plane distance of the samples `x0..x1` of a row, at least `best`: four at a time, each with
    * PlaneDistanceAbs's operations in its order, so the result has the same bits.
@@ -753,7 +763,7 @@ namespace
             while (true) {
               const std::int32_t split = (zSpan != 0) ? (splitAccum / zSpan) : 0;
 
-#if SCFA_ARCH_X64
+#if SCFA_ARCH_X64 // map_HeightErrorWide
               if (wide) {
                 // Both corners of a cell are clamped to the field, so no sample of a row needs clamping.
                 const std::uint16_t* const samples = field.data + row * field.width;
@@ -2033,7 +2043,7 @@ namespace moho
 
     const float numerator = PlaneSide(pos, normal, planeDistance);
     const float denominator = Dot3(dir, normal);
-    res->distance = -(numerator / denominator);
+    res->distance = platform::Minus(numerator / denominator);
     return true;
   }
 
@@ -2081,7 +2091,7 @@ namespace moho
 
     const float numerator = PlaneSide(pos, normal, planeDistance);
     const float denominator = Dot3(dir, normal);
-    res->distance = -(numerator / denominator);
+    res->distance = platform::Minus(numerator / denominator);
     return true;
   }
 
@@ -2146,6 +2156,10 @@ namespace moho
     std::int32_t cellZ = 0;
     GetGridTraversalCell(walkLine, cellX, cellZ);
 
+    // A ray with an infinite direction may never pass its end: it stops once it has left the map.
+    const bool endsInReach = moho::GridTraversalReaches(walkLine.x1) && moho::GridTraversalReaches(walkLine.z1);
+    std::int32_t cellsOutside = 0;
+
     while (true) {
       bool reachedEnd = false;
       float nextT = end;
@@ -2181,7 +2195,7 @@ namespace moho
             break;
           }
 
-          if (reachedEnd) {
+          if (reachedEnd || (!endsInReach && ++cellsOutside > width + height)) {
             return false;
           }
 

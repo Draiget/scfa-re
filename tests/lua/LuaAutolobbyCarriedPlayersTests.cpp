@@ -33,7 +33,7 @@ namespace
     void SetUp() override
     {
       // The engine's lobby methods are C functions, which this Lua's `type` names 'cfunction': the stand-ins are too.
-      for (const char* const name : {"GetCarryPlan", "SetCarriedPlayers"}) {
+      for (const char* const name : {"GetCarryPlan", "SetCarriedPlayers", "SetOwnPrograms"}) {
         lua_pushstring(L(), (std::string("Fake") + name).c_str());
         lua_pushcclosure(L(), &Forward, 1);
         lua_setglobal(L(), (std::string("Native") + name).c_str());
@@ -52,12 +52,15 @@ namespace
           table.insert(calls, 'choice')
           table.insert(told, on)
         end
+        toldOwn = {}
+        function FakeSetOwnPrograms(self, on) table.insert(toldOwn, on) end
         AutolobbyCommunications = {
-          LaunchFailed = function() end,
+          LaunchFailed = function(self, reason) fafTold = reason end,
           CreateLaunchStatus = function() return 'Ready' end,
           Hosting = function() table.insert(calls, 'hosting') end,
           GetCarryPlan = NativeGetCarryPlan,
           SetCarriedPlayers = NativeSetCarriedPlayers,
+          SetOwnPrograms = NativeSetOwnPrograms,
         }
         AutolobbyEngineStrings = {}
         screen = { ConnectionMatrix = {} }
@@ -114,6 +117,40 @@ namespace
     Run("Lobby({ ScfaCarriedPlayers = 'Off' }):Hosting()");
     EXPECT_TRUE(Bool("return told[3] == false"));
     EXPECT_EQ(Num("return table.getn(told)"), 3.0);
+  }
+
+  TEST_F(
+    LuaAutolobbyCarriedPlayers,
+    TheMatchsOptionTurnsCrashProtectionOn
+  )
+  {
+    Run("Lobby({ ScfaOwnPrograms = 'On' }):Hosting()");
+    EXPECT_TRUE(Bool("return toldOwn[1] == true and told[1] == false"));
+    Run("Lobby({ ScfaOwnPrograms = 'Off' }):Hosting()");
+    Run("Lobby({}):Hosting()");
+    EXPECT_TRUE(Bool("return toldOwn[2] == false and toldOwn[3] == false"));
+  }
+
+  TEST_F(
+    LuaAutolobbyCarriedPlayers,
+    ThePlanAndAFailedLaunchShowInThePlayersLanguage
+  )
+  {
+    Run(R"(
+      lobbyImports['/scfa/modules/lua/ui/launcher/enginetext.lua'] = { Say = function(text) return 'de:' .. text end }
+      plan = { on = true, active = true, text = 'Simulating: Ann. Carried: Bob by Ann.', players = {} }
+      lobby = Lobby({})
+      lobby.LaunchFailure = 'shown by FAF'
+      function FafOnline_MatchProblem(text) noted = text end
+      lobby:CarryPlanChanged()
+      lobby:LaunchFailed('This game has no address for the PC that simulates for it.')
+      warnings = {} -- the reason, which goes to the log too
+    )");
+    EXPECT_EQ(Str("return screen.ScfaCarryPlan.text"), "de:Simulating: Ann. Carried: Bob by Ann.");
+    EXPECT_EQ(Str("return lobby.ScfaLaunchFailure"), "de:This game has no address for the PC that simulates for it.");
+    EXPECT_EQ(Str("return fafTold"), "de:This game has no address for the PC that simulates for it.");
+    // The log and the launcher's note keep the engine's words.
+    EXPECT_EQ(Str("return noted"), "This game has no address for the PC that simulates for it.");
   }
 
   TEST_F(

@@ -35,7 +35,7 @@
 #include "moho/console/CConCommand.h"
 #include "legacy/thread/Mutex.h"
 #include "platform/PlatformDefines.h"
-#if SCFA_PLATFORM_POSIX
+#if SCFA_PLATFORM_POSIX // system/files-and-paths#text-of-a-path
 #include "platform/posix/NativePath.h"
 #endif
 
@@ -471,7 +471,7 @@ namespace
     const fa::string& canonicalPath
   )
   {
-#if SCFA_PLATFORM_POSIX
+#if SCFA_PLATFORM_POSIX // system/files-and-paths#text-of-a-path
     // The canonical path is the engine's form (`\users\...\lua.nx2`), which only the Win32 file calls convert here
     // (CZipFile opens the archive through CreateFileW).
     const std::filesystem::path path(platform::posix::NativePath(canonicalPath.c_str()));
@@ -1581,6 +1581,7 @@ scfa::MemBuffer<char> moho::FWaitHandleSet::ReadFile(
     return zipFile->CopyEntry(zipEntryIndex);
   }
 
+  notifyGuard.NotifyNow(); // Added in our engine implementation: as in MemoryMapFile
   const std::wstring sourcePathWide = scfa::STR_Utf8ToWide(canonicalPath.c_str());
   HANDLE fileHandle = ::CreateFileW(
     sourcePathWide.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr
@@ -1663,6 +1664,9 @@ scfa::MemBuffer<const char> moho::FWaitHandleSet::MemoryMapFile(
     return zipFile->ReadEntry(zipEntryIndex);
   }
 
+  // Added in our engine implementation: the lock is for the archive index. Held over an open, which a virus scanner
+  // makes slow, it stopped every other thread's first lookup of a path (GetFileInfo stores the answer under it).
+  notifyGuard.NotifyNow();
   const std::wstring sourcePathWide = scfa::STR_Utf8ToWide(canonicalPath.c_str());
   HANDLE fileHandle = ::CreateFileW(
     sourcePathWide.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr

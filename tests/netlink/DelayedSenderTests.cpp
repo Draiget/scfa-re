@@ -129,3 +129,23 @@ TEST(
   EXPECT_EQ(bytes.get(), "other");
   link.sender.Close(other);
 }
+
+// Issue #913: the program stops the sender before its static objects go.
+TEST(
+  NetlinkDelayedSender,
+  AStoppedSenderSendsNothingAndTakesNothing
+)
+{
+  Sending link;
+  link.Later();
+  link.sender.Stop();
+  bool sent = false;
+  link.sender.Schedule(*link.owner, DelayedSender::Clock::now(), "late", [&, held = link.held](const std::string&) {
+    sent = true;
+  }, {});
+  EXPECT_EQ(link.held.use_count(), 2) << "it took a copy after its stop";
+  link.sender.Close(*link.owner); // a link may close after the stop, and waits for nothing
+  EXPECT_EQ(link.held.use_count(), 1);
+  link.sender.Stop();
+  EXPECT_FALSE(sent);
+}

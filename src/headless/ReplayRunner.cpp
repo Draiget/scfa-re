@@ -3,6 +3,7 @@
 #include "headless/ReplayRunner.h"
 #include "headless/BotObservation.h"
 #include "headless/SessionLoad.h"
+#include "headless/ReplayLuaBadCalls.h"
 #include "headless/ReplayLuaState.h"
 #include "headless/ReplayModCheck.h"
 #include "headless/ReplaySyncWriters.h"
@@ -51,6 +52,7 @@
 #include "moho/misc/FileWaitHandleSet.h"
 #include "moho/misc/LaunchInfoBase.h"
 #include "moho/misc/SessionStartup.h"
+#include "moho/misc/StartupHelpers.h"
 #include "scfa/core/streams/MemBufferStream.h"
 #include "moho/render/CDecalTypes.h"
 #include "moho/render/camera/CameraImpl.h"
@@ -103,6 +105,7 @@
 #include "headless/ReplayViewFrameStats.h"
 #include "headless/ReplayViewPacketCheck.h"
 #include "headless/ReplayWireStats.h"
+#include "platform/OpenFile.h"
 #include "remote/ContentTables.h"
 #endif
 
@@ -560,8 +563,8 @@ namespace scfa::headless
         return result;
       }
     } else if (!options.resumeFrom.empty()) {
-      std::FILE* rawFile = nullptr;
-      if (fopen_s(&rawFile, options.resumeFrom.c_str(), "rb") != 0 || rawFile == nullptr) {
+      std::FILE* const rawFile = platform::OpenFile(moho::DISK_PathFromText(options.resumeFrom.c_str()), "rb");
+      if (rawFile == nullptr) {
         result.error = "unreadable: " + options.resumeFrom;
         return result;
       }
@@ -869,6 +872,12 @@ namespace scfa::headless
     const bool attributeSyncWrites = !options.syncWritersPath.empty();
     if (attributeSyncWrites) {
       syncWriters.Enable();
+    }
+    if (!options.luaBadCallsPath.empty()) {
+      if (auto planned = LUABAD_Start(options.luaBadCallsPath); !planned) {
+        result.error = "--lua-bad-calls: " + planned.error();
+        return result;
+      }
     }
 
 #if SCFA_SERVER_MODE
@@ -1383,7 +1392,7 @@ namespace scfa::headless
     std::unique_ptr<CReplayMoments> moments;
     if (keyframes && options.keyframePrepare) {
       moments = std::make_unique<CReplayMoments>();
-      if (!moments->Open(options.keyframeDir + "/moments.txt")) {
+      if (!moments->Open(moho::DISK_PathFromText(options.keyframeDir.c_str()) / "moments.txt")) {
         std::println("[{}] moments: cannot write {}/moments.txt", label, options.keyframeDir);
         moments.reset();
       }

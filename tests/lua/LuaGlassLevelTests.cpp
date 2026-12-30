@@ -23,6 +23,33 @@ namespace
     return text;
   }
 
+  // The game's network window (data/scfa/modules/lua/ui/game/netglass.lua): what its Mode and Links chips say.
+  class LuaNetworkWindow : public scfa_lua_tests::LuaFixture
+  {};
+
+  TEST_F(
+    LuaNetworkWindow,
+    TheChipsNameSteamWhereTheLinksRunOverIt
+  )
+  {
+    Run("function import() return {} end");
+    Run(LuaFile(SCFA_GAME_UI_LUA_DIR "/netglass.lua"));
+    Run(R"(
+      function Chips(steam, a, b)
+        local peers = { { connected = a ~= nil, path = a }, { connected = b ~= nil, path = b } }
+        local mode, by = LinkChips({ mode = 'peer', links = 'native', steam = steam, peers = peers })
+        return mode .. ' / ' .. by
+      end)");
+    EXPECT_EQ(Str("return Chips(false, 'direct', 'relayed')"), "Peer to peer / Native ICE (this game)");
+    EXPECT_EQ(Str("return Chips(true, 'steam', 'steam')"), "On Steam / Steam");
+    EXPECT_EQ(Str("return Chips(true, 'steam', 'direct')"), "On Steam / Steam + ICE");
+    EXPECT_EQ(Str("return Chips(true, 'steam', nil)"), "On Steam / Steam");
+    EXPECT_EQ(Str("return Chips(true, 'direct', nil)"), "On Steam / Native ICE (this game)");
+    EXPECT_TRUE(
+      Bool("local mode, by = LinkChips({ mode = 'server' }) return mode == 'Game server' and by == 'The server'")
+    );
+  }
+
   class LuaGlassLevel : public scfa_lua_tests::LuaFixture
   {
   protected:

@@ -11,6 +11,10 @@
  *   Why: the replay check played with a stored `headless`, whose name left out a file that its sources are made from. A
  *   change of that file was checked with the program of before it.
  *   To change it: docs/development/COMMANDS.md, "GitHub's cache".
+ * GUARDED(parity): two workflows take compiled code from the cache, for what nobody plays and nobody gets.
+ *   Why: an object of other code in a release or in a replay check is a desync with every other player, or one that the
+ *   check does not see. The compiler cache keeps such objects out by the text of a source; these builds do not rely on
+ * it. To change it: the same page.
  */
 
 #include "Rules.h"
@@ -35,6 +39,10 @@ namespace
   constexpr const char* kSave = ".github/actions/save-cache/action.yml";
   constexpr const char* kAndroid = ".github/workflows/android-client.yml";
   constexpr const char* kFills = ".github/workflows/cache-downloads.yml";
+  constexpr const char* kDeletes = ".github/workflows/cache-entries.yml";
+  constexpr const char* kKinds = "cmake/settings/cache.cmake";
+  constexpr const char* kTake = "$/.github/actions/compiled-code";
+  constexpr const char* kKeep = "$/.github/actions/keep-compiled-code";
   constexpr const char* kWhy = "the cache of 10 GB fills with what nobody reads, and what each build reads goes first";
 
   /** A step that reads or saves an entry: what it uses, its key and its paths, one behind the other. */
@@ -248,6 +256,7 @@ namespace
       std::string mode;
       bool reads = false;
       bool saves = false;
+      bool savesFiles = false;
       bool other = false;
     };
     static const std::regex mode_of(R"(^( {4})?cache-mode: *([^#]*[^# ])? *(#.*)?$)");
@@ -255,16 +264,15 @@ namespace
     static const std::regex event(R"(^  ([a-z_]+): *(\[.*\] *)?(#.*)?$)");
     static const std::regex below(R"(^(    | *#))");
     static const std::regex uses(R"(^ +(- )?uses: *["']?([^"' ]+))");
-    static const std::regex saves(R"(^ +(- )?uses: *["']?\$/\.github/actions/save-cache)");
     static const std::regex ref(R"(^ +ref:)");
     static const std::set<std::string> ours = {"push", "pull_request", "schedule", "workflow_dispatch"};
     static const std::set<std::string> modes = {"read", "write", "none"};
-    const auto restores = [&](const std::string& used) { // itself, or an action of ours that does
-      if (!used.starts_with("$/")) {
-        return used.starts_with("actions/cache/restore@");
+    const auto does = [&](const std::string& used, const std::string& what) { // itself, or an action of ours that does
+      if (used.starts_with(what)) {
+        return true;
       }
-      const auto action = checkout.find(used.substr(2) + "/action.yml");
-      return action != checkout.end() && action->second.contains("uses: actions/cache/restore@");
+      const auto action = used.starts_with("$/") ? checkout.find(used.substr(2) + "/action.yml") : checkout.end();
+      return action != checkout.end() && action->second.contains("uses: " + what);
     };
     Breaches breaches;
     for (const auto& [file, text] : checkout) {
@@ -312,8 +320,13 @@ namespace
           jobs.push_back({found[1].str(), number});
         } else if (part == "jobs" && !jobs.empty()) {
           Job& job = jobs.back();
-          job.reads = job.reads || (std::regex_search(line, found, uses) && restores(found[2].str()));
-          job.saves = job.saves || std::regex_search(line, saves);
+          if (std::regex_search(line, found, uses)) {
+            job.reads = job.reads || does(found[2].str(), "actions/cache/restore@");
+            const bool saves = does(found[2].str(), "$/.github/actions/save-cache");
+            job.saves = job.saves || saves;
+            // That one saves nothing in a run that somebody started, the only one that has another commit.
+            job.savesFiles = job.savesFiles || (saves && found[2].str() != kKeep);
+          }
           job.other = job.other || std::regex_search(line, ref);
         }
       }
@@ -348,7 +361,7 @@ namespace
         if (!job.saves) {
           tell(job.line, name + " may write the cache and does not save", "Take cache-mode: write away from it.");
         }
-        if (job.other) {
+        if (job.other && job.savesFiles) {
           tell(job.line, name + " may write the cache and names a commit", "Let it take the commit of its run.");
         }
         if (!foreign.empty()) {
@@ -356,6 +369,140 @@ namespace
             job.line, name + " may write the cache in a run by " + foreign, "Save in a run by a push or a schedule."
           );
         }
+      }
+    }
+    return breaches;
+  }
+
+  /** The rows of cmake/settings/cache.cmake against the steps that save: each kind has its row with who saves it, all
+   * rows together are below what GitHub gives, and the workflow that deletes starts behind each one that saves often.
+   */
+  Breaches KindsWithoutARow(
+    const Texts& checkout
+  )
+  {
+    static const std::regex row(
+      R"re((?:^|\n)scfa_cache_kind\(([a-z0-9-]+-) WRITER ((?:[a-z-]+\.yml ?)+)MOST ([0-9]+)([^\n]*))re"
+    );
+    static const std::regex named(R"(\b([a-z-]+): ([a-z0-9-]+)\n)");
+    struct Kind
+    {
+      std::set<std::string> writers;
+      bool replaced = false;
+    };
+    std::map<std::string, Kind> kinds;
+    int megabytes = 0;
+    Breaches breaches;
+    const auto list = checkout.find(kKinds);
+    const std::string text = list == checkout.end() ? "" : list->second;
+    for (std::sregex_iterator it(text.begin(), text.end(), row), end; it != end; ++it) {
+      Kind& kind = kinds[(*it)[1]];
+      kind.replaced = (*it)[4].str().contains("NEWEST_OF");
+      std::istringstream writers((*it)[2]);
+      for (std::string writer; writers >> writer;) {
+        kind.writers.insert(".github/workflows/" + writer);
+      }
+      megabytes += std::stoi((*it)[3]);
+    }
+    if (megabytes == 0 || megabytes > 10240) {
+      breaches.push_back(
+        {kKinds,
+         0,
+         "its rows allow " + std::to_string(megabytes) + " MB of 10240",
+         kWhy,
+         "Take room from another kind."}
+      );
+    }
+    std::map<std::string, std::set<std::string>> savers; // of each kind, also through an action of ours
+    const auto uses = [&](const std::string& action, const std::string& kind) {
+      for (const auto& [file, workflow] : checkout) {
+        if (file.starts_with(".github/workflows/") && workflow.contains("uses: " + action + "\n")) {
+          savers[kind].insert(file);
+        }
+      }
+    };
+    for (const Entry& entry : Entries(checkout)) {
+      if (!entry.uses.contains("actions/save-cache")) {
+        continue;
+      }
+      std::string kind = entry.key.substr(0, entry.key.find("${{"));
+      if (kind.empty()) { // game-hosting.yml: its first part comes from a step, which writes go-<system>
+        kind = "go-";
+      }
+      if (entry.file.starts_with(".github/actions/")) {
+        uses("$/" + entry.file.substr(0, entry.file.rfind('/')), kind);
+      } else {
+        savers[kind].insert(entry.file);
+      }
+    }
+    const auto deletes = checkout.find(kDeletes);
+    const std::string starts =
+      deletes == checkout.end() ? "" : deletes->second.substr(0, deletes->second.find("\njobs:"));
+    for (const auto& [kind, files] : savers) {
+      const auto known = kinds.find(kind);
+      if (known == kinds.end()) {
+        breaches.push_back(
+          {*files.begin(), 0, "it saves " + kind + ", which has no row", kWhy, "Add it to " + std::string(kKinds)}
+        );
+        continue;
+      }
+      if (files != known->second.writers) {
+        breaches.push_back(
+          {kKinds, 0, "the row of " + kind + " names other workflows than save it", kWhy, "Name each."}
+        );
+      }
+      for (const std::string& file : files) {
+        const auto saver = checkout.find(file);
+        const std::string name = saver->second.substr(0, saver->second.find('\n')).substr(6);
+        if (known->second.replaced && kind != "client-size-" && !starts.contains('"' + name + '"')) {
+          breaches.push_back(
+            {kDeletes, 0, "nothing deletes what " + name + " replaced", kWhy, "Name it behind `workflows:`."}
+          );
+        }
+      }
+    }
+    for (const auto& [kind, known] : kinds) {
+      if (!savers.contains(kind)) {
+        breaches.push_back({kKinds, 0, "nobody saves " + kind, kWhy, "Take its row away."});
+      }
+    }
+    return breaches;
+  }
+
+  /** A workflow that compiles through the cache takes the code by our action, saves by ours, and is one of two. */
+  Breaches CompiledCodeElsewhere(
+    const Texts& checkout
+  )
+  {
+    static const std::set<std::string> known = {".github/workflows/linux-client.yml", ".github/workflows/asan.yml"};
+    constexpr const char* kDesync = "an object of other code there is a desync that nobody looks for";
+    const auto count = [](const std::string& text, const std::string& part) {
+      int times = 0;
+      for (std::size_t at = text.find(part); at != std::string::npos; at = text.find(part, at + 1)) {
+        ++times;
+      }
+      return times;
+    };
+    Breaches breaches;
+    for (const auto& [file, text] : checkout) {
+      if (!file.starts_with(".github/") || file.contains("compiled-code/")) {
+        continue;
+      }
+      const int takes = count(text, std::string("uses: ") + kTake + "\n");
+      const int configures = count(text, "-DSCFA_COMPILER_CACHE=ON");
+      const int keeps = count(text, std::string("uses: ") + kKeep + "\n");
+      if (!known.contains(file) && (takes + configures + keeps > 0 || text.contains("objects-${{"))) {
+        breaches.push_back({file, 0, "it takes compiled code from the cache", kDesync, "Compile everything there."});
+      } else if (takes != configures || takes != keeps) {
+        breaches.push_back(
+          {file,
+           0,
+           "it takes compiled code, configures for it and keeps it at different places",
+           "the build compiles everything, and nobody notices",
+           "Give each such job compiled-code, -DSCFA_COMPILER_CACHE=ON and keep-compiled-code."}
+        );
+      } else if (known.contains(file) && takes == 0) {
+        breaches.push_back({file, 0, "this rule no longer sees who takes compiled code", kDesync, "Mend this rule."});
       }
     }
     return breaches;
@@ -509,8 +656,8 @@ namespace
       if (text.contains("runs-on: windows")) {
         wanted.insert("tests/CMakeLists.txt"); // cmake/ScfaPosix.cmake has the tests of the other systems
       }
-      if (file.ends_with("/macos-vulkan.yml") || file.ends_with("/windows-commands.yml")) {
-        wanted.erase("docs/reference/SWITCHES.md"); // their few programs do without the step
+      if (file.ends_with("/windows-commands.yml")) {
+        wanted.erase("docs/reference/SWITCHES.md"); // its few programs do without the step
       }
       if (!text.contains("-DSCFA_LINUX_CLIENT=ON") && !file.ends_with("/android-client.yml")) {
         wanted.erase("docs/images/logo.png"); // the icon of these two clients
@@ -633,6 +780,65 @@ TEST(
   expect(kFills, "\non:\n", "\n\"on\":\n", "in a run by an event that this rule cannot read");
   expect(kFills, "  workflow_dispatch:\n", "  'issues':\n", "in a run by an event that this rule cannot read");
   expect(kFills, "\njobs:\n", "\n\"jobs\":\n", "its jobs stand in a form that this rule cannot read");
+}
+
+TEST(
+  ActionsCacheRules,
+  EachEntryHasItsRow
+)
+{
+  ExpectKept(KindsWithoutARow);
+}
+
+TEST(
+  ActionsCacheRules,
+  EachEntryHasItsRow_FindsEach
+)
+{
+  const auto expect = [](const char* file, const std::string& from, const std::string& to, const std::string& part) {
+    SCOPED_TRACE(to);
+    ExpectFound(KindsWithoutARow, Planted(Checkout(), file, from, to), file, part);
+  };
+  expect(kKinds, "MOST 1500", "MOST 2500", "its rows allow 10805 MB of 10240");
+  expect(kKinds, "WRITER linux-client.yml asan.yml ", "WRITER asan.yml ", "the row of objects- names other workflows");
+  expect(kKinds, "scfa_cache_kind(retail- ", "scfa_cache_kind(other- ", "nobody saves other-");
+  const std::string save = "save-cache\n        with:\n          path: dependencies/.downloads\n          key: ";
+  expect(kFills, save + "deps-", save + "other-", "it saves other-, which has no row");
+  expect(kDeletes, "\"AddressSanitizer\", ", "", "nothing deletes what AddressSanitizer replaced");
+}
+
+TEST(
+  ActionsCacheRules,
+  OnlyTheseJobsTakeCompiledCode
+)
+{
+  ExpectKept(CompiledCodeElsewhere);
+}
+
+TEST(
+  ActionsCacheRules,
+  OnlyTheseJobsTakeCompiledCode_FindsEach
+)
+{
+  const auto expect = [](const char* file, const std::string& from, const std::string& to, const std::string& part) {
+    SCOPED_TRACE(to);
+    ExpectFound(CompiledCodeElsewhere, Planted(Checkout(), file, from, to), file, part);
+  };
+  constexpr const char* kCheck = ".github/workflows/replay-parity.yml";
+  constexpr const char* kPlain = "      - run: cmake --preset linux-clang-x64-release\n";
+  expect(
+    kCheck,
+    kPlain,
+    "      - run: cmake --preset linux-clang-x64-release -DSCFA_COMPILER_CACHE=ON\n",
+    "it takes compiled"
+  );
+  expect(kCheck, kPlain, "      - uses: $/.github/actions/compiled-code\n" + std::string(kPlain), "it takes compiled");
+  expect(
+    ".github/workflows/asan.yml",
+    "linux-clang-x64-asan -DSCFA_COMPILER_CACHE=ON",
+    "linux-clang-x64-asan",
+    "at different"
+  );
 }
 
 TEST(

@@ -546,6 +546,16 @@ function BeginScore()
     SetFactors(GameScale())
 end
 
+--- The options window that is open stays on the screen (gamemenu.lua).
+local function RefitOptions()
+    -- only once it was loaded, as for the collapsible panels: none is open before
+    local modules = rawget(_G, '__modules')
+    local menu = modules and modules['/scfa/modules/lua/ui/game/gamemenu.lua']
+    if menu then
+        menu.RefitOptions()
+    end
+end
+
 function Apply(scale)
     if not SetFactors(scale) then
         return false
@@ -560,8 +570,9 @@ function Apply(scale)
         KeepSelection(function()
             gameMain.SetLayout(UIUtil.currentLayout)
         end)
-    else
-        RebuildMainMenu()
+        RefitOptions()
+    elseif not RebuildMainMenu() then
+        RefitOptions() -- over a lobby, say, which stays as it is
     end
     return true
 end
@@ -683,7 +694,11 @@ end
 --- The window was resized: the layout scale follows the room the HUD has. Returns whether the scale changed (the
 --- interface was then laid out again for it).
 function OnWindowResized()
-    return Apply(GameScale())
+    local changed = Apply(GameScale())
+    if not changed then
+        RefitOptions()
+    end
+    return changed
 end
 
 --- The display scale changed (the window went to another display, or the system's scale changed).

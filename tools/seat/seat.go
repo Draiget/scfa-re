@@ -381,8 +381,11 @@ func (c Config) launchArgs(link []string) []string {
 	args := []string{
 		"/init", c.Init,
 		"/nobugreport",
-		// A test seat isn't the player's game: Steam doesn't show it or count its time (#560).
-		"/nosteam",
+	}
+	// A test seat isn't the player's game: Steam doesn't show it or count its time (#560). A stand-in Steam
+	// (tests/online/FakeSteamClient.cpp, scenario 4p-steam-links) is what the run is about.
+	if os.Getenv("SCFA_STEAM_CLIENT_LIBRARY") == "" {
+		args = append(args, "/nosteam")
 	}
 	args = append(args, link...)
 	args = append(args,

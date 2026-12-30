@@ -190,6 +190,8 @@ add_subdirectory(src/netlink)
 add_subdirectory(src/online)
 # What the launcher and scfa-re-setup share to install and update the engine and FAF's game files (issue #648).
 add_subdirectory(src/update)
+# Forged Alliance's files from Steam, for scfa-re-setup (issue #1355).
+add_subdirectory(src/steampipe)
 
 # --- Engine -----------------------------------------------------------------------------
 add_subdirectory(src)

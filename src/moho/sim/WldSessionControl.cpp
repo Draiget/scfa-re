@@ -3,6 +3,7 @@
 #include <mutex>
 
 #include "moho/net/CClientManagerImpl.h"
+#include "lua/LuaScriptWatch.h"
 #include "moho/net/CRejoinFeed.h"
 #include "moho/net/SessionSave.h"
 #include "moho/sim/CWldSessionPrivate.h"
@@ -25,6 +26,7 @@
 #include "moho/misc/StartupHelpers.h"
 #include "moho/sim/STIMap.h"
 #include "moho/ui/UiGameEvents.h"
+#include "scfa/core/utils/Logging.h"
 #include "scfa/gal/PipelineDefer.h"
 
 namespace moho
@@ -835,7 +837,8 @@ namespace moho
     {
       const auto now = std::chrono::steady_clock::now();
       const double waited = sGraphicsWaitSince ? std::chrono::duration<double>(now - *sGraphicsWaitSince).count() : 0.0;
-      if (building && waited < wld_GraphicsWait) {
+      scfa::gal::gPipelineListAwaited = building && waited < wld_GraphicsWait;
+      if (scfa::gal::gPipelineListAwaited) {
         sGraphicsWaitSince = sGraphicsWaitSince.value_or(now);
         return true;
       }
@@ -914,11 +917,9 @@ namespace moho
         try {
           wldUIProvider->CreateGameInterface(gPendingWldSessionInfo != nullptr && gPendingWldSessionInfo->mIsReplay);
         } catch (const std::exception& ex) {
-          char probe[512];
-          sprintf_s(probe, "[INITDIAG] CreateGameInterface THREW std::exception: %.400s\n", ex.what());
-          ::OutputDebugStringA(probe);
+          scfa::Warnf("The game's interface couldn't be built, so parts of it are missing: %s", ex.what());
         } catch (...) {
-          ::OutputDebugStringA("[INITDIAG] CreateGameInterface THREW non-std exception\n");
+          scfa::Warnf("The game's interface couldn't be built, so parts of it are missing: an error without a text");
         }
       }
 
@@ -1318,6 +1319,9 @@ namespace moho
       throw;
     }
 
+    if (session->mState != nullptr) {
+      lua::script_watch::Watch(session->mState->m_state); // ui_ScriptSeconds, in the game with a window
+    }
     gActiveWldSession = session;
     return session;
   }

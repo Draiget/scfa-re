@@ -1,6 +1,7 @@
 # Each workflow of a pull request has its file here, and the guards of that rule work.
 scfa_check_run(cmake -P cmake/launch/check-files.cmake)
 scfa_check_run(cmake -DPROVE=ON -P cmake/launch/check-files.cmake)
+scfa_check_run(python3 tools/docs/platforms.py check)
 scfa_check_run(node .github/scripts/pr-guards.js)
 scfa_check_run(node .github/scripts/scam-comments.js)
 scfa_check_run(node .github/scripts/playtest-labels.js)

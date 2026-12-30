@@ -33,6 +33,12 @@ namespace moho
   /** Ends the service (its threads, the lobby connection), before launcher link goes at the program's end. */
   void ONLINE_Shutdown();
 
+  /** After ONLINE_Shutdown, once the window is gone: waits for a request or a viewer that takes its time to end. */
+  void ONLINE_JoinThreads();
+
+  /** Ends the sharing to phones and the download of the app for them (LauncherPhoneShare.cpp). Not on Android. */
+  void PHONESHARE_Shutdown();
+
   /**
    * The lobby of a game on a game server is on another map now (its scenario file): when this player hosts that server,
    * the master server's list shows the new map from its next renewal on.
@@ -148,6 +154,9 @@ namespace moho
 
   /** Ends the update and game files downloads (moho/app/LauncherUpdates.cpp). */
   void UPDATES_Shutdown();
+
+  /** The init file whose game files this game has: UTF-8 path; empty when it ran none of FAF's. */
+  [[nodiscard]] std::string ONLINE_LoadedInitFile();
 
   // What goes on once the player has left the app on a phone (moho/app/BackgroundRule.h), on the main thread.
 

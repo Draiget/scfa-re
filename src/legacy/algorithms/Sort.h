@@ -386,6 +386,16 @@ namespace fa
   } // namespace detail
 
   /**
+   * GUARDED(sim-parity): items that compare equal come out in one order.
+   * - **Place:**
+   *   https://github.com/Draiget/scfa-re/blob/master/docs/platforms/order/containers-and-sorting.md#equal-items
+   * - **Differs:** each C++ library sorts them in its own.
+   * - **Right:** the order of the original game's library.
+   * - **Use:** fa::sort
+   * - **Never:** std::sort in the simulation, unless no two items can be equal.
+   * - **Test:** FaSort.KeyedSortIsAPermutationInKeyOrder; which equal item comes first only recorded games show
+   */
+  /**
    * MSVC8 `std::sort(first, last, comp)`.
    *
    * The initial recursion budget is `last - first`.

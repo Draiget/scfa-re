@@ -33,6 +33,8 @@
 #include "scfa/core/diagnostics/CrashReport.h"
 #include "scfa/core/diagnostics/ProbeWatch.h"
 #include "scfa/core/time/Timer.h"
+#include "scfa/core/utils/BackgroundLogFile.h"
+#include "scfa/gal/effects/EffectRuntime.h"
 #include "scfa/core/utils/Global.h"
 #include "scfa/core/utils/Logging.h"
 #include "scfa/gal/Error.hpp"
@@ -294,6 +296,10 @@ namespace
       std::abort(); // the self-test log is in scfa_diag.log and the report
     } else if (kind != nullptr && std::strcmp(kind, "terminate") == 0) {
       throw std::runtime_error("crashtest: uncaught exception");
+    } else if (kind != nullptr && std::strcmp(kind, "die") == 0) {
+      scfa::Die("crashtest: die"); // the end of a lost graphics device
+    } else if (kind != nullptr && std::strcmp(kind, "abort") == 0) {
+      std::abort();
     } else if (kind != nullptr && std::strcmp(kind, "lua_table_corrupt") == 0) {
       // Build a VM, plant the stray-write signature in its globals table,
       // then fault: proves the Lua section finds the VM and flags the
@@ -559,5 +565,7 @@ int WINAPI WinMain(
 
   ConfigureAccessibilitySystemParameters(true);
   (void)TryLaunchMediaCenterIfRequested();
+  scfa::gal::effects::StopShaderWorkers();
+  scfa::StopBackgroundLog();
   return exitCode;
 }

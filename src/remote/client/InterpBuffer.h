@@ -142,6 +142,11 @@ namespace scfa::remote::client
      * whatever the settings (the game is about to stand: carried on, its units would be drawn past where it stops).
      */
     [[nodiscard]] std::optional<SBeatStamp> OnUnderrun(double now, bool mayMakeUp = true);
+    /**
+     * The game has loaded: how late views came until now was this PC's own work, not the link's, so it doesn't size the
+     * depth, which starts from its least again.
+     */
+    void OnLoaded() noexcept;
     /** The session took a packet with this stamp. */
     void OnTaken(const SBeatStamp& stamp, double now) noexcept;
 

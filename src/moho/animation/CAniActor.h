@@ -33,8 +33,8 @@ namespace moho
    */
   void POSE_SetKeepClientHandles(bool keep) noexcept;
   /**
-   * Whether `actor`'s poses are held for a client. Those of 11 bones always are, as each update
-   * has to take a new block from `SimBlockLane`, which decides the block the next formation gets.
+   * Whether `actor`'s poses are held for a client. On x86 those of 11 bones always are: when one is freed decides
+   * the address the next formation gets.
    */
   [[nodiscard]] bool POSE_HoldClientHandles(const CAniActor& actor) noexcept;
   /** The mesh handles of the recon records, which no sim code reads. */
@@ -206,8 +206,8 @@ namespace moho
     std::shared_ptr<CAniPose> mPriorPose;
     TDatList<IAniManipulator, void> mManipulatorsByPrecedence;
 #if SCFA_ARCH_64BIT
-    /// Kept so that asking does not read the pose, which a worker has just written; every
-    /// assignment of `mPose` is followed by RememberPoseLane.
+    /// An 11-bone pose, whose every update takes a number from `SimBlockLane`. Kept so that asking does not read the
+    /// pose, which a worker has just written; every assignment of `mPose` is followed by RememberPoseLane.
     bool mPoseInBinaryLane = false;
     /// Added in our engine implementation (sim_PoseSteadySkip): `mPriorPose` holds the same pose as `mPose`
     /// (bones, flags, world transform, scale), as the last full update left them.

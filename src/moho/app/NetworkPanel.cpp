@@ -451,7 +451,11 @@ namespace moho
       }
       if (view.mode.empty()) {
         b.NewLine();
-        b.Text("The launcher's ICE adapter runs the links, not this game: nothing to act on here.", kDim);
+        b.Text(
+          view.adapterLinks ? "The launcher's ICE adapter runs the links, not this game: nothing to act on here."
+                            : "No ICE links: the game is played in the LAN or alone.",
+          kDim
+        );
         return;
       }
       if (view.peers.empty()) {
@@ -603,7 +607,7 @@ namespace moho
     {
       if (view.mode.empty()) {
         b.NewLine();
-        b.Text("The launcher's ICE adapter holds the ICE servers.", kDim);
+        b.Text(view.adapterLinks ? "The launcher's ICE adapter holds the ICE servers." : "None in use.", kDim);
         return;
       }
       const auto all = [](const nl::PathChoice& choice) {
@@ -742,6 +746,9 @@ namespace moho
     const SNetlinkPeerInfo& p
   )
   {
+    if (p.onSteam) {
+      return p.steamRelayed ? "Steam (Valve's relays)" : "Steam (direct)";
+    }
     if (!p.connected || p.localType.empty()) {
       return "-";
     }

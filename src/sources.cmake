@@ -87,6 +87,7 @@ set(SCFA_ENGINE_SOURCES
   scfa/gal/effects/ShaderCompiler.cpp
   scfa/gal/effects/EffectParameters.cpp
   scfa/gal/effects/EffectRuntime.cpp
+  scfa/gal/effects/ShaderWorkers.cpp
   scfa/gal/backends/common/D3dx11Texture.cpp
   scfa/gal/backends/common/ImageCodec.cpp
   scfa/gal/backends/common/ImageCodecDirectXTex.cpp
@@ -104,6 +105,7 @@ set(SCFA_ENGINE_SOURCES
   scfa/gal/backends/d3d12/PipelineCacheD3D12.cpp
   scfa/gal/effects/SpirvReflect.cpp
   scfa/gal/backends/vulkan/Vulkan11.cpp
+  scfa/gal/backends/vulkan/SubmissionTracker.cpp
   scfa/gal/backends/vulkan/VulkanLoader.cpp
   scfa/gal/backends/vulkan/VulkanSurface.cpp
   scfa/gal/backends/vulkan/VulkanCore.cpp
@@ -133,6 +135,7 @@ set(SCFA_ENGINE_SOURCES
   lua/LuaError.cpp
   lua/LuaObject.cpp
   lua/LuaParser.cpp
+  lua/LuaScriptWatch.cpp
   lua/LuaObjectTypeInfo.cpp
   lua/LuaRuntimeTypeInfo.cpp
   lua/LuaStateSerializer.cpp
@@ -252,6 +255,7 @@ set(SCFA_ENGINE_SOURCES
   moho/misc/FileWaitHandleSet.cpp
   moho/net/Common.cpp
   platform/windows/NetWindows.cpp
+  platform/windows/GiveWayWindows.cpp
   platform/windows/LoaderLiftWindows.cpp
   moho/net/NetConVars.cpp
   moho/net/LagControl.cpp
@@ -803,6 +807,8 @@ set(SCFA_ENGINE_SOURCES
   moho/debug/RDebugNavWaypointsTypeInfo.cpp
   moho/debug/RDebugNavSteering.cpp
   moho/debug/RDebugNavSteeringTypeInfo.cpp
+  moho/mesh/FarTreeChoice.cpp
+  moho/mesh/FarTrees.cpp
   moho/mesh/MeshAutoLod.cpp
   moho/mesh/MeshBatch.cpp
   moho/render/GeometryDebug.cpp
@@ -1034,6 +1040,7 @@ set(SCFA_ENGINE_SOURCES
   moho/render/TemporalAA.cpp
   moho/render/FrameLimiter.cpp
   moho/render/Backdrop.cpp
+  moho/render/Benchmark.cpp
   moho/render/DynamicResolution.cpp
   moho/render/RenderFeatures.cpp
   moho/render/ImageQualityFeatures.cpp
@@ -1047,6 +1054,7 @@ set(SCFA_ENGINE_SOURCES
   moho/render/HdrRenderer.cpp
   moho/render/EffectCover.cpp
   moho/render/EffectCoverPatch.cpp
+  moho/render/GroundSlope.cpp
   moho/render/SmaaRenderer.cpp
   moho/render/SkySim.cpp
   moho/render/EnvPrefilter.cpp
@@ -1056,6 +1064,10 @@ set(SCFA_ENGINE_SOURCES
   moho/render/environment/EnvironmentModel.cpp
   moho/render/environment/EnvironmentSpec.cpp
   moho/render/environment/EnvironmentUserLua.cpp
+  moho/render/environment/LobbyEnvironment.cpp
+  moho/render/environment/LowGround.cpp
+  moho/render/lightning/Lightning.cpp
+  moho/render/lightning/LightningModel.cpp
   moho/render/WideBloomRenderer.cpp
   moho/render/UiBackdrop.cpp
   moho/render/BoxRenderer.cpp
@@ -1079,6 +1091,7 @@ set(SCFA_ENGINE_SOURCES
   moho/ui/CMauiBitmap.cpp
   moho/ui/UiArt.cpp
   moho/ui/UiArtSvg.cpp
+  moho/ui/UiDrawings.cpp
   moho/ui/UiArtLua.cpp
   moho/ui/LoadingInfoLua.cpp
   moho/ui/UiLayoutLua.cpp
@@ -1190,7 +1203,9 @@ set(SCFA_ENGINE_SOURCES
   moho/render/GpuPathSettings.cpp
   moho/render/RenderInfo.cpp
   moho/render/LightLayer.cpp
+  moho/render/RayKernels.cpp
   moho/render/RayPoints.cpp
+  moho/render/RayRoofs.cpp
   moho/render/RayScene.cpp
   moho/render/Shadow.cpp
   moho/render/shadow/ShadowEffectPatch.cpp
@@ -1273,6 +1288,7 @@ set(SCFA_ENGINE_SOURCES
   moho/app/MapGenerator.cpp
   moho/app/ModFolder.cpp
   moho/app/OnlineLauncher.cpp
+  moho/app/OwnServer.cpp
   moho/app/ProfileFile.cpp
   moho/app/SharedMods.cpp
   moho/app/SteamStatus.cpp
@@ -1329,8 +1345,11 @@ set(SCFA_ENGINE_SOURCES
   ${SCFA_SCRIPTED_INPUT_SOURCES}
   platform/sdl/MemorySdl.cpp
   platform/sdl/PowerSdl.cpp
+  platform/speed/SpeedKeeper.cpp
+  platform/windows/SpeedWindows.cpp
   platform/windows/ProcessorsWindows.cpp
   platform/windows/ProcessUsageWindows.cpp
+  platform/windows/ProgramWatchWindows.cpp
   platform/windows/WindowSdlWindows.cpp
   # The touch controls (issue #480, docs/playing/TOUCH_CONTROLS.md): the window system's touch host, the gestures, the touch
   # layer and the touch scheme Griff: client only (sim_sources.cmake).

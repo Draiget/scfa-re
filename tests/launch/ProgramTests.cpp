@@ -257,8 +257,8 @@ TEST(
     Case("deletes"),
     logs + unknown + "README.md" + unknown + logs + " stays: it is not in cmake\n" + "README.md" + unknown +
       "README.md stays: somebody changed it meanwhile\n" + logs + unknown + "REMOVE_RECURSE " + logs +
-      "/build.txt\nREMOVE_RECURSE " + logs + "/endings.txt\nREMOVE_RECURSE " + logs + "/not-run.txt\nREMOVE_RECURSE " +
-      logs + "/tests.txt\nREMOVE_RECURSE " + logs + "\n"
+      "/build.txt\nREMOVE_RECURSE " + logs + "/endings.txt\nREMOVE_RECURSE " + logs + "/long.txt\nREMOVE_RECURSE " +
+      logs + "/not-run.txt\nREMOVE_RECURSE " + logs + "/tests.txt\nREMOVE_RECURSE " + logs + "\n"
   );
 }
 
@@ -609,11 +609,11 @@ TEST(
       continue; // its file asks for Xcode's tools first
     }
 #endif
-    const std::string words = std::string("build dev ") + program + " -DSCFA_UI_TEXTURES=OFF";
+    const std::string words = std::string("build dev ") + program + " -DSCFA_PCH=OFF";
     const std::string said = rules::Prints("-DSCFA_HOST=" + std::string(host) + script + "--dry-run " + words);
     const std::string preset = std::string(host) + "-dev";
     EXPECT_TRUE(said.contains(" --target " + std::string(target) + "\n")) << host << " " << words << ": " << said;
-    EXPECT_TRUE(said.contains("-DSCFA_UI_TEXTURES=OFF")) << host << " " << words << ": " << said;
+    EXPECT_TRUE(said.contains("-DSCFA_PCH=OFF")) << host << " " << words << ": " << said;
     EXPECT_TRUE(said.contains("build/" + preset + "/" + file + "\n")) << host << " " << words << ": " << said;
   }
   const std::string editor = rules::Prints("-DSCFA_HOST=linux-x64" + script + "--dry-run build dev editor");
@@ -630,12 +630,18 @@ TEST(
 {
   const std::string script =
     std::string(kNoPrograms) + "-P \"" + (rules::kSource / "cmake/launch/scfa.cmake").generic_string() + "\" -- ";
-  constexpr std::array<std::array<const char*, 2>, 5> kCases{{
+  constexpr std::array<std::array<const char*, 2>, 10> kCases{{
     {"--dry-run perf release", "Write: "},
     {"--dry-run build dev OFF", "OFF"},
     {"--dry-run play debug /windowed 1920 1080 --processor any", "--processor"},
     {"--dry-run package OFF", "OFF"},
     {"--dry-run package game --target linux-x64 --processor OFF", "OFF"},
+    // A match on a server of one's own (issue #977).
+    {"--dry-run play dev server --ais 16", "0 to 15 computer players"},
+    {"--dry-run play dev server --ais many", "0 to 15 computer players"},
+    {"--dry-run play dev game --ais 2", "Write: "},
+    {"--dry-run play dev --map scmp_009", "Write: "},
+    {"--dry-run play dev game server", "Write: "},
   }};
   for (const auto& [words, answer] : kCases) {
     const std::string said = rules::Prints(script + words);
@@ -920,13 +926,42 @@ TEST(
     ": TRUE\n"
     "  No profile is stored for this processor and appleclang-21: the release is built without one.\n"
     "Not released: beside /stored is no .matches, so nothing tells whether it still fits. "
-    "scfa profile --store writes both.\n"
+    "scfa profile --store --released writes both.\n"
     "  ends with 1\n"
+    "  90 % of the functions of /stored are found. At least 50 % are needed.\n"
     "  50 % of the functions of /stored are found. At least 50 % are needed.\n"
+    "  The profile has aged, below 90 %: the game takes some percent more time than with a new one. "
+    "How to record it: docs/reference/SWITCHES.md, \"Your own profile\".\n"
     "  49 % of the functions of /stored are found. At least 50 % are needed.\n"
-    "Not released: the profile has to be recorded again, with scfa profile and profile --store.\n"
+    "Not released: the profile has to be recorded again, with scfa profile and profile --store --released.\n"
     "  ends with 1\n"
+    "  89 % of the functions of /stored are found. At least 50 % are needed.\n"
+    "  The profile has aged, below 90 %: the game takes some percent more time than with a new one. "
+    "How to record it: docs/reference/SWITCHES.md, \"Your own profile\".\n"
+    "::warning title=The game's profile::89 % of the functions of /stored are found. The profile has aged, below 90 %: "
+    "the game takes some percent more time than with a new one. "
+    "How to record it: docs/reference/SWITCHES.md, \"Your own profile\".\n"
   );
+}
+
+TEST(
+  Programs,
+  AStoredProfileGetsTheNameThatAReleaseReads
+)
+{
+  std::string told;
+  for (const auto& [own, released] : std::vector<std::pair<std::string, std::string>>{
+         {"linux-x86-64-v3", "linux-x64"},
+         {"windows-x64", "windows-x64"},
+         {"windows-x86", "windows-x86"},
+         {"macos-apple-m4", "macos-arm64"}
+       }) {
+    for (const std::string& name : {own + "-clang-23", released}) {
+      told += "  cmake/pgo/headless-" + name + ".profdata\n  cmake/pgo/headless-" + name + ".matches\n";
+    }
+    told += "a release takes headless-" + released + ".profdata\n";
+  }
+  EXPECT_EQ(Case("store"), told);
 }
 
 // CMake's cache does not name a compiler that a toolchain file sets, and `profile` then found no llvm-profdata.
@@ -935,7 +970,17 @@ TEST(
   TheCountsAreReadByTheToolBesideTheCompiler
 )
 {
-  EXPECT_EQ(Case("recorder"), "<appleclang-21> </llvm/bin/clang++>\n<> <>\n/llvm/bin/llvm-profdata\n");
+  EXPECT_EQ(
+    Case("recorder"),
+    "<appleclang-21> </llvm/bin/clang++>\n<> <>\n/llvm/bin/llvm-profdata\n"
+    "915\n0\n"
+    "| Profile | Seconds of each round | Median |\n|---|---|---|\n"
+    "| stored | 91.5 100.0 90.0 | 91.5 |\n| own | 88.0 80.0 83.1 | 83.1 |\n\n"
+    "The own profile takes 9.1 % less time than the stored one.\n"
+    "| Profile | Seconds of each round | Median |\n|---|---|---|\n"
+    "| stored | 91.5 | 91.5 |\n| own | 92.0 | 92.0 |\n\n"
+    "The own profile takes 0.5 % more time than the stored one.\n"
+  );
 }
 
 TEST(
@@ -948,11 +993,22 @@ TEST(
   EXPECT_EQ(
     Case("share"),
     "100\n37\n0\n"
+    "[Beside /none.profdata is no .matches of its recording, or an empty one, so nothing tells whether it still fits "
+    "the code]\n"
+    "[]\n[]\n"
+    "[49 % of the functions of /a.profdata are found, and at least 50 % are needed: the others are compiled as if "
+    "nobody had measured them, so the game is slower than it could be]\n"
     "clang++|-DA=b c|-O2" +
       names + look + "/r/a.cpp\n" +                   //
       "clang++|-O2" + names + look + "a.cpp\n" +      //
       "clang++" + names + "|-O2" + look + "a.cpp\n" + //
-      "clang-cl|/nologo|/O2" + names + look + "a.cpp\n"
+      "clang-cl|/nologo|/O2" + names + "|-w|-fprofile-use=/new|-mllvm|-print-after=pgo-instr-use|-c|/Fox.obj|a.cpp\n" +
+      "TRUE FALSE FALSE\n"
+      "<digest> none\n"
+      "  keeps digest commit 70\nOFF OFF: 70\n"
+      "  keeps digest commit 70\nON OFF: 70\n"
+      "  keeps digest commit 70\nOFF ON: 70\n"
+      "ON ON: 70\n"
   );
 }
 
@@ -996,6 +1052,10 @@ TEST(
   for (const char* const mode : {"PLAY", "RELEASE", "TEST", ""}) {
     all += "counts, " + std::string(mode) + "\n" + needed;
   }
+  all += "hashes calls, Windows ON\n  says: A build that hashes calls: the math calls of headless are not checked. It "
+         "is not for "
+         "playing\n  scfa_client;check\nhashes calls, Windows OFF\n" +
+    needed;
   EXPECT_EQ(Case("math"), all);
 }
 
@@ -1137,6 +1197,22 @@ TEST(
     "-DOTHER:BOOL=a=b;-DCMAKE_CXX_COMPILER=c\n"
     "release-linux-x64-configure: cmake;--fresh;--preset;release-linux-x64;-Werror=unused-cli;-DSCFA_MISSPELT=ON;"
     "-DSCFA_PROCESSOR=v3\nrelease-linux-x64-build: \n"
+  );
+}
+
+// Each build of the Mac app compiled the whole game again: https://github.com/Draiget/scfa-re/issues/848
+TEST(
+  Programs,
+  APackageKeepsTheObjectsOfTheSameCompiler
+)
+{
+  EXPECT_EQ(
+    Case("objects"),
+    "the first: --fresh, the settings go\nthe same again: , the settings go\n"
+    "with another setting: , the settings go\nanother compiler, and configure stops: --fresh, the settings go\n"
+    "the first compiler, after that: --fresh, the settings go\nthe same: , the settings go\n"
+    "a release: --fresh, the settings go\nthe same after a release: --fresh, the settings go\n"
+    "it cannot be asked: --fresh, the settings go\nagain: --fresh, the settings go\n"
   );
 }
 

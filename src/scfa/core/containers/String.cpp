@@ -1,13 +1,14 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "String.h"
+#include "platform/NumberText.h"
 
 #include <utility>
 #include <cstdarg>
 #include <cstring>
 #include <string_view>
 
-#if SCFA_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS // system/files-and-paths#text-of-a-path
 #include <Windows.h>
 #endif
 using namespace scfa;
@@ -242,7 +243,7 @@ std::wstring scfa::STR_Utf8ToWide(
   return builder;
 }
 
-#if SCFA_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS // system/files-and-paths#text-of-a-path
 std::wstring scfa::STR_PathTextToWide(
   StrArg str
 )
@@ -496,6 +497,16 @@ int scfa::STR_CompareNoCase(
   return _stricmp(lhs, rhs);
 }
 
+/**
+ * GUARDED(sim-parity): the files of a folder come in one order.
+ * - **Place:**
+ *   https://github.com/Draiget/scfa-re/blob/master/docs/platforms/system/files-and-paths.md#order-of-a-folder
+ * - **Differs:** NTFS sorts them without regard to case, other file systems give them in any order.
+ * - **Right:** that of NTFS.
+ * - **Use:** scfa::STR_FileNameOrderLess on each list of files.
+ * - **Never:** a list of files as the system gives it.
+ * - **Test:** ScfaString.FileNameOrderIsCaseInsensitiveWithACaseTieBreak
+ */
 bool scfa::STR_FileNameOrderLess(
   const StrArg lhs,
   const StrArg rhs
@@ -600,7 +611,7 @@ int scfa::STR_ParseUInt32(
   if (_strnicmp(str, "0x", 2) == 0) {
     return STR_Xtoi(&str[2]);
   }
-  return atoi(str);
+  return platform::ReadInt(str);
 }
 
 int scfa::STR_Xtoi(

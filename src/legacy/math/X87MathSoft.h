@@ -16,7 +16,7 @@
 //   To change it: measure through X87Math.h's names, then update this block, its doc entry and its guard together.
 namespace fa
 {
-#if !SCFA_ARCH_X86 && !SCFA_ARCH_X64
+#if !SCFA_ARCH_X86 && !SCFA_ARCH_X64 // math/rounding#x87-in-software
   // An x86 processor has cvtss2si for it (gSseIntRounding, X87Math.cpp).
   inline std::int32_t RoundToInt(
     const float value

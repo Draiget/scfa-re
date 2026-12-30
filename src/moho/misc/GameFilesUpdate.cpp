@@ -4,6 +4,7 @@
 // GameFilesUpdate.h.
 
 #include "moho/misc/GameFilesUpdate.h"
+#include "platform/NumberText.h"
 
 #include <algorithm>
 #include <cctype>
@@ -239,7 +240,7 @@ namespace
       if (key == "GameType") {
         found.first = value;
       } else if (key == "GameVersion") {
-        found.second = std::atoi(value.c_str());
+        found.second = platform::ReadInt(value.c_str());
       }
     }
     return found;
@@ -317,7 +318,7 @@ bool moho::GAMEFILES_ReadStage(
     if (line.starts_with("mod ")) {
       stage.mod = line.substr(4);
     } else if (line.starts_with("version ")) {
-      stage.version = std::atoi(line.c_str() + 8);
+      stage.version = platform::ReadInt(line.c_str() + 8);
     } else if (line.starts_with("file ") && PlainEntry(line.substr(5))) {
       stage.files.push_back(line.substr(5));
     } else if (!line.empty()) {

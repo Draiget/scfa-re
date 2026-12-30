@@ -13,6 +13,7 @@
 #include "moho/entity/REntityBlueprint.h"
 #include "moho/sim/SimDriver.h"
 #include "moho/unit/core/Unit.h"
+#include "platform/OpenFile.h"
 #include "scfa/core/streams/Stream.h"
 
 namespace scfa::headless
@@ -78,10 +79,10 @@ namespace scfa::headless
   }
 
   bool CReplayMoments::Open(
-    const std::string& path
+    const std::filesystem::path& path
   )
   {
-    mFile = std::fopen(path.c_str(), "wb");
+    mFile = platform::OpenSharedFile(path, "wb"); // the viewer reads it meanwhile
     if (mFile == nullptr) {
       return false;
     }

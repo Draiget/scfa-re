@@ -1,9 +1,11 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "moho/unit/MotionPrepass.h"
+#include "legacy/math/X87Math.h"
 #include "moho/sim/SimSharedField.h"
 #include "moho/sim/SimThreadRole.h"
 #include "moho/lua/ScrLuaUserData.h"
+#include "moho/effects/rendering/EffectSteps.h"
 #include "moho/entity/EntityPrivate.h"
 #include "moho/entity/EntityMemoryManager.h"
 #include "moho/entity/EntityPool.h"
@@ -590,9 +592,9 @@ namespace
 
     // Float addition does not associate; a near-cancelling lane (a factory-held
     // unit's yaw/tilt residual) otherwise lands on a different tiny value.
-    const float negChildX = -childX;
-    const float negChildY = -childY;
-    const float negChildZ = -childZ;
+    const float negChildX = platform::Minus(childX);
+    const float negChildY = platform::Minus(childY);
+    const float negChildZ = platform::Minus(childZ);
     const float outW = (((parentW * childW) + (parentX * childX)) + (parentY * childY)) + (parentZ * childZ);
     const float outX = (((parentY * negChildZ) + (parentW * negChildX)) + (parentX * childW)) + (parentZ * childY);
     const float outY = (((parentZ * negChildX) + (parentW * negChildY)) + (parentY * childW)) + (parentX * childZ);
@@ -604,9 +606,9 @@ namespace
     out.orient_.z = outZ;
 
     const moho::math::Vector3f negChildPos{
-      -childLocalTransform.pos_.x,
-      -childLocalTransform.pos_.y,
-      -childLocalTransform.pos_.z,
+      platform::Minus(childLocalTransform.pos_.x),
+      platform::Minus(childLocalTransform.pos_.y),
+      platform::Minus(childLocalTransform.pos_.z),
     };
 
     moho::math::Vector3f rotatedNegChildPos{};
@@ -1110,6 +1112,7 @@ namespace moho
     if (SimulationRef != nullptr && SimulationRef->mEntityDB != nullptr) {
       (void)SimulationRef->mEntityDB->ReleaseId(static_cast<std::uint32_t>(id_));
     }
+    CEffectSteps::EntityGone(SimulationRef, this); // Added in our engine implementation (sim_EffectStepsTarget)
 
     delete mMotor;
     mMotor = nullptr;
@@ -1780,7 +1783,7 @@ namespace moho
       if (CTextureScroller* const scroller = mScroller; scroller != nullptr) {
         scroller->Tick();
       } else if (taskHints) {
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_TaskTickHint
         ClearTaskHint(kHintScroller);
 #endif
       }
@@ -1795,7 +1798,7 @@ namespace moho
         const VTransform attachedTransform = CalculateAttachedTransform();
         SetPendingTransform(attachedTransform, 1.0f);
       } else if (taskHints) {
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_TaskTickHint
         std::atomic_ref<std::uint8_t>(mShootersHint)
           .fetch_and(static_cast<std::uint8_t>(~kHintAttached), std::memory_order_seq_cst);
         if (mAttachInfo.GetAttachTargetEntity() != nullptr) {
@@ -3035,7 +3038,7 @@ namespace moho
   )
   {
     TDatListItem<Entity, EntityDirtyList>::ListLinkBefore(&sim.mCoordEntities);
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_DirtyEntityOrder
     sim.mDirtyOrder.Append(this, mDirtyPlace);
 #endif
   }
@@ -3043,7 +3046,7 @@ namespace moho
   void Entity::UnlinkDirty() noexcept
   {
     TDatListItem<Entity, EntityDirtyList>::ListUnlink();
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_DirtyEntityOrder
     if (mDirtyPlace != 0u && SimulationRef != nullptr) {
       SimulationRef->mDirtyOrder.Remove(mDirtyPlace);
     }
@@ -3245,7 +3248,7 @@ namespace moho
         boneIdentifier.TypeError("integer");
       }
 
-      const int boneIndex = static_cast<int>(lua_tonumber(rawState, stackIndex));
+      const int boneIndex = fa::TruncateToInt(lua_tonumber(rawState, stackIndex));
       const int minBoneIndex = allowNilAndSpecialIndices ? -2 : 0;
       const int boneCount = entity->GetBoneCount();
       if (boneIndex < minBoneIndex || boneIndex >= boneCount) {

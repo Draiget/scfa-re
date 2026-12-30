@@ -51,6 +51,21 @@ namespace
      "add_dependencies",
      {"engine_check"},
      "a build with other options would go through unseen"},
+    {"cmake/ScfaCodegen.cmake",
+     "scfa_check_settings",
+     "_scfa_check_profile",
+     {},
+     "a profile that no longer fits would be noticed on some ways to build and not on others"},
+    {"cmake/ScfaCodegen.cmake",
+     "_scfa_check_profile",
+     "add_dependencies",
+     {"profile_check"},
+     "a profile that no longer fits would be noticed on some ways to build and not on others"},
+    {"cmake/ScfaApplySettings.cmake",
+     "",
+     "message",
+     {"FATAL_ERROR", "*cannot read*"},
+     "a profile that LLVM cannot read would stop the configure with the bare words of a tool"},
     {"CMakeLists.txt", "", "scfa_check_settings", {}, "a build with other options would go through unseen"},
     {"CMakeLists.txt",
      "",
@@ -65,8 +80,9 @@ namespace
   /** A preset that turns a switch by itself, against its mode: each one with its reason. */
   const std::map<std::string, std::set<std::string>> kOwnSwitches{
     {"clang-x64-release-server", {"SCFA_PROFILE", "SCFA_RELEASED"}}, // the profile is of the game without server mode
-    {"android-x64-release", {"SCFA_RELEASED"}},                      // only emulators run it, so nobody gets it
-    {"release-base", {"SCFA_WARNINGS_AS_ERRORS"}},                   // no package without it, whatever the folder says
+    {"clang-x86-release-server", {"SCFA_PROFILE", "SCFA_RELEASED"}},
+    {"android-x64-release", {"SCFA_RELEASED"}},    // only emulators run it, so nobody gets it
+    {"release-base", {"SCFA_WARNINGS_AS_ERRORS"}}, // no package without it, whatever the folder says
   };
 
   /** CMake only prints its warnings, in the middle of hundreds of lines, unless the preset makes errors of them. */
@@ -265,9 +281,9 @@ namespace
   }
 
   // Others build a release tag of this repository for their players with
-  //   cmake --preset clang-x64-release -DSCFA_EXPECT_VERSION=<tag> -DSCFA_UI_TEXTURES=ON
+  //   cmake --preset clang-x64-release -DSCFA_EXPECT_VERSION=<tag>
   //   cmake --build --preset clang-x64-release --target scfa_main
-  // on a clean Windows with LLVM, Visual Studio's libraries, ninja, pillow and numpy. They learn of a new name only
+  // on a clean Windows with LLVM, Visual Studio's libraries and ninja. They learn of a new name only
   // when their release fails, and of a setting that moved out of the preset never.
   const std::vector<Need> kCallOfOthers{
     {"cmake/ScfaBuildInfo.cmake",
@@ -749,12 +765,11 @@ namespace
     "it is for ARM64 only",
     "it warns about LLVM's library that writes the counts, stripped like the C++ one, and a warning stops the link",
     "lld-link sees it in the objects",
-    "none is recorded, and the 64-bit one does not fit",
     "only Android's programs for the checks have a static C library",
     "only emulators run it",
     "part of -O3",
-    "the 64-bit profile does not know its functions",
     "the compiler does it for ELF programs only",
+    "the interpreter is one large function there",
     "the next row, a Debug build links with /INCREMENTAL, which excludes it",
     "the profile is its own",
     "the row before does it",
@@ -815,10 +830,9 @@ namespace
     const auto finds = [](const std::string& file, const std::string& from, const std::string& to) {
       ExpectFound(FaultsWithoutAnIssue, Planted(Checkout(), file, from, to), file, "no issue is named");
     };
-    const std::string unrecorded =
-      "\"-- none is recorded, and the 64-bit one does not fit (cmake/settings/fast.cmake)\"";
-    finds(released, unrecorded, "\"-- recorded games go out of step\"");
-    finds(released, unrecorded, "\"-- it crashes (docs/reference/SWITCHES.md)\"");
+    const std::string profile = "scfa_released(PROFILE \"optimized for what recorded games ran\"\n";
+    finds(released, profile, profile + "  WINDOWS+X86 \"-- recorded games go out of step\"\n");
+    finds(released, profile, profile + "  WINDOWS+X86 \"-- it crashes (docs/reference/SWITCHES.md)\"\n");
     finds(
       released,
       "THINLTO \"optimized across files\"\n",
@@ -826,7 +840,10 @@ namespace
     );
     finds(fast, "  WINDOWS -flto=thin\n", "  WINDOWS+X86 \"-- other results\"\n  WINDOWS -flto=thin\n");
     const Texts named = Planted(
-      Checkout(), released, unrecorded, "\"-- its games go out of step (https://github.com/Draiget/scfa-re/issues/1)\""
+      Checkout(),
+      released,
+      profile,
+      profile + "  WINDOWS+X86 \"-- its games go out of step (https://github.com/Draiget/scfa-re/issues/1)\"\n"
     );
     EXPECT_TRUE(FaultsWithoutAnIssue(named).empty());
   }
@@ -1040,6 +1057,92 @@ namespace
     ExpectFound(ProfilesNobodyCanCompare, texts, profile, beside);
     texts.erase(beside);
     ExpectFound(ProfilesNobodyCanCompare, texts, profile, beside);
+  }
+
+  constexpr const char* kTools = "cmake/settings/tools.cmake";
+
+  /** Each profile that a release takes and that another major version of LLVM recorded than the one that builds it. */
+  Breaches ProfilesOfAnotherCompiler(
+    const Texts& texts
+  )
+  {
+    static const std::regex row(R"(\nscfa_tool\(([A-Z]+) llvm RELEASE ([0-9]+)\.)");
+    static const std::regex system(R"(-(windows|linux|macos)[-.])");
+    static const std::regex other(R"(clang-[0-9]+\.matches$)");
+    static const std::regex recorded(R"(LLVM version ([0-9]+)\.)");
+    std::map<std::string, std::string, std::less<>> compilers;
+    const std::string& tools = texts.at(kTools);
+    for (std::sregex_iterator it(tools.begin(), tools.end(), row), end; it != end; ++it) {
+      compilers.emplace((*it)[1], (*it)[2]);
+    }
+    Breaches breaches;
+    for (const auto& [file, text] : texts) {
+      // one for another compiler has that one in its name (scfa_processor_profile_name)
+      if (!file.starts_with("cmake/pgo/") || !file.ends_with(".matches") || std::regex_search(file, other)) {
+        continue;
+      }
+      std::smatch named;
+      std::smatch by;
+      std::string wanted;
+      if (std::regex_search(file, named, system)) {
+        std::string upper = named[1];
+        std::ranges::transform(upper, upper.begin(), [](const unsigned char letter) {
+          return static_cast<char>(std::toupper(letter));
+        });
+        if (const auto compiler = compilers.find(upper); compiler != compilers.end()) {
+          wanted = compiler->second;
+        }
+      }
+      if (wanted.empty() || !std::regex_search(text, by, recorded) || by[1] != wanted) {
+        breaches.push_back(
+          {file,
+           1,
+           wanted.empty() ? "for a system whose compiler " + std::string(kTools) + " does not name"
+                          : "not recorded by LLVM " + wanted + ", which builds this system's game",
+           "another major version splits and inlines functions otherwise, so part of the counts fits nothing and the "
+           "game "
+           "gets slower without a word",
+           "Record it again with the new compiler, `scfa profile` and `profile --store --released`, in the pull "
+           "request that "
+           "raises it"}
+        );
+      }
+    }
+    return breaches;
+  }
+
+  TEST(
+    OptimizeRules,
+    EachStoredProfileIsOfTheCompilerThatBuildsTheGame
+  )
+  {
+    Texts texts;
+    Read(texts, "cmake/pgo");
+    Read(texts, "cmake/settings");
+    const Breaches breaches = ProfilesOfAnotherCompiler(texts);
+    EXPECT_TRUE(breaches.empty()) << Tell(breaches);
+    // a raised compiler, for each system by itself
+    for (const auto& [system, profile] : std::map<std::string, std::string>{
+           {"WINDOWS", "cmake/pgo/headless-windows-x64.matches"},
+           {"LINUX", "cmake/pgo/headless-linux-x64.matches"},
+           {"MACOS", "cmake/pgo/headless-macos-arm64.matches"}
+         }) {
+      Texts planted = texts;
+      std::string& tools = planted[kTools];
+      const std::string start = "scfa_tool(" + system + " llvm RELEASE ";
+      ASSERT_NE(tools.find(start), std::string::npos) << system;
+      tools.insert(tools.find(start) + start.size(), "9");
+      ExpectFound(ProfilesOfAnotherCompiler, planted, profile, "not recorded by LLVM 9");
+      EXPECT_EQ(ProfilesOfAnotherCompiler(planted).size(), system == "WINDOWS" ? 2u : 1u) << system;
+    }
+    Texts planted = texts;
+    planted["cmake/pgo/headless-linux-x64.matches"] = "1 src/a.cpp\n";
+    ExpectFound(ProfilesOfAnotherCompiler, planted, "cmake/pgo/headless-linux-x64.matches", "not recorded by LLVM");
+    planted = texts;
+    planted["cmake/pgo/headless-macos-apple-m4-appleclang-21.matches"] = "# LLVM version 21.0.0.\n";
+    EXPECT_TRUE(ProfilesOfAnotherCompiler(planted).empty()) << "one that is only for another compiler";
+    planted["cmake/pgo/headless-beos-x64.matches"] = "# LLVM version 23.1.7.\n";
+    ExpectFound(ProfilesOfAnotherCompiler, planted, "cmake/pgo/headless-beos-x64.matches", "does not name");
   }
 
   constexpr const char* kKnownFaults = "cmake/settings/memory-ignored.txt";

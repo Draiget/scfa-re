@@ -59,16 +59,14 @@ namespace moho
     // a hole takes its next entry elsewhere, so the restored sim has to collect when the game did.
     std::uint64_t luaBlocks = 0;
     std::uint64_t luaThreshold = 0;
-    // The free list of SimBlockLane in its order: each block's address in the saved game, and what
-    // it held (kBlockBytes each). A unit's cached formation pointer can name such a block, and
-    // `Unit::GetFormationVector` reads through it. Empty on x86, which has no such list.
-    std::vector<std::uint64_t> laneBlocks;
-    std::vector<std::uint8_t> laneBytes;
-    // The blocks live storage holds there: the block's address, and what the
-    // block held. They go back to the list when the storage goes.
-    std::vector<std::uint64_t> heldBlocks;
+    // The list of SimBlockLane in its order: the next formation, projectile or 11-bone pose takes its last number.
+    // Empty on x86, which has no such list.
+    std::vector<std::uint64_t> laneNumbers;
+    // The archive itself has more for that list (`gSimArchiveHasLaneState`): false for a save of version 8 or 9.
+    bool hasLaneState = true;
+    // Only in those: the numbers live storage holds there, and the storage's size.
+    std::vector<std::uint64_t> heldNumbers;
     std::vector<std::uint64_t> heldSizes;
-    std::vector<std::uint8_t> heldBytes;
   };
 
   /**
@@ -112,8 +110,8 @@ namespace moho
   void SIM_BeginKeyframeRestore(SSimKeyframeHeader header);
 
   /**
-   * While restoring: a formation, projectile or pose array now at `block` had the address `saved`
-   * in the saved game. These share SimBlockLane's blocks, so a stale formation pointer can name any.
+   * While restoring: a formation now at `block` had the number `saved` in the saved game (SimBlockLane). On x86 a
+   * formation, projectile or pose array, which had that address: a stale formation pointer can name any of them.
    */
   void SIM_NoteKeyframeBlock(std::uint64_t saved, void* block);
 
@@ -121,7 +119,7 @@ namespace moho
   void SIM_NoteKeyframeFormationPointer(void** slot, std::uint64_t saved);
 
   /**
-   * After the archive: gives the cached formation pointers their new values. Two that were equal
+   * After the archive: gives the cached formation pointers their new values. On x86 two that were equal
    * stay equal, and one that names a block nothing holds now gets a block of its own.
    */
   void SIM_ResolveKeyframeFormationPointers();

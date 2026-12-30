@@ -11,7 +11,7 @@ namespace scfa::release::data
     constexpr std::uint32_t kRcData = 10;       ///< RT_RCDATA
     constexpr std::uint32_t kFlag = 0x80000000; ///< a name in place of a number, a directory in place of data
     constexpr std::uint16_t kPe32 = 0x10B;      ///< the header of a program for x86
-    constexpr std::string_view kTextures = "textures/ui/";
+    constexpr std::string_view kFaces = "fonts/";
 
     /** A program for Windows, as far as its resources need it. */
     class Program
@@ -182,9 +182,9 @@ namespace scfa::release::data
         wrong.push_back(std::format("holds another {} than the commit", name));
       }
     }
-    const auto textures = carried.lower_bound(std::string(kTextures));
-    if (textures == carried.end() || !textures->first.starts_with(kTextures)) {
-      wrong.push_back(std::format("has no interface textures ({})", kTextures));
+    const auto faces = carried.lower_bound(std::string(kFaces));
+    if (faces == carried.end() || !faces->first.starts_with(kFaces)) {
+      wrong.push_back(std::format("has not the interface's typeface ({})", kFaces));
     }
     return wrong;
   }

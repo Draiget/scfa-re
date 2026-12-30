@@ -124,6 +124,22 @@ if(NOT CMAKE_HOST_WIN32) # CMake starts no script by its name there
     faf-draft sha=HEAD tag=2019.11.016 out=asked.md)
 endif()
 
+# A release made beside master, with its changelog alone on top of a commit of master, is behind the commits after that
+# one. The commit it was made from is not after it, and neither is the release itself.
+git(branch master-goes-on)
+commit(tools/release/faf/2019.11.017.md "docs(changelog): 2019.11.017")
+git(tag 2019.11.017)
+git(switch -q master-goes-on)
+expect("the commit under a release" 0 "2 notes for FAF since 2019\\.11\\.013|1 notes for FAF since 2019\\.11\\.014"
+  faf-draft sha=HEAD tag=2019.11.018 out=under.md)
+commit(five "feat(ui): five\n\nPlayer-Note: The fifth.")
+file(MAKE_DIRECTORY "${WORK}/tools/release/faf")
+commit(tools/release/faf/2019.11.017.md "docs(changelog): 2019.11.017 on master")
+expect("after a release beside master" 0 "1 notes for FAF since 2019\\.11\\.017"
+  faf-draft sha=HEAD tag=2019.11.018 out=after.md)
+expect("the release beside master itself" 0 "notes for FAF since 2019\\.11\\.017"
+  faf-draft sha=2019.11.017 tag=2019.11.018 out=itself.md)
+
 expect("the files for FAF" 0 "faf-notes\\.json: 1 summary and 1 listed notes for FAF"
   faf-notes tag=2019.11.016 in=draft.md out=zips/faf-notes.json markdown=zips/faf-notes.md)
 expect_in(zips/faf-notes.json "\"release_url\": \"https://github.com/Draiget/scfa-re/releases/tag/2019.11.016\"")

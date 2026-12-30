@@ -21,6 +21,7 @@
 #include "moho/render/UnitReadAhead.h"
 #include "scfa/gal/LongFrameLog.h"
 #include "scfa/gal/RenderProfiler.h"
+#include "platform/NumberText.h"
 
 namespace moho
 {
@@ -549,7 +550,7 @@ namespace moho
       }
       UserEntity* first = nullptr;
       if (mode == "id") {
-        first = args.size() >= 3U ? session->LookupEntityId(std::atoi(args[2].c_str())) : nullptr;
+        first = args.size() >= 3U ? session->LookupEntityId(platform::ReadInt(args[2].c_str())) : nullptr;
       } else {
         for (UserEntity* const entity : session->mSelection) {
           first = entity;
@@ -2001,7 +2002,8 @@ namespace moho
     static int sExitAtTick = -2;
     if (sExitAtTick == -2) {
       fa::vector<fa::string> args;
-      sExitAtTick = CFG_GetArgOption("/exitattick", 1u, &args) && !args.empty() ? std::atoi(args[0].c_str()) : -1;
+      sExitAtTick =
+        CFG_GetArgOption("/exitattick", 1u, &args) && !args.empty() ? platform::ReadInt(args[0].c_str()) : -1;
     }
     if (sExitAtTick >= 0 && static_cast<int>(mGameTick) >= sExitAtTick) {
       sExitAtTick = -1;

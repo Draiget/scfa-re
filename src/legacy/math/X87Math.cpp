@@ -14,6 +14,9 @@
 #include <xmmintrin.h>
 #endif
 
+// GUARDED(sim-parity): all of this file:
+// https://github.com/Draiget/scfa-re/blob/master/docs/platforms/math/rounding.md#x87-in-software
+
 // The 64-bit targets' msvc8_x87_* routines: legacy/math/X87Routines.h.
 
 #if SCFA_ARCH_64BIT
@@ -1229,14 +1232,6 @@ namespace fa
   ) noexcept
   {
     return static_cast<float>(libm::log(static_cast<double>(x)));
-  }
-
-  float powf(
-    const float x,
-    const float y
-  ) noexcept
-  {
-    return static_cast<float>(std::pow(static_cast<double>(x), static_cast<double>(y)));
   }
 
 #if !SCFA_SOFT_X87 // X87MathSoft.h has the software ones, visible to their callers

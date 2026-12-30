@@ -214,8 +214,8 @@ namespace
       if (!(maxAngleHalfRange > constrained)) {
         constrained = maxAngleHalfRange;
       }
-      if (-maxAngleHalfRange > constrained) {
-        constrained = -maxAngleHalfRange;
+      if (platform::Minus(maxAngleHalfRange) > constrained) {
+        constrained = platform::Minus(maxAngleHalfRange);
       }
       step = (constrained + minAngleCenter) - currentAngle;
     } else {
@@ -435,7 +435,7 @@ namespace
       std::sqrt((dz * dz) + ((targetPosition.x - muzzlePosition.x) * (targetPosition.x - muzzlePosition.x)));
     const float pitchScalar = platform::Minus((horizontalDistance * horizontalDistance) * physConstants.mGravity.y) /
       ((muzzleVelocity * muzzleVelocity) * 2.0f);
-    const float negDistance = -0.0f - horizontalDistance;
+    const float negDistance = platform::Minus(horizontalDistance);
     const float discriminant =
       (negDistance * negDistance) - ((((targetPosition.y - muzzlePosition.y) + pitchScalar) * pitchScalar) * 4.0f);
     if (discriminant < 0.0f) {
@@ -1204,8 +1204,12 @@ moho::math::Vector3f* moho::CAimManipulator::Aim(
             sim->mPhysConstants->mGravity.z * kAimGravityStepScale,
           };
           const float velocityStep = projectileSpeed * kAimVelocityStepScale;
-          debugCanvas->AddParabolaClosedForm(predictedImpact, muzzlePosition, -highArc, velocityStep, gravityStep.y);
-          debugCanvas->AddParabolaClosedForm(predictedImpact, muzzlePosition, -lowArc, velocityStep, gravityStep.y);
+          debugCanvas->AddParabolaClosedForm(
+            predictedImpact, muzzlePosition, platform::Minus(highArc), velocityStep, gravityStep.y
+          );
+          debugCanvas->AddParabolaClosedForm(
+            predictedImpact, muzzlePosition, platform::Minus(lowArc), velocityStep, gravityStep.y
+          );
 
           const moho::math::Vector3f steppedVelocity{
             aimDirection.x * velocityStep,
@@ -1628,7 +1632,7 @@ int moho::cfunc_CAimManipulatorSetResetPoseTimeL(
   // `fmul` by the 10.0f constant under 24-bit precision control (a float
   // product), then `_ftol2` truncation. A double product truncates 0.3 * 10 to
   // 2 where the engine gets 3.
-  manipulator->SetResetPoseTime(static_cast<std::int32_t>(static_cast<float>(lua_tonumber(rawState, 2)) * 10.0f));
+  manipulator->SetResetPoseTime(fa::TruncateToInt(static_cast<float>(lua_tonumber(rawState, 2)) * 10.0f));
   return 0;
 }
 

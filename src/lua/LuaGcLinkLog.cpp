@@ -4,7 +4,7 @@
 
 #include "lua/LuaArena.h"
 
-#if INTPTR_MAX != INT32_MAX
+#if INTPTR_MAX != INT32_MAX // lua_GcUpdate
 constinit std::atomic<const global_State*> lua::gc_log::gHeap{nullptr};
 constinit std::atomic<const lua::gc_log::Log*> lua::gc_log::gLog{nullptr};
 constinit std::atomic<bool> lua::gc_log::gLinkedElsewhere{false};

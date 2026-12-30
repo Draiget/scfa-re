@@ -10,7 +10,7 @@ int luaB_collectgarbage(
 )
 {
   const lua_Number threshold = luaL_optnumber(state, 1, 0.0f);
-  lua_setgcthreshold(state, static_cast<int>(threshold));
+  lua_setgcthreshold(state, fa::TruncateToInt(threshold));
   return 0;
 }
 
@@ -951,8 +951,7 @@ void RebindToState(
   }
 
   if (object.m_state) {
-    *object.m_prev = object.m_next;
-    object.m_next->m_prev = object.m_prev;
+    lua::object_links::Unlink(object);
     object.m_object.tt = LUA_TNIL;
   }
 
@@ -1422,6 +1421,45 @@ namespace moho
   );
 
   /**
+   * Added in our engine implementation: `lua_InlineNext`: a generic `for` over a table takes `next`'s step itself
+   * (LuaInlineNextCall).
+   */
+  bool lua_InlineNext = true;
+
+  TConVar<bool> gTConVar_lua_InlineNext(
+    "lua_InlineNext",
+    "A generic for over a table reads the next key and value itself instead of calling the function next (the same "
+    "order and results).",
+    &lua_InlineNext
+  );
+
+  /**
+   * Added in our engine implementation: `lua_FastBuiltins`: type, next, math.floor and math.abs run in place, without a
+   * call frame (LuaInlineBuiltinCall).
+   */
+  bool lua_FastBuiltins = true;
+
+  TConVar<bool> gTConVar_lua_FastBuiltins(
+    "lua_FastBuiltins",
+    "With lua_LeanInterpreter, run calls of the built-ins type, next, math.floor and math.abs inside the interpreter "
+    "(the same results).",
+    &lua_FastBuiltins
+  );
+
+  /**
+   * Added in our engine implementation: `lua_TailDispatch`, with `lua_LeanInterpreter`: a function for each instruction
+   * instead of one loop (LuaExecuteTail.inl). 32-bit x86 has only the loop.
+   */
+  bool lua_TailDispatch = SCFA_ARCH_X86 == 0;
+
+  TConVar<bool> gTConVar_lua_TailDispatch(
+    "lua_TailDispatch",
+    "With lua_LeanInterpreter, run each instruction in a function of its own that jumps to the next one's, so that the "
+    "interpreter's state stays in processor registers (the same results).",
+    &lua_TailDispatch
+  );
+
+  /**
    * Test mode for `lua_LeanInterpreter`: the lean interpreter also notes each instruction's index in
    * its frame, and every call, hook and debug read of a running Lua frame's `savedpc` checks it
    * against the note, logging `LEANPC mismatch` when they differ (set it before the first Lua call).
@@ -1577,6 +1615,7 @@ namespace moho
   unsigned int gLuaGcUpdateListSegments = 1280u;
   std::atomic<std::size_t> gLuaGcUpdateBytes{0};
   std::atomic<int> gLuaGcUpdateHoldUs{0};
+  std::atomic<int> gLuaGcUpdateHoldGiveBackUs{0};
   std::atomic<int> gLuaGcUpdateTidyFails{0};
 
   TConVar<bool> gTConVar_lua_GcUpdate(
@@ -1584,6 +1623,17 @@ namespace moho
     "64-bit, with sim workers: a sim Lua collection updates the last collection's marks instead of marking the heap "
     "again (same objects kept, same frees and order).",
     &lua_GcUpdate
+  );
+
+  /// Added in our engine implementation: `lua_GcSetFinalizers`, see LuaGcSwitches.h. Live (next collection).
+  bool lua_GcSetFinalizers = true;
+  std::atomic<std::size_t> gLuaGcSetsFinalized{0};
+
+  TConVar<bool> gTConVar_lua_GcSetFinalizers(
+    "lua_GcSetFinalizers",
+    "With lua_GcUpdate: a sim Lua collection's threads give the memory of the dead unit category sets back together "
+    "(same blocks, same order where it counts).",
+    &lua_GcSetFinalizers
   );
 
   /**

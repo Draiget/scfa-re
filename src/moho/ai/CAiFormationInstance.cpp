@@ -1732,7 +1732,7 @@ namespace moho
     mPlanUpdate = planUpdate ? 1u : 0u;
 
     archive->ReadInt(&mMaxSize);
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_FormationIndex
     InvalidateMemberIndex();
     InvalidateLinkIndex();
 #endif
@@ -1890,8 +1890,17 @@ namespace moho
     mScale = 0.0f;
   }
 
-#if SCFA_ARCH_64BIT
-  static_assert(sizeof(CAiFormationInstance) <= SimBlockLane::kBlockBytes);
+#if SCFA_ARCH_64BIT // order/threads-and-memory#memory-that-comes-back
+  namespace
+  {
+    /// Memory of freed formations, for the next ones only: a unit can still point to one (`SInfoCache`) and then reads
+    /// its number, which is 0 once it is freed.
+    struct SFormationMemory
+    {
+      std::mutex mLock;
+      std::vector<void*> mFree;
+    } sFormationMemory;
+  } // namespace
 #endif
 
   void* CAiFormationInstance::operator new(
@@ -1909,31 +1918,45 @@ namespace moho
     const std::nothrow_t&
   ) noexcept
   {
-#if SCFA_ARCH_64BIT
-    if (size == sizeof(CAiFormationInstance)) {
-      return SimBlockLane::Allocate();
+#if SCFA_ARCH_64BIT // order/threads-and-memory#memory-that-comes-back
+    void* block = nullptr;
+    {
+      const std::scoped_lock lock(sFormationMemory.mLock);
+      if (!sFormationMemory.mFree.empty()) {
+        block = sFormationMemory.mFree.back();
+        sFormationMemory.mFree.pop_back();
+      }
     }
-#endif
+    if (block == nullptr) {
+      block = SimBlockLane::AllocateObject(size);
+    }
+    if (block != nullptr) {
+      SimBlockLane::SetNumber(block, SimBlockLane::Take());
+    }
+    return block;
+#else
     return ::operator new(size, std::nothrow);
+#endif
   }
 
   void CAiFormationInstance::operator delete(
     void* const block,
-    const std::size_t size
+    const std::size_t
   ) noexcept
   {
     if (block == nullptr) {
       return;
     }
-#if SCFA_ARCH_64BIT
-    if (size == sizeof(CAiFormationInstance)) {
-      SimBlockLane::Free(block);
-      return;
-    }
+#if SCFA_ARCH_64BIT // order/threads-and-memory#memory-that-comes-back
+    SimBlockLane::Return(SimBlockLane::NumberOf(block));
+    SimBlockLane::SetNumber(block, SimBlockLane::kNone);
+    const std::scoped_lock lock(sFormationMemory.mLock);
+    try {
+      sFormationMemory.mFree.push_back(block);
+    } catch (...) {} // kept for good
 #else
-    (void)size;
-#endif
     ::operator delete(block);
+#endif
   }
 
   void CAiFormationInstance::operator delete(
@@ -2008,6 +2031,10 @@ namespace moho
       std::uint64_t saved = 0;
       archive->ReadUInt64(&saved);
       SIM_NoteKeyframeBlock(saved, this);
+#if SCFA_ARCH_64BIT // order/threads-and-memory#memory-that-comes-back
+      SimBlockLane::SetNumber(this, saved);
+      SimBlockLane::NoteUsed(saved);
+#endif
     }
   }
 
@@ -2035,7 +2062,11 @@ namespace moho
     // Added in our engine implementation (replay keyframes): see
     // SIM_NoteKeyframeBlock.
     if (gSimExactArchive.load(std::memory_order_relaxed)) {
+#if SCFA_ARCH_64BIT // order/threads-and-memory#memory-that-comes-back
+      archive->WriteUInt64(SimBlockLane::NumberOf(this));
+#else
       archive->WriteUInt64(reinterpret_cast<std::uintptr_t>(this));
+#endif
     }
   }
 
@@ -2150,7 +2181,7 @@ namespace moho
     for (std::int32_t layer = 0; layer < kFormationLayerCount; ++layer) {
       mOffsetInfo[layer].ResetStorageToInline();
     }
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_FormationIndex
     InvalidateMemberIndex();
 #endif
   }
@@ -2191,7 +2222,7 @@ namespace moho
     const EntId id
   )
   {
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_FormationIndex
     return formation.FindUnitInfo(info, id);
 #else
     (void)formation;
@@ -2829,7 +2860,7 @@ namespace moho
     }
 
     mOffsetInfo[layerIndex].push_back(group);
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_FormationIndex
     InvalidateMemberIndex();
 #endif
   }
@@ -2912,7 +2943,7 @@ namespace moho
 
     for (std::int32_t layer = 0; layer < kFormationLayerCount; ++layer) {
       mOffsetInfo[layer].ResetStorageToInline();
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_FormationIndex
       InvalidateMemberIndex();
 #endif
       if (sizePerLayer) {
@@ -3114,7 +3145,7 @@ namespace moho
     }
 
     mUnits.push_back(WeakPtr<IUnit>(unit));
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_FormationIndex
     if (mLinkIndexState == 1u) {
       bool inserted = false;
       std::uint32_t& position = mLinkIndex.Insert(unit, inserted);
@@ -3143,7 +3174,7 @@ namespace moho
       }
 
       (void)info.mUnitOffsets.erase(it);
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_FormationIndex
       ForgetMember(unit->GetEntityId(), GetLayer(unit));
 #endif
       if (info.mLeader.GetObjectPtr() == unit) {
@@ -3155,7 +3186,7 @@ namespace moho
     for (auto it = mUnits.begin(); it != mUnits.end(); ++it) {
       if (it->GetObjectPtr() == unit) {
         (void)mUnits.erase(it);
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_FormationIndex
         InvalidateLinkIndex();
 #endif
         return;
@@ -3245,7 +3276,7 @@ namespace moho
       IUnit* const unit = it->GetObjectPtr();
       if (unit == nullptr || unit->IsDead() || unit->DestroyQueued()) {
         it = mUnits.erase(it);
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_FormationIndex
         InvalidateLinkIndex();
 #endif
         continue;
@@ -3644,11 +3675,11 @@ namespace moho
         // Mean formation cell and the largest leader-to-unit distance.
         float maxLeaderDistance = 0.001f;
         SCoordsVec2 cellSum{0.0f, 0.0f};
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_FormationAhead
         CFormationWalkAhead aheadCells(group.mUnitOffsets);
 #endif
         for (auto& [entityId, unitInfo] : group.mUnitOffsets) {
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_FormationAhead
           aheadCells.Step();
 #endif
           Unit* const unit = AsUnit(unitInfo.mUnit);
@@ -3689,11 +3720,11 @@ namespace moho
 #endif
 
         // Per-unit targets and distances.
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_FormationAhead
         CFormationWalkAhead aheadTargets(group.mUnitOffsets);
 #endif
         for (auto& [entityId, unitInfo] : group.mUnitOffsets) {
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_FormationAhead
           aheadTargets.Step();
 #endif
           Unit* const unit = AsUnit(unitInfo.mUnit);
@@ -3709,7 +3740,7 @@ namespace moho
             target = formationPos;
           } else {
             const float distToLeader = FlatDistance(unit->GetPosition(), leader->GetPosition());
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_FormationIndex
             const bool leaderOffSlot = hoistGroupTerms
               ? groupLeaderOffSlot
               : std::sqrt(
@@ -3729,7 +3760,7 @@ namespace moho
 
               float heading = 0.0f;
               if (unitInfo.mHeadingAngle != scfa::pInf) {
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_FormationIndex
                 if (!hoistGroupTerms || !groupHeadingErrorKnown) {
                   groupHeadingError =
                     WrapAngle(HeadingDifference(leader->GetTransform().orient_, mForwardVector.x, mForwardVector.z));
@@ -3814,11 +3845,11 @@ namespace moho
         }
 
         bool inFormation = true;
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_FormationAhead
         CFormationWalkAhead aheadArrival(group.mUnitOffsets);
 #endif
         for (auto& [entityId, unitInfo] : group.mUnitOffsets) {
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_FormationAhead
           aheadArrival.Step();
 #endif
           Unit* const unit = AsUnit(unitInfo.mUnit);

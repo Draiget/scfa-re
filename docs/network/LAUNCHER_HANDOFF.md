@@ -65,7 +65,7 @@ A build with this check says so in its version resource: `ScfaOutsideLaunch` is 
 ## Inside the game
 
 - `src/online/LauncherHandoff.h`: the game's side of the channel above.
-- `src/moho/app/OnlineLauncher.cpp` (`StartHandoff`, `RunHandoff`): the in-game launcher's service with the handed token in place of its own sign-in; it signs in to FAF's lobby and runs the intent once, as its own Join, Create game and Search buttons do.
+- `src/moho/app/OnlineLauncher.cpp` (`StartHandoff`, `RunHandoff`): the in-game launcher's service with the handed token in place of its own sign-in; it signs in to FAF's lobby and runs the intent once, as its own Join, Host game and Search buttons do.
 - The match then runs exactly as one the in-game launcher starts: FAF's game messages (`GameState`, `JoinGame`, `ConnectToPeer`, `IceMsg`, ...) pass between FAF's lobby connection and the game's launcher link in memory (`moho::LAUNCHLINK_AttachInProcess`, `src/online/GameLink.h`). Their names are FAF's lobby server's, and FAF's lobby script still calls `GpgNetSend`, but nothing of it leaves the process.
 
 ## Testing

@@ -1925,6 +1925,7 @@ int moho::cfunc_CAiAttackerImplIsWithinAttackRangeL(
     if (lua_type(rawState, 2) != LUA_TNUMBER) {
       LuaPlus::LuaStackObject::TypeError(&weaponIndexObject, "integer");
     }
+    // Not fa::TruncateToInt: the original's 0x80000000 for NaN is no weapon and ends the game; here it is weapon 0.
     const int weaponIndex = static_cast<int>(lua_tonumber(rawState, 2));
     UnitWeapon* const weapon = attacker->GetWeapon(weaponIndex);
     if (!weapon) {

@@ -23,6 +23,8 @@ namespace moho
    * `sim_Workers > 0`.
    */
   extern bool sim_ParallelPose;
+  /// Added in our engine implementation: builder arms with a target, too (PoseJobs.cpp).
+  extern bool sim_ParallelPoseBuilderArm;
 
   /// One aim manipulator of a queued unit: its weapon target's type test, copied at queue time.
   struct SPoseJobAim
@@ -54,6 +56,7 @@ namespace moho
     double mMaxStorageMass = 0.0;   // economy.MaxStorageOf(ECON_MASS)
     float mStoredEnergy = 0.0f;     // economy.mStored.ENERGY
     float mStoredMass = 0.0f;       // economy.mStored.MASS
+    moho::math::Vector3f mBuilderAim{}; // AiBuilder->BuilderGetAimTarget(), which every builder arm of the unit reads
     std::uint32_t mAimCount = 0;
     SPoseJobAim mAims[kPoseJobMaxAims]{};
   };

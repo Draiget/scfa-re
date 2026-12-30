@@ -49,6 +49,7 @@ namespace
   using moho::AdvanceGridTraversalEdge;
   using moho::GetGridTraversalCell;
   using moho::GridTraversalLine;
+  using moho::GridTraversalReaches;
   using moho::InitGridTraversalLine;
   using moho::IsGridTraversalBeyondEnd;
 
@@ -251,6 +252,19 @@ namespace
   }
 
   /**
+   * Added in our engine implementation: whether the step to come is along an axis whose end is out of reach. The choice
+   * of axis then never changes again, and neither edge ever passes its end.
+   */
+  [[nodiscard]] bool GridTraversalNeverEnds(
+    const GridTraversalLine& line
+  ) noexcept
+  {
+    GridTraversalLine next = line;
+    AdvanceGridTraversalEdge(next);
+    return !GridTraversalReaches(next.xEdge != line.xEdge ? line.x1 : line.z1);
+  }
+
+  /**
    * Walks the occupancy grid along a 2-D line between (lineEnd.x, lineStart.z) and (lineStart.x, lineEnd.z), gathering
    * each unmarked `CollisionShapeBase*` it visits into `outSpans`.
    */
@@ -282,6 +296,8 @@ namespace
       tGatherVisits.Begin();
     }
 
+    // An entity a script sent to infinity: the walk goes only as far as it can end.
+    const bool bothEndsInReach = GridTraversalReaches(line.x1) && GridTraversalReaches(line.z1);
     while (!IsGridTraversalBeyondEnd(line)) {
       std::int32_t cellX = 0;
       std::int32_t cellZ = 0;
@@ -310,6 +326,9 @@ namespace
         }
       }
 
+      if (!bothEndsInReach && GridTraversalNeverEnds(line)) {
+        break;
+      }
       AdvanceGridTraversalEdge(line);
     }
 
@@ -451,7 +470,7 @@ namespace moho
     std::memset(mPropBuckets, 0, bucketBytes);
     std::memset(mEntityBuckets, 0, bucketBytes);
 
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_GatherOccupiedCells
     for (std::vector<std::uint64_t>& bits : mOccupiedBits) {
       bits.assign((bucketCount + 63u) / 64u, 0u);
     }
@@ -459,7 +478,7 @@ namespace moho
 #endif
   }
 
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_GatherOccupiedCells
   int EntityOccupationManager::OccupiedFamily(
     const EntityCollisionCellNode* const* const bucketHeads
   ) const noexcept
@@ -754,7 +773,7 @@ namespace moho
         }
       }
     }
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT        // sim_GatherOccupiedCells
     RebuildOccupiedBits(); // every bucket was cleared and relinked above
     RebuildUnitArmyBits();
 #endif
@@ -823,19 +842,52 @@ namespace moho
     }
   }
 
+  namespace
+  {
+    struct CellSpan
+    {
+      int width;
+      int height;
+    };
+
+    /**
+     * Added in our engine implementation: the cells a shape is linked into. Cells past the grid wrap round to the same
+     * buckets, so a shape of more cells than the grid goes into each bucket once: a gather takes it once anyway.
+     */
+    [[nodiscard]] CellSpan LinkedCells(
+      const CollisionDBRect& rect,
+      const EntityOccupationManager& grid
+    ) noexcept
+    {
+      const CellSpan cells{static_cast<int>(rect.mWidth), static_cast<int>(rect.mHeight)};
+      const std::int64_t buckets = static_cast<std::int64_t>(grid.mLastIndex) + 1;
+      if (static_cast<std::int64_t>(cells.width) * cells.height <= buckets) {
+        return cells;
+      }
+
+      const std::int64_t period = std::bit_ceil(static_cast<std::uint64_t>(buckets));
+      const std::int64_t rowCells = std::max(grid.mWidth, 1);
+      if (cells.width >= rowCells) { // the rows join into one run of cells
+        const std::int64_t run = ((cells.height - 1) * rowCells) + cells.width;
+        return {.width = static_cast<int>(std::min(run, period)), .height = 1};
+      }
+      const std::int64_t rows = period >> std::countr_zero(static_cast<std::uint64_t>(rowCells));
+      return {.width = cells.width, .height = static_cast<int>(std::min<std::int64_t>(cells.height, rows))};
+    }
+  } // namespace
+
   /**
    * Adds current shape membership into collision buckets for all covered cells.
    */
   void CollisionShapeBase::Add()
   {
     EntityOccupationManager& grid = *mSpatialGrid;
-    const std::int32_t requiredNodes =
-      static_cast<std::int32_t>(static_cast<std::uint32_t>(mWidth) * static_cast<std::uint32_t>(mHeight));
-    grid.EnsureSize(requiredNodes);
+    const CellSpan cells = LinkedCells(*this, grid);
+    grid.EnsureSize(cells.width * cells.height);
 
     int rowBase = static_cast<int>(mStartX) + (static_cast<int>(mStartZ) << grid.mGridWidthShift);
-    for (int row = 0; row < static_cast<int>(mHeight); ++row) {
-      for (int col = 0; col < static_cast<int>(mWidth); ++col) {
+    for (int row = 0; row < cells.height; ++row) {
+      for (int col = 0; col < cells.width; ++col) {
         grid.AddColShapeAt(this, (rowBase + col) & static_cast<int>(grid.mLastIndex));
       }
       rowBase += grid.mWidth;
@@ -848,9 +900,10 @@ namespace moho
   void CollisionShapeBase::Remove()
   {
     EntityOccupationManager& grid = *mSpatialGrid;
+    const CellSpan cells = LinkedCells(*this, grid);
     int rowBase = static_cast<int>(mStartX) + (static_cast<int>(mStartZ) << grid.mGridWidthShift);
-    for (int row = 0; row < static_cast<int>(mHeight); ++row) {
-      for (int col = 0; col < static_cast<int>(mWidth); ++col) {
+    for (int row = 0; row < cells.height; ++row) {
+      for (int col = 0; col < cells.width; ++col) {
         grid.RemoveColShapeAt((rowBase + col) & static_cast<int>(grid.mLastIndex), this);
       }
       rowBase += grid.mWidth;
@@ -889,9 +942,10 @@ namespace moho
       mSpatialGrid != nullptr && !mSpatialGrid->mPropBlockStamps.empty() && (mBucketFlags & 0x100u) == 0u &&
       (mBucketFlags & 0x200u) != 0u
     ) {
+      const CellSpan cells = LinkedCells(*this, *mSpatialGrid);
       int rowBase = static_cast<int>(mStartX) + (static_cast<int>(mStartZ) << mSpatialGrid->mGridWidthShift);
-      for (int row = 0; row < static_cast<int>(mHeight); ++row) {
-        for (int col = 0; col < static_cast<int>(mWidth); ++col) {
+      for (int row = 0; row < cells.height; ++row) {
+        for (int col = 0; col < cells.width; ++col) {
           mSpatialGrid->StampPropCell((rowBase + col) & static_cast<int>(mSpatialGrid->mLastIndex));
         }
         rowBase += mSpatialGrid->mWidth;
@@ -1947,8 +2001,7 @@ namespace moho
 
       Unit* const other = candidate->IsUnit();
       const bool formationDiffers = unit->IsUnitState(UNITSTATE_Attacking) || other->IsUnitState(UNITSTATE_Attacking) ||
-        unit->mInfoCache.mFormationLayer == nullptr ||
-        unit->mInfoCache.mFormationLayer != other->mInfoCache.mFormationLayer;
+        !unit->mInfoCache.HasFormation() || unit->mInfoCache.FormationKey() != other->mInfoCache.FormationKey();
       if (!formationDiffers || func_IsSourceUnit(mode, *unit, other)) {
         continue;
       }
@@ -2239,10 +2292,10 @@ namespace moho
   {
     constexpr int kCollisionCellMaxValue = 0xFFFF;
 
-    int startX = static_cast<int>(rect.x0) >> 2;
-    int startZ = static_cast<int>(rect.z0) >> 2;
-    int endX = (static_cast<int>(rect.x1) + 3) >> 2;
-    int endZ = (static_cast<int>(rect.z1) + 3) >> 2;
+    int startX = fa::TruncateToInt(rect.x0) >> 2;
+    int startZ = fa::TruncateToInt(rect.z0) >> 2;
+    int endX = (fa::TruncateToInt(rect.x1) + 3) >> 2;
+    int endZ = (fa::TruncateToInt(rect.z1) + 3) >> 2;
 
     if (startX >= kCollisionCellMaxValue) {
       startX = kCollisionCellMaxValue;
@@ -2354,6 +2407,104 @@ namespace moho
     return false;
   }
 
+  namespace
+  {
+    /// The grid rect of the square around a circle, with an effectively unbounded vertical extent.
+    [[nodiscard]] CollisionDBRect AroundPointRect(
+      const moho::math::Vector3f& center,
+      const float radius
+    )
+    {
+      const moho::math::AxisAlignedBox3f queryBounds{
+        moho::math::Vector3f{center.x - radius, -10000.0f, center.z - radius},
+        moho::math::Vector3f{center.x + radius, 10000.0f, center.z + radius},
+      };
+      CollisionDBRect rect{};
+      (void)func_AABoxToRect(&rect, queryBounds);
+      return rect;
+    }
+  } // namespace
+
+// GUARDED(sim-parity): equal results, shown by OccupationManagerGather.AroundPointCellsHoldTheUnitsAGatherFinds
+#if SCFA_ARCH_64BIT
+  bool COGRID_AroundPointCells(
+    const EntityOccupationManager& grid,
+    const moho::math::Vector3f& center,
+    const float radius,
+    SAroundPointCells& cells
+  )
+  {
+    cells.mGrid = &grid;
+    return PatrolWalkRect(
+      grid, AroundPointRect(center, radius), cells.mStartX, cells.mStartZ, cells.mCountX, cells.mCountZ
+    );
+  }
+
+  std::size_t SAroundPointCells::CountWithUnits(
+    const std::size_t limit
+  ) const noexcept
+  {
+    std::size_t count = 0u;
+    const std::vector<std::uint64_t>& bits = mGrid->mOccupiedBits[0];
+    for (int row = 0; row < mCountZ && count < limit; ++row) {
+      const int first = mStartX + ((mStartZ + row) << mGrid->mGridWidthShift);
+      const int end = first + mCountX;
+      for (int word = first >> 6; (word << 6) < end; ++word) {
+        std::uint64_t cells = bits[static_cast<std::size_t>(word)];
+        const int wordStart = word << 6;
+        if (wordStart < first) {
+          cells &= ~0ull << (first - wordStart);
+        }
+        if (end - wordStart < 64) {
+          cells &= (1ull << (end - wordStart)) - 1u;
+        }
+        count += static_cast<std::size_t>(std::popcount(cells));
+      }
+    }
+    return count;
+  }
+#else
+  bool COGRID_AroundPointCells(
+    const EntityOccupationManager&,
+    const moho::math::Vector3f&,
+    float,
+    SAroundPointCells&
+  )
+  {
+    return false;
+  }
+
+  std::size_t SAroundPointCells::CountWithUnits(
+    std::size_t
+  ) const noexcept
+  {
+    return 0u;
+  }
+#endif
+
+  bool SAroundPointCells::HoldUnit(
+    const CollisionShapeBase& shape
+  ) const noexcept
+  {
+    if (shape.mSpatialGrid != mGrid || (shape.mBucketFlags & 0x100u) == 0u) {
+      return false;
+    }
+    // Cell by cell, as Add links them: a unit past the map's edge has cells that wrap into other rows.
+    for (int row = 0; row < static_cast<int>(shape.mHeight); ++row) {
+      for (int col = 0; col < static_cast<int>(shape.mWidth); ++col) {
+        const int cell = (static_cast<int>(shape.mStartX) + col +
+                          ((static_cast<int>(shape.mStartZ) + row) << mGrid->mGridWidthShift)) &
+          mGrid->mLastIndex;
+        const int x = (cell & (mGrid->mWidth - 1)) - mStartX;
+        const int z = (cell >> mGrid->mGridWidthShift) - mStartZ;
+        if (x >= 0 && x < mCountX && z >= 0 && z < mCountZ) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
   /**
    * Collects entities of `type` whose XZ distance to `center` is within `radius` into `outResults` (one
    * `CollisionResult` per hit, `sourceEntity` set).
@@ -2369,15 +2520,7 @@ namespace moho
   {
     const float radiusSquared = radius * radius;
 
-    // AABB around the query centre with an effectively unbounded vertical
-    // extent.
-    const moho::math::AxisAlignedBox3f queryBounds{
-      moho::math::Vector3f{center.x - radius, -10000.0f, center.z - radius},
-      moho::math::Vector3f{center.x + radius, 10000.0f, center.z + radius},
-    };
-
-    CollisionDBRect gatherRect{};
-    (void)func_AABoxToRect(&gatherRect, queryBounds);
+    const CollisionDBRect gatherRect = AroundPointRect(center, radius);
 
     GatherScratch<Entity*, kGatherInlineCapacity, kGatherBinaryCapacity> gatherScratch{};
     scfa::core::FastVectorInline<Entity*>& gatheredEntities = gatherScratch.Get();

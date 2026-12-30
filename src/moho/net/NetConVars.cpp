@@ -86,6 +86,9 @@ namespace moho
   // Issue #274: in native mode, 1 offers a WebRTC data channel to peers that are
   // our builds too (#239). Read when a link starts.
   int32_t net_NativeNetWebRtc = 0;
+  // In native mode, the game's links over Steam (netlink/SidePath.h): 1 when the host chose it, 2 in every game (also
+  // /steamlinks), 0 never. Read when a link starts.
+  int32_t net_Steam = 1;
   // Issue #240: in native mode, with peers running our build, game datagrams go
   // on a redundant lane that repeats each up to this many times until acked;
   // 0 sends them plainly. Read when a link starts.
@@ -137,6 +140,11 @@ namespace moho
   // Issue #720: 1 runs a simulating PC's simulating part on threads of the game's own process instead of a second
   // program (headless/SimulateInGame.cpp). Read when a game with carried players starts.
   int32_t net_CarryInProcess = 0;
+  // 1: a game's simulating program outlives a crash of the game's window and starts a new one (headless/GameWindow.h).
+  int32_t net_KeepSimulating = 1;
+  // The lobby host's switch for a game that carries nobody: 1 lets every PC simulate it in a program beside its window
+  // (MakeCarryPlan, ECarryReason::OwnPrograms). Read by the host's lobby whenever a player comes or goes.
+  int32_t net_OwnPrograms = 0;
   // Issue #529: in a server game, 1 reads the link to the server and acknowledges on a thread of its own, so
   // acknowledgements don't wait for the game's frame or a view's decoding (they made the server's resends slower as
   // the game grew); 0 moves the link from the game's thread only. Read when the session connects.
@@ -234,6 +242,13 @@ namespace moho
       "In native mode, 1: move game datagrams onto a WebRTC data channel with peers running our build; 0 (default): "
       "ICE only.",
       &net_NativeNetWebRtc
+    );
+
+    TConVar<int32_t> gTConVar_net_Steam(
+      "net_Steam",
+      "In native mode, links over Steam with players on our build who have Steam too: 1 (default) in a game its host "
+      "runs over Steam, 2 in every game (/steamlinks), 0 never. The other links stay on ICE.",
+      &net_Steam
     );
 
     TConVar<int32_t> gTConVar_net_LogBeatWaitMs(
@@ -441,6 +456,24 @@ namespace moho
       "In a game with carried players, on a PC that simulates: 1 runs the simulation on threads of the game's own "
       "process; 0 (default) starts the game's exe a second time for it. Next game.",
       &net_CarryInProcess
+    );
+
+    TConVar<int32_t> gTConVar_net_KeepSimulating(
+      "net_KeepSimulating",
+      "In a game whose simulation runs in a program of its own, a server this PC hosts included: 1 (default), when the "
+      "game's window crashes, the simulation goes on and starts a new window, which joins the game again; 0, it ends "
+      "with the window. Windows; "
+      "over the lobby's links only when the engine makes them itself, not behind a launcher's adapter. Next game.",
+      &net_KeepSimulating
+    );
+
+    TConVar<int32_t> gTConVar_net_OwnPrograms(
+      "net_OwnPrograms",
+      "As a lobby's host, or alone against the computer: 1 simulates a game that carries nobody in a program beside "
+      "each player's window, so it outlives a crash of the window (net_KeepSimulating); every player must run this "
+      "engine, and none may play behind a launcher's adapter. 0 (default): in the game itself. Read while the lobby "
+      "is open.",
+      &net_OwnPrograms
     );
 
     TConVar<int32_t> gTConVar_net_ServerLinkThread(

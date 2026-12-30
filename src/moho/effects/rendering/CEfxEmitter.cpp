@@ -143,8 +143,8 @@ namespace moho
   {}
 
   /**
-   * Blueprint-driven emitter constructor. Chains the manager-bound `CEffectImpl` base ctor, fills `mCurves` with 21
-   * default curves, sizes the param/texture/string lanes, seeds the emit position plus three fixed defaults.
+   * Blueprint-driven emitter constructor. Chains the manager-bound `CEffectImpl` base ctor, sizes the param lane and
+   * seeds it from the position, the blueprint and three fixed defaults. The curves and textures: MakeInputs.
    */
   CEfxEmitter::CEfxEmitter(
     CEffectManagerImpl* const manager,
@@ -166,15 +166,56 @@ namespace moho
     , mLastUpdate(0u)
     , mPos{0.0f, 0.0f, 0.0f}
   {
-    // 21 default curves, one per EEmitterCurve lane. The temporary is
-    // default-initialized, not value-initialized, so all 21 curves start with
-    // indeterminate bounds and get them from the blueprint below. Capacity is
-    // exactly 21, so the fill never leaves the inline window.
+    // Size the parameter lane and seed the emit position and the three fixed defaults. The effect is in no list yet, so
+    // nothing holds a copy of its parameters.
+    mParams.resize(EFFECT_LASTPARAM, 0.0f); // 26 param floats
+    float* const params = mParams.start_;
+    std::copy_n(position.data(), 3, &params[EFFECT_POSITION]);
+    params[EFFECT_TICKINCREMENT] = 1.0f;
+    params[EFFECT_TICKCOUNT] = 0.0f;
+    params[EFFECT_SCALE] = 1.0f;
+
+    mBlueprint = const_cast<REmitterBlueprint*>(blueprint);
+    mFidelities = EFFECT_Fidelities(blueprint);
+    if (blueprint != nullptr) {
+      params[EFFECT_LIFETIME] = blueprint->Lifetime;
+      params[EFFECT_REPEATTIME] = blueprint->RepeatTime;
+      params[EFFECT_FRAMECOUNT] = blueprint->TextureFrameCount;
+      params[EFFECT_BLENDMODE] = static_cast<float>(blueprint->BlendMode);
+      params[EFFECT_LODCUTOFF] = blueprint->LODCutoff;
+      params[EFFECT_USE_LOCAL_VELOCITY] = blueprint->LocalVelocity ? 1.0f : 0.0f;
+      params[EFFECT_USE_LOCAL_ACCELERATION] = blueprint->LocalAcceleration ? 1.0f : 0.0f;
+      params[EFFECT_USE_GRAVITY] = blueprint->Gravity ? 1.0f : 0.0f;
+      params[EFFECT_ALIGN_ROTATION] = blueprint->AlignRotation ? 1.0f : 0.0f;
+      params[EFFECT_INTERPOLATE_EMISSION] = blueprint->InterpolateEmission ? 1.0f : 0.0f;
+      params[EFFECT_TEXTURE_STRIPCOUNT] = blueprint->TextureStripCount;
+      params[EFFECT_ALIGN_TO_BONE] = blueprint->AlignToBone ? 1.0f : 0.0f;
+      params[EFFECT_SORTORDER] = blueprint->SortOrder;
+      params[EFFECT_FLAT] = static_cast<float>(blueprint->Flat);
+      params[EFFECT_EMITIFVISIBLE] = blueprint->EmitIfVisible ? 1.0f : 0.0f;
+      params[EFFECT_CATCHUPEMIT] = blueprint->CatchupEmit ? 1.0f : 0.0f;
+      params[EFFECT_CREATEIFVISIBLE] = blueprint->CreateIfVisible ? 1.0f : 0.0f;
+      params[EFFECT_SNAPTOWATERLINE] = blueprint->SnapToWaterline ? 1.0f : 0.0f;
+      params[EFFECT_ONLYEMITONWATER] = blueprint->OnlyEmitOnWater ? 1.0f : 0.0f;
+      params[EFFECT_PARTICLERESISTANCE] = blueprint->ParticleResistance ? 1.0f : 0.0f;
+    }
+
+    LeaveInputs(); // the curves, textures and names (MakeInputs)
+    mValid = false;
+    mZCurveMask = 0u;
+    Interpolate();
+  }
+
+  void CEfxEmitter::MakeInputs()
+  {
+    const bool withCurves = mInputs == EInputs::All;
+    CEffectImpl::MakeInputs();
+    const REmitterBlueprint* const blueprint = mBlueprint;
+
+    // 21 empty curves, one per EEmitterCurve lane, as many as the inline window holds.
     const SEfxCurve defaultCurve;
     mCurves.resize(kEmitterCurveCount, defaultCurve);
 
-    // Size the effect runtime lanes.
-    mParams.resize(EFFECT_LASTPARAM, 0.0f); // 26 param floats
     const bool slipstream =
       blueprint && std::string_view(blueprint->TextureName.c_str()).ends_with("water_churn_alpha_01.dds");
     mParticleTextures.resize(slipstream ? 3 : 2, nullptr);
@@ -182,71 +223,40 @@ namespace moho
       const fa::string emptyString;
       mStrings.resize(slipstream ? 3 : 2, emptyString);
     }
-
-    // Seed emit position and the three fixed defaults.
-    SetNParam(EFFECT_POSITION, position.data(), 3);
-    SetFloatParam(EFFECT_TICKINCREMENT, 1.0f);
-    SetFloatParam(EFFECT_TICKCOUNT, 0.0f);
-    SetFloatParam(EFFECT_SCALE, 1.0f);
-
-    mBlueprint = const_cast<REmitterBlueprint*>(blueprint);
-    mFidelities = EFFECT_Fidelities(blueprint);
-    if (blueprint != nullptr) {
-      if (!EFFECT_LifetimeOnly(mManager)) {
-        scfa::fastvector_n<SEfxCurve, kEmitterCurveCount>& curves = mCurves;
-        BuildEmitterCurveFromBlueprint(curves[EMITTER_XDIR_CURVE], blueprint->XDirectionCurve);
-        BuildEmitterCurveFromBlueprint(curves[EMITTER_YDIR_CURVE], blueprint->YDirectionCurve);
-        BuildEmitterCurveFromBlueprint(curves[EMITTER_ZDIR_CURVE], blueprint->ZDirectionCurve);
-        BuildEmitterCurveFromBlueprint(curves[EMITTER_EMITRATE_CURVE], blueprint->EmitRateCurve);
-        BuildEmitterCurveFromBlueprint(curves[EMITTER_LIFETIME_CURVE], blueprint->LifetimeCurve);
-        BuildEmitterCurveFromBlueprint(curves[EMITTER_VELOCITY_CURVE], blueprint->VelocityCurve);
-        BuildEmitterCurveFromBlueprint(curves[EMITTER_X_ACCEL_CURVE], blueprint->XAccelCurve);
-        BuildEmitterCurveFromBlueprint(curves[EMITTER_Y_ACCEL_CURVE], blueprint->YAccelCurve);
-        BuildEmitterCurveFromBlueprint(curves[EMITTER_Z_ACCEL_CURVE], blueprint->ZAccelCurve);
-        BuildEmitterCurveFromBlueprint(curves[EMITTER_RESISTANCE_CURVE], blueprint->ResistanceCurve);
-        BuildEmitterCurveFromBlueprint(curves[EMITTER_SIZE_CURVE], blueprint->SizeCurve);
-        BuildEmitterCurveFromBlueprint(curves[EMITTER_X_POSITION_CURVE], blueprint->XPosCurve);
-        BuildEmitterCurveFromBlueprint(curves[EMITTER_Y_POSITION_CURVE], blueprint->YPosCurve);
-        BuildEmitterCurveFromBlueprint(curves[EMITTER_Z_POSITION_CURVE], blueprint->ZPosCurve);
-        BuildEmitterCurveFromBlueprint(curves[EMITTER_BEGINSIZE_CURVE], blueprint->StartSizeCurve);
-        BuildEmitterCurveFromBlueprint(curves[EMITTER_ENDSIZE_CURVE], blueprint->EndSizeCurve);
-        BuildEmitterCurveFromBlueprint(curves[EMITTER_ROTATION_CURVE], blueprint->InitialRotationCurve);
-        BuildEmitterCurveFromBlueprint(curves[EMITTER_ROTATION_RATE_CURVE], blueprint->RotationRateCurve);
-        BuildEmitterCurveFromBlueprint(curves[EMITTER_FRAMERATE_CURVE], blueprint->FrameRateCurve);
-        BuildEmitterCurveFromBlueprint(curves[EMITTER_TEXTURESELECTION_CURVE], blueprint->TextureSelectionCurve);
-        BuildEmitterCurveFromBlueprint(curves[EMITTER_RAMPSELECTION_CURVE], blueprint->RampSelectionCurve);
-      }
-
-      SetFloatParam(EFFECT_LIFETIME, blueprint->Lifetime);
-      SetFloatParam(EFFECT_REPEATTIME, blueprint->RepeatTime);
-      SetFloatParam(EFFECT_FRAMECOUNT, blueprint->TextureFrameCount);
-      SetFloatParam(EFFECT_BLENDMODE, static_cast<float>(blueprint->BlendMode));
-      SetFloatParam(EFFECT_LODCUTOFF, blueprint->LODCutoff);
-      SetFloatParam(EFFECT_USE_LOCAL_VELOCITY, blueprint->LocalVelocity ? 1.0f : 0.0f);
-      SetFloatParam(EFFECT_USE_LOCAL_ACCELERATION, blueprint->LocalAcceleration ? 1.0f : 0.0f);
-      SetFloatParam(EFFECT_USE_GRAVITY, blueprint->Gravity ? 1.0f : 0.0f);
-      SetFloatParam(EFFECT_ALIGN_ROTATION, blueprint->AlignRotation ? 1.0f : 0.0f);
-      SetFloatParam(EFFECT_INTERPOLATE_EMISSION, blueprint->InterpolateEmission ? 1.0f : 0.0f);
-      SetFloatParam(EFFECT_TEXTURE_STRIPCOUNT, blueprint->TextureStripCount);
-      SetFloatParam(EFFECT_ALIGN_TO_BONE, blueprint->AlignToBone ? 1.0f : 0.0f);
-      SetFloatParam(EFFECT_SORTORDER, blueprint->SortOrder);
-      SetFloatParam(EFFECT_FLAT, static_cast<float>(blueprint->Flat));
-      SetFloatParam(EFFECT_EMITIFVISIBLE, blueprint->EmitIfVisible ? 1.0f : 0.0f);
-      SetFloatParam(EFFECT_CATCHUPEMIT, blueprint->CatchupEmit ? 1.0f : 0.0f);
-      SetFloatParam(EFFECT_CREATEIFVISIBLE, blueprint->CreateIfVisible ? 1.0f : 0.0f);
-      SetFloatParam(EFFECT_SNAPTOWATERLINE, blueprint->SnapToWaterline ? 1.0f : 0.0f);
-      SetFloatParam(EFFECT_ONLYEMITONWATER, blueprint->OnlyEmitOnWater ? 1.0f : 0.0f);
-      SetFloatParam(EFFECT_PARTICLERESISTANCE, blueprint->ParticleResistance ? 1.0f : 0.0f);
-
-      OnInit(0, blueprint->TextureName.c_str());
-      OnInit(1, blueprint->RampTextureName.c_str());
-      if (slipstream)
-        OnInit(2, "/textures/particles/water_ripple_alpha_04.dds");
+    if (blueprint == nullptr) {
+      return;
     }
 
-    mValid = false;
-    mZCurveMask = 0u;
-    Interpolate();
+    if (withCurves) {
+      scfa::fastvector_n<SEfxCurve, kEmitterCurveCount>& curves = mCurves;
+      BuildEmitterCurveFromBlueprint(curves[EMITTER_XDIR_CURVE], blueprint->XDirectionCurve);
+      BuildEmitterCurveFromBlueprint(curves[EMITTER_YDIR_CURVE], blueprint->YDirectionCurve);
+      BuildEmitterCurveFromBlueprint(curves[EMITTER_ZDIR_CURVE], blueprint->ZDirectionCurve);
+      BuildEmitterCurveFromBlueprint(curves[EMITTER_EMITRATE_CURVE], blueprint->EmitRateCurve);
+      BuildEmitterCurveFromBlueprint(curves[EMITTER_LIFETIME_CURVE], blueprint->LifetimeCurve);
+      BuildEmitterCurveFromBlueprint(curves[EMITTER_VELOCITY_CURVE], blueprint->VelocityCurve);
+      BuildEmitterCurveFromBlueprint(curves[EMITTER_X_ACCEL_CURVE], blueprint->XAccelCurve);
+      BuildEmitterCurveFromBlueprint(curves[EMITTER_Y_ACCEL_CURVE], blueprint->YAccelCurve);
+      BuildEmitterCurveFromBlueprint(curves[EMITTER_Z_ACCEL_CURVE], blueprint->ZAccelCurve);
+      BuildEmitterCurveFromBlueprint(curves[EMITTER_RESISTANCE_CURVE], blueprint->ResistanceCurve);
+      BuildEmitterCurveFromBlueprint(curves[EMITTER_SIZE_CURVE], blueprint->SizeCurve);
+      BuildEmitterCurveFromBlueprint(curves[EMITTER_X_POSITION_CURVE], blueprint->XPosCurve);
+      BuildEmitterCurveFromBlueprint(curves[EMITTER_Y_POSITION_CURVE], blueprint->YPosCurve);
+      BuildEmitterCurveFromBlueprint(curves[EMITTER_Z_POSITION_CURVE], blueprint->ZPosCurve);
+      BuildEmitterCurveFromBlueprint(curves[EMITTER_BEGINSIZE_CURVE], blueprint->StartSizeCurve);
+      BuildEmitterCurveFromBlueprint(curves[EMITTER_ENDSIZE_CURVE], blueprint->EndSizeCurve);
+      BuildEmitterCurveFromBlueprint(curves[EMITTER_ROTATION_CURVE], blueprint->InitialRotationCurve);
+      BuildEmitterCurveFromBlueprint(curves[EMITTER_ROTATION_RATE_CURVE], blueprint->RotationRateCurve);
+      BuildEmitterCurveFromBlueprint(curves[EMITTER_FRAMERATE_CURVE], blueprint->FrameRateCurve);
+      BuildEmitterCurveFromBlueprint(curves[EMITTER_TEXTURESELECTION_CURVE], blueprint->TextureSelectionCurve);
+      BuildEmitterCurveFromBlueprint(curves[EMITTER_RAMPSELECTION_CURVE], blueprint->RampSelectionCurve);
+    }
+
+    OnInit(0, blueprint->TextureName.c_str());
+    OnInit(1, blueprint->RampTextureName.c_str());
+    if (slipstream) {
+      OnInit(2, "/textures/particles/water_ripple_alpha_04.dds");
+    }
   }
 
   /**
@@ -383,6 +393,7 @@ namespace moho
   )
   {
     EFFECT_StepTouched(this); // sim_EffectSteps: the record is written back first
+    NeedInputs();
     mCurves[static_cast<std::size_t>(paramIndex)] = *curve;
     Invalidate2(paramIndex);
   }
@@ -396,6 +407,7 @@ namespace moho
   )
   {
     EFFECT_StepTouched(this); // sim_EffectSteps: the record is written back first
+    NeedInputs();
     return &mCurves[static_cast<std::size_t>(paramIndex)];
   }
 
@@ -615,6 +627,7 @@ namespace moho
    */
   void CEfxEmitter::UpdateCurve()
   {
+    NeedInputs(); // sim_EffectInputsOnDemand: the first time a camera sees it
     UpdateCurveMask();
 
     scfa::fastvector_n<SEfxCurve, kEmitterCurveCount>& curves = mCurves;

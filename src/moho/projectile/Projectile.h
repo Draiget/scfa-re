@@ -81,8 +81,8 @@ namespace moho
      */
     ~Projectile() override;
 
-    // Projectiles share their blocks with formations, whose addresses are sim state (see SimBlockLane). x64 takes them
-    // from SimBlockLane; x86 from the engine allocator's 896-byte class.
+    // On x64 a projectile takes a number from the list formations take theirs from (see SimBlockLane); x86 takes its
+    // memory from the engine allocator's 896-byte class, which formations use too.
     [[nodiscard]] static void* operator new(std::size_t size);
     [[nodiscard]] static void* operator new(
       std::size_t,

@@ -162,7 +162,7 @@ scfa_tool(ALL python RELEASE 3.15.3
   JUDGED PSF-2026-54 "a second answer behind the first one: urllib.request, which our scripts call, closes after each"
   JUDGED PSF-2026-56 "in ssl.get_server_certificate, which nothing here calls"
   # The builds of Python that uv installs. The jobs take theirs with actions/setup-python, which compares no digest: it only
-  # runs scripts there, and what draws the pictures is pillow and numpy, which have digests.
+  # runs scripts there.
   URL linux-x64 https://github.com/astral-sh/python-build-standalone/releases/download/20261215/cpython-<release>+20261215-x86_64-unknown-linux-gnu-install_only_stripped.tar.gz
   URL linux-arm64 https://github.com/astral-sh/python-build-standalone/releases/download/20261215/cpython-<release>+20261215-aarch64-unknown-linux-gnu-install_only_stripped.tar.gz
   URL macos-arm64 https://github.com/astral-sh/python-build-standalone/releases/download/20261215/cpython-<release>+20261215-aarch64-apple-darwin-install_only_stripped.tar.gz
@@ -184,20 +184,6 @@ scfa_tool(ALL node RELEASE 26.15.1
   URL linux-x64 https://nodejs.org/dist/v<release>/node-v<release>-linux-x64.tar.xz
   FOLDER linux-x64 node-v<release>-linux-x64/bin
   SHA256 linux-x64 382e7f8a496c242fcfa2063d23d7904cb5b0629a6cb059e26548f047511e41ae)
-# These two draw the pictures of the interface (tools/ui-textures), so they decide the bytes of scfa-ui.nx2.
-scfa_tool(ALL pillow RELEASE 13.0.0
-  FREE "draws the pictures of our own interface"
-  NEWEST pypi:pillow
-  JUDGED GHSA-rr9w-vmjp-9cg9 "in ImageMath, which nothing here calls"
-  SHA256 pypi-linux-x64 8f36aa77f74b14a2103622b196402c71330e4e7cf4122ee45c854e9a01e0eecf
-  SHA256 pypi-macos-arm64 04a63720f79e22fd54d897c233a68314c50ca0603360f54ce2bd5db8f0f43782
-  SHA256 pypi-windows-x64 d4737f50d23ddd11d6685faacbb9252887dde0bc7997127757247983d74399d6)
-scfa_tool(ALL numpy RELEASE 2.5.5
-  FREE "draws the pictures of our own interface"
-  NEWEST pypi:numpy
-  SHA256 pypi-linux-x64 9c3e1ac3cd5d3329f4d38709ff4c21f0621bbe8779c094d6de8ec8347246fcdc
-  SHA256 pypi-macos-arm64 d0c7c0dfabdcb7cde080b7c9ef301c7533e90110198b39965141a903c7dddcf8
-  SHA256 pypi-windows-x64 ae9cfe4e985139c5f2db69d4310de7348bd0abc02cfdc06991c4419065f6fdca)
 # Each release formats some lines in another way, so `scfa format` and the workflow take the same one.
 scfa_tool(ALL clang-format RELEASE 23.1.8
   FREE "builds or checks, and is in nothing that a player gets"
@@ -223,6 +209,19 @@ scfa_tool(ALL yamlfmt RELEASE 0.21.0
   SHA256 macos-arm64 4b417ecb94339d57e4c122ecc948c1a00fe328b5853266de9806e652a92858fa
   SHA256 windows-arm64 c1e64d1c72ca8986bc5b8c8edd4ec89f0627804e7e08f8de9f4b484cb5cad897
   SHA256 windows-x64 07f80ce5d741eb4b0a9380ac78a19c7cb5bd44e2a9a47a5a04839e3ba54dd463)
+scfa_tool(ALL typescript RELEASE 7.1.2
+  FREE "builds or checks, and is in nothing that a player gets"
+  NEWEST npm:typescript
+  URL linux-arm64 https://registry.npmjs.org/@typescript/typescript-linux-arm64/-/typescript-linux-arm64-<release>.tgz
+  URL linux-x64 https://registry.npmjs.org/@typescript/typescript-linux-x64/-/typescript-linux-x64-<release>.tgz
+  URL macos-arm64 https://registry.npmjs.org/@typescript/typescript-darwin-arm64/-/typescript-darwin-arm64-<release>.tgz
+  URL windows-arm64 https://registry.npmjs.org/@typescript/typescript-win32-arm64/-/typescript-win32-arm64-<release>.tgz
+  URL windows-x64 https://registry.npmjs.org/@typescript/typescript-win32-x64/-/typescript-win32-x64-<release>.tgz
+  SHA256 linux-arm64 4a04ab4ee5df406b2de7fa09e8c32bdb6992d759cb7d646e176e19bbd8f2d7ea
+  SHA256 linux-x64 aebf2043dea481bfe914e5c5243c3cd988ab3b390a412340de0f96583938e866
+  SHA256 macos-arm64 2b7fe05be9042551561fe37c9e5e9056d2dd44682593e236246a99c45698e673
+  SHA256 windows-arm64 48b913856b0a9dc61c41e755db47c19b41d32b39eb07200617aee8ee173b4646
+  SHA256 windows-x64 8b337c0f12bdd65c6377bee8a9457e0f9ad5684d738601af0557de550f4b6b66)
 scfa_tool(ALL PSScriptAnalyzer RELEASE 1.25.0
   FREE "builds or checks, and is in nothing that a player gets"
   NEWEST github:PowerShell/PSScriptAnalyzer
@@ -565,12 +564,12 @@ scfa_library(libarchive RELEASE 3.8.12
   FOLDER libarchive-<release>
   SHA256 any 6f7a14d9988277aa115ef9b6c83a4aaae8e0ff0aa5861ed1e743dbd81f4d7454)
 scfa_library(xz RELEASE 5.8.5
-  FREE "Android: unpacks what the app has downloaded by its digest"
+  FREE "setup and Android: unpacks what they have downloaded by its digest"
   NEWEST github:tukaani-project/xz
   LICENSE "0BSD"
-  TEXT android xz/COPYING
-  TEXT android xz/COPYING.0BSD
-  FOR "Android: the decoders of 7z and tar.xz for libarchive"
+  TEXT all xz/COPYING
+  TEXT all xz/COPYING.0BSD
+  FOR "unpacks the game's files from Steam; on Android also 7z and tar.xz, for libarchive"
   URL https://github.com/tukaani-project/xz/releases/download/v<release>/xz-<release>.tar.gz
   FOLDER xz-<release>
   SHA256 any 7393bd41ebac79c9817547f27b599a55db5574978f5902453f5a9e6665fec789)
@@ -742,20 +741,45 @@ scfa_library(faf-uid RELEASE 4.0.7
   URL https://github.com/FAForever/uid/releases/download/v<release>/faf-uid.exe
   FILE faf-uid-v<release>.exe
   SHA256 any b9ceaa71dad26c0eb8472c63d4dd27ab7328ffd941407c78d7bfddd90933c337)
-# FAF's map generator is a Java program, and Android has no Java. FoldCraftLauncher builds it, and keeps the files in its
-# repository.
-scfa_library(map-java RELEASE 9ec459d31140b5edb0b32124f6beacaa23fc26f1
+# The effect files that FAF's game brings, which our own changes are applied to when it starts. Tests do the same with
+# these copies (tests/StockEffects.h), so a raise shows whether each change still fits.
+scfa_library(faf-effects RELEASE 3841
+  FREE "builds or checks, and is in nothing that a player gets"
+  NEWEST github:FAForever/fa
+  LICENSE "of the original game"
+  UNTOLD "only the tests read them, and nothing of them is stored here"
+  UNASKED "texts that the tests read, not a program"
+  FOR "the tests of our changes to the game's effect files (cmake/ScfaStockEffects.cmake)"
+  URL mesh.fx https://raw.githubusercontent.com/FAForever/fa/<release>/effects/mesh.fx
+  FILE mesh.fx faf-<release>-mesh.fx
+  SHA256 mesh.fx d9739a0941b4511fd186048076fff7369c3cd91d3d23c717b6547f7d6ddf8e54
+  URL terrain.fx https://raw.githubusercontent.com/FAForever/fa/<release>/effects/terrain.fx
+  FILE terrain.fx faf-<release>-terrain.fx
+  SHA256 terrain.fx 047fccefa96e8a049829ef999dda2048aa193119adc409d7676426b24c99d2b5
+  URL water2.fx https://raw.githubusercontent.com/FAForever/fa/<release>/effects/water2.fx
+  FILE water2.fx faf-<release>-water2.fx
+  SHA256 water2.fx 7262435ea3106c7031e659559f1715f1893eb993e8d793d70ae26cbc7315c2df
+  URL particle.fx https://raw.githubusercontent.com/FAForever/fa/<release>/effects/particle.fx
+  FILE particle.fx faf-<release>-particle.fx
+  SHA256 particle.fx 0dd7cd7c0e418c7657063a3df1b0b997f2fcc127ac15efb21cb83665018a7c8f
+  URL frame.fx https://raw.githubusercontent.com/FAForever/fa/<release>/effects/frame.fx
+  FILE frame.fx faf-<release>-frame.fx
+  SHA256 frame.fx 7e5f74b49498ba938cc726c112d5d0c87ea1ddb8c225e42a2138623a38358387)
+# FAF's map generator is a Java program, and Android has no Java. MojoLauncher builds it for memory pages of
+# 16 KB, and keeps the files in its repository. This release is OpenJDK 25.0.5; FoldCraftLauncher has 25.0.6, for pages
+# of 4 KB alone.
+scfa_library(map-java RELEASE faac2844d29d8d1419bf8bd9e291317641dbca47
   PROOF "the maps that it makes have to be the same for every player of a match"
-  NEWEST commit:FCL-Team/FoldCraftLauncher:FCL/src/main/jreAssets/app_runtime/java/jre25
+  NEWEST commit:MojoLauncher/jre-download:components/jre-25
   LICENSE "GPL-2.0 with Classpath exception"
   UNTOLD "it brings its own notices, which android/map_java.py packs with it"
   FOR "Android: runs the map generator (android/map_java.py)"
-  URL universal https://raw.githubusercontent.com/FCL-Team/FoldCraftLauncher/<release>/FCL/src/main/jreAssets/app_runtime/java/jre25/universal.tar.xz
-  SHA256 universal 812ba03f24873b4ca566f6dfda611e3133088188f96efc9d4b49d7f63ede5b0a
-  URL bin-arm64 https://raw.githubusercontent.com/FCL-Team/FoldCraftLauncher/<release>/FCL/src/main/jreAssets/app_runtime/java/jre25/bin-arm64.tar.xz
-  SHA256 bin-arm64 b2b4355226ce51c9e2328c5e5329bf45765410a1fd8f97fb3ba7b716680cabda
-  URL bin-x86_64 https://raw.githubusercontent.com/FCL-Team/FoldCraftLauncher/<release>/FCL/src/main/jreAssets/app_runtime/java/jre25/bin-x86_64.tar.xz
-  SHA256 bin-x86_64 ca55e166844cd307a390be3d1ba03db2fedc4da43c16a7797d9089f88f807855)
+  URL universal https://raw.githubusercontent.com/MojoLauncher/jre-download/<release>/components/jre-25/universal.tar.xz
+  SHA256 universal b499d888d76a9c5d8fa16dad6515db3b3a706446c79d3bad5981f84cf09f3fab
+  URL bin-arm64 https://raw.githubusercontent.com/MojoLauncher/jre-download/<release>/components/jre-25/bin-arm64.tar.xz
+  SHA256 bin-arm64 d72f8a4a6d48b170ee26638aa3c31970518cbc2af809df1eed024c5882fb7e09
+  URL bin-x86_64 https://raw.githubusercontent.com/MojoLauncher/jre-download/<release>/components/jre-25/bin-x86_64.tar.xz
+  SHA256 bin-x86_64 36084873a2cecb700c396012c4d9aa92e83197668b8aef55b7d422e1859810f0)
 # The browser of whoever reads the website fetches it (tools/docs/website.py).
 scfa_library(mermaid RELEASE 13.0.0
   FREE "builds or checks, and is in nothing that a player gets"
@@ -859,6 +883,8 @@ scfa_image(linux-check-tumbleweed RELEASE opensuse/tumbleweed:latest@sha256:132a
 
 scfa_workflow_writes(ANY "install -y --no-install-recommends git ca-certificates zstd"
   "a container has neither git for the checkout nor zstd for the caches, and before the checkout there is no file")
+scfa_workflow_writes(ANY "apt-get install -y --no-install-recommends gdb"
+  "it reads the stack of a test that crashed, on whichever system the job has, and nothing is built with it")
 scfa_workflow_writes(command "brew install fish"
   "it types the command in this shell, whichever version people have, and nothing is built with it")
 scfa_workflow_writes(command "apt-get install -y fish zsh"

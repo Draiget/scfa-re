@@ -83,7 +83,7 @@ lu_mem LuaX86PayloadSize(
   if (type == nullptr) {
     return 0u;
   }
-#if SCFA_ARCH_X86
+#if SCFA_ARCH_X86 // data/types-and-layout#size-of-a-scripts-object
   return static_cast<lu_mem>(type->size_);
 #else
   return LookupX86PayloadSize(type);

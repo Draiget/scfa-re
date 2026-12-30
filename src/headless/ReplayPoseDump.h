@@ -54,7 +54,7 @@ namespace moho
 // different beats: sight then begins and ends some beats apart from lockstep's.
 //
 // The client is applied on the main thread when lockstep's packet of the same beat arrives, never on the sim thread:
-// a pose made there would take blocks from the sim's block lane (moho/sim/SimBlockLane.h) and could change what the
+// a pose made there could take a number from the sim's list (moho/sim/SimBlockLane.h) and change what the
 // sim computes. The sim's poses are only read (local transforms and flags; the composites are worked out on copies).
 //
 // Writes `<prefix>.beats.csv` (one line per beat), `<prefix>.worst.csv` (the unit-beats with the largest errors) and
@@ -185,6 +185,7 @@ namespace scfa::headless
       std::unique_ptr<remote::wire::CSessionTableReaders> tables;
       std::unique_ptr<remote::client::CSyncRebuilder> rebuilder;
       remote::client::CViewFrameMerger merger;
+      remote::wire::SViewFrame merged; // as `CServerViewClient` keeps it
       std::vector<remote::wire::SUnitPose> poses;
       std::unordered_map<std::uint32_t, std::uint32_t> blips; // the sim's id of each blip with a pose, by its own
       std::uint64_t framesBad = 0;

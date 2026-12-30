@@ -14,6 +14,7 @@ add_executable(scfa_launch_tests EXCLUDE_FROM_ALL
   "${CMAKE_CURRENT_LIST_DIR}/ActionsCacheRules.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/CheckRules.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/CleanRules.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/ClockRules.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/CommandRules.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/CompileProgramTests.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/CompilerCacheRules.cpp"
@@ -28,6 +29,7 @@ add_executable(scfa_launch_tests EXCLUDE_FROM_ALL
   "${CMAKE_CURRENT_LIST_DIR}/LineRules.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/LintRules.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/LinuxRules.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/LogRules.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/OptimizeRules.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/PartRules.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/ProgramTests.cpp"
@@ -43,6 +45,7 @@ add_executable(scfa_launch_tests EXCLUDE_FROM_ALL
   "${CMAKE_CURRENT_LIST_DIR}/SourceGateTests.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/ToolRules.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/UpdateRules.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/UploadRules.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/VersionRules.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/X87RegistersTests.cpp"
   "${PROJECT_SOURCE_DIR}/cmake/gates/FafGameVersion.cpp"
@@ -131,6 +134,15 @@ set(_scfa_native
   CompileProgram.KeepsNothingThatDependsOnAFileThatNobodyReads
   CompileProgram.AMistakeIsTheCompilersToTell
   CompileProgram.TakesALongCommandFromAFile
+  CompileProgram.TheEndsOfTheLinesCount
+  CompileProgram.TheConfigurationFilesCount
+  CompileProgram.OneAtATimeWritesAnObject
+  CompileProgram.KeepsASourceWithAPrecompiledHeader
+  CompileProgram.KeepsNothingWithAHeaderOfOtherFiles
+  CompileProgram.KeepsNothingWhenTheHeaderChangedForAMoment
+  CompileProgram.KeepsASourceWhileOthersOfItsFolderAreMade
+  CompileProgram.NotesNoHeaderWhoseFilesChanged
+  CompileProgram.OnlyTheWordEmbedNamesAFile
   MathGate.LooksAtNothingTwice
   MathGate.LooksAtTheChangedObjectAloneAndRefusesItsCall
   MathGate.SeesOtherBytesOfTheSameSize
@@ -286,9 +298,24 @@ add_test(NAME lost_files COMMAND "${CMAKE_COMMAND}" "-DBUILD=${CMAKE_BINARY_DIR}
   "-DWORK=${CMAKE_BINARY_DIR}/lost-files-test" -P "${CMAKE_CURRENT_LIST_DIR}/lost-files.cmake")
 set_tests_properties(lost_files PROPERTIES LABELS "Launch")
 
+# Edits in the folder of a library outlive a new patch or release of it. A library of a few bytes, no download.
+add_test(NAME kept_edits COMMAND "${CMAKE_COMMAND}" "-DWORK=${CMAKE_BINARY_DIR}/kept-edits-test"
+  -P "${CMAKE_CURRENT_LIST_DIR}/kept-edits.cmake")
+set_tests_properties(kept_edits PROPERTIES LABELS "Launch")
+
 # What the job of each night makes of the answers of servers.
 add_test(NAME tool_updates COMMAND "${CMAKE_COMMAND}" -P "${CMAKE_CURRENT_LIST_DIR}/tool-updates.cmake")
 set_tests_properties(tool_updates PROPERTIES LABELS "Launch")
+
+# What a failed job on GitHub keeps, with the real ctest on three small tests. It writes some kB, into its own folder.
+add_test(NAME red_job COMMAND "${CMAKE_COMMAND}" "-DWORK=${CMAKE_BINARY_DIR}/red-job-test"
+  -P "${CMAKE_CURRENT_LIST_DIR}/red-job.cmake")
+set_tests_properties(red_job PROPERTIES LABELS "Launch")
+
+# Which entries of GitHub's cache go. It writes some kB, into its own folder.
+add_test(NAME cache_entries COMMAND "${CMAKE_COMMAND}" "-DWORK=${CMAKE_BINARY_DIR}/cache-entries-test"
+  -P "${CMAKE_CURRENT_LIST_DIR}/cache-entries.cmake")
+set_tests_properties(cache_entries PROPERTIES LABELS "Launch")
 
 # A build tool that is missing or too old is fetched, from a folder in place of a server.
 add_test(NAME bring_tools COMMAND "${CMAKE_COMMAND}" "-DWORK=${CMAKE_BINARY_DIR}/bring-tools-test"

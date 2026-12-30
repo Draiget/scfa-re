@@ -39,13 +39,6 @@ namespace
 
   constexpr std::size_t kUtf16HeaderTextCopyLimit = 2047;
 
-  [[nodiscard]] fa::string MakeTempSavePath(
-    const fa::string& basePath
-  )
-  {
-    return basePath + ".NEW";
-  }
-
   /// UTF-16 code units of a wide string: the units themselves where wchar_t is UTF-16
   /// (Windows), surrogate pairs for code points past U+FFFF where it is UTF-32 (plan WPL.6, C4).
   [[nodiscard]] std::u16string WideToUtf16(
@@ -244,7 +237,7 @@ namespace moho
 
     bool completedSuccessfully = data.useSuggestedName;
     fa::string completionText = data.saveName;
-    const fa::string tempPath = MakeTempSavePath(mSavePath);
+    const fa::string& tempPath = mTempPath;
 
     if (completedSuccessfully) {
       SaveGameFileHeader fileHeader{};

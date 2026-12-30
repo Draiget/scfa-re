@@ -12,6 +12,16 @@
 namespace fa
 {
   /**
+   * GUARDED(sim-parity): each step of the simulation's float arithmetic rounds to 24 bits and keeps a wide exponent.
+   * - **Place:** https://github.com/Draiget/scfa-re/blob/master/docs/platforms/math/rounding.md#24-bit-steps
+   * - **Differs:** the 32-bit game computes on the x87 stack, which does that by itself. SSE and NEON round to a float
+   *   after each step, and overflow where the stack does not.
+   * - **Right:** the 32-bit game's result.
+   * - **Use:** fa::X87Float, or a function of X87Math.h such as fa::MultiplyX87.
+   * - **Never:** the plain float formula, in code that the 32-bit game computes in several steps.
+   * - **Test:** X87Rounding.X87FloatOperationsRoundTheExactResultOnce
+   */
+  /**
    * A value on the x87 register stack under the simulation's 24-bit precision
    * control (`_controlfp(_PC_24, _MCW_PC)`): every arithmetic result is rounded
    * to a 24-bit significand, as a float is, but keeps the register's wide

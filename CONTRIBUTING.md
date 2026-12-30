@@ -17,6 +17,7 @@ Thanks for helping. This engine has one job above all others: play every game ex
 - **Change plan**: needs the build graphs from upstream master.
 - **Commit titles**: checks titles using the pull request's base branch.
 - **Docs**: uses the site's deploy key and publishes to GitHub Pages.
+- **Cache entries**: deletes replaced entries of the upstream cache.
 - **Downloads for the cache**: fills and cleans the cache on upstream master.
 - **Format**: checks changed lines using the pull request's base branch.
 - **Guards**: reads and removes review labels on upstream pull requests.
@@ -26,6 +27,7 @@ Thanks for helping. This engine has one job above all others: play every game ex
 - **PR sim impact**: checks the PR description from the base branch.
 - **Parity prewarm**: fills the replay cache and uses protected game data.
 - **Playtest labels**: labels the FAF Develop reports of the upstream issues.
+- **Record profiles**: plays recorded games for the profiles that releases take, with protected game data.
 - **Replay check**: needs the replay label or a maintainer's manual run and protected game data.
 - **Replay parity**: uses the upstream replay cache and protected game data.
 - **Scam comments**: hides comments on upstream issues and pull requests.
@@ -49,6 +51,7 @@ One file in [`docs/rules`](docs/rules) for each, and **its name is the rule**, s
 - [A change to a check needs a maintainer](docs/rules/a-change-to-a-check-needs-a-maintainer.md)
 - [A command deletes for good](docs/rules/a-command-deletes-for-good.md)
 - [A command says what it does and guesses nothing](docs/rules/a-command-says-what-it-does-and-guesses-nothing.md)
+- [A document links what changes](docs/rules/a-document-links-what-changes.md)
 - [A program prints only what one acts on](docs/rules/a-program-prints-only-what-one-acts-on.md)
 - [A rule file is named by its rule](docs/rules/a-rule-file-is-named-by-its-rule.md)
 - [A rule is short, structured and linked](docs/rules/a-rule-is-short-structured-and-linked.md)
@@ -59,6 +62,7 @@ One file in [`docs/rules`](docs/rules) for each, and **its name is the rule**, s
 - [Every command serves every system or says why](docs/rules/every-command-serves-every-system-or-says-why.md)
 - [Every default key is on a small keyboard](docs/rules/every-default-key-is-on-a-small-keyboard.md)
 - [Every gain stays and the cause is cured](docs/rules/every-gain-stays-and-the-cause-is-cured.md)
+- **[Every platform difference has one owner and a mark](docs/rules/every-platform-difference-has-one-owner-and-a-mark.md)**: where a system, processor, compiler or library could change a result. [The list](docs/platforms/README.md).
 - [Every possible optimization is on by default](docs/rules/every-possible-optimization-is-on-by-default.md)
 - [Every program fails early, loudly and never stalls](docs/rules/every-program-fails-early-loudly-and-never-stalls.md)
 - [Every raise brings its new abilities](docs/rules/every-raise-brings-its-new-abilities.md)
@@ -264,6 +268,8 @@ Player-Note: Shadows no longer flicker when you zoom out.
 ```
 
 Write one when players will notice the change in the game: what they see or hear, the UI or controls, how units and the game behave, multiplayer and connections, a crash or desync that no longer happens, or a speed-up they can feel. One plain sentence, without file, function or switch names. When players won't notice it (a refactor, logging, a change behind a switch that is off by default), write `Player-Note: none`, which the release leaves out. Other commit types need no line.
+
+A commit without a line is not forgotten: `python tools/docs/build.py next`, which writes the page of [what no release has yet](docs/changelog/next.md), names each one since the last release until somebody has read it and given it an entry (`--note <commit> "text"`) or said that players won't notice it (`--no-entry <commit>`). It asks about every type but `docs`, `test`, `ci` and `style`, and about those too when they change `src/` or `data/`. A `Player-Note: none` in the commit saves the question.
 
 The [changelog](docs/changelog/README.md) lists each note with a type: **new** for a `feat` commit, **fixed** for a `fix`, **faster** for a `perf`. When that says it wrong, open the note with the type in brackets: `Player-Note: [changed] Queue editing is off until you turn it on in Options.` or `Player-Note: [removed] ...`. A change that people who write mods or Lua will notice (a new or changed engine function, a console variable, a file format) gets an `Api-Note:` line the same way, with the names in it; the changelog lists these under "Lua API and mods".
 

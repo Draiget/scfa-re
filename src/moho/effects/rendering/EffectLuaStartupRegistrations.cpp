@@ -30,6 +30,7 @@
 #include "moho/sim/Sim.h"
 
 #include "scfa/core/utils/Global.h"
+#include "platform/NumberText.h"
 
 #include <cmath>
 #include <cstdint>
@@ -1766,7 +1767,12 @@ namespace moho
     LuaPlus::LuaStackObject newCurveLengthArg(state, 3);
     const float newCurveLength = newCurveLengthArg.GetNumber();
 
-    SEfxCurve curve = *effect->GetCurveParam(curveParamIndex);
+    const SEfxCurve* const current = effect->GetCurveParam(curveParamIndex);
+    if (current == nullptr) { // a beam or a trail has no curves
+      effect->mLuaObj.PushStack(state);
+      return 1;
+    }
+    SEfxCurve curve = *current;
     const float oldCurveLength = curve.mBoundsMax.x - curve.mBoundsMin.x;
     const float xScale = (newCurveLength - 0.0f) / oldCurveLength;
     for (moho::math::Vector3f* key = curve.mKeys.begin(); key != curve.mKeys.end(); ++key) {
@@ -2465,11 +2471,11 @@ namespace moho
         }
 
         if (key == "width") {
-          width = static_cast<float>(std::atof(value->c_str()));
+          width = platform::ReadFloat(value->c_str());
         } else if (key == "texture") {
           texture = *value;
         } else if (key == "lifetime") {
-          lifetime = static_cast<float>(std::atof(value->c_str()));
+          lifetime = platform::ReadFloat(value->c_str());
         }
       }
     }
@@ -2685,14 +2691,12 @@ namespace moho
   }
 
   /**
-   * Allocates and stores the startup Lua factory index lane for
-   * `CScrLuaMetatableFactory<CDecalHandle>`.
+   * Takes one factory index, so that every later factory keeps its own. `CScrLuaMetatableFactory<CDecalHandle>` is a
+   * static object of another file and gets its index from its constructor, which may run after this.
    */
   int register_CScrLuaMetatableFactory_CDecalHandle_Index()
   {
-    const int index = CScrLuaObjectFactory::AllocateFactoryObjectIndex();
-    CScrLuaMetatableFactory<CDecalHandle>::Instance().SetFactoryObjectIndexForRecovery(index);
-    return index;
+    return CScrLuaObjectFactory::AllocateFactoryObjectIndex();
   }
 
   // ---------------------------------------------------------------------------------------------------------------------------------

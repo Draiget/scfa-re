@@ -91,6 +91,7 @@ namespace moho
     static scfa::RType* sType;
   };
 
+  // GUARDED(sim-parity): equal results, shown by ReconRecords.HoldTheRecordsOfTheVector.
 #if SCFA_ARCH_64BIT
   /**
    * Added in our engine implementation (64-bit): a blip's per-army records, held inside the blip for up to `kInline`
@@ -255,7 +256,7 @@ namespace moho
   /// blips' lines ahead.
   extern bool sim_BlipRefreshPrefetch;
 
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_SyncUnitDelta
   /**
    * Added in our engine implementation: non-serialized 64-bit client-sync tracking for allied `toggleCapsMask`.
    */
@@ -457,7 +458,7 @@ namespace moho
     /// the blip has no mask.
     [[nodiscard]] std::uint32_t KnownByArmies() noexcept
     {
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_ReconRefreshByBlip
       return std::atomic_ref(mKnownByArmies).load(std::memory_order_relaxed);
 #else
       return 0xFFFFFFFFu;
@@ -474,7 +475,7 @@ namespace moho
       const std::int32_t armyIndex
     ) noexcept
     {
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_BlipPoseHint
       if (armyIndex >= 0 && armyIndex < 32) {
         std::atomic_ref(mPoseMay).fetch_or(1u << armyIndex, std::memory_order_relaxed);
       }
@@ -489,7 +490,7 @@ namespace moho
       const std::int32_t armyIndex
     ) noexcept
     {
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_BlipPoseHint
       return armyIndex < 0 || armyIndex >= 32 ||
         (std::atomic_ref(mPoseMay).load(std::memory_order_relaxed) >> armyIndex & 1u) != 0u;
 #else
@@ -504,7 +505,7 @@ namespace moho
       const std::int32_t armyIndex
     ) noexcept
     {
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_BlipPoseHint
       if (armyIndex >= 0 && armyIndex < 32) {
         std::atomic_ref(mPoseMay).fetch_and(~(1u << armyIndex), std::memory_order_relaxed);
       }
@@ -519,7 +520,7 @@ namespace moho
       const std::int32_t armyIndex
     ) noexcept
     {
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_ReconRefreshSkip
       if (armyIndex >= 0 && armyIndex < 32) {
         std::atomic_ref(mReconSynced).fetch_and(~(1u << armyIndex), std::memory_order_relaxed);
       }
@@ -574,6 +575,7 @@ namespace moho
     // Changed in our engine implementation: the per-army records' vector and the fake flag next to the
     // source, as every army's refresh reads the three. The destructor empties the
     // members in between itself.
+    // GUARDED(sim-parity): equal results, shown by ReconRecords.HoldTheRecordsOfTheVector.
 #if SCFA_ARCH_64BIT
     CReconRecords mReconDat;
 #else
@@ -630,7 +632,7 @@ namespace moho
   void
   ApplyAlliedBlipUnitOverrides(SSTIUnitVariableData& data, const std::optional<SAlliedBlipOverrides>& allied) noexcept;
 
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_SyncUnitDelta
   /**
    * Updates non-serialized 64-bit allied blip delta-sync state and clears `syncColdSent`
    * whenever a whole unit record must be sent. Returns true when `syncColdSent` was cleared.

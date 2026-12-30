@@ -37,6 +37,8 @@
 #include "moho/sim/FafGameVersion.h"
 #include "moho/sim/Sim.h"
 #include "moho/sim/SimWorkerPool.h"
+#include "platform/NumberText.h"
+#include "platform/OpenFile.h"
 
 namespace moho
 {
@@ -218,21 +220,6 @@ namespace moho
         return c >= '0' && c <= '9';
       });
       return numeric ? id : std::string();
-    }
-
-    /// The folder of `/log <file>`, else the working folder.
-    [[nodiscard]] std::filesystem::path DumpFolder()
-    {
-      fa::vector<fa::string> args;
-      if (CFG_GetArgOption("/log", 1u, &args) && !args.empty()) {
-        std::error_code error;
-        const std::filesystem::path folder = std::filesystem::path(args[0].c_str()).parent_path();
-        if (!folder.empty() && std::filesystem::is_directory(folder, error)) {
-          return folder;
-        }
-      }
-      std::error_code error;
-      return std::filesystem::current_path(error);
     }
 
     /// Whether a dump and a telemetry record report this console variable: every `sim_` and `lua_` one, and every
@@ -694,7 +681,7 @@ namespace moho
       const bool upload
     )
     {
-      std::FILE* const file = std::fopen(path.c_str(), "wb");
+      std::FILE* const file = platform::OpenFile(DISK_PathFromText(path.c_str()), "wb");
       if (file == nullptr) {
         scfa::Warnf("Desync recorder: can't create %s", path.c_str());
         return;
@@ -745,8 +732,9 @@ namespace moho
       const std::span<const SDesyncDumpBeat* const> beats
     )
     {
-      const std::string path = std::filesystem::path(zipPath).replace_extension(".tar.gz").string();
-      std::FILE* const file = std::fopen(path.c_str(), "wb");
+      const std::filesystem::path upload = DISK_PathFromText(zipPath.c_str()).replace_extension(".tar.gz");
+      const std::string path = DISK_PathText(upload);
+      std::FILE* const file = platform::OpenFile(upload, "wb");
       if (file == nullptr) {
         scfa::Warnf("Desync recorder: can't create %s", path.c_str());
         return;
@@ -755,14 +743,14 @@ namespace moho
       const bool closed = std::fclose(file) == 0;
       std::error_code error;
       if (!written || !closed) {
-        std::filesystem::remove(path, error);
+        std::filesystem::remove(upload, error);
         scfa::Warnf("Desync recorder: can't write %s", path.c_str());
         return;
       }
       scfa::Logf(
         "Desync recorder: wrote %s (%u bytes) for upload",
         path.c_str(),
-        static_cast<unsigned>(std::filesystem::file_size(path, error))
+        static_cast<unsigned>(std::filesystem::file_size(upload, error))
       );
       TELEMETRY_SendFile(path);
     }
@@ -790,14 +778,15 @@ namespace moho
       if (!mDumpWritten || !mZip) {
         return;
       }
-      std::FILE* const file = std::fopen(path.c_str(), "r+b");
+      const std::filesystem::path zip = DISK_PathFromText(path.c_str());
+      std::FILE* const file = platform::OpenFile(zip, "r+b");
       if (file == nullptr) {
         return;
       }
       const std::uint32_t size = mZip->RewriteNotes(file, NotesText());
       (void)std::fclose(file);
       std::error_code error;
-      std::filesystem::resize_file(path, size, error);
+      std::filesystem::resize_file(zip, size, error);
     }
   };
 
@@ -818,8 +807,10 @@ namespace moho
     mImpl->mBeatWorkers = SimWorkerCount();
     mImpl->mStartFpu = mImpl->mBeatFpu;
     mImpl->mCommandSourceCount = sim.mCommandSources.size();
-    mImpl->mThread = std::thread([impl = mImpl.get()] {
-      impl->Run();
+    CSimWorkerPool::StartNeededThread([this] {
+      mImpl->mThread = std::thread([impl = mImpl.get()] {
+        impl->Run();
+      });
     });
   }
 
@@ -854,11 +845,11 @@ namespace moho
       }
       fa::vector<fa::string> args;
       if (CFG_GetArgOption("/desynctestbeat", 1u, &args) && !args.empty()) {
-        sim_DesyncTestNudgeBeat = std::atoi(args[0].c_str());
+        sim_DesyncTestNudgeBeat = platform::ReadInt(args[0].c_str());
       }
       args.clear();
       if (CFG_GetArgOption("/desyncdumpbeat", 1u, &args) && !args.empty()) {
-        sim_DesyncDumpBeat = std::atoi(args[0].c_str());
+        sim_DesyncDumpBeat = platform::ReadInt(args[0].c_str());
       }
     }
 
@@ -876,7 +867,7 @@ namespace moho
     sInstance->mImpl->mForcedDumpBeat = recording || stateRing ? sim_DesyncDumpBeat : -1;
     sSim = &sim;
     const char* const why = sim_DesyncRecorder < 0 ? "live multiplayer game" : "sim_DesyncRecorder 1";
-    const std::string folder = DumpFolder().string();
+    const std::string folder = DISK_PathText(TELEMETRY_ReportFolder());
     if (stateRing) {
       scfa::Logf(
         "Desync recorder: hashed state of recent beats in memory (sim_DesyncDump, %s), cap %d MB; a desync writes its "
@@ -1214,7 +1205,7 @@ namespace moho
       gameId = LOG_GenerateFilenamePrefix().c_str();
     }
     const std::string fileName = Printf("desync_%s_%s_army%d.zip", gameId.c_str(), tag.c_str(), impl.mLocalArmy);
-    impl.mDumpPath = (DumpFolder() / fileName).string();
+    impl.mDumpPath = DISK_PathText(TELEMETRY_ReportFolder() / fileName);
     impl.mDumpGameId = gameId;
     std::lock_guard<std::mutex> lock(sSharedMutex);
     sDumpPath = impl.mDumpPath;
@@ -1501,13 +1492,15 @@ namespace moho
     impl.Post(
       [records = std::move(records), path = impl.mDumpPath, gameId = impl.mDumpGameId, upload, endpoint]() mutable {
       std::error_code error;
-      const std::uintmax_t size = path.empty() ? 0u : std::filesystem::file_size(path, error);
+      const std::uintmax_t size =
+        path.empty() ? 0u : std::filesystem::file_size(DISK_PathFromText(path.c_str()), error);
       for (CTelemetryAttributes& record : records) {
         if (!path.empty() && !error) {
-          record.Add("faf.dump.file", std::filesystem::path(path).filename().string());
+          record.Add("faf.dump.file", DISK_PathText(DISK_PathFromText(path.c_str()).filename()));
           record.Add("faf.dump.bytes", static_cast<std::int64_t>(size));
           if (upload) { // the name the dump endpoint gets in X-FAF-Dump, and where the receiver serves it
-            const std::string name = std::filesystem::path(path).replace_extension(".tar.gz").filename().string();
+            const std::string name =
+              DISK_PathText(DISK_PathFromText(path.c_str()).replace_extension(".tar.gz").filename());
             record.Add("faf.dump.upload", name);
             record.Add("faf.dump.url", endpoint + "/" + gameId + "/" + name);
           }

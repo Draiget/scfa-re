@@ -18,6 +18,7 @@
 #include "remote/FocusAndCameras.h"
 #include "remote/SeatRoster.h"
 #include "remote/net/GameLinks.h"
+#include "remote/net/MeetingFiles.h"
 #include "server/RoomRelay.h"
 #include "server/SeatIntake.h"
 #include "server/ViewTail.h"
@@ -46,6 +47,11 @@ namespace scfa::server
     remote::net::SEndpoint listen;
     double joinSeconds = 120.0;
     double reconnectSeconds = 60.0;
+    /**
+     * The player on whose PC this server runs, when it starts a new window after a crash (`--window`): their seat
+     * waits for that window however long it loads. The server ends when there is no window any more. 0: none.
+     */
+    std::int32_t hostUid = 0;
     /** Views wait for a player who hasn't joined yet; off when nobody's expected, as they'd pile up. */
     bool holdViewsForJoin = true;
     /**
@@ -124,6 +130,12 @@ namespace scfa::server
      * runs another is judged under `MatchContentCheck` (warned, or out of the game), as reported by their game.
      */
     std::optional<std::vector<std::string>> uiModsAllowed;
+    /**
+     * Issue #802 (`--meeting-folder`): where the game that started this server leaves the players on their way and the
+     * STUN servers to ask, and reads the socket's outside addresses (remote/net/MeetingFiles.h), while the lobby is
+     * open. UTF-8; empty: none.
+     */
+    std::string meetingFolder;
   };
 
   /** Plan WP10.13: `srv_ViewCompression` (docs/reference/SWITCHES.md), the zstd level of each player's stream; 0 off.
@@ -156,6 +168,16 @@ namespace scfa::server
      * map long ago: each seat counts as lost from the start (the reconnect window applies).
      */
     void PrepareRecovery();
+    /**
+     * After `PrepareRecovery`: the game stands at its first beat until this player has loaded it, so it gets everything
+     * from the launch on, as often as it joins before that. Before `Start`.
+     */
+    void AwaitLoad(std::int32_t uid);
+    /** The game begins without those who have not loaded yet: they get a whole view like anyone who comes back. */
+    void EndLoadWait() noexcept
+    {
+      mEndLoadWait.store(true, std::memory_order_relaxed);
+    }
     [[nodiscard]] std::expected<void, std::string> Start();
     /** Stops the thread; no seat is touched after this returns. */
     void Stop();
@@ -411,6 +433,10 @@ namespace scfa::server
       bool gone = false;
       // A returning player has lost the frames the next one is encoded against, so it waits for a fresh one (WP14.1).
       bool viewBroken = false;
+      // All that was queued to it until its game has loaded, for a new window after a crash. With `resumeBeats` only
+      // while the game waits for it (`AwaitLoad`): afterwards such a host's game gives a beat for it.
+      std::vector<std::vector<std::uint8_t>> untilLoaded;
+      bool loadAwaited = false;
       // Issue #721 (`resumeBeats`): the view messages nobody took; a player that just joined and may yet say what it
       // holds (`ResumeViews`); one that wants only the checks (`WatchViews`).
       CViewTail tail;
@@ -461,6 +487,8 @@ namespace scfa::server
      * their channel goes, and they may join again until the lobby closes, as in a lockstep lobby.
      */
     void Reopen(std::int32_t uid, SSeat& seat, const std::string& why);
+    /** The player's next view goes whole (`TakeReturned`), at a beat that is asked for if the game stands. */
+    void SendWholeView(std::int32_t uid);
     void LogLinkStats(std::uint64_t nowUs);
     void Say(std::string line);
     void SendViews();
@@ -481,6 +509,7 @@ namespace scfa::server
     std::map<std::int32_t, SSeat> mSeats;
     std::thread mThread;
     std::atomic<bool> mStop{false};
+    std::atomic<bool> mEndLoadWait{false};
     std::atomic<bool> mNobodyCame{false};
     std::atomic<bool> mEveryoneGone{false};
     std::atomic<std::int32_t> mBeat{-1};
@@ -560,6 +589,10 @@ namespace scfa::server
     // at the end of the pass while their seat stays theirs (`Reopen`).
     std::vector<std::int32_t> mToReopen;
     bool mAnyoneJoined = false; // on the network thread: a player's channel came up at least once
+
+    /** Issue #802, on the network thread: the hosting game's file read and its answer written, a few times a second. */
+    void TickMeeting(std::uint64_t nowUs);
+    std::optional<remote::net::CMeetingFolder> mMeeting; // until the lobby closes
 
     CRoomRelay mLobby;                     // on the network thread
     std::vector<std::uint8_t> mLobbyFrame; // the frame being relayed

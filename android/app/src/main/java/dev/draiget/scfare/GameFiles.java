@@ -11,6 +11,9 @@ import android.os.Environment;
 import android.os.ParcelFileDescriptor;
 import android.os.StatFs;
 import android.provider.DocumentsContract;
+import android.system.ErrnoException;
+import android.system.Os;
+import android.system.StructStat;
 import android.text.format.Formatter;
 import android.util.Log;
 
@@ -35,6 +38,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.BooleanSupplier;
 import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -1309,6 +1313,108 @@ final class GameFiles {
         } catch (IOException | RuntimeException e) {
             return Result.failed(String.valueOf(e.getMessage()));
         }
+    }
+
+    /** What the player is asked before a download from Steam. */
+    interface SteamSize {
+        /** Whether to download `bytes`, over a network that may cost by the amount when `metered`. */
+        boolean agreed(long bytes, boolean metered);
+    }
+
+    /** The SOURCE of what Steam sent: its files are checked part by part, so any language's try goes on there. */
+    private static final String STEAM = "steam";
+
+    /**
+     * Forged Alliance's files from Steam with the account that `steam` is signed in to: into a ".part" folder first,
+     * which a download that was stopped goes on from, put into place when everything is in. Asks for the size before,
+     * and again when the network turns `metered` meanwhile. `checking` tells how much of an earlier try was right.
+     */
+    static Result fromSteam(Context context, SteamDownload steam, String language, BooleanSupplier metered,
+                            SteamSize size, Progress checking, Progress progress, AtomicBoolean cancelled) {
+        if (!storageAccessible(context)) {
+            return Result.failed(context.getString(R.string.storage_permission_needed));
+        }
+        try {
+            int planned = steam.plan(language);
+            if (planned != SteamDownload.DONE) {
+                return steamFailed(context, steam, planned, cancelled);
+            }
+            makeFolder(home(context));
+            File fa = fa(context);
+            finishFolder(fa);
+            while (true) {
+                boolean paid = metered.getAsBoolean();
+                boolean goesOn = readTextOrEmpty(new File(part(fa), SOURCE)).equals(STEAM);
+                if (!size.agreed(leftFromSteam(steam.size(), goesOn ? stored(part(fa)) : 0), paid)) {
+                    return Result.of(Result.Status.CANCELLED);
+                }
+                File part = partFrom(context, STEAM);
+                long needed = Math.max(steam.size() - stored(part), 0);
+                long room = new StatFs(home(context).getPath()).getAvailableBytes() - ROOM_KEPT;
+                if (needed > room) {
+                    return Result.noRoom(needed - Math.max(room, 0));
+                }
+                boolean[] costsNow = {false};
+                int end = steam.download(part, ROOM_KEPT, (done, total, looking) -> {
+                    (looking ? checking : progress).copied(done, total);
+                    costsNow[0] = !paid && metered.getAsBoolean();
+                    return !cancelled.get() && !costsNow[0];
+                });
+                if (end == SteamDownload.DONE) {
+                    Result result = put(part, fa, cancelled);
+                    if (result.status == Result.Status.OK) {
+                        imported(context, Kind.FA, List.of());
+                    }
+                    return result;
+                }
+                if (cancelled.get() || !costsNow[0]) {
+                    return steamFailed(context, steam, end, cancelled);
+                }
+            }
+        } catch (IOException | RuntimeException e) {
+            return Result.failed(context.getString(R.string.download_failed, String.valueOf(e.getMessage())));
+        }
+    }
+
+    private static Result steamFailed(Context context, SteamDownload steam, int answer, AtomicBoolean cancelled) {
+        SteamDownload.Problem problem = SteamDownload.Problem.of(answer);
+        if (cancelled.get() || problem == SteamDownload.Problem.STOPPED) {
+            return Result.of(Result.Status.CANCELLED);
+        }
+        IOException why = steam.why();
+        Log.w(TAG, "the download from Steam: " + problem, why);
+        Logs.recordError(context, "GameFiles.fromSteam " + problem, why);
+        return Result.failed(context.getString(problem.text));
+    }
+
+    /**
+     * What the player is told is still to come of `size` bytes. A memory card's file system may give the files their
+     * whole room at the start, and then `stored` says nothing about what has come: all of it is named.
+     */
+    static long leftFromSteam(long size, long stored) {
+        return stored < size ? size - stored : size;
+    }
+
+    /**
+     * The bytes that the files below `folder` have on the device: a file from Steam has its whole length at once,
+     * and takes room as its parts come.
+     */
+    private static long stored(File folder) {
+        long bytes = 0;
+        File[] files = folder.listFiles();
+        for (File file : files != null ? files : new File[0]) {
+            if (file.isDirectory()) {
+                bytes += stored(file);
+                continue;
+            }
+            try {
+                StructStat stat = Os.stat(file.getPath());
+                bytes += Math.min(stat.st_size, stat.st_blocks * 512);
+            } catch (ErrnoException e) {
+                Log.w(TAG, "can't tell the size of " + file, e);
+            }
+        }
+        return bytes;
     }
 
     /**

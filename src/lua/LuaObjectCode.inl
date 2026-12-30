@@ -416,13 +416,13 @@ int setarrayvector(
   lua_State* const state
 )
 {
-#if SCFA_ARCH_64BIT
-  // Landing in the 896-byte class it takes the block the next formation would have reused; ours is twice as
-  // big and doesn't come from that list (26910291 at tick 68348, `CAiBrain:GetListOfUnits`).
+#if SCFA_ARCH_64BIT // order/threads-and-memory#memory-that-comes-back
+  // Landing in the 896-byte class it takes the block the next formation would have reused on x86; here, its
+  // number (26910291 at tick 68348, `CAiBrain:GetListOfUnits`).
   const int binaryBytes = size * 8;
   const int binaryOldBytes = table->sizearray * 8;
   if (binaryBytes > 768 && binaryBytes <= 896 && (binaryOldBytes <= 768 || binaryBytes * 2 <= binaryOldBytes)) {
-    moho::SimBlockLane::PassTopBlock();
+    moho::SimBlockLane::Skip();
   }
 #endif
   table->array =

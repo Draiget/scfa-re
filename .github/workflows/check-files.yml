@@ -8,7 +8,10 @@ name: Check files
 # runs for each pull request, without a list of paths: a list would have to name every file that a rule reads, and a rule
 # whose file is missing there never says anything (https://github.com/Draiget/scfa-re/issues/825). The two jobs guard each
 # other: each fails when the other no longer runs for each pull request.
+# It runs for each push to master as well: a change that lands without a pull request would otherwise break the next one.
 on:
+  push:
+    branches: [master]
   pull_request:
   workflow_dispatch:
 
@@ -34,6 +37,12 @@ jobs:
       - run: cmake -P cmake/launch/check-files.cmake
       # The real files with a mistake for each file, command and need, in memory: every one has to be found.
       - run: cmake -DPROVE=ON -P cmake/launch/check-files.cmake
+      # Each place where a platform could change a result has its mark, and docs/platforms the tables of the marks.
+      - uses: $/.github/actions/python
+      - run: python tools/docs/platforms.py check
+        env:
+          # No branch without a mark may come to those that this commit has.
+          BASE_COMMIT: ${{ github.event.pull_request.base.sha || github.event.before }}
       # Changes that weaken a check, and ordinary ones: pr-guards.yml has to decide each rightly.
       - run: node .github/scripts/pr-guards.js
       # Comments that spread malware, and ordinary ones: scam-comments.yml has to tell them apart.

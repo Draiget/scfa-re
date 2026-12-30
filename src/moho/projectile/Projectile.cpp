@@ -222,7 +222,7 @@ namespace moho
       const float range
     ) noexcept
     {
-      return rng->FRand(-range, range) + base;
+      return rng->FRand(platform::Minus(range), range) + base;
     }
   } // namespace
 
@@ -527,35 +527,28 @@ namespace moho
     }
   }
 
-#if SCFA_ARCH_64BIT
-  static_assert(sizeof(Projectile) <= SimBlockLane::kBlockBytes);
-
+#if SCFA_ARCH_64BIT // order/threads-and-memory#memory-that-comes-back
   void* Projectile::operator new(
     const std::size_t size
   )
   {
-    if (size == sizeof(Projectile)) {
-      if (void* const block = SimBlockLane::Allocate()) {
-        return block;
-      }
+    void* const block = SimBlockLane::AllocateObject(size);
+    if (block == nullptr) {
       throw std::bad_alloc();
     }
-    return ::operator new(size);
+    SimBlockLane::SetNumber(block, SimBlockLane::Take());
+    return block;
   }
 
   void Projectile::operator delete(
     void* const block,
-    const std::size_t size
+    const std::size_t
   ) noexcept
   {
-    if (block == nullptr) {
-      return;
+    if (block != nullptr) {
+      SimBlockLane::Return(SimBlockLane::NumberOf(block));
+      SimBlockLane::FreeObject(block);
     }
-    if (size == sizeof(Projectile)) {
-      SimBlockLane::Free(block);
-      return;
-    }
-    ::operator delete(block);
   }
 #else
   void* Projectile::operator new(
@@ -1711,10 +1704,14 @@ namespace moho
       archive->ReadInt(&impactType);
       mImpactType = static_cast<EImpactType>(impactType);
 
-      // See SIM_NoteKeyframeBlock.
       std::uint64_t saved = 0;
       archive->ReadUInt64(&saved);
+#if SCFA_ARCH_64BIT // order/threads-and-memory#memory-that-comes-back
+      SimBlockLane::SetNumber(this, saved);
+      SimBlockLane::NoteUsed(saved);
+#else
       SIM_NoteKeyframeBlock(saved, this);
+#endif
     }
   }
 
@@ -1783,7 +1780,11 @@ namespace moho
     // MemberDeserialize.
     if (gSimExactArchive.load(std::memory_order_relaxed)) {
       archive->WriteInt(static_cast<int>(mImpactType));
+#if SCFA_ARCH_64BIT // order/threads-and-memory#memory-that-comes-back
+      archive->WriteUInt64(SimBlockLane::NumberOf(this));
+#else
       archive->WriteUInt64(reinterpret_cast<std::uintptr_t>(this)); // see SIM_NoteKeyframeBlock
+#endif
     }
   }
 

@@ -1,5 +1,6 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
+#include "legacy/algorithms/Sort.h"
 #include "legacy/containers/Vector.h"
 #include "moho/sim/SConditionTriggerTypes.h"
 
@@ -10,6 +11,7 @@
 #include <new>
 #include <string>
 #include <typeinfo>
+#include <utility>
 
 #include <memory>
 #include "scfa/core/containers/ArchiveSerialization.h"
@@ -368,8 +370,19 @@ namespace
       return;
     }
 
-    const scfa::RRef owner = ownerRef ? *ownerRef : scfa::RRef{};
+    // By the blueprints' numbers, not by their addresses: the same state gives the same bytes on every computer.
+    fa::vector<std::pair<UnitBlueprintWeightMap::key_type, float>> entries;
+    entries.reserve(source->size());
     for (const auto& entry : *source) {
+      entries.push_back(std::pair<UnitBlueprintWeightMap::key_type, float>(entry.first, entry.second));
+    }
+    fa::sort(entries.data(), entries.data() + entries.size(), [](const auto& lhs, const auto& rhs) {
+      return rhs.first != nullptr &&
+        (lhs.first == nullptr || lhs.first->mBlueprintOrdinal < rhs.first->mBlueprintOrdinal);
+    });
+
+    const scfa::RRef owner = ownerRef ? *ownerRef : scfa::RRef{};
+    for (const auto& entry : entries) {
       archive->WritePointer(entry.first, scfa::TrackedPointerState::Unowned, owner);
       archive->WriteFloat(entry.second);
     }

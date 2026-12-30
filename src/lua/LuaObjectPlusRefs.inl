@@ -230,7 +230,7 @@ void CheckLuaObjectList(
       }
       return;
     }
-    if (node->m_prev != expectedPrev) {
+    if (lua::object_links::BackLink(*node) != expectedPrev) {
       if (Report()) {
         scfa::Warnf(
           "[GCVERIFY] collection %ld: LuaObject %p at %zu has a bad back-link",
@@ -2287,7 +2287,7 @@ namespace
       static_cast<unsigned long long>((globalState != nullptr) ? globalState->nblocks : 0u),
       static_cast<unsigned long long>((globalState != nullptr) ? globalState->GCthreshold : 0u)
     );
-#if INTPTR_MAX != INT32_MAX
+#if INTPTR_MAX != INT32_MAX // order/containers-and-sorting#pointers-as-keys-of-a-script
     const lua::ArenaUsage usage = lua::ArenaReadUsage();
     constexpr double kMiB = 1024.0 * 1024.0;
     scfa::Warnf(
@@ -2352,7 +2352,7 @@ void* __cdecl luaHelper_ReallocFunction(
   const unsigned int /*flags*/
 )
 {
-#if INTPTR_MAX == INT32_MAX
+#if INTPTR_MAX == INT32_MAX // order/containers-and-sorting#pointers-as-keys-of-a-script
   return realloc_0(ptr, static_cast<std::size_t>(size));
 #else
   return lua::ArenaReallocate(ptr, static_cast<std::size_t>(oldsize), static_cast<std::size_t>(size));
@@ -2368,7 +2368,7 @@ void __cdecl luaHelper_FreeFunction(
   void* const /*data*/
 )
 {
-#if INTPTR_MAX == INT32_MAX
+#if INTPTR_MAX == INT32_MAX // order/containers-and-sorting#pointers-as-keys-of-a-script
   free_crt(ptr);
 #else
   lua::ArenaFree(ptr);

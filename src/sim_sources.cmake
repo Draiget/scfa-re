@@ -75,7 +75,9 @@ set(_scfa_client_only_patterns
   "^platform/(shell|sdl)/"
   # The touch controls' gestures (issue #480).
   "^platform/touch/"
-  "^platform/windows/WindowSdlWindows\\.cpp$")
+  # What the client asks of the system while a match runs (issue #931).
+  "^platform/speed/"
+  "^platform/windows/(WindowSdl|Speed)Windows\\.cpp$")
 
 set(_scfa_sim_patterns
   # Decals the sim creates and expires (CDecalBuffer::CleanupTick runs on
@@ -99,7 +101,7 @@ set(_scfa_sim_patterns
   "^moho/app/IWinApp\\.cpp$"
   # The emitter curve, parameter and type enums' reflection (the effect emitters the sim
   # creates take them by name from Lua; a saved sim writes each emitter's EmitterType).
-  "^moho/render/(EEmitterCurveTypeInfo|EEmitterParamTypeInfo|EmitterTypeTypeInfo)\\.cpp$"
+  "^moho/render/(EBeamParamTypeInfo|EEmitterCurveTypeInfo|EEmitterParamTypeInfo|EmitterTypeTypeInfo)\\.cpp$"
   # The texture scroll enum's reflection (an entity's CTextureScroller is sim state; a saved
   # sim writes each scroller's EScrollType).
   "^moho/ui/EScrollTypeTypeInfo\\.cpp$"

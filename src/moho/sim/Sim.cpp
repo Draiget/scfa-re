@@ -14,10 +14,12 @@
 
 #include <utility>
 #include <mutex>
+#include <system_error>
 #include <thread>
 
 #include "platform/NanSign.h"
-#include "platform/X87Precision.h"
+#include "platform/SimulationThread.h"
+#include "platform/NumberText.h"
 
 namespace moho
 {
@@ -1075,7 +1077,7 @@ namespace
     }
 
     char* end = nullptr;
-    const long parsed = std::strtol(text.c_str(), &end, 10);
+    const int parsed = platform::ReadInt(text.c_str(), &end);
     if (end == text.c_str() || (end && *end != '\0') || parsed < 0) {
       return false;
     }

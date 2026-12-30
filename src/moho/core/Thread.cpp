@@ -60,7 +60,7 @@ void moho::THREAD_SetAffinity(
   [[maybe_unused]] const bool preferLowest
 ) noexcept
 {
-#if SCFA_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS // system/threads-and-programs#urgency-of-a-thread
   DWORD_PTR procMask = 0;
   DWORD_PTR sysMask = 0;
 

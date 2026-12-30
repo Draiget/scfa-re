@@ -38,19 +38,6 @@ namespace moho
     return active;
   }
 
-  bool sim_PoseLaneMirror = true;
-  TConVar<bool> gTConVar_sim_PoseLaneMirror(
-    "sim_PoseLaneMirror",
-    "64-bit: a unit keeps its own copy of its animation actor's pose-lane flag beside the actor pointer, so the sync "
-    "and the recon refresh decide whether to hold client pose handles without reading the actor (same results).",
-    &sim_PoseLaneMirror
-  );
-
-  void Unit::NotePoseLane() noexcept
-  {
-    mPoseInBinaryLane = AniActor != nullptr && AniActor->mPoseInBinaryLane;
-  }
-
   bool sim_QueueHint = true;
   TConVar<bool> gTConVar_sim_QueueHint(
     "sim_QueueHint",
@@ -107,28 +94,6 @@ namespace moho
   void Unit::ClearQueueSyncHint() noexcept
   {
     std::atomic_ref<std::uint8_t>(mQueueHint).fetch_and(static_cast<std::uint8_t>(~3u), std::memory_order_relaxed);
-  }
-
-  bool Unit::HoldsClientPoseHandles() const noexcept
-  {
-    if (POSE_KeepClientHandles()) {
-      return true; // the game's own client: the actor's flag is not needed at all
-    }
-    if (!sim_PoseLaneMirror) {
-      return POSE_HoldClientHandles(*AniActor);
-    }
-    if (sim_SyncUnitDeltaCheck && mPoseInBinaryLane != AniActor->mPoseInBinaryLane) {
-      static std::uint32_t sMismatches = 0u;
-      if (++sMismatches <= 50u) {
-        scfa::Warnf(
-          "POSELANE mismatch: unit 0x%08x copy %d actor %d",
-          static_cast<unsigned>(id_),
-          mPoseInBinaryLane ? 1 : 0,
-          AniActor->mPoseInBinaryLane ? 1 : 0
-        );
-      }
-    }
-    return mPoseInBinaryLane;
   }
 #endif
 
@@ -400,11 +365,7 @@ namespace
     if (!statItem) {
       return;
     }
-#if SCFA_PLATFORM_WINDOWS
-    statItem->AddPrimaryBits(delta);
-#else
-    statItem->mPrimaryValueBits += static_cast<std::int32_t>(delta);
-#endif
+    statItem->AddPrimaryBits(static_cast<std::int32_t>(delta));
   }
 
   /**
@@ -583,9 +544,9 @@ namespace
 
     const float root = std::sqrt(rootDiscriminant);
     const float inverseGravityMagnitude = 1.0f / gravityMagnitude;
-    float travelTime = -((root - projectedSpeedMagnitude) * inverseGravityMagnitude);
+    float travelTime = platform::Minus((root - projectedSpeedMagnitude) * inverseGravityMagnitude);
     if (!(travelTime >= 0.0f)) {
-      travelTime = -(((-projectedSpeedMagnitude) - root) * inverseGravityMagnitude);
+      travelTime = platform::Minus((platform::Minus(projectedSpeedMagnitude) - root) * inverseGravityMagnitude);
     }
 
     if (!(travelTime >= 0.0f)) {
@@ -779,7 +740,7 @@ bool Unit::NeedsKillCleanup() const noexcept
 
 void Unit::NoteBeatAccumulated() noexcept
 {
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_UnitFlagLists
   if (!mInBeatAccumulated && SimulationRef != nullptr) {
     mInBeatAccumulated = true;
     SimulationRef->mBeatAccumulated.push_back(this);
@@ -789,7 +750,7 @@ void Unit::NoteBeatAccumulated() noexcept
 
 void Unit::NoteKillCleanup() noexcept
 {
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_UnitFlagLists
   if (SimulationRef != nullptr) {
     SimulationRef->mKillCleanupIds.push_back(static_cast<std::uint32_t>(id_));
   }
@@ -898,4 +859,5 @@ namespace moho
 
 #include "UnitInterface.inl"
 #include "platform/NanSign.h"
+#include "platform/NumberText.h"
 #include <utility>

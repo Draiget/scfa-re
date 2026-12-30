@@ -1,6 +1,7 @@
 package dev.draiget.scfare;
 
 import android.app.GameManager;
+import android.app.GameState;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
@@ -102,6 +103,17 @@ public class GameActivity extends SDLActivity {
     public boolean openGameFiles() {
         reopenSetup = true;
         runOnUiThread(this::launchRestartToSetup);
+        return true;
+    }
+
+    /** Returns the Android UI language code for engine startup (prefixed with '!' when explicitly changed in setup). */
+    public String startupLanguage() {
+        return AppLanguage.takeStartupLanguage(this);
+    }
+
+    /** Updates Android's per-app locale to match the game's language choice, where the app has it. */
+    public boolean setAppLanguage(String code) {
+        runOnUiThread(() -> AppLanguage.syncFromGame(this, code));
         return true;
     }
 
@@ -231,6 +243,17 @@ public class GameActivity extends SDLActivity {
      */
     public int gameMode() {
         return getSystemService(GameManager.class).getGameMode();
+    }
+
+    /** What goes on in the game, for Android (SpeedAndroid.cpp): `mode` is one of GameState's MODE_... numbers. */
+    public void gameState(boolean loading, int mode) {
+        getSystemService(GameManager.class).setGameState(new GameState(loading, mode));
+    }
+
+    /** Whether the phone saves power, all of it or in this game (SpeedAndroid.cpp). */
+    public boolean savesPower() {
+        PowerManager power = getSystemService(PowerManager.class);
+        return gameMode() == GameManager.GAME_MODE_BATTERY || (power != null && power.isPowerSaveMode());
     }
 
     /** Android's thermal status for the engine's match log. */

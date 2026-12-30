@@ -35,12 +35,26 @@ on:
       - "scripts/stackdump.cpp"
       - "src/platform/windows/KeyboardRead.h"
       - "tests/platform/KeyboardReadTests.cpp"
+      - "src/platform/NanSign.h"
+      - "src/platform/NumberText.h"
+      - "src/platform/OpenFile.h"
+      - "src/platform/LocalTime.h"
+      - "src/platform/SimulationThread.h"
+      - "src/platform/FpControl.h"
+      - "src/platform/X87Precision.h"
+      - "tests/platform/NanSignTests.cpp"
+      - "tests/platform/NumberTextTests.cpp"
+      - "tests/platform/OpenFileTests.cpp"
       - "src/legacy/math/**"
       - "tests/sim_math/X87BlockTests.cpp"
       - "tools/x87-registers/**"
       - "CMakePresets.json"
       - "tests/CMakeLists.txt"
-      - "tools/difffuzz/dump.cmake"
+      - "tools/difffuzz/**"
+      # What scfa_difffuzz compiles besides src/legacy/math (tools/difffuzz/difffuzz.cmake).
+      - "src/moho/math/**"
+      - "src/moho/collision/CColPrimitiveBase.*"
+      - "src/scfa/core/containers/BitArray2D.*"
       - "docs/rules/**" # the launch tests read these, too
       - "CONTRIBUTING.md"
       - ".github/scripts/**"
@@ -74,7 +88,7 @@ jobs:
           ccache: "true"
       - run: cmake -P tests/launch/on-windows.cmake
       - run: cmake --preset windows-x64-test
-      - run: cmake --build --preset windows-x64-test --target scfa_launch_tests scfa_keyframe_file_tests scfa_test_watch_tests scfa_test_end_tests scfa_keyboard_read_tests
+      - run: cmake --build --preset windows-x64-test --target scfa_launch_tests scfa_keyframe_file_tests scfa_test_watch_tests scfa_test_end_tests scfa_keyboard_read_tests scfa_speed_tests scfa_nan_sign_tests
       - run: ctest --test-dir build/windows-x64-test --output-on-failure --no-tests=error -j 4 -R "^launch_"
       - run: ctest --test-dir build/windows-x64-test --output-on-failure --no-tests=error -R "^engine_objects$"
       - run: ctest --test-dir build/windows-x64-test --output-on-failure --no-tests=error -R "^release_notes$"
@@ -86,13 +100,19 @@ jobs:
       - run: ctest --test-dir build/windows-x64-test --output-on-failure --no-tests=error -R "^keyboard_read$"
         env:
           SCFA_KEYS_NEEDED: 1
+      # Windows says only since 2022 what a program asked of it, so this computer reads the requests back.
+      - run: ctest --test-dir build/windows-x64-test --output-on-failure --no-tests=error -R "^speed$"
       # Its link fails when an SSE register lives on over an x87 calculation (cmake/ScfaX87Registers.cmake).
       - run: ctest --test-dir build/windows-x64-test --output-on-failure --no-tests=error -R "^compiler_cache$"
         env:
           SCFA_CCACHE_NEEDED: 1
       - run: ctest --test-dir build/windows-x64-test --output-on-failure --no-tests=error -R "^clean_cache$"
+      # The texts of numbers, against Windows' own functions: the other systems are held to the same table.
+      - run: ctest --test-dir build/windows-x64-test --output-on-failure --no-tests=error -R "^nan_sign$"
       # When `scfa` leaves CMake out, with git, paths and file times as Windows has them.
       - run: ctest --test-dir build/windows-x64-test --output-on-failure --no-tests=error -R "^configured$"
       - run: cmake --preset clang-x86-release
-      - run: cmake --build --preset clang-x86-release --target scfa_x87_block_tests
-      - run: ctest --test-dir build/clang-x86-release --output-on-failure --no-tests=error -R "^x87_block$"
+      # scfa_difffuzz compares our mathematics with the original game's. Nobody has the original here, so it is only built:
+      # a source it takes that was renamed or lost a function fails.
+      - run: cmake --build --preset clang-x86-release --target scfa_x87_block_tests scfa_nan_sign_tests scfa_difffuzz
+      - run: ctest --test-dir build/clang-x86-release --output-on-failure --no-tests=error -R "^x87_block$|^nan_sign$"

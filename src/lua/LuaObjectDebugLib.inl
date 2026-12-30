@@ -458,8 +458,8 @@ int LuaDebugListLocals(
 {
   const int pc = static_cast<int>(luaL_checknumber(state, 2)) - 1;
 
-  const int functionType = lua_type(state, 1);
-  if ((functionType | 1) != LUA_TFUNCTION) {
+  // An engine function has no locals to list.
+  if (lua_type(state, 1) != LUA_TFUNCTION) {
     luaL_argerror(state, 1, "Lua function expected");
   }
 
@@ -915,12 +915,12 @@ int str_sub(
   size_t textLength = 0u;
   const char* const text = luaL_checklstring(state, 1, &textLength);
 
-  int start = static_cast<int>(luaL_checknumber(state, 2));
+  int start = fa::TruncateToInt(luaL_checknumber(state, 2));
   if (start < 0) {
     start += static_cast<int>(textLength) + 1;
   }
 
-  int end = static_cast<int>(luaL_optnumber(state, 3, -1.0f));
+  int end = fa::TruncateToInt(luaL_optnumber(state, 3, -1.0f));
   if (end < 0) {
     end += static_cast<int>(textLength) + 1;
   }
