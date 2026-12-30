@@ -6,13 +6,13 @@
 //
 // `ren_BloomLean` (LeanBloom.h): frame.fx's bloom with a pass and 12 of its 28 reads less, for the same picture.
 // - The glowing parts are taken from the window's picture itself, whose filtered read at half its size is the mean the
-//   copy of that size held. The copy also rounded it to 8 bits, which the shader does here: the four blurs multiply
-//   what they are given by 1.5 each, so a mean that isn't rounded would come out several steps apart.
+//   copy of that size held (Direct3D 11's copy holds one pixel of the four). The copy also rounded it to 8 bits, which
+//   the shader does here: the four blurs multiply what they are given by 1.5 each, so a mean that isn't rounded would
+//   come out several steps apart.
 // - Each blur reads four of frame.fx's seven texels a pixel. The seven of a pixel and the seven of the one beside it
-// are
-//   eight texels together: each of the two reads four, weighs them for both and takes the other's sum from the screen
-//   derivatives (QuadShare.h, which goes in front). Two texels to a filtered read would do as well, but a card places
-//   such a read to a 256th of a texel only, and four blurs make two steps of 255 of that.
+//   are eight texels together: each of the two reads four, weighs them for both and takes the other's sum from the
+//   screen derivatives (QuadShare.h, which goes in front). Two texels to a filtered read would do as well, but a card
+//   places such a read to a 256th of a texel only, and four blurs make two steps of 255 of that.
 // frame.fx's reads lie on the middles of texels, and its targets start at the corner, so the blocks the card shades do.
 
 #include <algorithm>
