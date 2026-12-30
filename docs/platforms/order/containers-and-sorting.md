@@ -45,7 +45,7 @@ An object of a script has the same 32 bits on each system.
 
 | | |
 |---|---|
-| **Place** | [`LuaArena.h`](../../../src/lua/LuaArena.h), [`LuaArena.cpp`](../../../src/lua/LuaArena.cpp), [`LuaObjectPlusRefs.inl`](../../../src/lua/LuaObjectPlusRefs.inl), [`LuaPrimitives.h`](../../../src/lua/LuaPrimitives.h), [`LuaRuntimeTypes.h`](../../../src/lua/LuaRuntimeTypes.h) |
+| **Place** | [`LuaArena.h`](../../../src/lua/LuaArena.h), [`LuaArena.cpp`](../../../src/lua/LuaArena.cpp), [`LuaGcIncremental.inl`](../../../src/lua/LuaGcIncremental.inl), [`LuaObjectPlusRefs.inl`](../../../src/lua/LuaObjectPlusRefs.inl), [`LuaPrimitives.h`](../../../src/lua/LuaPrimitives.h), [`LuaRuntimeTypes.h`](../../../src/lua/LuaRuntimeTypes.h) |
 | **Differs** | macOS maps nothing below 4 GB, so an address there is another number, and a table with objects as keys would have another order. |
 | **Right** | the bits of the other systems. |
 | **Use** | lua::PointerBits, lua::PointerFromBits |
