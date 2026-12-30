@@ -21,15 +21,17 @@ namespace moho
 {
   namespace
   {
-    // Controls whose transition runs, or ended away from rest (a control left half faded): drawing asks them.
+    // Controls whose transition runs, or ended away from rest (a control left half faded), and those placed elsewhere:
+    // drawing asks them.
     std::vector<CMauiControl*> sAffected;
+    int sPlaced = 0; // how many controls have a placement
 
     bool AtRest(
       const UiTransitionState& s
     )
     {
       return s.mAlpha == 1.0f && s.mX == 0.0f && s.mY == 0.0f && s.mScale == 1.0f && s.mScaleX == 1.0f &&
-        s.mScaleY == 1.0f;
+        s.mScaleY == 1.0f && s.mPlacement.IsHome();
     }
 
     // The mark of the draw pass last started (CMauiControl::mEffectMark); 0 is a control never marked.
@@ -232,6 +234,32 @@ namespace moho
     }
   }
 
+  void UI_SetPlacement(
+    CMauiControl* const control,
+    const UiPlacement& placement
+  )
+  {
+    if (control->mTransitions == nullptr) {
+      if (placement.IsHome()) {
+        return;
+      }
+      control->mTransitions = new UiTransitionState();
+    }
+    UiPlacement& own = control->mTransitions->mPlacement;
+    sPlaced += (placement.IsHome() ? 0 : 1) - (own.IsHome() ? 0 : 1);
+    own = placement;
+    MarkSubtree(control);
+    UI_WatchedChanged(); // its glass goes with it
+    if (!placement.IsHome()) {
+      Track(control);
+    }
+  }
+
+  bool UI_HasPlacements() noexcept
+  {
+    return sPlaced > 0;
+  }
+
   void UI_OnReparented(
     CMauiControl* const control
   )
@@ -250,6 +278,9 @@ namespace moho
   )
   {
     sAffected.erase(std::remove(sAffected.begin(), sAffected.end(), control), sAffected.end());
+    if (control->mTransitions != nullptr && !control->mTransitions->mPlacement.IsHome()) {
+      --sPlaced;
+    }
     delete control->mTransitions;
     control->mTransitions = nullptr;
   }
@@ -313,6 +344,12 @@ namespace moho
         effect.mY = (effect.mY - cy) * scaleY + cy + s->mY;
         effect.mScaleX *= scaleX;
         effect.mScaleY *= scaleY;
+      }
+      if (const UiPlacement& placement = s->mPlacement; !placement.IsHome()) {
+        effect.mX = effect.mX * placement.mScale + placement.mX;
+        effect.mY = effect.mY * placement.mScale + placement.mY;
+        effect.mScaleX *= placement.mScale;
+        effect.mScaleY *= placement.mScale;
       }
     }
     return effect;

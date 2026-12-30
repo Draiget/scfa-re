@@ -20,6 +20,7 @@ local UIUtil = import('/lua/ui/uiutil.lua')
 local WorldView = import('/lua/ui/game/worldview.lua')
 local Keys = import('/scfa/modules/lua/ui/griff/griffkeys.lua')
 local Opened = import('/scfa/modules/lua/ui/griff/opened.lua')
+local Places = import('/scfa/modules/lua/ui/hud/places.lua')
 
 local langMod
 local function Lang()
@@ -564,8 +565,24 @@ local function Kept(parent)
     return {may, now}
 end
 
---- The rail beside the windows that lie on its place (Stand), and back once none does.
+--- The controls that the player places together (hud/places.lua): the rail with Keys' rows, or the draft's tick, its cross
+--- and the tick with Plus's +.
+function Pieces(part)
+    local found = {}
+    for _, name in pieces and (part == 'rail' and {'row', 'keys'} or {'tick', 'cross', 'tickplus'}) or {} do
+        if pieces[name] and not IsDestroyed(pieces[name]) then
+            table.insert(found, pieces[name])
+        end
+    end
+    return found
+end
+
+--- The rail beside the windows that lie on its place (Stand), and back once none does. Where the player put it, and
+--- while it is being put somewhere, it stays.
 local function PlaceRail(windows)
+    if Places.Fixed('rail') then
+        windows = {}
+    end
     if not windows[1] and not pieces.moved then
         return
     end
@@ -591,7 +608,8 @@ end
 
 --- A piece shows where it is wanted and nothing the player opened lies over it; whether it steps aside.
 local function Show(piece, wanted, opened)
-    local aside = wanted and Covered(piece.Left(), piece.Top(), piece.Right(), piece.Bottom(), opened)
+    local left, top, right, bottom = Opened.OnScreen(piece)
+    local aside = wanted and Covered(left, top, right, bottom, opened)
     if wanted and not aside then
         piece:Show()
     else
@@ -621,6 +639,9 @@ end
 --- cross a gap left of it, where it stands also while the tick does not show, and the tick with Plus's + a gap above
 --- the tick, where it leaves both in their places.
 local function PlaceTickAndCross(anchors)
+    if Places.Fixed('draft') then
+        anchors = {top = -1, left = -1} -- the player's place for them is measured from the map's corner
+    end
     local view = WorldView.viewLeft
     local tick, cross = pieces.tick, pieces.cross
     local gap = LayoutHelpers.ScaleNumber(UNDO_GAP)
@@ -670,7 +691,9 @@ function Frame(opened, delta, anchors, hidden, queues, windows)
     local undo = pieces.undo
     undo.label:SetText(undoShown == UNDO_WAITING and T('Undo...') or T('Undo'))
     undo.bar:SetValue(undoShown == UNDO_WAITING and 0 or undoLeft)
-    local drafting = Griff_DraftPlans() >= 0
+    -- shown too while the player gives them a place (hud/editor.lua)
+    local arranging = Places.Arranging()
+    local drafting = Griff_DraftPlans() >= 0 or arranging
     -- The cross is Griff's Esc: it shows while the draft, an armed command mode or the selection is there to put away.
     local escapes = drafting or Griff_Escapes()
     if escapes then
@@ -685,14 +708,13 @@ function Frame(opened, delta, anchors, hidden, queues, windows)
     -- Each piece in the touch layer's order, whether it is wanted, and whether only this frame knows that: the touch
     -- layer does not know the builders' orders.
     for _, item in {{'box', true}, {'plus', true}, {'undo', undoShown ~= UNDO_NONE}, {'tick', drafting},
-            {'cross', escapes}, {'tickplus', drafting and queues, true}} do
+            {'cross', escapes}, {'tickplus', drafting and (queues or arranging), true}} do
         local piece = pieces[item[1]]
         local wanted = shown and item[2]
         local aside = Show(piece, wanted, opened)
-        table.insert(places, piece.Left())
-        table.insert(places, piece.Top())
-        table.insert(places, piece.Right())
-        table.insert(places, piece.Bottom())
+        for _, side in {Opened.OnScreen(piece)} do
+            table.insert(places, side)
+        end
         -- Hidden with FAF's UI, a piece the touch layer knows is aside: its view takes no finger; so is one that only
         -- this frame knows is not wanted.
         table.insert(places, (aside or (hidden and item[2]) or (item[3] and not wanted)) and 1 or 0)

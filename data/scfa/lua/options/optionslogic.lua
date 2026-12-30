@@ -785,6 +785,12 @@ function ScfaTranslateRows(data)
                         end
                         item.title = own or item.scfaOwnTitle
                     end
+                    if item.type == 'button' and item.custom then
+                        item.scfaOwnText = item.scfaOwnText or item.custom.text
+                        local okLang, Lang = pcall(import, '/scfa/modules/lua/ui/launcher/lang.lua')
+                        item.custom.text = okLang and type(Lang) == 'table' and Lang.T and Lang.T(item.scfaOwnText)
+                            or item.scfaOwnText
+                    end
                     if item.key == 'selectedlanguage' then
                         item.scfaOwnTitle = item.scfaOwnTitle or item.title
                         local translate = rawget(_G, 'LOC')

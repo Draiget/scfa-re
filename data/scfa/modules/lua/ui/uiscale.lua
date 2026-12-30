@@ -187,6 +187,11 @@ local function GameScale()
     return display and MatchScale(display) or 1
 end
 
+--- The layout scale a match gets in the current window: what the menus show of its interface is measured by it.
+function OfMatch()
+    return Effective(GameScale())
+end
+
 --- The menus' scale: the profile's `menu_scale`; before it has one the display's where the match follows it, else the
 --- match's. The profile is a file the player can edit: anything but a number counts as unset.
 local function MenuScale()

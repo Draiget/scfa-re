@@ -2,7 +2,7 @@
 
 # Lua functions: interface
 
-Interface: the player's side: the screen, the launcher, the lobby, replays. UI mods call these. 736 functions, 261 of them added by this engine ([only those](lua-added.md)). The text beside a function is the engine's own help line, the one the console command `LUADOC` prints, without the call it starts with. The small line under it has the arguments and what the function returns, with types where they are known: for the game's functions from FAF's annotated engine Lua, for the others from the help line's call or the notes kept for them. A method is called on its object (`unit:GetArmy()`), which is not listed as an argument. The name of a function this engine added or changed leads to its own section: its call with types, each argument and return value, and an example where one is written.
+Interface: the player's side: the screen, the launcher, the lobby, replays. UI mods call these. 738 functions, 263 of them added by this engine ([only those](lua-added.md)). The text beside a function is the engine's own help line, the one the console command `LUADOC` prints, without the call it starts with. The small line under it has the arguments and what the function returns, with types where they are known: for the game's functions from FAF's annotated engine Lua, for the others from the help line's call or the notes kept for them. A method is called on its object (`unit:GetArmy()`), which is not listed as an argument. The name of a function this engine added or changed leads to its own section: its call with types, each argument and return value, and an example where one is written.
 
 ## Global functions
 
@@ -374,6 +374,7 @@ Interface: the player's side: the screen, the launcher, the lobby, replays. UI m
 | `CMauiControl:GetParent` | Return the parent of this control, or nil if it doesn't have one.<br><sub>Returns: `Control`</sub> |  |
 | `CMauiControl:GetRenderPass` | Returns: `number` |  |
 | `CMauiControl:GetRootFrame` | Returns: `Frame` |  |
+| [`CMauiControl:GetScreenRect`](lua/CMauiControl.md#cmauicontrolgetscreenrect) | Where the control is on the screen, its placement and those of the controls above it included<br><sub>Returns: `left: number`, `top: number`, `right: number`, `bottom: number`</sub> | next release |
 | `CMauiControl:Hide` | Stop rendering and hit testing the control |  |
 | `CMauiControl:HitTest` | Given x,y coordinates, tells you if the control is under the coordinates<br><sub>Arguments: `x`, `y` · Returns: `boolean`</sub> |  |
 | `CMauiControl:IsHidden` | Determine if the control is hidden<br><sub>Returns: `boolean`</sub> |  |
@@ -389,6 +390,7 @@ Interface: the player's side: the screen, the launcher, the lobby, replays. UI m
 | `CMauiControl:SetName` | Arguments: `name: string` |  |
 | `CMauiControl:SetNeedsFrameUpdate` | Arguments: `needsIt: boolean` |  |
 | `CMauiControl:SetParent` | Change the control's parent<br><sub>Arguments: `newParentControl: Control`</sub> |  |
+| [`CMauiControl:SetPlacement`](lua/CMauiControl.md#cmauicontrolsetplacement) | The control and its children are drawn at their layout times scale plus x, y (screen pixels), and the mouse finds them there, for good; 1, 0, 0 takes it back. Their layout stays: events and drags reach them with points in it<br><sub>Arguments: `scale: number`, `x: number`, `y: number`</sub> | next release |
 | `CMauiControl:SetRenderPass` | Arguments: `pass: number` · Returns: `number` |  |
 | [`CMauiControl:SetShowTransition`](lua/CMauiControl.md#cmauicontrolsetshowtransition) | The transition Show() plays (see Transition)<br><sub>Arguments: `spec: table \| nil`</sub> | 2026.12.005 |
 | `CMauiControl:Show` | Start rendering and hit testing the control |  |

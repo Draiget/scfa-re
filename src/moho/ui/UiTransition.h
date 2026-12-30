@@ -13,6 +13,7 @@
 #include <string>
 
 #include "moho/math/VMatrix4.h"
+#include "moho/ui/UiPlacement.h"
 
 struct lua_State;
 
@@ -73,6 +74,7 @@ namespace moho
     bool mHasHide = false;
     UiTransitionSpec mShow{};
     UiTransitionSpec mHide{};
+    UiPlacement mPlacement{}; // for good, after what the transition does
   };
 
   /** A control's draw transform and alpha from its own and its ancestors' transitions. */
@@ -105,13 +107,16 @@ namespace moho
   /** Advances every running transition by `deltaSeconds`; once per UI tick. */
   void UI_AdvanceTransitions(float deltaSeconds);
 
+  /** Gives `control` its own place and size (UiPlacement.h), or takes it back with one that is home. */
+  void UI_SetPlacement(CMauiControl* control, const UiPlacement& placement);
+
   /** Clears the leaving marks a parent's hide transition put on `control`'s subtree; from SetParent. */
   void UI_OnReparented(CMauiControl* control);
 
   /** Drops `control` from the running list; from its destructor. */
   void UI_ForgetTransitions(CMauiControl* control);
 
-  /** Any transition running: drawing then asks for each control's effect. */
+  /** Any transition running, or a control placed elsewhere: drawing then asks for each control's effect. */
   [[nodiscard]] bool UI_TransitionsRunning();
 
   /** A hide transition runs: its subtree is drawn though hidden, so drawing walks every control. */
@@ -126,7 +131,7 @@ namespace moho
   /** Whether `control` is on screen as far as hiding goes: nothing above it hidden, or still leaving. */
   [[nodiscard]] bool UI_ShowsOrLeaves(const CMauiControl* control);
 
-  /** The effect of `control`'s own and its ancestors' running transitions. */
+  /** The effect of `control`'s own and its ancestors' running transitions and placements. */
   [[nodiscard]] UiDrawEffect UI_TransitionEffect(const CMauiControl* control);
 
   /**

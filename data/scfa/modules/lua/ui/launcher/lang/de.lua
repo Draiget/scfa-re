@@ -14,6 +14,20 @@ function Ordinal(n)
 end
 
 Strings = {
+    -- Arranging the interface (/scfa/modules/lua/ui/hud)
+    ['Arrange the interface'] = 'Oberfläche anordnen',
+    ['Arrange'] = 'Anordnen',
+    ['Drag a part. Pull its corner to change its size.'] = 'Zieh ein Teil an seinen Platz. An der Ecke änderst du die Größe.',
+    ['Reset all'] = 'Alles zurück',
+    ['Map buttons'] = 'Kartenknöpfe',
+    ['Menu'] = 'Menü',
+    ['Commander and idle units'] = 'Kommandant und freie Einheiten',
+    ['Control groups'] = 'Kontrollgruppen',
+    ['Construction'] = 'Bau',
+    ['Unit view'] = 'Einheitenansicht',
+    ['Objectives'] = 'Ziele',
+    ['Touch buttons'] = 'Touch-Knöpfe',
+    ['Tick and cross'] = 'Haken und Kreuz',
     -- The benchmark (/scfa/modules/lua/ui/game/benchmark.lua)
     ['Benchmark'] = 'Leistungstest',
     ['Measure the frame rate'] = 'Bildrate messen',

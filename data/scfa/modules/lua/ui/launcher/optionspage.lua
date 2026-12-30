@@ -275,6 +275,16 @@ function Model(view)
         return count
     end
 
+    --- A press of a button among the options (`type` 'button'). What it opens takes the options window's place, so
+    --- changes that wait for Apply come first: then nothing happens and the answer is false.
+    function view:Press(item)
+        if self:Changed() > 0 then
+            return false
+        end
+        item.update(nil, 0) -- what FAF's dialog gives it
+        return true
+    end
+
     --- The changed options as `key=value`, in the keys' order: what the log says an apply changed.
     function view:ChangedNames()
         local names = {}
@@ -1001,6 +1011,11 @@ function Build(launcher, page)
                         end)
                     end)
                 end)
+            elseif entry and entry.kind == 'item' and entry.item.type == 'button' then
+                if not view:Press(entry.item) then
+                    view.refused = entry.item
+                    view:Paint()
+                end
             elseif entry and entry.kind == 'android_files' then
                 SavePreferences()
                 local ok, why = ScfaAndroid_OpenGameFiles()
@@ -1096,6 +1111,7 @@ function Build(launcher, page)
             Theme.SetVisible(row.heading, kind == 'header')
             local isToggle = kind == 'item' and item.type == 'toggle'
             local isSlider = kind == 'item' and item.type == 'slider'
+            local isButton = kind == 'item' and item.type == 'button'
             Theme.SetVisible(row.choice, isToggle)
             if not isToggle then
                 for _, cell in row.segments do
@@ -1112,7 +1128,7 @@ function Build(launcher, page)
             end
             Theme.SetVisible(row.value, isSlider)
             Theme.SetVisible(row.sliderArea, isSlider)
-            Theme.SetVisible(row.use, kind == 'profile' or kind == 'manage' or isAction)
+            Theme.SetVisible(row.use, kind == 'profile' or kind == 'manage' or isAction or isButton)
             if kind == 'header' then
                 Theme.SetText(row.heading, Theme.Upper(entry.title))
             elseif kind == 'item' then
@@ -1140,6 +1156,13 @@ function Build(launcher, page)
                         return row.track.Left() + math.floor(row.track.Width() * share) - math.floor(row.knob.Width() / 2)
                     end)
                     Theme.SetText(row.value, SliderText(item, value))
+                elseif isButton then
+                    row.use:SetLabel(Text(item.custom.text))
+                    row.use:SetEnabled(not lockedWhy)
+                    if self.refused == item and self:Changed() > 0 then
+                        Theme.SetText(row.about, FitLine(row.about, T('Apply or revert your changes first.')))
+                        Theme.SetColor(row.about, C.bad)
+                    end
                 end
             elseif kind == 'profile' then
                 Theme.SetText(row.title, entry.current and T('%s   (in use)', entry.title) or entry.title)

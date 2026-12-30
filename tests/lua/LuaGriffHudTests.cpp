@@ -36,7 +36,20 @@ namespace
         function bar.Toggle() bar.pinned = not bar.pinned end
         function MouseSeenByTheBar() return (rawget(bar, 'GetMouseScreenPos') or GetMouseScreenPos)()[2] end
 
-        local files = {['/lua/ui/game/replay_timeline.lua'] = bar}
+        -- the player's own places (hud/places.lua): none, and nothing is being arranged
+        places = {
+          arranging = false,
+          own = {},
+          Arranging = function() return places.arranging end,
+          PlaceOf = function(part) return places.own[part] end,
+          Fixed = function(part) return places.arranging or places.own[part] ~= nil end,
+        }
+        local opened = setmetatable({OnScreen = function() return 0, 0, 0, 0 end}, StandIn)
+        local files = {
+          ['/lua/ui/game/replay_timeline.lua'] = bar,
+          ['/scfa/modules/lua/ui/hud/places.lua'] = places,
+          ['/scfa/modules/lua/ui/griff/opened.lua'] = opened,
+        }
         function DiskGetFileInfo(name) return files[name] end
         function import(name) return files[name] or New() end
         function SessionIsReplay() return true end
@@ -220,6 +233,31 @@ namespace
     EXPECT_TRUE(Bool("return buttons.tickplus.shown"));
   }
 
+  // While the interface is arranged (hud/editor.lua) there is no draft, but its buttons have to be seen to be placed;
+  // and they stand still then, as where the player puts them is measured from there.
+  TEST_F(
+    LuaGriffHud,
+    TheDraftsButtonsShowWhileTheInterfaceIsArranged
+  )
+  {
+    StandInsForFrame();
+    Run(R"(
+      function IsDestroyed() return false end
+      function Griff_DraftPlans() return -1 end
+      for _, name in {'tick', 'cross', 'tickplus'} do
+        local button = buttons[name]
+        button.Show = function(self) self.shown = true end
+        button.Hide = function(self) self.shown = false end
+      end
+      function Shown() return tostring(buttons.tick.shown) .. tostring(buttons.cross.shown) .. tostring(buttons.tickplus.shown) end
+      Frame({}, 0.1, anchors, false, false))");
+    EXPECT_EQ(Str("return Shown()"), "falsefalsefalse");
+    Run("places.arranging = true Frame({}, 0.1, anchors, false, false)");
+    EXPECT_EQ(Str("return Shown()"), "truetruetrue");
+    EXPECT_EQ(Num("return table.getn(Pieces('draft'))"), 3);
+    EXPECT_EQ(Num("return table.getn(Pieces('rail'))"), 2);
+  }
+
   // A key action runs at the press, which the touch layer doesn't hold: the press lights FAF's glow over its button at
   // its brightest, and it fades within a third of a second, so that the player sees the tap was taken.
   TEST_F(
@@ -372,7 +410,10 @@ namespace
           return {Pinned = function() return {} end, Waiting = function() return false end}
         end
         if name == '/scfa/modules/lua/ui/griff/opened.lua' then
-          return {Shows = function(control) return control.shown == true end}
+          return {
+            Shows = function(control) return control.shown == true end,
+            OnScreen = function(control) return control.Left(), control.Top(), control.Right(), control.Bottom() end,
+          }
         end
         return others(name)
       end)");
@@ -392,6 +433,9 @@ namespace
       minimap = {0, 160, 250, 365})");
     EXPECT_EQ(Str("return At()"), "10 145");
     EXPECT_EQ(Str("return At(minimap)"), "10 367");
+    // Where the player put it, it stays (hud/places.lua).
+    EXPECT_EQ(Str("places.own.rail = true return At(minimap)"), "10 145");
+    EXPECT_EQ(Str("places.own.rail = nil return At(minimap)"), "10 367");
     // A mission's speaker comes up under the minimap, and goes.
     EXPECT_EQ(
       Str(

@@ -20,6 +20,20 @@ function Ordinal(n)
 end
 
 Strings = {
+    -- Arranging the interface (/scfa/modules/lua/ui/hud)
+    ['Arrange the interface'] = 'Расположение интерфейса',
+    ['Arrange'] = 'Расположить',
+    ['Drag a part. Pull its corner to change its size.'] = 'Перетащите часть интерфейса. Потяните за угол, чтобы изменить размер.',
+    ['Reset all'] = 'Сбросить всё',
+    ['Map buttons'] = 'Кнопки карты',
+    ['Menu'] = 'Меню',
+    ['Commander and idle units'] = 'Командир и свободные юниты',
+    ['Control groups'] = 'Группы управления',
+    ['Construction'] = 'Строительство',
+    ['Unit view'] = 'Сведения о юните',
+    ['Objectives'] = 'Задачи',
+    ['Touch buttons'] = 'Сенсорные кнопки',
+    ['Tick and cross'] = 'Галочка и крестик',
     -- Options (optionspage.lua)
     ['Menu and lobby size'] = 'Размер меню и лобби',
     ['Benchmark'] = 'Тест производительности',
