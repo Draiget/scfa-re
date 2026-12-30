@@ -11,6 +11,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <optional>
 #include <random>
 #include <string>
 #include <vector>
@@ -28,6 +29,7 @@
 #include "moho/render/ID3DRenderTarget.h"
 #include "moho/render/Shadow.h"
 #include "moho/render/shadow/GroundSunOnce.h"
+#include "moho/render/ShadingRate.h"
 #include "moho/render/SkyDome.h"
 #include "moho/render/WeatherShader.h"
 #include "moho/render/WeatherSnowTone.h"
@@ -252,13 +254,14 @@ namespace moho
     // terrain mesh, a patch of the water plane and indexed quads from the existing batcher.
     struct WeatherVariables
     {
-      ShaderVar ground{}, snowParams{}, snowTint{}, wetLook{}, box{}, fall{}, pixels{}, color{}, water{};
+      ShaderVar ground{}, snowParams{}, snowTint{}, snowPlace{}, wetLook{}, box{}, fall{}, pixels{}, color{}, water{};
 
       WeatherVariables()
       {
         RegisterShaderVar("WeatherGround", &ground, "terrain");
         RegisterShaderVar("WeatherSnowParams", &snowParams, "terrain");
         RegisterShaderVar("WeatherSnowTint", &snowTint, "terrain");
+        RegisterShaderVar("WeatherSnowPlace", &snowPlace, "terrain");
         RegisterShaderVar("WeatherWetLook", &wetLook, "terrain");
         RegisterShaderVar("WeatherBox", &box, "primbatcher");
         RegisterShaderVar("WeatherFall", &fall, "primbatcher");
@@ -788,9 +791,20 @@ namespace moho
     // Added in our engine implementation (ren_GroundSunSnow): the snow lies on the ground's own pixels and is lit by
     // the ground's sun term, which the picture of the ground's normals still holds unless it was drawn again.
     groundsun::ReuseForSnow(true);
+    // Added in our engine implementation (ren_WeatherSnowRate): blocks of 2x2 pixels with the colour of one of them.
+    // Edges stay fine, as the ground's triangles give them.
+    std::optional<ShadingRateScope> coarse;
+    if (ShadingRate& rates = ShadingRate::Get(); quads && vars.snowPlace.Exists() && rates.SnowBlocks()) {
+      const snowblocks::Place place = rates.SnowPlace();
+      const float from[] = {snowblocks::FromMiddle(place.x), snowblocks::FromMiddle(place.y), 0.0f, 0.0f};
+      vars.snowPlace.mEffectVariable->SetFloatArray(4U, from);
+      rates.NoteSnowBlocks();
+      coarse.emplace(true);
+    }
     terrainMesh.CondDrawTerrainTechnique(
       {fa::string(quads ? "TWeatherSnowLean" : "TWeatherSnow"), camera.projection, camera.view}
     );
+    coarse.reset();
     groundsun::Reuse(false);
     mGroundSnowDrawn = true;
     mGroundSnowed = true;

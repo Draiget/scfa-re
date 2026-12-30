@@ -1327,8 +1327,10 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
     mList->SetGraphicsRootSignature(mRootSignature.Get());
     mTargetsDirty = true;
     mFrameStateDirty = true;
-    if (mCoarseShading) {
-      mList->RSSetShadingRateImage(mRateImage.resource.Get()); // a new list shades every pixel until told
+    if (mCoarseShading != CoarseShading::Off) {
+      mList->RSSetShadingRateImage(
+        mRateImage.resource.Get(), mCoarseShading == CoarseShading::Pairs
+      ); // a new list shades every pixel until told
     }
   }
 

@@ -400,8 +400,8 @@ namespace scfa::gal
      * 0 every pixel, 5 blocks of 2x2, 10 of 4x4 (kGpuFeatureLargeShadingRates). Null forgets them.
      */
     virtual void SetShadingRates(GpuBuffer* rates, std::uint32_t tilesX, std::uint32_t tilesY, std::uint32_t rowBytes);
-    /** Whether the draws from here on shade as coarsely as the last `SetShadingRates` says. */
-    virtual void SetCoarseShading(bool on);
+    /** Whether the draws from here on shade as coarsely as the last `SetShadingRates` says, or 2x2 at most. */
+    virtual void SetCoarseShading(CoarseShading how);
     /**
      * Brackets one `RenderProfiler` region with GPU timestamps (GpuDrivenFeature::kGpuFeatureTimestamps); the backend
      * reports the times back to `RenderProfiler::AddGpuTime`. No-ops here.

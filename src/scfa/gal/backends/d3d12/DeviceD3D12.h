@@ -190,7 +190,7 @@ namespace scfa::gal
     void DispatchGpuProgram(const GpuDispatch& dispatch) override;
     [[nodiscard]] std::uint32_t GetShadingRateTile() const override;
     void SetShadingRates(GpuBuffer* rates, std::uint32_t tilesX, std::uint32_t tilesY, std::uint32_t rowBytes) override;
-    void SetCoarseShading(bool on) override;
+    void SetCoarseShading(CoarseShading how) override;
     void BeginProfileRegion(std::uint32_t region) override;
     void EndProfileRegion(std::uint32_t region) override;
     bool ReadGpuBuffer(GpuBuffer& buffer, std::uint32_t firstElement, std::uint32_t count, void* out) override;
@@ -638,7 +638,7 @@ namespace scfa::gal
     std::uint32_t mRateTile = 0U;
     bool mLargeRates = false; ///< blocks of 4x4 too
     bool mRatesReady = false;
-    bool mCoarseShading = false;
+    CoarseShading mCoarseShading = CoarseShading::Off;
 
     bool mRayQuery = false;
     Microsoft::WRL::ComPtr<ID3D12Device5> mDevice5;

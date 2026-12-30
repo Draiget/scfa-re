@@ -983,7 +983,7 @@ namespace scfa::gal
     mRateTile = 0U;
     mLargeRates = false;
     mRatesReady = false;
-    mCoarseShading = false;
+    mCoarseShading = CoarseShading::Off;
   }
 
   std::uint32_t DeviceD3D12::GetShadingRateTile() const
@@ -999,7 +999,7 @@ namespace scfa::gal
   )
   {
     const std::lock_guard<std::recursive_mutex> lock(mMutex);
-    SetCoarseShading(false);
+    SetCoarseShading(CoarseShading::Off);
     mRatesReady = false;
     if (
       mRateTile == 0U || rates == nullptr || tilesX == 0U || tilesY == 0U || rowBytes < tilesX ||
@@ -1061,16 +1061,18 @@ namespace scfa::gal
   }
 
   void DeviceD3D12::SetCoarseShading(
-    const bool on
+    const CoarseShading how
   )
   {
     const std::lock_guard<std::recursive_mutex> lock(mMutex);
-    const bool coarse = on && mRatesReady;
+    const CoarseShading coarse = mRatesReady ? how : CoarseShading::Off;
     if (coarse == mCoarseShading) {
       return;
     }
     mCoarseShading = coarse;
-    mList->RSSetShadingRateImage(coarse ? mRateImage.resource.Get() : nullptr);
+    mList->RSSetShadingRateImage(
+      coarse != CoarseShading::Off ? mRateImage.resource.Get() : nullptr, coarse == CoarseShading::Pairs
+    );
   }
 
   // ---------------------------------------------------------------------------

@@ -206,6 +206,7 @@ Each switch with the first sentence of its row. The whole row, with its measurem
 | `ren_WeatherSnowDebug` | `ren_Weather` snow: 1 shows the ground's normal the snow pass reads, as colour<br><sub>Default: 0 · At start: `/con` · Applies: live</sub> |
 | `ren_WeatherSnowOnUnits` | `ren_Weather` snow, not on Direct3D 9: how much of it lies on units, buildings and rocks, 0 (none) to 1 (as much as on the ground)<br><sub>Default: -1 · At start: `/con` · Applies: live</sub> |
 | `ren_WeatherSnowQuads` | `ren_Weather` snow on the ground, Direct3D 12 and Vulkan: how the snow is worked out<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
+| `ren_WeatherSnowRate` | `ren_Weather` snow on the ground, where `ren_ShadingRate` works (Direct3D 12 with `ren_Taa`, on graphics cards that shade by a picture of rates): in the tiles of the picture where only ground lies that is whole under ...<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `ren_WeatherSurfaceTiles` | `ren_Weather` while snow lies, not on Direct3D 9: how the snow on units, trees and rocks is worked out<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `ren_WeatherWetColour` | `ren_Weather` rain, not on Direct3D 9: how much deeper the colour of wet ground is, 0 (as dry) to 1<br><sub>Default: 0.2 · At start: `/con` · Applies: live</sub> |
 | `ren_WeatherWetDark` | `ren_Weather` rain: how much darker fully wet ground is, 0 (as dry) to 0.8<br><sub>Default: 0.24 · At start: `/con` · Applies: live</sub> |

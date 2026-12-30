@@ -333,7 +333,7 @@ set_tests_properties(draw_thread PROPERTIES LABELS "Render")
 # anti-aliasing and the sharpening on a software Direct3D 11 device (WARP), each drawn the old way and the new one
 # (ren_SkySimRows, ren_AtmospherePack, ren_AtmosphereQuads, ren_HdrUiCut, ren_HdrUiRect, ren_TaaTiles, ren_OutputDirect,
 # ren_WeatherSurfaceTiles, ren_WeatherSnowQuads, ren_GrassCullView, ren_GrassCarpetFar, ren_GrassDecalCopies, ren_LightFuse,
-# ren_FxaaQuads, ren_AoEveryOther, ren_AoOpenTiles), what ren_TaaMotion makes of a unit that drives, and what ren_AoProbe reads. LeanBloomTests.cpp: frame.fx's bloom against the
+# ren_FxaaQuads, ren_AoEveryOther, ren_AoOpenTiles, ren_WeatherSnowRate), what ren_TaaMotion makes of a unit that drives, and what ren_AoProbe reads. LeanBloomTests.cpp: frame.fx's bloom against the
 # engine's (ren_BloomLean); SCFA_STOCK_FX_DIR (a folder with FAF's effect files) runs the game's own frame.fx as well.
 # HeadDrawsTests.cpp: where the head was drawn into since its clear (ren_HdrBeginRect).
 add_executable(scfa_frame_chain_tests EXCLUDE_FROM_ALL render/SkyRowsTests.cpp render/ScreenCoverTests.cpp
@@ -348,9 +348,10 @@ set_tests_properties(frame_chain PROPERTIES LABELS "Render")
 # Added in our engine implementation: the circles of vision the fog of war leaves out (ren_FogCover), and which points of
 # the ambient occlusion a frame may take from the one before (ren_AoEveryOther) and how many marks and tiles its blur has
 # (ren_AoOpenTiles). UnitMotionTests.cpp: the list of moving units that the temporal anti-aliasing reads (ren_TaaMotion,
-# src/moho/render/UnitMotionGrid.h). Header only.
+# src/moho/render/UnitMotionGrid.h). SnowBlocksTests.cpp: whose colour a block of lying snow takes
+# (ren_WeatherSnowRate). Header only.
 add_executable(scfa_vision_cover_tests EXCLUDE_FROM_ALL render/VisionCoverTests.cpp render/GroundSunMathTests.cpp
-  render/AoEveryOtherTests.cpp render/AoOpenTilesTests.cpp render/UnitMotionTests.cpp)
+  render/AoEveryOtherTests.cpp render/AoOpenTilesTests.cpp render/UnitMotionTests.cpp render/SnowBlocksTests.cpp)
 target_include_directories(scfa_vision_cover_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
 target_compile_features(scfa_vision_cover_tests PRIVATE cxx_std_20)
 target_link_libraries(scfa_vision_cover_tests PRIVATE gtest_main)

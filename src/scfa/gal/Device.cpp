@@ -421,7 +421,7 @@ namespace scfa::gal
   {}
 
   void Device::SetCoarseShading(
-    bool
+    CoarseShading
   )
   {}
 

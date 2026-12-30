@@ -69,6 +69,14 @@ namespace scfa::gal
     kGpuFeatureEffectTextureList = 1U << 10U,
   };
 
+  /// Added in our engine implementation: how the draws take the picture of rates (`Device::SetCoarseShading`).
+  enum class CoarseShading : std::uint8_t
+  {
+    Off,   ///< every pixel is shaded
+    Pairs, ///< blocks of 2x2 at most, also where the picture says larger
+    Tiles, ///< as the picture says
+  };
+
   /**
    * PCI vendor id of NVIDIA, the only GPUs `kGpuPathMsdfCook` has run on (issue #309). AMD and Intel adapters keep
    * the CPU font cook until it has been checked there.

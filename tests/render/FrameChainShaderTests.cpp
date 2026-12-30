@@ -6,7 +6,7 @@
 // ren_AtmosphereSunTiles, ren_AtmosphereLean, ren_HdrUiCut, ren_HdrUiRect, ren_OutputDirect, ren_TaaTiles,
 // ren_WeatherSurfaceTiles, ren_WeatherSnowQuads, ren_GrassCullView, ren_GrassCarpetFar, ren_GrassDecalCopies,
 // ren_GrassFrameDirect, ren_GrassBladeIndices, ren_GrassCarpetTiles, ren_ShadingRate, ren_FxaaQuads, ren_AoEveryOther,
-// ren_AoOpenTiles, and what ren_AoProbe measures with.
+// ren_AoOpenTiles, ren_WeatherSnowRate, and what ren_AoProbe measures with.
 
 #define NOMINMAX
 #include <d3d11.h>
@@ -47,6 +47,7 @@
 #include "moho/render/QuadShare.h"
 #include "moho/render/ShadingRateShader.h"
 #include "moho/render/SkyRows.h"
+#include "moho/render/SnowBlocks.h"
 #include "moho/render/SkySimShader.h"
 #include "moho/render/TemporalAAShader.h"
 #include "moho/render/UnitMotionGrid.h"
@@ -2113,6 +2114,172 @@ TEST(
 
 namespace
 {
+  /** Ripples three to six pixels apart, as wind-blown snow has, at a place in pixels of the view. */
+  [[nodiscard]] float Ripples(
+    const float x,
+    const float y
+  )
+  {
+    return 0.75f + 0.05f * std::sin(1.1f * x + 0.4f * y) + 0.04f * std::sin(0.5f * x - 1.3f * y) +
+      (std::fmod(x * 0.12f + y * 0.03f + 100.0f, 1.0f) < 0.5f ? 0.02f : -0.02f);
+  }
+
+  enum class Shaded
+  {
+    EveryPixel,
+    Blocks,       // of 2x2, one pixel's colour in turn, and the resolve knows
+    BlocksUntold, // the resolve takes them for every pixel's own
+  };
+
+  /** The view after `frames` frames in which the camera moves by `pan` pixels each. */
+  [[nodiscard]] std::vector<Colour> ResolvedRipples(
+    const std::string& defines,
+    const Shaded shaded,
+    const float pan,
+    const int frames
+  )
+  {
+    using namespace DirectX;
+    const auto halton = [](std::uint32_t index, const std::uint32_t base) {
+      float fraction = 1.0f;
+      float result = 0.0f;
+      for (; index > 0U; index /= base) {
+        fraction /= static_cast<float>(base);
+        result += fraction * static_cast<float>(index % base);
+      }
+      return result;
+    };
+    // A flat world, one unit a pixel, seen without perspective: x to the right, y up.
+    const XMMATRIX inverse = XMMatrixScaling(0.5f * kWidth, 0.5f * kHeight, 1.0f);
+    const std::vector<float> depth(static_cast<std::size_t>(kTargetWidth * kTargetHeight), 0.5f);
+    const ComPtr<ID3D11ShaderResourceView> depthRead =
+      TheGpu().MakeTexture(DXGI_FORMAT_R32_FLOAT, sizeof(float), depth.data());
+    constexpr std::size_t kPixels = static_cast<std::size_t>(kWidth) * kHeight;
+    Buffer history = TheGpu().MakeBuffer(16U, kPixels);
+    Buffer distance = TheGpu().MakeBuffer(4U, kPixels);
+    for (int frame = 0; frame < frames; ++frame) {
+      const std::uint32_t number = static_cast<std::uint32_t>(frame);
+      const float jitterX = halton(number % 8U + 1U, 2U) - 0.5f;
+      const float jitterY = halton(number % 8U + 1U, 3U) - 0.5f;
+      const float eye = pan * static_cast<float>(frame);
+      const moho::snowblocks::Place place = moho::snowblocks::PlaceOf(number);
+      std::vector<Colour> drawn(static_cast<std::size_t>(kTargetWidth * kTargetHeight));
+      for (int y = 0; y < kHeight; ++y) {
+        for (int x = 0; x < kWidth; ++x) {
+          int ofX = x;
+          int ofY = y;
+          if (shaded != Shaded::EveryPixel) {
+            // blocks lie at even places of the target, not of the view
+            ofX = (kLeft + x) / 2 * 2 + static_cast<int>(place.x) - kLeft;
+            ofY = (kTop + y) / 2 * 2 + static_cast<int>(place.y) - kTop;
+          }
+          const float shown =
+            Ripples(eye + static_cast<float>(ofX) + 0.5f - jitterX, static_cast<float>(ofY) + 0.5f - jitterY);
+          const float value = std::round(shown * 255.0f) / 255.0f;
+          drawn[Place(x, y)] = {value, value, value, 0.0f};
+        }
+      }
+      const ComPtr<ID3D11ShaderResourceView> drawnRead =
+        TheGpu().MakeTexture(DXGI_FORMAT_R32G32B32A32_FLOAT, sizeof(Colour), drawn.data());
+      const Buffer out = TheGpu().MakeBuffer(16U, kPixels);
+      const Buffer outDistance = TheGpu().MakeBuffer(4U, kPixels);
+      Bindings bindings;
+      std::vector<float>& c = bindings.constants;
+      Append(c, inverse);
+      Append(c, XMMatrixMultiply(XMMatrixTranslation(pan - eye, 0.0f, 0.0f), XMMatrixInverse(nullptr, inverse)));
+      Append(c, {kLeft, kTop, kWidth, kHeight});
+      Append(
+        c, {0.9f, frame > 0 ? 1.0f : 0.0f, 0.0f, shaded == Shaded::Blocks ? moho::snowblocks::Packed(place) : 0.0f}
+      );
+      Append(c, {kLeft, kTop, kWidth, kHeight});
+      Append(c, {jitterX, jitterY, 1.0f, 0.0f});
+      Append(c, {0.0f, 0.0f, 0.0f, 1.0f});
+      Append(c, {eye, 0.0f, 0.0f, 0.0f});
+      Append(c, {0.0f, 0.0f, 0.0f, 0.0f});
+      Append(c, {0.0f, 0.0f, 0.0f, 0.0f});
+      bindings.reads[0] = history.read.Get();
+      bindings.reads[1] = distance.read.Get();
+      bindings.reads[4] = drawnRead.Get();
+      bindings.reads[6] = depthRead.Get();
+      bindings.writes[0] = out.write.Get();
+      bindings.writes[1] = outDistance.write.Get();
+      TheGpu().Dispatch(defines + moho::kTemporalAAShaderSource, "TaaCS", bindings, kWidth, kHeight);
+      history = out;
+      distance = outDistance;
+    }
+    return TheGpu().Read<Colour>(history);
+  }
+
+  /** The mean step between neighbours in a row, and how far `picture` is from `wanted`, in 255ths, inside the view. */
+  [[nodiscard]] std::pair<double, double> DetailAndError(
+    const std::vector<Colour>& picture,
+    const std::vector<Colour>& wanted
+  )
+  {
+    double detail = 0.0;
+    double error = 0.0;
+    int count = 0;
+    for (int y = 12; y < kHeight - 12; ++y) {
+      for (int x = 12; x < kWidth - 12; ++x) {
+        const std::size_t at = static_cast<std::size_t>(y * kWidth + x);
+        detail += std::fabs(picture[at + 1U].r - picture[at].r);
+        error += std::fabs(picture[at].r - wanted[at].r);
+        ++count;
+      }
+    }
+    return {255.0 * detail / count, 255.0 * error / count};
+  }
+} // namespace
+
+// ren_WeatherSnowRate: a block of 2x2 pixels shows the colour of one of them, another one each frame, and the resolve
+// puts together a picture as fine as from every pixel's own colours, also while the camera moves. Without telling it,
+// more than a tenth of the fine detail is gone for good.
+TEST(
+  WeatherSnowBlocks,
+  TheResolvePutsThePixelsTogether
+)
+{
+  ASSERT_NE(TheGpu().device, nullptr);
+  for (const float pan : {0.0f, 0.21f, 1.4f}) {
+    for (const int frames : {8, 16, 32, 64}) {
+      const std::string sharp = "#define TAA_SHARP 1\n";
+      const std::vector<Colour> every = ResolvedRipples(sharp, Shaded::EveryPixel, pan, frames);
+      const std::vector<Colour> tiles = ResolvedRipples("#define TAA_TILES 1\n" + sharp, Shaded::Blocks, pan, frames);
+      ASSERT_EQ(every.size(), static_cast<std::size_t>(kWidth) * kHeight);
+      ASSERT_EQ(tiles.size(), every.size());
+      const double all = DetailAndError(every, every).first;
+      const auto [told, toldError] = DetailAndError(tiles, every);
+      const auto [untold, untoldError] =
+        DetailAndError(ResolvedRipples(sharp, Shaded::BlocksUntold, pan, frames), every);
+      std::printf(
+        "%.2f pixels a frame, %2d frames: %3.0f %% of the detail, off by %.2f of 255; untold %3.0f %%, %.2f\n",
+        pan,
+        frames,
+        100.0 * told / all,
+        toldError,
+        100.0 * untold / all,
+        untoldError
+      );
+      if (frames >= 32) {
+        EXPECT_GT(told, 0.93 * all) << pan;
+        EXPECT_LT(told, 1.07 * all) << pan;
+        EXPECT_LT(untold, 0.88 * all) << pan;
+        EXPECT_LT(toldError, 0.55 * untoldError) << pan;
+      } else {
+        EXPECT_GT(told, 0.8 * all) << pan;
+      }
+      if (frames == 16) {
+        // each pixel reading its own neighbours comes to the same
+        const std::vector<Colour> alone = ResolvedRipples(sharp, Shaded::Blocks, pan, frames);
+        ASSERT_EQ(alone.size(), tiles.size());
+        EXPECT_LT(DetailAndError(alone, tiles).second, 0.01) << pan;
+      }
+    }
+  }
+}
+
+namespace
+{
   /** How far the resolve's picture is from the wanted one, in 255ths, on a unit, along its outline and behind it. */
   struct UnitResult
   {
@@ -3143,6 +3310,46 @@ VS_OUTPUT GroundVS(uint id : SV_VertexID)
   }
 } // namespace
 
+namespace
+{
+  /** The camera, the ground and the light of a case, for a view of `across` by `down` pixels. */
+  [[nodiscard]] Bindings SnowScene(
+    const SnowCase& now,
+    const int across = kWidth,
+    const int down = kHeight
+  )
+  {
+    using namespace DirectX;
+    constexpr std::uint32_t kCells = 160U;
+    constexpr float kAt[3] = {417.3f, 6.0f + 2.0f * static_cast<float>(kCells / 32U), 288.9f};
+    const XMVECTOR towards =
+      XMVectorSet(0.4f * std::cos(now.pitch), -std::sin(now.pitch), 0.9165f * std::cos(now.pitch), 0.0f);
+    const XMVECTOR eye = XMVectorSubtract(XMVectorSet(kAt[0], kAt[1], kAt[2], 1.0f), XMVectorScale(towards, now.away));
+    const XMMATRIX view = XMMatrixLookToLH(eye, towards, XMVectorSet(0.0f, 1.0f, 0.0f, 0.0f));
+    const XMMATRIX projection = XMMatrixPerspectiveLH(
+      now.pixel * static_cast<float>(across), now.pixel * static_cast<float>(down), 1.0f, 3000.0f
+    );
+    const float wide = 2.0f * now.away * now.pixel * static_cast<float>(kWidth) / std::sin(now.pitch) + 20.0f;
+    const float cell = std::max(1.0f, wide / static_cast<float>(kCells));
+    const float corner = 0.5f * cell * static_cast<float>(kCells);
+    XMFLOAT3 at{};
+    XMStoreFloat3(&at, eye);
+    Bindings bindings;
+    Append(bindings.constants, XMMatrixMultiply(view, projection));
+    Append(bindings.constants, {kAt[0] - corner, kAt[2] - corner, cell, static_cast<float>(kCells)});
+    Append(bindings.constants, {at.x, at.y, at.z, now.water});
+    Append(bindings.constants, {0.48f, 0.64f, 0.6f, now.map ? 1.0f : 0.0f});
+    Append(bindings.constants, {1.35f, 1.2f, 1.0f, 1.3f});
+    Append(bindings.constants, {0.1f, 0.12f, 0.16f, 0.0f});
+    Append(bindings.constants, {0.2f, 0.22f, 0.3f, 0.0f});
+    Append(bindings.constants, {0.0f, now.snow, 0.0f, 0.0f});    // WeatherGround
+    Append(bindings.constants, {0.0f, 0.866f, 0.5f, now.curve}); // WeatherSnowParams
+    Append(bindings.constants, {1.0f, 0.98f, 0.95f, 0.0f});      // WeatherSnowTint
+    bindings.vertices = 6U * kCells * kCells;
+    return bindings;
+  }
+} // namespace
+
 // The snow drawn from noises a block of pixels shares is the snow that works out every noise at every pixel, close to
 // the ground and far from it, thawing, along water, without a normal map, on a 4K screen's pixels and larger ones.
 TEST(
@@ -3150,7 +3357,6 @@ TEST(
   SamePicture
 )
 {
-  using namespace DirectX;
   Gpu& gpu = TheGpu();
   ASSERT_NE(gpu.device, nullptr);
   const std::string source = kSnowGround + WithoutTechnique(moho::kWeatherSnowSource) + moho::kQuadShareShaderHelpers +
@@ -3184,34 +3390,9 @@ TEST(
     {"low, 1080 rows", 70.0f, 0.2f, 2.0f * kFine, 0.8f},
     {"low, far", 235.0f, 0.2f, kFine, 0.8f},
   };
-  constexpr std::uint32_t kCells = 160U;
-  constexpr float kAt[3] = {417.3f, 6.0f + 2.0f * static_cast<float>(kCells / 32U), 288.9f};
   for (const SnowCase& now : cases) {
     SCOPED_TRACE(now.name);
-    const XMVECTOR towards =
-      XMVectorSet(0.4f * std::cos(now.pitch), -std::sin(now.pitch), 0.9165f * std::cos(now.pitch), 0.0f);
-    const XMVECTOR eye = XMVectorSubtract(XMVectorSet(kAt[0], kAt[1], kAt[2], 1.0f), XMVectorScale(towards, now.away));
-    const XMMATRIX view = XMMatrixLookToLH(eye, towards, XMVectorSet(0.0f, 1.0f, 0.0f, 0.0f));
-    const XMMATRIX projection = XMMatrixPerspectiveLH(
-      now.pixel * static_cast<float>(kWidth), now.pixel * static_cast<float>(kHeight), 1.0f, 3000.0f
-    );
-    const float wide = 2.0f * now.away * now.pixel * static_cast<float>(kWidth) / std::sin(now.pitch) + 20.0f;
-    const float cell = std::max(1.0f, wide / static_cast<float>(kCells));
-    const float corner = 0.5f * cell * static_cast<float>(kCells);
-    XMFLOAT3 at{};
-    XMStoreFloat3(&at, eye);
-    Bindings bindings;
-    Append(bindings.constants, XMMatrixMultiply(view, projection));
-    Append(bindings.constants, {kAt[0] - corner, kAt[2] - corner, cell, static_cast<float>(kCells)});
-    Append(bindings.constants, {at.x, at.y, at.z, now.water});
-    Append(bindings.constants, {0.48f, 0.64f, 0.6f, now.map ? 1.0f : 0.0f});
-    Append(bindings.constants, {1.35f, 1.2f, 1.0f, 1.3f});
-    Append(bindings.constants, {0.1f, 0.12f, 0.16f, 0.0f});
-    Append(bindings.constants, {0.2f, 0.22f, 0.3f, 0.0f});
-    Append(bindings.constants, {0.0f, now.snow, 0.0f, 0.0f});    // WeatherGround
-    Append(bindings.constants, {0.0f, 0.866f, 0.5f, now.curve}); // WeatherSnowParams
-    Append(bindings.constants, {1.0f, 0.98f, 0.95f, 0.0f});      // WeatherSnowTint
-    bindings.vertices = 6U * kCells * kCells;
+    const Bindings bindings = SnowScene(now);
     const std::vector<Colour> bare(
       static_cast<std::size_t>(kTargetWidth * kTargetHeight), Colour{0.15f, 0.12f, 0.08f, 0.0f}
     );
@@ -3239,6 +3420,79 @@ TEST(
     EXPECT_GT(snowed.pixels, 300);
     EXPECT_LT(off.largest, now.limit);
     EXPECT_LT(off.pixels, kWidth * kHeight / 500); // the glitter's sharp points alone
+  }
+}
+
+// A colour of the snow worked out for a block of 2x2 pixels is the one its named pixel has with every pixel worked out:
+// a picture of half the size stands in for the blocks, its pixels told that they are two wide.
+TEST(
+  WeatherSnowBlocks,
+  TheColourIsThatOfOnePixel
+)
+{
+  Gpu& gpu = TheGpu();
+  ASSERT_NE(gpu.device, nullptr);
+  const std::string source = kSnowGround + WithoutTechnique(moho::kWeatherSnowSource) + moho::kQuadShareShaderHelpers +
+    WithoutTechnique(moho::kWeatherSnowLeanSource) +
+    "\nfloat4 QuadsPS(VS_OUTPUT input) : SV_Target { return WeatherSnowLeanPS(input); }"
+    "\nfloat4 BlocksPS(VS_OUTPUT input) : SV_Target { input.mPos.xy *= 2.0; return WeatherSnowLeanPS(input); }";
+  constexpr int kAcross = kWidth / 2;
+  constexpr int kDown = kHeight / 2;
+  constexpr float kFine = 0.00033f;
+  const SnowCase cases[] = {
+    {"mid", 70.0f, 1.0f, kFine, 1.0f},
+    {"half far", 130.0f, 1.1f, kFine, 1.0f},
+    {"low", 70.0f, 0.4f, kFine, 1.0f},
+  };
+  const std::vector<Colour> bare(
+    static_cast<std::size_t>(kTargetWidth * kTargetHeight), Colour{0.15f, 0.12f, 0.08f, 0.0f}
+  );
+  for (const SnowCase& now : cases) {
+    SCOPED_TRACE(now.name);
+    Bindings bindings = SnowScene(now, 2 * kAcross, 2 * kDown);
+    const std::size_t placeAt = bindings.constants.size();
+    Append(bindings.constants, {0.0f, 0.0f, 0.0f, 0.0f}); // WeatherSnowPlace
+    const std::vector<Colour> every =
+      gpu.Draw(source, "GroundVS", "QuadsPS", bindings, bare, Blend::Alpha, 0, 2 * kDown, 0, 2 * kAcross);
+    ASSERT_EQ(every.size(), bare.size());
+    // how far the blocks are from the pixel at (x, y) of each, in levels of 255
+    const auto apart = [&](const std::vector<Colour>& blocks, const std::uint32_t x, const std::uint32_t y) {
+      double sum = 0.0;
+      for (int row = 0; row < kDown; ++row) {
+        for (int column = 0; column < kAcross; ++column) {
+          const Colour& pixel = every[Place(2 * column + static_cast<int>(x), 2 * row + static_cast<int>(y))];
+          sum += std::fabs(blocks[Place(column, row)].g - pixel.g);
+        }
+      }
+      return 255.0 * sum / (kDown * kAcross);
+    };
+    const auto draw = [&](const float x, const float y) {
+      bindings.constants[placeAt] = x;
+      bindings.constants[placeAt + 1U] = y;
+      return gpu.Draw(source, "GroundVS", "BlocksPS", bindings, bare, Blend::Alpha, 0, kDown, 0, kAcross);
+    };
+    const std::vector<Colour> middle = draw(0.0f, 0.0f);
+    ASSERT_EQ(middle.size(), bare.size());
+    for (std::uint32_t frame = 0U; frame < 4U; ++frame) {
+      const moho::snowblocks::Place place = moho::snowblocks::PlaceOf(frame);
+      const std::vector<Colour> blocks =
+        draw(moho::snowblocks::FromMiddle(place.x), moho::snowblocks::FromMiddle(place.y));
+      ASSERT_EQ(blocks.size(), bare.size());
+      const double named = apart(blocks, place.x, place.y);
+      const double other = apart(blocks, 1U - place.x, 1U - place.y);
+      const double plain = apart(middle, place.x, place.y);
+      std::printf(
+        "%-9s pixel %u %u: %.3f of 255 from its own colour, %.3f from the opposite pixel's; the middle's %.3f\n",
+        now.name,
+        place.x,
+        place.y,
+        named,
+        other,
+        plain
+      );
+      EXPECT_LT(named, 0.5 * plain);
+      EXPECT_LT(named, 0.3 * other);
+    }
   }
 }
 

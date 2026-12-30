@@ -4472,7 +4472,7 @@
    "default": "4",
    "startup": "`/con`",
    "applies": "live",
-   "text": "Direct3D 12 with `ren_Taa`, on graphics cards that shade by a picture of rates (variable-rate shading tier 2: GeForce RTX 20 and GTX 16 on, Radeon RX 6000 on; the log says \"coarser shading by tiles\"; tried on a TITAN RTX only): ground that lies whole under snow, which hides all but a seventh of it, works out its layers, shadows and decals once for a block of pixels: 4 for blocks of 4x4 (2x2 where the card has no larger), 2 for 2x2, 0 for every pixel. A compute pass finds the tiles of 16x16 pixels (8x8 on some cards) that show such ground alone, from the map's heights: not on steep land, not in the strip at the water that stays bare, and only once the snow is nearly complete. The ground's normals, which give the snow its relief, the snow itself, edges, depth and everything that stands on the ground stay as fine as before. With a `ren_RenderScale` above 1 every pixel is worked out. `ren_ShadingRateReport` logs how many tiles shade how",
+   "text": "Direct3D 12 with `ren_Taa`, on graphics cards that shade by a picture of rates (variable-rate shading tier 2: GeForce RTX 20 and GTX 16 on, Radeon RX 6000 on; the log says \"coarser shading by tiles\"; tried on a TITAN RTX only): ground that lies whole under snow, which hides all but a seventh of it, works out its layers, shadows and decals once for a block of pixels: 4 for blocks of 4x4 (2x2 where the card has no larger), 2 for 2x2, 0 for every pixel. A compute pass finds the tiles of 16x16 pixels (8x8 on some cards) that show such ground alone, from the map's heights: not on steep land, not in the strip at the water that stays bare, and only once the snow is nearly complete. The ground's normals, which give the snow its relief, edges, depth and everything that stands on the ground stay as fine as before, and so does the snow itself (with `ren_WeatherSnowRate` once a few frames are put together). With a `ren_RenderScale` above 1 every pixel is worked out. `ren_ShadingRateReport` logs how many tiles shade how",
    "group": "Renderer and graphics card"
   },
   {
@@ -7394,6 +7394,19 @@
    "startup": "`/con`",
    "applies": "live",
    "text": "`ren_Weather` snow on the ground, Direct3D 12 and Vulkan: how the snow is worked out; the picture is the same. 1: each pixel works out two of the eight slow noises the snow is made of, at the middle of its 2x2 block of pixels, and the block shares them; the fine grain, the glitter and bare ground cost nothing where none shows. Where the pixels of a block lie too far apart for that (a flat view, a low resolution seen close) every pixel works out all of them. 0: every pixel works out everything. Direct3D 9 and 11 always take the old way",
+   "group": "Sky, fog and weather"
+  },
+  {
+   "names": [
+    "ren_WeatherSnowRate"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "`ren_Weather` snow on the ground, where `ren_ShadingRate` works (Direct3D 12 with `ren_Taa`, on graphics cards that shade by a picture of rates): in the tiles of the picture where only ground lies that is whole under snow, the snow works out one colour for a block of 2x2 pixels: that of one of the four, another one each frame. `ren_Taa` takes it for that pixel alone and leaves the others their history, so a still picture is as fine as with every pixel worked out (after about 32 frames; at once after a jump of the camera, whose first frame works out every pixel). Ground that just came into view shows a smooth mix of the colours around until then, and the edge of a shadow that moves over the snow trails by a few pixels more. Edges of units, trees and land, the ground's normals and everything drawn over the snow keep every pixel. 1: in pictures of 1800 lines and more. 2: in every picture. 0: every pixel in every frame. Not while the world is drawn at another size than the view (`ren_RenderScale`), without `ren_WeatherSnowQuads`, or with `ren_TaaHistory` under 0.5",
    "group": "Sky, fog and weather"
   },
   {

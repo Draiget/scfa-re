@@ -1215,7 +1215,7 @@ _scfa_linux_portable_test(scfa_water_shapes_tests water_shapes tests/water/BedHe
 # units that the temporal anti-aliasing reads (ren_TaaMotion).
 _scfa_linux_portable_test(scfa_vision_cover_tests vision_cover tests/render/VisionCoverTests.cpp
   tests/render/GroundSunMathTests.cpp tests/render/AoEveryOtherTests.cpp tests/render/AoOpenTilesTests.cpp
-  tests/render/UnitMotionTests.cpp)
+  tests/render/UnitMotionTests.cpp tests/render/SnowBlocksTests.cpp)
 # The /NUMA node search with the CPU counts large Linux hosts report (issue #639).
 _scfa_linux_portable_test(scfa_numa_node_search_tests numa_node_search tests/sim/NumaNodeSearchTests.cpp)
 # Which units an order of FAF's orders panel goes to: factories alone get an attack-move as their rally point.
