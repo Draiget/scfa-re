@@ -71,6 +71,8 @@ for _, text in {
     Mark("too few PCs can simulate"),
     Mark("a player's game is linked through a relay"),
     Mark("a game with observers has no carried players yet"),
+    Mark("each in a program beside its window"),
+    Mark("a game with cheats is simulated in the game itself"),
     Mark("its players are not the ones the host's choice was made for"),
     -- why a game with carried players doesn't start
     Mark("This game was told no seat for its player in a game with carried players."),
@@ -308,6 +310,8 @@ local patterns = {
     { "^it can't be put in the save folder: (.+)$", Mark("it can't be put in the save folder: %s") },
     { '^the copy is damaged %((.+)%)$', Mark('the copy is damaged (%s)') },
     { '^Every PC simulates this game: (.+)%.$', Mark('Every PC simulates this game: %s.') },
+    { "^Crash Protection is off in this game%. These players' games can't run it: (.+)%.$",
+        Mark("Crash Protection is off in this game. These players' games can't run it: %s.") },
     { "^Simulating: (.+)%. Carried: (.+)%. The PCs reach each other over the lobby's links%.$",
         Mark("Simulating: %s. Carried: %s. The PCs reach each other over the lobby's links."), Carried },
     { '^Simulating: (.+)%. Carried: (.+)%.$', Mark('Simulating: %s. Carried: %s.'), Carried },

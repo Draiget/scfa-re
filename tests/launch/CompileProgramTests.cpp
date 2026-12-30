@@ -64,7 +64,10 @@ namespace
     std::string object;                       // of the last compile
     std::string printed;
     int compiles = 0;
-    int skipped = 0; // the words that ccache was told to skip
+    int headers = 0;                  // of these the ones that made a precompiled header
+    int readings = 0;                 // how often it printed a text
+    std::function<void()> whenItRead; // once
+    int skipped = 0;                  // the words that ccache was told to skip
 
     /** As when its folder is swapped for another one: what stands under the name moves no state of the file. */
     void Swap(
@@ -75,6 +78,16 @@ namespace
     {
       mFiles[Native(path)].text = text;
       changes[Whole(folder)] = ++mClock;
+    }
+
+    /** As when a file comes, goes or is written: its folder shows it. */
+    void Touch(
+      const std::string& path
+    )
+    {
+      if (const std::size_t end = path.find_last_of("/\\"); end != std::string::npos) {
+        changes[Whole(path.substr(0, end))] = ++mClock;
+      }
     }
 
     /** <path> as clang writes it into a list. */
@@ -188,6 +201,7 @@ namespace
     {
       EXPECT_EQ(compiles, compilesWhenLocked) << "it compiled before it was alone";
       locked.push_back(path);
+      Touch(path);
       return !lockFails;
     }
 
@@ -198,6 +212,7 @@ namespace
     {
       mNotes[path] = bytes;
       saved.insert(path);
+      Touch(path);
       return true;
     }
 
@@ -228,9 +243,15 @@ namespace
     ) override
     {
       if (std::ranges::contains(command, "-E")) {
+        ++readings;
         std::string text;
         mOpened.clear();
         mAsked.clear();
+        EXPECT_FALSE(Has(command, "/Yu") || Has(command, "/Yc") || Has(command, "/Fp"))
+          << "the text could come without that of the header";
+        if (Has(command, "/FI")) {
+          Include(Behind(command, "/FI"), text);
+        }
         Include(command.back(), text);
         if (!alsoLists.empty()) {
           mOpened.push_back(alsoLists);
@@ -239,6 +260,9 @@ namespace
         // In two pieces, so that a line is cut.
         take(std::string_view(text).substr(0, text.size() / 2));
         take(std::string_view(text).substr(text.size() / 2));
+        if (const std::function<void()> once = std::exchange(whenItRead, nullptr)) {
+          once();
+        }
         return readStatus;
       }
       EXPECT_TRUE(messages);
@@ -271,17 +295,44 @@ namespace
       mOpened.clear();
       mAsked.clear();
       std::string text;
+      if (Has(command, "/Yu")) { // the text of the header is that of the day when it was made
+        const Made& made = mMade[Behind(command, "/Fp")];
+        text = made.text;
+        mOpened = made.opened;
+      } else if (Has(command, "/FI")) {
+        Include(Behind(command, "/FI"), text);
+      }
       Include(command.back(), text);
+      Touch(Behind(command, "/Fo"));
+      if (Has(command, "/Yc")) {
+        ++headers;
+        mMade[Behind(command, "/Fp")] = {.text = text, .opened = mOpened};
+        Write(Behind(command, "/Fp"), text);
+        Touch(Behind(command, "/Fp"));
+      }
       for (const std::string& file : {alsoOpens, alsoLists}) {
         if (!file.empty()) {
           mOpened.push_back(file);
         }
       }
       object = text;
+      const std::string_view kMap = "/clang:-ffile-prefix-map=";
+      const std::string map = Behind(command, kMap);
       for (const std::string& word : command) {
-        if (!word.contains("clang:-M")) { // these only ask for a list
+        if (!word.contains("clang:-M") && !word.starts_with(kMap)) { // these only ask for a list, or say how to name
+                                                                     // files
           object += word + "\n";
         }
+      }
+      for (const std::string& name : mMade[Behind(command, "/Fp")].opened) { // the debug information
+        std::string whole = Native(name);
+        if (Has(command, "/Yu") && whole.starts_with("..")) {
+          whole = Native(checkout) + R"(\build\x\)" + whole;
+          if (!map.empty() && whole.starts_with(map.substr(0, map.size() - 1))) {
+            whole.erase(0, map.size() - 1);
+          }
+        }
+        object += "names " + whole + "\n";
       }
       WriteList(command);
       return compileStatus;
@@ -319,7 +370,35 @@ namespace
       FileState state;
     };
 
-    /** What clang writes for -MF: the files that it opened, and those that __has_include found. */
+    /** A precompiled header: what clang finds in it, without the files that it only asked for. */
+    struct Made
+    {
+      std::string text;
+      Words opened;
+    };
+
+    [[nodiscard]] static std::string Behind(
+      const Words& command,
+      std::string_view option
+    )
+    {
+      const auto word = std::ranges::find_if(command, [&](const std::string& one) {
+        return one.starts_with(option);
+      });
+      return word == command.end() ? "" : word->substr(option.size());
+    }
+
+    [[nodiscard]] static bool Has(
+      const Words& command,
+      std::string_view option
+    )
+    {
+      return !Behind(command, option).empty();
+    }
+
+    /** What clang writes for -MF: the files that it opened, and those that __has_include found. Those of a precompiled
+     * header it names from the drive on, with the build folder in front, and without the ones that it only asked for.
+     */
     void WriteList(
       const Words& command
     )
@@ -333,12 +412,18 @@ namespace
       }
       const std::string file = mWindows ? word->substr(1 + option.size()) : word[1];
       std::string list = "object.o:";
-      for (const Words* const names : {&mOpened, &mAsked}) {
+      Words none;
+      const std::set<std::string> ofHeader(
+        mMade[Behind(command, "/Fp")].opened.begin(), mMade[Behind(command, "/Fp")].opened.end()
+      );
+      for (const Words* const names : {&mOpened, Has(command, "/Yc") ? &none : &mAsked}) {
         for (const std::string& name : *names) { // the next line before a name that is too long for this one
           if (name == notInTheList) {
             continue;
           }
-          list += mWindows ? " \\\r\n  " + Native(name) : " " + name;
+          const bool whole = ofHeader.contains(name) && name.starts_with("..");
+          const std::string build = whole ? Native(checkout) + R"(\build\x\)" : "";
+          list += mWindows ? " \\\r\n  " + build + Native(name) : " " + name;
         }
       }
       list += mWindows ? "\r\n" : "\n";
@@ -448,6 +533,7 @@ namespace
     std::int64_t mClock = 0;
     std::map<std::string, File> mFiles;
     std::map<std::string, std::string> mNotes;
+    std::map<std::string, Made> mMade;
     Words mOpened;
     Words mAsked;
   };
@@ -458,12 +544,13 @@ namespace
   const Words kShownList{"/showIncludes"};
   const Words kWrittenList{"-clang:-MD", "-clang:-MTa.obj", "-clang:-MFlist.d"};
 
-  /** The build of <checkout> compiles its src/a.cpp. */
+  /** The build of <checkout> compiles its src/a.cpp to <object>. */
   int Build(
     Computer& computer,
     const Words& options = {},
     const std::string& checkout = "C:/tree",
-    const Words& list = kShownList
+    const Words& list = kShownList,
+    const std::string& object = "a.obj"
   )
   {
     computer.checkout = checkout;
@@ -473,7 +560,7 @@ namespace
     words.insert(words.end(), list.begin(), list.end());
     words.push_back("-I" + checkout + "/src");
     words.insert(words.end(), options.begin(), options.end());
-    words.insert(words.end(), {"/Foa.obj", "-c", checkout + "/src/a.cpp"});
+    words.insert(words.end(), {"/Fo" + object, "-c", checkout + "/src/a.cpp"});
     return Main(computer, words);
   }
 
@@ -484,6 +571,60 @@ namespace
     {
       Write(kSourceFile, "int a;\ninclude b.h\n");
       Write("b.h", "int b;\n");
+    }
+  };
+
+  // CMake puts the header, its source and its object into one folder, which so changes while the header is made.
+  const char* const kHeader = R"(..\..\build\x\one.dir\pch.pch)";
+
+  /** The options with which CMake has clang-cl make a precompiled header, or use it. */
+  Words HeaderOptions(
+    const std::string& checkout,
+    bool makes
+  )
+  {
+    const std::string at = checkout + "/build/x/one.dir/pch";
+    return {(makes ? "/Yc" : "/Yu") + at + ".hxx", "/Fp" + at + ".pch", "/FI" + at + ".hxx"};
+  }
+
+  /** The build of <checkout> makes its precompiled header. */
+  int MakeHeaderOf(
+    Computer& computer,
+    const std::string& checkout = "C:/tree",
+    const Words& more = {}
+  )
+  {
+    computer.checkout = checkout;
+    computer.compilesWhenLocked = computer.compiles;
+    Words words{checkout, "../..", "ccache", "C:/llvm/bin|C:/cfg", "direct_mode=false", "clang-cl"};
+    words.insert(words.end(), {"-clang:-MD", "-clang:-MTpch.obj", "-clang:-MFpch.d"});
+    Words options = HeaderOptions(checkout, true);
+    options.insert(options.end(), more.begin(), more.end());
+    words.insert(words.end(), options.begin(), options.end());
+    words.insert(words.end(), {R"(/Foone.dir\pch.obj)", "-c", "--", checkout + "/build/x/one.dir/pch.cxx"});
+    return Main(computer, words);
+  }
+
+  /** Compiles src/a.cpp with it. */
+  int BuildWithHeader(
+    Computer& computer,
+    const std::string& checkout = "C:/tree",
+    const std::string& object = "a.obj"
+  )
+  {
+    return Build(computer, HeaderOptions(checkout, false), checkout, kWrittenList, object);
+  }
+
+  struct WindowsWithHeader final : Computer
+  {
+    WindowsWithHeader()
+      : Computer(true)
+    {
+      Write(kSourceFile, "int a;\n");
+      Write(R"(..\..\build\x\one.dir\pch.cxx)", "\n");
+      Write(R"(..\..\build\x\one.dir\pch.hxx)", "include p.h\nasks q.h\n");
+      Write("p.h", "int p;\n");
+      Write("q.h", "int q;\n");
     }
   };
 
@@ -681,6 +822,276 @@ namespace
       ASSERT_EQ(Build(computer, {}, "C:/tree", list), 0);
       EXPECT_TRUE(computer.cache.empty()) << list[0];
     }
+  }
+
+  // https://github.com/Draiget/scfa-re/issues/1005: with a precompiled header a source compiles in half the time.
+  TEST(
+    CompileProgram,
+    KeepsASourceWithAPrecompiledHeader
+  )
+  {
+    WindowsWithHeader computer;
+    ASSERT_EQ(MakeHeaderOf(computer), 0);
+    EXPECT_EQ(computer.headers, 1);
+    EXPECT_TRUE(computer.cache.empty()) << "the header itself is too large to keep";
+    ASSERT_EQ(BuildWithHeader(computer), 0);
+    EXPECT_EQ(computer.cache.size(), 1u);
+    const std::string first = computer.object;
+    ASSERT_EQ(BuildWithHeader(computer), 0);
+    EXPECT_EQ(computer.compiles, 2) << "the header and the source";
+    // Another build folder makes its own header, and finds the object.
+    ASSERT_EQ(MakeHeaderOf(computer, "D:/other"), 0);
+    ASSERT_EQ(BuildWithHeader(computer, "D:/other"), 0);
+    EXPECT_EQ(computer.compiles, 3);
+    EXPECT_EQ(computer.object, first);
+    // Neither object names a folder of its checkout: a debugger would open the files of the other one.
+    EXPECT_FALSE(first.contains(R"(C:\tree)")) << first;
+    computer.cache.clear();
+    ASSERT_EQ(BuildWithHeader(computer, "D:/other"), 0);
+    EXPECT_EQ(computer.compiles, 4);
+    EXPECT_EQ(computer.object, first);
+    computer.cache.clear();
+    ASSERT_EQ(MakeHeaderOf(computer), 0);
+    ASSERT_EQ(BuildWithHeader(computer), 0);
+    // One with other options has another object, which only its command shows.
+    ASSERT_EQ(MakeHeaderOf(computer, "C:/tree", {"/O1"}), 0);
+    ASSERT_EQ(BuildWithHeader(computer), 0);
+    EXPECT_EQ(computer.cache.size(), 2u);
+    // A header of another text gives another object.
+    computer.Write("p.h", "int r;\n");
+    ASSERT_EQ(MakeHeaderOf(computer), 0);
+    ASSERT_EQ(BuildWithHeader(computer), 0);
+    EXPECT_EQ(computer.cache.size(), 3u);
+    EXPECT_TRUE(computer.object.contains("int r;"));
+  }
+
+  // The object has the text of the header as it was made, and its name that of the files as they are now.
+  TEST(
+    CompileProgram,
+    KeepsNothingWithAHeaderOfOtherFiles
+  )
+  {
+    using Change = std::function<void(Computer&)>;
+    const std::string note = std::string(kHeader) + ".text";
+    const std::vector<std::pair<const char*, Change>> changes{
+      {"a file of it changed",
+       [](Computer& computer) {
+      computer.Write("p.h", "int r;\n");
+    }},
+      {"one changed and kept its times",
+       [](Computer& computer) {
+      computer.Swap("p.h", "int r;\n", "C:/elsewhere");
+    }},
+      {"another file hides one of it",
+       [](Computer& computer) {
+      computer.Write("first/p.h", "int p;\n");
+    }},
+      {"one that it asked for is gone",
+       [](Computer& computer) {
+      computer.Delete("q.h");
+    }},
+      {"it was made again by somebody else",
+       [](Computer& computer) {
+      computer.Write(kHeader, "int p;\n");
+    }},
+      {"it is gone",
+       [](Computer& computer) {
+      computer.Delete(kHeader);
+    }},
+      {"nobody noted what it was made of",
+       [&](Computer& computer) {
+      computer.Save(note, "");
+    }},
+      {"the note is not whole", [&](Computer& computer) {
+      computer.Save(note, computer.Load(note).substr(0, computer.Load(note).size() - 9));
+    }},
+    };
+    for (const auto& [what, change] : changes) {
+      WindowsWithHeader computer;
+      ASSERT_EQ(MakeHeaderOf(computer), 0);
+      change(computer);
+      ASSERT_EQ(BuildWithHeader(computer), 0) << what;
+      EXPECT_TRUE(computer.cache.empty()) << what;
+      EXPECT_EQ(computer.compiles - computer.headers, 1) << what << ": it was compiled more than once";
+    }
+    // A new file that it asks for: it was not there when it was made.
+    {
+      WindowsWithHeader computer;
+      computer.Delete("q.h");
+      ASSERT_EQ(MakeHeaderOf(computer), 0);
+      computer.Write("q.h", "int q;\n");
+      ASSERT_EQ(BuildWithHeader(computer), 0);
+      EXPECT_TRUE(computer.cache.empty());
+    }
+    // Made again with other options after the reading, which has named the object.
+    {
+      WindowsWithHeader computer;
+      ASSERT_EQ(MakeHeaderOf(computer), 0);
+      computer.whenItRead = [&] {
+        const auto variables = computer.variables; // each compile has its own
+        MakeHeaderOf(computer, "C:/tree", {"/O1"});
+        computer.variables = variables;
+      };
+      ASSERT_EQ(BuildWithHeader(computer), 0);
+      EXPECT_EQ(computer.headers, 2);
+      EXPECT_TRUE(computer.cache.empty());
+    }
+    // Without a note nobody reads the text for nothing.
+    WindowsWithHeader computer;
+    ASSERT_EQ(MakeHeaderOf(computer), 0);
+    computer.Save(note, "");
+    computer.readings = 0;
+    ASSERT_EQ(BuildWithHeader(computer), 0);
+    EXPECT_EQ(computer.readings, 0);
+  }
+
+  // The header's source stands above the objects, where Ninja makes a folder for the next ones while others compile.
+  // Nobody can put another folder in the place of one that holds an open file, so the time of these says nothing.
+  TEST(
+    CompileProgram,
+    KeepsASourceWhileOthersOfItsFolderAreMade
+  )
+  {
+    for (const auto& [object, isBelow] : {std::pair{R"(one.dir\deep\a.obj)", true}, {R"(two.dir\a.obj)", false}}) {
+      WindowsWithHeader computer;
+      ASSERT_EQ(MakeHeaderOf(computer), 0);
+      computer.whenItCompiles = [&] {
+        computer.Touch(R"(..\..\build\x\one.dir\next)");
+      };
+      ASSERT_EQ(BuildWithHeader(computer, "C:/tree", object), 0);
+      EXPECT_EQ(computer.cache.size(), isBelow ? 1u : 0u) << object;
+    }
+    // Those of the sources have nothing that holds them.
+    WindowsWithHeader computer;
+    ASSERT_EQ(MakeHeaderOf(computer), 0);
+    computer.whenItCompiles = [&] {
+      computer.Touch(R"(..\..\src\next)");
+    };
+    ASSERT_EQ(BuildWithHeader(computer, "C:/tree", R"(one.dir\deep\a.obj)"), 0);
+    EXPECT_TRUE(computer.cache.empty());
+  }
+
+  // Between the look at the header and the end of the compile.
+  TEST(
+    CompileProgram,
+    KeepsNothingWhenTheHeaderChangedForAMoment
+  )
+  {
+    using Change = std::function<void(Computer&)>;
+    const std::vector<std::pair<const char*, Change>> changes{
+      {"the header",
+       [](Computer& computer) {
+      computer.Write(kHeader, computer.Load(kHeader));
+    }},
+      {"a file of it",
+       [](Computer& computer) {
+      computer.Write("p.h", computer.Load("p.h"));
+    }},
+      {"a file of it, with its times", [](Computer& computer) {
+      computer.Swap("p.h", "int r;\n", "C:/elsewhere");
+    }},
+    };
+    for (const auto& [what, change] : changes) {
+      for (const bool before : {true, false}) {
+        WindowsWithHeader computer;
+        ASSERT_EQ(MakeHeaderOf(computer), 0);
+        (before ? computer.whenItCompiles : computer.whenItCompiled) = [&] {
+          change(computer);
+        };
+        ASSERT_EQ(BuildWithHeader(computer), 0);
+        EXPECT_TRUE(computer.cache.empty()) << what << (before ? ", before" : ", after");
+      }
+    }
+  }
+
+  // What changes while the header is made leaves it without a note, and its sources go past the cache.
+  TEST(
+    CompileProgram,
+    NotesNoHeaderWhoseFilesChanged
+  )
+  {
+    using Change = std::function<void(Computer&)>;
+    const std::vector<std::pair<const char*, Change>> changes{
+      {"saved",
+       [](Computer& computer) {
+      computer.Write("p.h", "int r;\n");
+    }},
+      {"saved with the old text",
+       [](Computer& computer) {
+      computer.Write("p.h", computer.Load("p.h"));
+    }},
+      {"changed with its times",
+       [](Computer& computer) {
+      computer.Swap("p.h", "int r;\n", "C:/elsewhere");
+    }},
+      {"one that it asks for is gone",
+       [](Computer& computer) {
+      computer.Delete("q.h");
+    }},
+      {"a file with options comes", [](Computer& computer) {
+      computer.Write("C:/cfg/clang-cl.cfg", "-g\n");
+    }},
+    };
+    for (const auto& [what, change] : changes) {
+      for (const bool before : {true, false}) {
+        WindowsWithHeader computer;
+        (before ? computer.whenItCompiles : computer.whenItCompiled) = [&] {
+          change(computer);
+        };
+        ASSERT_EQ(MakeHeaderOf(computer), 0);
+        EXPECT_FALSE(LoadHeader(computer, kHeader)) << what << (before ? ", before" : ", after");
+        EXPECT_TRUE(computer.printed.contains("compiled without the cache")) << what;
+      }
+    }
+    for (const auto& [what, text] : std::vector<std::pair<const char*, const char*>>{
+           {"the time of the compile", "int p = sizeof(__TIME__);\n"},
+           {"a file for the assembler", "asm(\".incbin x\");\n"},
+         }) {
+      WindowsWithHeader computer;
+      computer.Write("p.h", text);
+      ASSERT_EQ(MakeHeaderOf(computer), 0);
+      EXPECT_FALSE(LoadHeader(computer, kHeader)) << what;
+      ASSERT_EQ(BuildWithHeader(computer), 0);
+      EXPECT_TRUE(computer.cache.empty()) << what;
+    }
+    {
+      WindowsWithHeader computer;
+      computer.alsoOpens = "x.h"; // as a file that the text does not name
+      ASSERT_EQ(MakeHeaderOf(computer), 0);
+      EXPECT_FALSE(LoadHeader(computer, kHeader));
+    }
+    { // the compiler did not open one that the text has
+      WindowsWithHeader computer;
+      computer.whenItCompiles = [&] {
+        computer.notInTheList = "p.h";
+      };
+      computer.whenItCompiled = [&] {
+        computer.notInTheList = "";
+      };
+      ASSERT_EQ(MakeHeaderOf(computer), 0);
+      EXPECT_FALSE(LoadHeader(computer, kHeader));
+    }
+    // The compiler says itself what is wrong, and an old note does not stay.
+    WindowsWithHeader computer;
+    ASSERT_EQ(MakeHeaderOf(computer), 0);
+    ASSERT_TRUE(LoadHeader(computer, kHeader));
+    computer.compileStatus = 1;
+    EXPECT_NE(MakeHeaderOf(computer), 0);
+    EXPECT_FALSE(LoadHeader(computer, kHeader));
+  }
+
+  // "embed" in a comment behind a directive is no #embed: two sources of the game were never kept for it.
+  TEST(
+    CompileProgram,
+    OnlyTheWordEmbedNamesAFile
+  )
+  {
+    EXPECT_TRUE(HidesSomething("#embed \"a.bin\""));
+    EXPECT_TRUE(HidesSomething("  # /**/ embed <a.bin>"));
+    EXPECT_TRUE(HidesSomething("#if __has_embed(\"a.bin\")"));
+    EXPECT_FALSE(HidesSomething("#define FONT 1 // the embedded font"));
+    EXPECT_FALSE(HidesSomething("#include \"ui/EmbeddedImage.h\" // not_embed"));
+    EXPECT_FALSE(HidesSomething("#include \"embedded.h\""));
   }
 
   // __has_include names a file that the text does not have. clang writes it into its list when it is there.

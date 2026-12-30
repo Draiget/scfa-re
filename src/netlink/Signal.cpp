@@ -347,6 +347,20 @@ namespace scfa::netlink
     }
   } // namespace
 
+  const JsonValue* IceServerList(
+    const JsonValue& servers
+  )
+  {
+    const JsonValue* list = &servers;
+    if (servers.IsObject()) {
+      list = servers.Find("servers");
+      if (list == nullptr) {
+        list = servers.Find("iceServers");
+      }
+    }
+    return list != nullptr && list->IsArray() ? list : nullptr;
+  }
+
   std::vector<IceServer> ParseIceServers(
     const JsonValue& list
   )

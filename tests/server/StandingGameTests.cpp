@@ -9,6 +9,7 @@
 #include <memory>
 #include <optional>
 #include <stdexcept>
+#include <string>
 #include <thread>
 #include <utility>
 #include <vector>
@@ -51,6 +52,7 @@ namespace moho
 namespace
 {
   using moho::ECmdStreamOp;
+  using EKind = scfa::remote::net::ESeatMessage;
   using namespace std::chrono_literals;
 
   constexpr std::uint32_t kOwnSource = 0u;
@@ -210,7 +212,9 @@ namespace
     /** `kept`: the beats of views kept for a player who comes back (`resumeBeats`). */
     void Join(
       const std::uint32_t kept,
-      const bool asksForBeats
+      const bool asksForBeats,
+      const bool awaited = false,
+      const bool launched = true
     )
     {
       scfa::server::SServerNetConfig config;
@@ -222,6 +226,13 @@ namespace
         mNet->Intake().SetBeatRequest([this] {
           mManager->RequestBeat();
         });
+      }
+      if (awaited) { // as a simulating program does for its own players
+        mNet->PrepareRecovery();
+        mNet->AwaitLoad(kCarriedUid);
+        if (launched) {
+          Queue(EKind::LaunchInfo);
+        }
       }
       ASSERT_TRUE(mNet->Start().has_value());
       mLink = std::make_unique<scfa::remote::net::CClientLink>(
@@ -279,6 +290,29 @@ namespace
         ASSERT_TRUE(mLink->SendReliable(message.data(), message.size()));
       }
       PumpFor(1500ms); // past the half second in which it may say what it holds
+    }
+
+    /** One message of the game's start or a view, as the server's own code queues them. */
+    void Queue(
+      const EKind kind,
+      const bool fresh = false
+    )
+    {
+      mNet->QueueView(kCarriedUid, {static_cast<std::uint8_t>(kind), 1u}, fresh);
+    }
+
+    /** How the player's game got its launches and views since the last call, in order: "L" and "V". */
+    [[nodiscard]] std::string LaunchesAndViews()
+    {
+      std::string kinds;
+      for (std::vector<std::uint8_t> message; mLink->TakeReliable(message);) {
+        if (!message.empty() && message[0] == static_cast<std::uint8_t>(EKind::LaunchInfo)) {
+          kinds += 'L';
+        } else if (!message.empty() && message[0] == static_cast<std::uint8_t>(EKind::View)) {
+          kinds += 'V';
+        }
+      }
+      return kinds;
     }
 
     std::optional<scfa::remote::CCarriedSeat> mSeat;
@@ -452,6 +486,103 @@ namespace
     ASSERT_NO_FATAL_FAILURE(ComeBack(std::nullopt));
     EXPECT_EQ(mNet->TakeReturned(), std::vector<std::int32_t>{kCarriedUid});
     EXPECT_EQ(Issued(), 0);
+  }
+
+  // The game stands at its first beat until this player has loaded, and no other view comes: a new window needs the
+  // launch and that beat's view again, or both wait for each other.
+  TEST_F(
+    StandingGameWithLink,
+    APlayerWhoComesBackBeforeItsGameWasLoadedGetsAllFromTheLaunchAgain
+  )
+  {
+    ASSERT_NO_FATAL_FAILURE(Join(0u, false));
+    Queue(EKind::LaunchInfo);
+    PumpFor(kQuiet);
+    EXPECT_EQ(LaunchesAndViews(), "L");
+    ASSERT_NO_FATAL_FAILURE(ComeBack(std::nullopt));
+    EXPECT_EQ(LaunchesAndViews(), "L") << "lost before the first beat";
+    Queue(EKind::View, true);
+    PumpFor(kQuiet);
+    EXPECT_EQ(LaunchesAndViews(), "V") << "the first beat, as to any player";
+    ASSERT_NO_FATAL_FAILURE(ComeBack(std::nullopt));
+    EXPECT_EQ(LaunchesAndViews(), "LV") << "lost after it";
+    ASSERT_NO_FATAL_FAILURE(ComeBack(std::nullopt));
+    EXPECT_EQ(LaunchesAndViews(), "LV") << "and once more";
+    const auto loaded = static_cast<std::uint8_t>(EKind::Loaded);
+    ASSERT_TRUE(mLink->SendReliable(&loaded, 1u));
+    PumpFor(kQuiet);
+    ASSERT_NO_FATAL_FAILURE(ComeBack(std::nullopt));
+    EXPECT_EQ(LaunchesAndViews(), "") << "loaded: the whole view comes with the next beat";
+  }
+
+  // A simulating program's first beat waits for its players too. It keeps views for players who come from another host,
+  // which is no way to load a game.
+  TEST_F(
+    StandingGameWithLink,
+    TheFirstBeatOfASimulatingPlayerWaitsForItsPlayersToLoad
+  )
+  {
+    ASSERT_NO_FATAL_FAILURE(Join(100u, false, true));
+    ASSERT_EQ(mNet->Seats().size(), 1u);
+    EXPECT_FALSE(mNet->Seats()[0].loaded);
+    Queue(EKind::View, true);
+    PumpFor(kQuiet);
+    EXPECT_EQ(LaunchesAndViews(), "LV");
+    ASSERT_NO_FATAL_FAILURE(ComeBack(std::nullopt));
+    EXPECT_EQ(LaunchesAndViews(), "LV") << "a new window, while the game stands";
+    EXPECT_TRUE(mNet->TakeReturned().empty()) << "no beat comes to make a whole view of";
+    const auto loaded = static_cast<std::uint8_t>(EKind::Loaded);
+    ASSERT_TRUE(mLink->SendReliable(&loaded, 1u));
+    PumpFor(kQuiet);
+    EXPECT_TRUE(mNet->Seats()[0].loaded);
+    ASSERT_NO_FATAL_FAILURE(ComeBack(std::nullopt));
+    EXPECT_EQ(mNet->TakeReturned(), std::vector<std::int32_t>{kCarriedUid}) << "loaded: its view comes whole";
+  }
+
+  TEST_F(
+    StandingGameWithLink,
+    AGameThatBeginsWithoutAPlayerGivesThemAWholeViewLater
+  )
+  {
+    ASSERT_NO_FATAL_FAILURE(Join(100u, false, true));
+    mNet->EndLoadWait();
+    PumpFor(kQuiet);
+    EXPECT_TRUE(mNet->Seats()[0].loaded) << "nobody waits for it any more";
+    ASSERT_NO_FATAL_FAILURE(ComeBack(std::nullopt));
+    EXPECT_EQ(mNet->TakeReturned(), std::vector<std::int32_t>{kCarriedUid});
+  }
+
+  // The wait can end between a new window's join and the messages for it.
+  TEST_F(
+    StandingGameWithLink,
+    AGameThatBeginsAsAPlayerComesBackGivesThemAWholeView
+  )
+  {
+    ASSERT_NO_FATAL_FAILURE(Join(100u, false, true, false));
+    ASSERT_NO_FATAL_FAILURE(ComeBack(std::nullopt));
+    EXPECT_TRUE(mNet->TakeReturned().empty()) << "it waits for the launch";
+    mNet->EndLoadWait();
+    PumpFor(kQuiet);
+    EXPECT_EQ(mNet->TakeReturned(), std::vector<std::int32_t>{kCarriedUid});
+  }
+
+  // Once its game was loaded the beats go on without it, and its launch comes with the whole view.
+  TEST_F(
+    StandingGameWithLink,
+    APlayerWhoComesBackToARunningGameIsLaunchedWithItsView
+  )
+  {
+    ASSERT_NO_FATAL_FAILURE(Join(0u, false));
+    Queue(EKind::LaunchInfo);
+    const auto loaded = static_cast<std::uint8_t>(EKind::Loaded);
+    ASSERT_TRUE(mLink->SendReliable(&loaded, 1u));
+    PumpFor(kQuiet);
+    EXPECT_EQ(LaunchesAndViews(), "L");
+    ASSERT_NO_FATAL_FAILURE(ComeBack(std::nullopt));
+    EXPECT_EQ(LaunchesAndViews(), "");
+    Queue(EKind::View, true);
+    PumpFor(kQuiet);
+    EXPECT_EQ(LaunchesAndViews(), "LV");
   }
 
   // As a simulating player's game ends: the driver's threads first, then the network's thread, then the driver itself.

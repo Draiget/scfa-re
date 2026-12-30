@@ -840,6 +840,9 @@ namespace moho
     CAniPoseBone* const footBone = ResolvePoseBoneByIndex(pose, watchBones[0].mBoneIndex);
     CAniPoseBone* const kneeBone = ResolvePoseBoneByIndex(pose, watchBones[1].mBoneIndex);
     CAniPoseBone* const hipBone = ResolvePoseBoneByIndex(pose, watchBones[2].mBoneIndex);
+    if (footBone == nullptr || kneeBone == nullptr || hipBone == nullptr) {
+      return false; // a script may name no bone (nil, -1 or -2): there is no leg to plant
+    }
 
     const VTransform& hipTransform = hipBone->GetCompositeTransform();
     const moho::math::Quaternionf hipOrientation = hipTransform.orient_;

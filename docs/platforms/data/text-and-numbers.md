@@ -39,6 +39,19 @@ A NaN reads and prints as on Windows.
 | **Never** | snprintf with %g for a number of a script; atof, strtod, strtof or sscanf. |
 | **Test** | [`LuaNanSign.TextAndBytesOfANumberAreThoseOfAPc`](../../../tests/lua/LuaNanSignTests.cpp), [`NumberText.ANaNIsReadAsOnWindows`](../../../tests/platform/NumberTextTests.cpp), [`NumberText.ANumberIsWrittenAsOnWindows`](../../../tests/platform/NumberTextTests.cpp), [`NumberText.EveryFormGivesTheTextOfWindows`](../../../tests/platform/NumberTextTests.cpp). GitHub runs each on Linux x64, Android x64, ARM64 with Android's C library, Windows x64, macOS ARM64 |
 
+### Octal zero in a text
+
+The octal form of 0 that a script asks for is the same on every system.
+
+| | |
+|---|---|
+| **Place** | [`NumberText.h`](../../../src/platform/NumberText.h) |
+| **Differs** | a script's %#.0o of 0 is 0 on Windows, Linux and macOS, and an empty text on Android. |
+| **Right** | Windows' 0. |
+| **Use** | platform::WriteUnsigned for a form that a script gives |
+| **Never** | snprintf with such a form. |
+| **Test** | [`NumberText.EveryFormGivesTheTextOfWindows`](../../../tests/platform/NumberTextTests.cpp). GitHub runs it on Linux x64, Android x64, ARM64 with Android's C library, Windows x64, macOS ARM64 |
+
 ### Whole number in a text
 
 A whole number in a text has 32 bits, and one outside them becomes the nearest.

@@ -142,12 +142,19 @@ namespace platform::process
   class Child
   {
   public:
-    /** Starts `program` with `args` in `workingFolder`, its output (both streams) to `logFile`. */
+    /** Whether a child may go on when this program ends without a word (`Spawn`): on Windows. */
+    static constexpr bool kMayOutlive = SCFA_PLATFORM_WINDOWS != 0;
+
+    /**
+     * Starts `program` with `args` in `workingFolder`, its output (both streams) to `logFile`. With `outlives`, where
+     * `kMayOutlive`, it runs on when this program crashes; `Stop` and the end of the `Child` still end it.
+     */
     [[nodiscard]] static std::expected<std::unique_ptr<Child>, std::string> Spawn(
       const std::string& program,
       const std::vector<std::string>& args,
       const std::string& workingFolder,
-      const std::string& logFile
+      const std::string& logFile,
+      bool outlives = false
     );
     ~Child();
     Child(const Child&) = delete;

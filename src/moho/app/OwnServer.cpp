@@ -25,12 +25,14 @@
 #include "moho/misc/SessionStartup.h"
 #include "moho/misc/StartupHelpers.h"
 #include "moho/net/LaunchInfoBuilder.h"
+#include "moho/net/NetConVars.h"
 #include "moho/sim/CWldSession.h"
 #include "online/HostedGame.h"
 #include "platform/PlatformDefines.h"
 #include "platform/Process.h"
 #include "remote/client/ServerConnect.h"
 #include "scfa/core/containers/String.h"
+#include "scfa/core/diagnostics/CrashReport.h"
 #include "scfa/core/utils/Logging.h"
 #include "update/Utf8Path.h"
 
@@ -59,7 +61,18 @@ namespace
     std::unique_ptr<scfa::online::HostedGame> game;
     EStage stage = EStage::ServerLoads;
     Clock::time_point startedAt = Clock::now();
-    bool played = false; // the game began to load
+    bool played = false;   // the game began to load
+    bool launched = false; // the server launched it: a new window comes in place of the crash dialog
+
+    SState() = default;
+    SState(const SState&) = delete;
+    SState& operator=(const SState&) = delete;
+    ~SState()
+    {
+      if (launched) {
+        scfa::diag::LeaveCrashDialogOut(0);
+      }
+    }
   };
 
   // Stopped before the end by `OWNSERVER_Stop`.
@@ -161,6 +174,9 @@ namespace
       return std::unexpected(folder.error());
     }
     spec.folder = moho::PathToUtf8(*folder);
+    if (moho::net_KeepSimulating != 0) {
+      scfa::online::OutliveThisWindow(spec, moho::ONLINE_LoadedInitFile());
+    }
     return spec;
   }
 
@@ -276,6 +292,10 @@ moho::EOwnServer moho::OWNSERVER_Frame()
     return EOwnServer::NotRequested;
   }
   case EStage::Joined:
+    if (!sState->launched && SERVERROOM_Launched()) {
+      sState->launched = true;
+      scfa::diag::LeaveCrashDialogOut(sState->game->ServerThatGoesOn());
+    }
     // Only the world's teardown makes the frame action inactive again, also when the load was left or failed.
     if (WLD_GetFrameAction() != EWldFrameAction::Inactive) {
       sState->played = true;
