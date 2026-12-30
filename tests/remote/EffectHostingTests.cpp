@@ -2544,6 +2544,65 @@ TEST(
   }
 }
 
+// The server marks a unit's orders as new only on the beat they change. A player who comes back gets them in a whole
+// view after that beat, and one whose link was away gets them late: both have to link them to the commands.
+TEST(
+  ServerViewClient,
+  OrdersFromBeforeAReturnAreLinkedOnceTheyCome
+)
+{
+  CStubRules rules;
+  moho::RResId blueprintId{};
+  scfa::STR_InitFilename(&blueprintId.name, "/units/ueb0101/ueb0101_unit.bp");
+  moho::RUnitBlueprint blueprint(&rules, blueprintId);
+  const scfa::remote::wire::SFrameCodec codec;
+  scfa::remote::client::CSyncRebuilder returned(codec, {&blueprint}, {});
+  returned.SetRules(&rules);
+  returned.SetNoSim();
+
+  scfa::remote::wire::SEntityRecord factory;
+  factory.id = 0x00100001u;
+  factory.isUnit = true;
+  factory.blueprint = 0u;
+  factory.yawOnly = true;
+  factory.unit.detail.Edit().commands = {11};
+  factory.unit.detail.Edit().buildQueue = {21, 22};
+  std::uint32_t beat = 0u;
+  const auto next = [&](moho::SSyncData& packet) {
+    scfa::remote::wire::SViewFrame frame;
+    frame.frameId = ++beat;
+    frame.beat = beat;
+    frame.entities.push_back(factory);
+    ASSERT_TRUE(returned.ApplyFrame(frame, 0u, packet));
+    ASSERT_EQ(packet.mUnitUpdates.size(), 1u) << "beat " << beat;
+  };
+
+  moho::SSyncData first;
+  ASSERT_NO_FATAL_FAILURE(next(first));
+  const moho::SSTIUnitVariableData& whole = first.mUnitUpdates[0].mVariableData;
+  EXPECT_TRUE(whole.mDidRefresh);
+  ASSERT_EQ(whole.mCommands.size(), 1u);
+  ASSERT_EQ(whole.mBuildQueue.size(), 2u);
+  EXPECT_EQ(whole.mBuildQueue[1], 22);
+
+  // Other data of the unit, its health bar's or its weapons', links nothing again.
+  factory.unit.workProgress = 0.5f;
+  moho::SSyncData progress;
+  ASSERT_NO_FATAL_FAILURE(next(progress));
+  EXPECT_FALSE(progress.mUnitUpdates[0].mVariableData.mDidRefresh);
+  factory.unit.detail.Edit().weapons.emplace_back().maxRadius = 30.0f;
+  moho::SSyncData weapons;
+  ASSERT_NO_FATAL_FAILURE(next(weapons));
+  EXPECT_FALSE(weapons.mUnitUpdates[0].mVariableData.mDidRefresh);
+
+  // The beat that said the queue changed was lost with the link.
+  factory.unit.detail.Edit().buildQueue = {22};
+  moho::SSyncData late;
+  ASSERT_NO_FATAL_FAILURE(next(late));
+  EXPECT_TRUE(late.mUnitUpdates[0].mVariableData.mDidRefresh);
+  ASSERT_EQ(late.mUnitUpdates[0].mVariableData.mBuildQueue.size(), 1u);
+}
+
 // The decode thread reads the next views while the one before is applied: frames share a unit's stats and details until
 // they change.
 TEST(

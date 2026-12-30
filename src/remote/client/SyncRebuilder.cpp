@@ -1502,11 +1502,13 @@ namespace scfa::remote::client
           held.unit = std::make_unique<moho::SSTIUnitVariableData>();
         }
         moho::SSTIUnitVariableData& data = *held.unit;
+        bool newOrders = false;
         if (wasNew || created || unitChanged || fromPacket) {
           UnpackUnitFields(record.unit, data);
           // When `unitChanged` is set without `wasNew`/`created`/`fromPacket`, both sorted cursors align at `record.id`
           // and `held.unit` matches the baseline `mShown`, so only changed detail sections need unpacking.
           const std::uint32_t detailFields = (wasNew || created || fromPacket) ? wire::kUnitFields : changeIt->fields;
+          newOrders = (detailFields & wire::kFieldUnitQueues) != 0u;
           constexpr std::uint32_t kDetailMask = wire::kFieldUnitDetail | wire::kFieldUnitEconomy |
             wire::kFieldUnitQueues | wire::kFieldUnitWeapons | wire::kFieldUnitAttributes;
           if ((detailFields & kDetailMask) != 0u) {
@@ -1528,6 +1530,11 @@ namespace scfa::remote::client
         }
         moho::SUnitVariableUpdateEntry& entry = unitUpdates.emplace_back(static_cast<moho::EntId>(record.id), data);
         entry.mReconFlags = reconFlags;
+        if (mNoSim && newOrders) {
+          // The server says so only on the beat a queue changed, which a player who comes back didn't get: without it
+          // the unit's order lines and the factory's queue stay empty until the next order.
+          entry.mVariableData.mDidRefresh = true;
+        }
         ++mStats.unitUpdates;
       }
     }
