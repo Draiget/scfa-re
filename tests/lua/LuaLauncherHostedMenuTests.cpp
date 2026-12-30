@@ -422,9 +422,11 @@ namespace
       invite = { uid = '7', server = false, password = 'pw' }
       menu:TakePendingJoin()
       assert(table.getn(joined) == 2 and question == 'Leave this lobby and switch games?', question)
-      local leave = dialog.children[4]
+      local leave, left = dialog.children[4], nil
+      function FafOnline_RoomDo(what) left = what .. table.getn(joined) end
       leave.onClick({ Close = function() end })
       assert(table.getn(joined) == 3 and joined[3] == '7/pw', joined[3])
+      assert(left == 'leave2', left) -- before the join: the room server takes nobody who is in another room
       question = nil
       function FafOnline_ServerGames() return { { key = 'room/ab12', uid = 'room/ab12' } } end
       invite = { uid = 'room/ab12', server = true, password = '' }

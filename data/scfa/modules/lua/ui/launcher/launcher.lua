@@ -3973,6 +3973,7 @@ function Launcher:AskToLeaveRoom(game, password)
                 if why then
                     Message(launcher.root, T('Could not join from %s', 'Steam'), why)
                 else
+                    FafOnline_RoomDo('leave') -- first: the room server lets a player be in one room only
                     launcher:JoinGame(now, nil, password)
                 end
             end },

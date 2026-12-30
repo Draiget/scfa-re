@@ -77,13 +77,16 @@ end
 
 --- The room's window. It closes with the room, and Hide leaves the room as it is (the footer opens it again).
 function Open(launcher)
-    if launcher.roomBox then
-        return launcher.roomBox
-    end
     local first = Now()
+    if launcher.roomBox and (not first or not first.id or launcher.roomBox.room == first.id) then
+        return launcher.roomBox
+    elseif launcher.roomBox then
+        launcher.roomBox.Close() -- of the room the player was in before
+    end
     local cover = Widgets.Modal(launcher.root, kWidth, kHeight)
     local panel = cover.panel
     launcher.roomBox = cover
+    cover.room = first.id
 
     local head = Theme.Title(panel, first.name, 18)
     LayoutHelpers.AtLeftTopIn(head, panel, 26, 22)
@@ -176,7 +179,7 @@ function Open(launcher)
     local shown, shownColor
     cover.Update = function()
         local room = Now()
-        if not room or not room.id then
+        if not room or room.id ~= first.id then
             cover.Close()
             return
         end

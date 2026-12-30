@@ -253,6 +253,36 @@ TEST(
 
 TEST(
   MasterRooms,
+  APlayerWhoLeavesARoomForAnotherEndsUpInTheOther
+)
+{
+  Master master;
+  const std::string open = RoomText("open", R"("member":true,"yours":false,)");
+  std::string other = open;
+  other.replace(other.find("ab12"), 4, "cd34");
+  master.Set("GET /api/v1/rooms", kNoRooms);
+  master.Set("GET /api/v1/rooms/ab12", R"({"ok":true,"room":)" + open + "}");
+  master.Set("GET /api/v1/rooms/cd34", R"({"ok":true,"room":)" + other + "}");
+  master.Set("POST /api/v1/rooms/ab12/join", R"({"ok":true,"room":)" + open + "}");
+  master.Set("POST /api/v1/rooms/ab12/leave", R"({"ok":true})");
+  master.Set("POST /api/v1/rooms/cd34/join", R"({"ok":true,"room":)" + other + "}");
+  MasterRooms rooms(master.Caller());
+  rooms.Join("ab12", "first", 3841);
+  ASSERT_TRUE(Soon([&] {
+    return rooms.Look().own.has_value();
+  }));
+  rooms.Leave();
+  rooms.Join("cd34", "second", 3841); // asked for at once, before the answer to the first
+  ASSERT_TRUE(Soon([&] {
+    const auto view = rooms.Look();
+    return view.own && view.own->id == "cd34" && !view.busy;
+  }));
+  EXPECT_EQ(rooms.Look().ownCode, "second");
+  EXPECT_EQ(rooms.Look().refusal, "");
+}
+
+TEST(
+  MasterRooms,
   TheEndOfTheLauncherLeavesAnOpenRoom
 )
 {
