@@ -852,9 +852,11 @@ scfa_need_math_check(scfa_sim_libm_gate ${_scfa_programs})
 # The software x87's objects (legacy/math/x87) call nothing but the compiler's own support: a
 # host math library's results differ between hosts, and a call in a fast path costs more than the path.
 # - __udivti3 and the like: 128-bit integers, in the compiler's runtime.
+# - __start_asan_globals and __stop_asan_globals: the ends of AddressSanitizer's table of globals, from the linker.
 if(NOT SCFA_ARCH_X86 OR SCFA_SOFT_X87)
   set(_scfa_x87_soft_calls "__float(un)?tidf|__u?(div|mod)ti3|bzero|mem(cpy|set|move)")
-  string(APPEND _scfa_x87_soft_calls "|_GLOBAL_OFFSET_TABLE_|__stack_chk_(fail|guard)|__(asan|tsan|ubsan|llvm)_.*")
+  string(APPEND _scfa_x87_soft_calls "|_GLOBAL_OFFSET_TABLE_|__stack_chk_(fail|guard)")
+  string(APPEND _scfa_x87_soft_calls "|__(asan|tsan|ubsan|llvm)_.*|__(start|stop)_asan_globals")
   if(SCFA_ARCH_X64)
     # sim_FmaMath: what a fast path of X87SoftFma.cpp leaves undecided goes to a routine of fa::x87 in another object.
     string(APPEND _scfa_x87_soft_calls "|_ZN2fa3x87[0-9]+[A-Za-z0-9]+E[A-Za-z0-9_]*")
