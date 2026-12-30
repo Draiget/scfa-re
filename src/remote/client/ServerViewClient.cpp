@@ -327,8 +327,6 @@ namespace scfa::remote::client
             ok = mMerger.Decode(job.own, job.team, mCodec, target);
           }
           const std::uint64_t blips = mMerger.BlipsLeftOut();
-          const double decodeMs =
-            std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
           // Also after a view that didn't decode: the frames held then differ from the server's.
           std::optional<SFrameHashes> held;
           if (
@@ -337,6 +335,8 @@ namespace scfa::remote::client
           ) {
             held = mMerger.HeldHashes();
           }
+          const double decodeMs =
+            std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
           {
             const std::lock_guard<std::mutex> lock(decoder->mutex);
             decoder->busy = false;

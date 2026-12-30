@@ -168,7 +168,7 @@ namespace scfa::remote::client
       return mDecoder != nullptr;
     }
 
-    /** What the decode thread spent on the view last applied; 0 when `Apply` decoded it itself. */
+    /** What the decode thread spent on the view last applied, hashes included; 0 when `Apply` decoded it itself. */
     [[nodiscard]] double DecodeMs() const noexcept
     {
       return mDecodeMs;
