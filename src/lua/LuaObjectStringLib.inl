@@ -572,6 +572,11 @@ int str_format_helper(
     const char conversion = *specifier++;
     switch (conversion) {
     case 'c':
+      (void)platform::WriteCharacter(
+        item, sizeof(item), form, fa::TruncateToInt(luaL_checknumber(state, argumentIndex))
+      );
+      break;
+
     case 'd':
     case 'i':
       std::snprintf(item, sizeof(item), form, fa::TruncateToInt(luaL_checknumber(state, argumentIndex)));
@@ -674,7 +679,7 @@ int str_format_helper(
         continue;
       }
 
-      std::snprintf(item, sizeof(item), form, text);
+      (void)platform::WriteText(item, sizeof(item), form, text);
       break;
     }
 

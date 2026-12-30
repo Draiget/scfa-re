@@ -33,11 +33,11 @@ A NaN reads and prints as on Windows.
 | | |
 |---|---|
 | **Place** | [`NumberText.h`](../../../src/platform/NumberText.h) |
-| **Differs** | Windows writes -nan(ind) where Linux writes -nan, and reads more spellings. |
+| **Differs** | Windows writes -nan(ind) where Linux writes -nan and macOS nan, writes n.an for the form %#.0f, and reads more spellings. |
 | **Right** | Windows' text and value. |
 | **Use** | platform::WriteNumber and ReadNumber for a script's numbers, NumberText and ReadFloat for the engine's own |
 | **Never** | snprintf with %g for a number of a script; atof, strtod, strtof or sscanf. |
-| **Test** | [`LuaNanSign.TextAndBytesOfANumberAreThoseOfAPc`](../../../tests/lua/LuaNanSignTests.cpp), [`NumberText.ANaNIsReadAsOnWindows`](../../../tests/platform/NumberTextTests.cpp). GitHub runs each on Linux x64, Android x64, ARM64 with Android's C library, Windows x64, macOS ARM64 |
+| **Test** | [`LuaNanSign.TextAndBytesOfANumberAreThoseOfAPc`](../../../tests/lua/LuaNanSignTests.cpp), [`NumberText.ANaNIsReadAsOnWindows`](../../../tests/platform/NumberTextTests.cpp), [`NumberText.ANumberIsWrittenAsOnWindows`](../../../tests/platform/NumberTextTests.cpp), [`NumberText.EveryFormGivesTheTextOfWindows`](../../../tests/platform/NumberTextTests.cpp). GitHub runs each on Linux x64, Android x64, ARM64 with Android's C library, Windows x64, macOS ARM64 |
 
 ### Whole number in a text
 
@@ -51,6 +51,19 @@ A whole number in a text has 32 bits, and one outside them becomes the nearest.
 | **Use** | platform::ReadInt, platform::ReadUnsigned |
 | **Never** | atoi, atol, strtol, strtoul, std::stoi or std::stoul; strtoll, atoll and std::from\_chars have one size everywhere. |
 | **Test** | [`NumberText.AWholeNumberHas32Bits`](../../../tests/platform/NumberTextTests.cpp). GitHub runs it on Linux x64, Android x64, ARM64 with Android's C library, Windows x64, macOS ARM64 |
+
+### Zeros before a text
+
+A text that a script fills up with zeros has them on every system.
+
+| | |
+|---|---|
+| **Place** | [`NumberText.h`](../../../src/platform/NumberText.h) |
+| **Differs** | a script's %05s of ab is 000ab on Windows, and three spaces and ab on Linux. |
+| **Right** | Windows' zeros. |
+| **Use** | platform::WriteText and WriteCharacter for a form that a script gives |
+| **Never** | snprintf with such a form. |
+| **Test** | [`NumberText.EveryFormGivesTheTextOfWindows`](../../../tests/platform/NumberTextTests.cpp), [`LuaNanSign.ATextIsFilledUpWithZeros`](../../../tests/lua/LuaNanSignTests.cpp). GitHub runs each on Linux x64, Android x64, ARM64 with Android's C library, Windows x64, macOS ARM64 |
 
 ## Gaps
 

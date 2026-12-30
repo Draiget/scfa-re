@@ -104,13 +104,13 @@ jobs:
           test -d fa/gamedata
       - name: Record
         id: record
-        timeout-minutes: 230 # the rest has its time too
+        timeout-minutes: 190 # macOS took 118; the comparison has its time too
         run: |
           if [ "$RUNNER_OS" = Windows ]; then scfa=./scfa.cmd; else scfa=./scfa; fi
           export SCFA_FA_PATH="$PWD/tmp/retail/fa"
           "$scfa" profile
       - name: Compare
-        timeout-minutes: 90
+        timeout-minutes: 150 # macOS: two builds of 42 minutes each and six rounds of four
         env:
           SYSTEM: ${{ matrix.system }}
         run: |

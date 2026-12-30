@@ -7,17 +7,19 @@
 // Added in our engine implementation: numbers as texts, written and read as on Windows, on every platform.
 //
 // A script formats numbers with sprintf (tostring's "%.14g", string.format's e/E/f/g/G) and reads them with strtod.
-// tools/mathsweep/NumberTextSweep.cpp compared Windows' C library with Linux' on every float, and the probes in that
-// tool's notes on the special values: the two agree everywhere but on NaNs.
+// tools/mathsweep/NumberTextSweep.cpp compared Windows' C library with Linux' on every float, and the test
+// NumberText.EveryFormGivesTheTextOfWindows compares every form that a script can ask for: finite numbers are alike.
 //   - Writing: the x87 indefinite (0xFFF8000000000000) is "-nan(ind)" ("-NAN(IND)" for the upper-case conversions) on
-//     Windows and "-nan" on Linux; every other NaN, the infinities and every number are alike, flags and width
-//     included.
+//     Windows and "-nan" on Linux, and macOS writes each NaN without its sign. "%#.0f" and "%#.0e" put the point of the
+//     number into the word on Windows: "n.an", "-.inf". "%05s" and "%05c" fill up with zeros there, on Linux with
+//     spaces.
 //   - Reading: Windows reads "nan" (any case, optional sign) as 0x7FFFFFFFFFFFFFFF with the sign, "nan(ind)" as the
 //     indefinite whatever the sign, "nan(snan)" as 0x7FF0000000000001 with the sign, and "nan(other n-chars)" as plain
 //     "nan"; Linux gives its default quiet NaN.
 //
 // A whole number is read into a long, which has 32 bits on Windows and 64 elsewhere: atoi("5000000000") is 2147483647
-// there and 705032704 on Linux, and strtoul("-1", nullptr, 16) is 4294967295 or 18446744073709551615.
+// there and 705032704 on Linux, and strtoul("-1", nullptr, 16) is 4294967295 or 18446744073709551615. Of "0x" without a
+// digit behind it Windows reads nothing, and others read the 0.
 //
 // All of these follow the locale of the process. It stays the C locale, in which every program starts: os.setlocale,
 // which the game's start-up file has and no other script, takes no other (src/lua/LuaObjectIoLib.inl), and HoldCLocale
@@ -57,17 +59,63 @@ namespace platform
 #endif
   }
 
+  /// The form of one conversion of printf, "%" flags width [.precision] conversion, and what stands behind it.
+  struct SForm
+  {
+    bool leftAlign = false; // '-'
+    bool zeros = false;     // '0'
+    bool alternate = false; // '#'
+    const char* sign = "";  // in front of a positive number: '+', ' ' or nothing
+    int width = 0;
+    int precision = -1; // none
+    char conversion = '\0';
+    const char* rest = "";
+  };
+
+  [[nodiscard]] inline SForm ReadForm(
+    const char* const form
+  )
+  {
+    SForm parts;
+    const char* cursor = form + 1;
+    for (; *cursor == '-' || *cursor == '+' || *cursor == ' ' || *cursor == '#' || *cursor == '0'; ++cursor) {
+      parts.leftAlign = parts.leftAlign || *cursor == '-';
+      parts.zeros = parts.zeros || *cursor == '0';
+      parts.alternate = parts.alternate || *cursor == '#';
+      if (*cursor == '+' || (*cursor == ' ' && *parts.sign == '\0')) {
+        parts.sign = *cursor == '+' ? "+" : " ";
+      }
+    }
+    const auto readDigits = [&cursor] {
+      int number = 0;
+      for (; *cursor >= '0' && *cursor <= '9'; ++cursor) {
+        number = number * 10 + (*cursor - '0');
+      }
+      return number;
+    };
+    parts.width = readDigits();
+    if (*cursor == '.') {
+      ++cursor;
+      parts.precision = readDigits();
+    }
+    parts.conversion = *cursor;
+    parts.rest = *cursor != '\0' ? cursor + 1 : cursor;
+    return parts;
+  }
+
   /**
    * GUARDED(sim-parity): a NaN reads and prints as on Windows.
    * - **Place:** https://github.com/Draiget/scfa-re/blob/master/docs/platforms/data/text-and-numbers.md#nan-in-a-text
-   * - **Differs:** Windows writes -nan(ind) where Linux writes -nan, and reads more spellings.
+   * - **Differs:** Windows writes -nan(ind) where Linux writes -nan and macOS nan, writes n.an for the form %#.0f, and
+   *   reads more spellings.
    * - **Right:** Windows' text and value.
    * - **Use:** platform::WriteNumber and ReadNumber for a script's numbers, NumberText and ReadFloat for the engine's
    * own
    * - **Never:** snprintf with %g for a number of a script; atof, strtod, strtof or sscanf.
-   * - **Test:** LuaNanSign.TextAndBytesOfANumberAreThoseOfAPc, NumberText.ANaNIsReadAsOnWindows
+   * - **Test:** LuaNanSign.TextAndBytesOfANumberAreThoseOfAPc, NumberText.ANaNIsReadAsOnWindows,
+   *   NumberText.ANumberIsWrittenAsOnWindows, NumberText.EveryFormGivesTheTextOfWindows
    */
-  /// snprintf(out, capacity, form, value) for one floating conversion, with Windows' NaN text.
+  /// snprintf(out, capacity, form, value) for one floating conversion, with Windows' text of a NaN and an infinity.
   inline int WriteNumber(
     char* const out,
     const std::size_t capacity,
@@ -78,31 +126,88 @@ namespace platform
 #if !SCFA_PLATFORM_WINDOWS
     std::uint64_t bits = 0;
     std::memcpy(&bits, &value, sizeof(bits));
-    if (bits == 0xFFF8000000000000ull) {
-      // "%" flags width [.precision] conversion: Windows pads its longer text like glibc pads
-      // "-nan" (spaces, the '-' flag left-aligns, '0' and the precision do not apply).
-      const char* cursor = form + 1;
-      bool leftAlign = false;
-      while (*cursor == '-' || *cursor == '+' || *cursor == ' ' || *cursor == '#' || *cursor == '0') {
-        leftAlign = leftAlign || *cursor == '-';
-        ++cursor;
+    const std::uint64_t size = bits & 0x7FFFFFFFFFFFFFFFull;
+    if (size >= 0x7FF0000000000000ull) {
+      const SForm parts = ReadForm(form);
+      const bool upper = parts.conversion == 'E' || parts.conversion == 'F' || parts.conversion == 'G';
+      const bool negative = (bits >> 63) != 0;
+      std::string word = upper ? "NAN" : "nan";
+      if (size == 0x7FF0000000000000ull) {
+        word = upper ? "INF" : "inf";
+      } else if (bits == 0xFFF8000000000000ull) {
+        word = upper ? "NAN(IND)" : "nan(ind)";
       }
-      int width = 0;
-      while (*cursor >= '0' && *cursor <= '9') {
-        width = width * 10 + (*cursor - '0');
-        ++cursor;
+      // Windows puts the point that '#' asks for behind the first character, which the sign is, too.
+      const bool general = parts.conversion == 'g' || parts.conversion == 'G';
+      const bool withPoint = parts.alternate && parts.precision == 0 && !general;
+      if (withPoint) {
+        word.insert(negative ? 0u : 1u, 1u, '.');
       }
-      if (*cursor == '.') {
-        ++cursor;
-        while (*cursor >= '0' && *cursor <= '9') {
-          ++cursor;
-        }
+      const std::string sign = negative ? "-" : parts.sign;
+      const std::size_t length = sign.size() + word.size();
+      const auto width = static_cast<std::size_t>(parts.width);
+      const std::string spaces(width > length ? width - length : 0u, ' ');
+      std::string whole = sign + word;
+      if (parts.leftAlign) {
+        whole += spaces;
+      } else if (parts.zeros && withPoint && negative) {
+        whole = sign + std::string(spaces.size(), '0') + word; // it drops the '0' flag only where it sees a letter
+      } else {
+        whole = spaces + whole;
       }
-      const bool upper = *cursor == 'E' || *cursor == 'F' || *cursor == 'G';
-      return std::snprintf(out, capacity, leftAlign ? "%-*s" : "%*s", width, upper ? "-NAN(IND)" : "-nan(ind)");
+      return std::snprintf(out, capacity, "%s%s", whole.c_str(), parts.rest);
     }
 #endif
     return std::snprintf(out, capacity, form, value);
+  }
+
+  /**
+   * GUARDED(sim-parity): a text that a script fills up with zeros has them on every system.
+   * - **Place:**
+   * https://github.com/Draiget/scfa-re/blob/master/docs/platforms/data/text-and-numbers.md#zeros-before-a-text
+   * - **Differs:** a script's %05s of ab is 000ab on Windows, and three spaces and ab on Linux.
+   * - **Right:** Windows' zeros.
+   * - **Use:** platform::WriteText and WriteCharacter for a form that a script gives
+   * - **Never:** snprintf with such a form.
+   * - **Test:** NumberText.EveryFormGivesTheTextOfWindows, LuaNanSign.ATextIsFilledUpWithZeros
+   */
+  /// snprintf(out, capacity, form, text) for one %s.
+  inline int WriteText(
+    char* const out,
+    const std::size_t capacity,
+    const char* const form,
+    const char* const text
+  )
+  {
+#if !SCFA_PLATFORM_WINDOWS
+    if (const SForm parts = ReadForm(form); parts.zeros && !parts.leftAlign) {
+      std::size_t length = 0;
+      while ((parts.precision < 0 || length < static_cast<std::size_t>(parts.precision)) && text[length] != '\0') {
+        ++length;
+      }
+      const auto width = static_cast<std::size_t>(parts.width);
+      const std::string whole = std::string(width > length ? width - length : 0u, '0') + std::string(text, length);
+      return std::snprintf(out, capacity, "%s%s", whole.c_str(), parts.rest);
+    }
+#endif
+    return std::snprintf(out, capacity, form, text);
+  }
+
+  /// snprintf(out, capacity, form, character) for one %c.
+  inline int WriteCharacter(
+    char* const out,
+    const std::size_t capacity,
+    const char* const form,
+    const int character
+  )
+  {
+#if !SCFA_PLATFORM_WINDOWS
+    if (const SForm parts = ReadForm(form); parts.zeros && !parts.leftAlign) {
+      const std::string zeros(parts.width > 1 ? static_cast<std::size_t>(parts.width - 1) : 0u, '0');
+      return std::snprintf(out, capacity, "%s%c%s", zeros.c_str(), character, parts.rest);
+    }
+#endif
+    return std::snprintf(out, capacity, form, character);
   }
 
   /// The text of one of the engine's own numbers: `form` holds one floating conversion and nothing else.
@@ -197,31 +302,35 @@ namespace platform
    *   everywhere.
    * - **Test:** NumberText.AWholeNumberHas32Bits
    */
-  /// Whether `text` starts with 0b, which newer C libraries take to the base 2 and Windows does not: it reads the 0.
-  [[nodiscard]] inline bool StartsWithBinaryPrefix(
-    const char* text,
+  /// Whether `text` starts with a prefix that Windows takes otherwise than other C libraries. It reads as 0, up to
+  /// `end`.
+  [[nodiscard]] inline bool ReadsPrefixAsWindows(
+    const char* const text,
+    char** const end,
     const int base
   )
   {
-    if (base != 2) {
+    const char* cursor = text;
+    while (*cursor == ' ' || (*cursor >= '\t' && *cursor <= '\r')) {
+      ++cursor;
+    }
+    cursor += *cursor == '+' || *cursor == '-' ? 1 : 0;
+    if (cursor[0] != '0') {
       return false;
     }
-    while (*text == ' ' || (*text >= '\t' && *text <= '\r')) {
-      ++text;
+    const char* read = nullptr;
+    if ((base == 0 || base == 2) && (cursor[1] == 'b' || cursor[1] == 'B')) {
+      read = cursor + 1; // the 0 alone, where newer libraries read on to the base 2
+    } else if ((base == 0 || base == 16) && (cursor[1] == 'x' || cursor[1] == 'X')) {
+      const char digit = cursor[2];
+      const bool hex =
+        (digit >= '0' && digit <= '9') || (digit >= 'a' && digit <= 'f') || (digit >= 'A' && digit <= 'F');
+      read = hex ? nullptr : text; // nothing, where others read the 0
     }
-    text += *text == '+' || *text == '-' ? 1 : 0;
-    return text[0] == '0' && (text[1] == 'b' || text[1] == 'B');
-  }
-
-  /// The end of that 0.
-  inline void EndBehindTheZero(
-    const char* const text,
-    char** const end
-  )
-  {
-    if (end != nullptr) {
-      *end = const_cast<char*>(std::strchr(text, '0')) + 1;
+    if (read != nullptr && end != nullptr) {
+      *end = const_cast<char*>(read);
     }
+    return read != nullptr;
   }
 
   /// strtol(text, end, base) with a long of 32 bits. errno is ERANGE for a number outside them, or stays.
@@ -231,16 +340,14 @@ namespace platform
     const int base = 10
   )
   {
-    if (StartsWithBinaryPrefix(text, base)) {
-      EndBehindTheZero(text, end);
+    if (ReadsPrefixAsWindows(text, end, base)) {
       return 0;
     }
+    const int before = errno; // macOS sets it for a text without a digit, too
     const long long value = std::strtoll(text, end, base);
     const long long read =
       std::clamp<long long>(value, std::numeric_limits<std::int32_t>::min(), std::numeric_limits<std::int32_t>::max());
-    if (read != value) {
-      errno = ERANGE;
-    }
+    errno = read != value ? ERANGE : before;
     return static_cast<std::int32_t>(read);
   }
 
@@ -251,8 +358,7 @@ namespace platform
     const int base = 10
   )
   {
-    if (StartsWithBinaryPrefix(text, base)) {
-      EndBehindTheZero(text, end);
+    if (ReadsPrefixAsWindows(text, end, base)) {
       return 0u;
     }
     const char* sign = text;
