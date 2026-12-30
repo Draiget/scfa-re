@@ -2011,6 +2011,9 @@ void CScApp::Main()
         if (moho::CWaitHandleSet* const waitHandleSet = moho::WIN_GetWaitHandleSet()) {
           waitHandleSet->AddHandle(simDriver->GetSyncDataAvailableEvent());
         }
+        // Added in our engine implementation: no beat comes from a simulation that failed or hangs, and leaving for the
+        // menu and the limits of a load (wld_LoadLimit) need frames.
+        moho::WIN_SetWakeupTimer(250.0f);
       }
     } else {
       // Changed in our engine implementation: without a session of its own whose next beat it waits for, a minimized
