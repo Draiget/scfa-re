@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-30",
   "previous": "2026.12.006",
-  "commit": "54d7a38c3f555e836d4092536b8d735f66b85b34",
+  "commit": "907c60535ce987ad76245a7c4e5a3cafd4b2d7d4",
   "areas": [
     {
       "name": "Speed",
@@ -346,6 +346,13 @@
           "text": "Fights run a little smoother: new explosions and smoke no longer hold up a frame.",
           "commits": [
             "5f4839b3c"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Games with many units run a little faster.",
+          "commits": [
+            "56614c800"
           ]
         }
       ]
