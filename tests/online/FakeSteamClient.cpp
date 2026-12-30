@@ -248,7 +248,7 @@ namespace
       const char* const version
     ) override
     {
-      return std::strcmp(version, kAppsVersion) == 0 ? &gApps : nullptr;
+      return !gControl.noApps && std::strcmp(version, kAppsVersion) == 0 ? &gApps : nullptr;
     }
     void* GetISteamNetworking(
       HSteamUser,

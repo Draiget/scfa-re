@@ -14,6 +14,7 @@ struct FakeSteamControl
   bool refusePipe = false; ///< CreateSteamPipe gives 0 (no Steam)
   bool noUser = false;     ///< ConnectToGlobalUser gives 0 (no account signed in)
   bool owned = true;       ///< BIsSubscribedApp
+  bool noApps = false;     ///< GetISteamApps gives nullptr: nothing to ask about the ownership
   int queued[128] = {};    ///< callbacks waiting, by id
   std::uint8_t queuedFirstByte[128] = {};
   int queuedCount = 0;

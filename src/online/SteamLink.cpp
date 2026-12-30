@@ -491,12 +491,15 @@ namespace scfa::online
       return fail(State::NoAccount, "steam: no account signed in to Steam");
     }
     auto* const apps = static_cast<steamapi::ISteamApps*>(client->GetISteamApps(user_, pipe_, steamapi::kAppsVersion));
-    if (apps != nullptr && !apps->BIsSubscribedApp(appId_)) {
+    if (apps == nullptr || !apps->BIsSubscribedApp(appId_)) {
       client->ReleaseUser(pipe_, user_);
       (void)client->BReleaseSteamPipe(pipe_);
       (void)client->BShutdownIfAllPipesClosed();
       user_ = 0;
       pipe_ = 0;
+      if (apps == nullptr) { // not a yes, and it may answer later, such as after its start
+        return fail(State::NoSteam, "steam: Steam doesn't say whether the account owns the game");
+      }
       return fail(State::NotOwned, "steam: the account signed in to Steam doesn't own app " + std::to_string(appId_));
     }
     state_ = State::Connected;

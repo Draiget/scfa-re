@@ -189,6 +189,13 @@ namespace
     EXPECT_EQ(fake->pipesOpen, 0);
     EXPECT_EQ(fake->usersReleased, 1);
     EXPECT_EQ(fake->shutdownChecks, 1);
+    // Steam that can't tell whether the account owns it is no yes, but may be asked again.
+    fake->owned = true;
+    fake->noApps = true;
+    EXPECT_EQ(link.Connect(files), SteamLink::State::NoSteam);
+    EXPECT_EQ(fake->pipesOpen, 0);
+    fake->noApps = false;
+    EXPECT_EQ(link.Connect(files), SteamLink::State::Connected);
   }
 
   TEST_F(
