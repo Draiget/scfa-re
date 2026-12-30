@@ -304,7 +304,7 @@ An x86-64 engine computes on the x87 unit, whose routines with a transcendental 
 
 **The switch and AMD.** On an Intel processor `sim_FmaMath` changes no result. On an AMD processor it chooses between Intel's bits and that processor's own, so it is the one switch that can change a result there, and a game against the 2007 program on another AMD processor is the case for turning it off.
 
-**Which routines.** All that the fast paths have, and `fmod`, whose remainder is one fused operation. Each is faster than the unit:
+**Which routines.** All that the fast paths have, and `fmod`, whose remainder is one fused operation. Each is faster than what ran before it. That is the x87 unit for all but `fmod`: an x86-64 engine never took a remainder on the unit, it calls the C library's `fmod`, so the first column of the two `fmod` rows is that routine.
 
 | Function of `X87Math.h` | x87 unit | Fast path | Switch off |
 |---|---:|---:|---:|
@@ -322,12 +322,15 @@ An x86-64 engine computes on the x87 unit, whose routines with a transcendental 
 | `pow` to 2 | 64.9 (64.9-66.7) | 32.0 (32.0-33.2) | 66.4 (66.4-68.3) |
 | `IntrinsicExp` | 35.9 (35.9-37.1) | 9.4 (9.4-11.5) | 36.1 (36.1-37.1) |
 | `IntrinsicLn` | 23.7 (23.7-24.5) | 8.0 (8.0-8.7) | 23.6 (23.6-24.5) |
-| `fmod` | 44.1 (44.1-45.3) | 9.8 (9.8-10.6) | 45.0 (45.0-47.4) |
+| `fmod`, a number up to 1000 by a turn | 34.5 (34.5-49.4) | 7.3 (7.3-13.9) | 36.7 (36.7-44.8) |
+| `fmod`, an angle within a turn by a turn | 7.1 (7.1-13.0) | 3.8 (3.8-6.5) | 3.7 (3.7-6.5) |
 | `SinTimesCos` | 76.2 (76.2-78.5) | 16.2 (16.2-17.1) | 76.5 (76.5-79.4) |
 | `CosTimesCos` | 77.9 (77.9-79.9) | 15.3 (15.3-16.6) | 76.8 (76.8-79.1) |
 | `sinf`, each call waiting for the one before | 39.8 (39.8-41.3) | 15.3 (15.3-15.9) | 40.2 (40.2-41.7) |
 
 Nanoseconds a call in a loop of 4,096 calls with operands of usual size, independent of each other but in the last row: the least of six runs, and their range in brackets. The three programs ran in turn on one core of a Xeon Gold 6144 that other work shared. "x87 unit" is the engine before the change, "Switch off" the unit's routine behind the compare.
+
+The operands are spread evenly: angles between -2 pi and 2 pi for the sine, cosine and tangent, numbers between -1 and 1 for the arccosine and arcsine, between -1000 and 1000 for the arctangents' first vector, and for `fmod` a number between -1000 and 1000, or an angle between -pi and pi, divided by 2 pi. The two `fmod` rows were measured later than the others, on a busier machine, with the rule for a dividend below its divisor in the engine (below, "The same rules in front of the unit"): the rule answers the second row in both positions of `sim_FmaMath`, and 0.6 % of the first row's operands. A first measurement of `fmod` without that rule, with the first row's operands, gave 44.1 (44.1-45.3), 9.8 (9.8-10.6) and 45.0 (45.0-47.4).
 
 **What a game sends most.** Three routines get operands in a game that no kernel decides, because the result is a zero or a vector has no direction. In one game (replay 26943656) `Atan2Plus` got a zero `y` with an `x` ahead and no offset in 95 of 100 calls, `Atan2Difference` a second vector of two zeros in 27, and `ScaledLnQuotient` equal operands in 51. The exact model answered them, in more time than the unit takes. The entry points of [`X87SoftFma.cpp`](https://github.com/Draiget/scfa-re/blob/master/src/legacy/math/x87/X87SoftFma.cpp) now decide them first, by the instructions' own rules: `fpatan` gives a zero `y` back for every `x` that is not negative, a zero too, and `fyl2x` gives +0 for 1.
 
@@ -388,7 +391,7 @@ The Windows programs ran on two processors. On a Core i9-10980XE, which has FMA3
 | `sinf`, each call waiting for the one before | 36.0 (36.0-37.1) | 14.5 (14.5-14.8) |
 | a box axis, four at once | 6.0 (6.0-10.5) | 3.6 (3.6-6.5) |
 
-Nanoseconds a call with operands of usual size, on one core of a Core i9-10980XE in the engine's own release build: the least of six runs with the switches off and on in turn, and their range. "Switch off" is the unit's routine behind the compare. One box axis in its own call of the unit, as before, takes 6.6 ns there.
+Nanoseconds a call with operands of usual size, on one core of a Core i9-10980XE in the engine's own release build: the least of six runs with the switches off and on in turn, and their range. "Switch off" is the unit's routine behind the compare. One box axis in its own call of the unit, as before, takes 6.6 ns there. `fmod` divides a number between -1000 and 1000 by 2 pi here; its "Switch off" is the Windows C library's `fmod`, and the row was measured before the rule for a dividend below its divisor, which 0.6 % of these operands meet. An angle within a turn was not measured on Windows.
 
 **Checks.**
 
