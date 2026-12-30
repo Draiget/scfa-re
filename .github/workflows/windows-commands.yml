@@ -53,6 +53,8 @@ on:
       - "tests/platform/OpenFileTests.cpp"
       - "src/legacy/math/**"
       - "tests/sim_math/X87BlockTests.cpp"
+      - "tests/sim_math/KnownAnswerTests.cpp"
+      - "tests/sim_math/StoredStepsTests.cpp"
       - "tools/x87-registers/**"
       - "CMakePresets.json"
       - "tests/CMakeLists.txt"
