@@ -49,6 +49,12 @@ namespace moho
     const char* mName;
     const char* mDescription;
 
+    /**
+     * Added in our engine implementation: what the console says after this variable was given a value, or null (the
+     * default) for nothing. For one that a running game doesn't follow, so that the player learns it there.
+     */
+    const char* mSetNote = nullptr;
+
   protected:
     /**
      * const char* name, const char* description Initializes base command metadata and registers the command when name
@@ -659,11 +665,14 @@ namespace moho
     TConVar(
       const char* name,
       const char* description,
-      T* value
+      T* value,
+      const char* setNote = nullptr
     ) noexcept
       : CConCommand(name, description)
       , mValue(value)
-    {}
+    {
+      mSetNote = setNote;
+    }
 
     void Handle(const fa::vector<fa::string>& args) override;
 
