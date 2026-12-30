@@ -346,7 +346,7 @@ void CPeerFeatures::Receive(
       SPeer& rejoining = mPeers[index];
       rejoining.rejoin.stage = stage;
       std::memcpy(&rejoining.rejoin.progress, payload + 2, sizeof(float));
-      rejoining.rejoinNoted = std::chrono::steady_clock::now();
+      rejoining.rejoinNoted = Clock::now();
     }
     return;
   }
@@ -557,7 +557,7 @@ void CPeerFeatures::NoteRejoinStarted(
   if (clientIndex >= 0 && static_cast<std::size_t>(clientIndex) < mPeers.size()) {
     SPeer& peer = mPeers[static_cast<std::size_t>(clientIndex)];
     peer.rejoin = SRejoinStatus{ERejoinStage::Transfer, -1.0f};
-    peer.rejoinNoted = std::chrono::steady_clock::now();
+    peer.rejoinNoted = Clock::now();
     peer.restarted = true;
     // The process behind this link holds none of this client's key.
     peer.keySent = false;
@@ -572,7 +572,7 @@ SRejoinStatus CPeerFeatures::RejoinStatus(
     return {};
   }
   const SPeer& peer = mPeers[static_cast<std::size_t>(clientIndex)];
-  const auto silence = std::chrono::steady_clock::now() - peer.rejoinNoted;
+  const auto silence = Clock::now() - peer.rejoinNoted;
   switch (peer.rejoin.stage) {
   case ERejoinStage::None:
   case ERejoinStage::Lost:
@@ -593,7 +593,7 @@ float CPeerFeatures::RejoinSilenceSeconds(
   if (clientIndex < 0 || static_cast<std::size_t>(clientIndex) >= mPeers.size()) {
     return 0.0f;
   }
-  const auto silence = std::chrono::steady_clock::now() - mPeers[static_cast<std::size_t>(clientIndex)].rejoinNoted;
+  const auto silence = Clock::now() - mPeers[static_cast<std::size_t>(clientIndex)].rejoinNoted;
   return std::chrono::duration<float>(silence).count();
 }
 
@@ -601,13 +601,12 @@ float CPeerFeatures::NoteAway(
   const int clientIndex,
   const bool away,
   const float quietSeconds,
-  const std::chrono::steady_clock::time_point now
+  const Clock::time_point now
 )
 {
   if (clientIndex < 0 || static_cast<std::size_t>(clientIndex) >= mPeers.size()) {
     return 0.0f;
   }
-  using Clock = std::chrono::steady_clock;
   SPeer& peer = mPeers[static_cast<std::size_t>(clientIndex)];
   if (away && !peer.awaySince) {
     peer.awaySince = now - std::chrono::duration_cast<Clock::duration>(std::chrono::duration<float>(quietSeconds));

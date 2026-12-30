@@ -212,6 +212,11 @@ namespace moho
   class CPeerFeatures
   {
   public:
+    /// How long a player has been away: it may end the wait for them, which every client is told, and no tick reads it.
+    // GUARDED(platform):
+    // https://github.com/Draiget/scfa-re/blob/master/docs/platforms/system/time.md#clock-of-the-engine
+    using Clock = std::chrono::steady_clock;
+
     explicit CPeerFeatures(std::size_t clientCount);
 
     /// With net_PeerFeatures on: tells every peer what this client supports.
@@ -294,7 +299,7 @@ namespace moho
      * `quietSeconds` since when at the first call of an absence. An absence that ends without a rejoin was a pause in
      * the link and isn't counted.
      */
-    float NoteAway(int clientIndex, bool away, float quietSeconds, std::chrono::steady_clock::time_point now);
+    float NoteAway(int clientIndex, bool away, float quietSeconds, Clock::time_point now);
 
     /**
      * Once every player has announced rejoin: tells a launcher that asked (`/rejoinoffer`) who plays on which seat, and
@@ -316,9 +321,9 @@ namespace moho
       SPeerAnnouncement announcement;
       std::int64_t readyUs{0};
       SRejoinStatus rejoin;
-      std::chrono::steady_clock::time_point rejoinNoted{};
-      std::chrono::steady_clock::duration awayBefore{}; ///< all earlier absences that ended with a rejoin
-      std::optional<std::chrono::steady_clock::time_point> awaySince;
+      Clock::time_point rejoinNoted{};
+      Clock::duration awayBefore{}; ///< all earlier absences that ended with a rejoin
+      std::optional<Clock::time_point> awaySince;
       bool restarted{false}; ///< came back on a new link in this absence
       SRejoinPublicKey key{};
       bool keyKnown{false};

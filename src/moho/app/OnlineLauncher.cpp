@@ -1688,7 +1688,7 @@ namespace
     s.link->SetLog(LogLine);
     GameLinkSettings link;
     link.login = s.haveMe ? s.me.login : s.auth.UserName();
-    link.playerId = s.haveMe ? std::atoi(s.me.id.c_str()) : 0;
+    link.playerId = s.haveMe ? platform::ReadInt(s.me.id.c_str()) : 0;
     link.initMode = s.launch.initMode;
     link.iceServersJson = s.iceJson;
     s.link->Start(link, MessagesToLobby(s), MessagesToGame());
@@ -6972,7 +6972,7 @@ std::expected<void, std::string> moho::ONLINE_BeginReturn(
   s.link->SetLog(LogLine);
   GameLinkSettings link;
   link.login = match.login;
-  link.playerId = std::atoi(match.account.c_str());
+  link.playerId = platform::ReadInt(match.account.c_str());
   s.link->StartReturn(link, match, MessagesToLobby(s), MessagesToGame());
   TakeLobbyGameMessages(s);
   if (const auto asked = s.lobby.RestoreGame(match.key); !asked) {
