@@ -82,6 +82,7 @@ flowchart LR
 | LLVM's archives for Windows and Linux | the small one is packed with a window of 1 GB, which CMake does not open. A computer with the program `zstd` takes that one, every other the larger `.tar.xz` | `bring_tools` |
 | Xcode is too old | nobody but Apple's installer brings one: the configure stops and says where the newest is, or for a package with the version of a release, which SDK its Xcode has to have | [`macos-clang-arm64.cmake`](../../cmake/toolchains/macos-clang-arm64.cmake) |
 | Visual Studio is too old | the configure stops; `scfa fetch` in a terminal offers to start its installer, which asks for an administrator | [`windows.cmake`](../../cmake/launch/systems/windows.cmake) |
+| `build.ps1` | it takes the tools from `scfa fetch`, and sets a build folder up anew that was made with one that is gone or was replaced since | `Add-BuildToolPath` and `Test-OldToolset` in [`build.ps1`](../../build.ps1), by hand |
 | `cmake --preset ...` without `scfa` | an older CMake or compiler stops the configure. `scfa fetch` prints the folders of the right ones | the first `CMakeLists.txt` |
 
 ## The compiler of the Mac
