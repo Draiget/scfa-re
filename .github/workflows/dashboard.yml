@@ -6,7 +6,7 @@ on:
     paths: &paths
       - "tools/dashboard/**"
       - ".github/workflows/dashboard.yml"
-      - ".github/actions/tools/**"
+      - ".github/actions/**"
       - "cmake/settings/tools.cmake"
       - "cmake/launch/checks/dashboard.cmake"
   pull_request:
