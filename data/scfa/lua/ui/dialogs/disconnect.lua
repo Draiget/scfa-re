@@ -70,12 +70,12 @@ if not rawget(getfenv(1), 'GetSessionClients') then
     local function StageText(index, client)
         local stage = client.rejoinStage
         if stage == 'transfer' then
-            return LOC("<LOC rejoin_0004>Step 1 of 2: receiving the game") .. PercentText(client)
+            return LOC("<LOC scfa_rejoin_0001>Step 1 of 2: receiving the game") .. PercentText(client)
         elseif stage == 'loading' then
-            return LOC("<LOC rejoin_0005>Step 2 of 2: loading the map")
+            return LOC("<LOC scfa_rejoin_0002>Step 2 of 2: loading the map")
                 .. ' (' .. ElapsedText(GetSystemTimeSeconds() - stageStarts[index]) .. ')'
         elseif stage == 'catchingUp' then
-            return LOC("<LOC rejoin_0006>Catching up") .. PercentText(client)
+            return LOC("<LOC scfa_rejoin_0003>Catching up") .. PercentText(client)
         end
         return ''
     end
