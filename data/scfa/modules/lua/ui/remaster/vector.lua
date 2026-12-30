@@ -401,6 +401,9 @@ local Kinds = {
     end },
 }
 
+-- The launcher's window (OpenHoloShapes): without shapes it is the window that fills the screen.
+Kinds.holo_open = Kinds.holo_full
+
 -- The glass of a notched window (Notched): its body below and above the notches, and the strips beside them.
 local function NotchedGlass(W, H, c, nt, dp)
     local m = W / 2
@@ -421,6 +424,7 @@ local GlassShapes = {
     menuwin = function(W, H) return NotchedGlass(W, H, 18, 110, 6) end,
     holo = HoloGlass,
     holo_full = HoloGlass,
+    holo_open = HoloGlass,
     c_economy = function(W, H) return { { 2, 6, W - 8, H - 13, 10 } } end,
     c_mfd = function(W, H) return { { 6, 5, W - 14, H - 13, 9 } } end,
     c_tabs = function(W, H) return { { 11, 11, W - 23, H - 22, 26 } } end,
@@ -670,7 +674,18 @@ local function HoloShapes(T, S, W)
     local ins = S.In(0, 0, 0, 0)
     local notch = { math.min(260, W * 0.22), 7 }
     local uef = T.glow == Palettes.uef.glow
-    -- Keep the outer frame lightly tinted so the live battle stays clearly visible around the panels.
+    -- the shadow under the glass is the glass layer's own (one shape, not a layer of its own over the window)
+    return { S.Panel(ins, 23, { notch = notch, glass = 0.82, shadow = 0.6 }),
+        S.Panel(ins, 23, { notch = notch, glass = 0, shadow = 0, wash = 30, washAlpha = uef and 0.36 or 0.24,
+            tube = 1.5, k = 0.9 }),
+        S.Coat(ins, 23, '05090b', 0.3, notch) }
+end
+
+-- The launcher's own window over its battle: hardly any glass, as the pages' panels have theirs, and a calmer light.
+local function OpenHoloShapes(T, S, W)
+    local ins = S.In(0, 0, 0, 0)
+    local notch = { math.min(260, W * 0.22), 7 }
+    local uef = T.glow == Palettes.uef.glow
     return { S.Panel(ins, 23, { notch = notch, glass = 0.04, shadow = 0.25 }),
         S.Panel(ins, 23, { notch = notch, glass = 0, shadow = 0, wash = 16, washAlpha = uef and 0.18 or 0.14,
             tube = 1.2, k = 0.55 }) }
@@ -832,6 +847,7 @@ local ShapeKinds = {
         return layers
     end,
     holo_full = HoloShapes,
+    holo_open = OpenHoloShapes,
 }
 
 -- The game menu's glass button (HButton): a notched light ring fed from the metal at its ends, an inner box.

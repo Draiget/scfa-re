@@ -190,6 +190,7 @@ namespace
     Run("threads[1]()");
     EXPECT_EQ(Str("return table.concat(leaves, ',')"), "");
     EXPECT_EQ(Num("return layout"), 1.5);
+    EXPECT_EQ(Num("return launcherRebuilds"), 0.0);
 
     // Over a running background battle the launcher rebuilds in place without calling Battle.Leave.
     Run("threads = {} active = true inBattle = true options.menu_scale = 1 OnMenuChosen('menu_scale', 1) threads[1]()");

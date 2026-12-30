@@ -70,7 +70,9 @@ namespace
           PlayerFacts = function() return {} end, LocalScenario = function() return false end, MapTitle = function(map) return map end,
           MapPicture = function(frame) frame.SetMap = function(self, map) self.map = map end end,
           ScrollContent = Made('content'), ScrollMark = Made('mark'), PlayerTag = Made('player'),
-          RowScroller = function() return { SyncPaint = function() end } end,
+          RowScroller = function()
+            return { SyncPaint = function() end, SyncTo = function() end, Scrolled = function() return false end }
+          end,
           Thumbnail = function(parent)
             local image = Control(parent, 'thumbnail')
             image.ShowPath = function(self, path) self.path = path end
@@ -268,11 +270,37 @@ namespace
     )LUA");
   }
 
-  // Custom games' details: friends green, foes red, the player in the accent, each player's games, and a row for each
-  // open seat, whose click joins while the game can be joined.
+  // The details say when joining starts the game again on other files.
   TEST_F(
     LuaLauncherFriends,
-    TheShowcaseHasARowToClickForEachOpenSeat
+    ANewStartIsAnnouncedBeforeTheClick
+  )
+  {
+    LoadModule("switchMod", std::string(SCFA_LAUNCHER_LUA_DIR) + "/switchmod.lua");
+    Run(R"LUA(
+      local plainImport = import
+      function import(path)
+        return path == '/scfa/modules/lua/ui/launcher/switchmod.lua' and switchMod or plainImport(path)
+      end
+      server, nomads = { source = 'server', featuredMod = '' }, { source = 'faf', featuredMod = 'nomads' }
+      function FafOnline_SwitchTo() return true end
+      function FafOnline_Status() return { loadedMod = loaded } end
+      function Said(game, mod) loaded = mod return tostring(gamecards.StartsAgainOn(game, { loadedMod = mod })) end
+    )LUA");
+    EXPECT_EQ(Str("return Said(server, 'nomads')"), "faf");
+    EXPECT_EQ(Str("return Said(server, 'fafdevelop')"), "faf");
+    EXPECT_EQ(Str("return Said(server, 'coop')"), "nil"); // in place
+    EXPECT_EQ(Str("return Said(server, 'faf')"), "nil");
+    EXPECT_EQ(Str("return Said(server, '')"), "nil");
+    EXPECT_EQ(Str("return Said(nomads, 'faf')"), "nomads");
+    EXPECT_EQ(Str("return Said(nomads, 'nomads')"), "nil");
+  }
+
+  // Custom games' details: friends green, foes red, the player in the accent, each player's games, and the open seats
+  // as tiles in one row. A tile takes no click, as Join gives the first free seat whichever is meant.
+  TEST_F(
+    LuaLauncherFriends,
+    TheShowcaseShowsTheOpenSeatsInOneRow
   )
   {
     Run(R"LUA(
@@ -294,34 +322,28 @@ namespace
       assert(players.Ann.color == 'good' and players.Eve.color == 'bad' and players.Bob.color == 'accent')
       assert(players.Ann.row.games.shown == '321')
 
-      local function Seats(want)
-        local found, headerIndex = 0, nil
-        local label = want == 1 and launcherLang.Upper('1 open slot') or launcherLang.Upper(want .. ' open slots')
+      local function Seats()
+        local row -- the rows stand in the order of the lines
         for i, line in panel:RosterLines() do
-          if string.find(line[1], 'OPEN SLOT') then
-            found, headerIndex = found + 1, i
-            assert(line[1] == label, line[1] .. ' ~= ' .. label)
-          end
+          if line.seatTiles then row = panel.RowAt(i) return line.seatTiles, row end
         end
-        assert((want == 0 and found == 0) or (want > 0 and found == 1), found .. ' open-slot headers')
-        return headerIndex
+        return 0
       end
-      local headerIndex = Seats(1)
-      local barRow = panel.RowAt(headerIndex + 1)
-      -- Open slots are shown as a compact non-clickable indicator row (clicking Join takes the first free seat).
-      assert(barRow.seatBar and barRow.seatBar.visible and not barRow.seat.visible and not players.Ann.row.seat.visible)
-
-      -- A game on other files that aren't here: the open-slot indicator still shows, non-clickable.
-      game.featuredMod = 'nomads'
+      local seats, row = Seats()
+      assert(seats == 1 and row.seatBar.visible and table.getn(row.seatBar.tiles) == 1, seats)
+      assert(not row.ground.visible and not players.Ann.row.seatBar)
+      -- Too many for the row: the rest is a number.
+      game.maxPlayers = 9
       panel:ShowGame(game, { loadedMod = 'faf' })
-      assert(Seats(1) == headerIndex and not panel.RowAt(headerIndex + 1).seat.visible)
+      seats, row = Seats()
+      assert(seats == 6 and row.seatBar.more.visible and row.seatBar.more.shown == '+5', row.seatBar.more.shown)
       -- No seat left, and one that started.
-      game.featuredMod, game.maxPlayers = 'faf', 3
+      game.maxPlayers = 3
       panel:ShowGame(game, { loadedMod = 'faf' })
-      Seats(0)
+      assert(Seats() == 0)
       game.maxPlayers, game.state = 4, 'playing'
       panel:ShowGame(game, { loadedMod = 'faf' })
-      Seats(0)
+      assert(Seats() == 0)
 
       -- The match this player fell out of: Return, its facts and who plays, no seats and no table's titles.
       local plainImport = import

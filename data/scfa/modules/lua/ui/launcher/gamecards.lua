@@ -966,11 +966,12 @@ function DetailsPanel(parent, launcher, opts)
     roster.Bottom:Set(content.Bottom)
     local rosterRows = {}
     local rosterLines = {}
-    --- The lines the panel shows now, each `{ left, right }`, for the launcher's tests (/launcherservercardtest).
+    --- The lines the panel shows now, each `{ left, right, seatTiles? }`, for the launcher's tests
+    --- (/launcherservercardtest).
     panel.RosterLines = function(self)
         local out = {}
         for _, line in rosterLines do
-            table.insert(out, { tostring(line[1]), tostring(line[2]) })
+            table.insert(out, { tostring(line[1]), tostring(line[2]), seatTiles = line.seatTiles })
         end
         return out
     end
@@ -1083,7 +1084,7 @@ function DetailsPanel(parent, launcher, opts)
             row.Width:Set(function() return row.Right() - row.Left() end)
             row.start = row.Left
             if showcase then
-                -- A player's, seat's or mod's row stands on its own ground; an open seat's takes a click.
+                -- A player's or mod's row stands on its own ground; the open seats are tiles in one row without any.
                 row.start = function() return row.Left() + Scale(row.indent or 0) end
                 row.ground = Theme.Panel(row, C.field, C.line, 'row')
                 row.ground.Left:Set(row.Left)
@@ -1095,12 +1096,6 @@ function DetailsPanel(parent, launcher, opts)
                 row.games = Theme.Text(row, '', 12, C.muted)
                 LayoutHelpers.AtRightIn(row.games, row, 10)
                 LayoutHelpers.AtVerticalCenterIn(row.games, row)
-                row.plus = Theme.Icon(row, 'plus', 14, C.accent, 2.2)
-                LayoutHelpers.AtLeftIn(row.plus, row, 10)
-                LayoutHelpers.AtVerticalCenterIn(row.plus, row)
-                row.PaintGround = function(self)
-                    self.ground:SetColors(self.over and Theme.HoverOn(C.field) or C.field, self.over and C.accent or C.line)
-                end
                 row.EnsureSeatBar = function(self)
                     if self.seatBar then
                         return self.seatBar
@@ -1152,20 +1147,6 @@ function DetailsPanel(parent, launcher, opts)
                         bar.more.Left:Set(function() return bar.Left() + shown * Scale(tileW + gap) + Scale(4) end)
                     end
                 end
-                row.seat = Theme.HitArea(row, function(self, event)
-                    if event.Type == 'WheelRotation' then
-                        roster:ScrollWheel(event)
-                        return true
-                    elseif event.Type == 'MouseEnter' or event.Type == 'MouseExit' then
-                        row.over = event.Type == 'MouseEnter'
-                        row:PaintGround()
-                    elseif event.Type == 'ButtonPress' and event.Modifiers.Left then
-                        Theme.ClickSound()
-                        launcher:JoinSelected()
-                        return true
-                    end
-                    return false
-                end)
             end
             row.left = Theme.Cell(row, 13, C.text)
             row.thumbnail = Widgets.Thumbnail(row, 18, row.start)
@@ -1492,7 +1473,7 @@ function DetailsPanel(parent, launcher, opts)
                 if line then
                     if showcase then
                         local plain = line[4] -- a team's title: no ground, at the row's edge
-                        local indent = plain and 0 or (line.seat and 34 or 10)
+                        local indent = plain and 0 or 10
                         local rightRoom = plain and 0 or (line.player and 90 or 10)
                         if row.indent ~= indent or row.rightRoom ~= rightRoom then
                             row.indent, row.rightRoom = indent, rightRoom
@@ -1504,13 +1485,7 @@ function DetailsPanel(parent, launcher, opts)
                             row.rightText = nil
                         end
                         Theme.SetVisible(row.ground, not plain)
-                        if row.PaintGround then
-                            row.over = row.over and line.click == true -- a refresh under the mouse keeps its light
-                            row:PaintGround()
-                        end
                         Theme.SetText(row.games, line.games or '')
-                        Theme.SetVisible(row.plus, line.seat == true)
-                        Theme.SetVisible(row.seat, line.seat == true and line.click == true)
                         if line.seatTiles then
                             row:PaintSeatBar(line.seatTiles)
                             Theme.SetVisible(row.seatBar, true)

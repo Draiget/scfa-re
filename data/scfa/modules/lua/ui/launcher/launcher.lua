@@ -1435,16 +1435,6 @@ function ServerGameItem(lobby)
     }
 end
 
---- The featured mod on whose files the game starts again to join `game`, or nil when it is on them already.
-local function StartsAgainOn(game, status)
-    local mod = game.source == 'server' and kServerMod or game.featuredMod
-    local loaded = status.loadedMod or ''
-    if mod == '' or mod == loaded or (game.source == 'server' and (loaded == '' or SwitchMod.Possible(mod))) then
-        return nil
-    end
-    return mod
-end
-
 -- A welcome can precede the game list by several frames. While waiting, poll only the
 -- native ready flag. A received list can be empty, or every game can be filtered out.
 local function PendingGameList(status)
@@ -6414,18 +6404,15 @@ local function Build(launcher)
     if launcher.battle then
         -- The battle shows through, darkened enough for text set straight on a page (lists, captions, the thin
         -- lines between rows) to read, by the look's dark layer (look.lua battleDim); Watch the battle clears it.
-        -- Both looks blur the live battle softly (0.55x frosted glass in UiBackdrop.cpp) so terrain, bases and
-        -- explosions stay visible without sharp floating text competing with the launcher.
-        launcher.blur = nil
-        do
-            local blur = Group(root, 'launcher world blur')
-            LayoutHelpers.FillParent(blur, root)
-            blur:DisableHitTest()
-            import('/scfa/modules/lua/ui/remaster/backdrop.lua').Add(blur, function(w, h)
-                return { { 0, 0, w, h, 0 } }
-            end)
-            launcher.blur = blur
-        end
+        -- Both looks blur it, gently: terrain, bases and explosions stay visible, and the battle's own floating text
+        -- doesn't compete with the launcher's.
+        local blur = Group(root, 'launcher world blur')
+        LayoutHelpers.FillParent(blur, root)
+        blur:DisableHitTest()
+        import('/scfa/modules/lua/ui/remaster/backdrop.lua').Add(blur, function(w, h)
+            return { { 0, 0, w, h, 0, gentle = true } }
+        end)
+        launcher.blur = blur
         launcher.dim = Theme.Fill(root, C.battleDim)
         -- The world under it takes no mouse: no hover marks, no selection boxes behind the pages.
         launcher.dim:EnableHitTest()
@@ -6459,15 +6446,15 @@ local function Build(launcher)
     body.Depth:Set(function() return root.Depth() + 10 end)
     launcher.body = body
     -- Metal: the launcher is one window of the remastered interface, its glass and light tube at the screen's edges
-    -- (remaster/frame.lua 'holo_full'), the bars and pages inside it.
-    if Look.Metal() and Frame.Has('holo_full', 'uef') then
+    -- (remaster/frame.lua 'holo_open'), the bars and pages inside it.
+    if Look.Metal() and Frame.Has('holo_open', 'uef') then
         local margin = Theme.WindowMargin
         body.Left:Set(function() return root.Left() + Scale(margin) end)
         body.Top:Set(function() return root.Top() + Scale(margin) end)
         body.Right:Set(function() return root.Right() - Scale(margin) end)
         body.Bottom:Set(function() return root.Bottom() - Scale(margin) end)
         Theme.SizeFromEdges(body)
-        launcher.window = Frame.Attach(body, 'holo_full', 'uef', -1)
+        launcher.window = Frame.Attach(body, 'holo_open', 'uef', -1)
         -- Clip the live battle cleanly outside the chamfered Metal window (outer margin + 4 cut corners + 2 notches).
         if launcher.battle then
             local mask = Group(body, 'metal outer mask')

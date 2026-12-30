@@ -439,6 +439,11 @@ TEST(
   EXPECT_FLOAT_EQ(moved.top, 32.5f);
   EXPECT_FLOAT_EQ(moved.bottom, 57.5f);
   EXPECT_FLOAT_EQ(moved.cut[0], 4.0f);
+  // The launcher's gentle blur lasts through its panels' transitions; a match's glass never asks for it.
+  EXPECT_FALSE(moho::UI_GentleBackdrop({}));
+  EXPECT_FALSE(moho::UI_GentleBackdrop({area, moved}));
+  area.gentle = true;
+  EXPECT_TRUE(moho::UI_GentleBackdrop({moved, moho::UI_MovedBackdropArea(area, 1.0f, 0.5f, -30.0f, 22.5f)}));
 }
 
 // Kept pictures stay within their budget: the least recently used go first, one read keeps a picture.

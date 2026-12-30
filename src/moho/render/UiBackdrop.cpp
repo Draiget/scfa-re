@@ -96,9 +96,12 @@ namespace moho
 
     // The bloom targets' format (CBloomRenderer::Init).
     constexpr int kTargetFormat = 2;
-    // Horizontal and vertical passes of frame.fx's 7-tap blur on the quarter-size copy: gentler than two full passes
-    // so a live battle behind the launcher stays recognizable while floating text softens into the background.
-    constexpr int kBlurPasses = 1;
+    // Horizontal and vertical passes of frame.fx's 7-tap blur on the quarter-size copy: about the design's blur, and
+    // the gentle one (UiBackdropArea::gentle).
+    constexpr int kBlurPasses = 2;
+    constexpr int kGentleBlurPasses = 1;
+    // How far the gentle blur's reads in the joined blur stand from the pixel, of the design's.
+    constexpr float kGentleBlurReach = 0.55f;
     // Height of the bands along a cut corner, in pixels.
     constexpr int kCornerStep = 2;
 
@@ -219,7 +222,8 @@ namespace moho
     bool BlurJoined(
       Backdrop& state,
       ID3DRenderTarget& screen,
-      const glass::PicturePart& part
+      const glass::PicturePart& part,
+      const bool gentle
     )
     {
       scfa::gal::Device& device = *state.device;
@@ -317,11 +321,9 @@ namespace moho
         );
       }
       const scfa::gal::RenderProfileScope profileBlur("GlassBlur");
-      // Slightly tighter blur stride (0.55x) keeps terrain, bases and explosions readable behind glass panels
-      // while still softening sharp edges and in-game floating text.
-      constexpr float kBlurScale = 0.55f;
-      draw(*state.blurProgram, quarter[0], quarter[1], kBlurScale / static_cast<float>(width), 0, kBlurOffsets);
-      draw(*state.blurProgram, quarter[1], quarter[0], 0, kBlurScale / static_cast<float>(height), kBlurOffsets);
+      const float reach = gentle ? kGentleBlurReach : 1.0f;
+      draw(*state.blurProgram, quarter[0], quarter[1], reach / static_cast<float>(width), 0, kBlurOffsets);
+      draw(*state.blurProgram, quarter[1], quarter[0], 0, reach / static_cast<float>(height), kBlurOffsets);
       return true;
     }
 
@@ -329,7 +331,8 @@ namespace moho
     void BlurByFrameEffect(
       Backdrop& state,
       CD3DDevice& device,
-      ID3DRenderTarget& screen
+      ID3DRenderTarget& screen,
+      const bool gentle
     )
     {
       std::shared_ptr<CD3DDepthStencil> activeDepthStencil;
@@ -349,7 +352,7 @@ namespace moho
       const float bloomScale = ren_BloomBlurKernelScale;
       ren_BloomBlurKernelScale = 1.0f;
       const scfa::gal::RenderProfileScope profileBlur("GlassBlur");
-      for (int pass = 0; pass < kBlurPasses; ++pass) {
+      for (int pass = 0; pass < (gentle ? kGentleBlurPasses : kBlurPasses); ++pass) {
         device.SetRenderTarget1(state.quarter[1].get(), depthStencil, false, 0, 1.0f, 0);
         device.SetViewport(&origin, &quarterSize, 0.0f, 1.0f);
         state.blurFrame.mName = "TBlurHorizontal";
@@ -473,11 +476,13 @@ namespace moho
     if (head != 0 || ui_GlassBlur == 0 || !ui_GlassFromWorld || width <= 0 || height <= 0) {
       return;
     }
+    bool gentle = false;
     {
       const std::lock_guard<std::mutex> lock(gAreasLock);
       if (gAreas.empty()) {
         return;
       }
+      gentle = UI_GentleBackdrop(gAreas);
     }
     CD3DDevice* const device = D3D_GetDevice();
     const int headWidth = device->GetHeadWidth(static_cast<unsigned int>(head));
@@ -491,7 +496,7 @@ namespace moho
     state.device->GetContext(&bound);
     D3DVIEWPORT9 viewport{};
     state.device->GetViewport(&viewport);
-    state.blurredAhead = BlurJoined(state, world, glass::TopLeftPart(width, height, targetWidth, targetHeight));
+    state.blurredAhead = BlurJoined(state, world, glass::TopLeftPart(width, height, targetWidth, targetHeight), gentle);
     if (ID3DRenderTarget::SurfaceHandle blurred{}; state.blurredAhead) {
       state.quarter[0]->GetSurface(blurred);
       state.device->PrepareToRead(*blurred);
@@ -512,6 +517,7 @@ namespace moho
       return;
     }
     std::vector<UiBackdropRect> rects;
+    bool gentle = false;
     CD3DDevice* const device = D3D_GetDevice();
     const int width = device->GetHeadWidth(static_cast<unsigned int>(head));
     const int height = device->GetHeadHeight(static_cast<unsigned int>(head));
@@ -520,6 +526,7 @@ namespace moho
       if (++gFramesSinceSet > kStaleFrames) {
         gAreas.clear();
       }
+      gentle = UI_GentleBackdrop(gAreas);
       for (const UiBackdropArea& area : gAreas) {
         for (const UiBackdropRect& rect : UI_BackdropRects(area, width, height, kCornerStep)) {
           rects.push_back(rect);
@@ -543,8 +550,8 @@ namespace moho
     }
     // Text still waiting to be drawn belongs to the screen, and under the blur: it goes on before the targets change.
     MSDF_FlushPendingText();
-    if (!blurredAhead && !BlurJoined(state, *backBuffer, {})) {
-      BlurByFrameEffect(state, *device, *backBuffer);
+    if (!blurredAhead && !BlurJoined(state, *backBuffer, {}, gentle)) {
+      BlurByFrameEffect(state, *device, *backBuffer, gentle);
     }
     moho::math::Vector2i origin{0, 0};
     const scfa::gal::RenderProfileScope profileDraw("GlassDraw");
