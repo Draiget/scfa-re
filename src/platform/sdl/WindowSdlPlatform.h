@@ -70,6 +70,9 @@ namespace platform::window::sdl
   // Drawing into a top-level window leaves out its child windows' areas, or doesn't (Windows'
   // WS_CLIPCHILDREN, which SDL sets on every window it makes). Nothing elsewhere.
   void SetClipChildren(SDL_Window* window, bool clip);
+  // On Windows with SDL_BORDERLESS_WINDOWED_STYLE=0, ensures a frame switched back from borderless
+  // fullscreen loses WS_POPUP and receives standard caption/border style bits. Nothing elsewhere.
+  void EnsureFrameStyle(SDL_Window* window, bool bordered, bool resizable);
   // After SDL_DestroyWindow: the native window of a child, which SDL leaves to its maker.
   void DestroyChildNative(void* native);
   void SetKeyboardFocus(SDL_Window* window);

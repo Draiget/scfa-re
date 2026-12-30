@@ -128,11 +128,13 @@ namespace
   constexpr const char* kSupComFrameYPreferenceKey = "Windows.Main.y";
   constexpr const char* kSupComFrameWidthPreferenceKey = "Windows.Main.width";
   constexpr const char* kSupComFrameHeightPreferenceKey = "Windows.Main.height";
+  constexpr const char* kSupComFrameMaximizedPreferenceKey = "Windows.Main.maximized";
   constexpr const char* kLockFullscreenCursorOptionKey = "lock_fullscreen_cursor_to_window";
 
   // The frame was a window before it went full screen in this session, so the window system has a size and place to
   // give back; one that started full screen has only the display's.
   bool sWindowBeforeFullscreen = false;
+  bool sMaximizedBeforeFullscreen = false;
 
   // What APP_BindDevice came to last.
   bool sBindFailed = false;
@@ -275,6 +277,9 @@ namespace moho
       head.mWindowed = (valueToken->view() != "windowed");
       if (!wasFullscreen) {
         sWindowBeforeFullscreen = true;
+        if (head.mWindowed) {
+          sMaximizedBeforeFullscreen = mainWindow->IsMaximized();
+        }
       }
       head.mFitted = false; // unless SizeFullscreenHead says so
       ScreenExtent viewport;
@@ -492,6 +497,10 @@ namespace moho
         head.mHeight = static_cast<std::uint32_t>(size.height);
         head.framesPerSecond = 0;
 
+        const bool startedFullscreen = !sWindowBeforeFullscreen && preferences != nullptr &&
+          preferences->GetBoolean(fa::string(kSupComFrameMaximizedPreferenceKey), false);
+        const bool restoreMaximized = sMaximizedBeforeFullscreen || startedFullscreen;
+        sMaximizedBeforeFullscreen = false;
         const HWND windowHandle = reinterpret_cast<HWND>(static_cast<std::uintptr_t>(mainWindow->GetHandle()));
         if (frameIsBack && frameWidth > 0 && frameHeight > 0) {
           head.mWidth = static_cast<std::uint32_t>(frameWidth);
@@ -506,6 +515,19 @@ namespace moho
         }
         if (windowHandle != nullptr) {
           ::SetWindowPos(windowHandle, HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_FRAMECHANGED);
+        }
+        if (restoreMaximized && !frameIsBack) {
+          mainWindow->Maximize(true);
+          if (mainWindow->IsMaximized()) {
+            const ShellSize maximizedSize = mainWindow->GetClientSize();
+            if (maximizedSize.x > 0 && maximizedSize.y > 0) {
+              head.mWidth = static_cast<std::uint32_t>(maximizedSize.x);
+              head.mHeight = static_cast<std::uint32_t>(maximizedSize.y);
+            }
+          }
+          if (preferences != nullptr) {
+            preferences->SetBoolean(fa::string(kSupComFrameMaximizedPreferenceKey), true);
+          }
         }
       }
 
