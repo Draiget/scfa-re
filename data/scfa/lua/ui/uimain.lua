@@ -277,15 +277,17 @@ if not rawget(getfenv(1), 'OnServerHostsDiffer') then
 end
 
 -- In a game on a game server the match goes on without a player who fell out of it, so no dialog opens: the others read
--- an announcement about it. `what` is 'lost' (the seat is kept for `seconds`), 'returning', 'back' or 'gone'.
+-- an announcement about it. `what` is 'lost' (the seat is kept for `seconds`; 0: no
+-- time is told, as the host's own server starts their game again), 'returning', 'back' or 'gone'.
 if not rawget(getfenv(1), 'OnServerPlayerAway') then
     function OnServerPlayerAway(name, what, seconds)
         local T = import('/scfa/modules/lua/ui/launcher/lang.lua').T
         local title, body
         if what == 'lost' then
             title = T('%s lost the connection.', name)
-            body = T('The match goes on, and the seat is kept for %s.',
+            body = seconds > 0 and T('The match goes on, and the seat is kept for %s.',
                 string.format('%d:%02d', math.floor(seconds / 60), math.mod(seconds, 60)))
+                or T('The match goes on without them.')
         elseif what == 'returning' then
             title = T('%s is on the way back.', name)
         elseif what == 'back' then

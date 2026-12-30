@@ -1055,7 +1055,8 @@ namespace scfa::server
         const double limit = mReconnectSeconds.load(std::memory_order_relaxed);
         const double left = CountsAway() ? seat.away.LeftSeconds(limit, nowUs)
                                          : limit - static_cast<double>(nowUs - seat.lostAtUs) * 1e-6;
-        entry.awaySeconds = static_cast<std::uint32_t>(std::clamp(left, 0.0, 86400.0));
+        // The seat of the host, whose new window this server starts, waits without a limit: no time is told.
+        entry.awaySeconds = uid == mConfig.hostUid ? 0u : static_cast<std::uint32_t>(std::clamp(left, 0.0, 86400.0));
       }
       // Issue #797 follow-up: how long the oldest view it hasn't confirmed has waited, as `Seats` says, in whole
       // milliseconds: every player's network stats show whose link lags or stalls.
@@ -1628,9 +1629,10 @@ namespace scfa::server
       seat.name + " lost the connection: " +
       (uid == mConfig.hostUid
          ? std::string("their seat is kept")
-         : std::to_string(static_cast<int>(
-             seat.away.LeftSeconds(mReconnectSeconds.load(std::memory_order_relaxed), mNowUs)
-           )) + " s to come back")
+         : std::to_string(
+             static_cast<int>(seat.away.LeftSeconds(mReconnectSeconds.load(std::memory_order_relaxed), mNowUs))
+           ) +
+           " s to come back")
     );
     if (mLobby.Open() && !seat.lobbyAway) {
       NoteLobbyPresence(uid, seat, true);

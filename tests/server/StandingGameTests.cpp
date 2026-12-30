@@ -226,6 +226,7 @@ namespace
       config.resumeBeats = kept;
       config.absencesAddUp = mAwaySeconds > 0.0;
       config.reconnectSeconds = mAwaySeconds > 0.0 ? mAwaySeconds : config.reconnectSeconds;
+      config.hostUid = mHosts ? kCarriedUid : 0;
       mNet = std::make_unique<scfa::server::CServerNet>(config);
       mNet->AddSeat(kCarriedUid, "carried", "token", mSeat.emplace(*mManager, kCarriedSource));
       if (asksForBeats) {
@@ -328,6 +329,7 @@ namespace
     }
 
     double mAwaySeconds = 0.0; // how long the player may be away in all; 0: no such rule
+    bool mHosts = false;       // the server runs on this player's PC and starts their new window
     std::optional<scfa::remote::CCarriedSeat> mSeat;
     std::unique_ptr<scfa::server::CServerNet> mNet;
     std::unique_ptr<scfa::remote::net::CClientLink> mLink;
@@ -548,6 +550,24 @@ namespace
     const auto seat = mNet->Seats().at(0);
     EXPECT_TRUE(seat.gone);
     EXPECT_EQ(seat.returnSeconds, 0.0) << "gone because its time was used up";
+  }
+
+  // The server on the host's PC starts their new window itself: nobody's time runs while it loads.
+  TEST_F(
+    StandingGameWithLink,
+    TheSeatOfTheHostWhoseWindowCrashedHasNoTimeLimit
+  )
+  {
+    mAwaySeconds = 1.0;
+    mHosts = true;
+    ASSERT_NO_FATAL_FAILURE(Join(0u, true));
+    mNet->CloseLobby();
+    PumpFor(300ms);
+    ASSERT_NO_FATAL_FAILURE(ComeBack(std::nullopt));
+    std::this_thread::sleep_for(4s); // the new window says nothing while it loads
+    const auto seat = mNet->Seats().at(0);
+    EXPECT_FALSE(seat.gone);
+    EXPECT_FALSE(seat.returnSeconds) << "no time is told";
   }
 
   // The network itself issues nothing: without the request the view waits for as long as the game stands.

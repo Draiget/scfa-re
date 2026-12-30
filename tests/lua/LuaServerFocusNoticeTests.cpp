@@ -128,8 +128,9 @@ TEST_F(
     OnServerPlayerAway('Dostya', 'returning', 0)
     OnServerPlayerAway('Dostya', 'back', 0)
     OnServerPlayerAway('100% Dostya', 'gone', 0)
+    OnServerPlayerAway('The host', 'lost', 0)
   )");
-  ASSERT_EQ(Num("return table.getn(announced)"), 4.0);
+  ASSERT_EQ(Num("return table.getn(announced)"), 5.0);
   EXPECT_EQ(Str("return announced[1].title"), "Dostya lost the connection.");
   EXPECT_EQ(Str("return announced[1].body"), "The match goes on, and the seat is kept for 4:45.");
   EXPECT_EQ(Str("return announced[2].title"), "Dostya is on the way back.");
@@ -138,4 +139,6 @@ TEST_F(
   EXPECT_EQ(Str("return tostring(announced[3].body)"), "nil");
   EXPECT_EQ(Str("return announced[4].title"), "100% Dostya didn't come back in time.");
   EXPECT_EQ(Str("return announced[4].body"), "The match goes on without them.");
+  EXPECT_EQ(Str("return announced[5].title"), "The host lost the connection.");
+  EXPECT_EQ(Str("return announced[5].body"), "The match goes on without them.");
 }
