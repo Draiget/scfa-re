@@ -258,7 +258,11 @@ namespace
           if (!ref.empty()) {
             const std::size_t from = Pick(rng, ref.size() - 1);
             const int expected = ref[from];
-            v.push_back(v[from]);
+            if ((rng() & 1u) != 0u) {
+              v.push_back(v[from]);
+            } else {
+              v.emplace_back(v[from]);
+            }
             ref.push_back(expected);
           }
           break;
@@ -613,13 +617,11 @@ TEST(
   EXPECT_EQ(Tracked::badAccesses, 0);
 }
 
-// Bug: emplace_back (added in our engine implementation; MSVC8 had none) grows the storage
-// before it constructs the new element, so an argument that refers into the vector is read
-// after it was destroyed and freed. std::vector supports this. Minimal input: a full
-// vector<Tracked> {10, 11, 12, 13} and emplace_back(v[1]); the copy reads a destroyed Tracked.
+// emplace_back and push_back(T&&) grew the storage before they built the new element, so an
+// argument that refers into the vector was read after it was destroyed and freed.
 TEST(
   FaVector,
-  DISABLED_EmplaceBackOfAnOwnElementAtCapacity
+  EmplaceBackOfAnOwnElementAtCapacity
 )
 {
   Tracked::ResetCounters();
@@ -633,6 +635,44 @@ TEST(
     EXPECT_EQ(Values(v), (std::vector<int>{10, 11, 12, 13, 11}));
   }
   EXPECT_EQ(Tracked::badAccesses, 0);
+  EXPECT_EQ(Tracked::live, 0);
+}
+
+TEST(
+  FaVector,
+  MovingPushBackOfAnOwnElementAtCapacity
+)
+{
+  Tracked::ResetCounters();
+  {
+    fa::vector<Tracked> v;
+    for (int i = 0; i < 4; ++i) {
+      v.emplace_back(10 + i);
+    }
+    ASSERT_EQ(v.size(), v.capacity());
+    v.push_back(std::move(v[1]));
+    EXPECT_EQ(Values(v), (std::vector<int>{10, Tracked::kMovedFrom, 12, 13, 11}));
+    ASSERT_EQ(v.size(), v.capacity() - 1);
+    v.emplace_back(std::move(v[2]));
+    EXPECT_EQ(Values(v), (std::vector<int>{10, Tracked::kMovedFrom, Tracked::kMovedFrom, 13, 11, 12}));
+  }
+  EXPECT_EQ(Tracked::badAccesses, 0);
+  EXPECT_EQ(Tracked::live, 0);
+
+  // The same for an element that is copied into the new block (its move may throw).
+  TrackedCopyRelocated::ResetCounters();
+  {
+    fa::vector<TrackedCopyRelocated> v;
+    for (int i = 0; i < 4; ++i) {
+      v.emplace_back(10 + i);
+    }
+    ASSERT_EQ(v.size(), v.capacity());
+    v.emplace_back(v[3]);
+    v.push_back(std::move(v[0]));
+    EXPECT_EQ(Values(v), (std::vector<int>{TrackedCopyRelocated::kMovedFrom, 11, 12, 13, 13, 10}));
+  }
+  EXPECT_EQ(TrackedCopyRelocated::badAccesses, 0);
+  EXPECT_EQ(TrackedCopyRelocated::live, 0);
 }
 
 TEST(

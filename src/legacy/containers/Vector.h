@@ -1322,20 +1322,21 @@ namespace fa
       T&& value
     )
     {
-      ensure_grow_for(1);
-      ::new (static_cast<void*>(last_)) T(std::move(value));
-      ++last_;
+      (void)emplace_back(std::move(value));
     }
 
     /**
-     * Emplace in-place
+     * Added in our engine implementation: builds the new element in place. The arguments may refer to an element of
+     * this vector.
      */
     template <class... Args>
     T& emplace_back(
       Args&&... args
     )
     {
-      ensure_grow_for(1);
+      if (last_ == end_) {
+        return emplace_back_grow(std::forward<Args>(args)...);
+      }
       ::new (static_cast<void*>(last_)) T(std::forward<Args>(args)...);
       return *(last_++);
     }
@@ -1836,20 +1837,6 @@ namespace fa
 
   private:
     /**
-     * Ensure capacity for 'add' more elements
-     */
-    void ensure_grow_for(
-      const std::size_t add
-    )
-    {
-      const std::size_t newSize = size() + add;
-      if (newSize > capacity()) {
-        const std::size_t target = recommended_capacity(newSize);
-        reallocate_to(target);
-      }
-    }
-
-    /**
      * Destroy all elements
      */
     void destroy_all() noexcept
@@ -1943,6 +1930,59 @@ namespace fa
 
   private:
     /**
+     * Builds copies of the `n` elements at `src` in the raw block `dst`: moved when the move cannot throw, copied
+     * otherwise. Leaves the sources alive; frees nothing when a copy throws.
+     */
+    static void relocate_n(
+      T* const src,
+      const std::size_t n,
+      T* const dst
+    )
+    {
+      if constexpr (std::is_trivially_copyable_v<T>) {
+        std::copy_n(src, n, dst);
+      } else if constexpr (
+        std::is_move_constructible_v<T> && (std::is_nothrow_move_constructible_v<T> || !std::is_copy_constructible_v<T>)
+      ) {
+        std::size_t i = 0;
+        try {
+          for (; i < n; ++i) {
+            ::new (static_cast<void*>(dst + i)) T(std::move(src[i]));
+          }
+        } catch (...) {
+          destroy_n(dst, i);
+          throw;
+        }
+      } else {
+        std::size_t i = 0;
+        try {
+          for (; i < n; ++i) {
+            ::new (static_cast<void*>(dst + i)) T(src[i]);
+          }
+        } catch (...) {
+          destroy_n(dst, i);
+          throw;
+        }
+      }
+    }
+
+    /** Destroys the elements, frees the block and takes `newBuf` with `newSize` elements and room for `newCap`. */
+    void adopt_block(
+      T* const newBuf,
+      const std::size_t newSize,
+      const std::size_t newCap
+    ) noexcept
+    {
+      destroy_all(); // destroys moved-from values too
+      if (first_) {
+        ::operator delete(static_cast<void*>(first_));
+      }
+      first_ = newBuf;
+      last_ = newBuf + newSize;
+      end_ = newBuf + newCap;
+    }
+
+    /**
      * Reallocate to exactly new_cap, preserving elements
      */
     void reallocate_to(
@@ -1950,59 +1990,46 @@ namespace fa
     )
     {
       assert(newCap >= size());
-      T* newBuf = allocate_slots_checked(newCap);
-      T* newFirst = newBuf;
-      T* newLast;
+      T* const newBuf = allocate_slots_checked(newCap);
       const std::size_t n = size();
+      try {
+        relocate_n(first_, n, newBuf);
+      } catch (...) {
+        ::operator delete(static_cast<void*>(newBuf));
+        throw;
+      }
+      adopt_block(newBuf, n, newCap);
+    }
 
-      // Move or copy existing elements
-      if constexpr (std::is_trivially_copyable_v<T>) {
-        std::copy_n(first_, n, newFirst);
-        newLast = newFirst + n;
-      } else if constexpr (
-        std::is_move_constructible_v<T> && (std::is_nothrow_move_constructible_v<T> || !std::is_copy_constructible_v<T>)
-      ) {
-        // Prefer move if nothrow or copy is unavailable
-        std::size_t i = 0;
+    /**
+     * The full vector grows by one element built from `args`. The new element is built in the new block before the
+     * old ones leave theirs, so `args` may refer to one of them.
+     */
+    template <class... Args>
+    T& emplace_back_grow(
+      Args&&... args
+    )
+    {
+      const std::size_t n = size();
+      if (max_size() - n < 1u) {
+        throw_too_long();
+      }
+      const std::size_t newCap = recommended_capacity(n + 1u);
+      T* const newBuf = allocate_slots_checked(newCap);
+      try {
+        ::new (static_cast<void*>(newBuf + n)) T(std::forward<Args>(args)...);
         try {
-          for (; i < n; ++i) {
-            ::new (static_cast<void*>(newFirst + i)) T(std::move(first_[i]));
-          }
-          newLast = newFirst + n;
+          relocate_n(first_, n, newBuf);
         } catch (...) {
-          destroy_n(newFirst, i);
-          ::operator delete(static_cast<void*>(newBuf));
+          newBuf[n].~T();
           throw;
         }
-      } else if constexpr (
-        std::is_trivially_copyable_v<T> || (!std::is_move_constructible_v<T> && !std::is_copy_constructible_v<T>)
-      ) {
-        std::copy_n(first_, n, newFirst);
-        newLast = newFirst + n;
-      } else {
-        std::size_t i = 0;
-        try {
-          for (; i < n; ++i) {
-            ::new (static_cast<void*>(newFirst + i)) T(first_[i]);
-          }
-          newLast = newFirst + n;
-        } catch (...) {
-          destroy_n(newFirst, i);
-          ::operator delete(static_cast<void*>(newBuf));
-          throw;
-        }
+      } catch (...) {
+        ::operator delete(static_cast<void*>(newBuf));
+        throw;
       }
-
-      // Destroy old elements and free old buffer
-      destroy_all(); // destroys moved-from values too (OK)
-      if (first_) {
-        ::operator delete(static_cast<void*>(first_));
-      }
-
-      // Install new buffer
-      first_ = newFirst;
-      last_ = newLast;
-      end_ = newFirst + newCap;
+      adopt_block(newBuf, n + 1u, newCap);
+      return newBuf[n];
     }
 
     /**
