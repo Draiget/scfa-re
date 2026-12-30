@@ -357,6 +357,8 @@ namespace scfa::diag
     ) {
       return;
     }
+    // The game may keep the mouse in its window (Options), and the thread that would let it go may not run any more.
+    (void)::ClipCursor(nullptr);
     const char* const path = (reportPath != nullptr) ? reportPath : CrashReportPath();
 
     // Read the report text (bounded) into a wide buffer for the edit control.
