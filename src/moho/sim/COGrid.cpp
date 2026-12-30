@@ -653,6 +653,9 @@ namespace moho
     if (bucketHeads == mUnitBuckets) {
       mUnitArmyBits[static_cast<std::size_t>(bucketIndex)] |= UnitArmyBit(shape);
     }
+    if (mAreaStampsOn && bucketHeads != mEntityBuckets) {
+      StampAreaCell(bucketIndex, bucketHeads == mUnitBuckets ? 0 : 1); // sim_GatherAreaStamps
+    }
 #endif
 
     --mFreeNodeCount;
@@ -776,6 +779,7 @@ namespace moho
 #if SCFA_ARCH_64BIT        // sim_GatherOccupiedCells
     RebuildOccupiedBits(); // every bucket was cleared and relinked above
     RebuildUnitArmyBits();
+    EndAreaStamps(); // sim_GatherAreaStamps: no gather prepared before this load is good any more
 #endif
     ++gUnitPlacesVersion;
     ++gCollidePlacesVersion; // sim_MotionPrepass
@@ -823,6 +827,9 @@ namespace moho
         armies |= UnitArmyBit(rest->owner);
       }
       mUnitArmyBits[static_cast<std::size_t>(bucketIndex)] = armies;
+    }
+    if (mAreaStampsOn && bucketHeads != mEntityBuckets) {
+      StampAreaCell(bucketIndex, bucketHeads == mUnitBuckets ? 0 : 1); // sim_GatherAreaStamps
     }
 #endif
     node->owner = nullptr;
@@ -1800,6 +1807,109 @@ namespace moho
     if (index < mPropBlockStamps.size()) {
       mPropBlockStamps[index] = ++gPropPlaceSerial;
     }
+  }
+
+  bool sim_GatherAreaStamps = true;
+  TConVar<bool> gTConVar_sim_GatherAreaStamps(
+    "sim_GatherAreaStamps",
+    "64-bit, with sim_MotionPrepass: a gather prepared on a sim worker is used while no unit or prop it could read "
+    "changed in the blocks of grid cells it walked; off, any change on the map makes every unit gather again (same "
+    "results).",
+    &sim_GatherAreaStamps
+  );
+
+  SGatherStart EntityOccupationManager::BeginAreaStamps()
+  {
+    if (!sim_GatherAreaStamps || mWidth <= 0 || mHeight <= 0 || mWidth != 1 << mGridWidthShift) {
+      EndAreaStamps();
+      return {};
+    }
+    constexpr std::uint32_t kLastSerial = 1u << 30u; // far more room than one beat's changes need
+    static std::uint32_t sPeriod = 0u;               // over all grids, so that no two periods look alike
+    sPeriod += sPeriod == ~0u ? 2u : 1u;
+    mAreaPeriod = sPeriod;
+    mAreaRowShift = std::max(mGridWidthShift - kAreaBlockShift, 0);
+    const std::size_t rows = (static_cast<std::size_t>(mHeight) + (1u << kAreaBlockShift) - 1u) >> kAreaBlockShift;
+    const std::size_t stamps = (rows << mAreaRowShift) * 2u;
+    if (mAreaStamps.size() != stamps || mAreaSerial >= kLastSerial) {
+      mAreaStamps.assign(stamps, 0u);
+      mAreaLast[0] = mAreaLast[1] = mAreaSerial = 0u;
+    }
+    mAreaStampsOn = true;
+    return {.mPeriod = mAreaPeriod, .mSerial = mAreaSerial};
+  }
+
+  void EntityOccupationManager::StampAreaOf(
+    const CollisionShapeBase& shape
+  ) noexcept
+  {
+    if (!mAreaStampsOn || (shape.mBucketFlags & 0x300u) == 0u) {
+      return;
+    }
+    const int kind = (shape.mBucketFlags & 0x100u) != 0u ? 0 : 1;
+    const CellSpan cells = LinkedCells(shape, *this);
+    int rowBase = static_cast<int>(shape.mStartX) + (static_cast<int>(shape.mStartZ) << mGridWidthShift);
+    for (int row = 0; row < cells.height; ++row) {
+      for (int col = 0; col < cells.width; ++col) {
+        StampAreaCell((rowBase + col) & mLastIndex, kind);
+      }
+      rowBase += mWidth;
+    }
+  }
+
+  SGatherArea EntityOccupationManager::AreaOf(
+    const CollisionDBRect& rect
+  ) const noexcept
+  {
+    int startX = 0;
+    int startZ = 0;
+    int countX = 0;
+    int countZ = 0;
+    if (!PatrolWalkRect(*this, rect, startX, startZ, countX, countZ)) {
+      return {};
+    }
+    return {
+      .mFirstX = startX >> kAreaBlockShift,
+      .mFirstZ = startZ >> kAreaBlockShift,
+      .mLastX = (startX + countX - 1) >> kAreaBlockShift,
+      .mLastZ = (startZ + countZ - 1) >> kAreaBlockShift,
+      .mKnown = true,
+    };
+  }
+
+  bool EntityOccupationManager::AreaUnchanged(
+    const SGatherArea& area,
+    const EEntityType flags,
+    const SGatherStart& start
+  ) const noexcept
+  {
+    const std::uint32_t kinds = std::to_underlying(flags);
+    if (!mAreaStampsOn || start.mPeriod != mAreaPeriod || !area.mKnown || (kinds & ~0x300u) != 0u) {
+      return false; // the entity and projectile family has no stamps
+    }
+    const bool units = (kinds & 0x100u) != 0u && mAreaLast[0] > start.mSerial;
+    const bool props = (kinds & 0x200u) != 0u && mAreaLast[1] > start.mSerial;
+    if (!units && !props) {
+      return true;
+    }
+    for (int z = area.mFirstZ; z <= area.mLastZ; ++z) {
+      const std::uint32_t* const row = &mAreaStamps[(static_cast<std::size_t>(z) << mAreaRowShift) * 2u];
+      for (int x = area.mFirstX; x <= area.mLastX; ++x) {
+        if ((units && row[x * 2] > start.mSerial) || (props && row[(x * 2) + 1] > start.mSerial)) {
+          return false;
+        }
+      }
+    }
+    return true;
+  }
+
+  SGatherArea COGrid::AreaOfBox(
+    const moho::math::Box3f& box
+  ) const noexcept
+  {
+    CollisionDBRect rect{};
+    (void)func_AABoxToRect(&rect, BuildAxisAlignedBoundsFromOrientedBox(box));
+    return mEntityOccupationManager.AreaOf(rect);
   }
 
   void COGrid::ReleasePatrolProps(

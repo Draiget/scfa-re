@@ -10,7 +10,7 @@ The 32-bit build has the layout of the original game's objects, so it has none o
 
 <!-- Below: made by tools/docs/platforms.py from the marks in the code. Change a mark and run `render`, don't edit. -->
 
-75 switches, 19 of them named by a test.
+76 switches, 20 of them named by a test.
 
 | Switch | Files, with the number of branches | Tests |
 |---|---|---|
@@ -41,6 +41,7 @@ The 32-bit build has the layout of the original game's objects, so it has none o
 | `sim_FormationAhead` | [`CAiFormationInstance.cpp`](../../src/moho/ai/CAiFormationInstance.cpp) 6 | games only |
 | `sim_FormationIndex` | [`CAiFormationInstance.cpp`](../../src/moho/ai/CAiFormationInstance.cpp) 13, [`CAiFormationInstance.h`](../../src/moho/ai/CAiFormationInstance.h) 2 | [`FormationInstanceIUnitTests.cpp`](../../tests/ai/FormationInstanceIUnitTests.cpp) |
 | `sim_FormationIndexCheck` | [`CAiFormationInstance.cpp`](../../src/moho/ai/CAiFormationInstance.cpp) 2, [`CAiFormationInstance.h`](../../src/moho/ai/CAiFormationInstance.h) 1 | games only |
+| `sim_GatherAreaStamps` | [`Entity.cpp`](../../src/moho/entity/Entity.cpp) 1, [`COGrid.cpp`](../../src/moho/sim/COGrid.cpp) 1, [`COGrid.h`](../../src/moho/sim/COGrid.h) 1, [`MotionPrepass.cpp`](../../src/moho/unit/MotionPrepass.cpp) 1 | [`OccupationManagerTests.cpp`](../../tests/collision_allocator/OccupationManagerTests.cpp) |
 | `sim_GatherOccupiedCells` | [`COGrid.cpp`](../../src/moho/sim/COGrid.cpp) 4, [`COGrid.h`](../../src/moho/sim/COGrid.h) 1 | [`OccupationManagerTests.cpp`](../../tests/collision_allocator/OccupationManagerTests.cpp) |
 | `sim_HotHints` | [`Entity.cpp`](../../src/moho/entity/Entity.cpp) 4, [`Entity.h`](../../src/moho/entity/Entity.h) 2, [`ReconBlip.cpp`](../../src/moho/sim/ReconBlip.cpp) 1, [`SimLuaFunctions.cpp`](../../src/moho/sim/SimLuaFunctions.cpp) 1, [`UnitFormationOccupy.inl`](../../src/moho/unit/core/UnitFormationOccupy.inl) 1, [`UnitGuard.inl`](../../src/moho/unit/core/UnitGuard.inl) 1, [`UnitSave.cpp`](../../src/moho/unit/core/UnitSave.cpp) 1, [`UnitState.inl`](../../src/moho/unit/core/UnitState.inl) 1 | games only |
 | `sim_IntelGridBits` | [`CIntelGrid.cpp`](../../src/moho/sim/CIntelGrid.cpp) 9, [`CIntelGrid.h`](../../src/moho/sim/CIntelGrid.h) 2 | games only |

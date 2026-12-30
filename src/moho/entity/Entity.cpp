@@ -2620,6 +2620,9 @@ namespace moho
     // here while the beat's coordinates advance, outside any prepass.
     if ((mBucketFlags & 0x300u) != 0u && !IsSimWorkerThread()) {
       ++gCollidePlacesVersion;
+      if (mSpatialGrid != nullptr) {
+        mSpatialGrid->StampAreaOf(*this); // sim_GatherAreaStamps
+      }
     }
 #endif
   }

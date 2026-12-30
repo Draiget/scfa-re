@@ -1895,7 +1895,7 @@ void Sim::AdvanceBeat(
         SCFA_PROFILE_ZONE_NAMED("Sim::TaskStageA");
         MOTION_PrepareStage(*this); // Added in our engine implementation, sim_MotionPrepass
         TickTaskStage(&mTaskStageA);
-        MOTION_EndStage();
+        MOTION_EndStage(*this);
         POSE_FinishStage(); // Added in our engine implementation (sim_ParallelPose): every queued pose update done here
       }
     }

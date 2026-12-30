@@ -107,6 +107,26 @@ namespace moho
     std::vector<SPatrolProp> mProps;
   };
 
+  /// Added in our engine implementation (`sim_GatherAreaStamps`): the blocks of cells a gather walks, first to last.
+  struct SGatherArea
+  {
+    std::int32_t mFirstX = 0;
+    std::int32_t mFirstZ = 0;
+    std::int32_t mLastX = -1;
+    std::int32_t mLastZ = -1;
+    bool mKnown = false; // false: the walk wraps at the grid's edge
+  };
+
+  /// Added in our engine implementation (`sim_GatherAreaStamps`): the moment a gather was prepared.
+  struct SGatherStart
+  {
+    std::uint32_t mPeriod = 0u; // 0: the grid kept no stamps
+    std::uint32_t mSerial = 0u;
+  };
+
+  /// Added in our engine implementation: a prepared gather stays good while nothing changed in the cells it walked.
+  extern bool sim_GatherAreaStamps;
+
   /// Added in our engine implementation (`sim_PatrolCandidates`): `CollectEntitiesInBox`'s two tests of one candidate.
   [[nodiscard]] bool
   COGRID_BoxHitsEntity(const moho::math::Box3f& box, const moho::math::AxisAlignedBox3f& bounds, const Entity& entity);
@@ -184,6 +204,49 @@ namespace moho
      * when only the full gather can answer. Sim thread only.
      */
     [[nodiscard]] bool KeepPatrolProps(SPatrolProps& kept, const moho::math::Box3f& box);
+
+    /**
+     * Added in our engine implementation, 64-bit (`sim_GatherAreaStamps`): for each block of 8 x 8 cells, the number of
+     * the last change to what a gather for a box reads there, one for units and one for props: a shape linked or
+     * unlinked (also to the same cells: that changes the order), its bounds or collision primitive. A new position
+     * alone is not noted. Kept only from `BeginAreaStamps` to `EndAreaStamps`, the motion stage of a beat, and written
+     * by the sim thread alone; the workers change shapes only while the beat's coordinates advance, outside that part.
+     */
+    static constexpr int kAreaBlockShift = 3;
+    std::vector<std::uint32_t> mAreaStamps;
+    std::uint32_t mAreaSerial = 0u;
+    std::uint32_t mAreaLast[2] = {0u, 0u}; // the newest number of each kind in any block
+    std::uint32_t mAreaPeriod = 0u;        // which BeginAreaStamps, never 0 while stamps are kept
+    int mAreaRowShift = 0;
+    bool mAreaStampsOn = false;
+
+    /** Starts keeping stamps and returns now as a gather's start; gathers prepared before are no longer good. */
+    [[nodiscard]] SGatherStart BeginAreaStamps();
+    void EndAreaStamps() noexcept
+    {
+      mAreaStampsOn = false;
+    }
+
+    /** Stamps every cell `shape` is linked into: its bounds or primitive changed. */
+    void StampAreaOf(const CollisionShapeBase& shape) noexcept;
+    void StampAreaCell(
+      const int bucketIndex,
+      const int kind
+    ) noexcept
+    {
+      const int x = (bucketIndex & (mWidth - 1)) >> kAreaBlockShift;
+      const int z = bucketIndex >> (mGridWidthShift + kAreaBlockShift);
+      const auto block = (static_cast<std::size_t>(z) << mAreaRowShift) + static_cast<std::size_t>(x);
+      mAreaStamps[(block * 2u) + static_cast<std::size_t>(kind)] = ++mAreaSerial;
+      mAreaLast[kind] = mAreaSerial;
+    }
+
+    /** The blocks a gather of `rect` walks. */
+    [[nodiscard]] SGatherArea AreaOf(const CollisionDBRect& rect) const noexcept;
+
+    /** True when a gather of `flags` over `area`, prepared at `start`, would read the same now. */
+    [[nodiscard]] bool
+    AreaUnchanged(const SGatherArea& area, EEntityType flags, const SGatherStart& start) const noexcept;
 #endif
 
     /**
@@ -385,6 +448,11 @@ namespace moho
      * that is not an ignorable "source" unit (per `func_IsSourceUnit(mode, ...)`).
      */
     [[nodiscard]] static bool UnitIsBlocked(const SOCellPos& cellPos, COGrid& grid, Unit* unit, int mode);
+
+#if SCFA_ARCH_64BIT
+    /// Added in our engine implementation (`sim_GatherAreaStamps`): the blocks `CollectEntitiesInBox` walks for `box`.
+    [[nodiscard]] SGatherArea AreaOfBox(const moho::math::Box3f& box) const noexcept;
+#endif
   };
 
   /**

@@ -1187,7 +1187,19 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "live",
-   "text": "64-bit: the grid gathers of the units' surface-collision checks run on sim workers before the motion stage (when `sim_Workers` > 0), for the units that gathered the tick before; a unit takes its gather only when its box, flags and every unit and prop placement are unchanged since (same results)"
+   "text": "64-bit: the grid gathers of the units' surface-collision checks run on sim workers before the motion stage (when `sim_Workers` > 0), for the units that gathered the tick before; a unit takes its gather only when its box, its flags and the units and props it could find are unchanged since (`sim_GatherAreaStamps`; same results)"
+  },
+  {
+   "names": [
+    "sim_GatherAreaStamps"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "64-bit, with `sim_MotionPrepass`: a gather prepared on a sim worker is used while no unit or prop it could read changed in the blocks of 8 x 8 grid cells it walked; off, any change on the map makes every unit gather again (same results)"
   },
   {
    "names": [
