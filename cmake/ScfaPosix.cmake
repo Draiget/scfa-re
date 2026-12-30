@@ -1179,7 +1179,8 @@ _scfa_linux_portable_test(scfa_frame_chain_tests frame_chain tests/render/SkyRow
 _scfa_linux_portable_test(scfa_water_shapes_tests water_shapes tests/water/BedHeightsTests.cpp
   tests/water/UnderWaterTests.cpp tests/water/WaterInViewTests.cpp)
 # The circles of vision the fog of war leaves out (ren_FogCover).
-_scfa_linux_portable_test(scfa_vision_cover_tests vision_cover tests/render/VisionCoverTests.cpp)
+_scfa_linux_portable_test(scfa_vision_cover_tests vision_cover tests/render/VisionCoverTests.cpp
+  tests/render/GroundSunMathTests.cpp)
 # The /NUMA node search with the CPU counts large Linux hosts report (issue #639).
 _scfa_linux_portable_test(scfa_numa_node_search_tests numa_node_search tests/sim/NumaNodeSearchTests.cpp)
 # Which units an order of FAF's orders panel goes to: factories alone get an attack-move as their rally point.

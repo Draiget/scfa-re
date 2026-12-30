@@ -248,6 +248,9 @@ namespace moho
 
     void RenderHitMarks(bool onSnow);
 
+    /** Added in our engine implementation (ren_GroundSunOnce): stores the ground's sun term for the passes over it. */
+    void RenderGroundSun(TerrainCommon* terrain, Shadow* shadowContext);
+
     /**
      * Binds the sky target for the head and draws the terrain's sky dome. The symbol names SkyDome::Render, but `this`
      * is the viewport: it reads mHead, mScreenPos, mScreenSize and mCam.
