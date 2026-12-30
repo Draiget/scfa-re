@@ -3,7 +3,6 @@
 
 // Rows in movement_dust.dds, followed by the lifetime, birth rate, size and motion of that material.
 // The first row is the fallback for maps with no surface classification.
-// clang-format off
 inline constexpr Soil kSoil[] = {
   {1, 1, 56, .42f, 1.4f, 1.005818f, .18f, 1.037232f, .14f, 1.345344f, .29f, .15f, .03f, .012f, 9, true},
   {2, 2, 58, .42f, 1.5f, 1.017455f, .18f, 1.068984f, .14f, 1.386528f, .29f, .15f, .03f, .012f, 9, false},
@@ -50,4 +49,3 @@ inline constexpr Soil kSoil[] = {
   {405, 405, 56, .42f, 1.4f, 1.005818f, .18f, 1.037232f, .14f, 1.345344f, .29f, .15f, .03f, .012f, 9, false},
   {406, 156, 56, .42f, 1.4f, 1.005818f, .18f, 1.037232f, .14f, 1.345344f, .29f, .15f, .03f, .012f, 9, false},
 };
-// clang-format on
