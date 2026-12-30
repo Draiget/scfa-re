@@ -91,6 +91,7 @@ namespace
     ExpectEnded("local function f(x) return x end while true do f(1) end");
     ExpectEnded("local function g() return g() end g()");
     ExpectEnded("while true do type(1) end");
+    ExpectEnded("local t = {{a = {b = true}}} while true do if t[1].a.b == true then t[1].a.c = t[1].a.d end end");
     ExpectEnded("local t = {1} while true do for k, v in t do end end");
   }
 

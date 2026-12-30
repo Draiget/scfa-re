@@ -279,6 +279,18 @@
   },
   {
    "names": [
+    "lua_JoinedOps"
+   ],
+   "kind": "console variable",
+   "area": "Lua",
+   "section": "Switches",
+   "default": "1; x86: never used",
+   "startup": "`/con`",
+   "applies": "scripts loaded from then on",
+   "text": "With `lua_TailDispatch`: instructions that often follow each other in a script (`a.b.c`, `list[i][j]`, `f(x)`, `x == true`) run as one, through opcodes that Lua leaves free, so the processor jumps less between the interpreter's functions. Only the first instruction's opcode changes, when a script is loaded: saves, `string.dump`, hooks, error texts and lines stay the same, as does what each instruction does. A `lua_JoinedOps:` log line counts the joined places"
+  },
+  {
+   "names": [
     "lua_FastBindings"
    ],
    "kind": "console variable",

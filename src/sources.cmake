@@ -132,6 +132,7 @@ set(SCFA_ENGINE_SOURCES
   scfa/core/reflection/ReflectionTypes.cpp
   lua/LuaTableIterator.cpp
   lua/LuaDump.cpp
+  lua/LuaJoinedOps.cpp
   lua/LuaError.cpp
   lua/LuaObject.cpp
   lua/LuaParser.cpp

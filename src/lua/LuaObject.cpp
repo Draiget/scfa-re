@@ -46,6 +46,7 @@
 #include "LuaGcIncremental.h"
 #include "LuaGcSwitches.h"
 #include "LuaGcLinkLog.h"
+#include "LuaJoinedOps.h"
 #include "LuaMemAccounting.h"
 #include "LuaObjectLinks.h"
 #include "LuaScriptEnd.h"
@@ -278,6 +279,7 @@ namespace moho
   extern bool lua_LeanInterpreter; // LuaObjectBaseLib.inl
   extern bool lua_LeanHookTable;   // LuaObjectBaseLib.inl
   extern bool lua_TailDispatch;    // LuaObjectBaseLib.inl
+  extern bool lua_JoinedOps;       // LuaObjectBaseLib.inl
   extern bool lua_InlineNext;      // LuaObjectBaseLib.inl
   extern bool lua_FastBuiltins;    // LuaObjectBaseLib.inl
   extern bool lua_FastTableLength; // LuaObjectBaseLib.inl

@@ -1482,6 +1482,19 @@ namespace moho
   );
 
   /**
+   * Added in our engine implementation: `lua_JoinedOps`, with `lua_TailDispatch`: common sequences of instructions
+   * run as one (LuaJoinedOps.h). It is read when a function is loaded.
+   */
+  bool lua_JoinedOps = SCFA_ARCH_X86 == 0;
+
+  TConVar<bool> gTConVar_lua_JoinedOps(
+    "lua_JoinedOps",
+    "With lua_TailDispatch, run common sequences of script instructions as one (the same results). Holds for the "
+    "scripts loaded from then on.",
+    &lua_JoinedOps
+  );
+
+  /**
    * Test mode for `lua_LeanInterpreter`: the lean interpreter also notes each instruction's index in
    * its frame, and every call, hook and debug read of a running Lua frame's `savedpc` checks it
    * against the note, logging `LEANPC mismatch` when they differ (set it before the first Lua call).
@@ -1797,7 +1810,9 @@ void LuaLeanCheckFrame(
         (proto->lineinfo != nullptr && expected >= 0 && expected < proto->sizelineinfo) ? proto->lineinfo[expected]
                                                                                         : -1,
         expected,
-        (expected >= 0 && expected < proto->sizecode) ? static_cast<int>(proto->code[expected] & 0x3Fu) : -1,
+        (expected >= 0 && expected < proto->sizecode)
+          ? static_cast<int>(lua::joined_ops::Plain(proto->code[expected]) & 0x3Fu)
+          : -1,
         static_cast<int>(saved)
       );
     }

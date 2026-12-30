@@ -123,18 +123,20 @@ TObject* LuaExecuteLean(
   G->lstate = L;
 
   static_assert(kOpClosure + 1 == 39 && kLuaSizeOp == 6);
+  // clang-format off
   static void* const kTargets[64] = {
     &&op_Move,      &&op_LoadK,    &&op_LoadBool, &&op_LoadNil,  &&op_GetUpval, &&op_GetGlobal, &&op_GetTable,
     &&op_SetGlobal, &&op_SetUpval, &&op_SetTable, &&op_NewTable, &&op_Self,     &&op_Add,       &&op_Sub,
     &&op_Mul,       &&op_Div,      &&op_BAnd,     &&op_BOr,      &&op_BShl,     &&op_BShr,      &&op_BXor,
     &&op_Unm,       &&op_Not,      &&op_Concat,   &&op_Jmp,      &&op_Eq,       &&op_Lt,        &&op_Le,
     &&op_Test,      &&op_Call,     &&op_TailCall, &&op_Return,   &&op_ForLoop,  &&op_TForLoop,  &&op_TForPrep,
-    &&op_SetList,   &&op_SetListO, &&op_Close,    &&op_Closure,  &&op_Default,  &&op_Default,   &&op_Default,
-    &&op_Default,   &&op_Default,  &&op_Default,  &&op_Default,  &&op_Default,  &&op_Default,   &&op_Default,
-    &&op_Default,   &&op_Default,  &&op_Default,  &&op_Default,  &&op_Default,  &&op_Default,   &&op_Default,
-    &&op_Default,   &&op_Default,  &&op_Default,  &&op_Default,  &&op_Default,  &&op_Default,   &&op_Default,
+    &&op_SetList,   &&op_SetListO, &&op_Close,    &&op_Closure,
+#define SCFA_LUA_JOINED_LABEL(name, handler, opcode) &&op_##handler, // lua_JoinedOps: the first of them alone
+    SCFA_LUA_JOINED_OPS(SCFA_LUA_JOINED_LABEL)
+#undef SCFA_LUA_JOINED_LABEL
     &&op_Default,
   };
+  // clang-format on
   // Every opcode to lean_hook: the table the dispatch reads while a line or count hook is set, so the
   // dispatch itself never tests the hook mask. Hooks change only inside calls out of the interpreter,
   // and every call out ends in SCFA_LEAN_RELOAD.

@@ -1218,7 +1218,7 @@ retentry: // resuming: the frame is already set up
   L->ci->pc = &pc;
 
   for (;;) {
-    const Instruction i = *pc++;
+    const Instruction i = lua::joined_ops::Plain(*pc++);
 
     if ((G->hookmask & (kHookMaskLine | kHookMaskCount)) != 0) {
       --G->hookcount;

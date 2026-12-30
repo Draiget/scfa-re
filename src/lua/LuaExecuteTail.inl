@@ -80,8 +80,14 @@ SCFA_LEAN_FUNCTION(RetEntry);
 SCFA_LEAN_FUNCTION(WatchedCall);
 SCFA_LEAN_FUNCTION(WatchedStop);
 SCFA_LEAN_FUNCTION(EndScript);
+#define SCFA_LUA_JOINED_DECLARE(name, handler, opcode) SCFA_LEAN_FUNCTION(Joined##name);
+SCFA_LUA_JOINED_OPS(
+  SCFA_LUA_JOINED_DECLARE
+)
+#undef SCFA_LUA_JOINED_DECLARE
 using LeanTailFunction = decltype(&LeanTailMove);
 
+// clang-format off
 static constexpr LeanTailFunction kLeanTailTargets[64] = {
   &LeanTailMove,           &LeanTailLoadK,         &LeanTailLoadBool,     &LeanTailLoadNil,  &LeanTailShortGetUpval,
   &LeanTailShortGetGlobal, &LeanTailShortGetTable, &LeanTailSetGlobal,    &LeanTailSetUpval, &LeanTailShortSetTable,
@@ -90,13 +96,13 @@ static constexpr LeanTailFunction kLeanTailTargets[64] = {
   &LeanTailBAnd,           &LeanTailUnm,           &LeanTailNot,          &LeanTailConcat,   &LeanTailJmp,
   &LeanTailShortEq,        &LeanTailShortLt,       &LeanTailShortLe,      &LeanTailTest,     &LeanTailShortCall,
   &LeanTailCall,           &LeanTailShortReturn,   &LeanTailShortForLoop, &LeanTailTForLoop, &LeanTailTForPrep,
-  &LeanTailSetList,        &LeanTailSetList,       &LeanTailClose,        &LeanTailClosure,  &LeanTailDefault,
-  &LeanTailDefault,        &LeanTailDefault,       &LeanTailDefault,      &LeanTailDefault,  &LeanTailDefault,
-  &LeanTailDefault,        &LeanTailDefault,       &LeanTailDefault,      &LeanTailDefault,  &LeanTailDefault,
-  &LeanTailDefault,        &LeanTailDefault,       &LeanTailDefault,      &LeanTailDefault,  &LeanTailDefault,
-  &LeanTailDefault,        &LeanTailDefault,       &LeanTailDefault,      &LeanTailDefault,  &LeanTailDefault,
-  &LeanTailDefault,        &LeanTailDefault,       &LeanTailDefault,      &LeanTailDefault,
+  &LeanTailSetList,        &LeanTailSetList,       &LeanTailClose,        &LeanTailClosure,
+#define SCFA_LUA_JOINED_TARGET(name, handler, opcode) &LeanTailJoined##name,
+  SCFA_LUA_JOINED_OPS(SCFA_LUA_JOINED_TARGET)
+#undef SCFA_LUA_JOINED_TARGET
+  &LeanTailDefault,
 };
+// clang-format on
 // What the dispatch reads: the same, except while the scripts of a simulation that nobody waits for have to end
 // (LuaScriptEnd.h).
 alignas(64) static constinit std::array<LeanTailFunction, lua::script_end::kJumpTableSize> gLeanTailLive = [] {
@@ -123,7 +129,9 @@ static constexpr int kHookMaskNotPlain = kHookMaskLine | kHookMaskCount | lua::s
 // The watched table's plain form: a call of an engine function is noted for the thread that watches.
 static constexpr auto kLeanTailWatchedTargets = [] {
   std::array<LeanTailFunction, lua::script_watch::kJumpTableSize> targets{};
-  std::copy_n(kLeanTailTargets, targets.size(), targets.begin());
+  for (std::size_t code = 0; code < targets.size(); ++code) { // no joined ones: each call has to be seen
+    targets[code] = kLeanTailTargets[lua::joined_ops::kPlainOpcode[code]];
+  }
   targets[kOpCall] = &LeanTailWatchedCall;
   targets[kOpTailCall] = &LeanTailWatchedCall;
   return targets;
@@ -457,6 +465,167 @@ if (b->tt != LUA_TNUMBER || c->tt != LUA_TNUMBER) [[unlikely]] {
 }
 SCFA_LEAN_COMPARED(c->value.n >= b->value.n);
 }
+
+// ---- lua_JoinedOps (LuaJoinedOps.h): instructions that often follow each other. The first ones are done here, and the
+// last one here or by a jump straight into its own function. Each does all of its work or none, so what one doesn't
+// take goes to the function that takes it alone, with `pc` behind that instruction, and the ones after it run by
+// themselves.
+
+#define SCFA_LUA_JOINED(name) SCFA_LEAN_FUNCTION(Joined##name)
+#define SCFA_LUA_JOINED_FETCH() (i = *pc++)
+#define SCFA_LUA_JOINED_GO(name) [[clang::musttail]] return LeanTail##name(SCFA_LEAN_ARGS)
+
+/// The value of the table read `i`, whose key is of a known kind, or null.
+[[clang::always_inline]] static inline const TObject* LeanReadName(
+  const Instruction i,
+  const StkId base,
+  const TObject* const k
+)
+{
+  const TObject* const table = base + LuaGetArgB(i);
+  if (table->tt != LUA_TTABLE) [[unlikely]] {
+    return nullptr;
+  }
+  auto* const name = static_cast<TString*>(k[LuaGetArgC(i) - kLuaMaxStack].value.p);
+  const TObject* const value = luaH_getstr(static_cast<Table*>(table->value.p), name);
+  return value->tt != LUA_TNIL ? value : nullptr;
+}
+[[clang::always_inline]] static inline const TObject* LeanReadNumber(
+  const Instruction i,
+  const StkId base,
+  const TObject* const k
+)
+{
+  const TObject* const table = base + LuaGetArgB(i);
+  if (table->tt != LUA_TTABLE) [[unlikely]] {
+    return nullptr;
+  }
+  const TObject* const value = LuaArraySlot(static_cast<Table*>(table->value.p), &k[LuaGetArgC(i) - kLuaMaxStack]);
+  return value != nullptr && value->tt != LUA_TNIL ? value : nullptr;
+}
+[[clang::always_inline]] static inline const TObject* LeanReadRegister(
+  const Instruction i,
+  const StkId base,
+  const TObject* const
+)
+{
+  const TObject* const table = base + LuaGetArgB(i);
+  const TObject* const key = base + LuaGetArgC(i);
+  if (table->tt != LUA_TTABLE) [[unlikely]] {
+    return nullptr;
+  }
+  auto* const h = static_cast<Table*>(table->value.p);
+  const TObject* value = nullptr;
+  if (key->tt == LUA_TNUMBER) {
+    value = LuaArraySlot(h, key);
+  } else if (key->tt == LUA_TSTRING) {
+    value = luaH_getstr(h, static_cast<TString*>(key->value.p));
+  }
+  return value != nullptr && value->tt != LUA_TNIL ? value : nullptr;
+}
+
+#define SCFA_LUA_JOINED_READ(kind)                                                                                     \
+  do {                                                                                                                 \
+    const TObject* const value = LeanRead##kind(i, base, k);                                                           \
+    if (value == nullptr) [[unlikely]] {                                                                               \
+      SCFA_LUA_JOINED_GO(NextGetTable);                                                                                \
+    }                                                                                                                  \
+    base[LuaGetArgA(i)] = *value;                                                                                      \
+  } while (false)
+#define SCFA_LUA_JOINED_UPVAL()                                                                                        \
+  do {                                                                                                                 \
+    const int upIndex = LuaGetArgB(i);                                                                                 \
+    if (upIndex >= static_cast<int>(cl->nupvalues) || cl->upvals[upIndex] == nullptr) [[unlikely]] {                   \
+      SCFA_LUA_JOINED_GO(GetUpval);                                                                                    \
+    }                                                                                                                  \
+    base[LuaGetArgA(i)] = *cl->upvals[upIndex]->v;                                                                     \
+  } while (false)
+#define SCFA_LUA_JOINED_GLOBAL()                                                                                       \
+  do {                                                                                                                 \
+    const Proto* const proto = cl->p;                                                                                  \
+    const TObject* const value =                                                                                       \
+      global_reads::Find(L->l_G, proto, proto->globalEnv, static_cast<Table*>(cl->g.value.p), LuaGetArgBx(i));         \
+    if (value == nullptr) [[unlikely]] {                                                                               \
+      SCFA_LUA_JOINED_GO(NextGetGlobal);                                                                               \
+    }                                                                                                                  \
+    base[LuaGetArgA(i)] = *value;                                                                                      \
+  } while (false)
+#define SCFA_LUA_JOINED_MOVE() (base[LuaGetArgA(i)] = base[LuaGetArgB(i)])
+#define SCFA_LUA_JOINED_BOOL()                                                                                         \
+  do {                                                                                                                 \
+    base[LuaGetArgA(i)].value.b = LuaGetArgB(i);                                                                       \
+    base[LuaGetArgA(i)].tt = LUA_TBOOLEAN;                                                                             \
+  } while (false)
+#define SCFA_LUA_JOINED_ADD()                                                                                          \
+  do {                                                                                                                 \
+    const TObject* const b = SCFA_LEAN_RKB();                                                                          \
+    const TObject* const c = SCFA_LEAN_RKC();                                                                          \
+    if (b->tt != LUA_TNUMBER || c->tt != LUA_TNUMBER) [[unlikely]] {                                                   \
+      SCFA_LUA_JOINED_GO(Add);                                                                                         \
+    }                                                                                                                  \
+    const StkId ra = base + LuaGetArgA(i);                                                                             \
+    ra->value.n = platform::ScriptResult(c->value.n + b->value.n, c->value.n, b->value.n);                             \
+    ra->tt = LUA_TNUMBER;                                                                                              \
+  } while (false)
+#define SCFA_LUA_JOINED_TEST()                                                                                         \
+  do {                                                                                                                 \
+    const TObject* const value = base + LuaGetArgB(i);                                                                 \
+    if ((LuaIsFalse(value) ? 1 : 0) == LuaGetArgC(i)) {                                                                \
+      ++pc;                                                                                                            \
+    } else {                                                                                                           \
+      base[LuaGetArgA(i)] = *value;                                                                                    \
+      pc += LuaGetArgSBx(*pc) + 1;                                                                                     \
+    }                                                                                                                  \
+  } while (false)
+
+// clang-format off
+SCFA_LUA_JOINED(ReadName) { SCFA_LUA_JOINED_READ(Name); SCFA_LEAN_NEXT(); }
+SCFA_LUA_JOINED(ReadNumber) { SCFA_LUA_JOINED_READ(Number); SCFA_LEAN_NEXT(); }
+SCFA_LUA_JOINED(ReadRegister) { SCFA_LUA_JOINED_READ(Register); SCFA_LEAN_NEXT(); }
+SCFA_LUA_JOINED(UpvalName) { SCFA_LUA_JOINED_UPVAL(); SCFA_LUA_JOINED_FETCH(); SCFA_LUA_JOINED_READ(Name); SCFA_LEAN_NEXT(); }
+SCFA_LUA_JOINED(UpvalNameRegister) { SCFA_LUA_JOINED_UPVAL(); SCFA_LUA_JOINED_FETCH(); SCFA_LUA_JOINED_READ(Name); SCFA_LUA_JOINED_FETCH(); SCFA_LUA_JOINED_READ(Register); SCFA_LEAN_NEXT(); }
+SCFA_LUA_JOINED(UpvalRegister) { SCFA_LUA_JOINED_UPVAL(); SCFA_LUA_JOINED_FETCH(); SCFA_LUA_JOINED_READ(Register); SCFA_LEAN_NEXT(); }
+SCFA_LUA_JOINED(GlobalName) { SCFA_LUA_JOINED_GLOBAL(); SCFA_LUA_JOINED_FETCH(); SCFA_LUA_JOINED_READ(Name); SCFA_LEAN_NEXT(); }
+SCFA_LUA_JOINED(GlobalMoveCall) { SCFA_LUA_JOINED_GLOBAL(); SCFA_LUA_JOINED_FETCH(); SCFA_LUA_JOINED_MOVE(); SCFA_LUA_JOINED_FETCH(); SCFA_LUA_JOINED_GO(ShortCall); }
+SCFA_LUA_JOINED(NameName) { SCFA_LUA_JOINED_READ(Name); SCFA_LUA_JOINED_FETCH(); SCFA_LUA_JOINED_READ(Name); SCFA_LEAN_NEXT(); }
+SCFA_LUA_JOINED(NameNumber) { SCFA_LUA_JOINED_READ(Name); SCFA_LUA_JOINED_FETCH(); SCFA_LUA_JOINED_READ(Number); SCFA_LEAN_NEXT(); }
+SCFA_LUA_JOINED(NameRegister) { SCFA_LUA_JOINED_READ(Name); SCFA_LUA_JOINED_FETCH(); SCFA_LUA_JOINED_READ(Register); SCFA_LEAN_NEXT(); }
+SCFA_LUA_JOINED(NameTest) { SCFA_LUA_JOINED_READ(Name); SCFA_LUA_JOINED_FETCH(); SCFA_LUA_JOINED_TEST(); SCFA_LEAN_NEXT(); }
+SCFA_LUA_JOINED(NumberNumber) { SCFA_LUA_JOINED_READ(Number); SCFA_LUA_JOINED_FETCH(); SCFA_LUA_JOINED_READ(Number); SCFA_LEAN_NEXT(); }
+SCFA_LUA_JOINED(NumberCall) { SCFA_LUA_JOINED_READ(Number); SCFA_LUA_JOINED_FETCH(); SCFA_LUA_JOINED_GO(ShortCall); }
+SCFA_LUA_JOINED(RegisterRegister) { SCFA_LUA_JOINED_READ(Register); SCFA_LUA_JOINED_FETCH(); SCFA_LUA_JOINED_READ(Register); SCFA_LEAN_NEXT(); }
+SCFA_LUA_JOINED(RegisterTest) { SCFA_LUA_JOINED_READ(Register); SCFA_LUA_JOINED_FETCH(); SCFA_LUA_JOINED_TEST(); SCFA_LEAN_NEXT(); }
+SCFA_LUA_JOINED(MoveMove) { SCFA_LUA_JOINED_MOVE(); SCFA_LUA_JOINED_FETCH(); SCFA_LUA_JOINED_MOVE(); SCFA_LEAN_NEXT(); }
+SCFA_LUA_JOINED(MoveMoveCall) { SCFA_LUA_JOINED_MOVE(); SCFA_LUA_JOINED_FETCH(); SCFA_LUA_JOINED_MOVE(); SCFA_LUA_JOINED_FETCH(); SCFA_LUA_JOINED_GO(ShortCall); }
+SCFA_LUA_JOINED(MoveCall) { SCFA_LUA_JOINED_MOVE(); SCFA_LUA_JOINED_FETCH(); SCFA_LUA_JOINED_GO(ShortCall); }
+SCFA_LUA_JOINED(ConstantCall) { base[LuaGetArgA(i)] = k[LuaGetArgBx(i)]; SCFA_LUA_JOINED_FETCH(); SCFA_LUA_JOINED_GO(ShortCall); }
+SCFA_LUA_JOINED(BoolReturn) { SCFA_LUA_JOINED_BOOL(); SCFA_LUA_JOINED_FETCH(); SCFA_LUA_JOINED_GO(ShortReturn); }
+SCFA_LUA_JOINED(AddRegister) { SCFA_LUA_JOINED_ADD(); SCFA_LUA_JOINED_FETCH(); SCFA_LUA_JOINED_READ(Register); SCFA_LEAN_NEXT(); }
+SCFA_LUA_JOINED(AddLess) { SCFA_LUA_JOINED_ADD(); SCFA_LUA_JOINED_FETCH(); SCFA_LUA_JOINED_GO(ShortLt); }
+// clang-format on
+
+/// `x == true`: Join has looked that the second operand is the value just loaded, and the first is another one.
+SCFA_LUA_JOINED(
+  BoolEqual
+)
+{
+  const int loaded = LuaGetArgB(i);
+  SCFA_LUA_JOINED_BOOL();
+  SCFA_LUA_JOINED_FETCH();
+  const TObject* const other = base + LuaGetArgB(i);
+  SCFA_LEAN_COMPARED(other->tt == LUA_TBOOLEAN && other->value.b == loaded);
+}
+
+#undef SCFA_LUA_JOINED
+#undef SCFA_LUA_JOINED_FETCH
+#undef SCFA_LUA_JOINED_GO
+#undef SCFA_LUA_JOINED_READ
+#undef SCFA_LUA_JOINED_UPVAL
+#undef SCFA_LUA_JOINED_GLOBAL
+#undef SCFA_LUA_JOINED_MOVE
+#undef SCFA_LUA_JOINED_BOOL
+#undef SCFA_LUA_JOINED_ADD
+#undef SCFA_LUA_JOINED_TEST
 
 /// The first or next instruction of the running frame, whose function is `running`; no hook is set.
 #define SCFA_LEAN_ENTER(running, at)                                                                                   \
