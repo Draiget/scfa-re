@@ -1812,6 +1812,42 @@ namespace
     EXPECT_TRUE(last.mPeerFeatures->EveryPlayerSupports(last, EPeerFeature::QueueOverDying));
   }
 
+  // Players who crash in turn: a player who plays again hears from the others how long everybody has been away, so the
+  // wait for a player who crashes a second time doesn't start over in the game that was started again. Told once.
+  void TestAReturnedPlayerHearsHowLongEverybodyWasAway()
+  {
+    using namespace std::chrono_literals;
+    ThreePlayerGame* const game = new ThreePlayerGame();
+    const auto start = std::chrono::steady_clock::now() - 200s;
+    // Player 2 was away for 45 s before; player 1 is on the way back now, and player 0 has counted both.
+    CPeerFeatures& stayed = *game->managers[0]->mPeerFeatures;
+    (void)stayed.NoteAway(2, true, 5.0f, start);
+    stayed.NoteRejoinStarted(2);
+    (void)stayed.NoteAway(2, false, 0.0f, start + 40s);
+    stayed.NoteRejoinStarted(1);
+
+    const auto plays = [game](const std::int32_t accepts) {
+      const std::int32_t before = std::exchange(net_RejoinAccept, accepts);
+      CMessage message(EClientMsg::CLIMSG_PeerFeatures);
+      CMessageStream stream(message);
+      stream.Write(std::to_underlying(EPeerMessageKind::RejoinProgress));
+      stream.Write(std::to_underlying(ERejoinStage::Back));
+      stream.Write(-1.0f);
+      game->managers[1]->mClients[0]->Process(message);
+      game->Pump();
+      net_RejoinAccept = before;
+    };
+    const CPeerFeatures& back = *game->managers[1]->mPeerFeatures;
+    plays(1);
+    EXPECT_FLOAT_EQ(back.AwayTotal(2, start), 45.0f);
+    EXPECT_FLOAT_EQ(game->managers[2]->mPeerFeatures->AwayTotal(2, start), 0.0f) << "only the one who is back hears it";
+
+    // Later reports of the same return send nothing more.
+    stayed.TakeAwayTotal(2, 90.0f);
+    plays(1);
+    EXPECT_FLOAT_EQ(back.AwayTotal(2, start), 45.0f);
+  }
+
   void TestStreamCheckLagAndReordering()
   {
     // Players run at their own pace (player 2 falls far behind, then catches
@@ -2856,6 +2892,13 @@ TEST(
 )
 {
   TestEveryPlayerHasAFeatureOrNone();
+}
+TEST(
+  Existing_NetRobustness,
+  AReturnedPlayerHearsHowLongEverybodyWasAway
+)
+{
+  TestAReturnedPlayerHearsHowLongEverybodyWasAway();
 }
 TEST(
   Existing_NetRobustness,

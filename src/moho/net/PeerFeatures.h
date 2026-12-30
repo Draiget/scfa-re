@@ -161,6 +161,9 @@ namespace moho
     /// To a client taking its seat back, before `RejoinInfo` and whenever one more leaves: the clients that have left
     /// the game, one `uint8` each.
     RejoinLeft = 15,
+    /// To a client that plays again on its seat: how long the match has waited for each player in all, the sender and
+    /// that client included (seat `uint8`, seconds `float`, for each). Its own count ended with its old process.
+    RejoinAway = 16,
   };
 
   /// Why a client can't have its seat back. Sent as a byte, so values never change.
@@ -300,6 +303,10 @@ namespace moho
      * the link and isn't counted.
      */
     float NoteAway(int clientIndex, bool away, float quietSeconds, Clock::time_point now);
+    /// What `NoteAway` has counted for the client up to `now`, a pause in its link that may still end left out.
+    [[nodiscard]] float AwayTotal(int clientIndex, Clock::time_point now) const;
+    /// Another player's count for that client, which counts here when it is the longer one.
+    void TakeAwayTotal(int clientIndex, float seconds);
 
     /**
      * Once every player has announced rejoin: tells a launcher that asked (`/rejoinoffer`) who plays on which seat, and
@@ -337,6 +344,8 @@ namespace moho
     };
 
     void SendKeyTo(CClientManagerImpl& manager, CNetClient& peer);
+    /// `RejoinAway` to a client that plays again.
+    void SendAwayTotals(CNetClient& peer) const;
 
     std::vector<SPeer> mPeers;
     /// The features `Announce` has told the peers; none with net_PeerFeatures off.

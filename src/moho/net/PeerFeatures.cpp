@@ -233,6 +233,21 @@ void CPeerFeatures::SendKeyTo(
   peer.Process(message);
 }
 
+void CPeerFeatures::SendAwayTotals(
+  CNetClient& peer
+) const
+{
+  const Clock::time_point now = Clock::now();
+  CMessage message(EClientMsg::CLIMSG_PeerFeatures);
+  CMessageStream stream(message);
+  stream.Write(std::to_underlying(EPeerMessageKind::RejoinAway));
+  for (std::size_t index = 0; index < mPeers.size(); ++index) {
+    stream.Write(static_cast<std::uint8_t>(index));
+    stream.Write(AwayTotal(static_cast<int>(index), now));
+  }
+  peer.Process(message);
+}
+
 void CPeerFeatures::Announce(
   CClientManagerImpl& manager
 )
@@ -344,9 +359,22 @@ void CPeerFeatures::Receive(
     const auto stage = static_cast<ERejoinStage>(payload[1]);
     if (stage >= ERejoinStage::Transfer && stage <= ERejoinStage::Back) {
       SPeer& rejoining = mPeers[index];
+      const bool playsAgain = stage == ERejoinStage::Back && rejoining.rejoin.stage != ERejoinStage::Back;
       rejoining.rejoin.stage = stage;
       std::memcpy(&rejoining.rejoin.progress, payload + 2, sizeof(float));
       rejoining.rejoinNoted = Clock::now();
+      if (playsAgain && (LocalMask(manager) & PeerFeatureBit(EPeerFeature::Rejoin)) != 0u) {
+        SendAwayTotals(client);
+      }
+    }
+    return;
+  }
+  if (kind == EPeerMessageKind::RejoinAway) {
+    constexpr std::size_t kEntryBytes = 1u + sizeof(float);
+    for (std::size_t at = 1u; at + kEntryBytes <= size; at += kEntryBytes) {
+      float seconds = 0.0f;
+      std::memcpy(&seconds, payload + at + 1u, sizeof(seconds));
+      TakeAwayTotal(static_cast<std::uint8_t>(payload[at]), seconds);
     }
     return;
   }
@@ -619,6 +647,37 @@ float CPeerFeatures::NoteAway(
   }
   const Clock::duration total = peer.awayBefore + (peer.awaySince ? now - *peer.awaySince : Clock::duration{});
   return std::chrono::duration<float>(total).count();
+}
+
+float CPeerFeatures::AwayTotal(
+  const int clientIndex,
+  const Clock::time_point now
+) const
+{
+  if (clientIndex < 0 || static_cast<std::size_t>(clientIndex) >= mPeers.size()) {
+    return 0.0f;
+  }
+  const SPeer& peer = mPeers[static_cast<std::size_t>(clientIndex)];
+  const bool counts = peer.awaySince && peer.restarted && now > *peer.awaySince;
+  const Clock::duration total = peer.awayBefore + (counts ? now - *peer.awaySince : Clock::duration{});
+  return std::chrono::duration<float>(total).count();
+}
+
+void CPeerFeatures::TakeAwayTotal(
+  const int clientIndex,
+  const float seconds
+)
+{
+  // No match waits this long; a sender may write any number.
+  constexpr float kLongest = 86400.0f;
+  if (clientIndex < 0 || static_cast<std::size_t>(clientIndex) >= mPeers.size() || !(seconds > 0.0f)) {
+    return;
+  }
+  SPeer& peer = mPeers[static_cast<std::size_t>(clientIndex)];
+  peer.awayBefore = std::max(
+    peer.awayBefore,
+    std::chrono::duration_cast<Clock::duration>(std::chrono::duration<float>(std::min(seconds, kLongest)))
+  );
 }
 
 const char* moho::RejoinStageName(

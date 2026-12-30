@@ -26,6 +26,7 @@
 
 #include <cstdint>
 #include <filesystem>
+#include <limits>
 #include <memory>
 #include <set>
 #include <stdexcept>
@@ -590,6 +591,38 @@ TEST(
   EXPECT_FLOAT_EQ(peers.NoteAway(1, true, 65.0f, start + 660s), 105.0f);
   EXPECT_FLOAT_EQ(peers.NoteAway(0, true, 0.0f, start + 660s), 0.0f); // each player on their own
   EXPECT_FLOAT_EQ(peers.NoteAway(2, true, 9.0f, start), 0.0f);        // no such player
+}
+
+// Two players who crash in turn: a game that was started again has counted nothing, so the one that stayed tells it how
+// long everybody was away, itself included. The longer count wins, and no number from outside breaks the count.
+TEST(
+  NetCore,
+  AReturnedPlayerLearnsHowLongTheOthersWereAway
+)
+{
+  using namespace std::chrono_literals;
+  const auto start = std::chrono::steady_clock::now();
+  moho::CPeerFeatures stayed(2u);
+  (void)stayed.NoteAway(1, true, 5.0f, start);
+  EXPECT_FLOAT_EQ(stayed.AwayTotal(1, start + 10s), 0.0f); // it may be a pause of the link
+  stayed.NoteRejoinStarted(1);
+  EXPECT_FLOAT_EQ(stayed.AwayTotal(1, start + 45s), 50.0f);
+
+  moho::CPeerFeatures returned(2u); // player 1's new game, which hears its own time from player 0
+  returned.TakeAwayTotal(1, stayed.AwayTotal(1, start + 45s));
+  EXPECT_FLOAT_EQ(returned.AwayTotal(1, start + 45s), 50.0f);
+
+  moho::CPeerFeatures second(2u); // then player 0 crashes, and player 1 tells its new game
+  second.TakeAwayTotal(1, returned.AwayTotal(1, start + 300s));
+  EXPECT_FLOAT_EQ(second.NoteAway(1, true, 5.0f, start + 400s), 55.0f); // not from 0 again
+
+  second.TakeAwayTotal(1, 20.0f);
+  second.TakeAwayTotal(1, -1.0f);
+  second.TakeAwayTotal(1, std::numeric_limits<float>::quiet_NaN());
+  second.TakeAwayTotal(2, 90.0f); // no such player
+  EXPECT_FLOAT_EQ(second.NoteAway(1, true, 5.0f, start + 400s), 55.0f);
+  second.TakeAwayTotal(0, std::numeric_limits<float>::infinity());
+  EXPECT_FLOAT_EQ(second.AwayTotal(0, start), 86400.0f);
 }
 
 // What a client knows of its peers before any announcement: no features, the seats it ejected found by address,
