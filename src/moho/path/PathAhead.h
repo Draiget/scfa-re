@@ -4,6 +4,7 @@
 
 #include <atomic>
 #include <cstddef>
+#include <cstdint>
 
 namespace moho
 {
@@ -43,6 +44,64 @@ namespace moho
   extern bool sim_ParallelPathWarm;
   extern bool sim_ParallelPathCancel;
   extern bool sim_ParallelPathBarrierCancel;
+
+  /**
+   * `sim_PathAheadAcrossTicks` (with `sim_ParallelPath`): before the first army ticks, one job per path queue with work
+   * runs the queue's whole next `Work`: the search in flight goes on in the queue's own state, with a list that puts it
+   * back, and the queued ones follow until the budget is spent. On the army's turn each search of the pass is taken
+   * while it is the next one, its finder was not written, its inputs are the same, and every cluster and every
+   * traversability answer it read is the same when asked again now. The first one
+   * that fails, and all after it, are left to the serial loop. A pass no worker has started by then is dropped. What a
+   * pass did not hand over is put back before the armies phase ends, so nothing outside of it (a keyframe, a save, a
+   * checksum) sees a queue ahead of its turn.
+   *
+   * `sim_PathAheadDirtyClusters`: a pass that meets a cluster to rebuild builds it for itself, for the usual charge,
+   * and goes on. On the turn the map rebuilds the same clusters in the same order from what was computed.
+   *
+   * `sim_PathAheadAcrossTicksCheck`: every search that would be taken also runs on its turn and is compared, its path
+   * or the whole search state (`PATHPASS mismatch` lines, counts every 500 armies phases).
+   */
+  extern bool sim_PathAheadAcrossTicks;
+  extern bool sim_PathAheadDirtyClusters;
+  extern bool sim_PathAheadAcrossTicksCheck;
+
+  /// What the passes did so far (sim thread), for tests.
+  struct SPathPassCounts
+  {
+    std::uint64_t mTaken = 0;         ///< searches handed over
+    std::uint64_t mContinued = 0;     ///< of them, those that were in flight
+    std::uint64_t mBuilt = 0;         ///< clusters the map rebuilt from a pass
+    std::uint64_t mPutBack = 0;       ///< passes whose search in flight went back
+    std::uint64_t mFinderWritten = 0; ///< refused, as the ones below: the finder was written
+    std::uint64_t mBudget = 0;        ///< the turn had less to spend
+    std::uint64_t mClusters = 0;      ///< a cluster changed
+    std::uint64_t mAnswers = 0;       ///< a traversability answer changed
+    std::uint64_t mRecorded = 0;      ///< records (sim_PathReplay) kept of searches that a pass ran
+    std::uint64_t mRecordsTaken = 0;  ///< of them, handed over to a later search
+    std::uint64_t mRecordsChecked = 0;   ///< with sim_PathReplayCheck: of them, compared with the search
+    std::uint64_t mRecordMismatches = 0; ///< with sim_PathReplayCheck: records that differ
+
+    [[nodiscard]] SPathPassCounts operator-(
+      const SPathPassCounts& other
+    ) const noexcept
+    {
+      return {
+        mTaken - other.mTaken,
+        mContinued - other.mContinued,
+        mBuilt - other.mBuilt,
+        mPutBack - other.mPutBack,
+        mFinderWritten - other.mFinderWritten,
+        mBudget - other.mBudget,
+        mClusters - other.mClusters,
+        mAnswers - other.mAnswers,
+        mRecorded - other.mRecorded,
+        mRecordsTaken - other.mRecordsTaken,
+        mRecordsChecked - other.mRecordsChecked,
+        mRecordMismatches - other.mRecordMismatches,
+      };
+    }
+  };
+  [[nodiscard]] SPathPassCounts PATH_PassCounts() noexcept;
 
   /// Before the armies tick (sim thread).
   void PATH_BeginArmiesPhase(Sim& sim);

@@ -541,6 +541,12 @@ namespace moho
     /// Added in our engine implementation (ren_FarTrees): the trees that this one is listed with, and its row there.
     FarTrees::Kind* farTrees{nullptr};
     std::uint32_t farTree{0};
+    /// Added in our engine implementation (ren_TaaMotion): curOrientation and interpolatedPosition as they were before
+    /// the frame `placedFrame` (of sFrameSerial; 0 never) placed the instance anew.
+    moho::math::Quaternionf lastOrientation{1.0f, 0.0f, 0.0f, 0.0f};
+    moho::math::Vector3f lastPosition{0.0f, 0.0f, 0.0f};
+    std::uint32_t placedFrame{0};
+    std::uint32_t lastFrame{0}; ///< the frame that placed it there
 
   public:
     static std::uint8_t sFrameCounter;

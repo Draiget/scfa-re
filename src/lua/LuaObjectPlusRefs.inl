@@ -366,7 +366,7 @@ namespace
       LuaState* rootObjects = nullptr; // first round: the LuaPlus objects of this LuaState are roots too
       bool timing = false;             // SCFA_LUAGC_TIMING: participants count their busy and idle time
 #if defined(SCFA_WORKER_ORDER_CHECK)
-      bool inTurn = false;             // sim_WorkerOrderCheck: the participants run one after another, on one thread
+      bool inTurn = false; // sim_WorkerOrderCheck: the participants run one after another, on one thread
 #endif
     };
 
@@ -2276,6 +2276,9 @@ namespace
     const lu_mem size
   )
   {
+#if INTPTR_MAX != INT32_MAX // order/containers-and-sorting#pointers-as-keys-of-a-script
+    lua::gArenaRefusals.fetch_add(1u, std::memory_order_relaxed);
+#endif
     static std::atomic_flag reported = ATOMIC_FLAG_INIT;
     if (reported.test_and_set(std::memory_order_relaxed)) {
       return;

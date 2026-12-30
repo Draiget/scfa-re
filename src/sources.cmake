@@ -1044,6 +1044,7 @@ set(SCFA_ENGINE_SOURCES
   moho/render/WreckGround.cpp
   moho/render/GroundInterface.cpp
   moho/render/HiddenUnits.cpp
+  moho/render/UnitMotion.cpp
   moho/render/DynamicLights.cpp
   moho/render/ShadingRate.cpp
   moho/render/TemporalAA.cpp

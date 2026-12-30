@@ -363,10 +363,10 @@ local function MakeCard(grid, launcher)
     strip.Width:Set(function() return strip.Right() - strip.Left() end)
     strip:DisableHitTest()
     strip.Depth:Set(function() return frame.Depth() + 3 end)
-    tile.size = Theme.Text(frame, '', 11, C.text, true)
-    LayoutHelpers.AtLeftIn(tile.size, frame, 6)
-    tile.seats = Theme.Text(frame, '', 11, C.text, true)
-    LayoutHelpers.AtRightIn(tile.seats, frame, 6)
+    tile.size = Theme.Text(frame, '', 10, C.text, true)
+    LayoutHelpers.AtLeftIn(tile.size, frame, 5)
+    tile.seats = Theme.Text(frame, '', 10, C.text, true)
+    tile.seats.Left:Set(function() return frame.Right() - Scale(5) - tile.seats.Width() end)
     for _, text in { tile.size, tile.seats } do
         local label = text
         LayoutHelpers.AtVerticalCenterIn(label, strip)
@@ -424,14 +424,22 @@ local function MakeCard(grid, launcher)
     tile.kindChip.roomRight = function() return tile.clock.Left() - Scale(10) end
 
     tile.BindBody = function(self, item, selected)
+        local full = item.state == 'open' and (item.maxPlayers or 0) > 0 and GameCards.Seats(item) >= item.maxPlayers
+        self.full = full
         Theme.SetVisible(self.lock, item.password and true or false)
         self.friends:SetCount(GameCards.FriendsIn(item))
-        Theme.SetColor(self.title, item.color and not selected and C.muted or C.text)
+        Theme.SetColor(self.title, (item.color or full) and not selected and C.muted or C.text)
         Theme.SetText(self.mapName, GameCards.MapName(item.map))
+        Theme.SetColor(self.mapName, full and not selected and C.subtle or C.muted)
         local km = GameCards.MapKm(item.map)
         Theme.SetText(self.size, km and T('%d km', km) or '')
         Theme.SetText(self.seats, item.featuredMod == 'coop' and T('Co-op') or
             N(item.maxPlayers, '%d player', '%d players'))
+        if km then
+            self.seats.Left:Set(function() return self.frame.Right() - Scale(5) - self.seats.Width() end)
+        else
+            self.seats.Left:Set(function() return self.frame.Left() + math.floor((self.frame.Width() - self.seats.Width()) / 2) end)
+        end
         local named = GameCards.OnNamedServer(item) -- the foot says it
         Theme.SetVisible(self.host, not named)
         if not named then
@@ -439,7 +447,7 @@ local function MakeCard(grid, launcher)
         end
         self.dots:SetGame(item, launcher.me)
         self.range:SetGame(item, launcher.me)
-        self.tags:SetTags(GameTags(item, launcher.lastStatus or {}, true))
+        self.tags:SetTags(GameTags(item, launcher.lastStatus or {}, true, true))
         self.kindChip:SetGame(item)
         local age = item.state == 'open' and GameCards.OpenFor(item) or ''
         Theme.SetText(self.age, age)
@@ -453,8 +461,10 @@ local function MakeTile(grid, launcher)
     local tile = (Theme.Low() and MakeLowTile or MakeCard)(grid, launcher)
     tile.brackets = Theme.Brackets(tile, C.accent, false, 10)
     tile.SetHover = function(self, selected, hover)
-        self:SetColors(selected and C.selected or (hover and Theme.HoverOn(C.panel) or C.panel),
-            selected and C.accent or (hover and C.lineStrong or C.line))
+        local dim = self.full and not selected and not hover
+        local fill = selected and C.selected or (hover and Theme.HoverOn(C.panel) or (dim and Theme.WithAlpha(C.panel, 0.52) or C.panel))
+        local line = selected and C.accent or (hover and C.lineStrong or (dim and Theme.WithAlpha(C.line, 0.55) or C.line))
+        self:SetColors(fill, line)
     end
     tile.Bind = function(self, item, selected, hover)
         self.item = item
@@ -544,7 +554,7 @@ end
 --- the sort picked: 1, all in one row; 2, the kinds and the filters in a second one; 3, the sort as well, in a third
 --- when they don't fit beside each other. In a low window the kinds are among the filters.
 local function ToolbarRows(view, low)
-    local gap = Scale(low and 8 or 12)
+    local gap = Scale(8)
     local kinds = low and 0 or gap + view.kinds.Width()
     local filters = kinds + gap + view.filterButton.Width()
     local sort = gap + view.sortBy.Width() + Scale(4) + view.sortDirection.Width()
@@ -1138,7 +1148,7 @@ local function BuildOnlinePage(launcher, page)
     -- The toolbar over the list: the search, how a game runs, the filters; at the right the order, tiles or list, and
     -- Host game. The details stand beside it, from the page's top.
     local listArea = Group(games)
-    view.search = Theme.TextField(games, low and 150 or 240, low and T('Search games') or T('Games, maps, players'),
+    view.search = Theme.TextField(games, low and 150 or 224, low and T('Search games') or T('Games, maps, players'),
         'search', 40)
     LayoutHelpers.AtLeftTopIn(view.search, games, 0, low and 0 or 3)
     view.search:OnChange(function()
@@ -1176,7 +1186,7 @@ local function BuildOnlinePage(launcher, page)
         return ToolbarRows(view, low) == 1
     end
     view.toolbarOneRow = OneRow
-    local gap = low and 8 or 12
+    local gap = 8
     local function SecondRow()
         return view.search.Bottom() + Scale(8)
     end
@@ -1225,7 +1235,7 @@ local function BuildOnlinePage(launcher, page)
     -- At least 156 units, wider when the column's name (or its translation) needs it.
     view.sortBy.Width:Set(function()
         local fit = Scale(32 + 8) + view.sortBy.text.Width() + view.sortBy.icon.Width()
-        return math.max(Scale(156), fit)
+        return math.max(Scale(140), fit)
     end)
     view.sortDirection = Theme.Button(games, '', function()
         local sort = view.grid.sort
@@ -1270,13 +1280,13 @@ local function BuildOnlinePage(launcher, page)
         view.showing.Left:Set(games.Left)
         view.showing.Right:Set(listArea.Right)
         view.showing.Width:Set(function() return view.showing.Right() - view.showing.Left() end)
-        view.showing.Top:Set(function() return ToolbarBottom() + Scale(9) end)
+        view.showing.Top:Set(function() return ToolbarBottom() + Scale(4) end)
     end
 
     -- The details panel when there is room for it beside two tiles; else Join goes into the footer.
     listArea.Left:Set(games.Left)
     listArea.Top:Set(function()
-        return low and ToolbarBottom() + Scale(8) or view.showing.Bottom() + Scale(9)
+        return low and ToolbarBottom() + Scale(6) or view.showing.Bottom() + Scale(4)
     end)
     listArea.Bottom:Set(function() return games.Bottom() - Scale(low and 20 or 30) end)
     local wide = function() return low or LayoutHelpers.InvScaleNumber(games.Width()) >= 940 end
@@ -1288,7 +1298,14 @@ local function BuildOnlinePage(launcher, page)
     view.details.Top:Set(games.Top)
     view.details.Bottom:Set(games.Bottom)
     view.details.Width:Set(function()
-        return low and Scale(270) or math.max(Scale(320), math.min(Scale(560), math.floor(games.Width() * 0.31)))
+        if low then
+            return Scale(270)
+        end
+        local w = games.Width()
+        if w >= 1400 then
+            return math.max(Scale(320), math.min(Scale(460), math.floor(w * 0.27)))
+        end
+        return math.max(Scale(320), math.min(Scale(560), math.floor(w * 0.31)))
     end)
     view.details.Left:Set(function() return view.details.Right() - view.details.Width() end)
     listArea.Right:Set(function()
@@ -1300,13 +1317,18 @@ local function BuildOnlinePage(launcher, page)
     LayoutHelpers.FillParent(view.grid, listArea)
     view.grid.Width:Set(function() return view.grid.Right() - view.grid.Left() end)
     view.grid.Height:Set(function() return view.grid.Bottom() - view.grid.Top() end)
-    -- The teams of the game under the mouse, over the list; a finger is over nothing, the details show them.
+    -- The teams of the game under the mouse, clamped strictly inside `listArea` so it never covers DetailsPanel.
     view.hover = HoverCard(games, launcher, function(game)
         return wide() and WhyNotJoinable(game, launcher.lastStatus or {}) == nil and
             T('Click: seats and options  -  Double-click: join') or nil
-    end)
+    end, listArea)
     if not Theme.Touch() then
         view.grid.onHover = function(item, cell)
+            -- Don't pop a duplicate hover card over neighbors for the game already open in the details panel.
+            if item and wide() and view.selected and item.key == view.selected.key then
+                view.hover:Want(nil)
+                return
+            end
             view.hover:Want(item, cell)
         end
     end
@@ -1413,16 +1435,6 @@ function ServerGameItem(lobby)
         state = state, password = lobby.password or false, joinable = lobby.joinable, why = lobby.why,
         seated = lobby.seated, minConnectionKBps = lobby.minConnectionKBps or 0,
     }
-end
-
---- The featured mod on whose files the game starts again to join `game`, or nil when it is on them already.
-local function StartsAgainOn(game, status)
-    local mod = game.source == 'server' and kServerMod or game.featuredMod
-    local loaded = status.loadedMod or ''
-    if mod == '' or mod == loaded or (game.source == 'server' and (loaded == '' or SwitchMod.Possible(mod))) then
-        return nil
-    end
-    return mod
 end
 
 -- A welcome can precede the game list by several frames. While waiting, poll only the
@@ -1632,6 +1644,9 @@ local function RefreshOnline(launcher)
     end
     view.selected = selected
     local wide = view.wide()
+    if wide and selected and view.hover.want and view.hover.want.key == selected.key then
+        view.hover:Want(nil)
+    end
     Theme.SetVisible(view.details, wide)
     if wide then
         view.details:ShowGame(selected, status)
@@ -1738,15 +1753,14 @@ local function RefreshOnline(launcher)
         end
     elseif selected and not wide then
         local why = WhyNotJoinable(selected, status)
-        footer = why or T('%s on %s, hosted by %s', selected.title, MapTitle(selected.map), selected.host)
-        footerColor = why and C.warn or C.text
-    elseif selected and StartsAgainOn(selected, status) and not WhyNotJoinable(selected, status) then
-        footer = T("Joining starts the game again on %s's files.", ModName(StartsAgainOn(selected, status)))
-        footerColor = C.accent
+        local restartsOn = not why and GameCards.StartsAgainOn(selected, status) or nil
+        footer = why or (restartsOn and T("Joining starts the game again on %s's files.", ModName(restartsOn))) or
+            T('%s on %s, hosted by %s', selected.title, MapTitle(selected.map), selected.host)
+        footerColor = why and C.warn or (restartsOn and C.accent or C.text)
     else
-        footer = Theme.Clicks('Click a game for details, double-click to join.')
+        footer = wide and '' or Theme.Clicks('Click a game for details, double-click to join.')
         if not view.showing then -- a low window's count
-            footer = T('%d of %d games', table.getn(items), shownTotal) .. '  -  ' .. footer
+            footer = T('%d of %d games', table.getn(items), shownTotal) .. (footer ~= '' and ('  -  ' .. footer) or '')
         end
     end
     Theme.SetText(view.footer, footer)
@@ -2787,6 +2801,10 @@ function Launcher:ResumeAfterBattle(kept)
         return
     end
     local ok, why = method(self, unpack(kept.args or {}))
+    -- Built-in launcher pages (Options / ShowPage) never call ShowHome(), so restart the battle from here if idle.
+    if not self.screen and (kept.method == 'Options' or kept.method == 'ShowPage') then
+        self:MaybeStartBattle()
+    end
     -- The page or dialog that asked went with the battle, so nothing else says why it doesn't go on.
     if ok == false and why then
         WARN('LAUNCHER: ' .. kept.method .. ' after the battle: ' .. tostring(why))
@@ -4158,6 +4176,46 @@ function Launcher:ShowHome()
     self:SetHomeEscape()
     import('/scfa/modules/lua/ui/uiscale.lua').SetMainMenuVisible(true)
     self:Refresh()
+    self:MaybeStartBattle()
+end
+
+--- Starts the background battle when the launcher is back on the front end (at start-up or after leaving Skirmish /
+--- another full-screen lobby) and nothing blocks it.
+function Launcher:MaybeStartBattle()
+    if self.hosted or self.screen or self.battleStartScheduled or Battle.InBattle() or Battle.Loading() or
+        not Battle.MayStart() then
+        return
+    end
+    local status = rawget(_G, 'FafOnline_Status') and FafOnline_Status() or {}
+    local match = status.match or 'idle'
+    if (match ~= 'idle' and match ~= 'failed') or self.resume then
+        return
+    end
+    self.battleStartScheduled = true
+    local launcher = self
+    ForkThread(function()
+        WaitSeconds(0.2)
+        if GetCommandLineArg('/menubattletest', 0) and current == launcher then
+            launcher:ShowPage('leaderboards')
+            LOG('BATTLE TEST: the front end shows leaderboards; the battle starts')
+        end
+        -- This PC's sim speed (issue #779) goes first when it has no fresh measurement: the battle is a sim
+        -- too, and only one runs at a time. After start-up's first seconds, so loading and sign-in go first.
+        local SimSpeed = import('/scfa/modules/lua/ui/lobby/simspeed.lua')
+        local state = SimSpeed.State()
+        if state and state.stale and not state.running then
+            WaitSeconds(8)
+            if current == launcher and not launcher.screen and SimSpeed.MaybeStart() then
+                LOG('MENU BATTLE: after this PC\'s sim-speed measurement')
+                SimSpeed.Wait()
+            end
+        end
+        launcher.battleStartScheduled = false
+        if current == launcher and not launcher.screen and not Battle.InBattle() and not Battle.Loading() and
+            Battle.MayStart() then
+            Battle.Start()
+        end
+    end)
 end
 
 --- Back to the launcher from a screen opened by OpenScreen, whether or not that screen closed itself (a test, or
@@ -5730,7 +5788,7 @@ local function BuildTopBar(launcher, body)
             local last = launcher.lastNewsPage
             launcher:ShowPage(last and launcher.pages[last] and last or (launcher.pages.news and 'news' or 'links'))
         end, kNewsPages, true },
-        { 'changelog', Mark('Changelog'), function() launcher:ShowPage('changelog') end, { changelog = true }, true },
+        { 'book', Mark('Changelog'), function() launcher:ShowPage('changelog') end, { changelog = true }, true },
         -- A bug report with the logs and the last crashes (on Android the dialog also shares the logs).
         rawget(_G, 'FafLibrary_SendBugReport') and { 'bug', Mark('Report a bug'), function()
             import('/scfa/modules/lua/ui/launcher/bugreport.lua').Open(launcher)
@@ -5848,8 +5906,26 @@ local function BuildTopBar(launcher, body)
     for i = table.getn(utilities), 1, -1 do
         local item = utilities[i]
         local after = utilities[i + 1]
-        item.Right:Set(function() return after and after.Left() or account.Left() - Scale(6) end)
+        -- Group utilities visually: [Watch battle] | [Notifications, News, Changelog, Bug] | [Settings] | [Account].
+        local divide = after and (item.label == 'Watch the battle' or after.label == 'Settings')
+        if divide then
+            local div = Theme.Rect(bar, C.line)
+            div:DisableHitTest()
+            LayoutHelpers.SetDimensions(div, 1, 20)
+            LayoutHelpers.AtVerticalCenterIn(div, bar)
+            div.Right:Set(function() return after.Left() - Scale(6) end)
+            item.Right:Set(function() return div.Left() - Scale(6) end)
+        else
+            item.Right:Set(function() return after and after.Left() or account.Left() - Scale(10) end)
+        end
         item.Left:Set(function() return item.Right() - item.Width() end)
+    end
+    if utilities[1] then
+        local accDiv = Theme.Rect(bar, C.line)
+        accDiv:DisableHitTest()
+        LayoutHelpers.SetDimensions(accDiv, 1, 20)
+        LayoutHelpers.AtVerticalCenterIn(accDiv, bar)
+        accDiv.Right:Set(function() return account.Left() - Scale(5) end)
     end
     -- What downloads, left of the utilities: hidden while nothing does, and then the tabs have its room.
     local downloads = Downloads.Create(launcher, bar)
@@ -5903,8 +5979,14 @@ local function BuildTopBar(launcher, body)
         local lobby = status and (({ off = Mark('not connected'), connecting = Mark('connecting'),
             signedin = Mark('connected'), failed = Mark('lobby failed') })[status.lobby] or status.lobby) or ''
         local server = Servers.Short(status and status.server)
-        Theme.SetText(note, signedIn and (server .. ' ' .. T(lobby)) or T('Sign in on Play'))
+        local healthy = signedIn and status and status.lobby == 'signedin'
+        Theme.SetText(note, healthy and '' or (signedIn and (server .. ' ' .. T(lobby)) or T('Sign in on Play')))
         Theme.SetColor(note, status and status.lobby == 'failed' and C.bad or C.muted)
+        who.Top:Set(healthy and function()
+            return account.Top() + math.floor((account.Height() - who.Height()) / 2)
+        end or function()
+            return account.Top() + Scale(4)
+        end)
         -- The account's name when the tabs and the utilities, as icons all of them, leave it the room.
         local icons = table.getn(utilities) * Scale(kTabWidth) + (downloads:IsHidden() and 0 or Scale(30 + 16))
         local named = IconsEnd() + Scale(16) + icons <= AccountLeft(true) - Scale(12)
@@ -5960,6 +6042,14 @@ local function BuildTopBar(launcher, body)
         strip.Top:Set(function() return bar.Bottom() + Scale(metrics.overStrip) end)
         LayoutHelpers.SetHeight(strip, metrics.strip)
         strip.Width:Set(function() return strip.Right() - strip.Left() end)
+        -- Subtle dark header backing so sub-tabs keep crisp contrast over bright areas of the live battle background.
+        local back = Theme.Rect(strip, Theme.WithAlpha('ff04080a', 0.42))
+        back.Left:Set(body.Left)
+        back.Right:Set(body.Right)
+        back.Top:Set(function() return bar.Bottom() + 1 end)
+        back.Bottom:Set(function() return strip.Bottom() + Scale(2) end)
+        Theme.SizeFromEdges(back)
+        back:DisableHitTest()
         strip.tabs = Widgets.Tabs(strip, entries, onPick)
         strip.tabs.onHover = function(key)
             if launcher.pendingPages[key] then launcher.preloadHint = key end
@@ -6130,7 +6220,7 @@ local function BuildRail(launcher, body)
         { 'mods', Mark('Mods'), function() launcher:Mods() end, 'mods' },
         Mark('Game'),
         { 'settings', Mark('Options'), function() launcher:Options() end, 'options' },
-        { 'changelog', Mark('Changelog'), function() launcher:ShowPage('changelog') end, 'changelog' },
+        { 'book', Mark('Changelog'), function() launcher:ShowPage('changelog') end, 'changelog' },
         { 'power', Mark('Exit'), function() launcher:Exit() end },
     }
     -- How the rail fits the window's height (unscaled): the full rail, tighter steps, no name under the emblem, no
@@ -6417,18 +6507,15 @@ local function Build(launcher)
     if launcher.battle then
         -- The battle shows through, darkened enough for text set straight on a page (lists, captions, the thin
         -- lines between rows) to read, by the look's dark layer (look.lua battleDim); Watch the battle clears it.
-        -- In Modern the world is blurred under it too, as the mockup's ground is (with the remastered look's glass,
-        -- backdrop.lua); Metal's holo window blurs its own.
-        launcher.blur = nil
-        if Look.Modern() then
-            local blur = Group(root, 'launcher world blur')
-            LayoutHelpers.FillParent(blur, root)
-            blur:DisableHitTest()
-            import('/scfa/modules/lua/ui/remaster/backdrop.lua').Add(blur, function(w, h)
-                return { { 0, 0, w, h, 0 } }
-            end)
-            launcher.blur = blur
-        end
+        -- Both looks blur it, gently: terrain, bases and explosions stay visible, and the battle's own floating text
+        -- doesn't compete with the launcher's.
+        local blur = Group(root, 'launcher world blur')
+        LayoutHelpers.FillParent(blur, root)
+        blur:DisableHitTest()
+        import('/scfa/modules/lua/ui/remaster/backdrop.lua').Add(blur, function(w, h)
+            return { { 0, 0, w, h, 0, gentle = true } }
+        end)
+        launcher.blur = blur
         launcher.dim = Theme.Fill(root, C.battleDim)
         -- The world under it takes no mouse: no hover marks, no selection boxes behind the pages.
         launcher.dim:EnableHitTest()
@@ -6462,15 +6549,64 @@ local function Build(launcher)
     body.Depth:Set(function() return root.Depth() + 10 end)
     launcher.body = body
     -- Metal: the launcher is one window of the remastered interface, its glass and light tube at the screen's edges
-    -- (remaster/frame.lua 'holo_full'), the bars and pages inside it.
-    if Look.Metal() and Frame.Has('holo_full', 'uef') then
+    -- (remaster/frame.lua 'holo_open'), the bars and pages inside it.
+    if Look.Metal() and Frame.Has('holo_open', 'uef') then
         local margin = Theme.WindowMargin
         body.Left:Set(function() return root.Left() + Scale(margin) end)
         body.Top:Set(function() return root.Top() + Scale(margin) end)
         body.Right:Set(function() return root.Right() - Scale(margin) end)
         body.Bottom:Set(function() return root.Bottom() - Scale(margin) end)
         Theme.SizeFromEdges(body)
-        launcher.window = Frame.Attach(body, 'holo_full', 'uef', -1)
+        launcher.window = Frame.Attach(body, 'holo_open', 'uef', -1)
+        -- Clip the live battle cleanly outside the chamfered Metal window (outer margin + 4 cut corners + 2 notches).
+        if launcher.battle then
+            local mask = Group(body, 'metal outer mask')
+            LayoutHelpers.FillParent(mask, root)
+            mask:DisableHitTest()
+            mask.Depth:Set(function() return body.Depth() - 2 end)
+            local strips = {}
+            for i = 1, 4 do
+                local strip = Theme.Rect(mask, C.page)
+                strip:DisableHitTest()
+                strip.Depth:Set(mask.Depth)
+                strips[i] = strip
+            end
+            -- Top / bottom margin
+            strips[1].Left:Set(root.Left); strips[1].Right:Set(root.Right)
+            strips[1].Top:Set(root.Top); strips[1].Bottom:Set(body.Top)
+            strips[2].Left:Set(root.Left); strips[2].Right:Set(root.Right)
+            strips[2].Top:Set(body.Bottom); strips[2].Bottom:Set(root.Bottom)
+            -- Left / right margin
+            strips[3].Left:Set(root.Left); strips[3].Right:Set(body.Left)
+            strips[3].Top:Set(body.Top); strips[3].Bottom:Set(body.Bottom)
+            strips[4].Left:Set(body.Right); strips[4].Right:Set(root.Right)
+            strips[4].Top:Set(body.Top); strips[4].Bottom:Set(body.Bottom)
+            for i = 1, 4 do
+                Theme.SizeFromEdges(strips[i])
+            end
+            -- Four cut corner triangles matching HoloShapes (corner = 23 in design px, kUnits = 0.8 * scale).
+            local svgFn = rawget(_G, 'ScfaUi_Svg')
+            if svgFn then
+                local cPx = math.max(8, math.ceil(23 * 0.8 * LayoutHelpers.GetPixelScaleFactor()))
+                local polys = {
+                    string.format('0,0 %d,0 0,%d', cPx, cPx),
+                    string.format('0,0 %d,0 %d,%d', cPx, cPx, cPx),
+                    string.format('%d,0 %d,%d 0,%d', cPx, cPx, cPx, cPx),
+                    string.format('0,0 %d,%d 0,%d', cPx, cPx, cPx),
+                }
+                for i = 1, 4 do
+                    local tex = svgFn(cPx, cPx, { string.format('<polygon points="%s" fill="#030608"/>', polys[i]) })
+                    if tex then
+                        local tri = Bitmap(mask, tex)
+                        tri:DisableHitTest()
+                        LayoutHelpers.SetDimensions(tri, cPx, cPx)
+                        tri.Depth:Set(mask.Depth)
+                        if i == 1 or i == 4 then tri.Left:Set(body.Left) else tri.Right:Set(body.Right) end
+                        if i == 1 or i == 2 then tri.Top:Set(body.Top) else tri.Bottom:Set(body.Bottom) end
+                    end
+                end
+            end
+        end
     end
 
     -- Motion (anim.lua): one frame update for every tween.
@@ -7033,30 +7169,7 @@ function CreateUI(buildFafMenu)
             end
         end)
     elseif Battle.MayStart() then
-        local status = rawget(_G, 'FafOnline_Status') and FafOnline_Status() or {}
-        if (status.match or 'idle') == 'idle' and not launcher.resume then
-            ForkThread(function()
-                WaitSeconds(0.2)
-                if GetCommandLineArg('/menubattletest', 0) and current == launcher then
-                    launcher:ShowPage('leaderboards')
-                    LOG('BATTLE TEST: the front end shows leaderboards; the battle starts')
-                end
-                -- This PC's sim speed (issue #779) goes first when it has no fresh measurement: the battle is a sim
-                -- too, and only one runs at a time. After start-up's first seconds, so loading and sign-in go first.
-                local SimSpeed = import('/scfa/modules/lua/ui/lobby/simspeed.lua')
-                local state = SimSpeed.State()
-                if state and state.stale and not state.running then
-                    WaitSeconds(8)
-                    if current == launcher and not launcher.screen and SimSpeed.MaybeStart() then
-                        LOG('MENU BATTLE: after this PC\'s sim-speed measurement')
-                        SimSpeed.Wait()
-                    end
-                end
-                if current == launcher and not launcher.screen and Battle.MayStart() then
-                    Battle.Start()
-                end
-            end)
-        end
+        launcher:MaybeStartBattle()
     end
     -- /launcherlooktour <seconds>: shows every page one after another, each for that long, and logs each (a test
     -- hook: the look's screenshots are taken from the log).

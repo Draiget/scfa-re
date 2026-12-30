@@ -12,7 +12,7 @@ boolean ScfaUi_Backdrop( table areas )
 
 *Interface · since 2026.12.005 · [source](../../../src/moho/ui/UiArtLua.cpp)*
 
-The glass panels whose world is drawn blurred, each { left, top, right, bottom, cutTopLeft, cutTopRight, cutBottomRight, cutBottomLeft } in screen pixels, and the control of each, whose transitions the blur follows; returns whether the last frame drew a world behind the interface.
+The glass panels whose world is drawn blurred, each { left, top, right, bottom, cutTopLeft, cutTopRight, cutBottomRight, cutBottomLeft, gentle } in screen pixels (gentle 1: a weaker blur, for all of them), and the control of each, whose transitions the blur follows; returns whether the last frame drew a world behind the interface.
 
 **Arguments**
 

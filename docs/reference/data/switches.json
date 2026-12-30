@@ -2475,6 +2475,42 @@
   },
   {
    "names": [
+    "sim_PathAheadAcrossTicks"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "With `sim_ParallelPath`: when the armies start to tick, one job per path queue with work runs the queue's whole next turn (the search in flight and up to 31 queued ones, within `path_ArmyBudget`) on the sim workers. The search in flight goes on in the queue's own state with a list that puts it back. On the army's turn each search is taken while it is the next one, its finder was not written, its inputs are the same, and every cluster and traversability answer it read is the same when asked again; the first one that fails and all after it run as with the switch off. A pass no worker has started by then is dropped, and nothing is ahead of its turn when the armies phase ends. Counts every 500 armies phases. Same paths, same tick"
+  },
+  {
+   "names": [
+    "sim_PathAheadDirtyClusters"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "With `sim_PathAheadAcrossTicks`: a pass that meets a cluster to rebuild builds it for itself, for the usual charge, and goes on; on the turn the map rebuilds the same clusters in the same order and takes what was computed. Off: the pass stops there and the queue goes on from that expansion. Same paths, same tick"
+  },
+  {
+   "names": [
+    "sim_PathAheadAcrossTicksCheck"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "0",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "With `sim_PathAheadAcrossTicks`: each search that would be taken also runs on its turn and is compared, its path or the whole search state, and each cluster built ahead is built again (`PATHPASS mismatch` lines; counts every 500 armies phases)"
+  },
+  {
+   "names": [
     "sim_PathBackgroundAhead"
    ],
    "kind": "console variable",
@@ -4363,6 +4399,19 @@
    "startup": "`/con`",
    "applies": "live (the history starts over)",
    "text": "With `ren_Taa`: 1 the last frames are read with a Catmull-Rom filter wherever the camera moved by a part of a pixel, so the picture stays sharper in motion, and a pixel that stands still keeps fine lines. While the world is drawn smaller than the view (`ren_RenderScale`) its tiled textures are also read finer (`mipLodBias` by the size, one and a half levels at most, on Direct3D 12 and Vulkan), the sub-pixel offsets take up to 32 places in turn instead of 8 (8 again below 0.45, where more only flicker), and a pixel without history gets its colour from the nine drawn samples round it. Against the picture at full size that leaves about a third less error at 67 % and a quarter less at 50 %, for up to 8 more reads a pixel while the camera moves (`TheSharpResolveIsNearerToTheFullSize`). 0 bilinear reads, 8 offsets and the nearest sample, as before",
+   "group": "Sharpness and frame rate"
+  },
+  {
+   "names": [
+    "ren_TaaMotion"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "With `ren_Taa`: 1 a unit that moves reads the last frames where it was a frame ago. Before, everything read them where the ground was, so the lines on a driving or turning unit were lost and its edges went jagged, the more the smaller the world is drawn (`ren_RenderScale`). In the test's scene (`ADrivingUnitKeepsItsLines`) a driving unit is about half as far from the ideal picture as before, and the ground behind it no worse. The units that moved, by a hundredth of a pixel or more and at least three pixels across, are listed by squares of 16x16 pixels, up to 24 a square, each as the box round its mesh with the height of the ground or water under it, which stands still; what turns or walks within the box follows the body, and what reaches out of the box, projectiles, trees and effects follow the camera. A frame in which no unit in view moved asks nothing. 0 is as before",
    "group": "Sharpness and frame rate"
   },
   {

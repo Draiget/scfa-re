@@ -986,8 +986,13 @@ set_target_properties(scfa_cluster_build_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME cluster_build COMMAND scfa_cluster_build_tests)
 set_tests_properties(cluster_build PROPERTIES TIMEOUT 30 LABELS "Sim")
 
-# A path search without the cluster edges that can't change it (sim_PathSkipReached).
-add_executable(scfa_path_reached_nodes_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/PathReachedNodesTests.cpp")
+# A path search without the cluster edges that can't change it (sim_PathSkipReached), and a queue's pass run ahead of its
+# turn (sim_PathAheadAcrossTicks).
+add_executable(scfa_path_reached_nodes_tests EXCLUDE_FROM_ALL
+  "${PROJECT_SOURCE_DIR}/tests/sim/PathPassAheadTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/sim/PathQueuePassTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/sim/PathReachedNodesTests.cpp"
+)
 target_link_libraries(scfa_path_reached_nodes_tests PRIVATE scfa_sim gtest_main)
 set_target_properties(scfa_path_reached_nodes_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME path_reached_nodes COMMAND scfa_path_reached_nodes_tests)
@@ -1186,9 +1191,9 @@ _scfa_linux_portable_test(scfa_frame_chain_tests frame_chain tests/render/SkyRow
 _scfa_linux_portable_test(scfa_water_shapes_tests water_shapes tests/water/BedHeightsTests.cpp
   tests/water/UnderWaterTests.cpp tests/water/WaterInViewTests.cpp)
 # The circles of vision the fog of war leaves out (ren_FogCover), and which points of the ambient occlusion a frame may
-# take from the one before (ren_AoEveryOther).
+# take from the one before (ren_AoEveryOther); the moving units that the temporal anti-aliasing reads (ren_TaaMotion).
 _scfa_linux_portable_test(scfa_vision_cover_tests vision_cover tests/render/VisionCoverTests.cpp
-  tests/render/GroundSunMathTests.cpp tests/render/AoEveryOtherTests.cpp)
+  tests/render/GroundSunMathTests.cpp tests/render/AoEveryOtherTests.cpp tests/render/UnitMotionTests.cpp)
 # The /NUMA node search with the CPU counts large Linux hosts report (issue #639).
 _scfa_linux_portable_test(scfa_numa_node_search_tests numa_node_search tests/sim/NumaNodeSearchTests.cpp)
 # Which units an order of FAF's orders panel goes to: factories alone get an attack-move as their rally point.

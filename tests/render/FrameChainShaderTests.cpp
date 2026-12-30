@@ -46,6 +46,7 @@
 #include "moho/render/SkyRows.h"
 #include "moho/render/SkySimShader.h"
 #include "moho/render/TemporalAAShader.h"
+#include "moho/render/UnitMotionGrid.h"
 #include "moho/render/WeatherShader.h"
 #include "moho/render/WeatherSnow.h"
 #include "moho/render/lights/GroundOverShader.h"
@@ -2028,6 +2029,293 @@ TEST(
     EXPECT_LT(sharp.error, plain.error * each.most) << "share " << each.share << " pan " << each.pan;
     if (each.pan == 0.0f && each.uncovered == kResolveFrames) {
       EXPECT_LT(sharp.step, plain.step * 1.05) << "it flickers more at share " << each.share;
+    }
+  }
+}
+
+namespace
+{
+  /** How far the resolve's picture is from the wanted one, in 255ths, on a unit, along its outline and behind it. */
+  struct UnitResult
+  {
+    double inside = 0.0;
+    double outline = 0.0;
+    double behind = 0.0;
+  };
+
+  /**
+   * A unit with fine lines on it that drives to the right by `speed` pixels a frame, over ground that stands still, 100
+   * units under the camera; the unit is `kTall` high. `known`: the resolve is told how it moved. `openMiddle`: the
+   * middle of the unit is open and shows still ground there, at half its height, as between a walker's legs; `behind`
+   * is then that ground.
+   */
+  [[nodiscard]] UnitResult DrivingUnitError(
+    const float share,
+    const float speed,
+    const bool known,
+    const std::string& defines = "",
+    const bool openMiddle = false
+  )
+  {
+    using namespace DirectX;
+    constexpr float kAbove = 100.0f; // the camera over the ground, which shows a pixel for each unit there
+    constexpr float kTall = 1.5f;
+    constexpr float kHalfWide = 22.0f;
+    constexpr float kHalfDeep = 14.0f;
+    constexpr float kNearest = 50.0f;
+    constexpr float kFarthest = 200.0f;
+    // The camera looks straight down from over the middle: the world's x to the right, z down the picture, y up.
+    const XMMATRIX projection = XMMatrixPerspectiveOffCenterLH(
+      -0.5f * kWidth * kNearest / kAbove,
+      0.5f * kWidth * kNearest / kAbove,
+      0.5f * kHeight * kNearest / kAbove,
+      -0.5f * kHeight * kNearest / kAbove,
+      kNearest,
+      kFarthest
+    );
+    const XMMATRIX turned(
+      1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, -1.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f
+    );
+    const XMMATRIX inverse =
+      XMMatrixInverse(nullptr, XMMatrixMultiply(turned, projection)); // without the camera's place
+    const XMMATRIX view =
+      XMMatrixMultiply(XMMatrixTranslation(0.0f, -kAbove, 0.0f), XMMatrixMultiply(turned, projection));
+    XMFLOAT4X4 rows{};
+    XMStoreFloat4x4(&rows, view);
+    XMFLOAT4X4 lens{};
+    XMStoreFloat4x4(&lens, projection);
+    const auto depthOf = [&lens](const float z) {
+      return (z * lens.m[2][2] + lens.m[3][2]) / z;
+    };
+    const auto middleAt = [speed](const int frame) {
+      return speed * (static_cast<float>(frame) - 0.5f * static_cast<float>(kResolveFrames));
+    };
+    // What shows at a place of the view, in pixels from its middle; `depth` where it lies.
+    const auto look = [&](const float x, const float y, const int frame, float& depth) {
+      if (openMiddle) {
+        const float z = kAbove - 0.5f * kTall;
+        const float across = x * z / kAbove;
+        const float down = y * z / kAbove;
+        if (std::abs(across - middleAt(frame)) < 0.6f * kHalfWide && std::abs(down) < 0.6f * kHalfDeep) {
+          depth = depthOf(z);
+          return 0.25f + FineLines(across * 1.1f, down * 1.1f);
+        }
+      }
+      const float across = x * (kAbove - kTall) / kAbove - middleAt(frame);
+      const float down = y * (kAbove - kTall) / kAbove;
+      const bool unit = std::abs(across) < kHalfWide && std::abs(down) < kHalfDeep;
+      depth = depthOf(unit ? kAbove - kTall : kAbove);
+      return unit ? 0.25f + FineLines(across * 1.1f, down * 1.1f) : 0.3f + 0.2f * (FineLines(y, x) - 0.5f);
+    };
+    const std::uint32_t places = moho::JitterPlaces(share);
+    const auto halton = [](std::uint32_t index, const std::uint32_t base) {
+      float fraction = 1.0f;
+      float result = 0.0f;
+      for (; index > 0U; index /= base) {
+        fraction /= static_cast<float>(base);
+        result += fraction * static_cast<float>(index % base);
+      }
+      return result;
+    };
+    const float lowWidth = std::floor(static_cast<float>(kWidth) * share);
+    const float lowHeight = std::floor(static_cast<float>(kHeight) * share);
+    constexpr std::size_t kPixels = static_cast<std::size_t>(kWidth) * kHeight;
+    const bool packed = defines.find("TAA_PACKED") != std::string::npos;
+    Buffer history = TheGpu().MakeBuffer(packed ? 8U : 16U, kPixels);
+    Buffer distance = TheGpu().MakeBuffer(4U, kPixels);
+    for (int frame = 0; frame < kResolveFrames; ++frame) {
+      const float jitterX = halton(static_cast<std::uint32_t>(frame) % places + 1U, 2U) - 0.5f;
+      const float jitterY = halton(static_cast<std::uint32_t>(frame) % places + 1U, 3U) - 0.5f;
+      std::vector<Colour> drawn(static_cast<std::size_t>(kTargetWidth * kTargetHeight));
+      std::vector<float> depth(drawn.size(), 0.0f);
+      for (int y = 0; y < static_cast<int>(lowHeight); ++y) {
+        for (int x = 0; x < static_cast<int>(lowWidth); ++x) {
+          const float value = look(
+            (static_cast<float>(x) + 0.5f - jitterX) * kWidth / lowWidth - 0.5f * kWidth,
+            (static_cast<float>(y) + 0.5f - jitterY) * kHeight / lowHeight - 0.5f * kHeight,
+            frame,
+            depth[Place(x, y)]
+          );
+          drawn[Place(x, y)] = {value, value, value, 0.0f};
+        }
+      }
+      const ComPtr<ID3D11ShaderResourceView> drawnRead =
+        TheGpu().MakeTexture(DXGI_FORMAT_R32G32B32A32_FLOAT, sizeof(Colour), drawn.data());
+      const ComPtr<ID3D11ShaderResourceView> depthRead =
+        TheGpu().MakeTexture(DXGI_FORMAT_R32_FLOAT, sizeof(float), depth.data());
+      const auto placeAt = [&middleAt](const int then) {
+        return moho::UnitPlace{
+          {middleAt(then), 0.0f, 0.0f}, {{{1.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f}, {0.0f, 0.0f, 1.0f}}}
+        };
+      };
+      moho::UnitMotionGrid grid;
+      grid.Begin(rows.m, {0.0f, kAbove, 0.0f}, kWidth, kHeight);
+      grid.Add(
+        placeAt(frame),
+        placeAt(frame - 1),
+        {middleAt(frame), 0.5f * kTall, 0.0f},
+        {kHalfWide, 0.5f * kTall, kHalfDeep},
+        [openMiddle](float, float) {
+        return openMiddle ? 0.5f * kTall : 0.0f;
+      }
+      );
+      const bool moves = grid.Finish() && known;
+      const std::vector<float> unit(28U);
+      const std::vector<std::uint32_t> none(1U);
+      const Buffer units =
+        TheGpu().MakeBuffer(112U, 1U, moves ? static_cast<const void*>(grid.Units().data()) : unit.data());
+      const Buffer unitTiles = moves ? TheGpu().MakeBuffer(4U, grid.Tiles().size(), grid.Tiles().data())
+                                     : TheGpu().MakeBuffer(4U, 1U, none.data());
+      const Buffer out = TheGpu().MakeBuffer(packed ? 8U : 16U, kPixels);
+      const Buffer outDistance = TheGpu().MakeBuffer(4U, kPixels);
+      Bindings bindings;
+      std::vector<float>& c = bindings.constants;
+      Append(c, inverse);
+      Append(c, view);
+      Append(c, {kLeft, kTop, kWidth, kHeight});
+      Append(c, {0.9f, frame > 0 ? 1.0f : 0.0f, share < 1.0f ? 1.0f : 0.0f, 0.0f});
+      Append(c, {kLeft, kTop, lowWidth, lowHeight});
+      Append(c, {jitterX, jitterY, 1.0f, 0.0f});
+      Append(c, {0.0f, -1.0f, 0.0f, kAbove});
+      Append(c, {0.0f, kAbove, 0.0f, 0.0f});
+      Append(c, {kLeft, kTop, lowWidth, lowHeight});
+      Append(
+        c,
+        {static_cast<float>(moho::UnitMotionGrid::kSquare),
+         static_cast<float>(grid.Columns()),
+         moves ? 1.0f : 0.0f,
+         0.0f}
+      );
+      bindings.reads[0] = history.read.Get();
+      bindings.reads[1] = distance.read.Get();
+      bindings.reads[2] = units.read.Get();
+      bindings.reads[3] = unitTiles.read.Get();
+      bindings.reads[4] = drawnRead.Get();
+      bindings.reads[6] = depthRead.Get();
+      bindings.writes[0] = out.write.Get();
+      bindings.writes[1] = outDistance.write.Get();
+      TheGpu().Dispatch(
+        defines + "#define TAA_SHARP 1\n" + moho::kTemporalAAShaderSource, "TaaCS", bindings, kWidth, kHeight
+      );
+      history = out;
+      distance = outDistance;
+    }
+    std::vector<Colour> result;
+    if (packed) {
+      for (const std::array<std::uint16_t, 4>& pixel : TheGpu().Read<std::array<std::uint16_t, 4>>(history)) {
+        const auto channel = [&pixel](const std::size_t at) {
+          return static_cast<float>(pixel[at]) / 65535.0f;
+        };
+        result.push_back({channel(0U), channel(1U), channel(2U), channel(3U)});
+      }
+    } else {
+      result = TheGpu().Read<Colour>(history);
+    }
+    constexpr int kLast = kResolveFrames - 1;
+    double sums[3]{};
+    int counts[3]{};
+    for (int y = 4; y < kHeight - 4; ++y) {
+      for (int x = 4; x < kWidth - 4; ++x) {
+        float want = 0.0f;
+        for (int part = 0; part < 64; ++part) {
+          float unused = 0.0f;
+          want += look(
+                    static_cast<float>(x) + (static_cast<float>(part % 8) + 0.5f) / 8.0f - 0.5f * kWidth,
+                    static_cast<float>(y) + (static_cast<float>(part / 8) + 0.5f) / 8.0f - 0.5f * kHeight,
+                    kLast,
+                    unused
+                  ) /
+            64.0f;
+        }
+        // How far the pixel lies outside the unit (below 0 inside), in pixels.
+        const float grow = kAbove / (kAbove - kTall);
+        const float across = static_cast<float>(x) + 0.5f - 0.5f * kWidth - middleAt(kLast) * grow;
+        const float down = static_cast<float>(y) + 0.5f - 0.5f * kHeight;
+        const float away = std::max(std::abs(across) - kHalfWide * grow, std::abs(down) - kHalfDeep * grow);
+        int part = -1;
+        if (openMiddle) {
+          const bool middle = std::abs(across) < 0.6f * kHalfWide - 3.0f && std::abs(down) < 0.6f * kHalfDeep - 3.0f;
+          const bool edge = std::abs(across) < 0.6f * kHalfWide + 3.0f && std::abs(down) < 0.6f * kHalfDeep + 3.0f;
+          part = middle ? 2 : (edge ? 1 : (away < -2.0f ? 0 : -1));
+        } else if (away < -2.0f) {
+          part = 0;
+        } else if (away < 1.0f) {
+          part = 1;
+        } else if (across < 0.0f && away < 14.0f && std::abs(down) < kHalfDeep) {
+          part = 2;
+        }
+        if (part >= 0) {
+          const double apart = result[static_cast<std::size_t>(y * kWidth + x)].r - want;
+          sums[part] += apart * apart;
+          ++counts[part];
+        }
+      }
+    }
+    const auto root = [&](const int part) {
+      return 255.0 * std::sqrt(sums[part] / std::max(counts[part], 1));
+    };
+    return {root(0), root(1), root(2)};
+  }
+} // namespace
+
+// ren_TaaMotion: a unit that drives keeps the lines it shows as well as the ground does, because its pixels read their
+// history where the unit was; its outline and the ground that it leaves are no worse.
+TEST(
+  FrameChainShaderTests,
+  ADrivingUnitKeepsItsLines
+)
+{
+  ASSERT_NE(TheGpu().device, nullptr);
+  // The other variants of the resolve draw the same picture.
+  const UnitResult plain = DrivingUnitError(1.0f, 1.7f, true);
+  for (const char* const variant : {"TAA_TILES", "TAA_PACKED", "TAA_DEPTH_APART"}) {
+    const UnitResult other = DrivingUnitError(1.0f, 1.7f, true, std::string("#define ") + variant + " 1\n");
+    EXPECT_NEAR(other.inside, plain.inside, 0.5) << variant;
+    EXPECT_NEAR(other.outline, plain.outline, 0.5) << variant;
+    EXPECT_NEAR(other.behind, plain.behind, 0.5) << variant;
+  }
+  for (const float speed : {0.4f, 1.7f}) {
+    for (const float share : {1.0f, 0.5f}) {
+      const UnitResult without = DrivingUnitError(share, speed, false, "", true);
+      const UnitResult with = DrivingUnitError(share, speed, true, "", true);
+      std::printf(
+        "open, share %.2f, %.1f pixels a frame: on it %.1f -> %.1f, edge %.1f -> %.1f, still middle %.1f -> %.1f\n",
+        share,
+        speed,
+        without.inside,
+        with.inside,
+        without.outline,
+        with.outline,
+        without.behind,
+        with.behind
+      );
+      EXPECT_LT(with.inside, without.inside * 0.6) << "open, share " << share << " speed " << speed;
+      EXPECT_LT(with.outline, without.outline) << "open, share " << share << " speed " << speed;
+      EXPECT_LT(with.behind, without.behind * 1.2) << "open, share " << share << " speed " << speed;
+    }
+  }
+  for (const float share : {1.0f, 0.5f}) {
+    for (const float speed : {0.0f, 0.4f, 1.7f}) {
+      const UnitResult without = DrivingUnitError(share, speed, false);
+      const UnitResult with = DrivingUnitError(share, speed, true);
+      std::printf(
+        "share %.2f, %.1f pixels a frame: on it %.1f -> %.1f, outline %.1f -> %.1f, behind %.1f -> %.1f\n",
+        share,
+        speed,
+        without.inside,
+        with.inside,
+        without.outline,
+        with.outline,
+        without.behind,
+        with.behind
+      );
+      EXPECT_LT(with.behind, without.behind * 1.1) << "share " << share << " speed " << speed;
+      if (speed == 0.0f) {
+        EXPECT_EQ(with.inside, without.inside);
+      } else {
+        EXPECT_LT(with.inside, without.inside * 0.6) << "share " << share << " speed " << speed;
+        EXPECT_LT(with.outline, without.outline * 0.75) << "share " << share << " speed " << speed;
+      }
     }
   }
 }
