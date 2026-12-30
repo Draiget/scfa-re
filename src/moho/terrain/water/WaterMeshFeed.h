@@ -30,6 +30,8 @@ namespace moho::water
   // Negative means the simulated ship effects are disabled.
   // The headless build also ticks emitters and has no water renderer.
   inline std::atomic<float> gWakeParticleFade{-1.f};
+  // Independent of stern wash. Zero leaves authored forward emitters unchanged.
+  inline std::atomic<float> gBowParticleFade{0.f};
 
   bool UseWaterSourceMask();
 } // namespace moho::water

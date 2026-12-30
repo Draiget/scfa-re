@@ -28,16 +28,23 @@ namespace moho::water
   // sources nor sea simulation cells. Outside this window the regular wakes continue.
   struct WaterlineGrid
   {
-    static constexpr unsigned kCapacity = 96;
+    static constexpr unsigned kCapacity = 255;
     static constexpr unsigned kAcross = 24;
     static constexpr float kSpan = 3.75f;
     static constexpr unsigned kVectors = 3;
     static constexpr unsigned kLists = 4;
     static constexpr unsigned kBuckets = kLists * kAcross * kAcross;
-    static_assert(kCapacity < 128);
+    static_assert(kCapacity < 256);
     // When all four quarter tiles fit, the shader reads just one triplet.
     // A crowded quarter keeps the full cell, with all twelve entries.
-    static constexpr float kSplit = 2097152.f; // first bit above the three indices
+    // Store the fourth quarter as -(packed+1). This includes an
+    // empty quarter and does not consume any of the 24 exact bits.
+    static float QuarterTag(
+      float packed
+    )
+    {
+      return -1.f - packed;
+    }
     std::array<float, kBuckets> cells{};
     std::array<float, kBuckets> quarters{};
     std::array<float, kCapacity * kVectors * 4> rows{};
@@ -46,16 +53,16 @@ namespace moho::water
     float left = 0.f;
     float top = 0.f;
 
-    // Three nonzero seven-bit indices per scalar are exact even on an API
+    // Three nonzero eight-bit indices per scalar are exact even on an API
     // that transports constants as floats. No sentinel slot in the row array.
     static bool Append(
       float& bucket,
       unsigned index
     )
     {
-      if (bucket >= 16384.f)
+      if (bucket >= 65536.f)
         return false;
-      bucket = bucket * 128.f + static_cast<float>(index + 1);
+      bucket = bucket * 256.f + static_cast<float>(index + 1);
       return true;
     }
 
@@ -93,7 +100,7 @@ namespace moho::water
           }
           inserted = true;
           auto* q = quarters.data() + slot;
-          if (q[0] >= kSplit)
+          if (q[0] < 0.f)
             continue;
           for (unsigned i = 0; i < 4; ++i) {
             const float u = x + ((i & 1) ? 0.25f : -0.25f) * kSpan;
@@ -104,7 +111,7 @@ namespace moho::water
             )
               continue;
             if (!Append(q[i], index)) {
-              q[0] = kSplit;
+              q[0] = -1.f;
               break;
             }
           }
@@ -178,10 +185,10 @@ namespace moho::water
         boat.visibility = (used > before) ? cover : 0.f;
       }
       for (unsigned slot = 0; slot < kBuckets; slot += kLists) {
-        if (cells[slot] == 0.f || quarters[slot] >= kSplit)
+        if (cells[slot] == 0.f || quarters[slot] < 0.f)
           continue;
         std::copy_n(quarters.data() + slot, kLists, cells.data() + slot);
-        cells[slot + 3] += kSplit;
+        cells[slot + 3] = QuarterTag(cells[slot + 3]);
       }
     }
   };

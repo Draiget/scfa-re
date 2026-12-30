@@ -143,8 +143,13 @@ N = normalize(N.xzy);
 returnPixels.a = 1 - mask;
 )HLSL";
   ASSERT_TRUE(moho::water::PatchWaterSimulation(base).patched);
-  EXPECT_EQ(Count(base, "lists.w >= 2097152u"), 1U);
-  EXPECT_EQ(Count(base, "lists[lane] & 2097151u"), 1U);
+  // The fourth lane can carry both a split marker and three full bytes.
+  EXPECT_EQ(Count(base, "packedLists.w < 0.0"), 1U);
+  EXPECT_EQ(Count(base, "split ? -1.0-packedLists.w : packedLists.w"), 1U);
+  EXPECT_EQ(Count(base, "split ? lists[lane] : lists.x"), 1U);
+  EXPECT_EQ(Count(base, "keys & 255u"), 1U);
+  EXPECT_EQ(Count(base, "keys >>= 8u"), 1U);
+  EXPECT_EQ(Count(base, "float4 waterBowRows[765]"), 1U);
   const auto mask = base.find("outWave.nearby=");
   ASSERT_NE(mask, std::string::npos);
   EXPECT_LT(base.find("float nearby;"), mask);

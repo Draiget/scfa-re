@@ -2,6 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "moho/terrain/water/WaterMeshFeed.h"
 #include "moho/terrain/water/ShipWaterline.h"
+#include "moho/terrain/water/PropellerWash.h"
 
 #include <algorithm>
 #include <cctype>
@@ -894,6 +895,24 @@ namespace moho::water
       drop.mBeginSize = scale * FrontKey(bp.StartSizeCurve, u * 0.75487767f);
       drop.mEndSize = scale * FrontKey(bp.EndSizeCurve, u);
       drop.mLifetime = FrontKey(bp.LifetimeCurve, u * 0.56984029f);
+      // A round bow turns its incident flow more towards the sides.
+      // Keep the smaller inner ripples inside their own half of the gap.
+      const float round = std::clamp((2.f * b.beam / b.length - 0.55f) * 3.f, 0.f, 1.f);
+      const float gain = std::min(1.f, drive * 1.7f) * (inside ? 0.34f : 1.f);
+      const auto spread = SpreadFront(gain, drop.mEndSize, drop.mLifetime);
+      // Virtual anchors are already on the measured hull. Let a short
+      // fore-and-aft component clear the flare on broad hulls.
+      const float flare = inside ? 0.f : round;
+      const float reach = drop.mEndSize * gain * (0.032f + 0.085f * flare);
+      drop.mPos.x += (b.hx - outward * b.hz * flare) * reach;
+      drop.mPos.z += (b.hz + outward * b.hx * flare) * reach;
+      const float axis = outward * (inside ? 0.62f : 0.85f + 0.70f * flare);
+      drop.mDir.x -= axis * b.hz * spread.drift;
+      drop.mDir.z += axis * b.hx * spread.drift;
+      drop.mAccel.x -= axis * b.hz * spread.brake;
+      drop.mAccel.z += axis * b.hx * spread.brake;
+      drop.mBeginSize *= spread.begin;
+      drop.mEndSize *= spread.end;
       drop.mInterop = alpha;
       if (drop.mLifetime > 0.f)
         sWorldParticles.AddWorldParticle(drop, nullptr);

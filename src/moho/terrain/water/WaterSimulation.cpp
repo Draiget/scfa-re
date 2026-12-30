@@ -1452,7 +1452,11 @@ float4 SimCopyPS(float4 position : SV_Position) : SV_Target
 
   void BeginWaterFrame()
   {
-    GetState().rest.BeginFrame();
+    auto& state = GetState();
+    // Publish the last world view, once per frame. Sim workers never
+    // touch the camera, water state or the mesh feed.
+    gBowParticleFade.store(state.bows.fade, std::memory_order_relaxed);
+    state.rest.BeginFrame();
   }
 
   bool SimTakesPushes()
@@ -2690,7 +2694,7 @@ float4 SimCopyPS(float4 position : SV_Position) : SV_Target
   {
     // Keep the tile lookup and the shader array extents in sync with the CPU grid.
     static_assert(WaterlineGrid::kAcross == 24 && WaterlineGrid::kSpan == 3.75f && WaterlineGrid::kLists == 4);
-    static_assert(WaterlineGrid::kCapacity * WaterlineGrid::kVectors == 288);
+    static_assert(WaterlineGrid::kCapacity * WaterlineGrid::kVectors == 765);
     constexpr const char* kDeclarations = R"HLSL(
 // ---- FAF water simulation (WaterSimulation.cpp, docs/graphics/LIGHTING_V2.md): ripples of the GPU wave simulation ----
 texture waterSim;
@@ -2827,7 +2831,7 @@ float4 waterGridParams2;   // x: how much of the simulated height lifts the geom
 // The long wave and bubbles moving away with the sea come from the grid.
 float4 waterBowParams;  // world origin, visibility, water time
 float4 waterBowBins[576]; // 24 by 24 cells, four packed triplets per cell
-float4 waterBowRows[288]; // three rows per hull, see WaterlineGrid
+float4 waterBowRows[765]; // three rows per hull, see WaterlineGrid
 
 // Use the ray at the rest surface for the horizontal position of the
 // waterline. A lifted triangle can otherwise move an entire band of foam
@@ -2875,12 +2879,14 @@ ScfaLift ScfaAtHull(float2 p, float level, float pixel, float4 sea)
     float2 tile = (p - waterBowParams.xy) / 3.75;
     if (any(tile < 0.0) || any(tile >= 24.0)) return outWave;
     int slot = int(tile.y)*24 + int(tile.x);
-    uint4 lists = uint4(waterBowBins[slot]);
+    float4 packedLists = waterBowBins[slot];
     // A marked cell holds one triplet per quadrant. Otherwise retain
     // the complete list for all pixels in the cell.
-    bool split = lists.w >= 2097152u;
+    bool split = packedLists.w < 0.0;
+    packedLists.w = split ? -1.0-packedLists.w : packedLists.w;
+    uint4 lists = uint4(packedLists);
     uint lane = uint(frac(tile.x) * 2.0) + 2u * uint(frac(tile.y) * 2.0);
-    uint keys = split ? (lists[lane] & 2097151u) : lists.x;
+    uint keys = split ? lists[lane] : lists.x;
     [branch] if (keys == 0u) return outWave;
     float fineHull = 1.0-smoothstep(0.012,0.025,pixel);
     int count = split ? 3 : 12;
@@ -2890,8 +2896,8 @@ ScfaLift ScfaAtHull(float2 p, float level, float pixel, float4 sea)
         if (k == 6) keys=lists.z;
         if (k == 9) keys=lists.w;
         if (keys==0u) break;
-        int j=(int(keys & 127u)-1)*3;
-        keys >>= 7u;
+        int j=(int(keys & 255u)-1)*3;
+        keys >>= 8u;
         float4 tip = waterBowRows[j];
         float cover=max(length(tip.zw),0.001);
         tip.zw/=cover;
@@ -2952,9 +2958,10 @@ ScfaLift ScfaAtHull(float2 p, float level, float pixel, float4 sea)
             if(fineHull<=0.0) continue;
             weight*=fineHull;
         }
-        // Outside the contact band only the bow can contribute. The wetness
-        // under the hull and the distant silhouette are already accounted for.
-        float band = 0.098 + 0.068 * min(beam,1.5);
+        // The forward waterline sees more of the incoming flow. Blend
+        // into ordinary contact towards the shoulders and through a stop.
+        float approach = flow.x*(1.0-smoothstep(0.045,0.36,along));
+        float band = (0.098 + 0.068 * min(beam,1.5))*(1.0+0.52*approach);
         float dd = dist / band;
         float visibleEdge = 1.0-smoothstep(0.38,1.72,pixel/band);
         float contact = weight*visibleEdge;
@@ -2962,6 +2969,10 @@ ScfaLift ScfaAtHull(float2 p, float level, float pixel, float4 sea)
         outWave.touch=max(outWave.touch,contact*touching);
         [branch] if (dd < -5.0 || dd > 6.0) continue;
         float2 normal = sideDir + tip.zw*(0.68*(1.0-smoothstep(0.0,0.24,along))-0.55*smoothstep(0.74,1.0,along));
+        // On a broad waterline the incident direction changes across
+        // the bow. Use its radial normal near the nose.
+        float2 radial = tip.zw*(1.0-2.0*along) + sideDir*(abs(side)/beam);
+        normal = lerp(normal,radial,roundness*(1.0-smoothstep(0.14,0.42,along)));
         normal *= rsqrt(max(dot(normal,normal),0.1));
 
         // A fixed hull receives a wave as well. Let the incident height and
@@ -2979,7 +2990,12 @@ ScfaLift ScfaAtHull(float2 p, float level, float pixel, float4 sea)
         float spill = exp2(-1.33*(dd-1.06)*(dd-1.06));
         float sweep=flow.x*sign(side)*facing*(flow.y-along*flow.z);
         float breath = saturate(runup*(1.0-drain*0.42)+0.16*max(sweep,0.0));
-        float lift = contact*(0.006+0.061*breath-0.012*drain);
+        // A passing shoulder lifts and then releases the local water.
+        // Use the incoming sea and the pressure on this side of the turn
+        // to vary the slope. There is no extra colour or foam layer.
+        float pulse = approach*saturate(0.40+0.74*breath+0.27*sweep+0.38*acrossSea);
+        float lift = contact*(0.006+0.061*breath-0.012*drain+0.050*pulse);
+        outWave.slope += normal*contact*pulse*(0.094*edge-0.071*spill);
         outWave.high += lift*edge-contact*(0.009*runup)*spill;
         outWave.slope += normal*contact*((0.012+0.036*breath)*(0.60-dd)*edge+spill*(breath-0.50)*0.022);
         outWave.face += 0.13*contact*breath*(spill-0.36*edge);

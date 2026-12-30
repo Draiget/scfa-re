@@ -785,8 +785,11 @@ namespace moho
     bool churnTrail = false;
     float spacingGain = 0.f;
     const bool waterline = paramsBase[EFFECT_SNAPTOWATERLINE] > 0.f && paramsBase[EFFECT_FLAT] > 0.f;
+    const bool front = waterline && mBlueprint &&
+      moho::water::MovingFront(mBlueprint->TextureName.c_str(), mBlueprint->RampTextureName.c_str());
+    const float bowFade = front ? moho::water::gBowParticleFade.load(std::memory_order_relaxed) : 0.f;
     const float detail = waterline ? moho::water::gWakeParticleFade.load(std::memory_order_relaxed) : -1.f;
-    if (mBlueprint && detail >= 0.f) {
+    if (mBlueprint && !front && detail >= 0.f) {
       const std::string_view name(mBlueprint->TextureName.c_str());
       const bool churn = name.ends_with("water_churn_alpha_01.dds");
       const bool wash =
@@ -1065,6 +1068,40 @@ namespace moho
           particle.mBeginSize *= std::lerp(1.16f + 0.56f * front, 1.86f + 2.70f * front, spacingGain);
           particle.mEndSize *= std::lerp(1.19f + 0.18f * front, 1.47f + 0.66f * front, spacingGain);
           particle.mPos.y += 0.032f + 0.032f * strand;
+        }
+        // Measure the actual mount, including the offset and bone
+        // rotation. The two textures alone cannot tell port from starboard.
+        if (bowFade > 0.f) {
+          const CEffectFollow ship(*this, mEntityInfo, false);
+          if (ship) {
+            const auto& p0 = ship.Current().pos_;
+            const auto& p1 = ship.Pending().pos_;
+            const float dx = p1.x - p0.x, dz = p1.z - p0.z;
+            const float speed2 = dx * dx + dz * dz;
+            if (speed2 > 0.0001f && speed2 < 16.f) {
+              const float side = dx * (worldZ - p0.z) - dz * (worldX - p0.x);
+              const float size = std::max(0.1f, scale);
+              const float age = std::clamp((p[EFFECT_TICKCOUNT] - tickFloat) * 0.14f, 0.f, 1.f);
+              const float strength = bowFade * age * speed2 / (speed2 + 0.0012f * size * size);
+              const auto spread = moho::water::SpreadFront(strength, particle.mEndSize, particle.mLifetime);
+              const float aim = side / std::sqrt(side * side * speed2 + 0.015f * size * size * speed2 * speed2);
+              // Wide-set mounts can disappear under the shoulder before
+              // the ramp opens. Carry their first crest out into the water.
+              // A centreline mount and a narrow bow keep the original origin.
+              const float forward = dx * (worldX - p0.x) + dz * (worldZ - p0.z);
+              const float broad = moho::water::BowShoulder(side, forward);
+              const float reach = 0.23f * strength * broad * particle.mEndSize;
+              particle.mPos.x += (0.68f * dx * std::abs(aim) - dz * aim) * reach;
+              particle.mPos.z += (0.68f * dz * std::abs(aim) + dx * aim) * reach;
+              const float axis = aim * (1.f + 0.72f * broad);
+              particle.mDir.x -= dz * axis * spread.drift;
+              particle.mDir.z += dx * axis * spread.drift;
+              particle.mAccel.x -= dz * axis * spread.brake;
+              particle.mAccel.z += dx * axis * spread.brake;
+              particle.mBeginSize *= spread.begin;
+              particle.mEndSize *= spread.end;
+            }
+          }
         }
         particle.mBeginSize *= waterScale;
         particle.mEndSize *= waterScale;

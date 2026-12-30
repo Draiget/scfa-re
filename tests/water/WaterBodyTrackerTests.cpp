@@ -564,11 +564,11 @@ TEST(
 {
   using namespace moho::water;
   std::vector<WetBow> ships;
-  for (int z = 0; z < 8; ++z) {
-    for (int x = 0; x < 12; ++x) {
+  for (int z = 0; z < 15; ++z) {
+    for (int x = 0; x < 17; ++x) {
       ships.push_back(
-        {(x - 5.5f) * 4.f,
-         (z - 3.5f) * 5.f,
+        {(x - 8.f) * 3.f,
+         (z - 7.f) * 3.4f,
          0.f,
          1.f,
          2.f,
@@ -588,18 +588,61 @@ TEST(
   }
   WaterlineGrid grid;
   grid.Build(ships, 0.f, 0.f);
-  ASSERT_EQ(grid.used, 96U);
+  ASSERT_EQ(grid.used, 255U);
   std::array<bool, WaterlineGrid::kCapacity> seen{};
   for (const float cell : grid.cells) {
-    unsigned keys = static_cast<unsigned>(cell) & 0x1fffffU;
-    for (int i = 0; keys; ++i, keys >>= 7U) {
+    unsigned keys = static_cast<unsigned>(cell < 0.f ? -1.f - cell : cell);
+    for (int i = 0; keys; ++i, keys >>= 8U) {
       ASSERT_LT(i, 3);
-      const unsigned index = (keys & 127U) - 1U;
+      const unsigned index = (keys & 255U) - 1U;
       ASSERT_LT(index, grid.used);
       seen[index] = true;
     }
   }
-  EXPECT_EQ(std::count(seen.begin(), seen.end(), true), 96);
+  EXPECT_EQ(std::count(seen.begin(), seen.end(), true), 255);
+}
+
+TEST(
+  WaterlineGrid,
+  FourthQuarterPreservesAllThreeBytesAndTheEmptyCase
+)
+{
+  using namespace moho::water;
+  EXPECT_EQ(WaterlineGrid::QuarterTag(0.f), -1.f);
+  float word = 0.f;
+  for (unsigned id : {252u, 253u, 254u})
+    ASSERT_TRUE(WaterlineGrid::Append(word, id));
+  EXPECT_FALSE(WaterlineGrid::Append(word, 0u));
+  const float packed = WaterlineGrid::QuarterTag(word);
+  EXPECT_EQ(static_cast<unsigned>(-1.f - packed), 0xfdfeffu);
+  EXPECT_EQ(-1.f - WaterlineGrid::QuarterTag(16777215.f), 16777215.f);
+}
+
+TEST(
+  WaterlineGrid,
+  FrontRipplesRetainTheirMaterialAndCoastToRest
+)
+{
+  using namespace moho::water;
+  EXPECT_TRUE(MovingFront("/textures/particles/water_splash_alpha_05.dds", "ramp_water_04.dds"));
+  EXPECT_TRUE(MovingFront("water_splash_alpha_06.dds", "ramp_water_04.dds"));
+  EXPECT_FALSE(MovingFront("water_splash_alpha_07.dds", "ramp_water_04.dds"));
+  EXPECT_FALSE(MovingFront("water_splash_alpha_05.dds", "ramp_water_01.dds"));
+  EXPECT_EQ(BowShoulder(0.f, 1.f), 0.f);
+  EXPECT_EQ(BowShoulder(1.f, 5.f), 0.f);
+  EXPECT_EQ(BowShoulder(1.f, -1.f), 0.f);
+  EXPECT_FLOAT_EQ(BowShoulder(3.9f, 5.77f), 1.f);
+  EXPECT_FLOAT_EQ(BowShoulder(-0.5f, 1.f), BowShoulder(5.f, 10.f));
+  const auto off = SpreadFront(0.f, 4.f, 50.f);
+  EXPECT_EQ(off.begin, 1.f);
+  EXPECT_EQ(off.end, 1.f);
+  EXPECT_EQ(off.drift, 0.f);
+  EXPECT_EQ(SpreadFront(1.f, 4.f, 0.f).drift, 0.f);
+  const auto ship = SpreadFront(1.f, 4.f, 50.f);
+  EXPECT_GT(ship.begin, ship.end);
+  EXPECT_GT(ship.end, 1.f);
+  EXPECT_NEAR(ship.drift + ship.brake * 50.f, 0.f, 1e-6f);
+  EXPECT_NEAR(ship.drift * 50.f, SpreadFront(1.f, 4.f, 25.f).drift * 25.f, 1e-6f);
 }
 
 TEST(
@@ -624,11 +667,11 @@ TEST(
   for (unsigned z = mid; z <= mid + 1; ++z) {
     for (unsigned x = mid; x <= mid + 1; ++x) {
       const unsigned slot = WaterlineGrid::kLists * (z * WaterlineGrid::kAcross + x);
-      EXPECT_LT(grid.cells[slot + 3], WaterlineGrid::kSplit);
+      EXPECT_GE(grid.cells[slot + 3], 0.f);
       for (unsigned list = 0; list < WaterlineGrid::kLists; ++list) {
         unsigned keys = static_cast<unsigned>(grid.cells[slot + list]);
-        for (unsigned i = 3; i > 0; --i, keys >>= 7U)
-          EXPECT_EQ(keys & 127U, 3U * list + i);
+        for (unsigned i = 3; i > 0; --i, keys >>= 8U)
+          EXPECT_EQ(keys & 255U, 3U * list + i);
       }
     }
   }
@@ -656,9 +699,9 @@ TEST(
     const auto ix = static_cast<unsigned>((x - grid.left) * 2.f / WaterlineGrid::kSpan);
     const auto iz = static_cast<unsigned>((z - grid.top) * 2.f / WaterlineGrid::kSpan);
     const unsigned slot = WaterlineGrid::kLists * ((iz / 2) * WaterlineGrid::kAcross + ix / 2);
-    EXPECT_GE(grid.cells[slot + 3], WaterlineGrid::kSplit);
+    EXPECT_LT(grid.cells[slot + 3], 0.f);
     const unsigned q = 2 * (iz % 2) + ix % 2;
-    return grid.cells[slot + q] - (q == 3 ? WaterlineGrid::kSplit : 0.f);
+    return q == 3 ? -1.f - grid.cells[slot + q] : grid.cells[slot + q];
   };
   EXPECT_FLOAT_EQ(firstList(-0.1f, 0.1f), 1.f);
   EXPECT_FLOAT_EQ(firstList(0.1f, -0.1f), 1.f);
@@ -683,7 +726,7 @@ TEST(
   EXPECT_FLOAT_EQ(grid.cells[slot], 1.f);
   EXPECT_FLOAT_EQ(grid.cells[slot + 1], 2.f);
   EXPECT_FLOAT_EQ(grid.cells[slot + 2], 1.f);
-  EXPECT_FLOAT_EQ(grid.cells[slot + 3], WaterlineGrid::kSplit + 2.f);
+  EXPECT_FLOAT_EQ(grid.cells[slot + 3], -3.f);
 }
 
 TEST(
@@ -739,7 +782,7 @@ TEST(
 
 TEST(
   WaterlineGrid,
-  LeavesAuthoredMovementEffectsAlone
+  AvoidsDuplicateFrontAttachments
 )
 {
   using namespace moho::water;
