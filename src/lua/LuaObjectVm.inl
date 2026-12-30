@@ -1847,6 +1847,30 @@ retentry: // resuming: the frame is already set up
 #include "LuaExecuteLean.inl"
 #include "LuaExecuteTail.inl"
 
+extern "C++" {
+/// Added in our engine implementation (ui_ScriptSeconds): an interface script, which LuaScriptWatch.h can end.
+[[clang::noinline]] static TObject* LuaExecuteWatched(
+  lua_State* const L
+)
+{
+  const lua::script_watch::CallScope scope;
+#if SCFA_LUA_TAIL_DISPATCH
+  // The form the state would run in otherwise. With a line or count hook the loop below runs from the start.
+  constexpr int kHookMaskLineOrCount = LUA_MASKLINE | LUA_MASKCOUNT;
+  if (
+    moho::lua_LeanInterpreter && moho::lua_TailDispatch && !moho::lua_LeanInterpreterCheck &&
+    (L->l_G->hookmask & kHookMaskLineOrCount) == 0
+  ) {
+    gLeanTailWatched = lua::script_watch::JumpTable(
+      reinterpret_cast<void* const*>(kLeanTailWatchedTargets.data()), reinterpret_cast<void*>(&LeanTailWatchedStop)
+    );
+    return LuaExecuteTail(L);
+  }
+#endif
+  return LuaExecuteLean<true, true, true>(L);
+}
+} // extern "C++"
+
 /**
  * Runs Lua bytecode. Returns the first result of the frame that finished when control has to go back to whatever C code
  * called in, or null when the interpreter was unwound by a yield.
@@ -1855,6 +1879,9 @@ TObject* luaV_execute(
   lua_State* L
 )
 {
+  if ((L->l_G->hookmask & lua::script_watch::kWatchedBit) != 0 && lua::script_watch::Watching(L)) [[unlikely]] {
+    return LuaExecuteWatched(L);
+  }
   if (moho::lua_LeanInterpreter) {
 #if SCFA_LUA_TAIL_DISPATCH
     if (moho::lua_TailDispatch && !moho::lua_LeanInterpreterCheck) {
@@ -2521,7 +2548,7 @@ static size_t MarkWithSideMarks(
       return isNew;
     }));
   };
-  GcDetailLaps lap; // SCFA_LUAGC_TIMING only
+  GcDetailLaps lap;   // SCFA_LUAGC_TIMING only
   lists::Begin(st.g); // lua_GcCleanLists
   if (lists::sActive) {
     leaf::Begin(); // lua_GcLeafSkip
@@ -2585,7 +2612,7 @@ static size_t MarkWithSideMarks(
   lap("separate");
 
   for (GCObject* udata = st.g->tmudata; udata != nullptr; udata = udata->gch.next) {
-    (void)TestAndSet(udata); // reallymarkobject marks without asking
+    (void)TestAndSet(udata);    // reallymarkobject marks without asking
     udata->gch.marked |= 0x01u; // stays until its finalizer runs: one of the others may collect
     Gray(&st, udata);
   }
@@ -2835,7 +2862,7 @@ void luaC_collectgarbage(
   lua::GcTimer timer(state->l_G, state->l_G->nblocks); // Added in our engine implementation: SCFA_LUAGC_TIMING
   // Set here for the whole collection: a test of the thread where the flag is read costs this function its profile.
   gc_verify::tEnabled = moho::lua_GcVerify & moho::IsSimThread();
-  gc_reference::Begin(state);                          // Added in our engine implementation: lua_GcCheck
+  gc_reference::Begin(state); // Added in our engine implementation: lua_GcCheck
   size_t deadmem = 0;
   if (!gc_update::Mark(state, deadmem)) {   // Added in our engine implementation: lua_GcUpdate
     gc_update::ObjectsGoUnseen(state->l_G); // also on another thread than the sim's
@@ -3333,7 +3360,7 @@ int luaC_sweep(
   sweep_shadow::RootListChanged();      // Added in our engine implementation: and lua_GcSweepSkipLive's copy
   side_marks::leaf::Invalidate();       // Added in our engine implementation: and lua_GcLeafSkip's bits
   side_marks::ForgetHeap(state->l_G);
-  gc_update::Forget(state->l_G);        // Added in our engine implementation: and lua_GcUpdate's marks
+  gc_update::Forget(state->l_G); // Added in our engine implementation: and lua_GcUpdate's marks
   (void)sweeplist(&state->l_G->rootudata, nullptr, state, limit);
   sweepstrings(state, limit);
   (void)sweeplist(&state->l_G->rootgc1, nullptr, state, limit);
@@ -3811,7 +3838,7 @@ int lua_sethook(
   globalState->hook = hook;
   globalState->basehookcount = count;
   globalState->hookcount = globalState->basehookcount;
-  globalState->hookmask = static_cast<lu_byte>(mask);
+  globalState->hookmask = static_cast<lu_byte>(mask | (globalState->hookmask & lua::script_watch::kWatchedBit));
   return 1;
 }
 
@@ -3832,7 +3859,7 @@ int lua_gethookmask(
   lua_State* const state
 )
 {
-  return state->l_G->hookmask;
+  return state->l_G->hookmask & ~lua::script_watch::kWatchedBit;
 }
 
 /**

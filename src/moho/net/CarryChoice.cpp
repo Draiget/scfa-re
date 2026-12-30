@@ -144,6 +144,8 @@ namespace moho
       return "too few PCs can simulate";
     case ECarryReason::LinksRelayed:
       return "a player's game is linked through a relay";
+    case ECarryReason::OwnPrograms:
+      return "each in a program beside its window";
     }
     return "";
   }

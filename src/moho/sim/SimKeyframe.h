@@ -62,7 +62,9 @@ namespace moho
     // The list of SimBlockLane in its order: the next formation, projectile or 11-bone pose takes its last number.
     // Empty on x86, which has no such list.
     std::vector<std::uint64_t> laneNumbers;
-    // The numbers live storage holds there, and the storage's size. They go back to the list when the storage goes.
+    // The archive itself has more for that list (`gSimArchiveHasLaneState`): false for a save of version 8 or 9.
+    bool hasLaneState = true;
+    // Only in those: the numbers live storage holds there, and the storage's size.
     std::vector<std::uint64_t> heldNumbers;
     std::vector<std::uint64_t> heldSizes;
   };

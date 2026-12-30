@@ -332,10 +332,14 @@ namespace
       {'x', 0x6102196060AD515Dull},
       {'X', 0x78D1F067DD68C4FDull},
     };
-    for (const auto& [letter, expected] : kWhole) { // a script's go to the C library, as they are alike
+    for (const auto& [letter, expected] : kWhole) {
       const std::uint64_t hash = sweep(letter, [&](const char* const form, CTextHash& into) {
         for (const std::int32_t value : {0, 5, -5, kMost, kLeast}) {
-          (void)std::snprintf(text, sizeof(text), form, value);
+          if (letter == 'd' || letter == 'i') { // a script's go to the C library, as they are alike
+            (void)std::snprintf(text, sizeof(text), form, value);
+          } else {
+            (void)platform::WriteUnsigned(text, sizeof(text), form, static_cast<unsigned int>(value));
+          }
           into.Add(text);
         }
       });

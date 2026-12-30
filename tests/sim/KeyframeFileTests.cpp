@@ -223,7 +223,9 @@ namespace
   }
 
   // SimKeyframeHeader.cpp's. A change of what follows the header takes the next one.
-  constexpr std::uint32_t kVersion = 9;
+  constexpr std::uint32_t kVersion = 10;
+  // Without what the archive now has for SimBlockLane's list.
+  constexpr std::uint32_t kVersionWithoutLaneState = 9;
   // It also has the bytes of the blocks behind the numbers.
   constexpr std::uint32_t kVersionWithBlocks = 8;
 
@@ -313,6 +315,7 @@ namespace
       return read;
     };
     EXPECT_TRUE(isRead(kVersion));
+    EXPECT_TRUE(isRead(kVersionWithoutLaneState)) << "a game saved by an older build could not be loaded";
     EXPECT_TRUE(isRead(kVersionWithBlocks)) << "a game saved by an older build could not be loaded";
     EXPECT_FALSE(isRead(kVersionWithBlocks - 1)) << "a point from an older build, without what the body holds now";
     EXPECT_FALSE(isRead(kVersion + 1));
@@ -326,15 +329,18 @@ namespace
   {
     const moho::SSimKeyframeHeader header = Header();
     const fs::path path = mFolder / "older";
-    std::ofstream(path, std::ios::binary) << Bytes(header, kVersionWithBlocks);
-    std::FILE* file = nullptr;
-    ASSERT_EQ(fopen_s(&file, path.string().c_str(), "rb"), 0);
-    moho::SSimKeyframeHeader read{};
-    EXPECT_TRUE(moho::SIM_ReadKeyframeHeader(file, read));
-    std::fclose(file);
-    EXPECT_EQ(read.laneNumbers, header.laneNumbers);
-    EXPECT_EQ(read.heldNumbers, header.heldNumbers);
-    EXPECT_EQ(read.heldSizes, header.heldSizes);
+    for (const std::uint32_t version : {kVersionWithBlocks, kVersionWithoutLaneState, kVersion}) {
+      std::ofstream(path, std::ios::binary | std::ios::trunc) << Bytes(header, version);
+      std::FILE* file = nullptr;
+      ASSERT_EQ(fopen_s(&file, path.string().c_str(), "rb"), 0);
+      moho::SSimKeyframeHeader read{};
+      EXPECT_TRUE(moho::SIM_ReadKeyframeHeader(file, read));
+      std::fclose(file);
+      EXPECT_EQ(read.laneNumbers, header.laneNumbers);
+      EXPECT_EQ(read.heldNumbers, header.heldNumbers);
+      EXPECT_EQ(read.heldSizes, header.heldSizes);
+      EXPECT_EQ(read.hasLaneState, version == kVersion) << "how the archive behind the header is read";
+    }
   }
 
   TEST_F(

@@ -16,6 +16,7 @@ namespace
   constexpr const char* kPreprocess = "cmake/ScfaPreprocess.sh";
   constexpr const char* kPosix = "cmake/ScfaPosix.cmake";
   constexpr const char* kWindows = "cmake/ScfaCompilerCacheWindows.cmake";
+  constexpr const char* kHeaders = "cmake/ScfaPrecompiledHeaders.cmake";
 
   // What decides which object is taken. One row for each setting, option and check, so that a failure says what it is
   // for. https://ccache.dev/manual/latest.html#_configuration_options
@@ -266,7 +267,8 @@ namespace
      "set",
      {"CMAKE_DISABLE_PRECOMPILE_HEADERS", "ON"},
      "nobody compares what is in a precompiled header, and it would be made for nothing: ScfaCompile.sh gives the "
-     "compiler the whole text"},
+     "compiler the whole text. On Windows cmake/ScfaPrecompiledHeaders.cmake turns the engine's own on again, which "
+     "ScfaCompile.h compares"},
     {kPreprocess,
      "",
      "sh",
@@ -293,6 +295,21 @@ namespace
      {"*0-9a-f*", "${#digest}"},
      "an empty answer, or a message in its place, would be the same digest for every source"},
     // ---- Windows: the program ScfaCompile.cpp, whose rules CompileProgramTests.cpp asks ----
+    {kWindows,
+     "",
+     "set",
+     {"SCFA_PCH_WITH_CACHE", "ON"},
+     "each source of the engine would take twice as long to compile"},
+    {kHeaders,
+     "scfa_precompile",
+     "set_property",
+     {"DISABLE_PRECOMPILE_HEADERS", "OFF"},
+     "the header would be off for the engine too, and each of its sources would take twice as long to compile"},
+    {kHeaders,
+     "scfa_precompile",
+     "set",
+     {"_before", "<"},
+     "the text of the precompiled header would name the folder of the checkout, and another one would find no object"},
     {kCache,
      "",
      "set",
