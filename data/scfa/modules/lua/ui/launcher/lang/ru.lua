@@ -1561,6 +1561,14 @@ Strings = {
     ["A game file is in use (another game or FAF's client). It installs once that closes."] =
         'Файл игры занят (другой игрой или клиентом FAF). Он установится, когда тот закроется.',
     ['Game not started'] = 'Игра не запущена',
+    ['Game stopped'] = 'Игра остановлена',
+    ['The simulation ended with an error, so the game could not go on. The log says more.'] =
+        'Симуляция завершилась с ошибкой, поэтому игра не смогла продолжиться. Подробности в логе.',
+    ['Leaving the game'] = 'Выход из игры',
+    ['Its simulation finishes the last step.'] = 'Симуляция завершает последний шаг.',
+    ['Its simulation still runs. After two minutes the program ends with an error report.'] =
+        'Симуляция всё ещё работает. Через две минуты программа завершится с отчётом об ошибке.',
+    ['Close the program'] = 'Закрыть программу',
     ['FAF plays game version %s, and this build supports game versions up to %s. A game with players on %s would go out of sync, so hosting, joining and matchmaking wait for an update of this game that supports it.'] =
         'FAF играет на версии игры %s, а эта сборка поддерживает версии до %s. Игра с игроками на %s рассинхронизируется, поэтому создание игр, вход и подбор ждут обновления, которое её поддержит.',
     ['%s is downloaded: restart the game to install it.'] = '%s загружена: перезапустите игру, чтобы установить.',

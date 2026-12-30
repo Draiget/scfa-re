@@ -6698,7 +6698,7 @@ local function Build(launcher)
     end
     -- The same for a game whose simulation didn't start, but not for the menu's background battle.
     local failedTitle, failedWhy = import('/scfa/modules/lua/ui/failedgame.lua').Take()
-    if failedTitle and not Battle.Loading() then
+    if failedTitle and not Battle.Broke() then
         launcher.notify:Add('game', failedTitle, failedWhy)
     end
 end

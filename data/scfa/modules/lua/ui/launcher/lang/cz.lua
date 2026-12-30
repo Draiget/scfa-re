@@ -1420,6 +1420,14 @@ Strings = {
     ['FAF game version %s not installed yet'] = 'Herní verze FAF %s ještě není nainstalována',
     ["A game file is in use (another game or FAF's client). It installs once that closes."] = 'Soubor hry je používán (jinou hrou nebo klientem FAF). Nainstaluje se po jeho zavření.',
     ['Game not started'] = 'Hra nespuštěna',
+    ['Game stopped'] = 'Hra zastavena',
+    ['The simulation ended with an error, so the game could not go on. The log says more.'] =
+        'Simulace skončila chybou, takže hra nemohla pokračovat. Více je v logu.',
+    ['Leaving the game'] = 'Opouštění hry',
+    ['Its simulation finishes the last step.'] = 'Její simulace dokončuje poslední krok.',
+    ['Its simulation still runs. After two minutes the program ends with an error report.'] =
+        'Její simulace stále běží. Po dvou minutách program skončí s hlášením o chybě.',
+    ['Close the program'] = 'Ukončit program',
     ['FAF plays game version %s, and this build supports game versions up to %s. A game with players on %s would go out of sync, so hosting, joining and matchmaking wait for an update of this game that supports it.'] = 'FAF hraje na verzi hry %s a tato verze podporuje verze do %s. Hra s hráči na %s by se desynchronizovala, takže zakládání her, připojování a matchmaking čekají na aktualizaci s podporou této verze.',
     ['%s is downloaded: restart the game to install it.'] = '%s je stažena: restartujte hru pro instalaci.',
     ["Checking FAF's game files"] = 'Kontrola herních souborů FAF',

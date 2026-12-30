@@ -1405,6 +1405,13 @@ Strings = {
     ['FAF game version %s not installed yet'] = 'FAF 游戏版本 %s 尚未安装',
     ["A game file is in use (another game or FAF's client). It installs once that closes."] = '某个游戏文件正在被占用（另一游戏实例或 FAF 客户端）。关闭后将自动安装。',
     ['Game not started'] = '游戏未启动',
+    ['Game stopped'] = '游戏已停止',
+    ['The simulation ended with an error, so the game could not go on. The log says more.'] =
+        '模拟因错误而终止，游戏无法继续。详情见日志。',
+    ['Leaving the game'] = '正在离开游戏',
+    ['Its simulation finishes the last step.'] = '模拟正在完成最后一步。',
+    ['Its simulation still runs. After two minutes the program ends with an error report.'] = '模拟仍在运行。两分钟后程序将结束并显示错误报告。',
+    ['Close the program'] = '关闭程序',
     ['FAF plays game version %s, and this build supports game versions up to %s. A game with players on %s would go out of sync, so hosting, joining and matchmaking wait for an update of this game that supports it.'] = 'FAF 当前运行游戏版本 %s，而此构建版本最高仅支持 %s。与 %s 玩家联机将导致失步，因此创建游戏、加入游戏与匹配将等待支持该版本的更新发布。',
     ['%s is downloaded: restart the game to install it.'] = '%s 已下载完成：重启游戏即可安装。',
     ["Checking FAF's game files"] = '正在检查 FAF 游戏文件',

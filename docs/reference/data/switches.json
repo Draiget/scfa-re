@@ -579,6 +579,18 @@
   },
   {
    "names": [
+    "sim_BreakAtBeat"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "0",
+   "startup": "`/con`",
+   "applies": "next beat",
+   "text": "Debug only: the simulation ends with an error at this beat, as a fault in the engine or a mod may end it, and the game is left for the menu, which says why. A number below 0 lets it stand still for ever at that beat instead: what the program does when the player leaves such a game. 0 = none. Not for a game with others: they go on without this player"
+  },
+  {
+   "names": [
     "sim_WorkerOrderCheck"
    ],
    "kind": "console variable",

@@ -1405,6 +1405,14 @@ Strings = {
     ['FAF game version %s not installed yet'] = 'FAF 게임 버전 %s 아직 설치 안 됨',
     ["A game file is in use (another game or FAF's client). It installs once that closes."] = '게임 파일이 사용 중입니다(다른 게임 또는 FAF 클라이언트). 닫히면 설치됩니다.',
     ['Game not started'] = '게임이 시작되지 않음',
+    ['Game stopped'] = '게임이 중단됨',
+    ['The simulation ended with an error, so the game could not go on. The log says more.'] =
+        '시뮬레이션이 오류로 끝나 게임을 계속할 수 없었습니다. 자세한 내용은 로그에 있습니다.',
+    ['Leaving the game'] = '게임에서 나가는 중',
+    ['Its simulation finishes the last step.'] = '시뮬레이션이 마지막 단계를 끝내고 있습니다.',
+    ['Its simulation still runs. After two minutes the program ends with an error report.'] =
+        '시뮬레이션이 아직 실행 중입니다. 2분이 지나면 프로그램이 오류 보고서를 표시하고 종료됩니다.',
+    ['Close the program'] = '프로그램 닫기',
     ['FAF plays game version %s, and this build supports game versions up to %s. A game with players on %s would go out of sync, so hosting, joining and matchmaking wait for an update of this game that supports it.'] = 'FAF는 게임 버전 %s을(를) 사용하지만 이 빌드는 %s까지만 지원합니다. %s 플레이어와 함께 하면 동기화가 깨지므로 이를 지원하는 업데이트가 나올 때까지 호스팅, 참가, 매치메이킹이 대기합니다.',
     ['%s is downloaded: restart the game to install it.'] = '%s 다운로드 완료: 설치하려면 게임을 재시작하세요.',
     ["Checking FAF's game files"] = 'FAF 게임 파일 확인 중',

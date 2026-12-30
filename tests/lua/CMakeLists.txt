@@ -55,6 +55,7 @@ add_executable(scfa_lua_tests EXCLUDE_FROM_ALL
   ScrDebugHooksTests.cpp
   ScrMauiItemListTests.cpp
   LuaCrashDumpTests.cpp
+  LuaScriptEndTests.cpp
   LuaScriptWatchTests.cpp
   LuaTailDispatchTests.cpp
   LuaGlobalCacheTests.cpp

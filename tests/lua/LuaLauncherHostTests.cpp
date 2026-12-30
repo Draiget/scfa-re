@@ -123,7 +123,13 @@ namespace
       Run(std::string(std::istreambuf_iterator<char>(switchMod), {}) + R"(
         switchMod = { ModForMaps = ModForMaps, Possible = Possible, Switch = Switch, TakeAction = TakeAction })");
       Run(std::string(std::istreambuf_iterator<char>(battle), {}) + R"(
-        battle = { Leave = Leave, TakePending = TakePending, Loading = Loading, InBattle = InBattle }
+        battle = { Leave = Leave, TakePending = TakePending, Loading = Loading, InBattle = InBattle, Broke = Broke,
+          FrontEnd = FrontEnd, MayStart = MayStart }
+        function BattleShows() -- as Start and OnGameUI leave it
+          loading = true
+          data.scfa_battle_starts = { started = 1, failed = 0, shown = true,
+            broke = data.scfa_battle_starts and data.scfa_battle_starts.broke }
+        end
         function StartLoading() loading = true end
       )");
       Run(std::string(std::istreambuf_iterator<char>(launcher), {}) + R"(
@@ -923,6 +929,35 @@ namespace
     EXPECT_EQ(Str("return switchMod.ModForMaps({ loadedMod = 'tutorials' })"), "faf");
     EXPECT_EQ(Str("return switchMod.ModForMaps({ loadedMod = 'fafbeta' })"), "fafbeta");
     EXPECT_EQ(Str("return switchMod.ModForMaps({ loadedMod = '' })"), "");
+  }
+
+  // One whose simulation breaks after it was shown comes back once, and then not again for this run of the program.
+  TEST_F(
+    LuaLauncherHost,
+    AMenuBattleThatBreaksTwiceIsNotStartedAgain
+  )
+  {
+    Run("WARN = noop function FafOnline_Status() return { match = 'idle' } end Wanted = function() return true end");
+    Run("RestoreSound, Backdrop = noop, noop BattleShows()");
+    EXPECT_TRUE(Bool("return battle.Broke()"));
+    Run("battle.FrontEnd()");
+    EXPECT_TRUE(Bool("return not battle.Broke() and battle.MayStart()")); // what breaks now is another game
+    Run("BattleShows()");
+    EXPECT_TRUE(Bool("return battle.Broke()"));
+    Run("battle.FrontEnd()");
+    EXPECT_FALSE(Bool("return battle.MayStart()"));
+    EXPECT_EQ(Num("return data.scfa_battle_starts.failed"), 0.0); // counted once, not also as never shown
+  }
+
+  // What fails after the battle was left is the player's game, and they hear of it.
+  TEST_F(
+    LuaLauncherHost,
+    AGameThatFailsAfterTheMenuBattleIsNotTakenForIt
+  )
+  {
+    Run("BattleShows() session = 'menu' battle.Leave('HostRequest', {})");
+    EXPECT_FALSE(Bool("return battle.Broke()"));
+    EXPECT_TRUE(Bool("return data.scfa_battle_starts.broke == nil"));
   }
 
   TEST_F(

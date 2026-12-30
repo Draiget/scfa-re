@@ -1416,6 +1416,14 @@ Strings = {
     ['FAF game version %s not installed yet'] = 'Versione di gioco FAF %s non ancora installata',
     ["A game file is in use (another game or FAF's client). It installs once that closes."] = "Un file di gioco è in uso (un'altra istanza o il client FAF). Verrà installato appena si chiude.",
     ['Game not started'] = 'Gioco non avviato',
+    ['Game stopped'] = 'Partita interrotta',
+    ['The simulation ended with an error, so the game could not go on. The log says more.'] =
+        'La simulazione è terminata con un errore e la partita non ha potuto continuare. Il log dice di più.',
+    ['Leaving the game'] = 'Uscita dalla partita',
+    ['Its simulation finishes the last step.'] = "La sua simulazione termina l'ultimo passo.",
+    ['Its simulation still runs. After two minutes the program ends with an error report.'] =
+        'La sua simulazione è ancora in corso. Dopo due minuti il programma termina con un rapporto di errore.',
+    ['Close the program'] = 'Chiudi il programma',
     ['FAF plays game version %s, and this build supports game versions up to %s. A game with players on %s would go out of sync, so hosting, joining and matchmaking wait for an update of this game that supports it.'] = 'FAF usa la versione di gioco %s e questa build supporta versioni fino a %s. Una partita con giocatori sulla %s si desincronizzerebbe, quindi creazione, accesso e matchmaking attendono un aggiornamento che la supporti.',
     ['%s is downloaded: restart the game to install it.'] = '%s scaricata: riavvia il gioco per installarla.',
     ["Checking FAF's game files"] = 'Verifica dei file di gioco FAF',

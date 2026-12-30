@@ -79,6 +79,7 @@ SCFA_LEAN_FUNCTION(CallEntry);
 SCFA_LEAN_FUNCTION(RetEntry);
 SCFA_LEAN_FUNCTION(WatchedCall);
 SCFA_LEAN_FUNCTION(WatchedStop);
+SCFA_LEAN_FUNCTION(EndScript);
 using LeanTailFunction = decltype(&LeanTailMove);
 
 static constexpr LeanTailFunction kLeanTailTargets[64] = {
@@ -96,6 +97,13 @@ static constexpr LeanTailFunction kLeanTailTargets[64] = {
   &LeanTailDefault,        &LeanTailDefault,       &LeanTailDefault,      &LeanTailDefault,  &LeanTailDefault,
   &LeanTailDefault,        &LeanTailDefault,       &LeanTailDefault,      &LeanTailDefault,
 };
+// What the dispatch reads: the same, except while the scripts of a simulation that nobody waits for have to end
+// (LuaScriptEnd.h).
+alignas(64) static constinit std::array<LeanTailFunction, lua::script_end::kJumpTableSize> gLeanTailLive = [] {
+  std::array<LeanTailFunction, lua::script_end::kJumpTableSize> targets{};
+  std::copy_n(kLeanTailTargets, targets.size(), targets.begin());
+  return targets;
+}();
 // Every instruction to LeanTailHook: what the dispatch reads after each call while a line or count hook is set, and in
 // a watched state, where that function goes on with the watched table. So the other states test nothing more.
 static constexpr LeanTailFunction kLeanTailHookTargets[64] = {
@@ -130,7 +138,7 @@ static constinit thread_local const void* gLeanTailWatched = nullptr; // set by 
 #define SCFA_LEAN_RELOAD()                                                                                             \
   do {                                                                                                                 \
     base = L->base;                                                                                                    \
-    dispatch = ((L->l_G->hookmask & kHookMaskNotPlain) != 0) ? kLeanTailHookTargets : kLeanTailTargets;                \
+    dispatch = ((L->l_G->hookmask & kHookMaskNotPlain) != 0) ? kLeanTailHookTargets : gLeanTailLive.data();            \
   } while (false)
 #define SCFA_LEAN_SAVEPC() (L->ci->savedpc = pc - 1)
 #define SCFA_LEAN_RB() (base + LuaGetArgB(i))
@@ -597,6 +605,25 @@ SCFA_LEAN_FUNCTION(
   lua::script_watch::Stop(L); // an error, or nothing
   [[clang::musttail]] return kLeanTailWatchedTargets[LuaGetOpcode(i)](SCFA_LEAN_ARGS);
 }
+
+/// Every instruction of every state while the scripts of one simulation have to end.
+SCFA_LEAN_FUNCTION(
+  EndScript
+)
+{
+  SCFA_LEAN_SAVEPC();
+  lua::script_end::Stop(L); // an error in that simulation, else nothing
+  [[clang::musttail]] return kLeanTailTargets[LuaGetOpcode(i)](SCFA_LEAN_ARGS);
+}
+
+[[maybe_unused]] static const bool gLeanTailLiveAdded = [] {
+  lua::script_end::AddTable(
+    reinterpret_cast<void**>(gLeanTailLive.data()),
+    reinterpret_cast<void* const*>(&kLeanTailTargets[0]),
+    reinterpret_cast<void*>(&LeanTailEndScript)
+  );
+  return true;
+}();
 
 /// A fresh call: the call hook sees it before the first instruction.
 SCFA_LEAN_FUNCTION(

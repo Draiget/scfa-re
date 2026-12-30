@@ -1795,6 +1795,29 @@ void Sim::NoteLoadTrace() const
 }
 
 /**
+ * Added in our engine implementation: takes back what a beat that ended with an error left with the sim workers. Each
+ * wait may report that error's next one, and only the first counts.
+ */
+void moho::SIM_EndBrokenBeat(
+  Sim& sim
+) noexcept
+{
+  const auto quietly = [](const auto& step) {
+    try {
+      step();
+    } catch (...) {}
+  };
+  quietly(&POSE_FinishStage);
+  quietly(&POSE_FinishStage); // an error in a queued update ends the first call before it has cleared its lists
+  quietly([&sim] {
+    MOTION_EndStage(sim);
+  });
+  quietly([] {
+    CSimWorkerPool::Get().FinishAsync();
+  });
+}
+
+/**
  * int Advances one simulation beat: updates rules/lua hooks, ticks armies/tasks, advances coord entities, drains
  * deferred destroys, and runs periodic checksum/GC maintenance.
  */
@@ -1937,6 +1960,7 @@ void Sim::AdvanceBeat(
         SCFA_PROFILE_ZONE_NAMED("Sim::TaskStageA");
         MOTION_PrepareStage(*this); // Added in our engine implementation, sim_MotionPrepass
         TickTaskStage(&mTaskStageA);
+        SIM_BreakAtBeat(static_cast<std::int32_t>(mCurBeat)); // here, as work is out on the sim workers
         MOTION_EndStage(*this);
         POSE_FinishStage(); // Added in our engine implementation (sim_ParallelPose): every queued pose update done here
       }
