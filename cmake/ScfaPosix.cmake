@@ -986,8 +986,13 @@ set_target_properties(scfa_cluster_build_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME cluster_build COMMAND scfa_cluster_build_tests)
 set_tests_properties(cluster_build PROPERTIES TIMEOUT 30 LABELS "Sim")
 
-# A path search without the cluster edges that can't change it (sim_PathSkipReached).
-add_executable(scfa_path_reached_nodes_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/PathReachedNodesTests.cpp")
+# A path search without the cluster edges that can't change it (sim_PathSkipReached), and a queue's pass run ahead of its
+# turn (sim_PathAheadAcrossTicks).
+add_executable(scfa_path_reached_nodes_tests EXCLUDE_FROM_ALL
+  "${PROJECT_SOURCE_DIR}/tests/sim/PathPassAheadTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/sim/PathQueuePassTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/sim/PathReachedNodesTests.cpp"
+)
 target_link_libraries(scfa_path_reached_nodes_tests PRIVATE scfa_sim gtest_main)
 set_target_properties(scfa_path_reached_nodes_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME path_reached_nodes COMMAND scfa_path_reached_nodes_tests)

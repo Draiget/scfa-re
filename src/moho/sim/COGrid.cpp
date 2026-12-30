@@ -1278,6 +1278,7 @@ namespace moho
     const int rectWidth = rect.x1 - rect.x0;
     const int rectHeight = rect.z1 - rect.z0;
 
+    PATH_AheadBarrier(EPathAheadWrite::ClusterMap); // the searches running ahead read these bits
     if ((capsBits & kTerrainOccupancyMask) != 0u) {
       terrainOccupation.FillRect(rect.x0, rect.z0, rectWidth, rectHeight, true);
     }
@@ -1300,6 +1301,7 @@ namespace moho
     const int rectWidth = rect.x1 - rect.x0;
     const int rectHeight = rect.z1 - rect.z0;
 
+    PATH_AheadBarrier(EPathAheadWrite::ClusterMap); // the searches running ahead read these bits
     if ((capsBits & kTerrainOccupancyMask) != 0u) {
       terrainOccupation.FillRect(rect.x0, rect.z0, rectWidth, rectHeight, false);
     }

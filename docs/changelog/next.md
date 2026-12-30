@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2026-12-30 · up to [`09853a9`](https://github.com/Draiget/scfa-re/commit/09853a90f884794d1ab5b4862a818ecd9d4514db) · changes since [2026.12.006](2026.12.006.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.006...master)
+On master, in no release yet. Last change 2026-12-31 · up to [`3391ca4`](https://github.com/Draiget/scfa-re/commit/3391ca4b1085407acc42303e5953c6236820e479) · changes since [2026.12.006](2026.12.006.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.006...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 57 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 1 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 47 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 89
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 57 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 1 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 48 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 89
 
 ## Speed
 
@@ -53,6 +53,7 @@ On master, in no release yet. Last change 2026-12-30 · up to [`09853a9`](https:
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Standard ambient occlusion takes the graphics card less time, with the same picture while nothing moves. <a href="https://github.com/Draiget/scfa-re/commit/c8c9b1d8e" title="Commit c8c9b1d"><img src="badges/commit.svg" alt="commit c8c9b1d" height="14" align="absmiddle"></a>
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Fights run a little smoother: new explosions and smoke no longer hold up a frame. <a href="https://github.com/Draiget/scfa-re/commit/5f4839b3c" title="Commit 5f4839b"><img src="badges/commit.svg" alt="commit 5f4839b" height="14" align="absmiddle"></a>
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Games with many units run a little faster. <a href="https://github.com/Draiget/scfa-re/commit/56614c800" title="Commit 56614c8"><img src="badges/commit.svg" alt="commit 56614c8" height="14" align="absmiddle"></a>
+- <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Big battles run faster on PCs with several CPU cores, because the paths of all armies are now searched on them. <a href="https://github.com/Draiget/scfa-re/commit/55a79f496" title="Commit 55a79f4"><img src="badges/commit.svg" alt="commit 55a79f4" height="14" align="absmiddle"></a>
 
 ## Gameplay
 

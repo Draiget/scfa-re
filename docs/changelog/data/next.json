@@ -1,8 +1,8 @@
 {
   "version": "next",
-  "date": "2026-12-30",
+  "date": "2026-12-31",
   "previous": "2026.12.006",
-  "commit": "09853a90f884794d1ab5b4862a818ecd9d4514db",
+  "commit": "3391ca4b1085407acc42303e5953c6236820e479",
   "areas": [
     {
       "name": "Speed",
@@ -353,6 +353,13 @@
           "text": "Games with many units run a little faster.",
           "commits": [
             "56614c800"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Big battles run faster on PCs with several CPU cores, because the paths of all armies are now searched on them.",
+          "commits": [
+            "55a79f496"
           ]
         }
       ]
