@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-30",
   "previous": "2026.12.006",
-  "commit": "f68aa033d8ab85f9472ca79ccdd7525186957b10",
+  "commit": "1df332b4f164a34ab5b10d5bdb38c83abd5bd9d0",
   "areas": [
     {
       "name": "Speed",
@@ -288,6 +288,13 @@
           "text": "Games on a game server no longer stop a mod's script half way when it asks for pictures.",
           "commits": [
             "45ceb110a"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Players on Windows, Linux, macOS and Android stay in sync when a mod reads odd or very large numbers from text.",
+          "commits": [
+            "4886850a7"
           ]
         }
       ]
@@ -712,6 +719,16 @@
           "pulls": [
             931
           ]
+        },
+        {
+          "type": "fixed",
+          "text": "Jumping back in a replay and rejoining a game work from a folder with letters of any language, too.",
+          "commits": [
+            "a56fc9839"
+          ],
+          "pulls": [
+            1087
+          ]
         }
       ]
     },
@@ -816,6 +833,7 @@
     "6fdee97a3",
     "e806e2cd9",
     "98471f933",
-    "6ba103005"
+    "6ba103005",
+    "2a5be8a0a"
   ]
 }

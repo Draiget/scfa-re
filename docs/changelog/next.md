@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2026-12-30 · up to [`f68aa03`](https://github.com/Draiget/scfa-re/commit/f68aa033d8ab85f9472ca79ccdd7525186957b10) · changes since [2026.12.006](2026.12.006.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.006...master)
+On master, in no release yet. Last change 2026-12-30 · up to [`1df332b`](https://github.com/Draiget/scfa-re/commit/1df332b4f164a34ab5b10d5bdb38c83abd5bd9d0) · changes since [2026.12.006](2026.12.006.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.006...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 21 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 1 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 33 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 34
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 21 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 1 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 33 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 36
 
 ## Speed
 
@@ -46,6 +46,7 @@ On master, in no release yet. Last change 2026-12-30 · up to [`f68aa03`](https:
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> The game now also starts and plays when the system refuses some of its worker threads. [#1358](https://github.com/Draiget/scfa-re/pull/1358) <a href="https://github.com/Draiget/scfa-re/commit/c196dcdff" title="Commit c196dcd"><img src="badges/commit.svg" alt="commit c196dcd" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Mod scripts that compute numbers far out of range get the same results as in the original game, so such games no longer desync between the two. [#1361](https://github.com/Draiget/scfa-re/pull/1361) <a href="https://github.com/Draiget/scfa-re/commit/5888fa291" title="Commit 5888fa2"><img src="badges/commit.svg" alt="commit 5888fa2" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Games on a game server no longer stop a mod's script half way when it asks for pictures. <a href="https://github.com/Draiget/scfa-re/commit/45ceb110a" title="Commit 45ceb11"><img src="badges/commit.svg" alt="commit 45ceb11" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Players on Windows, Linux, macOS and Android stay in sync when a mod reads odd or very large numbers from text. <a href="https://github.com/Draiget/scfa-re/commit/4886850a7" title="Commit 4886850"><img src="badges/commit.svg" alt="commit 4886850" height="14" align="absmiddle"></a>
 
 ## Interface
 
@@ -109,6 +110,7 @@ On master, in no release yet. Last change 2026-12-30 · up to [`f68aa03`](https:
 - <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> While a match runs, the game asks Windows, Linux or Android for full speed, also when you switch to another window. [#931](https://github.com/Draiget/scfa-re/pull/931) <a href="https://github.com/Draiget/scfa-re/commit/b50b95d41" title="Commit b50b95d"><img src="badges/commit.svg" alt="commit b50b95d" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Generated maps now show up on Android phones with 16 KB memory pages. <a href="https://github.com/Draiget/scfa-re/commit/71fbd832e" title="Commit 71fbd83"><img src="badges/commit.svg" alt="commit 71fbd83" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> On Linux, the download now has the pictures of the Remastered UI look, so the option changes the interface. [#898](https://github.com/Draiget/scfa-re/pull/898) <a href="https://github.com/Draiget/scfa-re/commit/139e31e23" title="Commit 139e31e"><img src="badges/commit.svg" alt="commit 139e31e" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Jumping back in a replay and rejoining a game work from a folder with letters of any language, too. [#1087](https://github.com/Draiget/scfa-re/pull/1087) <a href="https://github.com/Draiget/scfa-re/commit/a56fc9839" title="Commit a56fc98"><img src="badges/commit.svg" alt="commit a56fc98" height="14" align="absmiddle"></a>
 
 ## Lua API and mods
 
