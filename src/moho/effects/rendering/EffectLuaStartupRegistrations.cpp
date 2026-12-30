@@ -922,15 +922,17 @@ namespace moho
     lua_Debug caller{};
     if (!lua_getstack(state, 1, &caller))
       return false;
-    const auto argument = [&](int slot, std::string_view name, std::string_view expected) {
+    const auto argument = [&](int slot, std::string_view name, std::string_view stockName, std::string_view expected) {
       const char* local = lua_getlocal(state, &caller, slot);
       if (!local)
         return false;
-      const bool match = local == name && lua_type(state, -1) == LUA_TSTRING && lua_tostring(state, -1) == expected;
+      const bool match = (local == name || local == stockName) && lua_type(state, -1) == LUA_TSTRING &&
+        lua_tostring(state, -1) == expected;
       lua_pop(state, 1);
       return match;
     };
-    return argument(3, "fxBlockType", "FXMovement") && argument(4, "layer", "Land");
+    // FAF's names, and the stock game's.
+    return argument(3, "fxBlockType", "FxBlockType", "FXMovement") && argument(4, "layer", "FxBlockKey", "Land");
   }
 
   /**

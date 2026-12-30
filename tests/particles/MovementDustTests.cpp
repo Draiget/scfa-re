@@ -34,6 +34,32 @@ namespace moho::movementdust
 
   TEST(
     MovementDust,
+    OtherArmiesUnitsAreNamedByTheIdsTheyAreDrawnBy
+  )
+  {
+    struct Source
+    {
+      std::size_t index;
+      std::int32_t entity;
+    };
+    // 7 is one's own, 20 is drawn as the marker 900, and 30 isn't drawn at all.
+    std::vector<Source> sources{{0, 7}, {1, 20}, {2, 30}, {4, 20}, {9, 7}};
+    int asked = 0;
+    NameAsDrawn(sources, [&](const std::int32_t id) {
+      ++asked;
+      return id == 7 ? 7 : id == 20 ? 900 : -1;
+    });
+    ASSERT_EQ(sources.size(), 4U);
+    EXPECT_EQ(sources[0].entity, 7);
+    EXPECT_EQ(sources[1].entity, 900);
+    EXPECT_EQ(sources[2].entity, 900);
+    EXPECT_EQ(sources[2].index, 4U) << "in the particles' order still";
+    EXPECT_EQ(sources[3].entity, 7);
+    EXPECT_EQ(asked, 3) << "each unit is looked up once a beat";
+  }
+
+  TEST(
+    MovementDust,
     SlowFramesCanStartAndContinueAContactWithoutCatchingUp
   )
   {

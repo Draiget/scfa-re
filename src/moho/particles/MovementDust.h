@@ -1,9 +1,11 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <string_view>
+#include <unordered_map>
 #include <vector>
 
 namespace moho
@@ -21,6 +23,26 @@ namespace moho
     bool FreeDustBuffers();
     std::vector<std::uint32_t> ReplacedIndices(const SParticleBuffer& batch);
     void Submit(CWorldParticles& world, const SParticleBuffer& batch, std::size_t first, std::size_t end);
+
+    // The simulation's units under the ids they are drawn by. `drawnAs(id)` gives -1 for one that isn't drawn: its
+    // particles are left alone.
+    void NameAsDrawn(
+      auto& sources,
+      auto&& drawnAs
+    )
+    {
+      std::unordered_map<std::int32_t, std::int32_t> known;
+      for (auto& source : sources) {
+        const auto [entry, isNew] = known.try_emplace(source.entity, -1);
+        if (isNew)
+          entry->second = drawnAs(source.entity);
+        source.entity = entry->second;
+      }
+      const auto notDrawn = [](const auto& source) {
+        return source.entity < 0;
+      };
+      sources.erase(std::remove_if(sources.begin(), sources.end(), notDrawn), sources.end());
+    }
 
     // This is a candidate, never a reason on its own to hide a particle.
     constexpr int GroundGroup(
