@@ -35,6 +35,7 @@ namespace
   bool sResizePending = false;
   int sResizeFailures = 0;
   scfa::time::Timer sResizeTimer;
+  bool sFrameTookFullscreen = false; // since the game's mode became full screen (FollowNow)
 #endif
 
   // The system-menu items CScApp's AppendLuaDebuggerSystemMenu adds.
@@ -186,7 +187,12 @@ namespace
     if (context == nullptr || context->GetHeadCount() != 1) {
       return moho::FrameFollow::Window;
     }
-    return moho::FollowFrame(FrameIsFullscreen(), context->GetHead(0).mWindowed);
+    const bool frameFullscreen = FrameIsFullscreen();
+    const bool gameFullscreen = context->GetHead(0).mWindowed;
+    sFrameTookFullscreen = frameFullscreen || (gameFullscreen && sFrameTookFullscreen);
+    // macOS says when a space was refused (APP_WaitForFullscreenStart); a window manager just does nothing.
+    const bool frameTookIt = !platform::window::kWindowManagerSizesFrame || sFrameTookFullscreen;
+    return moho::FollowFrame(frameFullscreen, gameFullscreen, frameTookIt);
   }
 #endif
 

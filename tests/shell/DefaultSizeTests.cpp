@@ -99,6 +99,20 @@ namespace
     EXPECT_EQ(FollowFrame(false, true), FrameFollow::LeaveFullscreen);
   }
 
+  // A window manager that is slow, or has no full screen, gets no "windowed" written into the player's profile.
+  TEST(
+    FrameFollow,
+    AFrameThatNeverTookFullScreenWasNotTakenOutOfIt
+  )
+  {
+    using moho::FollowFrame;
+    using moho::FrameFollow;
+    EXPECT_EQ(FollowFrame(false, true, false), FrameFollow::Picture);
+    EXPECT_EQ(FollowFrame(false, true, true), FrameFollow::LeaveFullscreen);
+    EXPECT_EQ(FollowFrame(true, false, true), FrameFollow::EnterFullscreen);
+    EXPECT_EQ(FollowFrame(false, false, false), FrameFollow::Window);
+  }
+
   TEST(
     FrameFollow,
     ADeviceThatLostItsTargetsIsTriedAgain
