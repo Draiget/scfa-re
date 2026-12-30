@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2026-12-30 · up to [`dee831f`](https://github.com/Draiget/scfa-re/commit/dee831f9af65421bd3dd2679dddc5f397de6355f) · changes since [2026.12.006](2026.12.006.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.006...master)
+On master, in no release yet. Last change 2026-12-30 · up to [`ac0afc6`](https://github.com/Draiget/scfa-re/commit/ac0afc642a4ca796395b57f7725e57ef5fedbc48) · changes since [2026.12.006](2026.12.006.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.006...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 36 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 1 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 41 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 61
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 36 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 1 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 42 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 61
 
 ## Speed
 
@@ -47,6 +47,7 @@ On master, in no release yet. Last change 2026-12-30 · up to [`dee831f`](https:
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Craters and burnt ground from weapon hits cost the graphics card less to draw. <a href="https://github.com/Draiget/scfa-re/commit/29224c4c6" title="Commit 29224c4"><img src="badges/commit.svg" alt="commit 29224c4" height="14" align="absmiddle"></a>
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Explosions and smoke take less graphics card time, so large battles run faster. <a href="https://github.com/Draiget/scfa-re/commit/e21808dbd" title="Commit e21808d"><img src="badges/commit.svg" alt="commit e21808d" height="14" align="absmiddle"></a>
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Games on a server run smoother with many units on the map, as a second processor core takes part of the work. [#1370](https://github.com/Draiget/scfa-re/pull/1370) <a href="https://github.com/Draiget/scfa-re/commit/77f9d2c30" title="Commit 77f9d2c"><img src="badges/commit.svg" alt="commit 77f9d2c" height="14" align="absmiddle"></a>
+- <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> With DirectX 12, battles run smoother, most of all zoomed out. <a href="https://github.com/Draiget/scfa-re/commit/ac0afc642" title="Commit ac0afc6"><img src="badges/commit.svg" alt="commit ac0afc6" height="14" align="absmiddle"></a>
 
 ## Gameplay
 
