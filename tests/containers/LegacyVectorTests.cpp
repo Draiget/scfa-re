@@ -508,6 +508,100 @@ TEST(
 
 namespace
 {
+  /**
+   * Links itself at the head of a chain when it is built or copied, as the engine's weak pointers and Lua objects do.
+   * It has no move of its own.
+   */
+  struct ChainLinked
+  {
+    static inline ChainLinked* head = nullptr;
+    ChainLinked* next = nullptr;
+    int value = 0;
+
+    explicit ChainLinked(
+      const int v
+    ) noexcept
+      : value(v)
+    {
+      Link();
+    }
+    ChainLinked(
+      const ChainLinked& other
+    ) noexcept
+      : value(other.value)
+    {
+      Link();
+    }
+    ChainLinked& operator=(
+      const ChainLinked& other
+    ) noexcept
+    {
+      value = other.value;
+      return *this;
+    }
+    ~ChainLinked() noexcept
+    {
+      ChainLinked** cursor = &head;
+      while (*cursor != this) {
+        cursor = &(*cursor)->next;
+      }
+      *cursor = next;
+    }
+
+    void Link() noexcept
+    {
+      next = head;
+      head = this;
+    }
+
+    [[nodiscard]] static std::vector<int> Chain()
+    {
+      std::vector<int> out;
+      for (const ChainLinked* node = head; node != nullptr; node = node->next) {
+        out.push_back(node->value);
+      }
+      return out;
+    }
+  };
+} // namespace
+
+TEST(
+  FaVector,
+  GrowthLinksTheNewElementAfterTheCarriedOnes
+)
+{
+  // The order of a chain that elements link themselves into is part of what a growing vector does: the carried
+  // elements link first, in their order, then the new one.
+  for (const int how : {0, 1, 2}) {
+    SCOPED_TRACE(how);
+    {
+      fa::vector<ChainLinked> v;
+      v.reserve(3);
+      v.emplace_back(0);
+      v.emplace_back(1);
+      v.emplace_back(2);
+      ASSERT_EQ(v.size(), v.capacity());
+      ASSERT_EQ(ChainLinked::Chain(), (std::vector<int>{2, 1, 0}));
+      if (how == 0) {
+        v.emplace_back(3);
+      } else if (how == 1) {
+        const ChainLinked extra(3);
+        v.push_back(extra);
+      } else {
+        v.push_back(ChainLinked(3));
+      }
+      EXPECT_EQ(ChainLinked::Chain(), (std::vector<int>{3, 2, 1, 0}));
+
+      // With room nothing is carried.
+      v.emplace_back(4);
+      EXPECT_EQ(ChainLinked::Chain(), (std::vector<int>{4, 3, 2, 1, 0}));
+    }
+    EXPECT_TRUE(ChainLinked::Chain().empty());
+  }
+}
+
+namespace
+{
   /** Counts its copies; a move is free. */
   struct CopyCounted
   {

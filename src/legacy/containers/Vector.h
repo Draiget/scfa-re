@@ -1237,8 +1237,8 @@ namespace fa
     };
 
     /**
-     * Moves the elements of a full block into a larger one behind which it builds one more from `args`, and frees the
-     * old block. The new element is built first, so `args` may refer to an old one.
+     * Moves the elements of a full block into a larger one behind which it puts one more, built from `args`, and frees
+     * the old block. The new element is built before anything moves, so `args` may refer to an old one.
      */
     template <class... Args>
     [[nodiscard, gnu::noinline]] static block_pointers grown_by_one(
@@ -1253,24 +1253,42 @@ namespace fa
         throw_too_long();
       }
       const std::size_t newCap = grown_capacity(static_cast<std::size_t>(end - first), n + 1u);
-      T* const newBuf = allocate_slots_checked(newCap);
-      try {
-        ::new (static_cast<void*>(newBuf + n)) T(std::forward<Args>(args)...);
+      if constexpr (std::is_trivially_copyable_v<T>) {
+        T* const newBuf = allocate_slots_checked(newCap);
         try {
-          relocate_n(first, n, newBuf);
+          ::new (static_cast<void*>(newBuf + n)) T(std::forward<Args>(args)...);
         } catch (...) {
-          newBuf[n].~T();
+          ::operator delete(static_cast<void*>(newBuf));
           throw;
         }
-      } catch (...) {
-        ::operator delete(static_cast<void*>(newBuf));
-        throw;
+        relocate_n(first, n, newBuf);
+        if (first) {
+          ::operator delete(static_cast<void*>(first));
+        }
+        return {newBuf, newBuf + n + 1u, newBuf + newCap};
+      } else {
+        // An element whose copy links it somewhere (a weak pointer, a Lua object) must get its place in that chain
+        // after the carried elements got theirs, as it always did: so it is built aside and goes in last.
+        T held(std::forward<Args>(args)...);
+        T* const newBuf = allocate_slots_checked(newCap);
+        try {
+          relocate_n(first, n, newBuf);
+          try {
+            ::new (static_cast<void*>(newBuf + n)) T(std::move(held));
+          } catch (...) {
+            destroy_n(newBuf, n);
+            throw;
+          }
+        } catch (...) {
+          ::operator delete(static_cast<void*>(newBuf));
+          throw;
+        }
+        if (first) {
+          destroy_range(first, last); // destroys moved-from values too
+          ::operator delete(static_cast<void*>(first));
+        }
+        return {newBuf, newBuf + n + 1u, newBuf + newCap};
       }
-      if (first) {
-        destroy_range(first, last); // destroys moved-from values too
-        ::operator delete(static_cast<void*>(first));
-      }
-      return {newBuf, newBuf + n + 1u, newBuf + newCap};
     }
 
     /** `emplace_back` into a full vector. Only the pointers go to the call, so the vector can stay in registers. */
