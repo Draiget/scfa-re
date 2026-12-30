@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2026-12-30 · up to [`6ff2b95`](https://github.com/Draiget/scfa-re/commit/6ff2b9528db8d61b736c5099878ed808456ef434) · changes since [2026.12.006](2026.12.006.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.006...master)
+On master, in no release yet. Last change 2026-12-30 · up to [`77f9d2c`](https://github.com/Draiget/scfa-re/commit/77f9d2c302c0103b839ac9fc2572f417ec2f89f8) · changes since [2026.12.006](2026.12.006.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.006...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 34 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 1 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 40 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 59
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 34 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 1 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 41 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 59
 
 ## Speed
 
@@ -46,6 +46,7 @@ On master, in no release yet. Last change 2026-12-30 · up to [`6ff2b95`](https:
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Views without water in them no longer spend time on the water and its waves <a href="https://github.com/Draiget/scfa-re/commit/e73b22cb0" title="Commit e73b22c"><img src="badges/commit.svg" alt="commit e73b22c" height="14" align="absmiddle"></a>
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Craters and burnt ground from weapon hits cost the graphics card less to draw. <a href="https://github.com/Draiget/scfa-re/commit/29224c4c6" title="Commit 29224c4"><img src="badges/commit.svg" alt="commit 29224c4" height="14" align="absmiddle"></a>
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Explosions and smoke take less graphics card time, so large battles run faster. <a href="https://github.com/Draiget/scfa-re/commit/e21808dbd" title="Commit e21808d"><img src="badges/commit.svg" alt="commit e21808d" height="14" align="absmiddle"></a>
+- <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Games on a server run smoother with many units on the map, as a second processor core takes part of the work. [#1370](https://github.com/Draiget/scfa-re/pull/1370) <a href="https://github.com/Draiget/scfa-re/commit/77f9d2c30" title="Commit 77f9d2c"><img src="badges/commit.svg" alt="commit 77f9d2c" height="14" align="absmiddle"></a>
 
 ## Gameplay
 

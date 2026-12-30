@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-30",
   "previous": "2026.12.006",
-  "commit": "6ff2b9528db8d61b736c5099878ed808456ef434",
+  "commit": "77f9d2c302c0103b839ac9fc2572f417ec2f89f8",
   "areas": [
     {
       "name": "Speed",
@@ -301,6 +301,16 @@
           "text": "Explosions and smoke take less graphics card time, so large battles run faster.",
           "commits": [
             "e21808dbd"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Games on a server run smoother with many units on the map, as a second processor core takes part of the work.",
+          "commits": [
+            "77f9d2c30"
+          ],
+          "pulls": [
+            1370
           ]
         }
       ]
