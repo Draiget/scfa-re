@@ -900,6 +900,22 @@ constexpr int kHookEventCount = 3;
   return &table->array[index - 1];
 }
 
+/// Added in our engine implementation (lua_TailDispatch): luaH_get for a number that `LuaArraySlot` doesn't find.
+[[nodiscard]] static inline const TObject* LuaNumberNode(
+  Table* const table,
+  const float number
+) noexcept
+{
+  const Node* node = &table->node[LuaHashModOdd(LuaFloatBitPattern(number + 1.0f), table)];
+  while (!node->KeyIs(LUA_TNUMBER) || node->KeyValue().n != number) {
+    node = node->Next();
+    if (node == nullptr) {
+      return &luaO_nilobject;
+    }
+  }
+  return &node->i_val;
+}
+
 namespace
 {
   inline void RunLuaCallGate(moho::LuaCFunctionPtr function); // below, with luaD_precall
@@ -3063,8 +3079,8 @@ const TObject* luaV_index(
 }
 
 /**
- * Handles indexing a value that is not a table. The per-type `__index` tag method wins if there is one; failing that
- * the value's whole metatable stands in as the handler, so `("x").upper` resolves through the string metatable.
+ * Handles indexing a value that is not a table: userdata by its metatable's `__index`, or in the metatable itself.
+ * Other values always in their type's metatable itself (`("x").upper`), whose own `__index` isn't asked.
  */
 const TObject* luaV_getnotable(
   lua_State* const state,

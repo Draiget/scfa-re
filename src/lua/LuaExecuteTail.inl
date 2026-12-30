@@ -60,6 +60,7 @@ SCFA_LEAN_FUNCTION(NextGetGlobal);
 SCFA_LEAN_FUNCTION(NoteGetGlobal);
 SCFA_LEAN_FUNCTION(ShortGetTable);
 SCFA_LEAN_FUNCTION(NextGetTable);
+SCFA_LEAN_FUNCTION(AbsentGetTable);
 SCFA_LEAN_FUNCTION(ShortSetTable);
 SCFA_LEAN_FUNCTION(ShortSelf);
 SCFA_LEAN_FUNCTION(NextSelf);
@@ -266,15 +267,40 @@ SCFA_LEAN_NEXT_STEP(
 const TObject* const table = SCFA_LEAN_RB();
 const TObject* const key = SCFA_LEAN_RKC();
 if (table->tt != LUA_TTABLE) [[unlikely]] {
-  SCFA_LEAN_SHARED(GetTable);
+  [[clang::musttail]] return LeanTailAbsentGetTable(SCFA_LEAN_ARGS);
 }
 const TObject* const value =
   (key->tt == LUA_TSTRING) ? LeanNextIndex(L, table, key) : LuaArraySlot(static_cast<Table*>(table->value.p), key);
 if (value == nullptr || (value->tt == LUA_TNIL && key->tt != LUA_TSTRING)) {
-  SCFA_LEAN_SHARED(GetTable);
+  [[clang::musttail]] return LeanTailAbsentGetTable(SCFA_LEAN_ARGS);
 }
 *ra = *value;
 SCFA_LEAN_NEXT();
+}
+
+/// A number key that isn't in the array, or any of nil: nil, when nothing behind the table has an `__index`.
+SCFA_LEAN_FUNCTION(
+  AbsentGetTable
+)
+{
+  constexpr int kNoIndexTagMethodFlag = 1 << kTmIndex;
+  const TObject* const table = SCFA_LEAN_RB();
+  const TObject* const key = SCFA_LEAN_RKC();
+  // What nil has by its type stands in for it. As in luaV_getnotable, an `__index` in that itself isn't asked.
+  const TObject* const asked = table->tt == LUA_TNIL ? &L->l_G->_defaultmetatypes[LUA_TNIL] : table;
+  if (asked->tt != LUA_TTABLE || key->tt != LUA_TNUMBER) {
+    SCFA_LEAN_SHARED(GetTable);
+  }
+  auto* const from = static_cast<Table*>(asked->value.p);
+  const TObject* value = LuaArraySlot(from, key);
+  if (value == nullptr) {
+    value = LuaNumberNode(from, key->value.n);
+  }
+  if (value->tt == LUA_TNIL && (from->metatable->flags & kNoIndexTagMethodFlag) == 0) {
+    SCFA_LEAN_SHARED(GetTable);
+  }
+  base[LuaGetArgA(i)] = *value;
+  SCFA_LEAN_NEXT();
 }
 
 SCFA_LEAN_SHORT(
