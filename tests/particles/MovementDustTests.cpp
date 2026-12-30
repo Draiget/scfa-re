@@ -9,6 +9,82 @@ namespace moho::movementdust
 {
   TEST(
     MovementDust,
+    OneSocketPerFoot
+  )
+  {
+    const int parent[] = {-1, 0, 1, 2, 3, 4, 0, 6, 7};
+    int rank[] = {
+      0,
+      ContactRank("leg01_b01"),
+      ContactRank("leg01_b02"),
+      ContactRank("ankle_1"),
+      ContactRank("left_footfall"),
+      ContactRank("left_toe"),
+      ContactRank("leg_2"),
+      ContactRank("leg_2_lower"),
+      ContactRank("right_footfall")
+    };
+    DropUpperLinks(rank, [&](std::size_t i) {
+      return parent[i];
+    });
+    EXPECT_EQ(rank[4], 6);
+    EXPECT_EQ(rank[8], 6);
+    EXPECT_EQ(
+      std::count_if(
+        std::begin(rank),
+        std::end(rank),
+        [](int v) {
+      return v != 0;
+    }
+      ),
+      2
+    );
+    EXPECT_EQ(ContactRank("leg_turret_01"), 0);
+    EXPECT_GT(ContactRank("kickup01"), ContactRank("exhaust"));
+    int plain[] = {0, 3, 3, 4, 4};
+    DropUpperLinks(plain, [&](std::size_t i) {
+      return parent[i];
+    });
+    EXPECT_EQ(plain[4], 4);
+    EXPECT_EQ(plain[1] + plain[2] + plain[3], 0);
+    EXPECT_FALSE(FinishingStep(.001f));
+    EXPECT_TRUE(FinishingStep(.04f));
+  }
+
+  TEST(
+    MovementDust,
+    WalkersHaveSeparateAnimatedAnchors
+  )
+  {
+    for (const auto& layout : kLayouts) {
+      if (!layout.walking)
+        continue;
+      SCOPED_TRACE(layout.mesh);
+      ASSERT_GE(layout.count, 2u);
+      ASSERT_LE(layout.first + layout.count, std::size(kOutlets));
+      for (unsigned i = 0; i < layout.count; ++i) {
+        const std::string_view bone = kOutlets[layout.first + i].bone;
+        EXPECT_FALSE(bone.empty());
+        for (unsigned j = 0; j < i; ++j)
+          EXPECT_NE(bone, kOutlets[layout.first + j].bone);
+      }
+    }
+  }
+
+  TEST(
+    MovementDust,
+    PlantAndSwing
+  )
+  {
+    EXPECT_EQ(StrideTicks(0, 1, true, 0.f), 0);
+    const int hold = StrideTicks(0, 1, true, .01f);
+    EXPECT_GT(StrideTicks(hold, 8, true, 0.f), 0);
+    EXPECT_EQ(StrideTicks(hold, 9, true, 0.f), 0);
+    EXPECT_EQ(StrideTicks(hold, 1, false, .01f), 0);
+  }
+
+  TEST(
+    MovementDust,
     PackedRunKeepsManualParticlesAndOtherSourcesInOrder
   )
   {
