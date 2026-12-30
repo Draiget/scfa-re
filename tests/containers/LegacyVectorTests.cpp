@@ -602,6 +602,54 @@ TEST(
 
 namespace
 {
+  /** As ChainLinked, and an assignment links again at the head, as WeakPtr's does for another owner. It has no move. */
+  struct ChainRelinked : ChainLinked
+  {
+    using ChainLinked::ChainLinked;
+    ChainRelinked(const ChainRelinked&) noexcept = default;
+    ChainRelinked& operator=(
+      const ChainRelinked& other
+    ) noexcept
+    {
+      value = other.value;
+      ChainLinked** cursor = &head;
+      while (*cursor != this) {
+        cursor = &(*cursor)->next;
+      }
+      *cursor = next;
+      Link();
+      return *this;
+    }
+  };
+} // namespace
+
+TEST(
+  FaVector,
+  InsertionWithRoomLinksTheTailFromItsEnd
+)
+{
+  // The tail goes up from its end and the new element comes last, so the chain ends in the elements' order.
+  fa::vector<ChainRelinked> v;
+  v.reserve(8);
+  for (int value = 0; value < 4; ++value) {
+    v.emplace_back(value);
+  }
+  {
+    const ChainRelinked extra(9);
+    v.insert(v.begin() + 1, extra);
+    EXPECT_EQ(ChainLinked::Chain(), (std::vector<int>{9, 1, 2, 3, 9, 0})); // the second 9 is `extra`
+  }
+  EXPECT_EQ(ChainLinked::Chain(), (std::vector<int>{9, 1, 2, 3, 0}));
+  {
+    const ChainRelinked extra(7);
+    v.insert(v.begin() + 4, 2, extra); // longer than the tail
+    EXPECT_EQ(v.size(), 7u);
+  }
+  EXPECT_EQ(ChainLinked::Chain(), (std::vector<int>{7, 7, 3, 9, 1, 2, 0}));
+}
+
+namespace
+{
   /** Counts its copies; a move is free. */
   struct CopyCounted
   {
