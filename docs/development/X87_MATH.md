@@ -208,6 +208,25 @@ A register keeps 24 bits and a 15-bit exponent. A `float` operation keeps the sa
 
 A routine whose check fails runs again on registers.
 
+### Stored products
+
+`fa::MultiplyStored`, `fa::MultiplyAddStored` and `fa::DotStored` ([`X87Float.h`](https://github.com/Draiget/scfa-re/blob/master/src/legacy/math/X87Float.h)) are for a product, a product plus an addend, and a sum of two or three products that is stored as a `float` at once. They compute in `float` arithmetic and apply the rules above to the result: each product is above 2^-126 or has a zero operand, and the stored sum is finite. An inner sum that leaves the `float` range and comes back into it on a register is an infinity or a NaN here, so the check fails for it too. Then the same expression is evaluated on `fa::X87Float`, as it was before. The helpers have no switch, like `fa::AddStored`: there is no input for which they give other bits.
+
+The [geometry queries](https://github.com/Draiget/scfa-re/blob/master/src/moho/math/GeomQueries.cpp) use them for their dot products, scaled vectors and squared distances to a box. Nanoseconds per call, the least of 6 runs and their range, each run over the same 2,048 cases: boxes with centres within 500 of the origin and extents from 0.5 to 5, half of them turned about the vertical axis, points within 8 of the box's centre, spheres of radius 0.5 to 3, segments 1 to 20 long. Both columns end with the same checksum over the results.
+
+| Query | x86-64, Linux, Xeon Gold 6144: before | After | 32-bit Windows program, Xeon E5-2690 v2: before | After |
+|---|---:|---:|---:|---:|
+| Distance from a point to a box | 136 (136-152) | 81 (81-104) | 275 (275-362) | 129 (129-194) |
+| A box against a sphere | 74 (74-84) | 39 (39-53) | 133 (133-198) | 72 (72-132) |
+| A point in a box | 32 (32-37) | 19 (19-22) | 60 (60-83) | 33 (33-48) |
+| Distance from a point to a segment | 58 (58-68) | 40 (40-45) | 139 (139-165) | 61 (61-82) |
+| A segment against a box | 155 (155-204) | 111 (111-139) | 285 (285-447) | 190 (190-203) |
+| A segment against a sphere | 66 (66-81) | 48 (48-59) | 136 (136-192) | 93 (93-110) |
+| A line against a box | 108 (108-128) | 70 (70-89) | 205 (205-304) | 141 (141-177) |
+| Two flat boxes | 93 (93-102) | 46 (46-59) | 172 (172-258) | 82 (82-127) |
+
+The 32-bit program was compiled with the engine's own options for that platform, without a recorded profile and without link-time optimization. A dot product of two vectors was 148 instructions with a conversion to `double`, a multiplication and a rounding by integer operations for each step; it is 80, of which about 40 run when the check holds. Not measured: ARM64, and x86-64 on Windows.
+
 ### Calls that reach the exact routine
 
 Measured on an Apple M4 with the processor's own counters, only on its performance cores.
@@ -451,6 +470,7 @@ Settings that keep the bits, not the speed:
 |---|---|---|
 | `-ffp-contract=off` last, and `#pragma clang fp contract(off)` in each header with arithmetic | No fused multiply-add the kernels did not write. The option also covers every engine file, as `X87MathSoft.h` puts a sum of squares into its callers and the pragma does not stop `-ffp-contract=fast`. The same check refuses every option there that may change a result, such as `-funsafe-math-optimizations` | commands, layers |
 | `fa::AddStored` and `fa::SubtractStored` ([`X87Float.h`](https://github.com/Draiget/scfa-re/blob/master/src/legacy/math/X87Float.h)) for a sum that is stored at once | One float operation gives a finite sum the x87's bits, but ARM64 makes `inf - inf` 0x7FC00000 and the x87 0xFFC00000. A result that is not finite is formed as the register forms it | `X87Fast.StoredSumsKeepTheRegistersBits` |
+| `fa::MultiplyStored`, `fa::MultiplyAddStored` and `fa::DotStored` ([`X87Float.h`](https://github.com/Draiget/scfa-re/blob/master/src/legacy/math/X87Float.h)) for products that are stored at once | `float` arithmetic gives the register's bits while each product is above 2^-126 or has a zero operand and the stored sum is finite. Any other case is evaluated on `fa::X87Float` | `StoredSteps.TheEdgesHaveTheRegistersBits` and `StoredSteps.AreTheRegisters` against `fa::X87Float` on x86-64, 32-bit Windows and ARM64, `X87Rounding.StoredProductsAndSumsRoundEachStepOnce` against exact arithmetic |
 | No fast-math option | The kernels split numbers into exact sums, which such an option cancels | `#error` in `HostFp.h`, commands |
 | No kernel reads the processor's floating-point flags | The compiler may fold the operation that sets a flag: with its body visible, a `VectorLengthZYX` that read the flags gave infinity for {2^65, 0, 0} | layers, `x87_visible`, `x87_thinlto` |
 | A fused multiply-add on every ARM64 build | Without its macro the results stay right and every call takes the exact model | `static_assert` in `HostFp.h`, `X87Fast.UndecidedCallsStayWithinBudget` |
