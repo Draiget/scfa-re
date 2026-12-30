@@ -89,6 +89,26 @@ void luaD_reallocCI(
 }
 
 /**
+ * Added in our engine implementation: lua_rawset(state, -3) for `luaL_setn`, whose table of lengths is there.
+ */
+static void LuaRawSetLength(
+  lua_State* const state
+)
+{
+  Table* const lengths = static_cast<Table*>((state->top - 3)->value.p);
+  const TObject* const key = state->top - 2;
+  {
+    LuaLengthStore store(lengths);
+    TObject* const slot = luaH_set(state, lengths, key);
+    const bool isNew = slot->tt == LUA_TNIL;
+    *slot = *(state->top - 1);
+    store.Done(key, isNew);
+  }
+  LuaGcBarrierTable(state, lengths);
+  state->top -= 2;
+}
+
+/**
  * Records a table's length. A table that already carries an `n` field keeps using it; otherwise the size goes in the
  * weak side table, so the table itself is left unmodified.
  */
@@ -116,7 +136,7 @@ void luaL_setn(
     getsizes(state);
     lua_pushvalue(state, t);
     lua_pushnumber(state, static_cast<lua_Number>(n));
-    lua_rawset(state, -3);
+    LuaRawSetLength(state);
     lua_settop(state, -2);
     return;
   }
@@ -3196,6 +3216,19 @@ extern "C" void LuaTableFirstWrite(
   table->gcFlags |= 1u;
   side_marks::leaf::Clear(table);
   gc_update::NoteWritten(table); // lua_GcUpdate
+}
+
+extern "C++" std::atomic<const Table*> gLuaLengthsFollowed{nullptr};
+
+/// Added in our engine implementation (lua_GcUpdate): LuaRuntimeTypes.h.
+extern "C" void LuaNewLength(
+  Table* const lengths,
+  const TObject* const key
+) noexcept
+{
+  if (!gc_update::NoteNewLength(lengths, *key)) {
+    LuaTableWritten(lengths);
+  }
 }
 
 /// Added in our engine implementation (lua_GcUpdate): LuaRuntimeTypes.h. A call of its own, as most stores are none.

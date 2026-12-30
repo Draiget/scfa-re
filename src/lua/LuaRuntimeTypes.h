@@ -279,6 +279,76 @@ inline void LuaTableWritten(
   }
 }
 
+/// The table in which `luaL_setn` notes how long a table is, while the collector knows its keys (`gc_update::Lengths`),
+/// null else.
+extern std::atomic<const Table*> gLuaLengthsFollowed;
+extern "C" void LuaNewLength(Table* lengths, const LuaPlus::TObject* key) noexcept;
+
+/**
+ * Added in our engine implementation (lua_GcUpdate): `luaL_setn` stored a number at `key`, `isNew` where none was. The
+ * number names nothing and the key is weak, so while the collector follows the table only a new key is news.
+ */
+inline void LuaLengthWritten(
+  Table* const lengths,
+  const LuaPlus::TObject* const key,
+  const bool isNew
+) noexcept
+{
+  if (gLuaLengthsFollowed.load(std::memory_order_relaxed) != lengths) {
+    LuaTableWritten(lengths);
+  } else if (isNew) {
+    LuaNewLength(lengths, key);
+  }
+}
+
+/**
+ * Added in our engine implementation (lua_GcUpdate): `luaL_setn`'s store, through functions that report each of theirs,
+ * as a rehash does. Without memory for that one the table is reported.
+ */
+class LuaLengthStore
+{
+public:
+  explicit LuaLengthStore(
+    Table* const lengths
+  ) noexcept
+    : mLengths(lengths)
+    , mFlags(lengths->gcFlags)
+    , mFollowed(gLuaLengthsFollowed.load(std::memory_order_relaxed) == lengths)
+  {
+    if (mFollowed) {
+      lengths->gcFlags |= 1u; // written: nothing is reported
+    }
+  }
+
+  void Done(
+    const LuaPlus::TObject* const key,
+    const bool isNew
+  ) noexcept
+  {
+    if (mFollowed) {
+      mLengths->gcFlags = mFlags;
+      mFollowed = false;
+      LuaLengthWritten(mLengths, key, isNew);
+    }
+  }
+
+  ~LuaLengthStore()
+  {
+    if (mFollowed) { // thrown
+      mLengths->gcFlags = mFlags;
+      LuaTableWritten(mLengths);
+    }
+  }
+
+  LuaLengthStore(const LuaLengthStore&) = delete;
+  LuaLengthStore& operator=(const LuaLengthStore&) = delete;
+
+private:
+  Table* mLengths;
+  lu_byte mFlags;
+  bool mFollowed;
+};
+
 /// luaH_new: a new table is written and has no list (LuaGcSideMarks.inl).
 inline void LuaTableInitGcList(
   Table* const table

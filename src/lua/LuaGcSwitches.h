@@ -4,6 +4,7 @@
 
 #include <atomic>
 #include <cstddef>
+#include <cstdint>
 
 // Added in our engine implementation: the switches of the shipped collector's mark and sweep.
 namespace moho
@@ -97,6 +98,7 @@ namespace moho
     std::size_t scratch = 0; // bytes that only the size of a collection asks for: vectors, room for freed addresses
     std::size_t room = 0;    // of these, the room: blocks of 2 MB
     long giveBacks = 0;      // times that a large collection's share of them went back
+    std::int64_t byKeys = 0; // collections that looked for the keys they know in the table of array lengths
   };
   [[nodiscard]] SLuaGcUpdateStats LuaGcUpdateGetStats() noexcept;
 

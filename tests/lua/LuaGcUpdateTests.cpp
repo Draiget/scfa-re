@@ -308,7 +308,8 @@ namespace
         now.memory,
         now.scratch,
         now.room,
-        now.giveBacks - mStart.giveBacks
+        now.giveBacks - mStart.giveBacks,
+        now.byKeys - mStart.byKeys
       };
     }
 
@@ -417,6 +418,301 @@ namespace
       0
     ) << first;
     EXPECT_GE(Stats().fullMarks, 3); // the first, and one for each change
+  }
+
+  // A weak table without an entry isn't asked again until something is stored in it, by a script or by the engine.
+  TEST_F(
+    LuaGcUpdate,
+    AnEmptyWeakTableIsClearedAgainOnceItIsWritten
+  )
+  {
+    EXPECT_EQ(
+      Compared([](LuaState& state) {
+      Run(state, R"(
+        weak, held, strong = {}, {}, {}
+        local meta = { __mode = 'v' }
+        for i = 1, 300 do
+          weak[i] = setmetatable({}, meta)
+          if math.mod(i, 2) == 0 then weak[i][1] = { i } weak[i].name = { i } end -- empty after the first clear
+        end
+        for i = 1, 4 do collectgarbage() end
+        function empty(i) assert(next(weak[i]) == nil and rawget(weak[i], 1) == nil, i) end
+        for i = 1, 300 do empty(i) end
+        for i = 1, 100 do
+          held[i] = { i }
+          weak[i][1] = held[i]
+          weak[i].gone = {}
+          rawset(weak[i], held[i], {})
+          table.insert(weak[100 + i], {})
+        end
+        collectgarbage()
+        for i = 1, 100 do
+          assert(weak[i][1] == held[i] and weak[i].gone == nil and weak[i][held[i]] == nil, i)
+          empty(100 + i)
+        end
+        held = {}
+        collectgarbage()
+        for i = 1, 300 do empty(i) end
+      )");
+      {
+        const LuaObject weak = state.GetGlobal("weak");
+        for (int index = 1; index <= 300; ++index) {
+          LuaObject value;
+          value.AssignNewTable(&state, 0, 0);
+          LuaObject(weak[index]).SetObject("byEngine", value);
+        }
+      }
+      Run(state, R"(
+        for i = 1, 300 do assert(weak[i].byEngine) end
+        collectgarbage()
+        for i = 1, 300 do empty(i) end
+        collectgarbage()
+        -- the metatable alone is written: strong from here on
+        for i = 1, 300 do setmetatable(weak[i], i <= 150 and strong or { __mode = 'k' }) end
+        collectgarbage()
+        for i = 1, 300 do weak[i][1] = { i } end
+        collectgarbage() collectgarbage()
+        for i = 1, 300 do assert(weak[i][1][1] == i) end
+        -- some die, and others get their places in the heap
+        for i = 1, 300, 3 do weak[i] = nil end
+        collectgarbage()
+        for i = 1, 300, 3 do weak[i] = { { i } } end
+        collectgarbage() collectgarbage()
+        for i = 1, 300, 3 do assert(weak[i][1][1] == i) end
+      )");
+    }),
+      0
+    ) << first;
+    EXPECT_EQ(Stats().fullMarks, 1);
+  }
+
+  // Only a userdata with a finalizer holds an empty weak table: one that no collection has seen yet, or one that is
+  // known to be empty, loses its mark and gets it back through the userdata. Some finalizers store in it or keep it.
+  TEST_F(
+    LuaGcUpdate,
+    AnEmptyWeakTableThatOnlyAFinalizedUserdataHolds
+  )
+  {
+    std::vector<int> results[2];
+    for (const int update : {0, 1}) {
+      moho::lua_GcUpdate = update != 0;
+      sFinalized.clear();
+      EXPECT_EQ(
+        Compared([&](LuaState& state) {
+        Run(state, R"(
+          meta = { __mode = 'v' }
+          known, kept, count = {}, {}, 0
+          ids = setmetatable({}, { __mode = 'k' }) -- a key stays until its finalizer has run
+          function tableOf(id) for weak, value in ids do if value == id then return weak end end end
+          function finalized(id)
+            local weak = tableOf(id)
+            assert(weak and next(weak) == nil, id)
+            if math.mod(id, 4) >= 2 then weak[1] = { id } weak.name = { id } end
+            if math.mod(id, 8) >= 4 then kept[id] = weak end
+          end
+        )");
+        sOnFinalize = [&](const int id) {
+          Run(state, "finalized(" + std::to_string(id) + ")");
+        };
+        for (int turn = 0; turn < 6; ++turn) {
+          const std::string low = std::to_string(turn * 80 + 1);
+          Run(state, "for id = " + low + ", " + low + " + 79, 2 do known[id] = setmetatable({}, meta) end");
+          Run(state, "for i = 1, 3 do collectgarbage() end");
+          for (int id = turn * 80 + 1; id <= turn * 80 + 80; ++id) {
+            Run(state, "one = known[" + std::to_string(id) + "] or setmetatable({}, meta)");
+            Run(state, "ids[one] = " + std::to_string(id));
+            LuaObject userdata;
+            static_cast<Counted*>(userdata.AssignNewUserData(&state, &CountedType::Instance()).mObj)->id = id;
+            LuaObject metatable;
+            metatable.AssignNewTable(&state, 0, 0);
+            metatable.SetObject("weak", state.GetGlobal("one"));
+            userdata.SetMetaTable(metatable);
+          }
+          Run(state, "one, known = nil, {} collectgarbage()");
+          EXPECT_EQ(sFinalized.size(), static_cast<std::size_t>(turn + 1) * 80u);
+          Run(state, R"(
+            for i = 1, 2 do
+              collectgarbage()
+              for id, weak in kept do assert(next(weak) == nil and rawget(weak, 1) == nil, id) end
+            end
+            count = 0
+            for id, weak in kept do count = count + id weak.held = kept end
+            collectgarbage()
+            for id, weak in kept do assert(weak.held == kept, id) weak.held = nil end
+          )");
+          results[update].push_back(state.GetGlobal("count").GetInteger());
+        }
+        sOnFinalize = nullptr;
+      }),
+        0
+      ) << first;
+      results[update].insert(results[update].end(), sFinalized.begin(), sFinalized.end());
+    }
+    EXPECT_EQ(results[0], results[1]);
+    EXPECT_EQ(Stats().fullMarks, 1);
+  }
+
+  /// The table in which `table.insert` notes how long a table is, and how many entries it has.
+  Table* LengthsOf(
+    LuaState& state
+  )
+  {
+    lua_State* const lua = state.GetCState();
+    lua_rawgeti(lua, LUA_REGISTRYINDEX, 2);
+    auto* const lengths = static_cast<Table*>(static_cast<void*>((lua->top - 1)->value.p));
+    lua_settop(lua, -2);
+    return lengths;
+  }
+
+  int EntriesOf(
+    const Table* const table
+  )
+  {
+    int entries = 0;
+    for (int index = 0; index < 1 << table->lsizenode; ++index) {
+      entries += table->node[index].i_val.tt != LUA_TNIL ? 1 : 0;
+    }
+    return entries;
+  }
+
+  // Of the lengths of 20,000 tables a collection looks only for those of new tables and of those that may have died.
+  TEST_F(
+    LuaGcUpdate,
+    TheLengthsOfDeadTablesGo
+  )
+  {
+    EXPECT_EQ(
+      Compared([this](LuaState& state) {
+      Run(state, R"(
+        all, moved = {}, {}
+        function make(i) local t = {} table.insert(t, i) table.insert(t, i) return t end
+        for i = 1, 20000 do all[i] = make(i) end
+        collectgarbage() collectgarbage()
+      )");
+      Table* const lengths = LengthsOf(state);
+      EXPECT_EQ(gLuaLengthsFollowed.load(), lengths);
+      const auto expectAll = [&](const int turn) {
+        SCOPED_TRACE(turn);
+        Run(state, R"(
+          alive = 0
+          for i = 1, 20000 do
+            local t = all[i] or moved[i]
+            if t then alive = alive + 1 assert(table.getn(t) == (t.n2 or 2) and t[1] == i) end
+          end
+        )");
+        // One more is the table's own `__mode`.
+        EXPECT_EQ(EntriesOf(lengths), static_cast<int>(state.GetGlobal("alive").GetNumber()) + 1);
+      };
+      expectAll(0);
+      for (int turn = 1; turn <= 12; ++turn) {
+        const std::int64_t byKeys = Stats().byKeys;
+        state.GetGlobals().SetNumber("turn", static_cast<float>(turn));
+        Run(state, R"(
+          for i = turn, 20000, 29 do all[i] = nil moved[i] = nil end             -- die
+          for i = turn, 20000, 31 do all[i], moved[i] = moved[i], all[i] end     -- lose their mark and get it back
+          for i = turn, 20000, 37 do all[i] = make(i) moved[i] = nil end         -- new ones, some in place of others
+          for i = 1, 3000 do make(i) end                                         -- made and dead at once
+          for i = turn, 20000, 41 do                                             -- known ones that grow
+            local t = all[i]
+            if t and not t.n2 then table.insert(t, i) t.n2 = 3 end
+          end
+          collectgarbage()
+        )");
+        EXPECT_GT(Stats().byKeys, byKeys) << turn; // also after the table grew
+        if (turn == 6) { // somebody else stores in it: that collection reads it whole, and it is followed again
+          lua_State* const lua = state.GetCState();
+          Run(state, "all[1] = make(1)");
+          lua_rawgeti(lua, LUA_REGISTRYINDEX, 2);
+          const LuaObject one = state.GetGlobal("all")[1];
+          one.PushStack(&state);
+          lua_pushnumber(lua, 2.0f);
+          lua_rawset(lua, -3);
+          lua_settop(lua, -2);
+          Run(state, "collectgarbage()");
+        }
+        EXPECT_EQ(gLuaLengthsFollowed.load(), lengths);
+        expectAll(turn);
+      }
+      // A value that isn't a number keeps what it names: such a table is read whole from then on.
+      lua_State* const lua = state.GetCState();
+      lua_rawgeti(lua, LUA_REGISTRYINDEX, 2);
+      lua_pushstring(lua, "other");
+      lua_newtable(lua);
+      lua_rawset(lua, -3);
+      lua_settop(lua, -2);
+      Run(state, "collectgarbage()");
+      EXPECT_EQ(gLuaLengthsFollowed.load(), nullptr);
+      Run(state, "for i = 1, 20000, 3 do all[i] = nil moved[i] = nil end collectgarbage() alive = 0");
+      Run(state, "for i = 1, 20000 do if all[i] or moved[i] then alive = alive + 1 end end");
+      EXPECT_EQ(EntriesOf(lengths), static_cast<int>(state.GetGlobal("alive").GetNumber()) + 2);
+    }),
+      0
+    ) << first;
+    EXPECT_EQ(Stats().fullMarks, 1);
+    EXPECT_EQ(gLuaLengthsFollowed.load(), nullptr) << "the state is closed";
+  }
+
+  // While the sim's table of lengths is followed, that of a state on another thread is reported as any other table, and
+  // its keys never get into the sim's list.
+  TEST_F(
+    LuaGcUpdate,
+    TheLengthsOfAnotherStateAreItsOwn
+  )
+  {
+    constexpr const char* kInsert = R"(
+      kept = kept or {}
+      for i = 1, 4000 do local t = {} table.insert(t, i) if math.mod(i, 4) == 0 then kept[i] = t end end
+      for i = 4, 4000, 4 do table.insert(kept[i], i) assert(table.getn(kept[i]) == 2) end
+    )";
+    EXPECT_EQ(
+      Compared([this](LuaState& state) {
+      Run(state, "all = {} for i = 1, 20000 do all[i] = {} table.insert(all[i], i) end");
+      Run(state, "collectgarbage() collectgarbage()");
+      Table* const lengths = LengthsOf(state);
+      ASSERT_EQ(gLuaLengthsFollowed.load(), lengths);
+
+      std::atomic<bool> ready{false};
+      std::atomic<bool> end{false};
+      std::thread ui([&] {
+        LuaState other(LuaState::LIB_BASE);
+        Run(other, kInsert);
+        Table* const others = LengthsOf(other);
+        EXPECT_NE(others, lengths);
+        for (const char* const store : {"table.insert(kept[4], 1)", "kept.new = {} table.insert(kept.new, 1)"}) {
+          others->gcFlags &= static_cast<lu_byte>(~1u);
+          Run(other, store);
+          EXPECT_EQ(others->gcFlags & 1u, 1u) << store;
+        }
+        ready = true;
+        do {
+          Run(other, kInsert);
+          Run(other, "collectgarbage()");
+          EXPECT_EQ(EntriesOf(others), 1000 + 1 + 1); // `kept.new` and the table's own `__mode`
+        } while (!end);
+      });
+      while (!ready) {
+        std::this_thread::yield();
+      }
+      for (int turn = 1; turn <= 30; ++turn) {
+        const std::int64_t byKeys = Stats().byKeys;
+        Run(state, "for i = 1, 20000, 23 do all[i] = {} table.insert(all[i], i) end");
+        EXPECT_EQ(lengths->gcFlags & 1u, 0u) << "nothing to report";
+        Run(state, "collectgarbage()");
+        EXPECT_GT(Stats().byKeys, byKeys);
+        EXPECT_EQ(EntriesOf(lengths), 20000 + 1);
+      }
+      moho::lua_GcUpdate = false;
+      Run(state, "collectgarbage()");
+      EXPECT_EQ(gLuaLengthsFollowed.load(), nullptr) << "its keys are nobody's to follow";
+      moho::lua_GcUpdate = true;
+      Run(state, "for i = 1, 4 do collectgarbage() end"); // its tables are made again first
+      end = true;
+      ui.join();
+      EXPECT_EQ(gLuaLengthsFollowed.load(), lengths) << "the other state is closed";
+    }),
+      0
+    ) << first;
+    EXPECT_EQ(Stats().fullMarks, 2); // the first, and the one after the switch
   }
 
   // Two objects that name each other lose the container they were found through; another one names the second. Were

@@ -256,6 +256,7 @@ namespace gc_update
     Vector<WeakTable> weakKept;  // marked, for the next one
     Vector<WeakTable> weakKeys;  // marked, their keys to be cleared
     Vector<WeakTable> weakLater; // not marked before the userdata set aside
+    Vector<Bits> weakEmpty;      // of those kept, weak-value tables that hold nothing
     Vector<WeakTable> modes;     // metatables with a `__mode`, first seen
     Vector<RemovedKey> removed;
     Vector<RemovedKey> removedKept;
@@ -350,7 +351,8 @@ namespace gc_update
   [[clang::no_destroy]] Vector<Bits> sAside; // the userdata this collection finalizes, in order; for AskAhead only
   bool sSetsAside = false;                   // all of `sAside` are sets of unit types, not finalized yet
   [[clang::no_destroy]] Vector<Bits> sHeld;
-  [[clang::no_destroy]] Vector<WeakTable> sWeak;
+  [[clang::no_destroy]] Vector<WeakTable> sWeak; // marked weak tables, but for:
+  [[clang::no_destroy]] Vector<Bits> sWeakEmpty; // weak-value tables without an entry, nothing to clear until written
   [[clang::no_destroy]] Vector<WeakTable> sModes;
   [[clang::no_destroy]] Vector<RemovedKey> sRemoved;
   Bits sMainBits = 0;                                // the main thread
@@ -366,6 +368,7 @@ namespace gc_update
   std::atomic<long> sFailures{0};
   std::atomic<long> sSpreads{0};
   std::atomic<long> sRereads{0};
+  std::atomic<std::int64_t> sByKeys{0};
   std::atomic<long> sChecked{0};
   std::atomic<long> sUnchecked{0};
   std::atomic<std::size_t> sMemory{0};    // of the tables and lists, but for `sMarks`, which stay
@@ -582,11 +585,57 @@ namespace gc_update
   ) noexcept
   {
     if (sHeap.load(std::memory_order_relaxed) == g) {
-      Invalidate(); // only that: the thread between two collections may be in the side data
+      Invalidate(); // no more: the thread between two collections may be in the side data
+      gLuaLengthsFollowed.store(nullptr, std::memory_order_relaxed);
     }
     if (sStepped.load(std::memory_order_relaxed) == g) {
       sStepped.store(nullptr, std::memory_order_relaxed); // it may be closing, and the next one get its address
     }
+  }
+
+  /**
+   * The table in which `luaL_setn` notes the length of every table that `table.insert` or `table.setn` had: the tables
+   * are weak keys, the lengths numbers. With a navigation mesh it has 300,000 keys and more, and reading it whole for
+   * each clear costs more than all other weak tables. So its keys are followed: after a clear all of them have a mark,
+   * and the next one can lose only those noted since and those that lost their mark. A write that is not `luaL_setn`'s
+   * is reported as any table's, and that clear reads it whole.
+   */
+  struct Lengths
+  {
+    std::mutex lock;
+    Vector<Bits> added; // new keys since the last clear
+    int searches = 0;   // of the whole table in this heap, for what else it may hold
+
+    /// Any thread: the next clear reads it whole.
+    void Drop() noexcept
+    {
+      gLuaLengthsFollowed.store(nullptr, std::memory_order_relaxed);
+      const std::lock_guard guard(lock);
+      added.clear();
+    }
+  };
+  [[clang::no_destroy]] Lengths sLengths;
+
+  /// `luaL_setn` stored a length for a table that had none. False: it isn't followed any more.
+  [[nodiscard]] bool NoteNewLength(
+    const Table* const lengths,
+    const TObject& key
+  ) noexcept
+  {
+    constexpr std::size_t kMost = std::size_t{1} << 20;
+    const std::lock_guard guard(sLengths.lock);
+    if (gLuaLengthsFollowed.load(std::memory_order_relaxed) != lengths) { // another heap has taken over
+      return false;
+    }
+    try {
+      if (key.tt == LUA_TTABLE && sLengths.added.size() < kMost) {
+        sLengths.added.push_back(lua::PointerBits(key.value.p));
+        return true;
+      }
+    } catch (const std::bad_alloc&) {}
+    gLuaLengthsFollowed.store(nullptr, std::memory_order_relaxed);
+    sLengths.added.clear();
+    return false;
   }
 
   // ---- edge lists
@@ -2913,6 +2962,7 @@ namespace gc_update
       DropLog();
     }
     if (sHeap.load(std::memory_order_relaxed) == g) {
+      sLengths.Drop();
       sBackground.Release(g);
     }
   }
@@ -3025,7 +3075,7 @@ namespace gc_update
     const auto participant = [&](Participant& p) {
       each(p.gray, p.lost, p.undecided, p.named, p.rescued, p.unknown, p.recent, p.twice, p.staticChildren);
       each(p.held, p.functions, p.weakWritten, p.shrink, p.strings, p.byHeader, p.weak, p.weakKept, p.weakKeys);
-      each(p.weakLater, p.modes, p.removed, p.removedKept, p.dying, p.leaving, p.added, p.before, p.after);
+      each(p.weakLater, p.weakEmpty, p.modes, p.removed, p.removedKept, p.dying, p.leaving, p.added, p.before, p.after);
       for (Vector<Bits>& suspects : p.suspects) {
         visit(suspects);
       }
@@ -3048,7 +3098,7 @@ namespace gc_update
     }
     // Not `sAside` and `sGone`: the sim's thread uses them while this one gives the others back.
     each(sUndecided, sUnknown, sRecent, sFunctions, sStaticChildren, sKeptOfDropped, sHeld);
-    each(sWeak, sModes, sRemoved, sStringsByHeader, sStringSuspects, sPool);
+    each(sWeak, sWeakEmpty, sModes, sRemoved, sStringsByHeader, sStringSuspects, sPool);
   }
 
   [[nodiscard]] bool GiveBackVectors(
@@ -3072,6 +3122,16 @@ namespace gc_update
         sGathered = Vector<lua::ArenaFreeList>();
       }
       return true;
+    }
+    {
+      const std::lock_guard guard(sLengths.lock); // the sim's thread adds to them
+      if (
+        Vector<Bits>& added = sLengths.added;
+        at == 0u && added.capacity() > kSmall && added.size() * 4u < added.capacity()
+      ) {
+        given = added.capacity() * sizeof(Bits);
+        added.shrink_to_fit();
+      }
     }
     std::size_t index = 0;
     EachScratch([&](auto& vector) {
@@ -3130,8 +3190,14 @@ namespace gc_update
       ((kept = std::remove_reference_t<decltype(kept)>()), ...); // `= {}` would keep a vector's memory
     };
     empty(sFreeSegments, sParticipants, sTidier, sKept, sStringsByHeader, sStringSuspects, sSuspects, sUndecided);
-    empty(sUnknown, sRecent, sFunctions, sGone, sTwice, sStaticChildren, sAside, sHeld, sWeak, sModes, sRemoved);
+    empty(
+      sUnknown, sRecent, sFunctions, sGone, sTwice, sStaticChildren, sAside, sHeld, sWeak, sWeakEmpty, sModes, sRemoved
+    );
     empty(sPool, sRootWalk, sSweepParts, sGathered, sGatherMore);
+    {
+      const std::lock_guard guard(sLengths.lock);
+      empty(sLengths.added);
+    }
     for (ListView& view : sViews) {
       empty(view.fresh);
     }
@@ -3204,6 +3270,9 @@ namespace gc_update
     sStaticChildren.clear();
     sHeld.clear();
     sWeak.clear();
+    sWeakEmpty.clear();
+    sLengths.Drop();
+    sLengths.searches = 0;
     sModes.clear();
     sRemoved.clear();
     sStringsByHeader.clear();
@@ -4032,13 +4101,12 @@ namespace gc_update
   )
   {
     Table* const h = &ObjectOf(job.table)->h;
-    bool cleared = false;
+    bool lost = false; // an edge of its strong side
     if ((job.clear & kClearValues) != 0u) {
       for (int index = job.begin; index < std::min(job.end, h->sizearray); ++index) {
         TObject& slot = h->array[index];
         if (const Bits edge = EdgeOf(slot); edge != 0u && !KeptInWeak(p, edge)) {
           slot.tt = LUA_TNIL;
-          cleared = true;
         }
       }
     }
@@ -4046,9 +4114,9 @@ namespace gc_update
       Node& node = h->node[index];
       if ((job.clear & kClearKeys) != 0u) {
         if (const Bits edge = EdgeOf(node.Key()); edge != 0u && !KeptInWeak(p, edge)) {
+          lost = lost || EdgeOf(node.i_val) != 0u;
           node.i_val.tt = LUA_TNIL;
           node.SetKeyTag(LUA_TNONE);
-          cleared = true;
         }
       }
       if ((job.clear & kClearValues) != 0u) {
@@ -4057,14 +4125,48 @@ namespace gc_update
           node.i_val.tt = LUA_TNIL;
           if (objectKey) {
             node.SetKeyTag(LUA_TNONE);
+            lost = true;
           }
-          cleared = true;
         }
       }
     }
-    if (cleared && job.mode != (kWeakKey | kWeakValue)) {
-      p.weakWritten.push_back(job.table); // its strong side lost an edge
+    if (lost && job.mode != (kWeakKey | kWeakValue)) {
+      p.weakWritten.push_back(job.table);
     }
+  }
+
+  /// `ClearRange` for a whole small table whose references are all weak. False: it holds nothing any more.
+  [[nodiscard]] bool ClearValues(
+    Participant& p,
+    const Bits table
+  )
+  {
+    Table* const h = &ObjectOf(table)->h;
+    bool lost = false; // an edge of its strong side
+    bool holds = false;
+    for (int index = 0; index < h->sizearray; ++index) {
+      TObject& slot = h->array[index];
+      if (const Bits edge = EdgeOf(slot); edge != 0u && !KeptInWeak(p, edge)) {
+        slot.tt = LUA_TNIL;
+      }
+      holds = holds || slot.tt != LUA_TNIL;
+    }
+    for (int index = 0; index < 1 << h->lsizenode; ++index) {
+      Node& node = h->node[index];
+      if (const Bits edge = EdgeOf(node.i_val); edge != 0u && !KeptInWeak(p, edge)) {
+        const bool objectKey = node.KeyTag() >= LUA_TSTRING;
+        node.i_val.tt = LUA_TNIL;
+        if (objectKey) {
+          node.SetKeyTag(LUA_TNONE);
+          lost = true;
+        }
+      }
+      holds = holds || node.i_val.tt != LUA_TNIL;
+    }
+    if (lost) {
+      p.weakWritten.push_back(table);
+    }
+    return holds;
   }
 
   /// Tables of many slots to clear, in ranges for whoever has time.
@@ -4112,6 +4214,53 @@ namespace gc_update
     Vector<ClearJob> mRanges;
   };
 
+  /// Clears the values of a marked table with weak values only, and keeps it for the next collection. One without an
+  /// entry has nothing to clear until a store reports it: its removed keys are in `sRemoved`.
+  void ClearAndKeep(
+    Participant& p,
+    WeakRanges& ranges,
+    const WeakTable& weak
+  )
+  {
+    if (SlotCount(&ObjectOf(weak.table)->h) > kSlotsPerRange) {
+      ranges.Clear(p, weak, kClearValues);
+    } else if (!ClearValues(p, weak.table)) {
+      p.weakEmpty.push_back(weak.table);
+      return;
+    }
+    p.weakKept.push_back(weak);
+  }
+
+  /// lua_GcCheck: asks the tables of `sWeakEmpty` as if they weren't known to be empty.
+  void CheckWeakEmpty(
+    const global_State* const g
+  )
+  {
+    std::vector<Bits> listed(sWeakEmpty.begin(), sWeakEmpty.end());
+    fa::sort(listed.data(), listed.data() + listed.size(), std::less<>());
+    std::size_t wrong = listed.size() - static_cast<std::size_t>(std::ranges::unique(listed).begin() - listed.begin());
+    for (const Bits bits : sWeakEmpty) {
+      if (!Marked(bits)) {
+        ++wrong;
+        continue;
+      }
+      const Table* const h = &ObjectOf(bits)->h;
+      bool holds = false;
+      for (int index = 0; index < h->sizearray; ++index) {
+        holds = holds || h->array[index].tt != LUA_TNIL;
+      }
+      for (int index = 0; index < 1 << h->lsizenode; ++index) {
+        holds = holds || h->node[index].i_val.tt != LUA_TNIL;
+      }
+      wrong += holds || ModeOf(g, h->metatable) != kWeakValue ? 1u : 0u;
+    }
+    if (wrong != 0u) {
+      scfa::Warnf(
+        "[GCCHECK] lua_GcUpdate: %zu of %zu weak tables said to be empty are wrong there", wrong, sWeakEmpty.size()
+      );
+    }
+  }
+
   /// The first weak clear (the values of weak-value tables marked so far); what lost its mark and hasn't got it back is
   /// sorted by the list it is on in the same round.
   void ClearWeakValues(
@@ -4135,6 +4284,10 @@ namespace gc_update
         const WeakTable& weak = tables[index];
         if (!Marked(weak.table)) {
           p.weakLater.push_back(weak);
+          return;
+        }
+        if (weak.mode == kWeakValue) {
+          ClearAndKeep(p, ranges, weak);
           return;
         }
         p.weakKept.push_back(weak);
@@ -4186,7 +4339,94 @@ namespace gc_update
     }
   }
 
-  /// The second one: the keys of weak-key tables, and all of what was marked through the userdata set aside.
+  /// Clears the entries of `lengths` whose keys, of `keys` [begin, end), have no mark. Several threads may: which of
+  /// two that find the same entry clears it, its tag says.
+  void ClearLengths(
+    Table* const lengths,
+    const Bits* const begin,
+    const Bits* const end
+  )
+  {
+    constexpr std::size_t kAtOnce = 16u;
+    std::array<Node*, kAtOnce> places{};
+    std::array<const void*, kAtOnce> dead{};
+    for (const Bits* next = begin; next < end;) {
+      std::size_t count = 0;
+      for (; next < end && count < kAtOnce; ++next) {
+        if (*next != 0u && !Marked(*next)) {
+          TObject key;
+          key.tt = LUA_TTABLE;
+          key.value.p = ObjectOf(*next);
+          places[count] = luaH_mainposition(lengths, &key);
+          dead[count] = ObjectOf(*next);
+          __builtin_prefetch(places[count], 1);
+          ++count;
+        }
+      }
+      for (std::size_t at = 0; at < count; ++at) {
+        for (Node* node = places[at]; node != nullptr;) {
+          std::atomic_ref<std::uint32_t> tag(node->keyTagAndLink);
+          const std::uint32_t word = tag.load(std::memory_order_relaxed);
+          if (node->KeyValue().p == dead[at] && (word & Node::kKeyTagMask) == LUA_TTABLE) {
+            if ((tag.fetch_or(Node::kDeadKeyTag, std::memory_order_relaxed) & Node::kKeyTagMask) != Node::kDeadKeyTag) {
+              node->i_val.tt = LUA_TNIL;
+            }
+            break;
+          }
+          const std::int32_t distance = static_cast<std::int32_t>(word) >> Node::kLinkShift;
+          node = distance != 0 ? node + distance : nullptr;
+        }
+      }
+    }
+  }
+
+  /// After a clear that read the table of lengths whole: follows it from here on, if it holds nothing but lengths of
+  /// tables and its own `__mode`. A script that got hold of it could store anything.
+  void FollowLengths(
+    const global_State* const g
+  )
+  {
+    constexpr int kMostSearches = 8;
+    const TObject* const registered = luaH_getnum(static_cast<Table*>(g->_registry.value.p), 2);
+    if (registered->tt != LUA_TTABLE || sLengths.searches == kMostSearches) {
+      return;
+    }
+    ++sLengths.searches;
+    Table* const lengths = static_cast<Table*>(registered->value.p);
+    const TString* const modeName = g->tmname[parallel_mark::kLuaTagMethodMode];
+    bool known = Marked(lua::PointerBits(lengths)) && ModeOf(g, lengths->metatable) == kWeakKey;
+    for (int index = 0; index < lengths->sizearray; ++index) {
+      known = known && lengths->array[index].tt == LUA_TNIL;
+    }
+    for (int index = 0; known && index < 1 << lengths->lsizenode; ++index) {
+      const Node& node = lengths->node[index];
+      known = node.i_val.tt == LUA_TNIL ? node.KeyTag() < LUA_TSTRING
+        : node.KeyTag() == LUA_TTABLE   ? node.i_val.tt == LUA_TNUMBER
+                                        : node.KeyTag() == LUA_TSTRING && node.KeyValue().p == modeName;
+    }
+    if (known) {
+      gLuaLengthsFollowed.store(lengths, std::memory_order_relaxed);
+    }
+  }
+
+  /// lua_GcCheck: a key of the table of lengths without a mark, which reading it whole would have cleared.
+  void CheckLengths(
+    const Table* const lengths
+  )
+  {
+    std::size_t wrong = 0;
+    for (int index = 0; index < 1 << lengths->lsizenode; ++index) {
+      const Node& node = lengths->node[index];
+      wrong += node.KeyTag() == LUA_TTABLE && !Marked(EdgeOf(node.Key())) ? 1u : 0u;
+      wrong += node.i_val.tt != LUA_TNIL && node.KeyTag() == LUA_TNONE ? 1u : 0u;
+    }
+    if (wrong != 0u) {
+      scfa::Warnf("[GCCHECK] lua_GcUpdate: %zu lengths of dead tables stay", wrong);
+    }
+  }
+
+  /// The second one: the keys of weak-key tables, and all of what was marked through the userdata set aside. What was
+  /// written of the empty tables was read again, and is kept with those.
   void ClearWeakRest(
     Collection& now
   )
@@ -4196,10 +4436,38 @@ namespace gc_update
     Vector<WeakTable> later;
     Gather(later, &Participant::weakLater);
     Gather(later, &Participant::weak);
+    // The table of lengths by the keys it may lose, unless reading it whole is less work.
+    Table* lengths = const_cast<Table*>(gLuaLengthsFollowed.load(std::memory_order_relaxed));
+    const Vector<Bits>& added = sLengths.added;
+    const Vector<Bits>& suspects = sSuspects[sweep_boundaries::kListObjects];
+    const std::size_t known = keys.size();
+    if (lengths != nullptr) {
+      const Bits bits = lua::PointerBits(lengths);
+      const auto read = [bits](const WeakTable& weak) {
+        return weak.table == bits;
+      };
+      if (WasWritten(bits) || !std::ranges::any_of(keys, read)) {
+        sLengths.Drop();
+        lengths = nullptr;
+      } else if ((added.size() + suspects.size()) * 2u < static_cast<std::size_t>(SlotCount(lengths))) {
+        std::erase_if(keys, read);
+      }
+    }
+    const bool byKeys = keys.size() != known;
+    if (byKeys) { // its `__mode`, see `KeptInWeak`
+      ++sByKeys;
+      const TString* const modeName = now.g->tmname[parallel_mark::kLuaTagMethodMode];
+      (void)KeptInWeak(sParticipants[0], lua::PointerBits(modeName) | kEdgeString);
+    }
+    Counter addedNext{byKeys ? added.size() : 0u, 256u, {}};
+    Counter suspectNext{byKeys ? suspects.size() : 0u, 256u, {}};
     WeakRanges ranges;
     Counter keyNext{keys.size(), 64u, {}};
     Counter laterNext{later.size(), 64u, {}};
-    std::size_t work = (keys.size() + later.size()) * 4u;
+    Counter emptyNext{sWeakEmpty.size(), 1024u, {}};
+    std::atomic<bool> gone{false};
+    std::size_t work = (keys.size() + later.size()) * 4u + sWeakEmpty.size() / 16u;
+    work += byKeys ? (added.size() + suspects.size()) / 4u : 0u;
     for (std::size_t index = 0; index < keys.size() && work < kSmallWork; ++index) {
       work += static_cast<std::size_t>(SlotCount(&ObjectOf(keys[index].table)->h)); // few tables, but perhaps big ones
     }
@@ -4212,6 +4480,10 @@ namespace gc_update
       });
       laterNext.Run([&](const std::size_t index) {
         if (const WeakTable& weak = later[index]; Marked(weak.table)) {
+          if (weak.mode == kWeakValue) {
+            ClearAndKeep(p, ranges, weak);
+            return;
+          }
           p.weakKept.push_back(weak);
           ranges.Clear(
             p,
@@ -4220,8 +4492,37 @@ namespace gc_update
           );
         }
       });
+      emptyNext.Run([&](const std::size_t index) {
+        if (Bits& bits = sWeakEmpty[index]; WasWritten(bits) || !Marked(bits)) {
+          bits = 0u;
+          gone.store(true, std::memory_order_relaxed);
+        }
+      });
+      std::size_t begin = 0;
+      std::size_t end = 0;
+      while (addedNext.Take(begin, end)) {
+        ClearLengths(lengths, added.data() + begin, added.data() + end);
+      }
+      while (suspectNext.Take(begin, end)) {
+        ClearLengths(lengths, suspects.data() + begin, suspects.data() + end);
+      }
       ranges.Drain(p);
     });
+    if (lengths == nullptr) {
+      FollowLengths(now.g);
+    } else {
+      sLengths.added.clear();
+      if (moho::lua_GcCheck) {
+        CheckLengths(lengths);
+      }
+    }
+    if (gone.load(std::memory_order_relaxed)) {
+      std::erase(sWeakEmpty, 0u);
+    }
+    if (moho::lua_GcCheck) {
+      CheckWeakEmpty(now.g);
+    }
+    Gather(sWeakEmpty, &Participant::weakEmpty);
     Gather(sWeak, &Participant::weakKept);
   }
 
@@ -4936,7 +5237,7 @@ namespace gc_update
       sUnknown.size(),
       now.walked,
       sFunctions.size(),
-      sWeak.size(),
+      sWeak.size() + sWeakEmpty.size(),
       sRemoved.size(),
       sSegmentCount,
       sFreeSegments.size(),
@@ -5524,6 +5825,13 @@ namespace gc_update
     const LuaObject&
   ) noexcept
   {}
+  [[nodiscard]] inline bool NoteNewLength(
+    const Table*,
+    const TObject&
+  ) noexcept
+  {
+    return false;
+  }
   inline void Invalidate() noexcept {}
   inline void ObjectsGoUnseen(
     const global_State*
@@ -5627,7 +5935,8 @@ moho::SLuaGcUpdateStats moho::LuaGcUpdateGetStats() noexcept
     gc_update::sMemory.load(),
     gc_update::ScratchBytes(),
     gc_update::sGatherReady.load() * gc_update::kGatherBlock,
-    static_cast<long>(gc_update::sGiveBacks.load())
+    static_cast<long>(gc_update::sGiveBacks.load()),
+    gc_update::sByKeys.load()
   };
 #else
   return {};

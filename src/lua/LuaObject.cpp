@@ -36,6 +36,7 @@
 #include <string>
 #include <stdexcept>
 
+#include "legacy/algorithms/Sort.h"
 #include "LuaAssertion.h"
 #include "LuaCallGate.h"
 #include "LuaCrashDump.h"
@@ -406,6 +407,7 @@ TString* luaS_newlstr(lua_State* L, const char* str, size_t len);
 extern const TObject luaO_nilobject{};
 int luaO_rawequalObj(const TObject* t1, const TObject* t2);
 Node* luaH_mainposition(const Table* t, const TObject* key);
+static void LuaRawSetLength(lua_State* state); // LuaObjectVm.inl
 const TObject* luaH_getany(const TObject* key, Table* t);
 const TObject* luaH_get(Table* t, const TObject* key);
 const TObject* luaH_getstr(Table* t, TString* key);
