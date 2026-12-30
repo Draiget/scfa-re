@@ -94,6 +94,7 @@ endfunction()
 # ---- Programs ----
 
 set(SCFA_PROGRAM_python3 python) # python.org calls it so
+set(SCFA_PROGRAM_npm npm.cmd) # a script: Windows starts only an .exe by its bare name
 
 # Finds the programs before a command runs; `help` does without it. A dry run for this system on another one keeps the
 # names. A macro: what it sets is for the whole script.
@@ -140,6 +141,7 @@ function(scfa_install_command program out)
   set(id_ninja Ninja-build.Ninja)
   set(id_ccache Ccache.Ccache)
   set(id_node OpenJS.NodeJS.LTS)
+  set(id_npm OpenJS.NodeJS.LTS)
   set(id_lldb LLVM.LLVM)
   scfa_tool_of(python ALL python RELEASE)
   string(REGEX MATCH "^[0-9]+[.][0-9]+" python "${python}") # winget has a program for each
