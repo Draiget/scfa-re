@@ -51,6 +51,7 @@
 #include "moho/misc/FileWaitHandleSet.h"
 #include "moho/misc/LaunchInfoBase.h"
 #include "moho/misc/SessionStartup.h"
+#include "moho/misc/StartupHelpers.h"
 #include "scfa/core/streams/MemBufferStream.h"
 #include "moho/render/CDecalTypes.h"
 #include "moho/render/camera/CameraImpl.h"
@@ -103,6 +104,7 @@
 #include "headless/ReplayViewFrameStats.h"
 #include "headless/ReplayViewPacketCheck.h"
 #include "headless/ReplayWireStats.h"
+#include "platform/OpenFile.h"
 #include "remote/ContentTables.h"
 #endif
 
@@ -560,8 +562,8 @@ namespace scfa::headless
         return result;
       }
     } else if (!options.resumeFrom.empty()) {
-      std::FILE* rawFile = nullptr;
-      if (fopen_s(&rawFile, options.resumeFrom.c_str(), "rb") != 0 || rawFile == nullptr) {
+      std::FILE* const rawFile = platform::OpenFile(moho::DISK_PathFromText(options.resumeFrom.c_str()), "rb");
+      if (rawFile == nullptr) {
         result.error = "unreadable: " + options.resumeFrom;
         return result;
       }
@@ -1383,7 +1385,7 @@ namespace scfa::headless
     std::unique_ptr<CReplayMoments> moments;
     if (keyframes && options.keyframePrepare) {
       moments = std::make_unique<CReplayMoments>();
-      if (!moments->Open(options.keyframeDir + "/moments.txt")) {
+      if (!moments->Open(moho::DISK_PathFromText(options.keyframeDir.c_str()) / "moments.txt")) {
         std::println("[{}] moments: cannot write {}/moments.txt", label, options.keyframeDir);
         moments.reset();
       }

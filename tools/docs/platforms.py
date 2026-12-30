@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """The list of what differs between systems, processors, compilers and libraries, made from the marks in the code.
 
-    platforms.py render [--check]    the tables and the map in docs/platforms/, and the count of unmarked branches
-    platforms.py check               that, and whether each mark is whole and each new branch has one
+    platforms.py render [--check]    the tables and the map in docs/platforms/, and the count of what has no mark
+    platforms.py check               that, and whether each mark is whole and each new branch or raw form has one
 
 A mark is a comment at the one owner of a difference:
 
@@ -16,6 +16,13 @@ A mark is a comment at the one owner of a difference:
     GUARDED(sim-parity): <address of the owner's section>          it takes part in that difference
     GUARDED(sim-parity): equal results, shown by <Suite.Name>      a faster path
 
+Behind an `#if` the first of them can be only `// <layer>/<class>#<key>`. A file that exists for one difference has
+`GUARDED(sim-parity): all of this file: <address of the owner's section>` once.
+
+No mark is needed where a branch only includes, sets warnings or checks a size, nor at a faster path of some processors
+that names its switch, a console variable, at its start: `#if SCFA_ARCH_64BIT // sim_TaskSleep`.
+docs/platforms/faster-paths.md lists those by switch.
+
 The upper part of each page of docs/platforms/ is written by hand: the standard of its class. How and why:
 docs/rules/every-platform-difference-has-one-owner-and-a-mark.md.
 """
@@ -23,6 +30,7 @@ docs/rules/every-platform-difference-has-one-owner-and-a-mark.md.
 from __future__ import annotations
 
 import argparse
+import fnmatch
 import functools
 import json
 import os
@@ -33,6 +41,7 @@ import sys
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 FOLDER = "docs/platforms/"
 MAP = FOLDER + "README.md"
+FASTER = FOLDER + "faster-paths.md"
 COUNTS = FOLDER + "branches.json"
 BASE = "BASE_COMMIT"  # the variable with the commit before a change, whose counts nothing may raise
 ADDRESS = "https://github.com/Draiget/scfa-re/blob/master/" + FOLDER
@@ -50,7 +59,7 @@ LAYERS = (
     ("math", "Math", ("rounding", "nan-and-zero", "math-library", "conversions", "simd")),
     ("data", "Data", ("types-and-layout", "text-and-numbers")),
     ("order", "Order", ("containers-and-sorting", "threads-and-memory")),
-    ("system", "System", ("files-and-paths", "time", "window-and-input")),
+    ("system", "System", ("files-and-paths", "threads-and-programs", "network", "time", "window-and-input")),
 )
 CLASSES = tuple("%s/%s" % (layer, name) for layer, _, names in LAYERS for name in names)
 STANDARD = ("Use", "Never", "Why", "Check")  # what the upper part of each page says
@@ -59,6 +68,7 @@ NEEDED = ("Differs", "Right", "Use", "Never")
 
 MARK = re.compile(r"GUARDED\((sim-parity|platform)\):")
 FIELD = re.compile(r"^- \*\*(\w+):\*\*\s*")
+BEHIND = re.compile(r"^\s*#\s*if\b.*//\s*([a-z]+/[a-z-]+)#([\w-]+)\s*$")
 COMMENT = re.compile(r"^\s*(?:/\*\*?|\*(?!/)|///?|#)(?:\s|$)")
 TEST = re.compile(r"\b([A-Z]\w+)\.([A-Z]\w+)\b")
 EQUAL = re.compile(r"^equal results, shown by `?([A-Z]\w+\.[A-Z]\w+)`?")
@@ -67,6 +77,105 @@ BRANCH = re.compile(
     r"|__ANDROID__|_M_(?:IX86|X64|AMD64|ARM64|ARM)|__x86_64__|__i386__|__aarch64__|__arm|__clang__|_MSC_VER|__GNUC__"
     r"|__GLIBC|_LIBCPP|__LP64__|INTPTR_MAX|__SIZEOF_|__SSE|__AVX|__FMA)"
 )
+WHOLE = "all of this file: "
+PROCESSOR = re.compile(r"^\s*#\s*if\b(?!.*(?:PLATFORM|SOFT_X87)).*(?:SCFA_ARCH_|INTPTR_MAX|__SIZEOF_INT128__)")
+IDLE = re.compile(r"\s*(?:$|//|#|static_assert\b|/\*(?!.*\*/\s*\S)|\*(?:\s|/|$))")  # a line that computes nothing
+VARIABLE = re.compile(r"\bTConVar<\s*\w+\s*>\s+[\w:]+[({]\s*\"(\w+)\"\s*,\s*((?:\"(?:[^\"\\]|\\.)*\"\s*)*)")
+BEGINNING = 8  # the lines behind an #if in which a faster path names its switch
+# What a class forbids in the simulation's files and in those that read the same texts: {class: (the raw form, what to
+# write, {file: (the one that it may have, why)})}.
+READERS = ("src/moho/net/", "src/scfa/core/containers/", "src/scfa/core/reflection/")
+RAW = {
+    "math/rounding": (
+        re.compile(r"\b(?:SetX87PrecisionControl|HoldCLocale|_controlfp(?:_s)?|_mm_setcsr|fesetround)\s*\("),
+        "platform::SetUpSimulationThread at the start of a thread",
+        {
+            "src/moho/sim/CArmyStats.cpp": ("SetX87PrecisionControl", "a window that asks for a folder may change it"),
+            "src/moho/net/LauncherLink.cpp": ("SetX87PrecisionControl", "Windows' shell may change it"),
+            "src/moho/sim/CWldSessionLoaderImpl.cpp": (
+                "SetX87PrecisionControl",
+                "the main thread loads itself when the loading is interlocked",
+            ),
+        },
+    ),
+    "math/math-library": (
+        re.compile(r"(?<![\w.>])(?:s?rand(?:_r)?|[dlm]rand48)\s*\("),
+        "Random in a script and CRandomStream in the engine",
+        {},
+    ),
+    "data/text-and-numbers": (
+        re.compile(
+            r"(?<![\w.>])_?(?:ato[fil]|strto(?:[dfl]|ld|ul)|wcsto(?:[dfl]|ld|ul)|_wto[fil]|v?[fs]?w?scanf(?:_s)?"
+            r"|sto(?:[ifdl]|ul|ld)|setlocale|strcoll|strxfrm|wcscoll|localeconv)\s*\("
+        ),
+        "platform::ReadFloat, ReadInt, ReadUnsigned or ReadNumber of src/platform/NumberText.h, strcmp for an order",
+        {"src/lua/LuaObjectIoLib.inl": ("fscanf", "only the start-up file has the library io")},
+    ),
+    "system/window-and-input": (
+        re.compile(
+            r"\b(?:SDL_[A-Z]\w+|GetAsyncKeyState|GetKey(?:board)?State|[GS]etCursorPos|CreateWindow(?:Ex)?[AW]?"
+            r"|PeekMessage[AW]?|GetForegroundWindow|GetSystemMetrics)\s*\("
+        ),
+        "a command, which goes to every player",
+        {},
+    ),
+}
+# What a class allows where nothing of the simulation follows from it, which no program can see: {class: (the raw form,
+# what to write)}. Each file has its count as for the branches: a new one needs a mark.
+# In the programs around the simulation most texts are an option or a port, so what RAW refuses is counted there.
+AROUND = {"data/text-and-numbers": ("src/headless/", "src/moho/app/", "src/remote/", "src/server/")}
+COUNTED = {
+    "data/types-and-layout": (
+        re.compile(r"(?<!long )\blong\b(?! (?:long|double)\b)"),
+        "a type with its size in the name",
+    ),
+    "data/text-and-numbers": (
+        re.compile(r"(?<![\w.>])(?:std::)?(?:ato[fil]|strto(?:[dfl]|ld|ul)|v?s?scanf|sto(?:[ifdl]|ul|ld))\s*\("),
+        "platform::ReadFloat, ReadInt, ReadUnsigned or ReadNumber",
+    ),
+    "math/math-library": (
+        re.compile(
+            r"\bstd::(?:random_device|mt19937(?:_64)?|minstd_rand0?|default_random_engine|\w+_distribution|shuffle)\b"
+        ),
+        "Random in a script and CRandomStream in the engine",
+    ),
+    "math/conversions": (
+        re.compile(
+            r"\bstatic_cast<\s*(?:std::)?"
+            r"(?:u?int(?:8|16|32|64)_t|unsigned(?: (?:int|long|char))?|int|long|short|size_t)\s*>"
+            r"\s*\(\s*(?:std::)?(?:floor|ceil|round|trunc|rint|nearbyint)f?\s*\("
+        ),
+        "fa::RoundToInt, FloorToIntX87, CeilToIntX87 or TruncateToInt of src/legacy/math/X87Math.h",
+    ),
+    "math/simd": (
+        re.compile(r"\b_mm(?:256|512)?_\w+\s*\(|\bv(?:ld|st)[1-4]q?_\w+\s*\(|\bv\w+q?_[fsu](?:8|16|32|64)\s*\("),
+        "moho::math::simd",
+    ),
+    "order/containers-and-sorting": (
+        re.compile(r"\bstd::(?:ranges::)?(?:sort|partial_sort|partial_sort_copy|nth_element|hash)\b"),
+        "fa::sort, or an order that leaves no two items equal",
+    ),
+    "system/network": (
+        re.compile(
+            r"(?<![\w.>])(?:socket|WSASocket[AW]?|WSAStartup|getaddrinfo|GetAddrInfoW|gethostbyname"
+            r"|inet_(?:addr|ntoa|pton|ntop)|recvfrom|sendto|WSA(?:Recv|Send)(?:From|To)?)\s*\("
+        ),
+        "platform::net or platform::http",
+    ),
+    "system/files-and-paths": (
+        re.compile(r"\b(?:FindFirstFile\w*|(?:recursive_)?directory_iterator|opendir|readdir|scandir)\b"),
+        "the engine's own file functions",
+    ),
+    "system/time": (
+        re.compile(
+            r"\b(?:steady_clock|system_clock|high_resolution_clock|QueryPerformanceCounter|GetTickCount(?:64)?"
+            r"|timeGetTime|GetSystemTime\w*|GetLocalTime|clock_gettime|gettimeofday|__rdtsc)\b|\bstd::time\s*\("
+            r"|\btime::(?:Timer|GetCycle|GetSystemTimer)\b"
+        ),
+        "the number of the tick",
+    ),
+}
+BRANCHES = "branches"
 
 
 class Mark:
@@ -80,7 +189,8 @@ class Mark:
     @property
     def place(self):
         """`<layer>/<class>`, `<key>` of an owner's mark or of one that takes part, else None."""
-        address = self.fields.get("Place") or (self.sentence if self.sentence.startswith("https:") else "")
+        short = self.sentence.removeprefix(WHOLE)
+        address = self.fields.get("Place") or (short if short.startswith("https:") else "")
         found = re.fullmatch(re.escape(ADDRESS) + r"([\w/-]+)\.md#([\w-]+)", address.rstrip("."))
         return (found[1], found[2]) if found else None
 
@@ -100,6 +210,10 @@ def marks_of(text):
     lines = text.split("\n")
     marks = []
     for number, line in enumerate(lines):
+        behind = BEHIND.match(line)
+        if behind:
+            marks.append(Mark("sim-parity", number + 1, number, "%s%s.md#%s" % (ADDRESS, *behind.groups()), {}))
+            continue
         found = MARK.search(line)
         if not found or not COMMENT.match(line):
             continue
@@ -129,10 +243,15 @@ def marks_of(text):
             if not mark.place and "Place" not in fields and not mark.equal:
                 mark.fields.setdefault("Place", "")
             marks.append(mark)
-        elif sentence.startswith(("https:", "equal results")):
+        elif sentence.startswith(("https:", "equal results", WHOLE)):
             mark.fields["Place"] = ""  # a short form that is not right
             marks.append(mark)
     return marks
+
+
+def spans(lines, marks):
+    """The lines that each mark stands for: [(first, last)]."""
+    return [(0, len(lines)) if mark.sentence.startswith(WHOLE) else (mark.line, reach(lines, mark)) for mark in marks]
 
 
 def reach(lines, mark):
@@ -155,11 +274,53 @@ def reach(lines, mark):
     return len(lines)
 
 
-def unmarked(text, marks):
+def switches(texts):
+    """The console variables that can turn a path of the simulation, with their help: {name: help}. What draws or
+    belongs to the interface turns none."""
+    return {
+        found[1]: "".join(re.findall(r'"((?:[^"\\]|\\.)*)"', found[2]))
+        for name, text in texts.items()
+        if name.startswith("src/") and "TConVar<" in text
+        for found in VARIABLE.finditer(text)
+        if not found[1].startswith(("ren_", "ui_", "cam_", "snd_"))
+    }
+
+
+def idle(lines, number):
+    """Whether no side of the branch on this line computes anything: it includes, sets warnings or checks a size."""
+    depth, check, some = 1, False, False
+    for line in lines[number:]:
+        word = re.match(r"\s*#\s*(if|endif|define)", line)
+        depth += {"if": 1, "endif": -1}.get(word[1], 0) if word else 0
+        if not depth:
+            return some
+        check = check or re.match(r"\s*static_assert\b", line) is not None
+        some = some or check or re.match(r"\s*#\s*(?:include|pragma)\b", line) is not None
+        if (not check and not IDLE.match(line)) or (word and word[1] == "define"):
+            return False
+        check = check and not line.split("//")[0].rstrip().endswith(";")
+    return False
+
+
+def switched(lines, number, known_ones):
+    """The switches that the branch on this line names at its start, when only some processors have it."""
+    if not PROCESSOR.match(lines[number - 1]):
+        return []
+    named, depth = re.findall(r"\w+", lines[number - 1].partition("//")[2]), 0
+    for line in lines[number : number + BEGINNING]:
+        word = re.match(r"\s*#\s*(if|else|elif|endif)", line)
+        if word and not depth and word[1] != "if":
+            break
+        depth += {"if": 1, "endif": -1}.get(word[1], 0) if word else 0
+        named += re.findall(r"\w+", line)
+    return sorted(set(named) & set(known_ones))
+
+
+def unmarked(text, marks, known_ones=()):
     """The lines of the branches that no mark stands for: it stands inside of the branch, or before it. An #elif
-    belongs to its #if."""
+    belongs to its #if. One that computes nothing needs none, nor a faster path that names its switch."""
     lines, found, open_ones = text.split("\n"), [], []
-    reaches = [(mark.line, reach(lines, mark)) for mark in marks]
+    reaches = spans(lines, marks)
     for number, line in enumerate(lines, 1):
         word = re.match(r"\s*#\s*(ifdef|ifndef|if|elif|endif)\b", line)
         if not word:
@@ -171,7 +332,9 @@ def unmarked(text, marks):
         if word[1] != "elif":
             # Straight behind the #if, a mark speaks of the branch it stands in.
             open_ones.append(any(from_line <= number <= to or from_line == number + 1 for from_line, to in reaches))
-        if BRANCH.match(line) and not (open_ones and open_ones[-1]):
+        if not BRANCH.match(line) or (open_ones and open_ones[-1]):
+            continue
+        if not idle(lines, number) and not switched(lines, number, known_ones):
             found.append(number)
     return found
 
@@ -220,16 +383,28 @@ class Tests:
         replays = self.texts.get(".github/workflows/replay-check.yml", "")
         windows = self.texts.get(".github/workflows/windows-commands.yml", "")
         macos = self.texts.get(".github/workflows/macos-vulkan.yml", "")
+        memory = self.texts.get(".github/workflows/asan.yml", "")  # each test that the Windows build has
         found = set()
+
+        def starts(place, program):
+            """Whether a line of the Android workflow starts this test of the program: a filter can leave it out."""
+            for rest in re.findall(place + re.escape(program) + r"(?![\w-])([^\n]*)", android):
+                chosen = re.search(r"--gtest_filter='?([^'\s-]*)", rest)
+                if not chosen or any(fnmatch.fnmatchcase(test, each) for each in chosen[1].split(":")):
+                    return True
+            return False
+
         for program, where in self.programs(self.files[test]).items():
             word = re.escape(program) + r"(?![\w-])"
             if any(name != "tests/CMakeLists.txt" for name in where):  # that one is the Windows build's
                 found.add("Linux x64")
-            if re.search("android-x64-release/" + word, android):
+            if starts("android-x64-release/", program):
                 found.add("Android x64")
-            if re.search(r"\bbin/" + word, android):
+            if starts(r"\bbin/", program):
                 found.add("ARM64 with Android's C library")
-            if re.search(r"--target[^\n]* " + word, windows):
+            if re.search(r"--target[^\n]* " + word, windows) or (
+                any(name.startswith("tests/") for name in where) and "scfa.cmd test memory" in memory
+            ):
                 found.add("Windows x64")
             if re.search(r"--target[^\n]* " + word, macos):
                 found.add("macOS ARM64")
@@ -293,41 +468,110 @@ def owners(texts):
     return {
         name: marks
         for name, text in texts.items()
-        if name.startswith(("src/", "cmake/")) and "GUARDED(" in text
+        if name.startswith(("src/", "cmake/")) and ("GUARDED(" in text or re.search(r"//\s*[a-z]+/[a-z-]+#", text))
         for marks in [marks_of(text)]
         if marks
     }
 
 
-def branches(texts, marks):
-    """The unmarked branches of the simulation's folders: {file: [line]}."""
-    of_the_simulation = simulation(texts)
-    found = {}
-    for name, text in texts.items():
-        if name.startswith("src/") and name.endswith(CODE) and of_the_simulation(name):
-            lines = unmarked(text, marks.get(name, []))
+def uncounted(text, marks, kind, known_ones):
+    """The lines of a kind that no mark stands for: the branches, or the raw forms of a class."""
+    if kind == BRANCHES:
+        return unmarked(text, marks, known_ones)
+    form = COUNTED[kind][0]
+    if not form.search(text):
+        return []
+    lines = text.split("\n")
+    reaches = spans(lines, [mark for mark in marks if mark.equal or (mark.place or [""])[0] == kind])
+    return [
+        number
+        for number, line in enumerate(lines, 1)
+        if not COMMENT.match(line)
+        and form.search(line.split("//")[0])
+        and not any(from_line <= number <= to for from_line, to in reaches)
+    ]
+
+
+def files_of_the_simulation(texts):
+    belongs = simulation(texts)
+    return [name for name in texts if name.startswith("src/") and name.endswith(CODE) and belongs(name)]
+
+
+def counted(texts, marks):
+    """What has no mark in the simulation's files: {kind: {file: [line]}}."""
+    files, known_ones = files_of_the_simulation(texts), switches(texts)
+    found = {kind: {} for kind in (BRANCHES, *COUNTED)}
+    for kind, places in found.items():
+        for name in [name for name in texts if name.startswith(AROUND[kind])] if kind in AROUND else files:
+            lines = uncounted(texts[name], marks.get(name, []), kind, known_ones)
             if lines:
-                found[name] = lines
+                places[name] = lines
     return found
 
 
-def known(texts, found):
+def stored(text, kind):
+    """The counts of a kind in a text of COUNTS, or None when it has none yet."""
+    table = json.loads(text)
+    return table[BRANCHES] if kind == BRANCHES else table.get("raw", {}).get(kind)
+
+
+def what(kind, count):
+    """The name of what is counted, and what to do about a new one."""
+    if kind == BRANCHES:
+        return "%d branches for a platform have" % count, "Give the new one a mark"
+    return "%d raw forms of %s have" % (count, kind), "Write %s, or give the new one a mark" % COUNTED[kind][1]
+
+
+def raw_forms(texts):
+    """The raw forms of a class in the simulation's files, outside of comments: [text]."""
+    of_the_simulation = simulation(texts)
+    found = []
+    for page, (form, instead, allowed) in RAW.items():
+        used = set()
+        for name, text in texts.items():
+            if not (name.startswith("src/") and name.endswith(CODE) and form.search(text)):
+                continue
+            if not (name.startswith(READERS) or of_the_simulation(name)):
+                continue
+            for number, line in enumerate(text.split("\n"), 1):
+                word = None if COMMENT.match(line) else form.search(line.split("//")[0])
+                if word and name in allowed and allowed[name][0] == word[0].rstrip("( "):
+                    used.add(name)
+                elif word:
+                    found.append(
+                        "%s:%d: `%s` gives another result on another system. Write %s: %s%s.md"
+                        % (name, number, word[0].rstrip("( "), instead, FOLDER, page)
+                    )
+        found += [
+            "%s: it has no raw form of %s any more. Take it out of RAW in tools/docs/platforms.py" % (name, page)
+            for name in sorted(set(allowed) - used)
+            if name in texts
+        ]
+    return found
+
+
+def known(texts, kind, found):
     """The count that each file may have. A file that moved keeps that of its old place."""
-    if COUNTS not in texts:  # the first time, or it was deleted: `raised` compares with the commit before
+    counts = stored(texts[COUNTS], kind) if COUNTS in texts else None
+    if counts is None:  # the first time, or it was deleted: `raised` compares with the commit before
         return {name: len(lines) for name, lines in found.items()}
-    counts = json.loads(texts[COUNTS])["branches"]
     gone = {os.path.basename(name): count for name, count in counts.items() if name not in texts}
     return {name: counts.get(name, gone.get(os.path.basename(name), 0)) for name in found}
 
 
 def raised(texts, before):
-    """The files with more unmarked branches than the commit before had: [text]. `before(path)` is a text of it."""
-    old = before(COUNTS)
-    if old is None:
+    """The files with more that has no mark than the commit before had: [text]. `before(path)` is a text of it."""
+    counts = before(COUNTS)
+    if counts is None:
         return []
-    old, marks = json.loads(old)["branches"], owners(texts)
-    found = []
-    for name, lines in branches(texts, marks).items():
+    now = counted(texts, owners(texts))
+    return [text for kind, found in now.items() for text in raised_of(texts, before, kind, found, counts)]
+
+
+def raised_of(texts, before, kind, now, counts):
+    """`raised` for one kind."""
+    old, found, known_ones = stored(counts, kind) or {}, [], switches(texts)
+    for name, lines in now.items():
         if len(lines) <= old.get(name, 0):
             continue
         places = (
@@ -335,15 +579,16 @@ def raised(texts, before):
             if before(name) is not None
             else [other for other in old if other not in texts and os.path.basename(other) == os.path.basename(name)]
         )
+        about, instead = what(kind, len(lines))
         # What this program did not count yet, such as a folder that became the simulation's, is not new either.
         had = [
-            max(old.get(place, 0), len(unmarked(before(place) or "", marks_of(before(place) or ""))))
+            max(old.get(place, 0), len(uncounted(before(place) or "", marks_of(before(place) or ""), kind, known_ones)))
             for place in places
         ]
         if len(lines) > max(had, default=0):
             found.append(
-                "%s: %d branches for a platform have no mark, and the commit before has %d. Give the new one a mark, "
-                "and leave %s to `platforms.py render`: %s" % (name, len(lines), max(had, default=0), COUNTS, RULE)
+                "%s: %s no mark, and the commit before has %d. %s, and leave %s to `platforms.py render`: %s"
+                % (name, about, max(had, default=0), instead, COUNTS, RULE)
             )
     return found
 
@@ -403,7 +648,8 @@ def sections(name, marks, tests):
         for key, file, mark in rows:
             where = ", ".join(link(each, up) for each in [file, *sorted(others.get(key, set()) - {file})])
             heading = "### " + key[0].upper() + key[1:].replace("-", " ")
-            sentence = written(mark.sentence[0].upper() + mark.sentence[1:])
+            sentence = mark.sentence.removeprefix(WHOLE)
+            sentence = written(sentence[0].upper() + sentence[1:])
             out += [heading, "", sentence, "", "| | |", "|---|---|", "| **Place** | %s |" % where]
             if mark.kind == "platform":
                 out[-1] += "\n| **Simulation** | it cannot reach it |"
@@ -418,7 +664,7 @@ def sections(name, marks, tests):
     return "\n".join(out).rstrip("\n") + "\n"
 
 
-def the_map(texts, marks, tests, counts):
+def the_map(texts, marks, tests, counts, raw):
     """The lower part of the README."""
     out = [MADE, "", "## Classes", "", "| Layer | Class | Places | Gaps |", "|---|---|---:|---:|"]
     for layer, title, names in LAYERS:
@@ -471,22 +717,62 @@ def the_map(texts, marks, tests, counts):
         folder = "/".join(parts[: 3 if parts[1] in ("moho", "legacy") else 2])
         folders[folder] = folders.get(folder, 0) + count
     out += ["| `%s` | %d |" % (folder, count) for folder, count in sorted(folders.items())]
-    out += ["| **all** | **%d** |" % sum(counts.values()), ""]
+    out += [
+        "| **all** | **%d** |" % sum(counts.values()),
+        "",
+        "## Raw forms without a mark",
+        "",
+        (
+            "What a class forbids in a decision, in the simulation's files: a clock for a measurement is no fault, and "
+            "no program can tell. So each file has [its count](branches.json) here, too, and a new one needs a mark. "
+            "For texts and numbers it counts the programs around the simulation: its own files may have none."
+        ),
+        "",
+        "| Class | Places |",
+        "|---|---:|",
+    ]
+    out += ["| [`%s`](%s.md) | %d |" % (kind, kind, sum(files.values())) for kind, files in sorted(raw.items())]
+    out += [""]
     return "\n".join(out)
+
+
+def faster_paths(texts):
+    """The lower part of the page of the faster paths: each switch with its places and the tests that turn it."""
+    help_of, places = switches(texts), {}
+    for name in files_of_the_simulation(texts):
+        lines = texts[name].split("\n")
+        for number, line in enumerate(lines, 1):
+            for switch in switched(lines, number, help_of) if PROCESSOR.match(line) else []:
+                places.setdefault(switch, {}).setdefault(name, []).append(number)
+    turned = {}
+    for name, text in texts.items():
+        if name.startswith("tests/") and name.endswith(".cpp"):
+            for word in set(re.findall(r"\w+", text)) & set(places):
+                turned.setdefault(word, []).append(name)
+    out = [MADE, "", "%d switches, %d of them named by a test." % (len(places), len(turned)), ""]
+    out += ["| Switch | Files, with the number of branches | Tests |", "|---|---|---|"]
+    for switch in sorted(places):
+        where = ", ".join("%s %d" % (link(name, "../../"), len(at)) for name, at in sorted(places[switch].items()))
+        tests = ", ".join(link(name, "../../") for name in sorted(turned.get(switch, [])))
+        out.append("| `%s` | %s | %s |" % (switch, where, tests or "games only"))
+    return "\n".join(out) + "\n"
 
 
 def pages(texts):
     """Every file of docs/platforms/ as it has to be: {path: text}."""
     marks, tests = owners(texts), Tests(texts)
-    found = branches(texts, marks)
-    may = known(texts, found)
-    counts = {name: min(len(lines), may[name]) for name, lines in found.items() if may[name]}
+    counts = {}
+    for kind, found in counted(texts, marks).items():
+        may = known(texts, kind, found)
+        counts[kind] = {name: min(len(lines), may[name]) for name, lines in sorted(found.items()) if may[name]}
+    unmarked_branches = counts.pop(BRANCHES)
     made = {
         COUNTS: json.dumps(
             {
-                "about": "The branches without a mark in each file of the simulation: tools/docs/platforms.py render "
-                "lowers a count, and nothing raises one.",
-                "branches": dict(sorted(counts.items())),
+                "about": "The branches and the raw forms without a mark in each file of the simulation: "
+                "tools/docs/platforms.py render lowers a count, and nothing raises one.",
+                BRANCHES: unmarked_branches,
+                "raw": counts,
             },
             indent=1,
         )
@@ -496,8 +782,9 @@ def pages(texts):
         page = FOLDER + name + ".md"
         upper = texts.get(page, "").split(MADE)[0].rstrip("\n")
         made[page] = upper + "\n\n" + sections(name, marks, tests)
+    made[FASTER] = texts.get(FASTER, "").split(MADE)[0].rstrip("\n") + "\n\n" + faster_paths(texts)
     upper = texts.get(MAP, "").split(MADE)[0].rstrip("\n")
-    made[MAP] = upper + "\n\n" + the_map(texts, marks, tests, counts)
+    made[MAP] = upper + "\n\n" + the_map(texts, marks, tests, unmarked_branches, counts)
     return made
 
 
@@ -565,15 +852,16 @@ def problems(texts):
         missing = [word for word in STANDARD if "\n- **%s:** " % word not in upper]
         if missing:
             found.append("%s: its standard does not say %s" % (page, ", ".join("**%s:**" % word for word in missing)))
-    now = branches(texts, marks)
-    may = known(texts, now)
-    for name, lines in now.items():
-        if len(lines) > may[name]:
-            found.append(
-                "%s: %d branches for a platform have no mark, and %d are known. Lines %s. Give the new one a mark: %s"
-                % (name, len(lines), may[name], ", ".join(map(str, lines)), RULE)
-            )
-    return found
+    for kind, now in counted(texts, marks).items():
+        may = known(texts, kind, now)
+        for name, lines in now.items():
+            if len(lines) > may[name]:
+                about, instead = what(kind, len(lines))
+                found.append(
+                    "%s: %s no mark, and %d are known. Lines %s. %s: %s"
+                    % (name, about, may[name], ", ".join(map(str, lines)), instead, RULE)
+                )
+    return found + raw_forms(texts)
 
 
 def commit_before():
@@ -612,7 +900,7 @@ def render(check):
         if before:
             found += raised(texts, before)
         else:
-            print("There is no origin/master here to compare the counts of unmarked branches with.")
+            print("There is no origin/master here to compare the counts of what has no mark with.")
         # A branch that went is no fault of a change: the next `render` lowers its count, in both files.
         old = [name for name in old if name != COUNTS and without_counts(texts.get(name)) != without_counts(made[name])]
         found += ["%s is out of step with the marks: run `platforms.py render`" % name for name in old]

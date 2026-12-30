@@ -71,8 +71,8 @@ namespace platform
    * - **Differs:** x86 has a control word for x87 and MXCSR for SSE, ARM64 one FPCR for both, and a new thread starts
    *   with the system's own.
    * - **Right:** to nearest, 24 bits on x87, denormals kept.
-   * - **Use:** platform::SetX87PrecisionControl for a new thread of the simulation; a job of the worker pool gets it
-   *   from SFpuControlState.
+   * - **Use:** platform::SetUpSimulationThread for a new thread of the simulation; a job of the worker pool gets it
+   *   from SFpuControlState, too.
    * - **Never:** _controlfp, _mm_setcsr or fesetround beside them.
    * - **Test:** LinuxToolchain.NewThreadStartsAtDefaultFpcr, LinuxToolchain.NoFtzOrDazByDefault
    */

@@ -416,7 +416,7 @@ int setarrayvector(
   lua_State* const state
 )
 {
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // order/threads-and-memory#memory-that-comes-back
   // Landing in the 896-byte class it takes the block the next formation would have reused on x86; here, its
   // number (26910291 at tick 68348, `CAiBrain:GetListOfUnits`).
   const int binaryBytes = size * 8;

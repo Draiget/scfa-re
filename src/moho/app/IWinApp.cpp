@@ -135,11 +135,9 @@ bool IWinApp::AppInitCommonServices()
   }
   scfa::Logf("Engine replay-tested on FAF game versions: %s", scfa::diag::BuildTestedGameVersions());
 
-#if SCFA_ARCH_64BIT
   // x64 port test mode; see scfa::LogHighMemoryReservation. After the `/log`
   // target exists so the line lands in the .sclog.
   scfa::LogHighMemoryReservation();
-#endif
 
   scfa::REF_RegisterAllTypes();
   RES_EnsureResourceManager();

@@ -198,6 +198,7 @@ namespace moho
     [[nodiscard]] bool RemoveEntry(std::uint32_t entityId);
 
   public:
+    // GUARDED(sim-parity): equal results, shown by SortedVectorMap.HoldsThePairsOfTheTreeInItsOrder.
 #if SCFA_ARCH_64BIT
     // Changed in our engine implementation (64-bit): the blips in key order in one array, so the per-update walk
     // and the blip lookups read consecutive memory instead of a tree node per blip. Saved through the tree form

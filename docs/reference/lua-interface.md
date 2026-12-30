@@ -2,7 +2,7 @@
 
 # Lua functions: interface
 
-Interface: the player's side: the screen, the launcher, the lobby, replays. UI mods call these. 725 functions, 250 of them added by this engine ([only those](lua-added.md)). The text beside a function is the engine's own help line, the one the console command `LUADOC` prints, without the call it starts with. The small line under it has the arguments and what the function returns, with types where they are known: for the game's functions from FAF's annotated engine Lua, for the others from the help line's call or the notes kept for them. A method is called on its object (`unit:GetArmy()`), which is not listed as an argument. The name of a function this engine added or changed leads to its own section: its call with types, each argument and return value, and an example where one is written.
+Interface: the player's side: the screen, the launcher, the lobby, replays. UI mods call these. 726 functions, 251 of them added by this engine ([only those](lua-added.md)). The text beside a function is the engine's own help line, the one the console command `LUADOC` prints, without the call it starts with. The small line under it has the arguments and what the function returns, with types where they are known: for the game's functions from FAF's annotated engine Lua, for the others from the help line's call or the notes kept for them. A method is called on its object (`unit:GetArmy()`), which is not listed as an argument. The name of a function this engine added or changed leads to its own section: its call with types, each argument and return value, and an example where one is written.
 
 ## Global functions
 
@@ -717,6 +717,7 @@ Interface: the player's side: the screen, the launcher, the lobby, replays. UI m
 | Function | Help | Added |
 |---|---|---|
 | [`Griff_Answer`](lua/Griff.md#griff_answer) | griff.lua's answer to the engine's question<br><sub>Arguments: `answer: number`</sub> | 2026.12.004 |
+| [`Griff_Attack`](lua/Griff.md#griff_attack) | What a route along these world places (x and z of each, from where it began to its end under the cursor) attacks: how many of its waypoints are walked, how many targets, whose x, y, z come into targets, and whether an attack-move to its end follows; nothing where it goes as drawn<br><sub>Arguments: `line`, `targets`</sub> | next release |
 | [`Griff_Box`](lua/Griff.md#griff_box) | The selection's units on the screen, for Griff's handle, and the map's view; count 0: nothing is selected<br><sub>Arguments: `count: number`, `middleX: number`, `middleY: number`, `left: number`, `top: number`, `right: number`, `bottom: number`, `viewLeft: number`, `viewTop: number`, `viewRight: number`, `viewBottom: number`</sub> | 2026.12.004 |
 | [`Griff_Draft`](lua/Griff.md#griff_draft) | Griff's draft opens with this building, or takes it for its next plans<br><sub>Arguments: `blueprintId: string`</sub> | 2026.12.004 |
 | [`Griff_DraftEnd`](lua/Griff.md#griff_draftend) | Griff's empty draft ends, as an order mode is armed | 2026.12.004 |

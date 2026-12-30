@@ -16,7 +16,7 @@ namespace moho
   ) noexcept
   {
     static_assert(std::is_trivially_copyable_v<T>);
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // order/threads-and-memory#work-on-several-threads
     return std::atomic_ref<T>(const_cast<T&>(field)).load(std::memory_order_relaxed);
 #else
     return field;
@@ -30,7 +30,7 @@ namespace moho
   ) noexcept
   {
     static_assert(std::is_trivially_copyable_v<T>);
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // order/threads-and-memory#work-on-several-threads
     std::atomic_ref<T>(field).store(value, std::memory_order_relaxed);
 #else
     field = value;

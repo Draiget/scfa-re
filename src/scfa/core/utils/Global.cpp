@@ -1788,9 +1788,9 @@ extern "C" const PIMAGE_TLS_CALLBACK gAllocatorTlsCallbackEntry = &TlsCallback_1
 #pragma const_seg()
 #endif // SCFA_PLATFORM_WINDOWS
 
-#if SCFA_ARCH_64BIT
 void scfa::LogHighMemoryReservation()
 {
+#if SCFA_ARCH_64BIT
   // Plan 7.1: Stage A keeps the image below 4 GB (static addresses still
   // fit 32 bits) while the heap may go above; say where the image landed.
   const auto* const imageBase = static_cast<const void*>(::GetModuleHandleW(nullptr));
@@ -1824,8 +1824,8 @@ void scfa::LogHighMemoryReservation()
     static_cast<unsigned int>(gHighMemoryReservation.reservedRegions),
     static_cast<void*>(gHighMemoryReservation.engineHeap)
   );
-}
 #endif
+}
 
 namespace
 {

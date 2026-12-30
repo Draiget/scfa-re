@@ -9,6 +9,7 @@
 #include <span>
 #include <vector>
 
+#include "legacy/math/X87Math.h"
 #include "moho/sim/SOCellPos.h"
 #include "scfa/core/containers/Rect2.h"
 
@@ -65,18 +66,10 @@ namespace moho::buildreach
     const float halfX = static_cast<float>(sizeX) * 0.5f;
     const float halfZ = static_cast<float>(sizeZ) * 0.5f;
     const Site& first = sites.front();
-    // GUARDED(sim-parity): plain casts of floats that can leave the range of int.
-    // - **Place:** https://github.com/Draiget/scfa-re/blob/master/docs/platforms/math/conversions.md#plain-casts
-    // - **Differs:** no system today: cmake/settings/exact.cmake has every compiler give the nearest int. The original
-    //   game has 0x80000000.
-    // - **Right:** the original game's.
-    // - **Use:** the functions of X87Math.h.
-    // - **Never:** one more such cast.
-    // - **Gap:** https://github.com/Draiget/scfa-re/issues/1087
     const auto low = [&first](const float centre, const float half) {
-      return static_cast<std::int32_t>(std::floor(centre - first.reach - half));
+      return fa::TruncateToInt(std::floor(centre - first.reach - half));
     };
-    const std::int32_t cells = static_cast<std::int32_t>(std::ceil(first.reach * 2.0f)) + 1;
+    const std::int32_t cells = fa::TruncateToInt(std::ceil(first.reach * 2.0f)) + 1;
     const std::int32_t lowX = low(first.x, halfX);
     const std::int32_t lowZ = low(first.z, halfZ);
     for (std::int32_t cellX = lowX; cellX <= lowX + cells; ++cellX) {

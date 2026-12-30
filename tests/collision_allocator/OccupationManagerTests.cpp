@@ -405,6 +405,72 @@ namespace
   }
 
 #if SCFA_ARCH_64BIT
+  /// sim_AroundPointUnitList: the cells of a circle hold a unit exactly when the gather around the point finds it, also
+  /// for units whose cells wrap at the map's edge.
+  TEST(
+    OccupationManagerGather,
+    AroundPointCellsHoldTheUnitsAGatherFinds
+  )
+  {
+    moho::EntityOccupationManager manager(1024, 512);
+    std::mt19937 random(4242u);
+    const auto pick = [&random](const int low, const int high) {
+      return std::uniform_int_distribution<int>(low, high)(random);
+    };
+    std::vector<GridShapePtr> shapes;
+    for (int i = 0; i < 300; ++i) {
+      GridShapePtr entity = MakeGridShape(manager, i % 5 == 0 ? moho::ENTITYTYPE_Prop : moho::ENTITYTYPE_Unit);
+      moho::CollisionShapeBase& shape = *entity;
+      if (i % 7 != 0) { // the others are in no cell
+        shape.mStartX = static_cast<std::uint16_t>(pick(0, manager.mWidth + 2));
+        shape.mStartZ = static_cast<std::uint16_t>(pick(0, manager.mHeight + 2));
+        shape.mWidth = static_cast<std::uint16_t>(pick(1, 5));
+        shape.mHeight = static_cast<std::uint16_t>(pick(1, 5));
+        shape.Add();
+      }
+      shapes.push_back(std::move(entity));
+    }
+
+    constexpr float kInfinity = std::numeric_limits<float>::infinity();
+    const float radii[] = {0.0f, 3.0f, 40.0f, 200.0f, 900.0f, 999999.0f, kInfinity, -5.0f, std::nanf("")};
+    int answered = 0;
+    for (int query = 0; query < 900; ++query) {
+      const float radius = radii[query % 9];
+      const moho::math::Vector3f center{
+        static_cast<float>(pick(-100, 1100)), 0.0f, static_cast<float>(pick(-100, 600))
+      };
+      moho::SAroundPointCells cells{};
+      if (!moho::COGRID_AroundPointCells(manager, center, radius, cells)) {
+        continue;
+      }
+      ++answered;
+      std::size_t cellsWithUnits = 0u;
+      for (int z = cells.mStartZ; z < cells.mStartZ + cells.mCountZ; ++z) {
+        for (int x = cells.mStartX; x < cells.mStartX + cells.mCountX; ++x) {
+          cellsWithUnits += manager.mUnitBuckets[x + (z << manager.mGridWidthShift)] != nullptr ? 1u : 0u;
+        }
+      }
+      ASSERT_EQ(cells.CountWithUnits(std::numeric_limits<std::size_t>::max()), cellsWithUnits) << "query " << query;
+      moho::CollisionDBRect rect{};
+      (void)moho::func_AABoxToRect(
+        &rect,
+        moho::math::AxisAlignedBox3f{
+          moho::math::Vector3f{center.x - radius, -10000.0f, center.z - radius},
+          moho::math::Vector3f{center.x + radius, 10000.0f, center.z + radius},
+        }
+      );
+      scfa::core::FastVectorN<moho::CollisionShapeBase*, 20> found;
+      (void)manager.GatherUnmarkedUnitsInRect(found, rect, moho::ENTITYTYPE_Unit);
+      for (const GridShapePtr& entity : shapes) {
+        moho::CollisionShapeBase* const shape = entity.get();
+        ASSERT_EQ(cells.HoldUnit(*shape), std::find(found.begin(), found.end(), shape) != found.end())
+          << "query " << query << ", radius " << radius;
+      }
+    }
+    EXPECT_GT(answered, 300);
+    shapes.clear();
+  }
+
   /**
    * sim_PatrolCandidates: a gather of units and props gives each cell's units, then its props, and takes a shape at
    * the first cell of its rect it reaches, row by row. So the units-only gather and the props-only gather, merged by

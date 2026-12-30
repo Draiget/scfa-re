@@ -5,9 +5,12 @@
 
 #include <cmath>
 #include <string>
+#include <cstdlib>
+
 #include <gtest/gtest.h>
 
 #include "LuaTestSupport.h"
+#include "moho/lua/SCR_Math.h"
 
 namespace
 {
@@ -33,6 +36,21 @@ namespace
     EXPECT_TRUE(
       Contains(ErrorOf("return math.floor('x')"), "bad argument #1 to `floor' (number expected, got string)")
     );
+  }
+
+  // The engine's own rounding, to a 32-bit integer on every system.
+  TEST_F(
+    LuaMathLib,
+    IRoundGivesTheSameOnEverySystem
+  )
+  {
+    lua_register(L(), "MATH_IRound", &moho::cfunc_MATH_IRound);
+    EXPECT_EQ(Num("return MATH_IRound(0.9)"), 1.0);
+    EXPECT_EQ(Num("return MATH_IRound(2.5)"), 2.0); // to the even one of two equally near
+    EXPECT_EQ(Num("return MATH_IRound(-3.5)"), -4.0);
+    for (const char* const number : {"3e9", "-3e9", "1/0", "0/0"}) {
+      EXPECT_EQ(Num(std::string("return MATH_IRound(") + number + ")"), -2147483648.0) << number;
+    }
   }
 
   TEST_F(
@@ -120,6 +138,22 @@ namespace
     EXPECT_TRUE(Contains(ErrorOf("return math.random(0)"), "interval is empty"));
     EXPECT_TRUE(Contains(ErrorOf("return math.random(3, 1)"), "interval is empty"));
     EXPECT_TRUE(Contains(ErrorOf("return math.random(1, 2, 3)"), "wrong number of arguments"));
+  }
+
+  TEST_F(
+    LuaMathLib,
+    RandomHasTheSequenceOfWindows
+  )
+  {
+    Run("math.randomseed(1)");
+    for (const int next : {41, 18467, 6334, 26500, 19169, 15724, 11478, 29358, 26962, 24464}) {
+      EXPECT_EQ(Num("return math.random()"), static_cast<float>(next) * 3.0518509447574615e-05f) << next;
+    }
+#if SCFA_PLATFORM_WINDOWS // where the numbers above can be asked for
+    std::srand(1u);
+    EXPECT_EQ(std::rand(), 41);
+    EXPECT_EQ(std::rand(), 18467);
+#endif
   }
 
   // luaopen_math puts __pow into the globals, not into math; nothing in the VM calls it here

@@ -194,12 +194,10 @@ namespace fa
       return px_ == 0;
     }
 
-#if defined(__cpp_explicit_bool) || (defined(_MSC_VER) && _MSC_VER >= 1600) || (__cplusplus >= 201103L)
     explicit operator bool() const
     {
       return px_ != 0;
     }
-#endif
 
     // equality with another auto_ptr
     bool operator==(
@@ -261,8 +259,7 @@ namespace fa
     return p != a.get();
   }
 
-  // nullptr_t symmetric overloads (for C++11+ toolchains)
-#if (defined(_MSC_VER) && _MSC_VER >= 1600) || (__cplusplus >= 201103L)
+  // nullptr_t symmetric overloads
   template <class T>
   inline bool operator==(
     std::nullptr_t,
@@ -298,6 +295,4 @@ namespace fa
   {
     return a.get() != nullptr;
   }
-#endif
-
 } // namespace fa

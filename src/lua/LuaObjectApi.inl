@@ -614,6 +614,7 @@ void luaL_pushresult(
     return static_cast<TString*>(object->value.p)->len;
   }
 
+  LuaNoteUpvalueWritten(state, idx); // Added in our engine implementation
   if (luaV_tostring(state, object) == 0) {
     return 0;
   }
@@ -1095,7 +1096,7 @@ int lua_getn(
   TString* const nField = luaS_newlstr(state, "n", 1u);
   const TObject* const recorded = luaH_getstr(table, nField);
   if (recorded->tt == LUA_TNUMBER) {
-    return static_cast<int>(recorded->value.n);
+    return fa::TruncateToInt(recorded->value.n);
   }
 
   // Walk the array part back to its last non-nil slot. An empty or
@@ -1116,7 +1117,7 @@ int lua_getn(
     }
   }
 
-  return static_cast<int>(largest);
+  return fa::TruncateToInt(largest);
 }
 
 /**

@@ -11,7 +11,7 @@
 #include <zlib.h>
 
 #include "moho/sim/DesyncTelemetry.h"
-#include "platform/PlatformDefines.h"
+#include "platform/LocalTime.h"
 
 namespace moho
 {
@@ -239,13 +239,7 @@ namespace moho
       )
         : mFile(file)
       {
-        const std::time_t now = std::time(nullptr);
-        std::tm local{};
-#if SCFA_PLATFORM_WINDOWS
-        (void)localtime_s(&local, &now);
-#else
-        (void)localtime_r(&now, &local);
-#endif
+        const std::tm local = platform::LocalTime(std::time(nullptr)).value_or(std::tm{});
         mDosTime = static_cast<std::uint16_t>((local.tm_hour << 11) | (local.tm_min << 5) | (local.tm_sec / 2));
         mDosDate = static_cast<std::uint16_t>(((local.tm_year - 80) << 9) | ((local.tm_mon + 1) << 5) | local.tm_mday);
       }

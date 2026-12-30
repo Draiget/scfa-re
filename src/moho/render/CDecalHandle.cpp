@@ -163,7 +163,7 @@ namespace moho
     return CDecalHandleList::owner_from_member<CDecalHandle, CDecalHandleListNode, &CDecalHandle::mListNode>(node);
   }
 
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_DecalSettledSkip
   CDecalHandle* CDecalHandle::FromActiveNode(
     CDecalActiveNode* const node
   ) noexcept

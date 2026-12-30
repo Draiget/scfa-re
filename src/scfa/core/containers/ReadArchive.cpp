@@ -14,12 +14,6 @@
 #include <string_view>
 
 #include "platform/NanSign.h"
-#include "platform/PlatformDefines.h"
-#if SCFA_PLATFORM_WINDOWS
-#include <io.h>
-#else
-#include <sys/stat.h>
-#endif
 
 #include "scfa/core/containers/String.h"
 
@@ -104,6 +98,8 @@
 #include "moho/unit/tasks/CFireWeaponTask.h"
 #include "String.h"
 #include "lua/LuaObject.h"
+#include "platform/NumberText.h"
+#include "platform/OpenFile.h"
 
 using namespace scfa;
 
@@ -414,20 +410,8 @@ namespace
 
     std::uint64_t BytesLeft() override
     {
-#if SCFA_PLATFORM_WINDOWS
-      const std::int64_t at = _ftelli64(mCachedFile);
-      const std::int64_t size = _filelengthi64(_fileno(mCachedFile));
-#else
-      struct stat status{};
-      const std::int64_t at = ftello(mCachedFile);
-      const std::int64_t size = fstat(fileno(mCachedFile), &status) == 0 && S_ISREG(status.st_mode)
-        ? static_cast<std::int64_t>(status.st_size)
-        : -1;
-#endif
-      if (at < 0 || size < 0) {
-        return ReadArchive::BytesLeft();
-      }
-      return size > at ? static_cast<std::uint64_t>(size - at) : 0u;
+      const std::optional<std::uint64_t> left = platform::BytesLeft(mCachedFile);
+      return left ? *left : ReadArchive::BytesLeft();
     }
 
   private:
@@ -628,7 +612,9 @@ namespace
       unsigned long* const value
     ) override
     {
-      (*mCachedStream) >> *value;
+      auto read = static_cast<std::uint32_t>(*value); // 32 bits, as in the binary archive
+      (*mCachedStream) >> read;
+      *value = read;
     }
 
     /**
@@ -638,7 +624,9 @@ namespace
       long* const value
     ) override
     {
-      (*mCachedStream) >> *value;
+      auto read = static_cast<std::int32_t>(*value); // 32 bits, as in the binary archive
+      (*mCachedStream) >> read;
+      *value = read;
     }
 
     /**
@@ -750,10 +738,7 @@ namespace
         return; // the archive ended: the old value stays
       }
       if (token != "1.#INF") {
-        std::istringstream parser(token);
-        float onPc = 0.0f; // which a text that is no number gives
-        parser >> onPc;
-        *value = platform::NanFromPc(onPc);
+        *value = platform::ReadFloat(token.c_str()); // 0 for a text that is no number
       } else {
         *value = std::numeric_limits<float>::infinity();
       }

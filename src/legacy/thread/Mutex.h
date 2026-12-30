@@ -10,6 +10,15 @@
 #include <pthread.h>
 #endif
 
+/**
+ * GUARDED(platform): all of this file: a lock lets one thread through at a time.
+ * - **Place:** https://github.com/Draiget/scfa-re/blob/master/docs/platforms/order/threads-and-memory.md#locks
+ * - **Differs:** Windows has the critical section, Linux, macOS and Android have the mutex of pthread.
+ * - **Right:** the thread that holds a lock may take it again, and a wait gives back all that it holds.
+ * - **Use:** fa::mutex, fa::recursive_mutex and fa::condition in what the original game locks, std::mutex elsewhere.
+ * - **Never:** a CRITICAL_SECTION or a pthread_mutex_t of its own.
+ * - **Test:** LegacyThread.MutexOwnerMayLockAgain, LegacyThread.RecursiveWaitReleasesEveryLevelAndRestoresThem
+ */
 namespace fa
 {
   /**

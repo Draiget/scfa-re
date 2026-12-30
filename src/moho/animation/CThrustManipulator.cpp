@@ -263,7 +263,7 @@ namespace moho
     if (mWatchBones.begin()->mBoneIndex != mThrustBoneIndex) {
       return kPoseWriteUnknown;
     }
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_PoseSteadySkip
     if (mSteadyValid) {
       const moho::math::Quaternionf blended = NextThrustOrientation(*unit, mSteadyBoneWorldPos, mSteadyCompositeOrient);
       outSteady = std::memcmp(&blended, &mOrientation, sizeof(moho::math::Quaternionf)) == 0;

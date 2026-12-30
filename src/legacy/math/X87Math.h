@@ -130,7 +130,7 @@ namespace fa
    * `(|axis.A2|*e2 + |axis.A1|*e1) + |axis.A0|*e0`, each dot summed (y, z) then x.
    */
   [[nodiscard]] float BoxRadiusOnAxisX87(const float* boxLanes, const float* axisLanes) noexcept;
-#if SCFA_SOFT_X87
+#if SCFA_SOFT_X87 // math/rounding#x87-in-software
   /// As many axes as BoxRadiiOnAxesX87() takes at once: the software projects four in the time of one.
   using AxisLanes = x87::FloatLanes;
   [[nodiscard]] inline AxisLanes BoxRadiiOnAxesX87(

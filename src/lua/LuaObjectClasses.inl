@@ -93,51 +93,6 @@ const LuaObject* LuaState::GetThreadObject() const
   return &m_threadObj;
 }
 
-// The two bridges below are x86 register/stack adapters written in inline
-// assembly; x64 has neither inline asm nor those conventions.
-#if SCFA_ARCH_X86
-__declspec(naked) void __stdcall LuaStateSlotCallBridge(
-  const int /*nargs*/,
-  const int /*nresults*/
-)
-{
-  __asm
-    {
-		mov     eax, [esp+8]
-		mov     edx, [esp+4]
-		push    eax
-		mov     eax, [ecx]
-		push    edx
-		push    eax
-		call    lua_call
-		add     esp, 0Ch
-		retn    8
-    }
-}
-
-/**
- * Bridges register/stack lanes into `luaL_loadbuffer(*slot, buff, size, name)`
- * using the original stdcall adapter sequence.
- */
-__declspec(naked) void __stdcall LuaStateSlotLoadBufferBridge(
-  lua_State** /*stateSlot*/
-)
-{
-  __asm
-    {
-		push    eax
-		mov     eax, [esp+8]
-		push    ecx
-		mov     ecx, [eax]
-		push    edx
-		push    ecx
-		call    luaL_loadbuffer
-		add     esp, 10h
-		retn    4
-    }
-}
-#endif // _M_IX86
-
 /**
  * Pushes nil to this state's Lua stack and returns a stack-object view for
  * the pushed value.
@@ -455,10 +410,7 @@ void LuaObject::AddToUsedObjectList(
 
   LuaState* const root = state->m_rootState;
   m_state = root;
-  m_next = root->m_headObject.m_next;
-  root->m_headObject.m_next = this;
-  m_next->m_prev = reinterpret_cast<LuaObject**>(this);
-  m_prev = (&root->m_headObject.m_next);
+  lua::object_links::LinkInFront(*this, &root->m_headObject.m_next);
   m_object = *object;
 }
 
@@ -476,13 +428,13 @@ void LuaObject::AssignTObject(
 
   if (state->m_rootState != m_state) {
     if (m_state != nullptr) {
-      *m_prev = m_next;
-      m_next->m_prev = m_prev;
+      lua::object_links::Unlink(*this);
       *reinterpret_cast<std::uint32_t*>(&m_object.tt) = 0u;
     }
     AddToUsedList(state);
   }
 
+  lua::object_links::BeforeNewValue(*this); // Added in our engine implementation
   m_object = *object;
 }
 
@@ -500,10 +452,7 @@ void LuaObject::AddToUsedList(
 
   LuaState* const root = state->m_rootState;
   m_state = root;
-  m_next = root->m_headObject.m_next;
-  root->m_headObject.m_next = this;
-  m_next->m_prev = reinterpret_cast<LuaObject**>(this);
-  m_prev = (&root->m_headObject.m_next);
+  lua::object_links::LinkInFront(*this, &root->m_headObject.m_next);
 }
 
 /**
@@ -521,13 +470,13 @@ void LuaObject::AssignThread(
 
   if (state->m_rootState != m_state) {
     if (m_state != nullptr) {
-      *m_prev = m_next;
-      m_next->m_prev = m_prev;
+      lua::object_links::Unlink(*this);
       m_object.tt = LUA_TNIL;
     }
     AddToUsedList(state);
   }
 
+  lua::object_links::BeforeNewValue(*this); // Added in our engine implementation
   m_object.value.p = state->m_state;
   m_object.tt = state->m_state->tt;
 }
@@ -544,8 +493,7 @@ void LuaObject::Reset()
 
   MOHO_ASSERT_NOT_SIM_WORKER("LuaObject used-object list");
   if (m_prev && m_next) {
-    *m_prev = m_next;
-    m_next->m_prev = m_prev;
+    lua::object_links::Unlink(*this);
   }
   m_object.tt = LUA_TNIL;
   m_state = nullptr;
@@ -885,6 +833,7 @@ void LuaObject::AssignNewTable(
   const int hashBits = luaO_log2(lnHash);
   Table* const table = luaH_new(lstate, nArray, hashBits + 1);
   Ensure(table != nullptr, "luaH_new returned null");
+  lua::object_links::BeforeNewValue(*this); // Added in our engine implementation
   m_object.tt = table->tt;
   m_object.value.p = table;
 }
@@ -900,13 +849,13 @@ void LuaObject::AssignInteger(
 {
   if (state->m_rootState != m_state) {
     if (m_state != nullptr) {
-      *m_prev = m_next;
-      m_next->m_prev = m_prev;
+      lua::object_links::Unlink(*this);
       m_object.tt = LUA_TNIL;
     }
     AddToUsedList(state);
   }
 
+  lua::object_links::BeforeNewValue(*this); // Added in our engine implementation
   m_object.value.n = static_cast<float>(value);
   m_object.tt = LUA_TNUMBER;
 }
@@ -921,6 +870,7 @@ void LuaObject::AssignNumber(
 )
 {
   RebindToState(*this, state);
+  lua::object_links::BeforeNewValue(*this); // Added in our engine implementation
   m_object.value.n = platform::NanToPc(static_cast<float>(number));
   m_object.tt = LUA_TNUMBER;
 }
@@ -934,6 +884,7 @@ void LuaObject::AssignNil(
 )
 {
   RebindToState(*this, state);
+  lua::object_links::BeforeNewValue(*this); // Added in our engine implementation
   m_object.tt = LUA_TNIL;
   m_object.value.p = nullptr;
 }
@@ -949,13 +900,13 @@ void LuaObject::AssignBoolean(
 {
   if (state->m_rootState != m_state) {
     if (m_state != nullptr) {
-      *m_prev = m_next;
-      m_next->m_prev = m_prev;
+      lua::object_links::Unlink(*this);
       *reinterpret_cast<std::uint32_t*>(&m_object.tt) = 0u;
     }
     AddToUsedList(state);
   }
 
+  lua::object_links::BeforeNewValue(*this); // Added in our engine implementation
   m_object.value.b = value ? 1u : 0u;
   *reinterpret_cast<std::uint32_t*>(&m_object.tt) = LUA_TBOOLEAN;
 }
@@ -971,6 +922,7 @@ void LuaObject::AssignString(
 {
   RebindToState(*this, state);
   if (value == nullptr) {
+    lua::object_links::BeforeNewValue(*this); // Added in our engine implementation
     m_object.tt = LUA_TNIL;
     return;
   }
@@ -980,6 +932,7 @@ void LuaObject::AssignString(
   Ensure(lstate != nullptr, "state->m_state");
 
   TString* const interned = luaS_newlstr(lstate, value, std::strlen(value));
+  lua::object_links::BeforeNewValue(*this); // Added in our engine implementation
   m_object.tt = interned->tt;
   m_object.value.p = interned;
 }
@@ -990,6 +943,7 @@ void LuaObject::AssignLightUserData(
 )
 {
   RebindToState(*this, state);
+  lua::object_links::BeforeNewValue(*this); // Added in our engine implementation
   m_object.tt = LUA_TLIGHTUSERDATA;
   SetLightPointer(m_object.value, value);
 }
@@ -1011,6 +965,7 @@ scfa::RRef LuaObject::AssignNewUserData(
   Ensure(lstate != nullptr, "state->m_state");
 
   Udata* const userdata = luaS_newudata(lstate, const_cast<scfa::RType*>(type));
+  lua::object_links::BeforeNewValue(*this); // Added in our engine implementation
   m_object.tt = static_cast<int>(userdata->tt);
   m_object.value.p = userdata;
   return BuildRefFromUserdata(userdata);
@@ -1031,6 +986,7 @@ scfa::RRef LuaObject::AssignNewUserData(
   Ensure(lstate != nullptr, "state->m_state");
 
   Udata* const userdata = CreateRefUserdata(lstate, const_cast<scfa::RRef*>(&value));
+  lua::object_links::BeforeNewValue(*this); // Added in our engine implementation
   m_object.tt = static_cast<int>(userdata->tt);
   m_object.value.p = userdata;
   return BuildRefFromUserdata(userdata);
@@ -1973,9 +1929,7 @@ LuaObject LuaObject::Lookup(
     }
 
     char* parseEnd = nullptr;
-    // GUARDED(sim-parity):
-    // https://github.com/Draiget/scfa-re/blob/master/docs/platforms/data/text-and-numbers.md#text-that-becomes-a-number
-    const double parsedValue = std::strtod(text, &parseEnd);
+    const double parsedValue = platform::ReadNumber(text, &parseEnd);
     if (parseEnd == text || parseEnd == nullptr || *parseEnd != '\0') {
       return false;
     }
@@ -2350,6 +2304,7 @@ int32_t LuaObject::ToStrLen()
     return static_cast<int32_t>(text->len);
   }
 
+  lua::object_links::BeforeNewValue(*this); // Added in our engine implementation
   if (luaV_tostring(m_state->m_state, &m_object) != 0) {
     const auto* const text = static_cast<const TString*>(m_object.value.p);
     return static_cast<int32_t>(text->len);
@@ -2366,7 +2321,7 @@ int32_t LuaObject::ToInteger() const
 {
   TObject parsed{}; // holds the number when this value is a text
   const TObject* const number = luaV_tonumber(&m_object, &parsed);
-  return number != nullptr ? static_cast<int32_t>(number->value.n) : 0;
+  return number != nullptr ? fa::TruncateToInt(number->value.n) : 0;
 }
 
 /**
@@ -2390,6 +2345,7 @@ const char* LuaObject::ToString() const
     return static_cast<const GCObject*>(m_object.value.p)->ts.str;
   }
 
+  lua::object_links::BeforeNewValue(const_cast<LuaObject&>(*this)); // Added in our engine implementation
   TObject* const object = const_cast<TObject*>(&m_object);
   if (luaV_tostring(m_state->m_state, object) != 0) {
     return static_cast<const GCObject*>(object->value.p)->ts.str;
@@ -2419,7 +2375,7 @@ int32_t LuaObject::GetInteger() const
   if (m_object.tt != LUA_TNUMBER) {
     luaG_typeerror(m_state->m_state->l_G->lstate, &m_object, "get as int");
   }
-  return static_cast<int32_t>(m_object.value.n);
+  return fa::TruncateToInt(m_object.value.n);
 }
 
 namespace

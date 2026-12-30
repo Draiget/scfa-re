@@ -1,6 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "moho/sim/UserLuaPrivate.h"
+#include "platform/NumberText.h"
 
 namespace
 {
@@ -87,7 +88,7 @@ namespace
     }
 
     char* end = nullptr;
-    const long numericValue = std::strtol(lexical, &end, 10);
+    const int numericValue = platform::ReadInt(lexical, &end);
     if (end != lexical && end != nullptr && *end == '\0' && numericValue >= 0 && numericValue <= 3) {
       outType = static_cast<moho::ESpecialFileType>(numericValue);
       return true;

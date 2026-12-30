@@ -95,7 +95,7 @@ namespace moho
      */
     void MemberSerialize(scfa::WriteArchive* archive) const;
 
-#if MOHO_USE_SSE2
+#if MOHO_USE_SSE2 // math/simd#intrinsics-beside-the-owner
     // Unaligned load/store keeps ABI alignment at 4 bytes.
     MOHO_FORCEINLINE __m128 load() const
     {

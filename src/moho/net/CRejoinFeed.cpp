@@ -53,6 +53,8 @@
 #include "moho/sim/SimKeyframe.h"
 #include "moho/sim/WldSessionInfo.h"
 #include "netlink/EngineLinks.h"
+#include "platform/NumberText.h"
+#include "platform/OpenFile.h"
 
 using namespace moho;
 
@@ -1239,21 +1241,9 @@ namespace
     const std::filesystem::path path = std::filesystem::temp_directory_path(ignored) /
       ("scfa_rejoin_" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()) + "_" +
        std::to_string(sCount.fetch_add(1)) + ".bin");
-    std::FILE* file = nullptr;
-#if SCFA_PLATFORM_WINDOWS
-    if (fopen_s(&file, path.string().c_str(), "w+bD") != 0) {
-      file = nullptr;
-    }
-#else
-    if (fopen_s(&file, path.string().c_str(), "w+b") != 0) {
-      file = nullptr;
-    } else if (file != nullptr) {
-      std::error_code removed;
-      std::filesystem::remove(path, removed);
-    }
-#endif
+    std::FILE* const file = platform::OpenScratchFile(path);
     if (file == nullptr) {
-      throw std::runtime_error("cannot write " + path.string());
+      throw std::runtime_error("cannot write " + platform::PathText(path));
     }
     return std::shared_ptr<std::FILE>(file, SFileStarCloser{});
   }
@@ -2340,7 +2330,7 @@ static std::expected<void, fa::string> BeginSetup(
       return refuse("A peer is not written address:port=source.");
     }
     auto peer = std::make_unique<SSetupPeer>();
-    peer->source = std::atoi(entry.c_str() + equals + 1);
+    peer->source = platform::ReadInt(entry.c_str() + equals + 1);
     // In native mode the launcher knows players, not the addresses the game gives their links.
     std::string address = entry.substr(0, equals);
     if (!address.empty() && address.find_first_not_of("0123456789") == std::string::npos) {

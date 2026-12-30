@@ -38,6 +38,16 @@
 #include <sys/socket.h>
 #endif
 
+/**
+ * GUARDED(platform): a socket sends, receives and tells that it can.
+ * - **Place:** https://github.com/Draiget/scfa-re/blob/master/docs/platforms/system/network.md#sockets
+ * - **Differs:** Windows has Winsock with numbers of its own for errors, elsewhere there are the sockets of BSD.
+ * - **Right:** the numbers and the order of events of Winsock.
+ * - **Use:** platform::net.
+ * - **Never:** a socket of the system in the code of the engine.
+ * - **Test:** PlatformNet.UdpReadEventSignalsWhenADatagramArrives,
+ * PlatformNet.UdpWriteEventSignalsOnceUntilASendWouldBlock
+ */
 namespace platform::net
 {
 #if SCFA_PLATFORM_WINDOWS

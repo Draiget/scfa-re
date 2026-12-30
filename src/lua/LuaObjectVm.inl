@@ -105,7 +105,7 @@ void luaL_setn(
   lua_pushlstring(state, "n", 1u);
   lua_rawget(state, t);
 
-  int recorded = static_cast<int>(lua_tonumber(state, -1));
+  int recorded = fa::TruncateToInt(lua_tonumber(state, -1));
   if (recorded == 0 && lua_isnumber(state, -1) == 0) {
     recorded = -1;
   }
@@ -142,7 +142,7 @@ int luaL_getn(
   lua_pushlstring(state, "n", 1u);
   lua_rawget(state, t);
 
-  int recorded = static_cast<int>(lua_tonumber(state, -1));
+  int recorded = fa::TruncateToInt(lua_tonumber(state, -1));
   if (recorded == 0 && lua_isnumber(state, -1) == 0) {
     recorded = -1;
   }
@@ -156,7 +156,7 @@ int luaL_getn(
   lua_pushvalue(state, t);
   lua_rawget(state, -2);
 
-  recorded = static_cast<int>(lua_tonumber(state, -1));
+  recorded = fa::TruncateToInt(lua_tonumber(state, -1));
   if (recorded == 0 && lua_isnumber(state, -1) == 0) {
     recorded = -1;
   }
@@ -196,7 +196,7 @@ void luaF_freeproto(
 }
 
 /**
- * Orders two Lua strings by locale. They may contain embedded NULs, so a single strcoll is not enough: when the
+ * Orders two Lua strings by their bytes. They may contain embedded NULs, so a single strcmp is not enough: when the
  * compared runs tie, whichever string ends at that NUL sorts first, and if neither does the comparison resumes past it.
  */
 static int luaV_strcmp(
@@ -210,16 +210,7 @@ static int luaV_strcmp(
   size_t rightRemaining = rs->len;
 
   for (;;) {
-    // GUARDED(sim-parity): scripts compare texts by the C locale.
-    // - **Place:**
-    //   https://github.com/Draiget/scfa-re/blob/master/docs/platforms/data/text-and-numbers.md#order-of-two-texts
-    // - **Differs:** strcoll follows the locale of the process, and each system has its own. Nothing in src sets one,
-    //   but a script could with os.setlocale.
-    // - **Right:** the order of the bytes, as in the C locale.
-    // - **Use:** the locale in which every program starts.
-    // - **Never:** setlocale, in the engine or in a script.
-    // - **Gap:** https://github.com/Draiget/scfa-re/issues/1087
-    const int ordering = std::strcoll(left, right);
+    const int ordering = std::strcmp(left, right);
     if (ordering != 0) {
       return ordering;
     }
@@ -606,8 +597,8 @@ int luaV_tostring(
   }
 
   char rendered[32];
-  // Plan WPL.17: the Windows CRT's NaN text (LuaNumberText.h).
-  (void)lua::FormatNumberLikeWindowsCrt(rendered, sizeof(rendered), "%.14g", static_cast<double>(object->value.n));
+  // The NaN text of Windows (platform/NumberText.h).
+  (void)platform::WriteNumber(rendered, sizeof(rendered), "%.14g", static_cast<double>(object->value.n));
 
   TString* const interned = luaS_newlstr(state, rendered, std::strlen(rendered));
   object->value.p = interned;
@@ -857,7 +848,7 @@ constexpr int kHookEventCount = 3;
   const float value
 ) noexcept
 {
-  return static_cast<std::int32_t>(static_cast<std::int64_t>(value));
+  return static_cast<std::int32_t>(fa::TruncateToInt64(value));
 }
 
 /**
@@ -1348,8 +1339,7 @@ retentry: // resuming: the frame is already set up
           ReportMissingUpvalue(*cl, pc - 1, true);
           break;
         }
-        *cl->upvals[upIndex]->v = *ra;
-        LuaGcBarrierValue(L, valtogco(cl->upvals[upIndex]), *ra); // Added in our engine implementation
+        LuaSetUpvalue(L, cl->upvals[upIndex], *ra);
         break;
       }
 
@@ -1834,9 +1824,8 @@ retentry: // resuming: the frame is already set up
           const int index = LuaGetArgB(*pc);
           closure->l.upvals[up] =
             (LuaGetOpcode(*pc) == kOpGetUpval) ? cl->upvals[index] : luaF_findupval(L, base + index);
-          LuaGcBarrierObject(
-            L, valtogco(closure), valtogco(closure->l.upvals[up])
-          ); // Added in our engine implementation
+          // Added in our engine implementation
+          LuaGcBarrierNewFunction(L, valtogco(closure), valtogco(closure->l.upvals[up]));
         }
 
         ra->tt = static_cast<int>(closure->l.tt);
@@ -1998,8 +1987,7 @@ int luaO_str2d(
 )
 {
   char* end = nullptr;
-  // Plan WPL.17: the Windows CRT's NaN spellings (LuaNumberText.h).
-  const float value = static_cast<float>(lua::ParseNumberLikeWindowsCrt(s, &end));
+  const float value = static_cast<float>(platform::ReadNumber(s, &end));
   if (end == s) {
     return 0; // nothing converted
   }
@@ -2439,6 +2427,7 @@ static size_t luaC_separateudata(
 extern "C++" namespace gc_update
 {
   void AskAhead(const global_State* g, std::size_t index) noexcept; // LuaGcUpdate.inl
+  bool FinalizeSets(lua_State * state);
 }
 
 /**
@@ -2450,6 +2439,10 @@ static void luaC_callGCTM(
 )
 {
   constexpr lu_byte kClearFinaliserBits = 0xFC;
+
+  if (gc_update::FinalizeSets(state)) { // Added in our engine implementation: lua_GcSetFinalizers
+    return;
+  }
 
   global_State* const globalState = state->l_G;
   const lu_byte savedAllowHook = globalState->allowhook;
@@ -3165,6 +3158,14 @@ extern "C" void LuaTableFirstWrite(
   table->gcFlags |= 1u;
   side_marks::leaf::Clear(table);
   gc_update::NoteWritten(table); // lua_GcUpdate
+}
+
+/// Added in our engine implementation (lua_GcUpdate): LuaRuntimeTypes.h. A call of its own, as most stores are none.
+extern "C++" [[gnu::noinline]] void LuaContainerWritten(
+  const GCObject* const object
+) noexcept
+{
+  gc_update::NoteWritten(object);
 }
 
 /**
@@ -3939,8 +3940,7 @@ LuaObject& LuaObject::operator=(
 
   if (m_state) {
     MOHO_ASSERT_NOT_SIM_WORKER("LuaObject used-object list");
-    *m_prev = m_next;
-    m_next->m_prev = m_prev;
+    lua::object_links::Unlink(*this);
     m_object.tt = LUA_TNIL;
   }
 
@@ -3964,8 +3964,7 @@ LuaObject& LuaObject::operator=(
 {
   if (m_state) {
     MOHO_ASSERT_NOT_SIM_WORKER("LuaObject used-object list");
-    *m_prev = m_next;
-    m_next->m_prev = m_prev;
+    lua::object_links::Unlink(*this);
     m_object.tt = LUA_TNIL;
   }
 
@@ -3982,8 +3981,7 @@ LuaObject::~LuaObject()
 {
   if (m_state) {
     MOHO_ASSERT_NOT_SIM_WORKER("LuaObject used-object list");
-    *m_prev = m_next;
-    m_next->m_prev = m_prev;
+    lua::object_links::Unlink(*this);
     m_object.tt = LUA_TNIL;
   }
 }

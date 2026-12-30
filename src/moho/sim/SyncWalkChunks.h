@@ -17,7 +17,7 @@ namespace moho
   /// Added in our engine implementation: compares each such packet, record by record, with the dirty list.
   extern bool sim_SyncWalkCheck;
 
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_SyncWalkChunks
   /**
    * The sync walk in three steps, all of one packet and only on the sim thread. `PrepareSyncChunks` has the workers do
    * everything each unit's and hidden blip's `Sync` does to itself, a range of `Sim::mDirtyOrder` per job; false when
