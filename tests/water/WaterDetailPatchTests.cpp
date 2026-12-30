@@ -62,6 +62,22 @@ TEST(
   EXPECT_LT(declared, text.find(kDampedRelief));
 }
 
+// The light patch of water2.fx (lights::PatchWaterEffect) defines the function for the file appended after it: without
+// this call the detailed water shows no light of a weapon or an explosion.
+TEST(
+  WaterDetailPatch,
+  TakesTheDynamicLightsWhereWater2HasThem
+)
+{
+  const std::string text = ReadWaterHd();
+  const std::string call = "ScfaWaterLights(worldPos, N, viewVector, waterDepth)";
+  ASSERT_EQ(Count(text, call), 1U);
+  const std::size_t guard = text.find("#ifdef SCFA_WATER_LIGHTS");
+  ASSERT_NE(guard, std::string::npos);
+  EXPECT_LT(guard, text.find(call));
+  EXPECT_LT(text.find(call), text.find("#endif", guard));
+}
+
 TEST(
   WaterDetailPatch,
   TheOceanStillPatchesAfterTheSimulation
