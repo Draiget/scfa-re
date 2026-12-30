@@ -338,32 +338,31 @@ def sample(pid, symdir, take, duration, window=60.0, hz=250.0):
         edb = rpm(hp, sim + sim_off["mEntityDB"], 8) if "mEntityDB" in sim_off else None
         if edb and units_map_off is not None:
             edb = struct.unpack("<Q", edb)[0]
-            m = rpm(hp, edb + units_map_off, 24)
+            m = rpm(hp, edb + units_map_off, 44)
             if m:
-                # fa::map under pack(4): {proxy, _Myhead, _Mysize}; the header node has _Isnil set.
-                nonlocal NIL_OFF
-                for hoff, nil in ((8, 0x29), (8, 0x25), (4, 0x25), (4, 0x29)):
+                # fa::map: the tree's slab allocator (32 bytes, when it has one), the header pointer, the size.
+                for hoff in (32, 0):
                     head, size = struct.unpack_from("<QI", m, hoff)
-                    hb = rpm(hp, head, 0x30) if head else None
-                    if not hb or hb[nil] != 1:
+                    hb = rpm(hp, head, 32) if head else None
+                    if not hb:
                         continue
-                    rb = rpm(hp, struct.unpack_from("<Q", hb, 8)[0], 0x30)
-                    if rb and rb[nil] == 0:
-                        NIL_OFF = nil
+                    # A header's next link is the header, and it is black (bit 0 of its parent link).
+                    nxt, parent = struct.unpack_from("<2Q", hb, 0)
+                    if nxt == head and parent & 1:
                         st["entities"] = size
                         st["families"] = census(head)
                         break
         return st
 
-    # Node: left/parent/right (8 each), pair<uint32, Entity*> packed to 4 (12 bytes), color, isnil.
-    NIL_OFF = 0x25
+    # Node: next, parent with the colour in bit 0, left, right (8 each), then pair<uint32, Entity*>. A missing
+    # child is null; the header is the four links only, and its parent link is the root.
     names_fam = {0: "unit", 1: "projectile", 2: "prop", 3: "blip", 4: "shield", 5: "other"}
 
     def census(head):
-        hb = rpm(hp, head, 0x30)
+        hb = rpm(hp, head, 32)
         if not hb:
             return {}
-        root = struct.unpack_from("<Q", hb, 8)[0]
+        root = struct.unpack_from("<Q", hb, 8)[0] & ~1
         counts = collections.Counter()
         todo, seen = [root], set()
         while todo and len(seen) < 400000:
@@ -372,10 +371,10 @@ def sample(pid, symdir, take, duration, window=60.0, hz=250.0):
                 continue
             seen.add(n)
             nb = rpm(hp, n, 0x30)
-            if not nb or nb[NIL_OFF]:
+            if not nb:
                 continue
-            left, _p, right = struct.unpack_from("<3Q", nb, 0)
-            key = struct.unpack_from("<I", nb, 0x18)[0]
+            left, right = struct.unpack_from("<2Q", nb, 0x10)
+            key = struct.unpack_from("<I", nb, 0x20)[0]
             counts[names_fam.get(key >> 28, str(key >> 28))] += 1
             todo.append(left)
             todo.append(right)

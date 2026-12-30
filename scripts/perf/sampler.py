@@ -353,12 +353,16 @@ FAMILY_NAMES = {0: "unit", 1: "projectile", 2: "prop", 3: "blip", 4: "shield", 5
 
 
 def entity_census(hp, head):
-    """Walk Sim::mEntityDB->mAllUnits (msvc8 map<EntId, Entity*>, node 0x18: left/parent/right,
-    key +0x0C, value +0x10, isnil +0x15) and count ids by family (id >> 28). Racy but read-only."""
-    hb = rpm(hp, head, 0x18)
+    """Walk Sim::mEntityDB->mAllUnits (map<EntId, Entity*>) and count ids by family (id >> 28). Racy but read-only.
+    The game's node is left/parent/right, key +0x0C, value +0x10, isnil +0x15. A rebuilt exe's node is next,
+    parent with the colour in bit 0, left, right, key +0x10, with null for a missing child; its header's next
+    link is the header itself and its parent link is the root."""
+    hb = rpm(hp, head, 0x10)
     if not hb:
         return {}
-    root = struct.unpack_from("<I", hb, 4)[0]
+    first, parent = struct.unpack_from("<2I", hb, 0)
+    rebuilt = first == head and parent & 1
+    root = parent & ~1 if rebuilt else parent
     counts = collections.Counter()
     todo, seen = [root], set()
     while todo and len(seen) < 300000:
@@ -367,9 +371,14 @@ def entity_census(hp, head):
             continue
         seen.add(n)
         nb = rpm(hp, n, 0x18)
-        if not nb or nb[0x15]:
+        if not nb:
             continue
-        left, _parent, right, key = struct.unpack_from("<4I", nb, 0)
+        if rebuilt:
+            left, right, key = struct.unpack_from("<3I", nb, 8)
+        else:
+            if nb[0x15]:
+                continue
+            left, _parent, right, key = struct.unpack_from("<4I", nb, 0)
         counts[FAMILY_NAMES.get(key >> 28, str(key >> 28))] += 1
         todo.append(left)
         todo.append(right)
