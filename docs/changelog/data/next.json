@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-30",
   "previous": "2026.12.006",
-  "commit": "66a4213880ff16f9102d2a14d6c17a0542b58050",
+  "commit": "0a5e5ec3d6849010c2824c0d40a65812b95dc2ab",
   "areas": [
     {
       "name": "Speed",
@@ -639,6 +639,13 @@
           "text": "The key settings show the key that you set, such as F1, and no longer Alt+1 in its place. The second key for small keyboards is listed after it.",
           "commits": [
             "2ceea84eb"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "The launcher's music can be turned off in the options (Launcher music), and the music in games plays on.",
+          "commits": [
+            "0a5e5ec3d"
           ]
         }
       ]
