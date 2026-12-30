@@ -782,6 +782,43 @@ TEST(
 
 TEST(
   FaString,
+  ZeroAndHighBytesAreOrdinaryCharacters
+)
+{
+  std::mt19937 rng(11);
+  const auto bytes = [&rng](const std::size_t n) {
+    static constexpr char kBytes[] = {'\0', 'a', '\x7F', '\x80', '\xD0', '\xFF'};
+    std::string out;
+    for (std::size_t i = 0; i < n; ++i) {
+      out.push_back(kBytes[rng() % sizeof(kBytes)]);
+    }
+    return out;
+  };
+  for (int step = 0; step < 5000; ++step) {
+    SCOPED_TRACE(step);
+    // Short ones differ early or are prefixes of each other; long ones have a block of their own.
+    std::string refA = bytes(rng() % 4u + (step % 2 == 0 ? 0u : 16u));
+    const std::string refB = (rng() % 3u) == 0u ? refA.substr(0, rng() % (refA.size() + 1u)) : bytes(rng() % 20u);
+    fa::string a;
+    fa::string b;
+    a.assign_owned(std::string_view{refA});
+    b.assign_owned(std::string_view{refB});
+    ASSERT_EQ(a.view(), refA);
+    ASSERT_EQ(a == b, refA == refB);
+    ASSERT_EQ(a < b, refA < refB);
+    ASSERT_EQ(a.compare(b.view()) < 0, refA.compare(refB) < 0);
+    ASSERT_EQ(a.compare(b.view()) > 0, refA.compare(refB) > 0);
+    const fa::string copy(a);
+    ASSERT_EQ(copy.view(), refA);
+    ASSERT_TRUE(a.append(b.data(), b.size()));
+    refA += refB;
+    ASSERT_EQ(a.view(), refA);
+    ASSERT_EQ(a.c_str()[a.size()], '\0');
+  }
+}
+
+TEST(
+  FaString,
   ScopedStringOwnsItsCopy
 )
 {
