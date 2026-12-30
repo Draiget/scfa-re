@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-30",
   "previous": "2026.12.006",
-  "commit": "1df332b4f164a34ab5b10d5bdb38c83abd5bd9d0",
+  "commit": "b49a59f2ef85842b67d08e1de165b033acc14cc8",
   "areas": [
     {
       "name": "Speed",
@@ -247,6 +247,16 @@
           "commits": [
             "f68aa033d"
           ]
+        },
+        {
+          "type": "faster",
+          "text": "Macs and Android devices run the game's scripts with the same faster interpreter that PCs already have.",
+          "commits": [
+            "1185ebf54"
+          ],
+          "pulls": [
+            1181
+          ]
         }
       ]
     },
@@ -295,6 +305,16 @@
           "text": "Players on Windows, Linux, macOS and Android stay in sync when a mod reads odd or very large numbers from text.",
           "commits": [
             "4886850a7"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Mac and Linux players stay in sync with Windows players when a mod pads a text with zeros.",
+          "commits": [
+            "07e9226de"
+          ],
+          "pulls": [
+            1367
           ]
         }
       ]
