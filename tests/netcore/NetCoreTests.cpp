@@ -60,13 +60,17 @@ namespace
   {
   public:
     std::vector<std::string> offers;
+    bool optionsKnown = true;
 
-    void NoteRejoinOffer(
+    bool NoteRejoinOffer(
       const fa::string& localSource,
       const fa::string& seats
     ) override
     {
-      offers.push_back(Str(localSource) + ": " + Str(seats));
+      if (optionsKnown) {
+        offers.push_back(Str(localSource) + ": " + Str(seats));
+      }
+      return optionsKnown;
     }
   };
 
@@ -366,7 +370,11 @@ TEST(
 
   announce(0);
   EXPECT_TRUE(ui.offers.empty()); // the last player's engine may not take anyone back
+  ui.optionsKnown = false;        // this player still loads the map
   announce(2);
+  EXPECT_TRUE(ui.offers.empty());
+  ui.optionsKnown = true;
+  manager->mPeerFeatures->NotePlayersLeft(*manager); // every beat
   EXPECT_EQ(ui.offers, (std::vector<std::string>{"1: 101=0,102=1,103=2"}));
   manager->mPeerFeatures->OfferRejoinToLauncher(*manager);
   EXPECT_EQ(ui.offers.size(), 1u); // nothing new

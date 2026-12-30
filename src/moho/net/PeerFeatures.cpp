@@ -443,8 +443,6 @@ void CPeerFeatures::OfferRejoinToLauncher(
   if (!open && mRejoinOffered == 0) {
     return;
   }
-  mRejoinOffered = players;
-
   fa::string seats;
   for (const CClientBase* const client : manager.mClients) {
     // An offer of the player's own seat alone takes the last one back.
@@ -455,7 +453,10 @@ void CPeerFeatures::OfferRejoinToLauncher(
       seats += scfa::STR_Printf("%d=%d", client->GetOwnerId(), client->GetIndex());
     }
   }
-  manager.mInterface->NoteRejoinOffer(scfa::STR_Printf("%d", manager.mLocalClient->GetIndex()), seats);
+  if (!manager.mInterface->NoteRejoinOffer(scfa::STR_Printf("%d", manager.mLocalClient->GetIndex()), seats)) {
+    return;
+  }
+  mRejoinOffered = players;
   scfa::Logf(
     open ? "REJOIN: told the launcher this client could come back: source %d, %s"
          : "REJOIN: told the launcher this client can't come back any more: source %d, %s",

@@ -152,16 +152,22 @@ namespace moho
   /**
    * Added in our engine implementation (issue #275).
    */
-  void CWldUiInterface::NoteRejoinOffer(
+  bool CWldUiInterface::NoteRejoinOffer(
     const fa::string& localSource,
     const fa::string& seats
   )
   {
+    // Beats run while the map still loads. A launcher keeps the limit of its first offer.
+    if (WLD_GetActiveSession() == nullptr) {
+      return false;
+    }
     // The lobby's options are in the main thread's Lua state.
     THREAD_InvokeAsync([localSource, seats]() {
-      const CWldSession* const session = WLD_GetActiveSession();
-      LAUNCHLINK_ReportRejoinOffer(localSource, seats, session != nullptr ? SESSION_RejoinWaitSeconds(*session) : -1);
+      if (const CWldSession* const session = WLD_GetActiveSession(); session != nullptr) {
+        LAUNCHLINK_ReportRejoinOffer(localSource, seats, SESSION_RejoinWaitSeconds(*session));
+      }
     }, 0u);
+    return true;
   }
 
   /**
