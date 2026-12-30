@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2026-12-30 · up to [`115a273`](https://github.com/Draiget/scfa-re/commit/115a273dbe600bfe456445a45f62769448e87d69) · changes since [2026.12.006](2026.12.006.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.006...master)
+On master, in no release yet. Last change 2026-12-30 · up to [`6ff2b95`](https://github.com/Draiget/scfa-re/commit/6ff2b9528db8d61b736c5099878ed808456ef434) · changes since [2026.12.006](2026.12.006.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.006...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 33 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 1 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 40 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 59
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 34 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 1 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 40 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 59
 
 ## Speed
 
@@ -137,6 +137,7 @@ On master, in no release yet. Last change 2026-12-30 · up to [`115a273`](https:
 
 ## Crash and desync reports
 
+- <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> Options > Video has "Log the cause of stutter": while it is on, the game log says what the processor was busy with in slow frames, for your report [#1374](https://github.com/Draiget/scfa-re/pull/1374) <a href="https://github.com/Draiget/scfa-re/commit/6ff2b9528" title="Commit 6ff2b95"><img src="badges/commit.svg" alt="commit 6ff2b95" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> On Windows, when the simulation crashes, the game closes its window and the crash report comes to the front. It could be hidden behind a game that seemed to hang. [#1376](https://github.com/Draiget/scfa-re/pull/1376) <a href="https://github.com/Draiget/scfa-re/commit/1e7be21bd" title="Commit 1e7be21"><img src="badges/commit.svg" alt="commit 1e7be21" height="14" align="absmiddle"></a>
 
 ## Linux, macOS and Android

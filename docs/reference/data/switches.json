@@ -8073,6 +8073,18 @@
   },
   {
    "names": [
+    "dbg_FrameSampler"
+   ],
+   "kind": "console variable",
+   "area": "Diagnostics",
+   "section": "Switches",
+   "default": "0",
+   "startup": "`/con`, and Options > Video > Log the cause of stutter (On sets 25)",
+   "applies": "live",
+   "text": "A frame of this many milliseconds and more is looked into: a thread samples the main thread's call stack about once a millisecond, and the log says which functions the samples were in (`[FRAMESAMPLE]`), for the longest frame and every 30 seconds for all of them together. Frames of a minimized game are left out. `SCFA_FRAME_SAMPLER=<ms>` in the environment does the same from the start on, with a list for every such frame. Windows only; the 32-bit game names the function it was in, not its callers"
+  },
+  {
+   "names": [
     "ren_PerformancePanelLarge"
    ],
    "kind": "console variable",

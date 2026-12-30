@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-30",
   "previous": "2026.12.006",
-  "commit": "115a273dbe600bfe456445a45f62769448e87d69",
+  "commit": "6ff2b9528db8d61b736c5099878ed808456ef434",
   "areas": [
     {
       "name": "Speed",
@@ -947,6 +947,16 @@
           ],
           "pulls": [
             1376
+          ]
+        },
+        {
+          "type": "new",
+          "text": "Options > Video has \"Log the cause of stutter\": while it is on, the game log says what the processor was busy with in slow frames, for your report",
+          "commits": [
+            "6ff2b9528"
+          ],
+          "pulls": [
+            1374
           ]
         }
       ]
