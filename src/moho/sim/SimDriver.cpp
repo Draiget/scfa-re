@@ -1339,6 +1339,8 @@ void CSimDriver::ShutDown()
 
     // Added in our engine implementation: neither the making of a sim nor a beat can be told to stop, and a script of a
     // mod or a map that never ends would hold the window for ever. A PC that slept meanwhile adds one second.
+    // GUARDED(platform):
+    // https://github.com/Draiget/scfa-re/blob/master/docs/platforms/system/time.md#clock-of-the-engine
     using Clock = std::chrono::steady_clock;
     constexpr Clock::duration kMostWait = std::chrono::minutes(2);
     constexpr Clock::duration kMostPerLook = std::chrono::seconds(1);

@@ -118,6 +118,8 @@ namespace moho
     /// follow one another. The loader asks in every frame, so a longer pause means that it stopped asking.
     struct SMapReaderRefusals
     {
+      // GUARDED(platform):
+      // https://github.com/Draiget/scfa-re/blob/master/docs/platforms/system/time.md#clock-of-the-engine
       using Clock = std::chrono::steady_clock;
       static constexpr auto kLongestPause = std::chrono::seconds(2);
       std::optional<Clock::time_point> first;
@@ -289,6 +291,8 @@ namespace moho
         } catch (const std::system_error& error) {
           mState = EWldScenarioLoadControlState::kNotStarted;
           const bool said = sMapReaderRefusals.GoOn();
+          // GUARDED(platform):
+          // https://github.com/Draiget/scfa-re/blob/master/docs/platforms/system/time.md#clock-of-the-engine
           sMapReaderRefusals.last = std::chrono::steady_clock::now();
           if (!said) {
             sMapReaderRefusals.first = sMapReaderRefusals.last;

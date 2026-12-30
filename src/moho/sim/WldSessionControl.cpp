@@ -100,6 +100,8 @@ namespace moho
       "Then the game is left for the menu (0 = no limit).",
       &wld_LoadLimit
     );
+    // GUARDED(platform):
+    // https://github.com/Draiget/scfa-re/blob/master/docs/platforms/system/time.md#clock-of-the-engine
     double sLoadStepSeconds = 0.0;
     std::chrono::steady_clock::time_point sLoadStepLook{};
 
@@ -110,6 +112,8 @@ namespace moho
     }
 
     /** Asked in every frame of a step of the load. A frame after the PC slept counts as a second. */
+    // GUARDED(platform):
+    // https://github.com/Draiget/scfa-re/blob/master/docs/platforms/system/time.md#clock-of-the-engine
     [[nodiscard]] bool LoadStepTookTooLong()
     {
       constexpr double kMostPerFrame = 1.0;

@@ -755,6 +755,8 @@ namespace moho
     mFinalized = true;
   }
 
+  // GUARDED(platform):
+  // https://github.com/Draiget/scfa-re/blob/master/docs/platforms/system/time.md#clock-of-the-engine
   bool CWldSessionLoaderImpl::StopWithin(
     const std::chrono::milliseconds limit
   )
