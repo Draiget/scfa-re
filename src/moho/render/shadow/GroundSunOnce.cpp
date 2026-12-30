@@ -13,6 +13,7 @@
 namespace moho::groundsun
 {
   bool ren_GroundSunOnce = true;
+  bool ren_GroundSunSnow = true;
 
   static TConVar<bool> gTConVar_ren_GroundSunOnce(
     "ren_GroundSunOnce",
@@ -20,6 +21,13 @@ namespace moho::groundsun
     "the decals, splats and dynamic lights drawn over the ground take it from there (1, the default), or each of them "
     "works it out again (0). The picture is the same.",
     &ren_GroundSunOnce
+  );
+
+  static TConVar<bool> gTConVar_ren_GroundSunSnow(
+    "ren_GroundSunSnow",
+    "With ren_GroundSunOnce: the lying snow takes the ground's stored sun shadow too (1, the default), or looks it "
+    "up itself for every pixel of snow (0). The picture is the same.",
+    &ren_GroundSunSnow
   );
 
   namespace
@@ -91,5 +99,17 @@ namespace moho::groundsun
   )
   {
     SetReuse(on && gStored && ren_GroundSunOnce);
+  }
+
+  bool StoredFine()
+  {
+    return ren_GroundSunSnow;
+  }
+
+  void ReuseForSnow(
+    const bool on
+  )
+  {
+    Reuse(on && ren_GroundSunSnow);
   }
 } // namespace moho::groundsun

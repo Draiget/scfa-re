@@ -6001,6 +6001,19 @@
   },
   {
    "names": [
+    "ren_GroundSunSnow"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "With `ren_GroundSunOnce` at work and snow lying (`ren_Weather`): the pass of the lying snow, which is lit by the ground's sun shadow and drawn by the ground's triangles after the units, takes the stored term too instead of looking it up for every pixel of snow. The term is then stored for every pixel also where `ren_ShadingRate` shades the ground's colour coarsely, and the splats and glowing decals take it there as well. Not in a frame whose picture of the ground's normals was drawn again after the ground (hit marks on the ground with a frame they can't read in place, as with HDR lighting): the snow then looks the term up as before. 0 has the snow look it up always. Measured on a TITAN RTX at 1920 x 1080 over a snowy battle: the snow's pass 0.73-0.80 -> 0.55-0.64 ms.",
+   "group": "Terrain and props"
+  },
+  {
+   "names": [
     "ren_GroundInterface"
    ],
    "kind": "console variable",

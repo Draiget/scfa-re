@@ -10,6 +10,7 @@
 #include "moho/terrain/TerrainTessellation.h"
 #include <utility>
 #include <cstdio>
+#include <optional>
 
 #include <algorithm>
 #include "moho/animation/CAnimTexture.h"
@@ -1276,7 +1277,7 @@ namespace moho
       DrawDecalPass(gameTick, deltaSeconds, WldTerrainDecalType_Albedo, "TDecals");
       DrawDecalPass(gameTick, deltaSeconds, WldTerrainDecalType_AlbedoXp, "TDecalsXP");
     }
-    if (ShadingRate::Get().Ready()) {
+    if (ShadingRate::Get().Ready() && !groundsun::StoredFine()) {
       // the term was stored as coarsely as the ground's colour is shaded; the splats and glowing decals shade every
       // pixel and look it up as before
       groundsun::Reuse(false);
@@ -1299,8 +1300,8 @@ namespace moho
   }
 
   /**
-   * Added in our engine implementation (ren_GroundSunOnce): the ground's sun term for every pixel of the ground, as
-   * coarsely as the ground's colour is shaded. The caller bound the target whose alpha takes it and the ground's depth.
+   * Added in our engine implementation (ren_GroundSunOnce): the ground's sun term for every pixel of the ground. The
+   * caller bound the target whose alpha takes it and the ground's depth.
    */
   bool HighFidelityTerrain::DrawGroundSun(
     Shadow* const shadowContext
@@ -1313,7 +1314,11 @@ namespace moho
     D3D_GetDevice()->SelectTechnique("TScfaGroundSun");
     LoadShaderVars({}); // no picture of the normals: it is the target
     groundsun::Reuse(false);
-    const ShadingRateScope coarse;
+    // as coarsely as the ground's colour is shaded, unless the snow, which shades every pixel, takes the term too
+    std::optional<ShadingRateScope> coarse;
+    if (!groundsun::StoredFine()) {
+      coarse.emplace();
+    }
     DrawTriangles();
     return true;
   }
