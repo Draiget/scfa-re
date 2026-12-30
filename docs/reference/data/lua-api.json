@@ -25117,6 +25117,22 @@
   },
   {
    "state": "user",
+   "class": "CLobby",
+   "name": "SetOwnPrograms",
+   "help": "CLobby.SetOwnPrograms(self, on) - the lobby host's choice of a game that every PC simulates in a program of its own.",
+   "origin": "scfa-re",
+   "since": "next release",
+   "arguments": [
+    {
+     "name": "on"
+    }
+   ],
+   "returns": [],
+   "signature": "help",
+   "file": "src/moho/net/MatchLobbyCarry.cpp"
+  },
+  {
+   "state": "user",
    "class": "CLuaWldUIProvider",
    "name": "Destroy",
    "help": "WldUIProvider:Destroy() - destroy the wldUIProvider",

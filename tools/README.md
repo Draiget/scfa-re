@@ -22,6 +22,7 @@ Development tools for the engine. The main one is **mpemu**, a Go multiplayer te
 | `fontfuzz/` | `scfa_fontfuzz`: fuzzes what a mod's font goes through, the structure check, the cook and the atlas that comes back. Build it with `-DSCFA_FONTFUZZ_SANITIZE=ON` in its own build folder |
 | `netmodel/` (C++) | `scfa_netmodel`: predicts beat and view times, freezes and the order delay each setup needs from a network's latency, jitter and loss, and checks itself against `netbench` runs; tests: `scfa_netmodel_tests`. See [docs/measurements/NETWORK_MEASUREMENTS.md](../docs/measurements/NETWORK_MEASUREMENTS.md#the-model) |
 | `difffuzz/` | Differential fuzzing of pure leaf functions, retail against recovered, and `scfa_math_dump`, the same functions compared across Windows and Linux; see [difffuzz/README.md](difffuzz/README.md) |
+| `lua-badcalls/` | Calls every engine function a simulation script can reach with bad values, in a real game without a window, and reports crashes and endless loops; see [lua-badcalls/README.md](lua-badcalls/README.md) |
 | `sfd-inspect/` | Independent SFD diagnostics and parser tests; see [sfd-inspect/README.md](sfd-inspect/README.md) |
 
 The rest of this page covers mpemu. It is one Go module (`faf-main/tools`): shared packages at the top level, each program in `cmd/<app>`.

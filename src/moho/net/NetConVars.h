@@ -97,11 +97,13 @@ namespace moho
   /// Added in our engine implementation (issue #722): this PC's measured speed for `net_CarrySimSpeed` 0, in its
   /// unit; set by what measures it (the speed probe), null where nothing does. 0: not measured.
   extern std::uint32_t (*net_CarryMeasuredSpeed)();
-  extern int32_t net_CarryUploadKbps; // Added in our engine implementation (issue #722)
-  extern int32_t net_CarryPort;       // Added in our engine implementation (issue #722)
-  extern int32_t net_CarryTunnel;     // Added in our engine implementation (issue #720)
+  extern int32_t net_CarryUploadKbps;     // Added in our engine implementation (issue #722)
+  extern int32_t net_CarryPort;           // Added in our engine implementation (issue #722)
+  extern int32_t net_CarryTunnel;         // Added in our engine implementation (issue #720)
   extern int32_t net_CarrySimulateOwnExe; // Added in our engine implementation (issue #720)
   extern int32_t net_CarryInProcess;      // Added in our engine implementation (issue #720), off by default
+  extern int32_t net_KeepSimulating;      // Added in our engine implementation
+  extern int32_t net_OwnPrograms;         // Added in our engine implementation, off by default
   extern int32_t net_ServerLinkThread;
   extern int32_t net_ServerLinkCongestion;
   extern int32_t net_ServerLinkTimeoutFromAck;

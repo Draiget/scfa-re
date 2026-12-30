@@ -86,6 +86,13 @@ namespace scfa::remote::client
     {
       mOnLoaded = std::move(onLoaded);
     }
+
+    /** A server session: whether it was told. */
+    [[nodiscard]] bool HasLoaded() const noexcept
+    {
+      return mReady;
+    }
+
     ~CRemoteClientManager() override;
 
     /** A command message for the server (the lockstep form sends it to every client). */
@@ -184,7 +191,7 @@ namespace scfa::remote::client
     bool mHaveServerSimRate = false;
     int mServerSimRate = 0;
     int mLocalIndex = -1;
-    float mServerQuietMs = 0.0f;                         // on the game's thread, as the roster
+    float mServerQuietMs = 0.0f; // on the game's thread, as the roster
     std::uint64_t mChatToGone = 0;
     std::vector<std::unique_ptr<CRosterClient>> mRoster; // by client index; null where none
   };

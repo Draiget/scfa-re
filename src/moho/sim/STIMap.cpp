@@ -2156,6 +2156,10 @@ namespace moho
     std::int32_t cellZ = 0;
     GetGridTraversalCell(walkLine, cellX, cellZ);
 
+    // A ray with an infinite direction may never pass its end: it stops once it has left the map.
+    const bool endsInReach = moho::GridTraversalReaches(walkLine.x1) && moho::GridTraversalReaches(walkLine.z1);
+    std::int32_t cellsOutside = 0;
+
     while (true) {
       bool reachedEnd = false;
       float nextT = end;
@@ -2191,7 +2195,7 @@ namespace moho
             break;
           }
 
-          if (reachedEnd) {
+          if (reachedEnd || (!endsInReach && ++cellsOutside > width + height)) {
             return false;
           }
 

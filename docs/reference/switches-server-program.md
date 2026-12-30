@@ -58,3 +58,4 @@ Each switch with the first sentence of its row. The whole row, with its measurem
 | `--view-repeats <n>` | Issue #529: each new range of a player's view stream goes again up to n times while unacked, 30 ms after it was sent, then 60 ms later, 120 ..., as native ICE's game channel repeats its beats ...<br><sub>Default: 2</sub> |
 | `--view-threads <n>` | With `--listen`: threads of their own for the players' views, so the sim goes on meanwhile<br><sub>Default: 1</sub> |
 | `--warn-beat-ms <n>` | Warn when the sim's median beat takes this long<br><sub>Default: 90</sub> |
+| `--window <process id>` | With `--window-start <file>`, from the game of the player who hosts this server: when that process crashes after the launch, the server goes on and starts a new window by the file (one word a line: the program, then its ...<br><sub>Default: off</sub> |

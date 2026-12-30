@@ -130,6 +130,17 @@ namespace
       );
       Check(s.size() == 3 && s[1].kind == IceServer::Kind::Stun && s[1].port == 3478, "opaque stun: url");
       Check(s.size() == 3 && s[2].host == "::1" && s[2].port == 19302, "bracketed IPv6 and the url key");
+      Check(scfa::netlink::IceServerList(*list) == &*list, "a bare list of ICE servers");
+    }
+    for (const char* const key : {"servers", "iceServers"}) {
+      const auto session =
+        ParseJson(std::string(R"({"id":"g1","forceRelay":false,")") + key + R"(":[{"url":"stun:h1"}]})");
+      const JsonValue* const list = scfa::netlink::IceServerList(*session);
+      Check(list != nullptr && ParseIceServers(*list).size() == 1, "the ICE servers of a session");
+    }
+    {
+      const auto nothing = ParseJson(R"({"servers":"h1"})");
+      Check(scfa::netlink::IceServerList(*nothing) == nullptr, "a session without a list of ICE servers");
     }
   }
 
