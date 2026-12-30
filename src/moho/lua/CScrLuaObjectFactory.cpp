@@ -906,6 +906,9 @@ namespace moho
           TString* const interned = luaS_newlstr(L, text->str, text->len);
           out.tt = interned->tt;
           out.value.p = interned;
+          // Keep the newly interned string rooted in `holder` so a GC pass triggered
+          // while copying the paired value or nested tables cannot collect it.
+          holder.AssignTObject(targetState, &out);
         } else if (value.tt != LUA_TBOOLEAN && value.tt != LUA_TNUMBER) {
           LuaPlus::LuaObject original{};
           original.AssignTObject(sourceState, const_cast<LuaPlus::TObject*>(&value));
