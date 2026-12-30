@@ -773,9 +773,8 @@ namespace fa
       {}
 
       /**
-       * Copies by inserting the source's values in ascending order with the unique insert, so the copy's shape can
-       * differ from the source's and a copied multiset or multimap loses its equal keys
-       * (FaMultiset.DISABLED_CopyKeepsDuplicates).
+       * Copies the source's values in its order, each linked behind the largest node so far: the copy's shape is that
+       * of ascending inserts, which can differ from the source's.
        */
       rb_tree(
         const rb_tree& other
@@ -1409,13 +1408,16 @@ namespace fa
         }
       }
 
-      /** Inserts every value of `other` in ascending order into this tree, which is empty. */
+      /**
+       * Appends a copy of every value of `other`, in its order, to this tree, which is empty. No key is compared, so
+       * equal keys stay, in their order.
+       */
       void copy_from(
         const rb_tree& other
       )
       {
         for (rb_links* n = other.leftmost(); n != other.head_; n = n->next) {
-          (void)insert_unique(static_cast<node_type*>(n)->value);
+          (void)insert_at(false, rightmost(), nullptr, static_cast<node_type*>(n)->value);
         }
       }
 

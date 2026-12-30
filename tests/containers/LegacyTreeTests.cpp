@@ -591,13 +591,10 @@ TEST(
   }
 }
 
-// Bug: rb_tree's copy constructor and copy assignment re-insert the source with insert_unique
-// (copy_from in RbTree.h), so a copied multiset or multimap loses every duplicate key. MSVC8's
-// _Tree copies the structure (_Copy) and keeps them, as std:: does. Minimal input: a multiset
-// {1, 1}; its copy is {1}.
+// A copy once re-inserted the source's values with the unique insert and lost every equal key.
 TEST(
   FaMultiset,
-  DISABLED_CopyKeepsDuplicates
+  CopyKeepsDuplicates
 )
 {
   fa::multiset<int> s;
@@ -605,9 +602,12 @@ TEST(
   s.insert(1);
   const fa::multiset<int> copy(s);
   EXPECT_EQ(Values(copy), (std::vector<int>{1, 1}));
+  EXPECT_TRUE(IsValidRbTree(copy.end().node(), copy.size(), SetKey{}));
   fa::multiset<int> assigned;
+  assigned.insert(9);
   assigned = s;
   EXPECT_EQ(Values(assigned), (std::vector<int>{1, 1}));
+  EXPECT_TRUE(IsValidRbTree(assigned.end().node(), assigned.size(), SetKey{}));
 }
 
 // --- map ---------------------------------------------------------------------------------------
@@ -901,11 +901,10 @@ TEST(
   EXPECT_TRUE(a.empty());
 }
 
-// Bug: the copy re-inserts with insert_unique (see FaMultiset.DISABLED_CopyKeepsDuplicates).
-// Minimal input: {1: 1, 1: 2}; its copy is {1: 1}.
+// Equal keys survive a copy, in their order (see FaMultiset.CopyKeepsDuplicates).
 TEST(
   FaMultimap,
-  DISABLED_CopyKeepsDuplicates
+  CopyKeepsDuplicates
 )
 {
   fa::multimap<int, int> m;
@@ -1850,4 +1849,76 @@ TEST(
   EXPECT_EQ(m[3].value, 11);
   EXPECT_EQ(Built::byDefault, 3) << "a present key builds nothing";
   EXPECT_EQ(m.size(), 3u);
+}
+
+// --- copies ------------------------------------------------------------------------------------
+
+TEST(
+  FaMultimap,
+  ACopyOfRandomContentKeepsEveryEntryInOrder
+)
+{
+  using Value = std::pair<const int, int>;
+  std::mt19937 rng(8191u);
+  for (int round = 0; round < 40; ++round) {
+    fa::multimap<int, int> m;
+    std::multimap<int, int> ref;
+    const int count = static_cast<int>(rng() % 300u);
+    for (int i = 0; i < count; ++i) {
+      const int key = static_cast<int>(rng() % 25u);
+      m.insert({key, i});
+      ref.insert({key, i});
+      if (rng() % 5u == 0u && !ref.empty()) {
+        const int gone = static_cast<int>(rng() % 25u);
+        m.erase(gone);
+        ref.erase(gone);
+      }
+    }
+    const fa::multimap<int, int> copy(m);
+    fa::multimap<int, int> assigned;
+    assigned.insert({3, 3});
+    assigned = m;
+    ASSERT_EQ(Pairs(copy), Pairs(ref));
+    ASSERT_EQ(Pairs(assigned), Pairs(ref));
+    ASSERT_EQ(Pairs(m), Pairs(ref)) << "the source is untouched";
+    ASSERT_TRUE(IsValidRbTree(copy.end().node(), copy.size(), MapKey{}));
+    ASSERT_TRUE(IsValidRbTree(assigned.end().node(), assigned.size(), MapKey{}));
+
+    // The copy has the shape that inserting the entries one by one in their order gives.
+    fa::multimap<int, int> rebuilt;
+    for (const auto& entry : ref) {
+      rebuilt.insert(entry);
+    }
+    const rb_links* const rebuiltRoot = rebuilt.end().links()->parent();
+    const std::string difference = ShapeDifference<Value, MapKey>(copy.end().links()->parent(), rebuiltRoot, MapKey{});
+    ASSERT_EQ(difference, "");
+  }
+}
+
+TEST(
+  FaSet,
+  ACopyHasTheShapeOfAscendingInserts
+)
+{
+  std::mt19937 rng(127u);
+  for (int round = 0; round < 40; ++round) {
+    fa::set<int> s;
+    std::set<int> ref;
+    const int count = static_cast<int>(rng() % 400u);
+    for (int i = 0; i < count; ++i) {
+      const int key = static_cast<int>(rng() % 1000u);
+      s.insert(key);
+      ref.insert(key);
+    }
+    const fa::set<int> copy(s);
+    fa::set<int> rebuilt;
+    for (const int key : ref) {
+      rebuilt.insert(key);
+    }
+    ASSERT_EQ(Values(copy), StdValues(ref));
+    ASSERT_TRUE(IsValidRbTree(copy.end().node(), copy.size(), SetKey{}));
+    const rb_links* const rebuiltRoot = rebuilt.end().links()->parent();
+    const std::string difference = ShapeDifference<int, SetKey>(copy.end().links()->parent(), rebuiltRoot, SetKey{});
+    ASSERT_EQ(difference, "");
+  }
 }
