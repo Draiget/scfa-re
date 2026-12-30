@@ -3302,7 +3302,7 @@
    "kind": "console variable",
    "area": "Interface",
    "section": "Switches",
-   "default": "0",
+   "default": "1",
    "startup": "`/con`",
    "applies": "next prediction",
    "text": "The lobby's sim-speed prediction (issue #779) reads `data/scfa/simspeed/reference.bin`, a compact form of its reference games. For each 10 game seconds that file holds a range the true value can't leave, on any PC. Only where a range leaves a question open are the original beats of `reference.txt` worked out. Speed, chance, times and share below +0 are the same as with 0. The slowest beats (p99) and the game time per real time can't be read from the ranges: the tooltip leaves their line out until the same thread has worked them out from the original beats, which takes as long as the whole prediction does with 0. When the file is missing, damaged, of another version, made from another `reference.txt` or gives another answer than the original beats, the log says so and the original is used"
