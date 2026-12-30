@@ -94,7 +94,7 @@ If you use [FAF's Java client on Apple silicon](https://github.com/FAForever/dow
 
 FAF replaces `%s` with the path to its own `ForgedAlliance.exe`. The [app](../../tools/release/macos/launcher.sh) uses that folder to find the game files FAF prepared. It runs the native game with FAF's log, [connection](../network/LEGACY_GPGNET.md) and replay settings. Opening the app from Finder still uses the app's own settings.
 
-The command applies to replays and other game types too. It stops if the game type is not standard FAF or the game version is missing from the [versions tested with replays](../../tools/parity-data/README.md) for this build. After a FAF update you may need a newer app. To go back, restore the previous command or clear the field if it was empty.
+The command applies to replays and other game types too. If the game type is not standard FAF, or the game version is missing from the [versions tested with replays](../../tools/parity-data/README.md) for this build, the app says so in a dialog and the game doesn't start. After a FAF update you may need a newer app. To go back, restore the previous command or clear the field if it was empty.
 
 ## Getting the game files
 

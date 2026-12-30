@@ -21,8 +21,14 @@ file(WRITE "${bin}/init.lua" "")
 file(WRITE "${bin}/ForgedAlliance.exe" "")
 file(WRITE "${bin}/../fa_path.lua" "GameType = \"faf\"\nGameVersion = \"1236\"\n")
 set(ENV{HOME} "${home}")
-# If the launcher falls through to first-time setup, never show a dialog.
-file(CREATE_LINK "/usr/bin/false" "${app}/osascript" SYMBOLIC)
+# A stand-in for macOS's dialogs: it writes down the texts and answers as a dialog that was cancelled.
+file(WRITE "${app}/osascript" [=[#!/bin/bash
+printf '%s\n' "$@" > "${0%/*}/dialog.txt"
+exit 1
+]=])
+file(CHMOD "${app}/osascript" PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE)
+set(dialog "${app}/dialog.txt")
+file(REMOVE "${dialog}")
 set(ENV{PATH} "${app}:$ENV{PATH}")
 set(log "${WORK}/game log.txt")
 set(args /log "${log}" /gpgnet 127.0.0.1:1234 /savereplay "a replay")
@@ -32,7 +38,7 @@ list(JOIN args "\n" passed)
 if(NOT rc EQUAL 17 OR NOT actual STREQUAL "${bin}\n/init\n${bin}/init.lua\n${passed}\n")
   message(FATAL_ERROR "FAF did not get the game's exit code, folder and arguments. Exit ${rc}, output: ${actual}")
 endif()
-if(EXISTS "${launcher_log}")
+if(EXISTS "${launcher_log}" OR EXISTS "${dialog}")
   message(FATAL_ERROR "A launch from FAF ran the app's own setup")
 endif()
 
@@ -46,11 +52,20 @@ if(NOT rc EQUAL 17 OR NOT EXISTS "${home}/Library/Caches/scfa-re/init/bin/init_f
 endif()
 
 function(expect_refused mod version init reason)
+  file(REMOVE "${dialog}")
   file(WRITE "${bin}/../fa_path.lua" "GameType = \"${mod}\"\nGameVersion = \"${version}\"\n")
   execute_process(COMMAND bash "${app}/ForgedAlliance" "${bin}/ForgedAlliance.exe" /init "${init}"
     RESULT_VARIABLE rc ERROR_VARIABLE error)
   if(NOT rc EQUAL 1 OR NOT error MATCHES "${reason}")
     message(FATAL_ERROR "Expected a refusal naming ${reason}, got exit ${rc}: ${error}")
+  endif()
+  # FAF's client shows the exit code alone, so the player reads the reason in a dialog.
+  if(NOT EXISTS "${dialog}")
+    message(FATAL_ERROR "The refusal naming ${reason} showed no dialog")
+  endif()
+  file(READ "${dialog}" shown)
+  if(NOT shown MATCHES "${reason}")
+    message(FATAL_ERROR "Expected a dialog naming ${reason}, got: ${shown}")
   endif()
 endfunction()
 

@@ -17,6 +17,16 @@
 set -u
 
 here="$(cd "$(dirname "$0")" && pwd -P)"
+title="Forged Alliance (scfa-re)"
+
+# A dialog (osascript; texts go in as arguments, never into the script).
+alert() {
+  osascript - "$title" "$1" << 'OSA' > /dev/null 2>&1
+on run argv
+  display dialog (item 2 of argv) with title (item 1 of argv) buttons {"OK"} default button "OK" with icon caution
+end run
+OSA
+}
 
 # The first matching Lua `name = "value"` line in FAF's fa_path.lua, if the file exists.
 lua_value() {
@@ -25,27 +35,33 @@ lua_value() {
   printf '%s\n' "${values%%$'\n'*}"
 }
 
+# A start from FAF's client that the app can't play: the client shows its player nothing but the exit code.
+refuse() {
+  echo "error: $1" >&2
+  alert "$1"
+  exit 1
+}
+
 # FAF's Java client puts its managed exe first. It has already prepared the game and chosen the log and ICE port.
 # The engine resolves a relative /init beside itself, so give it the full path to FAF's copy.
 if [[ ${1-} == /*/ForgedAlliance.exe ]]; then
   bin="${1%/*}"
   if [[ ${2-} != /init || ${3-} != init.lua || ! -r "$bin/init.lua" || ! -r "$bin/../fa_path.lua" ]]; then
-    echo "error: expected FAF's /init init.lua and its game files beside $bin" >&2
-    exit 1
+    refuse "The app can't play this start from FAF Client: it expects /init init.lua and FAF's game files in $bin."
   fi
   mod="$(lua_value GameType "$bin/../fa_path.lua")"
   version="$(lua_value GameVersion "$bin/../fa_path.lua")"
   if [[ $mod != faf || ! $version =~ ^[0-9]+$ ||
     ",@SCFA_APP_GAME_VERSIONS@," != *",$version,"* ]]; then
-    echo "error: this app needs standard FAF on a tested game version (got ${mod:-unknown} ${version:-unknown})" >&2
-    exit 1
+    refuse "This version of the app can't play this game (${mod:-unknown} ${version:-unknown}). It plays standard FAF on the \
+game versions it was tested with: after a FAF update, look for a newer version of the app. To play without the app, \
+restore the previous command in FAF Client's settings."
   fi
   shift 3
   cd "$bin" || exit 1
   exec "$here/scfa_client" /init "$bin/init.lua" "$@"
 fi
 
-title="Forged Alliance (scfa-re)"
 support="$HOME/Library/Application Support/scfa-re"
 conf="$support/app.conf"
 init="$HOME/Library/Caches/scfa-re/init"
@@ -54,14 +70,7 @@ mkdir -p "$support" "$init/bin" "$logs"
 exec >>"$logs/launcher.log" 2>&1
 echo "== $(date '+%Y-%m-%d %H:%M:%S') $here"
 
-# --- Dialogs (osascript; texts go in as arguments, never into the script) ------------------------------------------
-alert() {
-  osascript - "$title" "$1" <<'OSA' >/dev/null 2>&1
-on run argv
-  display dialog (item 2 of argv) with title (item 1 of argv) buttons {"OK"} default button "OK" with icon caution
-end run
-OSA
-}
+# --- More dialogs, as alert above ------------------------------------------
 confirm() { # $1 text, $2 the button that goes on; true when it is clicked
   osascript - "$title" "$1" "$2" <<'OSA' >/dev/null 2>&1
 on run argv
