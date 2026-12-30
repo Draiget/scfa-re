@@ -6,6 +6,7 @@
 #include <chrono>
 #include <cmath>
 #include <cstdint>
+#include <iterator>
 
 // Added in our engine implementation: a render resolution that follows the frame rate. The world is already drawn at
 // a share of the view and rebuilt to full size by the temporal resolve (RenderScale.h, `ren_RenderScale`); here that
@@ -92,14 +93,26 @@ namespace scfa::gal
     static constexpr float kLate = 1.02f;                 ///< a frame this many targets long is late
     static constexpr std::uint32_t kLateFrames = 3U;      ///< late frames in a row before the share goes down
     static constexpr float kSpare = 0.88f;                ///< under this many targets the card has time to spare
+    /// The same for the steady pace of the last kRecentFrames: uneven frames around a display's refresh are not late.
+    static constexpr float kSteadyLate = 1.03f;
+    /// Frames for which the steady pace is that late before the share goes down, whatever each of them is: where every
+    /// third frame is a short one, there never are kLateFrames in a row. A display's refresh is not late for so long.
+    static constexpr std::uint32_t kSteadyLateFrames = 8U;
     /// A smaller share must shorten the frame by this much of the pixels it cut, or it is taken back; a larger one
-    /// tried after that may lengthen it by no more than this much of the pixels it added.
-    static constexpr float kGainShare = 0.25f;
+    /// tried after that may lengthen it by no more than this much of the pixels it added. Near the pace asked for, a
+    /// card whose work hardly follows the pixels gains 0.3 of them, and a frame that a display paces nothing.
+    static constexpr float kGainShare = 0.1f;
+    static constexpr float kSmallestCut =
+      0.95f; ///< a smaller share is at most this much of the last one: a cut that shows
     /// The largest ceiling: a world drawn twice as wide and high as the view (RenderScale.h, kLargestRenderShare).
     static constexpr float kLargestShare = 2.0f;
     /// Frames whose typical one stands for the pace before a change, and the last of the hold that stand for it after.
-    static constexpr std::uint32_t kRecentFrames = 8U;
+    static constexpr std::uint32_t kRecentFrames = 16U;
     static constexpr std::uint32_t kJudgedFrames = 5U;
+    /// Where those few frames differ by more than kEven of the frame time, a change is judged this many frames later,
+    /// by all kRecentFrames.
+    static constexpr std::uint32_t kMoreFrames = 10U;
+    static constexpr float kEven = 0.01f;
 
     /**
      * One presented frame of `frameMs`, `gpuWaitMs` of it spent waiting for the card (below 0: not measured, the
@@ -140,17 +153,25 @@ namespace scfa::gal
       mRecent[mRecentAt++ % kRecentFrames] = frameMs;
       ++mSinceChange;
       mLateRun = sample > target * kLate ? mLateRun + 1U : 0U;
+      const float steadyMs = SteadyRecent();
+      mSteadyLateRun = steadyMs > target * kSteadyLate ? mSteadyLateRun + 1U : 0U;
       mNoGainRest -= mNoGainRest > 0U ? 1U : 0U;
       if (mHold > 0U) {
         --mHold;
         return mShare;
       }
+      if (mJudge != Judge::None && !mJudgeAll && SpreadOfJudged() > kEven * mAnchorMs) {
+        mJudgeAll = true;
+        mHold = kMoreFrames;
+        return mShare;
+      }
+      const float judgedMs = mJudgeAll ? steadyMs : TypicalRecent(kJudgedFrames);
       if (mJudge == Judge::Smaller) {
         // A smaller share that did not shorten the frame: the card's pixel work is not what paces it (a display's
         // refresh can hold the card's fence back just as a slow card does). Taken back, and not tried for a while.
         mJudge = Judge::None;
         const float cut = 1.0f - (mShare * mShare) / (mAnchorShare * mAnchorShare);
-        if (TypicalRecent(kJudgedFrames) > mAnchorMs * (1.0f - kGainShare * cut)) {
+        if (judgedMs > mAnchorMs * (1.0f - kGainShare * cut)) {
           mNoGainRest = kFirstProbe * mNoGainBackoff;
           mNoGainBackoff = std::min(mNoGainBackoff * 2U, kLongestBackoff);
           mLargerCosts = false;
@@ -162,26 +183,34 @@ namespace scfa::gal
         // A larger share tried while smaller ones gain nothing: kept unless the frame grew with it.
         mJudge = Judge::None;
         const float added = (mShare * mShare) / (mAnchorShare * mAnchorShare) - 1.0f;
-        if (TypicalRecent(kJudgedFrames) > mAnchorMs * (1.0f + kGainShare * added)) {
+        if (judgedMs > mAnchorMs * (1.0f + kGainShare * added)) {
           mLargerCosts = true;
           Set(std::clamp(mAnchorShare, floor, ceiling), false);
           return mShare;
         }
       }
 
-      // Late for kLateFrames frames in a row: one long frame is a hitch, not the card's pace.
-      const bool late = mFrameMs > target * kLate && mLateRun >= kLateFrames;
+      // Late for kLateFrames frames in a row, and on the whole: one long frame is a hitch, not the card's pace.
+      const bool lateInARow = mFrameMs > target * kLate && mLateRun >= kLateFrames &&
+        steadyMs > target * (SpreadOfJudged() > kEven * mFrameMs ? kSteadyLate : kLate);
+      const bool late = lateInARow || mSteadyLateRun >= kSteadyLateFrames;
       const bool cardIsLimit = mWaitMs > std::max(0.5f, 0.12f * mFrameMs);
       if (late && cardIsLimit && mNoGainRest == 0U) {
         if (mShare > floor) {
           // The card's work follows the pixel count, the square of the share; aim a little under the target.
-          const float factor = std::clamp(std::sqrt(0.96f * target / mFrameMs), 0.8f, 0.98f);
+          const float factor = std::clamp(std::sqrt(0.96f * target / mFrameMs), 0.8f, kSmallestCut);
           if (mProbed && mSinceChange < 4U * kHoldFrames) {
             mBackoff = std::min(mBackoff * 2U, kLongestBackoff); // the larger share did not fit: try later
+            if (mShare * factor < mBeforeProbe && factor == kSmallestCut) {
+              mJudge = Judge::None; // the one before it did
+              Set(std::clamp(mBeforeProbe, floor, mShare), false);
+              return mShare;
+            }
           }
           mJudge = Judge::Smaller;
           mAnchorShare = mShare;
-          mAnchorMs = TypicalRecent(kRecentFrames);
+          mAnchorMs = steadyMs;
+          mJudgeAll = false;
           Set(std::max(floor, mShare * factor), false);
         }
         return mShare;
@@ -203,12 +232,14 @@ namespace scfa::gal
         if (!mLargerCosts) {
           mJudge = Judge::Larger;
           mAnchorShare = mShare;
-          mAnchorMs = TypicalRecent(kRecentFrames);
+          mAnchorMs = steadyMs;
+          mJudgeAll = false;
           Set(std::min(ceiling, mShare * 1.1f), false);
         }
       } else if (mSinceChange >= (cardIsLimit && mNoGainRest == 0U ? kFirstProbe : kIdleRaise) * mBackoff) {
         // Inside the band the frame time says nothing about spare time (a frame limit pins it): try a little more.
         mJudge = Judge::None;
+        mBeforeProbe = mShare;
         Set(std::min(ceiling, mShare * 1.03f), true);
       }
       return mShare;
@@ -237,12 +268,14 @@ namespace scfa::gal
       mHold = 0U;
       mSinceChange = 0U;
       mLateRun = 0U;
+      mSteadyLateRun = 0U;
       mBackoff = 1U;
       mProbed = false;
       mJudge = Judge::None;
       mNoGainRest = 0U;
       mNoGainBackoff = 1U;
       mLargerCosts = false;
+      mJudgeAll = false;
     }
 
   private:
@@ -271,6 +304,35 @@ namespace scfa::gal
       return sorted[have / 2U];
     }
 
+    // The mean of the last kRecentFrames without the three shortest and the three longest: half as uneven as the middle
+    // one, and what a display's early and late frames come to is its refresh.
+    [[nodiscard]] float SteadyRecent() const noexcept
+    {
+      constexpr std::uint32_t kLeftOut = 3U;
+      if (mRecentAt < kRecentFrames) {
+        return TypicalRecent(kRecentFrames);
+      }
+      float sorted[kRecentFrames];
+      std::copy(std::begin(mRecent), std::end(mRecent), sorted);
+      std::sort(std::begin(sorted), std::end(sorted));
+      float sum = 0.0f;
+      for (std::uint32_t index = kLeftOut; index < kRecentFrames - kLeftOut; ++index) {
+        sum += sorted[index];
+      }
+      return sum / static_cast<float>(kRecentFrames - 2U * kLeftOut);
+    }
+
+    // How far the judged frames lie apart, without the shortest and the longest.
+    [[nodiscard]] float SpreadOfJudged() const noexcept
+    {
+      float sorted[kJudgedFrames];
+      for (std::uint32_t back = 1U; back <= kJudgedFrames; ++back) {
+        sorted[back - 1U] = mRecent[(mRecentAt - back) % kRecentFrames];
+      }
+      std::sort(std::begin(sorted), std::end(sorted));
+      return sorted[kJudgedFrames - 2U] - sorted[1];
+    }
+
     void Set(
       const float share,
       const bool probe
@@ -289,13 +351,16 @@ namespace scfa::gal
     std::uint32_t mHold = 0U;
     std::uint32_t mSinceChange = 0U;
     std::uint32_t mLateRun = 0U;
+    std::uint32_t mSteadyLateRun = 0U;
     std::uint32_t mBackoff = 1U;
+    float mBeforeProbe = 1.0f;      // the share before the last try at a larger one
     bool mProbed = false;           // the last change was a try at a larger share
     Judge mJudge = Judge::None;     // the change whose effect on the frame time is still to be seen
     float mRecent[kRecentFrames]{}; // the last whole frame times, a ring
     std::uint32_t mRecentAt = 0U;
     float mAnchorShare = 1.0f; // the share and the typical frame time the judged change started from
     float mAnchorMs = 0.0f;
+    bool mJudgeAll = false;         // its few frames were uneven: judged by all the recent ones
     std::uint32_t mNoGainRest = 0U; // frames in which the share is not lowered
     std::uint32_t mNoGainBackoff = 1U;
     bool mLargerCosts = false; // in that rest: a larger share made the frame longer

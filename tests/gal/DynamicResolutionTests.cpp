@@ -400,6 +400,141 @@ TEST(
   EXPECT_GE(sum / 4000.0, 0.5);
 }
 
+// Frames as a computer in use makes them: the card's time a few percent off, a display that shows a frame a little
+// early or late, and once a second or so a stall with a few short frames after it.
+struct UnevenCase
+{
+  const char* name;
+  Machine machine;
+  float fps;
+  float ceiling;
+  float spread;    // of the card's time, to either side
+  float presentMs; // a frame's place around the display's refresh, to either side
+  bool stalls;
+  float least; // the share on average
+  float most;
+  int lateInHundred; // frames whose work is over the frame rate by 5 %, at most
+  float beat = 0.0f; // of the card's time: so much longer, and every last frame of a turn shorter for all of them
+  int turn = 3;
+};
+
+class GalDynamicResolutionUneven : public testing::TestWithParam<UnevenCase>
+{};
+
+TEST_P(
+  GalDynamicResolutionUneven,
+  HoldsTheRateAndTheSharpness
+)
+{
+  const UnevenCase& test = GetParam();
+  double sum = 0.0;
+  int late = 0;
+  int frames = 0;
+  for (std::uint32_t run = 1U; run <= 20U; ++run) {
+    DynamicResolution controller;
+    DynamicResolution::Settings settings;
+    settings.targetFps = test.fps;
+    settings.ceiling = test.ceiling;
+    std::uint32_t seed = run * 2654435761U;
+    const auto either = [&seed] {
+      seed = seed * 1664525U + 1013904223U;
+      return static_cast<float>(seed >> 8U) / 8388608.0f - 1.0f;
+    };
+    float share = test.ceiling;
+    float place = 0.0f;
+    for (int index = 0; index < 8000; ++index) {
+      Machine now = test.machine;
+      const bool shortOne = index % test.turn == test.turn - 1;
+      const float beat = shortOne ? -test.beat * static_cast<float>(test.turn - 1) : test.beat;
+      const float uneven = (1.0f + beat) * (1.0f + test.spread * either());
+      now.fixedMs *= uneven;
+      now.pixelMs *= uneven;
+      const float next = test.presentMs * either();
+      now.displayMs += now.displayMs > 0.0f ? next - place : 0.0f;
+      place = next;
+      Frame frame = FrameAt(now, share);
+      if (test.stalls && index % 70 == 69) {
+        frame.ms += 95.0f;
+        frame.waitMs += 30.0f;
+      } else if (test.stalls && index % 70 < 3) {
+        frame = Frame{now.cpuMs, 0.2f};
+      }
+      share = controller.Frame(settings, frame.ms, frame.waitMs);
+      if (index >= 1000) {
+        const float card = test.machine.fixedMs + test.machine.pixelMs * share * share;
+        late += card > std::max(1000.0f / test.fps, test.machine.displayMs) * 1.05f ? 1 : 0;
+        sum += share;
+        ++frames;
+      }
+    }
+  }
+  EXPECT_GE(sum / frames, test.least);
+  EXPECT_LE(sum / frames, test.most);
+  EXPECT_LE(100.0 * late / frames, test.lateInHundred);
+}
+
+INSTANTIATE_TEST_SUITE_P(
+  Cases,
+  GalDynamicResolutionUneven,
+  testing::Values(
+    // Measured with 144 to hold: 7.0 ms at 1.28, 10.3 ms at 2. There is room for 1.26.
+    UnevenCase{"TwiceTheView", {4.745f, 1.389f, 5.4f, 0.0f}, 144.0f, 2.0f, 0.04f, 0.0f, true, 1.15f, 1.3f, 2},
+    UnevenCase{"TwiceTheViewRough", {4.745f, 1.389f, 5.4f, 0.0f}, 144.0f, 2.0f, 0.1f, 0.0f, true, 1.1f, 1.3f, 5},
+    // Most of the work does not follow the pixels, so little shows in the frame time. Room for 0.76.
+    UnevenCase{"LittleFollowsThePixels", {12.0f, 8.0f, 5.0f, 0.0f}, 60.0f, 1.0f, 0.1f, 0.0f, true, 0.7f, 0.83f, 25},
+    // A card with time to spare behind a display that shows just as many frames as asked for: nothing to gain.
+    UnevenCase{"LightBehind60Hz", {3.0f, 5.0f, 5.0f, 0.0f, 16.67f}, 60.0f, 1.0f, 0.02f, 2.0f, false, 0.97f, 1.0f, 0},
+    UnevenCase{"LightBehind144Hz", {1.0f, 0.7f, 3.0f, 0.0f, 6.94f}, 144.0f, 2.0f, 0.02f, 1.0f, false, 1.93f, 2.0f, 0},
+    UnevenCase{"Tablet", {5.0f, 12.0f, 5.0f, 0.0f, 16.67f}, 60.0f, 0.62f, 0.02f, 2.0f, false, 0.6f, 0.62f, 0},
+    // Work that is not done in every frame: two long ones and a short one, so three late ones never come in a row.
+    // Measured on a GTX 1060 with 120 to hold: 8.2 ms at 0.57, 9.8 ms at 0.87. There is room for 0.6.
+    UnevenCase{
+      "EveryThirdFrameShort",
+      {7.03f, 3.59f, 5.3f, 0.0f},
+      120.0f,
+      2.0f,
+      0.03f,
+      0.0f,
+      false,
+      0.5f,
+      0.66f,
+      8,
+      0.1f
+    },
+    UnevenCase{
+      "EverySecondFrameShort",
+      {7.03f, 3.59f, 5.3f, 0.0f},
+      120.0f,
+      2.0f,
+      0.03f,
+      0.0f,
+      false,
+      0.5f,
+      0.68f,
+      8,
+      0.12f,
+      2
+    },
+    // The same beat with time to spare behind a display, or at the frame rate asked for: nothing to gain.
+    UnevenCase{
+      "BeatBehind60Hz",
+      {3.0f, 5.0f, 5.0f, 0.0f, 16.67f},
+      60.0f,
+      1.0f,
+      0.02f,
+      1.0f,
+      false,
+      0.97f,
+      1.0f,
+      0,
+      0.1f
+    }
+  ),
+  [](const testing::TestParamInfo<UnevenCase>& test) {
+    return test.param.name;
+  }
+);
+
 TEST(
   GalDynamicResolution,
   ACardBehindADisplayKeepsTheShareThatStillGains
