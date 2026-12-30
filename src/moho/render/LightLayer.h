@@ -116,7 +116,7 @@ namespace moho
     [[nodiscard]] bool Start(const GeomCamera3& camera, int x, int y, int width, int height);
 
     /** ren_LightFuse: finds the cells without light, for a draw with these constants; null when it can't. */
-    [[nodiscard]] scfa::gal::GpuBuffer* FindOpenCells(const void* constants, std::uint32_t constantBytes);
+    [[nodiscard]] scfa::gal::GpuBuffer* FindOpenCells(const void* constants, std::uint32_t constantBytes, bool floats);
 
     scfa::gal::Device* mDevice = nullptr;
     bool mSupported = false;

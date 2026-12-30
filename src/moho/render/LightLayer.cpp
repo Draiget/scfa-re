@@ -356,11 +356,12 @@ namespace moho
       (frame != nullptr ? (inQuads ? mOverFusedInQuads : mOverFused) : (inQuads ? mFactorFusedInQuads : mFactorFused))
         .get();
     if (ren_LightFuse > 0 && fused != nullptr) {
-      scfa::gal::GpuBuffer* const open = FindOpenCells(&constants, sizeof(constants));
-      // An 8-bit target cuts the light at white before the clouds' shadows, which a blend can't do in one draw.
-      scfa::gal::GpuBuffer* const clouds = (!lampsFollow && (frame != nullptr || HdrRenderer::Get().InView()))
-        ? SkySim::Get().TakeCloudShadows(x, y, width, height)
-        : nullptr;
+      // An 8-bit target rounds each pixel the light multiplies, so skipped ground would come out a little brighter; and
+      // it cuts the light at white before the clouds' shadows, which a blend can't do in one draw.
+      const bool floats = frame != nullptr || HdrRenderer::Get().InView();
+      scfa::gal::GpuBuffer* const open = FindOpenCells(&constants, sizeof(constants), floats);
+      scfa::gal::GpuBuffer* const clouds =
+        (!lampsFollow && floats) ? SkySim::Get().TakeCloudShadows(x, y, width, height) : nullptr;
       if (open != nullptr || clouds != nullptr) {
         draw.program = fused;
         draw.bindings.readBuffers[1] = open;
@@ -380,10 +381,11 @@ namespace moho
 
   scfa::gal::GpuBuffer* LightLayer::FindOpenCells(
     const void* const constants,
-    const std::uint32_t constantBytes
+    const std::uint32_t constantBytes,
+    const bool floats
   )
   {
-    if (ren_LightFuse <= 1 || mOpen == nullptr) {
+    if (ren_LightFuse <= 1 || mOpen == nullptr || !floats) {
       mOpenCells.Rest();
       return nullptr;
     }
