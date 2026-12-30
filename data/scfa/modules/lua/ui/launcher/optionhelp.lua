@@ -508,6 +508,20 @@ local texts = {
         ko = "게임이 초당 그리는 최대 프레임 수입니다. '화면 주사율'은 창이 있는 화면의 주사율을 따르고, '절반', '3분의 1', '4분의 1'은 그 절반, 3분의 1, 4분의 1로 프레임 간격이 고르고 전력과 발열, 소음이 줄어듭니다. '제한 없음'은 그래픽 카드가 그릴 수 있는 만큼 그리며, 수직 동기화를 켜면 속도는 여전히 화면이 정합니다. 화면에만 영향을 주며 게임에는 영향이 없습니다. 바로 적용됩니다.",
         kk = "Ойын секундына ең көп дегенде салатын кадр саны. «Display's rate» — терезе тұрған экранның жиілігі; «Half», «Third», «Quarter» — оның жартысы, үштен бірі және төрттен бірі: кадрлар біркелкі, қуат, қызу мен шу аз. «Unlimited» бейнекарта қанша салса, сонша салады; тік синхрондау қосулы болса, қарқынды бәрібір экран береді. Тек сурет, ойынға әсер етпейді. Бірден күшіне енеді.",
     },
+    stutter_log = {
+        us = 'Writes into the game log what the processor was busy with in every frame longer than 25 ms. For a report about stutter: turn it on, play until it stutters, then send the log. It costs a little speed, so turn it off again afterwards.',
+        ru = 'Записывает в журнал игры, чем был занят процессор в каждом кадре длиннее 25 мс. Для сообщения о рывках: включите, играйте, пока не появятся рывки, и отправьте журнал. Немного снижает скорость, поэтому потом снова выключите.',
+        de = 'Schreibt ins Spiel-Log, womit der Prozessor in jedem Bild über 25 ms beschäftigt war. Für eine Meldung über Ruckeln: einschalten, spielen, bis es ruckelt, dann das Log schicken. Kostet etwas Geschwindigkeit, also danach wieder ausschalten.',
+        fr = "Écrit dans le journal du jeu ce qui occupait le processeur à chaque image de plus de 25 ms. Pour signaler des saccades : activez-le, jouez jusqu'à ce que le jeu saccade, puis envoyez le journal. Il ralentit un peu le jeu, désactivez-le donc ensuite.",
+        pl = 'Zapisuje w dzienniku gry, czym był zajęty procesor w każdej klatce dłuższej niż 25 ms. Aby zgłosić przycięcia: włącz, graj, aż gra zacznie się przycinać, i wyślij dziennik. Nieco spowalnia grę, więc potem znów wyłącz.',
+        es = 'Escribe en el registro del juego en qué estaba ocupado el procesador en cada fotograma de más de 25 ms. Para informar de tirones: actívalo, juega hasta que haya tirones y envía el registro. Resta algo de velocidad, así que desactívalo después.',
+        it = 'Scrive nel registro del gioco di che cosa si occupava il processore in ogni fotogramma più lungo di 25 ms. Per segnalare gli scatti: attivalo, gioca finché il gioco scatta, poi invia il registro. Costa un po\' di velocità, quindi disattivalo di nuovo dopo.',
+        cz = 'Zapisuje do protokolu hry, čím se procesor zabýval v každém snímku delším než 25 ms. Pro hlášení o trhání: zapněte, hrajte, dokud se hra netrhá, a pošlete protokol. Hru trochu zpomaluje, proto ho potom zase vypněte.',
+        cn = '把每个超过 25 毫秒的帧里处理器在忙什么写入游戏日志。报告卡顿时：打开此项，玩到出现卡顿，然后发送日志。它会略微降低速度，用完请关闭。',
+        tw = '把每個超過 25 毫秒的影格裡處理器在忙什麼寫入遊戲日誌。回報卡頓時：開啟此項，玩到出現卡頓，然後傳送日誌。它會略微降低速度，用完請關閉。',
+        ko = '25ms보다 긴 프레임마다 프로세서가 무엇을 하고 있었는지 게임 로그에 기록합니다. 끊김을 신고하려면 켜고, 끊길 때까지 플레이한 뒤 로그를 보내 주세요. 속도가 조금 떨어지므로 나중에 다시 끄세요.',
+        kk = '25 мс-тан ұзақ әр кадрда процессор немен айналысқанын ойын журналына жазады. Кідірістер туралы хабарлау үшін: қосыңыз, ойын кідіргенше ойнаңыз, содан кейін журналды жіберіңіз. Жылдамдықты сәл азайтады, сондықтан кейін қайта өшіріңіз.',
+    },
     water_reflections = {
         us = 'Seen from a low camera, the water reflects the terrain, buildings and units around it (screen-space reflections), not only the sky and the mirrored units. Changes apply at once.',
         ru = 'При низкой камере вода отражает рельеф, постройки и юнитов вокруг (отражения в экранном пространстве), а не только небо и зеркальные юниты. Изменения применяются сразу.',
@@ -2188,6 +2202,12 @@ local titles = {
         ru = 'Ограничение частоты кадров', de = 'Bildratenbegrenzung', fr = "Limite d'images par seconde",
         pl = 'Limit klatek na sekundę', es = 'Límite de fotogramas', it = 'Limite di fotogrammi',
         cz = 'Omezení snímků za sekundu', cn = '帧率上限', tw = '幀率上限', ko = '프레임 속도 제한', kk = 'Кадр жиілігінің шегі',
+    },
+    stutter_log = {
+        ru = 'Записывать причину рывков', de = 'Ursache von Ruckeln protokollieren',
+        fr = 'Noter la cause des saccades', pl = 'Zapisuj przyczynę przycięć', es = 'Registrar la causa de los tirones',
+        it = 'Registra la causa degli scatti', cz = 'Zapisovat příčinu trhání', cn = '记录卡顿原因', tw = '記錄卡頓原因',
+        ko = '끊김 원인 기록', kk = 'Кідіріс себебін жазу',
     },
     render_scale = {
         ru = 'Разрешение 3D', de = '3D-Auflösung', fr = 'Résolution 3D', pl = 'Rozdzielczość 3D',

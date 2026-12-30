@@ -1466,6 +1466,36 @@ namespace
     &wld_FrameClockOpening
   );
 
+  // Added in our engine implementation: the log says what slow frames were busy with (FrameSampler.h).
+  moho::TConVar<int> gTConVar_dbg_FrameSampler(
+    "dbg_FrameSampler",
+    "A frame of this many milliseconds and more is looked into: the log says which functions the main thread was in, "
+    "for the longest one and every 30 seconds for all of them (0, the default: off). Windows only.",
+    &scfa::diag::dbg_FrameSampler
+  );
+
+#if SCFA_PLATFORM_WINDOWS
+  const bool gStutterLogFeature = [] {
+    using moho::render::Api;
+    moho::render::Feature feature;
+    feature.key = "stutter_log";
+    feature.after = "fps_limit";
+    feature.title = "Log the cause of stutter";
+    feature.tip = "Writes into the game log what the processor was busy with in every frame longer than 25 ms. For a "
+                  "report about stutter: turn it on, play until it stutters, then send the log. It costs a little "
+                  "speed, so turn it off again afterwards.";
+    feature.console = "dbg_FrameSampler";
+    feature.numericKeys = true;
+    feature.states = {{"<LOC _Off>", "0", "0"}, {"<LOC _On>", "1", "25"}};
+    feature.defaultLevel = 0;
+    for (const Api api : {Api::D3D9, Api::D3D11, Api::D3D12, Api::Vulkan}) {
+      feature.apis[static_cast<int>(api)].supported = true;
+    }
+    moho::render::RegisterFeature(feature);
+    return true;
+  }();
+#endif
+
   // Added in our engine implementation, debugging aid: tags the frame sampler's stack
   // dump (FrameSampler.h).
   moho::TConVar<int> gTConVar_dbg_FrameSamplerPhase(
@@ -1816,7 +1846,7 @@ void CScApp::Main()
 #endif
   }
 
-  scfa::diag::FrameSamplerMark();       // debugging aid, off unless SCFA_FRAME_SAMPLER is set
+  scfa::diag::FrameSamplerMark(isMinimized == 0); // Added in our engine implementation (dbg_FrameSampler)
   moho::ui_texture_prefetch::OnFrame(); // Added in our engine implementation (ui_TexturePrefetch)
 
 #if SCFA_PLATFORM_ANDROID // a phone's cores differ in speed
