@@ -115,9 +115,29 @@ function Add-BuildToolPath {
         })
     if ($LASTEXITCODE -ne 0) { throw "scfa fetch, which brings the build tools, failed (exit $LASTEXITCODE)." }
     $env:PATH = ($script:toolFolders + $env:PATH) -join ';'
+    Add-VisualStudioToolPath
     $clang = Get-FetchedTool 'clang-cl.exe'
     if ($clang) { $env:LLVM_ROOT = Split-Path (Split-Path $clang) }
     $script:cmake = (Get-Command cmake -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
+}
+
+# Visual Studio's own CMake and Ninja are on no PATH. scfa.cmd uses them where PATH has none, or a CMake that is too old,
+# and `scfa fetch` names no folder for a tool that is new enough, so this looks where scfa.cmd does.
+function Add-VisualStudioToolPath {
+    $ErrorActionPreference = 'Continue' # as in Invoke-CMake
+    $cmakeIsGood = $false
+    if (Get-Command cmake -CommandType Application -ErrorAction SilentlyContinue) {
+        & cmake -P (Join-Path $repo 'cmake\launch\scfa.cmake') -- help *> $null
+        $cmakeIsGood = $LASTEXITCODE -eq 0
+    }
+    $hasNinja = [bool](Get-Command -CommandType Application -Name ninja -ErrorAction SilentlyContinue)
+    $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
+    if (($cmakeIsGood -and $hasNinja) -or -not (Test-Path -LiteralPath $vswhere)) { return }
+    $visual = & $vswhere -latest -products * -property installationPath | Select-Object -First 1
+    if (-not $visual) { return }
+    $tools = Join-Path $visual 'Common7\IDE\CommonExtensions\Microsoft\CMake'
+    if (-not $hasNinja) { $env:PATH = "$tools\Ninja;$env:PATH" }
+    if (-not $cmakeIsGood) { $env:PATH = "$tools\CMake\bin;$env:PATH" }
 }
 
 # The path of a tool that `scfa fetch` has brought; nothing for one of this PC.
