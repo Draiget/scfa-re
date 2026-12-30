@@ -2475,6 +2475,42 @@
   },
   {
    "names": [
+    "sim_PathAheadAcrossTicks"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "With `sim_ParallelPath`: when the armies start to tick, one job per path queue with work runs the queue's whole next turn (the search in flight and up to 31 queued ones, within `path_ArmyBudget`) on the sim workers. The search in flight goes on in the queue's own state with a list that puts it back. On the army's turn each search is taken while it is the next one, its finder was not written, its inputs are the same, and every cluster and traversability answer it read is the same when asked again; the first one that fails and all after it run as with the switch off. A pass no worker has started by then is dropped, and nothing is ahead of its turn when the armies phase ends. Counts every 500 armies phases. Same paths, same tick"
+  },
+  {
+   "names": [
+    "sim_PathAheadDirtyClusters"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "With `sim_PathAheadAcrossTicks`: a pass that meets a cluster to rebuild builds it for itself, for the usual charge, and goes on; on the turn the map rebuilds the same clusters in the same order and takes what was computed. Off: the pass stops there and the queue goes on from that expansion. Same paths, same tick"
+  },
+  {
+   "names": [
+    "sim_PathAheadAcrossTicksCheck"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "0",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "With `sim_PathAheadAcrossTicks`: each search that would be taken also runs on its turn and is compared, its path or the whole search state, and each cluster built ahead is built again (`PATHPASS mismatch` lines; counts every 500 armies phases)"
+  },
+  {
+   "names": [
     "sim_PathBackgroundAhead"
    ],
    "kind": "console variable",

@@ -15,6 +15,7 @@
 #include <cstdint>
 #include <cstring>
 #include <functional>
+#include <limits>
 #include <new>
 #include <string>
 #include <string_view>
@@ -31,6 +32,7 @@
 #include "scfa/core/utils/SharedPtrUtils.h"
 #include "scfa/core/reflection/SerializationError.h"
 #include "scfa/core/utils/Global.h"
+#include "scfa/core/utils/Logging.h"
 #include "legacy/containers/HashMap.h"
 #include "legacy/containers/Vector.h"
 #include "platform/NanSign.h"
@@ -348,6 +350,8 @@ namespace
       if (!inserted.second) {
         scfa::HandleAssertFailure("invariant broken: ins.second", 87, __FILE__);
       } else {
+        // The cache's own handle: an entry stays for the whole game. Letting entries go would first have to keep out
+        // the readers on workers (Peek).
         RetainClusterData(inserted.first->second);
         inserted.first->second->mReleaseObject = this;
         inserted.first->second->mReleaseArg = &inserted.first->first;
@@ -364,6 +368,16 @@ namespace
     )
     {
       return mVec.find(key) != mVec.end();
+    }
+
+    /// sim_PathAheadDirtyClusters: the cached data or null. Workers may ask: `Fetch` keeps a handle on each entry, so
+    /// none is erased meanwhile, and inserts wait for them (gClusterWriteHook).
+    [[nodiscard]] const scfa::HaStar::Cluster::Data* Peek(
+      const T& key
+    )
+    {
+      const auto found = mVec.find(key);
+      return found != mVec.end() ? found->second : nullptr;
     }
 
   private:
@@ -429,6 +443,14 @@ namespace scfa::HaStar
     )
     {
       return mOccupationData.Fetch(occupationData, prebuilt);
+    }
+
+    [[nodiscard]] scfa::HaStar::Cluster FetchCluster(
+      const scfa::HaStar::SubclusterData& subclusterData,
+      const scfa::HaStar::SPrebuiltCluster* const prebuilt
+    )
+    {
+      return mSubclusterData.Fetch(subclusterData, prebuilt);
     }
 
     [[nodiscard]] bool HasCluster(
@@ -1114,6 +1136,45 @@ namespace scfa::HaStar
 
       SortUniqueNodes(outNodes);
     }
+
+    /// The nodes and edges of one level-N cluster, from its children.
+    void BuildSubclusterParts(
+      const SubclusterData& subclusterData,
+      scfa::fastvector_n<Cluster::Node, 64>& nodes,
+      scfa::fastvector_n<Cluster::Edge, 50>& edges
+    )
+    {
+      CollectSubclusterBoundaryNodes(subclusterData, nodes);
+
+      const std::uint32_t nodeCount = static_cast<std::uint32_t>(nodes.Size());
+      Cluster::Edge noEdge{};
+      noEdge.cost = -1;
+      edges.resize(Cluster::TriangularSize(nodeCount), noEdge);
+
+      SubclusterSearch search;
+      for (std::uint32_t high = 1u; high < nodeCount; ++high) {
+        search.ResetSearch();
+
+        SubclusterCell start{};
+        start.mNode = nodes[high];
+        start.mDistance = 0.0f;
+        search.AddStartNode(start, search);
+        (void)search.Run(subclusterData);
+
+        for (std::uint32_t low = 0u; low < high; ++low) {
+          SubclusterCell key{};
+          key.mNode = nodes[low];
+          const auto* const found = search.Nodes().Find(key);
+          if (found == nullptr) {
+            continue;
+          }
+          edges[Cluster::EdgeIndex(low, high)].cost =
+            Cluster::Node::CostTo(nodes[low], nodes[high], found->mCell.mDistance);
+        }
+      }
+
+      EraseUnconnectedNodes(nodes, edges);
+    }
   } // namespace
 
   /**
@@ -1126,43 +1187,21 @@ namespace scfa::HaStar
   {
     scfa::fastvector_n<Cluster::Node, 64> nodes;
     scfa::fastvector_n<Cluster::Edge, 50> edges;
+    BuildSubclusterParts(subclusterData, nodes, edges);
+    return ClusterFromParts(nodes.begin(), edges.begin(), static_cast<unsigned int>(nodes.Size()));
+  }
 
-    CollectSubclusterBoundaryNodes(subclusterData, nodes);
-
-    const std::uint32_t nodeCount = static_cast<std::uint32_t>(nodes.Size());
-    Cluster::Edge noEdge{};
-    noEdge.cost = -1;
-    edges.resize(Cluster::TriangularSize(nodeCount), noEdge);
-
-    SubclusterSearch search;
-    for (std::uint32_t high = 1u; high < nodeCount; ++high) {
-      search.ResetSearch();
-
-      SubclusterCell start{};
-      start.mNode = nodes[high];
-      start.mDistance = 0.0f;
-      search.AddStartNode(start, search);
-      (void)search.Run(subclusterData);
-
-      for (std::uint32_t low = 0u; low < high; ++low) {
-        SubclusterCell key{};
-        key.mNode = nodes[low];
-        const auto* const found = search.Nodes().Find(key);
-        if (found == nullptr) {
-          continue;
-        }
-        edges[Cluster::EdgeIndex(low, high)].cost =
-          Cluster::Node::CostTo(nodes[low], nodes[high], found->mCell.mDistance);
-      }
-    }
-
-    EraseUnconnectedNodes(nodes, edges);
-
-    Cluster cluster{};
-    cluster.mData = &Cluster::sDefaultConstructData;
-    ++Cluster::sDefaultConstructData.mRefs;
-    cluster.SetData(nodes.begin(), edges.begin(), static_cast<unsigned int>(nodes.Size()));
-    return cluster;
+  void ClusterBuildParts(
+    const SubclusterData& subclusterData,
+    SPrebuiltCluster& out
+  )
+  {
+    scfa::fastvector_n<Cluster::Node, 64> nodes;
+    scfa::fastvector_n<Cluster::Edge, 50> edges;
+    BuildSubclusterParts(subclusterData, nodes, edges);
+    out.mNodes.assign(nodes.begin(), nodes.end());
+    out.mEdges.assign(edges.begin(), edges.end());
+    out.mReady = true;
   }
 
   /**
@@ -1366,6 +1405,31 @@ namespace scfa::HaStar
     return mImpl->FetchCluster(occupationData, prebuilt);
   }
 
+  const Cluster::Data* ClusterCache::Peek(
+    const OccupationData& occupationData
+  ) const
+  {
+    return mImpl.get() != nullptr ? mImpl->mOccupationData.Peek(occupationData) : nullptr;
+  }
+
+  const Cluster::Data* ClusterCache::Peek(
+    const SubclusterData& subclusterData
+  ) const
+  {
+    return mImpl.get() != nullptr ? mImpl->mSubclusterData.Peek(subclusterData) : nullptr;
+  }
+
+  Cluster ClusterCache::FetchCluster(
+    const SubclusterData& subclusterData,
+    const SPrebuiltCluster* const prebuilt
+  )
+  {
+    if (mImpl.get() == nullptr) {
+      return Cluster();
+    }
+    return mImpl->FetchCluster(subclusterData, prebuilt);
+  }
+
   bool ClusterCache::HasCluster(
     const OccupationData& occupationData
   ) const
@@ -1452,6 +1516,7 @@ namespace scfa::HaStar
   void (*gClusterWriteHook)() = nullptr;
   thread_local bool tClusterAhead = false;
   thread_local bool tClusterAheadStopped = false;
+  thread_local SPrivateClusters* tPrivateClusters = nullptr;
   thread_local SPlannedOccupancy* tPlannedOccupancy = nullptr;
 
   namespace
@@ -1656,6 +1721,11 @@ namespace scfa::HaStar
     // Added in our engine implementation (sim_ParallelPath): a search running ahead stops at a dirty cluster; the
     // search on its turn rebuilds it.
     if (tClusterAhead) {
+      if (tPrivateClusters != nullptr && tPrivateClusters->mMap == this) {
+        if (tPrivateClusters->Work(width, height, level, budget)) {
+          return true;
+        }
+      }
       tClusterAheadStopped = true;
       return false;
     }
@@ -1695,7 +1765,14 @@ namespace scfa::HaStar
         }
       }
 
-      resolvedCluster = mCache.FetchCluster(subclusterData);
+      const SPrivateClusters* const ahead = tPlannedOccupancy != nullptr ? tPlannedOccupancy->mPrivate : nullptr;
+      const SPrivateCluster* const built = ahead != nullptr ? ahead->Find(level, width, height) : nullptr;
+      if (built != nullptr && tPlannedOccupancy->mCheck) {
+        SPrebuiltCluster again;
+        ClusterBuildParts(subclusterData, again);
+        tPlannedOccupancy->mMismatched += built->Holds(again) ? 0u : 1u;
+      }
+      resolvedCluster = mCache.FetchCluster(subclusterData, built != nullptr ? &built->mParts : nullptr);
       budget -= 10;
     }
 
@@ -1705,6 +1782,303 @@ namespace scfa::HaStar
 
     (void)checkLevel.ClearBitAndReturnWord(width, static_cast<unsigned int>(height));
     return true;
+  }
+
+  void SPrivateCluster::Set(
+    const Cluster::Node* const nodes,
+    const Cluster::Edge* const edges,
+    const std::size_t nodeCount
+  )
+  {
+    const std::size_t edgeCount = Cluster::TriangularSize(static_cast<std::uint32_t>(nodeCount));
+    const std::size_t bytes =
+      offsetof(Cluster::Data, mNodes) + nodeCount * sizeof(Cluster::Node) + edgeCount * sizeof(Cluster::Edge);
+    mData.assign(std::max(sizeof(Cluster::Data), bytes) / sizeof(mData[0]) + 1u, 0u);
+    auto* const data = reinterpret_cast<Cluster::Data*>(mData.data());
+    data->mRefs = 1;
+    data->mNodeCount = static_cast<std::uint8_t>(nodeCount);
+    std::copy_n(nodes, nodeCount, data->mNodes);
+    std::copy_n(edges, edgeCount, data->Edges());
+  }
+
+  bool SPrivateCluster::Holds(
+    const SPrebuiltCluster& parts
+  ) const noexcept
+  {
+    const Cluster::Data& data = *Data();
+    return parts.mNodes.size() == data.mNodeCount &&
+      std::memcmp(parts.mNodes.data(), data.mNodes, parts.mNodes.size() * sizeof(Cluster::Node)) == 0 &&
+      std::memcmp(parts.mEdges.data(), data.Edges(), parts.mEdges.size() * sizeof(Cluster::Edge)) == 0;
+  }
+
+  void SPrivateClusters::Begin(
+    ClusterMap& map,
+    std::vector<std::uint32_t>& reads
+  )
+  {
+    if (mMap != &map) {
+      mMap = &map;
+      mCount = 0;
+      mAsked.clear();
+      mUsed.clear();
+      mIndex.Clear();
+    }
+    mReads = &reads;
+    ++mSearch;
+    mSearchFrom = mCount;
+  }
+
+  const SPrivateCluster* SPrivateClusters::Find(
+    const int level,
+    const int x,
+    const int y
+  ) const noexcept
+  {
+    if (mCount == 0) {
+      return nullptr;
+    }
+    const std::uint32_t* const at = mIndex.Find(Key(level, x, y));
+    return at != nullptr && *at < mCount ? &mBuilt[*at] : nullptr;
+  }
+
+  SPrivateCluster* SPrivateClusters::FindOwn(
+    const int level,
+    const int x,
+    const int y
+  ) noexcept
+  {
+    return const_cast<SPrivateCluster*>(Find(level, x, y));
+  }
+
+  void SPrivateClusters::NoteUse(
+    SPrivateCluster& built
+  )
+  {
+    const auto index = static_cast<std::size_t>(&built - mBuilt.data());
+    if (index < mSearchFrom && built.mUsedBy != mSearch) {
+      built.mUsedBy = mSearch;
+      mUsed.push_back(static_cast<std::uint32_t>(index));
+    }
+  }
+
+  std::uint32_t SPrivateClusters::Key(
+    const int level,
+    const int x,
+    const int y
+  ) const noexcept
+  {
+    return (static_cast<std::uint32_t>(level) << 24) | static_cast<std::uint32_t>(x + y * mMap->mLevels[level].mWidth);
+  }
+
+  SPrivateCluster& SPrivateClusters::Add(
+    const int x,
+    const int y,
+    const int level
+  )
+  {
+    if (mCount == mBuilt.size()) {
+      mBuilt.emplace_back();
+    }
+    if (std::uint32_t* const at = mIndex.Find(Key(level, x, y)); at != nullptr) {
+      *at = static_cast<std::uint32_t>(mCount);
+    } else {
+      (void)mIndex.Insert(Key(level, x, y), static_cast<std::uint32_t>(mCount));
+    }
+    SPrivateCluster& added = mBuilt[mCount++];
+    added.mX = x;
+    added.mY = y;
+    added.mLevel = level;
+    added.mAskedBy = 0;
+    added.mUsedBy = 0;
+    return added;
+  }
+
+  bool SPrivateClusters::Work(
+    const int x,
+    const int y,
+    const int level,
+    int& budget
+  )
+  {
+    SPrivateCluster* own = FindOwn(level, x, y);
+    if (own != nullptr) {
+      NoteUse(*own);
+    } else {
+      if (!Build(x, y, level, budget)) {
+        return false;
+      }
+      own = FindOwn(level, x, y);
+    }
+    if (own->mAskedBy != mSearch) {
+      own->mAskedBy = mSearch;
+      mAsked.push_back(SAsked{x, y, level});
+    }
+    return true;
+  }
+
+  bool SPrivateClusters::Build(
+    const int x,
+    const int y,
+    const int level,
+    int& budget
+  )
+  {
+    if (ClusterIsClean(*mMap, level, x, y)) {
+      mReads->push_back(Key(level, x, y));
+      return true;
+    }
+    if (SPrivateCluster* const own = FindOwn(level, x, y); own != nullptr) {
+      NoteUse(*own);
+      return true;
+    }
+    if (budget <= 0) {
+      return false;
+    }
+    OccupationData occupancy{};
+    // The handles only lend the children's data to the build: they leave empty, without a release.
+    struct SLent
+    {
+      SubclusterData mChildren{};
+      ~SLent()
+      {
+        for (Cluster& cluster : mChildren.mClusters) {
+          cluster.mData = nullptr;
+        }
+      }
+    } lent;
+    lent.mChildren.mLevel = level - 1;
+    if (level == 1) {
+      mMap->mSrc->GetOccupationData(8 * x, 8 * y, occupancy);
+    } else {
+      for (int childY = 4 * y; childY < 4 * y + 4; ++childY) {
+        for (int childX = 4 * x; childX < 4 * x + 4; ++childX) {
+          if (!Build(childX, childY, level - 1, budget)) {
+            return false;
+          }
+        }
+      }
+      // Asked for once they are all there: a list that grows moves its clusters.
+      std::size_t child = 0;
+      for (int childY = 4 * y; childY < 4 * y + 4; ++childY) {
+        for (int childX = 4 * x; childX < 4 * x + 4; ++childX) {
+          const SPrivateCluster* const own = Find(level - 1, childX, childY);
+          const Subcluster& map = mMap->mLevels[level - 1];
+          lent.mChildren.mClusters[child++].mData =
+            own != nullptr ? const_cast<Cluster::Data*>(own->Data()) : map.mArray[childX + childY * map.mWidth].mData;
+        }
+      }
+    }
+
+    SPrivateCluster& built = Add(x, y, level);
+    built.mOccupancy = occupancy;
+    const Cluster::Data* const cached = level == 1 ? mMap->mCache.Peek(occupancy) : mMap->mCache.Peek(lent.mChildren);
+    built.mParts.mReady = false;
+    if (cached != nullptr) {
+      built.Set(cached->mNodes, cached->Edges(), cached->mNodeCount);
+    } else {
+      if (level == 1) {
+        ClusterBuildParts(occupancy, built.mParts);
+      } else {
+        ClusterBuildParts(lent.mChildren, built.mParts);
+      }
+      built.Set(built.mParts.mNodes.data(), built.mParts.mEdges.data(), built.mParts.mNodes.size());
+    }
+    budget -= kClusterCharge;
+    return true;
+  }
+
+  bool SPrivateClusters::SameInMap(
+    const SPrivateCluster& built
+  ) const noexcept
+  {
+    const Subcluster& level = mMap->mLevels[built.mLevel];
+    const Cluster::Data* const now = level.mArray[built.mX + built.mY * level.mWidth].mData;
+    const std::size_t nodes = built.Data()->mNodeCount;
+    const std::size_t payload = nodes * sizeof(Cluster::Node) + Cluster::TriangularSize(nodes);
+    return now != nullptr && now->mNodeCount == nodes && std::memcmp(now->mNodes, built.Data()->mNodes, payload) == 0;
+  }
+
+  bool SPrivateClusters::UsedAreThere(
+    const std::size_t from,
+    const std::size_t to
+  ) const
+  {
+    for (std::size_t i = from; i < to; ++i) {
+      const SPrivateCluster& built = mBuilt[mUsed[i]];
+      if (!ClusterIsClean(*mMap, built.mLevel, built.mX, built.mY) || !SameInMap(built)) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  bool SPrivateClusters::Holds(
+    const std::size_t from,
+    const std::size_t to
+  ) const
+  {
+    for (std::size_t i = from; i < to; ++i) {
+      const SPrivateCluster& built = mBuilt[i];
+      if (ClusterIsClean(*mMap, built.mLevel, built.mX, built.mY)) {
+        if (!SameInMap(built)) { // rebuilt meanwhile
+          return false;
+        }
+      } else if (built.mLevel == 1) {
+        OccupationData now{};
+        mMap->mSrc->GetOccupationData(8 * built.mX, 8 * built.mY, now);
+        if (std::memcmp(&now, &built.mOccupancy, sizeof(now)) != 0) {
+          return false;
+        }
+      }
+      // A higher level is what its children make it; they came before it, here, among the reads or among mUsed.
+    }
+    return true;
+  }
+
+  int SPrivateClusters::Install(
+    const std::size_t from,
+    const std::size_t to,
+    const std::size_t builtFrom,
+    const std::size_t builtTo,
+    const bool check
+  ) const
+  {
+    thread_local std::vector<SPlannedCluster> tClusters;
+    thread_local std::vector<OccupationData> tData;
+    thread_local std::vector<SPrebuiltCluster> tBuilds;
+    tClusters.clear();
+    tData.clear();
+    tBuilds.clear();
+    for (std::size_t i = builtFrom; i < builtTo; ++i) {
+      const SPrivateCluster& built = mBuilt[i];
+      if (built.mLevel == 1 && !ClusterIsClean(*mMap, 1, built.mX, built.mY)) {
+        tClusters.push_back(SPlannedCluster{mMap, built.mX, built.mY});
+        tData.push_back(built.mOccupancy);
+        tBuilds.push_back(built.mParts);
+      }
+    }
+    SPlannedOccupancy plan;
+    plan.mClusters = tClusters.data();
+    plan.mData = tData.data();
+    plan.mBuilds = tBuilds.data();
+    plan.mCount = tClusters.size();
+    plan.mPrivate = this;
+    plan.mCheck = check;
+    SPlannedOccupancy* const outer = std::exchange(tPlannedOccupancy, &plan);
+    constexpr int kEnough = std::numeric_limits<int>::max() / 2;
+    int budget = kEnough;
+    for (std::size_t i = from; i < to; ++i) {
+      (void)mMap->WorkOnCluster(mAsked[i].mX, mAsked[i].mY, mAsked[i].mLevel, budget);
+    }
+    tPlannedOccupancy = outer;
+    if (plan.mMismatched != 0u || plan.mMissed != 0u) {
+      scfa::Warnf(
+        "PATHPASS mismatch: %llu clusters differ from the ones built ahead, %llu were not foreseen",
+        static_cast<unsigned long long>(plan.mMismatched),
+        static_cast<unsigned long long>(plan.mMissed)
+      );
+    }
+    return kEnough - budget;
   }
 
   void ClusterMap::SaveExact(
