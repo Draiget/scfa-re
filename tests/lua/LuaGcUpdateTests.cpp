@@ -331,6 +331,7 @@ namespace
       moho::lua_GcWorkers = mCollectors;
       moho::lua_GcCheck = mCheck;
       moho::lua_GcUpdate = mUpdate;
+      moho::lua_GcUpdateAlone = mAlone;
       moho::lua_GcSetFinalizers = mSets;
       moho::lua_GcSweepAfter = mAfter;
       moho::gLuaGcSweepAfterFails = 0;
@@ -357,7 +358,9 @@ namespace
         now.scratch,
         now.room,
         now.giveBacks - mStart.giveBacks,
-        now.byKeys - mStart.byKeys
+        now.byKeys - mStart.byKeys,
+        now.alone - mStart.alone,
+        now.lost - mStart.lost
       };
     }
 
@@ -369,6 +372,7 @@ namespace
     const int mCollectors = moho::lua_GcWorkers;
     const bool mCheck = moho::lua_GcCheck;
     const bool mUpdate = moho::lua_GcUpdate;
+    const bool mAlone = moho::lua_GcUpdateAlone;
     const bool mSets = moho::lua_GcSetFinalizers;
     const int mAfter = moho::lua_GcSweepAfter;
     const bool mSideMarks = moho::lua_GcSideMarks;
@@ -390,6 +394,80 @@ namespace
     EXPECT_EQ(Stats().checked, Stats().collections); // and each was compared
     EXPECT_LE(Stats().fullMarks, 3) << "the marks were not kept between collections";
     EXPECT_EQ(Stats().failures, 0);
+  }
+
+  // The same on the sim's thread alone, and with workers that come and go: the kept marks serve both.
+  TEST_F(
+    LuaGcUpdate,
+    EveryKindOfChangeWithoutWorkers
+  )
+  {
+    moho::lua_GcUpdateAlone = true;
+    std::vector<int> heap[2];
+    for (const bool update : {false, true}) {
+      moho::lua_GcUpdate = update;
+      moho::sim_Workers = 0;
+      EXPECT_EQ(
+        Compared([&](LuaState& state) {
+        Run(state, kSizedProgram);
+        for (int i = 0; i < 150; ++i) {
+          moho::sim_Workers = i % 10 == 7 ? 3 : 0;
+          Run(state, "round(300) round(20)");
+          heap[update ? 1 : 0].push_back(static_cast<int>(state.GetCState()->l_G->nblocks));
+        }
+        moho::sim_Workers = 0;
+        Run(state, "round(20000) for i = 1, 50 do round(5) end");
+      }),
+        0
+      ) << first;
+    }
+    EXPECT_TRUE(Same(heap[0], heap[1]));
+    EXPECT_GE(Stats().alone, 300);
+    EXPECT_GT(Stats().collections, Stats().alone);
+    EXPECT_LE(Stats().fullMarks, 3) << "the marks were not kept between collections";
+    EXPECT_EQ(Stats().failures, 0);
+  }
+
+  // At every collection a new coroutine, which C++ holds, has the large table on its stack, and the last one is gone. A
+  // table names it all the time: once that one is its parent, what hangs below keeps its marks.
+  TEST_F(
+    LuaGcUpdate,
+    WhatACoroutineLetsGoKeepsItsMarks
+  )
+  {
+    moho::lua_GcUpdateAlone = true;
+    for (const int workers : {0, 3}) {
+      moho::sim_Workers = workers;
+      std::int64_t settled = 0;
+      EXPECT_EQ(
+        Compared([&](LuaState& state) {
+        Run(state, R"(
+          grid = {} for i = 1, 30000 do grid[i] = { i } end
+          holder = { grid = grid } grid = nil
+          function begin()
+            local co = coroutine.create(function(mine) coroutine.yield() return mine end)
+            coroutine.resume(co, holder.grid)
+            waiting = co
+          end
+        )");
+        LuaObject held;
+        for (int i = 1; i <= 60; ++i) {
+          Run(state, "begin()");
+          held = state.GetGlobal("waiting");
+          // Once the table's own parent goes, and it is marked by count.
+          Run(
+            state,
+            i == 6 ? "waiting = nil holder = { grid = holder.grid } collectgarbage()" : "waiting = nil collectgarbage()"
+          );
+          std::this_thread::sleep_for(std::chrono::milliseconds(2)); // for the search between two collections
+          settled = i == 8 ? Stats().lost : settled;
+        }
+      }),
+        0
+      ) << first;
+      EXPECT_LT(Stats().lost - settled, 400000) << workers << " workers";
+    }
+    EXPECT_GT(Stats().alone, 0);
   }
 
   // The same program with and without it: the same bytes counted after every collection, so the same next one.
@@ -924,14 +1002,21 @@ namespace
       bool update;
       bool together;
       int collectors;
+      int workers = 3;
+      int after = 2;
     };
-    constexpr Way kWays[] = {{false, true, 0}, {true, false, 0}, {true, true, 0}, {true, true, 8}};
+    constexpr Way kWays[] = {
+      {false, true, 0}, {true, false, 0}, {true, true, 0}, {true, true, 8}, {true, true, 0, 0}, {true, true, 0, 3, 0}
+    };
+    moho::lua_GcUpdateAlone = true;
     for (const bool mixed : {false, true}) {
       std::vector<int> results[std::size(kWays)];
       for (std::size_t way = 0; way < std::size(kWays); ++way) {
         moho::lua_GcUpdate = kWays[way].update;
         moho::lua_GcSetFinalizers = kWays[way].together;
         moho::lua_GcWorkers = kWays[way].collectors;
+        moho::sim_Workers = kWays[way].workers;
+        moho::lua_GcSweepAfter = kWays[way].after;
         sFinalized.clear();
         const std::size_t before = moho::gLuaGcSetsFinalized.load();
         std::vector<int>& result = results[way];

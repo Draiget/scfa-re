@@ -1655,8 +1655,8 @@ namespace moho
 
   TConVar<bool> gTConVar_lua_GcUpdate(
     "lua_GcUpdate",
-    "64-bit, with sim workers: a sim Lua collection updates the last collection's marks instead of marking the heap "
-    "again (same objects kept, same frees and order).",
+    "64-bit, with sim workers (or lua_GcUpdateAlone): a sim Lua collection updates the last collection's marks instead "
+    "of marking the heap again (same objects kept, same frees and order).",
     &lua_GcUpdate
   );
 
@@ -1669,6 +1669,15 @@ namespace moho
     "With lua_GcUpdate: a sim Lua collection's threads give the memory of the dead unit category sets back together "
     "(same blocks, same order where it counts).",
     &lua_GcSetFinalizers
+  );
+
+  /// Added in our engine implementation: `lua_GcUpdateAlone`, see LuaGcSwitches.h. Live (next collection).
+  bool lua_GcUpdateAlone = true;
+
+  TConVar<bool> gTConVar_lua_GcUpdateAlone(
+    "lua_GcUpdateAlone",
+    "lua_GcUpdate also without sim workers, on the sim's thread alone (same objects kept, same frees and order).",
+    &lua_GcUpdateAlone
   );
 
   /// Added in our engine implementation: `lua_GcSweepAfter`, see LuaGcSwitches.h. Live (next collection).
